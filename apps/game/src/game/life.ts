@@ -51,6 +51,8 @@ export class Life {
     const out: TieFolk[] = [];
     for (const t of this.history?.d.ties ?? []) {
       if (t.alive === false) continue;
+      // A friend who is kin (a sibling who stood by you) is the same person, placed once.
+      if (t.kind !== 'parent' && t.kind !== 'sibling' && t.name && (this.history?.d.ties ?? []).some((x) => (x.kind === 'parent' || x.kind === 'sibling') && x.name === t.name)) continue;
       const unnamed = !t.name && (t.kind === 'feud' || t.kind === 'debt');
       if (!t.name && !unnamed) continue;
       const w = t.who;
@@ -87,11 +89,13 @@ export class Life {
       ops.add(p.key, p.name, kindWhy(kind), REGARD[kind] ?? 0, now, 365);
       ops.learn(p.key, p.name, KNOWN[kind === 'lost' ? 'love' : kind] ?? ['name'], now);
     }
+    // The family's home, and a love's, are known.
+    this.s.whereabouts.knowHomes();
     if (isNew) await this.obligations(placed);
   }
 
   /** A tie's person as a quest role (with their household to take their part, if they die). */
-  private role(t: Tie): RoleRef | null {
+  role(t: Tie): RoleRef | null {
     const p = this.people.get(tieKey(t));
     if (!p) return null;
     const kin = t.kind === 'parent' || t.kind === 'sibling';
@@ -188,6 +192,73 @@ export class Life {
       add(familyOb(false, dead));
     }
     if (made.length) this.s.game.say(`What you carry with you from your old life is in your journal (Shift+Q)${made.some((x) => x.featured) ? `, and first of all: ${made.find((x) => x.featured)!.title}` : ''}.`);
+  }
+
+  /** The ties of the life. */
+  ties(): Tie[] {
+    return this.history?.d.ties ?? [];
+  }
+
+  /** The living family in the world (parents and siblings). */
+  family(): Tie[] {
+    return this.ties().filter((t) => (t.kind === 'parent' || t.kind === 'sibling') && t.alive !== false && this.people.has(tieKey(t)));
+  }
+
+  /**
+   * A rival or the head of a feuding house met again (game/events.ts): a quest to settle it with
+   * them, unless one is in hand or it was settled in peace.
+   */
+  enmity(t: Tie, why: string): Quest | null {
+    const party = this.role(t), key = tieKey(t), q = this.s.quests;
+    if (!party) return null;
+    const tpl = t.kind === 'feud' ? 'tpl_feud' : 'tpl_rival';
+    const mine = q.list.filter((x) => x.template === tpl && x.giver.id === key);
+    if (mine.some((x) => x.state === 'active' || (x.state === 'done' && /peace|wergild|warn/.test(x.facts[x.facts.length - 1]?.why ?? '')))) return null;
+    const since = /since (your|my) (.*)\.$/.exec(t.text)?.[2];
+    const words: Record<string, string> = { town: party.siteName ?? this.s.o.site.name, why, since: since ? `my ${since}` : 'long ago', house: this.people.get(key)?.household ?? 'another family' };
+    return q.fromObligation({ id: `ob:${key}:${Math.floor(this.s.game.time)}`, template: tpl, party, amount: 100 + (hashString(key) % 100), what: t.kind === 'feud' ? 'a feud' : 'a rival', words });
+  }
+
+  /**
+   * A letter from the life (game/events.ts, word from the life): from home that a parent is ill, a
+   * creditor's reminder, a love writing again, or a contact asking a favour in return. Returns what it
+   * says and what follows from it, or null if there is no one to write.
+   */
+  letter(roll: () => number): { from: string; text: string; then: () => Quest | null } | null {
+    const q = this.s.quests, ties = this.ties(), now = this.s.game.time;
+    const opts: { from: string; text: string; then: () => Quest | null }[] = [];
+    const active = (tpl: string, id?: string) => q.active().some((x) => x.template === tpl && (!id || x.giver.id === id));
+    const parent = ties.find((t) => t.kind === 'parent' && t.alive !== false && this.people.has(tieKey(t)));
+    const kin = this.family()[0];
+    if (parent && kin && !active('tpl_family_visit')) {
+      const role = this.role(kin)!;
+      opts.push({ from: role.given ?? 'home', text: `${parent.name} has fallen ill, and asks for you. Come home to ${role.siteName} if you can.`, then: () => q.fromObligation({ id: `ob:family:${role.id}:${Math.floor(now)}`, template: 'tpl_family_visit', party: role, kin: role, amount: 0, what: 'family at home', words: { town: role.siteName ?? '', why: `${parent.name} has fallen ill, and asks for me.` } }) });
+    }
+    const debt = q.active().find((x) => x.template === 'tpl_creditor_terms');
+    if (debt) {
+      const who = debt.roles.creditor ?? debt.giver;
+      opts.push({ from: who.given ?? who.name, text: `${who.given ?? who.name} has not forgotten the ${debt.words.amount} you owe, and would have it soon.`, then: () => {
+        if (who.kind === 'person') this.s.people.opinions.add(who.id, who.name, 'waits to be paid', -3, now, 30);
+        return null;
+      } });
+    }
+    const love = ties.find((t) => isLove(t) && this.people.has(tieKey(t)));
+    if (love && !active('tpl_love_waits')) {
+      const role = this.role(love)!;
+      opts.push({ from: role.given ?? love.name ?? 'someone', text: `I think of you, and wonder where the road has taken you. Come back to ${role.siteName} when you can.`, then: () => q.fromObligation({ id: `ob:${role.id}:${Math.floor(now)}`, template: 'tpl_love_waits', party: role, amount: 0, what: 'word for a love', words: { town: role.siteName ?? '', why: ', and has written again' } }) });
+    }
+    const contact = ties.find((t) => t.kind === 'contact' && this.people.has(tieKey(t)));
+    const letterTpl = TEMPLATE_BY_ID.get('job_letter');
+    if (contact && letterTpl && !q.active().some((x) => x.giver.id === tieKey(contact) && x.template === 'job_letter')) {
+      const role = this.role(contact)!;
+      opts.push({ from: role.given ?? contact.name ?? 'someone', text: `I would ask a favour of you in return, old friend: a sealed letter, to be carried for me. It waits for you with this one.`, then: () => {
+        const h = this.s.quests.hereKey();
+        const made = q.make(letterTpl, role, q.countryOf(h.key), hashString(`${role.id}#letter#${Math.floor(now / 86400)}`), h);
+        if (made) q.take(made);
+        return made;
+      } });
+    }
+    return opts.length ? opts[Math.floor(roll() * opts.length)] : null;
   }
 
   /** The Omen's start: the ruin nearest the home that seems to answer the cards. */

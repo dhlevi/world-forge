@@ -999,6 +999,12 @@ export class Quests {
         case 'survive': return `${k.label}: ${Math.max(0, Math.ceil(((k.since ?? 0) + (k.seconds ?? 0) - this.g.time) / 86400))} days more.`;
         case 'explore': return k.leads ? `${k.label}: follow the leads.` : `${k.label.replace(/ seen$/, '')}: go and see it, ${this.distWords(k)}.`;
         case 'investigate': return `${k.label}: search there.`;
+        case 'talk': {
+          const r = k.role ? q.roles[k.role] : null;
+          if (r?.kind !== 'person') return `${k.label}${opt}.`;
+          const w = this.s.whereabouts.of(r.id);
+          return `${k.label}${opt}. ${w ? (w.fuzzM ? `You were told roughly where they live in ${w.siteName} (marked on its plan).` : `You know where they live in ${w.siteName} (marked on its plan).`) : `Ask the townsfolk of ${r.siteName ?? 'their town'}, or at an inn, where they live.`}`;
+        }
         default: return `${k.label}${opt}.`;
       }
     });

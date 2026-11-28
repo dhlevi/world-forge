@@ -8,6 +8,8 @@
  * page's local storage; either can be exported to a file and imported again.
  */
 import type { QuestsData } from './quests';
+import type { EventsData } from './events';
+import type { Known } from './whereabouts';
 import type { CampData } from './camp';
 import type { WorldSettings } from '@worldforge/core/settings';
 import { GENERATOR_VERSION } from '@worldforge/core/version';
@@ -78,7 +80,7 @@ export interface SaveFile {
    * The people of the bubble as they stand toward the wanderer, and the tracks about (world/
    * opinions.ts, world/senses.ts); none in games saved before people.
    */
-  people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; dead?: string[]; law?: LawData; quests?: QuestsData };
+  people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; dead?: string[]; law?: LawData; quests?: QuestsData; events?: EventsData; whereabouts?: Known[] };
   /** The player's character (actors/actor.ts); none in games saved before characters. */
   character?: ActorData;
   /**

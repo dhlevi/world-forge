@@ -58,7 +58,7 @@ function world(people: PlacedPerson[]): SessionWorld {
     site: async () => ({ site: null, gates: [] }),
     starts: () => [],
     // The people of the life: each placed at a house of the town (where it is does not matter here).
-    ties: async (folk: TieFolk[]) => folk.map((f, i): TiePlaced => ({ key: f.key, name: f.name ?? `Hroth Feuder`, given: f.given ?? 'Hroth', trade: f.trade ?? 'farmer', siteId: 'c1', siteName: 'Onson', household: f.name ? `the household of ${f.name}` : 'the household of Hroth Feuder', lon: 10 + i * 0.001, lat: 50 })),
+    ties: async (folk: TieFolk[]) => folk.map((f, i): TiePlaced => ({ key: f.key, name: f.name ?? `Hroth Feuder`, given: f.given ?? 'Hroth', trade: f.trade ?? 'farmer', siteId: 'c1', siteName: 'Onson', household: f.name ? `the household of ${f.name}` : 'the household of Hroth Feuder', lon: f.family ? 10 : 10 + i * 0.001, lat: 50 })),
     // The country about: wolves and deer, a barrow 3 km to the north, and a town 10 km to the east.
     game: async () => [{ id: 'wolf', density: 1 }, { id: 'red_deer', density: 2 }],
     requestArea: async (box) => {
@@ -268,6 +268,48 @@ async function main(): Promise<void> {
   sig.begin(1);
   sig.ask(sig.options().find((o) => o.id.startsWith(`q:${love.id}`))!.id);
   ok(love.state === 'done', 'gone back to her, it is done');
+
+  // ---- Finding people: homes known, asking after people, the marks ----
+  const s7 = await begin('debt');
+  const wb = s7.whereabouts;
+  const fam = wb.of(tieKey(LIFE[0]));
+  ok(!!fam && fam.fuzzM === 0 && fam.note === 'the family home', 'the family home is known from the start, exactly');
+  ok(!wb.of(tieKey(LIFE[3])), 'where the creditor lives is not known');
+  const sought = wb.soughtIn('c1').map((x) => x.given);
+  ok(sought.includes('Sigurd') && !sought.includes('Orm'), `those sought in the town, not yet found: ${sought.join(', ')}`);
+  const debtQ = s7.quests.list.find((q) => q.template === 'tpl_creditor_terms')!;
+  ok(/Ask the townsfolk of Onson, or at an inn, where they live/.test(s7.quests.todo(debtQ).join(' ')), `the journal says to ask: ${s7.quests.todo(debtQ)[0]}`);
+  const P = (id: string, kind: 'inn' | 'market' | 'temple', lon: number, lat: number) => ({ id, kind, name: `the ${id}`, lon, lat, quarter: '', about: '' });
+  const sought1 = wb.soughtIn('c1').find((x) => x.given === 'Sigurd')!;
+  s7.rememberSite({ id: 'c1', name: 'Onson', tier: 'town', population: 3000, lon: sought1.lon, lat: sought1.lat, coreM: 200, radiusM: 2000, walls: false, quarters: [], places: [P('Golden Goose', 'inn', sought1.lon + 0.0004, sought1.lat), P('market', 'market', sought1.lon - 0.01, sought1.lat)] } as never);
+  // Asking a townsman: they know, or say who might.
+  const asker = new Conversation(s7, byGiven(s7, 'Thora'));
+  asker.begin(1);
+  const where = asker.options().find((o) => o.id === `where:${sought1.id}`);
+  ok(!!where && /Do you know where I might find Sigurd/.test(where.label), `townsfolk can be asked: "${where?.label}"`);
+  asker.ask(where!.id);
+  const answer = asker.lines.filter((l) => l.who === 'them').slice(-1)[0]?.text ?? '';
+  const told = wb.of(sought1.id);
+  ok(told ? /Sigurd/.test(answer) : /Ask at an inn/.test(answer), `they tell what they know, or who might: ${answer}`);
+  ok(!asker.options().some((o) => o.id === `where:${sought1.id}`), 'each is asked once a talk');
+  // At an inn: the innkeeper hears the business of the town.
+  let inn = { said: '', knew: false };
+  for (let d = 0; d < 20 && !(wb.of(sought1.id)?.fuzzM === 0); d++) {
+    s7.game.time += 86400;
+    inn = wb.askAt(P('Golden Goose', 'inn', sought1.lon, sought1.lat) as never, sought1);
+  }
+  const k = wb.of(sought1.id)!;
+  ok(!!k && /Marked on the plan/.test(inn.said), `asked at an inn: ${inn.said}`);
+  ok(k.fuzzM === 0 && /the Golden Goose/.test(inn.said), `in the end the house itself, by a place of note (${k.note})`);
+  const pl = wb.places('c1');
+  ok(pl.length === 2 && pl.every((p) => p.kind === 'home') && pl.some((p) => p.name === 'The family home (Orm and Brand)'), `marked on the plan of the town: ${pl.map((p) => p.name).join(', ')}`);
+  ok(/You know where they live in Onson/.test(s7.quests.todo(debtQ).join(' ')), 'and the journal says so');
+  ok(!wb.soughtIn('c1').some((x) => x.id === sought1.id), 'found, they are no longer asked after');
+  const marks = s7.game.knownMarks();
+  ok(marks.length === wb.list.length && marks.every((m) => Number.isFinite(m.x) && Number.isFinite(m.y)), 'and marked on the local map');
+  const w2 = new (wb.constructor as new (s: unknown) => typeof wb)(s7);
+  w2.import(JSON.parse(JSON.stringify(s7.snapshot().people!.whereabouts)));
+  ok(w2.list.length === wb.list.length, 'what is known of where people live is kept in a save');
 
   const texts = [...Q.list, ...s2.quests.list, ...s5.quests.list].flatMap((q) => [q.title, q.text, ...Q.tell(q)]);
   const bad = texts.filter((t) => NO_CONTRACTIONS.test(t) || /\{|\}/.test(t));

@@ -189,6 +189,8 @@ export class Game {
   snareAt: (x: number, y: number) => 'set' | 'baited' | 'caught' | null = () => null;
   /** The wanderer's set line or net on a water tile (world/fishing.ts), and whether it holds a fish. */
   lineAt: (x: number, y: number) => 'line' | 'net' | 'caught' | null = () => null;
+  /** Where people known of live (game/whereabouts.ts): a tile, and a ring of doubt (tiles; 0 for the house itself). */
+  knownMarks: () => { x: number; y: number; r: number }[] = () => [];
   /** On the trail read and marked (game/hunt.ts). */
   trailAt: (x: number, y: number) => boolean = () => false;
   /** The animals about, to be drawn. */

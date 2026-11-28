@@ -61,6 +61,8 @@ export class CityScreen extends Screen {
     walking: '',
     /** How fast the clock runs while walking. */
     pace: lastPace as PaceId,
+    /** Raised when what is known of where people live changes (the plan and the list redrawn). */
+    known: 0,
   });
   private frame: LocalFrame;
   private stroll: Stroll | null = null;
@@ -70,6 +72,8 @@ export class CityScreen extends Screen {
   constructor(readonly play: PlayScreen, readonly site: SiteInfo, at: { lon: number; lat: number }, arrived = false) {
     super();
     this.frame = new LocalFrame(site.lon, site.lat);
+    // The places of the town, for telling where people live (game/whereabouts.ts).
+    play.session.rememberSite(site);
     this.state.at = this.nearest(at.lon, at.lat)?.id ?? '';
     this.state.selected = this.state.at;
     if (arrived) this.state.arrival = this.account();
@@ -88,6 +92,7 @@ export class CityScreen extends Screen {
   /** Whether a notice board stands at a place (within 80 m of it); by its kind if the plan gave none. */
   boardAt(p: SitePlace): boolean {
     const boards = this.site.boards;
+    if (p.kind === 'home') return false;
     if (!boards) return BOARD_KINDS.has(p.kind);
     return boards.some((b) => this.metres(p.lon, p.lat, b.lon, b.lat) < 80);
   }
@@ -136,7 +141,19 @@ export class CityScreen extends Screen {
   }
 
   place(id: string): SitePlace | undefined {
-    return this.site.places.find((p) => p.id === id);
+    return this.allPlaces().find((p) => p.id === id);
+  }
+
+  /** What is known of where people live here (game/whereabouts.ts). */
+  known() {
+    void this.state.known;
+    return this.play.session.whereabouts.inSite(this.site.id);
+  }
+
+  /** The places of note, and the homes of people known of, as places to go to. */
+  allPlaces(): SitePlace[] {
+    void this.state.known;
+    return [...this.play.session.whereabouts.places(this.site.id), ...this.site.places];
   }
 
   nearest(lon: number, lat: number): SitePlace | undefined {
@@ -326,6 +343,14 @@ export class CityScreen extends Screen {
       out.push({ id: 'busk', label: ins ? `Play your ${itemName(ins)} for coin (an hour)` : 'Play for coin (you have no instrument)', disabled: ins ? undefined : 'You carry no instrument.' });
     }
     if (taughtAt(p.kind, p.role).length) out.push({ id: 'lessons', label: 'Seek someone to teach you' });
+    // Finding people: asking where they live, and calling at a home known of.
+    if (p.kind === 'inn' || p.kind === 'tavern' || p.kind === 'market') {
+      for (const x of this.play.session.whereabouts.soughtIn(this.site.id).slice(0, 4)) out.push({ id: `ask:${x.id}`, label: `Ask after ${x.given} (${x.why})` });
+    }
+    if (p.kind === 'home') {
+      const k = this.play.session.whereabouts.of(p.id.slice(4));
+      if (k) out.push({ id: 'call', label: k.fuzzM ? `Look about for ${k.given} here (the local map)` : `Call at the house, and ask for ${k.given} (the local map)` });
+    }
     // Work: the town's notice board, work to hand in here, and a letter carried to this town.
     const quests = this.play.session.quests;
     if (this.boardAt(p)) out.push({ id: 'notices', label: 'Read the notice board', disabled: this.play.player?.get(Skills)?.literate() ? undefined : 'You cannot read.' });
@@ -457,6 +482,12 @@ export class CityScreen extends Screen {
         this.play.advance(5 * 60);
         say(this.lookAround(p));
         break;
+      case 'call':
+        setTimeout(() => {
+          this.play.toLocalAt(p.lon, p.lat);
+          this.close();
+        }, 0);
+        break;
       case 'notices':
         this.play.advance(5 * 60);
         this.manager?.push(new NoticesScreen(this.play, this.site, p));
@@ -472,6 +503,15 @@ export class CityScreen extends Screen {
         this.leaveTown();
         break;
       default:
+        if (id.startsWith('ask:')) {
+          const x = this.play.session.whereabouts.soughtIn(this.site.id).find((y) => y.id === id.slice(4));
+          if (!x) break;
+          this.play.advance(10 * 60);
+          const r = this.play.session.whereabouts.askAt(p, x);
+          this.state.known++;
+          say(r.said);
+          break;
+        }
         if (id.startsWith('q:')) {
           this.play.advance(10 * 60);
           const said = this.play.session.quests.choose(id);

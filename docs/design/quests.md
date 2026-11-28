@@ -558,6 +558,62 @@ draws attention and competition; the player can eliminate the competition, or jo
   - **Two to four personal obligations at the start,** from the ties made in character creation,
     so the player has friction and a direction before speaking to anyone.
 
+### Events and the storyteller, as built (stage Q4, 28 November 2026)
+
+Built in `apps/game/src/game/events.ts`; tested by `events-test.ts`.
+
+- **People in the world.** Each event's people are set down near the wanderer, out of sight, and
+  kept in the world while it lasts (the population's `extra` people): they stand at their place or
+  come up to the wanderer, and are dealt with by walking up, talking, tending, fighting or leaving
+  them be. A line in the log draws attention to them and says which way they are.
+- **The storyteller.** Most of a day between events (a quarter less for one who is poor, half as
+  long again for one who is hurt), a quiet stretch of one to two days after each, the first not
+  before half a day of play, never more than one pressing event at a time, and not the same kind
+  again within three days. Hurt, the wanderer is spared ambushes and chases; poor, they are offered
+  more work. Travelling a road or track with an event due, the journey stops and the wanderer is set
+  down on the local map for it, as robbers do.
+- **What can happen:**
+
+  | Where | Event | What can be done |
+  | --- | --- | --- |
+  | Road | A carter with a wheel off | Help mend it (Carpentry or Strength, half an hour) for a few coins |
+  | Road, wilds | A wounded traveller, down | Tend their wounds (the mercy menu) and be thanked and paid, or rob them |
+  | Road, wilds | A shepherd's child: a beast at the flock | An ad-hoc bounty on the region's beast, to be done within a day, claimed from the child |
+  | Road | A pedlar | Their wares, through the talk |
+  | Road, wilds, town | A rival met away from home | They come up to have it out: the rival's quest again, unless settled in peace |
+  | Road, wilds | Men of a feuding house | They set on the wanderer (a brawl they began) |
+  | Anywhere | A messenger with a letter | Delivered when they reach the wanderer (read aloud to one who cannot read): a parent ill (home to the family), a creditor's reminder, a love writing again, a contact asking a favour in return (a letter to carry) |
+  | Town | A thief running from a stall | Catch them (down, yielded or bound) and the stall-holder pays; the town thinks better of the wanderer |
+  | Town | A brawl | Two men fight each other; the watch may part them |
+  | Town | A house on fire | Help with the buckets (Athletics, an hour): the street remembers |
+  | Town | A festival | A good mood for the day |
+
+- **Kept in a save:** the events under way, their people, and the storyteller's clock (letters not
+  yet delivered are not kept).
+- **Not yet:** events with lasting places in the world (a cart drawn on the map, a burning house),
+  escorting a stranger, the storyteller watching what the wanderer does for a living (homesteading,
+  trading, fighting), and the Big Bad's clock.
+
+### Finding people (from play, 28 November 2026)
+
+Built in `apps/game/src/game/whereabouts.ts`; tested in `life-test.ts`.
+
+- **Known from the start:** the family home (parents and siblings, under one roof) and the house of
+  a love who waits.
+- **Asking the townsfolk:** in a talk, "Do you know where I might find ...?" for each person sought
+  in that town (the people of the quests in hand, and of the life), once a talk. In a village
+  everyone knows; elsewhere kin and neighbours know the house itself, those whose work brings them
+  strangers (innkeepers, the watch, merchants, pedlars, priests, beggars) often know, and others now
+  and then. One who knows but lives elsewhere tells the part of town (somewhere about a place of
+  note, a ring of doubt of 50 to 120 m); one who does not says to ask at an inn. The cold refuse.
+- **Asking at an inn, tavern or market** in the city view ("Ask after ..."; ten minutes): most often
+  the part of town, sometimes the house, once a day for each.
+- **Marked:** on the town's plan in the city view, under "People you know of" (a blue P, with a
+  dashed ring of doubt for what was only described), where the party can walk to and then call at the
+  house or look about on the local map; and on the local map, a blue ring on the house or a faint ring
+  of doubt. The journal says for each person to be talked to whether their home is known, or to ask.
+- **Kept in a save.**
+
 ## Quests the player gives
 
 **Decided (25 November 2026).** The player can give quests as well as take them: the quest giver

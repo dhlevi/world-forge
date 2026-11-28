@@ -53,6 +53,8 @@ import { Fights } from './fights';
 import { Justice } from './justice';
 import { Quests } from './quests';
 import { Life } from './life';
+import { Events } from './events';
+import { Whereabouts } from './whereabouts';
 import { Population } from '../world/population';
 import { Fauna, animalLines, type Presence } from '../world/fauna';
 import { Snares, carcassOf } from '../world/hunting';
@@ -190,6 +192,10 @@ export class PlaySession {
   readonly quests = new Quests(this);
   /** The people of the character's life in the world, and the obligations it began with (game/life.ts). */
   readonly life = new Life(this);
+  /** Where people are to be found (game/whereabouts.ts). */
+  readonly whereabouts = new Whereabouts(this);
+  /** Events and the storyteller who paces them (game/events.ts). */
+  readonly events: Events;
   /** Fieldcraft on the local map: the skill menu, fires, roasting (game/fieldcraft.ts). */
   readonly field = new Fieldcraft(this);
   /** Hunting by tracking: signs of game on the travel map, trails on the local map (game/hunt.ts). */
@@ -351,6 +357,7 @@ export class PlaySession {
     // The residents about the wanderer (world/population.ts), placed by their day plans.
     const ask = world.requestPeople;
     this.people = new Population(ask ? (x, y, t, rise, set, am) => ask(x, y, t, rise, set, am) : () => Promise.resolve({ people: [], radius: 0 }), o.settings.seed);
+    this.events = new Events(this);
     this.people.onChange = () => {
       if (this.state.mode === 'local') this.redraw();
     };
@@ -446,6 +453,10 @@ export class PlaySession {
     game.trailAt = (x, y) => this.hunt.onTrail(x, y);
     this.traps.install();
     this.fishing.install();
+    game.knownMarks = () => this.whereabouts.list.map((k) => {
+      const [mx, my] = this.travel.frame.fromLL(k.lon, k.lat);
+      return { x: Math.floor(mx / TILE_M), y: Math.floor(-my / TILE_M), r: k.fuzzM / TILE_M };
+    });
     game.snareAt = (x, y) => {
       const sn = this.snares.at(x, y);
       return sn ? (sn.caught ? 'caught' : fresh(sn.bait, game.time) ? 'baited' : 'set') : null;
@@ -455,6 +466,8 @@ export class PlaySession {
       for (const id of o.restore.people.dead ?? []) this.people.dead.add(id);
       this.law.import(o.restore.people.law);
       this.quests.import(o.restore.people.quests);
+      this.events.import(o.restore.people.events);
+      this.whereabouts.import(o.restore.people.whereabouts);
       this.people.tracks.import(o.restore.people.tracks);
       this.snares.import(o.restore.people.snares);
       this.pits.import(o.restore.people.pits);
@@ -477,6 +490,7 @@ export class PlaySession {
     travel.onStep = (st) => {
       const extra = this.practice.travelStep(st, this.invSlow());
       this.justice.roadside(st);
+      this.events.roadside(st);
       this.hunt.onTravelStep(st);
       return extra;
     };
@@ -856,6 +870,8 @@ export class PlaySession {
       this.justice.purseNotice();
       // Work taken up: places reached, time run out, givers dead; and the country about asked after.
       this.quests.run();
+      // What happens about the wanderer, as the storyteller paces it.
+      this.events.run();
       const asking = this.quests.prepareHere();
       if (asking) background(asking, 'the game');
       // The animals, and the snares set for them.
@@ -1095,6 +1111,26 @@ export class PlaySession {
     this.hereAt = key;
     const best = this.placeNear(g.px, g.py, 25, true);
     g.hud.here = best ? { id: best.id, name: best.name, kind: best.kind, lon: best.lon, lat: best.lat } : null;
+  }
+
+  /** The places of note of the settlement a point lies in (as the worker gave them; null if not yet asked). */
+  townPlacesFor(at: { lon: number; lat: number }): SitePlace[] | null {
+    let best: SiteInfo | null = null, bd = Infinity;
+    for (const site of this.siteCache.values()) {
+      if (!site) continue;
+      const cos = Math.cos((site.lat * Math.PI) / 180);
+      const d = Math.hypot((site.lon - at.lon) * 111320 * cos, (site.lat - at.lat) * 110540);
+      if (d < site.radiusM * 1.2 && d < bd) {
+        bd = d;
+        best = site;
+      }
+    }
+    return best?.places ?? null;
+  }
+
+  /** Remembers a settlement as the worker gave it (the city view's). */
+  rememberSite(site: SiteInfo): void {
+    this.siteCache.set(site.id, site);
   }
 
   /** The settlement the wanderer is in (village, town or city) as the worker gives it, asked once and kept; null until it has answered. */
@@ -1781,7 +1817,7 @@ export class PlaySession {
     const o = this.o;
     return makeSave(this.game, {
       id: o.gameId, settings: o.settings, siteId: o.site.id, siteName: o.site.name, zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
-      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export() },
+      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export(), events: this.events.export(), whereabouts: this.whereabouts.export() },
       ...(this.state.dead ? { dead: this.state.dead } : {}),
     });
   }

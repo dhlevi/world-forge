@@ -280,7 +280,7 @@ export interface Gate {
   walled: boolean;
 }
 
-export type PlaceKind = 'gate' | 'market' | 'inn' | 'tavern' | 'temple' | 'keep' | 'civic' | 'guild' | 'shop' | 'dock' | 'district';
+export type PlaceKind = 'gate' | 'market' | 'inn' | 'tavern' | 'temple' | 'keep' | 'civic' | 'guild' | 'shop' | 'dock' | 'district' | 'home';
 
 /** A place of note in a settlement (the city view). */
 export interface SitePlace {

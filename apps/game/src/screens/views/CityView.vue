@@ -22,7 +22,7 @@ let W = 0, H = 0, dpr = 1;
 /** View: the image point at the centre, and screen pixels per image pixel. */
 let vx = 0, vy = 0, scale = 1;
 
-const groups = computed(() => KIND_ORDER.map((k) => ({ kind: k, name: KIND_NAMES[k], list: site.places.filter((p) => p.kind === k) })).filter((g) => g.list.length));
+const groups = computed(() => (void ui.known, KIND_ORDER.map((k) => ({ kind: k, name: KIND_NAMES[k], list: screen.allPlaces().filter((p) => p.kind === k) })).filter((g) => g.list.length)));
 const here = computed(() => screen.place(ui.at));
 const goal = computed(() => screen.place(ui.walking));
 const chosen = computed(() => screen.place(ui.selected));
@@ -34,9 +34,9 @@ const actions = computed(() => {
 
 const COLOUR: Record<SitePlace['kind'], string> = {
   gate: '#7a2f22', market: '#c9902f', inn: '#8a5a2b', tavern: '#8a5a2b', temple: '#4f5f8a', keep: '#3f3126', civic: '#5f5040',
-  guild: '#6a4a7a', shop: '#4f6a3a', dock: '#2f6a7a', district: '#806040',
+  guild: '#6a4a7a', shop: '#4f6a3a', dock: '#2f6a7a', district: '#806040', home: '#2f5f9a',
 };
-const LETTER: Record<SitePlace['kind'], string> = { gate: 'G', market: 'M', inn: 'I', tavern: 'T', temple: '+', keep: 'K', civic: 'H', guild: 'g', shop: 's', dock: 'D', district: 'Q' };
+const LETTER: Record<SitePlace['kind'], string> = { gate: 'G', market: 'M', inn: 'I', tavern: 'T', temple: '+', keep: 'K', civic: 'H', guild: 'g', shop: 's', dock: 'D', district: 'Q', home: 'P' };
 
 function imgPt(lon: number, lat: number): [number, number] {
   const im = screen.image.value!;
@@ -128,7 +128,20 @@ function draw(): void {
   drawWay(g);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  for (const p of site.places) {
+  // Where people known of live: a ring of doubt round what was only described.
+  for (const k of screen.known()) {
+    if (!k.fuzzM) continue;
+    const [x, y] = toScreen(...imgPt(k.lon, k.lat));
+    const edge = toScreen(...imgPt(k.lon + k.fuzzM / (111320 * Math.cos((k.lat * Math.PI) / 180)), k.lat));
+    g.beginPath();
+    g.setLineDash([5, 4]);
+    g.arc(x, y, Math.max(8, Math.abs(edge[0] - x)), 0, Math.PI * 2);
+    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(47,95,154,0.85)';
+    g.stroke();
+    g.setLineDash([]);
+  }
+  for (const p of screen.allPlaces()) {
     const [x, y] = toScreen(...imgPt(p.lon, p.lat));
     if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
     const on = p.id === ui.selected, at = p.id === ui.at;
@@ -240,7 +253,7 @@ watch(screen.image, () => {
   fit();
   redraw();
 });
-watch(() => [ui.selected, ui.at], () => redraw());
+watch(() => [ui.selected, ui.at, ui.known], () => redraw());
 // The marker on the way: kept in view as it walks.
 watch(() => ui.pos, (p) => {
   if (p && screen.image.value) {

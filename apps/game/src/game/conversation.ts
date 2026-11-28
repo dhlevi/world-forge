@@ -141,6 +141,9 @@ export class Conversation {
     const quests = this.s.quests;
     const town = this.s.justice.settlement();
     for (const o of quests.optionsFor({ personId: this.r.p.id, siteId: town?.id ?? null, handover: !cold })) out.push(o);
+    for (const o of this.s.events.optionsFor(this.r.p.id)) out.push(o);
+    // Finding people: those sought who live in this town.
+    if (town) for (const x of this.s.whereabouts.soughtIn(town.id).filter((y) => y.id !== this.r.p.id && !this.tried.has(`where:${y.id}`)).slice(0, 3)) out.push({ id: `where:${x.id}`, label: `Do you know where I might find ${x.given}?`, why: cold ? 'They will not help you.' : null });
     if (this.offer?.state === 'offered') out.push({ id: 'accept', label: 'I will do it.' });
     else if (!this.tried.has('work') && !quests.active().some((q) => q.giver.kind === 'person' && q.giver.id === this.r.p.id)) out.push({ id: 'work', label: 'Is there any work going?', why: cold ? 'They will not deal with you.' : null });
     if (this.shop()) out.push({ id: 'trade', label: 'Let me see your wares.', why: cold ? 'They will not deal with you.' : null });
@@ -209,7 +212,19 @@ export class Conversation {
         break;
       default:
         if (id.startsWith('bribe:')) this.bribe(Number(id.slice(6)));
-        else if (id.startsWith('q:')) {
+        else if (id.startsWith('where:')) {
+          const town = this.s.justice.settlement();
+          const x = town && this.s.whereabouts.soughtIn(town.id).find((y) => y.id === id.slice(6));
+          this.tried.add(id);
+          if (x) {
+            const r = this.s.whereabouts.ask(this.r, x, v);
+            this.say(r.said);
+            if (r.knew) this.note('Marked on the plan of the town (V), and on the map when near.');
+          }
+        } else if (id.startsWith('ev:')) {
+          const said = this.s.events.choose(id);
+          if (said) this.note(said);
+        } else if (id.startsWith('q:')) {
           const said = this.s.quests.choose(id);
           if (said) this.note(said);
         }

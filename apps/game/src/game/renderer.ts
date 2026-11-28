@@ -890,6 +890,16 @@ export class Renderer {
         this.marks.circle(x + TILE_PX / 2, y + TILE_PX / 2, TILE_PX * 0.8).stroke({ color: 0xffd060, width: 1.5 / z, alpha: vis[i] ? 0.85 : 0.45 });
       }
     }
+    // Where people known of live (game/whereabouts.ts): a blue ring on the house, or a wide faint
+    // ring of doubt round what was only described.
+    if (!slice && game.z === null) {
+      for (const m of game.knownMarks()) {
+        const cx = (m.x + this.ox) * TILE_PX + TILE_PX / 2, cy = (m.y + this.oy) * TILE_PX + TILE_PX / 2;
+        const rad = Math.max(0.9, m.r) * TILE_PX;
+        if (cx + rad < 0 || cy + rad < 0 || cx - rad > this.cols * TILE_PX || cy - rad > this.rows * TILE_PX) continue;
+        this.marks.circle(cx, cy, rad).stroke({ color: 0x5a8ad0, width: (m.r ? 1.2 : 2) / z, alpha: m.r ? 0.5 : 0.9 });
+      }
+    }
     // Tracks in soft ground, where seen: a few small prints, darker for more walkers.
     for (let i = 0; i < this.cols * this.rows; i++) {
       if (!vis[i]) continue;
