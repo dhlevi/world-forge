@@ -40,13 +40,13 @@ export class HealthScreen extends Screen {
   }
 
   treat(woundId: number, t: Treat): void {
-    this.state.message = this.play.session.treatWound(woundId, t);
+    this.state.message = this.play.session.body.treatWound(woundId, t);
     this.state.rev++;
     if (this.play.session.state.dead) this.close();
   }
 
   remedy(): void {
-    this.state.message = this.play.session.takeRemedy();
+    this.state.message = this.play.session.body.takeRemedy();
     this.state.rev++;
   }
 

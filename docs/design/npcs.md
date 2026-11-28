@@ -304,9 +304,12 @@ nations, regions and cities; factions. **Proposed:**
 
 ## Talking with people
 
-*Built (27 November 2026, from play; `game/conversation.ts`, `screens/talk.ts`, `talk-test.ts`).*
+*Built (27 November 2026, from play; `game/conversation.ts`, `game/talking.ts`, `screens/talk.ts`, `talk-test.ts`).*
 Talking to someone (E beside them) opens a conversation: their portrait, how they regard the
-wanderer, what has been said, and what can be asked or tried (numbered, 1 to 9).
+wanderer, what has been said, and what can be asked or tried. The questions are shown first, with
+Farewell last; the social skills and coin are a second list ("Try another way", or Tab; Esc goes
+back). Every option shown has a key: 1 to 9, then 0, then the letters (from review, 28 November
+2026: with ten or more options, the later ones could not be reached by key).
 
 - **Hidden until told** (`world/opinions.ts`, `told`): a person's name, trade, character, family
   and ties, past, and opinions are their own to tell. Until they give their name they are known by
@@ -322,12 +325,17 @@ wanderer, what has been said, and what can be asked or tried (numbered, 1 to 9).
   their neighbours' feuds and debts, the weather and the season); and of a seller at work (smith,
   tailor, apothecary, butcher, baker, merchant, hawker, innkeeper and the like), their wares, which
   opens their shop (their stall's place in the town, or one made for them).
-- **The social skills,** each once a conversation: *Persuasion* (their regard counts 20 more for
+- **The social skills,** each once a conversation, and one that failed not again on the same person
+  for six hours (from review, 28 November 2026: otherwise a talk could be ended and begun again to
+  roll once more for nothing; the failure is kept as a small cause of their opinion, so it is saved): *Persuasion* (their regard counts 20 more for
   the talk, 30 on a fine check; a fumble offends); *Intimidation* (a new skill: 30 more, but they
   think the worse of the wanderer, and the bold, the watch and robbers take offence and end it);
   *Deception* (a new skill: claiming the town's business, 25 more; found out, they think much the
   worse, and on a fumble end it); and *coin* (2, 5 or 10 copper: three times its value in regard,
   twice for the poor, little for the rich; the watch take a small bribe amiss unless greedy).
+- **Escorts** (docs/design/quests.md, Escort, as built): one being escorted can be asked to wait
+  where they stand, to come along again, or to go on by the road alone; while they follow or wait
+  they are out of the run of their day.
 - **Work** (stage Q2; `game/quests.ts`, docs/design/quests.md): anyone not cool toward the
   wanderer can be asked for work, and offers what their trade wants that week; work done for them
   is handed back in a later talk, and a letter carried to their town can be left with them.

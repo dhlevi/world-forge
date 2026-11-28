@@ -1,0 +1,160 @@
+/**
+ * Talking with the people about, and looking them over (docs/design/npcs.md, Talking with people):
+ * a talk begun with the one beside the wanderer (game/conversation.ts, on its screen), the watch who
+ * know a wanted face, what first impressions cost (filth and blood), the rumours people tell, and
+ * the card of a person looked over. Reached through the session (`session.talking.to(dx, dy)`).
+ */
+import { clothesLook } from '../actors/items/soil';
+import { residentCard, type PersonCard } from './person-card';
+import { background } from '../app/errors';
+import { Identity } from '../actors/components';
+import { Inventory } from '../actors/items/inventory';
+import { Conversation } from './conversation';
+import { isWatch } from '../world/folk-fight';
+import type { Resident } from '../world/population';
+import { LOUD } from '../world/senses';
+import { greeting, lineOf } from '../world/talk';
+import { bearing, cap, compassWord } from '../util';
+import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import type { PlaySession } from './session';
+
+export class Talking {
+  constructor(private readonly s: PlaySession) {}
+
+  /** How often the wanderer has talked to each person today (for varying their lines). */
+  private talks = new Map<string, number>();
+
+  /** The lairs and ruins of the country about (the worker's travel area), by tenth of a degree. */
+  private lairCache = new Map<string, { name: string; kind?: string; lon: number; lat: number }[]>();
+
+  /**
+   * What people talk of (game/conversation.ts): the lairs and ruins of the country about, the law's
+   * hunt for the wanderer, what the person's neighbours are about (their ties), and the weather and
+   * the season. Shuffled for each person and day.
+   */
+  rumours(r: Resident): string[] {
+    const g = this.s.game, [lon, lat] = this.s.travel.party(), out: string[] = [];
+    const key = `${Math.round(lon * 10)},${Math.round(lat * 10)}`;
+    const lairs = this.lairCache.get(key);
+    if (!lairs && this.s.world.requestArea) {
+      this.lairCache.set(key, []);
+      const box = { west: lon - 0.2, east: lon + 0.2, south: lat - 0.15, north: lat + 0.15 };
+      background(this.s.world.requestArea(box, true).then((a) => this.lairCache.set(key, a.places.filter((p) => p.tier === 'lair').map((p) => ({ name: p.name, kind: p.kind, lon: p.lon, lat: p.lat })))), 'the game');
+    }
+    const cosLat = Math.cos((lat * Math.PI) / 180);
+    for (const l of (lairs ?? []).slice(0, 6)) {
+      const dx = (l.lon - lon) * 111320 * cosLat, dy = (l.lat - lat) * 110540, km = Math.max(1, Math.round(Math.hypot(dx, dy) / 1000));
+      const what = l.kind === 'cave' || l.kind === 'deep' ? 'caves' : 'an old place';
+      out.push(`They say there are ${what} out ${compassWord(bearing(dx, dy))}, ${km} km or so: ${l.name}. Folk keep away from it, and with reason.`);
+    }
+    const place = this.s.justice.settlement();
+    if (place && this.s.law.wanted(place.id)) out.push('The watch are asking after someone of your look. I would keep my head down, if I were them.');
+    for (const tie of r.p.ties.filter((x) => /feud|rival|debt|owe|quarrel/.test(`${x.kind} ${x.text}`)).slice(0, 2)) {
+      const t = `${tie.text.charAt(0).toLowerCase()}${tie.text.slice(1)}`;
+      out.push(`Between ourselves, ${/^(in|at|on|owed|owing) /.test(t) ? `I am ${t}` : t}`);
+    }
+    const sky = this.s.skyNow;
+    out.push(`The weather? ${cap(this.s.weather.forecast(g.time, 'success', () => 0.5).replace(/^You read the sky:\s*/, ''))}`);
+    if (sky.season === 'winter') out.push('Wood and bread are dear this winter; folk are going hungry in the poorer streets.');
+    else if (sky.season === 'autumn') out.push('The harvest is in, mostly. Prices should ease for a while.');
+    // A different order for each person and day.
+    const rnd = mulberry32(hashString(`${r.p.id}#rumours#${Math.floor(g.time / 86400)}`));
+    return out.map((x) => ({ x, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.x);
+  }
+
+  /** Talks to the one beside the wanderer: at once if there is one, else asks which way. */
+  start(): void {
+    const g = this.s.game;
+    const beside: [number, number][] = [];
+    for (const [dx, dy] of [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]] as [number, number][]) if (this.s.people.at(g.px + dx, g.py + dy, g.z)) beside.push([dx, dy]);
+    if (!beside.length) {
+      g.say('There is nobody beside you to talk to.');
+      return;
+    }
+    if (beside.length === 1) {
+      this.to(beside[0][0], beside[0][1]);
+      return;
+    }
+    this.s.hud.mode = 'talk';
+    g.say('Talk to whom? (a direction)');
+  }
+
+  /** Talks to the person beside the wanderer in a direction: a greeting, and a line. */
+  to(dx: number, dy: number): void {
+    const g = this.s.game, r = this.s.people.at(g.px + dx, g.py + dy, g.z);
+    if (!r) {
+      g.say('There is nobody there.');
+      return;
+    }
+    const ops = this.s.people.opinions, t = g.time;
+    g.time += 6;
+    if (r.where === 'asleep') {
+      g.say(`${r.p.given} is asleep. You let them be.`);
+      return;
+    }
+    const met = ops.knows(r.p.id);
+    // What they think of the wanderer: their own regard, and half their town's (world/law.ts).
+    const place = this.s.justice.settlement();
+    const opinion = ops.of(r.p.id, t) + (place && r.p.template !== 'bandit' ? this.s.law.standing(place.id, t) * 0.5 : 0);
+    r.facing = dx > 0 ? 'w' : dx < 0 ? 'e' : dy > 0 ? 'n' : 's';
+    // The watch know a wanted face when it speaks to them.
+    if (place && isWatch(r) && !r.fight && this.s.law.wanted(place.id)) {
+      const why = this.s.law.wantedIn().find((x) => x.id === place.id)?.for ?? 'your crimes';
+      g.say(`${this.s.people.voice(r, `I know your face. You are wanted in ${place.name}, for ${why}. Come quietly.`, r.p.name)} (Yield to go with them.)`);
+      this.s.strife.start(r, 'arrest', 'player', t);
+      r.fight!.warned = true;
+      r.fight!.said = t;
+      return;
+    }
+    const tk = `${r.p.id}#${Math.floor(t / 86400)}`, said = this.talks.get(tk) ?? 0;
+    if (!said && this.talks.size > 500) this.talks.clear();
+    this.talks.set(tk, said + 1);
+    // A conversation (game/conversation.ts): the greeting, then what the wanderer asks, on its screen;
+    // with no screen to show it (the tests), the greeting and a line in the log, as before.
+    const conv = new Conversation(this.s, r);
+    conv.begin(said);
+    if (this.s.host.converse) {
+      if (conv.lines[0]) g.say(conv.lines[0].text);
+      this.s.host.converse(conv);
+    } else {
+      const me = this.s.player?.get(Identity)?.d.given ?? 'traveller';
+      g.say(this.s.people.voice(r, `${greeting(r, opinion, met, (t % 86400) / 3600, me)} ${lineOf(r, Math.floor(t / 86400), said, this.s.people.raining)}`, r.p.name));
+    }
+    // A civil word warms a little (no more than once a day); being pestered cools.
+    if (said >= 4) ops.add(r.p.id, r.p.name, 'pestered me', -1, t, 1);
+    else if (!met || ops.recent(r.p.id, 'spoke civilly', t, 86400) === 0) ops.add(r.p.id, r.p.name, 'spoke civilly', 3, t, 5);
+    // Filth and blood put people off (backlog C5): the well-to-do most, the poor and the rough hardly.
+    const look = this.s.player?.get(Inventory) ? clothesLook(this.s.player.get(Inventory)!) : '';
+    const clean = look === 'bloodied' ? 'Bloodied' : look === 'filthy' ? 'Filthy' : this.s.needs()?.words().clean;
+    if ((clean === 'Filthy' || clean === 'Bloodied') && ops.recent(r.p.id, 'you were filthy', t, 86400) === 0) {
+      const fussy = r.p.means === 'rich' || r.p.means === 'comfortable' ? 2 : r.p.means === 'destitute' || r.p.template === 'bandit' ? 0 : 1;
+      if (fussy) {
+        ops.add(r.p.id, r.p.name, 'you were filthy', -2 * fussy, t, 3);
+        g.say(`${r.p.given} ${clean === 'Bloodied' ? 'eyes the blood on you, and keeps a step back' : 'wrinkles their nose at the state of you'}.`);
+      }
+    }
+    this.s.people.noises.push({ x: g.px, y: g.py, z: g.z, loud: LOUD.speech, kind: 'speech', by: 'player', what: 'voices' });
+    this.s.redraw();
+  }
+
+  /** A person on a tile in sight, looked over (Shift+I, or a click on them): what can be told of them, or null if no one is seen there. */
+  inspect(x: number, y: number): PersonCard | null {
+    const g = this.s.game;
+    const r = this.s.state.mode === 'local' && g.isVisible(x, y) ? this.s.people.at(x, y, g.z) : null;
+    return r ? residentCard(r, this.s.people, g.time) : null;
+  }
+
+  /** The tile of the person nearest the wanderer in sight, if anyone is. */
+  nearestPerson(): [number, number] | null {
+    const g = this.s.game;
+    let best: [number, number] | null = null, bd = Infinity;
+    if (this.s.state.mode === 'local') for (const r of this.s.people.all()) {
+      const d = Math.hypot(r.x - g.px, r.y - g.py);
+      if (r.z === g.z && d < bd && g.isVisible(r.x, r.y)) {
+        bd = d;
+        best = [r.x, r.y];
+      }
+    }
+    return best;
+  }
+}

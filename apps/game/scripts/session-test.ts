@@ -61,20 +61,20 @@ ok(!!s.state.portrait && s.state.portrait.wear.length > 0, 'and the wanderer\'s 
 
 // ---- Sleep --------------------------------------------------------------------------------------
 const tired = n().d.fatigue, t0 = s.now();
-const slept = s.sleep(8, 0.8);
+const slept = s.body.sleep(8, 0.8);
 ok(slept === 8 && s.now() === t0 + 8 * 3600, 'eight hours of sleep pass eight hours');
 ok(n().d.fatigue < tired - 30, 'sleep takes off fatigue');
 ok(/You wake after 8 hours/.test(logText(s)), 'waking is told');
 const t1 = s.now();
-s.sleep(12, 1, { untilRested: true });
+s.body.sleep(12, 1, { untilRested: true });
 ok(s.now() < t1 + 12 * 3600, 'sleeping until rested wakes early once rested');
 
 // ---- Drinking and reading the sky -------------------------------------------------------------------
-s.drinkHere();
+s.body.drinkHere();
 ok(/There is no water here to drink/.test(logText(s)), 'with no water beside, there is nothing to drink (and the land is searched)');
 const grime = n().d.grime;
 n().d.grime = 70;
-s.washHere();
+s.body.washHere();
 ok(/no water here to wash in/.test(logText(s)) && n().d.grime === 70, 'nor to wash in');
 n().d.grime = grime;
 s.readSky();
@@ -110,7 +110,7 @@ h().hurt({ kind: 'cut', sev: 6, part: 'arm.l', cause: 'a test', now: again.now()
 again.advance(60);
 ok(again.state.needs[0].word !== '', `the panel shows the wound ("${again.state.needs[0].word}")`);
 ok(again.state.portrait?.marks.some((m) => m.at === 'shoulder.l' && m.kind === 'cut') === true, 'and so does the portrait');
-const said = again.treatWound(h().d.wounds[0].id, 'stitch');
+const said = again.body.treatWound(h().d.wounds[0].id, 'stitch');
 ok(/needle|stitch/.test(said), `treating it says what happened ("${said}")`);
 h().d.blood = h().bloodMax() * 0.52;
 again.advance(60);

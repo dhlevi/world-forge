@@ -199,7 +199,7 @@ console.log('\nthe herds about, remembered places, snares found again');
   c.g.planAt = s.game.time + 9999;
   c.nextAt = s.game.time - 1;
   s.game.time += 5;
-  s.fauna.run(s.game, s.presence());
+  s.fauna.run(s.game, s.senses.presence());
   ok(c.state !== 'sleep' && c.g.fearUntil > s.game.time - 5, `a sleeping roe deer walked up to wakes and takes fright (${c.state})`);
   s.dispose();
 }

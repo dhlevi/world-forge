@@ -177,7 +177,7 @@ function onKey(e: KeyboardEvent): void {
   const dir = DIR[e.code];
   // Sneaking (Shift+S), and setting or lifting a snare (P).
   if (hud.mode === 'play' && ((e.shiftKey && e.code === 'KeyS') || (!e.shiftKey && e.code === 'KeyP')) && !e.ctrlKey && !e.metaKey) {
-    if (e.code === 'KeyS') session.toggleSneak();
+    if (e.code === 'KeyS') session.senses.toggleSneak();
     else session.snareHere();
     e.preventDefault();
     redraw();
@@ -229,7 +229,7 @@ function onKey(e: KeyboardEvent): void {
     return;
   }
   if (hud.mode === 'talk') {
-    if (dir) session.talk(dir[0], dir[1]);
+    if (dir) session.talking.to(dir[0], dir[1]);
     else game.say('You say nothing.');
     hud.mode = 'play';
     e.preventDefault();
@@ -263,7 +263,7 @@ function onKey(e: KeyboardEvent): void {
   } else if (e.code === 'KeyA' && !e.shiftKey) {
     session.startCut();
   } else if (e.code === 'KeyE' && !e.ctrlKey && !e.metaKey) {
-    session.startTalk();
+    session.talking.start();
   } else if (e.code === 'KeyO') {
     hud.mode = 'open';
     game.say('Open in which direction?');
@@ -271,9 +271,9 @@ function onKey(e: KeyboardEvent): void {
     hud.mode = 'close';
     game.say('Close in which direction?');
   } else if (e.code === 'KeyQ') {
-    session.drinkHere();
+    session.body.drinkHere();
   } else if (e.code === 'KeyW' && !e.ctrlKey && !e.metaKey) {
-    session.washHere();
+    session.body.washHere();
   } else if (e.code === 'KeyV' && e.shiftKey && hud.town && hud.here) {
     // The place the wanderer stands in: its menu, as in the city view.
     background(screen.openCity(hud.town.id, { lon: hud.here.lon, lat: hud.here.lat }), 'the game');
@@ -410,7 +410,7 @@ onBeforeUnmount(() => {
         <span class="btns">
           <button :disabled="st.saving || !!st.dead" @click="session.save()">Save</button>
           <button @click="session.exportNow()">Export</button>
-          <button @click="session.leave()">Leave</button>
+          <button title="Save, and go back to the title" @click="session.leave()">Exit</button>
         </span>
       </div>
     </aside>

@@ -10,7 +10,7 @@ const ui = screen.state;
 const talk = screen.talk;
 const card = computed(() => (void ui.version, screen.card));
 const lines = computed(() => (void ui.version, [...talk.lines]));
-const options = computed(() => (void ui.version, talk.options()));
+const options = computed(() => (void ui.version, screen.shown));
 const mood = computed(() => (void ui.version, talk.mood()));
 const log = ref<HTMLElement | null>(null);
 watch(lines, () => nextTick(() => log.value && (log.value.scrollTop = log.value.scrollHeight)));
@@ -32,7 +32,7 @@ watch(lines, () => nextTick(() => log.value && (log.value.scrollTop = log.value.
       <p v-for="(l, i) in lines" :key="i" :class="l.who">{{ l.who === 'you' ? `You: "${l.text}"` : l.text }}</p>
     </div>
     <div class="opts">
-      <button v-for="(o, i) in options" :key="o.id" :disabled="!!o.why" :title="o.why ?? ''" @click="screen.ask(o.id)"><kbd v-if="i < 9">{{ i + 1 }}</kbd> {{ o.label }}</button>
+      <button v-for="o in options" :key="o.id" :disabled="!!o.why" :title="o.why ?? ''" @click="screen.ask(o.id)"><kbd v-if="o.key">{{ o.key }}</kbd> {{ o.label }}<span v-if="o.why" class="why"> ({{ o.why }})</span></button>
     </div>
   </div>
 </template>
@@ -49,4 +49,5 @@ header button { flex: none; white-space: nowrap; }
 .said .note { color: var(--dim); font-style: italic; }
 .opts { display: flex; flex-direction: column; gap: 3px; }
 .opts button { text-align: left; }
+.opts .why { color: var(--dim); font-size: 0.9em; }
 </style>

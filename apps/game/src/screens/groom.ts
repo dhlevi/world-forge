@@ -35,7 +35,7 @@ export class GroomScreen extends Screen {
 
   /** Water to hand for a shave: beside the wanderer, or in a waterskin. */
   private water(): boolean {
-    return this.play.session.waterBeside() || !!this.actor.get(Inventory)?.d.items.some((i) => i.def === 'waterskin' && (i.uses ?? 1) > 0);
+    return this.play.session.body.waterBeside() || !!this.actor.get(Inventory)?.d.items.some((i) => i.def === 'waterskin' && (i.uses ?? 1) > 0);
   }
 
   private done(r: GroomResult): void {

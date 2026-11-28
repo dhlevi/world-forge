@@ -382,7 +382,7 @@ export class CityScreen extends Screen {
         const day = 86400, seven = 7 * 3600;
         let wake = Math.floor(now / day) * day + seven;
         while (wake < now + 6 * 3600) wake += day;
-        this.play.session.sleep(Math.round((wake - now) / 3600), 1);
+        this.play.session.body.sleep(Math.round((wake - now) / 3600), 1);
         say('You sleep in a narrow bed under the eaves.');
         break;
       }

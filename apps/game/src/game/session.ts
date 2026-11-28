@@ -1,11 +1,16 @@
 /**
  * A game being played: everything about it that is not drawing (components/PlayView.vue draws it
  * and maps keys to it). It holds the wanderer and the cast, the local map and the travel map,
- * the weather and the skills at work, and runs what happens as time passes: needs and the body,
- * the weather and the light, fires and torches, the log. It sleeps, drinks, reads the sky,
- * collapses and faints, treats wounds, and dies; it remembers what the character knew of the world;
- * it saves. Its larger parts are modules of their own, working on its state: the wanderer's fights
- * (game/fights.ts) and the law and the people at the wanderer's mercy (game/justice.ts).
+ * the weather and the skills at work, and runs what happens as time passes (`tick`): needs and the
+ * body, the weather and the light, fires and torches, the log. It reads the sky, gathers, knows the
+ * towns' places of note, remembers what the character knew of the world, and saves.
+ *
+ * Its larger concerns are modules of their own, working on its state and reached through it
+ * (docs/architecture.md, The session): the wanderer's fights (game/fights.ts); the law and the
+ * people at the wanderer's mercy (game/justice.ts); the body cared for and failing, sleep and
+ * washing (game/body-care.ts); the ground underfoot (game/footing.ts); what the wanderer hears and
+ * how they are sensed (game/senses.ts); talking with the people about (game/talking.ts); and the
+ * quests, the life, events and whereabouts (game/quests.ts, life.ts, events.ts, whereabouts.ts).
  *
  * It needs no browser to run: the world worker is reached through `SessionWorld`, and the
  * screens (the city view, the title) through `SessionHost`, so that scripts/session-test.ts can
@@ -13,17 +18,16 @@
  */
 import { Hunting } from './hunt';
 import { Fieldcraft } from './fieldcraft';
-import { clothesLook, isGarment, soiled, washGarment } from '../actors/items/soil';
 import { crossRiver } from '../rules/crossing';
-import { ICE_SAFE, iceOn, wetAt, type GroundWet, type Wet } from './wet';
+import type { GroundWet } from './wet';
 import { reactive } from 'vue';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES, type Season } from '@worldforge/core/local/tiles';
-import { BRUSH_TOOLS, clearBrush, usePortion } from '../rules/tasks';
+import { BRUSH_TOOLS, clearBrush } from '../rules/tasks';
 import { figureOf } from '../actors/figure';
 import { portraitOf, type PortraitSpec } from './portrait';
-import { residentCard, residentLines, shownName, type PersonCard } from './person-card';
-import { makeItem, defOf, itemName, type Item } from '../actors/items/item';
+import { residentLines, shownName } from './person-card';
+import { makeItem, itemName, type Item } from '../actors/items/item';
 import type { WorldSettings } from '@worldforge/core/settings';
 import type { Weather } from '@worldforge/core/weather/weather';
 import type { MessageDispatcher } from '../engine/messages';
@@ -34,11 +38,10 @@ import { desktop } from '../desktop';
 import { Actor } from '../actors/actor';
 import { Cast } from '../actors/cast';
 import { check, DC } from '../actors/checks';
-import { Body, Identity, Knowledge, Mood, Skills, Traits, type Moodlet } from '../actors/components';
+import { Body, Identity, Knowledge, Mood, Skills, type Moodlet } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { Needs, type NeedId } from '../actors/needs';
 import { Health } from '../actors/health';
-import { takeRemedy, treat, type Treat } from '../rules/treatment';
 import { airWord, seasonOf, type PlaceClimate } from './calendar';
 import { SHELTERS } from './camp';
 import { HOME_KNOWN_M } from './discovery';
@@ -56,9 +59,9 @@ import { Life } from './life';
 import { Events } from './events';
 import { Whereabouts } from './whereabouts';
 import { Population } from '../world/population';
-import { Fauna, animalLines, type Presence } from '../world/fauna';
-import { Snares, carcassOf } from '../world/hunting';
-import { baitWords, fresh, Pits, robbedWords } from '../world/traps';
+import { Fauna, animalLines } from '../world/fauna';
+import { Snares } from '../world/hunting';
+import { fresh, Pits } from '../world/traps';
 import { Trapping } from './trapping';
 import { Woodcraft } from './woodcraft';
 import { Fishing } from './fishing';
@@ -68,18 +71,20 @@ import { Conversation } from './conversation';
 import { dryRacks, Preserving } from './preserving';
 import { ageFood, spoilStage } from '../actors/items/spoil';
 import { type BlowId, type Stance } from '../rules/combat';
-import { callName, isWatch } from '../world/folk-fight';
+import { callName } from '../world/folk-fight';
 import { Strife } from '../world/strife';
 import { Law } from '../world/law';
 import type { Resident } from '../world/population';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
-import { LOUD, directionWords, heardLevel, hearingThreshold, readTracks, takesTracks, type Noise } from '../world/senses';
-import { greeting, lineOf } from '../world/talk';
+import { LOUD, readTracks, takesTracks } from '../world/senses';
 import { sunTimes } from '@worldforge/core/weather/weather';
 import { WeatherService, type Sky, type SkyPicture } from './weather';
 import type { RoofMode } from './roofs-mode';
-import { bearing, cap, compassWord, hash32 } from '../util';
-import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { cap, hash32 } from '../util';
+import { BodyCare } from './body-care';
+import { Footing } from './footing';
+import { Senses } from './senses';
+import { Talking } from './talking';
 
 /** What a game is begun or carried on from. */
 export interface PlayOptions {
@@ -155,7 +160,7 @@ const AUTOSAVE_MS = 3 * 60 * 1000;
 const LIGHT_REACH: Record<string, number> = { torch: 7, lantern: 6, candle: 3 };
 
 /** How long a hole broken in the ice stays open (s). */
-const HOLE_S = 12 * 3600;
+
 
 /** The ground in a few words for the weather panel: puddles, ice and mud (backlog W1). */
 function groundWords(s: Sky): string {
@@ -180,12 +185,16 @@ export class PlaySession {
   /** People in fights (world/strife.ts), and the law (world/law.ts). */
   readonly strife: Strife;
   readonly law = new Law();
-  /** When each kind of footing was last told (game time), so the log is not filled with it. */
-  private footSaid = new Map<string, number>();
-  /** Holes broken in the ice (tile, game time): open water until they freeze again. Not saved. */
-  private holes = new Map<string, number>();
   /** The wanderer's fights: blows, yielding, shooting (game/fights.ts). */
   readonly fights = new Fights(this);
+  /** The wanderer's body: sleep, washing, wounds, fainting, collapse, death (game/body-care.ts). */
+  readonly body = new BodyCare(this);
+  /** The ground underfoot: wet, mud and ice (game/footing.ts). */
+  readonly footing = new Footing(this);
+  /** What the wanderer hears, and how the animals sense them (game/senses.ts). */
+  readonly senses = new Senses(this);
+  /** Talking with and looking over the people about (game/talking.ts). */
+  readonly talking = new Talking(this);
   /** People struck and at the wanderer's mercy, and the law (game/justice.ts). */
   readonly justice = new Justice(this);
   /** The town's troubles taken up, and the journal (game/quests.ts). */
@@ -212,8 +221,6 @@ export class PlaySession {
   readonly campsAway = new CampsAway(this);
   /** Smoking, salting and drying food (game/preserving.ts). */
   readonly preserve = new Preserving(this);
-  /** When the wanderer last practised Sneak near animals (game seconds). */
-  private sneakAt = -1;
   /** When the tracks were last weathered; when each kind of noise was last told of (game seconds). */
   private lastTracksAt = -1;
   /** The towns' places of note, as asked of the worker (by town), for using a place on foot. */
@@ -223,9 +230,6 @@ export class PlaySession {
   private sitesAt: [number, number] | null = null;
   /** When food was last aged (actors/items/spoil.ts). */
   private spoiledAt = -1;
-  private toldNoise = new Map<string, number>();
-  /** How often the wanderer has talked to each person today (for varying their lines). */
-  private talks = new Map<string, number>();
   readonly weather: WeatherService;
   readonly practice: Practice;
   /** What the panel and log show of the map (game/game.ts writes it). */
@@ -282,13 +286,10 @@ export class PlaySession {
   private climateAt: [number, number] | null = null;
   private torchS = 0;
   private lastReading: { hour: number; text: string } | null = null;
-  private collapsing = false;
-  /** Something about the body worth waking for (bleeding, a festering wound) since last asked. */
-  private alarm = false;
 
   /** Something has befallen the wanderer: rest and sleep are broken off, and a journey stopped. */
   raiseAlarm(): void {
-    this.alarm = true;
+    this.body.alarm = true;
   }
   /** After travelling, the wanderer is set on open ground once the chunks there have come. */
   private needFooting = false;
@@ -331,7 +332,7 @@ export class PlaySession {
     this.travel = new Travel(game, [o.site.lon, o.site.lat], (from, to, options) => world.requestRoute(from, to, options));
 
     // The game's hooks: what slows the wanderer, what they carry for light, what happens as time passes.
-    game.loadSlow = () => this.invSlow() * (this.needs()?.slow() ?? 1) * (this.health()?.slow() ?? 1) * this.groundSlow() * (game.sneaking ? 1.6 : 1);
+    game.loadSlow = () => this.invSlow() * (this.needs()?.slow() ?? 1) * (this.health()?.slow() ?? 1) * this.footing.groundSlow() * (game.sneaking ? 1.6 : 1);
     game.carriedLight = () => {
       const it = this.heldLight();
       return it ? LIGHT_REACH[it.def] ?? 3 : 0;
@@ -347,17 +348,19 @@ export class PlaySession {
       h?.hurt({ kind: 'cut', sev: 0.5 + game.dice.random() * 1.2, region: ['legs', 'feet'], cause: 'thorns', now: game.time });
     };
     // Stairs: a stumble when lame, worn out, laden or in the dark.
-    game.onClimbed = (up) => this.stairsStumble(up);
-    game.wetAt = (x, y) => this.wetTile(x, y);
-    game.onFooting = (w, running) => this.footing(w, running);
-    game.iceAt = (x, y) => this.iceTile(x, y);
-    game.onIce = (x, y, cm, running) => this.onIce(x, y, cm, running);
+    game.onClimbed = (up) => this.body.stairsStumble(up);
+    game.wetAt = (x, y) => this.footing.wetTile(x, y);
+    game.onFooting = (w, running) => this.footing.step(w, running);
+    game.iceAt = (x, y) => this.footing.iceTile(x, y);
+    game.onIce = (x, y, cm, running) => this.footing.onIce(x, y, cm, running);
     game.onChange = () => this.redraw();
 
     // The residents about the wanderer (world/population.ts), placed by their day plans.
     const ask = world.requestPeople;
     this.people = new Population(ask ? (x, y, t, rise, set, am) => ask(x, y, t, rise, set, am) : () => Promise.resolve({ people: [], radius: 0 }), o.settings.seed);
     this.events = new Events(this);
+    // The people kept in the world beyond the worker's: those of events, and those escorted.
+    this.people.extra = () => [...this.events.people(), ...this.quests.wards()];
     this.people.onChange = () => {
       if (this.state.mode === 'local') this.redraw();
     };
@@ -389,8 +392,8 @@ export class PlaySession {
       const n = { x, y, z, loud, kind, what: kind === 'door' ? 'a door' : 'footsteps' };
       if (this.state.mode === 'local') {
         this.people.hearPlayer(game, n);
-        if (z === null) this.fauna.hearPlayer(game, n, this.presence());
-        if (kind === 'step') this.stepped(x, y, z);
+        if (z === null) this.fauna.hearPlayer(game, n, this.senses.presence());
+        if (kind === 'step') this.senses.stepped(x, y, z);
       }
       if (kind === 'step' && takesTracks(gid, this.people.wet)) this.people.tracks.add(x, y, z, { t: game.time, by: 'player', kind: this.player?.get(Body)?.d.kind ?? 'human', dir });
       // Bleeding, the wanderer leaves a trail of blood on any ground.
@@ -597,100 +600,9 @@ export class PlaySession {
     return this.player?.get(Needs);
   }
 
-  private invSlow(): number {
+  /** How the load carried slows the wanderer (1: not at all). */
+  invSlow(): number {
     return this.player?.get(Inventory)?.loadInfo().slow ?? 1;
-  }
-
-  /** How the ground slows going: deep snow, and a little for wet ground everywhere (the mud underfoot is game/wet.ts, by the tile). */
-  private groundSlow(): number {
-    const s = this.skyNow;
-    return 1 + Math.min(1.2, Math.max(0, s.snowCm - 5) / 40) + s.mud * 0.08;
-  }
-
-  /** What the weather has left on the ground out of doors (none below the land). */
-  wetNow(): GroundWet | null {
-    const s = this.skyNow;
-    return this.belowLand() ? null : { pool: s.pool, mud: s.mud, frozen: s.frozen, snowCm: s.snowCm, iceCm: s.iceCm };
-  }
-
-  /** The ice on a tile of water (cm), out of doors: by the weather and the water (game/wet.ts), none where it was broken lately. */
-  iceTile(x: number, y: number): number {
-    const w = this.wetNow();
-    if (!w || w.iceCm <= 0) return 0;
-    const broken = this.holes.get(`${x},${y}`);
-    if (broken !== undefined && this.game.time - broken < HOLE_S) return 0;
-    const gd = GROUND_TILES[this.game.map.groundAt(x, y, null)];
-    return gd?.water ? iceOn(gd.name, this.game.map.elev(x, y), x, y, w.iceCm) : 0;
-  }
-
-  /**
-   * Stepping onto ice (backlog W3): it may be slippery (as a frozen puddle), and thin ice may give
-   * way, the more likely the thinner it is and the heavier the wanderer goes. Through it, the water
-   * soaks them; deep, they are swimming in it, and the hole stays open a while.
-   */
-  private onIce(x: number, y: number, cm: number, running: boolean): boolean {
-    const game = this.game;
-    if (cm < ICE_SAFE) {
-      const load = this.invSlow();
-      const p = ((ICE_SAFE - cm) / ICE_SAFE) * 0.12 * load * (running ? 1.5 : 1) * (game.sneaking ? 0.6 : 1);
-      if (game.dice.random() < p) {
-        this.holes.set(`${x},${y}`, game.time);
-        const n = this.needs();
-        const deep = GROUND_TILES[game.map.ground(x, y)]?.water === 'deep';
-        if (n) n.d.wet = deep ? 100 : Math.max(n.d.wet ?? 0, 45);
-        game.say(deep ? 'The ice gives way beneath you, and you plunge into the freezing water!' : 'The ice cracks and gives way, and you go through into the icy shallows.');
-        game.stopRun = true;
-        return true;
-      }
-      if (cm < 6) this.said('thin-ice', 'The ice creaks under your weight.');
-    }
-    this.footing('puddle_ice', running);
-    return false;
-  }
-
-  /** Says something at most once in ten minutes of game time. */
-  private said(k: string, text: string): void {
-    const last = this.footSaid.get(k) ?? -Infinity;
-    if (this.game.time - last < 600) return;
-    this.footSaid.set(k, this.game.time);
-    this.game.say(text);
-  }
-
-  /** The puddle, ice or mud on a tile of the ground, if any. */
-  wetTile(x: number, y: number): Wet | null {
-    const w = this.wetNow();
-    if (!w || this.game.z !== null) return null;
-    const gd = GROUND_TILES[this.game.map.groundAt(x, y, null)];
-    return gd && !gd.water && gd.pass ? wetAt(gd.name, x, y, w) : null;
-  }
-
-  /**
-   * Stepping onto a puddle, ice or mud (backlog W1): mud and water splash and soil the wanderer (and
-   * are said, now and then); on ice, an Acrobatics check against slipping, harder running, laden,
-   * hurt or in the dark; a fall bruises and costs a few seconds.
-   */
-  private footing(wet: Wet, running: boolean): void {
-    const game = this.game, a = this.player, n = this.needs();
-    const said = (k: string, text: string) => this.said(k, text);
-    if (wet === 'mud_patch') {
-      n?.soil(0.6);
-      said('mud', 'The mud sucks at your feet.');
-    } else if (wet === 'puddle') {
-      n?.soil(0.3);
-      said('puddle', running ? 'You splash through a puddle.' : 'You step through a puddle.');
-    } else if (a) {
-      const h = this.health();
-      const risk = (running ? 15 : 0) + (game.sneaking ? -5 : 0) + Math.round(Math.max(0, this.invSlow() - 1) * 20) + Math.round((1 - (h?.capacities().moving ?? 1)) * 30) + (game.ambient.light < 0.15 && !this.heldLight() ? 5 : 0);
-      // Most steps on ice are taken safely; now and then a foot goes (more often running).
-      if (game.dice.random() > (running ? 0.5 : 0.25)) return said('ice-ok', 'Ice underfoot: you go carefully.');
-      const r = check(a, 'acrobatics', { difficulty: DC.trivial + risk, now: game.time });
-      if (r.grade === 'fail' && game.dice.random() < 0.6) return said('ice', 'Your feet slide on the ice, but you keep them.');
-      if (r.grade !== 'fail' && r.grade !== 'fumble') return said('ice-ok', 'Ice underfoot: you go carefully.');
-      game.say(r.grade === 'fumble' ? 'Your feet fly out from under you on the ice, and you come down hard.' : 'You slip on the ice and fall.');
-      h?.fall(r.grade === 'fumble' ? 1.2 : 0.6, 'a fall on the ice', game.time);
-      game.time += r.grade === 'fumble' ? 20 : 8;
-      game.stopRun = true;
-    }
   }
 
   /** The people most of those about belong to (their town's language and law), or null with nobody about. */
@@ -875,7 +787,7 @@ export class PlaySession {
       const asking = this.quests.prepareHere();
       if (asking) background(asking, 'the game');
       // The animals, and the snares set for them.
-      this.fauna.update(game, this.presence());
+      this.fauna.update(game, this.senses.presence());
       this.hunt.update();
       const sk = this.player?.get(Skills);
       for (const sn of this.snares.run(this.fauna, game, Math.max(sk?.effective('trapping') ?? 0, (sk?.effective('survival') ?? 0) * 0.6), (x, y) => this.traps.fenceBoost(x, y))) {
@@ -888,7 +800,7 @@ export class PlaySession {
       }
       this.traps.run();
       this.fishing.run();
-      this.listen();
+      this.senses.listen();
       // Rain and falling snow wash out (or cover) the older tracks; the rest fade in time.
       if (Math.floor(t / 600) !== Math.floor(this.lastTracksAt / 600)) {
         this.lastTracksAt = t;
@@ -962,7 +874,7 @@ export class PlaySession {
         if (note.text === 'You die.') continue;
         game.say(note.text);
         if (note.bad) {
-          this.alarm = true;
+          this.body.alarm = true;
           if (travel.running) {
             travel.stop();
             game.say('You stop.');
@@ -970,12 +882,12 @@ export class PlaySession {
         }
       }
       if (h.dead) {
-        this.die();
+        this.body.die();
         return;
       }
-      if (h.senseless() && !this.collapsing) {
-        this.collapsing = true;
-        setTimeout(() => this.faint(), 0);
+      if (h.senseless() && !this.body.collapsing) {
+        this.body.collapsing = true;
+        setTimeout(() => this.body.faint(), 0);
       }
     }
     const n = this.needs();
@@ -990,9 +902,9 @@ export class PlaySession {
         game.say('You stop.');
       }
     }
-    if (n.collapse && !this.collapsing && !this.state.dead) {
-      this.collapsing = true;
-      setTimeout(() => this.collapse(), 0);
+    if (n.collapse && !this.body.collapsing && !this.state.dead) {
+      this.body.collapsing = true;
+      setTimeout(() => this.body.collapse(), 0);
     }
   }
 
@@ -1015,7 +927,7 @@ export class PlaySession {
     const sight = this.health()?.capacities().sight ?? 1;
     if (sight < 1) range = Math.max(1, Math.round(range * (0.15 + 0.85 * sight)));
     this.game.ambient = inside ? { light: Math.max(0.15, s.light * 0.75), range: Math.max(sight < 0.2 ? 1 : 4, range) } : { light: s.light, range: Math.max(sight < 0.2 ? 1 : 2, range) };
-    this.look = { sky: inside ? 0xffffff : PlaySession.skyTint(s), snowCm: s.snowCm, season: s.season, light: inside ? Math.max(0.4, s.light) : s.light, wet: this.wetNow() };
+    this.look = { sky: inside ? 0xffffff : PlaySession.skyTint(s), snowCm: s.snowCm, season: s.season, light: inside ? Math.max(0.4, s.light) : s.light, wet: this.footing.wetNow() };
     this.falling = this.state.mode === 'local' && !inside && w.kind !== 'none' ? w : null;
     const n = this.needs();
     const airC = n?.d.airC ?? w.tempC, felt = n?.d.feltC;
@@ -1182,44 +1094,6 @@ export class PlaySession {
     return this.placesNear(x, y, m, usable)[0] ?? null;
   }
 
-  /** The lairs and ruins of the country about (the worker's travel area), by tenth of a degree. */
-  private lairCache = new Map<string, { name: string; kind?: string; lon: number; lat: number }[]>();
-
-  /**
-   * What people talk of (game/conversation.ts): the lairs and ruins of the country about, the law's
-   * hunt for the wanderer, what the person's neighbours are about (their ties), and the weather and
-   * the season. Shuffled for each person and day.
-   */
-  rumours(r: Resident): string[] {
-    const g = this.game, [lon, lat] = this.travel.party(), out: string[] = [];
-    const key = `${Math.round(lon * 10)},${Math.round(lat * 10)}`;
-    const lairs = this.lairCache.get(key);
-    if (!lairs && this.world.requestArea) {
-      this.lairCache.set(key, []);
-      const box = { west: lon - 0.2, east: lon + 0.2, south: lat - 0.15, north: lat + 0.15 };
-      background(this.world.requestArea(box, true).then((a) => this.lairCache.set(key, a.places.filter((p) => p.tier === 'lair').map((p) => ({ name: p.name, kind: p.kind, lon: p.lon, lat: p.lat })))), 'the game');
-    }
-    const cosLat = Math.cos((lat * Math.PI) / 180);
-    for (const l of (lairs ?? []).slice(0, 6)) {
-      const dx = (l.lon - lon) * 111320 * cosLat, dy = (l.lat - lat) * 110540, km = Math.max(1, Math.round(Math.hypot(dx, dy) / 1000));
-      const what = l.kind === 'cave' || l.kind === 'deep' ? 'caves' : 'an old place';
-      out.push(`They say there are ${what} out ${compassWord(bearing(dx, dy))}, ${km} km or so: ${l.name}. Folk keep away from it, and with reason.`);
-    }
-    const place = this.justice.settlement();
-    if (place && this.law.wanted(place.id)) out.push('The watch are asking after someone of your look. I would keep my head down, if I were them.');
-    for (const tie of r.p.ties.filter((x) => /feud|rival|debt|owe|quarrel/.test(`${x.kind} ${x.text}`)).slice(0, 2)) {
-      const t = `${tie.text.charAt(0).toLowerCase()}${tie.text.slice(1)}`;
-      out.push(`Between ourselves, ${/^(in|at|on|owed|owing) /.test(t) ? `I am ${t}` : t}`);
-    }
-    const sky = this.skyNow;
-    out.push(`The weather? ${cap(this.weather.forecast(g.time, 'success', () => 0.5).replace(/^You read the sky:\s*/, ''))}`);
-    if (sky.season === 'winter') out.push('Wood and bread are dear this winter; folk are going hungry in the poorer streets.');
-    else if (sky.season === 'autumn') out.push('The harvest is in, mostly. Prices should ease for a while.');
-    // A different order for each person and day.
-    const rnd = mulberry32(hashString(`${r.p.id}#rumours#${Math.floor(g.time / 86400)}`));
-    return out.map((x) => ({ x, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.x);
-  }
-
   /**
    * The settlements about the wanderer (from play, 27 November 2026): the game begins with those
    * within 40 km of its start; travelling more than 10 km from where they were last asked for asks
@@ -1266,169 +1140,6 @@ export class PlaySession {
     return this.player?.get(Health);
   }
 
-  /**
-   * Senseless from pain, blood loss, drowning or a blow: time passes in ten-minute steps until the
-   * wanderer comes to (or dies). Senseless in deep water, they drown.
-   */
-  faint(): void {
-    const h = this.health(), game = this.game;
-    if (!h || h.dead || this.state.dead) {
-      this.collapsing = false;
-      return;
-    }
-    this.travel.stop();
-    const deep = () => game.inDeep();
-    game.say(deep() ? 'Your senses leave you, and the water closes over your head.' : 'Your senses leave you, and you fall.');
-    let mins = 0;
-    while (mins < 24 * 60 && h.senseless() && !h.dead && !this.state.dead) {
-      if (deep()) h.choke(0.35);
-      game.time += 600;
-      game.activity = deep() ? 'swim' : 'rest';
-      game.updateHud();
-      mins += 10;
-    }
-    this.collapsing = false;
-    if (this.state.dead) return;
-    game.say(mins >= 90 ? `You come to ${Math.round(mins / 60)} hours later.` : 'You come to.');
-    const p = this.player;
-    if (p) this.world.bus.send('actor.moodlet', { id: 'fainted', text: 'Fainted', value: -4, until: game.time + 12 * 3600 } satisfies Moodlet, { to: p.id });
-    this.redraw();
-  }
-
-  /** The wanderer has died: the game ends, saved as dead (combat.md, permadeath). */
-  private die(): void {
-    if (this.state.dead) return;
-    const game = this.game, h = this.health();
-    const id = this.player?.get(Identity);
-    this.travel.stop();
-    this.state.dead = { cause: h?.d.dead?.cause ?? 'unknown causes', at: game.time, name: id?.name ?? 'The wanderer' };
-    game.say(`${this.state.dead.name} is dead, of ${this.state.dead.cause}.`);
-    background(this.save(true), 'the game');
-    this.redraw();
-    this.host.onDeath?.();
-  }
-
-  /** On stairs: a stumble and a fall, when lame, worn out, heavily laden or in the dark (Athletics). */
-  private stairsStumble(up: boolean): void {
-    const a = this.player, h = this.health(), n = this.needs(), game = this.game;
-    if (!a || !h) return;
-    const moving = h.capacities().moving, load = this.invSlow(), tired = n ? n.tiredness() : 0;
-    const dark = game.ambient.light < 0.15 && !this.heldLight();
-    const risk = (1 - moving) * 1.5 + (tired >= 100 ? 0.4 : 0) + Math.max(0, load - 1.2) + (dark ? 0.4 : 0);
-    if (risk < 0.25) return;
-    const r = check(a, 'athletics', { difficulty: DC.trivial + Math.round(risk * 30), now: game.time });
-    if (r.grade !== 'fumble' && !(r.grade === 'fail' && game.dice.random() < risk / 3)) return;
-    game.say(up ? 'You miss your footing on the stairs and fall back.' : 'You stumble on the stairs and fall the rest of the way.');
-    h.fall(up ? 1.5 : 2.5, 'a fall on the stairs', game.time);
-    game.time += 30;
-    game.updateHud();
-  }
-
-  /** Water to hand: a well or a fountain, or water, underfoot or beside. */
-  waterBeside(): boolean {
-    const game = this.game;
-    return !!game.nearby(1, (x, y) => {
-      const od = OBJECT_TILES[game.map.object(x, y)];
-      return od?.name === 'well' || od?.name === 'fountain' || GROUND_TILES[game.map.ground(x, y)]?.water ? 'water' : null;
-    });
-  }
-
-  /** Treats a wound (game/treatment.ts): the time it takes passes. Returns what happened, in words. */
-  treatWound(woundId: number, t: Treat): string {
-    const a = this.player, h = this.health(), game = this.game;
-    const w = h?.d.wounds.find((x) => x.id === woundId);
-    if (!a || !h || !w) return 'There is no such wound.';
-    if (h.senseless() || this.state.dead) return 'You are in no state to.';
-    const r = treat(a, a, w, t, game.time, this.waterBeside());
-    if (r.seconds > 0) {
-      game.time += r.seconds;
-      game.activity = 'work';
-    }
-    game.say(r.text);
-    this.practice.flush();
-    if (r.seconds > 0) game.refresh();
-    return r.text;
-  }
-
-  /** Takes a remedy for the pain (a potion). */
-  takeRemedy(): string {
-    const a = this.player, game = this.game;
-    if (!a || this.state.dead) return '';
-    const r = takeRemedy(a, game.time);
-    if (r.seconds) game.time += r.seconds;
-    game.say(r.text);
-    if (r.seconds) game.refresh();
-    return r.text;
-  }
-
-  /** The body gives out: hours pass senseless, then the wanderer comes round, worse for it. */
-  collapse(): void {
-    const n = this.needs(), game = this.game;
-    if (!n?.collapse) {
-      this.collapsing = false;
-      return;
-    }
-    const why = { thirst: 'Your legs give way: you have had nothing to drink for too long.', hunger: 'You faint from hunger.', sleep: 'You can stay awake no longer and drop where you stand.', heat: n.d.heat < 0 ? 'The cold takes you, and the world goes dark.' : 'The heat overcomes you, and you fall.', stamina: 'You collapse.', wet: 'You collapse.', clean: 'You collapse.' }[n.collapse];
-    this.travel.stop();
-    game.say(why);
-    game.sleepQuality = 0.3;
-    for (let h = 0; h < 6; h++) {
-      game.time += 3600;
-      game.activity = 'sleep';
-      game.updateHud();
-      if (this.state.dead) return;
-    }
-    game.sleepQuality = 0.6;
-    n.recover();
-    const p = this.player;
-    if (p) this.world.bus.send('actor.moodlet', { id: 'collapsed', text: 'Collapsed', value: -8, until: game.time + 86400 } satisfies Moodlet, { to: p.id });
-    game.say('You come round hours later, weak and shaken.');
-    this.collapsing = false;
-    this.redraw();
-  }
-
-  /** Sleeps or rests in hours, waking early when rested (or something needs seeing to). Returns the hours slept. */
-  sleep(hours: number, quality: number, o: SleepOptions = {}): number {
-    const n = this.needs(), game = this.game;
-    this.travel.stop();
-    this.alarm = false;
-    this.fights.woken = false;
-    game.say(o.awake ? 'You sit and rest.' : 'You lie down to sleep.');
-    // Sleeping rough, Survival makes a better or worse bed of it.
-    if (!o.awake && quality < 1) quality = this.practice.roughSleep(quality);
-    game.sleepQuality = quality;
-    let slept = 0;
-    for (let h = 0; h < hours; h++) {
-      game.time += 3600;
-      game.activity = o.awake ? 'rest' : 'sleep';
-      game.updateHud();
-      slept++;
-      o.onHour?.(h);
-      if (o.untilRested && n && n.d.fatigue <= 2 && n.d.debt < 0.5) break;
-      if (n?.collapse || this.state.dead || this.collapsing) break;
-      // Woken by the body: bleeding, a wound festering, the cold biting.
-      if (this.alarm) {
-        this.alarm = false;
-        game.say('Something is wrong; you wake.');
-        break;
-      }
-    }
-    game.sleepQuality = 0.6;
-    if (this.state.dead) return slept;
-    if (!o.awake && slept > 0) {
-      const p = this.player;
-      const cold = (n?.d.airC ?? 15) < 8;
-      const mood: Moodlet = quality >= 1 ? { id: 'slept', text: 'Slept in a bed', value: 3, until: game.time + 12 * 3600 }
-        : quality >= 0.8 ? { id: 'slept', text: 'Slept rough', value: 0, until: game.time + 12 * 3600 }
-        : { id: 'slept', text: cold ? 'Slept on the cold ground' : 'Slept on the ground', value: cold ? -4 : -2, until: game.time + 12 * 3600 };
-      if (p && mood.value) this.world.bus.send('actor.moodlet', mood, { to: p.id });
-      game.say(`You wake after ${slept} hour${slept === 1 ? '' : 's'}${quality < 0.8 ? ', stiff from the ground' : ''}.`);
-    } else if (o.awake) game.say(`You rest ${slept} hour${slept === 1 ? '' : 's'}.`);
-    game.refresh();
-    return slept;
-  }
-
-  /** Drinking from water beside (a river, a lake, a well, a fountain), and filling waterskins. */
   /** Asks which way to cut brush (A), if there is a blade to cut with. */
   startCut(): void {
     const g = this.game, inv = this.player?.get(Inventory);
@@ -1438,90 +1149,6 @@ export class PlaySession {
     }
     this.hud.mode = 'cut';
     g.say('Cut brush in which direction?');
-  }
-
-  /**
-   * What the wanderer hears of the people about that they cannot see (world/senses.ts): the noise
-   * of work, doors, voices, footsteps close by in the quiet; each kind told of once in a while.
-   */
-  private listen(): void {
-    const g = this.game, noises = [...this.people.noises.splice(0), ...this.fauna.noises.splice(0)];
-    const hearing = (this.player?.get(Traits)?.get('hearing') ?? 10) * (this.health()?.capacities().hearing ?? 1);
-    if (hearing <= 0.5) return;
-    const thr = hearingThreshold(hearing);
-    let best: { n: Noise; level: number } | null = null;
-    for (const n of noises) {
-      if (n.by === 'player' || (n.z === g.z && g.isVisible(n.x, n.y))) continue;
-      const level = heardLevel(g.map, n, { x: g.px, y: g.py, z: g.z });
-      // Footsteps only close by; the rest as far as they carry.
-      if (level < thr || (n.kind === 'step' && Math.max(Math.abs(n.x - g.px), Math.abs(n.y - g.py)) > 8)) continue;
-      if (!best || level - thr > best.level - thr) best = { n, level };
-    }
-    if (!best) return;
-    const n = best.n, key = `${n.kind}:${n.what}`;
-    const last = this.toldNoise.get(key);
-    if (last !== undefined && g.time - last < (n.kind === 'work' ? 300 : 120)) return;
-    this.toldNoise.set(key, g.time);
-    const where = directionWords({ x: g.px, y: g.py }, n), far = Math.max(Math.abs(n.x - g.px), Math.abs(n.y - g.py)) > 25 ? ' in the distance' : '';
-    g.say(`You hear ${n.what}${far} ${where}.`);
-  }
-
-  /** The wanderer as the animals sense them: sneaking and how well, the light, the wind, the season, the day's light. */
-  presence(): Presence {
-    const sky = this.skyNow, w = sky.w, toward = (((w.windFrom + 180) % 360) * Math.PI) / 180;
-    const h = this.health(), g = this.game;
-    const caps = h?.capacities();
-    const wet = (x: number, y: number) => !!GROUND_TILES[g.map.ground(x, y)]?.water;
-    return {
-      weak: !!h && ((caps?.moving ?? 1) < 0.8 || h.bleeding() > 100 || h.bloodShare() < 0.85),
-      helpless: g.activity === 'sleep' || (!!h && h.senseless()),
-      water: g.z === null && (wet(g.px, g.py) || !!g.nearby(1, (x, y) => (wet(x, y) ? 'w' : null))),
-      sneaking: this.game.sneaking, sneak: this.player?.get(Skills)?.effective('sneak') ?? 0, light: sky.light,
-      wind: { x: Math.sin(toward), y: -Math.cos(toward), strength: w.windMs }, winter: sky.season === 'winter', rise: this.people.sun.rise, set: this.people.sun.set,
-    };
-  }
-
-  /** Sneaking, or not (Shift+S). */
-  toggleSneak(): void {
-    const g = this.game;
-    g.sneaking = !g.sneaking;
-    g.say(g.sneaking ? 'You move quietly, keeping low.' : 'You stop sneaking.');
-  }
-
-  /**
-   * A step taken: a snare's catch taken from under foot; sneaking unnoticed near an animal practises
-   * Sneak (once a minute at most).
-   */
-  private stepped(x: number, y: number, z: number | null): void {
-    const g = this.game, inv = this.player?.get(Inventory);
-    const sn = z === null ? this.snares.at(x, y) : undefined;
-    if (sn?.caught && inv) {
-      const s = SPECIES_BY_ID.get(sn.caught);
-      if (s) {
-        const it = carcassOf(s);
-        const left = !!inv.stow(it);
-        if (left) g.ground.put(x, y, [it]);
-        g.say(`You take a dead ${s.name} from your snare${left ? ', and lay it down: you have no room for it' : ''}.`);
-      }
-      sn.caught = undefined;
-      sn.tried = g.time;
-    }
-    if (sn?.robbed) {
-      g.say(robbedWords(sn.robbed.by, 'catch from your snare'));
-      sn.robbed = undefined;
-    }
-    if (sn?.baitTaken) {
-      g.say(baitWords(sn.baitTaken.by, 'snare'));
-      sn.baitTaken = undefined;
-    }
-    if (g.sneaking && g.time - this.sneakAt > 60) {
-      for (const a of this.fauna.all()) {
-        if (Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) > 12 || g.time - a.noticed < 120 || a.state === 'sleep') continue;
-        this.sneakAt = g.time;
-        this.player?.get(Skills)?.practise('sneak', 0.15, g.time);
-        break;
-      }
-    }
   }
 
   /** Sets a snare where the wanderer stands, or lifts one (P). */
@@ -1556,81 +1183,6 @@ export class PlaySession {
     this.player?.changed();
   }
 
-  /** Talks to the one beside the wanderer: at once if there is one, else asks which way. */
-  startTalk(): void {
-    const g = this.game;
-    const beside: [number, number][] = [];
-    for (const [dx, dy] of [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]] as [number, number][]) if (this.people.at(g.px + dx, g.py + dy, g.z)) beside.push([dx, dy]);
-    if (!beside.length) {
-      g.say('There is nobody beside you to talk to.');
-      return;
-    }
-    if (beside.length === 1) {
-      this.talk(beside[0][0], beside[0][1]);
-      return;
-    }
-    this.hud.mode = 'talk';
-    g.say('Talk to whom? (a direction)');
-  }
-
-  /** Talks to the person beside the wanderer in a direction: a greeting, and a line. */
-  talk(dx: number, dy: number): void {
-    const g = this.game, r = this.people.at(g.px + dx, g.py + dy, g.z);
-    if (!r) {
-      g.say('There is nobody there.');
-      return;
-    }
-    const ops = this.people.opinions, t = g.time;
-    g.time += 6;
-    if (r.where === 'asleep') {
-      g.say(`${r.p.given} is asleep. You let them be.`);
-      return;
-    }
-    const met = ops.knows(r.p.id);
-    // What they think of the wanderer: their own regard, and half their town's (world/law.ts).
-    const place = this.justice.settlement();
-    const opinion = ops.of(r.p.id, t) + (place && r.p.template !== 'bandit' ? this.law.standing(place.id, t) * 0.5 : 0);
-    r.facing = dx > 0 ? 'w' : dx < 0 ? 'e' : dy > 0 ? 'n' : 's';
-    // The watch know a wanted face when it speaks to them.
-    if (place && isWatch(r) && !r.fight && this.law.wanted(place.id)) {
-      const why = this.law.wantedIn().find((x) => x.id === place.id)?.for ?? 'your crimes';
-      g.say(`${this.people.voice(r, `I know your face. You are wanted in ${place.name}, for ${why}. Come quietly.`, r.p.name)} (Yield to go with them.)`);
-      this.strife.start(r, 'arrest', 'player', t);
-      r.fight!.warned = true;
-      r.fight!.said = t;
-      return;
-    }
-    const tk = `${r.p.id}#${Math.floor(t / 86400)}`, said = this.talks.get(tk) ?? 0;
-    if (!said && this.talks.size > 500) this.talks.clear();
-    this.talks.set(tk, said + 1);
-    // A conversation (game/conversation.ts): the greeting, then what the wanderer asks, on its screen;
-    // with no screen to show it (the tests), the greeting and a line in the log, as before.
-    const conv = new Conversation(this, r);
-    conv.begin(said);
-    if (this.host.converse) {
-      if (conv.lines[0]) g.say(conv.lines[0].text);
-      this.host.converse(conv);
-    } else {
-      const me = this.player?.get(Identity)?.d.given ?? 'traveller';
-      g.say(this.people.voice(r, `${greeting(r, opinion, met, (t % 86400) / 3600, me)} ${lineOf(r, Math.floor(t / 86400), said, this.people.raining)}`, r.p.name));
-    }
-    // A civil word warms a little (no more than once a day); being pestered cools.
-    if (said >= 4) ops.add(r.p.id, r.p.name, 'pestered me', -1, t, 1);
-    else if (!met || ops.recent(r.p.id, 'spoke civilly', t, 86400) === 0) ops.add(r.p.id, r.p.name, 'spoke civilly', 3, t, 5);
-    // Filth and blood put people off (backlog C5): the well-to-do most, the poor and the rough hardly.
-    const look = this.player?.get(Inventory) ? clothesLook(this.player.get(Inventory)!) : '';
-    const clean = look === 'bloodied' ? 'Bloodied' : look === 'filthy' ? 'Filthy' : this.needs()?.words().clean;
-    if ((clean === 'Filthy' || clean === 'Bloodied') && ops.recent(r.p.id, 'you were filthy', t, 86400) === 0) {
-      const fussy = r.p.means === 'rich' || r.p.means === 'comfortable' ? 2 : r.p.means === 'destitute' || r.p.template === 'bandit' ? 0 : 1;
-      if (fussy) {
-        ops.add(r.p.id, r.p.name, 'you were filthy', -2 * fussy, t, 3);
-        g.say(`${r.p.given} ${clean === 'Bloodied' ? 'eyes the blood on you, and keeps a step back' : 'wrinkles their nose at the state of you'}.`);
-      }
-    }
-    this.people.noises.push({ x: g.px, y: g.py, z: g.z, loud: LOUD.speech, kind: 'speech', by: 'player', what: 'voices' });
-    this.redraw();
-  }
-
   /** Cuts away the bush or scrub beside the wanderer (game/tasks.ts, clearBrush). */
   cutBrush(dx: number, dy: number): void {
     const g = this.game, a = this.player, inv = a?.get(Inventory);
@@ -1661,126 +1213,7 @@ export class PlaySession {
     g.refresh();
   }
 
-  drinkHere(): void {
-    const n = this.needs(), game = this.game;
-    const inv = this.player?.get(Inventory);
-    if (!n) return;
-    // A well or fountain, or fresh water, beside (the sea is salt: W4).
-    const found = game.nearby(1, (x, y) => {
-      const od = OBJECT_TILES[game.map.object(x, y)];
-      if (od?.name === 'well' || od?.name === 'fountain') return od.look;
-      return game.map.waterAt(x, y) === 'fresh' ? 'the water' : null;
-    });
-    if (!found) {
-      const salt = game.nearby(1, (x, y) => (game.map.waterAt(x, y) === 'salt' ? 'sea' : null));
-      game.say(salt ? 'The water here is the sea, and salt: drinking it would only make you thirstier.' : 'There is no water here to drink.');
-      // Search the land about for some (Survival).
-      if (!this.indoors()) this.practice.findWater();
-      return;
-    }
-    const took = n.drink(n.room().litres);
-    let filled = 0;
-    for (const it of inv?.d.items ?? []) {
-      const d = defOf(it);
-      if (d.id === 'waterskin' && d.uses && (it.uses ?? 0) < d.uses) {
-        it.uses = d.uses;
-        filled++;
-      }
-    }
-    game.time += 30 + took * 60 + filled * 60;
-    game.say(`${took > 0.05 ? `You drink from ${found}` : `You are not thirsty, but you wet your lips at ${found}`}${filled ? `, and fill ${filled === 1 ? 'your waterskin' : `${filled} waterskins`}` : ''}.`);
-    game.updateHud();
-  }
-
-  /**
-   * Washing (W): in a bathtub, or water to stand in (a river, a lake, the sea), or from the bucket
-   * of a well or a fountain's basin, which leaves a little of the dirt; with soap, none at all. It
-   * takes off the blood, and leaves the washer wet.
-   */
-  washHere(): void {
-    const n = this.needs(), game = this.game, inv = this.player?.get(Inventory);
-    if (!n) return;
-    const found = this.washWater();
-    if (!found) {
-      game.say('There is no water here to wash in: a river or a lake, a well, a fountain or a bath.');
-      return;
-    }
-    const was = n.words().clean;
-    const soap = inv?.d.items.find((i) => i.def === 'soap');
-    if (!n.wash(soap ? 0 : found.leaves)) {
-      game.say('You are clean enough already.');
-      return;
-    }
-    if (soap && inv) usePortion(inv, soap);
-    n.d.wet = Math.max(n.d.wet ?? 0, found.wet);
-    game.time += found.minutes * 60;
-    if (soap || was === 'Dirty' || was === 'Filthy' || was === 'Bloodied') this.player?.get(Mood)?.add({ id: 'washed', text: soap ? 'Scrubbed clean with soap' : 'Washed clean', value: soap ? 2 : 1, until: game.time + (soap ? 8 : 4) * 3600 });
-    game.say(`You strip off and wash ${found.how}${soap ? ' with soap' : ''}${was === 'Bloodied' ? ', and the blood comes away' : was ? ', scrubbing off the dirt of the road' : ''}${n.d.airC < 5 ? '. The water is bitterly cold' : ''}.`);
-    game.updateHud();
-  }
-
-  /** Water to wash in at hand: a bath, a well or a fountain, or water to stand in; how good, how long, how wet. */
-  washWater(): { how: string; leaves: number; minutes: number; wet: number } | null {
-    const game = this.game;
-    return game.nearby(1, (x, y) => {
-      const od = OBJECT_TILES[game.map.object(x, y)];
-      if (od?.name === 'bath') return { how: `in ${od.look}`, leaves: 0, minutes: 25, wet: 30 };
-      if (od?.name === 'well' || od?.name === 'fountain') return { how: `at ${od.look}`, leaves: 12, minutes: 10, wet: 25 };
-      return GROUND_TILES[game.map.ground(x, y)]?.water && !game.iced(x, y) ? { how: 'in the water', leaves: 5, minutes: 12, wet: 45 } : null;
-    });
-  }
-
-  /**
-   * Washes clothes (backlog C4; actors/items/soil.ts): the garments given, or every soiled one
-   * carried or worn, at water to hand; with soap (one use for the lot) all the dirt and fresh blood
-   * come out, without most of it, and blood left sets. A quarter of an hour and five minutes a
-   * garment; what is worn is put back on wet. Returns what happened, in words.
-   */
-  washClothes(uids?: string[]): string {
-    const inv = this.player?.get(Inventory), n = this.needs(), game = this.game;
-    if (!inv) return '';
-    const water = this.washWater();
-    if (!water) return 'There is no water here to wash clothes in: a river or a lake, a well, a fountain or a bath.';
-    const list = uids ? inv.d.items.filter((i) => uids.includes(i.uid) && isGarment(i)) : soiled(inv);
-    if (!list.length) return 'Your clothes are clean enough already.';
-    const soap = inv.d.items.find((i) => i.def === 'soap');
-    let any = false, stainedNow = false;
-    for (const it of list) {
-      const before = it.stain ?? 0;
-      if (washGarment(it, !!soap)) any = true;
-      if ((it.stain ?? 0) > before + 0.5) stainedNow = true;
-    }
-    if (!any) return 'Your clothes are clean enough already.';
-    if (soap) usePortion(inv, soap);
-    if (n && list.some((i) => i.loc?.at === 'worn')) n.d.wet = Math.max(n.d.wet ?? 0, 60);
-    game.time += (15 + 5 * list.length) * 60;
-    game.updateHud();
-    const what = list.length === 1 ? `your ${itemName(list[0])}` : 'your clothes';
-    return `You wash ${what} ${water.how}${soap ? ' with soap' : ''}${stainedNow ? '; the old blood will not all come out, and leaves a stain' : ''}${list.some((i) => i.loc?.at === 'worn') ? ', and put them back on wet' : ''}.`;
-  }
-
   // ---- The people about ------------------------------------------------------------------------
-
-  /** A person on a tile in sight, looked over (Shift+I, or a click on them): what can be told of them, or null if no one is seen there. */
-  inspect(x: number, y: number): PersonCard | null {
-    const g = this.game;
-    const r = this.state.mode === 'local' && g.isVisible(x, y) ? this.people.at(x, y, g.z) : null;
-    return r ? residentCard(r, this.people, g.time) : null;
-  }
-
-  /** The tile of the person nearest the wanderer in sight, if anyone is. */
-  nearestPerson(): [number, number] | null {
-    const g = this.game;
-    let best: [number, number] | null = null, bd = Infinity;
-    if (this.state.mode === 'local') for (const r of this.people.all()) {
-      const d = Math.hypot(r.x - g.px, r.y - g.py);
-      if (r.z === g.z && d < bd && g.isVisible(r.x, r.y)) {
-        bd = d;
-        best = [r.x, r.y];
-      }
-    }
-    return best;
-  }
 
   /**
    * What the character knew of the world before setting out (their occupations and standing,

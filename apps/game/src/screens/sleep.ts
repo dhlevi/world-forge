@@ -57,12 +57,12 @@ export class SleepScreen extends Screen {
 
   sleep(hours: number, untilRested = false): void {
     this.close();
-    this.play.session.sleep(hours, this.bedding.quality, { untilRested });
+    this.play.session.body.sleep(hours, this.bedding.quality, { untilRested });
   }
 
   rest(hours: number): void {
     this.close();
-    this.play.session.sleep(hours, this.bedding.quality, { awake: true });
+    this.play.session.body.sleep(hours, this.bedding.quality, { awake: true });
   }
 
   key(e: KeyboardEvent): boolean {

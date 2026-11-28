@@ -1,0 +1,287 @@
+/**
+ * The wanderer's body cared for and failing (docs/design/survival.md, characters.md and combat.md):
+ * sleeping and resting, drinking and washing (the body and the clothes), treating wounds and taking
+ * remedies; and the body giving out: a stumble on the stairs, fainting, collapse, and death
+ * (permadeath). Reached through the session (`session.body.sleep(...)`), working on its state, as
+ * game/fights.ts and game/justice.ts do (docs/architecture.md, The session).
+ */
+import { isGarment, soiled, washGarment } from '../actors/items/soil';
+import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { usePortion } from '../rules/tasks';
+import { defOf, itemName } from '../actors/items/item';
+import { background } from '../app/errors';
+import { check, DC } from '../actors/checks';
+import { Identity, Mood, type Moodlet } from '../actors/components';
+import { Inventory } from '../actors/items/inventory';
+import { takeRemedy, treat, type Treat } from '../rules/treatment';
+import type { PlaySession, SleepOptions } from './session';
+
+export class BodyCare {
+  constructor(private readonly s: PlaySession) {}
+
+  collapsing = false;
+
+  /** Something about the body worth waking for (bleeding, a festering wound) since last asked. */
+  alarm = false;
+
+  /**
+   * Senseless from pain, blood loss, drowning or a blow: time passes in ten-minute steps until the
+   * wanderer comes to (or dies). Senseless in deep water, they drown.
+   */
+  faint(): void {
+    const h = this.s.health(), game = this.s.game;
+    if (!h || h.dead || this.s.state.dead) {
+      this.collapsing = false;
+      return;
+    }
+    this.s.travel.stop();
+    const deep = () => game.inDeep();
+    game.say(deep() ? 'Your senses leave you, and the water closes over your head.' : 'Your senses leave you, and you fall.');
+    let mins = 0;
+    while (mins < 24 * 60 && h.senseless() && !h.dead && !this.s.state.dead) {
+      if (deep()) h.choke(0.35);
+      game.time += 600;
+      game.activity = deep() ? 'swim' : 'rest';
+      game.updateHud();
+      mins += 10;
+    }
+    this.collapsing = false;
+    if (this.s.state.dead) return;
+    game.say(mins >= 90 ? `You come to ${Math.round(mins / 60)} hours later.` : 'You come to.');
+    const p = this.s.player;
+    if (p) this.s.world.bus.send('actor.moodlet', { id: 'fainted', text: 'Fainted', value: -4, until: game.time + 12 * 3600 } satisfies Moodlet, { to: p.id });
+    this.s.redraw();
+  }
+
+  /** The wanderer has died: the game ends, saved as dead (combat.md, permadeath). */
+  die(): void {
+    if (this.s.state.dead) return;
+    const game = this.s.game, h = this.s.health();
+    const id = this.s.player?.get(Identity);
+    this.s.travel.stop();
+    this.s.state.dead = { cause: h?.d.dead?.cause ?? 'unknown causes', at: game.time, name: id?.name ?? 'The wanderer' };
+    game.say(`${this.s.state.dead.name} is dead, of ${this.s.state.dead.cause}.`);
+    background(this.s.save(true), 'the game');
+    this.s.redraw();
+    this.s.host.onDeath?.();
+  }
+
+  /** On stairs: a stumble and a fall, when lame, worn out, heavily laden or in the dark (Athletics). */
+  stairsStumble(up: boolean): void {
+    const a = this.s.player, h = this.s.health(), n = this.s.needs(), game = this.s.game;
+    if (!a || !h) return;
+    const moving = h.capacities().moving, load = this.s.invSlow(), tired = n ? n.tiredness() : 0;
+    const dark = game.ambient.light < 0.15 && !this.s.heldLight();
+    const risk = (1 - moving) * 1.5 + (tired >= 100 ? 0.4 : 0) + Math.max(0, load - 1.2) + (dark ? 0.4 : 0);
+    if (risk < 0.25) return;
+    const r = check(a, 'athletics', { difficulty: DC.trivial + Math.round(risk * 30), now: game.time });
+    if (r.grade !== 'fumble' && !(r.grade === 'fail' && game.dice.random() < risk / 3)) return;
+    game.say(up ? 'You miss your footing on the stairs and fall back.' : 'You stumble on the stairs and fall the rest of the way.');
+    h.fall(up ? 1.5 : 2.5, 'a fall on the stairs', game.time);
+    game.time += 30;
+    game.updateHud();
+  }
+
+  /** Water to hand: a well or a fountain, or water, underfoot or beside. */
+  waterBeside(): boolean {
+    const game = this.s.game;
+    return !!game.nearby(1, (x, y) => {
+      const od = OBJECT_TILES[game.map.object(x, y)];
+      return od?.name === 'well' || od?.name === 'fountain' || GROUND_TILES[game.map.ground(x, y)]?.water ? 'water' : null;
+    });
+  }
+
+  /** Treats a wound (game/treatment.ts): the time it takes passes. Returns what happened, in words. */
+  treatWound(woundId: number, t: Treat): string {
+    const a = this.s.player, h = this.s.health(), game = this.s.game;
+    const w = h?.d.wounds.find((x) => x.id === woundId);
+    if (!a || !h || !w) return 'There is no such wound.';
+    if (h.senseless() || this.s.state.dead) return 'You are in no state to.';
+    const r = treat(a, a, w, t, game.time, this.waterBeside());
+    if (r.seconds > 0) {
+      game.time += r.seconds;
+      game.activity = 'work';
+    }
+    game.say(r.text);
+    this.s.practice.flush();
+    if (r.seconds > 0) game.refresh();
+    return r.text;
+  }
+
+  /** Takes a remedy for the pain (a potion). */
+  takeRemedy(): string {
+    const a = this.s.player, game = this.s.game;
+    if (!a || this.s.state.dead) return '';
+    const r = takeRemedy(a, game.time);
+    if (r.seconds) game.time += r.seconds;
+    game.say(r.text);
+    if (r.seconds) game.refresh();
+    return r.text;
+  }
+
+  /** The body gives out: hours pass senseless, then the wanderer comes round, worse for it. */
+  collapse(): void {
+    const n = this.s.needs(), game = this.s.game;
+    if (!n?.collapse) {
+      this.collapsing = false;
+      return;
+    }
+    const why = { thirst: 'Your legs give way: you have had nothing to drink for too long.', hunger: 'You faint from hunger.', sleep: 'You can stay awake no longer and drop where you stand.', heat: n.d.heat < 0 ? 'The cold takes you, and the world goes dark.' : 'The heat overcomes you, and you fall.', stamina: 'You collapse.', wet: 'You collapse.', clean: 'You collapse.' }[n.collapse];
+    this.s.travel.stop();
+    game.say(why);
+    game.sleepQuality = 0.3;
+    for (let h = 0; h < 6; h++) {
+      game.time += 3600;
+      game.activity = 'sleep';
+      game.updateHud();
+      if (this.s.state.dead) return;
+    }
+    game.sleepQuality = 0.6;
+    n.recover();
+    const p = this.s.player;
+    if (p) this.s.world.bus.send('actor.moodlet', { id: 'collapsed', text: 'Collapsed', value: -8, until: game.time + 86400 } satisfies Moodlet, { to: p.id });
+    game.say('You come round hours later, weak and shaken.');
+    this.collapsing = false;
+    this.s.redraw();
+  }
+
+  /** Sleeps or rests in hours, waking early when rested (or something needs seeing to). Returns the hours slept. */
+  sleep(hours: number, quality: number, o: SleepOptions = {}): number {
+    const n = this.s.needs(), game = this.s.game;
+    this.s.travel.stop();
+    this.alarm = false;
+    this.s.fights.woken = false;
+    game.say(o.awake ? 'You sit and rest.' : 'You lie down to sleep.');
+    // Sleeping rough, Survival makes a better or worse bed of it.
+    if (!o.awake && quality < 1) quality = this.s.practice.roughSleep(quality);
+    game.sleepQuality = quality;
+    let slept = 0;
+    for (let h = 0; h < hours; h++) {
+      game.time += 3600;
+      game.activity = o.awake ? 'rest' : 'sleep';
+      game.updateHud();
+      slept++;
+      o.onHour?.(h);
+      if (o.untilRested && n && n.d.fatigue <= 2 && n.d.debt < 0.5) break;
+      if (n?.collapse || this.s.state.dead || this.collapsing) break;
+      // Woken by the body: bleeding, a wound festering, the cold biting.
+      if (this.alarm) {
+        this.alarm = false;
+        game.say('Something is wrong; you wake.');
+        break;
+      }
+    }
+    game.sleepQuality = 0.6;
+    if (this.s.state.dead) return slept;
+    if (!o.awake && slept > 0) {
+      const p = this.s.player;
+      const cold = (n?.d.airC ?? 15) < 8;
+      const mood: Moodlet = quality >= 1 ? { id: 'slept', text: 'Slept in a bed', value: 3, until: game.time + 12 * 3600 }
+        : quality >= 0.8 ? { id: 'slept', text: 'Slept rough', value: 0, until: game.time + 12 * 3600 }
+        : { id: 'slept', text: cold ? 'Slept on the cold ground' : 'Slept on the ground', value: cold ? -4 : -2, until: game.time + 12 * 3600 };
+      if (p && mood.value) this.s.world.bus.send('actor.moodlet', mood, { to: p.id });
+      game.say(`You wake after ${slept} hour${slept === 1 ? '' : 's'}${quality < 0.8 ? ', stiff from the ground' : ''}.`);
+    } else if (o.awake) game.say(`You rest ${slept} hour${slept === 1 ? '' : 's'}.`);
+    game.refresh();
+    return slept;
+  }
+
+  /** Drinking from water beside (a river, a lake, a well, a fountain), and filling waterskins. */
+  drinkHere(): void {
+    const n = this.s.needs(), game = this.s.game;
+    const inv = this.s.player?.get(Inventory);
+    if (!n) return;
+    // A well or fountain, or fresh water, beside (the sea is salt: W4).
+    const found = game.nearby(1, (x, y) => {
+      const od = OBJECT_TILES[game.map.object(x, y)];
+      if (od?.name === 'well' || od?.name === 'fountain') return od.look;
+      return game.map.waterAt(x, y) === 'fresh' ? 'the water' : null;
+    });
+    if (!found) {
+      const salt = game.nearby(1, (x, y) => (game.map.waterAt(x, y) === 'salt' ? 'sea' : null));
+      game.say(salt ? 'The water here is the sea, and salt: drinking it would only make you thirstier.' : 'There is no water here to drink.');
+      // Search the land about for some (Survival).
+      if (!this.s.indoors()) this.s.practice.findWater();
+      return;
+    }
+    const took = n.drink(n.room().litres);
+    let filled = 0;
+    for (const it of inv?.d.items ?? []) {
+      const d = defOf(it);
+      if (d.id === 'waterskin' && d.uses && (it.uses ?? 0) < d.uses) {
+        it.uses = d.uses;
+        filled++;
+      }
+    }
+    game.time += 30 + took * 60 + filled * 60;
+    game.say(`${took > 0.05 ? `You drink from ${found}` : `You are not thirsty, but you wet your lips at ${found}`}${filled ? `, and fill ${filled === 1 ? 'your waterskin' : `${filled} waterskins`}` : ''}.`);
+    game.updateHud();
+  }
+
+  /**
+   * Washing (W): in a bathtub, or water to stand in (a river, a lake, the sea), or from the bucket
+   * of a well or a fountain's basin, which leaves a little of the dirt; with soap, none at all. It
+   * takes off the blood, and leaves the washer wet.
+   */
+  washHere(): void {
+    const n = this.s.needs(), game = this.s.game, inv = this.s.player?.get(Inventory);
+    if (!n) return;
+    const found = this.washWater();
+    if (!found) {
+      game.say('There is no water here to wash in: a river or a lake, a well, a fountain or a bath.');
+      return;
+    }
+    const was = n.words().clean;
+    const soap = inv?.d.items.find((i) => i.def === 'soap');
+    if (!n.wash(soap ? 0 : found.leaves)) {
+      game.say('You are clean enough already.');
+      return;
+    }
+    if (soap && inv) usePortion(inv, soap);
+    n.d.wet = Math.max(n.d.wet ?? 0, found.wet);
+    game.time += found.minutes * 60;
+    if (soap || was === 'Dirty' || was === 'Filthy' || was === 'Bloodied') this.s.player?.get(Mood)?.add({ id: 'washed', text: soap ? 'Scrubbed clean with soap' : 'Washed clean', value: soap ? 2 : 1, until: game.time + (soap ? 8 : 4) * 3600 });
+    game.say(`You strip off and wash ${found.how}${soap ? ' with soap' : ''}${was === 'Bloodied' ? ', and the blood comes away' : was ? ', scrubbing off the dirt of the road' : ''}${n.d.airC < 5 ? '. The water is bitterly cold' : ''}.`);
+    game.updateHud();
+  }
+
+  /** Water to wash in at hand: a bath, a well or a fountain, or water to stand in; how good, how long, how wet. */
+  washWater(): { how: string; leaves: number; minutes: number; wet: number } | null {
+    const game = this.s.game;
+    return game.nearby(1, (x, y) => {
+      const od = OBJECT_TILES[game.map.object(x, y)];
+      if (od?.name === 'bath') return { how: `in ${od.look}`, leaves: 0, minutes: 25, wet: 30 };
+      if (od?.name === 'well' || od?.name === 'fountain') return { how: `at ${od.look}`, leaves: 12, minutes: 10, wet: 25 };
+      return GROUND_TILES[game.map.ground(x, y)]?.water && !game.iced(x, y) ? { how: 'in the water', leaves: 5, minutes: 12, wet: 45 } : null;
+    });
+  }
+
+  /**
+   * Washes clothes (backlog C4; actors/items/soil.ts): the garments given, or every soiled one
+   * carried or worn, at water to hand; with soap (one use for the lot) all the dirt and fresh blood
+   * come out, without most of it, and blood left sets. A quarter of an hour and five minutes a
+   * garment; what is worn is put back on wet. Returns what happened, in words.
+   */
+  washClothes(uids?: string[]): string {
+    const inv = this.s.player?.get(Inventory), n = this.s.needs(), game = this.s.game;
+    if (!inv) return '';
+    const water = this.washWater();
+    if (!water) return 'There is no water here to wash clothes in: a river or a lake, a well, a fountain or a bath.';
+    const list = uids ? inv.d.items.filter((i) => uids.includes(i.uid) && isGarment(i)) : soiled(inv);
+    if (!list.length) return 'Your clothes are clean enough already.';
+    const soap = inv.d.items.find((i) => i.def === 'soap');
+    let any = false, stainedNow = false;
+    for (const it of list) {
+      const before = it.stain ?? 0;
+      if (washGarment(it, !!soap)) any = true;
+      if ((it.stain ?? 0) > before + 0.5) stainedNow = true;
+    }
+    if (!any) return 'Your clothes are clean enough already.';
+    if (soap) usePortion(inv, soap);
+    if (n && list.some((i) => i.loc?.at === 'worn')) n.d.wet = Math.max(n.d.wet ?? 0, 60);
+    game.time += (15 + 5 * list.length) * 60;
+    game.updateHud();
+    const what = list.length === 1 ? `your ${itemName(list[0])}` : 'your clothes';
+    return `You wash ${what} ${water.how}${soap ? ' with soap' : ''}${stainedNow ? '; the old blood will not all come out, and leaves a stain' : ''}${list.some((i) => i.loc?.at === 'worn') ? ', and put them back on wet' : ''}.`;
+  }
+}

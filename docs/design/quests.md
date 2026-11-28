@@ -405,7 +405,9 @@ by a Big Bad's clock and by rivals on their own schedules.
 
 ### Settling the template format
 
-Proposed, to agree before the first template is built:
+Proposed, to agree before the first template is built. *Built as proposed (stage Q2b, 27 November
+2026; see "The quest engine, as built"),* with the policies named more shortly: `onMissing` is
+`abort` or `skip`, and `onInvalidated` is `reassign`, `pivot`, `overtaken`, `waive` or `ignore`.
 
 - **Two policies for a role,** not one: what to do if it cannot be filled when the quest is made
   (`onMissing`: abort, or leave it out if optional), and what to do if it stops being valid later
@@ -489,10 +491,14 @@ Built in `apps/game/src/game/life.ts`, `actors/creation/hooks.ts` and `worker/ti
   men asking after the wanderer and thinks the worse of them; three weeks after, the creditor goes to
   the law in their town, and the wanderer is wanted there for a debt unpaid (a fine of the debt and a
   fifth more). A creditor who dies is followed by their household, or the debt is waived.
+- **A debt cannot be given up** from the journal (from review, 28 November 2026): giving it up would
+  stop its clocks, so the interest, the creditor's men and the law could be escaped with a click. It
+  ends only as its own beats end it: paid, cleared by the errand, or refused to the creditor's face
+  (the template's `binding`, which the journal shows in place of "Give it up"). Other work can be
+  given up as before.
 - **Options with a skill** (Persuasion, Intimidation) can fail, and a failure leads elsewhere
   (`<option>:fail` in the template's branches, checked when templates are loaded).
-- **Not yet:** rivals and feuding families appearing on the roads and in other towns (stage Q4), ties
-  whose lives took them to other towns, word sent by letter, and the people of a life moving,
+- **Not yet:** ties whose lives took them to other towns, word sent by letter, and the people of a life moving,
   prospering, falling ill or dying in the world's ticks.
 
 ## Rewards
@@ -654,9 +660,17 @@ or a thing found, brought, and handed over), Deliver (a thing given into the wan
 handed to a person, or to anyone at an inn, tavern, market, hall or guild of a town), Explore (a
 place reached, or leads followed), Investigate (clues found by a check, every half hour at the
 place, until enough), Defeat (so many of a kind killed once the part has begun, dying of wounds
-dealt counting too), Talk (with a person, or at a place, with options that branch), and Survive (so
-long lived through). The others in the table (Make, Escort, Perform, Work, Protect, Sabotage,
-Rescue, Lift, Dispose) are named but not yet checked, so no template can use them yet.
+dealt counting too), Talk (with a person, or at a place, with options that branch), Survive (so
+long lived through), and Escort (a person seen safely to a place: see "Escort, as built", below).
+The others in the table (Make, Perform, Work, Protect, Sabotage, Rescue, Lift, Dispose) are named
+but not yet checked, so no template can use them yet.
+
+**In the code** (docs/architecture.md, The quest engine): every type's check is in
+`game/quests/checks.ts`, one entry per type: run each turn (Explore, Investigate, Survive), on a kill
+(Defeat), or when a thing is handed over or said (Collect, Retrieve, Deliver, Talk: what it offers
+in a talk or at a place, and the doing of it). A type the templates may use must have a check, and
+the tests hold the two lists equal. The world's side (roles reconciled, clocks) is
+`game/quests/world.ts`, and the journal's words `game/quests/telling.ts`, apart from the facts.
 
 **Keeping quests whole.** Roles are checked each turn and so also on loading. A person dead is
 replaced by their household (Reassign; the giver's household is noted when the quest is made), or
@@ -716,9 +730,39 @@ found. The journal (Shift+Q) shows the work in hand and behind, its level, the p
 what is left to do in it, the leads and what was found at them, the marks it was done with, and
 what has happened, told in the first person from the facts.
 
-**Not yet built:** the storyteller's pacing, Big Bads and their clocks, rivals, contracts the
-player posts, the four other task types' checks, and a grammar of telling chosen by the character's
-traits (the facts are kept apart from the telling, so it can come later).
+**Not yet built:** Big Bads and their clocks, rivals, contracts the player posts, the checks of the
+eight task types still named only (Make, Perform, Work, Protect, Sabotage, Rescue, Lift, Dispose), the Secret mark, templates 3 and 4, and a grammar of telling chosen by the character's
+traits (the facts are kept apart from the telling, in `game/quests/telling.ts`, so it can come
+later). The storyteller's pacing came with stage Q4 (see "Events and the storyteller, as built").
+
+## Escort, as built (28 November 2026)
+
+**Decided (28 November 2026).** Built in `game/quests/escort.ts`, with the template `job_escort`
+(`game/quests/templates.ts`); tested by `escort-test.ts`.
+
+- **How they go.** The person escorted follows the wanderer on the local map, a step or two behind,
+  and goes along on the travel map (set down beside the wanderer on coming back to the local map).
+  While they follow or wait, the population leaves them out of the run of their day
+  (`Resident.kept`, world/population.ts), and keeps them in the world wherever the wanderer goes.
+- **Asked in a talk:** "Wait here for me" (they stay where they stand; left two days, they go on
+  alone), "Come with me again", and "Go on by the road alone": they arrive after the walk (4 km an
+  hour, the road a third longer than the straight way), robbed on the way the more likely the
+  farther it is (5 to 45 in 100), and nothing is owed for an escort not given; robbed alone, they
+  think the worse of the wanderer.
+- **What fails it:** their death (the role's `fail` policy, a new one), or their being lost: fallen
+  more than 30 tiles behind and not found again (within 8) inside the hour. The journal says when
+  they have fallen behind.
+- **Robbed with the wanderer:** what they carry is taken too; the pay and the regard won are halved
+  (`payFactor`), and the work is no longer Clean. It is not failed.
+- **Done** when they come to the place with the wanderer (within 400 m of a hamlet, 600 m of a
+  village, 1 km of a town, 1.8 km of a city), and the pay follows at once.
+- **One template for many askers** (`wordsByTrade`): asked by clergy and pilgrims (to make their
+  devotions at the temple of a town near), merchants (with goods for its market), and weavers,
+  tailors, scholars, clerks and widows (to their kin there). Paid 6 copper and 0.8 for each km,
+  with a fair time of three days for the Fast mark.
+- **Not yet:** escorting a stranger met as an event on the road, escorting more than one person,
+  a place within a town as the end (a temple, rather than the town), and Escort's other forms in the
+  table (leading a prisoner out, driving livestock).
 
 ## How it could be built (proposed)
 
@@ -737,10 +781,10 @@ The four questions first asked here were answered on 25 November 2026 (the task 
 performance, how many quests and Big Bads, and quests the player gives; above). Still open:
 
 - **The fair time for a task with no deadline** (for the Fast mark): by the type and the distance,
-  or by the giver's expectation.
+  or by the giver's expectation. For now each template sets its own (`fairDays`).
 - **Rivals off the map:** how far a rival adventurer is simulated (a clock and rolls, as proposed,
   or a person who can be met on the road and followed), which the contracts rely on as much as
   the Big Bads do.
-- **The order of building:** the journal and the task log of personal obligations first (they
-  need only the ties made at creation and a few task types), then premises and templates, then Big
-  Bads, rivals and contracts.
+- ~~The order of building~~ **Followed as proposed:** the engine, the templates and the journal
+  (Q2, Q2b), the task log of a life (Q3), and events with the storyteller (Q4) are built; Big Bads,
+  rivals and contracts are next.

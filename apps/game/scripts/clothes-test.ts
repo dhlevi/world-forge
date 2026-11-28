@@ -109,14 +109,14 @@ console.log('\nwashing them in play');
     return s;
   };
   const dry = session(false);
-  ok(/no water/.test(dry.washClothes()), 'no washing without water to hand');
+  ok(/no water/.test(dry.body.washClothes()), 'no washing without water to hand');
   const wet = session(true);
   const t0 = wet.game.time;
-  const said = wet.washClothes();
+  const said = wet.body.washClothes();
   const inv = wet.player!.need(Inventory);
   ok(inv.worn().every((i) => (i.dirt ?? 0) < 30), `at the water they come clean: "${said}"`);
   ok(wet.game.time - t0 >= 15 * 60 && (wet.player!.need(Needs).d.wet ?? 0) >= 40, `it takes a while (${Math.round((wet.game.time - t0) / 60)} min), and the wanderer is wet for it (${Math.round(wet.player!.need(Needs).d.wet ?? 0)})`);
-  ok(/clean enough/.test(wet.washClothes()), 'and clean clothes need no washing');
+  ok(/clean enough/.test(wet.body.washClothes()), 'and clean clothes need no washing');
   dry.dispose();
   wet.dispose();
 }

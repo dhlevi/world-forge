@@ -21,9 +21,9 @@ export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', '
 /** What to do if a role cannot be filled when the quest is made. */
 export type OnMissing = 'abort' | 'skip';
 /** What to do if a role stops being valid once begun (quests.md, Keeping quests whole). */
-export type OnInvalidated = 'reassign' | 'pivot' | 'overtaken' | 'waive' | 'ignore';
+export type OnInvalidated = 'reassign' | 'pivot' | 'overtaken' | 'waive' | 'ignore' | 'fail';
 export const ON_MISSING: readonly OnMissing[] = ['abort', 'skip'];
-export const ON_INVALIDATED: readonly OnInvalidated[] = ['reassign', 'pivot', 'overtaken', 'waive', 'ignore'];
+export const ON_INVALIDATED: readonly OnInvalidated[] = ['reassign', 'pivot', 'overtaken', 'waive', 'ignore', 'fail'];
 
 /** What must hold in the world for a template to be offered. */
 export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'giver.keepsBeasts' | 'obligation';
@@ -119,6 +119,16 @@ export interface Template {
    * role's state, or an effect (a debt's interest, the creditor's men, the law).
    */
   clocks?: { days: number; flag: string; role?: string; state?: 'dead'; ifRole?: string; whileState?: string; fromDue?: boolean; effect?: 'interest' | 'dun' | 'law' }[];
+  /**
+   * Why it cannot be given up from the journal, if it cannot (a debt: giving it up would stop its
+   * clocks, so it is ended only as its own beats end it: paid, cleared or refused to the creditor).
+   */
+  binding?: string;
+  /**
+   * Words by the asker's trade (a pattern on it, and the words it gives), the first that matches:
+   * one template told for many askers (an escort for a pilgrim, a merchant, one going to kin).
+   */
+  wordsByTrade?: [string, Record<string, string>][];
 }
 
 const GIVER: RoleSpec = { source: 'giver', onMissing: 'abort', onInvalidated: 'overtaken' };
@@ -226,6 +236,36 @@ const MISSING_HERD: Template = {
 };
 
 /**
+ * Escort (quests.md, the task types: Escort or guide; decided 28 November 2026): someone who must
+ * get to a town nearby and will not go the roads alone asks to be seen there safely. They follow the
+ * wanderer (on the travel map too), and can be asked to wait, or to go on alone by the road. Their
+ * death, or their being lost (fallen far behind, and not found again within the hour), fails it;
+ * robbers on the way halve the pay. Sent on alone, they make their own way, and nothing is owed.
+ * One template for many askers: what takes them there is by their trade.
+ */
+const ESCORT: Template = {
+  id: 'job_escort', title: 'The road to {dest}',
+  text: 'I must get to {dest}, {km} km to the {dir}, {purpose}. The roads are no place to go alone: will you see me there safely?',
+  baseLevel: 'job', preconditions: ['country.town'], start: 'road', fairDays: 3,
+  reward: { base: 6, perKm: 0.8, regard: 12 },
+  asks: 'priest|acolyte|monk|nun|friar|pilgrim|merchant|trader|chandler|draper|weaver|tailor|seamstress|scholar|scribe|clerk|widow',
+  wordsByTrade: [
+    ['priest|acolyte|monk|nun|friar|pilgrim', { purpose: 'to make my devotions at the temple there' }],
+    ['merchant|trader|chandler|draper', { purpose: 'with goods for the market there, and coin about me' }],
+    ['.', { purpose: 'where my kin are' }],
+  ],
+  roles: {
+    giver: { source: 'giver', onMissing: 'abort', onInvalidated: 'fail' },
+    dest: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' },
+  },
+  beats: [
+    { id: 'road', kind: 'hook', title: 'On the road to {dest}', next: 'paid',
+      tasks: [{ type: 'escort', role: 'giver', deliverTo: 'dest', label: 'See {giver} safely to {dest}' }] },
+    PAID,
+  ],
+};
+
+/**
  * The creditor's terms (quests.md, template 2): an obligation from the task log, with leverage, an
  * errand and a turning point. Settled as proposed: the creditor's death passes the debt to their
  * household (Reassign), or waives it if there is no one; the third party is the creditor's agent in a
@@ -237,6 +277,7 @@ const CREDITOR: Template = {
   id: 'tpl_creditor_terms', title: 'What I owe {creditor}', text: 'I owe {creditor} {amount}, and {creditor} will want it.',
   baseLevel: 'job', escalatesTo: 'story', escalationChance: 0.15, preconditions: ['obligation'], start: 'demand', fairDays: 14,
   reward: { base: 0, regard: 10 },
+  binding: 'A debt is not put aside so easily: it is paid, cleared, or refused to the creditor\u2019s face.',
   // Left unpaid (stage Q3): due in three weeks; then a tenth more each week, the creditor's men a
   // week after it falls due, and the law a fortnight after that.
   dueDays: 21,
@@ -379,7 +420,7 @@ const LIFE: Template[] = [
   },
 ];
 
-export const TEMPLATES: readonly Template[] = [...JOBS, MISSING_HERD, CREDITOR, ...LIFE];
+export const TEMPLATES: readonly Template[] = [...JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE];
 export const TEMPLATE_BY_ID: ReadonlyMap<string, Template> = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 /**

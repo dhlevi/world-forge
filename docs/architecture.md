@@ -65,10 +65,39 @@ Its larger concerns are modules of their own that work on its state:
   arrest and sentence; robbery; ambushes on the road.
 - `game/practice.ts`: skills put to use on the map and the road.
 - `game/camp.ts` and `game/camping/`: camps and the night.
+- `game/body-care.ts` (`session.body`): sleep and rest, drinking and washing, wounds treated and
+  remedies taken; and the body giving out: a stumble on the stairs, fainting, collapse, death.
+- `game/footing.ts` (`session.footing`): the ground underfoot: snow and mud slowing the way,
+  puddles, mud and ice, slipping, thin ice giving way.
+- `game/senses.ts` (`session.senses`): noises the wanderer hears of what they cannot see, how the
+  animals sense the wanderer, sneaking, and a step taken (a snare's catch, Sneak practised).
+- `game/talking.ts` (`session.talking`): a talk begun with the one beside the wanderer (the
+  conversation itself is `game/conversation.ts`), the rumours people tell, a person looked over.
+- `game/quests.ts` (`session.quests`), with `game/life.ts`, `game/events.ts` and
+  `game/whereabouts.ts`: the quests, the obligations of the character's life, the storyteller's
+  events, and where people are to be found.
 
 Screens reach these through the session (`session.fights.attack(...)`,
-`session.justice.mercy(...)`). A new concern of more than a few methods gets a module of its own
+`session.justice.mercy(...)`, `session.body.sleep(...)`). A new concern of more than a few methods gets a module of its own
 in the same way, rather than a new section in `session.ts`.
+
+### The quest engine
+
+`game/quests.ts` is the engine: offers (notice boards, people asked, obligations), making a quest
+from its template, taking it up, the parts made as the wanderer reaches them, endings and pay, and
+what can be said or handed over for it. Its parts are modules under `game/quests/`, none of which
+imports the engine (they are given a `QuestEngine`, a type, in `game/quests/engine.ts`):
+
+| Module | What it holds |
+|---|---|
+| `quests/model.ts` | The shape of a quest, saved with the game: levels, task types, roles, parts, facts. |
+| `quests/templates.ts` | The story templates as typed data, and `checkTemplates`, run by the tests. |
+| `quests/escort.ts` | Escort: the person following, waiting, going on alone, robbed, lost or arrived, and what can be asked of them in a talk; registered in `quests/checks.ts`. |
+| `quests/checks.ts` | The check of each task type, one entry per type: those run each turn (`TURN_CHECKS`), on a kill (`countKill`), and when a thing is handed over or said (`HANDOVERS`: what it offers, and the doing). A new type is a new entry and its name in `BUILT_TYPES`; `quest-test.ts` holds the two equal. |
+| `quests/world.ts` | The world's side: roles reconciled with the world (Reassign, Pivot, Overtaken, Waive) and the templates' clocks. |
+| `quests/telling.ts` | The journal's words: the facts told in the first person, what is left to do, the leads. |
+| `quests/words.ts`, `quests/geo.ts` | Numbers, money and place names in words; distances and directions. |
+| `quests/migrate.ts` | Quests saved before the templates, brought up to date on loading. |
 
 The session has two seams, so that it can run in Node without a browser:
 
@@ -84,10 +113,14 @@ Everything runs in game seconds. After each of the wanderer's actions (and each 
 
 1. the people of the bubble live their day (`world/population.ts`);
 2. those in fights act, at most twice per action of the wanderer (`world/strife.ts`);
-3. the watch who know a wanted face, and any watch sent for (`game/justice.ts`);
-4. the animals and the snares (`world/fauna.ts`, `world/hunting.ts`);
-5. fires, the air, the wanderer's needs and body, the weather in the log, torches, practice;
-6. health: notes, fainting and death.
+3. the watch who know a wanted face, any watch sent for, and cutpurses felt (`game/justice.ts`);
+4. the quests' roles, clocks and checks (`game/quests.ts`), then the storyteller's events
+   (`game/events.ts`);
+5. the animals and the snares (`world/fauna.ts`, `world/hunting.ts`), and what the wanderer hears
+   (`game/senses.ts`);
+6. fires and the camps left standing, the air, the wanderer's needs and body, the weather in the
+   log, torches, practice;
+7. health: notes, fainting, collapse and death (`game/body-care.ts`).
 
 ## Determinism
 
@@ -129,9 +162,12 @@ reference to the design document it carries out. Numbers still to be tuned in pl
 
 ## Known debts
 
-- `game/session.ts` (about 1,350 lines) still holds the wanderer's body and rest (fainting,
-  collapse, sleep), talk and the senses. These could become modules in the same way as fights and
-  justice.
+- `game/session.ts` (about 1,280 lines, from 1,850 on 28 November 2026, when the body, footing,
+  senses and talking became modules) still holds the turn's order (`tick`), the two maps, the sky and
+  light, the towns' places of note, and saving. `tick` is the largest part left.
+- `game/quests.ts` (about 760 lines) holds offers, the making of a quest and its parts, endings
+  and pay; making a quest (`make`, with a case for each role's source) is the largest part, and
+  could become `quests/making.ts` when templates 3 and 4 add their sources.
 - `world/population.ts` (about 1,000 lines) holds both the people's days and the movement that
   fights need (chasing, summoning, stepping aside).
 - The README describes features in long paragraphs; the code's layout is here.

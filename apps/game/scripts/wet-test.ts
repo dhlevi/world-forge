@@ -140,7 +140,7 @@ console.log('\nunderfoot');
     const s = session((x, y) => (x > X && x < X + 40 && Math.abs(y - Y) <= 3 ? 'water_deep' : 'road'));
     // Clear of anything the save left standing there.
     for (let dx = 0; dx < 40; dx++) for (let dy = -3; dy <= 3; dy++) if (s.map.object(X + dx, Y + dy)) s.map.setObject(X + dx, Y + dy, 0);
-    s.wetNow = () => ({ pool: 0, mud: 0, frozen: true, snowCm: 0, iceCm });
+    s.footing.wetNow = () => ({ pool: 0, mud: 0, frozen: true, snowCm: 0, iceCm });
     s.game.wetAt = () => null;
     return s;
   };

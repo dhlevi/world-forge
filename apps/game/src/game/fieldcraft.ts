@@ -90,7 +90,7 @@ export class Fieldcraft {
       say: (t) => this.s.say(t),
       mood: (m, hours) => this.s.world.bus.send('actor.moodlet', { ...m, until: this.g.time + hours * 3600 }, { to: a.id }),
       season: () => (this.s.sky.snowCm >= 10 ? 'winter' : this.s.sky.season),
-      sleep: (hours, quality, onHour) => this.s.sleep(hours, quality, { onHour }),
+      sleep: (hours, quality, onHour) => this.s.body.sleep(hours, quality, { onHour }),
     };
   }
 
@@ -218,10 +218,10 @@ export class Fieldcraft {
         s.snareHere();
         break;
       case 'drink':
-        s.drinkHere();
+        s.body.drinkHere();
         break;
       case 'wash':
-        s.washHere();
+        s.body.washHere();
         break;
     }
     g.updateHud();

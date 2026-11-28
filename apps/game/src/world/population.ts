@@ -125,6 +125,12 @@ export interface Resident {
   plight?: Plight;
   plightAt?: number;
   harmedBy?: string;
+  /**
+   * Kept by a quest out of the run of their day (docs/design/quests.md, Escort): following the
+   * wanderer, or waiting where they were asked to. The quest moves them (game/quests/escort.ts); the
+   * day's plan and the bubble's comings and goings leave them be.
+   */
+  kept?: 'follow' | 'wait';
 }
 
 /** Noisy work: the trade, its loudness a tile away, and the noise in words. */
@@ -267,7 +273,7 @@ export class Population {
     }
     for (const [id, r] of this.byId) {
       // Those in a fight, down or bound stay while the wanderer is about.
-      if (seen.has(id) || r.fight || (r.plight && r.plight !== 'fleeing')) continue;
+      if (seen.has(id) || r.fight || r.kept || (r.plight && r.plight !== 'fleeing')) continue;
       if (!r.present || !this.inSight(g, r)) this.drop(r);
       else r.gone = true;
     }
@@ -325,7 +331,7 @@ export class Population {
     let changed = false;
     // Those in a fight, yielded, down, bound or fleeing are world/strife.ts's to move.
     for (const r of [...this.byId.values()]) {
-      if (r.fight || r.plight) continue;
+      if (r.fight || r.plight || r.kept) continue;
       // Stood aside for the wanderer: they wait where they stepped to, until the wanderer has passed.
       if (r.asideUntil !== undefined) {
         if (T < r.asideUntil && cheb(r, g.px, g.py) <= 2) continue;
@@ -481,6 +487,19 @@ export class Population {
       }
     }
     this.drop(r);
+    return null;
+  }
+
+  /**
+   * Someone kept by a quest set down near a spot, in sight or not (one following the wanderer, come
+   * onto the local map with them): taken in if not yet known. Returns them, or null if there was
+   * nowhere to set them (or they are dead).
+   */
+  bring(p: PlacedPerson, g: PopulationView, at: { x: number; y: number; z: number | null }, min: number, max: number, roll: () => number): Resident | null {
+    if (this.dead.has(p.id)) return null;
+    const r = this.byId.get(p.id) ?? this.admit(p, g);
+    if (this.setNear(r, g, at, min, max, roll)) return r;
+    if (!r.present) this.drop(r);
     return null;
   }
 

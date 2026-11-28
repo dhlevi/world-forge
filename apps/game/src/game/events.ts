@@ -98,9 +98,7 @@ export class Events {
   /** What follows from each letter on its way (made when the messenger hands it over). */
   private letters = new Map<string, () => Quest | null>();
 
-  constructor(private readonly s: PlaySession) {
-    s.people.extra = () => this.people();
-  }
+  constructor(private readonly s: PlaySession) {}
 
   private get g() {
     return this.s.game;

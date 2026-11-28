@@ -12,11 +12,12 @@
  *   but to insult; cold (to −12), only the plainest answers; neutral, their name, the way and a
  *   rumour; well disposed (12 and up), about themselves; warm (35 and up), their past, their
  *   opinions, and more rumours. What they tell is remembered (world/opinions.ts, `told`).
- * - **The social skills** each try once a conversation: Persuasion coaxes (their regard counts a
- *   fifth more for the talk); Intimidation frightens it out of the timid (a third, but they think the
- *   worse of the wanderer, and the bold take offence); Deception (a lie about one's business) wins
+ * - **The social skills** each try once a conversation, and one that failed is not tried on the
+ *   same person again for six hours (`AGAIN_S`): Persuasion coaxes (20 more regard for the talk, 30
+ *   on a fine check); Intimidation frightens it out of the timid (30 more, but they think the worse
+ *   of the wanderer, and the bold take offence); Deception (a lie about one's business, 25 more) wins
  *   trust until it is found out; and coin buys an answer, gladly from the poor, while the watch may
- *   take a bribe amiss.
+ *   take a bribe amiss. They are shown as a list of their own (`group: 'ways'`; `shownOptions`).
  *
  * Proposed numbers, to tune in play.
  */
@@ -38,6 +39,8 @@ export interface TalkOption {
   id: string;
   label: string;
   why?: string | null;
+  /** Shown apart from the questions (the social skills and coin: screens/talk.ts). */
+  group?: 'ways';
 }
 
 /** Trades that sell to passers, and the shop each keeps (screens/shop.ts tags). */
@@ -48,8 +51,36 @@ const SELLERS: [RegExp, string][] = [
   [/innkeeper|tapster|tavern|alewife|brewer/, 'market'],
 ];
 
+/** The keys of the options shown, in order (screens/talk.ts). */
+export const TALK_KEYS = [...'1234567890abcdefghijklmnopqrstuvwxyz'];
+
+export type ShownOption = TalkOption & { key: string };
+
+/**
+ * The options a talk shows, each with its key: the questions (Farewell last, with "Try another
+ * way" before it), or, when `ways`, the social skills and coin with a way back.
+ */
+export function shownOptions(all: TalkOption[], ways: boolean, over: boolean): ShownOption[] {
+  const others = all.filter((o) => o.group === 'ways');
+  let list: TalkOption[];
+  if (ways && others.length && !over) list = [...others, { id: '@back', label: 'Back to the questions' }];
+  else {
+    const main = all.filter((o) => o.group !== 'ways'), bye = main.filter((o) => o.id === 'bye');
+    list = [...main.filter((o) => o.id !== 'bye'), ...(others.length && !over ? [{ id: '@ways', label: 'Try another way...' }] : []), ...bye];
+  }
+  return list.map((o, i) => ({ ...o, key: TALK_KEYS[i] ?? '' }));
+}
+
 /** Bribes offered, in copper. */
 export const BRIBES = [2, 5, 10];
+
+/**
+ * A social way that failed is not tried on the same person again for a while (from play, 28
+ * November 2026): otherwise a talk could be ended and begun again to roll once more for free. The
+ * failure is kept as a small cause of their opinion (so it is saved), and looked for here.
+ */
+export const AGAIN_S = 6 * 3600;
+const FAILED: Record<'persuade' | 'intimidate' | 'deceive', string> = { persuade: 'would not be talked round', intimidate: 'would not be cowed', deceive: 'lied to me' };
 
 export class Conversation {
   /** The lines of the talk so far (the screen shows them). */
@@ -148,12 +179,18 @@ export class Conversation {
     else if (!this.tried.has('work') && !quests.active().some((q) => q.giver.kind === 'person' && q.giver.id === this.r.p.id)) out.push({ id: 'work', label: 'Is there any work going?', why: cold ? 'They will not deal with you.' : null });
     if (this.shop()) out.push({ id: 'trade', label: 'Let me see your wares.', why: cold ? 'They will not deal with you.' : null });
     const inv = this.s.player?.get(Inventory);
-    out.push({ id: 'persuade', label: 'Win them over (Persuasion)', why: this.tried.has('persuade') ? 'You have tried that.' : null });
-    out.push({ id: 'intimidate', label: 'Lean on them (Intimidation)', why: this.tried.has('intimidate') ? 'You have tried that.' : null });
-    out.push({ id: 'deceive', label: 'Claim to be on the town\'s business (Deception)', why: this.tried.has('deceive') ? 'You have tried that.' : null });
-    for (const c of BRIBES) out.push({ id: `bribe:${c}`, label: `Offer ${moneyText(c)} for their trouble`, why: this.tried.has('bribe') ? 'You have paid them already.' : (inv?.d.copper ?? 0) < c ? 'You have not the coin.' : null });
+    out.push({ id: 'persuade', label: 'Win them over (Persuasion)', why: this.notAgain('persuade'), group: 'ways' });
+    out.push({ id: 'intimidate', label: 'Lean on them (Intimidation)', why: this.notAgain('intimidate'), group: 'ways' });
+    out.push({ id: 'deceive', label: 'Claim to be on the town\'s business (Deception)', why: this.notAgain('deceive'), group: 'ways' });
+    for (const c of BRIBES) out.push({ id: `bribe:${c}`, label: `Offer ${moneyText(c)} for their trouble`, why: this.tried.has('bribe') ? 'You have paid them already.' : (inv?.d.copper ?? 0) < c ? 'You have not the coin.' : null, group: 'ways' });
     out.push({ id: 'bye', label: 'Farewell.' });
     return out;
+  }
+
+  /** Why a social way cannot be tried now: tried this talk, or failed with them a little while ago. */
+  private notAgain(kind: 'persuade' | 'intimidate' | 'deceive'): string | null {
+    if (this.tried.has(kind)) return 'You have tried that.';
+    return this.s.people.opinions.recent(this.r.p.id, FAILED[kind], this.g.time, AGAIN_S) ? 'It failed with them not long ago; let it rest a while.' : null;
   }
 
   /** Asks or does a thing; returns what to open (a shop), if anything. */
@@ -316,7 +353,7 @@ export class Conversation {
       this.say('I do not gossip with strangers.');
       return;
     }
-    const pool = this.s.rumours(this.r).filter((x) => !this.heard.has(x));
+    const pool = this.s.talking.rumours(this.r).filter((x) => !this.heard.has(x));
     const told = pool.slice(0, n);
     for (const t of told) this.heard.add(t);
     if (!told.length) this.say('Nothing new that I have heard.');
@@ -338,6 +375,7 @@ export class Conversation {
         this.say(r.grade === 'fine' ? 'Well, put like that... ask what you like.' : 'All right. What is it you want to know?');
       } else {
         if (r.grade === 'fumble') ops.add(p.id, p.name, 'tried to sweet-talk me', -5, t, 5);
+        ops.add(p.id, p.name, FAILED.persuade, -1, t, 1);
         this.say(r.grade === 'fumble' ? 'Do not waste your honeyed words on me.' : 'I do not think so.');
       }
       return;
@@ -351,6 +389,7 @@ export class Conversation {
         this.lift += 30;
         this.say(timid ? 'All right, all right! What do you want?' : 'Fine. Ask, and then get out of my sight.');
       } else {
+        ops.add(p.id, p.name, FAILED.intimidate, -1, t, 1);
         this.say(bold ? 'You think you frighten me? Try it, and see where it gets you.' : 'I will not be pushed about.');
         if (bold) this.over = true;
       }
@@ -361,7 +400,7 @@ export class Conversation {
       this.lift += 25;
       this.say('Oh, I see. In that case, ask away.');
     } else {
-      ops.add(p.id, p.name, 'lied to me', r.grade === 'fumble' ? -25 : -12, t, 14);
+      ops.add(p.id, p.name, FAILED.deceive, r.grade === 'fumble' ? -25 : -12, t, 14);
       this.say(r.grade === 'fumble' ? 'Liar! I know who works for the town, and you are not one of them.' : 'Is that so? I do not believe a word of it.');
       this.over = r.grade === 'fumble';
     }

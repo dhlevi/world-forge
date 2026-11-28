@@ -134,7 +134,7 @@ export class Justice {
         const w = [...h.d.wounds].sort((x, y) => h.bleedOf(y) - h.bleedOf(x))[0];
         if (!w) return 'They have no wounds to tend.';
         const how = (['bandage', 'clean', 'splint', 'stitch'] as Treat[]).find((t) => !unsuited(w, t)) ?? 'bandage';
-        const res = treat(p, r.actor, w, how, g.time, this.s.waterBeside());
+        const res = treat(p, r.actor, w, how, g.time, this.s.body.waterBeside());
         g.time += res.seconds;
         text = res.text.replace(/\byour\b/g, 'the').replace(/^You (\w+) the/, `You $1 ${name}'s`);
         if (res.ok) this.s.people.opinions.add(r.p.id, r.p.name, 'tended my wounds', 20, g.time, 30);
@@ -411,6 +411,8 @@ export class Justice {
     this.s.state.yielded = false;
     g.say(`${cap(callName(r, this.s.people.opinions))} takes ${copper ? `your purse (${copper} copper)` : 'your empty purse'}${taken.length ? ` and your ${taken.map((x) => itemName(x)).join(' and ')}` : ''}, and makes off.`);
     this.s.player?.get(Mood)?.add({ id: 'robbed', text: 'Robbed on the road', value: -8, until: g.time + 3 * 86400 });
+    // Anyone escorted is robbed with the wanderer (game/quests/escort.ts).
+    this.s.quests.onRobbed();
     // One who fought them, or now and then anyone, gets a beating for it.
     const h = this.s.health();
     if (h && (r.harmedBy === 'player' || g.dice.random() < 0.25)) {

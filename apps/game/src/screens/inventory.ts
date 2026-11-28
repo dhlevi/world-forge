@@ -444,7 +444,7 @@ export class InventoryScreen extends Screen {
     }
     // Clothes to wash (backlog C4), at water to hand.
     if (isGarment(it) && r.from === 'inv' && soiled(this.inv).length) {
-      const why = this.play.session.washWater() ? null : 'There is no water here to wash in.';
+      const why = this.play.session.body.washWater() ? null : 'There is no water here to wash in.';
       if (soiled(this.inv).some((i) => i.uid === it.uid)) out.push({ label: 'Wash it', target: 'wash', why });
       if (soiled(this.inv).length > 1) out.push({ label: 'Wash all your clothes', target: 'washall', why });
     }
@@ -467,7 +467,7 @@ export class InventoryScreen extends Screen {
     else if (a.target === 'fletch') this.fletch();
     else if (a.target === 'wash' || a.target === 'washall') {
       const it = this.item(r);
-      this.state.message = this.play.session.washClothes(a.target === 'wash' && it ? [it.uid] : undefined);
+      this.state.message = this.play.session.body.washClothes(a.target === 'wash' && it ? [it.uid] : undefined);
       this.play.session.redraw();
     }
     else this.move(r, a.target);

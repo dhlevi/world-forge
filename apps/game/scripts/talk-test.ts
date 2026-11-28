@@ -18,7 +18,7 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, StartSite } from '../src/worker/protocol';
 
-import { Conversation } from '../src/game/conversation';
+import { AGAIN_S, Conversation, shownOptions } from '../src/game/conversation';
 import { residentCard } from '../src/game/person-card';
 
 let failures = 0;
@@ -163,6 +163,39 @@ console.log('\nthe town, and running');
   const x0 = s.game.px, steps0 = s.game.steps;
   await s.field.run(1, 0);
   ok(s.game.px === X + 8 && s.game.steps - steps0 === s.game.px - x0, `running east goes a tile at a time to the wall (${s.game.px - x0} tiles, ${s.game.steps - steps0} steps)`);
+}
+
+console.log('\na failure is not rolled again at once, and every option has a key');
+{
+  const s = await play([person('Ivo', 'weaver', 1, 0), person('Ula', 'weaver', -1, 0)]);
+  const sk = s.player!.need(Skills);
+  sk.d.levels.persuasion = 0;
+  s.people.opinions.add('Ivo', 'Ivo Marl', 'a slight', -30, s.now(), 30);
+  let fails = 0;
+  for (let i = 0; i < 6 && !fails; i++) {
+    const a = talkTo(s, byId(s, 'Ivo'));
+    const r0 = a.regard();
+    a.ask('persuade');
+    if (a.regard() <= r0) fails++;
+    a.ask('bye');
+  }
+  ok(fails === 1, 'a poor talker fails to win over a cool weaver');
+  const again = talkTo(s, byId(s, 'Ivo'));
+  const why = again.options().find((o) => o.id === 'persuade')?.why ?? '';
+  ok(/not long ago/.test(why), `a new talk does not let it be tried again at once: ${why}`);
+  s.game.time += AGAIN_S + 60;
+  const later = talkTo(s, byId(s, 'Ivo'));
+  ok(!later.options().find((o) => o.id === 'persuade')?.why, 'after a while it can be tried again');
+  // Every option of a long talk can be reached by a key, and the ways are a list of their own.
+  const u = talkTo(s, byId(s, 'Ula'));
+  const all = u.options();
+  const main = shownOptions(all, false, u.over), ways = shownOptions(all, true, u.over);
+  const keys = new Set([...main, ...ways].map((o) => o.key));
+  ok(main.every((o) => o.key) && ways.every((o) => o.key), `every option shown has a key (${main.length} questions, ${ways.length} other ways)`);
+  ok(main.some((o) => o.id === '@ways') && !main.some((o) => o.group === 'ways') && ways.some((o) => o.id === 'persuade') && ways.some((o) => o.id === '@back'), 'the social skills and coin are a list of their own');
+  ok(main[main.length - 1].id === 'bye' && keys.size > 0, 'farewell is last among the questions');
+  const reach = new Set([...main, ...ways].map((o) => o.id));
+  ok(all.every((o) => reach.has(o.id)), 'no option is left out of both lists');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall talk tests passed');

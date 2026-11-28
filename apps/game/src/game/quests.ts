@@ -30,19 +30,27 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { check, DC } from '../actors/checks';
-import { Skills } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { makeItem, type Item } from '../actors/items/item';
 import { hideId } from '../actors/items/defs';
 import type { Resident } from '../world/population';
-import type { SiteInfo, SitePlace } from '../worker/protocol';
-import { bearing, cap, compassWord } from '../util';
+import type { PlacedPerson, SiteInfo, SitePlace } from '../worker/protocol';
+import { cap } from '../util';
 import type { PlaySession } from './session';
-import { levelAbove, partLevel, TYPE_MARKS, whoOf, type Fact, type Lead, type Mark, type Part, type QTask, type Quest, type QuestsData, type RoleRef } from './quests/model';
-import { TEMPLATE_BY_ID, TEMPLATES, type BeatSpec, type TaskSpec, type Template } from './quests/templates';
+import { levelAbove, partLevel, TYPE_MARKS, whoOf, type Fact, type Lead, type Mark, type Part, type QTask, type Quest, type QuestOption, type QuestsData, type QuestWho, type RoleRef } from './quests/model';
+import { TEMPLATE_BY_ID, TEMPLATES, type TaskSpec, type Template } from './quests/templates';
+import { carriedFor, countKill, HANDOVERS, TURN_CHECKS } from './quests/checks';
+import { escortRobbed, releaseWard, wardsOf } from './quests/escort';
+import type { QuestEngine } from './quests/engine';
+import { bearingOf, dirTo, metres, offset } from './quests/geo';
+import { migrate } from './quests/migrate';
+import { leadLines, MARK_WORDS, tellQuest, todoLines, type TellingContext } from './quests/telling';
+import { reconcile, runClocks } from './quests/world';
+import { fill, lowerFirst, moneyWords, num, placeName } from './quests/words';
 
-export type { Quest, QuestsData, RoleRef } from './quests/model';
+export type { Quest, QuestOption, QuestsData, QuestWho, RoleRef } from './quests/model';
 export { whoOf } from './quests/model';
+export { fill, moneyWords, placeName } from './quests/words';
 
 const WEEK = 7 * 86400;
 /** How far off a ruin or lair may be (km), and a town for a letter. */
@@ -59,8 +67,6 @@ const KEPT: [RegExp, string[]][] = [[/shepherd/, ['sheep']], [/goatherd/, ['goat
 const MARK_STEP = 0.25;
 const MEANS_CAP: Record<string, number> = { destitute: 0, poor: 0.25, middling: 0.5, comfortable: 0.75, rich: 1 };
 
-const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-const num = (n: number) => NUM[n] ?? String(n);
 
 /** What the country about a settlement holds, for its quests: its wild beasts, its ruins and lairs, its neighbours. */
 export interface Country {
@@ -88,65 +94,24 @@ export interface Obligation {
 }
 
 /** Something the wanderer can say or do for a quest (in a talk, or at a place). */
-export interface QuestOption {
-  id: string;
-  label: string;
-  why?: string | null;
-}
 
-/** Metres between two points (lon/lat). */
-function metres(a: { lon: number; lat: number }, b: { lon: number; lat: number }): number {
-  const cos = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
-  return Math.hypot((a.lon - b.lon) * 111320 * cos, (a.lat - b.lat) * 110540);
-}
-/** A point so many metres off from another, on a bearing (degrees from north). */
-function offset(p: { lon: number; lat: number }, deg: number, m: number): { lon: number; lat: number } {
-  const r = (deg * Math.PI) / 180, cos = Math.cos((p.lat * Math.PI) / 180);
-  return { lon: p.lon + (Math.sin(r) * m) / (111320 * cos), lat: p.lat + (Math.cos(r) * m) / 110540 };
-}
-/** The direction from one point to another, in words. */
-function dirTo(a: { lon: number; lat: number }, b: { lon: number; lat: number }): string {
-  const cos = Math.cos((a.lat * Math.PI) / 180);
-  return compassWord(bearing((b.lon - a.lon) * 111320 * cos, (b.lat - a.lat) * 110540));
-}
 
-/** A title within a sentence: its first letter small, unless it starts a name. */
-const lowerFirst = (t: string) => (/^(A|An|The) /.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
-/** Copper in words ("1 silver and 4 copper"). */
-export function moneyWords(c: number): string {
-  return c >= 10 && c % 10 === 0 ? `${c / 10} silver` : c >= 10 ? `${Math.floor(c / 10)} silver and ${c % 10} copper` : `${c} copper`;
-}
-
-/** A place's name as a poster: a plain word for its kind ("Temple") is "the temple". */
-export function placeName(name: string): string {
-  return /^[A-Z][a-z]+$/.test(name) ? `the ${name.toLowerCase()}` : name.replace(/^The /, 'the ');
-}
-
-/** Fills a template's words: {key}, {Key} (capitalised), and {s:third|first} by who speaks. */
-export function fill(text: string, words: Record<string, string>, firstPerson = false): string {
-  return text.replace(/\{s:([^|}]*)\|([^}]*)\}/g, (_m, third: string, first: string) => (firstPerson ? first : third)).replace(/\{([A-Za-z]+)\}/g, (_m, k: string) => {
-    const lower = k.charAt(0).toLowerCase() + k.slice(1);
-    const w = words[k] ?? words[lower];
-    if (w === undefined) return k;
-    return k !== lower ? cap(w) : w;
-  });
-}
-
-export class Quests {
+export class Quests implements QuestEngine {
   list: Quest[] = [];
   /** The country about each settlement or stretch of the wilds (asked of the worker once a game). */
   private country = new Map<string, Country | null>();
   /** What was said while acting (returned to the talk or the place). */
   private said: string[] = [];
 
-  constructor(private readonly s: PlaySession) {}
+  constructor(readonly s: PlaySession) {}
 
   private get g() {
     return this.s.game;
   }
 
-  private get inv(): Inventory | undefined {
+  /** The wanderer's inventory (QuestEngine). */
+  get inv(): Inventory | undefined {
     return this.s.player?.get(Inventory);
   }
 
@@ -228,6 +193,8 @@ export class Quests {
     const n = t.n ? t.n[0] + Math.floor(rnd() * (t.n[1] - t.n[0] + 1)) : 1;
     const deep = rnd() < (t.escalationChance ?? 0);
     const words: Record<string, string> = { n: num(n), days: String(t.days ?? ''), giver: whoOf(giver), ...(o.ob?.words ?? {}), ...(o.words ?? {}), ...(o.ob?.dueDays !== undefined ? { dueDays: String(o.ob.dueDays) } : {}) };
+    // One template told for many askers: the words for the asker's trade.
+    if (t.wordsByTrade && giver.kind === 'person') Object.assign(words, t.wordsByTrade.find(([re]) => new RegExp(re).test(giver.name))?.[1] ?? {});
     const roles: Record<string, RoleRef | null> = {};
     const g = { ...giver, ...(o.heirs ? { heirs: o.heirs } : {}) };
     let n2 = n;
@@ -260,6 +227,7 @@ export class Quests {
             r = { kind: 'site', id: tw.id, name: tw.name, siteId: tw.id, siteName: tw.name, lon: tw.lon, lat: tw.lat };
             words.km = String(Math.round(tw.km));
             words.dir = dirTo(at, tw);
+            words[`${key}Tier`] = tw.tier;
           }
           break;
         }
@@ -418,22 +386,33 @@ export class Quests {
     return `You take on the work: "${q.title}". (Shift+Q: your journal.)`;
   }
 
-  giveUp(q: Quest): void {
+  /** Why a quest cannot be given up (a debt: its clocks must keep running), or null if it can. */
+  bindingOf(q: Quest): string | null {
+    return q.state === 'active' ? TEMPLATE_BY_ID.get(q.template)?.binding ?? null : 'It is not in hand.';
+  }
+
+  /** Gives up a quest in hand; returns why not if it cannot be (and nothing changes). */
+  giveUp(q: Quest): string | null {
+    const no = this.bindingOf(q);
+    if (no) return no;
     q.state = 'failed';
     this.fact(q, { act: 'gave-up' });
     this.dropItems(q);
+    return null;
   }
 
-  private fact(q: Quest, f: Omit<Fact, 't'>): void {
+  /** Adds a plain fact to a quest's record (QuestEngine). */
+  fact(q: Quest, f: Omit<Fact, 't'>): void {
     q.facts.push({ t: this.g.time, ...f });
   }
 
-  private say(text: string): void {
+  /** Says something while acting, returned to the talk or the place (QuestEngine). */
+  say(text: string): void {
     this.said.push(text);
   }
 
   /** Whether a role is filled and still valid. */
-  private valid(q: Quest, key: string): boolean {
+  valid(q: Quest, key: string): boolean {
     const r = q.roles[key];
     if (!r) return false;
     if (r.kind === 'person') return !this.s.people.dead.has(r.id);
@@ -591,9 +570,11 @@ export class Quests {
     q.marks = met;
     const factor = t?.reward.ifFlag && q.flags.includes(t.reward.ifFlag.flag) ? t.reward.ifFlag.factor : 1;
     const cap_ = q.giver.kind === 'person' ? MEANS_CAP[q.giver.means ?? 'middling'] ?? 0.5 : 0.75;
-    const pay = Math.round(q.reward.copper * factor * (1 + Math.min(cap_, met.length * MARK_STEP)));
+    // Cut by what went wrong on the way (robbed with an escort: game/quests/escort.ts).
+    const cut = q.payFactor ?? 1;
+    const pay = Math.round(q.reward.copper * factor * cut * (1 + Math.min(cap_, met.length * MARK_STEP)));
     if (pay > 0) this.inv?.earn(pay);
-    if (q.giver.kind === 'person' && q.reward.regard) this.s.people.opinions.add(q.giver.id, q.giver.name, 'did what I asked', q.reward.regard * factor, now, 30);
+    if (q.giver.kind === 'person' && q.reward.regard * cut) this.s.people.opinions.add(q.giver.id, q.giver.name, 'did what I asked', q.reward.regard * factor * cut, now, 30);
     if (q.giver.kind === 'place' && q.giver.siteId) this.s.law.deed({ id: q.giver.siteId, name: q.giver.siteName ?? '' }, `work done for ${q.giver.name}`, Math.round(q.reward.regard / 2), now);
     this.dropItems(q);
     const outcome = q.parts.map((p) => p.outcome).filter(Boolean).pop();
@@ -603,12 +584,24 @@ export class Quests {
     else this.say(`That is settled: ${lowerFirst(q.title)}.`);
   }
 
-  private close(q: Quest, state: 'expired' | 'overtaken' | 'waived', why: string): void {
+  /** Closes a quest the world has ended (QuestEngine). */
+  close(q: Quest, state: 'expired' | 'overtaken' | 'waived' | 'failed', why: string): void {
     q.state = state;
     q.beat = null;
     this.fact(q, { act: state, why });
     this.dropItems(q);
-    this.g.say(state === 'expired' ? `The time for "${q.title}" has run out.` : state === 'waived' ? `${cap(why)}: "${q.title}" is settled.` : `${cap(why)}: "${q.title}" is no more.`);
+    if (q.escort) releaseWard(this, q);
+    this.g.say(state === 'expired' ? `The time for "${q.title}" has run out.` : state === 'waived' ? `${cap(why)}: "${q.title}" is settled.` : state === 'failed' ? `${cap(why)}: "${q.title}" has failed.` : `${cap(why)}: "${q.title}" is no more.`);
+  }
+
+  /** The people escorted (game/quests/escort.ts), kept in the world by the population while they go with the wanderer or wait. */
+  wards(): PlacedPerson[] {
+    return wardsOf(this);
+  }
+
+  /** The wanderer robbed: those escorted with them are robbed too (the pay halved). */
+  onRobbed(): void {
+    for (const q of this.active()) escortRobbed(this, q);
   }
 
   private dropItems(q: Quest): void {
@@ -624,15 +617,7 @@ export class Quests {
     const sp = SPECIES_BY_ID.get(species);
     for (const q of this.active()) {
       const part = this.current(q);
-      for (const k of part?.tasks ?? []) {
-        if (k.type !== 'defeat' || k.done || !k.species?.includes(species)) continue;
-        k.got = (k.got ?? 0) + 1;
-        this.fact(q, { act: 'killed', what: sp?.name ?? species, n: k.got, of: k.count });
-        if (k.got >= (k.count ?? 1)) {
-          k.done = true;
-          this.g.say(`${cap(k.label)}: that is done for "${q.title}".`);
-        }
-      }
+      for (const k of part?.tasks ?? []) countKill(this, q, k, species, sp?.name ?? species);
       if (part) this.settle(q, part);
     }
   }
@@ -652,24 +637,14 @@ export class Quests {
         this.close(q, 'expired', 'the time ran out');
         continue;
       }
-      if (!this.reconcile(q)) continue;
-      this.clocks(q);
+      if (!reconcile(this, q)) continue;
+      runClocks(this, q);
       const part = this.current(q);
       if (!part) continue;
       for (const k of part.tasks) {
         if (k.done) continue;
         this.maybePivot(q, k);
-        if ((k.type === 'explore' || k.type === 'investigate') && k.leads) this.followLeads(q, k, here);
-        else if (k.type === 'explore' && k.lon !== undefined && k.lat !== undefined && metres(here, { lon: k.lon, lat: k.lat }) <= (k.radiusM ?? 150)) {
-          k.done = true;
-          this.fact(q, { act: 'reached', where: k.label.replace(/ seen$/, '') });
-          g.say(`You have seen ${k.label.replace(/ seen$/, '').replace(/^The /, 'the ')} for yourself.`);
-        } else if (k.type === 'survive' && k.since !== undefined && now - k.since >= (k.seconds ?? 0)) {
-          k.done = true;
-          this.fact(q, { act: 'survived', what: k.label });
-          if (k.clue?.flag && q.deep && !q.flags.includes(k.clue.flag)) q.flags.push(k.clue.flag);
-          g.say(`${cap(k.label)}: you have.`);
-        }
+        TURN_CHECKS[k.type]?.(this, q, k, here);
       }
       this.settle(q, part);
     }
@@ -681,263 +656,43 @@ export class Quests {
     if (q.state === 'active' && part.state === 'active' && part.tasks.every((k) => k.done || k.optional)) this.finish(q, part);
   }
 
-  /**
-   * Checks the roles of a quest against the world (each turn, and again after loading): a person
-   * dead is followed by their household (Reassign), or the quest closes (Overtaken), or a debt with
-   * no one left to claim it is waived. Returns whether the quest goes on.
-   */
-  private reconcile(q: Quest): boolean {
-    const t = TEMPLATE_BY_ID.get(q.template);
-    if (!t) return true;
-    for (const [key, r] of Object.entries(q.roles)) {
-      if (!r || this.valid(q, key)) continue;
-      const policy = t.roles[key]?.onInvalidated ?? 'overtaken';
-      if (policy === 'ignore' || policy === 'pivot') continue;
-      if (policy === 'reassign') {
-        const heir = (r.heirs ?? []).find((h) => !this.s.people.dead.has(h.id));
-        if (heir) {
-          const next: RoleRef = { ...r, id: heir.id, name: heir.name, given: heir.given, heirs: r.heirs!.filter((h) => h.id !== heir.id), was: whoOf(r) };
-          q.roles[key] = next;
-          if (q.giver.id === r.id) q.giver = next;
-          q.words[key] = whoOf(next);
-          if (key === 'giver' || key === 'creditor') q.words.giver = whoOf(next);
-          // The tasks name the one now in the role.
-          for (const p of q.parts) for (const k of p.tasks) k.label = k.label.split(whoOf(r)).join(whoOf(next));
-          this.fact(q, { act: 'reassigned', who: whoOf(next), what: whoOf(r) });
-          this.g.say(`${whoOf(r)} is dead; ${whoOf(next)} takes up the matter of "${q.title}".`);
-          continue;
-        }
-      }
-      if (policy === 'waive' || (policy === 'reassign' && t.roles.debt)) {
-        this.close(q, 'waived', `${whoOf(r)} is dead, and no one is left to claim it`);
-        return false;
-      }
-      this.close(q, 'overtaken', `${whoOf(r)} is dead`);
-      return false;
-    }
-    return true;
-  }
 
-  /** The template's clocks: beasts left too long are dead. */
-  private clocks(q: Quest): void {
-    const t = TEMPLATE_BY_ID.get(q.template);
-    for (const c of t?.clocks ?? []) {
-      const from = c.fromDue ? q.due : q.took;
-      if (from === undefined || q.flags.includes(c.flag) || this.g.time - from < c.days * 86400) continue;
-      if (c.ifRole && !q.roles[c.ifRole]) continue;
-      const r = c.role ? q.roles[c.role] : null;
-      if (c.whileState && r?.state !== c.whileState) continue;
-      q.flags.push(c.flag);
-      if (r && c.state) r.state = c.state;
-      if (c.effect) this.effect(q, c.effect);
-      else this.fact(q, { act: 'clock', what: c.flag });
-    }
-  }
 
-  /** What a clock does to the world: a debt grows, the creditor's men come, the creditor goes to the law. */
-  private effect(q: Quest, e: 'interest' | 'dun' | 'law'): void {
-    const debt = q.roles.debt, who = q.roles.creditor ?? q.giver, now = this.g.time;
-    if (e === 'interest' && debt?.count) {
-      debt.count = Math.round(debt.count * 1.1);
-      q.words.amount = moneyWords(debt.count);
-      q.words.amountN = String(debt.count);
-      for (const p of q.parts) for (const k of p.tasks) for (const o of k.options ?? []) if (o.needsCopper) {
-        o.needsCopper = debt.count;
-        o.label = o.label.replace(/\(([^()]*)\)$/, `(${q.words.amount})`);
-      }
-      this.fact(q, { act: 'interest', who: whoOf(who), what: q.words.amount });
-      this.g.say(`What you owe ${whoOf(who)} has grown to ${q.words.amount}.`);
-    } else if (e === 'dun') {
-      if (who.kind === 'person') this.s.people.opinions.add(who.id, who.name, 'will not pay what is owed', -15, now, 60);
-      this.fact(q, { act: 'dunned', who: whoOf(who) });
-      this.g.say(`Word reaches you that ${whoOf(who)} has sent men asking after you, and after what you owe.`);
-    } else if (e === 'law' && who.siteId) {
-      this.s.law.crime({ id: who.siteId, name: who.siteName ?? '' }, 'debt', whoOf(who), 1, now, debt?.count ?? 50);
-      this.fact(q, { act: 'law', who: whoOf(who), where: who.siteName });
-      this.g.say(`${whoOf(who)} has gone to the law in ${who.siteName}: you are wanted there for a debt unpaid.`);
-    }
-  }
 
-  /** Leads followed: a false one ruled out by what is found there; the sure one found, with a clue check. */
-  private followLeads(q: Quest, k: QTask, here: { lon: number; lat: number }): void {
-    const a = this.s.player;
-    for (const l of k.leads ?? []) {
-      if (metres(here, l) > l.radiusM) continue;
-      if (!l.followed) {
-        l.followed = true;
-        if (!l.sure) {
-          l.found = `nothing of the ${q.words.kept ?? 'beasts'} came this way; the tracks here are only of deer`;
-          this.fact(q, { act: 'false-lead', what: l.text, why: l.found });
-          this.g.say(`${cap(l.found)}. That lead was wrong.`);
-          continue;
-        }
-      }
-      if (!l.sure) continue;
-      // The sure lead: the place is found (Explore), and a clue may tell more (each half hour there).
-      const prize = k.role ? q.roles[k.role] : null;
-      if (k.type === 'explore' && !k.done) {
-        k.done = true;
-        if (prize?.kind === 'beasts') {
-          l.found = prize.state === 'dead' ? `what is left of the ${q.words.kept}: torn, and long dead` : `the ${q.words.kept}, ${num(prize.count ?? 1)} of them, grazing where they have strayed`;
-          if (prize.state !== 'dead') prize.state = 'found';
-        } else l.found = `${whoOf(prize)}, seen for yourself`;
-        this.fact(q, { act: 'found', what: l.found });
-        this.g.say(`You find ${l.found}.`);
-      }
-      const due = (k as QTask & { lastTry?: number }).lastTry;
-      if (k.clue && a && (due === undefined || this.g.time - due >= 1800) && !(k.type === 'investigate' && k.done) && !(k.type === 'explore' && (k.score ?? 0) > 0)) {
-        (k as QTask & { lastTry?: number }).lastTry = this.g.time;
-        const skill = k.clue.skills.reduce((best, s2) => (this.skillOf(s2) > this.skillOf(best) ? s2 : best), k.clue.skills[0]);
-        const r = check(a, skill, { difficulty: k.clue.dc, now: this.g.time });
-        if (r.ok) {
-          k.score = (k.score ?? 0) + 1;
-          const obstacle = q.words.obstacles ?? 'beasts';
-          const said = k.type === 'investigate'
-            ? `signs of ${obstacle} denning at ${q.words.deeperCause ?? 'the place'}: bones, and wool caught on the thorns`
-            : q.deep && q.roles.deeperCause
-              ? `the tracks of ${obstacle} among the hoofprints, and more of them going toward ${q.words.deeperCause}`
-              : 'no more than strays leave behind';
-          if (k.clue.flag && q.deep && q.roles.deeperCause && k.type === 'explore') q.flags.push(k.clue.flag);
-          this.fact(q, { act: 'clue', what: said });
-          this.g.say(`Reading the ground, you find ${said}.`);
-          if (k.type === 'investigate' && k.score >= (k.clue.need ?? 1)) k.done = true;
-        } else if (k.type === 'investigate') this.g.say('You search, but find nothing yet. You could look a while longer.');
-      }
-    }
-  }
-
-  private skillOf(id: string): number {
-    return this.s.player?.get(Skills)?.effective(id) ?? 0;
-  }
 
   // ---- What can be said or done for a quest ------------------------------------------------------------------
 
-  /** The things carried that count toward a collect task, and how many. */
+  /** The things carried that count toward a collect task, and how many (game/quests/checks.ts). */
   carried(k: QTask): { items: Item[]; n: number } {
-    const inv = this.inv;
-    if (!inv || !k.match) return { items: [], n: 0 };
-    const re = new RegExp(k.match);
-    const items = inv.d.items.filter((i) => re.test(i.def) && !i.quest);
-    return { items, n: items.reduce((x, i) => x + (i.def === 'carcass' ? 3 : i.qty), 0) };
-  }
-
-  /** Whether a role is this person or this place. */
-  private is(r: RoleRef | null | undefined, who: { personId?: string; placeId?: string }): boolean {
-    return !!r && ((r.kind === 'person' && r.id === who.personId) || (r.kind === 'place' && !!who.placeId && r.placeId === who.placeId));
+    return carriedFor(this.inv, k);
   }
 
   /**
    * What can be said or done for the quests in hand with someone (a person talked to) or at a place
-   * of a town: talks, things handed over, things carried to their town. `siteId` is the town they
-   * are in, and `handover` whether things for that town can be left with them.
+   * of a town: talks, things handed over, things carried to their town, by each task type's
+   * `HANDOVERS` entry (game/quests/checks.ts). `siteId` is the town they are in, and `handover`
+   * whether things for that town can be left with them.
    */
-  optionsFor(who: { personId?: string; placeId?: string; siteId?: string | null; handover?: boolean }): QuestOption[] {
+  optionsFor(who: QuestWho): QuestOption[] {
     const out: QuestOption[] = [];
     for (const q of this.active()) {
-      const part = this.current(q);
-      for (const k of part?.tasks ?? []) {
-        if (k.done) continue;
-        const id = `q:${q.id}:${k.id}`;
-        const target = k.role ? q.roles[k.role] : null;
-        if (k.type === 'talk' && this.is(target, who)) {
-          if (k.options?.length) for (const o of k.options) out.push({ id: `${id}:${o.id}`, label: o.label, why: o.needsCopper && (this.inv?.d.copper ?? 0) < o.needsCopper ? `You have ${moneyWords(this.inv?.d.copper ?? 0)}.` : null });
-          else out.push({ id, label: k.label });
-        } else if (k.type === 'collect' && k.deliverTo && this.is(q.roles[k.deliverTo], who)) {
-          const n = this.carried(k).n;
-          out.push({ id, label: `Hand over ${k.label.charAt(0).toLowerCase()}${k.label.slice(1)}`, why: n < (k.count ?? 1) ? `You have ${n} of the ${k.count} wanted.` : null });
-        } else if (k.type === 'retrieve' && k.deliverTo && this.is(q.roles[k.deliverTo], who)) {
-          const r = k.role ? q.roles[k.role] : null;
-          out.push({ id, label: k.label, why: r?.state === 'driven' ? null : r?.state === 'found' ? 'They are not with you: you must round them up first.' : 'You have not found them yet.' });
-        } else if (k.type === 'deliver' && target) {
-          const toPerson = this.is(target, who);
-          const toTown = target.kind === 'site' && who.siteId === target.id && who.handover;
-          if (toPerson || toTown) out.push({ id, label: toTown ? `Leave ${this.itemName(k) ?? 'what you carry'} here, to be delivered` : `Hand over ${this.itemName(k) ?? 'what you carry'}` });
-        }
+      for (const k of this.current(q)?.tasks ?? []) {
+        if (!k.done) out.push(...(HANDOVERS[k.type]?.offer(this, q, k, who, `q:${q.id}:${k.id}`) ?? []));
       }
     }
     return out;
   }
 
-  private itemName(k: QTask): string | undefined {
-    const it = this.inv?.d.items.find((i) => i.uid === k.item);
-    return it?.name ? `the ${it.name}` : undefined;
-  }
-
-  /** Says or does one of `optionsFor`; returns what came of it. */
+  /** Says or does one of `optionsFor`; returns what came of it (or why it could not be done). */
   choose(id: string): string {
     const [, qid, tid, opt] = id.split(':');
     const q = this.active().find((x) => x.id === qid);
     const part = q && this.current(q);
     const k = part?.tasks.find((x) => x.id === tid);
-    if (!q || !part || !k || k.done) return '';
-    const inv = this.inv, now = this.g.time;
-    switch (k.type) {
-      case 'talk': {
-        const o = k.options?.find((x) => x.id === opt);
-        if (k.options?.length && !o) return '';
-        if (o?.needsCopper) {
-          if (!inv || inv.d.copper < o.needsCopper) return 'You have not the coin.';
-          inv.d.copper -= o.needsCopper;
-          this.s.player?.changed();
-        }
-        const them = k.role ? q.roles[k.role] : q.giver;
-        let outcome = o?.id;
-        // An option tried with a skill: failing, it goes another way.
-        if (o?.check && this.s.player) {
-          const r = check(this.s.player, o.check.skill, { difficulty: o.check.dc, now: this.g.time });
-          if (!r.ok) outcome = `${o.id}:fail`;
-        }
-        k.outcome = outcome;
-        k.done = true;
-        this.fact(q, { act: 'talked', who: whoOf(them), what: o?.label ?? k.label, why: outcome?.endsWith(':fail') ? 'failed' : undefined });
-        if (o?.gain && inv && !outcome?.endsWith(':fail')) {
-          inv.earn(o.gain);
-          this.s.player?.changed();
-          this.say(`${cap(whoOf(them))} gives you ${moneyWords(o.gain)}.`);
-        }
-        if (o?.regard && them?.kind === 'person' && !outcome?.endsWith(':fail')) this.s.people.opinions.add(them.id, them.name, o.regard > 0 ? 'we have made our peace' : 'threatened me', o.regard, this.g.time, 120);
-        if (o?.id === 'word' && them?.siteId) this.s.law.deed({ id: them.siteId, name: them.siteName ?? '' }, `${whoOf(them)} speaks well of you`, 10, this.g.time);
-        if (outcome?.endsWith(':fail')) this.say(`${cap(whoOf(them))} will have none of it.`);
-        if (o?.id === 'refuseAndDefy') this.say(`${cap(whoOf(them))} will not forget this.`);
-        break;
-      }
-      case 'collect': {
-        const c = this.carried(k);
-        if (!inv || c.n < (k.count ?? 1)) return `You have ${c.n} of the ${k.count} wanted.`;
-        let left = k.count ?? 1;
-        for (const it of c.items) {
-          if (left <= 0) break;
-          const take = it.def === 'carcass' ? 3 : Math.min(left, it.qty);
-          if (it.def === 'carcass' || take >= it.qty) inv.drop(it.uid);
-          else it.qty -= take;
-          left -= take;
-        }
-        k.done = true;
-        this.fact(q, { act: 'handed', what: k.label, who: whoOf(q.roles[k.deliverTo!]) });
-        this.s.player?.changed();
-        break;
-      }
-      case 'retrieve': {
-        const r = k.role ? q.roles[k.role] : null;
-        if (r?.state !== 'driven') return 'You have not brought them.';
-        r.state = 'delivered';
-        k.done = true;
-        this.fact(q, { act: 'brought', what: whoOf(r), who: whoOf(q.roles[k.deliverTo!]) });
-        break;
-      }
-      case 'deliver': {
-        const r = k.role ? q.roles[k.role] : null;
-        k.done = true;
-        const it = inv?.d.items.find((i) => i.uid === k.item);
-        if (it && inv) inv.drop(it.uid);
-        this.fact(q, { act: 'delivered', where: whoOf(r) });
-        this.say(`You hand over ${it?.name ? `the ${it.name}` : 'what you carried'}.`);
-        break;
-      }
-      default:
-        return '';
-    }
-    void now;
+    const h = k && HANDOVERS[k.type];
+    if (!q || !part || !k || k.done || !h) return '';
+    const no = h.act(this, q, k, opt);
+    if (no !== null) return no;
     this.settle(q, part);
     return this.said.splice(0).join(' ');
   }
@@ -975,49 +730,29 @@ export class Quests {
 
   // ---- The journal ----------------------------------------------------------------------------------------
 
-  /** A quest's facts in words (kept apart from the telling: quests.md). */
+  /** A quest's facts in words (kept apart from the telling: quests.md; game/quests/telling.ts). */
   tell(q: Quest): string[] {
-    const day = (t: number) => `Day ${Math.floor(t / 86400) + 1}`;
-    return q.facts.map((f) => `${day(f.t)}: ${tellFact(f)}`);
+    return tellQuest(q);
   }
 
   /** What is left to do now, in words. */
   todo(q: Quest): string[] {
-    const part = this.current(q);
-    if (!part) return [];
-    return part.tasks.map((k) => {
-      const opt = k.optional ? ' (if you can)' : '';
-      if (k.done) return `${k.label}: done.`;
-      switch (k.type) {
-        case 'collect': return `${k.label}, to ${this.toWhom(q, k.deliverTo)}${opt}: you carry ${Math.min(this.carried(k).n, k.count ?? 1)}.`;
-        case 'defeat': return `${k.label}${opt}: ${num(k.got ?? 0)} so far.`;
-        case 'retrieve': {
-          const r = k.role ? q.roles[k.role] : null;
-          return `${k.label}${r?.state === 'found' ? ' (they are found; round them up)' : r?.state === 'driven' ? ' (you have them with you)' : ''}.`;
-        }
-        case 'deliver': return k.siteId ? `${k.label}, and leave it at an inn, tavern, market or hall there.` : `${k.label}.`;
-        case 'survive': return `${k.label}: ${Math.max(0, Math.ceil(((k.since ?? 0) + (k.seconds ?? 0) - this.g.time) / 86400))} days more.`;
-        case 'explore': return k.leads ? `${k.label}: follow the leads.` : `${k.label.replace(/ seen$/, '')}: go and see it, ${this.distWords(k)}.`;
-        case 'investigate': return `${k.label}: search there.`;
-        case 'talk': {
-          const r = k.role ? q.roles[k.role] : null;
-          if (r?.kind !== 'person') return `${k.label}${opt}.`;
-          const w = this.s.whereabouts.of(r.id);
-          return `${k.label}${opt}. ${w ? (w.fuzzM ? `You were told roughly where they live in ${w.siteName} (marked on its plan).` : `You know where they live in ${w.siteName} (marked on its plan).`) : `Ask the townsfolk of ${r.siteName ?? 'their town'}, or at an inn, where they live.`}`;
-        }
-        default: return `${k.label}${opt}.`;
-      }
-    });
+    return todoLines(q, this.current(q), this.telling());
   }
 
   /** The leads of the part under way: where they point, and what was found. */
   leads(q: Quest): { text: string; where: string; found?: string }[] {
-    return (this.current(q)?.tasks ?? []).flatMap((k) => (k.leads ?? []).map((l) => ({ text: l.text, where: this.distWords(l), ...(l.found ? { found: l.found } : {}) })));
+    return leadLines(this.current(q), this.telling());
   }
 
-  private toWhom(q: Quest, role?: string): string {
-    const r = role ? q.roles[role] : q.giver;
-    return r?.kind === 'place' ? `${r.name}, in ${r.siteName}` : r?.kind === 'person' ? `${whoOf(r)} (${r.siteName ?? 'the country'})` : whoOf(r);
+  /** What the telling needs of the game now. */
+  private telling(): TellingContext {
+    return {
+      now: this.g.time,
+      carried: (k) => this.carried(k).n,
+      distWords: (p) => this.distWords(p),
+      home: (id) => this.s.whereabouts.of(id),
+    };
   }
 
   // ---- Saving -----------------------------------------------------------------------------------------------
@@ -1032,80 +767,12 @@ export class Quests {
   }
 }
 
-/** How a quest ended, by the way its last talk went. */
-const OUTCOME_WORDS: Record<string, string> = {
-  payInFull: '; the debt is paid', refuseAndDefy: '; I paid nothing', negotiateTerms: '; the debt is cleared by the errand',
-  peace: '; we have made our peace', 'peace:fail': '; there is no peace between us', warn: '; they will keep their distance', 'warn:fail': '; they were not frightened off',
-  leave: '; I walked away, and nothing is settled', inherit: '; I took what was left to me', waive: '; I left it all to the family', coin: '; the favour is spent', word: '; the favour is spent',
-  wergild: '; the blood money is paid, and the feud is ended', defy: '; the feud goes on',
-};
 
-const MARK_WORDS: Record<Mark, string> = { fast: 'quickly done', clean: 'cleanly done', thorough: 'thoroughly done', secret: 'done unseen' };
 
 const isPredator = (s: Species) => s.diet === 'predator' && s.home === 'wild';
 const hasHide = (s: Species) => s.home === 'wild' && s.yields.some(([y]) => y === 'hide');
-function bearingOf(a: { lon: number; lat: number }, b: { lon: number; lat: number }): number {
-  const cos = Math.cos((a.lat * Math.PI) / 180);
-  return bearing((b.lon - a.lon) * 111320 * cos, (b.lat - a.lat) * 110540);
-}
 
-/** One fact in words. */
-function tellFact(f: Fact): string {
-  switch (f.act) {
-    case 'carried': return `I carry this from my old life: "${f.what}".`;
-    case 'took': return `I took on the work "${f.what}" for ${f.who}${f.pay ? `, for ${moneyWords(f.pay)}` : ''}.`;
-    case 'part': return `${f.what}.`;
-    case 'skipped': return `${f.what} came to nothing.`;
-    case 'killed': return `a ${f.what} killed${f.of && f.of > 1 ? ` (${f.n} so far)` : ''}.`;
-    case 'reached': return `I reached ${f.where} and saw it for myself.`;
-    case 'found': return `I found ${f.what}.`;
-    case 'false-lead': return `I followed a lead (${f.what?.charAt(0).toLowerCase()}${f.what?.slice(1)}), but ${f.why}.`;
-    case 'clue': return `I found ${f.what}.`;
-    case 'rounded': return `I rounded up ${f.what}.`;
-    case 'brought': return `I brought ${f.what} home.`;
-    case 'handed': return `I handed over ${f.what?.charAt(0).toLowerCase()}${f.what?.slice(1)} to ${f.who}.`;
-    case 'delivered': return `I handed over what I carried in ${f.where}.`;
-    case 'talked': return `I spoke with ${f.who}: "${f.what}"${f.why === 'failed' ? ', but it did not go as I hoped.' : ''}`;
-    case 'interest': return `What I owe ${f.who} has grown to ${f.what}.`;
-    case 'dunned': return `${f.who} sent men asking after me.`;
-    case 'law': return `${f.who} went to the law in ${f.where}: I am wanted there for the debt.`;
-    case 'survived': return `${f.what}: I lived through it.`;
-    case 'pivot': return `${f.why}, so there is no more to "${f.what}".`;
-    case 'grew': return `It is more than it seemed (now a ${f.what}).`;
-    case 'clock': return f.what === 'herdLost' ? 'Too long has passed: whatever took them will not have left them alive.' : 'Time has passed.';
-    case 'reassigned': return `${f.what} is dead, and ${f.who} has taken the matter up.`;
-    case 'done': return `Done${f.pay ? `, and paid ${moneyWords(f.pay)}` : ''}${OUTCOME_WORDS[f.why ?? ''] ?? ''}.`;
-    case 'gave-up': return 'I gave it up.';
-    case 'overtaken': return `${f.why}, and the work with them.`;
-    case 'waived': return `${f.why}; the debt is no more.`;
-    case 'expired': return 'The time ran out.';
-    default: return `${f.act}.`;
-  }
-}
 
-/** A quest saved before the templates (stage Q2) in the shape of the engine now. */
-function migrate(q: Quest & { kind?: string; tasks?: { type: string; what: string; match?: string; count?: number; species?: string[]; got?: number; lon?: number; lat?: number; radiusM?: number; siteId?: string; done?: boolean }[] }): Quest | null {
-  if (Array.isArray(q.parts)) return q;
-  if (!q.kind || !Array.isArray(q.tasks)) return null;
-  const t = TEMPLATE_BY_ID.get(`job_${q.kind}`);
-  if (!t) return null;
-  const old = q.giver as RoleRef & { placeId?: string };
-  const giver: RoleRef = old.kind === 'place' ? { ...old, id: old.placeId ?? old.id ?? old.name } : old;
-  const types: Record<string, QTask['type']> = { bring: 'collect', reach: 'explore', deliver: 'deliver', defeat: 'defeat' };
-  const beat: BeatSpec = t.beats.find((b) => b.id === t.start)!;
-  const tasks: QTask[] = q.tasks.map((k, i) => ({
-    id: `${beat.id}.${i}`, type: types[k.type] ?? 'collect', label: cap(k.what), ...(k.match ? { match: k.match } : {}), ...(k.count ? { count: k.count } : {}),
-    ...(k.species ? { species: k.species, got: k.got ?? 0 } : {}), ...(k.lon !== undefined ? { lon: k.lon, lat: k.lat, radiusM: k.radiusM ?? 150 } : {}),
-    ...(k.type === 'bring' ? { deliverTo: 'giver' } : {}), ...(k.type === 'deliver' ? { role: 'town', siteId: k.siteId } : {}), ...(k.done ? { done: true } : {}),
-  }));
-  const deliverSite = q.tasks.find((k) => k.type === 'deliver');
-  return {
-    id: q.id, template: t.id, level: 'job', title: q.title, text: q.text, giver, roles: { giver, ...(deliverSite ? { town: { kind: 'site', id: deliverSite.siteId ?? '', name: deliverSite.what.replace(/^the letter carried to /, ''), siteId: deliverSite.siteId } } : {}) },
-    parts: [{ beat: beat.id, level: 'task', title: beat.title, tasks, state: q.state === 'active' ? 'active' : 'done', began: q.took ?? q.posted }],
-    beat: q.state === 'active' ? beat.id : null, flags: [], state: q.state, posted: q.posted, took: q.took, deadline: q.deadline, reward: q.reward, spoilt: [],
-    facts: (q.facts ?? []).map((f) => (f.act === 'took' ? { ...f, who: f.who ?? f.where, what: q.title } : f)), seed: hashString(q.id), n: 1, deep: false, words: { giver: whoOf(giver) },
-  };
-}
 
 /** Whether an item is a quest's (a letter carried), so it is not sold or dropped by mistake. */
 export const questItem = (it: Item): boolean => !!it.quest;

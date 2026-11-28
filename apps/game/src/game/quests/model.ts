@@ -3,6 +3,7 @@
  * and what the engine checks for each, the roles a quest binds from the world, the parts made as
  * the wanderer reaches them, and the plain facts its journal is told from. Saved with the game.
  */
+import type { PlacedPerson } from '../../worker/protocol';
 
 /** The five levels, smallest first. */
 export type Level = 'task' | 'job' | 'chapter' | 'story' | 'epic';
@@ -18,7 +19,7 @@ export type TaskType =
   | 'defeat' | 'protect' | 'sabotage' | 'rescue' | 'survive' | 'investigate' | 'lift' | 'dispose';
 export const TASK_TYPES: readonly TaskType[] = ['collect', 'retrieve', 'make', 'deliver', 'escort', 'explore', 'talk', 'perform', 'work', 'defeat', 'protect', 'sabotage', 'rescue', 'survive', 'investigate', 'lift', 'dispose'];
 /** The types the engine can check so far; a template using another fails the load-time check. */
-export const BUILT_TYPES: ReadonlySet<TaskType> = new Set<TaskType>(['collect', 'retrieve', 'deliver', 'explore', 'talk', 'defeat', 'survive', 'investigate']);
+export const BUILT_TYPES: ReadonlySet<TaskType> = new Set<TaskType>(['collect', 'retrieve', 'deliver', 'escort', 'explore', 'talk', 'defeat', 'survive', 'investigate']);
 
 /** The four marks of how a task was done (quests.md, Rewards). */
 export type Mark = 'fast' | 'clean' | 'thorough' | 'secret';
@@ -171,6 +172,52 @@ export interface Quest {
   deep: boolean;
   /** The words its text and parts are filled with (names, distances, directions). */
   words: Record<string, string>;
+  /** A person escorted, once the quest is under way. */
+  escort?: EscortState;
+  /** What the pay and the regard won are cut to (robbed on the way: a half). */
+  payFactor?: number;
+}
+
+/** A thing that can be said or done for a quest (in a talk, or at a place of a town). */
+export interface QuestOption {
+  id: string;
+  label: string;
+  why?: string | null;
+}
+
+/**
+ * With whom, or where, things are said or handed over: the person talked to, or a place of a town;
+ * the town they are in, and whether things carried to that town can be left there.
+ */
+export interface QuestWho {
+  personId?: string;
+  placeId?: string;
+  siteId?: string | null;
+  handover?: boolean;
+}
+
+/**
+ * A person escorted (docs/design/quests.md, Escort): who they are (kept, so that they can be set down
+ * wherever the wanderer is), and how they go: following the wanderer, waiting where they were asked
+ * to, gone on alone by the road, or arrived. Saved with the quest.
+ */
+export interface EscortState {
+  ward: PlacedPerson;
+  mode: 'follow' | 'wait' | 'alone' | 'arrived';
+  /** Where they wait (a tile, and the place in the world). */
+  wait?: { x: number; y: number; z: number | null; lon: number; lat: number };
+  /** When they began to wait, or set off alone; when, alone, they arrive (game seconds). */
+  since?: number;
+  arrives?: number;
+  /** Alone: whether robbers will have met them on the way (rolled when they set off). */
+  robbedAlone?: boolean;
+  /** Following: when they fell behind (game seconds), and whether they are on the travel map with the party. */
+  apart?: number;
+  travelling?: boolean;
+  /** When they last moved after the wanderer (game seconds). */
+  movedAt?: number;
+  /** Robbed with the wanderer on the way. */
+  robbed?: boolean;
 }
 
 export interface QuestsData {

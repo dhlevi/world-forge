@@ -40,6 +40,8 @@ const LEVEL_NAMES = ['Country', 'Realm', 'World'];
 const level = ref(0);
 const mapRef = ref<InstanceType<typeof WorldView> | null>(null);
 const layer = ref<ViewLayer>('fantasy');
+/** The map's looks, as the bar names them (the fantasy style is the plain map here). */
+const LAYERS: [ViewLayer, string][] = [['fantasy', 'Map'], ['terrain', 'Terrain'], ['biomes', 'Biomes']];
 const area = shallowRef<TravelArea | null>(null);
 /** Settlements' plans drawn close in (Country scale), once discovered. */
 const plans = shallowRef<PlanImage[]>([]);
@@ -224,7 +226,7 @@ onBeforeUnmount(() => journey.stop());
         <div class="row">
           <button v-for="(n, i) in LEVEL_NAMES" :key="n" :class="{ on: level === i }" @click="level = i">{{ n }}</button>
           <span class="sep" />
-          <button v-for="l in (['fantasy', 'terrain', 'biomes'] as ViewLayer[])" :key="l" :class="{ on: layer === l }" @click="layer = l">{{ l[0].toUpperCase() + l.slice(1) }}</button>
+          <button v-for="[l, name] in LAYERS" :key="l" :class="{ on: layer === l }" @click="layer = l">{{ name }}</button>
         </div>
         <div class="status">{{ status }}</div>
         <div v-if="sign && hunt" class="row river">
@@ -262,7 +264,6 @@ onBeforeUnmount(() => journey.stop());
           <button v-if="journey.dest" @click="journey.clear()">Clear</button>
           <span class="sep" />
           <button @click="mapRef?.centreOnParty()">Find party (F)</button>
-          <button @click="emit('zoomIn')">Zoom in (Z)</button>
           <button @click="journey.stop(); emit('camp')">Camp (Shift+C)</button>
           <button v-if="hunt" title="Spend an hour searching the country about for signs of game (Tracking)" @click="journey.stop(); search()">Hunt (an hour)</button>
         </div>

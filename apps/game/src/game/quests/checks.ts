@@ -1,0 +1,258 @@
+/**
+ * The checks of the task types (docs/design/quests.md, the task types; stage Q2b): one for each
+ * type, so a new type is a new entry here and its name in `BUILT_TYPES` (game/quests/model.ts).
+ *
+ * | Type | Checked |
+ * | --- | --- |
+ * | explore | each turn: a place reached, or leads followed (TURN_CHECKS) |
+ * | investigate | each turn at a sure lead: a clue check every half hour, until enough (TURN_CHECKS) |
+ * | survive | each turn: so long lived through (TURN_CHECKS) |
+ * | defeat | when a beast dies of the wanderer's doing (countKill) |
+ * | collect | things carried, handed over to the role named (HANDOVERS) |
+ * | retrieve | beasts driven home, handed over to the role named (HANDOVERS) |
+ * | deliver | a thing carried, handed to a person or left in their town (HANDOVERS) |
+ * | talk | with a person or at a place, with options that branch (HANDOVERS) |
+ * | escort | each turn: the person follows, waits, goes on alone, or arrives (TURN_CHECKS); asked in a talk to wait, come, or go alone (HANDOVERS); game/quests/escort.ts |
+ *
+ * `CHECKED_TYPES` is every type with a check; the tests hold it equal to `BUILT_TYPES`.
+ */
+import { check } from '../../actors/checks';
+import type { Inventory } from '../../actors/items/inventory';
+import type { Item } from '../../actors/items/item';
+import { Skills } from '../../actors/components';
+import { cap } from '../../util';
+import type { QuestEngine } from './engine';
+import { escort, escortTalk } from './escort';
+import { metres } from './geo';
+import { whoOf, type QTask, type Quest, type QuestOption, type QuestWho, type RoleRef, type TaskType } from './model';
+import { moneyWords, num } from './words';
+
+/** A check run each turn on a task not yet done, with where the wanderer is. */
+export type TurnCheck = (e: QuestEngine, q: Quest, k: QTask, here: { lon: number; lat: number }) => void;
+
+/** Explore: leads followed, or a place reached and seen. */
+const explore: TurnCheck = (e, q, k, here) => {
+  if (k.leads) return followLeads(e, q, k, here);
+  if (k.lon === undefined || k.lat === undefined || metres(here, { lon: k.lon, lat: k.lat }) > (k.radiusM ?? 150)) return;
+  k.done = true;
+  e.fact(q, { act: 'reached', where: k.label.replace(/ seen$/, '') });
+  e.s.game.say(`You have seen ${k.label.replace(/ seen$/, '').replace(/^The /, 'the ')} for yourself.`);
+};
+
+/** Investigate: clues found at the sure lead. */
+const investigate: TurnCheck = (e, q, k, here) => {
+  if (k.leads) followLeads(e, q, k, here);
+};
+
+/** Survive: so long lived through, from when the part began. */
+const survive: TurnCheck = (e, q, k) => {
+  if (k.since === undefined || e.s.game.time - k.since < (k.seconds ?? 0)) return;
+  k.done = true;
+  e.fact(q, { act: 'survived', what: k.label });
+  if (k.clue?.flag && q.deep && !q.flags.includes(k.clue.flag)) q.flags.push(k.clue.flag);
+  e.s.game.say(`${cap(k.label)}: you have.`);
+};
+
+/** The checks run each turn, by type. */
+export const TURN_CHECKS: Partial<Record<TaskType, TurnCheck>> = { explore, investigate, survive, escort };
+
+/** Defeat: a beast of the kind killed (or dead of wounds dealt) counts toward the task. */
+export function countKill(e: QuestEngine, q: Quest, k: QTask, species: string, name: string): void {
+  if (k.type !== 'defeat' || k.done || !k.species?.includes(species)) return;
+  k.got = (k.got ?? 0) + 1;
+  e.fact(q, { act: 'killed', what: name, n: k.got, of: k.count });
+  if (k.got >= (k.count ?? 1)) {
+    k.done = true;
+    e.s.game.say(`${cap(k.label)}: that is done for "${q.title}".`);
+  }
+}
+
+/**
+ * A task done when the wanderer hands over or says a thing: what it offers with someone (a person
+ * talked to) or at a place, and the doing of it. `act` returns why it cannot be done (nothing
+ * changed; '' to say nothing), or null when done.
+ */
+export interface Handover {
+  offer(e: QuestEngine, q: Quest, k: QTask, who: QuestWho, id: string): QuestOption[];
+  act(e: QuestEngine, q: Quest, k: QTask, opt?: string): string | null;
+}
+
+/** Whether a role is this person or this place. */
+export function isRole(r: RoleRef | null | undefined, who: QuestWho): boolean {
+  return !!r && ((r.kind === 'person' && r.id === who.personId) || (r.kind === 'place' && !!who.placeId && r.placeId === who.placeId));
+}
+
+/** The things carried that count toward a collect task, and how many (a carcass counts three). */
+export function carriedFor(inv: Inventory | undefined, k: QTask): { items: Item[]; n: number } {
+  if (!inv || !k.match) return { items: [], n: 0 };
+  const re = new RegExp(k.match);
+  const items = inv.d.items.filter((i) => re.test(i.def) && !i.quest);
+  return { items, n: items.reduce((x, i) => x + (i.def === 'carcass' ? 3 : i.qty), 0) };
+}
+
+/** The name of the thing a deliver task gave into the wanderer's hands, if still carried. */
+function itemName(e: QuestEngine, k: QTask): string | undefined {
+  const it = e.inv?.d.items.find((i) => i.uid === k.item);
+  return it?.name ? `the ${it.name}` : undefined;
+}
+
+/** Talk: with the one in the role, by its options (one tried with a skill may fail, and branch). */
+const talk: Handover = {
+  offer(e, q, k, who, id) {
+    if (!isRole(k.role ? q.roles[k.role] : null, who)) return [];
+    if (!k.options?.length) return [{ id, label: k.label }];
+    return k.options.map((o) => ({ id: `${id}:${o.id}`, label: o.label, why: o.needsCopper && (e.inv?.d.copper ?? 0) < o.needsCopper ? `You have ${moneyWords(e.inv?.d.copper ?? 0)}.` : null }));
+  },
+  act(e, q, k, opt) {
+    const inv = e.inv, s = e.s;
+    const o = k.options?.find((x) => x.id === opt);
+    if (k.options?.length && !o) return '';
+    if (o?.needsCopper) {
+      if (!inv || inv.d.copper < o.needsCopper) return 'You have not the coin.';
+      inv.d.copper -= o.needsCopper;
+      s.player?.changed();
+    }
+    const them = k.role ? q.roles[k.role] : q.giver;
+    let outcome = o?.id;
+    // An option tried with a skill: failing, it goes another way.
+    if (o?.check && s.player) {
+      const r = check(s.player, o.check.skill, { difficulty: o.check.dc, now: s.game.time });
+      if (!r.ok) outcome = `${o.id}:fail`;
+    }
+    const failed = !!outcome?.endsWith(':fail');
+    k.outcome = outcome;
+    k.done = true;
+    e.fact(q, { act: 'talked', who: whoOf(them), what: o?.label ?? k.label, why: failed ? 'failed' : undefined });
+    if (o?.gain && inv && !failed) {
+      inv.earn(o.gain);
+      s.player?.changed();
+      e.say(`${cap(whoOf(them))} gives you ${moneyWords(o.gain)}.`);
+    }
+    if (o?.regard && them?.kind === 'person' && !failed) s.people.opinions.add(them.id, them.name, o.regard > 0 ? 'we have made our peace' : 'threatened me', o.regard, s.game.time, 120);
+    if (o?.id === 'word' && them?.siteId) s.law.deed({ id: them.siteId, name: them.siteName ?? '' }, `${whoOf(them)} speaks well of you`, 10, s.game.time);
+    if (failed) e.say(`${cap(whoOf(them))} will have none of it.`);
+    if (o?.id === 'refuseAndDefy') e.say(`${cap(whoOf(them))} will not forget this.`);
+    return null;
+  },
+};
+
+/** Collect: so many of a kind carried, handed over to the role named. */
+const collect: Handover = {
+  offer(e, q, k, who, id) {
+    if (!k.deliverTo || !isRole(q.roles[k.deliverTo], who)) return [];
+    const n = carriedFor(e.inv, k).n;
+    return [{ id, label: `Hand over ${k.label.charAt(0).toLowerCase()}${k.label.slice(1)}`, why: n < (k.count ?? 1) ? `You have ${n} of the ${k.count} wanted.` : null }];
+  },
+  act(e, q, k) {
+    const inv = e.inv, c = carriedFor(inv, k);
+    if (!inv || c.n < (k.count ?? 1)) return `You have ${c.n} of the ${k.count} wanted.`;
+    let left = k.count ?? 1;
+    for (const it of c.items) {
+      if (left <= 0) break;
+      const take = it.def === 'carcass' ? 3 : Math.min(left, it.qty);
+      if (it.def === 'carcass' || take >= it.qty) inv.drop(it.uid);
+      else it.qty -= take;
+      left -= take;
+    }
+    k.done = true;
+    e.fact(q, { act: 'handed', what: k.label, who: whoOf(q.roles[k.deliverTo!]) });
+    e.s.player?.changed();
+    return null;
+  },
+};
+
+/** Retrieve: beasts found, rounded up and driven home, handed over to the role named. */
+const retrieve: Handover = {
+  offer(_e, q, k, who, id) {
+    if (!k.deliverTo || !isRole(q.roles[k.deliverTo], who)) return [];
+    const r = k.role ? q.roles[k.role] : null;
+    return [{ id, label: k.label, why: r?.state === 'driven' ? null : r?.state === 'found' ? 'They are not with you: you must round them up first.' : 'You have not found them yet.' }];
+  },
+  act(e, q, k) {
+    const r = k.role ? q.roles[k.role] : null;
+    if (r?.state !== 'driven') return 'You have not brought them.';
+    r.state = 'delivered';
+    k.done = true;
+    e.fact(q, { act: 'brought', what: whoOf(r), who: whoOf(q.roles[k.deliverTo!]) });
+    return null;
+  },
+};
+
+/** Deliver: a thing carried, handed to the person in the role, or left anywhere fit in their town. */
+const deliver: Handover = {
+  offer(e, q, k, who, id) {
+    const target = k.role ? q.roles[k.role] : null;
+    if (!target) return [];
+    const toTown = target.kind === 'site' && who.siteId === target.id && !!who.handover;
+    if (!toTown && !isRole(target, who)) return [];
+    return [{ id, label: toTown ? `Leave ${itemName(e, k) ?? 'what you carry'} here, to be delivered` : `Hand over ${itemName(e, k) ?? 'what you carry'}` }];
+  },
+  act(e, q, k) {
+    const inv = e.inv, r = k.role ? q.roles[k.role] : null;
+    k.done = true;
+    const it = inv?.d.items.find((i) => i.uid === k.item);
+    if (it && inv) inv.drop(it.uid);
+    e.fact(q, { act: 'delivered', where: whoOf(r) });
+    e.say(`You hand over ${it?.name ? `the ${it.name}` : 'what you carried'}.`);
+    return null;
+  },
+};
+
+/** The tasks done by handing over or saying a thing, by type. */
+export const HANDOVERS: Partial<Record<TaskType, Handover>> = { talk, collect, retrieve, deliver, escort: escortTalk };
+
+/** Every task type with a check of some kind (held equal to `BUILT_TYPES` by the tests). */
+export const CHECKED_TYPES: ReadonlySet<TaskType> = new Set<TaskType>([...Object.keys(TURN_CHECKS), ...Object.keys(HANDOVERS), 'defeat'] as TaskType[]);
+
+/** Leads followed: a false one ruled out by what is found there; the sure one found, with a clue check. */
+function followLeads(e: QuestEngine, q: Quest, k: QTask, here: { lon: number; lat: number }): void {
+  const a = e.s.player;
+  for (const l of k.leads ?? []) {
+    if (metres(here, l) > l.radiusM) continue;
+    if (!l.followed) {
+      l.followed = true;
+      if (!l.sure) {
+        l.found = `nothing of the ${q.words.kept ?? 'beasts'} came this way; the tracks here are only of deer`;
+        e.fact(q, { act: 'false-lead', what: l.text, why: l.found });
+        e.s.game.say(`${cap(l.found)}. That lead was wrong.`);
+        continue;
+      }
+    }
+    if (!l.sure) continue;
+    // The sure lead: the place is found (Explore), and a clue may tell more (each half hour there).
+    const prize = k.role ? q.roles[k.role] : null;
+    if (k.type === 'explore' && !k.done) {
+      k.done = true;
+      if (prize?.kind === 'beasts') {
+        l.found = prize.state === 'dead' ? `what is left of the ${q.words.kept}: torn, and long dead` : `the ${q.words.kept}, ${num(prize.count ?? 1)} of them, grazing where they have strayed`;
+        if (prize.state !== 'dead') prize.state = 'found';
+      } else l.found = `${whoOf(prize)}, seen for yourself`;
+      e.fact(q, { act: 'found', what: l.found });
+      e.s.game.say(`You find ${l.found}.`);
+    }
+    const due = (k as QTask & { lastTry?: number }).lastTry;
+    if (k.clue && a && (due === undefined || e.s.game.time - due >= 1800) && !(k.type === 'investigate' && k.done) && !(k.type === 'explore' && (k.score ?? 0) > 0)) {
+      (k as QTask & { lastTry?: number }).lastTry = e.s.game.time;
+      const skill = k.clue.skills.reduce((best, s2) => (skillOf(e, s2) > skillOf(e, best) ? s2 : best), k.clue.skills[0]);
+      const r = check(a, skill, { difficulty: k.clue.dc, now: e.s.game.time });
+      if (r.ok) {
+        k.score = (k.score ?? 0) + 1;
+        const obstacle = q.words.obstacles ?? 'beasts';
+        const said = k.type === 'investigate'
+          ? `signs of ${obstacle} denning at ${q.words.deeperCause ?? 'the place'}: bones, and wool caught on the thorns`
+          : q.deep && q.roles.deeperCause
+            ? `the tracks of ${obstacle} among the hoofprints, and more of them going toward ${q.words.deeperCause}`
+            : 'no more than strays leave behind';
+        if (k.clue.flag && q.deep && q.roles.deeperCause && k.type === 'explore') q.flags.push(k.clue.flag);
+        e.fact(q, { act: 'clue', what: said });
+        e.s.game.say(`Reading the ground, you find ${said}.`);
+        if (k.type === 'investigate' && k.score >= (k.clue.need ?? 1)) k.done = true;
+      } else if (k.type === 'investigate') e.s.game.say('You search, but find nothing yet. You could look a while longer.');
+    }
+  }
+}
+
+/** The wanderer's level in a skill, as used now. */
+function skillOf(e: QuestEngine, id: string): number {
+  return e.s.player?.get(Skills)?.effective(id) ?? 0;
+}

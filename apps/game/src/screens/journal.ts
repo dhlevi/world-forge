@@ -47,9 +47,15 @@ export class JournalScreen extends Screen {
     return this.play.session.quests.tell(q);
   }
 
+  /** Why the quest cannot be given up (a debt), or null. */
+  binding(q: Quest): string | null {
+    void this.state.version;
+    return this.play.session.quests.bindingOf(q);
+  }
+
   giveUp(q: Quest): void {
-    this.play.session.quests.giveUp(q);
-    this.play.say(`You give up the work: ${q.title}.`);
+    const no = this.play.session.quests.giveUp(q);
+    this.play.say(no ?? `You give up the work: ${q.title}.`);
     this.state.version++;
   }
 

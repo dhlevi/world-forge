@@ -292,7 +292,7 @@ export class Travel {
       g.say(ev.text);
       if (ev.stop) {
         this.running = false;
-        if (ev.zoom) g.say('Press Z (or Zoom in) to see it close at hand.');
+        if (ev.zoom) g.say('Press T (Back on foot) to see it close at hand.');
       }
     }
     g.updateHud();

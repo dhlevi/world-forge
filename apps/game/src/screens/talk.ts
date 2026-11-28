@@ -2,10 +2,14 @@
  * Talking with someone (from play, 27 November 2026; game/conversation.ts): their portrait and
  * how they regard the wanderer, what has been said, and what can be asked or tried; a seller's
  * wares open over it.
+ *
+ * The questions are shown first; the social skills and coin are a second list ("Try another way",
+ * Tab), so the list stays short. Each shown option has a key: 1 to 9, then 0, then the letters
+ * (from play, 28 November 2026: with ten or more options, the last could not be reached by key).
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
-import type { Conversation } from '../game/conversation';
+import { shownOptions, type Conversation, type ShownOption } from '../game/conversation';
 import { residentCard } from '../game/person-card';
 import type { PlayScreen } from './play';
 import { ShopScreen } from './shop';
@@ -14,7 +18,7 @@ import TalkView from './views/TalkView.vue';
 export class TalkScreen extends Screen {
   readonly view = TalkView;
   popup = true;
-  readonly state = reactive({ version: 0 });
+  readonly state = reactive({ version: 0, ways: false });
 
   constructor(readonly play: PlayScreen, readonly talk: Conversation) {
     super();
@@ -25,8 +29,20 @@ export class TalkScreen extends Screen {
     return residentCard(this.talk.r, this.play.session.people, this.play.now());
   }
 
+  /** The options shown now (the questions, or the other ways), each with its key. */
+  get shown(): ShownOption[] {
+    void this.state.version;
+    return shownOptions(this.talk.options(), this.state.ways, this.talk.over);
+  }
+
   ask(id: string): void {
+    if (id === '@ways' || id === '@back') {
+      this.state.ways = id === '@ways';
+      this.state.version++;
+      return;
+    }
     const r = this.talk.ask(id);
+    this.state.ways = false;
     this.state.version++;
     this.play.session.game.updateHud();
     this.play.session.redraw();
@@ -36,13 +52,17 @@ export class TalkScreen extends Screen {
 
   key(e: KeyboardEvent): boolean {
     if (e.code === 'Escape') {
-      this.ask('bye');
+      this.ask(this.state.ways ? '@back' : 'bye');
       return true;
     }
-    // A number picks the option of that number.
-    const n = /^Digit([1-9])$/.exec(e.code)?.[1];
-    if (n) {
-      const o = this.talk.options()[Number(n) - 1];
+    if (e.code === 'Tab') {
+      this.ask(this.state.ways ? '@back' : '@ways');
+      return true;
+    }
+    // A key picks the option shown with it.
+    const k = /^Digit([0-9])$/.exec(e.code)?.[1] ?? /^Key([A-Z])$/.exec(e.code)?.[1]?.toLowerCase();
+    if (k) {
+      const o = this.shown.find((x) => x.key === k);
       if (o && !o.why) this.ask(o.id);
     }
     return true;

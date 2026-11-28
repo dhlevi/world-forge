@@ -31,6 +31,8 @@ import { generateWorld } from '@worldforge/core/gen/world';
 import { written } from '../src/game/writing';
 import type { SiteInfo as Site } from '../src/worker/protocol';
 import { checkTemplates, TEMPLATE_BY_ID, TEMPLATES, type Template } from '../src/game/quests/templates';
+import { CHECKED_TYPES } from '../src/game/quests/checks';
+import { BUILT_TYPES } from '../src/game/quests/model';
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, SiteInfo, StartSite } from '../src/worker/protocol';
 
@@ -136,9 +138,13 @@ async function main(): Promise<void> {
   broken.beats[1].next = 'nowhere';
   broken.beats.push({ id: 'lost', kind: 'hook', title: 'Lost', tasks: [], next: null });
   broken.roles.obstacle.onMissing = 'abort';
-  broken.beats[3].tasks[0].type = 'escort';
+  broken.beats[3].tasks[0].type = 'rescue';
   const faults = checkTemplates([broken]);
-  ok(faults.some((f) => /unknown task type "explor"/.test(f)) && faults.some((f) => /"nowhere" that does not exist/.test(f)) && faults.some((f) => /beat lost cannot be reached/.test(f)) && faults.some((f) => /lost: the quest ends here, but it is not an aftermath/.test(f)) && faults.some((f) => /optional, so it must be skipped/.test(f)) && faults.some((f) => /"escort" is not checked by the engine yet/.test(f)), `a broken template is caught (${faults.length} faults)`);
+  ok(faults.some((f) => /unknown task type "explor"/.test(f)) && faults.some((f) => /"nowhere" that does not exist/.test(f)) && faults.some((f) => /beat lost cannot be reached/.test(f)) && faults.some((f) => /lost: the quest ends here, but it is not an aftermath/.test(f)) && faults.some((f) => /optional, so it must be skipped/.test(f)) && faults.some((f) => /"rescue" is not checked by the engine yet/.test(f)), `a broken template is caught (${faults.length} faults)`);
+
+  // Every type the templates may use has a check, and every check is for a type they may use.
+  const unchecked = [...BUILT_TYPES].filter((t) => !CHECKED_TYPES.has(t)), unlisted = [...CHECKED_TYPES].filter((t) => !BUILT_TYPES.has(t));
+  ok(!unchecked.length && !unlisted.length, `the types built are the types checked (${[...CHECKED_TYPES].join(', ')})${unchecked.length ? `; no check for ${unchecked.join(', ')}` : ''}${unlisted.length ? `; not listed as built: ${unlisted.join(', ')}` : ''}`);
 
   // ---- The country about, and a notice board ----
   await Q.prepareHere();
@@ -225,8 +231,7 @@ async function main(): Promise<void> {
   ok(fish.state === 'expired', 'work not done in time runs out');
   const herbs = make('job_herbs', place('apothecary'));
   Q.take(herbs);
-  Q.giveUp(herbs);
-  ok(herbs.state === 'failed' && !Q.active().includes(herbs), 'work given up is no longer in hand');
+  ok(Q.giveUp(herbs) === null && herbs.state === 'failed' && !Q.active().includes(herbs), 'work given up is no longer in hand');
 
   // ---- The missing herd: a Job ----
   const ewan = byId(s, 'Ewan'), ailsa = byId(s, 'Ailsa');

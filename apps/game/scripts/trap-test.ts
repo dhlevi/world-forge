@@ -184,14 +184,14 @@ console.log('\na drive fence and a pitfall');
   s.fauna.provoke(deer, s.game);
   for (let i = 0; i < 40 && objAt(s, PX, PY) !== 'pit_sprung'; i++) {
     s.game.time += 2;
-    s.fauna.run(s.game, s.presence());
+    s.fauna.run(s.game, s.senses.presence());
   }
   ok(objAt(s, PX, PY) === 'pit_sprung', `the frightened deer runs along the fence into the pitfall (it is at ${deer.x - X}, ${deer.y - Y})`);
   const held = s.fauna.at(PX, PY);
   ok(!!held && held.s.id === 'red_deer', 'and is in the pit');
   for (let i = 0; i < 20; i++) {
     s.game.time += 5;
-    s.fauna.run(s.game, s.presence());
+    s.fauna.run(s.game, s.senses.presence());
   }
   ok(!held || held.health?.dead || (held.x === PX && held.y === PY), 'it cannot climb out');
   ok((held?.health?.d.wounds.length ?? 1) > 0, 'hurt by the fall (and the stakes, if spiked)');
@@ -291,7 +291,7 @@ console.log('\nbait');
   let caught = false;
   for (let i = 0; i < 300 && !caught && s.snares.at(SX, SY)!.bait; i++) {
     s.game.time += 3;
-    s.fauna.run(s.game, s.presence());
+    s.fauna.run(s.game, s.senses.presence());
     caught = s.snares.run(s.fauna, s.game, sk).length > 0;
   }
   const sn = s.snares.at(SX, SY)!;
@@ -308,7 +308,7 @@ console.log('\nbait');
   s.game.refresh();
   for (let i = 0; i < 300 && s.snares.at(SX, SY)!.bait; i++) {
     s.game.time += 3;
-    s.fauna.run(s.game, s.presence());
+    s.fauna.run(s.game, s.senses.presence());
     s.snares.run(s.fauna, s.game, 0);
   }
   const sn = s.snares.at(SX, SY)!;
@@ -346,7 +346,7 @@ console.log('\nbait');
   s.game.refresh();
   for (let i = 0; i < 300 && objAt(s, PX, PY) !== 'pit_sprung'; i++) {
     s.game.time += 3;
-    s.fauna.run(s.game, s.presence());
+    s.fauna.run(s.game, s.senses.presence());
     s.traps.run();
   }
   ok(objAt(s, PX, PY) === 'pit_sprung' && s.fauna.at(PX, PY)?.s.id === 'roe_deer', 'a roe deer drawn by apples on a covered pit falls in');

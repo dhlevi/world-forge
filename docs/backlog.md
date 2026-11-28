@@ -32,6 +32,10 @@ design round); XL, several stages (a new system that others build on).
 | W8 | On the travel map, roads appear too late, after the wanderer has walked off them. **Done** (21 November 2026). | S |
 | D1 | Dwarven cities (delves) have no people in them. **Done** (21 November 2026). | M |
 | W4 | The sea can be drunk from; it should be salt and undrinkable (lakes and rivers stay fresh). **Done** (21 November 2026; lakes below the sea's level no longer taken for the sea, and a well in every settlement, 24 November 2026). | S |
+| J1 | Giving up a debt in the journal stopped its interest, the creditor's men and the law. **Done** (28 November 2026). | S |
+| J2 | A debt waived by the creditor's death showed as "(undefined)" in the journal. **Done** (28 November 2026). | S |
+| N6 | A failed Persuasion could be rolled again for nothing by ending the talk and beginning another. **Done** (28 November 2026). | S |
+| N7 | With ten or more options in a talk, the later ones (Deception, the bribes, Farewell) had no key. **Done** (28 November 2026). | S |
 
 ### Phase 2: quick wins
 
@@ -87,8 +91,8 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | ID | Item | Size | Depends on |
 |---|---|---|---|
 | D2 | Dwarven cities in full, a fortress at work (as in Dwarf Fortress), with districts. | XL | D1 |
-| B4 | Notice boards in the squares: quests, and gossip and nonsense, in the local language. | L | N2, quests |
-| T1 | Travel events: random encounters, caravans, lost travellers, quests on the road. | L | quests (in part) |
+| B4 | Notice boards in the squares: quests, and gossip and nonsense, in the local language. **Done for work** (27 November 2026); gossip and nonsense not yet. | L | N2, quests |
+| T1 | Travel events: random encounters, caravans, lost travellers, quests on the road. **Partly done** (28 November 2026): the storyteller's events on the road. | L | quests (in part) |
 | L1 | Caves, towers and groves have residents, and their treasure. | L | monsters |
 | L3 | Abandoned crypts and ruins, cursed and haunted by the undead. | L | L1, undead |
 | R1 | Mushroom forests, ash lands, canyons and the like on the local map. | L | |
@@ -242,6 +246,14 @@ cutpurses by day: see npcs.md, People of the streets.
 town's crime and trade, with what goes on there kept off-screen and in good taste. *Phase 4, M.*
 Depends on N4.
 
+**N6. Persuasion rolled again.** *Bug.* Each social skill could be tried once a talk, but a talk
+could be ended and begun again at once, so a failed Persuasion (which costs nothing) could be
+rolled until it worked. *Phase 1, S.* **Done** (28 November 2026): see npcs.md, Talking with people.
+
+**N7. Talk options without keys.** *Bug.* Only the first nine options had a key, and a talk has
+thirteen or more. *Phase 1, S.* **Done** (28 November 2026): the social skills and coin are a list
+of their own (Tab), and every option has a key (1 to 9, 0, then letters).
+
 ### Buildings
 
 **B1. House layouts.** *Partial.* Some interiors are cramped and hard to move through. They need
@@ -257,8 +269,20 @@ and the ways through; the wanderer should be able to squeeze past (as the watch 
 translated if the wanderer can read that language. *Phase 3, M.* Depends on the languages being
 shown in the world (N2 helps).
 
-**B4. Notice boards.** *New.* In the squares: work offered, quests, gossip and nonsense, in the
+**B4. Notice boards.** *Done for work (27 November 2026):* see quests.md, The quest engine, as
+built (Notice boards, and Written in the town's language). Gossip and nonsense on the boards are
+still to come. *Was new:* In the squares: work offered, quests, gossip and nonsense, in the
 local language. *Phase 4, L.* Depends on N2 and the quest system (quests.md).
+
+### Quests and the journal
+
+**J1. Giving up a debt.** *Bug.* "Give it up" in the journal ended any quest, and a quest's clocks
+run only while it is in hand, so giving up a debt escaped its interest, the creditor's men and the
+law. *Phase 1, S.* **Done** (28 November 2026): see quests.md, The task log, as built.
+
+**J2. A state with no word.** *Bug.* The journal had no word for a debt waived (its creditor dead
+with no one to claim it), and showed "(undefined)". *Phase 1, S.* **Done** (28 November 2026):
+every quest state has its word.
 
 ### Caves, towers and groves
 
@@ -290,9 +314,14 @@ creatures, the ways down) is a system of its own.
 
 ### Travel
 
-**T1. Travel events.** *Partial.* Journeys have weather, fords, steep ground and now robbers. They
-need random encounters and events: caravans, lost travellers, pilgrims, patrols, and quests found
-on the road. *Phase 4, L.* The ones that give quests depend on quests.md.
+**T1. Travel events.** *Partly done (28 November 2026):* the storyteller's events stop a journey
+on a road or track and set the wanderer down for them: a carter with a wheel off, a wounded
+traveller, a shepherd's child with a bounty, a pedlar, a rival, men of a feuding house, a messenger
+(see quests.md, Events and the storyteller, as built). Still to come: caravans, lost travellers,
+pilgrims and patrols, and escorting a stranger. *Was partial:* Journeys have weather, fords, steep
+ground and now robbers. They need random encounters and events: caravans, lost travellers,
+pilgrims, patrols, and quests found on the road. *Phase 4, L.* The ones that give quests depend on
+quests.md.
 
 **T2. Route choices.** *New.* The route is the fastest by the travel grid. The player should choose:
 fastest, most direct, keep to roads, and whether to cross rivers. *Phase 2, M.*

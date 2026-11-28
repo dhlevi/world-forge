@@ -171,6 +171,9 @@ async function main(): Promise<void> {
   ok(!!debt.due && Math.round((debt.due - (debt.took ?? 0)) / 86400) === 7, 'called in, it is due in seven days');
   ok(s.people.opinions.knows(tieKey(LIFE[3])) && s.people.opinions.has(tieKey(LIFE[3]), 'name'), 'the creditor is known by name from the start');
   ok(s.people.opinions.of(tieKey(LIFE[0]), s.game.time) > 30 && s.people.opinions.of(tieKey(LIFE[5]), s.game.time) < -20, 'family think well of the wanderer, and the rival ill');
+  // A debt is not given up from the journal: that would stop its clocks.
+  const no = Q.giveUp(debt);
+  ok(!!no && debt.state === 'active' && !!Q.bindingOf(debt), `a debt cannot be given up (${no})`);
   // Left unpaid: interest, the creditor's men, the law.
   const inv = s.player!.get(Inventory)!;
   s.game.time = debt.due! + 60;

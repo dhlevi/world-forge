@@ -53,7 +53,7 @@ export class CampScreen extends Screen {
       mood: (m: Moodlet, hours: number) => play.app.bus.send('actor.moodlet', { ...m, until: h.now() + hours * 3600 }, { to: actor.id }),
       // The season as the land shows it: deep snow is winter whatever the calendar says.
       season: () => (h.sky.snowCm >= 10 ? 'winter' : h.sky.season),
-      sleep: (hours, quality, onHour) => h.sleep(hours, quality, { onHour }),
+      sleep: (hours, quality, onHour) => h.body.sleep(hours, quality, { onHour }),
       snaresNear: (x, y, r) => h.snares.list.filter((s) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= r),
     };
   }
@@ -181,7 +181,7 @@ export class CampScreen extends Screen {
       const hours = Math.ceil((at - g.time) / 3600);
       // Sitting about the camp, one keeps the fire fed.
       c.fire.tend = c.fire.lit;
-      if (hours > 0) this.play.session.sleep(hours, 0.6, { awake: true });
+      if (hours > 0) this.play.session.body.sleep(hours, 0.6, { awake: true });
       c.fire.tend = false;
     }
     else if (id === 'strike') {

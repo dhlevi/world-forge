@@ -1,0 +1,24 @@
+/**
+ * What the quest engine (game/quests.ts) gives its modules (game/quests/checks.ts and world.ts):
+ * the session, and the few acts that change a quest's record. A type only, so the modules do not
+ * import the engine (docs/architecture.md: no import cycles).
+ */
+import type { Inventory } from '../../actors/items/inventory';
+import type { PlaySession } from '../session';
+import type { Fact, Quest } from './model';
+
+export interface QuestEngine {
+  readonly s: PlaySession;
+  /** Adds a plain fact to a quest's record (told in words by game/quests/telling.ts). */
+  fact(q: Quest, f: Omit<Fact, 't'>): void;
+  /** Closes a quest the world has ended. */
+  close(q: Quest, state: 'expired' | 'overtaken' | 'waived' | 'failed', why: string): void;
+  /** Whether a role is filled and still valid. */
+  valid(q: Quest, key: string): boolean;
+  /** The wanderer's inventory. */
+  readonly inv: Inventory | undefined;
+  /** The quests in hand. */
+  active(): Quest[];
+  /** Says something while acting, returned to the talk or the place with what came of it. */
+  say(text: string): void;
+}

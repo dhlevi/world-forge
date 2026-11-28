@@ -2,6 +2,7 @@
 /** The journal (screens/journal.ts): the work in hand and done, and the story of each. */
 import { computed } from 'vue';
 import type { JournalScreen } from '../journal';
+import type { QuestState } from '../../game/quests/model';
 
 const props = defineProps<{ screen: JournalScreen }>();
 const screen = props.screen;
@@ -9,7 +10,10 @@ const ui = screen.state;
 const active = computed(() => (void ui.version, screen.inHand));
 const past = computed(() => (void ui.version, screen.past));
 const q = computed(() => (void ui.version, void ui.selected, screen.chosen));
-const STATE: Record<string, string> = { active: 'In hand', done: 'Done', failed: 'Given up', expired: 'Run out of time', overtaken: 'No more' };
+/** Every quest state (game/quests/model.ts, QuestState), so none shows without a word. */
+const STATE: Record<QuestState, string> = { offered: 'Offered', active: 'In hand', done: 'Done', failed: 'Given up', expired: 'Run out of time', overtaken: 'No more', waived: 'Settled' };
+/** A quest's state in words: one failed is told apart from one given up by its last fact. */
+const stateWord = (x: { state: QuestState; facts: { act: string }[] }) => (x.state === 'failed' && x.facts[x.facts.length - 1]?.act !== 'gave-up' ? 'Failed' : STATE[x.state]);
 const day = (t: number) => `day ${Math.floor(t / 86400) + 1}`;
 const LEVEL: Record<string, string> = { task: 'a task', job: 'a job', chapter: 'a chapter of a longer matter', story: 'a story', epic: 'an epic' };
 const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorough: 'thoroughly', secret: 'unseen' };
@@ -31,7 +35,7 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
         <button v-for="x in past" :key="x.id" :class="{ on: x.id === ui.selected }" class="dim" @click="ui.selected = x.id">{{ x.title }}</button>
       </div>
       <div v-if="q" class="body">
-        <div class="title">{{ q.title }} <span class="dim">({{ STATE[q.state] }})</span></div>
+        <div class="title">{{ q.title }} <span class="dim">({{ stateWord(q) }})</span></div>
         <p>{{ q.text }}</p>
         <p class="dim">{{ q.reward.copper || q.giver.kind !== 'person' ? 'For' : 'With' }} {{ q.giver.kind === 'place' ? `${q.giver.name}, in ${q.giver.siteName}` : q.giver.kind === 'person' ? `${q.giver.given}, the ${q.giver.name}, of ${q.giver.siteName ?? 'the country'}` : q.giver.name }}<template v-if="q.reward.copper">; {{ q.reward.copper }} copper</template>. It is {{ LEVEL[q.level] }}.<template v-if="q.state === 'active' && q.deadline"> Wanted by {{ day(q.deadline) }}.</template></p>
         <p v-if="q.marks?.length" class="dim">Done {{ q.marks.map((m) => MARK[m]).join(', ') }}.</p>
@@ -45,7 +49,10 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
         </template>
         <h3>What has happened</h3>
         <p v-for="(l, i) in screen.tell(q)" :key="'f' + i" class="fact">{{ l }}</p>
-        <button v-if="q.state === 'active'" @click="screen.giveUp(q)">Give it up</button>
+        <template v-if="q.state === 'active'">
+          <p v-if="screen.binding(q)" class="dim">{{ screen.binding(q) }}</p>
+          <button v-else @click="screen.giveUp(q)">Give it up</button>
+        </template>
       </div>
     </div>
   </div>

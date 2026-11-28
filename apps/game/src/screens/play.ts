@@ -244,8 +244,8 @@ export class PlayScreen extends Screen {
       this.showSheet();
       return !!this.player;
     }
-    const spot = at ?? s.nearestPerson();
-    const card = spot ? s.inspect(spot[0], spot[1]) : null;
+    const spot = at ?? s.talking.nearestPerson();
+    const card = spot ? s.talking.inspect(spot[0], spot[1]) : null;
     if (card) this.showPerson(card);
     else if (!at) s.say('There is no one in sight to look over.');
     return !!card;
