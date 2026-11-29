@@ -137,6 +137,8 @@ async function main(): Promise<void> {
   walk(12);
   ok(cheb(oda, s) <= 2, `the wanderer goes on, and the priest keeps up (${cheb(oda, s)} tiles off)`);
   ok(s.quests.wards().some((p) => p.id === 'Oda'), 'kept in the world by the population while they follow');
+  const dests = Q.destinations();
+  ok(dests.some((d) => d.name === 'Ashby' && d.note === q1.title), `the town is among the places of the work in hand, for the travel map's list (${dests.map((d) => d.name).join(', ')})`);
   ok(Q.todo(q1).some((l) => /they go with you/.test(l)), `the journal: ${Q.todo(q1).join(' ')}`);
 
   console.log('\nwaiting, and coming again');

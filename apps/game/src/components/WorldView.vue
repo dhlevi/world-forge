@@ -6,6 +6,7 @@
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { background } from '../app/errors';
+import { drawPennant } from '../game/markers';
 import type { StartSite, ViewLayer, TravelArea, PlanImage } from '../worker/protocol';
 
 type LL = [number, number];
@@ -40,7 +41,9 @@ const props = withDefaults(defineProps<{
   /** Signs of game found (travel map; game/hunt.ts), and the one chosen. */
   signs?: { id: string; lon: number; lat: number; kind?: 'game' | 'trap' | 'camp'; state?: 'burning' | 'banked' | 'cold' }[];
   sign?: string;
-}>(), { signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
+  /** A cursor moved by the keys (travel map): drawn as cross-hairs, and kept in view. */
+  cursor?: LL | null;
+}>(), { cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
 const emit = defineEmits<{ sign: [id: string]; choose: [id: string]; pick: [ll: LL]; view: [box: { west: number; south: number; east: number; north: number; km: number }]; level: [i: number] }>();
 
 const box = ref<HTMLDivElement>();
@@ -415,6 +418,23 @@ function signAt(px: number, py: number): string | null {
   return best;
 }
 
+/** The keyboard's cursor: cross-hairs in a ring, light over dark so it shows on any ground. */
+function drawCursor(g: CanvasRenderingContext2D): void {
+  if (!props.cursor) return;
+  const [x, y] = toScreen(...merc(props.cursor[0], props.cursor[1]));
+  for (const [w, c] of [[4, '#1a1408'], [2, '#fff6d8']] as [number, string][]) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    g.arc(x, y, 9, 0, Math.PI * 2);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      g.moveTo(x + dx * 5, y + dy * 5);
+      g.lineTo(x + dx * 15, y + dy * 15);
+    }
+    g.stroke();
+  }
+}
+
 function drawParty(g: CanvasRenderingContext2D): void {
   drawSigns(g);
   if (props.dest) {
@@ -428,20 +448,8 @@ function drawParty(g: CanvasRenderingContext2D): void {
     g.lineTo(x - 6, y + 6);
     g.stroke();
   }
-  if (props.party) {
-    const [x, y] = toScreen(...merc(props.party[0], props.party[1]));
-    g.beginPath();
-    g.arc(x, y, 7, 0, Math.PI * 2);
-    g.fillStyle = '#ffe9a8';
-    g.fill();
-    g.lineWidth = 2.5;
-    g.strokeStyle = '#1a1408';
-    g.stroke();
-    g.beginPath();
-    g.arc(x, y, 2.5, 0, Math.PI * 2);
-    g.fillStyle = '#1a1408';
-    g.fill();
-  }
+  // The party: the pennant the city view draws too (game/markers.ts).
+  if (props.party) drawPennant(g, ...toScreen(...merc(props.party[0], props.party[1])));
 }
 
 function redraw(): void {
@@ -451,6 +459,7 @@ function redraw(): void {
     if (!cv.value) return;
     draw();
     drawParty(cv.value.getContext('2d')!);
+    drawCursor(cv.value.getContext('2d')!);
     tellView();
   });
 }
@@ -607,6 +616,49 @@ watch(() => props.party, (p, old) => {
   redraw();
 });
 
+// The keyboard's cursor: kept within the view (the view moves when it nears an edge), and what is
+// under it shown as hovering would.
+watch(() => props.cursor, (c) => {
+  if (c) {
+    const [x, y] = toScreen(...merc(c[0], c[1]));
+    const mx = W * 0.12, my = H * 0.12;
+    if (x < mx || y < my || x > W - mx || y > H - my) {
+      const s = worldPx();
+      if (x < mx) cx -= (mx - x) / s;
+      if (x > W - mx) cx += (x - (W - mx)) / s;
+      if (y < my) cy -= (my - y) / s;
+      if (y > H - my) cy += (y - (H - my)) / s;
+      cx = ((cx % 1) + 1) % 1;
+      cy = Math.max(0, Math.min(1, cy));
+    }
+    const [sx, sy] = toScreen(...merc(c[0], c[1]));
+    hover.value = signAt(sx, sy) ? null : nearest(sx, sy);
+  } else hover.value = null;
+  redraw();
+});
+
+/** A point so many screen pixels from another (for moving the keyboard's cursor). */
+function offsetLL(ll: LL, dx: number, dy: number): LL {
+  const s = worldPx(), [mx, my] = merc(ll[0], ll[1]);
+  const x = mx + dx / s, y = Math.max(0.001, Math.min(0.999, my + dy / s));
+  return [(((x % 1) + 1) % 1) * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI];
+}
+
+/** What is under a point, as a click there would find it: a sign (its id), or a place. */
+function whatAt(ll: LL): { sign: string | null; site: StartSite | null } {
+  const [x, y] = toScreen(...merc(ll[0], ll[1]));
+  const sign = signAt(x, y);
+  return { sign, site: sign ? null : nearest(x, y) };
+}
+
+/** Brings a point into the view (a place chosen from a list), if it is not already well inside it. */
+function showLL(ll: LL): void {
+  const [x, y] = toScreen(...merc(ll[0], ll[1]));
+  if (x > W * 0.15 && y > H * 0.15 && x < W * 0.85 && y < H * 0.85) return;
+  [cx, cy] = merc(ll[0], ll[1]);
+  redraw();
+}
+
 /** Brings the party back to the middle of the view. */
 function centreOnParty(): void {
   if (!props.party) return;
@@ -637,14 +689,14 @@ onBeforeUnmount(() => {
   for (const v of cache.values()) if (v !== 'pending') v.close();
 });
 
-defineExpose({ zoomIn: () => zoomAt(1), zoomOut: () => zoomAt(-1), centreOnParty });
+defineExpose({ zoomIn: () => zoomAt(1), zoomOut: () => zoomAt(-1), centreOnParty, offsetLL, whatAt, showLL });
 </script>
 
 <template>
   <div ref="box" class="worldview">
     <canvas ref="cv" @pointerdown="down" @pointermove="move" @pointerup="up" @wheel="wheel" />
     <div v-if="hover" class="tip">
-      <b>{{ hover.name }}</b>, a {{ hover.tier }} of {{ hover.population.toLocaleString() }}
+      <b>{{ hover.name }}</b>, {{ hover.tier === 'lair' ? 'a place of ill repute' : `a ${hover.tier}` }}<template v-if="hover.population"> of {{ hover.population.toLocaleString() }}</template>
       <span v-if="hover.realm"><br />{{ hover.realm }}</span>
     </div>
     <div class="zoom">

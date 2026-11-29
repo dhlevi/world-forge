@@ -764,6 +764,37 @@ later). The storyteller's pacing came with stage Q4 (see "Events and the storyte
   a place within a town as the end (a temple, rather than the town), and Escort's other forms in the
   table (leading a prisoner out, driving livestock).
 
+## More templates, as built (stage Q2c, 29 November 2026)
+
+**Decided (29 November 2026).** Sixteen more templates, all of them made from the task types already
+built, in `game/quests/templates.ts` (`TRADE_JOBS` and `TIE_JOBS`); tested in `quest-test.ts`.
+Their premises come from the world: what the asker's trade wants, the country about, and the
+asker's own people.
+
+- **From the trades and the town** (asked by the trade named, or posted at the place):
+  firewood (bakers, smiths, inns), mushrooms (cooks, inns), fruit and nuts (bakers, millers),
+  feathers (fletchers, bowyers), antler and horn (carvers, cutlers; only where beasts with hides
+  are about), venom (apothecaries, alchemists, colleges), physic carried to a town near
+  (apothecaries, temples), a pack of goods carried to a buyer in a town near (merchants,
+  chandlers), rats in the stores (millers, bakers, granaries; killed, then told), and a night and a
+  day watching a ruin near (reeves, watchmen, barracks: reach it, live through the watch, report).
+- **From the asker's ties** (core people ties, as the talk tells them): a debt owed to the asker,
+  pressed (Persuasion), threatened (Intimidation) or let be; a feud or rivalry to end (Persuasion,
+  or a well-told apology by Deception); a letter for a sweetheart; a parcel for kin; a repayment
+  carried for one who owes; looking in on a friend or partner. The one tied is a real resident,
+  found at home through the new role source `giverTie` (the tie's words name them), and the words
+  `{otherTrade}` and `{otherOver}` say what they do and what the quarrel is over. An asker with no
+  such tie, or whose tied neighbour is not about, has nothing of the kind to ask.
+- **Paid only when it went well.** `reward.noPayOn` names the outcomes that earn nothing: a debt not
+  collected, a peace refused. The quest still ends, and the asker is told.
+- **What an asker asks** is now the first, in an order of their own each week, of all the templates
+  their trade allows that the world can supply, rather than one picked and given up on when its
+  roles could not be found.
+- **`fixedSpecies`**, a role source for one named beast (the rats), checked against core
+  local/fauna.ts when the templates are checked.
+- **Not yet:** premises from the town's state (thefts in the crime record, the season's harvest,
+  the sick of a household); those want the facts kept where a template can ask for them.
+
 ## How it could be built (proposed)
 
 - **Data, not code:** premises (with the world conditions that allow them), roles, story

@@ -1,16 +1,23 @@
 <script setup lang="ts">
 /**
  * The travel map: the world around the party at three fixed scales, with roads, places and the
- * route; choose a destination, travel with the clock running, stop, or zoom in to the local map.
+ * route; choose a destination, travel with the clock running, stop, or go back on foot.
+ *
+ * Everything can be done from the keyboard (from play, 28 November 2026): G opens a list of places
+ * to go to (the work in hand, camps, traps, signs of game, settlements and lairs; typed letters
+ * filter it), X a cursor moved over the map by the arrows (Shift farther), which names what lies
+ * under it; Enter sets the route there. Every control of the bar has its key, shown beside it.
  */
 import { background } from '../app/errors';
 import { cap } from '../util';
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import WorldView from './WorldView.vue';
 import { SPEEDS, type LL, type Travel } from '../game/travel';
+import { carriesWater, cursorWords, distWords, GO_KIND_WORDS, goList, journeyWords, moveIn, type GoEntry, type GoMark } from '../game/travel-ui';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import type { PlanImage, StartSite, TravelArea, ViewLayer } from '../worker/protocol';
 import type { Actor } from '../actors/actor';
+import { Inventory } from '../actors/items/inventory';
 import { whyNoRaft } from '../rules/crossing';
 import type { Hunting } from '../game/hunt';
 import type { CampsAway } from '../game/camping/away';
@@ -29,14 +36,17 @@ const props = defineProps<{
   hunt?: Hunting | null;
   /** The camps left standing (game/camping/away.ts). */
   camps?: CampsAway | null;
+  /** The places of the work in hand (game/quests.ts, destinations), for the list of places. */
+  destinations?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
 }>();
 /** The journey (game/travel.ts): the game's own object, driven from here, not data a parent view owns. */
 const journey = props.travel;
-const emit = defineEmits<{ zoomIn: []; camp: [] }>();
+const emit = defineEmits<{ zoomIn: []; camp: []; change: []; foldLog: [] }>();
 
 /** The three scales: country, realm, world (km across the view). */
 const LEVELS = [10, 200, 40000];
 const LEVEL_NAMES = ['Country', 'Realm', 'World'];
+const ROUTE_MODES: Travel['routeMode'][] = ['fastest', 'direct', 'roads'];
 const level = ref(0);
 const mapRef = ref<InstanceType<typeof WorldView> | null>(null);
 const layer = ref<ViewLayer>('fantasy');
@@ -58,7 +68,10 @@ function loadPlans(a: TravelArea): void {
 }
 /** Bumped whenever the journey changes, so the view recomputes. */
 const tick = ref(0);
-journey.onChange = () => tick.value++;
+journey.onChange = () => {
+  tick.value++;
+  emit('change');
+};
 
 const party = computed<LL>(() => (tick.value, journey.party()));
 const route = computed<LL[]>(() => (tick.value, journey.ahead()));
@@ -104,14 +117,16 @@ const dest = computed<LL | null>(() => (tick.value, journey.dest));
 const status = computed(() => {
   void tick.value;
   const t = journey;
-  if (t.planning) return 'Finding the way…';
-  if (!t.dest) return 'Click the map (or a place) to choose where to go.';
+  if (t.planning) return 'Finding the way...';
+  if (!t.dest) return 'Choose where to go: G for a list of places, X to point on the map, or click it.';
   if (!t.steps.length) return 'No way found.';
-  const left = t.minutesLeft() / 60;
-  const km = ((t.steps.length - t.i) * 96) / 1000;
-  const eta = left < 1 ? `${Math.round(left * 60)} min` : `${left.toFixed(1)} h`;
-  return `${t.destName || 'Destination'}: ${km.toFixed(1)} km, about ${eta}${t.partial ? ' this leg' : ''}`;
+  const o = t.outlook();
+  if (!o) return `${t.destName || 'Destination'}: you are there.`;
+  const w = journeyWords(o, t.game.time, water());
+  return `${t.destName || 'Destination'}: ${w.far}, ${w.when}${w.notes.length ? `; ${w.notes.join('; ')}` : ''}.`;
 });
+/** Water carried for the road. */
+const water = () => carriesWater(props.player?.get(Inventory)?.d.items ?? []);
 const running = computed(() => (tick.value, journey.running));
 
 /** Clouds over what has not been discovered; dimmed what is out of sight. */
@@ -173,22 +188,171 @@ function go(): void {
   }
 }
 
+// ---- The list of places (G) ---------------------------------------------------------------------
+
+const goOpen = ref(false), goFilter = ref(''), goIndex = ref(0);
+/** Everything that can be gone to, from every source, before the list filters it. */
+function marks(): GoMark[] {
+  const out: GoMark[] = [];
+  for (const d of props.destinations?.() ?? []) out.push({ id: d.id, kind: 'quest', name: d.name, note: d.note, lon: d.lon, lat: d.lat });
+  for (const c of campSites.value) out.push({ id: c.id, kind: 'camp', name: props.camps ? cap(props.camps.words(c)) : 'Your camp', lon: c.lon, lat: c.lat, sign: c.id });
+  for (const t of traps.value) out.push({ id: t.id, kind: 'trap', name: props.hunt ? cap(props.hunt.trapWords(t)) : 'Your traps', lon: t.lon, lat: t.lat, sign: t.id });
+  for (const g of props.hunt?.live() ?? []) out.push({ id: g.id, kind: 'game', name: cap(props.hunt!.signWords(g)), lon: g.lon, lat: g.lat, sign: g.id });
+  for (const x of props.starts) out.push({ id: x.id, kind: 'settlement', name: x.name, note: x.tier, lon: x.lon, lat: x.lat, site: { id: x.id, name: x.name, tier: x.tier, lon: x.lon, lat: x.lat } });
+  for (const p of area.value?.places ?? []) {
+    if (p.tier === 'lair') out.push({ id: p.id, kind: 'lair', name: p.name, note: p.kind ?? 'lair', lon: p.lon, lat: p.lat });
+    else out.push({ id: p.id, kind: 'settlement', name: p.name, note: p.tier, lon: p.lon, lat: p.lat, site: { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } });
+  }
+  return out;
+}
+const goEntries = computed<GoEntry[]>(() => (tick.value, goOpen.value ? goList(party.value, marks(), (lon, lat) => fog(lon, lat) > 0, goFilter.value) : []));
+function openGo(): void {
+  cursor.value = null;
+  goOpen.value = true;
+  goFilter.value = '';
+  goIndex.value = 0;
+}
+/** Goes to an entry: a sign's panel opened (camps, traps, game), or the route set (a gate for a settlement). */
+function chooseGo(e: GoEntry | undefined): void {
+  if (!e) return;
+  goOpen.value = false;
+  mapRef.value?.showLL([e.lon, e.lat]);
+  if (e.sign) {
+    signId.value = e.sign;
+    return;
+  }
+  background(journey.setDest([e.lon, e.lat], e.name, e.site), 'the travel map');
+}
+function goKey(e: KeyboardEvent): void {
+  const n = goEntries.value.length;
+  if (e.code === 'Escape') goOpen.value = false;
+  else if (e.code === 'ArrowDown' || e.code === 'ArrowUp') goIndex.value = moveIn(n, goIndex.value, e.code === 'ArrowDown' ? 1 : -1);
+  else if (e.code === 'PageDown' || e.code === 'PageUp') goIndex.value = moveIn(n, goIndex.value, e.code === 'PageDown' ? 10 : -10);
+  else if (e.code === 'Home' || e.code === 'End') goIndex.value = e.code === 'Home' ? 0 : Math.max(0, n - 1);
+  else if (e.code === 'Enter') chooseGo(goEntries.value[goIndex.value]);
+  else if (e.code === 'Backspace') {
+    goFilter.value = goFilter.value.slice(0, -1);
+    goIndex.value = 0;
+  } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    goFilter.value += e.key;
+    goIndex.value = 0;
+  }
+}
+
+// ---- The cursor (X) ---------------------------------------------------------------------------
+
+const cursor = ref<LL | null>(null);
+/** Pixels a press of an arrow moves the cursor (Shift: four times as far). */
+const CURSOR_PX = 24;
+const cursorLine = computed(() => {
+  void tick.value;
+  const c = cursor.value;
+  if (!c) return '';
+  const at = mapRef.value?.whatAt(c);
+  const sg = at?.sign ? signWordsOf(at.sign) : null;
+  return cursorWords(party.value, c, at?.site ?? null, sg, fog(c[0], c[1]));
+});
+/** A sign on the map in words (a camp, traps, game). */
+function signWordsOf(id: string): string | null {
+  const c = campSites.value.find((x) => x.id === id);
+  if (c) return props.camps?.words(c) ?? 'your camp';
+  const t = traps.value.find((x) => x.id === id);
+  if (t) return props.hunt?.trapWords(t) ?? 'your traps';
+  const g = props.hunt?.live().find((x) => x.id === id);
+  return g ? props.hunt!.signWords(g) : null;
+}
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad8: [0, -1], Numpad2: [0, 1], Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1] };
+function cursorKey(e: KeyboardEvent): boolean {
+  const d = ARROWS[e.code];
+  if (d) {
+    const from = cursor.value ?? party.value, f = e.shiftKey ? 4 : 1;
+    cursor.value = mapRef.value?.offsetLL(from, d[0] * CURSOR_PX * f, d[1] * CURSOR_PX * f) ?? from;
+    return true;
+  }
+  if (!cursor.value) return false;
+  if (e.code === 'Escape' || e.code === 'KeyX') {
+    cursor.value = null;
+    return true;
+  }
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+    const c = cursor.value, at = mapRef.value?.whatAt(c);
+    cursor.value = null;
+    if (at?.sign) signId.value = at.sign;
+    else if (at?.site) pick([at.site.lon, at.site.lat]);
+    else pick(c);
+    return true;
+  }
+  return false;
+}
+
+// ---- The bar's keys ---------------------------------------------------------------------------
+
+/** The panel of a sign chosen (a trail, a camp, traps): Enter does its first deed, Esc closes it. */
+function signKey(e: KeyboardEvent): boolean {
+  if (!signId.value) return false;
+  if (e.code === 'Escape') signId.value = '';
+  else if (e.code === 'Enter') {
+    if (sign.value) takeUp();
+    else if (campSite.value) goToCamp();
+    else if (trap.value) goToTraps();
+  } else return false;
+  return true;
+}
+
+/** Whether the view takes every key (the list of places is open), so that typing filters it. */
+function capturing(): boolean {
+  return goOpen.value;
+}
+
 function onKey(e: KeyboardEvent): void {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+  if (goOpen.value) {
+    goKey(e);
+    e.preventDefault();
+    return;
+  }
+  if (cursorKey(e) || signKey(e)) {
+    e.preventDefault();
+    return;
+  }
+  const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
   if (e.code === 'Space' || e.code === 'Enter') go();
   else if (e.code === 'Escape') journey.stop();
-  else if (e.code === 'KeyF') mapRef.value?.centreOnParty();
-  else if (e.code === 'KeyZ') {
+  else if (e.code === 'KeyG' && plain && !e.shiftKey) openGo();
+  else if (e.code === 'KeyX' && plain) cursor.value = party.value;
+  else if (e.code === 'KeyF' && plain) mapRef.value?.centreOnParty();
+  else if (e.code === 'KeyZ' && plain && !e.shiftKey) {
     journey.stop();
     emit('zoomIn');
-  } else if (e.key === '+' || e.key === '=') level.value = Math.max(0, level.value - 1);
+  } else if (/^Digit[123]$/.test(e.code) && plain) level.value = Number(e.code.slice(5)) - 1;
+  else if (e.key === '+' || e.key === '=') level.value = Math.max(0, level.value - 1);
   else if (e.key === '-') level.value = Math.min(LEVELS.length - 1, level.value + 1);
-  else return;
+  else if (e.code === 'KeyM' && plain) layer.value = LAYERS[(LAYERS.findIndex(([l]) => l === layer.value) + 1) % LAYERS.length][0];
+  else if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && plain) {
+    journey.speed = moveIn(SPEEDS.length, journey.speed, e.code === 'BracketRight' ? 1 : -1);
+    tick.value++;
+  } else if (e.code === 'KeyR' && plain) {
+    journey.routeMode = ROUTE_MODES[(ROUTE_MODES.indexOf(journey.routeMode) + 1) % ROUTE_MODES.length];
+    replan();
+  } else if (e.code === 'KeyN' && plain) {
+    journey.stopAtDusk = !journey.stopAtDusk;
+    tick.value++;
+  } else if (e.code === 'KeyA' && plain) {
+    journey.avoidFords = !journey.avoidFords;
+    replan();
+  } else if (e.code === 'KeyC' && plain && !e.shiftKey && journey.dest) {
+    journey.clear();
+    tick.value++;
+  } else if (e.code === 'KeyL' && plain) emit('foldLog');
+  else if (e.code === 'KeyH' && plain && props.hunt) {
+    journey.stop();
+    search();
+  } else return;
   e.preventDefault();
 }
 
 // Keys come from the play screen (engine/screens.ts sends them to the top screen only).
-defineExpose({ key: onKey });
+defineExpose({ key: onKey, capturing });
 onBeforeUnmount(() => journey.stop());
 </script>
 
@@ -213,36 +377,67 @@ onBeforeUnmount(() => journey.stop());
       :plans="plans"
       :signs="signs"
       :sign="signId"
+      :cursor="cursor"
       @sign="(id: string) => (signId = id)"
       @pick="pick"
       @view="onView"
       @level="(i: number) => (level = i)"
     />
+ <div v-if="goOpen" class="golist card" @click.self="goOpen = false">
+      <header class="row">
+        <b>Go to...</b>
+        <span class="filter">{{ goFilter || 'Type to filter' }}<span class="caret">|</span></span>
+        <span class="grow" />
+        <button @click="goOpen = false">Close <kbd>Esc</kbd></button>
+      </header>
+      <p v-if="!goEntries.length" class="dim">{{ goFilter ? 'Nothing known by that name.' : 'Nothing known yet: discover the country about.' }}</p>
+      <div class="entries">
+        <template v-for="(x, i) in goEntries" :key="x.kind + x.id">
+          <div v-if="i === 0 || goEntries[i - 1].kind !== x.kind" class="kind">{{ GO_KIND_WORDS[x.kind] }}</div>
+          <button :class="{ on: i === goIndex }" @mouseenter="goIndex = i" @click="chooseGo(x)">
+            <span class="nm">{{ x.name }}</span>
+            <span class="dim">{{ x.note ?? '' }}</span>
+            <span class="grow" />
+            <span class="dim">{{ x.dir === 'here' ? 'here' : `${distWords(x.km)} ${x.dir}` }}</span>
+          </button>
+        </template>
+      </div>
+      <p class="dim keys">Arrows to choose, Enter to go there, letters to filter, Esc to close.</p>
+    </div>
     <div class="night" :style="{ opacity: Math.max(0, Math.min(0.7, ((dark ?? 0) - 0.35) * 1.1)) }" />
     <div class="travel-dock">
       <!-- What sits above the bar (the log). -->
       <slot />
       <div class="travel-bar">
         <div class="row">
-          <button v-for="(n, i) in LEVEL_NAMES" :key="n" :class="{ on: level === i }" @click="level = i">{{ n }}</button>
+          <span class="group" title="How much of the world the view shows (1, 2, 3; or + and -)">
+            <button v-for="(n, i) in LEVEL_NAMES" :key="n" :class="{ on: level === i }" @click="level = i">{{ n }} <kbd>{{ i + 1 }}</kbd></button>
+          </span>
           <span class="sep" />
-          <button v-for="[l, name] in LAYERS" :key="l" :class="{ on: layer === l }" @click="layer = l">{{ name }}</button>
+          <span class="group looks" title="How the map is drawn (M)">
+            <button v-for="[l, name] in LAYERS" :key="l" :class="{ on: layer === l }" @click="layer = l">{{ name }}</button>
+            <kbd>M</kbd>
+          </span>
+          <span class="grow" />
+          <button title="A list of places to go to" @click="openGo">Go to... <kbd>G</kbd></button>
+          <button :class="{ on: !!cursor }" title="Point at a place on the map with the arrow keys" @click="cursor ? (cursor = null) : (cursor = party)">Point <kbd>X</kbd></button>
         </div>
         <div class="status">{{ status }}</div>
+        <div v-if="cursor" class="status cursor">{{ cursorLine }} <span class="dim">Arrows move (Shift farther); Enter goes there; Esc puts it away.</span></div>
         <div v-if="sign && hunt" class="row river">
           <span>{{ cap(hunt.signWords(sign)) }}, {{ (hunt.metresTo(sign) / 1000).toFixed(1) }} km off.</span>
-          <button @click="takeUp">{{ hunt.metresTo(sign) <= 400 ? 'Take up the trail' : 'Go there' }}</button>
-          <button @click="signId = ''">Close</button>
+          <button @click="takeUp">{{ hunt.metresTo(sign) <= 400 ? 'Take up the trail' : 'Go there' }} <kbd>Enter</kbd></button>
+          <button @click="signId = ''">Close <kbd>Esc</kbd></button>
         </div>
         <div v-if="campSite && camps" class="row river">
           <span>{{ camps.words(campSite) }}; {{ (camps.metresTo(campSite) / 1000).toFixed(1) }} km off.</span>
-          <button @click="goToCamp">{{ camps.metresTo(campSite) <= 400 ? 'Go to your camp' : 'Go there' }}</button>
-          <button @click="signId = ''">Close</button>
+          <button @click="goToCamp">{{ camps.metresTo(campSite) <= 400 ? 'Go to your camp' : 'Go there' }} <kbd>Enter</kbd></button>
+          <button @click="signId = ''">Close <kbd>Esc</kbd></button>
         </div>
         <div v-if="trap && hunt" class="row river">
           <span>{{ cap(hunt.trapWords(trap)) }}, {{ (hunt.metresTo(trap) / 1000).toFixed(1) }} km off.</span>
-          <button @click="goToTraps">{{ hunt.metresTo(trap) <= 400 ? 'Go to your traps' : 'Go there' }}</button>
-          <button @click="signId = ''">Close</button>
+          <button @click="goToTraps">{{ hunt.metresTo(trap) <= 400 ? 'Go to your traps' : 'Go there' }} <kbd>Enter</kbd></button>
+          <button @click="signId = ''">Close <kbd>Esc</kbd></button>
         </div>
         <div v-if="atRiver" class="row river">
           <span>A deep river bars the way.</span>
@@ -250,22 +445,29 @@ onBeforeUnmount(() => journey.stop());
           <button :disabled="!!noRaft" :title="noRaft ?? 'About two hours with an axe or hatchet; rope helps'" @click="journey.cross('raft')">Build a raft (about 2 h)</button>
         </div>
         <div class="row">
-          <button class="primary" :disabled="!journey.steps.length || journey.planning" @click="go">{{ running ? 'Stop' : 'Travel' }}</button>
-          <select v-model.number="journey.speed" @change="tick++">
-            <option v-for="(s, i) in SPEEDS" :key="s.label" :value="i">{{ s.label }}</option>
-          </select>
-          <label class="check"><input v-model="journey.stopAtDusk" type="checkbox" /> Stop at dusk</label>
-          <select v-model="journey.routeMode" title="How the way is chosen" @change="replan">
-            <option value="fastest">Fastest</option>
-            <option value="direct">Direct</option>
-            <option value="roads">Keep to roads</option>
-          </select>
-          <label class="check" title="Go round rivers to be forded where there is a way, and never swim one"><input v-model="journey.avoidFords" type="checkbox" @change="replan" /> Avoid rivers</label>
-          <button v-if="journey.dest" @click="journey.clear()">Clear</button>
+          <button class="primary" :disabled="!journey.steps.length || journey.planning" @click="go">{{ running ? 'Stop' : 'Travel' }} <kbd>Space</kbd></button>
+          <button v-if="journey.dest" @click="journey.clear(); tick++">Clear <kbd>C</kbd></button>
           <span class="sep" />
-          <button @click="mapRef?.centreOnParty()">Find party (F)</button>
-          <button @click="journey.stop(); emit('camp')">Camp (Shift+C)</button>
-          <button v-if="hunt" title="Spend an hour searching the country about for signs of game (Tracking)" @click="journey.stop(); search()">Hunt (an hour)</button>
+          <label class="field" title="How fast the journey is shown (the game's time is the same): [ and ]">Pace
+            <select v-model.number="journey.speed" @change="tick++">
+              <option v-for="(s, i) in SPEEDS" :key="s.label" :value="i">{{ s.label }}</option>
+            </select>
+            <kbd>[ ]</kbd>
+          </label>
+          <label class="field" title="How the way is chosen (R)">Route
+            <select v-model="journey.routeMode" @change="replan">
+              <option value="fastest">Fastest</option>
+              <option value="direct">Direct</option>
+              <option value="roads">Keep to roads</option>
+            </select>
+            <kbd>R</kbd>
+          </label>
+          <label class="check" title="Stop for the night when the light fails (N)"><input v-model="journey.stopAtDusk" type="checkbox" @change="tick++" /> Stop at dusk <kbd>N</kbd></label>
+          <label class="check" title="Go round rivers to be forded where there is a way, and never swim one (A)"><input v-model="journey.avoidFords" type="checkbox" @change="replan" /> Avoid rivers <kbd>A</kbd></label>
+          <span class="sep" />
+          <button @click="mapRef?.centreOnParty()">Find party <kbd>F</kbd></button>
+          <button @click="journey.stop(); emit('camp')">Camp <kbd>Shift+C</kbd></button>
+          <button v-if="hunt" title="Spend an hour searching the country about for signs of game (Tracking)" @click="journey.stop(); search()">Hunt, an hour <kbd>H</kbd></button>
         </div>
       </div>
     </div>

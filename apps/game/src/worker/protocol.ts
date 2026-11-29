@@ -314,6 +314,15 @@ export interface SiteInfo {
   boards?: { lon: number; lat: number }[];
   quarters: { name: string; lon: number; lat: number }[];
   places: SitePlace[];
+  /**
+   * Where one can walk in it, as a grid over its plan (game/streets.ts, WalkGrid): each cell 0 open
+   * ground, 1 a building (not walked through), 2 a street, road or paved square (walked by
+   * preference). Cells of `cell` metres, `w` by `h`, from `x0`, `y0` (metres east and north of its
+   * centre, the south-west corner).
+   */
+  walk?: { cell: number; w: number; h: number; x0: number; y0: number; data: Uint8Array };
+  /** The ways below it marked on its plan: sewer grates and catacomb stairs (core towns/manager.ts, `dentry`). */
+  waysDown?: { lon: number; lat: number; kind: string; name: string }[];
   /** What a visitor learns of it on arriving (worker/sites.ts, townAccount). */
   account?: string[];
 }

@@ -12,7 +12,8 @@ import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { boardsOf, townAccount } from '../src/worker/sites';
+import { boardsOf, siteInfo, townAccount, walkGridOf, waysDownOf } from '../src/worker/sites';
+import { WalkGrid } from '../src/game/streets';
 import { TownManager } from '@worldforge/core/towns/manager';
 import { LocalWorld, CHUNK } from '@worldforge/core/local/chunk';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
@@ -104,6 +105,25 @@ console.log('notice boards in the square');
   const villages = tm.regionSites(box, 400).filter((s) => s.tier === 'village' && !s.delve && s.kind !== 'abandoned').slice(0, 6) as S[];
   const vc = villages.map((s) => boardsOf(tm.planOf(s) as never).length);
   ok(villages.length > 0 && vc.every((n) => n === 1), `every village has one, by its well (${vc.join(', ')})`);
+  // Where one can walk in a city (for walks by its streets), and the ways below (sewer grates, catacombs).
+  {
+    const c = towns[0], feats = tm.planOf(c) as never;
+    const t0 = performance.now();
+    const grid = walkGridOf(c as never, feats), ways = waysDownOf(feats);
+    const blocked = grid.data.reduce((a, v) => a + (v === 1 ? 1 : 0), 0) / grid.data.length;
+    ok(blocked > 0.03 && blocked < 0.7, `a city's walking grid: ${grid.w} by ${grid.h} cells of ${grid.cell} m, ${Math.round(blocked * 100)} in 100 built over (${(performance.now() - t0).toFixed(0)} ms)`);
+    ok(ways.some((x) => x.kind === 'sewer'), `and its ways down to the sewers (${ways.length}: ${[...new Set(ways.map((x) => x.kind))].join(', ')})`);
+    const info = siteInfo(c as never, feats);
+    const gate = info.places.find((p) => p.kind === 'gate'), mkt = info.places.find((p) => p.kind === 'market') ?? info.places[info.places.length - 1];
+    const t1 = performance.now();
+    const field = new WalkGrid(grid, c).from([gate!.lon, gate!.lat]);
+    const ms = performance.now() - t1;
+    const m = field?.metresTo([mkt.lon, mkt.lat]) ?? null, path = field?.pathTo([mkt.lon, mkt.lat]) ?? null;
+    const straight = Math.hypot((gate!.lon - mkt.lon) * 111320 * Math.cos((c.lat * Math.PI) / 180), (gate!.lat - mkt.lat) * 110540);
+    const reach = info.places.filter((p) => field?.metresTo([p.lon, p.lat]) !== null).length;
+    ok(m !== null && m >= straight * 0.98 && !!path && path.length >= 2, `from ${gate!.name} to ${mkt.name} by the streets: ${Math.round(m ?? 0)} m (${Math.round(straight)} m straight), ${path?.length ?? 0} points; the ways to everywhere in ${ms.toFixed(0)} ms`);
+    ok(reach >= info.places.length * 0.9, `nearly every place of note can be walked to (${reach} of ${info.places.length})`);
+  }
   // On the local map: a board stands on its tile.
   const city = towns[0];
   const lw = new LocalWorld(w, city);

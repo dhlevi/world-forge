@@ -165,15 +165,30 @@ const YIELD: Record<Grade, number> = { fumble: 0.3, fail: 0.6, near: 0.8, succes
 /** How a skinning turns out: the hide's quality, or spoilt. */
 const SKINNED: Record<Grade, Item['quality'] | null> = { fine: 'fine', success: 'common', near: 'poor', fail: 'poor', fumble: null };
 
+/** Whether a carcass is a beast with a hide or pelt to take (birds give feathers, not a hide). */
+export function hasHideToTake(it: Item): boolean {
+  return (speciesOfCarcass(it) ?? SPECIES_BY_ID.get('hare')!).yields.some(([id]) => id === 'hide');
+}
+
+/**
+ * Why a carcass cannot be skinned now, in words, or null if it can (from play, 29 November 2026:
+ * a bird, which has no hide, was said to want a blade): skinned already, no hide to take, or no
+ * blade carried.
+ */
+export function whyNoSkin(it: Item, inv: Inventory): string | null {
+  if (it.skinned) return 'It is skinned already.';
+  if (!hasHideToTake(it)) return `There is no hide to take from ${speciesOfCarcass(it)?.name ? `a ${speciesOfCarcass(it)!.name}` : 'it'}: butcher it for what it gives.`;
+  const carried = new Set(inv.d.items.map((i) => i.def));
+  return BRUSH_TOOLS.some(([id]) => carried.has(id)) ? null : 'You need a blade: a knife, a machete, an axe or a sword.';
+}
+
 /**
  * Skins a carcass with a blade (Hideworking; fieldcraft.md, stage 2): the hide or pelt, its quality
- * by the check (a fumble spoils it), before it is butchered. Null with no blade, or nothing to skin.
+ * by the check (a fumble spoils it), before it is butchered. Null if it cannot be (`whyNoSkin` says why).
  */
 export function skin(a: Actor, it: Item, inv: Inventory, now: number): { items: Item[]; text: string; seconds: number } | null {
-  const carried = new Set(inv.d.items.map((i) => i.def));
-  if (!BRUSH_TOOLS.some(([id]) => carried.has(id)) || it.skinned) return null;
+  if (whyNoSkin(it, inv)) return null;
   const s = speciesOfCarcass(it) ?? SPECIES_BY_ID.get('hare')!;
-  if (!s.yields.some(([id]) => id === 'hide')) return null;
   const grade = check(a, 'hideworking', { difficulty: DC.easy, now }).grade;
   const q = SKINNED[grade];
   it.skinned = true;

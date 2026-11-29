@@ -148,7 +148,77 @@ const ABOUT: Partial<Record<PlaceKind, string>> = {
   shop: 'A workshop or a shop.', dock: 'Piers, boats and the waterfront.', district: 'A part of the town of its own.',
 };
 
-/** The places of note in a settlement's plan, and its quarters. */
+/** The kinds of ground walked by preference (paved, or a way). */
+const PAVED = new Set(['paving', 'plaza', 'square', 'bridge', 'trodden']);
+
+/**
+ * Where one can walk in a settlement, as a grid over its plan (from play, 29 November 2026; the
+ * city view's walks follow it: game/streets.ts): buildings blocked, ways and paved squares
+ * preferred, the rest open. A town's lesser streets are the ground between its buildings, so the
+ * grid finds them where the plan draws no line. Cells of 3 m (4 m for a city), out to the edge of
+ * the settlement (at most 1.6 km from its middle).
+ */
+export function walkGridOf(s: Settlement, feats: PlanFeature[]): NonNullable<SiteInfo['walk']> {
+  const fr = new LocalFrame(s.lon, s.lat);
+  const R = Math.min(1600, Math.max(150, s.radiusM * 1.05));
+  const cell = R > 700 ? 4 : 3;
+  const w = Math.ceil((2 * R) / cell), h = w, x0 = -R, y0 = -R;
+  const data = new Uint8Array(w * h);
+  // A polygon filled by its cells' centres (even-odd, row by row).
+  const fill = (ring: number[][], v: number, over: (old: number) => boolean) => {
+    const pts = ring.map((c) => fr.fromLL(c[0], c[1]));
+    let minY = Infinity, maxY = -Infinity;
+    for (const p of pts) {
+      minY = Math.min(minY, p[1]);
+      maxY = Math.max(maxY, p[1]);
+    }
+    const r0 = Math.max(0, Math.floor((minY - y0) / cell)), r1 = Math.min(h - 1, Math.ceil((maxY - y0) / cell));
+    for (let r = r0; r <= r1; r++) {
+      const y = y0 + (r + 0.5) * cell, xs: number[] = [];
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [ax, ay] = pts[i], [bx, by] = pts[j];
+        if ((ay > y) !== (by > y)) xs.push(ax + ((y - ay) / (by - ay)) * (bx - ax));
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const c0 = Math.max(0, Math.ceil((xs[k] - x0) / cell - 0.5)), c1 = Math.min(w - 1, Math.floor((xs[k + 1] - x0) / cell - 0.5));
+        for (let c = c0; c <= c1; c++) if (over(data[r * w + c])) data[r * w + c] = v;
+      }
+    }
+  };
+  for (const f of feats) {
+    if (f.geometry.type !== 'Polygon') continue;
+    if (PAVED.has(String(f.properties.kind))) fill(f.geometry.coordinates[0], 2, (o) => o === 0);
+  }
+  // The ways drawn as lines (main streets, roads, village lanes), a few metres wide.
+  for (const f of feats) {
+    if ((f.properties.kind !== 'street' && f.properties.kind !== 'road') || f.geometry.type !== 'LineString') continue;
+    const pts = f.geometry.coordinates.map((c) => fr.fromLL(c[0], c[1]));
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (cell / 2)));
+      for (let t = 0; t <= n; t++) {
+        const x = ax + ((bx - ax) * t) / n, y = ay + ((by - ay) * t) / n;
+        const c = Math.floor((x - x0) / cell), r = Math.floor((y - y0) / cell);
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          const rr = r + dr, cc = c + dc;
+          if (rr >= 0 && rr < h && cc >= 0 && cc < w) data[rr * w + cc] = 2;
+        }
+      }
+    }
+  }
+  // Buildings last: not walked through, whatever lies under them.
+  for (const f of feats) if (f.properties.kind === 'building' && f.geometry.type === 'Polygon') fill(f.geometry.coordinates[0], 1, () => true);
+  return { cell, w, h, x0, y0, data };
+}
+
+/** The ways below a settlement on its plan (sewer grates, catacomb stairs), one mark for each. */
+export function waysDownOf(feats: PlanFeature[]): { lon: number; lat: number; kind: string; name: string }[] {
+  return feats.filter((f) => f.properties.kind === 'dentry' && f.geometry.type === 'Point' && /^(sewer|catacomb)$/.test(String(f.properties.dkind))).map((f) => {
+    const c = (f.geometry as { coordinates: number[] }).coordinates;
+    return { lon: c[0], lat: c[1], kind: String(f.properties.dkind), name: String(f.properties.en ?? f.properties.name ?? '') };
+  });
+}
+
 /** Where a settlement's notice boards stand (its plan's points; core towns/manager.ts). */
 export function boardsOf(feats: PlanFeature[]): { lon: number; lat: number }[] {
   return feats.filter((f) => f.properties.kind === 'notice_board' && f.geometry.type === 'Point').map((f) => {

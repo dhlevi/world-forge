@@ -102,7 +102,9 @@ const byId = (s: PlaySession, id: string) => [...s.people.everyone()].find((r) =
 const NO_CONTRACTIONS = /\b(\w+n't|\w+'(re|ve|ll|d|m)|(it|that|there|what|he|she|who|here|where)'s)\b|\u2014/i;
 
 async function main(): Promise<void> {
-  const s = await play([person('Ewan', 'shepherd', 2, 0, { homeId: 'h-ewan' }), person('Ailsa', 'shepherd', 3, 0, { homeId: 'h-ewan', role: 'wife' }), person('Mora', 'moneylender', -2, 0), person('Brec', 'shepherd', 0, 2)]);
+  const s = await play([person('Ewan', 'shepherd', 2, 0, { homeId: 'h-ewan' }), person('Ailsa', 'shepherd', 3, 0, { homeId: 'h-ewan', role: 'wife' }), person('Mora', 'moneylender', -2, 0), person('Brec', 'shepherd', 0, 2),
+    person('Garth', 'cooper', -3, 2, { ties: [{ kind: 'owed', text: 'Owed money by Wyn Holt (weaver), two doors down.' }, { kind: 'feud', text: 'At feud with Wyn Holt (weaver), two doors down, over a boundary stone.' }] }),
+    person('Wyn', 'weaver', -5, 2)]);
   s.field.stepMs = 0;
   const inv = s.player!.get(Inventory)!;
   const skills = s.player!.get(Skills)!;
@@ -352,6 +354,30 @@ async function main(): Promise<void> {
   }
   ok(!!asked && asked.giver.kind === 'person' && /^(job_bounty|tpl_missing_herd)$/.test(asked.template), `a shepherd asks in her own words: ${asked?.text}`);
   ok(!!asked && / I /.test(` ${asked.text}`) && !asked.text.includes('Ailsa'), 'and in the first person');
+
+  // ---- From the asker's own ties, and the town's trades (stage Q2c) ----
+  const garth = byId(s, 'Garth'), wyn = byId(s, 'Wyn');
+  const asPerson = (r: Resident): RoleRef => ({ kind: 'person', id: r.p.id, name: r.p.trade, given: r.p.given, means: 'middling', siteId: 'c1', siteName: 'Onson', lon, lat });
+  const owed = make('tie_debt', asPerson(garth));
+  ok(owed.roles.other?.id === wyn.p.id && /Wyn, the weaver, owes me/.test(owed.text), `a debt owed to the asker names the one who owes it: ${owed.text}`);
+  ok(Array.from({ length: 40 }, (_, i) => Q.make(TEMPLATE_BY_ID.get('tie_debt')!, asPerson(brec), c, 9000 + i, { lon, lat })).every((x) => !x), 'one with no such tie has no such thing to ask');
+  Q.take(owed);
+  const purse = inv.d.copper;
+  Q.choose(Q.optionsFor({ personId: wyn.p.id }).find((o) => o.id.endsWith('spare'))!.id);
+  ok(Q.current(owed)?.beat === 'unpaid', 'the debt let be, there is only word to bring back');
+  Q.choose(Q.optionsFor({ personId: garth.p.id })[0].id);
+  ok(owed.state === 'done' && inv.d.copper === purse, `and Garth pays nothing for it (${Q.tell(owed).slice(-1)[0]})`);
+  const peace = make('tie_mediate', asPerson(garth));
+  ok(peace.roles.other?.id === wyn.p.id, `a feud gives a peace to make: ${peace.text}`);
+  const rats = make('job_rats', place('granary'));
+  ok(rats.roles.prey?.species === 'rat' && /Rats are at the stores/.test(rats.text), `rats in the stores: ${rats.text}`);
+  let tied: Quest | null = null;
+  for (let w = 0; w < 30 && !tied; w++) {
+    s.game.time += 7 * 86400;
+    tied = Q.askOf(garth);
+  }
+  ok(!!tied && /^tie_/.test(tied.template) && tied.roles.other?.id === wyn.p.id, `a cooper asks about his own people: ${tied?.text}`);
+  texts.push(owed.text, peace.text, rats.text, ...TEMPLATES.filter((t) => /^(job|tie)_/.test(t.id)).flatMap((t) => [t.title, t.text]).map((x) => x.replace(/\{[^}]*\}/g, 'x')));
 
   // ---- The journal; and plain words throughout ----
   for (const q of Q.list) texts.push(q.title, ...Q.tell(q), ...q.parts.flatMap((p) => p.tasks.map((k) => k.label)));

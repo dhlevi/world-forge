@@ -10,13 +10,14 @@
  * ({prey}, {town}), and a verb for the giver as {s:wants|want} (a notice's place, or a person's
  * own "I").
  */
+import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { BUILT_TYPES, TASK_TYPES, type Level, type TaskType } from './model';
 
 /** Where a role is taken from in the world. */
 export type RoleSource =
   | 'giver' | 'regionPredator' | 'regionHide' | 'nearTown' | 'nearLair' | 'giverBeasts' | 'deepLair'
-  | 'obligationParty' | 'obligationRecord' | 'obligationKin';
-export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin'];
+  | 'obligationParty' | 'obligationRecord' | 'obligationKin' | 'giverTie' | 'fixedSpecies';
+export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies'];
 
 /** What to do if a role cannot be filled when the quest is made. */
 export type OnMissing = 'abort' | 'skip';
@@ -34,6 +35,10 @@ export const BEAT_KINDS: readonly BeatKind[] = ['hook', 'investigate', 'complica
 
 export interface RoleSpec {
   source: RoleSource;
+  /** giverTie: the kinds of tie to the asker it takes (a pattern on resident ties: feud, rival, owes, owed, sweetheart, kin, friend, partner). */
+  tie?: string;
+  /** fixedSpecies: the beast (core local/fauna.ts). */
+  species?: string;
   optional?: boolean;
   onMissing: OnMissing;
   onInvalidated: OnInvalidated;
@@ -108,7 +113,7 @@ export interface Template {
   /** The quest's number ({n}): from min to max. */
   n?: [number, number];
   /** Pay: a base, so much for each of n, each km to the town, each by the prey's size; regard won. */
-  reward: { base: number; perN?: number; perKm?: number; perPrey?: boolean; regard: number; ifFlag?: { flag: string; factor: number } };
+  reward: { base: number; perN?: number; perKm?: number; perPrey?: boolean; regard: number; ifFlag?: { flag: string; factor: number }; noPayOn?: string[] };
   /** Places that post it (their role or kind, a pattern), and trades that ask it. */
   posts?: string;
   asks?: string;
@@ -420,7 +425,157 @@ const LIFE: Template[] = [
   },
 ];
 
-export const TEMPLATES: readonly Template[] = [...JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE];
+
+/**
+ * More jobs from the town and its trades (stage Q2c): what the asker's own work wants, or what the
+ * town about them is short of. Only built task types; the world supplies the who and where.
+ */
+const TRADE_JOBS: Template[] = [
+  {
+    id: 'job_firewood', title: 'Firewood wanted', text: '{giver} {s:needs|need} {n} bundles of firewood for the fires, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 5, n: [3, 6], reward: { base: 0, perN: 2, regard: 5 },
+    posts: '^(bakery|inn|tavern|smithy|forge|bathhouse)$', asks: 'baker|smith|innkeeper|cook|alewife|potter|widow|laundress',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Firewood', tasks: [{ type: 'collect', label: '{n} bundles of firewood', match: '^firewood$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_mushrooms', title: 'Mushrooms for the pot', text: '{giver} will pay for {n} handfuls of mushrooms from the woods, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 4, n: [3, 5], reward: { base: 0, perN: 3, regard: 5 },
+    posts: '^(inn|tavern)$', asks: 'cook|innkeeper|tapster|alewife',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Mushrooms', tasks: [{ type: 'collect', label: '{n} handfuls of mushrooms', match: '^mushrooms$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_fruit', title: 'Fruit and nuts for the ovens', text: '{giver} {s:wants|want} {n} measures of berries, nuts or apples for pies and loaves, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 5, n: [3, 6], reward: { base: 0, perN: 2, regard: 5 },
+    posts: '^(bakery|market)$', asks: 'baker|confectioner|miller|cook',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Fruit and nuts', tasks: [{ type: 'collect', label: '{n} measures of berries, nuts or apples', match: '^(berries|nuts|apple)$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_feathers', title: 'Feathers for fletching', text: 'I need {n} bunches of good feathers to fletch arrows, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 7, n: [2, 4], reward: { base: 0, perN: 4, regard: 5 },
+    asks: 'fletcher|bowyer|archer|hunter',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Feathers', tasks: [{ type: 'collect', label: '{n} bunches of feathers', match: '^feathers$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_horn', title: 'Antler and horn wanted', text: 'I work in horn and antler, and I am short of it. Bring me {n} pieces, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.hide'], roles: { giver: GIVER }, start: 'bring', days: 14, n: [2, 3], reward: { base: 0, perN: 8, regard: 5 },
+    asks: 'carver|comb|horner|cutler|bowyer|turner',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Antler and horn', tasks: [{ type: 'collect', label: '{n} pieces of antler or horn', match: '^(antler|horn)$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_venom', title: 'Venom for the still', text: '{giver} will pay well for {n} venom sacs, taken with care, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 14, n: [1, 2], reward: { base: 5, perN: 15, regard: 5 },
+    posts: '^(apothecary|college|tower)$', asks: 'apothecary|alchemist|physician|mage|wizard',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Venom', tasks: [{ type: 'collect', label: '{n} venom sacs', match: '^venom$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_physic', title: 'Physic for {town}', text: 'There is sickness in {town}, {km} km to the {dir}. {Giver} {s:sends|send} bandages and simples there, and {s:wants|want} them carried within {days} days.',
+    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 6,
+    reward: { base: 8, perKm: 1.5, regard: 10 }, posts: '^(apothecary|temple|shrine|hospital|almshouse)$', asks: 'apothecary|physician|herbalist|midwife|priest|nun',
+    beats: [{ id: 'carry', kind: 'hook', title: 'The physic', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the physic to {town}', item: { def: 'bandages', name: 'bundle of physic for {town}' } }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_supplies', title: 'Goods for {town}', text: '{giver} {s:has|have} a pack of goods sold to a buyer in {town}, {km} km to the {dir}. Carry it there within {days} days; the buyer pays the carrier.',
+    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 8,
+    reward: { base: 4, perKm: 2, regard: 5 }, posts: '^(market|chandlery|countinghouse|warehouse|guildhall|guild:.*)$', asks: 'merchant|trader|chandler|carter|pedlar|peddler|grocer|draper',
+    beats: [{ id: 'carry', kind: 'hook', title: 'The goods', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the goods to {town}', item: { def: 'supplies', name: 'pack of goods for {town}' } }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_rats', title: 'Rats in the stores', text: 'Rats are at the stores. {Giver} will pay for {preyN} killed, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER, prey: { source: 'fixedSpecies', species: 'rat', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 5,
+    reward: { base: 2, perPrey: true, regard: 5 }, posts: '^(granary|mill|warehouse|inn|tavern|bakery)$', asks: 'miller|baker|innkeeper|grocer|chandler|brewer',
+    beats: [
+      { id: 'hunt', kind: 'confrontation', title: 'The rats', tasks: [{ type: 'defeat', role: 'prey', label: '{preyN} killed', count: 'prey' }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the rats are dealt with' }], next: null },
+    ],
+  },
+  {
+    id: 'job_watch', title: 'A night by {ruin}', text: 'Lights are seen at {ruin}, {km} km to the {dir}. {Giver} will pay someone to watch it through a night and a day, and say what comes and goes, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.lair'], roles: { giver: GIVER, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'go', days: 14,
+    reward: { base: 20, perKm: 2, regard: 10 }, posts: '^(barracks|command|watchhouse|order:knights|order:mercenaries)$', asks: 'reeve|bailiff|sergeant|watchman|guard|constable',
+    beats: [
+      { id: 'go', kind: 'investigate', title: 'Getting there', tasks: [{ type: 'explore', role: 'ruin', label: '{ruin} reached' }], next: 'watch' },
+      { id: 'watch', kind: 'complication', title: 'The watch', tasks: [{ type: 'survive', label: 'Keep watch on {ruin} for a day and a night', hours: 24 }], next: 'report' },
+      { id: 'report', kind: 'aftermath', title: 'The report', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} what you saw at {ruin}' }], next: null },
+    ],
+  },
+];
+
+/**
+ * Jobs from the asker's own people (stage Q2c): the ties every resident has (core people ties:
+ * friend, rival, owes, owed, feud, sweetheart, kin, partner) make the premise, and the one tied is
+ * a real resident of the town, found at home. An asker without such a tie, or whose tied
+ * neighbour is not about, simply has nothing of this kind to ask.
+ */
+const OTHER = (tie: string): RoleSpec => ({ source: 'giverTie', tie, onMissing: 'abort', onInvalidated: 'overtaken' });
+const TIE_JOBS: Template[] = [
+  {
+    id: 'tie_debt', title: 'What {other} owes', text: '{Other}, the {otherTrade}, owes me money and will not pay. Get it from them, and I will give you a share.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER, other: OTHER('owed') }, start: 'press', days: 10, reward: { base: 12, regard: 10, noPayOn: ['press:fail', 'threaten:fail', 'spare'] },
+    asks: '.',
+    beats: [
+      {
+        id: 'press', kind: 'confrontation', title: 'The debt',
+        tasks: [{ type: 'talk', role: 'other', label: 'Ask {other} for what they owe', options: [
+          { id: 'press', label: 'Tell them it is owed, and fairly (Persuasion)', check: { skill: 'persuasion', dc: 45 } },
+          { id: 'threaten', label: 'Tell them what comes of not paying (Intimidation)', check: { skill: 'intimidation', dc: 40 }, regard: -15 },
+          { id: 'spare', label: 'Hear them out, and let it be', regard: 15 },
+        ] }],
+        branches: { press: 'bring', threaten: 'bring', 'press:fail': 'unpaid', 'threaten:fail': 'unpaid', spare: 'unpaid' },
+      },
+      { id: 'bring', kind: 'aftermath', title: 'The money', tasks: [{ type: 'talk', role: 'giver', label: 'Bring the money to {giver}' }], next: 'paid' },
+      { id: 'unpaid', kind: 'aftermath', title: 'Not paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the debt is not paid' }], next: null },
+      PAID,
+    ],
+  },
+  {
+    id: 'tie_mediate', title: 'Peace with {other}', text: '{Other}, the {otherTrade}, and I have been at odds too long. Speak to them for me; I would have it ended.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER, other: OTHER('feud|rival') }, start: 'speak', days: 14, reward: { base: 8, regard: 20, noPayOn: ['mend:fail', 'gift:fail'] },
+    asks: '.',
+    beats: [
+      {
+        id: 'speak', kind: 'confrontation', title: 'Speaking for {giver}',
+        tasks: [{ type: 'talk', role: 'other', label: 'Speak with {other} for {giver}', options: [
+          { id: 'mend', label: 'Ask them to let the quarrel go (Persuasion)', check: { skill: 'persuasion', dc: 55 }, regard: 10 },
+          { id: 'gift', label: 'Tell them {giver} is sorry, and say it well (Deception)', check: { skill: 'deception', dc: 45 } },
+        ] }],
+        branches: { mend: 'word', gift: 'word', 'mend:fail': 'refused', 'gift:fail': 'refused' },
+      },
+      { id: 'word', kind: 'aftermath', title: 'Their answer', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {other} will make peace' }], next: 'paid' },
+      { id: 'refused', kind: 'aftermath', title: 'Refused', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {other} will not hear of it' }], next: null },
+      PAID,
+    ],
+  },
+  {
+    id: 'tie_letter', title: 'A letter for {other}', text: 'Will you carry a letter to {other}, the {otherTrade}? Into their own hands, and say nothing of it to anyone.',
+    baseLevel: 'task', preconditions: [], roles: { giver: GIVER, other: OTHER('sweetheart') }, start: 'carry', days: 3, reward: { base: 3, regard: 15 },
+    asks: '.',
+    beats: [{ id: 'carry', kind: 'hook', title: 'The letter', tasks: [{ type: 'deliver', role: 'other', label: 'Give the letter to {other}', item: { def: 'letter', name: 'folded letter for {other}' } }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'tie_parcel', title: 'A parcel for {other}', text: 'My kin {other}, the {otherTrade}, has gone without. Take this parcel to them for me; my legs are not what they were.',
+    baseLevel: 'task', preconditions: [], roles: { giver: GIVER, other: OTHER('kin') }, start: 'carry', days: 3, reward: { base: 2, regard: 10 },
+    asks: '.',
+    beats: [{ id: 'carry', kind: 'hook', title: 'The parcel', tasks: [{ type: 'deliver', role: 'other', label: 'Take the parcel to {other}', item: { def: 'bread', name: 'parcel for {other}' } }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'tie_repay', title: 'Paying {other} back', text: 'I owe {other}, the {otherTrade}, and I have it now. Carry it to them with my thanks, and I will see you right.',
+    baseLevel: 'task', preconditions: [], roles: { giver: GIVER, other: OTHER('owes') }, start: 'carry', days: 4, reward: { base: 4, regard: 10 },
+    asks: '.',
+    beats: [{ id: 'carry', kind: 'hook', title: 'The repayment', tasks: [{ type: 'deliver', role: 'other', label: 'Carry the repayment to {other}', item: { def: 'pouch', name: 'sealed purse for {other}' } }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'tie_look_in', title: 'Looking in on {other}', text: 'I have not seen {other}, the {otherTrade}, for days. Look in on them, will you, and tell me how they are?',
+    baseLevel: 'task', preconditions: [], roles: { giver: GIVER, other: OTHER('friend|partner') }, start: 'visit', days: 3, reward: { base: 1, regard: 10 },
+    asks: '.',
+    beats: [
+      { id: 'visit', kind: 'hook', title: 'Looking in', tasks: [{ type: 'talk', role: 'other', label: 'Look in on {other}' }], next: 'tell' },
+      { id: 'tell', kind: 'aftermath', title: 'Word back', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} how {other} is' }], next: 'paid' },
+      PAID,
+    ],
+  },
+];
+
+export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE];
 export const TEMPLATE_BY_ID: ReadonlyMap<string, Template> = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 /**
@@ -442,6 +597,8 @@ export function checkTemplates(list: readonly Template[] = TEMPLATES): string[] 
       if (!ON_MISSING.includes(r.onMissing)) at(`role ${k}: unknown onMissing "${r.onMissing}"`);
       if (!ON_INVALIDATED.includes(r.onInvalidated)) at(`role ${k}: unknown onInvalidated "${r.onInvalidated}"`);
       if (r.optional && r.onMissing !== 'skip') at(`role ${k}: optional, so it must be skipped when missing`);
+      if (r.source === 'giverTie' && !r.tie) at(`role ${k}: a tie to the asker, but no kind of tie named`);
+      if (r.source === 'fixedSpecies' && !SPECIES_BY_ID.has(r.species ?? '')) at(`role ${k}: unknown species "${r.species}"`);
     }
     if (!Object.values(t.roles).some((r) => r.source === 'giver' || r.source === 'obligationParty' || r.source === 'obligationKin')) at('no one to give it (a giver, or the person of an obligation)');
     const beats = new Map(t.beats.map((b) => [b.id, b]));

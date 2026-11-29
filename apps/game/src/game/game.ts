@@ -47,11 +47,15 @@ export const SIGHT = 30;
 /** Things that give light, and how far it reaches (tiles). */
 export const LIGHTS: Record<string, number> = { campfire: 7, hearth: 6, forge: 6, oven: 3, candle: 3, brazier: 5, wall_torch: 5 };
 
+/** A line said again within this many lines and game seconds is merged with the earlier one (Game.say). */
+export const SAY_MERGE_LINES = 4, SAY_MERGE_S = 600;
+
 export interface Hud {
   place: string;
   where: string;
   clock: string;
-  log: { t: string; text: string; tip?: string; tone?: LogTone }[];
+  /** The log: each line's clock, words, numbers behind it and tone; how many times it was said (merged), and when last (game seconds). */
+  log: { t: string; text: string; tip?: string; tone?: LogTone; n?: number; at?: number }[];
   look: string[];
   mode: 'play' | 'look' | 'open' | 'close' | 'cut' | 'talk';
   loading: number;
@@ -342,11 +346,26 @@ export class Game {
     return { level: Math.abs(v), fire: v < 0 };
   }
 
-  /** Tells something in the log; a tip holds the numbers behind it (a blow's chance), shown on hover. */
-  /** Tells something in the log; `tone` marks a fight's line: a hit landed, one taken, a miss. */
+  /**
+   * Tells something in the log; a tip holds the numbers behind it (a blow's chance), shown on hover,
+   * and `tone` marks a fight's line: a hit landed, one taken, a miss. The same line said again within
+   * the last few lines and a few minutes (the weather turning back and forth) is moved to the end and
+   * counted rather than written twice (from play, 29 November 2026); a fight's lines never are.
+   */
   say(text: string, tip?: string, tone?: LogTone): void {
-    this.hud.log.push({ t: this.clockText(), text, ...(tip ? { tip } : {}), ...(tone ? { tone } : {}) });
-    if (this.hud.log.length > 60) this.hud.log.splice(0, this.hud.log.length - 60);
+    const log = this.hud.log;
+    let n = 1;
+    if (!tone && !tip) {
+      for (let i = log.length - 1; i >= Math.max(0, log.length - SAY_MERGE_LINES); i--) {
+        const m = log[i];
+        if (m.text !== text || m.tone || m.tip || this.time - (m.at ?? -Infinity) > SAY_MERGE_S) continue;
+        n = (m.n ?? 1) + 1;
+        log.splice(i, 1);
+        break;
+      }
+    }
+    log.push({ t: this.clockText(), text, at: this.time, ...(n > 1 ? { n } : {}), ...(tip ? { tip } : {}), ...(tone ? { tone } : {}) });
+    if (log.length > 60) log.splice(0, log.length - 60);
   }
 
   clockText(): string {

@@ -162,7 +162,13 @@ console.log('\nseeing them first');
     let seen = 0, met = 0;
     for (let bx = 0; bx < 4000 && seen + met < 60; bx++) {
       if (!bandRoll(seed, bx, 7, week, 0.6).here) continue;
-      const before = s.hud.log.length;
+      // What is said on the way (the log merges a line said again, so it is heard here, not counted there).
+      const heard: string[] = [];
+      const say = s.game.say.bind(s.game);
+      s.game.say = (t, ...rest) => {
+        heard.push(t);
+        say(t, ...rest);
+      };
       let stopped = false;
       const stop = s.travel.stop.bind(s.travel);
       s.travel.stop = () => {
@@ -170,7 +176,8 @@ console.log('\nseeing them first');
         stop();
       };
       (s.justice as unknown as { roadside(st: RouteStep): void }).roadside({ cx: bx * 3, cy: 21, min: 2, way: 'road', ford: false, biome: 0, sight: 3000, banditry: 0.6 });
-      const said = s.hud.log.slice(before).map((l) => l.text).join(' ');
+      const said = heard.join(' ');
+      s.game.say = say;
       if (/lie in wait ahead|go round it/.test(said)) seen++;
       else if (stopped) met++;
       s.travel.stop = stop;
@@ -179,6 +186,52 @@ console.log('\nseeing them first');
   };
   const novice = trial(0), tracker = trial(85);
   ok(tracker.seen > novice.seen && tracker.seen > 0, `a skilled tracker sees robbers lying in wait more often than a novice (${tracker.seen} of ${tracker.seen + tracker.met}, against ${novice.seen} of ${novice.seen + novice.met})`);
+}
+
+console.log('\nthe frightened keep away');
+{
+  const home = { x: X + 30, y: Y, z: null };
+  const s = await play([person('Dot', 'clerk', 1, 0, { home, traits: ['Craven'] }), person('Vic', 'weaver', -2, 0), person('Hal', 'tailor', -19, 0, { home: { x: X - 30, y: Y, z: null } })]);
+  // What is tested here is fright, not sight: the open square is all in view, whatever the hour.
+  s.game.isVisible = () => true;
+  const dot = byId(s, 'Dot');
+  s.fights.attack({ kind: 'person', r: dot });
+  if (dot.plight !== 'fleeing') s.fights.attack({ kind: 'person', r: dot });
+  ok(dot.plight === 'fleeing' && s.people.afraid(dot, s.now()), 'a timid clerk struck runs, and is afraid of the wanderer');
+  // Out of sight a while, they would once have gone back to their place to be struck again.
+  s.people.release(dot);
+  const spot = { x: X + 1, y: Y };
+  for (let i = 0; i < 40; i++) s.advance(3);
+  ok(Math.max(Math.abs(dot.x - spot.x), Math.abs(dot.y - spot.y)) > 4 || !dot.present, `let go, the clerk keeps away from the place he was struck (now ${dot.x - X},${dot.y - Y} from the wanderer's start)`);
+  ok(!dot.goal || (dot.goal.x === home.x && dot.goal.y === home.y), 'making for home');
+  // Come upon close by, they back away again (looked up afresh: the bubble may have been asked for again).
+  const dot2 = byId(s, 'Dot');
+  s.people.release(dot2);
+  let k = 0;
+  s.people.setNear(dot2, s.game, { x: s.game.px, y: s.game.py, z: null }, 3, 4, () => (k = (k * 7 + 3) % 11) / 11);
+  dot2.nextAt = s.now();
+  s.advance(1);
+  ok(dot2.plight === 'fleeing' && /backs away from you/.test(log(s)), 'met again close by, the clerk backs away and runs');
+  ok(!s.people.afraid(dot, s.now() + 13 * 3600), 'in half a day the fright has passed');
+  // A killing heard by one who did not see it.
+  const vic = byId(s, 'Vic'), hal = byId(s, 'Hal');
+  vic.harmedBy = 'player';
+  s.justice.personDied(vic, 'Vic falls dead.');
+  ok(s.people.afraid(hal, s.now()) && hal.plight === 'fleeing', 'a tailor too far off to see it hears the killing, and runs');
+  ok(/doors bang shut|cries out, and runs/.test(log(s)), `the street reacts: ${log(s).split(' / ').slice(-3).join(' / ')}`);
+  // The body's belongings, taken one at a time (from play: only the whole body could be lifted).
+  const body = s.game.ground.at(vic.x, vic.y).find((i) => i.def === 'corpse');
+  const inner = body ? s.game.ground.inside(vic.x, vic.y, body.uid).filter((i) => i.def !== 'coins') : [];
+  ok(!!body && inner.length > 0, `the weaver's body lies where he fell, with what he carried (${inner.map((i) => i.def).join(', ')})`);
+  const one = inner[0], inv = s.player!.need(Inventory);
+  if (one) {
+    const stuff = () => s.game.ground.inside(vic.x, vic.y, body!.uid).filter((i) => i.def !== 'coins').length;
+    const before = stuff();
+    const tree = s.game.ground.take(vic.x, vic.y, one.uid);
+    const left = inv.stow(tree[0]);
+    ok(!left && !!inv.get(one.uid), `the ${one.def} is taken off the body into the pack or a hand`);
+    ok(s.game.ground.at(vic.x, vic.y).some((i) => i.uid === body!.uid) && stuff() === before - 1, 'and the body stays where it lies, with one thing fewer');
+  }
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall justice tests passed');

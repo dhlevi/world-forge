@@ -9,7 +9,7 @@
  * (Cooking), and reading a book that teaches (actors/learning.ts).
  */
 import { isGarment, soiled } from '../actors/items/soil';
-import { butcher, skin } from '../world/hunting';
+import { butcher, hasHideToTake, skin, whyNoSkin } from '../world/hunting';
 import { fletch, fletchingNeeds } from '../rules/ranged';
 import { BRUSH_TOOLS } from '../rules/tasks';
 import { reactive } from 'vue';
@@ -52,6 +52,9 @@ export interface ItemAction {
 
 const DIRS: [number, number][] = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
 
+/** The sides of a tile, in words (a step's offset; y grows southward). */
+const SIDE: Record<string, string> = { '0,-1': 'north', '1,-1': 'north-east', '1,0': 'east', '1,1': 'south-east', '0,1': 'south', '-1,1': 'south-west', '-1,0': 'west', '-1,-1': 'north-west' };
+
 export class InventoryScreen extends Screen {
   readonly view = InventoryView;
   popup = true;
@@ -90,6 +93,13 @@ export class InventoryScreen extends Screen {
     }
     // Open ground under furniture counts as the furniture.
     if (out.length > 1 && out[1].x === g.px && out[1].y === g.py) out.shift();
+    // Things lying on the open ground beside (from play, 29 November 2026): a body fallen a step
+    // away, what was dropped next to the wanderer, taken up without stepping onto it.
+    for (const [dx, dy] of DIRS) {
+      const x = g.px + dx, y = g.py + dy;
+      if (out.some((o) => o.x === x && o.y === y) || !g.ground.at(x, y).length) continue;
+      out.push({ x, y, label: `On the ground to the ${SIDE[`${dx},${dy}`] ?? 'side'}` });
+    }
     return out;
   }
 
@@ -133,8 +143,10 @@ export class InventoryScreen extends Screen {
     // From the ground: only from the tile underfoot or beside.
     const g = this.game;
     if (Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) > 1) return 'It is out of reach.';
-    if (it.loc?.at === 'in' || it.loc?.at === 'strap') return 'Take what holds it first, or take it out onto the ground.';
-    return this.inv.why(it, t, g.ground.inside(r.x, r.y, r.uid));
+    // A thing inside another on the ground (a body's belongings, what is in a sack left down) can be
+    // taken out of it directly (from play, 29 November 2026): judged as if it lay loose.
+    const loose = it.loc?.at === 'in' || it.loc?.at === 'strap' ? { ...it, loc: undefined } : it;
+    return this.inv.why(loose, t, g.ground.inside(r.x, r.y, r.uid));
   }
 
   /** Sends a thing somewhere: on the person, into a container, or down nearby. */
@@ -336,7 +348,7 @@ export class InventoryScreen extends Screen {
     if (!it || it.def !== 'carcass') return;
     const res = skin(this.actor, it, this.inv, this.play.now() + 10 * 60);
     if (!res) {
-      this.state.message = it.skinned ? 'It is skinned already.' : 'You need a blade to skin it.';
+      this.state.message = whyNoSkin(it, this.inv) ?? 'It cannot be skinned.';
       return;
     }
     let dropped = 0;
@@ -436,7 +448,8 @@ export class InventoryScreen extends Screen {
     if (it.def === 'carcass') {
       const blade = BRUSH_TOOLS.some(([id]) => this.inv.d.items.some((i) => i.def === id));
       out.unshift({ label: 'Butcher (Survival)', target: 'butcher', why: blade ? null : 'You need a blade: a knife, a machete, an axe or a sword.' });
-      if (!it.skinned) out.unshift({ label: 'Skin (Hideworking)', target: 'skin', why: blade ? null : 'You need a blade: a knife, a machete, an axe or a sword.' });
+      // Only a beast with a hide is offered for skinning (a bird is plucked by butchering it).
+      if (!it.skinned && hasHideToTake(it)) out.unshift({ label: 'Skin (Hideworking)', target: 'skin', why: whyNoSkin(it, this.inv) });
     }
     if (it.def === 'feathers' && r.from === 'inv') {
       const need = fletchingNeeds(this.inv);

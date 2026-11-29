@@ -178,6 +178,8 @@ export class Conversation {
     if (this.offer?.state === 'offered') out.push({ id: 'accept', label: 'I will do it.' });
     else if (!this.tried.has('work') && !quests.active().some((q) => q.giver.kind === 'person' && q.giver.id === this.r.p.id)) out.push({ id: 'work', label: 'Is there any work going?', why: cold ? 'They will not deal with you.' : null });
     if (this.shop()) out.push({ id: 'trade', label: 'Let me see your wares.', why: cold ? 'They will not deal with you.' : null });
+    // The keeper of the place the wanderer stands in: what it offers, as its scene (screens/scene.ts).
+    if (this.keepsHere()) out.push({ id: 'place', label: 'What is to be had here?', why: cold ? 'They will not deal with you.' : null });
     const inv = this.s.player?.get(Inventory);
     out.push({ id: 'persuade', label: 'Win them over (Persuasion)', why: this.notAgain('persuade'), group: 'ways' });
     out.push({ id: 'intimidate', label: 'Lean on them (Intimidation)', why: this.notAgain('intimidate'), group: 'ways' });
@@ -193,8 +195,16 @@ export class Conversation {
     return this.s.people.opinions.recent(this.r.p.id, FAILED[kind], this.g.time, AGAIN_S) ? 'It failed with them not long ago; let it rest a while.' : null;
   }
 
-  /** Asks or does a thing; returns what to open (a shop), if anything. */
-  ask(id: string): { open?: 'shop'; place?: SitePlace } | void {
+  /** Whether they keep (work at) the place of note the wanderer stands in: an innkeeper at the inn, a priest at the temple. */
+  keepsHere(): boolean {
+    const h = this.g.hud.here;
+    if (!h || this.r.stop?.act !== 'work' || this.r.where === 'asleep') return false;
+    const at = this.s.placeNear(this.r.x, this.r.y, 30, true);
+    return at?.id === h.id;
+  }
+
+  /** Asks or does a thing; returns what to open (a shop, or the place's scene), if anything. */
+  ask(id: string): { open?: 'shop' | 'scene'; place?: SitePlace } | void {
     const o = this.options().find((x) => x.id === id);
     if (!o || o.why) return;
     this.lines.push({ who: 'you', text: o.label });
@@ -232,6 +242,9 @@ export class Conversation {
       case 'work':
         this.work();
         break;
+      case 'place':
+        this.say('Here is what we have.');
+        return { open: 'scene' };
       case 'accept':
         if (this.offer) {
           this.note(this.s.quests.take(this.offer));

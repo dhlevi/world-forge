@@ -302,6 +302,25 @@ nations, regions and cities; factions. **Proposed:**
 - **Trespass:** walking into a home at night, or into rooms not open to the public, is noticed and
   remarked on (a door locked against the player is the first, simplest form of it).
 
+## Fear of the wanderer
+
+*Built (from play, 29 November 2026; `world/opinions.ts` FEAR, `world/population.ts` afraid,
+`world/strife.ts` keepAway, `game/justice.ts` heardKilling; `justice-test.ts`).*
+
+- **The frightened keep away.** One attacked or robbed by the wanderer, or who saw them kill
+  (half a day), saw them strike someone (three hours), or heard a killing close by (two hours) is
+  afraid of them. While afraid, they go home and stay behind its door, or, with no home in the
+  bubble (passers-by, beggars), leave it; placed again by the bubble, they are placed at home. Met
+  close by in sight, they back away and run again. Before, one who had fled walked back to their
+  place when out of sight, to be set on again. The bold (who may want a reckoning), the watch and
+  robbers are not frightened off. The fear is read from the causes of their opinion, so it outlasts
+  the bubble and is saved.
+- **Every witness reacts.** Those who see an assault or a killing and do not come to the victim's
+  aid run, crying for the watch (before, those more than 12 tiles off stood and watched).
+- **A killing is heard.** Those within 20 tiles who did not see it are frightened and get indoors
+  or away; those in sight of the wanderer run at once ("Cries go up; doors bang shut along the
+  street, and people run").
+
 ## Talking with people
 
 *Built (27 November 2026, from play; `game/conversation.ts`, `game/talking.ts`, `screens/talk.ts`, `talk-test.ts`).*

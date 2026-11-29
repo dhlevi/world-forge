@@ -257,6 +257,28 @@ export class Quests implements QuestEngine {
           if (l) r = { kind: 'lair', id: l.name, name: l.name, lon: l.lon, lat: l.lat };
           break;
         }
+        case 'giverTie': {
+          // One of the asker's own people (world/talk.ts tie words): a neighbour they feud with, one
+          // who owes them, a sweetheart, kin; found among the people about, at their home.
+          const self = giver.kind === 'person' ? [...this.s.people.everyone()].find((x) => x.p.id === giver.id) : undefined;
+          const ties = (self?.p.ties ?? []).filter((x) => new RegExp(`^(${spec.tie})$`).test(x.kind));
+          const named = ties.map((x) => ({ tie: x, m: /(?:with|to|by|on) (.+?) \(([^)]+)\), ([^.]+?)(?:, over (.+))?\.$/.exec(x.text) })).filter((x) => !!x.m);
+          const found = named.map((x) => ({ ...x, r: [...this.s.people.everyone()].find((y) => y.p.name === x.m![1]) })).filter((x) => !!x.r);
+          const hit = pick(found);
+          if (hit?.r) {
+            const p = hit.r.p, home = p.home ?? { x: hit.r.x, y: hit.r.y };
+            const [lon, lat] = this.s.travel.frame.toLL([(home.x + 0.5) * TILE_M, -(home.y + 0.5) * TILE_M]);
+            r = { kind: 'person', id: p.id, name: p.trade.toLowerCase(), given: p.given, means: p.means, siteId: giver.siteId ?? null, siteName: giver.siteName, lon, lat };
+            words[`${key}Trade`] = p.trade.toLowerCase();
+            if (hit.m![4]) words[`${key}Over`] = hit.m![4];
+          }
+          break;
+        }
+        case 'fixedSpecies': {
+          const sp = SPECIES_BY_ID.get(spec.species ?? '');
+          if (sp) r = { kind: 'species', id: sp.id, name: sp.name, species: sp.id };
+          break;
+        }
         case 'obligationParty':
           r = o.ob ? { ...o.ob.party } : null;
           break;
@@ -346,13 +368,16 @@ export class Quests implements QuestEngine {
     if (rnd() > 0.6) return null;
     const [lon, lat] = this.s.travel.frame.toLL([(r.x + 0.5) * TILE_M, -(r.y + 0.5) * TILE_M]);
     const giver: RoleRef = { kind: 'person', id: r.p.id, name: trade, given: r.p.given, means: r.p.means, siteId: town?.id ?? null, siteName: town?.name ?? 'the country', lon, lat };
-    const choices = TEMPLATES.filter((t) => t.asks && new RegExp(t.asks).test(trade) && this.holds(t, giver, c));
-    const t = choices[Math.floor(rnd() * choices.length)];
-    if (!t) return null;
+    // What they might ask, in an order of their own this week; the first that the world allows (a
+    // feud needs the neighbour they feud with about, a letter a town near).
+    const choices = TEMPLATES.filter((t) => t.asks && new RegExp(t.asks).test(trade) && this.holds(t, giver, c)).map((t) => ({ t, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.t);
     // The household, who would take the giver's part if they died.
     const heirs = [...this.s.people.everyone()].filter((x) => x.p.homeId === r.p.homeId && x.p.id !== r.p.id && x.p.age >= 16).map((x) => ({ id: x.p.id, name: x.p.trade.toLowerCase(), given: x.p.given }));
-    const q = this.make(t, giver, c, seed, { lon, lat }, { heirs });
-    return q ? this.known(q) : null;
+    for (const t of choices) {
+      const q = this.make(t, giver, c, seed, { lon, lat }, { heirs });
+      if (q) return this.known(q);
+    }
+    return null;
   }
 
   /** An obligation's own quest (stage Q3), taken up at once. */
@@ -570,8 +595,10 @@ export class Quests implements QuestEngine {
     q.marks = met;
     const factor = t?.reward.ifFlag && q.flags.includes(t.reward.ifFlag.flag) ? t.reward.ifFlag.factor : 1;
     const cap_ = q.giver.kind === 'person' ? MEANS_CAP[q.giver.means ?? 'middling'] ?? 0.5 : 0.75;
-    // Cut by what went wrong on the way (robbed with an escort: game/quests/escort.ts).
-    const cut = q.payFactor ?? 1;
+    // Cut by what went wrong on the way (robbed with an escort: game/quests/escort.ts), or nothing
+    // at all when it ended the way the template does not pay for (a peace refused, a debt not paid).
+    const lastWay = q.parts.map((p) => p.outcome).filter(Boolean).pop();
+    const cut = lastWay && t?.reward.noPayOn?.includes(lastWay) ? 0 : q.payFactor ?? 1;
     const pay = Math.round(q.reward.copper * factor * cut * (1 + Math.min(cap_, met.length * MARK_STEP)));
     if (pay > 0) this.inv?.earn(pay);
     if (q.giver.kind === 'person' && q.reward.regard * cut) this.s.people.opinions.add(q.giver.id, q.giver.name, 'did what I asked', q.reward.regard * factor * cut, now, 30);
@@ -733,6 +760,40 @@ export class Quests implements QuestEngine {
   /** A quest's facts in words (kept apart from the telling: quests.md; game/quests/telling.ts). */
   tell(q: Quest): string[] {
     return tellQuest(q);
+  }
+
+  /**
+   * The places of the work in hand, to go to (the travel map's list, game/travel-ui.ts): the leads
+   * not yet followed, places to reach, the places and settlements the tasks of the part under way
+   * are about, and the homes of the people to be talked to where they are known. One entry for each
+   * place, named by what it is, with the work's title.
+   */
+  destinations(): { id: string; name: string; note: string; lon: number; lat: number }[] {
+    const out: { id: string; name: string; note: string; lon: number; lat: number }[] = [];
+    const seen = new Set<string>();
+    const add = (id: string, name: string, q: Quest, p: { lon?: number; lat?: number } | null | undefined) => {
+      if (p?.lon === undefined || p.lat === undefined) return;
+      const key = `${p.lon.toFixed(4)},${p.lat.toFixed(4)}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ id, name: cap(name), note: q.title, lon: p.lon, lat: p.lat });
+    };
+    for (const q of this.active()) {
+      for (const k of this.current(q)?.tasks ?? []) {
+        if (k.done) continue;
+        for (const [i, l] of (k.leads ?? []).entries()) if (!l.followed) add(`${q.id}:${k.id}:lead${i}`, l.text, q, l);
+        if (k.type === 'explore' && !k.leads) add(`${q.id}:${k.id}`, k.label.replace(/ seen$/, ''), q, k);
+        for (const key of [k.role, k.deliverTo]) {
+          const r = key ? q.roles[key] : null;
+          if (!r) continue;
+          if (r.kind === 'person') {
+            const w = this.s.whereabouts.of(r.id);
+            if (w) add(`${q.id}:${key}`, `${whoOf(r)}'s home, in ${w.siteName}`, q, w);
+          } else if (r.kind === 'site' || r.kind === 'lair' || (r.kind === 'beasts' && r.state === 'found')) add(`${q.id}:${key}`, whoOf(r), q, r);
+        }
+      }
+    }
+    return out;
   }
 
   /** What is left to do now, in words. */

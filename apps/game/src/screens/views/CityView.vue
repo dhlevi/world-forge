@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { cap } from '../../util';
 /**
- * The city view: the illustrated plan to pan (drag) and zoom (wheel), with the places of note
- * marked; the places by kind beside it, the chosen one's details, and the scene where the party
- * stands.
+ * The city view: the places of note by kind on the left (the arrows choose one, letters find one
+ * by name, Enter goes there), and the illustrated plan to pan (drag) and zoom (wheel) filling the
+ * rest, with the town's name over it, its quarters lettered, its places and ways below marked, and
+ * the walk under way drawn along the streets; a bar at its foot while walking. A place's scene
+ * opens over the plan on arriving (screens/scene.ts).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { CityScreen } from '../city';
 import { KIND_NAMES, KIND_ORDER } from '../places';
 import type { SitePlace } from '../../worker/protocol';
 import { PACES } from '../stroll';
+import { drawPennant } from '../../game/markers';
+import CityBanner from '../../components/CityBanner.vue';
 
 const props = defineProps<{ screen: CityScreen }>();
 const screen = props.screen;
@@ -23,14 +27,12 @@ let W = 0, H = 0, dpr = 1;
 let vx = 0, vy = 0, scale = 1;
 
 const groups = computed(() => (void ui.known, KIND_ORDER.map((k) => ({ kind: k, name: KIND_NAMES[k], list: screen.allPlaces().filter((p) => p.kind === k) })).filter((g) => g.list.length)));
+// The keys go through the list in the order it is shown.
+screen.listed = () => groups.value.flatMap((g) => g.list);
 const here = computed(() => screen.place(ui.at));
 const goal = computed(() => screen.place(ui.walking));
 const chosen = computed(() => screen.place(ui.selected));
-const actions = computed(() => {
-  void ui.at;
-  void ui.scene;
-  return screen.actions();
-});
+const listEl = ref<HTMLElement | null>(null);
 
 const COLOUR: Record<SitePlace['kind'], string> = {
   gate: '#7a2f22', market: '#c9902f', inn: '#8a5a2b', tavern: '#8a5a2b', temple: '#4f5f8a', keep: '#3f3126', civic: '#5f5040',
@@ -54,8 +56,9 @@ function fit(): void {
 }
 
 /**
- * The party's marker (docs/backlog.md, I3): a pennant on a pole over a gold token, drawn above the
- * places and their names. Standing at a place, it stands just beside the place's own mark.
+ * The party's marker (docs/backlog.md, I3; game/markers.ts, the same on the travel map): a pennant on
+ * a pole over a gold token, drawn above the places and their names. Standing at a place, it stands
+ * just beside the place's own mark.
  */
 function drawParty(g: CanvasRenderingContext2D): void {
   const p = ui.pos ?? here.value;
@@ -65,53 +68,81 @@ function drawParty(g: CanvasRenderingContext2D): void {
     x += 12;
     y += 9;
   }
-  g.beginPath();
-  g.ellipse(x, y + 3, 11, 4.5, 0, 0, Math.PI * 2);
-  g.fillStyle = 'rgba(20, 14, 8, 0.35)';
-  g.fill();
-  g.lineCap = 'round';
-  g.strokeStyle = '#2a2018';
-  g.lineWidth = 2.5;
-  g.beginPath();
-  g.moveTo(x, y);
-  g.lineTo(x, y - 36);
-  g.stroke();
-  g.beginPath();
-  g.moveTo(x + 1, y - 36);
-  g.lineTo(x + 21, y - 30);
-  g.lineTo(x + 1, y - 23);
-  g.closePath();
-  g.fillStyle = '#b8322a';
-  g.fill();
-  g.lineWidth = 1.2;
-  g.stroke();
-  g.beginPath();
-  g.arc(x, y, 7.5, 0, Math.PI * 2);
-  g.fillStyle = '#e0b25c';
-  g.fill();
-  g.lineWidth = 2.5;
-  g.strokeStyle = '#2a2018';
-  g.stroke();
-  g.beginPath();
-  g.arc(x, y, 2.5, 0, Math.PI * 2);
-  g.fillStyle = '#2a2018';
-  g.fill();
-  g.lineCap = 'butt';
+  drawPennant(g, x, y);
 }
 
-/** The way being walked: a dashed line from the marker to the place. */
+/** The way being walked: a dashed line along the streets from the marker to the place. */
 function drawWay(g: CanvasRenderingContext2D): void {
-  const to = goal.value;
-  if (!ui.pos || !to) return;
-  const [ax, ay] = toScreen(...imgPt(ui.pos.lon, ui.pos.lat)), [bx, by] = toScreen(...imgPt(to.lon, to.lat));
+  const way = screen.wayAhead();
+  if (!ui.pos || way.length < 2) return;
   g.setLineDash([6, 5]);
   g.lineWidth = 2.5;
   g.strokeStyle = 'rgba(42, 32, 24, 0.75)';
   g.beginPath();
-  g.moveTo(ax, ay);
-  g.lineTo(bx, by);
+  way.forEach((p, i) => {
+    const [x, y] = toScreen(...imgPt(p.lon, p.lat));
+    if (i) g.lineTo(x, y);
+    else g.moveTo(x, y);
+  });
   g.stroke();
   g.setLineDash([]);
+}
+
+/**
+ * The quarters' names, lettered wide across the plan as the atlas letters its districts (from
+ * play, 29 November 2026): spaced capitals, with a pale edge so they read over the roofs.
+ */
+function drawQuarters(g: CanvasRenderingContext2D): void {
+  if (site.quarters.length < 2 || scale < 0.35) return;
+  g.save();
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const size = Math.round(Math.max(13, Math.min(22, 12 + scale * 5)));
+  g.font = `italic ${size}px 'IM Fell English SC', 'Iowan Old Style', Georgia, serif`;
+  for (const q of site.quarters) {
+    const [x, y] = toScreen(...imgPt(q.lon, q.lat));
+    if (x < -200 || y < -40 || x > W + 200 || y > H + 40) continue;
+    const text = q.name.toUpperCase().split('').join('\u2009');
+    g.lineWidth = 4;
+    g.strokeStyle = 'rgba(243,234,210,0.85)';
+    g.strokeText(text, x, y);
+    g.fillStyle = 'rgba(92, 58, 38, 0.92)';
+    g.fillText(text, x, y);
+  }
+  g.restore();
+}
+
+/** The ways below the town (sewer grates, catacomb stairs): a grate drawn small, named close in. */
+function drawWaysDown(g: CanvasRenderingContext2D): void {
+  for (const w of site.waysDown ?? []) {
+    const [x, y] = toScreen(...imgPt(w.lon, w.lat));
+    if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+    g.save();
+    g.fillStyle = w.kind === 'sewer' ? '#4a4f55' : '#5a4a3a';
+    g.strokeStyle = '#f3ead2';
+    g.lineWidth = 1.5;
+    g.fillRect(x - 6, y - 6, 12, 12);
+    g.strokeRect(x - 6, y - 6, 12, 12);
+    g.strokeStyle = '#c9c2b0';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    for (const d of [-3, 0, 3]) {
+      g.moveTo(x + d, y - 5);
+      g.lineTo(x + d, y + 5);
+    }
+    g.stroke();
+    if (scale > 1.2) {
+      g.font = `11px 'Iowan Old Style', Georgia, serif`;
+      g.textAlign = 'center';
+      g.lineWidth = 3;
+      g.strokeStyle = 'rgba(243,234,210,0.9)';
+      const label = w.kind === 'sewer' ? 'a way down to the sewers' : 'the catacombs';
+      g.strokeText(label, x, y + 16);
+      g.fillStyle = '#2a2018';
+      g.fillText(label, x, y + 16);
+    }
+    g.restore();
+  }
 }
 
 function draw(): void {
@@ -125,6 +156,8 @@ function draw(): void {
   const [x0, y0] = toScreen(0, 0);
   g.imageSmoothingEnabled = true;
   g.drawImage(im.bitmap, x0, y0, im.bitmap.width * scale, im.bitmap.height * scale);
+  drawQuarters(g);
+  drawWaysDown(g);
   drawWay(g);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -254,6 +287,16 @@ watch(screen.image, () => {
   redraw();
 });
 watch(() => [ui.selected, ui.at, ui.known], () => redraw());
+// The place chosen by the keys: kept in sight in the list, and on the plan.
+watch(() => ui.selected, (id) => {
+  const el = listEl.value?.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  (el as HTMLElement | null)?.scrollIntoView({ block: 'nearest' });
+  const p = screen.place(id);
+  if (p && screen.image.value) {
+    const [x, y] = toScreen(...imgPt(p.lon, p.lat));
+    if (x < W * 0.1 || x > W * 0.9 || y < H * 0.1 || y > H * 0.9) centreOn(p);
+  }
+});
 // The marker on the way: kept in view as it walks.
 watch(() => ui.pos, (p) => {
   if (p && screen.image.value) {
@@ -266,79 +309,80 @@ watch(() => ui.pos, (p) => {
 
 <template>
   <div class="city">
-    <div ref="box" class="city-map">
-      <canvas ref="cv" @pointerdown="down" @pointermove="move" @pointerup="up" @wheel="wheel" />
-      <div v-if="ui.loading" class="city-wait">Drawing {{ site.name }}…</div>
-      <div v-if="ui.arrival.length" class="city-arrive">
-        <h3>{{ site.name }}</h3>
-        <p v-for="(l, i) in ui.arrival" :key="i">{{ l }}</p>
-        <div class="row"><button class="primary" @click="screen.dismiss()">Go on into {{ site.name }}</button></div>
-      </div>
-    </div>
     <aside class="city-panel">
-      <h2>{{ site.name }}</h2>
-      <div class="dim">{{ cap(site.tier) }} of {{ site.population.toLocaleString() }}<span v-if="site.walls">, walled</span><span v-if="site.quarters.length">; {{ site.quarters.map((q) => q.name).join(', ') }}</span></div>
-      <section v-if="goal" class="city-here">
-        <div class="cc-label">Walking to</div>
-        <p><b>{{ goal.name }}</b>{{ screen.minutesTo(goal) >= 1 ? `, about ${screen.minutesTo(goal)} ${screen.minutesTo(goal) === 1 ? 'minute' : 'minutes'} more.` : ', close by now.' }}</p>
-        <div class="city-pace">
-          <span class="dim">Pace</span>
-          <button v-for="p in PACES" :key="p.id" :class="{ primary: ui.pace === p.id }" @click="screen.setPace(p.id)">{{ p.label }}</button>
-        </div>
-        <div class="row"><button @click="screen.stop()">Stop here</button><button @click="screen.hurry()">Hurry on (skip)</button></div>
-      </section>
-      <section v-else-if="here" class="city-here">
+      <div class="dim">{{ cap(site.tier) }} of {{ site.population.toLocaleString() }}<span v-if="site.walls">, walled</span></div>
+      <section v-if="here && !ui.walking" class="city-here">
         <div class="cc-label">You are at</div>
-        <p v-for="(l, i) in ui.scene" :key="i">{{ l }}</p>
-        <div class="city-acts">
-          <button v-for="a in actions" :key="a.id" :disabled="!!a.disabled" :title="a.disabled" @click="screen.act(a.id)">{{ a.label }}</button>
-        </div>
+        <p><b>{{ here.name }}</b><span v-if="here.quarter" class="dim">, {{ here.quarter }}</span></p>
+        <button class="primary" @click="screen.openScene()">What is to be had here <kbd>Enter</kbd></button>
       </section>
       <section v-if="chosen && chosen.id !== ui.at && chosen.id !== ui.walking" class="city-chosen">
         <div class="cc-label">Chosen</div>
         <p><b>{{ chosen.name }}</b><span v-if="chosen.quarter" class="dim">, {{ chosen.quarter }}</span></p>
         <p class="dim">{{ chosen.about }} About {{ screen.minutesTo(chosen) }} minutes on foot.</p>
-        <div class="row"><button class="primary" @click="screen.go(chosen.id)">Go there</button><button @click="centreOn(chosen)">Show on the plan</button></div>
+        <div class="row"><button class="primary" @click="screen.go(chosen.id)">Go there <kbd>Enter</kbd></button><button @click="centreOn(chosen)">Show on the plan</button></div>
       </section>
-      <div class="city-list">
+      <div ref="listEl" class="city-list">
         <div v-for="g in groups" :key="g.kind">
           <div class="cc-label">{{ g.name }}</div>
-          <div v-for="p in g.list" :key="p.id" class="city-place" :class="{ on: p.id === ui.selected, at: p.id === ui.at }" @click="choose(p)">
+          <div v-for="p in g.list" :key="p.id" :data-id="p.id" class="city-place" :class="{ on: p.id === ui.selected, at: p.id === ui.at }" @click="choose(p)" @dblclick="p.id === ui.at && !ui.walking ? screen.openScene() : screen.go(p.id)">
             <span>{{ p.name }}</span><span class="dim">{{ p.id === ui.at && !ui.walking ? 'here' : `${screen.minutesTo(p)} min` }}</span>
           </div>
         </div>
       </div>
+      <p class="dim keys">Arrows choose; letters find by name<template v-if="ui.find"> ("{{ ui.find }}")</template>; Enter goes, or opens the place you are at.</p>
       <div class="row city-foot"><button @click="screen.leaveTown()">Leave {{ site.name }}</button></div>
     </aside>
+    <div ref="box" class="city-map">
+      <canvas ref="cv" @pointerdown="down" @pointermove="move" @pointerup="up" @wheel="wheel" />
+      <CityBanner v-if="!ui.arrival.length" class="city-banner" :name="site.name" :small="site.tier === 'village' || site.tier === 'hamlet'" />
+      <div v-if="ui.loading" class="city-wait">Drawing {{ site.name }}...</div>
+      <div v-if="goal" class="city-walk">
+        <span>Walking to <b>{{ goal.name }}</b>{{ screen.minutesTo(goal) >= 1 ? `, about ${screen.minutesTo(goal)} min more` : ', close by now' }}</span>
+        <span class="grow" />
+        <span class="dim">Pace</span>
+        <button v-for="p in PACES" :key="p.id" :class="{ primary: ui.pace === p.id }" @click="screen.setPace(p.id)">{{ p.label }}</button>
+        <button @click="screen.stop()">Stop <kbd>Esc</kbd></button>
+        <button @click="screen.hurry()">Hurry on <kbd>Space</kbd></button>
+      </div>
+      <div v-if="ui.arrival.length" class="city-arrive">
+        <h3>{{ site.name }}</h3>
+        <p v-for="(l, i) in ui.arrival" :key="i">{{ l }}</p>
+        <div class="row"><button class="primary" @click="screen.dismiss()">Go on into {{ site.name }} <kbd>Enter</kbd></button></div>
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.city { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 360px; }
+.city { position: fixed; inset: 0; display: grid; grid-template-columns: 320px 1fr; }
 .city-map { position: relative; overflow: hidden; min-width: 0; }
 .city-map canvas { display: block; cursor: grab; touch-action: none; }
+.city-banner { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; }
 .city-wait { position: absolute; left: 16px; top: 16px; background: rgba(21, 25, 34, 0.9); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
-.city-panel { background: var(--panel); border-left: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.city-panel { background: var(--panel); border-right: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.city-panel kbd, .city-walk kbd { font: inherit; font-size: 0.78em; color: var(--dim); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+.city-panel button.primary kbd { color: #1a1408; background: transparent; border-color: rgba(26, 20, 8, 0.35); }
+.city-panel .keys { font-size: 0.82em; margin: 0; }
+.city-walk { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: rgba(21, 25, 34, 0.94); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; z-index: 2; }
+.city-walk button { padding: 3px 9px; }
+.city-walk .grow { flex: 1; }
 .city-panel h2 { margin: 0; font-weight: 500; color: var(--accent); }
 .city-panel p { margin: 2px 0; }
 .cc-label { color: var(--dim); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 6px; }
 .city-here, .city-chosen { border-top: 1px solid var(--line); padding-top: 6px; }
-.city-acts { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-.city-acts button { text-align: left; padding: 4px 10px; }
 .city-list { flex: 1; overflow: auto; border-top: 1px solid var(--line); padding-top: 4px; min-height: 80px; }
 .city-place { display: flex; justify-content: space-between; gap: 8px; padding: 3px 6px; border-radius: 4px; cursor: pointer; font-size: 0.94em; }
 .city-place:hover { background: #222836; }
 .city-place.on { background: #2b2618; }
 .city-place.at span:first-child { color: var(--accent); }
-.city-pace { display: flex; align-items: center; gap: 4px; margin: 4px 0; }
-.city-pace button { padding: 2px 8px; }
 .city-arrive { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; background: rgba(21, 25, 34, 0.96); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45); }
 .city-arrive h3 { margin: 0 0 8px; font-weight: 500; color: var(--accent); }
 .city-arrive p { margin: 4px 0; line-height: 1.4; }
 .city-arrive .row { margin-top: 12px; }
 .city-foot { border-top: 1px solid var(--line); padding-top: 8px; }
 @media (max-width: 900px) {
-  .city { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; }
-  .city-panel { border-left: none; border-top: 1px solid var(--line); }
+  .city { grid-template-columns: 1fr; grid-template-rows: 1fr 55vh; }
+  .city-panel { border-right: none; border-top: 1px solid var(--line); order: 2; }
 }
 </style>

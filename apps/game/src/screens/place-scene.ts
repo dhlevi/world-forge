@@ -1,0 +1,320 @@
+/**
+ * What a place of a town or village offers, as a scene (docs/design/navigation.md, Cities and
+ * towns; backlog I5 and I8): its description and its deeds (a meal, a room or a bath at an inn, a
+ * drink and the talk at a tavern, prayer, the goods of a market or shop, the bathhouse and its
+ * barber, playing for coin, lessons, asking after people, the notice board, work to hand in), and
+ * what the deeds do. One scene serves the city view, where it opens over the plan, and the local
+ * map, where it opens on foot in the place itself (screens/scene.ts shows it); the city view adds
+ * walking in and leaving by a gate.
+ */
+import { moneyText, Skills, type Moodlet } from '../actors/components';
+import { Inventory } from '../actors/items/inventory';
+import { Needs } from '../actors/needs';
+import { check, DC, type Grade } from '../actors/checks';
+import { defOf, itemName, type Item } from '../actors/items/item';
+import { taughtAt } from '../actors/learning';
+import type { Screen } from '../engine/screens';
+import { tidy } from '../game/grooming';
+import { BOARD_KINDS, HANDOVER_KINDS } from '../game/quests';
+import type { SiteInfo, SitePlace } from '../worker/protocol';
+import { LessonsScreen } from './lessons';
+import { NoticesScreen } from './notices';
+import type { PlayScreen } from './play';
+import { ShopScreen } from './shop';
+
+/** What asking for a better price at an inn does (Persuasion, once a day). */
+const INN_FACTOR: Record<Grade, number> = { fine: 0.7, success: 0.85, near: 1, fail: 1, fumble: 1.2 };
+/** What a bath costs (copper): at a bathhouse, and drawn at an inn; and the bathhouse's barber. */
+const BATH = 3, INN_BATH = 4, BARBER = 2;
+
+export interface SceneAction {
+  id: string;
+  label: string;
+  disabled?: string;
+}
+
+/** Where a scene is set, and what its host lets it do beyond the place's own deeds. */
+export interface SceneHost {
+  play: PlayScreen;
+  site: SiteInfo;
+  /** Opens a screen over the scene (a shop, lessons, the notice board). */
+  push(s: Screen): void;
+  /** The city view only: walking in on the local map here (also calling at a home known of). */
+  walkIn?(p: SitePlace): void;
+  /** The city view only: leaving the town by this gate. */
+  leave?(): void;
+  /** What is known of where people live has changed (the plan redrawn). */
+  onKnown?(): void;
+}
+
+/** Metres between two points (lon/lat), near enough for a town. */
+function metresLL(alon: number, alat: number, blon: number, blat: number): number {
+  const cos = Math.cos((((alat + blat) / 2) * Math.PI) / 180);
+  return Math.hypot((alon - blon) * 111320 * cos, (alat - blat) * 110540);
+}
+
+export class PlaceScene {
+  /** The scene's lines: the place, and what came of the last deed. */
+  lines: string[];
+
+  constructor(private readonly h: SceneHost, readonly place: SitePlace) {
+    this.lines = this.describe(place);
+  }
+
+  private get play(): PlayScreen {
+    return this.h.play;
+  }
+
+  /** Whether a notice board stands at a place (within 80 m of it); by its kind if the plan gave none. */
+  boardAt(p: SitePlace): boolean {
+    const boards = this.h.site.boards;
+    if (p.kind === 'home') return false;
+    if (!boards) return BOARD_KINDS.has(p.kind);
+    return boards.some((b) => metresLL(p.lon, p.lat, b.lon, b.lat) < 80);
+  }
+
+  describe(p: SitePlace): string[] {
+    const where = p.quarter ? ` in ${p.quarter}` : '';
+    const lines = [`${p.name}${where}.`, p.about];
+    if (p.kind === 'market') lines.push('Stallholders cry their wares; the crowd presses close.');
+    if (p.kind === 'gate') lines.push(this.h.site.walls ? 'Guards watch who comes and goes.' : 'The road runs on into the country.');
+    return lines.filter(Boolean);
+  }
+
+  // ---- What a place offers -------------------------------------------------------------------
+
+  private copper(): number {
+    return this.play.player?.get(Inventory)?.d.copper ?? 0;
+  }
+
+  private pay(c: number): boolean {
+    return this.play.player?.get(Inventory)?.pay(c) ?? false;
+  }
+
+  private mood(m: Moodlet): void {
+    const p = this.play.player;
+    if (p) this.play.app.bus.send('actor.moodlet', m, { to: p.id });
+  }
+
+  /** A check that holds at a place for the day (asking a better price), if made yet. */
+  private dealing(p: SitePlace, what: string): Grade | undefined {
+    return this.play.dealings.get(`${p.id}|${Math.floor(this.play.now() / 86400)}|${what}`);
+  }
+
+  /** The inn's price for a thing today. */
+  innPrice(p: SitePlace, base: number): number {
+    const g = this.dealing(p, 'persuasion');
+    return Math.max(1, Math.round(base * (g ? INN_FACTOR[g] : 1)));
+  }
+
+  /** An instrument carried, to play for coin. */
+  private instrument(): Item | undefined {
+    return this.play.player?.get(Inventory)?.d.items.find((i) => defOf(i).kind === 'music');
+  }
+
+  actions(): SceneAction[] {
+    const p = this.place;
+    const broke = (c: number) => (this.copper() < c ? `You have ${moneyText(this.copper())}.` : undefined);
+    const out: SceneAction[] = [];
+    if (p.kind === 'inn') {
+      const meal = this.innPrice(p, 4), room = this.innPrice(p, 10), bath = this.innPrice(p, INN_BATH);
+      out.push({ id: 'meal', label: `Take a hot meal (${moneyText(meal)})`, disabled: broke(meal) });
+      out.push({ id: 'room', label: `Take a room for the night (${moneyText(room)})`, disabled: broke(room) });
+      out.push({ id: 'bath', label: `Have a bath drawn (${moneyText(bath)})`, disabled: broke(bath) });
+      if (!this.dealing(p, 'persuasion')) out.push({ id: 'haggle', label: 'Ask for a better price' });
+      out.push({ id: 'news', label: 'Ask the travellers for news' });
+      out.push({ id: 'tale', label: 'Tell a tale by the fire' });
+    } else if (p.kind === 'tavern') {
+      out.push({ id: 'drink', label: 'Buy a drink (2 copper)', disabled: broke(2) });
+      out.push({ id: 'news', label: 'Listen to the talk' });
+      out.push({ id: 'tale', label: 'Tell a tale' });
+    } else if (p.kind === 'temple') {
+      out.push({ id: 'pray', label: 'Pray a while' });
+    } else if (p.kind === 'market' || p.kind === 'shop') {
+      out.push({ id: 'trade', label: 'Look over the goods (buy)' });
+    } else if (p.kind === 'gate' && this.h.leave) {
+      out.push({ id: 'leave', label: 'Leave the town by this way' });
+    } else if (p.role === 'bathhouse') {
+      out.push({ id: 'bath', label: `Bathe (${moneyText(BATH)})`, disabled: broke(BATH) });
+      out.push({ id: 'barber', label: `See the barber: hair and beard (${moneyText(BARBER)})`, disabled: broke(BARBER) });
+    }
+    if (p.kind === 'market' || p.kind === 'tavern' || p.kind === 'inn') {
+      const ins = this.instrument();
+      out.push({ id: 'busk', label: ins ? `Play your ${itemName(ins)} for coin (an hour)` : 'Play for coin (you have no instrument)', disabled: ins ? undefined : 'You carry no instrument.' });
+    }
+    if (taughtAt(p.kind, p.role).length) out.push({ id: 'lessons', label: 'Seek someone to teach you' });
+    // Finding people: asking where they live, and calling at a home known of.
+    if (p.kind === 'inn' || p.kind === 'tavern' || p.kind === 'market') {
+      for (const x of this.play.session.whereabouts.soughtIn(this.h.site.id).slice(0, 4)) out.push({ id: `ask:${x.id}`, label: `Ask after ${x.given} (${x.why})` });
+    }
+    if (p.kind === 'home' && this.h.walkIn) {
+      const k = this.play.session.whereabouts.of(p.id.slice(4));
+      if (k) out.push({ id: 'call', label: k.fuzzM ? `Look about for ${k.given} here (the local map)` : `Call at the house, and ask for ${k.given} (the local map)` });
+    }
+    // Work: the town's notice board, work to hand in here, and a letter carried to this town.
+    const quests = this.play.session.quests;
+    if (this.boardAt(p)) out.push({ id: 'notices', label: 'Read the notice board', disabled: this.play.player?.get(Skills)?.literate() ? undefined : 'You cannot read.' });
+    for (const o of quests.optionsFor({ placeId: p.id, siteId: this.h.site.id, handover: HANDOVER_KINDS.has(p.kind) })) out.push({ id: o.id, label: o.label, disabled: o.why ?? undefined });
+    out.push({ id: 'look', label: 'Look around' });
+    if (this.h.walkIn) out.push({ id: 'walk', label: 'Walk in (the local map)' });
+    return out;
+  }
+
+  act(id: string): void {
+    const p = this.place;
+    const now = this.play.now();
+    const say = (t: string) => {
+      this.lines = [...this.describe(p), t];
+      this.play.say(t);
+    };
+    switch (id) {
+      case 'meal':
+        if (!this.pay(this.innPrice(p, 4))) return;
+        this.play.player?.get(Needs)?.eat(800, 0.4);
+        this.play.advance(45 * 60);
+        this.mood({ id: 'hot-meal', text: 'Had a hot meal', value: 2, until: now + 6 * 3600 });
+        say('A bowl of stew, bread and small beer, eaten by the fire.');
+        break;
+      case 'room': {
+        if (!this.pay(this.innPrice(p, 10))) return;
+        // Sleep in a bed until seven in the morning (at least six hours).
+        const day = 86400, seven = 7 * 3600;
+        let wake = Math.floor(now / day) * day + seven;
+        while (wake < now + 6 * 3600) wake += day;
+        this.play.session.body.sleep(Math.round((wake - now) / 3600), 1);
+        say('You sleep in a narrow bed under the eaves.');
+        break;
+      }
+      case 'bath': {
+        // Hot water and soap: clean to the skin (actors/needs.ts, Keeping clean).
+        const inn = p.kind === 'inn';
+        if (!this.pay(inn ? this.innPrice(p, INN_BATH) : BATH)) return;
+        this.play.player?.get(Needs)?.wash(0);
+        this.play.advance(45 * 60);
+        this.mood({ id: 'bathed', text: 'A hot bath', value: 3, until: now + 8 * 3600 });
+        say(inn ? 'A tub is filled by the fire in a back room. You soak until the water cools, and the road comes off you.' : 'You scrub down and soak in the hot pool, steam rising to the rafters, until the road has come off you.');
+        break;
+      }
+      case 'barber': {
+        // Combed and trimmed for the price, and then cut or shaved as asked (screens/groom.ts).
+        const a = this.play.player;
+        if (!a || !this.pay(BARBER)) return;
+        const r = tidy(a, now, true);
+        this.play.advance(r.seconds);
+        this.mood({ id: 'barbered', text: 'Fresh from the barber', value: 1, until: now + 86400 });
+        say(r.text);
+        this.play.showGroom(true);
+        break;
+      }
+      case 'drink':
+        if (!this.pay(2)) return;
+        this.play.player?.get(Needs)?.drink(0.4);
+        this.play.advance(30 * 60);
+        this.mood({ id: 'drink', text: 'A drink in good company', value: 1, until: now + 3 * 3600 });
+        say('The ale is thin but welcome.');
+        break;
+      case 'news':
+        this.play.advance(30 * 60);
+        say('People talk of prices, weather and their neighbours. (Rumours of places and troubles are still to come.)');
+        break;
+      case 'haggle': {
+        const a = this.play.player;
+        if (!a) return;
+        this.play.advance(5 * 60);
+        const g = check(a, 'persuasion', { difficulty: DC.routine, now: this.play.now() }).grade;
+        this.play.dealings.set(`${p.id}|${Math.floor(this.play.now() / 86400)}|persuasion`, g);
+        say({ fine: 'The innkeeper laughs and knocks a good deal off.', success: 'The innkeeper agrees to something off, for you.', near: 'The innkeeper hears you out, but the price stands.', fail: 'The innkeeper shakes their head: the price is the price.', fumble: 'You give offence; the innkeeper decides your price has gone up.' }[g]);
+        break;
+      }
+      case 'tale': {
+        const a = this.play.player;
+        if (!a) return;
+        this.play.advance(30 * 60);
+        const g = check(a, 'storytelling', { difficulty: p.kind === 'inn' ? DC.routine : DC.easy + 10, now: this.play.now() }).grade;
+        if (g === 'fine') {
+          this.play.player?.get(Needs)?.drink(0.4);
+          const inv = this.play.player?.get(Inventory);
+          inv?.earn(3);
+          this.mood({ id: 'tale', text: 'Held the room with a tale', value: 3, until: now + 8 * 3600 });
+          say('The room hangs on your every word. Someone buys you a drink, and a few coins come your way.');
+        } else if (g === 'success') {
+          this.mood({ id: 'tale', text: 'Told a good tale', value: 1, until: now + 6 * 3600 });
+          say('Your tale goes down well; there is laughter and a raised cup or two.');
+        } else if (g === 'near') say('Your tale is heard out politely.');
+        else if (g === 'fail') say('Your tale wanders, and the talk drifts back to other things.');
+        else {
+          this.mood({ id: 'tale', text: 'Made a fool of myself', value: -2, until: now + 8 * 3600 });
+          say('You lose the thread entirely, and someone jeers.');
+        }
+        break;
+      }
+      case 'busk': {
+        const a = this.play.player, ins = this.instrument();
+        if (!a || !ins) return;
+        this.play.advance(3600);
+        const qual = { poor: -5, common: 0, fine: 5, masterwork: 10 }[ins.quality];
+        const g = check(a, 'music', { difficulty: DC.routine, mods: qual ? [{ why: `a ${ins.quality} instrument`, value: qual }] : [], now: this.play.now() }).grade;
+        const crowd = Math.max(1, Math.min(6, this.h.site.population / 2500));
+        const s = a.need(Skills);
+        const coin = Math.round(crowd * { fine: 6, success: 3, near: 1, fail: 0, fumble: 0 }[g] * (0.7 + 0.6 * s.random()));
+        const inv = a.get(Inventory);
+        inv?.earn(coin);
+        if (g === 'fine') this.mood({ id: 'busk', text: 'Played to a crowd', value: 2, until: now + 6 * 3600 });
+        if (g === 'fumble') this.mood({ id: 'busk', text: 'Played badly in public', value: -1, until: now + 6 * 3600 });
+        const how = { fine: 'A crowd gathers to hear you play', success: 'You play an hour, and people stop to listen', near: 'You play an hour; a few stop', fail: 'You play an hour, but few pay any heed', fumble: 'Your fingers will not do as they are told, and people hurry past' }[g];
+        say(`${how}${coin ? `: ${moneyText(coin)} in your hat.` : '.'}`);
+        break;
+      }
+      case 'lessons':
+        this.h.push(new LessonsScreen(this.play, p, this.h.site));
+        break;
+      case 'pray':
+        this.play.advance(20 * 60);
+        this.mood({ id: 'prayed', text: 'Prayed', value: 1, until: now + 86400 });
+        say('You kneel a while in the quiet.');
+        break;
+      case 'trade':
+        this.play.advance(5 * 60);
+        this.h.push(new ShopScreen(this.play, p, this.h.site.culture));
+        break;
+      case 'look':
+        this.play.advance(5 * 60);
+        say(this.lookAround(p));
+        break;
+      case 'call':
+        this.h.walkIn?.(p);
+        break;
+      case 'notices':
+        this.play.advance(5 * 60);
+        this.h.push(new NoticesScreen(this.play, this.h.site, p));
+        break;
+      case 'walk':
+        this.h.walkIn?.(p);
+        break;
+      case 'leave':
+        this.h.leave?.();
+        break;
+      default:
+        if (id.startsWith('ask:')) {
+          const x = this.play.session.whereabouts.soughtIn(this.h.site.id).find((y) => y.id === id.slice(4));
+          if (!x) break;
+          this.play.advance(10 * 60);
+          const r = this.play.session.whereabouts.askAt(p, x);
+          this.h.onKnown?.();
+          say(r.said);
+          break;
+        }
+        if (id.startsWith('q:')) {
+          this.play.advance(10 * 60);
+          const said = this.play.session.quests.choose(id);
+          if (said) say(said);
+        }
+        break;
+    }
+  }
+
+  private lookAround(p: SitePlace): string {
+    const near = this.h.site.places.filter((q) => q.id !== p.id && metresLL(p.lon, p.lat, q.lon, q.lat) < 250).slice(0, 4).map((q) => q.name);
+    return near.length ? `Nearby: ${near.join(', ')}.` : 'Nothing else of note stands close by.';
+  }
+}

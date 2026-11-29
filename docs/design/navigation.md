@@ -61,6 +61,41 @@ Fixed levels keep each one drawn well and readable (the right labels and symbols
 and stop the map from becoming a zoom without end; the atlas itself remains for exploring the
 world freely.
 
+### Using the travel map, and the keyboard
+
+*Built (from play, 28 November 2026; `components/TravelView.vue`, `game/travel-ui.ts`,
+`Travel.outlook`; `travelui-test.ts`).*
+
+- **Names.** The map's looks are **Map** (the fantasy style), **Terrain** and **Biomes**. The local
+  map is reached by one control, **Back on foot** (T; Z also works), and **Exit** saves and goes back
+  to the title.
+- **Keyboard only.** Every control has its key, shown beside it: Space or Enter travels or stops;
+  1, 2 and 3 the scale (or + and -); M the map's look; [ and ] the pace; R the route (fastest,
+  direct, keep to roads); N stop at dusk; A avoid rivers; C clear the route; H hunt for an hour;
+  F find the party; Shift+C camp.
+- **Go to (G).** A list of the places to go to: the places of the work in hand first
+  (`Quests.destinations`: leads not yet followed, places to reach, the towns and lairs the tasks
+  are about, the homes of people to be talked to where they are known), then the wanderer's camps,
+  traps and signs of game, then settlements and lairs, each nearest first with its distance and
+  direction; only what has been discovered. Typed letters filter it; the arrows, Page Up and Down
+  choose; Enter sets the route (a settlement by its gate) or opens a sign's panel. While it is open
+  it takes every key, so typing cannot open the inventory or leave the map. On the travel map G is
+  this list; the inventory is on I.
+- **Point (X, or an arrow).** A cursor over the map, moved by the arrows (Shift four times as far),
+  the view moving with it near an edge. A line names what lies under it (a place, a sign, open or
+  unknown country) and how far and which way it is from the party; Enter goes there, Esc puts it
+  away. A sign's panel, opened either way, does its first deed on Enter and closes on Esc.
+- **The journey at a glance.** With a route, the bar and the side panel say how far and how long
+  (by the load carried), when the party arrives (today, tomorrow or on a day), and what to know
+  before setting out: a stop at dusk short of the end, arriving after dark, rivers to ford, swim or
+  raft, and no water carried on a way of more than four hours. With none, they say how to choose
+  one. The side panel shows the ground the party is on in place of the local map's yard or street.
+- **The log** (29 November 2026): a line said again within the last four lines and ten minutes (the
+  weather turning back and forth) is moved to the end and counted ("The wind drops. ×2"), never a
+  fight's lines (`Game.say`); the log folds to its newest line and back (L on the travel map, or
+  its corner button anywhere), remembered in the browser.
+- **The party's marker** is the city view's pennant on the travel map too (`game/markers.ts`).
+
 ## Land and sea: caravans and voyages
 
 **Decided:** voyages by sea and caravans by land share the one travel map, each with a process of

@@ -47,6 +47,11 @@ export class TalkScreen extends Screen {
     this.play.session.game.updateHud();
     this.play.session.redraw();
     if (r?.open === 'shop' && r.place) this.manager?.push(new ShopScreen(this.play, r.place, this.play.session.townMake()));
+    if (r?.open === 'scene') {
+      this.close();
+      this.play.openPlaceScene();
+      return;
+    }
     if (id === 'bye') this.close();
   }
 

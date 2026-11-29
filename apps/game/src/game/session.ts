@@ -1012,7 +1012,8 @@ export class PlaySession {
    * (as in the city view) can then be used without leaving the local map.
    */
   private lookHere(): void {
-    const g = this.game, town = g.hud.town;
+    // Any settlement with places of note: a village's inn and temple too (from play, 29 November 2026).
+    const g = this.game, town = g.hud.town ?? g.hud.settlement;
     if (this.state.mode !== 'local' || !town || (g.z !== null && g.z < 0)) {
       if (g.hud.here) g.hud.here = null;
       this.hereAt = '';
@@ -1045,6 +1046,12 @@ export class PlaySession {
     this.siteCache.set(site.id, site);
   }
 
+  /** The settlement whose places of note are about the wanderer, as the worker gave it (kept), if known. */
+  hereSite(): SiteInfo | null {
+    const st = this.game.hud.town ?? this.game.hud.settlement;
+    return st ? this.siteCache.get(st.id) ?? null : null;
+  }
+
   /** The settlement the wanderer is in (village, town or city) as the worker gives it, asked once and kept; null until it has answered. */
   settlementSite(): SiteInfo | null {
     const st = this.game.hud.settlement;
@@ -1058,9 +1065,9 @@ export class PlaySession {
     return null;
   }
 
-  /** The town's places of note (the worker's site, asked once a town and kept); null until it has answered (it is asked then). */
+  /** The settlement's places of note (the worker's site, asked once and kept; a village's too); null until it has answered (it is asked then). */
   private townPlaces(): SitePlace[] | null {
-    const town = this.game.hud.town;
+    const town = this.game.hud.town ?? this.game.hud.settlement;
     if (!town) return [];
     if (this.siteCache.has(town.id)) return this.siteCache.get(town.id)?.places ?? [];
     this.siteCache.set(town.id, null);

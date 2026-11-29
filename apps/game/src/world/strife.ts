@@ -93,6 +93,8 @@ export class Strife {
       if (r.fight || r.plight || (r.where === 'asleep' && cheb(r, g.px, g.py) > 2)) continue;
       if (r.p.template === 'bandit') this.bandSees(r, g);
       else if (r.p.template === 'thief') this.cutpurse(r, g, w);
+      // The frightened (not the bold, who may want a reckoning) back away from the wanderer.
+      else if (!isWatch(r) && courage(r) >= 0.5 && this.pop.afraid(r, g.time)) this.keepAway(r, g);
       else this.hatred(r, g, w);
     }
     this.tavernBrawl(g);
@@ -256,15 +258,24 @@ export class Strife {
         if (told.length < 3) told.push(`${name} rushes to help ${vname}!`);
         continue;
       }
-      if (d <= 12) {
-        this.flee(w, g, false);
-        criers++;
-        if (criers === 1 && told.length < 3 && g.isVisible(w.x, w.y)) told.push(`${name} runs, crying for the watch.`);
-      }
+      this.flee(w, g, false);
+      criers++;
+      if (criers === 1 && told.length < 3 && g.isVisible(w.x, w.y)) told.push(`${name} runs, crying for the watch.`);
     }
     if (criers > 1) told.push(criers > 3 ? 'People scatter on every side, crying for the watch.' : 'Others scatter, crying for the watch.');
     for (const t of told) this.onSee(t, victim);
     return criers;
+  }
+
+  /**
+   * One frightened of the wanderer (world/population.ts, afraid) whom the wanderer comes near, in
+   * sight: they run again (from play, 29 November 2026: before, those who had fled walked back to
+   * their places and could be set on again).
+   */
+  private keepAway(r: Resident, g: PopulationView): void {
+    if (cheb(r, g.px, g.py) > 6 || r.z !== g.z || !g.isVisible(r.x, r.y)) return;
+    this.flee(r, g, false);
+    if (r.p.age >= 14) this.onSee(`${cap(callName(r, this.pop.opinions))} backs away from you, and runs.`, r);
   }
 
   /** Runs from the wanderer (and, out of sight, goes home); `cry`: told, crying for the watch if they would (not when let go). */

@@ -198,5 +198,22 @@ console.log('\na failure is not rolled again at once, and every option has a key
   ok(all.every((o) => reach.has(o.id)), 'no option is left out of both lists');
 }
 
+console.log('\nthe log: a line said again is counted, not repeated');
+{
+  const s = await play([]);
+  const log = s.game.hud.log;
+  s.game.say('The wind drops.');
+  s.game.say('The rain stops.');
+  s.game.time += 60;
+  s.game.say('The wind drops.');
+  ok(log[log.length - 1].text === 'The wind drops.' && log[log.length - 1].n === 2 && log.filter((m) => m.text === 'The wind drops.').length === 1, 'said again a minute later, two lines back: moved to the end, counted twice');
+  s.game.say('You miss.', undefined, 'miss');
+  s.game.say('You miss.', undefined, 'miss');
+  ok(log.filter((m) => m.text === 'You miss.').length === 2, "a fight's lines are never merged");
+  s.game.time += 3600;
+  s.game.say('The wind drops.');
+  ok(log.filter((m) => m.text === 'The wind drops.').length === 2, 'an hour later, a line of its own');
+}
+
 console.log(failures ? `\n${failures} failed` : '\nall talk tests passed');
 process.exit(failures ? 1 : 0);

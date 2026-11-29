@@ -225,10 +225,32 @@ export class Justice {
     // Those who saw it come to the victim's aid, or scatter crying for the watch (world/strife.ts).
     const inv = this.s.player?.get(Inventory);
     if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, !!(inv && armsOf(inv).weapon));
+    if (kind === 'murder') this.heardKilling(victim, seen);
     const count = seen.length + (victimTells ? 1 : 0);
     if (!place) return;
     if (!this.s.law.crime(place, kind, victim.p.name, count, g.time, value)) return;
     if (seen.length || victimTells) this.callWatch(victim, kind === 'murder' ? 4 : 2);
+  }
+
+  /**
+   * A killing heard by those about who did not see it (from play, 29 November 2026): within 20
+   * tiles, awake, they are frightened (world/opinions.ts, FEAR) and get indoors or away; those in
+   * sight of the wanderer run at once. Told as doors banging shut when many hear it.
+   */
+  private heardKilling(victim: Resident, seen: Resident[]): void {
+    const g = this.s.game, saw = new Set(seen);
+    let ran = 0;
+    for (const w of this.s.people.all()) {
+      if (w === victim || saw.has(w) || w.fight || w.plight || w.where === 'asleep' || w.p.template === 'bandit' || isWatch(w)) continue;
+      if (Math.max(Math.abs(w.x - victim.x), Math.abs(w.y - victim.y)) > 20) continue;
+      this.s.people.opinions.add(w.p.id, w.p.name, 'heard a killing', -5, g.time, 3, false);
+      if (g.isVisible(w.x, w.y)) {
+        this.s.strife.flee(w, g, false);
+        ran++;
+      }
+    }
+    if (ran > 2) g.say('Cries go up; doors bang shut along the street, and people run.');
+    else if (ran) g.say('Someone cries out, and runs.');
   }
 
   /** The watch sent for from their post, on their way (none: none sent for). */

@@ -21,7 +21,7 @@ import { bandCell } from '../rules/bands';
 import { animalsIn, gameAt } from './fauna';
 import { seaOf } from './water';
 import { forgetTies, placeTies } from './ties';
-import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount } from './sites';
+import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
 
 let world: GeneratedWorld | null = null;
 let local: LocalWorld | null = null;
@@ -168,7 +168,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       }
       const feats = planOf(local.towns, s);
       const ci = cultureOf(world!, s);
-      post({ type: 'site', id: m.id, site: { ...siteInfo(s, feats), culture: ci !== undefined ? CULTURES[ci]?.name : undefined, cultureIndex: ci, boards: boardsOf(feats), account: townAccount(world!, s) }, gates: gatesOf(s, feats) });
+      post({ type: 'site', id: m.id, site: { ...siteInfo(s, feats), culture: ci !== undefined ? CULTURES[ci]?.name : undefined, cultureIndex: ci, boards: boardsOf(feats), account: townAccount(world!, s), walk: walkGridOf(s, feats), waysDown: waysDownOf(feats) }, gates: gatesOf(s, feats) });
     } else if (m.type === 'ties') {
       if (!local || !world) throw new Error('No game started.');
       const placed = placeTies(world, local, m.ties);

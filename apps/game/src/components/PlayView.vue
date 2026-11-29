@@ -6,7 +6,9 @@
  * is the game itself is the session's.
  */
 import { background } from '../app/errors';
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { Inventory } from '../actors/items/inventory';
+import { carriesWater, journeyWords } from '../game/travel-ui';
 import { Renderer } from '../game/renderer';
 import { Tileset } from '../game/tileset';
 import { RainLayer } from '../game/rain';
@@ -28,6 +30,37 @@ const st = session.state;
 
 const el = ref<HTMLDivElement>();
 const travelRef = ref<InstanceType<typeof TravelView> | null>(null);
+/** Bumped when the journey changes (a route set or cleared), so the side panel's account of it follows. */
+const journeyTick = ref(0);
+/** The log folded to its newest line (components/MessageLog.vue), remembered in this browser. */
+const logFolded = ref((() => {
+  try {
+    return localStorage.getItem('wanderer.logFolded') === '1';
+  } catch {
+    return false;
+  }
+})());
+function foldLog(): void {
+  logFolded.value = !logFolded.value;
+  try {
+    localStorage.setItem('wanderer.logFolded', logFolded.value ? '1' : '0');
+  } catch {
+    // Storage may be unavailable (a private window); the choice then lasts the session.
+  }
+}
+/**
+ * The journey in the side panel, on the travel map (from play, 28 November 2026): where to, how far
+ * and how long, when, and what to know; or, with none, the ground the party stands on.
+ */
+const journey = computed(() => {
+  void journeyTick.value;
+  void hud.clock;
+  const t = session.travel;
+  if (st.mode !== 'travel') return null;
+  const o = t.dest ? t.outlook() : null;
+  const w = o ? journeyWords(o, game.time, carriesWater(session.player?.get(Inventory)?.d.items ?? [])) : null;
+  return { dest: t.dest ? t.destName || 'A place chosen on the map' : '', running: t.running, w, here: t.here() };
+});
 const tilesetNote = ref('');
 
 const tiles = new Tileset();
@@ -160,6 +193,11 @@ function onKey(e: KeyboardEvent): void {
     e.preventDefault();
     return;
   }
+  // The travel map's list of places takes every key while it is open (typing filters it).
+  if (st.mode === 'travel' && travelRef.value?.capturing()) {
+    travelRef.value.key(e);
+    return;
+  }
   if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey && hud.mode === 'play') {
     if (st.mode === 'local') session.toTravel();
     else session.toLocal();
@@ -274,9 +312,9 @@ function onKey(e: KeyboardEvent): void {
     session.body.drinkHere();
   } else if (e.code === 'KeyW' && !e.ctrlKey && !e.metaKey) {
     session.body.washHere();
-  } else if (e.code === 'KeyV' && e.shiftKey && hud.town && hud.here) {
-    // The place the wanderer stands in: its menu, as in the city view.
-    background(screen.openCity(hud.town.id, { lon: hud.here.lon, lat: hud.here.lat }), 'the game');
+  } else if ((e.code === 'KeyV' && e.shiftKey) || e.code === 'Enter' || e.code === 'NumpadEnter') {
+    // The place the wanderer stands in: its scene, here on foot (a village's too).
+    if (!screen.openPlaceScene() && e.code !== 'Enter' && e.code !== 'NumpadEnter') game.say('There is nothing here to be had: stand in an inn, a tavern, a shop, a market or a temple.');
   } else if (e.code === 'KeyV' && hud.town) {
     background(screen.openCity(hud.town.id), 'the game');
   } else if (e.code === 'KeyX') {
@@ -307,6 +345,7 @@ onMounted(async () => {
     onKey(e);
     return false;
   };
+  screen.captures = () => st.mode === 'travel' && !!travelRef.value?.capturing();
   ro.observe(el.value!);
   ready = true;
   game.refresh();
@@ -319,6 +358,7 @@ onBeforeUnmount(() => {
   if (frame) cancelAnimationFrame(frame);
   session.onRedraw = () => {};
   screen.onKey = () => false;
+  screen.captures = () => false;
   ro.disconnect();
   renderer.app.destroy(true);
   rain.destroy();
@@ -355,13 +395,16 @@ onBeforeUnmount(() => {
       :player="session.player"
       :hunt="session.hunt"
       :camps="session.campsAway"
+      :destinations="() => session.quests.destinations()"
       @zoom-in="session.toLocal()"
       @camp="screen.showCamp()"
+      @change="journeyTick++"
+      @fold-log="foldLog"
       :dark="st.darkness"
     >
-      <MessageLog :log="hud.log" />
+      <MessageLog :log="hud.log" :folded="logFolded" @fold="foldLog" />
     </TravelView>
-    <MessageLog v-else :log="hud.log" />
+    <MessageLog v-else :log="hud.log" :folded="logFolded" @fold="foldLog" />
     <div
       v-if="tip.show && !menu.show && st.mode === 'local' && screen.active"
       class="tile-tip"
@@ -388,7 +431,16 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="place">{{ hud.place }}</div>
-      <div class="where">{{ hud.where }}</div>
+      <div v-if="!journey" class="where">{{ hud.where }}</div>
+      <div v-else class="journey">
+        <div v-if="journey.here" class="where">{{ journey.here.charAt(0).toUpperCase() + journey.here.slice(1) }}</div>
+        <template v-if="journey.dest">
+          <div><span class="dim">{{ journey.running ? 'Travelling to' : 'Bound for' }}</span> {{ journey.dest }}</div>
+          <div v-if="journey.w" class="dim">{{ journey.w.far }}; {{ journey.w.when }}</div>
+          <div v-for="(n, i) in journey.w?.notes ?? []" :key="i" class="note">{{ n.charAt(0).toUpperCase() + n.slice(1) }}.</div>
+        </template>
+        <div v-else class="dim">No journey planned: G for a list of places, X to point on the map.</div>
+      </div>
       <div v-if="st.view" class="clock">Looking {{ Math.abs(st.view) === 1 ? 'a level' : `${Math.abs(st.view)} levels` }} {{ st.view > 0 ? 'up' : 'down' }} (&lt; and &gt;; Esc to come back)</div>
       <div v-if="hud.loading" class="clock">Making {{ hud.loading }} chunk{{ hud.loading === 1 ? '' : 's' }} of the map</div>
       <div v-if="st.dead" class="actions">
@@ -401,7 +453,7 @@ onBeforeUnmount(() => {
         <button v-if="screen.player" @click="screen.showInventory()">Inventory <kbd>I</kbd></button>
         <button v-if="screen.player" @click="screen.showHealth()">Health <kbd>D</kbd></button>
         <button v-if="screen.player && st.mode === 'local'" @click="screen.showCamp()">Camp <kbd>Shift+C</kbd></button>
-        <button v-if="st.mode === 'local' && hud.town && hud.here" @click="screen.openCity(hud.town.id, { lon: hud.here.lon, lat: hud.here.lat })">{{ hud.here.name }} <kbd>Shift+V</kbd></button>
+        <button v-if="st.mode === 'local' && hud.here" @click="screen.openPlaceScene()">{{ hud.here.name }} <kbd>Enter</kbd></button>
         <button v-if="st.mode === 'local' && hud.town" @click="screen.openCity(hud.town.id)">View {{ hud.town.name }} <kbd>V</kbd></button>
         <button @click="screen.showKeys()">Keys <kbd>?</kbd></button>
       </div>

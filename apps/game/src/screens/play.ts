@@ -2,6 +2,8 @@
  * Playing: the game itself (game/session.ts), drawn by components/PlayView.vue, with the screens
  * laid over it (the character sheet, the inventory, sleep, camp, a town's view).
  */
+import { PlaceScene } from './place-scene';
+import { SceneScreen } from './scene';
 import { background } from '../app/errors';
 import { TalkScreen } from './talk';
 import type { Grade } from '../actors/checks';
@@ -42,6 +44,8 @@ export class PlayScreen extends Screen {
   readonly session: PlaySession;
   /** Set by the view: its key handler. */
   onKey: (e: KeyboardEvent) => boolean = () => false;
+  /** Whether the view takes every key now (set by the view: the travel map's list of places open). */
+  captures: () => boolean = () => false;
   /** Checks that hold for a while (haggling at a place, for the day), by "place|day|what". */
   readonly dealings = new Map<string, Grade>();
   private offChunk: () => void = () => {};
@@ -85,6 +89,8 @@ export class PlayScreen extends Screen {
       if (e.code === 'Escape' || e.code === 'Enter') this.showDeath();
       return true;
     }
+    // A view taking every key (the travel map's list of places, being typed in).
+    if (this.captures()) return this.onKey(e);
     if (e.key === '?') {
       this.showKeys();
       return true;
@@ -142,7 +148,7 @@ export class PlayScreen extends Screen {
       this.showGroom();
       return true;
     }
-    if ((e.code === 'KeyI' || e.code === 'KeyG') && !e.ctrlKey && !e.metaKey && this.player) {
+    if ((e.code === 'KeyI' || (e.code === 'KeyG' && this.session.state.mode === 'local')) && !e.ctrlKey && !e.metaKey && this.player) {
       this.showInventory();
       return true;
     }
@@ -151,6 +157,21 @@ export class PlayScreen extends Screen {
 
   now(): number {
     return this.session.now();
+  }
+
+  /**
+   * The scene of the place the wanderer stands in, on foot (backlog I8; from play, 29 November
+   * 2026): an inn's meals and rooms, a tavern's drink, a shop's goods, a temple's prayer, as the
+   * city view offers them, but here, without leaving the map; villages too. Returns whether there
+   * was a place to open.
+   */
+  openPlaceScene(): boolean {
+    const s = this.session, h = s.game.hud.here, site = s.hereSite();
+    const p = h && site ? site.places.find((x) => x.id === h.id) : undefined;
+    if (!p || !site || s.state.mode !== 'local') return false;
+    const scene = new PlaceScene({ play: this, site, push: (x) => this.manager?.push(x) }, p);
+    this.manager?.push(new SceneScreen(scene, () => s.redraw()));
+    return true;
   }
   advance(seconds: number): void {
     this.session.advance(seconds);

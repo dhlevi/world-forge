@@ -20,7 +20,7 @@ import { Skills } from '../src/actors/components';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import { Tracks, layTrail } from '../src/world/senses';
-import { butcher, carcassOf, skin } from '../src/world/hunting';
+import { butcher, carcassOf, skin, whyNoSkin } from '../src/world/hunting';
 import type { ChunkData, StartSite } from '../src/worker/protocol';
 
 let failures = 0;
@@ -176,6 +176,13 @@ console.log('\nskinning');
   const bh = bear?.items.find((i) => isHide(i.def));
   ok(fox?.items[0]?.def === 'pelt_fox' && (!bh || bh.def === 'pelt_brown_bear'), `each beast its own: ${fox?.items[0] ? itemName(fox.items[0]) : '(spoilt)'}, ${bh ? itemName(bh) : '(spoilt)'}`);
   ok(defOf(makeItem('hide_red_deer')).weight > defOf(makeItem('pelt_fox')).weight, 'a deer hide weighing more than a fox pelt');
+  // A bird has no hide: said so, not that a blade is wanted (from play, 29 November 2026).
+  const crow = carcassOf(SPECIES_BY_ID.get('crow')!);
+  ok(/no hide to take/.test(whyNoSkin(crow, inv) ?? '') && skin(a, crow, inv, s.game.time) === null, `a crow cannot be skinned, and is told why: "${whyNoSkin(crow, inv)}"`);
+  ok(whyNoSkin(carcassOf(deer), inv) === null, 'with a knife carried, a deer can be');
+  const knives = inv.d.items.filter((i) => /knife|dagger|sword|axe|hatchet|machete|sickle/.test(i.def));
+  for (const k of knives) inv.drop(k.uid);
+  ok(/You need a blade/.test(whyNoSkin(carcassOf(deer), inv) ?? ''), 'and with no blade at all, a blade is wanted');
   s.dispose();
 }
 

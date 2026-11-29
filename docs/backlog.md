@@ -36,6 +36,10 @@ design round); XL, several stages (a new system that others build on).
 | J2 | A debt waived by the creditor's death showed as "(undefined)" in the journal. **Done** (28 November 2026). | S |
 | N6 | A failed Persuasion could be rolled again for nothing by ending the talk and beginning another. **Done** (28 November 2026). | S |
 | N7 | With ten or more options in a talk, the later ones (Deception, the bribes, Farewell) had no key. **Done** (28 November 2026). | S |
+| N8 | People who fled the wanderer walked back to their place and could be set on again. **Done** (29 November 2026). | S |
+| N9 | Bystanders only stood and watched a killing in the street. **Done** (29 November 2026). | M |
+| C9 | A body's belongings could not be taken one at a time, only the whole body lifted. **Done** (29 November 2026). | S |
+| F6 | Skinning a bird said a blade was wanted, though a knife was carried (birds have no hide). **Done** (29 November 2026). | S |
 
 ### Phase 2: quick wins
 
@@ -63,9 +67,9 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 |---|---|---|
 | F1 | The skill menu (right-click on the local map), a fire anywhere, roasting meat. **Done** (23 November 2026). | M |
 | F2 | Tracking and trails on both maps, Hunt on the travel map; skinning (Hideworking). **Done** (23 November 2026). | L |
-| F3 | Traps: felling saplings, stakes, digging and pitfalls, snares anywhere, drive fences. | L |
-| F4 | Fishing: with a rod or a spear for a time, and lines or nets set and left. | M |
-| F5 | The camp: leave it lit, mark it on the travel map, go back to it. | M |
+| F3 | Traps: felling saplings, stakes, digging and pitfalls, snares anywhere, drive fences. **Done** (25 November 2026; see fieldcraft.md). | L |
+| F4 | Fishing: with a rod or a spear for a time, and lines or nets set and left. **Done** (27 November 2026; see fieldcraft.md). | M |
+| F5 | The camp: leave it lit, mark it on the travel map, go back to it. **Done** (27 November 2026; see fieldcraft.md). | M |
 
 ### Phase 3: systems on what exists
 
@@ -82,7 +86,7 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | B1 | Better layouts for the inside of houses: some are cramped and hard to move through. | L |
 | C1 | Starting scenarios. | L |
 | I5 | A place's scene in a central panel with a picture (as in Darklands), closed to return to the plan. | M |
-| I6 | The town's plan drawn as the atlas draws it, with the name on a banner and its outline. | M |
+| I6 | The town's plan drawn as the atlas draws it, with the name on a banner and its outline. **Banner done** (29 November 2026): the atlas's title scroll over the plan (`components/CityBanner.vue`); the arms above it and the plan's outline and palette not yet. | M |
 | I7 | Walking about a town can meet with events: robbers at night, and the like. | M |
 | I8 | On foot, a building with things to do offers them: by speaking to its keeper, or a dismissible prompt on entering. | M |
 

@@ -34,7 +34,7 @@ import { ITEM } from '../actors/items/defs';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { findPath, OPENABLE, walkable, type PathMap, type Step } from './paths';
 import { LOUD, Tracks, heardLevel, hearingThreshold, takesTracks, type Noise, type NoiseKind } from './senses';
-import { Opinions } from './opinions';
+import { FEAR, Opinions } from './opinions';
 import type { FolkFight, Plight } from './folk-fight';
 import { cheb } from '../util';
 
@@ -268,8 +268,10 @@ export class Population {
         continue;
       }
       const nr = this.admit(p, g);
-      // Placed where the plan has them, unless that is in sight (then they come in, out of sight).
-      if (p.at && !this.inSight(g, p.at) && this.free(g, p.at)) this.place(nr, p.at);
+      // Placed where the plan has them, unless that is in sight (then they come in, out of sight);
+      // one frightened of the wanderer is at home, if they have one.
+      const at = this.afraid(nr, g.time) ? (p.homeId.startsWith('street') ? null : p.home) : p.at;
+      if (at && !this.inSight(g, at) && this.free(g, at)) this.place(nr, at);
     }
     for (const [id, r] of this.byId) {
       // Those in a fight, down or bound stay while the wanderer is about.
@@ -611,6 +613,15 @@ export class Population {
     this.drop(r);
   }
 
+  /**
+   * Frightened of the wanderer lately (world/opinions.ts, FEAR): they keep away, home or out of the
+   * bubble, while it lasts. Robbers and the watch are not frightened off.
+   */
+  afraid(r: Resident, t: number): boolean {
+    if (r.p.template === 'bandit' || r.p.template === 'guard') return false;
+    return FEAR.some(([why, s]) => this.opinions.recent(r.p.id, why, t, s) > 0);
+  }
+
   /** The block of a person's plan at a game time, and its place (the rain sends them home from out of doors). */
   private goalOf(r: Resident, T: number): { stop: PlanStop; goal: Spot | null } {
     const p = r.p;
@@ -620,6 +631,8 @@ export class Population {
     const stop = blockAt(p.plan, hour) as PlanStop;
     let goal = stop.at;
     if (goal && this.raining && OUTDOOR.has(stop.place)) goal = p.home;
+    // Frightened of the wanderer: home behind a door, or away out of the bubble if they have none.
+    if (this.afraid(r, T)) goal = p.homeId.startsWith('street') || !p.home ? null : p.home;
     if (r.gone) goal = null;
     return { stop, goal };
   }

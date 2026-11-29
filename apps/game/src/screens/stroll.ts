@@ -1,8 +1,10 @@
 /**
  * A walk across a town in the city view (docs/backlog.md, I4): the party's marker goes from where
- * it stands to a place, a game minute at a time, while the clock runs. The pace says how many game
- * minutes pass in a second of play; the walk can be stopped or finished at once.
+ * it stands to a place, a game minute at a time, while the clock runs, along the streets where the
+ * plan has them (game/streets.ts), else straight. The pace says how many game minutes pass in a
+ * second of play; the walk can be stopped or finished at once.
  */
+import { along } from '../game/streets';
 
 export interface LonLat {
   lon: number;
@@ -30,6 +32,8 @@ export class Stroll {
     readonly to: LonLat,
     /** Minutes the whole walk takes. */
     readonly minutes: number,
+    /** The way, along the streets (from the start to the end); none: straight. */
+    readonly path: readonly LonLat[] = [],
   ) {}
 
   /** Walks on by up to `min` minutes; gives the minutes walked. */
@@ -48,9 +52,32 @@ export class Stroll {
     return this.done >= this.minutes;
   }
 
-  /** Where the party is now, on the straight line between the two (the plan has no streets to follow). */
+  /** How far along the walk is (0 to 1). */
+  get share(): number {
+    return this.minutes > 0 ? Math.min(1, this.done / this.minutes) : 1;
+  }
+
+  /** Where the party is now: so far along the streets, or the straight line. */
   get at(): LonLat {
-    const f = this.minutes > 0 ? Math.min(1, this.done / this.minutes) : 1;
+    const f = this.share;
+    if (this.path.length > 1) {
+      const [lon, lat] = along(this.path.map((p) => [p.lon, p.lat] as [number, number]), f);
+      return { lon, lat };
+    }
     return { lon: this.from.lon + (this.to.lon - this.from.lon) * f, lat: this.from.lat + (this.to.lat - this.from.lat) * f };
+  }
+
+  /** The way still to walk, from where the party is (for drawing it). */
+  ahead(): LonLat[] {
+    if (this.path.length < 2) return [this.at, this.to];
+    const pts = this.path.map((p) => [p.lon, p.lat] as [number, number]);
+    let m = 0, total = 0;
+    for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], (pts[i][1] - pts[i - 1][1]) * 1.5);
+    const want = this.share * total, out: LonLat[] = [this.at];
+    for (let i = 1; i < pts.length; i++) {
+      m += Math.hypot(pts[i][0] - pts[i - 1][0], (pts[i][1] - pts[i - 1][1]) * 1.5);
+      if (m > want) out.push(this.path[i]);
+    }
+    return out;
   }
 }

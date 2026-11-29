@@ -28,6 +28,25 @@ export interface DestSite {
 /** Real milliseconds per step at each speed. */
 export const SPEEDS = [{ label: 'Slow', ms: 260 }, { label: 'Steady', ms: 90 }, { label: 'Fast', ms: 25 }];
 
+/** The journey ahead at a glance (Travel.outlook). */
+export interface Outlook {
+  /** How far and how long (game seconds) this leg is, and when it ends (game time). */
+  km: number;
+  seconds: number;
+  arrives: number;
+  /** Stopping at dusk on the way: how far short of the end (km); null if it does not. */
+  duskShortKm: number | null;
+  /** Going on through dusk, arriving in the dark. */
+  dark: boolean;
+  /** Rivers waded, and rivers to swim or raft across. */
+  fords: number;
+  swims: number;
+  /** The share of the way on roads, tracks and streets. */
+  roadShare: number;
+  /** Only the first leg of a longer journey. */
+  partial: boolean;
+}
+
 /** Something that happened on the way, and whether it stops travel. */
 export interface TravelEvent {
   text: string;
@@ -127,6 +146,33 @@ export class Travel {
     let m = 0;
     for (let k = this.i; k < this.steps.length; k++) m += this.steps[k].min;
     return m;
+  }
+
+  /**
+   * The journey ahead at a glance (from play, 28 November 2026): how far and how long (by the load
+   * carried, as walking it will take), when the party arrives, whether it stops at dusk on the way
+   * (and how far short), and the rivers to ford or cross. Null with no route.
+   */
+  outlook(): Outlook | null {
+    if (!this.steps.length || this.i >= this.steps.length) return null;
+    const g = this.game, slow = g.loadSlow();
+    let t = g.time, duskAt: number | null = null, fords = 0, swims = 0, road = 0;
+    const n = this.steps.length - this.i;
+    for (let k = this.i; k < this.steps.length; k++) {
+      const st = this.steps[k], before = t;
+      t += st.min * 60 * slow;
+      if (st.ford) fords++;
+      if (st.swim) swims++;
+      if (st.way === 'road' || st.way === 'track' || st.way === 'street') road++;
+      const hb = (before % 86400) / 3600;
+      if (duskAt === null && hb < DUSK_HOUR && ((t % 86400) / 3600 >= DUSK_HOUR || Math.floor(t / 86400) > Math.floor(before / 86400))) duskAt = k;
+    }
+    const hour = (t % 86400) / 3600;
+    return {
+      km: (n * CHUNK * TILE_M) / 1000, seconds: t - g.time, arrives: t,
+      duskShortKm: this.stopAtDusk && duskAt !== null ? ((this.steps.length - duskAt - 1) * CHUNK * TILE_M) / 1000 : null,
+      dark: !this.stopAtDusk && (hour >= DUSK_HOUR || hour < 5), fords, swims, roadShare: road / n, partial: this.partial,
+    };
   }
 
   /** What the ground is like where the party is. */

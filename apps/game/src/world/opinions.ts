@@ -32,6 +32,18 @@ export interface OpinionData {
 /** The things a person keeps to themselves until asked, and willing to tell. */
 export type Told = 'name' | 'trade' | 'traits' | 'family' | 'history' | 'opinions';
 
+/**
+ * What frightens a person of the wanderer, and for how long (game seconds; from play, 29 November
+ * 2026): attacked or robbed by them, seeing them kill or strike someone, hearing a killing close by.
+ * While afraid, a person keeps away: home, or out of the bubble (world/population.ts, afraid), and
+ * backs off if the wanderer comes near (world/strife.ts). Read from the causes of their opinion,
+ * so it outlasts the bubble and is saved.
+ */
+export const FEAR: readonly [string, number][] = [
+  ['attacked me', 12 * 3600], ['robbed me', 12 * 3600], ['saw you commit murder', 12 * 3600],
+  ['saw you commit assault', 3 * 3600], ['heard a killing', 2 * 3600],
+];
+
 /** A cause smaller than this is let go. */
 const FADED = 0.25;
 
