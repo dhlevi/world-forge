@@ -132,6 +132,33 @@ export interface TiePlaced {
  * A group of animals about the wanderer (worker/fauna.ts): a species (core local/fauna.ts), its
  * members' tiles (on the ground), its home range, and water near it to drink at.
  */
+/** The kinds of knowledge (actors/data/skills.ts, KNOWLEDGE): of a realm's history and law, a faith, a land's nature. */
+export type LoreKind = 'history' | 'law' | 'theology' | 'nature';
+
+/**
+ * A section of what the lore says (worker/lore.ts): paragraphs, rows of a name and its words, or a
+ * list; shown once the wanderer's knowledge reaches `need`. A chronicle shows more rows the more
+ * is known.
+ */
+export interface LoreSection {
+  title: string;
+  need: number;
+  paras?: string[];
+  rows?: [string, string][];
+  list?: string[];
+  chronicle?: boolean;
+}
+
+/** What the world's lore says of a realm, a faith or a land, for the lore window. */
+export interface LoreDoc {
+  kind: LoreKind;
+  of: string;
+  title: string;
+  /** The realm's ruling people (an index into CULTURES), for its law's harshness. */
+  culture?: number;
+  sections: LoreSection[];
+}
+
 /**
  * A numbered place of a cave, dungeon, grove or cavern about the wanderer, on the level asked
  * (null: the surface; core local/under.ts `PlacedRoom`), with the place it is part of: for the
@@ -330,6 +357,8 @@ export interface SiteInfo {
   culture?: string;
   /** Its people's culture (an index into CULTURES): the language its notices are written in. */
   cultureIndex?: number;
+  /** Other tongues heard there (indices into CULTURES): those of the peoples of the towns about, nearest first (language lessons, actors/learning.ts). */
+  tongues?: number[];
   /** Where its notice boards stand. */
   boards?: { lon: number; lat: number }[];
   quarters: { name: string; lon: number; lat: number }[];
@@ -386,7 +415,8 @@ export type ToWorker =
   | { type: 'people'; id: number; x: number; y: number; time: number; rise: number; set: number; ambush?: [number, number] }
   /** The animals about a tile in the week of a time (worker/fauna.ts). */
   | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean; z?: number }
-  | { type: 'rooms'; id: number; x: number; y: number; z: number | null };
+  | { type: 'rooms'; id: number; x: number; y: number; z: number | null }
+  | { type: 'lore'; id: number; kind: LoreKind; of: string; near?: { lon: number; lat: number } };
 
 export type FromWorker =
   | { type: 'progress'; stage: string; pct: number }
@@ -403,6 +433,7 @@ export type FromWorker =
   | { type: 'people'; id: number; people: PlacedPerson[]; radius: number }
   | { type: 'animals'; id: number; groups: AnimalGroup[]; radius: number }
   | { type: 'rooms'; id: number; rooms: PlaceRoom[] }
+  | { type: 'lore'; id: number; doc: LoreDoc | null }
   | { type: 'game'; id: number; species: { id: string; density: number }[] }
   | { type: 'ties'; id: number; placed: TiePlaced[] }
   | { type: 'sites'; id: number; sites: LocalSite[] }

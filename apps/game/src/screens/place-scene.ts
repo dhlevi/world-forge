@@ -12,7 +12,7 @@ import { Inventory } from '../actors/items/inventory';
 import { Needs } from '../actors/needs';
 import { check, DC, type Grade } from '../actors/checks';
 import { defOf, itemName, type Item } from '../actors/items/item';
-import { taughtAt } from '../actors/learning';
+import { languagesTaughtAt, taughtAt } from '../actors/learning';
 import type { Screen } from '../engine/screens';
 import { tidy } from '../game/grooming';
 import { BOARD_KINDS, HANDOVER_KINDS } from '../game/quests';
@@ -142,7 +142,7 @@ export class PlaceScene {
       const ins = this.instrument();
       out.push({ id: 'busk', label: ins ? `Play your ${itemName(ins)} for coin (an hour)` : 'Play for coin (you have no instrument)', disabled: ins ? undefined : 'You carry no instrument.' });
     }
-    if (taughtAt(p.kind, p.role).length) out.push({ id: 'lessons', label: 'Seek someone to teach you' });
+    if (taughtAt(p.kind, p.role).length || languagesTaughtAt(p.kind, p.role, this.h.site.tier, this.h.site.cultureIndex, this.h.site.tongues).length) out.push({ id: 'lessons', label: 'Seek someone to teach you' });
     // Finding people: asking where they live, and calling at a home known of.
     if (p.kind === 'inn' || p.kind === 'tavern' || p.kind === 'market') {
       for (const x of this.play.session.whereabouts.soughtIn(this.h.site.id).slice(0, 4)) out.push({ id: `ask:${x.id}`, label: `Ask after ${x.given} (${x.why})` });
@@ -153,7 +153,7 @@ export class PlaceScene {
     }
     // Work: the town's notice board, work to hand in here, and a letter carried to this town.
     const quests = this.play.session.quests;
-    if (this.boardAt(p)) out.push({ id: 'notices', label: 'Read the notice board', disabled: this.play.player?.get(Skills)?.literate() ? undefined : 'You cannot read.' });
+    if (this.boardAt(p)) out.push({ id: 'notices', label: 'Look at the notice board' });
     for (const o of quests.optionsFor({ placeId: p.id, siteId: this.h.site.id, handover: HANDOVER_KINDS.has(p.kind) })) out.push({ id: o.id, label: o.label, disabled: o.why ?? undefined });
     out.push({ id: 'look', label: 'Look around' });
     if (this.h.walkIn) out.push({ id: 'walk', label: 'Walk in (the local map)' });

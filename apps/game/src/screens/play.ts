@@ -21,6 +21,9 @@ import { InventoryScreen } from './inventory';
 import { HealthScreen } from './health';
 import { GroomScreen } from './groom';
 import { PersonScreen } from './person';
+import { LanguageScreen, LoreScreen } from './lore';
+import { Skills } from '../actors/components';
+import type { LoreDoc, LoreKind } from '../worker/protocol';
 import { JournalScreen } from './journal';
 import { NoticesScreen } from './notices';
 import type { PersonCard } from '../game/person-card';
@@ -278,7 +281,8 @@ export class PlayScreen extends Screen {
   }
 
   showSheet(): void {
-    if (this.player) this.manager?.push(new SheetScreen(this.player, () => this.app.bus.now, (card) => this.showPerson(card), () => this.session.law.places(this.session.game.time)));
+    const [lon, lat] = this.session.travel.party();
+    if (this.player) this.manager?.push(new SheetScreen(this.player, () => this.app.bus.now, (card) => this.showPerson(card), () => this.session.law.places(this.session.game.time), (kind, of) => this.app.worker.requestLore(kind, of, { lon, lat })));
   }
 
   showKeys(): void {
@@ -324,18 +328,44 @@ export class KeysScreen extends Screen {
 export class SheetScreen extends Screen {
   readonly view = SheetView;
   popup = true;
-  readonly state = reactive({ tab: 'life' as 'life' | 'skills' | 'gear' });
+  readonly state = reactive({ tab: 'life' as 'life' | 'skills' | 'gear', pick: -1 });
   /** `openPerson`: shows the card of one of the people of their life. */
   /** `places`: the settlements' regard for the wanderer, and where they are wanted (world/law.ts). */
-  constructor(readonly actor: Actor, readonly now: () => number, readonly openPerson: (card: PersonCard) => void = () => {}, readonly places: () => ReturnType<Law['places']> = () => []) {
+  /** `askLore`: what the world's lore says of a realm, a faith or a land (worker/lore.ts), for the lore window. */
+  constructor(readonly actor: Actor, readonly now: () => number, readonly openPerson: (card: PersonCard) => void = () => {}, readonly places: () => ReturnType<Law['places']> = () => [], readonly askLore: (kind: LoreKind, of: string) => Promise<LoreDoc | null> = async () => null) {
     super();
+  }
+
+  /** Opens what the wanderer knows of a language (screens/lore.ts). */
+  openLanguage(culture: number, speak: number, read: number): void {
+    this.manager?.push(new LanguageScreen(culture, speak, read));
+  }
+
+  /** Opens what the wanderer knows of a realm, a faith or a land. */
+  openLore(kind: LoreKind, of: string, level: number): void {
+    this.manager?.push(new LoreScreen(kind, of, level, () => this.askLore(kind, of)));
   }
   key(e: KeyboardEvent): boolean {
     if (e.code === 'Escape' || e.key === '@') this.close();
     else if (e.code === 'Digit1') this.state.tab = 'life';
     else if (e.code === 'Digit2') this.state.tab = 'skills';
     else if (e.code === 'Digit3') this.state.tab = 'gear';
+    else if (this.state.tab === 'skills' && (e.code === 'ArrowDown' || e.code === 'ArrowUp')) {
+      // The languages and knowledge, picked in turn with the arrows and opened with Enter.
+      const n = this.lore().length;
+      const down = e.code === 'ArrowDown';
+      if (n) this.state.pick = this.state.pick < 0 ? (down ? 0 : n - 1) : (this.state.pick + (down ? 1 : n - 1)) % n;
+    } else if (this.state.tab === 'skills' && e.code === 'Enter' && this.state.pick >= 0) this.lore()[this.state.pick]?.open();
     else return false;
     return true;
+  }
+
+  /** The languages and knowledge the sheet lists, in order, each with what opens it. */
+  lore(): { id: string; open: () => void }[] {
+    const sk = this.actor.get(Skills)?.d;
+    return [
+      ...Object.entries(sk?.languages ?? {}).map(([k, l]) => ({ id: `lang:${k}`, open: () => this.openLanguage(Number(k), l.speak, l.read) })),
+      ...Object.values(sk?.knowledge ?? {}).map((k) => ({ id: `know:${k.kind}:${k.of}`, open: () => this.openLore(k.kind, k.of, k.level) })),
+    ];
   }
 }

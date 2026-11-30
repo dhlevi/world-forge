@@ -465,9 +465,15 @@ async function main(): Promise<void> {
   langs['999'] = { name: 'Other', speak: 100, read: 80 };
   langs[String(ci)] = { name: CULTURES[ci].name, speak: 100, read: 0 };
   ok(written(notice, ci, skills).reading === 'none', 'one who reads another language, and speaks this one, cannot read it');
-  langs[String(ci)].read = 15;
+  langs[String(ci)] = { name: CULTURES[ci].name, speak: 0, read: 15 };
   const w1 = written(notice, ci, skills);
-  ok(w1.reading === 'some' && !!w1.read && w1.read !== notice, `one who reads a little makes out some words: "${w1.read}"`);
+  ok(w1.reading === 'letters' && w1.read === w1.said && w1.understood === 0, `one who knows its letters sounds them out: "${w1.read?.slice(0, 50)}..."`);
+  langs[String(ci)].speak = 60;
+  const w1b = written(notice, ci, skills);
+  ok(w1b.reading === 'letters' && w1b.understood > 0.3 && w1b.read !== w1.read, `and knows some of the words from hearing them spoken: "${w1b.read?.slice(0, 60)}..."`);
+  langs[String(ci)] = { name: CULTURES[ci].name, speak: 0, read: 30 };
+  const w2 = written(notice, ci, skills), w3 = (langs[String(ci)].read = 50, written(notice, ci, skills));
+  ok(w2.reading === 'some' && w2.understood > 0 && w3.understood > w2.understood && w2.read !== notice, `one who reads it understands some words in English, more as they read better (${Math.round(w2.understood * 100)} then ${Math.round(w3.understood * 100)} in 100): "${w2.read?.slice(0, 60)}..."`);
   langs[String(ci)].read = 75;
   ok(written(notice, ci, skills).read === notice, 'one who reads it well reads it all');
   // A board on the ground beside the wanderer, in the town (its plan from the worker).
@@ -485,7 +491,7 @@ async function main(): Promise<void> {
   await s.field.act('notices', bx, by);
   ok((opened as Site | null)?.id === 'c1', 'reading it opens the notices of the town');
   for (const k of Object.keys(langs)) delete langs[k];
-  ok(s.field.actions(bx, by).find((a) => a.id === 'notices')?.why === 'You cannot read.', 'one who cannot read cannot use the board, though they speak');
+  ok(!s.field.actions(bx, by).find((a) => a.id === 'notices')?.why, 'one who cannot read can still look at the board');
   Object.assign(langs, saved0);
 
   // ---- Kept in a save, and an old quest brought forward ----

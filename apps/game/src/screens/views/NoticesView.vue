@@ -19,8 +19,7 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
       <span class="grow" />
       <button @click="screen.close()">Close (Esc)</button>
     </header>
-    <p v-if="!screen.literate" class="dim">Notices are pinned to the board, but you cannot read: the marks on them mean nothing to you.</p>
-    <p v-else-if="reading" class="dim">You look over the notices...</p>
+    <p v-if="reading" class="dim">You look over the notices...</p>
     <p v-else-if="!notices.length" class="dim">Nothing is posted but old, torn notices.</p>
     <div v-for="(q, i) in notices" :key="q.id" class="notice">
       <div class="written" :title="screen.writing(q).text.tongue ? `Written in ${screen.writing(q).text.tongue}` : ''">
@@ -35,16 +34,24 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
           <p>{{ q.text }}</p>
           <div class="dim">Posted by {{ whoOf(q.giver) }}. Pays {{ q.reward.copper }} copper.</div>
         </template>
+        <template v-else-if="screen.writing(q).text.reading === 'some'">
+          <div class="title mixed">{{ screen.writing(q).title.read }}</div>
+          <p class="mixed">{{ screen.writing(q).text.read }}</p>
+          <div class="dim">You follow about {{ Math.round(screen.writing(q).text.understood * 10) }} words in 10. Posted by {{ whoOf(q.giver) }}; you can make out the sum: {{ q.reward.copper }} copper.</div>
+        </template>
         <template v-else>
-          <p class="some">You make out: "{{ screen.writing(q).text.read }}"</p>
-          <div class="dim">Posted by {{ whoOf(q.giver) }}. You can make out the sum: {{ q.reward.copper }} copper.</div>
+          <p class="sounded">{{ screen.writing(q).text.read }}</p>
+          <div class="dim">You sound out the letters{{ screen.writing(q).text.understood > 0 ? `, and know ${Math.round(screen.writing(q).text.understood * 10)} words in 10 of it from hearing them spoken` : '' }}; you make out a sum: {{ q.reward.copper }} copper.</div>
         </template>
       </template>
       <div class="row">
         <span v-if="screen.why(q)" class="dim">{{ screen.why(q) }}</span>
         <span class="grow" />
-        <button v-if="!ui.shown[q.id]" :disabled="!!screen.why(q)" @click="screen.read(q)"><kbd v-if="i < 9">{{ i + 1 }}</kbd> Read it<template v-if="screen.writing(q).text.tongue"> ({{ screen.writing(q).text.tongue }})</template></button>
-        <button v-else-if="q.state === 'offered'" @click="screen.take(q)"><kbd v-if="i < 9">{{ i + 1 }}</kbd> Take it up</button>
+        <button v-if="!ui.shown[q.id]" :disabled="!!screen.why(q)" @click="screen.read(q)"><kbd v-if="i < 9">{{ i + 1 }}</kbd> {{ screen.writing(q).text.reading === 'letters' ? 'Sound it out' : 'Read it' }}<template v-if="screen.writing(q).text.tongue"> ({{ screen.writing(q).text.tongue }})</template></button>
+        <template v-else-if="q.state === 'offered'">
+          <span v-if="screen.whyNotTake(q)" class="dim">{{ screen.whyNotTake(q) }}</span>
+          <button :disabled="!!screen.whyNotTake(q)" @click="screen.take(q)"><kbd v-if="i < 9">{{ i + 1 }}</kbd> Take it up</button>
+        </template>
         <span v-else class="dim">{{ STATE[q.state] }}</span>
       </div>
     </div>
@@ -60,6 +67,7 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
 .written { background: #e8dcc0; border-radius: 3px; padding: 6px 8px; margin-bottom: 4px; overflow-x: auto; }
 .script :deep(svg) { max-width: 100%; height: auto; }
 .title { font-weight: bold; }
-.some { font-style: italic; }
+.mixed { font-style: italic; }
+.sounded { font-style: italic; color: var(--dim); }
 .said { color: var(--accent); }
 </style>

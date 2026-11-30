@@ -1,9 +1,11 @@
 /**
  * A notice board (docs/design/quests.md; game/quests.ts): the town's own troubles posted for anyone
- * to take up, the same through a week, standing in the square by the well or fountain. Each notice
- * is written in the town's language and script (game/writing.ts): one who reads it well reads it
- * all, one who reads a little makes out some words, and others see only the letters. A notice must
- * be read (at least in part) to be taken up; one who cannot read at all makes nothing of the board.
+ * to take up, the same through a week, standing in the square by the well or fountain. Anyone can
+ * look at it; each notice is written in the town's language and script (game/writing.ts), and what
+ * is made of it goes by how well that language is read: under 10, only the letters; 10 to 24, the
+ * letters sounded out (with the words known from speaking it); 25 and over, read, with the words
+ * understood in English among the rest; 60 and over, all of it. A notice is taken up once it is
+ * read, or sounded out by one who speaks the language well enough to follow most of it.
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
@@ -55,11 +57,18 @@ export class NoticesScreen extends Screen {
     return w;
   }
 
-  /** Why a notice cannot be read, if it cannot. */
+  /** Why a notice cannot be read (or sounded out), if it cannot. */
   why(q: Quest): string | null {
-    if (!this.literate) return 'You cannot read.';
     const w = this.writing(q).text;
-    return w.reading === 'none' ? `It is written in ${w.tongue ?? 'a tongue you do not know'}, which you cannot read.` : null;
+    if (w.reading !== 'none') return null;
+    return !this.literate && !w.tongue ? 'You cannot read.' : `It is written in ${w.tongue ?? 'a tongue you do not know'}, and you do not know its letters.`;
+  }
+
+  /** Why a notice read cannot be taken up, if it cannot: too little of it was understood. */
+  whyNotTake(q: Quest): string | null {
+    const w = this.writing(q).text;
+    if (w.reading === 'all' || w.reading === 'some') return null;
+    return w.reading === 'letters' && w.understood >= 0.6 ? null : 'You can sound out its letters, but not follow what it says.';
   }
 
   enter(): void {
@@ -76,7 +85,7 @@ export class NoticesScreen extends Screen {
   }
 
   take(q: Quest): void {
-    if (!this.state.shown[q.id] || this.why(q)) return;
+    if (!this.state.shown[q.id] || this.why(q) || this.whyNotTake(q)) return;
     this.state.said = this.play.session.quests.take(q);
     this.play.say(this.state.said);
     this.state.version++;

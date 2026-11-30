@@ -1,18 +1,26 @@
 /**
- * Things written (from play, 27 November 2026; docs/design/quests.md, notice boards): words written
- * in a people's language and in its script (core lang/script.ts), and what the wanderer makes of
- * them. Reading it (25 and over in that language: a plain notice needs no scholar), they read it
- * all; a little (10 to 24), the words they know; less, nothing but the letters. One who cannot read
- * at all (no language read at 20) makes nothing of any writing. Reading teaches a little.
+ * Things written (from play, 27 and 30 November 2026; docs/design/quests.md, notice boards): words
+ * written in a people's language and in its script (core lang/script.ts), and what the wanderer
+ * makes of them, by how well they read that language:
+ *
+ * - **Under 10:** only the letters, drawn in the script.
+ * - **10 to 24:** the letters sounded out: the words as the language spells them, and of those the
+ *   wanderer knows from speaking it, what they mean.
+ * - **25 to 59:** read, the words they understand in English among the rest in the language, more
+ *   of them as they come to read it better (or speak it better).
+ * - **60 and over:** read in full.
+ *
+ * Reading teaches a little.
  */
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { translateText, joinTokens } from '@worldforge/core/lang/translate';
 import { scriptOf, textSvg } from '@worldforge/core/lang/script';
 import type { Skills } from '../actors/components';
-import { caughtWords } from '../world/speech';
+import { hashString } from '@worldforge/core/gen/rng';
+import type { Token } from '@worldforge/core/lang/language';
 
-/** Reading well enough to read it all, and enough to make out some. */
-export const READ_FLUENT = 25, READ_SOME = 10;
+/** Reading well enough to read it all, to read it (understanding some), and to sound out its letters. */
+export const READ_FLUENT = 60, READ_SOME = 25, READ_LETTERS = 10;
 
 export interface Written {
   /** The language's name ("Varskish"), or null if it has none (then it is read as plain words). */
@@ -22,29 +30,63 @@ export interface Written {
   svg: string;
   /** How well the wanderer reads that language (0 to 100). */
   level: number;
-  /** What they make of it: all of it, some words, or nothing. */
-  reading: 'all' | 'some' | 'none';
-  /** The words they read (the text, or the words they know), if any. */
+  /**
+   * What they make of it: all of it; some, the words they understand in English among the rest; the
+   * letters sounded out (as the language spells them, with what they know from speech); or nothing.
+   */
+  reading: 'all' | 'some' | 'letters' | 'none';
+  /** The words they read (the text, or the words they know, in English and in the language), if any. */
   read: string | null;
+  /** How many of its words they understand (0 to 1). */
+  understood: number;
 }
 
 /** Writing in a people's language (an index into CULTURES), and what the wanderer makes of it. */
 export function written(text: string, culture: number | null | undefined, sk: Skills | undefined, o: { size?: number; maxWidth?: number } = {}): Written {
   const c = culture ?? null, L = c !== null ? CULTURES[c]?.language : null;
   const literate = !!sk?.literate();
-  if (!L || c === null) return { tongue: null, said: text, svg: '', level: literate ? 100 : 0, reading: literate ? 'all' : 'none', read: literate ? text : null };
+  if (!L || c === null) return { tongue: null, said: text, svg: '', level: literate ? 100 : 0, reading: literate ? 'all' : 'none', read: literate ? text : null, understood: literate ? 1 : 0 };
   const tokens = translateText(L, text);
   const said = joinTokens(tokens);
   const svg = textSvg(scriptOf(L), said, { size: o.size ?? 22, maxWidth: o.maxWidth ?? 520 });
-  const level = literate ? sk?.d.languages[String(c)]?.read ?? 0 : 0;
-  const reading = level >= READ_FLUENT ? 'all' : level >= READ_SOME ? 'some' : 'none';
-  return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read: reading === 'all' ? text : reading === 'some' ? caughtWords(tokens, c, level) : null };
+  const lang = sk?.d.languages[String(c)];
+  const level = lang?.read ?? 0;
+  const reading = level >= READ_FLUENT ? 'all' : level >= READ_SOME ? 'some' : level >= READ_LETTERS ? 'letters' : 'none';
+  if (reading === 'all') return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read: text, understood: 1 };
+  if (reading === 'none') return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read: null, understood: 0 };
+  // Sounded out (letters): the words known from speech; read (some): those, or those come to by reading.
+  const known = reading === 'letters' ? lang?.speak ?? 0 : Math.max(level, lang?.speak ?? 0);
+  const mixed = mixedWords(tokens, c, known);
+  return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read: mixed.text, understood: mixed.share };
+}
+
+/**
+ * The words of a text as the wanderer makes them out: those they understand in English (the
+ * same words each time, more the better they know the language), the rest as the language has
+ * them. Marks of grammar (PL, PST) are left out of the English.
+ */
+export function mixedWords(tokens: Token[], culture: number, known: number): { text: string; share: number } {
+  const out: Token[] = [];
+  let words = 0, got = 0;
+  for (const t of tokens) {
+    if (t.punct || !t.gloss) {
+      out.push(t);
+      continue;
+    }
+    words++;
+    const sense = t.gloss.split(/[-.]/)[0].replace(/_/g, ' ');
+    const grammar = /^[^a-z]*[A-Z][^a-z]*$/.test(sense);
+    const knows = !grammar && (known >= 95 || hashString(`${culture}#${sense}`) % 100 < known * 1.4);
+    if (knows) got++;
+    out.push(knows ? { ...t, form: sense } : t);
+  }
+  return { text: joinTokens(out), share: words ? got / words : 0 };
 }
 
 /** Reading a thing in a language teaches a little more of it (as hearing it does for speech). */
 export function readIn(sk: Skills | undefined, culture: number | null | undefined): void {
   if (!sk || culture === null || culture === undefined || !CULTURES[culture]) return;
   const cur = sk.d.languages[String(culture)];
-  if (!cur || cur.read < READ_SOME || cur.read >= 90) return;
+  if (!cur || cur.read < READ_LETTERS || cur.read >= 90) return;
   sk.language(String(culture), cur.name, cur.speak, cur.read + 0.05);
 }

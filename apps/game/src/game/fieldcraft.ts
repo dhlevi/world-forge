@@ -20,7 +20,7 @@ import { check, DC, type Grade } from '../actors/checks';
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { Needs } from '../actors/needs';
-import { Skills, Traits } from '../actors/components';
+import { Traits } from '../actors/components';
 import { defOf, itemName, makeItem, type Item } from '../actors/items/item';
 import { findPath } from '../world/paths';
 import { CAMP_R, campable, rateSite, townAt, type CampData } from './camp';
@@ -151,7 +151,7 @@ export class Fieldcraft {
     if (outdoors && !gd.water && g.map.passable(x, y)) out.push({ id: 'snare', label: s.snares.at(x, y) ? 'Take up the snare' : 'Set a snare here (Trapping)', why: s.snares.at(x, y) || this.inv?.d.items.some((i) => i.def === 'snares') ? null : 'You have no snare wire.' });
     if (on === 'notice_board') {
       const site = s.settlementSite();
-      out.push({ id: 'notices', label: 'Read the notice board', why: !s.player?.get(Skills)?.literate() ? 'You cannot read.' : !site ? 'You are still looking it over. Try again in a moment.' : null });
+      out.push({ id: 'notices', label: 'Look at the notice board', why: !site ? 'You are still looking it over. Try again in a moment.' : null });
     }
     if (gd?.water || on === 'well' || on === 'fountain') {
       out.push({ id: 'drink', label: 'Drink, and fill your waterskins' });

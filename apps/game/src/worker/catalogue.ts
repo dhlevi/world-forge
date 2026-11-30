@@ -28,6 +28,27 @@ export function cultureOf(w: GeneratedWorld, s: { lon: number; lat: number; cult
   return c >= 0 ? c : undefined;
 }
 
+/**
+ * The tongues heard in a settlement besides its own: those of the peoples of the towns and cities
+ * within about 600 km, nearest first, at most four (for language lessons; actors/learning.ts).
+ */
+export function tonguesNear(w: GeneratedWorld, s: { lon: number; lat: number }, own: number | undefined): number[] {
+  const cos = Math.cos((s.lat * Math.PI) / 180);
+  const near = w.settlements
+    .filter((x) => x.tier === 'city' || x.tier === 'town')
+    .map((x) => ({ x, d: Math.hypot((x.lon - s.lon) * cos, x.lat - s.lat) }))
+    .filter((t) => t.d < 5.5)
+    .sort((a, b) => a.d - b.d);
+  const out: number[] = [];
+  for (const { x } of near) {
+    const c = cultureOf(w, x);
+    if (c === undefined || c === own || out.includes(c) || !CULTURES[c]?.language) continue;
+    out.push(c);
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+
 let catalogueCache: Catalogue | null = null;
 
 export function resetCatalogue(): void {

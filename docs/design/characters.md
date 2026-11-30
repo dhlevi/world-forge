@@ -402,6 +402,73 @@ Traits move far more slowly than skills, so that a season's labour shows, a week
   native tongue needs no note. Hearing a language teaches a little of it.
 - **Literacy** is separate, one script at a time; many people cannot read at all.
 
+### The lore windows, as built (30 November 2026)
+
+On the character sheet's second tab, each language and each kind of knowledge opens a window of
+what the wanderer knows of it (`screens/lore.ts`), as the atlas tells it, but only as far as they
+know it. Parts not yet known are named, with the level they need.
+
+- **A language** (`views/LanguageView.vue`; core `lang/describe.ts`, `lang/script.ts`):
+  - **Speaking** opens most of it:
+    - its people and their name for themselves (10);
+    - the everyday words, more of them the better it is spoken, with a search (10);
+    - numbers (15);
+    - spelling and how questions are asked (20);
+    - pronouns (25);
+    - counting (30);
+    - grammar (35);
+    - examples word by word (50);
+    - its sound changes (60).
+  - **Reading** opens the script: letters (10), numerals (20), marks (25), words written (30) and
+    sigils (45).
+  - **The translator** puts English into it from 10. Words not yet known are left as gaps (the
+    same words that speech leaves uncaught), and the translation is written in the script once it
+    is whole and the script is read at 25.
+- **History, law, theology and nature** (`views/LoreView.vue`; the worker's `worker/lore.ts`, from
+  the same core lore as the atlas). Each section has the knowledge it needs.
+  - **History of a realm:** its overview (0), arms (10), ruler (15), people (20), line of rulers
+    (25), houses (30), chronicle (35, more years the more is known), friends and foes (40), wars
+    (45), wealth and arms (50), claims (60).
+  - **Law of a realm:** who makes it (0), the punishments by its people's harshness (10), the lords
+    (20), the faith and the law (30), claims (55).
+  - **A faith:** what it is (0), gods (10), doctrine (15), tenets (20), the creation (25), the
+    afterlife and scripture (30), stories of the gods and holy places (35), legends (40 on), sects
+    (45), the line of its heads (50), the end of the world (55).
+  - **The nature of a land:** the land (0), common beasts (5), common plants (15), the less common
+    (25), rarer plants (35), the seldom seen (45), the creatures of tales (60).
+
+The sheet's stamina and needs are now one **Condition** panel of bars, each with a word and a short
+note: body and mind, food, water, rest, warmth (a scale either side of comfortable), cleanliness,
+and pace when slowed. The exact numbers show on hover.
+
+### Reading what is written, and learning languages (30 November 2026)
+
+**Reading a notice** (`game/writing.ts`; quests.md, notice boards) goes by how well its language
+is read. Anyone can look at a board.
+
+- **Under 10:** only the letters, in the script.
+- **10 to 24:** the letters sounded out, as the language spells its words. Words known from
+  speaking it are understood in English among them.
+- **25 to 59:** read, with the words understood in English among the rest, more of them as reading
+  (or speaking) improves.
+- **60 and over:** read in full.
+
+A notice is taken up once it is read, or once it is sounded out by one who follows six words in ten
+of it.
+
+**Language lessons** (`actors/learning.ts`, `languagesTaughtAt` and `languageLesson`;
+`screens/lessons.ts`) are taught where a place's lessons are, an hour at a time for a fee:
+
+- **Its own letters:** temples, colleges, universities and libraries, in every town and city.
+- **In a city, the tongues heard there:** those of the peoples of the towns within about 600 km,
+  nearest first, at most four (the worker's `tonguesNear`, sent with the site as `tongues`).
+  - Colleges, universities and libraries teach three of them, spoken and written.
+  - Counting-houses, markets and docks teach two, spoken.
+  - Inns teach one, spoken.
+- **How far:** lessons take speaking or reading up to the teacher's limit (at most 50), faster from
+  nothing and slower near it. Reading runs no more than 25 past speaking. Beyond the limit, use
+  teaches: hearing it spoken and reading it.
+
 ## Carrying and inventory
 
 **Decided.** A realistic inventory, limited by what a person can carry and by what each

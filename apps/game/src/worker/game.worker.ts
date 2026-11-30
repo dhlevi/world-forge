@@ -12,13 +12,14 @@ import { CULTURES } from '@worldforge/core/names/cultures';
 import { personName } from '@worldforge/core/lore/names';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import type { FromWorker, StartSite, ToWorker, LocalSite, TravelArea } from './protocol';
-import { catalogue, cultureOf, regionAt, resetCatalogue } from './catalogue';
+import { catalogue, cultureOf, regionAt, resetCatalogue, tonguesNear } from './catalogue';
 import { bubbleAt, forgetPeople, peopleIn } from './people';
 import { banditry, banditsIn } from './bandits';
 import { delveFolkIn } from './delve';
 import { streetFolkIn } from './streets';
 import { bandCell } from '../rules/bands';
 import { animalsIn, gameAt, monstersBelow, roomsAbout } from './fauna';
+import { loreDoc } from './lore';
 import { seaOf } from './water';
 import { forgetTies, placeTies } from './ties';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
@@ -148,6 +149,9 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       if (!world || !local) throw new Error('No game started.');
       const radius = bubbleAt(local, m.x, m.y);
       post({ type: 'animals', id: m.id, groups: m.z !== undefined ? monstersBelow(world, local, m.x, m.y, m.z, m.time) : animalsIn(world, local, m.x, m.y, radius, m.time, m.winter), radius });
+    } else if (m.type === 'lore') {
+      if (!world) throw new Error('No world yet.');
+      post({ type: 'lore', id: m.id, doc: loreDoc(world, m.kind, m.of, m.near) });
     } else if (m.type === 'rooms') {
       if (!world || !local) throw new Error('No game started.');
       post({ type: 'rooms', id: m.id, rooms: roomsAbout(local, m.x, m.y, m.z) });
@@ -171,7 +175,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       }
       const feats = planOf(local.towns, s);
       const ci = cultureOf(world!, s);
-      post({ type: 'site', id: m.id, site: { ...siteInfo(s, feats), culture: ci !== undefined ? CULTURES[ci]?.name : undefined, cultureIndex: ci, boards: boardsOf(feats), account: townAccount(world!, s), walk: walkGridOf(s, feats), waysDown: waysDownOf(feats) }, gates: gatesOf(s, feats) });
+      post({ type: 'site', id: m.id, site: { ...siteInfo(s, feats), culture: ci !== undefined ? CULTURES[ci]?.name : undefined, cultureIndex: ci, tongues: tonguesNear(world!, s, ci), boards: boardsOf(feats), account: townAccount(world!, s), walk: walkGridOf(s, feats), waysDown: waysDownOf(feats) }, gates: gatesOf(s, feats) });
     } else if (m.type === 'ties') {
       if (!local || !world) throw new Error('No game started.');
       const placed = placeTies(world, local, m.ties);

@@ -82,5 +82,46 @@ export function taughtAt(kind: string, role?: string): string[] {
   return list.filter((id) => SKILL.has(id));
 }
 
+/** A language taught: whose (an index into CULTURES), and speaking it or reading and writing it. */
+export interface LanguageCourse {
+  culture: number;
+  mode: 'speak' | 'read';
+}
+
+/**
+ * The languages a place teaches (from play, 30 November 2026): its own tongue's letters at temples,
+ * colleges, universities and libraries; in a city, the tongues heard there besides (`tongues`, the
+ * peoples about, nearest first) too: spoken and written at the colleges, universities and
+ * libraries, spoken at the counting-houses and markets (traders' tongues), the docks (sailors') and
+ * the inns (travellers'). Towns and villages teach only their own letters.
+ */
+export function languagesTaughtAt(kind: string, role: string | undefined, tier: string, own: number | undefined, tongues: number[] = []): LanguageCourse[] {
+  const k = role ?? kind, city = tier === 'city';
+  const learned = /^(university|college|library)$/.test(k) || /^(university|college|library)$/.test(kind);
+  const out: LanguageCourse[] = [];
+  if (own !== undefined && (learned || k === 'temple' || kind === 'temple')) out.push({ culture: own, mode: 'read' });
+  if (!city) return out;
+  if (learned) for (const c of tongues.slice(0, 3)) out.push({ culture: c, mode: 'speak' }, { culture: c, mode: 'read' });
+  else if (/^(countinghouse|market)$/.test(k)) for (const c of tongues.slice(0, 2)) out.push({ culture: c, mode: 'speak' });
+  else if (k === 'dock') for (const c of tongues.slice(0, 2)) out.push({ culture: c, mode: 'speak' });
+  else if (k === 'inn' && tongues.length) out.push({ culture: tongues[0], mode: 'speak' });
+  return out;
+}
+
+/**
+ * One hour's lesson in a language: speaking or reading it rises toward the teacher's limit, faster
+ * from nothing and slower as it nears it. Reading a tongue runs at most 25 past speaking it (one
+ * can learn letters before words, but not read well what one cannot follow).
+ */
+export function languageLesson(s: Skills, c: LanguageCourse, name: string, limit: number): LearnResult {
+  const cur = s.d.languages[String(c.culture)] ?? { name, speak: 0, read: 0 };
+  const top = c.mode === 'read' ? Math.min(limit, cur.speak + 25) : limit;
+  const was = c.mode === 'speak' ? cur.speak : cur.read;
+  if (was >= top - 0.05) return { gained: 0, why: c.mode === 'read' && top < limit ? 'You must speak it better before you can read more of it.' : 'They have nothing more to teach you; the rest comes with use.' };
+  const gained = Math.min(top - was, LESSON_XP * 1.4 * Math.max(0.25, 1 - was / Math.max(1, top)));
+  s.language(String(c.culture), name, c.mode === 'speak' ? was + gained : cur.speak, c.mode === 'read' ? was + gained : cur.read);
+  return { gained };
+}
+
 /** Copper for an hour's lesson from a teacher of a level. */
 export const lessonPrice = (teacher: number, trained: boolean) => Math.round((3 + teacher / 6) * (trained ? 2 : 1));
