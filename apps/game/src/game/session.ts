@@ -57,6 +57,7 @@ import { Justice } from './justice';
 import { Quests } from './quests';
 import { Life } from './life';
 import { Events } from './events';
+import { Below } from './below';
 import { Whereabouts } from './whereabouts';
 import { Population } from '../world/population';
 import { Fauna, animalLines } from '../world/fauna';
@@ -109,6 +110,7 @@ export interface SessionWorld {
   requestPeople?: WorkerClient['requestPeople'];
   /** The animals about a tile (none: no animals). */
   requestAnimals?: WorkerClient['requestAnimals'];
+  requestRooms?: WorkerClient['requestRooms'];
   /** The wild game a place holds (none: no signs of game on the travel map). */
   game?: WorkerClient['game'];
   /** Places the people of the wanderer's life in their towns (worker/ties.ts). */
@@ -205,6 +207,8 @@ export class PlaySession {
   readonly whereabouts = new Whereabouts(this);
   /** Events and the storyteller who paces them (game/events.ts). */
   readonly events: Events;
+  /** The numbered places of caves, dungeons, groves and caverns: told, stocked (game/below.ts). */
+  readonly below: Below;
   /** Fieldcraft on the local map: the skill menu, fires, roasting (game/fieldcraft.ts). */
   readonly field = new Fieldcraft(this);
   /** Hunting by tracking: signs of game on the travel map, trails on the local map (game/hunt.ts). */
@@ -359,6 +363,7 @@ export class PlaySession {
     const ask = world.requestPeople;
     this.people = new Population(ask ? (x, y, t, rise, set, am) => ask(x, y, t, rise, set, am) : () => Promise.resolve({ people: [], radius: 0 }), o.settings.seed);
     this.events = new Events(this);
+    this.below = new Below(this);
     // The people kept in the world beyond the worker's: those of events, and those escorted.
     this.people.extra = () => [...this.events.people(), ...this.quests.wards()];
     this.people.onChange = () => {
@@ -426,7 +431,7 @@ export class PlaySession {
     this.people.voice = (r, line, name) => speech(r, line, this.player?.get(Skills), this.townCulture(), name === r.p.name ? cap(callName(r, this.people.opinions)) : name);
     // The animals about (world/fauna.ts), their noises and tracks, and the wanderer's snares (world/hunting.ts).
     const askA = world.requestAnimals;
-    this.fauna = new Fauna(askA ? (x, y, t, w) => askA(x, y, t, w) : () => Promise.resolve({ groups: [], radius: 0 }), this.people.tracks);
+    this.fauna = new Fauna(askA ? (x, y, t, w, z) => askA(x, y, t, w, z) : () => Promise.resolve({ groups: [], radius: 0 }), this.people.tracks);
     this.fauna.personAt = (x, y) => !!this.people.at(x, y, null);
     this.fauna.onSee = (text) => game.say(text);
     this.fauna.onChange = () => {
@@ -470,6 +475,7 @@ export class PlaySession {
       this.law.import(o.restore.people.law);
       this.quests.import(o.restore.people.quests);
       this.events.import(o.restore.people.events);
+      this.below.import(o.restore.people.below);
       this.whereabouts.import(o.restore.people.whereabouts);
       this.people.tracks.import(o.restore.people.tracks);
       this.snares.import(o.restore.people.snares);
@@ -786,6 +792,8 @@ export class PlaySession {
       this.events.run();
       const asking = this.quests.prepareHere();
       if (asking) background(asking, 'the game');
+      // The numbered places of caves, dungeons and groves about: told, and their treasure laid.
+      this.below.run();
       // The animals, and the snares set for them.
       this.fauna.update(game, this.senses.presence());
       this.hunt.update();
@@ -1257,7 +1265,7 @@ export class PlaySession {
     const o = this.o;
     return makeSave(this.game, {
       id: o.gameId, settings: o.settings, siteId: o.site.id, siteName: o.site.name, zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
-      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export(), events: this.events.export(), whereabouts: this.whereabouts.export() },
+      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export(), events: this.events.export(), whereabouts: this.whereabouts.export(), below: this.below.export() },
       ...(this.state.dead ? { dead: this.state.dead } : {}),
     });
   }

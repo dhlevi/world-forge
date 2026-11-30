@@ -38,6 +38,7 @@ export class Fights {
       return {
         name: `the ${a.s.name}`, health: this.s.fauna.healthOf(a, this.s.game.time), fight: fightOf(a.s), size: a.s.size,
         asleep: a.state === 'sleep' || (a.health?.senseless() ?? false), unaware: !a.fight && this.s.game.time - a.noticed > 60,
+        ...(a.s.monster ? { weak: a.s.monster.weak, warded: !!a.s.monster.warded } : {}),
       };
     }
     const r = f.r;
@@ -187,6 +188,8 @@ export class Fights {
     // Noise: a fight is loud.
     this.onNoiseOfFight(at.x, at.y);
     if (f.kind === 'beast') {
+      // A monster struck with its bane: its wounds do not close for a while (world/fauna.ts, regrow).
+      if (ex.baned) f.a.baned = g.time;
       if (t.health.dead) this.carcass(f.a.s, f.a.x, f.a.y, `The ${f.a.s.name} falls dead.`, f.a);
       else this.s.fauna.provoke(f.a, g);
     } else if (t.health.dead) this.s.justice.personDied(f.r, `${cap(this.foeName(f))} falls dead.`);

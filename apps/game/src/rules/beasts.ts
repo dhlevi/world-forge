@@ -46,7 +46,9 @@ export type Attacks =
   /** Strikes when trodden near. */
   | 'trodden'
   /** Charges when pressed (approached within its flight distance). */
-  | 'pressed';
+  | 'pressed'
+  /** A monster: sets on whoever it notices, as near as it can see them (docs/design/monsters.md). */
+  | 'sight';
 
 export interface BeastFight {
   kg: number;
@@ -108,6 +110,20 @@ export const BEASTS: Record<string, BeastFight> = {
   donkey: { kg: 200, attack: 25, dodge: 20, hide: 1, blows: [B('hooves', 'kicks your {part}', 'bruise', 8, 1.4, 0.4), B('teeth', 'bites your {part}', 'bite', 4, 1.1, 0.1)], breaks: 0.6, fights: 'cornered' },
   dog: { kg: 30, attack: 40, dodge: 40, hide: 0, blows: [B('teeth', 'bites your {part}', 'bite', 5, 1.1, 0.2, { goes: ['arms', 'hands', 'legs'] })], breaks: 0.5, fights: 'back' },
   cat: { kg: 4, attack: 35, dodge: 55, hide: 0, blows: [B('claws', 'scratches your {part}', 'cut', 1, 0.8, 0, { goes: ['hands', 'arms'] }), B('teeth', 'bites your {part}', 'bite', 1.2, 0.9, 0, { goes: ['hands'] })], breaks: 0.6, fights: 'cornered' },
+  // ---- Monsters (docs/design/monsters.md): bold, hard to break, and set on what they see ----
+  ghoul: { kg: 50, attack: 45, dodge: 30, hide: 1, blows: [B('claws', 'rakes your {part} with its claws', 'cut', 6, 1.1, 0.15, { venom: 0.1 }), B('teeth', 'bites your {part}', 'bite', 6, 1.3, 0.3, { goes: ['arms', 'legs', 'torso'] })], breaks: 0.15, fights: 'back', attacks: ['sight'] },
+  werewolf: { kg: 90, attack: 60, dodge: 40, hide: 2, blows: [B('claws', 'tears at your {part} with its claws', 'cut', 10, 1.0, 0.25), B('jaws', 'bites your {part}', 'bite', 12, 1.3, 0.5, { goes: THROAT })], breaks: 0.1, fights: 'back', attacks: ['sight'] },
+  troll: { kg: 450, attack: 45, dodge: 10, hide: 4, blows: [B('fists', 'smashes your {part} with a great fist', 'crush', 16, 2.0, 0.6), B('claws', 'rakes your {part}', 'cut', 10, 1.6, 0.3)], breaks: 0.1, fights: 'back', attacks: ['sight'] },
+  giant_spider: { kg: 120, attack: 50, dodge: 35, hide: 3, blows: [B('fangs', 'sinks its fangs into your {part}', 'bite', 7, 1.2, 0.4, { venom: 0.5 }), B('legs', 'strikes your {part} with a bristling leg', 'bruise', 4, 0.9, 0.1)], breaks: 0.3, fights: 'back', attacks: ['sight'] },
+  striga: { kg: 60, attack: 65, dodge: 50, hide: 1, blows: [B('claws', 'slashes your {part} with black claws', 'cut', 11, 0.9, 0.3), B('fangs', 'bites deep into your {part}', 'bite', 12, 1.2, 0.5, { goes: THROAT })], breaks: 0, fights: 'back', attacks: ['sight'] },
+  barrow_wight: { kg: 55, attack: 55, dodge: 20, hide: 4, blows: [B('sword', 'cuts your {part} with its old sword', 'cut', 10, 1.6, 0.3), B('touch', 'lays a cold hand on your {part}', 'bruise', 3, 1.2, 0, { venom: 0.3, goes: ['head', 'face', 'arms', 'hands'] })], breaks: 0, fights: 'back', attacks: ['sight'] },
+  giant_rat: { kg: 8, attack: 40, dodge: 40, hide: 0, blows: [B('teeth', 'bites your {part}', 'bite', 3, 0.9, 0.1, { goes: LEGS })], breaks: 0.45, fights: 'back', attacks: ['sight'] },
+  sewer_leech: { kg: 2, attack: 45, dodge: 20, hide: 0, blows: [B('mouth', 'fastens on your {part} and drinks', 'bite', 2.5, 1.0, 0.05, { goes: ['legs', 'feet', 'arms', 'hands'] })], breaks: 0.5, fights: 'back', attacks: ['sight'] },
+  drowned_dead: { kg: 80, attack: 40, dodge: 10, hide: 2, blows: [B('hands', 'drags at your {part} with cold hands', 'bruise', 7, 1.6, 0.3), B('teeth', 'bites your {part}', 'bite', 6, 1.4, 0.3)], breaks: 0, fights: 'back', attacks: ['sight'] },
+  skeleton: { kg: 20, attack: 40, dodge: 15, hide: 3, blows: [B('blade', 'hacks at your {part} with a rusted blade', 'cut', 7, 1.6, 0.2), B('claws', 'rakes your {part} with bony fingers', 'cut', 3, 1.2, 0)], breaks: 0, fights: 'back', attacks: ['sight'] },
+  wraith: { kg: 30, attack: 50, dodge: 45, hide: 0, blows: [B('touch', 'passes a cold hand through your {part}', 'frostbite', 5, 1.2, 0, { venom: 0.25 })], breaks: 0, fights: 'back', attacks: ['sight'] },
+  giant_centipede: { kg: 6, attack: 45, dodge: 30, hide: 2, blows: [B('fangs', 'bites your {part}', 'bite', 3, 0.9, 0.1, { venom: 0.35, goes: LEGS })], breaks: 0.4, fights: 'back', attacks: ['sight'] },
+  cave_lizard: { kg: 500, attack: 30, dodge: 10, hide: 3, blows: [B('tail', 'lashes your {part} with its tail', 'crush', 12, 2.0, 0.5), B('jaws', 'bites your {part}', 'bite', 8, 1.5, 0.3)], breaks: 0.5, fights: 'cornered', attacks: ['pressed'] },
   rat: { kg: 0.3, attack: 25, dodge: 50, hide: 0, blows: [B('teeth', 'bites your {part}', 'bite', 0.8, 0.8, 0, { goes: ['hands', 'feet', 'legs'] })], breaks: 0.7, fights: 'cornered' },
 };
 
@@ -128,5 +144,5 @@ export function fightOf(s: Species): BeastFight {
 
 /** The body plan a species fights with. */
 export function planOf(plan: BodyPlan): PlanId {
-  return plan === 'bird' ? 'bird' : plan === 'serpent' ? 'serpent' : 'quad';
+  return plan === 'bird' ? 'bird' : plan === 'serpent' ? 'serpent' : plan === 'biped' ? 'humanoid' : 'quad';
 }

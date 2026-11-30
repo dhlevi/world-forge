@@ -336,6 +336,26 @@ a city of 50,000 contained, with an artistic city map.
   shop (trade to come), looking around, walking in on the local map at that place, or leaving by
   a gate onto the travel map.
 
+*The city view as rebuilt (29 November 2026; `screens/city.ts`, `screens/place-scene.ts`,
+`screens/scene.ts`, `game/streets.ts`):*
+
+- **The plan** has the town's name on a banner (the atlas's title scroll, in its blackletter),
+  its districts labelled, and its sewer grates and catacomb stairs marked.
+- **The list of places** is a panel on the left, by kind. The arrows move along it, a letter
+  jumps to the next place whose name begins with it, Enter goes there (or opens its scene when
+  the party is there), Space opens the scene of the place the party stands at, and Esc leaves.
+- **Walking follows the streets:** a walking grid of the plan (cells of 3 m, 4 m in the great
+  cities; buildings closed, streets cheaper) gives the way and its length, drawn as a dashed
+  path; the walk's minutes come from that length. Places inside buildings are reached by their
+  doors.
+- **A place's scene** opens as a popup over the plan, with a placeholder picture by the kind of
+  place, its offers as keyed choices, and Esc to close it and return to the plan.
+- **On foot**, Enter (or Shift+V) at a place opens the same scene over the local map, in villages
+  as well as towns, and a keeper's talk offers "What is to be had here?", which opens it too.
+- **Picking up** in the inventory lists the ground beside the wanderer as well as underfoot, by
+  side (north, south-east and so on), and the contents of a container on the ground can be taken
+  one by one.
+
 - **The city view:** entering a city or large town opens its illustrated plan (the atlas's
   illustrated style), with its quarters and its places of note: gates, market, taverns and inns,
   temples, guildhalls, the keep, the docks, workshops, the homes of people you know. Places are

@@ -99,8 +99,12 @@ export interface QTask {
   outcome?: string;
   /** Explore or investigate: leads to follow, and the clue check made at a sure one (the better skill). */
   leads?: Lead[];
-  clue?: { skills: string[]; dc: number; flag?: string; need?: number };
+  clue?: { skills: string[]; dc: number; flag?: string; need?: number; said?: string };
   score?: number;
+  /** Defeat at a place (a contract): where the beast waits, and when it was put there (game/quests/contract.ts). */
+  lair?: { lon: number; lat: number };
+  placedAt?: number;
+  byNight?: boolean;
   /** Survive: how long, from when. */
   seconds?: number;
   since?: number;

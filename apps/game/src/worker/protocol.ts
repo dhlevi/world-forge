@@ -132,6 +132,26 @@ export interface TiePlaced {
  * A group of animals about the wanderer (worker/fauna.ts): a species (core local/fauna.ts), its
  * members' tiles (on the ground), its home range, and water near it to drink at.
  */
+/**
+ * A numbered place of a cave, dungeon, grove or cavern about the wanderer, on the level asked
+ * (null: the surface; core local/under.ts `PlacedRoom`), with the place it is part of: for the
+ * game to tell, to stock with treasure, and to know a cavern of the Underworld by (game/below.ts).
+ */
+export interface PlaceRoom {
+  /** The place's id, its kind ('cave', 'crypt', 'grove', 'deep'...) and its name. */
+  place: string;
+  kind: string;
+  title: string;
+  z: number | null;
+  n: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  name: string;
+  notes: { label: string; text: string }[];
+}
+
 export interface AnimalGroup {
   /** Wild "w:<chunk>:<week>:<species>:<n>", kept "k:<building>:<species>", street "s:...". */
   id: string;
@@ -365,7 +385,8 @@ export type ToWorker =
   /** The residents about a tile at a time (game seconds), placed by their day plan (worker/people.ts). */
   | { type: 'people'; id: number; x: number; y: number; time: number; rise: number; set: number; ambush?: [number, number] }
   /** The animals about a tile in the week of a time (worker/fauna.ts). */
-  | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean };
+  | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean; z?: number }
+  | { type: 'rooms'; id: number; x: number; y: number; z: number | null };
 
 export type FromWorker =
   | { type: 'progress'; stage: string; pct: number }
@@ -381,6 +402,7 @@ export type FromWorker =
   | { type: 'plan'; id: number; image: PlanImage | null }
   | { type: 'people'; id: number; people: PlacedPerson[]; radius: number }
   | { type: 'animals'; id: number; groups: AnimalGroup[]; radius: number }
+  | { type: 'rooms'; id: number; rooms: PlaceRoom[] }
   | { type: 'game'; id: number; species: { id: string; density: number }[] }
   | { type: 'ties'; id: number; placed: TiePlaced[] }
   | { type: 'sites'; id: number; sites: LocalSite[] }

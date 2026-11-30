@@ -795,6 +795,23 @@ asker's own people.
 - **Not yet:** premises from the town's state (thefts in the crime record, the season's harvest,
   the sick of a household); those want the facts kept where a template can ask for them.
 
+## Monster contracts, as built (stage Q2d, 29 November 2026)
+
+**Decided (29 November 2026).** Three contracts on monsters, posted on the notice boards and asked
+by reeves, headmen and the watch (`CONTRACTS` in `game/quests/templates.ts`; the monsters and their
+banes are monsters.md's). New in the engine:
+
+- **Role sources:** `regionMonster`, a monster of the country's bestiary, and `belowMonster`, one
+  of the sewers (or crypts, or caves). Both give the words `{beastLore}`, `{beastSigns}` and
+  `{beastBane}`.
+- **Preconditions:** `country.monster`, and `town.sewer` (the town's ways down include a sewer).
+- **A clue's own words** (`clue.said`): what reading the ground tells.
+- **A beast that waits** (`waitsAt`, `byNight`): it is placed at its place as the wanderer comes
+  near (`game/quests/contract.ts`, the defeat task's turn check).
+- **The word `{town}`:** the giver's settlement, in every template.
+
+Monsters are kept out of the common bounties and hide jobs (`regionPredator`, `regionHide`).
+
 ## How it could be built (proposed)
 
 - **Data, not code:** premises (with the world conditions that allow them), roles, story

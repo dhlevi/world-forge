@@ -40,6 +40,31 @@
       "durable": false
     },
     {
+      "id": "gem",
+      "name": "gemstone",
+      "plural": "gemstones",
+      "kind": "goods",
+      "weight": 0.01,
+      "bulk": 0.005,
+      "size": "tiny",
+      "value": 150,
+      "stack": 50,
+      "durable": false,
+      "about": "A cut stone of some worth: a jeweller or a moneylender will buy it."
+    },
+    {
+      "id": "trinket",
+      "name": "trinket",
+      "plural": "trinkets",
+      "kind": "goods",
+      "weight": 0.4,
+      "bulk": 0.4,
+      "size": "small",
+      "value": 45,
+      "durable": false,
+      "about": "Something old and of some worth found in a ruin or a tomb: a chalice, a figure, a candlestick."
+    },
+    {
       "id": "supplies",
       "name": "parcel of supplies",
       "plural": "parcels of supplies",

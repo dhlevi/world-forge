@@ -22,14 +22,15 @@ import { DMath } from '../dmath';
 import { widenTrunks } from './trees';
 import { roofKind, type Roof } from './roofs';
 import { layInterior, type PlanOpening, type PlanPiece } from './interior';
-import { planCave, planDungeon, reachOf, type UnderLand, type UnderPlan } from './under';
+import { deepSite } from '../lairs/deep-site';
+import { planCave, planDungeon, planGrove, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
 
 /**
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 11;
+export const LOCAL_MAP_VERSION = 12;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;
@@ -761,6 +762,19 @@ export class LocalWorld {
   }
 
   /**
+   * The places below the chunk a tile lies in (caves, dungeons, sewers), as its layers are laid:
+   * for what lives in them (the game's monsters below), by kind.
+   */
+  public placesBelow(tx: number, ty: number): UnderPlan[] {
+    const tx0 = Math.floor(tx / CHUNK) * CHUNK, ty0 = Math.floor(ty / CHUNK) * CHUNK;
+    const mx0 = tx0 * TILE_M, mx1 = (tx0 + CHUNK) * TILE_M, my1 = -ty0 * TILE_M, my0 = -(ty0 + CHUNK) * TILE_M;
+    const llA = this.frame.toLL([mx0 - 20, my0 - 20]), llB = this.frame.toLL([mx1 + 20, my1 + 20]);
+    const blocks: [number, number][] = [];
+    for (let by = Math.floor(llA[1] - 0.02); by <= Math.floor(llB[1] + 0.02); by++) for (let bx = Math.floor(llA[0] - 0.02); bx <= Math.floor(llB[0] + 0.02); bx++) blocks.push([bx, by]);
+    return this.undersNear(tx0, ty0, blocks, mx0, my0, mx1, my1);
+  }
+
+  /**
    * The caves, dungeons and delves that may reach into the chunk at tile (tx0, ty0): those of the
    * wild (in the 1° blocks given) and those under the towns near it, entered from their plans.
    */
@@ -770,10 +784,14 @@ export class LocalWorld {
     for (const [bx, by] of blocks) {
       const blk = this.towns.blockAt(bx, by);
       for (const l of blk.lairs) {
-        if (l.kind !== 'cave') continue;
+        if (l.kind !== 'cave' && l.kind !== 'glade') continue;
+        const kind = l.kind === 'cave' ? 'cave' : 'grove';
         const ent = this.tileAt(l.lon, l.lat);
-        if (!near(ent[0], ent[1], reachOf('cave'))) continue;
-        const pl = this.underPlan(l.id, () => planCave(l, ent, this.underLand));
+        if (!near(ent[0], ent[1], l.deepNode !== undefined ? 200 : reachOf(kind))) continue;
+        // A deep cave's last stair goes down to a cavern of the Underworld (laid out under it).
+        const uw = this.world.raster.underworld;
+        const deep = kind === 'cave' && l.deepNode !== undefined && uw?.nodes[l.deepNode] ? deepSite(uw, l.deepNode) : undefined;
+        const pl = this.underPlan(l.id, () => (kind === 'cave' ? planCave(l, ent, this.underLand, deep) : planGrove(l, ent, this.underLand)));
         if (pl) out.push(pl);
       }
       for (const dg of blk.dungeons) {

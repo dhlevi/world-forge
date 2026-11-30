@@ -84,6 +84,18 @@ export function drawAnimal(g: CanvasRenderingContext2D, x: number, y: number, s:
       }
       break;
     }
+    case 'biped': {
+      // Monsters that go upright (ghouls, trolls, the dead): a hunched figure, long arms.
+      const stride = fr === 1 ? 1 : fr === 2 ? -1 : 0;
+      const tall = s.size === 'large' || s.size === 'huge' ? 1.25 : 1;
+      rect(-3, -13 * tall, 6, 7 * tall, body); // body
+      rect(-2 + (side ? (flip ? -1 : 1) : 0), -16 * tall, 4, 3, light); // head
+      rect(-5, -12 * tall, 2, 7 * tall, dark); // arms
+      rect(3, -12 * tall, 2, 7 * tall, dark);
+      rect(-3 + stride, -6, 2, 6, dark); // legs
+      rect(1 - stride, -6, 2, 6, dark);
+      break;
+    }
     case 'serpent': {
       const w = fr === 1 ? 1 : 0;
       if (side) for (let i = 0; i < 6; i++) rect(-7 + i * 2, -2 - ((i + w) % 2), 2, 2, i % 2 ? body : dark);

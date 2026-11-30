@@ -16,8 +16,8 @@ import { BUILT_TYPES, TASK_TYPES, type Level, type TaskType } from './model';
 /** Where a role is taken from in the world. */
 export type RoleSource =
   | 'giver' | 'regionPredator' | 'regionHide' | 'nearTown' | 'nearLair' | 'giverBeasts' | 'deepLair'
-  | 'obligationParty' | 'obligationRecord' | 'obligationKin' | 'giverTie' | 'fixedSpecies';
-export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies'];
+  | 'obligationParty' | 'obligationRecord' | 'obligationKin' | 'giverTie' | 'fixedSpecies' | 'regionMonster' | 'belowMonster';
+export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster'];
 
 /** What to do if a role cannot be filled when the quest is made. */
 export type OnMissing = 'abort' | 'skip';
@@ -27,8 +27,8 @@ export const ON_MISSING: readonly OnMissing[] = ['abort', 'skip'];
 export const ON_INVALIDATED: readonly OnInvalidated[] = ['reassign', 'pivot', 'overtaken', 'waive', 'ignore', 'fail'];
 
 /** What must hold in the world for a template to be offered. */
-export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'giver.keepsBeasts' | 'obligation';
-export const PRECONDITIONS: readonly Precondition[] = ['country.predator', 'country.hide', 'country.town', 'country.lair', 'giver.keepsBeasts', 'obligation'];
+export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation';
+export const PRECONDITIONS: readonly Precondition[] = ['country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation'];
 
 export type BeatKind = 'hook' | 'investigate' | 'complication' | 'confrontation' | 'aftermath';
 export const BEAT_KINDS: readonly BeatKind[] = ['hook', 'investigate', 'complication', 'confrontation', 'aftermath'];
@@ -39,6 +39,8 @@ export interface RoleSpec {
   tie?: string;
   /** fixedSpecies: the beast (core local/fauna.ts). */
   species?: string;
+  /** belowMonster: the kind of place below whose monsters it takes (core local/fauna.ts `monstersOf`). */
+  below?: 'sewer' | 'crypt' | 'cave';
   optional?: boolean;
   onMissing: OnMissing;
   onInvalidated: OnInvalidated;
@@ -67,7 +69,11 @@ export interface TaskSpec {
   options?: { id: string; label: string; needs?: 'debt' | string; check?: { skill: string; dc: number }; gain?: number | 'amount'; regard?: number }[];
   /** Explore or investigate: leads at the role's place ('role'), or a trail with a false lead besides ('trail'). */
   leads?: 'role' | 'trail';
-  clue?: { skills: string[]; dc: number; flag?: string; need?: number };
+  /** The clue check; `said` is what a found clue tells, in the quest's words (else the herd's words). */
+  clue?: { skills: string[]; dc: number; flag?: string; need?: number; said?: string };
+  /** Defeat: the beast waits at this role's place (a contract's lair; game/quests/contract.ts), there only by night if `byNight`. */
+  waitsAt?: string;
+  byNight?: boolean;
   /** Survive: for how many hours. */
   hours?: number;
   /** A flag set when done, if the quest has a deeper cause. */
@@ -575,7 +581,46 @@ const TIE_JOBS: Template[] = [
   },
 ];
 
-export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE];
+/**
+ * Contracts on monsters (stage Q2d; docs/design/monsters.md): the notice boards' work for monster
+ * hunters. The beast is one the country's bestiary has (or one of the sewers below); it waits where
+ * the contract says; its signs, read on the ground, tell what it is and what harms it most.
+ */
+const CONTRACTS: Template[] = [
+  {
+    id: 'contract_lair', title: 'Contract: the {beast} of {ruin}', text: 'Wanted: a hunter of monsters. A {beast} has been seen about {ruin}, {km} km to the {dir}, and people have died of it. {Giver} will pay whoever kills it, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.monster', 'country.lair'], start: 'signs', days: 21, reward: { base: 80, perKm: 3, regard: 25 },
+    roles: { giver: GIVER, beast: { source: 'regionMonster', onMissing: 'abort', onInvalidated: 'ignore' }, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' } },
+    posts: '^(inn|tavern|barracks|command|townhall|guildhall|watchhouse|order:knights|order:hunters|order:mercenaries)$', asks: 'reeve|bailiff|headman|elder|steward|alderman|sergeant|watchman',
+    beats: [
+      { id: 'signs', kind: 'investigate', title: 'The signs', tasks: [{ type: 'investigate', role: 'ruin', label: 'Read the signs of the {beast} about {ruin}', leads: 'role', clue: { skills: ['tracking', 'survival'], dc: 35, need: 1, said: '{beastSigns}: the work of a {beast}. {BeastLore}' } }], next: 'hunt' },
+      { id: 'hunt', kind: 'confrontation', title: 'The hunt', tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'ruin', label: 'The {beast} of {ruin} killed', count: 1 }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'The bounty', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the bounty from {giver}' }], next: null },
+    ],
+  },
+  {
+    id: 'contract_night', title: 'Contract: what comes by night', text: 'Something comes to {town} by night, takes the beasts in their pens and has killed a man on the road. Those who saw it say it was a {beast}. {Giver} will pay whoever kills it, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.monster'], start: 'watch', days: 14, reward: { base: 70, regard: 30 },
+    roles: { giver: GIVER, beast: { source: 'regionMonster', onMissing: 'abort', onInvalidated: 'ignore' } },
+    posts: '^(inn|tavern|temple|shrine|townhall|watchhouse|barracks)$', asks: 'farmer|shepherd|herder|swineherd|cottar|reeve|headman|elder|priest',
+    beats: [
+      { id: 'watch', kind: 'confrontation', title: 'The night watch', tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'giver', byNight: true, label: 'The {beast} killed when it comes by night', count: 1 }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'The bounty', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the bounty from {giver}' }], next: null },
+    ],
+  },
+  {
+    id: 'contract_sewer', title: 'Contract: the sewers of {town}', text: 'The sewers of {town} are not safe: {beasts} have been seen below, and the men who clear the drains will not go down. {BeastLore} {Giver} will pay for {n} of them killed, within {days} days.',
+    baseLevel: 'job', preconditions: ['town.sewer'], start: 'down', days: 10, n: [2, 4], reward: { base: 20, perN: 10, regard: 15 },
+    roles: { giver: GIVER, beast: { source: 'belowMonster', below: 'sewer', onMissing: 'abort', onInvalidated: 'ignore' } },
+    posts: '^(townhall|guildhall|watchhouse|barracks|command|inn|tavern)$', asks: 'alderman|steward|bailiff|sergeant|watchman|constable|tanner|dyer|reeve',
+    beats: [
+      { id: 'down', kind: 'confrontation', title: 'Below', tasks: [{ type: 'defeat', role: 'beast', label: '{n} {beasts} killed in the sewers', count: 'n' }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'The bounty', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the bounty from {giver}' }], next: null },
+    ],
+  },
+];
+
+export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE];
 export const TEMPLATE_BY_ID: ReadonlyMap<string, Template> = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 /**

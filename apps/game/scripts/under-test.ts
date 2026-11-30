@@ -8,7 +8,7 @@
 import { DUNGEON_KINDS, type DungeonKind, type DungeonSite } from '@worldforge/core/dungeons/core';
 import type { LairSite } from '@worldforge/core/lairs/base';
 import { OBJECT_TILES, GROUND_TILES } from '@worldforge/core/local/tiles';
-import { planCave, planDungeon, type UnderLand, type UnderPlan } from '@worldforge/core/local/under';
+import { planCave, planDungeon, planGrove, type UnderLand, type UnderPlan } from '@worldforge/core/local/under';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -182,6 +182,40 @@ for (const kind of DUNGEON_KINDS) {
 for (const [seed, tags] of [[987, ['large']], [31, ['small', 'sealed']], [4242, ['medium', 'wet', '3 levels']], [77, ['large', '2 levels']], [1234, ['small']]] as [number, string[]][]) {
   const cave: LairSite = { id: `t-cave-${seed}`, kind: 'cave', name: 'The cave', seed, tags, lon: 0, lat: 0 };
   check(`cave (${tags.join(', ')})`, () => planCave(cave, [-40, 70], land));
+}
+// A cave's and a dungeon's numbered places come with the key's notes, for the game to people and stock.
+{
+  const cave = planCave({ id: 't-cave-notes', kind: 'cave', name: 'The cave', seed: 4242, tags: ['large', '2 levels'], lon: 0, lat: 0 }, [-40, 70], land)!;
+  const rooms = cave.levels.flatMap((l) => l.rooms ?? []);
+  ok(rooms.length >= 3 && rooms.some((r) => r.notes.length > 0) && rooms.every((r) => cave.levels.some((l) => r.x >= l.x0 && r.y >= l.y0 && r.x < l.x0 + l.w && r.y < l.y0 + l.h)), `a cave's numbered places, on its levels, with their notes (${rooms.length}: ${rooms.flatMap((r) => r.notes.map((n) => n.label)).join(', ')})`);
+  const crypt = planDungeon(site('crypt'), [100, 200], false, land)!;
+  const cr = crypt.levels.flatMap((l) => l.rooms ?? []);
+  ok(cr.length >= 3 && cr.some((r) => r.notes.some((n) => n.label === 'Treasure' || n.label === 'Creature')), `and a crypt's (${cr.length} rooms, ${cr.reduce((a, r) => a + r.notes.length, 0)} notes)`);
+}
+// A deep cave: its last stair goes down to a cavern of the Underworld, laid out far below it.
+for (const [seed, kind] of [[555, 'fungal'], [9001, 'cavern'], [77, 'lake']] as [number, string][]) {
+  const cave: LairSite = { id: `t-deep-${seed}`, kind: 'cave', name: 'The deep cave', seed, tags: ['large', '3 levels', 'deep way'], lon: 0, lat: 0, deepTo: 'the Glimmering', deepNode: 0 };
+  const deep: LairSite = { id: `deep${seed}`, kind: 'deep', name: 'The Glimmering', seed: seed * 3, tags: [kind, 'upper deep', 'medium'], lon: 0, lat: 0, deep: { kind, tier: 0, exits: [] } };
+  const p = check(`deep cave to a ${kind} cavern`, () => planCave(cave, [-40, 70], land, deep));
+  const cav = p?.levels.find((l) => l.kind === 'deep');
+  const caveLow = Math.min(...(p?.levels.filter((l) => l.kind !== 'deep').map((l) => l.z) ?? [0]));
+  ok(!!cav && cav.z === caveLow - 10 && cav.areas[0] === 'The Glimmering' && (cav.rooms?.length ?? 0) >= 2, `the cavern lies ten levels below the cave's deepest, named, with its numbered places (${cav?.rooms?.length})`);
+}
+// A grove (a glade): its clearings, paths, trees and stones on the surface, the hollow tree's chamber below.
+{
+  let hollows = 0;
+  for (const seed of [11, 205, 3070, 48, 999, 1717]) {
+    const g: LairSite = { id: `t-grove-${seed}`, kind: 'glade', name: 'The grove', seed, tags: seed % 2 ? ['large', 'tree'] : ['medium'], lon: 0, lat: 0 };
+    const p = planGrove(g, [10, 10], land)!;
+    const names = p.surface.map((e) => (e.object !== undefined ? OBJECT_TILES[e.object].name : ''));
+    const grass = p.surface.filter((e) => e.ground !== undefined && /^grass/.test(GROUND_TILES[e.ground].name)).length;
+    ok(grass > 200 && names.filter((n) => /^tree_/.test(n)).length > 20 && (p.surfaceRooms?.length ?? 0) >= 2, `grove ${seed}: ${grass} tiles of clearing, ${names.filter((n) => /^tree_/.test(n)).length} trees, ${new Set(names.filter((n) => n && !/^tree_/.test(n))).size} kinds of thing, ${p.surfaceRooms?.length} numbered places`);
+    if (p.levels.length) {
+      hollows++;
+      check(`grove ${seed}'s hollow tree`, () => planGrove(g, [10, 10], land));
+    }
+  }
+  ok(hollows >= 1, `some groves have a hollow tree to go down into (${hollows} of 6)`);
 }
 
 if (failures) {

@@ -27,7 +27,7 @@
  * Proposed numbers, to tune in play.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
-import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
+import { SPECIES_BY_ID, monstersOf, type Species } from '@worldforge/core/local/fauna';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { check, DC } from '../actors/checks';
 import { Inventory } from '../actors/items/inventory';
@@ -175,6 +175,8 @@ export class Quests implements QuestEngine {
         case 'country.hide': return this.species(c, hasHide).length > 0;
         case 'country.town': return (c?.towns ?? []).some((x) => x.km <= TOWN_KM);
         case 'country.lair': return (c?.lairs.length ?? 0) > 0;
+        case 'country.monster': return this.species(c, (s) => !!s.monster).length > 0;
+        case 'town.sewer': return (this.s.hereSite()?.waysDown ?? []).some((w) => w.kind === 'sewer');
         case 'giver.keepsBeasts': return giver.kind === 'person' && KEPT.some(([re]) => re.test(giver.name));
         case 'obligation': return !!ob;
       }
@@ -192,7 +194,7 @@ export class Quests implements QuestEngine {
     const pick = <T>(xs: T[]): T | undefined => xs[Math.floor(rnd() * xs.length)];
     const n = t.n ? t.n[0] + Math.floor(rnd() * (t.n[1] - t.n[0] + 1)) : 1;
     const deep = rnd() < (t.escalationChance ?? 0);
-    const words: Record<string, string> = { n: num(n), days: String(t.days ?? ''), giver: whoOf(giver), ...(o.ob?.words ?? {}), ...(o.words ?? {}), ...(o.ob?.dueDays !== undefined ? { dueDays: String(o.ob.dueDays) } : {}) };
+    const words: Record<string, string> = { n: num(n), days: String(t.days ?? ''), giver: whoOf(giver), ...(giver.siteName ? { town: giver.siteName } : {}), ...(o.ob?.words ?? {}), ...(o.words ?? {}), ...(o.ob?.dueDays !== undefined ? { dueDays: String(o.ob.dueDays) } : {}) };
     // One template told for many askers: the words for the asker's trade.
     if (t.wordsByTrade && giver.kind === 'person') Object.assign(words, t.wordsByTrade.find(([re]) => new RegExp(re).test(giver.name))?.[1] ?? {});
     const roles: Record<string, RoleRef | null> = {};
@@ -209,6 +211,18 @@ export class Quests implements QuestEngine {
           if (spec.optional && !deep && rnd() < 0.3) break;
           const sp = pick(this.species(c, (s) => isPredator(s) && s.size !== 'huge'));
           if (sp) r = { kind: 'species', id: sp.id, name: sp.name, species: sp.id };
+          break;
+        }
+        case 'regionMonster':
+        case 'belowMonster': {
+          // A monster of the country about (the regional bestiary's), or of the sewers below.
+          const sp = pick(spec.source === 'belowMonster' ? monstersOf(spec.below ?? 'sewer') : this.species(c, (s) => !!s.monster));
+          if (sp?.monster) {
+            r = { kind: 'species', id: sp.id, name: sp.name, species: sp.id };
+            words[`${key}Lore`] = sp.monster.lore;
+            words[`${key}Signs`] = sp.monster.signs;
+            words[`${key}Bane`] = sp.monster.weak.join(' or ');
+          }
           break;
         }
         case 'regionHide': {
@@ -477,6 +491,9 @@ export class Quests implements QuestEngine {
     if (k.type === 'defeat') {
       out.got = 0;
       if (r?.species) out.species = [r.species];
+      const lair = k.waitsAt ? q.roles[k.waitsAt] : null;
+      if (lair?.lon !== undefined && lair.lat !== undefined) out.lair = { lon: lair.lon, lat: lair.lat };
+      if (k.byNight) out.byNight = true;
     }
     if (k.options) {
       out.options = k.options.filter((o) => !o.needs || o.needs === 'debt' || this.valid(q, o.needs)).map((o) => ({
@@ -487,7 +504,7 @@ export class Quests implements QuestEngine {
         ...(o.regard ? { regard: o.regard } : {}),
       }));
     }
-    if (k.clue) out.clue = { ...k.clue };
+    if (k.clue) out.clue = { ...k.clue, ...(k.clue.said ? { said: fill(k.clue.said, w) } : {}) };
     if (k.pivot) out.pivot = { type: k.pivot.type, label: cap(fill(k.pivot.label, w)) };
     if (k.hours) {
       out.seconds = k.hours * 3600;
@@ -830,8 +847,8 @@ export class Quests implements QuestEngine {
 
 
 
-const isPredator = (s: Species) => s.diet === 'predator' && s.home === 'wild';
-const hasHide = (s: Species) => s.home === 'wild' && s.yields.some(([y]) => y === 'hide');
+const isPredator = (s: Species) => s.diet === 'predator' && s.home === 'wild' && !s.monster;
+const hasHide = (s: Species) => s.home === 'wild' && !s.monster && s.yields.some(([y]) => y === 'hide');
 
 
 

@@ -18,7 +18,7 @@ import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
 import { Skills } from '../src/actors/components';
-import { makeItem } from '../src/actors/items/item';
+import { makeItem, type Item } from '../src/actors/items/item';
 import { Needs } from '../src/actors/needs';
 import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
@@ -34,7 +34,7 @@ import { checkTemplates, TEMPLATE_BY_ID, TEMPLATES, type Template } from '../src
 import { CHECKED_TYPES } from '../src/game/quests/checks';
 import { BUILT_TYPES } from '../src/game/quests/model';
 import type { Resident } from '../src/world/population';
-import type { ChunkData, LocalSite, PlacedPerson, SiteInfo, StartSite } from '../src/worker/protocol';
+import type { ChunkData, LocalSite, PlaceRoom, PlacedPerson, SiteInfo, StartSite } from '../src/worker/protocol';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -57,8 +57,11 @@ const person = (id: string, trade: string, dx: number, dy: number, o: Partial<Pl
   };
 };
 
+/** The numbered places the worker's stand-in tells of (game/below.ts), set by a test. */
+let roomsAbout: PlaceRoom[] = [];
 function world(people: PlacedPerson[]): SessionWorld {
   return {
+    requestRooms: async (_x, _y, z) => roomsAbout.filter((r) => r.z === z),
     bus: new MessageDispatcher(),
     requestChunk: () => {},
     climate: async () => ({ warm: 18, cold: 2, precipSummer: 700, precipWinter: 700, windU: 0.6, windV: 0 }),
@@ -378,6 +381,70 @@ async function main(): Promise<void> {
   }
   ok(!!tied && /^tie_/.test(tied.template) && tied.roles.other?.id === wyn.p.id, `a cooper asks about his own people: ${tied?.text}`);
   texts.push(owed.text, peace.text, rats.text, ...TEMPLATES.filter((t) => /^(job|tie)_/.test(t.id)).flatMap((t) => [t.title, t.text]).map((x) => x.replace(/\{[^}]*\}/g, 'x')));
+
+  // ---- A contract on a monster (stage Q2d; docs/design/monsters.md) ----
+  const cm: Country = { ...c, beasts: [...c.beasts, { id: 'ghoul', density: 0.004 }] };
+  let con: Quest | null = null;
+  for (let i = 0; i < 200 && !con; i++) {
+    const q = Q.make(TEMPLATE_BY_ID.get('contract_lair')!, place('inn'), cm, 7000 + i, { lon, lat });
+    if (q?.roles.beast?.species === 'ghoul') con = q;
+  }
+  ok(!!con && /ghoul/.test(con.text) && /^Wanted/.test(con.text), `a contract on a monster of the country: ${con?.text}`);
+  ok(Array.from({ length: 30 }, (_, i) => Q.make(TEMPLATE_BY_ID.get('contract_lair')!, place('inn'), c, 8000 + i, { lon, lat })).every((x) => !x), 'where the bestiary has no monster, there is no such contract');
+  Q.take(con!);
+  const signs = Q.current(con!)!.tasks[0];
+  for (const l of signs.leads ?? []) here(l);
+  skills.d.levels.tracking = 95;
+  for (let i = 0; i < 12 && !signs.done; i++) tick(1800);
+  ok(!!signs.done && Q.tell(con!).some((t) => /gnawed clean: the work of a ghoul\. Ghouls dig/.test(t)), `its signs read tell what it is, and what harms it: ${Q.tell(con!).find((t) => /ghoul/.test(t) && /Silver/.test(t))}`);
+  const hunt = Q.current(con!)!.tasks[0];
+  ok(hunt.type === 'defeat' && !!hunt.lair, 'then the hunt, where it lairs');
+  here(hunt.lair!);
+  tick();
+  const lurking = [...s.fauna.all()].filter((a) => a.g.id === `quest:${con!.id}:${hunt.id}`);
+  ok(lurking.length >= 1 && lurking.every((a) => a.s.id === 'ghoul'), `come near its lair, the wanderer finds it there (${lurking.length} ${lurking[0]?.s.plural})`);
+  tick();
+  ok([...s.fauna.all()].filter((a) => a.g.id === `quest:${con!.id}:${hunt.id}`).length === lurking.length, 'and it is not placed twice');
+  for (let i = 0; i < (hunt.count ?? 1); i++) s.fights.carcass(SPECIES_BY_ID.get('ghoul')!, s.game.px + 4, s.game.py, null);
+  ok(Q.current(con!)?.tasks[0].type === 'talk', 'killed, the bounty is to be claimed');
+  const night = Q.make(TEMPLATE_BY_ID.get('contract_night')!, place('inn'), cm, 9100, { lon, lat });
+  ok(!!night && /Onson/.test(night.text), `one that comes to the town by night: ${night?.text}`);
+  ok(!Q.make(TEMPLATE_BY_ID.get('contract_sewer')!, place('inn'), cm, 9200, { lon, lat }), 'a town with no sewers known has no sewer contract');
+  texts.push(con!.text, night!.text);
+
+  // ---- A numbered place: told on stepping in, its treasure laid (game/below.ts) ----
+  roomsAbout = [{ place: 'g1', kind: 'grove', title: 'Wyrmwood', z: null, n: 1, x: s.game.px - 2, y: s.game.py - 2, w: 5, h: 5, name: 'The standing stones', notes: [
+    { label: 'Creature', text: 'A pair of wolves rests in the long grass, wary but not hostile.' },
+    { label: 'Treasure', text: 'A leather pouch containing twelve silver groschen and a polished quartz pebble.' },
+  ] }];
+  (s.below as unknown as { rooms: Map<string, unknown> }).rooms.clear();
+  const heard: string[] = [];
+  const say0 = s.game.say.bind(s.game);
+  s.game.say = (t, tip, tone) => {
+    heard.push(t);
+    say0(t, tip, tone);
+  };
+  s.advance(1);
+  await new Promise((r) => setTimeout(r, 5));
+  s.advance(1);
+  s.advance(1);
+  s.game.say = say0;
+  let pouch: Item | undefined, inPouch: Item[] = [];
+  for (let y = s.game.py - 2; y < s.game.py + 3 && !pouch; y++) for (let x = s.game.px - 2; x < s.game.px + 3 && !pouch; x++) {
+    pouch = s.game.ground.at(x, y).find((i) => i.def === 'pouch');
+    if (pouch) inPouch = s.game.ground.inside(x, y, pouch.uid);
+  }
+  ok(!!pouch && inPouch.some((i) => i.def === 'coins' && i.qty === 120), `its treasure is laid there, as the key says: a pouch with ${inPouch.map((i) => `${i.qty} ${i.def}`).join(', ')}`);
+  ok(heard.some((t) => /^Wyrmwood: the standing stones\. A pair of wolves/.test(t)), `stepping in, it is told (${heard.find((t) => /Wyrmwood/.test(t))})`);
+  const n0 = heard.filter((t) => /Wyrmwood/.test(t)).length;
+  s.game.say = (t, tip, tone) => {
+    heard.push(t);
+    say0(t, tip, tone);
+  };
+  s.advance(1);
+  s.game.say = say0;
+  ok(heard.filter((t) => /Wyrmwood/.test(t)).length === n0 && s.below.export().stocked.length === 1, 'and only once');
+  roomsAbout = [];
 
   // ---- The journal; and plain words throughout ----
   for (const q of Q.list) texts.push(q.title, ...Q.tell(q), ...q.parts.flatMap((p) => p.tasks.map((k) => k.label)));

@@ -14,6 +14,8 @@ import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { boardsOf, siteInfo, townAccount, walkGridOf, waysDownOf } from '../src/worker/sites';
 import { WalkGrid } from '../src/game/streets';
+import { monstersBelow } from '../src/worker/fauna';
+import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { TownManager } from '@worldforge/core/towns/manager';
 import { LocalWorld, CHUNK } from '@worldforge/core/local/chunk';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
@@ -133,6 +135,16 @@ console.log('notice boards in the square');
     return OBJECT_TILES[c.object[(y - Math.floor(y / CHUNK) * CHUNK) * CHUNK + (x - Math.floor(x / CHUNK) * CHUNK)]]?.name;
   });
   ok(standing.every((n) => n === 'notice_board'), `on the local map each stands where the plan puts it (${standing.join(', ')})`);
+  // The sewers below it, and what lives in them (docs/design/monsters.md; worker/fauna.ts).
+  const grate = waysDownOf(tm.planOf(city) as never).find((x) => x.kind === 'sewer');
+  if (grate) {
+    const [gx, gy] = lw.tileAt(grate.lon, grate.lat);
+    const sewer = lw.placesBelow(gx, gy).find((p) => p.kind === 'sewer');
+    const z = sewer?.levels[0]?.z;
+    const below = z !== undefined ? monstersBelow(w as never, lw, gx, gy, z, 86400 * 10) : [];
+    ok(!!sewer && below.length >= 1 && below.every((g) => (g.id.startsWith('r:') || SPECIES_BY_ID.get(g.species)?.monster?.below?.includes('sewer')) && g.members.every((m) => m.z === z)), `the sewers below ${city.name} have their monsters (${below.map((g) => `${g.members.length} ${SPECIES_BY_ID.get(g.species)?.plural}`).join(', ')})`);
+    ok(JSON.stringify(monstersBelow(w as never, lw, gx, gy, z!, 86400 * 10)) === JSON.stringify(below) && JSON.stringify(monstersBelow(w as never, lw, gx, gy, z!, 86400 * 20)) !== JSON.stringify(below), 'the same in a week, and others the week after');
+  } else ok(false, `${city.name} has a sewer grate`);
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall city tests passed');

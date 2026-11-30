@@ -31,6 +31,21 @@
       "sold": ["smithy"]
     },
     {
+      "id": "silver_dagger",
+      "name": "silvered dagger",
+      "kind": "weapon",
+      "weight": 0.4,
+      "bulk": 0.3,
+      "size": "small",
+      "value": 160,
+      "belt": true,
+      "melee": { "skill": "shortblades", "reach": 1, "seconds": 1.1, "cut": 3, "thrust": 5, "parry": 0.3 },
+      "mend": { "skill": "smithing", "at": ["forge", "anvil"] },
+      "sold": ["smithy"],
+      "bane": ["silver"],
+      "about": "A dagger with a silvered edge: soft, and quick to dull, but it bites what steel does not."
+    },
+    {
       "id": "sword",
       "name": "sword",
       "kind": "weapon",
@@ -43,6 +58,22 @@
       "melee": { "skill": "longblades", "reach": 1, "seconds": 1.6, "cut": 8, "thrust": 6.5, "bash": 3, "parry": 1 },
       "mend": { "skill": "smithing", "at": ["forge", "anvil"] },
       "sold": ["smithy"]
+    },
+    {
+      "id": "silver_sword",
+      "name": "silver sword",
+      "kind": "weapon",
+      "weight": 1.3,
+      "bulk": 2,
+      "size": "large",
+      "value": 1200,
+      "belt": true,
+      "back": true,
+      "melee": { "skill": "longblades", "reach": 1, "seconds": 1.6, "cut": 7, "thrust": 5.5, "bash": 2.5, "parry": 0.9 },
+      "mend": { "skill": "smithing", "at": ["forge", "anvil"] },
+      "sold": ["smithy"],
+      "bane": ["silver"],
+      "about": "A steel sword faced with silver along its edge, for what common steel does not kill: a monster hunter's blade."
     },
     {
       "id": "machete",

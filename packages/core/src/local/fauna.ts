@@ -14,13 +14,34 @@ import type { Habitat, Region } from '../nature/habitat';
 import { fit } from '../nature/habitat';
 import { FACINGS } from './tiles';
 
-export type BodyPlan = 'quad' | 'small' | 'bird' | 'serpent';
+export type BodyPlan = 'quad' | 'small' | 'bird' | 'serpent' | 'biped';
 export type AnimalSize = 'tiny' | 'small' | 'medium' | 'large' | 'huge';
 /** How it takes to people and other beasts: tame (lets people near), timid and skittish (flee early), wary (keeps away), aggressive (holds its ground, threatens). */
 export type Temper = 'tame' | 'timid' | 'skittish' | 'wary' | 'aggressive';
 export type Diet = 'grazer' | 'browser' | 'seeds' | 'omnivore' | 'predator' | 'scavenger';
 export type Active = 'day' | 'night' | 'dusk' | 'any';
-export type Home = 'wild' | 'kept' | 'street';
+export type Home = 'wild' | 'kept' | 'street' | 'under';
+
+/** What harms a monster most (docs/design/monsters.md): a silver blade, or fire (a burning torch). */
+export type Bane = 'silver' | 'fire';
+/** The places below the land a monster lives in (worker/fauna.ts). */
+export type Below = 'sewer' | 'crypt' | 'cave' | 'deep';
+
+/**
+ * A monster's nature: what it is, what harms it most (a great advantage to know, never the only
+ * way), whether common weapons harm it little (warded), whether it mends its wounds (unless struck
+ * with its bane), where it lives below, and what the learned and the hunters say of it.
+ */
+export interface Monster {
+  kind: 'undead' | 'cursed' | 'giant' | 'beast' | 'vermin';
+  weak: Bane[];
+  warded?: boolean;
+  regrows?: boolean;
+  below?: Below[];
+  lore: string;
+  /** What it leaves behind, for a hunter reading the ground ("a grave dug open from below"). */
+  signs: string;
+}
 
 export interface Species {
   id: string;
@@ -67,6 +88,8 @@ export interface Species {
   call?: string;
   /** For the artist (TILESET.md). */
   art: string;
+  /** A monster (docs/design/monsters.md). */
+  monster?: Monster;
 }
 
 const S = (id: string, name: string, plural: string, plan: BodyPlan, size: AnimalSize, temper: Temper, diet: Diet, group: [number, number], active: Active, step: number, senses: [number, number, number], flee: number, habitats: Habitat[], home: Home, density: number, yields: [string, number][], colour: string, art: string, o: Partial<Species> = {}): Species => ({
@@ -125,6 +148,48 @@ export const SPECIES: Species[] = [
   S('goose', 'goose', 'geese', 'bird', 'medium', 'aggressive', 'grazer', [3, 8], 'day', 0.9, [10, 12, 4], 3, [], 'kept', 0, [['raw_meat', 3], ['feathers', 2]], '#e8e8e0', 'A white goose with an orange bill, neck out.', { herd: true, call: 'geese honking' }),
   S('horse', 'horse', 'horses', 'quad', 'large', 'tame', 'grazer', [1, 4], 'day', 0.8, [12, 12, 12], 2, [], 'kept', 0, [['raw_meat', 12], ['hide', 1]], '#6a4a2a', 'A bay, black or grey horse, saddled or not.', { call: 'a horse whinnying' }),
   S('donkey', 'donkey', 'donkeys', 'quad', 'medium', 'tame', 'grazer', [1, 2], 'day', 1.0, [10, 12, 10], 2, [], 'kept', 0, [['raw_meat', 6], ['hide', 1]], '#8a8070', 'A grey donkey with long ears and a dark cross on its back.', { call: 'a donkey braying' }),
+  // ---- Monsters (docs/design/monsters.md): the bestiary's, where it has them, and those below ----
+  // The wild ones come only where the regional bestiary names them, and are rare; most are met at
+  // the places a contract names. Those below live in sewers, crypts and caves (worker/fauna.ts).
+  S('ghoul', 'ghoul', 'ghouls', 'biped', 'medium', 'aggressive', 'scavenger', [2, 4], 'night', 0.9, [10, 14, 22], 1, ['farmland', 'temperate', 'arid', 'cursed'], 'wild', 0.004, [['claw', 2]], '#7a8270', 'A grey, stooped eater of the dead, long-clawed, its jaw hanging loose.', {
+    bestiary: 'ghoul', monster: { kind: 'undead', signs: 'a grave dug open from below, and bones gnawed clean', weak: ['silver', 'fire'], below: ['crypt', 'sewer'], lore: 'Ghouls dig at fresh graves by night and go in packs. Silver cuts them as if they were wet clay, and they fear fire.' },
+  }),
+  S('werewolf', 'werewolf', 'werewolves', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'night', 0.7, [14, 18, 24], 1, ['forest', 'boreal', 'farmland', 'cursed'], 'wild', 0.002, [['hide', 1], ['claw', 4]], '#4a4038', 'A great grey wolf that runs on two legs as well as four, with a man\'s eyes.', {
+    bestiary: 'werewolf', monster: { signs: 'tracks that are a wolf\'s, then a man\'s barefoot, and a sheep torn open and left', kind: 'cursed', weak: ['silver'], warded: true, regrows: true, lore: 'A werewolf\'s wounds close as fast as they are cut, and steel hardly harms it. Silver does, and its wounds from silver do not close.' },
+  }),
+  S('troll', 'troll', 'trolls', 'biped', 'large', 'aggressive', 'omnivore', [1, 1], 'night', 1.0, [8, 12, 18], 1, ['mountain', 'forest', 'boreal'], 'wild', 0.002, [['tooth', 2]], '#6a7064', 'A grey, warty giant twice the height of a man, with arms to its knees.', {
+    bestiary: 'troll', monster: { signs: 'footprints the length of an arm, and a tree pulled up by its roots', kind: 'giant', weak: ['fire'], regrows: true, below: ['cave', 'deep'], lore: 'A troll mends its wounds while you watch, unless they are burned. It keeps out of the sun.' },
+  }),
+  S('giant_spider', 'giant spider', 'giant spiders', 'quad', 'large', 'aggressive', 'predator', [1, 2], 'night', 0.7, [8, 10, 8], 1, ['forest', 'jungle', 'cursed'], 'wild', 0.003, [['venom', 2]], '#2e2a26', 'A black spider the size of a pony, its legs bristling, its fangs wet.', {
+    bestiary: 'giant spider', climbs: true, monster: { signs: 'webs strung between the trees as thick as rope, and husks wrapped in them', kind: 'beast', weak: ['fire'], below: ['cave', 'deep'], lore: 'The great spiders lie up in webs in the dark places and the deep woods. Their bite numbs and sickens. They shrink from fire.' },
+  }),
+  S('striga', 'striga', 'strigas', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'night', 0.6, [12, 16, 20], 1, ['cursed', 'farmland', 'forest'], 'wild', 0.0015, [['claw', 4]], '#b0a898', 'A hairless, long-fanged thing in the shape of a woman, grey as ash, hunched and quick.', {
+    bestiary: 'striga', monster: { signs: 'claw marks gouged in a door, and a cow opened from throat to belly', kind: 'cursed', weak: ['silver'], regrows: true, lore: 'A striga is a curse given flesh. It heals as a troll does, and is strong past its size. Silver hurts it, and its wounds from silver stay open.' },
+  }),
+  S('barrow_wight', 'barrow-wight', 'barrow-wights', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 1.0, [10, 10, 0], 1, [], 'under', 0, [], '#a0a8b0', 'A dead chieftain in rotten mail, cold light in his eyes, a sword in his bony hand.', {
+    bestiary: 'barrow-wight', monster: { signs: 'frost on the stones though the day is warm, and old coins scattered at the door', kind: 'undead', weak: ['silver'], warded: true, below: ['crypt'], lore: 'A wight walks its grave and guards its grave-goods. Steel bites it poorly. Silver bites it well.' },
+  }),
+  S('giant_rat', 'giant rat', 'giant rats', 'small', 'small', 'aggressive', 'scavenger', [3, 6], 'any', 0.6, [6, 14, 18], 1, [], 'under', 0, [['hide', 1]], '#4a4038', 'A rat the size of a dog, scabbed and yellow-toothed.', {
+    monster: { kind: 'vermin', weak: ['fire'], below: ['sewer', 'cave'], signs: 'droppings the size of a thumb, and a dog\'s bones gnawed through', lore: 'Rats grown huge on what the city throws away. They come in packs, and their bites fester. A torch drives them back.' },
+  }),
+  S('sewer_leech', 'sewer leech', 'sewer leeches', 'serpent', 'small', 'aggressive', 'predator', [2, 4], 'any', 1.4, [2, 10, 16], 1, [], 'under', 0, [], '#3a3a2a', 'A black leech as long as an arm, swimming in the filth.', {
+    swims: true, monster: { kind: 'vermin', signs: 'drained rats floating in the channel, pale as paper', weak: ['fire'], below: ['sewer'], lore: 'Great leeches of the sewers. They drop from the vaults and fasten on, and drink until they are burned off.' },
+  }),
+  S('drowned_dead', 'drowned dead', 'drowned dead', 'biped', 'medium', 'aggressive', 'predator', [1, 3], 'any', 1.1, [8, 12, 10], 1, [], 'under', 0, [], '#6a7a6a', 'A bloated, weed-hung corpse that walks up out of the black water.', {
+    monster: { kind: 'undead', weak: ['fire', 'silver'], below: ['sewer'], signs: 'wet footprints going up out of the water, and weed caught on the rungs', lore: 'The drowned of the city, risen in the sewers and the cisterns. They are slow, and strong, and dry wood and fire finish them.' },
+  }),
+  S('skeleton', 'restless dead', 'restless dead', 'biped', 'medium', 'aggressive', 'predator', [1, 4], 'any', 1.0, [8, 10, 0], 1, [], 'under', 0, [], '#d8d0b8', 'Bones in rotten grave-clothes and rusted mail, held together by nothing you can see.', {
+    bestiary: 'restless dead', monster: { kind: 'undead', weak: ['silver', 'fire'], below: ['crypt'], signs: 'coffin lids pushed aside from within, and bony prints in the dust', lore: 'The dead that will not lie still: they rise in old crypts and cursed ground. A heavy blow breaks them; silver and fire put them down for good.' },
+  }),
+  S('wraith', 'wraith', 'wraiths', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 0.8, [12, 14, 0], 1, [], 'under', 0, [], '#9aa8c0', 'A pale shape in the form of the one it was, cold light where its eyes should be.', {
+    bestiary: 'wraith', monster: { kind: 'undead', weak: ['silver'], warded: true, below: ['crypt'], signs: 'cold spots in still air, and candles that will not stay lit', lore: 'The haunting dead: a wraith is the hate or the grief of one who died here, given a shape. Steel passes through it as through smoke; silver does not.' },
+  }),
+  S('giant_centipede', 'giant centipede', 'giant centipedes', 'serpent', 'small', 'aggressive', 'predator', [1, 3], 'any', 0.9, [4, 10, 12], 1, [], 'under', 0, [['venom', 1]], '#8a4a2a', 'A many-legged red-brown thing as long as a man, its feelers busy.', {
+    monster: { kind: 'vermin', weak: ['fire'], below: ['crypt', 'cave', 'deep'], signs: 'shed husks in the cracks, and the clicking of many legs', lore: 'Centipedes and beetles grown huge in the dark. The bite burns and swells. They hate the light and the fire.' },
+  }),
+  S('cave_lizard', 'blind cave lizard', 'blind cave lizards', 'quad', 'large', 'wary', 'grazer', [2, 5], 'any', 1.1, [2, 14, 16], 6, [], 'under', 0, [['raw_meat', 12], ['hide', 1]], '#d8d8cc', 'A white, eyeless lizard the size of an ox, grazing the fungus.', {
+    monster: { kind: 'beast', weak: ['fire'], below: ['deep'], signs: 'fungus cropped short, and long tracks of a heavy tail', lore: 'The cattle of the deep, blind and pale; the deep folk herd them. Gentle unless cornered, and then their tails break bones.' },
+  }),
   // ---- The streets ----
   S('dog', 'dog', 'dogs', 'quad', 'medium', 'tame', 'scavenger', [1, 1], 'any', 0.7, [12, 16, 20], 1, [], 'street', 0, [], '#7a5a3a', 'A dog: a brown mongrel, a hound, a mastiff.', { call: 'a dog barking' }),
   S('cat', 'cat', 'cats', 'small', 'small', 'wary', 'predator', [1, 1], 'any', 0.7, [14, 16, 10], 5, [], 'street', 0, [], '#8a8a80', 'A cat: tabby, black or ginger, tail up.', { climbs: true, prey: ['tiny'] }),
@@ -133,6 +198,11 @@ export const SPECIES: Species[] = [
 ];
 
 export const SPECIES_BY_ID = new Map(SPECIES.map((s) => [s.id, s]));
+/** The monsters that live below the land in a kind of place (sewers, crypts, caves). */
+export function monstersOf(where: Below): Species[] {
+  return SPECIES.filter((s) => s.monster?.below?.includes(where));
+}
+
 export const SIZE_RANK: Record<AnimalSize, number> = { tiny: 0, small: 1, medium: 2, large: 3, huge: 4 };
 
 /**

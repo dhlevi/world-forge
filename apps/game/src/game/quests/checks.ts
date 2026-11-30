@@ -7,7 +7,7 @@
  * | explore | each turn: a place reached, or leads followed (TURN_CHECKS) |
  * | investigate | each turn at a sure lead: a clue check every half hour, until enough (TURN_CHECKS) |
  * | survive | each turn: so long lived through (TURN_CHECKS) |
- * | defeat | when a beast dies of the wanderer's doing (countKill) |
+ * | defeat | when a beast dies of the wanderer's doing (countKill); a contract's beast placed at its lair as the wanderer comes near (TURN_CHECKS; game/quests/contract.ts) |
  * | collect | things carried, handed over to the role named (HANDOVERS) |
  * | retrieve | beasts driven home, handed over to the role named (HANDOVERS) |
  * | deliver | a thing carried, handed to a person or left in their town (HANDOVERS) |
@@ -22,6 +22,7 @@ import type { Item } from '../../actors/items/item';
 import { Skills } from '../../actors/components';
 import { cap } from '../../util';
 import type { QuestEngine } from './engine';
+import { lurk } from './contract';
 import { escort, escortTalk } from './escort';
 import { metres } from './geo';
 import { whoOf, type QTask, type Quest, type QuestOption, type QuestWho, type RoleRef, type TaskType } from './model';
@@ -54,7 +55,7 @@ const survive: TurnCheck = (e, q, k) => {
 };
 
 /** The checks run each turn, by type. */
-export const TURN_CHECKS: Partial<Record<TaskType, TurnCheck>> = { explore, investigate, survive, escort };
+export const TURN_CHECKS: Partial<Record<TaskType, TurnCheck>> = { explore, investigate, survive, escort, defeat: lurk };
 
 /** Defeat: a beast of the kind killed (or dead of wounds dealt) counts toward the task. */
 export function countKill(e: QuestEngine, q: Quest, k: QTask, species: string, name: string): void {
@@ -238,14 +239,14 @@ function followLeads(e: QuestEngine, q: Quest, k: QTask, here: { lon: number; la
       if (r.ok) {
         k.score = (k.score ?? 0) + 1;
         const obstacle = q.words.obstacles ?? 'beasts';
-        const said = k.type === 'investigate'
+        const said = k.clue.said ? k.clue.said : k.type === 'investigate'
           ? `signs of ${obstacle} denning at ${q.words.deeperCause ?? 'the place'}: bones, and wool caught on the thorns`
           : q.deep && q.roles.deeperCause
             ? `the tracks of ${obstacle} among the hoofprints, and more of them going toward ${q.words.deeperCause}`
             : 'no more than strays leave behind';
         if (k.clue.flag && q.deep && q.roles.deeperCause && k.type === 'explore') q.flags.push(k.clue.flag);
-        e.fact(q, { act: 'clue', what: said });
-        e.s.game.say(`Reading the ground, you find ${said}.`);
+        e.fact(q, { act: 'clue', what: said.replace(/\.$/, '') });
+        e.s.game.say(`Reading the ground, you find ${said.replace(/\.$/, '')}.`);
         if (k.type === 'investigate' && k.score >= (k.clue.need ?? 1)) k.done = true;
       } else if (k.type === 'investigate') e.s.game.say('You search, but find nothing yet. You could look a while longer.');
     }

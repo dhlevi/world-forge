@@ -85,10 +85,10 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | W12 | Hospitals in towns and cities (the atlas and the game). | M |
 | B1 | Better layouts for the inside of houses: some are cramped and hard to move through. | L |
 | C1 | Starting scenarios. | L |
-| I5 | A place's scene in a central panel with a picture (as in Darklands), closed to return to the plan. | M |
+| I5 | A place's scene in a central panel with a picture (as in Darklands), closed to return to the plan. **Done** (29 November 2026). | M |
 | I6 | The town's plan drawn as the atlas draws it, with the name on a banner and its outline. **Banner done** (29 November 2026): the atlas's title scroll over the plan (`components/CityBanner.vue`); the arms above it and the plan's outline and palette not yet. | M |
 | I7 | Walking about a town can meet with events: robbers at night, and the like. | M |
-| I8 | On foot, a building with things to do offers them: by speaking to its keeper, or a dismissible prompt on entering. | M |
+| I8 | On foot, a building with things to do offers them: by speaking to its keeper, or a dismissible prompt on entering. **Done** (29 November 2026). | M |
 
 ### Phase 4: new systems, in dependency order
 
@@ -97,8 +97,10 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | D2 | Dwarven cities in full, a fortress at work (as in Dwarf Fortress), with districts. | XL | D1 |
 | B4 | Notice boards in the squares: quests, and gossip and nonsense, in the local language. **Done for work** (27 November 2026); gossip and nonsense not yet. | L | N2, quests |
 | T1 | Travel events: random encounters, caravans, lost travellers, quests on the road. **Partly done** (28 November 2026): the storyteller's events on the road. | L | quests (in part) |
-| L1 | Caves, towers and groves have residents, and their treasure. | L | monsters |
-| L3 | Abandoned crypts and ruins, cursed and haunted by the undead. | L | L1, undead |
+| M1 | Monsters: a handful from the bestiary, banes (silver, fire), the sewers populated, contracts on the boards. **Done** (29 November 2026): see monsters.md. | L | quests |
+| L1 | Caves, towers and groves have residents, and their treasure. **Done** (29 November 2026) for caves, dungeons and groves: the key's creatures, told and treasure (monsters.md, Lairs); towers and the lived-in places not yet. | L | monsters |
+| L4 | Groves on the local map: clearings, paths, stones, huts, the hollow tree. **Done** (29 November 2026). | M | |
+| L3 | Abandoned crypts and ruins, cursed and haunted by the undead. **Done** (29 November 2026): the restless dead and wraiths, crypts weighted to the dead. | L | L1, undead |
 | R1 | Mushroom forests, ash lands, canyons and the like on the local map. | L | |
 | R2 | Cursed regions. | L | R1 |
 | C6 | Attraction: who finds whom attractive, and what it changes. | M | |
@@ -110,7 +112,7 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | ID | Item | Waits on |
 |---|---|---|
 | L2 | New residents move into cleared lairs (bandits where it is poor, deserters near wars, beasts and monsters in the wilds). | the economy (economy.md), L1 |
-| R3 | The underworld: caverns, their plants and their creatures. | the underworld made playable |
+| R3 | The underworld: caverns, their plants and their creatures. **Begun** (29 November 2026): a deep cave's last stair goes down to its cavern, with its creatures. | the underworld made playable |
 | C2 | Underworld peoples in character creation (filtered as the Old and New Worlds are). | R3 |
 
 ## The items in full
@@ -292,13 +294,18 @@ every quest state has its word.
 
 **L1. Residents and treasure.** *Partial.* The atlas describes each lair's creatures, hazards and
 treasure (core `lairs/`), but none of it is placed in the game. The creatures should be there, and
-the treasure. *Phase 4, L.* Needs monsters to fight (beasts exist; monsters and their bodies do
-not).
+the treasure. *Phase 4, L.* *Partly done (29 November 2026):* monsters now live below the land by
+the kind of place (sewers, crypts, caves; monsters.md, Below the land). *Done (29 November 2026)
+for caves, dungeons and groves:* each numbered place's creatures from the key are there (those the
+game has), its other notes told on entering, and its treasure laid (monsters.md, Lairs, as built).
+Towers, prisons, strongholds and delves are lived in, and keep their keys as words for now.
 
 **L2. New residents.** *Parked.* Once a lair is abandoned or cleared, others may move in: bandits
 where it is poor, deserters near a war, beasts and monsters in the wilds. Tied to the economy.
 
-**L3. Crypts and ruins.** *New.* Abandoned crypts and ruins, cursed and haunted by the undead.
+**L3. Crypts and ruins.** *Done (29 November 2026):* the restless dead and wraiths walk the
+crypts, catacombs and ruins below, as their keys say and as the crypts' own weighting favours the
+dead (monsters.md). *Was new:* Abandoned crypts and ruins, cursed and haunted by the undead.
 *Phase 4, L.* Depends on L1 and on undead (bodies, how they fight).
 
 ### Regions
@@ -312,7 +319,12 @@ map draws ordinary biomes there. Each needs its ground, plants and objects, and 
 a design: what the curse does to the land, its creatures and those who enter. *Phase 4, L.*
 Depends on R1.
 
-**R3. The underworld.** *Parked.* The world generator makes an underworld with its peoples (core
+**R3. The underworld.** *Begun (29 November 2026):* a deep cave's last stair now goes down,
+through a long descent, to the cavern of the Underworld it leads to, laid out ten levels below the
+cave with its numbered places, creatures (blind cave lizards, cave trolls, great spiders,
+centipedes) and treasure (monsters.md, The Underworld). Still to come: the cavern's own tunnels to
+the others, its plants (glowing fungus, its light), its peoples and cities, the lower deep.
+*Was parked:* The world generator makes an underworld with its peoples (core
 `gen/underworld.ts`, `gen/deep-peoples.ts`); making it playable (complex caverns, their plants and
 creatures, the ways down) is a system of its own.
 
@@ -371,7 +383,7 @@ marker jumps there. The marker should walk the streets to it, step by step, as t
 runs (at a pace that can be hurried, as the travel map's), and the walk can be stopped on the way.
 *Phase 2, M.* The way through the streets can follow the plan's streets (the plan knows them).
 
-**I5. Scenes in the middle.** *New.* A place's scene (its description, what it offers, its people)
+**I5. Scenes in the middle.** *Done (29 November 2026):* see navigation.md, Cities and towns, The city view as rebuilt. *Was new:* A place's scene (its description, what it offers, its people)
 in a panel in the middle of the screen with a picture above it, as in Darklands, closed to return
 to the plan; the right-hand panel keeps the list of places. Pictures by the kind of place (an inn,
 a smithy, a temple, a market), drawn as placeholders until painted, in the tileset's manner.
@@ -387,7 +399,7 @@ wanted face, a brawl spilling out of a tavern. Met, the view goes to the local m
 wanderer set down where the marker stands, as a road ambush does. *Phase 3, M.* Depends on I4; uses
 `worker/streets.ts`, `world/strife.ts` and `game/justice.ts`.
 
-**I8. A building's offers on foot.** *New.* On the local map, the things a place offers (an inn's
+**I8. A building's offers on foot.** *Done (29 November 2026):* Enter (or Shift+V) at a place on foot opens its scene over the local map, in villages too; a keeper's talk offers "What is to be had here?". *Was new:* On the local map, the things a place offers (an inn's
 room and meals, a shop's goods, a temple's healing, lessons) are reached only from the in-town view.
 Entering such a building on foot should offer them: by speaking to its keeper (who says what is on
 offer), or a dismissible prompt on stepping in (which can be turned off). The same scenes as the

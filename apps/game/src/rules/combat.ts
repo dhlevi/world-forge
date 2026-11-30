@@ -37,7 +37,7 @@ export const STANCE_MODS: Record<Stance, { strike: number; defend: number }> = {
   aggressive: { strike: 10, defend: -15 }, balanced: { strike: 0, defend: 0 }, defensive: { strike: -15, defend: 15 },
 };
 
-export type BlowId = 'cut' | 'thrust' | 'bash' | 'punch' | 'kick';
+export type BlowId = 'cut' | 'thrust' | 'bash' | 'punch' | 'kick' | 'torch';
 
 /** One kind of blow the wanderer can make with what they hold. */
 export interface Blow {
@@ -52,6 +52,8 @@ export interface Blow {
   skill: string;
   /** What it is made with, for the words ("your sword", "your fist"). */
   with: string;
+  /** What it is, against a monster's weakness (docs/design/monsters.md): a silver blade, a burning torch. */
+  bane?: string[];
 }
 
 /** What the wanderer fights with: the blows they can make, how they can parry and block. */
@@ -67,9 +69,12 @@ export interface Arms {
 
 const BLOW_KIND: Record<'cut' | 'thrust' | 'bash', WoundKind> = { cut: 'cut', thrust: 'stab', bash: 'bruise' };
 const BLOW_DEEP: Record<'cut' | 'thrust' | 'bash', number> = { cut: 0.15, thrust: 0.6, bash: 0.3 };
-const BLOW_VERB: Record<BlowId, string> = { cut: 'cut', thrust: 'thrust', bash: 'strike', punch: 'punch', kick: 'kick' };
+const BLOW_VERB: Record<BlowId, string> = { cut: 'cut', thrust: 'thrust', bash: 'strike', punch: 'punch', kick: 'kick', torch: 'burn' };
 
 /** The blows, parrying and blocking of what the wanderer holds now. */
+/** A torch held and still burning (game/session.ts lights it into the hand). */
+const burning = (i: Item) => i.def === 'torch' && (i.uses ?? 0) > 0;
+
 export function armsOf(inv: Inventory): Arms {
   const held = inv.d.items.filter((i) => i.loc?.at === 'hand');
   const melee = (i: Item) => defOf(i).melee;
@@ -81,15 +86,18 @@ export function armsOf(inv: Inventory): Arms {
     const m = melee(weapon)!, w = `your ${itemName(weapon)}`;
     for (const k of ['cut', 'thrust', 'bash'] as const) {
       const sev = m[k];
-      if (sev) blows.push({ id: k, name: `${k === 'cut' ? 'Cut' : k === 'thrust' ? 'Thrust' : 'Strike'} with ${w}`, kind: BLOW_KIND[k], sev, seconds: m.seconds, deep: BLOW_DEEP[k], reach: m.reach, skill: m.skill, with: w });
+      if (sev) blows.push({ id: k, name: `${k === 'cut' ? 'Cut' : k === 'thrust' ? 'Thrust' : 'Strike'} with ${w}`, kind: BLOW_KIND[k], sev, seconds: m.seconds, deep: BLOW_DEEP[k], reach: m.reach, skill: m.skill, with: w, ...(defOf(weapon).bane ? { bane: defOf(weapon).bane } : {}) });
     }
   } else {
     // Something else in hand (a torch, a tool, a shield) serves as a club; otherwise fists.
     const other = held.find((i) => i !== shield);
-    if (other) blows.push({ id: 'bash', name: `Strike with your ${itemName(other)}`, kind: 'bruise', sev: Math.min(4, 1 + defOf(other).weight * 1.5), seconds: 1.4, deep: 0.2, reach: 1, skill: 'clubs', with: `your ${itemName(other)}` });
+    if (other) blows.push({ id: 'bash', name: `Strike with your ${burning(other) ? 'burning ' : ''}${itemName(other)}`, kind: 'bruise', sev: Math.min(4, 1 + defOf(other).weight * 1.5), seconds: 1.4, deep: 0.2, reach: 1, skill: 'clubs', with: `your ${itemName(other)}`, ...(burning(other) ? { bane: ['fire'] } : {}) });
     if (shield && !other) blows.push({ id: 'bash', name: `Strike with your ${itemName(shield)}`, kind: 'bruise', sev: melee(shield)?.bash ?? 2, seconds: melee(shield)?.seconds ?? 1.5, deep: 0.2, reach: 1, skill: 'shield', with: `your ${itemName(shield)}` });
     if (held.length < 2) blows.push({ id: 'punch', name: 'Punch', kind: 'bruise', sev: 1.5, seconds: 1, deep: 0.1, reach: 1, skill: 'unarmed', with: 'your fist' });
   }
+  // A burning torch in the other hand can be thrust at a foe too: fire, against what fears it.
+  const torch = weapon ? held.find((i) => i !== weapon && i !== shield && burning(i)) : undefined;
+  if (torch) blows.push({ id: 'torch', name: `Thrust your burning ${itemName(torch)} at it`, kind: 'burn', sev: 2, seconds: 1.2, deep: 0.05, reach: 1, skill: 'clubs', with: `your burning ${itemName(torch)}`, bane: ['fire'] });
   blows.push({ id: 'kick', name: 'Kick', kind: 'bruise', sev: 2.5, seconds: 1.4, deep: 0.2, reach: 1, skill: 'unarmed', with: 'your foot' });
   const wm = weapon ? melee(weapon)! : null;
   return { weapon, shield, blows, parrySkill: wm?.parry ? wm.skill : null, parry: wm?.parry ?? 0, block: shield ? melee(shield)?.block ?? 0 : 0 };
@@ -155,6 +163,9 @@ export interface Target {
   /** How the telling names them after the first time ('it', 'its' for a beast; 'he', 'his' or 'she', 'her' for a person). */
   it?: string;
   its?: string;
+  /** A monster (docs/design/monsters.md): what harms it most, and whether common weapons harm it little. */
+  weak?: string[];
+  warded?: boolean;
 }
 
 export interface Exchange {
@@ -166,6 +177,8 @@ export interface Exchange {
   seconds: number;
   /** The target was killed by it. */
   killed: boolean;
+  /** A monster struck with its bane (silver, fire). */
+  baned?: string;
 }
 
 const SIZE_MOD: Record<AnimalSize, number> = { tiny: -15, small: -5, medium: 0, large: 5, huge: 10 };
@@ -217,6 +230,10 @@ export function strikeBeast(a: Actor, t: Target, blow: Blow, aim: string | null,
   const hideF = blow.kind === 'cut' ? 1 : blow.kind === 'stab' ? 0.35 : 0.5;
   const prot = (worn ? worn.points * ARMOUR_F[blow.kind] : t.fight.hide * hideF) * (0.5 + rng() * 0.5);
   sev -= prot;
+  // A monster's bane bites deep; common weapons hardly harm the warded (docs/design/monsters.md).
+  const baned = blow.bane?.find((b) => t.weak?.includes(b));
+  if (baned) sev = sev * 2 + 1;
+  else if (t.warded) sev *= 0.4;
   const covering = worn?.names.length ? `${worn.names[0]}` : 'hide';
   const tip = `${tipHead} Hit by ${Math.round(margin)}: severity ${fmt(sev + prot)}${prot > 0.05 ? `, less ${fmt(prot)} for the ${covering}` : ''}, against the ${part.name}'s ${fmt(part.hp)}.`;
   if (sev <= 0.3) return { text: worn || !t.armour ? `You ${verb} ${t.name} on the ${part.name}, but the blow does not get through ${worn ? `the ${covering}` : `${t.its ?? 'its'} hide`}.` : `You ${verb} ${t.name} on the ${part.name}, but it does no harm.`, tip, hit: true, wounds: [], seconds: blow.seconds, killed: false };
@@ -230,7 +247,9 @@ export function strikeBeast(a: Actor, t: Target, blow: Blow, aim: string | null,
   if (main) text += main.ruin ? (part.sever ? `, and cut it off.` : `: it is ruined.`) : `: ${/^[aeiou]/.test(h.woundWords(main)) ? 'an' : 'a'} ${h.woundWords(main)}.`;
   else text += '.';
   if (deeper.length) text += ` The blow goes deep, into ${t.its ?? 'its'} ${deeper.map((w) => h.partOf(w.part)?.name ?? w.part).join(' and ')}.`;
-  return { text, tip, hit: true, wounds, seconds: blow.seconds, killed: h.dead };
+  if (baned) text += baned === 'silver' ? ' The silver bites, and the flesh smokes about the wound.' : ` The fire catches; ${t.it ?? 'it'} shrieks and flinches from it.`;
+  else if (t.warded && wounds.length) text += ` The wound is shallow; ${t.its ?? 'its'} flesh barely parts.`;
+  return { text, tip: tip + (baned ? ` Its bane (${baned}): double.` : t.warded ? ' Warded: common weapons harm it little.' : ''), hit: true, wounds, seconds: blow.seconds, killed: h.dead, ...(baned ? { baned } : {}) };
 }
 
 // ---- A beast's blow at the wanderer -------------------------------------------------------------

@@ -27,7 +27,9 @@ import { dungeon } from '../dungeons/kinds';
 import { lairMap } from '../lairs/lair';
 import { inLoops, type LairSite, type LairMap } from '../lairs/base';
 import type { Roof } from './roofs';
+import type { KeyNote } from '../keys/flavour';
 import { G, O, OBJECT_TILES } from './tiles';
+import { DMath } from '../dmath';
 
 /** Metres in a level (as local/chunk.ts: the land's height and floors go up in these). */
 const LEVEL_M = 3;
@@ -45,6 +47,27 @@ export interface PlacedLevel {
   object: Uint8Array;
   area: Int16Array;
   areas: string[];
+  /** The numbered places of the level (absolute tiles), with what the key says is there. */
+  rooms?: PlacedRoom[];
+  /** What kind of place this level is, where it differs from its plan's (a cave's cavern of the Underworld: 'deep'). */
+  kind?: string;
+}
+
+/** Levels between a deep cave's deepest and the cavern of the Underworld its last stair goes down to. */
+export const DEEP_BELOW = 10;
+
+/**
+ * A numbered place of a level, on absolute tiles: its box, its name, and the key's notes on it
+ * (creatures, traps and hazards, treasure; keys/flavour.ts), for the game to people and stock.
+ */
+export interface PlacedRoom {
+  n: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  name: string;
+  notes: KeyNote[];
 }
 
 /** A change to the land's surface: a way in, or a tower's ground floor. */
@@ -66,6 +89,9 @@ export interface UnderPlan {
   surface: SurfaceEdit[];
   /** A tower's roof, as the buildings' (local/roofs.ts). */
   roof: Roof | null;
+  /** A grove's numbered places, on the surface (absolute tiles), and its name. */
+  surfaceRooms?: PlacedRoom[];
+  title?: string;
 }
 
 /** What the land tells the plans. */
@@ -118,6 +144,8 @@ interface Raster {
   object: Uint8Array;
   area: Int16Array;
   areas: string[];
+  /** The numbered places, in the raster's squares (tile (x + 1, y + 1) of its box). */
+  rooms?: PlacedRoom[];
 }
 
 /** Doors of every kind, and pieces that can be walked over (bones, rubble, pit props). */
@@ -306,13 +334,15 @@ function rasterDLevel(L: DLevel, style: Style, title: string): Raster {
     const ai = areas.push(`${title}: ${lower(r.name)}`) - 1;
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (ground[ix(x, y)] && !WALLS.has(object[ix(x, y)])) area[ix(x, y)] = ai;
   }
-  return { w, h, ground, object, area, areas };
+  const rooms: PlacedRoom[] = L.rooms.filter((r) => r.n > 0).map((r) => ({ n: r.n, x: r.x, y: r.y, w: r.w, h: r.h, name: r.name, notes: r.notes ?? [] }));
+  return { w, h, ground, object, area, areas, rooms };
 }
 
 /** A raster set at a place: its square (cx, cy) on the tile (tx, ty), at level z. */
 function place(r: Raster, cx: number, cy: number, tx: number, ty: number, z: number): PlacedLevel {
   // The raster's square (cx, cy) is tile (cx + 1, cy + 1) of its box.
-  return { z, x0: tx - cx - 1, y0: ty - cy - 1, w: r.w, h: r.h, ground: r.ground, object: r.object, area: r.area, areas: r.areas };
+  const x0 = tx - cx - 1, y0 = ty - cy - 1;
+  return { z, x0, y0, w: r.w, h: r.h, ground: r.ground, object: r.object, area: r.area, areas: r.areas, ...(r.rooms ? { rooms: r.rooms.map((q) => ({ ...q, x: x0 + q.x + 1, y: y0 + q.y + 1 })) } : {}) };
 }
 
 /** The box (tiles) a set of placed levels covers. */
@@ -582,7 +612,7 @@ function planDelve(d: Dungeon, ent: [number, number], land: UnderLand, title: st
  * first under the mouth; any other mouth opens on the surface above it. A deep cave's way down to
  * the Underworld is a stair down that leads nowhere yet.
  */
-export function planCave(site: LairSite, ent: [number, number], land: UnderLand): UnderPlan | null {
+export function planCave(site: LairSite, ent: [number, number], land: UnderLand, deep?: LairSite): UnderPlan | null {
   const m: LairMap = lairMap(site);
   const levels = m.levels?.length ? m.levels : [m];
   const title = site.en ?? site.name;
@@ -590,12 +620,12 @@ export function planCave(site: LairSite, ent: [number, number], land: UnderLand)
   const tileOf = (p: number[]): [number, number] => [Math.floor(p[0] / TILE), Math.floor(p[1] / TILE)];
   const [ax, ay] = tileOf(mouth);
   const floor = G('cave_floor'), wall = O('rock_wall'), water = G('water_shallow');
-  const rs = levels.map((L): Raster => {
+  const rasterOf = (L: LairMap, ttl: string): Raster => {
     const tw = Math.ceil(L.W / TILE) + 2, th = Math.ceil(L.H / TILE) + 2, N = tw * th;
     const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1);
     const isOpen = (i: number, j: number) => i >= 0 && j >= 0 && i < tw - 2 && j < th - 2 && L.open([(i + 0.5) * TILE, (j + 0.5) * TILE]);
-    const areas = [title];
-    const roomArea = L.rooms.map((r) => (r.name ? areas.push(`${title}: ${lower(r.name)}`) - 1 : 0));
+    const areas = [ttl];
+    const roomArea = L.rooms.map((r) => (r.name ? areas.push(`${ttl}: ${lower(r.name)}`) - 1 : 0));
     for (let j = -1; j < th - 1; j++) for (let i = -1; i < tw - 1; i++) {
       const k = (j + 1) * tw + i + 1;
       if (isOpen(i, j)) {
@@ -660,8 +690,14 @@ export function planCave(site: LairSite, ent: [number, number], land: UnderLand)
       joinUp(ground, object, tw, th, k, floor, wall);
       for (let q = 0; q < ground.length; q++) if (ground[q] && area[q] < 0) area[q] = 0;
     }
-    return { w: tw, h: th, ground, object, area, areas };
-  });
+    // The numbered places: a few paces about each one's point.
+    const rooms: PlacedRoom[] = L.rooms.map((r) => {
+      const [i, j] = tileOf(r.p);
+      return { n: r.n, x: i - 2, y: j - 2, w: 5, h: 5, name: r.name, notes: r.notes ?? [] };
+    });
+    return { w: tw, h: th, ground, object, area, areas, rooms };
+  };
+  const rs = levels.map((L) => rasterOf(L, title));
   const probe = rs.map((r, i) => place(r, ax, ay, ent[0], ent[1], -i));
   const z0 = land.lowest(...boxOf(probe)) - 2;
   const out: UnderPlan = { id: site.id, kind: 'cave', levels: rs.map((r, i) => place(r, ax, ay, ent[0], ent[1], z0 - i)), surface: [], roof: null };
@@ -676,12 +712,158 @@ export function planCave(site: LairSite, ent: [number, number], land: UnderLand)
     putWay(out.levels[0], ent[0], ent[1], 'stairs_up', floor);
     out.surface.push({ x: ent[0], y: ent[1], object: O('cave_mouth') });
   }
+  // The way down to the Underworld (a deep cave's last stair, lairs/lair.ts): the cavern it leads
+  // to, laid out far below (ten levels under the cave's deepest), its way up under the stair.
+  const gi = levels.findIndex((L) => (L.gotos ?? []).length > 0);
+  if (deep && gi >= 0) {
+    const gt = levels[gi].gotos![0], lv = out.levels[gi];
+    const [ti, tj] = tileOf(gt.p);
+    const sx = lv.x0 + ti + 1, sy = lv.y0 + tj + 1;
+    const dm = lairMap(deep);
+    // It comes out on open floor nearest the cavern's heart.
+    let arr: number[] = [dm.W / 2, dm.H / 2];
+    for (let rr = 0; rr < Math.max(dm.W, dm.H) && !dm.open(arr as [number, number]); rr += 2) {
+      for (let a = 0; a < 16; a++) {
+        const p: [number, number] = [dm.W / 2 + DMath.cos((a / 16) * Math.PI * 2) * rr, dm.H / 2 + DMath.sin((a / 16) * Math.PI * 2) * rr];
+        if (dm.open(p)) {
+          arr = p;
+          break;
+        }
+      }
+    }
+    const withUp: LairMap = { ...dm, links: [{ p: arr as [number, number], dir: 'up', to: 0, style: 'stairs' }] };
+    const [ai, aj] = tileOf(arr);
+    const pl = place(rasterOf(withUp, deep.en ?? deep.name), ai, aj, sx, sy, lv.z - DEEP_BELOW);
+    pl.kind = 'deep';
+    out.levels.push(pl);
+  }
   return out;
 }
 
 /** How far (tiles) a place of a kind may reach from its way in: chunks further off need not lay it out. */
-export function reachOf(kind: DungeonKind | 'cave'): number {
+/**
+ * Lays out a grove (lairs/lair.ts, a glade) about tile `ent` on the land's surface (backlog: groves):
+ * its clearings opened to grass, its paths worn, the forest round them as trees, its pools and its
+ * stream as shallow water, its standing stones, altar, shrine, well, huts, camp and ruined walls;
+ * the great tree at its heart, and (where the tree is hollow) the chamber among its roots, a level
+ * below, reached down a rope. The numbered places are the plan's rooms, on the surface.
+ */
+export function planGrove(site: LairSite, ent: [number, number], land: UnderLand): UnderPlan | null {
+  const m = lairMap(site);
+  const title = site.en ?? site.name;
+  const out: UnderPlan = { id: site.id, kind: 'grove', levels: [], surface: [], roof: null, surfaceRooms: [], title };
+  const tw = Math.ceil(m.W / TILE), th = Math.ceil(m.H / TILE);
+  // The map's middle on the way in's tile.
+  const ox = ent[0] - Math.floor(tw / 2), oy = ent[1] - Math.floor(th / 2);
+  const at = (p: number[]): [number, number] => [ox + Math.floor(p[0] / TILE), oy + Math.floor(p[1] / TILE)];
+  const edits = new Map<string, SurfaceEdit>();
+  const set = (x: number, y: number, e: Omit<SurfaceEdit, 'x' | 'y'>) => {
+    const k = `${x},${y}`, had = edits.get(k);
+    edits.set(k, { ...(had ?? { x, y }), ...e });
+  };
+  const seg = (p: number[], a: number[], b: number[]) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+    const t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
+    return DMath.hypot2(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  };
+  const dry = site.tags.includes('dry');
+  const grass = G(dry ? 'grass_dry' : 'grass_lush'), path = G('path'), shallow = G('water_shallow');
+  // Ground: the clearings and paths, and the forest left as it is (its trees placed below).
+  for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+    const p = [(i + 0.5) * TILE, (j + 0.5) * TILE];
+    const onPath = m.paths.some((l) => l.some((q, k) => k > 0 && seg(p, l[k - 1], q) < 0.8));
+    if (m.open(p as [number, number])) set(ox + i, oy + j, { ground: onPath ? path : grass, object: 0, area: title });
+    else if (onPath) set(ox + i, oy + j, { ground: path, object: 0 });
+    if ((m.water.length && inLoops(m.water, p as [number, number])) || (m.stream && m.stream.pts.some((q, k) => k > 0 && seg(p, m.stream!.pts[k - 1], q) < m.stream!.w))) set(ox + i, oy + j, { ground: shallow, object: 0 });
+  }
+  const put = (p: number[], name: string, onClearing = false) => {
+    const [x, y] = at(p);
+    if (x < ox || y < oy || x >= ox + tw || y >= oy + th) return;
+    if (onClearing && edits.get(`${x},${y}`)?.ground === shallow) return;
+    set(x, y, { object: O(name) });
+  };
+  for (const t of m.trees) {
+    const [x, y] = at(t.p);
+    if (x >= ox && y >= oy && x < ox + tw && y < oy + th && !edits.get(`${x},${y}`)) set(x, y, { object: O(t.shade < 0.25 ? 'tree_conifer' : 'tree_broadleaf') });
+  }
+  for (const f of m.flowers) put(f.p, 'flowers', true);
+  for (const r of m.rocks) if (r.length) put([r.reduce((a, q) => a + q[0], 0) / r.length, r.reduce((a, q) => a + q[1], 0) / r.length], 'boulder', true);
+  for (const s of m.stones) put(s.p, 'menhir', true);
+  for (const w of m.ruins) {
+    const [a, b] = w, n = Math.max(1, Math.ceil(DMath.hypot2(b[0] - a[0], b[1] - a[1]) / TILE));
+    for (let k = 0; k <= n; k++) put([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], 'ruin_wall', true);
+  }
+  for (const t of m.things) {
+    if (t.kind === 'altar') put(t.p, 'altar', true);
+    else if (t.kind === 'well') put(t.p, 'well', true);
+    else if (t.kind === 'shrine') put(t.p, 'totem', true);
+    else {
+      // A hut: a ring of wattle with a gap for its door, a hearth in the middle.
+      const rw = Math.max(2, Math.round(t.w / TILE / 2)), rh = Math.max(2, Math.round(t.h / TILE / 2));
+      const [cx, cy] = at(t.p);
+      for (let dy = -rh; dy <= rh; dy++) for (let dx = -rw; dx <= rw; dx++) {
+        const ring = Math.abs(dx) === rw || Math.abs(dy) === rh;
+        if (ring && !(dy === rh && dx === 0)) set(cx + dx, cy + dy, { object: O('brush_fence'), ground: G('floor_earth') });
+        else set(cx + dx, cy + dy, { object: 0, ground: G('floor_earth'), area: `${title}: hut` });
+      }
+      set(cx, cy, { object: O('hearth') });
+    }
+  }
+  if (m.camp) {
+    put(m.camp.fire, 'campfire', true);
+    for (const t of m.camp.tents) put(t.p, 'tent', true);
+  }
+  if (m.bigTree) {
+    const [cx, cy] = at(m.bigTree.p), r = Math.max(1, Math.round((m.bigTree.r * 0.35) / TILE));
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) set(cx + dx, cy + dy, { object: O('great_trunk') });
+  }
+  // The numbered places on the surface: a few paces about each.
+  for (const r of m.rooms) {
+    const [x, y] = at(r.p);
+    out.surfaceRooms!.push({ n: r.n, x: x - 2, y: y - 2, w: 5, h: 5, name: r.name, notes: r.notes ?? [] });
+  }
+  // The hollow among the roots: a level below the great tree, entered by a rope from beside it.
+  const down = m.links.find((l) => l.dir === 'down');
+  const inside = m.levels[1];
+  if (down && inside) {
+    const [sx, sy] = at(down.p);
+    const iw = Math.ceil(inside.W / TILE) + 2, ih = Math.ceil(inside.H / TILE) + 2, N = iw * ih;
+    const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1);
+    const floor = G('floor_earth'), wall = O('rock_wall');
+    for (let j = -1; j < ih - 1; j++) for (let i = -1; i < iw - 1; i++) {
+      const k = (j + 1) * iw + i + 1;
+      const open = (a: number, b: number) => a >= 0 && b >= 0 && a < iw - 2 && b < ih - 2 && inside.open([(a + 0.5) * TILE, (b + 0.5) * TILE]);
+      if (open(i, j)) {
+        ground[k] = floor;
+        area[k] = 0;
+      } else {
+        let near = false;
+        for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1 && !near; dx++) if (open(i + dx, j + dy)) near = true;
+        if (near) {
+          ground[k] = floor;
+          object[k] = wall;
+          area[k] = 0;
+        }
+      }
+    }
+    const up = inside.links.find((l) => l.dir === 'up');
+    const [ui, uj] = up ? [Math.floor(up.p[0] / TILE), Math.floor(up.p[1] / TILE)] : [Math.floor(iw / 2) - 1, Math.floor(ih / 2) - 1];
+    const x0 = sx - ui - 1, y0 = sy - uj - 1;
+    const z = land.lowest(x0, y0, x0 + iw - 1, y0 + ih - 1) - 1;
+    const rooms: PlacedRoom[] = inside.rooms.map((r) => ({ n: r.n, x: x0 + Math.floor(r.p[0] / TILE) - 1, y: y0 + Math.floor(r.p[1] / TILE) - 1, w: 4, h: 4, name: r.name, notes: r.notes ?? [] }));
+    const lvl: PlacedLevel = { z, x0, y0, w: iw, h: ih, ground, object, area, areas: [`${title}, ${lower(inside.levelName ?? 'the hollow')}`], rooms };
+    putWay(lvl, sx, sy, 'ladder_up', floor);
+    out.levels.push(lvl);
+    // The rope down, beside the trunk.
+    set(sx, sy, { object: O('ladder_down'), ground: grass });
+  }
+  out.surface = [...edits.values()];
+  return out;
+}
+
+export function reachOf(kind: DungeonKind | 'cave' | 'grove'): number {
   switch (kind) {
+    case 'grove': return 90;
     case 'delve': return 900;
     case 'sewer': return 160;
     case 'cave': return 110;

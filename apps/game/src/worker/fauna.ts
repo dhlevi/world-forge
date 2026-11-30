@@ -12,12 +12,14 @@
  */
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
 import { CHUNK, TILE_M, type LocalWorld } from '@worldforge/core/local/chunk';
-import { GROUND_TILES } from '@worldforge/core/local/tiles';
-import { SPECIES_BY_ID, wildSpecies, type Species } from '@worldforge/core/local/fauna';
+import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { SPECIES_BY_ID, monstersOf, wildSpecies, type Below, type Species } from '@worldforge/core/local/fauna';
+import type { UnderPlan } from '@worldforge/core/local/under';
+import { roomGroups } from './denizens';
 import { regionAt, type Region } from '@worldforge/core/nature/habitat';
 import { bestiary } from '@worldforge/core/nature/bestiary';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
-import type { AnimalGroup, Spot } from './protocol';
+import type { AnimalGroup, PlaceRoom, Spot } from './protocol';
 import { STALLS, openGround, tilesBeside } from './people';
 
 /** How far (tiles) a group ranges from its home, by size (birds farther). */
@@ -114,6 +116,11 @@ export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
     }
   }
 
+  // ---- The groves about: what their numbered places hold (the key's notes; worker/denizens.ts).
+  const groves = new Map<string, UnderPlan>();
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) if (p.kind === 'grove') groves.set(p.id, p);
+  for (const p of groves.values()) out.push(...roomGroups(p.id, null, p.surfaceRooms ?? [], week, (tx, ty) => openGround(local, tx, ty)).filter((g) => g.members.every(inBox)));
+
   // ---- Kept and street animals, by the buildings of the plans.
   const R = radius;
   const buildings = local.buildingsIn(x - R, y - R, x + R, y + R);
@@ -190,6 +197,98 @@ export function gameAt(w: GeneratedWorld, local: LocalWorld, lon: number, lat: n
   const thin = local.inSettlement(lon, lat) ? IN_TOWN : local.sitesNear(mx, my, mx, my, 150).length ? NEAR_TOWN : 1;
   return wildSpecies(region, (n) => names.has(n), winter)
     .filter(({ s }) => !s.fly && s.size !== 'tiny' && s.home === 'wild')
-    .map(({ s, density }) => ({ id: s.id, density: Math.round(density * thin * 1000) / 1000 }))
+    // Monsters are not thinned near people: they come to the edges of settlements by night.
+    .map(({ s, density }) => ({ id: s.id, density: Math.round(density * (s.monster ? 1 : thin) * 1000) / 1000 }))
     .filter((x) => x.density > 0);
+}
+
+/** The kind of place below the land a plan is, for what lives there (core local/under.ts kinds). */
+const BELOW_OF: Record<string, Below> = { sewer: 'sewer', crypt: 'crypt', catacomb: 'crypt', ruin: 'crypt', cave: 'cave', mine: 'cave', well: 'cave', deep: 'deep' };
+/**
+ * How often each kind of monster is met below, by the kind of place: vermin most in the sewers and
+ * caves, the dead in the crypts and catacombs (haunted: backlog L3), beasts in the deep.
+ */
+const BELOW_WEIGHT: Record<Below, Record<string, number>> = {
+  sewer: { vermin: 3, beast: 1, undead: 1, giant: 0.4, cursed: 0.3 },
+  crypt: { undead: 3, vermin: 1, beast: 0.5, giant: 0.2, cursed: 0.5 },
+  cave: { vermin: 2, beast: 2, giant: 0.6, undead: 0.3, cursed: 0.3 },
+  deep: { beast: 3, vermin: 2, giant: 1, undead: 0.3, cursed: 0.3 },
+};
+/**
+ * Open tiles below for each group of monsters that wanders there besides those the rooms hold (a
+ * level of 1,200 tiles holds one), and at most so many to a level.
+ */
+const TILES_PER_GROUP = 1200, MOST_GROUPS = 5;
+
+/**
+ * The monsters below the land about (x, y) at level z (docs/design/monsters.md): in the sewers
+ * under the towns, the crypts and catacombs, and the caves, by the kind of place (core local/fauna.ts
+ * `monstersOf`), a group for every so many open tiles of a level, seeded by the place and the week
+ * (so that a cleared sewer fills again in time).
+ */
+export function monstersBelow(w: GeneratedWorld, local: LocalWorld, x: number, y: number, z: number, time: number): AnimalGroup[] {
+  const week = Math.floor(time / (7 * 86400));
+  const plans = new Map<string, UnderPlan>();
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) plans.set(p.id, p);
+  const out: AnimalGroup[] = [];
+  for (const p of plans.values()) {
+    for (const L of p.levels) {
+      if (L.z !== z) continue;
+      const where = BELOW_OF[L.kind ?? p.kind];
+      if (!where) continue;
+      const kinds = monstersOf(where);
+      const tileOpen = (x: number, y: number) => {
+        const i = x - L.x0, j = y - L.y0;
+        if (i < 0 || j < 0 || i >= L.w || j >= L.h) return false;
+        const q = j * L.w + i, o = L.object[q];
+        return !!L.ground[q] && !GROUND_TILES[L.ground[q]]?.water && (!o || !!OBJECT_TILES[o]?.pass);
+      };
+      // Those the key's notes put in its rooms; then those that wander the level.
+      const inRooms = roomGroups(p.id, z, L.rooms ?? [], week, tileOpen);
+      out.push(...inRooms);
+      if (!kinds.length) continue;
+      const weight = BELOW_WEIGHT[where];
+      const open: Spot[] = [];
+      for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
+        const q = j * L.w + i, o = L.object[q];
+        if (L.ground[q] && (!o || OBJECT_TILES[o]?.pass)) open.push({ x: L.x0 + i, y: L.y0 + j, z });
+      }
+      if (open.length < 30) continue;
+      const r = mulberry32(hashString(`${w.raster.seed}#below#${p.id}#${z}#${week}`));
+      const n = Math.min(MOST_GROUPS, Math.max(inRooms.length ? 0 : 1, Math.round(open.length / TILES_PER_GROUP)));
+      const total = kinds.reduce((t, s) => t + (weight[s.monster!.kind] ?? 1), 0);
+      for (let i = 0; i < n; i++) {
+        let roll = r() * total, s = kinds[0];
+        for (const k of kinds) if ((roll -= weight[k.monster!.kind] ?? 1) <= 0) {
+          s = k;
+          break;
+        }
+        const at = open[Math.floor(r() * open.length)];
+        const near = open.filter((t) => Math.abs(t.x - at.x) <= 3 && Math.abs(t.y - at.y) <= 3);
+        const count = s.group[0] + Math.floor(r() * (s.group[1] - s.group[0] + 1));
+        const members: Spot[] = [at];
+        for (let k = 0; k < count * 3 && members.length < count && near.length > 1; k++) {
+          const m = near[Math.floor(r() * near.length)];
+          if (!members.some((x2) => x2.x === m.x && x2.y === m.y)) members.push(m);
+        }
+        out.push({ id: `u:${p.id}:${z}:${week}:${i}`, species: s.id, members, home: { x: at.x, y: at.y, r: 16 }, water: null });
+      }
+    }
+  }
+  return out;
+}
+
+/** The numbered places about (x, y) on level z (null: the surface, a grove's), with their places (game/below.ts). */
+export function roomsAbout(local: LocalWorld, x: number, y: number, z: number | null): PlaceRoom[] {
+  const plans = new Map<string, UnderPlan>();
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) plans.set(p.id, p);
+  const out: PlaceRoom[] = [];
+  for (const p of plans.values()) {
+    if (z === null) {
+      for (const r of p.surfaceRooms ?? []) out.push({ place: p.id, kind: p.kind, title: p.title ?? p.id, z: null, ...r });
+      continue;
+    }
+    for (const L of p.levels) if (L.z === z) for (const r of L.rooms ?? []) out.push({ place: p.id, kind: L.kind ?? p.kind, title: L.areas[0]?.split(',')[0] ?? p.id, z, ...r });
+  }
+  return out;
 }

@@ -109,6 +109,8 @@ export interface WoundedBeast {
   /** When it was last seen (game seconds): its body's time. */
   t: number;
   lodged?: Item[];
+  /** The level it lies on, when below the land (none: on the ground). */
+  z?: number;
 }
 
 export interface Animal {
@@ -139,6 +141,8 @@ export interface Animal {
   fight?: BeastFightState | null;
   /** Arrows, bolts and blades still in its wounds (game/ranged.ts): found on its carcass. */
   lodged?: Item[];
+  /** A monster that mends its wounds: struck with its bane (silver, fire) lately, until this time they do not close. */
+  baned?: number;
 }
 
 export interface Herd {
@@ -193,7 +197,7 @@ export class Fauna {
   private blows = new Map<Animal, number>();
 
   constructor(
-    private ask: (x: number, y: number, time: number, winter: boolean) => Promise<{ groups: AnimalGroup[]; radius: number }>,
+    private ask: (x: number, y: number, time: number, winter: boolean, z: number | null) => Promise<{ groups: AnimalGroup[]; radius: number }>,
     readonly tracks: Tracks,
   ) {}
 
@@ -223,16 +227,27 @@ export class Fauna {
     this.asked = null;
   }
 
+  /**
+   * The level the animals about are on: the ground (null), or a level below it (the monsters of
+   * sewers, crypts and caves; worker/fauna.ts). The bubble holds one level at a time, the
+   * wanderer's: going down or up clears it, as going onto the road does, and asks again.
+   */
+  lv: number | null = null;
+
   /** After each action: everyone acts; the worker is asked again on moving far, or a new week. */
   update(g: FaunaView, who: Presence): void {
-    if (g.z !== null) return;
+    if (g.z !== this.lv) {
+      this.clear(g.time);
+      this.lv = g.z;
+      this.onChange();
+    }
     if (this.run(g, who)) this.onChange();
     const week = Math.floor(g.time / (7 * 86400)), a = this.asked;
     if (this.busy) return;
     if (a && a.week === week && Math.max(Math.abs(g.px - a.x), Math.abs(g.py - a.y)) < Math.max(8, a.radius / 4)) return;
     this.busy = true;
     const at = { x: g.px, y: g.py, week };
-    this.ask(g.px, g.py, g.time, who.winter)
+    this.ask(g.px, g.py, g.time, who.winter, this.lv)
       .then((res) => {
         this.asked = { ...at, radius: res.radius };
         this.take(res.groups, g);
@@ -275,7 +290,7 @@ export class Fauna {
         const id = `${gr.id}#${i}`;
         // Back where it was last seen, if that was lately.
         const was = this.memory.get(id);
-        const m = was && g.time - was.at < MEMORY_S && g.map.loaded(was.x, was.y) && g.map.passableAt(was.x, was.y, null) ? { x: was.x, y: was.y, z: null } : m0;
+        const m = was && g.time - was.at < MEMORY_S && g.map.loaded(was.x, was.y) && g.map.passableAt(was.x, was.y, this.lv) ? { x: was.x, y: was.y, z: this.lv } : m0;
         if (this.gone.has(id) || (g.isVisible(m.x, m.y) && !(inSight && this.pinned.has(gr.id)) && !was) || this.byTile.has(key(m.x, m.y))) return;
         const a: Animal = { id, s, g: h, x: m.x, y: m.y, alt: 0, perched: false, facing: (['n', 'e', 's', 'w'] as Facing[])[(hashString(id) >>> 3) % 4], state: 'idle', to: null, nextAt: g.time, ate: g.time - (hashString(id) % (MEAL_H * 3600)), quarry: null, chase: 0, calledAt: g.time - 600, threatAt: 0, noticed: -1 };
         h.members.push(a);
@@ -303,19 +318,19 @@ export class Fauna {
     const r = mulberry32(hashString(`trail#${h.id}`));
     const by = `animal:${h.id}`, kind = `animal:${s.id}`, newest = g.time - (10 + r() * 50) * 60, perStep = 60 + r() * 120;
     // From where the hunter came upon it: along a way the beast could have walked, round the trees.
-    const path = from && 'hasFloor' in g.map ? findPath(g.map as unknown as PathMap, from, { x: a.x, y: a.y, z: null }, 6000) : null;
+    const path = from && 'hasFloor' in g.map ? findPath(g.map as unknown as PathMap, from, { x: a.x, y: a.y, z: this.lv }, 6000) : null;
     if (path?.length) {
       const way = [{ x: from!.x, y: from!.y }, ...path];
       for (let i = way.length - 1, t = newest; i >= 0; i--, t -= perStep) {
         const p = way[i], prev = way[i - 1] ?? p;
-        const gid = g.map.groundAt(p.x, p.y, null);
+        const gid = g.map.groundAt(p.x, p.y, this.lv);
         const dx = p.x - prev.x, dy = p.y - prev.y;
-        this.tracks.add(p.x, p.y, null, { t: Math.round(t), by, kind, dir: Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n', ...(takesTracks(gid, false) ? {} : { faint: true }) });
+        this.tracks.add(p.x, p.y, this.lv, { t: Math.round(t), by, kind, dir: Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n', ...(takesTracks(gid, false) ? {} : { faint: true }) });
       }
       return;
     }
     const steps = from ? Math.round(Math.hypot(from.x - a.x, from.y - a.y) * 1.4) + 6 : 14 + Math.floor(r() * 26);
-    layTrail(this.tracks, g.map, { by, kind, to: { x: a.x, y: a.y, z: null }, steps, newest, perStep, toward: from, r });
+    layTrail(this.tracks, g.map, { by, kind, to: { x: a.x, y: a.y, z: this.lv }, steps, newest, perStep, toward: from, r });
   }
 
   private dropUnseen(h: Herd, g: FaunaView): void {
@@ -333,7 +348,7 @@ export class Fauna {
     const h = a.health;
     if (!h || h.dead || !h.d.wounds.length) return false;
     this.wounded = this.wounded.filter((w) => w.id !== a.id);
-    this.wounded.push({ id: a.id, species: a.s.id, x: a.x, y: a.y, health: h.toJSON(), t: h.time, ...(a.lodged?.length ? { lodged: a.lodged } : {}) });
+    this.wounded.push({ id: a.id, species: a.s.id, x: a.x, y: a.y, health: h.toJSON(), t: h.time, ...(a.lodged?.length ? { lodged: a.lodged } : {}), ...(this.lv !== null ? { z: this.lv } : {}) });
     if (this.wounded.length > 40) this.wounded.shift();
     return true;
   }
@@ -367,7 +382,7 @@ export class Fauna {
       // A pack fights together; a herd runs.
       if (a.s.herd && a.s.diet === 'predator') for (const m of a.g.members) if (m !== a && !m.fight && cheb(m, a.x, a.y) <= 14) this.startFight(m, intent, g);
       else if (a.g.members.length > 1) this.frightenOthers(a, g);
-    } else this.frighten(a.g, { x: g.px, y: g.py, z: null }, g);
+    } else this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
   }
 
   /**
@@ -380,14 +395,14 @@ export class Fauna {
       const reach = h.s.temper === 'skittish' ? 20 : 12;
       if (!h.members.some((m) => !m.fight && cheb(m, a.x, a.y) <= reach)) continue;
       for (const m of h.members) m.noticed = g.time;
-      this.frighten(h, { x: g.px, y: g.py, z: null }, g);
+      this.frighten(h, { x: g.px, y: g.py, z: this.lv }, g);
     }
   }
 
   private frightenOthers(a: Animal, g: FaunaView): void {
     const h = a.g;
     h.fearUntil = g.time + FRIGHT_S;
-    h.fearFrom = { x: g.px, y: g.py, z: null };
+    h.fearFrom = { x: g.px, y: g.py, z: this.lv };
     for (const m of h.members) if (m !== a && !m.fight) {
       m.state = 'flee';
       m.nextAt = Math.max(m.nextAt, g.time - 1);
@@ -418,12 +433,12 @@ export class Fauna {
     a.fight = null;
     const seen = g.isVisible(a.x, a.y);
     if (broke) {
-      this.frighten(a.g, { x: g.px, y: g.py, z: null }, g);
+      this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
       if (seen) this.onSee(`The ${a.s.name} breaks off and runs${(a.health?.bleeding() ?? 0) > 40 ? ', bleeding' : ''}${(a.health?.capacities().moving ?? 1) < 0.7 ? ', limping' : ''}.`);
     } else {
       a.state = 'idle';
       a.g.fearUntil = g.time + 20;
-      a.g.fearFrom = { x: g.px, y: g.py, z: null };
+      a.g.fearFrom = { x: g.px, y: g.py, z: this.lv };
       if (seen) this.onSee(`The ${a.s.name} backs away from you.`);
     }
   }
@@ -434,7 +449,7 @@ export class Fauna {
       if (a.fight || cheb(a, x, y) > 4) continue;
       a.noticed = g.time;
       if (a.state === 'sleep' || a.state === 'lying') a.state = 'idle';
-      if (a.s.temper !== 'tame' && a.s.temper !== 'aggressive') this.frighten(a.g, { x, y, z: null }, g);
+      if (a.s.temper !== 'tame' && a.s.temper !== 'aggressive') this.frighten(a.g, { x, y, z: this.lv }, g);
     }
   }
 
@@ -444,7 +459,7 @@ export class Fauna {
     this.wounded = this.wounded.filter((w) => w.id !== a.id);
     // Its herd, and those about, take fright at the killing.
     if (g) {
-      if (a.g.members.length > 1 && a.s.diet !== 'predator') this.frighten(a.g, { x: g.px, y: g.py, z: null }, g);
+      if (a.g.members.length > 1 && a.s.diet !== 'predator') this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
       this.alarm(a, g);
     }
     this.remove(a);
@@ -488,11 +503,11 @@ export class Fauna {
   private canStand(a: Animal, x: number, y: number, g: FaunaView): boolean {
     if (!g.map.loaded(x, y)) return false;
     if (a.alt > 0 && !a.perched) return true;
-    const gd = GROUND_TILES[g.map.groundAt(x, y, null)];
+    const gd = GROUND_TILES[g.map.groundAt(x, y, this.lv)];
     if (!gd) return false;
     if (gd.water) return !!a.s.swims || (gd.water === 'shallow' && SIZE_RANK[a.s.size] >= 2);
     if (gd.name.startsWith('floor_') && a.s.home === 'wild') return false;
-    return g.map.passableAt(x, y, null);
+    return g.map.passableAt(x, y, this.lv);
   }
 
   /** The bait nearest a wild beast that draws it, within its smell (and at most 30 tiles). */
@@ -505,7 +520,7 @@ export class Fauna {
       const d = Math.hypot(b.x - a.x, b.y - a.y);
       if (d <= r && d < bd) {
         bd = d;
-        best = { x: b.x, y: b.y, z: null };
+        best = { x: b.x, y: b.y, z: this.lv };
       }
     }
     return best;
@@ -513,7 +528,7 @@ export class Fauna {
 
   /** Whether an animal is held in a pit (fieldcraft.md, stage 3): it cannot climb out. */
   inPit(a: Animal, g: FaunaView): boolean {
-    return a.alt === 0 && OBJECT_TILES[g.map.objectAt(a.x, a.y, null)]?.name === 'pit_sprung';
+    return a.alt === 0 && OBJECT_TILES[g.map.objectAt(a.x, a.y, this.lv)]?.name === 'pit_sprung';
   }
 
   private move(a: Animal, x: number, y: number, g: FaunaView): boolean {
@@ -524,7 +539,7 @@ export class Fauna {
     a.y = y;
     this.byTile.set(key(x, y), a);
     // Onto a covered pit: a beast of middling size or larger falls in (world/traps.ts).
-    if (a.alt === 0 && SIZE_RANK[a.s.size] >= PIT_RANK && OBJECT_TILES[g.map.objectAt(x, y, null)]?.name === 'pit_covered') this.onPit(a, x, y);
+    if (a.alt === 0 && SIZE_RANK[a.s.size] >= PIT_RANK && OBJECT_TILES[g.map.objectAt(x, y, this.lv)]?.name === 'pit_covered') this.onPit(a, x, y);
     return true;
   }
 
@@ -537,7 +552,7 @@ export class Fauna {
     if (a.alt > 0) return null;
     let fence = false;
     for (let dy = -3; dy <= 3 && !fence; dy++) for (let dx = -3; dx <= 3 && !fence; dx++) {
-      if (g.map.loaded(a.x + dx, a.y + dy) && FENCES.has(OBJECT_TILES[g.map.objectAt(a.x + dx, a.y + dy, null)]?.name ?? '')) fence = true;
+      if (g.map.loaded(a.x + dx, a.y + dy) && FENCES.has(OBJECT_TILES[g.map.objectAt(a.x + dx, a.y + dy, this.lv)]?.name ?? '')) fence = true;
     }
     if (!fence) return null;
     const d0 = Math.hypot(a.x - from.x, a.y - from.y);
@@ -618,10 +633,10 @@ export class Fauna {
   hearPlayer(g: FaunaView, n: Omit<Noise, 'by'>, who: Presence): void {
     for (const a of this.all()) {
       if (cheb(a, n.x, n.y) > 30 || a.state === 'sleep' && a.s.temper !== 'skittish') continue;
-      const level = heardLevel(g.map, { ...n, by: 'player' }, { x: a.x, y: a.y, z: null });
+      const level = heardLevel(g.map, { ...n, by: 'player' }, { x: a.x, y: a.y, z: this.lv });
       if (level < 40 - a.s.hearing) continue;
       a.noticed = g.time;
-      if (a.s.temper === 'skittish' || (a.s.temper === 'timid' && level > 50 - a.s.hearing)) this.frighten(a.g, { x: n.x, y: n.y, z: null }, g);
+      if (a.s.temper === 'skittish' || (a.s.temper === 'timid' && level > 50 - a.s.hearing)) this.frighten(a.g, { x: n.x, y: n.y, z: this.lv }, g);
       else if (a.state !== 'flee') a.facing = facingOf(n.x - a.x, n.y - a.y);
     }
     void who;
@@ -649,7 +664,7 @@ export class Fauna {
   }
 
   private noise(a: Animal, kind: Noise['kind'], loud: number, what: string): void {
-    this.noises.push({ x: a.x, y: a.y, z: null, loud, kind, by: `animal:${a.id}`, what });
+    this.noises.push({ x: a.x, y: a.y, z: this.lv, loud, kind, by: `animal:${a.id}`, what });
     if (this.noises.length > 200) this.noises.splice(0, this.noises.length - 200);
   }
 
@@ -681,7 +696,7 @@ export class Fauna {
           }
           h.planAt = g.time + 600;
         } else {
-          const to = drink ? h.water! : { x: Math.round(h.home.x + (r() - 0.5) * 2 * h.home.r), y: Math.round(h.home.y + (r() - 0.5) * 2 * h.home.r), z: null };
+          const to = drink ? h.water! : { x: Math.round(h.home.x + (r() - 0.5) * 2 * h.home.r), y: Math.round(h.home.y + (r() - 0.5) * 2 * h.home.r), z: this.lv };
           lead.to = to;
           lead.state = drink ? 'drink' : r() < 0.35 ? 'idle' : 'walk';
           if (lead.state === 'idle') lead.to = null;
@@ -700,7 +715,10 @@ export class Fauna {
     if (a.nextAt < g.time - 120) a.nextAt = g.time - 120;
     // Its wounds: bleeding, healing, and dying of them.
     if (a.health) {
-      a.health.advance(g.time - a.health.time, {}, g.time);
+      const dt = g.time - a.health.time;
+      a.health.advance(dt, {}, g.time);
+      // A monster that mends does so when not fighting (in a fight it can be killed with steel, if slowly).
+      if (a.s.monster?.regrows && !a.fight && !a.health.dead) regrow(a, dt, g.time);
       if (a.health.dead) {
         this.died(a, g);
         return true;
@@ -720,7 +738,7 @@ export class Fauna {
       if (d <= (who.sneaking ? 1 : Math.max(2, Math.round(a.s.flee / 3)))) {
         a.noticed = g.time;
         for (const m of h.members) if (m.state === 'sleep') m.state = 'idle';
-        this.frighten(h, { x: g.px, y: g.py, z: null }, g);
+        this.frighten(h, { x: g.px, y: g.py, z: this.lv }, g);
         return true;
       }
     }
@@ -745,7 +763,7 @@ export class Fauna {
       if (bold && SIZE_RANK[a.s.size] >= 1 && !a.s.fly) {
         if (d <= 6 && g.time - a.threatAt > 30) this.threaten(a, g);
       } else if (a.s.temper !== 'tame' || d <= 1) {
-        if (d <= a.s.flee * (who.sneaking ? 0.6 : 1)) this.frighten(h, { x: g.px, y: g.py, z: null }, g);
+        if (d <= a.s.flee * (who.sneaking ? 0.6 : 1)) this.frighten(h, { x: g.px, y: g.py, z: this.lv }, g);
       }
     }
     const lame = a.health ? Math.max(0.15, a.health.capacities().moving) : 1;
@@ -820,7 +838,7 @@ export class Fauna {
       let to: Spot | null = a === lead ? a.to : null;
       if (a !== lead && lead) {
         const d = cheb(a, lead.x, lead.y), keep = a.s.herd ? 2 + Math.min(3, Math.floor(h.members.length / 4)) : 6;
-        if (d > keep) to = { x: lead.x + ((hashString(a.id) % 5) - 2), y: lead.y + ((hashString(a.id + 'y') % 5) - 2), z: null };
+        if (d > keep) to = { x: lead.x + ((hashString(a.id) % 5) - 2), y: lead.y + ((hashString(a.id + 'y') % 5) - 2), z: this.lv };
       }
       if (!to) {
         a.nextAt += pace * (4 + (hashString(`${a.id}${Math.floor(g.time / 30)}`) % 8));
@@ -851,7 +869,7 @@ export class Fauna {
 
   /** A bird comes down: perched in a tree if there is one and it perches, else on the ground. */
   private land(a: Animal, g: FaunaView): void {
-    const o = OBJECT_TILES[g.map.objectAt(a.x, a.y, null)];
+    const o = OBJECT_TILES[g.map.objectAt(a.x, a.y, this.lv)];
     if (a.s.perch && o && (o.name.startsWith('tree') || o.name === 'tree_trunk')) {
       a.alt = 2;
       a.perched = true;
@@ -867,7 +885,7 @@ export class Fauna {
     // Blood, on any ground, while it bleeds.
     const bleed = a.health?.bleeding() ?? 0;
     if (bleed > 30 && (hashString(`${a.id}${a.x},${a.y}`) % 100) < Math.min(90, bleed / 4)) this.tracks.add(a.x, a.y, null, { t: g.time, by: `animal:${a.id}`, kind: `animal:${a.s.id}`, dir: a.facing, blood: true });
-    const gid = g.map.groundAt(a.x, a.y, null);
+    const gid = g.map.groundAt(a.x, a.y, this.lv);
     if (takesTracks(gid, true) && SIZE_RANK[a.s.size] >= 1) this.tracks.add(a.x, a.y, null, { t: g.time, by: `animal:${a.g.id}`, kind: `animal:${a.s.id}`, dir: a.facing });
   }
 
@@ -875,7 +893,7 @@ export class Fauna {
   private threaten(a: Animal, g: FaunaView): void {
     a.threatAt = g.time;
     a.state = 'threaten';
-    for (let i = 0; i < 2; i++) this.step(a, { x: g.px, y: g.py, z: null }, g);
+    for (let i = 0; i < 2; i++) this.step(a, { x: g.px, y: g.py, z: this.lv }, g);
     this.noise(a, 'shout', 65, `${a.s.call ?? `a ${a.s.name}`}, close and angry`);
     if (g.isVisible(a.x, a.y)) {
       const words: Record<string, string> = {
@@ -885,7 +903,7 @@ export class Fauna {
       this.onSee(a.s.plan === 'serpent' ? `The ${a.s.name} rears and hisses at you.` : a.s.plan === 'bird' ? `The ${a.s.name} hisses and flaps at you.` : words[a.s.diet] ?? `The ${a.s.name} threatens you.`);
     }
     // Back off a little after the bluff.
-    for (let i = 0; i < 3; i++) this.step(a, { x: g.px, y: g.py, z: null }, g, true);
+    for (let i = 0; i < 3; i++) this.step(a, { x: g.px, y: g.py, z: this.lv }, g, true);
     a.nextAt = g.time + 10;
   }
 
@@ -925,9 +943,9 @@ export class Fauna {
       return true;
     }
     // The prey sees it coming when it is near.
-    if (d <= Math.min(q.s.flee, q.s.sight) * 0.7 && q.g.fearUntil <= g.time) this.frighten(q.g, { x: a.x, y: a.y, z: null }, g);
+    if (d <= Math.min(q.s.flee, q.s.sight) * 0.7 && q.g.fearUntil <= g.time) this.frighten(q.g, { x: a.x, y: a.y, z: this.lv }, g);
     a.state = d <= 5 ? 'chase' : 'stalk';
-    const ok = this.step(a, { x: q.x, y: q.y, z: null }, g);
+    const ok = this.step(a, { x: q.x, y: q.y, z: this.lv }, g);
     a.nextAt += a.state === 'chase' ? a.s.step / 2 : a.s.step * 1.5;
     if (a.state === 'chase' && --a.chase <= 0) {
       a.quarry = null;
@@ -950,7 +968,7 @@ export class Fauna {
       const d = cheb(a, g.px, g.py);
       const broke = morale(body) < fight.breaks;
       const done = f.intent !== 'kill' && (f.hits >= (fight.blows.some((b) => b.venom) ? 1 : 2) || (d > 4 && g.time - f.since > 20) || who.helpless);
-      if (broke || done || g.z !== null || d > 25 || body.senseless()) {
+      if (broke || done || g.z !== this.lv || d > 25 || body.senseless()) {
         this.endFight(a, g, broke || body.senseless());
         return true;
       }
@@ -972,7 +990,7 @@ export class Fauna {
         continue;
       }
       // Close in: at a run, as fast as its legs let it.
-      const ok = this.step(a, { x: g.px, y: g.py, z: null }, g);
+      const ok = this.step(a, { x: g.px, y: g.py, z: this.lv }, g);
       a.nextAt += (a.s.step / 2) / Math.max(0.15, body.capacities().moving);
       if (ok) {
         moved = true;
@@ -988,7 +1006,7 @@ export class Fauna {
    */
   private decideAttack(a: Animal, g: FaunaView, who: Presence, d: number, before: number): boolean {
     const f = fightOf(a.s);
-    if (!f.attacks?.length || a.alt > 0 || g.z !== null) return false;
+    if (!f.attacks?.length || a.alt > 0 || g.z !== this.lv) return false;
     const roll = (hashString(`${a.id}#atk#${Math.floor(g.time / 600)}`) % 1000) / 1000;
     const hungry = g.time - a.ate > MEAL_H * 3600;
     const dark = who.light < 0.35;
@@ -1000,8 +1018,10 @@ export class Fauna {
       else if (way === 'water' && who.water && d <= 3 && roll < 0.7) go = 'kill';
       else if (way === 'trodden' && d <= 1 && roll < 0.7) go = 'drive';
       else if (way === 'pressed' && d <= Math.max(2, Math.round(a.s.flee * 0.6)) && roll < 0.35) go = 'drive';
+      else if (way === 'sight' && d <= 14) go = 'kill';
       if (!go) continue;
       this.startFight(a, go, g);
+      if (way === 'sight') for (const m of a.g.members) if (m !== a && !m.fight) this.startFight(m, go, g);
       if (way === 'pack') for (const m of a.g.members) if (m !== a && !m.fight) this.startFight(m, go, g);
       if (g.isVisible(a.x, a.y)) {
         const words: Record<string, string> = {
@@ -1019,7 +1039,7 @@ export class Fauna {
   private findWounded(g: FaunaView): boolean {
     let changed = false;
     for (const w of [...this.wounded]) {
-      if (cheb(w, g.px, g.py) > ANIMAL_ACTIVE || g.isVisible(w.x, w.y) && cheb(w, g.px, g.py) < 6) continue;
+      if ((w.z ?? null) !== this.lv || cheb(w, g.px, g.py) > ANIMAL_ACTIVE || g.isVisible(w.x, w.y) && cheb(w, g.px, g.py) < 6) continue;
       const s = SPECIES_BY_ID.get(w.species);
       this.wounded = this.wounded.filter((x) => x !== w);
       if (!s) continue;
@@ -1064,19 +1084,41 @@ export class Fauna {
       this.threaten(a, g);
       return `The ${a.s.name} will not give way.`;
     }
-    this.frighten(a.g, { x: g.px, y: g.py, z: null }, g);
-    for (let i = 0; i < 2; i++) this.step(a, { x: g.px, y: g.py, z: null }, g, true);
+    this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
+    for (let i = 0; i < 2; i++) this.step(a, { x: g.px, y: g.py, z: this.lv }, g, true);
     return a.state === 'sleep' ? `The ${a.s.name} wakes with a start and runs.` : a.s.temper === 'tame' ? `The ${a.s.name} shies away.` : `The ${a.s.name} bolts.`;
   }
 
   /** A person walks into an animal's tile: it moves out of the way. */
   shoo(x: number, y: number, g: FaunaView): void {
     const a = this.at(x, y);
-    if (a) this.step(a, { x, y, z: null }, g, true);
+    if (a) this.step(a, { x, y, z: this.lv }, g, true);
   }
 }
 
 /** What an animal is about, in words (for looking at it). */
+/** How fast a monster that mends closes its wounds (severity points a minute), and how long its bane keeps them open (s). */
+const REGROW_PER_MIN = 1.5, BANE_S = 3600;
+
+/**
+ * A monster mending (docs/design/monsters.md): its wounds close and its blood comes back, minute by
+ * minute, unless its bane (silver, fire) has struck it within the hour.
+ */
+export function regrow(a: Animal, dt: number, now: number): void {
+  const h = a.health;
+  if (!h || dt <= 0 || (a.baned !== undefined && now - a.baned < BANE_S)) return;
+  const k = (dt / 60) * REGROW_PER_MIN;
+  for (const w of h.d.wounds) w.sev = Math.max(0, w.sev - k);
+  h.d.wounds = h.d.wounds.filter((w) => w.sev > 0.05);
+  h.d.blood = Math.min(h.bloodMax(), h.d.blood + (dt / 60) * 0.05 * h.bloodMax());
+  delete h.d.mortal;
+}
+
+/** The bane a monster has of a weapon (docs/design/monsters.md), if any. */
+export function baneOf(s: Species, banes: readonly string[]): string | null {
+  return s.monster?.weak.find((b) => banes.includes(b)) ?? null;
+}
+
 export function animalLines(a: Animal, now: number): string[] {
   const s = a.s, n = a.g.members.length;
   const doing = a.state === 'sleep' ? 'asleep' : a.state === 'flee' ? (s.fly ? 'flying off' : 'running off') : a.state === 'eat' ? 'feeding on a kill'

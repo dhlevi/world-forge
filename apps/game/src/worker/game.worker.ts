@@ -18,7 +18,7 @@ import { banditry, banditsIn } from './bandits';
 import { delveFolkIn } from './delve';
 import { streetFolkIn } from './streets';
 import { bandCell } from '../rules/bands';
-import { animalsIn, gameAt } from './fauna';
+import { animalsIn, gameAt, monstersBelow, roomsAbout } from './fauna';
 import { seaOf } from './water';
 import { forgetTies, placeTies } from './ties';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
@@ -147,7 +147,10 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'animals') {
       if (!world || !local) throw new Error('No game started.');
       const radius = bubbleAt(local, m.x, m.y);
-      post({ type: 'animals', id: m.id, groups: animalsIn(world, local, m.x, m.y, radius, m.time, m.winter), radius });
+      post({ type: 'animals', id: m.id, groups: m.z !== undefined ? monstersBelow(world, local, m.x, m.y, m.z, m.time) : animalsIn(world, local, m.x, m.y, radius, m.time, m.winter), radius });
+    } else if (m.type === 'rooms') {
+      if (!world || !local) throw new Error('No game started.');
+      post({ type: 'rooms', id: m.id, rooms: roomsAbout(local, m.x, m.y, m.z) });
     } else if (m.type === 'catalogue') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'catalogue', id: m.id, catalogue: catalogue(world) });
