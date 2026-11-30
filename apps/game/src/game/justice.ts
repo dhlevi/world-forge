@@ -188,6 +188,32 @@ export class Justice {
     return out;
   }
 
+  /** Those who see a tile on a floor (awake, near, with a clear line to it): witnesses to what is done there. */
+  seers(x: number, y: number, z: number | null): Resident[] {
+    const out: Resident[] = [];
+    for (const w of this.s.people.all()) {
+      if (w.z !== z || w.where === 'asleep' || w.plight === 'down' || w.plight === 'bound' || w.p.template === 'bandit') continue;
+      if (Math.max(Math.abs(w.x - x), Math.abs(w.y - y)) > 14) continue;
+      if (this.clearLine(w, { x, y }, z)) out.push(w);
+    }
+    return out;
+  }
+
+  /**
+   * Breaking into a house in a settlement (game/locks.ts, game/climbing.ts): a lock picked or forced,
+   * or a window climbed in at. Those who see it think the worse of the wanderer and call the watch;
+   * the settlement records it. Unseen, it is still on the wanderer's conscience (the quests' Clean
+   * mark). Returns how many saw it.
+   */
+  burglary(what: string): number {
+    const g = this.s.game, place = this.settlement();
+    const seen = this.seers(g.px, g.py, g.z);
+    for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you ${what}`, -25, g.time, 60, false);
+    if (!place) return seen.length;
+    if (this.s.law.crime(place, 'burglary', 'a household', seen.length, g.time) && seen.length) this.callWatch(seen[0], 2);
+    return seen.length;
+  }
+
   /** Whether nothing that blocks sight lies between two tiles on a floor. */
   private clearLine(a: { x: number; y: number }, b: { x: number; y: number }, z: number | null): boolean {
     const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));

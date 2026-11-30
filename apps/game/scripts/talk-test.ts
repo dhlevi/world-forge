@@ -6,6 +6,9 @@
  * npx tsx apps/game/scripts/talk-test.ts (exits non-zero on a failure).
  */
 import { readFileSync } from 'node:fs';
+import { CULTURES } from '@worldforge/core/names/cultures';
+import { nativeOf } from '../src/world/speech';
+import { generateWorld } from '@worldforge/core/gen/world';
 import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { G, O } from '@worldforge/core/local/tiles';
@@ -213,6 +216,50 @@ console.log('\nthe log: a line said again is counted, not repeated');
   s.game.time += 3600;
   s.game.say('The wind drops.');
   ok(log.filter((m) => m.text === 'The wind drops.').length === 2, 'an hour later, a line of its own');
+}
+
+console.log('\na tongue not shared');
+{
+  // A world's peoples, with their languages (core names/world-cultures.ts): set by making a small world.
+  generateWorld({ seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 256 } as never, () => {});
+  const s = await play([person('Chu', 'merchant', 1, 0), person('Mol', 'cooper', -1, 0)]);
+  const sk = s.player!.need(Skills);
+  // A people whose tongue the wanderer has none of (nor the town: its people are the wanderer's).
+  const other = CULTURES.findIndex((c, k) => !!c?.language && !sk.d.languages[String(k)]);
+  for (const r of [byId(s, 'Chu'), byId(s, 'Mol')]) r.p.culture = other;
+  const tongue = CULTURES[other].name;
+  const c = talkTo(s, byId(s, 'Mol'));
+  const why = (id: string) => c.options().find((o) => o.id === id)?.why ?? null;
+  ok(/share no language/.test(said(c)), `with no tongue in common, it is said: ${c.lines.at(-1)?.text}`);
+  ok(['self', 'where', 'near', 'news', 'work', 'persuade', 'deceive'].every((id) => !!why(id)) && why('bye') === null && why('intimidate') === null, `nothing can be asked but by signs (${why('work')})`);
+  const before = c.lines.length;
+  c.ask('work');
+  ok(c.lines.length === before, 'and asking after work does nothing');
+  // A little of it: the simplest questions only.
+  sk.language(String(other), tongue, 25);
+  const d = talkTo(s, byId(s, 'Mol'));
+  const why2 = (id: string) => d.options().find((o) => o.id === id)?.why ?? null;
+  ok(why2('where') === null && why2('near') === null && !!why2('work') && !!why2('news'), `knowing a little ${tongue}: where and what is near, not work (${why2('work')})`);
+  // Enough of it: work can be asked after, and taken up.
+  sk.language(String(other), tongue, 45);
+  const e = talkTo(s, byId(s, 'Mol'));
+  ok(e.options().find((o) => o.id === 'work')?.why === null, 'knowing enough, work can be asked after');
+  // Speak in…: Chu speaks Tisish, his own, and the town's tongue, which is the wanderer's own; he speaks the latter, until asked to speak his own.
+  const native = nativeOf(sk)!;
+  s.townCulture = () => native;
+  const chu = byId(s, 'Chu');
+  const f = talkTo(s, chu);
+  ok(f.grasp().culture === native, `by itself, the talk is in the tongue the wanderer knows best (${CULTURES[native].name})`);
+  const opt = f.options().find((o) => o.id === `tongue:${other}`);
+  ok(!!opt && opt.group === 'ways', `the wanderer may choose to speak ${tongue} instead: "${opt?.label}"`);
+  const before2 = f.regard();
+  f.ask(`tongue:${other}`);
+  ok(f.grasp().culture === other && Math.round(f.regard()) === Math.round(before2) + 5, `spoken to in his own tongue, he warms to the wanderer (${Math.round(before2)} to ${Math.round(f.regard())}): ${f.lines.at(-1)?.text}`);
+  ok(s.spokenWith.get('Chu') === other && talkTo(s, chu).grasp().culture === other, 'the choice is kept for him, in the next talk too');
+  ok(s.snapshot().people?.tongues?.Chu === other, 'and saved with the game');
+  const g2 = talkTo(s, chu);
+  g2.ask('tongue:auto');
+  ok(!s.spokenWith.has('Chu') && g2.grasp().culture === native, 'and the wanderer can go back to the tongue that suits best');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall talk tests passed');

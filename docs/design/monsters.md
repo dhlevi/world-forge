@@ -141,6 +141,75 @@ cavern its notes: creatures, traps or hazards, and treasure. The game now uses t
 - **New monsters for them:** the restless dead (silver, fire), the wraith (silver; warded), the
   giant centipede (fire), and the blind cave lizard of the deep (a grazer, dangerous cornered).
 
+## Locks, traps and hidden things, as built (30 November 2026)
+
+Decided with the user: traps are found and disarmed with **Trapping**, and those with a mechanism
+need **Artificing** too; a few traps kill outright, but they are rare, and noticing and searching
+give the wanderer a fair chance; breaking into houses is **burglary**.
+
+- **Locked doors** (core `door_locked`, `game/locks.ts`): walking into one says it is locked, and
+  its make (poor, common, fine or masterwork, by its tile). The skill menu offers:
+  - **Pick the lock** (Lockpicking, with lockpicks; a fumble snaps a pick);
+  - **Force it** (Athletics; a crowbar adds 15): loud, and the lock is broken for good;
+  - **Unlock it** with a key from the place, which also opens it when walked into.
+- **Locked chests:** 55 in 100 of the chests in a place below, 35 in a house, 15 out of doors (by
+  their tiles). A locked chest is left out of the inventory screen's places until it is opened;
+  forcing one may break a potion inside. A chest opened stays open (`game/sites.ts`).
+- **Keys:** a key in a place's treasure is that place's (`Item.opens`), named for it.
+- **New things:** the crowbar (15 copper, at the smithy and the store); lockpicks are now sold at
+  the smithy.
+- **Secret doors** (core `door_secret`): taken for wall until found; found, they are doors.
+- **Traps** (`game/hidden.ts`): each trap a room's key tells of is laid in the room, on a floor
+  tile, or in the lock of its chest, tomb or door when its words say so (a needle in a latch, a
+  weighted lid). Its words say what it does: darts, a pit, a blade, a fall of stone, gas, a
+  poisoned needle, an alarm, a cage, a ward.
+  - **Deadly:** a blade, a fall of stone, a pit or a needle may be deadly: one in four of those
+    whose words are cruel (spikes, stakes, scythes, poison), one in sixteen of the rest. A deadly
+    trap kills unless the wanderer dodges (Dodge, hard); a deadly needle poisons.
+  - **Others** maim: a dodge (Dodge) takes the worst off. An alarm rouses the place; a cage shuts
+    the wanderer in for a quarter or three quarters of an hour.
+- **Noticing:** coming within three tiles of a trap in sight, a Trapping check against how well it
+  is hidden (hard; harder for a deadly one or a mechanism; the dark below makes it harder without
+  a light); a secret door within two tiles, harder still. Once an hour for each.
+- **Searching** (the skill menu, on the wanderer's tile): ten minutes, and every trap, secret door
+  and cache within five tiles looked for, with 25 added to the chance.
+- **A trap found** is marked on the map. Stepping on it is done with care (Acrobatics; only a
+  fumble sets it off). The skill menu offers:
+  - **Disarm it** (Trapping, routine; a mechanism adds 15, and Artificing helps by a third of its
+    level, or it is 20 harder without any; a deadly trap adds 10): a fumble sets it off;
+  - **Set it off from a step away** with a pole, staff, spear or stick: safe, but for an alarm's
+    noise and a gas's cloud.
+- **A trapped lock** goes off when picked (but for a fine success) or forced, unless found and
+  disarmed; the key does not set it off.
+- **Hidden caches:** a quarter of the treasure below the land is hidden in a cache against a wall
+  instead of its chest or floor. Searching finds it (very hard), and it opens as a cache with the
+  things in it.
+- **Burglary** (`world/law.ts`, `game/justice.ts`): a lock picked or forced in a house in a
+  settlement, or a window climbed in at (`game/climbing.ts`), is a crime when seen: those who saw
+  it think the worse of the wanderer and the watch is called. The fine is 50 copper (by the
+  place's harshness), with days in the cells for a second.
+
+## Lairs that change, as built (30 November 2026; backlog L2, begun)
+
+The atlas's key gives each place its first residents; the game keeps who lives there now
+(`game/sites.ts`, saved with the game) and shapes the worker's groups by it (`game/residents.ts`).
+
+- **Killed for good:** a room's group keeps one id from week to week, so its dead stay dead; when
+  the last dies the room is cleared.
+- **Filled again:** a cleared room fills again after four to eight weeks (the same for a room each
+  time), with what suits the place: beasts in caves, groves and passes; vermin and the drowned
+  dead in sewers; spiders, rats and ghouls in towers and ruins; the dead in crypts and catacombs.
+  One room in seven stays empty.
+- **The restless dead:** a crypt or catacomb whose dead have not been laid to rest fills again with
+  the dead within one or two weeks.
+- **Laying the dead to rest:** once the rooms known in a crypt or catacomb are all cleared, the
+  skill menu at its altar or a tomb offers an hour of rites (the wanderer's best Theology of any
+  faith: 30 in 100 and more). Done well, the place is cleansed, and only vermin move in after.
+- **Told:** a room whose residents have changed is told again on stepping in: the key's creatures
+  dead ("so the tale went. They lie dead now"), or those who have moved in.
+- *Not yet:* bandits, deserters and cults moving into ruins and towers by the state of the country
+  (backlog L2), word of it on the notice boards, and lifting a cursed land's curse.
+
 ## Groves, as built
 
 The atlas's glades (core `lairs/lair.ts`, `buildGlade`) are laid on the local map
@@ -154,6 +223,16 @@ The atlas's glades (core `lairs/lair.ts`, `buildGlade`) are laid on the local ma
   the chamber among its roots, a level below.
 
 The grove's numbered places hold their creatures and treasure as a cave's do.
+
+**On the travel map** (30 November 2026), groves are places of their own (tier `grove`; a sacred
+grove where a druid circle keeps it):
+
+- **Close out:** a small tree marks one, named when close enough.
+- **Close in:** its layout is drawn over the land once it is more than 28 pixels across: the
+  clearings in pale grass, the paths, the water, and its huts, shrines, altar, well, standing stones,
+  camp and great tree (`worker/grove-shape.ts`, `components/WorldView.vue`).
+- **Going there:** groves are listed under "Groves" in the travel list (G). A journey ends at the
+  grove itself, to be walked into: there is no way below to enter.
 
 ## The Underworld, begun (backlog R3)
 

@@ -7,7 +7,9 @@
  *   says is there to be seen: its creatures, its hazards and traps (the creatures the game has are
  *   there too, placed by the worker; worker/denizens.ts).
  * - **Stocked:** its treasure is laid there (game/treasure.ts) the first time the wanderer comes
- *   near, in the chest, urn or tomb of the room if it has one, else on its floor; once a game.
+ *   near, in the chest, urn or tomb of the room if it has one, else on its floor; once a game. Now
+ *   and then it is hidden in a cache instead (game/hidden.ts), and a key in it opens the place's
+ *   locks (game/locks.ts).
  * - **The Underworld:** coming down into a cavern of the deep (a deep cave's last stair) for the
  *   first time is a long descent: hours pass, and the cavern is named.
  */
@@ -66,6 +68,33 @@ export class Below {
     }
   }
 
+  /** The numbered places loaded about the wanderer on their level (those asked for so far). */
+  roomsAbout(): PlaceRoom[] {
+    const g = this.s.game, out: PlaceRoom[] = [];
+    for (const [k, list] of this.rooms) if (list && k.endsWith(`,${g.z ?? 'g'}`)) for (const r of list) if (r.z === g.z && !out.includes(r)) out.push(r);
+    return out;
+  }
+
+  /** The numbered place a tile is in, on a level, if any. */
+  roomAt(x: number, y: number, z: number | null): PlaceRoom | null {
+    for (const list of this.rooms.values()) for (const r of list ?? []) if (r.z === z && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h) return r;
+    return null;
+  }
+
+  /** The place a tile belongs to (the room it is in, or the nearest within 80 tiles on its level), if any. */
+  placeNear(x: number, y: number, z: number | null): PlaceRoom | null {
+    let best: PlaceRoom | null = null, bd = 80;
+    for (const list of this.rooms.values()) for (const r of list ?? []) {
+      if (r.z !== z) continue;
+      const d = Math.max(Math.max(r.x - x, 0, x - (r.x + r.w - 1)), Math.max(r.y - y, 0, y - (r.y + r.h - 1)));
+      if (d < bd || (d === 0 && bd === 0)) {
+        bd = d;
+        best = r;
+      }
+    }
+    return best;
+  }
+
   /** The first time down into a cavern of the Underworld: the long stair, and its name. */
   private arrive(r: PlaceRoom): void {
     if (r.kind !== 'deep' || this.arrived.has(r.place)) return;
@@ -92,16 +121,32 @@ export class Below {
       if (n.label !== 'Treasure') continue;
       const things = treasureOf(n.text, rnd);
       if (!things.length) continue;
+      // A key found in a place opens its locks (game/locks.ts).
+      for (const it of things) if (it.def === 'key') {
+        it.opens = r.place;
+        it.name = `key from ${r.title}`;
+      }
+      // Now and then hidden in a cache, to be found by searching (game/hidden.ts).
+      if (this.s.hidden.hideCache(r, things, rnd)) continue;
       const t = stores.length ? stores[Math.floor(rnd() * stores.length)] : tiles[Math.floor(rnd() * tiles.length)];
       g.ground.put(t.x, t.y, things);
     }
   }
 
-  /** Tells a numbered place stepped into: its name, and what is to be seen there. */
+  /**
+   * A room to be told again when next stepped into (its residents changed: game/residents.ts), by
+   * its residents' key ("r:<place>:<z>:<room>:<note>").
+   */
+  forget(room: string): void {
+    const [, place, z, n] = room.split(':');
+    this.told.delete(`${place}#${z}#${n}`);
+  }
+
+  /** Tells a numbered place stepped into: its name, and what is to be seen there (its creatures as they are now). */
   private tell(r: PlaceRoom, k: string): void {
     this.told.add(k);
     const g = this.s.game;
-    const seen = r.notes.filter((n) => n.label !== 'Treasure').map((n) => n.text);
+    const seen = r.notes.map((n, i) => ({ n, i })).filter(({ n }) => n.label !== 'Treasure').map(({ n, i }) => (n.label === 'Creature' || n.label === 'Who is here' ? this.s.residents.told(`r:${r.place}:${r.z ?? 'g'}:${r.n}:${i}`, n.text) : n.text));
     g.say(`${r.title}: ${r.name.charAt(0).toLowerCase()}${r.name.slice(1)}.${seen.length ? ` ${seen.join(' ')}` : ''}`);
     // A hint of what lies about, if it was laid where the eye falls.
     const glint = [...g.ground.at(g.px, g.py)].find((i) => i.def === 'coins' || i.def === 'gem');

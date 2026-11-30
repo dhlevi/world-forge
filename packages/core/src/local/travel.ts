@@ -58,6 +58,28 @@ export const FORD_HALF_M = 12, SWIM_HALF_M = 60;
 /** Minutes to swim a river or raft it across, beyond the step's walk (the search adds more, to seek a bridge). */
 const SWIM_MIN = 30;
 
+/**
+ * Mountains off the ways (from play, 30 November 2026): above this height (m), or in alpine
+ * country, ground with no road or track over it is wild (scree, rock and cliff), and above the
+ * second, high (snow, ice and thin air). Wild ground is slow and dangerous to cross, so a route
+ * looks for the road over a pass instead (docs/design/navigation.md, Mountain passes).
+ */
+export const MOUNTAIN_M = 1800, HIGH_M = 2600;
+/** How much slower wild and high ground is than its biome's pace, and what crossing a step of it costs a route's search beyond its minutes (minutes). */
+const WILD_SLOW = [1, 1.8, 3], WILD_RISK = [0, 30, 120];
+/** Steeper than this (rise over run) off the ways is a scramble: slower still, and a risk. */
+export const SCRAMBLE = 0.3;
+
+/** How far (cells) either side of the straight way a route looks when mountains lie across it (some 25 km). */
+const WILD_PAD = 260;
+
+/** How wild a cell is: 0 (a way over it, or lowland), 1 (mountain), 2 (high mountain). */
+export function wildness(c: TravelCell): 0 | 1 | 2 {
+  if (c.way || c.blocked) return 0;
+  if (c.elev >= HIGH_M || (c.biome === Biome.IceSheet && c.elev >= MOUNTAIN_M)) return 2;
+  return c.elev >= MOUNTAIN_M || c.biome === Biome.Alpine ? 1 : 0;
+}
+
 /** How a route is chosen (the travel map's choices): the quickest (default), the most direct, or keeping to the roads; and whether to go round rivers to be forded (and never to swim one). */
 export interface RouteOptions {
   mode?: 'fastest' | 'direct' | 'roads';
@@ -195,7 +217,9 @@ export class TravelGrid {
     // Tobler: speed falls off either side of a gentle downhill.
     const tobler = DMath.exp(-3.5 * Math.abs(slope + 0.05)) / DMath.exp(-3.5 * 0.05);
     const factor = b.way === 'road' || b.way === 'street' ? Math.max(0.5, tobler) : Math.max(0.15, tobler);
-    return (b.baseMin * diag) / Math.min(1.1, factor);
+    // Off the ways, a scramble up or down a steep slope, and wild mountain ground, are slower still.
+    const scramble = !b.way && Math.abs(slope) > SCRAMBLE ? 1 + (Math.abs(slope) - SCRAMBLE) * 8 : 1;
+    return ((b.baseMin * diag) / Math.min(1.1, factor)) * scramble * WILD_SLOW[wildness(b)];
   }
 
   /**
@@ -231,7 +255,17 @@ export class TravelGrid {
   route(ax: number, ay: number, bx: number, by: number, maxNodes = 250000, o: RouteOptions = {}): { cells: [number, number][]; minutes: number } | null {
     if (this.cell(bx, by).blocked) return null;
     const span = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
-    const pad = Math.max(24, Math.ceil(span * 0.35));
+    let pad = Math.max(24, Math.ceil(span * 0.35));
+    // Mountains on the straight way: room to look for the road over a pass, some way off.
+    if (o.mode !== 'direct' && pad < WILD_PAD) {
+      for (let k = 0; k <= span; k += 3) {
+        const f = span ? k / span : 0;
+        if (wildness(this.cell(Math.round(ax + (bx - ax) * f), Math.round(ay + (by - ay) * f)))) {
+          pad = WILD_PAD;
+          break;
+        }
+      }
+    }
     const x0 = Math.min(ax, bx) - pad, y0 = Math.min(ay, by) - pad;
     const w = Math.abs(bx - ax) + 2 * pad + 1, h = Math.abs(by - ay) + 2 * pad + 1;
     if (w * h > 9e6) return null;
@@ -284,7 +318,9 @@ export class TravelGrid {
    * What a step costs the search, by the route's choice: its minutes (the quickest); nearly its
    * length alone (the most direct, over rough ground and all); its minutes off the roads and tracks
    * three times over (keeping to the roads); a ford four hours' worth (going round rivers); and a
-   * river to swim or raft eight hours' worth always, so a bridge within a day's detour is taken.
+   * river to swim or raft eight hours' worth always, so a bridge within a day's detour is taken;
+   * wild and high mountain ground off the ways, and steep scrambles, its danger besides (but for
+   * the most direct route, chosen knowingly), so the road over a pass is taken.
    * Never less than the quickest pace's minutes for its length, so the search's estimate holds.
    */
   private stepCost(x: number, y: number, minutes: number, run: number, best: number, o: RouteOptions): number {
@@ -294,6 +330,7 @@ export class TravelGrid {
     else if (o.mode === 'roads' && c.way !== 'road' && c.way !== 'track' && c.way !== 'street') cost = minutes * 3;
     if (o.avoidFords && c.ford) cost += 240;
     if (c.swim) cost += 480;
+    if (o.mode !== 'direct') cost += WILD_RISK[wildness(c)] * run;
     return cost;
   }
 }

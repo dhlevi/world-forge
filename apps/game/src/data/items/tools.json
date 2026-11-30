@@ -112,7 +112,21 @@
       "weight": 0.1,
       "bulk": 0.1,
       "size": "tiny",
-      "value": 40
+      "value": 40,
+      "sold": ["smithy"],
+      "about": "A roll of picks and a tension bar, for opening locks without their keys (Lockpicking). A fumble can snap one."
+    },
+    {
+      "id": "crowbar",
+      "name": "crowbar",
+      "kind": "tool",
+      "weight": 2.5,
+      "bulk": 1.5,
+      "size": "medium",
+      "value": 15,
+      "strap": true,
+      "sold": ["smithy", "store"],
+      "about": "An iron bar, flattened and bent at one end: forces a lid, a hasp or a door (Athletics), loudly."
     },
     {
       "id": "scales",
@@ -134,6 +148,29 @@
       "value": 15,
       "strap": true,
       "sold": ["market", "store"]
+    },
+    {
+      "id": "grappling_hook",
+      "name": "grappling hook",
+      "kind": "tool",
+      "weight": 1.5,
+      "bulk": 1,
+      "size": "small",
+      "value": 40,
+      "strap": true,
+      "sold": ["smithy", "store"],
+      "about": "Three iron hooks on a ring, to be thrown up a wall or a rock face on a rope (it needs one) and climbed up after."
+    },
+    {
+      "id": "climbing_spikes",
+      "name": "climbing spikes",
+      "kind": "tool",
+      "weight": 1,
+      "bulk": 0.8,
+      "size": "small",
+      "value": 30,
+      "sold": ["smithy", "store"],
+      "about": "Iron spikes strapped to boots and hands, for a grip on bark, rock and old stone."
     },
     {
       "id": "net",

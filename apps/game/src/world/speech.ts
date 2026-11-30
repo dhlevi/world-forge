@@ -10,6 +10,10 @@
  * language needs no note. Hearing a language teaches a little of it.
  *
  * The words as said are the line translated into the language (core lang/translate.ts).
+ *
+ * **Chosen** (from play, 30 November 2026): a speaker uses the tongue the wanderer knows best
+ * unless the wanderer has chosen to speak another of theirs with them (game/conversation.ts,
+ * "Speak in…"; kept for each person): to learn it by hearing it, or to please them.
  */
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { translateText, joinTokens } from '@worldforge/core/lang/translate';
@@ -38,15 +42,35 @@ export function nativeOf(sk: Skills | undefined): number | null {
   return best && best[1] >= 90 ? Number(best[0]) : null;
 }
 
+/** The tongue a person speaks to the wanderer: the `chosen` one, if they speak it, else the one the wanderer knows best. */
+export function spokenTongue(r: Resident, sk: Skills | undefined, townCulture: number | null, chosen?: number | null): number {
+  const native = nativeOf(sk);
+  const langs = tongues(r, townCulture, native);
+  if (chosen !== undefined && chosen !== null && langs.includes(chosen)) return chosen;
+  const level = (c: number) => (c === native ? 100 : sk?.d.languages[String(c)]?.speak ?? 0);
+  return langs.reduce((a, b) => (level(b) > level(a) ? b : a), langs[0]);
+}
+
+/**
+ * How well the wanderer and a person understand each other (from play, 30 November 2026): the
+ * wanderer's speaking of the best tongue they share (100 for the wanderer's native tongue), and
+ * that tongue's name. Talk is gated by it (game/conversation.ts, `GRASP`).
+ */
+export function grasp(r: Resident, sk: Skills | undefined, townCulture: number | null, chosen?: number | null): { level: number; tongue: string; culture: number } {
+  const native = nativeOf(sk);
+  const c = spokenTongue(r, sk, townCulture, chosen);
+  const level = c === native ? 100 : sk?.d.languages[String(c)]?.speak ?? 0;
+  return { level: CULTURES[c]?.language ? level : 100, tongue: CULTURES[c]?.name ?? 'a strange tongue', culture: c };
+}
+
 /**
  * A line said by a person to the wanderer, for the log: `Ana: "…"` in the wanderer's native
  * tongue; else `Ana (in Varskish): "…"`, with the words as said and what is caught of them.
  */
-export function speech(r: Resident, line: string, sk: Skills | undefined, townCulture: number | null, name = r.p.name): string {
+export function speech(r: Resident, line: string, sk: Skills | undefined, townCulture: number | null, name = r.p.name, chosen?: number | null): string {
   const native = nativeOf(sk);
-  const langs = tongues(r, townCulture, native);
   const level = (c: number) => sk?.d.languages[String(c)]?.speak ?? 0;
-  const c = langs.reduce((a, b) => (level(b) > level(a) ? b : a), langs[0]);
+  const c = spokenTongue(r, sk, townCulture, chosen);
   const L = CULTURES[c]?.language;
   const known = level(c);
   if (c === native || !L) return `${name}: "${line}"`;

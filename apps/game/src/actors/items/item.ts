@@ -52,6 +52,8 @@ export interface Item {
   drying?: number;
   /** A quest's own thing (a letter carried, game/quests.ts): the quest's id. */
   quest?: string;
+  /** A key's place (game/locks.ts): the place below whose locks it opens. */
+  opens?: string;
 }
 
 let counter = 0;

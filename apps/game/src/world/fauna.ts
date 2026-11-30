@@ -171,6 +171,10 @@ export class Fauna {
   private busy = false;
   /** Animals killed or taken this game (by group and member), so that they do not come back that week. */
   readonly gone = new Set<string>();
+  /** The worker's groups as the game knows them now (the residents of the places below: game/residents.ts). */
+  shape: (groups: AnimalGroup[]) => AnimalGroup[] = (groups) => groups;
+  /** A beast killed (or dead of its wounds), by its group's id (game/residents.ts). */
+  onKilled: (groupId: string) => void = () => {};
   /** Noises made (calls, growls), for the session to listen to (world/senses.ts). */
   noises: Noise[] = [];
   /** What is seen to happen (a fox catching a hen, a herd taking flight). */
@@ -273,6 +277,7 @@ export class Fauna {
   }
 
   take(groups: AnimalGroup[], g: FaunaView, inSight = false): void {
+    groups = this.shape(groups);
     const seen = new Set<string>();
     // A hunted group left far behind is let go.
     for (const [id, p] of this.pinned) if (Math.abs(p.home.x - g.px) > 400 || Math.abs(p.home.y - g.py) > 400) this.pinned.delete(id);
@@ -456,6 +461,7 @@ export class Fauna {
   /** The wanderer killed a beast (game/combat.ts): it is taken from the map. */
   kill(a: Animal, g?: FaunaView): void {
     a.fight = null;
+    this.onKilled(a.g.id);
     this.wounded = this.wounded.filter((w) => w.id !== a.id);
     // Its herd, and those about, take fright at the killing.
     if (g) {

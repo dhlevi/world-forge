@@ -100,6 +100,9 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | M1 | Monsters: a handful from the bestiary, banes (silver, fire), the sewers populated, contracts on the boards. **Done** (29 November 2026): see monsters.md. | L | quests |
 | L1 | Caves, towers and groves have residents, and their treasure. **Done** (29 November 2026) for caves, dungeons and groves: the key's creatures, told and treasure (monsters.md, Lairs); towers and the lived-in places not yet. | L | monsters |
 | L4 | Groves on the local map: clearings, paths, stones, huts, the hollow tree. **Done** (29 November 2026). | M | |
+| L5 | Mountain passes on the local and travel maps: the shelf, the trail, bridges, cairns, the waystation. **Done** (30 November 2026): navigation.md, Mountain passes; routes take the road over a pass, and wild mountain off the ways is slow and dangerous. | M | |
+| F7 | Climbing: trees, walls, climbing tools, looking out, being aloft. **Done** (30 November 2026): fieldcraft.md, Stage 6; in and out at a house's upper windows too. | M | |
+| L6 | Locks, keys, traps, secret doors, hidden caches and searching in the places below; burglary in towns. **Done** (30 November 2026): monsters.md, Locks, traps and hidden things. | L | |
 | L3 | Abandoned crypts and ruins, cursed and haunted by the undead. **Done** (29 November 2026): the restless dead and wraiths, crypts weighted to the dead. | L | L1, undead |
 | R1 | Mushroom forests, ash lands, canyons and the like on the local map. | L | |
 | R2 | Cursed regions. | L | R1 |
@@ -111,7 +114,7 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 
 | ID | Item | Waits on |
 |---|---|---|
-| L2 | New residents move into cleared lairs (bandits where it is poor, deserters near wars, beasts and monsters in the wilds). | the economy (economy.md), L1 |
+| L2 | New residents move into cleared lairs (bandits where it is poor, deserters near wars, beasts and monsters in the wilds). **Begun** (30 November 2026): beasts, vermin and the restless dead move into cleared rooms (monsters.md, Lairs that change); bandits, deserters and cults wait on the economy. | the economy (economy.md), L1 |
 | R3 | The underworld: caverns, their plants and their creatures. **Begun** (29 November 2026): a deep cave's last stair goes down to its cavern, with its creatures. | the underworld made playable |
 | C2 | Underworld peoples in character creation (filtered as the Old and New Worlds are). | R3 |
 

@@ -19,14 +19,27 @@
  *   trust until it is found out; and coin buys an answer, gladly from the poor, while the watch may
  *   take a bribe amiss. They are shown as a list of their own (`group: 'ways'`; `shownOptions`).
  *
+ * - **Language** (from play, 30 November 2026; world/speech.ts, `grasp`): with no tongue in common
+ *   (below 20), the wanderer can only make themself understood by signs: a seller's wares and the
+ *   keeper's place can still be pointed at, coin offered, a threat made, things handed over, and
+ *   farewell said; nothing asked. With a little of it (20 to 39), the simplest questions: who,
+ *   where, what is near, where someone lives. Talk of themselves, news, work and its taking up,
+ *   and Persuasion and Deception need 40 and more (`GRASP`). They speak the tongue the wanderer
+ *   knows best, unless the wanderer chooses another of theirs ("Speak in…", among the other ways;
+ *   kept for each person): to learn it by hearing it, or to please them with their own (5 more
+ *   regard for the talk, when another tongue would have done).
+ *
  * Proposed numbers, to tune in play.
  */
 import { check, DC } from '../actors/checks';
-import { Identity, moneyText } from '../actors/components';
+import { Identity, Skills, moneyText } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { isWatch } from '../world/folk-fight';
 import { opinionWords, type Told } from '../world/opinions';
+import { grasp, nativeOf, spokenTongue, tongues } from '../world/speech';
+import { CULTURES } from '@worldforge/core/names/cultures';
+import { fluencyWord } from '../actors/data/skills';
 import type { Resident } from '../world/population';
 import { greeting } from '../world/talk';
 import type { SitePlace } from '../worker/protocol';
@@ -70,6 +83,9 @@ export function shownOptions(all: TalkOption[], ways: boolean, over: boolean): S
   }
   return list.map((o, i) => ({ ...o, key: TALK_KEYS[i] ?? '' }));
 }
+
+/** How much of their tongue the wanderer needs to ask the simplest questions, and to talk at all freely. */
+export const GRASP = { simple: 20, talk: 40 };
 
 /** Bribes offered, in copper. */
 export const BRIBES = [2, 5, 10];
@@ -129,6 +145,51 @@ export class Conversation {
     return this.s.people.opinions.learn(this.r.p.id, this.r.p.name, what, this.g.time);
   }
 
+  /** How well the wanderer and they understand each other (world/speech.ts). */
+  grasp(): { level: number; tongue: string; culture: number } {
+    return grasp(this.r, this.s.player?.get(Skills), this.s.townCulture(), this.s.spokenWith.get(this.r.p.id));
+  }
+
+  /**
+   * The other tongues the wanderer could speak with them ("Speak in…"): those they speak that the
+   * wanderer knows at least a few words of; and, once one is chosen, a way back to the one that
+   * suits best.
+   */
+  private tongueOptions(): TalkOption[] {
+    const sk = this.s.player?.get(Skills), town = this.s.townCulture(), native = nativeOf(sk);
+    const now = this.grasp().culture, out: TalkOption[] = [];
+    for (const c of tongues(this.r, town, native)) {
+      const level = c === native ? 100 : sk?.d.languages[String(c)]?.speak ?? 0;
+      if (c === now || level <= 0 || !CULTURES[c]?.language) continue;
+      out.push({ id: `tongue:${c}`, label: `Speak in ${CULTURES[c].name} (yours: ${fluencyWord(level)})`, group: 'ways' });
+    }
+    if (this.s.spokenWith.has(this.r.p.id) && spokenTongue(this.r, sk, town) !== now) out.push({ id: 'tongue:auto', label: 'Speak in whatever tongue we both know best', group: 'ways' });
+    return out;
+  }
+
+  /** Speaks with them in another tongue from now on (kept for them), or back to the one that suits best. */
+  private speakIn(id: string): void {
+    const pid = this.r.p.id;
+    if (id === 'tongue:auto') this.s.spokenWith.delete(pid);
+    else this.s.spokenWith.set(pid, Number(id.slice('tongue:'.length)));
+    const gr = this.grasp();
+    // Their own tongue, spoken well enough to be followed, pleases them (once a talk).
+    if (gr.culture === this.r.p.culture && gr.level >= GRASP.simple && !this.tried.has('own-tongue') && spokenTongue(this.r, this.s.player?.get(Skills), this.s.townCulture()) !== gr.culture) {
+      this.tried.add('own-tongue');
+      this.lift += 5;
+      this.say('You speak our tongue! Good, good.');
+    } else this.say('As you wish.');
+    if (gr.level < GRASP.simple) this.note(`You know too little ${gr.tongue} to follow much of what is said.`);
+    else if (gr.level < GRASP.talk) this.note(`In ${gr.tongue}, you can manage only the simplest questions.`);
+  }
+
+  /** Why an option cannot be asked for want of their tongue (below `need`), or null. */
+  private tongueBars(need: number): string | null {
+    const gr = this.grasp();
+    if (gr.level >= need) return null;
+    return gr.level < GRASP.simple ? `You share no language with them (they speak ${gr.tongue}).` : `You do not know enough ${gr.tongue} for that.`;
+  }
+
   /** The greeting: a well enough disposed person gives their name at once. */
   begin(said: number): void {
     const me = this.s.player?.get(Identity)?.d.given ?? 'traveller';
@@ -139,6 +200,13 @@ export class Conversation {
       this.over = true;
       return;
     }
+    const gr = this.grasp();
+    if (gr.level < GRASP.simple) {
+      const nm = this.name(), who = /^(A|An|The) /.test(nm) ? `${nm.charAt(0).toLowerCase()}${nm.slice(1)}` : nm;
+      this.note(`You share no language with ${who}, who speaks ${gr.tongue}: you can make yourself understood only by signs.`);
+      return;
+    }
+    if (gr.level < GRASP.talk) this.note(`You know only a little ${gr.tongue}: enough for the simplest questions.`);
     if (v > -12 && !this.s.people.opinions.has(this.r.p.id, 'name') && said === 0) this.introduce();
   }
 
@@ -163,27 +231,31 @@ export class Conversation {
     if (this.over) return [{ id: 'bye', label: 'Leave them be' }];
     const v = this.regard(), cold = v <= -12;
     const out: TalkOption[] = [];
-    if (!this.s.people.opinions.has(this.r.p.id, 'name')) out.push({ id: 'who', label: 'Who are you?' });
-    out.push({ id: 'self', label: 'Tell me about yourself.' });
-    out.push({ id: 'where', label: 'Where is this?' });
-    out.push({ id: 'near', label: 'What is there near here?' });
-    out.push({ id: 'news', label: 'What news? Any rumours?' });
-    // Work: asked after, taken up, handed in; and a letter carried to their town.
+    // What their tongue allows: the simplest questions, and talk (`GRASP`).
+    const simple = this.tongueBars(GRASP.simple), talk = this.tongueBars(GRASP.talk);
+    if (!this.s.people.opinions.has(this.r.p.id, 'name')) out.push({ id: 'who', label: 'Who are you?', why: simple });
+    out.push({ id: 'self', label: 'Tell me about yourself.', why: talk });
+    out.push({ id: 'where', label: 'Where is this?', why: simple });
+    out.push({ id: 'near', label: 'What is there near here?', why: simple });
+    out.push({ id: 'news', label: 'What news? Any rumours?', why: talk });
+    // Work: asked after, taken up, handed in; and a letter carried to their town. Things are handed
+    // over by signs; what must be said needs their tongue.
     const quests = this.s.quests;
     const town = this.s.justice.settlement();
-    for (const o of quests.optionsFor({ personId: this.r.p.id, siteId: town?.id ?? null, handover: !cold })) out.push(o);
-    for (const o of this.s.events.optionsFor(this.r.p.id)) out.push(o);
+    for (const o of quests.optionsFor({ personId: this.r.p.id, siteId: town?.id ?? null, handover: !cold })) out.push(/^(Hand over|Leave) /.test(o.label) ? o : { ...o, why: o.why ?? talk });
+    for (const o of this.s.events.optionsFor(this.r.p.id)) out.push({ ...o, why: o.why ?? simple });
     // Finding people: those sought who live in this town.
-    if (town) for (const x of this.s.whereabouts.soughtIn(town.id).filter((y) => y.id !== this.r.p.id && !this.tried.has(`where:${y.id}`)).slice(0, 3)) out.push({ id: `where:${x.id}`, label: `Do you know where I might find ${x.given}?`, why: cold ? 'They will not help you.' : null });
-    if (this.offer?.state === 'offered') out.push({ id: 'accept', label: 'I will do it.' });
-    else if (!this.tried.has('work') && !quests.active().some((q) => q.giver.kind === 'person' && q.giver.id === this.r.p.id)) out.push({ id: 'work', label: 'Is there any work going?', why: cold ? 'They will not deal with you.' : null });
+    if (town) for (const x of this.s.whereabouts.soughtIn(town.id).filter((y) => y.id !== this.r.p.id && !this.tried.has(`where:${y.id}`)).slice(0, 3)) out.push({ id: `where:${x.id}`, label: `Do you know where I might find ${x.given}?`, why: cold ? 'They will not help you.' : simple });
+    if (this.offer?.state === 'offered') out.push({ id: 'accept', label: 'I will do it.', why: talk });
+    else if (!this.tried.has('work') && !quests.active().some((q) => q.giver.kind === 'person' && q.giver.id === this.r.p.id)) out.push({ id: 'work', label: 'Is there any work going?', why: cold ? 'They will not deal with you.' : talk });
     if (this.shop()) out.push({ id: 'trade', label: 'Let me see your wares.', why: cold ? 'They will not deal with you.' : null });
     // The keeper of the place the wanderer stands in: what it offers, as its scene (screens/scene.ts).
     if (this.keepsHere()) out.push({ id: 'place', label: 'What is to be had here?', why: cold ? 'They will not deal with you.' : null });
     const inv = this.s.player?.get(Inventory);
-    out.push({ id: 'persuade', label: 'Win them over (Persuasion)', why: this.notAgain('persuade'), group: 'ways' });
+    out.push({ id: 'persuade', label: 'Win them over (Persuasion)', why: talk ?? this.notAgain('persuade'), group: 'ways' });
     out.push({ id: 'intimidate', label: 'Lean on them (Intimidation)', why: this.notAgain('intimidate'), group: 'ways' });
-    out.push({ id: 'deceive', label: 'Claim to be on the town\'s business (Deception)', why: this.notAgain('deceive'), group: 'ways' });
+    out.push({ id: 'deceive', label: 'Claim to be on the town\'s business (Deception)', why: talk ?? this.notAgain('deceive'), group: 'ways' });
+    out.push(...this.tongueOptions());
     for (const c of BRIBES) out.push({ id: `bribe:${c}`, label: `Offer ${moneyText(c)} for their trouble`, why: this.tried.has('bribe') ? 'You have paid them already.' : (inv?.d.copper ?? 0) < c ? 'You have not the coin.' : null, group: 'ways' });
     out.push({ id: 'bye', label: 'Farewell.' });
     return out;
@@ -262,6 +334,7 @@ export class Conversation {
         break;
       default:
         if (id.startsWith('bribe:')) this.bribe(Number(id.slice(6)));
+        else if (id.startsWith('tongue:')) this.speakIn(id);
         else if (id.startsWith('where:')) {
           const town = this.s.justice.settlement();
           const x = town && this.s.whereabouts.soughtIn(town.id).find((y) => y.id === id.slice(6));

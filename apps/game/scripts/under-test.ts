@@ -8,7 +8,8 @@
 import { DUNGEON_KINDS, type DungeonKind, type DungeonSite } from '@worldforge/core/dungeons/core';
 import type { LairSite } from '@worldforge/core/lairs/base';
 import { OBJECT_TILES, GROUND_TILES } from '@worldforge/core/local/tiles';
-import { planCave, planDungeon, planGrove, type UnderLand, type UnderPlan } from '@worldforge/core/local/under';
+import { placeLayout } from '../src/worker/place-layout';
+import { planCave, planDungeon, planGrove, planPass, type UnderLand, type UnderPlan } from '@worldforge/core/local/under';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -201,6 +202,38 @@ for (const [seed, kind] of [[555, 'fungal'], [9001, 'cavern'], [77, 'lake']] as 
   const caveLow = Math.min(...(p?.levels.filter((l) => l.kind !== 'deep').map((l) => l.z) ?? [0]));
   ok(!!cav && cav.z === caveLow - 10 && cav.areas[0] === 'The Glimmering' && (cav.rooms?.length ?? 0) >= 2, `the cavern lies ten levels below the cave's deepest, named, with its numbered places (${cav?.rooms?.length})`);
 }
+// A mountain pass: its shelf and trail on the surface at the land's smooth height, the trail whole
+// from one edge to the other, its waystation or shrine, cairn, stream crossing; snow on high passes.
+for (const [seed, tags] of [[71, ['medium']], [3003, ['large', 'snow']], [512, ['small', 'wooded']], [88, ['medium']]] as [number, string[]][]) {
+  const slope: UnderLand = { lowest: () => GROUND_LEVEL, heightAt: (x, y) => 900 + x * 0.6 + y * 0.3 };
+  const ps: LairSite = { id: `t-pass-${seed}`, kind: 'pass', name: 'The pass', seed, tags, lon: 0, lat: 0, dir: seed % 7 };
+  const p = planPass(ps, [10, 10], slope)!;
+  const byXY = new Map(p.surface.map((e) => [`${e.x},${e.y}`, e]));
+  const trackId = GROUND_TILES.findIndex((g) => g.name === 'track');
+  const tracks = p.surface.filter((e) => e.ground === trackId);
+  // Walk the track and the shelf from one track tile; how much of the track is reached.
+  const open = (k: string) => {
+    const e = byXY.get(k);
+    return !!e && e.elevM !== undefined && (e.object === undefined || e.object === 0 || !!OBJECT_TILES[e.object]?.pass || OBJECT_TILES[e.object]?.name === 'door');
+  };
+  const seen = new Set<string>(), st = [`${tracks[0].x},${tracks[0].y}`];
+  seen.add(st[0]);
+  while (st.length) {
+    const [x, y] = st.pop()!.split(',').map(Number);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+      const k = `${x + dx},${y + dy}`;
+      if (!seen.has(k) && (open(k) || byXY.get(k)?.ground === GROUND_TILES.findIndex((g) => g.name === 'bridge') || byXY.get(k)?.ground === GROUND_TILES.findIndex((g) => g.name === 'water_shallow') || byXY.get(k)?.object === OBJECT_TILES.findIndex((o) => o.name === 'stones'))) {
+        seen.add(k);
+        st.push(k);
+      }
+    }
+  }
+  const reached = tracks.filter((e) => seen.has(`${e.x},${e.y}`)).length;
+  const graded = tracks.every((e) => e.elevM === Math.round(900 + e.x * 0.6 + e.y * 0.3));
+  const names = new Set(p.surface.map((e) => (e.object ? OBJECT_TILES[e.object].name : '')));
+  ok(tracks.length > 40 && reached >= tracks.length * 0.9 && graded && (p.surfaceRooms?.length ?? 0) >= 4 && (names.has('altar') || names.has('wall_stone')) && names.has('stones'), `pass ${seed} (${tags.join(', ')}): ${tracks.length} tiles of trail, ${reached} of them reached along it, at the land's grade; ${p.surfaceRooms?.length} numbered places; ${[...names].filter(Boolean).join(', ')}`);
+  if (tags.includes('snow')) ok(p.surface.some((e) => e.ground === GROUND_TILES.findIndex((g) => g.name === 'snow')), 'a high pass lies under snow');
+}
 // A grove (a glade): its clearings, paths, trees and stones on the surface, the hollow tree's chamber below.
 {
   let hollows = 0;
@@ -216,6 +249,10 @@ for (const [seed, kind] of [[555, 'fungal'], [9001, 'cavern'], [77, 'lake']] as 
     }
   }
   ok(hollows >= 1, `some groves have a hollow tree to go down into (${hollows} of 6)`);
+  // Its layout for the travel map (worker/place-layout.ts): metres from its middle, within its size.
+  const gs = placeLayout({ id: 't-grove-shape', kind: 'glade', name: 'The grove', seed: 205, tags: ['large', 'tree'], lon: 0, lat: 0 });
+  const pts = [...gs.clearings.flat(), ...gs.paths.flat(), ...gs.things.map((t) => t.at)];
+  ok(gs.clearings.length >= 1 && gs.paths.length >= 1 && gs.things.length >= 2 && pts.every(([x, y]) => Math.abs(x) <= gs.w / 2 + 6 && Math.abs(y) <= gs.h / 2 + 6), `a grove's layout for the travel map: ${gs.clearings.length} clearings, ${gs.paths.length} paths, ${gs.things.map((t) => t.kind).join(', ')}`);
 }
 
 if (failures) {

@@ -41,6 +41,9 @@ export interface Outlook {
   /** Rivers waded, and rivers to swim or raft across. */
   fords: number;
   swims: number;
+  /** Steps over wild (and high) mountain off the ways. */
+  wild: number;
+  high: number;
   /** The share of the way on roads, tracks and streets. */
   roadShare: number;
   /** Only the first leg of a longer journey. */
@@ -156,13 +159,15 @@ export class Travel {
   outlook(): Outlook | null {
     if (!this.steps.length || this.i >= this.steps.length) return null;
     const g = this.game, slow = g.loadSlow();
-    let t = g.time, duskAt: number | null = null, fords = 0, swims = 0, road = 0;
+    let t = g.time, duskAt: number | null = null, fords = 0, swims = 0, road = 0, wild = 0, high = 0;
     const n = this.steps.length - this.i;
     for (let k = this.i; k < this.steps.length; k++) {
       const st = this.steps[k], before = t;
       t += st.min * 60 * slow;
       if (st.ford) fords++;
       if (st.swim) swims++;
+      if (st.wild) wild++;
+      if ((st.wild ?? 0) > 1) high++;
       if (st.way === 'road' || st.way === 'track' || st.way === 'street') road++;
       const hb = (before % 86400) / 3600;
       if (duskAt === null && hb < DUSK_HOUR && ((t % 86400) / 3600 >= DUSK_HOUR || Math.floor(t / 86400) > Math.floor(before / 86400))) duskAt = k;
@@ -171,7 +176,7 @@ export class Travel {
     return {
       km: (n * CHUNK * TILE_M) / 1000, seconds: t - g.time, arrives: t,
       duskShortKm: this.stopAtDusk && duskAt !== null ? ((this.steps.length - duskAt - 1) * CHUNK * TILE_M) / 1000 : null,
-      dark: !this.stopAtDusk && (hour >= DUSK_HOUR || hour < 5), fords, swims, roadShare: road / n, partial: this.partial,
+      dark: !this.stopAtDusk && (hour >= DUSK_HOUR || hour < 5), fords, swims, wild, high, roadShare: road / n, partial: this.partial,
     };
   }
 

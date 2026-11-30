@@ -1,0 +1,276 @@
+/**
+ * The places below as the wanderer meets them (docs/design/monsters.md, Locks, traps and hidden
+ * things; Lairs that change): locked doors and chests picked, forced and opened with their key;
+ * hidden doors, traps and caches noticed and searched for; traps stepped on, disarmed and set off
+ * from a step away, and a deadly one; burglary in a town; residents killed for good, their rooms
+ * filled again in time, and the dead of a crypt laid to rest; and the record saved and loaded.
+ * npx tsx apps/game/scripts/dungeon-test.ts (exits non-zero on a failure).
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { CHUNK } from '@worldforge/core/local/chunk';
+import { G, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { MessageDispatcher } from '../src/engine/messages';
+import '../src/actors/cast';
+import { Inventory } from '../src/actors/items/inventory';
+import { makeItem } from '../src/actors/items/item';
+import { Skills } from '../src/actors/components';
+import { Health } from '../src/actors/health';
+import { readSave } from '../src/game/save';
+import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
+import type { AnimalGroup, ChunkData, PlaceRoom, StartSite } from '../src/worker/protocol';
+
+let failures = 0;
+const ok = (cond: boolean, what: string) => {
+  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
+  if (!cond) failures++;
+};
+
+const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const [X, Y] = (() => {
+  const r = readSave(fixture);
+  return [r.player.x, r.player.y];
+})();
+/** The crypt's level, below the ground (elevation 30 m: level 10). */
+const Z = 8;
+/** A hall of the crypt, 12 by 8 inside its walls, with a locked door east, a hidden door west, a second locked door south. */
+const R = { x0: X - 6, y0: Y - 4, x1: X + 6, y1: Y + 4 };
+const DOOR = { x: R.x1, y: Y }, DOOR2 = { x: X, y: R.y1 }, SECRET = { x: R.x0, y: Y }, CHEST_ROW = Y - 3;
+const ROOM: PlaceRoom = {
+  place: 'crypt1', kind: 'crypt', title: 'the crypt of the Test', z: Z, n: 1, x: R.x0 + 1, y: R.y0 + 1, w: R.x1 - R.x0 - 1, h: R.y1 - R.y0 - 1, name: 'A hall of tombs',
+  notes: [
+    { label: 'Creature', text: 'Three skeletons stand in their niches.' },
+    { label: 'Trap', text: 'A false flagstone drops into a pit lined with rusted iron burial stakes.' },
+  ],
+};
+
+function session(rooms: PlaceRoom[] = [ROOM]): PlaySession {
+  const restore = readSave(fixture);
+  const world: SessionWorld = {
+    bus: new MessageDispatcher(),
+    requestChunk: () => {},
+    climate: async () => ({ warm: 18, cold: 2, precipSummer: 700, precipWinter: 700, windU: 0.6, windV: 0 }),
+    requestRoute: async () => ({ steps: null, partial: false }),
+    requestPeople: async () => ({ people: [], radius: 96 }),
+    requestRooms: async () => rooms,
+    site: async () => ({ site: null, gates: [] }),
+    starts: () => [],
+  };
+  const o: PlayOptions = { site: { id: 's12', name: 'Onson', tier: 'city', population: 40000, lon: 10, lat: 50 } as StartSite, tile: [X, Y], sites: [], gameId: restore.id, settings: restore.settings, restore, character: null };
+  const s = new PlaySession(world, { openCity: async () => {}, toTitle() {} }, o);
+  const N = CHUNK * CHUNK;
+  const [cx0, cy0] = [Math.floor(X / CHUNK), Math.floor(Y / CHUNK)];
+  const wall = objectId('wall_stone')!;
+  for (let cy = cy0 - 1; cy <= cy0 + 1; cy++) for (let cx = cx0 - 1; cx <= cx0 + 1; cx++) {
+    const ground = new Uint8Array(N), object = new Uint8Array(N);
+    const L = { z: Z, ground: new Uint8Array(N), object: new Uint8Array(N), area: new Uint16Array(N) };
+    for (let k = 0; k < N; k++) {
+      const x = cx * CHUNK + (k % CHUNK), y = cy * CHUNK + Math.floor(k / CHUNK);
+      ground[k] = G('grass');
+      // The crypt: its hall, and a passage round it outside its walls.
+      if (x >= R.x0 - 2 && x <= R.x1 + 2 && y >= R.y0 - 2 && y <= R.y1 + 2) {
+        L.ground[k] = G('floor_flags');
+        const edge = (x === R.x0 || x === R.x1 || y === R.y0 || y === R.y1) && x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
+        if (edge) L.object[k] = wall;
+        if (x === DOOR.x && y === DOOR.y) L.object[k] = objectId('door_locked')!;
+        if (x === DOOR2.x && y === DOOR2.y) L.object[k] = objectId('door_locked')!;
+        if (x === SECRET.x && y === SECRET.y) L.object[k] = objectId('door_secret')!;
+        if (y === CHEST_ROW && x > R.x0 && x < R.x1 && (x - R.x0) % 2 === 0) L.object[k] = objectId('chest')!;
+        if (y === Y + 3 && x === X - 3) L.object[k] = objectId('altar')!;
+      }
+      // A house above, east of the start, out of the crypt's way: its floor and a chest.
+      if (x >= X + 20 && x <= X + 26 && y >= Y - 2 && y <= Y + 2) {
+        ground[k] = G('floor_boards');
+        if (y === Y - 2 && x > X + 20 && x < X + 26) object[k] = objectId('chest')!;
+      }
+    }
+    s.map.add({ cx, cy, ground, object, area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(30), sites: [], roofs: [], layers: [L], ms: 0 } as ChunkData);
+  }
+  s.field.stepMs = 0;
+  s.field.workMs = 0;
+  s.game.setFloor(Z);
+  s.game.px = X;
+  s.game.py = Y;
+  return s;
+}
+
+/** Lets the session ask for the rooms about and take them. */
+async function settle(s: PlaySession): Promise<void> {
+  s.below.run();
+  await new Promise((r) => setTimeout(r, 0));
+  s.below.run();
+}
+const ids = (s: PlaySession, x: number, y: number) => s.field.actions(x, y).map((a) => a.id);
+const obj = (s: PlaySession, x: number, y: number) => OBJECT_TILES[s.map.objectAt(x, y, Z)]?.name;
+const listen = (s: PlaySession) => {
+  const said: string[] = [];
+  const say0 = s.game.say.bind(s.game);
+  s.game.say = (t, tip, tone) => {
+    said.push(t);
+    say0(t, tip, tone);
+  };
+  return said;
+};
+const give = (s: PlaySession, id: string, o: Partial<ReturnType<typeof makeItem>> = {}) => s.player!.need(Inventory).d.items.push({ ...makeItem(id), ...o });
+const skill = (s: PlaySession, id: string, v: number) => {
+  s.player!.need(Skills).d.levels[id] = v;
+};
+
+console.log('locks');
+{
+  const s = session();
+  await settle(s);
+  const said = listen(s);
+  s.game.px = DOOR.x - 1;
+  ok(!s.game.move(1, 0) && said.some((t) => /The door is locked \((poor|common|fine|masterwork) lock\)/.test(t)), `a locked door will not open (${said.at(-1)})`);
+  const acts = s.field.actions(DOOR.x, DOOR.y);
+  ok(acts.some((a) => a.id === 'pick' && a.why === 'You have no lockpicks.') && acts.some((a) => a.id === 'force'), 'it can be picked (with lockpicks) or forced');
+  skill(s, 'lockpicking', 100);
+  give(s, 'lockpicks');
+  for (let i = 0; i < 6 && obj(s, DOOR.x, DOOR.y) === 'door_locked'; i++) await s.field.act('pick', DOOR.x, DOOR.y);
+  ok(obj(s, DOOR.x, DOOR.y) === 'door_open', 'picked, the door stands open');
+  // A key from the place opens its other door, walked into.
+  give(s, 'key', { opens: 'crypt1', name: 'key from the crypt' });
+  s.game.px = DOOR2.x;
+  s.game.py = DOOR2.y - 1;
+  ok(ids(s, DOOR2.x, DOOR2.y).includes('unlock'), 'with its key, a door can be unlocked');
+  s.game.move(0, 1);
+  ok(obj(s, DOOR2.x, DOOR2.y) === 'door_open' || obj(s, DOOR2.x, DOOR2.y) === 'door', `walked into with the key, it unlocks (${obj(s, DOOR2.x, DOOR2.y)})`);
+  // Chests: some locked below the land; a locked one keeps its things from the inventory screen.
+  let locked: number | null = null;
+  for (let x = R.x0 + 2; x < R.x1; x += 2) if (s.locks.lockAt(x, CHEST_ROW)) locked = x;
+  ok(locked !== null, 'some chests below are locked');
+  if (locked !== null) {
+    ok(s.locks.shut(locked, CHEST_ROW, Z), 'a locked chest is shut');
+    s.game.px = locked;
+    s.game.py = CHEST_ROW + 1;
+    skill(s, 'athletics', 100);
+    give(s, 'crowbar');
+    for (let i = 0; i < 6 && s.locks.shut(locked, CHEST_ROW, Z); i++) await s.field.act('force', locked, CHEST_ROW);
+    ok(!s.locks.shut(locked, CHEST_ROW, Z) && s.sites.opened.has(`${locked},${CHEST_ROW},${Z}`), 'forced with a crowbar, the chest opens for good');
+  }
+}
+
+console.log('\nhidden doors, traps and caches');
+{
+  const s = session();
+  await settle(s);
+  const said = listen(s);
+  s.game.px = SECRET.x + 1;
+  ok(!s.game.move(-1, 0) && said.at(-1) === 'A stone wall blocks the way.', 'a hidden door is taken for wall');
+  skill(s, 'trapping', 100);
+  ok(ids(s, s.game.px, s.game.py).includes('search'), 'the skill menu offers a search');
+  for (let i = 0; i < 4 && obj(s, SECRET.x, SECRET.y) === 'door_secret'; i++) await s.field.act('search', s.game.px, s.game.py);
+  ok(obj(s, SECRET.x, SECRET.y) === 'door', `searching finds the hidden door (${said.filter((t) => /hidden door/.test(t)).length} told)`);
+  // The trap the key tells of: a false flagstone over a pit, in the hall.
+  const traps = [...(s.hidden as unknown as { traps: Map<string, { x: number; y: number; kind: string; deadly: boolean }> }).traps.values()];
+  ok(traps.length === 1 && traps[0].kind === 'pit', `the key's trap is laid in its room (${traps[0]?.kind}${traps[0]?.deadly ? ', deadly' : ''})`);
+  const t = traps[0];
+  s.game.px = t.x;
+  s.game.py = t.y - 1;
+  for (let i = 0; i < 4 && obj(s, t.x, t.y) !== 'trap_found'; i++) await s.field.act('search', s.game.px, s.game.py);
+  ok(obj(s, t.x, t.y) === 'trap_found', 'searching finds the trap, and it is marked');
+  ok(ids(s, t.x, t.y).includes('disarm') && ids(s, t.x, t.y).includes('prod'), 'a trap found can be disarmed, or set off from a step away');
+  await s.field.act('disarm', t.x, t.y);
+  ok(s.sites.traps.get(`${t.x},${t.y},${Z}`) === 'disarmed' && obj(s, t.x, t.y) === 'none', 'disarmed, it is harmless and gone from the map');
+  // A cache: treasure hidden in a wall, found by searching.
+  const things = [makeItem('ring')];
+  const room = { ...ROOM, notes: [] };
+  let hid = false;
+  for (let i = 0; i < 40 && !hid; i++) hid = s.hidden.hideCache(room, things, () => (i === 0 ? 0.1 : 0.5));
+  ok(hid && [...s.sites.caches.values()].some((c) => !c.found && c.items.length), 'treasure can be hidden in a cache');
+  const [ck] = [...s.sites.caches.keys()];
+  const [cx, cy] = ck.split(',').map(Number);
+  s.game.px = cx;
+  s.game.py = cy;
+  for (let i = 0; i < 10 && !s.sites.caches.get(ck)?.found; i++) await s.field.act('search', cx, cy);
+  ok(!!s.sites.caches.get(ck)?.found && obj(s, cx, cy) === 'cache' && s.game.ground.at(cx, cy).some((it) => it.def === 'ring'), 'searching finds the cache, and what is in it');
+}
+{
+  // Stepping on a hidden trap: it goes off. A deadly one kills a slow wanderer.
+  const s = session();
+  await settle(s);
+  s.hidden.actions(X, Y);
+  const t = [...(s.hidden as unknown as { traps: Map<string, { x: number; y: number }> }).traps.values()][0];
+  const h = s.player!.need(Health);
+  const before = h.d.wounds.length;
+  s.game.px = t.x;
+  s.game.py = t.y - 1;
+  skill(s, 'dodge', 0);
+  s.game.move(0, 1);
+  ok(s.sites.traps.get(`${t.x},${t.y},${Z}`) === 'sprung' && obj(s, t.x, t.y) === 'trap_sprung', 'stepped on unseen, the trap goes off, and is spent');
+  ok(h.d.wounds.length > before || !!h.d.dead, `and it hurts (${h.d.dead ? 'dead' : `${h.d.wounds.length - before} wounds`})`);
+  const s2 = session();
+  const h2 = s2.player!.need(Health);
+  skill(s2, 'dodge', 0);
+  let dead = false;
+  for (let i = 0; i < 20 && !dead; i++) {
+    s2.hidden.spring({ k: `k${i}`, x: X, y: Y, z: Z, kind: 'blade', deadly: true, complex: false, inLock: false, text: 'A scything blade.' }, true);
+    dead = !!h2.d.dead;
+  }
+  ok(dead, 'a deadly trap can kill outright');
+}
+
+console.log('\nburglary');
+{
+  const s = session([]);
+  s.game.setFloor(null);
+  s.game.sites.push({ id: 't1', name: 'Testham', tier: 'town', x: 0, y: 0, radiusM: 1e9 } as never);
+  s.game.updateHud();
+  let told = '';
+  s.justice.burglary = (what: string) => {
+    told = what;
+    return 0;
+  };
+  let chest: number | null = null;
+  for (let x = X + 21; x < X + 26; x++) if (s.locks.lockAt(x, Y - 2)) chest = x;
+  if (chest === null) ok(true, 'no locked chest in the house this time (by its tiles)');
+  else {
+    s.game.px = chest;
+    s.game.py = Y - 1;
+    skill(s, 'athletics', 100);
+    give(s, 'crowbar');
+    for (let i = 0; i < 6 && s.locks.shut(chest, Y - 2, null); i++) await s.field.act('force', chest, Y - 2);
+    ok(told === 'break into a chest', `forcing a chest in a house in a town is burglary (${told})`);
+  }
+}
+
+console.log('\nresidents');
+{
+  const s = session();
+  await settle(s);
+  const gr: AnimalGroup = { id: 'r:crypt1:8:1:0:2900', species: 'skeleton', members: [{ x: X, y: Y, z: Z }, { x: X + 2, y: Y, z: Z }, { x: X + 4, y: Y, z: Z }], home: { x: X, y: Y, r: 6 }, water: null };
+  let [g1] = s.residents.shape([gr]);
+  ok(g1.id === 'r:crypt1:8:1:0:w0' && g1.members.length === 3, `the key's skeletons, under an id that keeps from week to week (${g1.id})`);
+  for (let i = 0; i < 3; i++) s.residents.killed(g1.id);
+  const d = s.sites.rooms.get('r:crypt1:8:1:0')!;
+  ok(d.clearedAt === s.game.time, 'killed, the room is cleared');
+  ok(s.residents.shape([{ ...gr, id: 'r:crypt1:8:1:0:2901' }]).length === 0, 'and the next week they do not come back');
+  ok(/They lie dead now/.test(s.residents.told('r:crypt1:8:1:0', ROOM.notes[0].text)), `told: ${s.residents.told('r:crypt1:8:1:0', ROOM.notes[0].text)}`);
+  // A crypt not laid to rest fills again with the dead within two weeks (the clock turned back on the record, rather than on the wanderer).
+  const ago = (days: number) => {
+    const r = s.sites.rooms.get('r:crypt1:8:1:0')!;
+    if (r.clearedAt !== undefined) r.clearedAt -= days * 86400;
+  };
+  ago(15);
+  [g1] = s.residents.shape([{ ...gr, id: 'r:crypt1:8:1:0:2903' }]);
+  ok(!!g1 && g1.id === 'r:crypt1:8:1:0:w1' && ['skeleton', 'ghoul', 'wraith', 'barrow_wight'].includes(g1.species), `two weeks on, the restless dead are back (${g1?.members.length} ${g1?.species})`);
+  ok(/made this place (its|their) lair/.test(s.residents.told('r:crypt1:8:1:0', ROOM.notes[0].text)), `told: ${s.residents.told('r:crypt1:8:1:0', ROOM.notes[0].text)}`);
+  // Cleared again, and the dead laid to rest at the altar: only vermin come after.
+  for (let i = 0; i < g1.members.length + 5; i++) s.residents.killed(g1.id);
+  s.game.px = X - 3;
+  s.game.py = Y + 2;
+  ok(ids(s, X - 3, Y + 3).includes('rites'), 'with its dead cleared, they can be laid to rest at the altar');
+  s.player!.need(Skills).d.knowledge['theology:test'] = { kind: 'theology', of: 'test', level: 60 };
+  for (let i = 0; i < 10 && !s.sites.places.get('crypt1')?.cleansed; i++) await s.field.act('rites', X - 3, Y + 3);
+  ok(!!s.sites.places.get('crypt1')?.cleansed, 'the rites done, the crypt is cleansed');
+  ago(70);
+  const [g2] = s.residents.shape([{ ...gr, id: 'r:crypt1:8:1:0:2915' }]);
+  ok(!g2 || ['giant_rat', 'giant_centipede'].includes(g2.species), `cleansed, only vermin move in (${g2?.species ?? 'none'})`);
+  // Saved and loaded.
+  const snap = s.snapshot();
+  ok(!!snap.people?.sites?.rooms['r:crypt1:8:1:0'] && !!snap.people.sites.places.crypt1?.cleansed, 'the record is saved with the game');
+}
+
+console.log(failures ? `\n${failures} failed` : '\nall dungeon tests passed');
+process.exit(failures ? 1 : 0);

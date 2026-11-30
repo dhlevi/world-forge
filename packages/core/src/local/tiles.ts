@@ -274,6 +274,10 @@ const OBJECT: Def[] = [
   o('fire_banked', '*', '#8a4a30', 'a banked fire', 'A ring of stones, the embers banked under ash: warm, and smoking a little (a camp left for a while).'),
   o('drying_rack', '#', '#8a6a42', 'a drying rack', 'Green sticks lashed into a rack, with strips of meat or split fish hung on it to dry in the wind.', { pass: true }),
   o('notice_board', '=', '#a07a4a', 'a notice board', 'A board on two posts under a little roof, with notices pinned to it, some fresh and some curling.'),
+  // The hidden things of the places below, once found (the game's: game/hidden.ts).
+  o('trap_found', '^', '#c84a3a', 'a trap you have found', 'A trap found and marked: a pressure plate, a trip wire or a false flagstone, scratched round with a warning.', { pass: true }),
+  o('trap_sprung', '^', '#7a6a5a', 'a sprung trap', 'A trap already set off: a dropped slab, spent darts, a pit open in the floor.', { pass: true }),
+  o('cache', '=', '#8a7a5a', 'a hidden cache', 'A loose stone lifted, or a hollow behind a panel: a hiding place, found.'),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

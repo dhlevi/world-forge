@@ -3,7 +3,8 @@
  * watch, a record in each settlement, sentences by the place's laws, and the wanderer's standing
  * in each settlement.
  *
- * - **Crimes:** assault (striking someone who was not fighting you, or binding them), theft
+ * - **Crimes:** assault (striking someone who was not fighting you, or binding them), burglary
+ *   (picking or forcing a lock in a house, or climbing in at its window: game/locks.ts), theft
  *   (robbing the fallen or yielded), murder, killing someone's beast, resisting arrest. A crime
  *   counts only if it was seen (or the victim lives to tell it): those who saw it think the worse
  *   of the wanderer and cry for the watch.
@@ -21,8 +22,8 @@
  */
 import { CULTURES } from '@worldforge/core/names/cultures';
 
-export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt';
-export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid' };
+export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary';
+export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary' };
 
 export interface Crime {
   kind: CrimeKind;
@@ -96,7 +97,7 @@ export class Law {
     const rec = this.recordOf(place);
     rec.crimes.push({ kind, at: t, victim, witnesses, ...(value ? { value } : {}) });
     rec.wanted = true;
-    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12 }[kind], t);
+    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15 }[kind], t);
     return true;
   }
 
@@ -159,6 +160,11 @@ export class Law {
         case 'theft':
           s.fine += Math.round(Math.max(30, (c.value ?? 10) * 3) * harsh);
           if ((rec.punished.theft ?? 0) + (count.theft ?? 0) >= 2) s.brand = true;
+          break;
+        case 'burglary':
+          // Breaking into a house (game/locks.ts): a fine, and days in the cells for a second.
+          s.fine += Math.round(50 * harsh);
+          if ((rec.punished.burglary ?? 0) + (count.burglary ?? 0) >= 2) s.days += Math.round(5 * harsh);
           break;
         case 'livestock':
           s.fine += Math.round(Math.max(40, (c.value ?? 30) * 2) * harsh);

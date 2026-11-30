@@ -41,11 +41,12 @@ export function stepBetween(fromLevel: number, toLevel: number): Step {
  * Whether the ground of (x1, y1) can be seen from eyes standing on (x0, y0), over the ground
  * between, whose height (m) `elevAt` gives. Neighbouring tiles are always seen.
  */
-export function overGround(x0: number, y0: number, x1: number, y1: number, elevAt: (x: number, y: number) => number): boolean {
+export function overGround(x0: number, y0: number, x1: number, y1: number, elevAt: (x: number, y: number) => number, lift = 0): boolean {
   const dx = x1 - x0, dy = y1 - y0;
   const n = Math.max(Math.abs(dx), Math.abs(dy));
   if (n <= 1) return true;
-  const eye = elevAt(x0, y0) + EYE_M, top = elevAt(x1, y1) + SEEN_M;
+  // Up a tree or on a wall, the eye is so much higher (`lift`, m).
+  const eye = elevAt(x0, y0) + EYE_M + lift, top = elevAt(x1, y1) + SEEN_M;
   for (let i = 1; i < n; i++) {
     const f = i / n;
     const h = elevAt(Math.round(x0 + dx * f), Math.round(y0 + dy * f));

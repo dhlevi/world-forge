@@ -29,6 +29,9 @@ import type { PlaySession } from './session';
 export class Fights {
   constructor(private readonly s: PlaySession) {}
 
+  /** When each beast was last told to fail to reach the wanderer aloft (so the log is not filled with it). */
+  private unreached = new Map<string, number>();
+
   // ---- Fighting (combat.md, stages 2 and 4; game/combat.ts, world/strife.ts) ------------------------
 
   /** A foe (a beast, or a person) as the blow sees it. */
@@ -207,6 +210,14 @@ export class Fights {
 
   /** A beast's blow at the wanderer (world/fauna.ts calls it). */
   beastBlow(a: Animal, blow: NaturalBlow): void {
+    // Up a tree or on a wall: a beast that cannot climb (or fly) cannot reach (game/climbing.ts).
+    const up = this.s.game.aloft;
+    if (up && !a.s.climbs && !a.s.fly) {
+      const k = `reach:${a.id}`, t = this.s.game.time;
+      if ((this.unreached.get(k) ?? -Infinity) < t - 60) this.s.game.say(`The ${a.s.name} ${up.kind === 'tree' ? 'leaps at the tree' : 'leaps at the wall'}, but cannot reach you.`);
+      this.unreached.set(k, t);
+      return;
+    }
     this.takeBlow(`the ${a.s.name}`, fightOf(a.s), a.health ?? null, a.fight?.stance, blow);
   }
 

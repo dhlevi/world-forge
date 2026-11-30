@@ -5,14 +5,15 @@
  */
 import { dirTo, metres } from './quests/geo';
 import { DUSK_HOUR, type Outlook } from './travel';
+import { STEP_M } from '@worldforge/core/local/travel';
 
 type LL = [number, number];
 
 /** What kind of place an entry of the list is, in the order they are listed. */
-export type GoKind = 'quest' | 'camp' | 'trap' | 'game' | 'settlement' | 'lair';
-const ORDER: GoKind[] = ['quest', 'camp', 'trap', 'game', 'settlement', 'lair'];
+export type GoKind = 'quest' | 'camp' | 'trap' | 'game' | 'settlement' | 'pass' | 'grove' | 'lair';
+const ORDER: GoKind[] = ['quest', 'camp', 'trap', 'game', 'settlement', 'pass', 'grove', 'lair'];
 /** The kinds in words, for the list. */
-export const GO_KIND_WORDS: Record<GoKind, string> = { quest: 'For your work', camp: 'Your camps', trap: 'Your traps', game: 'Signs of game', settlement: 'Settlements', lair: 'Places of ill repute' };
+export const GO_KIND_WORDS: Record<GoKind, string> = { quest: 'For your work', camp: 'Your camps', trap: 'Your traps', game: 'Signs of game', settlement: 'Settlements', pass: 'Passes', grove: 'Groves', lair: 'Places of ill repute' };
 
 /** A place that can be gone to, as the sources give it. */
 export interface GoMark {
@@ -56,7 +57,7 @@ export function goList(party: LL, marks: GoMark[], known: (lon: number, lat: num
     if (m.kind !== 'quest' && m.kind !== 'camp' && m.kind !== 'trap' && !known(m.lon, m.lat)) continue;
     if (f && !`${m.name} ${m.note ?? ''}`.toLowerCase().includes(f)) continue;
     const km = metres(here, m) / 1000;
-    if (km < 0.15 && (m.kind === 'settlement' || m.kind === 'lair')) continue;
+    if (km < 0.15 && (m.kind === 'settlement' || m.kind === 'lair' || m.kind === 'grove' || m.kind === 'pass')) continue;
     out.push({ ...m, km, dir: km < 0.05 ? 'here' : dirTo(here, m) });
   }
   out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.km - b.km);
@@ -75,7 +76,7 @@ export function distWords(km: number): string {
 export function cursorWords(party: LL, at: LL, place: { name: string; tier: string } | null, sign: string | null, fog: number): string {
   const km = metres({ lon: party[0], lat: party[1] }, { lon: at[0], lat: at[1] }) / 1000;
   const where = km < 0.05 ? 'where the party stands' : `${distWords(km)} to the ${dirTo({ lon: party[0], lat: party[1] }, { lon: at[0], lat: at[1] })}`;
-  const what = sign ? cap(sign) : place ? `${place.name}, ${place.tier === 'lair' ? 'a place of ill repute' : `a ${place.tier}`}` : fog === 0 ? 'Unknown country' : 'Open country';
+  const what = sign ? cap(sign) : place ? `${place.name}, ${place.tier === 'lair' ? 'a place of ill repute' : place.tier === 'grove' ? 'a grove in the woods' : place.tier === 'pass' ? 'a pass over the mountains' : `a ${place.tier}`}` : fog === 0 ? 'Unknown country' : 'Open country';
   return `${what}, ${where}.`;
 }
 
@@ -104,6 +105,7 @@ export function journeyWords(o: Outlook, now: number, carriesWater: boolean): { 
   else if (o.dark) notes.push('arriving after dark');
   if (o.swims) notes.push(`${o.swims === 1 ? 'a deep river' : `${o.swims} deep rivers`} to swim or raft`);
   if (o.fords) notes.push(o.fords === 1 ? 'a ford' : `${o.fords} fords`);
+  if (o.wild) notes.push(`${distWords((o.wild * STEP_M) / 1000)} over ${o.high ? 'high, snowbound' : 'wild'} mountain with no path: slow, and a fall is likely`);
   if (o.seconds > 4 * 3600 && !carriesWater) notes.push('you carry no water');
   return {
     far: `${distWords(o.km)}, ${h < 1 ? `${Math.round(h * 60)} min` : `${h.toFixed(1)} h`}${o.roadShare >= 0.6 ? ' by road' : o.roadShare < 0.2 ? ' across country' : ''}`,

@@ -77,6 +77,8 @@ async function play(people: PlacedPerson[], text = fixture): Promise<PlaySession
   const restore = readSave(text);
   const o: PlayOptions = { site, tile: [restore.player.x, restore.player.y], sites: [town], gameId: restore.id, settings: restore.settings, restore, character: null };
   const s = new PlaySession(world(people), host, o);
+  // The people of the life speak the wanderer's own tongue (talk needs one in common: game/conversation.ts).
+  s.player?.need(Skills).language('0', 'their own tongue', 100);
   const N = CHUNK * CHUNK;
   const [cx0, cy0] = [Math.floor(X / CHUNK), Math.floor(Y / CHUNK)];
   for (let cy = cy0 - 1; cy <= cy0 + 1; cy++) for (let cx = cx0 - 1; cx <= cx0 + 1; cx++) {

@@ -306,13 +306,30 @@ export interface RouteStep {
   slope?: number;
   /** The chance of a robber band camped about it in any week (worker/bandits.ts). */
   banditry?: number;
+  /** Mountain off the ways (core local/travel.ts, `wildness`): 1 wild, 2 high. */
+  wild?: number;
 }
 
 /** What the travel map draws over the tiles: ways and places in an area. */
 export interface TravelArea {
   roads: { cls: string; pts: [number, number][] }[];
-  /** Settlements (with their extent, for their plans) and lairs. */
-  places: { id: string; name: string; tier: string; lon: number; lat: number; kind?: string; radiusM?: number }[];
+  /** Settlements (with their extent, for their plans), lairs, and groves (with their layout). */
+  places: { id: string; name: string; tier: string; lon: number; lat: number; kind?: string; radiusM?: number; layout?: PlaceLayout }[];
+}
+
+/**
+ * A grove's layout for the travel map (worker/place-layout.ts): metres from its middle, x east and
+ * y north; its size (m).
+ */
+export interface PlaceLayout {
+  clearings: [number, number][][];
+  paths: [number, number][][];
+  water: [number, number][][];
+  things: { kind: 'hut' | 'shrine' | 'altar' | 'well' | 'stone' | 'tree' | 'camp' | 'bridge'; at: [number, number]; w: number; h: number }[];
+  w: number;
+  h: number;
+  /** A mountain pass: its open ground is a shelf of rock and scree, not a clearing of grass. */
+  pass?: boolean;
 }
 
 /** A way into a settlement: a gate in its walls, or where a road reaches its edge (local m from its centre too). */

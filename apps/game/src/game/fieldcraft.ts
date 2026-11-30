@@ -32,6 +32,10 @@ import { fishIds } from '../actors/items/defs';
 import { carriedAge } from '../actors/items/spoil';
 import type { PlaySession } from './session';
 import { Trapping } from './trapping';
+import { Climbing } from './climbing';
+import { Locks } from './locks';
+import { Hidden } from './hidden';
+import { Residents } from './residents';
 import { Woodcraft } from './woodcraft';
 import { Fishing } from './fishing';
 import { Preserving } from './preserving';
@@ -158,7 +162,7 @@ export class Fieldcraft {
       out.push({ id: 'wash', label: 'Wash' });
     }
     // Felling and stakes (game/woodcraft.ts), pits and fences (game/trapping.ts; stage 3).
-    out.push(...s.wood.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
+    out.push(...s.climbing.actions(x, y), ...s.locks.actions(x, y), ...s.hidden.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
     return out;
   }
 
@@ -167,7 +171,11 @@ export class Fieldcraft {
     const s = this.s, g = this.g;
     // Onto the tile itself for a snare or a walk; beside it for the rest.
     const onto = id === 'walk' || id === 'snare' || id === 'stakes' || id === 'gut' || id === 'fishspear' || id === 'salt' || id === 'rack';
-    if (id !== 'tracks' && id !== 'follow' && !(await this.reach(x, y, onto))) return;
+    if (id !== 'tracks' && id !== 'follow' && id !== 'lookout' && id !== 'search' && !(await this.reach(x, y, onto))) return;
+    if (Climbing.IDS.has(id)) await s.climbing.act(id, x, y);
+    if (Locks.IDS.has(id)) await s.locks.act(id, x, y);
+    if (Hidden.IDS.has(id)) await s.hidden.act(id, x, y);
+    if (Residents.IDS.has(id)) await s.residents.act(id, x, y);
     if (Woodcraft.IDS.has(id)) await s.wood.act(id, x, y);
     if (Trapping.IDS.has(id)) await s.traps.act(id, x, y);
     if (Fishing.IDS.has(id)) await s.fishing.act(id, x, y);

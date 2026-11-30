@@ -7,7 +7,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { background } from '../app/errors';
 import { drawPennant } from '../game/markers';
-import type { StartSite, ViewLayer, TravelArea, PlanImage } from '../worker/protocol';
+import type { PlaceLayout, StartSite, ViewLayer, TravelArea, PlanImage } from '../worker/protocol';
 
 type LL = [number, number];
 
@@ -300,23 +300,40 @@ function draw(): void {
     g.stroke();
     g.setLineDash([]);
   }
-  // Lesser places (villages, caves, ruins) on the travel map.
+  // Lesser places (villages, caves, ruins, groves) on the travel map.
   if (props.area && zoom >= 9) {
     g.textAlign = 'center';
     g.textBaseline = 'bottom';
     for (const p of props.area.places) {
-      if (p.tier !== 'village' && p.tier !== 'lair') continue;
+      if (p.tier !== 'village' && p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass') continue;
       if (props.fog && props.fog(p.lon, p.lat) === 0) continue;
       const [x, y] = toScreen(...merc(p.lon, p.lat));
       if (x < -40 || y < -20 || x > W + 40 || y > H + 20) continue;
-      g.beginPath();
-      if (p.tier === 'lair') g.rect(x - 3, y - 3, 6, 6);
-      else g.arc(x, y, 3, 0, Math.PI * 2);
-      g.fillStyle = p.tier === 'lair' ? '#4a4038' : '#5a4630';
-      g.fill();
-      g.lineWidth = 1;
-      g.strokeStyle = '#f3ead2';
-      g.stroke();
+      // A grove close in: its clearings, paths, water, huts and stones, drawn over the land.
+      const shaped = !!p.layout && drawGrove(g, p.lon, p.lat, p.layout);
+      if (!shaped) {
+        g.beginPath();
+        if (p.tier === 'lair') g.rect(x - 3, y - 3, 6, 6);
+        else if (p.tier === 'grove') {
+          // A tree: a round crown on a short trunk.
+          g.moveTo(x + 4, y - 2);
+          g.arc(x, y - 2, 4, 0, Math.PI * 2);
+          g.rect(x - 1, y + 2, 2, 3);
+        } else if (p.tier === 'pass') {
+          // A saddle between two peaks.
+          g.moveTo(x - 6, y + 3);
+          g.lineTo(x - 3, y - 4);
+          g.lineTo(x, y);
+          g.lineTo(x + 3, y - 4);
+          g.lineTo(x + 6, y + 3);
+          g.closePath();
+        } else g.arc(x, y, 3, 0, Math.PI * 2);
+        g.fillStyle = p.tier === 'lair' ? '#4a4038' : p.tier === 'grove' ? '#3f6a34' : p.tier === 'pass' ? '#7a6a58' : '#5a4630';
+        g.fill();
+        g.lineWidth = 1;
+        g.strokeStyle = '#f3ead2';
+        g.stroke();
+      }
       if (zoom >= 11 && p.name) {
         g.font = `11px 'Iowan Old Style', Georgia, serif`;
         g.lineWidth = 3;
@@ -509,9 +526,76 @@ function resize(): void {
   redraw();
 }
 
+/**
+ * A grove's or a pass's layout (worker/place-layout.ts) at its place, once it is drawn large enough to see (its
+ * width over 28 pixels): the clearings in pale grass, the paths, the water, and its huts, shrines,
+ * altar, well, stones, camp and great tree. Returns whether it was drawn (else a marker is).
+ */
+function drawGrove(g: CanvasRenderingContext2D, lon: number, lat: number, s: PlaceLayout): boolean {
+  const cos = Math.cos((lat * Math.PI) / 180);
+  const pt = (q: [number, number]) => toScreen(...merc(lon + q[0] / (111320 * cos), lat + q[1] / 110540));
+  const [x0] = pt([-s.w / 2, 0]), [x1] = pt([s.w / 2, 0]);
+  const px = x1 - x0;
+  if (px < 28) return false;
+  const k = px / s.w;
+  const line = (l: [number, number][], close: boolean) => {
+    l.forEach((q, i) => {
+      const [x, y] = pt(q);
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    });
+    if (close) g.closePath();
+  };
+  g.beginPath();
+  for (const l of s.clearings) line(l, true);
+  g.fillStyle = s.pass ? 'rgba(196, 188, 170, 0.9)' : 'rgba(176, 196, 120, 0.85)';
+  g.fill('evenodd');
+  g.lineWidth = 1;
+  g.strokeStyle = s.pass ? '#6a6050' : '#3f6a34';
+  g.stroke();
+  g.beginPath();
+  for (const l of s.water) line(l, true);
+  g.fillStyle = 'rgba(96, 140, 170, 0.85)';
+  g.fill();
+  g.beginPath();
+  for (const l of s.paths) line(l, false);
+  g.lineWidth = Math.max(1, 1.4 * k);
+  g.strokeStyle = '#a58a5c';
+  g.stroke();
+  for (const t of s.things) {
+    const [x, y] = pt(t.at);
+    const w = Math.max(3, t.w * k), h = Math.max(3, t.h * k);
+    g.beginPath();
+    if (t.kind === 'hut') {
+      g.rect(x - w / 2, y - h / 2, w, h);
+      g.fillStyle = '#7a5a3a';
+    } else if (t.kind === 'tree') {
+      g.arc(x, y, Math.max(3, w / 2), 0, Math.PI * 2);
+      g.fillStyle = '#2f5a2a';
+    } else if (t.kind === 'stone') {
+      g.arc(x, y, Math.max(1.5, w * 0.6), 0, Math.PI * 2);
+      g.fillStyle = '#9a968a';
+    } else if (t.kind === 'camp') {
+      g.arc(x, y, 2.5, 0, Math.PI * 2);
+      g.fillStyle = '#c8602a';
+    } else if (t.kind === 'bridge') {
+      g.rect(x - w / 2, y - 1.5, w, 3);
+      g.fillStyle = '#8a6a42';
+    } else {
+      g.rect(x - 2.5, y - 2.5, 5, 5);
+      g.fillStyle = t.kind === 'well' ? '#5a7a9a' : '#d9c07a';
+    }
+    g.fill();
+    g.lineWidth = 0.8;
+    g.strokeStyle = '#2a2018';
+    g.stroke();
+  }
+  return true;
+}
+
 function nearest(px: number, py: number): StartSite | null {
   let best: StartSite | null = null, bd = 14 * 14;
-  const lesser = props.area && zoom >= 9 ? props.area.places.filter((p) => p.tier === 'village' || p.tier === 'lair').map((p) => ({ ...p, population: 0 }) as StartSite) : [];
+  const lesser = props.area && zoom >= 9 ? props.area.places.filter((p) => p.tier === 'village' || p.tier === 'lair' || p.tier === 'grove' || p.tier === 'pass').map((p) => ({ ...p, population: 0 }) as StartSite) : [];
   for (const s of [...props.starts, ...lesser]) {
     if (props.fog && props.fog(s.lon, s.lat) === 0) continue;
     if (s.tier !== 'city' && zoom < 3.5) continue;
@@ -696,7 +780,7 @@ defineExpose({ zoomIn: () => zoomAt(1), zoomOut: () => zoomAt(-1), centreOnParty
   <div ref="box" class="worldview">
     <canvas ref="cv" @pointerdown="down" @pointermove="move" @pointerup="up" @wheel="wheel" />
     <div v-if="hover" class="tip">
-      <b>{{ hover.name }}</b>, {{ hover.tier === 'lair' ? 'a place of ill repute' : `a ${hover.tier}` }}<template v-if="hover.population"> of {{ hover.population.toLocaleString() }}</template>
+      <b>{{ hover.name }}</b>, {{ hover.tier === 'lair' ? 'a place of ill repute' : hover.tier === 'grove' ? 'a grove in the woods' : hover.tier === 'pass' ? 'a pass over the mountains' : `a ${hover.tier}` }}<template v-if="hover.population"> of {{ hover.population.toLocaleString() }}</template>
       <span v-if="hover.realm"><br />{{ hover.realm }}</span>
     </div>
     <div class="zoom">

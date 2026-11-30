@@ -3,6 +3,11 @@
  * (the tileset's art, or placeholders) drawn one over another in order, each tinted by its colour,
  * into a picture per facing, standing and walking. Pictures are kept by the figure's key, so a
  * crowd in the same clothes shares them.
+ *
+ * Kept pictures are let go by those least lately used, and only once no drawing can still show
+ * them: a picture used in this drawing or the last is never let go, and one let go is destroyed
+ * only two drawings later (the renderer marks each drawing, `drawing()`). Destroying a picture a
+ * sprite still shows makes every later frame fail (from play, 30 November 2026: a crowded city).
  */
 import { Container, Rectangle, RenderTexture, Sprite, Texture, type Renderer as PixiRenderer } from 'pixi.js';
 import { SHORTEN_ROWS, WEAR_SHAPES, YOUNG_SCALE, figureKey, type FigureSpec } from '@worldforge/core/local/figures';
@@ -20,8 +25,25 @@ const hex = (c: string) => parseInt(c.slice(1), 16) || 0xffffff;
 
 export class FigureArt {
   private cache = new Map<string, Look>();
+  /** The drawing each kept picture was last used in. */
+  private used = new Map<string, number>();
+  /** Pictures let go, waiting until no sprite can show them: with the drawing they were let go in. */
+  private retired: { look: Look; at: number }[] = [];
+  /** The renderer's drawings, counted. */
+  private gen = 0;
 
   constructor(private tiles: Tileset, private renderer: () => PixiRenderer) {}
+
+  /** A new drawing begins: pictures let go two drawings ago can be destroyed now. */
+  drawing(): void {
+    this.gen++;
+    const keep: { look: Look; at: number }[] = [];
+    for (const r of this.retired) {
+      if (r.at < this.gen - 1) for (const t of r.look.tex) t.destroy(true);
+      else keep.push(r);
+    }
+    this.retired = keep;
+  }
 
   /** The layers of a figure, in drawing order, with their tints. */
   private layers(f: FigureSpec): { name: string; tint: number }[] {
@@ -44,7 +66,13 @@ export class FigureArt {
   look(f: FigureSpec, facing: Facing, walking: boolean): Look {
     const key = `${figureKey(f)}|${facing}|${walking ? 1 : 0}`;
     const hit = this.cache.get(key);
-    if (hit) return hit;
+    if (hit) {
+      // Kept as the most lately used.
+      this.cache.delete(key);
+      this.cache.set(key, hit);
+      this.used.set(key, this.gen);
+      return hit;
+    }
     const layers = this.layers(f).map((l) => ({ ...l, ...this.tiles.figureLayer(l.name, facing, walking) }));
     // Every layer is drawn on a human frame (garments fit any body): a shorter kind loses rows toward the feet.
     const squash = kindScale(f.kind) * (f.young ? YOUNG_SCALE : 1);
@@ -68,12 +96,17 @@ export class FigureArt {
       frames.push(drop.size ? this.shorten(rt, drop) : rt);
     }
     const look: Look = { tex: frames, ms: walking ? Math.max(...layers.map((l) => l.look.ms || 70)) : 0, dx: -OX, dy: -OY, tint: 0xffffff };
-    if (this.cache.size >= KEEP) {
-      const [old, v] = this.cache.entries().next().value!;
+    // Let go the least lately used, unless shown in this drawing or the last (a crowd larger than
+    // what is kept keeps more for a while).
+    for (const [old, v] of this.cache) {
+      if (this.cache.size < KEEP) break;
+      if ((this.used.get(old) ?? -Infinity) >= this.gen - 1) break;
       this.cache.delete(old);
-      for (const t of v.tex) t.destroy(true);
+      this.used.delete(old);
+      this.retired.push({ look: v, at: this.gen });
     }
     this.cache.set(key, look);
+    this.used.set(key, this.gen);
     return look;
   }
 

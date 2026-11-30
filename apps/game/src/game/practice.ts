@@ -17,7 +17,7 @@ import type { Actor } from '../actors/actor';
 import type { MessageDispatcher } from '../engine/messages';
 import type { Climb, Game } from './game';
 import type { RouteStep } from '../worker/protocol';
-import { check, DC, type Mod } from '../actors/checks';
+import { check, chanceFor, DC, type Mod } from '../actors/checks';
 import { Skills, type Activity, type Moodlet } from '../actors/components';
 import { Needs } from '../actors/needs';
 import { Health } from '../actors/health';
@@ -165,7 +165,40 @@ export class Practice {
         this.sayOnce('steep', 'The ground is steep, and you pick your way slowly.');
       }
     }
+    if (st.wild) extra += this.wildStep(st, load);
     return extra;
+  }
+
+  /**
+   * A step over wild mountain off the ways (core local/travel.ts, `wildness`; from play, 30
+   * November 2026): scree, rock and cliff, and on high ground snow and ice. It wears one out, and
+   * each step is a scramble (Climbing, harder high up and on a steep slope; climbing spikes and a
+   * rope help): a slip costs time, a fall hurts, and high up a bad fall is a long one. Returns
+   * extra seconds it took.
+   */
+  private wildStep(st: RouteStep, load: number): number {
+    const a = this.actor, n = a?.get(Needs);
+    if (!a || !n) return 0;
+    const now = this.game.time, wild = st.wild ?? 0;
+    this.sayOnce('wild', wild > 1 ? 'There is no path up here: rock, ice and old snow, and the air thin and cold.' : 'There is no path here: loose scree and broken rock, and every step must be chosen.');
+    n.d.fatigue = Math.min(140, n.d.fatigue + 0.4 * wild);
+    const tools = this.climbTools('face', (st.slope ?? 0) >= 0);
+    const r = check(a, 'climbing', { difficulty: DC.easy + 8 * wild + Math.round(Math.max(0, (st.slope ?? 0) - STEEP) * 100), mods: [...this.loadMods(load), ...tools.mods], now });
+    if (r.grade === 'fumble') {
+      const P = n.pools();
+      if (P) P.physBurst.value = Math.max(0, P.physBurst.value - 30);
+      this.mood({ id: 'fall', text: 'Took a fall', value: -3, until: now + 24 * 3600 });
+      const torn = this.tear();
+      const m = (wild > 1 ? 3 : 1.5) + this.game.dice.random() * (wild > 1 ? 6 : 3);
+      this.say(wild > 1 ? `The snow gives way under you and you fall, ${Math.round(m)} m, onto the rocks${torn ? `, tearing your ${torn}` : ''}.` : `The scree slides from under you and you fall${torn ? `, tearing your ${torn}` : ''}.`);
+      a.get(Health)?.fall(tools.rope ? m / 2 : m, wild > 1 ? 'a fall on the high mountain' : 'a fall on the scree', now);
+      return st.min * 60;
+    }
+    if (!r.ok) {
+      this.sayOnce('wildslow', 'You must turn back and find another way round, again and again.');
+      return st.min * 30;
+    }
+    return 0;
   }
 
   /**
@@ -174,25 +207,29 @@ export class Practice {
    * and comes back; a fumble is a fall: back to the foot of the face going up, or the rest of the
    * way down going down.
    */
-  climb(metres: number, up: boolean, load: number): Climb {
+  climb(metres: number, up: boolean, load: number, o: { what?: string; kind?: 'face' | 'tree' | 'wall' } = {}): Climb {
     const a = this.actor, n = a?.get(Needs);
     const s = Math.max(1, metres) * (up ? 20 : 15);
     if (!a || !n) return { ok: false, seconds: 0 };
-    const r = check(a, 'climbing', { difficulty: DC.easy + Math.round(metres * 3), mods: this.loadMods(load), now: this.game.time });
+    const kind = o.kind ?? 'face', what = o.what ?? 'the rock face';
+    // A tree has branches to climb by; a wall of dressed stone has few holds.
+    const easier = kind === 'tree' ? 10 : kind === 'wall' ? -5 : 0;
+    const tools = this.climbTools(kind, up);
+    const r = check(a, 'climbing', { difficulty: DC.easy + Math.round(metres * 3) - easier, mods: [...this.loadMods(load), ...tools.mods], now: this.game.time });
     const P = n.pools();
     if (r.grade === 'fine' || r.grade === 'success') {
-      this.say(up ? `You climb the rock face, ${metres} m.` : `You climb down the rock face, ${metres} m.`);
+      this.say(up ? `You climb ${what}, ${metres} m.` : `You climb down ${what}, ${metres} m.`);
       return { ok: true, seconds: Math.round(s * (r.grade === 'fine' ? 0.8 : 1)) };
     }
     if (r.grade === 'near') {
       n.d.fatigue = Math.min(140, n.d.fatigue + 2);
-      this.say(up ? 'You struggle up the rock face, and haul yourself over the top.' : 'You work your way down the rock face, hold by hold.');
+      this.say(up ? `You struggle up ${what}, and haul yourself onto it.` : `You work your way down ${what}, hold by hold.`);
       return { ok: true, seconds: Math.round(s * 1.6) };
     }
     if (r.grade === 'fail') {
       n.d.fatigue = Math.min(140, n.d.fatigue + 2);
       if (P) P.physBurst.value = Math.max(0, P.physBurst.value - 10);
-      this.say(up ? 'You find no way up the rock, and climb back down.' : 'You find no safe way down, and climb back up.');
+      this.say(up ? `You find no way up ${what}, and climb back down.` : 'You find no safe way down, and climb back up.');
       return { ok: false, seconds: Math.round(s * 0.6) };
     }
     // A fall.
@@ -200,11 +237,36 @@ export class Practice {
     if (P) P.physBurst.value = Math.max(0, P.physBurst.value - 30);
     this.mood({ id: 'fall', text: 'Took a fall', value: -3, until: this.game.time + 24 * 3600 });
     const torn = this.tear();
-    this.say(up ? `Your hold gives way, and you fall back to the foot of the rock${torn ? `, tearing your ${torn}` : ''}.` : `You slip, and fall the rest of the way down${torn ? `, tearing your ${torn}` : ''}.`);
-    // How far: going up, from part of the way; going down, the rest of it (actors/health.ts).
-    const drop = Math.max(1, metres * (0.3 + this.game.dice.random() * 0.6));
-    a.get(Health)?.fall(drop, `a fall from a rock face of ${metres} m`, this.game.time);
+    this.say(up ? `Your hold gives way, and you fall back to the foot of ${what}${torn ? `, tearing your ${torn}` : ''}.` : `You slip, and fall the rest of the way down${tools.rope ? ', the rope burning through your hands' : ''}${torn ? `, tearing your ${torn}` : ''}.`);
+    // How far: going up, from part of the way; going down, the rest of it (actors/health.ts); a
+    // rope in hand going down breaks the fall to half.
+    const drop = Math.max(1, metres * (0.3 + this.game.dice.random() * 0.6) * (tools.rope ? 0.5 : 1));
+    a.get(Health)?.fall(drop, `a fall from ${what}, ${metres} m`, this.game.time);
     return { ok: !up, seconds: Math.round(s * 0.5) };
+  }
+
+  /** The chance (0 to 100) of a climb going well, with the tools carried (for the skill menu and the tests). */
+  climbChance(metres: number, up: boolean, load: number, kind: 'face' | 'tree' | 'wall'): number {
+    const a = this.actor;
+    if (!a) return 0;
+    const easier = kind === 'tree' ? 10 : kind === 'wall' ? -5 : 0;
+    return chanceFor(a, 'climbing', { difficulty: DC.easy + Math.round(metres * 3) - easier, mods: [...this.loadMods(load), ...this.climbTools(kind, up).mods] }).chance;
+  }
+
+  /**
+   * The climbing tools carried, and what they give: spikes for a grip on bark, rock and stone; a
+   * grappling hook thrown up on a rope, for walls and rock faces going up; a rope tied off going
+   * down (and it softens a fall).
+   */
+  private climbTools(kind: 'face' | 'tree' | 'wall', up: boolean): { mods: Mod[]; rope: boolean } {
+    const items = this.actor?.get(Inventory)?.d.items ?? [];
+    const has = (id: string) => items.some((i) => i.def === id);
+    const mods: Mod[] = [];
+    if (has('climbing_spikes')) mods.push({ why: 'your climbing spikes', value: kind === 'tree' ? 15 : 10 });
+    if (up && kind !== 'tree' && has('grappling_hook') && has('rope')) mods.push({ why: 'your grappling hook and rope', value: 25 });
+    const rope = !up && has('rope');
+    if (rope) mods.push({ why: 'your rope', value: 15 });
+    return { mods, rope };
   }
 
   /** A fall tears the outermost thing worn on the body or legs. */

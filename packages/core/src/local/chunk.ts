@@ -23,7 +23,7 @@ import { widenTrunks } from './trees';
 import { roofKind, type Roof } from './roofs';
 import { layInterior, type PlanOpening, type PlanPiece } from './interior';
 import { deepSite } from '../lairs/deep-site';
-import { planCave, planDungeon, planGrove, reachOf, type UnderLand, type UnderPlan } from './under';
+import { planCave, planDungeon, planGrove, planPass, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
 
 /**
@@ -784,14 +784,14 @@ export class LocalWorld {
     for (const [bx, by] of blocks) {
       const blk = this.towns.blockAt(bx, by);
       for (const l of blk.lairs) {
-        if (l.kind !== 'cave' && l.kind !== 'glade') continue;
-        const kind = l.kind === 'cave' ? 'cave' : 'grove';
+        if (l.kind !== 'cave' && l.kind !== 'glade' && l.kind !== 'pass') continue;
+        const kind = l.kind === 'cave' ? 'cave' : l.kind === 'pass' ? 'pass' : 'grove';
         const ent = this.tileAt(l.lon, l.lat);
         if (!near(ent[0], ent[1], l.deepNode !== undefined ? 200 : reachOf(kind))) continue;
         // A deep cave's last stair goes down to a cavern of the Underworld (laid out under it).
         const uw = this.world.raster.underworld;
         const deep = kind === 'cave' && l.deepNode !== undefined && uw?.nodes[l.deepNode] ? deepSite(uw, l.deepNode) : undefined;
-        const pl = this.underPlan(l.id, () => (kind === 'cave' ? planCave(l, ent, this.underLand, deep) : planGrove(l, ent, this.underLand)));
+        const pl = this.underPlan(l.id, () => (kind === 'cave' ? planCave(l, ent, this.underLand, deep) : kind === 'pass' ? planPass(l, ent, this.underLand) : planGrove(l, ent, this.underLand)));
         if (pl) out.push(pl);
       }
       for (const dg of blk.dungeons) {

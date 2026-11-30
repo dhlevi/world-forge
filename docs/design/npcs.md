@@ -358,6 +358,24 @@ back). Every option shown has a key: 1 to 9, then 0, then the letters (from revi
 - **Work** (stage Q2; `game/quests.ts`, docs/design/quests.md): anyone not cool toward the
   wanderer can be asked for work, and offers what their trade wants that week; work done for them
   is handed back in a later talk, and a letter carried to their town can be left with them.
+- **A tongue in common** (from play, 30 November 2026; `world/speech.ts`, `grasp`): what can be
+  said depends on how well the wanderer speaks the best language they share with the person (their
+  native tongue counts as 100).
+  - **None** (below 20): the talk begins by saying so, and the wanderer can make themself
+    understood only by signs. A seller's wares and the keeper's place can still be pointed at,
+    coin offered, a threat made, things handed over for work in hand, and farewell said.
+    Everything else is shown but not offered, with the reason.
+  - **A little** (20 to 39): the simplest questions as well: who are you, where is this, what is
+    near, where someone lives, and the help asked at an event on the road.
+  - **Enough** (40 and up): everything: talk of themselves, news, work asked after and taken up,
+    what a task in hand needs said, and Persuasion and Deception.
+  - **Which tongue:** they speak the one the wanderer knows best, by themselves. Among the other
+    ways ("Try another way"), **Speak in…** offers each other tongue they speak that the
+    wanderer knows a few words of, with how well ("Speak in Tisish (yours: broken)"); the choice
+    is kept for that person (saved) until the wanderer chooses "whatever tongue we both know
+    best" again. Hearing a tongue teaches it, so this is the way to learn one by talking; and
+    speaking a person's own tongue, when another would have done, warms them (5 more regard for
+    the talk). What can be asked follows the tongue chosen.
 - What they tell is remembered and shown when they are looked over (Shift+I).
 
 ## Animals

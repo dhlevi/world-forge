@@ -13,6 +13,10 @@ import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
+import { Skills } from '../src/actors/components';
+import { Needs } from '../src/actors/needs';
+import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
+import { fightOf } from '../src/rules/beasts';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { ChunkData, StartSite } from '../src/worker/protocol';
@@ -36,7 +40,12 @@ const world: SessionWorld = {
   starts: () => [],
 };
 
-/** A meadow with a wood to the north, a wall across the way east, and a road to the south. */
+/** A house east of the start (a first floor above it, a window in its west wall up there). */
+const HOUSE = { x0: X + 10, x1: X + 14, y0: Y - 2, y1: Y + 2 };
+const inHouse = (x: number, y: number) => x >= HOUSE.x0 && x <= HOUSE.x1 && y >= HOUSE.y0 && y <= HOUSE.y1;
+const houseEdge = (x: number, y: number) => inHouse(x, y) && (x === HOUSE.x0 || x === HOUSE.x1 || y === HOUSE.y0 || y === HOUSE.y1);
+
+/** A meadow with a wood to the north, a wall across the way east, a house beyond it, and a road to the south. */
 function session(): PlaySession {
   const o: PlayOptions = { site: { id: 's12', name: 'Onson', tier: 'city', population: 40000, lon: 10, lat: 50 } as StartSite, tile: [X, Y], sites: [], gameId: restore.id, settings: restore.settings, restore, character: null };
   const s = new PlaySession(world, { openCity: async () => {}, toTitle() {} }, o);
@@ -45,13 +54,21 @@ function session(): PlaySession {
   const tree = objectId('tree_broadleaf')!, wall = objectId('wall_stone')!;
   for (let cy = cy0 - 1; cy <= cy0 + 1; cy++) for (let cx = cx0 - 1; cx <= cx0 + 1; cx++) {
     const ground = new Uint8Array(N), object = new Uint8Array(N);
+    const up = { z: 11, ground: new Uint8Array(N), object: new Uint8Array(N), area: new Uint16Array(N) };
+    let upper = false;
     for (let k = 0; k < N; k++) {
       const x = cx * CHUNK + (k % CHUNK), y = cy * CHUNK + Math.floor(k / CHUNK);
       ground[k] = G(y === Y + 6 ? 'road' : 'grass');
       if (y < Y - 3 && y > Y - 12 && (x + y) % 3 === 0) object[k] = tree;
       if (x === X + 4 && y >= Y - 2 && y <= Y + 2) object[k] = wall;
+      if (inHouse(x, y)) {
+        upper = true;
+        ground[k] = up.ground[k] = G('floor_boards');
+        if (houseEdge(x, y)) object[k] = wall;
+        if (houseEdge(x, y)) up.object[k] = x === HOUSE.x0 && y === Y ? objectId('window')! : wall;
+      }
     }
-    s.map.add({ cx, cy, ground, object, area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(30), sites: [], roofs: [], layers: [], ms: 0 } as ChunkData);
+    s.map.add({ cx, cy, ground, object, area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(30), sites: [], roofs: [], layers: upper ? [up] : [], ms: 0 } as ChunkData);
   }
   s.game.z = null;
   s.field.stepMs = 0;
@@ -144,6 +161,100 @@ console.log('\nroasting');
   }
   ok(roasted >= 6, `raw meat and game come out roasted, to carry (${roasted} of 8 times)`);
   console.log(`  (some burnt or lost in ${burnt} of 8)`);
+}
+
+// ---- Climbing trees and walls (game/climbing.ts) ----
+console.log('\nclimbing');
+{
+  const s = session();
+  s.player!.need(Skills).d.levels.climbing = 95;
+  // The nearest tree to the north, and the tile below it to stand on.
+  let tx = X, ty = Y;
+  for (let y = Y - 4; y > Y - 12 && ty === Y; y--) for (let x = X - 3; x <= X + 3; x++) if ((x + y) % 3 === 0) {
+    tx = x;
+    ty = y;
+    break;
+  }
+  ok(ids(s, tx, ty).includes('climb') && /Climb the tree/.test(s.field.actions(tx, ty).find((a) => a.id === 'climb')?.label ?? ''), `a tree can be climbed (${s.field.actions(tx, ty).find((a) => a.id === 'climb')?.label})`);
+  await s.field.act('climb', tx, ty);
+  ok(!!s.game.aloft && s.game.px === tx && s.game.py === ty && s.game.aloft.kind === 'tree', `up the tree: ${s.game.aloft?.m} m up`);
+  ok(ids(s, tx, ty).includes('lookout') && !ids(s, tx + 1, ty).includes('climb'), 'up there one can look out, and not climb another');
+  const far = s.game.discovery.known(tx + 1200, ty);
+  await s.field.act('lookout', tx, ty);
+  ok(!far && s.game.discovery.known(tx + 1200, ty), 'looking out shows the country far about on the travel map');
+  // A wolf below cannot reach one up a tree.
+  const said: string[] = [];
+  const say0 = s.game.say.bind(s.game);
+  s.game.say = (t, tip, tone) => {
+    said.push(t);
+    say0(t, tip, tone);
+  };
+  const before = JSON.stringify(s.health()!.d.wounds);
+  const wolf = SPECIES_BY_ID.get('wolf')!;
+  s.fights.beastBlow({ id: 'w1', s: wolf } as never, fightOf(wolf).blows[0]);
+  ok(JSON.stringify(s.health()!.d.wounds) === before && said.some((t) => /wolf leaps at the tree, but cannot reach you/.test(t)), 'a wolf below cannot reach one up a tree');
+  s.game.say = say0;
+  ok(s.game.move(0, 1) && !s.game.aloft && s.game.py === ty + 1, 'a step off is a climb down');
+  // A town wall: climbed, walked along, and crossed.
+  const wx = X - 6, tw = objectId('town_wall')!;
+  for (let y = Y - 2; y <= Y + 2; y++) s.map.setObject(wx, y, tw);
+  s.game.px = wx + 1;
+  s.game.py = Y;
+  await s.field.act('climb', wx, Y);
+  ok(s.game.aloft?.kind === 'wall' && s.game.aloft.m === 7 && s.game.px === wx, 'up onto the town wall, 7 m');
+  ok(s.game.move(0, 1) && !!s.game.aloft && s.game.px === wx && s.game.py === Y + 1, 'and along its top');
+  ok(s.game.move(-1, 0) && !s.game.aloft && s.game.px === wx - 1, 'and down the far side: over the wall');
+  // Saved and loaded up a tree.
+  s.game.px = tx;
+  s.game.py = ty + 1;
+  await s.field.act('climb', tx, ty);
+  const snap = s.snapshot();
+  ok(snap.player.aloft?.kind === 'tree', 'up a tree, the save keeps it');
+  s.toTravel();
+  ok(s.state.mode === 'local', 'and the road is not taken from up a tree');
+}
+{
+  // A house's wall: up to the window above and in, and out of it and down again.
+  const s = session();
+  s.player!.need(Skills).d.levels.climbing = 95;
+  s.game.px = HOUSE.x0 - 1;
+  s.game.py = Y;
+  const label = s.field.actions(HOUSE.x0, Y).find((a) => a.id === 'climb_in')?.label ?? '';
+  ok(/window above, 3 m/.test(label), `a house's wall can be climbed to the window above (${label})`);
+  ok(!ids(s, HOUSE.x0, Y - 1).includes('climb_in'), 'not where there is no window above');
+  await s.field.act('climb_in', HOUSE.x0, Y);
+  ok(s.game.z === 11 && s.game.px === HOUSE.x0 + 1 && s.game.py === Y && !s.game.aloft, `in at the window, onto the floor above (z ${s.game.z} at ${s.game.px - HOUSE.x0})`);
+  const out = s.field.actions(HOUSE.x0, Y).find((a) => a.id === 'climb_out')?.label ?? '';
+  ok(/out of the window and down the wall, 3 m/.test(out), `and out of it again (${out})`);
+  await s.field.act('climb_out', HOUSE.x0, Y);
+  ok(s.game.z === null && s.game.px === HOUSE.x0 - 1 && s.game.py === Y, 'down the wall to the ground outside');
+  // From inside on the ground floor, the wall is not climbed.
+  s.game.px = HOUSE.x0 + 1;
+  ok(!ids(s, HOUSE.x0, Y).includes('climb_in'), 'nor from inside the house');
+}
+{
+  // Climbing tools: spikes and a grappling hook with a rope make a hard climb easier.
+  const s = session();
+  s.player!.need(Skills).d.levels.climbing = 20;
+  const inv = s.player!.need(Inventory);
+  for (const it of [...inv.d.items]) if (it.def === 'rope' || it.def === 'grappling_hook' || it.def === 'climbing_spikes') inv.drop(it.uid);
+  const bare = s.practice.climbChance(7, true, 1, 'wall');
+  for (const id of ['rope', 'grappling_hook', 'climbing_spikes']) inv.d.items.push(makeItem(id));
+  const kitted = s.practice.climbChance(7, true, 1, 'wall'), tree = s.practice.climbChance(8, true, 1, 'tree');
+  ok(kitted >= bare + 20 && tree > bare, `climbing tools help: the town wall ${bare} in 100 bare-handed, ${kitted} with spikes, hook and rope (a tree ${tree})`);
+}
+
+{
+  // Wild mountain off the ways on the travel map: slow, tiring, and a fall likely for the unskilled.
+  const s = session();
+  s.player!.need(Skills).d.levels.climbing = 5;
+  const n = s.player!.need(Needs);
+  const f0 = n.d.fatigue;
+  let extra = 0;
+  for (let k = 0; k < 30; k++) extra += s.practice.travelStep({ cx: 0, cy: 0, min: 5, way: '', ford: false, biome: 0, sight: 5000, slope: 0.1, wild: 2 }, 1);
+  ok(extra > 0 && n.d.fatigue > f0, `thirty steps over high mountain: ${Math.round(extra / 60)} min lost, tiring (${Math.round(f0)} to ${Math.round(n.d.fatigue)})`);
+  const road = s.practice.travelStep({ cx: 0, cy: 0, min: 5, way: 'road', ford: false, biome: 0, sight: 5000, slope: 0.05 }, 1);
+  ok(road === 0, 'the road over the pass costs nothing more');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall fieldcraft tests passed');

@@ -89,6 +89,8 @@ export class InventoryScreen extends Screen {
     const out: Spot[] = [{ x: g.px, y: g.py, label: 'On the ground here' }];
     for (const [dx, dy] of [[0, 0], ...DIRS]) {
       const st = storageAt(g.map, g.px + dx, g.py + dy);
+      // A locked chest keeps its things until it is opened (game/locks.ts).
+      if (st && this.play.session.locks.shut(g.px + dx, g.py + dy, g.z)) continue;
       if (st) out.push({ x: g.px + dx, y: g.py + dy, label: st.look[0].toUpperCase() + st.look.slice(1), litres: st.litres });
     }
     // Open ground under furniture counts as the furniture.

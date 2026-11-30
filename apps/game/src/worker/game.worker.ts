@@ -6,7 +6,7 @@ import { generateWorld, type GeneratedWorld } from '@worldforge/core/gen/world';
 import { LocalWorld } from '@worldforge/core/local/chunk';
 import type { Settlement } from '@worldforge/core/gen/settlements';
 import { TileRenderer } from '@worldforge/core/render/tiles';
-import { STEP_M, TravelGrid } from '@worldforge/core/local/travel';
+import { STEP_M, TravelGrid, wildness } from '@worldforge/core/local/travel';
 import { baronyAt } from '@worldforge/core/export/gamedata';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { personName } from '@worldforge/core/lore/names';
@@ -20,6 +20,7 @@ import { streetFolkIn } from './streets';
 import { bandCell } from '../rules/bands';
 import { animalsIn, gameAt, monstersBelow, roomsAbout } from './fauna';
 import { loreDoc } from './lore';
+import { placeLayout } from './place-layout';
 import { seaOf } from './water';
 import { forgetTies, placeTies } from './ties';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
@@ -107,7 +108,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         const a = travel!.cell(prev[0], prev[1]);
         const run = STEP_M * (prev[0] !== cx && prev[1] !== cy ? Math.SQRT2 : 1);
         const slope = Math.round((Math.abs(c.elev - a.elev) / run) * 1000) / 1000;
-        const st = { cx, cy, min: travel!.stepMinutes(prev[0], prev[1], cx, cy), way: c.way, ford: c.ford, swim: c.swim, biome: c.biome, sight: travel!.sightM(cx, cy), slope, banditry: banditry(world!, local!, ...bandCell(cx, cy), c.way) };
+        const st = { cx, cy, min: travel!.stepMinutes(prev[0], prev[1], cx, cy), way: c.way, ford: c.ford, swim: c.swim, biome: c.biome, sight: travel!.sightM(cx, cy), slope, banditry: banditry(world!, local!, ...bandCell(cx, cy), c.way), ...(wildness(c) ? { wild: wildness(c) } : {}) };
         prev = [cx, cy];
         return st;
       }) : null;
@@ -133,6 +134,9 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
           rememberSites(blk.villages);
           for (const v of blk.villages) if (inBox(v.lon, v.lat)) places.push({ id: v.id, name: v.name ?? '', tier: 'village', lon: v.lon, lat: v.lat, kind: v.kind, radiusM: v.radiusM });
           for (const l of blk.lairs) if (inBox(l.lon, l.lat) && (l.kind === 'cave' || l.kind === 'deep')) places.push({ id: l.id, name: l.en ?? l.name, tier: 'lair', lon: l.lon, lat: l.lat, kind: l.kind });
+          // Groves: walked into, not entered below; their layout drawn on the travel map close in.
+          for (const l of blk.lairs) if (inBox(l.lon, l.lat) && l.kind === 'pass') places.push({ id: l.id, name: l.en ?? l.name, tier: 'pass', lon: l.lon, lat: l.lat, kind: l.tags.includes('snow') ? 'high pass' : 'mountain pass', radiusM: 0, layout: placeLayout(l) });
+          for (const l of blk.lairs) if (inBox(l.lon, l.lat) && l.kind === 'glade') places.push({ id: l.id, name: l.en ?? l.name, tier: 'grove', lon: l.lon, lat: l.lat, kind: l.order ? 'sacred grove' : 'grove', radiusM: 0, layout: placeLayout(l) });
           for (const d of blk.dungeons) if (!d.town && inBox(d.lon, d.lat)) places.push({ id: d.id, name: d.en ?? d.name, tier: 'lair', lon: d.lon, lat: d.lat, kind: d.kind });
         }
       }

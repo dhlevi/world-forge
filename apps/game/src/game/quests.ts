@@ -139,7 +139,7 @@ export class Quests implements QuestEngine {
     const c: Country = {
       beasts,
       lairs: area.places.filter((p) => p.tier === 'lair' && km(p) <= LAIR_KM).sort((a, b) => km(a) - km(b)).slice(0, 4).map((p) => ({ name: p.name, lon: p.lon, lat: p.lat })),
-      towns: area.places.filter((p) => p.tier !== 'lair' && p.id !== key && km(p) >= 2).map((p) => ({ id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat, km: km(p) })).sort((a, b) => a.km - b.km).slice(0, 6),
+      towns: area.places.filter((p) => p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.id !== key && km(p) >= 2).map((p) => ({ id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat, km: km(p) })).sort((a, b) => a.km - b.km).slice(0, 6),
     };
     this.country.set(key, c);
     return c;

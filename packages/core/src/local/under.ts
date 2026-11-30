@@ -861,9 +861,115 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
   return out;
 }
 
-export function reachOf(kind: DungeonKind | 'cave' | 'grove'): number {
+/**
+ * Lays out a mountain pass (lairs/pass.ts) about tile `ent` on the land's surface, its trail running
+ * the way the road does: the shelf the trail follows, worn to gravel with the trail itself a
+ * track, laid at the land's smooth height so that it can be walked (the terraces and faces the
+ * local map cuts into the slopes are not cut along it); the stream, with its rope bridge or ford; the waystation (a stone hut with a door and
+ * a hearth) or wayside shrine, the cairn on the saddle, the lookout's broken walls, boulders and
+ * scree, and snow on the high passes. Its numbered places are the plan's rooms, on the surface.
+ */
+export function planPass(site: LairSite, ent: [number, number], land: UnderLand): UnderPlan | null {
+  const m = lairMap(site);
+  const title = site.en ?? site.name;
+  const out: UnderPlan = { id: site.id, kind: 'pass', levels: [], surface: [], roof: null, surfaceRooms: [], title };
+  const tw = Math.ceil(m.W / TILE), th = Math.ceil(m.H / TILE);
+  const ox = ent[0] - Math.floor(tw / 2), oy = ent[1] - Math.floor(th / 2);
+  const at = (p: number[]): [number, number] => [ox + Math.floor(p[0] / TILE), oy + Math.floor(p[1] / TILE)];
+  const edits = new Map<string, SurfaceEdit>();
+  const set = (x: number, y: number, e: Omit<SurfaceEdit, 'x' | 'y'>) => {
+    const k = `${x},${y}`, had = edits.get(k);
+    edits.set(k, { ...(had ?? { x, y }), ...e });
+  };
+  const seg = (p: number[], a: number[], b: number[]) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+    const t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
+    return DMath.hypot2(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  };
+  const snowy = site.tags.includes('snow');
+  const shelf = G(snowy ? 'snow' : 'gravel'), track = G('track'), shallow = G('water_shallow');
+  // The land's own smooth height (without the terraces and rock faces the local map cuts into it):
+  // the trail's grade, with no steps or faces along it.
+  const smooth = (x: number, y: number) => land.heightAt(x, y);
+  const trail = m.trail ?? [];
+  for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+    const p = [(i + 0.5) * TILE, (j + 0.5) * TILE];
+    if (!m.open(p as [number, number])) continue;
+    const x = ox + i, y = oy + j;
+    const onTrail = trail.some((q, k) => k > 0 && seg(p, trail[k - 1], q) < 1.1);
+    set(x, y, { ground: onTrail ? track : shelf, object: 0, elevM: Math.round(smooth(x, y)), area: title });
+  }
+  // A tunnel through a spur: the trail runs on through the rock, dark underfoot.
+  for (const tn of m.tunnels ?? []) for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+    const p = [(i + 0.5) * TILE, (j + 0.5) * TILE];
+    if (tn.some((q, k) => k > 0 && seg(p, tn[k - 1], q) < 1.4)) {
+      const x = ox + i, y = oy + j;
+      set(x, y, { ground: G('cave_floor'), object: 0, elevM: Math.round(smooth(x, y)), area: `${title}: the tunnel` });
+    }
+  }
+  // The stream across the land, its crossing a rope bridge or a ford.
+  if (m.stream) {
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+      const p = [(i + 0.5) * TILE, (j + 0.5) * TILE];
+      if (m.stream.pts.some((q, k) => k > 0 && seg(p, m.stream!.pts[k - 1], q) < m.stream!.w + 0.4)) set(ox + i, oy + j, { ground: shallow, object: 0 });
+    }
+  }
+  for (const b of m.bridges ?? []) {
+    const n = Math.max(1, Math.ceil(DMath.hypot2(b.b[0] - b.a[0], b.b[1] - b.a[1]) / TILE));
+    for (let k = 0; k <= n; k++) {
+      const [x, y] = at([b.a[0] + ((b.b[0] - b.a[0]) * k) / n, b.a[1] + ((b.b[1] - b.a[1]) * k) / n]);
+      set(x, y, { ground: G('bridge'), object: 0 });
+    }
+  }
+  for (const f of m.fords ?? []) {
+    const [x, y] = at(f);
+    set(x, y, { ground: G('gravel'), object: O('stones') });
+  }
+  const put = (p: number[], name: string) => {
+    const [x, y] = at(p);
+    if (x < ox || y < oy || x >= ox + tw || y >= oy + th) return;
+    if (edits.get(`${x},${y}`)?.ground === track) return;
+    set(x, y, { object: O(name) });
+  };
+  for (const r of m.rocks) if (r.length) put([r.reduce((a, q) => a + q[0], 0) / r.length, r.reduce((a, q) => a + q[1], 0) / r.length], 'boulder');
+  for (const c of m.cairns ?? []) put(c, 'stones');
+  for (const w of m.ruins) {
+    const [a, b] = w, n = Math.max(1, Math.ceil(DMath.hypot2(b[0] - a[0], b[1] - a[1]) / TILE));
+    for (let k = 0; k <= n; k++) put([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n], 'ruin_wall');
+  }
+  for (const t of m.things) {
+    if (t.kind === 'shrine') put(t.p, 'altar');
+    else if (t.kind === 'hut') {
+      // The waystation: a stone hut with a door toward the trail and a hearth within.
+      const rw = Math.max(2, Math.round(t.w / TILE / 2)), rh = Math.max(2, Math.round(t.h / TILE / 2));
+      const [cx, cy] = at(t.p), floorM = Math.round(smooth(cx, cy));
+      for (let dy = -rh; dy <= rh; dy++) for (let dx = -rw; dx <= rw; dx++) {
+        const ring = Math.abs(dx) === rw || Math.abs(dy) === rh;
+        const door = dy === rh && dx === 0;
+        set(cx + dx, cy + dy, { ground: G('floor_flags'), object: door ? O('door') : ring ? O('wall_stone') : 0, elevM: floorM, area: ring && !door ? undefined : `${title}: the waystation` });
+      }
+      set(cx, cy - rh + 1, { object: O('hearth') });
+      set(cx + rw - 1, cy, { object: O('bed') });
+    }
+  }
+  if (m.camp) put(m.camp.fire, 'campfire');
+  // Snow lying on the high passes, off the trail.
+  if (snowy) for (const s of m.snow ?? []) for (const q of s) {
+    const [x, y] = at(q);
+    if (!edits.has(`${x},${y}`)) set(x, y, { ground: G('snow') });
+  }
+  for (const r of m.rooms) {
+    const [x, y] = at(r.p);
+    out.surfaceRooms!.push({ n: r.n, x: x - 2, y: y - 2, w: 5, h: 5, name: r.name, notes: r.notes ?? [] });
+  }
+  out.surface = [...edits.values()];
+  return out;
+}
+
+export function reachOf(kind: DungeonKind | 'cave' | 'grove' | 'pass'): number {
   switch (kind) {
     case 'grove': return 90;
+    case 'pass': return 100;
     case 'delve': return 900;
     case 'sewer': return 160;
     case 'cave': return 110;

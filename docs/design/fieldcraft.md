@@ -264,4 +264,36 @@ travel map with the state of its fire, those unvisited a month falling into ruin
   bounds of a town or a city (beyond its walls, it can be); sleeping rough on the ground there is
   still allowed. A village is no bar.
 
+### Stage 6: climbing
+
+**Done (30 November 2026)** (`game/climbing.ts`, `game/practice.ts`).
+
+- **What can be climbed:** a tree (three to twelve metres, from its height; the great tree of a
+  grove is twelve), a town wall (seven metres), a palisade (three) and a ruined wall (two and a
+  half). Standing beside one, the skill menu offers **Climb the oak, 8 m (Climbing: 34 in 100)**,
+  the chance read from the Climbing skill, the height and the load carried.
+- **The difficulty:** trees are easier by 10, walls harder by 5. A fall hurts by its height.
+- **Climbing tools** (sold at the smithy and the store): climbing spikes (30 copper; +15 on a
+  tree, +10 elsewhere); a grappling hook with a rope (40 copper; +25 going up a wall or a face);
+  a rope alone helps going down (+15) and halves the harm of a fall. Bare-handed, a town wall is
+  about 2 in 100 for a beginner; with spikes, hook and rope, about 46.
+- **Aloft:** up a tree or on a wall, the wanderer sees further (the climb's height is added to the
+  eye), and from a tree sees through the branches about. Moving walks along a wall's top, or climbs
+  down the other side. **Look out** (from the skill menu) reveals the travel map about: 2,500 m from
+  a tree, 1,500 m from a wall, and names the towns in sight.
+- **Safety:** beasts that cannot climb or fly cannot reach the wanderer ("The wolf leaps at the
+  tree, but cannot reach you."). Sleeping aloft, the wanderer ties on with a rope if one is
+  carried; without one there is a chance in each hour (8 in 100) of falling.
+- The wanderer must climb down before setting out on the travel map. Being aloft is saved.
+
+- **A building's wall** (30 November 2026): from outside, standing beside the wall of a house
+  with a window above it, the skill menu offers **Climb the wall to the window above, 3 m** (a
+  storey is 3 m); a good climb puts the wanderer in at the window, on that floor. From inside an
+  upper floor, beside a window, **Climb out of the window and down the wall** lands on the ground
+  outside (a fall on the way down still lands there, hurt). The wall is not climbed from inside the
+  house, nor where no window is above.
+- Climbing in at a window of a house in a settlement is burglary, if seen (monsters.md, Locks,
+  traps and hidden things).
+- *Not yet:* roofs cannot be stood on.
+
 *Proposed numbers in each stage, to tune in play.*

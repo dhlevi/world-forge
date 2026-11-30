@@ -166,11 +166,13 @@ async function onView(box: { west: number; south: number; east: number; north: n
   if (fine) loadPlans(area.value);
 }
 
-function pick(ll: LL): void {
+function pick(at: LL): void {
+  // A plain pair: the cursor's point is a reactive array, which cannot be sent to the worker.
+  const ll: LL = [at[0], at[1]];
   const s = props.starts.find((x) => Math.abs(x.lon - ll[0]) < 1e-9 && Math.abs(x.lat - ll[1]) < 1e-9);
   const p = area.value?.places.find((x) => Math.abs(x.lon - ll[0]) < 1e-9 && Math.abs(x.lat - ll[1]) < 1e-9);
-  // A settlement is entered by a gate; a lair or a point on the map is gone to directly.
-  const site = s ? { id: s.id, name: s.name, tier: s.tier, lon: s.lon, lat: s.lat } : p && p.tier !== 'lair' ? { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } : undefined;
+  // A settlement is entered by a gate; a lair, a grove or a point on the map is gone to directly.
+  const site = s ? { id: s.id, name: s.name, tier: s.tier, lon: s.lon, lat: s.lat } : p && p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' ? { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } : undefined;
   background(journey.setDest(ll, s?.name ?? p?.name ?? '', site), 'the travel map');
 }
 
@@ -201,6 +203,8 @@ function marks(): GoMark[] {
   for (const x of props.starts) out.push({ id: x.id, kind: 'settlement', name: x.name, note: x.tier, lon: x.lon, lat: x.lat, site: { id: x.id, name: x.name, tier: x.tier, lon: x.lon, lat: x.lat } });
   for (const p of area.value?.places ?? []) {
     if (p.tier === 'lair') out.push({ id: p.id, kind: 'lair', name: p.name, note: p.kind ?? 'lair', lon: p.lon, lat: p.lat });
+    else if (p.tier === 'pass') out.push({ id: p.id, kind: 'pass', name: p.name, note: p.kind ?? 'pass', lon: p.lon, lat: p.lat });
+    else if (p.tier === 'grove') out.push({ id: p.id, kind: 'grove', name: p.name, note: p.kind ?? 'grove', lon: p.lon, lat: p.lat });
     else out.push({ id: p.id, kind: 'settlement', name: p.name, note: p.tier, lon: p.lon, lat: p.lat, site: { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } });
   }
   return out;

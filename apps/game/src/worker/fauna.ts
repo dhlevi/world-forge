@@ -116,9 +116,9 @@ export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
     }
   }
 
-  // ---- The groves about: what their numbered places hold (the key's notes; worker/denizens.ts).
+  // ---- The groves and passes about: what their numbered places hold (the key's notes; worker/denizens.ts).
   const groves = new Map<string, UnderPlan>();
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) if (p.kind === 'grove') groves.set(p.id, p);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) if (p.kind === 'grove' || p.kind === 'pass') groves.set(p.id, p);
   for (const p of groves.values()) out.push(...roomGroups(p.id, null, p.surfaceRooms ?? [], week, (tx, ty) => openGround(local, tx, ty)).filter((g) => g.members.every(inBox)));
 
   // ---- Kept and street animals, by the buildings of the plans.

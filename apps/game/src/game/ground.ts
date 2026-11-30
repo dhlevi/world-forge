@@ -8,7 +8,7 @@ import { defOf, isInside } from '../actors/items/item';
 import type { GameMap } from './map';
 
 /** Furniture that things can be put away in: its room (litres). */
-export const STORAGE: Record<string, number> = { chest: 120, barrel: 60, crate: 60, wardrobe: 150, shelf: 40, tomb: 200 };
+export const STORAGE: Record<string, number> = { chest: 120, barrel: 60, crate: 60, wardrobe: 150, shelf: 40, tomb: 200, cache: 30 };
 
 /** A tile's key: on the ground "x,y", on a floor above or below it "x,y,z". */
 const keyOf = (x: number, y: number, z: number | null) => (z === null ? `${x},${y}` : `${x},${y},${z}`);

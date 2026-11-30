@@ -155,6 +155,10 @@ export class BodyCare {
     // Sleeping rough, Survival makes a better or worse bed of it.
     if (!o.awake && quality < 1) quality = this.s.practice.roughSleep(quality);
     game.sleepQuality = quality;
+    // Asleep up a tree: tied on with a rope, safe; without, a turn in one's sleep may be a fall.
+    const up = game.aloft;
+    const tied = !!up && !o.awake && !!this.s.player?.get(Inventory)?.d.items.some((i) => i.def === 'rope');
+    if (up && !o.awake) game.say(tied ? `You lash yourself to ${up.what} with your rope.` : `You wedge yourself in as best you can; there is nothing to tie yourself on with.`);
     let slept = 0;
     for (let h = 0; h < hours; h++) {
       game.time += 3600;
@@ -162,6 +166,20 @@ export class BodyCare {
       game.updateHud();
       slept++;
       o.onHour?.(h);
+      if (up && !o.awake && !tied && game.aloft && game.dice.random() < 0.08) {
+        game.aloft = null;
+        game.say(`You turn in your sleep, and fall from ${up.what}!`);
+        this.s.health()?.fall(up.m, `a fall from ${up.what} in sleep`, game.time);
+        // Down beside it, where the ground can be stood on.
+        for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+          if (game.map.passable(game.px + dx, game.py + dy)) {
+            game.px += dx;
+            game.py += dy;
+            break;
+          }
+        }
+        break;
+      }
       if (o.untilRested && n && n.d.fatigue <= 2 && n.d.debt < 0.5) break;
       if (n?.collapse || this.s.state.dead || this.collapsing) break;
       // Woken by the body: bleeding, a wound festering, the cold biting.

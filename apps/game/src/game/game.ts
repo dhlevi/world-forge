@@ -42,6 +42,22 @@ export interface Climb {
   ok: boolean;
   seconds: number;
 }
+
+/**
+ * Up a tree or on top of a wall (game/climbing.ts): what, how high (m), and its words. Aloft, the
+ * wanderer stands on its tile; they see over the ground and the treetops about; a step to the
+ * ground is a climb down, and on a wall a step along it walks its top.
+ */
+export interface Aloft {
+  kind: 'tree' | 'wall';
+  m: number;
+  /** "the oak", "the town wall". */
+  what: string;
+}
+
+/** Tree tiles (seen over from up a tree), and walls that can be walked along on top. */
+export const TREE_OBJECTS = new Set(['tree_broadleaf', 'tree_conifer', 'tree_palm', 'tree_jungle', 'tree_dead', 'tree_mangrove', 'tree_birch', 'great_trunk']);
+export const WALL_TOPS = new Set(['town_wall', 'palisade', 'ruin_wall']);
 /** How far the wanderer sees by day, in tiles. */
 export const SIGHT = 30;
 /** Things that give light, and how far it reaches (tiles). */
@@ -157,8 +173,10 @@ export class Game {
   sleepQuality = 0.6;
   /** Called whenever the clock may have moved (after every action and travel step). */
   onTime: (time: number) => void = () => {};
-  /** Climbs a rock face of so many metres, up or down (game/practice.ts); none: it cannot be climbed. */
-  climb: ((metres: number, up: boolean) => Climb) | null = null;
+  /** Climbs a rock face (or a tree, a wall) of so many metres, up or down (game/practice.ts); none: it cannot be climbed. */
+  climb: ((metres: number, up: boolean, o?: { what?: string; kind?: 'face' | 'tree' | 'wall' }) => Climb) | null = null;
+  /** Up a tree or on a wall (game/climbing.ts), or null. */
+  aloft: Aloft | null = null;
   /** The wanderer's figure on the map (core local/figures.ts; set by the session from the character). */
   figure: () => FigureSpec = () => ({ kind: 'human', female: false, skin: '#d8b090', hair: { style: 'short', colour: '#5a3a20' }, beard: { style: 'none', colour: '#5a3a20' }, wear: [{ shape: 'trousers', colour: '#6a5a46' }, { shape: 'tunic', colour: '#5f6f86' }] });
   /** Someone standing on a tile and floor (world/population.ts): their name, and what can be told of them. */
@@ -213,12 +231,48 @@ export class Game {
   onIce: (x: number, y: number, cm: number, running: boolean) => boolean = () => false;
   /** Set by what happens on a step (a fall on the ice) to end a run. */
   stopRun = false;
+  /** Why a door cannot be opened (locked, or a hidden door taken for wall; game/locks.ts), or null. */
+  barred: (x: number, y: number, name: string) => string | null = (_x, _y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : null);
+  /** The wanderer has stepped onto a tile (a trap there may go off: game/hidden.ts). */
+  onStep: (x: number, y: number, z: number | null) => void = () => {};
+  /**
+   * A step while aloft: along a wall's top to more of it, or down to the ground by a climb (a fall
+   * from the height if it goes badly). Somewhere that cannot be stood on, there is no way down.
+   */
+  private moveAloft(nx: number, ny: number): boolean {
+    const up = this.aloft!;
+    const there = OBJECT_TILES[this.map.object(nx, ny)]?.name ?? '';
+    if (up.kind === 'wall' && WALL_TOPS.has(there)) {
+      this.px = nx;
+      this.py = ny;
+      this.steps++;
+      this.time += STEP_S * 1.5 * this.loadSlow();
+      this.updateHud();
+      return true;
+    }
+    if (!this.pass(nx, ny) || this.personAt(nx, ny, this.z)) {
+      this.say(`There is nowhere to climb down to there.`);
+      return false;
+    }
+    const c = this.climb?.(up.m, false, { what: up.what, kind: up.kind }) ?? { ok: true, seconds: 20 };
+    this.time += c.seconds;
+    this.activity = 'work';
+    if (!c.ok) return true;
+    this.aloft = null;
+    this.px = nx;
+    this.py = ny;
+    this.steps++;
+    this.updateHud();
+    return true;
+  }
+
   /** A rock face the wanderer has walked into once: walking into it again climbs it. */
   private face: { x: number; y: number } | null = null;
 
   constructor(readonly map: GameMap, start: [number, number], readonly sites: LocalSite[], readonly startName: string, readonly hud: Hud) {
     [this.px, this.py] = start;
-    this.fov = new FOV.PreciseShadowcasting((x: number, y: number) => (x === this.px && y === this.py) || this.map.transparent(x, y), { topology: 8 });
+    // Up a tree, the treetops about do not hide what lies beyond them.
+    this.fov = new FOV.PreciseShadowcasting((x: number, y: number) => (x === this.px && y === this.py) || this.map.transparent(x, y) || (!!this.aloft && TREE_OBJECTS.has(OBJECT_TILES[this.map.object(x, y)]?.name ?? '')), { topology: 8 });
     this.say(`You stand in ${startName}.`);
   }
 
@@ -312,7 +366,7 @@ export class Game {
     const dark = z !== null && z < this.map.level(this.px, this.py);
     for (const [x, y] of cand) {
       // On the ground, sight follows its height; on a floor, the floor is level.
-      if (z === null && !overGround(this.px, this.py, x, y, elevAt)) continue;
+      if (z === null && !overGround(this.px, this.py, x, y, elevAt, this.aloft?.m ?? 0)) continue;
       const d = Math.hypot(x - this.px, y - this.py);
       let fire = 0;
       for (const [sx, sy, r] of sources) {
@@ -409,6 +463,7 @@ export class Game {
       if (!quiet) this.say('The land there is still taking shape.');
       return false;
     }
+    if (this.aloft) return quiet ? false : this.moveAloft(nx, ny);
     const obj = OBJECT_TILES[this.map.object(nx, ny)];
     const who = this.personAt(nx, ny, this.z);
     if (who) {
@@ -508,6 +563,7 @@ export class Game {
     const area1 = this.areaAt(nx, ny);
     if (area1 !== area0 && area1) this.say(`${cap(area1)}.`);
     this.onNoise('step', nx, ny, this.z, dx || dy ? (dx > 0 ? 'e' : dx < 0 ? 'w' : dy < 0 ? 'n' : 's') : this.facing);
+    this.onStep(nx, ny, this.z);
     return true;
   }
 
@@ -545,6 +601,12 @@ export class Game {
 
   /** Opens or closes a door (or gate) at a tile. */
   toggle(x: number, y: number, wantOpen: boolean | null, quiet = false): boolean {
+    // A locked door (its key carried unlocks it), or a hidden door not yet found (game/locks.ts, game/hidden.ts).
+    const shut = this.barred(x, y, OBJECT_TILES[this.map.object(x, y)]?.name ?? '');
+    if (shut) {
+      if (!quiet) this.say(shut);
+      return false;
+    }
     const o = OBJECT_TILES[this.map.object(x, y)];
     if (!o.toggle) {
       if (!quiet) this.say('There is nothing there to open or close.');

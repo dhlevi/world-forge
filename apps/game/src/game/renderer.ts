@@ -281,7 +281,11 @@ export class Renderer {
         sp.visible = true;
       }
     }
-    for (let i = n; i < this.folk.length; i++) this.folk[i].visible = false;
+    // Those not shown now let go of their pictures (which may be destroyed once let go of).
+    for (let i = n; i < this.folk.length; i++) {
+      this.folk[i].visible = false;
+      this.folk[i].texture = Texture.EMPTY;
+    }
   }
 
   /**
@@ -758,6 +762,7 @@ export class Renderer {
     const solid = new Uint8Array(this.cols * this.rows);
     const vis = new Uint8Array(this.cols * this.rows);
     this.animated = [];
+    this.figures.drawing();
     const look = this.look;
     const snowA = look.snowCm >= 2 ? Math.min(0.8, 0.35 + look.snowCm / 40) : 0;
     /** Seasons whose frames to look for: snow lying (out of doors), then the season. */
@@ -877,8 +882,10 @@ export class Renderer {
     // The wanderer's layered figure (game/figure-art.ts): their looks and what they wear.
     const spec = game.figure();
     const stand = this.figures.look(spec, game.facing, false), walk = this.figures.look(spec, game.facing, true);
-    this.me = { x: (game.px + this.ox) * TILE_PX, y: (game.py + this.oy) * TILE_PX, facing: game.facing, flip: false, standing: stand, walking: walk };
-    this.player.zIndex = (game.py + this.oy) * 2 + 1;
+    // Up a tree or on a wall (game/climbing.ts): drawn raised, over the tree's crown.
+    const lift = game.aloft ? Math.round(TILE_PX * 0.6) : 0;
+    this.me = { x: (game.px + this.ox) * TILE_PX, y: (game.py + this.oy) * TILE_PX - lift, facing: game.facing, flip: false, standing: stand, walking: walk };
+    this.player.zIndex = (game.py + this.oy) * 2 + 1 + (game.aloft ? 1000 : 0);
     this.place(performance.now());
     // Ways in from the land, on the surface: a ring round each that has been seen.
     this.marks.clear();

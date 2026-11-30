@@ -134,10 +134,10 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
       <div>
         <div v-for="g in TRAIT_GROUPS" :key="g.name">
           <div class="cc-label">{{ g.name }}</div>
-          <div v-for="t in g.traits" :key="t" class="kv" :title="TRAIT_INFO[t].about"><span>{{ TRAIT_INFO[t].name }}</span><span>{{ traits?.get(t) }} <span class="dim">{{ traitWord(traits?.get(t) ?? 10) }}</span></span></div>
+          <div v-for="t in g.traits" :key="t" class="trait" :title="TRAIT_INFO[t].about"><span>{{ TRAIT_INFO[t].name }}</span><span class="num">{{ traits?.get(t) }}</span><span class="dim">{{ traitWord(traits?.get(t) ?? 10) }}</span></div>
         </div>
         <div class="cc-label">Senses</div>
-        <div v-for="s in SENSES" :key="s" class="kv"><span>{{ TRAIT_INFO[s].name }}</span><span>{{ traits?.get(s) }}</span></div>
+        <div v-for="s in SENSES" :key="s" class="trait" :title="TRAIT_INFO[s].about"><span>{{ TRAIT_INFO[s].name }}</span><span class="num">{{ traits?.get(s) }}</span><span class="dim">{{ traitWord(traits?.get(s) ?? 10) }}</span></div>
         <div class="cc-label">Condition</div>
         <div v-for="b in condition" :key="b.label" class="bar-row" :title="b.tip">
           <span class="bar-label">{{ b.label }}</span>
@@ -147,11 +147,18 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
         </div>
       </div>
       <div>
+        <div class="dim legend">Each bar runs to 100, filled to your level; the tick is as far as you can go (your cap).</div>
         <div v-for="g in bySkillGroup" :key="g.g">
           <div class="cc-label">{{ g.g }}</div>
-          <div v-for="s in g.list" :key="s.id" class="kv" :title="skillTip(s.id)">
-            <span>{{ s.name }}</span>
-            <span>{{ skills!.level(s.id).toFixed(1) }}<span v-if="skills!.rust(s.id) >= 0.5" class="rust"> (rusty: {{ skills!.effective(s.id).toFixed(1) }})</span> <span class="dim">{{ skillWord(skills!.level(s.id)) }}, cap {{ skills!.cap(s.id) }}</span></span>
+          <div v-for="s in g.list" :key="s.id" class="skill" :title="`${skillWord(skills!.level(s.id))}, cap ${skills!.cap(s.id)}; ${skillTip(s.id)}`">
+            <span class="skill-name">{{ s.name }}</span>
+            <span class="skill-bar">
+              <span class="skill-fill" :style="{ width: `${Math.min(100, skills!.level(s.id))}%` }" />
+              <span v-if="skills!.rust(s.id) >= 0.5" class="skill-rust" :style="{ left: `${Math.min(100, skills!.effective(s.id))}%`, width: `${Math.min(100, skills!.level(s.id)) - Math.min(100, skills!.effective(s.id))}%` }" />
+              <span class="skill-cap" :style="{ left: `${Math.min(100, skills!.cap(s.id))}%` }" />
+            </span>
+            <span class="num">{{ skills!.level(s.id).toFixed(1) }}</span>
+            <span class="skill-word">{{ skillWord(skills!.level(s.id)) }}<span v-if="skills!.rust(s.id) >= 0.5" class="rust"> (rusty)</span></span>
           </div>
         </div>
         <div class="cc-label">Languages <span class="hint">(click, or the arrows and Enter, to open)</span></div>
@@ -183,12 +190,24 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
 .sheet-body ul { margin: 0; padding-left: 18px; }
 .cc-label { color: var(--dim); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 8px; }
 .rust { color: #c9935a; }
+/* Traits and senses: the name, the number in a column of its own, the word after it. */
+.trait { display: grid; grid-template-columns: 1fr 2.2em 6.5em; gap: 8px; font-size: 0.94em; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Skills: a bar to 100, filled to the level (rust shaded off its end), a tick at the cap. */
+.skill { display: grid; grid-template-columns: 8.5em 1fr 2.8em 6.5em; gap: 8px; align-items: center; font-size: 0.94em; }
+.skill-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skill-bar { position: relative; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); }
+.skill-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 4px; background: var(--accent); opacity: 0.85; }
+.skill-rust { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, #c9935a 0 3px, transparent 3px 6px); }
+.skill-cap { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--text); box-shadow: 0 0 0 1px var(--panel); }
+.legend { font-size: 0.8em; }
+.skill-word { color: var(--dim); font-size: 0.9em; white-space: nowrap; }
 .hint { text-transform: none; letter-spacing: 0; }
 .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 0.94em; }
 .kv.link span:first-child { color: var(--accent); cursor: pointer; text-decoration: underline dotted; }
 .kv.picked { outline: 1px solid var(--accent); border-radius: 3px; }
 .bar-row { display: grid; grid-template-columns: 4.5em 1fr 7.5em; align-items: center; gap: 2px 10px; font-size: 0.94em; }
-.bar-label { color: var(--fg); }
+.bar-label { color: var(--text); }
 .bar { position: relative; height: 9px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .bar .fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 5px; }
 .bar.centred .mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--dim); }

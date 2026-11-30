@@ -374,6 +374,41 @@ a city of 50,000 contained, with an artistic city map.
 - **Where the line falls** between "city view first" and "walk straight in" (by population, or
   for walled towns only) is a choice to make in play.
 
+## Mountain passes
+
+**Done (30 November 2026).** The atlas marks the passes where the roads cross the mountains. Each
+is laid out on the local map where the road meets it (`core local/under.ts`, `planPass`), and the
+wanderer simply walks into it, as into a grove.
+
+- **The shelf:** the trail runs over a shelf of gravel (of snow, on a high pass) laid at the
+  land's smooth height, so it climbs and falls with the mountain but never in a step the wanderer
+  cannot take. Where the way goes through the rock, it runs as a tunnel.
+- **On the way:** a stream crossed by a rope bridge or a ford of stones, boulders, cairns marking
+  the trail, the ruins of an old wall, a wayside shrine, and on many passes a waystation: a stone
+  hut with a door, a hearth and a bed ("{the pass}: the waystation"), and a campfire outside.
+- **Its creatures:** the pass's places hold the animals of the mountain, as a grove's rooms do.
+- **On the travel map:** a saddle marker ("a pass over the mountains"), with the pass's layout
+  (the shelf, the trail, the bridges and cairns) drawn as a grove's is. Passes are listed under
+  **Passes** among the places to go, and the keyboard cursor names them.
+
+**Crossing the mountains** (30 November 2026; core `local/travel.ts`, `wildness`). Every pass
+lies on a road, so a route over the mountains is a route by a pass. Off the roads and tracks,
+mountain ground is **wild**: above 1,800 m, or in alpine country (scree, rock and cliff), and
+**high** above 2,600 m or on ice (snow, ice and thin air).
+
+- **Slower:** wild ground is walked at a little over half its biome's pace, and high ground at a
+  third; a slope steeper than 30 % off the ways is a scramble, slower still the steeper it is.
+- **The route avoids it:** but for the most direct route (chosen knowingly), each step of wild
+  ground costs the search half an hour beyond its minutes, and of high ground two hours, so the
+  quickest route takes the road over a pass when there is one within a day's detour. When the
+  straight way crosses wild ground, the search looks some 25 km either side of it for that road.
+- **The journey ahead** warns of it: "1.2 km over high, snowbound mountain with no path: slow, and a
+  fall is likely".
+- **Dangerous:** each step of wild ground tires the wanderer, and is a Climbing check (harder high
+  up and on a steep slope; climbing spikes and a rope help). A failure costs half the step again,
+  turning back to find another way; a fumble is a fall on the scree (1.5 to 4.5 m) or, high up,
+  through the snow onto the rocks (3 to 9 m), halved with a rope.
+
 ## The rest of the world
 
 **Decided.** While the player travels, the world moves on in summary rather than in detail:

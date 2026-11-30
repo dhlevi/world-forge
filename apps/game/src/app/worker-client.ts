@@ -103,7 +103,8 @@ export class WorkerClient {
     this.ask((id) => ({ type: 'tile', id, z, x, y, layer }), (m) => (m.type === 'tile' ? m.bitmap : null));
 
   requestRoute = (from: [number, number], to: [number, number], options?: RouteOptions): Promise<RouteResult> =>
-    this.ask((id) => ({ type: 'route', id, from, to, ...(options ? { options } : {}) }), (m) => (m.type === 'route' ? { steps: m.steps, partial: m.partial } : { steps: null, partial: false }));
+    // Plain copies: a point from the page's reactive state cannot be sent to the worker as it is.
+    this.ask((id) => ({ type: 'route', id, from: [from[0], from[1]], to: [to[0], to[1]], ...(options ? { options: { ...options } } : {}) }), (m) => (m.type === 'route' ? { steps: m.steps, partial: m.partial } : { steps: null, partial: false }));
 
   /** The residents about a tile at a time, placed by their day plan (worker/people.ts). */
   requestPeople = (x: number, y: number, time: number, rise: number, set: number, ambush?: [number, number]): Promise<{ people: PlacedPerson[]; radius: number }> =>

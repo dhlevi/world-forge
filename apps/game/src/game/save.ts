@@ -9,6 +9,7 @@
  */
 import type { QuestsData } from './quests';
 import type { EventsData } from './events';
+import type { SitesData } from './sites';
 import type { BelowData } from './below';
 import type { Known } from './whereabouts';
 import type { CampData } from './camp';
@@ -18,7 +19,7 @@ import { LOCAL_MAP_VERSION } from '@worldforge/core/local/chunk';
 import { desktop } from '../desktop';
 import { checkSave, migrateSave, pruneUnknown, SAVE_VERSION } from './migrate';
 import { ITEM } from '../actors/items/defs';
-import type { Game } from './game';
+import type { Aloft, Game } from './game';
 import type { ActorData } from '../actors/actor';
 import type { OpinionData } from '../world/opinions';
 import type { Track } from '../world/senses';
@@ -55,8 +56,8 @@ export interface SaveFile {
   start: { siteId: string; siteName: string };
   /** Where the wanderer is now (for the list). */
   place: string;
-  /** Where the wanderer stands: the tile, and the floor (a level) if not on the ground. */
-  player: { x: number; y: number; z?: number };
+  /** Where the wanderer stands: the tile, and the floor (a level) if not on the ground; up a tree or on a wall (game/climbing.ts). */
+  player: { x: number; y: number; z?: number; aloft?: Aloft };
   /** Game time, seconds. */
   time: number;
   /** Objects changed over the baseline: [tx, ty, object id]. */
@@ -81,7 +82,7 @@ export interface SaveFile {
    * The people of the bubble as they stand toward the wanderer, and the tracks about (world/
    * opinions.ts, world/senses.ts); none in games saved before people.
    */
-  people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; dead?: string[]; law?: LawData; quests?: QuestsData; events?: EventsData; whereabouts?: Known[]; below?: BelowData };
+  people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; dead?: string[]; law?: LawData; quests?: QuestsData; events?: EventsData; whereabouts?: Known[]; below?: BelowData; sites?: SitesData; tongues?: Record<string, number> };
   /** The player's character (actors/actor.ts); none in games saved before characters. */
   character?: ActorData;
   /**
@@ -128,7 +129,7 @@ export function makeSave(game: Game, meta: { id: string; settings: WorldSettings
     settings: { ...meta.settings },
     start: { siteId: meta.siteId, siteName: meta.siteName },
     place: game.hud.place || meta.siteName,
-    player: { x: game.px, y: game.py, ...(game.z !== null ? { z: game.z } : {}) },
+    player: { x: game.px, y: game.py, ...(game.z !== null ? { z: game.z } : {}), ...(game.aloft ? { aloft: { ...game.aloft } } : {}) },
     time: game.time,
     changes: game.map.exportChanges().ground,
     seen: game.map.exportSeen(),
@@ -162,6 +163,7 @@ export function applySave(game: Game, s: SaveFile): void {
   game.px = s.player.x;
   game.py = s.player.y;
   game.setFloor(typeof s.player.z === 'number' ? s.player.z : null);
+  game.aloft = s.player.aloft ?? null;
   game.time = s.time;
   game.map.importChanges(s.changes, s.floors?.changes);
   game.map.importSeen(s.seen);
