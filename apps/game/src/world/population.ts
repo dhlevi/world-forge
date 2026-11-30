@@ -111,6 +111,8 @@ export interface Resident {
   asideUntil?: number;
   /** A cutpurse caught with a hand at the wanderer's purse (game seconds). */
   caughtAt?: number;
+  /** When the wanderer last tried their purse (game/justice.ts, `pickPocket`): they hold it close for a while. */
+  pickedAt?: number;
   stirredAt?: number;
   /** The tile out of sight they walk to on leaving the bubble, or come in from. */
   exit: Spot | null;

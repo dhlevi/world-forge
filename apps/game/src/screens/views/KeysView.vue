@@ -13,7 +13,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
       ['Wait', '. or 5'],
       ['Doors', 'walk into one to open it; o / c then a direction'],
       ['Stairs', '< and > on stairs or a ladder go up and down (and down a cave mouth, a dungeon\'s steps, a grate, or a well beside you)'],
-      ['Climb', 'walk into a rock face twice to climb it'],
+      ['Climb', 'walk into a rock face twice to climb it; right-click a tree or a wall to climb it (then step off to climb down), a house\'s wall below a window to climb in, or a window on an upper floor to climb out'],
       ['Travel map', 'T (and T or Z to come back)'],
     ],
   },
@@ -31,7 +31,10 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
   {
     name: 'Doing',
     keys: [
-      ['Talk', 'E: to the one beside you (then a direction, if there are more). In a talk, the key beside an option picks it; Tab shows the other ways (Persuasion, Intimidation, Deception, coin); Esc leaves'],
+      ['Skill menu', 'right-click a tile, or ; then a direction (; or . for your own tile; ; while looking, at the cursor): what can be done there, walking beside it first. The key beside a choice (1 to 9, 0, then the letters), or the arrows and Enter, picks it; Tab shows what cannot be done now, and why; Esc closes. On a person: talk, look them over, pick their pocket (Sleight of hand), strike them, or deal with one at your mercy; on a beast, fight it; elsewhere fire, roasting, gathering, tracks, snares, fishing, felling, climbing and looking out, locks, traps, the rites for the dead'],
+      ['Locks', 'walk into a locked door (its key, if you carry it, opens it); right-click a locked door or chest to pick the lock (lockpicks), force it (a crowbar helps) or unlock it'],
+      ['Search', 'S: ten minutes looking about for traps, hidden doors and caches (Trapping); right-click a trap found to disarm it, or set it off from a step away with a pole or a stick'],
+      ['Talk', 'E: to the one beside you (then a direction, if there are more). In a talk, the key beside an option picks it; Tab shows the other ways (Persuasion, Intimidation, Deception, coin, and speaking in another tongue); Esc leaves'],
       ['Shoot or throw', 'R: loose an arrow, a bolt or a sling stone, or throw anything you carry, at a beast in sight (Tab: the next; Left and Right: what; Up and Down: the aim). Unaware game is far easier to hit'],
       ['Gather', 'M: stones on stony ground or in a stream bed, sticks under trees (Survival)'],
       ['Fight', 'Shift+F: strike a beast or person within reach (Y in it: yield to robbers or the watch), choosing the aim, the blow and the stance (with the chance of each); walking into a beast or person that is fighting you strikes with your standing choices, and walking into one who has yielded, fallen or been bound gives the choices of mercy (let go, rob, bind, tend, kill, hand to the watch). Your weapon is drawn first if none is in hand'],

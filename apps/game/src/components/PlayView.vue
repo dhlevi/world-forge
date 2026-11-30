@@ -18,6 +18,7 @@ import Portrait from './Portrait.vue';
 import MessageLog from './MessageLog.vue';
 import { ROOF_MODES, ROOF_WORDS } from '../game/roofs-mode';
 import type { PlayScreen } from '../screens/play';
+import { TALK_KEYS } from '../game/conversation';
 import type { TileAction } from '../game/fieldcraft';
 
 const props = defineProps<{ screen: PlayScreen }>();
@@ -76,7 +77,13 @@ let pointer: [number, number] | null = null;
 /** The note of what is under the pointer (or the look cursor): where it hangs, and to which side. */
 const tip = reactive({ show: false, x: 0, y: 0, left: false, up: false });
 /** The skill menu (right-click on the local map; game/fieldcraft.ts): what can be done at a tile. */
-const menu = reactive({ show: false, x: 0, y: 0, tx: 0, ty: 0, left: false, up: false, items: [] as TileAction[] });
+const menu = reactive({ show: false, x: 0, y: 0, tx: 0, ty: 0, left: false, up: false, pick: 0, all: false, items: [] as TileAction[] });
+/**
+ * The skill menu's choices: those that can be done, each with a key (1 to 9, 0, then the letters),
+ * and, folded away unless asked for (Tab), those that cannot be done now, with why, keyless.
+ */
+const menuCan = computed(() => menu.items.filter((a) => !a.why).map((a, i) => ({ ...a, key: TALK_KEYS[i] ?? '' })));
+const menuCannot = computed(() => menu.items.filter((a) => !!a.why));
 
 function onContext(e: MouseEvent): void {
   e.preventDefault();
@@ -87,7 +94,53 @@ function onContext(e: MouseEvent): void {
   const [tx, ty] = renderer.tileAt(px, py);
   const items = session.field.actions(tx, ty);
   if (!items.length) return;
-  Object.assign(menu, { show: true, x: px, y: py, tx, ty, items, left: px > r.width - 340, up: py > r.height - 40 - items.length * 34 });
+  Object.assign(menu, { show: true, x: px, y: py, tx, ty, items, pick: -1, all: false, left: px > r.width - 340, up: py > r.height - 40 - items.filter((a) => !a.why).length * 34 - 40 });
+}
+
+/**
+ * The skill menu from the keyboard (; then a direction, or . for here; or ; while looking, at the
+ * cursor): opened beside the tile, its first choice marked for Enter.
+ */
+function openMenuAt(tx: number, ty: number): void {
+  if (!el.value) return;
+  const items = session.field.actions(tx, ty);
+  if (!items.length) {
+    game.say('There is nothing to be done there.');
+    return;
+  }
+  const r = el.value.getBoundingClientRect(), p = renderer.screenOf(tx, ty);
+  const px = p.x + p.size, py = p.y;
+  Object.assign(menu, { show: true, x: px, y: py, tx, ty, items, pick: 0, all: false, left: px > r.width - 340, up: py > r.height - 40 - items.filter((a) => !a.why).length * 34 - 40 });
+}
+
+/** A key while the skill menu is open: a choice's key picks it, the arrows move, Enter picks, Tab shows what cannot be done, Esc closes. Returns whether it was taken. */
+function menuKey(e: KeyboardEvent): boolean {
+  if (e.code === 'Escape') {
+    menu.show = false;
+    return true;
+  }
+  if (e.code === 'Tab') {
+    menu.all = !menu.all;
+    return true;
+  }
+  const can = menuCan.value;
+  const keyed = !e.ctrlKey && !e.metaKey && !e.altKey ? can.find((a) => a.key && a.key === e.key.toLowerCase()) : undefined;
+  if (keyed) {
+    pickAction(keyed);
+    return true;
+  }
+  if ((e.code === 'ArrowDown' || e.code === 'ArrowUp') && can.length) {
+    const down = e.code === 'ArrowDown', len = can.length;
+    menu.pick = ((menu.pick < 0 ? (down ? -1 : 0) : menu.pick) + (down ? 1 : -1) + len) % len;
+    return true;
+  }
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && can[menu.pick]) {
+    pickAction(can[menu.pick]);
+    return true;
+  }
+  // Any other key closes it, and does its own work.
+  menu.show = false;
+  return false;
 }
 
 function pickAction(a: TileAction): void {
@@ -188,9 +241,9 @@ function onKey(e: KeyboardEvent): void {
     e.preventDefault();
     return;
   }
-  if (menu.show && e.code === 'Escape') {
-    menu.show = false;
+  if (menu.show && menuKey(e)) {
     e.preventDefault();
+    redraw();
     return;
   }
   // The travel map's list of places takes every key while it is open (typing filters it).
@@ -252,6 +305,24 @@ function onKey(e: KeyboardEvent): void {
       return;
     }
   }
+  if (hud.mode === 'look' && e.code === 'Semicolon' && game.cursor) {
+    const [cx, cy] = game.cursor;
+    hud.mode = 'play';
+    game.cursor = null;
+    openMenuAt(cx, cy);
+    e.preventDefault();
+    redraw();
+    return;
+  }
+  if (hud.mode === 'menu') {
+    hud.mode = 'play';
+    if (dir) openMenuAt(game.px + dir[0], game.py + dir[1]);
+    else if (e.code === 'Period' || e.code === 'Numpad5' || e.code === 'Clear' || e.code === 'Semicolon') openMenuAt(game.px, game.py);
+    else game.say('Never mind.');
+    e.preventDefault();
+    redraw();
+    return;
+  }
   if (hud.mode === 'look') {
     if (dir && game.cursor) {
       game.cursor = [game.cursor[0] + dir[0] * (e.shiftKey ? 5 : 1), game.cursor[1] + dir[1] * (e.shiftKey ? 5 : 1)];
@@ -300,6 +371,13 @@ function onKey(e: KeyboardEvent): void {
     game.refresh();
   } else if (e.code === 'KeyA' && !e.shiftKey) {
     session.startCut();
+  } else if (e.code === 'Semicolon' && !e.ctrlKey && !e.metaKey) {
+    // The skill menu (as a right-click), for a tile beside or underfoot.
+    hud.mode = 'menu';
+    game.say('Do what, and where? (a direction, or ; or . for here)');
+  } else if (e.code === 'KeyS' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    // Searching about for traps, hidden doors and caches (game/hidden.ts), as the skill menu's.
+    background(session.field.act('search', game.px, game.py).then(() => redraw()), 'searching');
   } else if (e.code === 'KeyE' && !e.ctrlKey && !e.metaKey) {
     session.talking.start();
   } else if (e.code === 'KeyO') {
@@ -379,9 +457,17 @@ onBeforeUnmount(() => {
       :style="{ left: `${menu.x}px`, top: `${menu.y}px`, transform: `translate(${menu.left ? '-100%' : '0'}, ${menu.up ? '-100%' : '0'})` }"
       @contextmenu.prevent
     >
-      <button v-for="a in menu.items" :key="a.id" :class="{ off: !!a.why }" :title="a.why ?? ''" @click="pickAction(a)">
-        {{ a.label }}<span v-if="a.why" class="why">{{ a.why }}</span>
+      <button v-for="(a, i) in menuCan" :key="a.id" :class="{ cur: i === menu.pick }" @click="pickAction(a)">
+        <kbd v-if="a.key">{{ a.key }}</kbd> {{ a.label }}
       </button>
+      <template v-if="menuCannot.length">
+        <button class="more" @click="menu.all = !menu.all">{{ menu.all ? 'Hide' : 'Show' }} what cannot be done now ({{ menuCannot.length }}) <kbd>Tab</kbd></button>
+        <template v-if="menu.all">
+          <button v-for="a in menuCannot" :key="a.id" class="off" :title="a.why ?? ''" @click="pickAction(a)">
+            {{ a.label }}<span class="why">{{ a.why }}</span>
+          </button>
+        </template>
+      </template>
     </div>
     <TravelView
       v-if="st.mode === 'travel'"

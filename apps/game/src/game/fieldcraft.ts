@@ -33,6 +33,8 @@ import { carriedAge } from '../actors/items/spoil';
 import type { PlaySession } from './session';
 import { Trapping } from './trapping';
 import { Climbing } from './climbing';
+import { shownName } from './person-card';
+import { cap } from '../util';
 import { Locks } from './locks';
 import { Hidden } from './hidden';
 import { Residents } from './residents';
@@ -123,7 +125,7 @@ export class Fieldcraft {
   actions(x: number, y: number): TileAction[] {
     const g = this.g, s = this.s;
     if (s.state.mode !== 'local' || !g.map.loaded(x, y)) return [];
-    const out: TileAction[] = [];
+    const out: TileAction[] = this.whoActions(x, y);
     const d = this.dist(x, y);
     const gd = GROUND_TILES[g.map.groundAt(x, y, g.z)];
     const on = this.objName(x, y);
@@ -166,9 +168,61 @@ export class Fieldcraft {
     return out;
   }
 
+  /**
+   * What can be done to the person (or beast) on a tile (from play, 30 November 2026): talk, look
+   * them over, try their purse (Sleight of hand), fight them, or, at the wanderer's mercy, choose
+   * what becomes of them. First in the skill menu.
+   */
+  private whoActions(x: number, y: number): TileAction[] {
+    const g = this.g, s = this.s, out: TileAction[] = [];
+    if (x === g.px && y === g.py) return out;
+    const r = s.people.at(x, y, g.z);
+    if (r) {
+      // "the old woman" mid-sentence, or their name once known.
+      const nm = shownName(r, s.people), name = /^(A|An|The) /.test(nm) ? `${nm.charAt(0).toLowerCase()}${nm.slice(1)}` : nm;
+      const mercy = r.plight === 'yielded' || r.plight === 'down' || r.plight === 'bound';
+      if (mercy) out.push({ id: 'p:mercy', label: `Deal with ${name} (at your mercy)` });
+      else out.push({ id: 'p:talk', label: `Talk to ${name}`, why: r.where === 'asleep' ? 'They are asleep.' : null });
+      out.push({ id: 'p:look', label: `Look ${name} over` });
+      if (!mercy) out.push({ id: 'p:pick', label: `Pick ${name}'s pocket (Sleight of hand: ${s.justice.pickChance(r)} in 100)`, why: s.justice.whyNoPick(r) });
+      if (!mercy) out.push({ id: 'p:fight', label: r.fight?.foe === 'player' ? `Fight ${name}` : `Strike ${name} (an assault, if seen)` });
+      return out;
+    }
+    const a = g.z === null ? s.fauna.at(x, y) : null;
+    if (a && !a.health?.dead && g.isVisible(x, y)) out.push({ id: 'b:fight', label: `Fight the ${a.s.name}` });
+    return out;
+  }
+
+  /** Does one of `whoActions`, walking beside them first (but to look them over). */
+  private async whoAct(id: string, x: number, y: number): Promise<void> {
+    const s = this.s, g = this.g;
+    if (id === 'b:fight') {
+      const a = s.fauna.at(x, y);
+      if (a && (await this.reach(x, y, false))) s.host.fight?.({ kind: 'beast', a });
+      return;
+    }
+    const r = s.people.at(x, y, g.z);
+    if (!r) return g.say('There is nobody there now.');
+    if (id === 'p:look') return s.host.lookAt?.(x, y);
+    if (!(await this.reach(x, y, false))) return;
+    // They may have moved while the wanderer came.
+    if (r.z !== g.z || Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) > 1) return g.say(`${cap(shownName(r, s.people))} has moved off.`);
+    if (id === 'p:talk') s.talking.to(r.x - g.px, r.y - g.py);
+    else if (id === 'p:pick') s.justice.pickPocket(r);
+    else if (id === 'p:mercy') s.host.mercy?.(r);
+    else if (id === 'p:fight') s.host.fight?.({ kind: 'person', r });
+  }
+
   /** Does a thing at a tile, walking there first if need be. */
   async act(id: string, x: number, y: number): Promise<void> {
     const s = this.s, g = this.g;
+    if (id.startsWith('p:') || id.startsWith('b:')) {
+      await this.whoAct(id, x, y);
+      g.updateHud();
+      g.refresh();
+      s.redraw();
+      return;
+    }
     // Onto the tile itself for a snare or a walk; beside it for the rest.
     const onto = id === 'walk' || id === 'snare' || id === 'stakes' || id === 'gut' || id === 'fishspear' || id === 'salt' || id === 'rack';
     if (id !== 'tracks' && id !== 'follow' && id !== 'lookout' && id !== 'search' && !(await this.reach(x, y, onto))) return;

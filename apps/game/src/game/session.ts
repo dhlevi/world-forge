@@ -65,6 +65,7 @@ import { Snares } from '../world/hunting';
 import { fresh, Pits } from '../world/traps';
 import { Trapping } from './trapping';
 import { Climbing } from './climbing';
+import type { Foe } from './foes';
 import { Sites } from './sites';
 import { Locks } from './locks';
 import { Hidden } from './hidden';
@@ -147,6 +148,10 @@ export interface SessionHost {
   showCamp?(): void;
   /** A settlement's notice board (screens/notices.ts). */
   notices?(site: SiteInfo): void;
+  /** Looks over the person on a tile (screens/person.ts; the skill menu's "Look them over"). */
+  lookAt?(x: number, y: number): void;
+  /** The fight screen, with a foe first among those in reach (the skill menu's "Fight"). */
+  fight?(foe: Foe): void;
 }
 
 export interface SleepOptions {

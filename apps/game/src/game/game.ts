@@ -73,7 +73,7 @@ export interface Hud {
   /** The log: each line's clock, words, numbers behind it and tone; how many times it was said (merged), and when last (game seconds). */
   log: { t: string; text: string; tip?: string; tone?: LogTone; n?: number; at?: number }[];
   look: string[];
-  mode: 'play' | 'look' | 'open' | 'close' | 'cut' | 'talk';
+  mode: 'play' | 'look' | 'open' | 'close' | 'cut' | 'talk' | 'menu';
   loading: number;
   /** The town or city the wanderer is in (for its city view), if any. */
   town?: { id: string; name: string; tier: string } | null;

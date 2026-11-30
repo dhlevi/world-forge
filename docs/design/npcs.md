@@ -376,6 +376,18 @@ back). Every option shown has a key: 1 to 9, then 0, then the letters (from revi
     best" again. Hearing a tongue teaches it, so this is the way to learn one by talking; and
     speaking a person's own tongue, when another would have done, warms them (5 more regard for
     the talk). What can be asked follows the tongue chosen.
+- **The skill menu on a person** (from play, 30 November 2026; `game/fieldcraft.ts`,
+  `whoActions`): right-clicking a person (or ; then a direction) offers, first, Talk to them, Look
+  them over, Pick their pocket (Sleight of hand, the chance shown), and Strike them (an assault, if
+  seen; "Fight" one already fighting the wanderer); one at the wanderer's mercy offers the mercy
+  choices instead. A beast offers Fight it. The wanderer walks beside them first (but to look).
+- **Picking a pocket** (`game/justice.ts`, `pickPocket`): routine, easy on a sleeper, 20 harder
+  when they face the wanderer, up to 15 easier in a crowd (5 for each other person within three
+  tiles), 15 harder for the watch. Unfelt, a tenth to two fifths of their coin (or a small thing
+  carried, if they have none); each other witness has 3 in 10 of seeing it, and then it is theft.
+  A near miss takes nothing, unfelt. Felt, they cry thief: they think much the worse of the
+  wanderer (−40), and it is theft before any who saw. Either way they hold their purse close for
+  an hour.
 - What they tell is remembered and shown when they are looked over (Shift+I).
 
 ## Animals

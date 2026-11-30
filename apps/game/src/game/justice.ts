@@ -10,7 +10,7 @@ import { makeItem, defOf, itemName, type Item } from '../actors/items/item';
 import type { PlacedPerson, RouteStep } from '../worker/protocol';
 import { background } from '../app/errors';
 import { Body, Mood, Skills, Traits } from '../actors/components';
-import { check, DC } from '../actors/checks';
+import { chanceFor, check, DC } from '../actors/checks';
 import { Inventory } from '../actors/items/inventory';
 import { Health } from '../actors/health';
 import { treat, unsuited, type Treat } from '../rules/treatment';
@@ -497,6 +497,84 @@ export class Justice {
     inv.d.copper -= took;
     r.actor.get(Inventory)?.earn(took);
     this.lightened = { at: g.time + 600 + g.dice.random() * 1800, copper: (this.lightened?.copper ?? 0) + took };
+  }
+
+  // ---- The wanderer's own hand at a purse (the skill menu: game/fieldcraft.ts) -------------------
+
+  /** Why the wanderer cannot try a person's purse, or null. */
+  whyNoPick(r: Resident): string | null {
+    if (r.fight) return 'They are fighting.';
+    if (r.plight === 'yielded' || r.plight === 'down' || r.plight === 'bound') return 'They are at your mercy: rob them instead.';
+    if (r.pickedAt !== undefined && this.s.game.time - r.pickedAt < 3600) return 'They are clutching their purse now.';
+    return null;
+  }
+
+  /**
+   * How hard a person's purse is to cut (Sleight of hand): asleep, easy; facing the wanderer, much
+   * harder; others close about (a crowd) cover the hand; the watch, wary.
+   */
+  private pickDifficulty(r: Resident): number {
+    const g = this.s.game;
+    if (r.where === 'asleep') return DC.easy;
+    const dx = Math.sign(g.px - r.x), dy = Math.sign(g.py - r.y);
+    const faces = (r.facing === 'e' && dx > 0) || (r.facing === 'w' && dx < 0) || (r.facing === 's' && dy > 0) || (r.facing === 'n' && dy < 0);
+    let crowd = 0;
+    for (const o of this.s.people.all()) if (o !== r && o.z === r.z && Math.max(Math.abs(o.x - r.x), Math.abs(o.y - r.y)) <= 3) crowd++;
+    return DC.routine + (faces ? 20 : 0) - Math.min(15, crowd * 5) + (isWatch(r) || r.p.template === 'guard' ? 15 : 0);
+  }
+
+  /** The chance (in a hundred) of cutting a person's purse unfelt. */
+  pickChance(r: Resident): number {
+    const a = this.s.player;
+    return a ? Math.round(chanceFor(a, 'sleight', { difficulty: this.pickDifficulty(r) }).chance) : 0;
+  }
+
+  /**
+   * The wanderer's hand at a person's purse (Sleight of hand). Unfelt, a share of their coin (or,
+   * with none, a small thing they carry) is the wanderer's, though another who sees it may cry
+   * out; felt, they cry thief, and it is theft before any who saw (world/law.ts).
+   */
+  pickPocket(r: Resident): void {
+    const g = this.s.game, a = this.s.player, inv = a?.get(Inventory);
+    if (!a || !inv || this.whyNoPick(r)) return;
+    g.time += 5;
+    r.pickedAt = g.time;
+    const name = callName(r, this.s.people.opinions);
+    const res = check(a, 'sleight', { difficulty: this.pickDifficulty(r), now: g.time });
+    if (res.ok) {
+      const theirs = r.actor.get(Inventory);
+      const copper = theirs?.d.copper ?? 0;
+      let took = '', value = 0;
+      if (copper > 0) {
+        value = Math.max(1, Math.round(copper * (0.1 + g.dice.random() * 0.3)));
+        theirs!.d.copper -= value;
+        inv.earn(value);
+        took = `${value} copper`;
+      } else {
+        const small = theirs?.d.items.find((i) => !i.loc || i.loc.at === 'in');
+        if (small && !inv.stow({ ...small })) {
+          theirs!.drop(small.uid);
+          took = itemName(small, true);
+          value = defOf(small).value ?? 1;
+        }
+      }
+      g.say(took ? `Your fingers find ${name}'s purse unfelt: ${took}.` : `You find nothing worth taking on ${name}.`);
+      // Seen by another (each may catch the hand at it).
+      const seen = this.witnesses(r).filter(() => g.dice.random() < 0.3);
+      if (seen.length && took) {
+        g.say(`"Thief!" someone cries: you were seen.`);
+        this.crime('theft', r, value);
+      }
+      this.s.player?.changed();
+      return;
+    }
+    if (res.grade === 'near') {
+      g.say(`${cap(name)} shifts as your hand comes near, and you draw it back, unfelt.`);
+      return;
+    }
+    g.say(`${cap(name)} feels your hand at the purse and cries, "Thief!"`);
+    this.s.people.opinions.add(r.p.id, r.p.name, 'tried to cut my purse', -40, g.time, 60, false);
+    this.crime('theft', r, 0);
   }
 
   /** The wanderer finds their purse lighter than it was (some while after it happened). */

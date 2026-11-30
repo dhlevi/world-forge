@@ -218,6 +218,42 @@ console.log('\nthe log: a line said again is counted, not repeated');
   ok(log.filter((m) => m.text === 'The wind drops.').length === 2, 'an hour later, a line of its own');
 }
 
+console.log('\nthe skill menu on a person');
+{
+  const s = await play([person('Pip', 'baker', 2, 0), person('Wat', 'cooper', -2, 0)]);
+  s.field.stepMs = 0;
+  const pip = byId(s, 'Pip');
+  const acts = s.field.actions(pip.x, pip.y);
+  ok(['p:talk', 'p:look', 'p:pick', 'p:fight'].every((id, i) => acts[i]?.id === id), `right-clicked, a person: ${acts.slice(0, 4).map((a) => a.label).join('; ')}`);
+  let looked: [number, number] | null = null;
+  (s.host as { lookAt?: (x: number, y: number) => void }).lookAt = (x, y) => (looked = [x, y]);
+  await s.field.act('p:look', pip.x, pip.y);
+  ok(!!looked && looked[0] === pip.x && s.game.px === X, 'looked over from where the wanderer stands');
+  // A purse cut: a deft hand takes some of a baker's coin, unfelt.
+  const sk = s.player!.need(Skills), inv = s.player!.need(Inventory);
+  sk.d.levels.sleight = 100;
+  pip.actor.need(Inventory).d.copper = 200;
+  pip.facing = 'e';
+  const had = inv.d.copper;
+  for (let i = 0; i < 5 && inv.d.copper === had; i++) {
+    pip.pickedAt = undefined;
+    await s.field.act('p:pick', pip.x, pip.y);
+  }
+  ok(inv.d.copper > had && pip.actor.need(Inventory).d.copper < 200, `a deft hand takes coin unfelt (${inv.d.copper - had} copper)`);
+  ok(!!s.field.actions(pip.x, pip.y).find((a) => a.id === 'p:pick')?.why, 'and then they clutch their purse a while');
+  // A clumsy hand is felt: they cry thief, and think the worse of the wanderer.
+  const wat = byId(s, 'Wat');
+  sk.d.levels.sleight = 0;
+  wat.actor.need(Inventory).d.copper = 50;
+  let caught = false;
+  for (let i = 0; i < 8 && !caught; i++) {
+    wat.pickedAt = undefined;
+    await s.field.act('p:pick', wat.x, wat.y);
+    caught = s.people.opinions.of('Wat', s.now()) <= -30;
+  }
+  ok(caught, `a clumsy hand is felt, and Wat thinks the worse of the wanderer (${Math.round(s.people.opinions.of('Wat', s.now()))})`);
+}
+
 console.log('\na tongue not shared');
 {
   // A world's peoples, with their languages (core names/world-cultures.ts): set by making a small world.

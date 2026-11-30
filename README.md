@@ -271,7 +271,8 @@ Everything below world scale is generated on demand in a dedicated web worker (`
 | o / c, then a direction | Open or close a door or gate |
 | . or 5 | Wait |
 | x | Look: move the cursor over the map (the pointer also looks) |
-| Right-click | The skill menu: what can be done at that tile (walk there, light a fire, roast, gather, read or follow tracks, set a snare, drink, wash, climb a tree or a wall and look out from it, climb in or out at an upper window, pick or force a lock, search for traps and hidden things, disarm a trap, lay the dead to rest), walking there first (`docs/design/fieldcraft.md`) |
+| Right-click, or ; then a direction | The skill menu (the key beside a choice, or the arrows and Enter, to choose; Tab shows what cannot be done now): what can be done at that tile (talk to, look over, pick the pocket of or strike a person there, deal with one at your mercy, fight a beast, walk there, light a fire, roast, gather, read or follow tracks, set a snare, drink, wash, climb a tree or a wall and look out from it, climb in or out at an upper window, pick or force a lock, search for traps and hidden things, disarm a trap, lay the dead to rest), walking there first (`docs/design/fieldcraft.md`) |
+| S | Search about for traps, hidden doors and caches (ten minutes, Trapping) |
 | + / - | Zoom |
 | ? | Keys |
 | T | Travel map (and back on foot) |

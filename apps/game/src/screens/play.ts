@@ -32,6 +32,7 @@ import { defOf } from '../actors/items/item';
 import { FightScreen } from './fight';
 import { ShootScreen } from './shoot';
 import { MercyScreen } from './mercy';
+import { foeId, type Foe } from '../game/foes';
 import type { Resident } from '../world/population';
 import DeathView from './views/DeathView.vue';
 import { Body } from '../actors/components';
@@ -58,7 +59,7 @@ export class PlayScreen extends Screen {
     const w = app.worker;
     this.session = new PlaySession(
       { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, game: w.game, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, starts: () => app.state.starts },
-      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)) },
+      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe) },
       o,
     );
   }
@@ -232,12 +233,17 @@ export class PlayScreen extends Screen {
     this.manager?.push(new ShootScreen(this, targets));
   }
 
-  showFight(): void {
+  /** The fight screen: the foes in reach, `first` first if it is among them (the skill menu's choice). */
+  showFight(first?: Foe): void {
     const s = this.session;
     // The reach of what is held, or of the best weapon carried (drawn when the blow is struck).
     const inv = this.player?.get(Inventory);
     const reach = Math.max(1, ...(s.fights.arms()?.blows.map((b) => b.reach) ?? [1]), ...(inv?.d.items.map((i) => defOf(i).melee?.reach ?? 1) ?? [1]));
     const targets = s.fights.inReach(reach);
+    if (first) {
+      const i = targets.findIndex((t) => foeId(t) === foeId(first));
+      if (i > 0) targets.unshift(...targets.splice(i, 1));
+    }
     if (!targets.length) {
       s.say(reach > 1 ? 'There is no beast within reach of your weapon.' : 'There is no beast beside you to strike.');
       return;

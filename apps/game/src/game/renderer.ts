@@ -185,7 +185,10 @@ export class Renderer {
     this.itemLook = { tex: [this.glyphTexture('*', '#f3d27a')], ms: 0, dx: 0, dy: 0, tint: 0xffffff };
     this.app.stage.eventMode = 'static';
     this.app.stage.hitArea = this.app.screen;
-    this.app.stage.on('pointertap', (e) => this.onClick(...this.tileAt(e.global.x, e.global.y)));
+    // The main button only: a right-click is the skill menu's (components/PlayView.vue).
+    this.app.stage.on('pointertap', (e) => {
+      if (e.button === 0) this.onClick(...this.tileAt(e.global.x, e.global.y));
+    });
   }
 
   /** The map tile at a point of the picture (CSS pixels from its corner). */
