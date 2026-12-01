@@ -250,8 +250,29 @@ or living among them may pass it on. Animals may fall sick and die of their own 
   - the sickness goes down its roads a fifth as readily;
   - coming into it, the wanderer is told it is shut.
 
+## Built: illnesses from animals (1 December 2026)
+
+`game/zoonoses.ts`; three new illnesses in `actors/illness.ts`.
+
+| Illness | Deadliness | Carried by | Caught by |
+|---|---|---|---|
+| The biting madness | Deadly (slow, and the body seldom wins untreated) | Foxes, wolves, dogs, hyenas, cats | A wounding bite (1 in 2); the carcass, the meat (1 in 20) |
+| Rat fever | Serious | Rats, giant rats | A bite (3 in 10); the meat raw (1 in 4); the carcass |
+| Herd fever | Serious, long | Cattle, sheep, goats, pigs | The meat raw (3 in 10); butchering (1 in 8); keeping close to a sick beast (a chance each minute) |
+| Marsh fever | Serious | The marsh's biting insects | Out at night in marsh or mire (3 in 100 an hour; not under a roof or in a tent) |
+
+- **Drawn for each world**, weighed by deadliness: the share of a kind that carries its illness
+  (the biting madness in about 1 to 3 in 100 foxes, wolves and the rest; rat fever in 5 to 20 in
+  100 rats; herd fever in 2 to 10 in 100 herd beasts), and which kinds carry it (each but the
+  first in three worlds out of four). Which beast carries it is fixed for each beast.
+- **Seen:** a carrier's look says so: a mad beast "foams at the mouth, and staggers as it goes"; a
+  sick rat is thin and mangy; a sick herd beast listless, its head low.
+- **Mad beasts** set on whoever comes within ten tiles, without fear, and fight to kill.
+- **The meat:** a carrier's carcass carries its illness; the raw meat cut from it carries it on;
+  cooked, smoked or salted (a new dish) it does not.
+
 Still to come: plague (stage 5), deaths in the towns (and what they do to the economy, when it is
-built), the world's own illnesses and the animals that carry them.
+built), animals falling sick and dying of their own illnesses, and the world's own illnesses.
 
 ## Decided (1 December 2026, in play)
 

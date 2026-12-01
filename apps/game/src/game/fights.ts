@@ -56,7 +56,7 @@ export class Fights {
 
   /** What is seen of a foe, in lines (for the menus). */
   foeLines(f: Foe): string[] {
-    if (f.kind === 'beast') return animalLines(f.a, this.s.game.time);
+    if (f.kind === 'beast') return animalLines(f.a, this.s.game.time, this.s.zoonoses.sign(f.a));
     const r = f.r, h = r.actor.get(Health);
     const out = [...residentLines(r, this.s.people, this.s.game.time)];
     if (h && h.d.wounds.length) out.push(`${r.p.female ? 'She' : 'He'} is hurt${h.bleeding() > 40 ? ', and bleeding' : ''}.`);
@@ -218,7 +218,9 @@ export class Fights {
       this.unreached.set(k, t);
       return;
     }
-    this.takeBlow(`the ${a.s.name}`, fightOf(a.s), a.health ?? null, a.fight?.stance, blow);
+    const ex = this.takeBlow(`the ${a.s.name}`, fightOf(a.s), a.health ?? null, a.fight?.stance, blow);
+    // A wounding bite or claws: what the beast carries may come with it (game/zoonoses.ts).
+    if (ex?.hit && ex.wounds.length) this.s.zoonoses.bitten(a);
   }
 
   /** A person's blow at the wanderer (world/strife.ts calls it). */
@@ -228,9 +230,9 @@ export class Fights {
   }
 
   /** A blow at the wanderer: their defence, the wound, waking them if asleep. */
-  private takeBlow(name: string, fight: BeastFight, health: Health | null, stance: Stance | undefined, blow: NaturalBlow, its = 'its'): void {
+  private takeBlow(name: string, fight: BeastFight, health: Health | null, stance: Stance | undefined, blow: NaturalBlow, its = 'its'): { hit: boolean; wounds: unknown[] } | null {
     const p = this.s.player, g = this.s.game, h = this.s.health();
-    if (!p || !h || this.s.state.dead) return;
+    if (!p || !h || this.s.state.dead) return null;
     // Asleep, the first blow lands unopposed, and wakes them; senseless or bound, none is opposed.
     const asleep = g.activity === 'sleep' && !this.woken;
     const ex = beastStrikes({ name, fight, health, stance, its }, p, blow, this.s.state.fight.stance, g.time, { helpless: asleep || h.senseless() || this.s.state.bound, extra: this.fightMods() });
@@ -245,6 +247,7 @@ export class Fights {
     this.s.raiseAlarm();
     this.s.travel.stop();
     this.s.practice.flush();
+    return ex;
   }
 
   /** Woken by an attack while sleeping (the rest of the night's blows are fought). */
@@ -458,7 +461,9 @@ export class Fights {
     // A bounty taken up counts each of its kind killed (or dead of wounds dealt).
     this.s.quests.onKill(s.id);
     if (a) this.s.fauna.kill(a, this.s.game);
-    this.s.game.ground.put(x, y, [carcassOf(s), ...lodged.map((it) => ({ ...it, loc: undefined }))]);
+    // A carrier's carcass carries it (game/zoonoses.ts).
+    const it = a ? this.s.zoonoses.markCarcass(carcassOf(s), s, a.id) : carcassOf(s);
+    this.s.game.ground.put(x, y, [it, ...lodged.map((x2) => ({ ...x2, loc: undefined }))]);
     if (text) this.s.game.say(text);
     this.s.redraw();
   }

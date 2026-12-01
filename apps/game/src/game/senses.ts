@@ -81,7 +81,7 @@ export class Senses {
     if (sn?.caught && inv) {
       const s = SPECIES_BY_ID.get(sn.caught);
       if (s) {
-        const it = carcassOf(s);
+        const it = this.s.zoonoses.markCarcass(carcassOf(s), s, `snare:${sn.x},${sn.y}:${Math.floor(g.time / 86400)}`);
         const left = !!inv.stow(it);
         if (left) g.ground.put(x, y, [it]);
         g.say(`You take a dead ${s.name} from your snare${left ? ', and lay it down: you have no room for it' : ''}.`);

@@ -14,8 +14,9 @@
  * - **Known or not:** the wanderer knows only the symptoms (`words`), until assessed by a
  *   physician, a temple or a hospital (`assess`): then the illness has its name, and how it goes.
  *
- * Caught (stage 1) from bad water: the Poisoned Spring's bitter water, and the flux from foul,
- * standing water (game/body-care.ts).
+ * Caught from bad water (game/body-care.ts), from the sick about (game/epidemics.ts), and from
+ * animals: their bites, their meat, their carcasses, the herds, and the marsh's insects
+ * (game/zoonoses.ts).
  */
 import { Component } from './actor';
 import { Health } from './health';
@@ -51,6 +52,10 @@ export const ILLNESSES: IllnessDef[] = [
   I({ id: 'bitter_water', name: 'bitter-water sickness', deadliness: 'serious', sevDay: 0.22, immDay: 0.15, recoverDay: 0.25, stages: [['pain', 'dizziness'], ['fever', 'vomiting', 'dizziness'], ['fever', 'vomiting', 'weakness', 'delirium']], waneDays: 90, spreads: ['water'] }),
   I({ id: 'marsh_fever', name: 'marsh fever', deadliness: 'serious', sevDay: 0.2, immDay: 0.14, recoverDay: 0.3, stages: [['fever'], ['fever', 'weakness', 'pain'], ['fever', 'weakness', 'delirium', 'vomiting']], waneDays: 60, spreads: ['bites'] }),
   I({ id: 'pox', name: 'the pox', deadliness: 'grave', sevDay: 0.25, immDay: 0.13, recoverDay: 0.2, stages: [['fever', 'pain'], ['fever', 'rash', 'weakness'], ['fever', 'rash', 'weakness', 'delirium']], waneDays: 36500, spreads: ['breath', 'touch'] }),
+  // Caught from animals (game/zoonoses.ts): a madness of the bite, a fever of rats, a fever of the herds.
+  I({ id: 'biting_madness', name: 'the biting madness', deadliness: 'deadly', sevDay: 0.1, immDay: 0.05, recoverDay: 0.15, stages: [['fever', 'pain'], ['fever', 'delirium', 'dizziness'], ['delirium', 'weakness', 'dizziness', 'fever']], waneDays: 720, spreads: ['bites'] }),
+  I({ id: 'rat_fever', name: 'rat fever', deadliness: 'serious', sevDay: 0.22, immDay: 0.16, recoverDay: 0.3, stages: [['fever', 'pain'], ['fever', 'pain', 'rash'], ['fever', 'weakness', 'vomiting', 'rash']], waneDays: 180, spreads: ['bites', 'food'] }),
+  I({ id: 'cattle_fever', name: 'herd fever', deadliness: 'serious', sevDay: 0.12, immDay: 0.08, recoverDay: 0.12, stages: [['fever', 'sleepiness'], ['fever', 'pain', 'weakness'], ['fever', 'pain', 'weakness', 'sleepiness']], waneDays: 365, spreads: ['food', 'touch'] }),
   I({ id: 'plague', name: 'the plague', deadliness: 'deadly', sevDay: 0.35, immDay: 0.12, recoverDay: 0.2, stages: [['fever', 'pain'], ['fever', 'weakness', 'vomiting', 'pain'], ['fever', 'weakness', 'delirium', 'cough', 'vomiting']], waneDays: 720, spreads: ['bites', 'breath'] }),
 ];
 export const ILLNESS_BY_ID = new Map(ILLNESSES.map((d) => [d.id, d]));

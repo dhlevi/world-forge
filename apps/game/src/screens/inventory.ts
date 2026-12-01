@@ -246,11 +246,14 @@ export class InventoryScreen extends Screen {
       if ((it.uses ?? 0) <= 0) delete it.foul;
       this.play.advance(10 + sips * 4);
     } else {
+      const foul = it.foul;
       const o = eatPortion(this.actor, this.inv, it);
       if (!o.ok) {
         this.state.message = o.text;
         return;
       }
+      // Raw meat of a beast that carried an illness (game/zoonoses.ts).
+      if (foul) this.play.session.zoonoses.eaten({ ...it, foul });
       msg = o.text;
       if (o.mood) this.mood(o.mood, 6);
       this.play.advance(o.seconds);
@@ -336,6 +339,8 @@ export class InventoryScreen extends Screen {
       this.state.message = 'You need a blade to butcher it.';
       return;
     }
+    // A carrier's blood on the hands; its meat carries it (game/zoonoses.ts).
+    this.play.session.zoonoses.butchered(it, res.items);
     if (r.from === 'inv') this.inv.drop(it.uid);
     else this.game.ground.take(r.x, r.y, r.uid);
     let dropped = 0;

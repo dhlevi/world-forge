@@ -72,6 +72,7 @@ import { Hidden } from './hidden';
 import { Residents } from './residents';
 import { Curses } from './curses';
 import { Epidemics } from './epidemics';
+import { Zoonoses } from './zoonoses';
 import { Illness } from '../actors/illness';
 import { WildGround } from './wildground';
 import { Dwellers } from './dwellers';
@@ -252,6 +253,8 @@ export class PlaySession {
   readonly wild = new WildGround(this);
   /** Illness among the people about and in the towns (game/epidemics.ts). */
   readonly epidemics = new Epidemics(this);
+  /** Illnesses caught from animals, and the marsh's insects (game/zoonoses.ts). */
+  readonly zoonoses = new Zoonoses(this);
   /** The people who live in the places below and about (game/dwellers.ts). */
   readonly dwellers = new Dwellers(this);
   /** The tongue the wanderer has chosen to speak with each person (game/conversation.ts, "Speak in…"; world/speech.ts), by their id. */
@@ -492,6 +495,7 @@ export class PlaySession {
     this.fauna = new Fauna(askA ? (x, y, t, w, z) => askA(x, y, t, w, z, this.curses.lifted.size ? this.curses.liftedRecord() : undefined) : () => Promise.resolve({ groups: [], radius: 0 }), this.people.tracks);
     this.fauna.personAt = (x, y) => !!this.people.at(x, y, null);
     this.fauna.onSee = (text) => game.say(text);
+    this.fauna.rabid = (a) => this.zoonoses.rabid(a);
     // The places below: who lives there now, and who has died (game/residents.ts).
     this.fauna.shape = (groups) => this.residents.shape(groups);
     this.fauna.onKilled = (id) => this.residents.killed(id);
@@ -503,7 +507,7 @@ export class PlaySession {
     game.animals = () => (this.state.mode === 'local' ? [...this.fauna.all()].map((a) => ({ x: a.x, y: a.y, alt: a.alt, perched: a.perched, facing: a.facing, species: a.s.id, moving: a.state === 'walk' || a.state === 'flee' || a.state === 'chase' || a.state === 'stalk' || a.state === 'drink', sleeping: a.state === 'sleep' })) : []);
     game.animalAt = (x, y) => {
       const a = this.state.mode === 'local' ? this.fauna.at(x, y) : null;
-      return a ? animalLines(a, game.time) : null;
+      return a ? animalLines(a, game.time, this.zoonoses.sign(a)) : null;
     };
     game.onBumpAnimal = (x, y, quiet) => {
       const a = this.state.mode === 'local' ? this.fauna.at(x, y) : null;
@@ -865,6 +869,7 @@ export class PlaySession {
     this.updateSites();
     this.curses.run();
     this.epidemics.run();
+    this.zoonoses.run();
     this.lookHere();
     this.ageFood(t);
     if (this.state.mode === 'local' && !this.travel.running) {

@@ -179,6 +179,8 @@ export class Fauna {
   noises: Noise[] = [];
   /** What is seen to happen (a fox catching a hen, a herd taking flight). */
   onSee: (text: string) => void = () => {};
+  /** A mad beast (game/zoonoses.ts, the biting madness): it sets on anyone near, without fear. */
+  rabid: (a: Animal) => boolean = () => false;
   /** Whether a person stands on a tile (the animals keep off them). */
   personAt: (x: number, y: number) => boolean = () => false;
   /** A beast has stepped onto a covered pit (world/traps.ts, game/trapping.ts). */
@@ -1012,6 +1014,12 @@ export class Fauna {
    */
   private decideAttack(a: Animal, g: FaunaView, who: Presence, d: number, before: number): boolean {
     const f = fightOf(a.s);
+    // Mad with the biting madness: it comes for whoever is near, whatever it is.
+    if (a.alt === 0 && g.z === this.lv && d <= 10 && this.rabid(a)) {
+      this.startFight(a, 'kill', g);
+      if (g.isVisible(a.x, a.y)) this.onSee(`The ${a.s.name} comes at you, foaming at the mouth!`);
+      return true;
+    }
     if (!f.attacks?.length || a.alt > 0 || g.z !== this.lv) return false;
     const roll = (hashString(`${a.id}#atk#${Math.floor(g.time / 600)}`) % 1000) / 1000;
     const hungry = g.time - a.ate > MEAL_H * 3600;
@@ -1125,7 +1133,7 @@ export function baneOf(s: Species, banes: readonly string[]): string | null {
   return s.monster?.weak.find((b) => banes.includes(b)) ?? null;
 }
 
-export function animalLines(a: Animal, now: number): string[] {
+export function animalLines(a: Animal, now: number, sign?: string | null): string[] {
   const s = a.s, n = a.g.members.length;
   const doing = a.state === 'sleep' ? 'asleep' : a.state === 'flee' ? (s.fly ? 'flying off' : 'running off') : a.state === 'eat' ? 'feeding on a kill'
     : a.state === 'stalk' ? 'stalking something' : a.state === 'chase' ? 'giving chase' : a.state === 'threaten' ? 'facing you, hackles up'
@@ -1134,6 +1142,8 @@ export function animalLines(a: Animal, now: number): string[] {
   const out = [`${/^[aeiou]/.test(s.name) ? 'An' : 'A'} ${s.name}, ${doing}.`];
   if (n > 1) out.push(`One of ${s.herd ? (s.fly ? 'a flock' : s.diet === 'predator' ? 'a pack' : 'a herd') : 'a group'} of ${n} ${s.plural}.`);
   if (s.home === 'kept') out.push('Someone\'s, by the look of it.');
+  // Sick (game/zoonoses.ts): it shows.
+  if (sign) out.push(sign);
   // Its wounds, as they can be seen.
   const h = a.health;
   if (h && h.d.wounds.length) {

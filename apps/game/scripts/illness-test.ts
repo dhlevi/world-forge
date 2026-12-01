@@ -23,6 +23,9 @@ import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
 import { Conversation } from '../src/game/conversation';
+import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
+import { carcassOf } from '../src/world/hunting';
+import type { Animal } from '../src/world/fauna';
 import { residentCard } from '../src/game/person-card';
 import type { Resident } from '../src/world/population';
 
@@ -260,6 +263,64 @@ console.log('\nthe people about');
   s.player!.need(Inventory).d.copper = 100;
   c.ask('heal');
   ok(!!ill.cases.find((x) => x.id === 'pox')?.known && /pox/.test(c.lines.map((l) => l.text).join(' ')), `and names what ails them: ${c.lines.map((l) => l.text).slice(-2).join(' / ')}`);
+  s.dispose();
+}
+
+console.log('\nfrom animals');
+{
+  const s = play(), z = s.zoonoses, ill = s.player!.get(Illness)!;
+  const fox = SPECIES_BY_ID.get('fox')!, rat = SPECIES_BY_ID.get('rat')!, cow = SPECIES_BY_ID.get('cattle')!, deer = SPECIES_BY_ID.get('red_deer')!;
+  ok(z.of(fox)?.z.illness === 'biting_madness' && z.of(rat)?.z.illness === 'rat_fever' && !z.of(deer), 'foxes may carry the biting madness, rats rat fever; deer nothing');
+  const count = (sp: typeof fox, n: number) => Array.from({ length: n }, (_, i) => z.carriesKey(sp, `k${i}`)).filter(Boolean).length;
+  const foxes = count(fox, 4000), rats = count(rat, 4000);
+  ok(foxes > 0 && rats > foxes * 2, `few foxes are mad (${foxes} in 4,000), more rats sick (${rats} in 4,000): the deadlier, the fewer`);
+  let key = '';
+  for (let i = 0; i < 20000 && !key; i++) if (z.carriesKey(fox, `f${i}`)) key = `f${i}`;
+  const mad = { id: key, s: fox } as unknown as Animal;
+  ok(z.rabid(mad) && /foams at the mouth/.test(z.sign(mad) ?? ''), `a mad fox shows it, and sets on anyone near: "${z.sign(mad)}"`);
+  ok(!z.rabid({ id: 'never-mad-xyz', s: deer } as unknown as Animal), 'a deer is never mad');
+  // Its bite.
+  let bit = false;
+  for (let i = 0; i < 40 && !bit; i++) {
+    z.bitten(mad);
+    bit = ill.cases.some((c) => c.id === 'biting_madness');
+  }
+  ok(bit, 'its wounding bite gives the biting madness, sooner or later');
+  // A sick cow's carcass, butchered, and its meat eaten raw.
+  let ck = '';
+  for (let i = 0; i < 20000 && !ck; i++) if (z.carriesKey(cow, `c${i}`)) ck = `c${i}`;
+  const carcass = z.markCarcass(carcassOf(cow), cow, ck);
+  ok(carcass.foul?.id === 'cattle_fever', 'a sick beast\'s carcass carries what it had');
+  const meat = [makeItem('raw_meat', { qty: 4 }), makeItem('hide', {})];
+  z.butchered(carcass, meat);
+  ok(meat[0].foul?.id === 'cattle_fever' && !meat[1].foul, 'and the meat cut from it carries it (not the hide)');
+  const ill2 = new Illness(Illness.fresh());
+  s.player!.add(ill2);
+  let ate = false;
+  for (let i = 0; i < 60 && !ate; i++) {
+    z.eaten(meat[0]);
+    ate = ill2.cases.some((c) => c.id === 'cattle_fever');
+  }
+  ok(ate, 'eaten raw, it gives herd fever, sooner or later');
+  s.dispose();
+}
+{
+  // Out at night in the marsh: the insects.
+  const s = play((c) => c.ground.fill(G('marsh')));
+  const ill = s.player!.get(Illness)!;
+  s.game.time = Math.ceil(s.game.time / 86400) * 86400 + 20 * 3600 + 60;
+  s.advance(1);
+  let caught = false;
+  for (let n = 0; n < 40 && !caught; n++) {
+    for (let h = 0; h < 8 && !caught; h++) {
+      s.game.time += 3600;
+      s.zoonoses.run();
+      caught = ill.cases.some((c) => c.id === 'marsh_fever');
+    }
+    s.game.time += 16 * 3600;
+    s.zoonoses.run();
+  }
+  ok(caught, 'nights out in the marsh give marsh fever, sooner or later');
   s.dispose();
 }
 
