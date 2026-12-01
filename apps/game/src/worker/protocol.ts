@@ -2,7 +2,7 @@
 import type { CultureSet } from '@worldforge/core/names/world-cultures';
 import type { RouteOptions } from '@worldforge/core/local/travel';
 import type { Roof } from '@worldforge/core/local/roofs';
-import type { ChunkLayer } from '@worldforge/core/local/chunk';
+import type { ChunkCurse, ChunkLayer } from '@worldforge/core/local/chunk';
 import type { WorldSettings } from '@worldforge/core/settings';
 
 export interface StartSite {
@@ -288,6 +288,8 @@ export interface ChunkData {
   roofs: Roof[];
   /** Floors above and below the ground, by level (core local/chunk.ts). */
   layers: ChunkLayer[];
+  /** Its part of a cursed land, and the land as it is without the curse (core local/chunk.ts; game/curses.ts). */
+  curse?: ChunkCurse;
   ms: number;
 }
 
@@ -310,6 +312,8 @@ export interface RouteStep {
   banditry?: number;
   /** Mountain off the ways (core local/travel.ts, `wildness`): 1 wild, 2 high. */
   wild?: number;
+  /** Its special ground (core gen/special.ts, `SP`): a glacier, a lava field, a canyon... */
+  special?: number;
 }
 
 /** What the travel map draws over the tiles: ways and places in an area. */
@@ -433,7 +437,7 @@ export type ToWorker =
   /** The residents about a tile at a time (game seconds), placed by their day plan (worker/people.ts). */
   | { type: 'people'; id: number; x: number; y: number; time: number; rise: number; set: number; ambush?: [number, number] }
   /** The animals about a tile in the week of a time (worker/fauna.ts). */
-  | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean; z?: number }
+  | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean; z?: number; lifted?: Record<string, number> }
   | { type: 'rooms'; id: number; x: number; y: number; z: number | null }
   | { type: 'lore'; id: number; kind: LoreKind; of: string; near?: { lon: number; lat: number } };
 

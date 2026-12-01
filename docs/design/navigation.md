@@ -409,6 +409,41 @@ mountain ground is **wild**: above 1,800 m, or in alpine country (scree, rock an
   turning back to find another way; a fumble is a fall on the scree (1.5 to 4.5 m) or, high up,
   through the snow onto the rocks (3 to 9 m), halved with a rope.
 
+## Special ground
+
+**Done (1 December 2026; backlog R1, local-map version 15).** The world's special ground (core
+`gen/special.ts`: volcanic country, glaciers, mushroom forests, canyons and cliffs) is laid on the
+local map (`core local/chunk.ts`, `specialCover`). Each tile takes its special ground from the same
+world cell as its biome, so it meets the ordinary land in the same ragged edge as one biome meets
+another.
+
+- **Ash lands:** grey ash underfoot, dead trees, a little scrub and stones.
+- **Lava fields:** black lava rock, with ribbons of **molten lava** that cannot be walked and light
+  the land about them, and a **thin crust** beside them that can be crossed but may break
+  underfoot (a burnt foot, 7 in 100 steps). Bridges of cooled crust cross the ribbons, so that no
+  part of a field is walled in.
+- **Volcanic ground:** dark volcanic earth under the biome's own plants, and more boulders.
+- **Hot springs:** pale sinter with steaming pools of hot water, fumaroles crusted with sulphur, and
+  **geysers**. A geyser erupts for two minutes every forty to eighty minutes, each to its own time;
+  anyone beside it then is scalded, and an eruption in sight is told.
+- **Glaciers:** bare ice with snow lying in patches, and **crevasses** in lines across the ice:
+  open where the ice is bare, **hidden** under the snow. A step onto a hidden crevasse may break
+  through (35 in 100): a good Survival check throws the wanderer back to safety; otherwise a fall
+  of 3 to 9 m (halved with a rope) and a Climbing check to get out, slow if it fails. Either way
+  the crevasse is open from then on.
+- **Mushroom forests:** pale mycelium underfoot, giant mushrooms in place of most trees, and
+  **glowing fungus** that gives a little light at night.
+- **Canyons and cliffs:** the land's terraces (see *Local relief* below) all along them and three
+  times as tall, with rock faces of banded red sandstone in a canyon (bare rock along cliffs): the
+  canyon floor follows its river, and its walls are climbed as any rock face is.
+- **What it is like** is told on first coming onto each kind of ground (at most once in six
+  hours).
+- **On the travel map:** special ground is slower to cross off the ways (lava fields and canyons
+  by half again, glaciers by half, ash and cliffs by a third, hot springs and mushroom forests by a
+  fifth), and a wild step on a glacier falls into a crevasse rather than down the scree.
+
+`apps/game/scripts/land-test.ts` checks each kind on a real world, and the hazards in play.
+
 ## The rest of the world
 
 **Decided.** While the player travels, the world moves on in summary rather than in detail:
@@ -567,6 +602,21 @@ not fit it.
    free floor went from 77 to 80 in a hundred, the tiles squeezed between furniture or walls on
    both sides from 30 to 25 in a hundred, and the rooms that could not be reached from 31 in 9,200
    to none.)*
+   *(Homes on the tiles, 1 December 2026; backlog B1, local-map version 14: a cottage, farmhouse,
+   town house, cabin or hut with no more than 110 tiles of floor is no longer squeezed from the
+   atlas's plan but planned on the tiles themselves (`packages/core/src/local/home-layout.ts`).
+   The front faces the nearest street, with the door in the middle of that side and windows beside
+   it. A house of a single room keeps one room; a deeper house has its main room at the front,
+   cut at a half to three fifths of its depth, and one or two rooms behind it (a bedroom, a
+   kitchen, a pantry or a store, by the kind of house and whether it has an upper floor); a
+   shallow, wide house sets its rooms side by side. Every room is a rectangle, so the walls
+   between rooms run straight from wall to wall and leave no lone blocks. Upper floors are one or
+   two bedrooms, attics hold straw beds among crates, and cellars hold the stores. Each room is
+   furnished for its use. In every building, a bed is now at most two tiles, one tile wide (a
+   double bed included), with its head against a wall; no bed stands beside or end to end with
+   another, since beds drawn together join into one; beds count against the share of a room that
+   furniture may cover. A chair or stool is placed only beside a table, and a bench beside a table
+   or against a wall; a seat with neither is left out.)*
 10. **Stairs and floors above and below the ground** (local-map version 6). *(Built: every
     building's cellar, upper storeys and attic, on the same tiles one level up or down, as
     Dwarf Fortress's z-levels. A chunk keeps them as layers by level, which caves, dungeons and

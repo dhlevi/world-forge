@@ -13,7 +13,7 @@
  * Reading teaches a little.
  */
 import { CULTURES } from '@worldforge/core/names/cultures';
-import { translateText, joinTokens } from '@worldforge/core/lang/translate';
+import { translateText, joinTokens, PROPER } from '@worldforge/core/lang/translate';
 import { scriptOf, textSvg } from '@worldforge/core/lang/script';
 import type { Skills } from '../actors/components';
 import { hashString } from '@worldforge/core/gen/rng';
@@ -42,11 +42,11 @@ export interface Written {
 }
 
 /** Writing in a people's language (an index into CULTURES), and what the wanderer makes of it. */
-export function written(text: string, culture: number | null | undefined, sk: Skills | undefined, o: { size?: number; maxWidth?: number } = {}): Written {
+export function written(text: string, culture: number | null | undefined, sk: Skills | undefined, o: { size?: number; maxWidth?: number; names?: readonly string[] } = {}): Written {
   const c = culture ?? null, L = c !== null ? CULTURES[c]?.language : null;
   const literate = !!sk?.literate();
   if (!L || c === null) return { tongue: null, said: text, svg: '', level: literate ? 100 : 0, reading: literate ? 'all' : 'none', read: literate ? text : null, understood: literate ? 1 : 0 };
-  const tokens = translateText(L, text);
+  const tokens = translateText(L, markNames(text, o.names));
   const said = joinTokens(tokens);
   const svg = textSvg(scriptOf(L), said, { size: o.size ?? 22, maxWidth: o.maxWidth ?? 520 });
   const lang = sk?.d.languages[String(c)];
@@ -58,6 +58,19 @@ export function written(text: string, culture: number | null | undefined, sk: Sk
   const known = reading === 'letters' ? lang?.speak ?? 0 : Math.max(level, lang?.speak ?? 0);
   const mixed = mixedWords(tokens, c, known);
   return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read: mixed.text, understood: mixed.share };
+}
+
+/**
+ * People's and places' names in a text marked as names (core lang/translate.ts, `PROPER`), so that
+ * they are written as they are and not taken for words: "Wa", "Black Hawk", "Rose" (from play,
+ * 1 December 2026: names on the boards went missing or were translated).
+ */
+export function markNames(text: string, names: readonly string[] | undefined): string {
+  const list = [...new Set((names ?? []).map((n) => n.trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
+  if (!list.length) return text;
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(?<![\\p{L}\u2039])(${list.map(esc).join('|')})(?![\\p{L}\u203A])`, 'gu');
+  return text.replace(re, (m) => PROPER(m));
 }
 
 /**

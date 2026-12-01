@@ -19,6 +19,11 @@ export function forage(c: CampCtx, camp: CampData): Result {
   const s = c.actor.get(Skills);
   const skill = (s?.effective('herbalism') ?? 0) > (s?.effective('survival') ?? 0) ? 'herbalism' : 'survival';
   const season = c.season();
+  const blighted = c.noForage?.(camp.x, camp.y);
+  if (blighted) {
+    pass(c, 3600);
+    return done(c, false, blighted);
+  }
   const r = check(c.actor, skill, { difficulty: DC.easy + (season === 'winter' ? 20 : 0), now: c.game.time + 3600 });
   pass(c, 3600);
   const base = ({ fine: 5, success: 3, near: 2, fail: 1, fumble: 0 } as Record<Grade, number>)[r.grade];

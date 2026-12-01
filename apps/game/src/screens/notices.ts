@@ -20,7 +20,19 @@ import type { PlayScreen } from './play';
 import NoticesView from './views/NoticesView.vue';
 
 /** Anything pinned to the board: a notice of work, or the town's gossip. */
-export type Note = { id: string; title: string; text: string };
+export type Note = { id: string; title: string; text: string; names?: string[]; roles?: Quest['roles'] };
+
+/** The names in a notice (its people and places), written as names (game/writing.ts, markNames). */
+function namesIn(q: Note): string[] {
+  if (q.names) return q.names;
+  const out: string[] = [];
+  for (const r of Object.values(q.roles ?? {})) {
+    if (!r) continue;
+    if (r.given) out.push(r.given);
+    if (r.siteName) out.push(r.siteName);
+  }
+  return out;
+}
 
 export class NoticesScreen extends Screen {
   readonly view = NoticesView;
@@ -64,7 +76,8 @@ export class NoticesScreen extends Screen {
   writing(q: Note): { text: Written; title: Written } {
     let w = this.cache.get(q.id);
     if (!w) {
-      w = { text: written(q.text, this.site.cultureIndex, this.skills), title: written(q.title, this.site.cultureIndex, this.skills, { size: 26 }) };
+      const names = namesIn(q);
+      w = { text: written(q.text, this.site.cultureIndex, this.skills, { names }), title: written(q.title, this.site.cultureIndex, this.skills, { size: 26, names }) };
       this.cache.set(q.id, w);
     }
     return w;

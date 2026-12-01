@@ -16,12 +16,16 @@ import { TownManager, type TownWorld } from '../towns/manager';
 import { buildingView } from '../interiors/building';
 import type { Settlement, RoadFeature } from '../gen/settlements';
 import { Biome } from '../gen/biomes';
+import { SP } from '../gen/special';
+import { distKm } from '../gen/grid';
+import { curseOfHeart } from '../nature/curses';
 import { hash32, hashString } from '../gen/rng';
 import { G, O, OBJECT_TILES, GROUND_TILES, objectId } from './tiles';
 import { DMath } from '../dmath';
 import { widenTrunks } from './trees';
 import { roofKind, type Roof } from './roofs';
 import { layInterior, type PlanOpening, type PlanPiece } from './interior';
+import { planHome } from './home-layout';
 import { deepSite } from '../lairs/deep-site';
 import { planCave, planDungeon, planGrove, planPass, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
@@ -30,7 +34,7 @@ import { dungeonSiteOf } from '../dungeons/core';
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 13;
+export const LOCAL_MAP_VERSION = 15;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;
@@ -72,8 +76,47 @@ export interface Chunk {
    * is nothing at that level (open air above the ground, solid earth below it).
    */
   layers: ChunkLayer[];
+  /** Where the chunk lies in a cursed land (backlog R2): its tiles' curse, and the land as it is without it. */
+  curse?: ChunkCurse;
   /** Milliseconds it took. */
   ms: number;
+}
+
+/**
+ * A chunk's part of a cursed land (gen/special.ts, `SP.cursed`; backlog R2). The tiles are laid as
+ * the curse has made them (blighted ground, dead and gallows trees, black water); the land as it
+ * was is kept beside them, for when the curse is lifted and the land heals (the game heals it from
+ * the heart outward over some weeks, a tile at a time, by `km` and each tile's `mask`).
+ */
+export interface ChunkCurse {
+  /** The heart's index in the world's cursed lands (`raster.curses`). */
+  heart: number;
+  /** The kind of curse (nature/curses.ts, `CURSE_TYPES`). */
+  type: string;
+  /** The cursed land's name (in English), and the heart's. */
+  region: string;
+  heartName: string;
+  /** How far the chunk's middle lies from the heart (km). */
+  km: number;
+  /** Each tile: 0 where not cursed; else 1 to 255, a patchy offset in the healing about `km`. */
+  mask: Uint8Array;
+  /** The ground and objects as they are without the curse. */
+  ground: Uint8Array;
+  object: Uint8Array;
+}
+
+/** How fast a lifted curse's land heals (km a day, from the heart outward): a land of 120 km heals in about six weeks. */
+export const CURSE_HEAL_KM_PER_DAY = 3;
+/** How far the healing front has come (km from the heart) a time after the curse was lifted (game seconds; negative: not lifted). */
+export function curseHealedKm(liftedAt: number | undefined, now: number): number {
+  return liftedAt === undefined ? -1 : Math.max(0, ((now - liftedAt) / 86400) * CURSE_HEAL_KM_PER_DAY);
+}
+/** How far (km) a tile's healing may come before or after the healing front at its chunk's distance. */
+export const CURSE_RAGGED_KM = 3;
+/** Whether a cursed tile has healed, the healing front having reached `healedKm` from the heart. */
+export function curseHealed(c: ChunkCurse, k: number, healedKm: number): boolean {
+  const m = c.mask[k];
+  return m > 0 && healedKm >= 0 && healedKm >= c.km + ((m - 128) / 127) * CURSE_RAGGED_KM;
 }
 
 export interface ChunkLayer {
@@ -170,6 +213,42 @@ const COVER: Record<number, Cover> = {
   [Biome.Riparian]: { ground: 'grass_lush', under: 'forest_floor', trees: [['tree_broadleaf', 0.7], ['tree_birch', 0.3]], dense: 0.15, open: 0.01, wooded: 0.4, small: [['reeds', 0.03], ['tall_grass', 0.06], ['flowers', 0.03]] },
   [Biome.SaltFlat]: { ground: 'salt', trees: [], dense: 0, open: 0, wooded: 0, small: [['stones', 0.003]] },
 };
+
+/** Grounds that turn to dark volcanic earth on volcanic ground. */
+const SOFT_GROUND = new Set(['grass', 'grass_lush', 'grass_dry', 'dirt', 'dry_earth', 'tundra']);
+
+/**
+ * The cover of special ground (gen/special.ts; backlog R1, local-map version 15), over the biome's:
+ * ash lands grey and dead, lava fields bare black rock, volcanic ground dark and fertile, hot
+ * springs among pale sinter with geysers and fumaroles, glaciers bare ice and snow, mushroom
+ * forests of giant mushrooms on pale mycelium. Canyons and cliffs keep the biome's cover (their
+ * rock faces come with the relief); a cursed land is laid as the land was, then blighted.
+ */
+function specialCover(sp: number, base: Cover): Cover {
+  switch (sp) {
+    case SP.ash:
+      return { ground: 'ash', trees: [['tree_dead', 1]], dense: 0.06, open: 0.004, wooded: Math.min(0.3, base.wooded), small: [['scrub', 0.02], ['stones', 0.03], ['boulder', 0.003]] };
+    case SP.lava:
+      return { ground: 'lava_rock', trees: [], dense: 0, open: 0, wooded: 0, small: [['stones', 0.04], ['boulder', 0.012], ['fumarole', 0.002]] };
+    case SP.volcanic:
+      return { ...base, ground: SOFT_GROUND.has(base.ground) ? 'volcanic_soil' : base.ground, small: [...base.small, ['boulder', 0.006]] };
+    case SP.geothermal:
+      return { ground: 'sinter', trees: base.trees.length ? [['tree_dead', 1]] : [], dense: 0.02, open: 0.002, wooded: 0.05, small: [['fumarole', 0.006], ['geyser', 0.0012], ['stones', 0.02]] };
+    case SP.glacier:
+      return { ground: 'ice', trees: [], dense: 0, open: 0, wooded: 0, small: [] };
+    case SP.fungal:
+      return { ground: 'mycelium', under: 'mycelium', trees: [['mushroom_giant', 0.75], ['tree_broadleaf', 0.25]], dense: 0.3, open: 0.02, wooded: 0.7, small: [['glowcap', 0.03], ['mushrooms', 0.1], ['ferns', 0.03]] };
+    default:
+      return base;
+  }
+}
+
+/** Living trees, which a curse kills (the dead stand, some as gallows trees). */
+const LIVING_TREES = new Set(['tree_broadleaf', 'tree_conifer', 'tree_palm', 'tree_jungle', 'tree_mangrove', 'tree_birch', 'great_trunk']);
+/** Green growth, which a curse turns to dead thorns or nothing. */
+const GREEN = new Set(['bush', 'ferns', 'flowers', 'tall_grass', 'vines', 'hedge']);
+/** Green ground, which a curse greys. */
+const GREEN_GROUND = new Set(['grass', 'grass_lush', 'grass_dry', 'forest_floor', 'needle_floor', 'moss', 'jungle_floor', 'tundra', 'lawn', 'dirt']);
 
 /**
  * How rugged each biome's land is (0 to 1): how much local relief (scarps, outcrops, banks) it
@@ -610,8 +689,27 @@ export class LocalWorld {
       return false;
     };
 
-    /** Lays out one floor of the plan on its shell (local/interior.ts). */
-    const layFloor = (f: typeof fl, shell: Uint8Array, whoF: Uint8Array, roomF: Int16Array, upper: boolean) => {
+    /**
+     * Lays out one floor of the plan on its shell (local/interior.ts). A home (a cottage, a town
+     * house...) is planned on the tiles themselves (local/home-layout.ts): its rooms, doors and
+     * furniture; then its names are the floor's own (`names`).
+     */
+    const groundLevel = d.floors[d.ground].level;
+    const upstairs = d.floors.some((x) => x.level > groundLevel && !/attic|garret|loft/i.test(x.name));
+    const layFloor = (f: typeof fl, shell: Uint8Array, whoF: Uint8Array, roomF: Int16Array, upper: boolean): ReturnType<typeof layInterior> & { names?: string[] } => {
+      const home = planHome({
+        w, h, kind: shell, label: d.label, upstairs, seed: hashString(`${d.id}#home#${f.level}`), streetD2,
+        floor: !upper ? 'ground' : f.level < groundLevel ? 'cellar' : /attic|garret|loft/i.test(f.name) ? 'attic' : 'upper',
+      });
+      if (home) {
+        const out = layInterior({
+          w, h, kind: shell, who: whoF, room: home.room, openings: home.openings, pieces: home.pieces, stairs: [], pinned: stairsOf(f.level), upper,
+          streetD2, blocked: upper ? undefined : blocked,
+          idOf: (name) => objectId(name) ?? 0,
+          passable: (id) => OBJECT_TILES[id].pass,
+        });
+        return { ...out, names: home.names };
+      }
       const inside = (i: number, j: number) => i >= 0 && j >= 0 && i < d.nx && j < d.ny && (upper ? f.room[j * d.nx + i] >= 0 : d.mask[j * d.nx + i] === 1);
       const openings: PlanOpening[] = [];
       for (const op of f.openings) {
@@ -651,7 +749,7 @@ export class LocalWorld {
     room.set(laid.room);
 
     const title = d.title ? `${d.title} (${d.label.toLowerCase()})` : cap(d.label);
-    const areas = fl.rooms.map((r) => `${title}: ${r.name.toLowerCase()}`);
+    const areas = laid.names ? laid.names.map((n) => `${title}: ${n}`) : fl.rooms.map((r) => `${title}: ${r.name.toLowerCase()}`);
     areas.push(title);
 
     // The floors above and below (cellars, upper storeys, the attic), each on its own shell: the
@@ -693,7 +791,7 @@ export class LocalWorld {
         const label = `${title}, ${f.name.toLowerCase()}`;
         floors.push({
           l: f.level - d.floors[d.ground].level, kind: out.kind, obj: out.obj, room: out.room,
-          floor: G(SURFACE[f.surface] ?? 'floor_boards'), areas: [...f.rooms.map((r) => `${label}: ${r.name.toLowerCase()}`), label],
+          floor: G(SURFACE[f.surface] ?? 'floor_boards'), areas: [...(out.names ?? f.rooms.map((r) => r.name.toLowerCase())).map((n) => `${label}: ${n}`), label],
         });
       }
     }
@@ -945,7 +1043,7 @@ export class LocalWorld {
     // (render/tiles.ts blends the four nearest cells' colours); here each tile takes one of the
     // four, in proportion to its share, in patches (value noise), along a wandering line.
     const { W, H } = raster;
-    const biomeAt = (tx: number, ty: number, lon: number, lat: number) => {
+    const cellAt = (tx: number, ty: number, lon: number, lat: number) => {
       const jx = (vnoise(seed, tx, ty, 2048, 1) - 0.5) * 0.5, jy = (vnoise(seed, tx, ty, 2048, 3) - 0.5) * 0.5;
       const fx = ((lon + 180) / 360) * W - 0.5 + jx, fy = Math.min(H - 1.001, Math.max(0, ((90 - lat) / 180) * H - 0.5 + jy));
       const i0 = Math.floor(fx), j0 = Math.floor(fy), ax = fx - i0, ay = fy - j0;
@@ -953,12 +1051,21 @@ export class LocalWorld {
       // A patchy, roughly even draw in [0, 1).
       const v = Math.min(0.9999, Math.max(0, (0.7 * vnoise(seed, tx, ty, 56, 2) + 0.3 * vnoise(seed, tx, ty, 13, 4) - 0.5) * 1.7 + 0.5));
       let acc = (1 - ax) * (1 - ay);
-      if (v < acc) return raster.biome[ja + ia];
+      if (v < acc) return ja + ia;
       acc += ax * (1 - ay);
-      if (v < acc) return raster.biome[ja + ib];
+      if (v < acc) return ja + ib;
       acc += (1 - ax) * ay;
-      if (v < acc) return raster.biome[jb + ia];
-      return raster.biome[jb + ib];
+      if (v < acc) return jb + ia;
+      return jb + ib;
+    };
+    /** How much of a kind of special ground there is about a point (0 to 1), blended over the cells as the relief is. */
+    const specialW = (lon: number, lat: number, sp: number) => {
+      if (!raster.special) return 0;
+      const fx = ((lon + 180) / 360) * W - 0.5, fy = Math.min(H - 1.001, Math.max(0, ((90 - lat) / 180) * H - 0.5));
+      const i0 = Math.floor(fx), j0 = Math.floor(fy), ax = fx - i0, ay = fy - j0;
+      const ia = ((i0 % W) + W) % W, ib = (ia + 1) % W, ja = j0 * W, jb = Math.min(H - 1, j0 + 1) * W;
+      const r = (c: number) => (raster.special[c] === sp ? 1 : 0);
+      return (r(ja + ia) * (1 - ax) + r(ja + ib) * ax) * (1 - ay) + (r(jb + ia) * (1 - ax) + r(jb + ib) * ax) * ay;
     };
 
     // How rugged the land is, blended smoothly over the world's cells (unlike the biome, which
@@ -973,6 +1080,8 @@ export class LocalWorld {
 
     const covers: Cover[] = new Array(N);
     const biomes = new Uint8Array(N);
+    /** Each tile's special ground (gen/special.ts, `SP`), from the same cell as its biome. */
+    const spc = new Uint8Array(N);
     const forest = new Float64Array(N);
     for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
       const k = y * CHUNK + x, kp = (y + PAD) * P + x + PAD;
@@ -989,9 +1098,12 @@ export class LocalWorld {
         continue;
       }
       const ll = this.tileLL(tx, ty);
-      const b = biomeAt(tx, ty, ll[0], ll[1]);
+      const cell = cellAt(tx, ty, ll[0], ll[1]);
+      const b = raster.biome[cell];
       biomes[k] = b;
-      const cv = COVER[b] ?? COVER[Biome.Grassland];
+      const sp = raster.special?.[cell] ?? 0;
+      spc[k] = sp;
+      const cv = specialCover(sp, COVER[b] ?? COVER[Biome.Grassland]);
       covers[k] = cv;
       // Slope from the neighbouring heights (m per m).
       const gx = (hP[kp + 1] - hP[kp - 1]) / (2 * TILE_M), gy = (hP[kp + P] - hP[kp - P]) / (2 * TILE_M);
@@ -1010,6 +1122,14 @@ export class LocalWorld {
       if (hh < 1.6 && gname !== 'water_shallow' && b !== Biome.Wetland && b !== Biome.Mangrove && shoreDist(x + PAD, y + PAD) <= 3) gname = b === Biome.IceSheet ? 'snow' : 'sand';
       else if (bank[kp] < 1.5 && half[kp] > 0) gname = COLD.has(b) ? 'gravel' : 'mud';
       else if (bank[kp] < 5 && half[kp] > 0 && !COLD.has(b) && gname === 'grass') gname = 'grass_lush';
+      // Special ground (backlog R1): ribbons of molten lava through a fresh lava field, a thin crust
+      // beside them; hot springs among the sinter; snow lying in patches on a glacier's ice.
+      if (sp === SP.lava && gname === 'lava_rock') {
+        const rid = Math.abs(vnoise(seed, tx, ty, 40, 64) - 0.5);
+        // Bridges of cooled crust across the molten ribbons, so that no field is walled in by them.
+        gname = rid < 0.012 && vnoise(seed, tx, ty, 25, 66) > 0.3 ? 'lava' : rid < 0.03 ? 'lava_crust' : 'lava_rock';
+      } else if (sp === SP.geothermal && gname === 'sinter' && vnoise(seed, tx, ty, 14, 65) > 0.78) gname = 'hot_spring';
+      else if (sp === SP.glacier && (gname === 'ice' || gname === 'rock' || gname === 'snow')) gname = slope > 0.8 ? 'rock' : vnoise(seed, tx, ty, 30, 63) > 0.55 ? 'snow' : 'ice';
       ground[k] = G(gname);
     }
 
@@ -1379,9 +1499,11 @@ export class LocalWorld {
       if (isWaterTile(k)) continue;
       const tx = tx0 + x, ty = ty0 + y, kp = (y + PAD) * P + x + PAD;
       const ll = this.tileLL(tx, ty);
-      const rug = ruggedAt(ll[0], ll[1]);
+      // Canyons and cliffs (backlog R1): rock faces all along them, the relief three times as tall.
+      const cw = specialW(ll[0], ll[1], SP.canyon), kw = specialW(ll[0], ll[1], SP.cliff), sw = Math.max(cw, kw);
+      const rug = Math.max(ruggedAt(ll[0], ll[1]), sw);
       if (!rug) continue;
-      const patch = smooth(0.42, 0.62, vnoise(seed, tx, ty, 180, 51));
+      const patch = Math.max(smooth(0.42, 0.62, vnoise(seed, tx, ty, 180, 51)), sw);
       if (!patch) continue;
       const px = (tx + 0.5) * TILE_M, py = -(ty + 0.5) * TILE_M;
       let town = 1;
@@ -1401,13 +1523,13 @@ export class LocalWorld {
       const sharp = smooth(0.25, 0.55, amp);
       const stepH = 6, w = 0.5 - 0.46 * sharp;
       const cliffs = sharp > 0.85;
-      const height = 26 * amp * (0.6 * vnoise(seed, tx, ty, 48, 52) + 0.4 * vnoise(seed, tx, ty, 17, 53));
+      const height = 26 * amp * (1 + 2 * sw) * (0.6 * vnoise(seed, tx, ty, 48, 52) + 0.4 * vnoise(seed, tx, ty, 17, 53));
       const t = height / stepH, f = t - Math.floor(t);
       const road = built[k] && /^(road|track|path)$/.test(GROUND_TILES[ground[k]].name);
       const relief = road ? height : (Math.floor(t) + smooth(0.5 - w, 0.5 + w, f)) * stepH;
       elev[k] = Math.round(hP[kp] + relief);
       // A rock face, bare (no trees or plants grow on it).
-      if (cliffs && !built[k] && Math.abs(f - 0.5) < w) ground[k] = G(biomes[k] === Biome.Alpine || biomes[k] === Biome.MontaneForest ? 'rock' : 'scree');
+      if (cliffs && !built[k] && Math.abs(f - 0.5) < w) ground[k] = G(cw > 0.3 ? 'sandstone' : biomes[k] === Biome.Alpine || biomes[k] === Biome.MontaneForest || kw > 0.3 ? 'rock' : 'scree');
     }
     // Every building stands on one level floor: the ground's height at its middle.
     for (const br of brs) {
@@ -1438,6 +1560,11 @@ export class LocalWorld {
       const gd = GROUND_TILES[ground[k]];
       if (!cv || gd.water) continue;
       const tx = tx0 + x, ty = ty0 + y;
+      // A glacier's crevasses, in lines across it: open on bare ice, hidden under lying snow.
+      if (spc[k] === SP.glacier) {
+        if ((gd.name === 'ice' || gd.name === 'snow') && Math.abs(vnoise(seed, tx, ty, 24, 61) - 0.5) < 0.02 && vnoise(seed, tx, ty, 90, 62) > 0.4) object[k] = O(gd.name === 'snow' ? 'snow_bridge' : 'crevasse');
+        continue;
+      }
       const px = (tx + 0.5) * TILE_M, py = -(ty + 0.5) * TILE_M;
       // Cleared land round settlements.
       let near = 1;
@@ -1486,6 +1613,42 @@ export class LocalWorld {
 
     // Old trees of the broad kinds with room about them get trunks two tiles across (version 4).
     widenTrunks(object, CHUNK, tx0, ty0, O, (id) => OBJECT_TILES[id].name, (k) => !built[k] && !step[k] && !GROUND_TILES[ground[k]].water && GROUND_TILES[ground[k]].pass && (object[k] === 0 || OBJECT_TILES[object[k]].pass));
+
+    // ---- A cursed land (backlog R2): the land laid as it was, kept, then blighted by its curse.
+    let curse: ChunkCurse | undefined;
+    if (raster.curses?.length && spc.some((v, k) => v === SP.cursed && !built[k])) {
+      const [lonC, latC] = this.tileLL(tx0 + CHUNK / 2, ty0 + CHUNK / 2);
+      let hi = 0, km = Infinity;
+      raster.curses.forEach((h, i) => {
+        const d = distKm(lonC, latC, h.lon, h.lat);
+        if (d < km) {
+          km = d;
+          hi = i;
+        }
+      });
+      const heart = raster.curses[hi], type = curseOfHeart(heart).id;
+      const mask = new Uint8Array(N), natG = ground.slice(), natO = object.slice();
+      const g = (n: string) => G(n), o = (n: string) => O(n);
+      for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
+        const k = y * CHUNK + x;
+        if (spc[k] !== SP.cursed || built[k]) continue;
+        const tx = tx0 + x, ty = ty0 + y;
+        mask[k] = 1 + Math.floor(vnoise(seed, tx, ty, 64, 70) * 254.99);
+        const gn = GROUND_TILES[ground[k]].name, on = OBJECT_TILES[object[k]].name;
+        const r = rnd01(seed, tx, ty, 71);
+        if (gn === 'water_shallow' || gn === 'marsh') ground[k] = g(heart.mire || gn === 'water_shallow' ? (gn === 'marsh' && r < 0.5 ? 'mud' : 'black_water') : 'blighted');
+        else if (GREEN_GROUND.has(gn)) ground[k] = g(vnoise(seed, tx, ty, 12, 72) > 0.3 ? 'blighted' : 'dirt');
+        if (LIVING_TREES.has(on)) object[k] = o(r < 0.25 ? 'gallows_tree' : 'tree_dead');
+        else if (GREEN.has(on)) object[k] = r < 0.5 ? o('dead_bush') : 0;
+        else if (on === 'none' && GROUND_TILES[ground[k]].pass && !GROUND_TILES[ground[k]].water) {
+          // The curse's own marks on the land: open graves and bones where the dead walk, standing
+          // stones carved with what no one remembers carving where the whispering is.
+          if (type === 'restless-dead') object[k] = r < 0.003 ? o('grave') : r < 0.006 ? o('bones') : 0;
+          else if (type === 'madness' && r < 0.0012) object[k] = o('menhir');
+        }
+      }
+      curse = { heart: hi, type, region: heart.regionEn, heartName: heart.en, km: Math.round(km * 10) / 10, mask, ground: natG, object: natO };
+    }
 
     // ---- The floors above and below the ground, level by level, as the ground floors were laid:
     // interiors first (an older building keeps its rooms where two meet), then walls, then
@@ -1559,7 +1722,7 @@ export class LocalWorld {
     const layers = [...byZ.values()].sort((a, b) => a.z - b.z);
 
     const roofs = [...brs.map((br) => br.roof), ...unders.map((u) => u.roof)].filter((r): r is Roof => !!r && r.x0 < tx0 + CHUNK && r.y0 < ty0 + CHUNK && r.x0 + r.w > tx0 && r.y0 + r.h > ty0);
-    return { cx, cy, ground, object, area, areas, elev, sites, roofs, layers, ms: performance.now() - t0 };
+    return { cx, cy, ground, object, area, areas, elev, sites, roofs, layers, ...(curse ? { curse } : {}), ms: performance.now() - t0 };
   }
 
   /**

@@ -82,7 +82,7 @@ export interface SaveFile {
    * The people of the bubble as they stand toward the wanderer, and the tracks about (world/
    * opinions.ts, world/senses.ts); none in games saved before people.
    */
-  people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; dead?: string[]; law?: LawData; quests?: QuestsData; events?: EventsData; whereabouts?: Known[]; below?: BelowData; sites?: SitesData; tongues?: Record<string, number> };
+  people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; dead?: string[]; law?: LawData; quests?: QuestsData; events?: EventsData; whereabouts?: Known[]; below?: BelowData; sites?: SitesData; curses?: [number, number][]; tongues?: Record<string, number> };
   /** The player's character (actors/actor.ts); none in games saved before characters. */
   character?: ActorData;
   /**

@@ -5,6 +5,7 @@
  * npx tsx apps/game/scripts/interior-test.ts (exits non-zero on a failure).
  */
 import { OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { planHome, type HomeFloor } from '@worldforge/core/local/home-layout';
 import { layInterior, T_DOOR, T_DOORWAY, T_FLOOR, T_WALL, type InteriorInput, type InteriorOutput, type PlanPiece } from '@worldforge/core/local/interior';
 
 let failures = 0;
@@ -215,6 +216,75 @@ const furnish = (room: number, x: number, y: number): PlanPiece[] => [
   small.pieces.push(...furnish(0, 1.5, 1.5));
   const so = layInterior(small), sc = check(small, so);
   ok(sc.covered <= Math.ceil(sc.floor * 0.3), `a small room is furnished sparely (${sc.covered} of ${sc.floor} tiles)`);
+}
+
+// ---- Homes planned on the tiles (core local/home-layout.ts; from play, 1 December 2026) ----------------
+// Beds of at most two tiles, never against another bed; chairs at a table; straight inner walls with
+// no lone blocks; every room reached; the same plan for the same seed.
+{
+  const id = (n: string) => objectId(n) ?? 0;
+  const BEDS = new Set([id('bed'), id('straw')]), SEATS = new Set([id('chair'), id('stool')]), BENCH = id('bench');
+  const TABLE = new Set([id('table'), id('trestle'), id('desk'), id('workbench'), id('counter')]);
+  /** A shell of `w` × `h` (walls included); `notch` cuts a corner away for an L-shaped house. */
+  const shell = (w: number, h: number, notch: number) => {
+    const inp = house(w, h, null);
+    const W = inp.w;
+    if (notch) for (let y = 1; y <= h; y++) for (let x = 1; x <= w; x++) {
+      const k = y * W + x;
+      if (x > w - notch && y <= notch) { inp.kind[k] = 0; inp.who[k] = 0; inp.room[k] = -1; }
+      else if ((x === w - notch && y <= notch) || (y === notch + 1 && x >= w - notch)) { inp.kind[k] = T_WALL; inp.room[k] = -1; }
+    }
+    return inp;
+  };
+  const LABELS = ['Cottage', 'Farmhouse', 'Town house', 'Cabin', "Miner's hut"];
+  const FLOORS: HomeFloor[] = ['ground', 'upper', 'attic', 'cellar'];
+  let homes = 0, bigBeds = 0, bedsTouch = 0, loose = 0, lone = 0, unreached = 0, stuck = 0, same = 0, named = 0;
+  for (let i = 0; i < 160; i++) {
+    const w = 6 + (i % 7), h = 5 + ((i * 3) % 7), notch = i % 5 === 4 && w >= 9 && h >= 8 ? 3 : 0;
+    const floor = FLOORS[i % 4];
+    const inp = shell(w, h, notch);
+    const home = { w: inp.w, h: inp.h, kind: inp.kind, label: LABELS[i % LABELS.length], floor, upstairs: i % 3 === 0, seed: 1000 + i, streetD2: inp.streetD2 };
+    const plan = planHome(home);
+    if (!plan) continue;
+    homes++;
+    const lay: InteriorInput = { ...inp, room: plan.room, openings: plan.openings, pieces: plan.pieces, upper: floor !== 'ground' };
+    if (floor !== 'ground') {
+      // A floor above or below is reached by its stairs: pin a pair by a wall.
+      const k = 2 * inp.w + 2;
+      lay.pinned = [{ k, id: id('stairs_down') }];
+    }
+    const out = layInterior(lay), c = check(lay, out);
+    if (floor === 'ground' && (c.unreached || c.stuck)) { unreached += c.unreached; stuck += c.stuck; }
+    if (plan.names.every((n) => n.length > 0)) named++;
+    const { w: W, h: H } = lay, N = W * H;
+    const nb = (k: number) => [k - W, k + 1, k + W, k - 1].filter((n) => n >= 0 && n < N && Math.abs((n % W) - (k % W)) <= 1);
+    // Beds: each run of bed tiles at most two long, and runs never touching.
+    const seen = new Uint8Array(N);
+    for (let k = 0; k < N; k++) {
+      if (!BEDS.has(out.obj[k]) || seen[k]) continue;
+      const run = [k];
+      seen[k] = 1;
+      for (let j = 0; j < run.length; j++) for (const n of nb(run[j])) if (!seen[n] && BEDS.has(out.obj[n])) { seen[n] = 1; run.push(n); }
+      if (run.length > 2) { if (run.length > 2 && run.every((t) => out.obj[t] === out.obj[k])) bigBeds++; else bedsTouch++; }
+    }
+    for (let k = 0; k < N; k++) {
+      if (SEATS.has(out.obj[k]) && !nb(k).some((n) => TABLE.has(out.obj[n]))) loose++;
+      if (out.obj[k] === BENCH && !nb(k).some((n) => TABLE.has(out.obj[n]) || out.kind[n] === T_WALL)) loose++;
+      // A lone block of wall inside the house: a wall tile with floor on three or four sides.
+      if (out.kind[k] === T_WALL && lay.who[k] && nb(k).filter((n) => out.kind[n] === T_FLOOR).length >= 3) lone++;
+    }
+    if (JSON.stringify(Array.from(layInterior({ ...lay }).obj)) === JSON.stringify(Array.from(out.obj)) && JSON.stringify(planHome(home)) === JSON.stringify(plan)) same++;
+  }
+  ok(homes >= 120, `homes of every size, kind and floor planned on the tiles (${homes})`);
+  ok(bigBeds === 0, `no bed longer than two tiles (${bigBeds})`);
+  ok(bedsTouch === 0, `no bed against another bed (${bedsTouch})`);
+  ok(loose === 0, `every chair or stool at a table, every bench at a table or a wall (${loose} loose)`);
+  ok(lone === 0, `no lone block of wall standing in a room (${lone})`);
+  ok(unreached === 0 && stuck === 0, `every room of the ground floor reached, every piece usable (${unreached}, ${stuck})`);
+  ok(named === homes, 'every room named');
+  ok(same === homes, 'the same house, the same plan and layout');
+  ok(planHome({ w: 30, h: 20, kind: house(28, 18, null).kind, label: 'Town house', floor: 'ground', upstairs: false, seed: 1, streetD2: () => 1 }) === null, 'a home too large keeps the atlas plan');
+  ok(planHome({ w: 10, h: 10, kind: house(8, 8, null).kind, label: 'Temple', floor: 'ground', upstairs: false, seed: 1, streetD2: () => 1 }) === null, 'a building that is not a home keeps the atlas plan');
 }
 
 if (failures) {

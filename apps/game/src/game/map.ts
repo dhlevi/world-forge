@@ -64,7 +64,11 @@ export class GameMap {
   /** The roofs of the buildings on the map so far, by building (core local/roofs.ts). */
   readonly roofs = new Map<string, Roof>();
 
+  /** Called with each chunk as it comes, before it is kept (a cursed land healed: game/curses.ts). */
+  onAdd: (c: ChunkData) => void = () => {};
+
   add(c: ChunkData): void {
+    this.onAdd(c);
     const k = key(c.cx, c.cy);
     this.chunks.set(k, c);
     const ls = new Map((c.layers ?? []).map((l) => [l.z, l] as [number, Layer]));
@@ -100,6 +104,16 @@ export class GameMap {
 
   loaded(tx: number, ty: number): boolean {
     return this.fast.has(nkey(Math.floor(tx / CHUNK), Math.floor(ty / CHUNK)));
+  }
+
+  /** The chunks here. */
+  allChunks(): IterableIterator<ChunkData> {
+    return this.chunks.values();
+  }
+
+  /** The chunk a tile is in, and the tile's index in it (null: not here yet). */
+  cellOf(tx: number, ty: number): [ChunkData, number] | null {
+    return this.at(tx, ty);
   }
 
   private at(tx: number, ty: number): [ChunkData, number] | null {

@@ -246,6 +246,8 @@ export class Residents extends FieldWork {
     if (g.dice.random() * 100 < this.ritesChance()) {
       this.s.sites.cleanse(place, g.time);
       g.say(at.cursed ? 'You speak the rites at the heart of the curse. Something heavy goes out of the air, and far off a bird begins to sing: the curse is lifted.' : 'You speak the rites over the bones, and the cold in the air seems to lift. The dead here will rest now.');
+      // At the heart of a cursed land, the land's own curse is lifted, and it begins to heal (game/curses.ts).
+      if (at.cursed) this.s.curses.liftAt(g.px, g.py);
     } else g.say('You stumble over the rites, and the silence that answers is not a peaceful one. You may try again.');
     this.s.advance(0);
   }

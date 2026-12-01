@@ -118,6 +118,19 @@ const GROUND: Def[] = [
   // Added after the first release go below.
   // Underground (local/under.ts): caves, mines and the rougher dungeons.
   g('cave_floor', '#5e574c', 'a rock floor', 'Uneven natural rock underfoot, grit in the hollows (caves, mines, grottoes).', { variants: 3 }),
+  // Special ground (backlog R1, local-map version 15): volcanic country, mushroom forests, canyons.
+  g('ash', '#8e8a84', 'grey ash', 'Soft grey volcanic ash in drifts, footprints in it, a few charred stems.', { variants: 3 }),
+  g('volcanic_soil', '#4e4339', 'dark volcanic earth', 'Rich black-brown earth with grains of cinder.', { variants: 3 }),
+  g('lava_rock', '#3a3633', 'black lava rock', 'Cooled black lava in ropy folds and sharp clinker, cracked.', { variants: 4 }),
+  g('lava_crust', '#4a3029', 'a thin lava crust', 'Black crust over molten rock, glowing red in its cracks. Hot underfoot; it may break.', { variants: 2 }),
+  g('lava', '#d0461c', 'molten lava', 'Slow-moving molten rock, orange and red with a dark skin; it lights the ground about it.', { pass: false, group: 'lava', join: 'mask4', variants: 2 }),
+  g('sinter', '#d9d2b8', 'a sinter crust', 'Pale cream and orange mineral crust round hot springs, in terraces and runnels.', { variants: 3 }),
+  g('hot_spring', '#6fb3b0', 'a hot spring', 'Steaming turquoise water over pale mineral, rimmed with orange and yellow.', { water: 'shallow', group: 'water', join: 'mask4', variants: 2 }),
+  g('mycelium', '#a89e90', 'mycelium', 'Pale threads of fungus matting the earth, with spore dust in drifts.', { variants: 3 }),
+  g('sandstone', '#b4643e', 'banded red rock', 'Red and orange sandstone in level bands (canyon walls and ledges).', { variants: 4 }),
+  // Cursed land (backlog R2): the ground of a blight, and black water.
+  g('blighted', '#7c776a', 'blighted ground', 'Grey dead grass and bare earth with patches of grey mould.', { variants: 4 }),
+  g('black_water', '#2c3532', 'black water', 'Still black water with an oily sheen and dead reeds.', { water: 'shallow', group: 'water', join: 'mask4', variants: 2 }),
 ];
 
 const wall = (mat: string, colour: string, look: string, art: string): Def =>
@@ -278,6 +291,16 @@ const OBJECT: Def[] = [
   o('trap_found', '^', '#c84a3a', 'a trap you have found', 'A trap found and marked: a pressure plate, a trip wire or a false flagstone, scratched round with a warning.', { pass: true }),
   o('trap_sprung', '^', '#7a6a5a', 'a sprung trap', 'A trap already set off: a dropped slab, spent darts, a pit open in the floor.', { pass: true }),
   o('cache', '=', '#8a7a5a', 'a hidden cache', 'A loose stone lifted, or a hollow behind a panel: a hiding place, found.'),
+  // Special ground (backlog R1): volcanic country, glaciers and mushroom forests.
+  o('geyser', 'O', '#cfe0e0', 'a geyser', 'A round vent in a mound of pale sinter, steaming; now and then it throws up a column of boiling water.'),
+  o('fumarole', '^', '#d8c860', 'a fumarole', 'A crack in the rock crusted yellow with sulphur, breathing out steam.', { pass: true, slow: 0.5 }),
+  o('crevasse', '_', '#2e5a78', 'a crevasse', 'A deep blue crack in the ice, its walls dropping out of sight.', { group: 'crevasse', join: 'mask4' }),
+  o('snow_bridge', '.', '#e4ecf0', 'snow', 'Snow lying over a hidden crack in the ice (drawn as plain snow, perhaps a faint sag).', { pass: true }),
+  o('mushroom_giant', 'T', '#b08a7a', 'a giant mushroom', 'A mushroom as tall as a tree: a pale fluted stem and a broad cap seen from above.', { gap: true, opaque: true, variants: 3 }),
+  o('glowcap', ',', '#7fd8c0', 'glowing fungus', 'Clusters of small caps that glow a soft blue-green in the dark.', { pass: true, variants: 2 }),
+  // Cursed land (backlog R2).
+  o('gallows_tree', 'T', '#5e5650', 'a gallows tree', 'A twisted, leafless black tree, its branches hooked; it creaks with no wind.', { gap: true, variants: 2 }),
+  o('dead_bush', '*', '#77705e', 'a dead bush', 'A grey, brittle bush of dead thorns.', { pass: true, slow: 1, hurt: 0.05, variants: 2 }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));
@@ -329,11 +352,11 @@ export interface TerrainDef {
 /** The terrains, in drawing order: each spreads over those before it. */
 export const TERRAINS: readonly TerrainDef[] = [
   { name: 'deep', tiles: ['water_deep', 'river_deep'], art: 'Deep water reaching into the shallows.' },
-  { name: 'shallow', tiles: ['water_shallow', 'river'], art: 'Shallow water lapping over deep.' },
+  { name: 'shallow', tiles: ['water_shallow', 'river', 'hot_spring', 'black_water'], art: 'Shallow water lapping over deep.' },
   { name: 'mud', tiles: ['mud', 'marsh', 'ditch'], art: 'Wet mud and puddles at the water\'s edge.' },
   { name: 'sand', tiles: ['sand', 'desert_sand', 'salt'], art: 'Sand spreading over the shallows, with a wet rim.' },
-  { name: 'earth', tiles: ['dirt', 'dry_earth', 'road', 'track', 'path', 'yard', 'field', 'garden_bed', 'vineyard', 'grave_ground', 'spoil'], art: 'Bare earth with a crumbling edge.' },
-  { name: 'stone', tiles: ['gravel', 'rock', 'scree'], art: 'Rock and stones breaking through.' },
+  { name: 'earth', tiles: ['dirt', 'dry_earth', 'volcanic_soil', 'ash', 'blighted', 'mycelium', 'road', 'track', 'path', 'yard', 'field', 'garden_bed', 'vineyard', 'grave_ground', 'spoil'], art: 'Bare earth with a crumbling edge.' },
+  { name: 'stone', tiles: ['gravel', 'rock', 'scree', 'lava_rock', 'lava_crust', 'sandstone', 'sinter'], art: 'Rock and stones breaking through.' },
   { name: 'litter', tiles: ['forest_floor', 'needle_floor', 'jungle_floor', 'moss'], art: 'Leaf litter and moss spreading out from under the trees.' },
   { name: 'grass', tiles: ['grass', 'grass_lush', 'grass_dry', 'lawn', 'mound', 'tundra'], art: 'Grass with a ragged, tufted edge.' },
   { name: 'snow', tiles: ['snow', 'ice'], art: 'Snow with a soft, drifted edge.' },

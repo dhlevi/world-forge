@@ -11,7 +11,7 @@
  * The same world, place and week give the same animals (no Math.random).
  */
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
-import { CHUNK, TILE_M, type LocalWorld } from '@worldforge/core/local/chunk';
+import { CHUNK, TILE_M, curseHealedKm, type LocalWorld } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { SPECIES_BY_ID, monstersOf, wildSpecies, type Below, type Species } from '@worldforge/core/local/fauna';
 import type { UnderPlan } from '@worldforge/core/local/under';
@@ -88,7 +88,28 @@ function group(local: LocalWorld, id: string, s: Species, at: Spot, r: () => num
 }
 
 /** The animals within `radius` tiles of (x, y) in the week of `time` (winter: the cold months). */
-export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number, winter: boolean): AnimalGroup[] {
+/**
+ * The country about a chunk in a cursed land (backlog R2): once its curse is lifted and the healing
+ * has reached it, the land as it is without the curse (no cursed creatures, the birds back).
+ */
+function healedRegion(w: GeneratedWorld, lon: number, lat: number): { region: Region; names: Set<string> } {
+  const k = `${Math.floor(lon * 2)},${Math.floor(lat * 2)}:healed`;
+  let hit = regions.get(k);
+  if (!hit) {
+    const r0 = regionAt(w.raster, lon, lat);
+    const hab = { ...r0.hab };
+    delete hab.cursed;
+    const region: Region = { ...r0, hab, main: r0.main.filter((h) => h !== 'cursed') };
+    hit = { region, names: new Set(bestiary(w.raster.seed, region).map((c) => c.name)) };
+    regions.set(k, hit);
+  }
+  return hit;
+}
+
+/** Kinds of creature a curse does not drive out (the cursed, the dead, and the carrion birds). */
+const CURSE_KEEPS = new Set(['crow', 'raven', 'rat']);
+
+export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number, winter: boolean, lifted: Record<string, number> = {}): AnimalGroup[] {
   if (forWorld !== w) {
     regions.clear();
     forWorld = w;
@@ -101,11 +122,24 @@ export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
   for (let cy = Math.floor((y - radius) / CHUNK); cy <= Math.floor((y + radius) / CHUNK); cy++) for (let cx = Math.floor((x - radius) / CHUNK); cx <= Math.floor((x + radius) / CHUNK); cx++) {
     const mx = (cx + 0.5) * CHUNK * TILE_M, my = -(cy + 0.5) * CHUNK * TILE_M;
     const [lon, lat] = local.frame.toLL([mx, my]);
-    const { region, names } = regionFor(w, lon, lat);
+    // A cursed land (backlog R2): its own creatures, few others; its dead risen where the curse is
+    // the Unquiet Grave; and, once lifted and healed this far, the land as it is without the curse.
+    const curse = local.chunk(cx, cy).curse;
+    const healed = !!curse && curseHealedKm(lifted[String(curse.heart)], time) >= curse.km;
+    const { region, names } = healed ? healedRegion(w, lon, lat) : regionFor(w, lon, lat);
     const thin = local.inSettlement(lon, lat) ? IN_TOWN : local.sitesNear(mx, my, mx, my, 150).length ? NEAR_TOWN : 1;
+    if (curse && !healed && curse.type === 'restless-dead') {
+      const r = mulberry32(hashString(`${seed}#risen#${cx},${cy}#${week}`));
+      const s = SPECIES_BY_ID.get('risen_dead');
+      const at = s && r() < 0.35 ? groundNear(local, cx * CHUNK + CHUNK / 2, cy * CHUNK + CHUNK / 2, r, false, 40, CHUNK / 2) : null;
+      const g = s && at && inBox(at) ? group(local, `r:${cx},${cy}:${week}`, s, at, r) : null;
+      if (g) out.push(g);
+    }
     for (const { s, density } of wildSpecies(region, (n) => names.has(n), winter)) {
       const r = mulberry32(hashString(`${seed}#fauna#${cx},${cy}#${week}#${s.id}`));
-      const want = density * thin;
+      const cursedKind = s.monster?.kind === 'cursed' || s.monster?.kind === 'undead';
+      // The blight drives out the beasts and the birds; any curse doubles its own creatures.
+      const want = density * thin * (curse && !healed ? (cursedKind ? 2 : CURSE_KEEPS.has(s.id) ? 1 : curse.type === 'blight' ? 0.15 : 0.5) : 1);
       const n = Math.floor(want) + (r() < want - Math.floor(want) ? 1 : 0);
       for (let i = 0; i < n; i++) {
         const at = groundNear(local, cx * CHUNK + CHUNK / 2, cy * CHUNK + CHUNK / 2, r, !!s.swims && s.plan === 'serpent', 40, CHUNK / 2);

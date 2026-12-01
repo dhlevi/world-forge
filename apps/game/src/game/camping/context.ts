@@ -18,6 +18,8 @@ export interface CampCtx {
   sleep(hours: number, quality: number, onHour: (h: number) => void): number;
   /** The wanderer's snares within some tiles of a place (world/hunting.ts), if the camp can see them. */
   snaresNear?(x: number, y: number, r: number): { x: number; y: number; caught?: string }[];
+  /** Why nothing can be foraged at a place, if nothing can (a blighted land: game/curses.ts). */
+  noForage?(x: number, y: number): string | null;
 }
 
 export interface Result {

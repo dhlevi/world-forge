@@ -111,8 +111,8 @@ export class WorkerClient {
     this.ask((id) => ({ type: 'people', id, x, y, time, rise, set, ...(ambush ? { ambush } : {}) }), (m) => (m.type === 'people' ? { people: m.people, radius: m.radius } : { people: [], radius: 0 }));
 
   /** The animals about a tile in the week of a time (worker/fauna.ts). */
-  requestAnimals = (x: number, y: number, time: number, winter: boolean, z: number | null = null): Promise<{ groups: AnimalGroup[]; radius: number }> =>
-    this.ask((id) => ({ type: 'animals', id, x, y, time, winter, ...(z !== null ? { z } : {}) }), (m) => (m.type === 'animals' ? { groups: m.groups, radius: m.radius } : { groups: [], radius: 0 }));
+  requestAnimals = (x: number, y: number, time: number, winter: boolean, z: number | null = null, lifted?: Record<string, number>): Promise<{ groups: AnimalGroup[]; radius: number }> =>
+    this.ask((id) => ({ type: 'animals', id, x, y, time, winter, ...(z !== null ? { z } : {}), ...(lifted ? { lifted } : {}) }), (m) => (m.type === 'animals' ? { groups: m.groups, radius: m.radius } : { groups: [], radius: 0 }));
 
   /** What the lore says of a realm, a faith or a land (worker/lore.ts), for the lore window. */
   requestLore = (kind: LoreKind, of: string, near?: { lon: number; lat: number }): Promise<LoreDoc | null> =>

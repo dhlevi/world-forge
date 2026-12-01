@@ -8,7 +8,10 @@
 import { readFileSync } from 'node:fs';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { nativeOf } from '../src/world/speech';
-import { gossipFor } from '../src/game/gossip';
+import { gossipFor, NONSENSE } from '../src/game/gossip';
+import { written } from '../src/game/writing';
+import { givenName } from '@worldforge/core/lore/names';
+import { mulberry32 } from '@worldforge/core/gen/rng';
 import type { SiteInfo } from '../src/worker/protocol';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { fileURLToPath } from 'node:url';
@@ -265,8 +268,38 @@ console.log('\ngossip on the boards');
   ok(JSON.stringify(gossipFor(s, site)) === JSON.stringify(notes), 'the same through the week');
   ok(notes.every((n) => !/\b(\w+n't|\w+'(re|ve|ll|d|m))\b|\u2014/.test(n.text)), 'in plain words');
   s.law.crime({ id: 'c1', name: 'Onson' }, 'burglary', 'a household', 2, s.now());
-  const wanted = gossipFor(s, site).find((n) => n.title === 'Wanted');
+  const wanted = gossipFor(s, site).find((n) => n.title === 'Wanted' && n.by === 'the watch');
   ok(!!wanted && /Wanted for burglary: a stranger/.test(wanted.text), `wanted in the town, the watch posts it: ${wanted?.text}`);
+}
+
+console.log('\nnames on the boards, written as names');
+{
+  // From play, 1 December 2026: the second name of a note went missing, or was read as a word.
+  generateWorld({ seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 256 } as never, () => {});
+  const r = mulberry32(5);
+  let lost = 0, total = 0, example = '';
+  for (let ci = 0; ci < CULTURES.length; ci++) {
+    if (!CULTURES[ci].language) continue;
+    for (const read of [100, 40, 15]) {
+      const sk = { literate: () => true, d: { languages: { [String(ci)]: { speak: read, read } } } } as unknown as Skills;
+      for (let i = 0; i < 10; i++) {
+        const a = givenName(ci, r() < 0.5, r), b = givenName(ci, r() < 0.5, r);
+        const [, text] = NONSENSE[i % NONSENSE.length](a, b);
+        const w = written(text, ci, sk, { names: [a, b] });
+        total++;
+        const want = [a, b].filter((n) => text.includes(n));
+        if (want.some((n) => !w.said.includes(n) || !(w.read ?? '').includes(n))) {
+          lost++;
+          example ||= `${a} / ${b}: ${w.read}`;
+        }
+        if (/[‹›]/.test(`${w.said} ${w.read}`)) lost++;
+      }
+    }
+  }
+  ok(lost === 0, `every name on a note kept as it is, read well or badly (${lost} of ${total} lost${example ? `; e.g. ${example}` : ''})`);
+  const s = await play([person('Ida', 'baker', 2, 0), person('Rolf', 'cooper', -2, 0)]);
+  const site = { id: 'c1', name: 'Onson', places: [], cultureIndex: 0, lon: 10, lat: 50 } as unknown as SiteInfo;
+  ok(gossipFor(s, site).every((n) => n.names.every((x) => n.text.includes(x) || n.title.includes(x))), 'each note knows the names in it');
 }
 
 console.log('\na tongue not shared');

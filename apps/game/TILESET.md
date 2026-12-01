@@ -106,6 +106,15 @@ Fills the whole tile. Variants are picked at random per position, so they should
 | `marsh` | Waterlogged ground, sedge and standing water. | walk | 3 variants | #5d7451 |
 | `salt` | White salt crust in polygons. | walk | 2 variants | #e8e4d8 |
 | `cave_floor` | Uneven natural rock underfoot, grit in the hollows (caves, mines, grottoes). | walk | 3 variants | #5e574c |
+| `ash` | Soft grey volcanic ash in drifts, footprints in it, a few charred stems. | walk | 3 variants | #8e8a84 |
+| `volcanic_soil` | Rich black-brown earth with grains of cinder. | walk | 3 variants | #4e4339 |
+| `lava_rock` | Cooled black lava in ropy folds and sharp clinker, cracked. | walk | 4 variants | #3a3633 |
+| `lava_crust` | Black crust over molten rock, glowing red in its cracks. Hot underfoot; it may break. | walk | 2 variants | #4a3029 |
+| `lava` | Slow-moving molten rock, orange and red with a dark skin; it lights the ground about it. | blocks | join (16), group lava | #d0461c |
+| `sinter` | Pale cream and orange mineral crust round hot springs, in terraces and runnels. | walk | 3 variants | #d9d2b8 |
+| `mycelium` | Pale threads of fungus matting the earth, with spore dust in drifts. | walk | 3 variants | #a89e90 |
+| `sandstone` | Red and orange sandstone in level bands (canyon walls and ledges). | walk | 4 variants | #b4643e |
+| `blighted` | Grey dead grass and bare earth with patches of grey mould. | walk | 4 variants | #7c776a |
 
 ## Ground: water
 
@@ -117,6 +126,8 @@ Water joins other water (mask4): draw the 16 frames with a shore edge on each si
 | `water_deep` | Dark deep water (sea, lake, wide river). | blocks, deep water | join (16), group water | #2f5f86 |
 | `river` | Flowing river water with ripples, shallow enough to ford. | walk, shallow water | join (16), group water | #4f86a8 |
 | `river_deep` | A deep river channel with current lines. | blocks, deep water | join (16), group water | #3a6f95 |
+| `hot_spring` | Steaming turquoise water over pale mineral, rimmed with orange and yellow. | walk, shallow water | join (16), group water | #6fb3b0 |
+| `black_water` | Still black water with an oily sheen and dead reeds. | walk, shallow water | join (16), group water | #2c3532 |
 
 ## Ground: made outdoors
 
@@ -322,6 +333,17 @@ From the floor plans. Over the floor, transparent background, seen from straight
 | `fire_banked` | A ring of stones, the embers banked under ash: warm, and smoking a little (a camp left for a while). | blocks | 1 | `*` #8a4a30 |
 | `drying_rack` | Green sticks lashed into a rack, with strips of meat or split fish hung on it to dry in the wind. | walk | 1 | `#` #8a6a42 |
 | `notice_board` | A board on two posts under a little roof, with notices pinned to it, some fresh and some curling. | blocks | 1 | `=` #a07a4a |
+| `trap_found` | A trap found and marked: a pressure plate, a trip wire or a false flagstone, scratched round with a warning. | walk | 1 | `^` #c84a3a |
+| `trap_sprung` | A trap already set off: a dropped slab, spent darts, a pit open in the floor. | walk | 1 | `^` #7a6a5a |
+| `cache` | A loose stone lifted, or a hollow behind a panel: a hiding place, found. | blocks | 1 | `=` #8a7a5a |
+| `geyser` | A round vent in a mound of pale sinter, steaming; now and then it throws up a column of boiling water. | blocks | 1 | `O` #cfe0e0 |
+| `fumarole` | A crack in the rock crusted yellow with sulphur, breathing out steam. | walk | 1 | `^` #d8c860 |
+| `crevasse` | A deep blue crack in the ice, its walls dropping out of sight. | blocks | join (16), group crevasse | `_` #2e5a78 |
+| `snow_bridge` | Snow lying over a hidden crack in the ice (drawn as plain snow, perhaps a faint sag). | walk | 1 | `.` #e4ecf0 |
+| `mushroom_giant` | A mushroom as tall as a tree: a pale fluted stem and a broad cap seen from above. | blocks, hides | 3 variants | `T` #b08a7a |
+| `glowcap` | Clusters of small caps that glow a soft blue-green in the dark. | walk | 2 variants | `,` #7fd8c0 |
+| `gallows_tree` | A twisted, leafless black tree, its branches hooked; it creaks with no wind. | blocks | 2 variants | `T` #5e5650 |
+| `dead_bush` | A grey, brittle bush of dead thorns. | walk | 2 variants | `*` #77705e |
 
 ## Ground edges
 
@@ -334,11 +356,11 @@ Edges are drawn on a grid offset by half a tile: each **edge frame** is a 16 × 
 | Terrain | Frames | Its tiles | Draw |
 |---|---|---|---|
 | `edge_deep` | 14 | `water_deep`, `river_deep` | Deep water reaching into the shallows. |
-| `edge_shallow` | 14 | `water_shallow`, `river` | Shallow water lapping over deep. |
+| `edge_shallow` | 14 | `water_shallow`, `river`, `hot_spring`, `black_water` | Shallow water lapping over deep. |
 | `edge_mud` | 14 | `mud`, `marsh`, `ditch` | Wet mud and puddles at the water's edge. |
 | `edge_sand` | 14 | `sand`, `desert_sand`, `salt` | Sand spreading over the shallows, with a wet rim. |
-| `edge_earth` | 14 | `dirt`, `dry_earth`, `road`, `track`, `path`, `yard`, `field`, `garden_bed`, `vineyard`, `grave_ground`, `spoil` | Bare earth with a crumbling edge. |
-| `edge_stone` | 14 | `gravel`, `rock`, `scree` | Rock and stones breaking through. |
+| `edge_earth` | 14 | `dirt`, `dry_earth`, `volcanic_soil`, `ash`, `blighted`, `mycelium`, `road`, `track`, `path`, `yard`, `field`, `garden_bed`, `vineyard`, `grave_ground`, `spoil` | Bare earth with a crumbling edge. |
+| `edge_stone` | 14 | `gravel`, `rock`, `scree`, `lava_rock`, `lava_crust`, `sandstone`, `sinter` | Rock and stones breaking through. |
 | `edge_litter` | 14 | `forest_floor`, `needle_floor`, `jungle_floor`, `moss` | Leaf litter and moss spreading out from under the trees. |
 | `edge_grass` | 14 | `grass`, `grass_lush`, `grass_dry`, `lawn`, `mound`, `tundra` | Grass with a ragged, tufted edge. |
 | `edge_snow` | 14 | `snow`, `ice` | Snow with a soft, drifted edge. |
@@ -489,6 +511,20 @@ A species drawn facing east only is turned about for west. A species with no art
 | goose (`goose`) | `animal_goose_<facing>`, `_walk_` | bird, medium | A white goose with an orange bill, neck out. |
 | horse (`horse`) | `animal_horse_<facing>`, `_walk_` | quad, large | A bay, black or grey horse, saddled or not. |
 | donkey (`donkey`) | `animal_donkey_<facing>`, `_walk_` | quad, medium | A grey donkey with long ears and a dark cross on its back. |
+| ghoul (`ghoul`) | `animal_ghoul_<facing>`, `_walk_` | biped, medium | A grey, stooped eater of the dead, long-clawed, its jaw hanging loose. |
+| werewolf (`werewolf`) | `animal_werewolf_<facing>`, `_walk_` | biped, medium | A great grey wolf that runs on two legs as well as four, with a man's eyes. |
+| troll (`troll`) | `animal_troll_<facing>`, `_walk_` | biped, large | A grey, warty giant twice the height of a man, with arms to its knees. |
+| giant spider (`giant_spider`) | `animal_giant_spider_<facing>`, `_walk_` | quad, large | A black spider the size of a pony, its legs bristling, its fangs wet. |
+| striga (`striga`) | `animal_striga_<facing>`, `_walk_` | biped, medium | A hairless, long-fanged thing in the shape of a woman, grey as ash, hunched and quick. |
+| barrow-wight (`barrow_wight`) | `animal_barrow_wight_<facing>`, `_walk_` | biped, medium | A dead chieftain in rotten mail, cold light in his eyes, a sword in his bony hand. |
+| giant rat (`giant_rat`) | `animal_giant_rat_<facing>`, `_walk_` | small, small | A rat the size of a dog, scabbed and yellow-toothed. |
+| sewer leech (`sewer_leech`) | `animal_sewer_leech_<facing>`, `_walk_` | serpent, small | A black leech as long as an arm, swimming in the filth. |
+| drowned dead (`drowned_dead`) | `animal_drowned_dead_<facing>`, `_walk_` | biped, medium | A bloated, weed-hung corpse that walks up out of the black water. |
+| restless dead (`skeleton`) | `animal_skeleton_<facing>`, `_walk_` | biped, medium | Bones in rotten grave-clothes and rusted mail, held together by nothing you can see. |
+| risen dead (`risen_dead`) | `animal_risen_dead_<facing>`, `_walk_` | biped, medium | Grave-dead risen from the earth of a cursed land, clay in their hair and roots through their ribs. |
+| wraith (`wraith`) | `animal_wraith_<facing>`, `_walk_` | biped, medium | A pale shape in the form of the one it was, cold light where its eyes should be. |
+| giant centipede (`giant_centipede`) | `animal_giant_centipede_<facing>`, `_walk_` | serpent, small | A many-legged red-brown thing as long as a man, its feelers busy. |
+| blind cave lizard (`cave_lizard`) | `animal_cave_lizard_<facing>`, `_walk_` | quad, large | A white, eyeless lizard the size of an ox, grazing the fungus. |
 | dog (`dog`) | `animal_dog_<facing>`, `_walk_` | quad, medium | A dog: a brown mongrel, a hound, a mastiff. |
 | cat (`cat`) | `animal_cat_<facing>`, `_walk_` | small, small | A cat: tabby, black or ginger, tail up. |
 | rat (`rat`) | `animal_rat_<facing>`, `_walk_` | small, tiny | A brown rat, long tail behind. |
@@ -532,4 +568,4 @@ Small things scattered over open ground with no object on it, drawn only: they b
 
 ## Totals
 
-44 ground tiles, 137 objects and 16 decorations: 1301 frames in all with every variant and join drawn.
+55 ground tiles, 148 objects and 16 decorations: 1406 frames in all with every variant and join drawn.

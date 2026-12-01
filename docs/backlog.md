@@ -83,7 +83,7 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | C8 | Lost limbs replaced: peg legs and hook hands. | M |
 | B3 | Signs on workshops and inns, in the local language, read if the wanderer can read it. | M |
 | W12 | Hospitals in towns and cities (the atlas and the game). | M |
-| B1 | Better layouts for the inside of houses: some are cramped and hard to move through. **Done** (30 November 2026): wider ways through, no one-tile gaps round tables, small rooms sparer, every room reached (navigation.md, item 9). | L |
+| B1 | Better layouts for the inside of houses: some are cramped and hard to move through. **Done** (30 November 2026): wider ways through, no one-tile gaps round tables, small rooms sparer, every room reached (navigation.md, item 9). Homes laid out on the tiles, beds of two tiles, chairs at tables (1 December 2026). | L |
 | C1 | Starting scenarios. **Done** (30 November 2026): eight, from arriving in town to robbed, lost, shipwrecked, hunting, fishing, monster hunting and exploring (creation.md, Where it begins); a kidnapped kin not yet. | L |
 | I5 | A place's scene in a central panel with a picture (as in Darklands), closed to return to the plan. **Done** (29 November 2026). | M |
 | I6 | The town's plan drawn as the atlas draws it, with the name on a banner and its outline. **Banner done** (29 November 2026): the atlas's title scroll over the plan (`components/CityBanner.vue`); the arms above it and the plan's outline and palette not yet. | M |
@@ -105,8 +105,8 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | L6 | Locks, keys, traps, secret doors, hidden caches and searching in the places below; burglary in towns. **Done** (30 November 2026): monsters.md, Locks, traps and hidden things. | L | |
 | L7 | Work in the places: clear a ruin, lay a crypt's dead to rest, fetch an heirloom, lift a curse. **Done** (30 November 2026): monsters.md, Work in the places. | M | |
 | L3 | Abandoned crypts and ruins, cursed and haunted by the undead. **Done** (29 November 2026): the restless dead and wraiths, crypts weighted to the dead. | L | L1, undead |
-| R1 | Mushroom forests, ash lands, canyons and the like on the local map. | L | |
-| R2 | Cursed regions. **Begun** (30 November 2026): a curse lifted at its heart by clearing it and the rites, and work to lift it (monsters.md, Work in the places); the land itself unchanged. | L | R1 |
+| R1 | Mushroom forests, ash lands, canyons and the like on the local map. **Done** (1 December 2026): ash, lava, volcanic ground, hot springs, glaciers, mushroom forests, canyons and cliffs, with their hazards (navigation.md, Special ground). | L | |
+| R2 | Cursed regions. **Done** (1 December 2026): the land blighted by its curse, each curse's effects, its creatures, and the land healing from the heart once lifted (monsters.md, Cursed lands). | L | R1 |
 | C6 | Attraction: who finds whom attractive, and what it changes. | M | |
 | C7 | Further attractions: scars, particular features, kinds of clothes. | S | C6 |
 | N5 | A seedier side, behind a world option: brothels and gambling. | M | N4 |
@@ -266,7 +266,7 @@ of their own (Tab), and every option has a key (1 to 9, 0, then letters).
 
 ### Buildings
 
-**B1. House layouts.** *Done (30 November 2026):* see navigation.md, item 9 (Room to move). *Was partial:* Some interiors are cramped and hard to move through. They need
+**B1. House layouts.** *Done (30 November 2026; homes on the tiles, 1 December 2026):* see navigation.md, item 9 (Room to move; Homes on the tiles). *Was partial:* Some interiors are cramped and hard to move through. They need
 better layout templates (wider ways between rooms, furniture kept off the ways through), and a
 check that every room can be reached with the furniture in it. *Phase 3, L.* Core `interiors/`.
 
@@ -314,12 +314,12 @@ dead (monsters.md). *Was new:* Abandoned crypts and ruins, cursed and haunted by
 
 ### Regions
 
-**R1. Special ground on the local map.** *Partial.* The world already has ash lands, lava,
+**R1. Special ground on the local map.** *Done (1 December 2026):* see navigation.md, Special ground. *Was partial.* The world already has ash lands, lava,
 glaciers, mushroom forests and canyons (core `gen/special.ts`), shown in the atlas, but the local
 map draws ordinary biomes there. Each needs its ground, plants and objects, and what lives there.
 *Phase 4, L.*
 
-**R2. Cursed regions.** *Partial.* The atlas has cursed woods among its groves. Cursed regions need
+**R2. Cursed regions.** *Done (1 December 2026):* see monsters.md, Cursed lands. *Was partial.* The atlas has cursed woods among its groves. Cursed regions need
 a design: what the curse does to the land, its creatures and those who enter. *Phase 4, L.*
 Depends on R1.
 

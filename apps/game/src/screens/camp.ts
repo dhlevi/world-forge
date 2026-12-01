@@ -55,6 +55,7 @@ export class CampScreen extends Screen {
       season: () => (h.sky.snowCm >= 10 ? 'winter' : h.sky.season),
       sleep: (hours, quality, onHour) => h.body.sleep(hours, quality, { onHour }),
       snaresNear: (x, y, r) => h.snares.list.filter((s) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= r),
+      noForage: (x, y) => h.curses.noForage(x, y),
     };
   }
 

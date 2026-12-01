@@ -108,7 +108,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         const a = travel!.cell(prev[0], prev[1]);
         const run = STEP_M * (prev[0] !== cx && prev[1] !== cy ? Math.SQRT2 : 1);
         const slope = Math.round((Math.abs(c.elev - a.elev) / run) * 1000) / 1000;
-        const st = { cx, cy, min: travel!.stepMinutes(prev[0], prev[1], cx, cy), way: c.way, ford: c.ford, swim: c.swim, biome: c.biome, sight: travel!.sightM(cx, cy), slope, banditry: banditry(world!, local!, ...bandCell(cx, cy), c.way), ...(wildness(c) ? { wild: wildness(c) } : {}) };
+        const st = { cx, cy, min: travel!.stepMinutes(prev[0], prev[1], cx, cy), way: c.way, ford: c.ford, swim: c.swim, biome: c.biome, sight: travel!.sightM(cx, cy), slope, banditry: banditry(world!, local!, ...bandCell(cx, cy), c.way), ...(wildness(c) ? { wild: wildness(c) } : {}), ...(c.special ? { special: c.special } : {}) };
         prev = [cx, cy];
         return st;
       }) : null;
@@ -152,7 +152,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'animals') {
       if (!world || !local) throw new Error('No game started.');
       const radius = bubbleAt(local, m.x, m.y);
-      post({ type: 'animals', id: m.id, groups: m.z !== undefined ? monstersBelow(world, local, m.x, m.y, m.z, m.time) : animalsIn(world, local, m.x, m.y, radius, m.time, m.winter), radius });
+      post({ type: 'animals', id: m.id, groups: m.z !== undefined ? monstersBelow(world, local, m.x, m.y, m.z, m.time) : animalsIn(world, local, m.x, m.y, radius, m.time, m.winter, m.lifted), radius });
     } else if (m.type === 'lore') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'lore', id: m.id, doc: loreDoc(world, m.kind, m.of, m.near) });

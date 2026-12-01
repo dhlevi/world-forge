@@ -22,21 +22,127 @@ export interface Gossip {
   title: string;
   text: string;
   by: string;
+  /** The people named in it, written as names and not translated (game/writing.ts). */
+  names: string[];
 }
 
-const ANIMALS = ['grey cat', 'black dog with a white ear', 'speckled hen', 'nanny goat', 'ginger tom', 'tame jackdaw'];
-const PETS = ['Smudge', 'Pepper', 'Old Meg', 'Bramble', 'Sooty', 'Duchess', 'Turnip'];
-const TRAITS = ['who bites', 'who will come for a whistle', 'who is very fat', 'who answers to nothing at all', 'with a bell on its collar'];
-const FOR_SALE = ['a cart, one wheel short of a pair', 'a goat of good temper', 'a feather bed, hardly slept in', 'a fine sword, only a little rusted', 'a fiddle with three strings', 'a cradle, never used'];
-const NONSENSE: ((a: string, b: string) => [string, string])[] = [
+export const ANIMALS: string[] = [
+  'grey cat',
+  'black dog with a white ear',
+  'speckled hen',
+  'nanny goat',
+  'ginger tom',
+  'tame jackdaw',
+  'three-legged hound',
+  'piebald mule',
+  'bald rooster',
+  'ferret with a crooked tail',
+  'spotted piglet',
+  'one-eyed gander',
+  'calico mouser',
+  'bad-tempered donkey',
+  'crow with a clipped wing',
+  'white rabbit',
+];
+
+export const PETS: string[] = [
+  'Smudge',
+  'Pepper',
+  'Old Meg',
+  'Bramble',
+  'Sooty',
+  'Duchess',
+  'Turnip',
+  'Cinder',
+  'Barnaby',
+  'Thistle',
+  'Griselda',
+  'Pip',
+  'Marmalade',
+  'Scraps',
+  'Bishop',
+  'Nettle',
+];
+
+export const TRAITS: string[] = [
+  'who bites',
+  'who will come for a whistle',
+  'who is very fat',
+  'who answers to nothing at all',
+  'with a bell on its collar',
+  'who steals lard from the larder',
+  'who limps on the left side',
+  'who growls at priests',
+  'who sleeps on the warm oven',
+  'who follows anyone carrying sausages',
+  'with a notch in its ear',
+  'who stares at blank walls',
+];
+
+export const FOR_SALE: string[] = [
+  'a cart, one wheel short of a pair',
+  'a goat of good temper',
+  'a feather bed, hardly slept in',
+  'a fine sword, only a little rusted',
+  'a fiddle with three strings',
+  'a cradle, never used',
+  'six barrels of salt herring, a bit strong',
+  'a brass kettle with a patch of lead',
+  'a set of tallow molds, mostly clean',
+  'a winter cloak, moth-holed at the hem',
+  'forty bundles of dry willow kindling',
+  'a stout oak chest, lock missing',
+  'two sacks of turnips, slightly frost-bitten',
+  'a hunting horn that blows flat',
+  'a wagon-load of river gravel, delivered',
+  'a silver spoon, bent by a child',
+];
+
+export const NONSENSE: ((a: string, b: string) => [string, string])[] = [
   (a, b) => ['To whoever took my washing', `Whoever took the washing from my line: I know it was you, ${b}. Bring it back and no more will be said. ${a}.`],
   (a) => ['Beware of the dog', `The dog at ${a}'s gate bites, and is not sorry. You have been warned.`],
-  (a, b) => ['A debt', `${b} owes ${a} two silver since the spring. Let everyone know it.`],
+  (a, b) => ['A debt', `${b} owes ${a} two silver coins since the last spring. Let everyone know it.`],
   () => ['Letters taught', 'Letters taught, and sums, at the temple after the dawn prayers. Cheap.'],
-  (a) => ['Prayers for the sick', `Prayers for ${a}'s mother, who is poorly. The priest asks it of all good folk.`],
-  () => ['The well', 'The well by the square is not to be used for washing feet. By order.'],
+  (a) => ['Prayers for the sick', `Prayers for ${a}'s mother, who is fairing poorly. The priest asks it of all good folk.`],
+  () => ['The well', 'The well by the square is not to be used for washing feet.'],
   (a, b) => ['A wager', `${a} wagers ${b} cannot carry a barrel round the square. Come and see on the next market day.`],
   () => ['Lost', 'Lost: one good shoe, the left. No questions asked.'],
+  (a, b) => ['The fence by the orchard', `${b}'s pigs have once again rooted up the fence by the orchard. Next time they go into the stewpot. - ${a}`],
+  (a) => ['Strange lights by the marsh', `Four nights running there have been pale lights bobbing over the reeds past the mill. ${a} says it is only marsh-gas; ${a}'s wife has not slept since Tuesday.`],
+  (a, b) => ['Who spread the story', `Word going round the alehouse that ${a} ran from a badger is a lie invented by ${b}, who has never struck a blow in anger.`],
+  () => ['Night soil', 'Dump no night soil above the tanner\'s ditch. Those who do will be named from the pulpit on Sunday.'],
+  (a, b) => ['Borrowed shears', `${b} took my sheep-shears before the fair and has not been seen since. If anyone sees ${b} shearing someone else's wool, shout thief. - ${a}`],
+  (a) => ['The baker\'s boy', `The baker's boy is no longer apprenticed to ${a}. Do not give him bread on credit in ${a}'s name.`],
+  (a, b) => ['A quiet warning', `${b} has been asking questions about the road through the old timber-cut. ${a} advises minding your own business unless you want company from the watch.`],
+  () => ['Found', 'Found near the smithy: a heavy iron key on a leather thong. Claim it with a true description of the tooth.'],
+  (a, b) => ['On the marriage bed', `Those who heard shouting from ${a}'s house last night should know ${b} started it over a pot of cold porridge.`],
+  (a) => ['The old well at dusk', `Keep the children away from the dry well behind ${a}'s yard. Something has been knocking from below since the rain.`],
+  (a, b) => ['A matter of honor', `${a} calls ${b} a short-measure cheat in front of the market cross. ${b} can answer with witnesses or stay out of the square.`],
+  () => ['Curfew notice', 'No loitering near the north gate after the bell. The bailiff\'s men have orders to take names first and ask questions in the morning.'],
+  (a, b) => ['The missing silver', `A silver thimble went missing the day ${b} came to mend the thatch. ${a} asks nothing more than its return under the door.`],
+  (a) => ['Rumor of the road', `Travellers coming in from the pass say a tax collector was robbed of his horse and boots, and walked all the way in his hose. ${a} swears it's true.`],
+  (a, b) => ['Do not buy from him', `${b} is selling "cured" ham that was never salted properly. ${a} buried two joints behind the shed and lost a good hound.`],
+  () => ['Market weights', 'The reeve checked three stalls on Saturday and found two using lead-weighted stones. Watch the scales.'],
+  (a, b) => ['Concerning the hedge-witch', `${a} denies paying ${b} for a love-charm, and any coin found in ${b}'s purse was surely earned by honest spinning.`],
+  (a) => ['The bell-ringer', `Whoever has been ringing the chapel bell at two in the morning for a lark: the sexton has a heavy ash stick and a sore knee. ${a}.`],
+  (a, b) => ['A friendly word', `${b} has had too much to drink at the Three Crowns again and owes ${a} four copper bits from last week's dice.`],
+  () => ['Stray livestock', 'A grey sheep with a red mark on its flank has been grazing the churchyard grass. Owner may claim before Friday.'],
+  (a, b) => ['The miller\'s flour', `${a} says the flour from the upper mill tastes of tallow; ${b} says ${a} is blind and cannot tell wheat from chaff.`],
+  (a) => ['Warning to carters', `The bridge over the black brook has a rotten stringer on the east side. ${a} nearly lost a mare there at dawn.`],
+  (a, b) => ['A public apology', `${a} wishes it known that calling ${b}'s wife a witch was spoken in haste after too much cider. Peace between our houses.`],
+  () => ['Wanted', 'Wanted: someone who can read plain script without moving their lips, to copy three pages of a ledger. Two coppers.'],
+  (a, b) => ['The watchman\'s sleep', `If the night watch was snoring behind the wool-shed while ${b}'s cellar was emptied, ${a} thinks the town is paying for nothing.`],
+  (a) => ['Strange tracks', `Large, cloven tracks-too wide for any stag-were found in the mud by ${a}'s cistern this morning. Nobody went down to look.`],
+  (a, b) => ['Keep your distance', `${b} has taken a fever of the lungs and refuses to stay indoors. ${a} warns the neighbors to keep their gates latched.`],
+  () => ['Notice on the wall', 'Whosoever nailed a dead rat to the guildhall door last night will scrub the steps clean before noon or answer to the sergeant.'],
+  (a, b) => ['The lost ring', `${a} lost a brass signet near the horse-trough. If ${b} found it and is waiting for a reward, there is a pint of small beer in it.`],
+  (a) => ['On the stranger at the inn', `The pale man in the grey coat who arrived on Tuesday has paid in foreign coin and never sleeps when the moon is up. ${a} watched him from the loft.`],
+  (a, b) => ['A small matter', `${b} promised to mend ${a}'s saddle by Michaelmas. It is now past Michaelmas and the leather is still in pieces.`],
+  () => ['Public nuisance', 'Pig-keeping inside the inner wall is forbidden after the first of the month. The alderman means it this time.'],
+  (a, b) => ['Who was seen', `${a} saw ${b} slipping out of the woods at first light with a sack that squirmed. Best not ask what was inside.`],
+  (a) => ['The well-bucket', `Someone cut the rope on the common well again. ${a} has tied a short hempen cord to the beam. Bring your own pail if you want water.`],
+  (a, b) => ['A word of thanks', `${a} thanks ${b} for pulling the cart out of the mire by the ford, even if ${b} did curse like a sailor the whole time.`],
+  () => ['For rent', 'One small room above the cooper\'s shop, dry roof, smoky chimney. Suit a single man who keeps quiet hours.'],
 ];
 
 /** The notes pinned up on a town's boards this week. */
@@ -53,13 +159,13 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
     return [a, b];
   };
   const out: Gossip[] = [];
-  const add = (title: string, text: string, by: string) => out.push({ id: `gossip:${site.id}:${week}:${out.length}`, title, text, by });
+  const add = (title: string, text: string, by: string) => out.push({ id: `gossip:${site.id}:${week}:${out.length}`, title, text, by, names: names.filter((x) => text.includes(x) || title.includes(x)) });
   const n = 2 + Math.floor(rnd() * 3);
   for (let i = 0; i < n; i++) {
     const [a, b] = two();
     switch (Math.floor(rnd() * 4)) {
       case 0:
-        add('Banns', `${a} and ${b} are to be wed at the temple, three days hence. Let any who know cause why not speak now.`, 'the temple');
+        add('Banns', `${a} and ${b} are to be wed at the temple, three days hence. Let any who know cause why they should not be bound, speak now.`, 'the temple');
         break;
       case 1:
         add('Lost', `Lost: a ${pick(ANIMALS)} called ${pick(PETS)}, ${pick(TRAITS)}. A reward to whoever brings it home to ${a}.`, a);

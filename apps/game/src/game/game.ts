@@ -61,7 +61,9 @@ export const WALL_TOPS = new Set(['town_wall', 'palisade', 'ruin_wall']);
 /** How far the wanderer sees by day, in tiles. */
 export const SIGHT = 30;
 /** Things that give light, and how far it reaches (tiles). */
-export const LIGHTS: Record<string, number> = { campfire: 7, hearth: 6, forge: 6, oven: 3, candle: 3, brazier: 5, wall_torch: 5 };
+export const LIGHTS: Record<string, number> = { campfire: 7, hearth: 6, forge: 6, oven: 3, candle: 3, brazier: 5, wall_torch: 5, glowcap: 2 };
+/** Ground that gives light (molten lava; backlog R1). */
+export const GROUND_LIGHTS: Record<string, number> = { lava: 4 };
 
 /** A line said again within this many lines and game seconds is merged with the earlier one (Game.say). */
 export const SAY_MERGE_LINES = 4, SAY_MERGE_S = 600;
@@ -144,6 +146,8 @@ export class Game {
   z: number | null = null;
   /** The way the wanderer faces (the last way they moved, or turned to). */
   facing: Facing = 's';
+  /** The tile the last step was taken from (to step back to: game/terrain-hazards.ts). */
+  from: [number, number] = [0, 0];
   /** Steps taken (a count, so that the map can show a single step as a walk from tile to tile). */
   steps = 0;
   /** Game time, seconds since the start (day 1, 08:00). */
@@ -349,7 +353,7 @@ export class Game {
     this.fov.compute(this.px, this.py, SIGHT, (x: number, y: number) => {
       if (!this.map.loaded(x, y)) return;
       cand.push([x, y]);
-      const r = LIGHTS[OBJECT_TILES[this.map.object(x, y)]?.name ?? ''];
+      const r = LIGHTS[OBJECT_TILES[this.map.object(x, y)]?.name ?? ''] ?? (this.z === null ? GROUND_LIGHTS[GROUND_TILES[this.map.ground(x, y)]?.name ?? ''] : undefined);
       if (r) sources.push([x, y, r]);
     });
     const carried = this.carriedLight();
@@ -535,6 +539,7 @@ export class Game {
     this.face = null;
     const area0 = this.areaAt(this.px, this.py);
     const wasWet = this.z === null ? this.waterAt(this.px, this.py) : undefined;
+    this.from = [this.px, this.py];
     this.px = nx;
     this.py = ny;
     this.steps++;

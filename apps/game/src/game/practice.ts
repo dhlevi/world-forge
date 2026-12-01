@@ -19,6 +19,7 @@ import type { Climb, Game } from './game';
 import type { RouteStep } from '../worker/protocol';
 import { check, chanceFor, DC, type Mod } from '../actors/checks';
 import { Skills, type Activity, type Moodlet } from '../actors/components';
+import { SP } from '@worldforge/core/gen/special';
 import { Needs } from '../actors/needs';
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
@@ -180,7 +181,7 @@ export class Practice {
     const a = this.actor, n = a?.get(Needs);
     if (!a || !n) return 0;
     const now = this.game.time, wild = st.wild ?? 0;
-    this.sayOnce('wild', wild > 1 ? 'There is no path up here: rock, ice and old snow, and the air thin and cold.' : 'There is no path here: loose scree and broken rock, and every step must be chosen.');
+    this.sayOnce('wild', wild > 1 ? 'There is no path up here: rock, ice and old snow, and the air thin and cold.' : st.special === SP.glacier ? 'There is no path over the glacier: snow over the ice, and cracks in it, open and hidden.' : 'There is no path here: loose scree and broken rock, and every step must be chosen.');
     n.d.fatigue = Math.min(140, n.d.fatigue + 0.4 * wild);
     const tools = this.climbTools('face', (st.slope ?? 0) >= 0);
     const r = check(a, 'climbing', { difficulty: DC.easy + 8 * wild + Math.round(Math.max(0, (st.slope ?? 0) - STEEP) * 100), mods: [...this.loadMods(load), ...tools.mods], now });
@@ -190,7 +191,7 @@ export class Practice {
       this.mood({ id: 'fall', text: 'Took a fall', value: -3, until: now + 24 * 3600 });
       const torn = this.tear();
       const m = (wild > 1 ? 3 : 1.5) + this.game.dice.random() * (wild > 1 ? 6 : 3);
-      this.say(wild > 1 ? `The snow gives way under you and you fall, ${Math.round(m)} m, onto the rocks${torn ? `, tearing your ${torn}` : ''}.` : `The scree slides from under you and you fall${torn ? `, tearing your ${torn}` : ''}.`);
+      this.say(wild > 1 ? `The snow gives way under you and you fall, ${Math.round(m)} m, onto the rocks${torn ? `, tearing your ${torn}` : ''}.` : st.special === SP.glacier ? `The snow gives way over a crevasse and you fall, ${Math.round(m)} m, onto a ledge of ice${torn ? `, tearing your ${torn}` : ''}.` : `The scree slides from under you and you fall${torn ? `, tearing your ${torn}` : ''}.`);
       a.get(Health)?.fall(tools.rope ? m / 2 : m, wild > 1 ? 'a fall on the high mountain' : 'a fall on the scree', now);
       return st.min * 60;
     }

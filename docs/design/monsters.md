@@ -252,8 +252,42 @@ Four kinds of work on the boards and asked by people (`game/quests/templates.ts`
   story. Once what haunts it is cleared, the skill menu offers **Lift the curse on this place**
   where the wanderer stands (the rites, by Theology); done, the curse is lifted (talked of after),
   and its dead do not return.
-- *Not yet:* the cursed land itself changed when its curse is lifted (its tint and dead trees are
-  the atlas's, made with the world).
+- The cursed land itself changes when its curse is lifted at its heart: see *Cursed lands*.
+
+## Cursed lands, as built (1 December 2026; backlog R2)
+
+The world's cursed woods and mires (core `gen/special.ts`) are laid on the local map as their
+curse has made them, and the curse does to the wanderer what its kind does (`game/curses.ts`). The
+kind is read from the land's story (core `nature/curses.ts`, `curseOfHeart`).
+
+- **The land** (core `local/chunk.ts`, local-map version 15): the land is first laid as it was,
+  and kept; then grey **blighted ground** in place of grass and leaf litter, **dead trees** and
+  twisted **gallows trees** in place of living ones, **dead thorn bushes** in place of green
+  growth, and **black water** in a cursed mire. Where the dead walk, open graves and bones lie
+  about; where the whispering is, standing stones carved with what no one remembers carving.
+- **Coming in and going out** is told: the land's name, its curse, and one of its signs ("No bird
+  or insect is heard near it.").
+- **Every curse** weighs on the spirits while the wanderer is in the land, and doubles its own
+  creatures (the cursed and the undead) while it halves the rest (`worker/fauna.ts`).
+- **The Withering** (blight): nothing can be foraged, and the beasts and birds are few (a seventh
+  of their number); no bird sings.
+- **The Unquiet Grave** (the restless dead): the **risen dead** come up out of the earth and walk
+  by night (a new creature, `risen_dead`: nocturnal, weak to silver and fire).
+- **The Drowned Call** (a mire): by night, within ten tiles of water, voices call from it. Each
+  hour the wanderer's will (Willpower) may hold; if not, they come to themselves standing in the
+  water with no memory of walking there. Asleep, it is a dream of the water.
+- **The Whispering:** the longer one stays, the worse the spirits, and tunes not one's own.
+- **The Wasting:** tiredness grows by the hour, and rest does not lift it.
+- **The Beast Shape:** its beasts are not quite beasts (its creatures doubled).
+- **Lifting it:** the rites at the cursed place (*Work in the places*) lift the land's curse if
+  the place is its heart (within 8 km of it); a cursed place elsewhere in the land is cleansed
+  alone. The land then **heals from the heart outward, 3 km a day**, a tile at a time along a
+  ragged front: the grass and the living trees come back, the curse's effects stop where it has
+  healed, its creatures go, and the beasts and birds return. A land 120 km across heals in about
+  six weeks. Which lands are lifted, and when, is kept in the save.
+
+`apps/game/scripts/land-test.ts` checks the land, its creatures, the curses in play and the
+healing.
 
 
 ## Groves, as built

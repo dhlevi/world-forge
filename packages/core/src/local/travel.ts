@@ -8,6 +8,7 @@
  */
 import { CHUNK, TILE_M, type LocalWorld } from './chunk';
 import { Biome } from '../gen/biomes';
+import { SP } from '../gen/special';
 import { MinHeap } from '../gen/heap';
 import { DMath } from '../dmath';
 
@@ -28,7 +29,16 @@ export interface TravelCell {
   elev: number;
   /** Minutes to walk across it (before slope). */
   baseMin: number;
+  /** Its special ground (gen/special.ts, `SP`; 0: none). */
+  special?: number;
 }
+
+/**
+ * How much slower special ground is to cross off the ways (backlog R1): lava fields of sharp
+ * clinker, glaciers with their crevasses to go round, canyons and cliffs with their rock faces.
+ * (A glacier high up is wild ground already, as all high mountain is: `wildness`.)
+ */
+const SPECIAL_SLOW: Record<number, number> = { [SP.lava]: 1.6, [SP.glacier]: 1.5, [SP.canyon]: 1.5, [SP.cliff]: 1.3, [SP.ash]: 1.3, [SP.geothermal]: 1.2, [SP.fungal]: 1.2 };
 
 /** Walking speed (km/h) off the road, by biome. */
 const SPEED: Record<number, number> = {
@@ -172,7 +182,7 @@ export class TravelGrid {
     const { raster } = lw.world;
     const i = ((Math.floor(((ll[0] + 180) / 360) * raster.W) % raster.W) + raster.W) % raster.W;
     const j = Math.min(raster.H - 1, Math.max(0, Math.floor(((90 - ll[1]) / 180) * raster.H)));
-    const biome = raster.biome[j * raster.W + i];
+    const biome = raster.biome[j * raster.W + i], special = raster.special?.[j * raster.W + i] ?? 0;
     let way: TravelCell['way'] = this.wayAt(ll[0], ll[1]);
     if (!way && lw.inSettlement(ll[0], ll[1])) way = 'street';
     const water = s.isWater(ll[0], ll[1], h);
@@ -182,8 +192,8 @@ export class TravelGrid {
     const blocked = (water && way !== 'road') || (river && !way && rb!.halfM > SWIM_HALF_M);
     const swim = river && !blocked && !way && rb!.halfM > FORD_HALF_M;
     const ford = river && !blocked && !swim && way !== 'road';
-    const speed = way ? WAY_SPEED[way] : SPEED[biome] ?? 3;
-    const c: TravelCell = { blocked, way, ford, swim, biome, elev: Math.round(h), baseMin: (STEP_M / 1000 / speed) * 60 + (ford ? 15 : 0) + (swim ? SWIM_MIN : 0) };
+    const speed = way ? WAY_SPEED[way] : (SPEED[biome] ?? 3) / (SPECIAL_SLOW[special] ?? 1);
+    const c: TravelCell = { blocked, way, ford, swim, biome, elev: Math.round(h), baseMin: (STEP_M / 1000 / speed) * 60 + (ford ? 15 : 0) + (swim ? SWIM_MIN : 0), ...(special ? { special } : {}) };
     this.cells.set(k, c);
     if (this.cells.size > 400000) this.cells.clear();
     return c;

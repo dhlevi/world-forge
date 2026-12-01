@@ -70,6 +70,8 @@ import { Sites } from './sites';
 import { Locks } from './locks';
 import { Hidden } from './hidden';
 import { Residents } from './residents';
+import { Curses } from './curses';
+import { WildGround } from './wildground';
 import { Dwellers } from './dwellers';
 import { applyScenario } from './scenario';
 import { Woodcraft } from './woodcraft';
@@ -240,6 +242,10 @@ export class PlaySession {
   readonly hidden = new Hidden(this);
   /** Who lives in the places below now, and laying the dead to rest (game/residents.ts). */
   readonly residents = new Residents(this);
+  /** The cursed lands, what their curses do, and their healing once lifted (game/curses.ts). */
+  readonly curses = new Curses(this);
+  /** Special ground underfoot: lava crust, hidden crevasses, geysers (game/wildground.ts). */
+  readonly wild = new WildGround(this);
   /** The people who live in the places below and about (game/dwellers.ts). */
   readonly dwellers = new Dwellers(this);
   /** The tongue the wanderer has chosen to speak with each person (game/conversation.ts, "Speak in…"; world/speech.ts), by their id. */
@@ -386,7 +392,12 @@ export class PlaySession {
     game.onChange = () => this.redraw();
     // Locked and hidden doors, and traps underfoot (game/locks.ts, game/hidden.ts).
     game.barred = (x, y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? this.locks.bump(x, y) : null);
-    game.onStep = (x, y, z) => this.hidden.stepped(x, y, z);
+    game.onStep = (x, y, z) => {
+      this.hidden.stepped(x, y, z);
+      if (z === null) this.wild.stepped(x, y);
+    };
+    // A cursed land heals as its chunks come, once its curse is lifted (game/curses.ts).
+    this.map.onAdd = (c) => void this.curses.heal(c);
 
     // The residents about the wanderer (world/population.ts), placed by their day plans.
     const ask = world.requestPeople;
@@ -460,7 +471,7 @@ export class PlaySession {
     this.people.voice = (r, line, name) => speech(r, line, this.player?.get(Skills), this.townCulture(), name === r.p.name ? cap(callName(r, this.people.opinions)) : name, this.spokenWith.get(r.p.id));
     // The animals about (world/fauna.ts), their noises and tracks, and the wanderer's snares (world/hunting.ts).
     const askA = world.requestAnimals;
-    this.fauna = new Fauna(askA ? (x, y, t, w, z) => askA(x, y, t, w, z) : () => Promise.resolve({ groups: [], radius: 0 }), this.people.tracks);
+    this.fauna = new Fauna(askA ? (x, y, t, w, z) => askA(x, y, t, w, z, this.curses.lifted.size ? this.curses.liftedRecord() : undefined) : () => Promise.resolve({ groups: [], radius: 0 }), this.people.tracks);
     this.fauna.personAt = (x, y) => !!this.people.at(x, y, null);
     this.fauna.onSee = (text) => game.say(text);
     // The places below: who lives there now, and who has died (game/residents.ts).
@@ -509,6 +520,7 @@ export class PlaySession {
       this.events.import(o.restore.people.events);
       this.below.import(o.restore.people.below);
       this.sites.import(o.restore.people.sites);
+      this.curses.import(o.restore.people.curses);
       for (const [id, c] of Object.entries(o.restore.people.tongues ?? {})) this.spokenWith.set(id, c);
       this.whereabouts.import(o.restore.people.whereabouts);
       this.people.tracks.import(o.restore.people.tracks);
@@ -813,6 +825,7 @@ export class PlaySession {
     const game = this.game;
     this.updateClimate();
     this.updateSites();
+    this.curses.run();
     this.lookHere();
     this.ageFood(t);
     if (this.state.mode === 'local' && !this.travel.running) {
@@ -839,6 +852,7 @@ export class PlaySession {
       this.below.run();
       this.hidden.run();
       this.dwellers.run();
+      this.wild.run();
       // The animals, and the snares set for them.
       this.fauna.update(game, this.senses.presence());
       this.hunt.update();
@@ -1310,7 +1324,7 @@ export class PlaySession {
     const o = this.o;
     return makeSave(this.game, {
       id: o.gameId, settings: o.settings, siteId: o.site.id, siteName: o.site.name, zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
-      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export(), events: this.events.export(), whereabouts: this.whereabouts.export(), below: this.below.export(), sites: this.sites.export(), tongues: Object.fromEntries([...this.spokenWith].slice(-500)) },
+      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export(), events: this.events.export(), whereabouts: this.whereabouts.export(), below: this.below.export(), sites: this.sites.export(), curses: this.curses.export(), tongues: Object.fromEntries([...this.spokenWith].slice(-500)) },
       ...(this.state.dead ? { dead: this.state.dead } : {}),
     });
   }

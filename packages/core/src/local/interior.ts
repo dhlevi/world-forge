@@ -19,6 +19,10 @@
  *   are kept two tiles wide; a table or other piece in the open leaves no gap of a single tile
  *   between itself and a wall or another piece (it stands against it, or two tiles off); and a
  *   small room is furnished more sparely.
+ * - **Beds and seats** (from play, 1 December 2026): a bed is at most two tiles long, its head
+ *   against a wall, never end to end or side by side with another bed (they would be drawn as one),
+ *   and it counts toward the share of the floor furniture takes; a chair or a stool stands only at a
+ *   table, a bench at a table or against a wall.
  *
  * - **Stairs** may be pinned to tiles (the same tiles on every floor they join): those tiles stay
  *   floor, the wall between two rooms moving to the other side. A floor above or below the
@@ -469,9 +473,14 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
   for (const p of pieces) {
     const id = inp.idOf(TILE_OF[p.type] ?? p.type), blocking = !inp.passable(id);
     const floorN = roomFloor.get(p.room) ?? 0;
-    // Lengths: as the plan has it (up to three), a bed two long (a double bed two wide too).
-    const lengths = p.cat === 'bed' && p.type !== 'straw' ? [2, 1] : [Math.max(1, Math.min(3, p.len)), 1].filter((v, i, a) => a.indexOf(v) === i);
-    const wide = p.type === 'bed2' ? 2 : 1;
+    // A bed takes its room's floor as furniture does, though it can be crossed (from play, 1 December 2026).
+    const takes = blocking || p.cat === 'bed';
+    // Lengths: as the plan has it (up to three); a bed or a pallet two long, no more (a double bed
+    // two wide too, in a room with space for one).
+    const lengths = p.cat === 'bed' ? [2, 1] : [Math.max(1, Math.min(3, p.len)), 1].filter((v, i, a) => a.indexOf(v) === i);
+    // One tile wide, beds included: a double bed is drawn as a bed of two tiles, never a block of four
+    // (from play, 1 December 2026: a bed is at most two tiles).
+    const wide = 1;
     type Cand = { tiles: number[]; score: number };
     const cands: Cand[] = [];
     for (const len of lengths) for (const vertical of [false, true]) {
@@ -496,15 +505,23 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
         if (p.cat === 'hearth' || p.cat === 'wall') {
           if (!against) continue;
         } else if (p.cat === 'bed') {
-          if (!touches) continue;
+          // Its head against a wall (a short end), and not end to end or side by side with another
+          // bed (beds drawn together join into one: local/tiles.ts).
+          const ends = vertical ? [0, 2] : [3, 1];
+          const head = ends.some((s, i) => (i === 0 ? [tiles[0]] : [tiles[tiles.length - 1]]).every((k) => wallAt(k, s))) || (len === 1 && touches);
+          if (!head) continue;
+          if (tiles.some((k) => nbs(k).some((n) => n >= 0 && !tiles.includes(n) && bedAt(n)))) continue;
         } else if (p.cat === 'centre') {
           if (touches && floorN > 8) score += 3;
           // No gap of a single tile to squeeze through between it and a wall or another piece.
           if (narrowGap(tiles)) continue;
         } else if (p.cat === 'seat') {
+          // At a table (a chair, a stool, a bench); a bench may stand against a wall instead. Not
+          // left about the room at random (from play, 1 December 2026).
           const byTable = tiles.some((k) => nbs(k).some((n) => n >= 0 && obj[n] && TABLES.has(nameOf(obj[n]))));
           if (byTable) score -= 4;
-          else if (!touches) score += 2;
+          else if (p.type === 'bench' && against) score += 2;
+          else continue;
         } else if (p.cat === 'flat') {
           if (touches) score += 1;
         }
@@ -514,7 +531,7 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
     cands.sort((a, b) => a.score - b.score);
     let placed = false;
     for (const c of cands.slice(0, 16)) {
-      if (blocking && (roomCover.get(p.room) ?? 0) + c.tiles.length > (floorN <= SMALL_ROOM ? SMALL_COVER : MAX_COVER) * floorN) break;
+      if (takes && (roomCover.get(p.room) ?? 0) + c.tiles.length > (floorN <= SMALL_ROOM ? SMALL_COVER : MAX_COVER) * floorN) break;
       for (const k of c.tiles) {
         obj[k] = id;
         if (blocking) piece[k] = pieceNo;
@@ -522,7 +539,7 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
       if (!blocking || sound()) {
         placed = true;
         if (p.cat === 'centre' && blocking) for (const k of c.tiles) centre[k] = 1;
-        if (blocking) roomCover.set(p.room, (roomCover.get(p.room) ?? 0) + c.tiles.length);
+        if (takes) roomCover.set(p.room, (roomCover.get(p.room) ?? 0) + c.tiles.length);
         pieceNo++;
         break;
       }
@@ -556,6 +573,10 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
       if (n2 < 0 || kind[n2] === T_WALL || blocks(n2)) return true;
     }
     return false;
+  }
+  /** Whether a bed or a pallet stands on a tile. */
+  function bedAt(k: number): boolean {
+    return !!obj[k] && (obj[k] === inp.idOf('bed') || obj[k] === inp.idOf('straw'));
   }
   function nameOf(id: number): string {
     for (const n of TABLES) if (inp.idOf(n) === id) return n;

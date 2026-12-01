@@ -181,6 +181,11 @@ export const SPECIES: Species[] = [
   S('skeleton', 'restless dead', 'restless dead', 'biped', 'medium', 'aggressive', 'predator', [1, 4], 'any', 1.0, [8, 10, 0], 1, [], 'under', 0, [], '#d8d0b8', 'Bones in rotten grave-clothes and rusted mail, held together by nothing you can see.', {
     bestiary: 'restless dead', monster: { kind: 'undead', weak: ['silver', 'fire'], below: ['crypt'], signs: 'coffin lids pushed aside from within, and bony prints in the dust', lore: 'The dead that will not lie still: they rise in old crypts and cursed ground. A heavy blow breaks them; silver and fire put them down for good.' },
   }),
+  // The dead of a cursed land, risen from its graves by night (backlog R2): none in the wild's
+  // own reckoning (density 0); worker/fauna.ts sets them out where the curse is the Unquiet Grave.
+  S('risen_dead', 'risen dead', 'risen dead', 'biped', 'medium', 'aggressive', 'predator', [1, 3], 'night', 1.0, [8, 10, 0], 1, ['cursed'], 'wild', 0, [], '#b8b09a', 'Grave-dead risen from the earth of a cursed land, clay in their hair and roots through their ribs.', {
+    bestiary: 'restless dead', monster: { kind: 'undead', weak: ['silver', 'fire'], signs: 'graves found open in the morning, and grave earth on the paths', lore: 'Where a curse will not let the dead lie, they rise from the earth on dark nights and walk to the places they knew. Silver and fire put them down; lifting the curse lets them rest.' },
+  }),
   S('wraith', 'wraith', 'wraiths', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 0.8, [12, 14, 0], 1, [], 'under', 0, [], '#9aa8c0', 'A pale shape in the form of the one it was, cold light where its eyes should be.', {
     bestiary: 'wraith', monster: { kind: 'undead', weak: ['silver'], warded: true, below: ['crypt'], signs: 'cold spots in still air, and candles that will not stay lit', lore: 'The haunting dead: a wraith is the hate or the grief of one who died here, given a shape. Steel passes through it as through smoke; silver does not.' },
   }),
