@@ -45,12 +45,31 @@ export interface CurseHeart {
   /** The cursed land's name. */
   region: string;
   regionEn: string;
-  /** A cursed mire (else a wood). */
+  /** A cursed mire (else a wood, or a desert). */
   mire: boolean;
+  /** A cursed desert (its dunes shifting; generator version 4). */
+  desert?: boolean;
   /** How the curse came about and what it does now (English). */
   story: string;
   culture: number;
+  /**
+   * The kind of curse (nature/curses.ts, `CURSE_TYPES`), chosen with the land (generator version 4)
+   * and its story told from it. Worlds made before it have none, and their kind is read from the story.
+   */
+  type?: string;
 }
+
+/**
+ * The curses a cursed land may lie under, by its kind of land, with their weights: a wood withers
+ * or its dead walk, a mire drowns, a desert's dunes lead astray, and any land may be locked in
+ * winter; and a wood or a mire's waters may be poisoned (the Poisoned Spring: its bitter water
+ * gives a sickness, docs/design/illness.md).
+ */
+const LAND_CURSES: Record<'wood' | 'mire' | 'desert', [string, number][]> = {
+  wood: [['blight', 3], ['restless-dead', 2], ['madness', 1], ['wasting', 1], ['beast-shape', 1.5], ['eternal-winter', 1], ['wandering-roads', 1.5], ['bitter-water', 1]],
+  mire: [['drowning', 3], ['restless-dead', 1.5], ['blight', 1], ['madness', 1], ['wasting', 1], ['eternal-winter', 1], ['bitter-water', 2]],
+  desert: [['wandering-roads', 3], ['restless-dead', 1], ['madness', 1], ['eternal-winter', 0.5]],
+};
 
 export interface SpecialInputs {
   height: Float32Array;
@@ -510,7 +529,7 @@ export function specialFeatures(
   // ---- Cursed lands (fantasy) -----------------------------------------------------------------------
   const curses: CurseHeart[] = [];
   if (fantasy) {
-    const rc = rng('curse');
+    const rc0 = rng('curse'), rc = rc0;
     const WOOD = new Set([Biome.BorealForest, Biome.TemperateForest, Biome.TemperateRainforest, Biome.TropicalDryForest, Biome.TropicalRainforest, Biome.MontaneForest]);
     const MIRE = new Set([Biome.Wetland, Biome.Mangrove, Biome.Riparian]);
     // Cursed lands begin far from cities and towns (the people left them long ago), and spread
@@ -539,7 +558,21 @@ export function specialFeatures(
         ?? seeds.find((q) => !picked.some((p) => distKm(lon(p.c), lat(p.c), lon(q.c), lat(q.c)) < 1200));
       if (s) picked.push(s);
     }
-    picked.forEach(({ c: c0, mire }, id) => {
+    // A cursed desert or two, where there are deserts far from the towns (generator version 4; on a
+    // stream of their own, so the woods and mires above are the same as before).
+    const rd = rng('cursedDesert');
+    const SANDS = new Set([Biome.HotDesert, Biome.ColdDesert]);
+    const sands: { c: number; s: number }[] = [];
+    for (let c = 0; c < N; c++) if (free(c) && !farTown[c] && SANDS.has(f.biome[c] as Biome)) sands.push({ c, s: rd() });
+    sands.sort((a, b) => b.s - a.s);
+    const nd = Math.min(2, Math.round(landArea / 6e7) + (rd() < 0.5 ? 1 : 0));
+    const lands: { c: number; mire: boolean; desert?: boolean }[] = [...picked];
+    for (let k = 0; k < nd; k++) {
+      const q = sands.find((x) => !lands.some((p) => distKm(lon(p.c), lat(p.c), lon(x.c), lat(x.c)) < 1200));
+      if (q) lands.push({ c: q.c, mire: false, desert: true });
+    }
+    lands.forEach(({ c: c0, mire, desert }, id) => {
+      const rc = id < picked.length ? rc0 : rd;
       const target = 15000 + 35000 * rc();
       const cells = [c0];
       const seen = new Set([c0]);
@@ -558,8 +591,8 @@ export function specialFeatures(
           if (nb < 0 || seen.has(nb) || !free(nb)) continue;
           seen.add(nb);
           const b = f.biome[nb] as Biome;
-          // A cursed wood spreads through the woods; a cursed mire through wet, low ground.
-          const ok = mire ? MIRE.has(b) || (f.height[nb] < 400 && f.precip[nb] > 600 && b !== Biome.HotDesert) : WOOD.has(b);
+          // A cursed wood spreads through the woods; a cursed mire through wet, low ground; a cursed desert through the sands.
+          const ok = desert ? SANDS.has(b) : mire ? MIRE.has(b) || (f.height[nb] < 400 && f.precip[nb] > 600 && b !== Biome.HotDesert) : WOOD.has(b);
           if (!ok || rc() < 0.15) continue;
           cells.push(nb);
         }
@@ -567,14 +600,20 @@ export function specialFeatures(
       if (!mine.length) return;
       const at = middle(mine);
       const cul = f.culture[at];
-      const region = bank.featureNamed(mire ? 'cursedMire' : 'cursedWood', cul, `curse${id}`);
-      push(mire ? 'cursedMire' : 'cursedWood', region, pt(at), 1, 4.8, 11);
+      const fk = desert ? 'cursedSands' : mire ? 'cursedMire' : 'cursedWood';
+      const region = bank.featureNamed(fk, cul, `curse${id}`);
+      push(fk, region, pt(at), 1, 4.8, 11);
       const r = rc();
       const kind: CurseHeart['kind'] = r < 0.45 ? 'village' : r < 0.72 ? 'ruin' : 'crypt';
       const hr = mulberry32(hashString(`${seed}#special#curseheart${id}`));
       const heart = kind === 'village' ? bank.opaque(CULTURES[cul] ?? CULTURES[0], hr, true) : dungeonName(bank, kind, cul, `curseheart${id}`);
-      const story = curseStory(hr, { heart: heart.name, region: region.name, kind, mire });
-      curses.push({ lon: lon(at), lat: lat(at), kind, name: heart.name, en: heart.en, region: region.name, regionEn: region.en, mire, story, culture: cul });
+      // The curse, chosen with the land on a stream of its own, and the story told from it.
+      const rt = mulberry32(hashString(`${seed}#special#cursetype${id}`));
+      const opts = LAND_CURSES[desert ? 'desert' : mire ? 'mire' : 'wood'];
+      let roll = rt() * opts.reduce((a, [, wt]) => a + wt, 0);
+      const type = opts.find(([, wt]) => (roll -= wt) < 0)?.[0] ?? opts[0][0];
+      const story = curseStory(hr, { heart: heart.name, region: region.name, kind, mire, desert: !!desert, type });
+      curses.push({ lon: lon(at), lat: lat(at), kind, name: heart.name, en: heart.en, region: region.name, regionEn: region.en, mire, ...(desert ? { desert: true } : {}), story, culture: cul, type });
     });
   }
 
@@ -623,33 +662,48 @@ export function specialFeatures(
 }
 
 /** The tale of a curse: how it came about at its heart, and what it does to the land now. */
-function curseStory(r: Rng, o: { heart: string; region: string; kind: CurseHeart['kind']; mire: boolean }): string {
+/** How each kind of curse came about at its heart ({place}, {land}: woods, fens or sands). */
+const CURSE_CAUSES: Record<string, string[]> = {
+  blight: ['the people of {village} burned a woman they called a witch. Before she died she cursed them and all the {land} about', 'a great wyrm was slain at {place}, and its black blood soaked into the ground'],
+  'restless-dead': ['a necromancer came to {place} and worked a great spell there that went wrong', 'the dead of a massacre at {place} were left unburied'],
+  madness: ['a star fell into the {land} near {place} on a winter night; those who went to see it came back changed', 'a forbidden book was read aloud at {place}'],
+  wasting: ['when the plague came to {place}, the priest bargained with something below the earth to spare its people. They were spared, for a while', 'grave goods were stolen from the barrows at {place}'],
+  'beast-shape': ['a hag of the {land} was cheated of the firstborn she was promised at {place}', 'the lord of {place} spited a witch who asked him for shelter'],
+  drowning: ['a murder was done in the water at {place}, and the body never raised', 'the village at {place} was built over a drowned shrine'],
+  'eternal-winter': ['the priest of the summer god was killed at {place} on midsummer day, and the summer god turned its face away', 'a frost giant\'s bride was stolen and hidden at {place}'],
+  'bitter-water': ['the sacred well at {place} was fouled with a murdered man\'s blood', 'a dryad died cursing the felling of her valley at {place}'],
+  'wandering-roads': ['the lord of {place} moved the old boundary stones to steal his neighbours\' land, and a trickster god took offence', 'a greedy lord at {place} cheated a stranger at the crossroads who was more than a stranger'],
+};
+/** What each kind of curse does to the land now. */
+const CURSE_NOW: Record<string, string[]> = {
+  blight: ['The trees died where they stood and never fell', 'Nothing green grows there now, and no bird sings'],
+  'restless-dead': ['The dead rise from the earth on moonless nights and walk to the places they knew', 'Graves are found open in the morning'],
+  madness: ['Voices whisper there at the edge of hearing, and those who stay long are not themselves', 'Everyone who goes there comes back humming the same tune'],
+  wasting: ['Those who go there grow thin and weary, however much they eat', 'A weariness lies on the land that rest does not lift'],
+  'beast-shape': ['The beasts there are not quite beasts, and some walk on two legs', 'Wolves with men\'s eyes are seen there'],
+  drowning: ['Lights move over the water at night and lead travellers into the deep pools', 'The mist never lifts, and voices call from it in the voices of the drowned'],
+  'eternal-winter': ['Snow lies there in midsummer, and the waters never thaw', 'Winter never ends there, and a cold wind blows from no direction'],
+  'bitter-water': ['Its waters turned bitter, and those who drink them sicken', 'A greasy film lies on every pool, and the beasts that drink there die'],
+  'wandering-roads': ['The paths twist back on themselves, and travellers lose their way', 'Travellers walk for days and come out where they went in'],
+};
+
+function curseStory(r: Rng, o: { heart: string; region: string; kind: CurseHeart['kind']; mire: boolean; desert?: boolean; type: string }): string {
   const pick = <T,>(a: T[]): T => a[Math.floor(r() * a.length)];
   const when = pick(['Three hundred years ago', 'In the days of the old kings', 'Within the memory of the oldest folk', 'Long ago', 'Before the last great war', 'A hundred winters past']);
-  const land = o.mire ? 'fens' : 'woods';
+  const land = o.desert ? 'sands' : o.mire ? 'fens' : 'woods';
   const place = o.kind === 'village' ? `the village of ${o.heart}` : o.heart;
-  const causes = [
-    `${when}, the people of ${o.kind === 'village' ? o.heart : 'the country round'} burned a woman they called a witch. Before she died she cursed them and all the ${land} about`,
-    `${when}, a necromancer came to ${place} and worked a great spell there that went wrong`,
-    `${when}, the lord of ${place} broke an oath sworn on the altar of the old gods, and the gods turned their faces from the ${land}`,
-    `${when}, a great wyrm was slain at ${place}, and its black blood soaked into the ground`,
-    `${when}, a star fell into the ${land} near ${place} on a winter night; those who went to see it came back changed`,
-    `${when}, when the plague came to ${place}, the priest bargained with something below the earth to spare its people. They were spared, for a while`,
-    `${when}, a hag of the ${land} was cheated of the firstborn she was promised at ${place}`,
-  ];
+  const cause = pick(CURSE_CAUSES[o.type] ?? CURSE_CAUSES.blight).replace(/\{village\}/g, o.kind === 'village' ? o.heart : 'the country round').replace(/\{place\}/g, place).replace(/\{land\}/g, land);
   const fate = o.kind === 'village'
     ? pick(['Within a year the village stood empty', 'The villagers fled, and the houses have stood empty ever since', 'One by one the families left or died, and no one has lived there since'])
     : o.kind === 'ruin'
       ? pick(['The hall burned, and its ruins were never rebuilt', 'The house fell into ruin, and no one will live in it', 'Its walls stand roofless still, and no one will go near them'])
       : pick(['The dead in its crypt do not rest', 'Since then the crypt has been sealed, but the seals do not hold', 'The tomb stands open, and something walks out of it on moonless nights']);
-  const now = o.mire
-    ? pick(['The water turned black and the reeds died', 'Lights move over the water at night and lead travellers into the deep pools', 'The mist never lifts, and voices call from it in the voices of the drowned'])
-    : pick(['The trees died where they stood and never fell', 'Nothing green grows there now, and no bird sings', 'The paths twist back on themselves, and travellers lose their way among the dead trees']);
+  const now = o.desert && o.type === 'wandering-roads' ? pick(['The dunes shift by night, and the stars lie about the way', 'Caravans that go in come out where they went in, or not at all']) : pick(CURSE_NOW[o.type] ?? CURSE_NOW.blight);
   const end = pick([
     `The curse spreads a little every year, and no one has found the way to lift it.`,
     `It is said the curse will lift only when what was taken at ${o.heart} is given back.`,
     `Some say the curse could be broken at its heart, but those who went to try did not return.`,
     `The folk of the nearest villages leave offerings at the edge of ${o.region}, and do not go further.`,
   ]);
-  return `${pick(causes)}. ${fate}. ${now}. ${end}`;
+  return `${when}, ${cause}. ${fate}. ${now}. ${end}`;
 }

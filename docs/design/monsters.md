@@ -256,9 +256,16 @@ Four kinds of work on the boards and asked by people (`game/quests/templates.ts`
 
 ## Cursed lands, as built (1 December 2026; backlog R2)
 
-The world's cursed woods and mires (core `gen/special.ts`) are laid on the local map as their
-curse has made them, and the curse does to the wanderer what its kind does (`game/curses.ts`). The
-kind is read from the land's story (core `nature/curses.ts`, `curseOfHeart`).
+The world's cursed woods, mires and deserts (core `gen/special.ts`) are laid on the local map as
+their curse has made them, and the curse does to the wanderer what its kind does (`game/curses.ts`).
+
+- **Each land's curse is chosen with it** (generator version 4), by its kind of land, and its story
+  is told from that curse's own causes: a wood withers, its dead walk, it whispers, it wastes, its
+  beasts are not beasts, its ways twist, or winter never leaves it; a mire drowns (or any of the
+  wood's but the beasts and the maze); a **cursed desert** (one or two in a world, where there are
+  deserts far from the towns) leads astray, or its dead walk, or it whispers, or it freezes. A
+  wood or (more often) a mire may lie under the Poisoned Spring. Worlds made before keep their
+  kind read from the story.
 
 - **The land** (core `local/chunk.ts`, local-map version 15): the land is first laid as it was,
   and kept; then grey **blighted ground** in place of grass and leaf litter, **dead trees** and
@@ -279,9 +286,33 @@ kind is read from the land's story (core `nature/curses.ts`, `curseOfHeart`).
 - **The Whispering:** the longer one stays, the worse the spirits, and tunes not one's own.
 - **The Wasting:** tiredness grows by the hour, and rest does not lift it.
 - **The Beast Shape:** its beasts are not quite beasts (its creatures doubled).
-- **Lifting it:** the rites at the cursed place (*Work in the places*) lift the land's curse if
-  the place is its heart (within 8 km of it); a cursed place elsewhere in the land is cleansed
-  alone. The land then **heals from the heart outward, 3 km a day**, a tile at a time along a
+- **The Poisoned Spring** (woods and mires): its waters are bitter, and black in the mires;
+  drinking them, or water carried from them, is likely to give **bitter-water sickness**
+  ([illness.md](illness.md)). Lifted by the rites at its heart (`job_curse`).
+- **The Long Winter** (any land): the weather is deep winter all the year (the climate the weather
+  is made from is the coldest: the warmest month below freezing), so body heat, clothes, fire and
+  shelter decide whether one lives through it; the land lies under snow and its shallows are ice
+  (core `local/chunk.ts`), its broadleaf trees dead and its pines under snow.
+- **The Endless Maze** (woods and deserts): off the roads, every sixty steps a Survival check
+  (hard) keeps the wanderer's bearings, or they come out somewhere else, 40 to 110 tiles off,
+  having walked a while. On the travel map, each step through the land off a road may lead astray
+  (a third of them are tested): the journey stops 1.5 to 5 km off, some hours later, and going on
+  plans the way again from there. Old boundary stones lie about the land.
+- **Lifting it:** each kind of curse has its own work on the boards and from the priests and
+  wise folk (`game/quests/templates.ts`, `CURSE_JOBS`; see *Work in the places*):
+  - the Withering and the Unquiet Grave: clear the heart, and the rites there (`job_curse`);
+  - the Beast Shape: break its power (clear the heart), then the rites (`curse_beast`);
+  - the Long Winter: carry firewood to the heart and kindle the summer fire there (`curse_winter`);
+  - the Whispering: find the whispering idol at the heart and burn it in a fire (`curse_whisper`);
+  - the Wasting: find the wax image at the heart and burn it in a fire (`curse_wasting`);
+  - the Drowned Call: raise the bones of the drowned from the heart and bury them in a
+    graveyard (`curse_drowned`);
+  - the Endless Maze: find the boundary stone at the heart and set it back by a road
+    (`curse_maze`).
+
+  The rites alone do not lift the curses that have their own way (the skill menu says what is
+  said to lift it). The heart is the cursed land's own ruin, crypt or village (its site's tags
+  `curse:` and `heart:`); a cursed place elsewhere in the land is cleansed alone. The land then **heals from the heart outward, 3 km a day**, a tile at a time along a
   ragged front: the grass and the living trees come back, the curse's effects stop where it has
   healed, its creatures go, and the beasts and birds return. A land 120 km across heals in about
   six weeks. Which lands are lifted, and when, is kept in the save.

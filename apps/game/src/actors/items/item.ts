@@ -54,6 +54,8 @@ export interface Item {
   quest?: string;
   /** A key's place (game/locks.ts): the place below whose locks it opens. */
   opens?: string;
+  /** Water carried that is foul (game/body-care.ts): the illness it may give, and the chance a drink of it does (actors/illness.ts). */
+  foul?: { id: string; p: number };
 }
 
 let counter = 0;

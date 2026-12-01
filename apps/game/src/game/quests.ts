@@ -40,6 +40,7 @@ import type { PlaySession } from './session';
 import { levelAbove, partLevel, TYPE_MARKS, whoOf, type Fact, type Lead, type Mark, type Part, type QTask, type Quest, type QuestOption, type QuestsData, type QuestWho, type RoleRef } from './quests/model';
 import { TEMPLATE_BY_ID, TEMPLATES, type TaskSpec, type Template } from './quests/templates';
 import { carriedFor, countKill, HANDOVERS, TURN_CHECKS } from './quests/checks';
+import { dispose, disposals } from './quests/places';
 import { escortRobbed, releaseWard, wardsOf } from './quests/escort';
 import type { QuestEngine } from './quests/engine';
 import { bearingOf, dirTo, metres, offset } from './quests/geo';
@@ -72,7 +73,7 @@ const MEANS_CAP: Record<string, number> = { destitute: 0, poor: 0.25, middling: 
 export interface Country {
   beasts: { id: string; density: number }[];
   /** The ruins and lairs about: their id, kind (crypt, tower, cave...) and whether a curse lies on them (and its story). */
-  lairs: { name: string; lon: number; lat: number; id?: string; kind?: string; cursed?: boolean; story?: string }[];
+  lairs: { name: string; lon: number; lat: number; id?: string; kind?: string; cursed?: boolean; story?: string; curse?: string; heart?: number }[];
   towns: { id: string; name: string; tier: string; lon: number; lat: number; km: number }[];
 }
 
@@ -139,7 +140,7 @@ export class Quests implements QuestEngine {
     const km = (p: { lon: number; lat: number }) => metres(p, { lon, lat }) / 1000;
     const c: Country = {
       beasts,
-      lairs: area.places.filter((p) => p.tier === 'lair' && km(p) <= LAIR_KM).sort((a, b) => km(a) - km(b)).slice(0, 6).map((p) => ({ name: p.name, lon: p.lon, lat: p.lat, id: p.id, kind: p.kind, ...(p.cursed ? { cursed: true, story: p.story } : {}) })),
+      lairs: area.places.filter((p) => p.tier === 'lair' && km(p) <= LAIR_KM).sort((a, b) => km(a) - km(b)).slice(0, 6).map((p) => ({ name: p.name, lon: p.lon, lat: p.lat, id: p.id, kind: p.kind, ...(p.cursed ? { cursed: true, story: p.story, ...(p.curse ? { curse: p.curse } : {}), ...(p.heart !== undefined ? { heart: p.heart } : {}) } : {}) })),
       towns: area.places.filter((p) => p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.id !== key && km(p) >= 2).map((p) => ({ id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat, km: km(p) })).sort((a, b) => a.km - b.km).slice(0, 6),
     };
     this.country.set(key, c);
@@ -248,9 +249,11 @@ export class Quests implements QuestEngine {
         }
         case 'nearLair': {
           const kinds = spec.kinds ? new RegExp(spec.kinds) : null;
-          const l = pick((c?.lairs ?? []).filter((x) => (!kinds || kinds.test(x.kind ?? '')) && (!spec.cursed || x.cursed)));
+          // A curse of a kind: only a land's heart under it (or, matching nothing, a cursed place of no known kind).
+          const curse = spec.curse ? new RegExp(spec.curse) : null;
+          const l = pick((c?.lairs ?? []).filter((x) => (!kinds || kinds.test(x.kind ?? '')) && (!spec.cursed || x.cursed) && (!curse || (curse.test(x.curse ?? '') && (x.heart !== undefined || !x.curse)))));
           if (l) {
-            r = { kind: 'lair', id: l.name, name: l.name, lon: l.lon, lat: l.lat, ...(l.id ? { placeId: l.id } : {}) };
+            r = { kind: 'lair', id: l.name, name: l.name, lon: l.lon, lat: l.lat, ...(l.id ? { placeId: l.id } : {}), ...(l.curse ? { curse: l.curse } : {}), ...(l.heart !== undefined ? { heart: l.heart } : {}) };
             if (l.story) words[`${key}Story`] = l.story;
             words.km = String(Math.max(1, Math.round(metres(at, l) / 1000)));
             words.dir = dirTo(at, l);
@@ -495,8 +498,11 @@ export class Quests implements QuestEngine {
     if (k.at) {
       const at = q.roles[k.at];
       if (at?.placeId) out.place = at.placeId;
+      if (k.lifts && at?.heart !== undefined) out.heart = at.heart;
     }
     if (k.plant) out.plant = { def: k.plant.def, name: fill(k.plant.name, w) };
+    if (k.by) out.by = k.by;
+    if (k.lifts) out.lifts = true;
     if (k.type === 'defeat') {
       out.got = 0;
       if (r?.species) out.species = [r.species];
@@ -764,10 +770,18 @@ export class Quests implements QuestEngine {
   }
 
   fieldActions(): { id: string; label: string; why?: string | null }[] {
-    return this.nearPrize().map(({ q, r }) => ({ id: `quest:${q.id}`, label: `Round up ${whoOf(r)} and drive them along (Animal handling, half an hour)` }));
+    return [
+      ...this.nearPrize().map(({ q, r }) => ({ id: `quest:${q.id}`, label: `Round up ${whoOf(r)} and drive them along (Animal handling, half an hour)` })),
+      ...disposals(this).map(({ q, k, label, why }) => ({ id: `quest:dispose:${q.id}:${k.id}`, label, why })),
+    ];
   }
 
   async fieldAct(id: string): Promise<void> {
+    if (id.startsWith('quest:dispose:')) {
+      const hit = disposals(this).find((x) => `quest:dispose:${x.q.id}:${x.k.id}` === id);
+      if (hit && !hit.why) await dispose(this, hit.q, hit.k);
+      return;
+    }
     const hit = this.nearPrize().find((x) => `quest:${x.q.id}` === id);
     const a = this.s.player;
     if (!hit || !a) return;

@@ -19,7 +19,7 @@ export type TaskType =
   | 'defeat' | 'protect' | 'sabotage' | 'rescue' | 'survive' | 'investigate' | 'lift' | 'dispose';
 export const TASK_TYPES: readonly TaskType[] = ['collect', 'retrieve', 'make', 'deliver', 'escort', 'explore', 'talk', 'perform', 'work', 'defeat', 'protect', 'sabotage', 'rescue', 'survive', 'investigate', 'lift', 'dispose'];
 /** The types the engine can check so far; a template using another fails the load-time check. */
-export const BUILT_TYPES: ReadonlySet<TaskType> = new Set<TaskType>(['collect', 'retrieve', 'deliver', 'escort', 'explore', 'talk', 'defeat', 'survive', 'investigate', 'lift']);
+export const BUILT_TYPES: ReadonlySet<TaskType> = new Set<TaskType>(['collect', 'retrieve', 'deliver', 'escort', 'explore', 'talk', 'defeat', 'survive', 'investigate', 'lift', 'dispose']);
 
 /** The four marks of how a task was done (quests.md, Rewards). */
 export type Mark = 'fast' | 'clean' | 'thorough' | 'secret';
@@ -54,6 +54,9 @@ export interface RoleRef {
   heirs?: { id: string; name: string; given: string }[];
   /** The one who held the role before it passed on. */
   was?: string;
+  /** A lair: the kind of curse on it, and its land's index if it is the land's heart. */
+  curse?: string;
+  heart?: number;
 }
 
 /** The given name of a person, or the name of anything else (for the telling). */
@@ -114,6 +117,10 @@ export interface QTask {
   /** Retrieve: a thing put in the place for the wanderer to find (an item id, its name), and whether it has been. */
   plant?: { def: string; name: string };
   planted?: boolean;
+  /** Dispose: how the thing is done away with; whether that lifts the curse on the place, and its land (by its heart's index). */
+  by?: 'burn' | 'bury' | 'set' | 'kindle';
+  lifts?: boolean;
+  heart?: number;
   /** Survive: how long, from when. */
   seconds?: number;
   since?: number;

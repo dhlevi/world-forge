@@ -193,6 +193,8 @@ export const curseType = (id: string) => byId.get(id)!;
 
 /** The kind of curse a cursed land's story tells of. */
 export function curseOfHeart(h: CurseHeart): CurseType {
+  // Chosen with the land (generator version 4); before that, read from its story.
+  if (h.type && byId.has(h.type)) return curseType(h.type);
   const s = h.story.toLowerCase();
   if (h.mire && /lights|drowned|water/.test(s)) return curseType('drowning');
   if (/necromancer|dead in its crypt|seals|walks out/.test(s)) return curseType('restless-dead');

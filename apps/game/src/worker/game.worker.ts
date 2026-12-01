@@ -2,8 +2,10 @@
  * Holds the generated world and makes the local map's chunks (core local/chunk.ts) on request,
  * off the main thread.
  */
+import { curseTags } from '@worldforge/core/local/under';
 import { generateWorld, type GeneratedWorld } from '@worldforge/core/gen/world';
-import { LocalWorld } from '@worldforge/core/local/chunk';
+import { LocalWorld, curseAtLL } from '@worldforge/core/local/chunk';
+import { SP } from '@worldforge/core/gen/special';
 import type { Settlement } from '@worldforge/core/gen/settlements';
 import { TileRenderer } from '@worldforge/core/render/tiles';
 import { STEP_M, TravelGrid, wildness } from '@worldforge/core/local/travel';
@@ -22,6 +24,7 @@ import { animalsIn, gameAt, monstersBelow, roomsAbout } from './fauna';
 import { loreDoc } from './lore';
 import { placeLayout } from './place-layout';
 import { seaOf } from './water';
+import { townGraph } from './towns';
 import { forgetTies, placeTies } from './ties';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
 
@@ -103,12 +106,18 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const CH = 64;
       const r = travel.routeToward(m.from[0], m.from[1], Math.floor(tx / CH), Math.floor(ty / CH), 600, m.options ?? {});
       let prev = m.from;
+      // A step through a cursed land: its curse, for the Endless Maze (game/curses.ts).
+      const cursePart = (cx: number, cy: number) => {
+        const [lon, lat] = local!.tileLL(cx * CH + CH / 2, cy * CH + CH / 2);
+        const cu = curseAtLL(world!.raster, lon, lat);
+        return cu ? { curse: cu } : {};
+      };
       const steps = r ? r.cells.map(([cx, cy]) => {
         const c = travel!.cell(cx, cy);
         const a = travel!.cell(prev[0], prev[1]);
         const run = STEP_M * (prev[0] !== cx && prev[1] !== cy ? Math.SQRT2 : 1);
         const slope = Math.round((Math.abs(c.elev - a.elev) / run) * 1000) / 1000;
-        const st = { cx, cy, min: travel!.stepMinutes(prev[0], prev[1], cx, cy), way: c.way, ford: c.ford, swim: c.swim, biome: c.biome, sight: travel!.sightM(cx, cy), slope, banditry: banditry(world!, local!, ...bandCell(cx, cy), c.way), ...(wildness(c) ? { wild: wildness(c) } : {}), ...(c.special ? { special: c.special } : {}) };
+        const st = { cx, cy, min: travel!.stepMinutes(prev[0], prev[1], cx, cy), way: c.way, ford: c.ford, swim: c.swim, biome: c.biome, sight: travel!.sightM(cx, cy), slope, banditry: banditry(world!, local!, ...bandCell(cx, cy), c.way), ...(wildness(c) ? { wild: wildness(c) } : {}), ...(c.special ? { special: c.special } : {}), ...(c.special === SP.cursed ? cursePart(cx, cy) : {}) };
         prev = [cx, cy];
         return st;
       }) : null;
@@ -137,7 +146,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
           // Groves: walked into, not entered below; their layout drawn on the travel map close in.
           for (const l of blk.lairs) if (inBox(l.lon, l.lat) && l.kind === 'pass') places.push({ id: l.id, name: l.en ?? l.name, tier: 'pass', lon: l.lon, lat: l.lat, kind: l.tags.includes('snow') ? 'high pass' : 'mountain pass', radiusM: 0, layout: placeLayout(l) });
           for (const l of blk.lairs) if (inBox(l.lon, l.lat) && l.kind === 'glade') places.push({ id: l.id, name: l.en ?? l.name, tier: 'grove', lon: l.lon, lat: l.lat, kind: l.order ? 'sacred grove' : 'grove', radiusM: 0, layout: placeLayout(l) });
-          for (const d of blk.dungeons) if (!d.town && inBox(d.lon, d.lat)) places.push({ id: d.id, name: d.en ?? d.name, tier: 'lair', lon: d.lon, lat: d.lat, kind: d.kind, ...(d.tags.includes('cursed') ? { cursed: true, ...(d.story ? { story: d.story } : {}) } : {}) });
+          for (const d of blk.dungeons) if (!d.town && inBox(d.lon, d.lat)) places.push({ id: d.id, name: d.en ?? d.name, tier: 'lair', lon: d.lon, lat: d.lat, kind: d.kind, ...(d.tags.includes('cursed') ? { ...curseTags(d.tags), ...(d.story ? { story: d.story } : {}) } : {}) });
         }
       }
       post({ type: 'area', id: m.id, area: { roads, places } });
@@ -195,12 +204,16 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         return { id: x.id, name: x.name ?? x.id, tier: x.tier, x: p[0], y: p[1], radiusM: x.radiusM };
       }) : [];
       post({ type: 'sites', id: m.id, sites });
+    } else if (m.type === 'towns') {
+      if (!world) throw new Error('No world yet.');
+      post({ type: 'towns', id: m.id, towns: townGraph(world) });
     } else if (m.type === 'climate') {
       if (!world) throw new Error('No world yet.');
       const r = world.raster;
       const i = ((Math.floor(((m.lon + 180) / 360) * r.W) % r.W) + r.W) % r.W, j = Math.min(r.H - 1, Math.max(0, Math.floor(((90 - m.lat) / 180) * r.H)));
       const c = j * r.W + i;
-      post({ type: 'climate', id: m.id, warm: r.tempWarm[c], cold: r.tempCold[c], precipSummer: r.precipSummer[c], precipWinter: r.precipWinter[c], windU: r.windU[c], windV: r.windV[c] });
+      const curse = curseAtLL(r, m.lon, m.lat);
+      post({ type: 'climate', id: m.id, warm: r.tempWarm[c], cold: r.tempCold[c], precipSummer: r.precipSummer[c], precipWinter: r.precipWinter[c], windU: r.windU[c], windV: r.windV[c], ...(curse ? { curse } : {}) });
     } else if (m.type === 'plan') {
       if (!local) throw new Error('No game started.');
       const s = findSite(local.towns, m.siteId, m.lon, m.lat);

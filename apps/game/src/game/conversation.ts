@@ -34,6 +34,8 @@
 import { check, DC } from '../actors/checks';
 import { Identity, Skills, moneyText } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
+import { Illness } from '../actors/illness';
+import { callName } from '../world/folk-fight';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { isWatch } from '../world/folk-fight';
 import { opinionWords, type Told } from '../world/opinions';
@@ -97,6 +99,13 @@ export const BRIBES = [2, 5, 10];
  */
 export const AGAIN_S = 6 * 3600;
 const FAILED: Record<'persuade' | 'intimidate' | 'deceive', string> = { persuade: 'would not be talked round', intimidate: 'would not be cowed', deceive: 'lied to me' };
+
+/** What a healer asks to look someone over (copper), by their trade; null: not a healer. Priests ask nothing. */
+export function healerFee(trade: string): number | null {
+  if (/priest|monk|\bnun\b|friar|abbot|abbess/i.test(trade)) return 0;
+  if (/physician|surgeon|leech|apothecary|healer|herbalist|barber|cunning|wise woman|midwife/i.test(trade)) return 15;
+  return null;
+}
 
 export class Conversation {
   /** The lines of the talk so far (the screen shows them). */
@@ -227,6 +236,23 @@ export class Conversation {
     return { id: `stall:${this.r.p.id}`, kind: role === 'market' ? 'market' : 'shop', name: `${this.r.p.given}'s wares`, lon, lat, quarter: '', about: '', role };
   }
 
+  /** Looked over by a healer (actors/illness.ts): the fee paid, the illness named, and care given. */
+  private heal(): void {
+    const fee = healerFee(this.r.p.trade) ?? 0, a = this.s.player, inv = a?.get(Inventory), ill = a?.get(Illness);
+    this.tried.add('heal');
+    if (!a || !inv || inv.d.copper < fee) return;
+    inv.d.copper -= fee;
+    const who = cap(callName(this.r, this.s.people.opinions));
+    const said = ill ? ill.assess(who) : `${who} finds nothing wrong with you.`;
+    this.note(said);
+    if (ill?.cases.length) {
+      // Their care: rest and draughts for some days, and the body fights the harder for it.
+      ill.treat(this.s.game.time + 3 * 86400);
+      this.say(/priest|monk|nun|friar/i.test(this.r.p.trade) ? 'Rest, drink what you can keep down, and I will pray for you.' : 'Take this draught morning and night, keep warm, and rest. You will fight it the better.');
+    } else this.say('Go on your way, then, and thank the gods for it.');
+    a.changed();
+  }
+
   options(): TalkOption[] {
     if (this.over) return [{ id: 'bye', label: 'Leave them be' }];
     const v = this.regard(), cold = v <= -12;
@@ -249,6 +275,9 @@ export class Conversation {
     if (this.offer?.state === 'offered') out.push({ id: 'accept', label: 'I will do it.', why: talk });
     else if (!this.tried.has('work') && !quests.active().some((q) => q.giver.kind === 'person' && q.giver.id === this.r.p.id)) out.push({ id: 'work', label: 'Is there any work going?', why: cold ? 'They will not deal with you.' : talk });
     if (this.shop()) out.push({ id: 'trade', label: 'Let me see your wares.', why: cold ? 'They will not deal with you.' : null });
+    // A healer, a physician or a priest looks the wanderer over (actors/illness.ts): the illness named.
+    const fee = healerFee(this.r.p.trade);
+    if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.d.copper ?? 0) < fee ? 'You have not the coin.' : null) });
     // The keeper of the place the wanderer stands in: what it offers, as its scene (screens/scene.ts).
     if (this.keepsHere()) out.push({ id: 'place', label: 'What is to be had here?', why: cold ? 'They will not deal with you.' : null });
     const inv = this.s.player?.get(Inventory);
@@ -313,6 +342,9 @@ export class Conversation {
       }
       case 'work':
         this.work();
+        break;
+      case 'heal':
+        this.heal();
         break;
       case 'place':
         this.say('Here is what we have.');

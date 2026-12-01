@@ -16,6 +16,8 @@ export interface PlaceClimate {
   precipWinter: number;
   windU: number;
   windV: number;
+  /** The cursed land the place lies in, if any (core local/chunk.ts, `curseAtLL`): the Long Winter changes its weather (game/curses.ts). */
+  curse?: { heart: number; type: string; km: number };
 }
 
 /** The place's climate: its warmest and coldest months (°C) and latitude. */

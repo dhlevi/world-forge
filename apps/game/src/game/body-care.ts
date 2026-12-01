@@ -13,7 +13,8 @@ import { background } from '../app/errors';
 import { check, DC } from '../actors/checks';
 import { Identity, Mood, type Moodlet } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
-import { takeRemedy, treat, type Treat } from '../rules/treatment';
+import { Illness } from '../actors/illness';
+import { brewDraught, takeRemedy, treat, type Treat } from '../rules/treatment';
 import type { PlaySession, SleepOptions } from './session';
 
 export class BodyCare {
@@ -105,6 +106,17 @@ export class BodyCare {
     game.say(r.text);
     this.s.practice.flush();
     if (r.seconds > 0) game.refresh();
+    return r.text;
+  }
+
+  /** Brews a draught of healing herbs against an illness (rules/treatment.ts). */
+  brewDraught(): string {
+    const a = this.s.player, game = this.s.game;
+    if (!a || this.s.state.dead) return '';
+    const r = brewDraught(a, game.time);
+    if (r.seconds) game.time += r.seconds;
+    game.say(r.text);
+    if (r.seconds) game.refresh();
     return r.text;
   }
 
@@ -204,16 +216,44 @@ export class BodyCare {
     return slept;
   }
 
+  /**
+   * Whether water is bad, and what it may give (docs/design/illness.md, Catching it): the bitter
+   * water of a land under the Poisoned Spring; black water (the flux, likely); a still pool (the
+   * flux, now and then). Running water, wells and fountains are good (for now: a filthy town's
+   * wells come with the towns' illnesses).
+   */
+  foulWater(x: number, y: number): { id: string; p: number; from: string } | null {
+    const game = this.s.game;
+    if (this.s.curses.at(x, y)?.type === 'bitter-water' && game.map.waterAt(x, y)) return { id: 'bitter_water', p: 0.6, from: 'the bitter water' };
+    const g = GROUND_TILES[game.map.ground(x, y)]?.name;
+    if (g === 'black_water') return { id: 'flux', p: 0.3, from: 'the black water' };
+    if (g === 'water_shallow' || g === 'marsh') return { id: 'flux', p: 0.03, from: 'standing water' };
+    return null;
+  }
+
+  /** Exposed to an illness (actors/illness.ts): caught, or not, as the body's defence allows. */
+  catchFrom(id: string, p: number, from: string): boolean {
+    const a = this.s.player, game = this.s.game;
+    const ill = a?.get(Illness);
+    return !!ill && ill.expose(id, p, from, game.time, game.dice.random());
+  }
+
   /** Drinking from water beside (a river, a lake, a well, a fountain), and filling waterskins. */
   drinkHere(): void {
     const n = this.s.needs(), game = this.s.game;
     const inv = this.s.player?.get(Inventory);
     if (!n) return;
     // A well or fountain, or fresh water, beside (the sea is salt: W4).
+    let at: [number, number] | null = null;
     const found = game.nearby(1, (x, y) => {
       const od = OBJECT_TILES[game.map.object(x, y)];
-      if (od?.name === 'well' || od?.name === 'fountain') return od.look;
-      return game.map.waterAt(x, y) === 'fresh' ? 'the water' : null;
+      if (od?.name === 'well' || od?.name === 'fountain') {
+        at = [x, y];
+        return od.look;
+      }
+      if (game.map.waterAt(x, y) !== 'fresh') return null;
+      at = [x, y];
+      return 'the water';
     });
     if (!found) {
       const salt = game.nearby(1, (x, y) => (game.map.waterAt(x, y) === 'salt' ? 'sea' : null));
@@ -223,11 +263,16 @@ export class BodyCare {
       return;
     }
     const took = n.drink(n.room().litres);
+    // Bad water (docs/design/illness.md): the Poisoned Spring's, black water, standing pools.
+    const foul = at ? this.foulWater(at[0], at[1]) : null;
+    if (foul && took > 0.05) this.catchFrom(foul.id, foul.p, foul.from);
     let filled = 0;
     for (const it of inv?.d.items ?? []) {
       const d = defOf(it);
       if (d.id === 'waterskin' && d.uses && (it.uses ?? 0) < d.uses) {
         it.uses = d.uses;
+        if (foul) it.foul = { id: foul.id, p: foul.p };
+        else delete it.foul;
         filled++;
       }
     }

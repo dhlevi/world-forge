@@ -24,6 +24,7 @@ import { Body, Mood, Skills, Traits } from './components';
 import { SKILL } from './data/skills';
 import { Needs } from './needs';
 import { Health } from './health';
+import { Illness } from './illness';
 import { clamp } from '../util';
 
 /** Difficulties, as the skill level that gives an even chance. */
@@ -120,6 +121,9 @@ export function bodyMods(a: Actor, skill: string): Mod[] {
   // Wounds: pain, a dazed head, hurt hands or legs (actors/health.ts).
   const h = a.get(Health);
   if (h) out.push(...h.mods(SKILL.get(skill)?.group));
+  // Illness: fever, dizziness, weakness, delirium (actors/illness.ts).
+  const ill = a.get(Illness);
+  if (ill) out.push(...ill.mods());
   const mood = a.get(Mood)?.value ?? 0;
   if (Math.abs(mood) >= 6) out.push({ why: mood > 0 ? 'in good heart' : 'low in spirit', value: clamp(Math.round(mood / 4), -5, 3) });
   return out;

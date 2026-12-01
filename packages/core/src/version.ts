@@ -6,5 +6,6 @@
  *   2  deterministic maths (dmath.ts), shuffles and keyed sorts (gen/rng.ts): the same world in
  *      every engine
  *   3  notice boards on the plans of villages, towns and cities (beside their wells and fountains)
+ *   4  each cursed land's curse chosen with it (and its story told from it); cursed deserts
  */
-export const GENERATOR_VERSION = 3;
+export const GENERATOR_VERSION = 4;

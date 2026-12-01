@@ -1,3 +1,5 @@
+import { curseOfHeart } from '../nature/curses';
+import type { CurseHeart } from '../gen/special';
 import { distKm, pxPerMeterZ20, smoothstep } from '../gen/grid';
 import { hash32, hashString, mulberry32 } from '../gen/rng';
 import { CLIMATE, SETTLEMENTS as S } from '../gen/config';
@@ -992,7 +994,10 @@ export class TownManager {
       const rr = (k: number) => hash32(h0 ^ k) / 4294967296;
       const crypt = v.abandoned.cause === 'curse' || (v.abandoned.cause === 'plague' && rr(1) < 0.5);
       const levels = rr(2) < 0.5 ? 1 : 2;
-      const tags = [rr(3) < 0.5 ? 'small' : 'medium', 'abandoned village', ...(v.abandoned.cause === 'curse' ? ['cursed'] : []), ...(levels > 1 ? [`${levels} levels`, ...(crypt ? [] : ['cellars'])] : [])];
+      const ab = v.abandoned;
+      // A cursed village's curse (its land's), and whether it is the land's heart (`heart:` its index).
+      const curseTags = ab.cause === 'curse' ? ['cursed', ...(ab.curseType ? [`curse:${ab.curseType}`] : []), ...(ab.heart !== undefined ? [`heart:${ab.heart}`] : [])] : [];
+      const tags = [rr(3) < 0.5 ? 'small' : 'medium', 'abandoned village', ...curseTags, ...(levels > 1 ? [`${levels} levels`, ...(crypt ? [] : ['cellars'])] : [])];
       add(crypt ? 'crypt' : 'ruin', v.lon, v.lat, h0, tags, undefined, { name: v.name ?? '', en: v.nameEn ?? v.name ?? '' });
       const d = out[out.length - 1];
       d.story = v.abandoned.story;
@@ -1000,14 +1005,14 @@ export class TownManager {
       d.village = v.id;
     }
     // A ruin or crypt at the heart of a cursed land.
-    for (const hc of raster.curses ?? []) {
-      if (hc.kind === 'village' || !inBlock(hc.lon, hc.lat, lon0, lat0)) continue;
+    (raster.curses ?? []).forEach((hc, hi) => {
+      if (hc.kind === 'village' || !inBlock(hc.lon, hc.lat, lon0, lat0)) return;
       const [x, y] = this.bestNear(hc.lon, hc.lat, 4000, (_x, _y, _h, sl) => -sl);
-      if (this.sampler.isWater(x, y)) continue;
+      if (this.sampler.isWater(x, y)) return;
       const h0 = hash32(hashString(`${hc.lon},${hc.lat}`));
-      add(hc.kind, x, y, h0, ['large', 'cursed', '2 levels', ...(hc.kind === 'ruin' ? ['cellars'] : [])], undefined, { name: hc.name, en: hc.en });
+      add(hc.kind, x, y, h0, ['large', 'cursed', `curse:${curseOfHeart(hc).id}`, `heart:${hi}`, '2 levels', ...(hc.kind === 'ruin' ? ['cellars'] : [])], undefined, { name: hc.name, en: hc.en });
       out[out.length - 1].story = hc.story;
-    }
+    });
     return out;
   }
 
@@ -1127,7 +1132,7 @@ export class TownManager {
       });
       return !blocked && !villages.some((v) => distKm(lon, lat, v.lon, v.lat) < 4) && !lairs.some((l) => distKm(lon, lat, l.lon, l.lat) < 2.5);
     };
-    const make = (id: string, lon: number, lat: number, h0: number, cause: AbandonCause, was: VillageKind, named?: Named, curse?: { story: string; region: string }) => {
+    const make = (id: string, lon: number, lat: number, h0: number, cause: AbandonCause, was: VillageKind, named?: Named, curse?: { story: string; region: string; type?: string; heart?: number }) => {
       const rr = (k: number) => hash32(h0 ^ k) / 4294967296;
       const pos = this.bestNear(lon, lat, 1500, (_x, _y, _hh, sl) => -sl);
       if (this.sampler.isWater(pos[0], pos[1]) || this.slopeAt(pos[0], pos[1]) > 0.2) return;
@@ -1141,13 +1146,13 @@ export class TownManager {
       const years = Math.round((y0 + (y1 - y0) * rr(2)) / 5) * 5;
       const ago = years >= 100 ? `${years >= 200 ? `${Math.round(years / 100)} hundred years` : 'a hundred years'} ago` : `${years} years ago`;
       const story = curse?.story || abandonStory(cause, nm.name, ago, mulberry32(h0 ^ 0x57), curse?.region);
-      v.abandoned = { cause, was, ago, story, ...(curse ? { curse: curse.region } : {}) };
+      v.abandoned = { cause, was, ago, story, ...(curse ? { curse: curse.region, ...(curse.type ? { curseType: curse.type } : {}), ...(curse.heart !== undefined ? { heart: curse.heart } : {}) } : {}) };
       out.push(v);
     };
-    for (const hc of raster.curses ?? []) {
-      if (hc.kind !== 'village' || !inBlock(hc.lon, hc.lat, lon0, lat0)) continue;
-      make(`a${key}_h`, hc.lon, hc.lat, hash32(hashString(`${hc.lon},${hc.lat}`)), 'curse', 'farming', { name: hc.name, en: hc.en }, { story: hc.story, region: hc.region });
-    }
+    (raster.curses ?? []).forEach((hc, hi) => {
+      if (hc.kind !== 'village' || !inBlock(hc.lon, hc.lat, lon0, lat0)) return;
+      make(`a${key}_h`, hc.lon, hc.lat, hash32(hashString(`${hc.lon},${hc.lat}`)), 'curse', 'farming', { name: hc.name, en: hc.en }, { story: hc.story, region: hc.region, type: curseOfHeart(hc).id, heart: hi });
+    });
     const h0 = hash32(seed ^ 0xa5a0d0e1);
     const rr = (k: number) => hash32(h0 ^ k) / 4294967296;
     if (rr(0) > 0.28) return out;
@@ -1165,15 +1170,15 @@ export class TownManager {
     if (spv === 3) return out;
     const river = this.sampler.riverBank(lon, lat, 2000);
     let cause: AbandonCause;
-    let curse: { story: string; region: string } | undefined;
+    let curse: { story: string; region: string; type?: string } | undefined;
     if (spv === 1 || spv === 2 || spv === 7) cause = 'ash';
     else if (spv === 9) {
       cause = 'curse';
-      const near = (raster.curses ?? []).reduce<{ d: number; r: string } | null>((b, q) => {
+      const near = (raster.curses ?? []).reduce<{ d: number; q: CurseHeart } | null>((b, q) => {
         const d = distKm(lon, lat, q.lon, q.lat);
-        return !b || d < b.d ? { d, r: q.region } : b;
+        return !b || d < b.d ? { d, q } : b;
       }, null);
-      curse = near ? { story: '', region: near.r } : undefined;
+      curse = near ? { story: '', region: near.q.region, type: curseOfHeart(near.q).id } : undefined;
     } else if (river && river.bankM < 1500 && rr(3) < 0.4) cause = 'flood';
     else if (precip > 250 && precip < 450 && rr(4) < 0.35) cause = 'drought';
     else {

@@ -838,6 +838,14 @@ is (`at`), and the checks read what the game knows of the place (`game/sites.ts`
 `game/quests/places.ts`). The `nearLair` role can now ask for kinds of place (`kinds`) and for a
 cursed one (`cursed`), whose story fills `{ruinStory}`.
 
+**The curses' own work** (1 December 2026; `CURSE_JOBS`; monsters.md, Cursed lands): six more
+templates, one for each kind of curse lifted in its own way. The `nearLair` role can ask for a curse
+of a kind (`curse`, a pattern), and then takes only a land's heart. A new task type is built,
+**Dispose** (`game/quests/places.ts`): the thing planted at the heart is found and carried, then
+burnt in a fire, buried in a graveyard, or set back by a road; or (`kindle`) a fire is lit at the
+heart itself with three bundles of firewood carried. It is done from the skill menu where the
+wanderer stands, and a task marked `lifts` lifts the curse on its land when done.
+
 ## How it could be built (proposed)
 
 - **Data, not code:** premises (with the world conditions that allow them), roles, story

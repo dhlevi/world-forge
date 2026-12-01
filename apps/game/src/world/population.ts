@@ -74,6 +74,8 @@ export interface PopulationView {
 /** A resident in the bubble. */
 export interface Resident {
   p: PlacedPerson;
+  /** Sick today, and how badly (game/epidemics.ts): the illness, and its stage (1 to 3). */
+  sick?: { id: string; stage: 1 | 2 | 3 };
   actor: Actor;
   /** On the map (false: away beyond the bubble, or yet to come in). */
   present: boolean;
@@ -144,7 +146,7 @@ const NOISY: [RegExp, number, string][] = [
 
 /** Standing by means, for a resident's Identity. */
 const STANDING: Record<PlacedPerson['means'], StandingId> = { destitute: 'peasant', poor: 'peasant', middling: 'townsfolk', comfortable: 'craftsman', rich: 'merchant' };
-const OUTDOOR = new Set(['out', 'square']);
+export const OUTDOOR = new Set(['out', 'square']);
 const DIRS8: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]];
 
 const tileKey = (x: number, y: number, z: number | null) => `${x},${y},${z ?? 'g'}`;
@@ -624,6 +626,12 @@ export class Population {
     return FEAR.some(([why, s]) => this.opinions.recent(r.p.id, why, t, s) > 0);
   }
 
+  /**
+   * Where illness sends a person instead of their plan's place (game/epidemics.ts): home to bed, to
+   * a healer, or (null) away; undefined: the plan holds.
+   */
+  goalFor: (r: Resident, T: number, stop: PlanStop, goal: Spot | null) => Spot | null | undefined = () => undefined;
+
   /** The block of a person's plan at a game time, and its place (the rain sends them home from out of doors). */
   private goalOf(r: Resident, T: number): { stop: PlanStop; goal: Spot | null } {
     const p = r.p;
@@ -633,6 +641,9 @@ export class Population {
     const stop = blockAt(p.plan, hour) as PlanStop;
     let goal = stop.at;
     if (goal && this.raining && OUTDOOR.has(stop.place)) goal = p.home;
+    // Sick, or kept indoors by a quarantine (game/epidemics.ts): home, or to a healer.
+    const ill = this.goalFor(r, T, stop, goal);
+    if (ill !== undefined) goal = ill;
     // Frightened of the wanderer: home behind a door, or away out of the bubble if they have none.
     if (this.afraid(r, T)) goal = p.homeId.startsWith('street') || !p.home ? null : p.home;
     if (r.gone) goal = null;

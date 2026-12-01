@@ -94,6 +94,16 @@ export interface UnderPlan {
   title?: string;
   /** At the heart of a cursed land, or itself cursed (its site's tags). */
   cursed?: boolean;
+  /** Its curse's kind (nature/curses.ts), and the land's index if it is the land's heart (site tags `curse:` and `heart:`). */
+  curse?: string;
+  heart?: number;
+}
+
+/** A cursed site's curse and heart, from its tags (towns/manager.ts). */
+export function curseTags(tags: readonly string[]): { cursed?: true; curse?: string; heart?: number } {
+  if (!tags.includes('cursed')) return {};
+  const c = tags.find((t) => t.startsWith('curse:'))?.slice(6), h = tags.find((t) => t.startsWith('heart:'))?.slice(6);
+  return { cursed: true, ...(c ? { curse: c } : {}), ...(h !== undefined ? { heart: Number(h) } : {}) };
 }
 
 /** What the land tells the plans. */
@@ -394,7 +404,7 @@ export function planDungeon(site: DungeonSite, ent: [number, number], town: bool
   if (!d.levels.length) return null;
   const style = STYLE[site.kind];
   const title = site.en ?? site.name;
-  const out: UnderPlan = { id: site.id, kind: site.kind, levels: [], surface: [], roof: null, ...(site.tags.includes('cursed') ? { cursed: true } : {}) };
+  const out: UnderPlan = { id: site.id, kind: site.kind, levels: [], surface: [], roof: null, ...curseTags(site.tags) };
   const below = town ? 3 : 2;
   switch (site.kind) {
     case 'tower': return planTower(d, ent, land, style, title);
@@ -473,7 +483,7 @@ function planTower(d: Dungeon, ent: [number, number], land: UnderLand, style: St
   const G0 = d.levels[g], c = Math.floor(G0.W / 2);
   const floorM = Math.round(land.heightAt(ent[0], ent[1]));
   const zg = Math.floor(floorM / LEVEL_M);
-  const out: UnderPlan = { id: d.site.id, kind: d.site.kind, levels: [], surface: [], roof: null, ...(d.site.tags.includes('cursed') ? { cursed: true } : {}) };
+  const out: UnderPlan = { id: d.site.id, kind: d.site.kind, levels: [], surface: [], roof: null, ...curseTags(d.site.tags) };
   const rs = d.levels.map((L) => rasterDLevel(L, style, title));
   // The door: in the outer wall (a wall square with the open land on one side), the nearest to the
   // way in that leads straight to the floor within; where the wall is thick, a passage is cut through
@@ -545,7 +555,7 @@ function planTower(d: Dungeon, ent: [number, number], land: UnderLand, style: St
  * forge district, under its way down.
  */
 function planDelve(d: Dungeon, ent: [number, number], land: UnderLand, title: string): UnderPlan {
-  const out: UnderPlan = { id: d.site.id, kind: d.site.kind, levels: [], surface: [], roof: null, ...(d.site.tags.includes('cursed') ? { cursed: true } : {}) };
+  const out: UnderPlan = { id: d.site.id, kind: d.site.kind, levels: [], surface: [], roof: null, ...curseTags(d.site.tags) };
   // Levels: the overview (not to scale, not laid out), the gate halls, the districts, the deeps.
   const gate = d.levels[1];
   if (!gate) return out;
@@ -702,7 +712,7 @@ export function planCave(site: LairSite, ent: [number, number], land: UnderLand,
   const rs = levels.map((L) => rasterOf(L, title));
   const probe = rs.map((r, i) => place(r, ax, ay, ent[0], ent[1], -i));
   const z0 = land.lowest(...boxOf(probe)) - 2;
-  const out: UnderPlan = { ...(site.tags.includes('cursed') ? { cursed: true } : {}), id: site.id, kind: 'cave', levels: rs.map((r, i) => place(r, ax, ay, ent[0], ent[1], z0 - i)), surface: [], roof: null };
+  const out: UnderPlan = { ...curseTags(site.tags), id: site.id, kind: 'cave', levels: rs.map((r, i) => place(r, ax, ay, ent[0], ent[1], z0 - i)), surface: [], roof: null };
   out.levels[0].areas[0] = title;
   m.mouths.forEach((mo, q) => {
     const [i, j] = tileOf(mo.p);
@@ -753,7 +763,7 @@ export function planCave(site: LairSite, ent: [number, number], land: UnderLand,
 export function planGrove(site: LairSite, ent: [number, number], land: UnderLand): UnderPlan | null {
   const m = lairMap(site);
   const title = site.en ?? site.name;
-  const out: UnderPlan = { id: site.id, kind: 'grove', levels: [], surface: [], roof: null, surfaceRooms: [], title, ...(site.tags.includes('cursed') ? { cursed: true } : {}) };
+  const out: UnderPlan = { id: site.id, kind: 'grove', levels: [], surface: [], roof: null, surfaceRooms: [], title, ...curseTags(site.tags) };
   const tw = Math.ceil(m.W / TILE), th = Math.ceil(m.H / TILE);
   // The map's middle on the way in's tile.
   const ox = ent[0] - Math.floor(tw / 2), oy = ent[1] - Math.floor(th / 2);

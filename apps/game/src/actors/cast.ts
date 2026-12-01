@@ -8,6 +8,7 @@ import { Body, History, Identity, Knowledge, Mood, Pools, Skills, Traits } from 
 import { Inventory } from './items/inventory';
 import { Needs } from './needs';
 import { Health } from './health';
+import { Illness } from './illness';
 import type { TimeCtx } from './components';
 import type { MessageDispatcher } from '../engine/messages';
 
@@ -22,6 +23,7 @@ registerComponent(History);
 registerComponent(Knowledge);
 registerComponent(Needs);
 registerComponent(Health);
+registerComponent(Illness);
 
 export class Cast {
   private actors = new Map<number, Actor>();

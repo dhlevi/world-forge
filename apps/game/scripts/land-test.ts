@@ -17,12 +17,12 @@ import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { Health } from '../src/actors/health';
-import { Traits } from '../src/actors/components';
+import { Skills, Traits } from '../src/actors/components';
 import { readSave } from '../src/game/save';
 import { geyserAt } from '../src/game/wildground';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { animalsIn } from '../src/worker/fauna';
-import type { ChunkData, StartSite } from '../src/worker/protocol';
+import type { ChunkData, RouteStep, StartSite } from '../src/worker/protocol';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -79,7 +79,9 @@ console.log('special ground on the local map');
 console.log('\na cursed land on the local map');
 let cursed: ReturnType<typeof chunkOf> | null = null;
 {
-  for (let i = 0; i < 10 && !cursed?.c.curse; i++) cursed = chunkOf(SP.cursed, i);
+  // A cursed wood or mire (a desert keeps its sand, and the Long Winter lays snow).
+  const greyed = (x: typeof cursed) => !!x?.c.curse && !R.curses![x.c.curse.heart].desert && x.c.curse.type !== 'eternal-winter';
+  for (let i = 0; i < 10 && !greyed(cursed); i++) cursed = chunkOf(SP.cursed, i);
   const c = cursed!.c, cu = c.curse;
   ok(!!cu && !!cu.region && !!cu.type && cu.km >= 0, `its curse known: ${cu?.type} on ${cu?.region}, ${cu?.km} km from the heart`);
   const living = new Set(['tree_broadleaf', 'tree_conifer', 'tree_birch', 'tree_jungle', 'tree_palm', 'tree_mangrove']);
@@ -98,6 +100,14 @@ let cursed: ReturnType<typeof chunkOf> | null = null;
   ok(cu !== undefined && Array.from(cu.mask).every((m, k) => !m || !curseHealed(cu, k, -1)), 'not one tile healed while the curse lies on it');
   ok(cu !== undefined && Array.from(cu.mask).every((m, k) => !m || curseHealed(cu, k, cu.km + 3)), 'every tile healed once the healing front is past');
   ok(curseHealedKm(undefined, 1e6) < 0 && curseHealedKm(0, 10 * 86400) === 30, 'the healing comes three kilometres a day from the lifting');
+}
+
+console.log('\neach land its own curse');
+{
+  const cs = R.curses ?? [];
+  ok(cs.length > 0 && cs.every((h) => !!h.type && h.story.length > 40), `every cursed land has its curse, chosen with it (${cs.map((h) => `${h.regionEn}: ${h.type}`).join('; ')})`);
+  ok(new Set(cs.map((h) => h.type)).size >= 3, 'and not all of one kind');
+  ok(cs.every((h) => !h.desert || ['wandering-roads', 'restless-dead', 'madness', 'eternal-winter'].includes(h.type!)), `a cursed desert's curse fits it (${cs.filter((h) => h.desert).length} deserts)`);
 }
 
 console.log('\nthe creatures of a cursed land');
@@ -262,6 +272,48 @@ console.log('\nunder a curse');
     }
   }
   ok(drawn && /no memory of walking there/.test(log(s)), 'the Drowned Call: by night a weak will walks the wanderer into the water');
+  s.dispose();
+}
+
+console.log('\nthe Long Winter and the Endless Maze');
+{
+  const s = play({ type: 'eternal-winter', km: 10 });
+  const c0 = { warm: 22, cold: 4, precipSummer: 600, precipWinter: 600, windU: 0, windV: 0 };
+  const cold = s.curses.climate({ ...c0, curse: { heart: 2, type: 'eternal-winter', km: 10 } });
+  ok(cold.warm <= -4 && cold.cold <= -20, `the Long Winter: deep winter all the year (warmest month ${cold.warm} °C)`);
+  ok(s.curses.climate({ ...c0, curse: { heart: 2, type: 'blight', km: 10 } }).warm === 22 && s.curses.climate(c0).warm === 22, 'no other curse, nor the land outside, changes the weather');
+  s.curses.lift(2);
+  s.game.time += 5 * 86400;
+  ok(s.curses.climate({ ...c0, curse: { heart: 2, type: 'eternal-winter', km: 10 } }).warm === 22, 'lifted, and the healing come so far, summer comes back');
+  s.dispose();
+}
+{
+  const s = play({ type: 'wandering-roads', km: 20 });
+  const sk = s.player?.get(Skills);
+  if (sk) sk.d.levels.survival = 0;
+  let lost = false;
+  for (let i = 0; i < 600 && !lost; i++) {
+    const dx = i % 40 < 20 ? 1 : -1;
+    s.game.move(dx, 0);
+    lost = Math.abs(s.game.px - X) > 30 || Math.abs(s.game.py - Y) > 30;
+  }
+  ok(lost && /lost your way|led you astray/.test(log(s)), `the Endless Maze: off the roads, the wanderer loses the way, and is somewhere else (${s.game.px - X}, ${s.game.py - Y} tiles off)`);
+  s.dispose();
+}
+{
+  const s = play();
+  const sk = s.player?.get(Skills);
+  if (sk) sk.d.levels.survival = 0;
+  let strayed = 0;
+  const st = { cx: 0, cy: 0, min: 10, way: '', ford: false, swim: false, biome: 6, sight: 3000, slope: 0, curse: { heart: 1, type: 'wandering-roads', km: 30 } } as unknown as RouteStep;
+  const astray = s.travel.astray.bind(s.travel);
+  s.travel.astray = (dx, dy) => {
+    strayed++;
+    astray(dx, dy);
+  };
+  for (let i = 0; i < 40; i++) s.curses.travelStep(st);
+  ok(strayed > 0 && /not where you thought/.test(log(s)), `on the travel map, a journey through it goes astray (${strayed} of 40 steps)`);
+  ok(s.curses.travelStep({ ...st, way: 'road' } as RouteStep) === 0, 'but not on a road');
   s.dispose();
 }
 

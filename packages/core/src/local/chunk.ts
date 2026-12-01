@@ -16,7 +16,7 @@ import { TownManager, type TownWorld } from '../towns/manager';
 import { buildingView } from '../interiors/building';
 import type { Settlement, RoadFeature } from '../gen/settlements';
 import { Biome } from '../gen/biomes';
-import { SP } from '../gen/special';
+import { SP, type CurseHeart } from '../gen/special';
 import { distKm } from '../gen/grid';
 import { curseOfHeart } from '../nature/curses';
 import { hash32, hashString } from '../gen/rng';
@@ -111,6 +111,26 @@ export const CURSE_HEAL_KM_PER_DAY = 3;
 export function curseHealedKm(liftedAt: number | undefined, now: number): number {
   return liftedAt === undefined ? -1 : Math.max(0, ((now - liftedAt) / 86400) * CURSE_HEAL_KM_PER_DAY);
 }
+/**
+ * The cursed land at a place, if the place lies in one (gen/special.ts, `SP.cursed`): its heart's
+ * index among the world's cursed lands, its kind of curse, and how far the place is from the heart.
+ */
+export function curseAtLL(raster: { W: number; H: number; special: Uint8Array; curses?: CurseHeart[] }, lon: number, lat: number): { heart: number; type: string; km: number } | null {
+  if (!raster.curses?.length || !raster.special) return null;
+  const i = ((Math.floor(((lon + 180) / 360) * raster.W) % raster.W) + raster.W) % raster.W;
+  const j = Math.min(raster.H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * raster.H)));
+  if (raster.special[j * raster.W + i] !== SP.cursed) return null;
+  let heart = 0, km = Infinity;
+  raster.curses.forEach((h, hi) => {
+    const d = distKm(lon, lat, h.lon, h.lat);
+    if (d < km) {
+      km = d;
+      heart = hi;
+    }
+  });
+  return { heart, type: curseOfHeart(raster.curses[heart]).id, km: Math.round(km * 10) / 10 };
+}
+
 /** How far (km) a tile's healing may come before or after the healing front at its chunk's distance. */
 export const CURSE_RAGGED_KM = 3;
 /** Whether a cursed tile has healed, the healing front having reached `healedKm` from the heart. */
@@ -1636,6 +1656,20 @@ export class LocalWorld {
         mask[k] = 1 + Math.floor(vnoise(seed, tx, ty, 64, 70) * 254.99);
         const gn = GROUND_TILES[ground[k]].name, on = OBJECT_TILES[object[k]].name;
         const r = rnd01(seed, tx, ty, 71);
+        if (type === 'eternal-winter') {
+          // The Long Winter: snow over all, the shallows frozen, the broadleaf trees dead, the pines
+          // standing under their snow.
+          if (gn === 'water_shallow' || gn === 'marsh' || gn === 'river' || gn === 'mud') ground[k] = g('ice');
+          else if (!GROUND_TILES[ground[k]].water && gn !== 'rock' && gn !== 'scree') ground[k] = g('snow');
+          if (LIVING_TREES.has(on) && on !== 'tree_conifer') object[k] = o(r < 0.15 ? 'gallows_tree' : 'tree_dead');
+          else if (GREEN.has(on) || on === 'reeds') object[k] = 0;
+          continue;
+        }
+        if (heart.desert) {
+          // A cursed desert keeps its sand; old bones and fallen boundary stones lie about it.
+          if (on === 'none' && GROUND_TILES[ground[k]].pass) object[k] = r < 0.002 ? o('bones') : type === 'wandering-roads' && r < 0.0035 ? o('menhir') : 0;
+          continue;
+        }
         if (gn === 'water_shallow' || gn === 'marsh') ground[k] = g(heart.mire || gn === 'water_shallow' ? (gn === 'marsh' && r < 0.5 ? 'mud' : 'black_water') : 'blighted');
         else if (GREEN_GROUND.has(gn)) ground[k] = g(vnoise(seed, tx, ty, 12, 72) > 0.3 ? 'blighted' : 'dirt');
         if (LIVING_TREES.has(on)) object[k] = o(r < 0.25 ? 'gallows_tree' : 'tree_dead');
@@ -1644,7 +1678,7 @@ export class LocalWorld {
           // The curse's own marks on the land: open graves and bones where the dead walk, standing
           // stones carved with what no one remembers carving where the whispering is.
           if (type === 'restless-dead') object[k] = r < 0.003 ? o('grave') : r < 0.006 ? o('bones') : 0;
-          else if (type === 'madness' && r < 0.0012) object[k] = o('menhir');
+          else if ((type === 'madness' && r < 0.0012) || (type === 'wandering-roads' && r < 0.002)) object[k] = o('menhir');
         }
       }
       curse = { heart: hi, type, region: heart.regionEn, heartName: heart.en, km: Math.round(km * 10) / 10, mask, ground: natG, object: natO };

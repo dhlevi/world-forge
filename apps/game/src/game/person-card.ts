@@ -4,6 +4,7 @@
  * character creation) and for the residents met on the map, looked over (Shift+I, or a click).
  * A resident's card tells more once they have been spoken to.
  */
+import { Epidemics } from './epidemics';
 import { Body, beardText, hairText, type Tie } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { defOf, itemName } from '../actors/items/item';
@@ -96,6 +97,8 @@ export function residentCard(r: Resident, pop: Population, t: number): PersonCar
   const shown = new Set(r.figure.wear.map((w) => w.shape));
   const worn = (r.actor.get(Inventory)?.worn() ?? []).filter((i) => shown.has(defOf(i).figure ?? '')).map((i) => itemName(i));
   if (worn.length) looks.push(`Wearing ${worn.length > 1 ? `${worn.slice(0, -1).join(', ')} and ${worn[worn.length - 1]}` : worn[0]}.`);
+  // Sick (game/epidemics.ts): it shows.
+  if (r.sick) looks.push(Epidemics.looks(r.sick.id, r.sick.stage));
   sections.push({ label: 'Looks', lines: looks });
   const known: string[] = [];
   if (told('family')) known.push(`${cap(p.role)} of ${p.household}${p.homeName ? `, at ${p.homeName}` : ''}.`);

@@ -71,6 +71,8 @@ import { Locks } from './locks';
 import { Hidden } from './hidden';
 import { Residents } from './residents';
 import { Curses } from './curses';
+import { Epidemics } from './epidemics';
+import { Illness } from '../actors/illness';
 import { WildGround } from './wildground';
 import { Dwellers } from './dwellers';
 import { applyScenario } from './scenario';
@@ -123,6 +125,8 @@ export interface SessionWorld {
   requestRooms?: WorkerClient['requestRooms'];
   /** The wild game a place holds (none: no signs of game on the travel map). */
   game?: WorkerClient['game'];
+  /** The towns and the roads between them, for illness (none: no sickness goes about the towns). */
+  towns?: WorkerClient['towns'];
   /** Places the people of the wanderer's life in their towns (worker/ties.ts). */
   ties?: WorkerClient['ties'];
   /** Names of a people (for the watch sent for from their post). */
@@ -246,6 +250,8 @@ export class PlaySession {
   readonly curses = new Curses(this);
   /** Special ground underfoot: lava crust, hidden crevasses, geysers (game/wildground.ts). */
   readonly wild = new WildGround(this);
+  /** Illness among the people about and in the towns (game/epidemics.ts). */
+  readonly epidemics = new Epidemics(this);
   /** The people who live in the places below and about (game/dwellers.ts). */
   readonly dwellers = new Dwellers(this);
   /** The tongue the wanderer has chosen to speak with each person (game/conversation.ts, "Speak in…"; world/speech.ts), by their id. */
@@ -320,6 +326,11 @@ export class PlaySession {
   private lastSky: Sky | null = null;
   private lastT: number;
   private climateAt: [number, number] | null = null;
+
+  /** Asks again for the climate where the party is (a curse lifted, or its healing come this far). */
+  refreshClimate(): void {
+    this.climateAt = null;
+  }
   private torchS = 0;
   private lastReading: { hour: number; text: string } | null = null;
 
@@ -338,6 +349,8 @@ export class PlaySession {
     const data = o.restore?.character;
     const who = o.character ?? (data ? Actor.fromJSON(data) : null);
     if (who) this.cast.setPlayer(who);
+    // Illness (actors/illness.ts), for a character made or saved before it.
+    if (who && !who.get(Illness)) who.add(new Illness(Illness.fresh()));
     this.cast.setClock(o.restore?.time ?? 8 * 3600);
 
     this.map = new GameMap((cx, cy) => world.requestChunk(cx, cy));
@@ -394,7 +407,10 @@ export class PlaySession {
     game.barred = (x, y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? this.locks.bump(x, y) : null);
     game.onStep = (x, y, z) => {
       this.hidden.stepped(x, y, z);
-      if (z === null) this.wild.stepped(x, y);
+      if (z === null) {
+        this.wild.stepped(x, y);
+        this.curses.stepped(x, y);
+      }
     };
     // A cursed land heals as its chunks come, once its curse is lifted (game/curses.ts).
     this.map.onAdd = (c) => void this.curses.heal(c);
@@ -464,6 +480,8 @@ export class PlaySession {
     this.strife.onRob = (r) => this.justice.robbed(r);
     this.law.onCrime = () => this.quests.onCrime();
     this.strife.onArrest = (r) => this.justice.arrest(r);
+    // The sick keep to their beds or go to a healer; a town shut keeps its people in (game/epidemics.ts).
+    this.people.goalFor = (r, T, stop, goal) => this.epidemics.goalFor(r, T, stop, goal);
     this.strife.onCallWatch = (r) => this.justice.callWatch(r, 2);
     this.strife.onPickpocket = (r) => this.justice.pickpocket(r);
     // What people say is said in their language (world/speech.ts).
@@ -521,6 +539,7 @@ export class PlaySession {
       this.below.import(o.restore.people.below);
       this.sites.import(o.restore.people.sites);
       this.curses.import(o.restore.people.curses);
+      this.epidemics.import(o.restore.people.epidemics);
       for (const [id, c] of Object.entries(o.restore.people.tongues ?? {})) this.spokenWith.set(id, c);
       this.whereabouts.import(o.restore.people.whereabouts);
       this.people.tracks.import(o.restore.people.tracks);
@@ -547,7 +566,7 @@ export class PlaySession {
       this.justice.roadside(st);
       this.events.roadside(st);
       this.hunt.onTravelStep(st);
-      return extra;
+      return extra + this.curses.travelStep(st);
     };
     travel.sightFactor = () => {
       const s = this.skyNow, w = s.w;
@@ -562,6 +581,12 @@ export class PlaySession {
       return crossRiver(a, by, { now: game.time, load: this.invSlow(), biome: st.biome, airC: this.skyNow.w.tempC, random: () => game.dice.random() });
     };
     travel.onArrive = (site) => {
+      // A town shut by a quarantine (game/epidemics.ts): its gates barred; the party waits outside them.
+      if (site && this.epidemics.isShut(site.id)) {
+        game.say(`The gates of ${site.name} are shut against the sickness within. The watch on the wall call down to you to keep away: no one comes in until it has passed.`);
+        this.toLocal();
+        return;
+      }
       // In a town or city, by its gate or anywhere within it, the city view opens (docs/backlog.md, I1).
       if (site && (site.tier === 'town' || site.tier === 'city')) {
         const at = site.gate ? { lon: site.gate.lon, lat: site.gate.lat } : { lon: site.lon, lat: site.lat };
@@ -732,7 +757,11 @@ export class PlaySession {
     const n = this.needs();
     if (n) {
       const w = n.words(), b = n.bars();
-      const h = this.health()?.summary();
+      const h0 = this.health()?.summary();
+      // An illness shows in the health line: its symptoms, or its name once a healer has named it.
+      const ill = this.player?.get(Illness), iw = ill?.showing ? ill.words() : [];
+      const worst = Math.max(0, ...(ill?.cases ?? []).map((c) => c.severity));
+      const h = h0 && iw.length ? { word: cap(iw.join('; ')), bar: Math.min(h0.bar, 1 - worst * 0.8) } : h0;
       this.state.needs = [
         ...(h ? [{ id: 'health' as const, label: 'Health', word: h.word, bar: h.bar }] : []),
         ...(Object.keys(NEED_LABEL) as NeedId[]).map((k) => ({ id: k, label: NEED_LABEL[k], word: w[k], bar: b[k] })),
@@ -752,6 +781,14 @@ export class PlaySession {
     }
     if (this.game.z !== null) {
       this.game.say('You must go down to the ground first.');
+      this.game.updateHud();
+      return;
+    }
+    // A town shut by a quarantine: the watch turn back those who would leave by its gates (over the
+    // wall, or out where there is none, one can still go: game/epidemics.ts).
+    const town = this.justice.settlement();
+    if (town && this.epidemics.isShut(town.id) && this.state.mode === 'local') {
+      this.game.say(`The watch turn you back: no one leaves ${town.name} by its gates while the sickness lasts.`);
       this.game.updateHud();
       return;
     }
@@ -809,11 +846,12 @@ export class PlaySession {
   private updateClimate(): void {
     const [lon, lat] = this.travel.party();
     const at = this.climateAt;
+    // (A cursed land's Long Winter: game/curses.ts changes the climate it is told.)
     if (at && Math.abs(at[0] - lon) < 0.05 && Math.abs(at[1] - lat) < 0.05) return;
     this.climateAt = [lon, lat];
     background(
       this.world.climate(lon, lat).then((c) => {
-        this.weather.setPlace(lon, lat, c);
+        this.weather.setPlace(lon, lat, this.curses.climate(c));
         this.applySky(this.weather.sky(this.game.time));
       }),
       'the game',
@@ -826,6 +864,7 @@ export class PlaySession {
     this.updateClimate();
     this.updateSites();
     this.curses.run();
+    this.epidemics.run();
     this.lookHere();
     this.ageFood(t);
     if (this.state.mode === 'local' && !this.travel.running) {
@@ -961,6 +1000,14 @@ export class PlaySession {
     if (!n) return;
     // Hair and beard as they grow (actors/components/body.ts).
     for (const text of this.player?.get(Body)?.takeNotes() ?? []) game.say(text);
+    // Illness: its stages as they come and go (actors/illness.ts); a worse one stops a journey.
+    for (const note of this.player?.get(Illness)?.takeNotes() ?? []) {
+      game.say(note.text);
+      if (note.worse && travel.running) {
+        travel.stop();
+        game.say('You stop.');
+      }
+    }
     for (const note of n.takeNotes()) {
       game.say(note.text);
       // A need growing worse stops a journey, as dusk does (not being winded, or the road's dirt).
@@ -1324,7 +1371,7 @@ export class PlaySession {
     const o = this.o;
     return makeSave(this.game, {
       id: o.gameId, settings: o.settings, siteId: o.site.id, siteName: o.site.name, zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
-      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export(), events: this.events.export(), whereabouts: this.whereabouts.export(), below: this.below.export(), sites: this.sites.export(), curses: this.curses.export(), tongues: Object.fromEntries([...this.spokenWith].slice(-500)) },
+      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export(), events: this.events.export(), whereabouts: this.whereabouts.export(), below: this.below.export(), sites: this.sites.export(), curses: this.curses.export(), epidemics: this.epidemics.export(), tongues: Object.fromEntries([...this.spokenWith].slice(-500)) },
       ...(this.state.dead ? { dead: this.state.dead } : {}),
     });
   }

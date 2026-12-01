@@ -106,7 +106,8 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | L7 | Work in the places: clear a ruin, lay a crypt's dead to rest, fetch an heirloom, lift a curse. **Done** (30 November 2026): monsters.md, Work in the places. | M | |
 | L3 | Abandoned crypts and ruins, cursed and haunted by the undead. **Done** (29 November 2026): the restless dead and wraiths, crypts weighted to the dead. | L | L1, undead |
 | R1 | Mushroom forests, ash lands, canyons and the like on the local map. **Done** (1 December 2026): ash, lava, volcanic ground, hot springs, glaciers, mushroom forests, canyons and cliffs, with their hazards (navigation.md, Special ground). | L | |
-| R2 | Cursed regions. **Done** (1 December 2026): the land blighted by its curse, each curse's effects, its creatures, and the land healing from the heart once lifted (monsters.md, Cursed lands). | L | R1 |
+| R2 | Cursed regions. **Done** (1 December 2026): the land blighted by its curse, each curse's effects (the Long Winter and the Endless Maze too; cursed deserts), its creatures, each curse lifted by its own quest, and the land healing from the heart once lifted (monsters.md, Cursed lands). The Poisoned Spring too, with illness stage 1 (illness.md). | L | R1 |
+| H1 | Illness: the body's fight, symptoms, healers, bad water, the people and towns sick, outbreaks spreading along the roads. **Done** (1 December 2026), stages 1 to 4 (illness.md). Still to come: plague (stage 5), deaths in the towns, the world's own illnesses and their animals. | L | |
 | C6 | Attraction: who finds whom attractive, and what it changes. | M | |
 | C7 | Further attractions: scars, particular features, kinds of clothes. | S | C6 |
 | N5 | A seedier side, behind a world option: brothels and gambling. | M | N4 |

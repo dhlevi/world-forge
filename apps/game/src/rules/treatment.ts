@@ -13,12 +13,17 @@
  * - **A remedy** (a potion): eases pain for some hours.
  *
  * Treating oneself is harder than treating another, and harder still with hurt hands.
+ *
+ * - **A draught for an illness** (healing herbs; docs/design/illness.md, stage 2): brewed with
+ *   Herbalism (harder for a graver illness), it helps the body fight for a day (a day and a half
+ *   done well); a fumble wastes the herbs and the time.
  */
 import type { Actor } from '../actors/actor';
 import { check, DC, type Grade, type Mod } from '../actors/checks';
 import { PART } from '../actors/components/index';
 import { Health, splintable, woundWords, type HealthWound } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
+import { Illness, ILLNESS_BY_ID } from '../actors/illness';
 import type { Item } from '../actors/items/item';
 import { usePortion } from './tasks';
 
@@ -140,6 +145,21 @@ export function treat(healer: Actor, patient: Actor, w: HealthWound, t: Treat, n
 }
 
 /** Takes a remedy (a potion) for the pain: eased for six hours. */
+/** Brews and drinks a draught of healing herbs against an illness (actors/illness.ts): the body fights it the better for a while. */
+export function brewDraught(a: Actor, now: number): TreatResult {
+  const inv = a.get(Inventory), ill = a.get(Illness);
+  const herbs = inv?.d.items.find((i) => i.def === 'herbs');
+  if (!inv || !ill || !herbs) return { ok: false, text: 'You have no healing herbs to brew.', seconds: 0 };
+  const worst = ill.cases.map((c) => ILLNESS_BY_ID.get(c.id)?.deadliness).reduce((m, d) => Math.max(m, d === 'deadly' ? 3 : d === 'grave' ? 2 : d === 'serious' ? 1 : 0), 0);
+  if (!ill.cases.length) return { ok: false, text: 'You are not ill.', seconds: 0 };
+  const r = check(a, 'herbalism', { difficulty: DC.easy + worst * 10, now });
+  usePortion(inv, herbs);
+  a.changed();
+  if (!r.ok && r.grade !== 'near') return { ok: false, text: 'You brew the herbs, but too long, or the wrong ones: the draught is bitter and does nothing.', seconds: 1200 };
+  ill.treat(now + (r.grade === 'fine' ? 36 : r.grade === 'near' ? 12 : 24) * 3600);
+  return { ok: true, text: r.grade === 'near' ? 'You brew a weak draught of the herbs and drink it; it may help a little.' : 'You brew a draught of the herbs and drink it down. Warmth spreads through you: your body will fight the sickness the better for it.', seconds: 1200 };
+}
+
 export function takeRemedy(a: Actor, now: number): TreatResult {
   const inv = a.get(Inventory), h = a.get(Health);
   const p = inv?.d.items.find((i) => i.def === 'potion');

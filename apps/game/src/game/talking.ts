@@ -76,6 +76,8 @@ export class Talking {
       out.push(`They say there are ${what} out ${compassWord(bearing(dx, dy))}, ${km} km or so: ${l.name}. Folk keep away from it, and with reason.`);
     }
     out.push(...this.placeNews());
+    // Sickness in the towns about (game/epidemics.ts).
+    out.push(...this.s.epidemics.news(...this.s.travel.party()));
     const place = this.s.justice.settlement();
     if (place && this.s.law.wanted(place.id)) out.push('The watch are asking after someone of your look. I would keep my head down, if I were them.');
     for (const tie of r.p.ties.filter((x) => /feud|rival|debt|owe|quarrel/.test(`${x.kind} ${x.text}`)).slice(0, 2)) {

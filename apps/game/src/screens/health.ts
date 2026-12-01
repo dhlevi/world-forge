@@ -7,6 +7,7 @@ import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
 import type { Actor } from '../actors/actor';
 import { Health } from '../actors/health';
+import { Illness } from '../actors/illness';
 import { Inventory } from '../actors/items/inventory';
 import { materials, TREATS, TREAT_NAMES, unsuited, type Treat } from '../rules/treatment';
 import HealthView from './views/HealthView.vue';
@@ -47,6 +48,21 @@ export class HealthScreen extends Screen {
 
   remedy(): void {
     this.state.message = this.play.session.body.takeRemedy();
+    this.state.rev++;
+  }
+
+  /** The illness in words (its name once a healer has named it), and whether a draught can be brewed for it. */
+  illness(): string[] {
+    void this.state.rev;
+    return this.actor.get(Illness)?.words() ?? [];
+  }
+
+  canBrew(): boolean {
+    return !!this.actor.get(Illness)?.cases.length && !!this.actor.get(Inventory)?.d.items.some((i) => i.def === 'herbs');
+  }
+
+  brew(): void {
+    this.state.message = this.play.session.body.brewDraught();
     this.state.rev++;
   }
 

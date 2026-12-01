@@ -127,7 +127,7 @@ export class NameBank {
       const pat = pick(rnd, pats);
       const adjs = KIND_ADJ[kind] ?? [];
       // Cursed lands take only their own grim adjectives.
-      const adj = (rnd() < 0.55 || kind === 'cursedWood' || kind === 'cursedMire') && adjs.length ? pick(rnd, adjs) : pick(rnd, ADJECTIVES).toLowerCase();
+      const adj = (rnd() < 0.55 || kind === 'cursedWood' || kind === 'cursedMire' || kind === 'cursedSands') && adjs.length ? pick(rnd, adjs) : pick(rnd, ADJECTIVES).toLowerCase();
       const motif = pick(rnd, MOTIFS).toLowerCase();
       const propers: Named[] = [];
       let tpl = pat.replace('{A}', cap(adj)).replace('{M}', cap(motif));
@@ -338,6 +338,7 @@ const FEATURE_PATTERNS: Partial<Record<FeatureKind, string[]>> = {
   cliffs: ['the {N} Cliffs', 'the {A} Cliffs', 'the {N} Scarp', 'the {A} Escarpment'],
   cursedWood: ['the {A} Wood', 'the {A} Forest', 'the Cursed Wood of {N}', 'the {A} Woods', 'the Witchwood of {N}'],
   cursedMire: ['the {A} Mire', 'the {A} Fens', 'the Cursed Fens of {N}', 'the {A} Marsh', 'the Drowned Mire of {N}'],
+  cursedSands: ['the {A} Sands', 'the {A} Waste', 'the Cursed Waste of {N}', 'the {A} Dunes', 'the Shifting Sands of {N}'],
   deepCavern: ['the {A} Cavern', 'the Caverns of {N}', 'the {N} Deep', 'the {A} Vault', 'the Hollow of {M}'],
   deepFungal: ['the {A} Mycelium', 'the Fungal Forest of {N}', 'the {A} Spore Halls', 'the Glowing Wood of {N}'],
   deepLake: ['the {A} Lake', 'the Still Water of {N}', 'the {A} Mere', 'the Lake of {M}'],
@@ -381,6 +382,7 @@ const KIND_ADJ: Partial<Record<FeatureKind, string[]>> = {
   cliffs: ['white', 'black', 'red', 'high', 'sheer', 'grey', 'windy'],
   cursedWood: ['blighted', 'cursed', 'dead', 'withered', 'haunted', 'black', 'silent', 'hollow', 'weeping', 'grey', 'rotting', 'forsaken'],
   cursedMire: ['weeping', 'cursed', 'drowned', 'haunted', 'black', 'rotting', 'blighted', 'forsaken', 'whispering', 'still'],
+  cursedSands: ['shifting', 'cursed', 'lost', 'haunted', 'whispering', 'forsaken', 'endless', 'wandering', 'bleached', 'silent'],
   deepCavern: ['echoing', 'silent', 'glittering', 'endless', 'dripping', 'crystal', 'black', 'hollow', 'vast', 'starless'],
   deepFungal: ['glowing', 'pale', 'whispering', 'luminous', 'spore', 'violet', 'dreaming'],
   deepLake: ['still', 'black', 'silent', 'mirror', 'cold', 'glowing', 'nameless'],

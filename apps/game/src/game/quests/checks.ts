@@ -15,6 +15,7 @@
  * | defeat at a place | each turn: every resident group found there dead (game/quests/places.ts) |
  * | lift | each turn: the place's dead laid to rest, or its curse lifted (game/quests/places.ts) |
  * | retrieve from a place | the thing planted there, found and handed over (HANDOVERS; game/quests/places.ts) |
+ * | dispose | by the skill menu, where the wanderer stands (game/quests/places.ts, `dispose`); nothing to check each turn |
  * | escort | each turn: the person follows, waits, goes on alone, or arrives (TURN_CHECKS); asked in a talk to wait, come, or go alone (HANDOVERS); game/quests/escort.ts |
  *
  * `CHECKED_TYPES` is every type with a check; the tests hold it equal to `BUILT_TYPES`.
@@ -64,6 +65,7 @@ export const TURN_CHECKS: Partial<Record<TaskType, TurnCheck>> = {
   // At a place (game/quests/places.ts): cleared of all that lives there; or a beast waiting at its lair (a contract).
   defeat: (e, q, k, here) => (k.place ? clears(e, q, k) : lurk(e, q, k, here)),
   lift: (e, q, k) => lifts(e, q, k),
+  dispose: () => {},
 };
 
 /** Defeat: a beast of the kind killed (or dead of wounds dealt) counts toward the task. */

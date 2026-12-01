@@ -241,6 +241,9 @@ export class InventoryScreen extends Screen {
         sips++;
       }
       msg = sips ? `You ${food.verb}${(it.uses ?? 0) <= 0 ? ', and empty it' : ''}.` : 'You have drunk your fill for now; give it time to settle.';
+      // Foul water carried (game/body-care.ts): it may give an illness (actors/illness.ts).
+      if (sips && it.foul) this.play.session.body.catchFrom(it.foul.id, it.foul.p, 'the water you carried');
+      if ((it.uses ?? 0) <= 0) delete it.foul;
       this.play.advance(10 + sips * 4);
     } else {
       const o = eatPortion(this.actor, this.inv, it);

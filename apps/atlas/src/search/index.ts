@@ -61,7 +61,7 @@ const LABEL_TYPE: Record<string, [string, SearchCat]> = {
   mountains: ['Mountain range', 'region'], hills: ['Hills', 'region'], peak: ['Peak', 'region'], forest: ['Forest', 'region'],
   volcano: ['Volcano', 'region'], ashland: ['Ash land', 'region'], geysers: ['Geysers', 'region'], hotLake: ['Rainbow pools', 'region'], glacier: ['Glacier', 'region'],
   fungalForest: ['Mushroom forest', 'region'], canyon: ['Canyon', 'region'], cliffs: ['Cliffs', 'region'],
-  cursedWood: ['Cursed wood', 'region'], cursedMire: ['Cursed mire', 'region'], sinkhole: ['Sinkhole', 'region'],
+  cursedWood: ['Cursed wood', 'region'], cursedMire: ['Cursed mire', 'region'], cursedSands: ['Cursed sands', 'region'], sinkhole: ['Sinkhole', 'region'],
   desert: ['Desert', 'region'], marsh: ['Marsh', 'region'], plains: ['Plains', 'region'],
   ocean: ['Ocean', 'water'], sea: ['Sea', 'water'], inlandSea: ['Inland sea', 'water'], gulf: ['Gulf', 'water'], bay: ['Bay', 'water'],
   bight: ['Bight', 'water'], strait: ['Strait', 'water'], channel: ['Channel', 'water'], lake: ['Lake', 'water'],

@@ -381,6 +381,20 @@ export class Travel {
     this.onArrive(site);
   }
 
+  /**
+   * The party has lost its way (the Endless Maze: game/curses.ts): it is somewhere else, `dx`, `dy`
+   * chunks off, and the journey stops; going on plans the way again from where it now is.
+   */
+  astray(dx: number, dy: number): void {
+    this.game.px += dx * CHUNK;
+    this.game.py += dy * CHUNK;
+    this.steps = this.steps.slice(0, this.i);
+    this.partial = true;
+    this.running = false;
+    this.game.updateHud();
+    this.onChange();
+  }
+
   /** Puts the party at a place (lon/lat), as when leaving a town by one of its gates. */
   placeAt(lon: number, lat: number): void {
     const p = this.frame.fromLL(lon, lat);

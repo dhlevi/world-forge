@@ -102,12 +102,14 @@ const view = computed(() => {
       </div>
       <p v-if="view.lost.length" class="dim">Lost or ruined: {{ view.lost.join(', ') }}.</p>
       <p v-if="view.lasting.length" class="dim">Lasting harm: {{ view.lasting.join('; ') }}.</p>
+      <p v-if="screen.illness().length" class="bleed">Ill: {{ screen.illness().join('; ') }}.</p>
       <div class="row foot">
+        <button v-if="screen.canBrew()" @click="screen.brew()">Brew a draught of herbs for your illness</button>
         <button v-if="screen.hasRemedy()" @click="screen.remedy()">Take a remedy for the pain</button>
         <span class="grow" />
       </div>
       <p v-if="st.message" class="msg">{{ st.message }}</p>
-      <p class="dim small">First aid uses Medicine: bandages slow bleeding, clean water keeps a wound from festering, a needle and thread close it, a splint lets a broken bone knit straight, and healing herbs help the body fight festering. Rest, food and water heal.</p>
+      <p class="dim small">First aid uses Medicine: bandages slow bleeding, clean water keeps a wound from festering, a needle and thread close it, a splint lets a broken bone knit straight, and healing herbs help the body fight festering, or brewed, an illness. Rest, food, water and warmth heal; a healer or a priest can tell you what ails you.</p>
     </div>
   </div>
 </template>

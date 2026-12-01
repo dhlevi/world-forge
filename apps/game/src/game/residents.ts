@@ -75,6 +75,15 @@ export function roomOf(groupId: string): string | null {
   return parts.length >= 6 ? parts.slice(0, 5).join(':') : null;
 }
 
+/** Curses lifted only in their own way, not by the rites (game/quests/templates.ts, CURSE_JOBS). */
+const OWN_WAY: Record<string, string> = {
+  'eternal-winter': 'kindling the summer fire again at its heart',
+  madness: 'finding the thing that whispers, and burning it',
+  wasting: 'finding the wax image that was made, and burning it',
+  drowning: 'raising the bones of the drowned and burying them in holy ground',
+  'wandering-roads': 'setting the old boundary stone back by the road',
+};
+
 export class Residents extends FieldWork {
   static readonly IDS = new Set(['rites']);
 
@@ -213,13 +222,22 @@ export class Residents extends FieldWork {
    * The crypt or catacomb about, or the cursed place (the heart of a cursed land), if all its
    * rooms' residents known here are dead: and whether it is cursed.
    */
-  private restingPlace(): { place: string; cursed: boolean } | null {
+  private restingPlace(): { place: string; cursed: boolean; curse?: string; heart?: number } | null {
     const rooms = this.s.below.roomsAbout().filter((r) => DEAD_PLACES.has(r.kind) || r.cursed);
     if (!rooms.length) return null;
     const place = rooms[0].place, cursed = !!rooms[0].cursed;
     if (this.s.sites.places.get(place)?.cleansed) return null;
     for (const [k, d] of this.s.sites.rooms) if (k.split(':')[1] === place && d.clearedAt === undefined) return null;
-    return { place, cursed };
+    return { place, cursed, ...(rooms[0].curse ? { curse: rooms[0].curse } : {}), ...(rooms[0].heart !== undefined ? { heart: rooms[0].heart } : {}) };
+  }
+
+  /**
+   * Why the rites will not lift a land's curse at its heart, if they will not: some curses are lifted
+   * only in their own way (game/quests/templates.ts, CURSE_JOBS).
+   */
+  private ritesWont(at: { cursed: boolean; curse?: string; heart?: number }): string | null {
+    const way = at.cursed && at.heart !== undefined && at.curse ? OWN_WAY[at.curse] : undefined;
+    return way ? `The rites alone will not lift this curse: it is said to be lifted by ${way}.` : null;
   }
 
   /** The chance (in a hundred) of the rites going well: the wanderer's best knowledge of any faith (Theology). */
@@ -235,13 +253,14 @@ export class Residents extends FieldWork {
     const at = this.restingPlace();
     // At an altar or a tomb; at the heart of a curse, anywhere in it (where the wanderer stands).
     if (!at || !(o === 'altar' || o === 'tomb' || (at.cursed && x === g.px && y === g.py))) return [];
-    return [{ id: 'rites', label: `${at.cursed ? 'Lift the curse on this place' : 'Lay the dead of this place to rest'}, an hour of rites (Theology: ${this.ritesChance()} in 100)` }];
+    return [{ id: 'rites', label: `${at.cursed ? 'Lift the curse on this place' : 'Lay the dead of this place to rest'}, an hour of rites (Theology: ${this.ritesChance()} in 100)`, why: this.ritesWont(at) }];
   }
 
   async act(_id: string, _x: number, _y: number): Promise<void> {
     const g = this.g, a = this.s.player, at = this.restingPlace();
     if (!a || !at) return;
     const place = at.place;
+    if (this.ritesWont(at)) return;
     if (!(await this.spend(RITES_S, 'The rites for the dead'))) return;
     if (g.dice.random() * 100 < this.ritesChance()) {
       this.s.sites.cleanse(place, g.time);

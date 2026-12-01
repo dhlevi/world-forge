@@ -15,6 +15,14 @@
  * - **The Whispering**: the longer one stays, the worse the spirits, and tunes not one's own.
  * - **The Wasting**: strength drains away (tiredness grows by the hour).
  * - **The Beast Shape**: the land's beasts are not quite beasts (its creatures doubled).
+ * - **The Poisoned Spring** (bitter-water): the land's water is bitter, and drinking it (or water
+ *   carried from it) is likely to give bitter-water sickness (game/body-care.ts; actors/illness.ts).
+ * - **The Long Winter**: winter never ends there; the weather is that of deep winter whatever the
+ *   season (`climate`), the land lies under snow and its waters are frozen (core local/chunk.ts).
+ * - **The Endless Maze** (woods and deserts): the ways twist. On foot off the roads, every so many
+ *   steps a Survival check keeps one's bearings, or the wanderer finds themselves somewhere else, some
+ *   way off (`stepped`); on the travel map each step through the land may lead astray, and the
+ *   journey stops somewhere else, to be planned again from there (`travelStep`).
  *
  * **Lifting the curse** at its heart (the rites at the cursed place, game/residents.ts) lifts it
  * from the whole land, if the place is the heart (within a few kilometres of it); the land heals
@@ -26,6 +34,9 @@ import { CHUNK, curseHealed, curseHealedKm, type ChunkCurse } from '@worldforge/
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { curseType, signText } from '@worldforge/core/nature/curses';
 import { Needs } from '../actors/needs';
+import { check, DC } from '../actors/checks';
+import type { PlaceClimate } from './calendar';
+import type { RouteStep } from '../worker/protocol';
 import { Traits, type Moodlet } from '../actors/components';
 import type { ChunkData } from '../worker/protocol';
 import type { PlaySession } from './session';
@@ -34,6 +45,12 @@ import type { PlaySession } from './session';
 export const HEART_KM = 8;
 /** How far (tiles) the Drowned Call reaches from the water. */
 const CALL_TILES = 10;
+/** The Endless Maze: steps off the roads between checks of one's bearings, and how far (tiles) one may stray. */
+const MAZE_STEPS = 60, MAZE_TILES: [number, number] = [40, 110];
+/** The Endless Maze on the travel map: the chance a step through the land is tested, and how far (chunks) a party strays. */
+const MAZE_TRAVEL = 0.35, MAZE_CHUNKS: [number, number] = [15, 50];
+/** Roads and tracks: the Endless Maze does not move them. */
+const WAYS = new Set(['road', 'track', 'path', 'cobbles', 'flagstones', 'bridge']);
 
 export class Curses {
   /** The cursed lands lifted (by their index among the world's: `ChunkCurse.heart`), and when (game seconds). */
@@ -46,6 +63,10 @@ export class Curses {
   private hours = 0;
   private lastHour = -1;
   private lastDay = -1;
+  /** Steps taken off the roads in the Endless Maze since the last check of one's bearings. */
+  private mazeSteps = 0;
+  /** When the travel map last warned of the Endless Maze (game seconds). */
+  private mazeWarned = -1e9;
 
   constructor(private readonly s: PlaySession) {}
 
@@ -101,11 +122,72 @@ export class Curses {
     const a = this.g.map.cellOf(x, y);
     const c = a?.[0].curse;
     if (!c || c.km > HEART_KM || this.lifted.has(c.heart)) return false;
-    this.lifted.set(c.heart, this.g.time);
-    this.g.say(`The curse on ${c.region} is broken. From here the land will heal, a little further every day.`);
-    for (const ch of this.g.map.allChunks()) this.heal(ch);
-    this.s.redraw();
+    this.lift(c.heart, c.region);
     return true;
+  }
+
+  /** Lifts a cursed land's curse (by its heart's index): from now it heals. */
+  lift(heart: number, region = 'the land'): void {
+    if (this.lifted.has(heart)) return;
+    this.lifted.set(heart, this.g.time);
+    this.g.say(`The curse on ${region} is broken. From here the land will heal, a little further every day.`);
+    for (const ch of this.g.map.allChunks()) this.heal(ch);
+    this.s.refreshClimate();
+    this.s.redraw();
+  }
+
+  /** Whether a land's curse still lies a distance from its heart (km). */
+  private still(c: { heart: number; km: number } | undefined): boolean {
+    return !!c && this.healedKm(c.heart) < c.km;
+  }
+
+  /** The climate the weather is made from (game/session.ts): in the Long Winter, deep winter all the year. */
+  climate(c: PlaceClimate): PlaceClimate {
+    if (c.curse?.type !== 'eternal-winter' || !this.still(c.curse)) return c;
+    return { ...c, warm: Math.min(c.warm, -4), cold: Math.min(c.cold, -20), precipSummer: Math.max(c.precipSummer, 300), precipWinter: Math.max(c.precipWinter, 300) };
+  }
+
+  /** A step on the ground (game/game.ts): in the Endless Maze, off the roads, one's bearings may go. */
+  stepped(x: number, y: number): void {
+    const g = this.g, a = this.s.player;
+    const c = this.at(x, y);
+    if (!a || c?.type !== 'wandering-roads' || WAYS.has(GROUND_TILES[g.map.ground(x, y)]?.name ?? '')) return;
+    if (++this.mazeSteps < MAZE_STEPS) return;
+    this.mazeSteps = 0;
+    const r = check(a, 'survival', { difficulty: DC.hard, now: g.time });
+    if (r.ok) {
+      if (r.grade === 'fine') g.say('The ways here try to turn you, but you keep your bearings by the sun and the lie of the land.');
+      return;
+    }
+    // Somewhere else, some way off, on open ground already about.
+    for (let i = 0; i < 40; i++) {
+      const ang = g.dice.random() * Math.PI * 2, d = MAZE_TILES[0] + g.dice.random() * (MAZE_TILES[1] - MAZE_TILES[0]);
+      const nx = Math.round(x + Math.cos(ang) * d), ny = Math.round(y + Math.sin(ang) * d);
+      if (!g.map.loaded(nx, ny) || !g.map.passableAt(nx, ny, null) || GROUND_TILES[g.map.ground(nx, ny)]?.water) continue;
+      g.px = nx;
+      g.py = ny;
+      g.time += Math.round(d * 20);
+      g.say(c.region.length && g.dice.random() < 0.5 ? `The way turns under your feet. You walk on a long while, sure of your bearings, and come out somewhere you have never been: ${c.region} has led you astray.` : 'The ways twist back on themselves. When you stop to look about, nothing is where it should be: you have lost your way.');
+      this.s.redraw();
+      return;
+    }
+  }
+
+  /** A step of a journey on the travel map (game/travel.ts): the Endless Maze may lead the party astray. Returns extra seconds. */
+  travelStep(st: RouteStep): number {
+    const g = this.g, a = this.s.player;
+    if (!a || st.curse?.type !== 'wandering-roads' || !this.still(st.curse) || st.way === 'road') return 0;
+    if (g.time - this.mazeWarned > 6 * 3600) {
+      this.mazeWarned = g.time;
+      g.say('The way ahead runs into land under a curse, where the paths are said to twist back on themselves.');
+    }
+    if (g.dice.random() > MAZE_TRAVEL) return 0;
+    const r = check(a, 'survival', { difficulty: DC.hard, now: g.time });
+    if (r.ok) return 0;
+    const ang = g.dice.random() * Math.PI * 2, d = MAZE_CHUNKS[0] + g.dice.random() * (MAZE_CHUNKS[1] - MAZE_CHUNKS[0]);
+    this.s.travel.astray(Math.round(Math.cos(ang) * d), Math.round(Math.sin(ang) * d));
+    g.say('Hours later you realise the land about you is not the land you were making for. The curse has turned your way: you are not where you thought, and must find the way again.');
+    return Math.round(d * 0.1 * 3600);
   }
 
   /** Why nothing can be foraged here, if nothing can (the Withering). */
@@ -129,6 +211,7 @@ export class Curses {
       let changed = false;
       if (this.lifted.size) for (const c of g.map.allChunks()) changed = this.heal(c) || changed;
       if (changed) this.s.redraw();
+      if (this.lifted.size) this.s.refreshClimate();
     }
     if (this.s.state.mode !== 'local') return;
     const c = this.at(g.px, g.py);
@@ -172,6 +255,15 @@ export class Curses {
         break;
       case 'drowning':
         if (night) this.drownedCall();
+        break;
+      case 'bitter-water':
+        if (this.hours % 6 === 1 && !asleep) g.say('A greasy film lies on every pool here, and the water smells of sulphur.');
+        break;
+      case 'eternal-winter':
+        if (this.hours % 6 === 1 && !asleep) g.say('The cold here is not the cold of any winter you know: it finds its way through everything.');
+        break;
+      case 'wandering-roads':
+        if (this.hours % 6 === 1 && !asleep) g.say('The paths here fork and fork again, and none of them goes where it seems to.');
         break;
       default:
         if (this.hours % 6 === 1 && !asleep) g.say('No bird sings here, and nothing moves among the dead trees.');

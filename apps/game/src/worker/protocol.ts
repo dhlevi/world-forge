@@ -48,6 +48,24 @@ export interface PlanStop {
  * households (core people/plan-residents.ts), how they look, their day's plan with its places,
  * and where that plan has them at the hour asked.
  */
+/**
+ * A town or city as illness sees it (game/epidemics.ts; docs/design/illness.md, People and the
+ * towns): how many live there, how clean it is, and the towns its roads go to, with how busy each
+ * road is (0 to 1).
+ */
+export interface TownNode {
+  id: string;
+  name: string;
+  tier: string;
+  pop: number;
+  lon: number;
+  lat: number;
+  /** Sanitation, 0 to 100 (core people/town.ts). */
+  san: number;
+  /** Its neighbours by road: their index in the list, and the road's traffic (0 to 1). */
+  nb: [number, number][];
+}
+
 export interface PlacedPerson {
   /** Their building, household and place in it: "<bid>#<household>#<member>". */
   id: string;
@@ -179,6 +197,9 @@ export interface PlaceRoom {
   notes: { label: string; text: string }[];
   /** The place is at the heart of a cursed land, or itself cursed. */
   cursed?: boolean;
+  /** Its curse's kind (core nature/curses.ts), and the land's index if it is the land's heart. */
+  curse?: string;
+  heart?: number;
 }
 
 export interface AnimalGroup {
@@ -314,13 +335,15 @@ export interface RouteStep {
   wild?: number;
   /** Its special ground (core gen/special.ts, `SP`): a glacier, a lava field, a canyon... */
   special?: number;
+  /** The cursed land it crosses, if any (core local/chunk.ts, `curseAtLL`). */
+  curse?: { heart: number; type: string; km: number };
 }
 
 /** What the travel map draws over the tiles: ways and places in an area. */
 export interface TravelArea {
   roads: { cls: string; pts: [number, number][] }[];
   /** Settlements (with their extent, for their plans), lairs, and groves (with their layout). */
-  places: { id: string; name: string; tier: string; lon: number; lat: number; kind?: string; radiusM?: number; layout?: PlaceLayout; cursed?: boolean; story?: string }[];
+  places: { id: string; name: string; tier: string; lon: number; lat: number; kind?: string; radiusM?: number; layout?: PlaceLayout; cursed?: boolean; story?: string; curse?: string; heart?: number }[];
 }
 
 /**
@@ -439,7 +462,9 @@ export type ToWorker =
   /** The animals about a tile in the week of a time (worker/fauna.ts). */
   | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean; z?: number; lifted?: Record<string, number> }
   | { type: 'rooms'; id: number; x: number; y: number; z: number | null }
-  | { type: 'lore'; id: number; kind: LoreKind; of: string; near?: { lon: number; lat: number } };
+  | { type: 'lore'; id: number; kind: LoreKind; of: string; near?: { lon: number; lat: number } }
+  /** The towns and cities of the world and the roads between them, for illness spreading (game/epidemics.ts). */
+  | { type: 'towns'; id: number };
 
 export type FromWorker =
   | { type: 'progress'; stage: string; pct: number }
@@ -457,9 +482,10 @@ export type FromWorker =
   | { type: 'animals'; id: number; groups: AnimalGroup[]; radius: number }
   | { type: 'rooms'; id: number; rooms: PlaceRoom[] }
   | { type: 'lore'; id: number; doc: LoreDoc | null }
+  | { type: 'towns'; id: number; towns: TownNode[] }
   | { type: 'game'; id: number; species: { id: string; density: number }[] }
   | { type: 'ties'; id: number; placed: TiePlaced[] }
   | { type: 'sites'; id: number; sites: LocalSite[] }
-  | { type: 'climate'; id: number; warm: number; cold: number; precipSummer: number; precipWinter: number; windU: number; windV: number }
+  | { type: 'climate'; id: number; warm: number; cold: number; precipSummer: number; precipWinter: number; windU: number; windV: number; curse?: { heart: number; type: string; km: number } }
   /** Something went wrong: with the id of the request it answers, or none (making the world, starting, a chunk). */
   | { type: 'error'; message: string; id?: number };

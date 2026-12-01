@@ -42,6 +42,11 @@ export interface RoleSpec {
   /** nearLair: the kinds of place it takes (a pattern on their kind: crypt, tower, cave...), and only those a curse lies on. */
   kinds?: string;
   cursed?: boolean;
+  /**
+   * nearLair: only a cursed land's heart under a curse of these kinds (a pattern on the kind,
+   * core nature/curses.ts; an empty match takes cursed places whose kind is not known).
+   */
+  curse?: string;
   /** belowMonster: the kind of place below whose monsters it takes (core local/fauna.ts `monstersOf`). */
   below?: 'sewer' | 'crypt' | 'cave';
   optional?: boolean;
@@ -81,6 +86,13 @@ export interface TaskSpec {
   at?: string;
   /** Retrieve: the thing put in that place to be found and brought back (an item id, and its name). */
   plant?: { def: string; name: string };
+  /**
+   * Dispose: how the thing is done away with (game/quests/places.ts): burnt in a fire, buried in a
+   * graveyard, set back by a road, or (kindle) a fire lit at the place `at` with firewood carried.
+   */
+  by?: 'burn' | 'bury' | 'set' | 'kindle';
+  /** Done, it lifts the curse on the place `at` and its land (game/curses.ts). */
+  lifts?: boolean;
   /** Survive: for how many hours. */
   hours?: number;
   /** A flag set when done, if the quest has a deeper cause. */
@@ -627,6 +639,46 @@ const CONTRACTS: Template[] = [
   },
 ];
 
+/** A curse's own work (from play, 1 December 2026): a job lifting a curse of one kind, in its own way. */
+function curseJob(id: string, curse: string, title: string, text: string, beats: BeatSpec[], start: string): Template {
+  return {
+    id, title, text: `A curse lies on the country about {ruin}, {km} km to the {dir}. {ruinStory} ${text} {Giver} will pay whoever lifts it, within {days} days.`,
+    baseLevel: 'job', preconditions: ['country.lair'], start, days: 40, reward: { base: 80, perKm: 3, regard: 30 },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', cursed: true, curse: `^${curse}$`, onMissing: 'abort', onInvalidated: 'ignore' } },
+    posts: '^(temple|shrine|chapel|monastery|order:.*)$', asks: 'priest|wise woman|cunning|hermit|druid|monk|friar',
+    beats: [...beats, { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that the curse is lifted' }], next: null }],
+  };
+}
+
+/**
+ * Each kind of curse lifted in its own way (core nature/curses.ts, `lifting`; game/curses.ts): the
+ * Long Winter by the summer fire kindled again at its heart; the Whispering by burning the thing that
+ * whispers; the Wasting by burning the wax image; the Drowned Call by burying the drowned; the
+ * Endless Maze by setting a boundary stone back by the road; the Beast Shape by breaking the
+ * witch's power at its heart, then the rites. (The Withering and the Unquiet Grave: the rites, job_curse.)
+ */
+const CURSE_JOBS: Template[] = [
+  curseJob('curse_winter', 'eternal-winter', 'The winter at {ruin}', 'They say it will end only when the summer fire is kindled again at its heart.', [
+    { id: 'kindle', kind: 'confrontation', title: 'The summer fire', tasks: [{ type: 'dispose', role: 'ruin', at: 'ruin', by: 'kindle', lifts: true, label: 'Carry firewood to {ruin} and kindle the summer fire there' }], next: 'claim' },
+  ], 'kindle'),
+  curseJob('curse_whisper', 'madness', 'The whispering at {ruin}', 'Something in it whispers, and it must be found and burned.', [
+    { id: 'burn', kind: 'confrontation', title: 'The thing that whispers', tasks: [{ type: 'dispose', role: 'ruin', at: 'ruin', by: 'burn', plant: { def: 'statue', name: 'whispering idol' }, lifts: true, label: 'Find the whispering idol in {ruin} and burn it in a fire' }], next: 'claim' },
+  ], 'burn'),
+  curseJob('curse_wasting', 'wasting', 'The wasting at {ruin}', 'A wax image was made there to waste the living, and while it lasts the curse will hold.', [
+    { id: 'burn', kind: 'confrontation', title: 'The wax image', tasks: [{ type: 'dispose', role: 'ruin', at: 'ruin', by: 'burn', plant: { def: 'trinket', name: 'wax image' }, lifts: true, label: 'Find the wax image in {ruin} and burn it in a fire' }], next: 'claim' },
+  ], 'burn'),
+  curseJob('curse_drowned', 'drowning', 'The drowned of {ruin}', 'The drowned will not rest until their bones are raised and buried in holy ground.', [
+    { id: 'bury', kind: 'confrontation', title: 'The bones of the drowned', tasks: [{ type: 'dispose', role: 'ruin', at: 'ruin', by: 'bury', plant: { def: 'trinket', name: 'bones of the drowned' }, lifts: true, label: 'Raise the bones of the drowned from {ruin} and bury them in a graveyard' }], next: 'claim' },
+  ], 'bury'),
+  curseJob('curse_maze', 'wandering-roads', 'The lost ways of {ruin}', 'The old boundary stone was taken from its place, and the ways will not run straight until it is set back by the road.', [
+    { id: 'set', kind: 'confrontation', title: 'The boundary stone', tasks: [{ type: 'dispose', role: 'ruin', at: 'ruin', by: 'set', plant: { def: 'stone', name: 'boundary stone' }, lifts: true, label: 'Find the boundary stone in {ruin} and set it back by a road' }], next: 'claim' },
+  ], 'set'),
+  curseJob('curse_beast', 'beast-shape', 'The beasts of {ruin}', 'Whatever laid it still lives at its heart; its power must be broken, and the rites spoken there.', [
+    { id: 'clear', kind: 'confrontation', title: 'Breaking its power', tasks: [{ type: 'defeat', role: 'ruin', at: 'ruin', label: 'Break the power at {ruin}: kill all that lives there' }], next: 'lift' },
+    { id: 'lift', kind: 'confrontation', title: 'The rites', tasks: [{ type: 'lift', role: 'ruin', at: 'ruin', label: 'Lift the curse at {ruin}' }], next: 'claim' },
+  ], 'clear'),
+];
+
 /**
  * Work in the places below and about (from play, 30 November 2026; game/quests/places.ts): a ruin
  * or a tower cleared of what has taken it, the dead of a crypt laid to rest, a family's heirloom
@@ -666,13 +718,14 @@ const PLACE_JOBS: Template[] = [
   {
     id: 'job_curse', title: 'The curse on {ruin}', text: 'A curse lies on the country about {ruin}, {km} km to the {dir}. {ruinStory} {Giver} will pay whoever lifts it: clear what haunts its heart, and speak the rites there, within {days} days.',
     baseLevel: 'job', preconditions: ['country.lair'], start: 'lift', days: 30, reward: { base: 70, perKm: 3, regard: 30 },
-    roles: { giver: GIVER, ruin: { source: 'nearLair', cursed: true, onMissing: 'abort', onInvalidated: 'ignore' } },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', cursed: true, curse: '^(blight|restless-dead|bitter-water)?$', onMissing: 'abort', onInvalidated: 'ignore' } },
     posts: '^(temple|shrine|chapel|monastery)$', asks: 'priest|wise woman|cunning|hermit|druid',
     beats: [
       { id: 'lift', kind: 'confrontation', title: 'The heart of the curse', tasks: [{ type: 'lift', role: 'ruin', at: 'ruin', label: 'Lift the curse at {ruin}' }], next: 'claim' },
       { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that the curse is lifted' }], next: null },
     ],
   },
+  ...CURSE_JOBS,
 ];
 
 export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE];

@@ -75,7 +75,7 @@ export interface Settlement {
   /** Vineyards: the village's wine, named for it. */
   wine?: { name: string; en: string };
   /** Abandoned villages: why they were left, what they were, when, and the story told of it. */
-  abandoned?: { cause: AbandonCause; was: VillageKind; ago: string; story: string; curse?: string };
+  abandoned?: { cause: AbandonCause; was: VillageKind; ago: string; story: string; curse?: string; curseType?: string; heart?: number };
   /** The feature it is known by (the geysers, the volcano). */
   specialNear?: string;
 }

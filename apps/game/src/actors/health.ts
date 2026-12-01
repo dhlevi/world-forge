@@ -45,9 +45,9 @@ export const CAPACITY_NAMES: Record<Capacity, string> = {
   pumping: 'Blood pumping', filtering: 'Blood filtering', talking: 'Talking', eating: 'Eating',
 };
 
-export type ConditionId = 'dehydration' | 'starvation' | 'hypothermia' | 'heatstroke' | 'drowning' | 'venom' | 'concussion';
+export type ConditionId = 'dehydration' | 'starvation' | 'hypothermia' | 'heatstroke' | 'drowning' | 'venom' | 'concussion' | 'illness';
 export const CONDITION_NAMES: Record<ConditionId, string> = {
-  dehydration: 'Dehydration', starvation: 'Starvation', hypothermia: 'Hypothermia', heatstroke: 'Heatstroke', drowning: 'Drowning', venom: 'Venom', concussion: 'Concussion',
+  dehydration: 'Dehydration', starvation: 'Starvation', hypothermia: 'Hypothermia', heatstroke: 'Heatstroke', drowning: 'Drowning', venom: 'Venom', concussion: 'Concussion', illness: 'Illness',
 };
 
 export interface HealthWound {
@@ -917,5 +917,5 @@ export class Health extends Component {
 
 /** The death each condition brings, in words. */
 const CONDITION_DEATH: Record<ConditionId, string> = {
-  dehydration: 'thirst', starvation: 'hunger', hypothermia: 'the cold', heatstroke: 'heatstroke', drowning: 'drowning', venom: 'venom', concussion: 'a blow to the head',
+  dehydration: 'thirst', starvation: 'hunger', hypothermia: 'the cold', heatstroke: 'heatstroke', drowning: 'drowning', venom: 'venom', concussion: 'a blow to the head', illness: 'illness',
 };

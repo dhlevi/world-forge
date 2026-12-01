@@ -25,7 +25,7 @@ import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { Conversation } from '../src/game/conversation';
 import { Quests, type Country, type Quest, type RoleRef } from '../src/game/quests';
-import { objectId } from '@worldforge/core/local/tiles';
+import { O, objectId } from '@worldforge/core/local/tiles';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { written } from '../src/game/writing';
@@ -516,6 +516,7 @@ async function main(): Promise<void> {
       { id: 'crypt9', name: 'the Old Crypt', kind: 'crypt', lon: lon + 0.03, lat },
       { id: 'tower9', name: 'the Black Tower', kind: 'tower', lon, lat: lat + 0.03 },
       { id: 'heart9', name: 'the Burnt Hall', kind: 'ruin', cursed: true, story: 'A witch was burned there, and cursed the ground with her last breath.', lon: lon - 0.03, lat },
+      { id: 'heart10', name: 'the Hollow Chapel', kind: 'ruin', cursed: true, curse: 'wasting', heart: 4, story: 'Grave goods were stolen from the barrows there.', lon: lon - 0.04, lat: lat + 0.01 },
     ] };
     const mk = (id: string, giver: RoleRef) => {
       for (let i = 0; i < 50; i++) {
@@ -528,7 +529,7 @@ async function main(): Promise<void> {
     // Clearing a tower.
     const clear = mk('job_clear', place('inn'))!;
     const ruin = clear?.roles.ruin?.placeId ?? '';
-    ok(['tower9', 'heart9'].includes(ruin) && /^Something has taken the/.test(clear.text), `a place to clear (not the crypt): ${clear?.text}`);
+    ok(['tower9', 'heart9', 'heart10'].includes(ruin) && /^Something has taken the/.test(clear.text), `a place to clear (not the crypt): ${clear?.text}`);
     Q.take(clear);
     room(ruin, false);
     tick();
@@ -548,7 +549,7 @@ async function main(): Promise<void> {
     ok(Q.current(rest)?.beat === 'claim', 'its dead laid to rest, it is to be told');
     // An heirloom fetched from where it was lost.
     const heir = mk('job_heirloom', { kind: 'person', id: 'Garth', name: 'merchant', given: 'Garth', siteId: 'c1', siteName: 'Onson', lon, lat })!;
-    ok(!!heir && ['tower9', 'crypt9', 'heart9'].includes(heir.roles.ruin?.placeId ?? ''), `an heirloom to fetch: ${heir?.text}`);
+    ok(!!heir && ['tower9', 'crypt9', 'heart9', 'heart10'].includes(heir.roles.ruin?.placeId ?? ''), `an heirloom to fetch: ${heir?.text}`);
     Q.take(heir);
     const at = heir.roles.ruin!.placeId!;
     ok(Q.optionsFor({ personId: 'Garth' }).some((o) => !!o.why), 'not yet found, it cannot be handed over');
@@ -566,7 +567,27 @@ async function main(): Promise<void> {
     s.sites.cleanse('heart9', s.game.time);
     tick();
     ok(Q.current(curse)?.beat === 'claim', 'lifted at its heart, it is to be told');
-    texts.push(clear.text, rest.text, heir.text, curse.text);
+    ok(curse?.roles.ruin?.placeId !== 'heart10', 'the rites job does not take a curse lifted in its own way');
+    // A curse lifted in its own way: the Wasting, by burning the wax image (game/quests/places.ts, dispose).
+    const wax = mk('curse_wasting', place('temple'))!;
+    ok(wax?.roles.ruin?.placeId === 'heart10' && /wax image/.test(wax.text), `a curse of its own kind to lift: ${wax?.text}`);
+    Q.take(wax);
+    const image = plantsFor(Q, 'heart10');
+    ok(image.length === 1 && image[0].name === 'wax image', 'the wax image is put in its heart');
+    s.player!.need(Inventory).d.items.push(image[0]);
+    const [px, py] = [s.game.px, s.game.py];
+    s.game.z = null;
+    ok(!s.quests.fieldActions().some((a) => a.id.startsWith('quest:dispose:')), 'away from a fire, it cannot be burned');
+    s.map.setObjectAt(px + 1, py, null, O('campfire'));
+    const burn = s.quests.fieldActions().find((a) => a.id.startsWith('quest:dispose:'));
+    ok(!!burn && !burn.why && /Burn the wax image/.test(burn.label), `beside a fire: "${burn?.label}"`);
+    s.field.stepMs = 0;
+    // (The work itself undisturbed: the beasts, robbers and thirst of the long tests before would stop it.)
+    s.field.work = async () => ({ done: true, spent: 600, why: null });
+    await s.quests.fieldAct(burn!.id);
+    tick();
+    ok(Q.current(wax)?.beat === 'claim' && s.curses.lifted.has(4) && !s.player!.need(Inventory).d.items.some((i) => i.quest === wax.id), 'burnt, the curse on its land is lifted, and it is to be told');
+    texts.push(clear.text, rest.text, heir.text, curse.text, wax.text);
   }
 
   console.log(failures ? `\n${failures} failure(s)` : '\nall ok');
