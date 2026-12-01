@@ -248,6 +248,51 @@ async function main(): Promise<void> {
   ok(!!fest && s.player!.get(Mood)!.moodlets.some((m) => m.id === 'festival'), `a festival: ${lastLog()}`);
   finish(fest!);
 
+  // ---- A caravan, and a lost traveller (more on the road) ----
+  const car = await start('caravan');
+  ok(!!car && car.people.length >= 2 && /caravan has halted/.test(lastLog()), `a caravan halted by the way: ${lastLog()}`);
+  g.time += 60;
+  s.people.run(g);
+  const mer = new Conversation(s, res(car!.people[0].p.id));
+  mer.begin(1);
+  ok(mer.options().some((o) => o.id === 'trade'), 'its merchant has wares to see');
+  finish(car!);
+  const lost = await start('lost', 'wilds');
+  ok(!!lost && /lost the way/.test(lastLog()), `a lost traveller: ${lastLog()}`);
+  sk.d.levels.survival = 90;
+  const pil = new Conversation(s, res(lost!.people[0].p.id));
+  pil.begin(1);
+  const c5 = inv.d.copper;
+  pil.ask(pil.options().find((o) => o.id.endsWith(':way'))!.id);
+  ok(lost!.done === 'helped' && inv.d.copper > c5, `set on the right way, they pay a little (${inv.d.copper - c5} copper)`);
+  finish(lost!);
+
+  // ---- The town after dark ----
+  const day = ev.candidates('town').map(([k]) => k);
+  g.time += ((22 - ((g.time % 86400) / 3600)) + 24) % 24 * 3600;
+  const night = ev.candidates('town').map(([k]) => k);
+  ok(!day.includes('cry') && night.includes('cry') && night.includes('drunk') && !night.includes('festival'), `after dark in town: ${night.join(', ')}`);
+  const cry = await start('cry', 'town');
+  ok(!!cry && /Help! Thieves!/.test(lastLog()), `a cry for help: ${lastLog()}`);
+  const pads = cry!.people.filter((x) => x.part === 'footpad').map((x) => res(x.p.id)).filter((r) => !!r);
+  ok(pads.length >= 1 && pads.every((r) => r.fight?.foe === cry!.people[0].p.id), 'footpads set on someone in the street');
+  const c6 = inv.d.copper;
+  for (const r of pads) {
+    r.fight = undefined;
+    r.plight = 'down';
+  }
+  ev.run();
+  ok(cry!.done === 'saved' && inv.d.copper > c6, `the footpads beaten off, the one saved pays: ${lastLog()}`);
+  finish(cry!);
+  const drunk = await start('drunk', 'town');
+  ok(!!drunk && /drunk lurches/.test(lastLog()), `a drunk: ${lastLog()}`);
+  sk.d.levels.persuasion = 95;
+  const dt = new Conversation(s, res(drunk!.people[0].p.id));
+  dt.begin(1);
+  dt.ask(dt.options().find((o) => o.id.endsWith(':calm'))!.id);
+  ok(drunk!.done === 'calmed' || drunk!.done === 'swung', `talked to: ${dt.lines.at(-1)?.text}`);
+  finish(drunk!);
+
   // ---- The storyteller: one pressing event at a time ----
   const c3 = await start('cart');
   ev.nextAt = g.time - 1;

@@ -16,6 +16,9 @@ import { LOUD } from '../world/senses';
 import { greeting, lineOf } from '../world/talk';
 import { bearing, cap, compassWord } from '../util';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { TILE_M } from '@worldforge/core/local/chunk';
+import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
+import { FOLK_BY_ID } from './dwellers';
 import type { PlaySession } from './session';
 
 export class Talking {
@@ -26,6 +29,31 @@ export class Talking {
 
   /** The lairs and ruins of the country about (the worker's travel area), by tenth of a degree. */
   private lairCache = new Map<string, { name: string; kind?: string; lon: number; lat: number }[]>();
+
+  /**
+   * What is said of the places the wanderer has been (game/sites.ts), within 30 km: who has moved
+   * in, that one was cleared out, that its dead rest now (from play, 30 November 2026).
+   */
+  placeNews(): string[] {
+    const g = this.s.game, out: string[] = [];
+    const rooms = [...this.s.sites.rooms.entries()];
+    for (const [id, p] of this.s.sites.places) {
+      if (!p.title || p.x === undefined || p.y === undefined) continue;
+      const dx = (p.x - g.px) * TILE_M, dy = -(p.y - g.py) * TILE_M, km = Math.round(Math.hypot(dx, dy) / 1000);
+      if (km > 30) continue;
+      const where = km < 1 ? 'close by' : `out ${compassWord(bearing(dx, dy))}, ${km} km or so`;
+      const mine = rooms.filter(([k]) => k.split(':')[1] === id).map(([, d]) => d);
+      const moved = mine.find((d) => d.wave && d.clearedAt === undefined);
+      const title = p.title;
+      if (moved) {
+        const folk = FOLK_BY_ID.get(moved.species.replace(/^folk:/, '')), sp = SPECIES_BY_ID.get(moved.species);
+        const who = folk ? folk.many : sp ? sp.plural : 'things';
+        out.push(`They say ${who} have moved into ${title}, ${where}. I would not go near it.`);
+      } else if (p.cleansed) out.push(p.cursed ? `They say the curse on ${title} is lifted. The birds have come back, folk say.` : `They say the dead of ${title} rest easy now. Somebody saw to it.`);
+      else if (mine.length && mine.every((d) => d.clearedAt !== undefined)) out.push(`Somebody cleared out ${title}, ${where}, they say. It will not stay empty long, mark me.`);
+    }
+    return out.slice(0, 3);
+  }
 
   /**
    * What people talk of (game/conversation.ts): the lairs and ruins of the country about, the law's
@@ -47,6 +75,7 @@ export class Talking {
       const what = l.kind === 'cave' || l.kind === 'deep' ? 'caves' : 'an old place';
       out.push(`They say there are ${what} out ${compassWord(bearing(dx, dy))}, ${km} km or so: ${l.name}. Folk keep away from it, and with reason.`);
     }
+    out.push(...this.placeNews());
     const place = this.s.justice.settlement();
     if (place && this.s.law.wanted(place.id)) out.push('The watch are asking after someone of your look. I would keep my head down, if I were them.');
     for (const tie of r.p.ties.filter((x) => /feud|rival|debt|owe|quarrel/.test(`${x.kind} ${x.text}`)).slice(0, 2)) {

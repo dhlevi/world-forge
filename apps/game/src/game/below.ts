@@ -18,6 +18,7 @@ import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { STORAGE } from './ground';
 import { treasureOf } from './treasure';
+import { plantsFor } from './quests/places';
 import { itemName } from '../actors/items/item';
 import { background } from '../app/errors';
 import type { PlaceRoom } from '../worker/protocol';
@@ -58,8 +59,14 @@ export class Below {
     }
     const here = this.rooms.get(key);
     if (!here) return;
+    const seen = new Set<string>();
     for (const r of here) {
       if (r.z !== g.z) continue;
+      // The place visited (its name and where, for what is said of it after: game/talking.ts).
+      if (!seen.has(r.place)) {
+        seen.add(r.place);
+        Object.assign(this.s.sites.visit(r.place, g.time), { title: r.title, kind: r.kind, x: r.x, y: r.y, ...(r.cursed ? { cursed: true } : {}) });
+      }
       this.arrive(r);
       const k = roomKey(r);
       const d = Math.max(Math.abs(r.x + r.w / 2 - g.px), Math.abs(r.y + r.h / 2 - g.py));
@@ -117,6 +124,14 @@ export class Below {
     }
     if (!tiles.length) return;
     const stores = tiles.filter((t) => t.store);
+    // What a quest wants fetched from the place (game/quests/places.ts): in the first room beyond its entrance.
+    if (r.n > 1) {
+      const wanted = plantsFor(this.s.quests, r.place);
+      if (wanted.length) {
+        const t = stores.length ? stores[Math.floor(rnd() * stores.length)] : tiles[Math.floor(rnd() * tiles.length)];
+        g.ground.put(t.x, t.y, wanted);
+      }
+    }
     for (const n of r.notes) {
       if (n.label !== 'Treasure') continue;
       const things = treasureOf(n.text, rnd);

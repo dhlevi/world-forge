@@ -12,6 +12,9 @@
  * | retrieve | beasts driven home, handed over to the role named (HANDOVERS) |
  * | deliver | a thing carried, handed to a person or left in their town (HANDOVERS) |
  * | talk | with a person or at a place, with options that branch (HANDOVERS) |
+ * | defeat at a place | each turn: every resident group found there dead (game/quests/places.ts) |
+ * | lift | each turn: the place's dead laid to rest, or its curse lifted (game/quests/places.ts) |
+ * | retrieve from a place | the thing planted there, found and handed over (HANDOVERS; game/quests/places.ts) |
  * | escort | each turn: the person follows, waits, goes on alone, or arrives (TURN_CHECKS); asked in a talk to wait, come, or go alone (HANDOVERS); game/quests/escort.ts |
  *
  * `CHECKED_TYPES` is every type with a check; the tests hold it equal to `BUILT_TYPES`.
@@ -23,6 +26,7 @@ import { Skills } from '../../actors/components';
 import { cap } from '../../util';
 import type { QuestEngine } from './engine';
 import { lurk } from './contract';
+import { carriedPlant, clears, lifts } from './places';
 import { escort, escortTalk } from './escort';
 import { metres } from './geo';
 import { whoOf, type QTask, type Quest, type QuestOption, type QuestWho, type RoleRef, type TaskType } from './model';
@@ -55,7 +59,12 @@ const survive: TurnCheck = (e, q, k) => {
 };
 
 /** The checks run each turn, by type. */
-export const TURN_CHECKS: Partial<Record<TaskType, TurnCheck>> = { explore, investigate, survive, escort, defeat: lurk };
+export const TURN_CHECKS: Partial<Record<TaskType, TurnCheck>> = {
+  explore, investigate, survive, escort,
+  // At a place (game/quests/places.ts): cleared of all that lives there; or a beast waiting at its lair (a contract).
+  defeat: (e, q, k, here) => (k.place ? clears(e, q, k) : lurk(e, q, k, here)),
+  lift: (e, q, k) => lifts(e, q, k),
+};
 
 /** Defeat: a beast of the kind killed (or dead of wounds dealt) counts toward the task. */
 export function countKill(e: QuestEngine, q: Quest, k: QTask, species: string, name: string): void {
@@ -162,14 +171,33 @@ const collect: Handover = {
   },
 };
 
-/** Retrieve: beasts found, rounded up and driven home, handed over to the role named. */
+/** Retrieve from a place (game/quests/places.ts): the thing found there, handed to the one who wants it. */
+const fetched: Handover = {
+  offer(e, q, k, who, id) {
+    if (!k.deliverTo || !isRole(q.roles[k.deliverTo], who)) return [];
+    return [{ id, label: `Hand over the ${k.plant?.name ?? 'thing'}`, why: carriedPlant(e, q, k) ? null : `You have not found the ${k.plant?.name ?? 'thing'} yet.` }];
+  },
+  act(e, q, k) {
+    const it = carriedPlant(e, q, k);
+    if (!it || !e.inv) return `You have not found the ${k.plant?.name ?? 'thing'} yet.`;
+    e.inv.drop(it.uid);
+    k.done = true;
+    e.fact(q, { act: 'handed', what: `the ${it.name}`, who: whoOf(q.roles[k.deliverTo!]) });
+    e.s.player?.changed();
+    return null;
+  },
+};
+
+/** Retrieve: beasts found, rounded up and driven home, handed over to the role named (or a thing fetched from a place). */
 const retrieve: Handover = {
-  offer(_e, q, k, who, id) {
+  offer(e, q, k, who, id) {
+    if (k.plant) return fetched.offer(e, q, k, who, id);
     if (!k.deliverTo || !isRole(q.roles[k.deliverTo], who)) return [];
     const r = k.role ? q.roles[k.role] : null;
     return [{ id, label: k.label, why: r?.state === 'driven' ? null : r?.state === 'found' ? 'They are not with you: you must round them up first.' : 'You have not found them yet.' }];
   },
-  act(e, q, k) {
+  act(e, q, k, opt) {
+    if (k.plant) return fetched.act(e, q, k, opt);
     const r = k.role ? q.roles[k.role] : null;
     if (r?.state !== 'driven') return 'You have not brought them.';
     r.state = 'delivered';

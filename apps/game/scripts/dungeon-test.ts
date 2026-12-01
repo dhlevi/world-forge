@@ -17,6 +17,7 @@ import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
 import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
+import { folkOf } from '../src/game/dwellers';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { AnimalGroup, ChunkData, PlaceRoom, StartSite } from '../src/worker/protocol';
 
@@ -270,6 +271,50 @@ console.log('\nresidents');
   // Saved and loaded.
   const snap = s.snapshot();
   ok(!!snap.people?.sites?.rooms['r:crypt1:8:1:0'] && !!snap.people.sites.places.crypt1?.cleansed, 'the record is saved with the game');
+}
+
+console.log('\npeople in the places');
+{
+  const words = (t: string) => {
+    const f = folkOf(t);
+    return f ? `${f.n} ${f.folk.id}` : 'none';
+  };
+  ok(words('Three bandits have made a camp here, playing dice by a stolen lantern.') === '3 bandits', `three bandits (${words('Three bandits have made a camp here, playing dice by a stolen lantern.')})`);
+  ok(words('A hermit lives here and claims to be the last lord of the house.') === '1 hermit', 'a hermit');
+  ok(words('A band of stragglers from a routed mercenary company argues over who eats next.') === '4 deserters', `a band of stragglers (${words('A band of stragglers from a routed mercenary company argues over who eats next.')})`);
+  ok(words('Soldiers dicing for next month\'s pay, which has not arrived.') === '3 soldiers', `soldiers dicing (${words('Soldiers dicing for next month\'s pay, which has not arrived.')})`);
+  ok(words('A pack of wolves dens among the fallen stones.') === 'none', 'wolves are the beasts\' (worker/denizens.ts)');
+  const tower: PlaceRoom = { ...ROOM, place: 'tower1', kind: 'tower', title: 'the tower of the Test', notes: [{ label: 'Creature', text: 'Three bandits have made a camp here, playing dice by a stolen lantern.' }, { label: 'Creature', text: 'A hermit lives here and claims to be the last lord of the house.' }] };
+  const s = session([tower]);
+  await settle(s);
+  const folk = s.dwellers.people();
+  const bandits = folk.filter((p) => p.template === 'bandit'), hermit = folk.filter((p) => p.trade === 'hermit');
+  ok(bandits.length === 3 && hermit.length === 1, `the tower's people: ${folk.map((p) => `${p.name} (${p.trade})`).join(', ')}`);
+  ok(bandits.every((p) => p.homeId === bandits[0].homeId && p.at && p.at.z === Z && p.at.x > R.x0 && p.at.x < R.x1), 'the bandits a band, standing in their room');
+  for (const p of bandits) s.people.dead.add(p.id);
+  s.dwellers.people();
+  const d = s.sites.rooms.get('r:tower1:8:1:0')!;
+  ok(d.clearedAt === s.game.time && s.dwellers.people().every((p) => p.template !== 'bandit'), 'killed, they stay dead, and the room is cleared');
+  // Filled again in time: in a tower, by people or beasts.
+  d.clearedAt! -= 70 * 86400;
+  const again = s.dwellers.people().filter((p) => p.trade !== 'hermit');
+  const r2 = s.sites.rooms.get('r:tower1:8:1:0')!;
+  const news = s.talking.placeNews();
+  ok(news.some((t) => /have moved into the tower of the Test, close by/.test(t)), `and it is talked of: ${news.join(' / ')}`);
+  ok(r2.wave === 1 && r2.species.startsWith('folk:') && again.length === r2.n, `a room people lived in is taken by people again: ${r2.n} ${r2.species.slice(5)} (${s.residents.told('r:tower1:8:1:0', tower.notes[0].text)})`);
+}
+
+console.log('\nthe heart of a curse');
+{
+  const heart: PlaceRoom = { ...ROOM, place: 'heart1', kind: 'ruin', title: 'the Burnt Hall', cursed: true, notes: [{ label: 'Creature', text: 'Three skeletons stand in their niches.' }] };
+  const s = session([heart]);
+  await settle(s);
+  s.sites.rooms.set('r:heart1:8:1:0', { species: 'skeleton', n: 3, dead: 3, since: 0, clearedAt: s.game.time });
+  const lift = s.field.actions(s.game.px, s.game.py).find((a) => a.id === 'rites');
+  ok(!!lift && /^Lift the curse on this place/.test(lift.label), `cleared, the curse can be lifted where the wanderer stands: "${lift?.label}"`);
+  s.player!.need(Skills).d.knowledge['theology:test'] = { kind: 'theology', of: 'test', level: 60 };
+  for (let i = 0; i < 10 && !s.sites.places.get('heart1')?.cleansed; i++) await s.field.act('rites', s.game.px, s.game.py);
+  ok(!!s.sites.places.get('heart1')?.cleansed && s.talking.placeNews().some((t) => /curse on the Burnt Hall is lifted/.test(t)), `lifted, and talked of: ${s.talking.placeNews().join(' / ')}`);
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall dungeon tests passed');

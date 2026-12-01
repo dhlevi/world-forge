@@ -18,6 +18,9 @@ import { Needs } from '../src/actors/needs';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { fightOf } from '../src/rules/beasts';
 import { readSave } from '../src/game/save';
+import { applyScenario } from '../src/game/scenario';
+import { SCENARIOS } from '../src/actors/creation/scenarios';
+import { History } from '../src/actors/components/history';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { ChunkData, StartSite } from '../src/worker/protocol';
 
@@ -255,6 +258,28 @@ console.log('\nclimbing');
   ok(extra > 0 && n.d.fatigue > f0, `thirty steps over high mountain: ${Math.round(extra / 60)} min lost, tiring (${Math.round(f0)} to ${Math.round(n.d.fatigue)})`);
   const road = s.practice.travelStep({ cx: 0, cy: 0, min: 5, way: 'road', ford: false, biome: 0, sight: 5000, slope: 0.05 }, 1);
   ok(road === 0, 'the road over the pass costs nothing more');
+}
+
+console.log('\nstarting scenarios');
+{
+  const scen = async (id: string) => {
+    const s = session();
+    s.player!.need(History).d.scenario = id;
+    const at = [s.game.px, s.game.py];
+    const moved = await applyScenario(s);
+    return { s, moved, at };
+  };
+  const arrive = await scen('arrive');
+  ok(!arrive.moved, 'arriving in town: nothing changes');
+  const rob = await scen('robbed');
+  const inv = rob.s.player!.need(Inventory);
+  ok(rob.moved && (rob.s.game.px !== rob.at[0] || rob.s.game.py !== rob.at[1]), 'robbed: set down away from town');
+  ok(inv.d.copper === 0 && inv.d.items.every((i) => i.loc?.at === 'worn') && (rob.s.health()?.d.wounds.length ?? 0) >= 2, `robbed: nothing left but the clothes worn, and hurt (${rob.s.game.hud.log.slice(-2).map((l) => l.text).join(' / ')})`);
+  const hunt = await scen('huntsman');
+  ok(hunt.moved && ['hunting_bow', 'arrows', 'snares', 'knife'].every((d) => hunt.s.player!.need(Inventory).d.items.some((i) => i.def === d)), 'out hunting: a bow, arrows, snares and a knife, out in the country');
+  const wreck = await scen('shipwrecked');
+  ok(!wreck.moved && wreck.s.player!.need(Needs).d.heat <= -35, 'shipwrecked: in town, soaked and chilled');
+  ok(SCENARIOS.every((x) => /^[A-Z]/.test(x.label) && !/\b(\w+n't)\b|\u2014/.test(x.about)), 'every scenario told in plain words');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall fieldcraft tests passed');

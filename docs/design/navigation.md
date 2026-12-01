@@ -558,6 +558,15 @@ not fit it.
    free side to be used from, no more than two fifths of a room blocked. What does not fit is
    left out. The atlas still draws each building from its own plan, so its picture of a house
    may differ from the game's tiles. `apps/game/scripts/interior-test.ts` checks the rules.)*
+   *(Room to move, 30 November 2026; backlog B1, local-map version 13: in a room of 20 tiles or
+   more the ways between its doors and stairs are kept two tiles wide; a table, bench or other
+   piece in the open leaves no gap of a single tile between itself and a wall or another piece,
+   and nothing placed after it leaves one; a room of 14 tiles or fewer is blocked by furniture on
+   no more than three tenths of its floor; a room cut off behind a double wall gets a way through
+   it, and a sliver that still cannot be reached is walled up. Over the towns of a test world the
+   free floor went from 77 to 80 in a hundred, the tiles squeezed between furniture or walls on
+   both sides from 30 to 25 in a hundred, and the rooms that could not be reached from 31 in 9,200
+   to none.)*
 10. **Stairs and floors above and below the ground** (local-map version 6). *(Built: every
     building's cellar, upper storeys and attic, on the same tiles one level up or down, as
     Dwarf Fortress's z-levels. A chunk keeps them as layers by level, which caves, dungeons and

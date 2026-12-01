@@ -177,6 +177,8 @@ export interface PlaceRoom {
   h: number;
   name: string;
   notes: { label: string; text: string }[];
+  /** The place is at the heart of a cursed land, or itself cursed. */
+  cursed?: boolean;
 }
 
 export interface AnimalGroup {
@@ -314,7 +316,7 @@ export interface RouteStep {
 export interface TravelArea {
   roads: { cls: string; pts: [number, number][] }[];
   /** Settlements (with their extent, for their plans), lairs, and groves (with their layout). */
-  places: { id: string; name: string; tier: string; lon: number; lat: number; kind?: string; radiusM?: number; layout?: PlaceLayout }[];
+  places: { id: string; name: string; tier: string; lon: number; lat: number; kind?: string; radiusM?: number; layout?: PlaceLayout; cursed?: boolean; story?: string }[];
 }
 
 /**

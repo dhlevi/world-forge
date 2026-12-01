@@ -33,6 +33,13 @@ export type TrapState = 'found' | 'disarmed' | 'sprung';
 export interface PlaceRecord {
   first: number;
   last: number;
+  /** Its name ("the crypt of Saint Edda"), kind, and a tile of it (for rumours of it: game/talking.ts). */
+  title?: string;
+  kind?: string;
+  x?: number;
+  y?: number;
+  /** At the heart of a cursed land. */
+  cursed?: boolean;
   /** Its curse lifted, or its dead laid to rest: the restless dead do not come back. */
   cleansed?: boolean;
 }

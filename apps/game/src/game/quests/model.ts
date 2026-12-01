@@ -19,7 +19,7 @@ export type TaskType =
   | 'defeat' | 'protect' | 'sabotage' | 'rescue' | 'survive' | 'investigate' | 'lift' | 'dispose';
 export const TASK_TYPES: readonly TaskType[] = ['collect', 'retrieve', 'make', 'deliver', 'escort', 'explore', 'talk', 'perform', 'work', 'defeat', 'protect', 'sabotage', 'rescue', 'survive', 'investigate', 'lift', 'dispose'];
 /** The types the engine can check so far; a template using another fails the load-time check. */
-export const BUILT_TYPES: ReadonlySet<TaskType> = new Set<TaskType>(['collect', 'retrieve', 'deliver', 'escort', 'explore', 'talk', 'defeat', 'survive', 'investigate']);
+export const BUILT_TYPES: ReadonlySet<TaskType> = new Set<TaskType>(['collect', 'retrieve', 'deliver', 'escort', 'explore', 'talk', 'defeat', 'survive', 'investigate', 'lift']);
 
 /** The four marks of how a task was done (quests.md, Rewards). */
 export type Mark = 'fast' | 'clean' | 'thorough' | 'secret';
@@ -105,6 +105,15 @@ export interface QTask {
   lair?: { lon: number; lat: number };
   placedAt?: number;
   byNight?: boolean;
+  /**
+   * A place below or about (game/sites.ts, its id): Defeat there, to clear it of all that lives
+   * there; Lift there, its dead laid to rest or its curse lifted; Retrieve from there, the thing
+   * planted in it (game/quests/places.ts).
+   */
+  place?: string;
+  /** Retrieve: a thing put in the place for the wanderer to find (an item id, its name), and whether it has been. */
+  plant?: { def: string; name: string };
+  planted?: boolean;
   /** Survive: how long, from when. */
   seconds?: number;
   since?: number;

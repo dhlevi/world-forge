@@ -593,12 +593,28 @@ Built in `apps/game/src/game/events.ts`; tested by `events-test.ts`.
   | Town | A brawl | Two men fight each other; the watch may part them |
   | Town | A house on fire | Help with the buckets (Athletics, an hour): the street remembers |
   | Town | A festival | A good mood for the day |
+  | Road | A merchant's caravan halted, with outriders (30 November 2026) | The merchant's wares through the talk, and perhaps work (an escort) |
+  | Road, wilds | A lost pilgrim (30 November 2026) | Set them on the way (Survival or Cartography, easy) for a few coins; they may ask to be taken to the town |
+  | Town, after dark | A cry for help: two footpads robbing someone (30 November 2026; backlog I7) | Beat them off (down, yielded or bound) and the one saved pays, and the town thinks better of the wanderer |
+  | Town, after dark | A drunk spoiling for a fight (30 November 2026) | Talk him down (Persuasion, easy), or a brawl he began |
+
+  *After dark* is 20:00 to 05:00; thieves at the stalls, fires and festivals happen only by day.
 
 - **Kept in a save:** the events under way, their people, and the storyteller's clock (letters not
   yet delivered are not kept).
 - **Not yet:** events with lasting places in the world (a cart drawn on the map, a burning house),
   escorting a stranger, the storyteller watching what the wanderer does for a living (homesteading,
   trading, fighting), and the Big Bad's clock.
+
+### Gossip on the boards, as built (30 November 2026; backlog B4)
+
+Built in `apps/game/src/game/gossip.ts` and `screens/notices.ts`; tested in `talk-test.ts`. Below
+the work, two to four notes pinned up each week (the same through the week), written in the town's
+language and read as the work is: banns of marriage, a pet lost, things for sale, and nonsense (a
+complaint about the washing, a dog that bites, a debt called out in public, a wager), with the
+given names of the people about; word of the places about ("Beware: bandits have moved into the
+Black Tower"); and, where the wanderer is wanted, the watch's notice of the crime (not by name: "a
+stranger"). They are read (with the keys after the work's), and have nothing to take up.
 
 ### Finding people (from play, 28 November 2026)
 
@@ -811,6 +827,16 @@ banes are monsters.md's). New in the engine:
 - **The word `{town}`:** the giver's settlement, in every template.
 
 Monsters are kept out of the common bounties and hide jobs (`regionPredator`, `regionHide`).
+
+## Work in the places, as built (30 November 2026)
+
+Four templates on the places below and about (`PLACE_JOBS`; monsters.md, Work in the places):
+clearing a ruin or a tower (Defeat at a place), laying a crypt's dead to rest and lifting a curse
+at its heart (Lift, now built), and fetching an heirloom lost in a ruin (Retrieve from a place:
+the thing is planted in the place when it is first stocked). A task names the role whose place it
+is (`at`), and the checks read what the game knows of the place (`game/sites.ts`;
+`game/quests/places.ts`). The `nearLair` role can now ask for kinds of place (`kinds`) and for a
+cursed one (`cursed`), whose story fills `{ruinStory}`.
 
 ## How it could be built (proposed)
 

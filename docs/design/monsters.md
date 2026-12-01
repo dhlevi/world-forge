@@ -189,7 +189,7 @@ give the wanderer a fair chance; breaking into houses is **burglary**.
   it think the worse of the wanderer and the watch is called. The fine is 50 copper (by the
   place's harshness), with days in the cells for a second.
 
-## Lairs that change, as built (30 November 2026; backlog L2, begun)
+## Lairs that change, as built (30 November 2026; backlog L2)
 
 The atlas's key gives each place its first residents; the game keeps who lives there now
 (`game/sites.ts`, saved with the game) and shapes the worker's groups by it (`game/residents.ts`).
@@ -207,8 +207,54 @@ The atlas's key gives each place its first residents; the game keeps who lives t
   faith: 30 in 100 and more). Done well, the place is cleansed, and only vermin move in after.
 - **Told:** a room whose residents have changed is told again on stepping in: the key's creatures
   dead ("so the tale went. They lie dead now"), or those who have moved in.
-- *Not yet:* bandits, deserters and cults moving into ruins and towers by the state of the country
-  (backlog L2), word of it on the notice boards, and lifting a cursed land's curse.
+- **People move in too** (30 November 2026): a room of a tower, a ruin, a camp or a lived-in place
+  may be taken by people instead of beasts: bandits (more likely the farther the place is from the
+  towns, up to 30 in 100 more), deserters, smugglers, and cultists in towers and in crypts not laid
+  to rest. A room people lived in is taken by people again.
+- **Talked of** (`game/talking.ts`, `placeNews`): people within 30 km of a place the wanderer has
+  been in say who has moved in, that it was cleared out, that its dead rest, or that its curse is
+  lifted, among their rumours.
+- *Not yet:* who moves in by the country's wars and poverty (that waits on the economy), and word of
+  it on the notice boards.
+
+## People in the places, as built (30 November 2026; backlog L1)
+
+The keys of towers, ruins, camps, prisons, schools, commanderies and retreats name people as often
+as beasts. Those are placed in their rooms as people (`game/dwellers.ts`; world/population.ts,
+`extra`), standing about the room:
+
+- **Read from the note:** the people it names and how many ("three bandits", "a band of
+  stragglers", "soldiers dicing"; a plural with no number is three).
+- **Hostile:** outlaws and bandits, deserters and mercenaries, cultists, smugglers. They are a
+  band (one home), and set on the wanderer and rob them as robbers on the road do.
+- **Not hostile:** hermits, hedge witches, scholars and apprentices, witch hunters, brothers and
+  priests, knights, soldiers, turnkeys, prisoners, hunters, and travellers, to be talked to.
+- A note that names a beast the game has is the beasts' (`worker/denizens.ts`).
+- **Killed for good:** their ids do not change; the dead stay dead, and the room is cleared with
+  the last of them, to be filled again in time as above.
+
+## Work in the places, as built (30 November 2026)
+
+Four kinds of work on the boards and asked by people (`game/quests/templates.ts`, `PLACE_JOBS`;
+`game/quests/places.ts`). The country's ruins and lairs now carry their id, kind, and curse.
+
+- **Clear a place** (`job_clear`; inns, taverns, barracks, the orders; reeves, stewards, millers,
+  carters, drovers): a tower, ruin, camp, mine, cave or lived-in place. Done when every resident
+  group found there is dead (those of a level not yet gone down to are not counted); then told.
+- **Lay the dead to rest** (`job_rest`; temples and shrines; priests, monks, sextons): a crypt or a
+  catacomb. Done when its dead are laid to rest (the rites at an altar or tomb, once cleared).
+- **Fetch an heirloom** (`job_heirloom`; merchants, nobles, widows, stewards): a family
+  reliquary lost in a tower, ruin, crypt, mine or cave. It is put in the first numbered place
+  beyond the entrance that is stocked (its chest, or its floor), marked as the quest's; carried
+  back, it is handed over.
+- **Lift a curse** (`job_curse`; temples and shrines; priests, wise women, hermits): the ruin or
+  crypt at the heart of a cursed land (core `under.ts`, `UnderPlan.cursed`), told with the curse's
+  story. Once what haunts it is cleared, the skill menu offers **Lift the curse on this place**
+  where the wanderer stands (the rites, by Theology); done, the curse is lifted (talked of after),
+  and its dead do not return.
+- *Not yet:* the cursed land itself changed when its curse is lifted (its tint and dead trees are
+  the atlas's, made with the world).
+
 
 ## Groves, as built
 

@@ -9,6 +9,7 @@ const screen = props.screen;
 const ui = screen.state;
 const notices = computed(() => (void ui.version, screen.notices));
 const reading = computed(() => (void ui.version, screen.reading));
+const pinned = computed(() => (void ui.version, reading.value ? [] : screen.pinned));
 const STATE: Record<string, string> = { active: 'You have taken this up.', done: 'You have done this.', failed: 'You gave this up.', expired: 'The time for this ran out.', overtaken: 'This is no more.', waived: 'This is settled.' };
 </script>
 
@@ -55,6 +56,28 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
         <span v-else class="dim">{{ STATE[q.state] }}</span>
       </div>
     </div>
+    <template v-if="pinned.length">
+      <div class="dim">Pinned up besides:</div>
+      <div v-for="(n, j) in pinned" :key="n.id" class="notice gossip">
+        <div class="written" :title="screen.writing(n).text.tongue ? `Written in ${screen.writing(n).text.tongue}` : ''">
+          <!-- eslint-disable-next-line vue/no-v-html -->
+          <div v-if="screen.writing(n).text.svg" class="script" v-html="screen.writing(n).text.svg" />
+        </div>
+        <template v-if="ui.shown[n.id]">
+          <template v-if="screen.writing(n).text.reading === 'all'">
+            <div class="title">{{ n.title }}</div>
+            <p>{{ n.text }}</p>
+          </template>
+          <p v-else-if="screen.writing(n).text.reading === 'some'" class="mixed">{{ screen.writing(n).text.read }}</p>
+          <p v-else class="sounded">{{ screen.writing(n).text.read }}</p>
+        </template>
+        <div v-else class="row">
+          <span v-if="screen.why(n)" class="dim">{{ screen.why(n) }}</span>
+          <span class="grow" />
+          <button :disabled="!!screen.why(n)" @click="screen.read(n)"><kbd v-if="notices.length + j < 9">{{ notices.length + j + 1 }}</kbd> {{ screen.writing(n).text.reading === 'letters' ? 'Sound it out' : 'Read it' }}</button>
+        </div>
+      </div>
+    </template>
     <p v-if="ui.said" class="said">{{ ui.said }}</p>
   </div>
 </template>
@@ -70,4 +93,5 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
 .mixed { font-style: italic; }
 .sounded { font-style: italic; color: var(--dim); }
 .said { color: var(--accent); }
+.gossip { border-style: dashed; }
 </style>

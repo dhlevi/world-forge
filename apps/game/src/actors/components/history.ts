@@ -45,6 +45,8 @@ export interface HistoryData {
   omen?: string;
   /** How the life began in play (actors/creation/hooks.ts): the start chosen at creation. */
   start?: StartHook;
+  /** How the game began (a starting scenario id: actors/creation/scenarios.ts). */
+  scenario?: string;
 }
 
 export class History extends Component {

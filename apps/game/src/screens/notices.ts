@@ -6,15 +6,21 @@
  * letters sounded out (with the words known from speaking it); 25 and over, read, with the words
  * understood in English among the rest; 60 and over, all of it. A notice is taken up once it is
  * read, or sounded out by one who speaks the language well enough to follow most of it.
+ *
+ * Below the work, the town's gossip and nonsense pinned up (game/gossip.ts), read the same way.
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { Skills } from '../actors/components';
 import type { Quest } from '../game/quests';
+import { gossipFor, type Gossip } from '../game/gossip';
 import { readIn, written, type Written } from '../game/writing';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import type { PlayScreen } from './play';
 import NoticesView from './views/NoticesView.vue';
+
+/** Anything pinned to the board: a notice of work, or the town's gossip. */
+export type Note = { id: string; title: string; text: string };
 
 export class NoticesScreen extends Screen {
   readonly view = NoticesView;
@@ -41,6 +47,13 @@ export class NoticesScreen extends Screen {
     return this.play.session.quests.notices(this.site, this.place);
   }
 
+  /** The gossip and nonsense pinned up besides (the same through the week). */
+  get pinned(): Gossip[] {
+    void this.state.version;
+    return (this.gossip ??= gossipFor(this.play.session, this.site));
+  }
+  private gossip: Gossip[] | null = null;
+
   /** Whether the board is still being read (the country about not yet known). */
   get reading(): boolean {
     void this.state.version;
@@ -48,7 +61,7 @@ export class NoticesScreen extends Screen {
   }
 
   /** A notice as written, and what the wanderer makes of it. */
-  writing(q: Quest): { text: Written; title: Written } {
+  writing(q: Note): { text: Written; title: Written } {
     let w = this.cache.get(q.id);
     if (!w) {
       w = { text: written(q.text, this.site.cultureIndex, this.skills), title: written(q.title, this.site.cultureIndex, this.skills, { size: 26 }) };
@@ -58,14 +71,14 @@ export class NoticesScreen extends Screen {
   }
 
   /** Why a notice cannot be read (or sounded out), if it cannot. */
-  why(q: Quest): string | null {
+  why(q: Note): string | null {
     const w = this.writing(q).text;
     if (w.reading !== 'none') return null;
     return !this.literate && !w.tongue ? 'You cannot read.' : `It is written in ${w.tongue ?? 'a tongue you do not know'}, and you do not know its letters.`;
   }
 
   /** Why a notice read cannot be taken up, if it cannot: too little of it was understood. */
-  whyNotTake(q: Quest): string | null {
+  whyNotTake(q: Note): string | null {
     const w = this.writing(q).text;
     if (w.reading === 'all' || w.reading === 'some') return null;
     return w.reading === 'letters' && w.understood >= 0.6 ? null : 'You can sound out its letters, but not follow what it says.';
@@ -77,7 +90,7 @@ export class NoticesScreen extends Screen {
   }
 
   /** Reads a notice (a minute; reading teaches a little of the language). */
-  read(q: Quest): void {
+  read(q: Note): void {
     if (this.why(q) || this.state.shown[q.id]) return;
     this.state.shown[q.id] = true;
     this.play.advance(60);
@@ -95,6 +108,13 @@ export class NoticesScreen extends Screen {
     if (e.code === 'Escape' || e.code === 'Enter') this.close();
     const n = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (n) {
+      // After the work, the gossip: read only.
+      const gi = Number(n) - 1 - this.notices.length;
+      if (gi >= 0) {
+        const gp = this.pinned[gi];
+        if (gp) this.read(gp);
+        return true;
+      }
       const q = this.notices[Number(n) - 1];
       if (!q) return true;
       if (!this.state.shown[q.id]) this.read(q);

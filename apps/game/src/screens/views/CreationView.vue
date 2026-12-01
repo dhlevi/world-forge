@@ -261,7 +261,13 @@ function onMother(e: Event): void {
               <b>{{ h.label }}</b><span class="dim">{{ h.about }}</span>
             </button>
           </div>
-          <div class="row"><button class="primary" @click="screen.begin()">Begin in {{ res.home.name }}</button></div>
+          <h4>Where you are when it begins</h4>
+          <div class="cc-starts">
+            <button v-for="sc in res.scenarios" :key="sc.id" :class="{ on: res.scenario.id === sc.id }" :title="sc.about" @click="screen.setScenario(sc.id)">
+              <b>{{ sc.label }}</b><span class="dim">{{ sc.about }}</span>
+            </button>
+          </div>
+          <div class="row"><button class="primary" @click="screen.begin()">Begin {{ res.scenario.id === 'arrive' ? 'in' : 'near' }} {{ res.home.name }}</button></div>
         </section>
 
         <div class="row cc-nav">

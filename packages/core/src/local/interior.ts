@@ -9,11 +9,16 @@
  * - **Walls** between rooms are straight: the larger of two rooms gives up the row along their
  *   whole border.
  * - **Doors** stand only in a proper frame: wall on two opposite sides, floor (or the open air)
- *   on the other two; never two side by side. Every room can be reached from a way in.
+ *   on the other two; never two side by side. Every room can be reached from a way in: through a
+ *   double wall if need be, and a sliver of floor that still cannot be is walled up.
  * - **Furniture** is placed room by room by tile rules: hearths, storage and beds against a wall,
  *   tables and workbenches in the open with seats beside them, a clear path kept between the
  *   room's doors and stairs, every piece with a free side to use it from, and no more than a
  *   share of the floor taken. A piece that does not fit is left out.
+ * - **Room to move** (from play, 30 November 2026; backlog B1): in a larger room the ways through
+ *   are kept two tiles wide; a table or other piece in the open leaves no gap of a single tile
+ *   between itself and a wall or another piece (it stands against it, or two tiles off); and a
+ *   small room is furnished more sparely.
  *
  * - **Stairs** may be pinned to tiles (the same tiles on every floor they join): those tiles stay
  *   floor, the wall between two rooms moving to the other side. A floor above or below the
@@ -81,8 +86,10 @@ export interface InteriorOutput {
 const MIN_ROOM = 6;
 /** A room must keep at least this much floor once walled. */
 const MIN_FLOOR = 3;
-/** No more than this share of a room's floor is taken by furniture that blocks the way. */
-const MAX_COVER = 0.4;
+/** No more than this share of a room's floor is taken by furniture that blocks the way (less in a small room: backlog B1). */
+const MAX_COVER = 0.4, SMALL_COVER = 0.3, SMALL_ROOM = 14;
+/** A room at least this big (tiles of floor) keeps its ways through two tiles wide. */
+const WIDE_ROOM = 20;
 
 type Cat = 'hearth' | 'bed' | 'centre' | 'wall' | 'seat' | 'small' | 'flat';
 
@@ -340,6 +347,28 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
     else if (opening >= 0) kind[opening] = T_DOORWAY;
     else break;
   }
+  // Still cut off behind a double wall (from play, 30 November 2026; backlog B1): a way straight
+  // through the two; and a sliver of floor that still cannot be reached is walled up.
+  for (let guard = 0; guard < 16; guard++) {
+    flood();
+    let made = false;
+    for (let k = 0; k < N && !made; k++) {
+      if (!isWall(k)) continue;
+      for (const [dx, dy] of D4) {
+        const x = k % w, y = Math.floor(k / w);
+        const a = at(x - dx, y - dy), b = at(x + dx, y + dy), c = at(x + 2 * dx, y + 2 * dy);
+        if (a < 0 || b < 0 || c < 0 || !floorOfRoom(a) || reached[a] || !isWall(b) || !floorOfRoom(c) || !reached[c]) continue;
+        kind[k] = T_DOORWAY;
+        kind[b] = T_DOORWAY;
+        made = true;
+        break;
+      }
+    }
+    if (!made) break;
+  }
+  flood();
+  // (Only where some floor is reached: a floor with no way in at all is left as it is.)
+  if (reached.some((v, k) => v === 1 && kind[k] === T_FLOOR)) for (let k = 0; k < N; k++) if (kind[k] === T_FLOOR && !reached[k] && !pin[k]) kind[k] = T_WALL;
   flood();
   for (const op of inp.openings) {
     if (op.door) continue;
@@ -368,6 +397,18 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
     const anchors: number[] = [];
     for (let k = 0; k < N; k++) if (floorTile(k) && room[k] === r && (keep[k] || obj[k])) anchors.push(k);
     for (let i = 1; i < anchors.length; i++) for (const k of pathIn(anchors[0], anchors[i], r)) keep[k] = 1;
+  }
+  // In a larger room, the ways through two tiles wide: beside each tile of a path, the floor across
+  // its way (the first side that is floor of the room, the same each time).
+  const floorOf = new Map<number, number>();
+  for (let k = 0; k < N; k++) if (floorTile(k)) floorOf.set(room[k], (floorOf.get(room[k]) ?? 0) + 1);
+  const path = keep.slice();
+  for (let k = 0; k < N; k++) {
+    if (!path[k] || !floorTile(k) || (floorOf.get(room[k]) ?? 0) < WIDE_ROOM) continue;
+    const ns = nbs(k);
+    // Across the way: the neighbours not themselves on the path.
+    const side = [0, 1, 2, 3].map((s) => ns[s]).find((n) => n >= 0 && floorTile(n) && room[n] === room[k] && !path[n] && !obj[n]);
+    if (side !== undefined) keep[side] = 1;
   }
   function pathIn(from: number, to: number, r: number): number[] {
     const prev = new Int32Array(N).fill(-2);
@@ -423,6 +464,8 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
     .filter((p) => inp.idOf(TILE_OF[p.type] ?? p.type) > 0)
     .sort((a, b) => ORDER[a.cat] - ORDER[b.cat] || a.i - b.i);
   let dropped = 0, pieceNo = 0;
+  /** The tiles of pieces placed in the open (tables, benches, anvils), kept clear of single-tile gaps. */
+  const centre = new Uint8Array(N);
   for (const p of pieces) {
     const id = inp.idOf(TILE_OF[p.type] ?? p.type), blocking = !inp.passable(id);
     const floorN = roomFloor.get(p.room) ?? 0;
@@ -448,12 +491,16 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
         const touches = tiles.some((k) => [0, 1, 2, 3].some((s) => wallAt(k, s)));
         const ddx = x + sx / 2 - 0.5 - p.x, ddy = y + sy / 2 - 0.5 - p.y;
         let score = Math.sqrt(ddx * ddx + ddy * ddy) + jitter(x, y, p.i) * 0.5 - len * 0.6;
+        // Nothing placed after a piece in the open leaves a gap of a single tile beside it.
+        if (blocking && p.cat !== 'centre' && gapToCentre(tiles)) continue;
         if (p.cat === 'hearth' || p.cat === 'wall') {
           if (!against) continue;
         } else if (p.cat === 'bed') {
           if (!touches) continue;
         } else if (p.cat === 'centre') {
           if (touches && floorN > 8) score += 3;
+          // No gap of a single tile to squeeze through between it and a wall or another piece.
+          if (narrowGap(tiles)) continue;
         } else if (p.cat === 'seat') {
           const byTable = tiles.some((k) => nbs(k).some((n) => n >= 0 && obj[n] && TABLES.has(nameOf(obj[n]))));
           if (byTable) score -= 4;
@@ -467,13 +514,14 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
     cands.sort((a, b) => a.score - b.score);
     let placed = false;
     for (const c of cands.slice(0, 16)) {
-      if (blocking && (roomCover.get(p.room) ?? 0) + c.tiles.length > MAX_COVER * floorN) break;
+      if (blocking && (roomCover.get(p.room) ?? 0) + c.tiles.length > (floorN <= SMALL_ROOM ? SMALL_COVER : MAX_COVER) * floorN) break;
       for (const k of c.tiles) {
         obj[k] = id;
         if (blocking) piece[k] = pieceNo;
       }
       if (!blocking || sound()) {
         placed = true;
+        if (p.cat === 'centre' && blocking) for (const k of c.tiles) centre[k] = 1;
         if (blocking) roomCover.set(p.room, (roomCover.get(p.room) ?? 0) + c.tiles.length);
         pieceNo++;
         break;
@@ -484,6 +532,30 @@ export function layInterior(inp: InteriorInput): InteriorOutput {
       }
     }
     if (!placed) dropped++;
+  }
+  /** Whether a piece on these tiles would stand one tile off a piece placed in the open (a gap to squeeze through). */
+  function gapToCentre(tiles: number[]): boolean {
+    const own = new Set(tiles);
+    for (const k of tiles) for (const [dx, dy] of D4) {
+      const x1 = (k % w) + dx, y1 = Math.floor(k / w) + dy;
+      const n1 = at(x1, y1);
+      if (n1 < 0 || own.has(n1) || !floorTile(n1) || blocks(n1)) continue;
+      const n2 = at(x1 + dx, y1 + dy);
+      if (n2 >= 0 && centre[n2]) return true;
+    }
+    return false;
+  }
+  /** Whether a piece on these tiles would leave a gap of one tile between itself and a wall or a piece (on any side). */
+  function narrowGap(tiles: number[]): boolean {
+    const own = new Set(tiles);
+    for (const k of tiles) for (const [dx, dy] of D4) {
+      const x1 = (k % w) + dx, y1 = Math.floor(k / w) + dy;
+      const n1 = at(x1, y1);
+      if (n1 < 0 || own.has(n1) || !floorTile(n1) || blocks(n1)) continue;
+      const n2 = at(x1 + dx, y1 + dy);
+      if (n2 < 0 || kind[n2] === T_WALL || blocks(n2)) return true;
+    }
+    return false;
   }
   function nameOf(id: number): string {
     for (const n of TABLES) if (inp.idOf(n) === id) return n;

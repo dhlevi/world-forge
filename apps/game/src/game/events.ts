@@ -10,14 +10,19 @@
  *   rival, a feud, the people who might write), and not the same kind twice in a few days.
  * - **On the road and in the wilds:** a carter with a wheel off (Carpentry or Strength: help mend it
  *   for a few coins); a wounded traveller (tend them, or rob them where they lie); a shepherd's child
- *   whose flock a beast is at (a bounty, to be done within a day); a pedlar with wares and news.
+ *   whose flock a beast is at (a bounty, to be done within a day); a pedlar with wares and news; a
+ *   merchant's caravan halted by the way (wares, news, and perhaps work: the merchant may want an
+ *   escort); a lost pilgrim asking the way (Survival or Cartography to set them right; they may ask
+ *   to be taken to the town).
  * - **Rivals and feuds:** a rival met away from home, coming up to have it out (the rival's quest
  *   again, if it was not settled in peace); men of a feuding house who set on the wanderer.
  * - **Word from the life:** a messenger who finds the wanderer with a letter (a parent ill, a
  *   creditor's reminder, a love writing again, a contact asking a favour in return), read to the
  *   wanderer by the messenger if they cannot read.
  * - **In town:** a thief running from a stall with a purse (catch them, and the stall-holder pays);
- *   a brawl between two; a house on fire (help with the buckets); a festival.
+ *   a brawl between two; a house on fire (help with the buckets); a festival. After dark (from play,
+ *   30 November 2026; backlog I7): a cry for help, footpads robbing someone in the street (beat
+ *   them off, and be thanked and paid); a drunk who picks a fight.
  *
  * Travelling the roads, an event due stops the journey and sets the wanderer down on the local map,
  * as robbers do. Events, their people and the storyteller's clock are kept in a save.
@@ -40,7 +45,7 @@ import { TEMPLATE_BY_ID } from './quests/templates';
 import { moneyWords, type Quest, type QuestOption, type RoleRef } from './quests';
 import type { PlaySession } from './session';
 
-export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival';
+export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk';
 type Where = 'road' | 'wilds' | 'town';
 
 /** A person of an event, by their part in it. */
@@ -74,20 +79,22 @@ export interface EventsData {
 
 /** What can happen where, and how often (weights), before the storyteller's adjustments. */
 const WEIGHTS: Record<Where, Partial<Record<EventKind, number>>> = {
-  road: { cart: 3, wounded: 2, wolfboy: 2, pedlar: 2, rival: 2, feud: 1, messenger: 2 },
-  wilds: { wounded: 2, wolfboy: 2, rival: 1, feud: 1, messenger: 1 },
-  town: { thief: 3, brawl: 2, fire: 1, festival: 1, messenger: 2, rival: 2 },
+  road: { cart: 3, wounded: 2, wolfboy: 2, pedlar: 2, rival: 2, feud: 1, messenger: 2, caravan: 2, lost: 1 },
+  wilds: { wounded: 2, wolfboy: 2, rival: 1, feud: 1, messenger: 1, lost: 2 },
+  town: { thief: 3, brawl: 2, fire: 1, festival: 1, messenger: 2, rival: 2, cry: 3, drunk: 3 },
 };
 /** Hours between events (most of a day), and the quiet after one (a day or two); the first not before half a day. */
 const GAP_H = 20, QUIET_H = [24, 48], FIRST_H = 12;
 /** Days before the same kind happens again. */
 const AGAIN_D = 3;
 /** How long an event's people stay about (hours). */
-const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24 };
+const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1 };
+/** What happens in a town only after dark (20:00 to 05:00), and only by day. */
+const NIGHT = new Set<EventKind>(['cry', 'drunk']), DAY = new Set<EventKind>(['thief', 'fire', 'festival']);
 /** Events that press on the wanderer (only one at a time). */
-const PRESSING = new Set<EventKind>(['cart', 'wounded', 'wolfboy', 'rival', 'feud', 'messenger', 'thief', 'brawl', 'fire']);
+const PRESSING = new Set<EventKind>(['cart', 'wounded', 'wolfboy', 'rival', 'feud', 'messenger', 'thief', 'brawl', 'fire', 'lost', 'cry', 'drunk']);
 /** Kinds that bring danger or a chase (not for one who is hurt). */
-const ROUGH = new Set<EventKind>(['feud', 'thief']);
+const ROUGH = new Set<EventKind>(['feud', 'thief', 'cry', 'drunk']);
 
 export class Events {
   list: EventData[] = [];
@@ -144,6 +151,9 @@ export class Events {
       let w = w0;
       if ((this.last[k] ?? -1e12) > now - AGAIN_D * 86400) continue;
       if (hurt && ROUGH.has(k)) continue;
+      // The town by night: a cry for help, a drunk spoiling for a fight; by day, its markets and fires.
+      const hour = (now % 86400) / 3600, dark = hour >= 20 || hour < 5;
+      if ((NIGHT.has(k) && !dark) || (DAY.has(k) && dark)) continue;
       if (poor && (k === 'cart' || k === 'wolfboy' || k === 'fire')) w *= 2;
       if (k === 'rival' && !this.rivalAway()) continue;
       if (k === 'feud' && !this.feudAway()) continue;
@@ -395,6 +405,56 @@ export class Events {
         say(`Smoke rises ${this.dir(r)}, and someone is crying "Fire!" and calling for buckets.`);
         return true;
       }
+      case 'caravan': {
+        const m = { part: 'merchant', p: await this.folk('merchant', 'merchant', { template: 'merchant' }) };
+        e.people.push(m);
+        const r = this.setDown(e, m, 8, 16);
+        if (!r) return false;
+        for (let i = 0; i < 2; i++) {
+          const o = { part: 'outrider', p: await this.folk('outrider', 'outrider', { rough: true, female: false, template: 'idle' }) };
+          e.people.push(o);
+          const ro = this.s.people.summon(o.p, g, { x: r.x, y: r.y, z: null }, 1, 3, () => g.dice.random());
+          if (ro) Object.assign(o.p, { home: { x: ro.x, y: ro.y, z: null }, at: { x: ro.x, y: ro.y, z: null } });
+        }
+        say(`A merchant's caravan has halted by the way ${this.dir(r)}: a laden wagon, its outriders watering the horses.`);
+        return true;
+      }
+      case 'lost': {
+        const x = { part: 'lost', p: await this.folk('lost', 'pilgrim', { template: 'idle' }) };
+        e.people.push(x);
+        const r = this.setDown(e, x, 8, 16, true);
+        if (!r) return false;
+        say(`Someone ${this.dir(r)} hails you and hurries over, looking about them: a traveller who has lost the way.`);
+        return true;
+      }
+      case 'cry': {
+        const v = { part: 'victim', p: await this.folk('victim', 'clerk') };
+        e.people.push(v);
+        const rv = this.setDown(e, v, 7, 13);
+        if (!rv) return false;
+        for (let i = 0; i < 2; i++) {
+          const f = { part: 'footpad', p: await this.folk('footpad', 'footpad', { rough: true, female: false, template: 'bandit' }) };
+          f.p.homeId = `footpads:${e.id}`;
+          e.people.push(f);
+          const rf = this.s.people.summon(f.p, g, { x: rv.x, y: rv.y, z: null }, 1, 2, () => g.dice.random());
+          if (rf) {
+            // At them with fists and cudgels; the one set upon fends them off as best they can (world/strife.ts).
+            this.s.strife.start(rf, 'brawl', rv.p.id, now);
+            if (!rv.fight) this.s.strife.start(rv, 'defend', rf.p.id, now);
+          }
+        }
+        if (!e.people.some((x) => x.part === 'footpad' && this.resident(x.p.id))) return false;
+        say(`A cry from the dark ${this.dir(rv)}: "Help! Thieves!" Two shapes have someone against a wall.`);
+        return true;
+      }
+      case 'drunk': {
+        const x = { part: 'drunk', p: await this.folk('drunk', 'labourer', { rough: true, female: false }) };
+        e.people.push(x);
+        const r = this.setDown(e, x, 8, 14, true);
+        if (!r) return false;
+        say(`A drunk lurches out of a doorway ${this.dir(r)}, bellowing a song, and catches sight of you.`);
+        return true;
+      }
       case 'festival': {
         const town = this.s.justice.settlement();
         if (!town) return false;
@@ -463,6 +523,42 @@ export class Events {
           e.done = 'escaped';
           g.say('The thief is gone among the streets.');
           this.end(e);
+        }
+        break;
+      }
+      case 'cry': {
+        if (e.done) break;
+        const v = e.people.find((x) => x.part === 'victim')!, rv = this.resident(v.p.id);
+        const pads = e.people.filter((x) => x.part === 'footpad').map((x) => this.resident(x.p.id));
+        const beaten = pads.every((r) => !r || !r.present || r.plight === 'down' || r.plight === 'yielded' || r.plight === 'bound' || r.plight === 'fleeing' || this.s.people.dead.has(r.p.id));
+        if (!rv || this.s.people.dead.has(v.p.id)) {
+          e.done = 'lost';
+          this.end(e);
+        } else if (beaten && pads.some((r) => r && (r.plight || this.s.people.dead.has(r.p.id)))) {
+          e.done = 'saved';
+          const pay = 10 + (e.seed % 12);
+          this.s.player?.get(Inventory)?.earn(pay);
+          this.s.player?.changed();
+          this.s.people.opinions.add(v.p.id, v.p.name, 'saved me from footpads', 40, now, 90);
+          const town = this.s.justice.settlement();
+          if (town) this.s.law.deed(town, 'beat off footpads in the street', 8, now);
+          g.say(`${v.p.given} clutches your arm, shaking. "They would have cut my throat. Here, take this, all I have on me." (${moneyWords(pay)})`);
+          e.ends = Math.min(e.ends, now + 1200);
+        } else if (beaten) {
+          e.done = 'gone';
+          this.end(e);
+        }
+        break;
+      }
+      case 'drunk': {
+        const x = e.people[0], r = this.resident(x.p.id);
+        if (!r || e.done) break;
+        x.p.plan[0].at = { x: g.px, y: g.py, z: null };
+        if (near(r)) {
+          e.done = 'swung';
+          g.say(`${x.p.given} squints at you. "You! You were looking at me." He swings a fist.`);
+          this.s.strife.start(r, 'brawl', 'player', now);
+          x.p.plan[0].at = x.p.home;
         }
         break;
       }
@@ -537,6 +633,8 @@ export class Events {
       if (e.kind === 'cart' && !e.done) out.push({ id: `ev:${e.id}:help`, label: 'Help mend the wheel (Carpentry or Strength, half an hour)' });
       if (e.kind === 'fire' && !e.done) out.push({ id: `ev:${e.id}:buckets`, label: 'Help with the buckets (Athletics, an hour)' });
       if (e.kind === 'wolfboy' && e.done !== 'hunt') out.push({ id: `ev:${e.id}:hunt`, label: `I will deal with the ${this.beastName(e)}.` });
+      if (e.kind === 'lost' && !e.done) out.push({ id: `ev:${e.id}:way`, label: 'Set them on the right way (Survival or Cartography)' });
+      if (e.kind === 'drunk' && !e.done) out.push({ id: `ev:${e.id}:calm`, label: 'Talk him down (Persuasion)' });
     }
     return out;
   }
@@ -575,6 +673,34 @@ export class Events {
         this.s.people.opinions.add(x.p.id, x.p.name, 'helped save my house', r.ok ? 35 : 15, now, 60);
         e.ends = Math.min(e.ends, now + 900);
         return r.ok ? 'An hour of hauling water, and the fire is out; the house is blackened, but stands. The street will remember who helped.' : 'You haul water until your arms burn; the fire is put out at last, though the roof is lost.';
+      }
+      case 'way': {
+        const sk = a.get(Skills);
+        const skill = (sk?.effective('cartography') ?? 0) > (sk?.effective('survival') ?? 0) ? 'cartography' : 'survival';
+        const r = check(a, skill, { difficulty: DC.easy, now });
+        e.done = 'helped';
+        e.ends = Math.min(e.ends, now + 1200);
+        if (!r.ok && r.grade !== 'near') {
+          this.s.people.opinions.add(x.p.id, x.p.name, 'sent me the wrong way', -10, now, 30);
+          return `You point the way as best you can; ${x.p.given} sets off, and you are not at all sure it was right.`;
+        }
+        const pay = 2 + (e.seed % 6);
+        a.get(Inventory)?.earn(pay);
+        a.changed();
+        this.s.people.opinions.add(x.p.id, x.p.name, 'set me on my way', 20, now, 30);
+        return `You show ${x.p.given} the way, with the landmarks to look for. "Bless you." (${moneyWords(pay)}) If the road frightens them, they may ask you to see them there (ask after work).`;
+      }
+      case 'calm': {
+        const r = check(a, 'persuasion', { difficulty: DC.easy, now });
+        e.done = r.ok ? 'calmed' : 'swung';
+        const rr = this.resident(x.p.id);
+        if (r.ok) {
+          x.p.plan[0].at = x.p.home;
+          e.ends = Math.min(e.ends, now + 900);
+          return `You laugh it off and stand him a word of sense; ${x.p.given} sways, decides he likes you after all, and wanders off singing.`;
+        }
+        if (rr) this.s.strife.start(rr, 'brawl', 'player', now);
+        return `"Don't you tell me what to do!" ${x.p.given} swings at you.`;
       }
       case 'hunt': {
         const t = TEMPLATE_BY_ID.get('job_bounty');

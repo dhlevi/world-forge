@@ -233,6 +233,12 @@ export class CreationScreen extends Screen {
     if (ch) this.state.choices = { ...ch, start: id };
   }
 
+  /** Chooses the starting scenario (actors/creation/scenarios.ts). */
+  setScenario(id: string): void {
+    const ch = this.state.choices;
+    if (ch) this.state.choices = { ...ch, scenario: id };
+  }
+
   begin(): void {
     const res = this.resolved();
     if (!res || !this.drawn) return;

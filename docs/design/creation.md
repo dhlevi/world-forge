@@ -121,6 +121,27 @@ Notes:
   character; few make a young one with room to grow.
 - **Mustering out:** the last term ends with its money, gear, contacts and a starting place.
 
+## Where it begins, as built (30 November 2026; backlog C1)
+
+At the finish, besides the starting quest ("How it begins"), a choice of where the wanderer is when
+the game begins (`actors/creation/scenarios.ts`; applied in `game/scenario.ts`; tested in
+`field-test.ts`). Each sets the place, the gear, the wanderer's state and a first aim, told in the
+log:
+
+| Scenario | Where | What they have, and their state | First aim |
+| --- | --- | --- | --- |
+| Arriving in town | The home town (its city view) | As the life left them | |
+| Robbed and left for dead | On the road toward the nearest town, about 2.5 km out | Nothing but the clothes worn, no coin; cut and bruised, and low | Get back on their feet, or find the robbers |
+| Lost in the wilds | About 6 km from town, in a direction of the game's own | Hungry and tired, a little food | Find the way back |
+| Shipwrecked (a coastal home) | The home town | The clothes worn and a tenth of the purse; soaked and chilled, and low | Get warm, and find a living |
+| Out hunting | About 3 km out | A hunting bow, 20 arrows, snares, a knife, a waterskin | Bring home game, and sell it |
+| A fisher's life | The home town | A rod, two set lines, a fish spear | Fish for the market |
+| A hunter of monsters | The home town | A silvered dagger, two torches | Find a contract on the boards |
+| An explorer | On the road out, about 4 km | An old map, a rope, bread, a waterskin; the travel map shows 20 km about | |
+
+The choice is kept with the character (`History.scenario`). *Not yet:* a kidnapped family member
+(a quest of its own), and a shipwreck on the shore itself.
+
 ## Quick start
 
 **Decided:** a fully random quick start.

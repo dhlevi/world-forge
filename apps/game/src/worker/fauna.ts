@@ -285,10 +285,10 @@ export function roomsAbout(local: LocalWorld, x: number, y: number, z: number | 
   const out: PlaceRoom[] = [];
   for (const p of plans.values()) {
     if (z === null) {
-      for (const r of p.surfaceRooms ?? []) out.push({ place: p.id, kind: p.kind, title: p.title ?? p.id, z: null, ...r });
+      for (const r of p.surfaceRooms ?? []) out.push({ place: p.id, kind: p.kind, title: p.title ?? p.id, z: null, ...r, ...(p.cursed ? { cursed: true } : {}) });
       continue;
     }
-    for (const L of p.levels) if (L.z === z) for (const r of L.rooms ?? []) out.push({ place: p.id, kind: L.kind ?? p.kind, title: L.areas[0]?.split(',')[0] ?? p.id, z, ...r });
+    for (const L of p.levels) if (L.z === z) for (const r of L.rooms ?? []) out.push({ place: p.id, kind: L.kind ?? p.kind, title: L.areas[0]?.split(',')[0] ?? p.id, z, ...r, ...(p.cursed ? { cursed: true } : {}) });
   }
   return out;
 }

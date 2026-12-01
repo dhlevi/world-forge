@@ -8,6 +8,8 @@
 import { readFileSync } from 'node:fs';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { nativeOf } from '../src/world/speech';
+import { gossipFor } from '../src/game/gossip';
+import type { SiteInfo } from '../src/worker/protocol';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
@@ -252,6 +254,19 @@ console.log('\nthe skill menu on a person');
     caught = s.people.opinions.of('Wat', s.now()) <= -30;
   }
   ok(caught, `a clumsy hand is felt, and Wat thinks the worse of the wanderer (${Math.round(s.people.opinions.of('Wat', s.now()))})`);
+}
+
+console.log('\ngossip on the boards');
+{
+  const s = await play([person('Ida', 'baker', 2, 0), person('Rolf', 'cooper', -2, 0)]);
+  const site = { id: 'c1', name: 'Onson', places: [], cultureIndex: 0, lon: 10, lat: 50 } as unknown as SiteInfo;
+  const notes = gossipFor(s, site);
+  ok(notes.length >= 2 && notes.length <= 5 && notes.every((n) => n.title && n.text), `pinned up: ${notes.map((n) => `${n.title}: ${n.text}`).join(' / ')}`);
+  ok(JSON.stringify(gossipFor(s, site)) === JSON.stringify(notes), 'the same through the week');
+  ok(notes.every((n) => !/\b(\w+n't|\w+'(re|ve|ll|d|m))\b|\u2014/.test(n.text)), 'in plain words');
+  s.law.crime({ id: 'c1', name: 'Onson' }, 'burglary', 'a household', 2, s.now());
+  const wanted = gossipFor(s, site).find((n) => n.title === 'Wanted');
+  ok(!!wanted && /Wanted for burglary: a stranger/.test(wanted.text), `wanted in the town, the watch posts it: ${wanted?.text}`);
 }
 
 console.log('\na tongue not shared');

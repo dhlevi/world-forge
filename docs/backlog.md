@@ -83,11 +83,11 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | C8 | Lost limbs replaced: peg legs and hook hands. | M |
 | B3 | Signs on workshops and inns, in the local language, read if the wanderer can read it. | M |
 | W12 | Hospitals in towns and cities (the atlas and the game). | M |
-| B1 | Better layouts for the inside of houses: some are cramped and hard to move through. | L |
-| C1 | Starting scenarios. | L |
+| B1 | Better layouts for the inside of houses: some are cramped and hard to move through. **Done** (30 November 2026): wider ways through, no one-tile gaps round tables, small rooms sparer, every room reached (navigation.md, item 9). | L |
+| C1 | Starting scenarios. **Done** (30 November 2026): eight, from arriving in town to robbed, lost, shipwrecked, hunting, fishing, monster hunting and exploring (creation.md, Where it begins); a kidnapped kin not yet. | L |
 | I5 | A place's scene in a central panel with a picture (as in Darklands), closed to return to the plan. **Done** (29 November 2026). | M |
 | I6 | The town's plan drawn as the atlas draws it, with the name on a banner and its outline. **Banner done** (29 November 2026): the atlas's title scroll over the plan (`components/CityBanner.vue`); the arms above it and the plan's outline and palette not yet. | M |
-| I7 | Walking about a town can meet with events: robbers at night, and the like. | M |
+| I7 | Walking about a town can meet with events: robbers at night, and the like. **Done** (30 November 2026): after dark, footpads robbing someone and a drunk spoiling for a fight (quests.md, Events), and the brigands of the streets. | M |
 | I8 | On foot, a building with things to do offers them: by speaking to its keeper, or a dismissible prompt on entering. **Done** (29 November 2026). | M |
 
 ### Phase 4: new systems, in dependency order
@@ -95,17 +95,18 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | ID | Item | Size | Depends on |
 |---|---|---|---|
 | D2 | Dwarven cities in full, a fortress at work (as in Dwarf Fortress), with districts. | XL | D1 |
-| B4 | Notice boards in the squares: quests, and gossip and nonsense, in the local language. **Done for work** (27 November 2026); gossip and nonsense not yet. | L | N2, quests |
-| T1 | Travel events: random encounters, caravans, lost travellers, quests on the road. **Partly done** (28 November 2026): the storyteller's events on the road. | L | quests (in part) |
+| B4 | Notice boards in the squares: quests, and gossip and nonsense, in the local language. **Done** (30 November 2026): work, and gossip and nonsense (quests.md, Gossip on the boards). | L | N2, quests |
+| T1 | Travel events: random encounters, caravans, lost travellers, quests on the road. **Mostly done** (30 November 2026): the storyteller's events on the road, caravans and lost travellers (quests.md, Events). | L | quests (in part) |
 | M1 | Monsters: a handful from the bestiary, banes (silver, fire), the sewers populated, contracts on the boards. **Done** (29 November 2026): see monsters.md. | L | quests |
-| L1 | Caves, towers and groves have residents, and their treasure. **Done** (29 November 2026) for caves, dungeons and groves: the key's creatures, told and treasure (monsters.md, Lairs); towers and the lived-in places not yet. | L | monsters |
+| L1 | Caves, towers and groves have residents, and their treasure. **Done** (29 November 2026) for caves, dungeons and groves: the key's creatures, told and treasure (monsters.md, Lairs); towers and the lived-in places too (30 November 2026: monsters.md, People in the places). | L | monsters |
 | L4 | Groves on the local map: clearings, paths, stones, huts, the hollow tree. **Done** (29 November 2026). | M | |
 | L5 | Mountain passes on the local and travel maps: the shelf, the trail, bridges, cairns, the waystation. **Done** (30 November 2026): navigation.md, Mountain passes; routes take the road over a pass, and wild mountain off the ways is slow and dangerous. | M | |
 | F7 | Climbing: trees, walls, climbing tools, looking out, being aloft. **Done** (30 November 2026): fieldcraft.md, Stage 6; in and out at a house's upper windows too. | M | |
 | L6 | Locks, keys, traps, secret doors, hidden caches and searching in the places below; burglary in towns. **Done** (30 November 2026): monsters.md, Locks, traps and hidden things. | L | |
+| L7 | Work in the places: clear a ruin, lay a crypt's dead to rest, fetch an heirloom, lift a curse. **Done** (30 November 2026): monsters.md, Work in the places. | M | |
 | L3 | Abandoned crypts and ruins, cursed and haunted by the undead. **Done** (29 November 2026): the restless dead and wraiths, crypts weighted to the dead. | L | L1, undead |
 | R1 | Mushroom forests, ash lands, canyons and the like on the local map. | L | |
-| R2 | Cursed regions. | L | R1 |
+| R2 | Cursed regions. **Begun** (30 November 2026): a curse lifted at its heart by clearing it and the rites, and work to lift it (monsters.md, Work in the places); the land itself unchanged. | L | R1 |
 | C6 | Attraction: who finds whom attractive, and what it changes. | M | |
 | C7 | Further attractions: scars, particular features, kinds of clothes. | S | C6 |
 | N5 | A seedier side, behind a world option: brothels and gambling. | M | N4 |
@@ -114,7 +115,7 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 
 | ID | Item | Waits on |
 |---|---|---|
-| L2 | New residents move into cleared lairs (bandits where it is poor, deserters near wars, beasts and monsters in the wilds). **Begun** (30 November 2026): beasts, vermin and the restless dead move into cleared rooms (monsters.md, Lairs that change); bandits, deserters and cults wait on the economy. | the economy (economy.md), L1 |
+| L2 | New residents move into cleared lairs (bandits where it is poor, deserters near wars, beasts and monsters in the wilds). **Mostly done** (30 November 2026): beasts, vermin and the restless dead, and bandits (more far from the towns), deserters, smugglers and cultists move into cleared rooms, and are talked of (monsters.md, Lairs that change); moving in by the country's wars and poverty waits on the economy. | the economy (economy.md), L1 |
 | R3 | The underworld: caverns, their plants and their creatures. **Begun** (29 November 2026): a deep cave's last stair goes down to its cavern, with its creatures. | the underworld made playable |
 | C2 | Underworld peoples in character creation (filtered as the Old and New Worlds are). | R3 |
 
@@ -265,7 +266,7 @@ of their own (Tab), and every option has a key (1 to 9, 0, then letters).
 
 ### Buildings
 
-**B1. House layouts.** *Partial.* Some interiors are cramped and hard to move through. They need
+**B1. House layouts.** *Done (30 November 2026):* see navigation.md, item 9 (Room to move). *Was partial:* Some interiors are cramped and hard to move through. They need
 better layout templates (wider ways between rooms, furniture kept off the ways through), and a
 check that every room can be reached with the furniture in it. *Phase 3, L.* Core `interiors/`.
 

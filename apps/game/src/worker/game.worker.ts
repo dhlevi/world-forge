@@ -137,7 +137,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
           // Groves: walked into, not entered below; their layout drawn on the travel map close in.
           for (const l of blk.lairs) if (inBox(l.lon, l.lat) && l.kind === 'pass') places.push({ id: l.id, name: l.en ?? l.name, tier: 'pass', lon: l.lon, lat: l.lat, kind: l.tags.includes('snow') ? 'high pass' : 'mountain pass', radiusM: 0, layout: placeLayout(l) });
           for (const l of blk.lairs) if (inBox(l.lon, l.lat) && l.kind === 'glade') places.push({ id: l.id, name: l.en ?? l.name, tier: 'grove', lon: l.lon, lat: l.lat, kind: l.order ? 'sacred grove' : 'grove', radiusM: 0, layout: placeLayout(l) });
-          for (const d of blk.dungeons) if (!d.town && inBox(d.lon, d.lat)) places.push({ id: d.id, name: d.en ?? d.name, tier: 'lair', lon: d.lon, lat: d.lat, kind: d.kind });
+          for (const d of blk.dungeons) if (!d.town && inBox(d.lon, d.lat)) places.push({ id: d.id, name: d.en ?? d.name, tier: 'lair', lon: d.lon, lat: d.lat, kind: d.kind, ...(d.tags.includes('cursed') ? { cursed: true, ...(d.story ? { story: d.story } : {}) } : {}) });
         }
       }
       post({ type: 'area', id: m.id, area: { roads, places } });

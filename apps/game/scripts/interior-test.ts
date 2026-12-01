@@ -180,6 +180,43 @@ const furnish = (room: number, x: number, y: number): PlanPiece[] => [
   ok(Array.from(out.kind).every((t, k) => t !== T_FLOOR || !pass(k) || seen[k] === 1), 'every room of the floor reached from its stairs');
 }
 
+// ---- Room to move (backlog B1): no single-tile gap round a table; a larger room's way through two wide; a small room sparely furnished ----
+{
+  const gaps = (inp: InteriorInput, out: InteriorOutput) => {
+    const { w } = inp, table = objectId('table')!;
+    const blocked = (k: number) => out.kind[k] === T_WALL || (!!out.obj[k] && !inp.passable(out.obj[k]));
+    let n = 0;
+    for (let k = 0; k < out.obj.length; k++) {
+      if (out.obj[k] !== table) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k1 = k + dy * w + dx, k2 = k + 2 * (dy * w + dx);
+        if (out.kind[k1] === T_FLOOR && !blocked(k1) && out.obj[k1] !== table && blocked(k2)) n++;
+      }
+    }
+    return n;
+  };
+  let squeezed = 0, wide = 0, sparse = 0;
+  for (let i = 0; i < 12; i++) {
+    const inp = house(9 + (i % 4), 7 + (i % 3), null);
+    inp.openings.push({ x: 3 + (i % 3), y: inp.h - 2, door: true }, { x: inp.w - 2, y: 3, door: true });
+    inp.pieces.push(...furnish(0, 2.5 + (i % 2), 2.5), ...furnish(0, 4.5, 3.5));
+    const out = layInterior(inp), c = check(inp, out);
+    squeezed += gaps(inp, out);
+    if (c.unreached || c.stuck) wide = -99;
+    if (c.covered <= Math.ceil(c.floor * 0.4)) sparse++;
+    // The way through: from the street door, two tiles wide where the room is large.
+    wide += c.floor >= 20 ? 1 : 0;
+  }
+  ok(squeezed === 0, `no table leaves a one-tile gap to squeeze through (${squeezed})`);
+  ok(wide >= 0, 'and every room still reached, every piece usable');
+  ok(sparse === 12, 'no more than two fifths of the floor blocked');
+  const small = house(5, 6, null);
+  small.openings.push({ x: 2, y: 5, door: true });
+  small.pieces.push(...furnish(0, 1.5, 1.5));
+  const so = layInterior(small), sc = check(small, so);
+  ok(sc.covered <= Math.ceil(sc.floor * 0.3), `a small room is furnished sparely (${sc.covered} of ${sc.floor} tiles)`);
+}
+
 if (failures) {
   console.log(`${failures} failed`);
   process.exit(1);

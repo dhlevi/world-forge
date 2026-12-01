@@ -70,6 +70,8 @@ import { Sites } from './sites';
 import { Locks } from './locks';
 import { Hidden } from './hidden';
 import { Residents } from './residents';
+import { Dwellers } from './dwellers';
+import { applyScenario } from './scenario';
 import { Woodcraft } from './woodcraft';
 import { Fishing } from './fishing';
 import { Lines } from '../world/fishing';
@@ -238,6 +240,8 @@ export class PlaySession {
   readonly hidden = new Hidden(this);
   /** Who lives in the places below now, and laying the dead to rest (game/residents.ts). */
   readonly residents = new Residents(this);
+  /** The people who live in the places below and about (game/dwellers.ts). */
+  readonly dwellers = new Dwellers(this);
   /** The tongue the wanderer has chosen to speak with each person (game/conversation.ts, "Speak in…"; world/speech.ts), by their id. */
   readonly spokenWith = new Map<string, number>();
   /** Lines and nets set, and fishing (world/fishing.ts, game/fishing.ts; fieldcraft.md, stage 4). */
@@ -390,7 +394,7 @@ export class PlaySession {
     this.events = new Events(this);
     this.below = new Below(this);
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    this.people.extra = () => [...this.events.people(), ...this.quests.wards()];
+    this.people.extra = () => [...this.events.people(), ...this.quests.wards(), ...this.dwellers.people()];
     this.people.onChange = () => {
       if (this.state.mode === 'local') this.redraw();
     };
@@ -584,9 +588,13 @@ export class PlaySession {
       // Setting out: a moodlet for the first day, sent through the messaging service.
       const p = this.player;
       if (p) this.world.bus.send('actor.moodlet', { id: 'setting-out', text: 'Setting out on the road', value: 3, until: game.time + 86400 } satisfies Moodlet, { to: p.id });
-      // A new game begun in a town or city begins in its city view (docs/backlog.md, I1).
-      game.updateHud();
-      if (game.hud.town) background(this.host.openCity(game.hud.town.id, undefined, true), 'the game');
+      // The starting scenario (game/scenario.ts); a new game begun in a town or city (and still
+      // there) begins in its city view (docs/backlog.md, I1).
+      background(applyScenario(this).then((moved) => {
+        game.updateHud();
+        if (!moved && game.hud.town) return this.host.openCity(game.hud.town.id, undefined, true);
+        this.redraw();
+      }), 'the game');
     }
     this.applySky(this.skyNow);
     if (this.state.mode === 'local') this.people.update(game);
@@ -830,6 +838,7 @@ export class PlaySession {
       // The numbered places of caves, dungeons and groves about: told, and their treasure laid.
       this.below.run();
       this.hidden.run();
+      this.dwellers.run();
       // The animals, and the snares set for them.
       this.fauna.update(game, this.senses.presence());
       this.hunt.update();

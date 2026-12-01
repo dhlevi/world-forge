@@ -13,6 +13,10 @@
  *   or two weeks; one laid to rest draws only vermin.
  * - **Told:** stepping into a room whose residents have changed since it was last told tells it
  *   again (game/below.ts): the dead the wanderer left, or those who have moved in.
+ * - **People** (game/dwellers.ts): a room of a tower, a ruin, a camp or a lived-in place may be
+ *   taken by people instead (`PEOPLE_MOVE`): bandits (likelier far from the towns), deserters,
+ *   smugglers, and cultists in towers and in crypts not laid to rest; a room people lived in is
+ *   taken by people again.
  * - **Laying the dead to rest:** in a crypt or catacomb all of whose rooms about are cleared, at
  *   its altar or a tomb, an hour of rites (Theology) cleanses it (game/sites.ts, `cleanse`).
  */
@@ -24,6 +28,8 @@ import type { AnimalGroup } from '../worker/protocol';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
 import type { Dwellers } from './sites';
+import { FOLK_BY_ID } from './dwellers';
+import { cap } from '../util';
 
 /** Weeks before a cleared room fills again (a range, by the room), and for the restless dead. */
 const RESETTLE_WEEKS: [number, number] = [4, 8], UNDEAD_WEEKS: [number, number] = [1, 2];
@@ -46,6 +52,18 @@ const NEWCOMERS: Record<string, string[]> = {
   tower: ['giant_spider', 'giant_rat', 'ghoul'],
   ruin: ['giant_rat', 'wolf', 'giant_spider'],
 };
+/** People who take places, by kind: their chance in a hundred (more far from the towns), and who. */
+const PEOPLE_MOVE: Record<string, { chance: number; who: string[] }> = {
+  tower: { chance: 35, who: ['bandits', 'cultists', 'deserters'] },
+  ruin: { chance: 40, who: ['bandits', 'bandits', 'deserters', 'smugglers'] },
+  camp: { chance: 70, who: ['deserters', 'bandits'] },
+  prison: { chance: 50, who: ['bandits', 'smugglers'] },
+  school: { chance: 30, who: ['bandits', 'deserters'] },
+  commandery: { chance: 30, who: ['deserters', 'bandits'] },
+  retreat: { chance: 30, who: ['cultists', 'bandits'] },
+  crypt: { chance: 10, who: ['cultists'] },
+  catacomb: { chance: 10, who: ['cultists', 'smugglers'] },
+};
 /** Vermin, for a crypt laid to rest. */
 const VERMIN = ['giant_rat', 'giant_centipede'];
 const DEAD_PLACES = new Set(['crypt', 'catacomb']);
@@ -61,9 +79,14 @@ export class Residents extends FieldWork {
   static readonly IDS = new Set(['rites']);
 
   /** The kind of place a room key's place is (from the rooms asked for), if known. */
-  private kindOf(room: string): string {
+  kindOf(room: string): string {
     const place = room.split(':')[1];
     return this.s.below.roomsAbout().find((r) => r.place === place)?.kind ?? '';
+  }
+
+  /** Whether a place (by its rooms asked for) is at the heart of a curse. */
+  private cursedPlace(place: string): boolean {
+    return this.s.below.roomsAbout().some((r) => r.place === place && r.cursed);
   }
 
   /** The record of a room's residents, made from the worker's group the first time. */
@@ -77,20 +100,57 @@ export class Residents extends FieldWork {
   private delay(room: string, kind: string, wave: number): number | null {
     const h = hashString(`resettle#${room}#${wave}`);
     const place = room.split(':')[1];
-    const restless = DEAD_PLACES.has(kind) && !this.s.sites.places.get(place)?.cleansed;
+    const restless = (DEAD_PLACES.has(kind) || this.cursedPlace(place)) && !this.s.sites.places.get(place)?.cleansed;
     if (!restless && h % 100 < STAY_EMPTY) return null;
     const [a, b] = restless ? UNDEAD_WEEKS : RESETTLE_WEEKS;
     return (a + ((h >>> 8) % (b - a + 1))) * WEEK_S;
   }
 
-  /** Who moves into a cleared room. */
-  private newcomer(room: string, kind: string, wave: number): { species: string; n: number } | null {
+  /**
+   * Who moves into a cleared room: beasts or the dead that suit the place, or people (game/
+   * dwellers.ts) in towers, ruins, camps and the lived-in places: bandits, more often the farther
+   * the place is from the towns; deserters; cultists in towers and in crypts not laid to rest. A
+   * room people lived in is taken by people again.
+   */
+  private newcomer(room: string, kind: string, wave: number, folkRoom: boolean): { species: string; n: number } | null {
     const place = room.split(':')[1];
-    const list = (DEAD_PLACES.has(kind) && this.s.sites.places.get(place)?.cleansed ? VERMIN : NEWCOMERS[kind] ?? VERMIN).filter((id) => SPECIES_BY_ID.has(id));
+    const cleansed = !!this.s.sites.places.get(place)?.cleansed;
+    const h = hashString(`newcomer#${room}#${wave}`), roll = (h >>> 16) % 100;
+    const folk = PEOPLE_MOVE[kind];
+    if (folk && (folkRoom || roll < folk.chance + this.remoteness())) {
+      const list = folk.who.filter((id) => id !== 'cultists' || !cleansed);
+      const id = list[h % list.length];
+      return { species: `folk:${id}`, n: 2 + ((h >>> 8) % 4) };
+    }
+    if (folkRoom) return null;
+    const list = (DEAD_PLACES.has(kind) && cleansed ? VERMIN : NEWCOMERS[kind] ?? VERMIN).filter((id) => SPECIES_BY_ID.has(id));
     if (!list.length) return null;
-    const h = hashString(`newcomer#${room}#${wave}`);
     const sp = SPECIES_BY_ID.get(list[h % list.length])!;
     return { species: sp.id, n: sp.group[0] + ((h >>> 8) % (sp.group[1] - sp.group[0] + 1)) };
+  }
+
+  /** How much likelier people are to take a place far from the towns (outlaws keep away from the law): 0 to 30. */
+  private remoteness(): number {
+    const c = this.s.quests.countryOf(this.s.quests.hereKey().key);
+    const near = Math.min(...(c?.towns ?? []).map((t) => t.km), 99);
+    return Math.max(0, Math.min(30, Math.round((near - 5) * 1.5)));
+  }
+
+  /**
+   * A cleared room filled again, if its time has come (by its place's kind, and whether people lived
+   * there): its new record, or null. Shared by the beasts (`shape`) and the people (game/dwellers.ts).
+   */
+  refill(room: string, d: Dwellers, kind: string): Dwellers | null {
+    if (d.clearedAt === undefined) return d;
+    const wave = d.wave ?? 0, folkRoom = d.species.startsWith('folk:');
+    const wait = this.delay(room, kind, wave);
+    if (wait === null || this.g.time < d.clearedAt + wait) return null;
+    const nc = this.newcomer(room, kind, wave, folkRoom);
+    if (!nc) return null;
+    const next = { species: nc.species, n: nc.n, dead: 0, since: d.clearedAt + wait, wave: wave + 1 };
+    this.s.sites.rooms.set(room, next);
+    this.s.below.forget(room);
+    return next;
   }
 
   /**
@@ -106,16 +166,9 @@ export class Residents extends FieldWork {
         out.push(gr);
         continue;
       }
-      let d = this.record(room, gr);
-      if (d.clearedAt !== undefined) {
-        const kind = this.kindOf(room), wave = d.wave ?? 0;
-        const wait = this.delay(room, kind, wave);
-        const nc = wait !== null && g.time >= d.clearedAt + wait ? this.newcomer(room, kind, wave) : null;
-        if (!nc) continue;
-        d = { species: nc.species, n: nc.n, dead: 0, since: d.clearedAt + (wait ?? 0), wave: wave + 1 };
-        this.s.sites.rooms.set(room, d);
-        this.s.below.forget(room);
-      }
+      const d = this.refill(room, this.record(room, gr), this.kindOf(room));
+      // Not yet filled again; or people have moved in (game/dwellers.ts places them).
+      if (!d || !SPECIES_BY_ID.has(d.species)) continue;
       // Where the key's group stood, and about them for more.
       const members = gr.members.slice(0, d.n);
       for (let i = 0; members.length < d.n && i < gr.members.length * 4; i++) {
@@ -147,23 +200,26 @@ export class Residents extends FieldWork {
   told(room: string, keyText: string): string {
     const d = this.s.sites.rooms.get(room);
     if (!d) return keyText;
-    const sp = SPECIES_BY_ID.get(d.species);
-    const name = sp ? (d.n > 1 ? sp.plural : sp.name) : 'creatures';
+    const sp = SPECIES_BY_ID.get(d.species), folk = FOLK_BY_ID.get(d.species.replace(/^folk:/, ''));
+    const name = sp ? (d.n > 1 ? sp.plural : sp.name) : folk ? (d.n > 1 ? folk.many : folk.one) : 'creatures';
     if (d.clearedAt !== undefined) return d.wave ? `The ${name} that had moved in here lie dead.` : `${keyText.replace(/\.$/, '')}: so the tale went. They lie dead now, and nothing has moved in yet.`;
-    if (d.wave) return `${d.n > 1 ? `${d.n} ${name} have` : `A ${name} has`} made this place ${d.n > 1 ? 'their' : 'its'} lair.`;
+    if (d.wave) return folk ? `${cap(d.n > 1 ? `${d.n} ${name} have` : `a ${name} has`)} taken this place for their own.` : `${d.n > 1 ? `${d.n} ${name} have` : `A ${name} has`} made this place ${d.n > 1 ? 'their' : 'its'} lair.`;
     return keyText;
   }
 
   // ---- Laying the dead to rest ------------------------------------------------------------------
 
-  /** The crypt or catacomb about, if all its rooms' residents known here are dead. */
-  private restingPlace(): string | null {
-    const rooms = this.s.below.roomsAbout().filter((r) => DEAD_PLACES.has(r.kind));
+  /**
+   * The crypt or catacomb about, or the cursed place (the heart of a cursed land), if all its
+   * rooms' residents known here are dead: and whether it is cursed.
+   */
+  private restingPlace(): { place: string; cursed: boolean } | null {
+    const rooms = this.s.below.roomsAbout().filter((r) => DEAD_PLACES.has(r.kind) || r.cursed);
     if (!rooms.length) return null;
-    const place = rooms[0].place;
+    const place = rooms[0].place, cursed = !!rooms[0].cursed;
     if (this.s.sites.places.get(place)?.cleansed) return null;
     for (const [k, d] of this.s.sites.rooms) if (k.split(':')[1] === place && d.clearedAt === undefined) return null;
-    return place;
+    return { place, cursed };
   }
 
   /** The chance (in a hundred) of the rites going well: the wanderer's best knowledge of any faith (Theology). */
@@ -176,19 +232,20 @@ export class Residents extends FieldWork {
     const g = this.g, a = this.s.player;
     if (!a || g.z === null) return [];
     const o = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name;
-    if (o !== 'altar' && o !== 'tomb') return [];
-    const place = this.restingPlace();
-    if (!place) return [];
-    return [{ id: 'rites', label: `Lay the dead of this place to rest, an hour of rites (Theology: ${this.ritesChance()} in 100)` }];
+    const at = this.restingPlace();
+    // At an altar or a tomb; at the heart of a curse, anywhere in it (where the wanderer stands).
+    if (!at || !(o === 'altar' || o === 'tomb' || (at.cursed && x === g.px && y === g.py))) return [];
+    return [{ id: 'rites', label: `${at.cursed ? 'Lift the curse on this place' : 'Lay the dead of this place to rest'}, an hour of rites (Theology: ${this.ritesChance()} in 100)` }];
   }
 
   async act(_id: string, _x: number, _y: number): Promise<void> {
-    const g = this.g, a = this.s.player, place = this.restingPlace();
-    if (!a || !place) return;
+    const g = this.g, a = this.s.player, at = this.restingPlace();
+    if (!a || !at) return;
+    const place = at.place;
     if (!(await this.spend(RITES_S, 'The rites for the dead'))) return;
     if (g.dice.random() * 100 < this.ritesChance()) {
       this.s.sites.cleanse(place, g.time);
-      g.say('You speak the rites over the bones, and the cold in the air seems to lift. The dead here will rest now.');
+      g.say(at.cursed ? 'You speak the rites at the heart of the curse. Something heavy goes out of the air, and far off a bird begins to sing: the curse is lifted.' : 'You speak the rites over the bones, and the cold in the air seems to lift. The dead here will rest now.');
     } else g.say('You stumble over the rites, and the silence that answers is not a peaceful one. You may try again.');
     this.s.advance(0);
   }

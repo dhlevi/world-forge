@@ -71,7 +71,8 @@ const MEANS_CAP: Record<string, number> = { destitute: 0, poor: 0.25, middling: 
 /** What the country about a settlement holds, for its quests: its wild beasts, its ruins and lairs, its neighbours. */
 export interface Country {
   beasts: { id: string; density: number }[];
-  lairs: { name: string; lon: number; lat: number }[];
+  /** The ruins and lairs about: their id, kind (crypt, tower, cave...) and whether a curse lies on them (and its story). */
+  lairs: { name: string; lon: number; lat: number; id?: string; kind?: string; cursed?: boolean; story?: string }[];
   towns: { id: string; name: string; tier: string; lon: number; lat: number; km: number }[];
 }
 
@@ -138,7 +139,7 @@ export class Quests implements QuestEngine {
     const km = (p: { lon: number; lat: number }) => metres(p, { lon, lat }) / 1000;
     const c: Country = {
       beasts,
-      lairs: area.places.filter((p) => p.tier === 'lair' && km(p) <= LAIR_KM).sort((a, b) => km(a) - km(b)).slice(0, 4).map((p) => ({ name: p.name, lon: p.lon, lat: p.lat })),
+      lairs: area.places.filter((p) => p.tier === 'lair' && km(p) <= LAIR_KM).sort((a, b) => km(a) - km(b)).slice(0, 6).map((p) => ({ name: p.name, lon: p.lon, lat: p.lat, id: p.id, kind: p.kind, ...(p.cursed ? { cursed: true, story: p.story } : {}) })),
       towns: area.places.filter((p) => p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.id !== key && km(p) >= 2).map((p) => ({ id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat, km: km(p) })).sort((a, b) => a.km - b.km).slice(0, 6),
     };
     this.country.set(key, c);
@@ -246,9 +247,11 @@ export class Quests implements QuestEngine {
           break;
         }
         case 'nearLair': {
-          const l = pick(c?.lairs ?? []);
+          const kinds = spec.kinds ? new RegExp(spec.kinds) : null;
+          const l = pick((c?.lairs ?? []).filter((x) => (!kinds || kinds.test(x.kind ?? '')) && (!spec.cursed || x.cursed)));
           if (l) {
-            r = { kind: 'lair', id: l.name, name: l.name, lon: l.lon, lat: l.lat };
+            r = { kind: 'lair', id: l.name, name: l.name, lon: l.lon, lat: l.lat, ...(l.id ? { placeId: l.id } : {}) };
+            if (l.story) words[`${key}Story`] = l.story;
             words.km = String(Math.max(1, Math.round(metres(at, l) / 1000)));
             words.dir = dirTo(at, l);
           }
@@ -488,6 +491,12 @@ export class Quests implements QuestEngine {
     if (k.match) out.match = fill(k.match, w);
     if (k.count !== undefined) out.count = k.count === 'n' ? q.n : k.count === 'prey' ? Number(w.preyCount ?? q.n) : k.count;
     if (k.deliverTo) out.deliverTo = k.deliverTo;
+    // A place below or about (game/quests/places.ts): cleared, laid to rest, or searched.
+    if (k.at) {
+      const at = q.roles[k.at];
+      if (at?.placeId) out.place = at.placeId;
+    }
+    if (k.plant) out.plant = { def: k.plant.def, name: fill(k.plant.name, w) };
     if (k.type === 'defeat') {
       out.got = 0;
       if (r?.species) out.species = [r.species];

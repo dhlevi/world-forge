@@ -30,6 +30,7 @@ import { CULTURES } from '@worldforge/core/names/cultures';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { written } from '../src/game/writing';
 import type { SiteInfo as Site } from '../src/worker/protocol';
+import { plantsFor } from '../src/game/quests/places';
 import { checkTemplates, TEMPLATE_BY_ID, TEMPLATES, type Template } from '../src/game/quests/templates';
 import { CHECKED_TYPES } from '../src/game/quests/checks';
 import { BUILT_TYPES } from '../src/game/quests/model';
@@ -507,6 +508,66 @@ async function main(): Promise<void> {
   ok(!!back && back.template === 'job_game' && back.parts[0].tasks[0].type === 'collect' && q2.optionsFor({ placeId: 'shambles', siteId: 'c1' }).length === 1, 'a quest saved before the templates is brought forward and can be finished');
   void TEMPLATES;
   void (null as unknown as Country);
+
+  // ---- Work in the places below and about (game/quests/places.ts) ----
+  console.log('\nwork in the places');
+  {
+    const cp: Country = { ...c, lairs: [
+      { id: 'crypt9', name: 'the Old Crypt', kind: 'crypt', lon: lon + 0.03, lat },
+      { id: 'tower9', name: 'the Black Tower', kind: 'tower', lon, lat: lat + 0.03 },
+      { id: 'heart9', name: 'the Burnt Hall', kind: 'ruin', cursed: true, story: 'A witch was burned there, and cursed the ground with her last breath.', lon: lon - 0.03, lat },
+    ] };
+    const mk = (id: string, giver: RoleRef) => {
+      for (let i = 0; i < 50; i++) {
+        const q = Q.make(TEMPLATE_BY_ID.get(id)!, giver, cp, 9100 + i, { lon, lat });
+        if (q) return q;
+      }
+      return null;
+    };
+    const room = (place: string, cleared: boolean) => s.sites.rooms.set(`r:${place}:8:1:0`, { species: 'skeleton', n: 2, dead: cleared ? 2 : 0, since: 0, ...(cleared ? { clearedAt: s.game.time } : {}) });
+    // Clearing a tower.
+    const clear = mk('job_clear', place('inn'))!;
+    const ruin = clear?.roles.ruin?.placeId ?? '';
+    ok(['tower9', 'heart9'].includes(ruin) && /^Something has taken the/.test(clear.text), `a place to clear (not the crypt): ${clear?.text}`);
+    Q.take(clear);
+    room(ruin, false);
+    tick();
+    ok(!Q.current(clear)!.tasks[0].done, 'not cleared while something lives there');
+    room(ruin, true);
+    tick();
+    ok(Q.current(clear)?.beat === 'claim', 'cleared, it is to be told');
+    const tell = Q.optionsFor({ placeId: 'inn', siteId: 'c1' }).find((o) => o.id.startsWith(`q:${clear.id}:`));
+    Q.choose(tell!.id);
+    ok(clear.state === 'done', `and told ("${tell?.label}"), it is paid`);
+    // Laying the dead of a crypt to rest.
+    const rest = mk('job_rest', place('temple'))!;
+    ok(rest?.roles.ruin?.placeId === 'crypt9', `the dead of a crypt: ${rest?.text}`);
+    Q.take(rest);
+    s.sites.cleanse('crypt9', s.game.time);
+    tick();
+    ok(Q.current(rest)?.beat === 'claim', 'its dead laid to rest, it is to be told');
+    // An heirloom fetched from where it was lost.
+    const heir = mk('job_heirloom', { kind: 'person', id: 'Garth', name: 'merchant', given: 'Garth', siteId: 'c1', siteName: 'Onson', lon, lat })!;
+    ok(!!heir && ['tower9', 'crypt9', 'heart9'].includes(heir.roles.ruin?.placeId ?? ''), `an heirloom to fetch: ${heir?.text}`);
+    Q.take(heir);
+    const at = heir.roles.ruin!.placeId!;
+    ok(Q.optionsFor({ personId: 'Garth' }).some((o) => !!o.why), 'not yet found, it cannot be handed over');
+    const found = plantsFor(Q, at);
+    ok(found.length === 1 && found[0].quest === heir.id && plantsFor(Q, at).length === 0, `it is put in ${heir.roles.ruin!.name} once: the ${found[0]?.name}`);
+    s.player!.need(Inventory).d.items.push(found[0]);
+    const give = Q.optionsFor({ personId: 'Garth' }).find((o) => !o.why);
+    ok(!!give && /Hand over the family reliquary/.test(give.label), `found and carried back: "${give?.label}"`);
+    Q.choose(give!.id);
+    ok(heir.state === 'done' && !s.player!.need(Inventory).d.items.some((i) => i.quest === heir.id), 'handed over, it is done and paid');
+    // A curse lifted at its heart.
+    const curse = mk('job_curse', place('temple'))!;
+    ok(curse?.roles.ruin?.placeId === 'heart9' && /witch was burned there/.test(curse.text), `a curse to lift: ${curse?.text}`);
+    Q.take(curse);
+    s.sites.cleanse('heart9', s.game.time);
+    tick();
+    ok(Q.current(curse)?.beat === 'claim', 'lifted at its heart, it is to be told');
+    texts.push(clear.text, rest.text, heir.text, curse.text);
+  }
 
   console.log(failures ? `\n${failures} failure(s)` : '\nall ok');
   process.exit(failures ? 1 : 0);

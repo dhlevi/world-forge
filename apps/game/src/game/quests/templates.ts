@@ -39,6 +39,9 @@ export interface RoleSpec {
   tie?: string;
   /** fixedSpecies: the beast (core local/fauna.ts). */
   species?: string;
+  /** nearLair: the kinds of place it takes (a pattern on their kind: crypt, tower, cave...), and only those a curse lies on. */
+  kinds?: string;
+  cursed?: boolean;
   /** belowMonster: the kind of place below whose monsters it takes (core local/fauna.ts `monstersOf`). */
   below?: 'sewer' | 'crypt' | 'cave';
   optional?: boolean;
@@ -74,6 +77,10 @@ export interface TaskSpec {
   /** Defeat: the beast waits at this role's place (a contract's lair; game/quests/contract.ts), there only by night if `byNight`. */
   waitsAt?: string;
   byNight?: boolean;
+  /** Defeat, Lift or Retrieve at a place: the role whose place it is (game/quests/places.ts). */
+  at?: string;
+  /** Retrieve: the thing put in that place to be found and brought back (an item id, and its name). */
+  plant?: { def: string; name: string };
   /** Survive: for how many hours. */
   hours?: number;
   /** A flag set when done, if the quest has a deeper cause. */
@@ -620,7 +627,55 @@ const CONTRACTS: Template[] = [
   },
 ];
 
-export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE];
+/**
+ * Work in the places below and about (from play, 30 November 2026; game/quests/places.ts): a ruin
+ * or a tower cleared of what has taken it, the dead of a crypt laid to rest, a family's heirloom
+ * fetched from where it was lost, and a curse lifted at its heart.
+ */
+const PLACE_JOBS: Template[] = [
+  {
+    id: 'job_clear', title: 'Clear {ruin}', text: 'Something has taken {ruin}, {km} km to the {dir}, and folk are afraid to pass it. {Giver} will pay to have it cleared of whatever lives there, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.lair'], start: 'go', days: 21, reward: { base: 30, perKm: 3, regard: 15 },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', kinds: '^(tower|ruin|camp|mine|cave|prison|school|commandery|retreat)$', onMissing: 'abort', onInvalidated: 'ignore' } },
+    posts: '^(inn|tavern|barracks|command|order:knights|order:mercenaries|guildhall)$', asks: 'reeve|bailiff|steward|miller|carter|drover',
+    beats: [
+      { id: 'go', kind: 'confrontation', title: 'Clearing {ruin}', tasks: [{ type: 'defeat', role: 'ruin', at: 'ruin', label: 'Clear {ruin} of all that lives there' }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {ruin} is cleared' }], next: null },
+    ],
+  },
+  {
+    id: 'job_rest', title: 'The dead of {ruin}', text: 'The dead of {ruin}, {km} km to the {dir}, do not lie quiet. {Giver} will pay whoever puts down what walks there and lays them to rest with the proper rites, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.lair'], start: 'go', days: 21, reward: { base: 25, perKm: 3, regard: 20 },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', kinds: '^(crypt|catacomb)$', onMissing: 'abort', onInvalidated: 'ignore' } },
+    posts: '^(temple|shrine|chapel|monastery|order:.*)$', asks: 'priest|monk|nun|sexton|gravedigger|friar',
+    beats: [
+      { id: 'go', kind: 'confrontation', title: 'Laying them to rest', tasks: [{ type: 'lift', role: 'ruin', at: 'ruin', label: 'Lay the dead of {ruin} to rest' }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that the dead of {ruin} rest' }], next: null },
+    ],
+  },
+  {
+    id: 'job_heirloom', title: 'The heirloom in {ruin}', text: 'My family\'s reliquary was lost in {ruin}, {km} km to the {dir}, when we fled it long ago. Whatever is there now, bring it back to me within {days} days, and I will pay well.',
+    baseLevel: 'job', preconditions: ['country.lair'], start: 'fetch', days: 28, reward: { base: 45, perKm: 3, regard: 20 },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', kinds: '^(tower|ruin|crypt|catacomb|mine|cave)$', onMissing: 'abort', onInvalidated: 'ignore' } },
+    asks: 'merchant|noble|lord|lady|widow|steward|squire|knight',
+    beats: [
+      { id: 'fetch', kind: 'confrontation', title: 'Into {ruin}', tasks: [{ type: 'retrieve', role: 'ruin', at: 'ruin', plant: { def: 'trinket', name: 'family reliquary' }, deliverTo: 'giver', label: 'Bring the family reliquary from {ruin} to {giver}' }], next: 'paid' },
+      PAID,
+    ],
+  },
+  {
+    id: 'job_curse', title: 'The curse on {ruin}', text: 'A curse lies on the country about {ruin}, {km} km to the {dir}. {ruinStory} {Giver} will pay whoever lifts it: clear what haunts its heart, and speak the rites there, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.lair'], start: 'lift', days: 30, reward: { base: 70, perKm: 3, regard: 30 },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', cursed: true, onMissing: 'abort', onInvalidated: 'ignore' } },
+    posts: '^(temple|shrine|chapel|monastery)$', asks: 'priest|wise woman|cunning|hermit|druid',
+    beats: [
+      { id: 'lift', kind: 'confrontation', title: 'The heart of the curse', tasks: [{ type: 'lift', role: 'ruin', at: 'ruin', label: 'Lift the curse at {ruin}' }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that the curse is lifted' }], next: null },
+    ],
+  },
+];
+
+export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE];
 export const TEMPLATE_BY_ID: ReadonlyMap<string, Template> = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 /**
