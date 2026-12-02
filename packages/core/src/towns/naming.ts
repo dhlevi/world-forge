@@ -426,6 +426,36 @@ export function labelCity(n: CityNaming): void {
   if (garrison >= 0) {
     for (const b of n.buildings) if (b.ward === garrison && !taken.has(b)) b.f.properties.role = 'barracks';
   }
+  hospital(n, taken, big, ordinary, temple >= 0 ? wards[temple].c : plazaC, assign, proper);
+}
+
+/**
+ * A hospital (backlog W12): in a city, and a town of 3,000 or more, a house where the sick and
+ * the hurt are cared for, named as its culture keeps it: a temple's house of healing (in a holy
+ * town, or where the faith keeps the sick), a hospital of the town (often under a saint), or an
+ * infirmary. It stands near the temple, or else the market, in one of the larger buildings not
+ * already taken. Drawn from a generator of its own, so the rest of the plan is as it was.
+ */
+function hospital(
+  n: CityNaming, taken: Set<BuildingRef>, big: (b: BuildingRef) => boolean, ordinary: (b: BuildingRef) => boolean, at: Pt,
+  assign: (b: BuildingRef, role: string, label: string) => void, proper: (k: string) => string,
+): void {
+  if (n.town && n.population < 3000) return;
+  const r = n.names.rng(`${n.key}:hospital`);
+  const cands = n.buildings.filter((b) => !taken.has(b) && ordinary(b) && big(b) && b.f.geometry.type === 'Polygon')
+    .map((b) => ({ b, d: DMath.hypot2(b.c[0] - at[0], b.c[1] - at[1]) }))
+    .filter((x) => x.d < 450)
+    .sort((a, b) => a.d - b.d);
+  const b = cands[Math.min(cands.length - 1, Math.floor(r() * 3))]?.b;
+  if (!b) return;
+  const faith = n.holy || n.theme === 'pilgrim' || r() < 0.3;
+  const saint = `St ${proper('hospital-saint')}`;
+  const label = faith
+    ? (['the House of Healing', 'the Hospice', `the Hospice of ${saint}`, 'the Almonry', 'the Sisters\' Infirmary'] as const)[Math.floor(r() * 5)]
+    : n.town
+      ? (['the Infirmary', 'the Town Infirmary', 'the Spital', `${proper('hospital-name')} Infirmary`] as const)[Math.floor(r() * 4)]
+      : (['the Hospital', `the Hospital of ${saint}`, `${saint}'s Hospital`, `${proper('hospital-name')} Hospital`, 'the Great Infirmary'] as const)[Math.floor(r() * 5)];
+  assign(b, 'hospital', label);
 }
 
 /** A spot inside a ward for its label: the centroid pulled toward the ward's widest part. */

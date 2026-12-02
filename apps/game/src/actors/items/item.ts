@@ -56,6 +56,8 @@ export interface Item {
   opens?: string;
   /** Water carried that is foul (game/body-care.ts): the illness it may give, and the chance a drink of it does (actors/illness.ts). */
   foul?: { id: string; p: number };
+  /** Clothes and armour fitted to a body (backlog C3; actors/items/fit.ts): its height and weight; `rough`: near enough, not close. */
+  fit?: { h: number; kg: number; rough?: boolean };
 }
 
 let counter = 0;

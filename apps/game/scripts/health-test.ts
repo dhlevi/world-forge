@@ -16,6 +16,7 @@ import { Cast } from '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
 import { treat, takeRemedy, unsuited } from '../src/rules/treatment';
 import { mulberry32 } from '@worldforge/core/gen/rng';
+import { carvePeg, fittedOn, strapOn, stumpFor, unstrap } from '../src/rules/prosthesis';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -328,6 +329,56 @@ console.log('\nsaving');
   const b = Actor.fromJSON(JSON.parse(JSON.stringify(a.toJSON())));
   const h2 = b.need(Health);
   ok(h2.d.wounds.length === h.d.wounds.length && h2.d.lost.includes('f5.r') && Math.abs(h2.d.blood - h.d.blood) < 1e-9, 'wounds, lost parts and blood are saved');
+}
+
+console.log('\npeg legs and hooks (backlog C8)');
+{
+  const { a, h, inv } = person(7);
+  const whole = h.capacities().moving;
+  h.hurt({ kind: 'cut', sev: 40, part: 'foot.l', cause: 'an axe', now: 0 });
+  const footless = h.capacities().moving;
+  const peg = makeItem('peg_leg');
+  inv.d.items.push(peg);
+  const raw = stumpFor(a, peg);
+  ok(h.isLost('foot.l') && 'why' in raw && /raw/.test(raw.why), `a stump fresh from the loss is too raw to bear a peg (${'why' in raw ? raw.why : ''})`);
+  // Healed: the stump's wound gone down.
+  for (const w of h.d.wounds) if (w.part === 'foot.l') w.sev = w.start * 0.2;
+  const said = strapOn(a, inv, peg);
+  const pegged = h.capacities().moving;
+  ok(pegged > footless + 0.1 && pegged < whole && !inv.d.items.includes(peg) && fittedOn(a).length === 1, `a peg leg strapped on gives back much of the walking (moving ${footless.toFixed(2)} without, ${pegged.toFixed(2)} with, ${whole.toFixed(2)} whole): "${said}"`);
+  const second = makeItem('peg_leg');
+  inv.d.items.push(second);
+  const again = stumpFor(a, second);
+  ok('why' in again && /already/.test(again.why), 'only one to a stump');
+  ok(unstrap(a, inv, 'foot.l') === null && inv.d.items.some((i) => i.uid === peg.uid) && Math.abs(h.capacities().moving - footless) < 0.01, 'taken off, it goes in the pack, and the walking with it');
+  // A whole leg lost: a peg on the thigh, half a leg.
+  const p2 = person(8);
+  p2.h.hurt({ kind: 'cut', sev: 60, part: 'leg.r', cause: 'a cannonball', now: 0 });
+  for (const w of p2.h.d.wounds) if (w.part === 'leg.r') w.sev = 0.1;
+  const legless = p2.h.capacities().moving;
+  const peg2 = makeItem('peg_leg');
+  p2.inv.d.items.push(peg2);
+  strapOn(p2.a, p2.inv, peg2);
+  ok(p2.h.isLost('leg.r') && p2.h.capacities().moving > legless, `a whole leg lost takes a peg too, and less is given back (moving ${legless.toFixed(2)} without, ${p2.h.capacities().moving.toFixed(2)} with)`);
+  // A hook on a lost hand.
+  const p3 = person(9);
+  p3.h.hurt({ kind: 'cut', sev: 30, part: 'hand.r', cause: 'a sword', now: 0 });
+  for (const w of p3.h.d.wounds) if (w.part === 'hand.r') w.sev = 0.1;
+  const handless = p3.h.capacities().manipulation;
+  const hook = makeItem('hook_hand');
+  p3.inv.d.items.push(hook);
+  strapOn(p3.a, p3.inv, hook);
+  ok(p3.h.capacities().manipulation > handless + 0.05, `a hook on a lost hand helps the hands (manipulation ${handless.toFixed(2)} without, ${p3.h.capacities().manipulation.toFixed(2)} with)`);
+  const kept = Health.fromJSON(JSON.parse(JSON.stringify(p3.h.toJSON())));
+  ok(!!kept.d.fitted?.['hand.r'], 'and it is kept in the save');
+  // Carved from firewood (Carpentry).
+  const p4 = person(10);
+  p4.h.hurt({ kind: 'cut', sev: 40, part: 'foot.r', cause: 'frost', now: 0 });
+  p4.a.get(Skills)!.d.levels.carpentry = 40;
+  for (let i = 0; i < 4; i++) p4.inv.d.items.push(makeItem('firewood'));
+  let made = null;
+  for (let i = 0; i < 4 && !made; i++) made = carvePeg(p4.a, p4.inv, i * 3600).item;
+  ok(!!made && made.def === 'peg_leg', 'a peg leg can be carved from firewood');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall health tests passed');

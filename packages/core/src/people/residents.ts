@@ -62,7 +62,7 @@ export interface ResidentBuilding {
 /** The trade a ground-floor room tells of. */
 const SHOP_TRADE: Record<string, string> = { Smithy: 'smith', Bakery: 'baker', Taproom: 'tavern keeper', Shop: 'shopkeeper', Butcher: 'butcher', Tailor: 'tailor', Apothecary: 'apothecary', Chandlery: 'chandler', Pawnshop: 'pawnbroker', Foundry: 'founder' };
 
-export type RKind = 'home' | 'mansion' | 'slum' | 'trade' | 'inn' | 'temple' | 'shrine' | 'monks' | 'keep' | 'barracks' | 'prison' | 'guild' | 'civic'
+export type RKind = 'home' | 'mansion' | 'slum' | 'trade' | 'inn' | 'temple' | 'shrine' | 'monks' | 'keep' | 'barracks' | 'prison' | 'hospital' | 'guild' | 'civic'
   | 'library' | 'university' | 'bank' | 'tower' | 'store' | 'mill' | 'stables' | 'hall' | 'witch' | 'warehouse';
 
 const TRADE_OF_ROLE: Record<string, string> = {
@@ -81,6 +81,7 @@ export function kindOf(b: ResidentBuilding): RKind {
   if (r === 'stables') return 'stables';
   if (r === 'university' || r === 'college') return 'university';
   if (r === 'prison') return 'prison';
+  if (r === 'hospital') return 'hospital';
   if (r.startsWith('guild:') || r.startsWith('order:')) return 'guild';
   if (r === 'magetower') return 'tower';
   if (r === 'countinghouse') return 'bank';
@@ -296,6 +297,22 @@ export function householdsOf(t: TownCtx, b: ResidentBuilding, stats?: TownStats)
     case 'keep': return [fam('castellan', 'comfortable', 30), staff(m, ci, ['captain of the guard', 'captain'], [['man-at-arms', 3, 6], ['servant', 1, 3]], 6 + Math.floor(r() * 14))];
     case 'barracks': return [staff(m, ci, ['sergeant', 'sergeant'], [['soldier', 4, 8], ['cook', 0, 1]], 6 + Math.floor(r() * 20))];
     case 'prison': return [staff(m, ci, ['warden', 'warden'], [['turnkey', 2, 4], ['guard', 2, 5]], 4 + Math.floor(r() * 8))];
+    case 'hospital': {
+      // A temple's house of healing is kept by its brothers or sisters; a town's by physicians.
+      const faith = /House of Healing|Hospice|Almonry|Sisters/.test(b.label ?? '');
+      const nuns = faith && (/Sisters/.test(b.label ?? '') || r() < 0.6);
+      let keep: Household;
+      if (faith) {
+        const members = [person(m, ci, nuns, 40 + Math.round(r() * 25), nuns ? 'infirmaress' : 'infirmarer', nuns ? 'sister' : 'brother')];
+        for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) members.push(person(m, ci, nuns, 18 + Math.round(r() * 45), nuns ? 'nursing sister' : 'nursing brother', nuns ? 'sister' : 'brother'));
+        if (r() < 0.5) members.push(person(m, ci, r() < 0.3, 30 + Math.round(r() * 30), 'physician', 'physician'));
+        keep = { name: nuns ? 'the sisters' : 'the brothers', means: 'poor', members };
+      } else keep = staff(m, ci, ['physician', 'physician'], [['surgeon', 1, 1], ['nurse', 2, 4], ['apothecary', 0, 1], ['porter', 0, 1]]);
+      // The sick in the wards.
+      const sick: Person[] = [];
+      for (let i = 0, n = 2 + Math.floor(r() * 5); i < n; i++) sick.push(person(m, r() < 0.8 ? ci : cultureFor(t, r), r() < 0.45, 8 + Math.round(r() * 60), 'patient', 'patient'));
+      return [keep, { name: 'the sick', means: 'poor', members: sick, more: 4 + Math.floor(r() * 16) }];
+    }
     case 'guild': return [staff(m, ci, [b.role?.startsWith('order:') ? 'master of the house' : 'guildmaster', 'master'], [['member', 2, 4], ['clerk', 0, 1], ['servant', 0, 1]])];
     case 'civic': return [staff(m, ci, ['town clerk', 'clerk'], [['bailiff', 1, 1], ['beadle', 0, 1], ['scrivener', 0, 2]])];
     case 'library': return [staff(m, ci, ['librarian', 'librarian'], [['copyist', 1, 3], ['reader', 0, 2]])];

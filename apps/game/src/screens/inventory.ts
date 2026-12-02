@@ -22,6 +22,9 @@ import { storageAt } from '../game/ground';
 import InventoryView from './views/InventoryView.vue';
 import { Needs } from '../actors/needs';
 import { cookPortion, eatPortion, mendNeeds, mendThing } from '../rules/tasks';
+import { cut, fitOf } from '../actors/items/fit';
+import { alterNeeds, alterSkill, alterToFit } from '../game/fitting';
+import { canCarvePeg, carvePeg, PROSTHESES, strapOn, stumpFor } from '../rules/prosthesis';
 import { Skills, type Moodlet } from '../actors/components';
 import { readBook } from '../actors/learning';
 import { SKILL } from '../actors/data/skills';
@@ -46,7 +49,7 @@ export type Target = Dest | { at: 'ground'; x: number; y: number };
 
 export interface ItemAction {
   label: string;
-  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall';
+  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall';
   why?: string | null;
 }
 
@@ -313,6 +316,38 @@ export class InventoryScreen extends Screen {
     this.done(o.text);
   }
 
+  /** Alters clothes or armour to fit (game/fitting.ts). */
+  alter(r: Ref): void {
+    const it = this.item(r);
+    if (!it || r.from !== 'inv') return;
+    const need = alterNeeds(this.actor, this.inv, it, (names) => !!this.beside(names));
+    if (need.why) {
+      this.state.message = need.why;
+      return;
+    }
+    const o = alterToFit(this.actor, this.inv, it, this.play.now(), need.kit);
+    this.play.advance(o.seconds);
+    this.done(o.text);
+  }
+
+  /** Carves a peg leg from firewood (rules/prosthesis.ts). */
+  carvePeg(): void {
+    const why = canCarvePeg(this.actor, this.inv);
+    if (why) {
+      this.state.message = why;
+      return;
+    }
+    const res = carvePeg(this.actor, this.inv, this.play.now());
+    let dropped = false;
+    if (res.item && this.inv.stow(res.item)) {
+      this.game.ground.put(this.game.px, this.game.py, [res.item]);
+      dropped = true;
+    }
+    this.state.selected = null;
+    this.play.advance(res.seconds);
+    this.done(`${res.text}${dropped ? ' You set it down on the ground.' : ''}`);
+  }
+
   /** Makes arrows from feathers and sticks (game/ranged.ts). */
   fletch(): void {
     const res = fletch(this.actor, this.inv, this.play.now() + 3600);
@@ -474,6 +509,19 @@ export class InventoryScreen extends Screen {
     if (d.mend && d.durable !== false && it.condition < 95 && r.from === 'inv') {
       out.push({ label: `Mend (${SKILL.get(d.mend.skill)?.name ?? d.mend.skill})`, target: 'mend', why: this.mendNeeds(it).why });
     }
+    // A peg leg or a hook strapped to a stump (backlog C8); a peg leg carved from firewood.
+    if (r.from === 'inv' && PROSTHESES[it.def]) {
+      const at = stumpFor(this.actor, it);
+      out.unshift({ label: 'Strap it to your stump', target: 'strapon', why: 'why' in at ? at.why : null });
+    }
+    if (r.from === 'inv' && it.def === 'firewood') {
+      const why = canCarvePeg(this.actor, this.inv);
+      if (why !== 'You have no need of a peg leg.') out.push({ label: 'Carve a peg leg (Carpentry)', target: 'carvepeg', why });
+    }
+    // Clothes and armour altered to fit (backlog C3).
+    if (r.from === 'inv' && d.mend && cut(it) && fitOf(it, this.actor) !== 'tailored') {
+      out.push({ label: `Alter to fit you (${alterSkill(it)})`, target: 'alter', why: alterNeeds(this.actor, this.inv, it, (names) => !!this.beside(names)).why });
+    }
     return out;
   }
 
@@ -484,6 +532,12 @@ export class InventoryScreen extends Screen {
     else if (a.target === 'consume') this.consume(r);
     else if (a.target === 'cook') this.cook(r);
     else if (a.target === 'mend') this.mend(r);
+    else if (a.target === 'alter') this.alter(r);
+    else if (a.target === 'strapon') {
+      const it = this.item(r);
+      if (it) this.done(strapOn(this.actor, this.inv, it));
+      this.state.selected = null;
+    } else if (a.target === 'carvepeg') this.carvePeg();
     else if (a.target === 'read') this.read(r);
     else if (a.target === 'butcher') this.butcher(r);
     else if (a.target === 'skin') this.skin(r);

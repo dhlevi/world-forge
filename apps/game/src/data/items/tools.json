@@ -14,6 +14,31 @@
       "sold": ["market", "store"]
     },
     {
+      "id": "peg_leg",
+      "name": "peg leg",
+      "kind": "tool",
+      "weight": 1.8,
+      "bulk": 3,
+      "size": "large",
+      "value": 15,
+      "strap": true,
+      "mend": { "skill": "carpentry", "kit": "tool_roll" },
+      "sold": ["smithy", "market"],
+      "about": "A turned wooden leg with a padded cup and straps, for the stump of a lost foot or leg. Strapped on, it gives back much of the walking."
+    },
+    {
+      "id": "hook_hand",
+      "name": "hook",
+      "kind": "tool",
+      "weight": 0.6,
+      "bulk": 0.5,
+      "size": "small",
+      "value": 25,
+      "mend": { "skill": "smithing", "at": ["forge", "anvil"] },
+      "sold": ["smithy"],
+      "about": "An iron hook on a leather cuff, for the stump of a lost hand or arm. It holds, carries and pulls, if it cannot grip."
+    },
+    {
       "id": "sickle",
       "name": "sickle",
       "kind": "tool",

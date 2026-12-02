@@ -71,7 +71,7 @@ const SHUT = 0.05, SHUT_PLAGUE = 0.01, OPEN = 0.01;
 /** How readily an outbreak goes down the roads from a town shut. */
 const SHUT_ROADS = 0.2;
 /** Trades that treat the sick (game/conversation.ts, `healerFee`). */
-const HEALERS = /physician|surgeon|leech|apothecary|healer|herbalist|barber|cunning|wise woman|midwife|priest|monk|\bnun\b|friar/i;
+const HEALERS = /physician|surgeon|leech|apothecary|healer|herbalist|barber|cunning|wise woman|midwife|priest|monk|\bnun\b|friar|nurse|nursing|infirmar/i;
 
 export interface Outbreak {
   /** Shares of the town: sick, recovered (immune), and dead of it. */
@@ -246,6 +246,12 @@ export class Epidemics {
       return { id: own.id, stage: d < 1 ? 1 : d < len * 0.3 ? 2 : d < len * 0.6 ? (grave ? 3 : 2) : 1 };
     }
     const here = this.hereIndex();
+    // The sick in a hospital's wards (backlog W12): sick with what goes about the town, or the flux.
+    if (r.p.trade === 'patient') {
+      const h = hashString(`${r.p.id}#ward#${Math.floor(day / 10)}`);
+      const top = here >= 0 ? [...this.shares(here)].filter(([id]) => id !== 'cold').sort((a, b) => b[1] - a[1])[0]?.[0] : undefined;
+      return { id: top ?? 'flux', stage: h % 3 === 0 ? 3 : 2 };
+    }
     if (here < 0) return null;
     for (const [id, share] of this.shares(here)) {
       const h = hashString(`${r.p.id}#${id}#${day}`);

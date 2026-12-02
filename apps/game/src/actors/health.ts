@@ -34,7 +34,7 @@ import type { Message } from '../engine/messages';
 import { Body, HUMANOID, Identity, Mood, PART, PLANS, PLAN_PARTS, Skills, Traits, humanoidPlan, type Activity, type BodyPartDef, type PlanId, type Sex, type TimeCtx } from './components';
 import { Needs } from './needs';
 import { Inventory } from './items/inventory';
-import { defOf } from './items/item';
+import { defOf, type Item } from './items/item';
 import { clamp } from '../util';
 
 export type WoundKind = 'cut' | 'stab' | 'bruise' | 'fracture' | 'crush' | 'bite' | 'burn' | 'frostbite';
@@ -89,6 +89,8 @@ export interface HealthData {
   wounds: HealthWound[];
   /** Parts lost or destroyed for good. */
   lost: string[];
+  /** What is strapped to a lost part's stump (backlog C8; rules/prosthesis.ts): a peg leg, a hook, by the part. */
+  fitted?: Record<string, Item>;
   lasting: Lasting[];
   cond: Partial<Record<ConditionId, number>>;
   /** Pain eased by a remedy until this time (game seconds). */
@@ -311,11 +313,23 @@ export class Health extends Component {
    * is below works only as well as what holds it (a broken arm fails its hand too).
    */
   private limb(arm: string, hand: string, digits: string[], wArm: number, wHand: number): number {
+    // A peg or a hook strapped to a stump (backlog C8) gives back part of what was lost: a peg leg
+    // half a leg's use, or three quarters of a foot's; a hook a little of an arm's, half a hand's.
+    const f = this.d.fitted ?? {};
+    const leg = arm.startsWith('leg');
+    if (this.d.lost.includes(arm)) return f[arm] ? (leg ? 0.5 : 0.2) * this.stumpEff(arm) : 0;
+    if (this.d.lost.includes(hand) && f[hand]) return this.eff(arm) * (wArm + wHand * (leg ? 0.75 : 0.55) * this.stumpEff(hand));
     // A thumb or a big toe counts for more than the others.
     const weights = digits.map((d) => (d.startsWith('thumb') || d.startsWith('t1') ? 1.6 : 1));
     const k = (1 - wArm - wHand) / weights.reduce((s, x) => s + x, 0);
     const below = digits.reduce((s, d, i) => s + this.eff(d) * weights[i] * k, 0);
     return this.eff(arm) * (wArm + this.eff(hand) * (wHand + below));
+  }
+
+  /** How well a stump bears what is strapped to it: sore while its wound is still healing. */
+  private stumpEff(part: string): number {
+    const w = this.d.wounds.find((x) => x.part === part);
+    return w ? clamp(1 - w.sev / Math.max(1, w.start), 0.2, 1) : 1;
   }
 
   /** The blood left as a share of the most, 0 to 1. */

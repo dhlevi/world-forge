@@ -79,10 +79,10 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | W3 | Rivers and lakes freeze over. **Done** (22 November 2026). | M |
 | T3 | Deep rivers need a raft, a swim or a bridge; routes avoid them where they can. **Done** (22 November 2026). | M |
 | C4 | Clothes get dirty and stained; they can be washed, but stains lower their value for good. **Done** (22 November 2026). | M |
-| C3 | Clothes tailored to fit give bonuses (to armour, to charm, and to the skills it makes sense for). | M |
-| C8 | Lost limbs replaced: peg legs and hook hands. | M |
-| B3 | Signs on workshops and inns, in the local language, read if the wanderer can read it. | M |
-| W12 | Hospitals in towns and cities (the atlas and the game). | M |
+| C3 | Clothes tailored to fit give bonuses (to armour, to charm, and to the skills it makes sense for). **Done** (2 December 2026): clothes and armour cut to a body, fitted by a tailor, an armourer or one's own hand; badly fitting things the opposite (`actors/items/fit.ts`, `game/fitting.ts`). | M |
+| C8 | Lost limbs replaced: peg legs and hook hands. **Done** (2 December 2026): bought at a smithy, or a peg leg carved from firewood; strapped to a healed stump, they give back part of the walking or the handling (`rules/prosthesis.ts`). | M |
+| B3 | Signs on workshops and inns, in the local language, read if the wanderer can read it. **Done** (2 December 2026): a picture and words in the town's tongue, in the in-town view and at the door on foot (`game/signs.ts`). | M |
+| W12 | Hospitals in towns and cities (the atlas and the game). **Done** (2 December 2026): a hospital, infirmary or house of healing in every city and town of 3,000 or more, with its wards, staff and sick; looked over, wounds dressed, a bed for the night; healers dress wounds in talk (`game/hospital.ts`; generator version 5). | M |
 | B1 | Better layouts for the inside of houses: some are cramped and hard to move through. **Done** (30 November 2026): wider ways through, no one-tile gaps round tables, small rooms sparer, every room reached (navigation.md, item 9). Homes laid out on the tiles, beds of two tiles, chairs at tables (1 December 2026). | L |
 | C1 | Starting scenarios. **Done** (30 November 2026): eight, from arriving in town to robbed, lost, shipwrecked, hunting, fishing, monster hunting and exploring (creation.md, Where it begins); a kidnapped kin not yet. | L |
 | I5 | A place's scene in a central panel with a picture (as in Darklands), closed to return to the plan. **Done** (29 November 2026). | M |

@@ -100,6 +100,7 @@ import { Footing } from './footing';
 import { Senses } from './senses';
 import { Talking } from './talking';
 import { nameAfterTowns, registerWorldIllnesses } from './world-illnesses';
+import { signLine } from './signs';
 
 /** What a game is begun or carried on from. */
 export interface PlayOptions {
@@ -1154,7 +1155,21 @@ export class PlaySession {
     this.hereAt = key;
     const best = this.placeNear(g.px, g.py, 25, true);
     g.hud.here = best ? { id: best.id, name: best.name, kind: best.kind, lon: best.lon, lat: best.lat } : null;
+    // Coming to its door out of doors, its sign (backlog B3; game/signs.ts), once a day.
+    if (best && g.z === null && !this.indoors() && this.placeNear(g.px, g.py, 14, true)?.id === best.id) {
+      const day = Math.floor(g.time / 86400);
+      if (this.signsSeen.get(best.id) !== day) {
+        const line = signLine(best, this.siteCache.get(town.id)?.cultureIndex, this.player);
+        if (line) {
+          this.signsSeen.set(best.id, day);
+          g.say(line);
+        }
+      }
+    }
   }
+
+  /** The signs read today, by place (game/signs.ts). */
+  private readonly signsSeen = new Map<string, number>();
 
   /** The places of note of the settlement a point lies in (as the worker gave them; null if not yet asked). */
   townPlacesFor(at: { lon: number; lat: number }): SitePlace[] | null {

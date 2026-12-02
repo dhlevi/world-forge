@@ -22,6 +22,10 @@ import { clothesLook, soilWords, washGarment } from '../src/actors/items/soil';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { ChunkData, StartSite } from '../src/worker/protocol';
+import { fitMods, fitOf, fitTo, fitWords } from '../src/actors/items/fit';
+import { alterNeeds, alterToFit, fitAll, fitFee, toFit, tooSmall } from '../src/game/fitting';
+import { armourOn } from '../src/rules/combat';
+import { Skills } from '../src/actors/components';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -119,6 +123,57 @@ console.log('\nwashing them in play');
   ok(/clean enough/.test(wet.body.washClothes()), 'and clean clothes need no washing');
   dry.dispose();
   wet.dispose();
+}
+
+console.log('\nhow they fit (backlog C3)');
+{
+  const { a, inv } = person();
+  const tunic = worn(inv, 'tunic');
+  ok(fitOf(tunic, a) === 'fair' && fitOf(worn(inv, 'undershirt'), a) === null, 'off the peg, clothes fit a middling body fairly (under-things are not cut to it)');
+  const b = a.get(Body)!.d;
+  b.heightCm = 196;
+  b.weightKg = 112;
+  ok(fitOf(tunic, a) === 'bad' && fitWords(tunic, a) === 'far too small for you', `on a big man, they fit badly: ${fitWords(tunic, a)}`);
+  ok(fitMods(a, inv, 'persuasion', 'Social').some((m) => m.value === -4), `which puts people off (${fitMods(a, inv, 'persuasion', 'Social').map((m) => `${m.why} ${m.value}`).join(', ')})`);
+  ok(tooSmall(tunic, a) && toFit(a, inv, 'tailor').every((i) => i.uid !== tunic.uid), 'and what is far too small cannot be let out to fit');
+  b.heightCm = 176;
+  b.weightKg = 76;
+  const items = toFit(a, inv, 'tailor'), fee = items.reduce((t, i) => t + fitFee(i), 0);
+  const hours = fitAll(a, items);
+  ok(items.length >= 2 && fee > 0 && fitOf(tunic, a) === 'tailored', `a tailor fits them to the body (${items.length} things, ${fee} copper, ${hours} hours): ${fitWords(tunic, a)}`);
+  const social = fitMods(a, inv, 'persuasion', 'Social'), moving = fitMods(a, inv, 'sneak', 'Physical');
+  ok(social.some((m) => m.value === 3) && moving.some((m) => m.value === 2), `well-fitted, they make a better impression and move with the body (${[...social, ...moving].map((m) => `${m.why} ${m.value}`).join(', ')})`);
+  ok(bodyMods(a, 'persuasion').some((m) => /well-fitted/.test(m.why)), 'in every social check');
+  // Armour: fitted, it turns more; made for another, less.
+  const mail = makeItem('mail_shirt');
+  inv.d.items.push(mail);
+  mail.loc = { at: 'worn' };
+  const fair = armourOn(inv, 'torso', a).points;
+  fitTo(mail, a);
+  const fitted = armourOn(inv, 'torso', a).points;
+  mail.fit = { h: 150, kg: 50 };
+  const other = armourOn(inv, 'torso', a).points;
+  ok(fitted > fair && other < fair, `armour fitted turns more (${fitted.toFixed(1)} against ${fair.toFixed(1)}), another's less (${other.toFixed(1)})`);
+  ok(fitMods(a, inv, 'acrobatics', 'Physical').some((m) => m.value === -6), 'and hinders the body');
+  // One's own hand: Tailoring and a sewing kit.
+  const coat = makeItem('doublet');
+  inv.d.items.push(coat);
+  coat.fit = { h: 168, kg: 70 };
+  inv.d.items = inv.d.items.filter((i) => i.def !== 'sewing_kit');
+  const why = alterNeeds(a, inv, coat, () => false).why;
+  ok(why === 'You need the tools to alter it.', `altered oneself, it needs the tools (${why})`);
+  inv.d.items.push(makeItem('sewing_kit'));
+  if (!a.get(Skills)) a.add(new Skills(Skills.empty()));
+  a.get(Skills)!.d.levels.tailoring = 45;
+  let tries = 0, out = '';
+  while (fitOf(coat, a) !== 'tailored' && tries++ < 10) out = alterToFit(a, inv, coat, tries * 7200, alterNeeds(a, inv, coat, () => false).kit).text;
+  ok(fitOf(coat, a) === 'tailored', `and with Tailoring, a doublet is altered to fit (${tries} tries): "${out}"`);
+}
+{
+  // An old save: the wanderer's own clothes fitted near enough.
+  const save = readSave(readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8'));
+  const items = (save.character as unknown as { components: { inventory: { items: Item[] } } }).components.inventory.items;
+  ok(items.some((i) => i.fit?.rough) && !items.some((i) => i.def === 'undershirt' && i.fit), 'an old save\'s clothes are fitted to the wanderer, near enough');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall clothes tests passed');

@@ -88,7 +88,7 @@ const FIELD = /farmer|shepherd|plough|cottar|swineherd|beekeeper|hedger|thatcher
 /** Night trades. */
 const NIGHT = /night-soil/;
 /** Buildings whose people work in them. */
-const WORKPLACE = new Set<RKind>(['trade', 'inn', 'temple', 'shrine', 'monks', 'keep', 'barracks', 'prison', 'guild', 'civic', 'library', 'university', 'bank', 'tower', 'store', 'mill', 'stables', 'hall', 'witch', 'warehouse']);
+const WORKPLACE = new Set<RKind>(['trade', 'inn', 'temple', 'shrine', 'monks', 'keep', 'barracks', 'prison', 'hospital', 'guild', 'civic', 'library', 'university', 'bank', 'tower', 'store', 'mill', 'stables', 'hall', 'witch', 'warehouse']);
 
 /** Where a member of a household works, by their trade, their place in it and the building. */
 export function workOf(p: Person, h: Household, kind: RKind, shop?: string): Work {

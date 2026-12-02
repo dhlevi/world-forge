@@ -20,6 +20,7 @@ import { SENSES, TRAITS, TRAIT_BUDGET, TRAIT_MAX, TRAIT_MIN, TRAIT_SPREAD, PHYSI
 import { folkOf, LETTERED, TRADITION_SKILLS, type FolkDef } from '../data/folk';
 import { STANDING, type ParentTrade, type StandingDef } from '../data/standing';
 import { Inventory, startingInventory, type InventoryData } from '../items/inventory';
+import { cut } from '../items/fit';
 import { Needs } from '../needs';
 import { Health } from '../health';
 import type { Item } from '../items/item';
@@ -546,6 +547,9 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
   const type = BODY_TYPES[ch.look.type % BODY_TYPES.length];
   const weightKg = Math.round(folk.weight[ch.female ? 1 : 0] * (heightCm / folk.height[ch.female ? 1 : 0]) ** 2 * (L.broad || 1) * (0.88 + lr() * 0.24) * (1 + (T.d.traits.strength - 10) * 0.015) * type.weight);
   const bmi = weightKg / (heightCm / 100) ** 2;
+  // Their own clothes fit them (backlog C3): made to measure for those of means, near enough for the rest.
+  const measured = standing.id === 'merchant' || standing.id === 'minor' || standing.id === 'noble';
+  for (const it of [...inventory.items, ...leftBehind]) if (cut(it)) it.fit = { h: heightCm, kg: weightKg, ...(measured ? {} : { rough: true }) };
   // The build in a word, as the body type has it at that weight.
   const build = type.id === 'ectomorph' ? (bmi < 18.5 ? 'slight' : bmi < 21.5 ? 'lean' : 'rangy')
     : type.id === 'endomorph' ? (bmi < 23 ? 'soft' : bmi < 27 ? 'stocky' : 'heavy')

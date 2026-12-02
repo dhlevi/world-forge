@@ -539,7 +539,10 @@ with the game. Markets and shops in the city view sell the everyday things of th
 - **Equipping** puts an item in a slot: a hand (or both, for a two-handed weapon), or a worn
   layer on the body parts it covers (underclothes, clothes, padding, mail, outer garment, cloak,
   headgear, footwear, gloves). Layers stack in order and cannot be doubled (two mail shirts), and
-  armour must fit the body (height and build).
+  armour must fit the body (height and build). **Built** (2 December 2026; backlog C3,
+  `actors/items/fit.ts`): clothes and armour are cut to a body, off the peg to the middling body
+  of the wearer's folk or fitted to one; how they fit the wearer (tailored, fair, poor, bad) sets
+  the armour they give, the impression they make and how freely the body moves in them.
 - **Wear and uses:** every item has a condition (from new to ruined) and, where it fits, uses
   (arrows, bandages, torches, food portions, a waterskin's water). Use wears it: a blade dulls and
   nicks, boots wear through with walking, clothes tear and soak, mail rusts in the wet. Condition

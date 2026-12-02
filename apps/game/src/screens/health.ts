@@ -2,6 +2,8 @@
  * The wanderer's health (actors/health.ts): blood, pain and the capacities, the wounds and what
  * has been done for them, and first aid (game/treatment.ts). Opened with D.
  */
+import { fittedOn, unstrap } from '../rules/prosthesis';
+import { itemName } from '../actors/items/item';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
@@ -59,6 +61,23 @@ export class HealthScreen extends Screen {
 
   canBrew(): boolean {
     return !!this.actor.get(Illness)?.cases.length && !!this.actor.get(Inventory)?.d.items.some((i) => i.def === 'herbs');
+  }
+
+  /** What is strapped to a stump (backlog C8): a peg leg, a hook. */
+  fitted(): { part: string; text: string }[] {
+    void this.state.rev;
+    return fittedOn(this.actor).map((f) => ({ part: f.part, text: `${itemName(f.item)} on the stump of the ${f.name}` }));
+  }
+
+  /** Takes one off, into the pack (or to the ground if there is no room). */
+  unstrap(part: string): void {
+    const inv = this.actor.get(Inventory);
+    if (!inv) return;
+    const left = unstrap(this.actor, inv, part);
+    const g = this.play.session.game;
+    if (left) g.ground.put(g.px, g.py, [left]);
+    this.state.message = left ? 'You take it off, and set it on the ground: you have no room to carry it.' : 'You take it off and put it away.';
+    this.state.rev++;
   }
 
   brew(): void {

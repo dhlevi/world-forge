@@ -317,6 +317,14 @@ or living among them may pass it on. Animals may fall sick and die of their own 
   as the others are. Over two years of play on two worlds of 9,000 and 11,000 towns, the world's
   illnesses reached 15 to 270 towns each; the save's illness part was 28 KB and 55 KB.
 
+## Built: hospitals (2 December 2026)
+
+Every city and town of 3,000 or more has a hospital, an infirmary or a temple's house of healing
+(backlog W12; `game/hospital.ts`): it looks the sick over (the illness named, and five days of
+its care), dresses wounds, and gives a bed in its wards for the night (a draught in the night for
+the sick). A house kept by the faith asks nothing, and takes alms. Its sick lie in the wards,
+sick with what goes about the town (or the flux), and may pass it on.
+
 Still to come: what deaths in the towns do to the economy (when it is built), animals falling sick
 and dying of their own illnesses, and a plague event of one of the world's deadly illnesses.
 

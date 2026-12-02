@@ -10,6 +10,9 @@ import { CULTURES } from '@worldforge/core/names/cultures';
 import { nativeOf } from '../src/world/speech';
 import { gossipFor, NONSENSE } from '../src/game/gossip';
 import { written } from '../src/game/writing';
+import { signLine, signOf } from '../src/game/signs';
+import { Actor } from '../src/actors/actor';
+import { Skills as SkillsC } from '../src/actors/components';
 import { givenName } from '@worldforge/core/lore/names';
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import type { SiteInfo } from '../src/worker/protocol';
@@ -344,6 +347,24 @@ console.log('\na tongue not shared');
   const g2 = talkTo(s, chu);
   g2.ask('tongue:auto');
   ok(!s.spokenWith.has('Chu') && g2.grasp().culture === native, 'and the wanderer can go back to the tongue that suits best');
+}
+
+console.log('\nsigns over the doors (backlog B3)');
+{
+  const ci = CULTURES.findIndex((c) => !!c.language);
+  const place = (role: string, name: string) => ({ id: 'p', kind: 'shop', name, lon: 0, lat: 0, quarter: '', about: '', role }) as never;
+  const reader = (read: number) => {
+    const a = new Actor('person');
+    const sk = a.add(new SkillsC(SkillsC.empty()));
+    sk.d.languages[String(ci)] = { name: CULTURES[ci].name, speak: read, read } as never;
+    return a;
+  };
+  const pawn = place('pawnshop', 'Pawnshop'), inn = place('inn', 'the Red Lion'), home = place('', 'a house');
+  ok(signOf(pawn)?.picture === 'three golden balls' && signOf(inn)?.picture === 'a painted red lion' && signOf(home) === null, `a shop hangs out a picture anyone can read (${signOf(pawn)?.picture}; an inn, ${signOf(inn)?.picture}); a house none`);
+  const fluent = signLine(pawn, ci, reader(80)) ?? '', none = signLine(pawn, ci, reader(0)) ?? '', some = signLine(pawn, ci, reader(30)) ?? '';
+  ok(/money lent on pledges/i.test(fluent) && fluent.includes(CULTURES[ci].name), `read in the town's tongue: ${fluent}`);
+  ok(/cannot read/.test(none) && /golden balls/.test(none), `unread, the picture still tells: ${none}`);
+  ok(some !== fluent && some !== none, `half read: ${some}`);
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall talk tests passed');

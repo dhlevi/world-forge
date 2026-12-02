@@ -16,9 +16,10 @@
 import { startingInventory } from '../actors/items/inventory';
 import { Needs } from '../actors/needs';
 import { Health } from '../actors/health';
+import { ITEM } from '../actors/items/defs';
 
 /** The version saves are written at. Raise it with each new upgrade step. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -67,6 +68,21 @@ const STEPS: Record<number, (s: Json) => void> = {
     const c = ch.components;
     const kg = isObj(c.body) && isNum(c.body.weightKg) ? c.body.weightKg : 70;
     if (!isObj(c.health)) c.health = Health.fresh(kg);
+  },
+  /**
+   * 4 to 5: clothes and armour cut to a body (backlog C3; actors/items/fit.ts). The wanderer's own
+   * were fitted to them near enough, as their clothes always had been.
+   */
+  4: (s) => {
+    const ch = s.character;
+    if (!isObj(ch) || !isObj(ch.components)) return;
+    const c = ch.components, b = c.body, inv = c.inventory;
+    if (!isObj(b) || !isNum(b.heightCm) || !isNum(b.weightKg) || !isObj(inv) || !Array.isArray(inv.items)) return;
+    for (const it of inv.items as Json[]) {
+      const d = ITEM.get(String(it.def));
+      const layer = d?.wear?.layer;
+      if (d && (d.kind === 'clothing' || d.kind === 'armour') && layer && layer !== 'under' && layer !== 'cloak' && !it.fit) it.fit = { h: b.heightCm, kg: b.weightKg, rough: true };
+    }
   },
 };
 

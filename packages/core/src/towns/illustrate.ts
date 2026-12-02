@@ -450,7 +450,7 @@ function styleKind(ctx: string, use: string, role: string, village: boolean): st
   if (role === 'shrine') return 'shrine';
   if (role === 'library') return 'library';
   if (role === 'university' || role === 'college') return 'university';
-  if (role === 'townhall' || role === 'guildhall') return 'civic';
+  if (role === 'townhall' || role === 'guildhall' || role === 'hospital') return 'civic';
   if (village || ['suburb', 'slum', 'farm', 'farming', 'fishing', 'logging', 'mining', 'tribal'].includes(ctx)) return 'cottage';
   return 'townhouse';
 }

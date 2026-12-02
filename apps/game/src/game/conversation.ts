@@ -31,6 +31,9 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { careFor } from '../rules/treatment';
+import { fitAll, fitFee, fitterOf, toFit } from './fitting';
+import { itemName } from '../actors/items/item';
 import { check, DC } from '../actors/checks';
 import { Identity, Skills, moneyText } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
@@ -100,10 +103,20 @@ export const BRIBES = [2, 5, 10];
 export const AGAIN_S = 6 * 3600;
 const FAILED: Record<'persuade' | 'intimidate' | 'deceive', string> = { persuade: 'would not be talked round', intimidate: 'would not be cowed', deceive: 'lied to me' };
 
+/** Who dresses wounds, and how well (0 to 1; backlog W12): surgeons best, then physicians, nurses and barbers, the rest who heal. */
+export function dresserSkill(trade: string): number | null {
+  if (/surgeon/i.test(trade)) return 0.9;
+  if (/physician|infirmar/i.test(trade)) return 0.85;
+  if (/nurse|nursing|barber|leech/i.test(trade)) return 0.75;
+  if (/healer|herbalist|cunning|wise woman|midwife|monk|\bnun\b|friar/i.test(trade)) return 0.65;
+  return null;
+}
+
 /** What a healer asks to look someone over (copper), by their trade; null: not a healer. Priests ask nothing. */
 export function healerFee(trade: string): number | null {
-  if (/priest|monk|\bnun\b|friar|abbot|abbess/i.test(trade)) return 0;
+  if (/priest|monk|\bnun\b|friar|abbot|abbess|infirmar|nursing (sister|brother)/i.test(trade)) return 0;
   if (/physician|surgeon|leech|apothecary|healer|herbalist|barber|cunning|wise woman|midwife/i.test(trade)) return 15;
+  if (/\bnurse\b/i.test(trade)) return 8;
   return null;
 }
 
@@ -253,6 +266,35 @@ export class Conversation {
     a.changed();
   }
 
+  /** A tailor or an armourer fits the wanderer's clothes or armour (game/fitting.ts), for their fee. */
+  private fit(): void {
+    const who = fitterOf(this.r.p.trade), a = this.s.player, inv = a?.get(Inventory);
+    this.tried.add('fit');
+    if (!who || !a || !inv) return;
+    const items = toFit(a, inv, who), fee = items.reduce((t, i) => t + fitFee(i), 0);
+    if (!items.length || inv.d.copper < fee) return;
+    inv.d.copper -= fee;
+    this.s.advance(Math.round(fitAll(a, items) * 3600));
+    this.note(`${cap(callName(this.r, this.s.people.opinions))} measures you and sets to work. In some hours your ${items.map((i) => itemName(i)).join(', ')} fit${items.length === 1 ? 's' : ''} you close.`);
+    this.say('There. Now it is yours, and no one else\'s.');
+  }
+
+  /** A healer dresses the wanderer's wounds (rules/treatment.ts, careFor), for their fee. */
+  private dress(): void {
+    const q = dresserSkill(this.r.p.trade) ?? 0.6, a = this.s.player, inv = a?.get(Inventory);
+    this.tried.add('dress');
+    if (!a || !inv) return;
+    const free = healerFee(this.r.p.trade) === 0;
+    const fee = free ? 0 : careFor(a, this.s.game.time, q, true).fee;
+    if (inv.d.copper < fee) return;
+    inv.d.copper -= fee;
+    const done = careFor(a, this.s.game.time, q).done;
+    this.s.advance(Math.max(15, done.length * 15) * 60);
+    this.note(`${cap(callName(this.r, this.s.people.opinions))} sees to you: ${done.join('; ')}.`);
+    this.say('Keep it clean and dry, and do not tear it open again.');
+    a.changed();
+  }
+
   options(): TalkOption[] {
     if (this.over) return [{ id: 'bye', label: 'Leave them be' }];
     const v = this.regard(), cold = v <= -12;
@@ -277,6 +319,16 @@ export class Conversation {
     if (this.shop()) out.push({ id: 'trade', label: 'Let me see your wares.', why: cold ? 'They will not deal with you.' : null });
     // A healer, a physician or a priest looks the wanderer over (actors/illness.ts): the illness named.
     const fee = healerFee(this.r.p.trade);
+    const fw = fitterOf(this.r.p.trade), pl = this.s.player, pinv = pl?.get(Inventory);
+    if (fw && pl && pinv && !this.tried.has('fit')) {
+      const items = toFit(pl, pinv, fw), ffee = items.reduce((t, i) => t + fitFee(i), 0);
+      if (items.length) out.push({ id: 'fit', label: `Will you fit my ${fw === 'tailor' ? 'clothes' : 'armour'} to me? (${moneyText(ffee)})`, why: cold ? 'They will not deal with you.' : talk ?? (pinv.d.copper < ffee ? 'You have not the coin.' : null) });
+    }
+    const dq = dresserSkill(this.r.p.trade), a = this.s.player;
+    if (dq !== null && a && !this.tried.has('dress')) {
+      const care = careFor(a, this.s.game.time, dq, true), dfee = healerFee(this.r.p.trade) === 0 ? 0 : care.fee;
+      if (care.done.length) out.push({ id: 'dress', label: `Will you dress my wounds?${dfee ? ` (${moneyText(dfee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((a.get(Inventory)?.d.copper ?? 0) < dfee ? 'You have not the coin.' : null) });
+    }
     if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.d.copper ?? 0) < fee ? 'You have not the coin.' : null) });
     // The keeper of the place the wanderer stands in: what it offers, as its scene (screens/scene.ts).
     if (this.keepsHere()) out.push({ id: 'place', label: 'What is to be had here?', why: cold ? 'They will not deal with you.' : null });
@@ -345,6 +397,12 @@ export class Conversation {
         break;
       case 'heal':
         this.heal();
+        break;
+      case 'dress':
+        this.dress();
+        break;
+      case 'fit':
+        this.fit();
         break;
       case 'place':
         this.say('Here is what we have.');

@@ -101,6 +101,9 @@ const view = computed(() => {
         </div>
       </div>
       <p v-if="view.lost.length" class="dim">Lost or ruined: {{ view.lost.join(', ') }}.</p>
+      <p v-for="f in screen.fitted()" :key="f.part" class="dim">
+        Strapped on: {{ f.text }}. <button @click="screen.unstrap(f.part)">Take it off</button>
+      </p>
       <p v-if="view.lasting.length" class="dim">Lasting harm: {{ view.lasting.join('; ') }}.</p>
       <p v-if="screen.illness().length" class="bleed">Ill: {{ screen.illness().join('; ') }}.</p>
       <div class="row foot">

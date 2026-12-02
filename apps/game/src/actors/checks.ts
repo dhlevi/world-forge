@@ -19,6 +19,7 @@
  */
 import { Inventory } from './items/inventory';
 import { clothesLook } from './items/soil';
+import { fitMods } from './items/fit';
 import type { Actor } from './actor';
 import { Body, Mood, Skills, Traits } from './components';
 import { SKILL } from './data/skills';
@@ -115,6 +116,9 @@ export function bodyMods(a: Actor, skill: string): Mod[] {
   const look = a.get(Inventory) ? clothesLook(a.get(Inventory)!) : '';
   const CLOTHES = { dirty: -2, stained: -3, filthy: -5, bloodied: -6 } as const;
   if (look && SKILL.get(skill)?.group === 'Social') out.push({ why: `${look} clothes`, value: CLOTHES[look] });
+  // How the clothes fit (backlog C3): a better impression, and moving more freely, or the opposite.
+  const inv = a.get(Inventory);
+  if (inv) out.push(...fitMods(a, inv, skill, SKILL.get(skill)?.group));
   // So do hair and a beard run wild.
   const kempt = a.get(Body)?.kempt();
   if (kempt && SKILL.get(skill)?.group === 'Social') out.push({ why: kempt.toLowerCase(), value: kempt === 'Ragged' ? -5 : -2 });

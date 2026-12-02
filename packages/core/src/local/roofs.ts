@@ -106,7 +106,7 @@ export function roofKind(b: RoofInput): { shape: RoofShape; material: RoofMateri
     case 'polar': material = weighted<RoofMaterial>(r, [['turf', 5], ['shingle', 4]]); break;
     default: material = poor ? weighted<RoofMaterial>(r, [['thatch', 5], ['shingle', 3], ['tile', 3]]) : weighted<RoofMaterial>(r, [['tile', 5], ['slate', 2], ['shingle', 2], ['thatch', 1]]);
   }
-  const hall = ['townhall', 'guildhall', 'library', 'university', 'college', 'countinghouse'].includes(role) || role.startsWith('guild:') || role.startsWith('order:');
+  const hall = ['townhall', 'guildhall', 'library', 'university', 'college', 'countinghouse', 'hospital'].includes(role) || role.startsWith('guild:') || role.startsWith('order:');
   const shape: RoofShape = material === 'flat' ? 'flat' : hall || ((ctx === 'rich' || ctx === 'counting') && r() < 0.35) ? 'hip' : 'gable';
   return { shape, material };
 }

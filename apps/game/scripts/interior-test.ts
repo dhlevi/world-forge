@@ -6,6 +6,8 @@
  */
 import { OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { planHome, type HomeFloor } from '@worldforge/core/local/home-layout';
+import { generateDwelling } from '@worldforge/core/interiors/dwelling';
+import { householdsOf } from '@worldforge/core/people/residents';
 import { layInterior, T_DOOR, T_DOORWAY, T_FLOOR, T_WALL, type InteriorInput, type InteriorOutput, type PlanPiece } from '@worldforge/core/local/interior';
 
 let failures = 0;
@@ -285,6 +287,22 @@ const furnish = (room: number, x: number, y: number): PlanPiece[] => [
   ok(same === homes, 'the same house, the same plan and layout');
   ok(planHome({ w: 30, h: 20, kind: house(28, 18, null).kind, label: 'Town house', floor: 'ground', upstairs: false, seed: 1, streetD2: () => 1 }) === null, 'a home too large keeps the atlas plan');
   ok(planHome({ w: 10, h: 10, kind: house(8, 8, null).kind, label: 'Temple', floor: 'ground', upstairs: false, seed: 1, streetD2: () => 1 }) === null, 'a building that is not a home keeps the atlas plan');
+}
+
+console.log('\nhospitals (backlog W12)');
+{
+  const fp: [number, number][] = [[0, 0], [24, 0], [24, 14], [0, 14]];
+  const d = generateDwelling({ id: 'h1', seed: 'forge', footprint: fp, ctx: 'ward', tier: 'city', role: 'hospital', name: 'the Hospital', front: -Math.PI / 2 });
+  const rooms = d.floors.flatMap((f) => f.rooms.map((r) => r.name));
+  const beds = d.floors.reduce((a, f) => a + f.items.filter((i) => i.type === 'bed').length, 0);
+  ok(d.label === 'Hospital' && rooms.includes('Ward') && rooms.includes('Surgery'), `a hospital is laid out with its wards and surgery (${[...new Set(rooms)].join(', ')})`);
+  ok(beds >= 8, `its wards are lined with beds (${beds})`);
+  const t = { seed: 'forge', id: 'c1', name: 'Onson', tier: 'city', population: 20000, coastal: false, river: false, walls: true, culture: 0, minorities: [], atWar: false, gov: 'none', capital: false, koppen: 8, roads: 2 } as unknown as Parameters<typeof householdsOf>[0];
+  const town = householdsOf(t, { bid: 'h1', role: 'hospital', ctx: 'ward', tier: 'city', areaM2: 336, label: 'the Hospital' });
+  const faith = householdsOf(t, { bid: 'h2', role: 'hospital', ctx: 'ward', tier: 'city', areaM2: 336, label: 'the House of Healing' });
+  const trades = (hs: typeof town) => hs.flatMap((h) => h.members.map((m) => m.trade));
+  ok(trades(town).includes('physician') && trades(town).includes('surgeon') && trades(town).some((x) => /nurse/.test(x)) && trades(town).includes('patient'), `a town's hospital is kept by physicians, a surgeon and nurses, with the sick in its wards (${[...new Set(trades(town))].join(', ')})`);
+  ok(trades(faith).some((x) => /infirmar/.test(x)) && trades(faith).some((x) => /nursing/.test(x)), `a house of healing by the brothers or sisters of the faith (${[...new Set(trades(faith))].join(', ')})`);
 }
 
 if (failures) {

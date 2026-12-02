@@ -169,3 +169,41 @@ export function takeRemedy(a: Actor, now: number): TreatResult {
   a.changed();
   return { ok: true, text: 'You drink the remedy; the pain dulls.', seconds: 60 };
 }
+
+/** What a healer asks for each treatment (copper), when they dress the wounds of another. */
+export const CARE_FEE: Record<Treat, number> = { clean: 1, bandage: 2, poultice: 3, stitch: 6, splint: 8 };
+
+/**
+ * A healer's care of another's wounds (a physician, a surgeon, a hospital's nurses; backlog W12):
+ * every treatment each wound wants, from the healer's own stores, done as well as their skill
+ * (`quality`, 0 to 1). The fee is the healer's to ask; nothing is taken from the patient's pack.
+ */
+export function careFor(patient: Actor, now: number, quality: number, dryRun = false): { done: string[]; fee: number } {
+  const h = patient.get(Health);
+  const done: string[] = [];
+  let fee = 0;
+  if (!h) return { done, fee };
+  for (const w of h.d.wounds) {
+    const did: Treat[] = [];
+    for (const t of TREATS) {
+      if (unsuited(w, t)) continue;
+      // A poultice only where it festers, or for a deep open wound.
+      if (t === 'poultice' && w.infection === undefined && w.sev / (PART.get(w.part)?.hp ?? 20) < 0.3) continue;
+      did.push(t);
+      fee += CARE_FEE[t];
+      if (dryRun) continue;
+      switch (t) {
+        case 'bandage': w.bandaged = quality; break;
+        case 'clean': w.cleaned = quality; break;
+        case 'stitch': w.stitched = quality; break;
+        case 'splint': w.splinted = quality; break;
+        case 'poultice': w.poultice = now; break;
+      }
+    }
+    if (did.length) done.push(`the ${woundWords(w)} on the ${PART.get(w.part)?.name ?? w.part} ${list(did.map((t) => ({ clean: 'cleaned', bandage: 'bandaged', stitch: 'stitched', splint: 'splinted', poultice: 'poulticed' })[t]))}`);
+  }
+  if (!dryRun && done.length) patient.changed();
+  return { done, fee };
+}
+
+const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);

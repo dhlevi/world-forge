@@ -137,7 +137,7 @@ export function gatesOf(s: Settlement, feats: PlanFeature[]): Gate[] {
 // ---- Places of note ------------------------------------------------------------------------------
 
 const ROLE_KIND: Record<string, PlaceKind> = {
-  inn: 'inn', tavern: 'tavern', temple: 'temple', shrine: 'temple', keep: 'keep', townhall: 'civic', hall: 'civic', library: 'civic', prison: 'civic', bathhouse: 'civic',
+  inn: 'inn', tavern: 'tavern', temple: 'temple', shrine: 'temple', keep: 'keep', townhall: 'civic', hall: 'civic', library: 'civic', prison: 'civic', bathhouse: 'civic', hospital: 'civic',
   barracks: 'civic', university: 'civic', college: 'civic', countinghouse: 'civic', guildhall: 'guild', magetower: 'guild',
   apothecary: 'shop', butcher: 'shop', bakery: 'shop', smithy: 'shop', tailor: 'shop', pawnshop: 'shop', store: 'shop', stables: 'shop', foundry: 'shop', winepress: 'shop', witch: 'shop',
 };
@@ -147,6 +147,9 @@ const ABOUT: Partial<Record<PlaceKind, string>> = {
   temple: 'A house of the faith.', keep: 'The seat of the lord and the garrison.', civic: 'A building of the town.', guild: 'A guild or an order of the town.',
   shop: 'A workshop or a shop.', dock: 'Piers, boats and the waterfront.', district: 'A part of the town of its own.',
 };
+
+/** What a place is, where its part says more than its kind. */
+const ROLE_ABOUT: Record<string, string> = { hospital: 'Where the sick and the hurt are cared for.', bathhouse: 'Hot baths, and a barber.' };
 
 /** The kinds of ground walked by preference (paved, or a way). */
 const PAVED = new Set(['paving', 'plaza', 'square', 'bridge', 'trodden']);
@@ -248,7 +251,7 @@ export function siteInfo(s: Settlement, feats: PlanFeature[]): SiteInfo {
   const add = (kind: PlaceKind, name: string, lon: number, lat: number, role?: string) => {
     name = name ? name[0].toUpperCase() + name.slice(1) : name;
     if (places.some((p) => p.name === name && Math.hypot(p.lon - lon, p.lat - lat) < 0.0005)) return;
-    places.push({ id: `${s.id}/p${n++}`, kind, name, lon, lat, quarter: quarterOf(lon, lat), about: ABOUT[kind] ?? '', ...(role ? { role } : {}) });
+    places.push({ id: `${s.id}/p${n++}`, kind, name, lon, lat, quarter: quarterOf(lon, lat), about: (role && ROLE_ABOUT[role]) || (ABOUT[kind] ?? ''), ...(role ? { role } : {}) });
   };
   for (const g of gatesOf(s, feats)) add('gate', g.walled ? g.name.replace(/^the /, 'The ') : `${g.name.replace(/^the /, 'The ')} (the way in)`, g.lon, g.lat);
   for (const f of feats) {

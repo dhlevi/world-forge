@@ -26,6 +26,7 @@ import { Skills, Traits, type BodyPartDef } from '../actors/components/index';
 import { Health, outerPart, type HealthWound, type WoundKind } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { defOf, itemName, type Item } from '../actors/items/item';
+import { ARMOUR_FIT, fitOf } from '../actors/items/fit';
 import type { MeleeDef } from '../actors/items/defs';
 import type { AnimalSize } from '@worldforge/core/local/fauna';
 import type { BeastFight, NaturalBlow } from './beasts';
@@ -265,14 +266,16 @@ function defences(arms: Arms | null, beastKg: number): { how: 'dodge' | 'parry' 
 }
 
 /** Armour worn over a clothing region (points), by what each thing worn gives. */
-export function armourOn(inv: Inventory | undefined, region: string | undefined): { points: number; names: string[] } {
+export function armourOn(inv: Inventory | undefined, region: string | undefined, wearer?: Actor): { points: number; names: string[] } {
   let points = 0;
   const names: string[] = [];
   if (!inv || !region) return { points, names };
   for (const it of inv.worn()) {
     const w = defOf(it).wear;
     if (!w?.armour || !w.regions?.includes(region as never)) continue;
-    points += w.armour * (it.condition !== undefined ? 0.5 + it.condition / 200 : 1);
+    // How it fits (backlog C3): tailored armour turns more, ill-fitting less.
+    const fit = wearer ? fitOf(it, wearer) : null;
+    points += w.armour * (it.condition !== undefined ? 0.5 + it.condition / 200 : 1) * (fit ? ARMOUR_FIT[fit] : 1);
     names.push(itemName(it));
   }
   return { points, names };
@@ -312,7 +315,7 @@ export function beastStrikes(beast: { name: string; fight: BeastFight; health: H
   } else tip += ' You cannot defend yourself.';
   const part = outerPart(rng, blow.goes, h.plan);
   let sev = blow.sev * (0.7 + rng() * 0.6) * glance;
-  const arm = armourOn(inv, part.region);
+  const arm = armourOn(inv, part.region, a);
   const prot = arm.points * ARMOUR_F[blow.kind] * (0.5 + rng() * 0.5);
   sev -= prot;
   tip += ` Severity ${fmt(sev + prot)}${prot > 0.05 ? `, less ${fmt(prot)} for your ${arm.names.join(' and ')}` : ''}, against your ${part.name}'s ${fmt(part.hp)}.`;

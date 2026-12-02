@@ -15,6 +15,9 @@ import { defOf, itemName, type Item } from '../actors/items/item';
 import { languagesTaughtAt, taughtAt } from '../actors/learning';
 import type { Screen } from '../engine/screens';
 import { tidy } from '../game/grooming';
+import { Hospital, type HospitalAction } from '../game/hospital';
+import { signLine } from '../game/signs';
+import { fitAll, fitFee, toFit, type Fitter } from '../game/fitting';
 import { BOARD_KINDS, HANDOVER_KINDS } from '../game/quests';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import { LessonsScreen } from './lessons';
@@ -78,6 +81,9 @@ export class PlaceScene {
     const lines = [`${p.name}${where}.`, p.about];
     if (p.kind === 'market') lines.push('Stallholders cry their wares; the crowd presses close.');
     if (p.kind === 'gate') lines.push(this.h.site.walls ? 'Guards watch who comes and goes.' : 'The road runs on into the country.');
+    // Its sign over the door, read as well as the wanderer reads the town's tongue (backlog B3).
+    const sign = signLine(p, this.h.site.cultureIndex, this.play.player);
+    if (sign) lines.push(sign);
     return lines.filter(Boolean);
   }
 
@@ -134,9 +140,18 @@ export class PlaceScene {
       out.push({ id: 'trade', label: 'Look over the goods (buy)' });
     } else if (p.kind === 'gate' && this.h.leave) {
       out.push({ id: 'leave', label: 'Leave the town by this way' });
+    } else if (p.role === 'hospital') {
+      out.push(...new Hospital(this.play.session, p.name).actions());
     } else if (p.role === 'bathhouse') {
       out.push({ id: 'bath', label: `Bathe (${moneyText(BATH)})`, disabled: broke(BATH) });
       out.push({ id: 'barber', label: `See the barber: hair and beard (${moneyText(BARBER)})`, disabled: broke(BARBER) });
+    }
+    // Clothes fitted at a tailor's, armour at an armourer's or a smith's (backlog C3).
+    const fitter: Fitter | null = p.role === 'tailor' ? 'tailor' : p.role === 'smithy' ? 'armourer' : null;
+    const a = this.play.player, inv = a?.get(Inventory);
+    if (fitter && a && inv) {
+      const items = toFit(a, inv, fitter), fee = items.reduce((t, i) => t + fitFee(i), 0);
+      if (items.length) out.push({ id: `fit-${fitter}`, label: `Have your ${fitter === 'tailor' ? 'clothes' : 'armour'} fitted to you: ${items.map((i) => itemName(i)).join(', ')} (${moneyText(fee)})`, disabled: broke(fee) });
     }
     if (p.kind === 'market' || p.kind === 'tavern' || p.kind === 'inn') {
       const ins = this.instrument();
@@ -268,6 +283,29 @@ export class PlaceScene {
       case 'lessons':
         this.h.push(new LessonsScreen(this.play, p, this.h.site));
         break;
+      case 'fit-tailor':
+      case 'fit-armourer': {
+        const a = this.play.player, inv = a?.get(Inventory);
+        if (!a || !inv) return;
+        const items = toFit(a, inv, id === 'fit-tailor' ? 'tailor' : 'armourer');
+        if (!items.length || !this.pay(items.reduce((t, i) => t + fitFee(i), 0))) return;
+        const hours = fitAll(a, items);
+        this.play.advance(Math.round(hours * 3600));
+        say(id === 'fit-tailor'
+          ? `The tailor measures you with a knotted cord and chalks the cloth, then sets to work: by the time you come back, your ${items.map((i) => itemName(i)).join(', ')} fit${items.length === 1 ? 's' : ''} you as if made for you.`
+          : `The armourer has you stand in your ${items.map((i) => itemName(i)).join(', ')} while straps are moved and plates bent to you. It sits close now, and moves with you.`);
+        break;
+      }
+      case 'h-look':
+      case 'h-wounds':
+      case 'h-bed':
+      case 'h-alms': {
+        const told = new Hospital(this.play.session, p.name).act(id as HospitalAction['id']);
+        if (!told) return;
+        if (id === 'h-alms') this.mood({ id: 'alms', text: 'Gave alms', value: 1, until: now + 86400 });
+        say(told);
+        break;
+      }
       case 'pray':
         this.play.advance(20 * 60);
         this.mood({ id: 'prayed', text: 'Prayed', value: 1, until: now + 86400 });

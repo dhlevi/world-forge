@@ -24,6 +24,8 @@ import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
 import { Conversation } from '../src/game/conversation';
 import { TEMPLATE_BY_ID } from '../src/game/quests/templates';
+import { careFor } from '../src/rules/treatment';
+import { Hospital } from '../src/game/hospital';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { carcassOf } from '../src/world/hunting';
 import type { Animal } from '../src/world/fauna';
@@ -267,6 +269,42 @@ console.log('\nthe people about');
   s.player!.need(Inventory).d.copper = 100;
   c.ask('heal');
   ok(!!ill.cases.find((x) => x.id === 'pox')?.known && /pox/.test(c.lines.map((l) => l.text).join(' ')), `and names what ails them: ${c.lines.map((l) => l.text).slice(-2).join(' / ')}`);
+  // Wounds dressed by a healer (backlog W12), for their fee.
+  const h = s.player!.get(Health)!;
+  h.hurt({ kind: 'cut', sev: 6, cause: 'a test', part: 'arm.l', now: s.game.time });
+  const c2 = new Conversation(s, byId('Ada'));
+  c2.begin(0);
+  const dress = c2.options().find((x) => x.id === 'dress');
+  const before = s.player!.need(Inventory).d.copper;
+  c2.ask('dress');
+  const w = h.d.wounds.find((x) => x.cause === 'a test');
+  ok(!!dress && !!w && w.cleaned !== undefined && w.bandaged !== undefined && s.player!.need(Inventory).d.copper < before, `a physician dresses wounds for a fee: "${dress?.label}" / ${c2.lines.map((l) => l.text).filter((t) => /sees to you/.test(t))[0]}`);
+  ok(!new Conversation(s, byId('Ada')).options().some((x) => x.id === 'dress') || !careFor(s.player!, s.game.time, 0.9, true).done.length, 'and once dressed, they need no more');
+  s.dispose();
+}
+
+console.log('\nhospitals (backlog W12)');
+{
+  const s = play(), a = s.player!, ill = a.get(Illness)!, h = a.get(Health)!;
+  const town = new Hospital(s, 'St Ada\'s Hospital'), faith = new Hospital(s, 'the House of Healing');
+  a.need(Inventory).d.copper = 100;
+  ill.expose('flux', 1, 'a test', s.game.time, 0);
+  days(s, 2);
+  // (The body caught up with the days first, so the cut does not bleed for them.)
+  s.advance(60);
+  h.hurt({ kind: 'cut', sev: 6, cause: 'a test', part: 'leg.r', now: s.game.time });
+  const acts = town.actions().map((x) => x.label);
+  ok(acts.some((x) => /looked over \(1 silver\)|looked over \(10 copper\)/.test(x)) && acts.some((x) => /wounds dressed \(/.test(x)) && acts.some((x) => /bed in the ward/.test(x)), `a hospital looks the sick over, dresses wounds and gives a bed, for fees: ${acts.slice(0, 3).join(' / ')}`);
+  const fa = faith.actions().map((x) => x.label);
+  ok(fa.includes('Ask to be looked over') && fa.some((x) => /alms/.test(x)), `a house of healing asks nothing, and takes alms: ${fa.slice(0, 4).join(' / ')}`);
+  town.act('h-look');
+  ok(!!ill.cases[0]?.known && (ill.cases[0]?.treatedUntil ?? 0) > s.game.time + 4 * 86400, 'looked over, the illness is named and cared for for days');
+  town.act('h-wounds');
+  const w = h.d.wounds.find((x) => x.cause === 'a test');
+  ok(!!w && w.stitched !== undefined && w.bandaged !== undefined, 'the surgeon stitches and bandages the wound');
+  const c0 = a.need(Inventory).d.copper;
+  const told = town.act('h-bed') ?? '';
+  ok(/narrow bed in the long ward/.test(told) && /lie down to sleep/.test(s.hud.log.map((l) => l.text).join(' ')) && a.need(Inventory).d.copper === c0 - 4, `and a night in the ward is slept in a bed: "${told}"`);
   s.dispose();
 }
 
