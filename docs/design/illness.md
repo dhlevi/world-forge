@@ -293,8 +293,32 @@ or living among them may pass it on. Animals may fall sick and die of their own 
   can pay want to be taken out before the gates close. The boards carry the council's count of the
   dead and a "sure remedy" sold by some rogue, beside the quarantine order.
 
+## Built: the world's own illnesses (2 December 2026)
+
+`game/world-illnesses.ts` (`illness-test.ts`, the world's own illnesses):
+
+- **Drawn from the seed:** two to four a world, the same each time it is played; the save keeps
+  only their ids. Of 400 worlds' illnesses, about 47 in a hundred were mild, 27 serious, 17 grave
+  and 8 deadly.
+- **Deadliness** sets immunity's pace against severity (a mild one is outrun by the body, a grave
+  or deadly one outruns it), how long the immunity is kept, delirium at the worst of a grave one,
+  and how many die of it in a town (none of a mild one, up to 3 in 10 of a deadly one).
+- **The way it spreads:** by the breath (its outbreaks more in winter), by touch, by water and food
+  (more in a filthy town; a third of the pools and black waters carry it instead of the flux), or
+  carried by animals (rodents, fowl, the herds, the deer and boar, the hunting beasts): their
+  bites, their meat, butchering them, keeping close to a sick herd or flock. A kind of beast
+  carries one illness, the known before the world's own. The animals' illnesses pass little from
+  person to person.
+- **Symptoms and name:** the symptom it is known by gives its name ("the sweating sickness", "the
+  red cough", "the grey wasting"); about one in four is instead named after a town of the world
+  once the towns are known ("Varn fever", "Daqu spots").
+- **In the towns:** each has its course (how readily it passes on, how long one is sick, how far
+  it goes down the roads), begins of itself now and then, and is treated, talked of and quarantined
+  as the others are. Over two years of play on two worlds of 9,000 and 11,000 towns, the world's
+  illnesses reached 15 to 270 towns each; the save's illness part was 28 KB and 55 KB.
+
 Still to come: what deaths in the towns do to the economy (when it is built), animals falling sick
-and dying of their own illnesses, and the world's own illnesses.
+and dying of their own illnesses, and a plague event of one of the world's deadly illnesses.
 
 ## Decided (1 December 2026, in play)
 

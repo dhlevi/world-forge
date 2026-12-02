@@ -331,7 +331,7 @@ function crevasse(mask: number): Sprite {
       }
     }
     const d = best + (wob[y * 16 + x] - 0.5) * 1.6;
-    if (d < 1) s.set(x, y, hex('#0e2438'));
+    if (d < 1) s.set(x, y, hex('#102c48'));
     else if (d < 2.2) s.set(x, y, wall[lit ? 3 : 1]);
     else if (d < 3.1) s.set(x, y, hex('#b8d4e2'), 170);
   }

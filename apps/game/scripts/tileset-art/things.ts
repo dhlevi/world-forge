@@ -1089,9 +1089,9 @@ function wild(name: string, v: number): Sprite | null {
       return s;
     }
     case 'gallows_tree':
-      bare(s, rng, 8, 8, 7.5, '#4a443e');
-      s.disc(8, 8, 2, hex('#3a3430'));
-      s.set(7, 7, hex('#5e5650'));
+      bare(s, rng, 8, 8, 7.5, '#3a3532');
+      s.disc(8, 8, 2, hex('#2c2826'));
+      s.set(7, 7, hex('#4e4844'));
       if (v === 0) {
         s.line(12, 9, 12, 11, hex('#a89868'));
         s.set(11, 12, hex('#a89868'));
@@ -1099,11 +1099,12 @@ function wild(name: string, v: number): Sprite | null {
       }
       return finish(s, 80);
     case 'dead_bush': {
-      const p = ramp('#77705e');
+      const p = ramp('#5a5446');
       for (let k = 0; k < 9; k++) {
         const a = (k / 9) * Math.PI * 2 + rng.range(-0.3, 0.3), len = rng.range(3.5, 6), ca = Math.cos(a), sa = Math.sin(a);
         s.line(8, 8.5, 8 + ca * len, 8.5 + sa * len, p[1 + rng.int(3)]);
         s.line(8 + ca * len * 0.6, 8.5 + sa * len * 0.6, 8 + Math.cos(a + 0.7) * len * 0.95, 8.5 + Math.sin(a + 0.7) * len * 0.95, p[2]);
+        s.set(8 + ca * len, 8.5 + sa * len, hex('#a8a08a'));
       }
       return finish(s, 30);
     }
@@ -1362,7 +1363,7 @@ function decor(name: string, v: number): Sprite {
     }
     case 'ice_sheet': {
       // The whole tile; the noise is level along its border, so that the variants meet.
-      const p = ramp('#c8d8e0', 0.6), a = seamless(rng, 4);
+      const p = ramp('#c8d8e0', 0.3), a = seamless(rng, 4);
       for (let i = 0; i < 256; i++) s.set(i % 16, i >> 4, p[a[i] < 0.4 ? 1 : a[i] < 0.62 ? 2 : 3]);
       for (let k = 0; k < 2; k++) {
         let x = rng.int(16), y = rng.int(16);
@@ -1375,14 +1376,14 @@ function decor(name: string, v: number): Sprite {
       }
       for (let k = 0; k < 3; k++) {
         const x = rng.int(16), y = rng.int(16);
-        for (let i = 0; i < 4; i++) s.wset(x + i, y - i, p[4]);
+        for (let i = 0; i < 4; i++) s.wset(x + i, y - i, hex('#e2ecf0'));
       }
       for (let k = 0; k < 6; k++) s.set(rng.int(16), rng.int(16), hex('#ffffff'));
       break;
     }
     case 'ice_thin': {
       // Glassy: the water shows through it.
-      const p = ramp('#6f8fa2', 0.6), a = seamless(rng, 4);
+      const p = ramp('#6f8fa2', 0.3), a = seamless(rng, 4);
       for (let i = 0; i < 256; i++) s.set(i % 16, i >> 4, p[a[i] < 0.4 ? 1 : a[i] < 0.62 ? 2 : 3], 150);
       for (let k = 0; k < 2; k++) {
         let x = rng.int(16), y = rng.int(16);
@@ -1392,7 +1393,7 @@ function decor(name: string, v: number): Sprite {
           if (rng.chance(0.5)) y++;
         }
       }
-      for (let k = 0; k < 3; k++) s.set(rng.int(16), rng.int(16), p[4], 200);
+      for (let k = 0; k < 3; k++) s.set(rng.int(16), rng.int(16), hex('#a8c4d4'), 200);
       break;
     }
     default:

@@ -776,7 +776,7 @@ interface Biped {
 // A man of the figures, for scale: legs 3, trunk 5, head 5, wide 6, headW 6, arm 5.
 const BIPEDS: Record<string, Biped> = {
   ghoul: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 7, stoop: 2, c: '#7a8270', cloth: '#4e4a3c', eye: '#e8dc90', extra: ['claws', 'jaw', 'loin'] },
-  werewolf: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 6, stoop: 1, c: '#6a625a', eye: '#f0b840', extra: ['wolf', 'fur', 'claws'] },
+  werewolf: { legs: 4, trunk: 6, head: 5, wide: 8, headW: 6, arm: 8, stoop: 1, c: '#6a625a', eye: '#f0b840', extra: ['wolf', 'fur', 'claws'] },
   troll: { legs: 8, trunk: 11, head: 7, wide: 12, headW: 8, arm: 14, limb: 4, gap: 2, stoop: 1, c: '#6a7064', cloth: '#5a4630', extra: ['warts', 'nose', 'loin'] },
   striga: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 7, stoop: 2, c: '#b0a898', eye: '#d42a2a', extra: ['claws', 'fangs'] },
   barrow_wight: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 5, c: '#c0c6c4', cloth: '#5a6270', eye: '#8ce6ff', extra: ['mail', 'crown', 'sword'] },

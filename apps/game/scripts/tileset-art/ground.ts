@@ -437,12 +437,14 @@ const GROUND: Record<string, (s: Sprite, rng: Rng, v: number) => void> = {
   ash(s, rng) {
     const p = ramp('#8e8a84', 0.7);
     mottle(s, rng, p, 0.8);
-    // Drifts: a pale crest with its shadow under it.
-    const n = seamless(rng, 4);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      if (n[y * 16 + x] <= 0.68) continue;
-      s.set(x, y, p[4]);
-      if (n[((y + 1) % 16) * 16 + x] <= 0.68) s.wset(x, y + 1, p[1]);
+    // Drifts: short pale crests with their shadow under them, wherever they fall.
+    for (let k = 0; k < 5; k++) {
+      const x = rng.int(16), y = rng.int(16), len = 3 + rng.int(4);
+      for (let i = 0; i < len; i++) {
+        const dy = i === 0 || i === len - 1 ? 1 : 0;
+        s.wset(x + i, y + dy, p[4]);
+        s.wset(x + i, y + dy + 1, p[1]);
+      }
     }
     specks(s, rng, 5, [hex('#5a5652'), hex('#b4b0aa')]);
     for (let k = 0; k < 2; k++) {
@@ -483,22 +485,29 @@ const GROUND: Record<string, (s: Sprite, rng: Rng, v: number) => void> = {
   sinter(s, rng) {
     const p = ramp('#d9d2b8', 0.7);
     mottle(s, rng, p, 0.7);
-    // Terraces: a lip along each level of the noise, some levels stained orange by the runnels.
-    const n = seamless(rng, 4), level = (t: number) => Math.floor(t * 7);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      const l = level(n[y * 16 + x]);
-      if (l !== level(n[((y + 1) % 16) * 16 + x])) s.set(x, y, hex('#b0a384'));
-      else if (l % 3 === 1 && rng.chance(0.5)) s.blend(x, y, hex('#d89a52'), 0.45);
+    // Terrace lips, stained orange below by the runnels: each leaves and enters the tile at the
+    // same rows, so they run on from tile to tile whatever the variants.
+    for (const base of [2, 7, 12]) {
+      const a = rng.range(-1.6, 1.6), b = rng.range(-1, 1);
+      for (let x = 0; x < 16; x++) {
+        const y = base + Math.round(a * Math.sin((x / 8) * Math.PI) + b * Math.sin((x / 4) * Math.PI));
+        s.wset(x, y, hex('#b0a384'));
+        s.wset(x, y - 1, p[4]);
+        if (rng.chance(0.3)) {
+          s.blend(x, y + 1, hex('#d89a52'), 0.5, true);
+          if (rng.chance(0.5)) s.blend(x, y + 2, hex('#d89a52'), 0.3, true);
+        }
+      }
     }
     specks(s, rng, 4, [p[4]]);
   },
   mycelium(s, rng) {
     const p = ramp('#8f8576');
     mottle(s, rng, p, 1.1);
-    const thread = [hex('#d8d0c0'), hex('#c4bcac'), hex('#e8e2d4')];
-    for (let k = 0; k < 6; k++) {
+    const thread = [hex('#c8c0b0'), hex('#b8b0a0'), hex('#d4ccbc')];
+    for (let k = 0; k < 8; k++) {
       let x = rng.int(16), y = rng.int(16);
-      const dx = rng.pick([-1, 1]), dy = rng.pick([-1, 1]), c = rng.pick(thread), len = 7 + rng.int(6);
+      const dx = rng.pick([-1, 1]), dy = rng.pick([-1, 1]), c = rng.pick(thread), len = 4 + rng.int(4);
       for (let i = 0; i < len; i++) {
         s.wset(x, y, c);
         if (rng.chance(0.55)) x += dx;
@@ -525,9 +534,9 @@ const GROUND: Record<string, (s: Sprite, rng: Rng, v: number) => void> = {
     for (let i = 0; i < 256; i++) if (n[i] < 0.34) s.set(i % 16, i >> 4, bare[n[i] < 0.26 ? 1 : 2]);
     blades(s, rng, 12, hex('#a39d8a'), hex('#55514a'));
     for (let k = 0; k < 2; k++) {
-      const x = 2 + rng.int(12), y = 2 + rng.int(12);
-      s.disc(x, y, rng.range(1, 1.7), hex('#b4b6ae'));
-      s.set(x, y, hex('#d0d2ca'));
+      const x = rng.int(16), y = rng.int(16);
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (rng.chance(0.8)) s.wset(x + dx, y + dy, hex('#b4b6ae'));
+      s.wset(x, y, hex('#d0d2ca'));
     }
   },
 };
@@ -611,10 +620,15 @@ function lava(mask: number): Sprite {
   const s = new Sprite(), rng = new Rng(hashStr('lava') ^ (mask * 977));
   const p = [hex('#8a2410'), hex('#c23a16'), hex('#de5a1c'), hex('#f08a28'), hex('#fcc850')];
   mottle(s, rng, p, 0.9);
-  const n = seamless(rng, 4), skin = hex('#4a2a22'), crust = hex('#3a2a26');
-  for (let i = 0; i < 256; i++) {
-    if (n[i] > 0.7) s.set(i % 16, i >> 4, n[i] > 0.76 ? skin : tone(skin, 0.2));
-    else if (n[i] < 0.31) s.set(i % 16, i >> 4, p[4]);
+  // Plates of dark skin and bright veins, wherever they fall.
+  const skin = hex('#4a2a22'), crust = hex('#3a2a26');
+  for (let k = 0; k < 5; k++) {
+    const x = rng.int(16), y = rng.int(16), w = 2 + rng.int(3), h = 1 + rng.int(2);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) s.wset(x + i + (j ? 1 : 0), y + j, j === 0 && i === 0 ? tone(skin, 0.25) : skin);
+  }
+  for (let k = 0; k < 5; k++) {
+    const x = rng.int(16), y = rng.int(16), len = 2 + rng.int(3);
+    for (let i = 0; i < len; i++) s.wset(x + i, y + (i >> 1), p[4]);
   }
   const open = [!(mask & 1), !(mask & 2), !(mask & 4), !(mask & 8)];
   for (let y = 0; y < 16; y++) {
