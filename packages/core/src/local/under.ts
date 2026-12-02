@@ -28,7 +28,7 @@ import { lairMap } from '../lairs/lair';
 import { inLoops, type LairSite, type LairMap } from '../lairs/base';
 import type { Roof } from './roofs';
 import type { KeyNote } from '../keys/flavour';
-import { G, O, OBJECT_TILES } from './tiles';
+import { G, GROUND_TILES, O, OBJECT_TILES } from './tiles';
 import { DMath } from '../dmath';
 
 /** Metres in a level (as local/chunk.ts: the land's height and floors go up in these). */
@@ -747,9 +747,46 @@ export function planCave(site: LairSite, ent: [number, number], land: UnderLand,
     const [ai, aj] = tileOf(arr);
     const pl = place(rasterOf(withUp, deep.en ?? deep.name), ai, aj, sx, sy, lv.z - DEEP_BELOW);
     pl.kind = 'deep';
+    glowDeep(pl, deep);
     out.levels.push(pl);
   }
   return out;
+}
+
+/**
+ * The glowing fungus of a cavern of the deep (docs/design/underworld.md, U1): in a fungal forest
+ * about one open tile in six, in clusters; in the great caverns, lakes, seas, chasms and abysses
+ * along the damp foot of the walls; none in a burning rift (its lava gives light enough).
+ */
+export function glowDeep(pl: PlacedLevel, site: LairSite): void {
+  const kind = site.deep?.kind ?? 'cavern';
+  if (kind === 'rift') return;
+  const glow = O('glowcap'), w = pl.w, h = pl.h;
+  let st = 0;
+  for (let i = 0; i < site.id.length; i++) st = (Math.imul(st, 31) + site.id.charCodeAt(i)) | 0;
+  const rnd = () => {
+    st = (st + 0x6d2b79f5) | 0;
+    let t = Math.imul(st ^ (st >>> 15), 1 | st);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const open = (k: number) => pl.ground[k] !== 0 && pl.object[k] === 0 && !GROUND_TILES[pl.ground[k]]?.water;
+  const wallBy = (x: number, y: number) => {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const i = x + dx, j = y + dy;
+      if (i < 0 || j < 0 || i >= w || j >= h) return true;
+      const q = j * w + i, o = pl.object[q];
+      // Rock: the edge of the cavern (nothing of it there), or a wall.
+      if (!pl.ground[q] || (o && !OBJECT_TILES[o].pass && /wall|rock/.test(OBJECT_TILES[o].name))) return true;
+    }
+    return false;
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = y * w + x;
+    if (!open(k)) continue;
+    const p = kind === 'fungal' ? 0.16 : wallBy(x, y) ? 0.04 : 0;
+    if (p && rnd() < p) pl.object[k] = glow;
+  }
 }
 
 /** How far (tiles) a place of a kind may reach from its way in: chunks further off need not lay it out. */

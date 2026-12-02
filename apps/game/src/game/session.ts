@@ -45,7 +45,8 @@ import { Health } from '../actors/health';
 import { airWord, seasonOf, type PlaceClimate } from './calendar';
 import { SHELTERS } from './camp';
 import { HOME_KNOWN_M } from './discovery';
-import { Game, SIGHT, type Hud } from './game';
+import { CULTURES } from '@worldforge/core/names/cultures';
+import { DARK_SIGHT, Game, SIGHT, type Hud } from './game';
 import { GameMap } from './map';
 import { Practice } from './practice';
 import { applySave, exportSave, makeSave, writeSave, type Dead, type SaveFile } from './save';
@@ -535,6 +536,14 @@ export class PlaySession {
     game.trailAt = (x, y) => this.hunt.onTrail(x, y);
     this.traps.install();
     this.fishing.install();
+    // Dark sight by the wanderer's people (docs/design/underworld.md, U1).
+    let darkFor: [unknown, number] | null = null;
+    game.darkSight = () => {
+      const id = this.player?.get(Identity);
+      if (!id) return 0;
+      if (darkFor?.[0] !== id) darkFor = [id, DARK_SIGHT[CULTURES[id.d.culture]?.id ?? ''] ?? 0];
+      return darkFor[1];
+    };
     game.knownMarks = () => this.whereabouts.list.map((k) => {
       const [mx, my] = this.travel.frame.fromLL(k.lon, k.lat);
       return { x: Math.floor(mx / TILE_M), y: Math.floor(-my / TILE_M), r: k.fuzzM / TILE_M };

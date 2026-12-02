@@ -194,14 +194,25 @@ for (const [seed, tags] of [[987, ['large']], [31, ['small', 'sealed']], [4242, 
   ok(cr.length >= 3 && cr.some((r) => r.notes.some((n) => n.label === 'Treasure' || n.label === 'Creature')), `and a crypt's (${cr.length} rooms, ${cr.reduce((a, r) => a + r.notes.length, 0)} notes)`);
 }
 // A deep cave: its last stair goes down to a cavern of the Underworld, laid out far below it.
-for (const [seed, kind] of [[555, 'fungal'], [9001, 'cavern'], [77, 'lake']] as [number, string][]) {
+const glows: Record<string, number> = {};
+for (const [seed, kind] of [[555, 'fungal'], [9001, 'cavern'], [77, 'lake'], [31, 'rift']] as [number, string][]) {
   const cave: LairSite = { id: `t-deep-${seed}`, kind: 'cave', name: 'The deep cave', seed, tags: ['large', '3 levels', 'deep way'], lon: 0, lat: 0, deepTo: 'the Glimmering', deepNode: 0 };
   const deep: LairSite = { id: `deep${seed}`, kind: 'deep', name: 'The Glimmering', seed: seed * 3, tags: [kind, 'upper deep', 'medium'], lon: 0, lat: 0, deep: { kind, tier: 0, exits: [] } };
   const p = check(`deep cave to a ${kind} cavern`, () => planCave(cave, [-40, 70], land, deep));
   const cav = p?.levels.find((l) => l.kind === 'deep');
   const caveLow = Math.min(...(p?.levels.filter((l) => l.kind !== 'deep').map((l) => l.z) ?? [0]));
   ok(!!cav && cav.z === caveLow - 10 && cav.areas[0] === 'The Glimmering' && (cav.rooms?.length ?? 0) >= 2, `the cavern lies ten levels below the cave's deepest, named, with its numbered places (${cav?.rooms?.length})`);
+  // Its glowing fungus (docs/design/underworld.md, U1): share of open floor.
+  const glowId = OBJECT_TILES.findIndex((o) => o.name === 'glowcap');
+  let open = 0, glow = 0;
+  if (cav) for (let k = 0; k < cav.ground.length; k++) {
+    if (!cav.ground[k] || GROUND_TILES[cav.ground[k]]?.water) continue;
+    if (cav.object[k] === glowId) glow++;
+    if (!cav.object[k] || cav.object[k] === glowId) open++;
+  }
+  glows[kind] = open ? glow / open : 0;
 }
+ok(glows.fungal > 0.08 && glows.cavern > 0 && glows.cavern < glows.fungal && glows.lake > 0 && glows.rift === 0, `glowing fungus: thick in a fungal forest, along the walls of the others, none in a burning rift (${Object.entries(glows).map(([k, v]) => `${k} ${Math.round(v * 1000) / 10}%`).join(', ')})`);
 // A mountain pass: its shelf and trail on the surface at the land's smooth height, the trail whole
 // from one edge to the other, its waystation or shrine, cairn, stream crossing; snow on high passes.
 for (const [seed, tags] of [[71, ['medium']], [3003, ['large', 'snow']], [512, ['small', 'wooded']], [88, ['medium']]] as [number, string[]][]) {

@@ -62,6 +62,10 @@ export const WALL_TOPS = new Set(['town_wall', 'palisade', 'ruin_wall']);
 export const SIGHT = 30;
 /** Things that give light, and how far it reaches (tiles). */
 export const LIGHTS: Record<string, number> = { campfire: 7, hearth: 6, forge: 6, oven: 3, candle: 3, brazier: 5, wall_torch: 5, glowcap: 2 };
+/** Tiles each people who see in the dark see (by their culture's template; docs/design/underworld.md, U1). */
+export const DARK_SIGHT: Record<string, number> = { dwarven: 6, greydwarf: 8, shadowelf: 8, deepgnome: 7, fungusfolk: 6 };
+/** How lit the dark is to one who sees in it (dim, enough to walk and see who comes). */
+export const DARK_SIGHT_LIGHT = 0.14;
 /** Ground that gives light (molten lava; backlog R1). */
 export const GROUND_LIGHTS: Record<string, number> = { lava: 4 };
 
@@ -215,6 +219,8 @@ export class Game {
   snareAt: (x: number, y: number) => 'set' | 'baited' | 'caught' | null = () => null;
   /** The wanderer's set line or net on a water tile (world/fishing.ts), and whether it holds a fish. */
   lineAt: (x: number, y: number) => 'line' | 'net' | 'caught' | null = () => null;
+  /** How far the wanderer sees in the dark (tiles; 0 for those who do not: the session sets it by their people). */
+  darkSight: () => number = () => 0;
   /** Where people known of live (game/whereabouts.ts): a tile, and a ring of doubt (tiles; 0 for the house itself). */
   knownMarks: () => { x: number; y: number; r: number }[] = () => [];
   /** On the trail read and marked (game/hunt.ts). */
@@ -353,7 +359,8 @@ export class Game {
     this.fov.compute(this.px, this.py, SIGHT, (x: number, y: number) => {
       if (!this.map.loaded(x, y)) return;
       cand.push([x, y]);
-      const r = LIGHTS[OBJECT_TILES[this.map.object(x, y)]?.name ?? ''] ?? (this.z === null ? GROUND_LIGHTS[GROUND_TILES[this.map.ground(x, y)]?.name ?? ''] : undefined);
+      // Fires, lamps and glowing fungus; molten lava, above the land or below it.
+      const r = LIGHTS[OBJECT_TILES[this.map.object(x, y)]?.name ?? ''] ?? GROUND_LIGHTS[GROUND_TILES[this.map.ground(x, y)]?.name ?? ''];
       if (r) sources.push([x, y, r]);
     });
     const carried = this.carriedLight();
@@ -377,8 +384,10 @@ export class Game {
         const e = Math.hypot(x - sx, y - sy);
         if (e <= r) fire = Math.max(fire, 1 - (e / r) * 0.7);
       }
-      // Below the land no daylight reaches: only fires and what the wanderer carries.
-      const amb = d <= range && !dark ? this.ambient.light : 0;
+      // Below the land no daylight reaches: only fires and what the wanderer carries; and for the
+      // peoples who see in the dark, a dim sight of what is near (docs/design/underworld.md, U1).
+      let amb = d <= range && !dark ? this.ambient.light : 0;
+      if (amb < DARK_SIGHT_LIGHT && d <= this.darkSight()) amb = DARK_SIGHT_LIGHT;
       if (amb <= 0 && fire <= 0 && d > 1.5) continue;
       this.visible.add(vkey(x, y));
       // A way in seen for the first time is pointed out, with where it lies.
