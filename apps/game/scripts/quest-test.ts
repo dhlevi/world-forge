@@ -145,7 +145,9 @@ async function main(): Promise<void> {
   broken.beats.push({ id: 'lost', kind: 'hook', title: 'Lost', tasks: [], next: null });
   broken.roles.obstacle.onMissing = 'abort';
   broken.beats[3].tasks[0].type = 'rescue';
+  broken.beats[0].tasks.push({ type: 'defeat', role: 'obstacle', nearM: 500, label: 'x' } as never);
   const faults = checkTemplates([broken]);
+  ok(faults.some((f) => /a distance for kills, but no place to measure it from/.test(f)), 'a distance for kills with no place is caught');
   ok(faults.some((f) => /unknown task type "explor"/.test(f)) && faults.some((f) => /"nowhere" that does not exist/.test(f)) && faults.some((f) => /beat lost cannot be reached/.test(f)) && faults.some((f) => /lost: the quest ends here, but it is not an aftermath/.test(f)) && faults.some((f) => /optional, so it must be skipped/.test(f)) && faults.some((f) => /"rescue" is not checked by the engine yet/.test(f)), `a broken template is caught (${faults.length} faults)`);
 
   // Every type the templates may use has a check, and every check is for a type they may use.
@@ -404,6 +406,15 @@ async function main(): Promise<void> {
   ok(left.fox !== undefined && left.rats > atStart - 1 - 4, `left alone, there are more of them, and they draw a fox (${left.rats} rats)`);
   const fox = make('job_fox', place('granary'));
   ok(/drawn a fox/.test(fox.text), `then the fox is a job of its own: ${fox.text}`);
+  // A anyBounty counts its beasts wherever they are killed; a contract only near the beast's lair.
+  const anyBounty = make('job_bounty', place('inn'));
+  Q.take(anyBounty);
+  const bt = Q.current(anyBounty)!.tasks[0];
+  Q.onKill(anyBounty.roles.prey!.species!, s.game.px + 20000, s.game.py);
+  ok(bt.got === 1 && !bt.near, 'a bounty counts its beasts killed anywhere');
+  Q.list.splice(Q.list.indexOf(anyBounty), 1);
+  const nightT = TEMPLATE_BY_ID.get('contract_night')!.beats[0].tasks[0], lairT = TEMPLATE_BY_ID.get('contract_lair')!.beats.flatMap((b) => b.tasks).find((k) => k.type === 'defeat')!;
+  ok(nightT.near === 'giver' && (nightT.nearM ?? 0) >= 1000 && lairT.near === 'ruin', 'a contract counts only the beast killed near where it was seen');
   s.hereSite = keepSite;
   Q.list.splice(Q.list.indexOf(rats), 1);
   s.game.time = t0;
@@ -433,6 +444,8 @@ async function main(): Promise<void> {
   const hunt = Q.current(con!)!.tasks[0];
   ok(hunt.type === 'defeat' && !!hunt.lair, 'then the hunt, where it lairs');
   here(hunt.lair!);
+  // (Where kills count is the lair too, brought here with it.)
+  if (hunt.near) here(hunt.near);
   tick();
   const lurking = [...s.fauna.all()].filter((a) => a.g.id === `quest:${con!.id}:${hunt.id}`);
   ok(lurking.length >= 1 && lurking.every((a) => a.s.id === 'ghoul'), `come near its lair, the wanderer finds it there (${lurking.length} ${lurking[0]?.s.plural})`);

@@ -82,8 +82,14 @@ export interface TaskSpec {
   /** Defeat: the beast waits at this role's place (a contract's lair; game/quests/contract.ts), there only by night if `byNight`. */
   waitsAt?: string;
   byNight?: boolean;
-  /** Defeat: only kills at this role's place count (within a few hundred metres of it; 'place': the vermin's, game/pests.ts). */
+  /**
+   * Defeat: where the kills must be made to count. With no `near`, anywhere (a bounty on wolves
+   * taking from the flocks: any wolf will do). With it, only within `nearM` metres (300 if not
+   * given) of that role's place: 'place' the vermin's (game/pests.ts), 'giver' the giver's, or a
+   * lair's role.
+   */
   near?: string;
+  nearM?: number;
   /** Defeat, Lift or Retrieve at a place: the role whose place it is (game/quests/places.ts). */
   at?: string;
   /** Retrieve: the thing put in that place to be found and brought back (an item id, and its name). */
@@ -640,7 +646,7 @@ const CONTRACTS: Template[] = [
     posts: '^(inn|tavern|barracks|command|townhall|guildhall|watchhouse|order:knights|order:hunters|order:mercenaries)$', asks: 'reeve|bailiff|headman|elder|steward|alderman|sergeant|watchman',
     beats: [
       { id: 'signs', kind: 'investigate', title: 'The signs', tasks: [{ type: 'investigate', role: 'ruin', label: 'Read the signs of the {beast} about {ruin}', leads: 'role', clue: { skills: ['tracking', 'survival'], dc: 35, need: 1, said: '{beastSigns}: the work of a {beast}. {BeastLore}' } }], next: 'hunt' },
-      { id: 'hunt', kind: 'confrontation', title: 'The hunt', tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'ruin', label: 'The {beast} of {ruin} killed', count: 1 }], next: 'claim' },
+      { id: 'hunt', kind: 'confrontation', title: 'The hunt', tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'ruin', near: 'ruin', nearM: 2000, label: 'The {beast} of {ruin} killed', count: 1 }], next: 'claim' },
       { id: 'claim', kind: 'aftermath', title: 'The bounty', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the bounty from {giver}' }], next: null },
     ],
   },
@@ -650,7 +656,7 @@ const CONTRACTS: Template[] = [
     roles: { giver: GIVER, beast: { source: 'regionMonster', onMissing: 'abort', onInvalidated: 'ignore' } },
     posts: '^(inn|tavern|temple|shrine|townhall|watchhouse|barracks)$', asks: 'farmer|shepherd|herder|swineherd|cottar|reeve|headman|elder|priest',
     beats: [
-      { id: 'watch', kind: 'confrontation', title: 'The night watch', tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'giver', byNight: true, label: 'The {beast} killed when it comes by night', count: 1 }], next: 'claim' },
+      { id: 'watch', kind: 'confrontation', title: 'The night watch', tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'giver', byNight: true, near: 'giver', nearM: 3000, label: 'The {beast} killed when it comes by night', count: 1 }], next: 'claim' },
       { id: 'claim', kind: 'aftermath', title: 'The bounty', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the bounty from {giver}' }], next: null },
     ],
   },
@@ -660,7 +666,7 @@ const CONTRACTS: Template[] = [
     roles: { giver: GIVER, beast: { source: 'belowMonster', below: 'sewer', onMissing: 'abort', onInvalidated: 'ignore' } },
     posts: '^(townhall|guildhall|watchhouse|barracks|command|inn|tavern)$', asks: 'alderman|steward|bailiff|sergeant|watchman|constable|tanner|dyer|reeve',
     beats: [
-      { id: 'down', kind: 'confrontation', title: 'Below', tasks: [{ type: 'defeat', role: 'beast', label: '{n} {beasts} killed in the sewers', count: 'n' }], next: 'claim' },
+      { id: 'down', kind: 'confrontation', title: 'Below', tasks: [{ type: 'defeat', role: 'beast', near: 'giver', nearM: 3000, label: '{n} {beasts} killed in the sewers', count: 'n' }], next: 'claim' },
       { id: 'claim', kind: 'aftermath', title: 'The bounty', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the bounty from {giver}' }], next: null },
     ],
   },
@@ -774,7 +780,7 @@ const PLAGUE_JOBS: Template[] = [
     baseLevel: 'job', preconditions: ['town.plague'], roles: { giver: GIVER, prey: { source: 'fixedSpecies', species: 'rat', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 5,
     reward: { base: 4, perPrey: true, regard: 10 }, posts: '^(moot|moot hall|guildhall|barracks|command|granary|warehouse)$', asks: 'reeve|alderman|bailiff|steward|sergeant|watch|miller|baker',
     beats: [
-      { id: 'hunt', kind: 'confrontation', title: 'The rats', tasks: [{ type: 'defeat', role: 'prey', waitsAt: 'giver', near: 'giver', label: '{preyN} killed in {town}', count: 'prey' }], next: 'claim' },
+      { id: 'hunt', kind: 'confrontation', title: 'The rats', tasks: [{ type: 'defeat', role: 'prey', waitsAt: 'giver', near: 'giver', nearM: 1500, label: '{preyN} killed in {town}', count: 'prey' }], next: 'claim' },
       { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the rats are dealt with' }], next: null },
     ],
   },
@@ -838,6 +844,12 @@ export function checkTemplates(list: readonly Template[] = TEMPLATES): string[] 
         role(`beat ${b.id}`, k.role);
         role(`beat ${b.id}`, k.deliverTo);
         role(`beat ${b.id}`, k.when);
+        // Where kills count: a role's place (or the vermin's, for a vermin job), only on a defeat.
+        if (k.near === 'place') {
+          if (!t.pests) at(`beat ${b.id}: kills near "place", but it is not a vermin job`);
+        } else role(`beat ${b.id}`, k.near);
+        if ((k.near || k.nearM !== undefined) && k.type !== 'defeat') at(`beat ${b.id}: only a defeat counts kills near a place`);
+        if (k.nearM !== undefined && !k.near) at(`beat ${b.id}: a distance for kills, but no place to measure it from`);
         if (k.role && t.roles[k.role]?.optional && !k.when && !k.optional && !(b.needs ?? []).includes(k.role)) at(`beat ${b.id}: a task on the optional role ${k.role} must be optional, or made only when it is filled`);
         if (k.pivot && !BUILT_TYPES.has(k.pivot.type)) at(`beat ${b.id}: pivots to "${k.pivot.type}", which is not checked yet`);
         if (k.options && k.type !== 'talk') at(`beat ${b.id}: only a talk has options`);

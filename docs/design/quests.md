@@ -858,9 +858,13 @@ wanderer stands, and a task marked `lifts` lifts the curse on its land when done
   fortnight, they draw a fox by night, which takes some of them, and the job_fox to be rid of it.
   Cleared, a place is free of them for three weeks. (The economy will decide more of this later:
   the stores lost, what the town pays; and livestock drawing wolves.)
-- **Kills where they are wanted:** a defeat task may name a place (`near`); only kills within some
-  three hundred metres of it count (a town's rats are not another's; the plague's rats within a
-  mile and a half of the giver).
+- **Kills where they are wanted:** each defeat task says where its kills count. With no place
+  named, anywhere: a bounty on the wolves taking from the flocks takes any wolf, wherever and
+  whenever. With a place (`near`: a role, or the vermin's place) only within so many metres of it
+  (`nearM`, 300 if not given): the rats at the stores within 300 m (a town's rats are not
+  another's), the plague's rats within 1.5 km of the giver, a contract's beast within 2 km of the
+  ruin where it was seen, and what comes by night or lurks in the sewers within 3 km of the giver.
+  The load-time check catches a distance with no place to measure it from.
 - **Word home** (from play: "Check in at home" was pointless when the game begins at home): the
   obligation to send word to the family is owed only when the family lives in another town. The
   start "Word from home" is now "{parent} is ill" (tpl_family_ill): the bedside, where the physician

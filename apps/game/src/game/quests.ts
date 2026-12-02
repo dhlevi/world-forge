@@ -535,7 +535,7 @@ export class Quests implements QuestEngine {
       const lair = k.waitsAt ? q.roles[k.waitsAt] : null;
       if (lair?.lon !== undefined && lair.lat !== undefined) out.lair = { lon: lair.lon, lat: lair.lat };
       const near = k.near ? q.roles[k.near] : null;
-      if (near?.lon !== undefined && near.lat !== undefined) out.near = { lon: near.lon, lat: near.lat, m: k.near === 'place' ? 300 : 1500 };
+      if (near?.lon !== undefined && near.lat !== undefined) out.near = { lon: near.lon, lat: near.lat, m: k.nearM ?? 300 };
       if (k.byNight) out.byNight = true;
     }
     if (k.options) {
