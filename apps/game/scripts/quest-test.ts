@@ -476,6 +476,16 @@ async function main(): Promise<void> {
   const w2 = written(notice, ci, skills), w3 = (langs[String(ci)].read = 50, written(notice, ci, skills));
   ok(w2.reading === 'some' && w2.understood > 0 && w3.understood > w2.understood && w2.read !== notice, `one who reads it understands some words in English, more as they read better (${Math.round(w2.understood * 100)} then ${Math.round(w3.understood * 100)} in 100): "${w2.read?.slice(0, 60)}..."`);
   langs[String(ci)].read = 75;
+  // The English is the notice's own, in its own order: the words not understood left in the language.
+  const ownWords = notice.split(/[^\p{L}'\u2019]+/u).filter(Boolean);
+  const kept = (w3.read ?? '').split(/[^\p{L}'\u2019]+/u).filter((x) => ownWords.includes(x));
+  let at = 0;
+  const inOrder = kept.every((x) => (at = ownWords.indexOf(x, at)) >= 0 && ++at > 0);
+  ok(inOrder && kept.length >= ownWords.length * 0.4 && !/\b(PL|PST|SG)\b/.test(w3.read ?? ''), `what is read is the notice itself, in its order, not word senses one by one: "${w3.read}"`);
+  let nearly = 50;
+  while (nearly < 60 && (langs[String(ci)].read = nearly, written(notice, ci, skills)).understood < 0.85) nearly++;
+  const wn = written(notice, ci, skills);
+  ok(wn.understood < 0.85 || wn.read === notice, `following nine words in ten or more, it is read as written (at ${nearly}: ${Math.round(wn.understood * 100)} in 100)`);
   ok(written(notice, ci, skills).read === notice, 'one who reads it well reads it all');
   // A board on the ground beside the wanderer, in the town (its plan from the worker).
   const bx = s.game.px + 1, by = s.game.py;

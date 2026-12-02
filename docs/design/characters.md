@@ -450,7 +450,9 @@ is read. Anyone can look at a board.
 - **10 to 24:** the letters sounded out, as the language spells its words. Words known from
   speaking it are understood in English among them.
 - **25 to 59:** read, with the words understood in English among the rest, more of them as reading
-  (or speaking) improves.
+  (or speaking) improves. The English is the text as it was written, in its own order, with each word
+  not understood left as the language has it (not the words' senses taken one by one, which read
+  oddly: from play, 2 December 2026). One who follows nine words in ten or more reads it as written.
 - **60 and over:** read in full.
 
 A notice is taken up once it is read, or once it is sounded out by one who follows six words in ten

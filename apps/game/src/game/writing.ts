@@ -7,7 +7,10 @@
  * - **10 to 24:** the letters sounded out: the words as the language spells them, and of those the
  *   wanderer knows from speaking it, what they mean.
  * - **25 to 59:** read, the words they understand in English among the rest in the language, more
- *   of them as they come to read it better (or speak it better).
+ *   of them as they come to read it better (or speak it better). The English is the text as it was
+ *   written, in its own order, not the words' senses taken one by one (from play, 2 December 2026:
+ *   "have fox been taking from..."); and one who follows nearly all of it (nine words in ten) reads
+ *   it all.
  * - **60 and over:** read in full.
  *
  * Reading teaches a little.
@@ -21,6 +24,8 @@ import type { Token } from '@worldforge/core/lang/language';
 
 /** Reading well enough to read it all, to read it (understanding some), and to sound out its letters. */
 export const READ_FLUENT = 60, READ_SOME = 25, READ_LETTERS = 10;
+/** Following so much of a text (its share of words understood), it is read in full. */
+export const NEARLY_ALL = 0.85;
 
 export interface Written {
   /** The language's name ("Varskish"), or null if it has none (then it is read as plain words). */
@@ -57,7 +62,10 @@ export function written(text: string, culture: number | null | undefined, sk: Sk
   // Sounded out (letters): the words known from speech; read (some): those, or those come to by reading.
   const known = reading === 'letters' ? lang?.speak ?? 0 : Math.max(level, lang?.speak ?? 0);
   const mixed = mixedWords(tokens, c, known);
-  return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read: mixed.text, understood: mixed.share };
+  if (reading === 'letters') return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read: mixed.text, understood: mixed.share };
+  // Read: nearly all of it followed, the text itself; else the text with the words not understood left as written.
+  const read = mixed.share >= NEARLY_ALL ? text : sourceMixed(text, tokens, c, known);
+  return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read, understood: mixed.share };
 }
 
 /**
@@ -89,11 +97,54 @@ export function mixedWords(tokens: Token[], culture: number, known: number): { t
     words++;
     const sense = t.gloss.split(/[-.]/)[0].replace(/_/g, ' ');
     const grammar = /^[^a-z]*[A-Z][^a-z]*$/.test(sense);
-    const knows = !grammar && (known >= 95 || hashString(`${culture}#${sense}`) % 100 < known * 1.4);
+    const knows = !grammar && knowsSense(culture, sense, known);
     if (knows) got++;
     out.push(knows ? { ...t, form: sense } : t);
   }
   return { text: joinTokens(out), share: words ? got / words : 0 };
+}
+
+/** Whether a word's sense is understood at a level of knowing the language (the same words each time). */
+const knowsSense = (culture: number, sense: string, known: number) => known >= 95 || hashString(`${culture}#${sense}`) % 100 < known * 1.4;
+
+/** The forms an English word may take in a gloss (its stem): "wants" "want", "taking" "take", "foxes" "fox". */
+function stems(word: string): string[] {
+  const w = word.toLowerCase().replace(/['\u2019]s$/, '');
+  const out = new Set([w]);
+  if (w.endsWith('ies')) out.add(`${w.slice(0, -3)}y`);
+  if (w.endsWith('es')) out.add(w.slice(0, -2));
+  if (w.endsWith('s')) out.add(w.slice(0, -1));
+  if (w.endsWith('ied')) out.add(`${w.slice(0, -3)}y`);
+  if (w.endsWith('ed')) {
+    out.add(w.slice(0, -2));
+    out.add(w.slice(0, -1));
+  }
+  if (w.endsWith('ing')) {
+    out.add(w.slice(0, -3));
+    out.add(`${w.slice(0, -3)}e`);
+  }
+  return [...out];
+}
+
+/**
+ * A text as one who reads some of its language makes it out: the text as written, in English, with
+ * each word whose sense they do not understand left as the language has it. Words the translation
+ * leaves out (an article, a name) are kept as they are.
+ */
+export function sourceMixed(text: string, tokens: Token[], culture: number, known: number): string {
+  const form = new Map<string, string>();
+  const understood = new Set<string>();
+  for (const t of tokens) {
+    if (t.punct || !t.gloss) continue;
+    const sense = t.gloss.split(/[-.]/)[0].replace(/_/g, ' ').toLowerCase();
+    if (/^[^a-z]*$/.test(sense)) continue;
+    if (knowsSense(culture, t.gloss.split(/[-.]/)[0].replace(/_/g, ' '), known)) understood.add(sense);
+    else if (!form.has(sense)) form.set(sense, t.form);
+  }
+  return text.replace(/[\p{L}'\u2019]+/gu, (word) => {
+    const hit = stems(word).find((x) => form.has(x) && !understood.has(x));
+    return hit ? form.get(hit)! : word;
+  });
 }
 
 /** Reading a thing in a language teaches a little more of it (as hearing it does for speech). */
