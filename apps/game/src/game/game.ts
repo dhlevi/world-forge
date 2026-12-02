@@ -233,6 +233,11 @@ export class Game {
   onScratch: () => void = () => {};
   /** Called after going up or down stairs or a ladder (a stumble, for the lame and the laden). */
   onClimbed: (up: boolean) => void = () => {};
+  /**
+   * A way up or down that leads to no level of the map: a way into the deep (game/deep.ts), or
+   * nowhere (`nowhere` says so).
+   */
+  onNowhere: (x: number, y: number, nowhere: string) => void = (_x, _y, nowhere) => this.say(nowhere);
   /** The puddle, ice or mud on a tile out of doors (the session, game/wet.ts), and stepping onto it (`running`: in a run). */
   wetAt: (x: number, y: number) => Wet | null = () => null;
   onFooting: (w: Wet, running: boolean) => void = () => {};
@@ -680,7 +685,10 @@ export class Game {
       if (o && back.has(o.name)) to = z;
     }
     if (to === undefined) {
-      this.say(this.map.loaded(x, y) ? `${cap(WAY_WORDS[def.name] ?? 'the way')} lead${WAY_WORDS[def.name]?.endsWith('s') ? '' : 's'} nowhere yet.` : 'The way there is still taking shape.');
+      const nowhere = `${cap(WAY_WORDS[def.name] ?? 'the way')} lead${WAY_WORDS[def.name]?.endsWith('s') ? '' : 's'} nowhere yet.`;
+      // A way into the deep leads to its travel map (game/deep.ts), which the session finds.
+      if (this.map.loaded(x, y)) this.onNowhere(x, y, nowhere);
+      else this.say('The way there is still taking shape.');
       return false;
     }
     this.setFloor(to);

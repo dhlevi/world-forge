@@ -107,6 +107,8 @@ export interface QTask {
   /** Defeat at a place (a contract): where the beast waits, and when it was put there (game/quests/contract.ts). */
   lair?: { lon: number; lat: number };
   placedAt?: number;
+  /** Defeat: only kills within `m` metres of this place count (a town's rats are not another's). */
+  near?: { lon: number; lat: number; m: number };
   byNight?: boolean;
   /**
    * A place below or about (game/sites.ts, its id): Defeat there, to clear it of all that lives

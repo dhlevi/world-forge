@@ -15,6 +15,7 @@ import { generateWorld } from '@worldforge/core/gen/world';
 import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
+import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
 import { History, type Tie } from '../src/actors/components/history';
 import { startHooks, tieKey } from '../src/actors/creation/hooks';
@@ -254,9 +255,27 @@ async function main(): Promise<void> {
   kinTalk.ask(kinTalk.options().find((o) => o.id.startsWith(`q:${lostQ.id}`))!.id);
   ok(lostQ.state === 'done' && lostQ.parts.some((p) => p.beat === 'grief'), `asking ${lostQ.roles.kin!.given}, the wanderer learns Gudrun is dead (${lostQ.parts.map((p) => p.title).join(', ')})`);
 
+  // An ill father (the start "Orm Haldsson is ill"; from play, 2 December 2026: word home was
+  // pointless when home is where one begins): his bedside, then herbs for him.
+  const sIll = await begin('family', LIFE.filter((t) => !(t.kind === 'parent' && t.alive === false)));
+  const ill = sIll.quests.list[0];
+  ok(ill?.template === 'tpl_family_ill' && ill.featured === true && /Orm Haldsson has fallen ill/.test(ill.text), `a father ill, first: ${ill?.text}`);
+  const kinOf = (q: typeof ill) => byGiven(sIll, q.roles.kin!.given!);
+  const bed = new Conversation(sIll, kinOf(ill));
+  bed.begin(1);
+  bed.ask(bed.options().find((o) => o.id.startsWith(`q:${ill.id}`))!.id);
+  ok(sIll.quests.current(ill)?.beat === 'herbs', `at the bedside, the physician wants herbs: ${sIll.quests.current(ill)?.tasks[0].label}`);
+  sIll.player!.get(Inventory)!.stow(makeItem('herbs', { qty: 3 }));
+  const give = new Conversation(sIll, kinOf(ill));
+  give.begin(1);
+  const opt = give.options().find((o) => o.id.startsWith(`q:${ill.id}`));
+  if (opt) give.ask(opt.id);
+  ok(ill.state === 'done', `the herbs brought, he is on the mend (${ill.parts.map((p) => p.title).join(', ')})`);
+
   // ---- A quiet start, and a clean slate ----
   const s3 = await begin('quiet');
   ok(s3.quests.list.length >= 2 && !s3.quests.list.some((q) => q.featured), `a quiet start: the obligations, and no first quest (${s3.quests.list.length})`);
+  ok(!s3.quests.list.some((q) => q.template === 'tpl_family_visit'), 'at home, there is no word home owed to the family');
   const s4 = await begin('clean');
   ok(s4.quests.list.length === 0 && s4.people.opinions.knows(tieKey(LIFE[0])), 'a clean slate: nothing pressing, but the people of the life are known');
 

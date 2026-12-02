@@ -10,6 +10,7 @@ import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import type { AnimalGroup, Spot } from '../../worker/protocol';
 import type { QuestEngine } from './engine';
+import type { PlaySession } from '../session';
 import { metres } from './geo';
 import type { QTask, Quest } from './model';
 
@@ -32,24 +33,35 @@ export function lurk(e: QuestEngine, q: Quest, k: QTask, here: { lon: number; la
   if (!sp) return;
   // One that comes by night comes only then (to a town, it does not lie up there by day).
   if (k.byNight && s.senses.presence().light >= 0.35) return;
-  const [mx, my] = s.travel.frame.fromLL(k.lair.lon, k.lair.lat);
+  if (!placeBeasts(s, id, sp.id, k.lair, Math.max(1, Math.min(k.count ?? 1, sp.group[1])))) return;
+  k.placedAt = g.time;
+}
+
+/**
+ * Puts a group of beasts of a kind on open ground within some eight tiles of a place (lon/lat), out
+ * of the wanderer's reach, `want` of them close together, as one group pinned on the map (it stays
+ * near the place). False if the place is not on the map yet, or there is no room.
+ */
+export function placeBeasts(s: PlaySession, id: string, species: string, at: { lon: number; lat: number }, want: number): boolean {
+  const g = s.game, sp = SPECIES_BY_ID.get(species);
+  if (!sp) return false;
+  const [mx, my] = s.travel.frame.fromLL(at.lon, at.lat);
   const cx = Math.floor(mx / TILE_M), cy = Math.floor(-my / TILE_M);
-  if (!g.map.loaded(cx, cy)) return;
+  if (!g.map.loaded(cx, cy)) return false;
   const open = (x: number, y: number) => g.map.loaded(x, y) && g.map.passableAt(x, y, null) && !GROUND_TILES[g.map.groundAt(x, y, null)]?.water && !s.fauna.at(x, y) && !(x === g.px && y === g.py);
   const r = () => g.dice.random();
-  let at: Spot | null = null;
-  for (let i = 0; i < 80 && !at; i++) {
+  let spot: Spot | null = null;
+  for (let i = 0; i < 80 && !spot; i++) {
     const x = cx + Math.round((r() - 0.5) * 16), y = cy + Math.round((r() - 0.5) * 16);
-    if (open(x, y) && Math.max(Math.abs(x - g.px), Math.abs(y - g.py)) > 6) at = { x, y, z: null };
+    if (open(x, y) && Math.max(Math.abs(x - g.px), Math.abs(y - g.py)) > 6) spot = { x, y, z: null };
   }
-  if (!at) return;
-  const want = Math.max(1, Math.min(k.count ?? 1, sp.group[1]));
-  const members: Spot[] = [at];
+  if (!spot) return false;
+  const members: Spot[] = [spot];
   for (let i = 0; i < 40 && members.length < want; i++) {
-    const x = at.x + Math.round((r() - 0.5) * 4), y = at.y + Math.round((r() - 0.5) * 4);
+    const x = spot.x + Math.round((r() - 0.5) * 4), y = spot.y + Math.round((r() - 0.5) * 4);
     if (open(x, y) && !members.some((m) => m.x === x && m.y === y)) members.push({ x, y, z: null });
   }
-  const gr: AnimalGroup = { id, species: sp.id, members, home: { x: at.x, y: at.y, r: HOME_R }, water: null };
+  const gr: AnimalGroup = { id, species: sp.id, members, home: { x: spot.x, y: spot.y, r: HOME_R }, water: null };
   s.fauna.pin(gr, g);
-  k.placedAt = g.time;
+  return true;
 }

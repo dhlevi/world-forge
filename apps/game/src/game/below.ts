@@ -10,8 +10,6 @@
  *   near, in the chest, urn or tomb of the room if it has one, else on its floor; once a game. Now
  *   and then it is hidden in a cache instead (game/hidden.ts), and a key in it opens the place's
  *   locks (game/locks.ts).
- * - **The Underworld:** coming down into a cavern of the deep (a deep cave's last stair) for the
- *   first time is a long descent: hours pass, and the cavern is named.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
@@ -24,7 +22,7 @@ import { background } from '../app/errors';
 import type { PlaceRoom } from '../worker/protocol';
 import type { PlaySession } from './session';
 
-/** What is kept in the save: the places told, stocked, and the caverns come down into. */
+/** What is kept in the save: the places told and stocked (`arrived`, kept for older saves, is no longer used). */
 export interface BelowData {
   told: string[];
   stocked: string[];
@@ -33,8 +31,6 @@ export interface BelowData {
 
 /** Within this many tiles of a numbered place, its treasure is laid. */
 const STOCK_NEAR = 40;
-/** Hours the stair down to the Underworld takes. */
-const DESCENT_H = 3;
 
 const roomKey = (r: PlaceRoom) => `${r.place}#${r.z ?? 'g'}#${r.n}`;
 
@@ -67,7 +63,6 @@ export class Below {
         seen.add(r.place);
         Object.assign(this.s.sites.visit(r.place, g.time), { title: r.title, kind: r.kind, x: r.x, y: r.y, ...(r.cursed ? { cursed: true } : {}) });
       }
-      this.arrive(r);
       const k = roomKey(r);
       const d = Math.max(Math.abs(r.x + r.w / 2 - g.px), Math.abs(r.y + r.h / 2 - g.py));
       if (!this.stocked.has(k) && d <= STOCK_NEAR && g.map.loaded(r.x, r.y)) this.stock(r, k);
@@ -100,15 +95,6 @@ export class Below {
       }
     }
     return best;
-  }
-
-  /** The first time down into a cavern of the Underworld: the long stair, and its name. */
-  private arrive(r: PlaceRoom): void {
-    if (r.kind !== 'deep' || this.arrived.has(r.place)) return;
-    this.arrived.add(r.place);
-    const g = this.s.game;
-    g.time += DESCENT_H * 3600;
-    g.say(`The stair goes down and down, for hours, through the dark and the cold, past where any miner ever cut. At last the walls fall away: you have come into ${r.title}, a cavern of the Underworld.`);
   }
 
   /** Lays a numbered place's treasure: in its chest, urn or tomb if it has one, else on a free tile of its floor. */

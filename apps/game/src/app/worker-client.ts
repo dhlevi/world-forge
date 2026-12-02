@@ -8,7 +8,7 @@ import type { RouteOptions } from '@worldforge/core/local/travel';
 import type { PlaceClimate } from '../game/calendar';
 import type { MessageDispatcher } from '../engine/messages';
 import type { WorldSettings } from '@worldforge/core/settings';
-import type { TownNode, AnimalGroup, LoreDoc, LoreKind, PlaceRoom, Catalogue, ChunkData, FromWorker, Gate, LocalSite, PersonName, PlacedPerson, PlanImage, RouteStep, SiteInfo, StartSite, TieFolk, TiePlaced, ToWorker, TravelArea, ViewLayer, WorldSummary } from '../worker/protocol';
+import type { TownNode, AnimalGroup, DeepAtlas, DeepWayHit, LoreDoc, LoreKind, PlaceRoom, Catalogue, ChunkData, FromWorker, Gate, LocalSite, PersonName, PlacedPerson, PlanImage, RouteStep, SiteInfo, StartSite, TieFolk, TiePlaced, ToWorker, TravelArea, ViewLayer, WorldSummary } from '../worker/protocol';
 
 /** How long a request may take before it is given up (ms): long enough for a city's illustrated plan. */
 export const ASK_TIMEOUT_MS = 120_000;
@@ -121,6 +121,15 @@ export class WorkerClient {
   /** The numbered places of the caves, dungeons, groves and caverns about a tile, on a level (worker/fauna.ts). */
   requestRooms = (x: number, y: number, z: number | null): Promise<PlaceRoom[]> =>
     this.ask((id) => ({ type: 'rooms', id, x, y, z }), (m) => (m.type === 'rooms' ? m.rooms : []));
+
+  /** The Underworld as the travel map of the deep shows it (worker/deep.ts). */
+  deepAtlas = (): Promise<DeepAtlas | null> => this.ask((id) => ({ type: 'deepAtlas', id }), (m) => (m.type === 'deepAtlas' ? m.atlas : null));
+
+  /** The way into the deep at a tile, if any. */
+  deepWay = (x: number, y: number, z: number | null): Promise<DeepWayHit | null> => this.ask((id) => ({ type: 'deepWay', id, x, y, z }), (m) => (m.type === 'deepWay' ? m.way : null));
+
+  /** Where one coming to a place of the deep is set down. */
+  deepLanding = (place: string): Promise<{ x: number; y: number; z: number | null } | null> => this.ask((id) => ({ type: 'deepLanding', id, place }), (m) => (m.type === 'deepLanding' ? m.at : null));
 
   requestArea = (box: Box, fine: boolean): Promise<TravelArea> =>
     this.ask((id) => ({ type: 'area', id, ...box, fine }), (m) => (m.type === 'area' ? m.area : { roads: [], places: [] }));

@@ -1,0 +1,207 @@
+/**
+ * The Underworld on the local map (docs/design/underworld.md, U2): every cavern of the deep laid
+ * out under its own place, the tunnels' stopping places, and the ways in from the surface.
+ *
+ * - **Depth.** The upper deep lies at one level everywhere (`DEEP_Z[0]`), the lower deep far below
+ *   it (`DEEP_Z[1]`); a tunnel from the surface climbs from the upper deep toward the land, and a
+ *   great shaft falls from the upper deep to the lower.
+ * - **A cavern** is its heart (lairs/deep.ts) laid with its middle on the cavern's place, with its
+ *   glowing fungus, its numbered places, and its shafts as ways of the deep (up to the surface or
+ *   the upper deep, down to the lower).
+ * - **A tunnel** has a stopping place every eight kilometres or so: a stretch of passage (dressed
+ *   stone on a deep road, rough rock in a natural tunnel) where one stopping on the way is set down.
+ * - **Sinkholes and lava tubes** open on the surface as a mouth, a way of the deep.
+ *
+ * Pure and deterministic, as local/under.ts.
+ */
+import type { DeepTunnel, Underworld } from '../gen/underworld';
+import { deepSite } from '../lairs/deep-site';
+import { lairMap } from '../lairs/lair';
+import type { LairMap } from '../lairs/base';
+import { hashString, mulberry32 } from '../gen/rng';
+import { G, O } from './tiles';
+import { type DeepWayTile, type Raster, type UnderPlan, caveRaster, glowDeep, place } from './under';
+import { DMath } from '../dmath';
+
+/** The levels of the upper and the lower deep. */
+export const DEEP_Z: readonly [number, number] = [-120, -320];
+/** The level of a tunnel's end at a way in from the surface. */
+const ENTRY_Z = -30;
+/** Kilometres between a tunnel's stopping places (about). */
+export const STOP_KM = 8;
+const TILE = 1.5;
+
+/** How many stretches a tunnel is cut into by its stopping places (its stops are 1 to n - 1). */
+export function tunnelParts(t: DeepTunnel): number {
+  return Math.max(1, Math.round(t.km / STOP_KM));
+}
+
+/** The level a tunnel runs at, a share `f` of the way from its first end (`a`) to its other. */
+export function deepLevel(u: Underworld, t: DeepTunnel, f: number): number {
+  if (t.b < 0) return Math.round(DEEP_Z[0] + (ENTRY_Z - DEEP_Z[0]) * f);
+  if (t.tier === 2) {
+    const za = DEEP_Z[u.nodes[t.a].tier], zb = DEEP_Z[u.nodes[t.b].tier];
+    return Math.round(za + (zb - za) * f);
+  }
+  return DEEP_Z[t.tier];
+}
+
+/** The point a share `f` of the way along a tunnel (from `a`), and its heading there (east and north, a unit). */
+export function alongTunnel(t: DeepTunnel, f: number): { lon: number; lat: number; dir: [number, number] } {
+  const pts = t.pts, k = Math.max(0.1, DMath.cos((pts[0][1] * Math.PI) / 180));
+  const seg: number[] = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = DMath.hypot2((pts[i][0] - pts[i - 1][0]) * k, pts[i][1] - pts[i - 1][1]);
+    seg.push(d);
+    total += d;
+  }
+  let want = Math.max(0, Math.min(1, f)) * total;
+  for (let i = 1; i < pts.length; i++) {
+    const d = seg[i - 1];
+    if (want <= d || i === pts.length - 1) {
+      const q = d > 0 ? Math.min(1, want / d) : 0;
+      const ex = (pts[i][0] - pts[i - 1][0]) * k, ny = pts[i][1] - pts[i - 1][1], n = DMath.hypot2(ex, ny) || 1;
+      return { lon: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * q, lat: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * q, dir: [ex / n, ny / n] };
+    }
+    want -= d;
+  }
+  return { lon: pts[0][0], lat: pts[0][1], dir: [1, 0] };
+}
+
+/** A tunnel's name, or what it is and where it runs ("A deep road between X and Y"). */
+export function tunnelTitle(u: Underworld, t: DeepTunnel): string {
+  const nm = (i: number) => {
+    const n = u.nodes[i];
+    return n.city ? n.city.en : n.en;
+  };
+  const other = t.b >= 0 ? nm(t.b) : u.entrances[t.entrance ?? -1]?.en ?? 'the surface';
+  if (t.name) return `${t.en ?? t.name}, between ${nm(t.a)} and ${other}`;
+  const what = t.tier === 2 ? 'The great shaft' : t.road ? 'A deep road' : t.b < 0 ? 'A tunnel up' : 'A tunnel';
+  return `${what} between ${nm(t.a)} and ${other}`;
+}
+
+/** The open floor nearest a cavern map's middle (where one coming in by the deep's ways stands). */
+function heartOf(dm: LairMap): [number, number] {
+  let arr: [number, number] = [dm.W / 2, dm.H / 2];
+  for (let rr = 0; rr < Math.max(dm.W, dm.H) && !dm.open(arr); rr += 2) {
+    for (let a = 0; a < 16; a++) {
+      const p: [number, number] = [dm.W / 2 + DMath.cos((a / 16) * Math.PI * 2) * rr, dm.H / 2 + DMath.sin((a / 16) * Math.PI * 2) * rr];
+      if (dm.open(p)) {
+        arr = p;
+        break;
+      }
+    }
+  }
+  return arr;
+}
+
+/**
+ * A cavern of the deep laid out under its place (tile `at`): its heart's open floor on that tile,
+ * at the level of its tier; its shafts are ways of the deep.
+ */
+export function planDeep(u: Underworld, id: number, at: [number, number]): UnderPlan {
+  const site = deepSite(u, id), node = u.nodes[id];
+  const dm = lairMap(site);
+  const heart = heartOf(dm);
+  const title = site.en ?? site.name;
+  // Its tunnels' mouths are left open (the travel map of the deep goes on from anywhere in it).
+  const L: LairMap = { ...dm, gotos: [] };
+  const r = caveRaster(L, heart, [], title);
+  const [ai, aj] = [Math.floor(heart[0] / TILE), Math.floor(heart[1] / TILE)];
+  const z = DEEP_Z[node.tier];
+  const pl = place(r, ai, aj, at[0], at[1], z);
+  pl.kind = 'deep';
+  glowDeep(pl, site);
+  const ways: DeepWayTile[] = [];
+  for (const l of dm.links) {
+    const to = l.dir === 'up' ? site.deep?.up : site.deep?.down;
+    if (!to) continue;
+    const x = pl.x0 + Math.floor(l.p[0] / TILE) + 1, y = pl.y0 + Math.floor(l.p[1] / TILE) + 1;
+    if (to.node !== undefined) ways.push({ x, y, z, node: to.node, name: to.name });
+    else {
+      const e = u.entrances.findIndex((q) => q.node === id && q.lon === to.lon && q.lat === to.lat);
+      if (e >= 0) ways.push({ x, y, z, entrance: e, name: to.name });
+    }
+  }
+  return { id: site.id, kind: 'deep', levels: [pl], surface: [], roof: null, title, deepWays: ways, landing: { x: at[0], y: at[1], z } };
+}
+
+/** A tunnel's stopping place's id ("deept12s3": the third stop on the twelfth tunnel). */
+export const stopId = (t: number, k: number) => `deept${t}s${k}`;
+
+/**
+ * A stopping place on a tunnel (its `k`th of `tunnelParts`), laid at tile `at`: a stretch of the
+ * passage some hundred metres long along the tunnel's heading, closed at both ends (the way on is
+ * taken by the travel map), dressed stone on a deep road and rough rock in a natural tunnel.
+ */
+export function planDeepStop(u: Underworld, ti: number, k: number, at: [number, number]): UnderPlan {
+  const t = u.tunnels[ti], n = tunnelParts(t), f = k / n;
+  const { dir } = alongTunnel(t, f);
+  const rnd = mulberry32(hashString(`deepstop#${ti}#${k}`));
+  // Its heading on the tiles (y runs south).
+  const dx = dir[0], dy = -dir[1];
+  const len = 70, half = t.road ? 2.4 : 1.9;
+  const ph = rnd() * 6.3, amp = t.road ? 0 : 3 + 3 * rnd();
+  // The centre line: along the heading, swinging from side to side in a natural tunnel.
+  // (Through the tile one is set down on.)
+  const line: [number, number][] = [];
+  const swing = (s: number) => amp * DMath.sin(s / 11 + ph) + (t.road ? 0 : 1.2 * DMath.sin(s / 4.3 + ph * 2));
+  for (let s = -len / 2; s <= len / 2; s += 1) {
+    const off = swing(s) - swing(0);
+    line.push([s * dx - off * dy, s * dy + off * dx]);
+  }
+  const R = Math.ceil(len / 2 + amp + 6), w = 2 * R + 1, N = w * w;
+  const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1);
+  const floor = G(t.road ? 'floor_flags' : 'cave_floor'), wall = O(t.road ? 'wall_stone' : 'rock_wall');
+  const open = new Uint8Array(N);
+  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+    const x = i - R, y = j - R;
+    let best = Infinity;
+    for (const p of line) best = Math.min(best, (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y));
+    const wid = half + (t.road ? 0 : 0.6 * DMath.sin(x * 0.37 + y * 0.29 + ph));
+    if (best <= wid * wid) open[j * w + i] = 1;
+  }
+  for (let j = 1; j < w - 1; j++) for (let i = 1; i < w - 1; i++) {
+    const q = j * w + i;
+    if (open[q]) {
+      ground[q] = floor;
+      area[q] = 0;
+      continue;
+    }
+    let near = false;
+    for (let b = -1; b <= 1 && !near; b++) for (let a = -1; a <= 1 && !near; a++) if (open[(j + b) * w + i + a]) near = true;
+    if (near) {
+      ground[q] = floor;
+      object[q] = wall;
+      area[q] = 0;
+    }
+  }
+  // Loose stones, and now and then glowing fungus, in a natural tunnel; nothing in the middle.
+  if (!t.road) for (let q = 0; q < N; q++) {
+    if (!open[q] || Math.abs((q % w) - R) + Math.abs(Math.floor(q / w) - R) < 4) continue;
+    const x = rnd();
+    if (x < 0.03) object[q] = O('stones');
+    else if (x < 0.045 && t.tier !== 2) object[q] = O('glowcap');
+  }
+  const title = tunnelTitle(u, t);
+  const raster: Raster = { w, h: w, ground, object, area, areas: [title] };
+  const z = deepLevel(u, t, f);
+  // The raster's middle (square R - 1) on the tile.
+  const pl = place(raster, R - 1, R - 1, at[0], at[1], z);
+  pl.kind = 'deep';
+  return { id: stopId(ti, k), kind: 'deep', levels: [pl], surface: [], roof: null, title, landing: { x: at[0], y: at[1], z } };
+}
+
+/** A way in from the surface that is not a delve's (a sinkhole, a lava tube): its mouth at tile `at`, a way of the deep. */
+export function planDeepEntrance(u: Underworld, e: number, at: [number, number]): UnderPlan | null {
+  const x = u.entrances[e];
+  if (!x || x.kind === 'delve') return null;
+  const node = u.nodes[x.node];
+  const what = x.kind === 'vent' ? 'a lava tube into the deep' : 'a sinkhole into the deep';
+  return {
+    id: `deepe${e}`, kind: 'cave', levels: [], roof: null, title: x.en,
+    surface: [{ x: at[0], y: at[1], object: O('cave_mouth'), area: `${x.en}, ${what}` }],
+    deepWays: [{ x: at[0], y: at[1], z: null, entrance: e, name: node.city?.en ?? node.en }],
+  };
+}

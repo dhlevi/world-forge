@@ -69,8 +69,10 @@ export const TURN_CHECKS: Partial<Record<TaskType, TurnCheck>> = {
 };
 
 /** Defeat: a beast of the kind killed (or dead of wounds dealt) counts toward the task. */
-export function countKill(e: QuestEngine, q: Quest, k: QTask, species: string, name: string): void {
+export function countKill(e: QuestEngine, q: Quest, k: QTask, species: string, name: string, at?: { lon: number; lat: number }): void {
   if (k.type !== 'defeat' || k.done || !k.species?.includes(species)) return;
+  // Killed somewhere else: not the ones wanted (from play, 2 December 2026: rats in another town).
+  if (k.near && at && metres(at, k.near) > k.near.m) return;
   k.got = (k.got ?? 0) + 1;
   e.fact(q, { act: 'killed', what: name, n: k.got, of: k.count });
   if (k.got >= (k.count ?? 1)) {

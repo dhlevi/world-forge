@@ -16,8 +16,8 @@
  * - **Delves** are laid out whole: the gate halls behind the great gate, a great avenue running
  *   east from them with the districts along it, north and south, each joined to it by a tunnel at
  *   the same depth, and the deeps a level below the first forge district.
- * - The Underworld (the caverns deep caves lead down to) is not laid out yet: its ways down lead
- *   nowhere for now.
+ * - The Underworld (the caverns deep caves lead down to) is laid out by local/deep.ts: the ways
+ *   into it here (a deep cave's last stair, a delve's deep road) lead to its travel map.
  *
  * Pure and deterministic: a place is laid out from its site and the land's height alone, so every
  * chunk that holds a part of it agrees.
@@ -52,9 +52,6 @@ export interface PlacedLevel {
   /** What kind of place this level is, where it differs from its plan's (a cave's cavern of the Underworld: 'deep'). */
   kind?: string;
 }
-
-/** Levels between a deep cave's deepest and the cavern of the Underworld its last stair goes down to. */
-export const DEEP_BELOW = 10;
 
 /**
  * A numbered place of a level, on absolute tiles: its box, its name, and the key's notes on it
@@ -97,6 +94,24 @@ export interface UnderPlan {
   /** Its curse's kind (nature/curses.ts), and the land's index if it is the land's heart (site tags `curse:` and `heart:`). */
   curse?: string;
   heart?: number;
+  /**
+   * Its ways into the deep (docs/design/underworld.md, U2): stairs, shafts and mouths that lead to
+   * the travel map of the deep, not to a level of the plan. Where each leads: a cavern (`node`), or
+   * a way in from the surface (`entrance`, gen/underworld.ts).
+   */
+  deepWays?: DeepWayTile[];
+  /** A cavern's or a tunnel's: where one coming to it by the travel map of the deep is set down. */
+  landing?: { x: number; y: number; z: number };
+}
+
+/** A way into the deep on the local map: its tile and level (null: the surface), and where it leads. */
+export interface DeepWayTile {
+  x: number;
+  y: number;
+  z: number | null;
+  node?: number;
+  entrance?: number;
+  name: string;
 }
 
 /** A cursed site's curse and heart, from its tags (towns/manager.ts). */
@@ -149,7 +164,7 @@ const DOOR_TILE: Record<string, string> = { door: 'door', locked: 'door_locked',
 const lower = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
 /** A level of a dungeon on tiles (cells are tiles), with a tile of margin all round for its walls. */
-interface Raster {
+export interface Raster {
   w: number;
   h: number;
   ground: Uint8Array;
@@ -351,7 +366,7 @@ function rasterDLevel(L: DLevel, style: Style, title: string): Raster {
 }
 
 /** A raster set at a place: its square (cx, cy) on the tile (tx, ty), at level z. */
-function place(r: Raster, cx: number, cy: number, tx: number, ty: number, z: number): PlacedLevel {
+export function place(r: Raster, cx: number, cy: number, tx: number, ty: number, z: number): PlacedLevel {
   // The raster's square (cx, cy) is tile (cx + 1, cy + 1) of its box.
   const x0 = tx - cx - 1, y0 = ty - cy - 1;
   return { z, x0, y0, w: r.w, h: r.h, ground: r.ground, object: r.object, area: r.area, areas: r.areas, ...(r.rooms ? { rooms: r.rooms.map((q) => ({ ...q, x: x0 + q.x + 1, y: y0 + q.y + 1 })) } : {}) };
@@ -612,103 +627,131 @@ function planDelve(d: Dungeon, ent: [number, number], land: UnderLand, title: st
   out.levels.push(place(rGate, 0, 0, gx, gy, z0), ...rDs.map((r, k) => place(r, 0, 0, pos[k][0], pos[k][1], z0)), place(rAv, 0, 0, minX, minY, z0));
   if (deeps) {
     const fk = districts.findIndex((L) => L.links.some((l) => l.dir === 'down' && l.style !== 'passage'));
-    if (fk >= 0) out.levels.push(place(rasterDLevel(deeps, ROCK, title), 0, 0, pos[fk][0], pos[fk][1], z0 - 1));
+    if (fk >= 0) {
+      const dl = place(rasterDLevel(deeps, ROCK, title), 0, 0, pos[fk][0], pos[fk][1], z0 - 1);
+      out.levels.push(dl);
+      // The deep road down into the Underworld (docs/design/underworld.md, U2): a stair at the
+      // deeps' far end from the way down to them (the delve's way into the deep, `entrance` -1 until
+      // the chunk knows which it is).
+      const up = deeps.links.find((l) => l.dir === 'up');
+      const ux = up ? pos[fk][0] + Math.floor(up.x) + 1 : dl.x0, uy = up ? pos[fk][1] + Math.floor(up.y) + 1 : dl.y0;
+      let best = -1, bd = -1;
+      for (let j = 1; j < dl.h - 1; j++) for (let i = 1; i < dl.w - 1; i++) {
+        const q = j * dl.w + i;
+        if (!dl.ground[q] || dl.object[q] || GROUND_TILES[dl.ground[q]]?.water) continue;
+        const d = Math.abs(dl.x0 + i - ux) + Math.abs(dl.y0 + j - uy);
+        if (d > bd) {
+          bd = d;
+          best = q;
+        }
+      }
+      if (best >= 0) {
+        const x = dl.x0 + (best % dl.w), y = dl.y0 + Math.floor(best / dl.w);
+        dl.object[best] = O('stairs_down');
+        out.deepWays = [{ x, y, z: dl.z, entrance: -1, name: 'the deep road' }];
+      }
+    }
   }
   putWay(out.levels[0], ent[0], ent[1], 'stairs_up', G(style.floor));
   out.surface.push({ x: ent[0], y: ent[1], object: O('stairs_down') });
   return out;
 }
 
+/** A cave's (or a cavern's) level as tiles: its floor and water, rock walls round it, its ways, and its numbered places. */
+export function caveRaster(L: LairMap, first: number[] | undefined, mouths: number[][], ttl: string): Raster {
+  const floor = G('cave_floor'), wall = O('rock_wall'), water = G('water_shallow');
+  const tileOf = (p: number[]): [number, number] => [Math.floor(p[0] / TILE), Math.floor(p[1] / TILE)];
+  const tw = Math.ceil(L.W / TILE) + 2, th = Math.ceil(L.H / TILE) + 2, N = tw * th;
+  const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1);
+  const isOpen = (i: number, j: number) => i >= 0 && j >= 0 && i < tw - 2 && j < th - 2 && L.open([(i + 0.5) * TILE, (j + 0.5) * TILE]);
+  const areas = [ttl];
+  const roomArea = L.rooms.map((r) => (r.name ? areas.push(`${ttl}: ${lower(r.name)}`) - 1 : 0));
+  for (let j = -1; j < th - 1; j++) for (let i = -1; i < tw - 1; i++) {
+    const k = (j + 1) * tw + i + 1;
+    if (isOpen(i, j)) {
+      const p: [number, number] = [(i + 0.5) * TILE, (j + 0.5) * TILE];
+      ground[k] = inLoops(L.water, p) ? water : floor;
+      // The nearest numbered place within 8 m names the tile.
+      let best = 0, bd = 64;
+      L.rooms.forEach((r, q) => {
+        const dd = (r.p[0] - p[0]) * (r.p[0] - p[0]) + (r.p[1] - p[1]) * (r.p[1] - p[1]);
+        if (dd < bd) {
+          bd = dd;
+          best = roomArea[q];
+        }
+      });
+      area[k] = best;
+      continue;
+    }
+    let near = false;
+    for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1 && !near; dx++) if (isOpen(i + dx, j + dy)) near = true;
+    if (near) {
+      ground[k] = floor;
+      object[k] = wall;
+      area[k] = 0;
+    }
+  }
+  const put = (p: number[], name: string, onlyFloor = true) => {
+    const [i, j] = tileOf(p), k = (j + 1) * tw + i + 1;
+    if (i < -1 || j < -1 || i >= tw - 1 || j >= th - 1) return;
+    if (onlyFloor && (ground[k] !== floor || object[k])) return;
+    object[k] = O(name);
+  };
+  for (const r of L.rocks) if (r.length) put([r.reduce((a, q) => a + q[0], 0) / r.length, r.reduce((a, q) => a + q[1], 0) / r.length], 'boulder');
+  for (const dt of L.dots) put(dt.p, 'stones');
+  for (const l of L.links ?? []) {
+    const [i, j] = tileOf(l.p), k = (j + 1) * tw + i + 1;
+    if (i < -1 || j < -1 || i >= tw - 1 || j >= th - 1) continue;
+    if (!ground[k] || ground[k] === water) ground[k] = floor;
+    object[k] = O(l.style === 'shaft' ? (l.dir === 'up' ? 'ladder_up' : 'ladder_down') : l.dir === 'up' ? 'stairs_up' : 'stairs_down');
+  }
+  // The way into the deep, down to the Underworld (its travel map: docs/design/underworld.md, U2).
+  for (const gt of L.gotos ?? []) put(gt.p, 'stairs_down', false);
+  // Every mouth and way (the first mouth on the entrance level, else the way down to it) joined
+  // to the whole of the level: a mouth on the map's edge may end short of the caves.
+  if (first) {
+    const [i, j] = tileOf(first);
+    const ci = Math.max(0, Math.min(tw - 3, i)), cj = Math.max(0, Math.min(th - 3, j)), k = (cj + 1) * tw + ci + 1;
+    if (!ground[k] || object[k] === wall) {
+      ground[k] = floor;
+      object[k] = 0;
+      area[k] = 0;
+    }
+    // Every other mouth's tile open too, so each joins the rest.
+    for (const mp of mouths) {
+      const [a, b] = tileOf(mp), q = (Math.max(0, Math.min(th - 3, b)) + 1) * tw + Math.max(0, Math.min(tw - 3, a)) + 1;
+      if (!ground[q] || object[q] === wall) {
+        ground[q] = floor;
+        object[q] = 0;
+        area[q] = 0;
+      }
+    }
+    joinUp(ground, object, tw, th, k, floor, wall);
+    for (let q = 0; q < ground.length; q++) if (ground[q] && area[q] < 0) area[q] = 0;
+  }
+  // The numbered places: a few paces about each one's point.
+  const rooms: PlacedRoom[] = L.rooms.map((r) => {
+    const [i, j] = tileOf(r.p);
+    return { n: r.n, x: i - 2, y: j - 2, w: 5, h: 5, name: r.name, notes: r.notes ?? [] };
+  });
+  return { w: tw, h: th, ground, object, area, areas, rooms };
+}
+
 /**
  * Lays out a cave (lairs/lair.ts) whose mouth is at tile `ent`: every level below the land, the
  * first under the mouth; any other mouth opens on the surface above it. A deep cave's way down to
- * the Underworld is a stair down that leads nowhere yet.
+ * the Underworld is a stair down into the deep (its travel map: docs/design/underworld.md, U2),
+ * a way of the deep to the cavern it names (`deepTo`).
  */
-export function planCave(site: LairSite, ent: [number, number], land: UnderLand, deep?: LairSite): UnderPlan | null {
+export function planCave(site: LairSite, ent: [number, number], land: UnderLand, deepTo?: { node: number; name: string }): UnderPlan | null {
   const m: LairMap = lairMap(site);
   const levels = m.levels?.length ? m.levels : [m];
   const title = site.en ?? site.name;
   const mouth = m.mouths[0]?.p ?? [m.W / 2, m.H / 2];
   const tileOf = (p: number[]): [number, number] => [Math.floor(p[0] / TILE), Math.floor(p[1] / TILE)];
   const [ax, ay] = tileOf(mouth);
-  const floor = G('cave_floor'), wall = O('rock_wall'), water = G('water_shallow');
-  const rasterOf = (L: LairMap, ttl: string): Raster => {
-    const tw = Math.ceil(L.W / TILE) + 2, th = Math.ceil(L.H / TILE) + 2, N = tw * th;
-    const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1);
-    const isOpen = (i: number, j: number) => i >= 0 && j >= 0 && i < tw - 2 && j < th - 2 && L.open([(i + 0.5) * TILE, (j + 0.5) * TILE]);
-    const areas = [ttl];
-    const roomArea = L.rooms.map((r) => (r.name ? areas.push(`${ttl}: ${lower(r.name)}`) - 1 : 0));
-    for (let j = -1; j < th - 1; j++) for (let i = -1; i < tw - 1; i++) {
-      const k = (j + 1) * tw + i + 1;
-      if (isOpen(i, j)) {
-        const p: [number, number] = [(i + 0.5) * TILE, (j + 0.5) * TILE];
-        ground[k] = inLoops(L.water, p) ? water : floor;
-        // The nearest numbered place within 8 m names the tile.
-        let best = 0, bd = 64;
-        L.rooms.forEach((r, q) => {
-          const dd = (r.p[0] - p[0]) * (r.p[0] - p[0]) + (r.p[1] - p[1]) * (r.p[1] - p[1]);
-          if (dd < bd) {
-            bd = dd;
-            best = roomArea[q];
-          }
-        });
-        area[k] = best;
-        continue;
-      }
-      let near = false;
-      for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1 && !near; dx++) if (isOpen(i + dx, j + dy)) near = true;
-      if (near) {
-        ground[k] = floor;
-        object[k] = wall;
-        area[k] = 0;
-      }
-    }
-    const put = (p: number[], name: string, onlyFloor = true) => {
-      const [i, j] = tileOf(p), k = (j + 1) * tw + i + 1;
-      if (i < -1 || j < -1 || i >= tw - 1 || j >= th - 1) return;
-      if (onlyFloor && (ground[k] !== floor || object[k])) return;
-      object[k] = O(name);
-    };
-    for (const r of L.rocks) if (r.length) put([r.reduce((a, q) => a + q[0], 0) / r.length, r.reduce((a, q) => a + q[1], 0) / r.length], 'boulder');
-    for (const dt of L.dots) put(dt.p, 'stones');
-    for (const l of L.links ?? []) {
-      const [i, j] = tileOf(l.p), k = (j + 1) * tw + i + 1;
-      if (i < -1 || j < -1 || i >= tw - 1 || j >= th - 1) continue;
-      if (!ground[k] || ground[k] === water) ground[k] = floor;
-      object[k] = O(l.style === 'shaft' ? (l.dir === 'up' ? 'ladder_up' : 'ladder_down') : l.dir === 'up' ? 'stairs_up' : 'stairs_down');
-    }
-    // The way into the deep, down to the Underworld (not laid out yet).
-    for (const gt of L.gotos ?? []) put(gt.p, 'stairs_down', false);
-    // Every mouth and way (the first mouth on the entrance level, else the way down to it) joined
-    // to the whole of the level: a mouth on the map's edge may end short of the caves.
-    const first = L === levels[0] ? (m.mouths[0]?.p ?? [m.W / 2, m.H / 2]) : (L.links?.find((l) => l.dir === 'up')?.p ?? L.links?.[0]?.p);
-    if (first) {
-      const [i, j] = tileOf(first);
-      const ci = Math.max(0, Math.min(tw - 3, i)), cj = Math.max(0, Math.min(th - 3, j)), k = (cj + 1) * tw + ci + 1;
-      if (!ground[k] || object[k] === wall) {
-        ground[k] = floor;
-        object[k] = 0;
-        area[k] = 0;
-      }
-      // Every other mouth's tile open too, so each joins the rest.
-      if (L === levels[0]) for (const mo of m.mouths) {
-        const [a, b] = tileOf(mo.p), q = (Math.max(0, Math.min(th - 3, b)) + 1) * tw + Math.max(0, Math.min(tw - 3, a)) + 1;
-        if (!ground[q] || object[q] === wall) {
-          ground[q] = floor;
-          object[q] = 0;
-          area[q] = 0;
-        }
-      }
-      joinUp(ground, object, tw, th, k, floor, wall);
-      for (let q = 0; q < ground.length; q++) if (ground[q] && area[q] < 0) area[q] = 0;
-    }
-    // The numbered places: a few paces about each one's point.
-    const rooms: PlacedRoom[] = L.rooms.map((r) => {
-      const [i, j] = tileOf(r.p);
-      return { n: r.n, x: i - 2, y: j - 2, w: 5, h: 5, name: r.name, notes: r.notes ?? [] };
-    });
-    return { w: tw, h: th, ground, object, area, areas, rooms };
-  };
+  const floor = G('cave_floor');
+  const rasterOf = (L: LairMap, ttl: string): Raster => caveRaster(L, L === levels[0] ? (m.mouths[0]?.p ?? [m.W / 2, m.H / 2]) : (L.links?.find((l) => l.dir === 'up')?.p ?? L.links?.[0]?.p), L === levels[0] ? m.mouths.map((mo) => mo.p) : [], ttl);
   const rs = levels.map((L) => rasterOf(L, title));
   const probe = rs.map((r, i) => place(r, ax, ay, ent[0], ent[1], -i));
   const z0 = land.lowest(...boxOf(probe)) - 2;
@@ -724,31 +767,13 @@ export function planCave(site: LairSite, ent: [number, number], land: UnderLand,
     putWay(out.levels[0], ent[0], ent[1], 'stairs_up', floor);
     out.surface.push({ x: ent[0], y: ent[1], object: O('cave_mouth') });
   }
-  // The way down to the Underworld (a deep cave's last stair, lairs/lair.ts): the cavern it leads
-  // to, laid out far below (ten levels under the cave's deepest), its way up under the stair.
+  // The way down to the Underworld (a deep cave's last stair, lairs/lair.ts): a way into the deep,
+  // to the cavern it names.
   const gi = levels.findIndex((L) => (L.gotos ?? []).length > 0);
-  if (deep && gi >= 0) {
+  if (deepTo && gi >= 0) {
     const gt = levels[gi].gotos![0], lv = out.levels[gi];
     const [ti, tj] = tileOf(gt.p);
-    const sx = lv.x0 + ti + 1, sy = lv.y0 + tj + 1;
-    const dm = lairMap(deep);
-    // It comes out on open floor nearest the cavern's heart.
-    let arr: number[] = [dm.W / 2, dm.H / 2];
-    for (let rr = 0; rr < Math.max(dm.W, dm.H) && !dm.open(arr as [number, number]); rr += 2) {
-      for (let a = 0; a < 16; a++) {
-        const p: [number, number] = [dm.W / 2 + DMath.cos((a / 16) * Math.PI * 2) * rr, dm.H / 2 + DMath.sin((a / 16) * Math.PI * 2) * rr];
-        if (dm.open(p)) {
-          arr = p;
-          break;
-        }
-      }
-    }
-    const withUp: LairMap = { ...dm, links: [{ p: arr as [number, number], dir: 'up', to: 0, style: 'stairs' }] };
-    const [ai, aj] = tileOf(arr);
-    const pl = place(rasterOf(withUp, deep.en ?? deep.name), ai, aj, sx, sy, lv.z - DEEP_BELOW);
-    pl.kind = 'deep';
-    glowDeep(pl, deep);
-    out.levels.push(pl);
+    out.deepWays = [{ x: lv.x0 + ti + 1, y: lv.y0 + tj + 1, z: lv.z, node: deepTo.node, name: deepTo.name }];
   }
   return out;
 }

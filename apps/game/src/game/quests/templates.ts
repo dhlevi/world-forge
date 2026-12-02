@@ -27,8 +27,8 @@ export const ON_MISSING: readonly OnMissing[] = ['abort', 'skip'];
 export const ON_INVALIDATED: readonly OnInvalidated[] = ['reassign', 'pivot', 'overtaken', 'waive', 'ignore', 'fail'];
 
 /** What must hold in the world for a template to be offered. */
-export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation' | 'town.plague' | 'town.open';
-export const PRECONDITIONS: readonly Precondition[] = ['country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation', 'town.plague', 'town.open'];
+export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation' | 'town.plague' | 'town.open' | 'giver.rats' | 'giver.fox';
+export const PRECONDITIONS: readonly Precondition[] = ['giver.rats', 'giver.fox', 'country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation', 'town.plague', 'town.open'];
 
 export type BeatKind = 'hook' | 'investigate' | 'complication' | 'confrontation' | 'aftermath';
 export const BEAT_KINDS: readonly BeatKind[] = ['hook', 'investigate', 'complication', 'confrontation', 'aftermath'];
@@ -82,6 +82,8 @@ export interface TaskSpec {
   /** Defeat: the beast waits at this role's place (a contract's lair; game/quests/contract.ts), there only by night if `byNight`. */
   waitsAt?: string;
   byNight?: boolean;
+  /** Defeat: only kills at this role's place count (within a few hundred metres of it; 'place': the vermin's, game/pests.ts). */
+  near?: string;
   /** Defeat, Lift or Retrieve at a place: the role whose place it is (game/quests/places.ts). */
   at?: string;
   /** Retrieve: the thing put in that place to be found and brought back (an item id, and its name). */
@@ -139,6 +141,11 @@ export interface Template {
   n?: [number, number];
   /** Pay: a base, so much for each of n, each km to the town, each by the prey's size; regard won. */
   reward: { base: number; perN?: number; perKm?: number; perPrey?: boolean; regard: number; ifFlag?: { flag: string; factor: number }; noPayOn?: string[] };
+  /**
+   * Vermin at the giver's place (game/pests.ts): the rats there (as many as there are), or the fox
+   * they have drawn; offered only where they are.
+   */
+  pests?: 'rats' | 'fox';
   /** Places that post it (their role or kind, a pattern), and trades that ask it. */
   posts?: string;
   asks?: string;
@@ -383,6 +390,17 @@ const LIFE: Template[] = [
     beats: [{ id: 'visit', kind: 'hook', title: 'Home', tasks: [{ type: 'talk', role: 'kin', label: 'Go home to {kin} in {town}' }], next: 'done' }, DONE],
   },
   {
+    // An ill parent (the start "Word from home"): their bedside, and the herbs the physician wants for them.
+    id: 'tpl_family_ill', title: '{parent} is ill', text: '{parent} has fallen ill, and lies abed at home in {town}. The physician says healing herbs might bring the fever down, if there were anyone to fetch them.',
+    baseLevel: 'task', preconditions: ['obligation'], start: 'bedside', fairDays: 7, n: [2, 3], reward: { base: 0, regard: 25 },
+    roles: { kin: KIN },
+    beats: [
+      { id: 'bedside', kind: 'hook', title: 'At the bedside', tasks: [{ type: 'talk', role: 'kin', label: 'Go to {parent}\'s bedside, and hear from {kin} how it is with them' }], next: 'herbs' },
+      { id: 'herbs', kind: 'confrontation', title: 'The herbs', tasks: [{ type: 'collect', label: '{n} bundles of healing herbs, for {parent}', match: '^herbs$', count: 'n', deliverTo: 'kin' }], next: 'mended' },
+      { id: 'mended', kind: 'aftermath', title: 'On the mend', tasks: [], next: null },
+    ],
+  },
+  {
     id: 'tpl_parent_affairs', title: 'The affairs of {parent}', text: '{parent} is dead, and what was left is still to be settled with {kin} in {town}.',
     baseLevel: 'task', preconditions: ['obligation'], start: 'settle', fairDays: 14, reward: { base: 0, regard: 10 },
     roles: { kin: KIN },
@@ -505,12 +523,21 @@ const TRADE_JOBS: Template[] = [
     beats: [{ id: 'carry', kind: 'hook', title: 'The goods', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the goods to {town}', item: { def: 'supplies', name: 'pack of goods for {town}' } }], next: 'paid' }, PAID],
   },
   {
-    id: 'job_rats', title: 'Rats in the stores', text: 'Rats are at the stores. {Giver} will pay for {preyN} killed, within {days} days.',
-    baseLevel: 'job', preconditions: [], roles: { giver: GIVER, prey: { source: 'fixedSpecies', species: 'rat', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 5,
-    reward: { base: 2, perPrey: true, regard: 5 }, posts: '^(granary|mill|warehouse|inn|tavern|bakery)$', asks: 'miller|baker|innkeeper|grocer|chandler|brewer',
+    id: 'job_rats', title: 'Rats at {place}', text: 'Rats have got into the stores at {place}: {preyN} or more. {Giver} will pay for each one killed there, within {days} days.',
+    baseLevel: 'job', preconditions: ['giver.rats'], pests: 'rats', roles: { giver: GIVER, prey: { source: 'fixedSpecies', species: 'rat', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 5,
+    reward: { base: 2, perPrey: true, regard: 5 }, posts: '^(granary|mill|warehouse|inn|tavern|bakery|brewery)$', asks: 'miller|baker|innkeeper|grocer|chandler|brewer',
     beats: [
-      { id: 'hunt', kind: 'confrontation', title: 'The rats', tasks: [{ type: 'defeat', role: 'prey', label: '{preyN} killed', count: 'prey' }], next: 'claim' },
+      { id: 'hunt', kind: 'confrontation', title: 'The rats', tasks: [{ type: 'defeat', role: 'prey', near: 'place', label: '{preyN} killed at {place}', count: 'prey' }], next: 'claim' },
       { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the rats are dealt with' }], next: null },
+    ],
+  },
+  {
+    id: 'job_fox', title: 'The fox at {place}', text: 'The rats at {place} have drawn a fox: it comes by night, and has taken the hens as well as the rats. {Giver} will pay to be rid of it, within {days} days.',
+    baseLevel: 'job', preconditions: ['giver.fox'], pests: 'fox', roles: { giver: GIVER, prey: { source: 'fixedSpecies', species: 'fox', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 6,
+    reward: { base: 6, regard: 6 }, posts: '^(granary|mill|warehouse|inn|tavern|bakery|brewery)$', asks: 'miller|baker|innkeeper|grocer|chandler|brewer',
+    beats: [
+      { id: 'hunt', kind: 'confrontation', title: 'The fox', tasks: [{ type: 'defeat', role: 'prey', near: 'place', label: 'The fox killed at {place}, when it comes by night', count: 1 }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the fox is dead' }], next: null },
     ],
   },
   {
@@ -747,7 +774,7 @@ const PLAGUE_JOBS: Template[] = [
     baseLevel: 'job', preconditions: ['town.plague'], roles: { giver: GIVER, prey: { source: 'fixedSpecies', species: 'rat', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 5,
     reward: { base: 4, perPrey: true, regard: 10 }, posts: '^(moot|moot hall|guildhall|barracks|command|granary|warehouse)$', asks: 'reeve|alderman|bailiff|steward|sergeant|watch|miller|baker',
     beats: [
-      { id: 'hunt', kind: 'confrontation', title: 'The rats', tasks: [{ type: 'defeat', role: 'prey', label: '{preyN} killed', count: 'prey' }], next: 'claim' },
+      { id: 'hunt', kind: 'confrontation', title: 'The rats', tasks: [{ type: 'defeat', role: 'prey', waitsAt: 'giver', near: 'giver', label: '{preyN} killed in {town}', count: 'prey' }], next: 'claim' },
       { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the rats are dealt with' }], next: null },
     ],
   },

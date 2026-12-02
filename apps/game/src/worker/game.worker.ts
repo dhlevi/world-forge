@@ -25,6 +25,7 @@ import { loreDoc } from './lore';
 import { placeLayout } from './place-layout';
 import { seaOf } from './water';
 import { townGraph } from './towns';
+import { deepAtlas, deepLanding, deepWayAt } from './deep';
 import { forgetTies, placeTies } from './ties';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
 
@@ -165,6 +166,14 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'lore') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'lore', id: m.id, doc: loreDoc(world, m.kind, m.of, m.near) });
+    } else if (m.type === 'deepAtlas') {
+      post({ type: 'deepAtlas', id: m.id, atlas: world ? deepAtlas(world) : null });
+    } else if (m.type === 'deepWay') {
+      if (!local) throw new Error('No game started.');
+      post({ type: 'deepWay', id: m.id, way: deepWayAt(local, m.x, m.y, m.z) });
+    } else if (m.type === 'deepLanding') {
+      if (!world || !local) throw new Error('No game started.');
+      post({ type: 'deepLanding', id: m.id, at: deepLanding(world, local, m.place) });
     } else if (m.type === 'rooms') {
       if (!world || !local) throw new Error('No game started.');
       post({ type: 'rooms', id: m.id, rooms: roomsAbout(local, m.x, m.y, m.z) });

@@ -192,7 +192,7 @@ async function main(): Promise<void> {
   beside(res(msg!.people[0].p.id));
   ev.run();
   ok(msg!.done === 'delivered' && /hands you a letter from/.test(g.hud.log.slice(-3).map((l) => l.text).join(' ')), `the letter is handed over: ${g.hud.log.slice(-3).map((l) => l.text).join(' ')}`);
-  ok(!!msg!.quest && s.quests.list.some((q) => q.id === msg!.quest && q.template === 'tpl_family_visit'), 'word that a parent is ill: home to the family, in the journal');
+  ok(!!msg!.quest && s.quests.list.some((q) => q.id === msg!.quest && q.template === 'tpl_family_ill'), 'word that a parent is ill: home to their bedside, and herbs for them, in the journal');
   for (const k of Object.keys(sk.d.languages)) sk.d.languages[k].read = 0;
   finish(msg!);
 

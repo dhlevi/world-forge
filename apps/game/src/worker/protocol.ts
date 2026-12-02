@@ -434,6 +434,76 @@ export interface PlanImage {
   north: number;
 }
 
+/** A cavern of the deep, as the travel map of the deep shows it (docs/design/underworld.md, U2). */
+export interface DeepPlace {
+  id: number;
+  /** 0 the upper deep, 1 the lower. */
+  tier: 0 | 1;
+  kind: string;
+  /** What it is ("Fungal forest"). */
+  label: string;
+  /** Its name (in English), or its city's. */
+  name: string;
+  lon: number;
+  lat: number;
+  /** Its size (km, roughly its radius). */
+  r: number;
+  /** A city in it: its name, what it is, and its people (a plural: "shadow elves"). */
+  city?: { name: string; kind: string; people: string };
+  /** Its realm's name, and what lurks there. */
+  realm?: string;
+  horror?: string;
+}
+
+/** A tunnel, deep road or great shaft of the deep. `b` -1: up to a way in from the surface (`entrance`). */
+export interface DeepPath {
+  a: number;
+  b: number;
+  entrance?: number;
+  tier: 0 | 1 | 2;
+  road: boolean;
+  km: number;
+  /** Its name, or what it is and where it runs. */
+  title: string;
+  /** How many stretches its stopping places cut it into (core local/deep.ts). */
+  parts: number;
+  pts: [number, number][];
+}
+
+/** A way into the deep from the surface: a delve's deep road, a lava tube, a sinkhole. */
+export interface DeepMouth {
+  kind: 'delve' | 'vent' | 'sinkhole';
+  lon: number;
+  lat: number;
+  node: number;
+  name: string;
+}
+
+export interface DeepAtlas {
+  places: DeepPlace[];
+  paths: DeepPath[];
+  mouths: DeepMouth[];
+}
+
+/**
+ * A way into the deep found on the local map: where it leads (a cavern, or a way in from the
+ * surface), its tile, and the place it belongs to (a cavern of the deep: `node`; a tunnel's stop:
+ * `stop`; else a place on the land, a cave or a delve).
+ */
+export interface DeepWayHit {
+  x: number;
+  y: number;
+  z: number | null;
+  toNode?: number;
+  toEntrance?: number;
+  name: string;
+  place: string;
+  /** The cavern the way is in, if it is in one. */
+  node?: number;
+  /** The place's own name (a cave's). */
+  title?: string;
+}
+
 export type ToWorker =
   | { type: 'world'; settings: WorldSettings }
   | { type: 'start'; id: string }
@@ -466,7 +536,13 @@ export type ToWorker =
   | { type: 'rooms'; id: number; x: number; y: number; z: number | null }
   | { type: 'lore'; id: number; kind: LoreKind; of: string; near?: { lon: number; lat: number } }
   /** The towns and cities of the world and the roads between them, for illness spreading (game/epidemics.ts). */
-  | { type: 'towns'; id: number };
+  | { type: 'towns'; id: number }
+  /** The Underworld as the travel map of the deep shows it (worker/deep.ts). */
+  | { type: 'deepAtlas'; id: number }
+  /** The way into the deep at a tile, if any (a stair, a shaft, a mouth that leads to the travel map of the deep). */
+  | { type: 'deepWay'; id: number; x: number; y: number; z: number | null }
+  /** Where one coming by the travel map of the deep to a place of it is set down ("deep12", "deept3s2", "deepe5"). */
+  | { type: 'deepLanding'; id: number; place: string };
 
 export type FromWorker =
   | { type: 'progress'; stage: string; pct: number }
@@ -485,6 +561,9 @@ export type FromWorker =
   | { type: 'rooms'; id: number; rooms: PlaceRoom[] }
   | { type: 'lore'; id: number; doc: LoreDoc | null }
   | { type: 'towns'; id: number; towns: TownNode[] }
+  | { type: 'deepAtlas'; id: number; atlas: DeepAtlas | null }
+  | { type: 'deepWay'; id: number; way: DeepWayHit | null }
+  | { type: 'deepLanding'; id: number; at: { x: number; y: number; z: number | null } | null }
   | { type: 'game'; id: number; species: { id: string; density: number }[] }
   | { type: 'ties'; id: number; placed: TiePlaced[] }
   | { type: 'sites'; id: number; sites: LocalSite[] }

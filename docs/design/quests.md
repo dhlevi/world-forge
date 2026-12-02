@@ -848,6 +848,25 @@ burnt in a fire, buried in a graveyard, or set back by a road; or (`kindle`) a f
 heart itself with three bundles of firewood carried. It is done from the skill menu where the
 wanderer stands, and a task marked `lifts` lifts the curse on its land when done.
 
+## Vermin, and word home, as built (from play, 2 December 2026)
+
+- **Vermin at the stores** (`game/pests.ts`): a job to kill rats at a windmill found no rat in
+  days. Now rats get into the places that keep grain and food (mills, granaries, warehouses,
+  bakeries, breweries, inns and taverns) about one fortnight in twelve (one in seven in autumn and
+  winter), six to twelve of them, more each week they are left; near the place they are about it, a few at
+  a time. The job (job_rats) is offered only where they are, for as many as there are. Left alone a
+  fortnight, they draw a fox by night, which takes some of them, and the job_fox to be rid of it.
+  Cleared, a place is free of them for three weeks. (The economy will decide more of this later:
+  the stores lost, what the town pays; and livestock drawing wolves.)
+- **Kills where they are wanted:** a defeat task may name a place (`near`); only kills within some
+  three hundred metres of it count (a town's rats are not another's; the plague's rats within a
+  mile and a half of the giver).
+- **Word home** (from play: "Check in at home" was pointless when the game begins at home): the
+  obligation to send word to the family is owed only when the family lives in another town. The
+  start "Word from home" is now "{parent} is ill" (tpl_family_ill): the bedside, where the physician
+  wants healing herbs for the fever, then the herbs brought; the parent mends. A letter that a
+  parent is ill (game/events.ts) gives the same.
+
 ## How it could be built (proposed)
 
 - **Data, not code:** premises (with the world conditions that allow them), roles, story

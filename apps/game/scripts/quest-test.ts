@@ -373,8 +373,40 @@ async function main(): Promise<void> {
   ok(owed.state === 'done' && inv.d.copper === purse, `and Garth pays nothing for it (${Q.tell(owed).slice(-1)[0]})`);
   const peace = make('tie_mediate', asPerson(garth));
   ok(peace.roles.other?.id === wyn.p.id, `a feud gives a peace to make: ${peace.text}`);
+  // ---- Vermin at the stores (game/pests.ts; from play, 2 December 2026) ----
+  const granary = P('granary', 'shop', 'granary');
+  const keepSite = s.hereSite.bind(s);
+  s.hereSite = () => ({ ...townSite, places: [granary] }) as SiteInfo;
+  const t0 = s.game.time;
+  let clean = -1, inf = null as ReturnType<typeof s.pests.at>;
+  for (let w = 0; w < 60 && (!inf || clean < 0); w++) {
+    s.game.time = t0 + w * 7 * 86400;
+    const x = s.pests.at('c1', granary);
+    if (x && !inf) inf = x;
+    if (!x && clean < 0) clean = s.game.time;
+  }
+  ok(!!inf && inf.rats >= 6 && clean >= 0, `now and then rats get into the granary (${inf?.rats} of them), and at other times it is clear`);
+  s.game.time = clean;
+  ok(Array.from({ length: 30 }, (_, i) => Q.make(TEMPLATE_BY_ID.get('job_rats')!, place('granary'), c, 4000 + i, { lon, lat })).every((x) => !x), 'with no rats at the place, nobody asks for its rats killed');
+  s.game.time = inf!.began + 3600;
   const rats = make('job_rats', place('granary'));
-  ok(rats.roles.prey?.species === 'rat' && /Rats are at the stores/.test(rats.text), `rats in the stores: ${rats.text}`);
+  const atStart = s.pests.at('c1', granary)!.rats;
+  ok(rats.roles.prey?.species === 'rat' && rats.n === atStart && /Rats have got into the stores at the granary/.test(rats.text), `with rats there, the job is for as many as there are: ${rats.text}`);
+  Q.take(rats);
+  const ratTask = Q.current(rats)!.tasks[0];
+  Q.onKill('rat', s.game.px + 3000, s.game.py);
+  ok((ratTask.got ?? 0) === 0, 'a rat killed in another town does not count');
+  Q.onKill('rat', s.game.px + 4, s.game.py);
+  s.pests.onKill('rat', s.game.px + 4, s.game.py);
+  ok(ratTask.got === 1 && s.pests.at('c1', granary)!.rats === atStart - 1, 'one killed at the granary counts, and there is one fewer there');
+  s.game.time += 15 * 86400;
+  const left = s.pests.at('c1', granary)!;
+  ok(left.fox !== undefined && left.rats > atStart - 1 - 4, `left alone, there are more of them, and they draw a fox (${left.rats} rats)`);
+  const fox = make('job_fox', place('granary'));
+  ok(/drawn a fox/.test(fox.text), `then the fox is a job of its own: ${fox.text}`);
+  s.hereSite = keepSite;
+  Q.list.splice(Q.list.indexOf(rats), 1);
+  s.game.time = t0;
   let tied: Quest | null = null;
   for (let w = 0; w < 30 && !tied; w++) {
     s.game.time += 7 * 86400;

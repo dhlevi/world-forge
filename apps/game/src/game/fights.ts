@@ -459,7 +459,9 @@ export class Fights {
   /** A dead beast: its carcass left where it fell (world/hunting.ts), with what was still in its wounds, told if seen. */
   carcass(s: Species, x: number, y: number, text: string | null, a?: Animal, lodged: Item[] = a?.lodged ?? []): void {
     // A bounty taken up counts each of its kind killed (or dead of wounds dealt).
-    this.s.quests.onKill(s.id);
+    this.s.quests.onKill(s.id, x, y);
+    // Vermin at the stores (game/pests.ts): one fewer there.
+    this.s.pests.onKill(s.id, x, y);
     if (a) this.s.fauna.kill(a, this.s.game);
     // A carrier's carcass carries it (game/zoonoses.ts).
     const it = a ? this.s.zoonoses.markCarcass(carcassOf(s), s, a.id) : carcassOf(s);

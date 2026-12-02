@@ -59,6 +59,9 @@ import { Quests } from './quests';
 import { Life } from './life';
 import { Events } from './events';
 import { Below } from './below';
+import { Deep } from './deep';
+import { Pests } from './pests';
+import { DEEP_Z } from '@worldforge/core/local/deep';
 import { Whereabouts } from './whereabouts';
 import { Population } from '../world/population';
 import { Fauna, animalLines } from '../world/fauna';
@@ -127,6 +130,10 @@ export interface SessionWorld {
   /** The animals about a tile (none: no animals). */
   requestAnimals?: WorkerClient['requestAnimals'];
   requestRooms?: WorkerClient['requestRooms'];
+  /** The Underworld's travel map, its ways in, and where one is set down in it (none: no deep). */
+  deepAtlas?: WorkerClient['deepAtlas'];
+  deepWay?: WorkerClient['deepWay'];
+  deepLanding?: WorkerClient['deepLanding'];
   /** The wild game a place holds (none: no signs of game on the travel map). */
   game?: WorkerClient['game'];
   /** The towns and the roads between them, for illness (none: no sickness goes about the towns). */
@@ -231,6 +238,8 @@ export class PlaySession {
   readonly events: Events;
   /** The numbered places of caves, dungeons, groves and caverns: told, stocked (game/below.ts). */
   readonly below: Below;
+  /** The travel map of the deep (game/deep.ts). */
+  readonly deep: Deep;
   /** Fieldcraft on the local map: the skill menu, fires, roasting (game/fieldcraft.ts). */
   readonly field = new Fieldcraft(this);
   /** Hunting by tracking: signs of game on the travel map, trails on the local map (game/hunt.ts). */
@@ -256,6 +265,8 @@ export class PlaySession {
   readonly wild = new WildGround(this);
   /** Illness among the people about and in the towns (game/epidemics.ts). */
   readonly epidemics = new Epidemics(this);
+  /** Vermin at the stores of the towns (game/pests.ts). */
+  readonly pests = new Pests(this);
   /** Illnesses caught from animals, and the marsh's insects (game/zoonoses.ts). */
   readonly zoonoses = new Zoonoses(this);
   /** The people who live in the places below and about (game/dwellers.ts). */
@@ -284,8 +295,8 @@ export class PlaySession {
   readonly hud = reactive<Hud>({ place: '', where: '', clock: '', log: [], look: [], mode: 'play', loading: 0 });
   /** What the panel shows otherwise (reactive). */
   readonly state = reactive({
-    /** On foot (the local map) or travelling (the travel map). */
-    mode: 'local' as 'local' | 'travel',
+    /** On foot (the local map), travelling (the travel map), or travelling in the deep (its own travel map: game/deep.ts). */
+    mode: 'local' as 'local' | 'travel' | 'deep',
     /** How dark it is out of doors (the travel map dims). */
     darkness: 0,
     saving: false,
@@ -433,6 +444,20 @@ export class PlaySession {
     this.people = new Population(ask ? (x, y, t, rise, set, am) => ask(x, y, t, rise, set, am) : () => Promise.resolve({ people: [], radius: 0 }), o.settings.seed);
     this.events = new Events(this);
     this.below = new Below(this);
+    this.deep = new Deep(this);
+    // A way that leads to no level: a way into the deep, or nowhere.
+    game.onNowhere = (x, y, nowhere) => {
+      const ask = this.world.deepWay;
+      if (!ask) {
+        game.say(nowhere);
+        return;
+      }
+      background(ask(x, y, game.z).then((w) => {
+        if (w) return this.deep.take(w);
+        game.say(nowhere);
+        game.updateHud();
+      }), 'the deep');
+    };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
     this.people.extra = () => [...this.events.people(), ...this.quests.wards(), ...this.dwellers.people()];
     this.people.onChange = () => {
@@ -559,9 +584,13 @@ export class PlaySession {
       this.quests.import(o.restore.people.quests);
       this.events.import(o.restore.people.events);
       this.below.import(o.restore.people.below);
+      this.deep.import(o.restore.people.deep);
+      // Saved on the travel map of the deep: back on it.
+      if (o.restore.people.deep?.onMap) background(this.deep.load().then(() => this.toDeep()), 'the deep');
       this.sites.import(o.restore.people.sites);
       this.curses.import(o.restore.people.curses);
       this.epidemics.import(o.restore.people.epidemics);
+      this.pests.import(o.restore.people.pests);
       for (const [id, c] of Object.entries(o.restore.people.tongues ?? {})) this.spokenWith.set(id, c);
       this.whereabouts.import(o.restore.people.whereabouts);
       this.people.tracks.import(o.restore.people.tracks);
@@ -718,11 +747,15 @@ export class PlaySession {
   /** Below the land: on a level under the ground's own (a cellar, a cave, a dungeon, a delve). */
   belowLand(): boolean {
     const g = this.game;
+    // (On the travel map of the deep, the party is in it.)
+    if (this.state.mode === 'deep') return true;
     return g.z !== null && g.z < g.map.level(g.px, g.py);
   }
 
   indoors(): boolean {
     const g = this.game;
+    // (On the travel map of the deep, under the rock.)
+    if (this.state.mode === 'deep') return true;
     // On a floor above or below the ground (a storey, a cellar, a cave, a dungeon): under cover.
     if (g.z !== null) return true;
     return GROUND_TILES[g.map.ground(g.px, g.py)]?.name.startsWith('floor_') ?? false;
@@ -795,6 +828,11 @@ export class PlaySession {
   // ---- The two maps ---------------------------------------------------------------------------
 
   toTravel(): void {
+    // In the deep, its own travel map (game/deep.ts).
+    if (this.deep.inDeep()) {
+      this.deep.open();
+      return;
+    }
     // The road begins out of doors, on the ground.
     if (this.game.aloft) {
       this.game.say(`You must climb down from ${this.game.aloft.what} first.`);
@@ -826,8 +864,22 @@ export class PlaySession {
     this.applySky(this.skyNow);
   }
 
+  /** Onto the travel map of the deep (game/deep.ts), from a way into it or from a cavern or tunnel of it. */
+  toDeep(): void {
+    this.travel.stop();
+    this.hud.mode = 'play';
+    this.game.cursor = null;
+    this.state.view = 0;
+    this.state.mode = 'deep';
+    this.people.clear();
+    this.fauna.clear(this.game.time);
+    this.game.updateHud();
+    this.redraw();
+  }
+
   toLocal(): void {
     this.travel.stop();
+    this.deep.stop();
     this.state.mode = 'local';
     this.needFooting = true;
     this.game.refresh();
@@ -890,6 +942,7 @@ export class PlaySession {
     this.updateSites();
     this.curses.run();
     this.epidemics.run();
+    this.pests.run();
     this.zoonoses.run();
     this.lookHere();
     this.ageFood(t);
@@ -962,7 +1015,10 @@ export class PlaySession {
     }
     // The air, out of doors or in; a camp's fire and shelter warm it.
     // Below the land the rock keeps the air near the year's mean (about 11°C), whatever the weather above.
-    const air = this.belowLand() ? 11 + (w.tempC - 11) * 0.1 : inside ? w.tempC + (16 - w.tempC) * 0.6 : w.tempC;
+    // The deep is warmer, by the heat of the earth (docs/design/underworld.md): about 18°C in the
+    // upper deep, 27°C in the lower.
+    const deepZ = this.state.mode === 'deep' ? DEEP_Z[0] : game.z !== null && game.z <= DEEP_Z[0] + 40 ? game.z : null;
+    const air = deepZ !== null ? (deepZ <= DEEP_Z[1] + 40 ? 27 : 18) : this.belowLand() ? 11 + (w.tempC - 11) * 0.1 : inside ? w.tempC + (16 - w.tempC) * 0.6 : w.tempC;
     const resting = game.activity === 'sleep' || game.activity === 'rest';
     const shelter = camp?.shelter && resting ? SHELTERS[camp.shelter.kind] : null;
     const cover = inside ? 1 : shelter?.rain ? 0.95 : 0;
@@ -976,7 +1032,9 @@ export class PlaySession {
     // Weather in the log (not while asleep, but a season or snow noticed on waking).
     const changed = WeatherService.changes(this.lastSky, s);
     this.lastSky = s;
-    if (game.activity !== 'sleep') for (const line of changed) game.say(line);
+    // (Below the land the sky is not seen: only the season, by the reckoning of days.)
+    const seasonOnly = this.belowLand();
+    if (game.activity !== 'sleep') for (const line of changed) if (!seasonOnly || /has come|summer now/.test(line)) game.say(line);
     // A storm stops a journey.
     const travel = this.travel;
     if (travel.running && (w.windMs >= 20 || (w.thunder && w.rainMm > 3) || w.kind === 'heavy snow')) {
@@ -1411,7 +1469,7 @@ export class PlaySession {
     const o = this.o;
     return makeSave(this.game, {
       id: o.gameId, settings: o.settings, siteId: o.site.id, siteName: o.site.name, zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
-      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export(), events: this.events.export(), whereabouts: this.whereabouts.export(), below: this.below.export(), sites: this.sites.export(), curses: this.curses.export(), epidemics: this.epidemics.export(), tongues: Object.fromEntries([...this.spokenWith].slice(-500)) },
+      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export(), events: this.events.export(), whereabouts: this.whereabouts.export(), below: this.below.export(), deep: { ...this.deep.export(), ...(this.state.mode === 'deep' ? { onMap: true } : {}) }, sites: this.sites.export(), curses: this.curses.export(), epidemics: this.epidemics.export(), pests: this.pests.export(), tongues: Object.fromEntries([...this.spokenWith].slice(-500)) },
       ...(this.state.dead ? { dead: this.state.dead } : {}),
     });
   }

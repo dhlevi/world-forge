@@ -10,6 +10,8 @@ import type { LairSite } from '@worldforge/core/lairs/base';
 import { OBJECT_TILES, GROUND_TILES } from '@worldforge/core/local/tiles';
 import { placeLayout } from '../src/worker/place-layout';
 import { planCave, planDungeon, planGrove, planPass, type UnderLand, type UnderPlan } from '@worldforge/core/local/under';
+import { DEEP_Z, planDeep, planDeepEntrance, planDeepStop, tunnelParts } from '@worldforge/core/local/deep';
+import type { Underworld, DeepKind } from '@worldforge/core/gen/underworld';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -53,6 +55,8 @@ function check(what: string, make: () => UnderPlan | null) {
     const [x, y, z] = k.split(',').map(Number), n = OBJECT_TILES[t.o].name;
     if (z >= GROUND_LEVEL && p.kind !== 'tower') above++;
     if (n === 'well') continue;
+    // A way into the deep leads to its travel map, not to a level of the plan.
+    if (p.deepWays?.some((w) => w.x === x && w.y === y && w.z === z)) continue;
     if (UP.has(n) || DOWN.has(n)) {
       ways++;
       const meets = (up: boolean) => {
@@ -193,26 +197,81 @@ for (const [seed, tags] of [[987, ['large']], [31, ['small', 'sealed']], [4242, 
   const cr = crypt.levels.flatMap((l) => l.rooms ?? []);
   ok(cr.length >= 3 && cr.some((r) => r.notes.some((n) => n.label === 'Treasure' || n.label === 'Creature')), `and a crypt's (${cr.length} rooms, ${cr.reduce((a, r) => a + r.notes.length, 0)} notes)`);
 }
-// A deep cave: its last stair goes down to a cavern of the Underworld, laid out far below it.
+// The Underworld (docs/design/underworld.md, U1 and U2): a cavern laid out under its own place, its
+// shafts ways of the deep; a tunnel's stopping place; a sinkhole's mouth; a deep cave's last stair.
+const ring = [[0, 0], [1, 0], [1, 1], [0, 0]];
+const uworld = (kind: DeepKind, seed: number): Underworld => ({
+  nodes: [
+    { id: 0, tier: 0, kind, lon: 10, lat: 45, r: 40, name: 'The Glimmering', en: 'The Glimmering', seed, culture: 0, ring },
+    { id: 1, tier: 1, kind: 'sea', lon: 11, lat: 44, r: 120, name: 'The Black Water', en: 'The Black Water', seed: seed + 1, culture: 0, ring },
+    { id: 2, tier: 0, kind: 'cavern', lon: 12, lat: 46, r: 40, name: 'The Hollow', en: 'The Hollow', seed: seed + 2, culture: 0, ring },
+  ],
+  tunnels: [
+    { a: 0, b: 1, tier: 2, road: false, km: 130, pts: [[10, 45], [10.5, 44.5], [11, 44]] },
+    { a: 0, b: -1, tier: 0, road: false, entrance: 0, km: 60, pts: [[10, 45], [10.4, 45.3]] },
+    { a: 0, b: 2, tier: 0, road: true, km: 200, name: 'Khaz Road', en: 'the Old Road', pts: [[10, 45], [11, 45.5], [12, 46]] },
+  ],
+  entrances: [{ kind: 'sinkhole', lon: 10.4, lat: 45.3, node: 0, name: 'Gorm Pit', en: 'Gorm Pit' }],
+});
 const glows: Record<string, number> = {};
-for (const [seed, kind] of [[555, 'fungal'], [9001, 'cavern'], [77, 'lake'], [31, 'rift']] as [number, string][]) {
-  const cave: LairSite = { id: `t-deep-${seed}`, kind: 'cave', name: 'The deep cave', seed, tags: ['large', '3 levels', 'deep way'], lon: 0, lat: 0, deepTo: 'the Glimmering', deepNode: 0 };
-  const deep: LairSite = { id: `deep${seed}`, kind: 'deep', name: 'The Glimmering', seed: seed * 3, tags: [kind, 'upper deep', 'medium'], lon: 0, lat: 0, deep: { kind, tier: 0, exits: [] } };
-  const p = check(`deep cave to a ${kind} cavern`, () => planCave(cave, [-40, 70], land, deep));
-  const cav = p?.levels.find((l) => l.kind === 'deep');
-  const caveLow = Math.min(...(p?.levels.filter((l) => l.kind !== 'deep').map((l) => l.z) ?? [0]));
-  ok(!!cav && cav.z === caveLow - 10 && cav.areas[0] === 'The Glimmering' && (cav.rooms?.length ?? 0) >= 2, `the cavern lies ten levels below the cave's deepest, named, with its numbered places (${cav?.rooms?.length})`);
-  // Its glowing fungus (docs/design/underworld.md, U1): share of open floor.
+for (const [seed, kind] of [[555, 'fungal'], [9001, 'cavern'], [77, 'lake'], [31, 'rift']] as [number, DeepKind][]) {
+  const u = uworld(kind, seed * 3);
+  const p = planDeep(u, 0, [5000, -7000]);
+  const cav = p.levels[0];
+  const at = (x: number, y: number) => (y - cav.y0) * cav.w + (x - cav.x0);
+  const land = p.landing!, lk = at(land.x, land.y);
+  ok(cav.z === DEEP_Z[0] && land.z === DEEP_Z[0] && land.x === 5000 && land.y === -7000 && cav.ground[lk] > 0 && (!cav.object[lk] || OBJECT_TILES[cav.object[lk]].pass) && cav.areas[0] === 'The Glimmering' && (cav.rooms?.length ?? 0) >= 2,
+    `a ${kind} cavern lies under its own place in the upper deep, named, with its numbered places, landing on open floor (${cav.rooms?.length})`);
+  const ways = p.deepWays ?? [];
+  const wayName = (w: { x: number; y: number }) => OBJECT_TILES[cav.object[at(w.x, w.y)]]?.name;
+  ok(ways.some((w) => w.entrance === 0 && wayName(w) === 'ladder_up') && ways.some((w) => w.node === 1 && wayName(w) === 'ladder_down'), `its shafts are ways of the deep: up to the sinkhole, down to the lower deep (${ways.map((w) => `${wayName(w)} to ${w.node ?? `entrance ${w.entrance}`}`).join(', ')})`);
+  // Its glowing fungus (U1): share of open floor.
   const glowId = OBJECT_TILES.findIndex((o) => o.name === 'glowcap');
   let open = 0, glow = 0;
-  if (cav) for (let k = 0; k < cav.ground.length; k++) {
+  for (let k = 0; k < cav.ground.length; k++) {
     if (!cav.ground[k] || GROUND_TILES[cav.ground[k]]?.water) continue;
     if (cav.object[k] === glowId) glow++;
     if (!cav.object[k] || cav.object[k] === glowId) open++;
   }
   glows[kind] = open ? glow / open : 0;
+  ok(JSON.stringify(Array.from(planDeep(u, 0, [5000, -7000]).levels[0].object)) === JSON.stringify(Array.from(cav.object)), `a ${kind} cavern: the same layout every time`);
 }
 ok(glows.fungal > 0.08 && glows.cavern > 0 && glows.cavern < glows.fungal && glows.lake > 0 && glows.rift === 0, `glowing fungus: thick in a fungal forest, along the walls of the others, none in a burning rift (${Object.entries(glows).map(([k, v]) => `${k} ${Math.round(v * 1000) / 10}%`).join(', ')})`);
+{
+  const u = uworld('cavern', 4242);
+  // Stops on a tunnel: a passage along it, open where one is set down, walled, most of it one piece.
+  for (const [ti, what] of [[2, 'a deep road'], [0, 'the great shaft'], [1, 'a tunnel up to the surface']] as [number, string][]) {
+    const t = u.tunnels[ti], k = Math.max(1, Math.floor(tunnelParts(t) / 2));
+    if (tunnelParts(t) < 2) continue;
+    const p = planDeepStop(u, ti, k, [300, 400]), L = p.levels[0];
+    const at = (x: number, y: number) => (y - L.y0) * L.w + (x - L.x0);
+    const passable = (q: number) => L.ground[q] > 0 && (!L.object[q] || OBJECT_TILES[L.object[q]].pass);
+    let open = 0;
+    for (let q = 0; q < L.ground.length; q++) if (passable(q)) open++;
+    const seen = new Set([at(300, 400)]), st = [at(300, 400)];
+    while (st.length) {
+      const q = st.pop()!, x = q % L.w, y = Math.floor(q / L.w);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const i = x + dx, j = y + dy, r = j * L.w + i;
+        if (i < 0 || j < 0 || i >= L.w || j >= L.h || seen.has(r) || !passable(r)) continue;
+        seen.add(r);
+        st.push(r);
+      }
+    }
+    const zOk = t.tier === 2 ? L.z < DEEP_Z[0] && L.z > DEEP_Z[1] : t.b < 0 ? L.z > DEEP_Z[0] && L.z < 0 : L.z === DEEP_Z[0];
+    ok(passable(at(300, 400)) && open > 120 && seen.size >= open * 0.95 && zOk && /between The Glimmering and/.test(L.areas[0]), `${what}: a stopping place, a passage of ${open} open tiles (${seen.size} reached from where one stands) at level ${L.z}: "${L.areas[0]}"`);
+  }
+  const e = planDeepEntrance(u, 0, [10, 20])!;
+  ok(e.surface.length === 1 && OBJECT_TILES[e.surface[0].object!].name === 'cave_mouth' && e.deepWays?.[0]?.entrance === 0 && e.deepWays[0].z === null, `a sinkhole: a mouth on the surface, a way into the deep (${e.surface[0].area})`);
+  // A deep cave's last stair: a way of the deep to its cavern.
+  const cave: LairSite = { id: 't-deep-cave', kind: 'cave', name: 'The deep cave', seed: 555, tags: ['large', '3 levels', 'deep way'], lon: 0, lat: 0, deepTo: 'the Glimmering', deepNode: 0 };
+  const p = check('a deep cave', () => planCave(cave, [-40, 70], land, { node: 0, name: 'The Glimmering' }));
+  const w = p?.deepWays?.[0], lv = p?.levels.find((l) => l.z === w?.z);
+  ok(!!w && !!lv && w.node === 0 && OBJECT_TILES[lv.object[(w.y - lv.y0) * lv.w + (w.x - lv.x0)]].name === 'stairs_down', `its last stair is a way into the deep, to the cavern it names (${w?.name})`);
+  const delve = planDungeon(site('delve'), [100, 200], true, land)!;
+  const dw = delve.deepWays?.[0], dl = delve.levels.find((l) => l.z === dw?.z);
+  ok(!!dw && !!dl && dw.entrance === -1 && OBJECT_TILES[dl.object[(dw.y - dl.y0) * dl.w + (dw.x - dl.x0)]].name === 'stairs_down' && dl.z === Math.min(...delve.levels.map((l) => l.z)), `a delve's deep road: a stair down at the far end of its deeps, a way into the deep`);
+}
 // A mountain pass: its shelf and trail on the surface at the land's smooth height, the trail whole
 // from one edge to the other, its waystation or shrine, cairn, stream crossing; snow on high passes.
 for (const [seed, tags] of [[71, ['medium']], [3003, ['large', 'snow']], [512, ['small', 'wooded']], [88, ['medium']]] as [number, string[]][]) {

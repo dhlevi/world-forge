@@ -48,6 +48,7 @@ import { migrate } from './quests/migrate';
 import { leadLines, MARK_WORDS, tellQuest, todoLines, type TellingContext } from './quests/telling';
 import { reconcile, runClocks } from './quests/world';
 import { fill, lowerFirst, moneyWords, num, placeName } from './quests/words';
+import type { Infestation } from './pests';
 
 export type { Quest, QuestOption, QuestsData, QuestWho, RoleRef } from './quests/model';
 export { whoOf } from './quests/model';
@@ -170,6 +171,12 @@ export class Quests implements QuestEngine {
     return (c?.beasts ?? []).map((b) => SPECIES_BY_ID.get(b.id)).filter((s): s is Species => !!s && pred(s));
   }
 
+  /** The rats at a giver's place: the place itself, or the store nearest where a keeper stands (game/pests.ts). */
+  private pestsOf(giver: RoleRef): Infestation | null {
+    if (giver.lon === undefined || giver.lat === undefined) return null;
+    return this.s.pests.near({ lon: giver.lon, lat: giver.lat }, giver.kind === 'place' ? 40 : 120);
+  }
+
   private holds(t: Template, giver: RoleRef, c: Country | null, ob?: Obligation): boolean {
     return t.preconditions.every((p) => {
       switch (p) {
@@ -184,6 +191,9 @@ export class Quests implements QuestEngine {
         // The plague in the town about (game/epidemics.ts); its gates not shut by quarantine.
         case 'town.plague': return !!this.s.epidemics.plagueIn(this.s.epidemics.hereIndex());
         case 'town.open': return !this.s.epidemics.isShut(this.s.justice.settlement()?.id);
+        // Vermin at the giver's place (game/pests.ts).
+        case 'giver.rats': return !!this.pestsOf(giver);
+        case 'giver.fox': return this.pestsOf(giver)?.fox !== undefined && this.g.time >= (this.pestsOf(giver)?.fox ?? Infinity);
       }
       return false;
     });
@@ -335,6 +345,19 @@ export class Quests implements QuestEngine {
       words.troubled = n2 === 1 ? `A ${prey.name} has` : `${cap(prey.plural)} have`;
       words.them = n2 === 1 ? 'it' : `${num(n2)} of them`;
       if (t.reward.perPrey) words.n = num(n2);
+    }
+    // Vermin: as many as there are at the place, and only those there count.
+    if (t.pests) {
+      const inf = this.pestsOf(giver);
+      if (!inf) return null;
+      words.place = placeName(inf.name);
+      roles.place = { kind: 'place', id: inf.key, name: placeName(inf.name), siteId: inf.siteId, lon: inf.lon, lat: inf.lat };
+      if (t.pests === 'rats' && prey) {
+        n2 = inf.rats;
+        words.preyN = `${num(n2)} ${prey.plural}`;
+        words.them = `${num(n2)} of them`;
+        if (t.reward.perPrey) words.n = num(n2);
+      }
     }
     // A notice is the giver's words: a person's own, a place's in the third person.
     const me = giver.kind === 'person';
@@ -511,6 +534,8 @@ export class Quests implements QuestEngine {
       if (r?.species) out.species = [r.species];
       const lair = k.waitsAt ? q.roles[k.waitsAt] : null;
       if (lair?.lon !== undefined && lair.lat !== undefined) out.lair = { lon: lair.lon, lat: lair.lat };
+      const near = k.near ? q.roles[k.near] : null;
+      if (near?.lon !== undefined && near.lat !== undefined) out.near = { lon: near.lon, lat: near.lat, m: k.near === 'place' ? 300 : 1500 };
       if (k.byNight) out.byNight = true;
     }
     if (k.options) {
@@ -675,11 +700,13 @@ export class Quests implements QuestEngine {
   // ---- As the world goes ---------------------------------------------------------------------------------
 
   /** A beast killed by the wanderer (or dead of wounds dealt): counted toward any task to kill its kind. */
-  onKill(species: string): void {
+  onKill(species: string, x?: number, y?: number): void {
     const sp = SPECIES_BY_ID.get(species);
+    const ll = x !== undefined && y !== undefined ? this.s.travel.frame.toLL([(x + 0.5) * TILE_M, -(y + 0.5) * TILE_M]) : null;
+    const at = ll ? { lon: ll[0], lat: ll[1] } : undefined;
     for (const q of this.active()) {
       const part = this.current(q);
-      for (const k of part?.tasks ?? []) countKill(this, q, k, species, sp?.name ?? species);
+      for (const k of part?.tasks ?? []) countKill(this, q, k, species, sp?.name ?? species, at);
       if (part) this.settle(q, part);
     }
   }

@@ -13,6 +13,7 @@ import { Renderer } from '../game/renderer';
 import { Tileset } from '../game/tileset';
 import { RainLayer } from '../game/rain';
 import TravelView from './TravelView.vue';
+import DeepView from './DeepView.vue';
 import SkyDial from './SkyDial.vue';
 import Portrait from './Portrait.vue';
 import MessageLog from './MessageLog.vue';
@@ -31,6 +32,7 @@ const st = session.state;
 
 const el = ref<HTMLDivElement>();
 const travelRef = ref<InstanceType<typeof TravelView> | null>(null);
+const deepRef = ref<InstanceType<typeof DeepView> | null>(null);
 /** Bumped when the journey changes (a route set or cleared), so the side panel's account of it follows. */
 const journeyTick = ref(0);
 /** The log folded to its newest line (components/MessageLog.vue), remembered in this browser. */
@@ -61,6 +63,12 @@ const journey = computed(() => {
   const o = t.dest ? t.outlook() : null;
   const w = o ? journeyWords(o, game.time, carriesWater(session.player?.get(Inventory)?.d.items ?? [])) : null;
   return { dest: t.dest ? t.destName || 'A place chosen on the map' : '', running: t.running, w, here: t.here() };
+});
+/** Where the party stands in the deep, on its travel map. */
+const deepHere = computed(() => {
+  void hud.clock;
+  const h = st.mode === 'deep' ? session.deep.here() : '';
+  return h ? h.charAt(0).toUpperCase() + h.slice(1) : '';
 });
 const tilesetNote = ref('');
 
@@ -251,10 +259,24 @@ function onKey(e: KeyboardEvent): void {
     travelRef.value.key(e);
     return;
   }
+  // The travel map of the deep's list of places takes every key while it is open.
+  if (st.mode === 'deep' && deepRef.value?.capturing()) {
+    deepRef.value.key(e);
+    return;
+  }
   if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey && hud.mode === 'play') {
     if (st.mode === 'local') session.toTravel();
+    else if (st.mode === 'deep') session.deep.setDown();
     else session.toLocal();
     e.preventDefault();
+    return;
+  }
+  // The travel map of the deep has keys of its own.
+  if (st.mode === 'deep') {
+    if (e.code === 'KeyS' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      background(session.save(), 'the game');
+    } else deepRef.value?.key(e);
     return;
   }
   // The travel map has keys of its own.
@@ -423,7 +445,7 @@ onMounted(async () => {
     onKey(e);
     return false;
   };
-  screen.captures = () => st.mode === 'travel' && !!travelRef.value?.capturing();
+  screen.captures = () => (st.mode === 'travel' && !!travelRef.value?.capturing()) || (st.mode === 'deep' && !!deepRef.value?.capturing());
   ro.observe(el.value!);
   ready = true;
   game.refresh();
@@ -490,6 +512,9 @@ onBeforeUnmount(() => {
     >
       <MessageLog :log="hud.log" :folded="logFolded" @fold="foldLog" />
     </TravelView>
+    <DeepView v-else-if="st.mode === 'deep'" ref="deepRef" class="map" :deep="session.deep" @set-down="session.deep.setDown()" @fold-log="foldLog">
+      <MessageLog :log="hud.log" :folded="logFolded" @fold="foldLog" />
+    </DeepView>
     <MessageLog v-else :log="hud.log" :folded="logFolded" @fold="foldLog" />
     <div
       v-if="tip.show && !menu.show && st.mode === 'local' && screen.active"
@@ -517,7 +542,8 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="place">{{ hud.place }}</div>
-      <div v-if="!journey" class="where">{{ hud.where }}</div>
+      <div v-if="st.mode === 'deep'" class="where">{{ deepHere }}</div>
+      <div v-else-if="!journey" class="where">{{ hud.where }}</div>
       <div v-else class="journey">
         <div v-if="journey.here" class="where">{{ journey.here.charAt(0).toUpperCase() + journey.here.slice(1) }}</div>
         <template v-if="journey.dest">
@@ -534,7 +560,8 @@ onBeforeUnmount(() => {
         <button class="primary" @click="screen.app.toTitle()">Return to the title</button>
       </div>
       <div v-else class="actions">
-        <button v-if="st.mode === 'local'" @click="session.toTravel()">Travel map <kbd>T</kbd></button>
+        <button v-if="st.mode === 'local'" @click="session.toTravel()">{{ session.deep.inDeep() ? 'The deep' : 'Travel map' }} <kbd>T</kbd></button>
+        <button v-else-if="st.mode === 'deep'" @click="session.deep.setDown()">Set down here <kbd>T</kbd></button>
         <button v-else @click="session.toLocal()">Back on foot <kbd>T</kbd></button>
         <button v-if="screen.player" @click="screen.showInventory()">Inventory <kbd>I</kbd></button>
         <button v-if="screen.player" @click="screen.showHealth()">Health <kbd>D</kbd></button>

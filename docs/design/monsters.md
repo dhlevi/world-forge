@@ -347,11 +347,11 @@ grove where a druid circle keeps it):
 
 ## The Underworld, begun (backlog R3)
 
-A deep cave's last stair (lairs/lair.ts, the way down to the cavern named in its tags) now leads
-to that cavern of the Underworld. The cavern is laid out ten levels below the cave's deepest
-(`local/under.ts`, `DEEP_BELOW`; its map from `lairs/deep.ts`, its site from `lairs/deep-site.ts`,
-shared with the atlas). It comes out on open floor nearest the cavern's heart. The first time down
-is a long descent: three hours pass, and the cavern is named.
+A deep cave's last stair (lairs/lair.ts, the way down to the cavern named in its tags) leads to
+that cavern of the Underworld. Since U2 (docs/design/underworld.md) it is a way into the deep: it
+opens the travel map of the deep, and the cavern is laid out under its own place (`local/deep.ts`;
+its map from `lairs/deep.ts`, its site from `lairs/deep-site.ts`, shared with the atlas). The way
+down takes some four hours, and the cavern is named on arriving.
 
 It has its numbered places, creatures and treasure, and wandering beasts of the deep:
 

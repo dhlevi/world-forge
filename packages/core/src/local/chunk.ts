@@ -26,7 +26,7 @@ import { widenTrunks } from './trees';
 import { roofKind, type Roof } from './roofs';
 import { layInterior, type PlanOpening, type PlanPiece } from './interior';
 import { planHome } from './home-layout';
-import { deepSite } from '../lairs/deep-site';
+import { planDeep, planDeepEntrance, planDeepStop, alongTunnel, tunnelParts } from './deep';
 import { planCave, planDungeon, planGrove, planPass, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
 
@@ -34,7 +34,7 @@ import { dungeonSiteOf } from '../dungeons/core';
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 17;
+export const LOCAL_MAP_VERSION = 18;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;
@@ -905,10 +905,11 @@ export class LocalWorld {
         if (l.kind !== 'cave' && l.kind !== 'glade' && l.kind !== 'pass') continue;
         const kind = l.kind === 'cave' ? 'cave' : l.kind === 'pass' ? 'pass' : 'grove';
         const ent = this.tileAt(l.lon, l.lat);
-        if (!near(ent[0], ent[1], l.deepNode !== undefined ? 200 : reachOf(kind))) continue;
-        // A deep cave's last stair goes down to a cavern of the Underworld (laid out under it).
+        if (!near(ent[0], ent[1], reachOf(kind))) continue;
+        // A deep cave's last stair is a way into the deep, to the cavern it names (local/deep.ts).
         const uw = this.world.raster.underworld;
-        const deep = kind === 'cave' && l.deepNode !== undefined && uw?.nodes[l.deepNode] ? deepSite(uw, l.deepNode) : undefined;
+        const dn = kind === 'cave' && l.deepNode !== undefined ? uw?.nodes[l.deepNode] : undefined;
+        const deep = dn ? { node: dn.id, name: dn.city?.en ?? dn.en } : undefined;
         const pl = this.underPlan(l.id, () => (kind === 'cave' ? planCave(l, ent, this.underLand, deep) : kind === 'pass' ? planPass(l, ent, this.underLand) : planGrove(l, ent, this.underLand)));
         if (pl) out.push(pl);
       }
@@ -939,11 +940,88 @@ export class LocalWorld {
         if (!site) continue;
         const raw: [number, number] = [Math.floor(it.xy[0] / TILE_M), Math.floor(-it.xy[1] / TILE_M)];
         if (!near(raw[0], raw[1], reachOf(site.kind))) continue;
-        const pl = this.underPlan(did, () => planDungeon(site, this.wayInAt(lp, s, it.xy[0], it.xy[1]) ?? raw, true, this.underLand));
+        const pl = this.underPlan(did, () => {
+          const p = planDungeon(site, this.wayInAt(lp, s, it.xy[0], it.xy[1]) ?? raw, true, this.underLand);
+          // A delve's deep road: the way into the deep from this delve, if it has one.
+          if (p?.deepWays) {
+            const e = this.world.raster.underworld?.entrances.findIndex((x) => x.kind === 'delve' && x.sid === s.id) ?? -1;
+            const to = e >= 0 ? this.world.raster.underworld!.nodes[this.world.raster.underworld!.entrances[e].node] : undefined;
+            p.deepWays = p.deepWays.flatMap((w) => (w.entrance === -1 ? (to ? [{ ...w, entrance: e, name: to.city?.en ?? to.en }] : []) : [w]));
+          }
+          return p;
+        });
         if (pl) out.push(pl);
       }
     }
+    // The Underworld (local/deep.ts): its caverns, its tunnels' stopping places, and the sinkholes
+    // and lava tubes that lead down to it.
+    for (const d of this.deepNear(tx0, ty0)) {
+      const pl = this.underPlan(d.id, d.make);
+      if (pl) out.push(pl);
+    }
     return out;
+  }
+
+  /** The places of the Underworld by the chunks they reach into (made once). */
+  private deepIndex: Map<string, { id: string; make: () => UnderPlan | null }[]> | null = null;
+
+  /** The caverns, tunnel stops and ways in of the Underworld that may reach into the chunk at tile (tx0, ty0). */
+  private deepNear(tx0: number, ty0: number): { id: string; make: () => UnderPlan | null }[] {
+    const u = this.world.raster.underworld;
+    if (!u) return [];
+    if (!this.deepIndex) {
+      const idx = new Map<string, { id: string; make: () => UnderPlan | null }[]>();
+      const add = (at: [number, number], r: number, id: string, make: () => UnderPlan | null) => {
+        for (let cy = Math.floor((at[1] - r) / CHUNK); cy <= Math.floor((at[1] + r) / CHUNK); cy++) for (let cx = Math.floor((at[0] - r) / CHUNK); cx <= Math.floor((at[0] + r) / CHUNK); cx++) {
+          const k = `${cx},${cy}`;
+          const list = idx.get(k);
+          if (list) list.push({ id, make });
+          else idx.set(k, [{ id, make }]);
+        }
+      };
+      for (const n of u.nodes) {
+        const at = this.tileAt(n.lon, n.lat);
+        add(at, 90, `deep${n.id}`, () => planDeep(u, n.id, at));
+      }
+      u.tunnels.forEach((t, ti) => {
+        const parts = tunnelParts(t);
+        for (let k = 1; k < parts; k++) {
+          const p = alongTunnel(t, k / parts), at = this.tileAt(p.lon, p.lat);
+          add(at, 46, `deept${ti}s${k}`, () => planDeepStop(u, ti, k, at));
+        }
+      });
+      u.entrances.forEach((e, ei) => {
+        if (e.kind === 'delve') return;
+        const at = this.tileAt(e.lon, e.lat);
+        add(at, 1, `deepe${ei}`, () => planDeepEntrance(u, ei, at));
+      });
+      this.deepIndex = idx;
+    }
+    return this.deepIndex.get(`${Math.floor(tx0 / CHUNK)},${Math.floor(ty0 / CHUNK)}`) ?? [];
+  }
+
+  /** A place of the Underworld by its id ("deep12", "deept3s2", "deepe5"), laid out (local/deep.ts). */
+  deepPlan(id: string): UnderPlan | null {
+    const u = this.world.raster.underworld;
+    if (!u) return null;
+    let m = /^deep(\d+)$/.exec(id);
+    if (m) {
+      const n = u.nodes[+m[1]];
+      return n ? this.underPlan(id, () => planDeep(u, n.id, this.tileAt(n.lon, n.lat))) : null;
+    }
+    m = /^deept(\d+)s(\d+)$/.exec(id);
+    if (m) {
+      const t = u.tunnels[+m[1]], k = +m[2];
+      if (!t || k < 1 || k >= tunnelParts(t)) return null;
+      const p = alongTunnel(t, k / tunnelParts(t));
+      return this.underPlan(id, () => planDeepStop(u, +m![1], k, this.tileAt(p.lon, p.lat)));
+    }
+    m = /^deepe(\d+)$/.exec(id);
+    if (m) {
+      const e = u.entrances[+m[1]];
+      return e ? this.underPlan(id, () => planDeepEntrance(u, +m![1], this.tileAt(e.lon, e.lat))) : null;
+    }
+    return null;
   }
 
   /**

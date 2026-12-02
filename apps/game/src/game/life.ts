@@ -153,7 +153,11 @@ export class Life {
       if (!kin) return null;
       if (dead?.name) return { id: `ob:affairs:${tieKey(dead)}`, template: 'tpl_parent_affairs', party: kin, kin, amount: 20 + Math.round(rnd() * 60), what: 'a parent\'s affairs', words: { town: kin.siteName ?? town, parent: dead.name }, featured };
       const ill = living.find((t) => t.kind === 'parent');
-      return { id: `ob:family:${kin.id}`, template: 'tpl_family_visit', party: kin, kin, amount: 0, what: 'family at home', words: { town: kin.siteName ?? town, why: featured && ill?.name ? `${ill.name} has fallen ill, and the family asks me to come home.` : 'My family waits to hear how I fare.' }, featured };
+      // An ill parent: their bedside, and the herbs they need (wherever the family is).
+      if (featured && ill?.name) return { id: `ob:ill:${kin.id}`, template: 'tpl_family_ill', party: kin, kin, amount: 0, what: 'a parent ill', words: { town: kin.siteName ?? town, parent: ill.name }, featured };
+      // Word home is owed only by one far from it (from play, 2 December 2026: pointless at home).
+      if (!kin.siteId || kin.siteId === this.s.o.site.id) return null;
+      return { id: `ob:family:${kin.id}`, template: 'tpl_family_visit', party: kin, kin, amount: 0, what: 'family at home', words: { town: kin.siteName ?? town, why: 'My family waits to hear how I fare.' }, featured };
     };
 
     // The first quest: the start chosen.
@@ -230,9 +234,9 @@ export class Life {
     const active = (tpl: string, id?: string) => q.active().some((x) => x.template === tpl && (!id || x.giver.id === id));
     const parent = ties.find((t) => t.kind === 'parent' && t.alive !== false && this.people.has(tieKey(t)));
     const kin = this.family()[0];
-    if (parent && kin && !active('tpl_family_visit')) {
+    if (parent && kin && !active('tpl_family_ill')) {
       const role = this.role(kin)!;
-      opts.push({ from: role.given ?? 'home', text: `${parent.name} has fallen ill, and asks for you. Come home to ${role.siteName} if you can.`, then: () => q.fromObligation({ id: `ob:family:${role.id}:${Math.floor(now)}`, template: 'tpl_family_visit', party: role, kin: role, amount: 0, what: 'family at home', words: { town: role.siteName ?? '', why: `${parent.name} has fallen ill, and asks for me.` } }) });
+      opts.push({ from: role.given ?? 'home', text: `${parent.name} has fallen ill, and asks for you. The physician wants healing herbs for the fever. Come home to ${role.siteName} if you can.`, then: () => q.fromObligation({ id: `ob:ill:${role.id}:${Math.floor(now)}`, template: 'tpl_family_ill', party: role, kin: role, amount: 0, what: 'a parent ill', words: { town: role.siteName ?? '', parent: parent.name ?? 'Your parent' } }) });
     }
     const debt = q.active().find((x) => x.template === 'tpl_creditor_terms');
     if (debt) {

@@ -59,7 +59,7 @@ export function startHooks(ties: Tie[], omen: string | undefined, home: string):
   const parent = ties.find((t) => t.kind === 'parent' && t.alive !== false && t.name);
   const dead = ties.find((t) => t.kind === 'parent' && t.alive === false && t.name);
   if (dead && ties.some((t) => (t.kind === 'parent' || t.kind === 'sibling') && t.alive !== false && t.name)) add({ id: `affairs:${tieKey(dead)}`, kind: 'affairs', tie: tieKey(dead), label: `${dead.name}'s affairs`, about: `${dead.text} What they left behind is still to be settled with your family in ${home}.` });
-  else if (parent) add({ id: `family:${tieKey(parent)}`, kind: 'family', tie: tieKey(parent), label: 'Word from home', about: `${parent.name} has fallen ill, and the family asks you to come home to ${home}.` });
+  else if (parent) add({ id: `family:${tieKey(parent)}`, kind: 'family', tie: tieKey(parent), label: `${parent.name} is ill`, about: `${parent.name} has fallen ill, and lies abed at home. The physician says healing herbs might bring the fever down, and the family looks to you to fetch them.` });
   if (omen) add({ id: 'omen', kind: 'omen', label: 'The sign in the cards', about: `The cards said: ${omen} A place in the country about seems to answer them.` });
   add({ id: 'work', kind: 'work', label: 'Looking for work', about: `You arrive in ${home} with an empty purse and an eye for work.` });
   out.push({ id: 'quiet', kind: 'quiet', label: 'No starting quest', about: 'Begin with no quest in hand. What you owe and who you know are still in your journal.' });
