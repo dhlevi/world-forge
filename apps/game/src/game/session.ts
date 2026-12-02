@@ -31,7 +31,7 @@ import { makeItem, itemName, type Item } from '../actors/items/item';
 import type { WorldSettings } from '@worldforge/core/settings';
 import type { Weather } from '@worldforge/core/weather/weather';
 import type { MessageDispatcher } from '../engine/messages';
-import type { ChunkData, LocalSite, SiteInfo, SitePlace, StartSite } from '../worker/protocol';
+import type { ChunkData, LocalSite, SiteInfo, SitePlace, StartSite, TownNode } from '../worker/protocol';
 import type { RouteResult, WorkerClient } from '../app/worker-client';
 import { background, onError } from '../app/errors';
 import { desktop } from '../desktop';
@@ -99,6 +99,7 @@ import { BodyCare } from './body-care';
 import { Footing } from './footing';
 import { Senses } from './senses';
 import { Talking } from './talking';
+import { nameAfterTowns, registerWorldIllnesses } from './world-illnesses';
 
 /** What a game is begun or carried on from. */
 export interface PlayOptions {
@@ -347,8 +348,15 @@ export class PlaySession {
   private savedAt: number;
   private offs: (() => void)[] = [];
 
+  /** The towns known: the world's illnesses named after one of them take its name (game/world-illnesses.ts). */
+  nameIllnesses(towns: TownNode[]): void {
+    nameAfterTowns(towns);
+  }
+
   constructor(readonly world: SessionWorld, readonly host: SessionHost, readonly o: PlayOptions) {
     this.cast = new Cast(world.bus);
+    // The world's own illnesses (game/world-illnesses.ts), before anything is caught.
+    registerWorldIllnesses(o.settings.seed);
     const data = o.restore?.character;
     const who = o.character ?? (data ? Actor.fromJSON(data) : null);
     if (who) this.cast.setPlayer(who);
@@ -791,7 +799,10 @@ export class PlaySession {
     // A town shut by a quarantine: the watch turn back those who would leave by its gates (over the
     // wall, or out where there is none, one can still go: game/epidemics.ts).
     const town = this.justice.settlement();
-    if (town && this.epidemics.isShut(town.id) && this.state.mode === 'local') {
+    // (The bearer of the council's letter is let out: game/quests/templates.ts, plague_letter.)
+    const pass = this.player?.get(Inventory)?.d.items.some((i) => i.def === 'letter' && /^council's letter/.test(i.name ?? ''));
+    if (town && this.epidemics.isShut(town.id) && this.state.mode === 'local' && pass) this.game.say('The watch read the council\'s seal, and let you out through the gate.');
+    else if (town && this.epidemics.isShut(town.id) && this.state.mode === 'local') {
       this.game.say(`The watch turn you back: no one leaves ${town.name} by its gates while the sickness lasts.`);
       this.game.updateHud();
       return;

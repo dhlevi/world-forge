@@ -23,11 +23,15 @@ import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
 import { Conversation } from '../src/game/conversation';
+import { TEMPLATE_BY_ID } from '../src/game/quests/templates';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { carcassOf } from '../src/world/hunting';
 import type { Animal } from '../src/world/fauna';
 import { residentCard } from '../src/game/person-card';
 import type { Resident } from '../src/world/population';
+import { drawWorldIllnesses, registerWorldIllnesses, worldIllnesses, WORLD_PREFIX } from '../src/game/world-illnesses';
+import { TOWN_COURSE } from '../src/game/epidemics';
+import { ZOONOSES } from '../src/game/zoonoses';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -270,7 +274,7 @@ console.log('\nfrom animals');
 {
   const s = play(), z = s.zoonoses, ill = s.player!.get(Illness)!;
   const fox = SPECIES_BY_ID.get('fox')!, rat = SPECIES_BY_ID.get('rat')!, cow = SPECIES_BY_ID.get('cattle')!, deer = SPECIES_BY_ID.get('red_deer')!;
-  ok(z.of(fox)?.z.illness === 'biting_madness' && z.of(rat)?.z.illness === 'rat_fever' && !z.of(deer), 'foxes may carry the biting madness, rats rat fever; deer nothing');
+  ok(z.of(fox)?.z.illness === 'biting_madness' && z.of(rat)?.z.illness === 'rat_fever' && !ZOONOSES.slice(0, 3).some((x) => x === z.of(deer)?.z), 'foxes may carry the biting madness, rats rat fever; deer none of these');
   const count = (sp: typeof fox, n: number) => Array.from({ length: n }, (_, i) => z.carriesKey(sp, `k${i}`)).filter(Boolean).length;
   const foxes = count(fox, 4000), rats = count(rat, 4000);
   ok(foxes > 0 && rats > foxes * 2, `few foxes are mad (${foxes} in 4,000), more rats sick (${rats} in 4,000): the deadlier, the fewer`);
@@ -323,6 +327,150 @@ console.log('\nfrom animals');
   ok(caught, 'nights out in the marsh give marsh fever, sooner or later');
   s.dispose();
 }
+
+console.log('\nthe plague');
+{
+  const s = play(), e = s.epidemics;
+  const t = (id: string, o: Partial<TownNode>, nb: [number, number][]): TownNode => ({ id, name: id, tier: 'town', pop: 4000, lon: 10, lat: 50, san: 50, nb, ...o });
+  e.setTowns([t('Port', { tier: 'city', pop: 30000, port: true, san: 35 }, [[1, 1]]), t('Inland', {}, [[0, 1], [2, 1]]), t('Hill', { san: 70 }, [[1, 0.4]])]);
+  const picks = [0, 0, 0];
+  for (let i = 0; i < 300; i++) picks[(e as unknown as { plagueTown(r: number): number }).plagueTown(i / 300)]++;
+  ok(picks[0] > picks[1] && picks[0] > picks[2], `it comes most often to a filthy port city (${picks.join(', ')} in 300)`);
+  e.startPlague(0);
+  s.state.mode = 'travel';
+  let shut = -1, spread = -1, stricken = false;
+  for (let d = 1; d <= 150; d++) {
+    s.game.time += 86400;
+    e.run();
+    if (shut < 0 && e.isShut('Port')) shut = d;
+    if (spread < 0 && e.outbreaks.has('Inland|plague')) spread = d;
+    stricken ||= !!e.plagueIn(0);
+  }
+  const dead = e.deadIn(0);
+  ok(stricken && shut > 0, `the port is stricken, and shuts itself (day ${shut})`);
+  ok(dead > 0.1, `many die of it (${Math.round(dead * 100)} in a hundred)`);
+  ok(spread > 0, `it goes down the road inland (day ${spread})`);
+  ok(e.news(10, 50, 50).some((n) => /plague has come to/.test(n)) || e.outbreaks.size > 0, `and is talked of: ${e.news(10, 50, 50)[0] ?? '(over now)'}`);
+  s.dispose();
+}
+{
+  // In a town stricken: its rats carry the fleas; its dead are not met; its work.
+  const restore = readSave(fixture);
+  const town: LocalSite = { id: 'c1', name: 'Onson', tier: 'town', x: (X + 0.5) * TILE_M, y: -(Y + 0.5) * TILE_M, radiusM: 400 };
+  const o: PlayOptions = { site, tile: [X, Y], sites: [town], gameId: restore.id, settings: restore.settings, restore, character: null };
+  const s = new PlaySession({ ...world, bus: new MessageDispatcher() }, host, o);
+  for (let cy = cy0 - 1; cy <= cy0 + 1; cy++) for (let cx = cx0 - 1; cx <= cx0 + 1; cx++) s.map.add({ cx, cy, ground: new Uint8Array(N).fill(G('grass')), object: new Uint8Array(N), area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(30), sites: [], roofs: [], layers: [], ms: 0 } as ChunkData);
+  s.map.importChanges([]);
+  s.game.z = null;
+  s.state.mode = 'local';
+  s.advance(1);
+  const e = s.epidemics, z = s.zoonoses;
+  e.setTowns([{ id: 'c1', name: 'Onson', tier: 'town', pop: 4000, lon: 10, lat: 50, san: 40, nb: [] }]);
+  const rat = SPECIES_BY_ID.get('rat')!;
+  const before = Array.from({ length: 300 }, (_, i) => z.carriesKey(rat, `r${i}`)?.illness).filter((x) => x === 'plague').length;
+  e.outbreaks.set('c1|plague', { i: 0.08, r: 0.1, d: 0.3, since: s.game.time });
+  const after = Array.from({ length: 300 }, (_, i) => z.carriesKey(rat, `r${i}`)?.illness).filter((x) => x === 'plague').length;
+  ok(before === 0 && after > 60, `where the plague is, a third of the rats carry its fleas (${after} of 300)`);
+  const who = Array.from({ length: 200 }, (_, i) => ({ p: { id: `h${i}`, homeId: `b${i}`, template: 'craft', trade: 'cooper', home: { x: X, y: Y, z: null } }, x: X, y: Y } as unknown as Resident));
+  const gone = who.filter((r) => e.goalFor(r, s.game.time, { place: 'out' }, { x: X, y: Y, z: null }) === null).length;
+  ok(gone > 30 && gone < 100, `a third of its people dead: their houses empty, not to be met (${gone} of 200)`);
+  const giver = { kind: 'person' as const, id: 'Ada', name: 'physician', given: 'Ada', siteId: 'c1', siteName: 'Onson', lon: 10, lat: 50 };
+  const herbs = s.quests.make(TEMPLATE_BY_ID.get('plague_herbs')!, giver, null, 7, { lon: 10, lat: 50 });
+  ok(!!herbs && /plague is on us/.test(herbs.text), `the physicians want herbs: "${herbs?.text}"`);
+  e.outbreaks.clear();
+  ok(!s.quests.make(TEMPLATE_BY_ID.get('plague_herbs')!, giver, null, 7, { lon: 10, lat: 50 }), 'and not where there is no plague');
+  // The council's letter lets its bearer out of a town shut.
+  const st = s.justice.settlement();
+  if (st) e.shut.set(st.id, s.game.time);
+  s.player!.need(Inventory).d.items.push(makeItem('letter', { name: 'council\'s letter to Ashby' }));
+  s.toTravel();
+  ok(!!st && (s.state.mode as string) === 'travel' && /council's seal/.test(s.hud.log.map((l) => l.text).join(' ')), 'the bearer of the council\'s letter is let out through the gates');
+  s.dispose();
+}
+
+console.log('\nthe world\'s own illnesses');
+{
+  const a = drawWorldIllnesses(1234), b = drawWorldIllnesses(1234), c = drawWorldIllnesses(98765);
+  ok(a.length >= 2 && a.length <= 4 && JSON.stringify(a) === JSON.stringify(b), `each world has two to four of its own, the same from its seed: ${a.map((w) => `${w.def.name} (${w.def.deadliness}, ${w.way})`).join('; ')}`);
+  ok(JSON.stringify(a.map((w) => w.def.name)) !== JSON.stringify(c.map((w) => w.def.name)), `and another world others: ${c.map((w) => w.def.name).join('; ')}`);
+  const count: Record<string, number> = { mild: 0, serious: 0, grave: 0, deadly: 0 }, ways: Record<string, number> = {};
+  let unique = true, rates = true, worst = true;
+  for (let i = 0; i < 400; i++) {
+    const ws = drawWorldIllnesses(`w${i}`);
+    unique &&= new Set(ws.map((w) => w.def.name)).size === ws.length;
+    for (const w of ws) {
+      count[w.def.deadliness]++;
+      ways[w.way] = (ways[w.way] ?? 0) + 1;
+      // Mild: immunity outruns it; deadly: it outruns immunity, far.
+      rates &&= w.def.deadliness === 'mild' ? w.def.immDay > w.def.sevDay : w.def.immDay < w.def.sevDay;
+      worst &&= /grave|deadly/.test(w.def.deadliness) === w.def.stages[2].includes('delirium');
+    }
+  }
+  ok(count.mild > count.serious && count.serious > count.grave && count.grave > count.deadly && count.deadly > 0, `most are mild, few deadly (${Object.entries(count).map(([k, v]) => `${v} ${k}`).join(', ')})`);
+  ok(Object.keys(ways).length === 4, `and spread by breath, touch, water or animals (${Object.entries(ways).map(([k, v]) => `${v} ${k}`).join(', ')})`);
+  ok(unique && rates && worst, 'their names differ in a world; the mild are outrun by the body, the grave outrun it, and at worst send the mind wandering');
+  const s = play(), seed = s.o.settings.seed;
+  const mine = worldIllnesses();
+  ok(mine.length >= 2 && mine.every((w) => ILLNESS_BY_ID.has(w.def.id) && TOWN_COURSE[w.def.id]), `the world in play has them among its illnesses and its towns': ${mine.map((w) => w.def.name).join('; ')}`);
+  const animal = mine.find((w) => w.zoonosis);
+  const kinds = animal ? animal.zoonosis!.carriers.filter((k) => s.zoonoses.of(SPECIES_BY_ID.get(k)!)?.z === animal.zoonosis) : [];
+  ok(!animal || (ZOONOSES.includes(animal.zoonosis!) && kinds.length > 0), animal ? `its ${kinds.map((k) => SPECIES_BY_ID.get(k)!.plural).join(' and ')} may carry ${animal.def.name}` : '(no illness of animals in this world)');
+  registerWorldIllnesses('another');
+  ok(![...ILLNESS_BY_ID.keys()].some((id) => id.startsWith(WORLD_PREFIX) && !worldIllnesses().some((w) => w.def.id === id)) && ZOONOSES.filter((z) => z.illness.startsWith(WORLD_PREFIX)).length <= worldIllnesses().length, 'another world\'s take their place');
+  registerWorldIllnesses(seed);
+  mine.splice(0, mine.length, ...worldIllnesses());
+  // Caught, it runs its course as any illness; a healer names it.
+  const ill = s.player!.get(Illness)!, w = mine[0];
+  ill.expose(w.def.id, 1, 'a test', s.game.time, 0);
+  days(s, 3);
+  const said = ill.assess('The physician');
+  ok(said.includes(w.def.name), `caught, it shows (${ill.words().join('; ')}), and a healer names it: "${said}"`);
+  days(s, 60);
+  ok(ill.cases.length === 0 || w.def.deadliness === 'deadly', 'and in time it passes');
+  // In the towns: an outbreak of it goes as the others do, and is talked of by its name.
+  const e = s.epidemics;
+  const t = (id: string, o: Partial<TownNode>, nb: [number, number][]): TownNode => ({ id, name: id, tier: 'town', pop: 4000, lon: 10, lat: 50, san: 50, nb, ...o });
+  e.setTowns([t('Varn', { tier: 'city' }, [[1, 1]]), t('Hob', {}, [[0, 1]])]);
+  const breath = mine.find((x) => x.way !== 'animals') ?? mine[0];
+  e.seed(0, breath.def.id, 0.02);
+  s.state.mode = 'travel';
+  let top = 0;
+  for (let d = 1; d <= 30; d++) {
+    s.game.time += 86400;
+    e.run();
+    top = Math.max(top, e.outbreaks.get(`Varn|${breath.def.id}`)?.i ?? 0);
+  }
+  ok(top > 0.02 || breath.course.r0 < 1.2, `an outbreak of ${breath.def.name} grows in a town (at worst ${Math.round(top * 100)} in a hundred)`);
+  const named = mine.filter((x) => x.eponym);
+  ok(named.every((x) => /^(Varn|Hob) /.test(x.def.name)) && (named.length > 2 || new Set(named.map((x) => x.def.name.split(' ')[0])).size === named.length), named.length ? `one is named after a town: ${named.map((x) => x.def.name).join('; ')}` : '(none named after a town in this world)');
+  let eponyms = 0;
+  for (let i = 0; i < 100; i++) eponyms += drawWorldIllnesses(`e${i}`).filter((x) => x.eponym).length;
+  ok(eponyms > 20, `some worlds name theirs after a town (${eponyms} in a hundred worlds)`);
+  s.dispose();
+}
+{
+  // The world's illness of water, in its pools.
+  let seed = '';
+  for (let i = 0; i < 200 && !seed; i++) if (drawWorldIllnesses(`water${i}`).some((w) => w.water)) seed = `water${i}`;
+  const restore = readSave(fixture);
+  restore.settings = { ...restore.settings, seed: seed as unknown as typeof restore.settings.seed };
+  const o: PlayOptions = { site, tile: [X, Y], sites: [], gameId: restore.id, settings: restore.settings, restore, character: null };
+  const s = new PlaySession({ ...world, bus: new MessageDispatcher() }, host, o);
+  const wid = worldIllnesses().find((w) => w.water)!.def.id;
+  const black = G('black_water');
+  const orig = s.game.map.ground.bind(s.game.map);
+  s.game.map.ground = () => black;
+  let theirs = 0, flux = 0;
+  for (let i = 0; i < 300; i++) {
+    const f = s.body.foulWater(i * 8, 0)?.id;
+    if (f === wid) theirs++;
+    else if (f === 'flux') flux++;
+  }
+  s.game.map.ground = orig;
+  ok(theirs > 40 && flux > theirs, `in a world with an illness of water, some black water carries it (${theirs} of 300 pools), the rest the flux`);
+  s.dispose();
+}
+registerWorldIllnesses(start.settings.seed);
 
 if (failures) {
   console.log(`${failures} failed`);

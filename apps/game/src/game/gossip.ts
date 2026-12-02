@@ -184,6 +184,12 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
     const said = t.replace(/^They say /, '').replace(/, they say\./, '.').replace(/ I would not go near it\.| Somebody saw to it\.| It will not stay empty long, mark me\.| The birds have come back, folk say\./, '');
     add(/moved into/.test(t) ? 'Beware' : 'Good news', `${said.charAt(0).toUpperCase()}${said.slice(1)}`, 'a well-wisher');
   }
+  // The plague (game/epidemics.ts): the dead, and those who would profit by it.
+  const ti = s.epidemics.townIndex(site.id, site.lon, site.lat);
+  if (s.epidemics.plagueIn(ti)) {
+    add('The dead', 'The dead are to be brought out to the street at dusk, wrapped, for the carts. They will be buried outside the walls, in lime. Do not keep them in the house.', 'the council');
+    add('A sure remedy', `Against the plague: a posy of rue and wormwood worn at the throat, and a draught of vinegar and treacle each morning. To be had of ${names[0] ?? 'the apothecary'} at a fair price.`, names[0] ?? 'the apothecary');
+  }
   // A quarantine (game/epidemics.ts): the town's order, posted.
   if (s.epidemics.isShut(site.id)) add('By order of the council', `While the sickness lasts the gates are shut, and no one is to come in or go out by them. Keep to your houses. Mark a red cross on the door of any house where the sick lie, and send word to the watch of the dead.`, 'the council');
   // The watch's notice, where the wanderer is wanted.

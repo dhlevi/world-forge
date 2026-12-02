@@ -434,19 +434,129 @@ const GROUND: Record<string, (s: Sprite, rng: Rng, v: number) => void> = {
       for (let i = 0; i < 3; i++) s.set(x + i, y + (i === 2 && rng.chance(0.5) ? 1 : 0), c);
     }
   },
+  ash(s, rng) {
+    const p = ramp('#8e8a84', 0.7);
+    mottle(s, rng, p, 0.8);
+    // Drifts: a pale crest with its shadow under it.
+    const n = seamless(rng, 4);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if (n[y * 16 + x] <= 0.68) continue;
+      s.set(x, y, p[4]);
+      if (n[((y + 1) % 16) * 16 + x] <= 0.68) s.wset(x, y + 1, p[1]);
+    }
+    specks(s, rng, 5, [hex('#5a5652'), hex('#b4b0aa')]);
+    for (let k = 0; k < 2; k++) {
+      const x = 2 + rng.int(12), y = 3 + rng.int(11);
+      s.set(x, y, hex('#2e2a28'));
+      s.set(x + rng.pick([-1, 1]), y - 1, hex('#443e3a'));
+    }
+  },
+  volcanic_soil(s, rng) {
+    const p = ramp('#4e4339');
+    mottle(s, rng, p, 1.1);
+    specks(s, rng, 12, [hex('#2a2422'), hex('#7a6a5a'), hex('#8a4e3c')]);
+    pebbles(s, rng, 2, hex('#3a3432'));
+  },
+  lava_rock(s, rng) {
+    const p = ramp('#3a3633', 1.3);
+    mottle(s, rng, p, 1);
+    // Ropy folds: dark creases with a lit lip over them.
+    const ph = rng.int(16);
+    for (let row = 1; row < 16; row += 4) {
+      for (let x = 0; x < 16; x++) {
+        if (rng.chance(0.15)) continue;
+        const y = row + Math.round(Math.sin(((x + ph + row) / 8) * Math.PI) * 1.3);
+        s.wset(x, y, p[0]);
+        s.wset(x, y - 1, p[3]);
+      }
+    }
+    for (let k = 0; k < 2; k++) crack(s, rng, hex('#1c1a19'), 5 + rng.int(5));
+    specks(s, rng, 4, [p[4]]);
+  },
+  lava_crust(s, rng) {
+    const p = ramp('#3a2a26', 0.9);
+    mottle(s, rng, p, 1.1);
+    const { edge } = cells(rng, 4), glow = [hex('#a8301a'), hex('#e0601a'), hex('#f8a830')];
+    for (let i = 0; i < 256; i++) if (edge[i] && rng.chance(0.8)) s.set(i % 16, i >> 4, glow[rng.chance(0.2) ? 2 : rng.chance(0.5) ? 1 : 0]);
+    specks(s, rng, 4, [p[4]]);
+  },
+  sinter(s, rng) {
+    const p = ramp('#d9d2b8', 0.7);
+    mottle(s, rng, p, 0.7);
+    // Terraces: a lip along each level of the noise, some levels stained orange by the runnels.
+    const n = seamless(rng, 4), level = (t: number) => Math.floor(t * 7);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const l = level(n[y * 16 + x]);
+      if (l !== level(n[((y + 1) % 16) * 16 + x])) s.set(x, y, hex('#b0a384'));
+      else if (l % 3 === 1 && rng.chance(0.5)) s.blend(x, y, hex('#d89a52'), 0.45);
+    }
+    specks(s, rng, 4, [p[4]]);
+  },
+  mycelium(s, rng) {
+    const p = ramp('#8f8576');
+    mottle(s, rng, p, 1.1);
+    const thread = [hex('#d8d0c0'), hex('#c4bcac'), hex('#e8e2d4')];
+    for (let k = 0; k < 6; k++) {
+      let x = rng.int(16), y = rng.int(16);
+      const dx = rng.pick([-1, 1]), dy = rng.pick([-1, 1]), c = rng.pick(thread), len = 7 + rng.int(6);
+      for (let i = 0; i < len; i++) {
+        s.wset(x, y, c);
+        if (rng.chance(0.55)) x += dx;
+        else y += dy;
+        if (rng.chance(0.12)) s.wset(x + dy, y + dx, c);
+      }
+    }
+    specks(s, rng, 8, [hex('#b8ae90'), hex('#6e665a')]);
+  },
+  sandstone(s, rng) {
+    // Level bands, the same in every variant so that they run on from tile to tile.
+    const bands = ['#b4643e', '#b4643e', '#c47a4a', '#a4563a', '#a4563a', '#b86a40', '#cc8a58', '#b4643e', '#9c5036', '#b4643e', '#b4643e', '#c27446', '#a85a3a', '#b4643e', '#be7044', '#a4563a'].map(hex);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) s.set(x, y, tone(bands[y], (rng.next() - 0.5) * 0.12));
+    for (let k = 0; k < 2; k++) {
+      const x = rng.int(16), y = rng.int(16), len = 3 + rng.int(4);
+      for (let i = 0; i < len; i++) s.wset(x + (i > len / 2 ? 1 : 0), y + i, hex('#7a3e2a'));
+    }
+    specks(s, rng, 5, [hex('#d89a68'), hex('#8a4630')]);
+  },
+  blighted(s, rng) {
+    const p = ramp('#7c776a', 0.9);
+    mottle(s, rng, p, 1.1);
+    const n = seamless(rng, 4), bare = ramp('#6a5e50');
+    for (let i = 0; i < 256; i++) if (n[i] < 0.34) s.set(i % 16, i >> 4, bare[n[i] < 0.26 ? 1 : 2]);
+    blades(s, rng, 12, hex('#a39d8a'), hex('#55514a'));
+    for (let k = 0; k < 2; k++) {
+      const x = 2 + rng.int(12), y = 2 + rng.int(12);
+      s.disc(x, y, rng.range(1, 1.7), hex('#b4b6ae'));
+      s.set(x, y, hex('#d0d2ca'));
+    }
+  },
 };
 
-const WATER: Record<string, { c: string; bottom?: string; flow?: boolean; deep?: boolean }> = {
+interface WaterDef {
+  c: string;
+  bottom?: string;
+  flow?: boolean;
+  deep?: boolean;
+  /** Still and dark: few ripples, an oily sheen, dead reeds. */
+  still?: boolean;
+  steam?: boolean;
+  /** The shore's colours, at the edge and a pixel in (foam if left out). */
+  rim?: [string, string];
+}
+
+const WATER: Record<string, WaterDef> = {
   water_shallow: { c: '#5b8fb0', bottom: '#8aa890' },
   water_deep: { c: '#2f5f86', deep: true },
   river: { c: '#4f86a8', bottom: '#7a9a88', flow: true },
   river_deep: { c: '#3a6f95', deep: true, flow: true },
+  hot_spring: { c: '#6fb3b0', bottom: '#e4ecd0', steam: true, rim: ['#d88a3a', '#e8cc60'] },
+  black_water: { c: '#2c3532', still: true, rim: ['#4a4436', '#3a3a30'] },
 };
 
 /** Water with a light, foamy shore along each side that does not join more water. */
 function water(name: string, mask: number): Sprite {
   const def = WATER[name], s = new Sprite(), rng = new Rng(hashStr(name) ^ (mask * 977));
-  const p = ramp(def.c, 0.7);
+  const p = ramp(def.c, def.still ? 0.45 : 0.7);
   mottle(s, rng, p, 0.7, 8);
   if (def.bottom) {
     const b = hex(def.bottom);
@@ -454,22 +564,65 @@ function water(name: string, mask: number): Sprite {
   }
   // Ripples: short bright dashes with a dark trough under them, longer where it flows.
   const len = def.flow ? [3, 6] : [2, 3];
-  for (let k = 0; k < (def.deep ? 4 : 6); k++) {
+  for (let k = 0; k < (def.deep ? 4 : def.still ? 2 : 6); k++) {
     const x = rng.int(16), y = 1 + rng.int(14), l = Math.round(rng.range(len[0], len[1]));
     for (let i = 0; i < l; i++) {
-      s.wset(x + i, y, p[def.deep ? 3 : 4]);
+      s.wset(x + i, y, p[def.deep || def.still ? 3 : 4]);
       s.wset(x + i + 1, y + 1, p[1]);
     }
   }
   if (def.deep) specks(s, rng, 2, [tone(p[4], 0.3)]);
-  const foam = hex('#e4eef0');
+  if (def.still) {
+    const sheen = [hex('#5a4a70'), hex('#3a6a5e'), hex('#6a6a40')];
+    for (let k = 0; k < 5; k++) {
+      const x = 2 + rng.int(12), y = 2 + rng.int(12), c = rng.pick(sheen);
+      s.blend(x, y, c, 0.45);
+      s.blend(x + 1, y, c, 0.25);
+    }
+    for (let k = 0; k < 2; k++) {
+      const x = 3 + rng.int(10), y = 5 + rng.int(8);
+      s.set(x, y, hex('#7a745a'));
+      s.set(x, y - 1, hex('#8a8468'));
+      s.set(x + rng.pick([-1, 1]), y - 2, hex('#a09a78'));
+    }
+  }
+  if (def.steam) {
+    for (let k = 0; k < 4; k++) {
+      const x = 3 + rng.int(10), y = 4 + rng.int(9);
+      s.blend(x, y, [255, 255, 255], 0.35);
+      s.blend(x + 1, y - 1, [255, 255, 255], 0.2);
+    }
+  }
+  const rim = def.rim?.map(hex), foam = hex('#e4eef0');
   const open = [!(mask & 1), !(mask & 2), !(mask & 4), !(mask & 8)];
   for (let y = 0; y < 16; y++) {
     for (let x = 0; x < 16; x++) {
       const d = Math.min(open[0] ? y : 99, open[1] ? 15 - x : 99, open[2] ? 15 - y : 99, open[3] ? x : 99);
-      if (d === 0) s.blend(x, y, foam, 0.6);
-      else if (d === 1) s.blend(x, y, foam, rng.chance(0.5) ? 0.3 : 0.12);
-      else if (d <= 3) s.tone(x, y, 0.1 - d * 0.025);
+      if (d === 0) s.blend(x, y, rim?.[0] ?? foam, rim ? 0.85 : 0.6);
+      else if (d === 1) s.blend(x, y, rim?.[1] ?? foam, rng.chance(0.5) ? (rim ? 0.6 : 0.3) : rim ? 0.35 : 0.12);
+      else if (d <= 3) s.tone(x, y, (0.1 - d * 0.025) * (def.still ? 0.4 : 1));
+    }
+  }
+  return s;
+}
+
+/** Molten rock: bright veins under plates of dark skin, with a cooled rim along each side that does not join more of it. */
+function lava(mask: number): Sprite {
+  const s = new Sprite(), rng = new Rng(hashStr('lava') ^ (mask * 977));
+  const p = [hex('#8a2410'), hex('#c23a16'), hex('#de5a1c'), hex('#f08a28'), hex('#fcc850')];
+  mottle(s, rng, p, 0.9);
+  const n = seamless(rng, 4), skin = hex('#4a2a22'), crust = hex('#3a2a26');
+  for (let i = 0; i < 256; i++) {
+    if (n[i] > 0.7) s.set(i % 16, i >> 4, n[i] > 0.76 ? skin : tone(skin, 0.2));
+    else if (n[i] < 0.31) s.set(i % 16, i >> 4, p[4]);
+  }
+  const open = [!(mask & 1), !(mask & 2), !(mask & 4), !(mask & 8)];
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const d = Math.min(open[0] ? y : 99, open[1] ? 15 - x : 99, open[2] ? 15 - y : 99, open[3] ? x : 99);
+      if (d === 0) s.set(x, y, tone(crust, rng.range(-0.1, 0.12)));
+      else if (d === 1) s.blend(x, y, crust, rng.chance(0.5) ? 0.75 : 0.4);
+      else if (d === 2) s.blend(x, y, p[4], 0.3);
     }
   }
   return s;
@@ -477,6 +630,7 @@ function water(name: string, mask: number): Sprite {
 
 export function paintGround(name: string, variant: number, mask?: number): Sprite | null {
   if (mask !== undefined && name in WATER) return water(name, mask);
+  if (mask !== undefined && name === 'lava') return lava(mask);
   const paint = GROUND[name];
   if (!paint) return null;
   const s = new Sprite();

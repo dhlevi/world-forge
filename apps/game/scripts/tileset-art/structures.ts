@@ -273,6 +273,71 @@ function fence(mask: number): Sprite {
   return s;
 }
 
+function stakeFence(mask: number): Sprite {
+  const p = ramp('#8a6a42');
+  const stake = (s: Sprite, x: number, y: number) => {
+    s.disc(x, y, 1.3, p[2]);
+    s.set(Math.floor(x - 0.5), Math.floor(y - 0.5), p[4]);
+  };
+  const s = arms(mask, (sp, x0, y0, x1, y1) => {
+    const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 3);
+    for (let k = 1; k <= n; k++) stake(sp, x0 + ((x1 - x0) * k) / n + 0.5, y0 + ((y1 - y0) * k) / n + 0.5);
+  }, (sp) => stake(sp, 8.5, 8.5));
+  s.outline(-0.35);
+  s.shadow(60);
+  return s;
+}
+
+const openSides = (mask: number) => (mask & N ? 'n' : '') + (mask & E ? 'e' : '') + (mask & S ? 's' : '') + (mask & W ? 'w' : '');
+
+function brushFence(mask: number): Sprite {
+  const p = ramp('#5a6a32'), twig = ramp('#6a5a3a'), rng = new Rng(57 + mask);
+  const s = arms(mask, (sp, x0, y0, x1, y1) => {
+    const n = Math.round(Math.hypot(x1 - x0, y1 - y0));
+    for (let k = 0; k <= n; k++) sp.disc(x0 + ((x1 - x0) * k) / n + 0.5 + rng.range(-0.8, 0.8), y0 + ((y1 - y0) * k) / n + 0.5 + rng.range(-0.8, 0.8), rng.range(1.5, 2.4), p[1 + rng.int(3)]);
+  }, (sp) => {
+    if (!mask) for (let k = 0; k < 5; k++) sp.disc(8.5 + rng.range(-1.5, 1.5), 8.5 + rng.range(-1.5, 1.5), 2, p[1 + rng.int(3)]);
+    for (let k = 0; k < 12; k++) {
+      const x = rng.int(15), y = rng.int(15);
+      if (!sp.alpha(x, y) || !sp.alpha(x + 1, y + 1)) continue;
+      sp.set(x, y, twig[1 + rng.int(3)]);
+      sp.set(x + 1, y + 1, twig[2]);
+    }
+    sp.rect(8, 8, 2, 2, ramp('#8a6a42')[3]);
+  });
+  s.outline(-0.4, openSides(mask));
+  s.shadow(60);
+  return s;
+}
+
+/** A crack in the ice: dark at its depth, its far wall lit, a pale lip at each side. */
+function crevasse(mask: number): Sprite {
+  const s = new Sprite(), wob = seamless(new Rng(83 + mask), 4);
+  const segs: [number, number, number, number][] = [];
+  if (mask & N) segs.push([8, 8, 8, -2]);
+  if (mask & E) segs.push([8, 8, 18, 8]);
+  if (mask & S) segs.push([8, 8, 8, 18]);
+  if (mask & W) segs.push([8, 8, -2, 8]);
+  if (!segs.length) segs.push([5, 6, 11, 10]);
+  const wall = ramp('#2e5a78');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    let best = Infinity, lit = false;
+    for (const [x0, y0, x1, y1] of segs) {
+      const dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x + 0.5 - x0) * dx + (y + 0.5 - y0) * dy) / (dx * dx + dy * dy)));
+      const px = x0 + dx * t, py = y0 + dy * t, d = Math.hypot(x + 0.5 - px, y + 0.5 - py);
+      if (d < best) {
+        best = d;
+        lit = x + y + 1 > px + py;
+      }
+    }
+    const d = best + (wob[y * 16 + x] - 0.5) * 1.6;
+    if (d < 1) s.set(x, y, hex('#0e2438'));
+    else if (d < 2.2) s.set(x, y, wall[lit ? 3 : 1]);
+    else if (d < 3.1) s.set(x, y, hex('#b8d4e2'), 170);
+  }
+  return s;
+}
+
 function tower(mask: number): Sprite {
   if (mask === 0) {
     const s = new Sprite(), rng = new Rng(77);
@@ -409,7 +474,7 @@ function torch(mask: number): Sprite {
 }
 
 const JOINED: Record<string, (mask: number) => Sprite> = {
-  hedge, great_trunk: greatTrunk, pyramid, palisade, fence, tower,
+  hedge, great_trunk: greatTrunk, pyramid, palisade, fence, tower, stake_fence: stakeFence, brush_fence: brushFence, crevasse,
 };
 
 const DOORS = new Set(['door', 'door_open', 'door_locked', 'door_secret', 'window', 'gate', 'gate_open', 'portcullis', 'portcullis_up', 'bars', 'bars_open', 'wall_torch']);

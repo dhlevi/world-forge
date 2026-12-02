@@ -181,6 +181,9 @@ export class Quests implements QuestEngine {
         case 'town.sewer': return (this.s.hereSite()?.waysDown ?? []).some((w) => w.kind === 'sewer');
         case 'giver.keepsBeasts': return giver.kind === 'person' && KEPT.some(([re]) => re.test(giver.name));
         case 'obligation': return !!ob;
+        // The plague in the town about (game/epidemics.ts); its gates not shut by quarantine.
+        case 'town.plague': return !!this.s.epidemics.plagueIn(this.s.epidemics.hereIndex());
+        case 'town.open': return !this.s.epidemics.isShut(this.s.justice.settlement()?.id);
       }
       return false;
     });

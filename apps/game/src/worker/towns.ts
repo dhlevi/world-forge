@@ -31,7 +31,7 @@ export function townGraph(w: GeneratedWorld): TownNode[] {
       seed: R.seed, id: s.id, name: s.name ?? '', tier: s.tier, kind: s.kind, population: s.population, coastal: s.coastal, river: s.river, walls: s.walls,
       culture: 0, minorities: [], atWar: false, gov: 'none', capital: false, koppen: R.koppen[c], roads: roads.get(s.id) ?? 0, university: s.university,
     }).sanitation.value;
-    return { id: s.id, name: s.name ?? s.id, tier: s.tier, pop: s.population, lon: s.lon, lat: s.lat, san: Math.round(san), nb: [] };
+    return { id: s.id, name: s.name ?? s.id, tier: s.tier, pop: s.population, lon: s.lon, lat: s.lat, san: Math.round(san), ...(s.coastal ? { port: true } : {}), nb: [] };
   });
   for (const f of w.roads.features) {
     const a = index.get(f.properties.a), b = index.get(f.properties.b);

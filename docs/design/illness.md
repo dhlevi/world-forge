@@ -271,8 +271,30 @@ or living among them may pass it on. Animals may fall sick and die of their own 
 - **The meat:** a carrier's carcass carries its illness; the raw meat cut from it carries it on;
   cooked, smoked or salted (a new dish) it does not.
 
-Still to come: plague (stage 5), deaths in the towns (and what they do to the economy, when it is
-built), animals falling sick and dying of their own illnesses, and the world's own illnesses.
+## Built: stage 5, the plague (2 December 2026)
+
+`game/epidemics.ts`, `game/zoonoses.ts`, `game/quests/templates.ts` (`illness-test.ts`, the plague):
+
+- **When and where:** when no plague is abroad, one may begin on any day (about one chance in 700,
+  so once in two years or so). It comes most often to a port, then a city, and to the filthiest
+  (the towns are weighted by trade, size and want of sanitation); about 3 in 1,000 of the town fall
+  sick at first.
+- **Deaths:** each illness kills a share of those who recover in a town: none of a cold, 2 in 100 of
+  the flux, 15 of the pox and 35 of the plague. A town keeps its count of the dead for 120 days
+  after its outbreak has passed, and its dead residents are not met: their houses stand empty.
+- **Spread:** the plague goes down the roads as any outbreak does, and its news carries two and a
+  half times as far ("They say the plague has come to X, and the dead lie in the streets there").
+  A town shuts itself in quarantine when one in a hundred is sick of the plague (five of any other).
+- **In a stricken town:** a third of its rats carry the plague's fleas (their bite, handling them,
+  their meat, and standing within two tiles of one may give it), and the streets show it every so
+  often: carts of the dead, red crosses on the doors, beaked physicians, bonfires of bedding.
+- **Work:** the physicians want healing herbs; the council wants its rats killed and a letter carried
+  out to the next town (the council's letter lets its bearer through the shut gates); and those who
+  can pay want to be taken out before the gates close. The boards carry the council's count of the
+  dead and a "sure remedy" sold by some rogue, beside the quarantine order.
+
+Still to come: what deaths in the towns do to the economy (when it is built), animals falling sick
+and dying of their own illnesses, and the world's own illnesses.
 
 ## Decided (1 December 2026, in play)
 

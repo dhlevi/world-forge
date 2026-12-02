@@ -14,6 +14,8 @@ import { check, DC } from '../actors/checks';
 import { Identity, Mood, type Moodlet } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { Illness } from '../actors/illness';
+import { hashString } from '@worldforge/core/gen/rng';
+import { waterIllness } from './world-illnesses';
 import { brewDraught, takeRemedy, treat, type Treat } from '../rules/treatment';
 import type { PlaySession, SleepOptions } from './session';
 
@@ -220,14 +222,19 @@ export class BodyCare {
    * Whether water is bad, and what it may give (docs/design/illness.md, Catching it): the bitter
    * water of a land under the Poisoned Spring; black water (the flux, likely); a still pool (the
    * flux, now and then). Running water, wells and fountains are good (for now: a filthy town's
-   * wells come with the towns' illnesses).
+   * wells come with the towns' illnesses). Where the world has an illness of its own spread by
+   * water (game/world-illnesses.ts), some pools and black waters carry it instead of the flux.
    */
   foulWater(x: number, y: number): { id: string; p: number; from: string } | null {
     const game = this.s.game;
     if (this.s.curses.at(x, y)?.type === 'bitter-water' && game.map.waterAt(x, y)) return { id: 'bitter_water', p: 0.6, from: 'the bitter water' };
     const g = GROUND_TILES[game.map.ground(x, y)]?.name;
-    if (g === 'black_water') return { id: 'flux', p: 0.3, from: 'the black water' };
-    if (g === 'water_shallow' || g === 'marsh') return { id: 'flux', p: 0.03, from: 'standing water' };
+    if (g !== 'black_water' && g !== 'water_shallow' && g !== 'marsh') return null;
+    // A pool in three (by the lie of the land about it) carries the world's own, where it has one.
+    const h = hashString(`${this.s.o.settings.seed}#pool#${x >> 3},${y >> 3}`);
+    const w = (h % 1000) / 1000 < 1 / 3 ? waterIllness(((h >>> 10) % 1000) / 1000) : null;
+    if (g === 'black_water') return w ? { id: w.id, p: Math.min(0.4, w.p * 2), from: 'the black water' } : { id: 'flux', p: 0.3, from: 'the black water' };
+    return w ? { id: w.id, p: w.p * 0.3, from: 'standing water' } : { id: 'flux', p: 0.03, from: 'standing water' };
     return null;
   }
 

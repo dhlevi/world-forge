@@ -62,6 +62,8 @@ export interface TownNode {
   lat: number;
   /** Sanitation, 0 to 100 (core people/town.ts). */
   san: number;
+  /** On the coast (a port: the plague comes most often by ship). */
+  port?: boolean;
   /** Its neighbours by road: their index in the list, and the road's traffic (0 to 1). */
   nb: [number, number][];
 }

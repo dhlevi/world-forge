@@ -15,6 +15,8 @@
  *   foams at the mouth and staggers; a sick rat or herd beast is thin and mangy, or listless.
  * - **The biting madness** makes a beast set on anyone near, without fear (world/fauna.ts,
  *   `rabid`).
+ * - **The plague's rats** (stage 5): where the plague is (game/epidemics.ts), a third of the rats
+ *   carry its fleas, which pass it to anyone close by them, or bitten, or handling them.
  */
 import { hashString } from '@worldforge/core/gen/rng';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
@@ -46,6 +48,9 @@ export const ZOONOSES: Zoonosis[] = [
   { illness: 'cattle_fever', carriers: ['cattle', 'sheep', 'goat', 'pig'], share: [0.02, 0.1], bite: 0.02, handle: 0.12, meat: 0.3, near: 0.0003, sign: 'It is listless and thin, and holds its head low.' },
 ];
 
+/** The rats of a town the plague has come to: their fleas carry it. */
+const PLAGUE_RATS: Zoonosis = { illness: 'plague', carriers: ['rat', 'giant_rat'], share: [0.33, 0.33], bite: 0.4, handle: 0.25, meat: 0.3, near: 0.0006, sign: 'Its fur crawls with fleas, and it does not run from you.' };
+
 /** Marsh fever: the chance an hour, out at night in marsh or mire, of the insects' bites giving it. */
 const MARSH_HOUR = 0.03;
 const MARSH = new Set(['marsh', 'mud', 'water_shallow', 'black_water']);
@@ -69,8 +74,9 @@ export class Zoonoses {
     const r = (k: string) => (hashString(`${seed}#zoonosis#${k}`) % 100000) / 100000;
     for (const z of ZOONOSES) {
       const share = z.share[0] + (z.share[1] - z.share[0]) * r(z.illness);
-      // Not every kind carries it in every world: three in four do, and at least the first.
-      z.carriers.forEach((sp, i) => {
+      // Not every kind carries it in every world: three in four do, and at least the first. A kind
+      // carries one illness (the known before the world's own: game/world-illnesses.ts).
+      z.carriers.filter((sp) => !m.has(sp)).forEach((sp, i) => {
         if (i === 0 || r(`${z.illness}:${sp}`) < 0.75) m.set(sp, { z, share });
       });
     }
@@ -90,6 +96,10 @@ export class Zoonoses {
 
   /** What a beast of a kind, known by a key (its id, a snare's catch), carries. */
   carriesKey(s: Species, key: string): Zoonosis | null {
+    // Where the plague is, its rats carry its fleas before anything else.
+    if (PLAGUE_RATS.carriers.includes(s.id) && this.s.epidemics.plagueIn(this.s.epidemics.hereIndex())) {
+      if ((hashString(`${this.s.o.settings.seed}#plaguerat#${key}`) % 100000) / 100000 < PLAGUE_RATS.share[0]) return PLAGUE_RATS;
+    }
     const c = this.of(s);
     if (!c) return null;
     return (hashString(`${this.s.o.settings.seed}#carrier#${key}`) % 100000) / 100000 < c.share ? c.z : null;
@@ -128,7 +138,7 @@ export class Zoonoses {
   butchered(carcass: Item, items: Item[]): void {
     const f = carcass.foul;
     if (!f) return;
-    const z = ZOONOSES.find((x) => x.illness === f.id);
+    const z = [...ZOONOSES, PLAGUE_RATS].find((x) => x.illness === f.id);
     this.expose(f.id, z?.handle ?? 0.05, 'the carcass you butchered');
     for (const it of items) if (it.def === 'raw_meat') it.foul = { ...f };
   }
@@ -146,7 +156,7 @@ export class Zoonoses {
     if (this.s.state.mode !== 'local' || !this.s.player || g.z !== null) return;
     if (dtMin) {
       for (const a of this.s.fauna.all()) {
-        if (cheb(a, g.px, g.py) > 1) continue;
+        if (cheb(a, g.px, g.py) > (a.s.id === 'rat' || a.s.id === 'giant_rat' ? 2 : 1)) continue;
         const z = this.carries(a);
         if (z?.near) this.expose(z.illness, 1 - Math.pow(1 - z.near, dtMin), `the ${a.s.plural}`);
       }

@@ -27,8 +27,8 @@ export const ON_MISSING: readonly OnMissing[] = ['abort', 'skip'];
 export const ON_INVALIDATED: readonly OnInvalidated[] = ['reassign', 'pivot', 'overtaken', 'waive', 'ignore', 'fail'];
 
 /** What must hold in the world for a template to be offered. */
-export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation';
-export const PRECONDITIONS: readonly Precondition[] = ['country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation'];
+export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation' | 'town.plague' | 'town.open';
+export const PRECONDITIONS: readonly Precondition[] = ['country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation', 'town.plague', 'town.open'];
 
 export type BeatKind = 'hook' | 'investigate' | 'complication' | 'confrontation' | 'aftermath';
 export const BEAT_KINDS: readonly BeatKind[] = ['hook', 'investigate', 'complication', 'confrontation', 'aftermath'];
@@ -728,7 +728,43 @@ const PLACE_JOBS: Template[] = [
   ...CURSE_JOBS,
 ];
 
-export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE];
+/**
+ * The work of a town the plague has come to (docs/design/illness.md, stage 5; game/epidemics.ts):
+ * herbs for the physicians and the priests who tend the sick; the rats that bring it, killed; the
+ * council's letter carried out to a town about, begging physicians and bread (its bearer let out
+ * through the gates of a town shut); and the rich who would flee, seen safely away while the gates
+ * are open.
+ */
+const PLAGUE_JOBS: Template[] = [
+  {
+    id: 'plague_herbs', title: 'Herbs for the sick', text: 'The plague is on us, and the sick lie in every street. {Giver} {s:needs|need} {n} bundles of healing herbs, and soon, within {days} days.',
+    baseLevel: 'job', preconditions: ['town.plague'], roles: { giver: GIVER }, start: 'bring', days: 5, n: [4, 8], reward: { base: 10, perN: 8, regard: 15 },
+    posts: '^(apothecary|temple|shrine|hospital|almshouse|infirmary)$', asks: 'physician|apothecary|herbalist|priest|monk|nun|friar|midwife|surgeon',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Herbs', tasks: [{ type: 'collect', label: '{n} bundles of healing herbs', match: '^herbs$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'plague_rats', title: 'The rats that bring it', text: 'The rats are thick with fleas, and where they run the plague follows. {Giver} will pay for {preyN} killed, within {days} days. Burn what you kill.',
+    baseLevel: 'job', preconditions: ['town.plague'], roles: { giver: GIVER, prey: { source: 'fixedSpecies', species: 'rat', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 5,
+    reward: { base: 4, perPrey: true, regard: 10 }, posts: '^(moot|moot hall|guildhall|barracks|command|granary|warehouse)$', asks: 'reeve|alderman|bailiff|steward|sergeant|watch|miller|baker',
+    beats: [
+      { id: 'hunt', kind: 'confrontation', title: 'The rats', tasks: [{ type: 'defeat', role: 'prey', label: '{preyN} killed', count: 'prey' }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the rats are dealt with' }], next: null },
+    ],
+  },
+  {
+    id: 'plague_letter', title: 'Word to {town}', text: 'The plague is in the town. {Giver} {s:needs|need} a letter carried to {town}, {km} km to the {dir}, begging physicians, herbs and bread. The bearer will be let out through the gates. Within {days} days.',
+    baseLevel: 'job', preconditions: ['town.plague', 'country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 6,
+    reward: { base: 12, perKm: 2, regard: 15 }, posts: '^(moot|moot hall|guildhall|temple|hospital)$', asks: 'reeve|alderman|bailiff|steward|priest|physician',
+    beats: [{ id: 'carry', kind: 'hook', title: 'The letter', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the council\'s letter to {town}', item: { def: 'letter', name: 'council\'s letter to {town}' } }], next: 'paid' }, PAID],
+  },
+  {
+    ...ESCORT, id: 'plague_flee', title: 'Away from the plague', preconditions: ['country.town', 'town.plague', 'town.open'],
+    text: 'The plague is in the town, and I will not stay to die of it. I must get to {dest}, {km} km to the {dir}, before they shut the gates. Will you see me there safely?',
+    asks: 'merchant|trader|banker|goldsmith|noble|lord|lady|steward|widow|scholar', wordsByTrade: [], reward: { base: 20, perKm: 1.5, regard: 12 },
+  },
+];
+
+export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE, ...PLAGUE_JOBS];
 export const TEMPLATE_BY_ID: ReadonlyMap<string, Template> = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 /**

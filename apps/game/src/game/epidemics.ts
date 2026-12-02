@@ -36,18 +36,26 @@ import type { TownNode } from '../worker/protocol';
 import type { PlaySession } from './session';
 
 /** How an illness goes in a town: its basic reproduction (others each sick person makes sick), and the days one is sick. */
-export const TOWN_COURSE: Record<string, { r0: number; days: number; dirt?: boolean; roads: number }> = {
-  cold: { r0: 1.3, days: 7, roads: 1 },
-  flux: { r0: 1.1, days: 10, dirt: true, roads: 0.3 },
-  pox: { r0: 2.6, days: 18, roads: 1 },
-  plague: { r0: 3, days: 12, dirt: true, roads: 1.5 },
+export const TOWN_COURSE: Record<string, { r0: number; days: number; dirt?: boolean; roads: number; dies: number }> = {
+  cold: { r0: 1.3, days: 7, roads: 1, dies: 0 },
+  flux: { r0: 1.1, days: 10, dirt: true, roads: 0.3, dies: 0.02 },
+  pox: { r0: 2.6, days: 18, roads: 1, dies: 0.15 },
+  plague: { r0: 3, days: 12, dirt: true, roads: 1.5, dies: 0.35 },
 };
+/**
+ * The plague (stage 5): each day with none in the world, the chance it comes, to a town drawn by
+ * how likely it is to come there (a port above all, a great city, a filthy one): about once in two
+ * years in a world.
+ */
+const PLAGUE_DAY = 1 / 700;
+/** The share of a town it begins with, and the share sick or dead past which a town is stricken (its sights). */
+const PLAGUE_SEED = 0.003, STRICKEN = 0.005;
 /** The share below which an outbreak is over. */
 const OVER = 0.0005;
 /** The share of a town an outbreak begins with. */
 const SEED = 0.002;
 /** Each day, the chance per town of an outbreak beginning of itself. */
-const SPONTANEOUS: Record<string, (t: TownNode, winter: boolean) => number> = {
+export const SPONTANEOUS: Record<string, (t: TownNode, winter: boolean) => number> = {
   // (Colds are the everyday sickness of every place, more in winter: no outbreaks of their own.)
   flux: (t) => 0.0002 * Math.max(0, 1 - t.san / 80),
   pox: () => 0.000002,
@@ -66,9 +74,10 @@ const SHUT_ROADS = 0.2;
 const HEALERS = /physician|surgeon|leech|apothecary|healer|herbalist|barber|cunning|wise woman|midwife|priest|monk|\bnun\b|friar/i;
 
 export interface Outbreak {
-  /** Shares of the town: sick, and recovered (immune). */
+  /** Shares of the town: sick, recovered (immune), and dead of it. */
   i: number;
   r: number;
+  d?: number;
   since: number;
 }
 
@@ -114,6 +123,7 @@ export class Epidemics {
     this.towns = t;
     this.byId = new Map(t.map((x, i) => [x.id, i]));
     this.asked = true;
+    this.s.nameIllnesses(t);
   }
 
   /** A town's index: by its id, or the nearest town to a place (a village takes its nearest town's sickness). */
@@ -184,11 +194,18 @@ export class Epidemics {
       const S = Math.max(0, 1 - o.i - o.r);
       const newSick = beta * S * o.i, well = gamma * o.i;
       o.i = Math.max(0, o.i + newSick - well);
-      o.r = Math.min(1, o.r + well);
+      // Of those whose sickness ends, some die of it (the plague a third of them).
+      o.r = Math.min(1, o.r + well * (1 - c.dies));
+      if (c.dies) o.d = Math.min(0.9, (o.d ?? 0) + well * c.dies);
       // Over: forgotten (the town's immunity with it, as if waned by the time the next comes; the
-      // everyday sickness of a place goes on as before), which keeps the save small.
-      if (o.i < OVER) {
+      // everyday sickness of a place goes on as before), which keeps the save small. Its dead are
+      // kept a while (for the empty houses), then forgotten too.
+      if (o.i < OVER && (!o.d || this.g.time - o.since > 120 * 86400)) {
         this.outbreaks.delete(k);
+        continue;
+      }
+      if (o.i < OVER) {
+        o.i = 0;
         continue;
       }
       // Down the roads.
@@ -204,6 +221,8 @@ export class Epidemics {
     }
     for (const [tid, v] of worst) if (v >= SHUT && !this.shut.has(tid)) this.shut.set(tid, this.g.time);
     for (const tid of [...this.shut.keys()]) if ((worst.get(tid) ?? 0) < OPEN) this.shut.delete(tid);
+    // The plague comes, now and then, where none is.
+    if (![...this.outbreaks.keys()].some((k) => k.endsWith('|plague') && (this.outbreaks.get(k)?.i ?? 0) > 0) && rnd('plague') < PLAGUE_DAY) this.startPlague(this.plagueTown(rnd('plague-where')));
     // New outbreaks, of themselves.
     towns.forEach((t, ti) => {
       for (const [id, p] of Object.entries(SPONTANEOUS)) {
@@ -250,6 +269,37 @@ export class Epidemics {
   private hereKey = '';
   private here = -1;
 
+  /** Where the plague comes: a town drawn by weight (a port, a city, a filthy place most). */
+  private plagueTown(roll: number): number {
+    const towns = this.towns ?? [];
+    const w = towns.map((t) => (t.port ? 4 : 1) * (t.tier === 'city' ? 3 : 1) * (1 + 2 * Math.max(0, 1 - t.san / 100)) * Math.sqrt(t.pop / 1000));
+    let x = roll * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < w.length; i++) if ((x -= w[i]) < 0) return i;
+    return w.length - 1;
+  }
+
+  /** The plague comes to a town (a ship's rats, a caravan): an outbreak begun there. */
+  startPlague(ti: number): void {
+    if (ti < 0 || !this.towns?.[ti]) return;
+    this.seed(ti, 'plague', PLAGUE_SEED);
+  }
+
+  /** The plague in a town (by index): its outbreak, if it is stricken (many sick, or many dead). */
+  plagueIn(ti: number): Outbreak | null {
+    const t = this.towns?.[ti];
+    const o = t ? this.outbreaks.get(`${t.id}|plague`) : undefined;
+    return o && (o.i >= STRICKEN || (o.d ?? 0) >= STRICKEN) ? o : null;
+  }
+
+  /** The share of a town's people dead of its outbreaks lately. */
+  deadIn(ti: number): number {
+    const t = this.towns?.[ti];
+    if (!t) return 0;
+    let d = 0;
+    for (const [k, o] of this.outbreaks) if (k.startsWith(`${t.id}|`)) d += o.d ?? 0;
+    return Math.min(0.9, d);
+  }
+
   /** Whether a town (by id) is shut by a quarantine. */
   isShut(id: string | null | undefined): boolean {
     return !!id && this.shut.has(id);
@@ -262,6 +312,12 @@ export class Epidemics {
    */
   goalFor(r: Resident, T: number, stop: { place: string }, goal: { x: number; y: number; z: number | null } | null): { x: number; y: number; z: number | null } | null | undefined {
     if (r.p.template === 'bandit') return undefined;
+    // Dead of the town's outbreaks lately (the empty houses): not to be met.
+    const here = this.hereIndex();
+    if (here >= 0 && !r.p.homeId.startsWith('street')) {
+      const dead = this.deadIn(here);
+      if (dead > 0 && (hashString(`${r.p.id}#dead`) % 10000) / 10000 < dead) return null;
+    }
     const sk = this.sickOf(r);
     const home = r.p.homeId.startsWith('street') || !r.p.home ? null : r.p.home;
     if (sk && sk.stage >= 3 && !HEALERS.test(r.p.trade)) {
@@ -346,12 +402,41 @@ export class Epidemics {
       }
     }
     this.tell(here);
+    this.sights(here);
+  }
+
+  /** When a sight of a stricken town was last told. */
+  private sightAt = -1e9;
+
+  /**
+   * A town stricken by the plague, as the wanderer sees it about them now and then: the carts of the
+   * dead, the red crosses on the doors, the physicians in their beaked masks, the bonfires.
+   */
+  private sights(ti: number): void {
+    const g = this.g;
+    if (g.z !== null || !this.s.justice.settlement() || !this.plagueIn(ti) || g.time - this.sightAt < 40 * 60) return;
+    if (g.dice.random() > 0.5) return;
+    this.sightAt = g.time;
+    const lines = [
+      'A cart piled with the dead creaks along the street. Its driver, a cloth over his face, calls: "Bring out your dead!"',
+      'A red cross is daubed on a door, and under it the words "Lord have mercy on us".',
+      'A physician hurries by in a long waxed coat, his face hidden behind a beaked mask stuffed with herbs.',
+      'Smoke drifts from a bonfire of bedding and clothes, burnt to drive off the bad air.',
+      'Someone weeps behind a shuttered window. The street is empty but for a dog nosing at a bundle in a doorway.',
+      'A man rings a handbell at the corner and calls the names of the dead of the day.',
+    ];
+    g.say(lines[Math.floor(g.dice.random() * lines.length)]);
   }
 
   /** Coming into a town where an illness goes about: told once a visit. */
   private tell(ti: number): void {
     const t = this.towns?.[ti], g = this.g;
     if (!t || !this.s.justice.settlement()) return;
+    if (this.plagueIn(ti) && g.time - (this.told.get(`plague:${t.id}`) ?? -1e9) > 3 * 86400) {
+      this.told.set(`plague:${t.id}`, g.time);
+      this.told.set(t.id, g.time);
+      g.say(`The plague is in ${t.name}. The streets are half empty, doors are marked with red crosses, and the air stinks of smoke and death.`);
+    }
     if (this.shut.has(t.id) && g.time - (this.told.get(`shut:${t.id}`) ?? -1e9) > 3 * 86400) {
       this.told.set(`shut:${t.id}`, g.time);
       g.say(`${t.name} is shut against the sickness: the gates are barred, and the watch let no one in or out by them until it has passed.`);
@@ -369,20 +454,21 @@ export class Epidemics {
     if (!towns) return [];
     const out: { text: string; i: number }[] = [];
     for (const [k, o] of this.outbreaks) {
-      if (o.i < 0.01) continue;
       const [tid, id] = k.split('|');
+      if (o.i < (id === 'plague' ? 0.002 : 0.01)) continue;
       const t = towns[this.byId.get(tid) ?? -1];
       if (!t) continue;
       const d = Math.hypot((t.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180), (t.lat - lat) * 111);
-      if (d > km) continue;
-      out.push({ text: `They say there is ${ILLNESS_BY_ID.get(id)?.name ?? 'sickness'} in ${t.name}${o.i > 0.08 ? ', and many are dying of it' : ''}.`, i: o.i });
+      // Word of the plague goes further.
+      if (d > (id === 'plague' ? km * 2.5 : km)) continue;
+      out.push({ text: id === 'plague' ? `They say the plague has come to ${t.name}${(o.d ?? 0) > 0.03 ? `, and the dead lie in the streets there` : ''}. God keep it from us.` : `They say there is ${ILLNESS_BY_ID.get(id)?.name ?? 'sickness'} in ${t.name}${o.i > 0.08 ? ', and many are dying of it' : ''}.`, i: id === 'plague' ? o.i + 1 : o.i });
     }
     return out.sort((a, b) => b.i - a.i).slice(0, 2).map((x) => x.text);
   }
 
   export(): EpidemicsData {
     const r3 = (v: number) => Math.round(v * 10000) / 10000;
-    return { shut: Object.fromEntries(this.shut), outbreaks: Object.fromEntries([...this.outbreaks].map(([k, o]) => [k, { i: r3(o.i), r: r3(o.r), since: o.since }])), sick: Object.fromEntries([...this.sick].slice(-500)), day: this.day };
+    return { shut: Object.fromEntries(this.shut), outbreaks: Object.fromEntries([...this.outbreaks].map(([k, o]) => [k, { i: r3(o.i), r: r3(o.r), ...(o.d ? { d: r3(o.d) } : {}), since: o.since }])), sick: Object.fromEntries([...this.sick].slice(-500)), day: this.day };
   }
 
   import(d: EpidemicsData | undefined): void {
