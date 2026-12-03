@@ -69,6 +69,8 @@ export class CityScreen extends Screen {
   account(): string[] {
     const s = this.site;
     const lines = s.account?.length ? [...s.account] : [`${s.name}, a ${s.tier} of ${s.population.toLocaleString()}.`];
+    // In a city of the deep: its war news (U6).
+    lines.push(...this.play.session.politics.news(s.id.replace(/~halls$/, '')));
     const rec = this.play.session.law.places(this.play.now()).find((p) => p.id === s.id);
     if (rec?.wanted) lines.push(`You are wanted here for ${rec.wanted}. The watch may know your face.`);
     else if (rec) lines.push(`Here you are ${rec.words}.`);

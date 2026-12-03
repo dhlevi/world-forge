@@ -44,6 +44,19 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
 - **The horrors:** they keep to their lairs unless disturbed. One lured or driven out too far turns
   back and returns to its lair.
 
+## Decided for deep politics (2 December 2026)
+
+- **A graded welcome.** How a city of the deep treats a surface wanderer follows its realm's stance
+  toward the wanderer's kind (and toward the delves, for a dwarf). A friendly realm trades freely; a
+  wary one charges more and its watch follows the wanderer; a hostile one bars its gates, or seizes
+  the wanderer as a slave unless they pay, slip in unseen, or fight.
+- **Patrols and raiders** are met both as events on the travel map of the deep (stop, talk, pay a
+  toll, flee or fight) and as people on the local map when the wanderer sets down near them.
+- **War between realms is felt:** in contested tunnels (more patrols, war bands, the dead of
+  skirmishes); in cities at war (more guards, gates shut to the enemy's kind, dearer goods,
+  refugees, war news on the boards); in relations that change over the months; and in work for the
+  wanderer (messages, scouting, raids, ransoming captives).
+
 ## Stages (proposed)
 
 | Stage | What | Size |
@@ -206,4 +219,46 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
 - **Known limits:** the deep peoples on the boats and ferries are not yet placed as people on the
   local map (they are met only on the travel map of the deep); the horrors have no pictures of their
   own yet (the game draws a placeholder in their colours); the local map version is now 21.
+
+## U6: Deep politics in play (built 2 December 2026)
+
+- **Relations over the months** (core `gen/deep-politics.ts`): each relation between realms (and
+  each realm's stance toward a delve) may shift once a month, drawn the same for the same pair and
+  month: wars wear down into truces; truces break into war, open into trade or turn to raids;
+  raids are given up for a while or grow into war; feuds flare or cool; trade grows into alliance.
+- **How a realm meets the wanderer** (`welcomeOf`), by the wanderer's kind:
+  - **A dwarf:** as the realm meets the delves above (the worst of its stances toward them).
+  - **An elf:** the shadow elves are hostile, above all others.
+  - **A gnome:** the deep gnomes take gnomes for kin; the grey dwarves war on them.
+  - **Others:** the shadow elves (seven realms in ten) and the grey dwarves (six in ten) take surface
+    folk for slaves; the rest of them, and the deep gnomes, are wary; the fungus folk welcome all.
+- **At a city's gates** (game `game/deep.ts`):
+  - **Welcome:** in as at any town.
+  - **Wary:** the wardens let the wanderer in, but one follows them about, and strangers pay half as
+    much again in its shops and markets.
+  - **Hostile:** the gates are barred, and a choice is put on the travel map of the deep: pay the
+    wardens (5 silver at a hold or warren, 8 at a city), slip in unseen (a hard stealth check),
+    fight through the gate (an assault on its wardens: the watch comes), give up, or turn back.
+  - **Seized** (giving up, or caught slipping in): stripped of weapons and coin, two to four days in
+    chains on scraps and water, then out at the edge of the cavern (game `game/deep-politics.ts`).
+- **The tunnels** (`tunnelStrife`): a tunnel between realms at war (or in a feud) is fought over;
+  one between a realm and those it raids has its raiders; one of a single realm is patrolled.
+  - **On the travel map:** on each stretch, a band may be met (one stretch in six on a tunnel at
+    war, one in ten where raiders go, one in twenty-five where a realm patrols), and the dead of
+    a skirmish may be passed on a tunnel at war. A band of a realm that welcomes the wanderer lets
+    them by. A wary patrol asks a toll (talk past it, pay, run, or fight). A hostile band, and
+    raiders always, come for the wanderer (throw them the purse, run, fight, or give up).
+  - **Fighting** sets the party down at the stopping place with the band about it, as robbers.
+  - **On the local map** (game `worker/deep-war.ts`): the tunnels' stopping places have their
+    patrols, raiders and war bands now and then (the same through a week).
+- **Cities at war** (a realm at war with another): six more wardens about the streets and four
+  refugees from the fighting; prices a quarter higher; and the war news in the city's account and on
+  its notice boards (whom it fights, raids or feuds with, and who its friends are).
+- **Work for the wanderer** (game `game/quests/templates.ts`, war jobs): the boards of a city at
+  war offer a message carried to a friendly city, the enemy's city scouted, a ransom carried to the
+  enemy, and the enemy's warriors struck down in the tunnels (each one counts, as a beast's kill
+  does). A city of the deep's work is with the cities of the deep, no longer with the land's towns.
+- **Known limits:** the deep peoples as characters (and how the realms meet their own kind and their
+  enemies' kind) come in U7. A warden who follows a wary wanderer is told, not placed. A captive
+  ransomed is not met.
 

@@ -142,7 +142,14 @@ const goOpen = ref(false);
 const goIndex = ref(0);
 const goEntries = computed(() => (tick.value, goOpen.value ? deep.places() : []));
 function capturing(): boolean {
-  return goOpen.value || !!crossing.value;
+  return goOpen.value || !!crossing.value || !!choice.value;
+}
+
+// A choice put to the wanderer: a hostile gate, a band in the tunnels (U6).
+const choice = computed(() => (tick.value, deep.choice));
+function pickChoice(id: string): void {
+  if (!deep.choose(id)) deep.say('You cannot do that now.');
+  tick.value++;
 }
 
 // At a sunless sea's landing: how to cross (U5).
@@ -157,6 +164,12 @@ function cross(by: CrossBy): void {
 
 function onKey(e: KeyboardEvent): void {
   const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+  if (choice.value) {
+    const d = /^Digit([1-9])$/.exec(e.code), o = d ? choice.value.options[Number(d[1]) - 1] : undefined;
+    if (o) pickChoice(o.id);
+    e.preventDefault();
+    return;
+  }
   if (crossing.value) {
     const d = /^Digit([1-9])$/.exec(e.code);
     if (e.code === 'Escape') {
@@ -243,7 +256,21 @@ defineExpose({ key: onKey, capturing });
       </div>
       <p class="dim keys">Arrows to choose, Enter to go there, Esc to close.</p>
     </div>
-    <div v-if="crossing" class="golist card">
+    <div v-if="choice" class="golist card">
+      <header class="row">
+        <b>{{ choice.title }}</b>
+      </header>
+      <p>{{ choice.text }}</p>
+      <div class="entries">
+        <button v-for="(o, i) in choice.options" :key="o.id" :disabled="!o.ok" @click="pickChoice(o.id)">
+          <span class="nm"><kbd>{{ i + 1 }}</kbd> {{ o.label }}</span>
+          <span class="grow" />
+          <span class="dim">{{ o.ok ? o.note ?? '' : o.why }}</span>
+        </button>
+      </div>
+      <p class="dim keys">1 to {{ choice.options.length }} to choose.</p>
+    </div>
+    <div v-else-if="crossing" class="golist card">
       <header class="row">
         <b>Across {{ crossName }}</b>
         <span class="grow" />

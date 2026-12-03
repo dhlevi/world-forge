@@ -16,8 +16,9 @@ import { BUILT_TYPES, TASK_TYPES, type Level, type TaskType } from './model';
 /** Where a role is taken from in the world. */
 export type RoleSource =
   | 'giver' | 'regionPredator' | 'regionHide' | 'nearTown' | 'nearLair' | 'giverBeasts' | 'deepLair'
-  | 'obligationParty' | 'obligationRecord' | 'obligationKin' | 'giverTie' | 'fixedSpecies' | 'regionMonster' | 'belowMonster';
-export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster'];
+  | 'obligationParty' | 'obligationRecord' | 'obligationKin' | 'giverTie' | 'fixedSpecies' | 'regionMonster' | 'belowMonster'
+  | 'warAlly' | 'warFoe' | 'warBand';
+export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster', 'warAlly', 'warFoe', 'warBand'];
 
 /** What to do if a role cannot be filled when the quest is made. */
 export type OnMissing = 'abort' | 'skip';
@@ -27,8 +28,8 @@ export const ON_MISSING: readonly OnMissing[] = ['abort', 'skip'];
 export const ON_INVALIDATED: readonly OnInvalidated[] = ['reassign', 'pivot', 'overtaken', 'waive', 'ignore', 'fail'];
 
 /** What must hold in the world for a template to be offered. */
-export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation' | 'town.plague' | 'town.open' | 'giver.rats' | 'giver.fox';
-export const PRECONDITIONS: readonly Precondition[] = ['giver.rats', 'giver.fox', 'country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation', 'town.plague', 'town.open'];
+export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation' | 'town.plague' | 'town.open' | 'giver.rats' | 'giver.fox' | 'deep.war' | 'deep.ally';
+export const PRECONDITIONS: readonly Precondition[] = ['giver.rats', 'giver.fox', 'country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation', 'town.plague', 'town.open', 'deep.war', 'deep.ally'];
 
 export type BeatKind = 'hook' | 'investigate' | 'complication' | 'confrontation' | 'aftermath';
 export const BEAT_KINDS: readonly BeatKind[] = ['hook', 'investigate', 'complication', 'confrontation', 'aftermath'];
@@ -797,7 +798,49 @@ const PLAGUE_JOBS: Template[] = [
   },
 ];
 
-export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE, ...PLAGUE_JOBS];
+/**
+ * Work in a city of the deep whose realm is at war (docs/design/underworld.md, U6): word carried to
+ * a friendly city, the enemy's city scouted, a captive ransomed from it, and the enemy's bands struck
+ * in the tunnels.
+ */
+const WAR_POSTS = '^(barracks|command|keep|moot|moot hall|guildhall|townhall|tavern|inn)$', WAR_ASKS = 'warden|captain|guard|soldier|sergeant|merchant|priest|priestess';
+const WAR_JOBS: Template[] = [
+  {
+    id: 'war_message', title: 'Word to {ally}', text: 'The war with the {foePeople} goes hard. {Giver} {s:needs|need} a sealed message carried to our friends in {ally}, {km} km away through the tunnels, within {days} days.',
+    baseLevel: 'job', preconditions: ['deep.war', 'deep.ally'], roles: { giver: GIVER, ally: { source: 'warAlly', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 20,
+    reward: { base: 20, perKm: 0.3, regard: 15 }, posts: WAR_POSTS, asks: WAR_ASKS,
+    beats: [{ id: 'carry', kind: 'hook', title: 'The message', tasks: [{ type: 'deliver', role: 'ally', label: 'Carry the message to {ally}', item: { def: 'letter', name: 'sealed message for {ally}' } }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'war_scout', title: 'Scout {foe}', text: 'We must know what the {foePeople} are about. {Giver} will pay someone to go to {foe}, {km} km away, look the place over, and come back to tell of it, within {days} days.',
+    baseLevel: 'job', preconditions: ['deep.war'], roles: { giver: GIVER, foe: { source: 'warFoe', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'go', days: 24,
+    reward: { base: 30, perKm: 0.4, regard: 20 }, posts: WAR_POSTS, asks: WAR_ASKS,
+    beats: [
+      { id: 'go', kind: 'investigate', title: 'The enemy', tasks: [{ type: 'explore', role: 'foe', label: '{foe} seen' }], next: 'report' },
+      { id: 'report', kind: 'aftermath', title: 'The report', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} what you saw in {foe}' }], next: null },
+    ],
+  },
+  {
+    id: 'war_ransom', title: 'A ransom for {foe}', text: 'One of ours is held captive in {foe}, {km} km away. {Giver} {s:asks|ask} someone to carry the ransom there and leave it with those who hold them, within {days} days, and come back with word.',
+    baseLevel: 'job', preconditions: ['deep.war'], roles: { giver: GIVER, foe: { source: 'warFoe', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 24,
+    reward: { base: 35, perKm: 0.4, regard: 25 }, posts: WAR_POSTS, asks: WAR_ASKS,
+    beats: [
+      { id: 'carry', kind: 'hook', title: 'The ransom', tasks: [{ type: 'deliver', role: 'foe', label: 'Carry the ransom to {foe}', item: { def: 'pouch', name: 'ransom purse for {foe}' } }], next: 'word' },
+      { id: 'word', kind: 'aftermath', title: 'Word of the captive', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the ransom is paid' }], next: null },
+    ],
+  },
+  {
+    id: 'war_raid', title: 'Strike at the {foePeople}', text: 'The {foePeople} send their bands through the tunnels against us. {Giver} will pay for every one of their warriors struck down, {n} at the least, within {days} days.',
+    baseLevel: 'job', preconditions: ['deep.war'], roles: { giver: GIVER, band: { source: 'warBand', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'raid', days: 20, n: [2, 4],
+    reward: { base: 15, perN: 12, regard: 20 }, posts: WAR_POSTS, asks: WAR_ASKS,
+    beats: [
+      { id: 'raid', kind: 'confrontation', title: 'The raid', tasks: [{ type: 'defeat', role: 'band', label: '{n} {band} struck down', count: 'n' }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the reward from {giver}' }], next: null },
+    ],
+  },
+];
+
+export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE, ...PLAGUE_JOBS, ...WAR_JOBS];
 export const TEMPLATE_BY_ID: ReadonlyMap<string, Template> = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 /**

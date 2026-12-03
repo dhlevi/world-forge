@@ -64,7 +64,8 @@ export class ShopScreen extends Screen {
     super();
     this.tags = new Set([place.kind, place.role ?? '', ...(ROLE_ALIAS[place.role ?? ''] ?? [])]);
     this.deal = this.haggle();
-    this.dealText = DEAL_WORDS[this.deal];
+    const dear = play.session.politics.priceFactor(play.session.game.hud.town?.id ?? play.session.game.hud.settlement?.id);
+    this.dealText = `${DEAL_WORDS[this.deal]}${dear > 1 ? ` Prices here are ${dear >= 1.5 ? 'steep for a stranger' : 'high'}${play.session.politics.atWar(play.session.politics.place(play.session.politics.nodeOf(play.session.game.hud.town?.id))?.realmId) ? ', with the war' : ''}.` : ''}`;
     this.wares = this.stock();
   }
 
@@ -137,6 +138,8 @@ export class ShopScreen extends Screen {
     const r = mulberry32(hashString(`${this.place.id}|${day}`));
     const tags = this.tags;
     const fine = this.place.kind === 'shop';
+    // A city of the deep that mistrusts strangers charges them more, and so does one at war (U6).
+    const dear = this.play.session.politics.priceFactor(this.play.session.game.hud.town?.id ?? this.play.session.game.hud.settlement?.id);
     const out: Ware[] = [];
     for (const d of ITEMS) {
       if (!d.sold?.some((t) => tags.has(t))) continue;
@@ -145,7 +148,7 @@ export class ShopScreen extends Screen {
       if (fine && r() < 0.35) qs.push(r() < 0.12 ? 'masterwork' : 'fine');
       for (const q of qs) {
         const item = makeItem(d.id, { quality: q, make: this.make, qty: d.stack ? Math.min(d.stack, d.id === 'arrows' ? 20 : 1) : 1 });
-        out.push({ item, price: Math.max(1, Math.round(itemValue(item) * BUY_FACTOR[this.deal])), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
+        out.push({ item, price: Math.max(1, Math.round(itemValue(item) * BUY_FACTOR[this.deal] * dear)), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
       }
     }
     return out;

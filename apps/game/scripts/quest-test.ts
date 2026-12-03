@@ -167,6 +167,30 @@ async function main(): Promise<void> {
   texts.push(...board.map((q) => q.text));
   console.log(board.map((q) => `     ${q.title}: ${q.text}`).join('\n'));
 
+  // ---- Work in a city of the deep at war (docs/design/underworld.md, U6) ----
+  {
+    const city = (id: number, realmId: number, dlon: number, dlat: number) => ({ id, tier: 0, kind: 'cavern', label: 'Great cavern', name: `Deep${id}`, lon: lon + dlon, lat: lat + dlat, r: 40, realmId, city: { name: `Deep${id}`, kind: 'city', people: realmId ? 'Quel' : 'Ilyth', template: 'shadowelf' } });
+    const realm = (id: number, other: number, name: string, people: string) => ({ id, name, template: 'shadowelf', culture: 0, people, ruler: 'Matron', title: 'Matron', capital: id, relations: [{ realm: other, stance: 'war' as const }], delves: [] });
+    const atlas = { places: [city(0, 0, 0, 0), city(1, 1, 2, 0), city(2, 0, 0, 2)], paths: [], mouths: [], realms: [realm(0, 1, 'the Ilythi Matronage', 'Ilyth'), realm(1, 0, 'the Quel Matronage', 'Quel')] };
+    (s.world as { deepAtlas?: () => Promise<unknown> }).deepAtlas = async () => atlas;
+    const dc = await Q.prepare('deeptown0', lon, lat);
+    ok(!!dc?.deep && dc.deep.foe.map((x) => x.id).join() === 'deeptown1' && dc.deep.ally.map((x) => x.id).join() === 'deeptown2' && dc.deep.foeRealm?.people === 'Quel' && !dc.beasts.length, 'a city of the deep at war: its friends and its foes are the cities of the deep, not the land about');
+    const deepSite = { ...townSite, id: 'deeptown0', name: 'Deep0', places: [P('barracks', 'civic', 'barracks'), P('tavern', 'tavern'), P('guildhall', 'civic', 'guildhall'), P('inn', 'inn')] } as unknown as SiteInfo;
+    const war = Q.notices(deepSite);
+    ok(war.length >= 1 && war.every((q) => q.template.startsWith('war_')), `its boards offer war work (${war.map((q) => `${q.template}: ${q.title}`).join('; ')})`);
+    texts.push(...war.map((q) => q.text));
+    const raid = war.find((q) => q.template === 'war_raid');
+    if (raid) {
+      Q.take(raid);
+      Q.onKill('wolf');
+      const before = Q.current(raid)?.tasks[0]?.got ?? 0;
+      for (let i = 0; i < 6; i++) Q.onKill('foe:1');
+      ok(before === 0 && raid.state === 'active' && /^Claim the reward/.test(Q.current(raid)?.tasks[0]?.label ?? ''), `the raid: warriors of the Quel struck down count toward it, a wolf does not (now: ${Q.current(raid)?.tasks[0]?.label})`);
+      // (Given up again, so the tests that follow have the journal to themselves.)
+      Q.giveUp(raid);
+    }
+  }
+
   const place = (id: string): RoleRef => ({ kind: 'place', id, placeId: id, name: `the ${id}`, siteId: 'c1', siteName: 'Onson', lon, lat });
   let seedN = 1;
   const make = (tpl: string, giver: RoleRef, test: (q: Quest) => boolean = () => true, o = {}) => {

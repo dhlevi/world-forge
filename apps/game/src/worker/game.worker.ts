@@ -19,6 +19,7 @@ import { bubbleAt, forgetPeople, peopleIn } from './people';
 import { banditry, banditsIn } from './bandits';
 import { delveFolkIn } from './delve';
 import { ruinFolkIn } from './ruins';
+import { deepWarFolkIn } from './deep-war';
 import { streetFolkIn } from './streets';
 import { bandCell } from '../rules/bands';
 import { animalsIn, gameAt, monstersBelow, roomsAbout } from './fauna';
@@ -163,7 +164,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const radius = bubbleAt(local, m.x, m.y, deep);
       const grid = travel;
       const bands = deep ? [] : banditsIn(world, local, m.x, m.y, radius, m.time, (cx, cy) => grid?.cell(cx, cy).way, m.ambush);
-      const halls = [...delveFolkIn(world, local, m.x, m.y, radius, m.time), ...(deep ? ruinFolkIn(world, local, m.x, m.y, radius) : [])];
+      const halls = [...delveFolkIn(world, local, m.x, m.y, radius, m.time), ...(deep ? [...ruinFolkIn(world, local, m.x, m.y, radius), ...deepWarFolkIn(world, local, m.x, m.y, m.z!, radius, m.time)] : [])];
       const streets = deep ? [] : streetFolkIn(world, local, m.x, m.y, radius, m.time);
       post({ type: 'people', id: m.id, people: [...peopleIn(world, local, m.x, m.y, radius, m.time, m.rise, m.set, deep ? m.z! : null), ...bands, ...halls, ...streets], radius });
     } else if (m.type === 'animals') {

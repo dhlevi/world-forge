@@ -192,6 +192,8 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
   }
   // A quarantine (game/epidemics.ts): the town's order, posted.
   if (s.epidemics.isShut(site.id)) add('By order of the council', `While the sickness lasts the gates are shut, and no one is to come in or go out by them. Keep to your houses. Mark a red cross on the door of any house where the sick lie, and send word to the watch of the dead.`, 'the council');
+  // War news in a city of the deep (U6): whom its realm fights, raids or keeps friends with.
+  for (const line of s.politics.news(site.id).slice(0, 2)) add(/war with/.test(line) ? 'The war' : /Raiders/.test(line) ? 'The raids' : /feud/.test(line) ? 'The feud' : 'Our friends', line, 'the wardens');
   // The watch's notice, where the wanderer is wanted.
   const town = s.justice.settlement();
   if (town && town.id === site.id && s.law.wanted(site.id)) {

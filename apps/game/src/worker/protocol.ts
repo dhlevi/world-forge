@@ -1,5 +1,6 @@
 /** Messages between the game and its worker (worker/game.worker.ts), which holds the world. */
 import type { CultureSet } from '@worldforge/core/names/world-cultures';
+import type { Stance } from '@worldforge/core/gen/deep-peoples';
 import type { RouteOptions } from '@worldforge/core/local/travel';
 import type { Roof } from '@worldforge/core/local/roofs';
 import type { ChunkCurse, ChunkLayer } from '@worldforge/core/local/chunk';
@@ -462,6 +463,8 @@ export interface DeepPlace {
   city?: { name: string; kind: string; people: string; template: string };
   /** Its realm's name, and what lurks there. */
   realm?: string;
+  /** Its realm's index in the atlas's realms (U6). */
+  realmId?: number;
   horror?: string;
   /** A sunless sea (U5): its shore people (a plural), whether they run a ferry and hire out boats, and a boat at its landing. */
   sea?: { people?: string; ferry?: boolean; hire?: boolean; boat?: boolean };
@@ -497,6 +500,22 @@ export interface DeepAtlas {
   places: DeepPlace[];
   paths: DeepPath[];
   mouths: DeepMouth[];
+  /** The realms of the deep (U6): their people (a plural) and culture, and their relations and dealings with the delves as the world began. */
+  realms: DeepRealmInfo[];
+}
+
+/** A realm of the deep as the game needs it (core gen/deep-politics.ts takes it as it is). */
+export interface DeepRealmInfo {
+  id: number;
+  name: string;
+  template: string;
+  culture: number;
+  people: string;
+  ruler: string;
+  title: string;
+  capital: number;
+  relations: { realm: number; stance: Stance }[];
+  delves: { sid: string; name: string; stance: Stance }[];
 }
 
 /**

@@ -25,7 +25,7 @@ export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
       return {
         id: n.id, tier: n.tier, kind: n.kind, label: DEEP_LABEL[n.kind], name: n.city?.en ?? n.en, lon: n.lon, lat: n.lat, r: n.r,
         ...(n.city && people ? { city: { name: n.city.en, kind: n.city.kind, people: (people.people ?? people.name).replace(/^the /i, ''), template: people.id } } : {}),
-        ...(realm ? { realm: realm.name } : {}),
+        ...(realm ? { realm: realm.name, realmId: realm.id } : {}),
         ...(n.horror ? { horror: n.horror } : {}),
         ...(n.sea ? { sea: { ...n.sea, people: n.sea.people !== undefined ? folkOf(n.sea.people) : undefined } } : {}),
         ...(n.ruin ? { ruin: { held: n.ruin.held, ...(n.ruin.people !== undefined ? { people: folkOf(n.ruin.people), band: n.ruin.band } : {}) } } : {}),
@@ -36,6 +36,10 @@ export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
       title: tunnelTitle(u, t), parts: tunnelParts(t), pts: t.pts.map((p) => [p[0], p[1]] as [number, number]),
     })),
     mouths: u.entrances.map((e) => ({ kind: e.kind, lon: e.lon, lat: e.lat, node: e.node, name: e.en })),
+    realms: (u.realms ?? []).map((r) => ({
+      id: r.id, name: r.en ?? r.name, template: r.template, culture: r.culture, people: folkOf(r.culture), ruler: r.ruler, title: r.title, capital: r.capital,
+      relations: r.relations.map((q) => ({ ...q })), delves: r.delves.map((d) => ({ ...d })),
+    })),
   };
 }
 

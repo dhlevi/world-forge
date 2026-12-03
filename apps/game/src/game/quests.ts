@@ -76,6 +76,11 @@ export interface Country {
   /** The ruins and lairs about: their id, kind (crypt, tower, cave...) and whether a curse lies on them (and its story). */
   lairs: { name: string; lon: number; lat: number; id?: string; kind?: string; cursed?: boolean; story?: string; curse?: string; heart?: number }[];
   towns: { id: string; name: string; tier: string; lon: number; lat: number; km: number }[];
+  /**
+   * In a city of the deep (U6): the cities of friendly realms, those of the realms it is at war
+   * with (or raids, or feuds with), and the enemy (the first of them).
+   */
+  deep?: { ally: Country['towns']; foe: Country['towns']; foeRealm?: { id: number; name: string; people: string } };
 }
 
 /** An obligation that starts a quest of its own (stage Q3: what character creation leaves owing). */
@@ -136,6 +141,12 @@ export class Quests implements QuestEngine {
     if (this.country.has(key)) return this.country.get(key) ?? null;
     this.country.set(key, null);
     const w = this.s.world;
+    // A city of the deep (U6): its work is with the cities of the deep, friends and foes, not the land's.
+    if (key.startsWith('deeptown')) {
+      const c = await this.deepCountry(key, lon, lat);
+      this.country.set(key, c);
+      return c;
+    }
     const beasts = (await w.game?.(lon, lat, this.s.sky.season === 'winter')) ?? [];
     const area = w.requestArea ? await w.requestArea({ west: lon - 0.25, east: lon + 0.25, south: lat - 0.18, north: lat + 0.18 }, true) : { roads: [], places: [] };
     const km = (p: { lon: number; lat: number }) => metres(p, { lon, lat }) / 1000;
@@ -146,6 +157,29 @@ export class Quests implements QuestEngine {
     };
     this.country.set(key, c);
     return c;
+  }
+
+  /** The country of a city of the deep: the cities of the deep about it, its realm's friends and foes. */
+  private async deepCountry(key: string, lon: number, lat: number): Promise<Country> {
+    const a = await this.s.deep.load(), pol = this.s.politics;
+    const node = pol.nodeOf(key), realm = pol.place(node)?.realmId;
+    const km = (p: { lon: number; lat: number }) => metres(p, { lon, lat }) / 1000;
+    const city = (i: number) => {
+      const p = a?.places[i];
+      return p?.city ? { id: `deeptown${i}`, name: p.city.name, tier: p.city.kind, lon: p.lon, lat: p.lat, km: km(p) } : null;
+    };
+    const citiesOf = (rs: Set<number>) => (a?.places ?? []).filter((p) => p.city && p.realmId !== undefined && rs.has(p.realmId) && p.id !== node).map((p) => city(p.id)!).filter((x) => x.km <= 900).sort((x, y) => x.km - y.km);
+    const foes = realm !== undefined ? pol.foes(realm) : [], friends = realm !== undefined ? pol.friends(realm) : [];
+    const foe = foes[0]?.realm;
+    return {
+      beasts: [], lairs: [],
+      towns: (a?.places ?? []).filter((p) => p.city && p.id !== node && !foes.some((f) => f.realm.id === p.realmId)).map((p) => city(p.id)!).filter((x) => x.km >= 2 && x.km <= 600).sort((x, y) => x.km - y.km).slice(0, 6),
+      deep: {
+        ally: citiesOf(new Set([...friends.map((f) => f.id), ...(realm !== undefined ? [realm] : [])])).slice(0, 4),
+        foe: citiesOf(new Set(foes.map((f) => f.realm.id))).slice(0, 4),
+        ...(foe ? { foeRealm: { id: foe.id, name: foe.name, people: foe.people } } : {}),
+      },
+    };
   }
 
   /** Where the wanderer is, for the country about: the settlement they are in, or a stretch of the wilds (about 20 km across). */
@@ -194,6 +228,9 @@ export class Quests implements QuestEngine {
         // Vermin at the giver's place (game/pests.ts).
         case 'giver.rats': return !!this.pestsOf(giver);
         case 'giver.fox': return this.pestsOf(giver)?.fox !== undefined && this.g.time >= (this.pestsOf(giver)?.fox ?? Infinity);
+        // A city of the deep at war (U6), and one with friends to send word to.
+        case 'deep.war': return !!c?.deep?.foe.length && !!c.deep.foeRealm;
+        case 'deep.ally': return !!c?.deep?.ally.length;
       }
       return false;
     });
@@ -257,6 +294,25 @@ export class Quests implements QuestEngine {
             words.km = String(Math.round(tw.km));
             words.dir = dirTo(at, tw);
             words[`${key}Tier`] = tw.tier;
+          }
+          break;
+        }
+        case 'warAlly':
+        case 'warFoe': {
+          const tw = pick((spec.source === 'warAlly' ? c?.deep?.ally : c?.deep?.foe) ?? []);
+          if (tw) {
+            r = { kind: 'site', id: tw.id, name: tw.name, siteId: tw.id, siteName: tw.name, lon: tw.lon, lat: tw.lat };
+            words.km = String(Math.round(tw.km));
+            words.dir = dirTo(at, tw);
+          }
+          if (c?.deep?.foeRealm) words.foePeople = c.deep.foeRealm.people;
+          break;
+        }
+        case 'warBand': {
+          const f = c?.deep?.foeRealm;
+          if (f) {
+            r = { kind: 'species', id: `foe:${f.id}`, name: `warriors of the ${f.people}`, species: `foe:${f.id}` };
+            words.foePeople = f.people;
           }
           break;
         }
@@ -332,8 +388,9 @@ export class Quests implements QuestEngine {
       if (r) {
         words[key] = whoOf(r);
         if (r.kind === 'species') {
-          const sp = SPECIES_BY_ID.get(r.species!)!;
-          words[`${key}s`] = sp.plural;
+          // (A realm's warriors are no beast of the bestiary: their name is already plural.)
+          const sp = SPECIES_BY_ID.get(r.species!);
+          words[`${key}s`] = sp?.plural ?? r.name;
         }
       }
     }

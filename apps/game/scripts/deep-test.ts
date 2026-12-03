@@ -9,7 +9,7 @@
 import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
-import { DEEP_Z } from '@worldforge/core/local/deep';
+import { DEEP_Z, tunnelParts } from '@worldforge/core/local/deep';
 import { hallsSite } from '../src/worker/halls';
 import { deepAtlas, deepLanding, deepWayAt } from '../src/worker/deep';
 import { peopleIn } from '../src/worker/people';
@@ -18,6 +18,9 @@ import { ruinFolkIn } from '../src/worker/ruins';
 import { roomGroups } from '../src/worker/denizens';
 import '../src/actors/cast';
 import { Deep } from '../src/game/deep';
+import { DeepPolitics } from '../src/game/deep-politics';
+import { foesOf, realmStance, tunnelStrife, welcomeOf } from '@worldforge/core/gen/deep-politics';
+import { deepWarFolkIn } from '../src/worker/deep-war';
 import { LocalFrame } from '@worldforge/core/towns/plan';
 import type { PlaySession } from '../src/game/session';
 
@@ -208,6 +211,59 @@ const standable = (t: { g: number; o: number }) => t.g > 0 && GROUND_TILES[t.g].
     await walk();
     ok(deep.visited.has(far), `and on to ${atlas.places[far].name}`);
   }
+
+  // Deep politics in play (U6): relations over the months, the welcome by kind, a hostile gate, a band in a tunnel.
+  {
+    const rs = atlas.realms;
+    ok(rs.length > 0 && atlas.places.filter((p) => p.city).every((p) => p.realmId !== undefined && rs[p.realmId]?.culture !== undefined), `the realms of the deep in the atlas (${rs.length}), every city of the deep in one`);
+    const pairs = rs.flatMap((r) => r.relations.filter((q) => q.realm > r.id).map((q) => [r.id, q.realm] as const));
+    const shifted = pairs.filter(([a, b]) => [12, 24, 48].some((m) => realmStance(rs, a, b, m) !== realmStance(rs, a, b, 0)));
+    ok(pairs.length > 0 && shifted.length > 0 && pairs.every(([a, b]) => realmStance(rs, a, b, 30) === realmStance(rs, b, a, 30)), `relations change over the months (${shifted.length} of ${pairs.length} pairs within four years), the same both ways`);
+    const shadow = rs.find((r) => r.template === 'shadowelf')!, fungus = rs.find((r) => r.template === 'fungusfolk');
+    ok(welcomeOf(shadow, 'elf', 0).welcome === 'hostile' && (!fungus || welcomeOf(fungus, 'human', 0).welcome === 'welcome') && welcomeOf(rs.find((r) => r.template === 'deepgnome') ?? shadow, 'gnome', 0).welcome !== 'hostile', 'the shadow elves hate the elves of the surface; the fungus folk welcome all; the deep gnomes take gnomes for kin');
+    // The session's politics, as the game has it.
+    const sx = s as unknown as Record<string, unknown>;
+    sx.deep = deep;
+    const pol = new DeepPolitics(s);
+    sx.politics = pol;
+    sx.law = { crime: () => true };
+    sx.loadAround = async () => true;
+    const hostile = atlas.places.find((p) => p.city && pol.welcomeAt(p.id)?.welcome === 'hostile')!;
+    ok(!!hostile, `${hostile?.name}, a city of ${rs[hostile?.realmId ?? 0]?.name}, is hostile to a human (${pol.welcomeAt(hostile.id)?.why})`);
+    deep.at = { v: `n${hostile.id}` };
+    mode = 'deep';
+    deep.setDown();
+    const c = deep.choice;
+    ok(!!c && mode === 'deep' && c.options.map((o) => o.id).join(',') === 'bribe,sneak,fight,yield,back' && !c.options[0].ok, `at its gates, a choice: ${c?.options.map((o) => `${o.label}${o.ok ? '' : ` (${o.why})`}`).join('; ')}`);
+    deep.choose('back');
+    ok(!deep.choice && mode === 'deep' && log.some((l) => /turn back from the gates/.test(l)), 'turning back, the party stays on the travel map of the deep');
+    const t1 = game.time;
+    deep.setDown();
+    deep.choose('yield');
+    await new Promise((r) => setTimeout(r, 0));
+    ok(mode === 'local' && game.time - t1 >= 2 * 86400 && log.some((l) => /put you to work in chains/.test(l)) && pol.admitted.get(hostile.id) === 'force', `giving up: seized, ${((game.time - t1) / 86400).toFixed(1)} days in chains, then out at the cavern's edge`);
+    const wary = atlas.places.find((p) => p.city && pol.welcomeAt(p.id)?.welcome === 'wary');
+    if (wary) ok(pol.priceFactor(`deeptown${wary.id}`) >= 1.5, `${wary.name} is wary of strangers: its prices are higher (${pol.priceFactor(`deeptown${wary.id}`).toFixed(2)} times)`);
+    // A tunnel fought over or raided: a band met on it, and the choice it puts.
+    const ti = atlas.paths.findIndex((_, i) => pol.strife(i).strife === 'war' || pol.strife(i).strife === 'raids');
+    if (ti >= 0) {
+      const st = pol.strife(ti), p = atlas.paths[ti];
+      deep.paths.add(ti);
+      deep.at = { v: `n${p.a}` };
+      deep.known.add(p.b);
+      deep.plan(`n${p.b}`);
+      const dice = game.dice.random;
+      game.dice.random = () => 0.07;
+      deep.running = true;
+      deep.step();
+      game.dice.random = dice;
+      const b = deep.choice;
+      ok(!!b && !deep.running && b.options.some((o) => o.id === 'fight') && b.options.some((o) => o.id === 'flee'), `${p.title} (${st.strife}, ${st.by?.name}${st.against ? ` against ${st.against.name}` : ''}): ${b?.title}; ${b?.options.map((o) => o.id).join(', ')}`);
+      deep.stop();
+    }
+    const news = atlas.places.filter((p) => p.city).map((p) => pol.news(`deeptown${p.id}`)).find((x) => x.some((l) => /war with/.test(l)));
+    ok(!!news, `the war news of a city at war: ${news?.[0]}`);
+  }
 }
 
 // The lower deep's places (U5): a horror in its lair; who holds a fallen city.
@@ -237,6 +293,28 @@ const standable = (t: { g: number; o: number }) => t.g > 0 && GROUND_TILES[t.g].
     }
     rn.ruin = keep;
     rn.seed = seed;
+  }
+}
+
+// Deep politics on the local map (U6): a city at war has more wardens and its refugees; the tunnels their bands.
+{
+  const realms = u.realms ?? [];
+  const warTown = local.towns.deepSites().find((t) => {
+    const r = u.nodes[t.deep!.node].realm;
+    return r !== undefined && foesOf(realms, r, 0).some((f) => f.stance === 'war');
+  });
+  if (warTown) {
+    const [tx, ty] = local.tileAt(warTown.lon, warTown.lat);
+    const folk = deepWarFolkIn(w, local, tx, ty, warTown.deep!.z, 96, 86400 * 2);
+    ok(folk.filter((p) => p.trade === 'warden of the war').length >= 3 && folk.some((p) => p.trade === 'refugee') && folk.every((p) => p.at?.z === warTown.deep!.z), `${warTown.nameEn ?? warTown.name} at war: ${folk.filter((p) => p.trade === 'warden of the war').length} more wardens and ${folk.filter((p) => p.trade === 'refugee').length} refugees in its streets`);
+  }
+  // A band at a stopping place of a tunnel fought over, in some week of a year.
+  const ti = u.tunnels.findIndex((t) => t.b >= 0 && tunnelStrife(realms, u.nodes[t.a].realm, u.nodes[t.b].realm, 0).strife !== 'quiet' && tunnelParts(t) >= 3);
+  if (ti >= 0) {
+    const at = deepLanding(w, local, `deept${ti}s1`)!;
+    let found: ReturnType<typeof deepWarFolkIn> = [];
+    for (let wk = 0; wk < 8 && !found.length; wk++) found = deepWarFolkIn(w, local, at.x, at.y, at.z!, 64, wk * 7 * 86400 + 3600).filter((p) => p.homeId.startsWith('band:'));
+    ok(found.length >= 3 && found.every((p) => p.at?.z === at.z), `the stopping places of ${u.tunnels[ti].en ?? 'a tunnel'}: a band met there (${found.length}, ${found[0]?.trade}s of ${found[0]?.homeName})`);
   }
 }
 

@@ -60,6 +60,7 @@ import { Life } from './life';
 import { Events } from './events';
 import { Below } from './below';
 import { Deep } from './deep';
+import { DeepPolitics } from './deep-politics';
 import { Pests } from './pests';
 import { DEEP_Z } from '@worldforge/core/local/deep';
 import { Whereabouts } from './whereabouts';
@@ -240,6 +241,8 @@ export class PlaySession {
   readonly below: Below;
   /** The travel map of the deep (game/deep.ts). */
   readonly deep: Deep;
+  /** The politics of the deep in play (U6): welcomes, wars, prices and the tunnels' strife. */
+  readonly politics: DeepPolitics;
   /** Fieldcraft on the local map: the skill menu, fires, roasting (game/fieldcraft.ts). */
   readonly field = new Fieldcraft(this);
   /** Hunting by tracking: signs of game on the travel map, trails on the local map (game/hunt.ts). */
@@ -445,6 +448,7 @@ export class PlaySession {
     this.events = new Events(this);
     this.below = new Below(this);
     this.deep = new Deep(this);
+    this.politics = new DeepPolitics(this);
     // A way that leads to no level: a way into the deep, or nowhere.
     game.onNowhere = (x, y, nowhere) => {
       const ask = this.world.deepWay;
@@ -459,7 +463,7 @@ export class PlaySession {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    this.people.extra = () => [...this.events.people(), ...this.quests.wards(), ...this.dwellers.people()];
+    this.people.extra = () => [...this.events.people(), ...this.quests.wards(), ...this.dwellers.people(), ...this.politics.people()];
     this.people.onChange = () => {
       if (this.state.mode === 'local') this.redraw();
     };

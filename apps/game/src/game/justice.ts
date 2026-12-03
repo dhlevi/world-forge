@@ -64,6 +64,9 @@ export class Justice {
     if (text) g.say(text);
     if (by && r.p.template !== 'bandit') this.crime('murder', r);
     if (by && r.p.template === 'bandit') this.s.law.deed(this.settlement(), 'killed a robber', 5, g.time);
+    // A warrior of a realm of the deep, struck down in its bands (U6): counted toward work against that realm.
+    const band = by ? /^deepband:(\d+):|^band:.*:r(\d+)$/.exec(r.p.homeId) : null;
+    if (band) this.s.quests.onKill(`foe:${band[1] ?? band[2]}`, r.x, r.y);
     this.s.redraw();
   }
 

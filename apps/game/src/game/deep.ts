@@ -19,8 +19,10 @@
  */
 import { background } from '../app/errors';
 import { TILE_M } from '@worldforge/core/local/chunk';
-import type { DeepAtlas, DeepPath, DeepPlace, DeepWayHit } from '../worker/protocol';
+import type { DeepAtlas, DeepPath, DeepPlace, DeepRealmInfo, DeepWayHit } from '../worker/protocol';
 import { Inventory } from '../actors/items/inventory';
+import { DC, chanceFor, check } from '../actors/checks';
+import { welcomeOf } from '@worldforge/core/gen/deep-politics';
 import { moneyWords } from './quests/words';
 import type { PlaySession } from './session';
 
@@ -80,6 +82,18 @@ export interface CrossOption {
   cost: number;
   ok: boolean;
   why?: string;
+}
+
+/**
+ * A choice put to the wanderer on the travel map of the deep (U6): at a hostile city's gate, or by
+ * a patrol, raiders or a war band met in a tunnel. Each way is offered with whether it can be taken
+ * (and why not); `act` does what was chosen.
+ */
+export interface DeepChoice {
+  title: string;
+  text: string;
+  options: { id: string; label: string; note?: string; ok: boolean; why?: string }[];
+  act: (id: string) => void;
 }
 
 /** Kilometres an hour across a sunless sea by each way (the wait for a ferry, and building a raft, apart). */
@@ -164,6 +178,8 @@ export class Deep {
   crossing: Crossing | null = null;
   /** Out on a sunless sea in a boat, part of the way across (no setting down until ashore). */
   afloat = false;
+  /** A choice waiting for the wanderer (a hostile gate, a band in the tunnels: U6). */
+  choice: DeepChoice | null = null;
   readonly caves = new Map<string, CaveWay>();
   /** The journey: where to, the stretches ahead, and whether under way. */
   dest: string | null = null;
@@ -533,10 +549,216 @@ export class Deep {
     return out;
   }
 
+  // ---- The politics of the deep (U6) -----------------------------------------------------------
+
+  /** Takes a way offered by the choice waiting (if it can be taken). Returns whether it was. */
+  choose(id: string): boolean {
+    const c = this.choice, o = c?.options.find((q) => q.id === id);
+    if (!c || !o?.ok) return false;
+    this.choice = null;
+    c.act(id);
+    this.onChange();
+    return true;
+  }
+
+  /** The copper a bribe or a toll asks of a wanderer, and whether they have it. */
+  private purse(cost: number): { ok: boolean; why?: string } {
+    return this.copper() >= cost ? { ok: true } : { ok: false, why: `you have ${moneyWords(this.copper())}` };
+  }
+
+  /** The chance (in words) of a skill's check against a difficulty. */
+  private chanceWords(skill: string, dc: number): string {
+    const a = this.s.player;
+    return a ? `${chanceFor(a, skill, { difficulty: dc }).chance}% by ${skill === 'sneak' ? 'stealth' : skill}` : '';
+  }
+
+  /** Rolls a skill's check for the wanderer. */
+  private tries(skill: string, dc: number): boolean {
+    const a = this.s.player;
+    return !!a && check(a, skill, { difficulty: dc, now: this.s.game.time }).ok;
+  }
+
+  /**
+   * At the gates of a city of the deep whose realm is hostile to the wanderer's kind: bribe the
+   * wardens, slip in unseen, fight a way in, give up, or turn back. Returns whether the gate stops
+   * the party (a choice is put).
+   */
+  private gate(node: number): boolean {
+    const pol = this.s.politics, w = pol?.welcomeAt(node);
+    if (!pol || !w || w.welcome !== 'hostile' || pol.admitted.has(node)) return false;
+    const n = this.atlas?.places[node], r = w.realm, bribe = n?.city?.kind === 'city' ? 80 : 50;
+    const site = { id: `deeptown${node}`, name: n?.city?.name ?? n?.name ?? 'the city' };
+    const g = this.s.game;
+    const inside = (how: 'bribe' | 'sneak' | 'force') => {
+      pol.admitted.set(node, how);
+      this.setDown();
+    };
+    // Thrown out at the cavern's edge: on the local map there, not in the city's view.
+    const out = () => {
+      pol.admitted.set(node, 'force');
+      this.setDown(() => {});
+    };
+    this.choice = {
+      title: `The gates of ${site.name}`,
+      text: `The wardens of ${r.name} bar the gate: ${w.why}. They mean to take you.`,
+      options: [
+        { id: 'bribe', label: `Pay the wardens to look away (${moneyWords(bribe)})`, ...this.purse(bribe) },
+        { id: 'sneak', label: 'Slip in unseen while the watch changes', note: this.chanceWords('sneak', DC.hard), ok: true },
+        { id: 'fight', label: 'Fight your way through the gate', ok: true },
+        { id: 'yield', label: 'Give yourself up', ok: true },
+        { id: 'back', label: 'Turn back into the dark', ok: true },
+      ],
+      act: (id) => {
+        if (id === 'bribe' && this.s.player?.get(Inventory)?.pay(bribe)) {
+          g.say(`The coin vanishes into a warden's glove. The gate opens a crack, and you are in; the wardens watch you go.`);
+          inside('bribe');
+        } else if (id === 'sneak') {
+          if (this.tries('sneak', DC.hard)) {
+            g.say(`You wait in the shadow of the wall for the change of the watch, and slip through behind a cart of fungus.`);
+            inside('sneak');
+          } else {
+            g.say('A warden turns at the wrong moment: "There!" They are on you before you can run.');
+            g.say(pol.seized(`The wardens of ${r.name}`));
+            out();
+          }
+        } else if (id === 'fight') {
+          g.say('You draw, and go at the gate. The alarm goes up behind it.');
+          inside('force');
+          this.s.law.crime(site, 'assault', 'the gate wardens', 3, g.time);
+        } else if (id === 'yield') {
+          g.say(pol.seized(`The wardens of ${r.name}`));
+          out();
+        } else g.say(`You turn back from the gates of ${site.name}.`);
+        g.updateHud();
+      },
+    };
+    this.say(`You come to the gates of ${site.name}. ${this.choice.text}`);
+    this.onChange();
+    return true;
+  }
+
+  /**
+   * On a stretch of a tunnel: who may be met there (its realms' patrols, raiders, war bands), and
+   * the dead of its skirmishes. A meeting with a band that does not let the wanderer by stops the
+   * party with a choice. Returns whether it stopped.
+   */
+  private meet(ti: number): boolean {
+    const pol = this.s.politics, g = this.s.game;
+    if (!pol || !this.atlas?.realms?.length) return false;
+    const st = pol.strife(ti);
+    const roll = g.dice.random();
+    if (st.strife === 'war' && roll < 0.06) {
+      g.say(`You pass where a skirmish was fought: the dead of ${st.by?.people ?? 'one side'} and ${st.against?.people ?? 'the other'} lie where they fell, stripped of their arms.`);
+      return false;
+    }
+    const chance = st.strife === 'war' ? 0.16 : st.strife === 'raids' ? 0.1 : st.strife === 'patrolled' ? 0.04 : 0;
+    if (roll >= 0.06 + chance) return false;
+    // At war, a war band of either side; raiders; or the realm's patrol.
+    const side = st.strife === 'war' && st.against && g.dice.random() < 0.5 ? st.against : st.by;
+    if (!side) return false;
+    const what = st.strife === 'war' ? 'war band' : st.strife === 'raids' ? 'raiders' : 'patrol';
+    const w = welcomeOf(side, pol.kind(), pol.month()).welcome;
+    const n = what === 'war band' ? 5 + Math.floor(g.dice.random() * 4) : 3 + Math.floor(g.dice.random() * 3);
+    const hostile = what === 'raiders' || w === 'hostile';
+    if (!hostile && w === 'welcome') {
+      g.say(what === 'war band' ? `A war band of ${side.name} goes by toward the front, ${n} strong; they hail you as a friend.` : `A patrol of ${side.name} meets you; they look you over and let you by.`);
+      return false;
+    }
+    this.running = false;
+    const toll = what === 'patrol' ? 15 : 40;
+    const fight = () => {
+      g.say(`You stand your ground against the ${what} of ${side.name}.`);
+      this.setDown(() => {
+        const k = pol.summonBand(side, what, true, n);
+        if (!k) g.say(`The ${what} melts back into the dark.`);
+      });
+    };
+    // Let by: on, as before (or, at the journey's end, there).
+    const leave = (text: string) => {
+      g.say(text);
+      this.onChange();
+      if (this.legs.length) this.start();
+      else this.arrive();
+    };
+    this.choice = {
+      title: `A ${what} of ${side.name}`,
+      text: hostile ? `${n} of the ${side.people} come out of the dark, weapons ready${what === 'raiders' ? ', for slaves and plunder' : ''}.` : `A patrol of the ${side.people} stops you: strangers do not pass without leave.`,
+      options: [
+        ...(hostile ? [] : [{ id: 'talk', label: 'Talk your way past', note: this.chanceWords('persuasion', DC.routine), ok: true }]),
+        { id: 'pay', label: hostile ? `Throw them your purse (${moneyWords(this.copper())})` : `Pay the toll (${moneyWords(toll)})`, ...(hostile ? { ok: this.copper() > 0, why: 'you have no coin' } : this.purse(toll)) },
+        { id: 'flee', label: 'Run for it', note: this.chanceWords('athletics', hostile ? DC.hard : DC.routine), ok: true },
+        { id: 'fight', label: 'Fight', ok: true },
+        ...(hostile ? [{ id: 'yield', label: 'Give yourself up', ok: true }] : []),
+      ],
+      act: (id) => {
+        if (id === 'talk') {
+          if (this.tries('persuasion', DC.routine)) leave('You talk, and they hear you out; in the end the captain waves you on.');
+          else {
+            g.say('They are not moved. "The toll, or back the way you came."');
+            this.meetAgain(side, what, n, toll);
+          }
+        } else if (id === 'pay') {
+          const inv = this.s.player?.get(Inventory);
+          if (hostile) {
+            const gone = inv?.lose(inv.d.copper) ?? 0;
+            leave(`You throw them your purse (${moneyWords(gone)}). They let you go, laughing.`);
+          } else if (inv?.pay(toll)) leave(`You pay the toll of ${moneyWords(toll)}, and the patrol lets you by.`);
+        } else if (id === 'flee') {
+          if (this.tries('athletics', hostile ? DC.hard : DC.routine)) {
+            g.time += 3600;
+            leave('You run, and lose them in the side passages; it is an hour before you find the way again.');
+          } else {
+            g.say('You run, but they are faster.');
+            fight();
+          }
+        } else if (id === 'fight') fight();
+        else if (id === 'yield') {
+          g.say(pol.seized(`The ${what} of ${side.name}`));
+          this.setDown();
+        }
+        g.updateHud();
+      },
+    };
+    this.say(`${this.choice.title}! ${this.choice.text}`);
+    return true;
+  }
+
+  /** The same patrol again, after talk failed: the toll, flight or a fight. */
+  private meetAgain(side: DeepRealmInfo, what: 'patrol' | 'raiders' | 'war band', n: number, toll: number): void {
+    this.choice = {
+      title: `A ${what} of ${side.name}`,
+      text: 'They wait for your answer.',
+      options: [
+        { id: 'pay', label: `Pay the toll (${moneyWords(toll)})`, ...this.purse(toll) },
+        { id: 'back', label: 'Go back the way you came', ok: true },
+        { id: 'fight', label: 'Fight', ok: true },
+      ],
+      act: (id) => {
+        const g = this.s.game;
+        if (id === 'pay' && this.s.player?.get(Inventory)?.pay(toll)) {
+          g.say(`You pay the toll of ${moneyWords(toll)}, and the patrol lets you by.`);
+          if (this.legs.length) this.start();
+          else this.arrive();
+        } else if (id === 'back') {
+          this.legs = [];
+          this.dest = null;
+          g.say('You turn back the way you came.');
+        } else if (id === 'fight') {
+          g.say(`You stand your ground against the ${what} of ${side.name}.`);
+          this.setDown(() => void this.s.politics.summonBand(side, what, true, n));
+        }
+        this.onChange();
+      },
+    };
+    this.onChange();
+  }
+
   // ---- Travelling ---------------------------------------------------------------------------------
 
   start(): void {
     if (this.running || !this.legs.length) return;
+    // Bands met before are left behind.
+    this.s.politics?.leave();
     const g = this.s.game;
     if (g.carriedLight() <= 0 && g.darkSight() <= 0) g.say('Without a light you go slowly, a hand on the wall, feeling for every step in the dark.');
     this.running = true;
@@ -548,6 +770,7 @@ export class Deep {
   stop(): void {
     this.running = false;
     this.crossing = null;
+    this.choice = null;
     if (this.timer) clearTimeout(this.timer);
     this.timer = 0;
     this.onChange();
@@ -615,6 +838,12 @@ export class Deep {
       this.shore = -1;
     }
     this.placeParty();
+    // Along a tunnel: its patrols, raiders and war bands, and the dead of its skirmishes (U6).
+    if (leg.t !== undefined && this.meet(leg.t)) {
+      g.updateHud();
+      this.onChange();
+      return;
+    }
     for (const ev of deepEvents(leg.cross?.by === 'walk' ? 'tunnel' : leg.kind, () => g.dice.random())) {
       g.say(ev.text);
       if (ev.min) g.time += ev.min * 60;
@@ -686,9 +915,11 @@ export class Deep {
    * Sets the party down where it is on the local map: in a cavern's heart, at a tunnel's stopping
    * place, or out of the deep by a way up (or the cave it came in by).
    */
-  setDown(): void {
+  setDown(then?: () => void): void {
     const at = this.at, s = this.s;
     if (!at) return;
+    // A city of a realm hostile to the wanderer's kind: its gates first (U6).
+    if ('v' in at && at.v[0] === 'n' && !then && this.gate(Number(at.v.slice(1)))) return;
     if (this.afloat) {
       this.say('You are out on the sunless sea; there is nowhere to set down until you come ashore.');
       return;
@@ -716,9 +947,19 @@ export class Deep {
       g.setFloor(p.z);
       g.px = p.x;
       g.py = p.y;
+      // A wary city: its wardens let the wanderer in, and watch them (U6).
+      const node = 'v' in at && at.v[0] === 'n' ? Number(at.v.slice(1)) : -1, w = node >= 0 ? s.politics?.welcomeAt(node) : null;
+      if (w?.welcome === 'wary' && !s.politics.admitted.has(node)) {
+        s.politics.admitted.set(node, 'bribe');
+        g.say(`The wardens of ${w.realm.name} let you in, but ${w.why}: one of them follows you about, and strangers pay more here.`);
+      }
       if (!('v' in at)) g.say(`You stop in ${this.here().split(',')[0].replace(/^A /, 'a ').replace(/^The /, 'the ')}.`);
       s.toLocal();
       this.onChange();
+      if (then) {
+        background(s.loadAround(12).then(() => then()), 'the deep');
+        return;
+      }
       // Come to a city of the deep (U3): its view opens, as a town's does on the land.
       const n = 'v' in at && at.v[0] === 'n' ? this.atlas?.places[Number(at.v.slice(1))] : undefined;
       // (A grey dwarf hold's is its hall view, U4.)
