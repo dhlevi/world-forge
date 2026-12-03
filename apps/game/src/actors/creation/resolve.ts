@@ -20,7 +20,7 @@ import { SENSES, TRAITS, TRAIT_BUDGET, TRAIT_MAX, TRAIT_MIN, TRAIT_SPREAD, PHYSI
 import { folkOf, LETTERED, TRADITION_SKILLS, type FolkDef } from '../data/folk';
 import { STANDING, type ParentTrade, type StandingDef } from '../data/standing';
 import { Inventory, startingInventory, type InventoryData } from '../items/inventory';
-import { cut } from '../items/fit';
+import { cut, smallFolk } from '../items/fit';
 import { Needs } from '../needs';
 import { Health } from '../health';
 import type { Item } from '../items/item';
@@ -529,7 +529,7 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
   if (standing.id === 'minor' || standing.id === 'noble') gear.push('good clothes', 'horse');
   const QUALITY: Record<StandingId, Quality> = { peasant: 'poor', townsfolk: 'common', craftsman: 'common', merchant: 'common', clergy: 'common', minor: 'common', noble: 'fine' };
   const leftBehind: Item[] = [];
-  const inventory = startingInventory(gear, Math.max(0, Math.round(copper)), { female: ch.female, make: culture.name, quality: QUALITY[standing.id], leftBehind }).toJSON();
+  const inventory = startingInventory(gear, Math.max(0, Math.round(copper)), { female: ch.female, make: culture.name, quality: QUALITY[standing.id], leftBehind, small: smallFolk(culture.folk) }).toJSON();
 
   // ---- What they know of the world ----------------------------------------------------------
   const knowledge = startingKnowledge(home, w.starts, ranks, standing.id);
@@ -542,10 +542,17 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
   if (age > folk.prime * 1.25) hair = ['#9b9a96', 'iron grey'];
   const hairStyles = ch.female ? L.hairF : L.hairM;
   const beards = ch.female ? ['none'] : L.beards.length ? L.beards : ['none'];
-  const hBase = folk.height[ch.female ? 1 : 0] * (L.h || 1);
+  // The culture's look gives its height and breadth against a man's (its figures are drawn so); the
+  // folk's own measure already holds its kind's, so only the culture's difference from its kind
+  // is taken (a little taller or shorter, broader or slighter), else a gnome would be half a gnome.
+  const human = folkOf('Humans').height[0], kindH = folk.height[0] / human;
+  const humanFolk = folk.name === 'Humans';
+  const hK = humanFolk ? L.h || 1 : Math.min(1.05, Math.max(0.95, (L.h || kindH) / kindH));
+  const broadK = humanFolk ? L.broad || 1 : Math.min(1.05, Math.max(0.95, L.broad || 1));
+  const hBase = folk.height[ch.female ? 1 : 0] * hK;
   const heightCm = Math.round(hBase * (1 + (lr() - 0.5) * 0.12));
   const type = BODY_TYPES[ch.look.type % BODY_TYPES.length];
-  const weightKg = Math.round(folk.weight[ch.female ? 1 : 0] * (heightCm / folk.height[ch.female ? 1 : 0]) ** 2 * (L.broad || 1) * (0.88 + lr() * 0.24) * (1 + (T.d.traits.strength - 10) * 0.015) * type.weight);
+  const weightKg = Math.round(folk.weight[ch.female ? 1 : 0] * (heightCm / folk.height[ch.female ? 1 : 0]) ** 2 * broadK * (0.88 + lr() * 0.24) * (1 + (T.d.traits.strength - 10) * 0.015) * type.weight);
   const bmi = weightKg / (heightCm / 100) ** 2;
   // Their own clothes fit them (backlog C3): made to measure for those of means, near enough for the rest.
   const measured = standing.id === 'merchant' || standing.id === 'minor' || standing.id === 'noble';

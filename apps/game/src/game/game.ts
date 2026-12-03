@@ -201,7 +201,7 @@ export class Game {
   tracksOn: (x: number, y: number, z: number | null) => number = () => 0;
   /** Moving quietly (Shift+S): slower, quieter, harder for animals to see (world/fauna.ts). */
   sneaking = false;
-  /** An animal on a tile, in words (world/fauna.ts); none if none (or only a bird flying over). */
+  /** An animal of the wanderer's level on a tile, in words (world/fauna.ts); none if none (or only a bird flying over). */
   animalAt: (x: number, y: number) => string[] | null = () => null;
   /** The wanderer walks into an animal: what happens, in words (none: there is none there). */
   /** Walking into a beast (running: `quiet`): what happens in words, or true when the wanderer strikes it (or, running, stops). */
@@ -227,7 +227,7 @@ export class Game {
   knownMarks: () => { x: number; y: number; r: number }[] = () => [];
   /** On the trail read and marked (game/hunt.ts). */
   trailAt: (x: number, y: number) => boolean = () => false;
-  /** The animals about, to be drawn. */
+  /** The animals of the wanderer's level, to be drawn. */
   animals: () => Iterable<ShownAnimal> = () => [];
   /** The people about, to be drawn (world/population.ts). */
   people: () => Iterable<ShownPerson> = () => [];
@@ -494,7 +494,7 @@ export class Game {
       if (quiet || said === '' || this.personAt(nx, ny, this.z)) return false;
     }
     // Walking into a beast: it gives way, or (in a fight) the wanderer strikes it, which takes its own time.
-    const beast = this.z === null ? this.onBumpAnimal(nx, ny, quiet) : null;
+    const beast = this.onBumpAnimal(nx, ny, quiet);
     if (beast === true) return !quiet;
     if (beast) {
       if (!quiet) this.say(beast);
@@ -855,7 +855,7 @@ export class Game {
     if (x === this.px && y === this.py) out.push('You.');
     const who = seen ? this.personAt(x, y, this.z) : null;
     if (who) out.push(...who.lines);
-    const beast = seen && this.z === null ? this.animalAt(x, y) : null;
+    const beast = seen ? this.animalAt(x, y) : null;
     if (beast) out.push(...beast);
     const o = OBJECT_TILES[t.object];
     const tree = t.object ? treeAt(this.map, x, y) : null;

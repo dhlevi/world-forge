@@ -136,7 +136,7 @@ const scriptOut = computed(() => (sc && has('script') && allKnown.value && token
       </template>
 
       <template v-else-if="ui.tab === 'numbers'">
-        <table v-if="has('numbers')"><tr v-for="n in numbers" :key="n.n"><td>{{ n.n }}</td><td class="native">{{ n.word }}</td><td class="dim">{{ n.structure }}</td><td v-if="n.svg" v-html="n.svg" /></tr></table>
+        <table v-if="has('numbers')"><tr v-for="n in numbers" :key="n.n"><td>{{ n.n }}</td><td class="native">{{ n.word }}</td><td class="dim">{{ n.structure }}</td><td v-if="n.svg"><span class="paper" v-html="n.svg" /></td></tr></table>
         <p v-else class="locked">{{ lack('numbers') }}</p>
         <p v-if="has('numbers') && !has('numerals')" class="locked">Its numerals: {{ lack('numerals') }}</p>
         <div class="label">Counting</div>
@@ -146,16 +146,16 @@ const scriptOut = computed(() => (sc && has('script') && allKnown.value && token
 
       <template v-else-if="ui.tab === 'writing'">
         <div class="label">Letters</div>
-        <div v-if="has('letters')" class="glyphs"><div v-for="g in letters" :key="g.label" class="glyph"><span v-html="g.svg" /><small>{{ g.label }}</small></div></div>
+        <div v-if="has('letters')" class="glyphs"><div v-for="g in letters" :key="g.label" class="glyph"><span class="paper" v-html="g.svg" /><small>{{ g.label }}</small></div></div>
         <p v-else class="locked">{{ lack('letters') }}</p>
         <div class="label">Marks</div>
-        <div v-if="has('punct')" class="glyphs"><div v-for="g in punct" :key="g.label" class="glyph"><span v-html="g.svg" /><small>{{ g.label }}</small></div></div>
+        <div v-if="has('punct')" class="glyphs"><div v-for="g in punct" :key="g.label" class="glyph"><span class="paper" v-html="g.svg" /><small>{{ g.label }}</small></div></div>
         <p v-else class="locked">{{ lack('punct') }}</p>
         <div class="label">Written</div>
-        <template v-if="has('writtenEx')"><div v-for="(w, i) in writtenEx" :key="i" class="example"><div>{{ w.en }}: <span class="native">{{ w.native }}</span></div><div v-html="w.svg" /></div></template>
+        <template v-if="has('writtenEx')"><div v-for="(w, i) in writtenEx" :key="i" class="example"><div>{{ w.en }}: <span class="native">{{ w.native }}</span></div><div class="paper" v-html="w.svg" /></div></template>
         <p v-else class="locked">{{ lack('writtenEx') }}</p>
         <div class="label">Sigils</div>
-        <div v-if="has('sigils')" class="glyphs"><div v-for="s in sigils" :key="s.name" class="glyph"><span v-html="s.svg" /><small>{{ s.name }}</small></div></div>
+        <div v-if="has('sigils')" class="glyphs"><div v-for="s in sigils" :key="s.name" class="glyph"><span class="paper" v-html="s.svg" /><small>{{ s.name }}</small></div></div>
         <p v-else class="locked">{{ lack('sigils') }}</p>
       </template>
 
@@ -174,7 +174,7 @@ const scriptOut = computed(() => (sc && has('script') && allKnown.value && token
             <div class="gloss"><span v-for="(t, j) in shown.filter((x) => !x.punct)" :key="j"><b class="native">{{ t.known ? t.form : '…' }}</b><small>{{ t.known ? t.gloss : cap(sense(t.gloss)) + '?' }}</small></span></div>
           </div>
           <p v-if="!allKnown" class="dim">The gaps are words you do not know yet.</p>
-          <div v-if="scriptOut" v-html="scriptOut" />
+          <div v-if="scriptOut" class="paper" v-html="scriptOut" />
           <p v-else-if="allKnown && !has('script')" class="locked">Written in its script: {{ lack('script') }}</p>
         </template>
         <p v-else class="locked">{{ lack('translate') }}</p>
@@ -200,6 +200,8 @@ td { padding: 1px 10px 1px 0; vertical-align: middle; }
 .glyph { display: flex; flex-direction: column; align-items: center; min-width: 40px; }
 .glyph small { color: var(--dim); }
 .example { margin: 4px 0; }
+/* The script written as on paper (its ink is dark: on the panel it could not be read). */
+.paper { display: inline-block; background: #f3ead3; border-radius: 4px; padding: 3px 6px; line-height: 0; }
 .gloss { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .gloss span { display: flex; flex-direction: column; }
 .gloss small { color: var(--dim); font-size: 0.75em; }

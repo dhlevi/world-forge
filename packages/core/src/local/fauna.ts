@@ -41,6 +41,8 @@ export interface Monster {
   lore: string;
   /** What it leaves behind, for a hunter reading the ground ("a grave dug open from below"). */
   signs: string;
+  /** In the deep: the kinds of cavern it lives in ('tunnel': a tunnel's stopping places); all, if not said. */
+  caverns?: string[];
 }
 
 export interface Species {
@@ -201,6 +203,32 @@ export const SPECIES: Species[] = [
   // burning rift's), placed by the key of its cavern, never met wandering (`lair`).
   S('deep_horror', 'horror of the deep', 'horrors of the deep', 'quad', 'huge', 'aggressive', 'predator', [1, 1], 'any', 1.2, [10, 16, 20], 1, [], 'under', 0, [], '#3a2f45', 'A shape too large for the dark to hold: limbs, mouths and pale eyes, never all seen at once.', {
     lair: true, monster: { kind: 'cursed', weak: ['fire'], warded: true, regrows: true, below: ['deep'], signs: 'the bones of whole war-bands in drifts, and stone scored by marks no tool made', lore: 'The horrors of the lowest deep have no names of their own; the deep peoples give them names and stay away. A horror keeps to its lair and follows no one far from it. Steel hardly harms one; fire does, and its burns do not close.' },
+  }),
+  // ---- The deep bestiary (docs/design/underworld.md, the deep's creatures): beasts, vermin and
+  // monsters of the caverns, met by the kind of cavern (`caverns`).
+  S('cave_bat', 'cave bat', 'cave bats', 'bird', 'small', 'skittish', 'omnivore', [5, 12], 'any', 0.5, [4, 20, 8], 6, [], 'under', 0, [['raw_meat', 1]], '#4a3a3e', 'A leathery bat as wide as a cloak, its ears huge, its eyes small and milky.', {
+    fly: true, herd: true, call: 'the shrill of bats', monster: { kind: 'beast', weak: ['fire'], below: ['deep'], caverns: ['cavern', 'chasm', 'abyss', 'fungal', 'tunnel'], signs: 'guano heaped under the roof, and a stir of wings in the dark above', lore: 'Bats of the deep, big enough to carry off a rat. They take fright at a torch, and a cloud of them going up is warning enough that something comes.' },
+  }),
+  S('deep_hound', 'deep hound', 'deep hounds', 'quad', 'medium', 'aggressive', 'predator', [3, 6], 'any', 0.6, [2, 16, 22], 1, [], 'under', 0, [['raw_meat', 4], ['hide', 1], ['tooth', 2]], '#9a948a', 'A lean, eyeless hound, grey as ash, its long head forever turned to the scent.', {
+    prey: ['small', 'medium'], monster: { kind: 'beast', weak: ['fire'], below: ['deep'], caverns: ['cavern', 'ruins', 'hall', 'tunnel', 'chasm'], signs: 'the prints of a pack, close together, along a tunnel floor', lore: 'Blind hounds that hunt the tunnels in packs by smell alone. Light does not trouble them; strong scent and fire do. The deep folk keep them to guard their gates.' },
+  }),
+  S('rock_lurker', 'rock lurker', 'rock lurkers', 'quad', 'large', 'aggressive', 'predator', [1, 1], 'any', 1.4, [3, 12, 10], 1, [], 'under', 0, [['raw_meat', 10], ['hide', 1], ['claw', 4]], '#6e6860', 'A hump of grey stone that is not stone: a squat, plated thing with a mouth across its whole front.', {
+    prey: ['small', 'medium'], monster: { kind: 'giant', weak: ['fire'], below: ['deep'], caverns: ['cavern', 'chasm', 'rift', 'tunnel'], signs: 'a boulder where there was none before, and bones in a ring about it', lore: 'A rock lurker lies still for days as a boulder by the way, and strikes at whatever passes close. Walk wide of stones that sit alone; prod them with a spear from a distance.' },
+  }),
+  S('fungal_shambler', 'fungal shambler', 'fungal shamblers', 'biped', 'large', 'aggressive', 'omnivore', [1, 3], 'any', 1.7, [2, 8, 14], 1, [], 'under', 0, [], '#7a6a8a', 'A heap of fungus the height of a man that walks, slow and lurching, trailing spores.', {
+    monster: { kind: 'cursed', weak: ['fire'], below: ['deep'], caverns: ['fungal', 'ruins'], signs: 'a trail of spores and crushed caps, and a body grown over with mould', lore: 'Shamblers are fungus that has learned to walk and to feed. They are slow, and blows sink into them as into dough; fire takes them like dry straw.' },
+  }),
+  S('cave_crab', 'blind cave crab', 'blind cave crabs', 'quad', 'small', 'wary', 'scavenger', [2, 6], 'any', 0.9, [1, 10, 12], 3, [], 'under', 0, [['raw_meat', 1]], '#d8d0c0', 'A pale, eyeless crab the size of a dish, picking along the water\'s edge.', {
+    monster: { kind: 'vermin', weak: ['fire'], below: ['deep'], caverns: ['lake', 'sea'], signs: 'scratched tracks in the shore sand, and shells cracked open', lore: 'The crabs of the sunless shores, good eating if well cooked. They nip if trodden on, and no worse.' },
+  }),
+  S('umber_burrower', 'umber burrower', 'umber burrowers', 'quad', 'huge', 'aggressive', 'predator', [1, 1], 'any', 1.3, [4, 14, 12], 1, [], 'under', 0, [['raw_meat', 30], ['hide', 1], ['claw', 6]], '#5a4430', 'A beetle-backed digger as big as a cart, with mandibles like scythes and claws that tunnel through rock.', {
+    prey: ['medium', 'large'], monster: { kind: 'giant', weak: ['fire'], warded: true, below: ['deep'], caverns: ['cavern', 'ruins', 'rift', 'hall'], signs: 'a round tunnel freshly bored through solid rock, and a heap of spoil', lore: 'Burrowers tunnel through the deep as moles through earth, and come out of a wall without warning. Their shell turns most blades; their joints do not, and they fear fire.' },
+  }),
+  S('fire_salamander', 'fire salamander', 'fire salamanders', 'serpent', 'medium', 'aggressive', 'predator', [1, 2], 'any', 0.8, [8, 10, 10], 1, [], 'under', 0, [['hide', 1]], '#d06a2a', 'A long lizard glowing like a coal, smoke rising from its back as it moves.', {
+    prey: ['small'], monster: { kind: 'beast', weak: ['silver'], below: ['deep'], caverns: ['rift'], signs: 'scorched rock in long streaks, and molten droplets cooled on the stones', lore: 'Salamanders live in the burning rifts and swim in the lava itself. Their bite burns. They do not mind fire at all; cold water and silver hurt them.' },
+  }),
+  S('glow_beetle', 'glow beetle', 'glow beetles', 'small', 'tiny', 'timid', 'grazer', [3, 8], 'any', 0.7, [2, 6, 8], 3, [], 'under', 0, [], '#c8e07a', 'A beetle the size of a fist whose back glows a soft green.', {
+    herd: true, monster: { kind: 'vermin', weak: ['fire'], below: ['deep'], caverns: ['fungal', 'cavern', 'lake', 'tunnel'], signs: 'cropped fungus, and a faint green gleam moving in the dark', lore: 'Harmless beetles that graze the fungus. Their glow fades soon after death; the deep folk keep them in jars for a little light.' },
   }),
   // ---- The streets ----
   S('dog', 'dog', 'dogs', 'quad', 'medium', 'tame', 'scavenger', [1, 1], 'any', 0.7, [12, 16, 20], 1, [], 'street', 0, [], '#7a5a3a', 'A dog: a brown mongrel, a hound, a mastiff.', { call: 'a dog barking' }),

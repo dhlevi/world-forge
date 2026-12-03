@@ -8,10 +8,12 @@
  * - One's own: a check of the skill, harder for finer things and for armour; done well it fits
  *   close, near enough it fits roughly (fair), a fumble spoils it a little.
  * - A thing far too small cannot be let out enough; anything else can be taken in or let out.
+ * - A thing made for bigger folk is cut down for one of the small folk (lighter then); a thing made
+ *   for the small folk cannot be made big.
  */
 import type { Actor } from '../actors/actor';
 import { check, type Grade } from '../actors/checks';
-import { cut, fitOf, fitTo, measureOf, middling } from '../actors/items/fit';
+import { cut, fitOf, fitTo, measureOf, middling, wrongSize } from '../actors/items/fit';
 import type { Inventory } from '../actors/items/inventory';
 import { defOf, itemName, type Item } from '../actors/items/item';
 import { usePortion } from '../rules/tasks';
@@ -28,6 +30,8 @@ export function fitterOf(trade: string): Fitter | null {
 
 /** Whether a thing is far too small to be let out to fit (null: it can be fitted). */
 export function tooSmall(it: Item, a: Actor): boolean {
+  const wrong = wrongSize(it, a);
+  if (wrong) return wrong === 'small';
   if (fitOf(it, a) !== 'bad') return false;
   const m = measureOf(a), to = it.fit ?? middling(a);
   return !!m && to.h - m.h + (to.kg - m.kg) * 0.6 < 0;
@@ -35,7 +39,9 @@ export function tooSmall(it: Item, a: Actor): boolean {
 
 /** The things a fitter would fit for the wanderer (carried or worn, not yet close-fitted). */
 export function toFit(a: Actor, inv: Inventory, who: Fitter): Item[] {
-  return inv.d.items.filter((it) => cut(it) && (defOf(it).kind === 'armour') === (who === 'armourer') && fitOf(it, a) !== 'tailored' && !tooSmall(it, a));
+  // (Things made for bigger folk, cloaks and under-things too, cut down for one of the small folk.)
+  const can = (it: Item) => cut(it) || (!!defOf(it).wear && wrongSize(it, a) === 'big');
+  return inv.d.items.filter((it) => can(it) && (defOf(it).kind === 'armour') === (who === 'armourer') && fitOf(it, a) !== 'tailored' && !tooSmall(it, a));
 }
 
 /** A fitter's price for a thing (copper). */

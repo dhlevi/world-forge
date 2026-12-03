@@ -75,6 +75,12 @@ if (camps?.character) {
   ok(a.need(Needs).d.wet === 35 && a.need(Skills).d.dice === 12345, 'camps: wetness and the dice are kept as they were');
   ok(camps.ground.length === 1 && camps.ground[0][2][0].def === 'bread' && camps.camps.length === 1 && camps.camps[0].wood === 6, 'camps: things on the ground and the camp are kept');
 }
+const halfling = loaded.get('save-v5-before-sizes.json');
+if (halfling?.character) {
+  const a = Actor.fromJSON(halfling.character), inv = a.need(Inventory);
+  const dress = inv.d.items.find((i) => i.def === 'dress'), knife = inv.d.items.find((i) => i.def === 'knife'), pack = inv.d.items.find((i) => i.def === 'pack_small');
+  ok(!!dress?.small && !!knife?.small && !pack?.small, 'sizes: a halfling\'s clothes and knife are made small (not the pack)');
+}
 
 // Refused, with a plain message.
 console.log('\n== Not saves, or damaged');

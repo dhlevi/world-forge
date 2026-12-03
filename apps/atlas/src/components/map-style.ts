@@ -666,6 +666,35 @@ export function lairIcons(): { id: string; image: ImageData; pixelRatio: number 
   });
   const gladeFungal = ringGrove((q) => ['#8f5fa4', '#4c9a8c', '#7d6a8c', '#c47c52', '#72688c', '#6a7f86', '#a8566e'][q], true, false);
   const gladeCursed = ringGrove((q) => (q % 2 ? '#6d6a58' : '#5f5c4c'), false, true);
+  // A desert oasis: a blue pool on sand, ringed by palms.
+  const gladeOasis = make((g) => {
+    g.fillStyle = 'rgba(244,236,216,0.9)';
+    g.beginPath();
+    g.arc(15, 15, 13.5, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#e3cf98';
+    g.beginPath();
+    g.arc(15, 15, 11, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#5d93b8';
+    g.strokeStyle = INK;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.ellipse(15, 16, 6, 4.2, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    for (const [x, y] of [[7, 9], [22, 8], [24, 21], [6, 22]]) {
+      g.strokeStyle = '#3f5232';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      for (let q = 0; q < 5; q++) {
+        const a = (q / 5) * Math.PI * 2 - Math.PI / 2;
+        g.moveTo(x, y);
+        g.lineTo(x + Math.cos(a) * 3.6, y + Math.sin(a) * 3.6);
+      }
+      g.stroke();
+    }
+  });
   // A mountain pass: two peaks and the road over the saddle between them.
   const pass = make((g) => {
     g.fillStyle = 'rgba(244,236,216,0.92)';
@@ -1053,7 +1082,7 @@ export function lairIcons(): { id: string; image: ImageData; pixelRatio: number 
     { id: 'dun-delve', image: delve, pixelRatio: pr },
     { id: 'dun-well', image: well, pixelRatio: pr },
     { id: 'lair-cave', image: cave, pixelRatio: pr }, { id: 'lair-glade', image: glade, pixelRatio: pr },
-    { id: 'lair-glade-fungal', image: gladeFungal, pixelRatio: pr }, { id: 'lair-glade-cursed', image: gladeCursed, pixelRatio: pr },
+    { id: 'lair-glade-fungal', image: gladeFungal, pixelRatio: pr }, { id: 'lair-glade-cursed', image: gladeCursed, pixelRatio: pr }, { id: 'lair-glade-oasis', image: gladeOasis, pixelRatio: pr },
     { id: 'lair-pass', image: pass, pixelRatio: pr }, { id: 'dun-abandoned', image: abandoned, pixelRatio: pr },
     { id: 'dun-tower', image: tower, pixelRatio: pr }, { id: 'dun-prison', image: prison, pixelRatio: pr },
     { id: 'dun-school', image: school, pixelRatio: pr }, { id: 'dun-commandery', image: commandery, pixelRatio: pr }, { id: 'dun-retreat', image: retreat, pixelRatio: pr },

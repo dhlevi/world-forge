@@ -46,6 +46,8 @@ import { airWord, seasonOf, type PlaceClimate } from './calendar';
 import { SHELTERS } from './camp';
 import { HOME_KNOWN_M } from './discovery';
 import { CULTURES } from '@worldforge/core/names/cultures';
+import { templateFolk } from '@worldforge/core/names/bundles/index';
+import { smallFolk } from '../actors/items/fit';
 import { DARK_SIGHT, Game, SIGHT, type Hud } from './game';
 import { GameMap } from './map';
 import { Practice } from './practice';
@@ -135,6 +137,7 @@ export interface SessionWorld {
   /** The Underworld's travel map, its ways in, and where one is set down in it (none: no deep). */
   deepAtlas?: WorkerClient['deepAtlas'];
   deepWay?: WorkerClient['deepWay'];
+  deepWhere?: WorkerClient['deepWhere'];
   deepLanding?: WorkerClient['deepLanding'];
   /** The wild game a place holds (none: no signs of game on the travel map). */
   game?: WorkerClient['game'];
@@ -500,7 +503,7 @@ export class PlaySession {
       const n = { x, y, z, loud, kind, what: kind === 'door' ? 'a door' : 'footsteps' };
       if (this.state.mode === 'local') {
         this.people.hearPlayer(game, n);
-        if (z === null) this.fauna.hearPlayer(game, n, this.senses.presence());
+        if (z === this.fauna.lv) this.fauna.hearPlayer(game, n, this.senses.presence());
         if (kind === 'step') this.senses.stepped(x, y, z);
       }
       if (kind === 'step' && takesTracks(gid, this.people.wet)) this.people.tracks.add(x, y, z, { t: game.time, by: 'player', kind: this.player?.get(Body)?.d.kind ?? 'human', dir });
@@ -537,7 +540,7 @@ export class PlaySession {
     // The animals about (world/fauna.ts), their noises and tracks, and the wanderer's snares (world/hunting.ts).
     const askA = world.requestAnimals;
     this.fauna = new Fauna(askA ? (x, y, t, w, z) => askA(x, y, t, w, z, this.curses.lifted.size ? this.curses.liftedRecord() : undefined) : () => Promise.resolve({ groups: [], radius: 0 }), this.people.tracks);
-    this.fauna.personAt = (x, y) => !!this.people.at(x, y, null);
+    this.fauna.personAt = (x, y) => !!this.people.at(x, y, this.fauna.lv);
     this.fauna.onSee = (text) => game.say(text);
     this.fauna.rabid = (a) => this.zoonoses.rabid(a);
     // The places below: who lives there now, and who has died (game/residents.ts).
@@ -546,15 +549,17 @@ export class PlaySession {
     this.fauna.onChange = () => {
       if (this.state.mode === 'local') this.redraw();
     };
-    this.people.animalAt = (x, y, z) => z === null && (this.fauna.at(x, y)?.alt ?? 1) === 0;
+    // The fauna holds the beasts of one level (world/fauna.ts, lv): the wanderer meets them when on it.
+    const beastAt = (x: number, y: number) => (this.state.mode === 'local' && this.fauna.lv === game.z ? this.fauna.at(x, y) : null);
+    this.people.animalAt = (x, y, z) => z === this.fauna.lv && (this.fauna.at(x, y)?.alt ?? 1) === 0;
     this.people.shoo = (x, y) => this.fauna.shoo(x, y, game);
-    game.animals = () => (this.state.mode === 'local' ? [...this.fauna.all()].map((a) => ({ x: a.x, y: a.y, alt: a.alt, perched: a.perched, facing: a.facing, species: a.s.id, moving: a.state === 'walk' || a.state === 'flee' || a.state === 'chase' || a.state === 'stalk' || a.state === 'drink', sleeping: a.state === 'sleep' })) : []);
+    game.animals = () => (this.state.mode === 'local' && this.fauna.lv === game.z ? [...this.fauna.all()].map((a) => ({ x: a.x, y: a.y, alt: a.alt, perched: a.perched, facing: a.facing, species: a.s.id, moving: a.state === 'walk' || a.state === 'flee' || a.state === 'chase' || a.state === 'stalk' || a.state === 'drink', sleeping: a.state === 'sleep' })) : []);
     game.animalAt = (x, y) => {
-      const a = this.state.mode === 'local' ? this.fauna.at(x, y) : null;
+      const a = beastAt(x, y);
       return a ? animalLines(a, game.time, this.zoonoses.sign(a)) : null;
     };
     game.onBumpAnimal = (x, y, quiet) => {
-      const a = this.state.mode === 'local' ? this.fauna.at(x, y) : null;
+      const a = beastAt(x, y);
       if (!a || a.alt !== 0) return null;
       // A beast fighting the wanderer: walking into it strikes it with the standing aim and blow.
       if (a.fight) {
@@ -1143,12 +1148,13 @@ export class PlaySession {
     const inside = this.indoors();
     let range = s.light >= 0.9 ? SIGHT : Math.round(3 + 27 * Math.pow(s.light, 0.8));
     range = Math.round(range * (1 - w.fog * 0.75) * (w.rainMm > 3 ? 0.6 : w.kind.includes('snow') ? 0.7 : 1));
-    // A people of the deep out in the daylight (U7): dazzled, and seeing less far.
+    // A people of the deep out in the daylight (U7): dazzled, and seeing less far (never in the deep,
+    // even before the party is set down there).
     const pl = this.player, gs = pl ? glareSpec(pl) : null;
     if (pl && gs) {
       const g = this.game, below = g.z !== null && g.z < this.map.level(g.px, g.py);
       const hooded = !!pl.get(Inventory)?.d.items.some((it) => it.loc?.at === 'worn' && /^(hood|hat|cap)$/.test(it.def));
-      const gl = inside || below || this.placing || this.state.mode === 'deep' ? 0 : glareFrom(s.light, hooded);
+      const gl = inside || below || this.placing || this.state.mode === 'deep' || this.deep?.inDeep() ? 0 : glareFrom(s.light, hooded);
       if (gl > 0.3 && glare(pl) <= 0.3) g.say(gs.tire ? 'The dry daylight draws the moisture out of you; you tire.' : `The daylight is hard on your eyes${hooded ? ', even under your hood' : ': a hood would help'}.`);
       setGlare(pl, gl);
       range = Math.max(2, Math.round(range * (1 - gs.sight * gl)));
@@ -1329,6 +1335,12 @@ export class PlaySession {
   }
 
   /** The people of the town about, as the worker names them (for the make of a stall's wares), if known. */
+  /** Whether the town the party is in is one of the small folk's (its goods made small). */
+  townSmall(): boolean {
+    const town = this.game.hud.town, ci = town ? this.siteCache.get(town.id)?.cultureIndex : undefined;
+    return ci !== undefined && smallFolk(templateFolk(CULTURES[ci]?.id ?? ''));
+  }
+
   townMake(): string | undefined {
     const town = this.game.hud.town;
     return town ? this.siteCache.get(town.id)?.culture : undefined;

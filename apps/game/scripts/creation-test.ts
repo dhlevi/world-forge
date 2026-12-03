@@ -25,6 +25,7 @@ import { tieCards } from '../src/game/person-card';
 import { Health } from '../src/actors/health';
 import { PORTRAIT_PX, paintPortrait, portraitOf } from '../src/game/portrait';
 import { Inventory } from '../src/actors/items/inventory';
+import { FOLK } from '../src/actors/data/folk';
 import { itemName } from '../src/actors/items/item';
 import '../src/actors/cast';
 import type { StartSite } from '../src/worker/protocol';
@@ -148,6 +149,12 @@ check(got.join(', ') === 'changed 1, changed 2, changed 3' && bus.pending === 0,
     const a = buildActor(res);
     check(res.home.id === home.id && res.scenarios.map((x) => x.id).join() === 'arrive,hunter,exile', `${folk}: born in ${home.name}, a city of the deep; begins there, as a hunter, or in exile (${res.scenarios.map((x) => x.id).join(', ')})`);
     check(!starts.length || !scenariosFor(false).some((x) => x.id === 'exile'), 'exile is offered only to the peoples of the deep');
+    // Their size: as their folk (not shrunk twice); their gear made to it, and not a burden.
+    {
+      const fk = FOLK[folk], li = a.need(Inventory).loadInfo();
+      const tunic = a.need(Inventory).d.items.find((i) => i.def === 'tunic' || i.def === 'dress');
+      check(Math.abs(res.look.heightCm / fk.height[ch.female ? 1 : 0] - 1) < 0.2 && li.load !== 'overloaded' && (folk !== 'Deep gnomes' || !!tunic?.small), `${folk}: ${res.look.heightCm} cm, ${res.look.weightKg} kg; carrying ${li.kg} kg (${li.load}, ${li.comfortable} kg comfortable)${tunic?.small ? ', their clothes made small' : ''}`);
+    }
     setGlare(a, 0);
     const before = bodyMods(a, 'archery').find((m) => /daylight/.test(m.why));
     setGlare(a, glareFrom(1, false));

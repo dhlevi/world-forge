@@ -18,6 +18,7 @@
 import { Component } from '../actor';
 import { Body, Traits } from '../components';
 import { GEAR_ANIMALS, GEAR_ITEMS, ITEM, JEWEL_SLOTS, LAYERS, REGION_NAMES, sizeRank, type ItemDef, type Layer, type Quality } from './defs';
+import { wrongSize } from './fit';
 import { cloneItem, defOf, fitsSize, isInside, itemName, makeItem, ownBulk, ownWeight, stacksWith, type Item, type Loc } from './item';
 
 export interface InventoryData {
@@ -274,6 +275,10 @@ export class Inventory extends Component {
     const w = d.wear;
     if (!w) return `The ${itemName(it)} is not something to wear.`;
     if (it.qty > 1) return 'Wear one at a time.';
+    // Made for folk of another size: it cannot be worn (a tailor can cut a big thing down).
+    const wrong = this.actor ? wrongSize(it, this.actor) : null;
+    if (wrong === 'big') return `The ${itemName(it)} is made for bigger folk: on you it would hang like a tent. A tailor could cut it down to your size.`;
+    if (wrong === 'small') return `The ${itemName(it)} is made for the small folk: you could never get into it.`;
     if (w.jewel) {
       const n = this.worn().filter((o) => o.uid !== it.uid && defOf(o).wear?.jewel === w.jewel).length;
       return n >= JEWEL_SLOTS[w.jewel] ? `You have no room for more there.` : null;
@@ -421,6 +426,8 @@ export interface StartOpts {
   quality?: Quality;
   /** Called with things there was no room for (left behind at the start). */
   leftBehind?: Item[];
+  /** One of the small folk (halflings, deep gnomes): their clothes, weapons and tools are made small. */
+  small?: boolean;
 }
 
 /**
@@ -432,7 +439,7 @@ export interface StartOpts {
 export function startingInventory(gear: string[], copper: number, o: StartOpts): Inventory {
   const inv = new Inventory({ copper, items: [], animals: [] });
   const q = o.quality ?? 'common';
-  const mk = (id: string, x: { qty?: number; quality?: Quality; name?: string } = {}) => makeItem(id, { quality: x.quality ?? q, make: o.make, qty: x.qty, name: x.name });
+  const mk = (id: string, x: { qty?: number; quality?: Quality; name?: string } = {}) => makeItem(id, { quality: x.quality ?? q, make: o.make, qty: x.qty, name: x.name, small: o.small });
   const wear = (id: string, quality?: Quality) => {
     const it = mk(id, { quality });
     if (inv.put(it, { at: 'worn' })) o.leftBehind?.push(it);
@@ -457,8 +464,8 @@ export function startingInventory(gear: string[], copper: number, o: StartOpts):
   inv.put(mk('knife'), { at: 'belt' });
   inv.put(mk(gear.includes('pack') ? 'pack' : 'pack_small'), { at: 'back' });
   // Every traveller carries needle and thread, and a couple of torches for the dark.
-  inv.stow(makeItem('sewing_kit', { make: o.make }));
-  for (let t = 0; t < 2; t++) inv.stow(makeItem('torch', { make: o.make }));
+  inv.stow(makeItem('sewing_kit', { make: o.make, small: o.small }));
+  for (let t = 0; t < 2; t++) inv.stow(makeItem('torch', { make: o.make, small: o.small }));
 
   for (const g of gear) {
     if (GEAR_ANIMALS.has(g)) {

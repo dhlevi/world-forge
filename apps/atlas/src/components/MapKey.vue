@@ -214,6 +214,7 @@ const sections = computed<Section[]>(() => {
         ...(races ? [
           { id: 'glade-f', label: 'Mushroom grove', draw: { t: 'icon', id: 'lair-glade-fungal' }, z: [LAIR_ZOOM, 24] } as Item,
           { id: 'glade-c', label: 'Cursed grove', draw: { t: 'icon', id: 'lair-glade-cursed' }, z: [LAIR_ZOOM, 24] } as Item,
+          { id: 'glade-o', label: 'Oasis', draw: { t: 'icon', id: 'lair-glade-oasis' }, z: [LAIR_ZOOM, 24] } as Item,
         ] : []),
         { id: 'pass', label: 'Mountain pass', draw: { t: 'icon', id: 'lair-pass' }, z: [LAIR_ZOOM, 24], note: 'where a road crosses a range' },
         { id: 'abandoned', label: 'Abandoned village', draw: { t: 'icon', id: 'dun-abandoned' }, z: [LAIR_ZOOM, 24] },

@@ -342,6 +342,16 @@ const FUNGAL_KEY: Partial<Record<GroveFeat, [string, string[]]>> = {
   pond: ['Pool', ['A still pool, faintly luminous; tiny glowing caps grow along its rim.', 'Dark water under a canopy of caps; the reflections glow even at noon.']],
   shrine: ['Shrine', ['A stone shrine half swallowed by fungus, its offerings sprouting with mould.', 'A carved figure stands in a ring of violet caps; its eyes have been filled with spores.']],
 };
+/** An oasis in the desert: palms about a spring-fed pool. */
+const OASIS_KEY: Partial<Record<GroveFeat, [string, string[]]>> = {
+  pond: ['The oasis pool', ['A pool of clear, cool water fed by a spring beneath the sand; palms lean over it, and the tracks of many beasts lead to its edge.', 'Sweet water in the middle of the waste, ringed by reeds and date palms. Travellers have scratched their names on a stone by the shore.']],
+  tree: ['The old palm', ['A date palm older than any caravan road, its trunk scarred by the knives of thirsty travellers.', 'A towering palm heavy with dates; a rope ladder hangs from its crown.']],
+  camp: ['Caravan camp', ['The cold hearths and picket lines of caravans that rest here on the long road.', 'A ring of tents of black goat hair; the herders who keep them watch the water closely.']],
+  ruins: ['Ruined caravanserai', ['The sand-scoured walls of an old caravanserai, its well choked but its courtyard still shaded.', 'Broken arches of an inn for caravans, half buried in a drift of sand.']],
+  clearing: ['Palm shade', ['Deep shade under the palms, cool even at noon; fallen dates lie in the sand.', 'A hollow among the palms where travellers sleep through the heat of the day.']],
+  spring: ['Spring', ['Water wells up between flat stones into a shallow basin, cold and clear.', 'A spring rises under a rock ledge; a clay jar stands beside it for all to use.']],
+  flowers: ['Garden', ['A small garden of herbs and melons, watered from the pool by a channel.', 'Flowering shrubs, startlingly green against the dunes.']],
+};
 /** Groves in cursed land: dying trees, and an air of wrongness. */
 const CURSED_KEY: Partial<Record<GroveFeat, [string, string[]]>> = {
   tree: ['The dead tree', ['A vast tree, long dead, its bark black and its boughs bare. Nothing nests in it.', 'A blasted oak at the heart of the curse; things are nailed to its trunk, and some of them still move.']],
@@ -597,7 +607,7 @@ function buildGlade(site: LairSite): LairMap {
   const entry = pathLines[pathLines.length - 1][pathLines[pathLines.length - 1].length - 1];
   const order = cl.map((_, i) => i).sort((a, b) => DMath.hypot2(cl[a].c[0] - entry[0], cl[a].c[1] - entry[1]) - DMath.hypot2(cl[b].c[0] - entry[0], cl[b].c[1] - entry[1]));
   const fungal = has('fungal') || has('mushrooms'), cursed = has('cursed');
-  const keyFor = (f: GroveFeat) => (fungal ? FUNGAL_KEY[f] : cursed ? CURSED_KEY[f] : undefined) ?? GROVE_KEY[f];
+  const keyFor = (f: GroveFeat) => (has('oasis') ? OASIS_KEY[f] : fungal ? FUNGAL_KEY[f] : cursed ? CURSED_KEY[f] : undefined) ?? GROVE_KEY[f];
   for (const i of order) {
     const [name, texts] = keyFor(feats[i]);
     const q = cl[i];

@@ -11,6 +11,7 @@ import { CULTURES } from '@worldforge/core/names/cultures';
 import { personName } from '@worldforge/core/lore/names';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { MONTH_S, foesOf, tunnelStrife } from '@worldforge/core/gen/deep-politics';
+import { waypoints } from '@worldforge/core/gen/deep-ways';
 import { lookFor } from './people';
 import type { PlacedPerson, Spot } from './protocol';
 
@@ -74,6 +75,19 @@ export function deepWarFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y
       seen.add(p.id);
       const t = u.tunnels[Number(m[1])];
       if (!t) continue;
+      // A waypoint's dwellers (core gen/deep-ways.ts): a hermit in a grotto; raiders in a camp.
+      const way = waypoints(u, Number(m[1])).find((q) => q.k === Number(m[2]));
+      if (way?.kind === 'grotto' || way?.kind === 'camp') {
+        const wr = mulberry32(hashString(`way-folk#${p.id}#${seed}`));
+        const ends = [u.nodes[t.a]?.realm, u.nodes[t.b]?.realm].filter((q): q is number => q !== undefined);
+        const slaver = ends.find((q) => /shadowelf|greydwarf/.test(realms[q]?.template ?? '')) ?? ends[0];
+        const ci = way.kind === 'camp' && slaver !== undefined ? realms[slaver].culture : ends.length ? realms[ends[Math.floor(wr() * ends.length) % ends.length]].culture : (u.peoples?.[0] ?? 0);
+        const camp = way.kind === 'camp';
+        // In the chamber off the passage (planDeepStop): about the landing, a little way to the side.
+        const spots = spotsNear(local, p.landing.x, p.landing.y, z, camp ? 4 + Math.floor(wr() * 3) : 1, wr, 16);
+        spots.forEach((at, i) => out.push(person(seed, `way:${p.id}#${i}`, ci, camp ? (i === 0 ? 'slaver chief' : 'slaver') : 'hermit', camp ? 'bandit' : 'elder',
+          camp ? 'the slavers of the camp' : 'a hermit of the deep', camp ? 'a slavers\' camp in the tunnels' : 'a hermit\'s grotto', at, wr)));
+      }
       const st = tunnelStrife(realms, u.nodes[t.a]?.realm, t.b >= 0 ? u.nodes[t.b]?.realm : undefined, month);
       const p0 = st.strife === 'war' ? 0.5 : st.strife === 'raids' ? 0.4 : st.strife === 'patrolled' ? 0.25 : 0;
       const r = mulberry32(hashString(`${week}#tunnelband#${p.id}#${seed}`));

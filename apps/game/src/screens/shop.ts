@@ -23,6 +23,7 @@ import { moneyText } from '../actors/components';
 import ShopView from './views/ShopView.vue';
 import { check, DC, type Grade } from '../actors/checks';
 import { defOf } from '../actors/items/item';
+import { wrongSize } from '../actors/items/fit';
 
 /** What the day's haggling does to prices: what they ask, and the share of the value they pay. */
 export const BUY_FACTOR: Record<Grade, number> = { fine: 0.82, success: 0.9, near: 1, fail: 1.06, fumble: 1.15 };
@@ -60,8 +61,12 @@ export class ShopScreen extends Screen {
   readonly dealText: string;
   private tags: Set<string>;
 
+  /** A town of the small folk (halflings, deep gnomes): its clothes, armour, weapons and tools are made small. */
+  readonly small: boolean;
+
   constructor(readonly play: PlayScreen, readonly place: SitePlace, readonly make: string | undefined) {
     super();
+    this.small = play.session.townSmall();
     this.tags = new Set([place.kind, place.role ?? '', ...(ROLE_ALIAS[place.role ?? ''] ?? [])]);
     this.deal = this.haggle();
     const dear = play.session.politics.priceFactor(play.session.game.hud.town?.id ?? play.session.game.hud.settlement?.id);
@@ -86,6 +91,12 @@ export class ShopScreen extends Screen {
       this.play.dealings.set(key, g);
     }
     return g;
+  }
+
+  /** A thing's size, as it bears on the wanderer ('' when it fits them, or is not made in sizes). */
+  sizeWords(it: Item): string {
+    const a = this.play.player, wrong = a ? wrongSize(it, a) : null;
+    return wrong === 'big' ? 'made for bigger folk' : wrong === 'small' ? 'made for the small folk' : '';
   }
 
   /** Whether this place buys a kind of thing. */
@@ -147,7 +158,7 @@ export class ShopScreen extends Screen {
       const qs: Quality[] = [r() < 0.25 ? 'poor' : 'common'];
       if (fine && r() < 0.35) qs.push(r() < 0.12 ? 'masterwork' : 'fine');
       for (const q of qs) {
-        const item = makeItem(d.id, { quality: q, make: this.make, qty: d.stack ? Math.min(d.stack, d.id === 'arrows' ? 20 : 1) : 1 });
+        const item = makeItem(d.id, { quality: q, make: this.make, qty: d.stack ? Math.min(d.stack, d.id === 'arrows' ? 20 : 1) : 1, small: this.small });
         out.push({ item, price: Math.max(1, Math.round(itemValue(item) * BUY_FACTOR[this.deal] * dear)), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
       }
     }
@@ -161,7 +172,7 @@ export class ShopScreen extends Screen {
       this.state.message = `You have only ${moneyText(inv.d.copper)}.`;
       return;
     }
-    const it = makeItem(w.item.def, { quality: w.item.quality, make: w.item.make, qty: w.item.qty });
+    const it = makeItem(w.item.def, { quality: w.item.quality, make: w.item.make, qty: w.item.qty, small: w.item.small });
     const why = inv.stow(it);
     if (why) {
       this.state.message = why;

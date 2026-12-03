@@ -17,9 +17,11 @@ import { startingInventory } from '../actors/items/inventory';
 import { Needs } from '../actors/needs';
 import { Health } from '../actors/health';
 import { ITEM } from '../actors/items/defs';
+import { SMALL_SHARE } from '../actors/items/item';
+import { smallFolk } from '../actors/items/fit';
 
 /** The version saves are written at. Raise it with each new upgrade step. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -82,6 +84,20 @@ const STEPS: Record<number, (s: Json) => void> = {
       const d = ITEM.get(String(it.def));
       const layer = d?.wear?.layer;
       if (d && (d.kind === 'clothing' || d.kind === 'armour') && layer && layer !== 'under' && layer !== 'cloak' && !it.fit) it.fit = { h: b.heightCm, kg: b.weightKg, rough: true };
+    }
+  },
+  /**
+   * 5 to 6: things made in two sizes (actors/items/fit.ts). One of the small folk (halflings, deep
+   * gnomes) always had their clothes, armour, weapons and tools made to their size: now marked so.
+   */
+  5: (s) => {
+    const ch = s.character;
+    if (!isObj(ch) || !isObj(ch.components)) return;
+    const c = ch.components, id = c.identity, inv = c.inventory;
+    if (!isObj(id) || !smallFolk(String(id.folk ?? '')) || !isObj(inv) || !Array.isArray(inv.items)) return;
+    for (const it of inv.items as Json[]) {
+      const d = ITEM.get(String(it.def));
+      if (d && SMALL_SHARE[d.kind] !== undefined && !d.wear?.jewel) it.small = true;
     }
   },
 };

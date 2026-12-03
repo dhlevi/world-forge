@@ -19,6 +19,9 @@ import { waterIllness } from './world-illnesses';
 import { brewDraught, takeRemedy, treat, type Treat } from '../rules/treatment';
 import type { PlaySession, SleepOptions } from './session';
 
+
+/** What a puddle of rainwater holds that can be drunk (litres) before it is mud. */
+const PUDDLE_L = 0.5;
 export class BodyCare {
   constructor(private readonly s: PlaySession) {}
 
@@ -245,7 +248,7 @@ export class BodyCare {
     return !!ill && ill.expose(id, p, from, game.time, game.dice.random());
   }
 
-  /** Drinking from water beside (a river, a lake, a well, a fountain), and filling waterskins. */
+  /** Drinking from water beside (a river, a lake, a well, a fountain, or a puddle), and filling waterskins. */
   drinkHere(): void {
     const n = this.s.needs(), game = this.s.game;
     const inv = this.s.player?.get(Inventory);
@@ -262,6 +265,20 @@ export class BodyCare {
       at = [x, y];
       return 'the water';
     });
+    // Else a puddle of rainwater, beside or underfoot: a few mouthfuls, muddy, and then it is mud.
+    if (!found && !this.s.indoors()) {
+      const puddle = game.nearby(1, (x, y) => (game.wetAt(x, y) === 'puddle' ? [x, y] as [number, number] : null));
+      if (puddle) {
+        const took = n.drink(Math.min(n.room().litres, PUDDLE_L));
+        if (took > 0.05) this.catchFrom('flux', 0.04, 'a muddy puddle');
+        this.s.footing.drinkPuddle(puddle[0], puddle[1]);
+        game.time += 60 + took * 120;
+        game.say(took > 0.05 ? 'You kneel and drink from the puddle: a few gritty mouthfuls of rainwater before it is only mud. There is too little to fill a waterskin.' : 'You are not thirsty enough to drink from a puddle.');
+        game.refresh();
+        game.updateHud();
+        return;
+      }
+    }
     if (!found) {
       const salt = game.nearby(1, (x, y) => (game.map.waterAt(x, y) === 'salt' ? 'sea' : null));
       game.say(salt ? 'The water here is the sea, and salt: drinking it would only make you thirstier.' : 'There is no water here to drink.');

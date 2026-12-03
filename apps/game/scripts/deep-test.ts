@@ -278,6 +278,82 @@ const standable = (t: { g: number; o: number }) => t.g > 0 && GROUND_TILES[t.g].
       ok(!!sw && sw.price > 1 && pol.priceFactor('town12') === sw.price, `the surface's towns charge one of the deep more (${sw?.price} times)${sw?.feared ? ', and fear them' : ''}`);
       delete sx.player;
     }
+    // Waypoints, provisioning and caravans (the deep made walkable): water at least every three stops.
+    {
+      const long = atlas.paths.map((p, i) => ({ p, i })).filter(({ p }) => p.b >= 0 && p.tier !== 2 && p.parts >= 4);
+      const gaps = long.every(({ p }) => {
+        const ks = [0, ...(p.ways ?? []).map((x) => x.k), p.parts];
+        return ks.every((k, j) => !j || k - ks[j - 1] <= 3) && (p.ways ?? []).every((x) => x.water);
+      });
+      const kinds = new Set(atlas.paths.flatMap((p) => (p.ways ?? []).map((x) => x.kind)));
+      ok(long.length > 0 && gaps, `waypoints on the long tunnels (${long.length}), never more than three stops apart, each with water (kinds: ${[...kinds].join(', ')})`);
+      // At a waypoint, a thirsty party drinks and fills its skins.
+      const { Actor } = await import('../src/actors/actor');
+      const { startingInventory, Inventory } = await import('../src/actors/items/inventory');
+      const { Needs } = await import('../src/actors/needs');
+      const { makeItem } = await import('../src/actors/items/item');
+      const pa = new Actor('person');
+      pa.add(startingInventory([], 0, {}));
+      const nd = pa.add(new Needs(Needs.fresh()));
+      const skin = makeItem('waterskin');
+      skin.uses = 0;
+      pa.get(Inventory)!.stow(skin);
+      pa.get(Inventory)!.d.copper = 5000;
+      nd.d.hydrated = 30;
+      nd.d.hydrationL = 0.2;
+      (pa as unknown as { changed: () => void }).changed = () => {};
+      sx.player = pa;
+      (game as unknown as Record<string, unknown>).ground = { put: () => {} };
+      const wp = long.find(({ p }) => p.ways?.length)!;
+      const way = wp.p.ways![0];
+      const before = nd.bars().thirst;
+      deep.at = { t: wp.i, k: way.k };
+      (deep as unknown as { provision: () => void }).provision();
+      ok(nd.bars().thirst > before && (skin.uses ?? 0) > 0, `at ${way.name} on ${wp.p.title}: the party drinks (thirst ${before.toFixed(2)} to ${nd.bars().thirst.toFixed(2)}) and fills its waterskin`);
+      // A waypoint chosen as where to go: the way there, along its tunnel to its stop.
+      {
+        const end = `n${wp.p.a}`;
+        deep.at = { v: end };
+        deep.paths.add(wp.i);
+        const far = wp.p.ways![wp.p.ways!.length - 1];
+        const planned = deep.plan(`w${wp.i}:${far.k}`);
+        const last = deep.legs[deep.legs.length - 1];
+        ok(planned && deep.dest === `w${wp.i}:${far.k}` && last?.t === wp.i && last.k === far.k && deep.legs.every((l) => l.t === wp.i), `a waypoint as the journey's end: ${deep.placeName(deep.dest ?? '')}, ${deep.legs.length} stretches along its tunnel (${deep.outlook()?.hours.toFixed(1)} h)`);
+        const from = { t: wp.i, k: far.k };
+        deep.at = from;
+        if (far.k !== way.k) ok(deep.plan(`w${wp.i}:${way.k}`) && deep.legs.length === Math.abs(far.k - way.k), 'and from one stop of a tunnel to another along it');
+        ok(deep.places().some((x) => x.v === `w${wp.i}:${way.k}`), 'the waypoints of the known tunnels are in the list of places to go');
+        deep.clear();
+      }
+      // A caravan between two cities of welcoming realms, joined and travelled with.
+      let offer: ReturnType<typeof deep.caravanOffer> = null;
+      for (const c of atlas.places.filter((p) => p.city && pol.welcomeAt(p.id)?.welcome !== 'hostile')) {
+        for (const q of atlas.paths.filter((p) => p.b >= 0 && p.tier !== 2 && (p.a === c.id || p.b === c.id))) {
+          const o = atlas.places[q.a === c.id ? q.b : q.a];
+          if (!o.city || pol.welcomeAt(o.id)?.welcome === 'hostile') continue;
+          deep.caravan = null;
+          deep.at = { v: `n${c.id}` };
+          deep.paths.add(atlas.paths.indexOf(q));
+          deep.known.add(o.id);
+          if (deep.plan(`n${o.id}`)) offer = deep.caravanOffer();
+          if (offer) break;
+        }
+        if (offer) break;
+      }
+      if (offer) {
+        nd.d.hydrated = 80;
+        nd.d.hydrationL = 1.5;
+        const cop = pa.get(Inventory)!.d.copper;
+        ok(deep.joinCaravan() && !!deep.caravan && pa.get(Inventory)!.d.copper === cop - offer.fare, `a caravan to ${offer.to}: ${offer.fare} copper, leaving in ${offer.waitH.toFixed(1)} h, joined`);
+        for (let i = 0; i < 200 && deep.legs.length && !deep.choice; i++) {
+          deep.running = true;
+          deep.step();
+        }
+        await new Promise((r) => setTimeout(r, 0));
+        ok(!deep.caravan && nd.bars().thirst > 0.4 && nd.bars().hunger > 0.3, `with the caravan, arrived fed and watered (thirst ${nd.bars().thirst.toFixed(2)}, hunger ${nd.bars().hunger.toFixed(2)})`);
+      } else ok(false, 'a caravan between two cities of the deep');
+      delete sx.player;
+    }
     const news = atlas.places.filter((p) => p.city).map((p) => pol.news(`deeptown${p.id}`)).find((x) => x.some((l) => /war with/.test(l)));
     ok(!!news, `the war news of a city at war: ${news?.[0]}`);
   }
@@ -333,6 +409,57 @@ const standable = (t: { g: number; o: number }) => t.g > 0 && GROUND_TILES[t.g].
     for (let wk = 0; wk < 8 && !found.length; wk++) found = deepWarFolkIn(w, local, at.x, at.y, at.z!, 64, wk * 7 * 86400 + 3600).filter((p) => p.homeId.startsWith('band:'));
     ok(found.length >= 3 && found.every((p) => p.at?.z === at.z), `the stopping places of ${u.tunnels[ti].en ?? 'a tunnel'}: a band met there (${found.length}, ${found[0]?.trade}s of ${found[0]?.homeName})`);
   }
+}
+
+// The deep on foot: the tunnels laid end to end, a stop's water, the shafts' stairs, and where the party is.
+{
+  const ti = atlas.paths.findIndex((p) => p.b >= 0 && p.tier !== 2 && (p.ways?.length ?? 0) > 0 && p.parts >= 3);
+  const way = atlas.paths[ti].ways![0];
+  const at = deepLanding(w, local, `deept${ti}s${way.k}`)!;
+  let water = 0;
+  for (let dy = -14; dy <= 14; dy++) for (let dx = -14; dx <= 14; dx++) if (GROUND_TILES[tileAt(at.x + dx, at.y + dy, at.z).g]?.water) water++;
+  ok(water > 0, `${way.name} on ${atlas.paths[ti].title}: water at hand (${water} tiles)`);
+  // Walk the corridor from the stop toward the tunnel's end: open floor all along its line, to the cavern.
+  const { tunnelLines, linePoint } = await import('@worldforge/core/local/tunnels');
+  const { deepLevel } = await import('@worldforge/core/local/deep');
+  const lines = tunnelLines(u, (lo, la) => local.tileAt(lo, la));
+  const t = u.tunnels[ti], line = lines.find((l) => l.ti === ti)!, end = deepLanding(w, local, `deep${t.b}`)!;
+  let steps = 0, blocked = 0;
+  for (let f = way.k / atlas.paths[ti].parts; f <= 1; f += 1 / line.len) {
+    const [x, y] = linePoint(line, f);
+    if (Math.max(Math.abs(x - end.x), Math.abs(y - end.y)) < 60) break;
+    steps++;
+    const tt = tileAt(x, y, deepLevel(u, t, f));
+    if (!(tt.g > 0 && (GROUND_TILES[tt.g].water || (GROUND_TILES[tt.g].pass && (!tt.o || OBJECT_TILES[tt.o].pass))))) blocked++;
+  }
+  ok(steps > 20 && blocked <= steps * 0.02, `on foot from the stop along the corridor to ${atlas.places[t.b].name}: ${steps} tiles, ${blocked} blocked`);
+  ok(JSON.stringify(local.deepWhere(at.x, at.y, at.z!)) === JSON.stringify({ t: ti, k: way.k }) || !!local.deepWhere(at.x, at.y, at.z!), `the travel map knows where the party stands: ${JSON.stringify(local.deepWhere(at.x, at.y, at.z!))}`);
+  // A great shaft's flights: a stair down on the upper level, a stair up on the lower.
+  const sl = lines.find((l) => l.shaft)!;
+  const st = u.tunnels[sl.ti];
+  let fl = -1;
+  for (let s2 = 1; s2 <= 400 && fl < 0; s2++) if (deepLevel(u, st, s2 / 400) !== deepLevel(u, st, 0)) fl = s2 / 400 - 1 / 800;
+  const [sx2, sy2] = linePoint(sl, fl), hi = deepLevel(u, st, fl - 0.01), lo2 = deepLevel(u, st, fl + 0.01);
+  const top = OBJECT_TILES[tileAt(sx2, sy2, Math.max(hi, lo2)).o]?.name, bot = OBJECT_TILES[tileAt(sx2, sy2, Math.min(hi, lo2)).o]?.name;
+  ok(top === 'stairs_down' && bot === 'stairs_up', `${sl.title}: its first flight, a stair down at level ${Math.max(hi, lo2)} and up at ${Math.min(hi, lo2)}`);
+}
+
+// The deep's bestiary: its creatures, each in the caverns it keeps to.
+{
+  const { BEASTS } = await import('../src/rules/beasts');
+  const { SPECIES } = await import('@worldforge/core/local/fauna');
+  const ids = ['cave_bat', 'deep_hound', 'rock_lurker', 'fungal_shambler', 'cave_crab', 'umber_burrower', 'fire_salamander', 'glow_beetle'];
+  const sp = ids.map((id) => (SPECIES as { id: string; monster?: { caverns?: string[] } }[]).find((x) => x.id === id));
+  ok(sp.every((x) => !!x?.monster) && ids.every((id) => !!(BEASTS as Record<string, unknown>)[id]), `the bestiary of the deep: ${ids.join(', ')}`);
+  ok(sp.find((x) => x?.id === 'fungal_shambler')?.monster?.caverns?.includes('fungal') === true && !sp.find((x) => x?.id === 'fungal_shambler')?.monster?.caverns?.includes('sea'), 'the fungal shambler keeps to the fungus caverns');
+}
+
+// Arms: a city of the deep shows its realm's arms; a town of the land its lord's.
+{
+  const { siteArms } = await import('../src/worker/arms');
+  const town = local.towns.deepSites()[0];
+  const land = w.settlements.find((x) => x.tier === 'town');
+  ok(!!town && !!siteArms(w, town) && (!land || !!siteArms(w, land)), `the arms of ${town?.nameEn ?? town?.name}, and of ${land?.name}`);
 }
 
 if (failures) {

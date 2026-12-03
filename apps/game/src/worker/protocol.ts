@@ -1,6 +1,7 @@
 /** Messages between the game and its worker (worker/game.worker.ts), which holds the world. */
 import type { CultureSet } from '@worldforge/core/names/world-cultures';
 import type { Stance } from '@worldforge/core/gen/deep-peoples';
+import type { Arms } from '@worldforge/core/heraldry/arms';
 import type { RouteOptions } from '@worldforge/core/local/travel';
 import type { Roof } from '@worldforge/core/local/roofs';
 import type { ChunkCurse, ChunkLayer } from '@worldforge/core/local/chunk';
@@ -170,6 +171,8 @@ export interface LoreSection {
   rows?: [string, string][];
   list?: string[];
   chronicle?: boolean;
+  /** A coat of arms to show with it (a realm's, a city's). */
+  arms?: Arms;
 }
 
 /** What the world's lore says of a realm, a faith or a land, for the lore window. */
@@ -435,6 +438,8 @@ export interface SiteInfo {
   waysDown?: { lon: number; lat: number; kind: string; name: string }[];
   /** What a visitor learns of it on arriving (worker/sites.ts, townAccount). */
   account?: string[];
+  /** Its coat of arms (worker/arms.ts), shown in a corner of the city view. */
+  arms?: Arms;
 }
 
 /** A settlement's plan drawn as an image, and the box (lon/lat) it covers. */
@@ -487,6 +492,8 @@ export interface DeepPath {
   /** How many stretches its stopping places cut it into (core local/deep.ts). */
   parts: number;
   pts: [number, number][];
+  /** Its waypoints, at its stopping places (core gen/deep-ways.ts): where water, and sometimes food, are found. */
+  ways?: { k: number; kind: string; name: string; water: boolean; food: boolean }[];
 }
 
 /** A way into the deep from the surface: a delve's deep road, a lava tube, a sinkhole. */
@@ -576,6 +583,8 @@ export type ToWorker =
   | { type: 'deepAtlas'; id: number }
   /** The way into the deep at a tile, if any (a stair, a shaft, a mouth that leads to the travel map of the deep). */
   | { type: 'deepWay'; id: number; x: number; y: number; z: number | null }
+  /** Where in the deep a tile at a level is (a cavern, or a tunnel's stop), for its travel map (core LocalWorld.deepWhere). */
+  | { type: 'deepWhere'; id: number; x: number; y: number; z: number | null }
   /** Where one coming by the travel map of the deep to a place of it is set down ("deep12", "deept3s2", "deepe5"). */
   | { type: 'deepLanding'; id: number; place: string };
 
@@ -598,6 +607,7 @@ export type FromWorker =
   | { type: 'towns'; id: number; towns: TownNode[] }
   | { type: 'deepAtlas'; id: number; atlas: DeepAtlas | null }
   | { type: 'deepWay'; id: number; way: DeepWayHit | null }
+  | { type: 'deepWhere'; id: number; at: { v: string } | { t: number; k: number } | null }
   | { type: 'deepLanding'; id: number; at: { x: number; y: number; z: number | null } | null }
   | { type: 'game'; id: number; species: { id: string; density: number }[] }
   | { type: 'ties'; id: number; placed: TiePlaced[] }

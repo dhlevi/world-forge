@@ -292,14 +292,14 @@ export class Renderer {
   }
 
   /**
-   * The animals (world/fauna.ts), on the surface: those on the ground among the objects, in front
+   * The animals (world/fauna.ts) of the wanderer's level: those on the ground among the objects, in front
    * of their row; birds flying or perched drawn over the trees, raised by their height, a flying
    * bird's small shadow on the ground below it.
    */
-  private drawAnimals(game: Game, light0: Uint32Array, floor: number | null): void {
+  private drawAnimals(game: Game, light0: Uint32Array): void {
     let n = 0, f = 0;
     this.birdShadows.clear();
-    if (this.view === 0 && floor === null) {
+    if (this.view === 0) {
       for (const a of game.animals()) {
         if (!game.isVisible(a.x, a.y)) continue;
         const sx = a.x + this.ox, sy = a.y + this.oy;
@@ -881,7 +881,7 @@ export class Renderer {
     else if (game.steps !== last.steps) this.slide = null;
     this.lastStep = { steps: game.steps, x: game.px, y: game.py };
     this.drawPeople(game, light0, floor);
-    this.drawAnimals(game, light0, floor);
+    this.drawAnimals(game, light0);
     // The wanderer's layered figure (game/figure-art.ts): their looks and what they wear.
     const spec = game.figure();
     const stand = this.figures.look(spec, game.facing, false), walk = this.figures.look(spec, game.facing, true);

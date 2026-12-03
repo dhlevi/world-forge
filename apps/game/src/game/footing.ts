@@ -21,6 +21,17 @@ export class Footing {
   /** Holes broken in the ice (tile, game time): open water until they freeze again. Not saved. */
   private holes = new Map<string, number>();
 
+  /**
+   * Puddles drunk dry (tile, the water standing in the hollows then): mud until more rain fills the
+   * hollows again, or the ground dries. Not saved.
+   */
+  private drunk = new Map<string, number>();
+
+  /** A puddle drunk dry: it is mud now. */
+  drinkPuddle(x: number, y: number): void {
+    this.drunk.set(`${x},${y}`, this.s.skyNow.pool);
+  }
+
   /** How the ground slows going: deep snow, and a little for wet ground everywhere (the mud underfoot is game/wet.ts, by the tile). */
   groundSlow(): number {
     const s = this.s.skyNow;
@@ -81,7 +92,14 @@ export class Footing {
     const w = this.wetNow();
     if (!w || this.s.game.z !== null) return null;
     const gd = GROUND_TILES[this.s.game.map.groundAt(x, y, null)];
-    return gd && !gd.water && gd.pass ? wetAt(gd.name, x, y, w) : null;
+    const wet = gd && !gd.water && gd.pass ? wetAt(gd.name, x, y, w) : null;
+    // A puddle drunk dry is mud, until more rain falls (or it has all dried up).
+    const k = `${x},${y}`, was = this.drunk.get(k);
+    if (was !== undefined) {
+      if (w.pool <= 0 || w.pool > was + 0.1) this.drunk.delete(k);
+      else if (wet === 'puddle') return 'mud_patch';
+    }
+    return wet;
   }
 
   /**

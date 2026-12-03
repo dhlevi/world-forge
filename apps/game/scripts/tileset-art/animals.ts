@@ -146,6 +146,8 @@ interface Quad {
   mane?: 'horse' | 'lion' | 'ridge' | 'shag';
   marks?: Mark[];
   trunk?: boolean;
+  /** Eyeless. */
+  blind?: boolean;
   c: string;
   pale?: string;
   dark?: string;
@@ -177,6 +179,7 @@ const QUADS: Record<string, Quad> = {
   mountain_goat: { body: [8, 5], leg: 3, head: [0, 2, 3, 3], snout: [1, 2], ears: 'point', tail: 'stub', horns: 'goat', marks: ['beard'], c: '#dcd6c8', dark: '#2e2a28', horn: '#2e2a28' },
   boar: { body: [9, 5], leg: 3, head: [0, -1, 3, 4], snout: [2, 2, 2], ears: 'point', tail: 'cow', horns: 'tusk', mane: 'ridge', c: '#52423a', dark: '#2a2220', horn: '#ece4d4' },
   wolf: { body: [8, 4], leg: 4, head: [0, 2, 3, 3], snout: [3, 2, 1], ears: 'prick', tail: 'low', marks: ['belly', 'nose'], c: '#8c8c88', pale: '#cfcdc4', dark: '#3a3a3e' },
+  deep_hound: { body: [8, 3], leg: 5, head: [0, 1, 3, 3], snout: [3, 2, 1], ears: 'point', tail: 'whip', marks: ['stripes', 'nose'], blind: true, c: '#a39d92', dark: '#7c766c' },
   mountain_lion: { body: [9, 4], leg: 4, head: [0, 1, 3, 3], snout: [1, 2, 1], ears: 'round', tail: 'whip', marks: ['belly'], c: '#b8925a', pale: '#ead9b8' },
   brown_bear: { body: [14, 8], leg: 4, legW: 3, head: [0, -1, 4, 5], snout: [2, 3, 2], ears: 'round', tail: 'stub', hump: 1, marks: ['nose'], c: '#6a4526', muzzle: '#a88458', dark: '#2a1e18' },
   lion: { body: [13, 6], leg: 5, head: [0, 2, 4, 4], snout: [2, 3, 1], ears: 'round', tail: 'whip', mane: 'lion', marks: ['belly', 'nose'], c: '#c8a060', pale: '#e8d4a8', dark: '#7a4e26' },
@@ -330,7 +333,7 @@ function quadSide(A: Art, q: Quad, fr: number): void {
     A.part([...box(hx1 - 1, hy1 + 1, hx1, hy1 + 3), ...col(hx1, hy1 + 4, B - 2), [hx1 + 1, B - 2]], P.main);
     A.part([[hx1 + 1, hy1], [hx1 + 2, hy1 + 1], [hx1 + 3, hy1 + 1]], P.horn, 0);
     A.eye(hx1 - 1, hy0 + 2);
-  } else if (!marks.has('mask')) A.eye(hx1, hy0 + (hh >= 3 ? 1 : 0), eyeOn(q.mane === 'shag' ? P.dark : P.face));
+  } else if (!marks.has('mask') && !q.blind) A.eye(hx1, hy0 + (hh >= 3 ? 1 : 0), eyeOn(q.mane === 'shag' ? P.dark : P.face));
 
   // Ears and horns.
   const e = q.ears, n = q.earLen ?? (e === 'long' ? 3 : 2);
@@ -459,7 +462,7 @@ function quadFront(A: Art, q: Quad, back: boolean, fr: number): void {
   if (marks.has('mask')) {
     A.mark(box(hx0, ht, hx1, hb), P.pale);
     A.mark(both(col(eyeX, ht, hb - 1)), P.dark);
-  } else for (const [x, y] of both([[eyeX, eyeY]])) A.eye(x, y, eyeOn(q.mane === 'shag' ? P.dark : P.face));
+  } else if (!q.blind) for (const [x, y] of both([[eyeX, eyeY]])) A.eye(x, y, eyeOn(q.mane === 'shag' ? P.dark : P.face));
   if (marks.has('nose') && sl) A.dot(midCol(ht + hh, ht + hh), P.dark, 2);
   if (marks.has('beard')) A.part(midCol(hb + 1, hb + (big ? 2 : 1)), q.mane === 'shag' || !q.dark ? P.face : P.dark, 2);
   if (q.horns === 'tusk') A.dot(both([[hx0, hb]]), P.horn, 0);
@@ -471,7 +474,7 @@ function quadFront(A: Art, q: Quad, back: boolean, fr: number): void {
 
 // ---- Birds ---------------------------------------------------------------------------------------
 
-type BirdExtra = 'comb' | 'collar' | 'crest' | 'disc' | 'bars' | 'sheen' | 'speckle';
+type BirdExtra = 'comb' | 'collar' | 'crest' | 'disc' | 'bars' | 'sheen' | 'speckle' | 'ears';
 
 interface Bird {
   /** From the side: the body's length and height, the legs' length. */
@@ -510,6 +513,8 @@ const BIRDS: Record<string, Bird> = {
   hen: { body: [6, 5], leg: 2, head: [-1, 2, 2, 3], beak: [1, '#e4b444'], tail: [2, -2], span: 3, c: '#c8a070', wing: '#a88456', legs: '#dca838', extra: ['comb', 'speckle'] },
   goose: { body: [8, 5], leg: 2, head: [0, 4, 2, 2], neck: true, beak: [2, '#e48a30'], tail: [1, -1], span: 6, c: '#ecece4', wing: '#d0d0c8', legs: '#e48a30' },
   pigeon: { body: [6, 4], leg: 1, head: [-1, 2, 3, 3], beak: [1, '#4a4448'], tail: [2, 1], span: 5, c: '#9a9aa8', wing: '#7e7e90', tailC: '#5a5a68', legs: '#c46464', extra: ['sheen'] },
+  // A bat: no beak (its colour is the nose's) and no tail.
+  cave_bat: { body: [5, 3], leg: 1, head: [-1, 1, 3, 3], beak: [0, '#7a5a5e'], tail: [0, 0], span: 7, c: '#54434a', wing: '#3e3036', pale: '#74606a', face: '#5e4a52', extra: ['ears'] },
 };
 
 const RED: RGB = [200, 48, 40], WHITE: RGB = [240, 240, 232];
@@ -559,6 +564,10 @@ function birdOnGround(A: Art, b: Bird, view: View, fr: number): void {
       A.dot([[hx1, hy1 + 1]], RED, 2);
     }
     if (extra.has('crest')) A.dot([[hx0 - 1, hy0], [hx0 - 2, hy0 + 1]], INK, 1);
+    if (extra.has('ears')) {
+      A.part(col(hx0, hy0 - 2, hy0 - 1), face);
+      A.part([[hx0 + 2, hy0 - 1]], face, 2);
+    }
     return;
   }
 
@@ -582,6 +591,7 @@ function birdOnGround(A: Art, b: Bird, view: View, fr: number): void {
   if (extra.has('collar')) A.mark(row(hb + 1, x0, x1), WHITE);
   if (extra.has('sheen')) A.mark(row(bt, x0, x1), [74, 138, 96]);
   if (extra.has('comb')) A.dot(mids.map((x) => [x, ht - 1] as Px), RED, 1);
+  if (extra.has('ears')) A.part([...col(hx0, ht - 2, ht - 1), ...col(hx1, ht - 2, ht - 1)], face);
   if (back) {
     if (extra.has('crest')) A.dot(mids.map((x) => [x, ht + 1] as Px), INK, 1);
     return;
@@ -679,16 +689,22 @@ interface Lizard {
   dark: string;
   pale: string;
   eyes?: RGB;
+  /** Where its legs are along it (3 and -4 if left out), its eyes (8 along, 2 out), and its nostrils (12; null for none). */
+  legs?: [number, number];
+  eyeAt?: [number, number];
+  nose?: number | null;
 }
 
 const CROCODILE: Lizard = { half: (f) => (f >= 13 ? 0 : f >= 10 ? 1 : f >= 4 ? 2 : f >= -4 ? 3 : f >= -8 ? 2 : f >= -12 ? 1 : 0), main: '#5c6c3a', dark: '#36421f', pale: '#a8a878', eyes: [220, 190, 80] };
 const CAVE_LIZARD: Lizard = { half: (f) => (f >= 12 ? 1 : f >= 8 ? 2 : f >= 5 ? 3 : f >= -4 ? 4 : f >= -7 ? 3 : f >= -10 ? 2 : f >= -13 ? 1 : 0), main: '#d8d8cc', dark: '#b0b0a2', pale: '#f0f0e8' };
+// Slim, a man's length: a coal's red with its heat showing down the spine (the marks' colour).
+const SALAMANDER: Lizard = { half: (f) => (f > 8 || f < -11 ? -1 : f >= -3 ? 1 : 0), main: '#c24a1e', dark: '#fcd050', pale: '#e8842c', eyes: [40, 20, 16], legs: [5, -2], eyeAt: [7, 1], nose: null };
 
 function lizard(A: Art, d: View, fr: number, L: Lizard): void {
   const at = layOf(d, 16, 16), main = hex(L.main), dark = hex(L.dark), pale = hex(L.pale), half = L.half, belly = half(0);
-  const sway = fr === 1 ? 1 : fr === 2 ? -1 : 0;
+  const sway = fr === 1 ? 1 : fr === 2 ? -1 : 0, [fore, hind] = L.legs ?? [3, -4], [eyeF, eyeR] = L.eyeAt ?? [8, 2];
   const bend = (f: number) => (f < -5 ? Math.round((sway * (-5 - f)) / 4) : 0);
-  for (const [f, side, step] of [[3, -1, sway], [3, 1, -sway], [-4, -1, -sway], [-4, 1, sway]]) {
+  for (const [f, side, step] of [[fore, -1, sway], [fore, 1, -sway], [hind, -1, -sway], [hind, 1, sway]]) {
     const r = side * (belly + 1);
     A.part([at(f + step, r), at(f + step, r + side), at(f + step - 1, r), at(f + step - 1, r + side), at(f + step + 1, r + 2 * side), at(f + step, r + 2 * side)], main, 2);
   }
@@ -701,8 +717,88 @@ function lizard(A: Art, d: View, fr: number, L: Lizard): void {
   A.part(body, main);
   A.mark(ridge, dark);
   A.mark(flank, pale);
-  if (L.eyes) for (const side of [-2, 2]) A.eye(...at(8, side), L.eyes);
-  A.dot([at(12, -1), at(12, 1)], dark, 2);
+  if (L.eyes) for (const side of [-1, 1]) A.eye(...at(eyeF, side * eyeR), L.eyes);
+  if (L.nose !== null) A.dot([at(L.nose ?? 12, -1), at(L.nose ?? 12, 1)], dark, 2);
+}
+
+/** A crab from above: a round shell, three legs a side stepping in turn, its claws before it. */
+function crab(A: Art, d: View, fr: number): void {
+  const at = layOf(d, A.n / 2 - 1, A.n - 5), shell = hex('#d8d0c0'), dark = hex('#a09480');
+  for (const side of [-1, 1]) for (let i = -1; i <= 1; i++) if (fr === 0 || (i + fr + (side > 0 ? 1 : 0)) % 2 === 0) A.dot([at(i, side * 3)], dark, 2);
+  const body = box(-1, -2, 1, 2).filter(([f, r]) => Math.abs(f) + Math.abs(r) < 3);
+  A.part(body.map(([f, r]) => at(f, r)), shell);
+  A.shift([at(-1, -1), at(-1, 0), at(-1, 1)], 1);
+  for (const side of [-1, 1]) A.part([at(2, side * 2), at(3, side * (fr === 1 ? 2 : 1))], hex('#e8b89a'));
+}
+
+/** A beetle no bigger than a fist, its back alight (the light about it is laid on after: `halo`). */
+function glowBeetle(A: Art, d: View, fr: number): void {
+  const at = layOf(d, A.n / 2 - 1, A.n - 4);
+  for (const side of [-1, 1]) A.dot([at(fr === 0 || (fr === 1) === side > 0 ? 0 : -1, side * 2)], hex('#3a3a2a'), 2);
+  A.part([at(-1, -1), at(-1, 0), at(-1, 1), at(0, -1), at(0, 0), at(0, 1)], hex('#c8e07a'), 0);
+  A.shift([at(-1, 0), at(0, 0)], 1);
+  A.part([at(1, 0)], hex('#4a4a32'));
+}
+
+/** A digger as big as a cart, from above: wing-cases, six legs (the fore pair for digging), mandibles like scythes. */
+function burrower(A: Art, d: View, fr: number): void {
+  const at = layOf(d, 16, 16), shell = hex('#5a4430'), horn = hex('#d8c8a0'), step = fr === 1 ? 1 : fr === 2 ? -1 : 0;
+  const lay = (pts: number[][]) => pts.map(([f, r]) => at(f, r));
+  [[[5, 4], [8, 9]], [[0, 5], [0, 10]], [[-5, 5], [-8, 10]]].forEach(([a, b], k) => {
+    for (const side of [-1, 1]) {
+      const s = (k + (side > 0 ? 1 : 0)) % 2 ? step : -step;
+      A.part(lay([...seg(a[0], a[1] * side, b[0] + s, b[1] * side), ...seg(a[0] - 1, a[1] * side, b[0] + s - 1, b[1] * side)]), hex('#3e2e20'));
+      A.dot(lay([[b[0] + s, (b[1] + 1) * side], ...(k === 0 ? [[b[0] + s + 1, (b[1] + 1) * side]] : [])]), horn, 0);
+    }
+  });
+  const belly = oval(-4, 0, 8, 6);
+  A.part(lay(box(8, -3, 10, 3).filter(([f, r]) => !(f === 10 && Math.abs(r) === 3))), tone(shell, -0.2));
+  A.part(lay(oval(5, 0, 3.5, 5)), tone(shell, 0.1));
+  A.part(lay(belly), shell);
+  A.shift(lay(belly.filter(([f, r]) => r === 0 || (Math.abs(r) === 3 && f < 2 && f > -10))), 2);
+  A.shift(lay(belly.filter(([f, r]) => speck(f + 30, r + 30, 6))), -1);
+  for (const side of [-1, 1]) A.part(lay([[11, 3 * side], [12, 3 * side], [13, 2 * side], [14, side]]), horn, 0);
+}
+
+/** A horror of the deep, from above: a mass with limbs writhing from it, mouths, and pale eyes never all open at once. */
+function horror(A: Art, d: View, fr: number): void {
+  const at = layOf(d, 16, 16), main = hex('#4a3c58'), lay = (pts: number[][]) => pts.map(([f, r]) => at(f, r));
+  const limbs = [[[7, 3], [10, 7], [13, 10]], [[8, -3], [12, -6], [13, -5]], [[-2, 6], [-5, 10], [-9, 12]], [[-8, 1], [-12, 3], [-13, 7]], [[-6, -5], [-10, -8], [-9, -12]], [[2, -6], [5, -10], [9, -12]], [[2, 6], [3, 11], [0, 13]]];
+  limbs.forEach(([a, b, c], i) => {
+    const s = fr === 0 ? 0 : (i + fr) % 2 ? 1 : -1, tip = [c[0] + s, c[1] - s];
+    A.part(lay([...seg(a[0], a[1], b[0], b[1]), ...seg(a[0], a[1] + 1, b[0], b[1] + 1), ...seg(b[0], b[1], tip[0], tip[1])]), tone(main, 0.12), 2);
+    A.dot(lay([tip]), tone(main, 0.4), 1);
+  });
+  const mass = [...oval(0, 0, 9, 7.5), ...oval(5, -3, 5, 4), ...oval(-4, 4, 6, 5)];
+  A.part(lay(mass), main);
+  A.shift(lay(mass.filter(([f, r]) => speck(f + 30, r + 30, 4))), 1);
+  for (const [f, r] of [[6, 0], [-3, 4]]) {
+    A.dot(lay(box(f, r - 1, f + 1, r + 1)), MAW, 1);
+    A.dot([at(f, r - 1), at(f + 1, r + 1)], FANG, 0);
+  }
+  [[3, -4], [1, 2], [-5, -1], [8, 3], [-2, -5], [4, 5], [-7, 5], [9, -4]].forEach(([f, r], i) => {
+    if (fr === 0 ? i % 4 !== 3 : (i + fr) % 3 !== 0) A.eye(...at(f, r), [226, 220, 188]);
+  });
+}
+
+/** A rock lurker: a hump of plated stone on stub feet, a mouth across its whole front. */
+function lurker(A: Art, view: View, fr: number): void {
+  const B = A.n - 2, mid = A.n / 2, stone = hex('#6e6860'), wide = view === 'e' ? 16 : 14, x0 = mid - wide / 2, x1 = x0 + wide - 1, top = B - 10;
+  const hump = box(x0, top, x1, B - 1).filter(([x, y]) => ((x - (x0 + x1) / 2) / (wide / 2)) ** 2 + ((y - B + 0.5) / 10) ** 2 <= 1);
+  for (const [x, lift] of [[x0 + 2, fr === 1], [x1 - 4, fr === 2]] as [number, boolean][]) if (!lift) A.part(row(B, x, x + 2), tone(stone, -0.25), 2);
+  A.part(hump, stone);
+  A.shift(hump.filter(([x, y]) => ((x - x0) % 5 === 4 && y > top) || (y === B - 5 && (x - x0) % 5 !== 4)), 2);
+  A.shift(hump.filter(([x, y]) => speck(x, y, 6)), -1);
+  A.mark(hump.filter(([x, y]) => speck(x + 11, y + 5, 13)), [150, 160, 110]);
+  if (view === 'e') {
+    A.dot(row(B - 3, x1 - 4, x1), MAW, 1);
+    A.dot([[x1 - 3, B - 4], [x1 - 1, B - 4], [x1 - 2, B - 2], [x1, B - 2]], FANG, 0);
+    A.eye(x1 - 3, B - 6, [220, 180, 80]);
+  } else if (view === 's') {
+    A.dot(box(x0 + 2, B - 4, x1 - 2, B - 3), MAW, 1);
+    A.dot(box(x0 + 2, B - 4, x1 - 2, B - 3).filter(([x, y]) => (x + y) % 2 === 0), FANG, 0);
+    for (const x of [x0 + 4, x1 - 4]) A.eye(x, B - 7, [220, 180, 80]);
+  }
 }
 
 /** A leech, fat in the middle, looping along. */
@@ -751,7 +847,7 @@ function spider(A: Art, d: View, fr: number): void {
 
 // ---- Those that go on two legs: the dead, the cursed and the troll --------------------------------
 
-type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach';
+type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless';
 
 interface Biped {
   /** How tall its legs, trunk and head are, and how wide the trunk and the head from in front (even numbers). */
@@ -783,6 +879,8 @@ const BIPEDS: Record<string, Biped> = {
   drowned_dead: { legs: 3, trunk: 5, head: 5, wide: 8, headW: 6, arm: 5, stoop: 1, c: '#6a7a6a', cloth: '#3c4a44', eye: '#dce4cc', extra: ['weed', 'rags', 'reach'] },
   skeleton: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 5, limb: 1, gap: 2, c: '#d8d0b8', cloth: '#6e5a48', extra: ['bones', 'sockets', 'loin', 'sash'] },
   risen_dead: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 5, stoop: 1, c: '#b8b09a', cloth: '#857c68', extra: ['clay', 'roots', 'rags', 'sockets', 'reach'] },
+  // A heap of fungus under a broad cap (its colour the cloth's), with no face.
+  fungal_shambler: { legs: 2, trunk: 7, head: 4, wide: 8, headW: 10, arm: 6, stoop: 1, c: '#7a6a8a', cloth: '#93588a', extra: ['cap', 'warts', 'faceless'] },
 };
 
 const BONE: RGB = [226, 218, 196], FANG: RGB = [244, 240, 228], MAW: RGB = [64, 28, 30], STEEL: RGB = [196, 202, 210], GOLD: RGB = [200, 164, 72], IRON: RGB = [92, 96, 106];
@@ -808,11 +906,21 @@ function dress(A: Art, b: Biped, trunk: Px[], x0: number, x1: number, tt: number
   if (X.has('mail') || X.has('rags') || X.has('loin')) A.part(row(tb + 1, x0, x1).filter(([x]) => X.has('mail') || (x - x0) % 2 === 0), cloth, 2);
   if (X.has('roots')) A.mark([[x0 + 1, tt + 1], [x0 + 1, tt + 2], [x0 + 2, tt + 3], [x1 - 1, tt + 2], [x1, tt + 3]], ROOT);
   if (X.has('weed')) A.mark([...col(x0, tt, tt + 2), ...col(x1 - 1, tt + 1, tb), ...col(x0 + 2, tt + 2, tb)], WEED);
+  if (X.has('cap')) A.mark(trunk.filter(([x, y]) => speck(x + 2, y + 7, 5)), cloth);
 }
+
+const SPORE: RGB = [226, 214, 200];
 
 /** A head's skull from hx0 to hx1 and ht down to hb, with what lies on it. */
 function skull(A: Art, b: Biped, hx0: number, hx1: number, ht: number, hb: number): void {
   const X = new Set(b.extra), big = b.head >= 7;
+  if (X.has('cap')) {
+    const cap = box(hx0, ht, hx1, hb).filter(([x, y]) => Math.min(x - hx0, hx1 - x) >= (y === ht ? 2 : y === ht + 1 ? 1 : 0));
+    A.part(cap, hex(b.cloth ?? b.c));
+    A.shift(row(hb, hx0 + 1, hx1 - 1), 1);
+    A.mark(cap.filter(([x, y]) => y < hb && speck(x + 5, y + 9, 4)), SPORE);
+    return;
+  }
   const head = box(hx0, ht, hx1, hb).filter(([x, y]) => !((y === ht || (big && y === hb)) && (x === hx0 || x === hx1)));
   A.part(head, hex(b.c));
   if (X.has('fur')) A.shift(head.filter(([x, y]) => speck(x, y, 3)), 1);
@@ -855,7 +963,7 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
   if (back && X.has('wolf')) A.part(col(mid - 1, tb - 1, tb + 2), tone(skin, -0.2), 2);
   skull(A, b, hx0, hx1, ht, hb);
   if (X.has('wolf')) A.part(both([[hx0 + 1, ht - 1]]), skin);
-  if (back) return;
+  if (back || X.has('faceless')) return;
 
   const eyeY = ht + (b.head >> 1), eyeX = hx0 + (big ? 2 : 1);
   if (X.has('wolf')) {
@@ -920,6 +1028,11 @@ function bipedSide(A: Art, b: Biped, fr: number): void {
   }
 
   skull(A, b, hx0, hx1, ht, hb);
+  if (X.has('faceless')) {
+    // Spores trailing behind it.
+    A.thin([[sx0 - 2, tb], [sx0 - 3, tb - 2], [sx0 - 2, B]], SPORE);
+    return;
+  }
   const eyeY = ht + (b.head >> 1);
   if (X.has('wolf')) {
     A.part([[hx0 + 1, ht - 1]], skin);
@@ -979,9 +1092,23 @@ function ghostly(s: Sprite): Sprite {
   return s;
 }
 
+/** A soft light about a picture, on the empty pixels nearest it. */
+function halo(s: Sprite, c: RGB): Sprite {
+  const lit: Px[] = [];
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.alpha(x, y) === 255) lit.push([x, y]);
+  for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+    if (s.alpha(x, y)) continue;
+    const d = Math.min(...lit.map(([a, b]) => Math.hypot(a - x, b - y)));
+    if (d < 2.9) s.set(x, y, c, d < 1.5 ? 84 : d < 2.3 ? 48 : 22);
+  }
+  return s;
+}
+
 // ---- Every species -------------------------------------------------------------------------------
 
-const LYING = new Set(['crocodile', 'cave_lizard', 'giant_spider']);
+const LYING = new Set(['crocodile', 'cave_lizard', 'giant_spider', 'fire_salamander', 'umber_burrower', 'deep_horror']);
+/** Those that give light, and its colour. */
+const GLOWS: Record<string, RGB> = { glow_beetle: [200, 232, 120], fire_salamander: [244, 150, 50] };
 
 /** Whether its pictures lie centred on the tile (those seen from above) rather than standing on it. */
 export const animalLies = (id: string): boolean => LYING.has(id);
@@ -1009,6 +1136,12 @@ function paint(id: string, d: View, fr: number, flying: boolean, n: number): Art
   else if (id === 'viper') viper(A, d, fr);
   else if (id === 'crocodile') lizard(A, d, fr, CROCODILE);
   else if (id === 'cave_lizard') lizard(A, d, fr, CAVE_LIZARD);
+  else if (id === 'fire_salamander') lizard(A, d, fr, SALAMANDER);
+  else if (id === 'cave_crab') crab(A, d, fr);
+  else if (id === 'glow_beetle') glowBeetle(A, d, fr);
+  else if (id === 'umber_burrower') burrower(A, d, fr);
+  else if (id === 'deep_horror') horror(A, d, fr);
+  else if (id === 'rock_lurker') lurker(A, d, fr);
   else if (id === 'giant_spider') spider(A, d, fr);
   else if (id === 'sewer_leech') leech(A, d, fr);
   else if (id === 'giant_centipede') centipede(A, d, fr);
@@ -1042,5 +1175,6 @@ export function paintAnimal(id: string, d: Facing, fr: number, flying = false): 
   }
   const floats = id === 'wraith';
   const s = paint(id, d, fr, flying, animalCells(id) * 16)?.finish(!flying && !floats && !animalLies(id)) ?? null;
+  if (s && GLOWS[id]) halo(s, GLOWS[id]);
   return s && floats ? ghostly(s) : s;
 }

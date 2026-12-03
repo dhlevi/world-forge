@@ -24,11 +24,14 @@ import { type DeepWayTile, type Raster, type UnderPlan, caveRaster, glowDeep, pl
 import type { Settlement } from '../gen/settlements';
 import { deepCave } from '../towns/deep-towns';
 import { DMath } from '../dmath';
+import { type Waypoint, waypoints } from '../gen/deep-ways';
 
 /** The levels of the upper and the lower deep. */
 export const DEEP_Z: readonly [number, number] = [-120, -320];
 /** The level of a tunnel's end at a way in from the surface. */
 const ENTRY_Z = -30;
+/** Levels a great shaft's stair goes down in a flight (the game's stairs reach 48 levels). */
+export const SHAFT_FLIGHT = 40;
 /** Kilometres between a tunnel's stopping places (about). */
 export const STOP_KM = 8;
 const TILE = 1.5;
@@ -43,8 +46,9 @@ export function tunnelParts(t: DeepTunnel): number {
 export function deepLevel(u: Underworld, t: DeepTunnel, f: number): number {
   if (t.b < 0) return Math.round(DEEP_Z[0] + (ENTRY_Z - DEEP_Z[0]) * f);
   if (t.tier === 2) {
-    const za = DEEP_Z[u.nodes[t.a].tier], zb = DEEP_Z[u.nodes[t.b].tier];
-    return Math.round(za + (zb - za) * f);
+    // A great shaft goes down in flights of SHAFT_FLIGHT levels (a stair at each: local/tunnels.ts).
+    const za = DEEP_Z[u.nodes[t.a].tier], zb = DEEP_Z[u.nodes[t.b].tier], steps = Math.max(1, Math.round(Math.abs(zb - za) / SHAFT_FLIGHT));
+    return za + Math.round(Math.max(0, Math.min(1, f)) * steps) * ((zb - za) / steps);
   }
   return DEEP_Z[t.tier];
 }
@@ -269,7 +273,11 @@ export function planDeepStop(u: Underworld, ti: number, k: number, at: [number, 
     const off = swing(s) - swing(0);
     line.push([s * dx - off * dy, s * dy + off * dx]);
   }
-  const R = Math.ceil(len / 2 + amp + 6), w = 2 * R + 1, N = w * w;
+  // A waypoint at this stop (gen/deep-ways.ts): a chamber off the passage, to one side.
+  const way = waypoints(u, ti).find((q) => q.k === k);
+  const cr = way ? (way.kind === 'oasis' || way.kind === 'lost' || way.kind === 'camp' ? 9 : 7) : 0;
+  const side: [number, number] = [-dy, dx], cd = cr + 3;
+  const R = Math.max(Math.ceil(len / 2 + amp + 6), cd + cr + 4), w = 2 * R + 1, N = w * w;
   const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1);
   const floor = G(t.road ? 'floor_flags' : 'cave_floor'), wall = O(t.road ? 'wall_stone' : 'rock_wall');
   const open = new Uint8Array(N);
@@ -279,6 +287,13 @@ export function planDeepStop(u: Underworld, ti: number, k: number, at: [number, 
     for (const p of line) best = Math.min(best, (p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y));
     const wid = half + (t.road ? 0 : 0.6 * DMath.sin(x * 0.37 + y * 0.29 + ph));
     if (best <= wid * wid) open[j * w + i] = 1;
+    // The waypoint's chamber, and the way into it from the passage.
+    if (way) {
+      const ex = x - side[0] * cd, ey = y - side[1] * cd;
+      const rr = cr + 0.9 * DMath.sin(DMath.atan2(ey, ex) * 3 + ph);
+      const along = x * side[0] + y * side[1], across = Math.abs(x * side[1] - y * side[0]);
+      if (ex * ex + ey * ey <= rr * rr || (along >= 0 && along <= cd && across <= 1.6)) open[j * w + i] = 2;
+    }
   }
   // On a great shaft (U5) the stair runs round its wall: on the open side, the drop into the shaft.
   const shaft = t.tier === 2, drop = O('pit');
@@ -298,20 +313,80 @@ export function planDeepStop(u: Underworld, ti: number, k: number, at: [number, 
       area[q] = 0;
     }
   }
+  if (way) dressWay(way, { w, R, ground, object, area, open, side, cd, cr }, rnd);
   // Loose stones, and now and then glowing fungus, in a natural tunnel; nothing in the middle.
   if (!t.road) for (let q = 0; q < N; q++) {
-    if (!open[q] || Math.abs((q % w) - R) + Math.abs(Math.floor(q / w) - R) < 4) continue;
+    if (open[q] !== 1 || Math.abs((q % w) - R) + Math.abs(Math.floor(q / w) - R) < 4) continue;
     const x = rnd();
     if (x < 0.03) object[q] = O('stones');
     else if (x < 0.045 && t.tier !== 2) object[q] = O('glowcap');
   }
   const title = tunnelTitle(u, t);
-  const raster: Raster = { w, h: w, ground, object, area, areas: [title] };
+  const raster: Raster = { w, h: w, ground, object, area, areas: way ? [title, `${title}, ${way.name}`] : [title] };
   const z = deepLevel(u, t, f);
   // The raster's middle (square R - 1) on the tile.
   const pl = place(raster, R - 1, R - 1, at[0], at[1], z);
   pl.kind = 'deep';
   return { id: stopId(ti, k), kind: 'deep', levels: [pl], surface: [], roof: null, title, landing: { x: at[0], y: at[1], z } };
+}
+
+/**
+ * A waypoint's chamber dressed by its kind: a pool of water in most; mycelium and mushrooms in an
+ * oasis or a grove; crystals in a crystal grove; a hermit's bed and fire; a lost city's broken
+ * walls and its well; a camp's tents, fire and plunder.
+ */
+function dressWay(way: Waypoint, r: { w: number; R: number; ground: Uint8Array; object: Uint8Array; area: Int16Array; open: Uint8Array; side: [number, number]; cd: number; cr: number }, rnd: () => number): void {
+  const { w, R, ground, object, area, open, side, cd } = r;
+  const cx = R + side[0] * cd, cy = R + side[1] * cd;
+  const kind = way.kind;
+  const floor = G(kind === 'oasis' || kind === 'mushroom' ? 'mycelium' : kind === 'lost' ? 'floor_flags' : kind === 'grotto' ? 'floor_earth' : 'cave_floor');
+  const pool = kind === 'pool' ? 3.2 : kind === 'oasis' ? 3.5 : kind === 'lost' ? 0 : 1.6;
+  const spots: number[] = [];
+  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+    const q = j * w + i;
+    if (open[q] !== 2) continue;
+    ground[q] = floor;
+    area[q] = 1;
+    const d = DMath.hypot2(i - cx, j - cy);
+    if (d <= pool) ground[q] = G(d <= pool - 1.6 && pool > 2 ? 'water_deep' : 'water_shallow');
+    else if (d > pool + 1.2) spots.push(q);
+  }
+  const put = (name: string, n: number) => {
+    for (let t = 0; t < n && spots.length; t++) {
+      const q = spots.splice(Math.floor(rnd() * spots.length), 1)[0];
+      object[q] = O(name);
+    }
+  };
+  if (kind === 'pool') put('glowcap', 3);
+  else if (kind === 'oasis') {
+    put('mushroom_giant', 4);
+    put('mushrooms', 8);
+    put('glowcap', 6);
+  } else if (kind === 'mushroom') {
+    put('mushroom_giant', 9);
+    put('mushrooms', 10);
+    put('glowcap', 3);
+  } else if (kind === 'crystal') {
+    put('ore', 12);
+    put('glowcap', 2);
+  } else if (kind === 'grotto') {
+    put('bedroll', 1);
+    put('campfire', 1);
+    put('chest', 1);
+    put('drying_rack', 1);
+  } else if (kind === 'lost') {
+    // Its well, at the middle; broken walls and rubble about.
+    object[Math.round(cy) * w + Math.round(cx)] = O('well');
+    put('ruin_wall', 10);
+    put('rubble', 6);
+    put('pillar', 2);
+  } else if (kind === 'camp') {
+    put('tent', 3);
+    put('campfire', 1);
+    put('crate', 3);
+    put('sack', 2);
+    put('bedroll', 3);
+  }
 }
 
 /** A way in from the surface that is not a delve's (a sinkhole, a lava tube): its mouth at tile `at`, a way of the deep. */

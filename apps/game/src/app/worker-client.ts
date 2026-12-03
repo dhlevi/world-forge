@@ -126,6 +126,8 @@ export class WorkerClient {
   deepAtlas = (): Promise<DeepAtlas | null> => this.ask((id) => ({ type: 'deepAtlas', id }), (m) => (m.type === 'deepAtlas' ? m.atlas : null));
 
   /** The way into the deep at a tile, if any. */
+  deepWhere = (x: number, y: number, z: number | null): Promise<{ v: string } | { t: number; k: number } | null> =>
+    this.ask((id) => ({ type: 'deepWhere', id, x, y, z }), (m) => (m.type === 'deepWhere' ? m.at : null));
   deepWay = (x: number, y: number, z: number | null): Promise<DeepWayHit | null> => this.ask((id) => ({ type: 'deepWay', id, x, y, z }), (m) => (m.type === 'deepWay' ? m.way : null));
 
   /** Where one coming to a place of the deep is set down. */

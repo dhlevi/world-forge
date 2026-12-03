@@ -3,7 +3,7 @@
 import { soilWords } from '../../actors/items/soil';
 import { computed } from 'vue';
 import type { ShopScreen, Ware } from '../shop';
-import { conditionWord, defOf, itemName, QUALITY_WORD } from '../../actors/items/item';
+import { conditionWord, defOf, itemName, ownWeight, QUALITY_WORD } from '../../actors/items/item';
 import { moneyText } from '../../actors/components';
 
 const props = defineProps<{ screen: ShopScreen }>();
@@ -69,8 +69,8 @@ const load = computed(() => {
       <div v-for="g in groups" :key="g.name">
         <div class="cc-label">{{ g.name }}</div>
         <div v-for="(w, i) in g.list" :key="i" class="ware" :class="{ gone: w.left <= 0 }">
-          <span class="nm">{{ itemName(w.item) }} <span class="dim">{{ QUALITY_WORD[w.item.quality] }}</span></span>
-          <span class="dim">{{ defOf(w.item).weight * w.item.qty }} kg, {{ defOf(w.item).bulk * w.item.qty }} L<span v-if="defOf(w.item).container">; holds {{ defOf(w.item).container!.litres }} L</span></span>
+          <span class="nm">{{ itemName(w.item) }} <span class="dim">{{ QUALITY_WORD[w.item.quality] }}</span><span v-if="screen.sizeWords(w.item)" class="wrong-size">, {{ screen.sizeWords(w.item) }}</span></span>
+          <span class="dim">{{ Math.round(ownWeight(w.item) * 100) / 100 }} kg, {{ defOf(w.item).bulk * w.item.qty }} L<span v-if="defOf(w.item).container">; holds {{ defOf(w.item).container!.litres }} L</span></span>
           <span class="price">{{ moneyText(w.price) }}</span>
           <button :disabled="w.left <= 0 || purse < w.price" @click="screen.buy(w)">{{ w.left <= 0 ? 'Sold' : 'Buy' }}</button>
         </div>
@@ -81,6 +81,7 @@ const load = computed(() => {
 </template>
 
 <style scoped>
+.wrong-size { color: #d08a5a; }
 .shop { width: min(820px, 94vw); max-height: 86vh; display: flex; flex-direction: column; gap: 8px; }
 .shop header { flex-wrap: nowrap; }
 .shop h2 { margin: 0; font-weight: 500; color: var(--accent); }

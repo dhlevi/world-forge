@@ -104,7 +104,7 @@ export class Fights {
     const g = this.s.game, out: Foe[] = [];
     if (this.s.state.mode !== 'local') return out;
     const dist = (p: { x: number; y: number }) => Math.max(Math.abs(p.x - g.px), Math.abs(p.y - g.py));
-    if (g.z === null) for (const a of this.s.fauna.all()) {
+    if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) {
       const d = dist(a);
       // Out of reach in the air or up a tree, or not seen.
       if (a.alt > 0 || d < 1 || d > reach || !g.isVisible(a.x, a.y) || !this.reachable(a.x, a.y, d)) continue;
@@ -288,7 +288,7 @@ export class Fights {
       beastAt: (x, y) => {
         const r = personTarget(x, y);
         if (r) return { id: `p:${r.p.id}`, t: this.targetOf({ kind: 'person', r }) };
-        const a = g.z === null ? this.s.fauna.at(x, y) : null;
+        const a = g.z === this.s.fauna.lv ? this.s.fauna.at(x, y) : null;
         return a && (a.alt === 0 || a.id === targetId) ? { id: a.id, t: this.targetOf({ kind: 'beast', a }) } : null;
       },
       personAt: (x, y) => (personTarget(x, y) ? null : this.s.people.at(x, y, g.z)?.p.name ?? null),
@@ -300,7 +300,7 @@ export class Fights {
     const g = this.s.game, out: Foe[] = [];
     if (this.s.state.mode !== 'local') return out;
     const dist = (p: { x: number; y: number }) => Math.max(Math.abs(p.x - g.px), Math.abs(p.y - g.py));
-    if (g.z === null) for (const a of this.s.fauna.all()) {
+    if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) {
       const d = dist(a);
       if (d >= 1 && d <= max && g.isVisible(a.x, a.y)) out.push({ kind: 'beast', a });
     }
@@ -421,7 +421,7 @@ export class Fights {
       }
     }
     // A miss lands near others, and they start.
-    if (res.landed && g.z === null) this.s.fauna.startle(res.landed[0], res.landed[1], g);
+    if (res.landed && g.z === this.s.fauna.lv) this.s.fauna.startle(res.landed[0], res.landed[1], g);
     this.s.practice.flush();
     g.refresh();
     return true;

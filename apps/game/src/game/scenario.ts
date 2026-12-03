@@ -18,6 +18,7 @@
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { makeItem, type Item } from '../actors/items/item';
+import { isSmall } from '../actors/items/fit';
 import { Mood } from '../actors/components';
 import { Needs } from '../actors/needs';
 import { History } from '../actors/components/history';
@@ -54,7 +55,7 @@ export async function applyScenario(s: PlaySession): Promise<boolean> {
   if (a && deepHome) {
     const inv = a.get(Inventory);
     for (const [def, n] of GEAR[id] ?? []) {
-      const it: Item = makeItem(def, { qty: n });
+      const it: Item = makeItem(def, { qty: n, small: !!a && isSmall(a) });
       if (inv?.stow(it)) g.ground.put(g.px, g.py, [it]);
     }
     await s.deep.beginIn(Number(deepHome[1]));
@@ -71,7 +72,7 @@ export async function applyScenario(s: PlaySession): Promise<boolean> {
     inv.d.copper = Math.floor(inv.d.copper * left);
   }
   for (const [def, n] of GEAR[id] ?? []) {
-    const it: Item = makeItem(def, { qty: n });
+    const it: Item = makeItem(def, { qty: n, small: !!a && isSmall(a) });
     if (inv?.stow(it)) g.ground.put(g.px, g.py, [it]);
   }
   a.changed();

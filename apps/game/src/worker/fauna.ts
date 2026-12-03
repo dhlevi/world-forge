@@ -270,7 +270,11 @@ export function monstersBelow(w: GeneratedWorld, local: LocalWorld, x: number, y
       if (L.z !== z) continue;
       const where = BELOW_OF[L.kind ?? p.kind];
       if (!where) continue;
-      const kinds = monstersOf(where);
+      // In the deep, by the kind of cavern (a tunnel's stop: 'tunnel'); none wander a city's cavern.
+      const node = /^deep(\d+)$/.exec(p.id), dn = node ? w.raster.underworld?.nodes[Number(node[1])] : undefined;
+      if (dn?.city) continue;
+      const cavern = dn ? dn.kind : /^deept/.test(p.id) ? 'tunnel' : '';
+      const kinds = monstersOf(where).filter((sp) => where !== 'deep' || !cavern || !sp.monster?.caverns || sp.monster.caverns.includes(cavern));
       const tileOpen = (x: number, y: number) => {
         const i = x - L.x0, j = y - L.y0;
         if (i < 0 || j < 0 || i >= L.w || j >= L.h) return false;

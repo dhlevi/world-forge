@@ -545,6 +545,21 @@ with the game. Markets and shops in the city view sell the everyday things of th
   `actors/items/fit.ts`): clothes and armour are cut to a body, off the peg to the middling body
   of the wearer's folk or fitted to one; how they fit the wearer (tailored, fair, poor, bad) sets
   the armour they give, the impression they make and how freely the body moves in them.
+- **Sizes** (built 3 December 2026; `actors/items/item.ts` `SMALL_SHARE`, `actors/items/fit.ts`):
+  clothes, armour, weapons and tools are made in two sizes, for the small folk (halflings and deep
+  gnomes, whose folk weigh under 45 kg) and for everyone else. A small folk's clothes and armour
+  weigh 0.45 of the full-sized ones, their weapons and tools 0.55. A thing of the other size cannot
+  be worn; a tailor or an armourer (or one's own hand with the skill) can cut a big thing down for
+  one of the small folk, never make a small thing big. A weapon of the other size is wielded badly
+  (-10 to its skill for a big one in small hands, -5 for a small one in big hands). The small folk
+  begin with their own size, their towns' shops sell it and their people wear it; elsewhere the
+  shops sell full-sized things and say so. Saves of version 5 mark a small folk wanderer's
+  belongings small (save version 6).
+- **Height and weight at creation** (fixed 3 December 2026; `actors/creation/resolve.ts`): a
+  culture's look gives its figures' height and breadth against a man's, and the folk's measure
+  already holds its kind's; so only the culture's difference from its kind (at most 5 % either
+  way) is taken. Before, the folk of other kinds were shrunk twice (a deep gnome some 50 cm and
+  10 kg, so able to carry almost nothing).
 - **Wear and uses:** every item has a condition (from new to ruined) and, where it fits, uses
   (arrows, bandages, torches, food portions, a waterskin's water). Use wears it: a blade dulls and
   nicks, boots wear through with walking, clothes tear and soak, mail rusts in the wet. Condition

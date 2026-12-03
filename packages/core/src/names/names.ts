@@ -443,6 +443,7 @@ const GLADE_NOUNS: Record<string, string[]> = {
   mushrooms: ['Mushroom Ring', 'Fairy Ring', 'Spore Glade', 'Toadstool Dell'],
 };
 const GLADE_ADJ = ['Mossy', 'Sunlit', 'Whispering', 'Fey', 'Dappled', 'Quiet', 'Green', 'Hidden', 'Moonlit', 'Fallow', 'Golden', 'Thorny', 'Silver', 'Misty', 'Singing', 'Lost', 'Hallowed', 'Cursed'];
+const OASIS_ADJ = ['Sweet', 'Hidden', 'Green', 'Shaded', 'Golden', 'Lost', 'Merciful', 'Seven', 'Singing', 'Blessed'];
 const GLADE_BEAST = ['Stag', 'Hart', 'Fox', 'Owl', 'Unicorn', 'Dryad', 'Fawn', 'Hare', 'Boar', 'Raven', 'Wolf', 'Satyr', 'Badger', 'Sprite'];
 /** English compounds in the manner of Watabou's names ("Starbog", "Northhoof"). */
 const EN_A = [
@@ -489,6 +490,8 @@ export function lairName(bank: NameBank, kind: 'cave' | 'glade', cultureIdx: num
   if (kind === 'cave') {
     nouns = tags.includes('volcanic') ? CAVE_NOUNS.volcanic : tags.includes('fungal') ? CAVE_NOUNS.fungal
       : [...CAVE_NOUNS[size], ...(tags.includes('wet') || tags.includes('flooded') ? CAVE_NOUNS.wet : []), ...(BUNDLE.get(cul.id)?.caveNouns ?? [])];
+  } else if (tags.includes('oasis')) {
+    nouns = ['Oasis', 'Oasis', 'Wells', 'Springs', 'Palms'];
   } else {
     const feat = tags.includes('mushrooms') ? 'mushrooms' : tags.find((t) => t in GLADE_NOUNS && t !== 'any');
     nouns = [...GLADE_NOUNS.any, ...(feat ? GLADE_NOUNS[feat] : []), ...(BUNDLE.get(cul.id)?.gladeNouns ?? [])];
@@ -497,7 +500,7 @@ export function lairName(bank: NameBank, kind: 'cave' | 'glade', cultureIdx: num
   // An English compound ("Starbog") is said in the language too; a native name stays as it is.
   const englishCompound = rnd() < 0.3;
   const compound = tidy(pick(rnd, EN_A) + pick(rnd, EN_B));
-  const adj = pick(rnd, kind === 'cave' ? CAVE_ADJ : GLADE_ADJ);
+  const adj = pick(rnd, kind === 'cave' ? CAVE_ADJ : tags.includes('oasis') ? OASIS_ADJ : GLADE_ADJ);
   const beast = pick(rnd, kind === 'cave' ? CAVE_BEAST : GLADE_BEAST);
   const r = rnd();
   const c = cultureIdx;

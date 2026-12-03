@@ -93,6 +93,46 @@ check('and of things taken out', told, 5);
 stop();
 inv.earn(1);
 check('and stop hearing once they stop watching', told, 5);
+// Things made in sizes: the small folk's lighter, and only theirs to wear; a big weapon unwieldy in small hands.
+{
+  const { Identity } = await import('../src/actors/components');
+  const { fitMods, fitOf } = await import('../src/actors/items/fit');
+  const { toFit, fitAll } = await import('../src/game/fitting');
+  const person = (folk: string, h: number, kg: number, small: boolean) => {
+    const a = new Actor('person');
+    a.add(new Identity({ given: 'T', full: 'T', female: false, age: 30, year: 0, folk, culture: 0, cultureName: '', people: '', homeId: '', homeName: '', standing: 'peasant' }));
+    a.add(new Traits({ ...Traits.average(), strength: 8 } as never));
+    a.add(new Body({ heightCm: h, weightKg: kg, build: 'average', skin: '', skinHex: '', hair: '', hairHex: '', hairStyle: 'short', beard: 'none', wounds: [] }));
+    a.add(startingInventory(['sword', 'padded coat', 'knife'], 0, { small }));
+    return a;
+  };
+  const gnome = person('Deep gnomes', 92, 29, true), big = person('Deep gnomes', 92, 29, false), man = person('Humans', 175, 72, false);
+  const gi = gnome.need(Inventory), bi = big.need(Inventory);
+  console.log(`  a deep gnome's load: ${gi.loadInfo().kg} kg of ${gi.loadInfo().comfortable} comfortable (full-sized gear: ${bi.loadInfo().kg} kg)`);
+  check('a deep gnome starts with their gear made small', gi.d.items.filter((i) => i.def === 'tunic' || i.def === 'boots').every((i) => i.small), true);
+  check('and it weighs much less than full-sized gear', gi.loadInfo().kg < bi.loadInfo().kg * 0.7, true);
+  check('so the deep gnome is not burdened by it', gi.loadInfo().load === 'light' || gi.loadInfo().load === 'burdened', true);
+  const tunic = makeItem('tunic');
+  check('a full-sized tunic will not go on a deep gnome', /bigger folk/.test(gi.why(tunic, { at: 'worn' }) ?? ''), true);
+  const small = makeItem('tunic', { small: true });
+  check('nor a small one on a man', /small folk/.test(man.need(Inventory).why(small, { at: 'worn' }) ?? ''), true);
+  check('a small one fits the deep gnome', gi.why(makeItem('cloak', { small: true }), { at: 'worn' }) === null || !/folk/.test(gi.why(makeItem('cloak', { small: true }), { at: 'worn' }) ?? ''), true);
+  gi.stow(tunic);
+  const can = toFit(gnome, gi, 'tailor');
+  check('a tailor can cut the big tunic down for the deep gnome', can.some((i) => i.uid === tunic.uid), true);
+  fitAll(gnome, can);
+  check('and then it is small, and fits', !!tunic.small && fitOf(tunic, gnome) === 'tailored', true);
+  check('a tailor cannot make a small tunic big', toFit(man, man.need(Inventory), 'tailor').length === 0 || !toFit(man, man.need(Inventory), 'tailor').some((i) => i.small), true);
+  // A man's sword in the deep gnome's hand.
+  const sword = big.need(Inventory).d.items.find((i) => i.def === 'sword');
+  if (sword) {
+    const bigInv = big.need(Inventory);
+    const why = bigInv.put(sword, { at: 'hand', hand: 'right' });
+    if (why) console.log('  (put: ' + why + ')', sword.def, sword.loc);
+    const mods = fitMods(big, bigInv, 'longblades', 'Combat');
+    check('a sword made for bigger folk is unwieldy in a deep gnome\'s hand', mods.some((m) => m.value === -10), true);
+  }
+}
 // Older saves' belongings (a list of names) are brought up to date with the save: scripts/save-test.ts.
 console.log(fails ? `${fails} failed` : 'All passed');
 process.exit(fails ? 1 : 0);

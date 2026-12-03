@@ -78,6 +78,12 @@ numbers proposed, tuned with `apps/game/scripts/weather-test.ts`):*
   goes now and then (more often running): an Acrobatics check, harder laden, lame or in the dark,
   and a fall bruises, takes a few seconds and ends a run. The weather panel names the puddles,
   their ice, the mud and frozen ground (`wet-test.ts`). *Proposed numbers, to tune in play.*
+- **Drinking from a puddle** (3 December 2026; `game/body-care.ts` `drinkHere`, `game/footing.ts`):
+  where there is no other water within reach, a puddle beside or underfoot can be drunk from (Q, or
+  the skill menu on it): up to half a litre of gritty rainwater, with a small chance of the flux
+  (4 in 100), and too little to fill a waterskin. The puddle is then mud until more rain fills the
+  hollows again (the water standing in them rises a tenth above what it was), or the ground dries.
+  Which puddles have been drunk dry is not saved. A frozen puddle cannot be drunk from.
 - **Frozen water** (backlog W3; `game/wet.ts`, `iceOn`): the ground also keeps the ice on a still
   lake, grown by the frost's degree-days after Stefan's rule (about 2.7 cm for the square root of
   each degree-day; slower under snow) and melted in the thaw and by rain, from a start set by the

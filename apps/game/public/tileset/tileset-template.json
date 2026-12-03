@@ -17563,7 +17563,7 @@
    ],
    "ms": 110
   },
-  "animal_dog_n": {
+  "animal_deep_horror_n": {
    "at": [
     0,
     486
@@ -17571,9 +17571,13 @@
    "size": [
     2,
     2
+   ],
+   "offset": [
+    -8,
+    -8
    ]
   },
-  "animal_dog_e": {
+  "animal_deep_horror_e": {
    "at": [
     2,
     486
@@ -17581,9 +17585,13 @@
    "size": [
     2,
     2
+   ],
+   "offset": [
+    -8,
+    -8
    ]
   },
-  "animal_dog_s": {
+  "animal_deep_horror_s": {
    "at": [
     4,
     486
@@ -17591,9 +17599,13 @@
    "size": [
     2,
     2
+   ],
+   "offset": [
+    -8,
+    -8
    ]
   },
-  "animal_dog_w": {
+  "animal_deep_horror_w": {
    "at": [
     6,
     486
@@ -17601,9 +17613,13 @@
    "size": [
     2,
     2
+   ],
+   "offset": [
+    -8,
+    -8
    ]
   },
-  "animal_dog_walk_n": {
+  "animal_deep_horror_walk_n": {
    "at": [
     [
      8,
@@ -17616,6 +17632,1166 @@
     [
      12,
      486
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_deep_horror_walk_e": {
+   "at": [
+    [
+     14,
+     486
+    ],
+    [
+     0,
+     488
+    ],
+    [
+     2,
+     488
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_deep_horror_walk_s": {
+   "at": [
+    [
+     4,
+     488
+    ],
+    [
+     6,
+     488
+    ],
+    [
+     8,
+     488
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_deep_horror_walk_w": {
+   "at": [
+    [
+     10,
+     488
+    ],
+    [
+     12,
+     488
+    ],
+    [
+     14,
+     488
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_cave_bat_n": {
+   "at": [
+    0,
+    490
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_cave_bat_e": {
+   "at": [
+    2,
+    490
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_cave_bat_s": {
+   "at": [
+    4,
+    490
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_cave_bat_w": {
+   "at": [
+    6,
+    490
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_cave_bat_walk_n": {
+   "at": [
+    [
+     8,
+     490
+    ],
+    [
+     10,
+     490
+    ],
+    [
+     12,
+     490
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_cave_bat_walk_e": {
+   "at": [
+    [
+     14,
+     490
+    ],
+    [
+     0,
+     492
+    ],
+    [
+     2,
+     492
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_cave_bat_walk_s": {
+   "at": [
+    [
+     4,
+     492
+    ],
+    [
+     6,
+     492
+    ],
+    [
+     8,
+     492
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_cave_bat_walk_w": {
+   "at": [
+    [
+     10,
+     492
+    ],
+    [
+     12,
+     492
+    ],
+    [
+     14,
+     492
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_cave_bat_fly_n": {
+   "at": [
+    [
+     0,
+     494
+    ],
+    [
+     2,
+     494
+    ],
+    [
+     4,
+     494
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 90
+  },
+  "animal_cave_bat_fly_e": {
+   "at": [
+    [
+     6,
+     494
+    ],
+    [
+     8,
+     494
+    ],
+    [
+     10,
+     494
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 90
+  },
+  "animal_cave_bat_fly_s": {
+   "at": [
+    [
+     12,
+     494
+    ],
+    [
+     14,
+     494
+    ],
+    [
+     0,
+     496
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 90
+  },
+  "animal_cave_bat_fly_w": {
+   "at": [
+    [
+     2,
+     496
+    ],
+    [
+     4,
+     496
+    ],
+    [
+     6,
+     496
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 90
+  },
+  "animal_deep_hound_n": {
+   "at": [
+    0,
+    498
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_deep_hound_e": {
+   "at": [
+    2,
+    498
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_deep_hound_s": {
+   "at": [
+    4,
+    498
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_deep_hound_w": {
+   "at": [
+    6,
+    498
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_deep_hound_walk_n": {
+   "at": [
+    [
+     8,
+     498
+    ],
+    [
+     10,
+     498
+    ],
+    [
+     12,
+     498
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_deep_hound_walk_e": {
+   "at": [
+    [
+     14,
+     498
+    ],
+    [
+     0,
+     500
+    ],
+    [
+     2,
+     500
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_deep_hound_walk_s": {
+   "at": [
+    [
+     4,
+     500
+    ],
+    [
+     6,
+     500
+    ],
+    [
+     8,
+     500
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_deep_hound_walk_w": {
+   "at": [
+    [
+     10,
+     500
+    ],
+    [
+     12,
+     500
+    ],
+    [
+     14,
+     500
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_rock_lurker_n": {
+   "at": [
+    0,
+    502
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_rock_lurker_e": {
+   "at": [
+    2,
+    502
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_rock_lurker_s": {
+   "at": [
+    4,
+    502
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_rock_lurker_w": {
+   "at": [
+    6,
+    502
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_rock_lurker_walk_n": {
+   "at": [
+    [
+     8,
+     502
+    ],
+    [
+     10,
+     502
+    ],
+    [
+     12,
+     502
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_rock_lurker_walk_e": {
+   "at": [
+    [
+     14,
+     502
+    ],
+    [
+     0,
+     504
+    ],
+    [
+     2,
+     504
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_rock_lurker_walk_s": {
+   "at": [
+    [
+     4,
+     504
+    ],
+    [
+     6,
+     504
+    ],
+    [
+     8,
+     504
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_rock_lurker_walk_w": {
+   "at": [
+    [
+     10,
+     504
+    ],
+    [
+     12,
+     504
+    ],
+    [
+     14,
+     504
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "ms": 110
+  },
+  "animal_fungal_shambler_n": [
+   0,
+   506
+  ],
+  "animal_fungal_shambler_e": [
+   1,
+   506
+  ],
+  "animal_fungal_shambler_s": [
+   2,
+   506
+  ],
+  "animal_fungal_shambler_w": [
+   3,
+   506
+  ],
+  "animal_fungal_shambler_walk_n": {
+   "at": [
+    [
+     4,
+     506
+    ],
+    [
+     5,
+     506
+    ],
+    [
+     6,
+     506
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_fungal_shambler_walk_e": {
+   "at": [
+    [
+     7,
+     506
+    ],
+    [
+     8,
+     506
+    ],
+    [
+     9,
+     506
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_fungal_shambler_walk_s": {
+   "at": [
+    [
+     10,
+     506
+    ],
+    [
+     11,
+     506
+    ],
+    [
+     12,
+     506
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_fungal_shambler_walk_w": {
+   "at": [
+    [
+     13,
+     506
+    ],
+    [
+     14,
+     506
+    ],
+    [
+     15,
+     506
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_cave_crab_n": [
+   0,
+   507
+  ],
+  "animal_cave_crab_e": [
+   1,
+   507
+  ],
+  "animal_cave_crab_s": [
+   2,
+   507
+  ],
+  "animal_cave_crab_w": [
+   3,
+   507
+  ],
+  "animal_cave_crab_walk_n": {
+   "at": [
+    [
+     4,
+     507
+    ],
+    [
+     5,
+     507
+    ],
+    [
+     6,
+     507
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_cave_crab_walk_e": {
+   "at": [
+    [
+     7,
+     507
+    ],
+    [
+     8,
+     507
+    ],
+    [
+     9,
+     507
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_cave_crab_walk_s": {
+   "at": [
+    [
+     10,
+     507
+    ],
+    [
+     11,
+     507
+    ],
+    [
+     12,
+     507
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_cave_crab_walk_w": {
+   "at": [
+    [
+     13,
+     507
+    ],
+    [
+     14,
+     507
+    ],
+    [
+     15,
+     507
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_umber_burrower_n": {
+   "at": [
+    0,
+    508
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ]
+  },
+  "animal_umber_burrower_e": {
+   "at": [
+    2,
+    508
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ]
+  },
+  "animal_umber_burrower_s": {
+   "at": [
+    4,
+    508
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ]
+  },
+  "animal_umber_burrower_w": {
+   "at": [
+    6,
+    508
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ]
+  },
+  "animal_umber_burrower_walk_n": {
+   "at": [
+    [
+     8,
+     508
+    ],
+    [
+     10,
+     508
+    ],
+    [
+     12,
+     508
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_umber_burrower_walk_e": {
+   "at": [
+    [
+     14,
+     508
+    ],
+    [
+     0,
+     510
+    ],
+    [
+     2,
+     510
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_umber_burrower_walk_s": {
+   "at": [
+    [
+     4,
+     510
+    ],
+    [
+     6,
+     510
+    ],
+    [
+     8,
+     510
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_umber_burrower_walk_w": {
+   "at": [
+    [
+     10,
+     510
+    ],
+    [
+     12,
+     510
+    ],
+    [
+     14,
+     510
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_fire_salamander_n": {
+   "at": [
+    0,
+    512
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ]
+  },
+  "animal_fire_salamander_e": {
+   "at": [
+    2,
+    512
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ]
+  },
+  "animal_fire_salamander_s": {
+   "at": [
+    4,
+    512
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ]
+  },
+  "animal_fire_salamander_w": {
+   "at": [
+    6,
+    512
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ]
+  },
+  "animal_fire_salamander_walk_n": {
+   "at": [
+    [
+     8,
+     512
+    ],
+    [
+     10,
+     512
+    ],
+    [
+     12,
+     512
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_fire_salamander_walk_e": {
+   "at": [
+    [
+     14,
+     512
+    ],
+    [
+     0,
+     514
+    ],
+    [
+     2,
+     514
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_fire_salamander_walk_s": {
+   "at": [
+    [
+     4,
+     514
+    ],
+    [
+     6,
+     514
+    ],
+    [
+     8,
+     514
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_fire_salamander_walk_w": {
+   "at": [
+    [
+     10,
+     514
+    ],
+    [
+     12,
+     514
+    ],
+    [
+     14,
+     514
+    ]
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "offset": [
+    -8,
+    -8
+   ],
+   "ms": 110
+  },
+  "animal_glow_beetle_n": [
+   0,
+   516
+  ],
+  "animal_glow_beetle_e": [
+   1,
+   516
+  ],
+  "animal_glow_beetle_s": [
+   2,
+   516
+  ],
+  "animal_glow_beetle_w": [
+   3,
+   516
+  ],
+  "animal_glow_beetle_walk_n": {
+   "at": [
+    [
+     4,
+     516
+    ],
+    [
+     5,
+     516
+    ],
+    [
+     6,
+     516
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_glow_beetle_walk_e": {
+   "at": [
+    [
+     7,
+     516
+    ],
+    [
+     8,
+     516
+    ],
+    [
+     9,
+     516
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_glow_beetle_walk_s": {
+   "at": [
+    [
+     10,
+     516
+    ],
+    [
+     11,
+     516
+    ],
+    [
+     12,
+     516
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_glow_beetle_walk_w": {
+   "at": [
+    [
+     13,
+     516
+    ],
+    [
+     14,
+     516
+    ],
+    [
+     15,
+     516
+    ]
+   ],
+   "ms": 110
+  },
+  "animal_dog_n": {
+   "at": [
+    0,
+    517
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_dog_e": {
+   "at": [
+    2,
+    517
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_dog_s": {
+   "at": [
+    4,
+    517
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_dog_w": {
+   "at": [
+    6,
+    517
+   ],
+   "size": [
+    2,
+    2
+   ]
+  },
+  "animal_dog_walk_n": {
+   "at": [
+    [
+     8,
+     517
+    ],
+    [
+     10,
+     517
+    ],
+    [
+     12,
+     517
     ]
    ],
    "size": [
@@ -17628,15 +18804,15 @@
    "at": [
     [
      14,
-     486
+     517
     ],
     [
      0,
-     488
+     519
     ],
     [
      2,
-     488
+     519
     ]
    ],
    "size": [
@@ -17649,15 +18825,15 @@
    "at": [
     [
      4,
-     488
+     519
     ],
     [
      6,
-     488
+     519
     ],
     [
      8,
-     488
+     519
     ]
    ],
    "size": [
@@ -17670,15 +18846,15 @@
    "at": [
     [
      10,
-     488
+     519
     ],
     [
      12,
-     488
+     519
     ],
     [
      14,
-     488
+     519
     ]
    ],
    "size": [
@@ -17689,33 +18865,33 @@
   },
   "animal_cat_n": [
    0,
-   490
+   521
   ],
   "animal_cat_e": [
    1,
-   490
+   521
   ],
   "animal_cat_s": [
    2,
-   490
+   521
   ],
   "animal_cat_w": [
    3,
-   490
+   521
   ],
   "animal_cat_walk_n": {
    "at": [
     [
      4,
-     490
+     521
     ],
     [
      5,
-     490
+     521
     ],
     [
      6,
-     490
+     521
     ]
    ],
    "ms": 110
@@ -17724,15 +18900,15 @@
    "at": [
     [
      7,
-     490
+     521
     ],
     [
      8,
-     490
+     521
     ],
     [
      9,
-     490
+     521
     ]
    ],
    "ms": 110
@@ -17741,15 +18917,15 @@
    "at": [
     [
      10,
-     490
+     521
     ],
     [
      11,
-     490
+     521
     ],
     [
      12,
-     490
+     521
     ]
    ],
    "ms": 110
@@ -17758,48 +18934,48 @@
    "at": [
     [
      13,
-     490
+     521
     ],
     [
      14,
-     490
+     521
     ],
     [
      15,
-     490
+     521
     ]
    ],
    "ms": 110
   },
   "animal_rat_n": [
    0,
-   491
+   522
   ],
   "animal_rat_e": [
    1,
-   491
+   522
   ],
   "animal_rat_s": [
    2,
-   491
+   522
   ],
   "animal_rat_w": [
    3,
-   491
+   522
   ],
   "animal_rat_walk_n": {
    "at": [
     [
      4,
-     491
+     522
     ],
     [
      5,
-     491
+     522
     ],
     [
      6,
-     491
+     522
     ]
    ],
    "ms": 110
@@ -17808,15 +18984,15 @@
    "at": [
     [
      7,
-     491
+     522
     ],
     [
      8,
-     491
+     522
     ],
     [
      9,
-     491
+     522
     ]
    ],
    "ms": 110
@@ -17825,15 +19001,15 @@
    "at": [
     [
      10,
-     491
+     522
     ],
     [
      11,
-     491
+     522
     ],
     [
      12,
-     491
+     522
     ]
    ],
    "ms": 110
@@ -17842,48 +19018,48 @@
    "at": [
     [
      13,
-     491
+     522
     ],
     [
      14,
-     491
+     522
     ],
     [
      15,
-     491
+     522
     ]
    ],
    "ms": 110
   },
   "animal_pigeon_n": [
    0,
-   492
+   523
   ],
   "animal_pigeon_e": [
    1,
-   492
+   523
   ],
   "animal_pigeon_s": [
    2,
-   492
+   523
   ],
   "animal_pigeon_w": [
    3,
-   492
+   523
   ],
   "animal_pigeon_walk_n": {
    "at": [
     [
      4,
-     492
+     523
     ],
     [
      5,
-     492
+     523
     ],
     [
      6,
-     492
+     523
     ]
    ],
    "ms": 110
@@ -17892,15 +19068,15 @@
    "at": [
     [
      7,
-     492
+     523
     ],
     [
      8,
-     492
+     523
     ],
     [
      9,
-     492
+     523
     ]
    ],
    "ms": 110
@@ -17909,15 +19085,15 @@
    "at": [
     [
      10,
-     492
+     523
     ],
     [
      11,
-     492
+     523
     ],
     [
      12,
-     492
+     523
     ]
    ],
    "ms": 110
@@ -17926,15 +19102,15 @@
    "at": [
     [
      13,
-     492
+     523
     ],
     [
      14,
-     492
+     523
     ],
     [
      15,
-     492
+     523
     ]
    ],
    "ms": 110
@@ -17943,15 +19119,15 @@
    "at": [
     [
      0,
-     493
+     524
     ],
     [
      1,
-     493
+     524
     ],
     [
      2,
-     493
+     524
     ]
    ],
    "ms": 90
@@ -17960,15 +19136,15 @@
    "at": [
     [
      3,
-     493
+     524
     ],
     [
      4,
-     493
+     524
     ],
     [
      5,
-     493
+     524
     ]
    ],
    "ms": 90
@@ -17977,15 +19153,15 @@
    "at": [
     [
      6,
-     493
+     524
     ],
     [
      7,
-     493
+     524
     ],
     [
      8,
-     493
+     524
     ]
    ],
    "ms": 90
@@ -17994,3250 +19170,3250 @@
    "at": [
     [
      9,
-     493
+     524
     ],
     [
      10,
-     493
+     524
     ],
     [
      11,
-     493
+     524
     ]
    ],
    "ms": 90
   },
   "roof_tile_n#0": [
    0,
-   494
+   525
   ],
   "roof_tile_n#1": [
    1,
-   494
+   525
   ],
   "roof_tile_n#2": [
    2,
-   494
+   525
   ],
   "roof_tile_n#3": [
    3,
-   494
+   525
   ],
   "roof_tile_n#4": [
    4,
-   494
+   525
   ],
   "roof_tile_n#5": [
    5,
-   494
+   525
   ],
   "roof_tile_n#6": [
    6,
-   494
+   525
   ],
   "roof_tile_n#7": [
    7,
-   494
+   525
   ],
   "roof_tile_n#8": [
    8,
-   494
+   525
   ],
   "roof_tile_n#9": [
    9,
-   494
+   525
   ],
   "roof_tile_n#10": [
    10,
-   494
+   525
   ],
   "roof_tile_n#11": [
    11,
-   494
+   525
   ],
   "roof_tile_n#12": [
    12,
-   494
+   525
   ],
   "roof_tile_n#13": [
    13,
-   494
+   525
   ],
   "roof_tile_n#14": [
    14,
-   494
+   525
   ],
   "roof_tile_n#15": [
    15,
-   494
+   525
   ],
   "roof_tile_e#0": [
    0,
-   495
+   526
   ],
   "roof_tile_e#1": [
    1,
-   495
+   526
   ],
   "roof_tile_e#2": [
    2,
-   495
+   526
   ],
   "roof_tile_e#3": [
    3,
-   495
+   526
   ],
   "roof_tile_e#4": [
    4,
-   495
+   526
   ],
   "roof_tile_e#5": [
    5,
-   495
+   526
   ],
   "roof_tile_e#6": [
    6,
-   495
+   526
   ],
   "roof_tile_e#7": [
    7,
-   495
+   526
   ],
   "roof_tile_e#8": [
    8,
-   495
+   526
   ],
   "roof_tile_e#9": [
    9,
-   495
+   526
   ],
   "roof_tile_e#10": [
    10,
-   495
+   526
   ],
   "roof_tile_e#11": [
    11,
-   495
+   526
   ],
   "roof_tile_e#12": [
    12,
-   495
+   526
   ],
   "roof_tile_e#13": [
    13,
-   495
+   526
   ],
   "roof_tile_e#14": [
    14,
-   495
+   526
   ],
   "roof_tile_e#15": [
    15,
-   495
+   526
   ],
   "roof_tile_s#0": [
    0,
-   496
+   527
   ],
   "roof_tile_s#1": [
    1,
-   496
+   527
   ],
   "roof_tile_s#2": [
    2,
-   496
+   527
   ],
   "roof_tile_s#3": [
    3,
-   496
+   527
   ],
   "roof_tile_s#4": [
    4,
-   496
+   527
   ],
   "roof_tile_s#5": [
    5,
-   496
+   527
   ],
   "roof_tile_s#6": [
    6,
-   496
+   527
   ],
   "roof_tile_s#7": [
    7,
-   496
+   527
   ],
   "roof_tile_s#8": [
    8,
-   496
+   527
   ],
   "roof_tile_s#9": [
    9,
-   496
+   527
   ],
   "roof_tile_s#10": [
    10,
-   496
+   527
   ],
   "roof_tile_s#11": [
    11,
-   496
+   527
   ],
   "roof_tile_s#12": [
    12,
-   496
+   527
   ],
   "roof_tile_s#13": [
    13,
-   496
+   527
   ],
   "roof_tile_s#14": [
    14,
-   496
+   527
   ],
   "roof_tile_s#15": [
    15,
-   496
+   527
   ],
   "roof_tile_w#0": [
    0,
-   497
+   528
   ],
   "roof_tile_w#1": [
    1,
-   497
+   528
   ],
   "roof_tile_w#2": [
    2,
-   497
+   528
   ],
   "roof_tile_w#3": [
    3,
-   497
+   528
   ],
   "roof_tile_w#4": [
    4,
-   497
+   528
   ],
   "roof_tile_w#5": [
    5,
-   497
+   528
   ],
   "roof_tile_w#6": [
    6,
-   497
+   528
   ],
   "roof_tile_w#7": [
    7,
-   497
+   528
   ],
   "roof_tile_w#8": [
    8,
-   497
+   528
   ],
   "roof_tile_w#9": [
    9,
-   497
+   528
   ],
   "roof_tile_w#10": [
    10,
-   497
+   528
   ],
   "roof_tile_w#11": [
    11,
-   497
+   528
   ],
   "roof_tile_w#12": [
    12,
-   497
+   528
   ],
   "roof_tile_w#13": [
    13,
-   497
+   528
   ],
   "roof_tile_w#14": [
    14,
-   497
+   528
   ],
   "roof_tile_w#15": [
    15,
-   497
+   528
   ],
   "roof_tile_ridge_ew#0": [
    0,
-   498
+   529
   ],
   "roof_tile_ridge_ew#1": [
    1,
-   498
+   529
   ],
   "roof_tile_ridge_ew#2": [
    2,
-   498
+   529
   ],
   "roof_tile_ridge_ew#3": [
    3,
-   498
+   529
   ],
   "roof_tile_ridge_ew#4": [
    4,
-   498
+   529
   ],
   "roof_tile_ridge_ew#5": [
    5,
-   498
+   529
   ],
   "roof_tile_ridge_ew#6": [
    6,
-   498
+   529
   ],
   "roof_tile_ridge_ew#7": [
    7,
-   498
+   529
   ],
   "roof_tile_ridge_ew#8": [
    8,
-   498
+   529
   ],
   "roof_tile_ridge_ew#9": [
    9,
-   498
+   529
   ],
   "roof_tile_ridge_ew#10": [
    10,
-   498
+   529
   ],
   "roof_tile_ridge_ew#11": [
    11,
-   498
+   529
   ],
   "roof_tile_ridge_ew#12": [
    12,
-   498
+   529
   ],
   "roof_tile_ridge_ew#13": [
    13,
-   498
+   529
   ],
   "roof_tile_ridge_ew#14": [
    14,
-   498
+   529
   ],
   "roof_tile_ridge_ew#15": [
    15,
-   498
+   529
   ],
   "roof_tile_ridge_ns#0": [
    0,
-   499
+   530
   ],
   "roof_tile_ridge_ns#1": [
    1,
-   499
+   530
   ],
   "roof_tile_ridge_ns#2": [
    2,
-   499
+   530
   ],
   "roof_tile_ridge_ns#3": [
    3,
-   499
+   530
   ],
   "roof_tile_ridge_ns#4": [
    4,
-   499
+   530
   ],
   "roof_tile_ridge_ns#5": [
    5,
-   499
+   530
   ],
   "roof_tile_ridge_ns#6": [
    6,
-   499
+   530
   ],
   "roof_tile_ridge_ns#7": [
    7,
-   499
+   530
   ],
   "roof_tile_ridge_ns#8": [
    8,
-   499
+   530
   ],
   "roof_tile_ridge_ns#9": [
    9,
-   499
+   530
   ],
   "roof_tile_ridge_ns#10": [
    10,
-   499
+   530
   ],
   "roof_tile_ridge_ns#11": [
    11,
-   499
+   530
   ],
   "roof_tile_ridge_ns#12": [
    12,
-   499
+   530
   ],
   "roof_tile_ridge_ns#13": [
    13,
-   499
+   530
   ],
   "roof_tile_ridge_ns#14": [
    14,
-   499
+   530
   ],
   "roof_tile_ridge_ns#15": [
    15,
-   499
+   530
   ],
   "roof_tile_flat#0": [
    0,
-   500
+   531
   ],
   "roof_tile_flat#1": [
    1,
-   500
+   531
   ],
   "roof_tile_flat#2": [
    2,
-   500
+   531
   ],
   "roof_tile_flat#3": [
    3,
-   500
+   531
   ],
   "roof_tile_flat#4": [
    4,
-   500
+   531
   ],
   "roof_tile_flat#5": [
    5,
-   500
+   531
   ],
   "roof_tile_flat#6": [
    6,
-   500
+   531
   ],
   "roof_tile_flat#7": [
    7,
-   500
+   531
   ],
   "roof_tile_flat#8": [
    8,
-   500
+   531
   ],
   "roof_tile_flat#9": [
    9,
-   500
+   531
   ],
   "roof_tile_flat#10": [
    10,
-   500
+   531
   ],
   "roof_tile_flat#11": [
    11,
-   500
+   531
   ],
   "roof_tile_flat#12": [
    12,
-   500
+   531
   ],
   "roof_tile_flat#13": [
    13,
-   500
+   531
   ],
   "roof_tile_flat#14": [
    14,
-   500
+   531
   ],
   "roof_tile_flat#15": [
    15,
-   500
+   531
   ],
   "roof_tile_peak#0": [
    0,
-   501
+   532
   ],
   "roof_tile_peak#1": [
    1,
-   501
+   532
   ],
   "roof_tile_peak#2": [
    2,
-   501
+   532
   ],
   "roof_tile_peak#3": [
    3,
-   501
+   532
   ],
   "roof_tile_peak#4": [
    4,
-   501
+   532
   ],
   "roof_tile_peak#5": [
    5,
-   501
+   532
   ],
   "roof_tile_peak#6": [
    6,
-   501
+   532
   ],
   "roof_tile_peak#7": [
    7,
-   501
+   532
   ],
   "roof_tile_peak#8": [
    8,
-   501
+   532
   ],
   "roof_tile_peak#9": [
    9,
-   501
+   532
   ],
   "roof_tile_peak#10": [
    10,
-   501
+   532
   ],
   "roof_tile_peak#11": [
    11,
-   501
+   532
   ],
   "roof_tile_peak#12": [
    12,
-   501
+   532
   ],
   "roof_tile_peak#13": [
    13,
-   501
+   532
   ],
   "roof_tile_peak#14": [
    14,
-   501
+   532
   ],
   "roof_tile_peak#15": [
    15,
-   501
+   532
   ],
   "roof_slate_n#0": [
    0,
-   502
+   533
   ],
   "roof_slate_n#1": [
    1,
-   502
+   533
   ],
   "roof_slate_n#2": [
    2,
-   502
+   533
   ],
   "roof_slate_n#3": [
    3,
-   502
+   533
   ],
   "roof_slate_n#4": [
    4,
-   502
+   533
   ],
   "roof_slate_n#5": [
    5,
-   502
+   533
   ],
   "roof_slate_n#6": [
    6,
-   502
+   533
   ],
   "roof_slate_n#7": [
    7,
-   502
+   533
   ],
   "roof_slate_n#8": [
    8,
-   502
+   533
   ],
   "roof_slate_n#9": [
    9,
-   502
+   533
   ],
   "roof_slate_n#10": [
    10,
-   502
+   533
   ],
   "roof_slate_n#11": [
    11,
-   502
+   533
   ],
   "roof_slate_n#12": [
    12,
-   502
+   533
   ],
   "roof_slate_n#13": [
    13,
-   502
+   533
   ],
   "roof_slate_n#14": [
    14,
-   502
+   533
   ],
   "roof_slate_n#15": [
    15,
-   502
+   533
   ],
   "roof_slate_e#0": [
    0,
-   503
+   534
   ],
   "roof_slate_e#1": [
    1,
-   503
+   534
   ],
   "roof_slate_e#2": [
    2,
-   503
+   534
   ],
   "roof_slate_e#3": [
    3,
-   503
+   534
   ],
   "roof_slate_e#4": [
    4,
-   503
+   534
   ],
   "roof_slate_e#5": [
    5,
-   503
+   534
   ],
   "roof_slate_e#6": [
    6,
-   503
+   534
   ],
   "roof_slate_e#7": [
    7,
-   503
+   534
   ],
   "roof_slate_e#8": [
    8,
-   503
+   534
   ],
   "roof_slate_e#9": [
    9,
-   503
+   534
   ],
   "roof_slate_e#10": [
    10,
-   503
+   534
   ],
   "roof_slate_e#11": [
    11,
-   503
+   534
   ],
   "roof_slate_e#12": [
    12,
-   503
+   534
   ],
   "roof_slate_e#13": [
    13,
-   503
+   534
   ],
   "roof_slate_e#14": [
    14,
-   503
+   534
   ],
   "roof_slate_e#15": [
    15,
-   503
+   534
   ],
   "roof_slate_s#0": [
    0,
-   504
+   535
   ],
   "roof_slate_s#1": [
    1,
-   504
+   535
   ],
   "roof_slate_s#2": [
    2,
-   504
+   535
   ],
   "roof_slate_s#3": [
    3,
-   504
+   535
   ],
   "roof_slate_s#4": [
    4,
-   504
+   535
   ],
   "roof_slate_s#5": [
    5,
-   504
+   535
   ],
   "roof_slate_s#6": [
    6,
-   504
+   535
   ],
   "roof_slate_s#7": [
    7,
-   504
+   535
   ],
   "roof_slate_s#8": [
    8,
-   504
+   535
   ],
   "roof_slate_s#9": [
    9,
-   504
+   535
   ],
   "roof_slate_s#10": [
    10,
-   504
+   535
   ],
   "roof_slate_s#11": [
    11,
-   504
+   535
   ],
   "roof_slate_s#12": [
    12,
-   504
+   535
   ],
   "roof_slate_s#13": [
    13,
-   504
+   535
   ],
   "roof_slate_s#14": [
    14,
-   504
+   535
   ],
   "roof_slate_s#15": [
    15,
-   504
+   535
   ],
   "roof_slate_w#0": [
    0,
-   505
+   536
   ],
   "roof_slate_w#1": [
    1,
-   505
+   536
   ],
   "roof_slate_w#2": [
    2,
-   505
+   536
   ],
   "roof_slate_w#3": [
    3,
-   505
+   536
   ],
   "roof_slate_w#4": [
    4,
-   505
+   536
   ],
   "roof_slate_w#5": [
    5,
-   505
+   536
   ],
   "roof_slate_w#6": [
    6,
-   505
+   536
   ],
   "roof_slate_w#7": [
    7,
-   505
+   536
   ],
   "roof_slate_w#8": [
    8,
-   505
+   536
   ],
   "roof_slate_w#9": [
    9,
-   505
+   536
   ],
   "roof_slate_w#10": [
    10,
-   505
+   536
   ],
   "roof_slate_w#11": [
    11,
-   505
+   536
   ],
   "roof_slate_w#12": [
    12,
-   505
+   536
   ],
   "roof_slate_w#13": [
    13,
-   505
+   536
   ],
   "roof_slate_w#14": [
    14,
-   505
+   536
   ],
   "roof_slate_w#15": [
    15,
-   505
+   536
   ],
   "roof_slate_ridge_ew#0": [
    0,
-   506
+   537
   ],
   "roof_slate_ridge_ew#1": [
    1,
-   506
+   537
   ],
   "roof_slate_ridge_ew#2": [
    2,
-   506
+   537
   ],
   "roof_slate_ridge_ew#3": [
    3,
-   506
+   537
   ],
   "roof_slate_ridge_ew#4": [
    4,
-   506
+   537
   ],
   "roof_slate_ridge_ew#5": [
    5,
-   506
+   537
   ],
   "roof_slate_ridge_ew#6": [
    6,
-   506
+   537
   ],
   "roof_slate_ridge_ew#7": [
    7,
-   506
+   537
   ],
   "roof_slate_ridge_ew#8": [
    8,
-   506
+   537
   ],
   "roof_slate_ridge_ew#9": [
    9,
-   506
+   537
   ],
   "roof_slate_ridge_ew#10": [
    10,
-   506
+   537
   ],
   "roof_slate_ridge_ew#11": [
    11,
-   506
+   537
   ],
   "roof_slate_ridge_ew#12": [
    12,
-   506
+   537
   ],
   "roof_slate_ridge_ew#13": [
    13,
-   506
+   537
   ],
   "roof_slate_ridge_ew#14": [
    14,
-   506
+   537
   ],
   "roof_slate_ridge_ew#15": [
    15,
-   506
+   537
   ],
   "roof_slate_ridge_ns#0": [
    0,
-   507
+   538
   ],
   "roof_slate_ridge_ns#1": [
    1,
-   507
+   538
   ],
   "roof_slate_ridge_ns#2": [
    2,
-   507
+   538
   ],
   "roof_slate_ridge_ns#3": [
    3,
-   507
+   538
   ],
   "roof_slate_ridge_ns#4": [
    4,
-   507
+   538
   ],
   "roof_slate_ridge_ns#5": [
    5,
-   507
+   538
   ],
   "roof_slate_ridge_ns#6": [
    6,
-   507
+   538
   ],
   "roof_slate_ridge_ns#7": [
    7,
-   507
+   538
   ],
   "roof_slate_ridge_ns#8": [
    8,
-   507
+   538
   ],
   "roof_slate_ridge_ns#9": [
    9,
-   507
+   538
   ],
   "roof_slate_ridge_ns#10": [
    10,
-   507
+   538
   ],
   "roof_slate_ridge_ns#11": [
    11,
-   507
+   538
   ],
   "roof_slate_ridge_ns#12": [
    12,
-   507
+   538
   ],
   "roof_slate_ridge_ns#13": [
    13,
-   507
+   538
   ],
   "roof_slate_ridge_ns#14": [
    14,
-   507
+   538
   ],
   "roof_slate_ridge_ns#15": [
    15,
-   507
+   538
   ],
   "roof_slate_flat#0": [
    0,
-   508
+   539
   ],
   "roof_slate_flat#1": [
    1,
-   508
+   539
   ],
   "roof_slate_flat#2": [
    2,
-   508
+   539
   ],
   "roof_slate_flat#3": [
    3,
-   508
+   539
   ],
   "roof_slate_flat#4": [
    4,
-   508
+   539
   ],
   "roof_slate_flat#5": [
    5,
-   508
+   539
   ],
   "roof_slate_flat#6": [
    6,
-   508
+   539
   ],
   "roof_slate_flat#7": [
    7,
-   508
+   539
   ],
   "roof_slate_flat#8": [
    8,
-   508
+   539
   ],
   "roof_slate_flat#9": [
    9,
-   508
+   539
   ],
   "roof_slate_flat#10": [
    10,
-   508
+   539
   ],
   "roof_slate_flat#11": [
    11,
-   508
+   539
   ],
   "roof_slate_flat#12": [
    12,
-   508
+   539
   ],
   "roof_slate_flat#13": [
    13,
-   508
+   539
   ],
   "roof_slate_flat#14": [
    14,
-   508
+   539
   ],
   "roof_slate_flat#15": [
    15,
-   508
+   539
   ],
   "roof_slate_peak#0": [
    0,
-   509
+   540
   ],
   "roof_slate_peak#1": [
    1,
-   509
+   540
   ],
   "roof_slate_peak#2": [
    2,
-   509
+   540
   ],
   "roof_slate_peak#3": [
    3,
-   509
+   540
   ],
   "roof_slate_peak#4": [
    4,
-   509
+   540
   ],
   "roof_slate_peak#5": [
    5,
-   509
+   540
   ],
   "roof_slate_peak#6": [
    6,
-   509
+   540
   ],
   "roof_slate_peak#7": [
    7,
-   509
+   540
   ],
   "roof_slate_peak#8": [
    8,
-   509
+   540
   ],
   "roof_slate_peak#9": [
    9,
-   509
+   540
   ],
   "roof_slate_peak#10": [
    10,
-   509
+   540
   ],
   "roof_slate_peak#11": [
    11,
-   509
+   540
   ],
   "roof_slate_peak#12": [
    12,
-   509
+   540
   ],
   "roof_slate_peak#13": [
    13,
-   509
+   540
   ],
   "roof_slate_peak#14": [
    14,
-   509
+   540
   ],
   "roof_slate_peak#15": [
    15,
-   509
+   540
   ],
   "roof_shingle_n#0": [
    0,
-   510
+   541
   ],
   "roof_shingle_n#1": [
    1,
-   510
+   541
   ],
   "roof_shingle_n#2": [
    2,
-   510
+   541
   ],
   "roof_shingle_n#3": [
    3,
-   510
+   541
   ],
   "roof_shingle_n#4": [
    4,
-   510
+   541
   ],
   "roof_shingle_n#5": [
    5,
-   510
+   541
   ],
   "roof_shingle_n#6": [
    6,
-   510
+   541
   ],
   "roof_shingle_n#7": [
    7,
-   510
+   541
   ],
   "roof_shingle_n#8": [
    8,
-   510
+   541
   ],
   "roof_shingle_n#9": [
    9,
-   510
+   541
   ],
   "roof_shingle_n#10": [
    10,
-   510
+   541
   ],
   "roof_shingle_n#11": [
    11,
-   510
+   541
   ],
   "roof_shingle_n#12": [
    12,
-   510
+   541
   ],
   "roof_shingle_n#13": [
    13,
-   510
+   541
   ],
   "roof_shingle_n#14": [
    14,
-   510
+   541
   ],
   "roof_shingle_n#15": [
    15,
-   510
+   541
   ],
   "roof_shingle_e#0": [
    0,
-   511
+   542
   ],
   "roof_shingle_e#1": [
    1,
-   511
+   542
   ],
   "roof_shingle_e#2": [
    2,
-   511
+   542
   ],
   "roof_shingle_e#3": [
    3,
-   511
+   542
   ],
   "roof_shingle_e#4": [
    4,
-   511
+   542
   ],
   "roof_shingle_e#5": [
    5,
-   511
+   542
   ],
   "roof_shingle_e#6": [
    6,
-   511
+   542
   ],
   "roof_shingle_e#7": [
    7,
-   511
+   542
   ],
   "roof_shingle_e#8": [
    8,
-   511
+   542
   ],
   "roof_shingle_e#9": [
    9,
-   511
+   542
   ],
   "roof_shingle_e#10": [
    10,
-   511
+   542
   ],
   "roof_shingle_e#11": [
    11,
-   511
+   542
   ],
   "roof_shingle_e#12": [
    12,
-   511
+   542
   ],
   "roof_shingle_e#13": [
    13,
-   511
+   542
   ],
   "roof_shingle_e#14": [
    14,
-   511
+   542
   ],
   "roof_shingle_e#15": [
    15,
-   511
+   542
   ],
   "roof_shingle_s#0": [
    0,
-   512
+   543
   ],
   "roof_shingle_s#1": [
    1,
-   512
+   543
   ],
   "roof_shingle_s#2": [
    2,
-   512
+   543
   ],
   "roof_shingle_s#3": [
    3,
-   512
+   543
   ],
   "roof_shingle_s#4": [
    4,
-   512
+   543
   ],
   "roof_shingle_s#5": [
    5,
-   512
+   543
   ],
   "roof_shingle_s#6": [
    6,
-   512
+   543
   ],
   "roof_shingle_s#7": [
    7,
-   512
+   543
   ],
   "roof_shingle_s#8": [
    8,
-   512
+   543
   ],
   "roof_shingle_s#9": [
    9,
-   512
+   543
   ],
   "roof_shingle_s#10": [
    10,
-   512
+   543
   ],
   "roof_shingle_s#11": [
    11,
-   512
+   543
   ],
   "roof_shingle_s#12": [
    12,
-   512
+   543
   ],
   "roof_shingle_s#13": [
    13,
-   512
+   543
   ],
   "roof_shingle_s#14": [
    14,
-   512
+   543
   ],
   "roof_shingle_s#15": [
    15,
-   512
+   543
   ],
   "roof_shingle_w#0": [
    0,
-   513
+   544
   ],
   "roof_shingle_w#1": [
    1,
-   513
+   544
   ],
   "roof_shingle_w#2": [
    2,
-   513
+   544
   ],
   "roof_shingle_w#3": [
    3,
-   513
+   544
   ],
   "roof_shingle_w#4": [
    4,
-   513
+   544
   ],
   "roof_shingle_w#5": [
    5,
-   513
+   544
   ],
   "roof_shingle_w#6": [
    6,
-   513
+   544
   ],
   "roof_shingle_w#7": [
    7,
-   513
+   544
   ],
   "roof_shingle_w#8": [
    8,
-   513
+   544
   ],
   "roof_shingle_w#9": [
    9,
-   513
+   544
   ],
   "roof_shingle_w#10": [
    10,
-   513
+   544
   ],
   "roof_shingle_w#11": [
    11,
-   513
+   544
   ],
   "roof_shingle_w#12": [
    12,
-   513
+   544
   ],
   "roof_shingle_w#13": [
    13,
-   513
+   544
   ],
   "roof_shingle_w#14": [
    14,
-   513
+   544
   ],
   "roof_shingle_w#15": [
    15,
-   513
+   544
   ],
   "roof_shingle_ridge_ew#0": [
    0,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#1": [
    1,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#2": [
    2,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#3": [
    3,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#4": [
    4,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#5": [
    5,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#6": [
    6,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#7": [
    7,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#8": [
    8,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#9": [
    9,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#10": [
    10,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#11": [
    11,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#12": [
    12,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#13": [
    13,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#14": [
    14,
-   514
+   545
   ],
   "roof_shingle_ridge_ew#15": [
    15,
-   514
+   545
   ],
   "roof_shingle_ridge_ns#0": [
    0,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#1": [
    1,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#2": [
    2,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#3": [
    3,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#4": [
    4,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#5": [
    5,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#6": [
    6,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#7": [
    7,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#8": [
    8,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#9": [
    9,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#10": [
    10,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#11": [
    11,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#12": [
    12,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#13": [
    13,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#14": [
    14,
-   515
+   546
   ],
   "roof_shingle_ridge_ns#15": [
    15,
-   515
+   546
   ],
   "roof_shingle_flat#0": [
    0,
-   516
+   547
   ],
   "roof_shingle_flat#1": [
    1,
-   516
+   547
   ],
   "roof_shingle_flat#2": [
    2,
-   516
+   547
   ],
   "roof_shingle_flat#3": [
    3,
-   516
+   547
   ],
   "roof_shingle_flat#4": [
    4,
-   516
+   547
   ],
   "roof_shingle_flat#5": [
    5,
-   516
+   547
   ],
   "roof_shingle_flat#6": [
    6,
-   516
+   547
   ],
   "roof_shingle_flat#7": [
    7,
-   516
+   547
   ],
   "roof_shingle_flat#8": [
    8,
-   516
+   547
   ],
   "roof_shingle_flat#9": [
    9,
-   516
+   547
   ],
   "roof_shingle_flat#10": [
    10,
-   516
+   547
   ],
   "roof_shingle_flat#11": [
    11,
-   516
+   547
   ],
   "roof_shingle_flat#12": [
    12,
-   516
+   547
   ],
   "roof_shingle_flat#13": [
    13,
-   516
+   547
   ],
   "roof_shingle_flat#14": [
    14,
-   516
+   547
   ],
   "roof_shingle_flat#15": [
    15,
-   516
+   547
   ],
   "roof_shingle_peak#0": [
    0,
-   517
+   548
   ],
   "roof_shingle_peak#1": [
    1,
-   517
+   548
   ],
   "roof_shingle_peak#2": [
    2,
-   517
+   548
   ],
   "roof_shingle_peak#3": [
    3,
-   517
+   548
   ],
   "roof_shingle_peak#4": [
    4,
-   517
+   548
   ],
   "roof_shingle_peak#5": [
    5,
-   517
+   548
   ],
   "roof_shingle_peak#6": [
    6,
-   517
+   548
   ],
   "roof_shingle_peak#7": [
    7,
-   517
+   548
   ],
   "roof_shingle_peak#8": [
    8,
-   517
+   548
   ],
   "roof_shingle_peak#9": [
    9,
-   517
+   548
   ],
   "roof_shingle_peak#10": [
    10,
-   517
+   548
   ],
   "roof_shingle_peak#11": [
    11,
-   517
+   548
   ],
   "roof_shingle_peak#12": [
    12,
-   517
+   548
   ],
   "roof_shingle_peak#13": [
    13,
-   517
+   548
   ],
   "roof_shingle_peak#14": [
    14,
-   517
+   548
   ],
   "roof_shingle_peak#15": [
    15,
-   517
+   548
   ],
   "roof_thatch_n#0": [
    0,
-   518
+   549
   ],
   "roof_thatch_n#1": [
    1,
-   518
+   549
   ],
   "roof_thatch_n#2": [
    2,
-   518
+   549
   ],
   "roof_thatch_n#3": [
    3,
-   518
+   549
   ],
   "roof_thatch_n#4": [
    4,
-   518
+   549
   ],
   "roof_thatch_n#5": [
    5,
-   518
+   549
   ],
   "roof_thatch_n#6": [
    6,
-   518
+   549
   ],
   "roof_thatch_n#7": [
    7,
-   518
+   549
   ],
   "roof_thatch_n#8": [
    8,
-   518
+   549
   ],
   "roof_thatch_n#9": [
    9,
-   518
+   549
   ],
   "roof_thatch_n#10": [
    10,
-   518
+   549
   ],
   "roof_thatch_n#11": [
    11,
-   518
+   549
   ],
   "roof_thatch_n#12": [
    12,
-   518
+   549
   ],
   "roof_thatch_n#13": [
    13,
-   518
+   549
   ],
   "roof_thatch_n#14": [
    14,
-   518
+   549
   ],
   "roof_thatch_n#15": [
    15,
-   518
+   549
   ],
   "roof_thatch_e#0": [
    0,
-   519
+   550
   ],
   "roof_thatch_e#1": [
    1,
-   519
+   550
   ],
   "roof_thatch_e#2": [
    2,
-   519
+   550
   ],
   "roof_thatch_e#3": [
    3,
-   519
+   550
   ],
   "roof_thatch_e#4": [
    4,
-   519
+   550
   ],
   "roof_thatch_e#5": [
    5,
-   519
+   550
   ],
   "roof_thatch_e#6": [
    6,
-   519
+   550
   ],
   "roof_thatch_e#7": [
    7,
-   519
+   550
   ],
   "roof_thatch_e#8": [
    8,
-   519
+   550
   ],
   "roof_thatch_e#9": [
    9,
-   519
+   550
   ],
   "roof_thatch_e#10": [
    10,
-   519
+   550
   ],
   "roof_thatch_e#11": [
    11,
-   519
+   550
   ],
   "roof_thatch_e#12": [
    12,
-   519
+   550
   ],
   "roof_thatch_e#13": [
    13,
-   519
+   550
   ],
   "roof_thatch_e#14": [
    14,
-   519
+   550
   ],
   "roof_thatch_e#15": [
    15,
-   519
+   550
   ],
   "roof_thatch_s#0": [
    0,
-   520
+   551
   ],
   "roof_thatch_s#1": [
    1,
-   520
+   551
   ],
   "roof_thatch_s#2": [
    2,
-   520
+   551
   ],
   "roof_thatch_s#3": [
    3,
-   520
+   551
   ],
   "roof_thatch_s#4": [
    4,
-   520
+   551
   ],
   "roof_thatch_s#5": [
    5,
-   520
+   551
   ],
   "roof_thatch_s#6": [
    6,
-   520
+   551
   ],
   "roof_thatch_s#7": [
    7,
-   520
+   551
   ],
   "roof_thatch_s#8": [
    8,
-   520
+   551
   ],
   "roof_thatch_s#9": [
    9,
-   520
+   551
   ],
   "roof_thatch_s#10": [
    10,
-   520
+   551
   ],
   "roof_thatch_s#11": [
    11,
-   520
+   551
   ],
   "roof_thatch_s#12": [
    12,
-   520
+   551
   ],
   "roof_thatch_s#13": [
    13,
-   520
+   551
   ],
   "roof_thatch_s#14": [
    14,
-   520
+   551
   ],
   "roof_thatch_s#15": [
    15,
-   520
+   551
   ],
   "roof_thatch_w#0": [
    0,
-   521
+   552
   ],
   "roof_thatch_w#1": [
    1,
-   521
+   552
   ],
   "roof_thatch_w#2": [
    2,
-   521
+   552
   ],
   "roof_thatch_w#3": [
    3,
-   521
+   552
   ],
   "roof_thatch_w#4": [
    4,
-   521
+   552
   ],
   "roof_thatch_w#5": [
    5,
-   521
+   552
   ],
   "roof_thatch_w#6": [
    6,
-   521
+   552
   ],
   "roof_thatch_w#7": [
    7,
-   521
+   552
   ],
   "roof_thatch_w#8": [
    8,
-   521
+   552
   ],
   "roof_thatch_w#9": [
    9,
-   521
+   552
   ],
   "roof_thatch_w#10": [
    10,
-   521
+   552
   ],
   "roof_thatch_w#11": [
    11,
-   521
+   552
   ],
   "roof_thatch_w#12": [
    12,
-   521
+   552
   ],
   "roof_thatch_w#13": [
    13,
-   521
+   552
   ],
   "roof_thatch_w#14": [
    14,
-   521
+   552
   ],
   "roof_thatch_w#15": [
    15,
-   521
+   552
   ],
   "roof_thatch_ridge_ew#0": [
    0,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#1": [
    1,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#2": [
    2,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#3": [
    3,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#4": [
    4,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#5": [
    5,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#6": [
    6,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#7": [
    7,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#8": [
    8,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#9": [
    9,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#10": [
    10,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#11": [
    11,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#12": [
    12,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#13": [
    13,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#14": [
    14,
-   522
+   553
   ],
   "roof_thatch_ridge_ew#15": [
    15,
-   522
+   553
   ],
   "roof_thatch_ridge_ns#0": [
    0,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#1": [
    1,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#2": [
    2,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#3": [
    3,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#4": [
    4,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#5": [
    5,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#6": [
    6,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#7": [
    7,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#8": [
    8,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#9": [
    9,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#10": [
    10,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#11": [
    11,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#12": [
    12,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#13": [
    13,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#14": [
    14,
-   523
+   554
   ],
   "roof_thatch_ridge_ns#15": [
    15,
-   523
+   554
   ],
   "roof_thatch_flat#0": [
    0,
-   524
+   555
   ],
   "roof_thatch_flat#1": [
    1,
-   524
+   555
   ],
   "roof_thatch_flat#2": [
    2,
-   524
+   555
   ],
   "roof_thatch_flat#3": [
    3,
-   524
+   555
   ],
   "roof_thatch_flat#4": [
    4,
-   524
+   555
   ],
   "roof_thatch_flat#5": [
    5,
-   524
+   555
   ],
   "roof_thatch_flat#6": [
    6,
-   524
+   555
   ],
   "roof_thatch_flat#7": [
    7,
-   524
+   555
   ],
   "roof_thatch_flat#8": [
    8,
-   524
+   555
   ],
   "roof_thatch_flat#9": [
    9,
-   524
+   555
   ],
   "roof_thatch_flat#10": [
    10,
-   524
+   555
   ],
   "roof_thatch_flat#11": [
    11,
-   524
+   555
   ],
   "roof_thatch_flat#12": [
    12,
-   524
+   555
   ],
   "roof_thatch_flat#13": [
    13,
-   524
+   555
   ],
   "roof_thatch_flat#14": [
    14,
-   524
+   555
   ],
   "roof_thatch_flat#15": [
    15,
-   524
+   555
   ],
   "roof_thatch_peak#0": [
    0,
-   525
+   556
   ],
   "roof_thatch_peak#1": [
    1,
-   525
+   556
   ],
   "roof_thatch_peak#2": [
    2,
-   525
+   556
   ],
   "roof_thatch_peak#3": [
    3,
-   525
+   556
   ],
   "roof_thatch_peak#4": [
    4,
-   525
+   556
   ],
   "roof_thatch_peak#5": [
    5,
-   525
+   556
   ],
   "roof_thatch_peak#6": [
    6,
-   525
+   556
   ],
   "roof_thatch_peak#7": [
    7,
-   525
+   556
   ],
   "roof_thatch_peak#8": [
    8,
-   525
+   556
   ],
   "roof_thatch_peak#9": [
    9,
-   525
+   556
   ],
   "roof_thatch_peak#10": [
    10,
-   525
+   556
   ],
   "roof_thatch_peak#11": [
    11,
-   525
+   556
   ],
   "roof_thatch_peak#12": [
    12,
-   525
+   556
   ],
   "roof_thatch_peak#13": [
    13,
-   525
+   556
   ],
   "roof_thatch_peak#14": [
    14,
-   525
+   556
   ],
   "roof_thatch_peak#15": [
    15,
-   525
+   556
   ],
   "roof_flat_n#0": [
    0,
-   526
+   557
   ],
   "roof_flat_n#1": [
    1,
-   526
+   557
   ],
   "roof_flat_n#2": [
    2,
-   526
+   557
   ],
   "roof_flat_n#3": [
    3,
-   526
+   557
   ],
   "roof_flat_n#4": [
    4,
-   526
+   557
   ],
   "roof_flat_n#5": [
    5,
-   526
+   557
   ],
   "roof_flat_n#6": [
    6,
-   526
+   557
   ],
   "roof_flat_n#7": [
    7,
-   526
+   557
   ],
   "roof_flat_n#8": [
    8,
-   526
+   557
   ],
   "roof_flat_n#9": [
    9,
-   526
+   557
   ],
   "roof_flat_n#10": [
    10,
-   526
+   557
   ],
   "roof_flat_n#11": [
    11,
-   526
+   557
   ],
   "roof_flat_n#12": [
    12,
-   526
+   557
   ],
   "roof_flat_n#13": [
    13,
-   526
+   557
   ],
   "roof_flat_n#14": [
    14,
-   526
+   557
   ],
   "roof_flat_n#15": [
    15,
-   526
+   557
   ],
   "roof_flat_e#0": [
    0,
-   527
+   558
   ],
   "roof_flat_e#1": [
    1,
-   527
+   558
   ],
   "roof_flat_e#2": [
    2,
-   527
+   558
   ],
   "roof_flat_e#3": [
    3,
-   527
+   558
   ],
   "roof_flat_e#4": [
    4,
-   527
+   558
   ],
   "roof_flat_e#5": [
    5,
-   527
+   558
   ],
   "roof_flat_e#6": [
    6,
-   527
+   558
   ],
   "roof_flat_e#7": [
    7,
-   527
+   558
   ],
   "roof_flat_e#8": [
    8,
-   527
+   558
   ],
   "roof_flat_e#9": [
    9,
-   527
+   558
   ],
   "roof_flat_e#10": [
    10,
-   527
+   558
   ],
   "roof_flat_e#11": [
    11,
-   527
+   558
   ],
   "roof_flat_e#12": [
    12,
-   527
+   558
   ],
   "roof_flat_e#13": [
    13,
-   527
+   558
   ],
   "roof_flat_e#14": [
    14,
-   527
+   558
   ],
   "roof_flat_e#15": [
    15,
-   527
+   558
   ],
   "roof_flat_s#0": [
    0,
-   528
+   559
   ],
   "roof_flat_s#1": [
    1,
-   528
+   559
   ],
   "roof_flat_s#2": [
    2,
-   528
+   559
   ],
   "roof_flat_s#3": [
    3,
-   528
+   559
   ],
   "roof_flat_s#4": [
    4,
-   528
+   559
   ],
   "roof_flat_s#5": [
    5,
-   528
+   559
   ],
   "roof_flat_s#6": [
    6,
-   528
+   559
   ],
   "roof_flat_s#7": [
    7,
-   528
+   559
   ],
   "roof_flat_s#8": [
    8,
-   528
+   559
   ],
   "roof_flat_s#9": [
    9,
-   528
+   559
   ],
   "roof_flat_s#10": [
    10,
-   528
+   559
   ],
   "roof_flat_s#11": [
    11,
-   528
+   559
   ],
   "roof_flat_s#12": [
    12,
-   528
+   559
   ],
   "roof_flat_s#13": [
    13,
-   528
+   559
   ],
   "roof_flat_s#14": [
    14,
-   528
+   559
   ],
   "roof_flat_s#15": [
    15,
-   528
+   559
   ],
   "roof_flat_w#0": [
    0,
-   529
+   560
   ],
   "roof_flat_w#1": [
    1,
-   529
+   560
   ],
   "roof_flat_w#2": [
    2,
-   529
+   560
   ],
   "roof_flat_w#3": [
    3,
-   529
+   560
   ],
   "roof_flat_w#4": [
    4,
-   529
+   560
   ],
   "roof_flat_w#5": [
    5,
-   529
+   560
   ],
   "roof_flat_w#6": [
    6,
-   529
+   560
   ],
   "roof_flat_w#7": [
    7,
-   529
+   560
   ],
   "roof_flat_w#8": [
    8,
-   529
+   560
   ],
   "roof_flat_w#9": [
    9,
-   529
+   560
   ],
   "roof_flat_w#10": [
    10,
-   529
+   560
   ],
   "roof_flat_w#11": [
    11,
-   529
+   560
   ],
   "roof_flat_w#12": [
    12,
-   529
+   560
   ],
   "roof_flat_w#13": [
    13,
-   529
+   560
   ],
   "roof_flat_w#14": [
    14,
-   529
+   560
   ],
   "roof_flat_w#15": [
    15,
-   529
+   560
   ],
   "roof_flat_ridge_ew#0": [
    0,
-   530
+   561
   ],
   "roof_flat_ridge_ew#1": [
    1,
-   530
+   561
   ],
   "roof_flat_ridge_ew#2": [
    2,
-   530
+   561
   ],
   "roof_flat_ridge_ew#3": [
    3,
-   530
+   561
   ],
   "roof_flat_ridge_ew#4": [
    4,
-   530
+   561
   ],
   "roof_flat_ridge_ew#5": [
    5,
-   530
+   561
   ],
   "roof_flat_ridge_ew#6": [
    6,
-   530
+   561
   ],
   "roof_flat_ridge_ew#7": [
    7,
-   530
+   561
   ],
   "roof_flat_ridge_ew#8": [
    8,
-   530
+   561
   ],
   "roof_flat_ridge_ew#9": [
    9,
-   530
+   561
   ],
   "roof_flat_ridge_ew#10": [
    10,
-   530
+   561
   ],
   "roof_flat_ridge_ew#11": [
    11,
-   530
+   561
   ],
   "roof_flat_ridge_ew#12": [
    12,
-   530
+   561
   ],
   "roof_flat_ridge_ew#13": [
    13,
-   530
+   561
   ],
   "roof_flat_ridge_ew#14": [
    14,
-   530
+   561
   ],
   "roof_flat_ridge_ew#15": [
    15,
-   530
+   561
   ],
   "roof_flat_ridge_ns#0": [
    0,
-   531
+   562
   ],
   "roof_flat_ridge_ns#1": [
    1,
-   531
+   562
   ],
   "roof_flat_ridge_ns#2": [
    2,
-   531
+   562
   ],
   "roof_flat_ridge_ns#3": [
    3,
-   531
+   562
   ],
   "roof_flat_ridge_ns#4": [
    4,
-   531
+   562
   ],
   "roof_flat_ridge_ns#5": [
    5,
-   531
+   562
   ],
   "roof_flat_ridge_ns#6": [
    6,
-   531
+   562
   ],
   "roof_flat_ridge_ns#7": [
    7,
-   531
+   562
   ],
   "roof_flat_ridge_ns#8": [
    8,
-   531
+   562
   ],
   "roof_flat_ridge_ns#9": [
    9,
-   531
+   562
   ],
   "roof_flat_ridge_ns#10": [
    10,
-   531
+   562
   ],
   "roof_flat_ridge_ns#11": [
    11,
-   531
+   562
   ],
   "roof_flat_ridge_ns#12": [
    12,
-   531
+   562
   ],
   "roof_flat_ridge_ns#13": [
    13,
-   531
+   562
   ],
   "roof_flat_ridge_ns#14": [
    14,
-   531
+   562
   ],
   "roof_flat_ridge_ns#15": [
    15,
-   531
+   562
   ],
   "roof_flat_flat#0": [
    0,
-   532
+   563
   ],
   "roof_flat_flat#1": [
    1,
-   532
+   563
   ],
   "roof_flat_flat#2": [
    2,
-   532
+   563
   ],
   "roof_flat_flat#3": [
    3,
-   532
+   563
   ],
   "roof_flat_flat#4": [
    4,
-   532
+   563
   ],
   "roof_flat_flat#5": [
    5,
-   532
+   563
   ],
   "roof_flat_flat#6": [
    6,
-   532
+   563
   ],
   "roof_flat_flat#7": [
    7,
-   532
+   563
   ],
   "roof_flat_flat#8": [
    8,
-   532
+   563
   ],
   "roof_flat_flat#9": [
    9,
-   532
+   563
   ],
   "roof_flat_flat#10": [
    10,
-   532
+   563
   ],
   "roof_flat_flat#11": [
    11,
-   532
+   563
   ],
   "roof_flat_flat#12": [
    12,
-   532
+   563
   ],
   "roof_flat_flat#13": [
    13,
-   532
+   563
   ],
   "roof_flat_flat#14": [
    14,
-   532
+   563
   ],
   "roof_flat_flat#15": [
    15,
-   532
+   563
   ],
   "roof_flat_peak#0": [
    0,
-   533
+   564
   ],
   "roof_flat_peak#1": [
    1,
-   533
+   564
   ],
   "roof_flat_peak#2": [
    2,
-   533
+   564
   ],
   "roof_flat_peak#3": [
    3,
-   533
+   564
   ],
   "roof_flat_peak#4": [
    4,
-   533
+   564
   ],
   "roof_flat_peak#5": [
    5,
-   533
+   564
   ],
   "roof_flat_peak#6": [
    6,
-   533
+   564
   ],
   "roof_flat_peak#7": [
    7,
-   533
+   564
   ],
   "roof_flat_peak#8": [
    8,
-   533
+   564
   ],
   "roof_flat_peak#9": [
    9,
-   533
+   564
   ],
   "roof_flat_peak#10": [
    10,
-   533
+   564
   ],
   "roof_flat_peak#11": [
    11,
-   533
+   564
   ],
   "roof_flat_peak#12": [
    12,
-   533
+   564
   ],
   "roof_flat_peak#13": [
    13,
-   533
+   564
   ],
   "roof_flat_peak#14": [
    14,
-   533
+   564
   ],
   "roof_flat_peak#15": [
    15,
-   533
+   564
   ],
   "roof_turf_n#0": [
    0,
-   534
+   565
   ],
   "roof_turf_n#1": [
    1,
-   534
+   565
   ],
   "roof_turf_n#2": [
    2,
-   534
+   565
   ],
   "roof_turf_n#3": [
    3,
-   534
+   565
   ],
   "roof_turf_n#4": [
    4,
-   534
+   565
   ],
   "roof_turf_n#5": [
    5,
-   534
+   565
   ],
   "roof_turf_n#6": [
    6,
-   534
+   565
   ],
   "roof_turf_n#7": [
    7,
-   534
+   565
   ],
   "roof_turf_n#8": [
    8,
-   534
+   565
   ],
   "roof_turf_n#9": [
    9,
-   534
+   565
   ],
   "roof_turf_n#10": [
    10,
-   534
+   565
   ],
   "roof_turf_n#11": [
    11,
-   534
+   565
   ],
   "roof_turf_n#12": [
    12,
-   534
+   565
   ],
   "roof_turf_n#13": [
    13,
-   534
+   565
   ],
   "roof_turf_n#14": [
    14,
-   534
+   565
   ],
   "roof_turf_n#15": [
    15,
-   534
+   565
   ],
   "roof_turf_e#0": [
    0,
-   535
+   566
   ],
   "roof_turf_e#1": [
    1,
-   535
+   566
   ],
   "roof_turf_e#2": [
    2,
-   535
+   566
   ],
   "roof_turf_e#3": [
    3,
-   535
+   566
   ],
   "roof_turf_e#4": [
    4,
-   535
+   566
   ],
   "roof_turf_e#5": [
    5,
-   535
+   566
   ],
   "roof_turf_e#6": [
    6,
-   535
+   566
   ],
   "roof_turf_e#7": [
    7,
-   535
+   566
   ],
   "roof_turf_e#8": [
    8,
-   535
+   566
   ],
   "roof_turf_e#9": [
    9,
-   535
+   566
   ],
   "roof_turf_e#10": [
    10,
-   535
+   566
   ],
   "roof_turf_e#11": [
    11,
-   535
+   566
   ],
   "roof_turf_e#12": [
    12,
-   535
+   566
   ],
   "roof_turf_e#13": [
    13,
-   535
+   566
   ],
   "roof_turf_e#14": [
    14,
-   535
+   566
   ],
   "roof_turf_e#15": [
    15,
-   535
+   566
   ],
   "roof_turf_s#0": [
    0,
-   536
+   567
   ],
   "roof_turf_s#1": [
    1,
-   536
+   567
   ],
   "roof_turf_s#2": [
    2,
-   536
+   567
   ],
   "roof_turf_s#3": [
    3,
-   536
+   567
   ],
   "roof_turf_s#4": [
    4,
-   536
+   567
   ],
   "roof_turf_s#5": [
    5,
-   536
+   567
   ],
   "roof_turf_s#6": [
    6,
-   536
+   567
   ],
   "roof_turf_s#7": [
    7,
-   536
+   567
   ],
   "roof_turf_s#8": [
    8,
-   536
+   567
   ],
   "roof_turf_s#9": [
    9,
-   536
+   567
   ],
   "roof_turf_s#10": [
    10,
-   536
+   567
   ],
   "roof_turf_s#11": [
    11,
-   536
+   567
   ],
   "roof_turf_s#12": [
    12,
-   536
+   567
   ],
   "roof_turf_s#13": [
    13,
-   536
+   567
   ],
   "roof_turf_s#14": [
    14,
-   536
+   567
   ],
   "roof_turf_s#15": [
    15,
-   536
+   567
   ],
   "roof_turf_w#0": [
    0,
-   537
+   568
   ],
   "roof_turf_w#1": [
    1,
-   537
+   568
   ],
   "roof_turf_w#2": [
    2,
-   537
+   568
   ],
   "roof_turf_w#3": [
    3,
-   537
+   568
   ],
   "roof_turf_w#4": [
    4,
-   537
+   568
   ],
   "roof_turf_w#5": [
    5,
-   537
+   568
   ],
   "roof_turf_w#6": [
    6,
-   537
+   568
   ],
   "roof_turf_w#7": [
    7,
-   537
+   568
   ],
   "roof_turf_w#8": [
    8,
-   537
+   568
   ],
   "roof_turf_w#9": [
    9,
-   537
+   568
   ],
   "roof_turf_w#10": [
    10,
-   537
+   568
   ],
   "roof_turf_w#11": [
    11,
-   537
+   568
   ],
   "roof_turf_w#12": [
    12,
-   537
+   568
   ],
   "roof_turf_w#13": [
    13,
-   537
+   568
   ],
   "roof_turf_w#14": [
    14,
-   537
+   568
   ],
   "roof_turf_w#15": [
    15,
-   537
+   568
   ],
   "roof_turf_ridge_ew#0": [
    0,
-   538
+   569
   ],
   "roof_turf_ridge_ew#1": [
    1,
-   538
+   569
   ],
   "roof_turf_ridge_ew#2": [
    2,
-   538
+   569
   ],
   "roof_turf_ridge_ew#3": [
    3,
-   538
+   569
   ],
   "roof_turf_ridge_ew#4": [
    4,
-   538
+   569
   ],
   "roof_turf_ridge_ew#5": [
    5,
-   538
+   569
   ],
   "roof_turf_ridge_ew#6": [
    6,
-   538
+   569
   ],
   "roof_turf_ridge_ew#7": [
    7,
-   538
+   569
   ],
   "roof_turf_ridge_ew#8": [
    8,
-   538
+   569
   ],
   "roof_turf_ridge_ew#9": [
    9,
-   538
+   569
   ],
   "roof_turf_ridge_ew#10": [
    10,
-   538
+   569
   ],
   "roof_turf_ridge_ew#11": [
    11,
-   538
+   569
   ],
   "roof_turf_ridge_ew#12": [
    12,
-   538
+   569
   ],
   "roof_turf_ridge_ew#13": [
    13,
-   538
+   569
   ],
   "roof_turf_ridge_ew#14": [
    14,
-   538
+   569
   ],
   "roof_turf_ridge_ew#15": [
    15,
-   538
+   569
   ],
   "roof_turf_ridge_ns#0": [
    0,
-   539
+   570
   ],
   "roof_turf_ridge_ns#1": [
    1,
-   539
+   570
   ],
   "roof_turf_ridge_ns#2": [
    2,
-   539
+   570
   ],
   "roof_turf_ridge_ns#3": [
    3,
-   539
+   570
   ],
   "roof_turf_ridge_ns#4": [
    4,
-   539
+   570
   ],
   "roof_turf_ridge_ns#5": [
    5,
-   539
+   570
   ],
   "roof_turf_ridge_ns#6": [
    6,
-   539
+   570
   ],
   "roof_turf_ridge_ns#7": [
    7,
-   539
+   570
   ],
   "roof_turf_ridge_ns#8": [
    8,
-   539
+   570
   ],
   "roof_turf_ridge_ns#9": [
    9,
-   539
+   570
   ],
   "roof_turf_ridge_ns#10": [
    10,
-   539
+   570
   ],
   "roof_turf_ridge_ns#11": [
    11,
-   539
+   570
   ],
   "roof_turf_ridge_ns#12": [
    12,
-   539
+   570
   ],
   "roof_turf_ridge_ns#13": [
    13,
-   539
+   570
   ],
   "roof_turf_ridge_ns#14": [
    14,
-   539
+   570
   ],
   "roof_turf_ridge_ns#15": [
    15,
-   539
+   570
   ],
   "roof_turf_flat#0": [
    0,
-   540
+   571
   ],
   "roof_turf_flat#1": [
    1,
-   540
+   571
   ],
   "roof_turf_flat#2": [
    2,
-   540
+   571
   ],
   "roof_turf_flat#3": [
    3,
-   540
+   571
   ],
   "roof_turf_flat#4": [
    4,
-   540
+   571
   ],
   "roof_turf_flat#5": [
    5,
-   540
+   571
   ],
   "roof_turf_flat#6": [
    6,
-   540
+   571
   ],
   "roof_turf_flat#7": [
    7,
-   540
+   571
   ],
   "roof_turf_flat#8": [
    8,
-   540
+   571
   ],
   "roof_turf_flat#9": [
    9,
-   540
+   571
   ],
   "roof_turf_flat#10": [
    10,
-   540
+   571
   ],
   "roof_turf_flat#11": [
    11,
-   540
+   571
   ],
   "roof_turf_flat#12": [
    12,
-   540
+   571
   ],
   "roof_turf_flat#13": [
    13,
-   540
+   571
   ],
   "roof_turf_flat#14": [
    14,
-   540
+   571
   ],
   "roof_turf_flat#15": [
    15,
-   540
+   571
   ],
   "roof_turf_peak#0": [
    0,
-   541
+   572
   ],
   "roof_turf_peak#1": [
    1,
-   541
+   572
   ],
   "roof_turf_peak#2": [
    2,
-   541
+   572
   ],
   "roof_turf_peak#3": [
    3,
-   541
+   572
   ],
   "roof_turf_peak#4": [
    4,
-   541
+   572
   ],
   "roof_turf_peak#5": [
    5,
-   541
+   572
   ],
   "roof_turf_peak#6": [
    6,
-   541
+   572
   ],
   "roof_turf_peak#7": [
    7,
-   541
+   572
   ],
   "roof_turf_peak#8": [
    8,
-   541
+   572
   ],
   "roof_turf_peak#9": [
    9,
-   541
+   572
   ],
   "roof_turf_peak#10": [
    10,
-   541
+   572
   ],
   "roof_turf_peak#11": [
    11,
-   541
+   572
   ],
   "roof_turf_peak#12": [
    12,
-   541
+   572
   ],
   "roof_turf_peak#13": [
    13,
-   541
+   572
   ],
   "roof_turf_peak#14": [
    14,
-   541
+   572
   ],
   "roof_turf_peak#15": [
    15,
-   541
+   572
   ],
   "grass_tuft": [
    0,
-   542
+   573
   ],
   "grass_tuft.1": [
    1,
-   542
+   573
   ],
   "grass_tuft.2": [
    2,
-   542
+   573
   ],
   "wildflowers": [
    0,
-   543
+   574
   ],
   "wildflowers.1": [
    1,
-   543
+   574
   ],
   "wildflowers.2": [
    2,
-   543
+   574
   ],
   "pebbles": [
    0,
-   544
+   575
   ],
   "pebbles.1": [
    1,
-   544
+   575
   ],
   "pebbles.2": [
    2,
-   544
+   575
   ],
   "twigs": [
    0,
-   545
+   576
   ],
   "twigs.1": [
    1,
-   545
+   576
   ],
   "toadstools": [
    0,
-   546
+   577
   ],
   "toadstools.1": [
    1,
-   546
+   577
   ],
   "fronds": [
    0,
-   547
+   578
   ],
   "fronds.1": [
    1,
-   547
+   578
   ],
   "shells": [
    0,
-   548
+   579
   ],
   "shells.1": [
    1,
-   548
+   579
   ],
   "sedge": [
    0,
-   549
+   580
   ],
   "sedge.1": [
    1,
-   549
+   580
   ],
   "lichen": [
    0,
-   550
+   581
   ],
   "lichen.1": [
    1,
-   550
+   581
   ],
   "cracks": [
    0,
-   551
+   582
   ],
   "cracks.1": [
    1,
-   551
+   582
   ],
   "puddle": [
    0,
-   552
+   583
   ],
   "puddle.1": [
    1,
-   552
+   583
   ],
   "puddle.2": [
    2,
-   552
+   583
   ],
   "puddle_ice": [
    0,
-   553
+   584
   ],
   "puddle_ice.1": [
    1,
-   553
+   584
   ],
   "puddle_ice.2": [
    2,
-   553
+   584
   ],
   "mud_patch": [
    0,
-   554
+   585
   ],
   "mud_patch.1": [
    1,
-   554
+   585
   ],
   "mud_patch.2": [
    2,
-   554
+   585
   ],
   "ice_sheet": [
    0,
-   555
+   586
   ],
   "ice_sheet.1": [
    1,
-   555
+   586
   ],
   "ice_sheet.2": [
    2,
-   555
+   586
   ],
   "ice_thin": [
    0,
-   556
+   587
   ],
   "ice_thin.1": [
    1,
-   556
+   587
   ],
   "fallen_leaves": [
    0,
-   557
+   588
   ],
   "fallen_leaves.1": [
    1,
-   557
+   588
   ],
   "fallen_leaves.2": [
    2,
-   557
+   588
   ]
  },
  "placeholders": [

@@ -304,3 +304,65 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
   the shadow elves take other peoples for slaves, grey dwarves and deep gnomes are old enemies,
   and the fungus folk welcome all. The patrols and bands of the tunnels meet them the same way.
 
+
+## Travelling the deep, and the bestiary (built 3 December 2026)
+
+Decided: every tunnel laid end to end on the local map and walkable; a bestiary of the deep of
+about eight creatures; oases in the deep and in the surface deserts.
+
+- **Waypoints** (core `gen/deep-ways.ts`): places on a tunnel where a traveller finds water, and
+  sometimes food or company, at its stopping places. A pure function of the Underworld and the
+  tunnel. A stop has one with a chance of three in ten, and never more than three stops (some
+  24 km) pass without one; none on a way up to the surface or a great shaft's stair. Kinds: a pool
+  or watering hole, a fungus oasis, a mushroom grove, a crystal grove, a hermit's grotto, the ruins
+  of a lost city, and a raiders' or slavers' camp (more often on the tunnels of the shadow elves
+  and the grey dwarves). Every kind gives water; the oases, mushroom groves, grottos and camps give
+  food.
+- **On the local map** (core `local/deep.ts` `planDeepStop`): a waypoint is a chamber off the
+  passage, dressed by its kind (pools of shallow and deep water; giant mushrooms, mycelium and
+  edible caps; crystal ore; a hermit's bedroll, fire and chest; ruined walls and a well; the tents,
+  fires and chests of a camp). A hermit lives in a grotto, and slavers keep a camp (game
+  `worker/deep-war.ts`).
+- **On the travel map** (game `game/deep.ts`, `components/DeepView.vue`): waypoints are drawn as
+  diamonds on their tunnels, with their names. Stopping at one, the party drinks, fills its
+  waterskins and gathers or is given food; at a cavern with water (a lake, a sea, a fungus
+  cavern, a cavern, a hall, a chasm) and at a city the party drinks and fills its skins too. A camp
+  gives nothing freely: its raiders are met instead (slavers, on a slaver realm's tunnel).
+- **Going to a waypoint** (game `game/deep.ts` `planStop`): a waypoint on a known tunnel can be
+  chosen as where to go (clicked on the map, or from the list of places, G): the way runs to the
+  quicker end of its tunnel (across a sea first if need be) and along the tunnel to it, or straight
+  along the tunnel from a stop of the same one. Arriving, the party is set down there.
+- **Caravans:** between two cities of the deep whose realms do not turn the wanderer away, a
+  caravan leaves every two days at the sixth hour, for a fare of 10 copper and 0.15 a kilometre.
+  With it, the party is fed and watered on the way, meets no bands, crosses seas by ferry for
+  nothing, and camps at night; stopping leaves the caravan.
+- **The tunnels on foot** (core `local/tunnels.ts`): every tunnel between two caverns is laid on
+  the local map along its line, at its level: about four tiles wide in a natural tunnel (its walls
+  wandering), five on a deep road (dressed stone), with walls of rock. It breaks only through rock
+  and the walls of caverns and stopping places, never a building or a street, so the party can
+  walk out of a city's cavern and on to the next. A great shaft goes down in flights of 40 levels,
+  with a stair down on the upper level and a stair up on the lower. Opening the travel map of the
+  deep from a corridor puts the party at the nearest stop of that tunnel (`deepWhere`).
+- **The bestiary of the deep** (core `local/fauna.ts`, game `rules/beasts.ts`): the cave bat, the
+  deep hound, the rock lurker, the fungal shambler, the cave crab, the umber burrower, the fire
+  salamander and the glow beetle, each with its lore, signs and yields, and each keeping to the
+  caverns that suit it (`caverns`: the crabs on the shores of lakes and seas, the shamblers in the
+  fungus caverns and the ruins, the salamanders in the rifts; the tunnels' stops as 'tunnel'). No
+  beast wanders a city's cavern.
+- **Oases of the surface** (core `towns/manager.ts`, `lairs/lair.ts`, `local/under.ts`): in the
+  hot deserts about one site of the lair grid in eight, in the cold deserts one in sixteen, is an
+  oasis: a glade tagged `oasis`, its pool at its heart, palms about it, now and then a caravan
+  camp or a ruined caravanserai. On the atlas and the travel map it has an icon of its own (a pool
+  ringed by palms), and a name of its own ("the Sweet Wells").
+- **Local map version** 22.
+
+## Smaller fixes of the same round
+
+- **Written language** (game `screens/views/LanguageView.vue`): the script is drawn on a pale paper
+  ground, so its blue ink can be read on the dark screen.
+- **Arms in the lore** (core `render/heraldry.ts`, game `app/heraldry.ts`): the "Its arms" section
+  of a realm or a lord shows the arms drawn. The drawing moved to the core (no DOM types), and the
+  atlas draws from it.
+- **The city view** (game `components/CityFrame.vue`, `worker/arms.ts`): the border of the atlas's
+  illustrated plans round it, and the arms of the place in the top corner (a city of the deep its
+  realm's, a town of the land its lord's).

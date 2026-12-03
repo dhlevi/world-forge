@@ -47,7 +47,7 @@ function realmLore(w: GeneratedWorld, kind: 'history' | 'law', of: string): Lore
   const out: LoreSection[] = [];
   if (kind === 'history') {
     out.push({ title: 'The realm', need: 0, paras: [d.overview, `It was founded in ${yr(d.founded)}; it is now ${yr(d.year)}, in ${d.era}.`] });
-    out.push({ title: 'Its arms', need: 10, paras: [`The arms of ${d.top.name}: ${blazon(d.top.arms)}.`, ...(d.nativeName ? [`In its rulers' tongue it is ${d.nativeName}.`] : [])] });
+    out.push({ title: 'Its arms', need: 10, arms: d.top.arms, paras: [`The arms of ${d.top.name}: ${blazon(d.top.arms)}.`, ...(d.nativeName ? [`In its rulers' tongue it is ${d.nativeName}.`] : [])] });
     if (d.ruler) {
       const r = d.ruler;
       out.push({ title: 'Who rules', need: 15, paras: [`${r.styled} (${r.full}), ${r.title}, rules since ${yr(r.since)}${r.house ? `, of ${r.house.name}` : ''}; ${r.female ? 'she' : 'he'} is ${r.age}${r.traits.length ? `, and known as ${listAnd(r.traits.map((t) => t.toLowerCase()))}` : ''}.${r.spouse ? ` Married to ${r.spouse}.` : ''}${r.heir ? ` The heir is ${r.heir}.` : ''}`] });

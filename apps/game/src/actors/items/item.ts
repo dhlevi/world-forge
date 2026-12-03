@@ -3,7 +3,7 @@
  * them, with its quality, who made it, its condition, the uses left, and where it is.
  */
 import { STAGE_WORD, spoilStage } from './spoil';
-import { itemDef, QUALITY_VALUE, sizeRank, type ItemDef, type Quality, type Size } from './defs';
+import { itemDef, QUALITY_VALUE, sizeRank, type ItemDef, type ItemKind, type Quality, type Size } from './defs';
 
 /**
  * Where a carried item is: worn, held, on the back, hanging from the belt, or inside another
@@ -58,18 +58,40 @@ export interface Item {
   foul?: { id: string; p: number };
   /** Clothes and armour fitted to a body (backlog C3; actors/items/fit.ts): its height and weight; `rough`: near enough, not close. */
   fit?: { h: number; kg: number; rough?: boolean };
+  /** Made for the small folk (halflings, deep gnomes): smaller and lighter, and fitting only them (actors/items/fit.ts). */
+  small?: boolean;
+}
+
+/**
+ * The kinds of things made to the size of those who wear or wield them, and what a small folk's
+ * one weighs against a full-sized one: clothes and armour (not jewellery) a little under half,
+ * weapons and tools a little over half.
+ */
+export const SMALL_SHARE: Partial<Record<ItemKind, number>> = { clothing: 0.45, armour: 0.45, weapon: 0.55, tool: 0.55 };
+
+/** Whether a kind of thing comes in sizes (clothes, armour, weapons and tools). */
+export function sized(it: Item): boolean {
+  const d = defOf(it);
+  return SMALL_SHARE[d.kind] !== undefined && !d.wear?.jewel;
+}
+
+/** Makes a thing in the small folk's size (if it comes in sizes); returns it. */
+export function makeSmall(it: Item): Item {
+  if (sized(it)) it.small = true;
+  return it;
 }
 
 let counter = 0;
 const newUid = () => `i${Date.now().toString(36)}${(counter++).toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 
-export function makeItem(id: string, o: { qty?: number; quality?: Quality; make?: string; condition?: number; name?: string; colour?: string } = {}): Item {
+export function makeItem(id: string, o: { qty?: number; quality?: Quality; make?: string; condition?: number; name?: string; colour?: string; small?: boolean } = {}): Item {
   const d = itemDef(id);
-  return {
+  const it: Item = {
     uid: newUid(), def: id, qty: Math.max(1, Math.min(d.stack ?? 1, o.qty ?? 1)), quality: o.quality ?? 'common',
     condition: d.durable === false ? 100 : o.condition ?? 100,
     ...(d.uses ? { uses: d.uses } : {}), ...(o.make ? { make: o.make } : {}), ...(o.name ? { name: o.name } : {}), ...(o.colour ? { colour: o.colour } : {}),
   };
+  return o.small ? makeSmall(it) : it;
 }
 
 /** A copy of an item with a new uid (when a stack is split). */
@@ -114,7 +136,10 @@ export function itemValue(it: Item): number {
 }
 
 /** Its own weight (kg), without what it holds. */
-export const ownWeight = (it: Item): number => (it.kg ?? defOf(it).weight) * it.qty;
+export const ownWeight = (it: Item): number => {
+  const d = defOf(it);
+  return (it.kg ?? d.weight * (it.small ? SMALL_SHARE[d.kind] ?? 1 : 1)) * it.qty;
+};
 /** Its own room taken (litres). */
 export const ownBulk = (it: Item): number => defOf(it).bulk * it.qty;
 export const sizeOf = (it: Item): Size => defOf(it).size;
@@ -123,5 +148,5 @@ export const fitsSize = (it: Item, max: Size): boolean => sizeRank(sizeOf(it)) <
 /** Whether two stacks can be one (the same kind, quality and state). */
 export function stacksWith(a: Item, b: Item): boolean {
   const d = defOf(a);
-  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
+  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && !!a.small === !!b.small && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
 }

@@ -129,6 +129,27 @@ console.log('\nunderfoot');
   walk(puddly, 20);
   ok((puddly.player!.need(Needs).d.grime ?? 0) > g0, 'puddles splash and soil the wanderer');
   ok(puddly.hud.log.filter((l) => /puddle/.test(l.text)).length === 1, 'and are told once, not at every step');
+  // A puddle drunk from: a few mouthfuls, and then it is mud until more rain falls.
+  {
+    const th = session();
+    const sky = th.footing.wetNow.bind(th.footing);
+    let pool = 0.8;
+    th.footing.wetNow = () => ({ ...(sky() ?? { mud: 0.3, frozen: false, snowCm: 0, iceCm: 0 }), pool, mud: 0.3, frozen: false, snowCm: 0, iceCm: 0 });
+    (th as unknown as { skyNow: { pool: number } }).skyNow.pool = pool;
+    const near: [number, number][] = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (th.footing.wetTile(X + dx, Y + dy) === 'puddle') near.push([X + dx, Y + dy]);
+    const n = th.player!.need(Needs);
+    n.d.hydrated = 30;
+    n.d.hydrationL = 0.2;
+    const before = n.bars().thirst;
+    th.body.drinkHere();
+    const drunk = near.filter(([x, y]) => th.footing.wetTile(x, y) === 'mud_patch');
+    ok(near.length > 0 && n.bars().thirst > before && drunk.length === 1 && th.hud.log.some((l) => /drink from the puddle/.test(l.text)), `a thirsty wanderer drinks from a puddle (thirst ${before.toFixed(2)} to ${n.bars().thirst.toFixed(2)}), and it is mud after (${near.length} puddles about)`);
+    pool = 1;
+    const [px, py] = drunk[0] ?? [X, Y];
+    ok(th.footing.wetTile(px, py) === 'puddle', 'more rain fills it again');
+    th.dispose();
+  }
   const icy = session();
   icy.game.wetAt = () => 'puddle_ice';
   walk(icy, 200);

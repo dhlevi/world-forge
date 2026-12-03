@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { armsImage } from '../../app/heraldry';
 /**
  * What the wanderer knows of a realm's history or law, a faith, or a land's nature (screens/
  * lore.ts; worker/lore.ts), as the atlas tells it, but only as far as their knowledge reaches:
@@ -60,12 +61,13 @@ const known = computed(() => sections.value.filter((s) => s.need <= level).lengt
       <p v-else-if="ui.missing" class="dim">You know nothing more of {{ screen.of }} than its name.</p>
       <template v-for="s in sections" :key="s.title">
         <div class="label">{{ s.title }}</div>
-        <template v-if="s.need <= level">
+        <div v-if="s.need <= level" class="sec">
+          <img v-if="s.arms" class="arms" :src="armsImage(s.arms, 96, `lore:${screen.of}:${s.title}`)" :alt="`The arms of ${screen.of}`" />
           <p v-for="(p, i) in s.paras ?? []" :key="'p' + i">{{ p }}</p>
           <table v-if="s.rows"><tr v-for="(r, i) in s.chronicle ? chronicleRows(s) : s.rows" :key="'r' + i"><td class="name">{{ r[0] }}</td><td>{{ r[1] }}</td></tr></table>
           <p v-if="s.chronicle && (s.rows?.length ?? 0) > chronicleRows(s).length" class="locked">Of earlier years you know nothing yet.</p>
           <ul v-if="s.list"><li v-for="(x, i) in s.list" :key="'l' + i">{{ x }}</li></ul>
-        </template>
+        </div>
         <p v-else class="locked">You know too little of this yet (it needs {{ s.need }}; you have {{ Math.round(level) }}).</p>
       </template>
     </div>
@@ -73,10 +75,13 @@ const known = computed(() => sections.value.filter((s) => s.need <= level).lengt
 </template>
 
 <style scoped>
+.arms { float: right; width: 96px; margin: 0 0 8px 12px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
 .lore { width: min(760px, 92vw); max-height: 86vh; overflow: auto; }
 .title { font-size: 1.3em; color: var(--accent); }
 .body { display: flex; flex-direction: column; gap: 4px; }
 .body p { margin: 2px 0; }
+/* A section's own block, so that the arms float beside its text. */
+.sec { display: flow-root; }
 .body ul { margin: 0; padding-left: 18px; }
 .label { color: var(--dim); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 8px; }
 .locked { color: var(--dim); font-style: italic; }

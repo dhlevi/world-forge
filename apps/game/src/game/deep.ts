@@ -21,6 +21,9 @@ import { background } from '../app/errors';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import type { DeepAtlas, DeepPath, DeepPlace, DeepRealmInfo, DeepWayHit } from '../worker/protocol';
 import { Inventory } from '../actors/items/inventory';
+import { Needs } from '../actors/needs';
+import { ITEM } from '../actors/items/defs';
+import { makeItem } from '../actors/items/item';
 import { DC, chanceFor, check } from '../actors/checks';
 import { moneyWords } from './quests/words';
 import type { PlaySession } from './session';
@@ -243,6 +246,11 @@ export class Deep {
   placeName(v: string): string {
     const a = this.atlas;
     if (v.startsWith('c:')) return this.caves.get(v)?.name ?? 'a cave';
+    const wm = /^w(\d+):(\d+)$/.exec(v);
+    if (wm) {
+      const p = a?.paths[Number(wm[1])], w = p?.ways?.find((x) => x.k === Number(wm[2]));
+      return w ? `${w.name.replace(/^./, (c) => c.toUpperCase())} on ${p!.title.replace(/^A /, 'a ')}` : 'a stopping place';
+    }
     const i = Number(v.slice(1));
     if (v[0] === 'n') return a?.places[i]?.name ?? 'a cavern';
     return a?.mouths[i]?.name ?? 'a way up';
@@ -395,6 +403,65 @@ export class Deep {
     ];
   }
 
+  /** The way across in stretches of a few hours each (so that hunger, thirst and weariness are seen to on the way). */
+  private stretches(c: Crossing, by: CrossBy): void {
+    c.by = by;
+    const leg = this.legs[0];
+    if (leg?.cross !== c) return;
+    const km = by === 'walk' ? c.arc : c.chord, parts = Math.max(1, Math.ceil(this.crossHours(c, by) / CROSS_STRETCH_H));
+    const out: Leg[] = [];
+    for (let i = 1; i <= parts; i++) out.push({ km: km / parts, kind: by === 'walk' ? 'tunnel' : 'sea', cross: c, part: i, parts });
+    this.legs.splice(0, 1, ...out);
+  }
+
+  // ---- Caravans between the cities of the deep -----------------------------------------------------
+
+  /**
+   * A caravan from the city the party is in to the city it is bound for (both of realms that do not
+   * turn the wanderer away): when it leaves (every two days, at the sixth hour) and its fare. Null:
+   * none goes that way.
+   */
+  caravanOffer(): { to: string; fare: number; waitH: number } | null {
+    const at = this.at, a = this.atlas, pol = this.s.politics;
+    if (!at || !('v' in at) || at.v[0] !== 'n' || !this.dest || this.dest[0] !== 'n' || this.caravan || !a || !pol) return null;
+    const from = a.places[Number(at.v.slice(1))], to = a.places[Number(this.dest.slice(1))];
+    if (!from?.city || !to?.city || !this.legs.length) return null;
+    for (const p of [from, to]) {
+      const r = pol.realm(p.realmId);
+      if (r && pol.welcomeBy(r).welcome === 'hostile') return null;
+    }
+    const o = this.outlook();
+    if (!o) return null;
+    const h = (this.s.game.time / 3600) % 48, waitH = (h <= 6 ? 6 - h : 54 - h);
+    return { to: to.city.name, fare: Math.round(10 + o.km * 0.15), waitH };
+  }
+
+  /** The caravan the party travels with, bound for a city (null: on its own). */
+  caravan: { to: string } | null = null;
+
+  /** Joins the caravan to the city the party is bound for: pays, waits for it to leave, and goes. */
+  joinCaravan(): boolean {
+    const o = this.caravanOffer(), g = this.s.game;
+    if (!o || !this.s.player?.get(Inventory)?.pay(o.fare)) return false;
+    // The wait in the city: an hour at a time (the city's wells and food stalls are at hand).
+    for (let h = 0; h < o.waitH; h++) {
+      g.time += Math.min(1, o.waitH - h) * 3600;
+      g.updateHud();
+    }
+    this.caravan = { to: o.to };
+    g.say(`You pay ${moneyWords(o.fare)} to travel with a caravan to ${o.to}${o.waitH >= 1 ? `, and wait ${Math.round(o.waitH)} hours for it to leave` : ''}. Its guards keep watch, and its cooks feed all who travel with it.`);
+    this.start();
+    return true;
+  }
+
+  /** On a stretch with the caravan: fed and watered from its stores. */
+  private caravanFare(hours: number): void {
+    const n = this.s.player?.get(Needs);
+    if (!n) return;
+    n.drink(Math.min(n.room().litres, 0.25 * hours));
+    n.eat(220 * hours);
+  }
+
   /** Crosses by a way chosen at the landing (paying what it costs), and goes on. Returns whether it could. */
   crossWith(by: CrossBy): boolean {
     const c = this.crossing;
@@ -405,14 +472,7 @@ export class Deep {
     c.by = by;
     c.paid = o.cost;
     if (by === 'ferry') c.wait = this.ferryWait();
-    // The way across in stretches of a few hours each (so that hunger, thirst and weariness are seen to on the way).
-    const leg = this.legs[0];
-    if (leg?.cross === c) {
-      const km = by === 'walk' ? c.arc : c.chord, parts = Math.max(1, Math.ceil(this.crossHours(c, by) / CROSS_STRETCH_H));
-      const stretches: Leg[] = [];
-      for (let i = 1; i <= parts; i++) stretches.push({ km: km / parts, kind: by === 'walk' ? 'tunnel' : 'sea', cross: c, part: i, parts });
-      this.legs.splice(0, 1, ...stretches);
-    }
+    this.stretches(c, by);
     this.crossing = null;
     const g = this.s.game, folk = this.atlas?.places[c.node]?.sea?.people ?? 'deep folk';
     g.say(by === 'ferry' ? `You pay the ${folk} ferryman ${moneyWords(o.cost)}${c.wait! > 0.1 ? ` and wait ${c.wait! < 1 ? `${Math.round(c.wait! * 60)} minutes` : `${c.wait!.toFixed(1)} hours`} for the ferry to sail` : ''}.`
@@ -431,6 +491,9 @@ export class Deep {
    */
   plan(dest: string): boolean {
     const a = this.atlas, at = this.at;
+    // A waypoint of a tunnel ("w<tunnel>:<stop>"): to one end of its tunnel, then along it.
+    const wm = /^w(\d+):(\d+)$/.exec(dest);
+    if (wm) return this.planStop(Number(wm[1]), Number(wm[2]));
     this.stop();
     this.legs = [];
     this.dest = null;
@@ -509,6 +572,52 @@ export class Deep {
     return true;
   }
 
+  /**
+   * Plans the way to a tunnel's stopping place `k` (a waypoint): straight along the tunnel if the
+   * party is on it; else to whichever end of it is quicker, then along it to the stop. The tunnel
+   * must be known.
+   */
+  private planStop(ti: number, k: number): boolean {
+    const a = this.atlas, at = this.at, p = a?.paths[ti];
+    if (!a || !at || !p || !this.paths.has(ti) || k <= 0 || k >= p.parts) {
+      this.stop();
+      this.legs = [];
+      this.dest = null;
+      return false;
+    }
+    const part = p.km / p.parts, kind = this.kindOf(p), dest = `w${ti}:${k}`;
+    const along = (k0: number): Leg[] => {
+      const out: Leg[] = [], step = k > k0 ? 1 : -1;
+      for (let q = k0 + step; step > 0 ? q <= k : q >= k; q += step) out.push({ t: ti, k: q, km: part, kind });
+      return out;
+    };
+    let best: { legs: Leg[]; hours: number } | null = null;
+    if ('t' in at && at.t === ti) {
+      if (at.k === k) return false;
+      this.stop();
+      best = { legs: along(at.k), hours: 0 };
+    } else {
+      const [ea, eb] = this.ends(p);
+      for (const [end, k0] of [[ea, 0], [eb, p.parts]] as [string, number][]) {
+        if (end[0] !== 'n' || !this.plan(end)) continue;
+        const legs = [...this.legs];
+        // Come to a sunless sea by another shore: across it first (U5).
+        const came = legs.length ? legs[legs.length - 1].t ?? -1 : 'v' in at ? this.shore : -1;
+        if (this.isSea(end) && came !== ti) {
+          const x = this.crossingAt(Number(end.slice(1)), came, ti);
+          legs.push({ km: x.chord, kind: 'sea', cross: x });
+        }
+        legs.push(...along(k0));
+        const hours = legs.reduce((h, l) => h + (l.cross ? l.km / SEA_KMH.ferry : l.km * this.hoursPerKm(l.kind)), 0);
+        if (!best || hours < best.hours) best = { legs, hours };
+      }
+    }
+    this.legs = best?.legs ?? [];
+    this.dest = best ? dest : null;
+    this.onChange();
+    return !!best;
+  }
+
   /** The journey ahead: how far, how many hours, and when it ends (game time). */
   outlook(): { km: number; hours: number; arrives: number } | null {
     if (!this.legs.length) return null;
@@ -518,6 +627,52 @@ export class Deep {
       h += l.cross ? (l.cross.by ? this.stretchHours(l) : this.crossHours(l.cross, this.bestBy(l.cross))) : l.km * this.hoursPerKm(l.kind);
     }
     return { km, hours: h, arrives: this.s.game.time + h * 3600 };
+  }
+
+  /**
+   * Where the party has come to on the way (a waypoint of a tunnel: core gen/deep-ways.ts; a cavern
+   * with water; a city's wells): it drinks its fill and fills its waterskins when it needs to, and
+   * gathers edible fungus where there is some, and eats a little when hungry. Raiders' camps are met
+   * (meet), not used.
+   */
+  private provision(): void {
+    const at = this.at, a = this.atlas, g = this.s.game, pl = this.s.player;
+    const n = pl?.get(Needs), inv = pl?.get(Inventory);
+    if (!at || !a || !n || !inv) return;
+    let water = false, food = false, what = '', hermit = false;
+    if ('t' in at) {
+      const w = a.paths[at.t]?.ways?.find((x) => x.k === at.k);
+      if (!w || w.kind === 'camp') return;
+      ({ water, food } = w);
+      what = w.name;
+      hermit = w.kind === 'grotto';
+    } else if (at.v[0] === 'n') {
+      const p = a.places[Number(at.v.slice(1))];
+      if (!p) return;
+      water = !!p.city || /^(lake|sea|fungal|cavern|hall|chasm)$/.test(p.kind);
+      food = p.kind === 'fungal';
+      what = p.city ? `the wells of ${p.city.name}` : p.kind === 'lake' || p.kind === 'sea' ? `the water's edge in ${p.name}` : `a seep in ${p.name}`;
+    } else return;
+    const bars = n.bars(), skins = inv.d.items.filter((it) => it.def === 'waterskin' && (it.uses ?? 0) < (ITEM.get('waterskin')?.uses ?? 0));
+    const said: string[] = [];
+    if (water && (bars.thirst < 0.9 || skins.length)) {
+      const took = n.drink(n.room().litres);
+      for (const it of skins) it.uses = ITEM.get('waterskin')!.uses;
+      g.time += 600 + took * 60 + skins.length * 60;
+      said.push(`${took > 0.05 ? 'drink' : 'wet your lips'}${skins.length ? ` and fill ${skins.length === 1 ? 'your waterskin' : `${skins.length} waterskins`}` : ''}`);
+    }
+    if (food && bars.hunger < 0.75) {
+      const got = 2 + Math.floor(g.dice.random() * 3);
+      // A hermit shares dried fungus; elsewhere the edible caps are gathered.
+      const it = makeItem('mushrooms', { qty: got });
+      if (inv.stow(it)) g.ground.put(g.px, g.py, [it]);
+      if (bars.hunger < 0.5) n.eat(600);
+      g.time += 1800;
+      said.push(hermit ? `share the hermit's dried fungus (${got} handfuls to take with you)` : `gather ${got} handfuls of edible fungus${bars.hunger < 0.5 ? ', and eat some' : ''}`);
+    }
+    if (!said.length) return;
+    pl?.changed();
+    g.say(`At ${what} you ${said.join(', and ')}.`);
   }
 
   /** The quickest way across a sea the party can take now (for the outlook, before it is chosen). */
@@ -646,16 +801,27 @@ export class Deep {
     if (!pol || !this.atlas?.realms?.length) return false;
     const st = pol.strife(ti);
     const roll = g.dice.random();
-    if (st.strife === 'war' && roll < 0.06) {
-      g.say(`You pass where a skirmish was fought: the dead of ${st.by?.people ?? 'one side'} and ${st.against?.people ?? 'the other'} lie where they fell, stripped of their arms.`);
-      return false;
+    // A raiders' or slavers' camp at the stop come to (a waypoint): its band, more often than not.
+    const here = this.at && 't' in this.at ? this.at : null, a = this.atlas;
+    const camp = here ? a.paths[ti]?.ways?.find((x) => x.k === here.k && x.kind === 'camp') : undefined;
+    let side: DeepRealmInfo | undefined, what: 'patrol' | 'raiders' | 'war band';
+    if (camp && roll < 0.6) {
+      const p = a.paths[ti], ends = [a.places[p.a]?.realmId, p.b >= 0 ? a.places[p.b]?.realmId : undefined].map((r) => pol.realm(r)).filter((r): r is DeepRealmInfo => !!r);
+      side = ends.find((r) => /shadowelf|greydwarf/.test(r.template)) ?? ends[0] ?? a.realms.find((r) => /shadowelf|greydwarf/.test(r.template));
+      what = 'raiders';
+      if (side) g.say(`You come upon ${camp.name}: tents and a fire, and the ${side.people} about it see you.`);
+    } else {
+      if (st.strife === 'war' && roll < 0.06) {
+        g.say(`You pass where a skirmish was fought: the dead of ${st.by?.people ?? 'one side'} and ${st.against?.people ?? 'the other'} lie where they fell, stripped of their arms.`);
+        return false;
+      }
+      const chance = st.strife === 'war' ? 0.16 : st.strife === 'raids' ? 0.1 : st.strife === 'patrolled' ? 0.04 : 0;
+      if (roll >= 0.06 + chance) return false;
+      // At war, a war band of either side; raiders; or the realm's patrol.
+      side = st.strife === 'war' && st.against && g.dice.random() < 0.5 ? st.against : st.by;
+      what = st.strife === 'war' ? 'war band' : st.strife === 'raids' ? 'raiders' : 'patrol';
     }
-    const chance = st.strife === 'war' ? 0.16 : st.strife === 'raids' ? 0.1 : st.strife === 'patrolled' ? 0.04 : 0;
-    if (roll >= 0.06 + chance) return false;
-    // At war, a war band of either side; raiders; or the realm's patrol.
-    const side = st.strife === 'war' && st.against && g.dice.random() < 0.5 ? st.against : st.by;
     if (!side) return false;
-    const what = st.strife === 'war' ? 'war band' : st.strife === 'raids' ? 'raiders' : 'patrol';
     const w = pol.welcomeBy(side).welcome;
     const n = what === 'war band' ? 5 + Math.floor(g.dice.random() * 4) : 3 + Math.floor(g.dice.random() * 3);
     const hostile = what === 'raiders' || w === 'hostile';
@@ -767,6 +933,11 @@ export class Deep {
   }
 
   stop(): void {
+    // Stopping on the way: the caravan goes on without the party.
+    if (this.caravan && this.legs.length) {
+      this.s.game.say('You leave the caravan, and it goes on without you.');
+      this.caravan = null;
+    }
     this.running = false;
     this.crossing = null;
     this.choice = null;
@@ -795,6 +966,12 @@ export class Deep {
     if (!this.running) return;
     // At a sea's landing, the way across is chosen first (U5).
     const next = this.legs[0];
+    // With a caravan, it takes the ferry over (its fare paid in the caravan's).
+    if (next?.cross && !next.cross.by && this.caravan) {
+      next.cross.wait = 0;
+      next.cross.paid = 0;
+      this.stretches(next.cross, 'hire');
+    }
     if (next?.cross && !next.cross.by) {
       this.running = false;
       this.crossing = next.cross;
@@ -838,11 +1015,15 @@ export class Deep {
     }
     this.placeParty();
     // Along a tunnel: its patrols, raiders and war bands, and the dead of its skirmishes (U6).
-    if (leg.t !== undefined && this.meet(leg.t)) {
+    // (A caravan's guards see off what would trouble one alone.)
+    if (this.caravan) this.caravanFare(hours);
+    else if (leg.t !== undefined && this.meet(leg.t)) {
       g.updateHud();
       this.onChange();
       return;
     }
+    // At a waypoint, a cavern with water, or a city: water, and sometimes food.
+    if (!leg.cross) this.provision();
     for (const ev of deepEvents(leg.cross?.by === 'walk' ? 'tunnel' : leg.kind, () => g.dice.random())) {
       g.say(ev.text);
       if (ev.min) g.time += ev.min * 60;
@@ -856,7 +1037,18 @@ export class Deep {
       g.say(`You can go no further like this (${dire.label.toLowerCase()}: ${dire.word.toLowerCase()}); you stop.`);
       this.running = false;
     }
-    if (this.running && this.walked >= REST_AFTER_H && this.legs.length) {
+    // A caravan camps for the night, and goes on in the morning.
+    if (this.caravan && this.walked >= REST_AFTER_H && this.legs.length) {
+      for (let h = 0; h < 8; h++) {
+        g.activity = 'sleep';
+        g.time += 3600;
+        g.updateHud();
+      }
+      g.activity = 'travel';
+      this.walked = 0;
+      g.say('The caravan camps for the night by the way; you sleep among its wagons, and go on with it in the morning.');
+    }
+    if (this.running && this.walked >= REST_AFTER_H && this.legs.length && !this.caravan) {
       g.say(`You have been on your feet for ${Math.round(this.walked)} hours in the dark; you stop to rest.`);
       this.running = false;
     }
@@ -885,7 +1077,20 @@ export class Deep {
   /** At the journey's end: a cavern, a way up, a cave; set down there. */
   private arrive(): void {
     const at = this.at;
-    if (!at || !('v' in at)) return;
+    if (!at) return;
+    // At a waypoint chosen as the journey's end: set down there.
+    if ('t' in at) {
+      const w = this.atlas?.paths[at.t]?.ways?.find((x) => x.k === at.k);
+      if (w) {
+        this.s.game.say(`You come to ${w.name}.`);
+        this.setDown();
+      }
+      return;
+    }
+    if (this.caravan) {
+      this.s.game.say(`The caravan comes into ${this.caravan.to}, and you take your leave of it.`);
+      this.caravan = null;
+    }
     if (at.v[0] === 'n') this.cameTo(Number(at.v.slice(1)));
     this.setDown();
   }
@@ -1079,7 +1284,16 @@ export class Deep {
 
   /** Onto the travel map of the deep from where the party stands in it (T in a cavern or a tunnel). */
   open(): void {
-    background(this.load().then(() => {
+    background(this.load().then(async () => {
+      // Walked the hard way through the tunnels (on the local map): from where the party now stands.
+      const g = this.s.game, ask = this.s.world.deepWhere;
+      const here = ask && g.z !== null ? await ask(g.px, g.py, g.z) : null;
+      if (here) {
+        this.at = here;
+        this.shore = -1;
+        this.legs = [];
+        this.dest = null;
+      }
       if (this.at && 'v' in this.at && this.at.v[0] === 'n') this.cameTo(Number(this.at.v.slice(1)));
       this.s.toDeep();
     }), 'the deep');
@@ -1104,6 +1318,13 @@ export class Deep {
       }
     }
     for (const c of this.caves.values()) out.push({ v: c.key, name: c.name, note: 'a cave, up to the surface', km: km([c.lon, c.lat]) });
+    // The waypoints of the tunnels known (water, and sometimes food).
+    for (const ti of this.paths) {
+      const p = a.paths[ti];
+      for (const w of p?.ways ?? []) {
+        out.push({ v: `w${ti}:${w.k}`, name: w.name.replace(/^./, (c) => c.toUpperCase()), note: `on ${p.title.replace(/^A /, 'a ')}; ${w.food ? 'water and food' : 'water'}${w.kind === 'camp' ? '; beware' : ''}`, km: km(this.along(p, w.k / p.parts)) });
+      }
+    }
     return out.sort((x, y) => x.km - y.km);
   }
 

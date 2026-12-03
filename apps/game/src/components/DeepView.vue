@@ -2,7 +2,7 @@
 /**
  * The travel map of the deep (game/deep.ts; docs/design/underworld.md, U2): the caverns known and
  * the tunnels, deep roads and great shafts between them, drawn on the dark at three scales, with
- * the party and its route. Click a place (or choose it from the list, G) to plan the way there;
+ * the party and its route. Click a place or a waypoint (or choose it from the list, G) to plan the way there;
  * Space travels or stops; T sets the party down where it stands.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -72,9 +72,24 @@ const paths = computed(() => {
   return [...deep.paths].map((i) => ({ p: a.paths[i], i })).filter((x) => x.p).map(({ p, i }) => ({ p, i, d: p.pts.map((q, k) => `${k ? 'L' : 'M'}${project(q).map((v) => v.toFixed(1)).join(' ')}`).join(' ') }));
 });
 
+/** The waypoints of the tunnels known (water, food, a hermit, a camp), where they lie along them. */
+const WAY_COLOURS: Record<string, string> = { pool: '#5aa7d8', oasis: '#5bbf9a', mushroom: '#b98ad8', crystal: '#cfe8f0', grotto: '#d8b87a', lost: '#9b8f78', camp: '#d0503a' };
+const ways = computed(() => {
+  void tick.value;
+  const a = deep.atlas;
+  if (!a || level.value === 2) return [] as { key: string; x: number; y: number; kind: string; tip: string }[];
+  return [...deep.paths].flatMap((i) => {
+    const p = a.paths[i];
+    return (p?.ways ?? []).map((w) => {
+      const [x, y] = project(deep.along(p, w.k / p.parts));
+      return { key: `${i}:${w.k}`, x, y, kind: w.kind, tip: `${w.name.replace(/^./, (c) => c.toUpperCase())} on ${p.title.replace(/^A /, 'a ')}${w.water ? '; water' : ''}${w.food ? ', and food' : ''}${w.kind === 'camp' ? '; beware' : ''}` };
+    });
+  });
+});
+
 const mouths = computed(() => {
   void tick.value;
-  return deep.places().filter((x) => x.v[0] !== 'n').map((x) => {
+  return deep.places().filter((x) => x.v[0] === 'e' || x.v.startsWith('c:')).map((x) => {
     const ll = deep.placeLL(x.v)!;
     const [px, py] = project(ll);
     return { ...x, x: px, y: py };
@@ -92,7 +107,7 @@ const partyXY = computed(() => (party.value ? project(party.value) : null));
 const status = computed(() => {
   void tick.value;
   if (!deep.atlas) return 'The deep is being mapped...';
-  if (!deep.dest) return 'Choose where to go: click a place, or G for a list of places known.';
+  if (!deep.dest) return 'Choose where to go: click a place or a waypoint, or G for a list of places known.';
   const o = deep.outlook();
   if (!o) return `${deep.placeName(deep.dest)}: you are there.`;
   const day = Math.floor(o.arrives / 86400), today = Math.floor(deep.now() / 86400);
@@ -121,7 +136,7 @@ function go(): void {
 // Dragging pans the view.
 let drag: { x: number; y: number; c: LL } | null = null;
 function down(e: PointerEvent): void {
-  if ((e.target as Element).closest('.place, .mouth')) return;
+  if ((e.target as Element).closest('.place, .mouth, .way')) return;
   drag = { x: e.clientX, y: e.clientY, c: mid.value };
   (e.currentTarget as Element).setPointerCapture(e.pointerId);
 }
@@ -143,6 +158,13 @@ const goIndex = ref(0);
 const goEntries = computed(() => (tick.value, goOpen.value ? deep.places() : []));
 function capturing(): boolean {
   return goOpen.value || !!crossing.value || !!choice.value;
+}
+
+// A caravan to the city the party is bound for, from the city it is in.
+const caravan = computed(() => (tick.value, deep.caravanOffer()));
+function joinCaravan(): void {
+  if (!deep.joinCaravan()) deep.say('You cannot pay the caravan\'s fare.');
+  tick.value++;
 }
 
 // A choice put to the wanderer: a hostile gate, a band in the tunnels (U6).
@@ -217,6 +239,7 @@ defineExpose({ key: onKey, capturing });
           <title>{{ x.p.title }} ({{ distWords(x.p.km) }})</title>
         </path>
         <path v-if="route" :d="route" class="route" />
+        <rect v-for="w in ways" :key="w.key" :x="w.x - 3.5" :y="w.y - 3.5" width="7" height="7" class="way" :class="{ dest: deep.dest === `w${w.key}` }" :fill="WAY_COLOURS[w.kind] ?? '#ccc'" :transform="`rotate(45 ${w.x} ${w.y})`" @click="choose(`w${w.key}`)" @pointerenter="hover = w.tip" @pointerleave="hover = ''" />
         <g v-for="n in places" :key="n.id" class="place" :class="{ seen: n.visited, dest: deep.dest === `n${n.id}` }" @click="choose(`n${n.id}`)" @pointerenter="hover = words(n)" @pointerleave="hover = ''">
           <circle :cx="n.x" :cy="n.y" :r="n.rp" :fill="COLOURS[n.kind] ?? '#888'" />
           <rect v-if="n.city" :x="n.x - 3" :y="n.y - 3" width="6" height="6" class="city" />
@@ -237,6 +260,7 @@ defineExpose({ key: onKey, capturing });
         <span><i class="tunnel" /> tunnel</span>
         <span><i class="shaft" /> great shaft</span>
         <span><i class="lower" /> lower deep</span>
+        <span><b class="way-key" /> waypoint: water (and food)</span>
       </div>
     </div>
     <div v-if="goOpen" class="golist card" @click.self="goOpen = false">
@@ -302,6 +326,8 @@ defineExpose({ key: onKey, capturing });
         <div class="row">
           <button class="primary" :disabled="!deep.legs.length" @click="go">{{ deep.running ? 'Stop' : 'Travel' }} <kbd>Space</kbd></button>
           <button v-if="deep.dest" @click="deep.clear()">Clear <kbd>C</kbd></button>
+          <button v-if="caravan" :title="`A caravan to ${caravan.to}: fed and watered on the way, its guards keep off trouble`" @click="joinCaravan">With a caravan ({{ moneyWords(caravan.fare) }}{{ caravan.waitH >= 1 ? `, leaves in ${Math.round(caravan.waitH)} h` : '' }})</button>
+          <span v-if="deep.caravan" class="dim">With the caravan to {{ deep.caravan.to }}</span>
           <span class="sep" />
           <label class="field" title="How fast the journey is shown (the game's time is the same): [ and ]">Pace
             <select v-model.number="deep.pace" @change="tick++">
@@ -344,4 +370,8 @@ svg { display: block; }
 .legend i.tunnel { border-top: 2px dashed #77727f; }
 .legend i.shaft { border-top: 2px dotted #9a6ad0; }
 .legend i.lower { border-top: 2px dashed #4f8a9a; }
+.way { stroke: #08070b; stroke-width: 1; cursor: pointer; }
+.way:hover { stroke: #ecd57e; }
+.way.dest { stroke: #ecd57e; stroke-width: 2.5; }
+.legend .way-key { display: inline-block; width: 7px; height: 7px; margin: 0 10px 0 6px; background: #5aa7d8; transform: rotate(45deg); vertical-align: middle; }
 </style>

@@ -162,7 +162,7 @@ export class Fieldcraft {
     if (gd?.water || on === 'well' || on === 'fountain') {
       out.push({ id: 'drink', label: 'Drink, and fill your waterskins' });
       out.push({ id: 'wash', label: 'Wash' });
-    }
+    } else if (outdoors && g.wetAt(x, y) === 'puddle') out.push({ id: 'drink', label: 'Drink from the puddle', why: d > 1 ? 'Go to the puddle first.' : null });
     // Felling and stakes (game/woodcraft.ts), pits and fences (game/trapping.ts; stage 3).
     out.push(...s.climbing.actions(x, y), ...s.locks.actions(x, y), ...s.hidden.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
     return out;

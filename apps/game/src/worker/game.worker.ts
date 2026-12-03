@@ -33,6 +33,7 @@ import { deepAtlas, deepLanding, deepWayAt } from './deep';
 const DEEP_BAND = -60;
 import { forgetTies, placeTies } from './ties';
 import { HALLS, hallsImage, hallsSite } from './halls';
+import { siteArms } from './arms';
 import { deepTowns } from '@worldforge/core/towns/deep-towns';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
 
@@ -189,6 +190,9 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       post({ type: 'lore', id: m.id, doc: loreDoc(world, m.kind, m.of, m.near) });
     } else if (m.type === 'deepAtlas') {
       post({ type: 'deepAtlas', id: m.id, atlas: world ? deepAtlas(world) : null });
+    } else if (m.type === 'deepWhere') {
+      if (!local) throw new Error('No game started.');
+      post({ type: 'deepWhere', id: m.id, at: local.deepWhere(m.x, m.y, m.z) });
     } else if (m.type === 'deepWay') {
       if (!local) throw new Error('No game started.');
       post({ type: 'deepWay', id: m.id, way: deepWayAt(local, m.x, m.y, m.z) });
@@ -214,7 +218,9 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       // The hall view of a delve or a grey dwarf hold (U4).
       if (m.siteId.endsWith(HALLS)) {
         const h = findSite(local.towns, m.siteId.slice(0, -HALLS.length), m.lon, m.lat);
-        post({ type: 'site', id: m.id, site: h ? hallsSite(local, h) : null, gates: [] });
+        const hs = h ? hallsSite(local, h) : null;
+        const ha = h ? siteArms(world!, h) : null;
+        post({ type: 'site', id: m.id, site: hs ? { ...hs, ...(ha ? { arms: ha } : {}) } : null, gates: [] });
         return;
       }
       const s = findSite(local.towns, m.siteId, m.lon, m.lat);
@@ -224,7 +230,8 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       }
       const feats = planOf(local.towns, s);
       const ci = cultureOf(world!, s);
-      post({ type: 'site', id: m.id, site: { ...siteInfo(s, feats), culture: ci !== undefined ? CULTURES[ci]?.name : undefined, cultureIndex: ci, tongues: tonguesNear(world!, s, ci), boards: boardsOf(feats), account: townAccount(world!, s), walk: walkGridOf(s, feats), waysDown: waysDownOf(feats) }, gates: gatesOf(s, feats) });
+      const arms = siteArms(world!, s);
+      post({ type: 'site', id: m.id, site: { ...siteInfo(s, feats), ...(arms ? { arms } : {}), culture: ci !== undefined ? CULTURES[ci]?.name : undefined, cultureIndex: ci, tongues: tonguesNear(world!, s, ci), boards: boardsOf(feats), account: townAccount(world!, s), walk: walkGridOf(s, feats), waysDown: waysDownOf(feats) }, gates: gatesOf(s, feats) });
     } else if (m.type === 'ties') {
       if (!local || !world) throw new Error('No game started.');
       const placed = placeTies(world, local, m.ties);

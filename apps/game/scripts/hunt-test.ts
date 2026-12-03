@@ -302,5 +302,24 @@ console.log('\nwounds that kill');
   ok(deer.length >= 10 && soon >= deer.length * 0.15, `a red deer struck once by an arrow dies of it within the hour about one time in five (${soon} of ${deer.length})`);
 }
 
+console.log('beasts below the land');
+{
+  // The fauna holds the beasts of the wanderer's level (world/fauna.ts, lv): those are the ones shown and fought.
+  const s = session();
+  s.state.mode = 'local';
+  s.game.ambient = { light: 1, range: 30 };
+  s.fauna.pin({ id: 'u:test', species: 'barrow_wight', members: [{ x: X + 1, y: Y, z: null }], home: { x: X + 1, y: Y, r: 4 }, water: null }, s.game);
+  s.game.refresh();
+  const met = () => [[...s.game.animals()].length, s.game.animalAt(X + 1, Y) ? 1 : 0, s.fights.inReach().length, s.fights.shootable().length].join();
+  ok(met() === '1,1,1,1', `on the ground a beast beside the wanderer is drawn, looked at and in reach (${met()})`);
+  s.game.z = -8;
+  s.fauna.lv = -8;
+  ok(met() === '1,1,1,1', `and so is one on the wanderer's level below the land (${met()})`);
+  ok(s.game.onBumpAnimal(X + 1, Y, true) !== null, 'walking into it there meets it');
+  s.game.z = -9;
+  ok(met() === '0,0,0,0' && s.game.onBumpAnimal(X + 1, Y, true) === null, `the beasts of another level are not (${met()})`);
+  s.dispose();
+}
+
 console.log(failures ? `\n${failures} failed` : '\nall hunting tests passed');
 process.exit(failures ? 1 : 0);

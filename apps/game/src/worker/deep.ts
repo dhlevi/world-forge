@@ -7,6 +7,7 @@ import type { GeneratedWorld } from '@worldforge/core/gen/world';
 import { CHUNK, type LocalWorld } from '@worldforge/core/local/chunk';
 import { DEEP_LABEL } from '@worldforge/core/gen/underworld';
 import { tunnelParts, tunnelTitle } from '@worldforge/core/local/deep';
+import { waypoints } from '@worldforge/core/gen/deep-ways';
 import type { UnderPlan } from '@worldforge/core/local/under';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import type { DeepAtlas, DeepWayHit } from './protocol';
@@ -31,9 +32,13 @@ export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
         ...(n.ruin ? { ruin: { held: n.ruin.held, ...(n.ruin.people !== undefined ? { people: folkOf(n.ruin.people), band: n.ruin.band } : {}) } } : {}),
       };
     }),
-    paths: u.tunnels.map((t) => ({
+    paths: u.tunnels.map((t, ti) => ({
       a: t.a, b: t.b, ...(t.entrance !== undefined ? { entrance: t.entrance } : {}), tier: t.tier, road: t.road, km: Math.round(t.km * 10) / 10,
       title: tunnelTitle(u, t), parts: tunnelParts(t), pts: t.pts.map((p) => [p[0], p[1]] as [number, number]),
+      ...((): { ways?: { k: number; kind: string; name: string; water: boolean; food: boolean }[] } => {
+        const ws = waypoints(u, ti);
+        return ws.length ? { ways: ws.map((x) => ({ ...x })) } : {};
+      })(),
     })),
     mouths: u.entrances.map((e) => ({ kind: e.kind, lon: e.lon, lat: e.lat, node: e.node, name: e.en })),
     realms: (u.realms ?? []).map((r) => ({

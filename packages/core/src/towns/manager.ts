@@ -301,7 +301,7 @@ export class TownManager {
             id: l.id, tier: 'lair', kind: l.kind, name: l.name, ...(l.en && l.en !== l.name ? { en: l.en } : {}), seed: l.seed, tags: l.tags.join(','),
             ...(l.dir !== undefined ? { dir: l.dir } : {}), ...(l.deepTo ? { deepTo: l.deepTo, ...(l.deepNode !== undefined ? { deepNode: l.deepNode } : {}) } : {}),
             // Groves in a mushroom forest or a cursed wood have icons of their own.
-            ...(l.kind === 'glade' && l.tags.includes('mushrooms') ? { icon: 'lair-glade-fungal' } : l.kind === 'glade' && l.tags.includes('cursed') ? { icon: 'lair-glade-cursed' } : {}),
+            ...(l.kind === 'glade' && l.tags.includes('oasis') ? { icon: 'lair-glade-oasis' } : l.kind === 'glade' && l.tags.includes('mushrooms') ? { icon: 'lair-glade-fungal' } : l.kind === 'glade' && l.tags.includes('cursed') ? { icon: 'lair-glade-cursed' } : {}),
             // A druid circle's grove: its stones, and the circle's key.
             ...(l.order ? { order: l.order, icon: 'dun-circle' } : {}),
           },
@@ -1049,8 +1049,10 @@ export class TownManager {
         // Woods along rivers and in scrub and savanna hold the odd glade too.
         const woods = forest ? 0.75 : biome === Biome.Riparian || biome === Biome.Shrubland || biome === Biome.Savanna ? 0.2 : 0;
         let kind: 'cave' | 'glade';
+        // In the deserts, now and then an oasis: a spring-fed pool with its palms (a glade of the sands).
+        const oasis = (biome === Biome.HotDesert || biome === Biome.ColdDesert) && spv !== 3 && rr(31) < (biome === Biome.HotDesert ? 0.12 : 0.06);
         // Mushroom forests are full of glades; volcanic country of caves (lava tubes).
-        if (rr(3) < (spv === 4 ? 0.85 : woods)) kind = 'glade';
+        if (oasis || rr(3) < (spv === 4 ? 0.85 : woods)) kind = 'glade';
         else if (biome !== Biome.IceSheet && spv !== 3 && rr(4) < 0.15 + 0.7 * hilly + (spv === 1 || spv === 2 || spv === 7 || spv === 5 ? 0.35 : 0)) kind = 'cave';
         else continue;
         let blocked = false;
@@ -1088,6 +1090,8 @@ export class TownManager {
               deepNode = near.id;
             }
           }
+        } else if (oasis) {
+          tags.push('oasis', 'pond', ...(rr(10) < 0.4 ? ['camp'] : rr(10) < 0.6 ? ['ruins'] : []));
         } else {
           const river = this.sampler.riverBank(lon, lat, 3000);
           const options: [string, number][] = [

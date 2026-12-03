@@ -894,7 +894,7 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
     const t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
     return DMath.hypot2(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
   };
-  const dry = site.tags.includes('dry');
+  const dry = site.tags.includes('dry'), oasis = site.tags.includes('oasis');
   const grass = G(dry ? 'grass_dry' : 'grass_lush'), path = G('path'), shallow = G('water_shallow');
   // Ground: the clearings and paths, and the forest left as it is (its trees placed below).
   for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
@@ -912,7 +912,7 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
   };
   for (const t of m.trees) {
     const [x, y] = at(t.p);
-    if (x >= ox && y >= oy && x < ox + tw && y < oy + th && !edits.get(`${x},${y}`)) set(x, y, { object: O(t.shade < 0.25 ? 'tree_conifer' : 'tree_broadleaf') });
+    if (x >= ox && y >= oy && x < ox + tw && y < oy + th && !edits.get(`${x},${y}`)) set(x, y, { object: O(oasis ? 'tree_palm' : t.shade < 0.25 ? 'tree_conifer' : 'tree_broadleaf') });
   }
   for (const f of m.flowers) put(f.p, 'flowers', true);
   for (const r of m.rocks) if (r.length) put([r.reduce((a, q) => a + q[0], 0) / r.length, r.reduce((a, q) => a + q[1], 0) / r.length], 'boulder', true);

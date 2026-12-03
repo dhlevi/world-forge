@@ -7,7 +7,9 @@
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { Inventory } from '../actors/items/inventory';
-import { makeItem } from '../actors/items/item';
+import { makeItem, makeSmall } from '../actors/items/item';
+import { smallFolk } from '../actors/items/fit';
+import { templateFolk } from '@worldforge/core/names/bundles/index';
 import { ITEM, type Quality } from '../actors/items/defs';
 import type { PlacedPerson } from '../worker/protocol';
 
@@ -114,6 +116,8 @@ export function belongingsOf(p: PlacedPerson, seed: string): Inventory {
       if (inv.put(ring, { at: 'worn' })) inv.stow(ring);
     }
   }
+  // One of the small folk (halflings, deep gnomes): all of it made to their size.
+  if (smallFolk(templateFolk(CULTURES[p.culture]?.id ?? ''))) for (const it of inv.d.items) makeSmall(it);
   return inv;
 }
 
