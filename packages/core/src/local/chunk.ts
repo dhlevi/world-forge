@@ -35,7 +35,7 @@ import { dungeonSiteOf } from '../dungeons/core';
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 20;
+export const LOCAL_MAP_VERSION = 21;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;

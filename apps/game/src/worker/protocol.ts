@@ -463,6 +463,10 @@ export interface DeepPlace {
   /** Its realm's name, and what lurks there. */
   realm?: string;
   horror?: string;
+  /** A sunless sea (U5): its shore people (a plural), whether they run a ferry and hire out boats, and a boat at its landing. */
+  sea?: { people?: string; ferry?: boolean; hire?: boolean; boat?: boolean };
+  /** A fallen city (U5): who holds it (nobody, beasts, monsters, or a band of dwellers of a people). */
+  ruin?: { held: string; people?: string; band?: string };
 }
 
 /** A tunnel, deep road or great shaft of the deep. `b` -1: up to a way in from the surface (`entrance`). */

@@ -260,7 +260,7 @@ export function planDeepStop(u: Underworld, ti: number, k: number, at: [number, 
   // Its heading on the tiles (y runs south).
   const dx = dir[0], dy = -dir[1];
   const len = 70, half = t.road ? 2.4 : 1.9;
-  const ph = rnd() * 6.3, amp = t.road ? 0 : 3 + 3 * rnd();
+  const ph = rnd() * 6.3, amp = t.road || t.tier === 2 ? 0 : 3 + 3 * rnd();
   // The centre line: along the heading, swinging from side to side in a natural tunnel.
   // (Through the tile one is set down on.)
   const line: [number, number][] = [];
@@ -280,6 +280,8 @@ export function planDeepStop(u: Underworld, ti: number, k: number, at: [number, 
     const wid = half + (t.road ? 0 : 0.6 * DMath.sin(x * 0.37 + y * 0.29 + ph));
     if (best <= wid * wid) open[j * w + i] = 1;
   }
+  // On a great shaft (U5) the stair runs round its wall: on the open side, the drop into the shaft.
+  const shaft = t.tier === 2, drop = O('pit');
   for (let j = 1; j < w - 1; j++) for (let i = 1; i < w - 1; i++) {
     const q = j * w + i;
     if (open[q]) {
@@ -291,7 +293,8 @@ export function planDeepStop(u: Underworld, ti: number, k: number, at: [number, 
     for (let b = -1; b <= 1 && !near; b++) for (let a = -1; a <= 1 && !near; a++) if (open[(j + b) * w + i + a]) near = true;
     if (near) {
       ground[q] = floor;
-      object[q] = wall;
+      // The side of the way it lies on: left of the heading, the shaft's open middle.
+      object[q] = shaft && dx * (j - R) - dy * (i - R) > 0 ? drop : wall;
       area[q] = 0;
     }
   }

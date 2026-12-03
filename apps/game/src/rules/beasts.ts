@@ -124,6 +124,7 @@ export const BEASTS: Record<string, BeastFight> = {
   skeleton: { kg: 20, attack: 40, dodge: 15, hide: 3, blows: [B('blade', 'hacks at your {part} with a rusted blade', 'cut', 7, 1.6, 0.2), B('claws', 'rakes your {part} with bony fingers', 'cut', 3, 1.2, 0)], breaks: 0, fights: 'back', attacks: ['sight'] },
   wraith: { kg: 30, attack: 50, dodge: 45, hide: 0, blows: [B('touch', 'passes a cold hand through your {part}', 'frostbite', 5, 1.2, 0, { venom: 0.25 })], breaks: 0, fights: 'back', attacks: ['sight'] },
   giant_centipede: { kg: 6, attack: 45, dodge: 30, hide: 2, blows: [B('fangs', 'bites your {part}', 'bite', 3, 0.9, 0.1, { venom: 0.35, goes: LEGS })], breaks: 0.4, fights: 'back', attacks: ['sight'] },
+  deep_horror: { kg: 3000, attack: 65, dodge: 10, hide: 5, blows: [B('limbs', 'smashes your {part} with a limb like a tree', 'crush', 20, 2.2, 0.8), B('maw', 'closes a maw on your {part}', 'bite', 18, 1.8, 0.7, { goes: ['arms', 'legs', 'torso'] })], breaks: 0, fights: 'back', attacks: ['sight'] },
   cave_lizard: { kg: 500, attack: 30, dodge: 10, hide: 3, blows: [B('tail', 'lashes your {part} with its tail', 'crush', 12, 2.0, 0.5), B('jaws', 'bites your {part}', 'bite', 8, 1.5, 0.3)], breaks: 0.5, fights: 'cornered', attacks: ['pressed'] },
   rat: { kg: 0.3, attack: 25, dodge: 50, hide: 0, blows: [B('teeth', 'bites your {part}', 'bite', 0.8, 0.8, 0, { goes: ['hands', 'feet', 'legs'] })], breaks: 0.7, fights: 'cornered' },
 };

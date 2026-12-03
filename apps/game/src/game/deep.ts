@@ -19,7 +19,9 @@
  */
 import { background } from '../app/errors';
 import { TILE_M } from '@worldforge/core/local/chunk';
-import type { DeepAtlas, DeepPath, DeepWayHit } from '../worker/protocol';
+import type { DeepAtlas, DeepPath, DeepPlace, DeepWayHit } from '../worker/protocol';
+import { Inventory } from '../actors/items/inventory';
+import { moneyWords } from './quests/words';
 import type { PlaySession } from './session';
 
 export type LL = [number, number];
@@ -48,7 +50,45 @@ export interface DeepData {
   visited?: number[];
   /** Saved on the travel map of the deep (not set down). */
   onMap?: boolean;
+  /** At a sunless sea: the tunnel by whose shore the party stands (U5). */
+  shore?: number;
 }
+
+/** The ways across a sunless sea (docs/design/underworld.md, U5). */
+export type CrossBy = 'boat' | 'raft' | 'hire' | 'ferry' | 'walk';
+
+/** A crossing of a sunless sea: from the shore of one tunnel to that of another, how far across and round, and how (once chosen). */
+export interface Crossing {
+  node: number;
+  /** The tunnels whose shores it goes from and to (-1: the landing). */
+  from: number;
+  to: number;
+  /** Kilometres across the water, and round by the shore on foot. */
+  chord: number;
+  arc: number;
+  by?: CrossBy;
+  /** Hours waited for the ferry, and copper paid. */
+  wait?: number;
+  paid?: number;
+}
+
+/** A way across, as offered at the landing: what it is, how long, what it costs, and whether it can be taken (and why not). */
+export interface CrossOption {
+  by: CrossBy;
+  label: string;
+  hours: number;
+  cost: number;
+  ok: boolean;
+  why?: string;
+}
+
+/** Kilometres an hour across a sunless sea by each way (the wait for a ferry, and building a raft, apart). */
+// (Boatmen and ferry crews row in shifts, day and night.)
+export const SEA_KMH: Record<Exclude<CrossBy, 'walk'>, number> = { boat: 3.5, raft: 2.5, hire: 8, ferry: 7 };
+/** Hours to lash a raft of drift fungus; the ferry's hours apart; and the fares (copper). */
+const RAFT_H = 5, FERRY_EVERY_H = 6, FERRY_FARE = 5, HIRE_BASE = 20, HIRE_PER_KM = 0.5;
+/** Hours (at most) of a stretch of a crossing. */
+const CROSS_STRETCH_H = 3;
 
 /** One stretch of a journey: along a tunnel from one stopping place to the next (or a cave's way, whole). */
 interface Leg {
@@ -58,7 +98,11 @@ interface Leg {
   /** A cave's way: the place it ends at. */
   v?: string;
   km: number;
-  kind: 'road' | 'tunnel' | 'shaft';
+  kind: 'road' | 'tunnel' | 'shaft' | 'sea';
+  /** Across a sunless sea (U5): how, once chosen at its landing; and which of its stretches (`part` of `parts`). */
+  cross?: Crossing;
+  part?: number;
+  parts?: number;
 }
 
 /** Kilometres an hour on a deep road, in a natural tunnel, down (or up) a great shaft. */
@@ -87,6 +131,12 @@ export function deepEvents(kind: Leg['kind'], roll: () => number): DeepEvent[] {
     if (r < 0.055) return [{ text: 'A stretch of the road has fallen in; you climb over the rubble.', min: 30 }];
     return [];
   }
+  if (kind === 'sea') {
+    if (r < 0.04) return [{ text: 'Something vast moves under the water; the swell of its passing lifts you, and sets you down, and it is gone.' }];
+    if (r < 0.08) return [{ text: 'A cold mist lies on the sunless sea; for an hour you steer by the sound of water on a far shore.', min: 40 }];
+    if (r < 0.1) return [{ text: 'Pale lights drift below the surface, keeping pace with you for a while, then sinking away.' }];
+    return [];
+  }
   if (kind === 'shaft') {
     if (r < 0.03) return [{ text: 'Warm air breathes up the shaft, then down, slow as something sleeping far below.' }];
     if (r < 0.05) return [{ text: 'Steps of the great stair have crumbled away; you edge round the gap along the wall.', min: 40 }];
@@ -108,6 +158,12 @@ export class Deep {
   readonly paths = new Set<number>();
   /** Caverns come to. */
   readonly visited = new Set<number>();
+  /** At a sunless sea: the tunnel by whose shore the party stands (-1: its landing). */
+  shore = -1;
+  /** A crossing waiting at a landing for the party to choose how (U5). */
+  crossing: Crossing | null = null;
+  /** Out on a sunless sea in a boat, part of the way across (no setting down until ashore). */
+  afloat = false;
   readonly caves = new Map<string, CaveWay>();
   /** The journey: where to, the stretches ahead, and whether under way. */
   dest: string | null = null;
@@ -254,7 +310,104 @@ export class Deep {
   private hoursPerKm(kind: Leg['kind']): number {
     const g = this.s.game;
     const blind = g.carriedLight() <= 0 && g.darkSight() <= 0;
-    return (1 / DEEP_KMH[kind]) * (blind ? 2 : 1) * g.loadSlow();
+    return (1 / DEEP_KMH[kind === 'sea' ? 'tunnel' : kind]) * (blind ? 2 : 1) * g.loadSlow();
+  }
+
+  // ---- The sunless seas (U5) ----------------------------------------------------------------------
+
+  /** Whether a place is a sunless sea. */
+  private isSea(v: string): boolean {
+    return v[0] === 'n' && this.atlas?.places[Number(v.slice(1))]?.kind === 'sea';
+  }
+
+  /** The heading (radians, east 0, north up) a tunnel leaves a cavern by. */
+  private heading(ti: number, node: number): number {
+    const p = this.atlas?.paths[ti];
+    if (!p) return 0;
+    const pts = p.pts, atA = p.a === node, n = pts.length;
+    const q0 = atA ? pts[0] : pts[n - 1], q1 = atA ? pts[Math.min(2, n - 1)] : pts[Math.max(0, n - 3)];
+    return Math.atan2(q1[1] - q0[1], (q1[0] - q0[0]) * Math.cos((q0[1] * Math.PI) / 180));
+  }
+
+  /** A crossing of a sea from one tunnel's shore to another's: across the water as the chord, round the shore as the arc (winding). */
+  crossingAt(node: number, from: number, to: number): Crossing {
+    const r = this.atlas?.places[node]?.r ?? 100;
+    let th = from >= 0 ? Math.abs(this.heading(from, node) - this.heading(to, node)) : Math.PI / 2;
+    if (th > Math.PI) th = 2 * Math.PI - th;
+    const chord = Math.max(0.3 * r, 2 * r * Math.sin(th / 2)), arc = Math.max(0.5 * r, r * th) * 1.25;
+    return { node, from, to, chord: Math.round(chord * 10) / 10, arc: Math.round(arc * 10) / 10 };
+  }
+
+  /** Hours a stretch of a crossing takes (the ferry's wait, or building the raft, in the first). */
+  private stretchHours(l: Leg): number {
+    const c = l.cross!, by = c.by!, n = l.parts ?? 1;
+    if (by === 'walk') return this.crossHours(c, by) / n;
+    const ride = c.chord / SEA_KMH[by] / n;
+    return ride + (l.part === 1 ? (by === 'raft' ? RAFT_H : by === 'ferry' ? c.wait ?? 0 : 0) : 0);
+  }
+
+  /** Hours a crossing takes by a way (the ferry's wait, and building a raft, counted). */
+  crossHours(c: Crossing, by: CrossBy): number {
+    if (by === 'walk') return c.arc * this.hoursPerKm('tunnel');
+    const ride = c.chord / SEA_KMH[by];
+    if (by === 'raft') return RAFT_H + ride;
+    if (by === 'ferry') return (c.wait ?? this.ferryWait()) + ride;
+    return ride;
+  }
+
+  /** Hours until the next ferry sails (every six hours, from midnight). */
+  private ferryWait(): number {
+    const h = (this.s.game.time % 86400) / 3600;
+    return Math.ceil(h / FERRY_EVERY_H - 1e-9) * FERRY_EVERY_H - h;
+  }
+
+  /** The copper the party carries. */
+  private copper(): number {
+    return this.s.player?.get(Inventory)?.d.copper ?? 0;
+  }
+
+  /** The ways across a sea, as offered at its landing. */
+  crossOptions(c: Crossing): CrossOption[] {
+    const sea = this.atlas?.places[c.node]?.sea ?? {}, folk = sea.people ?? 'deep folk', have = this.copper();
+    const hire = Math.round(HIRE_BASE + c.chord * HIRE_PER_KM);
+    const opt = (by: CrossBy, label: string, cost: number, ok: boolean, why?: string): CrossOption => ({ by, label, hours: this.crossHours(c, by), cost, ok: ok && have >= cost, ...(!ok ? { why } : have < cost ? { why: `you have ${moneyWords(have)}` } : {}) });
+    return [
+      opt('ferry', `Take the ferry of the ${folk}`, FERRY_FARE, !!sea.ferry, 'no ferry sails from here'),
+      opt('hire', `Hire a boat and a boatman of the ${folk}`, hire, !!sea.hire, 'no boatmen here'),
+      opt('boat', 'Take the boat left at the landing, and row yourself across', 0, !!sea.boat, 'no boat is here'),
+      opt('raft', 'Lash a raft of drift fungus, and paddle across', 0, true),
+      opt('walk', 'Walk the long way round by the shore', 0, true),
+    ];
+  }
+
+  /** Crosses by a way chosen at the landing (paying what it costs), and goes on. Returns whether it could. */
+  crossWith(by: CrossBy): boolean {
+    const c = this.crossing;
+    if (!c) return false;
+    const o = this.crossOptions(c).find((q) => q.by === by);
+    if (!o?.ok) return false;
+    if (o.cost > 0 && !this.s.player?.get(Inventory)?.pay(o.cost)) return false;
+    c.by = by;
+    c.paid = o.cost;
+    if (by === 'ferry') c.wait = this.ferryWait();
+    // The way across in stretches of a few hours each (so that hunger, thirst and weariness are seen to on the way).
+    const leg = this.legs[0];
+    if (leg?.cross === c) {
+      const km = by === 'walk' ? c.arc : c.chord, parts = Math.max(1, Math.ceil(this.crossHours(c, by) / CROSS_STRETCH_H));
+      const stretches: Leg[] = [];
+      for (let i = 1; i <= parts; i++) stretches.push({ km: km / parts, kind: by === 'walk' ? 'tunnel' : 'sea', cross: c, part: i, parts });
+      this.legs.splice(0, 1, ...stretches);
+    }
+    this.crossing = null;
+    const g = this.s.game, folk = this.atlas?.places[c.node]?.sea?.people ?? 'deep folk';
+    g.say(by === 'ferry' ? `You pay the ${folk} ferryman ${moneyWords(o.cost)}${c.wait! > 0.1 ? ` and wait ${c.wait! < 1 ? `${Math.round(c.wait! * 60)} minutes` : `${c.wait!.toFixed(1)} hours`} for the ferry to sail` : ''}.`
+      : by === 'hire' ? `You hire a boat of the ${folk} for ${moneyWords(o.cost)}; the boatman pushes off without a word.`
+        : by === 'boat' ? 'You drag the old boat down to the water, and row out into the dark.'
+          : by === 'raft' ? 'You gather drift fungus along the shore and lash it into a raft; it takes hours, and floats, just.'
+            : 'You set off round the shore of the sunless sea, the water always on one hand.');
+    this.onChange();
+    this.start();
+    return true;
   }
 
   /**
@@ -299,7 +452,10 @@ export class Deep {
       // Only through caverns: a way up leads out of the deep.
       if (v !== ('v' in at ? at.v : '') && v[0] !== 'n') continue;
       for (const e of this.edgesOf(v)) {
-        const nd = d + e.km * this.hoursPerKm(e.kind);
+        // Through a sunless sea: about the time to cross it (U5), unless leaving by the shore one stands on.
+        const startShore = 'v' in at && v === at.v && e.t === this.shore;
+        const sea = this.isSea(v) && e.t !== undefined && !startShore ? (a.places[Number(v.slice(1))]?.r ?? 100) / SEA_KMH.ferry : 0;
+        const nd = d + e.km * this.hoursPerKm(e.kind) + sea;
         if (nd < (dist.get(e.to) ?? Infinity)) {
           dist.set(e.to, nd);
           prev.set(e.to, { from: v, ...(e.t !== undefined ? { t: e.t, fromA: e.fromA } : {}) });
@@ -312,7 +468,15 @@ export class Deep {
     const chain: { to: string; t?: number; fromA?: boolean; from: string }[] = [];
     for (let v = dest; prev.has(v); v = prev.get(v)!.from) chain.unshift({ to: v, ...prev.get(v)! });
     const legs: Leg[] = [];
+    // The tunnel the party came to each place by (at a sea: whose shore it is on).
+    let came = 'v' in at ? this.shore : -1;
     for (const c of chain) {
+      // Leaving a sunless sea by another shore than the one come to: across it first (U5).
+      if (c.t !== undefined && c.from !== START && this.isSea(c.from) && came !== c.t) {
+        const x = this.crossingAt(Number(c.from.slice(1)), came, c.t);
+        legs.push({ km: x.chord, kind: 'sea', cross: x });
+      }
+      came = c.t ?? -1;
       if (c.t === undefined) {
         // A cave's way: the long stair down to the cavern it names.
         legs.push({ v: c.to, km: CAVE_WAY_KM, kind: 'tunnel' });
@@ -336,9 +500,16 @@ export class Deep {
     let km = 0, h = 0;
     for (const l of this.legs) {
       km += l.km;
-      h += l.km * this.hoursPerKm(l.kind);
+      h += l.cross ? (l.cross.by ? this.stretchHours(l) : this.crossHours(l.cross, this.bestBy(l.cross))) : l.km * this.hoursPerKm(l.kind);
     }
     return { km, hours: h, arrives: this.s.game.time + h * 3600 };
+  }
+
+  /** The quickest way across a sea the party can take now (for the outlook, before it is chosen). */
+  private bestBy(c: Crossing): CrossBy {
+    let best: CrossOption | null = null;
+    for (const o of this.crossOptions(c)) if (o.ok && (!best || o.hours < best.hours)) best = o;
+    return best?.by ?? 'walk';
   }
 
   /** The route ahead as points (lon/lat), from the party. */
@@ -353,6 +524,9 @@ export class Deep {
         out.push(this.along(p, l.k! / p.parts));
       } else if (l.v) {
         const ll = this.placeLL(l.v);
+        if (ll) out.push(ll);
+      } else if (l.cross) {
+        const ll = this.placeLL(`n${l.cross.node}`);
         if (ll) out.push(ll);
       }
     }
@@ -373,6 +547,7 @@ export class Deep {
 
   stop(): void {
     this.running = false;
+    this.crossing = null;
     if (this.timer) clearTimeout(this.timer);
     this.timer = 0;
     this.onChange();
@@ -396,6 +571,16 @@ export class Deep {
   /** Walks the next stretch. */
   step(): void {
     if (!this.running) return;
+    // At a sea's landing, the way across is chosen first (U5).
+    const next = this.legs[0];
+    if (next?.cross && !next.cross.by) {
+      this.running = false;
+      this.crossing = next.cross;
+      const n = this.atlas?.places[next.cross.node];
+      this.say(`You come down to the shore of ${n?.name ?? 'the sunless sea'}. The water lies between you and the way on: choose how to cross.`);
+      this.onChange();
+      return;
+    }
     const leg = this.legs.shift();
     if (!leg) {
       this.running = false;
@@ -403,19 +588,34 @@ export class Deep {
       return;
     }
     const g = this.s.game, a = this.atlas!;
-    const hours = leg.km * this.hoursPerKm(leg.kind);
+    const hours = leg.cross ? this.stretchHours(leg) : leg.km * this.hoursPerKm(leg.kind);
     g.time += hours * 3600;
     g.activity = 'travel';
-    this.walked += hours;
-    // Where the stretch ends: a tunnel's stop, or a place (its end).
-    if (leg.t !== undefined) {
+    // Rowed or ferried, the party rests its legs.
+    if (!leg.cross || leg.cross.by === 'walk') this.walked += hours;
+    // Where the stretch ends: a tunnel's stop, or a place (its end); across a sea, its far shore.
+    if (leg.cross) {
+      this.at = { v: `n${leg.cross.node}` };
+      const last = (leg.part ?? 1) >= (leg.parts ?? 1);
+      this.afloat = !last && leg.cross.by !== 'walk';
+      if (last) {
+        this.shore = leg.cross.to;
+        g.say(leg.cross.by === 'walk' ? 'At last you come round the shore to where the way on leaves the sea.' : 'You come ashore on the far side, where the way on leaves the sea.');
+      }
+    } else if (leg.t !== undefined) {
       const p = a.paths[leg.t];
       this.paths.add(leg.t);
-      if (leg.k! <= 0 || leg.k! >= p.parts) this.at = { v: this.ends(p)[leg.k! <= 0 ? 0 : 1] };
-      else this.at = { t: leg.t, k: leg.k! };
-    } else if (leg.v) this.at = { v: leg.v };
+      if (leg.k! <= 0 || leg.k! >= p.parts) {
+        this.at = { v: this.ends(p)[leg.k! <= 0 ? 0 : 1] };
+        // At a sea, the party stands on the shore of the tunnel it came by.
+        this.shore = leg.t;
+      } else this.at = { t: leg.t, k: leg.k! };
+    } else if (leg.v) {
+      this.at = { v: leg.v };
+      this.shore = -1;
+    }
     this.placeParty();
-    for (const ev of deepEvents(leg.kind, () => g.dice.random())) {
+    for (const ev of deepEvents(leg.cross?.by === 'walk' ? 'tunnel' : leg.kind, () => g.dice.random())) {
       g.say(ev.text);
       if (ev.min) g.time += ev.min * 60;
       if (ev.stop) this.running = false;
@@ -478,7 +678,7 @@ export class Deep {
     const n = a.places[node];
     if (first && n) {
       const city = n.city ? ` Here stands ${n.city.name}, a ${n.city.kind} of the ${n.city.people}${n.realm ? `, of ${n.realm}` : ''}.` : '';
-      this.s.game.say(`You come into ${n.name}, ${article(n.label.toLowerCase())} of the ${n.tier ? 'lower' : 'upper'} deep.${city}${n.horror ? ' The deep folk will not come here: they say a horror lairs in this place.' : ''}`);
+      this.s.game.say(`You come into ${n.name}, ${article(n.label.toLowerCase())} of the ${n.tier ? 'lower' : 'upper'} deep.${city}${n.horror ? ' The deep folk will not come here: they say a horror lairs in this place.' : ''}${seaWords(n.sea)}${ruinWords(n.ruin)}`);
     }
   }
 
@@ -489,6 +689,10 @@ export class Deep {
   setDown(): void {
     const at = this.at, s = this.s;
     if (!at) return;
+    if (this.afloat) {
+      this.say('You are out on the sunless sea; there is nowhere to set down until you come ashore.');
+      return;
+    }
     this.stop();
     let place: string;
     if ('v' in at) {
@@ -614,11 +818,13 @@ export class Deep {
   }
 
   export(): DeepData {
-    return { at: this.at, known: [...this.known], paths: [...this.paths], caves: [...this.caves.values()], visited: [...this.visited] };
+    return { at: this.at, known: [...this.known], paths: [...this.paths], caves: [...this.caves.values()], visited: [...this.visited], ...(this.shore >= 0 ? { shore: this.shore } : {}) };
   }
 
   import(d: DeepData | undefined): void {
     this.at = d?.at ?? null;
+    this.shore = d?.shore ?? -1;
+    this.crossing = null;
     this.known.clear();
     this.paths.clear();
     this.visited.clear();
@@ -628,6 +834,22 @@ export class Deep {
     for (const n of d?.visited ?? []) this.visited.add(n);
     for (const c of d?.caves ?? []) this.caves.set(c.key, c);
   }
+}
+
+/** What a traveller learns of a sunless sea's ways across on coming to it. */
+function seaWords(sea: DeepPlace['sea']): string {
+  if (!sea) return '';
+  const ways = [sea.ferry ? `a ferry of the ${sea.people} sails from its landing` : '', sea.hire ? `boatmen of the ${sea.people} hire out their boats` : '', sea.boat ? 'a boat lies drawn up at its landing' : ''].filter(Boolean);
+  return ways.length ? ` ${ways.join('; ').replace(/^./, (c) => c.toUpperCase())}.` : ' No boat is to be had here: a raft, or the long way round the shore.';
+}
+
+/** What a traveller sees of who holds a fallen city on coming to it. */
+function ruinWords(ruin: DeepPlace['ruin']): string {
+  if (!ruin) return '';
+  if (ruin.held === 'empty') return ' Nothing stirs in its streets.';
+  if (ruin.held === 'beasts') return ' Beasts have made their dens in its houses.';
+  if (ruin.held === 'monsters') return ' Things that are not beasts walk its streets.';
+  return ruin.band === 'survivors' ? ` Smoke rises from one hall: a band of ${ruin.people} still lives among the ruins.` : ` Fires burn in its ruins: ${ruin.people} scavengers pick it clean.`;
 }
 
 const article = (w: string) => `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}`;

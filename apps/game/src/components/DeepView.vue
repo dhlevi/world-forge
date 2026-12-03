@@ -6,7 +6,8 @@
  * Space travels or stops; T sets the party down where it stands.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { DEEP_PACE, type Deep, type LL } from '../game/deep';
+import { DEEP_PACE, type CrossBy, type Deep, type LL } from '../game/deep';
+import { moneyWords } from '../game/quests/words';
 import { clockWords, distWords, moveIn } from '../game/travel-ui';
 import type { DeepPath, DeepPlace } from '../worker/protocol';
 
@@ -141,11 +142,30 @@ const goOpen = ref(false);
 const goIndex = ref(0);
 const goEntries = computed(() => (tick.value, goOpen.value ? deep.places() : []));
 function capturing(): boolean {
-  return goOpen.value;
+  return goOpen.value || !!crossing.value;
+}
+
+// At a sunless sea's landing: how to cross (U5).
+const crossing = computed(() => (tick.value, deep.crossing));
+const crossOptions = computed(() => (crossing.value ? deep.crossOptions(crossing.value) : []));
+const crossName = computed(() => (crossing.value ? deep.placeName(`n${crossing.value.node}`) : ''));
+const hoursWords = (h: number) => (h < 1 ? `${Math.round(h * 60)} min` : `${h.toFixed(1)} h`);
+function cross(by: CrossBy): void {
+  if (!deep.crossWith(by)) deep.say('You cannot cross that way.');
+  tick.value++;
 }
 
 function onKey(e: KeyboardEvent): void {
   const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+  if (crossing.value) {
+    const d = /^Digit([1-9])$/.exec(e.code);
+    if (e.code === 'Escape') {
+      deep.crossing = null;
+      tick.value++;
+    } else if (d && crossOptions.value[Number(d[1]) - 1]) cross(crossOptions.value[Number(d[1]) - 1].by);
+    e.preventDefault();
+    return;
+  }
   if (goOpen.value) {
     if (e.code === 'Escape') goOpen.value = false;
     else if (e.code === 'ArrowDown' || e.code === 'ArrowUp') goIndex.value = moveIn(goEntries.value.length, goIndex.value, e.code === 'ArrowDown' ? 1 : -1);
@@ -222,6 +242,23 @@ defineExpose({ key: onKey, capturing });
         </button>
       </div>
       <p class="dim keys">Arrows to choose, Enter to go there, Esc to close.</p>
+    </div>
+    <div v-if="crossing" class="golist card">
+      <header class="row">
+        <b>Across {{ crossName }}</b>
+        <span class="grow" />
+        <button @click="deep.crossing = null; tick++">Wait <kbd>Esc</kbd></button>
+      </header>
+      <p class="dim">{{ distWords(crossing.chord) }} across the water; {{ distWords(crossing.arc) }} round by the shore.</p>
+      <div class="entries">
+        <button v-for="(o, i) in crossOptions" :key="o.by" :disabled="!o.ok" @click="cross(o.by)">
+          <span class="nm"><kbd>{{ i + 1 }}</kbd> {{ o.label }}</span>
+          <span class="dim">{{ o.why ?? (o.cost ? moneyWords(o.cost) : 'no cost') }}</span>
+          <span class="grow" />
+          <span class="dim">{{ hoursWords(o.hours) }}</span>
+        </button>
+      </div>
+      <p class="dim keys">1 to 5 to choose; Esc to wait here (Space asks again).</p>
     </div>
     <div class="travel-dock">
       <slot />

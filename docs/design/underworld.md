@@ -34,6 +34,16 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
 - **Also in this round:** the deep peoples in character creation (C2), the lower deep, and the deep
   realms' politics in play.
 
+## Decided for the lower deep (2 December 2026)
+
+- **Crossing a sunless sea:** every way across. The wanderer may take a boat or raft and steer it
+  across, hire a boat and its boatman at a landing, find and ride a ferry run by one of the deep
+  peoples, or walk the long way round by the tunnels.
+- **Fallen cities:** some empty and abandoned, ruins to explore; others held by monsters, beasts or
+  dwellers of the deep (survivors, scavengers, squatters).
+- **The horrors:** they keep to their lairs unless disturbed. One lured or driven out too far turns
+  back and returns to its lair.
+
 ## Stages (proposed)
 
 | Stage | What | Size |
@@ -159,4 +169,41 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
   It opens with V below the land in a delve or a hold, and on arriving at a hold by the travel map
   of the deep; leaving by its gate (or a deep city's) goes to that gate on the local map.
 - **The local map's version** is now 20 (the delves' halls are laid out anew).
+
+## U5: The lower deep (built 2 December 2026)
+
+- **The great shafts down** (core `gen/underworld.ts`): every part of the lower deep is now reached
+  from the upper. A part with no shaft within 900 km of the upper deep gets one from its cavern
+  nearest it, however long. A shaft's stopping places (core `local/deep.ts`) are a stair cut
+  straight along the shaft's wall, with the drop into the shaft on its open side.
+- **Who holds the fallen cities** (core `gen/deep-peoples.ts`, `ruin`): a fallen city with no city
+  of the living in it is empty (three in ten), the den of beasts (giant spiders, centipedes, cave
+  lizards, rats), haunted by monsters (a troll, ghouls, the restless dead, a wraith), or held by a
+  band of a people of the deep (the people of the nearest city by the tunnels). The key of its
+  cavern (core `lairs/deep.ts`) puts them in its streets, temple and palace; a band lives in its own
+  hall in the ruins.
+  - **Survivors** keep to themselves; **scavengers** rob those who come among them, as the
+    robbers of the land do (game `worker/ruins.ts`).
+- **The horrors** (core `local/fauna.ts`, `deep_horror`): each horror of an abyss or a burning rift
+  is a monster in its lair, huge, warded against steel, mending its wounds unless burned. It is set
+  only by its cavern's key, never met wandering.
+  - **It keeps to its lair:** it notices and comes at the wanderer only within a few tiles of its
+    lair. If drawn more than twenty tiles past its lair's bounds, it gives up the fight and goes
+    back (game `world/fauna.ts`).
+- **The sunless seas** (core `gen/deep-peoples.ts`, `sea`): a people living on a sea's shores (a
+  city on it, or one tunnel from it) hires out boats there and, at most seas, runs a ferry; half
+  the seas have an old boat drawn up at the landing. Its landing's key tells which.
+- **Crossing a sea** (game `game/deep.ts`): a journey that leaves a sea by another shore than the
+  one come to stops at the landing, and the wanderer chooses how to cross:
+  - **The ferry:** 5 copper; it sails every six hours (a wait), at 7 km an hour.
+  - **A hired boat and boatman:** 2 silver and half a copper a kilometre, at 8 km an hour.
+  - **The old boat at the landing:** rowed by the party, at 3.5 km an hour.
+  - **A raft:** five hours to lash together from drift fungus, then 2.5 km an hour.
+  - **The long way round:** on foot by the shore, a winding arc, at the pace of a natural tunnel.
+  The way across is the chord between the two tunnels' shores, the way round the arc between them.
+  Rowed or ferried, the party rests its legs.
+- **Coming to them:** the first sight of a sea tells its ways across; of a fallen city, who holds it.
+- **Known limits:** the deep peoples on the boats and ferries are not yet placed as people on the
+  local map (they are met only on the travel map of the deep); the horrors have no pictures of their
+  own yet (the game draws a placeholder in their colours); the local map version is now 21.
 

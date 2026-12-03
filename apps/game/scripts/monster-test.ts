@@ -187,5 +187,46 @@ console.log('\nbelow');
   ok(f.size === 0 && f.lv === 7 && asked[asked.length - 1] === 7, 'gone below, the bubble is cleared, and the beasts of that level asked for');
 }
 
+// ---- A horror of the deep keeps to its lair (docs/design/underworld.md, U5) ----
+console.log('\nlair');
+{
+  const N = CHUNK * CHUNK;
+  const map = new GameMap(() => {});
+  for (let cy = -1; cy <= 2; cy++) for (let cx = -1; cx <= 2; cx++) {
+    map.add({ cx, cy, ground: new Uint8Array(N).fill(G('grass')), object: new Uint8Array(N), area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(30), sites: [], roofs: [], layers: [], ms: 0 } as ChunkData);
+  }
+  const lair: AnimalGroup = { id: 'r:deep1:lair', species: 'deep_horror', members: [{ x: 24, y: 20, z: null }], home: { x: 20, y: 20, r: 6 }, water: null };
+  const f = new Fauna(() => Promise.resolve({ groups: [], radius: 64 }), new Tracks());
+  let sees = false;
+  const view: FaunaView & { px: number; py: number; time: number } = { px: 52, py: 20, z: null, time: 86400 * 3, map, isVisible: () => sees };
+  const who: Presence = { sneaking: false, sneak: 0, light: 1, wind: { x: 1, y: 0, strength: 0 }, winter: false, rise: 6, set: 18 };
+  const told: string[] = [];
+  f.onSee = (t) => told.push(t);
+  f.onStrike = () => {};
+  f.take([lair], view);
+  sees = true;
+  const h = [...f.all()][0] as unknown as { x: number; y: number; fight: unknown; state: string };
+  const run = (secs: number) => {
+    for (const end = view.time + secs; view.time < end; view.time += 1) f.run(view, who);
+  };
+  ok(SPECIES_BY_ID.get('deep_horror')?.lair === true && !monstersOf('deep').some((s) => s.id === 'deep_horror') && creatureOf('a horror of the deep, the Hungering Dark') === 'deep_horror', 'a horror of the deep is set in its lair by the key, never met wandering');
+  // Watched from outside its lair's reach, it does not stir.
+  view.px = 34;
+  run(30);
+  ok(!h.fight && Math.hypot(h.x - 20, h.y - 20) <= 6 + 4, `seen from beyond its lair (10 tiles off), it keeps to it (at ${h.x},${h.y})`);
+  // Come into its lair: it comes at the wanderer.
+  view.px = 27;
+  run(5);
+  ok(!!h.fight, 'come into its lair, it attacks');
+  // The wanderer runs far off: it follows no farther than its reach, then turns back.
+  for (let k = 0; k < 40; k++) {
+    view.px++;
+    run(1.5);
+  }
+  ok(!h.fight && told.some((t) => /turns back/.test(t)) && h.x < 20 + 6 + 20 + 2, `drawn away, it gives up the chase and turns back toward its lair (${told.filter((t) => /turns back/.test(t)).length ? 'told' : 'not told'}; at ${h.x},${h.y})`);
+  run(240);
+  ok(Math.hypot(h.x - 20, h.y - 20) <= 6 + 3, `and goes back into its lair (at ${h.x},${h.y})`);
+}
+
 console.log(failures ? `\n${failures} failed` : '\nall ok');
 process.exit(failures ? 1 : 0);

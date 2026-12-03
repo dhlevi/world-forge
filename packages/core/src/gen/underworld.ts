@@ -54,6 +54,16 @@ export interface DeepNode {
   city?: import('./deep-peoples').DeepCity;
   realm?: number;
   horror?: string;
+  /**
+   * A fallen city with no city of the living in it (docs/design/underworld.md, U5): who holds it now
+   * (nobody; beasts; monsters; or dwellers of a people of the deep, survivors or scavengers).
+   */
+  ruin?: { held: 'empty' | 'beasts' | 'monsters' | 'dwellers'; people?: number; band?: 'survivors' | 'scavengers' };
+  /**
+   * A sunless sea (U5): the ways across it besides walking round. Boats for hire and a ferry where a
+   * people of the deep lives on its shores (`people`), and a boat left drawn up at its landing.
+   */
+  sea?: { people?: number; ferry?: boolean; hire?: boolean; boat?: boolean };
   /** A hall under a living delve: the delve's settlement and name. */
   delve?: { sid: string; name: string };
 }
@@ -251,6 +261,41 @@ export function underworld(
       }
     }
     if (best && bd < 900) join(best, lo, 2, false);
+  }
+  // Every part of the lower deep is reached from above (docs/design/underworld.md, U5): a part with
+  // no shaft gets one, from its cavern nearest the upper deep, however long.
+  {
+    const lower = nodes.filter((n) => n.tier === 1), up = nodes.filter((n) => n.tier === 0);
+    const part = new Map<number, number>();
+    for (const n of lower) {
+      if (part.has(n.id)) continue;
+      const st = [n.id];
+      part.set(n.id, n.id);
+      while (st.length) {
+        const x = st.pop()!;
+        for (const t of tunnels) {
+          if (t.tier !== 1) continue;
+          const o = t.a === x ? t.b : t.b === x ? t.a : -1;
+          if (o >= 0 && !part.has(o)) {
+            part.set(o, n.id);
+            st.push(o);
+          }
+        }
+      }
+    }
+    const shafted = new Set(tunnels.filter((t) => t.tier === 2).map((t) => part.get(nodes[t.a].tier === 1 ? t.a : t.b)));
+    for (const root of new Set(part.values())) {
+      if (shafted.has(root) || !up.length) continue;
+      let best: [DeepNode, DeepNode, number] | null = null;
+      for (const lo of lower) {
+        if (part.get(lo.id) !== root) continue;
+        for (const u of up) {
+          const dd = distKm(lo.lon, lo.lat, u.lon, u.lat);
+          if (!best || dd < best[2]) best = [u, lo, dd];
+        }
+      }
+      if (best) join(best[0], best[1], 2, false);
+    }
   }
 
   // ---- Ways in from the surface -------------------------------------------------------------------

@@ -51,6 +51,10 @@ export interface DeepInfo {
   city?: { name: string; en: string; kind: string; pop: number; capital: boolean; template: string; people: string; realm?: string; realmId?: number; ruler?: string; title?: string };
   /** What lurks here, in the lowest deep. */
   horror?: string;
+  /** A fallen city (U5): who holds it now, and the dwellers' people (their name) and band. */
+  ruin?: { held: 'empty' | 'beasts' | 'monsters' | 'dwellers'; people?: string; band?: 'survivors' | 'scavengers' };
+  /** A sunless sea (U5): who lives on its shores (their name), their ferry and boats for hire, and a boat left at its landing. */
+  sea?: { people?: string; ferry?: boolean; hire?: boolean; boat?: boolean };
 }
 
 export interface LairMap {

@@ -77,6 +77,8 @@ export interface Species {
   habitats: Habitat[];
   home: Home;
   density: number;
+  /** Keeps to its lair (a horror of the deep: U5): roused only there, and turns back if drawn far from it. */
+  lair?: boolean;
   /** Taken in a snare. */
   snared?: boolean;
   /** What butchery gives: item ids from the game's item data, with how many. */
@@ -195,6 +197,11 @@ export const SPECIES: Species[] = [
   S('cave_lizard', 'blind cave lizard', 'blind cave lizards', 'quad', 'large', 'wary', 'grazer', [2, 5], 'any', 1.1, [2, 14, 16], 6, [], 'under', 0, [['raw_meat', 12], ['hide', 1]], '#d8d8cc', 'A white, eyeless lizard the size of an ox, grazing the fungus.', {
     monster: { kind: 'beast', weak: ['fire'], below: ['deep'], signs: 'fungus cropped short, and long tracks of a heavy tail', lore: 'The cattle of the deep, blind and pale; the deep folk herd them. Gentle unless cornered, and then their tails break bones.' },
   }),
+  // A horror of the lowest deep (docs/design/underworld.md, U5): one to a lair (an abyss's or a
+  // burning rift's), placed by the key of its cavern, never met wandering (`lair`).
+  S('deep_horror', 'horror of the deep', 'horrors of the deep', 'quad', 'huge', 'aggressive', 'predator', [1, 1], 'any', 1.2, [10, 16, 20], 1, [], 'under', 0, [], '#3a2f45', 'A shape too large for the dark to hold: limbs, mouths and pale eyes, never all seen at once.', {
+    lair: true, monster: { kind: 'cursed', weak: ['fire'], warded: true, regrows: true, below: ['deep'], signs: 'the bones of whole war-bands in drifts, and stone scored by marks no tool made', lore: 'The horrors of the lowest deep have no names of their own; the deep peoples give them names and stay away. A horror keeps to its lair and follows no one far from it. Steel hardly harms one; fire does, and its burns do not close.' },
+  }),
   // ---- The streets ----
   S('dog', 'dog', 'dogs', 'quad', 'medium', 'tame', 'scavenger', [1, 1], 'any', 0.7, [12, 16, 20], 1, [], 'street', 0, [], '#7a5a3a', 'A dog: a brown mongrel, a hound, a mastiff.', { call: 'a dog barking' }),
   S('cat', 'cat', 'cats', 'small', 'small', 'wary', 'predator', [1, 1], 'any', 0.7, [14, 16, 10], 5, [], 'street', 0, [], '#8a8a80', 'A cat: tabby, black or ginger, tail up.', { climbs: true, prey: ['tiny'] }),
@@ -205,7 +212,8 @@ export const SPECIES: Species[] = [
 export const SPECIES_BY_ID = new Map(SPECIES.map((s) => [s.id, s]));
 /** The monsters that live below the land in a kind of place (sewers, crypts, caves). */
 export function monstersOf(where: Below): Species[] {
-  return SPECIES.filter((s) => s.monster?.below?.includes(where));
+  // (One that keeps to its lair is set only where a key puts it, never met wandering.)
+  return SPECIES.filter((s) => s.monster?.below?.includes(where) && !s.lair);
 }
 
 export const SIZE_RANK: Record<AnimalSize, number> = { tiny: 0, small: 1, medium: 2, large: 3, huge: 4 };

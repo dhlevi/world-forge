@@ -1,7 +1,7 @@
 import { hashString, mulberry32, type Rng } from '../gen/rng';
 import { Simplex3, fbm } from '../gen/noise';
 import { hookTail } from '../keys/flavour';
-import { type DeepWay, Field, type LairMap, type LairSite, type Pt, annotate, blob, distSeg, empty, inLoops, lairSize, wander } from './base';
+import { type DeepInfo, type DeepWay, Field, type LairMap, type LairSite, type Pt, annotate, blob, distSeg, empty, inLoops, lairSize, wander } from './base';
 import { DMath } from '../dmath';
 
 /**
@@ -299,6 +299,25 @@ export function buildDeep(site: LairSite): LairMap {
       `A sound like breathing fills the cavern. ${info.horror} sleeps here, the deep folk say, and it is better that it go on sleeping.`,
     ]), p });
   }
+  // A fallen city's dwellers have a place of their own in it (U5).
+  const band = info.ruin?.held === 'dwellers' && info.ruin.people ? info.ruin : null;
+  if (band) {
+    const where = spot(far[1]?.c ?? C, 8);
+    places.push(band.band === 'survivors'
+      ? { name: 'The survivors\' hall', text: `A house of the fallen city patched with rubble and hung with hides, where a band of ${band.people} lives on among the ruins; their fires are small, and someone always keeps watch.`, p: where }
+      : { name: 'The scavengers\' camp', text: `A camp in the shell of a great house: bedrolls, a cookfire, and heaps of salvage (carved stone, old bronze, bones) gathered by a band of ${band.people} who pick the fallen city clean.`, p: where });
+  }
+  // A sunless sea's landing tells the ways across (U5).
+  if (info.sea && kind === 'sea') {
+    const sea = info.sea, at = places.find((q) => q.name === 'The landing');
+    const ways = [
+      sea.ferry ? `The ferry of the ${sea.people} puts in here every six hours, and crosses for a few coppers.` : '',
+      sea.hire ? `Boatmen of the ${sea.people} wait by their boats, and will row anyone across who pays.` : '',
+      sea.boat ? 'A boat of hide and bone lies drawn up on the stones above the water, its owner long gone.' : '',
+      !sea.ferry && !sea.hire && !sea.boat ? 'No boat is here. Drift fungus as thick as logs lies along the shore: enough to lash a raft.' : '',
+    ].filter(Boolean);
+    if (at) at.text = `${at.text} ${ways.join(' ')}`;
+  }
   if (info.up) {
     const p = shaftAt(far[1]?.c ?? C);
     if (p) {
@@ -325,7 +344,36 @@ export function buildDeep(site: LairSite): LairMap {
   const frnd: Rng = mulberry32(site.seed ^ 0xf1a);
   m.hook = [m.hook, hookTail(frnd)].filter(Boolean).join(' ');
   annotate(m.levels, 'deep', frnd);
+  holders(m, info, kind, mulberry32(site.seed ^ 0x5b5));
   return m;
+}
+
+/** The beasts that make a fallen city their den, and the monsters that haunt one (as the key names them: game worker/denizens.ts). */
+const RUIN_BEASTS = ['two giant spiders', 'a nest of three giant centipedes', 'a herd of four blind cave lizards', 'a pack of five giant rats'];
+const RUIN_MONSTERS = ['a troll', 'a pack of four ghouls', 'three restless dead', 'a wraith'];
+
+/**
+ * Who holds the lower deep's places (docs/design/underworld.md, U5): a horror in its lair; and in a
+ * fallen city, nobody, beasts, monsters, or a band of dwellers (whom the game places in their hall).
+ */
+function holders(m: LairMap, info: DeepInfo, kind: string, r: Rng): void {
+  const rooms = m.rooms;
+  if (info.horror) {
+    const lair = rooms.find((q) => q.name === `The lair of ${info.horror}`);
+    if (lair) lair.notes = [{ label: 'Creature', text: `a horror of the deep, ${info.horror}` }];
+  }
+  const ruin = info.ruin;
+  if (kind !== 'ruins' || !ruin) return;
+  // The key's own creatures give way to those who hold it.
+  for (const q of rooms) q.notes = (q.notes ?? []).filter((nt) => nt.label !== 'Creature' && nt.label !== 'Who is here');
+  const city = rooms.filter((q) => /^The (broken street|temple|palace)$/.test(q.name));
+  if (ruin.held === 'beasts' || ruin.held === 'monsters') {
+    const list = ruin.held === 'beasts' ? RUIN_BEASTS : RUIN_MONSTERS;
+    for (const q of city) if (r() < 0.8) q.notes = [...(q.notes ?? []), { label: 'Creature', text: list[Math.floor(r() * list.length) % list.length] }];
+  } else if (ruin.held === 'dwellers' && ruin.people) {
+    const hall = rooms.find((q) => /^The (survivors' hall|scavengers' camp)$/.test(q.name));
+    if (hall) hall.notes = [...(hall.notes ?? []), { label: 'Who is here', text: `a band of ${ruin.people} ${ruin.band ?? 'scavengers'}` }];
+  } else for (const q of city) q.text += ' Nothing lives here now; dust lies undisturbed on every step.';
 }
 
 /** A cluster of crystals: a few long thin points from a common root. */

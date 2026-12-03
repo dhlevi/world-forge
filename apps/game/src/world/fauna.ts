@@ -50,6 +50,10 @@ const MEMORY_S = 6 * 3600;
 const MAX_STEPS = 60;
 /** How long a fright lasts (seconds), and how far a flight takes them (tiles). */
 const FRIGHT_S = 45, FLIGHT = 14;
+/** Tiles past its lair's bounds a beast that keeps to its lair will follow (a horror of the deep: U5). */
+const LAIR_LEASH = 20;
+/** Tiles past its lair's bounds a beast that keeps to its lair notices the wanderer and comes at them. */
+const LAIR_ROUSE = 3;
 /** Hours a predator goes between meals before it hunts again; steps it chases before giving up. */
 const MEAL_H = 8, CHASE = 25;
 
@@ -436,9 +440,26 @@ export class Fauna {
   }
 
   /** Ends a beast's fight: it breaks and runs (bleeding, perhaps), or backs off, having made its point. */
-  private endFight(a: Animal, g: FaunaView, broke: boolean): void {
+  /**
+   * Whether a spot is beyond what a beast that keeps to its lair (a horror of the deep: U5) will
+   * leave it for: so far from its lair's middle it turns back.
+   */
+  private strayed(a: Animal, x: number, y: number, reach = LAIR_LEASH): boolean {
+    const h = a.g.home;
+    return !!a.s.lair && Math.hypot(x - h.x, y - h.y) > h.r + reach;
+  }
+
+  private endFight(a: Animal, g: FaunaView, broke: boolean, home = false): void {
     a.fight = null;
     const seen = g.isVisible(a.x, a.y);
+    if (home) {
+      // Lured too far from its lair: it turns back to it, and lets the wanderer be.
+      a.state = 'walk';
+      a.to = { x: a.g.home.x, y: a.g.home.y, z: this.lv };
+      if (a === a.g.members[0]) a.g.members[0].to = a.to;
+      if (seen) this.onSee(`The ${a.s.name} stops, and turns back into the dark toward its lair.`);
+      return;
+    }
     if (broke) {
       this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
       if (seen) this.onSee(`The ${a.s.name} breaks off and runs${(a.health?.bleeding() ?? 0) > 40 ? ', bleeding' : ''}${(a.health?.capacities().moving ?? 1) < 0.7 ? ', limping' : ''}.`);
@@ -976,6 +997,11 @@ export class Fauna {
       const d = cheb(a, g.px, g.py);
       const broke = morale(body) < fight.breaks;
       const done = f.intent !== 'kill' && (f.hits >= (fight.blows.some((b) => b.venom) ? 1 : 2) || (d > 4 && g.time - f.since > 20) || who.helpless);
+      // One that keeps to its lair goes no farther from it than so far, and turns back.
+      if (!broke && !body.senseless() && (this.strayed(a, a.x, a.y) || this.strayed(a, g.px, g.py))) {
+        this.endFight(a, g, false, true);
+        return true;
+      }
       if (broke || done || g.z !== this.lv || d > 25 || body.senseless()) {
         this.endFight(a, g, broke || body.senseless());
         return true;
@@ -1021,6 +1047,8 @@ export class Fauna {
       return true;
     }
     if (!f.attacks?.length || a.alt > 0 || g.z !== this.lv) return false;
+    // One that keeps to its lair is roused only by those who come into it (or harm it).
+    if (this.strayed(a, g.px, g.py, LAIR_ROUSE)) return false;
     const roll = (hashString(`${a.id}#atk#${Math.floor(g.time / 600)}`) % 1000) / 1000;
     const hungry = g.time - a.ate > MEAL_H * 3600;
     const dark = who.light < 0.35;

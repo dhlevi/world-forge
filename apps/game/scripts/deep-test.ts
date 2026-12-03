@@ -14,6 +14,8 @@ import { hallsSite } from '../src/worker/halls';
 import { deepAtlas, deepLanding, deepWayAt } from '../src/worker/deep';
 import { peopleIn } from '../src/worker/people';
 import { delveFolkIn } from '../src/worker/delve';
+import { ruinFolkIn } from '../src/worker/ruins';
+import { roomGroups } from '../src/worker/denizens';
 import '../src/actors/cast';
 import { Deep } from '../src/game/deep';
 import { LocalFrame } from '@worldforge/core/towns/plan';
@@ -163,6 +165,79 @@ const standable = (t: { g: number; o: number }) => t.g > 0 && GROUND_TILES[t.g].
   const again = new Deep(s);
   again.import(JSON.parse(saved));
   ok(JSON.stringify(again.export()) === saved, 'what is known of the deep is kept in the save');
+
+  // The lower deep (U5): every part of it reached by the great shafts; crossing a sunless sea.
+  {
+    const adj = atlas.places.map(() => [] as number[]);
+    for (const p of atlas.paths) if (p.b >= 0) {
+      adj[p.a].push(p.b);
+      adj[p.b].push(p.a);
+    }
+    const seen = new Set(atlas.places.filter((p) => p.tier === 0).map((p) => p.id)), st = [...seen];
+    while (st.length) for (const y of adj[st.pop()!]) if (!seen.has(y)) {
+      seen.add(y);
+      st.push(y);
+    }
+    const lower = atlas.places.filter((p) => p.tier === 1);
+    ok(lower.length > 0 && lower.every((p) => seen.has(p.id)), `every cavern of the lower deep (${lower.length}) is reached from the upper by the great shafts (${atlas.paths.filter((p) => p.tier === 2).length})`);
+    const sea = atlas.places.find((p) => p.kind === 'sea' && atlas.paths.filter((q) => q.b >= 0 && (q.a === p.id || q.b === p.id)).length >= 2)!;
+    const ways = atlas.paths.map((p, i) => ({ p, i })).filter(({ p }) => p.b >= 0 && (p.a === sea.id || p.b === sea.id));
+    ok(!!sea.sea && (!sea.sea.people || (!!sea.sea.hire && sea.sea.people.length > 0)), `${sea.name}, a sunless sea: ${JSON.stringify(sea.sea)}`);
+    deep.at = { v: `n${sea.id}` };
+    deep.shore = ways[0].i;
+    for (const w of ways) deep.paths.add(w.i);
+    const far = ways[1].p.a === sea.id ? ways[1].p.b : ways[1].p.a;
+    deep.known.add(far);
+    ok(deep.plan(`n${far}`) && !!deep.legs[0]?.cross && deep.legs[0].cross.chord <= deep.legs[0].cross.arc, `bound across it for ${atlas.places[far].name}: ${deep.legs[0]?.cross?.chord} km across, ${deep.legs[0]?.cross?.arc} km round the shore`);
+    deep.running = true;
+    deep.step();
+    const c = deep.crossing!;
+    const opts = c ? deep.crossOptions(c) : [];
+    ok(!!c && !deep.running && opts.find((o) => o.by === 'walk')?.ok === true && opts.find((o) => o.by === 'raft')?.ok === true && log.some((l) => /choose how to cross/.test(l)), `at the landing the party stops to choose how to cross: ${opts.map((o) => `${o.by} ${o.hours.toFixed(1)} h${o.ok ? '' : ` (${o.why})`}`).join('; ')}`);
+    ok(opts.filter((o) => o.cost > 0).every((o) => !o.ok), 'without money, the ferry and the boatmen are out of reach');
+    const t1 = game.time;
+    ok(deep.crossWith('raft'), 'a raft is lashed together');
+    const stretches = deep.legs.filter((l) => l.cross).length;
+    ok(stretches > 1, `the way across in stretches of a few hours (${stretches}), so that the party sees to its needs on the way`);
+    deep.step();
+    ok(deep.afloat && game.time - t1 >= 5 * 3600, 'out on the water after the first stretch');
+    deep.setDown();
+    ok(deep.afloat && log.some((l) => /nowhere to set down/.test(l)), 'afloat, the party cannot be set down');
+    for (let i = 1; i < stretches; i++) deep.step();
+    ok(!deep.afloat && deep.shore === ways[1].i && deep.at && 'v' in deep.at && deep.at.v === `n${sea.id}`, `across: on the far shore, by the way on, ${((game.time - t1) / 3600).toFixed(1)} h later`);
+    await walk();
+    ok(deep.visited.has(far), `and on to ${atlas.places[far].name}`);
+  }
+}
+
+// The lower deep's places (U5): a horror in its lair; who holds a fallen city.
+{
+  const hn = u.nodes.find((n) => n.horror)!;
+  const hp = local.deepPlan(`deep${hn.id}`)!;
+  const rooms = hp.levels.flatMap((l) => l.rooms ?? []);
+  const groups = roomGroups(hp.id, hp.levels[0].z, rooms, 0, () => true);
+  ok(groups.some((g) => g.species === 'deep_horror'), `${hn.en}, ${hn.kind}: ${hn.horror} in its lair, a horror of the deep (${groups.map((g) => g.species).join(', ')})`);
+  const rn = u.nodes.find((n) => n.ruin)!;
+  if (rn) {
+    const rp = local.deepPlan(`deep${rn.id}`)!;
+    const rg = roomGroups(rp.id, rp.levels[0].z, rp.levels.flatMap((l) => l.rooms ?? []), 0, () => true);
+    const want = rn.ruin!.held === 'beasts' || rn.ruin!.held === 'monsters';
+    ok(want ? rg.length > 0 : rg.length === 0, `${rn.en}, a fallen city held by ${rn.ruin!.held}: ${rg.map((g) => `${g.members.length} ${g.species}`).join(', ') || 'none'}`);
+    // Held by dwellers instead: a band of a deep people in their hall.
+    const keep = rn.ruin, seed = rn.seed;
+    const folk = u.nodes.find((n) => n.people !== undefined)!.people!;
+    for (const band of ['scavengers', 'survivors'] as const) {
+      rn.ruin = { held: 'dwellers', people: folk, band };
+      // (Another seed: the cavern's map is made again, not taken from those made.)
+      rn.seed = seed + (band === 'scavengers' ? 1 : 2);
+      const l2 = new LocalWorld(w, delve);
+      const at = deepLanding(w, l2, `deep${rn.id}`)!;
+      const people = ruinFolkIn(w, l2, at.x, at.y, 400);
+      ok(people.length >= 4 && people.every((p) => p.culture === folk && p.at?.z === at.z && (band === 'scavengers' ? p.template === 'bandit' : p.template === 'labour')), `held by ${band}: ${people.length} of ${people[0]?.people} in their hall (${people.slice(0, 2).map((p) => `${p.given}, ${p.trade}`).join('; ')})`);
+    }
+    rn.ruin = keep;
+    rn.seed = seed;
+  }
 }
 
 if (failures) {

@@ -11,6 +11,9 @@ import type { UnderPlan } from '@worldforge/core/local/under';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import type { DeepAtlas, DeepWayHit } from './protocol';
 
+/** A people of the deep by name ("Khozen"). */
+const folkOf = (ci: number) => (CULTURES[ci]?.people ?? CULTURES[ci]?.name ?? 'deep folk').replace(/^the /i, '');
+
 /** The Underworld as the travel map of the deep shows it (null: a world without one). */
 export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
   const u = w.raster.underworld;
@@ -24,6 +27,8 @@ export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
         ...(n.city && people ? { city: { name: n.city.en, kind: n.city.kind, people: (people.people ?? people.name).replace(/^the /i, ''), template: people.id } } : {}),
         ...(realm ? { realm: realm.name } : {}),
         ...(n.horror ? { horror: n.horror } : {}),
+        ...(n.sea ? { sea: { ...n.sea, people: n.sea.people !== undefined ? folkOf(n.sea.people) : undefined } } : {}),
+        ...(n.ruin ? { ruin: { held: n.ruin.held, ...(n.ruin.people !== undefined ? { people: folkOf(n.ruin.people), band: n.ruin.band } : {}) } } : {}),
       };
     }),
     paths: u.tunnels.map((t) => ({

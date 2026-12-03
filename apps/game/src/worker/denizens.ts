@@ -10,6 +10,7 @@ import type { AnimalGroup, Spot } from './protocol';
 
 /** The creatures the notes' words name, first match wins (more particular words before the general). */
 const CREATURE_WORDS: [RegExp, string][] = [
+  [/horror of the deep/, 'deep_horror'],
   [/werewolf|wolfman/, 'werewolf'],
   [/striga/, 'striga'],
   [/wererat|\brats?\b(?!-catcher)|rat-king|rat-hydra|mole-rat/, 'giant_rat'],

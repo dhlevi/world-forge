@@ -346,5 +346,41 @@ export function deepPeoples(u: Underworld, cultures: CultureSet, settlements: Se
     const d = delveHall.get(id);
     if (d) n.delve = { sid: d.id, name: d.name ?? '' };
   });
+
+  // ---- The lower deep (docs/design/underworld.md, U5): who holds the fallen cities, and the ways
+  // across the sunless seas.
+  const lr = mulberry32(hashString(`${seed}#deep-lower`));
+  /** The people of the nearest city by the tunnels from a cavern (within `km`), if any. */
+  const nearPeople = (id: number, km: number): number | undefined => {
+    const dist = new Map<number, number>([[id, 0]]), open = [id];
+    let best: [number, number] | null = null;
+    while (open.length) {
+      open.sort((a, b) => dist.get(a)! - dist.get(b)!);
+      const x = open.shift()!, dx = dist.get(x)!;
+      if (x !== id && nodes[x].people !== undefined && (!best || dx < best[1])) best = [nodes[x].people!, dx];
+      for (const e of adj[x]) {
+        const nd = dx + e.km;
+        if (nd <= km && nd < (dist.get(e.to) ?? Infinity)) {
+          dist.set(e.to, nd);
+          open.push(e.to);
+        }
+      }
+    }
+    return best?.[0];
+  };
+  for (const n of nodes) {
+    if (n.kind === 'ruins' && n.people === undefined) {
+      const x = lr();
+      const held = x < 0.3 ? 'empty' : x < 0.55 ? 'beasts' : x < 0.8 ? 'monsters' : 'dwellers';
+      const people = held === 'dwellers' ? nearPeople(n.id, 2500) : undefined;
+      n.ruin = held === 'dwellers' && people === undefined ? { held: 'beasts' } : { held, ...(people !== undefined ? { people, band: lr() < 0.5 ? 'survivors' : 'scavengers' } : {}) };
+    }
+    if (n.kind === 'sea') {
+      // Those living on its shores: a city on the sea itself or one tunnel from it.
+      const shore = n.people ?? adj[n.id].map((e) => nodes[e.to]).find((m) => m.people !== undefined && !m.horror)?.people;
+      const y = lr(), z = lr();
+      n.sea = { ...(shore !== undefined ? { people: shore, hire: true, ...(y < 0.7 ? { ferry: true } : {}) } : {}), ...(z < 0.5 ? { boat: true } : {}) };
+    }
+  }
   return { peoples: hearths.map((_, k) => base + k), realms };
 }
