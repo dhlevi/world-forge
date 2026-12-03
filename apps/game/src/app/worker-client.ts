@@ -16,7 +16,7 @@ export const ASK_TIMEOUT_MS = 120_000;
 declare module '../engine/messages' {
   interface MessageTypes {
     'world.progress': { stage: string; pct: number };
-    'world.ready': { starts: StartSite[]; summary: WorldSummary };
+    'world.ready': { starts: StartSite[]; summary: WorldSummary; deepStarts: StartSite[] };
     'world.started': { site: StartSite; tile: [number, number]; sites: LocalSite[] };
     'world.chunk': ChunkData;
     'world.error': { message: string };
@@ -80,7 +80,7 @@ export class WorkerClient {
     else if (m.type === 'world') {
       // The page builds the same peoples and languages as the worker (their names, speech and writing).
       setWorldCultures(m.cultures);
-      this.bus.send('world.ready', { starts: m.starts, summary: m.summary });
+      this.bus.send('world.ready', { starts: m.starts, summary: m.summary, deepStarts: m.deepStarts });
     }
     else if (m.type === 'started') this.bus.send('world.started', { site: m.site, tile: m.tile, sites: m.sites });
     else if (m.type === 'chunk') this.bus.send('world.chunk', m.chunk);

@@ -7,7 +7,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { background } from '../app/errors';
 import { drawPennant } from '../game/markers';
-import type { PlaceLayout, StartSite, ViewLayer, TravelArea, PlanImage } from '../worker/protocol';
+import type { DeepAtlas, PlaceLayout, StartSite, ViewLayer, TravelArea, PlanImage } from '../worker/protocol';
 
 type LL = [number, number];
 
@@ -43,7 +43,9 @@ const props = withDefaults(defineProps<{
   sign?: string;
   /** A cursor moved by the keys (travel map): drawn as cross-hairs, and kept in view. */
   cursor?: LL | null;
-}>(), { cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
+  /** The Underworld drawn over a darkened land (the world before play: its caverns, tunnels and cities; U7). */
+  deep?: DeepAtlas | null;
+}>(), { deep: null, cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
 const emit = defineEmits<{ sign: [id: string]; choose: [id: string]; pick: [ll: LL]; view: [box: { west: number; south: number; east: number; north: number; km: number }]; level: [i: number] }>();
 
 const box = ref<HTMLDivElement>();
@@ -247,6 +249,7 @@ function draw(): void {
     }
   }
   pump();
+  if (props.deep) drawDeep(g, props.deep);
   // Settlements' own plans: walls, streets, buildings, fields.
   if (zoom >= 11) {
     for (const p of props.plans) {
@@ -369,6 +372,66 @@ function draw(): void {
       g.fillStyle = '#2a2018';
       g.fillText(s.name, x, y - r - 2);
     }
+  }
+}
+
+/** Colours of the caverns of the deep by kind (as the travel map of the deep draws them). */
+const DEEP_COLOURS: Record<string, string> = {
+  cavern: '#8a8494', fungal: '#5bbf9a', lake: '#4a7fb8', sea: '#3d6fa8', rift: '#d0603a', hall: '#c4ac72', ruins: '#9b8f78', chasm: '#55505e', abyss: '#3b3644',
+};
+
+/**
+ * The Underworld over the land, darkened (U7): its tunnels and deep roads (the lower deep's
+ * paler), its great shafts, its caverns by kind and size, and the ways in from the surface.
+ */
+function drawDeep(g: CanvasRenderingContext2D, a: DeepAtlas): void {
+  g.fillStyle = 'rgba(12, 10, 18, 0.78)';
+  g.fillRect(0, 0, W, H);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  for (const p of a.paths) {
+    g.beginPath();
+    let last: [number, number] | null = null;
+    for (const q of p.pts) {
+      const pt = toScreen(...merc(q[0], q[1]));
+      if (!last || Math.abs(pt[0] - last[0]) > W / 2) g.moveTo(pt[0], pt[1]);
+      else g.lineTo(pt[0], pt[1]);
+      last = pt;
+    }
+    g.setLineDash(p.tier === 2 ? [2, 4] : p.road ? [] : [5, 4]);
+    g.strokeStyle = p.tier === 2 ? '#9a6ad0' : p.road ? '#b08a55' : p.tier === 1 ? '#4f8a9a' : '#8a8494';
+    g.lineWidth = p.road ? 2.2 : 1.4;
+    g.stroke();
+  }
+  g.setLineDash([]);
+  for (const n of a.places) {
+    const [x, y] = toScreen(...merc(n.lon, n.lat));
+    const r = Math.max(2.5, Math.min(40, (n.r / (40075 * Math.cos((n.lat * Math.PI) / 180))) * worldPx()));
+    if (x < -r || y < -r || x > W + r || y > H + r) continue;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.globalAlpha = n.tier ? 0.55 : 0.8;
+    g.fillStyle = DEEP_COLOURS[n.kind] ?? '#888';
+    g.fill();
+    g.globalAlpha = 1;
+    if (zoom >= 4.5 && !n.city) {
+      g.font = "italic 11px 'Iowan Old Style', Georgia, serif";
+      g.textAlign = 'center';
+      g.textBaseline = 'top';
+      g.fillStyle = '#cfc8b8';
+      g.fillText(n.name, x, y + r + 2);
+    }
+  }
+  for (const m of a.mouths) {
+    const [x, y] = toScreen(...merc(m.lon, m.lat));
+    if (x < -8 || y < -8 || x > W + 8 || y > H + 8) continue;
+    g.beginPath();
+    g.moveTo(x, y - 5);
+    g.lineTo(x + 4, y + 3);
+    g.lineTo(x - 4, y + 3);
+    g.closePath();
+    g.fillStyle = '#cfc6b0';
+    g.fill();
   }
 }
 
@@ -686,7 +749,7 @@ watch(() => props.chosen, (id) => {
   show(id);
   redraw();
 });
-watch(() => props.layer, () => redraw());
+watch(() => [props.layer, props.deep, props.starts], () => redraw());
 watch(() => props.level, (i) => setLevel(i));
 watch(() => [props.route, props.dest, props.area, props.fogVersion, props.plans, props.signs, props.sign], () => redraw());
 // While travelling, the view follows the party when it walks near the edge; otherwise the view

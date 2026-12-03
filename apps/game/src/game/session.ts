@@ -61,6 +61,7 @@ import { Events } from './events';
 import { Below } from './below';
 import { Deep } from './deep';
 import { DeepPolitics } from './deep-politics';
+import { glare, glareFrom, glareSpec, setGlare } from '../actors/daylight';
 import { Pests } from './pests';
 import { DEEP_Z } from '@worldforge/core/local/deep';
 import { Whereabouts } from './whereabouts';
@@ -343,6 +344,10 @@ export class PlaySession {
 
   /** The sky now (the light, the weather): what fights and shots see by. */
   skyNow: Sky;
+  /** When the daylight's toll on one of the deep was last taken (U7). */
+  private glareAt = 0;
+  /** A new game's wanderer being set where they begin (a city of the deep, an exile's way up): no daylight yet. */
+  private placing = false;
   private lastSky: Sky | null = null;
   private lastT: number;
   private climateAt: [number, number] | null = null;
@@ -642,6 +647,16 @@ export class PlaySession {
         this.toLocal();
         return;
       }
+      // One of the deep at a surface town (U7): feared peoples are turned away at some gates; all are watched.
+      const sw = this.politics.surfaceWelcome();
+      if (site && sw && (site.tier === 'town' || site.tier === 'city' || site.tier === 'village')) {
+        if (sw.feared && site.tier !== 'village' && this.politics.shutTo(site.id)) {
+          game.say(`The gate watch of ${site.name} lower their spears at the sight of you: none of your kind comes in. You are left outside the walls (on foot, you might yet find a way in unseen).`);
+          this.toLocal();
+          return;
+        }
+        game.say(sw.feared ? `Folk in ${site.name} stare, and mothers pull their children away; the watch keeps an eye on you, and traders ask a stranger's price.` : `Folk in ${site.name} eye you warily, and traders ask a little more of one from below.`);
+      }
       // In a town or city, by its gate or anywhere within it, the city view opens (docs/backlog.md, I1).
       if (site && (site.tier === 'town' || site.tier === 'city')) {
         const at = site.gate ? { lon: site.gate.lon, lat: site.gate.lat } : { lon: site.lon, lat: site.lat };
@@ -682,7 +697,9 @@ export class PlaySession {
       if (p) this.world.bus.send('actor.moodlet', { id: 'setting-out', text: 'Setting out on the road', value: 3, until: game.time + 86400 } satisfies Moodlet, { to: p.id });
       // The starting scenario (game/scenario.ts); a new game begun in a town or city (and still
       // there) begins in its city view (docs/backlog.md, I1).
+      this.placing = true;
       background(applyScenario(this).then((moved) => {
+        this.placing = false;
         game.updateHud();
         if (!moved && game.hud.town) return this.host.openCity(game.hud.town.id, undefined, true);
         this.redraw();
@@ -1039,7 +1056,7 @@ export class PlaySession {
     this.lastSky = s;
     // (Below the land the sky is not seen: only the season, by the reckoning of days.)
     const seasonOnly = this.belowLand();
-    if (game.activity !== 'sleep') for (const line of changed) if (!seasonOnly || /has come|summer now/.test(line)) game.say(line);
+    if (game.activity !== 'sleep' && !this.placing) for (const line of changed) if (!seasonOnly || /has come|summer now/.test(line)) game.say(line);
     // A storm stops a journey.
     const travel = this.travel;
     if (travel.running && (w.windMs >= 20 || (w.thunder && w.rainMm > 3) || w.kind === 'heavy snow')) {
@@ -1126,6 +1143,20 @@ export class PlaySession {
     const inside = this.indoors();
     let range = s.light >= 0.9 ? SIGHT : Math.round(3 + 27 * Math.pow(s.light, 0.8));
     range = Math.round(range * (1 - w.fog * 0.75) * (w.rainMm > 3 ? 0.6 : w.kind.includes('snow') ? 0.7 : 1));
+    // A people of the deep out in the daylight (U7): dazzled, and seeing less far.
+    const pl = this.player, gs = pl ? glareSpec(pl) : null;
+    if (pl && gs) {
+      const g = this.game, below = g.z !== null && g.z < this.map.level(g.px, g.py);
+      const hooded = !!pl.get(Inventory)?.d.items.some((it) => it.loc?.at === 'worn' && /^(hood|hat|cap)$/.test(it.def));
+      const gl = inside || below || this.placing || this.state.mode === 'deep' ? 0 : glareFrom(s.light, hooded);
+      if (gl > 0.3 && glare(pl) <= 0.3) g.say(gs.tire ? 'The dry daylight draws the moisture out of you; you tire.' : `The daylight is hard on your eyes${hooded ? ', even under your hood' : ': a hood would help'}.`);
+      setGlare(pl, gl);
+      range = Math.max(2, Math.round(range * (1 - gs.sight * gl)));
+      // The fungus folk dry out, and tire.
+      const n = pl.get(Needs);
+      if (n && gs.tire && gl > 0 && this.glareAt > 0 && s.t > this.glareAt) n.d.fatigue = Math.min(100, n.d.fatigue + ((s.t - this.glareAt) / 3600) * gs.tire * gl);
+      this.glareAt = s.t;
+    }
     // Hurt eyes see less far (and the blind, hardly at all).
     const sight = this.health()?.capacities().sight ?? 1;
     if (sight < 1) range = Math.max(1, Math.round(range * (0.15 + 0.85 * sight)));

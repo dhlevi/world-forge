@@ -70,6 +70,8 @@ export function catalogue(w: GeneratedWorld): Catalogue {
     const c = cultureOf(w, s);
     if (c !== undefined) used.add(c);
   }
+  // The peoples of the deep, who begin in their cities below (docs/design/underworld.md, U7).
+  for (const n of w.raster.underworld?.nodes ?? []) if (n.city && n.people !== undefined) used.add(n.people);
   const cultures: CultureInfo[] = [];
   for (const ci of [...used].sort((a, b) => a - b)) {
     const c = CULTURES[ci];

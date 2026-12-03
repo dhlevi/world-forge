@@ -57,6 +57,17 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
   refugees, war news on the boards); in relations that change over the months; and in work for the
   wanderer (messages, scouting, raids, ransoming captives).
 
+## Decided for the deep peoples in creation (2 December 2026)
+
+- **Daylight:** penalties only. In daylight a deep folk is dazzled: worse sight, aim and skills by
+  day, eased by a hood, dusk or cloud; no harm to health. The shadow elves suffer most, the grey
+  dwarves and deep gnomes less; the fungus folk dry out and tire instead.
+- **Where they begin:** in a city of their people in the deep; or, as a chosen background, as an
+  exile or wanderer already on the surface near a way down.
+- **The surface's welcome:** mistrust by kind. Surface towns are wary of deep folk (higher prices, a
+  watchful watch); shadow elves and grey dwarves are feared and may be refused at the gates; deep
+  gnomes and fungus folk are tolerated.
+
 ## Stages (proposed)
 
 | Stage | What | Size |
@@ -261,4 +272,35 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
 - **Known limits:** the deep peoples as characters (and how the realms meet their own kind and their
   enemies' kind) come in U7. A warden who follows a wary wanderer is told, not placed. A captive
   ransomed is not met.
+
+## U7: Deep peoples in creation (built 2 December 2026)
+
+- **Choosing one** (game `worker/catalogue.ts`, `screens/creation.ts`): the peoples of the deep
+  (shadow elves, deep gnomes, fungus folk, grey dwarves) are among the peoples a character may be
+  born to, under the Underworld in character creation, each with the folk's own build, traits and
+  skills (game `actors/data/folk.ts`). Their homes are the cities of their people in the deep (sent
+  with the world as starts of their own, not on the land's map).
+- **Where they begin** (game `game/scenario.ts`, `actors/creation/scenarios.ts`):
+  - **At home:** set down in their city's cavern, its view open, its tunnels known (as one arriving
+    there); as a hunter of monsters, the same with the hunter's gear.
+  - **Exiled to the surface** (for the peoples of the deep only): under the open sky by the way
+    down nearest their city (a sinkhole or a lava tube; else a delve's gate), the way back down
+    known, low in spirit for some days.
+  - The land's other scenarios (robbed on the road, lost in the wilds, shipwrecked and the rest)
+    are not offered to them.
+- **Dark sight** they have by their people (U1).
+- **Daylight** (game `actors/daylight.ts`): out of doors by day they are dazzled, from half light
+  (none at dusk or under heavy cloud) to full day: every skill check worse (shadow elves by up to
+  20, grey dwarves and deep gnomes by 10, fungus folk by 5) and sight shorter (shadow elves by
+  half, grey dwarves and deep gnomes by a quarter). The fungus folk dry out and tire instead. A
+  hood, hat or cap worn halves it. No harm to health. The log says so when it begins.
+- **The surface's welcome** (game `game/deep-politics.ts`): surface towns are wary of all the
+  peoples of the deep (traders ask a fifth more), and fear the shadow elves and the grey dwarves
+  (half as much again, the watch's eye on them; about half the towns' and cities' gate watches turn
+  them away, though on foot they may yet slip in unseen).
+- **The realms' welcome of their own** (`welcomeBy`): their own realm welcomes them (an exile, warily);
+  another realm by its stance toward theirs (at war or raiding: hostile; truce or feud: wary;
+  trade, peace or alliance: welcome); with no dealings, another realm of their own people is wary,
+  the shadow elves take other peoples for slaves, grey dwarves and deep gnomes are old enemies,
+  and the fungus folk welcome all. The patrols and bands of the tunnels meet them the same way.
 

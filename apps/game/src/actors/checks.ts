@@ -27,6 +27,7 @@ import { Needs } from './needs';
 import { Health } from './health';
 import { Illness } from './illness';
 import { clamp } from '../util';
+import { glare, glareSpec } from './daylight';
 
 /** Difficulties, as the skill level that gives an even chance. */
 export const DC = { trivial: 0, easy: 20, routine: 35, hard: 50, veryHard: 65, heroic: 80 } as const;
@@ -128,6 +129,9 @@ export function bodyMods(a: Actor, skill: string): Mod[] {
   // Illness: fever, dizziness, weakness, delirium (actors/illness.ts).
   const ill = a.get(Illness);
   if (ill) out.push(...ill.mods());
+  // A people of the deep out in the daylight (actors/daylight.ts).
+  const gl = glare(a), gs = gl > 0.05 ? glareSpec(a) : null;
+  if (gs) out.push({ why: gs.words, value: -Math.round(gs.skill * gl) });
   const mood = a.get(Mood)?.value ?? 0;
   if (Math.abs(mood) >= 6) out.push({ why: mood > 0 ? 'in good heart' : 'low in spirit', value: clamp(Math.round(mood / 4), -5, 3) });
   return out;

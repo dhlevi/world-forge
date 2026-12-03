@@ -4,8 +4,8 @@
  * what its wars do to its prices and its news, who is met in its tunnels, and what befalls one seized
  * at a hostile gate. The realms come with the atlas of the deep (game/deep.ts).
  */
-import { MONTH_S, foesOf, friendsOf, realmStance, tunnelStrife, welcomeOf, type Strife, type Welcome } from '@worldforge/core/gen/deep-politics';
-import { Body } from '../actors/components';
+import { MONTH_S, WELCOME_OF, foesOf, friendsOf, realmStance, tunnelStrife, welcomeOf, type Strife, type Welcome } from '@worldforge/core/gen/deep-politics';
+import { Body, History, Identity } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { ITEM } from '../actors/items/defs';
 import { Needs } from '../actors/needs';
@@ -57,7 +57,63 @@ export class DeepPolitics {
   welcomeAt(node: number): { welcome: Welcome; why: string; realm: DeepRealmInfo } | null {
     const p = this.place(node), r = this.realm(p?.realmId);
     if (!p?.city || !r) return null;
-    return { ...welcomeOf(r, this.kind(), this.month()), realm: r };
+    return { ...this.welcomeBy(r), realm: r };
+  }
+
+  /** The wanderer's people, if a people of the deep (its template: shadowelf, deepgnome, fungusfolk, greydwarf) (U7). */
+  deepPeople(): string | null {
+    const ci = this.s.player?.get(Identity)?.d.culture;
+    const c = ci === undefined ? undefined : CULTURES[ci];
+    return c?.deep ? c.id : null;
+  }
+
+  /** The realm of the wanderer's home city, for one of the deep (U7). */
+  homeRealm(): DeepRealmInfo | undefined {
+    return this.deepPeople() ? this.realm(this.place(this.nodeOf(this.s.o.site.id))?.realmId) : undefined;
+  }
+
+  /** Whether the wanderer left their city as an exile (U7). */
+  exile(): boolean {
+    return this.s.player?.get(History)?.d.scenario === 'exile';
+  }
+
+  /**
+   * How a realm meets the wanderer (U6, U7). One of the deep is met by the stance between the
+   * realm and their own (their own realm welcomes them, unless they went into exile: then it is
+   * wary; another of their people's realms at peace with theirs, as kin); a surface wanderer by
+   * the realm's stance toward their kind.
+   */
+  welcomeBy(r: DeepRealmInfo): { welcome: Welcome; why: string } {
+    const mine = this.deepPeople();
+    if (!mine) return welcomeOf(r, this.kind(), this.month());
+    const home = this.homeRealm();
+    if (home && home.id === r.id) return this.exile() ? { welcome: 'wary', why: 'you left your own realm as an exile' } : { welcome: 'welcome', why: 'you are of their own realm' };
+    const st = home ? this.stance(home.id, r.id) : null;
+    if (st) {
+      const w = WELCOME_OF[st as keyof typeof WELCOME_OF];
+      return { welcome: w, why: w === 'hostile' ? `they are at ${st === 'raids' ? 'odds' : st} with ${home!.name}` : w === 'wary' ? `they keep an uneasy ${st} with ${home!.name}` : `they are at ${st} with ${home!.name}` };
+    }
+    if (r.template === mine) return { welcome: 'wary', why: 'you are of their people, but of another realm' };
+    const enemy = (mine === 'deepgnome' && r.template === 'greydwarf') || (mine === 'greydwarf' && r.template === 'deepgnome') || (r.template === 'shadowelf' && mine !== 'shadowelf');
+    return enemy ? { welcome: 'hostile', why: r.template === 'shadowelf' ? 'the shadow elves take other peoples for slaves' : 'your peoples are old enemies' } : { welcome: r.template === 'fungusfolk' ? 'welcome' : 'wary', why: r.template === 'fungusfolk' ? 'they welcome all' : 'they mistrust other peoples of the deep' };
+  }
+
+  /**
+   * How the surface's towns meet one of the deep (U7): wary of all of them (dearer prices, a
+   * watchful watch), and fearing the shadow elves and the grey dwarves (dearer still; some gates
+   * shut to them). Null for others.
+   */
+  surfaceWelcome(): { feared: boolean; price: number } | null {
+    const mine = this.deepPeople();
+    if (!mine) return null;
+    const feared = mine === 'shadowelf' || mine === 'greydwarf';
+    return { feared, price: feared ? 1.5 : 1.2 };
+  }
+
+  /** Whether a surface town's gates are shut to the wanderer (one of the feared peoples of the deep; about half the towns). */
+  shutTo(siteId: string): boolean {
+    const w = this.surfaceWelcome();
+    return !!w?.feared && (hashString(`shut#${siteId}#${this.s.o.settings.seed}`) % 100) < 50;
   }
 
   /** The realms a realm is at war with (or raids, or feuds with) now. */
@@ -80,7 +136,8 @@ export class DeepPolitics {
   /** What the prices of a city of the deep are raised by: for a wary city, and for one at war (1: not at all). */
   priceFactor(siteId: string | undefined): number {
     const node = this.nodeOf(siteId);
-    if (node === null) return 1;
+    // A surface town, to one of the deep (U7).
+    if (node === null) return siteId ? this.surfaceWelcome()?.price ?? 1 : 1;
     const w = this.welcomeAt(node);
     return (w && w.welcome !== 'welcome' ? WARY_PRICE : 1) * (this.atWar(this.place(node)?.realmId) ? WAR_PRICE : 1);
   }

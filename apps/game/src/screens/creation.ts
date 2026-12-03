@@ -8,7 +8,7 @@ import { background } from '../app/errors';
 import { reactive, shallowRef } from 'vue';
 import { Screen } from '../engine/screens';
 import type { GameApp } from '../app/app';
-import type { Catalogue, PersonName } from '../worker/protocol';
+import type { StartSite, Catalogue, PersonName } from '../worker/protocol';
 import { newChoices, resolve, buildActor, type Choices, type CreationWorld, type Resolved } from '../actors/creation/resolve';
 import { drawSpread, quickStart, rollStanding, withBirth } from '../actors/creation/random';
 import { TRACK, type TrackId } from '../actors/data/occupations';
@@ -50,7 +50,7 @@ export class CreationScreen extends Screen {
     try {
       const cat = await this.app.catalogue();
       this.catalogue.value = cat;
-      const home = this.app.state.starts.find((s) => s.id === this.siteId) ?? this.app.state.starts[0];
+      const home = this.homes().find((s) => s.id === this.siteId) ?? this.app.state.starts[0];
       const culture = home.cultureIndex !== undefined && cat.cultures.some((c) => c.index === home.cultureIndex) ? home.cultureIndex : cat.cultures[0].index;
       const seed = newSeed();
       const r = Math.random;
@@ -65,7 +65,12 @@ export class CreationScreen extends Screen {
   /** The world as creation sees it. */
   world(): CreationWorld | null {
     const cat = this.catalogue.value;
-    return cat ? { catalogue: cat, starts: this.app.state.starts, names: this.names.value } : null;
+    return cat ? { catalogue: cat, starts: this.homes(), names: this.names.value } : null;
+  }
+
+  /** Where a character may come from: the land's towns and cities, and the cities of the deep (U7). */
+  homes(): StartSite[] {
+    return [...this.app.state.starts, ...this.app.state.deepStarts];
   }
 
   resolved(): Resolved | null {
@@ -102,7 +107,7 @@ export class CreationScreen extends Screen {
     const ch = this.state.choices;
     if (!ch || ch.culture === ci) return;
     // Home moves to the nearest town of that people.
-    const starts = this.app.state.starts;
+    const starts = this.homes();
     const cur = starts.find((s) => s.id === ch.homeId)!;
     const theirs = starts.filter((s) => s.cultureIndex === ci);
     const near = theirs.sort((a, b) => Math.hypot(a.lon - cur.lon, a.lat - cur.lat) - Math.hypot(b.lon - cur.lon, b.lat - cur.lat))[0];

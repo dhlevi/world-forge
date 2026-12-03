@@ -36,6 +36,8 @@ export class GameApp {
     /** The settings the current world was made with (the form may have changed since). */
     worldSettings: null as WorldSettings | null,
     starts: [] as StartSite[],
+    /** The cities of the deep, where its peoples begin (U7): not among the land's starts. */
+    deepStarts: [] as StartSite[],
     summary: null as WorldSummary | null,
     saves: [] as SaveSummary[],
     info: null as DesktopInfo | null,
@@ -65,7 +67,7 @@ export class GameApp {
         else this.screens.switchTo(new SetupScreen(this));
       }
     });
-    this.bus.on('world.ready', (w) => this.worldReady(w.starts, w.summary));
+    this.bus.on('world.ready', (w) => this.worldReady(w.starts, w.summary, w.deepStarts));
     if (desktop) {
       background(desktop.info().then((i) => (this.state.info = i)), 'the menus');
       background(readJson<Remembered>('settings.json', {}).then((r) => {
@@ -159,14 +161,15 @@ export class GameApp {
     }
   }
 
-  private worldReady(starts: StartSite[], summary: WorldSummary): void {
+  private worldReady(starts: StartSite[], summary: WorldSummary, deepStarts: StartSite[] = []): void {
     const st = this.state;
     st.starts = starts;
+    st.deepStarts = deepStarts;
     st.summary = summary;
     const ld = this.loading.value;
     if (ld) {
       // Carrying on a saved game: straight back to where it began.
-      if (!starts.some((s) => s.id === ld.start.siteId)) {
+      if (![...starts, ...deepStarts].some((s) => s.id === ld.start.siteId)) {
         st.error = `The saved game began in ${ld.start.siteName}, which this world no longer has.`;
         this.loading.value = null;
         this.toTitle();
@@ -207,7 +210,7 @@ export class GameApp {
 
   /** Starts a game: the home town is laid out, then play begins with this character. */
   beginGame(character: Actor, homeId: string): void {
-    const site = this.state.starts.find((s) => s.id === homeId);
+    const site = [...this.state.starts, ...this.state.deepStarts].find((s) => s.id === homeId);
     this.launch(homeId, `Laying out ${site?.name ?? 'the town'}`, character, null);
   }
 

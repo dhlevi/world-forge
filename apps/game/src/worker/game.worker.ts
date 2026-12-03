@@ -33,6 +33,7 @@ import { deepAtlas, deepLanding, deepWayAt } from './deep';
 const DEEP_BAND = -60;
 import { forgetTies, placeTies } from './ties';
 import { HALLS, hallsImage, hallsSite } from './halls';
+import { deepTowns } from '@worldforge/core/towns/deep-towns';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
 
 let world: GeneratedWorld | null = null;
@@ -81,7 +82,16 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         realms: world.politics.units.filter((u) => u.parent < 0).length,
         ms: performance.now() - t0,
       };
-      post({ type: 'world', ms: summary.ms, starts, summary, cultures: world.raster.cultures });
+      // The cities of the deep, where its peoples begin (docs/design/underworld.md, U7).
+      const u = world.raster.underworld, realms = u?.realms ?? [];
+      const deepStarts: StartSite[] = (u ? deepTowns(u) : []).map((s) => {
+        const n = u!.nodes[s.deep!.node], rm = n.realm !== undefined ? realms[n.realm] : undefined;
+        return {
+          ...startOf(s), region: n.en, ...(rm ? { realm: rm.en ?? rm.name } : {}), realmId: undefined,
+          culture: CULTURES[s.culture ?? 0]?.name, cultureIndex: s.culture, coastal: false, deep: { node: s.deep!.node, z: s.deep!.z },
+        };
+      });
+      post({ type: 'world', ms: summary.ms, starts, summary, cultures: world.raster.cultures, deepStarts });
     } else if (m.type === 'tile') {
       if (!tiles) {
         post({ type: 'tile', id: m.id, bitmap: null });
@@ -93,13 +103,16 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         .catch((err: unknown) => post({ type: 'error', id: m.id, message: err instanceof Error ? err.message : String(err) }));
     } else if (m.type === 'start') {
       if (!world) throw new Error('No world yet.');
-      const s = world.settlements.find((x) => x.id === m.id);
+      // (Or a city of the deep: U7.)
+      const s = world.settlements.find((x) => x.id === m.id) ?? (m.id.startsWith('deeptown') && world.raster.underworld ? deepTowns(world.raster.underworld).find((x) => x.id === m.id) : undefined);
       if (!s) throw new Error(`No settlement ${m.id}.`);
       const t0 = performance.now();
       post({ type: 'progress', stage: `Laying out ${s.name ?? 'the town'}`, pct: 0.5 });
       local = new LocalWorld(world, s);
       travel = new TravelGrid(local);
-      const tile = local.startTile();
+      // A city of the deep: its cavern's landing (the game sets the wanderer down there, below), not the land above.
+      const land = s.deep ? local.deepPlan(`deep${s.deep.node}`)?.landing : null;
+      const tile: [number, number] = land ? [land.x, land.y] : local.startTile();
       // Settlements within reach of a long walk, for the location panel.
       const half = 40000;
       const sites: LocalSite[] = local.sitesNear(-half, -half, half, half, 0).map((x) => {

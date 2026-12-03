@@ -23,6 +23,8 @@ export interface StartSite {
   university?: boolean;
   /** The land region it lies in (a range, a forest, a plain), for nature lore. */
   region?: string;
+  /** A city of the deep (U7): its cavern and level; one begins there below the land. */
+  deep?: { node: number; z: number };
 }
 
 /** A tile on a floor (null: the ground floor, or the ground). */
@@ -579,7 +581,7 @@ export type ToWorker =
 
 export type FromWorker =
   | { type: 'progress'; stage: string; pct: number }
-  | { type: 'world'; ms: number; starts: StartSite[]; summary: WorldSummary; cultures: CultureSet }
+  | { type: 'world'; ms: number; starts: StartSite[]; summary: WorldSummary; cultures: CultureSet; deepStarts: StartSite[] }
   | { type: 'started'; site: StartSite; tile: [number, number]; sites: LocalSite[]; ms: number }
   | { type: 'chunk'; chunk: ChunkData }
   | { type: 'tile'; id: number; bitmap: ImageBitmap | null }

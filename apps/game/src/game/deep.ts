@@ -22,7 +22,6 @@ import { TILE_M } from '@worldforge/core/local/chunk';
 import type { DeepAtlas, DeepPath, DeepPlace, DeepRealmInfo, DeepWayHit } from '../worker/protocol';
 import { Inventory } from '../actors/items/inventory';
 import { DC, chanceFor, check } from '../actors/checks';
-import { welcomeOf } from '@worldforge/core/gen/deep-politics';
 import { moneyWords } from './quests/words';
 import type { PlaySession } from './session';
 
@@ -657,7 +656,7 @@ export class Deep {
     const side = st.strife === 'war' && st.against && g.dice.random() < 0.5 ? st.against : st.by;
     if (!side) return false;
     const what = st.strife === 'war' ? 'war band' : st.strife === 'raids' ? 'raiders' : 'patrol';
-    const w = welcomeOf(side, pol.kind(), pol.month()).welcome;
+    const w = pol.welcomeBy(side).welcome;
     const n = what === 'war band' ? 5 + Math.floor(g.dice.random() * 4) : 3 + Math.floor(g.dice.random() * 3);
     const hostile = what === 'raiders' || w === 'hostile';
     if (!hostile && w === 'welcome') {
@@ -1026,6 +1025,56 @@ export class Deep {
       });
       this.plan(to);
     }
+  }
+
+  /**
+   * A character of a people of the deep begins at home (U7): in their city's cavern, set down there
+   * as one arriving (its view opens), its tunnels known.
+   */
+  async beginIn(node: number): Promise<void> {
+    const a = await this.load();
+    if (!a) return;
+    this.at = { v: `n${node}` };
+    this.cameTo(node);
+    this.s.politics?.admitted.set(node, 'bribe');
+    this.setDown();
+  }
+
+  /**
+   * An exile of the deep (U7): out under the open sky by the way up nearest their city (a sinkhole
+   * or a lava tube; else a delve's gate), the way back down known to them.
+   */
+  async exileFrom(node: number): Promise<string | null> {
+    const a = await this.load(), ask = this.s.world.deepLanding;
+    const home = a?.places[node];
+    if (!a || !home || !ask) return null;
+    const k = Math.cos((home.lat * Math.PI) / 180);
+    const far = (m: { lon: number; lat: number }) => Math.hypot((m.lon - home.lon) * k, m.lat - home.lat);
+    const mouths = a.mouths.map((m, i) => ({ m, i })).sort((x, y) => (x.m.kind === 'delve' ? 1 : 0) - (y.m.kind === 'delve' ? 1 : 0) || far(x.m) - far(y.m));
+    for (const { m, i } of mouths.slice(0, 6)) {
+      const p = await ask(`deepe${i}`);
+      if (!p) continue;
+      // A delve's deep road lands in its deeps: an exile stands at its gate on the land instead.
+      const onLand = m.kind === 'delve' ? null : p;
+      const g = this.s.game;
+      this.at = null;
+      this.legs = [];
+      this.dest = null;
+      this.known.add(node);
+      this.known.add(m.node);
+      a.paths.forEach((q, ti) => {
+        if (q.b < 0 && q.entrance === i) this.paths.add(ti);
+      });
+      if (onLand) {
+        g.setFloor(onLand.z);
+        g.px = onLand.x;
+        g.py = onLand.y;
+        this.s.toLocal();
+      } else this.s.toLocalAt(m.lon, m.lat);
+      this.onChange();
+      return `${m.name}, ${m.kind === 'delve' ? 'a delve whose deep road' : m.kind === 'vent' ? 'a lava tube that' : 'a sinkhole that'} leads down toward ${a.places[m.node]?.name ?? 'the deep'}`;
+    }
+    return null;
   }
 
   /** Onto the travel map of the deep from where the party stands in it (T in a cavern or a tunnel). */

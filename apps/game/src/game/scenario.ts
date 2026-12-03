@@ -42,6 +42,25 @@ export async function applyScenario(s: PlaySession): Promise<boolean> {
   const a = s.player, g = s.game;
   const id = (a?.get(History)?.d.scenario ?? 'arrive') as ScenarioId;
   const sc = SCENARIO_BY_ID.get(id);
+  // A people of the deep begins below, in their city; or, an exile, under the open sky by a way down (U7).
+  const deepHome = /^deeptown(\d+)$/.exec(s.o.site.id);
+  if (a && deepHome && id === 'exile') {
+    const where = await s.deep.exileFrom(Number(deepHome[1]));
+    a.get(Mood)?.add({ id: 'exiled', text: 'Exiled from home', value: -4, until: g.time + 5 * 86400 });
+    g.say(where ? `You stand under the open sky by ${where}. ${s.o.site.name} lies far below; the light is hard on your eyes.` : `You stand under the open sky, far from ${s.o.site.name} below; the light is hard on your eyes.`);
+    g.say('Your first aim: find your way among the surface folk, who will not trust you; or find your way home.');
+    return true;
+  }
+  if (a && deepHome) {
+    const inv = a.get(Inventory);
+    for (const [def, n] of GEAR[id] ?? []) {
+      const it: Item = makeItem(def, { qty: n });
+      if (inv?.stow(it)) g.ground.put(g.px, g.py, [it]);
+    }
+    await s.deep.beginIn(Number(deepHome[1]));
+    if (id === 'hunter') g.say(`You begin in ${s.o.site.name} with a silvered dagger and torches. Contracts on monsters are posted on the notice boards.`);
+    return true;
+  }
   if (!a || !sc || id === 'arrive') return false;
   const inv = a.get(Inventory), needs = a.get(Needs), h = a.get(Health), mood = a.get(Mood), now = g.time;
   const home = s.o.site.name;

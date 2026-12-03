@@ -19,6 +19,7 @@ import { roomGroups } from '../src/worker/denizens';
 import '../src/actors/cast';
 import { Deep } from '../src/game/deep';
 import { DeepPolitics } from '../src/game/deep-politics';
+import { Body, History, Identity } from '../src/actors/components';
 import { foesOf, realmStance, tunnelStrife, welcomeOf } from '@worldforge/core/gen/deep-politics';
 import { deepWarFolkIn } from '../src/worker/deep-war';
 import { LocalFrame } from '@worldforge/core/towns/plan';
@@ -260,6 +261,22 @@ const standable = (t: { g: number; o: number }) => t.g > 0 && GROUND_TILES[t.g].
       const b = deep.choice;
       ok(!!b && !deep.running && b.options.some((o) => o.id === 'fight') && b.options.some((o) => o.id === 'flee'), `${p.title} (${st.strife}, ${st.by?.name}${st.against ? ` against ${st.against.name}` : ''}): ${b?.title}; ${b?.options.map((o) => o.id).join(', ')}`);
       deep.stop();
+    }
+    // One of the deep (U7): their own realm welcomes them (an exile, warily); a realm at war with theirs does not.
+    {
+      const home = atlas.places.find((p) => p.city && p.realmId !== undefined && pol.foes(p.realmId).some((f) => f.stance === 'war' || f.stance === 'feud'))!;
+      const ci = rs[home.realmId!].culture;
+      let scenario = 'arrive';
+      sx.player = { get: (C: unknown) => (C === Identity ? { d: { culture: ci, kind: 'elf' } } : C === History ? { d: { scenario } } : C === Body ? { d: { kind: 'elf' } } : undefined) };
+      sx.o = { site: { id: `deeptown${home.id}` }, settings: { seed: 'forge' } };
+      const foe = pol.foes(home.realmId!)[0].realm;
+      const foeCity = atlas.places.find((p) => p.city && p.realmId === foe.id)!;
+      ok(pol.deepPeople() === rs[home.realmId!].template && pol.welcomeAt(home.id)?.welcome === 'welcome' && pol.welcomeAt(foeCity.id)?.welcome !== 'welcome', `one of ${rs[home.realmId!].people}: welcome at home in ${home.name}; at ${foeCity.name}, ${pol.welcomeAt(foeCity.id)?.welcome} (${pol.welcomeAt(foeCity.id)?.why})`);
+      scenario = 'exile';
+      ok(pol.welcomeAt(home.id)?.welcome === 'wary', 'an exile is met warily by their own realm');
+      const sw = pol.surfaceWelcome();
+      ok(!!sw && sw.price > 1 && pol.priceFactor('town12') === sw.price, `the surface's towns charge one of the deep more (${sw?.price} times)${sw?.feared ? ', and fear them' : ''}`);
+      delete sx.player;
     }
     const news = atlas.places.filter((p) => p.city).map((p) => pol.news(`deeptown${p.id}`)).find((x) => x.some((l) => /war with/.test(l)));
     ok(!!news, `the war news of a city at war: ${news?.[0]}`);

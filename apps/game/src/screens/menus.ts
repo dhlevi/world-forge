@@ -6,7 +6,7 @@ import { background } from '../app/errors';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import type { GameApp } from '../app/app';
-import type { ViewLayer } from '../worker/protocol';
+import type { DeepAtlas, ViewLayer } from '../worker/protocol';
 import TitleView from './views/TitleView.vue';
 import LoadView from './views/LoadView.vue';
 import SetupView from './views/SetupView.vue';
@@ -81,7 +81,7 @@ export class ProgressScreen extends Screen {
 /** The world: where to begin. */
 export class StartScreen extends Screen {
   readonly view = StartView;
-  readonly state = reactive({ filter: '', chosen: '', layer: 'fantasy' as ViewLayer });
+  readonly state = reactive({ filter: '', chosen: '', layer: 'fantasy' as ViewLayer, deep: false, atlas: null as DeepAtlas | null });
   constructor(readonly app: GameApp) {
     super();
     this.state.chosen = app.firstChoice();
@@ -89,8 +89,21 @@ export class StartScreen extends Screen {
   begin(): void {
     if (this.state.chosen) this.app.createCharacter(this.state.chosen);
   }
+  /** The Underworld shown, or the land (U7): its caverns, tunnels and cities, where the deep peoples begin. */
+  toggleDeep(): void {
+    const st = this.state;
+    st.deep = !st.deep;
+    st.filter = '';
+    if (st.deep && !st.atlas) background(this.app.worker.deepAtlas().then((a) => {
+      st.atlas = a;
+    }), 'the menus');
+    // A home of the other world chosen: the first of this one's instead.
+    const list = st.deep ? this.app.state.deepStarts : this.app.state.starts;
+    if (!list.some((s) => s.id === st.chosen)) st.chosen = list[0]?.id ?? '';
+  }
   key(e: KeyboardEvent): boolean {
     if (e.code === 'Enter') this.begin();
+    else if (e.code === 'KeyU' && this.app.state.deepStarts.length && !(e.target instanceof HTMLInputElement)) this.toggleDeep();
     else return false;
     return true;
   }

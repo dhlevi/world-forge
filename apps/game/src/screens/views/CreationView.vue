@@ -22,7 +22,6 @@ import PeopleList from '../../components/PeopleList.vue';
 const props = defineProps<{ screen: CreationScreen }>();
 const screen = props.screen;
 const ui = screen.state;
-const app = screen.app;
 
 const res = computed(() => {
   void ui.choices;
@@ -50,7 +49,7 @@ const worlds = computed(() => {
     })
     .filter((g) => g.folks.length);
 });
-const homes = computed(() => app.state.starts.filter((s) => s.cultureIndex === ch.value.culture).slice(0, 80));
+const homes = computed(() => screen.homes().filter((s) => s.cultureIndex === ch.value.culture).slice(0, 80));
 const options = computed(() => (res.value ? trackOptions(res.value) : []));
 const names = computed(() => (ch.value.female ? screen.names.value?.female : screen.names.value?.male)?.slice(0, 8) ?? []);
 const a = (w: string) => (/^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);

@@ -12,12 +12,14 @@ const app = props.screen.app;
 const st = app.state;
 const ui = props.screen.state;
 
+/** The places to begin: the land's towns and cities, or (the Underworld shown) the cities of the deep. */
+const places = computed(() => (ui.deep ? st.deepStarts : st.starts));
 const shown = computed(() => {
   const q = ui.filter.trim().toLowerCase();
-  const list = q ? st.starts.filter((s) => s.name.toLowerCase().includes(q) || (s.realm ?? '').toLowerCase().includes(q)) : st.starts;
+  const list = q ? places.value.filter((s) => s.name.toLowerCase().includes(q) || (s.realm ?? '').toLowerCase().includes(q)) : places.value;
   return list.slice(0, 80);
 });
-const chosenSite = computed(() => st.starts.find((s) => s.id === ui.chosen) ?? null);
+const chosenSite = computed(() => [...st.starts, ...st.deepStarts].find((s) => s.id === ui.chosen) ?? null);
 const atlasLink = computed(() => {
   const s = st.worldSettings;
   if (!s) return ATLAS_URL;
@@ -28,13 +30,14 @@ const atlasLink = computed(() => {
 
 <template>
   <div class="viewer">
-    <WorldView class="viewer-map" :starts="st.starts" :chosen="ui.chosen" :layer="ui.layer" :request-tile="app.worker.requestTile" @choose="(id: string) => (ui.chosen = id)" />
+    <WorldView class="viewer-map" :starts="places" :chosen="ui.chosen" :layer="ui.layer" :deep="ui.deep ? ui.atlas : null" :request-tile="app.worker.requestTile" @choose="(id: string) => (ui.chosen = id)" />
     <aside class="viewer-panel">
       <h2>World "{{ st.worldSettings?.seed }}"</h2>
       <p v-if="st.summary" class="dim">{{ st.summary.cities }} cities, {{ st.summary.towns }} towns, {{ st.summary.realms }} realms; made in {{ (st.summary.ms / 1000).toFixed(1) }} s</p>
       <p v-if="st.note" class="note">{{ st.note }}</p>
       <div class="row layers">
-        <button v-for="l in (['fantasy', 'terrain', 'biomes'] as ViewLayer[])" :key="l" :class="{ on: ui.layer === l }" @click="ui.layer = l">{{ l[0].toUpperCase() + l.slice(1) }}</button>
+        <button v-for="l in (['fantasy', 'terrain', 'biomes'] as ViewLayer[])" :key="l" :class="{ on: ui.layer === l && !ui.deep }" @click="ui.deep && props.screen.toggleDeep(); ui.layer = l">{{ l[0].toUpperCase() + l.slice(1) }}</button>
+        <button v-if="st.deepStarts.length" :class="{ on: ui.deep }" title="The caverns, tunnels and cities of the deep, where its peoples begin (U)" @click="props.screen.toggleDeep()">Underworld <kbd>U</kbd></button>
       </div>
       <a :href="atlasLink" target="_blank" rel="noopener" class="more">Open this world in the atlas</a>
       <label>Where to begin <input v-model="ui.filter" placeholder="Filter by name or realm" /></label>
@@ -47,6 +50,7 @@ const atlasLink = computed(() => {
         <b>{{ chosenSite.name }}</b>, a {{ chosenSite.tier }} of {{ chosenSite.population.toLocaleString() }} people
         <div v-if="chosenSite.realm" class="dim">{{ chosenSite.realm }}</div>
         <div v-if="chosenSite.culture" class="dim">The {{ chosenSite.culture }} people</div>
+        <div v-if="chosenSite.deep" class="dim">A city of the deep, in {{ chosenSite.region }}; a character of its people begins below the land</div>
       </div>
       <p class="hint">The place chosen here is your character's home; the next step makes the character.</p>
       <div class="row">

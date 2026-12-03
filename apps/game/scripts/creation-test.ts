@@ -10,6 +10,10 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { baronyAt } from '@worldforge/core/export/gamedata';
 import { catalogue, cultureOf, regionAt } from '../src/worker/catalogue';
 import { quickStart } from '../src/actors/creation/random';
+import { scenariosFor } from '../src/actors/creation/scenarios';
+import { bodyMods } from '../src/actors/checks';
+import { glareFrom, setGlare } from '../src/actors/daylight';
+import { deepTowns } from '@worldforge/core/towns/deep-towns';
 import { resolve, buildActor, trackOptions } from '../src/actors/creation/resolve';
 import { Actor } from '../src/actors/actor';
 import { figureOf } from '../src/actors/figure';
@@ -125,6 +129,37 @@ bus.send('actor.moodlet', note('2'), { delay: 30 });
 bus.update(29); bus.update(31); bus.update(100);
 console.log('\nMessages:', got.join(', '), '| pending', bus.pending);
 check(got.join(', ') === 'changed 1, changed 2, changed 3' && bus.pending === 0, 'messages are delivered at their time, in order');
+
+// The peoples of the deep (docs/design/underworld.md, U7): in the catalogue, from their cities below,
+// beginning there or in exile, and dazzled by the daylight.
+{
+  const deepCul = cat.cultures.filter((c) => c.deep);
+  check(new Set(deepCul.map((c) => c.folk)).size === 4, `the four peoples of the deep may be chosen (${deepCul.map((c) => `${c.name}, ${c.folk}`).join('; ')})`);
+  const dstarts: StartSite[] = deepTowns(w.raster.underworld!).map((d) => ({ id: d.id, name: d.name ?? d.id, tier: d.tier, population: d.population, lon: d.lon, lat: d.lat, culture: CULTURES[d.culture ?? 0]?.name, cultureIndex: d.culture, coastal: false, deep: { node: d.deep!.node, z: d.deep!.z } }));
+  for (const folk of ['Shadow elves', 'Grey dwarves', 'Deep gnomes', 'Fungus folk']) {
+    const cul = deepCul.find((c) => c.folk === folk)!;
+    const home = dstarts.find((d) => d.cultureIndex === cul.index)!;
+    const r = mulberry32(hashString(`deep#names#${cul.index}`));
+    const names = { male: [] as ReturnType<typeof personName>[], female: [] as ReturnType<typeof personName>[] };
+    for (let i = 0; i < 24; i++) { names.male.push(personName(cul.index, false, r)); names.female.push(personName(cul.index, true, r)); }
+    const world = { catalogue: cat, starts: [...starts, ...dstarts], names };
+    const ch = quickStart(`deep${folk}`, cul.index, home.id, world);
+    const res = resolve(ch, world);
+    const a = buildActor(res);
+    check(res.home.id === home.id && res.scenarios.map((x) => x.id).join() === 'arrive,hunter,exile', `${folk}: born in ${home.name}, a city of the deep; begins there, as a hunter, or in exile (${res.scenarios.map((x) => x.id).join(', ')})`);
+    check(!starts.length || !scenariosFor(false).some((x) => x.id === 'exile'), 'exile is offered only to the peoples of the deep');
+    setGlare(a, 0);
+    const before = bodyMods(a, 'archery').find((m) => /daylight/.test(m.why));
+    setGlare(a, glareFrom(1, false));
+    const full = bodyMods(a, 'archery').find((m) => /daylight/.test(m.why));
+    setGlare(a, glareFrom(1, true));
+    const hood = bodyMods(a, 'archery').find((m) => /daylight/.test(m.why));
+    check(!before && !!full && full.value < 0 && (!hood || hood.value > full.value) && glareFrom(0.45, false) === 0, `${folk}: in full daylight, ${full?.why} (${full?.value}); under a hood ${hood?.value ?? 0}; at dusk, nothing`);
+  }
+  const human = buildActor(resolve(quickStart('human', starts[0].cultureIndex!, starts[0].id, { catalogue: cat, starts, names: null }), { catalogue: cat, starts, names: null }));
+  setGlare(human, 1);
+  check(!bodyMods(human, 'archery').some((m) => /daylight/.test(m.why)), 'the surface peoples are not troubled by the daylight');
+}
 
 // Every worn garment is drawn on the figure as a shape (or deliberately not: underclothes, jewellery).
 const HIDDEN = new Set(['undershirt', 'braies', 'socks', 'bracers', 'greaves']);
