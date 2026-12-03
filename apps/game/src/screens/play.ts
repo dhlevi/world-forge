@@ -183,8 +183,8 @@ export class PlayScreen extends Screen {
   say(text: string): void {
     this.session.say(text);
   }
-  toLocalAt(lon: number, lat: number): void {
-    this.session.toLocalAt(lon, lat);
+  toLocalAt(lon: number, lat: number, z?: number): void {
+    this.session.toLocalAt(lon, lat, z);
   }
   toTravelAt(lon: number, lat: number): void {
     this.session.toTravelAt(lon, lat);

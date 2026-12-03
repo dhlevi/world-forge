@@ -415,6 +415,9 @@ function onKey(e: KeyboardEvent): void {
   } else if ((e.code === 'KeyV' && e.shiftKey) || e.code === 'Enter' || e.code === 'NumpadEnter') {
     // The place the wanderer stands in: its scene, here on foot (a village's too).
     if (!screen.openPlaceScene() && e.code !== 'Enter' && e.code !== 'NumpadEnter') game.say('There is nothing here to be had: stand in an inn, a tavern, a shop, a market or a temple.');
+  } else if (e.code === 'KeyV' && hud.halls) {
+    // Below the land in a delve or a grey dwarf hold: its hall view (U4).
+    background(screen.openCity(`${hud.halls.id}~halls`), 'the game');
   } else if (e.code === 'KeyV' && hud.town) {
     background(screen.openCity(hud.town.id), 'the game');
   } else if (e.code === 'KeyX') {
@@ -567,7 +570,8 @@ onBeforeUnmount(() => {
         <button v-if="screen.player" @click="screen.showHealth()">Health <kbd>D</kbd></button>
         <button v-if="screen.player && st.mode === 'local'" @click="screen.showCamp()">Camp <kbd>Shift+C</kbd></button>
         <button v-if="st.mode === 'local' && hud.here" @click="screen.openPlaceScene()">{{ hud.here.name }} <kbd>Enter</kbd></button>
-        <button v-if="st.mode === 'local' && hud.town" @click="screen.openCity(hud.town.id)">View {{ hud.town.name }} <kbd>V</kbd></button>
+        <button v-if="st.mode === 'local' && hud.halls" @click="screen.openCity(`${hud.halls.id}~halls`)">View the halls of {{ hud.halls.name }} <kbd>V</kbd></button>
+        <button v-else-if="st.mode === 'local' && hud.town" @click="screen.openCity(hud.town.id)">View {{ hud.town.name }} <kbd>V</kbd></button>
         <button @click="screen.showKeys()">Keys <kbd>?</kbd></button>
       </div>
       <div class="foot">

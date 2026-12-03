@@ -9,7 +9,7 @@ import { cap } from '../../util';
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { CityScreen } from '../city';
-import { KIND_NAMES, KIND_ORDER } from '../places';
+import { HALL_KIND_NAMES, KIND_NAMES, KIND_ORDER } from '../places';
 import type { SitePlace } from '../../worker/protocol';
 import { PACES } from '../stroll';
 import { drawPennant } from '../../game/markers';
@@ -26,7 +26,7 @@ let W = 0, H = 0, dpr = 1;
 /** View: the image point at the centre, and screen pixels per image pixel. */
 let vx = 0, vy = 0, scale = 1;
 
-const groups = computed(() => (void ui.known, KIND_ORDER.map((k) => ({ kind: k, name: KIND_NAMES[k], list: screen.allPlaces().filter((p) => p.kind === k) })).filter((g) => g.list.length)));
+const groups = computed(() => (void ui.known, KIND_ORDER.map((k) => ({ kind: k, name: (site.halls ? HALL_KIND_NAMES[k] : undefined) ?? KIND_NAMES[k], list: screen.allPlaces().filter((p) => p.kind === k) })).filter((g) => g.list.length)));
 // The keys go through the list in the order it is shown.
 screen.listed = () => groups.value.flatMap((g) => g.list);
 const here = computed(() => screen.place(ui.at));
@@ -150,7 +150,8 @@ function draw(): void {
   if (!c) return;
   const g = c.getContext('2d')!;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#e9e0c6';
+  // Below the land (a city of the deep, or halls), the rock beyond the plan is dark, not parchment.
+  g.fillStyle = site.halls || site.id.startsWith('deeptown') ? '#16131b' : '#e9e0c6';
   g.fillRect(0, 0, W, H);
   if (!im) return;
   const [x0, y0] = toScreen(0, 0);
@@ -310,7 +311,7 @@ watch(() => ui.pos, (p) => {
 <template>
   <div class="city">
     <aside class="city-panel">
-      <div class="dim">{{ cap(site.tier) }} of {{ site.population.toLocaleString() }}<span v-if="site.walls">, walled</span></div>
+      <div class="dim">{{ site.kindName ?? cap(site.tier) }} of {{ site.population.toLocaleString() }}<span v-if="site.walls">, walled</span></div>
       <section v-if="here && !ui.walking" class="city-here">
         <div class="cc-label">You are at</div>
         <p><b>{{ here.name }}</b><span v-if="here.quarter" class="dim">, {{ here.quarter }}</span></p>

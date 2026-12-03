@@ -430,7 +430,7 @@ export interface Underground {
 
 /** A district of a delve: what it holds, and its name. */
 export interface DelveDistrict {
-  kind: 'halls' | 'clan' | 'market' | 'forge' | 'temple';
+  kind: 'halls' | 'clan' | 'market' | 'forge' | 'temple' | 'farms' | 'waters' | 'works' | 'magma';
   name: string;
 }
 const CLANS = ['Ironbrow', 'Stonehelm', 'Deepdelver', 'Goldvein', 'Anvilborn', 'Coalbeard', 'Granitehand', 'Silverseam', 'Hammerfell', 'Brightaxe',
@@ -444,13 +444,24 @@ const CLANS = ['Ironbrow', 'Stonehelm', 'Deepdelver', 'Goldvein', 'Anvilborn', '
 export function delveDistricts(seed: number, population: number): DelveDistrict[] {
   const u = (k: number) => hash(seed ^ k) / 4294967296;
   const n = Math.max(1, Math.min(14, Math.round(population / 2800)));
-  const out: DelveDistrict[] = [{ kind: 'halls', name: n === 1 ? 'the Halls' : 'the Great Halls' }];
   const clans = CLANS.slice().sort((a, b) => hash(seed ^ hashStr(a)) - hash(seed ^ hashStr(b)));
-  const forges = n >= 3 ? Math.max(1, Math.round(n / 3)) : n === 2 ? 1 : 0;
   const forgeNames = ['the Smiths\' Deep', 'the Foundries', 'the Anvil Halls', 'the Hammer Deeps', 'the Smelting Halls'];
-  for (let k = 0; k < forges; k++) out.push({ kind: 'forge', name: forgeNames[k % forgeNames.length] });
-  if (n >= 6) out.push({ kind: 'market', name: u(0xd15) < 0.5 ? 'the Market Vaults' : 'the Merchants\' Deep' });
-  if (n >= 9) out.push({ kind: 'temple', name: u(0xd16) < 0.5 ? 'the Halls of the Fathers' : 'the Tombs of the Kings' });
+  const forges = n >= 3 ? Math.max(1, Math.round(n / 3)) : n === 2 ? 1 : 0;
+  // A fortress at work (docs/design/underworld.md, U4): after the halls and the first forges, the
+  // mushroom farms that feed it, the cisterns and pumps that water it, the workshops of its crafts,
+  // its market, the halls of the ancestors, in the greatest a forge on the magma, then more forges;
+  // the clans' halls make up the rest. (A delve of one district keeps a little of each in its halls.)
+  const want: DelveDistrict[] = [{ kind: 'halls', name: n === 1 ? 'the Halls' : 'the Great Halls' }];
+  if (forges) want.push({ kind: 'forge', name: forgeNames[0] });
+  want.push({ kind: 'farms', name: u(0xd17) < 0.5 ? 'the Mushroom Deeps' : 'the Fungus Farms' });
+  want.push({ kind: 'waters', name: u(0xd18) < 0.5 ? 'the Cisterns' : 'the Deep Wells' });
+  want.push({ kind: 'works', name: u(0xd19) < 0.5 ? 'the Workshops' : 'the Craft Halls' });
+  want.push({ kind: 'market', name: u(0xd15) < 0.5 ? 'the Market Vaults' : 'the Merchants\' Deep' });
+  if (n >= 8) want.push({ kind: 'temple', name: u(0xd16) < 0.5 ? 'the Halls of the Fathers' : 'the Tombs of the Kings' });
+  if (n >= 10) want.push({ kind: 'magma', name: u(0xd1a) < 0.5 ? 'the Magma Forge' : 'the Fire Deep' });
+  for (let k = 1; k < forges; k++) want.push({ kind: 'forge', name: forgeNames[k % forgeNames.length] });
+  // At least a clan hall in a delve of seven districts or more (the homes of the great clans).
+  const out = want.slice(0, n >= 7 ? Math.min(want.length, n - Math.max(1, Math.floor(n / 4))) : n);
   let c = 0;
   while (out.length < n) out.push({ kind: 'clan', name: `the Halls of Clan ${clans[c++ % clans.length]}` });
   return out;

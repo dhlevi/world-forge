@@ -98,7 +98,8 @@ const lasts = (t: Track) => (t.snow ? SNOW_S : LAST_S);
 /** At most this many tracks a tile (the newest kept). */
 const PER_TILE = 6;
 
-const key = (x: number, y: number, z: number | null) => ((x + 1048576) * 2097152 + (y + 1048576)) * 128 + (z === null ? 127 : z + 63);
+/** A tile's key (any level: the deep lies hundreds of levels down, a mountain town's floors as far up). */
+const key = (x: number, y: number, z: number | null) => `${x},${y},${z === null ? 'g' : z}`;
 
 /** Whether a kind of ground takes tracks (when wet, more kinds do). */
 export function takesTracks(groundId: number, wet: boolean): boolean {
@@ -107,7 +108,7 @@ export function takesTracks(groundId: number, wet: boolean): boolean {
 }
 
 export class Tracks {
-  private tiles = new Map<number, Track[]>();
+  private tiles = new Map<string, Track[]>();
 
   get size(): number {
     return this.tiles.size;
@@ -140,9 +141,9 @@ export class Tracks {
   ofMaker(by: string, x: number, y: number, r: number, now: number): { x: number; y: number; t: number }[] {
     const out: { x: number; y: number; t: number }[] = [];
     for (const [k, l] of this.tiles) {
-      const tz = k % 128;
-      if (tz !== 127) continue;
-      const rest = (k - tz) / 128, ty = (rest % 2097152) - 1048576, tx = Math.floor(rest / 2097152) - 1048576;
+      const [sx, sy, tz] = k.split(',');
+      if (tz !== 'g') continue;
+      const tx = Number(sx), ty = Number(sy);
       if (Math.abs(tx - x) > r || Math.abs(ty - y) > r) continue;
       for (const t of l) if (t.by === by && !t.blood && now - t.t < lasts(t) && t.t <= now) out.push({ x: tx, y: ty, t: t.t });
     }
@@ -161,7 +162,7 @@ export class Tracks {
   /** Forgets those far from a place (beyond `r` tiles), for leaving the bubble. */
   keepNear(x: number, y: number, r: number): void {
     for (const k of this.tiles.keys()) {
-      const tz = k % 128, rest = (k - tz) / 128, ty = (rest % 2097152) - 1048576, tx = Math.floor(rest / 2097152) - 1048576;
+      const [sx, sy] = k.split(','), tx = Number(sx), ty = Number(sy);
       if (Math.abs(tx - x) > r || Math.abs(ty - y) > r) this.tiles.delete(k);
     }
   }
@@ -170,8 +171,8 @@ export class Tracks {
   export(): [number, number, number | null, Track[]][] {
     const out: [number, number, number | null, Track[]][] = [];
     for (const [k, l] of this.tiles) {
-      const tz = k % 128, rest = (k - tz) / 128, ty = (rest % 2097152) - 1048576, tx = Math.floor(rest / 2097152) - 1048576;
-      out.push([tx, ty, tz === 127 ? null : tz - 63, l.map((t) => ({ ...t }))]);
+      const [tx, ty, tz] = k.split(',');
+      out.push([Number(tx), Number(ty), tz === 'g' ? null : Number(tz), l.map((t) => ({ ...t }))]);
     }
     return out;
   }

@@ -157,7 +157,7 @@ export class CityScreen extends Screen {
     return {
       play: this.play, site: this.site, push: (s) => this.manager?.push(s),
       walkIn: (p) => setTimeout(() => {
-        this.play.toLocalAt(p.lon, p.lat);
+        this.play.toLocalAt(p.lon, p.lat, p.z);
         this.close();
       }, 0),
       leave: () => this.leaveTown(),
@@ -379,6 +379,14 @@ export class CityScreen extends Screen {
       if (g) this.play.advance(this.minutesTo(g) * 60);
     }
     const at = g ?? { lon: this.site.lon, lat: this.site.lat };
+    // Below the land (a city of the deep, or the halls of a delve or hold: U3, U4), its gate is on the
+    // local map: there is no travel map down there to leave onto.
+    if (this.site.id.startsWith('deeptown') || this.site.id.endsWith('~halls')) {
+      this.play.say(`You make your way to ${g ? g.name.replace(/^The /, 'the ') : 'the way out'}.`);
+      this.play.toLocalAt(at.lon, at.lat, g?.z);
+      this.close();
+      return;
+    }
     this.play.say(`You leave ${this.site.name}.`);
     this.play.toTravelAt(at.lon, at.lat);
     this.close();

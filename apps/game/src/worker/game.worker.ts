@@ -26,7 +26,11 @@ import { placeLayout } from './place-layout';
 import { seaOf } from './water';
 import { townGraph } from './towns';
 import { deepAtlas, deepLanding, deepWayAt } from './deep';
+
+/** Below this level, one is in the deep (its cities' people are about, not the land's). */
+const DEEP_BAND = -60;
 import { forgetTies, placeTies } from './ties';
+import { HALLS, hallsImage, hallsSite } from './halls';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
 
 let world: GeneratedWorld | null = null;
@@ -98,7 +102,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const half = 40000;
       const sites: LocalSite[] = local.sitesNear(-half, -half, half, half, 0).map((x) => {
         const p = local!.frame.fromLL(x.lon, x.lat);
-        return { id: x.id, name: x.name ?? x.id, tier: x.tier, x: p[0], y: p[1], radiusM: x.radiusM };
+        return { id: x.id, name: x.name ?? x.id, tier: x.tier, x: p[0], y: p[1], radiusM: x.radiusM, ...(x.delve ? { halls: true } : {}) };
       });
       post({ type: 'started', site: startOf(s), tile, sites, ms: performance.now() - t0 });
     } else if (m.type === 'route') {
@@ -153,12 +157,14 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       post({ type: 'area', id: m.id, area: { roads, places } });
     } else if (m.type === 'people') {
       if (!world || !local) throw new Error('No game started.');
-      const radius = bubbleAt(local, m.x, m.y);
+      // In the deep (docs/design/underworld.md, U3): its cities' people (and a hold's), none of the land's.
+      const deep = m.z !== undefined && m.z !== null && m.z <= DEEP_BAND;
+      const radius = bubbleAt(local, m.x, m.y, deep);
       const grid = travel;
-      const bands = banditsIn(world, local, m.x, m.y, radius, m.time, (cx, cy) => grid?.cell(cx, cy).way, m.ambush);
+      const bands = deep ? [] : banditsIn(world, local, m.x, m.y, radius, m.time, (cx, cy) => grid?.cell(cx, cy).way, m.ambush);
       const halls = delveFolkIn(world, local, m.x, m.y, radius, m.time);
-      const streets = streetFolkIn(world, local, m.x, m.y, radius, m.time);
-      post({ type: 'people', id: m.id, people: [...peopleIn(world, local, m.x, m.y, radius, m.time, m.rise, m.set), ...bands, ...halls, ...streets], radius });
+      const streets = deep ? [] : streetFolkIn(world, local, m.x, m.y, radius, m.time);
+      post({ type: 'people', id: m.id, people: [...peopleIn(world, local, m.x, m.y, radius, m.time, m.rise, m.set, deep ? m.z! : null), ...bands, ...halls, ...streets], radius });
     } else if (m.type === 'animals') {
       if (!world || !local) throw new Error('No game started.');
       const radius = bubbleAt(local, m.x, m.y);
@@ -190,6 +196,12 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       post({ type: 'names', id: m.id, male, female });
     } else if (m.type === 'site') {
       if (!local) throw new Error('No game started.');
+      // The hall view of a delve or a grey dwarf hold (U4).
+      if (m.siteId.endsWith(HALLS)) {
+        const h = findSite(local.towns, m.siteId.slice(0, -HALLS.length), m.lon, m.lat);
+        post({ type: 'site', id: m.id, site: h ? hallsSite(local, h) : null, gates: [] });
+        return;
+      }
       const s = findSite(local.towns, m.siteId, m.lon, m.lat);
       if (!s) {
         post({ type: 'site', id: m.id, site: null, gates: [] });
@@ -210,8 +222,18 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       // The settlements about a point, for the location panel and the city view as the party travels.
       const sites: LocalSite[] = local ? local.sitesNear(m.x - m.half, m.y - m.half, m.x + m.half, m.y + m.half, 0).map((x) => {
         const p = local!.frame.fromLL(x.lon, x.lat);
-        return { id: x.id, name: x.name ?? x.id, tier: x.tier, x: p[0], y: p[1], radiusM: x.radiusM };
+        return { id: x.id, name: x.name ?? x.id, tier: x.tier, x: p[0], y: p[1], radiusM: x.radiusM, ...(x.delve ? { halls: true } : {}) };
       }) : [];
+      // The cities of the deep about it, at their level.
+      if (local) for (const d of local.towns.deepSites()) {
+        const p = local.frame.fromLL(d.lon, d.lat);
+        if (Math.abs(p[0] - m.x) <= m.half && Math.abs(p[1] - m.y) <= m.half) {
+          rememberSites([d]);
+          // (A grey dwarf hold is carved halls, not a town with a plan: it has a hall view instead.)
+          const hold = d.deep!.people === 'greydwarf';
+          sites.push({ id: d.id, name: d.nameEn ?? d.name ?? d.id, tier: hold ? 'hold' : d.tier, x: p[0], y: p[1], radiusM: d.radiusM, z: d.deep!.z, ...(hold ? { halls: true } : {}) });
+        }
+      }
       post({ type: 'sites', id: m.id, sites });
     } else if (m.type === 'towns') {
       if (!world) throw new Error('No world yet.');
@@ -225,6 +247,12 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       post({ type: 'climate', id: m.id, warm: r.tempWarm[c], cold: r.tempCold[c], precipSummer: r.precipSummer[c], precipWinter: r.precipWinter[c], windU: r.windU[c], windV: r.windV[c], ...(curse ? { curse } : {}) });
     } else if (m.type === 'plan') {
       if (!local) throw new Error('No game started.');
+      if (m.siteId.endsWith(HALLS)) {
+        const h = findSite(local.towns, m.siteId.slice(0, -HALLS.length), m.lon, m.lat);
+        const image = h ? hallsImage(local, h, m.radius) : null;
+        post({ type: 'plan', id: m.id, image }, image ? [image.bitmap] : []);
+        return;
+      }
       const s = findSite(local.towns, m.siteId, m.lon, m.lat);
       if (!s) {
         post({ type: 'plan', id: m.id, image: null });

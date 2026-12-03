@@ -83,6 +83,8 @@ export interface Hud {
   loading: number;
   /** The town or city the wanderer is in (for its city view), if any. */
   town?: { id: string; name: string; tier: string } | null;
+  /** The delve or grey dwarf hold whose halls the wanderer is in below the land (its hall view, U4), if any. */
+  halls?: { id: string; name: string } | null;
   /** The settlement the wanderer is in, any village, town or city (for the law), if any. */
   settlement?: { id: string; name: string; tier: string } | null;
   /** The place of note the wanderer is at on foot (a tavern, an inn, a market, a shop, a temple), to use as from the city view. */
@@ -743,6 +745,18 @@ export class Game {
     // On a floor of a building (a saved game): stay there, if the floor is there to stand on.
     if (this.z !== null) {
       if (this.map.passable(this.px, this.py)) return true;
+      // In the deep (a city of the deep: docs/design/underworld.md, U3) there is no ground above to
+      // fall back to: the nearest floor at this level.
+      if (this.z <= -60) {
+        for (let r = 1; r <= 64; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !this.map.loaded(this.px + dx, this.py + dy) || !this.map.passable(this.px + dx, this.py + dy)) continue;
+          this.px += dx;
+          this.py += dy;
+          this.refresh();
+          return true;
+        }
+        return !this.map.loaded(this.px, this.py) ? false : true;
+      }
       this.setFloor(null);
     }
     if (this.outdoors(this.px, this.py)) return true;
@@ -781,7 +795,9 @@ export class Game {
     const t = this.map.tile(this.px, this.py);
     const mx = (this.px + 0.5) * TILE_M, my = -(this.py + 0.5) * TILE_M;
     let inside: LocalSite | null = null, nearest: LocalSite | null = null, nd = Infinity;
-    for (const s of this.sites) {
+    // A city of the deep is about one only at its level; the land's towns only above the deep.
+    const here = this.sites.filter((s) => (s.z === undefined ? this.z === null || this.z > -60 : this.z !== null && Math.abs(this.z - s.z) <= 20));
+    for (const s of here) {
       const d = Math.hypot(s.x - mx, s.y - my);
       if (d < s.radiusM && (!inside || s.radiusM < inside.radiusM)) inside = s;
       if (d - s.radiusM < nd) {
@@ -793,9 +809,21 @@ export class Game {
     // The town or city about the wanderer (its city view), whatever smaller place lies within it,
     // with a little room past its bounds for the houses at its edge (from play, 27 November 2026).
     let town: LocalSite | null = null;
-    for (const s of this.sites) if ((s.tier === 'town' || s.tier === 'city') && Math.hypot(s.x - mx, s.y - my) < s.radiusM * 1.15 && (!town || s.radiusM < town.radiusM)) town = s;
+    for (const s of here) if ((s.tier === 'town' || s.tier === 'city') && Math.hypot(s.x - mx, s.y - my) < s.radiusM * 1.15 && (!town || s.radiusM < town.radiusM)) town = s;
     this.hud.town = town ? { id: town.id, name: town.name, tier: town.tier } : null;
     this.hud.settlement = inside ? { id: inside.id, name: inside.name, tier: inside.tier } : null;
+    // Below the land in a delve's halls (they lie within a kilometre or so of its gate), or in a grey
+    // dwarf hold of the deep: the hall view (docs/design/underworld.md, U4).
+    let halls: LocalSite | null = null;
+    if (this.z !== null && this.z < 0) {
+      for (const s of this.sites) {
+        if (!s.halls) continue;
+        const d = Math.hypot(s.x - mx, s.y - my);
+        const near = s.z === undefined ? this.z > -60 && d < s.radiusM + 1200 : Math.abs(this.z - s.z) <= 20 && d < s.radiusM * 1.15;
+        if (near && (!halls || d < Math.hypot(halls.x - mx, halls.y - my))) halls = s;
+      }
+    }
+    this.hud.halls = halls ? { id: halls.id, name: halls.name } : null;
     if (inside) this.hud.where = `${inside.name}, a ${inside.tier}`;
     else if (nearest) {
       const dx = nearest.x - mx, dy = nearest.y - my;

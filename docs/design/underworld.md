@@ -91,3 +91,72 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
 - **Known limits:** the cities of the deep are still only named on the map and in the key (U3 lays
   them out); the deep folk on the roads come in U6. The local map's chunk keys reach about 3,000 km
   from where the game began, as on the surface.
+
+## U3: Deep cities (built 2 December 2026)
+
+- **Settlements of their own** (core `towns/deep-towns.ts`): every city of a deep people is a
+  settlement laid out in its cavern at the deep's level, named in English as the travel map of the
+  deep names it. They are not among the land's settlements (not on the land's travel map), and
+  nothing above changes. The greatest are laid out at the size of a city of 25,000.
+- **By people:**
+  - **Shadow elves:** a round town plan (the land's city builder), walled if a city, of stone with
+    dark slate spires; glowing violet and blue fungus for its trees and along its streets.
+  - **Deep gnomes:** a warren: a crowded hill-town plan, never walled, its houses cut in the rock.
+  - **Fungus folk:** a ring: round lodges about an open dancing ground (the tribal village plan),
+    glowing caps thick along its ways.
+  - **Grey dwarves:** a hold of carved halls laid out as a delve's (gate halls, avenue, districts,
+    deeps), its gate road running from the cavern's heart; its people at work as a delve's are.
+- **The cavern** (core `local/deep.ts`): a rough round hall of rock a little wider than the city,
+  glowing fungus at the foot of its walls, its shafts at its edge; those coming by a tunnel are set
+  down where it comes in. The plan (core `towns/manager.ts`, deepPlan) is built on its level floor
+  with nothing beyond its wall, its streets running out toward the tunnels.
+- **On the local map** (core `local/chunk.ts`, layDeepTowns): streets and roads cobbled, squares
+  flagstoned with braziers, yards bare, fields and greens mushroom beds (mycelium, with mushrooms
+  in rows), trees giant mushrooms or glowing fungus, wells, fountains, stalls, notice boards and
+  walls with gates where the ways run through; every building's floors at the deep's level, stone
+  walled (rock in a warren), with no roofs.
+- **Its people** (game `worker/people.ts`): residents placed by their day plans as in the land's
+  towns, at the city's level and of its people (a sellsword or two from elsewhere); none of the
+  land's people are placed in the deep, nor the deep's on the land above.
+- **Being there:** the city is the settlement about the wanderer only at its level (game
+  `game/game.ts`); its law, notice boards and places work as a town's. Arriving by the travel map of
+  the deep opens its city view (a hold's hall view, from U4), drawn dark: the rock about it, the cavern's floor,
+  stone houses, mushroom beds and glowing fungus. Its account tells its realm of the deep and who
+  rules it.
+- **Fixed on the way:** the search for paths and the tracks on the ground held levels only within
+  63 of the land's (a mountain town's floors, and the deep, are hundreds of levels from it); both
+  now hold any level.
+- **Known limits:** the names of inns and guilds are still the land's; the deep folk on the roads
+  and their dealings with a surface wanderer come in U6.
+
+## U4: The delves at work (built 2 December 2026)
+
+- **Districts** (core `dungeons/core.ts`, delveDistricts): a delve's districts are chosen by its
+  size from a list in order of need: the halls, a forge (where there is ore), the mushroom farms,
+  the cisterns, the workshops, the market, a temple (from 8 districts) and a magma forge (from 10),
+  then more forges; clan homes fill the rest, at least a quarter of the districts in a great delve.
+  A delve of 9,000 has halls, a forge and farms; one of 18,000 adds cisterns, workshops and a
+  market; one of 30,000 has a temple, a magma forge and clan homes too.
+- **What each holds** (core `dungeons/kinds.ts`, DELVE_LEVELS):
+  - **The mushroom farms:** long farm halls, a store, a brewery and homes.
+  - **The cisterns:** great cisterns, pump stations and their farms and homes.
+  - **The workshops:** many workshops, a store, an alehouse, a house of healing and homes.
+  - **The magma forge:** one great hall over a channel of magma, with forges, smelters, an
+    armoury, a store and homes.
+  - The halls and the mixed districts gain a house of healing; the mixed gain farms and a cistern.
+- **On the local map** (core `local/under.ts`, dressDelve): the farms' floors are mycelium with
+  mushrooms in rows; a cistern's middle is deep water; a pump station has its wheel; the magma
+  forge has a channel of lava two tiles wide along the hall, a bridge over it at the middle, and
+  forges and anvils along it.
+- **Everyone at their work** (game `worker/delve.ts`): healers in the houses of healing, mushroom
+  farmers in the farms, pump-keepers at the cisterns, masons, carpenters, weavers, potters and
+  jewellers in the workshops, and smiths at the magma forge, each by their day plan.
+- **The hall view** (game `worker/halls.ts`): a delve's halls, and a grey dwarf hold's, have a view
+  as a town has its city view, drawn from the halls as laid out (the rock dark, the floors,
+  water, magma and the farms' beds). It lists the places of note with their districts (the great
+  gate, the market hall, the alehouses, the halls of the ancestors, the houses of healing, the
+  forges, workshops, farms and cisterns), and walking to one sets the wanderer down on its floor.
+  It opens with V below the land in a delve or a hold, and on arriving at a hold by the travel map
+  of the deep; leaving by its gate (or a deep city's) goes to that gate on the local map.
+- **The local map's version** is now 20 (the delves' halls are laid out anew).
+

@@ -19,8 +19,10 @@ import { deepSite } from '../lairs/deep-site';
 import { lairMap } from '../lairs/lair';
 import type { LairMap } from '../lairs/base';
 import { hashString, mulberry32 } from '../gen/rng';
-import { G, O } from './tiles';
-import { type DeepWayTile, type Raster, type UnderPlan, caveRaster, glowDeep, place } from './under';
+import { G, O, OBJECT_TILES } from './tiles';
+import { type DeepWayTile, type Raster, type UnderPlan, caveRaster, glowDeep, place, planDungeon } from './under';
+import type { Settlement } from '../gen/settlements';
+import { deepCave } from '../towns/deep-towns';
 import { DMath } from '../dmath';
 
 /** The levels of the upper and the lower deep. */
@@ -30,6 +32,7 @@ const ENTRY_Z = -30;
 /** Kilometres between a tunnel's stopping places (about). */
 export const STOP_KM = 8;
 const TILE = 1.5;
+const OBJECT_TILES_PASS = (o: number) => !!OBJECT_TILES[o]?.pass;
 
 /** How many stretches a tunnel is cut into by its stopping places (its stops are 1 to n - 1). */
 export function tunnelParts(t: DeepTunnel): number {
@@ -98,9 +101,124 @@ function heartOf(dm: LairMap): [number, number] {
 
 /**
  * A cavern of the deep laid out under its place (tile `at`): its heart's open floor on that tile,
- * at the level of its tier; its shafts are ways of the deep.
+ * at the level of its tier; its shafts are ways of the deep. A cavern with a city in it (`town`,
+ * towns/deep-towns.ts) is laid out about the city instead (planDeepTown, planDeepHold).
  */
-export function planDeep(u: Underworld, id: number, at: [number, number]): UnderPlan {
+export function planDeep(u: Underworld, id: number, at: [number, number], town?: Settlement): UnderPlan {
+  if (town?.deep) return town.deep.people === 'greydwarf' ? planDeepHold(u, id, at, town) : planDeepTown(u, id, at, town);
+  return planCavern(u, id, at);
+}
+
+/** How far a deep city's cavern reaches from its middle (tiles). */
+export const deepTownReach = (s: Pick<Settlement, 'radiusM'>) => Math.ceil((s.radiusM * 1.12 * 1.17) / TILE) + 4;
+
+/**
+ * The cavern of a city of the deep (docs/design/underworld.md, U3): a rough round hall of rock about
+ * the city's plan (whose streets and buildings the chunks lay on its floor: local/chunk.ts), its
+ * floor bare cave where the plan built nothing, glowing fungus at the foot of its walls, its shafts
+ * at its edge, and those coming by the tunnels set down where the first tunnel comes in.
+ */
+function planDeepTown(u: Underworld, id: number, at: [number, number], s: Settlement): UnderPlan {
+  const node = u.nodes[id], site = deepSite(u, id), z = DEEP_Z[node.tier];
+  const inCave = deepCave(s);
+  const R = deepTownReach(s), w = 2 * R + 1, N = w * w;
+  const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1);
+  const floor = G('cave_floor'), wall = O('rock_wall');
+  const open = new Uint8Array(N);
+  // Local metres north are tiles south: a tile (i, j) of the box is at (i - R, -(j - R)) * TILE.
+  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) if (inCave([(i - R + 0.5) * TILE, -(j - R + 0.5) * TILE])) open[j * w + i] = 1;
+  for (let j = 1; j < w - 1; j++) for (let i = 1; i < w - 1; i++) {
+    const q = j * w + i;
+    if (open[q]) {
+      ground[q] = floor;
+      area[q] = 0;
+      continue;
+    }
+    let near = false;
+    for (let b = -1; b <= 1 && !near; b++) for (let a = -1; a <= 1 && !near; a++) if (open[(j + b) * w + i + a]) near = true;
+    if (near) {
+      ground[q] = floor;
+      object[q] = wall;
+      area[q] = 0;
+    }
+  }
+  const title = s.nameEn ?? s.name ?? site.name;
+  const raster: Raster = { w, h: w, ground, object, area, areas: [title] };
+  const pl = place(raster, R - 1, R - 1, at[0], at[1], z);
+  pl.kind = 'deep';
+  glowDeep(pl, site);
+  // Where the way meets the wall at an angle (radians, east 0, north up): the last open tile in.
+  const edge = (ang: number, back = 2): [number, number] => {
+    let last: [number, number] = [R, R];
+    for (let r = 0; r < R; r++) {
+      const i = Math.round(R + DMath.cos(ang) * r), j = Math.round(R - DMath.sin(ang) * r);
+      if (i < 0 || j < 0 || i >= w || j >= w || !open[j * w + i]) break;
+      last = [i, j];
+    }
+    const i = Math.round(last[0] - DMath.cos(ang) * back), j = Math.round(last[1] + DMath.sin(ang) * back);
+    return [pl.x0 + i, pl.y0 + j];
+  };
+  const angleTo = (lon: number, lat: number) => DMath.atan2(lat - node.lat, (lon - node.lon) * Math.max(0.1, DMath.cos((node.lat * Math.PI) / 180)));
+  // Set down where the first tunnel comes in (or on the cavern's east side).
+  const first = u.tunnels.find((t) => t.a === id || t.b === id);
+  const firstAng = first ? (t => {
+    const p = t.a === id ? t.pts[Math.min(t.pts.length - 1, 2)] : t.pts[Math.max(0, t.pts.length - 3)];
+    return angleTo(p[0], p[1]);
+  })(first) : 0;
+  const [lx, ly] = edge(firstAng, 4);
+  // The shafts: ladders at the wall, up toward the surface or the upper deep, down to the lower.
+  const ways: DeepWayTile[] = [];
+  const at2 = (x: number, y: number) => (y - pl.y0) * pl.w + (x - pl.x0);
+  ([['up', site.deep?.up], ['down', site.deep?.down]] as const).forEach(([dir, to], k) => {
+    if (!to) return;
+    const [x, y] = edge(firstAng + Math.PI * (k ? 0.75 : -0.75), 3);
+    const q = at2(x, y);
+    pl.object[q] = O(dir === 'up' ? 'ladder_up' : 'ladder_down');
+    if (to.node !== undefined) ways.push({ x, y, z, node: to.node, name: to.name });
+    else {
+      const e = u.entrances.findIndex((x2) => x2.node === id && x2.lon === to.lon && x2.lat === to.lat);
+      if (e >= 0) ways.push({ x, y, z, entrance: e, name: to.name });
+    }
+  });
+  const q = at2(lx, ly);
+  if (pl.object[q] && !OBJECT_TILES_PASS(pl.object[q])) pl.object[q] = 0;
+  return { id: site.id, kind: 'deep', levels: [pl], surface: [], roof: null, title, deepWays: ways, landing: { x: lx, y: ly, z } };
+}
+
+/**
+ * A hold of the grey dwarves (docs/design/underworld.md, U3): carved halls laid out as a delve's
+ * (local/under.ts): its gate halls, avenue and districts, its deeps a level below; its gate opens
+ * on the cavern's heart, beside it to the east.
+ */
+function planDeepHold(u: Underworld, id: number, at: [number, number], s: Settlement): UnderPlan {
+  const cav = planCavern(u, id, at);
+  const z = DEEP_Z[u.nodes[id].tier];
+  const heart = cav.levels[0];
+  // The gate: east of the cavern's heart, past its wall.
+  const ent: [number, number] = [heart.x0 + heart.w + 2, at[1]];
+  const size = s.population > 12000 ? 'large' : s.population > 5000 ? 'medium' : 'small';
+  const hold = planDungeon({ id: `${s.id}-halls`, kind: 'delve', name: s.name ?? 'the hold', en: s.nameEn, seed: s.seed, tags: [size, `pop:${s.population}`], lon: s.lon, lat: s.lat, culture: s.culture ?? 0 },
+    ent, true, { lowest: () => z + 3, heightAt: () => (z + 3) * 3 });
+  if (!hold) return cav;
+  // No way up to the land from its gate (it opens on the cavern): the gate's tile is floor.
+  const g0 = hold.levels[0], gk = (ent[1] - g0.y0) * g0.w + (ent[0] - g0.x0);
+  if (gk >= 0 && gk < g0.object.length) g0.object[gk] = 0;
+  // A passage from the heart, east to the gate.
+  const len = ent[0] - at[0] + 3, pw = len + 2, ph = 7;
+  const ground = new Uint8Array(pw * ph), object = new Uint8Array(pw * ph), area = new Int16Array(pw * ph).fill(0);
+  for (let j = 0; j < ph; j++) for (let i = 0; i < pw; i++) {
+    const q = j * pw + i;
+    ground[q] = G('floor_flags');
+    if (j === 0 || j === ph - 1) object[q] = O('wall_stone');
+    else if (j === 1 || j === ph - 2) object[q] = i % 6 === 3 ? O('wall_torch') : O('wall_stone');
+  }
+  const passage = place({ w: pw, h: ph, ground, object, area, areas: [`${s.nameEn ?? s.name}, the gate road`] }, 0, 2, at[0], at[1], z);
+  // The hold's levels (and the deeps) in the cavern's plan, with any way it has into the deep.
+  return { ...cav, levels: [...cav.levels, passage, ...hold.levels], title: s.nameEn ?? s.name ?? cav.title };
+}
+
+/** A cavern of the deep with no city: its heart (lairs/deep.ts) laid on its place. */
+function planCavern(u: Underworld, id: number, at: [number, number]): UnderPlan {
   const site = deepSite(u, id), node = u.nodes[id];
   const dm = lairMap(site);
   const heart = heartOf(dm);

@@ -26,7 +26,8 @@ import { widenTrunks } from './trees';
 import { roofKind, type Roof } from './roofs';
 import { layInterior, type PlanOpening, type PlanPiece } from './interior';
 import { planHome } from './home-layout';
-import { planDeep, planDeepEntrance, planDeepStop, alongTunnel, tunnelParts } from './deep';
+import { deepCave } from '../towns/deep-towns';
+import { planDeep, planDeepEntrance, planDeepStop, alongTunnel, tunnelParts, deepTownReach } from './deep';
 import { planCave, planDungeon, planGrove, planPass, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
 
@@ -34,7 +35,7 @@ import { dungeonSiteOf } from '../dungeons/core';
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 18;
+export const LOCAL_MAP_VERSION = 20;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;
@@ -172,6 +173,8 @@ export interface PlanBuilding {
   doors: [number, number][];
   /** Its box of tiles. */
   x0: number; y0: number; w: number; h: number;
+  /** Its ground floor's level: null on the land; a city of the deep's level (docs/design/underworld.md, U3). */
+  ground: number | null;
 }
 
 // ---- Deterministic noise ---------------------------------------------------------------------
@@ -979,9 +982,12 @@ export class LocalWorld {
           else idx.set(k, [{ id, make }]);
         }
       };
+      const towns = new Map(this.towns.deepSites().map((t) => [t.deep!.node, t]));
       for (const n of u.nodes) {
-        const at = this.tileAt(n.lon, n.lat);
-        add(at, 90, `deep${n.id}`, () => planDeep(u, n.id, at));
+        const at = this.tileAt(n.lon, n.lat), town = towns.get(n.id);
+        // A city's cavern reaches as far as the city; a grey dwarf hold's halls run on to the east.
+        const r = !town ? 90 : town.deep!.people === 'greydwarf' ? 700 : deepTownReach(town);
+        add(at, r, `deep${n.id}`, () => planDeep(u, n.id, at, town));
       }
       u.tunnels.forEach((t, ti) => {
         const parts = tunnelParts(t);
@@ -1000,6 +1006,150 @@ export class LocalWorld {
     return this.deepIndex.get(`${Math.floor(tx0 / CHUNK)},${Math.floor(ty0 / CHUNK)}`) ?? [];
   }
 
+  /** The cities of the deep (laid as plans: not the grey dwarves' holds) whose caverns reach into a chunk. */
+  deepTownsAt(cx: number, cy: number): Settlement[] {
+    return this.towns.deepSites().filter((s) => {
+      if (!s.deep || s.deep.people === 'greydwarf') return false;
+      const [x, y] = this.tileAt(s.lon, s.lat), r = deepTownReach(s);
+      return x + r >= cx * CHUNK && x - r < (cx + 1) * CHUNK && y + r >= cy * CHUNK && y - r < (cy + 1) * CHUNK;
+    });
+  }
+
+  /**
+   * Lays the plans of the cities of the deep that reach into a chunk on their level (the layer of
+   * their cavern): streets and squares paved, mushroom farms where the land's towns have fields,
+   * giant mushrooms for their trees, wells and fountains, stalls, walls with gates where the ways run
+   * through; lamps along the ways (glowing fungus, or braziers), by the people. Returns their
+   * buildings as rasters with every floor (the ground floor too) at the deep's level, for the
+   * floors to be laid with the rest.
+   */
+  private layDeepTowns(cx: number, cy: number, layerAt: (z: number) => ChunkLayer, areaOf: (s: string) => number): BuildingRaster[] {
+    const out: BuildingRaster[] = [];
+    const tx0 = cx * CHUNK, ty0 = cy * CHUNK, N = CHUNK * CHUNK;
+    for (const s of this.deepTownsAt(cx, cy)) {
+      const lp = this.planOf(s);
+      const list = lp?.byChunk.get(ckey(cx, cy));
+      if (!lp || !list) continue;
+      const z = s.deep!.z, L = layerAt(z), tpl = s.deep!.people;
+      const c0 = this.frame.fromLL(s.lon, s.lat), inCave = deepCave(s);
+      const inside = (k: number) => inCave([(tx0 + (k % CHUNK) + 0.5) * TILE_M - c0[0], -(ty0 + Math.floor(k / CHUNK) + 0.5) * TILE_M - c0[1]]);
+      const townArea = areaOf(s.nameEn ?? s.name ?? '');
+      const way = new Uint8Array(N);
+      const setG = (name: string, isWay = false) => {
+        const id = G(name);
+        return (k: number) => {
+          if (!inside(k)) return;
+          L.ground[k] = id;
+          L.object[k] = 0;
+          if (!L.area[k]) L.area[k] = townArea;
+          if (isWay) way[k] = 1;
+        };
+      };
+      const setO = (name: string, onlyOn?: number) => {
+        const id = O(name);
+        return (k: number) => {
+          if (!inside(k) || (onlyOn !== undefined && L.ground[k] !== onlyOn)) return;
+          if (!L.ground[k]) L.ground[k] = G('cave_floor');
+          L.object[k] = id;
+          if (!L.area[k]) L.area[k] = townArea;
+        };
+      };
+      const fillPoly = (xy: number[], fn: (k: number) => void) => {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (let i = 0; i < xy.length; i += 2) {
+          x0 = Math.min(x0, xy[i]);
+          x1 = Math.max(x1, xy[i]);
+          y0 = Math.min(y0, xy[i + 1]);
+          y1 = Math.max(y1, xy[i + 1]);
+        }
+        const tA = Math.max(0, Math.floor(x0 / TILE_M) - tx0), tB = Math.min(CHUNK - 1, Math.floor(x1 / TILE_M) - tx0);
+        const sA = Math.max(0, Math.floor(-y1 / TILE_M) - ty0), sB = Math.min(CHUNK - 1, Math.floor(-y0 / TILE_M) - ty0);
+        for (let y = sA; y <= sB; y++) for (let x = tA; x <= tB; x++) if (pointInPoly(xy, (tx0 + x + 0.5) * TILE_M, -(ty0 + y + 0.5) * TILE_M)) fn(y * CHUNK + x);
+      };
+      const seg = (ax: number, ay: number, bx: number, by: number, hw: number, fn: (k: number) => void) => {
+        const r = Math.max(hw, 0.8);
+        const tA = Math.max(0, Math.floor((Math.min(ax, bx) - r) / TILE_M) - tx0), tB = Math.min(CHUNK - 1, Math.floor((Math.max(ax, bx) + r) / TILE_M) - tx0);
+        const sA = Math.max(0, Math.floor(-(Math.max(ay, by) + r) / TILE_M) - ty0), sB = Math.min(CHUNK - 1, Math.floor(-(Math.min(ay, by) - r) / TILE_M) - ty0);
+        for (let y = sA; y <= sB; y++) for (let x = tA; x <= tB; x++) if (segDist2((tx0 + x + 0.5) * TILE_M, -(ty0 + y + 0.5) * TILE_M, ax, ay, bx, by) <= r * r) fn(y * CHUNK + x);
+      };
+      const line = (xy: number[], hw: number, fn: (k: number) => void) => {
+        for (let i = 0; i + 3 < xy.length; i += 2) seg(xy[i], xy[i + 1], xy[i + 2], xy[i + 3], hw, fn);
+      };
+      const point = (x: number, y: number, fn: (k: number) => void) => {
+        const bx = Math.floor(x / TILE_M) - tx0, by = Math.floor(-y / TILE_M) - ty0;
+        if (bx >= 0 && by >= 0 && bx < CHUNK && by < CHUNK) fn(by * CHUNK + bx);
+      };
+      const farm = G('mycelium');
+      // Ground first (squares, yards, farms), then the ways over them, then walls, then things.
+      for (const pass of [0, 1, 2, 3]) for (const idx of list) {
+        const it = lp.items[idx], { kind, p, xy } = it;
+        if (pass === 0 && it.type === 'Polygon') {
+          switch (kind) {
+            case 'plaza': case 'square': fillPoly(xy, setG('flagstones', true)); break;
+            case 'paving': fillPoly(xy, setG('cobbles', true)); break;
+            case 'yard': fillPoly(xy, setG('dirt')); break;
+            case 'green': case 'field': case 'garden': case 'vineyard': fillPoly(xy, setG('mycelium')); break;
+            case 'graveyard': fillPoly(xy, setG('grave_ground')); break;
+            default: break;
+          }
+        } else if (pass === 1 && it.type === 'LineString') {
+          switch (kind) {
+            case 'street': line(xy, 3, setG('cobbles', true)); break;
+            case 'road': line(xy, (ROAD_W[String(p.cls ?? '')] ?? 3.5) / 2, setG('cobbles', true)); break;
+            case 'trodden': line(xy, 0.8, setG('path', true)); break;
+            default: break;
+          }
+        } else if (pass === 2) {
+          if (it.type === 'LineString' && kind === 'wall') {
+            const wallId = O('town_wall'), gate = O('gate_open');
+            line(xy, Number(p.w ?? 2) / 2, (k) => {
+              if (!inside(k)) return;
+              L.object[k] = way[k] ? gate : wallId;
+              if (!L.ground[k]) L.ground[k] = G('cave_floor');
+            });
+          } else if (it.type === 'LineString' && kind === 'furrow') line(xy, 0.3, setO('mushrooms', farm));
+        } else if (pass === 3) {
+          if (it.type === 'Polygon') {
+            switch (kind) {
+              case 'building': {
+                const br = this.buildingRaster(it.f, `${s.id}/${String(it.i).padStart(6, '0')}`, lp);
+                if (br) out.push({ ...br, wall: O(tpl === 'deepgnome' ? 'rock_wall' : 'wall_stone'), floorM: z * LEVEL_M, roof: null, floors: [{ l: 0, kind: br.kind, obj: br.obj, room: br.room, floor: br.floor, areas: br.areas }, ...br.floors] });
+                break;
+              }
+              case 'stall': fillPoly(xy, setO('stall')); break;
+              case 'tent': fillPoly(xy, setO('tent')); break;
+              case 'grave': fillPoly(xy, setO('grave')); break;
+              default: break;
+            }
+          } else if (it.type === 'Point') {
+            const x = xy[0], y = xy[1];
+            switch (kind) {
+              case 'tree': point(x, y, setO(tpl === 'fungusfolk' || tpl === 'deepgnome' ? 'mushroom_giant' : 'glowcap')); break;
+              case 'well': point(x, y, setO('well')); break;
+              case 'fountain': point(x, y, setO('fountain')); break;
+              case 'notice_board': point(x, y, setO('notice_board')); break;
+              case 'menhir': point(x, y, setO('menhir')); break;
+              case 'totem': point(x, y, setO('totem')); break;
+              case 'fire': point(x, y, setO('campfire')); break;
+              case 'tower': point(x, y, setO('tower')); break;
+              default: break;
+            }
+          }
+        }
+      }
+      // Lamps along the ways: the shadow elves' violet fungus, the gnomes' and the fungus folk's
+      // glowing caps, braziers in the squares.
+      for (let k = 0; k < N; k++) {
+        if (!way[k] || L.object[k]) continue;
+        const tx = tx0 + (k % CHUNK), ty = ty0 + Math.floor(k / CHUNK);
+        const h = hash32(((tx * 73856093) ^ (ty * 19349663)) >>> 0) % 100;
+        if (L.ground[k] === G('flagstones') && h < 2) L.object[k] = O('brazier');
+        else if (h < (tpl === 'fungusfolk' ? 12 : tpl === 'shadowelf' ? 5 : 3)) L.object[k] = O('glowcap');
+      }
+    }
+    return out;
+  }
+
   /** A place of the Underworld by its id ("deep12", "deept3s2", "deepe5"), laid out (local/deep.ts). */
   deepPlan(id: string): UnderPlan | null {
     const u = this.world.raster.underworld;
@@ -1007,7 +1157,7 @@ export class LocalWorld {
     let m = /^deep(\d+)$/.exec(id);
     if (m) {
       const n = u.nodes[+m[1]];
-      return n ? this.underPlan(id, () => planDeep(u, n.id, this.tileAt(n.lon, n.lat))) : null;
+      return n ? this.underPlan(id, () => planDeep(u, n.id, this.tileAt(n.lon, n.lat), this.towns.deepSites().find((t) => t.deep!.node === n.id))) : null;
     }
     m = /^deept(\d+)s(\d+)$/.exec(id);
     if (m) {
@@ -1777,8 +1927,11 @@ export class LocalWorld {
       if (!o) lowner.set(z, (o = new Int32Array(N).fill(-1)));
       return o;
     };
+    // The cities of the deep (docs/design/underworld.md, U3): their plans laid on their caverns'
+    // floors, at the deep's level; their buildings with the floors below.
+    const allBrs = [...brs, ...this.layDeepTowns(cx, cy, layerAt, areaOf)];
     for (const pass of [0, 1, 2]) {
-      brs.forEach((br, bi) => {
+      allBrs.forEach((br, bi) => {
         const z0 = Math.floor(br.floorM / LEVEL_M);
         for (const f of br.floors) {
           const z = z0 + f.l;
@@ -1844,14 +1997,19 @@ export class LocalWorld {
    * null; the others' are absolute levels, as the chunks' layers. Each building comes with its
    * plan's other buildings (for its residents' neighbours, people/plan-residents.ts).
    */
-  buildingsIn(tx0: number, ty0: number, tx1: number, ty1: number): PlanBuilding[] {
+  buildingsIn(tx0: number, ty0: number, tx1: number, ty1: number, deep = false): PlanBuilding[] {
     const mx0 = tx0 * TILE_M, mx1 = (tx1 + 1) * TILE_M, my0 = -(ty1 + 1) * TILE_M, my1 = -ty0 * TILE_M;
     const out: PlanBuilding[] = [];
     const seen = new Set<string>();
-    const sites = this.sitesNear(mx0, my0, mx1, my1, 40).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    // The land's buildings, or (`deep`) those of the cities of the deep (docs/design/underworld.md, U3).
+    const deepTowns = new Map<string, Settlement>();
+    if (deep) for (let cy = Math.floor(ty0 / CHUNK); cy <= Math.floor(ty1 / CHUNK); cy++) for (let cx = Math.floor(tx0 / CHUNK); cx <= Math.floor(tx1 / CHUNK); cx++) for (const d of this.deepTownsAt(cx, cy)) deepTowns.set(d.id, d);
+    const sites = (deep ? [...deepTowns.values()] : this.sitesNear(mx0, my0, mx1, my1, 40)).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     for (const s of sites) {
       const lp = this.planOf(s);
       if (!lp) continue;
+      // The ground floor's level: the land's (null), or a city of the deep's.
+      const g0 = s.deep ? s.deep.z : null;
       let plan: PlanFeature[] | null = null;
       for (let cy = Math.floor(ty0 / CHUNK); cy <= Math.floor(ty1 / CHUNK); cy++) for (let cx = Math.floor(tx0 / CHUNK); cx <= Math.floor(tx1 / CHUNK); cx++) {
         for (const idx of lp.byChunk.get(ckey(cx, cy)) ?? []) {
@@ -1868,7 +2026,7 @@ export class LocalWorld {
           const add = (kind: Uint8Array, obj: Uint8Array, room: Int16Array, areas: string[], z: number | null) => {
             for (let k = 0; k < br.w * br.h; k++) {
               const x = br.x0 + (k % br.w), y = br.y0 + Math.floor(k / br.w);
-              if (z === null && (kind[k] === B_DOOR || kind[k] === B_DOORWAY)) doors.push([x, y]);
+              if (z === g0 && (kind[k] === B_DOOR || kind[k] === B_DOORWAY)) doors.push([x, y]);
               if (kind[k] !== B_FLOOR) continue;
               const o = OBJECT_TILES[obj[k]];
               if (obj[k] && (!o.pass || o.name.startsWith('stairs') || o.name.startsWith('ladder'))) continue;
@@ -1876,10 +2034,10 @@ export class LocalWorld {
               spots.push({ x, y, z, obj: obj[k] ? o.name : '', room: a.includes(': ') ? a.slice(a.indexOf(': ') + 2) : '' });
             }
           };
-          add(br.kind, br.obj, br.room, br.areas, null);
-          const z0 = Math.floor(br.floorM / LEVEL_M);
+          add(br.kind, br.obj, br.room, br.areas, g0);
+          const z0 = g0 ?? Math.floor(br.floorM / LEVEL_M);
           for (const f of br.floors) add(f.kind, f.obj, f.room, f.areas, z0 + f.l);
-          out.push({ bid, site: s, f: it.f, plan, spots, doors, x0: br.x0, y0: br.y0, w: br.w, h: br.h });
+          out.push({ bid, site: s, f: it.f, plan, spots, doors, x0: br.x0, y0: br.y0, w: br.w, h: br.h, ground: g0 });
         }
       }
     }

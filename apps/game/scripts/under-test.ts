@@ -136,6 +136,17 @@ for (const kind of DUNGEON_KINDS) {
   const p = check(kind, () => planDungeon(site(kind, kind === 'sewer' ? { streets: [[[-60, 0], [60, 0]], [[0, -40], [0, 40]]], grates: [[30, 0]] } : {}), [100, 200], town, land));
   if (p && town) ok(Math.max(...p.levels.map((l) => l.z)) <= GROUND_LEVEL - 3, `${kind}: under a town, three levels down at least (clear of the cellars)`);
 }
+// A great delve at work (docs/design/underworld.md, U4): its mushroom farms, cisterns, pumps,
+// workshops, house of healing and magma forge, all reached on foot.
+{
+  const p = check('a great delve (30,000)', () => planDungeon(site('delve', { id: 't-delve-great', tags: ['large', 'pop:30000'] }), [100, 200], true, land));
+  const count = (g?: string, o?: string) => (p?.levels ?? []).reduce((n, l) => n + Array.from(l.ground).filter((v, k) => (!g || GROUND_TILES[v]?.name === g) && (!o || OBJECT_TILES[l.object[k]]?.name === o) && v > 0).length, 0);
+  const rooms = new Set((p?.levels ?? []).flatMap((l) => (l.rooms ?? []).map((r) => r.name)));
+  const want = ['Mushroom farm', 'Cistern', 'Pump station', 'Workshop', 'House of healing', 'Magma forge', 'Market hall', 'Alehouse'];
+  ok(want.every((n) => rooms.has(n)), `its rooms: ${want.map((n) => `${n}${rooms.has(n) ? '' : ' (missing)'}`).join(', ')}`);
+  ok(count('mycelium') > 100 && count(undefined, 'mushrooms') > 30 && count('water_deep') > 40 && count('lava') > 10 && count('bridge') > 0 && count(undefined, 'millwheel') > 0 && count(undefined, 'anvil') > 0,
+    `on its tiles: ${count('mycelium')} of mushroom beds (${count(undefined, 'mushrooms')} rows of mushrooms), ${count('water_deep')} of cistern water, ${count('lava')} of magma with a bridge, pump wheels and anvils`);
+}
 // A tower stands on the land: its ground floor on the surface, storeys above.
 {
   const p = planDungeon(site('tower', { tags: ['large', '3 levels'] }), [50, 50], false, land)!;

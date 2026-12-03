@@ -53,6 +53,12 @@ export interface Settlement {
   seed: number;
   /** A delve: a city or town of an underground people (dwarves), its halls under the mountain behind a gate. */
   delve?: boolean;
+  /**
+   * A city of the deep (towns/deep-towns.ts; docs/design/underworld.md, U3): laid out in its cavern
+   * (`node`) at the deep's level (`z`), not on the land above it; the people who built it (a
+   * deep people's culture template: shadowelf, deepgnome, fungusfolk, greydwarf).
+   */
+  deep?: { node: number; z: number; people: string };
   /** A delve's deep road: the cavern of the Underworld it leads down to (gen/underworld.ts). */
   deepTo?: { name: string; en: string };
   /** A delve's dealings with the realm of the deep beside its hall (gen/deep-peoples.ts). */

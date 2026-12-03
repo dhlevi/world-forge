@@ -65,8 +65,12 @@ export function stairTo(map: PathMap, x: number, y: number, z: number | null, up
   return undefined;
 }
 
-/** A tile's key as a number: x and y within a million tiles, the level within 63 either way. */
-const key = (x: number, y: number, z: number | null) => ((x + 1048576) * 2097152 + (y + 1048576)) * 128 + (z === null ? 127 : z + 63);
+/**
+ * A tile's key as a number, about an origin (the search's start): x and y within 4096 tiles of it,
+ * the level within 2047 either way (a mountain town's floors lie hundreds of levels up, the deep
+ * hundreds down: docs/design/underworld.md; the old key held only 63 either way).
+ */
+const keyAbout = (ox: number, oy: number) => (x: number, y: number, z: number | null) => ((x - ox + 4096) * 8192 + (y - oy + 4096)) * 4096 + (z === null ? 4095 : z + 2048);
 
 /**
  * The cheapest way from one tile to another (null if none within `limit` tiles looked at): a
@@ -74,6 +78,7 @@ const key = (x: number, y: number, z: number | null) => ((x + 1048576) * 2097152
  */
 export function findPath(map: PathMap, from: Spot, to: Spot, limit = 6000): Step[] | null {
   if (from.x === to.x && from.y === to.y && from.z === to.z) return [];
+  const key = keyAbout(from.x, from.y);
   const goal = key(to.x, to.y, to.z);
   const h = (x: number, y: number, z: number | null) => {
     const dx = Math.abs(x - to.x), dy = Math.abs(y - to.y);

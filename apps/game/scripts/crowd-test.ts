@@ -90,7 +90,7 @@ console.log('\nplaces that keep the ways clear');
   const spots: PlanBuilding['spots'] = [];
   for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) spots.push({ x, y, z: null, obj: '', room: 'hall' });
   for (let x = 6; x < 10; x++) spots.push({ x, y: 1, z: null, obj: '', room: 'passage' });
-  const b = { bid: 'hall', spots, doors: [[3, 4]], x0: 0, y0: 0, w: 10, h: 5 } as unknown as PlanBuilding;
+  const b = { bid: 'hall', spots, doors: [[3, 4]], x0: 0, y0: 0, w: 10, h: 5, ground: null } as unknown as PlanBuilding;
   const ways = roomy(b);
   ok(!ways.has('3,3,g') && !ways.has('2,3,g') && !ways.has('4,3,g'), 'nobody is placed beside the door');
   ok(!ways.has('7,1,g') && !ways.has('8,1,g'), 'nor in a passage one tile wide');

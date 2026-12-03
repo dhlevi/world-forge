@@ -4,6 +4,7 @@
  * guildhalls, the keep, shops, the docks), and their plans drawn as images for the travel map
  * and the city view. Runs in the world worker.
  */
+import { deepCave } from '@worldforge/core/towns/deep-towns';
 import type { Settlement } from '@worldforge/core/gen/settlements';
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
 import { townContext } from '@worldforge/core/people/town-context';
@@ -27,6 +28,12 @@ export function rememberSites(list: Settlement[]): void {
 export function findSite(towns: TownManager, id: string, lon?: number, lat?: number): Settlement | undefined {
   const k = known.get(id);
   if (k) return k;
+  // A city of the deep (docs/design/underworld.md, U3).
+  if (id.startsWith('deeptown')) {
+    const d = towns.deepSites().find((x) => x.id === id);
+    if (d) known.set(id, d);
+    return d;
+  }
   if (lon === undefined || lat === undefined) return undefined;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     const v = towns.blockAt(Math.floor(lon) + dx, Math.floor(lat) + dy).villages.find((x) => x.id === id);
@@ -427,14 +434,36 @@ export function planImage(s: Settlement, towns: TownManager, o: DrawOpts): PlanI
   };
   const by = (k: string) => feats.filter((f) => f.properties.kind === k);
 
-  // Water first: the sea, lakes and rivers as the local map has them (the same detail sampler,
-  // local/chunk.ts), sampled on a coarse grid and smoothed as it is drawn.
-  drawWater(g, towns, fr, o.radius, size, Math.max(4, Math.min(12, mpp * 3)));
+  // A city of the deep (docs/design/underworld.md, U3): the rock about it, and its cavern's floor.
+  const deep = !!s.deep;
+  if (deep) {
+    g.fillStyle = '#16131b';
+    g.fillRect(0, 0, size, size);
+    const inCave = deepCave(s);
+    g.beginPath();
+    for (let q = 0; q <= 180; q++) {
+      const a = (q / 180) * Math.PI * 2;
+      let r = 0;
+      while (r < s.radiusM * 1.5 && inCave([Math.cos(a) * r, Math.sin(a) * r])) r += 2;
+      const x = (Math.cos(a) * r + o.radius) / mpp, y = (o.radius - Math.sin(a) * r) / mpp;
+      if (q) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    }
+    g.closePath();
+    g.fillStyle = '#3b352f';
+    g.fill();
+  } else {
+    // Water first: the sea, lakes and rivers as the local map has them (the same detail sampler,
+    // local/chunk.ts), sampled on a coarse grid and smoothed as it is drawn.
+    drawWater(g, towns, fr, o.radius, size, Math.max(4, Math.min(12, mpp * 3)));
+  }
+  // Under the rock, fields are mushroom beds, greens mycelium, and the ways dark stone.
+  const fill = (k: string) => (deep && (k === 'field' || k === 'green' || k === 'garden' || k === 'vineyard') ? '#5d4f6a' : deep && k === 'yard' ? '#4a433b' : deep && (k === 'plaza' || k === 'square') ? '#6a6058' : FILL[k]);
 
   // Ground: paving, yards, fields, squares and the rest, then the ways.
   for (const f of by('paving')) poly(f, f.properties.surface === 'dirt' ? '#d9c9a2' : '#ddd3bb');
   for (const k of ['yard', 'field', 'vineyard', 'plaza', 'square', 'green', 'graveyard', 'mound', 'ruin', 'trodden', 'garden', 'spoil']) {
-    for (const f of by(k)) poly(f, k === 'yard' && f.properties.surface === 'garden' ? '#cfd3a2' : FILL[k], OUTLINED.has(k) ? '#b9ab86' : undefined);
+    for (const f of by(k)) poly(f, k === 'yard' && f.properties.surface === 'garden' && !deep ? '#cfd3a2' : fill(k), OUTLINED.has(k) && !deep ? '#b9ab86' : undefined);
   }
   if (mpp < 2.5) for (const f of by('furrow')) line(f, '#c2b385', 0.4);
   for (const f of by('hedge')) line(f, '#86a064', 2.2, [1.2, 1.6]);
@@ -444,8 +473,8 @@ export function planImage(s: Settlement, towns: TownManager, o: DrawOpts): PlanI
   for (const f of by('bridge')) poly(f, FILL.bridge, INK);
   const ways = feats.filter((f) => f.properties.kind === 'road' || f.properties.kind === 'street');
   const wayW = (f: PlanFeature) => (f.properties.kind === 'street' ? Number(f.properties.w ?? 6) : ROAD_W[String(f.properties.cls)] ?? 6);
-  for (const f of ways) line(f, '#b9a984', wayW(f) + 2);
-  for (const f of ways) line(f, '#f1e7cd', wayW(f));
+  for (const f of ways) line(f, deep ? '#2b2620' : '#b9a984', wayW(f) + 2);
+  for (const f of ways) line(f, deep ? '#7d7366' : '#f1e7cd', wayW(f));
   for (const k of ['pier', 'boat', 'logs', 'mine', 'platform', 'canopy', 'trunk', 'millwheel', 'pyramid']) for (const f of by(k)) poly(f, FILL[k], OUTLINED.has(k) ? INK : undefined);
   for (const f of feats) {
     const k = String(f.properties.kind);
@@ -472,6 +501,14 @@ export function planImage(s: Settlement, towns: TownManager, o: DrawOpts): PlanI
   }
   for (const f of feats) if (f.properties.kind === 'well' || f.properties.kind === 'fountain') dot(f, '#9fbfcc', 1.5, INK);
 
+  // Under the rock, the city by its own lamps: a dimming toward the cavern's walls.
+  if (deep) {
+    const dim = g.createRadialGradient(size / 2, size / 2, size * 0.15, size / 2, size / 2, size * 0.55);
+    dim.addColorStop(0, 'rgba(10,8,16,0.15)');
+    dim.addColorStop(1, 'rgba(10,8,16,0.6)');
+    g.fillStyle = dim;
+    g.fillRect(0, 0, size, size);
+  }
   // Fade out toward the edge of the circle drawn, so the square's edge never shows (the sea
   // and the country simply give way to the map beneath).
   g.globalCompositeOperation = 'destination-in';
@@ -510,8 +547,13 @@ export function townAccount(w: GeneratedWorld, s: Settlement): string[] {
   }
   const pct = (x: number) => `${Math.round(x * 100)} in a hundred`;
   const out: string[] = [];
-  const gov = GOV_WORDS[ctx.gov] ?? 'ruled as its people see fit';
-  out.push(`${s.name ?? 'The town'} is a ${ctx.tier} of ${ctx.population.toLocaleString('en-GB')} souls${ctx.walls ? ', walled' : ''}, ${gov}${ctx.capital ? ', and the seat of its realm' : ''}.`);
+  let gov = GOV_WORDS[ctx.gov] ?? 'ruled as its people see fit';
+  // A city of the deep (docs/design/underworld.md, U3): its realm of the deep, and who rules it.
+  const node = s.deep ? w.raster.underworld?.nodes[s.deep.node] : undefined;
+  const realm = node?.realm !== undefined ? w.raster.underworld?.realms?.[node.realm] : undefined;
+  if (s.deep) gov = realm ? `${node?.city?.capital ? 'the seat of' : 'held by'} ${realm.en}, ruled by ${realm.ruler}, ${realm.title}` : 'ruled as its people see fit';
+  out.push(`${s.name ?? 'The town'} is a ${s.deep ? `${node?.city?.kind ?? ctx.tier} of the deep` : ctx.tier} of ${ctx.population.toLocaleString('en-GB')} souls${ctx.walls ? ', walled' : ''}, ${gov}${ctx.capital && !s.deep ? ', and the seat of its realm' : ''}.`);
+  if (s.deep) out.push('No daylight ever reaches it: its streets are lit by its own lamps and glowing fungus, and the cavern\'s roof is lost in the dark above.');
   const [first, ...rest] = st.peoples.filter((p) => p.share >= 0.03);
   if (first && first.share >= 0.97) out.push(`Its folk are ${first.people}.`);
   else if (first) out.push(`Most of its folk are ${first.people} (${pct(first.share)})${rest.length ? `; there are ${rest.slice(0, 3).map((p) => p.people).join(', ')} among them too` : ''}.`);

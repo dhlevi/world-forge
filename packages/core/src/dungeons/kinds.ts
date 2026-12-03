@@ -483,7 +483,7 @@ const DELVE_LEVELS: Record<string, { name: string; rooms: DelveRoom[] }> = {
   },
   halls: {
     name: 'The halls',
-    rooms: [['delve-market', 1, [9, 11], 'market'], ['delve-temple', 1, [6, 8], 'temple'], ['delve-tavern', 1, [5, 7], 'tavern'], ['delve-home', 9, [3, 5], 'home'],
+    rooms: [['delve-market', 1, [9, 11], 'market'], ['delve-temple', 1, [6, 8], 'temple'], ['delve-tavern', 1, [5, 7], 'tavern'], ['delve-hospital', 1, [6, 8], 'hospital'], ['delve-home', 9, [3, 5], 'home'],
       ['delve-moot', 1, [6, 8], 'hall'], ['delve-home', 5, [3, 5], 'home'], ['store', 1, [4, 5], 'store']],
   },
   forges: {
@@ -508,7 +508,25 @@ const DELVE_LEVELS: Record<string, { name: string; rooms: DelveRoom[] }> = {
   mixed: {
     name: 'The halls and forges',
     rooms: [['delve-market', 1, [8, 10], 'market'], ['delve-temple', 1, [5, 7], 'temple'], ['delve-forge', 2, [5, 6], 'forge'], ['delve-smelter', 1, [5, 6], 'smelter'],
-      ['delve-vault', 1, [4, 5], 'vault'], ['delve-home', 6, [3, 5], 'home'], ['delve-tavern', 1, [5, 6], 'tavern']],
+      ['delve-vault', 1, [4, 5], 'vault'], ['delve-hospital', 1, [5, 7], 'hospital'], ['delve-farm', 2, [6, 8], 'farm'], ['delve-cistern', 1, [5, 7], 'cistern'],
+      ['delve-home', 6, [3, 5], 'home'], ['delve-tavern', 1, [5, 6], 'tavern']],
+  },
+  farms: {
+    name: 'The mushroom farms',
+    rooms: [['delve-farm', 7, [7, 10], 'farm'], ['store', 2, [4, 6], 'store'], ['delve-brewery', 1, [5, 6], 'brewery'], ['delve-home', 6, [3, 4], 'home']],
+  },
+  waters: {
+    name: 'The cisterns',
+    rooms: [['delve-cistern', 3, [7, 10], 'cistern'], ['delve-pump', 2, [5, 6], 'pump'], ['delve-farm', 2, [6, 8], 'farm'], ['delve-home', 5, [3, 4], 'home']],
+  },
+  works: {
+    name: 'The workshops',
+    rooms: [['delve-workshop', 9, [4, 6], 'workshop'], ['store', 2, [4, 6], 'store'], ['delve-tavern', 1, [5, 6], 'tavern'], ['delve-hospital', 1, [5, 7], 'hospital'], ['delve-home', 8, [3, 4], 'home']],
+  },
+  magma: {
+    name: 'The magma forge',
+    rooms: [['delve-magma', 1, [13, 16], 'magma'], ['delve-forge', 3, [5, 7], 'forge'], ['delve-smelter', 2, [5, 7], 'smelter'], ['armoury', 1, [4, 6], 'armoury'],
+      ['store', 2, [4, 6], 'store'], ['delve-home', 4, [3, 4], 'home']],
   },
 };
 
@@ -525,7 +543,7 @@ function delve(site: DungeonSite, rnd: Rng): DLevel[] {
   const levels: DLevel[] = [overview.L];
   const gate = delveLevel(site, rnd, 'gate', 'Gate halls', true);
   levels.push(gate);
-  const SPEC: Record<string, string> = { halls: districts.length === 1 ? 'mixed' : 'halls', clan: 'clan', market: 'market', forge: 'forges', temple: 'temple' };
+  const SPEC: Record<string, string> = { halls: districts.length === 1 ? 'mixed' : 'halls', clan: 'clan', market: 'market', forge: 'forges', temple: 'temple', farms: 'farms', waters: 'waters', works: 'works', magma: 'magma' };
   for (const dd of districts) levels.push(delveLevel(site, rnd, SPEC[dd.kind], cap(dd.name), false));
   // Passages between the overview and each map: the overview's blocks, and each map's west end.
   overview.blocks.forEach((b, k) => {
@@ -574,11 +592,15 @@ function delveOverview(site: DungeonSite, rnd: Rng, districts: DelveDistrict[]):
   for (let x = gate.x + 1; x < gate.x + gate.w - 1; x += 3) L.props.push({ kind: 'pillar', x: x + 0.5, y: gate.y + gate.h - 1.5 });
   // The districts: alternately above and below the avenue, joined to it by a short way.
   const WHAT: Record<string, string> = {
-    halls: 'The heart of the delve: the market hall, the hall of the ancestors, the moot hall, an alehouse and many homes.',
+    halls: 'The heart of the delve: the market hall, the hall of the ancestors, the moot hall, an alehouse, the house of healing and many homes.',
     clan: 'The homes of one of the great clans round their clan hall, with an alehouse, a shrine of the clan\'s ancestors, a brewery and storerooms.',
     market: 'Market halls under the mountain, alehouses, storerooms and a strongroom, and the homes of the merchant families.',
     forge: 'Forges and smelters that never go cold, an armoury, the clan vault, storerooms and the smiths\' homes; the way down to the deeps.',
     temple: 'The great hall of the ancestors and the tombs of the kings, shrines and the homes of the priests.',
+    farms: 'Caverns of mushroom beds in long rows on the dark soil, tended by the farmers; storerooms, a brewery and the farmers\' homes.',
+    waters: 'Great cisterns cut in the rock, filled from the seeps above, and the pump stations that lift their water to the halls.',
+    works: 'The workshops of the crafts: masons, carpenters, weavers, potters, jewellers and glassmakers, with their storerooms, an alehouse and a house of healing.',
+    magma: 'A forge built over a river of magma brought up from the deep, its heat worked by the greatest smiths of the delve, with smelters, an armoury and storerooms.',
   };
   districts.forEach((dd, k) => {
     const col = Math.floor(k / 2), up = k % 2 === 0;
@@ -706,6 +728,12 @@ function delveLevel(site: DungeonSite, rnd: Rng, which: string, name: string, ga
       case 'tomb': put('sarcophagus', c[0], c[1], { a: r.w > r.h ? 0 : Math.PI / 2, w: 1.8, h: 0.9 }); put('urn', r.x + 0.7, r.y + 0.7); put('urn', r.x + r.w - 0.7, r.y + 0.7); break;
       case 'vault': for (let q = 0; q < 5; q++) put('chest', r.x + 0.8 + rnd() * (r.w - 1.6), r.y + 0.8 + rnd() * (r.h - 1.6)); break;
       case 'pillars': if (k === 0) put('statue', c[0], c[1]); else put('well', c[0], c[1]); break;
+      // A fortress at work (U4): the house of healing's cots, the workshops' benches, the pump's
+      // wheel; the farms' beds, the cisterns' water and the magma are laid with the tiles (local/under.ts).
+      case 'hospital': for (let x = r.x + 0.7; x < r.x + r.w - 0.5; x += 1.5) put('bed', x, r.y + 1.1, { w: 0.9, h: 1.8 }); put('table', c[0], r.y + r.h - 1.2, { w: 1.4, h: 0.8 }); put('chest', r.x + r.w - 0.7, r.y + r.h - 0.7); break;
+      case 'workshop': put('table', c[0], c[1], { w: 1.6, h: 0.9 }); put('crate', r.x + 0.8, r.y + r.h - 0.8); put('barrel', r.x + r.w - 0.8, r.y + 0.8); put('brazier', r.x + 0.8, r.y + 0.8); break;
+      case 'pump': put('cart', c[0], c[1], { a: 0 }); put('barrel', r.x + 0.8, r.y + 0.8); put('barrel', r.x + r.w - 0.8, r.y + 0.8); break;
+      case 'farm': case 'cistern': case 'magma': break;
       default: furnish(L, r, use, rnd, () => true);
     }
     L.rooms.push(roomOf(r, 1, [tag]));

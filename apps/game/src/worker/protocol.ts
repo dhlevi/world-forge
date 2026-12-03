@@ -294,6 +294,10 @@ export interface LocalSite {
   x: number;
   y: number;
   radiusM: number;
+  /** A city of the deep: its level (docs/design/underworld.md, U3); one is in it only down there. */
+  z?: number;
+  /** A delve or grey dwarf hold: its halls have a hall view (`<id>~halls`, docs/design/underworld.md, U4). */
+  halls?: boolean;
 }
 
 export interface ChunkData {
@@ -389,6 +393,8 @@ export interface SitePlace {
   about: string;
   /** The building's part in the town (inn, smithy, guild:mages...). */
   role?: string;
+  /** Its level, for a place below the land (a hall of a delve or hold: the hall view, U4). */
+  z?: number;
 }
 
 export interface SiteInfo {
@@ -401,6 +407,10 @@ export interface SiteInfo {
   coreM: number;
   radiusM: number;
   walls: boolean;
+  /** What it is called instead of its tier, where it is not a town ("Hold", "Delve": the hall view, U4). */
+  kindName?: string;
+  /** Its places are halls cut in the rock (the hall view, U4): their civic halls are named as such. */
+  halls?: boolean;
   /** Its people's name ("Varskish"): who makes what is sold there. */
   culture?: string;
   /** Its people's culture (an index into CULTURES): the language its notices are written in. */
@@ -449,7 +459,7 @@ export interface DeepPlace {
   /** Its size (km, roughly its radius). */
   r: number;
   /** A city in it: its name, what it is, and its people (a plural: "shadow elves"). */
-  city?: { name: string; kind: string; people: string };
+  city?: { name: string; kind: string; people: string; template: string };
   /** Its realm's name, and what lurks there. */
   realm?: string;
   horror?: string;
@@ -530,7 +540,7 @@ export type ToWorker =
   /** A settlement's plan as an image: metres per pixel, the radius drawn, and the style. */
   | { type: 'plan'; id: number; siteId: string; lon?: number; lat?: number; mpp: number; radius: number; illustrated: boolean }
   /** The residents about a tile at a time (game seconds), placed by their day plan (worker/people.ts). */
-  | { type: 'people'; id: number; x: number; y: number; time: number; rise: number; set: number; ambush?: [number, number] }
+  | { type: 'people'; id: number; x: number; y: number; time: number; rise: number; set: number; ambush?: [number, number]; z?: number | null }
   /** The animals about a tile in the week of a time (worker/fauna.ts). */
   | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean; z?: number; lifted?: Record<string, number> }
   | { type: 'rooms'; id: number; x: number; y: number; z: number | null }

@@ -515,6 +515,13 @@ export class Deep {
       if (!('v' in at)) g.say(`You stop in ${this.here().split(',')[0].replace(/^A /, 'a ').replace(/^The /, 'the ')}.`);
       s.toLocal();
       this.onChange();
+      // Come to a city of the deep (U3): its view opens, as a town's does on the land.
+      const n = 'v' in at && at.v[0] === 'n' ? this.atlas?.places[Number(at.v.slice(1))] : undefined;
+      // (A grey dwarf hold's is its hall view, U4.)
+      if (n?.city && s.host?.openCity) {
+        const ll = s.travel.frame.toLL([(p.x + 0.5) * TILE_M, -(p.y + 0.5) * TILE_M]);
+        background(s.host.openCity(`deeptown${n.id}${n.city.template === 'greydwarf' ? '~halls' : ''}`, { lon: ll[0], lat: ll[1] }, true), 'the deep');
+      }
     }), 'the deep');
   }
 

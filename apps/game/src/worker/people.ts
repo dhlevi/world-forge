@@ -93,10 +93,12 @@ function cultureLook(seed: string, ci: number): Look | null {
 }
 
 /** The bubble's reach about a tile: smaller in a town, smaller again in a city. */
-export function bubbleAt(local: LocalWorld, x: number, y: number): number {
+export function bubbleAt(local: LocalWorld, x: number, y: number, deep = false): number {
   const mx = (x + 0.5) * TILE_M, my = -(y + 0.5) * TILE_M;
   let r = BUBBLE.open;
-  for (const s of local.sitesNear(mx, my, mx, my, 0)) {
+  // In the deep, its cities (docs/design/underworld.md, U3); on the land, the land's.
+  const here = deep ? local.deepTownsAt(Math.floor(x / CHUNK), Math.floor(y / CHUNK)) : local.sitesNear(mx, my, mx, my, 0);
+  for (const s of here) {
     if (s.tier === 'city') r = Math.min(r, BUBBLE.city);
     else if (s.tier === 'town') r = Math.min(r, BUBBLE.town);
   }
@@ -133,7 +135,7 @@ const asSpot = (t: BuildingSpot | Spot): Spot => ({ x: t.x, y: t.y, z: t.z });
  * each with their day's plan, every block's place found on the map, and where the plan has them
  * at that time. `rise` and `set` are the day's sunrise and sunset (hours).
  */
-export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number, rise = 6, set = 18): PlacedPerson[] {
+export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number, rise = 6, set = 18, deepZ: number | null = null): PlacedPerson[] {
   // What is kept is kept for one world and one local map (chunks are numbered from the game's start).
   if (forWorld !== w || forLocal !== local) {
     forgetPeople();
@@ -148,7 +150,8 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
   /** How many are placed in each building now (by its id). */
   const placedIn = new Map<string, number>();
   const near = (t: Spot, d: number) => Math.abs(t.x - x) <= d && Math.abs(t.y - y) <= d;
-  const all = local.buildingsIn(x - R2, y - R2, x + R2, y + R2).map((b) => homeOf(w, b));
+  // The land's people, or (in the deep) those of the city of the deep at that level.
+  const all = local.buildingsIn(x - R2, y - R2, x + R2, y + R2, deepZ !== null).filter((b) => (deepZ === null ? b.ground === null : b.ground !== null && Math.abs(b.ground - deepZ) <= 20)).map((b) => homeOf(w, b));
   const middle = (b: PlanBuilding) => [b.x0 + b.w / 2, b.y0 + b.h / 2];
   /** The buildings of some kind (a tavern, the temple) nearest another, of the same settlement, nearest first. */
   const nearestOf = (from: PlanBuilding, test: (h: Home) => boolean, n = 1): Home[] => {
@@ -163,16 +166,18 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
     return found.slice(0, n).map((f) => f[1]);
   };
   // The markets (open ground beside the stalls) and the town gates (open ground beside them) within reach.
-  const markets = tilesBeside(local, x - R2, y - R2, x + R2, y + R2, STALLS);
+  // (A city of the deep's markets and gates are on its level.)
+  const cityZ = all.find((h) => h.b.ground !== null)?.b.ground ?? null;
+  const markets = [...tilesBeside(local, x - R2, y - R2, x + R2, y + R2, STALLS), ...(cityZ !== null ? tilesBeside(local, x - R2, y - R2, x + R2, y + R2, STALLS, cityZ) : [])];
   const marketMemo = new Map<string, Spot[]>();
-  const gates = tilesBeside(local, x - R2, y - R2, x + R2, y + R2, GATES);
+  const gates = [...tilesBeside(local, x - R2, y - R2, x + R2, y + R2, GATES), ...(cityZ !== null ? tilesBeside(local, x - R2, y - R2, x + R2, y + R2, GATES, cityZ) : [])];
   const isTavern = (h: Home) => h.kind === 'inn' || h.b.f.properties.role === 'tavern';
   const isTemple = (h: Home) => h.kind === 'temple' || h.kind === 'shrine' || h.kind === 'monks';
 
   for (const home of all) {
     const b = home.b;
     if (b.x0 > x + R || b.y0 > y + R || b.x0 + b.w < x - R || b.y0 + b.h < y - R) continue;
-    const shop = home.kind === 'home' ? b.spots.find((s) => s.z === null && TRADE_ROOMS.has(s.room))?.room : undefined;
+    const shop = home.kind === 'home' ? b.spots.find((s) => s.z === b.ground && TRADE_ROOMS.has(s.room))?.room : undefined;
     const beds = bedsOf(b);
     let bedNo = 0;
     // The tavern: one of the three nearest (a house's people do not all drink in one place).
@@ -189,14 +194,14 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
       const allLiving = b.spots.filter((s) => s.obj !== 'bed' && !s.room.includes('bed'));
       const clearLiving = allLiving.filter((s) => ways.has(spotKey(s)));
       const living = clearLiving.length ? clearLiving : allLiving;
-      const homeSpot = pickOf(living.filter((s) => s.z === null)) ?? pickOf(living) ?? pickOf(b.spots);
+      const homeSpot = pickOf(living.filter((s) => s.z === b.ground)) ?? pickOf(living) ?? pickOf(b.spots);
       if (!homeSpot) return;
       const bedroom = b.spots.filter((s) => s.room.includes('bed') && s.obj !== 'bed');
       const bed = beds[bedNo++] ?? pickOf(bedroom.filter((s) => ways.has(spotKey(s)))) ?? pickOf(bedroom) ?? homeSpot;
-      const table = pickOf(living.filter((s) => s.z === null && TABLE_ROOMS.has(s.room))) ?? homeSpot;
+      const table = pickOf(living.filter((s) => s.z === b.ground && TABLE_ROOMS.has(s.room))) ?? homeSpot;
       let workSpot: Spot | null = null, awayIn: PlanBuilding | null = null;
       if (work === 'shop') workSpot = inside(b, r);
-      else if (work === 'home') workSpot = pickOf(living.filter((s) => s.z === null)) ?? homeSpot;
+      else if (work === 'home') workSpot = pickOf(living.filter((s) => s.z === b.ground)) ?? homeSpot;
       else if (work === 'out') workSpot = outdoors(local, b, r);
       else if (work === 'away') {
         const kinds = AWAY_AT.find(([re]) => re.test(p.trade))?.[1];
@@ -271,7 +276,7 @@ function inside(b: PlanBuilding, r: () => number): BuildingSpot | null {
   const clear = all.filter((s) => ways.has(spotKey(s)));
   const open = clear.length ? clear : all;
   const pickOf = (xs: BuildingSpot[]) => (xs.length ? xs[Math.floor(r() * xs.length) % xs.length] : null);
-  return pickOf(open.filter((s) => s.z === null && WORK_ROOMS.has(s.room))) ?? pickOf(open.filter((s) => s.z === null)) ?? pickOf(open);
+  return pickOf(open.filter((s) => s.z === b.ground && WORK_ROOMS.has(s.room))) ?? pickOf(open.filter((s) => s.z === b.ground)) ?? pickOf(open);
 }
 
 const roomyMemo = new Map<string, Set<string>>();
@@ -288,7 +293,7 @@ export function roomy(b: PlanBuilding): Set<string> {
   const open = (x: number, y: number, z: number | null) => keys.has(spotKey({ x, y, z }));
   const out = new Set<string>();
   for (const s of b.spots) {
-    if (s.z === null && b.doors.some(([dx, dy]) => Math.max(Math.abs(dx - s.x), Math.abs(dy - s.y)) <= 1)) continue;
+    if (s.z === b.ground && b.doors.some(([dx, dy]) => Math.max(Math.abs(dx - s.x), Math.abs(dy - s.y)) <= 1)) continue;
     const n = open(s.x, s.y - 1, s.z), so = open(s.x, s.y + 1, s.z), e = open(s.x + 1, s.y, s.z), w = open(s.x - 1, s.y, s.z);
     const passage = (n && so && !e && !w) || (e && w && !n && !so);
     if (passage && !s.obj) continue;
@@ -321,29 +326,40 @@ function freeBeside(local: LocalWorld, b: PlanBuilding | null, at: Spot, taken: 
   for (let d = 1; d <= 3; d++) {
     for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
-      const t = { x: at.x + dx, y: at.y + dy, z: null };
-      if (!taken.has(spotKey(t)) && openGround(local, t.x, t.y)) return t;
+      const t = { x: at.x + dx, y: at.y + dy, z: at.z };
+      if (!taken.has(spotKey(t)) && openGround(local, t.x, t.y, at.z)) return t;
     }
   }
   return null;
 }
 
-/** Open ground one may stand on (not a floor, not water, nothing in the way). */
-export function openGround(local: LocalWorld, tx: number, ty: number): boolean {
+/**
+ * Open ground one may stand on (not a floor, not water, nothing in the way): on the land, or (at a
+ * level `z`) on the floor of a city of the deep's cavern.
+ */
+export function openGround(local: LocalWorld, tx: number, ty: number, z: number | null = null): boolean {
+  const t = tileOn(local, tx, ty, z);
+  const g = GROUND_TILES[t.g], o = OBJECT_TILES[t.o];
+  return !!g && t.g > 0 && g.pass && !g.water && !g.name.startsWith('floor_') && (!t.o || !!o?.pass);
+}
+
+/** A tile's ground and object: on the land (z null) or on a level. */
+function tileOn(local: LocalWorld, tx: number, ty: number, z: number | null): { g: number; o: number } {
   const cx = Math.floor(tx / CHUNK), cy = Math.floor(ty / CHUNK);
   const c = local.chunk(cx, cy), k = (ty - cy * CHUNK) * CHUNK + (tx - cx * CHUNK);
-  const g = GROUND_TILES[c.ground[k]], o = OBJECT_TILES[c.object[k]];
-  return !!g && g.pass && !g.water && !g.name.startsWith('floor_') && (!c.object[k] || !!o?.pass);
+  if (z === null) return { g: c.ground[k], o: c.object[k] };
+  const L = c.layers.find((l) => l.z === z);
+  return L ? { g: L.ground[k], o: L.object[k] } : { g: 0, o: 0 };
 }
 
 /**
  * The open ground beside things of some kinds (stalls, gates) in a box of tiles, on the ground: a
  * tile one can stand on, next to one of them.
  */
-export function tilesBeside(local: LocalWorld, x0: number, y0: number, x1: number, y1: number, names: Set<string>): Spot[] {
+export function tilesBeside(local: LocalWorld, x0: number, y0: number, x1: number, y1: number, names: Set<string>, z: number | null = null): Spot[] {
   const out: Spot[] = [];
   for (let cy = Math.floor(y0 / CHUNK); cy <= Math.floor(y1 / CHUNK); cy++) for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) {
-    for (const t of besideIn(local, cx, cy, names)) if (t.x >= x0 && t.x <= x1 && t.y >= y0 && t.y <= y1) out.push(t);
+    for (const t of besideIn(local, cx, cy, names, z)) if (t.x >= x0 && t.x <= x1 && t.y >= y0 && t.y <= y1) out.push(t);
   }
   return out;
 }
@@ -351,11 +367,12 @@ export function tilesBeside(local: LocalWorld, x0: number, y0: number, x1: numbe
 const besideCache = new Map<string, Spot[]>();
 
 /** The open tiles beside things of some kinds in a chunk (kept per chunk). */
-function besideIn(local: LocalWorld, cx: number, cy: number, names: Set<string>): Spot[] {
-  const key = `${cx},${cy},${[...names].join('/')}`;
+function besideIn(local: LocalWorld, cx: number, cy: number, names: Set<string>, z: number | null): Spot[] {
+  const key = `${cx},${cy},${z ?? 'g'},${[...names].join('/')}`;
   const hit = besideCache.get(key);
   if (hit) return hit;
-  const c = local.chunk(cx, cy);
+  const ch = local.chunk(cx, cy), L = z === null ? null : ch.layers.find((l) => l.z === z);
+  const c = L ? { ground: L.ground, object: L.object } : z === null ? ch : { ground: new Uint8Array(CHUNK * CHUNK), object: new Uint8Array(CHUNK * CHUNK) };
   const out: Spot[] = [];
   for (let k = 0; k < CHUNK * CHUNK; k++) {
     if (!names.has(OBJECT_TILES[c.object[k]]?.name ?? '')) continue;
@@ -365,8 +382,8 @@ function besideIn(local: LocalWorld, cx: number, cy: number, names: Set<string>)
       if (xx < 0 || yy < 0 || xx >= CHUNK || yy >= CHUNK) continue;
       const kk = yy * CHUNK + xx;
       const g = GROUND_TILES[c.ground[kk]];
-      if (c.object[kk] || !g?.pass || g.water || g.name.startsWith('floor_')) continue;
-      const t = { x: cx * CHUNK + xx, y: cy * CHUNK + yy, z: null };
+      if (!c.ground[kk] || c.object[kk] || !g?.pass || g.water || g.name.startsWith('floor_')) continue;
+      const t = { x: cx * CHUNK + xx, y: cy * CHUNK + yy, z };
       if (!out.some((o) => o.x === t.x && o.y === t.y)) out.push(t);
     }
   }
@@ -402,11 +419,13 @@ function squaresNear(local: LocalWorld, b: PlanBuilding): Spot[] {
   const out: Spot[] = [];
   const D = 40;
   for (let cy = Math.floor((door[1] - D) / CHUNK); cy <= Math.floor((door[1] + D) / CHUNK); cy++) for (let cx = Math.floor((door[0] - D) / CHUNK); cx <= Math.floor((door[0] + D) / CHUNK); cx++) {
-    const c = local.chunk(cx, cy);
+    const ch = local.chunk(cx, cy), L = b.ground === null ? null : ch.layers.find((l) => l.z === b.ground);
+    if (b.ground !== null && !L) continue;
+    const c = L ?? ch;
     for (let k = 0; k < CHUNK * CHUNK; k += 3) {
       const tx = cx * CHUNK + (k % CHUNK), ty = cy * CHUNK + Math.floor(k / CHUNK);
       if (Math.abs(tx - door[0]) > D || Math.abs(ty - door[1]) > D || c.object[k]) continue;
-      if (SQUARE_GROUND.has(GROUND_TILES[c.ground[k]]?.name ?? '')) out.push({ x: tx, y: ty, z: null });
+      if (SQUARE_GROUND.has(GROUND_TILES[c.ground[k]]?.name ?? '')) out.push({ x: tx, y: ty, z: b.ground });
     }
   }
   squareCache.set(b.bid, out);
@@ -421,8 +440,8 @@ function outdoors(local: LocalWorld, b: PlanBuilding, r: () => number): Building
   for (let tries = 0; tries < 24; tries++) {
     const a = r() * Math.PI * 2, d = want + tries * 0.5;
     const tx = Math.round(door[0] + DMath.cos(a) * d), ty = Math.round(door[1] + DMath.sin(a) * d);
-    if (!openGround(local, tx, ty)) continue;
-    return { x: tx, y: ty, z: null, obj: '', room: '' };
+    if (!openGround(local, tx, ty, b.ground)) continue;
+    return { x: tx, y: ty, z: b.ground, obj: '', room: '' };
   }
   return null;
 }

@@ -564,6 +564,60 @@ function planTower(d: Dungeon, ent: [number, number], land: UnderLand, style: St
 }
 
 /**
+ * The rooms of a delve at work (docs/design/underworld.md, U4), laid on the tiles: a mushroom farm's
+ * beds of dark soil with mushrooms in rows, a cistern's water within a walkway round its edge, a
+ * pump station's wheel, and a magma forge's channel of magma down the middle with forges and anvils
+ * along it.
+ */
+function dressDelve(r: Raster): Raster {
+  const { w, ground, object } = r;
+  const at = (x: number, y: number) => (y + 1) * w + x + 1;
+  const floorIn = (k: number) => ground[k] !== 0 && !WALLS.has(object[k]) && object[k] !== O('door') && object[k] !== O('door_locked');
+  for (const room of r.rooms ?? []) {
+    const name = room.name.toLowerCase();
+    const x0 = room.x, y0 = room.y, x1 = room.x + room.w - 1, y1 = room.y + room.h - 1;
+    const inner = (x: number, y: number) => x > x0 && y > y0 && x < x1 && y < y1;
+    if (name === 'mushroom farm') {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const k = at(x, y);
+        if (!floorIn(k) || object[k]) continue;
+        ground[k] = G('mycelium');
+        if (inner(x, y) && (y - y0) % 2 === 1) object[k] = O('mushrooms');
+      }
+    } else if (name === 'cistern') {
+      for (let y = y0 + 1; y < y1; y++) for (let x = x0 + 1; x < x1; x++) {
+        const k = at(x, y);
+        if (floorIn(k) && !object[k]) ground[k] = G('water_deep');
+      }
+    } else if (name === 'pump station') {
+      const k = at(Math.floor((x0 + x1) / 2), Math.floor((y0 + y1) / 2));
+      if (floorIn(k)) object[k] = O('millwheel');
+    } else if (name === 'magma forge') {
+      // The channel along the room's length, two tiles wide, a tile in from each end.
+      const across = room.w >= room.h;
+      const mid = across ? Math.floor((y0 + y1) / 2) : Math.floor((x0 + x1) / 2);
+      const half = Math.floor(((across ? x0 + x1 : y0 + y1)) / 2);
+      for (let t = (across ? x0 : y0) + 1; t < (across ? x1 : y1); t++) {
+        for (const d of [0, 1]) {
+          const k = across ? at(t, mid + d) : at(mid + d, t);
+          if (floorIn(k)) {
+            // A stone bridge across it in the middle.
+            ground[k] = Math.abs(t - half) <= 1 ? G('bridge') : G('lava');
+            object[k] = 0;
+          }
+        }
+        // Forges and anvils along its banks, every few tiles.
+        if ((t - (across ? x0 : y0)) % 4 === 2) for (const [d, o] of [[-1, 'forge'], [2, 'anvil']] as const) {
+          const k = across ? at(t, mid + d) : at(mid + d, t);
+          if (floorIn(k) && !object[k]) object[k] = O(o);
+        }
+      }
+    }
+  }
+  return r;
+}
+
+/**
  * A delve laid out whole: the gate halls behind the gate (their way in at the gate), a great
  * avenue running east from them, the districts along it to the north and south, each joined to it
  * by a tunnel to the passage at its west end, all at one depth; the deeps a level below the first
@@ -620,7 +674,7 @@ function planDelve(d: Dungeon, ent: [number, number], land: UnderLand, title: st
   }
   const rGate = rasterDLevel(gate, style, title);
   const rAv = rasterDLevel(av, style, title);
-  const rDs = districts.map((L) => rasterDLevel(L, style, title));
+  const rDs = districts.map((L) => dressDelve(rasterDLevel(L, style, title)));
   const probe = [place(rGate, 0, 0, gx, gy, 0), place(rAv, 0, 0, minX, minY, 0), ...rDs.map((r, k) => place(r, 0, 0, pos[k][0], pos[k][1], 0))];
   const z0 = land.lowest(...boxOf(probe)) - 3;
   // The maps first, the avenue and tunnels after (they open their way into the maps' ends).

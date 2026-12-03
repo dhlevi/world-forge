@@ -459,6 +459,8 @@ export interface IllustrateSite {
   sid: string;
   tier: string;
   koppen: number;
+  /** A city of the deep (docs/design/underworld.md, U3): built of stone, its "trees" glowing fungus. */
+  deep?: boolean;
 }
 
 // ---- Elven tree towns (towns/treetown.ts) ------------------------------------------------------
@@ -568,6 +570,8 @@ export function illustrate(features: PlanFeature[], frame: LocalFrame, ppm20: nu
   const village = site.tier === 'village';
 
   const roofOf = (r: () => number, ctx: string): { roof: string; kind: Roof; pitch: number } => {
+    // Under the rock: flat stone tops, or the dark slate of the spires.
+    if (site.deep) return r() < 0.6 ? { roof: pick(r, ['#4c4652', '#57505e', '#463f4b']), kind: 'flat', pitch: 0.5 } : { roof: pick(r, ROOFS.slate), kind: 'gable', pitch: 1.2 };
     const poor = village || ['suburb', 'slum', 'farm', 'farming', 'fishing', 'logging', 'mining', 'tribal', 'camp'].includes(ctx);
     let mat: string;
     switch (cl) {
@@ -583,6 +587,7 @@ export function illustrate(features: PlanFeature[], frame: LocalFrame, ppm20: nu
     return { roof: pick(r, ROOFS[mat]), kind: mat === 'flat' ? 'flat' : 'gable', pitch };
   };
   const wallOf = (r: () => number, ctx: string): string => {
+    if (site.deep) return pick(r, ['#8a8290', '#7e7684', '#958d99', '#857c80']);
     switch (cl) {
       case 'desert': case 'steppe': return pick(r, WALLS[r() < 0.75 ? 'mud' : 'plaster']);
       case 'med': return pick(r, WALLS[r() < 0.7 ? 'white' : 'plaster']);
@@ -824,7 +829,7 @@ export function illustrate(features: PlanFeature[], frame: LocalFrame, ppm20: nu
       const rr = Math.max(0.8, Number(pr.r ?? 2));
       const r = mulberry32(hashString(`ill#${site.sid}#${c[0].toFixed(1)},${c[1].toFixed(1)}`));
       const conifer = (cl === 'cold' || cl === 'polar') ? r() < 0.7 : cl === 'temperate' ? r() < 0.12 : false;
-      const green = pick(r, conifer ? ['#5f7a4c', '#55704a', '#68835a'] : ['#7f9a5c', '#738e52', '#8aa364', '#7a9458']);
+      const green = site.deep ? pick(r, ['#5fb8a4', '#7fd8c0', '#8a6fc0', '#6fa0d0']) : pick(r, conifer ? ['#5f7a4c', '#55704a', '#68835a'] : ['#7f9a5c', '#738e52', '#8aa364', '#7a9458']);
       P.shadow(circle([c[0] + rr * 0.7, c[1] - rr * 0.25], rr * 0.9, 9));
       solids.push({
         front: c[1] - rr * 0.3,

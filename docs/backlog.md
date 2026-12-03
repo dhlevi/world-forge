@@ -94,7 +94,7 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 
 | ID | Item | Size | Depends on |
 |---|---|---|---|
-| D2 | Dwarven cities in full, a fortress at work (as in Dwarf Fortress), with districts. | XL | D1 |
+| D2 | Dwarven cities in full, a fortress at work (as in Dwarf Fortress), with districts. **Done** (2 December 2026): underworld.md, U4. | XL | D1 |
 | B4 | Notice boards in the squares: quests, and gossip and nonsense, in the local language. **Done** (30 November 2026): work, and gossip and nonsense (quests.md, Gossip on the boards). | L | N2, quests |
 | T1 | Travel events: random encounters, caravans, lost travellers, quests on the road. **Mostly done** (30 November 2026): the storyteller's events on the road, caravans and lost travellers (quests.md, Events). | L | quests (in part) |
 | M1 | Monsters: a handful from the bestiary, banes (silver, fire), the sewers populated, contracts on the boards. **Done** (29 November 2026): see monsters.md. | L | quests |

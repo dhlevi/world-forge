@@ -441,7 +441,7 @@ export class PlaySession {
 
     // The residents about the wanderer (world/population.ts), placed by their day plans.
     const ask = world.requestPeople;
-    this.people = new Population(ask ? (x, y, t, rise, set, am) => ask(x, y, t, rise, set, am) : () => Promise.resolve({ people: [], radius: 0 }), o.settings.seed);
+    this.people = new Population(ask ? (x, y, t, rise, set, am) => ask(x, y, t, rise, set, am, game.z) : () => Promise.resolve({ people: [], radius: 0 }), o.settings.seed);
     this.events = new Events(this);
     this.below = new Below(this);
     this.deep = new Deep(this);
@@ -889,8 +889,9 @@ export class PlaySession {
     this.redraw();
   }
 
-  /** Onto the local map at a place (lon/lat). */
-  toLocalAt(lon: number, lat: number): void {
+  /** Onto the local map at a place (lon/lat), at its level if it has one (a hall below the land, U4). */
+  toLocalAt(lon: number, lat: number, z?: number): void {
+    if (z !== undefined) this.game.setFloor(z);
     this.travel.placeAt(lon, lat);
     this.toLocal();
   }

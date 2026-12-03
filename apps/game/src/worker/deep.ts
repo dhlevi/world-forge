@@ -21,7 +21,7 @@ export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
       const realm = n.realm !== undefined ? u.realms?.[n.realm] : undefined;
       return {
         id: n.id, tier: n.tier, kind: n.kind, label: DEEP_LABEL[n.kind], name: n.city?.en ?? n.en, lon: n.lon, lat: n.lat, r: n.r,
-        ...(n.city && people ? { city: { name: n.city.en, kind: n.city.kind, people: (people.people ?? people.name).replace(/^the /i, '') } } : {}),
+        ...(n.city && people ? { city: { name: n.city.en, kind: n.city.kind, people: (people.people ?? people.name).replace(/^the /i, ''), template: people.id } } : {}),
         ...(realm ? { realm: realm.name } : {}),
         ...(n.horror ? { horror: n.horror } : {}),
       };

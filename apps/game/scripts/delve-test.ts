@@ -9,6 +9,7 @@ import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { delveFolkIn } from '../src/worker/delve';
+import { hallsSite } from '../src/worker/halls';
 import { GameMap } from '../src/game/map';
 import { Population, type PopulationView } from '../src/world/population';
 import type { ChunkData } from '../src/worker/protocol';
@@ -61,10 +62,35 @@ ok(JSON.stringify(delveFolkIn(w, local, x + 120, y, 128, T)) === JSON.stringify(
   ok(pop.size >= 40 && moved >= 10, `placed in the halls (${pop.size}), by half past noon many have gone to their meal (${moved} moved)`);
 }
 
+// The districts of a great delve (U4): its farmers, pump-keepers and crafts at work too.
+{
+  const great = w.settlements.filter((s) => s.delve && s.population >= 18000);
+  if (great.length) {
+    const g = great[0], gl = new LocalWorld(w, g);
+    const [gx, gy] = gl.startTile();
+    const gf = delveFolkIn(w, gl, gx + 120, gy, 160, T), gt = new Set(gf.map((p) => p.trade));
+    ok(['mushroom farmer', 'pump-keeper', 'healer'].some((t) => gt.has(t)), `${g.name} (${g.population}): its farmers, pump-keepers or healers too (${[...gt].join(', ')})`);
+  }
+}
+
+// The hall view (U4): the halls as laid out, their places of note with their districts, and where one can walk.
+{
+  const h = hallsSite(local, delve);
+  ok(!!h && h.id === `${delve.id}~halls` && h.places.some((p) => p.kind === 'gate') && h.places.some((p) => p.kind === 'market') && h.places.some((p) => p.role === 'smithy'), `the hall view of ${delve.name}: ${h?.places.length} places (${[...new Set(h?.places.map((p) => p.name))].join(', ')})`);
+  ok(!!h && h.places.every((p) => p.z !== undefined && p.quarter.length > 0), 'each at the halls\' level, in its district');
+  const wk = h?.walk;
+  const open = (lon: number, lat: number) => {
+    const [px, py] = local.frame.fromLL(lon, lat), [hx, hy] = local.frame.fromLL(h!.lon, h!.lat);
+    const i = Math.floor((px - hx - wk!.x0) / wk!.cell), j = Math.floor((py - hy - wk!.y0) / wk!.cell);
+    return i >= 0 && j >= 0 && i < wk!.w && j < wk!.h && wk!.data[j * wk!.w + i] === 2;
+  };
+  ok(!!wk && h!.places.filter((p) => open(p.lon, p.lat)).length === h!.places.length, `where one can walk: each place stands on open floor (${h!.places.filter((p) => open(p.lon, p.lat)).length} of ${h!.places.length})`);
+}
+
 const town = w.settlements.find((s) => s.tier === 'town' && !s.delve)!;
 const tl = new LocalWorld(w, town);
 const [tx, ty] = tl.startTile();
-ok(delveFolkIn(w, tl, tx, ty, 96, T).length === 0, 'a town with no delve has none');
+ok(delveFolkIn(w, tl, tx, ty, 96, T).length === 0 && hallsSite(tl, town) === null, 'a town with no delve has none, and no hall view');
 
 console.log(failures ? `\n${failures} failed` : '\nall delve tests passed');
 process.exit(failures ? 1 : 0);

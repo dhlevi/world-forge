@@ -37,6 +37,8 @@ const KINDS: [RegExp, string][] = [
   [/: alehouse$/, 'tavern'], [/: brewery$/, 'brewery'], [/: wardens' barracks$/, 'barracks'], [/: gate hall$/, 'gatehall'],
   [/: (great hall|clan hall|moot hall|king's hall)$/, 'hall'], [/: (hall of the ancestors|ancestor shrine)$/, 'shrine'],
   [/: pony stables$/, 'stable'], [/: armoury$/, 'armoury'], [/: store(room)?$/, 'store'],
+  // A fortress at work (docs/design/underworld.md, U4).
+  [/: house of healing$/, 'hospital'], [/: mushroom farm$/, 'farm'], [/: (cistern|pump station)$/, 'waterworks'], [/: workshop$/, 'workshop'], [/: magma forge$/, 'forge'],
 ];
 
 /** Trades by the workplace they need, with how many of a household's grown members may take each (a weight). */
@@ -51,6 +53,14 @@ const TRADES: { trade: string; at: string[]; weight: number; template: string }[
   { trade: 'priest of the ancestors', at: ['shrine'], weight: 1, template: 'priest' },
   { trade: 'stablehand', at: ['stable'], weight: 1, template: 'labour' },
   { trade: 'porter', at: ['store', 'market'], weight: 1, template: 'labour' },
+  { trade: 'healer', at: ['hospital'], weight: 1, template: 'priest' },
+  { trade: 'mushroom farmer', at: ['farm'], weight: 4, template: 'labour' },
+  { trade: 'pump-keeper', at: ['waterworks'], weight: 1, template: 'labour' },
+  { trade: 'mason', at: ['workshop'], weight: 2, template: 'craft' },
+  { trade: 'carpenter', at: ['workshop'], weight: 1, template: 'craft' },
+  { trade: 'weaver', at: ['workshop'], weight: 1, template: 'craft' },
+  { trade: 'potter', at: ['workshop'], weight: 1, template: 'craft' },
+  { trade: 'jeweller', at: ['workshop'], weight: 1, template: 'craft' },
 ];
 
 /** At most so many of the halls' people in one bubble. */
@@ -101,7 +111,12 @@ const spotKey = (t: Spot) => `${t.x},${t.y},${t.z ?? 'g'}`;
 /** The people of the delve halls about (x, y) at a time, placed by their day plans; none if no delve is near. */
 export function delveFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number): PlacedPerson[] {
   const mx = (x + 0.5) * TILE_M, my = -(y + 0.5) * TILE_M;
-  const delve = local.sitesNear(mx, my, mx, my, 1500).find((s) => s.delve);
+  // A delve under the land, or a grey dwarf hold in the deep (docs/design/underworld.md, U3).
+  const delve = local.sitesNear(mx, my, mx, my, 1500).find((s) => s.delve) ?? local.towns.deepSites().find((s) => {
+    if (s.deep?.people !== 'greydwarf') return false;
+    const [hx, hy] = local.tileAt(s.lon, s.lat);
+    return Math.abs(hx - x) < 800 && Math.abs(hy - y) < 800;
+  });
   if (!delve) return [];
   const rooms = roomsNear(local, x, y, radius + 32);
   const homes = rooms.filter((r) => r.kind === 'home');

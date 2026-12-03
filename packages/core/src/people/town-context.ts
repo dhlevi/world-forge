@@ -1,3 +1,4 @@
+import { deepTowns } from '../towns/deep-towns';
 import type { Settlement } from '../gen/settlements';
 import { chainOf } from '../gen/politics';
 import { realmDetails } from '../lore/realm';
@@ -48,19 +49,22 @@ export function townContext(
   }
   const hit = cache.get(sid);
   if (hit) return hit;
-  const s: Settlement | undefined = w.settlements.find((q) => q.id === sid);
+  // A city of the deep (towns/deep-towns.ts) is not among the land's settlements; its people are
+  // its own, under no realm of the land.
+  const s: Settlement | undefined = w.settlements.find((q) => q.id === sid) ?? (sid.startsWith('deeptown') && w.raster.underworld ? deepTowns(w.raster.underworld).find((q) => q.id === sid) : undefined);
+  const deep = !!s?.deep;
   const lon = s?.lon ?? village?.lon ?? 0, lat = s?.lat ?? village?.lat ?? 0;
   const c = cellOf(w.raster.W, w.raster.H, lon, lat);
   const own = s?.culture ?? w.raster.culture[c];
   const P = w.politics;
-  const chain = chainOf(P.units, P.baronyOf[cellOf(P.W, P.H, lon, lat)]);
+  const chain = deep ? [] : chainOf(P.units, P.baronyOf[cellOf(P.W, P.H, lon, lat)]);
   const top = chain.find((u) => u.parent < 0) ?? chain[chain.length - 1];
   const lore = worldLore(w);
   const th = lore && s ? worldThemes(lore, w.raster.seed) : null;
   const tier = s?.tier ?? 'village';
   const population = s?.population ?? village?.population ?? 150;
   const coastal = s?.coastal ?? false;
-  const near = nearPeoples(w, lon, lat, tier === 'city' ? 2.2 : tier === 'town' ? 1.4 : 0.8, own);
+  const near = deep ? [] : nearPeoples(w, lon, lat, tier === 'city' ? 2.2 : tier === 'town' ? 1.4 : 0.8, own);
   // The rulers' own people live in their towns too.
   if (top && top.culture !== own && !near.includes(top.culture)) near.unshift(top.culture);
   const atWar = !!(lore && top && lore.L.wars.some((x) => x.end === undefined && (x.attackers.includes(top.id) || x.defenders.includes(top.id))));

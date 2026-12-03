@@ -18,6 +18,7 @@ import { illustrate } from './illustrate';
 import { LAND, LocalTerrain, RIVER, SEA } from './terrain';
 import { buildCity } from './city';
 import { buildVillage, secretWell } from './village';
+import { deepCave, deepTowns } from './deep-towns';
 import { Ground } from './ground';
 import { NameBank, type Named, dungeonName, lairName } from '../names/names';
 import { type DungeonSite, packLines, sewerScale, townUnderground } from '../dungeons/core';
@@ -358,7 +359,7 @@ export class TownManager {
     let ill = this.illus.get(id);
     const s = this.planSite.get(id);
     if (!ill && s) {
-      ill = illustrate(f, new LocalFrame(s.lon, s.lat), pxPerMeterZ20(s.lat), { sid: s.id, tier: s.tier, koppen: this.world.raster.koppen[this.cell(s.lon, s.lat)] });
+      ill = illustrate(f, new LocalFrame(s.lon, s.lat), pxPerMeterZ20(s.lat), { sid: s.id, tier: s.tier, koppen: this.world.raster.koppen[this.cell(s.lon, s.lat)], ...(s.deep ? { deep: true } : {}) });
       this.illus.set(id, ill);
     }
     return ill ?? [];
@@ -1879,7 +1880,48 @@ export class TownManager {
     return this.themesCache;
   }
 
+  /** The cities of the deep, as settlements laid out in their caverns (towns/deep-towns.ts). */
+  private deepCache: Settlement[] | null = null;
+  deepSites(): Settlement[] {
+    this.deepCache ??= this.world.raster.underworld ? deepTowns(this.world.raster.underworld) : [];
+    return this.deepCache;
+  }
+
+  /**
+   * A city of the deep's plan (docs/design/underworld.md, U3): built on the level floor of its
+   * cavern, as a town or village of its kind is built on the land, with nothing beyond the cavern's
+   * wall (it is "water" to the plan), its streets running out to the tunnels' mouths.
+   */
+  private deepPlan(s: Settlement): PlanFeature[] {
+    const frame = new LocalFrame(s.lon, s.lat);
+    const tpl = s.deep!.people;
+    const out = new PlanOut(frame, pxPerMeterZ20(s.lat), { sid: s.id, tier: s.tier, ctx: s.tier === 'village' ? s.kind ?? 'farming' : 'ward', cul: tpl, burrows: !!BUNDLE.get(tpl)?.burrows });
+    const inCave = deepCave(s);
+    const water = (p: Pt) => !inCave(p);
+    const cs = s.tier === 'city' ? 20 : s.tier === 'town' ? 15 : 10;
+    const terrain = new LocalTerrain(s.radiusM * 1.15, cs, () => 0, (p) => (inCave(p) ? LAND : SEA));
+    const ground = new Ground(terrain, water);
+    // The ways out: toward each tunnel from the cavern.
+    const u = this.world.raster.underworld;
+    const exits: { p: Pt; cls: RoadClass }[] = [];
+    for (const t of u?.tunnels ?? []) {
+      if (t.a !== s.deep!.node && t.b !== s.deep!.node) continue;
+      const far = t.a === s.deep!.node ? t.pts[Math.min(t.pts.length - 1, 2)] : t.pts[Math.max(0, t.pts.length - 3)];
+      const d = frame.fromLL(far[0], far[1]), n = DMath.hypot2(d[0], d[1]) || 1;
+      exits.push({ p: [(d[0] / n) * s.radiusM * 1.1, (d[1] / n) * s.radiusM * 1.1], cls: t.road ? 'major' : 'minor' });
+    }
+    const inp = { s, exits, water, terrain, ground, out, names: this.names, culture: s.culture ?? 0, theme: undefined, holy: undefined };
+    if (s.tier === 'village') buildVillage(inp);
+    else buildCity(inp);
+    clearRoads(out, frame);
+    this.ensureWater(out, frame, water);
+    out.flushLater();
+    this.noticeBoards(s, out, frame, water);
+    return out.features;
+  }
+
   private plan(s: Settlement): PlanFeature[] {
+    if (s.deep) return this.deepPlan(s);
     const frame = new LocalFrame(s.lon, s.lat);
     const cul0 = this.world.raster.culture[this.cell(s.lon, s.lat)] ?? 0;
     const tpl = CULTURES[s.culture ?? cul0]?.id ?? '';

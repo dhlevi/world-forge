@@ -10,7 +10,11 @@ import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { DEEP_Z } from '@worldforge/core/local/deep';
+import { hallsSite } from '../src/worker/halls';
 import { deepAtlas, deepLanding, deepWayAt } from '../src/worker/deep';
+import { peopleIn } from '../src/worker/people';
+import { delveFolkIn } from '../src/worker/delve';
+import '../src/actors/cast';
 import { Deep } from '../src/game/deep';
 import { LocalFrame } from '@worldforge/core/towns/plan';
 import type { PlaySession } from '../src/game/session';
@@ -65,6 +69,37 @@ const standable = (t: { g: number; o: number }) => t.g > 0 && GROUND_TILES[t.g].
   const si = u.entrances.findIndex((e) => e.kind === 'sinkhole');
   const sa = deepLanding(w, local, `deepe${si}`)!;
   ok(!!sa && sa.z === null && OBJECT_TILES[tileAt(sa.x, sa.y, null).o]?.name === 'cave_mouth' && deepWayAt(local, sa.x, sa.y, null)?.toEntrance === si, `${u.entrances[si].en}: a sinkhole's mouth on the land, a way into the deep`);
+}
+
+// The cities of the deep (U3): laid out in their caverns at the deep's level, by their people, with
+// their residents; a grey dwarf hold as carved halls.
+{
+  const towns = local.towns.deepSites();
+  ok(towns.length > 10 && towns.every((t) => !w.settlements.includes(t)) && new Set(towns.map((t) => t.deep!.people)).size === 4, `the cities of the deep are settlements of their own (${towns.length}), not the land's: ${[...new Set(towns.map((t) => t.deep!.people))].join(', ')}`);
+  for (const people of ['shadowelf', 'deepgnome', 'fungusfolk', 'greydwarf']) {
+    const t = towns.find((x) => x.deep!.people === people)!;
+    const land = deepLanding(w, local, `deep${t.deep!.node}`)!;
+    ok(!!land && land.z === t.deep!.z && standable(tileAt(land.x, land.y, land.z)), `${t.nameEn ?? t.name} (${people}, a ${t.tier}): set down on open floor of its cavern`);
+    const [cx, cy] = local.tileAt(t.lon, t.lat);
+    let built = 0, doors = 0, lamps = 0, surface = 0;
+    for (let y = cy - 64; y < cy + 64; y += 1) for (let x = cx - 64; x < cx + 64; x += 1) {
+      const a = tileAt(x, y, t.deep!.z), n = OBJECT_TILES[a.o]?.name ?? '';
+      if (/^wall_|rock_wall/.test(n) && GROUND_TILES[a.g]?.name.startsWith('floor_')) built++;
+      if (n === 'door') doors++;
+      if (n === 'glowcap' || n === 'brazier' || n === 'wall_torch') lamps++;
+      if (OBJECT_TILES[tileAt(x, y, null).o]?.name === 'door') surface++;
+    }
+    const halls = people === 'greydwarf';
+    const hv = hallsSite(local, t);
+    ok(halls ? !!hv && hv.places.some((p) => p.kind === 'gate') && hv.places.every((p) => p.z !== undefined && Math.abs(p.z - t.deep!.z) <= 20) : hv === null, halls ? `its hall view: ${hv?.places.length} places at its level (${[...new Set(hv?.places.map((p) => p.name))].slice(0, 8).join(', ')})` : 'no hall view (a town of the deep has its city view)');
+    if (!halls) ok(built > (t.tier === 'village' ? 100 : 200) && doors > 5 && lamps > 5, `its streets and buildings laid on the cavern floor (${built} wall tiles of buildings, ${doors} doors, ${lamps} lamps), none on the land above (${surface} doors there)`);
+    const T = 86400 * 2 + 11 * 3600;
+    const folk = halls ? delveFolkIn(w, local, cx + 150, cy, 100, T) : peopleIn(w, local, cx, cy, 64, T, 6, 20, t.deep!.z);
+    ok(folk.length > 20 && folk.filter((p) => p.at).every((p) => Math.abs(p.at!.z! - t.deep!.z) <= 4) && folk.filter((p) => p.culture === t.culture).length >= folk.length * 0.9, `its people (${folk.length}), at its level, nearly all of its people (a sellsword or two from elsewhere) (${folk.slice(0, 3).map((p) => `${p.given}, ${p.trade}`).join('; ')})`);
+  }
+  const t0 = towns.find((x) => x.deep!.people === 'shadowelf')!;
+  const [ax, ay] = local.tileAt(t0.lon, t0.lat);
+  ok(peopleIn(w, local, ax, ay, 64, 86400 * 2 + 11 * 3600).every((p) => p.at?.z === null || p.at === null || p.at!.z! > -60), 'on the land above, none of them');
 }
 
 // A journey: in by the deep road, to its cavern, on to the next, and out.
