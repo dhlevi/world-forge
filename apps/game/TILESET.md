@@ -525,6 +525,15 @@ A species drawn facing east only is turned about for west. A species with no art
 | wraith (`wraith`) | `animal_wraith_<facing>`, `_walk_` | biped, medium | A pale shape in the form of the one it was, cold light where its eyes should be. |
 | giant centipede (`giant_centipede`) | `animal_giant_centipede_<facing>`, `_walk_` | serpent, small | A many-legged red-brown thing as long as a man, its feelers busy. |
 | blind cave lizard (`cave_lizard`) | `animal_cave_lizard_<facing>`, `_walk_` | quad, large | A white, eyeless lizard the size of an ox, grazing the fungus. |
+| cave bat (`cave_bat`) | `animal_cave_bat_<facing>`, `_walk_`, `_fly_` | bird, small | A leathery bat as wide as a cloak, its ears huge, its eyes small and milky; flying, wings out. |
+| deep hound (`deep_hound`) | `animal_deep_hound_<facing>`, `_walk_` | quad, medium | A lean, eyeless hound, grey as ash, its long head forever turned to the scent. |
+| rock lurker (`rock_lurker`) | `animal_rock_lurker_<facing>`, `_walk_` | quad, large | A hump of grey stone that is not stone: a squat, plated thing with a mouth across its whole front. |
+| fungal shambler (`fungal_shambler`) | `animal_fungal_shambler_<facing>`, `_walk_` | biped, large | A heap of fungus the height of a man that walks, slow and lurching, trailing spores. |
+| blind cave crab (`cave_crab`) | `animal_cave_crab_<facing>`, `_walk_` | quad, small | A pale, eyeless crab the size of a dish, picking along the water's edge. |
+| umber burrower (`umber_burrower`) | `animal_umber_burrower_<facing>`, `_walk_` | quad, huge | A beetle-backed digger as big as a cart, with mandibles like scythes and claws that tunnel through rock. |
+| fire salamander (`fire_salamander`) | `animal_fire_salamander_<facing>`, `_walk_` | serpent, medium | A long lizard glowing like a coal, smoke rising from its back as it moves. |
+| glow beetle (`glow_beetle`) | `animal_glow_beetle_<facing>`, `_walk_` | small, tiny | A beetle the size of a fist whose back glows a soft green. |
+| horror of the deep (`deep_horror`) | `animal_deep_horror_<facing>`, `_walk_` | quad, huge | A shape too large for the dark to hold: limbs, mouths and pale eyes, never all seen at once (the game draws a placeholder in its colours until there is art). |
 | dog (`dog`) | `animal_dog_<facing>`, `_walk_` | quad, medium | A dog: a brown mongrel, a hound, a mastiff. |
 | cat (`cat`) | `animal_cat_<facing>`, `_walk_` | small, small | A cat: tabby, black or ginger, tail up. |
 | rat (`rat`) | `animal_rat_<facing>`, `_walk_` | small, tiny | A brown rat, long tail behind. |

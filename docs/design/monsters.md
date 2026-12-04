@@ -345,7 +345,7 @@ grove where a druid circle keeps it):
 - **Going there:** groves are listed under "Groves" in the travel list (G). A journey ends at the
   grove itself, to be walked into: there is no way below to enter.
 
-## The Underworld, begun (backlog R3)
+## The Underworld, begun (backlog R3; since built out in underworld.md)
 
 A deep cave's last stair (lairs/lair.ts, the way down to the cavern named in its tags) leads to
 that cavern of the Underworld. Since U2 (docs/design/underworld.md) it is a way into the deep: it

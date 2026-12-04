@@ -498,7 +498,10 @@ out of sight of the watch.
 halls' workplaces: smiths, smelters, armourers, merchants, brewers, alehouse keepers, wardens (who
 keep the peace there), priests of the ancestors, stablehands and porters. Their day is home, work,
 a meal in the great hall or the alehouse, an evening there or at home, and bed; some smiths and
-wardens keep the night. The districts and the full working fortress are backlog D2.
+wardens keep the night. The districts and the full working fortress (backlog D2) were built on 2
+December 2026 (underworld.md, U4): mushroom farms, cisterns, workshops, a market, houses of healing
+and a magma forge, with farmers, pump-keepers, craftsmen, healers and smiths at their work, and a
+hall view of the delve. The cities of the deep peoples have their residents too (U3).
 
 **Stage 1: people on the map.**
 

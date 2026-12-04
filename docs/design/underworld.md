@@ -4,6 +4,16 @@ Completing the world below before the economy and the politics that move above i
 C2). Each part is marked **Decided** (the user's design) or **Proposed** (a suggestion to agree or
 change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwarven delves).
 
+## Where it stands (3 December 2026)
+
+All seven stages below are built (U1 to U7), with travelling the deep on foot, its waypoints,
+caravans and bestiary (built 3 December 2026). What is still missing is gathered under **Still to
+come** at the end. The backlog's R3, C2 and D2 are done. The generator version is 6, the local map
+version 22 and the save version 6. The world fingerprint (core `diagnostics/fingerprint.ts`) now
+covers the Underworld (its caverns, tunnels, ways in, peoples, realms and every tunnel's waypoints)
+and the lair grid about the largest city and the first town of the hot deserts (its caves, glades,
+oases and dungeons), so a change to them shows as a new fingerprint.
+
 ## What exists
 
 - **The world generator** makes the Underworld (core `gen/underworld.ts`): caverns on two tiers (the
@@ -68,7 +78,7 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
   watchful watch); shadow elves and grey dwarves are feared and may be refused at the gates; deep
   gnomes and fungus folk are tolerated.
 
-## Stages (proposed)
+## Stages (decided order; all built)
 
 | Stage | What | Size |
 | --- | --- | --- |
@@ -124,7 +134,8 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
   The deep is warm by the heat of the earth: about 18°C in the upper deep, 27°C in the lower.
 - **Known limits:** the cities of the deep are still only named on the map and in the key (U3 lays
   them out); the deep folk on the roads come in U6. The local map's chunk keys reach about 3,000 km
-  from where the game began, as on the surface.
+  from where the game began, as on the surface. (Since done: the cities in U3, the deep folk on the
+  roads in U6. The chunk keys' reach stands.)
 
 ## U3: Deep cities (built 2 December 2026)
 
@@ -161,7 +172,8 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
   63 of the land's (a mountain town's floors, and the deep, are hundreds of levels from it); both
   now hold any level.
 - **Known limits:** the names of inns and guilds are still the land's; the deep folk on the roads
-  and their dealings with a surface wanderer come in U6.
+  and their dealings with a surface wanderer come in U6. (Since done: the deep folk and their
+  dealings, in U6. The names of inns and guilds stand.)
 
 ## U4: The delves at work (built 2 December 2026)
 
@@ -229,7 +241,8 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
 - **Coming to them:** the first sight of a sea tells its ways across; of a fallen city, who holds it.
 - **Known limits:** the deep peoples on the boats and ferries are not yet placed as people on the
   local map (they are met only on the travel map of the deep); the horrors have no pictures of their
-  own yet (the game draws a placeholder in their colours); the local map version is now 21.
+  own yet (the game draws a placeholder in their colours); the local map version is now 21 (22 since
+the tunnels were laid on foot).
 
 ## U6: Deep politics in play (built 2 December 2026)
 
@@ -271,10 +284,13 @@ change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwar
   does). A city of the deep's work is with the cities of the deep, no longer with the land's towns.
 - **Known limits:** the deep peoples as characters (and how the realms meet their own kind and their
   enemies' kind) come in U7. A warden who follows a wary wanderer is told, not placed. A captive
-  ransomed is not met.
+  ransomed is not met. (Since done: the deep peoples as characters, in U7.)
 
 ## U7: Deep peoples in creation (built 2 December 2026)
 
+- **The world view** (game `screens/menus.ts`, `screens/views/StartView.vue`): in a world with
+  deep starts, **Underworld** (U) shows the caverns, tunnels and cities of the deep in place of the
+  land, and lists their cities as the homes to choose from.
 - **Choosing one** (game `worker/catalogue.ts`, `screens/creation.ts`): the peoples of the deep
   (shadow elves, deep gnomes, fungus folk, grey dwarves) are among the peoples a character may be
   born to, under the Underworld in character creation, each with the folk's own build, traits and
@@ -366,3 +382,13 @@ about eight creatures; oases in the deep and in the surface deserts.
 - **The city view** (game `components/CityFrame.vue`, `worker/arms.ts`): the border of the atlas's
   illustrated plans round it, and the arms of the place in the top corner (a city of the deep its
   realm's, a town of the land its lord's).
+
+## Still to come
+
+Gathered from the known limits above (3 December 2026):
+
+- The names of the deep cities' inns and guilds are still the land's (U3).
+- The people of the boats and ferries on the sunless seas are not placed on the local map; they are
+  met only on the travel map of the deep (U5).
+- The horrors have no pictures of their own; the game draws a placeholder in their colours (U5).
+- A warden who follows a wary wanderer is told, not placed; a captive ransomed is not met (U6).

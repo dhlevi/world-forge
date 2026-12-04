@@ -7,10 +7,15 @@ import { bestiary } from '../nature/bestiary';
 import { floraOf } from '../nature/flora';
 import { curseRumours } from '../nature/curses';
 import { CULTURES } from '../names/cultures';
+import { waypoints } from '../gen/deep-ways';
+import { Biome } from '../gen/biomes';
 
 /**
  * A fingerprint of a generated world: short hashes of its grids, settlements, lore, the plan of
- * its largest city, the households of that city's first buildings and the nature about it. Two
+ * its largest city, the households of that city's first buildings and the nature about it, the
+ * Underworld (its caverns, tunnels, ways in, peoples, realms and waypoints, in fantasy worlds),
+ * and the lair grid (caves, glades, oases and dungeons) of the blocks about that city and about
+ * the first town of the hot deserts. Two
  * runs of the generator (in Node, a browser, a worker or a game) made the same world exactly when
  * their fingerprints match, so it tells whether a save made from a seed can be trusted to come out
  * the same, and which part of the generator changed when it does not.
@@ -90,6 +95,24 @@ export function fingerprint(w: WorldData, households = 30): Fingerprint {
   const region = regionAt(r, city.lon, city.lat);
   parts.nature = new Hash().text(JSON.stringify([bestiary(r.seed, region), floraOf(r.seed, region), curseRumours(r.seed, region.key, () => 'X', city.name ?? '')])).hex();
   lap('nature');
+  // The Underworld: its caverns, tunnels and ways in, its peoples and realms, and every tunnel's waypoints.
+  const u = r.underworld;
+  parts.underworld = u ? new Hash().text(JSON.stringify([u.nodes, u.tunnels, u.entrances, u.peoples ?? [], u.realms ?? []])).text(JSON.stringify(u.tunnels.map((_, i) => waypoints(u, i)))).hex() : 'none';
+  lap('underworld');
+  // The lair grid: the caves, glades, oases and dungeons of the 1° blocks about the largest city,
+  // and about the first town of the hot deserts (where the oases are).
+  const desert = w.settlements.filter((s) => s.tier !== 'village' && r.biome[Math.max(0, Math.min(r.W - 1, Math.floor(((s.lon + 180) / 360) * r.W))) + Math.max(0, Math.min(r.H - 1, Math.floor(((90 - s.lat) / 180) * r.H))) * r.W] === Biome.HotDesert)
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
+  const lh = new Hash();
+  for (const at of [city, desert]) {
+    if (!at) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const b = towns.blockAt(Math.floor(at.lon) + dx, Math.floor(at.lat) + dy);
+      lh.text(JSON.stringify([b.lairs.map((l) => [l.id, l.kind, l.name, l.tags, l.lon, l.lat]), b.dungeons.map((d) => [d.id, d.name, d.lon, d.lat])]));
+    }
+  }
+  parts.lairs = lh.hex();
+  lap('lairs');
   const all = new Hash().text(Object.entries(parts).map(([k, v]) => `${k}=${v}`).join(';')).hex();
   return { parts, all, city: city.name ?? city.id, buildings: bs.length, households: hs.reduce((n, h) => n + h.length, 0), ms };
 }

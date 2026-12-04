@@ -117,8 +117,8 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | ID | Item | Waits on |
 |---|---|---|
 | L2 | New residents move into cleared lairs (bandits where it is poor, deserters near wars, beasts and monsters in the wilds). **Mostly done** (30 November 2026): beasts, vermin and the restless dead, and bandits (more far from the towns), deserters, smugglers and cultists move into cleared rooms, and are talked of (monsters.md, Lairs that change); moving in by the country's wars and poverty waits on the economy. | the economy (economy.md), L1 |
-| R3 | The underworld: caverns, their plants and their creatures. **Begun** (29 November 2026): a deep cave's last stair goes down to its cavern, with its creatures. | the underworld made playable |
-| C2 | Underworld peoples in character creation (filtered as the Old and New Worlds are). | R3 |
+| R3 | The underworld: caverns, their plants and their creatures. **Done** (3 December 2026): the travel map of the deep, its cities, the lower deep, deep politics, every tunnel walkable, waypoints, caravans and a bestiary of the deep (underworld.md, U1 to U6 and Travelling the deep). | the underworld made playable |
+| C2 | Underworld peoples in character creation (filtered as the Old and New Worlds are). **Done** (2 December 2026): underworld.md, U7. | R3 |
 
 ## The items in full
 
@@ -183,7 +183,7 @@ halls need households and workplaces as the buildings have: smiths at the forges
 workings, people walking the halls. *Phase 1, M.* **Done** (21 November 2026): see npcs.md,
 Dwarven delves.
 
-**D2. A fortress at work.** *New.* Entering a delve should feel like a fortress in Dwarf Fortress:
+**D2. A fortress at work.** *Done (2 December 2026; underworld.md, U4).* Entering a delve should feel like a fortress in Dwarf Fortress:
 everyone at their work. The halls need districts: a hospital, a tavern, underground farms (mushroom
 fields), more housing and workshops, a market, cisterns and pump stations, and in the largest a
 magma forge. This is a round of design (layouts, districts, how the halls are generated) and of
@@ -197,8 +197,9 @@ woods, shipwrecked. Each sets the place, the gear, the wanderer's state and a fi
 with a quest need the quest system; the rest can come first. *Phase 3, L.* See creation.md and
 quests.md.
 
-**C2. Underworld peoples.** *Parked* until the underworld is playable (R3). They are filtered at
-creation as the Old and New Worlds' peoples are.
+**C2. Underworld peoples.** *Done (2 December 2026; underworld.md, U7):* shadow elves, deep
+gnomes, fungus folk and grey dwarves can be chosen under the Underworld in creation, beginning in a
+city of their people or exiled to the surface, with dark sight and trouble with daylight.
 
 **C3. Tailored clothes.** *New.* Clothes fitted by a tailor to the wearer: better armour where
 worn, a better impression (charm, and the social skills), and less hindrance to the skills it
@@ -324,14 +325,15 @@ map draws ordinary biomes there. Each needs its ground, plants and objects, and 
 a design: what the curse does to the land, its creatures and those who enter. *Phase 4, L.*
 Depends on R1.
 
-**R3. The underworld.** *Begun (29 November 2026):* a deep cave's last stair now goes down,
-through a long descent, to the cavern of the Underworld it leads to, laid out ten levels below the
-cave with its numbered places, creatures (blind cave lizards, cave trolls, great spiders,
-centipedes) and treasure (monsters.md, The Underworld). Still to come: the cavern's own tunnels to
-the others, its plants (glowing fungus, its light), its peoples and cities, the lower deep.
-*Was parked:* The world generator makes an underworld with its peoples (core
-`gen/underworld.ts`, `gen/deep-peoples.ts`); making it playable (complex caverns, their plants and
-creatures, the ways down) is a system of its own.
+**R3. The underworld.** *Done (3 December 2026; underworld.md):* begun on 29 November 2026 with a
+deep cave's last stair down to its cavern. Since then: glowing fungus and dark sight (U1); the
+travel map of the deep, every cavern laid out under its own place (U2); the cities of the deep
+peoples (U3); the delves' districts at work (U4, D2); the lower deep, its seas, fallen cities and
+horrors (U5); the deep realms' politics in play (U6); the deep peoples in creation (U7, C2); every
+tunnel laid end to end on the local map, waypoints, caravans and a bestiary of the deep. Still to
+come (underworld.md, Still to come): the deep cities' own names for their inns and guilds, the
+boats' and ferries' people on the local map, pictures for the horrors, a following warden and a
+ransomed captive placed as people.
 
 ### Travel
 
