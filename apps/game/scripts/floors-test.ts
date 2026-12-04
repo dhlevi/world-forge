@@ -100,6 +100,59 @@ g.refresh();
 ok(!g.isVisible(12, 7) && !map.transparentAt(3, 6, 9), 'in the cellar, the earth all round: nothing beyond its walls is seen');
 ok(g.climbStairs(true) && g.z === null, 'and up again to the ground floor');
 
+// ---- Height and depth in the deep (U11): a terrace to climb, a drop to climb down, the air between -------
+{
+  // A cavern's floor at level -120 (x 0..39, y 20..30) under open air two levels up; a terrace at
+  // -118 (x 40..60), its rock face at -120 along x 40.
+  const z = -120, inRow = (y: number) => y >= 20 && y <= 30;
+  const lay = (fill: (x: number, y: number) => [number, number] | null) => {
+    const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Uint16Array(N);
+    for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
+      const t = inRow(y) && x <= 60 ? fill(x, y) : null;
+      if (!t) continue;
+      ground[at(x, y)] = t[0];
+      object[at(x, y)] = t[1];
+      area[at(x, y)] = 1;
+    }
+    return { ground, object, area };
+  };
+  const floor = lay((x) => (x < 40 ? [G('cave_floor'), 0] : x === 40 ? [G('cave_floor'), O('rock_wall')!] : null));
+  const mid = lay((x) => (x < 40 ? [G('air'), 0] : null));
+  const ledge = lay((x) => (x < 40 ? [G('air'), 0] : [G('cave_floor'), 0]));
+  const dmap = new GameMap(() => {});
+  for (let cy = -1; cy <= 1; cy++) for (let cx = -1; cx <= 1; cx++) {
+    const home = cx === 0 && cy === 0;
+    dmap.add({
+      cx, cy, ground: new Uint8Array(N).fill(G('grass')), object: new Uint8Array(N), area: new Uint16Array(N), areas: ['', 'The cavern'], elev: new Int16Array(N).fill(300), sites: [], roofs: [], ms: 0,
+      layers: home ? [{ z, ...floor }, { z: z + 1, ...mid }, { z: z + 2, ...ledge }] : [],
+    } as ChunkData);
+  }
+  const dg = new Game(dmap, [39, 25], [], 'the test', { ...hud, log: [] });
+  dg.setFloor(z);
+  const climbs: { m: number; up: boolean }[] = [];
+  dg.climb = (m, up) => {
+    climbs.push({ m, up });
+    return { ok: true, seconds: m * 20 };
+  };
+  const said = () => dg.hud.log[dg.hud.log.length - 1].text;
+  ok(!dmap.passableAt(20, 25, z + 1) && dg.ledgeAt(40, 25)?.to === z + 2 && dg.ledgeAt(40, 25)?.up === true, 'at the foot of the terrace: open air above, the floor on top of the rock face two levels up');
+  dg.move(1, 0);
+  ok(dg.px === 39 && dg.z === z && /rock face rises 6 m/.test(said()), `walking into it: "${said()}"`);
+  dg.move(1, 0);
+  ok(dg.px === 40 && dg.z === z + 2 && climbs.length === 1 && climbs[0].up && climbs[0].m === 6, 'and again: climbed, onto the terrace two levels up');
+  ok(dg.ledgeAt(39, 25)?.to === z && dg.ledgeAt(39, 25)?.up === false && dg.ledgeAt(39, 25)?.m === 6, 'from the terrace, the air beside it: a drop of 6 m to the cavern floor');
+  dg.move(-1, 0);
+  ok(dg.px === 40 && dg.z === z + 2 && /drop of 6 m/.test(said()), `stepping toward it: "${said()}"`);
+  dg.move(-1, 0);
+  ok(dg.px === 39 && dg.z === z && climbs.length === 2 && !climbs[1].up, 'and on: climbed down to the cavern floor');
+  dg.setFloor(z + 2);
+  dg.px = 42;
+  // (A torch in hand: there is no daylight in the deep.)
+  dg.carriedLight = () => 7;
+  dg.refresh();
+  ok(dg.isVisible(37, 25) && dmap.transparentAt(37, 25, z + 2), 'from the terrace, the cavern floor is seen through the open air');
+}
+
 if (failures) {
   console.log(`${failures} failed`);
   process.exit(1);

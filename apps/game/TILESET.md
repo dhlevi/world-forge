@@ -128,6 +128,7 @@ Water joins other water (mask4): draw the 16 frames with a shore edge on each si
 | `river_deep` | A deep river channel with current lines. | blocks, deep water | join (16), group water | #3a6f95 |
 | `hot_spring` | Steaming turquoise water over pale mineral, rimmed with orange and yellow. | walk, shallow water | join (16), group water | #6fb3b0 |
 | `black_water` | Still black water with an oily sheen and dead reeds. | walk, shallow water | join (16), group water | #2c3532 |
+| `air` | Open air on a level of the deep: never drawn itself; the floor below is drawn through it, darker (U11). | blocks | none | #000000 |
 
 ## Ground: made outdoors
 
@@ -344,6 +345,7 @@ From the floor plans. Over the floor, transparent background, seen from straight
 | `glowcap` | Clusters of small caps that glow a soft blue-green in the dark. | walk | 2 variants | `,` #7fd8c0 |
 | `gallows_tree` | A twisted, leafless black tree, its branches hooked; it creaks with no wind. | blocks | 2 variants | `T` #5e5650 |
 | `dead_bush` | A grey, brittle bush of dead thorns. | walk | 2 variants | `*` #77705e |
+| `crystal` | A cluster of pale crystal points, waist high, that catch and hold any light (the deep's crystal galleries and fields). | blocks | 2 variants | `*` #bfe6f2 |
 
 ## Ground edges
 

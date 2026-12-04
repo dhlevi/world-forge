@@ -72,6 +72,7 @@ const word = (c: number) => (c >= 80 ? 'very likely' : c >= 60 ? 'a good chance'
       <div class="row acts">
         <button class="primary" :disabled="!view.chosen" @click="screen.strike()">Strike (Enter)</button>
         <button @click="screen.keep()">Keep as my standing choices (K)</button>
+        <button :disabled="!screen.shoveable()" :title="screen.shoveWhy()" @click="screen.shove()">Shove ({{ screen.shoveChance() }} in 100) (P)</button>
         <button @click="screen.yieldUp()">Yield (Y)</button>
       </div>
       <p v-if="st.message" class="dim">{{ st.message }}</p>

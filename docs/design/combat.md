@@ -250,6 +250,17 @@ animals, fear and flight, the watch, predators that are threats only until this 
    minutes, to the liver within the hour, and for a small beast a stab through the head as the
    brain (`actors/health.ts`, `trauma`, `mortal`). A bird that has lost much blood or a wing
    comes down and lies where it falls (`world/fauna.ts`, `grounded`).
+   *Shoving (4 December 2026, from play; `game/feats.ts`):* a person or a beast beside the
+   wanderer can be shoved a tile away, from the skill menu (**Shove the wolf (Athletics: 52 in
+   100)**) or in a fight (P). It is an Athletics check, easy against one not looking for it (one
+   untried has about two chances in five against a man going about his business), harder against
+   one set to fight, and against a beast by its size (a large one is hard, a huge one cannot be
+   shoved at all). Landed: on open ground the foe staggers back a tile; against a wall, or someone
+   behind, it is slammed into it (a bruise); into deep water it goes under; over the edge of a cliff
+   of the land, into the open air of the deep, into a crevasse or a pit, it falls and takes the fall
+   (actors/health.ts, `fall`). A beast shoved down to another level of the deep is gone from the
+   level; a person lands on the floor below. A shove is an assault before the law, and starts a
+   fight, as a blow does. Failed, the foe keeps its feet (fumbled, the wanderer stumbles).
 5. **Later**: mounted fighting, companions in fights, war and sieges. **Deferred** (decided 21
    November 2026) until the systems it rests on are under way: riding and mounts, companions who
    follow the wanderer, and a way to take part in the realms' wars (the world has realms at war and

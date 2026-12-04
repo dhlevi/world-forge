@@ -295,6 +295,12 @@ export class Population {
     return (!o || o === me) && !(t.x === g.px && t.y === g.py && t.z === g.z) && !this.animalAt(t.x, t.y, t.z);
   }
 
+  /** A person shoved to a tile (game/feats.ts), on whatever level it is: they go there, off their way. */
+  shoved(r: Resident, t: Spot): void {
+    this.place(r, t);
+    r.path = null;
+  }
+
   private place(r: Resident, t: Spot): void {
     if (r.present) this.byTile.delete(tileKey(r.x, r.y, r.z));
     r.present = true;

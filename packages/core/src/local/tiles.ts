@@ -131,6 +131,9 @@ const GROUND: Def[] = [
   // Cursed land (backlog R2): the ground of a blight, and black water.
   g('blighted', '#7c776a', 'blighted ground', 'Grey dead grass and bare earth with patches of grey mould.', { variants: 4 }),
   g('black_water', '#2c3532', 'black water', 'Still black water with an oily sheen and dead reeds.', { water: 'shallow', group: 'water', join: 'mask4', variants: 2 }),
+  // Open air on a level of the deep (docs/design/underworld.md, U11): nothing underfoot here; the
+  // floor below is seen through it, and stepping into it is a climb down, or a fall. Never drawn itself.
+  g('air', '#000000', 'open air', 'Nothing: a drop to whatever lies below (never drawn; the floor below is drawn through it).', { pass: false }),
 ];
 
 const wall = (mat: string, colour: string, look: string, art: string): Def =>
@@ -301,6 +304,8 @@ const OBJECT: Def[] = [
   // Cursed land (backlog R2).
   o('gallows_tree', 'T', '#5e5650', 'a gallows tree', 'A twisted, leafless black tree, its branches hooked; it creaks with no wind.', { gap: true, variants: 2 }),
   o('dead_bush', '*', '#77705e', 'a dead bush', 'A grey, brittle bush of dead thorns.', { pass: true, slow: 1, hurt: 0.05, variants: 2 }),
+  // The deep's crystal galleries and fields (docs/design/underworld.md, U10).
+  o('crystal', '*', '#bfe6f2', 'crystals', 'A cluster of pale crystal points, waist high, that catch and hold any light.', { variants: 2 }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

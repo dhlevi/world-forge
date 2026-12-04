@@ -14,7 +14,7 @@ import { itemName } from '../actors/items/item';
 import { Discovery, FOOT_SIGHT_M } from './discovery';
 import type { LocalSite } from '../worker/protocol';
 import { bearing, compassWord, Dice } from '../util';
-import { levelWords, overGround, stepBetween } from './levels';
+import { LEVEL_M, levelWords, overGround, stepBetween } from './levels';
 import { treeAt, treeWords } from './trees';
 import type { FigureSpec } from '@worldforge/core/local/figures';
 import { STAIRS_DOWN, STAIRS_UP } from '../world/paths';
@@ -61,7 +61,7 @@ export const WALL_TOPS = new Set(['town_wall', 'palisade', 'ruin_wall']);
 /** How far the wanderer sees by day, in tiles. */
 export const SIGHT = 30;
 /** Things that give light, and how far it reaches (tiles). */
-export const LIGHTS: Record<string, number> = { campfire: 7, hearth: 6, forge: 6, oven: 3, candle: 3, brazier: 5, wall_torch: 5, glowcap: 2 };
+export const LIGHTS: Record<string, number> = { campfire: 7, hearth: 6, forge: 6, oven: 3, candle: 3, brazier: 5, wall_torch: 5, glowcap: 2, crystal: 1 };
 /** Tiles each people who see in the dark see (by their culture's template; docs/design/underworld.md, U1). */
 export const DARK_SIGHT: Record<string, number> = { dwarven: 6, greydwarf: 8, shadowelf: 8, deepgnome: 7, fungusfolk: 6 };
 /** How lit the dark is to one who sees in it (dim, enough to walk and see who comes). */
@@ -96,6 +96,8 @@ export interface Hud {
 const vkey = (x: number, y: number) => (x + 1048576) * 2097152 + (y + 1048576);
 /** Ways in from the land, pointed out when first seen (and marked on the map). */
 export const WAYS_IN = new Set(['dungeon_entrance', 'mine_entrance', 'cave_mouth']);
+/** Open air on a level of the deep (U11: core local/tiles.ts). */
+const AIR_GROUND = GROUND_TILES.findIndex((t) => t.name === 'air');
 /** How far up or down (levels) a way may lead. */
 const WAY_REACH = 48;
 /** A way down, in words (for "You go down ..."). */
@@ -508,6 +510,15 @@ export class Game {
       if (!quiet) this.say('That is your pitfall: you step round it.');
       return false;
     }
+    // On a level of the deep (U11): a drop into open air is climbed down (or fallen); a rock face
+    // with a floor above it is climbed up.
+    if (this.z !== null && !this.pass(nx, ny) && !obj.toggle) {
+      const ledge = this.ledgeAt(nx, ny);
+      if (ledge) {
+        if (quiet) return false;
+        return this.climbLedge(nx, ny, ledge);
+      }
+    }
     if (!this.pass(nx, ny)) {
       if (obj.toggle) return this.toggle(nx, ny, true, quiet);
       if (!quiet) {
@@ -648,6 +659,64 @@ export class Game {
     this.time += DOOR_S;
     this.onNoise('door', x, y, this.z, this.facing);
     this.say(`You ${opening ? 'open' : 'close'} the ${o.name.startsWith('gate') ? 'gate' : 'door'}.`);
+    return true;
+  }
+
+  /**
+   * A change of level beside the wanderer on a floor (U11): open air there, and the floor it drops
+   * to (a level or more below); or a rock face there, and the floor on top of it (one to four levels
+   * above). Null if neither.
+   */
+  ledgeAt(x: number, y: number): { to: number; up: boolean; m: number } | null {
+    const z = this.z;
+    if (z === null) return null;
+    const AIR = AIR_GROUND;
+    if (this.map.groundAt(x, y, z) === AIR) {
+      for (let k = 1; k <= 16; k++) {
+        const g = this.map.groundAt(x, y, z - k);
+        if (!g || g === AIR) continue;
+        const standable = this.map.passableAt(x, y, z - k) || !!GROUND_TILES[g]?.water;
+        return standable ? { to: z - k, up: false, m: k * LEVEL_M } : null;
+      }
+      return null;
+    }
+    // A rock face: no floor here, or rock; with open floor on top of it. (Only under the open air
+    // of a cavern or a drop: not through the rock between a hold's halls.)
+    if (this.map.groundAt(this.px, this.py, z + 1) !== AIR) return null;
+    const o = OBJECT_TILES[this.map.objectAt(x, y, z)];
+    if (this.map.hasFloor(x, y, z) && o?.name !== 'rock_wall') return null;
+    for (let k = 1; k <= 4; k++) {
+      const g = this.map.groundAt(x, y, z + k);
+      if (!g) continue;
+      if (g === AIR) return null;
+      return this.map.passableAt(x, y, z + k) ? { to: z + k, up: true, m: k * LEVEL_M } : null;
+    }
+    return null;
+  }
+
+  /** Climbs down a drop, or up a rock face, to the floor beyond it (the first time, says so). */
+  private climbLedge(x: number, y: number, l: { to: number; up: boolean; m: number }): boolean {
+    if (!this.climb) {
+      this.say(l.up ? 'A rock face blocks the way.' : 'The floor ends at a drop.');
+      return false;
+    }
+    if (!this.face || this.face.x !== x || this.face.y !== y) {
+      this.face = { x, y };
+      this.say(l.up ? `A rock face rises ${l.m} m above you, a ledge at its top. Walk into it again to climb it.` : `The floor ends at a drop of ${l.m} m. Walk on again to climb down.`);
+      return false;
+    }
+    this.face = null;
+    const c = this.climb(l.m, l.up, { what: l.up ? 'the rock face' : 'the drop' });
+    this.activity = 'work';
+    this.time += c.seconds;
+    if (!c.ok) return true;
+    this.setFloor(l.to);
+    this.px = x;
+    this.py = y;
+    this.steps++;
+    const area = this.areaAt(x, y);
+    if (area) this.say(`${cap(area)}.`);
+    this.updateHud();
     return true;
   }
 

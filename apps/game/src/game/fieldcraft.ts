@@ -33,6 +33,7 @@ import { carriedAge } from '../actors/items/spoil';
 import type { PlaySession } from './session';
 import { Trapping } from './trapping';
 import { Climbing } from './climbing';
+import { Feats } from './feats';
 import { shownName } from './person-card';
 import { cap } from '../util';
 import { Locks } from './locks';
@@ -165,7 +166,7 @@ export class Fieldcraft {
       out.push({ id: 'wash', label: 'Wash' });
     } else if (outdoors && g.wetAt(x, y) === 'puddle') out.push({ id: 'drink', label: 'Drink from the puddle', why: d > 1 ? 'Go to the puddle first.' : null });
     // Felling and stakes (game/woodcraft.ts), pits and fences (game/trapping.ts; stage 3).
-    out.push(...s.climbing.actions(x, y), ...s.locks.actions(x, y), ...s.hidden.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
+    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.hidden.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
     return out;
   }
 
@@ -187,19 +188,27 @@ export class Fieldcraft {
       out.push({ id: 'p:look', label: `Look ${name} over` });
       if (!mercy) out.push({ id: 'p:pick', label: `Pick ${name}'s pocket (Sleight of hand: ${s.justice.pickChance(r)} in 100)`, why: s.justice.whyNoPick(r) });
       if (!mercy) out.push({ id: 'p:fight', label: r.fight?.foe === 'player' ? `Fight ${name}` : `Strike ${name} (an assault, if seen)` });
+      // A shove (game/feats.ts): off a ledge, into the water, or only back a step.
+      if (!mercy || r.plight === 'down') out.push({ id: 'p:shove', label: `Shove ${name}${r.fight?.foe === 'player' ? '' : ' (an assault, if seen)'} (Athletics: ${s.feats.shoveChance({ kind: 'person', r })} in 100)` });
       return out;
     }
-    const a = g.z === null ? s.fauna.at(x, y) : null;
-    if (a && !a.health?.dead && g.isVisible(x, y)) out.push({ id: 'b:fight', label: `Fight the ${a.s.name}` });
+    const a = s.fauna.at(x, y);
+    if (a && !a.health?.dead && g.isVisible(x, y)) {
+      if (g.z === null) out.push({ id: 'b:fight', label: `Fight the ${a.s.name}` });
+      const f = { kind: 'beast' as const, a };
+      out.push({ id: 'b:shove', label: `Shove the ${a.s.name} (Athletics: ${s.feats.shoveChance(f)} in 100)`, why: s.feats.whyNoShove(f) });
+    }
     return out;
   }
 
   /** Does one of `whoActions`, walking beside them first (but to look them over). */
   private async whoAct(id: string, x: number, y: number): Promise<void> {
     const s = this.s, g = this.g;
-    if (id === 'b:fight') {
+    if (id === 'b:fight' || id === 'b:shove') {
       const a = s.fauna.at(x, y);
-      if (a && (await this.reach(x, y, false))) s.host.fight?.({ kind: 'beast', a });
+      if (!a || !(await this.reach(x, y, false))) return;
+      if (id === 'b:fight') s.host.fight?.({ kind: 'beast', a });
+      else s.feats.shove({ kind: 'beast', a });
       return;
     }
     const r = s.people.at(x, y, g.z);
@@ -212,6 +221,7 @@ export class Fieldcraft {
     else if (id === 'p:pick') s.justice.pickPocket(r);
     else if (id === 'p:mercy') s.host.mercy?.(r);
     else if (id === 'p:fight') s.host.fight?.({ kind: 'person', r });
+    else if (id === 'p:shove') s.feats.shove({ kind: 'person', r });
   }
 
   /** Does a thing at a tile, walking there first if need be. */
@@ -226,8 +236,9 @@ export class Fieldcraft {
     }
     // Onto the tile itself for a snare or a walk; beside it for the rest.
     const onto = id === 'walk' || id === 'snare' || id === 'stakes' || id === 'gut' || id === 'fishspear' || id === 'salt' || id === 'rack';
-    if (id !== 'tracks' && id !== 'follow' && id !== 'lookout' && id !== 'search' && !(await this.reach(x, y, onto))) return;
+    if (id !== 'tracks' && id !== 'follow' && id !== 'lookout' && id !== 'search' && id !== 'leap' && !(await this.reach(x, y, onto))) return;
     if (Climbing.IDS.has(id)) await s.climbing.act(id, x, y);
+    if (Feats.IDS.has(id)) await s.feats.act(id, x, y);
     if (Locks.IDS.has(id)) await s.locks.act(id, x, y);
     if (Hidden.IDS.has(id)) await s.hidden.act(id, x, y);
     if (Residents.IDS.has(id)) await s.residents.act(id, x, y);

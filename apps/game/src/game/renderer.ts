@@ -79,6 +79,8 @@ const TRUNK_ID = objectId(TRUNK_PART)!;
 const SEASON_KINDS = new Set(['broadleaf', 'birch']);
 /** How much darker each level below is, on the surface and in a slice. */
 const BELOW_SURFACE = 0.13, BELOW_SLICE = 0.72;
+/** Open air on a level of the deep (U11), and how many levels down through it the floor below is looked for. */
+const AIR_ID = GROUND_TILES.findIndex((t) => t.name === 'air'), AIR_DEPTH = 12;
 const FIRE = 0xffc890;
 const SEASON_TREES = new Set(['tree_broadleaf', 'tree_birch', 'bush']);
 const GRASSY = new Set(['grass', 'grass_lush', 'grass_dry']);
@@ -576,18 +578,41 @@ export class Renderer {
    * remembered (lit as the ground is, by day or by a fire), and dark inside its walls where not
    * yet explored.
    */
-  private drawFloorTile(game: Game, i: number, tx: number, ty: number, z: number, inSight: boolean, levels: Float64Array, vis: Uint8Array, light0: Uint32Array, tall: Uint8Array, seasons: readonly string[]): void {
+  private drawFloorTile(game: Game, i: number, tx: number, ty: number, z: number, inSight: boolean, levels: Float64Array, vis: Uint8Array, light0: Uint32Array, tall: Uint8Array, seasons: readonly string[], through?: { seen: boolean; dark: number }): void {
+    // Open air (the deep's drops, U11): the floor below drawn through it, darker the further down.
+    if (!through && game.map.groundAt(tx, ty, z) === AIR_ID) {
+      const seenAir = inSight || game.map.wasSeenAt(tx, ty, z);
+      for (let k = 1; k <= AIR_DEPTH; k++) {
+        const g0 = game.map.groundAt(tx, ty, z - k);
+        if (!g0 || g0 === AIR_ID) continue;
+        this.drawFloorTile(game, i, tx, ty, z - k, inSight, levels, vis, light0, tall, seasons, { seen: seenAir, dark: Math.max(0.2, BELOW_SLICE ** k) });
+        tall[i] = 0;
+        return;
+      }
+      // Too far down to see the bottom: darkness.
+      const g = this.gs[i];
+      this.ds[i].visible = this.os[i].visible = this.ss[i].visible = false;
+      g.texture = this.solidTex;
+      g.x = (i % this.cols) * TILE_PX;
+      g.y = Math.floor(i / this.cols) * TILE_PX;
+      g.tint = 0x050505;
+      g.visible = seenAir;
+      levels[i] = z - AIR_DEPTH;
+      tall[i] = 0;
+      return;
+    }
     const g = this.gs[i], d = this.ds[i], o = this.os[i];
     this.ss[i].visible = false;
     d.visible = false;
     levels[i] = z;
     vis[i] = inSight ? 1 : 0;
-    const seen = inSight || game.map.wasSeenAt(tx, ty, z);
+    const seen = through ? through.seen : inSight || game.map.wasSeenAt(tx, ty, z);
     let light = shade(REMEMBERED, 0.25 + 0.75 * this.look.light);
     if (inSight) {
       const l = game.lightAt(tx, ty);
       light = l.fire ? shade(FIRE, 0.4 + 0.6 * l.level) : shade(this.look.sky, 0.45 + 0.55 * l.level);
     }
+    if (through) light = shade(light, through.dark);
     light0[i] = light;
     const oid = game.map.objectAt(tx, ty, z), od = OBJECT_TILES[oid];
     tall[i] = oid && standsTall(od) ? 1 : 2;

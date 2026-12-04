@@ -73,6 +73,7 @@ import { Snares } from '../world/hunting';
 import { fresh, Pits } from '../world/traps';
 import { Trapping } from './trapping';
 import { Climbing } from './climbing';
+import { Feats } from './feats';
 import type { Foe } from './foes';
 import { Sites } from './sites';
 import { Locks } from './locks';
@@ -259,6 +260,8 @@ export class PlaySession {
   readonly wood = new Woodcraft(this);
   /** Climbing trees and walls (game/climbing.ts). */
   readonly climbing = new Climbing(this);
+  /** Shoving and leaping (game/feats.ts). */
+  readonly feats = new Feats(this);
   /** What is remembered of the places below: residents, traps, caches, chests opened (game/sites.ts). */
   readonly sites = new Sites();
   /** Locked doors and chests (game/locks.ts). */

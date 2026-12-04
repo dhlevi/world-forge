@@ -20,6 +20,7 @@ import { regionAt, type Region } from '@worldforge/core/nature/habitat';
 import { bestiary } from '@worldforge/core/nature/bestiary';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { branchById } from '@worldforge/core/gen/deep-branches';
+import { wildEdge } from '@worldforge/core/local/deep-wild';
 import type { AnimalGroup, PlaceRoom, Spot } from './protocol';
 import { STALLS, openGround, tilesBeside } from './people';
 
@@ -316,6 +317,43 @@ export function monstersBelow(w: GeneratedWorld, local: LocalWorld, x: number, y
           if (!members.some((x2) => x2.x === m.x && x2.y === m.y)) members.push(m);
         }
         out.push({ id: `u:${p.id}:${z}:${week}:${i}`, species: s.id, members, home: { x: at.x, y: at.y, r: 16 }, water: null });
+      }
+    }
+  }
+  // The wild ground about a cavern (U10: core local/deep-wild.ts): its beasts by its kind, chunk by
+  // chunk about the wanderer (none in a city's cavern).
+  const wc = local.wildAt(x, y, z);
+  if (wc && !wc.city) {
+    const kinds = monstersOf('deep').filter((sp) => !sp.monster?.caverns || sp.monster.caverns.includes(wc.kind));
+    const weight = BELOW_WEIGHT.deep, total = kinds.reduce((t, sp) => t + (weight[sp.monster!.kind] ?? 1), 0);
+    const cx0 = Math.floor(x / CHUNK), cy0 = Math.floor(y / CHUNK);
+    for (let dy = -1; dy <= 1 && kinds.length; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const cx = cx0 + dx, cy = cy0 + dy, L = local.chunk(cx, cy).layers.find((l) => l.z === z);
+      if (!L) continue;
+      const open: Spot[] = [];
+      for (let k = 0; k < CHUNK * CHUNK; k++) {
+        const o = L.object[k], gx = cx * CHUNK + (k % CHUNK), gy = cy * CHUNK + Math.floor(k / CHUNK);
+        if (L.ground[k] && !GROUND_TILES[L.ground[k]]?.water && (!o || OBJECT_TILES[o]?.pass) && wildEdge(wc, gx, gy) < 1) open.push({ x: gx, y: gy, z });
+      }
+      if (open.length < 200) continue;
+      const r = mulberry32(hashString(`${w.raster.seed}#wild#${wc.node}#${cx},${cy}#${week}`));
+      // About one group to a chunk and a half of open ground.
+      const n = r() < (open.length / (CHUNK * CHUNK)) * 0.7 ? 1 : 0;
+      for (let i = 0; i < n; i++) {
+        let roll = r() * total, sp = kinds[0];
+        for (const k2 of kinds) if ((roll -= weight[k2.monster!.kind] ?? 1) <= 0) {
+          sp = k2;
+          break;
+        }
+        const at = open[Math.floor(r() * open.length)];
+        const near = open.filter((t) => Math.abs(t.x - at.x) <= 3 && Math.abs(t.y - at.y) <= 3);
+        const count = sp.group[0] + Math.floor(r() * (sp.group[1] - sp.group[0] + 1));
+        const members: Spot[] = [at];
+        for (let k2 = 0; k2 < count * 3 && members.length < count && near.length > 1; k2++) {
+          const m = near[Math.floor(r() * near.length)];
+          if (!members.some((x2) => x2.x === m.x && x2.y === m.y)) members.push(m);
+        }
+        out.push({ id: `w:${wc.node}:${cx},${cy}:${week}:${i}`, species: sp.id, members, home: { x: at.x, y: at.y, r: 24 }, water: null });
       }
     }
   }

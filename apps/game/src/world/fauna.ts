@@ -515,6 +515,15 @@ export class Fauna {
     if (this.memory.size > 3000) this.memory.delete(this.memory.keys().next().value!);
   }
 
+  /** A beast shoved to a tile (game/feats.ts): it goes there, whatever it was doing. */
+  shoved(a: Animal, x: number, y: number): void {
+    if (this.byTile.get(key(a.x, a.y)) === a) this.byTile.delete(key(a.x, a.y));
+    a.x = x;
+    a.y = y;
+    a.to = null;
+    this.byTile.set(key(x, y), a);
+  }
+
   /** Takes a beast off the map: gone for the week (`gone`, killed or taken), or only out of the bubble. */
   remove(a: Animal, gone = true): void {
     if (this.byTile.get(key(a.x, a.y)) === a) this.byTile.delete(key(a.x, a.y));

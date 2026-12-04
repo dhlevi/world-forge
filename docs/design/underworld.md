@@ -11,7 +11,7 @@ caravans and bestiary (built 3 December 2026), and the deep fleshed out (built 4
 its cities' own names, the landings' people, the following warden and the ransomed captive, living
 off the deep, peacetime work, its goods, and its ties to the land). What is still missing is
 gathered under **Still to come** at the end. The backlog's R3, C2 and D2 are done. The generator
-version is 8, the local map version 25 and the save version 6. The world fingerprint (core
+version is 8, the local map version 27 and the save version 6. The world fingerprint (core
 `diagnostics/fingerprint.ts`) covers the Underworld (its caverns, tunnels, ways in, peoples, realms
 and every tunnel's waypoints, and the plan of its first city laid out as a town) and the lair grid
 about the largest city and the first town of the hot deserts (its caves, glades, oases and
@@ -473,7 +473,8 @@ warden and the captive were done that day):
 
 - The horrors have no pictures of their own; the game draws a placeholder in their colours (U5).
 - A sea with a city on it has no landing of its own on the local map, so its boatmen are not placed.
-- The new deep fish, the glowcap lamp and the spider-silk cloak have no pictures of their own.
+- The new deep fish, the glowcap lamp and the spider-silk cloak have no pictures of their own; nor
+  have the crystals of the deep's galleries and fields (U10).
 
 ## Next: the deep as a country (planned 4 December 2026)
 
@@ -577,32 +578,111 @@ The places to explore have the deep's beasts and its forage, but no loot of thei
 maze's chest; there are no loops of passage rejoining the tunnel further on. A side passage may
 cross another tunnel's line on the local map.
 
-### U10: The wild deep on foot (M to L)
+### U10: The wild deep on foot (built 4 December 2026)
 
-The tunnels and caverns laid on the local map stop being corridors:
+The tunnels and caverns laid on the local map are no longer corridors and single halls.
 
-- **Tunnels** widen into chambers, split round pillars and rejoin, throw off short blind passages
-  and pockets, and pass through stretches of the cavern kinds (a fungus wood, a crystal gallery, a
-  flooded reach), so that a stretch between stops is a small region, not a line.
-- **Caverns** are laid as wild ground of their kind, kilometres across: mushroom forests of giant
-  caps, crystal fields, sunless sea shores with islands and coves, burning rifts, and maze caverns
-  of many passages and chambers. The way across is found, not given.
-- **The explorable places** of U9 are laid the same way, smaller and denser.
+**The tunnels** (core `local/tunnels.ts`, `shapeAt`): a natural tunnel's passage is worked out over
+each chunk from the line's own noise, and its walls are laid wherever rock meets it, so it may take
+any shape:
 
-### U11: Height and depth (L)
+- **Chambers:** where the line's noise runs high (not within 24 tiles of its ends) the passage
+  widens by up to nine tiles either side, its edge rough; in a wide chamber, blocks of rock stand
+  off the middle so that the way splits round them and joins again. A deep road widens instead
+  into pillared halls, their columns in two rows; a great shaft keeps its width; a branch's side
+  passage (U9) widens a little.
+- **Blind pockets:** about every 70 tiles, nearly half the time, a short passage of 8 to 22 tiles
+  leads off to one side and ends in a small chamber.
+- **Stretches:** the line's slower noise passes it through stretches of **fungus wood** (mycelium
+  underfoot, caps, glowing fungus, giant mushrooms off the middle), **crystal** (clusters of
+  crystals off the middle) and **flooded reach** (shallow water, deep pools in the chambers), and
+  plain rock between. The middle of the line is never closed, so a tunnel can always be walked.
 
-The deep uses its levels:
+**The caverns** (core `local/deep-wild.ts`): every cavern is now its heart (as before) and **wild
+ground** about it at its level, from about 900 m to 1.8 km out (a sunless sea's to 2.2 km), its edge
+rough, laid chunk by chunk where nothing else is (a city's plan and a cavern's heart are left as
+they are). Rock masses stand about open floor, with smaller pillars and spurs of rock among it, the
+rock thickening toward the edge; the floor and what stands on it are of the cavern's kind:
 
-- **Caverns of many levels**: ledges and terraces at different heights, a lake below a cliff, a
-  chasm cut through the floor and spanned by **bridges** (stone arches, rope bridges, a fallen
-  pillar), and **winding stairs and ramps** cut in the rock between levels.
-- **Cities on many levels**: a shadow elf city's spires rising through several levels, a grey
-  dwarf hold's terraces, a deep gnome warren stacked in the rock, joined by bridges and stairs.
-- **Waypoints and branches** use it too: a pool at the foot of a stair, a grotto on a ledge, a
-  bridge over a drop on the tunnel itself.
-- On the local map: open air over a drop is seen through to the level below (drawn darker, as the
-  ground below a floor is through its windows); a fall is a fall (the climbing and falling rules
-  of the land's cliffs). A new tile for a bridge's deck over a drop, and rails at its sides.
+- **A great cavern:** rough floor, stalagmites and loose stones, still pools, and here and there a
+  field of crystals. A third of them are **warrens** instead: a maze of winding passages and small
+  rooms (as are a quarter of the chasms).
+- **A fungal forest:** mycelium, stands of giant mushrooms, caps and glowing fungus.
+- **A lake:** dark water toward the middle, shallows, islands, and shores of sand and gravel.
+- **A sunless sea:** water out to near its walls, islands, a shore of sand with boulders.
+- **A burning rift:** cooled lava, ribbons of molten lava with a crust beside them, fumaroles.
+- **Ruins:** the broken walls of the fallen city's streets on a grid, flagged floors, rubble,
+  pillars and the odd statue.
+- **A chasm or an abyss:** cracks across the floor (an abyss has a great pit in its middle).
+- **A dwarven hall:** flagged floors with rows of pillars.
+
+Each of the cavern's tunnels crosses it as a **trail**: along its line the floor is open (shoals of
+sand across water, a bridge over a crack or the molten lava), so the cavern can always be crossed by
+its ways; the rest is found. The tests walk out from the hearts of a fungal forest and a burning
+rift along a way to beyond the edge. One walking in the wild ground is in the cavern for the travel
+map of the deep (`deepWhere`). The deep's beasts of the cavern's kind roam it, about one group to
+every chunk and a half of open ground about the wanderer (none in a city's cavern; game
+`worker/fauna.ts`). A new object, **crystals** (`crystal`, a faint light), is drawn as a
+placeholder for now. Laying a chunk of wild ground takes some 8 to 19 ms. The local map version is
+26.
+
+**Limits.** The places of U9 are laid as before (a small cavern, a maze, a hall), not as wild
+ground. A cavern's wild ground is not yet shaped by what lies about it (a neighbouring cavern's
+reaches may meet another's). The heart of a cavern keeps its own ring of rock, opened only where
+the trails go through.
+
+### U11: Height and depth (built 4 December 2026)
+
+The deep uses its levels.
+
+**Open air** (core `local/tiles.ts`, ground `air`): a tile of a level of the deep with nothing
+underfoot. It is never drawn itself: the renderer (game `game/renderer.ts`) draws the floor below
+it, as many as twelve levels down, darker the further down (`BELOW_SLICE` a level), or darkness if
+nothing is that near. It cannot be walked on (nothing finds its way onto it), but lets the eye
+through, so from a ledge the floor below is seen.
+
+**Climbing up and down** (game `game/game.ts`, `ledgeAt`, `climbLedge`): on a level of the deep,
+walking into open air is a drop to the floor it falls to; the first time it is told ("The floor
+ends at a drop of 6 m. Walk on again to climb down."), the second it is climbed down (the Climbing
+check of the land's rock faces: done well, slowly, or fallen with its hurt) into whatever is there,
+water included. Walking into a rock face with open floor one to four levels above it is climbed up
+the same way, but only from under open air (a cavern's, or a drop's), never through the rock
+between a hold's halls.
+
+**The caverns' levels** (core `local/deep-wild.ts`): the wild ground of U10 is laid on its levels.
+
+- **Terraces** rise one to three levels in the great caverns, the fungal forests and the ruins (two
+  at most in the ruins; none in a warren, nor on a trail), with rock where a terrace's side meets
+  the floor below, and open air over everything up to the top of the highest terrace.
+- **What is sunk:** a lake's water lies two levels down below cliffs; a chasm's cracks are four
+  levels deep (an abyss's maw eight), their floors strewn with stones and bones; a burning rift's
+  lava runs in channels a level down. Open air lies above them up to the cavern's level.
+- **Bridges:** where a trail crosses what is sunk, it crosses on a bridge at the cavern's level,
+  open air either side (a sea's trails keep to their shoals, as before).
+- **Stairs:** here and there (one tile in fifty along a terrace's foot or a cliff's edge) a stair
+  goes up a terrace or down to a lake's shore or a crack's floor, its two ends on the same tile (the
+  game's stairs lead to the nearest level with the way back).
+
+**The cities:** open air lies over a city of the deep's streets and squares (and a hamlet's), three
+levels up wherever nothing is built, so that from the upper floors of its buildings and its towers
+the streets are seen below.
+
+**The tunnels** (core `local/tunnels.ts`): every 500 tiles or so, a third of the time, the floor of
+a natural tunnel falls away for five to nine tiles: a bridge two or three tiles wide crosses the
+middle, with open air either side down to the drop's floor three levels below (rock, or shallow
+water, with stones and now and then bones).
+
+The tests climb a terrace and back down on a made-up cavern (`floors-test.ts`), and find the
+terraces, the sunk lake and cracks with their bridges and stairs, the air over a city and a bridged
+drop on a real world (`deepfoot-test.ts`, apart from `deep-test.ts` so that each keeps within its
+memory). The local map version is 27.
+
+**Limits.** The cities' plans are still laid on one level (their buildings have their storeys):
+the shadow elf spires, grey dwarf terraces and deep gnome warrens stacked in the rock of the plan
+above are not built yet, nor bridges between buildings. The places of U9 and the waypoints have no
+levels of their own (no grotto on a ledge, no pool at the foot of a stair). A fall into open air
+is only ever taken on purpose (a step into it twice); nothing knocks the wanderer off a ledge.
+The open air over a terrace cavern adds up to three levels to each of its chunks (some 48 KB).
 
 ### Decided (4 December 2026)
 

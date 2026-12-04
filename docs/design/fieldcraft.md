@@ -296,6 +296,18 @@ travel map with the state of its fire, those unvisited a month falling into ruin
   traps and hidden things).
 - *Not yet:* roofs cannot be stood on.
 
+### Leaping (4 December 2026, from play)
+
+**Done** (`game/feats.ts`). Standing two to four tiles from firm ground across a gap (a crevasse, a
+pit, open air in the deep, deep water, molten lava), in a straight line or on the diagonal, with
+nothing that blocks between, the skill menu offers **Leap across a crevasse, 1.5 m (Athletics: 68
+in 100)**. The difficulty grows by 15 a tile of the gap (an untried leaper makes a one-tile gap
+about two times in three, three tiles about one in five), less with a heavy load. Done well, the
+wanderer lands on the far side (a near thing: hard, and tired by it); failed, they balk at the edge;
+fumbled, they fall short into the gap: down a drop of the deep to the floor below, into the water,
+or into a crevasse or a pit, catching at its side halfway down and dragging themselves out on the
+near side, hurt by the fall. Leaping up onto ground more than a step higher is not offered.
+
 *Proposed numbers in each stage, to tune in play.*
 
 ### Below the land (4 December 2026)

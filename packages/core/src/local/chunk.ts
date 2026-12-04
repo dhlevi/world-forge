@@ -29,6 +29,7 @@ import { planHome } from './home-layout';
 import { deepCave } from '../towns/deep-towns';
 import { planDeep, planDeepEntrance, planDeepStop, planDeepBranch, branchEntry, alongTunnel, tunnelParts, deepTownReach, deepLevel, DEEP_Z } from './deep';
 import { branchById, deepBranches } from '../gen/deep-branches';
+import { type WildCave, layWild, wildCaves, wildEdge, wildNear, wildReachM } from './deep-wild';
 import { type TunnelLine, layTunnels, lineThrough, nearestOn, stopTile, tunnelLines } from './tunnels';
 import { planCave, planDungeon, planGrove, planPass, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
@@ -37,7 +38,7 @@ import { dungeonSiteOf } from '../dungeons/core';
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 25;
+export const LOCAL_MAP_VERSION = 27;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;
@@ -976,6 +977,22 @@ export class LocalWorld {
     return this.tLines;
   }
 
+  /** The caverns' wild ground (U10: local/deep-wild.ts), made once. */
+  private wilds: WildCave[] | null = null;
+
+  wildCaves(): WildCave[] {
+    const u = this.world.raster.underworld;
+    this.wilds ??= u ? wildCaves(u, (lon, lat) => this.tileAt(lon, lat), this.tunnelLineMap()) : [];
+    return this.wilds;
+  }
+
+  /** The cavern whose wild ground a tile at a level lies in (U10), if any. */
+  wildAt(x: number, y: number, z: number | null): WildCave | null {
+    if (z === null) return null;
+    for (const c of this.wildCaves()) if (c.z === z && Math.abs(x - c.x) <= c.R * 1.2 && Math.abs(y - c.y) <= c.R * 1.2 && wildEdge(c, x, y) < 1) return c;
+    return null;
+  }
+
   /** The side passages of the tunnels' branches as lines of tiles (U9), made once. */
   private bLines: TunnelLine[] | null = null;
 
@@ -1017,7 +1034,8 @@ export class LocalWorld {
     for (const n of u.nodes) {
       if (DEEP_Z[n.tier] !== z) continue;
       const [nx, ny] = this.tileAt(n.lon, n.lat), town = towns.get(n.id);
-      const r = town ? (town.deep!.people === 'greydwarf' ? 400 : deepTownReach(town)) : 90, d = Math.max(Math.abs(nx - x), Math.abs(ny - y));
+      // (A cavern reaches as far as its wild ground: U10.)
+      const r = Math.max(town ? (town.deep!.people === 'greydwarf' ? 400 : deepTownReach(town)) : 90, Math.round(wildReachM(n.kind, n.r) / TILE_M)), d = Math.max(Math.abs(nx - x), Math.abs(ny - y));
       if (d <= r && d < bd) {
         bd = d;
         best = { v: `n${n.id}` };
@@ -2068,6 +2086,33 @@ export class LocalWorld {
         L.area[k] = pl.area[q] >= 0 ? areaOf(pl.areas[pl.area[q]]) : 0;
         d[k] = 1;
       }
+    }
+    // Over a city of the deep (U11): open air above its streets and squares, three levels up, so
+    // that from its upper floors and its towers the streets are seen below.
+    const airG = G('air'), rockO = O('rock_wall');
+    for (const s of this.deepTownsAt(cx, cy)) {
+      const z = s.deep!.z, base = layerAt(z), inCave = deepCave(s), [sx, sy] = this.tileAt(s.lon, s.lat);
+      for (let k = 0; k < N; k++) {
+        if (!base.ground[k] || base.object[k] === rockO) continue;
+        const x = tx0 + (k % CHUNK), y = ty0 + Math.floor(k / CHUNK);
+        if (!inCave([(x - sx + 0.5) * TILE_M, -(y - sy + 0.5) * TILE_M])) continue;
+        for (let lv = z + 1; lv <= z + 3; lv++) {
+          const A = layerAt(lv);
+          if (A.ground[k]) break;
+          A.ground[k] = airG;
+          A.area[k] = base.area[k];
+        }
+      }
+    }
+    // The wild ground about the caverns of the deep (U10), where nothing is laid yet, on its levels (U11).
+    const dugAt = (z: number) => {
+      let d = dug.get(z);
+      if (!d) dug.set(z, (d = new Uint8Array(N)));
+      return d;
+    };
+    for (const wc of this.wildCaves()) {
+      if (!wildNear(wc, cx, cy)) continue;
+      layWild(wc, cx, cy, layerAt, dugAt, areaOf(wc.title));
     }
     // The tunnels of the deep, end to end at their levels, opening into the caverns and stops they reach.
     const uw = this.world.raster.underworld;

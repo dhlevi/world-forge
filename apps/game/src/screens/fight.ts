@@ -66,6 +66,31 @@ export class FightScreen extends Screen {
     this.play.session.fights.attack(b, { blow: this.blowId(), aim: this.state.aim, stance: this.state.stance });
   }
 
+  /** A shove (game/feats.ts): off a ledge, into the water, or back a step. Only at a foe beside the wanderer. */
+  shoveable(): boolean {
+    const b = this.beast, g = this.play.session.game;
+    if (!b) return false;
+    const at = b.kind === 'beast' ? b.a : b.r;
+    return Math.max(Math.abs(at.x - g.px), Math.abs(at.y - g.py)) === 1 && !this.play.session.feats.whyNoShove(b);
+  }
+
+  shoveWhy(): string {
+    const b = this.beast;
+    return b ? (this.play.session.feats.whyNoShove(b) ?? (this.shoveable() ? 'Shove: off a ledge or a cliff, into the water, or back a step (Athletics)' : 'Only one beside you can be shoved.')) : '';
+  }
+
+  shoveChance(): number {
+    const b = this.beast;
+    return b ? this.play.session.feats.shoveChance(b) : 0;
+  }
+
+  shove(): void {
+    const b = this.beast;
+    if (!b || !this.shoveable()) return;
+    this.close();
+    this.play.session.feats.shove(b);
+  }
+
   /** Keeps these as the standing aim, blow and stance. */
   keep(): void {
     const f = this.play.session.state.fight;
@@ -101,6 +126,7 @@ export class FightScreen extends Screen {
       this.state.aim = null;
     } else if (e.code === 'KeyK') this.keep();
     else if (e.code === 'KeyY') this.yieldUp();
+    else if (e.code === 'KeyP') this.shove();
     else return true;
     return true;
   }
