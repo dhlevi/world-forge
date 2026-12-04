@@ -27,6 +27,8 @@ import type { Handover, TurnCheck } from './checks';
 import type { QuestEngine } from './engine';
 import { metres } from './geo';
 import { whoOf, type EscortState, type QTask, type Quest, type RoleRef } from './model';
+import { CULTURES } from '@worldforge/core/names/cultures';
+import { lookFor } from '../../worker/people';
 
 /** Fallen this far behind (tiles), the person is apart; found again this near, with the wanderer once more. */
 const LOST_TILES = 30, FOUND_TILES = 8;
@@ -69,6 +71,13 @@ export const escort: TurnCheck = (e, q, k, here) => {
   const rr = rolesOf(q, k);
   if (!rr) return;
   const g = e.s.game, name = cap(whoOf(rr.ward));
+  if (!q.escort && rr.ward.id.startsWith('captive:')) {
+    // A captive ransomed (a war job of the deep, U6): let go to the wanderer by those who held them.
+    q.escort = { ward: captive(e, q, rr.ward), mode: 'follow', movedAt: g.time, travelling: true };
+    e.fact(q, { act: 'set-out', who: whoOf(rr.ward), where: rr.dest.name });
+    g.say(`The ransom is counted, and ${name} is brought out to you, thin and blinking, the marks of chains on ${q.words.captiveFemale ? 'her' : 'his'} wrists. Now to bring ${q.words.captiveFemale ? 'her' : 'him'} home to ${rr.dest.name}.`);
+    return;
+  }
   if (!q.escort) {
     // Under way: they fall in beside the wanderer.
     const r = residentOf(e, rr.ward.id);
@@ -262,4 +271,17 @@ export function releaseWard(e: QuestEngine, q: Quest): void {
     r.kept = undefined;
     r.gone = true;
   }
+}
+
+/** A captive freed by a ransom (game/quests/templates.ts, war_ransom): a person of the giver's people, worn by captivity. */
+function captive(e: QuestEngine, q: Quest, ward: RoleRef): PlacedPerson {
+  const ci = Number(q.words.captiveCulture ?? 0), female = !!q.words.captiveFemale, seed = e.s.o.settings.seed;
+  const r = mulberry32(hashString(`${ward.id}#freed`)), age = 18 + Math.floor(r() * 35);
+  const here = { x: e.s.game.px, y: e.s.game.py, z: e.s.game.z };
+  return {
+    id: ward.id, name: ward.given ?? 'the captive', given: ward.given ?? 'the captive', female, age, culture: ci, people: CULTURES[ci]?.people ?? 'deep folk',
+    trade: 'freed captive', role: 'member', traits: [], means: 'poor', household: 'a captive freed', homeId: ward.id, homeName: ward.siteName ?? 'home', ties: [],
+    template: 'labour', day: 0, plan: [{ from: 0, to: 24, act: 'work', place: 'out', at: here }], home: here, at: null, facing: 's',
+    look: lookFor(String(seed), ci, { female, age }, 'rough', r),
+  };
 }

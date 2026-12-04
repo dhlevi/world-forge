@@ -21,6 +21,17 @@ import { deepLevel, tunnelParts, tunnelTitle } from './deep';
 
 const CHUNK = 64;
 
+/** A line of tiles through points, as a tunnel's (its length along it and its box). */
+export function lineThrough(ti: number, pts: [number, number][], road: boolean, shaft: boolean, title: string, z?: number): TunnelLine {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const ex = pts[i][0] - pts[i - 1][0], ey = pts[i][1] - pts[i - 1][1];
+    cum.push(cum[i - 1] + Math.sqrt(ex * ex + ey * ey));
+  }
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return { ti, pts, cum, len: cum[cum.length - 1] || 1, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys), road, shaft, title, ...(z !== undefined ? { z } : {}) };
+}
+
 /** A tunnel's line in tiles, its length along it, and its bounding box (tiles). */
 export interface TunnelLine {
   ti: number;
@@ -35,6 +46,8 @@ export interface TunnelLine {
   road: boolean;
   shaft: boolean;
   title: string;
+  /** A branch's side passage (U9: gen/deep-branches.ts): at one level all along, its tunnel's (`ti` is the tunnel it leaves). */
+  z?: number;
 }
 
 /** The lines of the tunnels between caverns (not the ways up to the surface), in tiles. */
@@ -111,7 +124,7 @@ export function layTunnels(
     }
     if (!segs.length) continue;
     const t = u.tunnels[l.ti];
-    const half = l.road ? 2.5 : l.shaft ? 2.2 : 1.9;
+    const half = l.road ? 2.5 : l.shaft ? 2.2 : l.z !== undefined ? 1.6 : 1.9;
     const area = areaOf(l.title);
     // A great shaft's flights: where its level changes, and the levels either side.
     const flights: { f: number; za: number; zb: number }[] = [];
@@ -125,9 +138,11 @@ export function layTunnels(
         }
       }
     }
-    const lay = (x: number, y: number, z: number, d: number, wid: number) => {
+    const lay = (x: number, y: number, z: number, d: number, wid: number, f = 0) => {
       const L = layerAt(z), dug = dugAt(z), k = (y - ty0) * CHUNK + (x - tx0);
-      const mine = !L.ground[k], breaks = !!dug?.[k] && wallIds.has(L.object[k]);
+      // (A branch's side passage breaks through the wall of the tunnel it leaves, near its start.)
+      const side = l.z !== undefined && f * l.len < 8 && (L.object[k] === rock || L.object[k] === stone);
+      const mine = !L.ground[k], breaks = side || (!!dug?.[k] && wallIds.has(L.object[k]));
       if (d <= wid) {
         if (mine || breaks) {
           if (mine) L.ground[k] = l.road ? flags : cave;
@@ -144,7 +159,7 @@ export function layTunnels(
       const { d, f } = nearestOn(l, x, y, segs);
       const wid = half + (l.road || l.shaft ? 0 : 0.7 * (th(Math.floor(x / 5), Math.floor(y / 5), 3) - 0.5));
       if (d > wid + 1.5) continue;
-      lay(x, y, deepLevel(u, t, f), d, wid);
+      lay(x, y, l.z ?? deepLevel(u, t, f), d, wid, f);
       // Near a flight of a shaft's stair, the passage is on both levels (so the stair has a floor at each).
       for (const fl of flights) if (Math.abs(f - fl.f) * l.len < 4) lay(x, y, deepLevel(u, t, f) === fl.za ? fl.zb : fl.za, d, wid);
     }

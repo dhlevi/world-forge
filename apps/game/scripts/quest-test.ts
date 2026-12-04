@@ -171,14 +171,85 @@ async function main(): Promise<void> {
   {
     const city = (id: number, realmId: number, dlon: number, dlat: number) => ({ id, tier: 0, kind: 'cavern', label: 'Great cavern', name: `Deep${id}`, lon: lon + dlon, lat: lat + dlat, r: 40, realmId, city: { name: `Deep${id}`, kind: 'city', people: realmId ? 'Quel' : 'Ilyth', template: 'shadowelf' } });
     const realm = (id: number, other: number, name: string, people: string) => ({ id, name, template: 'shadowelf', culture: 0, people, ruler: 'Matron', title: 'Matron', capital: id, relations: [{ realm: other, stance: 'war' as const }], delves: [] });
-    const atlas = { places: [city(0, 0, 0, 0), city(1, 1, 2, 0), city(2, 0, 0, 2)], paths: [], mouths: [], realms: [realm(0, 1, 'the Ilythi Matronage', 'Ilyth'), realm(1, 0, 'the Quel Matronage', 'Quel')] };
+    const cave = (id: number, kind: string, dlon: number, o: Record<string, unknown> = {}) => ({ id, tier: kind === 'rift' ? 1 : 0, kind, label: kind, name: `Cave${id}`, lon: lon + dlon, lat, r: 10, ...o });
+    const atlas = { places: [city(0, 0, 0, 0), city(1, 1, 2, 0), city(2, 0, 0, 2), cave(3, 'fungal', 0.3), cave(4, 'ruins', 0.5, { ruin: { held: 'monsters' } }), cave(5, 'rift', 0.7, { horror: 'the Burning Maw' })], paths: [{ a: 3, b: -1, entrance: 0, tier: 0, road: false, km: 2, title: 'the way down from the Black Sink', parts: 1 }], mouths: [{ kind: 'sinkhole', lon: lon + 0.2, lat, node: 3, name: 'the Black Sink' }], realms: [realm(0, 1, 'the Ilythi Matronage', 'Ilyth'), realm(1, 0, 'the Quel Matronage', 'Quel')] };
     (s.world as { deepAtlas?: () => Promise<unknown> }).deepAtlas = async () => atlas;
     const dc = await Q.prepare('deeptown0', lon, lat);
     ok(!!dc?.deep && dc.deep.foe.map((x) => x.id).join() === 'deeptown1' && dc.deep.ally.map((x) => x.id).join() === 'deeptown2' && dc.deep.foeRealm?.people === 'Quel' && !dc.beasts.length, 'a city of the deep at war: its friends and its foes are the cities of the deep, not the land about');
     const deepSite = { ...townSite, id: 'deeptown0', name: 'Deep0', places: [P('barracks', 'civic', 'barracks'), P('tavern', 'tavern'), P('guildhall', 'civic', 'guildhall'), P('inn', 'inn')] } as unknown as SiteInfo;
     const war = Q.notices(deepSite);
-    ok(war.length >= 1 && war.every((q) => q.template.startsWith('war_')), `its boards offer war work (${war.map((q) => `${q.template}: ${q.title}`).join('; ')})`);
+    ok(war.some((q) => q.template.startsWith('war_')) && war.every((q) => /^(war_|deep_)/.test(q.template)), `its boards offer war work, and the deep's own (${war.map((q) => `${q.template}: ${q.title}`).join('; ')})`);
     texts.push(...war.map((q) => q.text));
+    // Peacetime work (from 4 December 2026): bounties on the caverns' beasts, a fallen city cleared, a horror slain.
+    ok((dc?.deep?.caverns ?? []).length === 3 && dc!.deep!.caverns!.some((x) => x.beasts.includes('fungal_shambler')) && dc!.deep!.caverns!.some((x) => x.ruin === 'monsters' && x.z === -120) && dc!.deep!.caverns!.some((x) => x.horror && x.z === -320), `the caverns about a city of the deep, their beasts, a fallen city's holders and a horror (${dc?.deep?.caverns?.map((x) => `${x.name}: ${x.beasts.join('/') || x.ruin || x.horror}`).join('; ')})`);
+    const dgiver: RoleRef = { kind: 'person', id: 'w1', name: 'warden', given: 'Ilra', siteId: 'deeptown0', siteName: 'Deep0', lon, lat };
+    const deepJob = (id: string) => {
+      for (let i = 0; i < 50; i++) {
+        const q = Q.make(TEMPLATE_BY_ID.get(id)!, dgiver, dc, 900 + i, { lon, lat });
+        if (q) return q;
+      }
+      return null;
+    };
+    const bounty = deepJob('deep_bounty'), clear = deepJob('deep_clear'), horror = deepJob('deep_horror');
+    ok(!!bounty && bounty.roles.cavern?.z === -120 && !!bounty.roles.beast?.species && /through the tunnels/.test(bounty.text), `a bounty on a beast of the caverns: "${bounty?.text}"`);
+    ok(!!clear && (clear.roles.beast?.species ?? '').split(',').includes('troll') && /fallen city/.test(clear.text), `a fallen city cleared of its holders: "${clear?.text}"`);
+    ok(!!horror && horror.roles.beast?.species === 'deep_horror' && /Burning Maw/.test(horror.text), `a horror slain: "${horror?.title}"`);
+    if (clear) {
+      Q.take(clear);
+      const k = Q.current(clear)!.tasks[0];
+      Q.onKill('troll');
+      Q.onKill('ghoul');
+      Q.onKill('wolf');
+      ok(k.got === 2 && (k.species ?? []).length >= 4, `any of the fallen city's holders count toward it, a wolf does not (${k.got} of ${k.count})`);
+      Q.giveUp(clear);
+    }
+    // Ties to the land (from 4 December 2026): a town near a way down knows the deep.
+    s.deep.atlas = (await s.deep.load()) ?? (atlas as never);
+    const way = s.ties.wayNear(lon, lat);
+    ok(way?.mouth.name === 'the Black Sink' && way.city?.city?.name === 'Deep0', `a town near a way down: ${way?.mouth.name}, ${Math.round(way?.km ?? 0)} km off, and below it ${way?.city?.city?.name}`);
+    const words = s.ties.gossip(lon, lat, 'c9').map(([t]) => t);
+    ok(words.length > 0 && words.every((t) => /^(Lights below|Traders from below|War below)$/.test(t)), `word of the deep on its board: ${words.join(', ')}`);
+    // The way down heard of in the town (from 4 December 2026): known, and marked on the travel map.
+    const mi = way ? s.deep.atlas!.mouths.indexOf(way.mouth) : -1;
+    const before = s.deep.mouthKnown(`deepe${mi}`);
+    const told: string[] = [];
+    const say = s.game.say.bind(s.game);
+    s.game.say = (t: string) => {
+      told.push(t);
+      say(t);
+    };
+    const hud = s.game.hud.town;
+    s.game.hud.town = { id: 'c9', name: 'Onson' } as never;
+    const pz = s.game.z;
+    s.game.z = null as never;
+    s.ties.hear();
+    s.ties.hear();
+    s.game.hud.town = hud;
+    s.game.z = pz;
+    s.game.say = say;
+    const heard = told.filter((t) => /a way down into the deep/.test(t));
+    ok(mi >= 0 && !before && s.deep.mouthKnown(`deepe${mi}`) && heard.length === 1 && !s.deep.knowMouth(mi), `a way down heard of in the town, once: ${heard[0]}`);
+    // In the deep away from its cities, the country is the deep's, not the ruins of the land above
+    // (from play, 4 December 2026).
+    {
+      const g = s.game, pz = g.z, hs = g.hud.settlement, hh = g.hud.halls;
+      g.z = -320 as never;
+      g.hud.settlement = null;
+      g.hud.halls = null;
+      const here = Q.hereKey();
+      const dc = await Q.prepare(here.key, here.lon, here.lat);
+      g.hud.halls = { id: 'deeptown0', name: 'Deep0' };
+      const inHalls = Q.hereKey().key;
+      g.z = pz;
+      g.hud.settlement = hs;
+      g.hud.halls = hh;
+      ok(/^deepwild:/.test(here.key) && !!dc && dc.lairs.length === 0 && inHalls === 'deeptown0', `the deep's own country (${here.key}: ${dc?.lairs.length} ruins of the land), and a hold's halls are the hold's (${inHalls})`);
+    }
+    const lc = await Q.prepare('c9', lon, lat);
+    ok(lc?.below?.city.id === 'deeptown0' && /Black Sink/.test(lc.below.mouth), `the country about knows the city below (${lc?.below?.city.name}, ${lc?.below?.city.km} km by ${lc?.below?.mouth})`);
+    const lgiver: RoleRef = { kind: 'person', id: 'm1', name: 'merchant', given: 'Hob', siteId: 'c9', siteName: 'Onson', lon, lat };
+    const goods = Q.make(TEMPLATE_BY_ID.get('below_goods')!, lgiver, lc, 4242, { lon, lat }), word = Q.make(TEMPLATE_BY_ID.get('below_word')!, lgiver, lc, 4243, { lon, lat });
+    ok(!!goods && goods.roles.city?.siteId === 'deeptown0' && /Black Sink/.test(goods.text) && !!word && /has not come back/.test(word.text), `work below: "${goods?.title}", "${word?.title}"`);
     const raid = war.find((q) => q.template === 'war_raid');
     if (raid) {
       Q.take(raid);

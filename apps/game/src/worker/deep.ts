@@ -8,6 +8,8 @@ import { CHUNK, type LocalWorld } from '@worldforge/core/local/chunk';
 import { DEEP_LABEL } from '@worldforge/core/gen/underworld';
 import { tunnelParts, tunnelTitle } from '@worldforge/core/local/deep';
 import { waypoints } from '@worldforge/core/gen/deep-ways';
+import { deepKeeps } from '@worldforge/core/gen/deep-keeps';
+import { branchesOf } from '@worldforge/core/gen/deep-branches';
 import type { UnderPlan } from '@worldforge/core/local/under';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import type { DeepAtlas, DeepWayHit } from './protocol';
@@ -19,6 +21,7 @@ const folkOf = (ci: number) => (CULTURES[ci]?.people ?? CULTURES[ci]?.name ?? 'd
 export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
   const u = w.raster.underworld;
   if (!u) return null;
+  const keeps = new Map(deepKeeps(u, w.settlements).map((k) => [k.e, k]));
   return {
     places: u.nodes.map((n) => {
       const people = n.people !== undefined ? CULTURES[n.people] : undefined;
@@ -39,8 +42,15 @@ export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
         const ws = waypoints(u, ti);
         return ws.length ? { ways: ws.map((x) => ({ ...x })) } : {};
       })(),
+      ...((): { sides?: { k: number; kind: string; name: string; note: string; km: number; lon: number; lat: number }[] } => {
+        const bs = branchesOf(u, ti).filter((b) => b.kind !== 'dead');
+        return bs.length ? { sides: bs.map((b) => ({ k: b.k, kind: b.kind, name: b.name, note: b.note, km: Math.round(b.km * 10) / 10, lon: b.lon, lat: b.lat })) } : {};
+      })(),
     })),
-    mouths: u.entrances.map((e) => ({ kind: e.kind, lon: e.lon, lat: e.lat, node: e.node, name: e.en })),
+    mouths: u.entrances.map((e, i) => {
+      const k = keeps.get(i);
+      return { kind: e.kind, lon: e.lon, lat: e.lat, node: e.node, name: e.en, ...(k ? { keep: { kind: k.kind, realm: k.realm, name: k.name, id: `deepk${i}` } } : {}) };
+    }),
     realms: (u.realms ?? []).map((r) => ({
       id: r.id, name: r.en ?? r.name, template: r.template, culture: r.culture, people: folkOf(r.culture), ruler: r.ruler, title: r.title, capital: r.capital,
       relations: r.relations.map((q) => ({ ...q })), delves: r.delves.map((d) => ({ ...d })),

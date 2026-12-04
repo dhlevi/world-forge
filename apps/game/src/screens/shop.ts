@@ -60,6 +60,8 @@ export class ShopScreen extends Screen {
   readonly deal: Grade;
   readonly dealText: string;
   private tags: Set<string>;
+  /** A city of the deep: it sells its own food and drink, not the land's. */
+  private readonly deep: boolean;
 
   /** A town of the small folk (halflings, deep gnomes): its clothes, armour, weapons and tools are made small. */
   readonly small: boolean;
@@ -67,7 +69,10 @@ export class ShopScreen extends Screen {
   constructor(readonly play: PlayScreen, readonly place: SitePlace, readonly make: string | undefined) {
     super();
     this.small = play.session.townSmall();
-    this.tags = new Set([place.kind, place.role ?? '', ...(ROLE_ALIAS[place.role ?? ''] ?? [])]);
+    const base = [place.kind, place.role ?? '', ...(ROLE_ALIAS[place.role ?? ''] ?? [])];
+    // A city of the deep (from 4 December 2026): its own goods as well (sold "deep:market" and the like).
+    this.deep = /^deeptown/.test(play.session.game.hud.town?.id ?? '');
+    this.tags = new Set(this.deep ? [...base, ...base.map((t) => `deep:${t}`)] : base);
     this.deal = this.haggle();
     const dear = play.session.politics.priceFactor(play.session.game.hud.town?.id ?? play.session.game.hud.settlement?.id);
     this.dealText = `${DEAL_WORDS[this.deal]}${dear > 1 ? ` Prices here are ${dear >= 1.5 ? 'steep for a stranger' : 'high'}${play.session.politics.atWar(play.session.politics.place(play.session.politics.nodeOf(play.session.game.hud.town?.id))?.realmId) ? ', with the war' : ''}.` : ''}`;
@@ -154,6 +159,8 @@ export class ShopScreen extends Screen {
     const out: Ware[] = [];
     for (const d of ITEMS) {
       if (!d.sold?.some((t) => tags.has(t))) continue;
+      // Below the land, no bread, cheese or apples of the land: the deep's own food and drink.
+      if (this.deep && (d.kind === 'food' || d.kind === 'drink') && !d.sold.some((t) => t.startsWith('deep:')) && d.id !== 'waterskin') continue;
       if (this.place.kind === 'market' && r() < 0.25) continue;
       const qs: Quality[] = [r() < 0.25 ? 'poor' : 'common'];
       if (fine && r() < 0.35) qs.push(r() < 0.12 ? 'masterwork' : 'fine');

@@ -109,6 +109,7 @@ import { Senses } from './senses';
 import { Talking } from './talking';
 import { nameAfterTowns, registerWorldIllnesses } from './world-illnesses';
 import { signLine } from './signs';
+import { DeepTies } from './deep-ties';
 
 /** What a game is begun or carried on from. */
 export interface PlayOptions {
@@ -193,7 +194,7 @@ const AUTOSAVE_MS = 3 * 60 * 1000;
 
 
 /** How far each light held reaches (tiles). */
-const LIGHT_REACH: Record<string, number> = { torch: 7, lantern: 6, candle: 3 };
+const LIGHT_REACH: Record<string, number> = { torch: 7, lantern: 6, glowcap_lamp: 4, candle: 3 };
 
 /** How long a hole broken in the ice stays open (s). */
 
@@ -276,6 +277,8 @@ export class PlaySession {
   readonly pests = new Pests(this);
   /** Illnesses caught from animals, and the marsh's insects (game/zoonoses.ts). */
   readonly zoonoses = new Zoonoses(this);
+  /** The deep's ties to the land: traders from below, word of the deep, work below (game/deep-ties.ts). */
+  readonly ties = new DeepTies(this);
   /** The people who live in the places below and about (game/dwellers.ts). */
   readonly dwellers = new Dwellers(this);
   /** The tongue the wanderer has chosen to speak with each person (game/conversation.ts, "Speak in…"; world/speech.ts), by their id. */
@@ -471,7 +474,7 @@ export class PlaySession {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    this.people.extra = () => [...this.events.people(), ...this.quests.wards(), ...this.dwellers.people(), ...this.politics.people()];
+    this.people.extra = () => [...this.events.people(), ...this.quests.wards(), ...this.dwellers.people(), ...this.politics.people(), ...this.ties.people()];
     this.people.onChange = () => {
       if (this.state.mode === 'local') this.redraw();
     };
@@ -801,9 +804,9 @@ export class PlaySession {
       g.refresh();
       return;
     }
-    const best = ['lantern', 'torch', 'candle'].map((id) => inv.d.items.find((i) => i.def === id && (i.uses ?? 1) > 0 && i.loc?.at !== 'hand')).find(Boolean);
+    const best = ['lantern', 'glowcap_lamp', 'torch', 'candle'].map((id) => inv.d.items.find((i) => i.def === id && (i.uses ?? 1) > 0 && i.loc?.at !== 'hand')).find(Boolean);
     if (!best) {
-      g.say('You have nothing to light: no torch, lantern or candle that will burn.');
+      g.say('You have nothing to light: no torch, lantern, glowcap lamp or candle that will burn.');
       return;
     }
     const h = inv.hands();
@@ -819,7 +822,7 @@ export class PlaySession {
       return;
     }
     g.time += 10;
-    g.say(`You light ${it.def === 'lantern' ? 'the lantern' : `a ${it.def}`}.`);
+    g.say(it.def === 'glowcap_lamp' ? 'You open the shutters of the glowcap lamp; a soft blue-green light spreads about you.' : `You light ${it.def === 'lantern' ? 'the lantern' : `a ${it.def}`}.`);
     g.refresh();
   }
 
@@ -971,6 +974,10 @@ export class PlaySession {
     this.epidemics.run();
     this.pests.run();
     this.zoonoses.run();
+    // A wary city of the deep's warden at the wanderer's heels (U6).
+    this.politics.watch();
+    // A way down into the deep spoken of in a town of the land near one (game/deep-ties.ts).
+    this.ties.hear();
     this.lookHere();
     this.ageFood(t);
     if (this.state.mode === 'local' && !this.travel.running) {
@@ -1034,7 +1041,7 @@ export class PlaySession {
     // Camps left behind (game/camping/away.ts): what happens while the wanderer is away.
     this.campsAway.run();
     if (!inside && w.rainMm > 2 && !w.kind.includes('snow')) {
-      for (const c of game.camps.list) if (c.fire.lit && !c.fire.banked && Math.hypot(c.x - game.px, c.y - game.py) < 400) {
+      for (const c of game.camps.list) if ((c.z ?? null) === null && c.fire.lit && !c.fire.banked && Math.hypot(c.x - game.px, c.y - game.py) < 400) {
         game.camps.setFire(game, c, false);
         c.fire.fuelH = 0;
         if (c === camp) game.say('The rain puts out your fire.');
@@ -1075,7 +1082,7 @@ export class PlaySession {
       while (this.torchS >= 3600 && (lamp.uses ?? 0) > 0) {
         this.torchS -= 3600;
         lamp.uses = (lamp.uses ?? 1) - 1;
-        if (lamp.uses <= 0) game.say(`Your ${lamp.def === 'torch' ? 'torch gutters out' : lamp.def === 'lantern' ? 'lantern burns dry' : 'candle burns down'}.`);
+        if (lamp.uses <= 0) game.say(`Your ${lamp.def === 'torch' ? 'torch gutters out' : lamp.def === 'lantern' ? 'lantern burns dry' : lamp.def === 'glowcap_lamp' ? 'glowcap lamp fades: the caps in it have died' : 'candle burns down'}.`);
       }
     }
     // Skills at work: swimming, hard going, wear on the feet (game/practice.ts).
@@ -1224,9 +1231,11 @@ export class PlaySession {
       const on = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '';
       if (STONY.has(gn) || on === 'boulder' || on.startsWith('rock')) stones = true;
       if (WOODY.has(gn) || on.startsWith('tree') || on === 'tree_trunk' || on === 'bush') sticks = true;
+      // In the deep, dry stalks broken from the giant mushrooms, and drift fungus on the mycelium.
+      if (gn === 'mycelium' || on === 'mushroom_giant') sticks = true;
     }
     if (!stones && !sticks) {
-      g.say('There is nothing here worth gathering: stones lie on stony ground and in stream beds, sticks under trees.');
+      g.say('There is nothing here worth gathering: stones lie on stony ground and in stream beds, sticks under trees (and, below the land, among the giant mushrooms).');
       return;
     }
     // A quarter hour's work, the world going on, stopped by a key or by danger (game/fieldcraft.ts).
@@ -1241,7 +1250,7 @@ export class PlaySession {
       g.ground.put(g.px, g.py, [it]);
       left++;
     }
-    g.say(`You gather ${got.map((it) => `${it.qty} ${itemName(it)}`).join(' and ')}${left ? ', leaving on the ground what you cannot carry' : ''}.`);
+    g.say(`You gather ${got.map((it) => itemName(it)).join(' and ')}${left ? ', leaving on the ground what you cannot carry' : ''}.`);
     this.practice.flush();
     g.refresh();
   }

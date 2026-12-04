@@ -93,7 +93,7 @@ export interface LairMap {
   interior?: boolean;
   /** Groves: paths between the clearings (centre lines), huts and shrines, and the numbered key. */
   paths: Pt[][];
-  things: { kind: 'hut' | 'shrine' | 'altar' | 'well'; p: Pt; a: number; w: number; h: number }[];
+  things: { kind: 'hut' | 'shrine' | 'altar' | 'well' | 'boat'; p: Pt; a: number; w: number; h: number }[];
   rooms: LairRoom[];
   /** Groves: the adventure hook printed above the key. */
   hook?: string;

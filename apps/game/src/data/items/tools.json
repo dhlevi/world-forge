@@ -298,6 +298,19 @@
       "sold": ["market", "store"]
     },
     {
+      "id": "glowcap_lamp",
+      "name": "glowcap lamp",
+      "kind": "light",
+      "weight": 0.6,
+      "bulk": 1,
+      "size": "small",
+      "value": 18,
+      "uses": 60,
+      "useWord": "hours",
+      "sold": ["deep:market", "deep:store"],
+      "about": "A cage of thin bone holding living glowcaps in damp moss: a soft blue-green light, dimmer than a lantern, that needs no fire and lasts for days of use."
+    },
+    {
       "id": "lantern",
       "name": "lantern",
       "kind": "light",

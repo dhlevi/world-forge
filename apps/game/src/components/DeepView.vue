@@ -87,6 +87,20 @@ const ways = computed(() => {
   });
 });
 
+/** The branches known (U9): hamlets and places to explore at the ends of side passages, with the passage from the tunnel. */
+const SIDE_COLOURS: Record<string, string> = { hamlet: '#e8c46a', crystal: '#cfe8f0', mushroom: '#b98ad8', shore: '#5aa7d8', outpost: '#9b8f78', den: '#c0603a', maze: '#a8a29a' };
+const sides = computed(() => {
+  void tick.value;
+  const a = deep.atlas;
+  if (!a || level.value === 2) return [] as { v: string; x: number; y: number; sx: number; sy: number; kind: string; name: string; tip: string }[];
+  return [...deep.sides].map((v) => {
+    const sd = deep.side(v);
+    if (!sd) return null;
+    const [x, y] = project([sd.lon, sd.lat]), [sx, sy] = project(deep.along(a.paths[sd.ti], sd.k / a.paths[sd.ti].parts));
+    return { v, x, y, sx, sy, kind: sd.kind, name: sd.name, tip: `${sd.name}: ${sd.note}, ${distWords(sd.km)} down a side passage` };
+  }).filter((x): x is NonNullable<typeof x> => !!x);
+});
+
 const mouths = computed(() => {
   void tick.value;
   return deep.places().filter((x) => x.v[0] === 'e' || x.v.startsWith('c:')).map((x) => {
@@ -240,6 +254,11 @@ defineExpose({ key: onKey, capturing });
         </path>
         <path v-if="route" :d="route" class="route" />
         <rect v-for="w in ways" :key="w.key" :x="w.x - 3.5" :y="w.y - 3.5" width="7" height="7" class="way" :class="{ dest: deep.dest === `w${w.key}` }" :fill="WAY_COLOURS[w.kind] ?? '#ccc'" :transform="`rotate(45 ${w.x} ${w.y})`" @click="choose(`w${w.key}`)" @pointerenter="hover = w.tip" @pointerleave="hover = ''" />
+        <g v-for="b in sides" :key="b.v" class="side" :class="{ dest: deep.dest === b.v }" @click="choose(b.v)" @pointerenter="hover = b.tip" @pointerleave="hover = ''">
+          <line :x1="b.sx" :y1="b.sy" :x2="b.x" :y2="b.y" class="side-way" />
+          <circle :cx="b.x" :cy="b.y" :r="b.kind === 'hamlet' ? 4.5 : 3.5" :fill="SIDE_COLOURS[b.kind] ?? '#ccc'" />
+          <text v-if="level === 0 || b.kind === 'hamlet'" :x="b.x + 7" :y="b.y + 4">{{ b.name }}</text>
+        </g>
         <g v-for="n in places" :key="n.id" class="place" :class="{ seen: n.visited, dest: deep.dest === `n${n.id}` }" @click="choose(`n${n.id}`)" @pointerenter="hover = words(n)" @pointerleave="hover = ''">
           <circle :cx="n.x" :cy="n.y" :r="n.rp" :fill="COLOURS[n.kind] ?? '#888'" />
           <rect v-if="n.city" :x="n.x - 3" :y="n.y - 3" width="6" height="6" class="city" />
@@ -261,6 +280,7 @@ defineExpose({ key: onKey, capturing });
         <span><i class="shaft" /> great shaft</span>
         <span><i class="lower" /> lower deep</span>
         <span><b class="way-key" /> waypoint: water (and food)</span>
+        <span><b class="side-key" /> side passage: a hamlet, a place to explore</span>
       </div>
     </div>
     <div v-if="goOpen" class="golist card" @click.self="goOpen = false">
@@ -373,5 +393,11 @@ svg { display: block; }
 .way { stroke: #08070b; stroke-width: 1; cursor: pointer; }
 .way:hover { stroke: #ecd57e; }
 .way.dest { stroke: #ecd57e; stroke-width: 2.5; }
+.side { cursor: pointer; }
+.side circle { stroke: #08070b; stroke-width: 1; }
+.side.dest circle { stroke: #f0d58a; stroke-width: 2; }
+.side-way { stroke: #8a8276; stroke-width: 1.2; stroke-dasharray: 2 2; }
+.side text { fill: #c9c2b2; font-size: 11px; font-style: italic; paint-order: stroke; stroke: #08070b; stroke-width: 3px; }
+.legend .side-key { display: inline-block; width: 8px; height: 8px; margin: 0 10px 0 6px; background: #e8c46a; border-radius: 50%; vertical-align: middle; }
 .legend .way-key { display: inline-block; width: 7px; height: 7px; margin: 0 10px 0 6px; background: #5aa7d8; transform: rotate(45deg); vertical-align: middle; }
 </style>

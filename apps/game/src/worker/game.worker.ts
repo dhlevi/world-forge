@@ -18,7 +18,7 @@ import { catalogue, cultureOf, regionAt, resetCatalogue, tonguesNear } from './c
 import { bubbleAt, forgetPeople, peopleIn } from './people';
 import { banditry, banditsIn } from './bandits';
 import { delveFolkIn } from './delve';
-import { ruinFolkIn } from './ruins';
+import { ruinFolkIn, seaFolkIn } from './ruins';
 import { deepWarFolkIn } from './deep-war';
 import { streetFolkIn } from './streets';
 import { bandCell } from '../rules/bands';
@@ -154,6 +154,13 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       }
       const places: TravelArea['places'] = [];
       for (const s of world.settlements) if (inBox(s.lon, s.lat)) places.push({ id: s.id, name: s.name ?? s.id, tier: s.tier, lon: s.lon, lat: s.lat, radiusM: s.radiusM });
+      // The ways down into the deep (from 4 December 2026): sinkholes, lava tubes and the delves' deep roads.
+      const uw = world.raster.underworld;
+      uw?.entrances.forEach((e, i) => {
+        if (!inBox(e.lon, e.lat)) return;
+        const to = uw.nodes[e.node]?.en ?? uw.nodes[e.node]?.name;
+        places.push({ id: `deepe${i}`, name: e.kind === 'delve' ? `the deep road of ${e.en}` : e.en, tier: 'way', lon: e.lon, lat: e.lat, kind: e.kind === 'delve' ? 'deep road' : e.kind === 'vent' ? 'lava tube' : 'sinkhole', ...(to ? { to } : {}) });
+      });
       if (m.fine) {
         for (let by = Math.floor(m.south); by <= Math.floor(m.north); by++) for (let bx = Math.floor(m.west); bx <= Math.floor(m.east); bx++) {
           const blk = local.towns.blockAt(bx, by);
@@ -178,7 +185,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const radius = bubbleAt(local, m.x, m.y, deep);
       const grid = travel;
       const bands = deep ? [] : banditsIn(world, local, m.x, m.y, radius, m.time, (cx, cy) => grid?.cell(cx, cy).way, m.ambush);
-      const halls = [...delveFolkIn(world, local, m.x, m.y, radius, m.time), ...(deep ? [...ruinFolkIn(world, local, m.x, m.y, radius), ...deepWarFolkIn(world, local, m.x, m.y, m.z!, radius, m.time)] : [])];
+      const halls = [...delveFolkIn(world, local, m.x, m.y, radius, m.time), ...(deep ? [...ruinFolkIn(world, local, m.x, m.y, radius), ...seaFolkIn(world, local, m.x, m.y, radius), ...deepWarFolkIn(world, local, m.x, m.y, m.z!, radius, m.time)] : [])];
       const streets = deep ? [] : streetFolkIn(world, local, m.x, m.y, radius, m.time);
       post({ type: 'people', id: m.id, people: [...peopleIn(world, local, m.x, m.y, radius, m.time, m.rise, m.set, deep ? m.z! : null), ...bands, ...halls, ...streets], radius });
     } else if (m.type === 'animals') {
@@ -252,7 +259,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         if (Math.abs(p[0] - m.x) <= m.half && Math.abs(p[1] - m.y) <= m.half) {
           rememberSites([d]);
           // (A grey dwarf hold is carved halls, not a town with a plan: it has a hall view instead.)
-          const hold = d.deep!.people === 'greydwarf';
+          const hold = d.deep!.people === 'greydwarf' && !d.deep!.hamlet;
           sites.push({ id: d.id, name: d.nameEn ?? d.name ?? d.id, tier: hold ? 'hold' : d.tier, x: p[0], y: p[1], radiusM: d.radiusM, z: d.deep!.z, ...(hold ? { halls: true } : {}) });
         }
       }

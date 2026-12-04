@@ -317,6 +317,22 @@ export function buildDeep(site: LairSite): LairMap {
       !sea.ferry && !sea.hire && !sea.boat ? 'No boat is here. Drift fungus as thick as logs lies along the shore: enough to lash a raft.' : '',
     ].filter(Boolean);
     if (at) at.text = `${at.text} ${ways.join(' ')}`;
+    // Its boats drawn up on the shore by the landing (the ferry's, the boatmen's, an old one left).
+    const boats = (sea.ferry ? 1 : 0) + (sea.hire ? 2 : 0) + (sea.boat ? 1 : 0);
+    if (at && boats) {
+      const wet = (q: Pt) => inLoops(m.water, q);
+      const shore: Pt[] = [];
+      // (The landing's point may lie at the map's edge: from the nearest point within it.)
+      const o: Pt = [Math.max(3, Math.min(m.W - 3, at.p[0])), Math.max(3, Math.min(m.H - 3, at.p[1]))];
+      for (let rr = 2; rr <= 80 && shore.length < boats; rr += 2) {
+        for (let k = 0; k < 24 && shore.length < boats; k++) {
+          const a = (k / 24) * Math.PI * 2, q: Pt = [o[0] + DMath.cos(a) * rr, o[1] + DMath.sin(a) * rr];
+          if (!m.open(q) || wet(q) || shore.some((o) => DMath.hypot2(o[0] - q[0], o[1] - q[1]) < 4)) continue;
+          if ([[2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => wet([q[0] + dx, q[1] + dy]))) shore.push(q);
+        }
+      }
+      for (const q of shore) m.things.push({ kind: 'boat', p: q, a: 0, w: 1.5, h: 3 });
+    }
   }
   if (info.up) {
     const p = shaftAt(far[1]?.c ?? C);

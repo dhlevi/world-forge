@@ -19,6 +19,7 @@ import { roomGroups } from './denizens';
 import { regionAt, type Region } from '@worldforge/core/nature/habitat';
 import { bestiary } from '@worldforge/core/nature/bestiary';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { branchById } from '@worldforge/core/gen/deep-branches';
 import type { AnimalGroup, PlaceRoom, Spot } from './protocol';
 import { STALLS, openGround, tilesBeside } from './people';
 
@@ -237,6 +238,8 @@ export function gameAt(w: GeneratedWorld, local: LocalWorld, lon: number, lat: n
 }
 
 /** The kind of place below the land a plan is, for what lives there (core local/under.ts kinds). */
+/** The kind of cavern each kind of branch's place counts as for its beasts (U9). */
+const BRANCH_CAVERN: Record<string, string> = { crystal: 'cavern', mushroom: 'fungal', shore: 'lake', outpost: 'ruins', den: 'cavern', maze: 'cavern', dead: 'tunnel' };
 const BELOW_OF: Record<string, Below> = { sewer: 'sewer', crypt: 'crypt', catacomb: 'crypt', ruin: 'crypt', cave: 'cave', mine: 'cave', well: 'cave', deep: 'deep' };
 /**
  * How often each kind of monster is met below, by the kind of place: vermin most in the sewers and
@@ -273,7 +276,10 @@ export function monstersBelow(w: GeneratedWorld, local: LocalWorld, x: number, y
       // In the deep, by the kind of cavern (a tunnel's stop: 'tunnel'); none wander a city's cavern.
       const node = /^deep(\d+)$/.exec(p.id), dn = node ? w.raster.underworld?.nodes[Number(node[1])] : undefined;
       if (dn?.city) continue;
-      const cavern = dn ? dn.kind : /^deept/.test(p.id) ? 'tunnel' : '';
+      // A branch's place (U9): none in a hamlet; in the others, by the kind of cavern it is laid as.
+      const br = /^deepb/.test(p.id) && w.raster.underworld ? branchById(w.raster.underworld, p.id) : undefined;
+      if (br?.kind === 'hamlet') continue;
+      const cavern = dn ? dn.kind : br ? BRANCH_CAVERN[br.kind] : /^deept/.test(p.id) ? 'tunnel' : '';
       const kinds = monstersOf(where).filter((sp) => where !== 'deep' || !cavern || !sp.monster?.caverns || sp.monster.caverns.includes(cavern));
       const tileOpen = (x: number, y: number) => {
         const i = x - L.x0, j = y - L.y0;

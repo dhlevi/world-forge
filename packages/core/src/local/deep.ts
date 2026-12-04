@@ -14,13 +14,15 @@
  *
  * Pure and deterministic, as local/under.ts.
  */
-import type { DeepTunnel, Underworld } from '../gen/underworld';
+import type { DeepKind, DeepTunnel, Underworld } from '../gen/underworld';
+import type { BranchKind, DeepBranch } from '../gen/deep-branches';
+import type { LairSite } from '../lairs/base';
 import { deepSite } from '../lairs/deep-site';
 import { lairMap } from '../lairs/lair';
 import type { LairMap } from '../lairs/base';
 import { hashString, mulberry32 } from '../gen/rng';
 import { G, O, OBJECT_TILES } from './tiles';
-import { type DeepWayTile, type Raster, type UnderPlan, caveRaster, glowDeep, place, planDungeon } from './under';
+import { type DeepWayTile, type PlacedLevel, type Raster, type UnderPlan, caveRaster, glowDeep, place, planDungeon } from './under';
 import type { Settlement } from '../gen/settlements';
 import { deepCave } from '../towns/deep-towns';
 import { DMath } from '../dmath';
@@ -400,4 +402,176 @@ export function planDeepEntrance(u: Underworld, e: number, at: [number, number])
     surface: [{ x: at[0], y: at[1], object: O('cave_mouth'), area: `${x.en}, ${what}` }],
     deepWays: [{ x: at[0], y: at[1], z: null, entrance: e, name: node.city?.en ?? node.en }],
   };
+}
+
+// ---- Branches (U9: gen/deep-branches.ts) ---------------------------------------------------------
+
+/** The kind of cavern a branch's place is laid as (lairs/deep.ts), where it is one. */
+const BRANCH_CAVE: Partial<Record<BranchKind, DeepKind>> = { crystal: 'cavern', mushroom: 'fungal', shore: 'lake', outpost: 'ruins', den: 'cavern' };
+
+/** Tiles across a maze of passages (cells of MAZE_CELL tiles). */
+const MAZE_CELLS = 13, MAZE_CELL = 4;
+
+/** A branch's heading on the tiles (x east, y south): the way the side passage runs from its stop. */
+const branchStep = (b: DeepBranch): [number, number] => [b.dir[0], -b.dir[1]];
+
+/**
+ * Where a branch's side passage ends (tile), for a place laid about tile `at`: in the middle of a
+ * cavern or a dead end's chamber; just inside the wall of a hamlet's hall; at the way into a maze
+ * (the passage does not cut through its walls).
+ */
+export function branchEntry(b: DeepBranch, at: [number, number], hamlet?: Pick<Settlement, 'radiusM'>): [number, number] {
+  const [dx, dy] = branchStep(b);
+  // (A hamlet's hall is a little rough round its edge: in by a sixth of its breadth.)
+  const back = hamlet ? Math.floor((hamlet.radiusM * 1.12 * 0.82) / TILE) : b.kind === 'maze' ? Math.floor((MAZE_CELLS * MAZE_CELL) / 2) + 2 : 0;
+  return [Math.round(at[0] - dx * back), Math.round(at[1] - dy * back)];
+}
+
+/**
+ * The place at the end of a branch (U9), laid about tile `at` at the tunnel's level: a hamlet's hall
+ * (a round hall of rock about its plan, which the chunks lay on its floor: local/chunk.ts), a small
+ * cavern of its kind (a crystal cave, a mushroom forest, a lake shore, a fallen outpost, a beast's
+ * den, strewn with bones), a maze of passages with chambers in it, or a dead end's small chamber.
+ * One coming by the travel map of the deep is set down where the side passage comes in.
+ */
+export function planDeepBranch(u: Underworld, b: DeepBranch, at: [number, number], hamlet?: Settlement): UnderPlan {
+  const t = u.tunnels[b.ti], z = DEEP_Z[t.tier === 1 ? 1 : 0];
+  const rnd = mulberry32(hashString(`deepbranch#${b.id}`));
+  const title = b.kind === 'dead' ? `${tunnelTitle(u, t)}, a side passage` : `${b.name}, ${b.note}`;
+  const entry = branchEntry(b, at, hamlet);
+  const [dx, dy] = branchStep(b);
+  // A hamlet's: a little further in than the passage's end, on the hall's floor; a maze's: at its door.
+  const landing = b.kind === 'maze' ? { x: entry[0], y: entry[1], z } : { x: Math.round(entry[0] + dx * 2), y: Math.round(entry[1] + dy * 2), z };
+  const site = { id: b.id, kind: 'deep', name: b.name, seed: hashString(`deepsite#${b.id}`), lon: b.lon, lat: b.lat, tags: ['small'], deep: { kind: BRANCH_CAVE[b.kind] ?? 'cavern', tier: t.tier === 1 ? 1 : 0, exits: [] } } as LairSite;
+  let pl: PlacedLevel;
+  if (hamlet) {
+    // The hall, as a city's cavern is laid (planDeepTown), its floor bare where the plan built nothing.
+    const inCave = deepCave(hamlet);
+    const R = deepTownReach(hamlet), w = 2 * R + 1, N = w * w;
+    const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1), open = new Uint8Array(N);
+    for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) if (inCave([(i - R + 0.5) * TILE, -(j - R + 0.5) * TILE])) open[j * w + i] = 1;
+    wallRound(w, w, open, ground, object, area, G('cave_floor'), O('rock_wall'));
+    pl = place({ w, h: w, ground, object, area, areas: [title] }, R - 1, R - 1, at[0], at[1], z);
+  } else if (b.kind === 'maze') pl = place(mazeRaster(rnd, b, title), Math.floor((MAZE_CELLS * MAZE_CELL) / 2), Math.floor((MAZE_CELLS * MAZE_CELL) / 2), at[0], at[1], z);
+  else if (b.kind === 'dead') {
+    // A small chamber where the passage gives out: loose stones, sometimes a trickle of water or old bones.
+    const R = 6, w = 2 * R + 1, N = w * w;
+    const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1), open = new Uint8Array(N);
+    const rr = 3.2 + 1.6 * rnd();
+    for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) if (DMath.hypot2(i - R, j - R) <= rr + 0.7 * DMath.sin(DMath.atan2(j - R, i - R) * 3 + rr)) open[j * w + i] = 1;
+    wallRound(w, w, open, ground, object, area, G('cave_floor'), O('rock_wall'));
+    const what = rnd();
+    for (let q = 0; q < N; q++) {
+      if (!open[q] || Math.abs((q % w) - R) + Math.abs(Math.floor(q / w) - R) < 2) continue;
+      const x = rnd();
+      if (what < 0.3 && Math.abs((q % w) - R - 1) + Math.abs(Math.floor(q / w) - R) <= 1) ground[q] = G('water_shallow');
+      else if (x < 0.12) object[q] = O('stones');
+      else if (what > 0.7 && x < 0.18) object[q] = O('bones');
+    }
+    pl = place({ w, h: w, ground, object, area, areas: [title] }, R - 1, R - 1, at[0], at[1], z);
+  } else {
+    // A small cavern of its kind, with its heart on the place.
+    const dm = lairMap(site);
+    const heart = heartOf(dm);
+    const r = caveRaster({ ...dm, gotos: [] }, heart, [], title);
+    pl = place(r, Math.floor(heart[0] / TILE), Math.floor(heart[1] / TILE), at[0], at[1], z);
+    // A beast's den: bones and filth about its floor.
+    if (b.kind === 'den') for (let q = 0; q < pl.ground.length; q++) if (pl.ground[q] && !pl.object[q] && rnd() < 0.025) pl.object[q] = O('bones');
+  }
+  pl.kind = 'deep';
+  if (b.kind !== 'dead') glowDeep(pl, site);
+  return { id: b.id, kind: 'deep', levels: [pl], surface: [], roof: null, title, landing: b.kind === 'maze' || hamlet ? landing : { x: at[0], y: at[1], z } };
+}
+
+/** Rock walls about the open tiles of a raster (`open`), and floor under both. */
+function wallRound(w: number, h: number, open: Uint8Array, ground: Uint8Array, object: Uint8Array, area: Int16Array, floor: number, wall: number): void {
+  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
+    const q = j * w + i;
+    if (open[q]) {
+      ground[q] = floor;
+      area[q] = 0;
+      continue;
+    }
+    let near = false;
+    for (let b = -1; b <= 1 && !near; b++) for (let a = -1; a <= 1 && !near; a++) if (open[(j + b) * w + i + a]) near = true;
+    if (near) {
+      ground[q] = floor;
+      object[q] = wall;
+      area[q] = 0;
+    }
+  }
+}
+
+/**
+ * A maze of passages (U9): a grid of cells carved as a winding maze from the way in (on the side
+ * facing the stop), with a few loops and chambers; its farthest chamber holds what someone left
+ * there (a chest, or bones).
+ */
+function mazeRaster(rnd: () => number, b: DeepBranch, title: string): Raster {
+  const C = MAZE_CELLS, S = MAZE_CELL, w = C * S + 3, N = w * w;
+  const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1);
+  const floor = G('cave_floor'), rock = O('rock_wall');
+  // Rock everywhere, then the cells and the ways between them opened.
+  for (let q = 0; q < N; q++) {
+    ground[q] = floor;
+    object[q] = rock;
+    area[q] = 0;
+  }
+  const openTile = (x: number, y: number) => {
+    if (x > 0 && y > 0 && x < w - 1 && y < w - 1) object[y * w + x] = 0;
+  };
+  const cellBox = (cx: number, cy: number, sx = 2, sy = 2) => {
+    for (let y = 0; y < sy; y++) for (let x = 0; x < sx; x++) openTile(2 + cx * S + x, 2 + cy * S + y);
+  };
+  // The way in: on the edge the passage comes from (the stop lies back along the branch's heading).
+  const [dx, dy] = branchStep(b);
+  const mid = Math.floor(C / 2);
+  const ent: [number, number] = Math.abs(dx) >= Math.abs(dy) ? [dx > 0 ? 0 : C - 1, mid] : [mid, dy > 0 ? 0 : C - 1];
+  const seen = new Uint8Array(C * C), depth = new Int32Array(C * C);
+  const stack: [number, number][] = [ent];
+  seen[ent[1] * C + ent[0]] = 1;
+  cellBox(ent[0], ent[1]);
+  while (stack.length) {
+    const [cx, cy] = stack[stack.length - 1];
+    const next = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([ax, ay]) => {
+      const nx = cx + ax, ny = cy + ay;
+      return nx >= 0 && ny >= 0 && nx < C && ny < C && !seen[ny * C + nx];
+    });
+    if (!next.length) {
+      stack.pop();
+      continue;
+    }
+    const [ax, ay] = next[Math.floor(rnd() * next.length)];
+    const nx = cx + ax, ny = cy + ay;
+    seen[ny * C + nx] = 1;
+    depth[ny * C + nx] = depth[cy * C + cx] + 1;
+    cellBox(nx, ny);
+    // The way between: the cells' boxes joined.
+    cellBox(Math.min(cx, nx), Math.min(cy, ny), ax ? S + 2 : 2, ay ? S + 2 : 2);
+    stack.push([nx, ny]);
+  }
+  // Loops: a few more walls broken between neighbouring cells.
+  for (let q = 0; q < C * 2; q++) {
+    const cx = Math.floor(rnd() * (C - 1)), cy = Math.floor(rnd() * (C - 1));
+    if (rnd() < 0.5) cellBox(cx, cy, S + 2, 2);
+    else cellBox(cx, cy, 2, S + 2);
+  }
+  // Chambers: a few cells opened into rooms; the farthest from the way in holds something.
+  let far = 0;
+  for (let q = 1; q < C * C; q++) if (depth[q] > depth[far]) far = q;
+  const fx = far % C, fy = Math.floor(far / C);
+  for (let q = 0; q < 3; q++) {
+    const cx = Math.min(C - 2, Math.floor(rnd() * (C - 1))), cy = Math.min(C - 2, Math.floor(rnd() * (C - 1)));
+    cellBox(cx, cy, S + 2, S + 2);
+  }
+  cellBox(Math.min(fx, C - 2), Math.min(fy, C - 2), S + 2, S + 2);
+  const kx = 2 + fx * S, ky = 2 + fy * S;
+  object[ky * w + kx] = O(rnd() < 0.6 ? 'chest' : 'bones');
+  // The way in: through the outer rock to the edge.
+  const ex = 2 + ent[0] * S, ey = 2 + ent[1] * S;
+  if (Math.abs(dx) >= Math.abs(dy)) for (let x = dx > 0 ? 0 : ex; dx > 0 ? x <= ex : x < w; x++) for (let y = 0; y < 2; y++) openTile(Math.max(1, Math.min(w - 2, x)), ey + y);
+  else for (let y = dy > 0 ? 0 : ey; dy > 0 ? y <= ey : y < w; y++) for (let x = 0; x < 2; x++) openTile(ex + x, Math.max(1, Math.min(w - 2, y)));
+  // Here and there glowing fungus at the walls and loose stones.
+  for (let q = 0; q < N; q++) if (!object[q] && rnd() < 0.02) object[q] = O('stones');
+  return { w, h: w, ground, object, area, areas: [title] };
 }

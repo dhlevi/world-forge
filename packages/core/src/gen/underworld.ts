@@ -29,6 +29,19 @@ export const DEEP_LABEL: Record<DeepKind, string> = {
   sea: 'Sunless sea', rift: 'Burning rift', ruins: 'Fallen city', abyss: 'Abyss',
 };
 
+// The deep's density (generator version 8, from play, 4 December 2026: denser than before, so that
+// its roads are days long, not weeks): how many caverns on each tier (one to so much land, up to a
+// most), how far apart at least, and the longest tunnel a neighbour is joined by.
+const UPPER_PER_KM2 = 0.45e6, UPPER_MAX = 420, UPPER_APART_KM = 170, UPPER_LINK_KM = 420;
+const LOWER_PER_KM2 = 2.2e6, LOWER_MAX = 110, LOWER_APART_KM = 380, LOWER_LINK_KM = 700;
+// The chance of a sinkhole near a cavern of the upper deep that has no way in (fewer than before, the caverns being more).
+const SINK_CHANCE = 0.22;
+
+/** The furthest a great shaft's stair runs (km, centre to centre); further off, the shaft falls from a chasm of its own. */
+export const SHAFT_KM = 40;
+/** The longest tunnel made only to join a cut-off part of the deep to the rest (km); further, it gets a sinkhole from the land. */
+export const JOIN_KM = 600;
+
 const FEATURE: Record<DeepKind, FeatureKind> = {
   cavern: 'deepCavern', fungal: 'deepFungal', lake: 'deepLake', hall: 'deepHall', chasm: 'deepChasm',
   sea: 'deepSea', rift: 'deepRift', ruins: 'deepRuins', abyss: 'deepAbyss',
@@ -130,7 +143,12 @@ export function underworld(
   const tunnels: DeepTunnel[] = [];
   const entrances: DeepEntrance[] = [];
   const labels: LabelFeature[] = [];
-  const far = (lo: number, la: number, tier: 0 | 1, km: number) => nodes.every((n) => n.tier !== tier || distKm(n.lon, n.lat, lo, la) >= km);
+  // (A great-circle distance is never less than the difference of latitude: LAT_KM a degree, a
+  // little under the truth. It spares most of the reckoning of distances below, and changes none
+  // of what is chosen.)
+  const LAT_KM = 111;
+  const far = (lo: number, la: number, tier: 0 | 1, km: number) => nodes.every((n) => n.tier !== tier || Math.abs(n.lat - la) * LAT_KM >= km || distKm(n.lon, n.lat, lo, la) >= km);
+  const count = [0, 0];
   const addNode = (tier: 0 | 1, kind: DeepKind, lo: number, la: number, r: number, rr: Rng, named?: Named): DeepNode => {
     const c = cellAt(lo, la);
     const id = nodes.length;
@@ -153,6 +171,7 @@ export function underworld(
     }
     node.ring.push(node.ring[0]);
     nodes.push(node);
+    count[tier]++;
     return node;
   };
 
@@ -166,7 +185,7 @@ export function underworld(
     const named = bank.named(s.culture ?? f.culture[c] ?? 0, ru() < 0.5 ? 'the Halls of {0}' : ru() < 0.5 ? '{0} Deephall' : 'the Deep Gate of {0}', [base]);
     addNode(0, 'hall', s.lon + (DMath.cos(a) * d) / (111.2 * Math.max(0.1, DMath.cos((s.lat * Math.PI) / 180))), s.lat + (DMath.sin(a) * d) / 111.2, 22 + 18 * ru(), ru, named);
   }
-  const nUpper = Math.max(30, Math.min(140, Math.round(landArea / 1.6e6)));
+  const nUpper = Math.max(40, Math.min(UPPER_MAX, Math.round(landArea / UPPER_PER_KM2)));
   const cand: { c: number; s: number }[] = [];
   for (let c = 0; c < N; c++) {
     if (!land(c)) continue;
@@ -175,8 +194,8 @@ export function underworld(
   }
   cand.sort((a, b) => b.s - a.s);
   for (const { c } of cand) {
-    if (nodes.filter((n) => n.tier === 0).length >= nUpper) break;
-    if (!far(lon(c), lat(c), 0, 330)) continue;
+    if (count[0] >= nUpper) break;
+    if (!far(lon(c), lat(c), 0, UPPER_APART_KM)) continue;
     const x = ru();
     const wet = f.precip[c] > 900 && f.temp[c] > 4;
     const kind: DeepKind = f.special[c] === 4 || (wet && x < 0.25) ? 'fungal'
@@ -186,11 +205,11 @@ export function underworld(
 
   // ---- The lower deep ----------------------------------------------------------------------------
   const rl = rng('lower');
-  const nLower = Math.max(8, Math.min(40, Math.round(landArea / 7e6)));
+  const nLower = Math.max(10, Math.min(LOWER_MAX, Math.round(landArea / LOWER_PER_KM2)));
   const cand2 = cand.map((q) => ({ c: q.c, s: rl() + (f.special[q.c] === 7 || f.special[q.c] === 2 ? 0.4 : 0) })).sort((a, b) => b.s - a.s);
   for (const { c } of cand2) {
-    if (nodes.filter((n) => n.tier === 1).length >= nLower) break;
-    if (!far(lon(c), lat(c), 1, 700)) continue;
+    if (count[1] >= nLower) break;
+    if (!far(lon(c), lat(c), 1, LOWER_APART_KM)) continue;
     const x = rl();
     const hot = f.special[c] === 7 || f.special[c] === 2 || f.special[c] === 1;
     const kind: DeepKind = hot && x < 0.5 ? 'rift' : x < 0.3 ? 'sea' : x < 0.45 ? 'rift' : x < 0.65 ? 'ruins' : x < 0.82 ? 'fungal' : 'abyss';
@@ -220,47 +239,81 @@ export function underworld(
   };
   for (const tier of [0, 1] as const) {
     const list = nodes.filter((n) => n.tier === tier);
-    const max = tier === 0 ? 700 : 1300;
-    const d = (p: DeepNode, q: DeepNode) => distKm(p.lon, p.lat, q.lon, q.lat);
-    const parent = new Map(list.map((n) => [n.id, n.id]));
-    const root = (x: number): number => (parent.get(x) === x ? x : root(parent.get(x)!));
-    for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) {
-        const dij = d(list[i], list[j]);
+    const max = tier === 0 ? UPPER_LINK_KM : LOWER_LINK_KM;
+    // (Each distance reckoned once, by the nodes' places in the list.)
+    const n = list.length, dm = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) dm[i * n + j] = dm[j * n + i] = distKm(list[i].lon, list[i].lat, list[j].lon, list[j].lat);
+    const parent = Int32Array.from({ length: n }, (_, i) => i);
+    const root = (x: number): number => {
+      while (parent[x] !== x) {
+        parent[x] = parent[parent[x]];
+        x = parent[x];
+      }
+      return x;
+    };
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const dij = dm[i * n + j];
         if (dij > max) continue;
         // Relative neighbours: no third node closer to both.
-        if (list.some((k) => k !== list[i] && k !== list[j] && Math.max(d(list[i], k), d(list[j], k)) < dij)) continue;
+        let between = false;
+        for (let k = 0; k < n && !between; k++) between = k !== i && k !== j && dm[i * n + k] < dij && dm[j * n + k] < dij;
+        if (between) continue;
         join(list[i], list[j], tier, tier === 0 && list[i].kind === 'hall' && list[j].kind === 'hall');
-        parent.set(root(list[i].id), root(list[j].id));
+        parent[root(i)] = root(j);
       }
     }
     // Join what is left apart, by the shortest links, if not too long.
-    for (let pass = 0; pass < list.length; pass++) {
-      let best: [DeepNode, DeepNode, number] | null = null;
-      for (const p of list) {
-        for (const q of list) {
-          if (root(p.id) === root(q.id)) continue;
-          const dd = d(p, q);
-          if (dd < max * 1.8 && (!best || dd < best[2])) best = [p, q, dd];
+    // (The lower deep's parts need no joining: each has its great shaft.)
+    const reach = max * (tier === 0 ? 1.8 : 1);
+    for (let pass = 0; pass < n; pass++) {
+      let best: [number, number, number] | null = null;
+      for (let i = 0; i < n; i++) {
+        const ri = root(i);
+        for (let j = 0; j < n; j++) {
+          const dd = dm[i * n + j];
+          if (dd >= reach || (best && dd >= best[2]) || ri === root(j)) continue;
+          best = [i, j, dd];
         }
       }
       if (!best) break;
-      join(best[0], best[1], tier, false);
-      parent.set(root(best[0].id), root(best[1].id));
+      join(list[best[0]], list[best[1]], tier, false);
+      parent[root(best[0])] = root(best[1]);
     }
   }
+  // A great shaft is a stair down a hole, not a road: where the nearest cavern above is further off
+  // than SHAFT_KM, the shaft falls from a chasm of the upper deep beside the cavern below (its head),
+  // and the head is joined to the cavern above by a tunnel of the upper deep (with its waypoints) if
+  // one could be, else to the nearest cavern reached from the land (below) (from play, 4 December 2026).
+  const shaft = (up: DeepNode, lo: DeepNode, dd: number) => {
+    if (dd <= SHAFT_KM) {
+      join(up, lo, 2, false);
+      return;
+    }
+    const pu = unwrap([lo.lon, lo.lat], [up.lon, up.lat]), hd = SHAFT_KM * 0.6, f = hd / dd;
+    const hlo0 = lo.lon + (pu[0] - lo.lon) * f, hla = lo.lat + (pu[1] - lo.lat) * f, hlo = hlo0 > 180 ? hlo0 - 360 : hlo0 < -180 ? hlo0 + 360 : hlo0;
+    // (Where a cavern of the upper deep reaches out over the head's place, the shaft falls from it.)
+    const over = nodes.find((n) => n.tier === 0 && Math.abs(n.lat - hla) * LAT_KM < n.r + 20 && distKm(n.lon, n.lat, hlo, hla) < n.r + 20);
+    if (over) {
+      join(over, lo, 2, false);
+      return;
+    }
+    const head = addNode(0, 'chasm', hlo, hla, 8 + 6 * rt(), rt);
+    join(head, lo, 2, false);
+    if (dd - hd <= JOIN_KM) join(up, head, 0, false);
+  };
   // Each part of the lower deep is reached by a great shaft from the nearest cavern above.
   for (const lo of nodes.filter((n) => n.tier === 1)) {
     let best: DeepNode | null = null, bd = Infinity;
     for (const up of nodes) {
-      if (up.tier !== 0) continue;
+      if (up.tier !== 0 || Math.abs(up.lat - lo.lat) * LAT_KM >= bd) continue;
       const dd = distKm(lo.lon, lo.lat, up.lon, up.lat);
       if (dd < bd) {
         bd = dd;
         best = up;
       }
     }
-    if (best && bd < 900) join(best, lo, 2, false);
+    if (best && bd < 900) shaft(best, lo, bd);
   }
   // Every part of the lower deep is reached from above (docs/design/underworld.md, U5): a part with
   // no shaft gets one, from its cavern nearest the upper deep, however long.
@@ -290,11 +343,12 @@ export function underworld(
       for (const lo of lower) {
         if (part.get(lo.id) !== root) continue;
         for (const u of up) {
+          if (best && Math.abs(u.lat - lo.lat) * LAT_KM >= best[2]) continue;
           const dd = distKm(lo.lon, lo.lat, u.lon, u.lat);
           if (!best || dd < best[2]) best = [u, lo, dd];
         }
       }
-      if (best) join(best[0], best[1], 2, false);
+      if (best) shaft(best[0], best[1], best[2]);
     }
   }
 
@@ -303,7 +357,7 @@ export function underworld(
   const nearest = (lo: number, la: number, km: number) => {
     let best: DeepNode | null = null, bd = km;
     for (const n of nodes) {
-      if (n.tier !== 0) continue;
+      if (n.tier !== 0 || Math.abs(n.lat - la) * LAT_KM >= bd) continue;
       const dd = distKm(lo, la, n.lon, n.lat);
       if (dd < bd) {
         bd = dd;
@@ -334,17 +388,85 @@ export function underworld(
   const towns = settlements.filter((s) => s.tier !== 'village');
   let nSink = 0;
   for (const n of nodes) {
-    if (n.tier !== 0 || entrances.some((e) => e.node === n.id) || re() > 0.55) continue;
+    if (n.tier !== 0 || entrances.some((e) => e.node === n.id) || re() > SINK_CHANCE) continue;
     for (let t = 0; t < 12; t++) {
       const a = re() * Math.PI * 2, d = 30 + 110 * re();
       const lo = n.lon + (DMath.cos(a) * d) / (111.2 * Math.max(0.1, DMath.cos((n.lat * Math.PI) / 180))), la = n.lat + (DMath.sin(a) * d) / 111.2;
       const c = cellAt(lo, la);
       if (!land(c) || (f.biome[c] as Biome) === Biome.IceSheet || f.special[c] === 3) continue;
-      if (towns.some((s) => distKm(s.lon, s.lat, lo, la) < 20)) continue;
+      if (towns.some((s) => Math.abs(s.lat - la) * LAT_KM < 20 && distKm(s.lon, s.lat, lo, la) < 20)) continue;
       const nm = bank.featureNamed('sinkhole', f.culture[c] ?? 0, `sink${nSink++}`);
       inWay('sinkhole', lo, la, n, nm, false);
       labels.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [lo, la] }, properties: { kind: 'sinkhole', name: nm.name, ...(nm.en !== nm.name ? { en: nm.en } : {}), rank: 2, minz: 6.2, maxz: 13 } } as LabelFeature);
       break;
+    }
+  }
+  // Every cavern reached from the land (from play, 4 December 2026), by a way in of its own or by
+  // the tunnels. A part of the deep that none reaches is joined from its cavern nearest to one that
+  // is: by a tunnel of the upper deep, or down a great shaft to a cavern of the lower deep where
+  // that is nearer (falling from a chasm of its own, as above, if far), if no longer than JOIN_KM;
+  // else it is given a sinkhole from the land near it; and only if no land lies near, joined
+  // however far.
+  {
+    const reached = new Set(entrances.map((e) => e.node));
+    const spread = () => {
+      const st = [...reached];
+      while (st.length) {
+        const x = st.pop()!;
+        for (const t of tunnels) {
+          if (t.b < 0) continue;
+          const o = t.a === x ? t.b : t.b === x ? t.a : -1;
+          if (o >= 0 && !reached.has(o)) {
+            reached.add(o);
+            st.push(o);
+          }
+        }
+      }
+    };
+    const sinkNear = (h: DeepNode): boolean => {
+      for (let t = 0; t < 40; t++) {
+        const a = re() * Math.PI * 2, d = 15 + (t < 20 ? 60 : 300) * re();
+        const lo = h.lon + (DMath.cos(a) * d) / (111.2 * Math.max(0.1, DMath.cos((h.lat * Math.PI) / 180))), la = h.lat + (DMath.sin(a) * d) / 111.2;
+        const c = cellAt(lo, la);
+        // (Under the ice, at the last, a shaft melted down through it will do.)
+        if (!land(c) || (t < 20 && (f.biome[c] as Biome) === Biome.IceSheet) || f.special[c] === 3) continue;
+        if (towns.some((s) => Math.abs(s.lat - la) * LAT_KM < 20 && distKm(s.lon, s.lat, lo, la) < (t < 20 ? 20 : 8))) continue;
+        const nm = bank.featureNamed('sinkhole', f.culture[c] ?? 0, `sink${nSink++}`);
+        inWay('sinkhole', lo, la, h, nm, false);
+        labels.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [lo, la] }, properties: { kind: 'sinkhole', name: nm.name, ...(nm.en !== nm.name ? { en: nm.en } : {}), rank: 2, minz: 6.2, maxz: 13 } } as LabelFeature);
+        return true;
+      }
+      return false;
+    };
+    // Joined: `u` (not reached, of the upper deep) to `r` (reached, of either tier).
+    const link = (r: DeepNode, u: DeepNode, dd: number) => {
+      if (r.tier === 0) join(r, u, 0, false);
+      else if (dd <= SHAFT_KM) join(u, r, 2, false);
+      else {
+        const pu = unwrap([r.lon, r.lat], [u.lon, u.lat]), f2 = (SHAFT_KM * 0.6) / dd;
+        const hlo0 = r.lon + (pu[0] - r.lon) * f2, hla = r.lat + (pu[1] - r.lat) * f2;
+        const head = addNode(0, 'chasm', hlo0 > 180 ? hlo0 - 360 : hlo0 < -180 ? hlo0 + 360 : hlo0, hla, 8 + 6 * rt(), rt);
+        join(head, r, 2, false);
+        join(head, u, 0, false);
+      }
+    };
+    spread();
+    for (let pass = 0; pass < nodes.length * 2 && reached.size; pass++) {
+      const upper = nodes.filter((n) => n.tier === 0);
+      if (!upper.some((n) => !reached.has(n.id))) break;
+      let best: [DeepNode, DeepNode, number] | null = null;
+      for (const p of nodes) {
+        if (!reached.has(p.id)) continue;
+        for (const q of upper) {
+          if (reached.has(q.id) || (best && Math.abs(q.lat - p.lat) * LAT_KM >= best[2])) continue;
+          const dd = distKm(p.lon, p.lat, q.lon, q.lat);
+          if (!best || dd < best[2]) best = [p, q, dd];
+        }
+      }
+      if (!best) break;
+      if (best[2] <= JOIN_KM || !sinkNear(best[1])) link(best[0], best[1], best[2]);
+      reached.add(best[1].id);
+      spread();
     }
   }
   // The deep roads take the name of a hall they serve.

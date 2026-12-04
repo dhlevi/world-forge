@@ -18,7 +18,8 @@ import { illustrate } from './illustrate';
 import { LAND, LocalTerrain, RIVER, SEA } from './terrain';
 import { buildCity } from './city';
 import { buildVillage, secretWell } from './village';
-import { deepCave, deepTowns } from './deep-towns';
+import { deepCave, deepSettlements } from './deep-towns';
+import { deepKeeps } from '../gen/deep-keeps';
 import { Ground } from './ground';
 import { NameBank, type Named, dungeonName, lairName } from '../names/names';
 import { type DungeonSite, packLines, sewerScale, townUnderground } from '../dungeons/core';
@@ -830,6 +831,34 @@ export class TownManager {
         tags: [o.kind === 'knights' ? 'large' : 'medium', '2 levels', sd.hold ?? 'commandery'], lon: pos[0], lat: pos[1], culture: o.culture, village: v.id, order: o.key,
         icon: `dun-${sd.hold}`,
       });
+    }
+    // The keepers of the ways in from the land (gen/deep-keeps.ts, U8): a watch, a trade post or a
+    // war camp of the realm below, a village of its own about the hole (a camp a little off it).
+    const u = raster.underworld;
+    if (u) {
+      for (const kp of deepKeeps(u, this.world.settlements)) {
+        if (!inBlock(kp.lon, kp.lat, lon0, lat0)) continue;
+        // A farming or fishing village standing where the keeper goes makes way for it.
+        for (let q = villages.length - 1; q >= 0; q--) {
+          const vk = villages[q].kind;
+          if ((vk && !['farming', 'fishing', 'vineyard', 'logging', 'mining', 'tribal'].includes(vk)) || distKm(kp.lon, kp.lat, villages[q].lon, villages[q].lat) >= 1.2) continue;
+          const gone = villages[q].id;
+          villages.splice(q, 1);
+          for (let t = tracks.length - 1; t >= 0; t--) if (tracks[t].properties.a === gone) tracks.splice(t, 1);
+        }
+        const kseed = hash32(hashString(`${raster.seed}#keep#${kp.e}`));
+        const v = makeSettlement('village', `deepk${kp.e}`, kp.lon, kp.lat, 0, kseed, false, false, kp.kind === 'camp' ? 'camp' : kp.kind === 'gate' ? 'deepgate' : 'deeppost');
+        v.population = kp.population;
+        v.coreM = kp.kind === 'camp' ? Math.sqrt(kp.population * 7.5) / 2 : kp.kind === 'gate' ? 40 : 60;
+        v.radiusM = kp.kind === 'camp' ? v.coreM * 2.4 + 120 : kp.kind === 'gate' ? 150 : 220;
+        v.culture = kp.culture;
+        v.keep = { e: kp.e, kind: kp.kind, realm: kp.realm, people: kp.people, culture: kp.culture };
+        if (kp.kind === 'camp') v.army = { realm: u.realms?.[kp.realm]?.en ?? '', war: kp.foe ? `the war with ${kp.foe}` : 'the war below' };
+        v.name = v.nameEn = kp.name;
+        villages.push(v);
+        const track = withTracks ? this.track(v, this.roadPts.nearest(kp.lon, kp.lat, S.villageLinkKm), villages, hash32(kseed ^ 0x6e7) / 4294967296) : null;
+        if (track) tracks.push(track);
+      }
     }
     return { villages, tracks, lairs, dungeons };
   }
@@ -1884,10 +1913,10 @@ export class TownManager {
     return this.themesCache;
   }
 
-  /** The cities of the deep, as settlements laid out in their caverns (towns/deep-towns.ts). */
+  /** The cities of the deep, as settlements laid out in their caverns, and its hamlets off the tunnels (towns/deep-towns.ts). */
   private deepCache: Settlement[] | null = null;
   deepSites(): Settlement[] {
-    this.deepCache ??= this.world.raster.underworld ? deepTowns(this.world.raster.underworld) : [];
+    this.deepCache ??= this.world.raster.underworld ? deepSettlements(this.world.raster.underworld) : [];
     return this.deepCache;
   }
 

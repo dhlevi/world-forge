@@ -9,11 +9,13 @@ import { curseRumours } from '../nature/curses';
 import { CULTURES } from '../names/cultures';
 import { waypoints } from '../gen/deep-ways';
 import { Biome } from '../gen/biomes';
+import { deepTowns } from '../towns/deep-towns';
 
 /**
  * A fingerprint of a generated world: short hashes of its grids, settlements, lore, the plan of
  * its largest city, the households of that city's first buildings and the nature about it, the
- * Underworld (its caverns, tunnels, ways in, peoples, realms and waypoints, in fantasy worlds),
+ * Underworld (its caverns, tunnels, ways in, peoples, realms and waypoints, and the plan of its
+ * first city laid out as a town, in fantasy worlds),
  * and the lair grid (caves, glades, oases and dungeons) of the blocks about that city and about
  * the first town of the hot deserts. Two
  * runs of the generator (in Node, a browser, a worker or a game) made the same world exactly when
@@ -98,6 +100,9 @@ export function fingerprint(w: WorldData, households = 30): Fingerprint {
   // The Underworld: its caverns, tunnels and ways in, its peoples and realms, and every tunnel's waypoints.
   const u = r.underworld;
   parts.underworld = u ? new Hash().text(JSON.stringify([u.nodes, u.tunnels, u.entrances, u.peoples ?? [], u.realms ?? []])).text(JSON.stringify(u.tunnels.map((_, i) => waypoints(u, i)))).hex() : 'none';
+  // The plan of the first city of the deep that is laid out as a town (its inns, guilds and squares named as its people name them).
+  const dt = u ? deepTowns(u).find((x) => x.tier !== 'village' && x.deep?.people !== 'greydwarf') : undefined;
+  parts.deepplan = dt ? new Hash().text(JSON.stringify(towns.planOf(dt))).hex() : 'none';
   lap('underworld');
   // The lair grid: the caves, glades, oases and dungeons of the 1° blocks about the largest city,
   // and about the first town of the hot deserts (where the oases are).

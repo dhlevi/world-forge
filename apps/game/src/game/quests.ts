@@ -27,6 +27,7 @@
  * Proposed numbers, to tune in play.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { personName } from '@worldforge/core/lore/names';
 import { SPECIES_BY_ID, monstersOf, type Species } from '@worldforge/core/local/fauna';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { check, DC } from '../actors/checks';
@@ -80,7 +81,17 @@ export interface Country {
    * In a city of the deep (U6): the cities of friendly realms, those of the realms it is at war
    * with (or raids, or feuds with), and the enemy (the first of them).
    */
-  deep?: { ally: Country['towns']; foe: Country['towns']; foeRealm?: { id: number; name: string; people: string } };
+  deep?: {
+    ally: Country['towns']; foe: Country['towns']; foeRealm?: { id: number; name: string; people: string };
+    /**
+     * The caverns of the deep about the city (peacetime work, from 4 December 2026): each with its
+     * level, the beasts of the deep that keep to its kind, who holds it if it is a fallen city, and
+     * its horror if it has one.
+     */
+    caverns?: { id: string; name: string; kind: string; lon: number; lat: number; km: number; z: number; beasts: string[]; ruin?: 'beasts' | 'monsters'; horror?: string }[];
+  };
+  /** A town of the land near a way down (game/deep-ties.ts): the way, and the nearest city of the deep beyond it. */
+  below?: { mouth: string; city: { id: string; name: string; lon: number; lat: number; km: number }; people: string };
 }
 
 /** An obligation that starts a quest of its own (stage Q3: what character creation leaves owing). */
@@ -104,6 +115,11 @@ export interface Obligation {
 /** Something the wanderer can say or do for a quest (in a talk, or at a place). */
 
 
+
+/** The beasts of the deep worth a bounty (its hunters and pests, not its bats and beetles). */
+const DEEP_PREY = ['deep_hound', 'rock_lurker', 'fungal_shambler', 'umber_burrower', 'fire_salamander'];
+/** Who holds a fallen city of the deep, by kind (core lairs/deep.ts): those a bounty is paid on. */
+const RUIN_HOLDERS: Record<'beasts' | 'monsters', string> = { beasts: 'giant_spider,giant_centipede,cave_lizard,giant_rat', monsters: 'troll,ghoul,risen_dead,skeleton,wraith' };
 
 export class Quests implements QuestEngine {
   list: Quest[] = [];
@@ -141,8 +157,9 @@ export class Quests implements QuestEngine {
     if (this.country.has(key)) return this.country.get(key) ?? null;
     this.country.set(key, null);
     const w = this.s.world;
-    // A city of the deep (U6): its work is with the cities of the deep, friends and foes, not the land's.
-    if (key.startsWith('deeptown')) {
+    // A city of the deep (U6), or the deep away from its cities: its work is with the cities and
+    // caverns of the deep, not the land's.
+    if (key.startsWith('deeptown') || key.startsWith('deepwild:') || /^deeph\d+s\d+$/.test(key)) {
       const c = await this.deepCountry(key, lon, lat);
       this.country.set(key, c);
       return c;
@@ -150,10 +167,14 @@ export class Quests implements QuestEngine {
     const beasts = (await w.game?.(lon, lat, this.s.sky.season === 'winter')) ?? [];
     const area = w.requestArea ? await w.requestArea({ west: lon - 0.25, east: lon + 0.25, south: lat - 0.18, north: lat + 0.18 }, true) : { roads: [], places: [] };
     const km = (p: { lon: number; lat: number }) => metres(p, { lon, lat }) / 1000;
+    // Near a way down: the city of the deep beyond it (work below, from 4 December 2026).
+    if (w.deepAtlas) await this.s.deep.load();
+    const way = this.s.ties.wayNear(lon, lat);
     const c: Country = {
+      ...(way?.city ? { below: { mouth: way.mouth.kind === 'delve' ? `the deep road of ${way.mouth.name}` : way.mouth.name, people: way.people ?? 'folk of the deep', city: { id: `deeptown${way.city.id}`, name: way.city.city!.name, lon: way.city.lon, lat: way.city.lat, km: Math.round(way.km + Math.hypot((way.city.lon - way.mouth.lon) * Math.cos((way.city.lat * Math.PI) / 180), way.city.lat - way.mouth.lat) * 111.2) } } } : {}),
       beasts,
       lairs: area.places.filter((p) => p.tier === 'lair' && km(p) <= LAIR_KM).sort((a, b) => km(a) - km(b)).slice(0, 6).map((p) => ({ name: p.name, lon: p.lon, lat: p.lat, id: p.id, kind: p.kind, ...(p.cursed ? { cursed: true, story: p.story, ...(p.curse ? { curse: p.curse } : {}), ...(p.heart !== undefined ? { heart: p.heart } : {}) } : {}) })),
-      towns: area.places.filter((p) => p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.id !== key && km(p) >= 2).map((p) => ({ id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat, km: km(p) })).sort((a, b) => a.km - b.km).slice(0, 6),
+      towns: area.places.filter((p) => p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.tier !== 'way' && p.id !== key && km(p) >= 2).map((p) => ({ id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat, km: km(p) })).sort((a, b) => a.km - b.km).slice(0, 6),
     };
     this.country.set(key, c);
     return c;
@@ -175,6 +196,11 @@ export class Quests implements QuestEngine {
       beasts: [], lairs: [],
       towns: (a?.places ?? []).filter((p) => p.city && p.id !== node && !foes.some((f) => f.realm.id === p.realmId)).map((p) => city(p.id)!).filter((x) => x.km >= 2 && x.km <= 600).sort((x, y) => x.km - y.km).slice(0, 6),
       deep: {
+        caverns: (a?.places ?? []).filter((p) => !p.city && p.id !== node && km(p) <= 120).sort((x, y) => km(x) - km(y)).slice(0, 8).map((p) => ({
+          id: `deep${p.id}`, name: p.name, kind: p.kind, lon: p.lon, lat: p.lat, km: km(p), z: p.tier ? -320 : -120,
+          beasts: DEEP_PREY.filter((sp) => SPECIES_BY_ID.get(sp)?.monster?.caverns?.includes(p.kind)),
+          ...(p.ruin?.held === 'beasts' || p.ruin?.held === 'monsters' ? { ruin: p.ruin.held } : {}), ...(p.horror ? { horror: p.horror } : {}),
+        })),
         ally: citiesOf(new Set([...friends.map((f) => f.id), ...(realm !== undefined ? [realm] : [])])).slice(0, 4),
         foe: citiesOf(new Set(foes.map((f) => f.realm.id))).slice(0, 4),
         ...(foe ? { foeRealm: { id: foe.id, name: foe.name, people: foe.people } } : {}),
@@ -184,9 +210,13 @@ export class Quests implements QuestEngine {
 
   /** Where the wanderer is, for the country about: the settlement they are in, or a stretch of the wilds (about 20 km across). */
   hereKey(): { key: string; lon: number; lat: number } {
-    const [lon, lat] = this.s.travel.party();
-    const town = this.s.justice.settlement();
-    return town ? { key: town.id, lon, lat } : { key: `wild:${Math.round(lon * 5)}:${Math.round(lat * 5)}`, lon, lat };
+    const [lon, lat] = this.s.travel.party(), g = this.s.game;
+    // (In a hold's halls, below its city's level, the hold is the place; from play, 4 December 2026.)
+    const town = this.s.justice.settlement() ?? g.hud.halls;
+    if (town) return { key: town.id, lon, lat };
+    // In the deep away from its cities, the country is the deep's, not the land's above it.
+    if (g.z !== null && g.z <= -60) return { key: `deepwild:${Math.round(lon * 5)}:${Math.round(lat * 5)}`, lon, lat };
+    return { key: `wild:${Math.round(lon * 5)}:${Math.round(lat * 5)}`, lon, lat };
   }
 
   /** Asks about the country where the wanderer is, if it has not been asked yet (each turn; cheap once asked). */
@@ -231,6 +261,12 @@ export class Quests implements QuestEngine {
         // A city of the deep at war (U6), and one with friends to send word to.
         case 'deep.war': return !!c?.deep?.foe.length && !!c.deep.foeRealm;
         case 'deep.ally': return !!c?.deep?.ally.length;
+        // Peacetime work in the deep (from 4 December 2026).
+        case 'deep.beasts': return !!c?.deep?.caverns?.some((x) => x.beasts.length);
+        case 'deep.ruin': return !!c?.deep?.caverns?.some((x) => x.ruin);
+        case 'deep.horror': return !!c?.deep?.caverns?.some((x) => x.horror);
+        case 'deep.city': return !!c?.deep;
+        case 'country.below': return !!c?.below;
       }
       return false;
     });
@@ -308,6 +344,58 @@ export class Quests implements QuestEngine {
           if (c?.deep?.foeRealm) words.foePeople = c.deep.foeRealm.people;
           break;
         }
+        case 'belowCity': {
+          const b = c?.below;
+          if (b) {
+            r = { kind: 'site', id: b.city.id, name: b.city.name, siteId: b.city.id, siteName: b.city.name, lon: b.city.lon, lat: b.city.lat };
+            words.km = String(b.city.km);
+            words.mouth = b.mouth;
+            words.belowPeople = b.people;
+          }
+          break;
+        }
+        case 'deepCavern': {
+          // A cavern of the deep about the city: one its bounty beasts keep to, a fallen city held, or a horror's lair.
+          const want = spec.kinds ?? 'beasts';
+          const cv = pick((c?.deep?.caverns ?? []).filter((x) => (want === 'ruin' ? !!x.ruin : want === 'horror' ? !!x.horror : x.beasts.length > 0)));
+          if (cv) {
+            r = { kind: 'lair', id: cv.id, name: cv.name, lon: cv.lon, lat: cv.lat, z: cv.z };
+            words.km = String(Math.round(cv.km));
+            words.dir = dirTo(at, cv);
+            words[`${key}Kind`] = cv.kind;
+            if (want === 'beasts') {
+              const sp = SPECIES_BY_ID.get(pick(cv.beasts) ?? '');
+              if (sp) words.deepBeast = sp.id;
+            }
+            if (want === 'ruin' && cv.ruin) words.ruinHeld = cv.ruin;
+            if (want === 'horror' && cv.horror) words.horror = cv.horror;
+          }
+          break;
+        }
+        case 'deepPrey': {
+          // The beast (or beasts) of the cavern chosen before (`deepCavern`, in the roles' order).
+          const ids = words.ruinHeld ? RUIN_HOLDERS[words.ruinHeld as 'beasts' | 'monsters'] : words.horror ? 'deep_horror' : words.deepBeast;
+          const sp = SPECIES_BY_ID.get((ids ?? '').split(',')[0]);
+          if (sp) {
+            r = { kind: 'species', id: ids!, name: words.horror ?? (words.ruinHeld ? (words.ruinHeld === 'beasts' ? 'beasts of the ruins' : 'things of the ruins') : sp.name), species: ids };
+            words.beasts = words.ruinHeld ? r.name : sp.plural;
+            if (sp.monster?.lore) words.BeastLore = sp.monster.lore;
+          }
+          break;
+        }
+        case 'captive': {
+          // One of the giver's people held by the enemy (U6, a ransom): named now, met when freed.
+          const node = this.s.politics.nodeOf(giver.siteId ?? undefined), realm = this.s.politics.realm(this.s.politics.place(node)?.realmId);
+          const ci = realm?.culture ?? 0, cr = mulberry32(hashString(`captive#${seed}`)), female = cr() < 0.45, nm = personName(ci, female, cr);
+          r = { kind: 'person', id: `captive:${seed}`, name: 'captive', given: nm.given, siteId: giver.siteId ?? null, siteName: giver.siteName, lon: at.lon, lat: at.lat };
+          words[key] = nm.given;
+          words.captiveCulture = String(ci);
+          words.captiveFemale = female ? '1' : '';
+          break;
+        }
+        case 'giverTown':
+          if (giver.siteId) r = { kind: 'site', id: giver.siteId, name: giver.siteName ?? 'home', siteId: giver.siteId, siteName: giver.siteName, lon: at.lon, lat: at.lat };
+          break;
         case 'warBand': {
           const f = c?.deep?.foeRealm;
           if (f) {
@@ -588,9 +676,10 @@ export class Quests implements QuestEngine {
     if (k.lifts) out.lifts = true;
     if (k.type === 'defeat') {
       out.got = 0;
-      if (r?.species) out.species = [r.species];
+      // (Several kinds, comma-joined: the creatures holding a fallen city of the deep.)
+      if (r?.species) out.species = r.species.split(',');
       const lair = k.waitsAt ? q.roles[k.waitsAt] : null;
-      if (lair?.lon !== undefined && lair.lat !== undefined) out.lair = { lon: lair.lon, lat: lair.lat };
+      if (lair?.lon !== undefined && lair.lat !== undefined) out.lair = { lon: lair.lon, lat: lair.lat, ...(lair.z !== undefined ? { z: lair.z } : {}) };
       const near = k.near ? q.roles[k.near] : null;
       if (near?.lon !== undefined && near.lat !== undefined) out.near = { lon: near.lon, lat: near.lat, m: k.nearM ?? 300 };
       if (k.byNight) out.byNight = true;

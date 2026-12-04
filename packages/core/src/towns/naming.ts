@@ -62,6 +62,8 @@ export interface CityNaming {
   theme?: CityTheme;
   /** A holy town or city. */
   holy?: boolean;
+  /** A city of the deep: the people who built it (shadowelf, deepgnome...; towns/deep-towns.ts). */
+  deep?: string;
 }
 
 /**
@@ -427,6 +429,92 @@ export function labelCity(n: CityNaming): void {
     for (const b of n.buildings) if (b.ward === garrison && !taken.has(b)) b.f.properties.role = 'barracks';
   }
   hospital(n, taken, big, ordinary, temple >= 0 ? wards[temple].c : plazaC, assign, proper);
+  if (n.deep) deepLabels(n);
+}
+
+/** A deep people's inns, by what they hold dear (shadow elves: silence and spiders; gnomes: luck and lamps). */
+const DEEP_INN: Record<string, [string[], string[]]> = {
+  shadowelf: [['Silent', 'Veiled', 'Black', 'Violet', 'Whispering', 'Silver', 'Pale', 'Hidden', 'Moonless', 'Sleeping', 'Crimson'], ['Web', 'Spider', 'Lantern', 'Pool', 'Blade', 'Moth', 'Thread', 'Mirror', 'Orchid', 'Chalice', 'Mask', 'Serpent']],
+  deepgnome: [['Lucky', 'Glimmering', 'Merry', 'Crooked', 'Tinkering', 'Deep', 'Burrowing', 'Clever', 'Gleaming', 'Hollow', 'Drowsy'], ['Pick', 'Lamp', 'Gem', 'Mole', 'Cog', 'Geode', 'Lantern', 'Mushroom', 'Tunnel', 'Crystal', 'Bellows', 'Pebble']],
+  '': [['Glowing', 'Dripping', 'Deep', 'Blind', 'Quiet', 'Lost', 'Pale', 'Hollow'], ['Cap', 'Lamp', 'Stone', 'Pool', 'Crab', 'Beetle', 'Shaft', 'Stalactite']],
+};
+/** The halls of a deep city's guilds, by the guild (its kind of work, as the deep folk name it). */
+const DEEP_GUILD: Record<string, string[]> = {
+  adventurers: ['the Delvers\' Hall', 'the Hall of the Lost Ways'], warriors: ['the Hall of Blades', 'the House of the Spear'],
+  cartographers: ['the Hall of Ways', 'the Tunnel-Wardens\' Hall'], alchemists: ['the Spore-Wrights\' Hall', 'the House of Tinctures'],
+  mages: ['the Conclave of Shadows', 'the Hall of the Dark Art'], masons: ['the Stonecutters\' Hall', 'the Hall of the Chisel'],
+  smiths: ['the Forge Hall', 'the Hall of the Anvil'], weavers: ['the Silk-Weavers\' Hall', 'the Hall of the Loom'],
+  physicians: ['the House of Menders', 'the Hall of Poultices'], vintners: ['the Brewers\' Hall', 'the Hall of the Cask'],
+};
+const DEEP_HALL: Record<string, string[]> = {
+  shadowelf: ['the Court of Whispers', 'the House of the Council', 'the Matrons\' Hall'],
+  deepgnome: ['the Moot Burrow', 'the Council Warren', 'the Hall of the Burrow-Wardens'],
+  '': ['the Council Hall'],
+};
+/** Places lettered as the land letters them, and as a city of the deep does instead. */
+const DEEP_PLACE: [RegExp, string[]][] = [
+  [/^(Fish Market|Market Square|the Market|.+ Market|Corn Market|High Market)$/, ['the Fungus Market', 'the Lamp Market', 'the Spore Market', 'the Deep Market']],
+  [/^(.+ Gardens|the Green|.+ Park|the Commons)$/, ['the Glowing Garden', 'the Cap Grove', 'the Spore Garden']],
+  [/^(.+ Cemetery|the Graveyard|.+ Burial Ground|the Old Cemetery)$/, ['the Ossuary', 'the Bone Vaults', 'the Silent Niches']],
+  [/^(the Citadel|.+ Castle|Castle .+|the Keep)$/, ['the Spire', 'the Inner Hold', 'the High House']],
+  [/^(the Garrison|the Barracks|.+ Barracks|the Garrison Ward|Soldiers' Quarter)$/, ['the Wardens\' Halls', 'the Guard Warren']],
+  [/^(Cathedral Close|Temple Quarter|the Holy Quarter)$/, ['the Temple Quarter', 'the Shrine Ways']],
+  [/^(Riverside|Fishertown|the Strand|Waterside|Harbour Quarter|the Docklands)$/, ['the Waterside', 'the Pool Ways']],
+  [/^(the Rookery|Lower Town|the Warrens|the Shambles|the Sinks)$/, ['the Low Tunnels', 'the Dregs', 'the Undercroft']],
+  [/^(Castle Quarter|Castle Ward|the Castlegate)$/, ['the Spire Quarter']],
+  [/^(Noble Quarter|Gold Ward|the Lords' Quarter|the Heights)$/, ['the Matrons\' Quarter', 'the High Ways']],
+  [/^(Market Quarter|Old Town|the Chepe)$/, ['the Market Ways', 'the Old Warren']],
+  [/^(Tanners' Quarter|Dyers' Row|Fullers' Ward)$/, ['the Dyers\' Ways', 'the Tanners\' Tunnels']],
+  [/^.+ End$/, ['the Outer Ways', 'the Far Tunnels', 'the Edge Ways']],
+];
+
+/**
+ * A city of the deep (docs/design/underworld.md, U3: its inns and guilds were the land's): its inns
+ * and taverns named as its people name them, its guilds' halls, its council's hall and its house of
+ * healing, and the land's market squares, greens, graveyards and quarters lettered as the deep
+ * folk would. Drawn from generators of their own, so the plan itself is as it was.
+ */
+function deepLabels(n: CityNaming): void {
+  const people = n.deep ?? '';
+  const inn = DEEP_INN[people] ?? DEEP_INN[''];
+  const hall = DEEP_HALL[people] ?? DEEP_HALL[''];
+  const renamed = new Map<string, string>(), used = new Set<string>();
+  const unique = (make: () => string) => {
+    let x = make();
+    for (let t = 0; t < 6 && used.has(x); t++) x = make();
+    used.add(x);
+    return x;
+  };
+  for (const b of n.buildings) {
+    const role = String(b.f.properties.role ?? ''), old = b.f.properties.label;
+    if (!role || typeof old !== 'string') continue;
+    const r = n.names.rng(`${n.key}:deep:${b.f.properties.bid}`);
+    const pick = <T>(a: T[]) => a[Math.floor(r() * a.length) % a.length];
+    let label: string | null = null;
+    if (role === 'inn' || role === 'tavern') label = unique(() => `The ${pick(inn[0])} ${pick(inn[1])}`);
+    else if (role.startsWith('guild:')) label = unique(() => pick(DEEP_GUILD[role.slice(6)] ?? [`the ${role.slice(6)[0].toUpperCase()}${role.slice(7)}' Hall`]));
+    else if (role === 'townhall') label = pick(hall);
+    else if (role === 'guildhall') label = unique(() => pick(['the Traders\' Hall', 'the Exchange of the Deep', 'the Hall of Bargains']));
+    else if (role === 'hospital') label = pick(['the House of Menders', 'the Healing Pools', 'the Quiet Halls']);
+    // (No horses below: the riding lizards and pack beetles are penned.)
+    else if (role === 'stables') label = pick(['Lizard Pens', 'Beast Pens', 'Beetle Stalls']);
+    if (!label) continue;
+    b.f.properties.label = label;
+    renamed.set(`${role}|${old}`, label);
+  }
+  for (const f of n.out.features) {
+    const k = f.properties.kind;
+    if (k === 'blabel') {
+      const to = renamed.get(`${f.properties.role}|${f.properties.name}`);
+      if (to) f.properties.name = to;
+    } else if (k === 'dlabel' || k === 'qlabel') {
+      const name = String(f.properties.name ?? '');
+      const hit = DEEP_PLACE.find(([re]) => re.test(name));
+      if (!hit) continue;
+      const r = n.names.rng(`${n.key}:deepplace:${name}`);
+      f.properties.name = unique(() => hit[1][Math.floor(r() * hit[1].length) % hit[1].length]);
+    }
+  }
 }
 
 /**

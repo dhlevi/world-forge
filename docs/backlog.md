@@ -117,7 +117,7 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | ID | Item | Waits on |
 |---|---|---|
 | L2 | New residents move into cleared lairs (bandits where it is poor, deserters near wars, beasts and monsters in the wilds). **Mostly done** (30 November 2026): beasts, vermin and the restless dead, and bandits (more far from the towns), deserters, smugglers and cultists move into cleared rooms, and are talked of (monsters.md, Lairs that change); moving in by the country's wars and poverty waits on the economy. | the economy (economy.md), L1 |
-| R3 | The underworld: caverns, their plants and their creatures. **Done** (3 December 2026): the travel map of the deep, its cities, the lower deep, deep politics, every tunnel walkable, waypoints, caravans and a bestiary of the deep (underworld.md, U1 to U6 and Travelling the deep). | the underworld made playable |
+| R3 | The underworld: caverns, their plants and their creatures. **Done** (3 December 2026, fleshed out 4 December 2026): the travel map of the deep, its cities, the lower deep, deep politics, every tunnel walkable, waypoints, caravans and a bestiary of the deep; living off the deep, its work, goods and ties to the land (underworld.md). | the underworld made playable |
 | C2 | Underworld peoples in character creation (filtered as the Old and New Worlds are). **Done** (2 December 2026): underworld.md, U7. | R3 |
 
 ## The items in full
@@ -330,10 +330,11 @@ deep cave's last stair down to its cavern. Since then: glowing fungus and dark s
 travel map of the deep, every cavern laid out under its own place (U2); the cities of the deep
 peoples (U3); the delves' districts at work (U4, D2); the lower deep, its seas, fallen cities and
 horrors (U5); the deep realms' politics in play (U6); the deep peoples in creation (U7, C2); every
-tunnel laid end to end on the local map, waypoints, caravans and a bestiary of the deep. Still to
-come (underworld.md, Still to come): the deep cities' own names for their inns and guilds, the
-boats' and ferries' people on the local map, pictures for the horrors, a following warden and a
-ransomed captive placed as people.
+tunnel laid end to end on the local map, waypoints, caravans and a bestiary of the deep; and on 4
+December 2026 the deep cities' own names, the landings' boatmen, the following warden, the ransomed
+captive, living off the deep (fire, camps, foraging, snares, fishing), peacetime work, the goods of
+the deep and its ties to the land (underworld.md, Fleshing out the deep). Still to come
+(underworld.md, Still to come): pictures for the horrors and the deep's new things.
 
 ### Travel
 

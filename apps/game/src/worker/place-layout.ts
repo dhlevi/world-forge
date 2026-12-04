@@ -20,7 +20,7 @@ export function placeLayout(site: LairSite): PlaceLayout {
     paths: [...m.paths.map(thin), ...(m.trail ? [thin(m.trail)] : [])],
     water: [...m.water.map(thin), ...(m.stream ? [thin(m.stream.pts)] : [])],
     things: [
-      ...m.things.map((t) => ({ kind: t.kind, at: at(t.p), w: t.w, h: t.h })),
+      ...m.things.filter((t) => t.kind !== 'boat').map((t) => ({ kind: t.kind as Exclude<typeof t.kind, 'boat'>, at: at(t.p), w: t.w, h: t.h })),
       ...m.stones.map((s) => ({ kind: 'stone' as const, at: at(s.p), w: s.w, h: s.h })),
       ...(m.bigTree ? [{ kind: 'tree' as const, at: at(m.bigTree.p), w: m.bigTree.r * 2, h: m.bigTree.r * 2 }] : []),
       ...(m.camp ? [{ kind: 'camp' as const, at: at(m.camp.fire), w: 2, h: 2 }] : []),

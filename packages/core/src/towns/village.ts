@@ -38,6 +38,10 @@ export function buildVillage(inp: PlanInput): void {
     case 'mining': mining(k); break;
     case 'monastery': monastery(k); break;
     case 'keep': keep(k); break;
+    case 'deepgate': deepGate(k); break;
+    case 'deeppost': deepPost(k); break;
+    // A hamlet of the deep (U9): its people's village, about its mushroom farms.
+    case 'deephamlet': if (inp.s.deep?.people === 'fungusfolk') tribal(k); else farming(k); break;
     case 'tribal': tribal(k); break;
     case 'camp': camp(k); break;
     case 'shrine': shrine(k); break;
@@ -881,6 +885,109 @@ function fortPlan(k: Kit, main: Record<string, string>, alone: boolean, fields: 
   k.housesAlongLanes(0.6, [6, 9], 1.1);
   if (fields) k.fieldRing(h * 2.2, R, 4000, 0.4);
   k.clumps(3, h * 2, R);
+}
+
+/**
+ * The way in from the land at the heart (U8: towns/manager.ts, gen/deep-keeps.ts): kept clear, with
+ * a ring about it (`rk` across) that the keeper's works stand round; returns the ring, its gate
+ * toward the way in from the road, and the bearing of that gate.
+ */
+function holeRing(k: Kit, rk: number, kind: 'wall' | 'palisade'): { ring: Pt[]; gate: Pt; ga: number } {
+  const { rnd, R, inp } = k;
+  const out = inp.out;
+  const ring = blob([0, 0], rk, rnd, 16);
+  const e0 = inp.exits[0]?.p ?? k.polar(R, rnd() * 2 * Math.PI);
+  const ga = DMath.atan2(e0[1], e0[0]);
+  let g = 0;
+  ring.forEach((p, i) => {
+    if (DMath.cos(DMath.atan2(p[1], p[0]) - ga) > DMath.cos(DMath.atan2(ring[g][1], ring[g][0]) - ga)) g = i;
+  });
+  const n = ring.length, at = (i: number) => ring[((i % n) + n) % n];
+  const gate = ring[g];
+  out.poly(kind === 'wall' ? 'plaza' : 'trodden', ring);
+  const g1 = toward(gate, at(g + 1), 3.5), g2 = toward(gate, at(g - 1), 3.5);
+  const wall: Pt[] = [g1];
+  for (let i = 1; i < n; i++) wall.push(at(g + i));
+  wall.push(g2);
+  out.line('wall', wall, { w: kind === 'wall' ? 2.2 : 1.2 });
+  if (kind === 'wall') {
+    out.point('tower', g1, { r: 3 });
+    out.point('tower', g2, { r: 3 });
+  }
+  // The hole itself, and a clear way to it from the gate.
+  k.houses.push({ c: [0, 0], r: 9 });
+  k.lane([gate, [0, 0]], 3, 'track');
+  k.blocked.push(ring.map((p) => [p[0] * 1.15, p[1] * 1.15] as Pt));
+  const outside: Pt = [gate[0] * 1.6, gate[1] * 1.6];
+  out.line('road', [outside, gate], { cls: 'track' });
+  k.exitLanes(outside, rk * 1.7);
+  return { ring, gate, ga };
+}
+
+/**
+ * A watch over a way down (U8): a walled yard about the hole, a gate toward the road with a tower
+ * either side, a tall watchtower, a guardhouse and a store within, and a few huts outside.
+ */
+function deepGate(k: Kit): void {
+  const { rnd, inp } = k;
+  const out = inp.out;
+  const rk = 24 + rnd() * 6;
+  const { ga } = holeRing(k, rk, 'wall');
+  const named = (c: Pt, a: number, w: number, d: number, role: string, label: string, use?: string) => {
+    out.poly('building', rect(c[0], c[1], a, w, d), { role, label, ...(use ? { use } : {}) });
+    out.point('blabel', c, { name: label, role });
+    k.houses.push({ c, r: 0.5 * DMath.hypot2(w, d) });
+  };
+  const gh = k.polar(rk * 0.62, ga + Math.PI);
+  named(gh, ga + Math.PI / 2, 14, 7, 'barracks', 'the Guardhouse');
+  const st = k.polar(rk * 0.62, ga + Math.PI - 1.5);
+  named(st, ga + Math.PI - 1.5 + Math.PI / 2, 8, 5, 'store', 'the Watch Store', 'store');
+  out.point('tower', k.polar(rk * 0.66, ga + Math.PI + 1.5), { r: 4.2 });
+  for (let q = 0, t = 0; q < 3 && t < 40; t++) {
+    const c = k.polar(rk * (1.5 + rnd() * 0.8), ga + (rnd() - 0.5) * 2.6);
+    if (k.house(c, rnd() * Math.PI, 6 + rnd() * 2, 4 + rnd())) q++;
+  }
+}
+
+const POST_INNS = ['the Last Light', 'the Lantern and Rope', 'the Edge of the Dark', 'the Hole in the Ground', 'the Mug and Mushroom', 'the Winch'];
+
+/**
+ * A trade post at a way down (U8): a palisaded yard about the hole where the goods come up on the
+ * winch, stalls about it, and outside along the road an inn, a storehouse, the factor's house,
+ * stables and the traders' lodgings.
+ */
+function deepPost(k: Kit): void {
+  const { rnd, inp } = k;
+  const out = inp.out;
+  const rk = 30 + rnd() * 8;
+  const { ga } = holeRing(k, rk, 'palisade');
+  // The goods come up on ropes at the hole's edge, and wait in crates by it.
+  for (let q = 0; q < 5; q++) out.point('crate', k.polar(10 + rnd() * 3, ga + Math.PI + (q - 2) * 0.35), { r: 0.5 });
+  for (let n = 6 + Math.floor(rnd() * 5), t = 0; n > 0 && t < 80; t++) {
+    const p = k.polar(rk * (0.45 + 0.4 * rnd()), rnd() * Math.PI * 2);
+    if (inp.water(p) || k.nearLane(p, 2.4) || k.houses.some((h) => DMath.hypot2(h.c[0] - p[0], h.c[1] - p[1]) < h.r + 2.4)) continue;
+    out.poly('stall', rect(p[0], p[1], DMath.atan2(p[1], p[0]) + Math.PI / 2, 3.2, 2.2), { tone: Math.floor(rnd() * 4) });
+    k.houses.push({ c: p, r: 2.2 });
+    n--;
+  }
+  const placeOff = (w: number, d: number, use: string | undefined, role: string, label: string) => {
+    for (let t = 0; t < 40; t++) {
+      const c = k.polar(rk * (1.45 + rnd() * 1.1), ga + (rnd() - 0.5) * 3.4);
+      if (!k.house(c, ga + (rnd() - 0.5) * 0.4, w, d, use)) continue;
+      const b = k.buildings[k.buildings.length - 1];
+      if (role) {
+        b.f.properties.role = role;
+        b.f.properties.label = label;
+        out.point('blabel', b.c, { name: label, role });
+      }
+      return;
+    }
+  };
+  placeOff(13, 8, undefined, 'inn', POST_INNS[Math.floor(rnd() * POST_INNS.length)]);
+  placeOff(16, 9, 'store', 'store', 'the Storehouse');
+  placeOff(10, 7, undefined, 'countinghouse', "the Factor's House");
+  placeOff(16, 7, undefined, 'stables', 'Stables');
+  for (let q = 0, n = 3 + Math.floor(inp.s.population / 25); q < n; q++) placeOff(7 + rnd() * 3, 5 + rnd() * 2, undefined, '', '');
 }
 
 function keep(k: Kit): void {

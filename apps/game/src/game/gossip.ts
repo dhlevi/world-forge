@@ -184,6 +184,8 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
     const said = t.replace(/^They say /, '').replace(/, they say\./, '.').replace(/ I would not go near it\.| Somebody saw to it\.| It will not stay empty long, mark me\.| The birds have come back, folk say\./, '');
     add(/moved into/.test(t) ? 'Beware' : 'Good news', `${said.charAt(0).toUpperCase()}${said.slice(1)}`, 'a well-wisher');
   }
+  // Word of the deep, near a way down (game/deep-ties.ts).
+  for (const [title, text, by] of s.ties.gossip(site.lon, site.lat, site.id).slice(0, 2)) add(title, text, by);
   // The plague (game/epidemics.ts): the dead, and those who would profit by it.
   const ti = s.epidemics.townIndex(site.id, site.lon, site.lat);
   if (s.epidemics.plagueIn(ti)) {

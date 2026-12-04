@@ -29,7 +29,7 @@ export function findSite(towns: TownManager, id: string, lon?: number, lat?: num
   const k = known.get(id);
   if (k) return k;
   // A city of the deep (docs/design/underworld.md, U3).
-  if (id.startsWith('deeptown')) {
+  if (id.startsWith('deeptown') || /^deeph\d+s\d+$/.test(id)) {
     const d = towns.deepSites().find((x) => x.id === id);
     if (d) known.set(id, d);
     return d;

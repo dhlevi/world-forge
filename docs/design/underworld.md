@@ -4,15 +4,18 @@ Completing the world below before the economy and the politics that move above i
 C2). Each part is marked **Decided** (the user's design) or **Proposed** (a suggestion to agree or
 change). What exists is in monsters.md (The Underworld, begun) and npcs.md (Dwarven delves).
 
-## Where it stands (3 December 2026)
+## Where it stands (4 December 2026)
 
 All seven stages below are built (U1 to U7), with travelling the deep on foot, its waypoints,
-caravans and bestiary (built 3 December 2026). What is still missing is gathered under **Still to
-come** at the end. The backlog's R3, C2 and D2 are done. The generator version is 6, the local map
-version 22 and the save version 6. The world fingerprint (core `diagnostics/fingerprint.ts`) now
-covers the Underworld (its caverns, tunnels, ways in, peoples, realms and every tunnel's waypoints)
-and the lair grid about the largest city and the first town of the hot deserts (its caves, glades,
-oases and dungeons), so a change to them shows as a new fingerprint.
+caravans and bestiary (built 3 December 2026), and the deep fleshed out (built 4 December 2026:
+its cities' own names, the landings' people, the following warden and the ransomed captive, living
+off the deep, peacetime work, its goods, and its ties to the land). What is still missing is
+gathered under **Still to come** at the end. The backlog's R3, C2 and D2 are done. The generator
+version is 8, the local map version 25 and the save version 6. The world fingerprint (core
+`diagnostics/fingerprint.ts`) covers the Underworld (its caverns, tunnels, ways in, peoples, realms
+and every tunnel's waypoints, and the plan of its first city laid out as a town) and the lair grid
+about the largest city and the first town of the hot deserts (its caves, glades, oases and
+dungeons), so a change to them shows as a new fingerprint.
 
 ## What exists
 
@@ -210,7 +213,19 @@ oases and dungeons), so a change to them shows as a new fingerprint.
 
 - **The great shafts down** (core `gen/underworld.ts`): every part of the lower deep is now reached
   from the upper. A part with no shaft within 900 km of the upper deep gets one from its cavern
-  nearest it, however long. A shaft's stopping places (core `local/deep.ts`) are a stair cut
+  nearest it. Since generator version 8 (4 December 2026, from play: a shaft of 794 km, twenty days
+  on its stair with no water), a shaft's stair never runs far: where the cavern above is more than
+  40 km off, the shaft falls from a chasm of the upper deep of its own, 24 km from the cavern
+  below, unless a cavern of the upper deep already reaches over that place, when it falls from that
+  cavern. The chasm is joined to the cavern above by a tunnel of the upper deep, with its
+  waypoints, where one could be (up to 1,260 km). Then every cavern is reached from the land, by a
+  way in of its own or by the tunnels: a part of the deep that nothing reaches (a far chasm, or a
+  few caverns of the upper deep that were cut off before) is joined from its cavern nearest to one
+  that is reached, by a tunnel of the upper deep, or down a great shaft to a cavern of the lower
+  deep where that is nearer (from a chasm of its own if far), when that is no longer than 600 km
+  (`JOIN_KM`). Further off, it is given a sinkhole from the land near it instead, since weeks in
+  the dark are more than a new wanderer can carry water for; only where no land lies near is it
+  joined however far. A shaft's stopping places (core `local/deep.ts`) are a stair cut
   straight along the shaft's wall, with the drop into the shaft on its open side.
 - **Who holds the fallen cities** (core `gen/deep-peoples.ts`, `ruin`): a fallen city with no city
   of the living in it is empty (three in ten), the den of beasts (giant spiders, centipedes, cave
@@ -383,12 +398,224 @@ about eight creatures; oases in the deep and in the surface deserts.
   illustrated plans round it, and the arms of the place in the top corner (a city of the deep its
   realm's, a town of the land its lord's).
 
+## Fleshing out the deep (built 4 December 2026)
+
+The known limits of U3, U5 and U6 closed, and the deep made a place to live in and work in.
+
+- **The deep cities' own names** (core `towns/naming.ts`, `deepLabels`): a city of the deep laid out
+  as a town names its inns and taverns as its people do (shadow elves "The Veiled Web", "The Pale
+  Serpent"; deep gnomes "The Lucky Pick", "The Glimmering Lamp"), its guilds' halls ("the Delvers'
+  Hall", "the Spore-Wrights' Hall", "the Conclave of Shadows"), its council's hall ("the Court of
+  Whispers", "the Council Warren"), its house of healing ("the House of Menders") and its pens
+  ("Lizard Pens": there are no horses below); and the land's market squares, greens, graveyards and
+  quarters become "the Fungus Market", "the Glowing Garden", "the Ossuary", "the Low Tunnels" and
+  the like. Drawn from generators of their own, so the plan is as it was.
+- **The landings of the sunless seas** (core `lairs/deep.ts`, `local/under.ts`; game
+  `worker/ruins.ts`, `seaFolkIn`): the ferry's and the boatmen's boats are drawn up on the shore by
+  the landing (and an old boat where one is left), and the ferryman with a hand, and two or three
+  boatmen, keep the landing. In talk they take the wanderer across: their fare is told, and the
+  travel map of the deep opens to say where (the crossing chosen at the landing as before). The
+  altars and shrines of the fallen cities' temples are on the local map too. (A sea with a city on
+  it has no landing of its own: its boatmen are not placed.)
+- **The warden at the wanderer's heels** (game `game/deep-politics.ts`, `watch`): in a city that is
+  wary of the wanderer, one of its wardens falls in three to six steps behind on the local map and
+  follows them about its streets, and turns back to the gate when they leave.
+- **The captive ransomed** (game `game/quests/templates.ts` war_ransom, `game/quests/escort.ts`):
+  the captive is named in the notice; when the ransom is left in the enemy's city, the captive is
+  brought out to the wanderer and follows them home, as one escorted, and the giver is told.
+- **Living off the deep** (game `game/camp.ts`, `openGround` and `inTheDeep`): on the natural floor
+  of a cavern or tunnel of the deep (rock, mycelium, sand, gravel, mud, ash), outside its cities, a
+  fire may be made and a camp kept (a camp is at the level it was made on, and the rain does not
+  reach it), of the giant mushrooms' dry stalks where there is no wood; sticks are gathered among
+  the giant mushrooms and on the mycelium; foraging at a camp finds edible caps and pale roots the
+  year round; snares are set on the cavern floor, and hold the blind cave crabs and glow beetles;
+  and the lakes, streams and seas of the deep are fished (never frozen) for fish of their own: the
+  blind cavefish, the pale eel, the cave crayfish and the ghost pike. Tracks are read below as above.
+- **Peacetime work in a city of the deep** (game `game/quests/templates.ts`, DEEP_JOBS; the
+  caverns about it in `game/quests.ts`, `deepCountry`): a bounty on a beast of the caverns about (a
+  deep hound, a rock lurker, a fungal shambler, an umber burrower, a fire salamander), placed in its
+  cavern at the deep's level when the wanderer comes near; a fallen city held by beasts or monsters
+  cleared (any of its holders count); the horror of an abyss or a burning rift slain, for a fortune;
+  and a merchant seen safely through the tunnels to another city of the deep.
+- **Goods of the deep** (game `data/items`, `screens/shop.ts`): mushroom bread, dried caps, a glowcap
+  lamp (a light that needs no fire: four tiles, sixty hours) and a spider-silk cloak, sold in the
+  cities of the deep (their sold tags `deep:market`, `deep:tailor` and the like); the cities of the
+  deep sell the land's tools, weapons and clothes but not its food and drink, and the wild caps and
+  roots are sold in their markets.
+- **Ties to the surface** (game `game/deep-ties.ts`): in a town of the land within 60 km of a way
+  down, traders from the nearest city of the deep stand at its market two days in three, selling
+  the goods of the deep from their packs; its board carries word of the deep (lights and singing in
+  the way down, the traders, the war of the realms below); and it offers work below: goods carried
+  down to that city, and word sought of one who went down to trade and did not come back.
+- **The work of the deep's own country** (game `game/quests.ts` `hereKey`): in a hold's halls
+  below its city's level, the hold is the place for its boards and its folk's asks; in the deep
+  away from its cities, the work is that of the caverns and cities of the deep about, never that
+  of the land's ruins above (from play: a priest in a grey dwarf hold sent the wanderer to a ruin
+  of the land 10 km above).
+- **Ways down on the travel map of the land** (game `worker/game.worker.ts` area, `WorldView.vue`,
+  `TravelView.vue`, `game/deep.ts` `mouthKnown`/`knowMouth`, `game/deep-ties.ts` `hear`): the
+  sinkholes and lava tubes are drawn on the travel map from zoom 8 as a dark hole ringed with
+  hatching (a lava tube in red), named closer in, and listed in G under "Ways down into the deep"
+  with what they are and the cavern they lead to ("sinkhole, down toward the Glimmering Deep").
+  Choosing one takes the party to its mouth; a delve's deep road is listed too, and choosing it
+  goes to the delve's gate. A way down shows once it has been seen (the fog lifted over it), or
+  once it is known without being seen: its folk speak of it in a town of the land within 60 km
+  (told once, with how far and which way, and marked on the map; its tunnel down then shows on the
+  deep's map as well), or an exile of the deep knows the way back down from the start.
+- **Versions:** the generator version is 8 (7: the deep cities' names, the boats and altars on the
+  local map; 8: the short great shafts), the local map version 23. The world fingerprint now covers the plan of the first city
+  of the deep laid out as a town.
+
 ## Still to come
 
-Gathered from the known limits above (3 December 2026):
+Gathered from the known limits above (4 December 2026; the deep cities' names, the boatmen, the
+warden and the captive were done that day):
 
-- The names of the deep cities' inns and guilds are still the land's (U3).
-- The people of the boats and ferries on the sunless seas are not placed on the local map; they are
-  met only on the travel map of the deep (U5).
 - The horrors have no pictures of their own; the game draws a placeholder in their colours (U5).
-- A warden who follows a wary wanderer is told, not placed; a captive ransomed is not met (U6).
+- A sea with a city on it has no landing of its own on the local map, so its boatmen are not placed.
+- The new deep fish, the glowcap lamp and the spider-silk cloak have no pictures of their own.
+
+## Next: the deep as a country (planned 4 December 2026)
+
+From play: the deep's tunnels are long roads from one great cavern to the next and little else;
+on foot they are narrow and straight; the cities and waypoints are laid on one level; and a way
+down from the land is a bare hole. What follows makes the deep a country to wander in, as the
+land is: places off the road, small settlements, wild ground to explore, the height and depth of
+the dark, and guarded or busy ways in. The stages are in a proposed order; each is a body of work
+of its own.
+
+### U8: Gates of the deep (built 4 December 2026)
+
+Each way in from the land (a sinkhole or a lava tube; a delve's deep road is kept by the delve)
+may have a keeper, decided once for the world by core `gen/deep-keeps.ts` from the realm below
+(the realm holding the cavern the way leads to, else that of the nearest city of the deep within
+350 km) and its stance toward the folk of the land as the world began:
+
+- **A war camp** where that realm is at war (more often where it is hostile to the land): tents,
+  palisade and ditch, a little off the hole (`camp`, as the land's war camps).
+- **A watch** where the realm is hostile, or wary and no town of the land is near: a walled yard
+  about the hole, a gate toward the road with a tower either side, a watchtower, a guardhouse and
+  a store, and a few huts outside (`deepGate` in `towns/village.ts`). Its folk are all of the realm
+  below: a sergeant and soldiers in the guardhouse, guards and a gatekeeper in the huts.
+- **A trade post** where the realm deals with the land and a town of the land lies within 60 km
+  (or, now and then, where none does): a palisaded yard about the hole with crates at its edge and
+  stalls about it, and outside along the road an inn, a storehouse, the factor's house, stables and
+  lodgings (`deepPost`). Its folk are of the land, with the realm's people among them (some 45 in
+  every hundred): traders from below, who sell the goods of the deep, porters, carters and guards.
+- **Nothing** at the rest: about four ways in of five on the worlds tried (20 of 111), most of them
+  far from any city of the deep.
+
+The keepers are villages of their own (`deepk<n>`), made with the villages of their 1° block
+(`towns/manager.ts`); a farming or fishing village standing within 1.2 km of one makes way for it,
+and none is made where a settlement of the land already stands about the hole. They are named for
+the way in: "the Watch at the Nunanichu Swallow", "Pit of Chawbamba Post", "the War Camp at the
+Pit of Punipa". The atlas of the deep carries each way in's keeper (`DeepMouth.keep`).
+
+In play (game `game/deep.ts`, `atGate`): going down a way kept by a watch or a war camp, a friend
+of the realm below (by the welcome rules of U6) is waved through. One it mistrusts is stopped at the
+head of the way, on the travel map of the deep: pay the toll (10 copper, 20 at a war camp), talk
+their way past (Persuasion), or turn back. One it is hostile to finds the way barred: bribe the
+captain (40 copper, 60 at a camp), slip past (Stealth, hard; caught, a slave-taking people's
+guards seize the wanderer for days in chains, the others throw them out), or turn back. Turning
+back puts the wanderer on the land again where they stood. Once let by, the way is open to them for
+the rest of the session. The travel map of the land lists a keeper in G as "a watch over a way
+down", "a trade post at a way down" or "a war camp at a way down"; the folk of a town near the way
+speak of its keeper; and its board may carry word of the watch or the soldiers at the hole. The
+local map version is 24.
+
+**Limits.** The keepers stand on the land side only; the deep side of the way is as it was. The
+traders from below in the land's towns still come to the towns' markets as well as the posts. A
+keeper is decided by the realms' stances at the start, so a watch stays a watch though its realm
+later makes peace (the welcome at its gate follows the stance of the day).
+
+### U9: Branches and the lesser places of the deep (built 4 December 2026)
+
+The tunnels have **branches** (core `gen/deep-branches.ts`): at some stopping places a side
+passage leads off, a fifth of a kilometre to two kilometres, to a place of its own. A pure function
+of the Underworld and the tunnel, as the waypoints are, so no world changes; a branch leaves on the
+left of the way from the tunnel's first end, a waypoint's chamber on the right. None leaves a great
+shaft or a way up to the surface. On the first world tried, 621 tunnels have 1,869 branches:
+
+- **Hamlets of the deep** (267): small settlements of the people of a city at a tunnel's end (20 to
+  150 folk), at most one on each tunnel out of a city, within 90 km of it and thinning further off.
+  They live by what is near: cave fishers by a lake or a sea, miners in the lower deep or under the
+  dwarven halls and chasms, else mushroom farmers or a waystation. They are named in English from
+  word lists ("Glow Beds", "Spore Pool", "Ember Cut", "Lantern Rest"). Each is a settlement of the
+  deep (`deeph<t>s<k>`, `towns/deep-towns.ts` `deepHamlets`), laid as its people lay a village (a
+  fungus folk ring, the others' houses about mushroom farms) on the floor of a round hall of rock
+  of its own, with its residents (`deephamlet` trades: mushroom farmers, spore-tenders, cave
+  fishers, miners, lizard-herds, gatherers, carvers).
+- **Places to explore** (1,264): a crystal cave, a mushroom forest, a lake shore, a fallen outpost
+  and a beast's den, each a small cavern of its kind (lairs/deep.ts, laid as the caverns are; a den
+  strewn with bones), with the deep's beasts by its kind (a crystal cave or a den as a cavern, a
+  mushroom forest as a fungal cavern, a lake shore as a lake, an outpost as ruins); and a **maze of
+  passages**: a grid of cells carved as a winding maze from its door, with loops and chambers, and
+  in its farthest chamber a chest or bones. Named from lists ("the Glittering Grotto", "the Spore
+  Groves", "the Knot").
+- **Dead ends** (338): a side passage that gives out in a small chamber (loose stones, and
+  sometimes a trickle of water or old bones). Found on foot only, not on the travel map.
+
+On the local map (`local/deep.ts` `planDeepBranch`, `local/tunnels.ts`, `local/chunk.ts`): the
+side passage is laid as a narrow tunnel at the tunnel's level, from the stop (breaking through
+the tunnel's wall there) to the place: into the middle of a cavern or a dead end's chamber, just
+inside a hamlet's hall, to the door of a maze. One coming by the travel map of the deep is set down
+where the passage comes in (a maze's door, a hamlet's hall), or at a cavern's heart; the tests walk
+each kind back to the tunnel. The local map version is 25.
+
+On the travel map of the deep (game `game/deep.ts`, `components/DeepView.vue`): a branch is known
+once seen (passing its stop, the side passage is seen: "Lamps glimmer down a side passage here:
+Glow Beds, a hamlet of shadow elf mushroom farmers, 1.3 km off the way"), or heard of (coming into a
+city, its folk speak of the hamlets on its tunnels). Known branches are drawn at the near and middle
+scales as a dot at the end of a dashed side passage from the tunnel (hamlets named at both, the
+others close in), listed in G with what they are and how far down the passage, and travelled to:
+along the tunnel to the stop, then down the passage (at a tunnel's pace); leaving, back up the
+passage to the tunnel first. They are kept in the save (`DeepData.sides`). A hamlet is a place of its
+people for the work of the boards (its country is the deep's: game `game/quests.ts`).
+
+**Limits.** A hamlet has no city view, and its realm's welcome rules (U6) are not applied at it.
+The places to explore have the deep's beasts and its forage, but no loot of their own beyond a
+maze's chest; there are no loops of passage rejoining the tunnel further on. A side passage may
+cross another tunnel's line on the local map.
+
+### U10: The wild deep on foot (M to L)
+
+The tunnels and caverns laid on the local map stop being corridors:
+
+- **Tunnels** widen into chambers, split round pillars and rejoin, throw off short blind passages
+  and pockets, and pass through stretches of the cavern kinds (a fungus wood, a crystal gallery, a
+  flooded reach), so that a stretch between stops is a small region, not a line.
+- **Caverns** are laid as wild ground of their kind, kilometres across: mushroom forests of giant
+  caps, crystal fields, sunless sea shores with islands and coves, burning rifts, and maze caverns
+  of many passages and chambers. The way across is found, not given.
+- **The explorable places** of U9 are laid the same way, smaller and denser.
+
+### U11: Height and depth (L)
+
+The deep uses its levels:
+
+- **Caverns of many levels**: ledges and terraces at different heights, a lake below a cliff, a
+  chasm cut through the floor and spanned by **bridges** (stone arches, rope bridges, a fallen
+  pillar), and **winding stairs and ramps** cut in the rock between levels.
+- **Cities on many levels**: a shadow elf city's spires rising through several levels, a grey
+  dwarf hold's terraces, a deep gnome warren stacked in the rock, joined by bridges and stairs.
+- **Waypoints and branches** use it too: a pool at the foot of a stair, a grotto on a ledge, a
+  bridge over a drop on the tunnel itself.
+- On the local map: open air over a drop is seen through to the level below (drawn darker, as the
+  ground below a floor is through its windows); a fall is a fall (the climbing and falling rules
+  of the land's cliffs). A new tile for a bridge's deck over a drop, and rails at its sides.
+
+### Decided (4 December 2026)
+
+- **The deep is denser** (core `gen/underworld.ts`, generator version 8). The upper deep has a
+  cavern to every 450,000 km² of land (up to 420; before, one to 1.6 million, up to 140), at least
+  170 km apart (before, 330), joined to neighbours up to 420 km off (before, 700) and, to join what
+  is left apart, up to 756 km. The lower deep has one to every 2.2 million km² (up to 110; before,
+  one to 7 million, up to 40), at least 380 km apart (before, 700), joined up to 700 km off, and
+  its parts are no longer joined by longer tunnels, since each has its great shaft. A sinkhole is
+  made near a cavern with no way in one time in five or so (before, more than half), the caverns
+  being more. On the worlds tried, a tunnel now runs some 190 to 210 km at the first quartile and
+  235 to 270 km at the median (about four days on foot; before, 450 to 600), and the longest about
+  730 km (before, over 2,000). There are some 400 caverns above, 70 below, and 100 to 150 cities.
+  The making of the deep was sped up to match (each distance reckoned once; a lower bound by
+  latitude before the great-circle distance): some 0.3 seconds a world, against 0.2 before.
+- **The order:** U8, then U9, then U10 and U11 together.

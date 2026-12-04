@@ -536,6 +536,29 @@
       "sold": ["market", "tailor"]
     },
     {
+      "id": "silk_cloak",
+      "name": "spider-silk cloak",
+      "figure": "cloak",
+      "colour": "#3a3448",
+      "kind": "clothing",
+      "weight": 0.6,
+      "bulk": 2,
+      "size": "small",
+      "value": 60,
+      "wear": {
+        "regions": ["torso", "arms"],
+        "layer": "cloak",
+        "seconds": 10,
+        "warmth": 2,
+        "rain": 0.6,
+        "wind": 0.4,
+        "sun": 0.5
+      },
+      "mend": { "skill": "tailoring", "kit": "sewing_kit" },
+      "sold": ["deep:tailor", "deep:market"],
+      "about": "A cloak woven of the silk of the great spiders of the deep, light as a breath and shedding water; its deep hood shades a face from light."
+    },
+    {
       "id": "cloak",
       "name": "cloak",
       "figure": "cloak",

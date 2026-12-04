@@ -871,6 +871,17 @@ wanderer stands, and a task marked `lifts` lifts the curse on its land when done
   wants healing herbs for the fever, then the herbs brought; the parent mends. A letter that a
   parent is ill (game/events.ts) gives the same.
 
+## Work in and below the deep, as built (4 December 2026)
+
+See docs/design/underworld.md (Fleshing out the deep). In a city of the deep in peace: a bounty on
+a beast of the caverns about (`deep_bounty`, the beast placed in its cavern at the deep's level), a
+fallen city cleared of its holders (`deep_clear`: any of its beasts or monsters count, a role's
+species may name several, comma-joined), the horror of an abyss or a burning rift slain
+(`deep_horror`), and a merchant seen through the tunnels (`deep_caravan`, an escort). The war's
+ransom (`war_ransom`) names its captive, who is freed to the wanderer and followed home (an escort,
+`captive` and `giverTown` roles). In a town of the land near a way down: goods carried down to the
+nearest city of the deep (`below_goods`), and word sought of one who went down (`below_word`).
+
 ## How it could be built (proposed)
 
 - **Data, not code:** premises (with the world conditions that allow them), roles, story

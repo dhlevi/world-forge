@@ -3,6 +3,7 @@
  * fishing with a rod or a spear for a chosen time, setting and lifting lines and nets, gutting the
  * catch, digging for worms, and sharpening a pole into a fish spear.
  */
+import { inTheDeep } from './camp';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
@@ -32,15 +33,18 @@ export class Fishing extends FieldWork {
   water(x: number, y: number): FishingWater | null {
     const g = this.g;
     if (!g.map.loaded(x, y)) return null;
-    const gd = GROUND_TILES[g.map.groundAt(x, y, null)];
+    // On the land, or (from 4 December 2026) the waters of the deep at the wanderer's level.
+    const z = inTheDeep(g) ? g.z : null;
+    const gd = GROUND_TILES[g.map.groundAt(x, y, z)];
     if (!gd?.water) return null;
     let near = 0;
-    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (g.map.loaded(x + dx, y + dy) && GROUND_TILES[g.map.groundAt(x + dx, y + dy, null)]?.water) near++;
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) if (g.map.loaded(x + dx, y + dy) && GROUND_TILES[g.map.groundAt(x + dx, y + dy, z)]?.water) near++;
     return fishingWater(gd.name, gd.water, g.map.waterAt(x, y) === 'salt', near);
   }
 
   /** Whether still water is frozen over (rivers run too fast to freeze but at their edges). */
   private frozen(w: FishingWater): boolean {
+    if (inTheDeep(this.g)) return false;
     return w.water !== 'shore' && this.s.skyNow.iceCm >= 3 && (w.water === 'lake' || this.s.skyNow.iceCm >= 15);
   }
 
@@ -51,7 +55,7 @@ export class Fishing extends FieldWork {
       fishing: this.s.player?.get(Skills)?.effective('fishing') ?? 0, gear, hour: (t % 86400) / 3600, rise: sun.rise, set: sun.set,
       winter: sky.season === 'winter', raining: sky.w.rainMm > 0.5, bait, w,
     };
-    return { o, list: fishOf(w.water, climateBand(c.warm, c.cold)) };
+    return { o, list: fishOf(w.water, inTheDeep(this.g) ? 'deep' : climateBand(c.warm, c.cold)) };
   }
 
   /** Connects the lines to the renderer. */
@@ -79,7 +83,7 @@ export class Fishing extends FieldWork {
 
   actions(x: number, y: number): TileAction[] {
     const g = this.g, inv = this.inv, out: TileAction[] = [];
-    if (g.z !== null || !inv || this.s.state.mode !== 'local') return out;
+    if ((g.z !== null && !inTheDeep(g)) || !inv || this.s.state.mode !== 'local') return out;
     const here = x === g.px && y === g.py;
     const w = this.water(x, y);
     const has = (d: string) => inv.d.items.some((i) => i.def === d);

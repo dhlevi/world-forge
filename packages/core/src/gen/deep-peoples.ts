@@ -124,7 +124,7 @@ export function deepPeoples(u: Underworld, cultures: CultureSet, settlements: Se
   // ---- Hearths: one to three peoples of each kind, by where they belong ----------------------------
   const scale = Math.max(1, Math.min(3, Math.round(nodes.length / 60)));
   const hearths: { t: DeepTemplate; node: number }[] = [];
-  const taken = (n: number) => hearths.some((h) => h.node === n || distKm(nodes[h.node].lon, nodes[h.node].lat, nodes[n].lon, nodes[n].lat) < 1200);
+  const taken = (n: number) => hearths.some((h) => h.node === n || (Math.abs(nodes[h.node].lat - nodes[n].lat) * 111 < 1200 && distKm(nodes[h.node].lon, nodes[h.node].lat, nodes[n].lon, nodes[n].lat) < 1200));
   const choose = (t: DeepTemplate, want: number, score: (n: DeepNode) => number) => {
     const c = nodes.filter((n) => !wild(n) && !delveHall.has(n.id) && score(n) > 0).map((n) => ({ n, s: score(n) + 0.4 * r() })).sort((a, b) => b.s - a.s);
     for (const { n } of c) {
@@ -132,7 +132,7 @@ export function deepPeoples(u: Underworld, cultures: CultureSet, settlements: Se
       if (!taken(n.id)) hearths.push({ t, node: n.id });
     }
   };
-  const nearDelve = (n: DeepNode) => [...delveHall.keys()].some((k) => distKm(nodes[k].lon, nodes[k].lat, n.lon, n.lat) < 900);
+  const nearDelve = (n: DeepNode) => [...delveHall.keys()].some((k) => Math.abs(nodes[k].lat - n.lat) * 111 < 900 && distKm(nodes[k].lon, nodes[k].lat, n.lon, n.lat) < 900);
   choose('greydwarf', scale, (n) => (n.kind === 'hall' ? 2 : n.kind === 'cavern' ? 0.6 : 0) + (nearDelve(n) ? 0.6 : 0));
   choose('fungusfolk', scale, (n) => (n.kind === 'fungal' ? 2 : 0));
   choose('deepgnome', scale, (n) => ((n.kind === 'cavern' || n.kind === 'chasm' || n.kind === 'lake') && n.tier === 0 ? 1 : 0) + (nearDelve(n) ? 1 : 0));

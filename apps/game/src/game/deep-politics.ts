@@ -178,7 +178,65 @@ export class DeepPolitics {
   private bands: PlacedPerson[] = [];
 
   people(): PlacedPerson[] {
-    return this.bands;
+    return this.watcher ? [...this.bands, this.watcher.p] : this.bands;
+  }
+
+  /** The warden of a wary city who follows the wanderer about its streets (U6), and the city's node. */
+  private watcher: { p: PlacedPerson; node: number; movedAt: number } | null = null;
+
+  /**
+   * After each action (game/session.ts): in a wary city of the deep, on foot at its level, one of its
+   * wardens keeps three to six steps behind the wanderer, and goes back to the gate when they leave
+   * (docs/design/underworld.md, U6: a warden who follows a wary wanderer).
+   */
+  watch(): void {
+    const s = this.s, g = s.game;
+    const town = g.hud.town, node = s.state.mode === 'local' ? this.nodeOf(town?.id) : null;
+    const w = node !== null ? this.welcomeAt(node) : null;
+    // (A city of the deep is the town about the wanderer only at its own level: game/game.ts.)
+    const wary = node !== null && w?.welcome === 'wary';
+    if (!wary || (this.watcher && this.watcher.node !== node)) {
+      if (this.watcher) {
+        const r = [...s.people.everyone()].find((x) => x.p.id === this.watcher!.p.id);
+        if (r) {
+          r.kept = undefined;
+          r.gone = true;
+        }
+        if (s.state.mode === 'local' && r?.present) g.say(`The warden who followed you turns back toward the gate.`);
+        this.watcher = null;
+      }
+      if (!wary) return;
+    }
+    const me = { x: g.px, y: g.py, z: g.z };
+    if (!this.watcher) {
+      const realm = w!.realm, ci = realm.culture, seed = s.o.settings.seed;
+      const r = mulberry32(hashString(`${seed}#watcher#${node}#${Math.floor(g.time / 86400)}`)), female = r() < (realm.template === 'shadowelf' ? 0.6 : 0.25);
+      const nm = personName(ci, female, r), age = 22 + Math.floor(r() * 30);
+      const p: PlacedPerson = {
+        id: `watcher:${node}`, name: nm.full, given: nm.given, female, age, culture: ci, people: CULTURES[ci]?.people ?? realm.people, trade: 'warden', role: 'member',
+        traits: [], means: 'middling', household: `the wardens of ${realm.name}`, homeId: `watcher:${node}`, homeName: `the wardens of ${realm.name}`, ties: [],
+        template: 'guard', day: 0, plan: [{ from: 0, to: 24, act: 'work', place: 'out', at: me }], home: me, at: null, facing: 's',
+        look: lookFor(seed, ci, { female, age }, 'plain', r),
+      };
+      this.watcher = { p, node: node!, movedAt: g.time };
+    }
+    const wt = this.watcher;
+    let res = [...s.people.everyone()].find((x) => x.p.id === wt.p.id);
+    if (!res?.present) res = s.people.bring(wt.p, g, me, 3, 6, () => g.dice.random()) ?? undefined;
+    if (!res) return;
+    res.kept = 'follow';
+    // Keeping three to six steps behind: closer only when the wanderer gets more than six ahead.
+    if (!res.fight && !res.plight) {
+      let steps = Math.min(8, Math.max(1, Math.round((g.time - wt.movedAt) / 1.2)));
+      while (steps-- > 0 && Math.max(Math.abs(res.x - me.x), Math.abs(res.y - me.y)) > 4) if (!s.people.chase(res, g, me)) break;
+    }
+    wt.movedAt = g.time;
+    wt.p.at = { x: res.x, y: res.y, z: res.z };
+  }
+
+  /** The warden following the wanderer, if one is (for talk and tests). */
+  watcherId(): string | null {
+    return this.watcher?.p.id ?? null;
   }
 
   /** The bands are left behind (the wanderer goes on by the travel map of the deep). */

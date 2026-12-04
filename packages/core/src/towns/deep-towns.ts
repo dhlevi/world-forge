@@ -19,6 +19,7 @@ import type { CityLayout } from './layout';
 import { SETTLEMENTS as S } from '../gen/config';
 import { hashString } from '../gen/rng';
 import { CULTURES } from '../names/cultures';
+import { deepBranches } from '../gen/deep-branches';
 
 /** The levels of the upper and the lower deep (as local/deep.ts). */
 const Z: readonly [number, number] = [-120, -320];
@@ -60,6 +61,35 @@ export function deepTowns(u: Underworld): Settlement[] {
     });
   }
   return out;
+}
+
+/**
+ * The hamlets of the deep (U9: gen/deep-branches.ts), as settlements: each in a small hall of its
+ * own at the end of a side passage off a tunnel, at the tunnel's level, built as its people build
+ * a village (a fungus folk ring; the others' houses about a few mushroom farms).
+ */
+export function deepHamlets(u: Underworld): Settlement[] {
+  const out: Settlement[] = [];
+  for (const b of deepBranches(u)) {
+    if (b.kind !== 'hamlet' || b.people === undefined) continue;
+    const tpl = CULTURES[b.people]?.id ?? '';
+    const bb = BUILT[tpl];
+    if (!bb) continue;
+    const pop = b.population ?? 60;
+    const coreM = Math.sqrt(((pop / (S.villageDensityPerHa * bb.dense)) * 10000) / Math.PI);
+    out.push({
+      id: `deeph${b.ti}s${b.k}`, name: b.name, nameEn: b.name, tier: 'village', kind: 'deephamlet',
+      culture: b.people, lon: b.lon, lat: b.lat, population: pop, coreM, radiusM: Math.max(45, coreM * 1.25 + 30),
+      walls: false, citadel: false, coastal: false, river: false, seed: hashString(`deeph#${b.id}`),
+      deep: { node: -1, z: Z[u.tunnels[b.ti].tier === 1 ? 1 : 0], people: tpl, hamlet: true },
+    });
+  }
+  return out;
+}
+
+/** The settlements of the deep: its cities, and its hamlets (U9). */
+export function deepSettlements(u: Underworld): Settlement[] {
+  return [...deepTowns(u), ...deepHamlets(u)];
 }
 
 /**

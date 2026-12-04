@@ -5,7 +5,8 @@
  */
 
 export type FishWater = 'river' | 'lake' | 'shore';
-export type FishClimate = 'cold' | 'temperate' | 'warm';
+/** (The deep: the waters below the land, warm and dark the year round.) */
+export type FishClimate = 'cold' | 'temperate' | 'warm' | 'deep';
 
 export interface Fish {
   id: string;
@@ -54,6 +55,12 @@ export const FISH: readonly Fish[] = [
   F('mullet', 'grey mullet', 'grey mullet', ['shore'], ['temperate', 'warm'], [0.5, 3], 3, { shallows: true }),
   F('sea_bream', 'sea bream', 'sea bream', ['shore'], ['warm'], [0.3, 2], 4),
   F('sardine', 'sardine', 'sardines', ['shore'], ['warm'], [0.05, 0.15], 5),
+  // The waters of the deep (from 4 December 2026: living off the deep): blind and pale, in its lakes,
+  // streams and sunless seas.
+  F('cavefish', 'blind cavefish', 'blind cavefish', ['lake', 'river', 'shore'], ['deep'], [0.1, 0.6], 6, { shallows: true }),
+  F('pale_eel', 'pale eel', 'pale eels', ['lake', 'river', 'shore'], ['deep'], [0.4, 2.5], 3, { hunter: true }),
+  F('cave_crayfish', 'cave crayfish', 'cave crayfish', ['lake', 'river'], ['deep'], [0.05, 0.2], 4, { shallows: true }),
+  F('ghost_pike', 'ghost pike', 'ghost pike', ['lake', 'shore'], ['deep'], [2, 12], 1, { hunter: true }),
 ];
 
 export const FISH_BY_ID = new Map(FISH.map((f) => [f.id, f]));

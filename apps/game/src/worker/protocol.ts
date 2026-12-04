@@ -354,8 +354,11 @@ export interface RouteStep {
 /** What the travel map draws over the tiles: ways and places in an area. */
 export interface TravelArea {
   roads: { cls: string; pts: [number, number][] }[];
-  /** Settlements (with their extent, for their plans), lairs, and groves (with their layout). */
-  places: { id: string; name: string; tier: string; lon: number; lat: number; kind?: string; radiusM?: number; layout?: PlaceLayout; cursed?: boolean; story?: string; curse?: string; heart?: number }[];
+  /**
+   * Settlements (with their extent, for their plans), lairs, groves, and the ways down into the deep
+   * (tier `way`: a sinkhole, a lava tube or a delve's deep road, id `deepe<n>`, with the cavern it leads to).
+   */
+  places: { id: string; name: string; tier: string; lon: number; lat: number; kind?: string; radiusM?: number; layout?: PlaceLayout; cursed?: boolean; story?: string; curse?: string; heart?: number; to?: string }[];
 }
 
 /**
@@ -494,6 +497,11 @@ export interface DeepPath {
   pts: [number, number][];
   /** Its waypoints, at its stopping places (core gen/deep-ways.ts): where water, and sometimes food, are found. */
   ways?: { k: number; kind: string; name: string; water: boolean; food: boolean }[];
+  /**
+   * Its branches (U9: core gen/deep-branches.ts): side passages off its stops to a hamlet or a place
+   * to explore, how long (km), and where the place lies. (Dead ends are not among them: found on foot.)
+   */
+  sides?: { k: number; kind: string; name: string; note: string; km: number; lon: number; lat: number }[];
 }
 
 /** A way into the deep from the surface: a delve's deep road, a lava tube, a sinkhole. */
@@ -503,6 +511,8 @@ export interface DeepMouth {
   lat: number;
   node: number;
   name: string;
+  /** Who keeps it (core gen/deep-keeps.ts, U8): a watch, a trade post or a war camp of a realm below, by its name and site id. */
+  keep?: { kind: 'gate' | 'post' | 'camp'; realm: number; name: string; id: string };
 }
 
 export interface DeepAtlas {

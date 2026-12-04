@@ -113,7 +113,7 @@ export function delveFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y: 
   const mx = (x + 0.5) * TILE_M, my = -(y + 0.5) * TILE_M;
   // A delve under the land, or a grey dwarf hold in the deep (docs/design/underworld.md, U3).
   const delve = local.sitesNear(mx, my, mx, my, 1500).find((s) => s.delve) ?? local.towns.deepSites().find((s) => {
-    if (s.deep?.people !== 'greydwarf') return false;
+    if (s.deep?.people !== 'greydwarf' || s.deep.hamlet) return false;
     const [hx, hy] = local.tileAt(s.lon, s.lat);
     return Math.abs(hx - x) < 800 && Math.abs(hy - y) < 800;
   });

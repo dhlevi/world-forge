@@ -231,6 +231,48 @@ async function main(): Promise<void> {
   ok(q5.escort!.mode === 'alone', 'left waiting two days, the scholar goes on alone');
   const saved = JSON.stringify(Q.export());
   ok(/"escort":\{"ward":\{"id":"Wyn"/.test(saved) && /"mode":"alone"/.test(saved), 'the escort is kept in a save');
+
+  console.log('\na captive ransomed (a war job of the deep)');
+  const dc = { beasts: [], lairs: [], towns: [], deep: { ally: [], foe: [{ id: 'deeptown1', name: 'Ul-Quel', tier: 'city', lon: lon + 0.1, lat, km: 7 }], foeRealm: { id: 1, name: 'the Quel Matronage', people: 'Quel' } } };
+  const qr = Q.make(TEMPLATE_BY_ID.get('war_ransom')!, { kind: 'person', id: 'Ned', name: 'weaver', given: 'Ned', means: 'middling', siteId: 'c1', siteName: 'Onson', lon, lat }, dc as never, 77, { lon, lat });
+  ok(!!qr && !!qr.roles.captive?.given && qr.text.includes(qr.roles.captive.given!) && qr.roles.home?.name === 'Onson', `the ransom names the captive, to be brought home: "${qr?.text}"`);
+  if (qr) {
+    Q.list.push(qr);
+    Q.take(qr);
+    // (Home put farther off for a while, so the freed captive is seen to follow before arriving.)
+    qr.roles.home!.lon = lon + 0.2;
+    Q.current(qr)!.tasks[0].done = true;
+    tick();
+    tick();
+    tick();
+    const cap = byId(s, qr.roles.captive!.id);
+    ok(!!qr.escort && !!cap && cap.kept === 'follow' && cheb(cap, s) <= 3 && cap.p.trade === 'freed captive', `the ransom paid, ${qr.roles.captive!.given} is let go, and follows the wanderer home (${cap ? cheb(cap, s) : '-'} tiles off)`);
+    qr.roles.home!.lon = lon;
+    tick();
+    ok(qr.escort?.mode === 'arrived' && /Tell .* is home/.test(Q.current(qr)?.tasks[0]?.label ?? ''), `brought home: ${Q.current(qr)?.tasks[0]?.label}`);
+  }
+
+  console.log('\na wary city of the deep: a warden at the wanderer\'s heels');
+  {
+    const pol = s.politics as unknown as { nodeOf: () => number | null; welcomeAt: () => unknown; watch(): void; watcherId(): string | null };
+    const realm = { id: 3, name: 'the Quel Matronage', template: 'shadowelf', culture: 0, people: 'Quel' };
+    pol.nodeOf = ((id?: string) => (id ? 5 : null)) as never;
+    pol.welcomeAt = () => ({ welcome: 'wary', why: 'they mistrust strangers', realm });
+    s.game.hud.town = { id: 'deeptown5', name: 'Ul-Quel', tier: 'city' };
+    s.state.mode = 'local';
+    pol.watch();
+    const id = pol.watcherId(), wd = id ? byId(s, id) : undefined;
+    ok(!!wd && wd.p.trade === 'warden' && wd.kept === 'follow' && cheb(wd, s) <= 6, `a warden falls in behind the wanderer (${wd ? cheb(wd, s) : '-'} tiles off)`);
+    s.game.px += 12;
+    for (let i = 0; i < 6; i++) {
+      s.game.time += 12;
+      pol.watch();
+    }
+    ok(!!wd && cheb(wd, s) >= 3 && cheb(wd, s) <= 6, `and keeps a few steps behind as the wanderer goes (${wd ? cheb(wd, s) : '-'} tiles off)`);
+    s.game.hud.town = null;
+    pol.watch();
+    ok(pol.watcherId() === null && !!wd?.gone, 'out of the city, the warden turns back');
+  }
 }
 
 await main();

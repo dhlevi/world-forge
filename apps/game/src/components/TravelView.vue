@@ -13,7 +13,7 @@ import { cap } from '../util';
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import WorldView from './WorldView.vue';
 import { SPEEDS, type LL, type Travel } from '../game/travel';
-import { carriesWater, cursorWords, distWords, GO_KIND_WORDS, goList, journeyWords, moveIn, type GoEntry, type GoMark } from '../game/travel-ui';
+import { carriesWater, cursorWords, distWords, GO_KIND_WORDS, goList, journeyWords, keepNote, moveIn, type GoEntry, type GoMark } from '../game/travel-ui';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import type { PlanImage, StartSite, TravelArea, ViewLayer } from '../worker/protocol';
 import type { Actor } from '../actors/actor';
@@ -38,6 +38,8 @@ const props = defineProps<{
   camps?: CampsAway | null;
   /** The places of the work in hand (game/quests.ts, destinations), for the list of places. */
   destinations?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
+  /** Whether a way down into the deep is known without being seen (heard of, or known from the life led: game/deep.ts). */
+  knownWay?: (id: string) => boolean;
 }>();
 /** The journey (game/travel.ts): the game's own object, driven from here, not data a parent view owns. */
 const journey = props.travel;
@@ -172,7 +174,13 @@ function pick(at: LL): void {
   const s = props.starts.find((x) => Math.abs(x.lon - ll[0]) < 1e-9 && Math.abs(x.lat - ll[1]) < 1e-9);
   const p = area.value?.places.find((x) => Math.abs(x.lon - ll[0]) < 1e-9 && Math.abs(x.lat - ll[1]) < 1e-9);
   // A settlement is entered by a gate; a lair, a grove or a point on the map is gone to directly.
-  const site = s ? { id: s.id, name: s.name, tier: s.tier, lon: s.lon, lat: s.lat } : p && p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' ? { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } : undefined;
+  // (A delve's deep road is entered by the delve's gate, as the delve; a sinkhole or a lava tube directly.)
+  const delve = p?.tier === 'way' && p.kind === 'deep road' ? props.starts.find((x) => Math.abs(x.lon - ll[0]) < 1e-6 && Math.abs(x.lat - ll[1]) < 1e-6) : undefined;
+  if (delve) {
+    background(journey.setDest(ll, delve.name, { id: delve.id, name: delve.name, tier: delve.tier, lon: delve.lon, lat: delve.lat }), 'the travel map');
+    return;
+  }
+  const site = s ? { id: s.id, name: s.name, tier: s.tier, lon: s.lon, lat: s.lat } : p && p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.tier !== 'way' ? { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } : undefined;
   background(journey.setDest(ll, s?.name ?? p?.name ?? '', site), 'the travel map');
 }
 
@@ -205,7 +213,8 @@ function marks(): GoMark[] {
     if (p.tier === 'lair') out.push({ id: p.id, kind: 'lair', name: p.name, note: p.kind ?? 'lair', lon: p.lon, lat: p.lat });
     else if (p.tier === 'pass') out.push({ id: p.id, kind: 'pass', name: p.name, note: p.kind ?? 'pass', lon: p.lon, lat: p.lat });
     else if (p.tier === 'grove') out.push({ id: p.id, kind: 'grove', name: p.name, note: p.kind ?? 'grove', lon: p.lon, lat: p.lat });
-    else out.push({ id: p.id, kind: 'settlement', name: p.name, note: p.tier, lon: p.lon, lat: p.lat, site: { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } });
+    else if (p.tier === 'way') out.push({ id: p.id, kind: 'way', name: cap(p.name), note: `${p.kind ?? 'a way down'}, down toward ${p.to ?? 'the deep'}`, lon: p.lon, lat: p.lat, ...(props.knownWay?.(p.id) ? { known: true } : {}) });
+    else out.push({ id: p.id, kind: 'settlement', name: cap(p.name), note: keepNote(p.id, p.kind) ?? p.tier, lon: p.lon, lat: p.lat, site: { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } });
   }
   return out;
 }
@@ -377,6 +386,7 @@ onBeforeUnmount(() => journey.stop());
       :level="level"
       :follow="running"
       :fog="fog"
+      :known-way="props.knownWay ?? null"
       :fog-version="fogVersion"
       :plans="plans"
       :signs="signs"

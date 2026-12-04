@@ -11,7 +11,7 @@ import { chaikin, riverVertex, riverWidthM } from './rivers';
 import { DMath } from '../dmath';
 
 export type Tier = 'city' | 'town' | 'village';
-export type VillageKind = 'farming' | 'fishing' | 'logging' | 'mining' | 'monastery' | 'keep' | 'tribal' | 'camp' | 'shrine' | 'abandoned' | 'prison' | 'order' | 'vineyard';
+export type VillageKind = 'farming' | 'fishing' | 'logging' | 'mining' | 'monastery' | 'keep' | 'tribal' | 'camp' | 'shrine' | 'abandoned' | 'prison' | 'order' | 'vineyard' | 'deepgate' | 'deeppost' | 'deephamlet';
 /** Why a village stands empty. */
 export type AbandonCause = 'plague' | 'war' | 'famine' | 'raiders' | 'flood' | 'ash' | 'curse' | 'dragon' | 'drought';
 /** A New World town founded by an Old World realm. */
@@ -56,9 +56,15 @@ export interface Settlement {
   /**
    * A city of the deep (towns/deep-towns.ts; docs/design/underworld.md, U3): laid out in its cavern
    * (`node`) at the deep's level (`z`), not on the land above it; the people who built it (a
-   * deep people's culture template: shadowelf, deepgnome, fungusfolk, greydwarf).
+   * deep people's culture template: shadowelf, deepgnome, fungusfolk, greydwarf). A hamlet of the
+   * deep (U9: gen/deep-branches.ts) lies off a tunnel, not in a cavern (`node` -1).
    */
-  deep?: { node: number; z: number; people: string };
+  deep?: { node: number; z: number; people: string; hamlet?: boolean };
+  /**
+   * A keeper of a way in from the land (gen/deep-keeps.ts; docs/design/underworld.md, U8): the way
+   * in kept (its entrance index), what keeps it, and the realm of the deep and its people.
+   */
+  keep?: { e: number; kind: 'gate' | 'post' | 'camp'; realm: number; people: string; culture: number };
   /** A delve's deep road: the cavern of the Underworld it leads down to (gen/underworld.ts). */
   deepTo?: { name: string; en: string };
   /** A delve's dealings with the realm of the deep beside its hall (gen/deep-peoples.ts). */

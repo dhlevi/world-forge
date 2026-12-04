@@ -19,6 +19,40 @@
       "about": "Holds a litre of water: eight drinks."
     },
     {
+      "id": "mushroom_bread",
+      "name": "loaf of mushroom bread",
+      "plural": "loaves of mushroom bread",
+      "kind": "food",
+      "weight": 0.5,
+      "bulk": 1,
+      "size": "small",
+      "value": 1,
+      "stack": 6,
+      "uses": 4,
+      "useWord": "portions",
+      "food": { "kcal": 280, "verb": "eat a piece of the mushroom bread" },
+      "durable": false,
+      "sold": ["deep:market", "deep:bakery"],
+      "about": "The bread of the deep: ground fungus and cave-wheat, dense and grey, with an earthy savour."
+    },
+    {
+      "id": "dried_caps",
+      "name": "string of dried caps",
+      "plural": "strings of dried caps",
+      "kind": "food",
+      "weight": 0.3,
+      "bulk": 0.6,
+      "size": "small",
+      "value": 1,
+      "stack": 6,
+      "uses": 4,
+      "useWord": "portions",
+      "food": { "kcal": 160, "verb": "chew some of the dried caps" },
+      "durable": false,
+      "sold": ["deep:market", "deep:store"],
+      "about": "Caps of the deep's fungus, sliced and dried on a string: the travellers' food of the tunnels."
+    },
+    {
       "id": "bread",
       "name": "loaf of bread",
       "plural": "loaves of bread",
@@ -134,6 +168,7 @@
       "stack": 20,
       "food": { "kcal": 90, "verb": "eat some roots", "raw": true },
       "durable": false,
+      "sold": ["deep:market"],
       "about": "Wild carrot, burdock, cattail: tough and bitter raw, better cooked."
     },
     {
@@ -148,6 +183,7 @@
       "stack": 20,
       "food": { "kcal": 30, "verb": "eat some mushrooms", "raw": true },
       "durable": false,
+      "sold": ["deep:market"],
       "about": "Better cooked."
     },
     {

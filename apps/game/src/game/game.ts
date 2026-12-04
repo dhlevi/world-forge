@@ -288,6 +288,8 @@ export class Game {
 
   constructor(readonly map: GameMap, start: [number, number], readonly sites: LocalSite[], readonly startName: string, readonly hud: Hud) {
     [this.px, this.py] = start;
+    // A camp is at the level it was made on: the land, or a cavern or tunnel of the deep.
+    this.camps.zNow = () => this.z;
     // Up a tree, the treetops about do not hide what lies beyond them.
     this.fov = new FOV.PreciseShadowcasting((x: number, y: number) => (x === this.px && y === this.py) || this.map.transparent(x, y) || (!!this.aloft && TREE_OBJECTS.has(OBJECT_TILES[this.map.object(x, y)]?.name ?? '')), { topology: 8 });
     this.say(`You stand in ${startName}.`);

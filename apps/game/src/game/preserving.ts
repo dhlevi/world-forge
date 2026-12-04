@@ -7,6 +7,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { inTheDeep } from './camp';
 import { OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { check, DC, type Grade } from '../actors/checks';
 import { defOf, itemName, makeItem, type Item } from '../actors/items/item';
@@ -64,7 +65,7 @@ export class Preserving extends FieldWork {
     if (FIRES.has(on) && raw.length) out.push({ id: 'smoke', label: `Smoke the meat and fish you carry over the fire (Cooking, ${SMOKE_H} hours)` });
     if (x === g.px && y === g.py && raw.length) {
       out.push({ id: 'salt', label: 'Salt the meat and fish you carry', why: inv.d.items.some((i) => i.def === 'salt') ? null : 'You have no salt.' });
-      const camp = g.z === null ? g.camps.at(x, y) : undefined;
+      const camp = g.z === null || inTheDeep(g) ? g.camps.at(x, y) : undefined;
       out.push({ id: 'rack', label: 'Hang the meat and fish you carry to dry on a rack here (Survival)', why: !camp ? 'Racks are put up at a camp.' : on !== 'none' && on !== 'drying_rack' ? 'There is no room for a rack here.' : !inv.d.items.some((i) => i.def === 'stick' || i.def === 'pole') && camp.site.wood < 0.05 ? 'You need sticks to make a rack.' : null });
     }
     return out;

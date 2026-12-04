@@ -10,5 +10,11 @@
  *   5  a hospital, an infirmary or a house of healing in each city and large town
  *   6  the Underworld's great shafts to every part of the lower deep, who holds the fallen cities,
  *      the boats and ferries of the sunless seas, the tunnels' waypoints; oases in the deserts
+ *   7  the cities of the deep name their inns, guilds and squares as their peoples do; boats at the
+ *      landings of the sunless seas, and the altars of the fallen cities, on the local map
+ *   8  a denser deep (more caverns, closer, shorter tunnels; fewer sinkholes to a cavern); a great
+ *      shaft's stair is never long, falling from a chasm of its own far from the upper deep; every
+ *      cavern is reached from the land, by a way in or the tunnels; the keepers of the ways in (a
+ *      watch, a trade post or a war camp of the realm below, laid as villages about their holes)
  */
-export const GENERATOR_VERSION = 6;
+export const GENERATOR_VERSION = 8;

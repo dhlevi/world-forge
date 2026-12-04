@@ -1345,6 +1345,15 @@ function drawThing(g: Ctx2D, t: LairMap['things'][number]): void {
       g.arc(x, t.h / 2 - 0.3, 0.12, 0, Math.PI * 2);
       g.fill();
     }
+  } else if (t.kind === 'boat') {
+    // A boat drawn up on the shore: a hull of hide and bone, pointed at both ends.
+    g.fillStyle = '#8a6a48';
+    g.beginPath();
+    g.moveTo(0, -t.h / 2);
+    g.quadraticCurveTo(t.w / 2, 0, 0, t.h / 2);
+    g.quadraticCurveTo(-t.w / 2, 0, 0, -t.h / 2);
+    g.fill();
+    g.stroke();
   } else if (t.kind === 'altar') {
     g.fillStyle = 'rgba(40,35,25,0.25)';
     g.fillRect(-t.w / 2 + 0.2, -t.h / 2 + 0.25, t.w, t.h);

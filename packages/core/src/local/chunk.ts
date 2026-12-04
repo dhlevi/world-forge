@@ -27,8 +27,9 @@ import { roofKind, type Roof } from './roofs';
 import { layInterior, type PlanOpening, type PlanPiece } from './interior';
 import { planHome } from './home-layout';
 import { deepCave } from '../towns/deep-towns';
-import { planDeep, planDeepEntrance, planDeepStop, alongTunnel, tunnelParts, deepTownReach, deepLevel, DEEP_Z } from './deep';
-import { type TunnelLine, layTunnels, nearestOn, stopTile, tunnelLines } from './tunnels';
+import { planDeep, planDeepEntrance, planDeepStop, planDeepBranch, branchEntry, alongTunnel, tunnelParts, deepTownReach, deepLevel, DEEP_Z } from './deep';
+import { branchById, deepBranches } from '../gen/deep-branches';
+import { type TunnelLine, layTunnels, lineThrough, nearestOn, stopTile, tunnelLines } from './tunnels';
 import { planCave, planDungeon, planGrove, planPass, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
 
@@ -36,7 +37,7 @@ import { dungeonSiteOf } from '../dungeons/core';
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 22;
+export const LOCAL_MAP_VERSION = 25;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;
@@ -975,6 +976,34 @@ export class LocalWorld {
     return this.tLines;
   }
 
+  /** The side passages of the tunnels' branches as lines of tiles (U9), made once. */
+  private bLines: TunnelLine[] | null = null;
+
+  branchLines(): TunnelLine[] {
+    const u = this.world.raster.underworld;
+    if (this.bLines) return this.bLines;
+    this.bLines = [];
+    if (!u) return this.bLines;
+    for (const b of deepBranches(u)) {
+      const stop = stopTile(this.tunnelLineMap(), u, b.ti, b.k);
+      if (!stop) continue;
+      const at = this.tileAt(b.lon, b.lat), hamlet = this.branchHamlet(b.id);
+      const end = branchEntry(b, at, hamlet);
+      // A gentle bend in the middle, the same every time.
+      const h = hashString(b.id), sw = ((h % 1000) / 1000 - 0.5) * 0.3;
+      const mx = (stop[0] + end[0]) / 2 - (end[1] - stop[1]) * sw, my = (stop[1] + end[1]) / 2 + (end[0] - stop[0]) * sw;
+      const t = u.tunnels[b.ti];
+      this.bLines.push(lineThrough(b.ti, [stop, [Math.round(mx), Math.round(my)], end], false, false, b.kind === 'dead' ? 'A side passage' : `A side passage to ${b.name}`, DEEP_Z[t.tier === 1 ? 1 : 0]));
+    }
+    return this.bLines;
+  }
+
+  /** A branch's hamlet (U9), by the branch's place id ("deepb12s3"). */
+  private branchHamlet(id: string): Settlement | undefined {
+    const hid = id.replace(/^deepb/, 'deeph');
+    return this.towns.deepSites().find((s) => s.id === hid);
+  }
+
   /**
    * Where in the deep a tile at a level is, for its travel map (one who walked there): in a cavern
    * (`v`: "n12"), or at the stopping place of a tunnel nearest along it (`t`, `k`). Null: not in the deep.
@@ -1046,6 +1075,11 @@ export class LocalWorld {
         const at = this.tileAt(e.lon, e.lat);
         add(at, 1, `deepe${ei}`, () => planDeepEntrance(u, ei, at));
       });
+      // The places at the ends of the tunnels' branches (U9).
+      for (const b of deepBranches(u)) {
+        const at = this.tileAt(b.lon, b.lat), hamlet = this.branchHamlet(b.id);
+        add(at, hamlet ? deepTownReach(hamlet) : b.kind === 'maze' ? 32 : b.kind === 'dead' ? 8 : 90, b.id, () => planDeepBranch(u, b, at, hamlet));
+      }
       this.deepIndex = idx;
     }
     return this.deepIndex.get(`${Math.floor(tx0 / CHUNK)},${Math.floor(ty0 / CHUNK)}`) ?? [];
@@ -1054,7 +1088,7 @@ export class LocalWorld {
   /** The cities of the deep (laid as plans: not the grey dwarves' holds) whose caverns reach into a chunk. */
   deepTownsAt(cx: number, cy: number): Settlement[] {
     return this.towns.deepSites().filter((s) => {
-      if (!s.deep || s.deep.people === 'greydwarf') return false;
+      if (!s.deep || (s.deep.people === 'greydwarf' && !s.deep.hamlet)) return false;
       const [x, y] = this.tileAt(s.lon, s.lat), r = deepTownReach(s);
       return x + r >= cx * CHUNK && x - r < (cx + 1) * CHUNK && y + r >= cy * CHUNK && y - r < (cy + 1) * CHUNK;
     });
@@ -1215,6 +1249,11 @@ export class LocalWorld {
     if (m) {
       const e = u.entrances[+m[1]];
       return e ? this.underPlan(id, () => planDeepEntrance(u, +m![1], this.tileAt(e.lon, e.lat))) : null;
+    }
+    // A branch's place (U9).
+    if (/^deepb\d+s\d+$/.test(id)) {
+      const b = branchById(u, id);
+      return b ? this.underPlan(id, () => planDeepBranch(u, b, this.tileAt(b.lon, b.lat), this.branchHamlet(b.id))) : null;
     }
     return null;
   }
@@ -1694,6 +1733,7 @@ export class LocalWorld {
             case 'fire': disc(x, y, 0, setO('campfire')); break;
             case 'logs': disc(x, y, 0, setO('woodpile')); break;
             case 'millwheel': disc(x, y, 0, setO('millwheel')); break;
+            case 'crate': disc(x, y, 0, setO('crate')); break;
             case 'mine': disc(x, y, 0, setO('mine_entrance')); break;
             case 'dentry': {
               const tx = Math.floor(x / TILE_M), ty = Math.floor(-y / TILE_M);
@@ -2031,7 +2071,7 @@ export class LocalWorld {
     }
     // The tunnels of the deep, end to end at their levels, opening into the caverns and stops they reach.
     const uw = this.world.raster.underworld;
-    if (uw) layTunnels(uw, [...this.tunnelLineMap().values()], cx, cy, layerAt, (z) => dug.get(z), areaOf, wallIds);
+    if (uw) layTunnels(uw, [...this.tunnelLineMap().values(), ...this.branchLines()], cx, cy, layerAt, (z) => dug.get(z), areaOf, wallIds);
     const layers = [...byZ.values()].sort((a, b) => a.z - b.z);
 
     const roofs = [...brs.map((br) => br.roof), ...unders.map((u) => u.roof)].filter((r): r is Roof => !!r && r.x0 < tx0 + CHUNK && r.y0 < ty0 + CHUNK && r.x0 + r.w > tx0 && r.y0 + r.h > ty0);

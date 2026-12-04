@@ -56,6 +56,8 @@ export interface RoleRef {
   was?: string;
   /** A lair: the kind of curse on it, and its land's index if it is the land's heart. */
   curse?: string;
+  /** A place of the deep: its level (a cavern of the upper or the lower deep). */
+  z?: number;
   heart?: number;
 }
 
@@ -105,7 +107,7 @@ export interface QTask {
   clue?: { skills: string[]; dc: number; flag?: string; need?: number; said?: string };
   score?: number;
   /** Defeat at a place (a contract): where the beast waits, and when it was put there (game/quests/contract.ts). */
-  lair?: { lon: number; lat: number };
+  lair?: { lon: number; lat: number; z?: number };
   placedAt?: number;
   /** Defeat: only kills within `m` metres of this place count (a town's rats are not another's). */
   near?: { lon: number; lat: number; m: number };

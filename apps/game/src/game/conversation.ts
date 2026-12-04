@@ -34,6 +34,7 @@
 import { careFor } from '../rules/treatment';
 import { fitAll, fitFee, fitterOf, toFit } from './fitting';
 import { itemName } from '../actors/items/item';
+import { FERRY_FARE, HIRE_BASE } from './deep';
 import { check, DC } from '../actors/checks';
 import { Identity, Skills, moneyText } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
@@ -63,6 +64,8 @@ export interface TalkOption {
 
 /** Trades that sell to passers, and the shop each keeps (screens/shop.ts tags). */
 const SELLERS: [RegExp, string][] = [
+  // Traders from below (game/deep-ties.ts): the goods of the deep, from their packs.
+  [/from below/, 'deep:market'],
   [/smith|armourer|weaponsmith|founder|cutler/, 'smithy'], [/tailor|seamstress|weaver|draper|clothier|hatter|cobbler|shoemaker/, 'tailor'],
   [/apothecary|herbalist|physician|wise woman|cunning/, 'apothecary'], [/butcher|fishmonger/, 'butcher'], [/baker/, 'bakery'],
   [/merchant|trader|shopkeeper|chandler|grocer|hawker|pedlar|stallholder|market|general/, 'market'], [/pawn/, 'pawnshop'],
@@ -243,7 +246,7 @@ export class Conversation {
     const t = this.r.p.trade.toLowerCase();
     const role = SELLERS.find(([re]) => re.test(t))?.[1];
     if (!role || this.r.stop?.act !== 'work' || this.r.where === 'asleep') return null;
-    const near = this.s.placeNear(this.r.x, this.r.y);
+    const near = role.startsWith('deep:') ? null : this.s.placeNear(this.r.x, this.r.y);
     if (near && (near.kind === 'market' || near.kind === 'shop' || near.kind === 'inn' || near.kind === 'tavern')) return near;
     const [lon, lat] = this.s.travel.frame.toLL([(this.r.x + 0.5) * TILE_M, -(this.r.y + 0.5) * TILE_M]);
     return { id: `stall:${this.r.p.id}`, kind: role === 'market' ? 'market' : 'shop', name: `${this.r.p.given}'s wares`, lon, lat, quarter: '', about: '', role };
@@ -319,6 +322,8 @@ export class Conversation {
     if (this.shop()) out.push({ id: 'trade', label: 'Let me see your wares.', why: cold ? 'They will not deal with you.' : null });
     // A healer, a physician or a priest looks the wanderer over (actors/illness.ts): the illness named.
     const fee = healerFee(this.r.p.trade);
+    // At a sunless sea's landing, its ferry and boatmen (docs/design/underworld.md, U5): across, on the map of the deep.
+    if (/^(ferry(man|woman| hand)|boat(man|woman))$/.test(this.r.p.trade)) out.push({ id: 'cross', label: 'Will you take me across the water?', why: cold ? 'They will not deal with you.' : simple });
     const fw = fitterOf(this.r.p.trade), pl = this.s.player, pinv = pl?.get(Inventory);
     if (fw && pl && pinv && !this.tried.has('fit')) {
       const items = toFit(pl, pinv, fw), ffee = items.reduce((t, i) => t + fitFee(i), 0);
@@ -357,7 +362,7 @@ export class Conversation {
   }
 
   /** Asks or does a thing; returns what to open (a shop, or the place's scene), if anything. */
-  ask(id: string): { open?: 'shop' | 'scene'; place?: SitePlace } | void {
+  ask(id: string): { open?: 'shop' | 'scene' | 'deep'; place?: SitePlace } | void {
     const o = this.options().find((x) => x.id === id);
     if (!o || o.why) return;
     this.lines.push({ who: 'you', text: o.label });
@@ -404,6 +409,13 @@ export class Conversation {
       case 'fit':
         this.fit();
         break;
+      case 'cross': {
+        const ferry = /^ferry/.test(this.r.p.trade);
+        this.say(ferry
+          ? `The ferry sails every six hours from midnight, ${moneyText(FERRY_FARE)} a head. Say where across, and be here when it sails.`
+          : `${moneyText(HIRE_BASE)}, and half a copper a kilometre. Say where across, and I will row you there.`);
+        return { open: 'deep' };
+      }
       case 'place':
         this.say('Here is what we have.');
         return { open: 'scene' };

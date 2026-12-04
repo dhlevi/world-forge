@@ -43,6 +43,16 @@ console.log('the list of places');
   const f = goList(party, marks, known, 'BARR');
   ok(f.length === 1 && f[0].name === 'the Old Barrow', 'typed letters filter, in any case');
   ok(goList(party, marks, known, 'village').some((x) => x.name === 'Brindle'), 'and the note is filtered too');
+  // The ways down into the deep (from 4 December 2026): listed last, when seen or known without being seen.
+  const ways: GoMark[] = [
+    ...marks,
+    { id: 'deepe0', kind: 'way', name: 'The Black Sink', note: 'sinkhole, down toward the Glimmering Deep', lon: 11.2, lat: 50, known: true },
+    { id: 'deepe1', kind: 'way', name: 'The Red Throat', note: 'lava tube, down toward the Ember Halls', lon: 11.3, lat: 50 },
+    { id: 'deepe2', kind: 'way', name: 'The Pale Pit', note: 'sinkhole, down toward the Glimmering Deep', lon: 10.05, lat: 50 },
+  ];
+  const w = goList(party, ways, known).filter((x) => x.kind === 'way');
+  ok(w.map((x) => x.id).join() === 'deepe2,deepe0' && goList(party, ways, known).at(-1)?.kind === 'way', `ways down: the seen, and the heard of though unseen; not the unknown (${w.map((x) => x.name).join(', ')})`);
+  ok(goList(party, ways, known, 'glimmering').length === 2, 'and found by where they lead');
   ok(moveIn(5, 4, 1) === 4 && moveIn(5, 0, -10) === 0 && moveIn(0, 3, 1) === 0, 'the choice stays within the list');
 }
 

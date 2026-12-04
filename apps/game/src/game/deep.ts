@@ -19,13 +19,15 @@
  */
 import { background } from '../app/errors';
 import { TILE_M } from '@worldforge/core/local/chunk';
-import type { DeepAtlas, DeepPath, DeepPlace, DeepRealmInfo, DeepWayHit } from '../worker/protocol';
+import type { DeepAtlas, DeepMouth, DeepPath, DeepPlace, DeepRealmInfo, DeepWayHit } from '../worker/protocol';
 import { Inventory } from '../actors/items/inventory';
 import { Needs } from '../actors/needs';
 import { ITEM } from '../actors/items/defs';
 import { makeItem } from '../actors/items/item';
 import { DC, chanceFor, check } from '../actors/checks';
 import { moneyWords } from './quests/words';
+import { cap } from '../util';
+import { distWords } from './travel-ui';
 import type { PlaySession } from './session';
 
 export type LL = [number, number];
@@ -56,6 +58,8 @@ export interface DeepData {
   onMap?: boolean;
   /** At a sunless sea: the tunnel by whose shore the party stands (U5). */
   shore?: number;
+  /** The branches known (U9). */
+  sides?: string[];
 }
 
 /** The ways across a sunless sea (docs/design/underworld.md, U5). */
@@ -102,7 +106,8 @@ export interface DeepChoice {
 // (Boatmen and ferry crews row in shifts, day and night.)
 export const SEA_KMH: Record<Exclude<CrossBy, 'walk'>, number> = { boat: 3.5, raft: 2.5, hire: 8, ferry: 7 };
 /** Hours to lash a raft of drift fungus; the ferry's hours apart; and the fares (copper). */
-const RAFT_H = 5, FERRY_EVERY_H = 6, FERRY_FARE = 5, HIRE_BASE = 20, HIRE_PER_KM = 0.5;
+const RAFT_H = 5, FERRY_EVERY_H = 6;
+export const FERRY_FARE = 5, HIRE_BASE = 20, HIRE_PER_KM = 0.5;
 /** Hours (at most) of a stretch of a crossing. */
 const CROSS_STRETCH_H = 3;
 
@@ -174,6 +179,8 @@ export class Deep {
   readonly paths = new Set<number>();
   /** Caverns come to. */
   readonly visited = new Set<number>();
+  /** The branches known (U9: side passages to a hamlet or a place to explore), as places ("b12:3"). */
+  readonly sides = new Set<string>();
   /** At a sunless sea: the tunnel by whose shore the party stands (-1: its landing). */
   shore = -1;
   /** A crossing waiting at a landing for the party to choose how (U5). */
@@ -236,10 +243,38 @@ export class Deep {
       return c ? [c.lon, c.lat] : null;
     }
     if (!a) return null;
+    const sd = this.side(v);
+    if (sd) return [sd.lon, sd.lat];
     const i = Number(v.slice(1));
     if (v[0] === 'n') return a.places[i] ? [a.places[i].lon, a.places[i].lat] : null;
     if (v[0] === 'e') return a.mouths[i] ? [a.mouths[i].lon, a.mouths[i].lat] : null;
     return null;
+  }
+
+  /** A branch's place (U9: "b<tunnel>:<stop>"), with its tunnel and stop. */
+  side(v: string): (NonNullable<DeepPath['sides']>[number] & { ti: number }) | null {
+    const m = /^b(\d+):(\d+)$/.exec(v);
+    if (!m) return null;
+    const ti = Number(m[1]), k = Number(m[2]);
+    const sd = this.atlas?.paths[ti]?.sides?.find((x) => x.k === k);
+    return sd ? { ...sd, ti } : null;
+  }
+
+  /**
+   * Branches seen or heard of (U9): passing a stop, its side passage is seen; coming into a city,
+   * its folk speak of the hamlets on its tunnels. Says so of those new. Returns whether any was new.
+   */
+  private learnSides(list: { ti: number; k: number }[], how: 'seen' | 'told', where?: string): boolean {
+    const fresh = list.filter((x) => !this.sides.has(`b${x.ti}:${x.k}`) && this.side(`b${x.ti}:${x.k}`));
+    if (!fresh.length) return false;
+    for (const x of fresh) this.sides.add(`b${x.ti}:${x.k}`);
+    const g = this.s.game;
+    if (how === 'seen') {
+      const sd = this.side(`b${fresh[0].ti}:${fresh[0].k}`)!;
+      g.say(sd.kind === 'hamlet' ? `Lamps glimmer down a side passage here: ${sd.name}, ${sd.note}, ${distWords(sd.km)} off the way.` : `A side passage leads off here into the dark, toward ${sd.name} (${sd.note}).`);
+    } else g.say(`The folk of ${where ?? 'the city'} speak of ${fresh.map((x) => this.side(`b${x.ti}:${x.k}`)!.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} along its tunnels: ${fresh.length > 1 ? 'they are' : 'it is'} on your map.`);
+    this.onChange();
+    return true;
   }
 
   /** A place's name in words. */
@@ -251,6 +286,8 @@ export class Deep {
       const p = a?.paths[Number(wm[1])], w = p?.ways?.find((x) => x.k === Number(wm[2]));
       return w ? `${w.name.replace(/^./, (c) => c.toUpperCase())} on ${p!.title.replace(/^A /, 'a ')}` : 'a stopping place';
     }
+    const sd = this.side(v);
+    if (sd) return sd.name;
     const i = Number(v.slice(1));
     if (v[0] === 'n') return a?.places[i]?.name ?? 'a cavern';
     return a?.mouths[i]?.name ?? 'a way up';
@@ -301,6 +338,8 @@ export class Deep {
         const n = a.places[Number(at.v.slice(1))];
         return n ? `${n.name}, ${n.city ? `${article(n.city.kind)} of the ${n.city.people}, in ` : ''}${article(n.label.toLowerCase())} of the ${n.tier ? 'lower' : 'upper'} deep` : '';
       }
+      const sd = this.side(at.v);
+      if (sd) return `${sd.name}, ${sd.note}, off ${a.paths[sd.ti].title.replace(/^A /, 'a ')}`;
       return `${this.placeName(at.v)}, a way up to the surface`;
     }
     const p = a.paths[at.t];
@@ -491,6 +530,35 @@ export class Deep {
    */
   plan(dest: string): boolean {
     const a = this.atlas, at = this.at;
+    // From a branch's place (U9): back along its side passage to its stop, then on from there.
+    const from = at && 'v' in at ? this.side(at.v) : null;
+    if (from && at && 'v' in at) {
+      if (dest === at.v) return false;
+      const back: Leg = { t: from.ti, k: from.k, km: from.km, kind: 'tunnel' };
+      this.at = { t: from.ti, k: from.k };
+      const ok = dest === `w${from.ti}:${from.k}` ? (this.legs = [], this.dest = dest, true) : this.plan(dest);
+      this.at = at;
+      if (!ok) return false;
+      this.legs.unshift(back);
+      this.dest = dest;
+      this.onChange();
+      return true;
+    }
+    // To a branch's place (U9): to its stop, then down its side passage.
+    const to = this.side(dest);
+    if (to) {
+      if (!this.sides.has(dest) || !at) return false;
+      const there = 't' in at && at.t === to.ti && at.k === to.k;
+      if (!there && !this.planStop(to.ti, to.k)) return false;
+      if (there) {
+        this.stop();
+        this.legs = [];
+      }
+      this.legs.push({ v: dest, km: to.km, kind: 'tunnel' });
+      this.dest = dest;
+      this.onChange();
+      return true;
+    }
     // A waypoint of a tunnel ("w<tunnel>:<stop>"): to one end of its tunnel, then along it.
     const wm = /^w(\d+):(\d+)$/.exec(dest);
     if (wm) return this.planStop(Number(wm[1]), Number(wm[2]));
@@ -711,6 +779,82 @@ export class Deep {
     if (!c || !o?.ok) return false;
     this.choice = null;
     c.act(id);
+    this.onChange();
+    return true;
+  }
+
+  /** The ways down whose keepers have let the wanderer by (this session: U8). */
+  private readonly passed = new Set<number>();
+
+  /**
+   * At a way down kept by a watch or a war camp of the realm below (U8): a friend of the realm is
+   * waved through; a stranger it mistrusts pays a toll or talks their way past; one it is hostile to
+   * finds the way barred, to be bribed or slipped past by stealth (and, caught, seized by the
+   * slave-taking peoples, or thrown back). Returns whether the way down waits on a choice (the
+   * wanderer stays on the land until it is made).
+   */
+  private atGate(w: DeepWayHit, keep: NonNullable<DeepMouth['keep']>): boolean {
+    const pol = this.s.politics, g = this.s.game, e = w.toEntrance!;
+    const side = pol?.realm(keep.realm);
+    if (!pol || !side) return false;
+    const { welcome, why } = pol.welcomeBy(side);
+    const camp = keep.kind === 'camp';
+    const who = camp ? `the soldiers of ${side.name}` : `the guards of ${side.name}`;
+    if (welcome === 'welcome') {
+      g.say(`At ${keep.name}, ${who} look you over and wave you through to the way down.`);
+      this.passed.add(e);
+      return false;
+    }
+    const toll = camp ? 20 : 10, bribe = camp ? 60 : 40;
+    const down = () => {
+      this.passed.add(e);
+      void this.take(w);
+    };
+    // (The choice is put at the head of the way down, on the travel map of the deep; turned back, the
+    // wanderer is on the land again where they stood.)
+    const back = (text: string) => {
+      g.say(text);
+      this.at = null;
+      this.s.toLocal();
+    };
+    const hostile = welcome === 'hostile';
+    const slavers = /shadowelf|greydwarf/.test(side.template);
+    this.choice = {
+      title: cap(keep.name),
+      text: hostile
+        ? `${cap(who)} bar the way down: ${why}. "No surface-dweller goes down here."`
+        : `${cap(who)} stop you at the way down: ${why}. "There is a toll for strangers."`,
+      options: [
+        ...(hostile ? [] : [{ id: 'pay', label: `Pay the toll (${moneyWords(toll)})`, ...this.purse(toll) }, { id: 'talk', label: 'Talk your way past', note: this.chanceWords('persuasion', DC.routine), ok: true }]),
+        ...(hostile ? [{ id: 'bribe', label: `Bribe the captain (${moneyWords(bribe)})`, ...this.purse(bribe) }, { id: 'sneak', label: 'Slip past them', note: this.chanceWords('stealth', DC.hard), ok: true }] : []),
+        { id: 'back', label: 'Turn back', ok: true },
+      ],
+      act: (id) => {
+        const inv = this.s.player?.get(Inventory);
+        if (id === 'pay' && inv?.pay(toll)) {
+          g.say(`You pay the toll of ${moneyWords(toll)}, and ${who} stand aside.`);
+          down();
+        } else if (id === 'bribe' && inv?.pay(bribe)) {
+          g.say(`The captain weighs the coin, looks away, and the way down is yours.`);
+          down();
+        } else if (id === 'talk') {
+          if (this.tries('persuasion', DC.routine)) {
+            g.say('You talk, and they hear you out; in the end they let you by without the toll.');
+            down();
+          } else back('They are not moved. "The toll, or go back where you came from."');
+        } else if (id === 'sneak') {
+          g.time += 2 * 3600;
+          if (this.tries('stealth', DC.hard)) {
+            g.say('You wait for the watch to change, and slip down past the yard in the dark.');
+            down();
+          } else if (slavers) back(pol.seized(`The guards of ${side.name}`).replace('to the edge of the cavern', 'into the open, beyond the yard'));
+          else back('They catch you at the edge of the hole and throw you out of the yard.');
+        } else back('You turn back from the way down.');
+      },
+    };
+    this.at = { v: `e${e}` };
+    this.s.toDeep();
+    this.say(`${this.choice.title}: ${this.choice.text}`);
     this.onChange();
     return true;
   }
@@ -1008,7 +1152,11 @@ export class Deep {
         this.at = { v: this.ends(p)[leg.k! <= 0 ? 0 : 1] };
         // At a sea, the party stands on the shore of the tunnel it came by.
         this.shore = leg.t;
-      } else this.at = { t: leg.t, k: leg.k! };
+      } else {
+        this.at = { t: leg.t, k: leg.k! };
+        // A side passage off this stop (U9), seen in passing.
+        if (p.sides?.some((x) => x.k === leg.k)) this.learnSides([{ ti: leg.t, k: leg.k! }], 'seen');
+      }
     } else if (leg.v) {
       this.at = { v: leg.v };
       this.shore = -1;
@@ -1092,7 +1240,33 @@ export class Deep {
       this.caravan = null;
     }
     if (at.v[0] === 'n') this.cameTo(Number(at.v.slice(1)));
+    const sd = this.side(at.v);
+    if (sd) this.s.game.say(`You come down the side passage to ${sd.name}, ${sd.note}.`);
     this.setDown();
+  }
+
+  /** Whether a way down (`deepe<n>`) is known: its tunnel down known (heard of, come by, or known from the life led). */
+  mouthKnown(id: string): boolean {
+    const m = /^deepe(\d+)$/.exec(id);
+    if (!m) return false;
+    if (!this.atlas) {
+      if (this.s.world.deepAtlas) background(this.load(), 'the deep');
+      return false;
+    }
+    const i = Number(m[1]);
+    return this.atlas.paths.some((p, ti) => p.b < 0 && p.entrance === i && this.paths.has(ti));
+  }
+
+  /** A way down heard of: its tunnel down, and the cavern it leads to, known. True if it was not known before. */
+  knowMouth(i: number): boolean {
+    const a = this.atlas, m = a?.mouths[i];
+    if (!a || !m || this.mouthKnown(`deepe${i}`)) return false;
+    a.paths.forEach((q, ti) => {
+      if (q.b < 0 && q.entrance === i) this.paths.add(ti);
+    });
+    this.known.add(m.node);
+    this.onChange();
+    return true;
   }
 
   /** A cavern come to: it and those its tunnels lead to are known, and the tunnels from it. */
@@ -1109,6 +1283,14 @@ export class Deep {
       if (p.b >= 0) this.known.add(p.b);
     });
     const n = a.places[node];
+    // A city's folk speak of the hamlets along its tunnels (U9).
+    if (n?.city) {
+      const near: { ti: number; k: number }[] = [];
+      a.paths.forEach((p, ti) => {
+        if (p.a === node || p.b === node) for (const sd of p.sides ?? []) if (sd.kind === 'hamlet') near.push({ ti, k: sd.k });
+      });
+      if (near.length) queueMicrotask(() => this.learnSides(near, 'told', n.city!.name));
+    }
     if (first && n) {
       const city = n.city ? ` Here stands ${n.city.name}, a ${n.city.kind} of the ${n.city.people}${n.realm ? `, of ${n.realm}` : ''}.` : '';
       this.s.game.say(`You come into ${n.name}, ${article(n.label.toLowerCase())} of the ${n.tier ? 'lower' : 'upper'} deep.${city}${n.horror ? ' The deep folk will not come here: they say a horror lairs in this place.' : ''}${seaWords(n.sea)}${ruinWords(n.ruin)}`);
@@ -1136,7 +1318,8 @@ export class Deep {
         if (c) this.out(c.x, c.y, c.z, `You climb the long stair up out of the deep, and come back into ${c.name}.`);
         return;
       }
-      place = at.v[0] === 'n' ? `deep${at.v.slice(1)}` : `deepe${at.v.slice(1)}`;
+      const sd = this.side(at.v);
+      place = sd ? `deepb${sd.ti}s${sd.k}` : at.v[0] === 'n' ? `deep${at.v.slice(1)}` : `deepe${at.v.slice(1)}`;
     } else place = `deept${at.t}s${at.k}`;
     const ask = s.world.deepLanding;
     if (!ask) return;
@@ -1198,6 +1381,9 @@ export class Deep {
     if (!a) return;
     const g = this.s.game;
     if (w.node === undefined) {
+      // A way down kept by a watch or a war camp of the realm below (U8): its guards first.
+      const keep = w.toEntrance !== undefined ? a.mouths[w.toEntrance]?.keep : undefined;
+      if (keep && keep.kind !== 'post' && w.toEntrance !== undefined && !this.passed.has(w.toEntrance) && this.atGate(w, keep)) return;
       // From the land: the way in is a place of the deep.
       let v: string;
       let node: number;
@@ -1318,6 +1504,11 @@ export class Deep {
       }
     }
     for (const c of this.caves.values()) out.push({ v: c.key, name: c.name, note: 'a cave, up to the surface', km: km([c.lon, c.lat]) });
+    // The branches known (U9): hamlets and places to explore off the tunnels.
+    for (const v of this.sides) {
+      const sd = this.side(v);
+      if (sd) out.push({ v, name: sd.name, note: `${sd.note}; ${distWords(sd.km)} down a side passage off ${a.paths[sd.ti].title.replace(/^A /, 'a ')}`, km: km([sd.lon, sd.lat]) });
+    }
     // The waypoints of the tunnels known (water, and sometimes food).
     for (const ti of this.paths) {
       const p = a.paths[ti];
@@ -1329,7 +1520,7 @@ export class Deep {
   }
 
   export(): DeepData {
-    return { at: this.at, known: [...this.known], paths: [...this.paths], caves: [...this.caves.values()], visited: [...this.visited], ...(this.shore >= 0 ? { shore: this.shore } : {}) };
+    return { at: this.at, known: [...this.known], paths: [...this.paths], caves: [...this.caves.values()], visited: [...this.visited], ...(this.shore >= 0 ? { shore: this.shore } : {}), ...(this.sides.size ? { sides: [...this.sides] } : {}) };
   }
 
   import(d: DeepData | undefined): void {
@@ -1340,6 +1531,8 @@ export class Deep {
     this.paths.clear();
     this.visited.clear();
     this.caves.clear();
+    this.sides.clear();
+    for (const v of d?.sides ?? []) this.sides.add(v);
     for (const n of d?.known ?? []) this.known.add(n);
     for (const n of d?.paths ?? []) this.paths.add(n);
     for (const n of d?.visited ?? []) this.visited.add(n);

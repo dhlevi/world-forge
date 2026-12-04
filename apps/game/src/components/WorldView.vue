@@ -7,6 +7,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { background } from '../app/errors';
 import { drawPennant } from '../game/markers';
+import { keepNote } from '../game/travel-ui';
 import type { DeepAtlas, PlaceLayout, StartSite, ViewLayer, TravelArea, PlanImage } from '../worker/protocol';
 
 type LL = [number, number];
@@ -36,6 +37,8 @@ const props = withDefaults(defineProps<{
   roadSeen?: ((lon: number, lat: number) => boolean) | null;
   /** Changes whenever the fog does, to redraw. */
   fogVersion?: number;
+  /** Whether a way down into the deep is known without being seen (travel map: heard of, or known from the life led). */
+  knownWay?: ((id: string) => boolean) | null;
   /** Settlements' plans, drawn over the land (travel map, close in). */
   plans?: PlanImage[];
   /** Signs of game found (travel map; game/hunt.ts), and the one chosen. */
@@ -45,7 +48,7 @@ const props = withDefaults(defineProps<{
   cursor?: LL | null;
   /** The Underworld drawn over a darkened land (the world before play: its caverns, tunnels and cities; U7). */
   deep?: DeepAtlas | null;
-}>(), { deep: null, cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
+}>(), { knownWay: null, deep: null, cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
 const emit = defineEmits<{ sign: [id: string]; choose: [id: string]; pick: [ll: LL]; view: [box: { west: number; south: number; east: number; north: number; km: number }]; level: [i: number] }>();
 
 const box = ref<HTMLDivElement>();
@@ -344,6 +347,47 @@ function draw(): void {
         g.strokeText(p.name, x, y - 4);
         g.fillStyle = '#2a2018';
         g.fillText(p.name, x, y - 4);
+      }
+    }
+  }
+  // The ways down into the deep (from 4 December 2026): a sinkhole or a lava tube, a dark hole
+  // ringed with hatching (as the atlas draws a sinkhole); seen, or known without being seen.
+  // (A delve's deep road is the delve's, drawn as its town.)
+  if (props.area && zoom >= 8) {
+    g.textAlign = 'center';
+    g.textBaseline = 'bottom';
+    for (const p of props.area.places) {
+      if (p.tier !== 'way' || p.kind === 'deep road') continue;
+      if (props.fog && props.fog(p.lon, p.lat) === 0 && !props.knownWay?.(p.id)) continue;
+      const [x, y] = toScreen(...merc(p.lon, p.lat));
+      if (x < -40 || y < -20 || x > W + 40 || y > H + 20) continue;
+      const lava = p.kind === 'lava tube';
+      g.beginPath();
+      g.arc(x, y, 6, 0, Math.PI * 2);
+      g.fillStyle = '#f3ead2';
+      g.fill();
+      g.lineWidth = 1.2;
+      g.strokeStyle = lava ? '#8a3a1a' : '#3a2f26';
+      g.stroke();
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(x + Math.cos(a) * 3.2, y + Math.sin(a) * 3.2);
+        g.lineTo(x + Math.cos(a) * 5.6, y + Math.sin(a) * 5.6);
+        g.stroke();
+      }
+      g.beginPath();
+      g.arc(x, y, 3, 0, Math.PI * 2);
+      g.fillStyle = lava ? '#5a1a0a' : '#1a1410';
+      g.fill();
+      if (zoom >= 10 && p.name) {
+        const label = p.name[0].toUpperCase() + p.name.slice(1);
+        g.font = `italic 11px 'Iowan Old Style', Georgia, serif`;
+        g.lineWidth = 3;
+        g.strokeStyle = 'rgba(243,234,210,0.9)';
+        g.strokeText(label, x, y - 7);
+        g.fillStyle = '#3a2f26';
+        g.fillText(label, x, y - 7);
       }
     }
   }
@@ -658,9 +702,9 @@ function drawGrove(g: CanvasRenderingContext2D, lon: number, lat: number, s: Pla
 
 function nearest(px: number, py: number): StartSite | null {
   let best: StartSite | null = null, bd = 14 * 14;
-  const lesser = props.area && zoom >= 9 ? props.area.places.filter((p) => p.tier === 'village' || p.tier === 'lair' || p.tier === 'grove' || p.tier === 'pass').map((p) => ({ ...p, population: 0 }) as StartSite) : [];
+  const lesser = props.area && zoom >= 8 ? props.area.places.filter((p) => (zoom >= 9 && (p.tier === 'village' || p.tier === 'lair' || p.tier === 'grove' || p.tier === 'pass')) || (p.tier === 'way' && p.kind !== 'deep road')).map((p) => ({ ...p, population: 0 }) as StartSite) : [];
   for (const s of [...props.starts, ...lesser]) {
-    if (props.fog && props.fog(s.lon, s.lat) === 0) continue;
+    if (props.fog && props.fog(s.lon, s.lat) === 0 && !(s.tier === 'way' && props.knownWay?.(s.id))) continue;
     if (s.tier !== 'city' && zoom < 3.5) continue;
     const [x, y] = toScreen(...merc(s.lon, s.lat));
     const d = (x - px) ** 2 + (y - py) ** 2;
@@ -843,7 +887,7 @@ defineExpose({ zoomIn: () => zoomAt(1), zoomOut: () => zoomAt(-1), centreOnParty
   <div ref="box" class="worldview">
     <canvas ref="cv" @pointerdown="down" @pointermove="move" @pointerup="up" @wheel="wheel" />
     <div v-if="hover" class="tip">
-      <b>{{ hover.name }}</b>, {{ hover.tier === 'lair' ? 'a place of ill repute' : hover.tier === 'grove' ? 'a grove in the woods' : hover.tier === 'pass' ? 'a pass over the mountains' : `a ${hover.tier}` }}<template v-if="hover.population"> of {{ hover.population.toLocaleString() }}</template>
+      <b>{{ hover.name }}</b>, {{ hover.tier === 'lair' ? 'a place of ill repute' : hover.tier === 'grove' ? 'a grove in the woods' : hover.tier === 'pass' ? 'a pass over the mountains' : hover.tier === 'way' ? 'a way down into the deep' : keepNote(hover.id, (hover as { kind?: string }).kind) ?? `a ${hover.tier}` }}<template v-if="hover.population"> of {{ hover.population.toLocaleString() }}</template>
       <span v-if="hover.realm"><br />{{ hover.realm }}</span>
     </div>
     <div class="zoom">

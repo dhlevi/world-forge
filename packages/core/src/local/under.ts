@@ -761,6 +761,13 @@ export function caveRaster(L: LairMap, first: number[] | undefined, mouths: numb
   }
   // The way into the deep, down to the Underworld (its travel map: docs/design/underworld.md, U2).
   for (const gt of L.gotos ?? []) put(gt.p, 'stairs_down', false);
+  // Its things: a fallen temple's altars and shrines, a well, the boats drawn up at a sea's landing.
+  for (const t of L.things ?? []) {
+    if (t.kind === 'altar') put(t.p, 'altar');
+    else if (t.kind === 'shrine') put(t.p, 'totem');
+    else if (t.kind === 'well') put(t.p, 'well');
+    else if (t.kind === 'boat') put(t.p, 'boat');
+  }
   // Every mouth and way (the first mouth on the entrance level, else the way down to it) joined
   // to the whole of the level: a mouth on the map's edge may end short of the caves.
   if (first) {

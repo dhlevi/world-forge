@@ -55,9 +55,10 @@ export interface SiteRating {
 
 export interface CampData {
   id: string;
-  /** The fire's tile. */
+  /** The fire's tile, and its level (none: on the land; a level of the deep: in a cavern or tunnel). */
   x: number;
   y: number;
+  z?: number | null;
   made: number;
   site: SiteRating;
   /** The fire: lit (or banked, embers under ash), the hours of fuel in it, and whether it is tended. */
@@ -82,7 +83,28 @@ export interface CampData {
 
 const TREES = new Set(['tree_broadleaf', 'tree_conifer', 'tree_palm', 'tree_jungle', 'tree_dead', 'tree_mangrove', 'tree_birch', 'great_trunk', 'tree_trunk']);
 const BRUSH = new Set(['bush', 'scrub', 'ferns', 'reeds']);
+// (Below the land, the dry stalks of the giant mushrooms burn, and the mats of drift fungus.)
+const FUNGUS = new Set(['mushroom_giant']);
 const WAYS = new Set(['road', 'track', 'path', 'street']);
+
+/** The levels of the deep (docs/design/underworld.md): its caverns and tunnels, not a cellar or a crypt. */
+export const DEEP_BELOW = -60;
+/** Whether the wanderer is in the deep (its caverns and tunnels). */
+export const inTheDeep = (g: Game): boolean => g.z !== null && g.z <= DEEP_BELOW;
+/** The natural floors of the deep, where a fire may be made, a snare set, sticks of fungus gathered. */
+const DEEP_GROUND = new Set(['cave_floor', 'mycelium', 'sand', 'gravel', 'mud', 'dry_earth', 'ash', 'scree']);
+
+/**
+ * Open ground for fieldcraft (a fire, a camp, a snare, gathering): out of doors on the land, off the
+ * floors of buildings; or the natural floor of a cavern or tunnel of the deep, outside its cities
+ * (from 4 December 2026: living off the deep).
+ */
+export function openGround(g: Game, x: number, y: number): boolean {
+  const gd = GROUND_TILES[g.map.groundAt(x, y, g.z)];
+  if (!gd) return false;
+  if (g.z === null) return !gd.name.startsWith('floor_');
+  return inTheDeep(g) && DEEP_GROUND.has(gd.name);
+}
 
 const objName = (g: Game, x: number, y: number) => OBJECT_TILES[g.map.object(x, y)]?.name ?? 'none';
 const groundOf = (g: Game, x: number, y: number) => GROUND_TILES[g.map.ground(x, y)];
@@ -92,6 +114,8 @@ const groundOf = (g: Game, x: number, y: number) => GROUND_TILES[g.map.ground(x,
  * made inside one (sleeping rough on the ground is still allowed); a village is no bar.
  */
 export function townAt(g: Game, x: number, y: number): { name: string; tier: string } | null {
+  // In the deep: a city of the deep about the wanderer (at its level: game/game.ts).
+  if (inTheDeep(g)) return g.hud.town ?? null;
   const mx = (x + 0.5) * TILE_M, my = -(y + 0.5) * TILE_M;
   for (const s of g.sites) if ((s.tier === 'town' || s.tier === 'city') && Math.hypot(s.x - mx, s.y - my) < s.radiusM) return s;
   return null;
@@ -101,7 +125,7 @@ export function townAt(g: Game, x: number, y: number): { name: string; tier: str
 export function campable(g: Game, x: number, y: number): boolean {
   if (!g.map.loaded(x, y) || !g.map.passable(x, y) || townAt(g, x, y)) return false;
   const gr = groundOf(g, x, y);
-  if (!gr || gr.water || gr.name.startsWith('floor_') || WAYS.has(gr.name)) return false;
+  if (!gr || gr.water || !openGround(g, x, y) || WAYS.has(gr.name)) return false;
   const o = objName(g, x, y);
   return o === 'none' || o === 'tall_grass' || o === 'flowers' || o === 'stones' || o === 'fire_out';
 }
@@ -139,7 +163,7 @@ export function rateSite(g: Game, x: number, y: number): SiteRating {
     const o = objName(g, tx, ty);
     const d2 = dx * dx + dy * dy;
     if (d2 <= 9 && (dx || dy) && (!OBJECT_TILES[g.map.object(tx, ty)].pass || TREES.has(o) || groundOf(g, tx, ty)?.opaque)) block++;
-    if (TREES.has(o)) wood += o === 'tree_dead' ? 2 : 1;
+    if (TREES.has(o) || FUNGUS.has(o)) wood += o === 'tree_dead' ? 2 : 1;
     else if (BRUSH.has(o)) wood += 0.3;
     if (d2 <= 64 && WAYS.has(groundOf(g, tx, ty)?.name ?? '')) way = true;
   }
@@ -203,11 +227,15 @@ export function findSites(g: Game, x: number, y: number, radius: number, here = 
 
 export class Camps {
   list: CampData[] = [];
+  /** The level the wanderer is at (set by the game): a camp is at the level it was made on. */
+  zNow: () => number | null = () => null;
 
   /** The camp the wanderer is at (within CAMP_R of its fire; the nearest, where two are close), if any. */
   at(x: number, y: number): CampData | undefined {
     let best: CampData | undefined, bd = Infinity;
+    const z = this.zNow();
     for (const c of this.list) {
+      if ((c.z ?? null) !== z) continue;
       const d = Math.max(Math.abs(c.x - x), Math.abs(c.y - y));
       if (d <= CAMP_R && d < bd) {
         bd = d;
@@ -237,7 +265,7 @@ export class Camps {
       return p;
     };
     const bedAt = pick(2), woodAt = pick(1);
-    const c: CampData = { id: `c${g.time.toString(36)}${this.list.length}`, x, y, made: g.time, site, fire: { lit: false, fuelH: 0, tend: false }, wood: 0, woodAt, bedAt, placed: [] };
+    const c: CampData = { id: `c${g.time.toString(36)}${this.list.length}`, x, y, ...(g.z !== null ? { z: g.z } : {}), made: g.time, site, fire: { lit: false, fuelH: 0, tend: false }, wood: 0, woodAt, bedAt, placed: [] };
     this.place(g, c, x, y, 'fire_out');
     this.list.push(c);
     return c;
@@ -247,22 +275,22 @@ export class Camps {
   place(g: Game, c: CampData, x: number, y: number, name: string): void {
     const id = objectId(name);
     if (id === undefined) return;
-    if (!c.placed.some(([a, b]) => a === x && b === y)) c.placed.push([x, y, g.map.object(x, y)]);
-    g.map.setObject(x, y, id);
+    if (!c.placed.some(([a, b]) => a === x && b === y)) c.placed.push([x, y, g.map.objectAt(x, y, c.z ?? null)]);
+    g.map.setObjectAt(x, y, c.z ?? null, id);
   }
 
   /** Puts back what a camp laid over a tile. */
   unplace(g: Game, c: CampData, x: number, y: number): void {
     const i = c.placed.findIndex(([a, b]) => a === x && b === y);
     if (i < 0) return;
-    g.map.setObject(x, y, c.placed[i][2]);
+    g.map.setObjectAt(x, y, c.z ?? null, c.placed[i][2]);
     c.placed.splice(i, 1);
   }
 
   /** Strikes a camp: everything taken up but the ashes of the fire. */
   strike(g: Game, c: CampData): void {
-    for (const [x, y, was] of c.placed) if (x !== c.x || y !== c.y) g.map.setObject(x, y, was);
-    g.map.setObject(c.x, c.y, objectId('fire_out')!);
+    for (const [x, y, was] of c.placed) if (x !== c.x || y !== c.y) g.map.setObjectAt(x, y, c.z ?? null, was);
+    g.map.setObjectAt(c.x, c.y, c.z ?? null, objectId('fire_out')!);
     this.list = this.list.filter((x) => x !== c);
   }
 

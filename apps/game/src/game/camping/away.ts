@@ -8,7 +8,7 @@
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { defOf, itemName } from '../../actors/items/item';
-import { CAMP_FADES_S, CAMP_R, type CampData } from '../camp';
+import { CAMP_FADES_S, CAMP_R, inTheDeep, type CampData } from '../camp';
 import type { PlaySession } from '../session';
 
 /** A camp's chance an hour, while the wanderer is away, of losing food to animals, and goods to passers. */
@@ -41,7 +41,7 @@ export class CampsAway {
    * told); the rest reckon their hours away, and those left a month fall into ruin.
    */
   run(): void {
-    const g = this.g, here = this.s.state.mode === 'local' && g.z === null ? g.camps.at(g.px, g.py) : undefined;
+    const g = this.g, here = this.s.state.mode === 'local' && (g.z === null || inTheDeep(g)) ? g.camps.at(g.px, g.py) : undefined;
     for (const c of [...g.camps.list]) {
       c.visited ??= c.made;
       c.reckoned ??= c.made;
@@ -111,7 +111,8 @@ export class CampsAway {
   /** The wanderer's camps, for the travel map. */
   sites(): CampSite[] {
     const g = this.g;
-    return g.camps.list.map((c) => {
+    // (The camps of the deep are not on the land's travel map.)
+    return g.camps.list.filter((c) => (c.z ?? null) === null).map((c) => {
       const [lon, lat] = this.s.travel.frame.toLL([(c.x + 0.5) * TILE_M, -(c.y + 0.5) * TILE_M]);
       return { id: `camp:${c.id}`, x: c.x, y: c.y, lon, lat, fire: g.camps.fireWord(c), shelter: c.shelter ? c.shelter.kind.replace('_', '-') : null, days: Math.floor((g.time - (c.visited ?? c.made)) / 86400) };
     });

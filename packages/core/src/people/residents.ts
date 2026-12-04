@@ -122,6 +122,11 @@ const TRADES: Record<string, string[]> = {
   prison: ['turnkey', 'guard', 'cook'],
   order: ['brother of the order', 'servant'],
   shrine: ['hermit', 'pilgrim guide'],
+  // The keepers of the ways down (U8): a watch of the realm below, and a trade post.
+  deepgate: ['guard', 'guard', 'sentry', 'gatekeeper', 'cook'],
+  deeppost: ['trader from below', 'trader from below', 'porter', 'carter', 'guard', 'ropemaker', 'cook'],
+  // A hamlet of the deep (U9).
+  deephamlet: ['mushroom farmer', 'mushroom farmer', 'spore-tender', 'cave fisher', 'miner', 'lizard-herd', 'gatherer', 'carver'],
 };
 const SPOUSE_TRADES = ['spinner', 'weaver', 'brewer', 'seamstress', 'washerwoman', 'baker', 'midwife', 'dairymaid', 'laundress', 'gardener', 'hawker'];
 

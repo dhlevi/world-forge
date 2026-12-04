@@ -23,7 +23,7 @@ import { Needs } from '../actors/needs';
 import { Traits } from '../actors/components';
 import { defOf, itemName, makeItem, type Item } from '../actors/items/item';
 import { findPath } from '../world/paths';
-import { CAMP_R, campable, rateSite, townAt, type CampData } from './camp';
+import { CAMP_R, campable, inTheDeep, openGround, rateSite, townAt, type CampData } from './camp';
 import { bankFire, feedFire, lightFire, rakeFire } from './camping/fire';
 import { stackFirewood } from './camping/pitch';
 import type { CampCtx } from './camping/context';
@@ -129,11 +129,12 @@ export class Fieldcraft {
     const d = this.dist(x, y);
     const gd = GROUND_TILES[g.map.groundAt(x, y, g.z)];
     const on = this.objName(x, y);
-    const outdoors = g.z === null && !!gd && !gd.name.startsWith('floor_');
+    // Out of doors on the land, or on the natural floor of the deep (game/camp.ts, openGround).
+    const outdoors = !!gd && openGround(g, x, y);
     const seen = g.isVisible(x, y);
     if (d > 0 && g.map.passable(x, y)) out.push({ id: 'walk', label: 'Walk here' });
     // Fire: a camp's fire there, or a new one.
-    const camp = g.z === null ? g.camps.at(x, y) : undefined;
+    const camp = g.z === null || inTheDeep(g) ? g.camps.at(x, y) : undefined;
     if (camp && camp.x === x && camp.y === y) {
       if (camp.fire.banked) out.push({ id: 'rake', label: 'Rake up the banked fire' });
       else if (camp.fire.lit) {
@@ -492,11 +493,12 @@ export class Fieldcraft {
   /** Why a new fire cannot be made at a tile, or null. */
   whyNoNewFire(x: number, y: number): string | null {
     const g = this.g;
-    if (g.z !== null) return 'Fires are for making out of doors, on the ground.';
+    if (g.z !== null && !inTheDeep(g)) return 'Fires are for making out of doors, on the ground.';
+    if (!openGround(g, x, y)) return 'A fire needs open ground: bare rock or earth, not a floor.';
     const town = townAt(g, x, y);
     if (town) return `No fires are made in the streets of ${town.name}: go beyond its walls.`;
     if (!campable(g, x, y)) return 'There is no room for a fire there: it needs open, dry ground off the road.';
-    if (g.camps.list.some((c) => Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) <= CAMP_R)) return 'You have a fire-place close by already.';
+    if (g.camps.list.some((c) => (c.z ?? null) === g.z && Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) <= CAMP_R)) return 'You have a fire-place close by already.';
     const kit = this.whyNoFireKit();
     if (kit) return kit;
     if (!this.fuelCarried() && rateSite(g, x, y).wood < 0.05) return 'There is nothing here to burn, and you carry no wood.';

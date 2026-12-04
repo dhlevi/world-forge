@@ -84,3 +84,61 @@ function band(w: GeneratedWorld, l: PlacedLevel, hall: PlacedRoom, place: string
   }
   return out;
 }
+
+/**
+ * The people of a sunless sea's landing (docs/design/underworld.md, U5): where a people of its
+ * shores runs a ferry, its ferryman and a hand by the landing; where they hire out boats, two or
+ * three boatmen by their boats. They sleep there and work there, the same people each time; in
+ * talk they take the wanderer across (game/conversation.ts).
+ */
+export function seaFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number): PlacedPerson[] {
+  const u = w.raster.underworld;
+  if (!u) return [];
+  const out: PlacedPerson[] = [];
+  const seen = new Set<string>();
+  const r0 = Math.ceil(radius / CHUNK) + 1;
+  for (let dy = -r0; dy <= r0; dy++) for (let dx = -r0; dx <= r0; dx++) {
+    for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) {
+      const m = /^deep(\d+)$/.exec(p.id);
+      if (!m || seen.has(p.id)) continue;
+      seen.add(p.id);
+      const node = u.nodes[Number(m[1])], sea = node?.sea;
+      if (node?.kind !== 'sea' || !sea || sea.people === undefined || (!sea.ferry && !sea.hire)) continue;
+      for (const l of p.levels) {
+        const landing = (l.rooms ?? []).find((q) => q.name === 'The landing');
+        if (landing) out.push(...boatFolk(w, l, landing, p.id, sea.people, !!sea.ferry, !!sea.hire));
+      }
+    }
+  }
+  return out.filter((q) => q.at && Math.max(Math.abs(q.at.x - x), Math.abs(q.at.y - y)) <= radius + 16);
+}
+
+/** A landing's ferryman and hand, and its boatmen. */
+function boatFolk(w: GeneratedWorld, l: PlacedLevel, landing: PlacedRoom, place: string, ci: number, ferry: boolean, hire: boolean): PlacedPerson[] {
+  const seed = w.raster.seed, r = mulberry32(hashString(`${seed}#landing#${place}`));
+  const tiles: Spot[] = [];
+  // (The landing may lie at the cavern's edge: about the nearest point of the cavern to it.)
+  const cx = Math.max(l.x0, Math.min(l.x0 + l.w - 1, landing.x + landing.w / 2)), cy = Math.max(l.y0, Math.min(l.y0 + l.h - 1, landing.y + landing.h / 2));
+  for (let yy = Math.floor(cy) - 20; yy <= cy + 20; yy++) for (let xx = Math.floor(cx) - 20; xx <= cx + 20; xx++) if (openAt(l, xx, yy)) tiles.push({ x: xx, y: yy, z: l.z });
+  if (!tiles.length) return [];
+  tiles.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy) || a.x - b.x || a.y - b.y);
+  const trades = [...(ferry ? ['ferryman', 'ferry hand'] : []), ...(hire ? Array.from({ length: 2 + Math.floor(r() * 2) }, () => 'boatman') : [])];
+  const out: PlacedPerson[] = [];
+  trades.forEach((trade, i) => {
+    const at = tiles[Math.min(tiles.length - 1, i * 2)];
+    const female = r() < 0.3, nm = personName(ci, female, r), age = 18 + Math.floor(r() * 45);
+    const id = `landing:${place}#${i}`;
+    const plan: PlanStop[] = [
+      { from: 0, to: 6, act: 'sleep', place: 'bed', at },
+      { from: 6, to: 24, act: 'work', place: 'out', at },
+    ];
+    out.push({
+      id, name: nm.full, given: nm.given, female, age, culture: ci, people: CULTURES[ci]?.people ?? 'deep folk',
+      trade: female && trade === 'ferryman' ? 'ferrywoman' : female && trade === 'boatman' ? 'boatwoman' : trade, role: i === 0 ? 'head' : 'member',
+      traits: [], means: 'poor', household: ferry && i < 2 ? 'the ferry' : 'the boatmen of the landing', homeId: `landing:${place}`,
+      homeName: 'the landing on the sunless sea', ties: [], template: 'labour', day: 0, plan, home: at, at, facing: 's',
+      look: lookFor(seed, ci, { female, age }, 'rough', r),
+    });
+  });
+  return out;
+}

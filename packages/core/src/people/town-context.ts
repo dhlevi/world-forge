@@ -1,4 +1,5 @@
-import { deepTowns } from '../towns/deep-towns';
+import { keepOf } from '../gen/deep-keeps';
+import { deepSettlements } from '../towns/deep-towns';
 import type { Settlement } from '../gen/settlements';
 import { chainOf } from '../gen/politics';
 import { realmDetails } from '../lore/realm';
@@ -51,11 +52,14 @@ export function townContext(
   if (hit) return hit;
   // A city of the deep (towns/deep-towns.ts) is not among the land's settlements; its people are
   // its own, under no realm of the land.
-  const s: Settlement | undefined = w.settlements.find((q) => q.id === sid) ?? (sid.startsWith('deeptown') && w.raster.underworld ? deepTowns(w.raster.underworld).find((q) => q.id === sid) : undefined);
-  const deep = !!s?.deep;
+  const s: Settlement | undefined = w.settlements.find((q) => q.id === sid) ?? ((sid.startsWith('deeptown') || /^deeph\d+s\d+$/.test(sid)) && w.raster.underworld ? deepSettlements(w.raster.underworld).find((q) => q.id === sid) : undefined);
+  // A keeper of a way down (gen/deep-keeps.ts, U8): a watch or war camp is of the realm below, its
+  // folk only; a trade post is of the land, with the traders from below among them.
+  const keep = /^deepk\d+$/.test(sid) && w.raster.underworld ? keepOf(w.raster.underworld, w.settlements, Number(sid.slice(5))) : undefined;
+  const deep = !!s?.deep || (!!keep && keep.kind !== 'post');
   const lon = s?.lon ?? village?.lon ?? 0, lat = s?.lat ?? village?.lat ?? 0;
   const c = cellOf(w.raster.W, w.raster.H, lon, lat);
-  const own = s?.culture ?? w.raster.culture[c];
+  const own = s?.culture ?? (keep && keep.kind !== 'post' ? keep.culture : w.raster.culture[c]);
   const P = w.politics;
   const chain = deep ? [] : chainOf(P.units, P.baronyOf[cellOf(P.W, P.H, lon, lat)]);
   const top = chain.find((u) => u.parent < 0) ?? chain[chain.length - 1];
@@ -67,6 +71,7 @@ export function townContext(
   const near = deep ? [] : nearPeoples(w, lon, lat, tier === 'city' ? 2.2 : tier === 'town' ? 1.4 : 0.8, own);
   // The rulers' own people live in their towns too.
   if (top && top.culture !== own && !near.includes(top.culture)) near.unshift(top.culture);
+  if (keep?.kind === 'post') near.unshift(keep.culture);
   const atWar = !!(lore && top && lore.L.wars.some((x) => x.end === undefined && (x.attackers.includes(top.id) || x.defenders.includes(top.id))));
   let economy: TownCtx['economy'];
   if (lore && top) {
@@ -79,7 +84,7 @@ export function townContext(
   }
   const ctx: TownCtx = {
     seed: w.raster.seed, id: sid, name: s?.name ?? village?.name ?? '', tier, kind: s?.kind ?? village?.kind, population, coastal, river: s?.river ?? false,
-    walls: s?.walls ?? false, culture: own, minorities: townMix(tier, population, coastal, own, near), theme: th?.themes.get(sid)?.theme, holy: !!th?.holy.get(sid),
+    walls: s?.walls ?? false, culture: own, minorities: keep?.kind === 'post' ? [{ culture: keep.culture, share: 0.45 }] : townMix(tier, population, coastal, own, near), theme: th?.themes.get(sid)?.theme, holy: !!th?.holy.get(sid),
     atWar, gov: top?.gov ?? 'none', capital: chain.some((u) => u.seat === sid && u.level >= 2), koppen: w.raster.koppen[c],
     roads: s ? w.roads.features.filter((f) => f.properties.a === sid || f.properties.b === sid).length : 0,
     university: s?.university, prison: !!s?.prison, delve: s?.delve, economy,

@@ -297,3 +297,10 @@ travel map with the state of its fire, those unvisited a month falling into ruin
 - *Not yet:* roofs cannot be stood on.
 
 *Proposed numbers in each stage, to tune in play.*
+
+### Below the land (4 December 2026)
+
+Fieldcraft in the deep (docs/design/underworld.md, Fleshing out the deep): on the natural floor of
+its caverns and tunnels, outside its cities, a fire and a camp (at the level it was made on), sticks
+gathered among the giant mushrooms, foraging for caps and roots the year round, snares for the
+small beasts of the deep, and fishing its waters for fish of their own (never frozen).

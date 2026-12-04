@@ -10,10 +10,16 @@ import { STEP_M } from '@worldforge/core/local/travel';
 type LL = [number, number];
 
 /** What kind of place an entry of the list is, in the order they are listed. */
-export type GoKind = 'quest' | 'camp' | 'trap' | 'game' | 'settlement' | 'pass' | 'grove' | 'lair';
-const ORDER: GoKind[] = ['quest', 'camp', 'trap', 'game', 'settlement', 'pass', 'grove', 'lair'];
+export type GoKind = 'quest' | 'camp' | 'trap' | 'game' | 'settlement' | 'pass' | 'grove' | 'lair' | 'way';
+const ORDER: GoKind[] = ['quest', 'camp', 'trap', 'game', 'settlement', 'pass', 'grove', 'lair', 'way'];
 /** The kinds in words, for the list. */
-export const GO_KIND_WORDS: Record<GoKind, string> = { quest: 'For your work', camp: 'Your camps', trap: 'Your traps', game: 'Signs of game', settlement: 'Settlements', pass: 'Passes', grove: 'Groves', lair: 'Places of ill repute' };
+export const GO_KIND_WORDS: Record<GoKind, string> = { quest: 'For your work', camp: 'Your camps', trap: 'Your traps', game: 'Signs of game', settlement: 'Settlements', pass: 'Passes', grove: 'Groves', lair: 'Places of ill repute', way: 'Ways down into the deep' };
+
+/** What a keeper of a way down is (U8: core gen/deep-keeps.ts), by its site id and village kind; else undefined. */
+export function keepNote(id: string, kind?: string): string | undefined {
+  if (!/^deepk\d+$/.test(id)) return undefined;
+  return kind === 'deeppost' ? 'a trade post at a way down' : kind === 'camp' ? 'a war camp at a way down' : 'a watch over a way down';
+}
 
 /** A place that can be gone to, as the sources give it. */
 export interface GoMark {
@@ -28,6 +34,8 @@ export interface GoMark {
   site?: { id: string; name: string; tier: string; lon: number; lat: number };
   /** A sign on the map (a camp, traps, game), opened as clicking it would. */
   sign?: string;
+  /** Known without being seen (a way down heard of, or known from the life led). */
+  known?: boolean;
 }
 
 /** An entry of the list: the place, and how far and which way it is from the party. */
@@ -54,10 +62,10 @@ export function goList(party: LL, marks: GoMark[], known: (lon: number, lat: num
     const key = `${m.kind}:${m.id}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    if (m.kind !== 'quest' && m.kind !== 'camp' && m.kind !== 'trap' && !known(m.lon, m.lat)) continue;
+    if (m.kind !== 'quest' && m.kind !== 'camp' && m.kind !== 'trap' && !m.known && !known(m.lon, m.lat)) continue;
     if (f && !`${m.name} ${m.note ?? ''}`.toLowerCase().includes(f)) continue;
     const km = metres(here, m) / 1000;
-    if (km < 0.15 && (m.kind === 'settlement' || m.kind === 'lair' || m.kind === 'grove' || m.kind === 'pass')) continue;
+    if (km < 0.15 && (m.kind === 'settlement' || m.kind === 'lair' || m.kind === 'grove' || m.kind === 'pass' || m.kind === 'way')) continue;
     out.push({ ...m, km, dir: km < 0.05 ? 'here' : dirTo(here, m) });
   }
   out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.km - b.km);

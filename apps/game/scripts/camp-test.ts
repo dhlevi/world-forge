@@ -14,6 +14,10 @@ import '../src/actors/cast';
 import { makeItem } from '../src/actors/items/item';
 import { readSave } from '../src/game/save';
 import { campable } from '../src/game/camp';
+import { forage } from '../src/game/camping/food';
+import { Inventory } from '../src/actors/items/inventory';
+import { GROUND_TILES } from '@worldforge/core/local/tiles';
+import { objectId } from '@worldforge/core/local/tiles';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { ChunkData, LocalSite, StartSite } from '../src/worker/protocol';
 
@@ -141,6 +145,57 @@ console.log('\na month away');
   s.game.time += 31 * 86400;
   s.advance(1);
   ok(!s.game.camps.list.includes(c) && !s.campsAway.sites().some((t) => t.id === `camp:${c.id}`) && objAt(s, c.x, c.y) === 'fire_out', 'a camp left a month falls into ruin: gone from the map, a cold ring of stones');
+  s.dispose();
+}
+
+console.log('\nliving off the deep (from 4 December 2026)');
+{
+  // A cavern of the deep under the grass: its floor at level -120, giant mushrooms about, a lake to the east.
+  const Z = -120;
+  const s = await play();
+  const N = CHUNK * CHUNK, [cx0, cy0] = [Math.floor(X / CHUNK), Math.floor(Y / CHUNK)];
+  for (let cy = cy0 - 3; cy <= cy0 + 3; cy++) for (let cx = cx0 - 3; cx <= cx0 + 3; cx++) {
+    const ground = new Uint8Array(N).fill(G('cave_floor')), object = new Uint8Array(N);
+    for (let k = 0; k < N; k++) {
+      const x = cx * CHUNK + (k % CHUNK), y = cy * CHUNK + Math.floor(k / CHUNK);
+      if (x >= X + 8 && x <= X + 30 && Math.abs(y - Y) <= 10) ground[k] = G(x >= X + 14 ? 'water_deep' : 'water_shallow');
+      else if (x < X - 2 && (x * 7 + y * 3) % 5 === 0) object[k] = objectId('mushroom_giant')!;
+    }
+    s.map.add({ cx, cy, ground: new Uint8Array(N).fill(G('grass')), object: new Uint8Array(N), area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(30), sites: [], roofs: [], layers: [{ z: Z, ground, object, area: new Uint16Array(N) }], ms: 0 } as ChunkData);
+  }
+  s.game.setFloor(Z);
+  const g = s.game, inv = s.player!.need(Inventory);
+  inv.d.items = inv.d.items.filter((i) => !['firewood', 'stick'].includes(i.def));
+  if (!inv.d.items.some((i) => i.def === 'flint')) inv.d.items.push(makeItem('flint'));
+  ok(GROUND_TILES[s.map.groundAt(X, Y, Z)]?.name === 'cave_floor' && g.z === Z, 'the wanderer stands on the floor of a cavern of the deep');
+  const fireWhy = s.field.whyNoNewFire(X - 3, Y);
+  ok(fireWhy === null && campable(g, X - 3, Y), `a fire may be made on the cavern floor, of the giant mushrooms' dry stalks (${fireWhy ?? 'yes'})`);
+  await s.field.act('fire', X - 3, Y);
+  const camp = g.camps.at(X - 3, Y);
+  ok(!!camp && camp.z === Z && camp.fire.lit && OBJECT_TILES[s.map.objectAt(X - 3, Y, Z)].name === 'campfire' && OBJECT_TILES[s.map.objectAt(X - 3, Y, null)].name !== 'campfire', `lit, the camp is in the cavern, not on the grass above: ${last(s)}`);
+  g.setFloor(null);
+  ok(!g.camps.at(X - 3, Y), 'on the land above, it is not there');
+  g.setFloor(Z);
+  const ctx = (s.field as unknown as { ctx(): Parameters<typeof forage>[0] }).ctx();
+  const r = forage(ctx, camp!);
+  ok(/fungus/.test(r.text) || /nothing you would dare/.test(r.text), `foraging in the deep: ${r.text}`);
+  const before = inv.d.items.filter((i) => i.def === 'stick').reduce((t, i) => t + i.qty, 0);
+  g.px = X - 4;
+  await s.gather();
+  ok(inv.d.items.filter((i) => i.def === 'stick').reduce((t, i) => t + i.qty, 0) > before || /among the giant mushrooms|gather/.test(last(s)), `gathering among the giant mushrooms: ${last(s)}`);
+  g.px = X;
+  inv.d.items.push(makeItem('fishing_rod'));
+  const fish = s.fishing.actions(X + 9, Y).map((a) => a.id);
+  const list = (s.fishing as unknown as { odds(w: unknown, gear: string, bait: string): { list: { id: string }[] } }).odds((s.fishing as unknown as { water(x: number, y: number): unknown }).water(X + 9, Y), 'rod', 'worm').list.map((f) => f.id);
+  ok(fish.includes('fishhour') && list.length > 0 && list.every((f) => ['cavefish', 'pale_eel', 'cave_crayfish', 'ghost_pike'].includes(f)), `the lake of the deep can be fished, for its own fish (${list.join(', ')})`);
+  ok(s.field.actions(X - 1, Y + 2).some((a) => a.id === 'snare'), 'and snares set on the cavern floor');
+  // The goods of the deep: a glowcap lamp lit and held.
+  for (const it of inv.d.items.filter((i) => ['torch', 'lantern', 'candle'].includes(i.def))) inv.drop(it.uid);
+  inv.d.items.push(makeItem('glowcap_lamp'));
+  s.toggleLight();
+  ok(s.heldLight()?.def === 'glowcap_lamp' && /glowcap lamp/.test(last(s)), `a glowcap lamp of the deep gives light: ${last(s)}`);
+  const { ITEM } = await import('../src/actors/items/defs');
+  ok(['mushroom_bread', 'dried_caps', 'glowcap_lamp', 'silk_cloak'].every((id) => ITEM.get(id)?.sold?.some((t) => t.startsWith('deep:'))) && !ITEM.get('bread')!.sold!.some((t) => t.startsWith('deep:')), 'the deep has goods of its own, sold in its cities, and the land\'s bread is not sold there');
   s.dispose();
 }
 
