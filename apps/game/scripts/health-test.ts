@@ -133,6 +133,9 @@ console.log('\npain and capacities');
   ok(h.isLost('hand.r') && h.isLost('f3.r'), 'a lost hand takes its fingers with it');
   ok(h.capacities().manipulation < 0.7, `one hand left (manipulation ${h.capacities().manipulation.toFixed(2)})`);
   ok(h.hurt({ kind: 'cut', sev: 3, part: 'f2.r', cause: 'x', now: 0 })[0]?.part !== 'f2.r', 'a lost finger cannot be hurt again; the blow falls above it');
+  // What shows of it, for the sheet and for those who meet the wanderer (from play, 4 December 2026).
+  const shown = h.shows();
+  ok(shown.some((l) => /^Missing the right hand$/i.test(l)) && !shown.some((l) => /thumb|finger/i.test(l)), `the lost hand shows, not each finger (${shown.join('; ')})`);
 }
 {
   const { h } = person();
@@ -356,6 +359,7 @@ console.log('\npeg legs and hooks (backlog C8)');
   p2.h.hurt({ kind: 'cut', sev: 60, part: 'leg.r', cause: 'a cannonball', now: 0 });
   for (const w of p2.h.d.wounds) if (w.part === 'leg.r') w.sev = 0.1;
   const legless = p2.h.capacities().moving;
+  ok(p2.h.shows().some((l) => /leg/i.test(l)), `the lost leg shows (${p2.h.shows().join('; ')})`);
   const peg2 = makeItem('peg_leg');
   p2.inv.d.items.push(peg2);
   strapOn(p2.a, p2.inv, peg2);
@@ -379,6 +383,18 @@ console.log('\npeg legs and hooks (backlog C8)');
   let made = null;
   for (let i = 0; i < 4 && !made; i++) made = carvePeg(p4.a, p4.inv, i * 3600).item;
   ok(!!made && made.def === 'peg_leg', 'a peg leg can be carved from firewood');
+}
+
+// Crawling (from play, 4 December 2026): with no legs to stand on, one crawls, and very slowly.
+{
+  const { h } = person(9);
+  h.hurt({ kind: 'cut', sev: 60, part: 'leg.r', cause: 'an axe', now: 0 });
+  h.hurt({ kind: 'cut', sev: 60, part: 'leg.l', cause: 'an axe', now: 0 });
+  for (const w of h.d.wounds) w.sev = Math.min(w.sev, 0.1);
+  ok(h.crawling() && h.slow() >= 20, `both legs gone: crawling, each step many times as slow (moving ${h.capacities().moving.toFixed(2)}, ×${h.slow()})`);
+  ok(h.shows().some((l) => /crawling/i.test(l)), `and it shows (${h.shows().join('; ')})`);
+  const { h: well } = person(10);
+  ok(!well.crawling() && well.shows().length === 0, 'one unhurt crawls not, and nothing shows');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall health tests passed');

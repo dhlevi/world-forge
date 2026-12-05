@@ -92,6 +92,7 @@ the seven proposed additions (Craft split from Trades), and Underworld in two br
 | Healing | Herb gatherer, Midwife, Barber-surgeon, Physician | Herbalism, Medicine, Alchemy |
 | Farming | Farmhand, Tenant, Freeholder, Reeve | Agriculture, Animal handling, Athletics |
 | Magic | Apprentice, Journeyman, Adept, Magister | Spellcraft by school, Alchemy, Artificing, literacy |
+| Adventuring (built 4 December 2026) | Hireling, Sellsword, Delver, Captain of a company | Blades, Dodge, Athletics, Shield, Archery, Climbing, Survival, Nature lore |
 
 Notes:
 
@@ -101,6 +102,26 @@ Notes:
   from, or reach, a city with a college or a master's tower ([magic.md](magic.md#who-can-cast)).
 - **Peasant and Labourer** in Civil overlap with Farming. **Proposed:** Civil keeps them as the
   start of a road to clerkship and court; Farming is the road to working and holding land.
+
+**As built (4 December 2026, from play): careers that fight, the adventurer, and trades of the deep.**
+
+- **Drill.** A track may teach its skills faster than its terms alone would (`TrackDef.drill`,
+  `actors/data/occupations.ts`): soldiering at one and a half times, adventuring at 1.4, the outlaw
+  life at 1.2. Soldiers and adventurers so begin much better at arms than tradesfolk.
+- **Armour.** Soldiers begin with a padded coat and a coif (bracers and mail as veterans); outlaws
+  with a leather jerkin.
+- **Adventuring** is a new track: Hireling, Sellsword, Delver, Captain of a company. It builds the
+  blades, Dodge, Athletics, Shield, Archery, Climbing, Survival and Nature lore, and later
+  Lockpicking and Leadership. Its gear is a leather jerkin or mail, a coif, a sword and a shield,
+  torches or a lantern, rope, a grappling hook, bandages and a pack. Its lands are the region about
+  home: an adventurer knows the land farther from home (14 km, and 4 km more for each rank), the
+  roads to more of the towns about, and the places of note (lairs, ruins and the like) about them
+  (`creation/resolve.ts`, `startingKnowledge`). The clergy cannot take it up.
+- **The deep folk's trades.** One born in a city of the deep follows that city's own version of
+  some tracks (`DEEP_TRACKS`; `trackFor` and `tracksFor`): farming is fungus farming (Spore-picker,
+  Fungus farmer, Grub rancher, Cavern holder); civil service begins as Drudge and Lamplighter; the
+  woodland is the wild deep; seafaring is the sunless seas; trades, soldiering and the outlaw life
+  keep their skills under ranks of the deep. They begin with mushroom bread and a glowcap lamp.
 
 **Proposed: how terms work.**
 

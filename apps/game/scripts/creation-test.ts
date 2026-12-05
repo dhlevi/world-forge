@@ -26,6 +26,7 @@ import { Health } from '../src/actors/health';
 import { PORTRAIT_PX, paintPortrait, portraitOf } from '../src/game/portrait';
 import { Inventory } from '../src/actors/items/inventory';
 import { FOLK } from '../src/actors/data/folk';
+import { tracksFor } from '../src/actors/data/occupations';
 import { itemName } from '../src/actors/items/item';
 import '../src/actors/cast';
 import type { StartSite } from '../src/worker/protocol';
@@ -118,6 +119,39 @@ for (const n of [0, 5, 17, 40, 90]) {
   // The same choices make the same person.
   const again = buildActor(resolve(quickStart(`seed${n}`, ci, home.id, world), world));
   check(sameBut(again.toJSON().components, a.toJSON().components), `${id.full}: the same seed makes the same character (item ids aside)`);
+}
+// Careers that fight and travel (from play, 4 December 2026): soldiers and adventurers begin armoured
+// and better at arms; an adventurer knows the roads and places of the region about home.
+{
+  const home = starts[Math.min(5, starts.length - 1)];
+  const ci = home.cultureIndex ?? cat.cultures[0].index;
+  const r = mulberry32(hashString(`career#names#${ci}`));
+  const names = { male: [] as ReturnType<typeof personName>[], female: [] as ReturnType<typeof personName>[] };
+  for (let i = 0; i < 24; i++) { names.male.push(personName(ci, false, r)); names.female.push(personName(ci, true, r)); }
+  const world = { catalogue: cat, starts, names };
+  const as = (track: string) => {
+    const ch = { ...quickStart('career', ci, home.id, world), female: false, terms: [{ track }, { track }] } as Parameters<typeof resolve>[0];
+    const res = resolve(ch, world);
+    const a = buildActor(res);
+    const S = a.need(Skills), inv = a.need(Inventory);
+    const martial = ['longblades', 'shortblades', 'axes', 'polearms', 'clubs', 'shield', 'dodge', 'archery', 'brawling'].reduce((t, k) => t + (S.level(k) ?? 0), 0);
+    return { res, martial, gear: inv.d.items.map((i) => itemName(i).toLowerCase()) };
+  };
+  const trade = as('trades'), soldier = as('military'), adv = as('adventuring');
+  console.log(`\nCareers: trades martial ${trade.martial.toFixed(0)}, military ${soldier.martial.toFixed(0)}, adventuring ${adv.martial.toFixed(0)}`);
+  console.log('  adventurer:', adv.gear.join(', '), '| knows home', adv.res.knowledge.homeRadiusM, 'm, roads', adv.res.knowledge.roads.length, ', places', adv.res.knowledge.places.length);
+  check(adv.res.terms.every((t) => t.track.id === 'adventuring' && !t.blocked), `an adventurer's terms are served (${adv.res.terms.map((t) => t.track.ranks[t.rank]).join(', ')})`);
+  check(soldier.martial > trade.martial * 1.3 && adv.martial > trade.martial * 1.3, 'soldiers and adventurers are better at arms than tradesfolk');
+  const has = (gear: string[], re: RegExp) => gear.some((g) => re.test(g));
+  check(has(soldier.gear, /coif|mail|padded|helm/) && has(adv.gear, /jerkin|mail/), 'and begin with armour');
+  check(has(adv.gear, /torch|lantern/) && has(adv.gear, /rope/), 'an adventurer carries torches and rope');
+  check(adv.res.knowledge.homeRadiusM > trade.res.knowledge.homeRadiusM && adv.res.knowledge.places.length >= trade.res.knowledge.places.length, 'and knows more of the region about home');
+}
+// The deep folk's own trades (from play, 4 December 2026): fungus farmers, grub ranchers, lamplighters.
+{
+  const deepRanks = tracksFor(true).flatMap((t) => t.ranks).join(', ');
+  check(/Fungus farmer/.test(deepRanks) && /Grub rancher/.test(deepRanks) && /Lamplighter/.test(deepRanks) && !/Ploughman|Plowman/.test(deepRanks), `the deep folk follow trades of the deep (${tracksFor(true).map((t) => t.name).join(', ')})`);
+  check(!tracksFor(false).flatMap((t) => t.ranks).includes('Grub rancher'), 'and the surface folk do not');
 }
 // Messaging: delayed delivery in order, direct and broadcast.
 const bus = new MessageDispatcher();

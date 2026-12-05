@@ -38,7 +38,7 @@ function build(site: DungeonSite): Dungeon {
     case 'tower': levels = tower(site, rnd, n); break;
     case 'mine': levels = stack(n, rnd, (k, anchors) => mineLevel(site, rnd, k, anchors), 'shaft'); break;
     case 'catacomb': levels = stack(n, rnd, (k, anchors) => catacombLevel(site, rnd, k, anchors), 'stairs'); break;
-    case 'sewer': levels = stack(n, rnd, (k, anchors) => k === 0 ? sewerLevel(site, rnd) : vaultLevel(site, rnd, k, anchors, 'Cistern level', Math.round(64 * Math.max(1, Math.min(3, site.scale ?? 1))), Math.round(48 * Math.max(1, Math.min(3, site.scale ?? 1)))), 'ladder'); break;
+    case 'sewer': levels = stack(n, rnd, (k, anchors) => k === 0 ? sewerLevel(site, rnd) : k >= 2 && site.tags.includes('warrens') ? warrenLevel(site, rnd, k, anchors) : vaultLevel(site, rnd, k, anchors, 'Cistern level', Math.round(64 * Math.max(1, Math.min(3, site.scale ?? 1))), Math.round(48 * Math.max(1, Math.min(3, site.scale ?? 1)))), 'ladder'); break;
     case 'ruin': levels = stack(n, rnd, (k, anchors) => k === 0 ? ruinLevel(site, rnd) : vaultLevel(site, rnd, k, anchors, 'Cellars', 40, 30), 'stairs'); break;
     case 'well': levels = stack(n, rnd, (k, anchors) => k === 0 ? wellLevel(site, rnd) : vaultLevel(site, rnd, k, anchors, 'Hidden vaults', 36, 28), 'stairs'); break;
     case 'delve': levels = delve(site, rnd); break;
@@ -349,6 +349,50 @@ function mineLevel(site: DungeonSite, rnd: Rng, k: number, anchors: [number, num
   }
   // The anchors' rooms keep their ways clear of water.
   for (const [x, y] of anchors) for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) if (at(L, i, j) === WATER) set(L, i, j, FLOOR);
+  return L;
+}
+
+/**
+ * A level of the warrens under a city's sewers (from play, 4 December 2026): natural caverns, blobs
+ * of open rock joined by crooked passages, where kobolds and goblins den. Its chambers are a den, a
+ * nest, a midden or (on the lowest) the chief's hall; the key's notes name who lives in them (key.ts).
+ */
+function warrenLevel(site: DungeonSite, rnd: Rng, k: number, anchors: [number, number][]): DLevel {
+  // As big as the cisterns above, so that the ways down from them land within it.
+  const sc = Math.max(1, Math.min(3, site.scale ?? 1));
+  const W = Math.round(64 * sc), H = Math.round(48 * sc);
+  const L = newLevel(k === 2 ? 'The warrens' : `The warrens, level ${k - 1}`, W, H);
+  L.natural = true;
+  const start: [number, number] = anchors[0] ?? [Math.floor(W / 2), Math.floor(H / 2)];
+  const n = Math.round((7 + Math.floor(rnd() * 3)) * Math.min(2, sc));
+  const centres: [number, number][] = [start];
+  for (let t = 0; t < n * 12 && centres.length < n + 1; t++) {
+    const c: [number, number] = [4 + Math.floor(rnd() * (W - 8)), 4 + Math.floor(rnd() * (H - 8))];
+    if (centres.every(([x, y]) => DMath.hypot2(x - c[0], y - c[1]) > 9)) centres.push(c);
+  }
+  // Each chamber joins the nearest already joined, and now and then one more, so the warren loops.
+  const joined = [centres[0]];
+  for (const c of centres.slice(1)) {
+    const near = joined.reduce((a, b) => (DMath.hypot2(b[0] - c[0], b[1] - c[1]) < DMath.hypot2(a[0] - c[0], a[1] - c[1]) ? b : a));
+    for (const [x, y] of wanderPath(near, c, rnd)) carveCircle(L, x + 0.5, y + 0.5, 0.9);
+    if (joined.length > 2 && rnd() < 0.3) for (const [x, y] of wanderPath(joined[Math.floor(rnd() * joined.length)], c, rnd)) set(L, x, y, at(L, x, y) || FLOOR);
+    joined.push(c);
+  }
+  centres.forEach(([x, y], q) => {
+    const r = q === 0 ? 2.6 : 2.2 + rnd() * 2;
+    carveCircle(L, x + 0.5, y + 0.5, r);
+    carveCircle(L, x + 0.5 + (rnd() - 0.5) * 3, y + 0.5 + (rnd() - 0.5) * 3, r * 0.75);
+    const box = { x: Math.max(0, Math.floor(x - r)), y: Math.max(0, Math.floor(y - r)), w: Math.ceil(2 * r), h: Math.ceil(2 * r) };
+    // The farthest chamber of the lowest level is the chief's.
+    const tag = q === 0 ? 'warren-way' : q === centres.length - 1 && k >= dungeonLevels(site) - 1 ? 'warren-chief' : pickW(rnd, [['den', 4], ['warren-nest', 2], ['warren-midden', 1.5], ['warren-pool', 0.8]] as [string, number][]);
+    if (tag === 'warren-pool') carveCircle(L, x + 0.5, y + 0.5, Math.max(1, r - 1.2), WATER);
+    else for (let p = 0; p < 3; p++) L.props.push({ kind: 'rubble', x: box.x + rnd() * box.w, y: box.y + rnd() * box.h });
+    const room = roomOf(box, 1, [tag]);
+    room.lx = x + 0.5;
+    room.ly = y + 0.5;
+    L.rooms.push(room);
+  });
+  for (const [x, y] of anchors) for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) if (at(L, i, j) !== FLOOR) set(L, i, j, FLOOR);
   return L;
 }
 

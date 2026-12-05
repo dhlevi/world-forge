@@ -16,5 +16,7 @@
  *      shaft's stair is never long, falling from a chasm of its own far from the upper deep; every
  *      cavern is reached from the land, by a way in or the tunnels; the keepers of the ways in (a
  *      watch, a trade post or a war camp of the realm below, laid as villages about their holes)
+ *   9  warrens under half of a city's deeper sewers: two levels of natural caverns below the
+ *      cisterns, where kobolds and goblins live
  */
-export const GENERATOR_VERSION = 8;
+export const GENERATOR_VERSION = 9;

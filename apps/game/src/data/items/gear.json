@@ -185,6 +185,33 @@
     ],
     "bread": [
       { "id": "bread", "qty": 2 }
+    ],
+    "leather jerkin": [
+      { "id": "leather_jerkin" }
+    ],
+    "coif": [
+      { "id": "coif" }
+    ],
+    "bracers": [
+      { "id": "bracers" }
+    ],
+    "torch": [
+      { "id": "torch", "qty": 2 }
+    ],
+    "lantern": [
+      { "id": "lantern" }
+    ],
+    "grappling hook": [
+      { "id": "grappling_hook" }
+    ],
+    "glowcap lamp": [
+      { "id": "glowcap_lamp" }
+    ],
+    "mushroom bread": [
+      { "id": "mushroom_bread", "qty": 2 }
+    ],
+    "dried caps": [
+      { "id": "dried_caps", "qty": 3 }
     ]
   }
 }

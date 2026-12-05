@@ -136,6 +136,20 @@ for (const kind of DUNGEON_KINDS) {
   const p = check(kind, () => planDungeon(site(kind, kind === 'sewer' ? { streets: [[[-60, 0], [60, 0]], [[0, -40], [0, 40]]], grates: [[30, 0]] } : {}), [100, 200], town, land));
   if (p && town) ok(Math.max(...p.levels.map((l) => l.z)) <= GROUND_LEVEL - 3, `${kind}: under a town, three levels down at least (clear of the cellars)`);
 }
+// A city sewer with warrens below its cisterns (from play, 4 December 2026): two levels of natural
+// rock, kobolds and goblins in their chambers, and a chief in the lowest.
+{
+  const p = check('a sewer with warrens', () => planDungeon(site('sewer', { id: 't-sewer-warrens', tags: ['large', '4 levels', 'warrens', 'pop:20000'], streets: [[[-60, 0], [60, 0]], [[0, -40], [0, 40]]], grates: [[30, 0]] }), [100, 200], true, land));
+  if (p) {
+    const kinds = p.levels.map((l) => l.kind ?? '-');
+    ok(p.levels.length === 4 && kinds[0] === '-' && kinds[1] === '-' && kinds[2] === 'warren' && kinds[3] === 'warren', `four levels, the lower two warrens (${kinds.join(', ')})`);
+    const rock = p.levels.slice(2).every((l) => { let n = 0; for (let q = 0; q < l.ground.length; q++) if (l.ground[q] && GROUND_TILES[l.ground[q]]?.name === 'cave_floor') n++; return n > 100; });
+    ok(rock, 'the warrens are floored with rough rock');
+    const notes = p.levels.slice(2).flatMap((l) => l.rooms ?? []).flatMap((r) => r.notes ?? []).filter((nt) => nt.label === 'Creature').map((nt) => nt.text);
+    ok(notes.some((t) => /kobold/.test(t)) && notes.some((t) => /goblin/.test(t)) && notes.some((t) => /chief/.test(t)), `kobolds above, goblins below, and their chief (${notes.length} notes)`);
+    ok((p.levels[3].rooms ?? []).some((r) => /Chief/.test(r.name)), 'the chief\'s hall is on the lowest level');
+  }
+}
 // A great delve at work (docs/design/underworld.md, U4): its mushroom farms, cisterns, pumps,
 // workshops, house of healing and magma forge, all reached on foot.
 {

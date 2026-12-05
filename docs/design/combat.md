@@ -261,6 +261,15 @@ animals, fear and flight, the watch, predators that are threats only until this 
    (actors/health.ts, `fall`). A beast shoved down to another level of the deep is gone from the
    level; a person lands on the floor below. A shove is an assault before the law, and starts a
    fight, as a blow does. Failed, the foe keeps its feet (fumbled, the wanderer stumbles).
+   *The beginner's curve (4 December 2026, from play):* most things that fight could kill a new
+   character quickly, which made the start too hard. The answer is gentler foes to learn on, not
+   weaker ones everywhere. A wild boar now comes at the wanderer only when they are within two tiles
+   of it (one chance in four each time it thinks), its tusks cut less deep (severity 6, not 9), and,
+   like every beast that only means to drive one off and is no hunter, it breaks off once it has
+   landed a single blow (`world/fauna.ts`, `decideAttack`; `rules/beasts.ts`). Predators still
+   press for two. The sewers under the towns are the place to begin a fighting life: their top
+   level holds only rats, leeches and kobolds, and the warrens under some city sewers hold goblins
+   (see [monsters.md](monsters.md#the-sewers-and-the-warrens-as-built-4-december-2026)).
 5. **Later**: mounted fighting, companions in fights, war and sieges. **Deferred** (decided 21
    November 2026) until the systems it rests on are under way: riding and mounts, companions who
    follow the wanderer, and a way to take part in the realms' wars (the world has realms at war and

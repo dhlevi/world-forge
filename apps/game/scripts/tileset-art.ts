@@ -49,8 +49,11 @@ function one(key: string, sprite: Sprite | null): Entry | null {
   return { key, pictures: [sprite] };
 }
 
+/** Ground that is never drawn: nothing, and open air (the floor below shows through it). */
+const UNDRAWN = new Set(['void', 'air']);
+
 for (const d of GROUND_TILES) {
-  if (d.name === 'void') continue;
+  if (UNDRAWN.has(d.name)) continue;
   if (d.join === 'mask4') family(masks.map((m) => one(`${d.name}#${m}`, paintGround(d.name, 0, m))));
   else family(Array.from({ length: d.variants ?? 1 }, (_, v) => one(variantKey(d.name, v), paintGround(d.name, v))));
 }
@@ -195,7 +198,7 @@ if (process.argv.includes('--preview')) {
     writeFileSync(`/tmp/tileset-preview-${page}.png`, encodePng(out, pw, ph));
   }
   // Each ground laid 4 × 4 from its variants at random, to show the seams (or that there are none).
-  const grounds = GROUND_TILES.filter((d) => d.name !== 'void' && d.join !== 'mask4');
+  const grounds = GROUND_TILES.filter((d) => !UNDRAWN.has(d.name) && d.join !== 'mask4');
   const per = 8, tile = 4 * 16 * 2, mw = per * (tile + 4), mh = Math.ceil(grounds.length / per) * (tile + 4);
   const mos = new Uint8ClampedArray(mw * mh * 4);
   let seed = 1;

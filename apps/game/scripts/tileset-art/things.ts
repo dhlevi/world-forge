@@ -1088,6 +1088,25 @@ function wild(name: string, v: number): Sprite | null {
       }
       return s;
     }
+    case 'crystal': {
+      const p = ramp('#bfe6f2', 0.9);
+      /** A point from its foot to its tip, its facet toward the light paler. */
+      const shard = (bx: number, by: number, tx: number, ty: number, w: number) => {
+        const len = Math.hypot(tx - bx, ty - by), nx = -(ty - by) / len, ny = (tx - bx) / len;
+        for (let k = 0; k <= len * 2; k++) {
+          const t = k / (len * 2), half = w * (1 - t);
+          for (let d = -half; d <= half; d += 0.5) {
+            const lit = d * (nx + ny);
+            s.set(bx + (tx - bx) * t + nx * d, by + (ty - by) * t + ny * d, p[lit < -0.2 ? 4 : lit > 0.2 ? 1 : 3]);
+          }
+        }
+        s.set(tx, ty, hex('#ffffff'));
+      };
+      s.ellipse(8, 12.5, 4.2, 1.8, hex('#7c8a94'));
+      const points = v % 2 ? [[10, 13, 14, 10, 0.9], [6, 13, 2, 9, 1], [9, 12, 12, 4, 1.3], [7, 12, 5, 3, 1.5]] : [[6, 12, 3, 6, 1.1], [10, 12, 13, 7, 1.1], [7, 13, 5, 10, 0.8], [8, 13, 8, 2, 1.6]];
+      for (const [bx, by, tx, ty, w] of points) shard(bx, by, tx, ty, w);
+      return finish(s, 60);
+    }
     case 'gallows_tree':
       bare(s, rng, 8, 8, 7.5, '#3a3532');
       s.disc(8, 8, 2, hex('#2c2826'));

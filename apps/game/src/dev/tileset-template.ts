@@ -44,7 +44,7 @@ function rowsOf(ts: Tileset): Entry[] {
   // Tiles: variants in a row (as many as the registry suggests, or as the art has), joins 16 to a row.
   const tiles = (defs: readonly TileDef[], layer: FrameLayer) => {
     for (const d of defs) {
-      if (d.name === 'void' || d.name === 'none') continue;
+      if (d.name === 'void' || d.name === 'none' || d.name === 'air') continue;
       if (d.join === 'mask4') {
         out.push({ label: d.name, art: art(d.name), frames: Array.from({ length: 16 }, (_, m) => ({ name: `${d.name}#${m}`, look: look(layer, d.name, m) })) });
       } else {

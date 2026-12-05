@@ -1005,7 +1005,9 @@ export class Fauna {
     for (let n = 0; n < MAX_STEPS && a.nextAt <= g.time; n++) {
       const d = cheb(a, g.px, g.py);
       const broke = morale(body) < fight.breaks;
-      const done = f.intent !== 'kill' && (f.hits >= (fight.blows.some((b) => b.venom) ? 1 : 2) || (d > 4 && g.time - f.since > 20) || who.helpless);
+      // (A beast that only means to drive the wanderer off, and is no hunter, breaks off once it has landed a blow: from play, 4 December 2026.)
+      const enough = fight.blows.some((b) => b.venom) || a.s.diet !== 'predator' ? 1 : 2;
+      const done = f.intent !== 'kill' && (f.hits >= enough || (d > 4 && g.time - f.since > 20) || who.helpless);
       // One that keeps to its lair goes no farther from it than so far, and turns back.
       if (!broke && !body.senseless() && (this.strayed(a, a.x, a.y) || this.strayed(a, g.px, g.py))) {
         this.endFight(a, g, false, true);
@@ -1068,7 +1070,7 @@ export class Fauna {
       else if (way === 'stalks' && (dark || who.helpless) && (who.weak || who.helpless) && d <= 14 && roll < 0.5) go = 'kill';
       else if (way === 'water' && who.water && d <= 3 && roll < 0.7) go = 'kill';
       else if (way === 'trodden' && d <= 1 && roll < 0.7) go = 'drive';
-      else if (way === 'pressed' && d <= Math.max(2, Math.round(a.s.flee * 0.6)) && roll < 0.35) go = 'drive';
+      else if (way === 'pressed' && d <= Math.max(2, Math.round(a.s.flee * 0.4)) && roll < 0.25) go = 'drive';
       else if (way === 'sight' && d <= 14) go = 'kill';
       if (!go) continue;
       this.startFight(a, go, g);

@@ -43,6 +43,12 @@ export interface Monster {
   signs: string;
   /** In the deep: the kinds of cavern it lives in ('tunnel': a tunnel's stopping places); all, if not said. */
   caverns?: string[];
+  /**
+   * How dangerous it is to one starting out (from play, 4 December 2026): 1 the sewers' top level
+   * (rats, leeches, kobolds), 2 their cisterns and the warrens below (goblins, the drowned), 3 (or
+   * unsaid) the rest. The sewers keep to it level by level (worker/fauna.ts, `monstersBelow`).
+   */
+  tier?: 1 | 2 | 3;
 }
 
 export interface Species {
@@ -173,14 +179,22 @@ export const SPECIES: Species[] = [
   S('barrow_wight', 'barrow-wight', 'barrow-wights', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 1.0, [10, 10, 0], 1, [], 'under', 0, [], '#a0a8b0', 'A dead chieftain in rotten mail, cold light in his eyes, a sword in his bony hand.', {
     bestiary: 'barrow-wight', monster: { signs: 'frost on the stones though the day is warm, and old coins scattered at the door', kind: 'undead', weak: ['silver'], warded: true, below: ['crypt'], lore: 'A wight walks its grave and guards its grave-goods. Steel bites it poorly. Silver bites it well.' },
   }),
-  S('giant_rat', 'giant rat', 'giant rats', 'small', 'small', 'aggressive', 'scavenger', [3, 6], 'any', 0.6, [6, 14, 18], 1, [], 'under', 0, [['hide', 1]], '#4a4038', 'A rat the size of a dog, scabbed and yellow-toothed.', {
-    monster: { kind: 'vermin', weak: ['fire'], below: ['sewer', 'cave'], signs: 'droppings the size of a thumb, and a dog\'s bones gnawed through', lore: 'Rats grown huge on what the city throws away. They come in packs, and their bites fester. A torch drives them back.' },
+  S('giant_rat', 'giant rat', 'giant rats', 'small', 'small', 'aggressive', 'scavenger', [2, 4], 'any', 0.6, [6, 14, 18], 1, [], 'under', 0, [['hide', 1]], '#4a4038', 'A rat the size of a dog, scabbed and yellow-toothed.', {
+    monster: { tier: 1, kind: 'vermin', weak: ['fire'], below: ['sewer', 'cave'], signs: 'droppings the size of a thumb, and a dog\'s bones gnawed through', lore: 'Rats grown huge on what the city throws away. They come in packs, and their bites fester. A torch drives them back.' },
+  }),
+  // The small folk of the sewers and the warrens below them (from play, 4 December 2026): foes a
+  // beginner can stand against, in numbers.
+  S('kobold', 'kobold', 'kobolds', 'biped', 'small', 'wary', 'omnivore', [2, 5], 'any', 0.8, [10, 12, 10], 5, [], 'under', 0, [], '#8a6a3a', 'A small scaly creature with a dog\'s face, in a scrap of hide, a sharpened stick in its claws.', {
+    monster: { tier: 1, kind: 'beast', weak: ['fire'], below: ['sewer', 'cave'], signs: 'scratched signs on the walls, and little spear-marks in the mud', lore: 'Kobolds: small, cowardly and cunning. They fight in numbers and run when the first of them falls; many a guard first learned to hold a blade against them.' },
+  }),
+  S('goblin', 'goblin', 'goblins', 'biped', 'small', 'aggressive', 'omnivore', [2, 4], 'any', 0.9, [12, 12, 10], 3, [], 'under', 0, [], '#5a7a3a', 'A wiry grey-green creature with a long nose and long ears, a notched knife in its fist.', {
+    monster: { tier: 2, kind: 'beast', weak: ['fire'], below: ['sewer', 'cave'], signs: 'filthy rags, gnawed bones and the smoke of small fires', lore: 'Goblins: quick, mean and greedy. They lie in wait and steal, and fight harder in a pack; they keep a chief, bigger and crueller than the rest.' },
   }),
   S('sewer_leech', 'sewer leech', 'sewer leeches', 'serpent', 'small', 'aggressive', 'predator', [2, 4], 'any', 1.4, [2, 10, 16], 1, [], 'under', 0, [], '#3a3a2a', 'A black leech as long as an arm, swimming in the filth.', {
-    swims: true, monster: { kind: 'vermin', signs: 'drained rats floating in the channel, pale as paper', weak: ['fire'], below: ['sewer'], lore: 'Great leeches of the sewers. They drop from the vaults and fasten on, and drink until they are burned off.' },
+    swims: true, monster: { tier: 1, kind: 'vermin', signs: 'drained rats floating in the channel, pale as paper', weak: ['fire'], below: ['sewer'], lore: 'Great leeches of the sewers. They drop from the vaults and fasten on, and drink until they are burned off.' },
   }),
   S('drowned_dead', 'drowned dead', 'drowned dead', 'biped', 'medium', 'aggressive', 'predator', [1, 3], 'any', 1.1, [8, 12, 10], 1, [], 'under', 0, [], '#6a7a6a', 'A bloated, weed-hung corpse that walks up out of the black water.', {
-    monster: { kind: 'undead', weak: ['fire', 'silver'], below: ['sewer'], signs: 'wet footprints going up out of the water, and weed caught on the rungs', lore: 'The drowned of the city, risen in the sewers and the cisterns. They are slow, and strong, and dry wood and fire finish them.' },
+    monster: { tier: 2, kind: 'undead', weak: ['fire', 'silver'], below: ['sewer'], signs: 'wet footprints going up out of the water, and weed caught on the rungs', lore: 'The drowned of the city, risen in the sewers and the cisterns. They are slow, and strong, and dry wood and fire finish them.' },
   }),
   S('skeleton', 'restless dead', 'restless dead', 'biped', 'medium', 'aggressive', 'predator', [1, 4], 'any', 1.0, [8, 10, 0], 1, [], 'under', 0, [], '#d8d0b8', 'Bones in rotten grave-clothes and rusted mail, held together by nothing you can see.', {
     bestiary: 'restless dead', monster: { kind: 'undead', weak: ['silver', 'fire'], below: ['crypt'], signs: 'coffin lids pushed aside from within, and bony prints in the dust', lore: 'The dead that will not lie still: they rise in old crypts and cursed ground. A heavy blow breaks them; silver and fire put them down for good.' },
@@ -194,7 +208,7 @@ export const SPECIES: Species[] = [
     bestiary: 'wraith', monster: { kind: 'undead', weak: ['silver'], warded: true, below: ['crypt'], signs: 'cold spots in still air, and candles that will not stay lit', lore: 'The haunting dead: a wraith is the hate or the grief of one who died here, given a shape. Steel passes through it as through smoke; silver does not.' },
   }),
   S('giant_centipede', 'giant centipede', 'giant centipedes', 'serpent', 'small', 'aggressive', 'predator', [1, 3], 'any', 0.9, [4, 10, 12], 1, [], 'under', 0, [['venom', 1]], '#8a4a2a', 'A many-legged red-brown thing as long as a man, its feelers busy.', {
-    monster: { kind: 'vermin', weak: ['fire'], below: ['crypt', 'cave', 'deep'], signs: 'shed husks in the cracks, and the clicking of many legs', lore: 'Centipedes and beetles grown huge in the dark. The bite burns and swells. They hate the light and the fire.' },
+    monster: { tier: 1, kind: 'vermin', weak: ['fire'], below: ['crypt', 'cave', 'deep'], signs: 'shed husks in the cracks, and the clicking of many legs', lore: 'Centipedes and beetles grown huge in the dark. The bite burns and swells. They hate the light and the fire.' },
   }),
   S('cave_lizard', 'blind cave lizard', 'blind cave lizards', 'quad', 'large', 'wary', 'grazer', [2, 5], 'any', 1.1, [2, 14, 16], 6, [], 'under', 0, [['raw_meat', 12], ['hide', 1]], '#d8d8cc', 'A white, eyeless lizard the size of an ox, grazing the fungus.', {
     monster: { kind: 'beast', weak: ['fire'], below: ['deep'], signs: 'fungus cropped short, and long tracks of a heavy tail', lore: 'The cattle of the deep, blind and pale; the deep folk herd them. Gentle unless cornered, and then their tails break bones.' },

@@ -699,3 +699,11 @@ The open air over a terrace cavern adds up to three levels to each of its chunks
   The making of the deep was sped up to match (each distance reckoned once; a lower bound by
   latitude before the great-circle distance): some 0.3 seconds a world, against 0.2 before.
 - **The order:** U8, then U9, then U10 and U11 together.
+
+## From play (4 December 2026)
+
+- **Talk below.** The folk of the deep do not speak of the surface's weather or season. Below the
+  upper deep (60 m down and more), a rumour's opening line is drawn from talk of the deep instead:
+  the lamps, the damp, the fungus crop, the tremors (`game/talking.ts`, `DEEP_TALK`).
+- **Trades of the deep.** One born in a city of the deep begins in the deep's own trades: fungus
+  farmer, grub rancher, lamplighter and the rest ([creation.md](creation.md#occupations)).

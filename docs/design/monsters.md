@@ -87,6 +87,35 @@ that kind's monsters, weighted so that vermin are the most common, then beasts a
 the cursed are rare. The same place, level and week give the same monsters, so a cleared sewer
 fills again the week after.
 
+## The sewers and the warrens, as built (4 December 2026)
+
+From play: hostile beasts killed a new character so quickly that there was no way to learn to
+fight. As in many roguelikes, the first levels below now hold the easiest foes, and the deeper ones
+harder.
+
+- **Tiers.** A monster's record has a `tier`: 1 for the gentlest (giant rat, sewer leech, kobold,
+  giant centipede), 2 for those a little harder (goblin, drowned dead), and 3, or none given, for
+  the rest. In a sewer, `monstersBelow` (`worker/fauna.ts`) sets out only tier 1 on the top level
+  and tiers 1 and 2 in the cisterns; the warrens below take any. Giant rats also come in smaller
+  packs (two to four) and fight a little worse than before.
+- **Kobolds and goblins** are new monsters of the sewers and caves (`core/src/local/fauna.ts`,
+  `rules/beasts.ts`). A kobold is small and wary, jabs with a sharpened stick, and breaks easily
+  (its group runs when the first falls). A goblin is quicker and meaner, with a notched knife, and
+  holds a little longer. Both fear fire.
+- **The warrens.** Under half of a city's deeper sewers (those with cisterns), two more levels of
+  natural caverns lie below the cisterns (`dungeons/core.ts`, `townUnderground`, tag `warrens`;
+  `dungeons/kinds.ts`, `warrenLevel`). They are rough rock, not masonry: chambers joined by crooked
+  passages that loop, each a den, a nest, a midden or a pool cave, and on the lowest the chief's
+  hall. The key (`dungeons/key.ts`, `warrenNotes`) puts kobolds in the chambers of the first level,
+  goblins below, and the goblin chief and his band in his hall; rats and a giant centipede are
+  among them. Wandering groups there are mostly the small folk. The placed levels are of the kind
+  `warren`, which counts as a sewer for what lives there.
+
+| Monster | Where | Bane | Notes |
+|---|---|---|---|
+| Kobold | sewers, caves, the warrens | fire | tier 1; wary, in twos to fives, quick to run |
+| Goblin | sewers (cisterns), caves, the warrens | fire | tier 2; in twos to fours, a chief below |
+
 ## Contracts, as built
 
 There are three contract templates (`game/quests/templates.ts`, `CONTRACTS`; see quests.md):

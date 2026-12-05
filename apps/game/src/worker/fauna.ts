@@ -241,7 +241,7 @@ export function gameAt(w: GeneratedWorld, local: LocalWorld, lon: number, lat: n
 /** The kind of place below the land a plan is, for what lives there (core local/under.ts kinds). */
 /** The kind of cavern each kind of branch's place counts as for its beasts (U9). */
 const BRANCH_CAVERN: Record<string, string> = { crystal: 'cavern', mushroom: 'fungal', shore: 'lake', outpost: 'ruins', den: 'cavern', maze: 'cavern', dead: 'tunnel' };
-const BELOW_OF: Record<string, Below> = { sewer: 'sewer', crypt: 'crypt', catacomb: 'crypt', ruin: 'crypt', cave: 'cave', mine: 'cave', well: 'cave', deep: 'deep' };
+const BELOW_OF: Record<string, Below> = { sewer: 'sewer', warren: 'sewer', crypt: 'crypt', catacomb: 'crypt', ruin: 'crypt', cave: 'cave', mine: 'cave', well: 'cave', deep: 'deep' };
 /**
  * How often each kind of monster is met below, by the kind of place: vermin most in the sewers and
  * caves, the dead in the crypts and catacombs (haunted: backlog L3), beasts in the deep.
@@ -257,6 +257,13 @@ const BELOW_WEIGHT: Record<Below, Record<string, number>> = {
  * level of 1,200 tiles holds one), and at most so many to a level.
  */
 const TILES_PER_GROUP = 1200, MOST_GROUPS = 5;
+/**
+ * A sewer's levels, gentlest first (from play, 4 December 2026): its top level holds only the
+ * monsters of tier 1 (rats, leeches, kobolds), its cisterns tier 2 as well (goblins, the drowned), and
+ * the warrens below them anything; in the warrens the small folk are met most.
+ */
+const SEWER_TIER = [1, 2];
+const WARREN_WEIGHT: Record<string, number> = { beast: 4, vermin: 2, undead: 0.3, giant: 0.2, cursed: 0.1 };
 
 /**
  * The monsters below the land about (x, y) at level z (docs/design/monsters.md): in the sewers
@@ -281,7 +288,8 @@ export function monstersBelow(w: GeneratedWorld, local: LocalWorld, x: number, y
       const br = /^deepb/.test(p.id) && w.raster.underworld ? branchById(w.raster.underworld, p.id) : undefined;
       if (br?.kind === 'hamlet') continue;
       const cavern = dn ? dn.kind : br ? BRANCH_CAVERN[br.kind] : /^deept/.test(p.id) ? 'tunnel' : '';
-      const kinds = monstersOf(where).filter((sp) => where !== 'deep' || !cavern || !sp.monster?.caverns || sp.monster.caverns.includes(cavern));
+      const warren = L.kind === 'warren', most = where === 'sewer' && !warren ? SEWER_TIER[p.levels.indexOf(L)] ?? 3 : 3;
+      const kinds = monstersOf(where).filter((sp) => (where !== 'deep' || !cavern || !sp.monster?.caverns || sp.monster.caverns.includes(cavern)) && (sp.monster?.tier ?? 3) <= most);
       const tileOpen = (x: number, y: number) => {
         const i = x - L.x0, j = y - L.y0;
         if (i < 0 || j < 0 || i >= L.w || j >= L.h) return false;
@@ -292,7 +300,7 @@ export function monstersBelow(w: GeneratedWorld, local: LocalWorld, x: number, y
       const inRooms = roomGroups(p.id, z, L.rooms ?? [], week, tileOpen);
       out.push(...inRooms);
       if (!kinds.length) continue;
-      const weight = BELOW_WEIGHT[where];
+      const weight = warren ? WARREN_WEIGHT : BELOW_WEIGHT[where];
       const open: Spot[] = [];
       for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) {
         const q = j * L.w + i, o = L.object[q];

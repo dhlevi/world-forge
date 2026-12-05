@@ -20,6 +20,8 @@ const CREATURE_WORDS: [RegExp, string][] = [
   [/wraith|spectre|spectral|ghost|shade\b|banshee|phantom|shadow/, 'wraith'],
   [/skeleton|skeletal|zombie|mummy|undying|tomb guardian|bone horror|bones of the walls|restless dead|plague victim|flesh-golem/, 'skeleton'],
   [/\btroll(?!-blooded)/, 'troll'],
+  [/goblin/, 'goblin'],
+  [/kobold/, 'kobold'],
   [/spider|arachas/, 'giant_spider'],
   [/leech/, 'sewer_leech'],
   [/centipede|beetle|scarab|crawler|grub|maggot|cricket|flesh-flies|stirge/, 'giant_centipede'],

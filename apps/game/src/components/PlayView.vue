@@ -242,6 +242,10 @@ const DIR: Record<string, [number, number]> = {
   KeyK: [0, -1], KeyJ: [0, 1], KeyH: [-1, 0], KeyL: [1, 0], KeyY: [-1, -1], KeyU: [1, -1], KeyB: [-1, 1], KeyN: [1, 1],
 };
 
+/** Real time between drags forward when crawling (ms), and the last. */
+const CRAWL_MS = 450;
+let lastCrawl = 0;
+
 function onKey(e: KeyboardEvent): void {
   // Any key stops a walk under way (the skill menu's), and does nothing else.
   if (session.field.busy) {
@@ -385,7 +389,15 @@ function onKey(e: KeyboardEvent): void {
     return;
   }
   if (dir) {
-    if (e.shiftKey) background(session.field.run(dir[0], dir[1]), 'running');
+    // Crawling (no use of the legs left: actors/health.ts): no running, and each drag forward takes a moment.
+    const crawl = game.crawling();
+    if (crawl && performance.now() - lastCrawl < CRAWL_MS) {
+      e.preventDefault();
+      return;
+    }
+    if (crawl) lastCrawl = performance.now();
+    if (e.shiftKey && crawl) game.say('You cannot run: you can only crawl.');
+    else if (e.shiftKey) background(session.field.run(dir[0], dir[1]), 'running');
     else if (game.move(dir[0], dir[1])) game.refresh();
     else game.updateHud();
   } else if (e.code === 'Period' || e.code === 'Numpad5' || e.code === 'Clear') {

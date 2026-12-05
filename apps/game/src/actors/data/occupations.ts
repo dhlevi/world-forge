@@ -8,7 +8,7 @@ import type { TraitId } from './traits';
 
 export type TrackId =
   | 'military' | 'civil' | 'religion' | 'academia' | 'trades' | 'craft' | 'outlaw' | 'thief'
-  | 'woodland' | 'seafaring' | 'performance' | 'healing' | 'farming' | 'magic';
+  | 'woodland' | 'seafaring' | 'performance' | 'healing' | 'farming' | 'magic' | 'adventuring';
 
 /**
  * A skill a track builds: a skill id, or "know:history", "know:law", "know:theology",
@@ -26,7 +26,7 @@ export interface TrackSkill {
 }
 
 /** What a track teaches of the world: the starting map (docs/design/navigation.md). */
-export type TrackLands = 'roads' | 'coast' | 'wild' | 'realm' | 'maps' | 'none';
+export type TrackLands = 'roads' | 'coast' | 'wild' | 'realm' | 'maps' | 'region' | 'none';
 
 /** What decides whether a track or rank is open. */
 export interface TrackCtx {
@@ -61,6 +61,11 @@ export interface TrackDef {
   gate?: (c: TrackCtx, rank: number) => string | null;
   /** A choice made on entering (a craft, a school). */
   choice?: { label: string; options: { id: string; name: string; skills: string[] }[] };
+  /**
+   * How much more a term teaches than another (drill: from play, 4 December 2026, the fighting
+   * lives were too little use in a fight): a soldier's half again, an adventurer's two fifths.
+   */
+  drill?: number;
 }
 
 const noble = (s: StandingId) => s === 'minor' || s === 'noble';
@@ -88,8 +93,8 @@ export const TRACKS: TrackDef[] = [
     skills: [{ id: 'polearms', w: 3 }, { id: 'shield', w: 2 }, { id: 'dodge', w: 2 }, { id: 'athletics', w: 2 }, { id: 'longblades', w: 2, from: 1 }, { id: 'crossbow', w: 1, from: 1 }, { id: 'riding', w: 1, from: 2 }, { id: 'leadership', w: 2, from: 3 }],
     lean: ['strength', 'constitution'], promote: ['strength', 'gravitas', 'willpower'],
     pay: [20, 40, 80, 200, 600],
-    gear: [['spear', 'padded coat', 'knife'], ['spear', 'round shield', 'padded coat', 'knife'], ['spear', 'round shield', 'mail shirt', 'sword'], ['sword', 'heater shield', 'mail shirt', 'helm'], ['sword', 'heater shield', 'mail shirt', 'helm', 'horse']],
-    lands: 'realm',
+    gear: [['spear', 'padded coat', 'coif', 'knife'], ['spear', 'round shield', 'padded coat', 'coif', 'knife'], ['spear', 'round shield', 'mail shirt', 'coif', 'bracers', 'sword'], ['sword', 'heater shield', 'mail shirt', 'helm', 'bracers'], ['sword', 'heater shield', 'mail shirt', 'helm', 'bracers', 'horse']],
+    lands: 'realm', drill: 1.5,
     gate: (c, r) => (r === 4 && !noble(c.standing) ? 'Knighthood needs noble birth or a deed of note.' : null),
   },
   {
@@ -148,8 +153,8 @@ export const TRACKS: TrackDef[] = [
     skills: [{ id: 'survival', w: 3 }, { id: 'sneak', w: 2 }, { id: 'shortblades', w: 2 }, { id: 'archery', w: 1 }, { id: 'tracking', w: 1 }, { id: 'riding', w: 1, from: 2 }],
     lean: ['agility', 'constitution'], promote: ['agility', 'gravitas'],
     pay: [5, 60, 200],
-    gear: [['knife', 'blanket'], ['knife', 'short bow', 'arrows'], ['sword', 'short bow', 'arrows', 'horse']],
-    lands: 'wild',
+    gear: [['knife', 'blanket'], ['knife', 'short bow', 'arrows', 'leather jerkin'], ['sword', 'short bow', 'arrows', 'leather jerkin', 'horse']],
+    lands: 'wild', drill: 1.2,
   },
   {
     id: 'thief', name: 'Underworld: city', about: 'Pockets, locks and confidence tricks.',
@@ -211,6 +216,21 @@ export const TRACKS: TrackDef[] = [
     open: (c) => (c.standing === 'noble' ? 'A great house does not put its children to the plough.' : null),
   },
   {
+    id: 'adventuring', name: 'Adventuring', about: 'Sellswords and delvers: guarding caravans, and clearing ruins and lairs for pay.',
+    ranks: ['Hireling', 'Sellsword', 'Delver', 'Captain of a company'],
+    skills: [{ id: 'shortblades', w: 2 }, { id: 'longblades', w: 2, from: 1 }, { id: 'dodge', w: 2 }, { id: 'athletics', w: 2 }, { id: 'shield', w: 1, from: 1 }, { id: 'archery', w: 1 }, { id: 'climbing', w: 1 }, { id: 'survival', w: 1 }, { id: 'know:nature', w: 1 }, { id: 'lockpicking', w: 1, from: 2 }, { id: 'leadership', w: 1, from: 3 }],
+    lean: ['strength', 'agility', 'constitution'], promote: ['agility', 'willpower', 'gravitas'],
+    pay: [15, 50, 150, 500],
+    gear: [
+      ['leather jerkin', 'knife', 'torch', 'rope', 'bandages', 'pack'],
+      ['leather jerkin', 'coif', 'sword', 'round shield', 'torch', 'rope', 'bandages', 'pack'],
+      ['mail shirt', 'coif', 'sword', 'round shield', 'lantern', 'rope', 'grappling hook', 'bandages', 'pack'],
+      ['mail shirt', 'helm', 'bracers', 'sword', 'heater shield', 'lantern', 'grappling hook', 'bandages', 'pack', 'horse'],
+    ],
+    lands: 'region', drill: 1.4,
+    open: (c) => (c.standing === 'clergy' ? 'The cloister does not let its children go adventuring.' : null),
+  },
+  {
     id: 'magic', name: 'Magic', about: 'The study of spellcraft, under a master or a college.',
     ranks: ['Apprentice', 'Journeyman', 'Adept', 'Magister'],
     skills: [{ id: 'school', w: 3 }, { id: 'literacy', w: 2 }, { id: 'alchemy', w: 1 }, { id: 'artificing', w: 1, from: 1 }],
@@ -230,6 +250,47 @@ export const TRACKS: TrackDef[] = [
 
 export const TRACK = new Map(TRACKS.map((t) => [t.id, t]));
 
+/**
+ * The lives of the peoples of the deep (from play, 4 December 2026): the same tracks, but led below
+ * the land: fungus farmers and grub ranchers for farmers, lamplighters for the town's drudges,
+ * cave hunters and tunnel wardens for woodsmen, cave fishers and ferrymen of the sunless seas for
+ * sailors (open to them wherever they were born), tunnel traders, wardens and raiders; with a lamp
+ * of glowing caps to see by, and the deep's food.
+ */
+const DEEP_TRACKS: Partial<Record<TrackId, Partial<TrackDef>>> = {
+  farming: {
+    name: 'Fungus farming', about: 'Tending the caps and the grubs in the caverns.',
+    ranks: ['Spore-picker', 'Fungus farmer', 'Grub rancher', 'Cavern holder'],
+    gear: [['sickle', 'dried caps'], ['sickle', 'basket', 'dried caps'], ['sickle', 'basket', 'dried caps', 'glowcap lamp'], ['sickle', 'basket', 'glowcap lamp', 'ledger']],
+  },
+  civil: { ranks: ['Drudge', 'Lamplighter', 'Clerk', 'Courtier', 'Steward of the city'], gear: [['basket'], ['glowcap lamp', 'tool roll'], ['writing kit'], ['writing kit', 'good clothes'], ['writing kit', 'good clothes', 'ledger']] },
+  woodland: {
+    name: 'The wild deep', about: 'Foraging, snaring and hunting the caverns and tunnels.',
+    ranks: ['Forager', 'Snarer', 'Cave hunter', 'Tunnel warden', 'Master of the hunt'],
+    gear: [['knife', 'basket', 'glowcap lamp'], ['knife', 'snares', 'glowcap lamp'], ['knife', 'short bow', 'arrows', 'snares', 'glowcap lamp'], ['short bow', 'arrows', 'axe', 'snares', 'glowcap lamp'], ['hunting bow', 'arrows', 'snares', 'glowcap lamp']],
+  },
+  seafaring: {
+    name: 'The sunless seas', about: 'Boats, ferries and the black water under the land.',
+    ranks: ['Deckhand', 'Cave fisher', 'Boatman', 'Ferry master', 'Captain'],
+    open: () => null,
+  },
+  trades: { ranks: ['Peddler', 'Tunnel trader', 'Caravan merchant', 'Proprietor'] },
+  military: { ranks: ['Recruit', 'Warden', 'Veteran', 'Captain', 'Champion'], gate: () => null },
+  outlaw: { name: 'Outcast', about: 'The tunnels between the cities, outside their law.', ranks: ['Outcast', 'Raider', 'Raid leader'] },
+};
+
+/** A track as one of a people (of the deep, or of the land) leads it. */
+export function trackFor(id: TrackId, deep: boolean): TrackDef {
+  const t = TRACK.get(id)!;
+  const d = deep ? DEEP_TRACKS[id] : undefined;
+  return d ? { ...t, ...d } : t;
+}
+
+/** The tracks, as one of a people leads them. */
+export function tracksFor(deep: boolean): TrackDef[] {
+  return TRACKS.map((t) => trackFor(t.id, deep));
+}
+
 /** Belongings: weight (kg) and bulk (litres) of the gear named above. */
 export const GEAR: Record<string, [number, number]> = {
   spear: [2.2, 4], 'padded coat': [3, 8], knife: [0.2, 0.2], 'round shield': [4, 12], 'mail shirt': [11, 6], sword: [1.3, 2], 'heater shield': [3.5, 10], helm: [2, 4],
@@ -241,6 +302,8 @@ export const GEAR: Record<string, [number, number]> = {
   pipe: [0.2, 0.3], lute: [2, 12], costume: [1.5, 4], 'fine lute': [2, 12], "patron's letter": [0.01, 0], 'herb satchel': [1, 3], bandages: [0.3, 0.5],
   "surgeon's kit": [1.5, 2], 'medicine chest': [4, 8], hoe: [1.5, 3], 'spell book': [2, 2], reagents: [1, 1.5], 'robes of the college': [2, 4],
   clothes: [2, 4], boots: [1.5, 3], cloak: [1.5, 4], 'flint and steel': [0.1, 0.1], waterskin: [0.3, 1.5], bread: [0.5, 1],
+  'leather jerkin': [3, 6], coif: [1, 2], bracers: [0.6, 1], torch: [0.5, 1], lantern: [1, 2], 'grappling hook': [1.5, 2], 'glowcap lamp': [0.6, 1.5],
+  'mushroom bread': [0.5, 1], 'dried caps': [0.3, 1],
 };
 
 /** How many of a thing make a set ("arrows" come in twenties). */

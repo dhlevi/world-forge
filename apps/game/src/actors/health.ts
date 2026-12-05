@@ -35,7 +35,7 @@ import { Body, HUMANOID, Identity, Mood, PART, PLANS, PLAN_PARTS, Skills, Traits
 import { Needs } from './needs';
 import { Inventory } from './items/inventory';
 import { defOf, type Item } from './items/item';
-import { clamp } from '../util';
+import { cap, clamp } from '../util';
 
 export type WoundKind = 'cut' | 'stab' | 'bruise' | 'fracture' | 'crush' | 'bite' | 'burn' | 'frostbite';
 export type Capacity = 'consciousness' | 'moving' | 'manipulation' | 'sight' | 'hearing' | 'breathing' | 'pumping' | 'filtering' | 'talking' | 'eating';
@@ -205,6 +205,9 @@ export interface Harm {
   now?: number;
 }
 
+/** The share of moving at or below which one can only crawl. */
+export const CRAWL_AT = 0.05;
+
 export class Health extends Component {
   static readonly key = 'health';
   private notes: HealthNote[] = [];
@@ -260,6 +263,39 @@ export class Health extends Component {
   }
 
   /** A wound in words, as this body has it. */
+  /**
+   * What shows of the body to one who looks (from play, 4 December 2026): parts lost (the highest
+   * of them: an arm, not its hand and fingers too) and what is strapped in their place, the inside
+   * parts ruined that show (a blind eye), the worse fresh wounds (bleeding, or bound up), splints,
+   * and a limp or a crawl. At most `most` lines, the plainest first; none for a whole body.
+   */
+  shows(most = 6): string[] {
+    const out: string[] = [];
+    const plan = PLAN_PARTS[this.planId];
+    const lostTop = this.d.lost.filter((id) => !ancestors(id, plan).some((a) => this.d.lost.includes(a)));
+    for (const id of lostTop) {
+      const part = this.partOf(id);
+      if (!part) continue;
+      const fit = this.d.fitted?.[id];
+      if (fit) out.push(`${cap(fit.def === 'peg_leg' ? 'a peg leg' : fit.def === 'hook_hand' ? 'a hook' : (defOf(fit).name ?? 'something').toLowerCase())} in place of the ${part.name}`);
+      else if (part.sever) out.push(`Missing the ${part.name}`);
+      else if (/eye/.test(id)) out.push(`Blind in the ${part.name.replace(/ eye$/, '')} eye`);
+      else if (!part.inside) out.push(`The ${part.name} ruined`);
+    }
+    const worst = this.d.wounds.filter((w) => !w.ruin && w.sev >= 3 && !this.partOf(w.part)?.inside).sort((a, b) => b.sev - a.sev);
+    for (const w of worst.slice(0, 3)) {
+      const part = this.partOf(w.part)?.name ?? w.part;
+      if (w.kind === 'fracture') out.push(w.splinted ? `The ${part} in a splint` : `The ${part} hanging at a wrong angle`);
+      else if (w.bandaged) out.push(`Bound up about the ${part}`);
+      else if (OPEN.has(w.kind)) out.push(`A fresh ${KIND_WORD[w.kind]} on the ${part}${BLEED[w.kind] && w.sev >= 5 ? ', bleeding' : ''}`);
+      else if (w.kind === 'bruise' && w.sev >= 6) out.push(`Badly bruised about the ${part}`);
+    }
+    const m = this.capacities().moving;
+    if (m <= CRAWL_AT) out.push('Unable to stand: crawling');
+    else if (m < 0.7) out.push('Limping');
+    return out.slice(0, most);
+  }
+
   woundWords(w: HealthWound): string {
     return woundWords(w, this.partOf(w.part));
   }
@@ -517,11 +553,21 @@ export class Health extends Component {
     return s < 0.6 ? 'Faint from blood loss' : s < 0.75 ? 'Weak from blood loss' : s < 0.9 ? 'Pale' : '';
   }
 
-  /** How much the body's state slows a step (1 not at all). */
+  /**
+   * How much the body's state slows a step (1 not at all). With no use of the legs left (moving 5
+   * in 100 or less), one can only crawl, dragging oneself along: some 25 times as slow (from play,
+   * 4 December 2026: before, 8 times, which hardly showed).
+   */
   slow(): number {
     const m = this.capacities().moving;
-    if (m <= 0.08) return 8;
-    return Math.min(8, 1 / Math.pow(m, 0.8));
+    if (m <= CRAWL_AT) return 25;
+    if (m <= 0.08) return 10;
+    return Math.min(10, 1 / Math.pow(m, 0.8));
+  }
+
+  /** Whether the body can only crawl (no use of the legs left). */
+  crawling(): boolean {
+    return this.capacities().moving <= CRAWL_AT;
   }
 
   /** Check modifiers for the body's state (actors/checks.ts): pain, consciousness, and the capacities a kind of skill needs. */

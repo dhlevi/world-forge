@@ -25,7 +25,7 @@ import { Needs } from '../needs';
 import { Health } from '../health';
 import type { Item } from '../items/item';
 import type { Quality } from '../items/defs';
-import { TRACK, TRACKS, type TrackCtx, type TrackDef, type TrackId } from '../data/occupations';
+import { trackFor, tracksFor, type TrackCtx, type TrackDef, type TrackId } from '../data/occupations';
 import { CARD, type FateCard, type Position } from '../data/cards';
 import { pickEvent, SCAR_PARTS, WOUND_ANY, WOUND_HOW, type TermEventKind } from './events';
 import type { Catalogue, CultureInfo, PersonName, RealmInfo, StartSite, WarInfo } from '../../worker/protocol';
@@ -165,7 +165,7 @@ const kmBetween = (p: { lon: number; lat: number }, q: { lon: number; lat: numbe
 /** What a track is called when it is left ("leaving the army"). */
 const LEAVING: Record<TrackId, string> = {
   military: 'the army', civil: 'service', religion: 'the cloister', academia: 'the schools', trades: 'trading', craft: 'the workshop', outlaw: 'the outlaw life',
-  thief: 'the streets', woodland: 'the woods', seafaring: 'the sea', performance: 'the stage', healing: 'the healer\'s work', farming: 'the land', magic: 'the study of magic',
+  thief: 'the streets', woodland: 'the woods', seafaring: 'the sea', performance: 'the stage', healing: 'the healer\'s work', farming: 'the land', magic: 'the study of magic', adventuring: 'the adventuring life',
 };
 
 /** A fresh set of choices for a culture and home, with everything else left to the seed. */
@@ -185,7 +185,7 @@ export interface TrackOption {
 
 export function trackOptions(r: Resolved): TrackOption[] {
   const ctx = ctxOf(r, r.traits.traits, r.ranks);
-  return TRACKS.map((t) => {
+  return tracksFor(!!r.home.deep).map((t) => {
     const cur = r.ranks[t.id];
     return { track: t, reason: t.open?.(ctx) ?? null, rank: cur === undefined ? 0 : cur };
   });
@@ -339,7 +339,7 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
   const parents = { father: fatherAlive, mother: motherAlive };
 
   ch.terms.forEach((plan, i) => {
-    const t = TRACK.get(plan.track)!;
+    const t = trackFor(plan.track, !!home.deep);
     const tr = rngOf(ch.seed, `term${i}:${plan.track}`);
     const startAge = firstAge + i * folk.termYears;
     const res: TermResult = { plan, track: t, rank: 0, promoted: false, age: startAge, year: yearAtAge(startAge), event: 'quiet', text: [], blocked: null, traitChanges: [] };
@@ -368,7 +368,7 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
     const parts = t.skills.filter((s) => (s.from ?? 0) <= rank && (s.to ?? 99) >= rank);
     const wsum = parts.reduce((s, x) => s + x.w, 0) || 1;
     // A term teaches more the longer it is (the long-lived serve longer terms).
-    const pts = 24 * learnRate() * Math.sqrt(folk.termYears / 4);
+    const pts = 24 * learnRate() * Math.sqrt(folk.termYears / 4) * (t.drill ?? 1);
     for (const s of parts) {
       const amt = (pts * s.w) / wsum;
       if (s.id === 'craft' || s.id === 'school') {
@@ -513,7 +513,7 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
         break;
       }
       case 'calling': {
-        const other = pickOf(tr, TRACKS.filter((x) => x.id !== t.id));
+        const other = pickOf(tr, tracksFor(!!home.deep).filter((x) => x.id !== t.id));
         res.text.push(`You felt the pull of another life: ${other.name.toLowerCase()}.`);
         break;
       }
@@ -524,8 +524,9 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
   // The gear of the life led (by the highest rank in each track), dressed and packed
   // (actors/items/inventory.ts); what there is no room for is left behind at the start.
   const gear: string[] = [];
-  for (const [tid, rk] of Object.entries(ranks)) for (const n of TRACK.get(tid as TrackId)!.gear[rk] ?? []) if (!gear.includes(n)) gear.push(n);
-  for (const n of ['flint and steel', 'waterskin', 'bread']) gear.push(n);
+  for (const [tid, rk] of Object.entries(ranks)) for (const n of trackFor(tid as TrackId, !!home.deep).gear[rk] ?? []) if (!gear.includes(n)) gear.push(n);
+  // (One of the deep sets out with the deep's bread, and a lamp of glowing caps to see by.)
+  for (const n of home.deep ? ['flint and steel', 'waterskin', 'mushroom bread', 'glowcap lamp'] : ['flint and steel', 'waterskin', 'bread']) if (!gear.includes(n)) gear.push(n);
   if (standing.id === 'minor' || standing.id === 'noble') gear.push('good clothes', 'horse');
   const QUALITY: Record<StandingId, Quality> = { peasant: 'poor', townsfolk: 'common', craftsman: 'common', merchant: 'common', clergy: 'common', minor: 'common', noble: 'fine' };
   const leftBehind: Item[] = [];
@@ -686,6 +687,13 @@ function startingKnowledge(home: StartSite, starts: StartSite[], ranks: Record<s
     const ports = near(220, 1 + 2 * r('seafaring'), (s) => !!s.coastal);
     for (const id of ports) places.set(id, 4000);
     if (ports.length) notes.push('You know the ports and coasts you sailed.');
+  }
+  if (rk('adventuring') !== undefined) {
+    homeRadiusM = Math.max(homeRadiusM, 14000 + 4000 * r('adventuring'));
+    addRoads(near(150, 2 + 2 * r('adventuring')));
+    const towns = near(200, 3 + 2 * r('adventuring'));
+    for (const id of towns) if (!places.has(id)) places.set(id, 2500);
+    notes.push('Your years of adventuring took you across the country about: its roads, its towns, and the wild between.');
   }
   if (rk('academia') !== undefined || rk('magic') !== undefined) {
     const cities = near(320, 2 + Math.max(r('academia'), r('magic')), (s) => s.tier === 'city');

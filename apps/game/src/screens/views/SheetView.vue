@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Health } from '../../actors/health';
 /** The character sheet, over the map: who they are, their life, skills and belongings. */
 import { computed } from 'vue';
 import type { SheetScreen } from '../play';
@@ -21,6 +22,8 @@ const body = a.get(Body)?.d;
 const bodyType = a.get(Body)?.type;
 const beard = a.get(Body)?.beardShown() ?? 'none';
 const kempt = a.get(Body)?.kempt().toLowerCase() ?? '';
+/** What shows of the body's hurts: a lost hand, a limp (actors/health.ts). */
+const shows = a.get(Health)?.shows(8) ?? [];
 const portrait = portraitOf(a);
 const traits = a.get(Traits);
 const skills = a.get(Skills);
@@ -115,6 +118,7 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
       <p v-if="body">{{ body.heightCm }} cm, {{ body.weightKg }} kg, {{ body.build }}<span v-if="bodyType" :title="bodyType.about"> ({{ bodyType.name.toLowerCase() }})</span>; {{ body.skin }} skin, {{ hairText(body.hair, body.hairStyle) }}<span v-if="!id.female">, {{ beardText(beard) }}</span><span v-if="kempt">; {{ kempt }}</span>.</p>
       <p v-if="bodyType" class="dim">{{ bodyType.about }}</p>
       <p v-for="(s, i) in (body?.wounds ?? []).filter((w) => w.scar)" :key="'s' + i" class="dim">You bear {{ s.scar }}.</p>
+      <p v-for="(l, i) in shows" :key="'h' + i" class="dim">{{ l }}.</p>
       <p v-if="id.faith" class="dim">You keep {{ id.faith }}.</p>
       <div class="cc-label">Your story</div>
       <p v-for="(l, i) in hist?.lines ?? []" :key="i" class="line">{{ l.text }}</p>

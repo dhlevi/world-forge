@@ -422,6 +422,7 @@ export class PlaySession {
     this.travel = new Travel(game, [o.site.lon, o.site.lat], (from, to, options) => world.requestRoute(from, to, options));
 
     // The game's hooks: what slows the wanderer, what they carry for light, what happens as time passes.
+    game.crawling = () => !!this.health()?.crawling();
     game.loadSlow = () => this.invSlow() * (this.needs()?.slow() ?? 1) * (this.health()?.slow() ?? 1) * this.footing.groundSlow() * (game.sneaking ? 1.6 : 1);
     game.carriedLight = () => {
       const it = this.heldLight();

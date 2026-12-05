@@ -847,7 +847,7 @@ function spider(A: Art, d: View, fr: number): void {
 
 // ---- Those that go on two legs: the dead, the cursed and the troll --------------------------------
 
-type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless';
+type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless' | 'spear' | 'knife' | 'longears' | 'longnose';
 
 interface Biped {
   /** How tall its legs, trunk and head are, and how wide the trunk and the head from in front (even numbers). */
@@ -881,7 +881,14 @@ const BIPEDS: Record<string, Biped> = {
   risen_dead: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 5, stoop: 1, c: '#b8b09a', cloth: '#857c68', extra: ['clay', 'roots', 'rags', 'sockets', 'reach'] },
   // A heap of fungus under a broad cap (its colour the cloth's), with no face.
   fungal_shambler: { legs: 2, trunk: 7, head: 4, wide: 8, headW: 10, arm: 6, stoop: 1, c: '#7a6a8a', cloth: '#93588a', extra: ['cap', 'warts', 'faceless'] },
+  // The small folk of the sewers and caves: a dog's face and a tail (the wolf's), a sharpened stick; long ears and nose, a knife.
+  kobold: { legs: 2, trunk: 4, head: 5, wide: 4, headW: 6, arm: 4, stoop: 1, c: '#96703c', cloth: '#5a4630', eye: '#f4d85a', extra: ['wolf', 'warts', 'loin', 'spear'] },
+  goblin: { legs: 2, trunk: 4, head: 5, wide: 4, headW: 6, arm: 5, stoop: 1, c: '#6a8450', cloth: '#7a6248', eye: '#f0e060', extra: ['longears', 'longnose', 'rags', 'knife'] },
 };
+
+type Weapon = 'sword' | 'spear' | 'knife';
+const weaponOf = (X: Set<BipedExtra>): Weapon | null => (['sword', 'spear', 'knife'] as Weapon[]).find((w) => X.has(w)) ?? null;
+const WOOD: RGB = [208, 190, 148], HILT: RGB = [70, 52, 36];
 
 const BONE: RGB = [226, 218, 196], FANG: RGB = [244, 240, 228], MAW: RGB = [64, 28, 30], STEEL: RGB = [196, 202, 210], GOLD: RGB = [200, 164, 72], IRON: RGB = [92, 96, 106];
 const WEED: RGB = [46, 84, 52], CLAY: RGB = [110, 84, 56], ROOT: RGB = [86, 60, 38], GLOW: RGB = [200, 240, 255];
@@ -945,7 +952,7 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
     A.part(box(x, tb + 1, x + lw - 1, foot), skin);
     A.dot(row(foot, x, x + lw - 1), skin, 3);
   }
-  const armed = X.has('sword') ? (back ? -1 : 1) : 0;
+  const weapon = weaponOf(X), armed = weapon ? (back ? -1 : 1) : 0;
   for (const [side, up] of [[-1, fr === 1], [1, fr === 2]] as [number, boolean][]) {
     const ax = side < 0 ? x0 - aw : x1 + 1, end = tt + b.arm - 1 - (up ? 1 : 0);
     A.part(box(ax, tt, ax + aw - 1, end - 1), X.has('mail') ? cloth : skin);
@@ -953,8 +960,16 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
     if (X.has('claws')) A.dot([[ax, end + 1], ...(aw > 1 ? [[ax + aw - 1, end + 1] as Px] : [])], BONE, 0);
     if (side === armed) {
       const sx = side > 0 ? ax + aw : ax - 1;
-      A.part(col(sx, end - 6, end - 1), STEEL, 0);
-      A.dot([[sx, end]], GOLD, 2);
+      if (weapon === 'sword') {
+        A.part(col(sx, end - 6, end - 1), STEEL, 0);
+        A.dot([[sx, end]], GOLD, 2);
+      } else if (weapon === 'spear') {
+        A.part(col(sx, end - 6, end + 1), WOOD);
+        A.dot([[sx, end - 7]], BONE, 0);
+      } else {
+        A.part(col(sx, end - 2, end - 1), STEEL, 0);
+        A.dot([[sx, end]], HILT, 2);
+      }
     }
   }
   const trunk = rbox(x0, tt, x1, tb, b.wide >= 8 ? 1 : 0);
@@ -963,9 +978,10 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
   if (back && X.has('wolf')) A.part(col(mid - 1, tb - 1, tb + 2), tone(skin, -0.2), 2);
   skull(A, b, hx0, hx1, ht, hb);
   if (X.has('wolf')) A.part(both([[hx0 + 1, ht - 1]]), skin);
+  const eyeY = ht + (b.head >> 1), eyeX = hx0 + (big ? 2 : 1);
+  if (X.has('longears')) A.part(both([[hx0 - 1, eyeY - 1], [hx0 - 2, eyeY - 2]]), skin);
   if (back || X.has('faceless')) return;
 
-  const eyeY = ht + (b.head >> 1), eyeX = hx0 + (big ? 2 : 1);
   if (X.has('wolf')) {
     A.part(box(mid - 1, eyeY + 1, mid, hb), tone(skin, 0.3), 0);
     A.dot(row(hb, mid - 1, mid), INK, 1);
@@ -979,6 +995,10 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
   } else if (X.has('fangs')) {
     A.dot(row(hb, mid - 1, mid), MAW, 1);
     A.dot([[mid - 2, hb], [mid + 1, hb], [mid - 2, hb + 1], [mid + 1, hb + 1]], FANG, 0);
+  } else if (X.has('longnose')) {
+    A.dot(row(hb, hx0 + 1, hx1 - 1), MAW, 1);
+    A.dot([[hx0 + 1, hb], [hx1 - 1, hb]], BONE, 0);
+    A.part(box(mid - 1, eyeY, mid, eyeY + 1), tone(skin, 0.2), 0);
   } else if (X.has('sockets')) A.shift(row(hb, hx0 + 1, hx1 - 1).filter(([x]) => (x - hx0) % 2 === 1), 2);
   else A.shift(row(hb, mid - 1, mid), 2);
   for (const [x, y] of both([[eyeX, eyeY]])) A.eye(x, y, b.eye ? hex(b.eye) : X.has('sockets') ? INK : eyeOn(skin));
@@ -1008,13 +1028,19 @@ function bipedSide(A: Art, b: Biped, fr: number): void {
   A.part(trunk, skin);
   dress(A, b, trunk, sx0, sx1, tt, tb, [sx0]);
 
-  const ax = Math.round(mid - aw / 2), end = tt + b.arm - 1;
-  if (X.has('sword')) {
-    const gx = sx1 + 2;
-    A.part([...box(ax, tt, ax + aw - 1, tt + 2), ...row(tt + 3, ax, gx - 1)], sleeve);
-    A.part([[gx, tt + 3]], skin, 2);
-    A.part(col(gx, tt - 3, tt + 1), STEEL, 0);
-    A.dot([[gx - 1, tt + 2], [gx, tt + 2], [gx + 1, tt + 2]], GOLD, 2);
+  const ax = Math.round(mid - aw / 2), end = tt + b.arm - 1, weapon = weaponOf(X);
+  if (weapon) {
+    // The forearm held out before it: a blade upright in the fist, a spear levelled.
+    const gx = sx1 + 2, hy = tt + Math.min(3, b.arm - 2);
+    A.part([...box(ax, tt, ax + aw - 1, hy - 1), ...row(hy, ax, gx - 1)], sleeve);
+    A.part([[gx, hy]], skin, 2);
+    if (weapon === 'spear') {
+      A.part(row(hy, gx + 1, gx + 2), WOOD, 0);
+      A.dot([[gx + 3, hy]], BONE, 0);
+    } else if (weapon === 'sword') {
+      A.part(col(gx, hy - 6, hy - 2), STEEL, 0);
+      A.dot([[gx - 1, hy - 1], [gx, hy - 1], [gx + 1, hy - 1]], GOLD, 2);
+    } else if (weapon === 'knife') A.part(col(gx, hy - 2, hy - 1), STEEL, 0);
   } else if (X.has('reach')) {
     const y = tt + 1 + (fr === 2 ? 1 : 0);
     A.part(row(y, sx1, sx1 + b.arm - 2), skin);
@@ -1034,6 +1060,7 @@ function bipedSide(A: Art, b: Biped, fr: number): void {
     return;
   }
   const eyeY = ht + (b.head >> 1);
+  if (X.has('longears')) A.part([[hx0, eyeY - 1], [hx0 - 1, eyeY - 2], [hx0 - 2, eyeY - 3]], tone(skin, -0.1));
   if (X.has('wolf')) {
     A.part([[hx0 + 1, ht - 1]], skin);
     A.part([[hx0 + 3, ht - 1]], skin, 2);
@@ -1043,6 +1070,9 @@ function bipedSide(A: Art, b: Biped, fr: number): void {
     A.part(box(hx1 + 1, eyeY, hx1 + 2, eyeY + 2), tone(skin, 0.15));
     A.dot(row(hb - 1, hx1 - 2, hx1), MAW, 1);
     A.dot([[hx1, hb - 2]], BONE, 0);
+  } else if (X.has('longnose')) {
+    A.part([[hx1 + 1, eyeY], [hx1 + 1, eyeY + 1], [hx1 + 2, eyeY + 1]], tone(skin, 0.2));
+    A.dot([[hx1 - 1, hb], [hx1, hb]], MAW, 1);
   } else {
     A.part([[hx1 + 1, eyeY + 1]], skin);
     if (X.has('jaw')) {

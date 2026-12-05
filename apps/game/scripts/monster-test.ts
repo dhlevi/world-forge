@@ -62,6 +62,20 @@ ok(['sewer', 'crypt', 'cave', 'deep'].every((w) => monstersOf(w as 'sewer').leng
 ok(planOf(SPECIES_BY_ID.get('ghoul')!.plan) === 'humanoid', 'a ghoul has a body like a person\'s');
 ok(!!ITEM.get('silver_sword')?.bane?.includes('silver') && !!ITEM.get('silver_dagger')?.bane?.includes('silver') && ITEM.get('silver_sword')!.sold!.includes('smithy'), 'silver blades are made, and sold at the smithies');
 
+// ---- The gentler foes of the sewers (from play, 4 December 2026) ----
+{
+  const tier = (id: string) => SPECIES_BY_ID.get(id)?.monster?.tier ?? 3;
+  const gentle = monstersOf('sewer').filter((s) => (s.monster?.tier ?? 3) <= 1).map((s) => s.id);
+  ok(['giant_rat', 'kobold', 'sewer_leech'].every((id) => gentle.includes(id)) && !gentle.includes('ghoul') && !gentle.includes('drowned_dead'), `the sewers' top level holds the gentlest (${gentle.join(', ')})`);
+  ok(tier('goblin') === 2 && tier('drowned_dead') === 2 && tier('ghoul') === 3, 'goblins and the drowned below them, ghouls lower still');
+  const k = fightOf(SPECIES_BY_ID.get('kobold')!), g = fightOf(SPECIES_BY_ID.get('goblin')!), w = fightOf(SPECIES_BY_ID.get('wolf')!);
+  const worst = (f: typeof k) => Math.max(...f.blows.map((b) => b.sev));
+  ok(worst(k) < worst(g) && worst(g) < worst(w) && k.attack < g.attack && g.attack < w.attack, `a kobold is a lesser foe than a goblin, a goblin than a wolf (blows ${worst(k)}, ${worst(g)}, ${worst(w)})`);
+  ok(creatureOf('A band of goblins drives two kobolds before them with whips.') === 'goblin' && creatureOf('Three kobolds keep watch here with sharpened sticks.') === 'kobold' && countOf('Three kobolds keep watch here.', 'kobold') === 3, 'the warrens\' notes name kobolds and goblins');
+  const boar = SPECIES_BY_ID.get('boar')!;
+  ok(worst(fightOf(boar)) <= 6 && boar.diet !== 'predator', 'a wild boar\'s tusks cut less deep, and it breaks off once it has driven one off with a blow');
+}
+
 // ---- Who lives in the rooms (worker/denizens.ts), and their treasure (game/treasure.ts) ----
 console.log('\nlairs');
 ok(creatureOf('Three skeletons in rusted mail rise as the door opens.') === 'skeleton' && countOf('Three skeletons in rusted mail rise as the door opens.', 'skeleton') === 3, 'three skeletons are three of the restless dead');

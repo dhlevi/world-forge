@@ -207,6 +207,16 @@ blows of beasts came with combat stage 2 (beasts have bodies of their own plans)
 come with stage 4. Not yet: surgery, setting bones by
 another's hand, illness, healers in towns, and treating another person.
 
+*Crawling and what shows (4 December 2026, from play):* with the moving capacity at 5% or less
+(both legs gone or broken past use), the wanderer cannot stand and crawls: each step takes 25 times
+as long (10 times at 8% or less), the screen waits between steps so that it feels slow, running is
+refused, and every few steps a line says so (`Health.slow`, `crawling`; `game/game.ts`, `move`;
+`components/PlayView.vue`). What can be seen of a body's harm, `Health.shows`, is listed on the
+character sheet and in the looks of anyone met: lost parts ("Missing the right hand", "A peg leg
+in place of the left leg", "Blind in the left eye"), the worst outward wounds ("The left arm in a
+splint", "A fresh cut on the face, bleeding"), and a limp or a crawl. A resident's card and a
+wounded traveller met on the road show the same (`game/person-card.ts`, `game/events.ts`).
+
 ## The two-bar pools
 
 **Decided.** Physical and mental stamina each have a **day** pool and a **burst** pool. Effort

@@ -304,7 +304,8 @@ export class Events {
         healthOf(r, now).hurt({ kind: 'cut', sev: 6, cause: 'robbers on the road', region: 'legs', now });
         r.plight = 'down';
         r.plightAt = now;
-        say(`Someone lies at the side of the way ${this.dir(r)}, and calls out weakly for help.`);
+        const hurt = healthOf(r, now).shows(2);
+        say(`Someone lies at the side of the way ${this.dir(r)}, and calls out weakly for help.${hurt.length ? ` ${hurt.join('; ')}.` : ''}`);
         return true;
       }
       case 'wolfboy': {

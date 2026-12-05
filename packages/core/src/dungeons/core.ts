@@ -144,6 +144,8 @@ export interface DLevel {
   walls: [number, number, number, number][];
   /** Mine rails and sewer channels: centre lines (cells). */
   rails: number[][][];
+  /** A natural cavern under a built place (a sewer's warrens): drawn as rock, not as its place's masonry. */
+  natural?: boolean;
 }
 
 export interface Dungeon {
@@ -397,10 +399,13 @@ export function townUnderground(
     for (let k = 0; k < n; k++) {
       const angle = n > 1 ? base + (k * Math.PI * 2) / n : undefined;
       const levels = s.tier === 'city' && u(0x5e1 + k * 0x101) < 0.5 ? 2 : 1;
+      // Under half of a city's deeper sewers, natural warrens below the cisterns: two more levels of
+      // caverns where kobolds and goblins live, foes to learn a blade against (from play, 4 December 2026).
+      const warrens = levels > 1 && u(0x5e7 + k * 0x101) < 0.5;
       const dir = angle === undefined ? '' : COMPASS[Math.round((((angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8];
       out.push({
         dkind: 'sewer', did: k ? `${s.id}/sewer${k + 1}` : `${s.id}/sewer`, ...named(dir ? `the ${dir} Sewers of {0}` : 'the Sewers of {0}'),
-        tags: [size, ...(levels > 1 ? ['2 levels'] : [])], angle, k, thieves: den === k,
+        tags: [size, ...(warrens ? ['4 levels', 'warrens'] : levels > 1 ? ['2 levels'] : [])], angle, k, thieves: den === k,
       });
     }
   }

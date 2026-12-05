@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** The title: new game, continue, load, options, quit. */
+import { computed } from 'vue';
 import { desktop } from '../../desktop';
 import type { TitleScreen } from '../menus';
 
@@ -7,6 +8,8 @@ const props = defineProps<{ screen: TitleScreen }>();
 const app = props.screen.app;
 const st = app.state;
 const gameDay = (t: number) => `day ${Math.floor(t / 86400) + 1}`;
+/** The latest save of a living wanderer (a dead one's game is over: Load game still lists it). */
+const living = computed(() => st.saves.find((s) => !s.dead) ?? null);
 </script>
 
 <template>
@@ -16,8 +19,8 @@ const gameDay = (t: number) => `day ${Math.floor(t / 86400) + 1}`;
       <div class="subtitle">Wanderer</div>
       <nav class="menu">
         <button class="primary" @click="app.newGame()">New game</button>
-        <button v-if="st.saves.length" @click="app.continueGame(st.saves[0].id)">
-          Continue <span class="dim">{{ st.saves[0].place }}, {{ gameDay(st.saves[0].time) }}</span>
+        <button v-if="living" @click="app.continueGame(living.id)">
+          Continue <span class="dim">{{ living.place }}, {{ gameDay(living.time) }}</span>
         </button>
         <button :disabled="!st.saves.length" @click="app.showSaves()">Load game</button>
         <button disabled title="Not yet">Options</button>

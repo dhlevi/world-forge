@@ -450,10 +450,11 @@ export function planDungeon(site: DungeonSite, ent: [number, number], town: bool
         const e = L0.entrances[0];
         anchor = up ? [up.x, up.y] : e ? [Math.max(0, Math.min(L0.W - 1, Math.floor(e.x))), Math.max(0, Math.min(L0.H - 1, Math.floor(e.y)))] : [Math.floor(L0.W / 2), Math.floor(L0.H / 2)];
       }
-      const rs = d.levels.map((L) => rasterDLevel(L, style, title));
+      // (A sewer's warrens are natural rock, and count as warrens for what lives in them.)
+      const rs = d.levels.map((L) => rasterDLevel(L, L.natural ? ROCK : style, title));
       const probe = rs.map((r, i) => place(r, anchor[0], anchor[1], ent[0], ent[1], -i));
       const z0 = land.lowest(...boxOf(probe)) - below;
-      out.levels = rs.map((r, i) => place(r, anchor[0], anchor[1], ent[0], ent[1], z0 - i));
+      out.levels = rs.map((r, i) => ({ ...place(r, anchor[0], anchor[1], ent[0], ent[1], z0 - i), ...(d.levels[i].natural ? { kind: 'warren' } : {}) }));
       const top = out.levels[0], floor = G(style.floor);
       // The ways up to the surface: every ladder up to it (a sewer's grates), or the way in.
       const ups = L0.links.filter((l) => l.dir === 'up' && l.to < 0).map((l) => [l.x + ent[0] - anchor[0], l.y + ent[1] - anchor[1]] as [number, number]);

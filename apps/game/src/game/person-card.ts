@@ -7,6 +7,7 @@
 import { Epidemics } from './epidemics';
 import { Body, beardText, hairText, type Tie } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
+import { Health } from '../actors/health';
 import { defOf, itemName } from '../actors/items/item';
 import { opinionWords, type Told } from '../world/opinions';
 import { seemName } from '../world/folk-fight';
@@ -76,6 +77,9 @@ export function residentLines(r: Resident, pop: Population, t: number): string[]
   out.push(`One of ${p.people}${p.age >= 12 ? `, about ${Math.max(12, Math.round(p.age / 5) * 5)} years old` : ''}.`);
   const doing = doingWords(r);
   if (doing) out.push(doing);
+  // What shows of their hurts at a glance (a lost arm, a limp).
+  const hurt = r.actor.get(Health)?.shows(2) ?? [];
+  if (hurt.length) out.push(`${hurt.join('; ')}.`);
   if (pop.opinions.knows(r.p.id)) out.push(`You have met; ${r.p.female ? 'she' : 'he'} is ${opinionWords(pop.opinions.of(r.p.id, t))}.`);
   return out;
 }
@@ -99,6 +103,8 @@ export function residentCard(r: Resident, pop: Population, t: number): PersonCar
   if (worn.length) looks.push(`Wearing ${worn.length > 1 ? `${worn.slice(0, -1).join(', ')} and ${worn[worn.length - 1]}` : worn[0]}.`);
   // Sick (game/epidemics.ts): it shows.
   if (r.sick) looks.push(Epidemics.looks(r.sick.id, r.sick.stage));
+  // Hurt: a lost limb, a fresh wound, a limp (actors/health.ts).
+  for (const l of r.actor.get(Health)?.shows() ?? []) looks.push(`${l}.`);
   sections.push({ label: 'Looks', lines: looks });
   const known: string[] = [];
   if (told('family')) known.push(`${cap(p.role)} of ${p.household}${p.homeName ? `, at ${p.homeName}` : ''}.`);

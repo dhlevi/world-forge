@@ -136,6 +136,11 @@ const ROOMS: Record<string, Entry> = {
   court: ['Courtyard', ['An open court overgrown with brambles.', 'A paved court with a dry fountain basin.']],
   cell: ['Cell', ['A locked cell with straw on the floor.', 'A cramped cell; the door has a hatch for food.', 'Manacles hang from the wall, one pair still closed.', 'A cot, a bucket and a name scratched over and over into the door.']],
   den: ['Den', ['Bedrolls, a stolen cask and a cold fire: someone lives here.', 'A hideout with crates of stolen goods.', 'A nest of rags and straw, and the remains of many meals.', 'Someone has hung curtains and laid a rug: a home, of sorts.']],
+  'warren-way': ['Warren mouth', ['The brick gives way to raw rock: a crack widened by small hands, the walls scratched with crude signs.', 'Rough rock, low and close; little footprints come and go in the muck.']],
+  'warren-nest': ['Nest', ['Heaps of rags, straw and stolen sacking line the floor, warm and stinking.', 'Small beds of filthy straw in hollows scraped into the rock; bones and crusts lie about.']],
+  'warren-midden': ['Midden', ['A heap of refuse, bones and broken pots, crawling with flies.', 'The warren\'s rubbish heap; rats burrow in it, and something glints among the bones.']],
+  'warren-pool': ['Pool cave', ['Water seeps from the rock into a black pool; little bones lie along its edge.', 'A pool of cold water fills the hollow of the floor; crude fish-traps of reed lie beside it.']],
+  'warren-chief': ['Chief\'s hall', ['A bigger cave, its walls hung with stolen banners and skulls; a heap of furs serves as a throne.', 'The warren\'s heart: a smoky fire, a throne of crates, and a chest of whatever was worth the stealing.']],
   junction: ['Junction', ['Tunnels meet at a vaulted chamber where the channels join with a roar.', 'A brick junction chamber; old chalk marks point the way.', 'Three tunnels meet here; the current is strong where they join.', 'A vaulted chamber where the channels mingle in a slow, foul whirlpool.']],
   'thieves-hall': ['Thieves\' guildhall', ['Behind the false wall, a lamplit hall: a long table, a map of the city above pinned with daggers, and a chair at its head no one else sits in.', 'The guild meets here. Chalk marks on the wall tally debts and the names of marks; a bell on a cord rings if the secret door is opened.', 'A warm, dry hall that smells of pipe smoke and wine, strange after the sewer. Cards and coin lie where a game was left.']],
   'thieves-vault': ['Guild vault', ['Chests of coin and stolen plate, a strongbox of letters useful for blackmail, and a ledger in a cipher.', 'The guild\'s takings, sorted and tagged for the fences: silverware, rings, a reliquary that will be missed.', 'Locked chests and a trapped strongbox. A list of the city watch and the price of each of them is nailed to the wall.']],
@@ -227,6 +232,24 @@ const ROOMS: Record<string, Entry> = {
   outfall: ['Outfall', ['Iron bars close the outfall where the sewer empties toward the water.', 'The outfall: a rusted grille, one bar bent wide enough to squeeze through.']],
 };
 
+/**
+ * Who lives in a warren's chamber (under a sewer, from play, 4 December 2026): kobolds on its first
+ * level, goblins below them and their chief in the lowest hall, with rats and crawling things among
+ * them. These take the place of the sewer's own creatures there.
+ */
+const WARREN_FOLK: Record<'top' | 'low' | 'chief', string[]> = {
+  top: ['A band of kobolds squabbles over a dead dog.', 'Three kobolds keep watch here with sharpened sticks, yapping at any light.', 'A family of kobolds sleeps in a heap of rags.', 'A pack of kobolds is skinning rats over a smoky fire.', 'Two kobolds dig at the rock with stolen spoons.', 'A pack of rats nests in the rags.'],
+  low: ['A band of goblins plays at knucklebones for a stolen ring.', 'Three goblins sharpen notched knives and argue about the last raid.', 'A pair of goblins sleeps here, one eye open.', 'A band of goblins drives two kobolds before them with whips.', 'A giant centipede has made its nest in the rubbish here.', 'Four goblins crouch in ambush behind a heap of stones.'],
+  chief: ['A band of goblins guards their chief, a big brute in stolen mail on a throne of crates.', 'The goblin chief and a band of his best lie about the fire, gnawing bones.'],
+};
+function warrenNotes(r: DRoom, k: number, rnd: Rng): void {
+  const tag = r.tags[0] ?? '';
+  const notes = r.notes.filter((nt) => nt.label !== 'Creature' && nt.label !== 'Who is here');
+  const p = tag === 'warren-chief' ? 1 : tag === 'warren-nest' ? 0.8 : tag === 'den' ? 0.7 : 0.35;
+  if (rnd() < p) notes.unshift({ label: 'Creature', text: pick(rnd, WARREN_FOLK[tag === 'warren-chief' ? 'chief' : k <= 2 ? 'top' : 'low']) });
+  r.notes = notes;
+}
+
 export function writeKey(d: Dungeon, rnd: Rng): void {
   // The caves under a well take their creatures, traps and treasure from the natural caves.
   // A stronghold keys by what it is (its kind is one of its tags).
@@ -243,6 +266,7 @@ export function writeKey(d: Dungeon, rnd: Rng): void {
       const entry = k === 0 || L.entrances.length > 0 ? L.entrances.length > 0 && isNear(r, L.entrances[0]) : false;
       describe(r, kind, rnd, entry, used);
       r.notes = roomNotes(kind, rnd, { tag: r.tags[0], entry, depth: kind === 'tower' ? 0 : k, used });
+      if (L.natural) warrenNotes(r, k, rnd);
     }
   });
   void KIND_NAME;

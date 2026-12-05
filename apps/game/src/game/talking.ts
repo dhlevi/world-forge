@@ -14,12 +14,21 @@ import { isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
 import { LOUD } from '../world/senses';
 import { greeting, lineOf } from '../world/talk';
-import { bearing, cap, compassWord } from '../util';
+import { bearing, cap, compassWord, pickOf } from '../util';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { FOLK_BY_ID } from './dwellers';
 import type { PlaySession } from './session';
+
+/** What the folk of the deep say in place of the weather (they have none). */
+const DEEP_TALK = [
+  'Weather? Down here it is always the same: warm, still, and dark. You get used to it.',
+  'The air has a damp in it today; the caps will grow well.',
+  'They say the surface has rain that falls from nowhere. I would not care for that.',
+  'The glowcaps are dim this week. Someone says it means bad luck; I say it means they want water.',
+  'Quiet in the tunnels lately. Too quiet, my father would have said.',
+]
 
 export class Talking {
   constructor(private readonly s: PlaySession) {}
@@ -85,9 +94,13 @@ export class Talking {
       out.push(`Between ourselves, ${/^(in|at|on|owed|owing) /.test(t) ? `I am ${t}` : t}`);
     }
     const sky = this.s.skyNow;
-    out.push(`The weather? ${cap(this.s.weather.forecast(g.time, 'success', () => 0.5).replace(/^You read the sky:\s*/, ''))}`);
-    if (sky.season === 'winter') out.push('Wood and bread are dear this winter; folk are going hungry in the poorer streets.');
-    else if (sky.season === 'autumn') out.push('The harvest is in, mostly. Prices should ease for a while.');
+    // Below the land there is no weather, and the seasons hardly reach (from play, 4 December 2026).
+    if (g.z !== null && g.z <= -60) out.push(pickOf(mulberry32(hashString(`${r.p.id}#deepsky#${Math.floor(g.time / 86400)}`)), DEEP_TALK));
+    else {
+      out.push(`The weather? ${cap(this.s.weather.forecast(g.time, 'success', () => 0.5).replace(/^You read the sky:\s*/, ''))}`);
+      if (sky.season === 'winter') out.push('Wood and bread are dear this winter; folk are going hungry in the poorer streets.');
+      else if (sky.season === 'autumn') out.push('The harvest is in, mostly. Prices should ease for a while.');
+    }
     // A different order for each person and day.
     const rnd = mulberry32(hashString(`${r.p.id}#rumours#${Math.floor(g.time / 86400)}`));
     return out.map((x) => ({ x, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.x);
@@ -149,7 +162,7 @@ export class Talking {
       this.s.host.converse(conv);
     } else {
       const me = this.s.player?.get(Identity)?.d.given ?? 'traveller';
-      g.say(this.s.people.voice(r, `${greeting(r, opinion, met, (t % 86400) / 3600, me)} ${lineOf(r, Math.floor(t / 86400), said, this.s.people.raining)}`, r.p.name));
+      g.say(this.s.people.voice(r, `${greeting(r, opinion, met, (t % 86400) / 3600, me)} ${lineOf(r, Math.floor(t / 86400), said, this.s.people.raining && !(g.z !== null && g.z <= -60))}`, r.p.name));
     }
     // A civil word warms a little (no more than once a day); being pestered cools.
     if (said >= 4) ops.add(r.p.id, r.p.name, 'pestered me', -1, t, 1);

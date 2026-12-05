@@ -179,6 +179,8 @@ export class Game {
   readonly dice = new Dice(0);
   /** How much slower the wanderer's load (and state) makes moving (actors/items/inventory.ts, actors/needs.ts). */
   loadSlow: () => number = () => 1;
+  /** Whether the wanderer can only crawl (actors/health.ts): told now and then, and no running. */
+  crawling: () => boolean = () => false;
   /** What the wanderer has been doing since the clock was last told (for needs and fatigue). */
   activity: Activity = 'rest';
   /** How well they sleep, while sleeping. */
@@ -584,6 +586,7 @@ export class Game {
     const footing = wet === 'mud_patch' ? MUD_S : wet === 'puddle' ? PUDDLE_S : 0;
     this.time += ((water === 'deep' ? SWIM_S : dx && dy ? DIAG_S : STEP_S) + (step === 'cliff' ? 0 : extra) + squeeze + footing + (through?.slow ?? 0)) * this.loadSlow() + (step === 'cliff' ? extra : 0);
     if (wet) this.onFooting(wet, quiet);
+    if (!quiet && this.crawling() && this.steps % 6 === 0) this.say(this.z !== null && this.z < 0 ? 'You crawl, dragging yourself over the stone.' : 'You crawl, dragging yourself along the ground.');
     if (through?.hurt && this.dice.random() < through.hurt) {
       this.say(`The ${through.name === 'scrub' ? 'thorny scrub' : through.name} scratches you.`);
       this.onScratch();
