@@ -19,14 +19,12 @@ import { lookFor } from '../worker/people';
 import { background } from '../app/errors';
 import type { DeepMouth, DeepPlace, PlacedPerson } from '../worker/protocol';
 import type { PlaySession } from './session';
+import { kmBetween } from '../util';
 
 /** How near a way down a town is for the deep's ties (km); and its city of the deep at most this far beyond it. */
 const NEAR_KM = 60, CITY_KM = 400;
 
-const kmBetween = (a: { lon: number; lat: number }, b: { lon: number; lat: number }) => {
-  const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
-  return Math.hypot((a.lon - b.lon) * k, a.lat - b.lat) * 111.2;
-};
+const kmApart = (a: { lon: number; lat: number }, b: { lon: number; lat: number }) => kmBetween(a.lon, a.lat, b.lon, b.lat);
 
 export interface WayNear {
   mouth: DeepMouth;
@@ -51,12 +49,12 @@ export class DeepTies {
     }
     let best: { mouth: DeepMouth; km: number } | null = null;
     for (const m of a.mouths) {
-      const km = kmBetween(m, { lon, lat });
+      const km = kmApart(m, { lon, lat });
       if (km <= NEAR_KM && (!best || km < best.km)) best = { mouth: m, km };
     }
     if (!best) return null;
     const below = a.places[best.mouth.node];
-    const city = a.places.filter((p) => p.city && below && kmBetween(p, below) <= CITY_KM).sort((x, y) => kmBetween(x, below!) - kmBetween(y, below!))[0];
+    const city = a.places.filter((p) => p.city && below && kmApart(p, below) <= CITY_KM).sort((x, y) => kmApart(x, below!) - kmApart(y, below!))[0];
     const realm = city?.realmId !== undefined ? a.realms[city.realmId] : undefined;
     return { ...best, ...(city ? { city, people: city.city!.people, culture: realm?.culture ?? 0 } : {}) };
   }

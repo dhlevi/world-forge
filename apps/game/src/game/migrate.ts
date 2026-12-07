@@ -21,7 +21,7 @@ import { SMALL_SHARE } from '../actors/items/item';
 import { smallFolk } from '../actors/items/fit';
 
 /** The version saves are written at. Raise it with each new upgrade step. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -100,6 +100,33 @@ const STEPS: Record<number, (s: Json) => void> = {
       if (d && SMALL_SHARE[d.kind] !== undefined && !d.wear?.jewel) it.small = true;
     }
   },
+  /**
+   * 6 to 7: the game's parts each in a section of its own (game/save.ts, `SaveParts`), where all
+   * had been kept under `people`: the people (opinions, tracks, the dead, whereabouts, tongues);
+   * the wild (snares, pits, set lines, beasts gone or wounded); the law; the story (quests and
+   * events); the places (below, sites, curses); the deep; sickness (epidemics, vermin); and the
+   * economy (markets, realms, the train).
+   */
+  6: (s) => {
+    const p = s.people;
+    if (!isObj(p)) return;
+    const take = (keys: string[]): Json | undefined => {
+      const out: Json = {};
+      for (const k of keys) if (p[k] !== undefined) out[k] = p[k];
+      return Object.keys(out).length ? out : undefined;
+    };
+    const sections: Record<string, Json | undefined> = {
+      wild: take(['snares', 'pits', 'lines', 'gone', 'wounded']),
+      story: take(['quests', 'events']),
+      places: take(['below', 'sites', 'curses']),
+      sickness: take(['epidemics', 'pests']),
+      economy: take(['markets', 'realms', 'train']),
+    };
+    for (const [k, v] of Object.entries(sections)) if (v) s[k] = v;
+    if (p.law !== undefined) s.law = p.law;
+    if (p.deep !== undefined) s.deep = p.deep;
+    s.people = { opinions: p.opinions ?? {}, tracks: p.tracks ?? [], ...take(['dead', 'whereabouts', 'tongues']) };
+  },
 };
 
 /** Brings a save (plain JSON) up to SAVE_VERSION; returns it, changed in place. */
@@ -151,8 +178,15 @@ export function checkSave(s: Json): string[] {
       need(!isObj(inv) || inv.purse === undefined || (isObj(inv.purse) && Object.values(inv.purse).every(isNum)), "the character's purse is damaged");
     }
   }
+  // The game's parts (game/save.ts, `SaveParts`): each a section of its own, of the right shape.
+  for (const k of ['wild', 'story', 'places', 'sickness']) need(s[k] === undefined || isObj(s[k]), `its ${k} section is damaged`);
+  const pe = s.people;
+  need(pe === undefined || (isObj(pe) && isObj(pe.opinions) && Array.isArray(pe.tracks) && (pe.dead === undefined || (Array.isArray(pe.dead) && pe.dead.every((x) => typeof x === 'string')))), 'the people of the game are damaged');
+  need(s.law === undefined || isObj(s.law), "the law's record is damaged");
+  need(s.deep === undefined || isObj(s.deep), 'what is known of the deep is damaged');
   // The economy (docs/design/economy.md): the markets moved, the realms in play, the pack beasts.
-  const pp = s.people;
+  const pp = s.economy;
+  need(pp === undefined || isObj(pp), 'the economy is damaged');
   if (isObj(pp)) {
     const mk = pp.markets;
     need(mk === undefined || (isObj(mk) && isNum(mk.day) && isObj(mk.moved)

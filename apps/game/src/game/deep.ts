@@ -26,7 +26,7 @@ import { ITEM } from '../actors/items/defs';
 import { makeItem } from '../actors/items/item';
 import { DC, chanceFor, check } from '../actors/checks';
 import { moneyWords } from './quests/words';
-import { cap } from '../util';
+import { cap, kmBetween } from '../util';
 import { distWords } from './travel-ui';
 import type { PlaySession } from './session';
 
@@ -1489,8 +1489,7 @@ export class Deep {
   places(): { v: string; name: string; note: string; km: number }[] {
     const a = this.atlas, here = this.party();
     if (!a || !here) return [];
-    const k = Math.cos((here[1] * Math.PI) / 180);
-    const km = (ll: LL | null) => (ll ? Math.hypot((ll[0] - here[0]) * k, ll[1] - here[1]) * 111.2 : 0);
+    const km = (ll: LL | null) => (ll ? kmBetween(here[0], here[1], ll[0], ll[1]) : 0);
     const out: { v: string; name: string; note: string; km: number }[] = [];
     for (const i of this.known) {
       const n = a.places[i];

@@ -648,7 +648,7 @@ async function main(): Promise<void> {
   // ---- Kept in a save, and an old quest brought forward ----
   const saved = s.snapshot();
   const q2 = new Quests(s);
-  q2.import(JSON.parse(JSON.stringify(saved.people!.quests)));
+  q2.import(JSON.parse(JSON.stringify(saved.story!.quests)));
   ok(q2.list.length === Q.list.length && q2.list.find((q) => q.id === deep.id)?.level === 'chapter', `the quests are kept in a save, and come back as they were (${q2.list.length})`);
   const old = { id: 'qold', kind: 'game', title: 'Game for the table', text: 'The shambles will pay for game.', giver: { kind: 'place', siteId: 'c1', siteName: 'Onson', placeId: 'shambles', name: 'the shambles', lon, lat },
     tasks: [{ type: 'bring', what: 'three cuts of raw meat', match: '^(raw_meat|carcass)$', count: 3 }], reward: { copper: 12, regard: 5 }, state: 'active', posted: 0, took: 0, deadline: s.game.time + 86400,

@@ -85,7 +85,7 @@ ok(opinionWords(50) === 'warmly disposed toward you' && opinionWords(-50) === 'h
 // The save carries both.
 {
   const g = new Game(map, [2, 2], [], 'the test', { place: '', where: '', clock: '', log: [], look: [], mode: 'play', loading: 0 } as Hud);
-  const s = readSave(JSON.stringify(makeSave(g, { id: 's', settings: { seed: 'x' } as never, siteId: 'a', siteName: 'A', people: { opinions: ops.export(), tracks: tr.export() } })));
+  const s = readSave(JSON.stringify(makeSave(g, { id: 's', settings: { seed: 'x' } as never, siteId: 'a', siteName: 'A', parts: { people: { opinions: ops.export(), tracks: tr.export() } } })));
   const o2 = new Opinions();
   o2.import(s.people?.opinions);
   ok(!!s.people && o2.knows('b') && s.people.tracks.length === 1, 'a saved game keeps the people\'s opinions and the tracks');

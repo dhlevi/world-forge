@@ -20,6 +20,7 @@ import { defOf } from '../src/actors/items/item';
 import { ITEM } from '../src/actors/items/defs';
 import type { PlacedPerson, Spot } from '../src/worker/protocol';
 import '../src/actors/cast';
+import { timing } from './timing';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -162,7 +163,7 @@ for (const tier of ['city', 'town'] as const) {
     console.log(`  ${pop.size} people; out of doors ${before} at 09:30, ${after} at 10:30 (${atMarket} at the market); ${(total / n).toFixed(2)} ms a step, ${worst.toFixed(1)} ms at worst; ${pop.searched} paths, ${pop.failed} not found`);
     ok(after > pop.size * 0.1, 'a town\'s streets and market are busy of a morning');
     ok(atMarket > 20, 'the market draws a crowd');
-    ok(total / n < 2, 'the queue keeps within its budget (under 2 ms a step on average)');
+    timing(ok, total / n < 2, 'the queue keeps within its budget (under 2 ms a step on average)');
     ok(pop.failed < pop.searched * 0.1, 'nearly every path is found');
     // A resident looked over (game/person-card.ts): a portrait, and more once they have been spoken to.
     const one = [...pop.all()].find((p) => p.p.age >= 16)!;

@@ -321,7 +321,7 @@ async function main(): Promise<void> {
   const c4 = await start('cart');
   const saved = s.snapshot();
   const ev3 = new Events(s);
-  ev3.import(JSON.parse(JSON.stringify(saved.people!.events)));
+  ev3.import(JSON.parse(JSON.stringify(saved.story!.events)));
   ok(ev3.list.some((e) => e.id === c4!.id && e.people[0].p.id === c4!.people[0].p.id) && ev3.nextAt === ev.nextAt, 'events under way, their people, and the clock are kept in a save');
   s.people.extra = () => ev.people();
 

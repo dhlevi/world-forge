@@ -82,6 +82,7 @@ import { Residents } from './residents';
 import { Curses } from './curses';
 import { Epidemics } from './epidemics';
 import { Markets } from './markets';
+import { runWorld } from './turn';
 import { Realms } from './realms';
 import { Coins } from './coinage';
 import { Earning } from './earning';
@@ -154,6 +155,10 @@ export interface SessionWorld {
   markets?: WorkerClient['markets'];
   /** The realms as the seed makes them (none: no wars begin or end, and the harvests are as the land's). */
   realms?: WorkerClient['realms'];
+  /** Days of trade between the markets, reckoned in the worker (none: the game reckons them itself, on its own thread). */
+  trade?: WorkerClient['trade'];
+  /** The realms' harvests, reckoned in the worker (none: the game reckons them itself). */
+  harvests?: WorkerClient['harvests'];
   /** Places the people of the wanderer's life in their towns (worker/ties.ts). */
   ties?: WorkerClient['ties'];
   /** Names of a people (for the watch sent for from their post). */
@@ -286,15 +291,15 @@ export class PlaySession {
   /** Illness among the people about and in the towns (game/epidemics.ts). */
   readonly epidemics = new Epidemics(this);
   /** The markets: their prices, and what has moved them (game/markets.ts). */
-  readonly markets = new Markets(this);
+  readonly markets: Markets = new Markets(this);
   /** The realms' wars and peace, and their harvests, in play (game/realms.ts). */
-  readonly realms = new Realms(this);
+  readonly realms: Realms = new Realms(this);
   /** The realms' coin: the purse's worth where one is, money changers, barter (game/coinage.ts). */
-  readonly coins = new Coins(this);
+  readonly coins: Coins = new Coins(this);
   /** Wages for a day's work, and fees for the skills (game/earning.ts). */
-  readonly earning = new Earning(this);
+  readonly earning: Earning = new Earning(this);
   /** The wanderer's pack mule and handcart (game/train.ts). */
-  readonly train = new Train(this);
+  readonly train: Train = new Train(this);
   /** Vermin at the stores of the towns (game/pests.ts). */
   readonly pests = new Pests(this);
   /** Illnesses caught from animals, and the marsh's insects (game/zoonoses.ts). */
@@ -409,6 +414,8 @@ export class PlaySession {
     const data = o.restore?.character;
     const who = o.character ?? (data ? Actor.fromJSON(data) : null);
     if (who) this.cast.setPlayer(who);
+    // The wanderer's purse reckons by the coin of the place (game/coinage.ts).
+    this.coins.attach();
     // Illness (actors/illness.ts), for a character made or saved before it.
     if (who && !who.get(Illness)) who.add(new Illness(Illness.fresh()));
     this.cast.setClock(o.restore?.time ?? 8 * 3600);
@@ -626,31 +633,45 @@ export class PlaySession {
       const sn = this.snares.at(x, y);
       return sn ? (sn.caught ? 'caught' : fresh(sn.bait, game.time) ? 'baited' : 'set') : null;
     };
-    if (o.restore?.people) {
-      this.people.opinions.import(o.restore.people.opinions);
-      for (const id of o.restore.people.dead ?? []) this.people.dead.add(id);
-      this.law.import(o.restore.people.law);
-      this.quests.import(o.restore.people.quests);
-      this.events.import(o.restore.people.events);
-      this.below.import(o.restore.people.below);
-      this.deep.import(o.restore.people.deep);
+    // The game's parts, each from its own section of the save (game/save.ts, `SaveParts`).
+    const r = o.restore;
+    if (r?.people) {
+      this.people.opinions.import(r.people.opinions);
+      for (const id of r.people.dead ?? []) this.people.dead.add(id);
+      for (const [id, c] of Object.entries(r.people.tongues ?? {})) this.spokenWith.set(id, c);
+      this.whereabouts.import(r.people.whereabouts);
+      this.people.tracks.import(r.people.tracks);
+    }
+    if (r?.wild) {
+      this.snares.import(r.wild.snares);
+      this.pits.import(r.wild.pits);
+      this.lines.import(r.wild.lines);
+      for (const id of r.wild.gone ?? []) this.fauna.gone.add(id);
+      this.fauna.importWounded(r.wild.wounded);
+    }
+    if (r?.law) this.law.import(r.law);
+    if (r?.story) {
+      this.quests.import(r.story.quests);
+      this.events.import(r.story.events);
+    }
+    if (r?.places) {
+      this.below.import(r.places.below);
+      this.sites.import(r.places.sites);
+      this.curses.import(r.places.curses);
+    }
+    if (r?.deep) {
+      this.deep.import(r.deep);
       // Saved on the travel map of the deep: back on it.
-      if (o.restore.people.deep?.onMap) background(this.deep.load().then(() => this.toDeep()), 'the deep');
-      this.sites.import(o.restore.people.sites);
-      this.curses.import(o.restore.people.curses);
-      this.epidemics.import(o.restore.people.epidemics);
-      this.realms.import(o.restore.people.realms);
-      this.markets.import(o.restore.people.markets);
-      this.train.import(o.restore.people.train);
-      this.pests.import(o.restore.people.pests);
-      for (const [id, c] of Object.entries(o.restore.people.tongues ?? {})) this.spokenWith.set(id, c);
-      this.whereabouts.import(o.restore.people.whereabouts);
-      this.people.tracks.import(o.restore.people.tracks);
-      this.snares.import(o.restore.people.snares);
-      this.pits.import(o.restore.people.pits);
-      this.lines.import(o.restore.people.lines);
-      for (const id of o.restore.people.gone ?? []) this.fauna.gone.add(id);
-      this.fauna.importWounded(o.restore.people.wounded);
+      if (r.deep.onMap) background(this.deep.load().then(() => this.toDeep()), 'the deep');
+    }
+    if (r?.sickness) {
+      this.epidemics.import(r.sickness.epidemics);
+      this.pests.import(r.sickness.pests);
+    }
+    if (r?.economy) {
+      this.realms.import(r.economy.realms);
+      this.markets.import(r.economy.markets);
+      this.train.import(r.economy.train);
     }
     // Old saves: snares of a camp's own become ordinary snares (one snare system).
     for (const c of game.camps.list) {
@@ -1005,70 +1026,73 @@ export class PlaySession {
 
   /** What happens as the clock moves on (game/game.ts calls it after every action and travel step). */
   tick(t: number): void {
-    const game = this.game;
+    // The order of a turn: the world, the bubble about the wanderer, the wanderer's body (game/turn.ts).
     this.updateClimate();
     this.updateSites();
-    this.curses.run();
-    this.epidemics.run();
-    this.realms.run();
-    this.markets.run();
-    this.coins.run();
-    this.train.run();
-    this.pests.run();
-    this.zoonoses.run();
+    runWorld(this);
     // A wary city of the deep's warden at the wanderer's heels (U6).
     this.politics.watch();
     // A way down into the deep spoken of in a town of the land near one (game/deep-ties.ts).
     this.ties.hear();
     this.lookHere();
     this.ageFood(t);
-    if (this.state.mode === 'local' && !this.travel.running) {
-      // The people about: the day's light for their plans, and the rain that sends them indoors.
-      const sky = this.weather.sky(t), st = sunTimes(this.o.site.lat, sky.doy);
-      this.people.sun = 'polar' in st ? (st.polar === 'day' ? { rise: 4, set: 22 } : { rise: 9, set: 15 }) : { rise: st.rise, set: st.set };
-      this.people.raining = sky.w.rainMm > 0.5;
-      this.people.wet = this.people.raining || sky.mud > 0.2 || sky.snowCm > 0;
-      this.people.tracks.snowy = sky.snowCm >= 2;
-      this.people.update(game);
-      // People in fights, the fallen and the fleeing; the watch who know a wanted wanderer.
-      const hh = this.health();
-      if (this.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || this.state.bound, yielded: this.state.yielded, struckAt: this.justice.struckAt })) this.redraw();
-      this.justice.recognise();
-      this.justice.watchArrives();
-      this.justice.purseNotice();
-      // Work taken up: places reached, time run out, givers dead; and the country about asked after.
-      this.quests.run();
-      // What happens about the wanderer, as the storyteller paces it.
-      this.events.run();
-      const asking = this.quests.prepareHere();
-      if (asking) background(asking, 'the game');
-      // The numbered places of caves, dungeons and groves about: told, and their treasure laid.
-      this.below.run();
-      this.hidden.run();
-      this.dwellers.run();
-      this.wild.run();
-      // The animals, and the snares set for them.
-      this.fauna.update(game, this.senses.presence());
-      this.hunt.update();
-      const sk = this.player?.get(Skills);
-      for (const sn of this.snares.run(this.fauna, game, Math.max(sk?.effective('trapping') ?? 0, (sk?.effective('survival') ?? 0) * 0.6), (x, y) => this.traps.fenceBoost(x, y))) {
-        if (game.isVisible(sn.x, sn.y) && game.z === null) game.say(`Your snare catches a ${SPECIES_BY_ID.get(sn.caught ?? '')?.name ?? 'beast'}.`);
-      }
-      // Bait taken from a snare in sight is seen taken.
-      for (const sn of this.snares.list) if (sn.baitTaken && game.time - sn.baitTaken.at < 5 && game.isVisible(sn.x, sn.y)) {
-        game.say(`The ${SPECIES_BY_ID.get(sn.baitTaken.by ?? '')?.name ?? 'beast'} takes the bait from your snare and slips away.`);
-        sn.baitTaken = undefined;
-      }
-      this.traps.run();
-      this.fishing.run();
-      this.senses.listen();
-      // Rain and falling snow wash out (or cover) the older tracks; the rest fade in time.
-      if (Math.floor(t / 600) !== Math.floor(this.lastTracksAt / 600)) {
-        this.lastTracksAt = t;
-        this.people.tracks.weather(t, sky.w.rainMm > 1 || (sky.w.kind.includes('snow') && sky.w.rainMm > 0.2));
-        this.people.opinions.prune(t);
-      }
+    if (this.state.mode === 'local' && !this.travel.running) this.bubbleTurn(t);
+    this.bodyTurn(t);
+  }
+
+  /** The people and animals about the wanderer on the local map, the law, the quests, the places below, traps (game/turn.ts). */
+  private bubbleTurn(t: number): void {
+    const game = this.game;
+    // The people about: the day's light for their plans, and the rain that sends them indoors.
+    const sky = this.weather.sky(t), st = sunTimes(this.o.site.lat, sky.doy);
+    this.people.sun = 'polar' in st ? (st.polar === 'day' ? { rise: 4, set: 22 } : { rise: 9, set: 15 }) : { rise: st.rise, set: st.set };
+    this.people.raining = sky.w.rainMm > 0.5;
+    this.people.wet = this.people.raining || sky.mud > 0.2 || sky.snowCm > 0;
+    this.people.tracks.snowy = sky.snowCm >= 2;
+    this.people.update(game);
+    // People in fights, the fallen and the fleeing; the watch who know a wanted wanderer.
+    const hh = this.health();
+    if (this.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || this.state.bound, yielded: this.state.yielded, struckAt: this.justice.struckAt })) this.redraw();
+    this.justice.recognise();
+    this.justice.watchArrives();
+    this.justice.purseNotice();
+    // Work taken up: places reached, time run out, givers dead; and the country about asked after.
+    this.quests.run();
+    // What happens about the wanderer, as the storyteller paces it.
+    this.events.run();
+    const asking = this.quests.prepareHere();
+    if (asking) background(asking, 'the game');
+    // The numbered places of caves, dungeons and groves about: told, and their treasure laid.
+    this.below.run();
+    this.hidden.run();
+    this.dwellers.run();
+    this.wild.run();
+    // The animals, and the snares set for them.
+    this.fauna.update(game, this.senses.presence());
+    this.hunt.update();
+    const sk = this.player?.get(Skills);
+    for (const sn of this.snares.run(this.fauna, game, Math.max(sk?.effective('trapping') ?? 0, (sk?.effective('survival') ?? 0) * 0.6), (x, y) => this.traps.fenceBoost(x, y))) {
+      if (game.isVisible(sn.x, sn.y) && game.z === null) game.say(`Your snare catches a ${SPECIES_BY_ID.get(sn.caught ?? '')?.name ?? 'beast'}.`);
     }
+    // Bait taken from a snare in sight is seen taken.
+    for (const sn of this.snares.list) if (sn.baitTaken && game.time - sn.baitTaken.at < 5 && game.isVisible(sn.x, sn.y)) {
+      game.say(`The ${SPECIES_BY_ID.get(sn.baitTaken.by ?? '')?.name ?? 'beast'} takes the bait from your snare and slips away.`);
+      sn.baitTaken = undefined;
+    }
+    this.traps.run();
+    this.fishing.run();
+    this.senses.listen();
+    // Rain and falling snow wash out (or cover) the older tracks; the rest fade in time.
+    if (Math.floor(t / 600) !== Math.floor(this.lastTracksAt / 600)) {
+      this.lastTracksAt = t;
+      this.people.tracks.weather(t, sky.w.rainMm > 1 || (sky.w.kind.includes('snow') && sky.w.rainMm > 0.2));
+      this.people.opinions.prune(t);
+    }
+  }
+
+  /** Camps and fires, the air and the weather on the wanderer, needs and health, the light carried, and death (game/turn.ts). */
+  private bodyTurn(t: number): void {
+    const game = this.game;
     const dt = Math.max(0, t - this.lastT);
     this.lastT = t;
     const s = this.weather.sky(t);
@@ -1568,7 +1592,16 @@ export class PlaySession {
     const o = this.o;
     return makeSave(this.game, {
       id: o.gameId, settings: o.settings, siteId: o.site.id, siteName: o.site.name, zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
-      people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded(), dead: [...this.people.dead], law: this.law.export(), quests: this.quests.export(), events: this.events.export(), whereabouts: this.whereabouts.export(), below: this.below.export(), deep: { ...this.deep.export(), ...(this.state.mode === 'deep' ? { onMap: true } : {}) }, sites: this.sites.export(), curses: this.curses.export(), epidemics: this.epidemics.export(), markets: this.markets.export(), realms: this.realms.export(), train: this.train.export(), pests: this.pests.export(), tongues: Object.fromEntries([...this.spokenWith].slice(-500)) },
+      parts: {
+        people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), dead: [...this.people.dead], whereabouts: this.whereabouts.export(), tongues: Object.fromEntries([...this.spokenWith].slice(-500)) },
+        wild: { snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded() },
+        law: this.law.export(),
+        story: { quests: this.quests.export(), events: this.events.export() },
+        places: { below: this.below.export(), sites: this.sites.export(), curses: this.curses.export() },
+        deep: { ...this.deep.export(), ...(this.state.mode === 'deep' ? { onMap: true } : {}) },
+        sickness: { epidemics: this.epidemics.export(), pests: this.pests.export() },
+        economy: { markets: this.markets.export(), realms: this.realms.export(), train: this.train.export() },
+      },
       ...(this.state.dead ? { dead: this.state.dead } : {}),
     });
   }

@@ -70,3 +70,60 @@ export const pickOf = <T>(r: () => number, xs: readonly T[]): T => xs[Math.floor
 export function listAnd(l: string[]): string {
   return l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] ?? '';
 }
+
+/**
+ * Km between two places by longitude and latitude, reckoned flat across them (the longitude's wrap
+ * at the date line minded): close enough for the distances of a region, the few hundred km the game
+ * looks about; for the world over, the core's great circle (`gen/grid.ts`, `distKm`).
+ */
+export function kmBetween(lon1: number, lat1: number, lon2: number, lat2: number): number {
+  const dl = ((((lon2 - lon1) % 360) + 540) % 360) - 180;
+  return Math.hypot(dl * 111.32 * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180), (lat2 - lat1) * 110.57);
+}
+
+/**
+ * Places kept by where they are, in cells of a degree, to find those near a point without looking
+ * at every one (the markets of a world: some 8,700).
+ */
+export class PlaceGrid<T extends { lon: number; lat: number }> {
+  private cells = new Map<number, T[]>();
+
+  constructor(items: Iterable<T>) {
+    for (const t of items) this.add(t);
+  }
+
+  private key(i: number, j: number): number {
+    return (((i % 360) + 360) % 360) * 1000 + (j + 200);
+  }
+
+  add(t: T): void {
+    const k = this.key(Math.floor(t.lon), Math.floor(t.lat));
+    let c = this.cells.get(k);
+    if (!c) this.cells.set(k, (c = []));
+    c.push(t);
+  }
+
+  /** Those within `km` of a point, with their distances (in no order). */
+  near(lon: number, lat: number, km: number): { t: T; km: number }[] {
+    const dj = Math.ceil(km / 110), di = Math.ceil(km / Math.max(1, 111.32 * Math.cos((Math.min(89, Math.abs(lat)) * Math.PI) / 180)));
+    const out: { t: T; km: number }[] = [];
+    const i0 = Math.floor(lon), j0 = Math.floor(lat);
+    for (let j = j0 - dj; j <= j0 + dj; j++) for (let i = i0 - Math.min(180, di); i <= i0 + Math.min(180, di); i++) {
+      for (const t of this.cells.get(this.key(i, j)) ?? []) {
+        const d = kmBetween(lon, lat, t.lon, t.lat);
+        if (d <= km) out.push({ t, km: d });
+      }
+    }
+    return out;
+  }
+
+  /** The nearest within `km` that passes a test, if any. */
+  nearest(lon: number, lat: number, km: number, test: (t: T) => boolean = () => true): T | undefined {
+    let best: T | undefined, bd = Infinity;
+    for (const x of this.near(lon, lat, km)) if (x.km < bd && test(x.t)) {
+      bd = x.km;
+      best = x.t;
+    }
+    return best;
+  }
+}

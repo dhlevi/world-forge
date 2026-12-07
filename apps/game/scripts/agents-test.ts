@@ -16,6 +16,7 @@ import { LOUD } from '../src/world/senses';
 import type { ChunkData, PlacedPerson, PlanStop, Spot } from '../src/worker/protocol';
 import { Inventory } from '../src/actors/items/inventory';
 import '../src/actors/cast';
+import { timing } from './timing';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -294,7 +295,7 @@ const runTo = (pop: Population, t: number, step = 1.2) => {
   }
   const arrived = [...pop.all()].filter((r) => r.where === 'work').length;
   console.log(`    ${(total / n).toFixed(2)} ms a step on average, ${worst.toFixed(1)} ms at worst (paths found in the first steps)`);
-  ok(total / n < 4 && worst < 20, '150 walkers within 4 ms a step on average, and no step over 20 ms');
+  timing(ok, total / n < 4 && worst < 20, '150 walkers within 4 ms a step on average, and no step over 20 ms');
   ok(arrived > 140, `nearly all reached work (${arrived} of 150)`);
 }
 

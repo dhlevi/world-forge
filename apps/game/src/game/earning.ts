@@ -21,7 +21,10 @@ import { moneyText, Skills } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { makeItem } from '../actors/items/item';
 import type { Actor } from '../actors/actor';
-import type { PlaySession } from './session';
+import type { Game } from './game';
+import type { Markets } from './markets';
+import type { Coins } from './coinage';
+import type { Needs } from '../actors/needs';
 
 export interface Job {
   id: string;
@@ -106,11 +109,22 @@ export function whyNot(a: Actor, job: Job): string | null {
   return null;
 }
 
+/** What earning asks of the game (docs/architecture.md): the wanderer and their needs, the clock and the ground, the season, the market and coin about, and time passing. */
+export interface EarningCtx {
+  readonly player: Actor | null;
+  game: Pick<Game, 'activity' | 'time' | 'ground' | 'px' | 'py'>;
+  readonly skyNow: { season: string };
+  markets: Pick<Markets, 'here' | 'labour'>;
+  coins: Pick<Coins, 'scarce' | 'here'>;
+  advance(seconds: number): void;
+  needs(): Needs | undefined;
+}
+
 export class Earning {
   /** Who or where the wanderer has worked for today (by key and day). */
   private worked = new Map<string, number>();
 
-  constructor(private readonly s: PlaySession) {}
+  constructor(private readonly s: EarningCtx) {}
 
   private today(): number {
     return Math.floor(this.s.game.time / 86400);

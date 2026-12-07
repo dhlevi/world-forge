@@ -29,6 +29,7 @@ import { seaOf } from './water';
 import { townGraph } from './towns';
 import { marketGraph } from './markets';
 import { realmGraph } from './realms';
+import { harvestsAt, tradeDays } from './trade';
 import { deepAtlas, deepLanding, deepWayAt } from './deep';
 
 /** Below this level, one is in the deep (its cities' people are about, not the land's). */
@@ -275,6 +276,12 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'realms') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'realms', id: m.id, realms: realmGraph(world) });
+    } else if (m.type === 'trade') {
+      if (!world) throw new Error('No world yet.');
+      post({ type: 'trade', id: m.id, deltas: tradeDays(marketGraph(world), m.snap) });
+    } else if (m.type === 'harvests') {
+      if (!world) throw new Error('No world yet.');
+      post({ type: 'harvests', id: m.id, list: harvestsAt(m.seed, realmGraph(world).realms, m.day, m.startDoy) });
     } else if (m.type === 'climate') {
       if (!world) throw new Error('No world yet.');
       const r = world.raster;

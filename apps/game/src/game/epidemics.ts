@@ -31,7 +31,7 @@ import { Illness, ILLNESSES, ILLNESS_BY_ID, stageOf } from '../actors/illness';
 import { Health } from '../actors/health';
 import { OUTDOOR, type Resident } from '../world/population';
 import { callName } from '../world/folk-fight';
-import { cap } from '../util';
+import { cap, kmBetween } from '../util';
 import type { TownNode } from '../worker/protocol';
 import type { PlaySession } from './session';
 
@@ -488,7 +488,7 @@ export class Epidemics {
       if (o.i < (id === 'plague' ? 0.002 : 0.01)) continue;
       const t = towns[this.byId.get(tid) ?? -1];
       if (!t) continue;
-      const d = Math.hypot((t.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180), (t.lat - lat) * 111);
+      const d = kmBetween(lon, lat, t.lon, t.lat);
       // Word of the plague goes further.
       if (d > (id === 'plague' ? km * 2.5 : km)) continue;
       out.push({ text: id === 'plague' ? `They say the plague has come to ${t.name}${(o.d ?? 0) > 0.03 ? `, and the dead lie in the streets there` : ''}. God keep it from us.` : `They say there is ${ILLNESS_BY_ID.get(id)?.name ?? 'sickness'} in ${t.name}${o.i > 0.08 ? ', and many are dying of it' : ''}.`, i: id === 'plague' ? o.i + 1 : o.i });
@@ -504,6 +504,27 @@ export class Epidemics {
       d += o.d ?? 0;
     }
     return { i, d: Math.min(0.9, d + this.lossIn(townId)) };
+  }
+
+  /**
+   * Every town with sickness in it or dead of it lately, as `sickIn` gives each (for the markets'
+   * prices of a day: reckoned at once rather than town by town).
+   */
+  sickTowns(): Map<string, { i: number; d: number }> {
+    const out = new Map<string, { i: number; d: number }>();
+    for (const [k, o] of this.outbreaks) {
+      const tid = k.slice(0, k.lastIndexOf('|'));
+      const had = out.get(tid) ?? { i: 0, d: 0 };
+      had.i += o.i;
+      had.d += o.d ?? 0;
+      out.set(tid, had);
+    }
+    for (const tid of [...this.losses.keys()]) if (!out.has(tid)) out.set(tid, { i: 0, d: 0 });
+    for (const [tid, v] of out) {
+      v.d = Math.min(0.9, v.d + this.lossIn(tid));
+      if (v.i <= 0 && v.d <= 0) out.delete(tid);
+    }
+    return out;
   }
 
   /**

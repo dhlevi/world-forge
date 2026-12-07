@@ -82,6 +82,13 @@ if (halfling?.character) {
   ok(!!dress?.small && !!knife?.small && !pack?.small, 'sizes: a halfling\'s clothes and knife are made small (not the pack)');
 }
 
+const parts = loaded.get('save-v6-before-parts.json');
+if (parts) {
+  const raw = JSON.parse(text('save-v6-before-parts.json'));
+  ok(!!parts.economy?.markets && !!parts.economy.realms && parts.economy.train?.beasts.length === 1 && !!parts.law && !!parts.story && !!parts.places && !!parts.deep && !!parts.wild && !!parts.sickness, 'parts: each of the game\'s parts in a section of its own');
+  ok(Object.keys(parts.people ?? {}).sort().join() === 'dead,opinions,tongues,tracks,whereabouts' && JSON.stringify(parts.economy?.realms) === JSON.stringify(raw.people.realms) && parts.people?.tongues?.Chu === 3, 'parts: the people\'s own kept as they were, the rest moved unchanged');
+}
+
 // Refused, with a plain message.
 console.log('\n== Not saves, or damaged');
 const good = JSON.parse(text('save-v1-camps.json'));

@@ -18,18 +18,32 @@
  */
 import { Inventory, type Coinage } from '../actors/items/inventory';
 import { moneyText } from '../actors/components';
-import type { PlaySession } from './session';
+import type { Actor } from '../actors/actor';
+import type { Game } from './game';
+import type { Travel } from './travel';
+import type { Realms } from './realms';
+import type { Markets } from './markets';
 
 /** What a seller takes foreign coin at (of what it is worth), and what a money changer pays (in a town, in a city). */
 export const FOREIGN_TAKEN = 0.9, CHANGER_TOWN = 0.96, CHANGER_CITY = 0.97;
 /** Realms poorer than this share of them (by their rank in wealth) mint only copper and silver. */
 const POOR_RANK = 0.6;
 
+/** What the coin asks of the game (docs/architecture.md): the realms and their coin, the market about, where the wanderer is, and the wanderer. */
+export interface CoinsCtx {
+  realms: Pick<Realms, 'info' | 'realm' | 'fineOf'>;
+  markets: Pick<Markets, 'nodes' | 'here'>;
+  state: { mode: string };
+  game: Pick<Game, 'z' | 'hud'>;
+  travel: Pick<Travel, 'party'>;
+  readonly player: Actor | null;
+}
+
 export class Coins implements Coinage {
   private hereKey = '';
   private hereMint = '?';
 
-  constructor(private readonly s: PlaySession) {}
+  constructor(private readonly s: CoinsCtx) {}
 
   /** The realm's id of a mint ("r12"), or -1. */
   static realmOf(mint: string): number {
@@ -115,9 +129,15 @@ export class Coins implements Coinage {
     return got;
   }
 
+  /** The wanderer's purse reckons by this coinage (each turn, so a character made or loaded since is given it). */
+  attach(): Inventory | undefined {
+    const inv = this.s.player?.get(Inventory);
+    if (inv && inv.coinage !== this) inv.coinage = this;
+    return inv;
+  }
+
   /** Called each turn: the coin of no realm in the wanderer's purse is minted as the coin of the realm they are in. */
   run(): void {
-    Inventory.coinage = this;
-    this.s.player?.get(Inventory)?.mintLoose();
+    this.attach()?.mintLoose();
   }
 }

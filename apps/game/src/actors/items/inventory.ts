@@ -55,13 +55,16 @@ const WORN_SHARE = 0.6;
 const isPack = (d: ItemDef) => !!d.container && !!d.back && d.container.litres >= 10;
 const layerRank = (l: Layer) => LAYERS.indexOf(l);
 
-/** The realms' coin as it is taken where one is (game/coinage.ts sets it). */
+/** The realms' coin as it is taken where one is (game/coinage.ts gives the wanderer's inventory its own). */
 export interface Coinage {
   /** The mint of the place ('?': none known; coin of no realm is taken at its face). */
   here: () => string;
   /** What a copper of a mint is worth here, in the place's coin. */
   rate: (mint: string) => number;
 }
+
+/** Every coin at its face, the place's mint unknown: an inventory's coinage until it is given another. */
+export const AT_FACE: Coinage = { here: () => '?', rate: () => 1 };
 
 export class Inventory extends Component {
   static readonly key = 'inventory';
@@ -367,29 +370,31 @@ export class Inventory extends Component {
   // ---- Money (docs/design/economy.md, E5) ------------------------------------------------------------
 
   /**
-   * The realms' coin as it is taken here (set by the game: game/coinage.ts): the mint of the realm
-   * one is in ('?' where none is known), and what a copper of a mint is worth here, in its coin (1
-   * for one's own; less for foreign coin, as a seller takes it; a little more at a money changer).
+   * The realms' coin as it is taken where this inventory's owner is (the game gives the wanderer's
+   * its own: game/coinage.ts): the mint of the realm one is in ('?' where none is known), and what a
+   * copper of a mint is worth here, in its coin (1 for one's own; less for foreign coin, as a seller
+   * takes it). Every coin at its face until then (the folk about keep coin of no realm named). Not
+   * saved: it is the game's, not the purse's.
    */
-  static coinage: Coinage = { here: () => '?', rate: () => 1 };
+  coinage: Coinage = AT_FACE;
 
   /** What all one's money is worth here, in the coin of the place (as a seller takes it). */
   money(): number {
     let v = this.d.copper;
-    for (const [m, n] of Object.entries(this.d.purse ?? {})) v += n * Inventory.coinage.rate(m);
+    for (const [m, n] of Object.entries(this.d.purse ?? {})) v += n * this.coinage.rate(m);
     return Math.floor(v + 1e-6);
   }
 
   /** One's coin by its mint (copper of each, and what it is worth here). */
   coins(): { mint: string; n: number; worth: number }[] {
     const out = this.d.copper ? [{ mint: '?', n: this.d.copper, worth: this.d.copper }] : [];
-    for (const [m, n] of Object.entries(this.d.purse ?? {})) if (n > 0) out.push({ mint: m, n, worth: Math.floor(n * Inventory.coinage.rate(m)) });
+    for (const [m, n] of Object.entries(this.d.purse ?? {})) if (n > 0) out.push({ mint: m, n, worth: Math.floor(n * this.coinage.rate(m)) });
     return out;
   }
 
   /** Coin of no realm named is the coin of the realm one is in, once it is known. */
   mintLoose(): void {
-    const here = Inventory.coinage.here();
+    const here = this.coinage.here();
     if (here === '?' || this.d.copper <= 0) return;
     const p = (this.d.purse ??= {});
     p[here] = (p[here] ?? 0) + this.d.copper;
@@ -413,11 +418,11 @@ export class Inventory extends Component {
     const loose = Math.min(this.d.copper, left);
     this.d.copper -= loose;
     left -= loose;
-    const here = Inventory.coinage.here(), p = this.d.purse ?? {};
-    const order = Object.keys(p).sort((a, b) => (a === here ? -1 : b === here ? 1 : Inventory.coinage.rate(b) - Inventory.coinage.rate(a)));
+    const here = this.coinage.here(), p = this.d.purse ?? {};
+    const order = Object.keys(p).sort((a, b) => (a === here ? -1 : b === here ? 1 : this.coinage.rate(b) - this.coinage.rate(a)));
     for (const m of order) {
       if (left <= 1e-6) break;
-      const rate = Inventory.coinage.rate(m);
+      const rate = this.coinage.rate(m);
       if (rate <= 0 || p[m] <= 0) continue;
       const n = Math.min(p[m], Math.ceil(left / rate - 1e-6));
       p[m] -= n;
@@ -428,7 +433,7 @@ export class Inventory extends Component {
   }
 
   /** Takes in `c` copper (a sale, a wage, coins in a hat): of the place's coin, or a mint named. */
-  earn(c: number, mint = Inventory.coinage.here()): void {
+  earn(c: number, mint = this.coinage.here()): void {
     if (c <= 0) return;
     if (mint === '?') this.d.copper += c;
     else {

@@ -32,6 +32,7 @@ import { baronyAt } from '@worldforge/core/export/gamedata';
 import { townStats } from '@worldforge/core/people/town';
 import { EVERYWHERE, FOOD, GOOD, GOODS, LAND_KM, NG, TOLL, wayCost } from '../actors/data/goods';
 import type { MarketNode } from './protocol';
+import { kmBetween } from '../util';
 
 let forWorld: GeneratedWorld | null = null;
 let list: MarketNode[] = [];
@@ -126,10 +127,7 @@ function lineKm(pts: number[][]): number {
   for (let i = 1; i < pts.length; i++) km += greatKm(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
   return km;
 }
-function greatKm(lon1: number, lat1: number, lon2: number, lat2: number): number {
-  const r = Math.PI / 180, dl = ((((lon2 - lon1) % 360) + 540) % 360) - 180;
-  return Math.hypot(dl * 111.32 * Math.cos(((lat1 + lat2) / 2) * r), (lat2 - lat1) * 110.57);
-}
+const greatKm = kmBetween;
 
 /** A road's class as a carrier sees it: a track is slower and dearer going than a highway. */
 const ROAD_KM: Record<string, number> = { major: 1, minor: 1.25, track: 1.7 };

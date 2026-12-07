@@ -17,8 +17,9 @@ import { realmGraph } from '../src/worker/realms';
 import { GOOD, GOODS, itemGood } from '../src/actors/data/goods';
 import { GOOD_IDS } from '@worldforge/core/lore/economy';
 import { ITEM, ITEMS } from '../src/actors/items/defs';
-import { RELAX, priceWord } from '../src/game/markets';
+import { Markets, RELAX, priceWord, type MarketsCtx } from '../src/game/markets';
 import { askPrice, offerPrice, TRADE_BUY, TRADE_SELL } from '../src/game/stall-prices';
+import { harvestsAt, tradeDays } from '../src/worker/trade';
 import { TRADE_UNITS, tradeId, wayCost } from '../src/actors/data/goods';
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import { BEAST_BY_ITEM } from '../src/game/train';
@@ -29,6 +30,7 @@ import { GRADE_PAY, jobFor, jobsAt, whyNot } from '../src/game/earning';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import type { ChunkData } from '../src/worker/protocol';
+import { timing } from './timing';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -74,6 +76,20 @@ ok(markets.every((m) => m.cond >= 0 && m.cond <= 100), 'each has its condition')
   ok(cities.length > 0 && cities.every((m) => m.f[k('spices')] > 0), 'spices are had in every city, dear or not');
   const towns = markets.filter((m) => m.tier === 'town'), lux = towns.filter((m) => m.f[k('silk')] > 0).length;
   ok(lux < towns.length * 0.5, `not every town deals in silk (${lux} of ${towns.length})`);
+}
+
+// ---- The markets on their own (docs/architecture.md: a part asks only for what it uses) ----
+console.log('\nthe markets without a session');
+{
+  const ctx: MarketsCtx = {
+    world: {}, game: { time: 86400 * 3, hud: { town: { id: 'Solo', name: 'Solo', tier: 'town' } } as never }, travel: { party: () => [0, 0] },
+    realms: { info: null, harvest: () => 1, murrainIn: () => false, atWar: () => false, enemies: () => [], fineOf: () => 1, kind: () => 'same' },
+    epidemics: { sickTowns: () => new Map() }, o: { settings: { seed: 'solo' } },
+  };
+  const mk = new Markets(ctx), solo = { id: 'Solo', name: 'Solo', tier: 'town', pop: 2000, lon: 0, lat: 0, realm: 0, cond: 50, f: new Array<number>(GOODS.length).fill(1), food: 1, nb: [] } as MarketNode;
+  mk.setMarkets([solo]);
+  mk.trade(ITEM.get(tradeId('salt'))!, 10, solo, false);
+  ok(mk.here()?.id === 'Solo' && mk.goodFactor(solo, GOOD.get('salt')!) > 1, 'built from a few stubs, without a game: the market about, and salt dearer once bought up');
 }
 
 // ---- E3: the ways between markets, and the prices trade settles at ----
@@ -356,7 +372,35 @@ console.log('\nthe realms in play');
   }
   const perDay = (performance.now() - t2) / 30;
   const saved = JSON.stringify(s.markets.export()).length;
-  ok(perDay < 120 && saved < 250000, `a day of the world's markets takes ${perDay.toFixed(0)} ms (${s.markets.moved.size} markets moved, ${Math.round(saved / 1000)} kB saved)`);
+  ok(saved < 250000, `the world's markets moved are small to save (${s.markets.moved.size} markets moved, ${Math.round(saved / 1000)} kB)`);
+  timing(ok, perDay < 120, `a day of the world's markets takes ${perDay.toFixed(0)} ms`);
+  // The same day's trade reckoned in the worker, from a snapshot (worker/trade.ts), moves the stocks as the game's own does.
+  {
+    const mk = s.markets as unknown as { carry(): void; moved: Map<string, Float32Array> };
+    const t3 = performance.now();
+    const snap = s.markets.tradeSnapshot(1);
+    const tSnap = performance.now() - t3;
+    const before = new Map([...mk.moved].map(([id, v]) => [id, new Float32Array(v)]));
+    const t4 = performance.now();
+    const deltas = tradeDays(markets, snap);
+    const tWorker = performance.now() - t4;
+    mk.carry();
+    let worst = 0, n = 0;
+    const seen = new Set<number>();
+    for (const [i, dv] of deltas) {
+      seen.add(i);
+      const id = markets[i].id, was = before.get(id), now = mk.moved.get(id)!;
+      for (let k = 0; k < GOODS.length; k++) worst = Math.max(worst, Math.abs((now[k] - (was?.[k] ?? 1)) - dv[k]));
+      n++;
+    }
+    for (const [id, v] of mk.moved) {
+      const i = markets.findIndex((m) => m.id === id), was = before.get(id);
+      if (seen.has(i) || i < 0) continue;
+      for (let k = 0; k < GOODS.length; k++) worst = Math.max(worst, Math.abs(v[k] - (was?.[k] ?? 1)));
+    }
+    ok(n > 100 && worst < 1e-6, `a day's trade reckoned in the worker from a snapshot moves the same stocks as in the game (${n} markets, the most apart ${worst.toExponential(1)})`);
+    timing(ok, tSnap < 40, `the snapshot for the worker takes ${tSnap.toFixed(0)} ms on the game's thread, the worker's day ${tWorker.toFixed(0)} ms`);
+  }
   if (mf) {
     const border = markets.filter((m) => m.realm === famine!.id && m.nb.some((n) => markets[n[0]].realm !== famine!.id && fed(markets[n[0]].realm)));
     ok(border.length > 0 && border.some((m) => s.markets.stock(m, k('grain')) > 1.02 || s.markets.stock(m, k('rice')) > 1.02 || s.markets.stock(m, k('maize')) > 1.02), `grain is carried into the hungry realm across its borders (${border.length} border markets)`);
@@ -373,14 +417,28 @@ console.log('\nthe realms in play');
   s2.dispose();
 }
 
+// The harvests reckoned in the worker (worker/trade.ts): every realm's at once, off the game's thread, the same as the game's own.
+{
+  const info = realmGraph(w), s = session(), s2 = session();
+  s.realms.setRealms(info);
+  (s2.world as { harvests?: SessionWorld['harvests'] }).harvests = async (seed, day, doy) => harvestsAt(seed, info.realms, day, doy);
+  s2.realms.setRealms(info);
+  s2.game.time = s.game.time;
+  const r0 = info.realms[0], mine = s.realms.harvest(r0.id), asked = s2.realms.harvest(r0.id);
+  await new Promise((r) => setTimeout(r, 0));
+  ok(asked === 1 && s2.realms.harvest(r0.id) === mine && info.realms.every((r) => s2.realms.harvest(r.id) === s.realms.harvest(r.id)), `asked of the worker, the realms' harvests come back the same (${r0.name}: ${mine}), the last known holding meanwhile`);
+  s.dispose();
+  s2.dispose();
+}
+
 // ---- E5: the realms' coin ----
 console.log('\nthe purse');
 {
-  const saved = Inventory.coinage;
   const fine: Record<string, number> = { r1: 1, r2: 1 };
   let here = 'r1';
-  Inventory.coinage = { here: () => here, rate: (m) => (m === '?' || m === here ? 1 : (0.9 * (fine[m] ?? 1)) / (fine[here] ?? 1)) };
   const inv = new Inventory({ copper: 30, items: [], animals: [] });
+  inv.coinage = { here: () => here, rate: (m) => (m === '?' || m === here ? 1 : (0.9 * (fine[m] ?? 1)) / (fine[here] ?? 1)) };
+  ok(new Inventory({ copper: 5, purse: { r1: 5 }, items: [], animals: [] }).money() === 10, 'an inventory given no coinage takes every coin at its face');
   inv.mintLoose();
   ok(inv.d.copper === 0 && inv.d.purse?.r1 === 30, 'coin of no realm is minted as the coin of the realm one is in');
   inv.earn(70);
@@ -397,7 +455,6 @@ console.log('\nthe purse');
   ok(moneyText(3471, 2) === '347 silver and 1 copper' && moneyText(3471) === '3 platinum, 4 gold, 7 silver and 1 copper', 'a poor realm\'s coin is told in silver and copper alone');
   const back = Inventory.fromJSON(JSON.parse(JSON.stringify(new Inventory({ copper: 5, purse: { r1: 7 }, items: [], animals: [] }).toJSON())));
   ok(back.d.purse?.r1 === 7 && back.d.copper === 5, 'the purse is kept in a save');
-  Inventory.coinage = saved;
 }
 
 console.log('\ncoin in play');
@@ -410,7 +467,7 @@ console.log('\ncoin in play');
   s.game.hud.town = { id: m.id, name: m.name, tier: m.tier } as never;
   const mint = `r${m.realm}`;
   s.coins.run();
-  ok(s.coins.here() === mint && Inventory.coinage === s.coins, `in ${m.name}, the coin of the place is ${s.coins.name(mint)}`);
+  ok(s.coins.here() === mint && s.player!.need(Inventory).coinage === s.coins, `in ${m.name}, the coin of the place is ${s.coins.name(mint)}`);
   const other = info.realms.find((r) => r.id !== m.realm)!, om = `r${other.id}`;
   ok(s.coins.rate(mint) === 1 && Math.abs(s.coins.rate(om) - 0.9) < 1e-9 && Math.abs(s.coins.changeRate(om) - 0.97) < 1e-9, `${s.coins.name(om)} is taken at 0.9 by a seller, 0.97 by a city's money changer`);
   const inv = s.player!.need(Inventory);

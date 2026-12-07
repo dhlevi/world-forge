@@ -29,7 +29,7 @@ import { trackFor, tracksFor, type TrackCtx, type TrackDef, type TrackId } from 
 import { CARD, type FateCard, type Position } from '../data/cards';
 import { pickEvent, SCAR_PARTS, WOUND_ANY, WOUND_HOW, type TermEventKind } from './events';
 import type { Catalogue, CultureInfo, PersonName, RealmInfo, StartSite, WarInfo } from '../../worker/protocol';
-import { pickOf } from '../../util';
+import { kmBetween, pickOf } from '../../util';
 
 export interface CardDraw {
   position: Position;
@@ -157,10 +157,7 @@ const rngOf = (seed: string, tag: string) => mulberry32(hashString(`${seed}|${ta
 const between = (r: () => number, lo: number, hi: number) => Math.round(lo + r() * (hi - lo));
 const clampT = (v: number) => Math.max(1, Math.min(20, v));
 const a = (word: string) => (/^[aeiou]/i.test(word) ? `an ${word}` : `a ${word}`);
-const kmBetween = (p: { lon: number; lat: number }, q: { lon: number; lat: number }) => {
-  const dl = ((((q.lon - p.lon) % 360) + 540) % 360) - 180;
-  return Math.hypot(dl * 111.32 * Math.cos((((p.lat + q.lat) / 2) * Math.PI) / 180), (q.lat - p.lat) * 110.57);
-};
+const kmApart = (p: { lon: number; lat: number }, q: { lon: number; lat: number }) => kmBetween(p.lon, p.lat, q.lon, q.lat);
 
 /** What a track is called when it is left ("leaving the army"). */
 const LEAVING: Record<TrackId, string> = {
@@ -638,7 +635,7 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
  * places a scholar has seen on maps.
  */
 function startingKnowledge(home: StartSite, starts: StartSite[], ranks: Record<string, number>, standing: StandingId): KnowledgeData {
-  const others = starts.filter((s) => s.id !== home.id).map((s) => ({ s, km: kmBetween(home, s) })).sort((p, q) => p.km - q.km);
+  const others = starts.filter((s) => s.id !== home.id).map((s) => ({ s, km: kmApart(home, s) })).sort((p, q) => p.km - q.km);
   const near = (km: number, n: number, f: (s: StartSite) => boolean = () => true) => others.filter((o) => o.km <= km && f(o.s)).slice(0, n).map((o) => o.s.id);
   const roads = new Set<string>();
   const places = new Map<string, number>();

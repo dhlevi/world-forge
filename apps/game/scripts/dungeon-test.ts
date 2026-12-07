@@ -270,7 +270,7 @@ console.log('\nresidents');
   ok(!g2 || ['giant_rat', 'giant_centipede'].includes(g2.species), `cleansed, only vermin move in (${g2?.species ?? 'none'})`);
   // Saved and loaded.
   const snap = s.snapshot();
-  ok(!!snap.people?.sites?.rooms['r:crypt1:8:1:0'] && !!snap.people.sites.places.crypt1?.cleansed, 'the record is saved with the game');
+  ok(!!snap.places?.sites?.rooms['r:crypt1:8:1:0'] && !!snap.places.sites.places.crypt1?.cleansed, 'the record is saved with the game');
 }
 
 console.log('\npeople in the places');

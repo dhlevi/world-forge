@@ -17,7 +17,8 @@
 import { Ground } from './ground';
 import { defOf, ownBulk, ownWeight, type Item } from '../actors/items/item';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
-import type { PlaySession } from './session';
+import type { Game } from './game';
+import type { Justice } from './justice';
 
 export type BeastKind = 'mule' | 'cart';
 
@@ -72,6 +73,13 @@ export interface TrainData {
 const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 const facingOf = (dx: number, dy: number): Beast['facing'] => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy < 0 ? 'n' : 's');
 
+/** What the train asks of the game (docs/architecture.md): the map and the wanderer on it, which map is shown, and whether the wanderer is in a settlement. */
+export interface TrainCtx {
+  game: Game;
+  state: { mode: string };
+  justice: Pick<Justice, 'settlement'>;
+}
+
 export class Train {
   beasts: Beast[] = [];
   /** Beasts stolen, to be found gone when the wanderer comes back. */
@@ -81,7 +89,7 @@ export class Train {
   private n = 0;
   private hourDone = -1;
 
-  constructor(private readonly s: PlaySession) {}
+  constructor(private readonly s: TrainCtx) {}
 
   private get g() {
     return this.s.game;

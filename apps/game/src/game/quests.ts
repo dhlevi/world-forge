@@ -36,7 +36,7 @@ import { makeItem, type Item } from '../actors/items/item';
 import { hideId } from '../actors/items/defs';
 import type { Resident } from '../world/population';
 import type { PlacedPerson, SiteInfo, SitePlace } from '../worker/protocol';
-import { cap } from '../util';
+import { cap, kmBetween } from '../util';
 import type { PlaySession } from './session';
 import { levelAbove, partLevel, TYPE_MARKS, whoOf, type Fact, type Lead, type Mark, type Part, type QTask, type Quest, type QuestOption, type QuestsData, type QuestWho, type RoleRef } from './quests/model';
 import { TEMPLATE_BY_ID, TEMPLATES, type TaskSpec, type Template } from './quests/templates';
@@ -171,7 +171,7 @@ export class Quests implements QuestEngine {
     if (w.deepAtlas) await this.s.deep.load();
     const way = this.s.ties.wayNear(lon, lat);
     const c: Country = {
-      ...(way?.city ? { below: { mouth: way.mouth.kind === 'delve' ? `the deep road of ${way.mouth.name}` : way.mouth.name, people: way.people ?? 'folk of the deep', city: { id: `deeptown${way.city.id}`, name: way.city.city!.name, lon: way.city.lon, lat: way.city.lat, km: Math.round(way.km + Math.hypot((way.city.lon - way.mouth.lon) * Math.cos((way.city.lat * Math.PI) / 180), way.city.lat - way.mouth.lat) * 111.2) } } } : {}),
+      ...(way?.city ? { below: { mouth: way.mouth.kind === 'delve' ? `the deep road of ${way.mouth.name}` : way.mouth.name, people: way.people ?? 'folk of the deep', city: { id: `deeptown${way.city.id}`, name: way.city.city!.name, lon: way.city.lon, lat: way.city.lat, km: Math.round(way.km + kmBetween(way.mouth.lon, way.mouth.lat, way.city.lon, way.city.lat)) } } } : {}),
       beasts,
       lairs: area.places.filter((p) => p.tier === 'lair' && km(p) <= LAIR_KM).sort((a, b) => km(a) - km(b)).slice(0, 6).map((p) => ({ name: p.name, lon: p.lon, lat: p.lat, id: p.id, kind: p.kind, ...(p.cursed ? { cursed: true, story: p.story, ...(p.curse ? { curse: p.curse } : {}), ...(p.heart !== undefined ? { heart: p.heart } : {}) } : {}) })),
       towns: area.places.filter((p) => p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.tier !== 'way' && p.id !== key && km(p) >= 2).map((p) => ({ id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat, km: km(p) })).sort((a, b) => a.km - b.km).slice(0, 6),

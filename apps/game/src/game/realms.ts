@@ -21,11 +21,13 @@
  * again from the weather, and are not saved.
  */
 import { hashString } from '@worldforge/core/gen/rng';
-import { weatherAt } from '@worldforge/core/weather/weather';
 import { START_DAY_OF_YEAR } from './calendar';
 import { cap } from '../util';
 import type { AnimalGroup, RealmNode, RealmsInfo } from '../worker/protocol';
-import type { PlaySession } from './session';
+import { HARVEST_HI, HARVEST_LO, harvestDay, harvestOf } from '../worker/trade';
+import type { SessionWorld } from './session';
+import type { Game } from './game';
+import type { Markets } from './markets';
 
 const DAY = 86400, YEAR_D = 365, MONTH_D = 30;
 /** A month's chance of a war beginning between two bordering realms, by their relation. */
@@ -38,13 +40,7 @@ const WAR_LEAST_M = 6, END_BASE = 1 / 20, END_RISE = 1 / 300;
 const TRUCE_D = 5 * YEAR_D;
 /** The chance an ally of the defender joins its war. */
 const ALLY_JOINS = 0.5;
-/** The game's day of the harvest (from the first day of the game, modulo the year): late August in the north, early March in the south. */
-const HARVEST_N = (240 - START_DAY_OF_YEAR + YEAR_D) % YEAR_D, HARVEST_S = (60 - START_DAY_OF_YEAR + YEAR_D) % YEAR_D;
-/** The growing season before the harvest (days), sampled every so many days. */
-const GROW_D = 150, SAMPLE_D = 3;
-/** How far the harvest falls from a summer too dry or too wet (by the log of its rain against the usual) or too cold. */
-const RAIN_HURT = 0.9, RAIN_EASE = 0.15, COLD_HURT = 0.12, HEAT_HURT = 0.06;
-export const HARVEST_LO = 0.45, HARVEST_HI = 1.25;
+export { HARVEST_LO, HARVEST_HI };
 /** A month at war thins a realm's coin by so much (to no less than 0.6 of its silver); a month at peace makes it good by so much; told when it falls below 0.9. */
 export const DEBASE_MONTH = 0.006, RESTORE_MONTH = 0.003, FINE_LEAST = 0.6, FINE_TOLD = 0.9;
 /** Murrain (H1): its chance a month in a realm, and from a realm about that has it; how many months it lasts; the share of the herds it kills. */
@@ -77,6 +73,14 @@ export interface RealmsData {
 
 const pairKey = (a: number, b: number) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
+/** What the realms ask of the game (docs/architecture.md): the worker's realms, the clock and the log, the market about the wanderer (for their realm), and the world's seed. */
+export interface RealmsCtx {
+  world: Pick<SessionWorld, 'realms' | 'harvests'>;
+  game: Pick<Game, 'time' | 'say'>;
+  markets: Pick<Markets, 'near'>;
+  o: { settings: { seed: string } };
+}
+
 export class Realms {
   info: RealmsInfo | null = null;
   private byId = new Map<number, RealmNode>();
@@ -92,11 +96,13 @@ export class Realms {
   private asked = false;
   /** Harvests worked out: by realm, the game day of the harvest, and how it went. */
   private harvests = new Map<number, { day: number; h: number }>();
+  /** By realm, the harvest day last seen in (for telling a new harvest as it comes in). */
+  private harvestTold = new Map<number, number>();
   private nWar = 0;
   /** Whether the realms' wars were taken from the seed yet (a new game), or from a save. */
   private seeded = false;
 
-  constructor(private readonly s: PlaySession) {}
+  constructor(private readonly s: RealmsCtx) {}
 
   private get g() {
     return this.s.game;
@@ -256,38 +262,36 @@ export class Realms {
 
   /** The game day of the harvest for a realm, the latest on or before a day. */
   private harvestDay(r: RealmNode, day: number): number {
-    const hd = r.lat >= 0 ? HARVEST_N : HARVEST_S;
-    return day - ((((day - hd) % YEAR_D) + YEAR_D) % YEAR_D);
+    return harvestDay(r, day, START_DAY_OF_YEAR);
   }
 
-  /** The rain (mm, summed over the samples) and mean warmth of a realm's growing season ending on a day. */
-  private season(r: RealmNode, end: number): { rain: number; temp: number } {
-    const seed = hashString(`weather|${this.s.o.settings.seed}`), place = { lon: r.lon, lat: r.lat, ...r.clim }, clock = { startDoy: START_DAY_OF_YEAR };
-    let rain = 0, temp = 0, n = 0;
-    for (let d = end - GROW_D; d < end; d += SAMPLE_D) {
-      // Morning, noon and evening of the day, for its rain.
-      for (const h of [6, 12, 18]) {
-        const w = weatherAt(seed, place, clock, d * 24 + h);
-        rain += w.rainMm;
-        if (h === 12) {
-          temp += w.tempC;
-          n++;
-        }
-      }
-    }
-    return { rain, temp: temp / Math.max(1, n) };
-  }
+  /** The day for which the worker has been asked for the realms' harvests (-1: none asked). */
+  private harvestsAsked = -1;
 
   /**
-   * How a realm's last harvest went (1 a usual one, from 0.45 to 1.25): its growing season's rain and
-   * warmth against the same months a year before and after.
+   * How a realm's last harvest went (1 a usual one, from 0.45 to 1.25: worker/trade.ts, `harvestOf`).
+   * Where there is a worker, every realm's is asked of it at once when a harvest comes in (off the
+   * main thread), and the last one known holds until it answers; else it is reckoned here.
    */
   harvest(id: number): number {
     const r = this.realm(id);
     if (!r) return 1;
-    const day = this.harvestDay(r, Math.floor(this.g.time / DAY));
+    const today = Math.floor(this.g.time / DAY), day = this.harvestDay(r, today);
     const had = this.harvests.get(id);
     if (had && had.day === day) return had.h;
+    const ask = this.s.world.harvests;
+    if (ask && this.info) {
+      if (this.harvestsAsked !== today) {
+        this.harvestsAsked = today;
+        void ask(this.s.o.settings.seed, today, START_DAY_OF_YEAR).then((list) => {
+          for (const [rid, hd, h] of list) {
+            const was = this.harvests.get(rid);
+            if (!was || was.day <= hd) this.harvests.set(rid, { day: hd, h });
+          }
+        }).catch(() => {});
+      }
+      return had?.h ?? 1;
+    }
     const h = this.harvestOf(r, day);
     this.harvests.set(id, { day, h });
     return h;
@@ -295,13 +299,7 @@ export class Realms {
 
   /** A harvest from the weather of its season, against the seasons about it. */
   harvestOf(r: RealmNode, day: number): number {
-    const now = this.season(r, day);
-    const base = [this.season(r, day - YEAR_D), this.season(r, day + YEAR_D)];
-    const baseRain = (base[0].rain + base[1].rain) / 2, baseTemp = (base[0].temp + base[1].temp) / 2;
-    const wet = Math.log(Math.max(1, now.rain + 5) / Math.max(1, baseRain + 5)), dT = now.temp - baseTemp;
-    let h = 1.08 - RAIN_HURT * Math.max(0, Math.abs(wet) - RAIN_EASE) - COLD_HURT * Math.max(0, -dT - 0.8) - HEAT_HURT * Math.max(0, dT - 2);
-    if (Math.abs(wet) < 0.08 && Math.abs(dT) < 0.6) h += 0.12;
-    return Math.round(Math.min(HARVEST_HI, Math.max(HARVEST_LO, h)) * 100) / 100;
+    return harvestOf(this.s.o.settings.seed, r, day, START_DAY_OF_YEAR);
   }
 
   /** The harvest in words. */
@@ -319,15 +317,16 @@ export class Realms {
       for (let m = Math.max(this.month + 1, mo - 24); m <= mo; m++) this.monthPasses(m);
       this.month = mo;
     }
-    // The harvest in the wanderer's realm, told when it comes in.
+    // The harvest in the wanderer's realm, told when it comes in (once it is known: the worker may
+    // answer a little after the day; a harvest already in when the realm is first known is not told).
     const here = this.hereRealm(), r = here >= 0 ? this.byId.get(here) : undefined;
     if (r) {
-      const hd = this.harvestDay(r, day);
-      const had = this.harvests.get(here);
-      if (!had || had.day !== hd) {
-        const h = this.harvest(here);
-        if (had && hd === day && (h < 0.85 || h > 1.12)) this.say(`The harvest is in: in ${r.name} it ${Realms.harvestWord(h)}.${h < 0.65 ? ' Bread will be dear this year, and folk will go hungry.' : h > 1.12 ? ' Bread will be cheap.' : ''}`, [here], true);
-      }
+      const hd = this.harvestDay(r, day), h = this.harvest(here), cur = this.harvests.get(here);
+      if (cur && cur.day === hd) {
+        const told = this.harvestTold.get(here);
+        if (told !== undefined && told !== hd && day - hd <= 1 && (h < 0.85 || h > 1.12)) this.say(`The harvest is in: in ${r.name} it ${Realms.harvestWord(h)}.${h < 0.65 ? ' Bread will be dear this year, and folk will go hungry.' : h > 1.12 ? ' Bread will be cheap.' : ''}`, [here], true);
+        this.harvestTold.set(here, hd);
+      } else if (!this.harvestTold.has(here) && this.harvests.get(here)) this.harvestTold.set(here, this.harvests.get(here)!.day);
     }
   }
 

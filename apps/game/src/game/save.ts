@@ -47,7 +47,30 @@ export interface Dead {
   name: string;
 }
 
-export interface SaveFile {
+/**
+ * The game's parts as saved, each in a section of its own (save version 7; before it, all were kept
+ * under `people`: game/migrate.ts). Each part's module writes and reads its own (`export`/`import`).
+ */
+export interface SaveParts {
+  /** The people of the bubble as they stand toward the wanderer, the dead, where people are to be found, the tongues spoken with, and the tracks about (world/opinions.ts, world/senses.ts, game/whereabouts.ts). */
+  people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; dead?: string[]; whereabouts?: Known[]; tongues?: Record<string, number> };
+  /** The wanderer's snares, pits and set lines, and the beasts gone from the land or wounded (game/trapping.ts, game/fishing.ts, world/fauna.ts). */
+  wild?: { snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[] };
+  /** The law's record of the wanderer (world/law.ts). */
+  law?: LawData;
+  /** The quests and the storyteller's events (game/quests.ts, game/events.ts). */
+  story?: { quests?: QuestsData; events?: EventsData };
+  /** The places below, the record of places cleared and searched, and the curses lifted (game/below.ts, game/sites.ts, game/curses.ts). */
+  places?: { below?: BelowData; sites?: SitesData; curses?: [number, number][] };
+  /** What is known of the deep, and whether the game was saved on its travel map (game/deep.ts). */
+  deep?: DeepData;
+  /** Outbreaks in the towns and vermin (game/epidemics.ts, game/pests.ts). */
+  sickness?: { epidemics?: EpidemicsData; pests?: Infestation[] };
+  /** The markets moved, the realms in play and the pack beasts (game/markets.ts, game/realms.ts, game/train.ts). */
+  economy?: { markets?: MarketsData; realms?: RealmsData; train?: TrainData };
+}
+
+export interface SaveFile extends SaveParts {
   format: typeof SAVE_FORMAT;
   version: number;
   /** The generator and local-map versions the world was made with (version.ts, local/chunk.ts). */
@@ -84,11 +107,6 @@ export interface SaveFile {
   camps: CampData[];
   /** The state of the game's own stream of chance (game/game.ts); a game saved without it seeds it from its id. */
   dice?: number;
-  /**
-   * The people of the bubble as they stand toward the wanderer, and the tracks about (world/
-   * opinions.ts, world/senses.ts); none in games saved before people.
-   */
-  people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; dead?: string[]; law?: LawData; quests?: QuestsData; events?: EventsData; whereabouts?: Known[]; below?: BelowData; deep?: DeepData; sites?: SitesData; curses?: [number, number][]; epidemics?: EpidemicsData; markets?: MarketsData; realms?: RealmsData; train?: TrainData; pests?: Infestation[]; tongues?: Record<string, number> };
   /** The player's character (actors/actor.ts); none in games saved before characters. */
   character?: ActorData;
   /**
@@ -123,7 +141,7 @@ export function unpackBits(b64: string, n: number): Uint8Array {
 }
 
 /** A save of the game as it stands. */
-export function makeSave(game: Game, meta: { id: string; settings: WorldSettings; siteId: string; siteName: string; zoom?: number; roofs?: 'off' | 'on' | 'auto'; character?: ActorData; people?: SaveFile['people']; dead?: Dead }): SaveFile {
+export function makeSave(game: Game, meta: { id: string; settings: WorldSettings; siteId: string; siteName: string; zoom?: number; roofs?: 'off' | 'on' | 'auto'; character?: ActorData; parts?: SaveParts; dead?: Dead }): SaveFile {
   return {
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
@@ -148,7 +166,7 @@ export function makeSave(game: Game, meta: { id: string; settings: WorldSettings
     camps: game.camps.export(),
     dice: game.dice.state,
     ...(meta.character ? { character: meta.character } : {}),
-    ...(meta.people ? { people: meta.people } : {}),
+    ...(meta.parts ?? {}),
     ...(meta.dead ? { dead: meta.dead } : {}),
   };
 }

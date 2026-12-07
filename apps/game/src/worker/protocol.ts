@@ -6,6 +6,7 @@ import type { RouteOptions } from '@worldforge/core/local/travel';
 import type { Roof } from '@worldforge/core/local/roofs';
 import type { ChunkCurse, ChunkLayer } from '@worldforge/core/local/chunk';
 import type { WorldSettings } from '@worldforge/core/settings';
+import type { TradeSnapshot } from './trade';
 
 export interface StartSite {
   id: string;
@@ -653,6 +654,10 @@ export type ToWorker =
   | { type: 'markets'; id: number }
   /** The realms of the land as the seed makes them (game/realms.ts). */
   | { type: 'realms'; id: number }
+  /** Days of trade between the markets, from a snapshot of the game's (worker/trade.ts; game/markets.ts). */
+  | { type: 'trade'; id: number; snap: TradeSnapshot }
+  /** Every realm's harvest as of a day (worker/trade.ts; game/realms.ts). */
+  | { type: 'harvests'; id: number; seed: string; day: number; startDoy: number }
   /** The Underworld as the travel map of the deep shows it (worker/deep.ts). */
   | { type: 'deepAtlas'; id: number }
   /** The way into the deep at a tile, if any (a stair, a shaft, a mouth that leads to the travel map of the deep). */
@@ -681,6 +686,8 @@ export type FromWorker =
   | { type: 'towns'; id: number; towns: TownNode[] }
   | { type: 'markets'; id: number; markets: MarketNode[] }
   | { type: 'realms'; id: number; realms: RealmsInfo }
+  | { type: 'trade'; id: number; deltas: [number, Float32Array][] }
+  | { type: 'harvests'; id: number; list: [number, number, number][] }
   | { type: 'deepAtlas'; id: number; atlas: DeepAtlas | null }
   | { type: 'deepWay'; id: number; way: DeepWayHit | null }
   | { type: 'deepWhere'; id: number; at: { v: string } | { t: number; k: number } | null }

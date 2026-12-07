@@ -9,6 +9,7 @@ import type { PlaceClimate } from '../game/calendar';
 import type { MessageDispatcher } from '../engine/messages';
 import type { WorldSettings } from '@worldforge/core/settings';
 import type { TownNode, MarketNode, RealmsInfo, AnimalGroup, DeepAtlas, DeepWayHit, LoreDoc, LoreKind, PlaceRoom, Catalogue, ChunkData, FromWorker, Gate, LocalSite, PersonName, PlacedPerson, PlanImage, RouteStep, SiteInfo, StartSite, TieFolk, TiePlaced, ToWorker, TravelArea, ViewLayer, WorldSummary } from '../worker/protocol';
+import type { TradeSnapshot } from '../worker/trade';
 
 /** How long a request may take before it is given up (ms): long enough for a city's illustrated plan. */
 export const ASK_TIMEOUT_MS = 120_000;
@@ -184,6 +185,12 @@ export class WorkerClient {
 
   /** The realms of the land as the seed makes them (game/realms.ts). */
   realms = (): Promise<RealmsInfo> => this.ask((id) => ({ type: 'realms', id }), (m) => (m.type === 'realms' ? m.realms : { year: 0, realms: [], wars: [] }));
+
+  /** Days of trade between the markets, reckoned in the worker from a snapshot (game/markets.ts): how much each stock moved. */
+  trade = (snap: TradeSnapshot): Promise<[number, Float32Array][]> => this.ask((id) => ({ type: 'trade', id, snap }), (m) => (m.type === 'trade' ? m.deltas : []));
+
+  /** Every realm's harvest as of a day, reckoned in the worker (game/realms.ts): [realm, harvest day, how it went]. */
+  harvests = (seed: string, day: number, startDoy: number): Promise<[number, number, number][]> => this.ask((id) => ({ type: 'harvests', id, seed, day, startDoy }), (m) => (m.type === 'harvests' ? m.list : []));
 
   game = (lon: number, lat: number, winter: boolean): Promise<{ id: string; density: number }[]> =>
     this.ask((id) => ({ type: 'game', id, lon, lat, winter }), (m) => (m.type === 'game' ? m.species : []));

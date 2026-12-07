@@ -87,11 +87,17 @@ Its larger concerns are modules of their own that work on its state:
   - `game/realms.ts` (`session.realms`): the realms of the land in play (wars and peace, harvests,
     murrain, the fineness of their coin) over the seed's (`worker/realms.ts`);
   - `game/coinage.ts` (`session.coins`): the coin of the place, what a coin is taken at, money
-    changers and barter; it is handed to the inventory as `Inventory.coinage` (below, Known debts);
+    changers and barter; the wanderer's inventory reckons its purse by it (`Inventory.coinage`, set
+    for the wanderer's own; every other inventory takes coin at its face);
   - `game/stall-prices.ts`: what a stall asks and gives, apart from the shop's screen so that it
     can be tested;
   - `game/earning.ts` (`session.earning`): wages for a day's work;
   - `game/train.ts` (`session.train`): the pack mule and the handcart.
+
+**What a part asks of the session.** A part takes the session, but declares the few things it uses
+as an interface of its own, which the session meets: `MarketsCtx`, `RealmsCtx`, `CoinsCtx`,
+`EarningCtx`, `TrainCtx`. So a part can be built in a test from stubs, and what it depends on is
+plain at its head. New parts follow the same pattern; older ones take it as they are worked on.
 
 Screens reach these through the session (`session.fights.attack(...)`,
 `session.justice.mercy(...)`, `session.body.sleep(...)`). A new concern of more than a few methods gets a module of its own
@@ -125,18 +131,31 @@ The session has two seams, so that it can run in Node without a browser:
 ## Time and order
 
 Everything runs in game seconds. After each of the wanderer's actions (and each step of a journey),
-`Game` calls `session.tick(t)`, which brings the rest up to that time in a fixed order:
+`Game` calls `session.tick(t)`, which brings the rest up to that time in three phases
+(`game/turn.ts`):
 
-1. the people of the bubble live their day (`world/population.ts`);
-2. those in fights act, at most twice per action of the wanderer (`world/strife.ts`);
-3. the watch who know a wanted face, any watch sent for, and cutpurses felt (`game/justice.ts`);
-4. the quests' roles, clocks and checks (`game/quests.ts`), then the storyteller's events
-   (`game/events.ts`);
-5. the animals and the snares (`world/fauna.ts`, `world/hunting.ts`), and what the wanderer hears
-   (`game/senses.ts`);
-6. fires and the camps left standing, the air, the wanderer's needs and body, the weather in the
-   log, torches, practice;
-7. health: notes, fainting, collapse and death (`game/body-care.ts`).
+1. **The world** (`WORLD_ORDER`), whether or not the wanderer is near: curses, epidemics, the
+   realms, the markets, the coin, the train, vermin and sickness from beasts, in that order (the
+   realms and the epidemics move prices; the coin is reckoned from the market about and its
+   realm). Then the deep's wardens, the talk of ways down, and food ageing.
+2. **The bubble** (`PlaySession.bubbleTurn`), on the local map only:
+   1. the people of the bubble live their day (`world/population.ts`);
+   2. those in fights act, at most twice per action of the wanderer (`world/strife.ts`);
+   3. the watch who know a wanted face, any watch sent for, and cutpurses felt (`game/justice.ts`);
+   4. the quests' roles, clocks and checks (`game/quests.ts`), then the storyteller's events
+      (`game/events.ts`);
+   5. the places below, the animals and the snares (`world/fauna.ts`, `world/hunting.ts`), and
+      what the wanderer hears (`game/senses.ts`).
+3. **The body** (`PlaySession.bodyTurn`): fires and the camps left standing, the air, the
+   wanderer's needs and body, the weather in the log, torches, practice; then health: notes,
+   fainting, collapse and death (`game/body-care.ts`).
+
+**Off the main thread.** The days of trade between the markets and the realms' harvests are
+reckoned in the worker (`worker/trade.ts`): the markets send a snapshot of what has moved
+(`Markets.tradeSnapshot`) and add the moves when they come back; the realms ask for every harvest
+at once when one comes in, the last known holding meanwhile. Where there is no worker (the tests),
+the same functions run on the game's own thread, so the two give the same answers
+(`economy-test.ts` checks it).
 
 ## Determinism
 
@@ -151,11 +170,27 @@ numbers come from `hashString` of their ids and the time (`mulberry32`). The gam
 `scripts/fixtures/` that `scripts/save-test.ts` loads. A new field that older saves lack is
 optional and given its default when read.
 
+The game's parts are each saved in a section of their own (`SaveParts`, since save version 7):
+`people`, `wild`, `law`, `story`, `places`, `deep`, `sickness` and `economy`. Each part's module
+writes and reads its own state (`export`/`import`), the session gathers them (`snapshot`), and
+`checkSave` checks each section's shape, so a damaged one is refused with a plain message rather
+than failing in the game. A new part adds a section, its check and, if older saves held it
+elsewhere, a migration step.
+
 ## Tests
 
-Each system has a script in `apps/game/scripts/` (`*-test.ts`), run in order by `npm test`, which
-ends with the core's fingerprint. A new system adds its script to the chain in
-`apps/game/package.json`. Scripts print one line per check and exit non-zero on a failure.
+Each system has a script in `apps/game/scripts/` (`*-test.ts`), named in `test:serial` of
+`apps/game/package.json`. `npm test` runs them side by side (`scripts/run-all.mjs`: as many at once
+as the machine has cores, at most six, or `TEST_JOBS`; the slowest first, by their last times),
+shows the whole output of any that fails, and ends with the core's fingerprint. `npm run test:serial
+-w @worldforge/game` runs them one after another, and `node apps/game/scripts/run-all.mjs economy
+save` only those named. Scripts print one line per check and exit non-zero on a failure.
+
+Checks of how long something takes are reported, not failed (`scripts/timing.ts`): a time over its
+budget prints `SLOW`, and the runner counts them. `STRICT_TIMING=1` makes them fail again.
+
+A part that asks only for what it uses (below, The session) can be built in a test from a few
+stubs, without a session (`economy-test.ts`, the markets).
 
 ## Adding a stage or feature
 
@@ -178,40 +213,27 @@ reference to the design document it carries out. Numbers still to be tuned in pl
 
 ## Known debts
 
-Reviewed on 7 December 2026, after the economy (E1 to E6).
+Reviewed on 7 December 2026, after the economy (E1 to E6); the first round of refactoring done the
+same day (the coin per inventory, one distance helper and an index of the markets, the save's
+sections, the economy's parts asking for what they use, the turn's order, the trade and the
+harvests in the worker, the tests side by side).
 
-- **The session is the hub of everything.** `game/session.ts` (about 1,600 lines) builds some forty
-  parts, and most of them take the whole session and reach through it to each other (the markets
-  to the realms, the epidemics and travel; the coin to the markets and the realms). It still holds
-  the turn's order (`tick`), the two maps, the sky and light, the towns' places of note, and
-  saving. A part should ask for the few things it uses (a narrow interface, as `Coinage` does for
-  the inventory), so that it can be built and tested without a session.
-- **`Inventory.coinage` is a static.** The coin of the place reaches every inventory through a
-  static set by `game/coinage.ts` each turn, so two sessions (as the tests make) share it. It would
-  be better passed to the purse's methods, or held by each inventory.
-- **The save's `people` section holds every subsystem's state** (some twenty-five: opinions,
-  tracks, the law, quests, the deep, epidemics, the markets, the realms, the train...). Its name no
-  longer says what it is, and each new part needs a check in `checkSave` (`game/migrate.ts`): the
-  economy's three now have one. A `world` section, with a check for each part, would read better.
-- **Distances are reckoned in many places.** Some eight modules work out kilometres from longitude
-  and latitude in their own way, though the core has `distKm` (`gen/grid.ts`); `game/markets.ts`
-  scans every market for the nearest in three places. One helper, and an index of the markets by
-  place, would do.
+- **The session is still the hub.** `game/session.ts` (about 1,620 lines) builds some forty parts.
+  The economy's five now declare what they use (above, The session); the rest still take the whole
+  session and reach through it. The pattern is set; the others should follow as they are worked
+  on (the deep, the quests, the epidemics, the justice).
 - **The economy's baseline is not under the core's determinism.** The markets and realms as the
   seed makes them are reckoned in the worker with the engine's `Math.pow` and `Math.cos`, and a save
   keeps only what has moved from them. In one engine (the game's Chromium) this is the same every
   time; if the game ever ran its saves across engines, these should move to the core and its
   deterministic maths.
-- **Work on the main thread.** A day of the world's markets with some thousands moved takes 50 to
-  100 ms, and the realms' harvests are all reckoned at once twice a year (about half a second).
-  Both could move to the worker.
-- **Large modules.** `game/session.ts` (about 1,600 lines), `game/deep.ts` (1,560),
+- **Large modules.** `game/session.ts` (about 1,620 lines), `game/deep.ts` (1,560),
   `game/quests.ts` (1,050: making a quest could become `quests/making.ts`) and
   `world/population.ts` (1,050: the people's days and the movement fights need). In the core,
   `local/chunk.ts` (2,300) and `towns/manager.ts` (2,000).
-- **The tests run one after another** (56 scripts, about fourteen minutes), and two check timings
-  (`crowd-test.ts`, `economy-test.ts`) that can fail on a busy machine. They could run in parallel,
-  and the timings could be reported rather than checked.
 - **Not saved, so reset by a reload:** the day's haggling at each stall, the day's work at each
   place, and the day's barter at a stall.
+- **The deep's travel map draws its own distances** (`components/DeepView.vue`, a projection, not a
+  distance); every other distance by longitude and latitude is `kmBetween` (`util.ts`) or the
+  core's `distKm`.
 - The README describes features in long paragraphs; the code's layout is here.

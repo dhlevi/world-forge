@@ -24,6 +24,7 @@ import { makeItem } from '../src/actors/items/item';
 import { ITEM } from '../src/actors/items/defs';
 import type { AnimalGroup, ChunkData } from '../src/worker/protocol';
 import '../src/actors/cast';
+import { timing } from './timing';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -266,7 +267,7 @@ const runFor = (f: Fauna, secs: number, step = 1.2) => {
     n++;
   }
   console.log(`    ${f.size} animals: ${(total / n).toFixed(2)} ms a step, ${worst.toFixed(1)} ms at worst`);
-  ok(total / n < 3, 'some 300 animals within 3 ms a step');
+  timing(ok, total / n < 3, 'some 300 animals within 3 ms a step');
 }
 
 // ---- On a real world: the worker's animals ------------------------------------------------------------
