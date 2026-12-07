@@ -96,6 +96,28 @@ refused(JSON.stringify({ ...good, changes: [[1, 2]] }), 'the map changes are dam
   refused(JSON.stringify(bad), 'a belonging with no id', /belongings are damaged/);
 }
 
+// The economy's parts of a save (docs/design/economy.md), damaged.
+{
+  const withPeople = (people: Record<string, unknown>) => {
+    const bad = JSON.parse(JSON.stringify(good));
+    bad.people = { ...(bad.people ?? { opinions: {}, tracks: [] }), ...people };
+    return JSON.stringify(bad);
+  };
+  refused(withPeople({ markets: { day: 3, moved: { s1: { 4: 'lots' } } } }), 'a market moved by something not a number', /markets are damaged/);
+  refused(withPeople({ realms: { month: 2, rel: {}, news: [], wars: [{ id: 'w1', a: [1], d: 'all', since: 0 }] } }), 'a war with no sides', /wars and peace are damaged/);
+  refused(withPeople({ train: { beasts: [{ kind: 'camel', x: 1, y: 2, cargo: [] }] } }), 'a beast of no kind the game knows', /pack beasts are damaged/);
+  const purse = JSON.parse(JSON.stringify(good));
+  purse.character.components.inventory.purse = { r3: 'many' };
+  refused(JSON.stringify(purse), 'a purse of something not a number', /purse is damaged/);
+  let whole = true;
+  try {
+    readSave(withPeople({ markets: { day: 3, moved: { s1: { 4: 0.5 } }, known: { s2: { day: 1, f: [1, 0, 2] } } }, realms: { month: 2, rel: { '1|2': { kind: 'truce', since: 0 } }, news: [], wars: [] }, train: { beasts: [{ id: 'b1', kind: 'mule', x: 1, y: 2, z: null, cargo: [] }] } }));
+  } catch {
+    whole = false;
+  }
+  ok(whole, 'the economy\'s parts, whole, are read');
+}
+
 // Things of kinds this game does not know are left out, with what was inside them.
 console.log('\n== Things of unknown kinds');
 {

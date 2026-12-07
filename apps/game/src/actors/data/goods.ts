@@ -143,10 +143,16 @@ export interface ItemGood {
  * book, a remedy of herbs, a key) is priced by the work in it alone.
  */
 const BY_ID: [RegExp, string, number][] = [
+  // (Before the broad matches below: a rod is wood, not fish; a cattle's skin is a hide, not a fur; prayer beads are wood.)
+  [/^(fishing_rod|fish_spear)$/, 'timber', 0.35],
+  [/^pelt_cattle$/, 'cattle', 0.6],
+  [/^prayer_beads$/, 'timber', 0.3],
   [/^(bread|mushroom_bread)$/, 'food', 0.7],
   [/^(cheese|raw_meat|roast_meat|smoked_meat|salt_meat|dried_meat)$/, 'cattle', 0.75],
   [/fish/, 'fish', 0.75],
   [/^(rabbit|roast_rabbit)$/, 'cattle', 0.5],
+  // (A fish gutted or roasted is still fish: meat and rabbit are matched above.)
+  [/^(gutted|roast)_/, 'fish', 0.75],
   [/^(apple|nuts)$/, 'food', 0.5],
   [/^salt$/, 'salt', 0.9],
   [/^(firewood|pole|stake)$/, 'timber', 0.9],
@@ -164,7 +170,7 @@ const BY_ID: [RegExp, string, number][] = [
   [/^(leather_jerkin|boots|shoes|sandals|belt|sword_belt|gloves|pouch|satchel|herb_satchel|quiver|pack_small|pack|pack_large|bracers|sling)$/, 'cattle', 0.45],
   [/^(padded_coat|blanket|tent|sack|bag|bandages)$/, 'cloth', 0.5],
   [/^(rope|net|snares|set_line)$/, 'cotton', 0.4],
-  [/^(staff|spade|shovel|fishing_rod|fish_spear|peg_leg|basket|round_shield|short_bow|hunting_bow|long_bow|arrows|bolts|sea_chest|lute|pipe)$/, 'timber', 0.35],
+  [/^(staff|spade|shovel|peg_leg|basket|round_shield|short_bow|hunting_bow|long_bow|arrows|bolts|sea_chest|lute|pipe)$/, 'timber', 0.35],
   [/^(lantern|scales|key|lockpicks)$/, 'copper', 0.3],
   [/^(statue)$/, 'marble', 0.4],
 ];

@@ -18,6 +18,7 @@ import { GOOD, GOODS, itemGood } from '../src/actors/data/goods';
 import { GOOD_IDS } from '@worldforge/core/lore/economy';
 import { ITEM, ITEMS } from '../src/actors/items/defs';
 import { RELAX, priceWord } from '../src/game/markets';
+import { askPrice, offerPrice, TRADE_BUY, TRADE_SELL } from '../src/game/stall-prices';
 import { TRADE_UNITS, tradeId, wayCost } from '../src/actors/data/goods';
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import { BEAST_BY_ITEM } from '../src/game/train';
@@ -429,6 +430,10 @@ console.log('\ncoin in play');
   const f = s.realms.fineOf(m.realm);
   ok(f < 0.9 && f >= 0.6 && s.realms.news.some((n) => /thinned its coin/.test(n.text)), `two years at war, its coin holds ${Math.round(f * 100)} parts of its silver, and it is told`);
   ok(s.markets.mods(m).price > 1.05 && /thinned coin/.test(s.markets.summary(m)), `prices rise at home ("${s.markets.summary(m)}")`);
+  // Prices kept in mind and talked of are reckoned in silver: a thinned coin does not make its market look dear.
+  s.markets.see(m);
+  const kn = s.markets.known.get(m.id)!, gk = k('salt');
+  ok(Math.abs(kn.f[gk] - Math.round((s.markets.goodFactor(m, gk) / s.markets.mods(m).price) * 100) / 100) < 1e-9 && kn.f[gk] < s.markets.goodFactor(m, gk), `prices seen are kept in silver (salt ${kn.f[gk]}, ${s.markets.goodFactor(m, gk).toFixed(2)} in its thinned coin)`);
   s.realms.wars = s.realms.wars.filter((x) => x.id !== 'wt');
   for (let k = 0; k < 60; k++) {
     s.game.time += 30 * 86400;
@@ -455,6 +460,77 @@ console.log('\ncoin in play');
   ok(s.markets.barterAt('stall1').credit === 20, 'what they owe in trade is kept through the day');
   s.game.time += 86400;
   ok(s.markets.barterAt('stall1').credit === 0, 'and not past it');
+  // Out in the country: the nearest town's market (its realm and coin), not a market of its own.
+  s.game.hud.settlement = null as never;
+  const n0 = (s.markets as unknown as { byId: Map<string, unknown> }).byId.size;
+  for (let i = 0; i < 20; i++) {
+    s.travel.party = () => [lon + i * 0.06, lat] as [number, number];
+    s.markets.here();
+  }
+  ok(s.markets.here()?.id === undefined || (s.markets as unknown as { byId: Map<string, unknown> }).byId.size === n0, 'walking about the open country makes no markets of its own');
+  s.travel.party = () => [lon + 0.01, lat] as [number, number];
+  ok(s.markets.here()?.id === 'Near' && !s.coins.scarce(), 'near a town, out in the country, its market is the one about: no barter');
+  s.dispose();
+}
+{
+  // Where no realm's coin is the coin of the place, every coin goes at its face.
+  const s = session(), [lon, lat] = s.travel.party();
+  s.markets.setMarkets([town('Far', { lon: lon + 30, lat })]);
+  s.realms.setRealms({ year: 1000, realms: [], wars: [] });
+  s.game.hud.town = null as never;
+  s.game.hud.settlement = null as never;
+  s.coins.run();
+  const inv = s.player!.need(Inventory);
+  inv.d.copper = 0;
+  inv.d.purse = { r5: 100 };
+  ok(s.coins.here() === '?' && s.coins.rate('r5') === 1 && inv.money() === 100, 'in the wilds, far from any realm\'s market, a realm\'s coin goes at its face');
+  s.dispose();
+}
+
+// ---- The stall's prices (screens/shop.ts, game/stall-prices.ts) ----
+console.log('\nthe stall');
+{
+  const grades = ['fine', 'success', 'near', 'fail', 'fumble'] as const;
+  // Bought and sold again at once at one stall, a trade good always loses, at any haggling and any price there.
+  let worst = -Infinity, at = '';
+  for (const u of TRADE_UNITS) {
+    const id = tradeId(u.good), v = ITEM.get(id)!.value;
+    for (const f of [0.45, 0.8, 1, 1.3, 2.8]) for (const gb of grades) for (const gs of grades) {
+      const gain = offerPrice(v, id, gs, f) - askPrice(v, id, gb, f);
+      if (gain > worst) {
+        worst = gain;
+        at = `${u.name}, bought at ${gb}, sold at ${gs}, price ${f}`;
+      }
+    }
+  }
+  ok(worst < 0, `a trade good bought and sold again at once always loses (the nearest: ${worst} copper, ${at})`);
+  ok(grades.every((g) => TRADE_SELL[g] < TRADE_BUY[g]) && grades.every((g, i) => !i || (TRADE_BUY[g] >= TRADE_BUY[grades[i - 1]] && TRADE_SELL[g] <= TRADE_SELL[grades[i - 1]])), 'better haggling asks less and gives more, and what a stall gives is always below what it asks');
+  // The same, through the market: thirty sacks bought, then sold back, at a small town's stall.
+  const s = session(), mk = s.markets, t = town('Stall', { pop: 1500 });
+  mk.setMarkets([t]);
+  const grain = ITEM.get(tradeId('grain'))!;
+  let paid = 0, got = 0;
+  for (let i = 0; i < 30; i++) {
+    paid += askPrice(grain.value, grain.id, 'fine', mk.itemFactor(grain, t).factor);
+    mk.trade(grain, 1, t, false);
+  }
+  const drained = mk.goodFactor(t, k('grain'));
+  for (let i = 0; i < 30; i++) {
+    mk.trade(grain, 1, t, true);
+    got += offerPrice(grain.value, grain.id, 'fine', mk.itemFactor(grain, t).factor);
+  }
+  ok(got < paid && drained > 1.02, `thirty sacks of grain bought (the price rising to ${drained.toFixed(2)}) and sold back at the same stall: ${paid} paid, ${got} got back`);
+  // Things used fetch a third to a half of their worth.
+  ok(offerPrice(100, 'sword', 'fine', 1) === 55 && askPrice(100, 'sword', 'near', 1) === 100, 'a sword worth 100 is asked at 100, and fetches 55 at the best');
+  // A thing's own weight moves the stock, not its kind's: a big carcass more than a small one.
+  const fish = ITEM.get('fish_trout')!;
+  const a = session().markets, b2 = session().markets, ta = town('A'), tb = town('B');
+  a.setMarkets([ta]);
+  b2.setMarkets([tb]);
+  a.trade(fish, 1, ta, true, 0.3);
+  b2.trade(fish, 1, tb, true, 3);
+  ok(b2.stock(tb, k('fish')) - 1 > (a.stock(ta, k('fish')) - 1) * 5, 'a fish of three kilograms sold adds ten times what one of 300 grams does');
+  ok(itemGood(ITEM.get('fishing_rod')!)?.good === 'timber' && itemGood(ITEM.get('prayer_beads')!)?.good === 'timber' && itemGood(ITEM.get('roast_trout')!)?.good === 'fish' && itemGood(ITEM.get('pelt_cattle')!)?.good === 'cattle', 'a fishing rod and prayer beads are wood; a roast trout is fish; a cow\'s pelt is a hide');
   s.dispose();
 }
 

@@ -60,7 +60,8 @@ export class Coins implements Coinage {
   /** What a copper of a mint is worth here, as a seller takes it. */
   rate(mint: string): number {
     const here = this.here();
-    if (mint === '?' || mint === here) return 1;
+    // Where no realm's coin is the coin of the place (the wilds, or before the realms are known), every coin goes at its face.
+    if (mint === '?' || mint === here || here === '?') return 1;
     return (FOREIGN_TAKEN * this.fine(mint)) / this.fine(here);
   }
 

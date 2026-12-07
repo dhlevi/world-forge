@@ -259,7 +259,7 @@ The economy is built in six stages, each tried in play before the next:
 - **The trade stall.** A town's market sells every good it deals in, by the unit, as much as it can
   spare (half its stock, at most thirty units), at the market's price on top of the day's haggling;
   the price and what is left move as one buys, and as one sells. A market buys trade goods near
-  their price there (0.74 to 0.93 of it by the haggling, against a third to a half for things used),
+  their price there (0.73 to 0.88 of it by the haggling, against a third to a half for things used; see the fixes below),
   so a good carried from where it is cheap to where it is dear pays.
 - **The pack mule and the handcart** (`game/train.ts`): bought at the stables or the market (320
   and 70 copper), they join the wanderer's train. A mule carries 100 kg and 160 litres, a handcart
@@ -427,6 +427,29 @@ wars going on at the start).
 - **Fees for the skills:** playing for coin and telling tales (as before) now pay by what work fetches
   in the market there; writing letters, the wards and the ledgers are fees for skills in all but name.
 - **Not yet:** rents and profits from owning a stall, a shop or a workshop.
+
+## Fixes after the first review (7 December 2026)
+
+- **A stall lives on the difference** (`game/stall-prices.ts`): trade goods are bought at 0.93 to
+  1.12 of the market's price by the day's haggling (`TRADE_BUY`) and sold for 0.73 to 0.88 of it
+  (`TRADE_SELL`), each always below the other, and the price asked is rounded up: a good bought and
+  sold again at once at one stall always loses (before, a good haggle bought at 0.82 and sold at
+  0.93). Things used are as before (bought at 0.82 to 1.15 of their worth, sold for 0.35 to 0.55).
+  A caravan's merchant sells its load and buys nothing.
+- **Open country is no market of its own:** away from a settlement, the market about is the nearest
+  town's within some 50 km (its realm, coin and prices), and none further off. Before, a small
+  "village" market was made every five km or so of the way.
+- **Where no realm's coin is the coin of the place** (the wilds, or before the realms are known),
+  every coin goes at its face.
+- **Prices kept in mind and talked of are in silver** (`Markets.silverFactor`), so a realm's thinned
+  coin does not make its markets look dear against another's.
+- **A thing's own weight moves the stock** when it is bought or sold (a carcass, a fish, a thing
+  made small), not its kind's.
+- **What things are made of:** a fishing rod, a fish spear and prayer beads are wood; a fish gutted
+  or roasted is fish; a cow's pelt is a hide.
+- **A day's work is paid** at the wage and in the coin of the place where it was taken on.
+- **A damaged save** whose markets, realms, pack beasts or purse are not as the game writes them is
+  refused with a plain message (`checkSave`).
 
 ## Open questions
 

@@ -149,20 +149,22 @@ export class Earning {
     this.worked.set(key, this.today());
     if (this.worked.size > 200) for (const [k, d] of this.worked) if (d !== this.today()) this.worked.delete(k);
     const g = this.s.game;
+    // The pay is agreed where the work is taken on (before the hours pass), in the coin of that place.
+    const wage = this.wage(job, hours), scarce = this.s.coins.scarce(), mint = this.s.coins.here();
     g.activity = 'work';
     this.s.advance(hours * 3600);
     const r = check(a, job.skill, { difficulty: job.dc, now: g.time, learn: Math.max(1, hours / 2) });
-    const pay = Math.max(0, Math.round(this.wage(job, hours) * GRADE_PAY[r.grade]));
+    const pay = Math.max(0, Math.round(wage * GRADE_PAY[r.grade]));
     // Where coin is scarce, half the pay comes in food (E5).
     let food = 0;
-    if (this.s.coins.scarce() && pay >= 2) {
+    if (scarce && pay >= 2) {
       food = Math.min(6, Math.floor(pay / 2));
       for (let i = 0; i < food; i++) {
         const bread = makeItem('bread');
         if (inv.stow(bread)) g.ground.put(g.px, g.py, [bread]);
       }
     }
-    inv.earn(pay - food);
+    inv.earn(pay - food, mint);
     if (job.meal) this.s.needs()?.eat(700, 0.5);
     a.changed();
     const how: Record<Grade, string> = {

@@ -70,7 +70,7 @@ export interface MarketsData {
   day: number;
   /** By market id: the stock of each good moved off its target, as a share of it, by the good's place in actors/data/goods.ts (an older save: all of them in order). */
   moved: Record<string, Record<number, number> | number[]>;
-  /** What the wanderer knows of prices elsewhere (E2): by market id, the day, and each good's price then (0: not dealt in). */
+  /** What the wanderer knows of prices elsewhere (E2): by market id, the day, and each good's price then in silver (0: not dealt in). */
   known?: Record<string, { day: number; f: number[]; heard?: boolean }>;
 }
 
@@ -126,7 +126,9 @@ export class Markets {
   /**
    * The market of the place the wanderer is in: a town's or a city's own; a village's (villages are
    * laid on the local map, not by the world) is a small market of its own, dealing in the staples and
-   * what the country makes plenty of, at the prices of the nearest town's (`villageOf`).
+   * what the country makes plenty of, at the prices of the nearest town's (`villageOf`). Out in the
+   * country, the nearest town's within some 50 km (its realm, its coin and its prices), and none
+   * further off: open country is no market of its own.
    */
   here(): MarketNode | undefined {
     const h = this.s.game.hud;
@@ -134,7 +136,7 @@ export class Markets {
     const m = this.at(id);
     if (m || !this.nodes) return m;
     const [lon, lat] = this.s.travel.party();
-    return this.villageOf(id ?? `v${Math.round(lon * 20)},${Math.round(lat * 20)}`, lon, lat, h.settlement?.name);
+    return id ? this.villageOf(id, lon, lat, h.settlement?.name) : this.nearestTown(lon, lat);
   }
 
   /** A village's market, by the nearest town's (within some 50 km): made once, and kept by its id. */
@@ -166,6 +168,14 @@ export class Markets {
     const f = m.f[k];
     if (!f) return 0;
     return f * this.mods(m).f[k] * Math.min(STOCK_HI, Math.max(STOCK_LO, Math.pow(Math.max(0.01, this.stock(m, k)), -STOCK_K)));
+  }
+
+  /**
+   * A good's price there in silver, as a share of the usual (0: not dealt in): its price set apart
+   * from a thinned coin (E5), so that markets of different realms can be set against each other.
+   */
+  silverFactor(m: MarketNode, k: number): number {
+    return this.goodFactor(m, k) / this.mods(m).price;
   }
 
   /** The market of the place the wanderer is in, or about them (for its realm). */
@@ -377,13 +387,14 @@ export class Markets {
 
   /**
    * Things bought (sold: false) or sold there: their good taken from the stock or added to it, by the
-   * weight of the good in them.
+   * weight of the good in them (`kgEach`: a thing's own weight where it has one, as a carcass or a
+   * fish has, or a thing made small; else its kind's).
    */
-  trade(d: ItemDef, qty: number, m: MarketNode | undefined, sold: boolean): void {
+  trade(d: ItemDef, qty: number, m: MarketNode | undefined, sold: boolean, kgEach = d.weight): void {
     if (!m) return;
     const g = this.goodOf(d, m);
     if (!g || !m.f[g.k]) return;
-    const kg = d.weight * qty * g.share;
+    const kg = kgEach * qty * g.share;
     this.shift(m, g.k, (sold ? kg : -kg) / this.target(m, g.k));
   }
 
@@ -452,7 +463,7 @@ export class Markets {
   /** The wanderer sees a market's prices (at its stalls). */
   see(m: MarketNode): void {
     this.known.delete(m.id);
-    this.known.set(m.id, { day: this.today(), f: GOODS.map((_, k) => Math.round(this.goodFactor(m, k) * 100) / 100) });
+    this.known.set(m.id, { day: this.today(), f: GOODS.map((_, k) => Math.round(this.silverFactor(m, k) * 100) / 100) });
     while (this.known.size > KNOWN_MOST) this.known.delete(this.known.keys().next().value!);
   }
 
@@ -476,7 +487,7 @@ export class Markets {
       const t = near[Math.floor(rnd() * near.length)];
       let best = -1, bestR = 1;
       GOODS.forEach((_, k) => {
-        const there = this.goodFactor(t, k), mine = here ? this.goodFactor(here, k) : 1;
+        const there = this.silverFactor(t, k), mine = here ? this.silverFactor(here, k) : 1;
         if (!there || !mine) return;
         const r = there / mine;
         if (Math.max(r, 1 / r) > Math.max(bestR, 1 / bestR)) {
@@ -491,7 +502,8 @@ export class Markets {
         : `They say ${g} is cheap in ${t.name} just now, ${w.km} km ${w.dir}: a glut of it.`;
       if (out.includes(line)) continue;
       out.push(line);
-      this.pending.set(line, { id: t.id, k: best, f: Math.round(this.goodFactor(t, best) * 100) / 100 });
+      this.pending.set(line, { id: t.id, k: best, f: Math.round(this.silverFactor(t, best) * 100) / 100 });
+      if (this.pending.size > 200) this.pending.delete(this.pending.keys().next().value!);
     }
     return out;
   }
@@ -514,7 +526,7 @@ export class Markets {
     const out: { good: string; text: string; gain: number }[] = [];
     const today = this.today();
     GOODS.forEach((g, k) => {
-      const mine = this.goodFactor(m, k);
+      const mine = this.silverFactor(m, k);
       if (!mine) return;
       let sell: { id: string; f: number; kp: KnownPrice } | null = null, buy: { id: string; f: number; kp: KnownPrice } | null = null;
       for (const [id, kp] of this.known) {

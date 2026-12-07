@@ -76,6 +76,22 @@ Its larger concerns are modules of their own that work on its state:
 - `game/quests.ts` (`session.quests`), with `game/life.ts`, `game/events.ts` and
   `game/whereabouts.ts`: the quests, the obligations of the character's life, the storyteller's
   events, and where people are to be found.
+- `game/deep.ts` (`session.deep`) and `game/deep-politics.ts` (`session.politics`): the travel
+  map of the deep, its crossings, waypoints and caravans, and the realms of the deep as they meet
+  the wanderer ([underworld.md](design/underworld.md)).
+- `game/epidemics.ts`, `game/zoonoses.ts` and `game/pests.ts`: outbreaks in the towns, sickness
+  from beasts, and vermin ([illness.md](design/illness.md)).
+- The economy ([economy.md](design/economy.md)):
+  - `game/markets.ts` (`session.markets`): the markets in play over the seed's (`worker/markets.ts`),
+    what has moved them, the traders between them, prices elsewhere;
+  - `game/realms.ts` (`session.realms`): the realms of the land in play (wars and peace, harvests,
+    murrain, the fineness of their coin) over the seed's (`worker/realms.ts`);
+  - `game/coinage.ts` (`session.coins`): the coin of the place, what a coin is taken at, money
+    changers and barter; it is handed to the inventory as `Inventory.coinage` (below, Known debts);
+  - `game/stall-prices.ts`: what a stall asks and gives, apart from the shop's screen so that it
+    can be tested;
+  - `game/earning.ts` (`session.earning`): wages for a day's work;
+  - `game/train.ts` (`session.train`): the pack mule and the handcart.
 
 Screens reach these through the session (`session.fights.attack(...)`,
 `session.justice.mercy(...)`, `session.body.sleep(...)`). A new concern of more than a few methods gets a module of its own
@@ -162,12 +178,40 @@ reference to the design document it carries out. Numbers still to be tuned in pl
 
 ## Known debts
 
-- `game/session.ts` (about 1,280 lines, from 1,850 on 28 November 2026, when the body, footing,
-  senses and talking became modules) still holds the turn's order (`tick`), the two maps, the sky and
-  light, the towns' places of note, and saving. `tick` is the largest part left.
-- `game/quests.ts` (about 760 lines) holds offers, the making of a quest and its parts, endings
-  and pay; making a quest (`make`, with a case for each role's source) is the largest part, and
-  could become `quests/making.ts` when templates 3 and 4 add their sources.
-- `world/population.ts` (about 1,000 lines) holds both the people's days and the movement that
-  fights need (chasing, summoning, stepping aside).
+Reviewed on 7 December 2026, after the economy (E1 to E6).
+
+- **The session is the hub of everything.** `game/session.ts` (about 1,600 lines) builds some forty
+  parts, and most of them take the whole session and reach through it to each other (the markets
+  to the realms, the epidemics and travel; the coin to the markets and the realms). It still holds
+  the turn's order (`tick`), the two maps, the sky and light, the towns' places of note, and
+  saving. A part should ask for the few things it uses (a narrow interface, as `Coinage` does for
+  the inventory), so that it can be built and tested without a session.
+- **`Inventory.coinage` is a static.** The coin of the place reaches every inventory through a
+  static set by `game/coinage.ts` each turn, so two sessions (as the tests make) share it. It would
+  be better passed to the purse's methods, or held by each inventory.
+- **The save's `people` section holds every subsystem's state** (some twenty-five: opinions,
+  tracks, the law, quests, the deep, epidemics, the markets, the realms, the train...). Its name no
+  longer says what it is, and each new part needs a check in `checkSave` (`game/migrate.ts`): the
+  economy's three now have one. A `world` section, with a check for each part, would read better.
+- **Distances are reckoned in many places.** Some eight modules work out kilometres from longitude
+  and latitude in their own way, though the core has `distKm` (`gen/grid.ts`); `game/markets.ts`
+  scans every market for the nearest in three places. One helper, and an index of the markets by
+  place, would do.
+- **The economy's baseline is not under the core's determinism.** The markets and realms as the
+  seed makes them are reckoned in the worker with the engine's `Math.pow` and `Math.cos`, and a save
+  keeps only what has moved from them. In one engine (the game's Chromium) this is the same every
+  time; if the game ever ran its saves across engines, these should move to the core and its
+  deterministic maths.
+- **Work on the main thread.** A day of the world's markets with some thousands moved takes 50 to
+  100 ms, and the realms' harvests are all reckoned at once twice a year (about half a second).
+  Both could move to the worker.
+- **Large modules.** `game/session.ts` (about 1,600 lines), `game/deep.ts` (1,560),
+  `game/quests.ts` (1,050: making a quest could become `quests/making.ts`) and
+  `world/population.ts` (1,050: the people's days and the movement fights need). In the core,
+  `local/chunk.ts` (2,300) and `towns/manager.ts` (2,000).
+- **The tests run one after another** (56 scripts, about fourteen minutes), and two check timings
+  (`crowd-test.ts`, `economy-test.ts`) that can fail on a busy machine. They could run in parallel,
+  and the timings could be reported rather than checked.
+- **Not saved, so reset by a reload:** the day's haggling at each stall, the day's work at each
+  place, and the day's barter at a stall.
 - The README describes features in long paragraphs; the code's layout is here.

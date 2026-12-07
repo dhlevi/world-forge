@@ -147,7 +147,24 @@ export function checkSave(s: Json): string[] {
       need(isObj(c.needs) && isNum(c.needs.fatigue), "the character's needs are damaged");
       need(isObj(c.health) && isNum(c.health.blood) && Array.isArray(c.health.wounds), "the character's health is damaged");
       need(c.skills === undefined || (isObj(c.skills) && isObj(c.skills.levels)), "the character's skills are damaged");
+      const inv = c.inventory;
+      need(!isObj(inv) || inv.purse === undefined || (isObj(inv.purse) && Object.values(inv.purse).every(isNum)), "the character's purse is damaged");
     }
+  }
+  // The economy (docs/design/economy.md): the markets moved, the realms in play, the pack beasts.
+  const pp = s.people;
+  if (isObj(pp)) {
+    const mk = pp.markets;
+    need(mk === undefined || (isObj(mk) && isNum(mk.day) && isObj(mk.moved)
+      && Object.values(mk.moved).every((v) => (Array.isArray(v) ? v.every(isNum) : isObj(v) && Object.values(v).every(isNum)))
+      && (mk.known === undefined || (isObj(mk.known) && Object.values(mk.known).every((k) => isObj(k) && isNum(k.day) && Array.isArray(k.f) && k.f.every(isNum))))), 'the markets are damaged');
+    const rl = pp.realms;
+    need(rl === undefined || (isObj(rl) && isNum(rl.month) && isObj(rl.rel) && Array.isArray(rl.news)
+      && Array.isArray(rl.wars) && rl.wars.every((w) => isObj(w) && typeof w.id === 'string' && Array.isArray(w.a) && w.a.every(isNum) && Array.isArray(w.d) && w.d.every(isNum) && isNum(w.since))
+      && (rl.fine === undefined || (isObj(rl.fine) && Object.values(rl.fine).every(isNum)))), "the realms' wars and peace are damaged");
+    const tr = pp.train;
+    need(tr === undefined || (isObj(tr) && Array.isArray(tr.beasts)
+      && tr.beasts.every((b) => isObj(b) && (b.kind === 'mule' || b.kind === 'cart') && isNum(b.x) && isNum(b.y) && Array.isArray(b.cargo) && b.cargo.every((i) => isObj(i) && typeof i.uid === 'string' && typeof i.def === 'string'))), 'the pack beasts are damaged');
   }
   return bad;
 }

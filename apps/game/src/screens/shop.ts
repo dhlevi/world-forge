@@ -23,17 +23,15 @@ import type { MarketNode, SitePlace } from '../worker/protocol';
 import { ITEM, ITEMS, type Quality } from '../actors/items/defs';
 import { GOOD, TRADE_UNITS, tradeId } from '../actors/data/goods';
 import { BEAST_BY_ITEM, type Beast } from '../game/train';
-import { itemName, itemValue, makeItem, type Item } from '../actors/items/item';
+import { itemName, itemValue, makeItem, ownWeight, type Item } from '../actors/items/item';
 import { Inventory } from '../actors/items/inventory';
 import { moneyText } from '../actors/components';
 import ShopView from './views/ShopView.vue';
 import { check, DC, type Grade } from '../actors/checks';
 import { defOf } from '../actors/items/item';
 import { wrongSize } from '../actors/items/fit';
+import { askPrice, offerPrice, TRADE_BUY } from '../game/stall-prices';
 
-/** What the day's haggling does to prices: what they ask, and the share of the value they pay. */
-export const BUY_FACTOR: Record<Grade, number> = { fine: 0.82, success: 0.9, near: 1, fail: 1.06, fumble: 1.15 };
-export const SELL_FACTOR: Record<Grade, number> = { fine: 0.55, success: 0.5, near: 0.45, fail: 0.4, fumble: 0.35 };
 const DEAL_WORDS: Record<Grade, string> = {
   fine: 'You strike a hard bargain; they give you their best prices.',
   success: 'You haggle well, and the prices come down.',
@@ -49,8 +47,6 @@ export interface Offer {
   beast?: Beast;
 }
 
-/** What a market gives for trade goods, by the day's haggling: near their price there (E2), not half as for things used. */
-export const TRADE_SELL: Record<Grade, number> = { fine: 0.93, success: 0.89, near: 0.85, fail: 0.8, fumble: 0.74 };
 /** The most of a trade good a market will sell at once, and the share of its stock it will part with. */
 const TRADE_MOST = 30, TRADE_SPARE = 0.5;
 
@@ -138,6 +134,8 @@ export class ShopScreen extends Screen {
   /** Whether this place buys a kind of thing. */
   deals(it: Item): boolean {
     const d = defOf(it);
+    // A caravan's merchant sells its load; it does not buy.
+    if (this.place.cargo) return false;
     if (this.place.kind === 'market' || this.tags.has('store') || this.tags.has('pawnshop')) return d.value > 0;
     return !!d.sold?.some((t) => this.tags.has(t));
   }
@@ -145,14 +143,13 @@ export class ShopScreen extends Screen {
   /** What they would pay for a thing (0: nothing): a trade good near its price in the market, a thing used half or less. */
   offerFor(it: Item): number {
     const m = this.play.session.markets.itemFactor(defOf(it), this.market);
-    const share = it.def.startsWith('trade_') ? TRADE_SELL[this.deal] : SELL_FACTOR[this.deal];
-    return Math.floor(itemValue(it) * share * m.factor);
+    return offerPrice(itemValue(it), it.def, this.deal, m.factor);
   }
 
   /** A trade good's price here for one unit, as the market stands now. */
   tradePrice(id: string): number {
     const d = ITEM.get(id)!, m = this.play.session.markets.itemFactor(d, this.market);
-    return Math.max(1, Math.round(d.value * BUY_FACTOR[this.deal] * this.dear * m.factor));
+    return askPrice(d.value, id, this.deal, m.factor, this.dear);
   }
 
   /** What the wanderer carries that could be sold here, and why not where not. */
@@ -195,7 +192,7 @@ export class ShopScreen extends Screen {
       b.credit += inKind;
     }
     inv.earn(coin);
-    this.play.session.markets.trade(defOf(o.item), o.item.qty, this.market, true);
+    this.play.session.markets.trade(defOf(o.item), o.item.qty, this.market, true, ownWeight(o.item) / Math.max(1, o.item.qty));
     this.play.advance(60);
     this.refreshTrade();
     const msg = `You sell ${itemName(o.item, true)}${o.beast ? ` from ${this.play.session.train.the(o.beast)}` : ''} for ${moneyText(price)}${inKind ? `: ${coin ? `${moneyText(coin)} in coin, and ` : ''}${moneyText(inKind)} in trade at their stall, for they have little coin` : ''}.`;
@@ -231,7 +228,7 @@ export class ShopScreen extends Screen {
 
   /** Whether there is a money changer here (a town's or a city's market) and foreign coin to change. */
   changer(): boolean {
-    return this.place.kind === 'market' && this.coinRows().some((r) => !r.own && r.change > 0);
+    return this.place.kind === 'market' && !this.place.cargo && this.coinRows().some((r) => !r.own && r.change > 0);
   }
 
   /** Changes all of a mint's coin into the coin of the place, at the money changer. */
@@ -293,7 +290,7 @@ export class ShopScreen extends Screen {
       if (fine && r() < 0.35) qs.push(r() < 0.12 ? 'masterwork' : 'fine');
       for (const q of qs) {
         const item = makeItem(d.id, { quality: q, make: this.make, qty: d.stack ? Math.min(d.stack, d.id === 'arrows' ? 20 : 1) : 1, small: this.small });
-        out.push({ item, price: Math.max(1, Math.round(itemValue(item) * BUY_FACTOR[this.deal] * dear * mf.factor)), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
+        out.push({ item, price: askPrice(itemValue(item), d.id, this.deal, mf.factor, dear), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
       }
     }
     // A caravan's load (E3): its goods, as many as it carries, at a tenth over their price where they came from.
@@ -301,7 +298,7 @@ export class ShopScreen extends Screen {
       for (const c of this.place.cargo) {
         const d = ITEM.get(tradeId(c.good));
         if (!d || c.units <= 0) continue;
-        out.push({ item: makeItem(d.id), price: Math.max(1, Math.round(d.value * c.price * BUY_FACTOR[this.deal])), left: c.units, trade: true, cargo: c });
+        out.push({ item: makeItem(d.id), price: Math.max(1, Math.round(d.value * c.price * TRADE_BUY[this.deal])), left: c.units, trade: true, cargo: c });
       }
       return out;
     }
@@ -368,7 +365,7 @@ export class ShopScreen extends Screen {
     w.left--;
     this.payFor(w.price);
     if (w.cargo) w.cargo.units--;
-    else this.play.session.markets.trade(defOf(it), it.qty, this.market, false);
+    else this.play.session.markets.trade(defOf(it), it.qty, this.market, false, ownWeight(it) / Math.max(1, it.qty));
     if (w.trade && !w.cargo) this.refreshTrade();
     this.play.advance(60);
     const placed = inv.get(it.uid);
