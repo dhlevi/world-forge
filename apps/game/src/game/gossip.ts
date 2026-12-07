@@ -194,6 +194,18 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
   }
   // A quarantine (game/epidemics.ts): the town's order, posted.
   if (s.epidemics.isShut(site.id)) add('By order of the council', `While the sickness lasts the gates are shut, and no one is to come in or go out by them. Keep to your houses. Mark a red cross on the door of any house where the sick lie, and send word to the watch of the dead.`, 'the council');
+  // The realm's own notices (E4, H1: game/realms.ts): a call to arms in a war, a murrain's order, a famine's price of bread.
+  const r = s.markets.at(site.id)?.realm ?? -1, realm = r >= 0 ? s.realms.realm(r) : undefined;
+  if (realm) {
+    if (s.realms.atWar(r)) {
+      const foe = s.realms.realm(s.realms.enemies(r)[0] ?? -1);
+      add('A call to arms', `By order of ${realm.name}: we are at war${foe ? ` with ${foe.name}` : ''}. Able men are to present themselves at the keep. Deserters will be hanged.`, 'the council');
+    }
+    if (s.realms.murrainIn(r)) add('The murrain', 'No beasts are to be brought into the town from the country while the murrain lasts. Beasts that die are to be burned, not eaten.', 'the council');
+    if (s.realms.harvest(r) < 0.65) add('The price of bread', 'The council has fixed the price of the loaf while the dearth lasts. Bakers who sell over it, or short-weight, will be fined.', 'the council');
+  }
+  // The dead of a great sickness past (H1): hands wanted.
+  if (s.epidemics.lossIn(site.id) > 0.01) add('Hands wanted', `Hands wanted, at good wages, in the yards, the fields and the shops: so many were taken by the sickness. Ask for ${names[1] ?? names[0] ?? 'the master'}.`, names[1] ?? 'a master');
   // War news in a city of the deep (U6): whom its realm fights, raids or keeps friends with.
   for (const line of s.politics.news(site.id).slice(0, 2)) add(/war with/.test(line) ? 'The war' : /Raiders/.test(line) ? 'The raids' : /feud/.test(line) ? 'The feud' : 'Our friends', line, 'the wardens');
   // The watch's notice, where the wanderer is wanted.

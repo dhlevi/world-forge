@@ -23,6 +23,9 @@ import { cap } from '../util';
 import { hashString } from '@worldforge/core/gen/rng';
 import type { PlaySession } from './session';
 
+/** How much likelier robbers are on a road where bandits are about this month (E4). */
+const BANDITS_X = 2.5;
+
 export class Justice {
   constructor(private readonly s: PlaySession) {}
 
@@ -402,8 +405,8 @@ export class Justice {
     }
     let days = s.days;
     if (s.fine) {
-      const paid = Law.pay(s.fine, inv.d.copper);
-      inv.d.copper -= paid.paid;
+      const paid = Law.pay(s.fine, inv.money());
+      inv.pay(paid.paid);
       days += paid.days;
       lines.push(paid.days ? `You are fined ${s.fine} copper, and can pay only ${paid.paid}: ${paid.days} more day${paid.days === 1 ? '' : 's'} in the cells.` : `You are fined ${s.fine} copper, and pay it.`);
     }
@@ -443,9 +446,8 @@ export class Justice {
     const g = this.s.game, inv = this.s.player?.get(Inventory);
     if (!inv) return;
     const theirs = r.actor.get(Inventory);
-    const copper = inv.d.copper;
-    inv.d.copper = 0;
-    theirs?.earn(copper);
+    const copper = inv.loseAll();
+    theirs?.earn(copper, '?');
     // Rings and fine things, and the best weapon.
     const taken: Item[] = [];
     for (const it of [...inv.d.items]) {
@@ -485,7 +487,7 @@ export class Justice {
    */
   pickpocket(r: Resident): void {
     const g = this.s.game, a = this.s.player, inv = a?.get(Inventory);
-    if (!a || !inv || this.s.state.dead || !inv.d.copper) return;
+    if (!a || !inv || this.s.state.dead || !inv.money()) return;
     const t = a.get(Traits), sk = a.get(Skills);
     const notice = Math.max(5, Math.min(90, 25 + ((t?.get('eyesight') ?? 10) - 10) * 3 + ((t?.get('wisdom') ?? 10) - 10) * 2 + (sk?.effective('sleight') ?? 0) / 2));
     const name = callName(r, this.s.people.opinions);
@@ -496,9 +498,8 @@ export class Justice {
       g.say(`You feel a hand at your purse, and catch ${name} at it! ${r.p.female ? 'She' : 'He'} twists free and runs.`);
       return;
     }
-    const took = Math.max(1, Math.round(inv.d.copper * (0.15 + g.dice.random() * 0.35)));
-    inv.d.copper -= took;
-    r.actor.get(Inventory)?.earn(took);
+    const took = inv.lose(Math.max(1, Math.round(inv.money() * (0.15 + g.dice.random() * 0.35))));
+    r.actor.get(Inventory)?.earn(took, '?');
     this.lightened = { at: g.time + 600 + g.dice.random() * 1800, copper: (this.lightened?.copper ?? 0) + took };
   }
 
@@ -600,7 +601,8 @@ export class Justice {
    * the wanderer is set down on the local map with the band about them.
    */
   roadside(st: RouteStep): void {
-    const p = st.banditry ?? 0;
+    // Bandits on the ways about this month (E4: game/markets.ts) make robbers likelier.
+    const p = Math.min(1, (st.banditry ?? 0) * (this.s.markets.banditsNear(...this.s.travel.party()) ? BANDITS_X : 1));
     if (p <= 0 || this.s.state.dead) return;
     const g = this.s.game, [bx, by] = bandCell(st.cx, st.cy), week = Math.floor(g.time / (7 * 86400)), id = bandId(bx, by, week);
     if (this.bandsPassed.has(id)) return;

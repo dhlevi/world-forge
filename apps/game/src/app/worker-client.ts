@@ -8,7 +8,7 @@ import type { RouteOptions } from '@worldforge/core/local/travel';
 import type { PlaceClimate } from '../game/calendar';
 import type { MessageDispatcher } from '../engine/messages';
 import type { WorldSettings } from '@worldforge/core/settings';
-import type { TownNode, AnimalGroup, DeepAtlas, DeepWayHit, LoreDoc, LoreKind, PlaceRoom, Catalogue, ChunkData, FromWorker, Gate, LocalSite, PersonName, PlacedPerson, PlanImage, RouteStep, SiteInfo, StartSite, TieFolk, TiePlaced, ToWorker, TravelArea, ViewLayer, WorldSummary } from '../worker/protocol';
+import type { TownNode, MarketNode, RealmsInfo, AnimalGroup, DeepAtlas, DeepWayHit, LoreDoc, LoreKind, PlaceRoom, Catalogue, ChunkData, FromWorker, Gate, LocalSite, PersonName, PlacedPerson, PlanImage, RouteStep, SiteInfo, StartSite, TieFolk, TiePlaced, ToWorker, TravelArea, ViewLayer, WorldSummary } from '../worker/protocol';
 
 /** How long a request may take before it is given up (ms): long enough for a city's illustrated plan. */
 export const ASK_TIMEOUT_MS = 120_000;
@@ -178,6 +178,12 @@ export class WorkerClient {
 
   /** The towns and the roads between them (game/epidemics.ts). */
   towns = (): Promise<TownNode[]> => this.ask((id) => ({ type: 'towns', id }), (m) => (m.type === 'towns' ? m.towns : []));
+
+  /** The markets of the world as the seed makes them (game/markets.ts). */
+  markets = (): Promise<MarketNode[]> => this.ask((id) => ({ type: 'markets', id }), (m) => (m.type === 'markets' ? m.markets : []));
+
+  /** The realms of the land as the seed makes them (game/realms.ts). */
+  realms = (): Promise<RealmsInfo> => this.ask((id) => ({ type: 'realms', id }), (m) => (m.type === 'realms' ? m.realms : { year: 0, realms: [], wars: [] }));
 
   game = (lon: number, lat: number, winter: boolean): Promise<{ id: string; density: number }[]> =>
     this.ask((id) => ({ type: 'game', id, lon, lat, winter }), (m) => (m.type === 'game' ? m.species : []));

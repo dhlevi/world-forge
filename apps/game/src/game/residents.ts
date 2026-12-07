@@ -126,16 +126,57 @@ export class Residents extends FieldWork {
     const cleansed = !!this.s.sites.places.get(place)?.cleansed;
     const h = hashString(`newcomer#${room}#${wave}`), roll = (h >>> 16) % 100;
     const folk = PEOPLE_MOVE[kind];
-    if (folk && (folkRoom || roll < folk.chance + this.remoteness())) {
+    const times = this.times();
+    if (folk && (folkRoom || roll < folk.chance + this.remoteness() + times.more)) {
+      // Who comes, by the times (L2): deserters in a war or after one, bandits where folk are poor or
+      // hungry, smugglers by a border with tolls to dodge.
       const list = folk.who.filter((id) => id !== 'cultists' || !cleansed);
-      const id = list[h % list.length];
-      return { species: `folk:${id}`, n: 2 + ((h >>> 8) % 4) };
+      const weights = list.map((id) => times.weight[id] ?? 1);
+      let x = ((h % 10007) / 10007) * weights.reduce((a, b) => a + b, 0), id = list[0];
+      for (let i = 0; i < list.length; i++) if ((x -= weights[i]) < 0) {
+        id = list[i];
+        break;
+      }
+      return { species: `folk:${id}`, n: 2 + ((h >>> 8) % 4) + (times.more >= 15 ? 1 : 0) };
     }
     if (folkRoom) return null;
     const list = (DEAD_PLACES.has(kind) && cleansed ? VERMIN : NEWCOMERS[kind] ?? VERMIN).filter((id) => SPECIES_BY_ID.has(id));
     if (!list.length) return null;
     const sp = SPECIES_BY_ID.get(list[h % list.length])!;
     return { species: sp.id, n: sp.group[0] + ((h >>> 8) % (sp.group[1] - sp.group[0] + 1)) };
+  }
+
+  /**
+   * The times about the wanderer, as they bear on who takes an empty place (L2: the economy, E4 and
+   * E5): a war in the realm, or one ended within two years (deserters, and more folk on the move); a
+   * poor or hungry country (bandits); a border where the tolls are high or the way shut (smugglers).
+   */
+  times(): { more: number; weight: Record<string, number> } {
+    const s = this.s, m = s.markets.here();
+    const weight: Record<string, number> = {};
+    let more = 0;
+    if (!m || m.realm < 0 || !s.realms.info) return { more, weight };
+    const r = m.realm, now = this.g.time;
+    const war = s.realms.atWar(r);
+    const lately = [...s.realms.rel].some(([k, v]) => v.kind === 'truce' && now - v.since < 2 * 365 * 86400 && k.split('|').map(Number).includes(r));
+    if (war || lately) {
+      weight.deserters = war ? 4 : 2.5;
+      more += war ? 15 : 8;
+    }
+    const cond = s.markets.condition(m), hungry = s.realms.harvest(r) < 0.75;
+    if (cond < 35 || hungry) {
+      weight.bandits = (weight.bandits ?? 1) * (cond < 35 ? 2 : 1) * (hungry ? 1.5 : 1);
+      more += 10;
+    }
+    const nodes = s.markets.nodes ?? [];
+    const border = m.nb.some((n) => {
+      const o = nodes[n[0]];
+      if (!o || o.realm === r) return false;
+      const k = s.realms.kind(r, o.realm);
+      return k === 'rival' || k === 'war' || k === 'truce';
+    });
+    if (border) weight.smugglers = 3;
+    return { more, weight };
   }
 
   /** How much likelier people are to take a place far from the towns (outlaws keep away from the law): 0 to 30. */

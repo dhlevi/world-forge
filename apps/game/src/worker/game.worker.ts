@@ -27,6 +27,8 @@ import { loreDoc } from './lore';
 import { placeLayout } from './place-layout';
 import { seaOf } from './water';
 import { townGraph } from './towns';
+import { marketGraph } from './markets';
+import { realmGraph } from './realms';
 import { deepAtlas, deepLanding, deepWayAt } from './deep';
 
 /** Below this level, one is in the deep (its cities' people are about, not the land's). */
@@ -267,6 +269,12 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'towns') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'towns', id: m.id, towns: townGraph(world) });
+    } else if (m.type === 'markets') {
+      if (!world) throw new Error('No world yet.');
+      post({ type: 'markets', id: m.id, markets: marketGraph(world) });
+    } else if (m.type === 'realms') {
+      if (!world) throw new Error('No world yet.');
+      post({ type: 'realms', id: m.id, realms: realmGraph(world) });
     } else if (m.type === 'climate') {
       if (!world) throw new Error('No world yet.');
       const r = world.raster;

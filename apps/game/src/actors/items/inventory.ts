@@ -22,8 +22,14 @@ import { wrongSize } from './fit';
 import { cloneItem, defOf, fitsSize, isInside, itemName, makeItem, ownBulk, ownWeight, stacksWith, type Item, type Loc } from './item';
 
 export interface InventoryData {
-  /** Money, in copper (10 copper to a silver, 10 silver to a gold, 10 gold to a platinum). */
+  /**
+   * Coin of no realm named: taken as the coin of wherever one is, at its face (10 copper to a silver,
+   * 10 silver to a gold, 10 gold to a platinum). The folk about keep their money so; the wanderer's
+   * is minted (`purse`) once the realm is known (E5).
+   */
   copper: number;
+  /** The wanderer's coin by the realm that minted it (its mint: "r12"), in its own copper (E5). */
+  purse?: Record<string, number>;
   items: Item[];
   /** Animals owned (a horse, a hound): led, not carried. */
   animals: string[];
@@ -48,6 +54,14 @@ const WORN_SHARE = 0.6;
 /** A pack proper (worn on the back, with room), as against a thing slung there (a quiver, a shield). */
 const isPack = (d: ItemDef) => !!d.container && !!d.back && d.container.litres >= 10;
 const layerRank = (l: Layer) => LAYERS.indexOf(l);
+
+/** The realms' coin as it is taken where one is (game/coinage.ts sets it). */
+export interface Coinage {
+  /** The mint of the place ('?': none known; coin of no realm is taken at its face). */
+  here: () => string;
+  /** What a copper of a mint is worth here, in the place's coin. */
+  rate: (mint: string) => number;
+}
 
 export class Inventory extends Component {
   static readonly key = 'inventory';
@@ -350,30 +364,96 @@ export class Inventory extends Component {
     return cloneItem(it, n);
   }
 
-  // ---- Money ---------------------------------------------------------------------------------------
+  // ---- Money (docs/design/economy.md, E5) ------------------------------------------------------------
 
-  /** Pays `c` copper if there is enough; returns whether it was paid. */
+  /**
+   * The realms' coin as it is taken here (set by the game: game/coinage.ts): the mint of the realm
+   * one is in ('?' where none is known), and what a copper of a mint is worth here, in its coin (1
+   * for one's own; less for foreign coin, as a seller takes it; a little more at a money changer).
+   */
+  static coinage: Coinage = { here: () => '?', rate: () => 1 };
+
+  /** What all one's money is worth here, in the coin of the place (as a seller takes it). */
+  money(): number {
+    let v = this.d.copper;
+    for (const [m, n] of Object.entries(this.d.purse ?? {})) v += n * Inventory.coinage.rate(m);
+    return Math.floor(v + 1e-6);
+  }
+
+  /** One's coin by its mint (copper of each, and what it is worth here). */
+  coins(): { mint: string; n: number; worth: number }[] {
+    const out = this.d.copper ? [{ mint: '?', n: this.d.copper, worth: this.d.copper }] : [];
+    for (const [m, n] of Object.entries(this.d.purse ?? {})) if (n > 0) out.push({ mint: m, n, worth: Math.floor(n * Inventory.coinage.rate(m)) });
+    return out;
+  }
+
+  /** Coin of no realm named is the coin of the realm one is in, once it is known. */
+  mintLoose(): void {
+    const here = Inventory.coinage.here();
+    if (here === '?' || this.d.copper <= 0) return;
+    const p = (this.d.purse ??= {});
+    p[here] = (p[here] ?? 0) + this.d.copper;
+    this.d.copper = 0;
+    this.touched();
+  }
+
+  /**
+   * Pays `c` copper of the place's coin if there is enough (the coin of no realm and the place's own
+   * first, then foreign coin at what it is taken for here); returns whether it was paid.
+   */
   pay(c: number): boolean {
-    if (c < 0 || this.d.copper < c) return false;
-    this.d.copper -= c;
+    if (c < 0 || this.money() < c) return false;
+    this.spend(c);
     this.touched();
     return true;
   }
 
-  /** Takes in `c` copper (a sale, a wage, coins in a hat). */
-  earn(c: number): void {
+  private spend(c: number): number {
+    let left = c;
+    const loose = Math.min(this.d.copper, left);
+    this.d.copper -= loose;
+    left -= loose;
+    const here = Inventory.coinage.here(), p = this.d.purse ?? {};
+    const order = Object.keys(p).sort((a, b) => (a === here ? -1 : b === here ? 1 : Inventory.coinage.rate(b) - Inventory.coinage.rate(a)));
+    for (const m of order) {
+      if (left <= 1e-6) break;
+      const rate = Inventory.coinage.rate(m);
+      if (rate <= 0 || p[m] <= 0) continue;
+      const n = Math.min(p[m], Math.ceil(left / rate - 1e-6));
+      p[m] -= n;
+      left -= n * rate;
+      if (p[m] <= 0) delete p[m];
+    }
+    return c - Math.max(0, left);
+  }
+
+  /** Takes in `c` copper (a sale, a wage, coins in a hat): of the place's coin, or a mint named. */
+  earn(c: number, mint = Inventory.coinage.here()): void {
     if (c <= 0) return;
-    this.d.copper += c;
+    if (mint === '?') this.d.copper += c;
+    else {
+      const p = (this.d.purse ??= {});
+      p[mint] = (p[mint] ?? 0) + c;
+    }
     this.touched();
   }
 
-  /** Loses up to `c` copper (theft, a fine); returns how much went. */
+  /** Loses up to `c` copper's worth (theft, a fine); returns how much went. */
   lose(c: number): number {
-    const gone = Math.max(0, Math.min(this.d.copper, Math.round(c)));
+    const gone = Math.max(0, Math.min(this.money(), Math.round(c)));
     if (!gone) return 0;
-    this.d.copper -= gone;
+    this.spend(gone);
     this.touched();
     return gone;
+  }
+
+  /** Loses all one's money; returns what it was worth here. */
+  loseAll(): number {
+    const v = this.money();
+    this.d.copper = 0;
+    this.d.purse = {};
+    this.touched();
+    return v;
   }
 
   /** Where a new thing would best go: a container, the belt, the back, or a hand. Null if nowhere. */
@@ -408,12 +488,12 @@ export class Inventory extends Component {
   }
 
   toJSON(): InventoryData {
-    return { copper: this.d.copper, items: this.d.items.map((i) => ({ ...i, loc: i.loc ? { ...i.loc } : undefined })), animals: [...this.d.animals] };
+    return { copper: this.d.copper, ...(this.d.purse && Object.keys(this.d.purse).length ? { purse: { ...this.d.purse } } : {}), items: this.d.items.map((i) => ({ ...i, loc: i.loc ? { ...i.loc } : undefined })), animals: [...this.d.animals] };
   }
 
   /** From a save (older saves are brought up to date first: game/migrate.ts). */
   static fromJSON(d: InventoryData): Inventory {
-    return new Inventory({ copper: d.copper, items: d.items, animals: d.animals ?? [] });
+    return new Inventory({ copper: d.copper, ...(d.purse ? { purse: { ...d.purse } } : {}), items: d.items, animals: d.animals ?? [] });
   }
 }
 

@@ -1,0 +1,122 @@
+/**
+ * The realms' coin (docs/design/economy.md, E5): each realm of the land mints its own, in up to four
+ * metals named in its people's way (crowns, dinars, ingots...), ten to one (10 copper to a silver,
+ * 10 silver to a gold, 10 gold to a platinum). A poor realm mints only copper and silver: its coin is
+ * told in those alone.
+ *
+ * - **The wanderer's purse** holds the coin of each realm as it was taken in (actors/items/inventory.ts):
+ *   what they earn is the coin of the realm they are in; what they had before the realm was known
+ *   (an older save, a new character) is the coin of the first realm they are in.
+ * - **Coin is worth its silver.** In its own realm a coin goes at its face. Abroad, a seller takes it
+ *   at a tenth off, and for what silver it holds against the coin of the place (a realm at war thins
+ *   its coin: game/realms.ts); a money changer at a town's market takes three or four in a hundred,
+ *   and so pays more for it.
+ * - **Barter.** Where coin is scarce (a village, the New World, the tribes) a seller has little of it:
+ *   past a little coin a day, they pay in trade at their stall (screens/shop.ts).
+ *
+ * Coin of no realm named (the folk about keep their money so) goes at its face anywhere.
+ */
+import { Inventory, type Coinage } from '../actors/items/inventory';
+import { moneyText } from '../actors/components';
+import type { PlaySession } from './session';
+
+/** What a seller takes foreign coin at (of what it is worth), and what a money changer pays (in a town, in a city). */
+export const FOREIGN_TAKEN = 0.9, CHANGER_TOWN = 0.96, CHANGER_CITY = 0.97;
+/** Realms poorer than this share of them (by their rank in wealth) mint only copper and silver. */
+const POOR_RANK = 0.6;
+
+export class Coins implements Coinage {
+  private hereKey = '';
+  private hereMint = '?';
+
+  constructor(private readonly s: PlaySession) {}
+
+  /** The realm's id of a mint ("r12"), or -1. */
+  static realmOf(mint: string): number {
+    return /^r\d+$/.test(mint) ? Number(mint.slice(1)) : -1;
+  }
+
+  /** The mint of the realm the wanderer is in ('?': none known; in the deep, 'deep'). */
+  here(): string {
+    const s = this.s;
+    if (!s.realms.info || !s.markets.nodes) return '?';
+    if (s.state.mode === 'deep' || (s.game.z !== null && s.game.z <= -60)) return 'deep';
+    const [lon, lat] = s.travel.party();
+    const key = `${s.state.mode}|${s.game.hud.town?.id ?? ''}|${Math.round(lon * 20)}|${Math.round(lat * 20)}`;
+    if (key !== this.hereKey) {
+      this.hereKey = key;
+      const r = s.markets.here()?.realm ?? -1;
+      this.hereMint = r >= 0 ? `r${r}` : '?';
+    }
+    return this.hereMint;
+  }
+
+  /** The silver in a mint's coin against its due (debased in war). */
+  fine(mint: string): number {
+    const r = Coins.realmOf(mint);
+    return r >= 0 ? this.s.realms.fineOf(r) : 1;
+  }
+
+  /** What a copper of a mint is worth here, as a seller takes it. */
+  rate(mint: string): number {
+    const here = this.here();
+    if (mint === '?' || mint === here) return 1;
+    return (FOREIGN_TAKEN * this.fine(mint)) / this.fine(here);
+  }
+
+  /** What a money changer here pays for a copper of a mint, in the coin of the place (0: none here). */
+  changeRate(mint: string): number {
+    const m = this.s.markets.here();
+    if (!m || m.tier === 'village' || mint === '?' || mint === this.here()) return 0;
+    return ((m.tier === 'city' ? CHANGER_CITY : CHANGER_TOWN) * this.fine(mint)) / this.fine(this.here());
+  }
+
+  /** Whether a realm mints only copper and silver. */
+  poor(mint: string): boolean {
+    const r = Coins.realmOf(mint), info = this.s.realms.info;
+    const node = r >= 0 ? this.s.realms.realm(r) : undefined;
+    return !!node && !!info && node.wealth > info.realms.length * POOR_RANK;
+  }
+
+  /** A mint's coin by name ("crowns of the Kingdom of Varn"; "coin of the place" for none named). */
+  name(mint: string): string {
+    if (mint === '?') return 'coin of the place';
+    if (mint === 'deep') return 'coin of the deep';
+    const r = this.s.realms.realm(Coins.realmOf(mint));
+    return r ? `${r.coin} of ${r.name}` : 'foreign coin';
+  }
+
+  /** An amount of a mint's coin in words, in the metals it mints. */
+  amount(mint: string, n: number): string {
+    return moneyText(n, this.poor(mint) ? 2 : 4);
+  }
+
+  /** The wanderer's purse in words, mint by mint, with what foreign coin is worth here. */
+  purseLines(inv: Inventory): string[] {
+    const here = this.here();
+    return inv.coins().map((c) => `${this.amount(c.mint, c.n)} in ${this.name(c.mint)}${c.mint !== here && c.mint !== '?' ? ` (worth ${moneyText(c.worth)} here)` : ''}`);
+  }
+
+  /** Whether coin is scarce in the market here (a village, the New World, the tribes): its sellers barter. */
+  scarce(): boolean {
+    const m = this.s.markets.here();
+    if (!m) return false;
+    return m.tier === 'village' || (m.realm >= 0 && !!this.s.realms.realm(m.realm)?.scarce);
+  }
+
+  /** Changes all of a mint's coin into the coin of the place, at a money changer here; returns what it came to. */
+  change(inv: Inventory, mint: string): number {
+    const rate = this.changeRate(mint), n = inv.d.purse?.[mint] ?? 0;
+    if (!rate || n <= 0) return 0;
+    delete inv.d.purse![mint];
+    const got = Math.floor(n * rate);
+    inv.earn(got, this.here());
+    return got;
+  }
+
+  /** Called each turn: the coin of no realm in the wanderer's purse is minted as the coin of the realm they are in. */
+  run(): void {
+    Inventory.coinage = this;
+    this.s.player?.get(Inventory)?.mintLoose();
+  }
+}

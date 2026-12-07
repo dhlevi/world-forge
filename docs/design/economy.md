@@ -188,7 +188,246 @@ copper, silver, gold and platinum, named by culture.
 - **A save keeps only what has moved:** markets the player has dealt in, and the changes their
   deeds have caused, laid over that baseline, like the map's changes.
 
+## The stages (decided 4 December 2026)
+
+The economy is built in six stages, each tried in play before the next:
+
+1. **E1. Markets and prices.** Every town and city a market; prices by what the land about makes
+   and by stock; items priced by the goods they are made of; buying and selling moving a market.
+2. **E2. Trading goods.** Goods by the sack, bolt, bar and cask, bought and sold at a market's trade
+   stall; **decided:** a pack mule and a handcart to carry them (80 to 200 kg), which follow the
+   wanderer on the local and travel maps and can be stolen. Riding stays deferred.
+3. **E3. Trade flows.** Goods carried between markets along roads, rivers and sea lanes where the
+   difference in price pays for the carrying, with tolls and closures by relations and war; the
+   caravans met on the road carrying real cargo.
+4. **E4. Events.** **Decided, all four:** harvests from the weather; the plague and the other
+   outbreaks from the epidemics (game/epidemics.ts); banditry on the roads; and new wars and peace
+   between the realms of the land, from their rivalries, claims and wealth, told in rumours.
+5. **E5. Money.** **Decided:** the realms' own coins in the purse, not one value under local
+   names: foreign coin taken at a discount, money changers for a fee, debasement in war, barter in
+   the villages. Saves are carried over.
+6. **E6. Earning.** Wages for day work and fees for skills.
+
+## E1: Markets and prices, as built (4 December 2026)
+
+- **The goods** (`apps/game/src/actors/data/goods.ts`) are the generator's 36, each reckoned by weight:
+  a base price a kilogram in copper (grain 0.3, iron 2, silk 120, gold 10,000), how much a head of
+  the people use a day the world over, and how many days' use a market likes to keep (staples 30,
+  materials 45, luxuries 60).
+- **The markets as the seed makes them** (`worker/markets.ts`, `marketGraph`): every town and city
+  of the land, some 8,700 in a world, made in a quarter of a second. Each has its realm, its
+  condition (its prosperity, 0 to 100, its realm's wars and seat counted: core people/town.ts) and,
+  for each good it deals in, its price before trade as a share of the usual. That price follows how
+  plentiful the good is there against the world, a head of its people: `(plenty)^-0.45`, from 0.45 to
+  2.8 times. Until the flows of E3, what a market can get is half its own barony's output (core
+  lore/economy.ts, `production`, its metals those its realm mines), three tenths its realm's and a
+  fifth the world's. A town deals in all but the luxuries hardly to be had there (silver and gold it
+  always has); a city, or a town of 8,000 or more, in everything. In the default world grain runs
+  from 0.85 to 2 times the usual between the plentiful and the wanting tenth of the markets, and
+  salt fish costs half as much on the coast as inland.
+- **Villages** are laid on the local map, not by the world. A village's market is made in play from
+  the nearest town's (within some 50 km): its staples, salt, timber, cloth and tools, and what the
+  country makes plenty of, at that town's prices, for 300 people (`game/markets.ts`, `villageOf`).
+- **In play** (`game/markets.ts`, `Markets`): each market's stock of each good is kept as a share
+  of its target (so many days of its people's use). A good's price there is its price before trade
+  times `(stock)^-0.7`, from half to two and a half times. Day by day a stock goes a twentieth of the
+  way back to its target, so a market drained or glutted is itself again in a few months. Only the
+  markets that have moved are kept, and only they are saved (`people.markets`).
+- **Items** are priced by what they are made of (`itemGood`): bread by the staple food (the
+  cheapest of grain, rice, maize and dates there), meat and cheese by cattle, fish by salt fish, a
+  sword or a tool by tools and arms, clothes by cloth, boots and packs by cattle (their hides), a fur
+  cloak by furs, rings by silver, firewood by timber; a book or a remedy by the work alone. A thing's
+  price is its worth times its good's share times the good's price there, and the rest times the
+  work's price there (0.85 to 1.15 by the condition). Some three in four of the things for sale are
+  made of a good.
+- **The shops** (`screens/shop.ts`) price by the market, on top of the day's haggling and a city of
+  the deep's mistrust. What is bought takes the good in it from the market's stock (its weight
+  times the good's share), and what is sold adds to it, so a hunter selling a cartload of meat in a
+  village brings its price down. A thing of a good the market does not deal in is not sold there,
+  and fetches 0.6 of its worth. The shop says what is cheap and dear in the market, and a new tab,
+  **The market**, lists every good dealt in there, how it stands against the usual, and whether
+  there is little to be had or a glut. The cities of the deep keep their own prices for now.
+
+## E2: Trading goods, as built (4 December 2026)
+
+- **Trade goods** (`actors/data/goods.ts`, `TRADE_UNITS`): an item for every good but horses, by
+  its trader's unit: a sack of grain (40 kg, 12 copper at the usual price), a barrel of salt fish, a
+  bundle of planks, a bar of iron (10 kg), a cask of wine, a bolt of cloth, a bag of spices (1 kg),
+  a bolt of silk, a small bar of gold (0.2 kg, 2,000 copper), a pouch of gemstones, and the rest. A
+  unit is worth its weight times its good's base price, and is all of its good, so its price follows
+  the market wholly. They stack to twenty; the heavy ones take both hands.
+- **The trade stall.** A town's market sells every good it deals in, by the unit, as much as it can
+  spare (half its stock, at most thirty units), at the market's price on top of the day's haggling;
+  the price and what is left move as one buys, and as one sells. A market buys trade goods near
+  their price there (0.74 to 0.93 of it by the haggling, against a third to a half for things used),
+  so a good carried from where it is cheap to where it is dear pays.
+- **The pack mule and the handcart** (`game/train.ts`): bought at the stables or the market (320
+  and 70 copper), they join the wanderer's train. A mule carries 100 kg and 160 litres, a handcart
+  200 kg and 300 litres, and what they carry weighs nothing on the wanderer. Led, a beast follows a
+  step behind on the local map, each in the steps of the one before; where the wanderer goes that it
+  cannot (a climb, a leap, a swim, a stair or ladder), it waits where it is, tied, and says so. On the
+  road it goes with the party, and it comes off the road beside the wanderer. A handcart pushed slows
+  the wanderer a quarter on foot and a tenth on the road. Beside the wanderer, a beast's load shows in
+  the inventory as a place to put things (**Load onto the mule**), with a button to lead it on or leave
+  it tied; looking at it says whose it is and what it carries. At a market, what the beasts near by
+  carry can be sold from where they stand, and what the wanderer buys and cannot carry goes onto
+  them.
+- **Theft.** A beast left tied, out of the wanderer's sight for more than two hours, may be stolen
+  with all it carries: one chance in a hundred an hour in a town, three in a thousand in the wild,
+  twice that at night. Coming back within a few steps of where it was, the wanderer finds it gone.
+- **Prices elsewhere.** The prices of every market whose stalls the wanderer looks over are kept in
+  mind (the last 80). Folk talk of prices in the towns about (within some 250 km): a good much dearer
+  or cheaper in a town near than here, with how far and which way; a merchant, trader, carter or
+  innkeeper knows three such things, others one (`Markets.news`). What is told is kept as heard. The
+  market's tab of the shop now reckons where its goods are known to fetch much more, or cost much
+  less ("Salt fetches 140% more in Varn, 36 km east (heard today)"), so the wanderer can plan a run.
+- **Saved:** the train, its loads, the beasts stolen and not yet found gone (`people.train`), and the
+  prices known (`people.markets.known`).
+- **Not yet:** a beast does not eat, tire or fall to wolves; one cannot sell a mule back, nor stable
+  it in a town to keep it safe; the cities of the deep have no trade stall yet.
+
+## E3: Trade flows, as built (7 December 2026)
+
+- **The ways** (`worker/markets.ts`, `tradeWays`): the roads between towns, km along the road (a
+  minor road counted a quarter longer, a track 1.7 times), and sea lanes between ports, each to its
+  four nearest within 700 km (a quarter longer than straight). In the default world some 11,400
+  ways, 570 of them by sea; nearly every market has its ways. Each way has its toll by the relation
+  of the realms at its ends: none within a realm, 2% in a league, 3% between allies, 5% friendly, 7%
+  neutral, 10% in a truce, 15% between rivals; between realms at war it is shut.
+- **The carrying** (`actors/data/goods.ts`, `wayCost`): a kilogram costs 0.001 copper a km to carry
+  overland and 0.0002 by sea. What a way adds to a good's price is the carrying over its base price,
+  and the toll: a hundred km of road adds a third to grain's price, and nothing to speak of to
+  spices'.
+- **The world's trade's reach.** What a market can get of a good is, beside its own country's and
+  its realm's, what the world's trade brings: at least a fifth, and nearly all for a good light and
+  dear enough to be carried the world over. Spices, silver and silk cost much the same everywhere;
+  grain still runs from 0.86 to 1.8 times the usual between the plentiful and the wanting tenth of the
+  markets, and salt fish costs 0.76 on the coast against 1.25 inland. (E1's split of a half, three
+  tenths and a fifth is replaced by this.) A town deals in a luxury its own country makes, and in the
+  rest if it has 5,000 people or more.
+- **The prices trade settles at** (`settle`): round after round, wherever a good costs more in one
+  market than in its neighbour by more than the carrying and the tolls, traders carry it, and the two
+  prices come together, the smaller market's the more. After sixty rounds no way pays more than a few
+  hundredths over its costs. The whole of it takes about half a second for a world, in the worker.
+- **In play** (`game/markets.ts`): a market moved off its balance (by the wanderer, and by the events
+  of E4) trades with its neighbours day by day: where a good is dearer in one than the other by more
+  than the costs, a share of it is carried across, so a glut or a want spreads to the country about
+  and eases sooner (`carry`).
+- **What the trade is** (`routes`, `tradeLines`): along each way, the goods whose difference in price
+  meets the costs go from the cheap market to the dear. The market's tab of the shop says what comes
+  in from where and what goes out ("Grain comes in from Holt (by road, 107 km).").
+- **Caravans with real cargo.** A merchant's caravan met on the road carries the trade of the
+  busiest way of the nearest market (a way drawn by how much it earns its carriers): at most three
+  goods going that way, four to twenty units of each, from one town to the other. It is told so ("a
+  laden wagon, bound from Holt to Varn with salt and timber"), and its merchant sells its load at a
+  tenth over the price where it came from, so buying from a caravan and carrying on to where it was
+  bound pays. What is bought from it is gone from its load, and the load is kept in a save with the
+  event.
+- **Not yet:** rivers as ways of their own (a river town's road is its way); the tolls move with the
+  realms' relations only from E4, when wars begin and end in play.
+
+## E4: Events, as built (7 December 2026)
+
+The realms of the land in play (`game/realms.ts`), from the seed's (`worker/realms.ts`: each
+independent realm, its seat and the climate there, its neighbours, its relations and claims, and the
+wars going on at the start).
+
+- **Wars and peace.** Month by month, two realms that border each other may go to war: rivals one
+  chance in a hundred a month, neutrals one in 1,500, a truce one in 3,000, the friendly one in 6,000,
+  allies never; twice as likely with a claim between them, a third as likely for a realm already at
+  war. The claimant, or else the richer, attacks; each ally of the defender joins it one time in two.
+  A war lasts six months at the least, then ends with a chance of a twentieth a month, rising as it
+  goes on, in a truce; a truce is plain neutrality after five years. In the default world (327
+  realms) some eleven wars begin a year and as many end, with at most twenty or so at once.
+- **Harvests from the weather.** Each realm's harvest is reckoned from the weather at its seat (core
+  weather/weather.ts): the rain and warmth of the five months before harvest (late August in the
+  north, early March in the south) against the same months a year before and after. A summer much
+  drier or wetter than usual, or a cold one, gives a poor harvest (down to 0.45 of a usual one); a
+  kind one a good harvest (up to 1.25). It holds until the next harvest. In the default world about
+  one realm-year in four or five is poor, one in twenty fails, and one in five is plentiful. Working
+  out every realm's harvest takes about a third of a second, twice a year.
+- **What they do to the markets** (`Markets.mods`):
+  - a harvest moves the staples' prices (`harvest^-0.9`: a failed one makes grain half as dear again
+    or more), olive oil and wine half as much, and the condition (down to -20 for a failed harvest);
+  - a war makes tools and arms, iron and horses 30% dearer, food 12% (25% on a border with the
+    enemy), and the luxuries 10% cheaper, less wanted; the condition falls by 10, or 20 on the border;
+  - sickness in a town (game/epidemics.ts, `sickIn`) makes cloth and tools dearer as hands are short
+    (up to half again), the luxuries less wanted, and the condition fall (up to 40 in a plague);
+  - the toll on a way follows the realms' relation now, and a way between realms at war is shut;
+  - bandits: each month a road's chance of bandits on it is 1.5%, twice where a town at either end is
+    poor (condition under 35), three times where either realm is at war. A way with bandits costs 15%
+    of a good's price more to carry along, and the robbers met on the road about it are two and a half
+    times as likely (game/justice.ts, `roadside`).
+- **The traders answer.** The markets the world's events move trade with their neighbours too, day
+  by day (`carry`): grain goes into a hungry realm across its borders, where the ways are open. With
+  a few thousand markets moved, a day of the world's markets takes some 50 ms; only the goods moved
+  are saved (about 140 kB at the most moved).
+- **Told.** A war begun or ended, and a harvest failed or plentiful, in the realm the wanderer is in
+  are told as they happen; the news of the realms about (the wanderer's, those it borders, and any
+  within 1,200 km) is talked of for four months, with the wars still going on, the harvests of the
+  realms about, and the roads with bandits on them. The shop says what is moving its prices ("Prices
+  here are moved by a failed harvest and the war on the border.").
+- **Saved:** the relations changed, the wars in play and the news (`people.realms`). The harvests are
+  worked out again from the weather.
+- **Not yet:** the town's account (its realm "at war"), the quests' foes and the law still follow the
+  seed's wars, not those of play; wars change no borders.
+
+## E5: Money, as built (7 December 2026)
+
+- **The realms' coin** (`game/coinage.ts`): each independent realm of the land mints its own, named
+  as the generator names it (crowns, dinars, iron teeth, leaves...), ten to one in every realm. A
+  realm in the poorer two fifths by wealth mints only copper and silver, and its coin is told in those
+  alone ("347 silver and 1 copper"). The cities of the deep have a coin of their own ("coin of the
+  deep").
+- **The purse** (`actors/items/inventory.ts`): the wanderer's coin is kept by the realm that minted
+  it. What they earn is the coin of the realm they are in; what they had before a realm was known (a
+  new character, an older save) becomes the coin of the first realm they are in. The folk about keep
+  coin of no realm named, which goes at its face anywhere; coin taken from them becomes the coin of the
+  place. `money()` is what the purse is worth here; `pay` spends the coin of the place first, then
+  foreign coin for what it is taken at; `earn`, `lose` and `loseAll` take in and lose it. Every price,
+  fee, fine and theft in the game is now paid this way.
+- **Coin is worth its silver.** In its own realm a coin goes at its face. Abroad, a seller takes it at
+  a tenth off, and for the silver in it against the coin of the place; a money changer at a town's
+  market pays 96 in a hundred of its worth, a city's 97 (the shop's **Coin** tab lists the purse by
+  coinage, with what each is worth to a seller and what the changer gives).
+- **Debasement** (`game/realms.ts`): a realm at war thins its coin by 0.6% of its silver a month, to
+  no less than 0.6 of it, and makes it good again at peace at half that pace. It is told when its
+  coin falls below nine parts in ten. At home its prices rise as `fineness^-0.8`; abroad its coin is
+  taken for the silver it holds. The trade between markets reckons in silver, so a thinned coin moves
+  no goods. The fineness of each realm's coin is saved.
+- **Barter** where coin is scarce: a village, and the markets of the New World and of the tribes. A
+  seller there has 30 copper and a tenth of a copper a head of the place to pay out in a day; past
+  that, they pay in trade at their stall, which the wanderer spends there on the same day (the shop
+  says so, and what is owed).
+- **The open questions, settled:** no culture keeps an odd ratio of coins (ten to one everywhere);
+  "poor" is the poorer two fifths of the realms by wealth.
+- **Not yet:** the deep's coin is one for all its cities; a village's barter is in credit at the
+  stall, not in goods chosen by the seller.
+
+## E6: Earning, as built (7 December 2026)
+
+- **A day's work** (`game/earning.ts`): the places of a town offer work, for half a day or a day:
+  loading the ships at the docks (10 copper a day at the usual price of work), carrying for the
+  stallholders (7) or writing letters (12, for one who can read and write) at the market, the
+  bellows (6) or, for one who knows the anvil, the anvil (14) at a smithy, the foundry, the bakery
+  (with a meal), the butcher, the tailor, the stables, the apothecary, the winepress, a store or
+  pawnshop's counter, serving at an inn or a tavern (with a meal), a shift in the hospital's wards
+  (13, with some medicine), the counting-house's ledgers (16), copying at a library or university,
+  and sweeping a temple. The folk at their work about the country give a day's work at their trade
+  when they have no greater work to ask ("Is there any work going?"): the harvest (10, with a meal;
+  6 in the fields at other times), the nets, the woodpile, the carts, the building, the carpenter's
+  bench, the mine, the tanning pits.
+- **The pay** is the day's wage by the hours worked, by what work costs in the market there (its
+  condition, and a thinned coin), and by how well it was done: a check of the job's skill (plain
+  labour is easy to do well enough, skilled work harder), from 0.35 of the wage done very badly to
+  1.3 done very well. The hours pass as work, and the check teaches the skill by the hours. Skilled
+  work asks for some of its skill to be taken on at all, writing work for letters. Where coin is
+  scarce (a village, the New World), half the pay is in bread. Once a day at each place, and for
+  each person.
+- **Fees for the skills:** playing for coin and telling tales (as before) now pay by what work fetches
+  in the market there; writing letters, the wards and the ledgers are fees for skills in all but name.
+- **Not yet:** rents and profits from owning a stall, a shop or a workshop.
+
 ## Open questions
 
-- Which cultures, if any, keep an odd coin ratio for flavour.
-- Where the line between poor and richer realms falls.
+- None for now.

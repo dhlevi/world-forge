@@ -31,6 +31,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { jobFor, whyNot as whyNotJob, type Job } from './earning';
 import { careFor } from '../rules/treatment';
 import { fitAll, fitFee, fitterOf, toFit } from './fitting';
 import { itemName } from '../actors/items/item';
@@ -136,6 +137,8 @@ export class Conversation {
   private heard = new Set<string>();
   /** Work they have offered this talk (game/quests.ts). */
   private offer: Quest | null = null;
+  /** A day's work they have offered (E6: game/earning.ts). */
+  private dayJob: Job | null = null;
 
   constructor(private readonly s: PlaySession, readonly r: Resident) {}
 
@@ -245,6 +248,12 @@ export class Conversation {
   shop(): SitePlace | null {
     const t = this.r.p.trade.toLowerCase();
     const role = SELLERS.find(([re]) => re.test(t))?.[1];
+    // A caravan's merchant sells the caravan's load (E3), where it halted.
+    const cargo = this.s.events.cargoOf(this.r.p.id);
+    if (cargo) {
+      const [lon, lat] = this.s.travel.frame.toLL([(this.r.x + 0.5) * TILE_M, -(this.r.y + 0.5) * TILE_M]);
+      return { id: `stall:${this.r.p.id}`, kind: 'market', name: `${this.r.p.given}'s caravan, bound for ${cargo.to}`, lon, lat, quarter: '', about: '', role: 'market', cargo: cargo.goods };
+    }
     if (!role || this.r.stop?.act !== 'work' || this.r.where === 'asleep') return null;
     const near = role.startsWith('deep:') ? null : this.s.placeNear(this.r.x, this.r.y);
     if (near && (near.kind === 'market' || near.kind === 'shop' || near.kind === 'inn' || near.kind === 'tavern')) return near;
@@ -256,8 +265,7 @@ export class Conversation {
   private heal(): void {
     const fee = healerFee(this.r.p.trade) ?? 0, a = this.s.player, inv = a?.get(Inventory), ill = a?.get(Illness);
     this.tried.add('heal');
-    if (!a || !inv || inv.d.copper < fee) return;
-    inv.d.copper -= fee;
+    if (!a || !inv || !inv.pay(fee)) return;
     const who = cap(callName(this.r, this.s.people.opinions));
     const said = ill ? ill.assess(who) : `${who} finds nothing wrong with you.`;
     this.note(said);
@@ -275,8 +283,7 @@ export class Conversation {
     this.tried.add('fit');
     if (!who || !a || !inv) return;
     const items = toFit(a, inv, who), fee = items.reduce((t, i) => t + fitFee(i), 0);
-    if (!items.length || inv.d.copper < fee) return;
-    inv.d.copper -= fee;
+    if (!items.length || !inv.pay(fee)) return;
     this.s.advance(Math.round(fitAll(a, items) * 3600));
     this.note(`${cap(callName(this.r, this.s.people.opinions))} measures you and sets to work. In some hours your ${items.map((i) => itemName(i)).join(', ')} fit${items.length === 1 ? 's' : ''} you close.`);
     this.say('There. Now it is yours, and no one else\'s.');
@@ -289,8 +296,7 @@ export class Conversation {
     if (!a || !inv) return;
     const free = healerFee(this.r.p.trade) === 0;
     const fee = free ? 0 : careFor(a, this.s.game.time, q, true).fee;
-    if (inv.d.copper < fee) return;
-    inv.d.copper -= fee;
+    if (!inv.pay(fee)) return;
     const done = careFor(a, this.s.game.time, q).done;
     this.s.advance(Math.max(15, done.length * 15) * 60);
     this.note(`${cap(callName(this.r, this.s.people.opinions))} sees to you: ${done.join('; ')}.`);
@@ -318,6 +324,10 @@ export class Conversation {
     // Finding people: those sought who live in this town.
     if (town) for (const x of this.s.whereabouts.soughtIn(town.id).filter((y) => y.id !== this.r.p.id && !this.tried.has(`where:${y.id}`)).slice(0, 3)) out.push({ id: `where:${x.id}`, label: `Do you know where I might find ${x.given}?`, why: cold ? 'They will not help you.' : simple });
     if (this.offer?.state === 'offered') out.push({ id: 'accept', label: 'I will do it.', why: talk });
+    else if (this.dayJob && !this.s.earning.hasWorked(`person:${this.r.p.id}`) && this.s.player) {
+      const why = whyNotJob(this.s.player, this.dayJob) ?? talk;
+      for (const h of [4, 8]) out.push({ id: `dayjob:${h}`, label: `I will. (${this.s.earning.offerLabel(this.dayJob, h)})`, why });
+    }
     else if (!this.tried.has('work') && !quests.active().some((q) => q.giver.kind === 'person' && q.giver.id === this.r.p.id)) out.push({ id: 'work', label: 'Is there any work going?', why: cold ? 'They will not deal with you.' : talk });
     if (this.shop()) out.push({ id: 'trade', label: 'Let me see your wares.', why: cold ? 'They will not deal with you.' : null });
     // A healer, a physician or a priest looks the wanderer over (actors/illness.ts): the illness named.
@@ -327,14 +337,14 @@ export class Conversation {
     const fw = fitterOf(this.r.p.trade), pl = this.s.player, pinv = pl?.get(Inventory);
     if (fw && pl && pinv && !this.tried.has('fit')) {
       const items = toFit(pl, pinv, fw), ffee = items.reduce((t, i) => t + fitFee(i), 0);
-      if (items.length) out.push({ id: 'fit', label: `Will you fit my ${fw === 'tailor' ? 'clothes' : 'armour'} to me? (${moneyText(ffee)})`, why: cold ? 'They will not deal with you.' : talk ?? (pinv.d.copper < ffee ? 'You have not the coin.' : null) });
+      if (items.length) out.push({ id: 'fit', label: `Will you fit my ${fw === 'tailor' ? 'clothes' : 'armour'} to me? (${moneyText(ffee)})`, why: cold ? 'They will not deal with you.' : talk ?? (pinv.money() < ffee ? 'You have not the coin.' : null) });
     }
     const dq = dresserSkill(this.r.p.trade), a = this.s.player;
     if (dq !== null && a && !this.tried.has('dress')) {
       const care = careFor(a, this.s.game.time, dq, true), dfee = healerFee(this.r.p.trade) === 0 ? 0 : care.fee;
-      if (care.done.length) out.push({ id: 'dress', label: `Will you dress my wounds?${dfee ? ` (${moneyText(dfee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((a.get(Inventory)?.d.copper ?? 0) < dfee ? 'You have not the coin.' : null) });
+      if (care.done.length) out.push({ id: 'dress', label: `Will you dress my wounds?${dfee ? ` (${moneyText(dfee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((a.get(Inventory)?.money() ?? 0) < dfee ? 'You have not the coin.' : null) });
     }
-    if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.d.copper ?? 0) < fee ? 'You have not the coin.' : null) });
+    if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.money() ?? 0) < fee ? 'You have not the coin.' : null) });
     // The keeper of the place the wanderer stands in: what it offers, as its scene (screens/scene.ts).
     if (this.keepsHere()) out.push({ id: 'place', label: 'What is to be had here?', why: cold ? 'They will not deal with you.' : null });
     const inv = this.s.player?.get(Inventory);
@@ -342,7 +352,7 @@ export class Conversation {
     out.push({ id: 'intimidate', label: 'Lean on them (Intimidation)', why: this.notAgain('intimidate'), group: 'ways' });
     out.push({ id: 'deceive', label: 'Claim to be on the town\'s business (Deception)', why: talk ?? this.notAgain('deceive'), group: 'ways' });
     out.push(...this.tongueOptions());
-    for (const c of BRIBES) out.push({ id: `bribe:${c}`, label: `Offer ${moneyText(c)} for their trouble`, why: this.tried.has('bribe') ? 'You have paid them already.' : (inv?.d.copper ?? 0) < c ? 'You have not the coin.' : null, group: 'ways' });
+    for (const c of BRIBES) out.push({ id: `bribe:${c}`, label: `Offer ${moneyText(c)} for their trouble`, why: this.tried.has('bribe') ? 'You have paid them already.' : (inv?.money() ?? 0) < c ? 'You have not the coin.' : null, group: 'ways' });
     out.push({ id: 'bye', label: 'Farewell.' });
     return out;
   }
@@ -419,6 +429,19 @@ export class Conversation {
       case 'place':
         this.say('Here is what we have.');
         return { open: 'scene' };
+      case 'dayjob:4':
+      case 'dayjob:8': {
+        const job = this.dayJob;
+        if (!job) break;
+        const r = this.s.earning.work(job, id === 'dayjob:4' ? 4 : 8, `person:${this.r.p.id}`, this.r.p.given);
+        if (r) {
+          this.note(r.text);
+          this.say(r.grade === 'fine' || r.grade === 'success' ? 'Good work. Come back any time.' : r.grade === 'fumble' ? 'I will not need you again.' : 'That will do.');
+          this.s.people.opinions.add(this.r.p.id, this.r.p.name, 'worked for me', r.grade === 'fumble' ? -5 : 4, this.g.time, 10);
+        }
+        this.dayJob = null;
+        break;
+      }
       case 'accept':
         if (this.offer) {
           this.note(this.s.quests.take(this.offer));
@@ -460,6 +483,13 @@ export class Conversation {
   private work(): void {
     this.tried.add('work');
     const q = this.s.quests.askOf(this.r);
+    // A day's work at their trade, if they have no greater work to give (E6: game/earning.ts).
+    const job = q?.state === 'offered' ? null : jobFor(this.r.p.trade, this.s.earning.harvest());
+    if (job && !this.s.earning.hasWorked(`person:${this.r.p.id}`)) {
+      this.dayJob = job;
+      this.say(`I could use a hand. ${cap(job.label.toLowerCase())}: ${moneyText(this.s.earning.wage(job, 8))} for a day's work, if you are any good${job.meal ? ', and you will be fed' : ''}.`);
+      return;
+    }
     if (!q) {
       this.say(this.s.quests.countryOf(this.s.quests.hereKey().key) ? 'Not from me. Try the notice boards in the towns.' : 'Let me think on it. Ask me again in a while.');
       return;
@@ -543,7 +573,11 @@ export class Conversation {
     }
     const pool = this.s.talking.rumours(this.r).filter((x) => !this.heard.has(x));
     const told = pool.slice(0, n);
-    for (const t of told) this.heard.add(t);
+    for (const t of told) {
+      this.heard.add(t);
+      // Talk of prices elsewhere is kept in mind (game/markets.ts).
+      this.s.markets.heard(t);
+    }
     if (!told.length) this.say('Nothing new that I have heard.');
     else for (const t of told) this.say(t);
   }
@@ -596,7 +630,7 @@ export class Conversation {
 
   private bribe(copper: number): void {
     const inv = this.s.player?.get(Inventory), p = this.r.p, ops = this.s.people.opinions, t = this.g.time;
-    if (!inv || inv.d.copper < copper) return;
+    if (!inv || inv.money() < copper) return;
     this.tried.add('bribe');
     // The watch take a small bribe amiss, unless greedy (or it is large enough).
     const greedy = p.traits.some((x) => /greedy|corrupt/i.test(x));
@@ -605,7 +639,7 @@ export class Conversation {
       this.say('Are you trying to buy me? Put that away before I take you in.');
       return;
     }
-    inv.d.copper -= copper;
+    inv.pay(copper);
     const poor = p.means === 'destitute' || p.means === 'poor' ? 2 : p.means === 'rich' ? 0.4 : 1;
     this.lift += Math.round(copper * 3 * poor);
     ops.add(p.id, p.name, 'paid me', Math.min(6, copper * poor * 0.5), t, 7);

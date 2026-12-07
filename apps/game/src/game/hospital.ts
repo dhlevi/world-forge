@@ -39,7 +39,7 @@ export class Hospital {
   }
 
   private copper(): number {
-    return this.s.player?.get(Inventory)?.d.copper ?? 0;
+    return this.s.player?.get(Inventory)?.money() ?? 0;
   }
 
   private pay(c: number): boolean {

@@ -8,15 +8,21 @@
  * **Haggling** (Trading): the first visit to a place each day makes one check, and its grade sets
  * the prices there for the day, both ways. **Selling:** a shop buys what it deals in (a market,
  * store or pawnshop most things), at a share of the value; things worn, or bags with things in
- * them, must be taken off or emptied first. (Prices that move with the market are to come with
- * the economy.)
+ * them, must be taken off or emptied first.
+ *
+ * **The market** (docs/design/economy.md, E1; game/markets.ts): prices follow the town's market,
+ * by the good each thing is made of (bread by the staple food, a sword by tools and arms) and the work
+ * in it. What is bought takes from the market's stock and what is sold adds to it, so prices move.
+ * A thing of a good the market does not deal in is not sold there, and fetches little.
  */
 import { reactive } from 'vue';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
-import type { SitePlace } from '../worker/protocol';
-import { ITEMS, type Quality } from '../actors/items/defs';
+import type { MarketNode, SitePlace } from '../worker/protocol';
+import { ITEM, ITEMS, type Quality } from '../actors/items/defs';
+import { GOOD, TRADE_UNITS, tradeId } from '../actors/data/goods';
+import { BEAST_BY_ITEM, type Beast } from '../game/train';
 import { itemName, itemValue, makeItem, type Item } from '../actors/items/item';
 import { Inventory } from '../actors/items/inventory';
 import { moneyText } from '../actors/components';
@@ -39,13 +45,24 @@ const DEAL_WORDS: Record<Grade, string> = {
 export interface Offer {
   item: Item;
   price: number;
+  /** Carried on a beast of the wanderer's train near by (game/train.ts), not on the person. */
+  beast?: Beast;
 }
+
+/** What a market gives for trade goods, by the day's haggling: near their price there (E2), not half as for things used. */
+export const TRADE_SELL: Record<Grade, number> = { fine: 0.93, success: 0.89, near: 0.85, fail: 0.8, fumble: 0.74 };
+/** The most of a trade good a market will sell at once, and the share of its stock it will part with. */
+const TRADE_MOST = 30, TRADE_SPARE = 0.5;
 
 export interface Ware {
   item: Item;
   price: number;
   /** How many are for sale. */
   left: number;
+  /** A trade good (E2), priced by the market, its price moving as it is bought. */
+  trade?: boolean;
+  /** From a caravan's load (E3): bought from it, not the market. */
+  cargo?: { units: number };
 }
 
 /** What a place's role sells beyond its own list (a store and a pawnshop sell much). */
@@ -54,12 +71,20 @@ const ROLE_ALIAS: Record<string, string[]> = { pawnshop: ['market', 'store'], st
 export class ShopScreen extends Screen {
   readonly view = ShopView;
   popup = true;
-  readonly state = reactive({ message: '', version: 0, tab: 'buy' as 'buy' | 'sell' });
+  readonly state = reactive({ message: '', version: 0, tab: 'buy' as 'buy' | 'sell' | 'prices' | 'coin' });
   readonly wares: Ware[];
   /** The day's haggling here, and what it said. */
   readonly deal: Grade;
   readonly dealText: string;
   private tags: Set<string>;
+  /** Coin is scarce here (a village, the New World, the tribes): past a little a day, they pay in trade (E5). */
+  readonly scarce: boolean;
+  /** What a stranger's or a war's prices are raised by here (game/deep-politics.ts). */
+  private dear = 1;
+  /** The market here (none: a city of the deep, or prices by the items' worth alone). */
+  readonly market: MarketNode | undefined;
+  /** What is cheap and dear in the market here, in a line. */
+  readonly marketText: string;
   /** A city of the deep: it sells its own food and drink, not the land's. */
   private readonly deep: boolean;
 
@@ -74,7 +99,13 @@ export class ShopScreen extends Screen {
     this.deep = /^deeptown/.test(play.session.game.hud.town?.id ?? '');
     this.tags = new Set(this.deep ? [...base, ...base.map((t) => `deep:${t}`)] : base);
     this.deal = this.haggle();
+    this.market = this.deep ? undefined : play.session.markets.here();
+    this.scarce = !this.deep && !place.cargo && play.session.coins.scarce();
+    this.marketText = this.market ? play.session.markets.summary(this.market) : '';
+    // Its prices are seen, and kept in mind (E2: the trader's reckoning of where goods fetch more).
+    if (this.market) play.session.markets.see(this.market);
     const dear = play.session.politics.priceFactor(play.session.game.hud.town?.id ?? play.session.game.hud.settlement?.id);
+    this.dear = dear;
     this.dealText = `${DEAL_WORDS[this.deal]}${dear > 1 ? ` Prices here are ${dear >= 1.5 ? 'steep for a stranger' : 'high'}${play.session.politics.atWar(play.session.politics.place(play.session.politics.nodeOf(play.session.game.hud.town?.id))?.realmId) ? ', with the war' : ''}.` : ''}`;
     this.wares = this.stock();
   }
@@ -111,9 +142,17 @@ export class ShopScreen extends Screen {
     return !!d.sold?.some((t) => this.tags.has(t));
   }
 
-  /** What they would pay for a thing (0: nothing). */
+  /** What they would pay for a thing (0: nothing): a trade good near its price in the market, a thing used half or less. */
   offerFor(it: Item): number {
-    return Math.floor(itemValue(it) * SELL_FACTOR[this.deal]);
+    const m = this.play.session.markets.itemFactor(defOf(it), this.market);
+    const share = it.def.startsWith('trade_') ? TRADE_SELL[this.deal] : SELL_FACTOR[this.deal];
+    return Math.floor(itemValue(it) * share * m.factor);
+  }
+
+  /** A trade good's price here for one unit, as the market stands now. */
+  tradePrice(id: string): number {
+    const d = ITEM.get(id)!, m = this.play.session.markets.itemFactor(d, this.market);
+    return Math.max(1, Math.round(d.value * BUY_FACTOR[this.deal] * this.dear * m.factor));
   }
 
   /** What the wanderer carries that could be sold here, and why not where not. */
@@ -121,27 +160,112 @@ export class ShopScreen extends Screen {
     void this.state.version;
     const inv = this.inv;
     if (!inv) return [];
-    return inv.d.items
+    const train = this.play.session.train;
+    // What the beasts near by carry can be sold too, unloaded where they stand.
+    const carried = train.near().flatMap((b) => b.store.at(0, 0).filter((it) => this.deals(it)).map((it) => {
+      const price = this.offerFor(it);
+      const why = b.store.inside(0, 0, it.uid).length ? 'Empty it first.' : price <= 0 ? 'They would give nothing for it.' : null;
+      return { item: it, price, why, beast: b };
+    }));
+    return [...inv.d.items
       .filter((it) => this.deals(it))
       .map((it) => {
         const price = this.offerFor(it);
         const why = it.loc?.at === 'worn' ? 'Take it off first.' : inv.descendants(it.uid).length || inv.strapped(it.uid).length ? 'Empty it first.' : price <= 0 ? 'They would give nothing for it.' : null;
         return { item: it, price, why };
-      })
+      }), ...carried]
       // What can be sold now first.
       .sort((a, b) => Number(!!a.why) - Number(!!b.why));
   }
 
   sell(o: Offer): void {
     const inv = this.inv;
-    if (!inv || !inv.get(o.item.uid)) return;
+    if (!inv) return;
+    if (o.beast ? !o.beast.store.all(0, 0).some((i) => i.uid === o.item.uid) : !inv.get(o.item.uid)) return;
     const price = this.offerFor(o.item);
-    inv.drop(o.item.uid);
-    inv.earn(price);
+    if (o.beast) o.beast.store.take(0, 0, o.item.uid);
+    else inv.drop(o.item.uid);
+    // Where coin is scarce (E5), past a little coin a day they pay in trade at their stall.
+    let coin = price, inKind = 0;
+    if (this.scarce) {
+      const b = this.play.session.markets.barterAt(this.place.id);
+      coin = Math.min(price, Math.max(0, this.play.session.markets.barterCoin(this.market) - b.paid));
+      b.paid += coin;
+      inKind = price - coin;
+      b.credit += inKind;
+    }
+    inv.earn(coin);
+    this.play.session.markets.trade(defOf(o.item), o.item.qty, this.market, true);
     this.play.advance(60);
-    const msg = `You sell ${itemName(o.item, true)} for ${moneyText(price)}.`;
+    this.refreshTrade();
+    const msg = `You sell ${itemName(o.item, true)}${o.beast ? ` from ${this.play.session.train.the(o.beast)}` : ''} for ${moneyText(price)}${inKind ? `: ${coin ? `${moneyText(coin)} in coin, and ` : ''}${moneyText(inKind)} in trade at their stall, for they have little coin` : ''}.`;
     this.state.message = msg;
     this.play.say(msg);
+  }
+
+  /** Pays a price: what they owe in trade first, then coin. */
+  private payFor(price: number): void {
+    const inv = this.inv;
+    if (!inv) return;
+    let left = price;
+    if (this.scarce) {
+      const b = this.play.session.markets.barterAt(this.place.id), use = Math.min(b.credit, left);
+      b.credit -= use;
+      left -= use;
+    }
+    inv.pay(left);
+  }
+
+  /** What they owe the wanderer in trade today (E5). */
+  credit(): number {
+    return this.scarce ? this.play.session.markets.barterAt(this.place.id).credit : 0;
+  }
+
+  /** The wanderer's coin by its mint, with what it is worth here, and what a money changer here gives for it (0: none here). */
+  coinRows(): { mint: string; name: string; amount: string; worth: number; change: number; own: boolean }[] {
+    const inv = this.inv, coins = this.play.session.coins;
+    if (!inv) return [];
+    const here = coins.here();
+    return inv.coins().map((c) => ({ mint: c.mint, name: coins.name(c.mint), amount: coins.amount(c.mint, c.n), worth: c.worth, change: Math.floor(c.n * coins.changeRate(c.mint)), own: c.mint === here || c.mint === '?' }));
+  }
+
+  /** Whether there is a money changer here (a town's or a city's market) and foreign coin to change. */
+  changer(): boolean {
+    return this.place.kind === 'market' && this.coinRows().some((r) => !r.own && r.change > 0);
+  }
+
+  /** Changes all of a mint's coin into the coin of the place, at the money changer. */
+  changeCoin(mint: string): void {
+    const inv = this.inv, coins = this.play.session.coins;
+    if (!inv) return;
+    const name = coins.name(mint), got = coins.change(inv, mint);
+    if (!got) return;
+    this.play.advance(300);
+    const msg = `The money changer weighs your ${name}, bites a coin or two, and gives you ${moneyText(got)} in the coin of the place.`;
+    this.state.message = msg;
+    this.play.say(msg);
+  }
+
+  /** This market's trade with the markets about (E3): what comes in from where, and goes out. */
+  tradeLines(): string[] {
+    return this.market && this.market.tier !== 'village' ? this.play.session.markets.tradeLines(this.market) : [];
+  }
+
+  /** Where this market's goods are known to fetch more, or cost less (seen or heard of). */
+  elsewhere(): string[] {
+    return this.market ? this.play.session.markets.elsewhere(this.market).slice(0, 12).map((x) => x.text) : [];
+  }
+
+  /** Where a thing offered for sale is: on the wanderer, or on a beast of theirs. */
+  whereOffer(o: Offer): string {
+    if (o.beast) return `on ${this.play.session.train.the(o.beast)}`;
+    return this.inv ? this.inv.where(o.item.loc) : '';
+  }
+
+  /** The market's goods and their prices here, with how its stock stands. */
+  prices(): { id: string; name: string; factor: number; word: string; stockWord: string }[] {
+    if (!this.market) return [];
+    return this.play.session.markets.report(this.market).map((p) => ({ ...p, stockWord: p.stock < 0.6 ? 'little to be had' : p.stock > 1.6 ? 'a glut of it' : '' }));
   }
 
   get inv(): Inventory | undefined {
@@ -162,34 +286,93 @@ export class ShopScreen extends Screen {
       // Below the land, no bread, cheese or apples of the land: the deep's own food and drink.
       if (this.deep && (d.kind === 'food' || d.kind === 'drink') && !d.sold.some((t) => t.startsWith('deep:')) && d.id !== 'waterskin') continue;
       if (this.place.kind === 'market' && r() < 0.25) continue;
+      // What the market does not deal in is not sold here (no silk where there is none to be had).
+      const mf = this.play.session.markets.itemFactor(d, this.market);
+      if (!mf.dealt) continue;
       const qs: Quality[] = [r() < 0.25 ? 'poor' : 'common'];
       if (fine && r() < 0.35) qs.push(r() < 0.12 ? 'masterwork' : 'fine');
       for (const q of qs) {
         const item = makeItem(d.id, { quality: q, make: this.make, qty: d.stack ? Math.min(d.stack, d.id === 'arrows' ? 20 : 1) : 1, small: this.small });
-        out.push({ item, price: Math.max(1, Math.round(itemValue(item) * BUY_FACTOR[this.deal] * dear)), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
+        out.push({ item, price: Math.max(1, Math.round(itemValue(item) * BUY_FACTOR[this.deal] * dear * mf.factor)), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
+      }
+    }
+    // A caravan's load (E3): its goods, as many as it carries, at a tenth over their price where they came from.
+    if (this.place.cargo) {
+      for (const c of this.place.cargo) {
+        const d = ITEM.get(tradeId(c.good));
+        if (!d || c.units <= 0) continue;
+        out.push({ item: makeItem(d.id), price: Math.max(1, Math.round(d.value * c.price * BUY_FACTOR[this.deal])), left: c.units, trade: true, cargo: c });
+      }
+      return out;
+    }
+    // The trade goods of the market (E2): every good it deals in, by the unit, as much as it can spare.
+    const m = this.market;
+    if (m && this.place.kind === 'market') {
+      for (const u of TRADE_UNITS) {
+        const k = GOOD.get(u.good)!;
+        if (!m.f[k]) continue;
+        out.push({ item: makeItem(tradeId(u.good)), price: this.tradePrice(tradeId(u.good)), left: this.spare(k, u.kg), trade: true });
       }
     }
     return out;
   }
 
+  /** How many units of a good the market can spare (kg each). */
+  private spare(k: number, kg: number): number {
+    const m = this.market!, mk = this.play.session.markets;
+    return Math.max(0, Math.min(TRADE_MOST, Math.floor(((mk.stock(m, k) - (1 - TRADE_SPARE)) * mk.target(m, k)) / kg)));
+  }
+
+  /** The trade goods' prices and what is left, as the market now stands. */
+  private refreshTrade(): void {
+    for (const w of this.wares) if (w.trade && !w.cargo) {
+      const u = TRADE_UNITS.find((x) => tradeId(x.good) === w.item.def)!;
+      w.price = this.tradePrice(w.item.def);
+      w.left = this.spare(GOOD.get(u.good)!, u.kg);
+    }
+  }
+
   buy(w: Ware): void {
     const inv = this.inv;
     if (!inv || w.left <= 0) return;
-    if (inv.d.copper < w.price) {
-      this.state.message = `You have only ${moneyText(inv.d.copper)}.`;
+    // What they owe in trade goes first (E5: barter where coin is scarce).
+    const credit = this.scarce ? Math.min(this.credit(), w.price) : 0;
+    if (inv.money() < w.price - credit) {
+      this.state.message = `You have only ${moneyText(inv.money())}${credit ? `, and ${moneyText(credit)} in trade with them` : ''}.`;
+      return;
+    }
+    const train = this.play.session.train;
+    // A pack mule or a handcart (E2): it joins the wanderer's train, beside them.
+    const beast = BEAST_BY_ITEM.get(w.item.def);
+    if (beast) {
+      w.left--;
+      this.payFor(w.price);
+      const b = train.add(beast);
+      this.play.advance(600);
+      const msg = `You buy ${itemName(w.item, true)} for ${moneyText(w.price)}. It waits beside you${b.kind === 'mule' ? ', flicking its ears' : ''}; what it carries you reach from beside it (the inventory).`;
+      this.state.message = msg;
+      this.play.say(msg);
       return;
     }
     const it = makeItem(w.item.def, { quality: w.item.quality, make: w.item.make, qty: w.item.qty, small: w.item.small });
+    let onto: Beast | undefined;
     const why = inv.stow(it);
     if (why) {
-      this.state.message = why;
-      return;
+      // What the wanderer cannot carry goes on a beast of theirs near by, if one has room.
+      onto = train.near().find((b) => train.put(b, it));
+      if (!onto) {
+        this.state.message = why;
+        return;
+      }
     }
     w.left--;
-    inv.pay(w.price);
+    this.payFor(w.price);
+    if (w.cargo) w.cargo.units--;
+    else this.play.session.markets.trade(defOf(it), it.qty, this.market, false);
+    if (w.trade && !w.cargo) this.refreshTrade();
     this.play.advance(60);
     const placed = inv.get(it.uid);
-    const msg = `You buy ${itemName(it, true)} for ${moneyText(w.price)}; it goes ${placed ? inv.where(placed.loc) : 'in with the others like it'}.`;
+    const msg = `You buy ${itemName(it, true)} for ${moneyText(w.price)}; it goes ${onto ? `on ${train.the(onto)}` : placed ? inv.where(placed.loc) : 'in with the others like it'}.`;
     this.state.message = msg;
     this.play.say(msg);
   }

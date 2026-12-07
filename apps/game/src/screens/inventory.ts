@@ -18,7 +18,8 @@ import type { PlayScreen } from './play';
 import type { Actor } from '../actors/actor';
 import { Inventory, type Dest } from '../actors/items/inventory';
 import { defOf, itemName, fitsSize, ownBulk, type Item } from '../actors/items/item';
-import { storageAt } from '../game/ground';
+import { type Ground, storageAt } from '../game/ground';
+import { BEASTS, type Beast } from '../game/train';
 import InventoryView from './views/InventoryView.vue';
 import { Needs } from '../actors/needs';
 import { cookPortion, eatPortion, mendNeeds, mendThing } from '../rules/tasks';
@@ -42,6 +43,8 @@ export interface Spot {
   label: string;
   /** Room in furniture (litres); none for open ground. */
   litres?: number;
+  /** A beast of the wanderer's train (game/train.ts): its load. */
+  beast?: boolean;
 }
 
 /** Where something can be sent: a place on the person, or a spot nearby. */
@@ -98,28 +101,74 @@ export class InventoryScreen extends Screen {
     }
     // Open ground under furniture counts as the furniture.
     if (out.length > 1 && out[1].x === g.px && out[1].y === g.py) out.shift();
+    // The loads of the wanderer's beasts beside them (game/train.ts).
+    const train = this.play.session.train;
+    for (const b of train.beside()) {
+      const v = train.spotOf(b), l = train.load(b), d = BEASTS[b.kind];
+      out.push({ x: v.x, y: v.y, label: `The ${d.name}'s ${d.hold} (${Math.round(l.kg)} of ${d.kg} kg${b.tied ? '; tied' : ''})`, litres: d.litres, beast: true });
+    }
     // Things lying on the open ground beside (from play, 29 November 2026): a body fallen a step
     // away, what was dropped next to the wanderer, taken up without stepping onto it.
     for (const [dx, dy] of DIRS) {
       const x = g.px + dx, y = g.py + dy;
-      if (out.some((o) => o.x === x && o.y === y) || !g.ground.at(x, y).length) continue;
+      if (out.some((o) => o.x === x && o.y === y) || !this.gr.at(x, y).length) continue;
       out.push({ x, y, label: `On the ground to the ${SIDE[`${dx},${dy}`] ?? 'side'}` });
     }
     return out;
   }
 
+  /**
+   * The things lying about, on the ground and on the wanderer's beasts: a store and its tile for a
+   * place (a beast's load is kept at the tile 0, 0 of its own store: game/train.ts).
+   */
+  private get gr(): Pick<Ground, 'at' | 'all' | 'inside' | 'put' | 'take' | 'bulk'> {
+    const g = this.game.ground, train = this.play.session.train;
+    const on = (x: number, y: number): [Ground, number, number] => {
+      const b = train.beastAt(x, y);
+      return b ? [b.store, 0, 0] : [g, x, y];
+    };
+    return {
+      at: (x, y) => { const [s, a, b] = on(x, y); return s.at(a, b); },
+      all: (x, y) => { const [s, a, b] = on(x, y); return s.all(a, b); },
+      inside: (x, y, uid) => { const [s, a, b] = on(x, y); return s.inside(a, b, uid); },
+      put: (x, y, tree) => { const [s, a, b] = on(x, y); s.put(a, b, tree); },
+      take: (x, y, uid) => { const [s, a, b] = on(x, y); return s.take(a, b, uid); },
+      bulk: (x, y) => { const [s, a, b] = on(x, y); return s.bulk(a, b); },
+    };
+  }
+
+  /** A beast of the wanderer's at a place (its load's virtual tile), if it is one. */
+  beastOf(s: { x: number; y: number }): Beast | undefined {
+    return this.play.session.train.beastAt(s.x, s.y);
+  }
+
+  /** Leads a beast on, or leaves it tied where it stands. */
+  toggleLead(s: Spot): void {
+    const train = this.play.session.train, b = train.beastAt(s.x, s.y);
+    if (!b) return;
+    if (b.tied) train.lead(b);
+    else train.tie(b);
+    this.state.message = b.tied ? `You leave the ${BEASTS[b.kind].name} tied here.` : `You lead the ${BEASTS[b.kind].name} on.`;
+    this.play.session.redraw();
+  }
+
+  /** The purse, mint by mint (E5: game/coinage.ts). */
+  purseLines(): string[] {
+    return this.play.session.coins.purseLines(this.inv);
+  }
+
   groundAt(s: Spot): Item[] {
-    return this.game.ground.at(s.x, s.y);
+    return this.gr.at(s.x, s.y);
   }
 
   groundInside(s: Spot, uid: string): Item[] {
-    return this.game.ground.inside(s.x, s.y, uid).filter((i) => (i.loc?.at === 'in' || i.loc?.at === 'strap') && i.loc.parent === uid);
+    return this.gr.inside(s.x, s.y, uid).filter((i) => (i.loc?.at === 'in' || i.loc?.at === 'strap') && i.loc.parent === uid);
   }
 
   item(r: Ref | null): Item | undefined {
     if (!r) return undefined;
     if (r.from === 'inv') return this.inv.get(r.uid);
-    return this.game.ground.all(r.x, r.y).find((i) => i.uid === r.uid);
+    return this.gr.all(r.x, r.y).find((i) => i.uid === r.uid);
   }
 
   select(r: Ref | null): void {
@@ -137,21 +186,23 @@ export class InventoryScreen extends Screen {
         const off = this.inv.whyRemove(it);
         if (off) return off;
       }
+      const beast = this.beastOf(t);
+      if (beast) return this.play.session.train.whyNot(beast, it, r.from === 'inv' ? this.inv.descendants(it.uid) : this.gr.inside(r.x, r.y, r.uid));
       const st = storageAt(this.game.map, t.x, t.y);
       if (st) {
         if (!fitsSize(it, 'large')) return `The ${itemName(it)} will not go in the ${st.look}.`;
-        if (this.game.ground.bulk(t.x, t.y) + ownBulk(it) > st.litres) return `There is no room for the ${itemName(it)} in the ${st.look}.`;
+        if (this.gr.bulk(t.x, t.y) + ownBulk(it) > st.litres) return `There is no room for the ${itemName(it)} in the ${st.look}.`;
       }
       return null;
     }
     if (r.from === 'inv') return this.inv.why(it, t);
     // From the ground: only from the tile underfoot or beside.
     const g = this.game;
-    if (Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) > 1) return 'It is out of reach.';
+    if (!this.beastOf(r) && Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) > 1) return 'It is out of reach.';
     // A thing inside another on the ground (a body's belongings, what is in a sack left down) can be
     // taken out of it directly (from play, 29 November 2026): judged as if it lay loose.
     const loose = it.loc?.at === 'in' || it.loc?.at === 'strap' ? { ...it, loc: undefined } : it;
-    return this.inv.why(loose, t, g.ground.inside(r.x, r.y, r.uid));
+    return this.inv.why(loose, t, this.gr.inside(r.x, r.y, r.uid));
   }
 
   /** Sends a thing somewhere: on the person, into a container, or down nearby. */
@@ -170,23 +221,24 @@ export class InventoryScreen extends Screen {
       if (r.from === 'inv') {
         secs = it.loc?.at === 'worn' ? defOf(it).wear?.seconds ?? 5 : 2;
         const tree = this.inv.drop(it.uid);
-        g.ground.put(t.x, t.y, tree);
+        this.gr.put(t.x, t.y, tree);
       } else {
-        const tree = g.ground.take(r.x, r.y, r.uid);
-        g.ground.put(t.x, t.y, tree);
+        const tree = this.gr.take(r.x, r.y, r.uid);
+        this.gr.put(t.x, t.y, tree);
       }
-      said = st ? `You put the ${itemName(it)} in the ${st.look}.` : `You put down the ${itemName(it)}.`;
+      const onto = this.beastOf(t);
+      said = onto ? `You load the ${itemName(it)} onto the ${BEASTS[onto.kind].name}.` : st ? `You put the ${itemName(it)} in the ${st.look}.` : `You put down the ${itemName(it)}.`;
     } else if (r.from === 'inv') {
       secs = this.inv.seconds(it, t);
       const wasWorn = it.loc?.at === 'worn';
       this.inv.put(it, t);
       said = t.at === 'worn' ? `You put on the ${itemName(it)}.` : wasWorn ? `You take off the ${itemName(it)}.` : `You move the ${itemName(it)} ${this.inv.where(this.inv.get(it.uid)?.loc ?? t)}.`;
     } else {
-      const tree = g.ground.take(r.x, r.y, r.uid);
+      const tree = this.gr.take(r.x, r.y, r.uid);
       const [top, ...rest] = tree;
       const err = this.inv.put(top, t, rest);
       if (err) {
-        g.ground.put(r.x, r.y, tree);
+        this.gr.put(r.x, r.y, tree);
         this.state.message = err;
         return false;
       }
@@ -340,7 +392,7 @@ export class InventoryScreen extends Screen {
     const res = carvePeg(this.actor, this.inv, this.play.now());
     let dropped = false;
     if (res.item && this.inv.stow(res.item)) {
-      this.game.ground.put(this.game.px, this.game.py, [res.item]);
+      this.gr.put(this.game.px, this.game.py, [res.item]);
       dropped = true;
     }
     this.state.selected = null;
@@ -357,7 +409,7 @@ export class InventoryScreen extends Screen {
     }
     let dropped = 0;
     for (const y of res.items) if (this.inv.stow(y)) {
-      this.game.ground.put(this.game.px, this.game.py, [y]);
+      this.gr.put(this.game.px, this.game.py, [y]);
       dropped++;
     }
     this.state.selected = null;
@@ -377,10 +429,10 @@ export class InventoryScreen extends Screen {
     // A carrier's blood on the hands; its meat carries it (game/zoonoses.ts).
     this.play.session.zoonoses.butchered(it, res.items);
     if (r.from === 'inv') this.inv.drop(it.uid);
-    else this.game.ground.take(r.x, r.y, r.uid);
+    else this.gr.take(r.x, r.y, r.uid);
     let dropped = 0;
     for (const y of res.items) if (this.inv.stow(y)) {
-      this.game.ground.put(this.game.px, this.game.py, [y]);
+      this.gr.put(this.game.px, this.game.py, [y]);
       dropped++;
     }
     this.play.advance(res.seconds);
@@ -398,7 +450,7 @@ export class InventoryScreen extends Screen {
     }
     let dropped = 0;
     for (const y of res.items) if (this.inv.stow(y)) {
-      this.game.ground.put(this.game.px, this.game.py, [y]);
+      this.gr.put(this.game.px, this.game.py, [y]);
       dropped++;
     }
     this.play.advance(res.seconds);
@@ -425,7 +477,7 @@ export class InventoryScreen extends Screen {
   take(r: Ref): boolean {
     const it = this.item(r);
     if (!it || r.from !== 'ground') return false;
-    const tree = this.game.ground.inside(r.x, r.y, r.uid);
+    const tree = this.gr.inside(r.x, r.y, r.uid);
     const p = this.inv.bestPlace(it, tree);
     if (!p) {
       this.state.message = this.inv.why(it, { at: 'hand', hand: 'right' }, tree) ?? `You have nowhere to carry the ${itemName(it)}.`;
@@ -444,7 +496,7 @@ export class InventoryScreen extends Screen {
     const add = (label: string, target: Target) => out.push({ label, target, why: this.why(r, target) });
     const here = this.spots()[0];
     if (r.from === 'ground') {
-      const p = this.inv.bestPlace(it, this.game.ground.inside(r.x, r.y, r.uid));
+      const p = this.inv.bestPlace(it, this.gr.inside(r.x, r.y, r.uid));
       if (p) add('Take', p);
       else out.push({ label: 'Take', target: { at: 'hand', hand: 'right' }, why: this.why(r, { at: 'hand', hand: 'right' }) ?? 'You have nowhere to carry it.' });
     }
@@ -471,7 +523,8 @@ export class InventoryScreen extends Screen {
     }
     for (const s of this.spots()) {
       if (r.from === 'ground' && r.x === s.x && r.y === s.y) continue;
-      add(s.litres ? `Put in the ${s.label.toLowerCase()}` : 'Drop', { at: 'ground', x: s.x, y: s.y });
+      const b = s.beast ? this.beastOf(s) : undefined;
+      add(b ? `Load onto the ${BEASTS[b.kind].name}` : s.litres ? `Put in the ${s.label.toLowerCase()}` : 'Drop', { at: 'ground', x: s.x, y: s.y });
     }
     if (it.qty > 1 && r.from === 'inv') out.push({ label: 'Take out one', target: 'split', why: null });
     const food = defOf(it).food;

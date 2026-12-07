@@ -79,7 +79,7 @@ const pct = (a: number, b: number) => `${Math.min(100, Math.round((a / Math.max(
         <div class="bar"><div :style="{ width: pct(load.kg, load.max) }" /></div>
         <span>{{ load.kg.toFixed(1) }} kg of {{ load.comfortable.toFixed(0) }} kg comfortable ({{ load.max.toFixed(0) }} kg at most): <b>{{ load.load }}</b></span>
       </div>
-      <span class="dim">{{ moneyText(inv.d.copper) }}</span>
+      <span class="dim" :title="screen.purseLines().join('; ')">{{ moneyText(inv.money()) }}<template v-if="screen.purseLines().length > 1"> ({{ screen.purseLines().length }} coinages)</template></span>
       <span class="grow" />
       <button @click="screen.close()">Close (Esc)</button>
     </header>
@@ -164,7 +164,7 @@ const pct = (a: number, b: number) => `${Math.min(100, Math.round((a / Math.max(
       <!-- Nearby, and the chosen thing -->
       <section class="inv-col">
         <div v-for="s in spots" :key="`${s.x},${s.y}`" class="box" @dragover.prevent @drop="drop($event, { at: 'ground', x: s.x, y: s.y })">
-          <div class="box-head"><b>{{ s.label }}</b></div>
+          <div class="box-head"><b>{{ s.label }}</b><button v-if="s.beast" class="lead" @click="screen.toggleLead(s)">{{ screen.beastOf(s)?.tied ? 'Lead it on' : 'Leave it tied here' }}</button></div>
           <template v-for="i in screen.groundAt(s)" :key="i.uid">
             <div class="it row-it" draggable="true" :class="{ on: isSel(refGround(s, i)) }" @dragstart="dragStart($event, refGround(s, i))" @click="screen.select(refGround(s, i))">
               <span>{{ itemName(i) }}</span><span class="dim">{{ info(i) }}</span>
@@ -234,4 +234,5 @@ const pct = (a: number, b: number) => `${Math.min(100, Math.round((a / Math.max(
 @media (max-width: 900px) {
   .inv-cols { grid-template-columns: 1fr; overflow: auto; }
 }
+.box-head .lead { margin-left: 8px; padding: 1px 6px; font-size: 0.85em; }
 </style>

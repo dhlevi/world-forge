@@ -325,8 +325,25 @@ its care), dresses wounds, and gives a bed in its wards for the night (a draught
 the sick). A house kept by the faith asks nothing, and takes alms. Its sick lie in the wards,
 sick with what goes about the town (or the flux), and may pass it on.
 
-Still to come: what deaths in the towns do to the economy (when it is built), animals falling sick
-and dying of their own illnesses, and a plague event of one of the world's deadly illnesses.
+## Built: the dead, the herds and the world's great sicknesses (7 December 2026; backlog H1)
+
+- **What the dead do to a town** (`game/epidemics.ts`, `losses`; `game/markets.ts`): an outbreak's
+  dead (a share of the town) are remembered when it is forgotten, less and less over three years as
+  the town fills again. While they are, hands are short: work costs more (three times the share dead,
+  up to half again: a town that lost a tenth pays three tenths more for a day's work, economy.md E6),
+  the staples are less wanted (fewer mouths), and the town's condition is down. The boards ask for
+  hands at good wages. Kept in a save.
+- **Murrain** (`game/realms.ts`): a sickness of the herds comes to a realm now and then (about once
+  in 25 years, half as often again after a poor harvest), goes to the realms about (three in a
+  hundred a month from each neighbour that has it), and passes after four to nine months. While it
+  lasts, half the realm's herds about the wanderer are dead (cattle, sheep, goats, pigs:
+  `thinHerds`), meat and hides are 70% dearer and wool 20%, the condition is down, the boards carry
+  the council's order, and it is told and talked of. In the default world some four realms in a
+  hundred have one at a time. Kept in a save.
+- **The world's own great sickness:** of the great sicknesses that come now and then (the plague, about
+  once in two years in a world), one in three is instead one of the world's own deadly or grave
+  illnesses, where it has one: it begins in a town as the plague does, and shuts the towns it
+  strikes as the plague does.
 
 ## Decided (1 December 2026, in play)
 

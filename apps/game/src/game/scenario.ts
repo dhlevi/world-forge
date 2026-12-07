@@ -69,7 +69,7 @@ export async function applyScenario(s: PlaySession): Promise<boolean> {
   const left = STRIPPED[id];
   if (inv && left !== undefined) {
     for (const it of [...inv.d.items]) if (it.loc?.at !== 'worn') inv.drop(it.uid);
-    inv.d.copper = Math.floor(inv.d.copper * left);
+    inv.lose(inv.money() - Math.floor(inv.money() * left));
   }
   for (const [def, n] of GEAR[id] ?? []) {
     const it: Item = makeItem(def, { qty: n, small: !!a && isSmall(a) });

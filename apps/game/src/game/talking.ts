@@ -87,6 +87,13 @@ export class Talking {
     out.push(...this.placeNews());
     // Sickness in the towns about (game/epidemics.ts).
     out.push(...this.s.epidemics.news(...this.s.travel.party()));
+    // Prices in the markets about (game/markets.ts): a trader knows more of them than most.
+    const trader = /merchant|trader|peddler|pedlar|carter|chandler|factor|innkeeper|broker|caravan/i.test(r.p.trade);
+    if (g.z === null || g.z > -60) {
+      out.push(...this.s.markets.news(this.s.markets.here(), lon, lat, trader ? 3 : 1, r.p.id));
+      // The realms' wars and harvests, and bandits on the roads (E4: game/realms.ts, game/markets.ts).
+      out.push(...this.s.realms.talk(lon, lat), ...this.s.markets.banditNews(lon, lat));
+    }
     const place = this.s.justice.settlement();
     if (place && this.s.law.wanted(place.id)) out.push('The watch are asking after someone of your look. I would keep my head down, if I were them.');
     for (const tie of r.p.ties.filter((x) => /feud|rival|debt|owe|quarrel/.test(`${x.kind} ${x.text}`)).slice(0, 2)) {

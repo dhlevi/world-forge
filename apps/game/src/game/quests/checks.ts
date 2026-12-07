@@ -115,15 +115,14 @@ const talk: Handover = {
   offer(e, q, k, who, id) {
     if (!isRole(k.role ? q.roles[k.role] : null, who)) return [];
     if (!k.options?.length) return [{ id, label: k.label }];
-    return k.options.map((o) => ({ id: `${id}:${o.id}`, label: o.label, why: o.needsCopper && (e.inv?.d.copper ?? 0) < o.needsCopper ? `You have ${moneyWords(e.inv?.d.copper ?? 0)}.` : null }));
+    return k.options.map((o) => ({ id: `${id}:${o.id}`, label: o.label, why: o.needsCopper && (e.inv?.money() ?? 0) < o.needsCopper ? `You have ${moneyWords(e.inv?.money() ?? 0)}.` : null }));
   },
   act(e, q, k, opt) {
     const inv = e.inv, s = e.s;
     const o = k.options?.find((x) => x.id === opt);
     if (k.options?.length && !o) return '';
     if (o?.needsCopper) {
-      if (!inv || inv.d.copper < o.needsCopper) return 'You have not the coin.';
-      inv.d.copper -= o.needsCopper;
+      if (!inv || !inv.pay(o.needsCopper)) return 'You have not the coin.';
       s.player?.changed();
     }
     const them = k.role ? q.roles[k.role] : q.giver;

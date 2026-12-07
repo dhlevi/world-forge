@@ -27,7 +27,7 @@
  * when the sick are fewer than one in a hundred.
  */
 import { hashString } from '@worldforge/core/gen/rng';
-import { Illness, ILLNESS_BY_ID, stageOf } from '../actors/illness';
+import { Illness, ILLNESSES, ILLNESS_BY_ID, stageOf } from '../actors/illness';
 import { Health } from '../actors/health';
 import { OUTDOOR, type Resident } from '../world/population';
 import { callName } from '../world/folk-fight';
@@ -50,6 +50,12 @@ export const TOWN_COURSE: Record<string, { r0: number; days: number; dirt?: bool
 const PLAGUE_DAY = 1 / 700;
 /** The share of a town it begins with, and the share sick or dead past which a town is stricken (its sights). */
 const PLAGUE_SEED = 0.003, STRICKEN = 0.005;
+/** The dead of an outbreak past remembered (a share of the town), and for how many years. */
+const LOSS_LEAST = 0.002, LOSS_YEARS = 3;
+/** Of the great sicknesses that come now and then, the share that are one of the world's own deadly or grave illnesses, where it has one (H1). */
+const WORLD_GREAT = 1 / 3;
+/** The ids of the world's own illnesses begin so (game/world-illnesses.ts, `WORLD_PREFIX`). */
+const WORLD_ILL = 'world_';
 /** The share below which an outbreak is over. */
 const OVER = 0.0005;
 /** The share of a town an outbreak begins with. */
@@ -89,6 +95,8 @@ export interface EpidemicsData {
   day: number;
   /** Towns shut by a quarantine, by id: since when. */
   shut?: Record<string, number>;
+  /** The dead of outbreaks past, by town (H1). */
+  losses?: Record<string, { d: number; at: number }>;
 }
 
 export class Epidemics {
@@ -99,6 +107,8 @@ export class Epidemics {
   readonly sick = new Map<string, { id: string; since: number }>();
   /** Towns shut by a quarantine (by id): since when. */
   readonly shut = new Map<string, number>();
+  /** The dead of outbreaks past, by town (H1): the share of its people, and when the outbreak ended. */
+  readonly losses = new Map<string, { d: number; at: number }>();
   private day = -1;
   private asked = false;
   /** When the sickness in the town the wanderer is in was last told (by town). */
@@ -201,6 +211,8 @@ export class Epidemics {
       // everyday sickness of a place goes on as before), which keeps the save small. Its dead are
       // kept a while (for the empty houses), then forgotten too.
       if (o.i < OVER && (!o.d || this.g.time - o.since > 120 * 86400)) {
+        // The dead are remembered longer in what the town lacks (H1: game/markets.ts): hands short, wages up.
+        if ((o.d ?? 0) >= LOSS_LEAST) this.losses.set(tid, { d: Math.min(0.9, this.lossIn(tid) + o.d!), at: this.g.time });
         this.outbreaks.delete(k);
         continue;
       }
@@ -217,12 +229,18 @@ export class Epidemics {
     const worst = new Map<string, number>();
     for (const [k, o] of this.outbreaks) {
       const [tid, id] = k.split('|');
-      worst.set(tid, Math.max(worst.get(tid) ?? 0, id === 'plague' ? o.i * (SHUT / SHUT_PLAGUE) : o.i));
+      worst.set(tid, Math.max(worst.get(tid) ?? 0, id === 'plague' || this.great(k) ? o.i * (SHUT / SHUT_PLAGUE) : o.i));
     }
     for (const [tid, v] of worst) if (v >= SHUT && !this.shut.has(tid)) this.shut.set(tid, this.g.time);
     for (const tid of [...this.shut.keys()]) if ((worst.get(tid) ?? 0) < OPEN) this.shut.delete(tid);
     // The plague comes, now and then, where none is.
-    if (![...this.outbreaks.keys()].some((k) => k.endsWith('|plague') && (this.outbreaks.get(k)?.i ?? 0) > 0) && rnd('plague') < PLAGUE_DAY) this.startPlague(this.plagueTown(rnd('plague-where')));
+    if (![...this.outbreaks.keys()].some((k) => this.great(k) && (this.outbreaks.get(k)?.i ?? 0) > 0) && rnd('plague') < PLAGUE_DAY) {
+      // Now and then the great sickness is one of the world's own (H1): its deadliest.
+      const own = ILLNESSES.filter((x) => x.id.startsWith(WORLD_ILL) && TOWN_COURSE[x.id] && (x.deadliness === 'deadly' || x.deadliness === 'grave'));
+      const ti = this.plagueTown(rnd('plague-where'));
+      if (own.length && rnd('plague-which') < WORLD_GREAT) this.seed(ti, own[Math.floor(rnd('plague-own') * own.length)].id, PLAGUE_SEED);
+      else this.startPlague(ti);
+    }
     // New outbreaks, of themselves.
     towns.forEach((t, ti) => {
       for (const [id, p] of Object.entries(SPONTANEOUS)) {
@@ -282,6 +300,12 @@ export class Epidemics {
     let x = roll * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < w.length; i++) if ((x -= w[i]) < 0) return i;
     return w.length - 1;
+  }
+
+  /** Whether an outbreak (by "<town>|<illness>") is of a great sickness: the plague, or one of the world's own deadly or grave illnesses. */
+  private great(k: string): boolean {
+    const id = k.slice(k.indexOf('|') + 1);
+    return id === 'plague' || (id.startsWith(WORLD_ILL) && ['deadly', 'grave'].includes(ILLNESS_BY_ID.get(id)?.deadliness ?? ''));
   }
 
   /** The plague comes to a town (a ship's rats, a caravan): an outbreak begun there. */
@@ -472,17 +496,44 @@ export class Epidemics {
     return out.sort((a, b) => b.i - a.i).slice(0, 2).map((x) => x.text);
   }
 
+  /** The shares of a town sick (of all its outbreaks) and dead of them (for the markets: game/markets.ts). */
+  sickIn(townId: string): { i: number; d: number } {
+    let i = 0, d = 0;
+    for (const [k, o] of this.outbreaks) if (k.startsWith(`${townId}|`)) {
+      i += o.i;
+      d += o.d ?? 0;
+    }
+    return { i, d: Math.min(0.9, d + this.lossIn(townId)) };
+  }
+
+  /**
+   * The share of a town's people lost to its outbreaks past (H1): remembered after the outbreak is
+   * forgotten, less and less over three years as the town fills again.
+   */
+  lossIn(townId: string): number {
+    const l = this.losses.get(townId);
+    if (!l) return 0;
+    const left = 1 - (this.g.time - l.at) / (LOSS_YEARS * 365 * 86400);
+    if (left <= 0) {
+      this.losses.delete(townId);
+      return 0;
+    }
+    return l.d * left;
+  }
+
   export(): EpidemicsData {
     const r3 = (v: number) => Math.round(v * 10000) / 10000;
-    return { shut: Object.fromEntries(this.shut), outbreaks: Object.fromEntries([...this.outbreaks].map(([k, o]) => [k, { i: r3(o.i), r: r3(o.r), ...(o.d ? { d: r3(o.d) } : {}), since: o.since }])), sick: Object.fromEntries([...this.sick].slice(-500)), day: this.day };
+    return { shut: Object.fromEntries(this.shut), outbreaks: Object.fromEntries([...this.outbreaks].map(([k, o]) => [k, { i: r3(o.i), r: r3(o.r), ...(o.d ? { d: r3(o.d) } : {}), since: o.since }])), sick: Object.fromEntries([...this.sick].slice(-500)), day: this.day, ...(this.losses.size ? { losses: Object.fromEntries([...this.losses].map(([k, l]) => [k, { d: r3(l.d), at: l.at }])) } : {}) };
   }
 
   import(d: EpidemicsData | undefined): void {
     this.outbreaks.clear();
     this.sick.clear();
     this.shut.clear();
+    this.losses.clear();
     if (!d) return;
     for (const [k, v] of Object.entries(d.shut ?? {})) this.shut.set(k, v);
+    for (const [k, v] of Object.entries(d.losses ?? {})) this.losses.set(k, v);
     for (const [k, v] of Object.entries(d.outbreaks ?? {})) this.outbreaks.set(k, v);
     for (const [k, v] of Object.entries(d.sick ?? {})) this.sick.set(k, v);
     this.day = d.day ?? -1;

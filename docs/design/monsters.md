@@ -243,8 +243,16 @@ The atlas's key gives each place its first residents; the game keeps who lives t
 - **Talked of** (`game/talking.ts`, `placeNews`): people within 30 km of a place the wanderer has
   been in say who has moved in, that it was cleared out, that its dead rest, or that its curse is
   lifted, among their rumours.
-- *Not yet:* who moves in by the country's wars and poverty (that waits on the economy), and word of
-  it on the notice boards.
+- **By the times** (7 December 2026; `game/residents.ts`, `times`): who takes an empty place follows
+  the country about (the realm of the market nearest the wanderer, economy.md E4). In a war,
+  deserters are four times as likely, and folk fifteen in a hundred likelier to take a place at all
+  (and one more of them); within two years of a war's end, deserters two and a half times, eight
+  more in a hundred. Where the country is poor (its market's condition under 35) or hungry (its
+  harvest under 0.75), bandits are twice (or one and a half times) as likely, and ten more in a
+  hundred. By a border with a rival, an enemy or a realm lately at war, smugglers three times.
+- **Told on the boards:** the word of the places about was already pinned up (game/gossip.ts); the
+  boards now carry the realm's notices too: a call to arms in a war, the order of a murrain, the
+  council's price of bread in a dearth, and hands wanted after a great sickness.
 
 ## People in the places, as built (30 November 2026; backlog L1)
 

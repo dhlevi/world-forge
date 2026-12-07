@@ -104,3 +104,41 @@ export function drawAnimal(g: CanvasRenderingContext2D, x: number, y: number, s:
     }
   }
 }
+
+/**
+ * A handcart (game/train.ts, the wanderer's train): a plank bed on two wheels with its two handles,
+ * seen from the side (east or west) or end on.
+ */
+export function drawCart(g: CanvasRenderingContext2D, x: number, y: number, d: Facing): void {
+  const wood = '#8a6a42', dark = '#5a4228', iron = '#3a3a3a';
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  g.fillRect(x + 2, y + 14, 12, 1);
+  if (d === 'e' || d === 'w') {
+    const back = d === 'e' ? 1 : 15;
+    g.fillStyle = wood;
+    g.fillRect(x + 2, y + 7, 12, 3);
+    g.fillStyle = dark;
+    g.fillRect(x + 2, y + 5, 12, 2);
+    // The handles, out behind.
+    g.fillRect(d === 'e' ? x : x + 13, y + 8, 3, 1);
+    g.fillRect(x + back - 1, y + 7, 1, 1);
+    // A wheel.
+    g.fillStyle = iron;
+    g.fillRect(x + 6, y + 10, 4, 4);
+    g.fillStyle = wood;
+    g.fillRect(x + 7, y + 11, 2, 2);
+  } else {
+    g.fillStyle = dark;
+    g.fillRect(x + 3, y + 5, 10, 2);
+    g.fillStyle = wood;
+    g.fillRect(x + 3, y + 7, 10, 4);
+    g.fillStyle = iron;
+    g.fillRect(x + 2, y + 9, 2, 5);
+    g.fillRect(x + 12, y + 9, 2, 5);
+    if (d === 'n') {
+      g.fillStyle = dark;
+      g.fillRect(x + 5, y + 11, 1, 3);
+      g.fillRect(x + 10, y + 11, 1, 3);
+    }
+  }
+}

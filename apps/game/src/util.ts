@@ -65,3 +65,8 @@ export const cheb = (a: { x: number; y: number }, x: number, y: number): number 
 
 /** One of a list, by a random number source. */
 export const pickOf = <T>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length];
+
+/** A list in words: "a", "a and b", "a, b and c". */
+export function listAnd(l: string[]): string {
+  return l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] ?? '';
+}

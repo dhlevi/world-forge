@@ -16,6 +16,7 @@ import { languagesTaughtAt, taughtAt } from '../actors/learning';
 import type { Screen } from '../engine/screens';
 import { tidy } from '../game/grooming';
 import { Hospital, type HospitalAction } from '../game/hospital';
+import { jobsAt, whyNot as whyNotJob } from '../game/earning';
 import { signLine } from '../game/signs';
 import { fitAll, fitFee, toFit, type Fitter } from '../game/fitting';
 import { BOARD_KINDS, HANDOVER_KINDS } from '../game/quests';
@@ -90,7 +91,7 @@ export class PlaceScene {
   // ---- What a place offers -------------------------------------------------------------------
 
   private copper(): number {
-    return this.play.player?.get(Inventory)?.d.copper ?? 0;
+    return this.play.player?.get(Inventory)?.money() ?? 0;
   }
 
   private pay(c: number): boolean {
@@ -157,6 +158,12 @@ export class PlaceScene {
       const ins = this.instrument();
       out.push({ id: 'busk', label: ins ? `Play your ${itemName(ins)} for coin (an hour)` : 'Play for coin (you have no instrument)', disabled: ins ? undefined : 'You carry no instrument.' });
     }
+    // A day's work here (E6: game/earning.ts).
+    const earning = this.play.session.earning, me = this.play.player;
+    if (me) for (const job of jobsAt(p.kind, p.role)) {
+      const why = whyNotJob(me, job) ?? (earning.hasWorked(`${p.id}|${job.id}`) ? 'You have worked here today already.' : undefined);
+      for (const h of [4, 8]) out.push({ id: `job:${job.id}:${h}`, label: earning.offerLabel(job, h), disabled: why });
+    }
     if (taughtAt(p.kind, p.role).length || languagesTaughtAt(p.kind, p.role, this.h.site.tier, this.h.site.cultureIndex, this.h.site.tongues).length) out.push({ id: 'lessons', label: 'Seek someone to teach you' });
     // Finding people: asking where they live, and calling at a home known of.
     if (p.kind === 'inn' || p.kind === 'tavern' || p.kind === 'market') {
@@ -182,6 +189,13 @@ export class PlaceScene {
       this.lines = [...this.describe(p), t];
       this.play.say(t);
     };
+    if (id.startsWith('job:')) {
+      const [, jid, hours] = id.split(':');
+      const job = jobsAt(p.kind, p.role).find((j) => j.id === jid);
+      const r = job && this.play.session.earning.work(job, Number(hours), `${p.id}|${job.id}`);
+      if (r) say(r.text);
+      return;
+    }
     switch (id) {
       case 'meal':
         if (!this.pay(this.innPrice(p, 4))) return;
@@ -271,7 +285,9 @@ export class PlaceScene {
         const g = check(a, 'music', { difficulty: DC.routine, mods: qual ? [{ why: `a ${ins.quality} instrument`, value: qual }] : [], now: this.play.now() }).grade;
         const crowd = Math.max(1, Math.min(6, this.h.site.population / 2500));
         const s = a.need(Skills);
-        const coin = Math.round(crowd * { fine: 6, success: 3, near: 1, fail: 0, fumble: 0 }[g] * (0.7 + 0.6 * s.random()));
+        // (What folk give follows what work fetches here: E6.)
+        const m = this.play.session.markets.here(), lab = m ? this.play.session.markets.labour(m) : 1;
+        const coin = Math.round(crowd * lab * { fine: 6, success: 3, near: 1, fail: 0, fumble: 0 }[g] * (0.7 + 0.6 * s.random()));
         const inv = a.get(Inventory);
         inv?.earn(coin);
         if (g === 'fine') this.mood({ id: 'busk', text: 'Played to a crowd', value: 2, until: now + 6 * 3600 });

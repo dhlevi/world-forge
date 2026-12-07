@@ -72,6 +72,64 @@ export interface TownNode {
   nb: [number, number][];
 }
 
+/**
+ * A market as the seed makes it (worker/markets.ts; docs/design/economy.md, E1): its realm (the
+ * top unit's id, -1 none), its condition (0 to 100), and for each good (actors/data/goods.ts `GOODS`, in
+ * order) its price before trade as a share of the world's usual price (0: not dealt in here); `food`
+ * is the staple food's.
+ */
+export interface MarketNode {
+  id: string;
+  name: string;
+  tier: string;
+  pop: number;
+  lon: number;
+  lat: number;
+  realm: number;
+  cond: number;
+  f: number[];
+  food: number;
+  /** A port (sea lanes reach it). */
+  port?: boolean;
+  /**
+   * The ways goods go to its neighbours (E3): the neighbour's index in the list, km along the way
+   * (a track counted longer), 1 for a sea lane (0 a road), and the toll in hundredths of the price
+   * (-1: shut, the realms at war).
+   */
+  nb: [number, number, number, number][];
+}
+
+/** A realm of the land as the seed makes it (worker/realms.ts; game/realms.ts). */
+export interface RealmNode {
+  id: number;
+  name: string;
+  lon: number;
+  lat: number;
+  people: number;
+  /** Its rank by wealth among the realms (1 the richest). */
+  wealth: number;
+  /** The climate at its seat (for its harvests). */
+  clim: { warm: number; cold: number; precipSummer: number; precipWinter: number; windU: number; windV: number };
+  /** The realms it borders. */
+  nb: number[];
+  /** Its relations to other realms, by their id, but the neutral ('league', 'alliance', 'friendly', 'truce', 'rival', 'war'). */
+  rel: Record<number, string>;
+  /** The realms it has claims on. */
+  claims: number[];
+  /** Its coin's name ("crowns", "dinars"; E5). */
+  coin: string;
+  /** Coin is scarce there (the New World, the tribes): its markets barter. */
+  scarce?: boolean;
+}
+
+export interface RealmsInfo {
+  /** The world's year when the game begins. */
+  year: number;
+  realms: RealmNode[];
+  /** The wars going on when the game begins: their name, sides and the year they began. */
+  wars: { name: string; a: number[]; d: number[]; start: number }[];
+}
+
 export interface PlacedPerson {
   /** Their building, household and place in it: "<bid>#<household>#<member>". */
   id: string;
@@ -404,6 +462,8 @@ export interface SitePlace {
   role?: string;
   /** Its level, for a place below the land (a hall of a delve or hold: the hall view, U4). */
   z?: number;
+  /** A caravan's load for sale (E3): its goods, so many units of each, at a price (a share of the usual). */
+  cargo?: { good: string; units: number; price: number }[];
 }
 
 export interface SiteInfo {
@@ -589,6 +649,10 @@ export type ToWorker =
   | { type: 'lore'; id: number; kind: LoreKind; of: string; near?: { lon: number; lat: number } }
   /** The towns and cities of the world and the roads between them, for illness spreading (game/epidemics.ts). */
   | { type: 'towns'; id: number }
+  /** The markets of the world as the seed makes them (game/markets.ts). */
+  | { type: 'markets'; id: number }
+  /** The realms of the land as the seed makes them (game/realms.ts). */
+  | { type: 'realms'; id: number }
   /** The Underworld as the travel map of the deep shows it (worker/deep.ts). */
   | { type: 'deepAtlas'; id: number }
   /** The way into the deep at a tile, if any (a stair, a shaft, a mouth that leads to the travel map of the deep). */
@@ -615,6 +679,8 @@ export type FromWorker =
   | { type: 'rooms'; id: number; rooms: PlaceRoom[] }
   | { type: 'lore'; id: number; doc: LoreDoc | null }
   | { type: 'towns'; id: number; towns: TownNode[] }
+  | { type: 'markets'; id: number; markets: MarketNode[] }
+  | { type: 'realms'; id: number; realms: RealmsInfo }
   | { type: 'deepAtlas'; id: number; atlas: DeepAtlas | null }
   | { type: 'deepWay'; id: number; way: DeepWayHit | null }
   | { type: 'deepWhere'; id: number; at: { v: string } | { t: number; k: number } | null }

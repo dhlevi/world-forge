@@ -75,11 +75,11 @@ export class LessonsScreen extends Screen {
       const l = s.d.languages[String(c.lang.culture)], here = this.level(c);
       if (here >= c.limit - 0.05) return 'They have nothing more to teach you; the rest comes with use.';
       if (c.lang.mode === 'read' && here >= (l?.speak ?? 0) + 24.95) return 'You must speak it better before you can read more of it.';
-      return inv.d.copper < c.price * hours ? `You have ${moneyText(inv.d.copper)}.` : null;
+      return inv.money() < c.price * hours ? `You have ${moneyText(inv.money())}.` : null;
     }
     const limit = Math.min(c.limit, s.cap(c.skill));
     if (s.level(c.skill) >= limit - 0.05) return s.level(c.skill) >= s.cap(c.skill) - 0.05 ? 'You have gone as far as you can at it.' : 'They have nothing more to teach you.';
-    if (inv.d.copper < c.price * hours) return `You have ${moneyText(inv.d.copper)}.`;
+    if (inv.money() < c.price * hours) return `You have ${moneyText(inv.money())}.`;
     return null;
   }
 

@@ -132,8 +132,8 @@ function nightEvent(c: CampCtx, camp: CampData, e: NightEvent, onWatch: boolean)
         return;
       }
       const i = inv(c);
-      if (i.d.copper > 10 && (c.actor.get(Skills)?.random() ?? 1) < 0.6) {
-        const lost = Math.round(i.d.copper * (0.1 + 0.2 * (c.actor.get(Skills)?.random() ?? 0.5)));
+      if (i.money() > 10 && (c.actor.get(Skills)?.random() ?? 1) < 0.6) {
+        const lost = Math.round(i.money() * (0.1 + 0.2 * (c.actor.get(Skills)?.random() ?? 0.5)));
         i.lose(lost);
         c.mood({ id: 'robbed', text: 'Robbed in my sleep', value: -4 }, 24);
         c.say('Someone has been through your things in the night: some of your money is gone.');

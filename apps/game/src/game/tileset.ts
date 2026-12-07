@@ -8,7 +8,7 @@ import { Rectangle, Texture } from 'pixi.js';
 import { DECOR, GROUND_TILES, OBJECT_TILES, TERRAINS, type DecorDef, type Facing, type TileDef } from '@worldforge/core/local/tiles';
 import { figureFrameNames } from '@worldforge/core/local/figures';
 import { SPECIES_BY_ID, animalFrameNames } from '@worldforge/core/local/fauna';
-import { drawAnimal } from './animal-art';
+import { drawAnimal, drawCart } from './animal-art';
 import { drawLayer } from '../actors/figure';
 import { edgeInside } from './terrain';
 import { TREE_KINDS, type TreeKind } from '@worldforge/core/local/trees';
@@ -132,6 +132,7 @@ export class Tileset {
       cv.height = H;
       const g = cv.getContext('2d')!;
       if (s) for (let fr = 0; fr < 3; fr++) drawAnimal(g, fr * W + 4, 4, s, facing, fr, flying);
+      else if (species === 'handcart') for (let fr = 0; fr < 3; fr++) drawCart(g, fr * W + 4, 4, facing);
       const sheet = Texture.from(cv);
       sheet.source.scaleMode = 'nearest';
       const tex = (fr: number) => new Texture({ source: sheet.source, frame: new Rectangle(fr * W, 0, W, H) });

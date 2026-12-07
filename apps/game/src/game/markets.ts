@@ -1,0 +1,701 @@
+/**
+ * The markets in play (docs/design/economy.md, E1): the world's markets as the seed makes them
+ * (worker/markets.ts), and what has moved since.
+ *
+ * - **Stock.** Each market holds each good it deals in at a target (so many days of its people's
+ *   use: actors/data/goods.ts). What the wanderer buys there takes from it, and what they sell adds to it;
+ *   a market's stock is kept as its share of the target (1: as it likes it). Day by day the stock goes
+ *   back toward the target as the country about brings in and buys up (a twentieth of the way a day),
+ *   so a market drained or glutted is itself again in a few weeks. Only markets that have moved are
+ *   kept, and saved.
+ * - **A good's price** there is the world's usual price times the market's price before trade (how
+ *   plentiful the good is there) times how short or long its stock is: `(stock)^-0.7`, from half to
+ *   two and a half times.
+ * - **An item's price** follows the good it is made of by its share (actors/data/goods.ts, `itemGood`); the
+ *   rest is the work in it, dearer where the market's condition is good (0.85 to 1.15 times).
+ */
+import type { ItemDef } from '../actors/items/defs';
+import { EVERYWHERE, FOOD, GOOD, GOODS, itemGood, NG, TOLL, wayCost } from '../actors/data/goods';
+import type { MarketNode } from '../worker/protocol';
+import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { bearing, cap, compassWord } from '../util';
+import type { PlaySession } from './session';
+
+/** How far back toward its target a market's stock goes in a day. */
+export const RELAX = 1 / 20;
+/** How the price answers the stock: (stock)^-STOCK_K, within bounds. */
+const STOCK_K = 0.7, STOCK_LO = 0.5, STOCK_HI = 2.5;
+/** The fewest people a market's targets are reckoned for (a hamlet still keeps a sack of grain). */
+const LEAST_PEOPLE = 100;
+/** How near (degrees, squared) a town must be for a village to take its prices; the people a village market serves. */
+const VILLAGE_REACH = 0.25, VILLAGE_PEOPLE = 300;
+/** A village deals in what the country makes plenty of: goods priced at this share of the usual or less. */
+const VILLAGE_MAKES = 0.8;
+/** Trade between a moved market and its neighbours: the price gap past the costs that sets it going, how much of the gap a day closes, the most a day moves (of a target). */
+const CARRY_FROM = 0.01, CARRY_RATE = 0.3, CARRY_MOST = 0.05;
+/** What the world's events do to a market (E4). */
+export interface Mods {
+  /** Each good's price multiplied by. */
+  f: Float32Array;
+  /** Its condition moved by. */
+  cond: number;
+  /** Why, in words. */
+  why: string[];
+  any: boolean;
+  /** All prices there multiplied by (a realm's coin thinned in war buys less: E5). */
+  price: number;
+  /** What work costs there multiplied by (hands short after many dead: H1). */
+  wages: number;
+}
+/** How a harvest moves the staples' price (harvest^-K); what a war does to the prices of arms, food and luxuries. */
+const HARVEST_K = 0.9, WAR_ARMS = 1.3, WAR_FOOD = 1.12, WAR_LUX = 0.9;
+/** A murrain (H1): what it does to the price of cattle (their meat and hides) and of wool. */
+const MURRAIN_CATTLE = 1.7, MURRAIN_WOOL = 1.2;
+/** After many dead (H1): work dearer by this times the share dead (at most half again); the staples less wanted by this times it. */
+const DEAD_WAGES = 3, DEAD_WAGES_MOST = 1.5, DEAD_FOOD = 1;
+/** How prices answer a thinned coin: (fineness)^-K. */
+const DEBASED_K = 0.8;
+/** A way's chance of bandits a month; a town poorer than this doubles it; their risk, as a share of a good's price. */
+const BANDIT_MONTH = 0.015, BANDIT_POOR = 35, BANDIT_COST = 0.15;
+/** Coin a seller has to pay out in a day where coin is scarce, beyond a tenth of a copper a head of the place. */
+const BARTER_COIN = 30;
+/** Days caught up at once for which the traders are reckoned (the rest only go back toward their targets). */
+const CATCH_UP_CARRY = 10;
+/** What a caravan asks over the price where its goods came from. */
+export const CARAVAN_OVER = 1.1;
+/** The share of the worth a market gives for a thing of a good it does not deal in. */
+export const NOT_DEALT = 0.6;
+
+export interface MarketsData {
+  day: number;
+  /** By market id: the stock of each good moved off its target, as a share of it, by the good's place in actors/data/goods.ts (an older save: all of them in order). */
+  moved: Record<string, Record<number, number> | number[]>;
+  /** What the wanderer knows of prices elsewhere (E2): by market id, the day, and each good's price then (0: not dealt in). */
+  known?: Record<string, { day: number; f: number[]; heard?: boolean }>;
+}
+
+/** A price known elsewhere: seen there, or heard of. */
+export interface KnownPrice {
+  day: number;
+  f: number[];
+  heard?: boolean;
+}
+
+/** The most markets whose prices the wanderer keeps in mind; how far (km) talk of prices reaches. */
+const KNOWN_MOST = 80, NEWS_KM = 250;
+/** How much dearer or cheaper elsewhere a good must be to be talked of, or shown as worth carrying. */
+const WORTH = 1.35;
+
+/** How a price stands against the usual, in words. */
+export function priceWord(f: number): string {
+  return f < 0.6 ? 'very cheap' : f < 0.85 ? 'cheap' : f <= 1.18 ? 'at the usual price' : f <= 1.7 ? 'dear' : 'very dear';
+}
+
+export class Markets {
+  nodes: MarketNode[] | null = null;
+  private byId = new Map<string, MarketNode>();
+  /** Each town's place in the list (its ways name their neighbours by it). */
+  private index = new Map<string, number>();
+  /** Stock against target, for markets that have moved. */
+  readonly moved = new Map<string, Float32Array>();
+  private day = -1;
+  private asked = false;
+
+  constructor(private readonly s: PlaySession) {}
+
+  /** The markets, asked of the worker once. */
+  private load(): void {
+    if (this.asked || !this.s.world.markets) return;
+    this.asked = true;
+    void this.s.world.markets().then((m) => this.setMarkets(m)).catch(() => {});
+  }
+
+  setMarkets(m: MarketNode[]): void {
+    this.nodes = m;
+    this.byId = new Map(m.map((x) => [x.id, x]));
+    this.index = new Map(m.map((x, i) => [x.id, i]));
+    this.asked = true;
+  }
+
+  /** A market by its settlement's id. */
+  at(id: string | null | undefined): MarketNode | undefined {
+    this.load();
+    return id ? this.byId.get(id) : undefined;
+  }
+
+  /**
+   * The market of the place the wanderer is in: a town's or a city's own; a village's (villages are
+   * laid on the local map, not by the world) is a small market of its own, dealing in the staples and
+   * what the country makes plenty of, at the prices of the nearest town's (`villageOf`).
+   */
+  here(): MarketNode | undefined {
+    const h = this.s.game.hud;
+    const id = h.town?.id ?? h.settlement?.id;
+    const m = this.at(id);
+    if (m || !this.nodes) return m;
+    const [lon, lat] = this.s.travel.party();
+    return this.villageOf(id ?? `v${Math.round(lon * 20)},${Math.round(lat * 20)}`, lon, lat, h.settlement?.name);
+  }
+
+  /** A village's market, by the nearest town's (within some 50 km): made once, and kept by its id. */
+  villageOf(id: string, lon: number, lat: number, name?: string): MarketNode | undefined {
+    const have = this.byId.get(id);
+    if (have) return have;
+    let best: MarketNode | undefined, bd = VILLAGE_REACH;
+    for (const t of this.nodes ?? []) {
+      const d = (t.lon - lon) ** 2 + (t.lat - lat) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    if (!best) return undefined;
+    const f = best.f.map((x, k) => (x > 0 && (EVERYWHERE.includes(GOODS[k].id) || x <= VILLAGE_MAKES) ? x : 0));
+    const v: MarketNode = { ...best, id, name: name ?? best.name, tier: 'village', pop: VILLAGE_PEOPLE, cond: Math.max(0, best.cond - 10), f, nb: [] };
+    this.byId.set(id, v);
+    return v;
+  }
+
+  /** A good's stock there, against its target. */
+  stock(m: MarketNode, k: number): number {
+    return this.moved.get(m.id)?.[k] ?? 1;
+  }
+
+  /** A good's price there, as a share of the world's usual price (0: not dealt in there). */
+  goodFactor(m: MarketNode, k: number): number {
+    const f = m.f[k];
+    if (!f) return 0;
+    return f * this.mods(m).f[k] * Math.min(STOCK_HI, Math.max(STOCK_LO, Math.pow(Math.max(0.01, this.stock(m, k)), -STOCK_K)));
+  }
+
+  /** The market of the place the wanderer is in, or about them (for its realm). */
+  near(): MarketNode | undefined {
+    return this.here();
+  }
+
+  /** What the world's events do to a market now (cached a day). */
+  private modCache = new Map<string, Mods>();
+  private modDay = -1;
+
+  /**
+   * What the world's events do to a market (E4): its realm's harvest (the staples dearer after a poor
+   * one, cheaper after a good one; its condition with it), its realm's wars (arms, iron, horses and
+   * food dearer, luxuries less wanted, the condition down, the more on a border with the enemy), and
+   * sickness in the town (game/epidemics.ts: hands short, so made goods dearer; luxuries less wanted;
+   * the condition down). Each good's price is multiplied by its share (1: no change).
+   */
+  mods(m: MarketNode): Mods {
+    const day = Math.floor(this.s.game.time / 86400);
+    if (day !== this.modDay) {
+      this.modCache.clear();
+      this.modDay = day;
+    }
+    const had = this.modCache.get(m.id);
+    if (had) return had;
+    const f = new Float32Array(NG).fill(1);
+    let cond = 0, wages = 1;
+    const why: string[] = [];
+    const realms = this.s.realms;
+    if (m.realm >= 0 && realms.info) {
+      const h = realms.harvest(m.realm);
+      if (h !== 1) {
+        for (const id of FOOD) f[GOOD.get(id)!] *= Math.pow(h, -HARVEST_K);
+        for (const id of ['olives', 'wine']) f[GOOD.get(id)!] *= Math.pow(h, -HARVEST_K / 2);
+        cond += Math.max(-20, Math.min(8, (h - 1) * 40));
+        if (h < 0.85) why.push(h < 0.65 ? 'a failed harvest' : 'a poor harvest');
+        else if (h > 1.12) why.push('a plentiful harvest');
+      }
+      // A murrain on the herds (H1): meat, hides and wool dear.
+      if (realms.murrainIn(m.realm)) {
+        f[GOOD.get('cattle')!] *= MURRAIN_CATTLE;
+        f[GOOD.get('wool')!] *= MURRAIN_WOOL;
+        cond -= 6;
+        why.push('a murrain on the cattle');
+      }
+      if (realms.atWar(m.realm)) {
+        const foes = realms.enemies(m.realm);
+        const border = m.nb.some((n) => foes.includes(this.nodes?.[n[0]]?.realm ?? -1));
+        for (const id of ['tools', 'iron', 'horses']) f[GOOD.get(id)!] *= WAR_ARMS;
+        for (const id of FOOD) f[GOOD.get(id)!] *= WAR_FOOD * (border ? WAR_FOOD : 1);
+        f[GOOD.get('cattle')!] *= WAR_FOOD;
+        GOODS.forEach((g, k) => {
+          if (g.kind === 'luxury' && !['silver', 'gold'].includes(g.id)) f[k] *= WAR_LUX;
+        });
+        cond -= border ? 20 : 10;
+        why.push(border ? 'the war on the border' : 'the war');
+      }
+    }
+    const sick = this.s.epidemics.sickIn(m.id);
+    if (sick.i > 0.002 || sick.d > 0.002) {
+      const hands = Math.min(0.5, 8 * sick.i + 2 * sick.d);
+      for (const id of ['cloth', 'tools']) f[GOOD.get(id)!] *= 1 + hands;
+      GOODS.forEach((g, k) => {
+        if (g.kind === 'luxury' && !['silver', 'gold'].includes(g.id)) f[k] *= 1 - Math.min(0.3, 5 * sick.i);
+      });
+      cond -= Math.min(40, 600 * sick.i + 100 * sick.d);
+      // The dead (H1): hands are short, so work costs more; fewer mouths, so the staples are less wanted.
+      if (sick.d > 0.002) {
+        wages = Math.min(DEAD_WAGES_MOST, 1 + DEAD_WAGES * sick.d);
+        for (const id of FOOD) f[GOOD.get(id)!] *= Math.max(0.6, 1 - DEAD_FOOD * sick.d);
+      }
+      why.push(sick.i > 0.002 ? 'the sickness' : 'the dead of the sickness');
+    }
+    // (Only these move the goods between markets; a coin thinned moves every price alike, its silver the same.)
+    const any = why.length > 0;
+    // A realm's coin thinned to pay for its war buys less (E5: game/realms.ts).
+    const fine = m.realm >= 0 ? realms.fineOf(m.realm) : 1, price = fine < 1 ? Math.pow(fine, -DEBASED_K) : 1;
+    if (price !== 1) {
+      for (let k = 0; k < NG; k++) f[k] *= price;
+      why.push('its thinned coin');
+    }
+    const out: Mods = { f, cond, why, any, price, wages };
+    this.modCache.set(m.id, out);
+    if (this.modCache.size > 20000) this.modCache.clear();
+    return out;
+  }
+
+  /** The months' bandits on a way (E4): drawn each month, more where the towns are poor and where there is war. */
+  bandits(i: number, j: number): boolean {
+    const a = this.nodes?.[i], b = this.nodes?.[j];
+    if (!a || !b) return false;
+    const mo = Math.floor(this.s.game.time / (30 * 86400));
+    let p = BANDIT_MONTH;
+    if (a.cond + this.mods(a).cond < BANDIT_POOR || b.cond + this.mods(b).cond < BANDIT_POOR) p *= 2;
+    if (this.s.realms.atWar(a.realm) || this.s.realms.atWar(b.realm)) p *= 3;
+    return (hashString(`${this.s.o.settings.seed}#bandits#${Math.min(i, j)}|${Math.max(i, j)}#${mo}`) % 1e6) / 1e6 < p;
+  }
+
+  /**
+   * What carrying a good along a way costs now, as a share of its usual price (null: shut): the
+   * carrying, the toll by the realms' relation now (shut at war: game/realms.ts), and the risk where
+   * bandits are on it.
+   */
+  cost(k: number, a: MarketNode, nb: MarketNode['nb'][number]): number | null {
+    const b = this.nodes?.[nb[0]];
+    const realms = this.s.realms;
+    let toll = nb[3];
+    if (b && realms.info) {
+      const kind = realms.kind(a.realm, b.realm);
+      toll = kind === 'war' ? -1 : Math.round((TOLL[kind] ?? TOLL.neutral) * 100);
+    }
+    const c = wayCost(k, [nb[0], nb[1], nb[2], toll]);
+    if (c === null) return null;
+    const i = this.index.get(a.id) ?? -1;
+    return c + (!nb[2] && i >= 0 && this.bandits(i, nb[0]) ? BANDIT_COST : 0);
+  }
+
+  /** Bandits on the ways of the market about a place (for the robbers met on the road: game/justice.ts). */
+  banditsNear(lon: number, lat: number): boolean {
+    const m = this.nearestTown(lon, lat), i = m ? this.index.get(m.id) ?? -1 : -1;
+    return !!m && i >= 0 && m.nb.some((n) => !n[2] && this.bandits(i, n[0]));
+  }
+
+  /** Talk of the roads (E4): where bandits are on the ways of the markets about. */
+  banditNews(lon: number, lat: number): string[] {
+    const out: string[] = [];
+    if (!this.nodes) return out;
+    for (const [i, m] of this.nodes.entries()) {
+      if ((m.lon - lon) ** 2 + (m.lat - lat) ** 2 > 1.5) continue;
+      for (const n of m.nb) {
+        if (n[2] || n[0] < i || !this.bandits(i, n[0])) continue;
+        out.push(`There are bandits on the road between ${m.name} and ${this.nodes[n[0]].name}: the carters will not go that way without guards, and goods are short at both ends.`);
+        if (out.length >= 3) return out;
+      }
+    }
+    return out;
+  }
+
+  /** The nearest town's or city's market to a place (within some 50 km). */
+  nearestTown(lon: number, lat: number): MarketNode | undefined {
+    let best: MarketNode | undefined, bd = VILLAGE_REACH;
+    for (const t of this.nodes ?? []) {
+      const d = (t.lon - lon) ** 2 + (t.lat - lat) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    return best;
+  }
+
+  /** The staple food's price there: the cheapest of the staples dealt in. */
+  foodFactor(m: MarketNode): number {
+    let best = 0;
+    for (const id of FOOD) {
+      const f = this.goodFactor(m, GOOD.get(id)!);
+      if (f && (!best || f < best)) best = f;
+    }
+    return best || m.food;
+  }
+
+  /** What work costs there, by its condition. */
+  labour(m: MarketNode): number {
+    const md = this.mods(m);
+    return (0.85 + (0.3 * this.condition(m)) / 100) * md.price * md.wages;
+  }
+
+  /** A market's condition now (0 to 100): its own, with what the world's events do to it. */
+  condition(m: MarketNode): number {
+    return Math.max(0, Math.min(100, m.cond + this.mods(m).cond));
+  }
+
+  /** The good an item is reckoned by there (the staple food: the cheapest staple), and its index. */
+  private goodOf(d: ItemDef, m: MarketNode): { k: number; share: number } | null {
+    const ig = itemGood(d);
+    if (!ig) return null;
+    if (ig.good !== 'food') return { k: GOOD.get(ig.good)!, share: ig.share };
+    let best = -1, bf = Infinity;
+    for (const id of FOOD) {
+      const k = GOOD.get(id)!, f = this.goodFactor(m, k);
+      if (f && f < bf) {
+        bf = f;
+        best = k;
+      }
+    }
+    return best >= 0 ? { k: best, share: ig.share } : null;
+  }
+
+  /**
+   * An item's price there as a share of its worth, and whether the market deals in what it is made
+   * of (a town that has no silk sells no silk cloak, and gives little for one).
+   */
+  itemFactor(d: ItemDef, m: MarketNode | undefined): { factor: number; dealt: boolean } {
+    if (!m) return { factor: 1, dealt: true };
+    const lab = this.labour(m);
+    const g = this.goodOf(d, m);
+    if (!g) return { factor: itemGood(d) ? lab * NOT_DEALT : lab, dealt: !itemGood(d) };
+    const f = this.goodFactor(m, g.k);
+    if (!f) return { factor: lab * NOT_DEALT, dealt: false };
+    return { factor: (1 - g.share) * lab + g.share * f, dealt: true };
+  }
+
+  /** A good's target stock there (kg). */
+  target(m: MarketNode, k: number): number {
+    const g = GOODS[k];
+    return Math.max(LEAST_PEOPLE, m.pop) * g.use * g.days;
+  }
+
+  /**
+   * Things bought (sold: false) or sold there: their good taken from the stock or added to it, by the
+   * weight of the good in them.
+   */
+  trade(d: ItemDef, qty: number, m: MarketNode | undefined, sold: boolean): void {
+    if (!m) return;
+    const g = this.goodOf(d, m);
+    if (!g || !m.f[g.k]) return;
+    const kg = d.weight * qty * g.share;
+    this.shift(m, g.k, (sold ? kg : -kg) / this.target(m, g.k));
+  }
+
+  /** A good's stock moved by a share of its target (within a twentieth and five times). */
+  shift(m: MarketNode, k: number, by: number): void {
+    let v = this.moved.get(m.id);
+    if (!v) {
+      v = new Float32Array(NG).fill(1);
+      this.moved.set(m.id, v);
+    }
+    v[k] = Math.min(5, Math.max(0.05, v[k] + by));
+  }
+
+  /** The goods dealt in there with their prices: the cheapest first. */
+  report(m: MarketNode): { id: string; name: string; factor: number; word: string; stock: number }[] {
+    const out: { id: string; name: string; factor: number; word: string; stock: number }[] = [];
+    GOODS.forEach((g, k) => {
+      const f = this.goodFactor(m, k);
+      if (f) out.push({ id: g.id, name: g.name, factor: f, word: priceWord(f), stock: this.stock(m, k) });
+    });
+    return out.sort((a, b) => a.factor - b.factor);
+  }
+
+  /** A line on the market: what is cheap and what is dear (empty: nothing out of the way). */
+  summary(m: MarketNode, most = 3): string {
+    const r = this.report(m);
+    const cheap = r.filter((x) => x.factor < 0.85).slice(0, most).map((x) => x.name);
+    const dear = r.filter((x) => x.factor > 1.18).reverse().slice(0, most).map((x) => x.name);
+    const and = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]);
+    const parts = [cheap.length && `${and(cheap)} ${cheap.length > 1 ? 'are' : 'is'} cheap here`, dear.length && `${and(dear)} ${dear.length > 1 ? 'are' : 'is'} dear`].filter(Boolean);
+    // What the world's events are doing to it (E4).
+    const why = this.mods(m).why;
+    const text = parts.length ? `${parts.join('; ')}.`.replace(/^./, (c) => c.toUpperCase()) : '';
+    return why.length ? `${text}${text ? ' ' : ''}Prices here are moved by ${and(why)}.` : text;
+  }
+
+  /** Barter at the stalls today (E5): by place and day, the coin a seller has paid out, and what they owe in trade. */
+  private barters = new Map<string, { paid: number; credit: number }>();
+
+  /** A seller's dealings with the wanderer today, where coin is scarce. */
+  barterAt(placeId: string): { paid: number; credit: number } {
+    const k = `${placeId}|${Math.floor(this.s.game.time / 86400)}`;
+    let b = this.barters.get(k);
+    if (!b) {
+      if (this.barters.size > 50) this.barters.clear();
+      b = { paid: 0, credit: 0 };
+      this.barters.set(k, b);
+    }
+    return b;
+  }
+
+  /** What a seller has in coin to pay out in a day where coin is scarce. */
+  barterCoin(m: MarketNode | undefined): number {
+    return BARTER_COIN + Math.round((m && m.tier !== 'village' ? m.pop : 300) / 10);
+  }
+
+  /** What the wanderer knows of prices elsewhere (E2), by market id. */
+  readonly known = new Map<string, KnownPrice>();
+  /** Lines of talk about prices, and what each tells (game/conversation.ts calls `heard` when one is told). */
+  private pending = new Map<string, { id: string; k: number; f: number }>();
+
+  private today(): number {
+    return Math.floor(this.s.game.time / 86400);
+  }
+
+  /** The wanderer sees a market's prices (at its stalls). */
+  see(m: MarketNode): void {
+    this.known.delete(m.id);
+    this.known.set(m.id, { day: this.today(), f: GOODS.map((_, k) => Math.round(this.goodFactor(m, k) * 100) / 100) });
+    while (this.known.size > KNOWN_MOST) this.known.delete(this.known.keys().next().value!);
+  }
+
+  /** Km between two places, and the compass way from the first. */
+  private way(a: { lon: number; lat: number }, b: { lon: number; lat: number }): { km: number; dir: string } {
+    const cosLat = Math.cos((a.lat * Math.PI) / 180), dx = (b.lon - a.lon) * 111.32 * cosLat, dy = (b.lat - a.lat) * 110.54;
+    return { km: Math.round(Math.hypot(dx, dy)), dir: compassWord(bearing(dx, dy)) };
+  }
+
+  /**
+   * Talk of prices in the markets about (within some 250 km): a good much dearer or cheaper in a town
+   * near than here. A trader knows more of it than most (`n`). Seeded by the speaker and the day.
+   */
+  news(here: MarketNode | undefined, lon: number, lat: number, n: number, seed: string): string[] {
+    if (!this.nodes || n <= 0) return [];
+    const at = { lon, lat }, out: string[] = [];
+    const near = this.nodes.filter((t) => t.id !== here?.id && t.tier !== 'village' && this.way(at, t).km <= NEWS_KM);
+    if (!near.length) return [];
+    const rnd = mulberry32(hashString(`${seed}#prices#${this.today()}`));
+    for (let tries = 0; tries < n * 4 && out.length < n; tries++) {
+      const t = near[Math.floor(rnd() * near.length)];
+      let best = -1, bestR = 1;
+      GOODS.forEach((_, k) => {
+        const there = this.goodFactor(t, k), mine = here ? this.goodFactor(here, k) : 1;
+        if (!there || !mine) return;
+        const r = there / mine;
+        if (Math.max(r, 1 / r) > Math.max(bestR, 1 / bestR)) {
+          bestR = r;
+          best = k;
+        }
+      });
+      if (best < 0 || Math.max(bestR, 1 / bestR) < WORTH) continue;
+      const w = this.way(at, t), g = GOODS[best].name, dear = bestR > 1;
+      const line = dear
+        ? `${cap(g)} fetches a good price in ${t.name}, they say: they are short of it there. That is ${w.km} km ${w.dir}.`
+        : `They say ${g} is cheap in ${t.name} just now, ${w.km} km ${w.dir}: a glut of it.`;
+      if (out.includes(line)) continue;
+      out.push(line);
+      this.pending.set(line, { id: t.id, k: best, f: Math.round(this.goodFactor(t, best) * 100) / 100 });
+    }
+    return out;
+  }
+
+  /** A line of talk told: what it says of a market's price is known (as heard, not seen). */
+  heard(line: string): void {
+    const p = this.pending.get(line);
+    if (!p) return;
+    const had = this.known.get(p.id);
+    const f = had ? [...had.f] : new Array<number>(NG).fill(0);
+    f[p.k] = p.f;
+    this.known.set(p.id, { day: had && !had.heard ? had.day : this.today(), f, heard: had ? had.heard : true });
+  }
+
+  /**
+   * Where the goods of this market are known to fetch much more, or cost much less (seen or heard):
+   * the trader's reckoning, for the market's tab of the shop.
+   */
+  elsewhere(m: MarketNode): { good: string; text: string; gain: number }[] {
+    const out: { good: string; text: string; gain: number }[] = [];
+    const today = this.today();
+    GOODS.forEach((g, k) => {
+      const mine = this.goodFactor(m, k);
+      if (!mine) return;
+      let sell: { id: string; f: number; kp: KnownPrice } | null = null, buy: { id: string; f: number; kp: KnownPrice } | null = null;
+      for (const [id, kp] of this.known) {
+        if (id === m.id || !kp.f[k]) continue;
+        if (kp.f[k] > mine * WORTH && (!sell || kp.f[k] > sell.f)) sell = { id, f: kp.f[k], kp };
+        if (kp.f[k] < mine / WORTH && (!buy || kp.f[k] < buy.f)) buy = { id, f: kp.f[k], kp };
+      }
+      const name = (id: string) => this.byId.get(id)?.name ?? id;
+      const when = (kp: KnownPrice) => {
+        const d = today - kp.day;
+        return `${kp.heard ? 'heard' : 'seen'} ${d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`}`;
+      };
+      const away = (id: string) => {
+        const t = this.byId.get(id);
+        return t ? `, ${this.way(m, t).km} km ${this.way(m, t).dir}` : '';
+      };
+      if (sell) out.push({ good: g.name, gain: sell.f / mine, text: `${cap(g.name)} fetches ${Math.round((sell.f / mine) * 100 - 100)}% more in ${name(sell.id)}${away(sell.id)} (${when(sell.kp)}).` });
+      if (buy) out.push({ good: g.name, gain: mine / buy.f, text: `${cap(g.name)} costs ${Math.round(100 - (buy.f / mine) * 100)}% less in ${name(buy.id)}${away(buy.id)} (${when(buy.kp)}).` });
+    });
+    return out.sort((a, b) => b.gain - a.gain);
+  }
+
+  /** A way's cost for a good, as a share of the usual price (null: shut). */
+  wayCost(k: number, nb: MarketNode['nb'][number]): number | null {
+    return wayCost(k, nb);
+  }
+
+
+  /**
+   * The trade along a market's ways now (E3): each good carried in or out along each way, where the
+   * difference in price meets the carrying and the tolls, with what it earns a carrier (the
+   * difference, times its worth and the smaller market's size). The most first.
+   */
+  routes(m: MarketNode): { k: number; other: MarketNode; inward: boolean; km: number; sea: boolean; worth: number }[] {
+    const out: { k: number; other: MarketNode; inward: boolean; km: number; sea: boolean; worth: number }[] = [];
+    if (!this.nodes) return out;
+    for (const nb of m.nb) {
+      const o = this.nodes[nb[0]];
+      if (!o) continue;
+      for (let k = 0; k < NG; k++) {
+        const pm = this.goodFactor(m, k) / this.mods(m).price, po = this.goodFactor(o, k) / this.mods(o).price, c = this.cost(k, m, nb);
+        if (!pm || !po || c === null) continue;
+        const gap = pm - po;
+        if (Math.abs(gap) < c * 0.97 || Math.abs(gap) < 0.02) continue;
+        out.push({ k, other: o, inward: gap > 0, km: nb[1], sea: nb[2] === 1, worth: Math.abs(gap) * GOODS[k].base * GOODS[k].use * Math.min(Math.max(100, m.pop), Math.max(100, o.pop)) });
+      }
+    }
+    return out.sort((a, b) => b.worth - a.worth);
+  }
+
+  /** A market's trade, in words: what comes in from where, and what goes out to where. */
+  tradeLines(m: MarketNode, most = 8): string[] {
+    const r = this.routes(m), seen = new Set<string>(), out: string[] = [];
+    for (const x of r) {
+      const key = `${x.k}|${x.inward}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const how = x.sea ? 'by sea' : `by road, ${x.km} km`;
+      out.push(x.inward ? `${cap(GOODS[x.k].name)} comes in from ${x.other.name} (${how}).` : `${cap(GOODS[x.k].name)} goes out to ${x.other.name} (${how}).`);
+      if (out.length >= most) break;
+    }
+    return out;
+  }
+
+  /**
+   * A caravan on the road about a place (E3): bound along the busiest way of the nearest market, with
+   * the goods that go that way (at most three), so many units of each, and their price at the market
+   * they come from (the caravan sells at a tenth over it).
+   */
+  caravan(lon: number, lat: number, rnd: () => number): { from: string; to: string; goods: { good: string; units: number; price: number }[] } | null {
+    this.load();
+    if (!this.nodes) return null;
+    let best: MarketNode | undefined, bd = VILLAGE_REACH;
+    for (const t of this.nodes) {
+      const d = (t.lon - lon) ** 2 + (t.lat - lat) ** 2;
+      if (d < bd && t.nb.length) {
+        bd = d;
+        best = t;
+      }
+    }
+    if (!best) return null;
+    const r = this.routes(best).filter((x) => !x.sea);
+    if (!r.length) return null;
+    // A way drawn by its trade (the busier, the likelier), then its goods going that way.
+    const total = r.reduce((t, x) => t + x.worth, 0);
+    let roll = rnd() * total, pick = r[0];
+    for (const x of r) if ((roll -= x.worth) <= 0) {
+      pick = x;
+      break;
+    }
+    const from = pick.inward ? pick.other : best, to = pick.inward ? best : pick.other;
+    const goods = r.filter((x) => x.other === pick.other && x.inward === pick.inward).slice(0, 3).map((x) => ({
+      good: GOODS[x.k].id, units: 4 + Math.floor(rnd() * 16), price: Math.round(this.goodFactor(from, x.k) * CARAVAN_OVER * 100) / 100,
+    }));
+    return goods.length ? { from: from.name, to: to.name, goods } : null;
+  }
+
+  /**
+   * The traders between a market moved off its balance and its neighbours (E3): where a good is now
+   * dearer in one than in the other by more than the carrying and the tolls, some of it is carried
+   * across in a day, so a glut or a want spreads to the country about and eases sooner.
+   */
+  private carry(): void {
+    if (!this.nodes) return;
+    // The markets moved, and those the world's events move (a failed harvest, a war, a sickness).
+    const busy = new Set(this.moved.keys());
+    for (const m of this.nodes) if (this.mods(m).any) busy.add(m.id);
+    for (const id of busy) {
+      const m = this.byId.get(id);
+      if (!m || m.tier === 'village') continue;
+      const vm = this.moved.get(m.id), mm = this.mods(m), fm = mm.f, qm = mm.price;
+      for (const nb of m.nb) {
+        const o = this.nodes[nb[0]];
+        if (!o) continue;
+        const vo = this.moved.get(o.id), mo = this.mods(o), fo = mo.f, qo = mo.price;
+        for (let k = 0; k < NG; k++) {
+          // (Where neither has moved off its balance in this good, nor do the world's events set them apart, the seed's trade holds.)
+          if (Math.abs((vm?.[k] ?? 1) - 1) < 0.005 && Math.abs((vo?.[k] ?? 1) - 1) < 0.005 && Math.abs(fm[k] / qm - fo[k] / qo) < 0.005) continue;
+          // (Prices in silver: a realm's thinned coin set aside.)
+          const pm = this.goodFactor(m, k) / qm, po = this.goodFactor(o, k) / qo;
+          if (!pm || !po) continue;
+          const c = this.cost(k, m, nb);
+          if (c === null) continue;
+          const over = Math.abs(pm - po) - c;
+          if (over < CARRY_FROM) continue;
+          const [dear, cheap, pd] = pm > po ? [m, o, pm] : [o, m, po];
+          const share = Math.min(CARRY_MOST, (CARRY_RATE * over) / pd);
+          this.shift(dear, k, share);
+          this.shift(cheap, k, -Math.min(CARRY_MOST, (share * this.target(dear, k)) / this.target(cheap, k)));
+        }
+      }
+    }
+  }
+
+  /** A day in the markets: stocks drained or glutted go back toward their targets. */
+  private dayPasses(trade = true): void {
+    if (trade) this.carry();
+    for (const [id, v] of [...this.moved]) {
+      let off = 0;
+      for (let k = 0; k < NG; k++) {
+        v[k] += (1 - v[k]) * RELAX;
+        off = Math.max(off, Math.abs(v[k] - 1));
+      }
+      if (off < 0.01) this.moved.delete(id);
+    }
+  }
+
+  /** Called each turn: the days that have passed, at most two months caught up at once. */
+  run(): void {
+    this.load();
+    const day = Math.floor(this.s.game.time / 86400);
+    if (day === this.day) return;
+    const from = this.day < 0 ? day : Math.max(this.day, day - 60);
+    // (Many days caught up at once, the traders are reckoned only for the last ten of them.)
+    for (let d = from + 1; d <= day; d++) this.dayPasses(day - d < CATCH_UP_CARRY);
+    this.day = day;
+  }
+
+  export(): MarketsData {
+    // Only the goods moved, to keep the save small.
+    const sparse = (v: Float32Array) => {
+      const o: Record<number, number> = {};
+      v.forEach((x, k) => {
+        if (Math.abs(x - 1) >= 0.005) o[k] = Math.round(x * 1000) / 1000;
+      });
+      return o;
+    };
+    return { day: this.day, moved: Object.fromEntries([...this.moved].map(([id, v]) => [id, sparse(v)])), known: Object.fromEntries(this.known) };
+  }
+
+  import(d: MarketsData | undefined): void {
+    this.moved.clear();
+    this.known.clear();
+    if (!d) return;
+    for (const [id, v] of Object.entries(d.known ?? {})) this.known.set(id, v);
+    for (const [id, v] of Object.entries(d.moved ?? {})) {
+      const a = new Float32Array(NG).fill(1);
+      if (Array.isArray(v)) v.slice(0, NG).forEach((x, k) => (a[k] = x));
+      else for (const [k, x] of Object.entries(v)) if (Number(k) < NG) a[Number(k)] = x;
+      this.moved.set(id, a);
+    }
+    this.day = d.day ?? -1;
+  }
+}

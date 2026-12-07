@@ -475,6 +475,32 @@
       "useWord": "saltings",
       "sold": ["market"],
       "about": "Coarse salt for packing meat and fish to keep: a bag salts four cuts or fish."
+    },
+    {
+      "id": "pack_mule",
+      "name": "pack mule",
+      "plural": "pack mules",
+      "kind": "goods",
+      "weight": 250,
+      "bulk": 800,
+      "size": "huge",
+      "value": 320,
+      "durable": false,
+      "sold": ["stables", "market"],
+      "about": "A sturdy mule with a pack saddle and panniers: it carries 100 kg and follows on a lead. It does not go up ladders or climb walls."
+    },
+    {
+      "id": "handcart",
+      "name": "handcart",
+      "plural": "handcarts",
+      "kind": "goods",
+      "weight": 40,
+      "bulk": 400,
+      "size": "huge",
+      "value": 70,
+      "durable": false,
+      "sold": ["market", "store"],
+      "about": "A two-wheeled cart pushed by its handles: it carries 200 kg, but it slows the one pushing it, and goes only where a cart can go."
     }
   ]
 }

@@ -40,7 +40,8 @@ import type { Resident } from '../world/population';
 import { healthOf } from '../world/folk-fight';
 import type { PlacedPerson, RouteStep, Spot } from '../worker/protocol';
 import { lookFor } from '../worker/people';
-import { bearing, compassWord } from '../util';
+import { bearing, compassWord, listAnd } from '../util';
+import { GOOD, GOODS } from '../actors/data/goods';
 import { TEMPLATE_BY_ID } from './quests/templates';
 import { moneyWords, type Quest, type QuestOption, type RoleRef } from './quests';
 import type { PlaySession } from './session';
@@ -69,6 +70,8 @@ export interface EventData {
   seed: number;
   /** The tie it is about (a rival, a feud). */
   tie?: string;
+  /** A caravan's load (E3: game/markets.ts `caravan`): where from and bound for, and its goods (units, and their price there). */
+  cargo?: { from: string; to: string; goods: { good: string; units: number; price: number }[] };
 }
 
 export interface EventsData {
@@ -139,7 +142,7 @@ export class Events {
   /** How the wanderer fares: hurt (bleeding, in pain), poor, settled in one place a while. */
   private faring(): { hurt: boolean; poor: boolean } {
     const h = this.s.health();
-    const copper = this.s.player?.get(Inventory)?.d.copper ?? 0;
+    const copper = this.s.player?.get(Inventory)?.money() ?? 0;
     return { hurt: !!h && (h.bleeding() > 40 || h.pain() > 0.3), poor: copper < 20 };
   }
 
@@ -417,7 +420,11 @@ export class Events {
           const ro = this.s.people.summon(o.p, g, { x: r.x, y: r.y, z: null }, 1, 3, () => g.dice.random());
           if (ro) Object.assign(o.p, { home: { x: ro.x, y: ro.y, z: null }, at: { x: ro.x, y: ro.y, z: null } });
         }
-        say(`A merchant's caravan has halted by the way ${this.dir(r)}: a laden wagon, its outriders watering the horses.`);
+        // What it carries, along the busiest trade of the road here (E3).
+        const [lon, lat] = this.s.travel.party();
+        e.cargo = this.s.markets.caravan(lon, lat, mulberry32(e.seed)) ?? undefined;
+        const load = e.cargo ? `, bound from ${e.cargo.from} to ${e.cargo.to} with ${listAnd(e.cargo.goods.map((x) => GOODS[GOOD.get(x.good)!].name))}` : '';
+        say(`A merchant's caravan has halted by the way ${this.dir(r)}: a laden wagon${load}, its outriders watering the horses.`);
         return true;
       }
       case 'lost': {
@@ -641,6 +648,11 @@ export class Events {
   }
 
   /** Says one of `optionsFor`; returns what came of it. */
+  /** The load of the caravan a person (its merchant) travels with, if any. */
+  cargoOf(personId: string): EventData['cargo'] {
+    return this.list.find((e) => e.state !== 'done' && e.cargo && e.people.some((x) => x.p.id === personId && x.part === 'merchant'))?.cargo;
+  }
+
   choose(id: string): string {
     const [, eid, what] = id.split(':');
     const e = this.list.find((x) => x.id === eid);

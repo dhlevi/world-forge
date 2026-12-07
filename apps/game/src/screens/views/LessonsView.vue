@@ -15,7 +15,7 @@ const rows = computed(() => {
 });
 const purse = computed(() => {
   void ui.version;
-  return screen.play.player?.get(Inventory)?.d.copper ?? 0;
+  return screen.play.player?.get(Inventory)?.money() ?? 0;
 });
 </script>
 

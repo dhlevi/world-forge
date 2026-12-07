@@ -12,13 +12,13 @@ const ui = screen.state;
 
 const KIND_NAMES: Record<string, string> = {
   container: 'Bags and packs', clothing: 'Clothes', armour: 'Armour', jewellery: 'Jewellery', weapon: 'Arms', tool: 'Tools', food: 'Food', drink: 'Drink',
-  medicine: 'Remedies', light: 'Light', goods: 'Goods', book: 'Books', music: 'Instruments',
+  medicine: 'Remedies', light: 'Light', goods: 'Goods', book: 'Books', music: 'Instruments', trade: 'Trade goods (the price moves as you buy)',
 };
 const groups = computed(() => {
   void ui.version;
   const m = new Map<string, Ware[]>();
   for (const w of screen.wares) {
-    const k = defOf(w.item).kind;
+    const k = w.trade ? 'trade' : defOf(w.item).kind;
     if (!m.has(k)) m.set(k, []);
     m.get(k)!.push(w);
   }
@@ -30,7 +30,32 @@ const offers = computed(() => {
 });
 const purse = computed(() => {
   void ui.version;
-  return screen.inv?.d.copper ?? 0;
+  return screen.inv?.money() ?? 0;
+});
+/** The market's goods and their prices here (game/markets.ts), cheapest first. */
+const prices = computed(() => {
+  void ui.version;
+  return screen.prices();
+});
+const coins = computed(() => {
+  void ui.version;
+  return screen.coinRows();
+});
+const changer = computed(() => {
+  void ui.version;
+  return screen.changer();
+});
+const credit = computed(() => {
+  void ui.version;
+  return screen.credit();
+});
+const trade = computed(() => {
+  void ui.version;
+  return ui.tab === 'prices' ? screen.tradeLines() : [];
+});
+const elsewhere = computed(() => {
+  void ui.version;
+  return ui.tab === 'prices' ? screen.elsewhere() : [];
 });
 const load = computed(() => {
   void ui.version;
@@ -53,13 +78,41 @@ const load = computed(() => {
     <div class="row tabs">
       <button :class="{ on: ui.tab === 'buy' }" @click="ui.tab = 'buy'">Buy</button>
       <button :class="{ on: ui.tab === 'sell' }" @click="ui.tab = 'sell'">Sell</button>
+      <button v-if="screen.market" :class="{ on: ui.tab === 'prices' }" @click="ui.tab = 'prices'">The market</button>
+      <button v-if="coins.length > 1 || changer" :class="{ on: ui.tab === 'coin' }" @click="ui.tab = 'coin'">Coin</button>
       <span class="dim deal">{{ screen.dealText }}</span>
     </div>
-    <div v-if="ui.tab === 'sell'" class="shop-list">
+    <div v-if="screen.marketText" class="dim deal">{{ screen.marketText }}</div>
+    <div v-if="screen.scarce" class="dim deal">Coin is scarce here: past a little a day, they pay for what they buy in trade at their stall.<span v-if="credit"> You have {{ moneyText(credit) }} in trade with them.</span></div>
+    <div v-if="ui.tab === 'coin'" class="shop-list">
+      <p class="dim">Your coin, by the realm that minted it, and what it is worth here. A seller takes foreign coin at a tenth off, and for the silver in it{{ changer ? '; the money changer here takes less' : '' }}.</p>
+      <div v-for="c in coins" :key="c.mint" class="ware good">
+        <span class="nm">{{ c.amount }} <span class="dim">in {{ c.name }}</span></span>
+        <span class="dim">{{ c.own ? 'the coin of the place' : `worth ${moneyText(c.worth)} to a seller` }}</span>
+        <button v-if="!c.own && c.change > 0" @click="screen.changeCoin(c.mint)">Change ({{ moneyText(c.change) }})</button>
+        <span v-else />
+      </div>
+    </div>
+    <div v-else-if="ui.tab === 'prices'" class="shop-list">
+      <p class="dim">What the goods of the market fetch here, against their usual price the world over.</p>
+      <div v-for="p in prices" :key="p.id" class="ware good">
+        <span class="nm">{{ p.name }}</span>
+        <span :class="p.factor < 0.85 ? 'cheap' : p.factor > 1.18 ? 'dear' : 'dim'">{{ p.word }}</span>
+        <span class="dim">{{ p.stockWord }}</span>
+      </div>
+      <template v-if="trade.length">
+        <div class="cc-label">Its trade</div>
+        <p v-for="(l, i) in trade" :key="`t${i}`" class="elsewhere">{{ l }}</p>
+      </template>
+      <div class="cc-label">Elsewhere, as far as you know</div>
+      <p v-if="!elsewhere.length" class="dim">You know of nowhere that pays much more for these goods, or sells them much cheaper. Look over other markets, or ask about the news.</p>
+      <p v-for="(l, i) in elsewhere" :key="i" class="elsewhere">{{ l }}</p>
+    </div>
+    <div v-else-if="ui.tab === 'sell'" class="shop-list">
       <p v-if="!offers.length" class="dim">You carry nothing they would buy.</p>
       <div v-for="o in offers" :key="o.item.uid" class="ware" :class="{ gone: !!o.why }">
         <span class="nm">{{ itemName(o.item) }} <span class="dim">{{ QUALITY_WORD[o.item.quality] }}, {{ conditionWord(o.item.condition) }}<template v-if="soilWords(o.item)">, {{ soilWords(o.item) }}</template></span></span>
-        <span class="dim">{{ o.why ?? (screen.inv ? screen.inv.where(o.item.loc) : '') }}</span>
+        <span class="dim">{{ o.why ?? screen.whereOffer(o) }}</span>
         <span class="price">{{ o.price > 0 ? moneyText(o.price) : '' }}</span>
         <button :disabled="!!o.why" @click="screen.sell(o)">Sell</button>
       </div>
@@ -72,7 +125,7 @@ const load = computed(() => {
           <span class="nm">{{ itemName(w.item) }} <span class="dim">{{ QUALITY_WORD[w.item.quality] }}</span><span v-if="screen.sizeWords(w.item)" class="wrong-size">, {{ screen.sizeWords(w.item) }}</span></span>
           <span class="dim">{{ Math.round(ownWeight(w.item) * 100) / 100 }} kg, {{ defOf(w.item).bulk * w.item.qty }} L<span v-if="defOf(w.item).container">; holds {{ defOf(w.item).container!.litres }} L</span></span>
           <span class="price">{{ moneyText(w.price) }}</span>
-          <button :disabled="w.left <= 0 || purse < w.price" @click="screen.buy(w)">{{ w.left <= 0 ? 'Sold' : 'Buy' }}</button>
+          <button :disabled="w.left <= 0 || purse + credit < w.price" @click="screen.buy(w)">{{ w.left <= 0 ? 'Sold' : 'Buy' }}</button>
         </div>
       </div>
     </div>
@@ -93,5 +146,9 @@ const load = computed(() => {
 .price { text-align: right; }
 .tabs button.on { border-color: var(--accent); color: var(--accent); }
 .deal { font-size: 0.9em; margin-left: 8px; }
+.ware.good { grid-template-columns: 1.3fr 1fr 1fr; }
+.cheap { color: #8fc07a; }
+.dear { color: #d08a5a; }
 .msg { color: var(--accent); min-height: 1.2em; font-size: 0.92em; }
+.elsewhere { margin: 2px 0; font-size: 0.92em; }
 </style>

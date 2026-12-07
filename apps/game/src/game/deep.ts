@@ -425,7 +425,7 @@ export class Deep {
 
   /** The copper the party carries. */
   private copper(): number {
-    return this.s.player?.get(Inventory)?.d.copper ?? 0;
+    return this.s.player?.get(Inventory)?.money() ?? 0;
   }
 
   /** The ways across a sea, as offered at its landing. */
@@ -1009,7 +1009,7 @@ export class Deep {
         } else if (id === 'pay') {
           const inv = this.s.player?.get(Inventory);
           if (hostile) {
-            const gone = inv?.lose(inv.d.copper) ?? 0;
+            const gone = inv?.loseAll() ?? 0;
             leave(`You throw them your purse (${moneyWords(gone)}). They let you go, laughing.`);
           } else if (inv?.pay(toll)) leave(`You pay the toll of ${moneyWords(toll)}, and the patrol lets you by.`);
         } else if (id === 'flee') {

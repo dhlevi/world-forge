@@ -291,7 +291,7 @@ export class DeepPolitics {
         weapons++;
       }
     }
-    const coin = inv?.lose(inv.d.copper) ?? 0;
+    const coin = inv?.loseAll() ?? 0;
     const days = 2 + (Math.floor(g.time / 3600) % 3);
     // Days in chains: work by day, sleep on the stones by night, scraps and water morning and evening.
     for (let h = 0; h < days * 24; h += 6) {

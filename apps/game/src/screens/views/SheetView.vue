@@ -173,7 +173,7 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
     </div>
 
     <div v-else class="sheet-body">
-      <p>{{ moneyText(inv?.d.copper ?? 0) }}; carrying {{ inv?.loadInfo().kg.toFixed(1) }} kg ({{ inv?.loadInfo().load }}).</p>
+      <p>{{ moneyText(inv?.money() ?? 0) }}; carrying {{ inv?.loadInfo().kg.toFixed(1) }} kg ({{ inv?.loadInfo().load }}).</p>
       <ul>
         <li v-for="i in inv?.d.items ?? []" :key="i.uid">{{ itemName(i) }} <span class="dim">{{ inv?.where(i.loc) }}</span></li>
         <li v-for="a in inv?.d.animals ?? []" :key="a">{{ a }} <span class="dim">(an animal)</span></li>
