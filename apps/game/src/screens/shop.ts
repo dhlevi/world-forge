@@ -31,6 +31,7 @@ import { check, DC, type Grade } from '../actors/checks';
 import { defOf } from '../actors/items/item';
 import { wrongSize } from '../actors/items/fit';
 import { askPrice, offerPrice, TRADE_BUY } from '../game/stall-prices';
+import type { Resident } from '../world/population';
 
 const DEAL_WORDS: Record<Grade, string> = {
   fine: 'You strike a hard bargain; they give you their best prices.',
@@ -87,7 +88,8 @@ export class ShopScreen extends Screen {
   /** A town of the small folk (halflings, deep gnomes): its clothes, armour, weapons and tools are made small. */
   readonly small: boolean;
 
-  constructor(readonly play: PlayScreen, readonly place: SitePlace, readonly make: string | undefined) {
+  /** The seller, where the shop was opened by talking to them (their looks and the wanderer's move the haggling: game/attraction.ts). */
+  constructor(readonly play: PlayScreen, readonly place: SitePlace, readonly make: string | undefined, readonly keeper?: Resident) {
     super();
     this.small = play.session.townSmall();
     const base = [place.kind, place.role ?? '', ...(ROLE_ALIAS[place.role ?? ''] ?? [])];
@@ -114,15 +116,9 @@ export class ShopScreen extends Screen {
 
   /** Trading, once a day at a place: the grade holds for the day. */
   private haggle(): Grade {
-    const day = Math.floor(this.play.now() / 86400);
-    const key = `${this.place.id}|${day}|trading`;
-    let g = this.play.dealings.get(key);
-    if (!g) {
-      const a = this.play.player;
-      g = a ? check(a, 'trading', { difficulty: DC.routine, now: this.play.now() }).grade : 'near';
-      this.play.dealings.set(key, g);
-    }
-    return g;
+    const now = this.play.now(), a = this.play.player;
+    const mods = this.keeper ? this.play.session.attraction.mods(this.keeper, 'trading') : [];
+    return this.play.session.dealings.once(now, this.place.id, 'trading', () => (a ? check(a, 'trading', { difficulty: DC.routine, now, mods }).grade : 'near'));
   }
 
   /** A thing's size, as it bears on the wanderer ('' when it fits them, or is not made in sizes). */

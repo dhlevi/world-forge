@@ -178,6 +178,7 @@ export function checkSave(s: Json): string[] {
       need(!isObj(inv) || inv.purse === undefined || (isObj(inv.purse) && Object.values(inv.purse).every(isNum)), "the character's purse is damaged");
     }
   }
+  need(s.content === undefined || (isObj(s.content) && Object.values(s.content).every((x) => typeof x === 'boolean')), 'what the game includes is damaged');
   // The game's parts (game/save.ts, `SaveParts`): each a section of its own, of the right shape.
   for (const k of ['wild', 'story', 'places', 'sickness']) need(s[k] === undefined || isObj(s[k]), `its ${k} section is damaged`);
   const pe = s.people;
@@ -196,6 +197,11 @@ export function checkSave(s: Json): string[] {
     need(rl === undefined || (isObj(rl) && isNum(rl.month) && isObj(rl.rel) && Array.isArray(rl.news)
       && Array.isArray(rl.wars) && rl.wars.every((w) => isObj(w) && typeof w.id === 'string' && Array.isArray(w.a) && w.a.every(isNum) && Array.isArray(w.d) && w.d.every(isNum) && isNum(w.since))
       && (rl.fine === undefined || (isObj(rl.fine) && Object.values(rl.fine).every(isNum)))), "the realms' wars and peace are damaged");
+    const dl = pp.dealings;
+    need(dl === undefined || (isObj(dl) && isNum(dl.day) && isObj(dl.grades) && Object.values(dl.grades).every((g) => typeof g === 'string')), "the day's dealings are damaged");
+    const ea = pp.earning;
+    need(ea === undefined || (isObj(ea) && isNum(ea.day) && Array.isArray(ea.worked) && ea.worked.every((k) => typeof k === 'string')), "the day's work is damaged");
+    need(!isObj(mk) || mk.barters === undefined || (isObj(mk.barters) && Object.values(mk.barters).every((b) => isObj(b) && isNum(b.paid) && isNum(b.credit))), "the day's barter is damaged");
     const tr = pp.train;
     need(tr === undefined || (isObj(tr) && Array.isArray(tr.beasts)
       && tr.beasts.every((b) => isObj(b) && (b.kind === 'mule' || b.kind === 'cart') && isNum(b.x) && isNum(b.y) && Array.isArray(b.cargo) && b.cargo.every((i) => isObj(i) && typeof i.uid === 'string' && typeof i.def === 'string'))), 'the pack beasts are damaged');

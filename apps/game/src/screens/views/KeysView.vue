@@ -2,7 +2,9 @@
 /** The keys, over the map. */
 import type { KeysScreen } from '../play';
 
-defineProps<{ screen: KeysScreen }>();
+const props = defineProps<{ screen: KeysScreen }>();
+/** What the game includes (game/content.ts), changed here in play. */
+const content = props.screen.content;
 
 const GROUPS: { name: string; keys: [string, string][] }[] = [
   {
@@ -100,6 +102,11 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
           </template>
         </dl>
       </section>
+      <section v-if="content">
+        <h3>This game includes</h3>
+        <label class="check"><input v-model="content.attraction" type="checkbox" /> Attraction between people</label>
+        <label class="check"><input v-model="content.seedy" type="checkbox" /> The seedier side of the towns</label>
+      </section>
     </div>
   </div>
 </template>
@@ -113,4 +120,5 @@ h3 { margin: 0 0 4px; color: var(--dim); font-size: 0.8em; font-weight: 500; tex
 dl { margin: 0; display: grid; grid-template-columns: 7.5em 1fr; gap: 3px 10px; font-size: 0.94em; }
 dt { color: var(--accent); }
 dd { margin: 0; }
+.check { display: flex; margin: 2px 0; }
 </style>

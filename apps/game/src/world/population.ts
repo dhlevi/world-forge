@@ -20,11 +20,12 @@
  * and appears or vanishes only out of sight.
  */
 import { CULTURES } from '@worldforge/core/names/cultures';
+import { templateFolk } from '@worldforge/core/names/bundles/index';
 import { WEAR_SHAPE, type FigureSpec } from '@worldforge/core/local/figures';
 import { GROUND_TILES, OBJECT_TILES, objectId, type Facing } from '@worldforge/core/local/tiles';
 import { blockAt } from '@worldforge/core/people/routine';
 import { Actor } from '../actors/actor';
-import { Body, Identity, type StandingId } from '../actors/components';
+import { Body, BODY_TYPE, Identity, type StandingId } from '../actors/components';
 import { figureOf } from '../actors/figure';
 import type { PlacedPerson, PlanStop, Spot } from '../worker/protocol';
 import { belongingsOf } from './belongings';
@@ -1002,13 +1003,16 @@ export class Population {
     const space = p.name.indexOf(' ');
     a.add(new Identity({
       given: p.given, family: space > 0 ? p.name.slice(space + 1) : undefined, full: p.name, female: p.female, age: p.age, year: 0,
-      folk: '', culture: p.culture, cultureName: c?.name ?? '', people: p.people, homeId: p.homeId, homeName: p.homeName ?? p.household, standing: STANDING[p.means],
+      folk: templateFolk(c?.id ?? ''), culture: p.culture, cultureName: c?.name ?? '', people: p.people, homeId: p.homeId, homeName: p.homeName ?? p.household, standing: STANDING[p.means],
     }));
-    // A height and weight for their age, sex and kind (what they can carry follows from it).
+    // A height and weight for their age, sex and kind (what they can carry follows from it), and as
+    // grown, a build and a height of their own, a little either side of their kind's (C7: their looks).
     const grown = Math.min(1, Math.max(0.3, (p.age + 2) / 20)), short = { dwarf: 0.75, halfling: 0.6, gnome: 0.58, fungus: 0.85 }[p.look.kind] ?? 1;
+    const h = hashString(`body#${p.id}`), tall = grown >= 1 ? 0.94 + ((h % 1000) / 1000) * 0.12 : 1;
+    const bt = ((h >>> 10) % 1000) / 1000, type = grown < 1 ? undefined : bt < 0.3 ? BODY_TYPE.get('ectomorph')! : bt < 0.75 ? BODY_TYPE.get('mesomorph')! : BODY_TYPE.get('endomorph')!;
     a.add(new Body({
-      heightCm: Math.round((p.female ? 162 : 174) * short * (0.55 + 0.45 * grown)), weightKg: Math.round((p.female ? 60 : 72) * (p.look.kind === 'dwarf' ? 1 : short) * grown * grown), build: '', skin: '', skinHex: p.look.skin, hair: '', hairHex: p.look.hair, hairStyle: p.look.hairStyle, beard: p.look.beard,
-      kind: p.look.kind, wounds: [],
+      heightCm: Math.round((p.female ? 162 : 174) * short * (0.55 + 0.45 * grown) * tall), weightKg: Math.round((p.female ? 60 : 72) * (p.look.kind === 'dwarf' ? 1 : short) * grown * grown * tall * tall * (type?.weight ?? 1)), build: '', skin: '', skinHex: p.look.skin, hair: '', hairHex: p.look.hair, hairStyle: p.look.hairStyle, beard: p.look.beard,
+      kind: p.look.kind, wounds: [], ...(type ? { type: type.id } : {}),
     }));
     a.add(belongingsOf(p, this.seed));
     return a;

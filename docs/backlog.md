@@ -109,8 +109,8 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | R2 | Cursed regions. **Done** (1 December 2026): the land blighted by its curse, each curse's effects (the Long Winter and the Endless Maze too; cursed deserts), its creatures, each curse lifted by its own quest, and the land healing from the heart once lifted (monsters.md, Cursed lands). The Poisoned Spring too, with illness stage 1 (illness.md). | L | R1 |
 | H1 | Illness: the body's fight, symptoms, healers, bad water, the people and towns sick, outbreaks spreading along the roads. **Done** (1 December 2026), stages 1 to 4, the sick keeping to bed, quarantines, and illnesses from animals (illness.md); the plague (stage 5), deaths in the towns and the world's own illnesses on 2 December 2026. The deaths' toll on the towns' work and prices, murrain on the herds, and the world's own great sicknesses on 7 December 2026 (illness.md). | L | |
 | E1 | The economy (economy.md), in six stages: markets and prices (E1), trading goods with a pack mule and a handcart (E2), trade flows between markets (E3), events: harvests, plague, banditry, and wars and peace (E4), the realms' own coin (E5), and earning (E6). **Done:** E1 and E2 (4 December 2026), E3 to E6 (7 December 2026). | XL | |
-| C6 | Attraction: who finds whom attractive, and what it changes. | M | |
-| C7 | Further attractions: scars, particular features, kinds of clothes. | S | C6 |
+| C6 | Attraction: who finds whom attractive, and what it changes. **Done** (7 December 2026): characters.md, Attraction; a content option, on by default. | M | |
+| C7 | Further attractions: scars, particular features, kinds of clothes. **Done** (7 December 2026), with C6. | S | C6 |
 | N5 | A seedier side, behind a world option: brothels and gambling. | M | N4 |
 
 ### Parked
@@ -220,10 +220,13 @@ talk, the well-to-do most. Dirty clothes wait on C4.
 **C6. Attraction.** *New.* Each person is drawn more or less to each sex and body type. Those who
 find the wanderer attractive are easier to persuade and like them sooner; the wanderer attracted to
 someone is easier to persuade by them. A design round first (what is shown to the player, how it
-stays tasteful and optional). *Phase 4, M.*
+stays tasteful and optional). *Phase 4, M.* **Done** (7 December 2026): characters.md, Attraction.
+Shown in hints only; a content option chosen with a new world (on by default) and changeable in play
+from the keys screen; the wanderer's tastes rolled, not chosen, and shown on the sheet.
 
 **C7. Further attractions.** *New.* Scars, particular features, kinds of clothes. *Phase 4, S.*
-Depends on C6.
+Depends on C6. **Done** (7 December 2026), with C6: height, build, beards, hair, scars, fine and rough
+clothes and armour are liked or disliked; the residents now differ in height and build.
 
 **C8. Peg legs and hook hands.** *Partial.* Parts are lost for good (`actors/health.ts`), and
 the loss hobbles walking or handling. A peg leg or a hook, made or bought, should give back part of

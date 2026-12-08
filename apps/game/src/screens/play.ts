@@ -6,7 +6,6 @@ import { PlaceScene } from './place-scene';
 import { SceneScreen } from './scene';
 import { background } from '../app/errors';
 import { TalkScreen } from './talk';
-import type { Grade } from '../actors/checks';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import type { GameApp } from '../app/app';
@@ -38,6 +37,7 @@ import DeathView from './views/DeathView.vue';
 import { Body } from '../actors/components';
 import type { Dead } from '../game/save';
 import { PlaySession, type PlayOptions } from '../game/session';
+import type { ContentOptions } from '../game/content';
 import type { Law } from '../world/law';
 
 export type { PlayOptions };
@@ -50,8 +50,6 @@ export class PlayScreen extends Screen {
   onKey: (e: KeyboardEvent) => boolean = () => false;
   /** Whether the view takes every key now (set by the view: the travel map's list of places open). */
   captures: () => boolean = () => false;
-  /** Checks that hold for a while (haggling at a place, for the day), by "place|day|what". */
-  readonly dealings = new Map<string, Grade>();
   private offChunk: () => void = () => {};
 
   constructor(readonly app: GameApp, readonly o: PlayOptions) {
@@ -288,11 +286,11 @@ export class PlayScreen extends Screen {
 
   showSheet(): void {
     const [lon, lat] = this.session.travel.party();
-    if (this.player) this.manager?.push(new SheetScreen(this.player, () => this.app.bus.now, (card) => this.showPerson(card), () => this.session.law.places(this.session.game.time), (kind, of) => this.app.worker.requestLore(kind, of, { lon, lat })));
+    if (this.player) this.manager?.push(new SheetScreen(this.player, () => this.app.bus.now, (card) => this.showPerson(card), () => this.session.law.places(this.session.game.time), (kind, of) => this.app.worker.requestLore(kind, of, { lon, lat }), () => this.session.attraction.wandererWords()));
   }
 
   showKeys(): void {
-    this.manager?.push(new KeysScreen());
+    this.manager?.push(new KeysScreen(this.session.state.content));
   }
 }
 
@@ -323,6 +321,10 @@ export class DeathScreen extends Screen {
 export class KeysScreen extends Screen {
   readonly view = KeysView;
   popup = true;
+  /** `content`: what the game includes (game/content.ts), the session's own (reactive), changed here in play. */
+  constructor(readonly content: ContentOptions | null = null) {
+    super();
+  }
   key(e: KeyboardEvent): boolean {
     if (e.code !== 'Escape' && e.key !== '?') return false;
     this.close();
@@ -338,7 +340,8 @@ export class SheetScreen extends Screen {
   /** `openPerson`: shows the card of one of the people of their life. */
   /** `places`: the settlements' regard for the wanderer, and where they are wanted (world/law.ts). */
   /** `askLore`: what the world's lore says of a realm, a faith or a land (worker/lore.ts), for the lore window. */
-  constructor(readonly actor: Actor, readonly now: () => number, readonly openPerson: (card: PersonCard) => void = () => {}, readonly places: () => ReturnType<Law['places']> = () => [], readonly askLore: (kind: LoreKind, of: string) => Promise<LoreDoc | null> = async () => null) {
+  /** `tastes`: the wanderer's tastes in words (game/attraction.ts), or null where the game leaves attraction out. */
+  constructor(readonly actor: Actor, readonly now: () => number, readonly openPerson: (card: PersonCard) => void = () => {}, readonly places: () => ReturnType<Law['places']> = () => [], readonly askLore: (kind: LoreKind, of: string) => Promise<LoreDoc | null> = async () => null, readonly tastes: () => string | null = () => null) {
     super();
   }
 

@@ -105,7 +105,7 @@ export class PlaceScene {
 
   /** A check that holds at a place for the day (asking a better price), if made yet. */
   private dealing(p: SitePlace, what: string): Grade | undefined {
-    return this.play.dealings.get(`${p.id}|${Math.floor(this.play.now() / 86400)}|${what}`);
+    return this.play.session.dealings.get(this.play.now(), p.id, what);
   }
 
   /** The inn's price for a thing today. */
@@ -251,7 +251,7 @@ export class PlaceScene {
         if (!a) return;
         this.play.advance(5 * 60);
         const g = check(a, 'persuasion', { difficulty: DC.routine, now: this.play.now() }).grade;
-        this.play.dealings.set(`${p.id}|${Math.floor(this.play.now() / 86400)}|persuasion`, g);
+        this.play.session.dealings.set(this.play.now(), p.id, 'persuasion', g);
         say({ fine: 'The innkeeper laughs and knocks a good deal off.', success: 'The innkeeper agrees to something off, for you.', near: 'The innkeeper hears you out, but the price stands.', fail: 'The innkeeper shakes their head: the price is the price.', fumble: 'You give offence; the innkeeper decides your price has gone up.' }[g]);
         break;
       }

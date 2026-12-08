@@ -89,7 +89,7 @@ export function residentLines(r: Resident, pop: Population, t: number): string[]
  * the wanderer of themselves (from play, 27 November 2026: their name, trade, traits, family, past
  * and opinions are their own to tell, by how they regard the wanderer: game/conversation.ts).
  */
-export function residentCard(r: Resident, pop: Population, t: number): PersonCard {
+export function residentCard(r: Resident, pop: Population, t: number, drawn: { looks: string[]; toward: string[] } = { looks: [], toward: [] }): PersonCard {
   const p = r.p, met = pop.opinions.knows(p.id), body = r.actor.get(Body), told = (w: Told) => pop.opinions.has(p.id, w);
   const trade = told('trade') ? tradeWords(r) : '';
   const lines = [...(trade ? [`${cap(trade)}.`] : []), `One of ${p.people}${p.age >= 12 ? `, about ${Math.max(12, Math.round(p.age / 5) * 5)} years old` : ''}.`];
@@ -105,6 +105,8 @@ export function residentCard(r: Resident, pop: Population, t: number): PersonCar
   if (r.sick) looks.push(Epidemics.looks(r.sick.id, r.sick.stage));
   // Hurt: a lost limb, a fresh wound, a limp (actors/health.ts).
   for (const l of r.actor.get(Health)?.shows() ?? []) looks.push(`${l}.`);
+  // How the wanderer finds them (C6: game/attraction.ts).
+  looks.push(...drawn.looks);
   sections.push({ label: 'Looks', lines: looks });
   const known: string[] = [];
   if (told('family')) known.push(`${cap(p.role)} of ${p.household}${p.homeName ? `, at ${p.homeName}` : ''}.`);
@@ -112,6 +114,6 @@ export function residentCard(r: Resident, pop: Population, t: number): PersonCar
   if (told('history') && p.note) known.push(cap(p.note));
   sections.push({ label: 'What you know of them', lines: known.length ? known : [met ? 'Little: ask them about themselves (E, beside them).' : 'Nothing yet: you have not spoken (E, beside them).'] });
   if (told('family') && p.ties.length) sections.push({ label: 'The people in their life', lines: p.ties.map((x) => x.text) });
-  if (met) sections.push({ label: 'Toward you', lines: [`${p.female ? 'She' : 'He'} is ${opinionWords(pop.opinions.of(p.id, t))}.`] });
+  if (met) sections.push({ label: 'Toward you', lines: [`${p.female ? 'She' : 'He'} is ${opinionWords(pop.opinions.of(p.id, t))}.`, ...drawn.toward] });
   return { name: shownName(r, pop), portrait: portraitOf(r.actor, r.figure), lines, sections };
 }

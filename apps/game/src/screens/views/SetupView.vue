@@ -51,6 +51,12 @@ async function loadFile(e: Event): Promise<void> {
       </div>
       <p class="hint">A world file saved from the atlas brings its own settings, and the game begins near where the atlas was looking.</p>
     </section>
+    <section class="card">
+      <div class="cc-label">Content</div>
+      <label class="check"><input v-model="st.content.attraction" type="checkbox" /> Attraction: people are drawn to one another, and it shows in first impressions and in talk</label>
+      <label class="check"><input v-model="st.content.seedy" type="checkbox" /> The seedier side of the towns: brothels and gambling dens</label>
+      <p class="hint">Saved with the game, and changeable later from the keys screen (?).</p>
+    </section>
     <p v-if="st.error" class="error">{{ st.error }}</p>
   </div>
 </template>

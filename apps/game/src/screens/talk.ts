@@ -46,7 +46,7 @@ export class TalkScreen extends Screen {
     this.state.version++;
     this.play.session.game.updateHud();
     this.play.session.redraw();
-    if (r?.open === 'shop' && r.place) this.manager?.push(new ShopScreen(this.play, r.place, this.play.session.townMake()));
+    if (r?.open === 'shop' && r.place) this.manager?.push(new ShopScreen(this.play, r.place, this.play.session.townMake(), r.keeper));
     if (r?.open === 'deep') {
       // Across the water: the map of the deep, to say where (its crossing chosen at the landing).
       this.close();

@@ -93,6 +93,8 @@ Its larger concerns are modules of their own that work on its state:
     can be tested;
   - `game/earning.ts` (`session.earning`): wages for a day's work;
   - `game/train.ts` (`session.train`): the pack mule and the handcart.
+  - `game/dealings.ts` (`session.dealings`): the day's checks at each place (the haggling at a
+    stall, persuasion at an inn), once a day and saved.
 
 **What a part asks of the session.** A part takes the session, but declares the few things it uses
 as an interface of its own, which the session meets: `MarketsCtx`, `RealmsCtx`, `CoinsCtx`,
@@ -171,7 +173,8 @@ numbers come from `hashString` of their ids and the time (`mulberry32`). The gam
 optional and given its default when read.
 
 The game's parts are each saved in a section of their own (`SaveParts`, since save version 7):
-`people`, `wild`, `law`, `story`, `places`, `deep`, `sickness` and `economy`. Each part's module
+`people`, `wild`, `law`, `story`, `places`, `deep`, `sickness` and `economy` (the markets, the
+realms, the train, and the day's dealings, work and barter). Each part's module
 writes and reads its own state (`export`/`import`), the session gathers them (`snapshot`), and
 `checkSave` checks each section's shape, so a damaged one is refused with a plain message rather
 than failing in the game. A new part adds a section, its check and, if older saves held it
@@ -231,8 +234,6 @@ harvests in the worker, the tests side by side).
   `game/quests.ts` (1,050: making a quest could become `quests/making.ts`) and
   `world/population.ts` (1,050: the people's days and the movement fights need). In the core,
   `local/chunk.ts` (2,300) and `towns/manager.ts` (2,000).
-- **Not saved, so reset by a reload:** the day's haggling at each stall, the day's work at each
-  place, and the day's barter at a stall.
 - **The deep's travel map draws its own distances** (`components/DeepView.vue`, a projection, not a
   distance); every other distance by longitude and latitude is `kmBetween` (`util.ts`) or the
   core's `distKm`.

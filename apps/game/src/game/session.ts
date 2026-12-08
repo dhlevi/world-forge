@@ -86,6 +86,9 @@ import { runWorld } from './turn';
 import { Realms } from './realms';
 import { Coins } from './coinage';
 import { Earning } from './earning';
+import { Dealings } from './dealings';
+import { Attraction, LOOKS_CAUSES } from './attraction';
+import { contentOf, type ContentOptions } from './content';
 import { Train } from './train';
 import { Zoonoses } from './zoonoses';
 import { Illness } from '../actors/illness';
@@ -129,6 +132,8 @@ export interface PlayOptions {
   restore: SaveFile | null;
   /** The new character (for a new game). */
   character: Actor | null;
+  /** What a new game includes (game/content.ts); a saved game keeps its own. */
+  content?: ContentOptions;
 }
 
 /** The world worker, as far as a game in play needs it (app/worker-client.ts). */
@@ -298,6 +303,10 @@ export class PlaySession {
   readonly coins: Coins = new Coins(this);
   /** Wages for a day's work, and fees for the skills (game/earning.ts). */
   readonly earning: Earning = new Earning(this);
+  /** The day's checks at each place (haggling, persuasion): once a day, saved (game/dealings.ts). */
+  readonly dealings = new Dealings();
+  /** Who is drawn to whom, and what it changes (game/attraction.ts; C6, C7). */
+  readonly attraction: Attraction = new Attraction(this);
   /** The wanderer's pack mule and handcart (game/train.ts). */
   readonly train: Train = new Train(this);
   /** Vermin at the stores of the towns (game/pests.ts). */
@@ -334,6 +343,8 @@ export class PlaySession {
   readonly state = reactive({
     /** On foot (the local map), travelling (the travel map), or travelling in the deep (its own travel map: game/deep.ts). */
     mode: 'local' as 'local' | 'travel' | 'deep',
+    /** What the game includes (game/content.ts): attraction, the seedier side. Saved; changeable in play (the Keys screen). */
+    content: contentOf(undefined),
     /** How dark it is out of doors (the travel map dims). */
     darkness: 0,
     saving: false,
@@ -633,6 +644,9 @@ export class PlaySession {
       const sn = this.snares.at(x, y);
       return sn ? (sn.caught ? 'caught' : fresh(sn.bait, game.time) ? 'baited' : 'set') : null;
     };
+    this.state.content = contentOf(o.restore ? o.restore.content : o.content);
+    // Opinions of the wanderer's looks are kept, but count for nothing while the game leaves attraction out.
+    this.people.opinions.muted = (why) => !this.state.content.attraction && LOOKS_CAUSES.has(why);
     // The game's parts, each from its own section of the save (game/save.ts, `SaveParts`).
     const r = o.restore;
     if (r?.people) {
@@ -672,6 +686,8 @@ export class PlaySession {
       this.realms.import(r.economy.realms);
       this.markets.import(r.economy.markets);
       this.train.import(r.economy.train);
+      this.dealings.import(r.economy.dealings);
+      this.earning.import(r.economy.earning);
     }
     // Old saves: snares of a camp's own become ordinary snares (one snare system).
     for (const c of game.camps.list) {
@@ -1600,8 +1616,9 @@ export class PlaySession {
         places: { below: this.below.export(), sites: this.sites.export(), curses: this.curses.export() },
         deep: { ...this.deep.export(), ...(this.state.mode === 'deep' ? { onMap: true } : {}) },
         sickness: { epidemics: this.epidemics.export(), pests: this.pests.export() },
-        economy: { markets: this.markets.export(), realms: this.realms.export(), train: this.train.export() },
+        economy: { markets: this.markets.export(), realms: this.realms.export(), train: this.train.export(), dealings: this.dealings.export(), earning: this.earning.export() },
       },
+      content: { ...this.state.content },
       ...(this.state.dead ? { dead: this.state.dead } : {}),
     });
   }

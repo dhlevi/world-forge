@@ -14,6 +14,9 @@ import type { EpidemicsData } from './epidemics';
 import type { MarketsData } from './markets';
 import type { RealmsData } from './realms';
 import type { TrainData } from './train';
+import type { DealingsData } from './dealings';
+import type { ContentOptions } from './content';
+import type { EarningData } from './earning';
 import type { BelowData } from './below';
 import type { DeepData } from './deep';
 import type { Infestation } from './pests';
@@ -66,8 +69,8 @@ export interface SaveParts {
   deep?: DeepData;
   /** Outbreaks in the towns and vermin (game/epidemics.ts, game/pests.ts). */
   sickness?: { epidemics?: EpidemicsData; pests?: Infestation[] };
-  /** The markets moved, the realms in play and the pack beasts (game/markets.ts, game/realms.ts, game/train.ts). */
-  economy?: { markets?: MarketsData; realms?: RealmsData; train?: TrainData };
+  /** The markets moved, the realms in play, the pack beasts, and the day's dealings and work (game/markets.ts, game/realms.ts, game/train.ts, game/dealings.ts, game/earning.ts). */
+  economy?: { markets?: MarketsData; realms?: RealmsData; train?: TrainData; dealings?: DealingsData; earning?: EarningData };
 }
 
 export interface SaveFile extends SaveParts {
@@ -107,6 +110,8 @@ export interface SaveFile extends SaveParts {
   camps: CampData[];
   /** The state of the game's own stream of chance (game/game.ts); a game saved without it seeds it from its id. */
   dice?: number;
+  /** What the game includes (game/content.ts): attraction, the seedier side; games saved before it: the defaults. */
+  content?: ContentOptions;
   /** The player's character (actors/actor.ts); none in games saved before characters. */
   character?: ActorData;
   /**
@@ -141,7 +146,7 @@ export function unpackBits(b64: string, n: number): Uint8Array {
 }
 
 /** A save of the game as it stands. */
-export function makeSave(game: Game, meta: { id: string; settings: WorldSettings; siteId: string; siteName: string; zoom?: number; roofs?: 'off' | 'on' | 'auto'; character?: ActorData; parts?: SaveParts; dead?: Dead }): SaveFile {
+export function makeSave(game: Game, meta: { id: string; settings: WorldSettings; siteId: string; siteName: string; zoom?: number; roofs?: 'off' | 'on' | 'auto'; character?: ActorData; parts?: SaveParts; content?: ContentOptions; dead?: Dead }): SaveFile {
   return {
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
@@ -167,6 +172,7 @@ export function makeSave(game: Game, meta: { id: string; settings: WorldSettings
     dice: game.dice.state,
     ...(meta.character ? { character: meta.character } : {}),
     ...(meta.parts ?? {}),
+    ...(meta.content ? { content: meta.content } : {}),
     ...(meta.dead ? { dead: meta.dead } : {}),
   };
 }

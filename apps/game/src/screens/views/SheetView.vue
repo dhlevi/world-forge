@@ -37,6 +37,8 @@ const mood = a.get(Mood);
 /** The towns' regard, and where the wanderer is wanted. */
 const places = screen.places();
 const ui = screen.state;
+/** The wanderer's tastes (game/attraction.ts), while the game includes attraction. */
+const tastes = computed(() => screen.tastes());
 const age = computed(() => a.need(Identity).ageAt(screen.now()));
 /** When a skill was last used, and how much more practice will teach today. */
 function skillTip(id: string): string {
@@ -120,6 +122,7 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
       <p v-for="(s, i) in (body?.wounds ?? []).filter((w) => w.scar)" :key="'s' + i" class="dim">You bear {{ s.scar }}.</p>
       <p v-for="(l, i) in shows" :key="'h' + i" class="dim">{{ l }}.</p>
       <p v-if="id.faith" class="dim">You keep {{ id.faith }}.</p>
+      <p v-if="tastes" class="dim">{{ tastes }}</p>
       <div class="cc-label">Your story</div>
       <p v-for="(l, i) in hist?.lines ?? []" :key="i" class="line">{{ l.text }}</p>
       <div class="cc-label">People in your life</div>

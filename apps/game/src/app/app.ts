@@ -6,6 +6,7 @@
 import { background, onError } from './errors';
 import { reactive, shallowRef } from 'vue';
 import { type WorldSettings } from '@worldforge/core/settings';
+import { DEFAULT_CONTENT, type ContentOptions } from '../game/content';
 import { readWorldFile } from '@worldforge/core/export/worldfile';
 import { GENERATOR_VERSION } from '@worldforge/core/version';
 import { MessageDispatcher } from '../engine/messages';
@@ -48,6 +49,8 @@ export class GameApp {
     remembered: {} as Remembered,
     /** Mods read at start (app/mods.ts). */
     mods: null as ModReport | null,
+    /** What a new game includes (game/content.ts): chosen on the new-world screen. */
+    content: { ...DEFAULT_CONTENT } as ContentOptions,
   });
   /** The world's peoples and realms, once asked for (character creation). */
   private catalogueP: Promise<Catalogue> | null = null;
@@ -221,6 +224,7 @@ export class GameApp {
       const play = new PlayScreen(this, {
         site: m.site, tile: m.tile, sites: m.sites, gameId: restore?.id ?? newGameId(),
         settings: { ...(this.state.worldSettings ?? this.state.settings) }, restore, character,
+        content: { ...this.state.content },
       });
       this.screens.switchTo(play);
     });

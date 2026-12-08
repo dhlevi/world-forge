@@ -627,6 +627,54 @@ looking as the character remembers them, known by name, and regarding the wander
 their obligations are in the journal (quests.md, The task log, as built). Not yet: when last seen,
 ties living elsewhere, and their lives going on.
 
+## Attraction
+
+*Built (7 December 2026; backlog C6 and C7; rules/attraction.ts, game/attraction.ts, game/content.ts).*
+Who is drawn to whom, and what it changes. Nothing of it is shown as a number: the game speaks of it
+in hints. The numbers below are proposed, to tune in play.
+
+**Content option.** Attraction is one of the game's content options (`ContentOptions`), chosen on
+the new-world screen (on by default) beside the seedier side of the towns (backlog N5, off by
+default). Both are saved with the game (`content`; a save from before has the defaults) and can be
+changed in play from the keys screen (?). With attraction left out, there is no pull, no change to
+talk, nothing on the sheet or the cards, and the impressions already given are kept but count for
+nothing (`Opinions.muted`) until it is turned on again.
+
+**Tastes.** Each person, and the wanderer, has tastes rolled from who they are (the same every
+time; the wanderer's are rolled, not chosen, and shown on the character sheet):
+
+- drawn to the other sex (82%), their own (7%), both (6%) or neither (5%);
+- how many years apart in age still draws them fully (6 to 21), fading over a further 15;
+- how much folk not their own draw them (a quarter to all);
+- one or two things in looks they like, and (six in ten) one they dislike, never both of a pair
+  (tall and short, slender and stout, a beard and a clean-shaven face, long and shorn hair, fine
+  and rough clothes).
+
+**Looks (C7).** Read as they are now: tall or short (5% from the middling height of their folk and
+sex), slender, strong or stout (the body type), a man bearded or clean-shaven, long or shorn hair,
+scars, armour worn, and fine clothes (fine or masterwork, and clean) or rough ones (poor, worn out,
+filthy or stained). The residents now differ in height (±6%) and build (three in ten slender, nearly
+half strong, a quarter stout), and their weight with it.
+
+**Appeal**, from -1 to 1: none at all where either is under 18. For one drawn to the other's sex, a
+spark of its own between the two (0.05 to 0.45), less with a gap in age or for other folk, and a
+quarter more for each thing liked, a quarter less for each disliked. For one not drawn to them, a
+disliked feature still puts them off a little (0.15 each).
+
+**What it changes:**
+
+- *First impressions.* On meeting, one drawn to the wanderer (0.2 or more) thinks better of them
+  ("liked the look of you", up to +12, fading by half in 60 days); one put off (-0.2 or less), a
+  little worse ("did not care for your looks", up to -8, 20 days). Once a year at most. A strong
+  pull shows ("looks at you a moment longer than there is any need to"), as does a strong dislike.
+- *Social checks.* Persuasion and Deception are easier with one drawn to the wanderer (up to +10)
+  and harder with one put off (up to -6); haggling with a seller likewise, and harder (up to -8)
+  where the wanderer is taken with the seller.
+- *Looking someone over.* Whether the wanderer finds them striking, and (once met) whether they seem
+  to like the look of the wanderer.
+
+Tested in `scripts/attraction-test.ts`.
+
 ## Mood
 
 **Decided:** there is a mood meter, made of **moodlets**: timed positive and negative effects,

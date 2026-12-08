@@ -372,7 +372,7 @@ export class Conversation {
   }
 
   /** Asks or does a thing; returns what to open (a shop, or the place's scene), if anything. */
-  ask(id: string): { open?: 'shop' | 'scene' | 'deep'; place?: SitePlace } | void {
+  ask(id: string): { open?: 'shop' | 'scene' | 'deep'; place?: SitePlace; keeper?: Resident } | void {
     const o = this.options().find((x) => x.id === id);
     if (!o || o.why) return;
     this.lines.push({ who: 'you', text: o.label });
@@ -405,7 +405,7 @@ export class Conversation {
         const place = this.shop();
         if (!place) return;
         this.say('Have a look, then. Mind, I have a living to make.');
-        return { open: 'shop', place };
+        return { open: 'shop', place, keeper: this.r };
       }
       case 'work':
         this.work();
@@ -590,7 +590,7 @@ export class Conversation {
     const v = this.regard();
     const base = DC.easy + Math.round(Math.max(0, -v) / 3);
     if (kind === 'persuade') {
-      const r = check(a, 'persuasion', { difficulty: base, now: t });
+      const r = check(a, 'persuasion', { difficulty: base, now: t, mods: this.s.attraction.mods(this.r, 'persuasion') });
       if (r.ok) {
         this.lift += 20 + (r.grade === 'fine' ? 10 : 0);
         ops.add(p.id, p.name, 'talked me round', 2, t, 5);
@@ -617,7 +617,7 @@ export class Conversation {
       }
       return;
     }
-    const r = check(a, 'deception', { difficulty: base + (isWatch(this.r) ? 10 : 0), now: t });
+    const r = check(a, 'deception', { difficulty: base + (isWatch(this.r) ? 10 : 0), now: t, mods: this.s.attraction.mods(this.r, 'deception') });
     if (r.ok) {
       this.lift += 25;
       this.say('Oh, I see. In that case, ask away.');

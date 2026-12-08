@@ -120,6 +120,12 @@ export interface EarningCtx {
   needs(): Needs | undefined;
 }
 
+/** The day's work as saved: the day, and where (or for whom) the wanderer worked on it. */
+export interface EarningData {
+  day: number;
+  worked: string[];
+}
+
 export class Earning {
   /** Who or where the wanderer has worked for today (by key and day). */
   private worked = new Map<string, number>();
@@ -160,8 +166,8 @@ export class Earning {
   work(job: Job, hours: number, key: string, by?: string): { grade: Grade; pay: number; text: string } | null {
     const a = this.s.player, inv = a?.get(Inventory);
     if (!a || !inv || this.hasWorked(key) || whyNot(a, job)) return null;
+    for (const [k, d] of this.worked) if (d !== this.today()) this.worked.delete(k);
     this.worked.set(key, this.today());
-    if (this.worked.size > 200) for (const [k, d] of this.worked) if (d !== this.today()) this.worked.delete(k);
     const g = this.s.game;
     // The pay is agreed where the work is taken on (before the hours pass), in the coin of that place.
     const wage = this.wage(job, hours), scarce = this.s.coins.scarce(), mint = this.s.coins.here();
@@ -190,5 +196,16 @@ export class Earning {
     };
     const text = `${job.done} for ${hours} hours${by ? ` for ${by}` : ''}, ${how[r.grade]}: ${moneyText(pay - food)}${food ? ` and ${food} loaves of bread` : ''}${job.meal ? ', and a meal' : ''}.`;
     return { grade: r.grade, pay, text };
+  }
+
+  /** Today's work, saved so that a reload does not let the same work be done twice in a day. */
+  export(): EarningData {
+    const day = this.today();
+    return { day, worked: [...this.worked].filter(([, d]) => d === day).map(([k]) => k) };
+  }
+
+  import(d: EarningData | undefined): void {
+    this.worked.clear();
+    for (const k of d?.worked ?? []) if (typeof k === 'string') this.worked.set(k, d!.day);
   }
 }

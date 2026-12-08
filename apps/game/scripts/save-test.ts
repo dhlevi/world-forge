@@ -113,6 +113,10 @@ refused(JSON.stringify({ ...good, changes: [[1, 2]] }), 'the map changes are dam
   refused(withPeople({ markets: { day: 3, moved: { s1: { 4: 'lots' } } } }), 'a market moved by something not a number', /markets are damaged/);
   refused(withPeople({ realms: { month: 2, rel: {}, news: [], wars: [{ id: 'w1', a: [1], d: 'all', since: 0 }] } }), 'a war with no sides', /wars and peace are damaged/);
   refused(withPeople({ train: { beasts: [{ kind: 'camel', x: 1, y: 2, cargo: [] }] } }), 'a beast of no kind the game knows', /pack beasts are damaged/);
+  const withEconomy = (economy: Record<string, unknown>) => JSON.stringify({ ...JSON.parse(JSON.stringify(good)), economy });
+  refused(withEconomy({ dealings: { day: 3, grades: 'all fine' } }), "the day's dealings, not a record of them", /dealings are damaged/);
+  refused(withEconomy({ earning: { day: 3, worked: [7] } }), "the day's work, not places", /day's work is damaged/);
+  refused(withEconomy({ markets: { day: 3, moved: {}, barters: { 'stall|3': { paid: 'some' } } } }), "the day's barter, not sums", /barter is damaged/);
   const purse = JSON.parse(JSON.stringify(good));
   purse.character.components.inventory.purse = { r3: 'many' };
   refused(JSON.stringify(purse), 'a purse of something not a number', /purse is damaged/);

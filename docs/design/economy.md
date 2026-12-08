@@ -450,6 +450,10 @@ wars going on at the start).
 - **A day's work is paid** at the wage and in the coin of the place where it was taken on.
 - **A damaged save** whose markets, realms, pack beasts or purse are not as the game writes them is
   refused with a plain message (`checkSave`).
+- **The day's dealings are saved** (`game/dealings.ts`, `Earning.export`, `MarketsData.barters`):
+  the haggling at each stall and the persuasion at an inn, the work done at each place or for each
+  person, and what a seller has paid out and owes in trade where coin is scarce. A reload rolls
+  none of them again; each is fresh the next day.
 
 ## Open questions
 

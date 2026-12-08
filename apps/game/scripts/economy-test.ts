@@ -517,6 +517,20 @@ console.log('\ncoin in play');
   ok(s.markets.barterAt('stall1').credit === 20, 'what they owe in trade is kept through the day');
   s.game.time += 86400;
   ok(s.markets.barterAt('stall1').credit === 0, 'and not past it');
+  // Saved: today's barter, the day's checks at each place, and the day's work, so a reload does not undo them.
+  s.markets.barterAt('stall2').paid = 25;
+  s.dealings.set(s.game.time, 'stall2', 'trading', 'fumble');
+  s.earning.work(jobFor('farmer', false)!, 4, 'person:keep', 'Keep');
+  const snap = JSON.parse(JSON.stringify(s.snapshot()));
+  const back = session();
+  back.game.time = s.game.time;
+  back.markets.import(snap.economy.markets);
+  back.dealings.import(snap.economy.dealings);
+  back.earning.import(snap.economy.earning);
+  ok(back.markets.barterAt('stall2').paid === 25 && back.dealings.get(s.game.time, 'stall2', 'trading') === 'fumble' && back.earning.hasWorked('person:keep'), 'today\'s barter, haggling and work are kept in a save: a reload rolls none of them again');
+  back.game.time += 86400;
+  ok(back.dealings.get(back.game.time, 'stall2', 'trading') === undefined && !back.earning.hasWorked('person:keep') && back.markets.barterAt('stall2').paid === 0, 'and the next day they are fresh');
+  back.dispose();
   // Out in the country: the nearest town's market (its realm and coin), not a market of its own.
   s.game.hud.settlement = null as never;
   const n0 = (s.markets as unknown as { byId: Map<string, unknown> }).byId.size;

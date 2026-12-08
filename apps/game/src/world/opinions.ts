@@ -49,6 +49,8 @@ const FADED = 0.25;
 
 export class Opinions {
   private d = new Map<string, OpinionData>();
+  /** Causes left out of the opinion for now, kept all the same (attraction, where the game is set to leave it out: game/attraction.ts). */
+  muted: (why: string) => boolean = () => false;
 
   /** Whether the wanderer has met them. */
   knows(id: string): boolean {
@@ -96,7 +98,7 @@ export class Opinions {
     const o = this.d.get(id);
     if (!o) return 0;
     let v = 0;
-    for (const c of o.causes) v += c.value * Math.pow(0.5, Math.max(0, t - c.t) / (c.half * 86400));
+    for (const c of o.causes) if (!this.muted(c.why)) v += c.value * Math.pow(0.5, Math.max(0, t - c.t) / (c.half * 86400));
     return Math.max(-100, Math.min(100, v));
   }
 
@@ -104,7 +106,7 @@ export class Opinions {
   causes(id: string, t: number): { why: string; value: number }[] {
     const o = this.d.get(id);
     if (!o) return [];
-    return o.causes.map((c) => ({ why: c.why, value: c.value * Math.pow(0.5, Math.max(0, t - c.t) / (c.half * 86400)) }))
+    return o.causes.filter((c) => !this.muted(c.why)).map((c) => ({ why: c.why, value: c.value * Math.pow(0.5, Math.max(0, t - c.t) / (c.half * 86400)) }))
       .filter((c) => Math.abs(c.value) >= FADED).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   }
 

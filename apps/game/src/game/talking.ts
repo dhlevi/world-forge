@@ -184,6 +184,9 @@ export class Talking {
         g.say(`${r.p.given} ${clean === 'Bloodied' ? 'eyes the blood on you, and keeps a step back' : 'wrinkles their nose at the state of you'}.`);
       }
     }
+    // Drawn to the wanderer's looks, or put off by them (C6, C7: game/attraction.ts): an impression that lasts, and shows where it is strong.
+    const struck = this.s.attraction.impression(r, ops, t);
+    if (struck) g.say(struck);
     this.s.people.noises.push({ x: g.px, y: g.py, z: g.z, loud: LOUD.speech, kind: 'speech', by: 'player', what: 'voices' });
     this.s.redraw();
   }
@@ -192,7 +195,7 @@ export class Talking {
   inspect(x: number, y: number): PersonCard | null {
     const g = this.s.game;
     const r = this.s.state.mode === 'local' && g.isVisible(x, y) ? this.s.people.at(x, y, g.z) : null;
-    return r ? residentCard(r, this.s.people, g.time) : null;
+    return r ? residentCard(r, this.s.people, g.time, this.s.attraction.cardLines(r, this.s.people.opinions.knows(r.p.id))) : null;
   }
 
   /** The tile of the person nearest the wanderer in sight, if anyone is. */

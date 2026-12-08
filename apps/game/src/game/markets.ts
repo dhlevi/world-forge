@@ -69,6 +69,8 @@ export interface MarketsData {
   day: number;
   /** By market id: the stock of each good moved off its target, as a share of it, by the good's place in actors/data/goods.ts (an older save: all of them in order). */
   moved: Record<string, Record<number, number> | number[]>;
+  /** Barter at the stalls today (E5): by "place|day", the coin a seller has paid out and what they owe in trade. */
+  barters?: Record<string, { paid: number; credit: number }>;
   /** What the wanderer knows of prices elsewhere (E2): by market id, the day, and each good's price then in silver (0: not dealt in). */
   known?: Record<string, { day: number; f: number[]; heard?: boolean }>;
 }
@@ -477,7 +479,9 @@ export class Markets {
     const k = `${placeId}|${Math.floor(this.s.game.time / 86400)}`;
     let b = this.barters.get(k);
     if (!b) {
-      if (this.barters.size > 50) this.barters.clear();
+      // (Yesterday's dealings are done with.)
+      const today = `|${Math.floor(this.s.game.time / 86400)}`;
+      for (const key of [...this.barters.keys()]) if (!key.endsWith(today)) this.barters.delete(key);
       b = { paid: 0, credit: 0 };
       this.barters.set(k, b);
     }
@@ -791,13 +795,17 @@ export class Markets {
       });
       return o;
     };
-    return { day: this.day, moved: Object.fromEntries([...this.moved].map(([id, v]) => [id, sparse(v)])), known: Object.fromEntries(this.known) };
+    const today = `|${Math.floor(this.s.game.time / 86400)}`;
+    const barters = [...this.barters].filter(([k, b]) => k.endsWith(today) && (b.paid || b.credit));
+    return { day: this.day, moved: Object.fromEntries([...this.moved].map(([id, v]) => [id, sparse(v)])), known: Object.fromEntries(this.known), ...(barters.length ? { barters: Object.fromEntries(barters.map(([k, b]) => [k, { ...b }])) } : {}) };
   }
 
   import(d: MarketsData | undefined): void {
     this.moved.clear();
     this.known.clear();
+    this.barters.clear();
     if (!d) return;
+    for (const [k, b] of Object.entries(d.barters ?? {})) this.barters.set(k, { paid: b.paid, credit: b.credit });
     for (const [id, v] of Object.entries(d.known ?? {})) this.known.set(id, v);
     for (const [id, v] of Object.entries(d.moved ?? {})) {
       const a = new Float32Array(NG).fill(1);
