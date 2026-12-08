@@ -79,6 +79,13 @@ const ART: Record<string, { sky: string; ground: string; paths: { d: string; fil
 ART.civic = ART.building;
 ART.guild = ART.shop;
 ART.keep = ART.gate;
+/** A gaming den or bawdy house: a narrow house, its shutters closed, a lamp by the door. */
+ART.den = { sky: '#cdb894', ground: '#6e6044', paths: [
+  { d: 'M120 110 V48 H200 V110 Z', fill: '#b89a6a', stroke: '#3f3126', w: 2.5 },
+  { d: 'M112 50 L160 22 L208 50 Z', fill: '#6b3a26', stroke: '#3f3126', w: 2.5 },
+  { d: 'M150 110 V82 h20 v28', fill: '#4a2e1e' }, { d: 'M130 60 h16 v14 h-16 z M174 60 h16 v14 h-16 z', fill: '#5a3a24', stroke: '#3f3126', w: 1.5 },
+  { d: 'M176 84 v-8 M170 84 h12 v10 h-12 z', fill: '#c8502a', stroke: '#3f3126', w: 1.5 },
+] };
 </script>
 
 <template>

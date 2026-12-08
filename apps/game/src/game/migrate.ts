@@ -185,6 +185,9 @@ export function checkSave(s: Json): string[] {
   need(pe === undefined || (isObj(pe) && isObj(pe.opinions) && Array.isArray(pe.tracks) && (pe.dead === undefined || (Array.isArray(pe.dead) && pe.dead.every((x) => typeof x === 'string')))), 'the people of the game are damaged');
   need(s.law === undefined || isObj(s.law), "the law's record is damaged");
   need(s.deep === undefined || isObj(s.deep), 'what is known of the deep is damaged');
+  const vc = s.vice;
+  need(vc === undefined || (isObj(vc) && Array.isArray(vc.debts) && vc.debts.every((d) => isObj(d) && typeof d.placeId === 'string' && typeof d.siteId === 'string' && isNum(d.owed) && isNum(d.due))
+    && isObj(vc.barred) && Object.values(vc.barred).every(isNum) && (vc.luckAt === undefined || isNum(vc.luckAt))), 'the debts to the houses are damaged');
   // The economy (docs/design/economy.md): the markets moved, the realms in play, the pack beasts.
   const pp = s.economy;
   need(pp === undefined || isObj(pp), 'the economy is damaged');

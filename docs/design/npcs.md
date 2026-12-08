@@ -390,6 +390,72 @@ back). Every option shown has a key: 1 to 9, then 0, then the letters (from revi
   an hour.
 - What they tell is remembered and shown when they are looked over (Shift+I).
 
+## The seedier side
+
+*Built (8 December 2026; backlog N5; worker/vice.ts, game/vice.ts, game/dice-table.ts,
+rules/dice.ts, screens/dice.ts).* A content option (game/content.ts, `seedy`), off by default,
+chosen on the new-world screen and changeable in play from the keys screen. Left out, none of what
+follows shows: no houses, no dice, no credit and no collectors (debts already run up are kept).
+Whatever passes in company is told in a single discreet line, and stays behind the door.
+
+**Where.** Worked out by the worker from a town's plan and figures, the same every time, without
+changing the world or its plan (the core fingerprint is untouched):
+
+- some taverns keep dice in a back room (a quarter, and more with crime; a rough town always has
+  one), fewer inns do; some inns, and a few taverns, let rooms upstairs for company;
+- towns of 3,000 souls or more have gaming dens and bawdy houses of their own (up to four, by size
+  and crime), in ordinary buildings of the slum, the waterfront and the plain wards; a prosperous
+  city of 15,000 a fine bawdy house in its rich quarter, and of 30,000 a fine gaming house too.
+  They are listed in the city view ("Gaming dens and bawdy houses") and found on foot like any
+  place. On the local map the building is still an ordinary house, with its household in it.
+
+**Three Bones** (its own screen): each player puts in the stake and throws three dice under the
+cup; three of a kind beats a run, a run beats a pair, a pair beats the pips. Stakes are 1 or 3
+copper in a tavern (1 or 5 at an inn), 2 to 10 in a low den and 10 to 50 in a fine house; each
+round takes five minutes. Seeing their throw, the wanderer may hold, raise, or fold, and:
+
+- **trust to luck** once a round: the weakest die thrown again, twice with the better kept where luck
+  is 60 or more, the worse under 40; it spends 6 of the luck gauge, which drifts back 4 a day;
+- **palm a die** once a round (Sleight of hand, against the sharpest eye at the table and its
+  suspicion): unseen, the die shows the best face; half-seen, the table grows suspicious; fumbled
+  (or too suspicious), the wanderer is caught: the stake is lost, they are thrown out and barred
+  (three days from a tavern, two weeks from a den), the town thinks the worse of them, and in a low
+  den they may be beaten on the way out.
+
+A player with a strong hand may raise in turn; the wanderer calls or folds. Some players cheat (more
+in a low den). One who knows the tricks may see it (Sleight of hand, with Wisdom and eyesight) and
+**call them out**: the house throws the cheat out and the pot is the wanderer's. Now and then the
+wanderer thinks they see a cheat who is not one; calling out an honest player ends in a quarrel and
+being shown the door. Played honestly, the game is even (a hold every round loses under 2 in a
+hundred to the shares rounded down).
+
+**Credit and debts.** A gaming den lends a player short of the stake (40 copper at a low den, 150 at
+a fine one). The debt is due in a week; late, it grows by a fifth, and a tenth each week after, and
+the house lends no more. While it is late, men of the house may come up to the wanderer in that
+town (an event: game/events.ts, `collector`): paid, they go; asked for time (Persuasion, hard), they
+may give a week; otherwise they set on the wanderer, and the debt stands. Three weeks late, the house
+tells the watch: a debt unpaid is on the town's record (world/law.ts). A debt can be paid at the
+house.
+
+**Company:** an evening (three hours) or a night (a night's sleep in a soft bed), at a price by the
+house and the town's wages. The wanderer's company follows their tastes where the game includes
+attraction (C6): a man or a woman of the house, or, for one drawn to no one, an evening of talk and
+wine; with attraction left out, a companion of the house. It lifts the spirits (more for one drawn
+to their company, and in a fine house). The risks: a purse lighter afterwards (a tenth of the time
+in a low house), a quarrel on the stair, a cold caught, or in a low house the flux.
+
+**The house hears things:** asked (a copper), a bawdy house or den knows where someone sought lives
+better than a tapster does, or tells a piece of the town's talk.
+
+**Raids.** The watch comes in now and then, more where it is strong, the law harsh and crime low,
+far less where crime is high (the watch is paid to look away), less to a fine house or a tavern's
+back room. One caught slips out the back (Sneak), or pays a fine (20 copper at a house, 10 in a
+tavern, by the law's harshness), with days in the cells for what cannot be paid, and the town
+thinks a little the worse of them.
+
+**Saved** (`vice`): the debts, the houses that have barred the wanderer, and when luck was last
+brought up to date. Proposed numbers, to tune in play. Tested in `scripts/vice-test.ts`.
+
 ## Animals
 
 *Fixes from play (24 November 2026; `world/fauna.ts`):* a beast struck or killed frightens the

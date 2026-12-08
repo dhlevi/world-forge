@@ -415,18 +415,7 @@ export class Justice {
     if (s.brand) lines.push('You are branded on the hand, a thief\'s mark for all to see.');
     for (const l of lines) g.say(l);
     // The days pass: fed on bread and water, rested on straw.
-    this.s.travel.stop();
-    for (let d = 0; d < days + (s.stocks ? 1 : 0); d++) {
-      for (let hr = 0; hr < 24; hr++) {
-        g.time += 3600;
-        g.activity = hr < 9 ? 'sleep' : 'rest';
-        if (hr === 8 || hr === 18) {
-          n?.eat(600, 0.6);
-        }
-        g.updateHud();
-        if (this.s.state.dead) return;
-      }
-    }
+    if (!this.jail(days + (s.stocks ? 1 : 0))) return;
     if (s.stocks) {
       this.s.player?.get(Mood)?.add({ id: 'stocks', text: 'Shamed in the stocks', value: -10, until: g.time + 5 * 86400 });
       n?.stain(40);
@@ -439,6 +428,22 @@ export class Justice {
     this.s.law.served(place.id);
     g.say(days ? 'At last you are let out, and told to mind yourself.' : 'You are let go, and told to mind yourself.');
     g.refresh();
+  }
+
+  /** Days in the cells (or the stocks): fed on bread and water, rested on straw. False if the wanderer died there. */
+  jail(days: number): boolean {
+    const g = this.s.game, n = this.s.needs();
+    this.s.travel.stop();
+    for (let d = 0; d < days; d++) {
+      for (let hr = 0; hr < 24; hr++) {
+        g.time += 3600;
+        g.activity = hr < 9 ? 'sleep' : 'rest';
+        if (hr === 8 || hr === 18) n?.eat(600, 0.6);
+        g.updateHud();
+        if (this.s.state.dead) return false;
+      }
+    }
+    return true;
   }
 
   /** A robber stands over the yielded or fallen wanderer: they take the purse and what is worth taking. */

@@ -39,6 +39,7 @@ import { HALLS, hallsImage, hallsSite } from './halls';
 import { siteArms } from './arms';
 import { deepTowns } from '@worldforge/core/towns/deep-towns';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
+import { viceOf } from './vice';
 
 let world: GeneratedWorld | null = null;
 let local: LocalWorld | null = null;
@@ -241,7 +242,11 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const feats = planOf(local.towns, s);
       const ci = cultureOf(world!, s);
       const arms = siteArms(world!, s);
-      post({ type: 'site', id: m.id, site: { ...siteInfo(s, feats), ...(arms ? { arms } : {}), culture: ci !== undefined ? CULTURES[ci]?.name : undefined, cultureIndex: ci, tongues: tonguesNear(world!, s, ci), boards: boardsOf(feats), account: townAccount(world!, s), walk: walkGridOf(s, feats), waysDown: waysDownOf(feats) }, gates: gatesOf(s, feats) });
+      const info = siteInfo(s, feats);
+      // The seedier side (N5: worker/vice.ts), each house in its quarter.
+      const vice = viceOf(world!, s, feats, info.places);
+      if (vice) for (const h of vice.houses) h.quarter = info.quarters.reduce((b, q) => (!b || Math.hypot(q.lon - h.lon, q.lat - h.lat) < Math.hypot(b.lon - h.lon, b.lat - h.lat) ? q : b), null as (typeof info.quarters)[number] | null)?.name ?? '';
+      post({ type: 'site', id: m.id, site: { ...info, ...(arms ? { arms } : {}), ...(vice ? { vice } : {}), culture: ci !== undefined ? CULTURES[ci]?.name : undefined, cultureIndex: ci, tongues: tonguesNear(world!, s, ci), boards: boardsOf(feats), account: townAccount(world!, s), walk: walkGridOf(s, feats), waysDown: waysDownOf(feats) }, gates: gatesOf(s, feats) });
     } else if (m.type === 'ties') {
       if (!local || !world) throw new Error('No game started.');
       const placed = placeTies(world, local, m.ties);

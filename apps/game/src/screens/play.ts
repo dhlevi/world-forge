@@ -169,7 +169,7 @@ export class PlayScreen extends Screen {
    */
   openPlaceScene(): boolean {
     const s = this.session, h = s.game.hud.here, site = s.hereSite();
-    const p = h && site ? site.places.find((x) => x.id === h.id) : undefined;
+    const p = h && site ? s.vice.places(site).find((x) => x.id === h.id) : undefined;
     if (!p || !site || s.state.mode !== 'local') return false;
     const scene = new PlaceScene({ play: this, site, push: (x) => this.manager?.push(x) }, p);
     this.manager?.push(new SceneScreen(scene, () => s.redraw()));
@@ -202,7 +202,7 @@ export class PlayScreen extends Screen {
       this.say('There is nothing here to see from afar; walk in instead.');
       return;
     }
-    if (this.active) this.manager?.push(new CityScreen(this, r.site, where ?? { lon: r.site.lon, lat: r.site.lat }, arrived));
+    if (this.active) this.manager?.push(new CityScreen(this, this.session.vice.view(r.site), where ?? { lon: r.site.lon, lat: r.site.lat }, arrived));
   }
 
   showSleep(): void {

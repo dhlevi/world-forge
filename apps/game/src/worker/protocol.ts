@@ -447,7 +447,26 @@ export interface Gate {
   walled: boolean;
 }
 
-export type PlaceKind = 'gate' | 'market' | 'inn' | 'tavern' | 'temple' | 'keep' | 'civic' | 'guild' | 'shop' | 'dock' | 'district' | 'home';
+export type PlaceKind = 'gate' | 'market' | 'inn' | 'tavern' | 'temple' | 'keep' | 'civic' | 'guild' | 'shop' | 'dock' | 'district' | 'home' | 'den';
+
+/** What a seedier place offers (backlog N5; worker/vice.ts): dice, and company. */
+export type ViceKind = 'dice' | 'company';
+
+/**
+ * A town's seedier side (backlog N5; worker/vice.ts), worked out whatever the game's content and shown
+ * only where the game includes it (game/vice.ts): the town's crime, wealth and watch, the taverns and
+ * inns with a back room for dice or rooms upstairs for company, and the houses of their own.
+ */
+export interface SiteVice {
+  /** The town's crime and prosperity (0 to 100), and its watch (men to a thousand souls). */
+  crime: number;
+  prosperity: number;
+  watch: number;
+  /** Taverns and inns (by place id) with a back room for dice or rooms upstairs. */
+  at: Record<string, ViceKind[]>;
+  /** Gaming dens and bawdy houses of their own (kind 'den'; role 'gaming' or 'bawdy'). */
+  houses: SitePlace[];
+}
 
 /** A place of note in a settlement (the city view). */
 export interface SitePlace {
@@ -463,6 +482,8 @@ export interface SitePlace {
   role?: string;
   /** Its level, for a place below the land (a hall of a delve or hold: the hall view, U4). */
   z?: number;
+  /** A gaming den's or bawdy house's standing (N5): a fine house, or a low one. */
+  fine?: boolean;
   /** A caravan's load for sale (E3): its goods, so many units of each, at a price (a share of the usual). */
   cargo?: { good: string; units: number; price: number }[];
 }
@@ -504,6 +525,8 @@ export interface SiteInfo {
   account?: string[];
   /** Its coat of arms (worker/arms.ts), shown in a corner of the city view. */
   arms?: Arms;
+  /** Its seedier side (backlog N5): shown only where the game includes it (game/vice.ts). */
+  vice?: SiteVice;
 }
 
 /** A settlement's plan drawn as an image, and the box (lon/lat) it covers. */

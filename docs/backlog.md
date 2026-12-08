@@ -111,7 +111,7 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | E1 | The economy (economy.md), in six stages: markets and prices (E1), trading goods with a pack mule and a handcart (E2), trade flows between markets (E3), events: harvests, plague, banditry, and wars and peace (E4), the realms' own coin (E5), and earning (E6). **Done:** E1 and E2 (4 December 2026), E3 to E6 (7 December 2026). | XL | |
 | C6 | Attraction: who finds whom attractive, and what it changes. **Done** (7 December 2026): characters.md, Attraction; a content option, on by default. | M | |
 | C7 | Further attractions: scars, particular features, kinds of clothes. **Done** (7 December 2026), with C6. | S | C6 |
-| N5 | A seedier side, behind a world option: brothels and gambling. | M | N4 |
+| N5 | A seedier side, behind a world option: brothels and gambling. **Done** (8 December 2026): npcs.md, The seedier side; a content option, off by default. | M | N4 |
 
 ### Parked
 
@@ -260,7 +260,10 @@ cutpurses by day: see npcs.md, People of the streets.
 
 **N5. A seedier side.** *New.* Behind a world-creation option: brothels and gambling dens by the
 town's crime and trade, with what goes on there kept off-screen and in good taste. *Phase 4, M.*
-Depends on N4.
+Depends on N4. **Done** (8 December 2026): npcs.md, The seedier side. Dice in taverns' back rooms
+and gaming dens (Three Bones, on its own screen: luck, palming a die, cheats at the table), company
+in inns, taverns and bawdy houses, the house's gossip, credit and debts with men to collect them,
+and raids by the watch.
 
 **N6. Persuasion rolled again.** *Bug.* Each social skill could be tried once a talk, but a talk
 could be ended and begun again at once, so a failed Persuasion (which costs nothing) could be

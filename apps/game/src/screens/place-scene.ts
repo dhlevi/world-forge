@@ -2,7 +2,8 @@
  * What a place of a town or village offers, as a scene (docs/design/navigation.md, Cities and
  * towns; backlog I5 and I8): its description and its deeds (a meal, a room or a bath at an inn, a
  * drink and the talk at a tavern, prayer, the goods of a market or shop, the bathhouse and its
- * barber, playing for coin, lessons, asking after people, the notice board, work to hand in), and
+ * barber, playing for coin, lessons, asking after people, the notice board, work to hand in; and
+ * where the game includes the seedier side, dice, company and a house's gossip: game/vice.ts), and
  * what the deeds do. One scene serves the city view, where it opens over the plan, and the local
  * map, where it opens on foot in the place itself (screens/scene.ts shows it); the city view adds
  * walking in and leaving by a gate.
@@ -25,6 +26,7 @@ import { LessonsScreen } from './lessons';
 import { NoticesScreen } from './notices';
 import type { PlayScreen } from './play';
 import { ShopScreen } from './shop';
+import { DiceScreen } from './dice';
 
 /** What asking for a better price at an inn does (Persuasion, once a day). */
 const INN_FACTOR: Record<Grade, number> = { fine: 0.7, success: 0.85, near: 1, fail: 1, fumble: 1.2 };
@@ -147,6 +149,8 @@ export class PlaceScene {
       out.push({ id: 'bath', label: `Bathe (${moneyText(BATH)})`, disabled: broke(BATH) });
       out.push({ id: 'barber', label: `See the barber: hair and beard (${moneyText(BARBER)})`, disabled: broke(BARBER) });
     }
+    // The seedier side, where the game includes it (N5: game/vice.ts).
+    out.push(...this.viceActions(p, broke));
     // Clothes fitted at a tailor's, armour at an armourer's or a smith's (backlog C3).
     const fitter: Fitter | null = p.role === 'tailor' ? 'tailor' : p.role === 'smithy' ? 'armourer' : null;
     const a = this.play.player, inv = a?.get(Inventory);
@@ -179,6 +183,25 @@ export class PlaceScene {
     for (const o of quests.optionsFor({ placeId: p.id, siteId: this.h.site.id, handover: HANDOVER_KINDS.has(p.kind) })) out.push({ id: o.id, label: o.label, disabled: o.why ?? undefined });
     out.push({ id: 'look', label: 'Look around' });
     if (this.h.walkIn) out.push({ id: 'walk', label: 'Walk in (the local map)' });
+    return out;
+  }
+
+  /** Dice, company, the house's gossip and a debt to it (N5: game/vice.ts). */
+  private viceActions(p: SitePlace, broke: (c: number) => string | undefined): SceneAction[] {
+    const vice = this.play.session.vice, offers = vice.offers(this.h.site, p), out: SceneAction[] = [];
+    if (!offers.length) return out;
+    const barred = vice.barredUntil(p.id);
+    const shut = barred ? `The house has barred you, for ${Math.max(1, Math.ceil((barred - this.play.now()) / 86400))} more day${Math.ceil((barred - this.play.now()) / 86400) > 1 ? 's' : ''}.` : undefined;
+    if (offers.includes('dice')) out.push({ id: 'dice', label: p.kind === 'den' ? 'Sit down to Three Bones' : 'Join the dice in the back room (Three Bones)', disabled: shut });
+    if (offers.includes('company')) {
+      const c = vice.companion(), eve = vice.companyPrice(p, false), night = vice.companyPrice(p, true);
+      const where = p.kind === 'den' ? '' : ' upstairs';
+      out.push({ id: 'company', label: c.talk ? `An evening of talk and wine in company${where} (${moneyText(eve)})` : `Spend the evening in company${where} (${moneyText(eve)})`, disabled: shut ?? broke(eve) });
+      out.push({ id: 'company-night', label: `Spend the night in company${where} (${moneyText(night)})`, disabled: shut ?? broke(night) });
+    }
+    if (p.kind === 'den') out.push({ id: 'gossip', label: 'Ask the house what it has heard (1 copper)', disabled: shut ?? broke(1) });
+    const debt = vice.debtTo(p.id);
+    if (debt) out.push({ id: 'pay-debt', label: `Pay your debt to the house (${moneyText(debt.owed)}${debt.due < this.play.now() ? ', overdue' : `, due in ${Math.max(1, Math.ceil((debt.due - this.play.now()) / 86400))} days`})`, disabled: broke(1) });
     return out;
   }
 
@@ -299,6 +322,28 @@ export class PlaceScene {
       case 'lessons':
         this.h.push(new LessonsScreen(this.play, p, this.h.site));
         break;
+      case 'dice':
+        this.h.push(new DiceScreen(this.play.session, this.h.site, p));
+        break;
+      case 'company':
+      case 'company-night': {
+        const lines = this.play.session.vice.company(this.h.site, p, id === 'company-night');
+        if (!lines) return;
+        for (const l of lines.slice(0, -1)) this.play.say(l);
+        if (lines.length) say(lines[lines.length - 1]);
+        break;
+      }
+      case 'gossip':
+        if (!this.pay(1)) return;
+        say(this.play.session.vice.gossip(this.h.site, p));
+        this.h.onKnown?.();
+        break;
+      case 'pay-debt': {
+        const left = this.play.session.vice.debtTo(p.id)?.owed ?? 0;
+        const paid = this.play.session.vice.pay(p.id);
+        say(paid >= left ? `You pay the house ${moneyText(paid)}, and your name is struck from its book.` : `You pay the house ${moneyText(paid)}; ${moneyText(left - paid)} is still owed.`);
+        break;
+      }
       case 'fit-tailor':
       case 'fit-armourer': {
         const a = this.play.player, inv = a?.get(Inventory);

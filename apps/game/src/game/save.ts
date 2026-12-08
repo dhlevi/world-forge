@@ -16,6 +16,7 @@ import type { RealmsData } from './realms';
 import type { TrainData } from './train';
 import type { DealingsData } from './dealings';
 import type { ContentOptions } from './content';
+import type { ViceData } from './vice';
 import type { EarningData } from './earning';
 import type { BelowData } from './below';
 import type { DeepData } from './deep';
@@ -71,6 +72,8 @@ export interface SaveParts {
   sickness?: { epidemics?: EpidemicsData; pests?: Infestation[] };
   /** The markets moved, the realms in play, the pack beasts, and the day's dealings and work (game/markets.ts, game/realms.ts, game/train.ts, game/dealings.ts, game/earning.ts). */
   economy?: { markets?: MarketsData; realms?: RealmsData; train?: TrainData; dealings?: DealingsData; earning?: EarningData };
+  /** The seedier side: debts to the houses, houses that have barred the wanderer, and luck's last reckoning (game/vice.ts). */
+  vice?: ViceData;
 }
 
 export interface SaveFile extends SaveParts {

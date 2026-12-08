@@ -6,7 +6,7 @@
 export interface ContentOptions {
   /** Who is drawn to whom, and what it changes (game/attraction.ts). */
   attraction: boolean;
-  /** Brothels and gambling dens (backlog N5; not yet built). */
+  /** Gaming dens, bawdy houses, and dice and company in the taverns (backlog N5: game/vice.ts). */
   seedy: boolean;
 }
 

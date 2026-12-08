@@ -46,7 +46,7 @@ import { TEMPLATE_BY_ID } from './quests/templates';
 import { moneyWords, type Quest, type QuestOption, type RoleRef } from './quests';
 import type { PlaySession } from './session';
 
-export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk';
+export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector';
 type Where = 'road' | 'wilds' | 'town';
 
 /** A person of an event, by their part in it. */
@@ -84,20 +84,20 @@ export interface EventsData {
 const WEIGHTS: Record<Where, Partial<Record<EventKind, number>>> = {
   road: { cart: 3, wounded: 2, wolfboy: 2, pedlar: 2, rival: 2, feud: 1, messenger: 2, caravan: 2, lost: 1 },
   wilds: { wounded: 2, wolfboy: 2, rival: 1, feud: 1, messenger: 1, lost: 2 },
-  town: { thief: 3, brawl: 2, fire: 1, festival: 1, messenger: 2, rival: 2, cry: 3, drunk: 3 },
+  town: { thief: 3, brawl: 2, fire: 1, festival: 1, messenger: 2, rival: 2, cry: 3, drunk: 3, collector: 8 },
 };
 /** Hours between events (most of a day), and the quiet after one (a day or two); the first not before half a day. */
 const GAP_H = 20, QUIET_H = [24, 48], FIRST_H = 12;
 /** Days before the same kind happens again. */
 const AGAIN_D = 3;
 /** How long an event's people stay about (hours). */
-const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1 };
+const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2 };
 /** What happens in a town only after dark (20:00 to 05:00), and only by day. */
 const NIGHT = new Set<EventKind>(['cry', 'drunk']), DAY = new Set<EventKind>(['thief', 'fire', 'festival']);
 /** Events that press on the wanderer (only one at a time). */
-const PRESSING = new Set<EventKind>(['cart', 'wounded', 'wolfboy', 'rival', 'feud', 'messenger', 'thief', 'brawl', 'fire', 'lost', 'cry', 'drunk']);
+const PRESSING = new Set<EventKind>(['cart', 'wounded', 'wolfboy', 'rival', 'feud', 'messenger', 'thief', 'brawl', 'fire', 'lost', 'cry', 'drunk', 'collector']);
 /** Kinds that bring danger or a chase (not for one who is hurt). */
-const ROUGH = new Set<EventKind>(['feud', 'thief', 'cry', 'drunk']);
+const ROUGH = new Set<EventKind>(['feud', 'thief', 'cry', 'drunk', 'collector']);
 
 export class Events {
   list: EventData[] = [];
@@ -161,10 +161,18 @@ export class Events {
       if (k === 'rival' && !this.rivalAway()) continue;
       if (k === 'feud' && !this.feudAway()) continue;
       if (k === 'messenger' && !this.s.life.ties().length) continue;
+      // Men of a house come to collect a debt overdue to it, in its town (game/vice.ts; N5).
+      if (k === 'collector' && !this.collectorDebt()) continue;
       if (k === 'wolfboy' && !(this.s.quests.countryOf(this.s.quests.hereKey().key)?.beasts ?? []).some((b) => /wolf|bear|lynx|fox|lion|hyena|wolverine/.test(b.id))) continue;
       out.push([k, w]);
     }
     return out;
+  }
+
+  /** A debt overdue to a house of this town (game/vice.ts), for its men to collect. */
+  private collectorDebt() {
+    const town = this.s.justice.settlement();
+    return town ? this.s.vice.overdueIn(town.id) : undefined;
   }
 
   /** A rival not at peace, who lives elsewhere than here. */
@@ -463,6 +471,21 @@ export class Events {
         say(`A drunk lurches out of a doorway ${this.dir(r)}, bellowing a song, and catches sight of you.`);
         return true;
       }
+      case 'collector': {
+        const debt = this.collectorDebt();
+        if (!debt) return false;
+        e.tie = debt.placeId;
+        for (let i = 0; i < 2; i++) {
+          const x = { part: i ? 'heavy' : 'collector', p: await this.folk(i ? 'heavy' : 'collector', 'labourer', { rough: true, female: false }) };
+          x.p.household = debt.placeName;
+          e.people.push(x);
+          this.setDown(e, x, 10, 18, true);
+        }
+        if (!e.people.some((x) => this.resident(x.p.id))) return false;
+        debt.chased++;
+        say(`Two hard-looking men come up the street toward you, and do not look away: men of ${debt.placeName}, come about your debt.`);
+        return true;
+      }
       case 'festival': {
         const town = this.s.justice.settlement();
         if (!town) return false;
@@ -479,6 +502,11 @@ export class Events {
 
   private tick(e: EventData): void {
     const g = this.g, now = g.time;
+    // Men come to collect a debt, not paid or put off in time: they take it out of the wanderer.
+    if (e.kind === 'collector' && e.done === 'demanded' && now > e.ends) {
+      this.collectorsSetOn(e);
+      return;
+    }
     if (now > e.ends) {
       this.end(e);
       return;
@@ -570,6 +598,28 @@ export class Events {
         }
         break;
       }
+      case 'collector': {
+        const x = e.people[0], r = this.resident(x.p.id);
+        if (!r) break;
+        if (!e.done) {
+          for (const y of e.people) y.p.plan[0].at = { x: g.px, y: g.py, z: null };
+          if (near(r)) {
+            const debt = this.s.vice.debtTo(e.tie ?? '');
+            if (!debt) {
+              e.done = 'paid';
+              this.end(e);
+              break;
+            }
+            e.done = 'demanded';
+            e.ends = now + 600;
+            g.say(`${x.p.given} plants himself in your way. "${debt.placeName} sends us. You owe ${moneyWords(debt.owed)}. Pay it now, or we take it out of you."`);
+          }
+        } else if (e.done === 'beat' && e.people.every((y) => {
+          const ry = this.resident(y.p.id);
+          return !ry || !ry.fight;
+        })) this.end(e);
+        break;
+      }
       case 'feud':
       case 'brawl': {
         if (e.people.every((x) => {
@@ -619,6 +669,27 @@ export class Events {
     e.ends = Math.min(e.ends, g.time + 1800);
   }
 
+  /** The men of the house set on the wanderer (the debt stands). */
+  private collectorsSetOn(e: EventData): void {
+    e.done = 'beat';
+    e.ends = this.g.time + 3600;
+    for (const x of e.people) {
+      const r = this.resident(x.p.id);
+      if (r) {
+        this.s.strife.start(r, 'brawl', 'player', this.g.time);
+        if (r.fight) r.fight.began = true;
+      }
+    }
+    this.g.say('The men of the house set about you.');
+  }
+
+  /** An event's people go their way. */
+  private leave(e: EventData): void {
+    e.done = 'helped';
+    for (const x of e.people) x.p.plan[0].at = x.p.home;
+    e.ends = Math.min(e.ends, this.g.time + 900);
+  }
+
   private end(e: EventData): void {
     e.state = 'done';
     e.ends = Math.min(e.ends, this.g.time);
@@ -643,6 +714,11 @@ export class Events {
       if (e.kind === 'wolfboy' && e.done !== 'hunt') out.push({ id: `ev:${e.id}:hunt`, label: `I will deal with the ${this.beastName(e)}.` });
       if (e.kind === 'lost' && !e.done) out.push({ id: `ev:${e.id}:way`, label: 'Set them on the right way (Survival or Cartography)' });
       if (e.kind === 'drunk' && !e.done) out.push({ id: `ev:${e.id}:calm`, label: 'Talk him down (Persuasion)' });
+      if (e.kind === 'collector' && (!e.done || e.done === 'demanded')) {
+        const debt = this.s.vice.debtTo(e.tie ?? '');
+        if (debt) out.push({ id: `ev:${e.id}:settle`, label: `Pay what you owe (${moneyWords(debt.owed)})` });
+        if (debt) out.push({ id: `ev:${e.id}:time`, label: 'Ask for more time (Persuasion)' });
+      }
     }
     return out;
   }
@@ -702,6 +778,29 @@ export class Events {
         a.changed();
         this.s.people.opinions.add(x.p.id, x.p.name, 'set me on my way', 20, now, 30);
         return `You show ${x.p.given} the way, with the landmarks to look for. "Bless you." (${moneyWords(pay)}) If the road frightens them, they may ask you to see them there (ask after work).`;
+      }
+      case 'settle': {
+        const owed = this.s.vice.debtTo(e.tie ?? '')?.owed ?? 0;
+        const paid = this.s.vice.pay(e.tie ?? '');
+        a.changed();
+        if (paid >= owed) {
+          this.leave(e);
+          return `You count out ${moneyWords(paid)}. ${x.p.given} weighs it in his hand. "A pleasure. Come and play again."`;
+        }
+        this.s.vice.extend(e.tie ?? '', 3);
+        this.leave(e);
+        return paid ? `You give them all you have, ${moneyWords(paid)}. "That is a start. Three days for the rest, and then we come again."` : '"Nothing? Three days, then. Find it."';
+      }
+      case 'time': {
+        const rx = this.resident(x.p.id);
+        const r = check(a, 'persuasion', { difficulty: DC.hard, now, mods: rx ? this.s.attraction.mods(rx, 'persuasion') : [] });
+        if (r.ok) {
+          this.s.vice.extend(e.tie ?? '', 7);
+          this.leave(e);
+          return `You talk them round. ${x.p.given} shrugs. "A week. The house is patient, once."`;
+        }
+        this.collectorsSetOn(e);
+        return '"We have heard that one before." They come at you.';
       }
       case 'calm': {
         const r = check(a, 'persuasion', { difficulty: DC.easy, now });

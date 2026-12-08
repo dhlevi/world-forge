@@ -168,11 +168,12 @@ export class Whereabouts {
    * Asks at a place of a town (the innkeeper, the tapster, a stall-holder at the market), who hear
    * the town's business: most often they know the part of town, and sometimes the house.
    */
-  askAt(place: SitePlace, x: Sought): { said: string; knew: boolean } {
+  /** `chance` and `who`: a place that knows more than most, and who tells it (a bawdy house: game/vice.ts). */
+  askAt(place: SitePlace, x: Sought, knows?: number, teller?: string): { said: string; knew: boolean } {
     const now = this.s.game.time;
     const roll = (hashString(`${place.id}#knows#${x.id}#${Math.floor(now / 86400)}`) % 1000) / 1000;
-    const chance = place.kind === 'inn' || place.kind === 'tavern' ? 0.85 : 0.6;
-    const many = place.kind === 'market', who = many ? 'The stall-holders' : place.kind === 'inn' ? 'The innkeeper' : 'The tapster';
+    const chance = knows ?? (place.kind === 'inn' || place.kind === 'tavern' ? 0.85 : 0.6);
+    const many = place.kind === 'market', who = teller ?? (many ? 'The stall-holders' : place.kind === 'inn' ? 'The innkeeper' : 'The tapster');
     const v = (one: string, more: string) => (many ? more : one);
     if (roll >= chance) return { said: `${who} ${v('shakes their head', 'shake their heads')}: no one here knows ${x.given}.`, knew: false };
     const exact = roll < chance * 0.35;

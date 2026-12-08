@@ -88,6 +88,7 @@ import { Coins } from './coinage';
 import { Earning } from './earning';
 import { Dealings } from './dealings';
 import { Attraction, LOOKS_CAUSES } from './attraction';
+import { Vice } from './vice';
 import { contentOf, type ContentOptions } from './content';
 import { Train } from './train';
 import { Zoonoses } from './zoonoses';
@@ -307,6 +308,8 @@ export class PlaySession {
   readonly dealings = new Dealings();
   /** Who is drawn to whom, and what it changes (game/attraction.ts; C6, C7). */
   readonly attraction: Attraction = new Attraction(this);
+  /** The seedier side of the towns: dice, company, debts and raids (game/vice.ts; N5). */
+  readonly vice: Vice = new Vice(this);
   /** The wanderer's pack mule and handcart (game/train.ts). */
   readonly train: Train = new Train(this);
   /** Vermin at the stores of the towns (game/pests.ts). */
@@ -682,6 +685,7 @@ export class PlaySession {
       this.epidemics.import(r.sickness.epidemics);
       this.pests.import(r.sickness.pests);
     }
+    this.vice.import(r?.vice);
     if (r?.economy) {
       this.realms.import(r.economy.realms);
       this.markets.import(r.economy.markets);
@@ -1383,12 +1387,13 @@ export class PlaySession {
         best = site;
       }
     }
-    return best?.places ?? null;
+    return best ? this.vice.places(best) : null;
   }
 
   /** Remembers a settlement as the worker gave it (the city view's). */
   rememberSite(site: SiteInfo): void {
-    this.siteCache.set(site.id, site);
+    // As the worker gave it: without the houses the city view shows (game/vice.ts, `view`).
+    this.siteCache.set(site.id, site.places.some((p) => p.kind === 'den') ? { ...site, places: site.places.filter((p) => p.kind !== 'den') } : site);
   }
 
   /** The settlement whose places of note are about the wanderer, as the worker gave it (kept), if known. */
@@ -1414,7 +1419,10 @@ export class PlaySession {
   private townPlaces(): SitePlace[] | null {
     const town = this.game.hud.town ?? this.game.hud.settlement;
     if (!town) return [];
-    if (this.siteCache.has(town.id)) return this.siteCache.get(town.id)?.places ?? [];
+    if (this.siteCache.has(town.id)) {
+      const site = this.siteCache.get(town.id);
+      return site ? this.vice.places(site) : [];
+    }
     this.siteCache.set(town.id, null);
     const [lon, lat] = this.travel.party();
     background(this.world.site(town.id, { lon, lat }).then((r) => {
@@ -1617,6 +1625,7 @@ export class PlaySession {
         deep: { ...this.deep.export(), ...(this.state.mode === 'deep' ? { onMap: true } : {}) },
         sickness: { epidemics: this.epidemics.export(), pests: this.pests.export() },
         economy: { markets: this.markets.export(), realms: this.realms.export(), train: this.train.export(), dealings: this.dealings.export(), earning: this.earning.export() },
+        vice: this.vice.export(),
       },
       content: { ...this.state.content },
       ...(this.state.dead ? { dead: this.state.dead } : {}),

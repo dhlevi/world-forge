@@ -95,6 +95,13 @@ Its larger concerns are modules of their own that work on its state:
   - `game/train.ts` (`session.train`): the pack mule and the handcart.
   - `game/dealings.ts` (`session.dealings`): the day's checks at each place (the haggling at a
     stall, persuasion at an inn), once a day and saved.
+- Content options (`game/content.ts`, `session.state.content`), chosen with a new world, saved and
+  changeable in play:
+  - `game/attraction.ts` (`session.attraction`; rules in `rules/attraction.ts`): who is drawn to
+    whom, in first impressions and talk (C6, C7);
+  - `game/vice.ts` (`session.vice`; houses placed by `worker/vice.ts`, the dice in
+    `rules/dice.ts` and `game/dice-table.ts`): the seedier side (N5), its places added to a town's
+    only while the game includes it (`vice.places`, `vice.view`).
 
 **What a part asks of the session.** A part takes the session, but declares the few things it uses
 as an interface of its own, which the session meets: `MarketsCtx`, `RealmsCtx`, `CoinsCtx`,

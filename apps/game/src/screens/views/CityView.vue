@@ -38,9 +38,9 @@ const listEl = ref<HTMLElement | null>(null);
 
 const COLOUR: Record<SitePlace['kind'], string> = {
   gate: '#7a2f22', market: '#c9902f', inn: '#8a5a2b', tavern: '#8a5a2b', temple: '#4f5f8a', keep: '#3f3126', civic: '#5f5040',
-  guild: '#6a4a7a', shop: '#4f6a3a', dock: '#2f6a7a', district: '#806040', home: '#2f5f9a',
+  guild: '#6a4a7a', shop: '#4f6a3a', dock: '#2f6a7a', district: '#806040', home: '#2f5f9a', den: '#8a3a5a',
 };
-const LETTER: Record<SitePlace['kind'], string> = { gate: 'G', market: 'M', inn: 'I', tavern: 'T', temple: '+', keep: 'K', civic: 'H', guild: 'g', shop: 's', dock: 'D', district: 'Q', home: 'P' };
+const LETTER: Record<SitePlace['kind'], string> = { gate: 'G', market: 'M', inn: 'I', tavern: 'T', temple: '+', keep: 'K', civic: 'H', guild: 'g', shop: 's', dock: 'D', district: 'Q', home: 'P', den: 'd' };
 
 function imgPt(lon: number, lat: number): [number, number] {
   const im = screen.image.value!;
