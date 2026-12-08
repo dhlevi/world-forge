@@ -635,7 +635,9 @@ in hints. The numbers below are proposed, to tune in play.
 
 **Content option.** Attraction is one of the game's content options (`ContentOptions`), chosen on
 the new-world screen (on by default) beside the seedier side of the towns (backlog N5, off by
-default). Both are saved with the game (`content`; a save from before has the defaults) and can be
+default) and harm to children (off by default: then no one, the wanderer or anyone else, can strike,
+shoot, shove or fight anyone under 16), with the fantasy peoples (a setting of the world) among
+them. Both are saved with the game (`content`; a save from before has the defaults) and can be
 changed in play from the keys screen (?). With attraction left out, there is no pull, no change to
 talk, nothing on the sheet or the cards, and the impressions already given are kept but count for
 nothing (`Opinions.muted`) until it is turned on again.

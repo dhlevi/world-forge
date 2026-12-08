@@ -239,7 +239,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         post({ type: 'site', id: m.id, site: null, gates: [] });
         return;
       }
-      const feats = planOf(local.towns, s);
+      const feats = planOf(local.towns, s, local);
       const ci = cultureOf(world!, s);
       const arms = siteArms(world!, s);
       const info = siteInfo(s, feats);
@@ -307,7 +307,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         post({ type: 'plan', id: m.id, image: null });
         return;
       }
-      const image = planImage(s, local.towns, { mpp: m.mpp, radius: m.radius, illustrated: m.illustrated });
+      const image = planImage(s, local.towns, { mpp: m.mpp, radius: m.radius, illustrated: m.illustrated }, local);
       post({ type: 'plan', id: m.id, image }, [image.bitmap]);
     } else if (m.type === 'chunk') {
       if (!local) throw new Error('No game started.');

@@ -286,7 +286,8 @@ export class Justice {
   }
 
   /** The watch sent for from their post, on their way (none: none sent for). */
-  private watchComing: { at: number; n: number; place: { id: string; name: string } } | null = null;
+  /** The watch sent for: when they come, how many, to where, and (to the wanderer's aid) against whom. */
+  private watchComing: { at: number; n: number; place: { id: string; name: string }; against?: string } | null = null;
   private watchSent = 0;
 
   /**
@@ -299,7 +300,8 @@ export class Justice {
     if (!c || g.time < c.at || this.s.state.mode !== 'local') return;
     this.watchComing = null;
     const place = this.settlement();
-    if (!place || place.id !== c.place.id || !this.s.law.wanted(place.id) || this.s.state.dead) return;
+    if (!place || place.id !== c.place.id || this.s.state.dead) return;
+    if (!c.against && !this.s.law.wanted(place.id)) return;
     const locals = [...this.s.people.all()].filter((r) => r.p.template !== 'bandit');
     const like = locals[Math.floor(g.dice.random() * locals.length)]?.p;
     if (!like) return;
@@ -319,7 +321,8 @@ export class Justice {
         };
         const r = this.s.people.summon(p, g, { x: g.px, y: g.py, z: g.z }, 22, 40, () => g.dice.random());
         if (!r) continue;
-        this.s.strife.start(r, 'arrest', 'player', g.time);
+        if (c.against) this.s.rescue.join(r, c.against);
+        else this.s.strife.start(r, 'arrest', 'player', g.time);
         came++;
       }
       if (came) g.say(village ? 'Shouts nearby: the reeve and his men are coming.' : 'A whistle shrills, and boots ring on the stones: the watch are coming.');
@@ -349,6 +352,14 @@ export class Justice {
       const village = g.hud.settlement?.tier === 'village';
       this.watchComing = { at: g.time + (village ? 180 : 60) + g.dice.random() * (village ? 300 : 90), n: Math.min(short, village ? 2 : 3), place };
     }
+  }
+
+  /** More of the watch sent for, to the wanderer's aid against an attacker (game/rescue.ts): they come in a minute or two. */
+  sendWatch(n: number, against: string): void {
+    const g = this.s.game, place = this.settlement();
+    if (!place || this.watchComing) return;
+    const village = g.hud.settlement?.tier === 'village';
+    this.watchComing = { at: g.time + (village ? 120 : 45) + g.dice.random() * (village ? 180 : 60), n: Math.min(n, village ? 2 : 3), place, against };
   }
 
   /** The watch see a wanted wanderer: they may know them, and come to arrest them. */

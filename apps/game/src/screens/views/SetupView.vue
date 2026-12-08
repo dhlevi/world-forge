@@ -41,7 +41,6 @@ async function loadFile(e: Event): Promise<void> {
         <label v-for="s in SLIDERS" :key="s.field">{{ s.label }} <b>{{ st.settings[s.field] }}</b>
           <input v-model.number="st.settings[s.field]" type="range" :min="s.min" :max="s.max" :step="s.step" />
         </label>
-        <label class="check"><input v-model="st.settings.races" type="checkbox" /> Elves, dwarves and other peoples</label>
       </div>
       <div class="row">
         <button class="primary" @click="app.makeWorld()">Make the world</button>
@@ -54,8 +53,10 @@ async function loadFile(e: Event): Promise<void> {
     <section class="card">
       <div class="cc-label">Content</div>
       <label class="check"><input v-model="st.content.attraction" type="checkbox" /> Attraction: people are drawn to one another, and it shows in first impressions and in talk</label>
-      <label class="check"><input v-model="st.content.seedy" type="checkbox" /> The seedier side of the towns: brothels and gambling dens</label>
-      <p class="hint">Saved with the game, and changeable later from the keys screen (?).</p>
+      <label class="check"><input v-model="st.content.seedy" type="checkbox" /> The seedier side of the towns: gaming dens and bawdy houses</label>
+      <label class="check"><input v-model="st.content.children" type="checkbox" /> Harm can come to children (off: no one can strike, shoot or fight a child)</label>
+      <label class="check"><input v-model="st.settings.races" type="checkbox" /> Elves, dwarves and other peoples (a setting of the world)</label>
+      <p class="hint">Saved with the game, and changeable later from the keys screen (?), save the peoples, which the world is made with.</p>
     </section>
     <p v-if="st.error" class="error">{{ st.error }}</p>
   </div>

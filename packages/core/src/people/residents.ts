@@ -95,7 +95,8 @@ export function kindOf(b: ResidentBuilding): RKind {
     case 'mill': return 'mill';
   }
   if (b.ctx === 'monastery') return 'monks';
-  if (b.ctx === 'rich') return 'mansion';
+  // A small house of the rich quarter is a well-to-do home, not a mansion with its servants (as its floor plan: interiors/dwelling.ts).
+  if (b.ctx === 'rich') return b.areaM2 >= 150 ? 'mansion' : 'home';
   if (b.ctx === 'harbour') return 'warehouse';
   if (b.ctx === 'slum') return 'slum';
   if (b.ctx === 'garrison' || b.ctx === 'castle') return 'barracks';
@@ -222,7 +223,7 @@ function staff(m: Maker, culture: number, headRole: [string, string], under: [st
 }
 
 function meansFor(m: Maker, k: RKind, ctx: string): Means {
-  const base = k === 'mansion' || k === 'bank' ? 4 : k === 'slum' ? 0 : ctx === 'suburb' || m.t.tier === 'village' ? 1 : ctx === 'harbour' ? 1 : 2;
+  const base = k === 'mansion' || k === 'bank' ? 4 : k === 'slum' ? 0 : ctx === 'rich' ? 3 : ctx === 'suburb' || m.t.tier === 'village' ? 1 : ctx === 'harbour' ? 1 : 2;
   // The town's prosperity shifts a household up or down a step now and then.
   const pr = m.stats?.prosperity.value ?? 50;
   const roll = m.r();

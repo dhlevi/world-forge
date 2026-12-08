@@ -170,7 +170,7 @@ export class PlayScreen extends Screen {
   openPlaceScene(): boolean {
     const s = this.session, h = s.game.hud.here, site = s.hereSite();
     const p = h && site ? s.vice.places(site).find((x) => x.id === h.id) : undefined;
-    if (!p || !site || s.state.mode !== 'local') return false;
+    if (!p || !site || s.state.mode !== 'local' || s.belowGround()) return false;
     const scene = new PlaceScene({ play: this, site, push: (x) => this.manager?.push(x) }, p);
     this.manager?.push(new SceneScreen(scene, () => s.redraw()));
     return true;

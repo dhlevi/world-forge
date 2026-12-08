@@ -134,7 +134,19 @@ function villageLabels(k: Kit): void {
   }
   const ordinary = k.buildings.filter((b) => !b.use && !used.has(b)).sort((a, b) => DMath.hypot(...a.c) - DMath.hypot(...b.c));
   const farmingLike = !s.delve && (!s.kind || s.kind === 'farming' || s.kind === 'fishing' || s.kind === 'vineyard');
-  if (farmingLike && s.population > 120 && ordinary[0]) mark(ordinary.shift()!, 'inn', innName(names.rng(`${s.id}:inn`)));
+  // The inn: the largest of the houses near the middle (from play, 8 December 2026: room for a taproom and rooms behind).
+  if (farmingLike && s.population > 120 && ordinary[0]) {
+    const size = (b: (typeof ordinary)[number]) => {
+      const g = b.f.geometry;
+      if (g.type !== 'Polygon') return 0;
+      const q = g.coordinates[0];
+      let a = 0;
+      for (let i = 0, j = q.length - 1; i < q.length; j = i++) a += (q[j][0] + q[i][0]) * (q[j][1] - q[i][1]);
+      return Math.abs(a);
+    };
+    const i = ordinary.slice(0, 6).reduce((bi, b, j) => (size(b) > size(ordinary[bi]) ? j : bi), 0);
+    mark(ordinary.splice(i, 1)[0], 'inn', innName(names.rng(`${s.id}:inn`)));
+  }
   if (farmingLike && s.population > 220 && ordinary.length > 3) mark(ordinary.splice(2, 1)[0], 'smithy', 'Smithy');
   // A village apothecary: herbs, salves and simples for the villages round about.
   if (farmingLike && s.population > 260 && ordinary.length > 5) mark(ordinary.splice(3, 1)[0], 'apothecary', 'Apothecary');

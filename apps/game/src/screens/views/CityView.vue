@@ -8,6 +8,7 @@ import { cap } from '../../util';
  * opens over the plan on arriving (screens/scene.ts).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import NeedsPanel from '../../components/NeedsPanel.vue';
 import type { CityScreen } from '../city';
 import { HALL_KIND_NAMES, KIND_NAMES, KIND_ORDER } from '../places';
 import type { SitePlace } from '../../worker/protocol';
@@ -313,6 +314,7 @@ watch(() => ui.pos, (p) => {
 <template>
   <div class="city">
     <aside class="city-panel">
+      <NeedsPanel :session="screen.play.session" />
       <div class="dim">{{ site.kindName ?? cap(site.tier) }} of {{ site.population.toLocaleString() }}<span v-if="site.walls">, walled</span></div>
       <section v-if="here && !ui.walking" class="city-here">
         <div class="cc-label">You are at</div>

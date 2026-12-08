@@ -217,7 +217,8 @@ export function strikeBeast(a: Actor, t: Target, blow: Blow, aim: string | null,
   const tipHead = `${blow.name}: chance ${pct(r.chance)} (skill score ${Math.round(r.score)} against ${possessive(t.name.replace(/^the /, ''))} dodging ${difficulty}${r.mods.length ? `; ${r.mods.map((m) => `${m.why} ${m.value > 0 ? '+' : ''}${m.value}`).join(', ')}` : ''}); rolled ${r.roll}.`;
   if (!r.ok) {
     const miss = r.grade === 'fumble' ? `You ${verb} wildly at ${t.name} and stumble.` : t.asleep ? `You ${verb} at ${t.name}, and miss.` : r.grade === 'near' ? `You ${verb} at ${t.name}; ${t.it ?? 'it'} twists away, just.` : `You ${verb} at ${t.name}; ${t.it ?? 'it'} dodges.`;
-    return { text: miss, tip: tipHead, hit: false, wounds: [], seconds: blow.seconds * (r.grade === 'fumble' ? 1.6 : 1), killed: false };
+    // The chance shown with a miss, so that a run of misses can be weighed (from play, 8 December 2026).
+    return { text: `${miss} (${pct(r.chance)} to hit; rolled ${r.roll})`, tip: tipHead, hit: false, wounds: [], seconds: blow.seconds * (r.grade === 'fumble' ? 1.6 : 1), killed: false };
   }
   const h = t.health, rng = () => h.rng?.() ?? Math.random();
   // Where it lands: on the part aimed at, mostly; else wherever.

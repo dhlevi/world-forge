@@ -106,6 +106,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
         <h3>This game includes</h3>
         <label class="check"><input v-model="content.attraction" type="checkbox" /> Attraction between people</label>
         <label class="check"><input v-model="content.seedy" type="checkbox" /> The seedier side of the towns</label>
+        <label class="check"><input v-model="content.children" type="checkbox" /> Harm can come to children</label>
       </section>
     </div>
   </div>

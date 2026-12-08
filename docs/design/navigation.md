@@ -617,6 +617,35 @@ not fit it.
    another, since beds drawn together join into one; beds count against the share of a room that
    furniture may cover. A chair or stool is placed only beside a table, and a bench beside a table
    or against a wall; a seat with neither is left out.)*
+   *(Ways through the towns; inns, taverns and mansions on the tiles, 8 December 2026; local-map
+   version 29, generator version 10: from play, yards and gaps closed in by houses, back doors on
+   them, inns and taverns too small to be taverns, mansions all hall and no rooms, and the miller's
+   household standing outside the mill.*
+   - *Ways through (`local/pockets.ts`): a town's buildings are laid on the tiles as the local map
+     lays them (turned square to the grid); open ground not reached from the edge of the town is a
+     pocket, and each pocket of four tiles or more is opened by leaving out the smallest ordinary
+     house between it and the ground that is reached (or, deeper in, the smallest about it). Named
+     and notable buildings stay. No outer door is put onto the small gaps left (`blocked`). A
+     citadel's curtain has a gate on the side nearest a street or road, and its inner ward a gate
+     facing the bailey, with no range built against either. The plans the city view draws, and the
+     homes of the wanderer's people, are the local map's (`LocalWorld.planFeatures`). In the largest
+     city of the test world, the outdoor ground reached went from 89 to 99.5 in a hundred, and the
+     outer doors onto ground no one could reach from 337 to 10.*
+   - *Inns and taverns stand in the larger buildings (the largest fifth, and 120 m² or more), and
+     take in the house beside them in their row where that gives room (to about 180 m² for a tavern,
+     200 to 260 for an inn); a village's inn is the largest house near its middle. They are laid
+     out on the tiles (`local/large-layout.ts`): the taproom across the front, with the bar along
+     its back wall, the hearth, and tables with benches and stools; behind it the kitchen, a back
+     room (where the dice are played: backlog N5) and a store, or bedrooms where there is no floor
+     above; upstairs a landing through the middle with guest rooms (an inn) or the household's
+     bedrooms (a tavern) either side.*
+   - *A mansion (now 150 m² or more; a smaller house of the rich quarter is a well-to-do town
+     house, its household comfortable, without servants) has an entrance hall from the front door
+     through the house, four tiles wide, with the parlour, dining room, study, kitchen and pantry
+     off it (a narrower one, the hall along one side); upstairs a landing with the master bedroom
+     and bedrooms off it.*
+   - *A mill has a kitchen and bedrooms for the miller's household, by the stones or beside the
+     grain floor.*
 10. **Stairs and floors above and below the ground** (local-map version 6). *(Built: every
     building's cellar, upper storeys and attic, on the same tiles one level up or down, as
     Dwarf Fortress's z-levels. A chunk keeps them as layers by level, which caves, dungeons and

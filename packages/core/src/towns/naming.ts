@@ -1,7 +1,7 @@
 import { CULTURES } from '../names/cultures';
 import { type NameBank, deityName, innName } from '../names/names';
 import type { Rng } from '../gen/rng';
-import { type Poly, type Pt, area, centroid, distToLine } from './geom';
+import { type Poly, type Pt, area, centroid, distToLine, distToSeg, pointInPoly } from './geom';
 import type { PlanFeature, PlanOut } from './plan';
 import type { CityTheme } from '../lore/themes';
 import { DMath } from '../dmath';
@@ -265,9 +265,12 @@ export function labelCity(n: CityNaming): void {
   const P = n.population;
   const taken = new Set<BuildingRef>();
   // Halls want a building of some size: the larger half of the town's.
+  // (In square metres: from play, 8 December 2026, it had been reckoned in degrees.)
+  const sizeMemo = new Map<PlanFeature, number>();
   const sizeOf = (b: BuildingRef) => {
-    const g = b.f.geometry;
-    return g.type === 'Polygon' ? Math.abs(area(g.coordinates[0] as Pt[])) : 0;
+    let a = sizeMemo.get(b.f);
+    if (a === undefined) sizeMemo.set(b.f, (a = b.f.geometry.type === 'Polygon' ? Math.abs(area(n.out.ringOf(b.f))) : 0));
+    return a;
   };
   const sizes = n.buildings.map(sizeOf).sort((a, b) => a - b);
   const bigMin = sizes[Math.floor(sizes.length * 0.55)] ?? 0;
@@ -304,9 +307,77 @@ export function labelCity(n: CityNaming): void {
   const temple = wards.findIndex((w) => w.kind === 'temple');
   const harbour = wards.map((w, i) => (w.kind === 'harbour' ? i : -1)).filter((i) => i >= 0);
 
-  // Inns at the gates, taverns along the main streets.
-  for (const b of nearestTo(n.gates, onStreet(30), Math.max(1, Math.round(P / 3000) + 1))) assign(b, 'inn', innName(names.rng(`${key}:inn${b.f.properties.bid}`)));
-  for (const b of nearestTo([plazaC], onStreet(40), Math.round(P / 2500) + (n.town ? 0 : 1))) assign(b, 'tavern', innName(names.rng(`${key}:tav${b.f.properties.bid}`)));
+  // Inns at the gates, taverns along the main streets: in the larger buildings, with room for a
+  // taproom, a kitchen and rooms behind (from play, 8 December 2026: they were often the smallest).
+  const roomyMin = Math.max(120, sizes[Math.floor(sizes.length * 0.8)] ?? 0);
+  const roomy = (b: BuildingRef) => sizeOf(b) >= roomyMin;
+  const roomyFirst = (pts: Pt[], filter: (b: BuildingRef) => boolean, count: number, maxD = Infinity) => {
+    const got = nearestTo(pts, (b) => filter(b) && roomy(b), count, maxD);
+    for (const b of got) taken.add(b);
+    const more = got.length < count ? nearestTo(pts, filter, count - got.length, maxD) : [];
+    for (const b of got) taken.delete(b);
+    return [...got, ...more];
+  };
+  /**
+   * An inn or a tavern takes in the house beside it in its row where that makes it larger (a
+   * building as wide as both, square to the first), so that it has room for a taproom and the rooms
+   * behind: up to `want` m², while nothing else of the plan stands in the way.
+   */
+  const widen = (b: BuildingRef, want: number) => {
+    for (let round = 0; round < 2 && sizeOf(b) < want; round++) {
+      const q = n.out.ringOf(b.f);
+      if (q.length < 3) return;
+      // The building's own axes: along its longest edge, and across.
+      let ux = 1, uy = 0, best = 0;
+      for (let i = 0; i < q.length; i++) {
+        const a = q[i], c = q[(i + 1) % q.length], l = DMath.hypot2(c[0] - a[0], c[1] - a[1]);
+        if (l > best) {
+          best = l;
+          ux = (c[0] - a[0]) / l;
+          uy = (c[1] - a[1]) / l;
+        }
+      }
+      const box = (pts: Pt[]) => {
+        let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+        for (const p of pts) {
+          const u = p[0] * ux + p[1] * uy, v = -p[0] * uy + p[1] * ux;
+          u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+        }
+        const at = (u: number, v: number): Pt => [u * ux - v * uy, u * uy + v * ux];
+        return [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)] as Pt[];
+      };
+      const near = (o: BuildingRef) => {
+        const r = n.out.ringOf(o.f);
+        return r.some((p) => q.some((a, i) => distToSeg(p[0], p[1], a, q[(i + 1) % q.length]) < 1.6));
+      };
+      const cands = n.buildings.filter((o) => o !== b && !taken.has(o) && ordinaryHouse(o) && DMath.hypot2(o.c[0] - b.c[0], o.c[1] - b.c[1]) < 30 && near(o));
+      let done = false;
+      for (const o of cands.sort((x, y) => sizeOf(x) - sizeOf(y))) {
+        const merged = box([...q, ...n.out.ringOf(o.f)]);
+        const am = Math.abs(area(merged));
+        // Only a snug fit: the two fill most of the new box, and nothing else of the plan lies in it.
+        if (am > (sizeOf(b) + sizeOf(o)) * 1.3) continue;
+        const clear = n.buildings.every((x) => x === b || x === o || !n.out.ringOf(x.f).some((p) => pointInPoly(merged, p[0], p[1]))) && n.streets.every((st) => !st.pts.some((p) => pointInPoly(merged, p[0], p[1])));
+        if (!clear) continue;
+        n.out.setRing(b.f, merged);
+        sizeMemo.delete(b.f);
+        n.out.remove(o.f);
+        taken.add(o);
+        done = true;
+        break;
+      }
+      if (!done) return;
+    }
+  };
+  const ordinaryHouse = (o: BuildingRef) => !o.f.properties.role && !o.f.properties.use && !o.f.properties.label;
+  for (const b of roomyFirst(n.gates, onStreet(30), Math.max(1, Math.round(P / 3000) + 1))) {
+    widen(b, n.town ? 200 : 260);
+    assign(b, 'inn', innName(names.rng(`${key}:inn${b.f.properties.bid}`)));
+  }
+  for (const b of roomyFirst([plazaC], onStreet(40), Math.round(P / 2500) + (n.town ? 0 : 1))) {
+    widen(b, 180);
+    assign(b, 'tavern', innName(names.rng(`${key}:tav${b.f.properties.bid}`)));
+  }
   // ---- Themes ----
   const theme = n.theme;
   if (theme === 'merchant') {
@@ -323,7 +394,7 @@ export function labelCity(n: CityNaming): void {
     // Inns for the pilgrims round the temple.
     const t = wards.findIndex((w) => w.kind === 'temple');
     const at = t >= 0 ? [wards[t].c] : [plazaC];
-    for (const b of nearestTo(at, onStreet(60), theme === 'pilgrim' ? 3 + Math.floor(rnd() * 3) : 1, 400)) {
+    for (const b of roomyFirst(at, onStreet(60), theme === 'pilgrim' ? 3 + Math.floor(rnd() * 3) : 1, 400)) {
       assign(b, 'inn', unique(() => pick(['the Pilgrims\' Rest', 'the Palmer\'s Staff', 'the Scallop Shell', 'the Pilgrim\'s Lantern', 'the Holy Lamb', 'the Seven Stars', 'the Mitre', 'the Pardoner\'s Inn'])));
     }
   }
@@ -331,7 +402,7 @@ export function labelCity(n: CityNaming): void {
     // A rookery's dives and fences.
     const sl = centresOf('slum');
     const at = sl.length ? sl : [plazaC];
-    for (const b of nearestTo(at, ordinary, 2 + Math.floor(rnd() * 2), 400)) assign(b, 'tavern', innName(names.rng(`${key}:dive${b.f.properties.bid}`)));
+    for (const b of roomyFirst(at, ordinary, 2 + Math.floor(rnd() * 2), 400)) assign(b, 'tavern', innName(names.rng(`${key}:dive${b.f.properties.bid}`)));
     for (const b of nearestTo(at, ordinary, 2, 400)) assign(b, 'pawnshop', 'Pawnshop');
   }
   if (theme === 'forge') {

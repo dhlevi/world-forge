@@ -101,7 +101,7 @@ console.log('\nin play');
   crowd.push(person('Kit', true, 16, 0, 3));
   const s = await play(crowd);
   const all = [...s.people.everyone()] as Resident[];
-  ok(s.state.content.attraction && !s.state.content.seedy && JSON.stringify(DEFAULT_CONTENT) === JSON.stringify({ attraction: true, seedy: false }), 'a game from an older save includes attraction, and not the seedier side');
+  ok(s.state.content.attraction && !s.state.content.seedy && JSON.stringify(DEFAULT_CONTENT) === JSON.stringify({ attraction: true, seedy: false, children: false }), 'a game from an older save includes attraction, and not the seedier side');
   ok(!!s.attraction.wandererWords() && /^Drawn to/.test(s.attraction.wandererWords()!), `the wanderer's tastes for the sheet: "${s.attraction.wandererWords()}"`);
   const kit = all.find((r) => r.p.id === 'Kit')!;
   ok(!!kit && s.attraction.toWanderer(kit).v === 0 && s.attraction.fromWanderer(kit) === 0 && s.attraction.mods(kit, 'persuasion').length === 0, 'a youth of 16 is neither drawn nor drawn to');

@@ -112,6 +112,7 @@ export class Fights {
     }
     for (const r of this.s.people.all()) {
       const d = dist(r);
+      if (this.s.spared(r)) continue;
       if (r.z !== g.z || d < 1 || d > reach || !g.isVisible(r.x, r.y) || !this.reachable(r.x, r.y, d)) continue;
       out.push({ kind: 'person', r });
     }
@@ -151,6 +152,11 @@ export class Fights {
     const p = this.s.player, g = this.s.game, inv = p?.get(Inventory), h = this.s.health();
     if (!p || !inv || !h || this.s.state.dead) return false;
     if (h.senseless()) return false;
+    // No harm to a child, where the game's content spares them.
+    if (f.kind === 'person' && this.s.spared(f.r)) {
+      g.say('You will not raise a hand to a child.');
+      return false;
+    }
     this.s.state.yielded = false;
     // Hands empty of any weapon: draw the best carried (not when a blow without one was asked for).
     if (!o.blow || (o.blow !== 'punch' && o.blow !== 'kick')) {
@@ -306,7 +312,7 @@ export class Fights {
     }
     for (const r of this.s.people.all()) {
       const d = dist(r);
-      if (r.z === g.z && d >= 1 && d <= max && g.isVisible(r.x, r.y)) out.push({ kind: 'person', r });
+      if (r.z === g.z && d >= 1 && d <= max && g.isVisible(r.x, r.y) && !this.s.spared(r)) out.push({ kind: 'person', r });
     }
     const fighting = (f: Foe) => (f.kind === 'beast' ? !!f.a.fight : f.r.fight?.foe === 'player');
     return out.sort((p, q) => Number(fighting(q)) - Number(fighting(p)) || dist(foeXY(p)) - dist(foeXY(q)));
@@ -357,6 +363,10 @@ export class Fights {
   shoot(f: Foe, m: Missile, aim: string | null = null): boolean {
     const p = this.s.player, g = this.s.game, inv = p?.get(Inventory), h = this.s.health();
     if (!p || !inv || !h || this.s.state.dead || h.senseless()) return false;
+    if (f.kind === 'person' && this.s.spared(f.r)) {
+      g.say('You will not loose at a child.');
+      return false;
+    }
     this.s.state.yielded = false;
     if (m.launcher) {
       const ready = readyLauncher(inv, m.launcher);
@@ -432,7 +442,8 @@ export class Fights {
     if (!hit) return { text: 'Miss', color: 0xc0c0c0, tone: 'miss' };
     if (killed) return { text: 'Killed', color: 0xff6040, tone: 'kill' };
     const w = wounds[wounds.length - 1];
-    if (!w) return { text: 'No harm', color: 0xd8d0c0, tone: 'miss' };
+    // A blow that lands but does no harm is a hit, not a miss (from play, 8 December 2026: it read as one).
+    if (!w) return { text: 'Hit, no harm', color: 0xd8d0c0, tone: 'hit' };
     return { text: `Hit: ${h?.partOf(w.part)?.name ?? 'struck'}`, color: 0xffc040, tone: 'hit' };
   }
 

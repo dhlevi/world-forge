@@ -220,6 +220,11 @@ export class Population {
     for (const r of this.byId.values()) if (r.present) yield r;
   }
 
+  /** Someone known, by their id. */
+  person(id: string): Resident | undefined {
+    return this.byId.get(id);
+  }
+
   /** Everyone known, on the map or away. */
   everyone(): Iterable<Resident> {
     return this.byId.values();

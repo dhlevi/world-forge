@@ -14,6 +14,8 @@
 import { LocalFrame, type PlanFeature } from '../towns/plan';
 import { TownManager, type TownWorld } from '../towns/manager';
 import { buildingView } from '../interiors/building';
+import { pocketHouses } from './pockets';
+import { planLarge } from './large-layout';
 import type { Settlement, RoadFeature } from '../gen/settlements';
 import { Biome } from '../gen/biomes';
 import { SP, type CurseHeart } from '../gen/special';
@@ -25,7 +27,7 @@ import { DMath } from '../dmath';
 import { widenTrunks } from './trees';
 import { roofKind, type Roof } from './roofs';
 import { layInterior, type PlanOpening, type PlanPiece } from './interior';
-import { planHome } from './home-layout';
+import { planHome, type HomeInput } from './home-layout';
 import { deepCave } from '../towns/deep-towns';
 import { planDeep, planDeepEntrance, planDeepStop, planDeepBranch, branchEntry, alongTunnel, tunnelParts, deepTownReach, deepLevel, DEEP_Z } from './deep';
 import { branchById, deepBranches } from '../gen/deep-branches';
@@ -38,7 +40,7 @@ import { dungeonSiteOf } from '../dungeons/core';
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 28;
+export const LOCAL_MAP_VERSION = 29;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;
@@ -307,6 +309,8 @@ interface LocalPlan {
   items: LocalItem[];
   /** Items by chunk key. */
   byChunk: Map<number, number[]>;
+  /** Tiles ("x,y") of the small gaps left closed in by the houses (local/pockets.ts): no door opens onto them. */
+  closed?: Set<string>;
 }
 
 interface Seg {
@@ -450,9 +454,10 @@ export class LocalWorld {
   private planOf(s: Settlement): LocalPlan | null {
     if (this.plans.has(s.id)) return this.plans.get(s.id)!;
     const feats = this.towns.planOf(s);
-    const items: LocalItem[] = [];
+    let items: LocalItem[] = [];
     const byChunk = new Map<number, number[]>();
     const span = CHUNK * TILE_M;
+    const boxes: number[][] = [];
     feats.forEach((f, i) => {
       const kind = String(f.properties.kind);
       let ring: number[][];
@@ -469,10 +474,27 @@ export class LocalWorld {
         if (q[1] < y0) y0 = q[1];
         if (q[1] > y1) y1 = q[1];
       }
-      // Buildings are turned square to the grid (squared()), which can reach a little past their box.
-      const pad = 12 + Number(f.properties.r ?? 0) + Number(f.properties.w ?? 0) + (kind === 'building' ? 0.25 * Math.max(x1 - x0, y1 - y0) : 0);
-      const k = items.length;
       items.push({ i, kind, p: f.properties, type: f.geometry.type, xy, f });
+      boxes.push([x0, y0, x1, y1]);
+    });
+    // No yard or gap closed in by the houses (from play, 8 December 2026): the houses that close
+    // one in are not built (local/pockets.ts).
+    const houses = items.map((it, k) => ({ it, k })).filter(({ it }) => it.kind === 'building' && it.type === 'Polygon' && it.p.tree !== 'top');
+    const { drop, closed } = pocketHouses(houses.map(({ it }) => {
+      const sq = squared(it).xy, q: [number, number][] = [];
+      for (let j = 0; j + 1 < sq.length; j += 2) q.push([sq[j] / TILE_M, -sq[j + 1] / TILE_M]);
+      const p = it.p;
+      return { q, free: !p.role && !p.use && !p.label && !p.great && !p.burrow };
+    }));
+    const gone = new Set([...drop].map((j) => houses[j].k));
+    const kept = items.map((it, k) => ({ it, box: boxes[k], k })).filter((x) => !gone.has(x.k));
+    items = [];
+    for (const { it, box } of kept) {
+      const [x0, y0, x1, y1] = box;
+      // Buildings are turned square to the grid (squared()), which can reach a little past their box.
+      const pad = 12 + Number(it.p.r ?? 0) + Number(it.p.w ?? 0) + (it.kind === 'building' ? 0.25 * Math.max(x1 - x0, y1 - y0) : 0);
+      const k = items.length;
+      items.push(it);
       // Chunks run south as y grows; local metres run north.
       for (let cy = Math.floor((-y1 - pad) / span); cy <= Math.floor((-y0 + pad) / span); cy++) {
         for (let cx = Math.floor((x0 - pad) / span); cx <= Math.floor((x1 + pad) / span); cx++) {
@@ -482,10 +504,15 @@ export class LocalWorld {
           l.push(k);
         }
       }
-    });
-    const lp: LocalPlan = { site: s, items, byChunk };
+    }
+    const lp: LocalPlan = { site: s, items, byChunk, closed };
     this.plans.set(s.id, lp);
     return lp;
+  }
+
+  /** A settlement's plan as the local map lays it: without the houses left out to open its yards (local/pockets.ts). */
+  planFeatures(s: Settlement): PlanFeature[] {
+    return this.planOf(s)?.items.map((it) => it.f) ?? this.towns.planOf(s);
   }
 
   /** World roads (major and minor) by 0.25° bucket, in lon/lat (converted per chunk). */
@@ -702,6 +729,8 @@ export class LocalWorld {
       return dd;
     };
     const blocked = (k: number) => {
+      // A gap closed in by the houses, which no one could reach (local/pockets.ts).
+      if (lp.closed?.has(`${bx0 + (k % w)},${by0 + Math.floor(k / w)}`)) return true;
       // Within the thing's reach of the tile, or on the tile itself.
       const px = cx(k), py = cy(k), m = TILE_M * 0.75;
       for (const b of blockers) {
@@ -723,10 +752,12 @@ export class LocalWorld {
     const groundLevel = d.floors[d.ground].level;
     const upstairs = d.floors.some((x) => x.level > groundLevel && !/attic|garret|loft/i.test(x.name));
     const layFloor = (f: typeof fl, shell: Uint8Array, whoF: Uint8Array, roomF: Int16Array, upper: boolean): ReturnType<typeof layInterior> & { names?: string[] } => {
-      const home = planHome({
+      const homeIn: HomeInput = {
         w, h, kind: shell, label: d.label, upstairs, seed: hashString(`${d.id}#home#${f.level}`), streetD2,
         floor: !upper ? 'ground' : f.level < groundLevel ? 'cellar' : /attic|garret|loft/i.test(f.name) ? 'attic' : 'upper',
-      });
+      };
+      // Homes, and inns, taverns and mansions (local/large-layout.ts), are planned on the tiles.
+      const home = planHome(homeIn) ?? planLarge(homeIn);
       if (home) {
         const out = layInterior({
           w, h, kind: shell, who: whoF, room: home.room, openings: home.openings, pieces: home.pieces, stairs: [], pinned: stairsOf(f.level), upper,

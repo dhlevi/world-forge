@@ -48,7 +48,7 @@ export function placeTies(w: GeneratedWorld, local: LocalWorld, ties: TieFolk[])
   for (const [siteId, list] of bySite) {
     const s = findSite(local.towns, siteId);
     if (!s) continue;
-    const plan = local.towns.planOf(s);
+    const plan = local.planFeatures(s);
     const blds = buildingsOf(plan).sort((a, b) => (String(a.properties.bid) < String(b.properties.bid) ? -1 : 1));
     if (!blds.length) continue;
     const v = s.tier === 'village' ? { lon: s.lon, lat: s.lat, kind: String(s.kind ?? 'farming'), population: s.population, name: s.name ?? '' } : undefined;

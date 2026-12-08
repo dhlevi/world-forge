@@ -18,5 +18,9 @@
  *      watch, a trade post or a war camp of the realm below, laid as villages about their holes)
  *   9  warrens under half of a city's deeper sewers: two levels of natural caverns below the
  *      cisterns, where kobolds and goblins live
+ *  10  a citadel's curtain and its inner ward each have a gate (on the side nearest a street, and
+ *      facing the bailey); inns and taverns in the larger buildings, taking in the house beside
+ *      where that gives them room (and a village's inn the largest house near its middle); the
+ *      houses of the rich quarter too small for a mansion are town houses
  */
-export const GENERATOR_VERSION = 9;
+export const GENERATOR_VERSION = 10;

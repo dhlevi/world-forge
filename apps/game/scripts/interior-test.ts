@@ -6,6 +6,8 @@
  */
 import { OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { planHome, type HomeFloor } from '@worldforge/core/local/home-layout';
+import { planLarge } from '@worldforge/core/local/large-layout';
+import { pocketHouses, type PocketBuilding } from '@worldforge/core/local/pockets';
 import { generateDwelling } from '@worldforge/core/interiors/dwelling';
 import { householdsOf } from '@worldforge/core/people/residents';
 import { layInterior, T_DOOR, T_DOORWAY, T_FLOOR, T_WALL, type InteriorInput, type InteriorOutput, type PlanPiece } from '@worldforge/core/local/interior';
@@ -287,6 +289,64 @@ const furnish = (room: number, x: number, y: number): PlanPiece[] => [
   ok(same === homes, 'the same house, the same plan and layout');
   ok(planHome({ w: 30, h: 20, kind: house(28, 18, null).kind, label: 'Town house', floor: 'ground', upstairs: false, seed: 1, streetD2: () => 1 }) === null, 'a home too large keeps the atlas plan');
   ok(planHome({ w: 10, h: 10, kind: house(8, 8, null).kind, label: 'Temple', floor: 'ground', upstairs: false, seed: 1, streetD2: () => 1 }) === null, 'a building that is not a home keeps the atlas plan');
+}
+
+console.log('\ninns, taverns and mansions on the tiles; a mill lived in; ways through the houses (from play, 8 December 2026)');
+{
+  const id = (n: string) => objectId(n) ?? 0;
+  let plans = 0, unreached = 0, stuck = 0, taprooms = 0, bars = 0, kitchens = 0, backRooms = 0, guestRooms = 0, mansions = 0, halls = 0, same = 0;
+  for (let i = 0; i < 90; i++) {
+    const w = 10 + (i % 9), h = 8 + ((i * 5) % 11);
+    const label = ['Inn', 'Tavern', 'Mansion'][i % 3], floor: HomeFloor = i % 2 ? 'upper' : 'ground';
+    const inp = house(w, h, null);
+    const home = { w: inp.w, h: inp.h, kind: inp.kind, label, floor, upstairs: true, seed: 2000 + i, streetD2: inp.streetD2 };
+    const plan = planLarge(home);
+    if (!plan) continue;
+    plans++;
+    const lay: InteriorInput = { ...inp, room: plan.room, openings: plan.openings, pieces: plan.pieces, upper: floor !== 'ground' };
+    if (floor !== 'ground') lay.pinned = [{ k: 2 * inp.w + 2, id: id('stairs_down') }];
+    const out = layInterior(lay), c = check(lay, out);
+    if (floor === 'ground') {
+      unreached += c.unreached;
+      stuck += c.stuck;
+    }
+    const kept = new Set(Array.from(out.room).filter((r) => r >= 0).map((r) => plan.names[r]));
+    if (label !== 'Mansion' && floor === 'ground') {
+      if (kept.has('taproom')) taprooms++;
+      if (Array.from(out.obj).includes(id('counter'))) bars++;
+      if (kept.has('kitchen')) kitchens++;
+      if (kept.has('back room')) backRooms++;
+    }
+    if (label === 'Inn' && floor === 'upper' && kept.has('guest room')) guestRooms++;
+    if (label === 'Mansion' && floor === 'ground') {
+      mansions++;
+      if (kept.has('entrance hall') && kept.size >= 3) halls++;
+    }
+    if (JSON.stringify(planLarge(home)) === JSON.stringify(plan)) same++;
+  }
+  const taverns = Math.round(plans / 3);
+  ok(plans >= 80, `inns, taverns and mansions planned on the tiles (${plans})`);
+  ok(unreached === 0 && stuck === 0, `every room of the ground floor reached, every piece usable (${unreached}, ${stuck})`);
+  ok(taprooms >= taverns - 2 && bars >= taverns - 4, `a taproom with its bar at every inn and tavern (${taprooms} taprooms, ${bars} bars)`);
+  ok(kitchens >= taverns * 0.6 && backRooms >= taverns * 0.5, `and a kitchen and a back room behind most (${kitchens}, ${backRooms})`);
+  ok(guestRooms >= 12, `guest rooms upstairs at an inn (${guestRooms})`);
+  ok(halls >= mansions - 1, `a mansion's rooms off its entrance hall (${halls} of ${mansions})`);
+  ok(same === plans, 'the same building, the same plan');
+  // A mill houses its miller's household.
+  const mill = generateDwelling({ id: 'm1', seed: 'forge', footprint: [[0, 0], [12, 0], [12, 10], [0, 10]], ctx: 'farming', tier: 'village', use: 'mill', name: 'the Mill', front: -Math.PI / 2 });
+  const millRooms = mill.floors.flatMap((f) => f.rooms.map((r) => r.name));
+  ok(millRooms.includes('Millstones') && millRooms.includes('Kitchen') && millRooms.includes('Bedroom'), `a mill has its stones, a kitchen and bedrooms (${[...new Set(millRooms)].join(', ')})`);
+  // Ways through the houses: a yard closed in by a ring of houses is opened by taking one away.
+  const sq = (x: number, y: number, s = 6): PocketBuilding => ({ q: [[x, y], [x + s, y], [x + s, y + s], [x, y + s]], free: true });
+  const ring: PocketBuilding[] = [];
+  for (let i = 0; i < 4; i++) ring.push(sq(10 + i * 6, 10), sq(10 + i * 6, 28));
+  ring.push(sq(10, 16), sq(10, 22), sq(28, 16), sq(28, 22));
+  const opened = pocketHouses(ring);
+  ok(opened.drop.size === 1 && opened.closed.size === 0, `a yard closed in by houses is opened by taking one house away (${opened.drop.size})`);
+  const named = ring.map((b) => ({ ...b, free: false }));
+  ok(pocketHouses(named).drop.size === 0, 'named and notable buildings are never taken away');
+  const apart = [sq(0, 0), sq(10, 0), sq(0, 10), sq(10, 10), sq(20, 20)];
+  ok(pocketHouses(apart).drop.size === 0, 'houses with ways between them are left as they are');
 }
 
 console.log('\nhospitals (backlog W12)');

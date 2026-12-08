@@ -187,9 +187,11 @@ export class Fieldcraft {
       else out.push({ id: 'p:talk', label: `Talk to ${name}`, why: r.where === 'asleep' ? 'They are asleep.' : null });
       out.push({ id: 'p:look', label: `Look ${name} over` });
       if (!mercy) out.push({ id: 'p:pick', label: `Pick ${name}'s pocket (Sleight of hand: ${s.justice.pickChance(r)} in 100)`, why: s.justice.whyNoPick(r) });
-      if (!mercy) out.push({ id: 'p:fight', label: r.fight?.foe === 'player' ? `Fight ${name}` : `Strike ${name} (an assault, if seen)` });
+      // A child is spared harm unless the game's content says otherwise (game/content.ts).
+      const spare = s.spared(r) ? 'You will not raise a hand to a child.' : null;
+      if (!mercy) out.push({ id: 'p:fight', label: r.fight?.foe === 'player' ? `Fight ${name}` : `Strike ${name} (an assault, if seen)`, why: spare });
       // A shove (game/feats.ts): off a ledge, into the water, or only back a step.
-      if (!mercy || r.plight === 'down') out.push({ id: 'p:shove', label: `Shove ${name}${r.fight?.foe === 'player' ? '' : ' (an assault, if seen)'} (Athletics: ${s.feats.shoveChance({ kind: 'person', r })} in 100)` });
+      if (!spare && (!mercy || r.plight === 'down')) out.push({ id: 'p:shove', label: `Shove ${name}${r.fight?.foe === 'player' ? '' : ' (an assault, if seen)'} (Athletics: ${s.feats.shoveChance({ kind: 'person', r })} in 100)` });
       return out;
     }
     const a = s.fauna.at(x, y);

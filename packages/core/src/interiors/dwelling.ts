@@ -197,7 +197,9 @@ function classify(inp: DwellingInput, areaM2: number, rnd: () => number): Kind {
     case 'mill': return 'mill';
   }
   switch (inp.ctx) {
-    case 'rich': return 'mansion';
+    // A mansion wants room for its hall and the rooms off it; a smaller house of the rich quarter
+    // is a town house (from play, 8 December 2026: small mansions were all hall and no rooms).
+    case 'rich': return areaM2 >= 150 ? 'mansion' : 'townhouse';
     case 'harbour': return 'warehouse';
     case 'ward': return 'townhouse';
     // A rookery's houses: tenements, or a single room for the poorest.
@@ -528,9 +530,11 @@ function programs(kind: Kind, inp: DwellingInput, storeys: number, rnd: () => nu
       if (inp.ctx !== 'logging' && inp.ctx !== 'mining') {
         return {
           basement: cellar,
+          // The miller's household lives at the mill (from play, 8 December 2026: they had no
+          // room, and stood outside): a kitchen by the stones, and bedrooms by the grain floor.
           floors: [
-            { roles: [R('Millstones', 'large'), R('Store', 'small')], fallback: 'Store', surface: 'boards' },
-            ...Array.from({ length: Math.max(0, storeys - 1) }, (): Program => ({ roles: [R('Grain floor', 'large')], fallback: 'Grain floor', merge: true, surface: 'boards' })),
+            { roles: [R('Millstones', 'large'), R('Kitchen'), R('Store', 'small'), ...(storeys <= 1 ? [R('Bedroom'), R('Bedroom')] : [])], fallback: storeys <= 1 ? 'Bedroom' : 'Store', surface: 'boards' },
+            ...Array.from({ length: Math.max(0, storeys - 1) }, (): Program => ({ roles: [R('Grain floor', 'large'), R('Bedroom'), R('Bedroom')], fallback: 'Bedroom', surface: 'boards' })),
           ],
           attic: { ...loft, roles: [R('Sail loft', 'large')] },
         };

@@ -54,14 +54,15 @@ export function forgetSites(): void {
 const plans = new Map<string, PlanFeature[]>();
 
 /** A settlement's plan, kept for a while. */
-export function planOf(towns: TownManager, s: Settlement): PlanFeature[] {
+/** A settlement's plan, as the local map lays it where the game has one (without the houses left out to open its yards: core local/pockets.ts). */
+export function planOf(towns: TownManager, s: Settlement, local?: { planFeatures(s: Settlement): PlanFeature[] } | null): PlanFeature[] {
   let f = plans.get(s.id);
   if (f) {
     plans.delete(s.id);
     plans.set(s.id, f);
     return f;
   }
-  f = towns.planOf(s);
+  f = local ? local.planFeatures(s) : towns.planOf(s);
   plans.set(s.id, f);
   if (plans.size > 24) plans.delete(plans.keys().next().value!);
   return f;
@@ -371,8 +372,8 @@ export interface DrawOpts {
 }
 
 /** A settlement's plan drawn as an image (the game keeps it, app/worker-client.ts). */
-export function planImage(s: Settlement, towns: TownManager, o: DrawOpts): PlanImage {
-  const feats = planOf(towns, s);
+export function planImage(s: Settlement, towns: TownManager, o: DrawOpts, local?: { planFeatures(s: Settlement): PlanFeature[] } | null): PlanImage {
+  const feats = planOf(towns, s, local);
   const ill = o.illustrated ? towns.illustratedPlan(s, feats) : [];
   const fr = new LocalFrame(s.lon, s.lat);
   const size = Math.min(4096, Math.ceil((2 * o.radius) / o.mpp));

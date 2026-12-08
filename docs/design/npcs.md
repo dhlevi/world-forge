@@ -456,6 +456,19 @@ thinks a little the worse of them.
 **Saved** (`vice`): the debts, the houses that have barred the wanderer, and when luck was last
 brought up to date. Proposed numbers, to tune in play. Tested in `scripts/vice-test.ts`.
 
+## Help for the wanderer
+
+*Built (8 December 2026; game/rescue.ts).* A wanderer set on by a beast (a rabid dog in the street)
+or by someone who means them harm (robbers, a drunk, men come about a debt), who did not set on them
+first, is helped by the people about, as one the wanderer sets on is: those awake and in sight within
+14 tiles see it. The watch among them come at the attacker; the bold (two at most, and it takes more
+nerve against a beast or a blade) rush to help; children run; the rest scatter crying for the watch.
+At the cry, the watch within a long street come running, and where none are about more are sent
+for, who come in a minute or two (game/justice.ts, `sendWatch`). Against a person, the helpers
+fight as people fight one another; against a beast, they close with it and strike it with what they
+hold, or fists and feet, until it is dead or gone. Each attacker is answered once; one the wanderer
+set on first (fighting back) gets no one's help against them.
+
 ## Animals
 
 *Fixes from play (24 November 2026; `world/fauna.ts`):* a beast struck or killed frightens the

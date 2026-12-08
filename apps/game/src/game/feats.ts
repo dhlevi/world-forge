@@ -107,6 +107,10 @@ export class Feats extends FieldWork {
   shove(f: Foe): boolean {
     const s = this.s, g = this.g, a = s.player;
     if (!a || s.state.dead || s.health()?.senseless()) return false;
+    if (f.kind === 'person' && s.spared(f.r)) {
+      g.say('You will not raise a hand to a child.');
+      return false;
+    }
     const at = f.kind === 'beast' ? f.a : f.r;
     const dx = Math.sign(at.x - g.px), dy = Math.sign(at.y - g.py);
     if (Math.max(Math.abs(at.x - g.px), Math.abs(at.y - g.py)) !== 1) {

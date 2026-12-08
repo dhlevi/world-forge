@@ -45,6 +45,13 @@ const ANSWER_S = 4;
 export class Strife {
   /** A person's blow at the wanderer (the session works it out: game/combat.ts). */
   onStrike: (r: Resident, blow: NaturalBlow) => void = () => {};
+  /** A person's fight with a beast (foe "b:" and its id): the session works it out (game/rescue.ts). */
+  onBeast: (r: Resident, g: PopulationView) => boolean = (r) => {
+    this.pop.release(r);
+    return true;
+  };
+  /** Spared any fight (a child, where the game's content spares them): by their id. */
+  spared: (id: string) => boolean = () => false;
   /** What is seen or heard to happen, for the log. */
   onSee: (text: string, at: Resident) => void = () => {};
   /** A person died (of their wounds, in a brawl): the session leaves the body and sees to the law. */
@@ -193,6 +200,8 @@ export class Strife {
 
   /** Begins a person's fight (drawing a weapon if they mean to use one). */
   start(r: Resident, intent: Intent, foe: string, now: number): void {
+    // No fight with a child, nor by one, where the game spares them.
+    if (this.spared(r.p.id) || this.spared(foe)) return;
     const was = r.fight;
     r.fight = { intent, foe, since: now, hits: was?.hits ?? 0, said: was?.said ?? -1e9, stance: intent === 'kill' || intent === 'rob' ? 'aggressive' : intent === 'defend' ? 'defensive' : 'balanced', warned: was?.warned };
     r.plight = undefined;
@@ -496,13 +505,14 @@ export class Strife {
   /** A person fighting another: fists, in time order; the one whose courage fails yields. */
   private fightOther(r: Resident, g: PopulationView): boolean {
     const f = r.fight!;
+    if (f.foe.startsWith('b:')) return this.onBeast(r, g);
     const o = [...this.pop.everyone()].find((x) => x.p.id === f.foe);
     if (!o || !o.present || !o.fight || o.plight) {
       this.pop.release(r);
       return true;
     }
-    // The watch near breaks it up.
-    for (const w of this.pop.all()) {
+    // The watch near breaks it up (not a fight to the wanderer's aid: the watch join that).
+    if (!f.rescue) for (const w of this.pop.all()) {
       if (w !== r && w !== o && isWatch(w) && !w.fight && cheb(w, r.x, r.y) <= 3 && w.where !== 'asleep') {
         this.pop.release(r);
         this.pop.release(o);

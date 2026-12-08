@@ -90,6 +90,24 @@ export class PlanOut {
     for (const x of l) this.poly(x.kind, x.p, x.props);
   }
 
+  /** A polygon feature's ring in local metres (without the closing point). */
+  ringOf(f: PlanFeature): Pt[] {
+    return f.geometry.type === 'Polygon' ? f.geometry.coordinates[0].slice(0, -1).map((c) => this.frame.fromLL(c[0], c[1])) : [];
+  }
+
+  /** Gives a polygon feature a new ring (local metres). */
+  setRing(f: PlanFeature, p: Pt[]): void {
+    const ring = p.map((q) => this.frame.toLL(q));
+    ring.push(ring[0]);
+    f.geometry = { type: 'Polygon', coordinates: [ring] };
+  }
+
+  /** Takes a feature out of the plan. */
+  remove(f: PlanFeature): void {
+    const i = this.features.indexOf(f);
+    if (i >= 0) this.features.splice(i, 1);
+  }
+
   line(kind: string, pts: Pt[], props: Record<string, string | number> = {}): void {
     if (pts.length < 2) return;
     this.features.push({

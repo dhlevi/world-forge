@@ -40,6 +40,11 @@ design round); XL, several stages (a new system that others build on).
 | N9 | Bystanders only stood and watched a killing in the street. **Done** (29 November 2026). | M |
 | C9 | A body's belongings could not be taken one at a time, only the whole body lifted. **Done** (29 November 2026). | S |
 | F6 | Skinning a bird said a blade was wanted, though a knife was carried (birds have no hide). **Done** (29 November 2026). | S |
+| I9 | A place's menu (a tavern's, an inn's) could be opened from the sewers below it. **Done** (8 December 2026): no place's menu below the ground (`session.belowGround`). | S |
+| N10 | A rabid dog killed the wanderer in a city street while onlookers stood and watched. **Done** (8 December 2026): those about come to the aid of a wanderer set on unprovoked, by a beast or a person: the watch and the bold fight, children run, the rest cry for the watch, and more are sent for (`game/rescue.ts`; npcs.md, Help for the wanderer). | M |
+| I10 | The city view showed neither the time nor the wanderer's needs. **Done** (8 December 2026): the clock and the needs at the head of its panel, and a meal, drink or night's rest says what it did. | S |
+| F8 | The wanderer seemed to miss often, even with a high chance. **Checked** (8 December 2026): the chance shown and the roll agree (tested over many blows); a blow that landed without harm was told in the colour of a miss, and is now told as a hit; a miss shows its chance and the roll. | S |
+| B5 | Towns from play (8 December 2026): yards and gaps closed in by houses with no way in (and back doors on them, and a citadel with no gate); inns and taverns too small and laid out as houses; mansions without sensible rooms; the miller's household standing outside the mill. **Done** (8 December 2026): navigation.md, item 9 (Ways through the towns); local-map version 29, generator version 10. | L |
 
 ### Phase 2: quick wins
 
@@ -70,6 +75,8 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | F3 | Traps: felling saplings, stakes, digging and pitfalls, snares anywhere, drive fences. **Done** (25 November 2026; see fieldcraft.md). | L |
 | F4 | Fishing: with a rod or a spear for a time, and lines or nets set and left. **Done** (27 November 2026; see fieldcraft.md). | M |
 | F5 | The camp: leave it lit, mark it on the travel map, go back to it. **Done** (27 November 2026; see fieldcraft.md). | M |
+| E7 | Inns and taverns: a tavern's drink hardly quenched thirst; some taverns should serve food; prices should follow the town. **Done** (8 December 2026): a tankard, or one's fill; pottage at six taverns in ten; food and drink by the town's staple food and wages, rooms, baths and the barber by wages (`game/hospitality.ts`). | S |
+| C10 | Content options together: harm to children (off by default: no one can strike, shoot, shove or fight a child), with the fantasy peoples beside attraction and the seedier side. **Done** (8 December 2026): game/content.ts. | S |
 
 ### Phase 3: systems on what exists
 

@@ -89,7 +89,8 @@ import { Earning } from './earning';
 import { Dealings } from './dealings';
 import { Attraction, LOOKS_CAUSES } from './attraction';
 import { Vice } from './vice';
-import { contentOf, type ContentOptions } from './content';
+import { Rescue } from './rescue';
+import { CHILD_AGE, contentOf, type ContentOptions } from './content';
 import { Train } from './train';
 import { Zoonoses } from './zoonoses';
 import { Illness } from '../actors/illness';
@@ -308,6 +309,8 @@ export class PlaySession {
   readonly dealings = new Dealings();
   /** Who is drawn to whom, and what it changes (game/attraction.ts; C6, C7). */
   readonly attraction: Attraction = new Attraction(this);
+  /** The people about coming to the wanderer's aid (game/rescue.ts). */
+  readonly rescue: Rescue = new Rescue(this);
   /** The seedier side of the towns: dice, company, debts and raids (game/vice.ts; N5). */
   readonly vice: Vice = new Vice(this);
   /** The wanderer's pack mule and handcart (game/train.ts). */
@@ -574,6 +577,7 @@ export class PlaySession {
     this.strife = new Strife(this.people);
     this.strife.onStrike = (r, blow) => this.fights.personBlow(r, blow);
     this.strife.onSee = (text) => game.say(text);
+    this.strife.onBeast = (r, g) => this.rescue.beastFight(r, g);
     this.strife.onDied = (r) => this.justice.personDied(r, game.isVisible(r.x, r.y) ? `${cap(callName(r, this.people.opinions))} dies.` : null);
     this.strife.onRob = (r) => this.justice.robbed(r);
     this.law.onCrime = () => this.quests.onCrime();
@@ -650,6 +654,12 @@ export class PlaySession {
     this.state.content = contentOf(o.restore ? o.restore.content : o.content);
     // Opinions of the wanderer's looks are kept, but count for nothing while the game leaves attraction out.
     this.people.opinions.muted = (why) => !this.state.content.attraction && LOOKS_CAUSES.has(why);
+    // Children are spared harm unless the game's content says otherwise.
+    this.strife.spared = (id) => {
+      if (this.state.content.children || id === 'player') return false;
+      const r = this.people.person(id);
+      return !!r && r.p.age < CHILD_AGE;
+    };
     // The game's parts, each from its own section of the save (game/save.ts, `SaveParts`).
     const r = o.restore;
     if (r?.people) {
@@ -1072,6 +1082,8 @@ export class PlaySession {
     this.people.update(game);
     // People in fights, the fallen and the fleeing; the watch who know a wanted wanderer.
     const hh = this.health();
+    // Those about come to the aid of a wanderer set on unprovoked (game/rescue.ts).
+    this.rescue.run();
     if (this.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || this.state.bound, yielded: this.state.yielded, struckAt: this.justice.struckAt })) this.redraw();
     this.justice.recognise();
     this.justice.watchArrives();
@@ -1346,15 +1358,27 @@ export class PlaySession {
    * the nearest tavern, inn, market, shop, temple, bathhouse, guild or hall within 25 m, whose menu
    * (as in the city view) can then be used without leaving the local map.
    */
+  /** Whether a person is spared harm: a child, where the game's content spares them. */
+  spared(r: Resident): boolean {
+    return !this.state.content.children && r.p.age < CHILD_AGE;
+  }
+
+  /** Whether the wanderer is below the ground where they stand (a level under the land's own). */
+  belowGround(): boolean {
+    const g = this.game;
+    return g.z !== null && (g.z < 0 || g.z < g.map.level(g.px, g.py));
+  }
+
   private lookHere(): void {
     // Any settlement with places of note: a village's inn and temple too (from play, 29 November 2026).
     const g = this.game, town = g.hud.town ?? g.hud.settlement;
-    if (this.state.mode !== 'local' || !town || (g.z !== null && g.z < 0)) {
+    // Not below the ground (a sewer, a cellar, a crypt under the town: from play, 8 December 2026).
+    if (this.state.mode !== 'local' || !town || this.belowGround()) {
       if (g.hud.here) g.hud.here = null;
       this.hereAt = '';
       return;
     }
-    const key = `${town.id}|${g.px},${g.py}`;
+    const key = `${town.id}|${g.px},${g.py},${g.z ?? 'g'}`;
     if (key === this.hereAt) return;
     this.hereAt = key;
     const best = this.placeNear(g.px, g.py, 25, true);

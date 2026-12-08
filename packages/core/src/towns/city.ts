@@ -880,6 +880,13 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
   const precinctWall = (q0: Poly, w: number) => {
     const q = ccw(q0);
     const sides = q.map((a, i) => ({ i, L: DMath.hypot2(q[(i + 1) % q.length][0] - a[0], q[(i + 1) % q.length][1] - a[1]) })).sort((x, y) => y.L - x.L).slice(0, 2).map((x) => x.i);
+    gatedWall(q, w, sides);
+  };
+  /**
+   * A wall round a polygon with a gateway (6 m) in the middle of each of the sides named; a wall
+   * with none would close in what it holds (from play, 8 December 2026: a citadel had no way in).
+   */
+  const gatedWall = (q: Poly, w: number, sides: number[]) => {
     let run: Pt[] = [q[0]];
     const runs: Pt[][] = [];
     for (let i = 0; i < q.length; i++) {
@@ -1008,7 +1015,37 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
       sd.p += len + 3 + rnd() * 3;
     }
   };
-  const castle = (q: Poly) => {
+  /** The side of a polygon (by index) whose middle is nearest a point, of those long enough for a gateway. */
+  const sideFacing = (q: Poly, to: Pt) => {
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < q.length; i++) {
+      const a = q[i], b = q[(i + 1) % q.length];
+      if (DMath.hypot2(b[0] - a[0], b[1] - a[1]) <= 16) continue;
+      const d = DMath.hypot2((a[0] + b[0]) / 2 - to[0], (a[1] + b[1]) / 2 - to[1]);
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    }
+    return best;
+  };
+  /** The side of a polygon (by index), long enough for a gateway, whose middle is nearest a street or road. */
+  const sideNearWay = (q: Poly) => {
+    const ways = [...streetRefs, ...roadRefs].map((r) => r.pts);
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < q.length; i++) {
+      const a = q[i], b = q[(i + 1) % q.length];
+      if (DMath.hypot2(b[0] - a[0], b[1] - a[1]) <= 16) continue;
+      const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const d = ways.length ? Math.min(...ways.map((w) => distToLine(w, m[0], m[1]))) : DMath.hypot2(...m);
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    }
+    return best;
+  };
+  const castle = (q: Poly, gateAt: Pt = [0, 0]) => {
     const f = frameIn(q, 3);
     if (!f) {
       const keep = rectIn(q, 0.18);
@@ -1028,12 +1065,17 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
     if (Wi >= 30 && Hi >= 22) {
       const inner: Role[] = [{ use: 'hall' }, { use: 'temple', ctx: 'castle' }, { role: 'barracks', ctx: 'ward' }, { use: 'store' }, { use: 'store' }];
       if (!big) inner.push({ role: 'stables', ctx: 'ward' }, { role: 'smithy', ctx: 'ward' }, { use: 'store' }, { role: 'barracks', ctx: 'ward' });
-      ranges(box, cu, cv, Wi, Hi, inner, su, sv, ks);
+      // No range against the gate: the side facing the bailey (a large citadel's inner ward), or the
+      // side facing the town (the citadel's own gate: from play, 8 December 2026).
+      const sideMid: Record<string, Pt> = { 'v-': T(cu, cv - Hi / 2), 'v+': T(cu, cv + Hi / 2), 'u-': T(cu - Wi / 2, cv), 'u+': T(cu + Wi / 2, cv) };
+      const toGate = (k: string) => DMath.hypot2(sideMid[k][0] - gateAt[0], sideMid[k][1] - gateAt[1]);
+      const townSide = Object.keys(sideMid).reduce((a, b) => (toGate(b) < toGate(a) ? b : a));
+      ranges(box, cu, cv, Wi, Hi, inner, su, sv, ks, [big ? (su > 0 ? 'u-' : 'u+') : townSide]);
     }
     if (!big) return;
     // The inner curtain, with towers at its corners and a gate in the side facing the bailey.
-    const c = box(cu, cv, Wi, Hi);
-    out.line('wall', [...c, c[0]], { w: 2 });
+    const c = ccw(box(cu, cv, Wi, Hi));
+    gatedWall(c, 2, [sideFacing(c, T(cu - su * Wi, cv))]);
     for (const v of c) out.point('tower', v, { r: 3 });
     // The outer bailey: an L of open ground round the inner ward.
     const stripW = W - Wi, stripH = H - Hi;
@@ -1222,7 +1264,10 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
         const q = q0 && ground.fit(q0, BUILD_GROUND, rnd, 0, 0.3);
         if (!q0 || !q) break;
         out.poly('plaza', q);
-        out.line('wall', [...q, q[0]], { w: 3 });
+        // Its gate on the side nearest a street or road (from play, 8 December 2026: the curtain had none).
+        const qc = ccw(q), gi = sideNearWay(qc);
+        gatedWall(qc, 3, [gi]);
+        const gateAt: Pt = [(qc[gi][0] + qc[(gi + 1) % qc.length][0]) / 2, (qc[gi][1] + qc[(gi + 1) % qc.length][1]) / 2];
         let last: Pt | null = null;
         for (const v of q) {
           if (last && DMath.hypot2(v[0] - last[0], v[1] - last[1]) < 15) continue;
@@ -1230,7 +1275,7 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
           last = v;
         }
         const n0 = out.features.length;
-        castle(q);
+        castle(q, gateAt);
         // Outbuildings along the bare stretches of the curtain, and a few trees.
         if (area(q) > 2500) {
           const taken = placedSince(n0);

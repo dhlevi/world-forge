@@ -16,6 +16,7 @@ import { defOf, itemName, type Item } from '../actors/items/item';
 import { languagesTaughtAt, taughtAt } from '../actors/learning';
 import type { Screen } from '../engine/screens';
 import { tidy } from '../game/grooming';
+import { BOWL, DRINK, FILL, localPrice, needsChange, needWords, servesFood, tavernDrink } from '../game/hospitality';
 import { Hospital, type HospitalAction } from '../game/hospital';
 import { jobsAt, whyNot as whyNotJob } from '../game/earning';
 import { signLine } from '../game/signs';
@@ -32,6 +33,7 @@ import { DiceScreen } from './dice';
 const INN_FACTOR: Record<Grade, number> = { fine: 0.7, success: 0.85, near: 1, fail: 1, fumble: 1.2 };
 /** What a bath costs (copper): at a bathhouse, and drawn at an inn; and the bathhouse's barber. */
 const BATH = 3, INN_BATH = 4, BARBER = 2;
+
 
 export interface SceneAction {
   id: string;
@@ -110,10 +112,27 @@ export class PlaceScene {
     return this.play.session.dealings.get(this.play.now(), p.id, what);
   }
 
-  /** The inn's price for a thing today. */
-  innPrice(p: SitePlace, base: number): number {
+  /** What things cost here, by the town's market (game/hospitality.ts). */
+  local(base: number, what: 'food' | 'service'): number {
+    return localPrice(this.play.session, base, what);
+  }
+
+  /** The inn's price for a thing today (the town's prices, and what asking for better did). */
+  innPrice(p: SitePlace, base: number, what: 'food' | 'service' = 'service'): number {
     const g = this.dealing(p, 'persuasion');
-    return Math.max(1, Math.round(base * (g ? INN_FACTOR[g] : 1)));
+    return Math.max(1, Math.round(this.local(base, what) * (g ? INN_FACTOR[g] : 1)));
+  }
+
+  servesFood(p: SitePlace): boolean {
+    return servesFood(p);
+  }
+
+  private needWords(): Record<string, string> {
+    return needWords(this.play.session);
+  }
+
+  private needsChange(before: Record<string, string>): string {
+    return needsChange(this.play.session, before);
   }
 
   /** An instrument carried, to play for coin. */
@@ -126,7 +145,7 @@ export class PlaceScene {
     const broke = (c: number) => (this.copper() < c ? `You have ${moneyText(this.copper())}.` : undefined);
     const out: SceneAction[] = [];
     if (p.kind === 'inn') {
-      const meal = this.innPrice(p, 4), room = this.innPrice(p, 10), bath = this.innPrice(p, INN_BATH);
+      const meal = this.innPrice(p, 4, 'food'), room = this.innPrice(p, 10), bath = this.innPrice(p, INN_BATH);
       out.push({ id: 'meal', label: `Take a hot meal (${moneyText(meal)})`, disabled: broke(meal) });
       out.push({ id: 'room', label: `Take a room for the night (${moneyText(room)})`, disabled: broke(room) });
       out.push({ id: 'bath', label: `Have a bath drawn (${moneyText(bath)})`, disabled: broke(bath) });
@@ -134,7 +153,10 @@ export class PlaceScene {
       out.push({ id: 'news', label: 'Ask the travellers for news' });
       out.push({ id: 'tale', label: 'Tell a tale by the fire' });
     } else if (p.kind === 'tavern') {
-      out.push({ id: 'drink', label: 'Buy a drink (2 copper)', disabled: broke(2) });
+      const drink = this.local(DRINK, 'food'), fill = this.local(FILL, 'food'), bowl = this.local(BOWL, 'food');
+      out.push({ id: 'drink', label: `Buy a tankard of ale (${moneyText(drink)})`, disabled: broke(drink) });
+      out.push({ id: 'drink-fill', label: `Drink your fill: ale, small beer and water (${moneyText(fill)})`, disabled: broke(fill) });
+      if (this.servesFood(p)) out.push({ id: 'bowl', label: `A bowl of pottage and bread (${moneyText(bowl)})`, disabled: broke(bowl) });
       out.push({ id: 'news', label: 'Listen to the talk' });
       out.push({ id: 'tale', label: 'Tell a tale' });
     } else if (p.kind === 'temple') {
@@ -146,8 +168,9 @@ export class PlaceScene {
     } else if (p.role === 'hospital') {
       out.push(...new Hospital(this.play.session, p.name).actions());
     } else if (p.role === 'bathhouse') {
-      out.push({ id: 'bath', label: `Bathe (${moneyText(BATH)})`, disabled: broke(BATH) });
-      out.push({ id: 'barber', label: `See the barber: hair and beard (${moneyText(BARBER)})`, disabled: broke(BARBER) });
+      const bath = this.local(BATH, 'service'), barber = this.local(BARBER, 'service');
+      out.push({ id: 'bath', label: `Bathe (${moneyText(bath)})`, disabled: broke(bath) });
+      out.push({ id: 'barber', label: `See the barber: hair and beard (${moneyText(barber)})`, disabled: broke(barber) });
     }
     // The seedier side, where the game includes it (N5: game/vice.ts).
     out.push(...this.viceActions(p, broke));
@@ -220,27 +243,38 @@ export class PlaceScene {
       return;
     }
     switch (id) {
-      case 'meal':
-        if (!this.pay(this.innPrice(p, 4))) return;
-        this.play.player?.get(Needs)?.eat(800, 0.4);
+      case 'meal': {
+        if (!this.pay(this.innPrice(p, 4, 'food'))) return;
+        const before = this.needWords();
+        this.play.player?.get(Needs)?.eat(800, 0.6);
         this.play.advance(45 * 60);
         this.mood({ id: 'hot-meal', text: 'Had a hot meal', value: 2, until: now + 6 * 3600 });
-        say('A bowl of stew, bread and small beer, eaten by the fire.');
+        say(`A bowl of stew, bread and small beer, eaten by the fire.${this.needsChange(before)}`);
         break;
+      }
+      case 'bowl': {
+        if (!this.pay(this.local(BOWL, 'food'))) return;
+        const before = this.needWords();
+        this.play.player?.get(Needs)?.eat(450, 0.2);
+        this.play.advance(30 * 60);
+        say(`A bowl of pottage and a heel of bread, eaten at the bench: plain, but it fills a gap.${this.needsChange(before)}`);
+        break;
+      }
       case 'room': {
         if (!this.pay(this.innPrice(p, 10))) return;
         // Sleep in a bed until seven in the morning (at least six hours).
         const day = 86400, seven = 7 * 3600;
         let wake = Math.floor(now / day) * day + seven;
         while (wake < now + 6 * 3600) wake += day;
+        const before = this.needWords();
         this.play.session.body.sleep(Math.round((wake - now) / 3600), 1);
-        say('You sleep in a narrow bed under the eaves.');
+        say(`You sleep in a narrow bed under the eaves.${this.needsChange(before)}`);
         break;
       }
       case 'bath': {
         // Hot water and soap: clean to the skin (actors/needs.ts, Keeping clean).
         const inn = p.kind === 'inn';
-        if (!this.pay(inn ? this.innPrice(p, INN_BATH) : BATH)) return;
+        if (!this.pay(inn ? this.innPrice(p, INN_BATH) : this.local(BATH, 'service'))) return;
         this.play.player?.get(Needs)?.wash(0);
         this.play.advance(45 * 60);
         this.mood({ id: 'bathed', text: 'A hot bath', value: 3, until: now + 8 * 3600 });
@@ -250,7 +284,7 @@ export class PlaceScene {
       case 'barber': {
         // Combed and trimmed for the price, and then cut or shaved as asked (screens/groom.ts).
         const a = this.play.player;
-        if (!a || !this.pay(BARBER)) return;
+        if (!a || !this.pay(this.local(BARBER, 'service'))) return;
         const r = tidy(a, now, true);
         this.play.advance(r.seconds);
         this.mood({ id: 'barbered', text: 'Fresh from the barber', value: 1, until: now + 86400 });
@@ -259,12 +293,16 @@ export class PlaceScene {
         break;
       }
       case 'drink':
-        if (!this.pay(2)) return;
-        this.play.player?.get(Needs)?.drink(0.4);
-        this.play.advance(30 * 60);
+      case 'drink-fill': {
+        // A tankard is most of a pint; drinking one's fill, all there is room for (from play, 8 December 2026).
+        if (!this.pay(this.local(id === 'drink' ? DRINK : FILL, 'food'))) return;
+        const before = this.needWords();
+        tavernDrink(this.play.session, id === 'drink-fill');
+        this.play.advance(id === 'drink' ? 30 * 60 : 60 * 60);
         this.mood({ id: 'drink', text: 'A drink in good company', value: 1, until: now + 3 * 3600 });
-        say('The ale is thin but welcome.');
+        say(`${id === 'drink' ? 'The ale is thin but welcome.' : 'Ale, then small beer, then water from the jug, until you can drink no more.'}${this.needsChange(before)}`);
         break;
+      }
       case 'news':
         this.play.advance(30 * 60);
         say('People talk of prices, weather and their neighbours. (Rumours of places and troubles are still to come.)');
