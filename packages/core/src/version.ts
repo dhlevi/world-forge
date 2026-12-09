@@ -29,5 +29,7 @@
  *      the city's plan, over three or four rings of maze
  *  13  arenas (D4): most great cities, and warlike peoples' lesser ones, keep an arena on their
  *      plan, its sand within a ring of stands, and the gladiators' school beside it
+ *  14  endless dungeons (D5): one or two in a world, a few kilometres out from a city, their levels
+ *      laid as deep as the wanderer goes and made anew for each visit
  */
-export const GENERATOR_VERSION = 13;
+export const GENERATOR_VERSION = 14;

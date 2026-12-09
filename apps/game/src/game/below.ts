@@ -70,6 +70,12 @@ export class Below {
     }
   }
 
+  /** Forgets the places asked for in some chunks, to be asked for again (an endless dungeon made anew: game/endless.ts). */
+  forgetChunks(chunks: [number, number][]): void {
+    const want = new Set(chunks.map(([cx, cy]) => `${cx},${cy},`));
+    for (const k of [...this.rooms.keys()]) if (want.has(k.slice(0, k.lastIndexOf(',') + 1))) this.rooms.delete(k);
+  }
+
   /** The numbered places loaded about the wanderer on their level (those asked for so far). */
   roomsAbout(): PlaceRoom[] {
     const g = this.s.game, out: PlaceRoom[] = [];

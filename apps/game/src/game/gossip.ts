@@ -12,6 +12,7 @@
  *   "a stranger").
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { cityRecord } from './endless';
 import { moneyWords } from './quests/words';
 import { LAB_FEE, LAB_PURSE } from './labyrinth';
 import { CRIME_WORDS } from '../world/law';
@@ -213,6 +214,12 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
     const n = s.arenas.daysToGames(site.id);
     if (n <= 3) add(`The games at ${site.arena.name}`, `${n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`}, from one o'clock: bouts of the gladiators at ${site.arena.name}${s.arenas.gamesOn(site.id, Math.floor(g.time / 86400) + n).grand ? ', the grand games, with a beast fight and a bout to the death' : ''}. Any who would fight may ask at the school.`, 'the master of the games');
   }
+  // An endless dungeon near (D5: game/endless.ts): what the city tells of it, and the deepest the wanderer has gone.
+  if (site.endless && rnd() < 0.5) {
+    const mine = Math.max(0, ...s.endless.sites.filter((e) => e.name === site.endless).map((e) => s.endless.record(e.id).deepest));
+    const best = Math.max(cityRecord(site.endless), mine);
+    add(`${site.endless.charAt(0).toUpperCase()}${site.endless.slice(1)}`, `Of all who have gone down ${site.endless}, none has come back from deeper than the ${best}${ordinal(best)} level${mine >= best && mine > cityRecord(site.endless) ? ', and that was the stranger now in the town' : ''}. It is never the same twice. The city answers for no one who goes down.`, 'a well-wisher');
+  }
   // The dead of a great sickness past (H1): hands wanted.
   if (s.epidemics.lossIn(site.id) > 0.01) add('Hands wanted', `Hands wanted, at good wages, in the yards, the fields and the shops: so many were taken by the sickness. Ask for ${names[1] ?? names[0] ?? 'the master'}.`, names[1] ?? 'a master');
   // War news in a city of the deep (U6): whom its realm fights, raids or keeps friends with.
@@ -225,3 +232,5 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
   }
   return out;
 }
+
+const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th');

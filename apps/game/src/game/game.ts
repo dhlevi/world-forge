@@ -243,6 +243,8 @@ export class Game {
    * A way up or down that leads to no level of the map: a way into the deep (game/deep.ts), or
    * nowhere (`nowhere` says so).
    */
+  /** Before a way up or down is taken: whether it is held (an endless dungeon made anew first: game/endless.ts). */
+  beforeWay: (x: number, y: number, up: boolean) => boolean = () => false;
   onNowhere: (x: number, y: number, nowhere: string) => void = (_x, _y, nowhere) => this.say(nowhere);
   /** The puddle, ice or mud on a tile out of doors (the session, game/wet.ts), and stepping onto it (`running`: in a run). */
   wetAt: (x: number, y: number) => Wet | null = () => null;
@@ -751,6 +753,7 @@ export class Game {
     const way = this.wayHere(up);
     if (!way) return false;
     const { x, y, def } = way;
+    if (this.beforeWay(x, y, up)) return false;
     const back = up ? STAIRS_DOWN : STAIRS_UP;
     let to: number | null | undefined;
     for (let n = 1; n <= WAY_REACH && to === undefined; n++) {

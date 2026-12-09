@@ -79,6 +79,7 @@ import { Sites } from './sites';
 import { Locks } from './locks';
 import { Labyrinths } from './labyrinth';
 import { Arenas } from './arena';
+import { Endless } from './endless';
 import { Hidden } from './hidden';
 import { Residents } from './residents';
 import { Curses } from './curses';
@@ -151,6 +152,8 @@ export interface SessionWorld {
   /** The animals about a tile (none: no animals). */
   requestAnimals?: WorkerClient['requestAnimals'];
   requestRooms?: WorkerClient['requestRooms'];
+  /** The endless dungeons (D5: game/endless.ts; none: no endless dungeons). */
+  endless?: WorkerClient['endless'];
   /** The Underworld's travel map, its ways in, and where one is set down in it (none: no deep). */
   deepAtlas?: WorkerClient['deepAtlas'];
   deepWay?: WorkerClient['deepWay'];
@@ -293,6 +296,8 @@ export class PlaySession {
   readonly labyrinths = new Labyrinths(this);
   /** The arenas of the great cities: their gladiators, games, bets and bouts (game/arena.ts, D4). */
   readonly arenas = new Arenas(this);
+  /** The endless dungeons: their visits and the deepest reached (game/endless.ts, D5). */
+  readonly endless = new Endless(this);
   /** Traps, secret doors and hidden caches, and searching for them (game/hidden.ts). */
   readonly hidden = new Hidden(this);
   /** Who lives in the places below now, and laying the dead to rest (game/residents.ts). */
@@ -489,6 +494,8 @@ export class PlaySession {
     };
     // Stairs: a stumble when lame, worn out, laden or in the dark.
     game.onClimbed = (up) => this.body.stairsStumble(up);
+    game.beforeWay = (x, y, up) => this.endless.beforeWay(x, y, up);
+    this.endless.load();
     game.wetAt = (x, y) => this.footing.wetTile(x, y);
     game.onFooting = (w, running) => this.footing.step(w, running);
     game.iceAt = (x, y) => this.footing.iceTile(x, y);
@@ -509,7 +516,11 @@ export class PlaySession {
 
     // The residents about the wanderer (world/population.ts), placed by their day plans.
     const ask = world.requestPeople;
-    this.people = new Population(ask ? (x, y, t, rise, set, am) => ask(x, y, t, rise, set, am, game.z) : () => Promise.resolve({ people: [], radius: 0 }), o.settings.seed);
+    // (Those made keepers of a labyrinth's gate are placed as such; and the keepers are seen to: game/labyrinth.ts.)
+    this.people = new Population(ask ? (x, y, t, rise, set, am) => ask(x, y, t, rise, set, am, game.z, this.labyrinths.appointed()).then((r) => {
+      this.labyrinths.observe(r.people);
+      return r;
+    }) : () => Promise.resolve({ people: [], radius: 0 }), o.settings.seed);
     this.events = new Events(this);
     this.below = new Below(this);
     this.deep = new Deep(this);
@@ -704,6 +715,7 @@ export class PlaySession {
     }
     this.vice.import(r?.vice);
     this.arenas.import(r?.arena);
+    this.endless.import(r?.endless);
     if (r?.economy) {
       this.realms.import(r.economy.realms);
       this.markets.import(r.economy.markets);
@@ -1106,6 +1118,7 @@ export class PlaySession {
     this.below.run();
     this.labyrinths.run();
     this.arenas.run();
+    this.endless.run();
     this.hidden.run();
     this.dwellers.run();
     this.wild.run();
@@ -1661,6 +1674,7 @@ export class PlaySession {
         economy: { markets: this.markets.export(), realms: this.realms.export(), train: this.train.export(), dealings: this.dealings.export(), earning: this.earning.export() },
         vice: this.vice.export(),
         arena: this.arenas.export(),
+        endless: this.endless.export(),
       },
       content: { ...this.state.content },
       ...(this.state.dead ? { dead: this.state.dead } : {}),

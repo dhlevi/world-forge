@@ -102,6 +102,11 @@ export class GameMap {
     return this.pending.size;
   }
 
+  /** Whether a chunk has been asked for and has not come yet. */
+  awaited(cx: number, cy: number): boolean {
+    return this.pending.has(key(cx, cy));
+  }
+
   loaded(tx: number, ty: number): boolean {
     return this.fast.has(nkey(Math.floor(tx / CHUNK), Math.floor(ty / CHUNK)));
   }
@@ -294,6 +299,33 @@ export class GameMap {
   }
 
   /** What has been seen, bit-packed per chunk and floor (for saving). */
+  /**
+   * Asks for chunks again (an endless dungeon made anew or laid deeper: game/endless.ts): those here
+   * are kept until the new ones come (`add` puts them in their place), so that the ground does not
+   * go from under the wanderer meanwhile. With `below`, the changes, and what was explored, at or
+   * under that level are forgotten too.
+   */
+  forget(chunks: [number, number][], below?: number): void {
+    for (const [cx, cy] of chunks) {
+      const k = key(cx, cy);
+      this.pending.add(k);
+      this.request(cx, cy);
+      if (below === undefined) continue;
+      for (const s of [...this.seen.keys()]) {
+        const m = /^(-?\d+),(-?\d+)@(-?\d+)$/.exec(s);
+        if (m && +m[1] === cx && +m[2] === cy && +m[3] <= below) this.seen.delete(s);
+      }
+    }
+    if (below === undefined) return;
+    const inside = new Set(chunks.map(([cx, cy]) => key(cx, cy)));
+    for (const [k] of [...this.changes]) {
+      const p = k.split(',').map(Number);
+      if (p.length !== 3 || p[2] > below || !inside.has(key(Math.floor(p[0] / CHUNK), Math.floor(p[1] / CHUNK)))) continue;
+      this.changes.delete(k);
+      this.count(p[0], p[1], -1);
+    }
+  }
+
   exportSeen(): Record<string, string> {
     const out: Record<string, string> = {};
     for (const [k, v] of this.seen) out[k] = packBits(v);

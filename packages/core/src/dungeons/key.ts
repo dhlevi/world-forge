@@ -17,6 +17,10 @@ const EPITAPHS = [
 ];
 
 const HOOKS: Record<string, string[]> = {
+  endless: [
+    'A stair goes down here into a dungeon that is never the same twice: those who go down again find other halls, and no one has found the bottom.',
+    'Every time the stair is taken it leads somewhere new, and deeper is worse, and richer. The city keeps a tally of the deepest any have gone and come back.',
+  ],
   labyrinth: [
     'The city keeps its labyrinth as a challenge: any who pay the keeper may go in, and those who come out from its heart are written in his book, and paid the city\'s purse.',
     'Few have come out of the labyrinth from its heart in living memory; the keeper\'s book holds more names crossed out than not.',
@@ -321,16 +325,20 @@ export function writeKey(d: Dungeon, rnd: Rng): void {
   if (d.site.story) d.hook = `${d.site.story} ${d.hook}`;
   const used = new Set<string>();
   d.levels.forEach((L, k) => {
+    // (An endless dungeon's levels are keyed as the places they were made as: D5.)
+    const lk = (d.site.kind === 'endless' && L.source ? L.source : kind) as SiteKind;
     for (const r of L.rooms) {
       if (!r.n) continue;
       const entry = k === 0 || L.entrances.length > 0 ? L.entrances.length > 0 && isNear(r, L.entrances[0]) : false;
-      describe(r, kind, rnd, entry, used);
-      r.notes = roomNotes(kind, rnd, { tag: r.tags[0], entry, depth: kind === 'tower' ? 0 : k, used });
+      describe(r, lk, rnd, entry, used);
+      r.notes = roomNotes(lk, rnd, { tag: r.tags[0], entry, depth: kind === 'tower' ? 0 : k, used });
       if (L.natural === 'warren') warrenNotes(r, k, rnd);
       // The deeps take the caves' creatures, and the cult its own (D1).
       else if (L.natural === 'deeps' && !entry) r.notes = roomNotes('cave', rnd, { tag: r.tags[0], entry, depth: k, used });
       if (r.tags[0]?.startsWith('cult-')) cultNotes(r, rnd);
       if (r.tags[0]?.startsWith('lab-')) labyrinthNotes(r, k, rnd);
+      // Deep in an endless dungeon, more to be had, and more of it (D5).
+      if (d.site.kind === 'endless' && k >= 4 && rnd() < 0.15 + 0.01 * Math.min(k, 40)) r.notes.push({ label: 'Treasure', text: `A forgotten cache holding ${10 + Math.floor(k * (2 + rnd() * 3))} gold pieces${k >= 12 && rnd() < 0.4 ? ' and a ring set with a jewel' : ''}.` });
     }
   });
   void KIND_NAME;

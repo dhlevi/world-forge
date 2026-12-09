@@ -9,10 +9,10 @@ import { DMath } from '../dmath';
  * caves found under some village wells)
  * has its own generator (kinds.ts) on this shared core.
  */
-export type DungeonKind = 'mine' | 'tower' | 'crypt' | 'ruin' | 'catacomb' | 'sewer' | 'well' | 'delve' | 'prison' | 'hold' | 'labyrinth';
-export const DUNGEON_KINDS: DungeonKind[] = ['mine', 'tower', 'crypt', 'ruin', 'catacomb', 'sewer', 'well', 'delve', 'prison', 'hold', 'labyrinth'];
+export type DungeonKind = 'mine' | 'tower' | 'crypt' | 'ruin' | 'catacomb' | 'sewer' | 'well' | 'delve' | 'prison' | 'hold' | 'labyrinth' | 'endless';
+export const DUNGEON_KINDS: DungeonKind[] = ['mine', 'tower', 'crypt', 'ruin', 'catacomb', 'sewer', 'well', 'delve', 'prison', 'hold', 'labyrinth', 'endless'];
 export const KIND_NAME: Record<DungeonKind, string> = {
-  mine: 'Mine', tower: 'Tower', crypt: 'Crypt', ruin: 'Ruin', catacomb: 'Catacombs', sewer: 'Sewers', well: 'Below the well', delve: 'Delve', prison: 'Prison', hold: 'Stronghold', labyrinth: 'Labyrinth',
+  mine: 'Mine', tower: 'Tower', crypt: 'Crypt', ruin: 'Ruin', catacomb: 'Catacombs', sewer: 'Sewers', well: 'Below the well', delve: 'Delve', prison: 'Prison', hold: 'Stronghold', labyrinth: 'Labyrinth', endless: 'The endless dungeon',
 };
 
 export interface DungeonSite {
@@ -148,6 +148,8 @@ export interface DLevel {
   rails: number[][][];
   /** A natural cavern under a built place (a sewer's warrens, the deeps below them): drawn as rock, not as its place's masonry, and peopled as what it is. */
   natural?: 'warren' | 'deeps';
+  /** An endless dungeon's level (D5): the kind of place it was made as ('crypt', 'mine', 'cave'...), for its key and what lives in it. */
+  source?: string;
 }
 
 export interface Dungeon {

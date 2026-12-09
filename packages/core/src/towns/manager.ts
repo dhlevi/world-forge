@@ -1052,6 +1052,14 @@ export class TownManager {
       add(hc.kind, x, y, h0, ['large', 'cursed', `curse:${curseOfHeart(hc).id}`, `heart:${hi}`, '2 levels', ...(hc.kind === 'ruin' ? ['cellars'] : [])], undefined, { name: hc.name, en: hc.en });
       out[out.length - 1].story = hc.story;
     });
+    // An endless dungeon (gen/endless.ts, D5): its stair on gentle ground near where it was set.
+    for (const s of this.world.settlements) {
+      const e = s.endless;
+      if (!e || !inBlock(e.lon, e.lat, lon0, lat0)) continue;
+      let [x, y] = this.bestNear(e.lon, e.lat, 1500, (_x, _y, _h, sl) => -sl);
+      if (this.sampler.isWater(x, y)) [x, y] = [s.lon, s.lat];
+      add('endless', x, y, hash32(hashString(`endless#${s.id}`)), ['large', 'endless'], undefined, { name: e.name, en: e.en });
+    }
     return out;
   }
 

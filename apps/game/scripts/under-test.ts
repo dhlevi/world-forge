@@ -228,6 +228,25 @@ for (const [pop, rings] of [[30000, 3], [60000, 4]] as [number, number][]) {
   const dead = names.flat().filter((n) => n === 'Dead end').length;
   ok(dead >= rings * 4, `dead ends keyed (${dead})`);
 }
+// An endless dungeon (D5, 9 December 2026): its levels laid from a depth down, one apart, those above
+// the same however many are asked for, made anew with a new seed; harder kinds of place deeper.
+{
+  const es = (seed: number, from: number, to: number) => site('endless', { id: `t-endless-${seed}`, seed, tags: ['large', 'endless', `${to + 1} levels`, `from:${from}`] });
+  const p = check('an endless dungeon (its first five levels)', () => planDungeon(es(4321, 0, 4), [100, 200], false, land));
+  const deeper = planDungeon(es(4321, 0, 9), [100, 200], false, land)!;
+  const same = (a: (typeof deeper.levels)[number], b: (typeof deeper.levels)[number]) => a.z === b.z && a.x0 === b.x0 && a.y0 === b.y0 && [...a.ground].every((v, k) => v === b.ground[k]);
+  ok(!!p && p.levels.length === 5 && p.levels.every((l, i) => same(l, deeper.levels[i]) || i === 4) && p.depth0 === 1, 'the levels above the same however many are laid below (the last of the five given its way down)');
+  ok(deeper.levels.every((l, i) => i === 0 || l.z === deeper.levels[i - 1].z - 1), 'one level apart');
+  const window = planDungeon(es(4321, 20, 24), [100, 200], false, land)!;
+  ok(window.levels.length === 5 && window.depth0 === 21 && window.levels[0].z === deeper.levels[0].z - 20, `laid from the twenty-first level down (at level ${window.levels[0].z})`);
+  const again = planDungeon(es(9999, 0, 4), [100, 200], false, land)!;
+  ok(!same(again.levels[1], deeper.levels[1]), 'made anew with a new seed');
+  const kinds = (n: number) => planDungeon(es(4321, n, n + 9), [100, 200], false, land)!.levels.map((l) => l.kind);
+  const top = kinds(0), deep = kinds(30);
+  ok(top.filter((k) => k === 'crypt' || k === 'ruin').length > deep.filter((k) => k === 'crypt' || k === 'ruin').length && deep.filter((k) => k === 'deeps' || k === 'warren').length >= 5, `crypts and cellars near the top (${top.join(', ')}), caverns and warrens deep (${deep.join(', ')})`);
+  const notes = planDungeon(es(4321, 20, 24), [100, 200], false, land)!.levels.flatMap((l) => (l.rooms ?? []).flatMap((r) => r.notes ?? []));
+  ok(notes.filter((n) => n.label === 'Treasure').length >= 5 && notes.some((n) => /forgotten cache/.test(n.text)), `richer deep (${notes.filter((n) => n.label === 'Treasure').length} treasures on five levels)`);
+}
 // A great delve at work (docs/design/underworld.md, U4): its mushroom farms, cisterns, pumps,
 // workshops, house of healing and magma forge, all reached on foot.
 {

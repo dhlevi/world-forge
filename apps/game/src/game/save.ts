@@ -8,6 +8,7 @@
  * page's local storage; either can be exported to a file and imported again.
  */
 import type { QuestsData } from './quests';
+import type { EndlessData } from './endless';
 import type { ArenaData } from './arena';
 import type { LabyrinthData } from './labyrinth';
 import type { EventsData } from './events';
@@ -78,6 +79,8 @@ export interface SaveParts {
   vice?: ViceData;
   /** The arenas: their gladiators and records, and the wanderer's bets (game/arena.ts). */
   arena?: ArenaData;
+  /** The endless dungeons: the visits, the deepest reached, a visit under way (game/endless.ts). */
+  endless?: EndlessData;
 }
 
 export interface SaveFile extends SaveParts {

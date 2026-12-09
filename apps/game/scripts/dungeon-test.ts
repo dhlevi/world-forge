@@ -19,7 +19,7 @@ import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
 import { folkOf } from '../src/game/dwellers';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
-import type { AnimalGroup, ChunkData, PlaceRoom, StartSite } from '../src/worker/protocol';
+import type { AnimalGroup, ChunkData, PlaceRoom, PlacedPerson, StartSite } from '../src/worker/protocol';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -327,6 +327,25 @@ console.log('\na labyrinth (D3)');
   s.map.setObjectAt(GATE.x, GATE.y, Z, objectId('door_locked')!);
   await settle(s);
   const said = listen(s);
+  // The keeper on watch, at the table in the hall; and a cooper of the town, there too.
+  const folk = (id: string, name: string, trade: string, at: { x: number; y: number }, keeper?: number): PlacedPerson => {
+    const spot = { x: at.x, y: at.y, z: Z };
+    return {
+      id, name, given: name.split(' ')[0], female: false, age: 40, culture: 0, people: 'the folk', trade, role: 'head', traits: [], means: 'middling',
+      household: `the household of ${name}`, homeId: id.split('#')[0], ties: [], template: keeper !== undefined ? 'guard' : 'craft', day: 0,
+      plan: [{ from: 0, to: 24, act: 'work', place: 'work', at: spot }], home: spot, at: spot, facing: 's', ...(keeper !== undefined ? { keeperOf: { site: 'c1', slot: keeper } } : {}),
+      look: { kind: 'human', skin: '#d8b090', hair: '#5a3a20', hairStyle: 'short', beard: 'none', cloth: ['#7a6a50', '#6a5a46', '#4e5a3e'] },
+    } as PlacedPerson;
+  };
+  const kp = folk('c1/000001#0#0', 'Oswin Hale', 'keeper of the labyrinth', { x: X + 3, y: Y + 1 }, 0);
+  const cooper = folk('c1/000002#0#0', 'Bran Tull', 'cooper', { x: X - 3, y: Y + 1 });
+  s.labyrinths.observe([kp, cooper]);
+  // (Kept as the worker would keep placing them.)
+  const extra0 = s.people.extra;
+  s.people.extra = (pg) => [...extra0(pg), kp, cooper];
+  const keeper = s.people.bring(kp, s.game, kp.at!, 0, 1, () => 0.5)!;
+  s.people.bring(cooper, s.game, cooper.at!, 0, 1, () => 0.5);
+  ok(!!keeper && s.labyrinths.onWatch('c1/labyrinth') === keeper, `a keeper of the town on watch at the table (${keeper?.p.name})`);
   const money = () => s.player!.need(Inventory).money();
   const step = (x: number, y: number) => {
     s.game.px = x;
@@ -334,7 +353,7 @@ console.log('\na labyrinth (D3)');
     s.labyrinths.run();
   };
   step(X, Y);
-  ok(said.some((t) => /The keeper of the Labyrinth of Test looks up from his book\. "The fee is .*the city pays you its purse/.test(t)), `the keeper tells the fee, the purse and his book: ${said.at(-1)}`);
+  ok(said.some((t) => /of the Labyrinth of Test, on watch, looks up from his book\. "The fee is .*the city pays you its purse/.test(t)), `the keeper on watch tells the fee, the purse and the book: ${said.at(-1)}`);
   step(X, GATE.y + 1);
   ok(/The gate is locked\. "The fee is/.test(s.labyrinths.bump(GATE.x, GATE.y) ?? ''), 'the gate is locked, and the keeper asks the fee');
   give(s, 'key', { opens: 'c1/labyrinth', name: 'key from the Labyrinth of Test' });
@@ -356,6 +375,11 @@ console.log('\na labyrinth (D3)');
   const t = new (s.labyrinths.constructor as new (x: PlaySession) => typeof s.labyrinths)(s);
   t.import(JSON.parse(JSON.stringify(s.labyrinths.export())));
   ok(t.record.length === 1 && t.record[0].place === 'c1/labyrinth', 'the record is kept in the save');
+  // With no keeper on watch: the gate cannot be paid for.
+  keeper.where = 'asleep';
+  const none = s.field.actions(GATE.x, GATE.y).find((a) => a.id === 'lab-pay');
+  ok(!!none?.why && /No keeper is on watch/.test(none.why) && /no keeper is at the table/.test(s.labyrinths.bump(GATE.x, GATE.y) ?? ''), `no keeper on watch: the gate stays locked (${none?.why})`);
+  keeper.where = 'work';
   // In again without the keeper's leave (the gate picked): no name in the book, no purse.
   s.map.setObjectAt(GATE.x, GATE.y, Z, objectId('door_open')!);
   step(X, GATE.y - 1);
@@ -364,6 +388,14 @@ console.log('\na labyrinth (D3)');
   const mid2 = money();
   step(X, Y);
   ok(money() === mid2 && s.labyrinths.record.length === 2 && !s.labyrinths.record[1].paid && /does not pick up his pen/.test(said.at(-1) ?? ''), `out from the heart unpaid: no purse, not in the book (${said.at(-1)})`);
+  // The keeper dies: another of the town is made keeper at the watch, and placed so.
+  s.people.kill(keeper);
+  s.labyrinths.run();
+  const ap = s.labyrinths.appointed();
+  ok(ap['c1/000002#0#0']?.slot === 0 && /Bran Tull, a cooper, is to keep the labyrinth's gate in the place of Oswin Hale/.test(said.join(' ')), `the keeper dead, a townsman made keeper in his place: ${said.filter((t) => /Word goes round/.test(t)).join('')}`);
+  const t2 = new (s.labyrinths.constructor as new (x: PlaySession) => typeof s.labyrinths)(s);
+  t2.import(JSON.parse(JSON.stringify(s.labyrinths.export())));
+  ok(t2.appointed()['c1/000002#0#0']?.site === 'c1', 'and kept in the save, for the worker to place him at the gate');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall dungeon tests passed');

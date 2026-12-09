@@ -35,6 +35,8 @@ export interface Person {
   /** Something worth knowing (ill health, a secret). */
   note?: string;
   ties: Tie[];
+  /** A keeper of a labyrinth's gate (from play, 9 December 2026): their watch of the three (0 day, 1 evening, 2 night; turned every three days: people/routine.ts). */
+  watch?: number;
 }
 
 export interface Household {
@@ -242,6 +244,12 @@ export function householdsOf(t: TownCtx, b: ResidentBuilding, stats?: TownStats)
     const f = family(m, ci, trade, { minAge });
     return { name: f.name, members: f.members, means: means ?? meansFor(m, k, b.ctx) };
   };
+  // A labyrinth's gatehouse (D3; from play, 9 December 2026): its three keepers, who keep the gate in
+  // watches (people/routine.ts) at the keeper's hall below (the game's people: worker/people.ts).
+  if (b.role === 'labyrinth') {
+    const members = [0, 1, 2].map((w) => ({ ...person(m, ci, r() < 0.3, 28 + Math.round(r() * 30), 'keeper of the labyrinth', 'keeper'), watch: w }));
+    return [{ name: 'the keepers of the labyrinth', means: 'middling', members }];
+  }
   switch (k) {
     case 'home': {
       // A house with a shop or workshop on its ground floor: the household keeps it.

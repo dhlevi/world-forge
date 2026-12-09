@@ -13,8 +13,8 @@ import { DMath } from '../dmath';
 export function dungeonLevels(site: DungeonSite): number {
   for (const t of site.tags) {
     const m = /^(\d+) (levels|floors)$/.exec(t);
-    // (A great ruin goes down as far as ten: D2.)
-    if (m) return Math.max(1, Math.min(site.tags.includes('great') ? 10 : 6, +m[1]));
+    // (A great ruin goes down as far as ten: D2; an endless dungeon as far as the wanderer has gone: D5.)
+    if (m) return Math.max(1, Math.min(site.kind === 'endless' ? 100000 : site.tags.includes('great') ? 10 : 6, +m[1]));
   }
   return 1;
 }
@@ -22,7 +22,7 @@ export function dungeonLevels(site: DungeonSite): number {
 const cache = new Map<string, Dungeon>();
 
 export function dungeon(site: DungeonSite): Dungeon {
-  const key = `${site.id}:${site.seed}`;
+  const key = `${site.id}:${site.seed}:${dungeonLevels(site)}`;
   let d = cache.get(key);
   if (!d) {
     d = build(site);
@@ -61,6 +61,7 @@ function build(site: DungeonSite): Dungeon {
     case 'prison': levels = prison(site, rnd); break;
     case 'hold': levels = stronghold(site, rnd); break;
     case 'labyrinth': levels = labyrinth(site, rnd, n); break;
+    case 'endless': levels = endlessLevels(site, rnd, n); break;
     default: levels = stack(n, rnd, (k, anchors) => cryptLevel(site, rnd, k, anchors), 'stairs'); break;
   }
   // Rooms are numbered through the whole dungeon, level by level.
@@ -116,6 +117,74 @@ function stack(n: number, rnd: Rng, level: (k: number, anchors: [number, number]
   }
   return out;
 }
+
+/**
+ * An endless dungeon's levels (D5, 9 December 2026: docs/design/dungeons.md): as many as asked for
+ * (the wanderer's depth and a few more), each made as one of the kinds of place below, chosen by its
+ * depth: crypts, catacombs and forgotten cellars near the top; mines, then warrens; then natural
+ * caverns, more of them the deeper. Each level is made from its own random stream, so that asking
+ * for more levels leaves those above as they were (the dungeon is made anew only with a new seed,
+ * on a new visit: core local/chunk.ts, `setEndless`).
+ */
+function endlessLevels(site: DungeonSite, rnd: Rng, n: number): DLevel[] {
+  void rnd;
+  const out: DLevel[] = [];
+  let anchors: [number, number][] = [];
+  for (let k = 0; k < n; k++) {
+    const r = mulberry32((site.seed ^ Math.imul(k + 1, 0x9e3779b1)) >>> 0);
+    const kind = k === 0 ? 'vault' : pickW(r, ENDLESS_KINDS.map(([kd, w0, slope]) => [kd, Math.max(0, w0 + slope * Math.min(k, 30))] as [string, number]));
+    const L = kind === 'crypt' ? cryptLevel(site, r, k, anchors)
+      : kind === 'catacomb' ? catacombLevel(site, r, k, anchors)
+        : kind === 'mine' ? mineLevel(site, r, k, anchors)
+          : kind === 'warren' ? warrenLevel(site, r, k, anchors)
+            : kind === 'cave' ? caveDeepsLevel(site, r, k, -1, anchors, false)
+              : vaultLevel(site, r, k, anchors, 'Forgotten cellars', 44, 32);
+    L.source = kind === 'vault' ? 'ruin' : kind === 'warren' ? 'cave' : kind;
+    L.name = `${k + 1}${ordinal(k + 1)} level: ${ENDLESS_NAME[kind] ?? 'halls'}`;
+    for (const [x, y] of anchors) L.links.push({ x, y, dir: 'up', to: k - 1, style: 'stairs' });
+    // The way down: on open floor within the part every kind of level has (the smallest is 40 by 30),
+    // as far from the way in as may be, so that the level below can hold it.
+    if (k + 1 < n) {
+      const from = anchors[0] ?? [ENDLESS_CORE[0] / 2, ENDLESS_CORE[1] / 2];
+      let p: [number, number] | null = null, best = -1;
+      for (let y = 4; y < ENDLESS_CORE[1] - 4; y++) for (let x = 4; x < ENDLESS_CORE[0] - 4; x++) {
+        if (at(L, x, y) !== FLOOR || L.links.some((l) => Math.abs(l.x - x) + Math.abs(l.y - y) < 3)) continue;
+        const d = DMath.hypot2(x - from[0], y - from[1]) + r() * 3;
+        if (d > best) {
+          best = d;
+          p = [x, y];
+        }
+      }
+      // (None open there: a chamber cut for it, joined to the nearest open floor.)
+      if (!p) {
+        p = [8 + Math.floor(r() * (ENDLESS_CORE[0] - 16)), 6 + Math.floor(r() * (ENDLESS_CORE[1] - 12))];
+        carveRect(L, p[0] - 1, p[1] - 1, 3, 3);
+        let near: [number, number] | null = null, nd = Infinity;
+        for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (at(L, x, y) === FLOOR && Math.abs(x - p[0]) + Math.abs(y - p[1]) > 2) {
+          const d = DMath.hypot2(x - p[0], y - p[1]);
+          if (d < nd) {
+            nd = d;
+            near = [x, y];
+          }
+        }
+        if (near) carveCorridor(L, p[0], p[1], near[0], near[1], r() < 0.5);
+      }
+      L.props = L.props.filter((q) => DMath.hypot2(q.x - (p![0] + 0.5), q.y - (p![1] + 0.5)) > 1.2);
+      L.links.push({ x: p[0], y: p[1], dir: 'down', to: k + 1, style: 'stairs' });
+      const room = L.rooms.find((q) => q.n && p![0] >= q.x && p![0] < q.x + q.w && p![1] >= q.y && p![1] < q.y + q.h);
+      if (room) room.tags.push('down:stairs');
+      anchors = [p];
+    }
+    out.push(L);
+  }
+  return out;
+}
+/** The part every kind of an endless dungeon's levels has (cells): the ways down are kept within it. */
+const ENDLESS_CORE: [number, number] = [40, 30];
+/** The kinds of an endless dungeon's levels: the weight of each at the top, and how it changes with each level down. */
+const ENDLESS_KINDS: [string, number, number][] = [['crypt', 3, -0.08], ['catacomb', 3, -0.08], ['vault', 2, -0.05], ['mine', 1, 0.05], ['warren', 0, 0.12], ['cave', 0, 0.15]];
+const ENDLESS_NAME: Record<string, string> = { crypt: 'tombs', catacomb: 'bone-halls', vault: 'forgotten cellars', mine: 'old workings', warren: 'warrens', cave: 'caverns' };
+const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th');
 
 /** Rooms scattered, joined by corridors, with anchor rooms opened around the ways from above. */
 function roomsAndCorridors(
@@ -455,7 +524,7 @@ function caveDeepsLevel(site: DungeonSite, rnd: Rng, k: number, first: number, a
     const r = q === 0 ? 3 : 3 + rnd() * 3;
     for (let b = 0; b < 3; b++) carveCircle(L, x + 0.5 + (rnd() - 0.5) * r, y + 0.5 + (rnd() - 0.5) * r, r * (0.6 + rnd() * 0.4));
     const box = { x: Math.max(0, Math.floor(x - r)), y: Math.max(0, Math.floor(y - r)), w: Math.ceil(2 * r), h: Math.ceil(2 * r) };
-    const tag = q === 0 ? (site.kind === 'ruin' ? 'cellar-deeps-mouth' : 'deeps-mouth') : last && q === far ? 'deeps-way' : pickW(rnd, [['deeps-cavern', 4], ['deeps-crystal', 2], ['deeps-fungus', 2], ['deeps-pool', 1.5], ['den', 1]] as [string, number][]);
+    const tag = q === 0 ? (site.kind === 'ruin' ? 'cellar-deeps-mouth' : site.kind === 'endless' ? 'deeps-cavern' : 'deeps-mouth') : last && q === far ? 'deeps-way' : pickW(rnd, [['deeps-cavern', 4], ['deeps-crystal', 2], ['deeps-fungus', 2], ['deeps-pool', 1.5], ['den', 1]] as [string, number][]);
     const scatter = (kind: PropKind, count: number) => {
       for (let p = 0; p < count; p++) {
         const a = rnd() * Math.PI * 2, d = rnd() * r * 0.85;

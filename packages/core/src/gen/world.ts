@@ -6,6 +6,7 @@ import { type CurseHeart, specialFeatures } from './special';
 import { type PrisonFort, prisons } from './prisons';
 import { labyrinths } from './labyrinths';
 import { arenas } from './arenas';
+import { endlessDungeons } from './endless';
 import { type Underworld, underworld } from './underworld';
 import { deepPeoples } from './deep-peoples';
 import { computeClimate } from './climate';
@@ -274,6 +275,8 @@ export function generateWorld(params: WorldParams, progress: ProgressFn = () => 
   labyrinths(settlements, bank, params.seed);
   // Arenas in the great cities, and among warlike peoples (D4; after everything else).
   arenas(settlements, bank, params.seed);
+  // The endless dungeons: one or two in a world (D5; after everything else).
+  endlessDungeons(settlements, uw?.world.nodes ?? [], bank, params.seed);
   const vents = Float32Array.from(sf.vents.flatMap((v) => [v.lon, v.lat, v.h, v.activity]));
 
   let land = 0, total = 0, maxE = -Infinity, minE = Infinity;

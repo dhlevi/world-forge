@@ -72,7 +72,7 @@ const AWAY = new Set([
 /** Kept late: an inn's and a tavern's people. */
 const LATE = new Set(['innkeeper', 'tavern keeper', 'cook', 'serving girl', 'serving man', 'potboy', 'potgirl', 'tapster', 'ostler']);
 /** Those who keep watch. */
-const WATCH = /soldier|guard|man-at-arms|woman-at-arms|sergeant|captain|turnkey|warden|bailiff|beadle/;
+const WATCH = /soldier|guard|man-at-arms|woman-at-arms|sergeant|captain|turnkey|warden|bailiff|beadle|keeper of the labyrinth/;
 /** Those of the faith. */
 const FAITH = /priest|acolyte|monk|nun|prior|shrine keeper|sexton|brother of|hermit|sister|cunning/;
 /** Those who sell and lend. */
@@ -194,7 +194,8 @@ export function dayBlocks(seed: string, key: string, day: number, p: Person, wor
     add(24, 'sleep', 'bed');
   } else if (tpl === 'guard') {
     // Watches in turn: day (06 to 14), evening (14 to 22) or night (22 to 06), by person and day.
-    const watch = (hashString(`${key}#watch`) + Math.floor(day / 3)) % 3;
+    // (A labyrinth's keepers keep a watch each, so that one of them is always at the gate.)
+    const watch = ((p.watch ?? hashString(`${key}#watch`)) + Math.floor(day / 3)) % 3;
     if (watch === 0) {
       add(5.25, 'sleep', 'bed');
       add(5.75, 'meal', 'table');

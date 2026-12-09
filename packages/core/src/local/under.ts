@@ -102,6 +102,8 @@ export interface UnderPlan {
   deepWays?: DeepWayTile[];
   /** A cavern's or a tunnel's: where one coming to it by the travel map of the deep is set down. */
   landing?: { x: number; y: number; z: number };
+  /** An endless dungeon's (D5): the depth of its first level laid (from 1). */
+  depth0?: number;
 }
 
 /** A way into the deep on the local map: its tile and level (null: the surface), and where it leads. */
@@ -150,6 +152,7 @@ const STYLE: Record<DungeonKind, Style> = {
   delve: { floor: 'floor_flags', wall: 'wall_stone', entrance: 'stairs_down', lit: true },
   // (A labyrinth is dark: those who go in carry their own light. D3.)
   labyrinth: { floor: 'floor_flags', wall: 'wall_stone', entrance: 'stairs_down' },
+  endless: { floor: 'floor_flags', wall: 'wall_stone', entrance: 'dungeon_entrance' },
 };
 /**
  * The way into the Underworld at the bottom of a great city's deeps (D1) or a great ruin's (D2): a
@@ -164,6 +167,53 @@ function deepWay(d: Dungeon, out: UnderPlan, skip: number): void {
   pl.object[k] = O('stairs_down');
   if (!pl.ground[k]) pl.ground[k] = G(ROCK.floor);
   out.deepWays = [{ x: pl.x0 + x + 1, y: pl.y0 + y + 1, z: pl.z, entrance: -2, name: 'the deep' }];
+}
+
+/**
+ * An endless dungeon (D5: dungeons/kinds.ts, `endlessLevels`): its levels from the one tagged
+ * `from:N` (the first rastered: the wanderer's depth less two) down, one level apart, the first
+ * under its way in at a depth fixed for the place (not by the levels' size, which changes from one
+ * making to the next). Each level is marked as the kind of place it was made as (for what lives in
+ * it), and the plan with the depth of its first level (`depth0`, from 1).
+ */
+function planEndless(site: DungeonSite, d: Dungeon, ent: [number, number], land: UnderLand, out: UnderPlan, title: string): UnderPlan | null {
+  const from = Math.max(0, Number(site.tags.find((t) => t.startsWith('from:'))?.slice(5) ?? 0));
+  const L0 = d.levels[0], up = L0.links.find((l) => l.dir === 'up' && l.to < 0);
+  // (The way in comes down in the middle of the room of the first level farthest from its way down.)
+  const down = L0.links.find((l) => l.dir === 'down');
+  const far = (r: { x: number; y: number; w: number; h: number }) => (down ? DMath.hypot2(r.x + r.w / 2 - down.x, r.y + r.h / 2 - down.y) : 0);
+  const first = [...L0.rooms].filter((r) => r.n && !r.tags.some((t) => t.startsWith('down:'))).sort((a, b) => far(b) - far(a))[0];
+  let anchor: [number, number] = up ? [up.x, up.y] : first ? [Math.floor(first.x + first.w / 2), Math.floor(first.y + first.h / 2)] : [Math.floor(L0.W / 2), Math.floor(L0.H / 2)];
+  // (On open floor, and never on the way down: else the open floor farthest from it.)
+  if (!up && (L0.t[anchor[1] * L0.W + anchor[0]] !== FLOOR || (down && Math.abs(anchor[0] - down.x) + Math.abs(anchor[1] - down.y) < 3))) {
+    let best = -1;
+    for (let y = 0; y < L0.H; y++) for (let x = 0; x < L0.W; x++) {
+      if (L0.t[y * L0.W + x] !== FLOOR) continue;
+      const d = down ? DMath.hypot2(x - down.x, y - down.y) : 0;
+      if (d > best) {
+        best = d;
+        anchor = [x, y];
+      }
+    }
+  }
+  const z0 = endlessTop(land, ent);
+  out.depth0 = from + 1;
+  out.levels = d.levels.slice(from).map((L, i) => {
+    const k = from + i, kind = L.natural === 'warren' ? 'warren' : L.source === 'cave' ? 'deeps' : L.source === 'mine' ? 'mine' : L.source === 'ruin' ? 'ruin' : 'crypt';
+    return { ...place(rasterDLevel(L, L.natural || L.source === 'cave' || L.source === 'mine' ? ROCK : STYLE.endless, title), anchor[0], anchor[1], ent[0], ent[1], z0 - k), kind };
+  });
+  // The way in from the surface, over the first level.
+  if (from === 0) {
+    const top = out.levels[0];
+    putWay(top, ent[0], ent[1], 'stairs_up', G(STYLE.endless.floor));
+  }
+  out.surface.push({ x: ent[0], y: ent[1], object: O('dungeon_entrance'), area: title });
+  return out;
+}
+
+/** The level of an endless dungeon's first level: below the lowest ground about its way in, fixed for the place. */
+export function endlessTop(land: UnderLand, ent: [number, number]): number {
+  return land.lowest(ent[0] - 50, ent[1] - 50, ent[0] + 50, ent[1] + 50) - 3;
 }
 
 /** The deeps and the rough cellars below a ruin are rock. */
@@ -442,6 +492,7 @@ export function planDungeon(site: DungeonSite, ent: [number, number], town: bool
   switch (site.kind) {
     case 'tower': return planTower(d, ent, land, style, title);
     case 'delve': return planDelve(d, ent, land, title);
+    case 'endless': return planEndless(site, d, ent, land, out, title);
     case 'ruin': case 'prison': case 'hold': {
       // The first level is on the ground (the ruin, the prison's yard, the stronghold's court);
       // the rest lie below, under its way down.
@@ -1171,7 +1222,7 @@ export function reachOf(kind: DungeonKind | 'cave' | 'grove' | 'pass'): number {
     case 'delve': return 900;
     case 'sewer': return 160;
     case 'cave': return 110;
-    case 'mine': case 'crypt': case 'catacomb': case 'prison': case 'hold': case 'labyrinth': return 80;
+    case 'mine': case 'crypt': case 'catacomb': case 'prison': case 'hold': case 'labyrinth': case 'endless': return 80;
     default: return 50;
   }
 }

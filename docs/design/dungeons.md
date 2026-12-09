@@ -161,6 +161,34 @@ design vision ([vision.md](vision.md)); the places below as they were before are
   - The deep-on-foot test finds the labyrinths of the default world, and the stair down to the
     keeper's hall under one of them.
 
+### The keepers of the gate (from play, 9 December 2026)
+
+The keeper is now a real townsperson, and there are three of them, who keep the gate in watches.
+
+- **Who:** the gatehouse's household is its three keepers of the labyrinth (core
+  `people/residents.ts`), each with a watch of their own: day (6 to 14), evening (14 to 22) or night
+  (22 to 6). They turn every three days, as the town watch does (`people/routine.ts`). Between
+  watches they go home to eat and sleep.
+- **Where:** a keeper's work is at the keeper's hall below the gatehouse, at the table
+  (worker/people.ts), so one of them is there at any hour. The game knows them by `keeperOf` (the
+  labyrinth's settlement and their watch).
+- **At the gate** (game/labyrinth.ts): only a keeper on watch in the hall (awake, unhurt, not
+  fighting) greets the wanderer by name and takes the fee. With none at the table, the gate cannot
+  be paid for, and walking into it says so. Coming out from the heart with no keeper there, the book
+  and the purse wait until one comes on watch. The keeper on watch locks the gate again once the
+  wanderer is out.
+- **One dead:** another of the city's people is made keeper at the dead one's watch. It is someone
+  who is about: an adult of 18 to 60, not of the watch, a stranger, a child, a beggar or one of the
+  wanderer's own people. Word goes round the town. The worker is told (the `appointed` of a people
+  request), and from then on places them at the gate for their watch, in the keeper's trade, while
+  they keep their own home. The keepers as known, and those made keepers, are kept in the save.
+- **Tests:**
+  - The dungeon test now plays the labyrinth with a keeper of the town on watch, the gate shut with
+    none on watch, and a cooper made keeper when the keeper is killed, kept in the save.
+  - A new labyrinth test, on the default world, checks the three keepers with a watch each, one of
+    them at the hall by day, by evening and by night, and a townsman made keeper keeping the watch at
+    the hall.
+
 ## D4: Arenas, as built (9 December 2026)
 
 - **Which cities** (`gen/arenas.ts`): a city of 25,000 or more keeps an arena eight times in ten.
@@ -235,4 +263,67 @@ design vision ([vision.md](vision.md)); the places below as they were before are
     - the save.
   - The deep-on-foot test checks the share of great cities with an arena, and the sand, the stands
     and the school on a plan.
+
+## D5: The endless dungeon, as built (9 December 2026)
+
+- **Where** (`gen/endless.ts`): one in a world, or two when it has sixty cities or more, each a few
+  kilometres (four to eight) out from a city chosen at random. They lie 2,500 km apart at the least,
+  and none within 30 km of a cavern of the deep. Each has a name of its own ("the Endless Deep", "the
+  Bottomless Stair", "the Stair Without End", "the Pit of X", "the Well of Ages"). Its stair is set on
+  gentle ground near that spot (`towns/manager.ts`). The default world has two: the Bottomless Stair
+  near Old Metropolis, and the Endless Deep near Golden Field.
+- **Its levels** (`dungeons/kinds.ts`, `endlessLevels`):
+  - Each level is made as one of the kinds of place below. The first is forgotten cellars; after
+    that crypts, catacombs and cellars near the top, mines throughout, then warrens and natural
+    caverns, more of them the deeper. By the thirtieth level they are mostly caverns and warrens.
+  - Each level has its own random stream, so laying more levels below leaves those above as they
+    were.
+  - Every level is joined to the next by a stair. The ways down are kept within the part that every
+    kind of level has, so that the level below can hold them.
+  - Levels are named by depth and kind ("12th level: caverns"), and keyed as the kind of place they
+    were made as.
+  - From the fifth level down, a room now and then holds a forgotten cache of gold, more of it the
+    deeper (`dungeons/key.ts`). Below the twelfth, the cache may hold a jewelled ring as well.
+- **Laid as deep as the wanderer goes** (`local/under.ts`, `planEndless`; `local/chunk.ts`,
+  `setEndless`):
+  - Only the levels about the wanderer are laid: from two above their level to five below it (at
+    first the first six).
+  - The first level sits at a depth fixed for the place, three levels under the lowest ground within
+    50 tiles of the stair. Every level after is one below the last.
+  - When the wanderer comes within three levels of the last one laid, or goes far enough up, the
+    levels laid follow them. The worker makes the chunks about the stair again, and the game keeps
+    the old ones until the new come, so the level stood on is never lost meanwhile.
+- **Made anew each visit** (game/endless.ts):
+  - **A visit:** it begins at the stair on the surface and ends on coming back up it.
+  - **Before going down:** the dungeon is made with a new seed, the changes made in it and what was
+    left on its levels are cleared, and the wanderer goes down when the new chunks have come.
+  - **What is said:** the first time, that it is said to have no bottom; on each later visit, that
+    it is made anew, and the deepest the wanderer has been.
+- **Harder and richer deeper:**
+  - **The kinds of monster** (worker/fauna.ts): on the first two levels, only the lesser monsters
+    (tier 1); to the fifth, tier 2 as well; below that, all. From the tenth level, the monsters of
+    the deep are met as well.
+  - **How many:** more groups the deeper (a level holds one more group for every fifteen levels of
+    depth, and the most to a level rises by one every ten levels), and groups one larger every twelve
+    levels.
+  - **Treasure:** more of it deeper, as said above.
+- **The deepest reached:**
+  - At each endless dungeon, the deepest level the wanderer has reached is remembered, and spoken of
+    every fifth level, and on passing the city's record.
+  - The city keeps a record of its own, the deepest any have gone and come back (9 to 22, fixed for
+    the place). Its notice board tells of it, and names the wanderer once they have gone deeper
+    (game/gossip.ts).
+  - The save keeps each dungeon's visits and deepest level, and a visit under way, which is laid
+    again as it was on loading.
+- **Versions:** generator version 14, local map version 33.
+- **Tests:**
+  - under-test checks five levels laid and all reached on foot, the levels above unchanged when more
+    are laid below, the levels one apart, a window from the twenty-first level, a new seed making
+    other levels, the kinds by depth, and the treasure deep.
+  - The endless test checks:
+    - in play: a visit begun at the stair, with the dungeon made anew first; the levels laid
+      following the wanderer to the seventh level; the record and a visit under way in the save; the
+      visit over on the surface; a second visit made anew;
+    - in the default world: the two dungeons and their stairs, the way in over the first levels, a
+      new visit made anew, and the levels laid as deep as asked.
 

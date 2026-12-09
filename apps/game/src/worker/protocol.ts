@@ -145,6 +145,8 @@ export interface PlacedPerson {
   skill?: number;
   /** A gladiator fighting to the death (D4): they do not yield. */
   toDeath?: boolean;
+  /** A keeper of a labyrinth's gate (game/labyrinth.ts): which labyrinth (its settlement), and their watch of the three. */
+  keeperOf?: { site: string; slot: number };
   trade: string;
   /** Their place in the household ("head", "wife", "apprentice"). */
   role: string;
@@ -253,6 +255,17 @@ export interface LoreDoc {
  * (null: the surface; core local/under.ts `PlacedRoom`), with the place it is part of: for the
  * game to tell, to stock with treasure, and to know a cavern of the Underworld by (game/below.ts).
  */
+/** An endless dungeon (D5: game/endless.ts): its id, name, the tile of its way in, and the level of its first level. */
+export interface EndlessSite {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  z0: number;
+  lon: number;
+  lat: number;
+}
+
 export interface PlaceRoom {
   /** The place's id, its kind ('cave', 'crypt', 'grove', 'deep'...) and its name. */
   place: string;
@@ -508,6 +521,8 @@ export interface SiteInfo {
   halls?: boolean;
   /** Its labyrinth (D3: game/labyrinth.ts), by name, if it keeps one. */
   labyrinth?: string;
+  /** The endless dungeon a few kilometres out from it (D5: game/endless.ts), by name, if there is one. */
+  endless?: string;
   /** Its arena (D4: game/arena.ts), by name, and the middle of its sand, if it keeps one. */
   arena?: { name: string; lon: number; lat: number };
   /** Its people's name ("Varskish"): who makes what is sold there. */
@@ -674,10 +689,12 @@ export type ToWorker =
   /** A settlement's plan as an image: metres per pixel, the radius drawn, and the style. */
   | { type: 'plan'; id: number; siteId: string; lon?: number; lat?: number; mpp: number; radius: number; illustrated: boolean }
   /** The residents about a tile at a time (game seconds), placed by their day plan (worker/people.ts). */
-  | { type: 'people'; id: number; x: number; y: number; time: number; rise: number; set: number; ambush?: [number, number]; z?: number | null }
+  | { type: 'people'; id: number; x: number; y: number; time: number; rise: number; set: number; ambush?: [number, number]; z?: number | null; appointed?: Record<string, { site: string; slot: number }> }
   /** The animals about a tile in the week of a time (worker/fauna.ts). */
   | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean; z?: number; lifted?: Record<string, number> }
   | { type: 'rooms'; id: number; x: number; y: number; z: number | null }
+  /** The endless dungeons (D5): where they are; and, with `set`, one made anew or laid deeper. */
+  | { type: 'endless'; id: number; set?: { site: string; visit: number; from: number; to: number; x: number; y: number } }
   | { type: 'lore'; id: number; kind: LoreKind; of: string; near?: { lon: number; lat: number } }
   /** The towns and cities of the world and the roads between them, for illness spreading (game/epidemics.ts). */
   | { type: 'towns'; id: number }
@@ -713,6 +730,7 @@ export type FromWorker =
   | { type: 'people'; id: number; people: PlacedPerson[]; radius: number }
   | { type: 'animals'; id: number; groups: AnimalGroup[]; radius: number }
   | { type: 'rooms'; id: number; rooms: PlaceRoom[] }
+  | { type: 'endless'; id: number; sites: EndlessSite[]; chunks: [number, number][] }
   | { type: 'lore'; id: number; doc: LoreDoc | null }
   | { type: 'towns'; id: number; towns: TownNode[] }
   | { type: 'markets'; id: number; markets: MarketNode[] }

@@ -84,6 +84,8 @@ export interface Settlement {
   labyrinth?: { name: string; en: string };
   /** Cities (and towns of a warlike people) with an arena on their plan (gen/arenas.ts, D4), named. */
   arena?: { name: string; en: string };
+  /** A city near which an endless dungeon opens (gen/endless.ts, D5): its name, and where its stair is. */
+  endless?: { name: string; en: string; lon: number; lat: number };
   /** Prison forts (a village of their own): the fort's setting and the realm that keeps it. */
   fort?: { setting: 'island' | 'crag' | 'marsh' | 'moor'; realm: number };
   /** An organisation's stronghold (a village of its own): the order's key and what kind of hold (lore/orders.ts). */

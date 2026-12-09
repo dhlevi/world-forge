@@ -191,7 +191,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const bands = deep ? [] : banditsIn(world, local, m.x, m.y, radius, m.time, (cx, cy) => grid?.cell(cx, cy).way, m.ambush);
       const halls = [...delveFolkIn(world, local, m.x, m.y, radius, m.time), ...(deep ? [...ruinFolkIn(world, local, m.x, m.y, radius), ...seaFolkIn(world, local, m.x, m.y, radius), ...deepWarFolkIn(world, local, m.x, m.y, m.z!, radius, m.time)] : [])];
       const streets = deep ? [] : streetFolkIn(world, local, m.x, m.y, radius, m.time);
-      post({ type: 'people', id: m.id, people: [...peopleIn(world, local, m.x, m.y, radius, m.time, m.rise, m.set, deep ? m.z! : null), ...bands, ...halls, ...streets], radius });
+      post({ type: 'people', id: m.id, people: [...peopleIn(world, local, m.x, m.y, radius, m.time, m.rise, m.set, deep ? m.z! : null, m.appointed), ...bands, ...halls, ...streets], radius });
     } else if (m.type === 'animals') {
       if (!world || !local) throw new Error('No game started.');
       const radius = bubbleAt(local, m.x, m.y);
@@ -210,6 +210,10 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'deepLanding') {
       if (!world || !local) throw new Error('No game started.');
       post({ type: 'deepLanding', id: m.id, at: deepLanding(world, local, m.place) });
+    } else if (m.type === 'endless') {
+      if (!local) throw new Error('No game started.');
+      const chunks = m.set ? local.setEndless(m.set.site, { visit: m.set.visit, from: m.set.from, to: m.set.to }, m.set.x, m.set.y) : [];
+      post({ type: 'endless', id: m.id, sites: local.endlessSites(), chunks });
     } else if (m.type === 'rooms') {
       if (!world || !local) throw new Error('No game started.');
       post({ type: 'rooms', id: m.id, rooms: roomsAbout(local, m.x, m.y, m.z) });

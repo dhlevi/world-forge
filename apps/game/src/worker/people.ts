@@ -135,7 +135,7 @@ const asSpot = (t: BuildingSpot | Spot): Spot => ({ x: t.x, y: t.y, z: t.z });
  * each with their day's plan, every block's place found on the map, and where the plan has them
  * at that time. `rise` and `set` are the day's sunrise and sunset (hours).
  */
-export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number, rise = 6, set = 18, deepZ: number | null = null): PlacedPerson[] {
+export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number, rise = 6, set = 18, deepZ: number | null = null, appointed: Record<string, { site: string; slot: number }> = {}): PlacedPerson[] {
   // What is kept is kept for one world and one local map (chunks are numbered from the game's start).
   if (forWorld !== w || forLocal !== local) {
     forgetPeople();
@@ -172,6 +172,20 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
   const marketMemo = new Map<string, Spot[]>();
   const gates = [...tilesBeside(local, x - R2, y - R2, x + R2, y + R2, GATES), ...(cityZ !== null ? tilesBeside(local, x - R2, y - R2, x + R2, y + R2, GATES, cityZ) : [])];
   const isTavern = (h: Home) => h.kind === 'inn' || h.b.f.properties.role === 'tavern';
+  // A labyrinth's keepers keep its gate at the keeper's hall below its gatehouse (from play, 9 December 2026).
+  const halls = new Map<string, Spot | null>();
+  const hallOf = (site: string): Spot | null => {
+    if (halls.has(site)) return halls.get(site)!;
+    const gate = all.find((h) => h.b.site.id === site && h.b.f.properties.role === 'labyrinth')?.b;
+    let spot: Spot | null = null;
+    if (gate) {
+      const plan = local.placesBelow(Math.floor(gate.x0 + gate.w / 2), Math.floor(gate.y0 + gate.h / 2)).find((pl) => pl.id === `${site}/labyrinth`);
+      const L = plan?.levels[0], hall = L?.rooms?.find((rm) => rm.name === "The keeper's hall");
+      if (L && hall) spot = { x: hall.x + Math.min(hall.w - 1, 5), y: hall.y + 1, z: L.z };
+    }
+    halls.set(site, spot);
+    return spot;
+  };
   const isTemple = (h: Home) => h.kind === 'temple' || h.kind === 'shrine' || h.kind === 'monks';
 
   for (const home of all) {
@@ -182,8 +196,12 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
     let bedNo = 0;
     // The tavern: one of the three nearest (a house's people do not all drink in one place).
     const taverns = nearestOf(b, isTavern, 3), temple = nearestOf(b, isTemple)[0] ?? null;
-    home.households.forEach((h, hi) => h.members.forEach((p, mi) => {
-      const id = tieOf(p)?.key ?? `${b.bid}#${hi}#${mi}`;
+    home.households.forEach((h, hi) => h.members.forEach((p0, mi) => {
+      const id = tieOf(p0)?.key ?? `${b.bid}#${hi}#${mi}`;
+      // A keeper of a labyrinth's gate: born to it (the gatehouse's), or made one by the game when one died (game/labyrinth.ts).
+      const ap = appointed[id];
+      const keeper = ap ?? (b.f.properties.role === 'labyrinth' && /keeper of the labyrinth/.test(p0.trade) ? { site: b.site.id, slot: p0.watch ?? 0 } : undefined);
+      const p = ap ? { ...p0, trade: 'keeper of the labyrinth', watch: ap.slot } : p0;
       const r = mulberry32(hashString(`${seed}#place#${id}`));
       const pickOf = <T>(xs: T[]): T | null => (xs.length ? xs[Math.floor(r() * xs.length) % xs.length] : null);
       const tavern = pickOf(taverns);
@@ -211,6 +229,10 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
       }
       let workIn: PlanBuilding | null = work === 'shop' || work === 'home' ? b : null;
       if (work === 'away' && workSpot) workIn = awayIn;
+      if (keeper) {
+        workSpot = hallOf(keeper.site);
+        workIn = null;
+      }
       /** A block's place, and the building it lies in (none: out of doors). */
       const placeOf = (pl: PlanStop['place']): [Spot | null, PlanBuilding | null] => {
         switch (pl) {
@@ -256,7 +278,7 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
         taken.add(spotKey(at));
         if (inB) placedIn.set(inB.bid, (placedIn.get(inB.bid) ?? 0) + 1);
       }
-      out.push(person(seed, id, p, h, b, work, home.kind, day, stops, asSpot(homeSpot), at, r));
+      out.push({ ...person(seed, id, p, h, b, work, home.kind, day, stops, asSpot(homeSpot), at, r), ...(keeper ? { keeperOf: keeper } : {}) });
     }));
   }
   return out;

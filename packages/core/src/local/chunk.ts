@@ -33,7 +33,7 @@ import { planDeep, planDeepEntrance, planDeepStop, planDeepBranch, branchEntry, 
 import { branchById, deepBranches } from '../gen/deep-branches';
 import { type WildCave, layWild, wildCaves, wildEdge, wildNear, wildReachM } from './deep-wild';
 import { type TunnelLine, layTunnels, lineThrough, nearestOn, stopTile, tunnelLines } from './tunnels';
-import { planCave, planDungeon, planGrove, planPass, reachOf, type UnderLand, type UnderPlan } from './under';
+import { endlessTop, planCave, planDungeon, planGrove, planPass, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
 
 /**
@@ -43,7 +43,10 @@ import { dungeonSiteOf } from '../dungeons/core';
 /** How far (km) a great city's sewer deeps reach for a cavern of the upper deep to lead down to (D1). */
 const SEWER_DEEP_KM = 300;
 
-export const LOCAL_MAP_VERSION = 32;
+/** An endless dungeon before the game has asked for it otherwise (D5): the first visit, its first five levels. */
+const ENDLESS_START = { visit: 0, from: 0, to: 4 };
+
+export const LOCAL_MAP_VERSION = 33;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;
@@ -932,6 +935,42 @@ export class LocalWorld {
     p.deepWays = p.deepWays.flatMap((w) => (w.entrance === -2 ? (to ? [{ x: w.x, y: w.y, z: w.z, node: to.id, name: to.name }] : []) : [w]));
   }
 
+  /** The endless dungeons as the game has them now (D5): each one's visit, and the levels laid (from, to; from 0). */
+  private endless = new Map<string, { visit: number; from: number; to: number }>();
+
+  /**
+   * The endless dungeons of the world (D5): each one's id, name, the tile of its way in, and the
+   * level of its first level.
+   */
+  endlessSites(): { id: string; name: string; x: number; y: number; z0: number; lon: number; lat: number }[] {
+    const out: { id: string; name: string; x: number; y: number; z0: number; lon: number; lat: number }[] = [];
+    for (const s of this.world.settlements) {
+      const e = s.endless;
+      if (!e) continue;
+      const dg = this.towns.blockAt(Math.floor(e.lon), Math.floor(e.lat)).dungeons.find((d) => d.kind === 'endless');
+      if (!dg) continue;
+      const ent = this.tileAt(dg.lon, dg.lat);
+      out.push({ id: dg.id, name: dg.en ?? dg.name, x: ent[0], y: ent[1], z0: endlessTop(this.underLand, ent), lon: dg.lon, lat: dg.lat });
+    }
+    return out;
+  }
+
+  /**
+   * An endless dungeon made anew (a new visit) or laid deeper (D5): the chunks about its way in are
+   * made again. Returns those chunks (the game drops its own copies of them).
+   */
+  setEndless(id: string, st: { visit: number; from: number; to: number }, x: number, y: number): [number, number][] {
+    this.endless.set(id, st);
+    for (const k of [...this.unders.keys()]) if (k.startsWith(`${id}~`) && !k.startsWith(`${id}~v${st.visit}~${st.from}~${st.to}`)) this.unders.delete(k);
+    const out: [number, number][] = [];
+    const r = reachOf('endless');
+    for (let cy = Math.floor((y - r) / CHUNK); cy <= Math.floor((y + r) / CHUNK); cy++) for (let cx = Math.floor((x - r) / CHUNK); cx <= Math.floor((x + r) / CHUNK); cx++) {
+      this.cache.delete(ckey(cx, cy));
+      out.push([cx, cy]);
+    }
+    return out;
+  }
+
   private underPlan(id: string, make: () => UnderPlan | null): UnderPlan | null {
     if (!this.unders.has(id)) this.unders.set(id, make());
     return this.unders.get(id)!;
@@ -976,6 +1015,14 @@ export class LocalWorld {
         if (dg.town || dg.kind === 'prison' || dg.kind === 'hold' || dg.kind === 'delve') continue;
         const ent = this.tileAt(dg.lon, dg.lat);
         if (!near(ent[0], ent[1], reachOf(dg.kind))) continue;
+        // An endless dungeon (D5): as it is made on this visit, as deep as the wanderer has gone.
+        if (dg.kind === 'endless') {
+          const st = this.endless.get(dg.id) ?? ENDLESS_START;
+          const site = { ...dg, id: `${dg.id}~v${st.visit}`, seed: (hash32(dg.seed ^ Math.imul(st.visit + 1, 0x85ebca6b)) >>> 0), tags: [...dg.tags, `${st.to + 1} levels`, `from:${st.from}`] };
+          const pl = this.underPlan(`${site.id}~${st.from}~${st.to}`, () => planDungeon(site, ent, false, this.underLand));
+          if (pl) out.push(pl);
+          continue;
+        }
         // A great ruin's deeps (D2), like a great city's: to the nearest cavern of the upper deep.
         const pl = this.underPlan(dg.id, () => {
           const p = planDungeon(dg, ent, false, this.underLand);

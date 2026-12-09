@@ -8,7 +8,7 @@ import type { RouteOptions } from '@worldforge/core/local/travel';
 import type { PlaceClimate } from '../game/calendar';
 import type { MessageDispatcher } from '../engine/messages';
 import type { WorldSettings } from '@worldforge/core/settings';
-import type { TownNode, MarketNode, RealmsInfo, AnimalGroup, DeepAtlas, DeepWayHit, LoreDoc, LoreKind, PlaceRoom, Catalogue, ChunkData, FromWorker, Gate, LocalSite, PersonName, PlacedPerson, PlanImage, RouteStep, SiteInfo, StartSite, TieFolk, TiePlaced, ToWorker, TravelArea, ViewLayer, WorldSummary } from '../worker/protocol';
+import type { TownNode, MarketNode, RealmsInfo, AnimalGroup, DeepAtlas, DeepWayHit, LoreDoc, LoreKind, PlaceRoom, EndlessSite, Catalogue, ChunkData, FromWorker, Gate, LocalSite, PersonName, PlacedPerson, PlanImage, RouteStep, SiteInfo, StartSite, TieFolk, TiePlaced, ToWorker, TravelArea, ViewLayer, WorldSummary } from '../worker/protocol';
 import type { TradeSnapshot } from '../worker/trade';
 
 /** How long a request may take before it is given up (ms): long enough for a city's illustrated plan. */
@@ -108,8 +108,8 @@ export class WorkerClient {
     this.ask((id) => ({ type: 'route', id, from: [from[0], from[1]], to: [to[0], to[1]], ...(options ? { options: { ...options } } : {}) }), (m) => (m.type === 'route' ? { steps: m.steps, partial: m.partial } : { steps: null, partial: false }));
 
   /** The residents about a tile at a time, placed by their day plan (worker/people.ts). */
-  requestPeople = (x: number, y: number, time: number, rise: number, set: number, ambush?: [number, number], z?: number | null): Promise<{ people: PlacedPerson[]; radius: number }> =>
-    this.ask((id) => ({ type: 'people', id, x, y, time, rise, set, ...(ambush ? { ambush } : {}), ...(z !== undefined ? { z } : {}) }), (m) => (m.type === 'people' ? { people: m.people, radius: m.radius } : { people: [], radius: 0 }));
+  requestPeople = (x: number, y: number, time: number, rise: number, set: number, ambush?: [number, number], z?: number | null, appointed?: Record<string, { site: string; slot: number }>): Promise<{ people: PlacedPerson[]; radius: number }> =>
+    this.ask((id) => ({ type: 'people', id, x, y, time, rise, set, ...(ambush ? { ambush } : {}), ...(z !== undefined ? { z } : {}), ...(appointed && Object.keys(appointed).length ? { appointed } : {}) }), (m) => (m.type === 'people' ? { people: m.people, radius: m.radius } : { people: [], radius: 0 }));
 
   /** The animals about a tile in the week of a time (worker/fauna.ts). */
   requestAnimals = (x: number, y: number, time: number, winter: boolean, z: number | null = null, lifted?: Record<string, number>): Promise<{ groups: AnimalGroup[]; radius: number }> =>
@@ -122,6 +122,10 @@ export class WorkerClient {
   /** The numbered places of the caves, dungeons, groves and caverns about a tile, on a level (worker/fauna.ts). */
   requestRooms = (x: number, y: number, z: number | null): Promise<PlaceRoom[]> =>
     this.ask((id) => ({ type: 'rooms', id, x, y, z }), (m) => (m.type === 'rooms' ? m.rooms : []));
+
+  /** The endless dungeons (D5), and one made anew or laid deeper (the chunks made again with it). */
+  endless = (set?: { site: string; visit: number; from: number; to: number; x: number; y: number }): Promise<{ sites: EndlessSite[]; chunks: [number, number][] }> =>
+    this.ask((id) => ({ type: 'endless', id, ...(set ? { set } : {}) }), (m) => (m.type === 'endless' ? { sites: m.sites, chunks: m.chunks } : { sites: [], chunks: [] }));
 
   /** The Underworld as the travel map of the deep shows it (worker/deep.ts). */
   deepAtlas = (): Promise<DeepAtlas | null> => this.ask((id) => ({ type: 'deepAtlas', id }), (m) => (m.type === 'deepAtlas' ? m.atlas : null));

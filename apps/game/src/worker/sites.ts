@@ -308,7 +308,7 @@ export function siteInfo(s: Settlement, feats: PlanFeature[]): SiteInfo {
   }
   return {
     id: s.id, name: s.name ?? s.id, tier: s.tier, population: s.population, lon: s.lon, lat: s.lat,
-    coreM: s.coreM ?? 0, radiusM: s.radiusM, walls: !!s.walls, quarters, places, ...(s.labyrinth ? { labyrinth: s.labyrinth.en } : {}), ...arenaOf(s, feats),
+    coreM: s.coreM ?? 0, radiusM: s.radiusM, walls: !!s.walls, quarters, places, ...(s.labyrinth ? { labyrinth: s.labyrinth.en } : {}), ...(s.endless ? { endless: s.endless.en } : {}), ...arenaOf(s, feats),
   };
 }
 
