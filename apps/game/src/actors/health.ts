@@ -118,6 +118,12 @@ const OPEN = new Set<WoundKind>(['cut', 'stab', 'bite', 'crush', 'burn', 'frostb
 /** Millilitres an hour per point of severity, by kind (times the part's own bleeding). */
 const BLEED: Record<WoundKind, number> = { cut: 20, stab: 26, bite: 20, crush: 10, fracture: 0, bruise: 0, burn: 0, frostbite: 0 };
 /** Pain per point of severity, by kind. */
+/** A wound under this share of its part's toughness is a small one: it counts for half toward ruining the part. */
+const SMALL_WOUND = 0.2;
+/** The pain of the wounds at which pain is about two thirds of the way to past bearing (points of severity, by kind). */
+const PAIN_SCALE = 50;
+/** The most the body's state (pain, a dazed mind, hurt hands and legs) takes from a check, all told. */
+const BODY_MODS_MOST = 25;
 const PAIN: Record<WoundKind, number> = { cut: 1, stab: 1.2, bite: 1.2, bruise: 0.6, fracture: 2.5, crush: 1.6, burn: 2, frostbite: 1 };
 /** Points healed an hour, by kind (before rest, food and treatment). */
 const HEAL: Record<WoundKind, number> = { cut: 0.06, stab: 0.045, bite: 0.05, bruise: 0.15, crush: 0.05, fracture: 0.015, burn: 0.035, frostbite: 0.04 };
@@ -247,7 +253,8 @@ export class Health extends Component {
 
   /** How tough the parts are against a person's: a beast's by its weight (a hare's far less, a bear's more). */
   get scale(): number {
-    return this.planId === 'humanoid' ? 1 : clamp(Math.cbrt((this.d.kg ?? 70) / 70), 0.2, 2.6);
+    // (A person's is their own; a beast's, a goblin's or a troll's on two legs as much as a wolf's, by its weight: from play, 9 December 2026.)
+    return !this.d.plan ? 1 : clamp(Math.cbrt((this.d.kg ?? 70) / 70), 0.2, 2.6);
   }
 
   /** A part of the plan, with its toughness as this body has it. */
@@ -385,7 +392,8 @@ export class Health extends Component {
       sum += p;
     }
     const will = this.actor?.get(Traits)?.get('willpower') ?? 10;
-    let pain = (1 - Math.exp(-sum / 35)) * clamp(1.25 - will / 40, 0.6, 1.2);
+    // (A small body feels a wound more than a large one: the scale is the body's.)
+    let pain = (1 - Math.exp(-sum / (PAIN_SCALE * this.scale))) * clamp(1.25 - will / 40, 0.6, 1.2);
     if (this.d.eased !== undefined && this.now < this.d.eased) pain *= 0.5;
     return clamp(pain, 0, 1);
   }
@@ -575,13 +583,16 @@ export class Health extends Component {
     const out: { why: string; value: number }[] = [];
     const c = this.capacities();
     const p = this.pain();
-    if (p >= 0.1) out.push({ why: 'pain', value: -Math.round(p * 20) });
+    if (p >= 0.1) out.push({ why: 'pain', value: -Math.round(p * 15) });
     // Dazed beyond what the pain already counts; the hands and legs as the limbs are (not the mind).
     const mind = Math.max(0.05, Math.min(1, c.consciousness * 1.25));
     if (c.consciousness < 0.8) out.push({ why: 'dazed', value: -Math.round((0.8 - c.consciousness) * 30) });
     const hands = Math.min(1, c.manipulation / mind), legs = Math.min(1, c.moving / mind);
     if ((group === 'Crafting' || group === 'Combat' || group === 'Subterfuge') && hands < 0.95) out.push({ why: 'your hands', value: -Math.round((1 - hands) * 25) });
     if ((group === 'Physical' || group === 'Combat') && legs < 0.95) out.push({ why: 'your legs', value: -Math.round((1 - legs) * 20) });
+    // (All told, no more than so much: hurt, one still fights; from play, 9 December 2026.)
+    const total = -out.reduce((t, m) => t + m.value, 0);
+    if (total > BODY_MODS_MOST) for (const m of out) m.value = Math.round((m.value * BODY_MODS_MOST) / total);
     return out;
   }
 
@@ -655,11 +666,18 @@ export class Health extends Component {
       if (this.d.cond.concussion >= 0.3 && was < 0.3) this.note('Your head rings from the blow.', true);
     }
     // Ruined: the part's wounds reach its toughness. Bruises alone never ruin a part, however many
-    // (they hurt, and a hard enough blow breaks the bone beneath instead): at most 0.6 of it.
+    // (they hurt, and a hard enough blow breaks the bone beneath instead): at most 0.6 of it. Small
+    // wounds (each under a fifth of its toughness) count for half toward ruin: a body is not undone
+    // by nicks and bites, but by blood lost and blows that go deep (from play, 9 December 2026). A
+    // limb is torn away only by a blow that is a real one (a quarter of its toughness) or if it is
+    // small (a finger, a toe); else it is useless, but there.
     const mine = this.d.wounds.filter((x) => x.part === part.id);
-    const bruised = mine.filter((x) => x.kind === 'bruise').reduce((s, x) => s + x.sev, 0);
-    const harm = mine.filter((x) => x.kind !== 'bruise').reduce((s, x) => s + x.sev, 0) + Math.min(bruised, part.hp * 0.6);
-    if (harm >= part.hp && !this.d.lost.includes(part.id)) this.ruin(part, w);
+    const person = !this.d.plan;
+    const weight = (x: HealthWound) => (person && x.sev < part.hp * SMALL_WOUND ? 0.5 : 1);
+    const bruised = mine.filter((x) => x.kind === 'bruise').reduce((s, x) => s + x.sev * weight(x), 0);
+    const harm = mine.filter((x) => x.kind !== 'bruise').reduce((s, x) => s + x.sev * weight(x), 0) + Math.min(bruised, part.hp * 0.6);
+    const tears = !person || !part.sever || part.hp <= 10 || sev >= part.hp * 0.25;
+    if (harm >= part.hp && tears && !this.d.lost.includes(part.id)) this.ruin(part, w);
     return [w];
   }
 

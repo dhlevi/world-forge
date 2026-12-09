@@ -30,7 +30,9 @@ export type Intent =
   /** To give as good as they got with fists (a brawl). */
   | 'brawl'
   /** To fend off an attack and get away. */
-  | 'defend';
+  | 'defend'
+  /** A bout in the arena (D4: game/arena.ts): with weapons, until one yields or falls. */
+  | 'bout';
 
 /** A person's fight: with the wanderer or another person, to what end, since when, and how it goes. */
 export interface FolkFight {
@@ -64,6 +66,8 @@ const HUNTS = /hunter|trapper|forester/;
 /** A person's skills at fighting, by their trade and age (0 to 100). */
 export function folkSkills(r: Resident): { weapon: number; unarmed: number; dodge: number; archery: number } {
   const t = r.p.trade.toLowerCase(), age = r.p.age;
+  // A gladiator (D4): as good as their record says.
+  if (r.p.skill !== undefined) return { weapon: r.p.skill, unarmed: Math.round(r.p.skill * 0.7), dodge: Math.round(r.p.skill * 0.75), archery: 10 };
   const young = age < 12 ? 0.25 : age < 16 ? 0.6 : age > 60 ? 0.6 : 1;
   const bandit = r.p.template === 'bandit';
   const base = bandit ? (LEADS.test(t) || /chief|leader/.test(t) ? 50 : 40) : LEADS.test(t) ? 55 : WATCH.test(t) ? 45 : HUNTS.test(t) ? 25 : HARD.test(t) ? 20 : 10;
@@ -78,12 +82,14 @@ export function folkSkills(r: Resident): { weapon: number; unarmed: number; dodg
 /** A person's courage: the share of their strength they fight on to (0.2 brave, 0.8 quick to give up). */
 export function courage(r: Resident): number {
   const t = r.p.trade.toLowerCase(), tr = r.p.traits;
-  let c = r.p.template === 'bandit' ? 0.35 : WATCH.test(t) ? 0.3 : HARD.test(t) ? 0.5 : 0.6;
+  let c = r.p.template === 'bandit' ? 0.35 : WATCH.test(t) ? 0.3 : /gladiator/.test(t) ? 0.35 : HARD.test(t) ? 0.5 : 0.6;
+  // One fighting to the death does not give up (D4).
+  if (r.fight?.intent === 'bout' && r.p.toDeath) c = 0.02;
   if (r.p.age < 14) c = 0.85;
   if (tr.includes('Brave')) c -= 0.15;
   if (tr.includes('Craven')) c += 0.2;
   if (tr.includes('Wrathful')) c -= 0.05;
-  return Math.max(0.1, Math.min(0.9, c));
+  return Math.max(r.p.toDeath ? 0.02 : 0.1, Math.min(0.9, c));
 }
 
 /** Whether a person is of the watch (or a garrison): they keep the peace and make arrests. */
@@ -167,6 +173,7 @@ export function folkTarget(r: Resident, intent: Intent, opinions: Opinions, now:
     name: callName(r, opinions), health: healthOf(r, now), fight: folkFight(r, intent), size: r.p.age < 12 ? 'small' : 'medium', asleep, unaware,
     armour: (region) => armourOn(inv, region),
     it: r.p.female ? 'she' : 'he', its: r.p.female ? 'her' : 'his',
+    ...(r.fight ? { stance: r.fight.stance } : {}),
   };
 }
 

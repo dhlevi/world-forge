@@ -311,7 +311,11 @@ export class Strife {
     for (const r of this.pop.everyone()) {
       const f = r.fight;
       if (!f || f.foe !== 'player') continue;
-      if (f.intent === 'brawl' || f.intent === 'defend') {
+      if (f.intent === 'bout') {
+        // (The arena says what comes of it: game/arena.ts.)
+        r.fight = null;
+        r.where = 'home';
+      } else if (f.intent === 'brawl' || f.intent === 'defend') {
         this.pop.release(r);
         out.push(`${cap(callName(r, this.pop.opinions))} spits, and lets you be.`);
       } else if (f.intent === 'kill' && r.p.template === 'bandit') f.intent = 'rob';
@@ -404,7 +408,7 @@ export class Strife {
       // Courage gone: the watch and the brave yield (when close), the rest flee.
       const m = morale(h);
       if (m < fight.breaks * (isWatch(r) ? 0.6 : 1)) {
-        if ((isWatch(r) || d <= 1) && r.p.template !== 'bandit') this.yieldUp(r, g);
+        if ((isWatch(r) || d <= 1 || f.intent === 'bout') && r.p.template !== 'bandit') this.yieldUp(r, g);
         else this.flee(r, g);
         return true;
       }
@@ -444,9 +448,9 @@ export class Strife {
           this.onArrest(r);
           return true;
         }
-        if (f.intent === 'brawl' || f.intent === 'defend') {
+        if (f.intent === 'brawl' || f.intent === 'defend' || f.intent === 'bout') {
           this.pop.release(r);
-          if (g.isVisible(r.x, r.y)) this.onSee(`${cap(callName(r, this.pop.opinions))} stands over you, then turns away.`, r);
+          if (g.isVisible(r.x, r.y) && f.intent !== 'bout') this.onSee(`${cap(callName(r, this.pop.opinions))} stands over you, then turns away.`, r);
           return true;
         }
       }

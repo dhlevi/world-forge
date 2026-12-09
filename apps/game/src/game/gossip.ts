@@ -12,6 +12,8 @@
  *   "a stranger").
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { moneyWords } from './quests/words';
+import { LAB_FEE, LAB_PURSE } from './labyrinth';
 import { CRIME_WORDS } from '../world/law';
 import type { SiteInfo } from '../worker/protocol';
 import type { PlaySession } from './session';
@@ -203,6 +205,13 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
     }
     if (s.realms.murrainIn(r)) add('The murrain', 'No beasts are to be brought into the town from the country while the murrain lasts. Beasts that die are to be burned, not eaten.', 'the council');
     if (s.realms.harvest(r) < 0.65) add('The price of bread', 'The council has fixed the price of the loaf while the dearth lasts. Bakers who sell over it, or short-weight, will be fined.', 'the council');
+  }
+  // The labyrinth (D3: game/labyrinth.ts): the keeper's notice, most weeks.
+  if (site.labyrinth && rnd() < 0.7) add(`${site.labyrinth.charAt(0).toUpperCase()}${site.labyrinth.slice(1)}`, `Any who would try ${site.labyrinth} may go in by the gatehouse for a fee of ${moneyWords(LAB_FEE)}. Whoever comes out again from its heart shall have the city's purse of ${moneyWords(LAB_PURSE)}, and their name in the keeper's book. The city answers for no one who goes in.`, 'the keeper of the labyrinth');
+  // The arena (D4: game/arena.ts): the games to come, cried in the week before.
+  if (site.arena) {
+    const n = s.arenas.daysToGames(site.id);
+    if (n <= 3) add(`The games at ${site.arena.name}`, `${n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`}, from one o'clock: bouts of the gladiators at ${site.arena.name}${s.arenas.gamesOn(site.id, Math.floor(g.time / 86400) + n).grand ? ', the grand games, with a beast fight and a bout to the death' : ''}. Any who would fight may ask at the school.`, 'the master of the games');
   }
   // The dead of a great sickness past (H1): hands wanted.
   if (s.epidemics.lossIn(site.id) > 0.01) add('Hands wanted', `Hands wanted, at good wages, in the yards, the fields and the shops: so many were taken by the sickness. Ask for ${names[1] ?? names[0] ?? 'the master'}.`, names[1] ?? 'a master');

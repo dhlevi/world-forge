@@ -241,7 +241,7 @@ export function gameAt(w: GeneratedWorld, local: LocalWorld, lon: number, lat: n
 /** The kind of place below the land a plan is, for what lives there (core local/under.ts kinds). */
 /** The kind of cavern each kind of branch's place counts as for its beasts (U9). */
 const BRANCH_CAVERN: Record<string, string> = { crystal: 'cavern', mushroom: 'fungal', shore: 'lake', outpost: 'ruins', den: 'cavern', maze: 'cavern', dead: 'tunnel' };
-const BELOW_OF: Record<string, Below> = { sewer: 'sewer', warren: 'sewer', crypt: 'crypt', catacomb: 'crypt', ruin: 'crypt', cave: 'cave', mine: 'cave', well: 'cave', deep: 'deep' };
+const BELOW_OF: Record<string, Below> = { sewer: 'sewer', warren: 'sewer', deeps: 'cave', crypt: 'crypt', catacomb: 'crypt', ruin: 'crypt', labyrinth: 'crypt', cave: 'cave', mine: 'cave', well: 'cave', deep: 'deep' };
 /**
  * How often each kind of monster is met below, by the kind of place: vermin most in the sewers and
  * caves, the dead in the crypts and catacombs (haunted: backlog L3), beasts in the deep.
@@ -263,6 +263,8 @@ const TILES_PER_GROUP = 1200, MOST_GROUPS = 5;
  * the warrens below them anything; in the warrens the small folk are met most.
  */
 const SEWER_TIER = [1, 2];
+/** A great cave or ruin (D2): as many levels as make one (the plan's levels below the land), and the level from which the deep's monsters are met too. */
+const GREAT_LEVELS = 5, GREAT_DEEP = 3;
 const WARREN_WEIGHT: Record<string, number> = { beast: 4, vermin: 2, undead: 0.3, giant: 0.2, cursed: 0.1 };
 
 /**
@@ -288,8 +290,14 @@ export function monstersBelow(w: GeneratedWorld, local: LocalWorld, x: number, y
       const br = /^deepb/.test(p.id) && w.raster.underworld ? branchById(w.raster.underworld, p.id) : undefined;
       if (br?.kind === 'hamlet') continue;
       const cavern = dn ? dn.kind : br ? BRANCH_CAVERN[br.kind] : /^deept/.test(p.id) ? 'tunnel' : '';
-      const warren = L.kind === 'warren', most = where === 'sewer' && !warren ? SEWER_TIER[p.levels.indexOf(L)] ?? 3 : 3;
+      // A great cave or a great ruin's deeps (D2): harder the deeper; its first level gentler, and from
+      // its fourth level down what lives in the deep as well, in bigger groups.
+      const li = p.levels.indexOf(L), great = where === 'cave' && p.levels.length >= GREAT_LEVELS, deeper = great && li >= GREAT_DEEP;
+      // A labyrinth's first two rings hold only the lesser monsters (from play, 9 December 2026: a pack of ghouls on the first ring).
+      const lab = p.kind === 'labyrinth';
+      const warren = L.kind === 'warren', most = where === 'sewer' && !warren ? SEWER_TIER[li] ?? 3 : (great && li === 0) || (lab && li <= 1) ? 2 : 3;
       const kinds = monstersOf(where).filter((sp) => (where !== 'deep' || !cavern || !sp.monster?.caverns || sp.monster.caverns.includes(cavern)) && (sp.monster?.tier ?? 3) <= most);
+      if (deeper) for (const sp of monstersOf('deep')) if ((!sp.monster?.caverns || sp.monster.caverns.includes('tunnel')) && !kinds.includes(sp)) kinds.push(sp);
       const tileOpen = (x: number, y: number) => {
         const i = x - L.x0, j = y - L.y0;
         if (i < 0 || j < 0 || i >= L.w || j >= L.h) return false;
@@ -318,7 +326,7 @@ export function monstersBelow(w: GeneratedWorld, local: LocalWorld, x: number, y
         }
         const at = open[Math.floor(r() * open.length)];
         const near = open.filter((t) => Math.abs(t.x - at.x) <= 3 && Math.abs(t.y - at.y) <= 3);
-        const count = s.group[0] + Math.floor(r() * (s.group[1] - s.group[0] + 1));
+        const count = s.group[0] + Math.floor(r() * (s.group[1] - s.group[0] + 1)) + (deeper && s.group[1] > 1 ? 1 : 0);
         const members: Spot[] = [at];
         for (let k = 0; k < count * 3 && members.length < count && near.length > 1; k++) {
           const m = near[Math.floor(r() * near.length)];

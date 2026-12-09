@@ -40,7 +40,10 @@ import { dungeonSiteOf } from '../dungeons/core';
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 29;
+/** How far (km) a great city's sewer deeps reach for a cavern of the upper deep to lead down to (D1). */
+const SEWER_DEEP_KM = 300;
+
+export const LOCAL_MAP_VERSION = 32;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;
@@ -911,6 +914,24 @@ export class LocalWorld {
     },
   };
 
+  /**
+   * A great city's sewer deeps (D1) or a great ruin's (D2): their way down (`entrance` -2) leads to
+   * the nearest cavern of the upper deep within SEWER_DEEP_KM, or is left out if there is none.
+   */
+  private deepOf(p: UnderPlan, lon: number, lat: number): void {
+    if (!p.deepWays?.some((w) => w.entrance === -2)) return;
+    let to: { id: number; name: string } | undefined, bd = SEWER_DEEP_KM;
+    for (const n of this.world.raster.underworld?.nodes ?? []) {
+      if (n.tier !== 0) continue;
+      const d = DMath.hypot2((n.lon - lon) * 111 * DMath.cos((lat * Math.PI) / 180), (n.lat - lat) * 111);
+      if (d < bd) {
+        bd = d;
+        to = { id: n.id, name: n.city?.en ?? n.en };
+      }
+    }
+    p.deepWays = p.deepWays.flatMap((w) => (w.entrance === -2 ? (to ? [{ x: w.x, y: w.y, z: w.z, node: to.id, name: to.name }] : []) : [w]));
+  }
+
   private underPlan(id: string, make: () => UnderPlan | null): UnderPlan | null {
     if (!this.unders.has(id)) this.unders.set(id, make());
     return this.unders.get(id)!;
@@ -955,7 +976,12 @@ export class LocalWorld {
         if (dg.town || dg.kind === 'prison' || dg.kind === 'hold' || dg.kind === 'delve') continue;
         const ent = this.tileAt(dg.lon, dg.lat);
         if (!near(ent[0], ent[1], reachOf(dg.kind))) continue;
-        const pl = this.underPlan(dg.id, () => planDungeon(dg, ent, false, this.underLand));
+        // A great ruin's deeps (D2), like a great city's: to the nearest cavern of the upper deep.
+        const pl = this.underPlan(dg.id, () => {
+          const p = planDungeon(dg, ent, false, this.underLand);
+          if (p) this.deepOf(p, dg.lon, dg.lat);
+          return p;
+        });
         if (pl) out.push(pl);
       }
     }
@@ -980,6 +1006,8 @@ export class LocalWorld {
         const pl = this.underPlan(did, () => {
           const p = planDungeon(site, this.wayInAt(lp, s, it.xy[0], it.xy[1]) ?? raw, true, this.underLand);
           // A delve's deep road: the way into the deep from this delve, if it has one.
+          // A great city's sewer deeps (D1): to the nearest cavern of the upper deep, if one is near enough.
+          if (p) this.deepOf(p, s.lon, s.lat);
           if (p?.deepWays) {
             const e = this.world.raster.underworld?.entrances.findIndex((x) => x.kind === 'delve' && x.sid === s.id) ?? -1;
             const to = e >= 0 ? this.world.raster.underworld!.nodes[this.world.raster.underworld!.entrances[e].node] : undefined;
@@ -1702,6 +1730,8 @@ export class LocalWorld {
             case 'paving': fillPoly(xy, mark(setG(surface === 'dirt' ? 'yard' : 'cobbles'))); break;
             case 'plaza': case 'square': fillPoly(xy, mark(setG(village && kind === 'square' ? 'lawn' : 'flagstones'))); break;
             case 'green': fillPoly(xy, mark(setG('lawn'))); break;
+            // An arena's floor (D4).
+            case 'sand': fillPoly(xy, mark(setG('sand'))); break;
             case 'graveyard': fillPoly(xy, mark(setG('grave_ground'))); break;
             case 'pier': fillPoly(xy, mark(setG('planks'))); break;
             case 'bridge': fillPoly(xy, mark(setG('bridge'))); break;
@@ -1744,6 +1774,8 @@ export class LocalWorld {
               }, 1.07);
               break;
             }
+            // An arena's stands (D4): a ring of stone.
+            case 'stands': line(xy, Number(p.w ?? 4) / 2, mark(setO('wall_stone')), 1.07); break;
             case 'hedge': gapped(xy, 'hedge', (it.i * 7.3) % GAP_EVERY); break;
             case 'picket': gapped(xy, 'fence', (it.i * 5.1) % GAP_EVERY); break;
             case 'furrow': line(xy, 0.3, setO('crops', true), 0.5); break;

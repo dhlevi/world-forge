@@ -1038,7 +1038,7 @@ export function dressFor(f: FigureSpec, where: 'asleep' | 'home' | 'out'): Figur
 export function doingWords(r: Resident): string | null {
   const st = r.stop;
   // Out of the run of their day (world/strife.ts).
-  if (r.fight) return r.fight.foe === 'player' ? ({ kill: 'Fighting you, to kill.', rob: 'Out to rob you.', arrest: 'Out to arrest you.', brawl: 'Squaring up to you.', defend: 'Fighting you off.' } as const)[r.fight.intent] : 'Brawling.';
+  if (r.fight) return r.fight.foe === 'player' ? ({ kill: 'Fighting you, to kill.', rob: 'Out to rob you.', arrest: 'Out to arrest you.', brawl: 'Squaring up to you.', defend: 'Fighting you off.', bout: 'Fighting you on the sand.' } as const)[r.fight.intent] : 'Brawling.';
   if (r.plight === 'yielded') return 'On their knees, begging for mercy.';
   if (r.plight === 'down') return 'Lying senseless.';
   if (r.plight === 'bound') return 'Bound hand and foot.';

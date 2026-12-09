@@ -77,6 +77,8 @@ import { Feats } from './feats';
 import type { Foe } from './foes';
 import { Sites } from './sites';
 import { Locks } from './locks';
+import { Labyrinths } from './labyrinth';
+import { Arenas } from './arena';
 import { Hidden } from './hidden';
 import { Residents } from './residents';
 import { Curses } from './curses';
@@ -287,6 +289,10 @@ export class PlaySession {
   readonly sites = new Sites();
   /** Locked doors and chests (game/locks.ts). */
   readonly locks = new Locks(this);
+  /** The labyrinths of the great cities: their keepers, gates and books (game/labyrinth.ts, D3). */
+  readonly labyrinths = new Labyrinths(this);
+  /** The arenas of the great cities: their gladiators, games, bets and bouts (game/arena.ts, D4). */
+  readonly arenas = new Arenas(this);
   /** Traps, secret doors and hidden caches, and searching for them (game/hidden.ts). */
   readonly hidden = new Hidden(this);
   /** Who lives in the places below now, and laying the dead to rest (game/residents.ts). */
@@ -489,7 +495,7 @@ export class PlaySession {
     game.onIce = (x, y, cm, running) => this.footing.onIce(x, y, cm, running);
     game.onChange = () => this.redraw();
     // Locked and hidden doors, and traps underfoot (game/locks.ts, game/hidden.ts).
-    game.barred = (x, y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? this.locks.bump(x, y) : null);
+    game.barred = (x, y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? this.labyrinths.bump(x, y) ?? this.locks.bump(x, y) : null);
     game.onStep = (x, y, z) => {
       this.hidden.stepped(x, y, z);
       this.train.stepped(x, y, z);
@@ -685,6 +691,7 @@ export class PlaySession {
       this.below.import(r.places.below);
       this.sites.import(r.places.sites);
       this.curses.import(r.places.curses);
+      this.labyrinths.import(r.places.labyrinths);
     }
     if (r?.deep) {
       this.deep.import(r.deep);
@@ -696,6 +703,7 @@ export class PlaySession {
       this.pests.import(r.sickness.pests);
     }
     this.vice.import(r?.vice);
+    this.arenas.import(r?.arena);
     if (r?.economy) {
       this.realms.import(r.economy.realms);
       this.markets.import(r.economy.markets);
@@ -1096,6 +1104,8 @@ export class PlaySession {
     if (asking) background(asking, 'the game');
     // The numbered places of caves, dungeons and groves about: told, and their treasure laid.
     this.below.run();
+    this.labyrinths.run();
+    this.arenas.run();
     this.hidden.run();
     this.dwellers.run();
     this.wild.run();
@@ -1645,11 +1655,12 @@ export class PlaySession {
         wild: { snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded() },
         law: this.law.export(),
         story: { quests: this.quests.export(), events: this.events.export() },
-        places: { below: this.below.export(), sites: this.sites.export(), curses: this.curses.export() },
+        places: { below: this.below.export(), sites: this.sites.export(), curses: this.curses.export(), labyrinths: this.labyrinths.export() },
         deep: { ...this.deep.export(), ...(this.state.mode === 'deep' ? { onMap: true } : {}) },
         sickness: { epidemics: this.epidemics.export(), pests: this.pests.export() },
         economy: { markets: this.markets.export(), realms: this.realms.export(), train: this.train.export(), dealings: this.dealings.export(), earning: this.earning.export() },
         vice: this.vice.export(),
+        arena: this.arenas.export(),
       },
       content: { ...this.state.content },
       ...(this.state.dead ? { dead: this.state.dead } : {}),

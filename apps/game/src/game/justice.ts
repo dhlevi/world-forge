@@ -62,7 +62,8 @@ export class Justice {
     // Their coin, as coins on the body (taken up, they are counted into the purse).
     if (inv?.d.copper) things.push({ ...makeItem('coins', { qty: inv.d.copper }), loc: { at: 'in', parent: body.uid } });
     g.ground.put(r.x, r.y, [body, ...things]);
-    const by = r.harmedBy === 'player';
+    // (A gladiator killed in a bout to the death is no murder: D4.)
+    const by = r.harmedBy === 'player' && !this.s.arenas.sanctioned(r);
     this.s.people.kill(r);
     if (text) g.say(text);
     if (by && r.p.template !== 'bandit') this.crime('murder', r);

@@ -105,9 +105,12 @@ export interface LairMap {
   cairns?: Pt[];
   /** Passes: the trail's centre line (drawn as a worn track). */
   trail?: Pt[];
-  /** Caverns: chasms (dark pits), crystal clusters, and lava in place of water. */
+  /** Caverns: chasms (dark pits), crystal clusters, and lava in place of water. In a great cave (D2), a chasm is open air down to the level below. */
   chasms?: Pt[][];
   crystals?: Pt[][];
+  /** A great cave (D2): its river through the level (centre line and width, m), and its glowing fungus. */
+  river?: { pts: Pt[]; w: number };
+  glow?: Pt[];
   lava?: boolean;
   /** Caverns: the buildings of a city of the deep (by kind: spire, compound, temple, burrow, workshop, hall, forge, pen, gate, tower, ring). */
   blds?: { kind: string; p: Pt; w: number; h: number; a: number }[];
@@ -138,8 +141,9 @@ export interface LairLink {
 /** Number of cave levels, from the site's tags ("3 levels"); 1 when not tagged. */
 export function lairLevels(site: LairSite): number {
   for (const t of site.tags) {
-    const m = /^(\d) levels$/.exec(t);
-    if (m) return Math.max(1, Math.min(4, +m[1]));
+    const m = /^(\d+) levels$/.exec(t);
+    // (A great cave goes down as far as ten levels: D2.)
+    if (m) return Math.max(1, Math.min(site.tags.includes('great') ? 10 : 4, +m[1]));
   }
   return 1;
 }

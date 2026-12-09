@@ -7,6 +7,7 @@
  * npx tsx apps/game/scripts/deepfoot-test.ts (exits non-zero on a failure).
  */
 import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
+import { townUnderground } from '@worldforge/core/dungeons/core';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { DEEP_Z } from '@worldforge/core/local/deep';
@@ -170,6 +171,66 @@ const u = w.raster.underworld!;
     }
     ok(!!found, `a drop across a tunnel, bridged, its floor three levels down: ${found}`);
   }
+}
+
+// D1 (9 December 2026): a great city's sewers go down, by the deeps below their warrens, to a way into
+// a cavern of the upper deep.
+{
+  const t0 = performance.now();
+  let found: { city: string; to: string } | null = null;
+  // (Only a city one of whose sewers has its deeps: core dungeons/core.ts, `townUnderground`.)
+  // (And of those, the nearest to a cavern of the upper deep, for its way to lead down to.)
+  const nodeKm = (x: { lon: number; lat: number }) => Math.min(...w.raster.underworld!.nodes.filter((n) => n.tier === 0).map((n) => Math.hypot((n.lon - x.lon) * 111 * Math.cos((x.lat * Math.PI) / 180), (n.lat - x.lat) * 111)));
+  const deepCity = w.settlements.filter((x) => x.tier === 'city' && !x.deep && townUnderground(x as never).some((d) => d.tags.includes('deeps'))).sort((a, b) => nodeKm(a) - nodeKm(b))[0];
+  for (const s of deepCity ? [deepCity] : []) {
+    const lw = new LocalWorld(w, s);
+    const [tx, ty] = lw.tileAt(s.lon, s.lat);
+    for (let dy = -6; dy <= 6 && !found; dy++) for (let dx = -6; dx <= 6 && !found; dx++) {
+      for (const p of lw.placesBelow(tx + dx * CHUNK, ty + dy * CHUNK)) {
+        const way = /\/sewer/.test(p.id) ? p.deepWays?.find((x) => x.node !== undefined) : undefined;
+        if (way) found = { city: s.name ?? s.id, to: way.name };
+      }
+    }
+    if (found) break;
+  }
+  ok(!!found, `under a great city, a sewer goes down to the deep (${found ? `${found.city}, to ${found.to}` : `none found under ${deepCity?.name ?? 'any city'}`}; ${Math.round(performance.now() - t0)} ms)`);
+}
+
+/** A local world kept for the checks below (one at a time: each is large). */
+let lastLW: LocalWorld | null = null;
+// D3 (9 December 2026): a few great cities keep a labyrinth, entered by the stair in its gatehouse on
+// the city's plan, down to the keeper's hall.
+{
+  const t0 = performance.now();
+  const labs = w.settlements.filter((x) => x.labyrinth);
+  ok(labs.length >= 2 && labs.length <= 6 && labs.every((x) => x.tier === 'city'), `a few cities keep a labyrinth (${labs.map((x) => `${x.labyrinth!.en} in ${x.nameEn ?? x.name}`).join('; ')})`);
+  const s = labs.sort((a, b) => a.population - b.population)[0];
+  let found = '';
+  if (s) {
+    const lw = new LocalWorld(w, s);
+    lastLW = lw;
+    const [tx, ty] = lw.tileAt(s.lon, s.lat);
+    for (let dy = -6; dy <= 6 && !found; dy++) for (let dx = -6; dx <= 6 && !found; dx++) {
+      for (const p of lw.placesBelow(tx + dx * CHUNK, ty + dy * CHUNK)) {
+        if (!/\/labyrinth$/.test(p.id)) continue;
+        const hall = p.levels[0]?.rooms?.find((r) => r.name === "The keeper's hall");
+        const up = p.levels[0] && [...p.levels[0].object].some((o) => OBJECT_TILES[o]?.name === 'stairs_up');
+        if (hall && up && p.surface.some((q) => OBJECT_TILES[q.object!]?.name === 'stairs_down')) found = `${p.levels.length} rings, the keeper's hall at level ${p.levels[0].z}`;
+      }
+    }
+  }
+  ok(!!found, `under its gatehouse, a stair down to the keeper's hall (${s?.labyrinth?.en ?? 'none'}: ${found || 'not found'}; ${Math.round(performance.now() - t0)} ms)`);
+}
+
+// D4 (9 December 2026): most great cities keep an arena: its sand, its stands, and its school on the plan.
+{
+  const great = w.settlements.filter((x) => x.tier === 'city' && x.population >= 25000 && !x.delve && x.kind !== 'tribal');
+  const ar = w.settlements.filter((x) => x.arena);
+  const share = great.filter((x) => x.arena).length / Math.max(1, great.length);
+  ok(share > 0.65 && share < 0.95, `most great cities keep an arena (${Math.round(share * 100)} in 100 of ${great.length}; ${ar.length} in all)`);
+  const s = ar[0];
+  const plan = s && lastLW ? (lastLW as unknown as { towns: { planOf(x: unknown): { properties: Record<string, unknown> }[] } }).towns.planOf(s) : [];
+  ok(plan.some((f) => f.properties.kind === 'sand') && plan.filter((f) => f.properties.kind === 'stands').length === 2 && plan.some((f) => f.properties.role === 'arena'), `${s?.arena?.en ?? 'none'}: its sand, its stands and its school on the plan`);
 }
 
 if (failures) {

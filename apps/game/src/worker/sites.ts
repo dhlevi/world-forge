@@ -145,7 +145,7 @@ export function gatesOf(s: Settlement, feats: PlanFeature[]): Gate[] {
 // ---- Places of note ------------------------------------------------------------------------------
 
 const ROLE_KIND: Record<string, PlaceKind> = {
-  inn: 'inn', tavern: 'tavern', temple: 'temple', shrine: 'temple', keep: 'keep', townhall: 'civic', hall: 'civic', library: 'civic', prison: 'civic', bathhouse: 'civic', hospital: 'civic',
+  inn: 'inn', tavern: 'tavern', temple: 'temple', shrine: 'temple', keep: 'keep', townhall: 'civic', hall: 'civic', library: 'civic', prison: 'civic', labyrinth: 'civic', arena: 'civic', bathhouse: 'civic', hospital: 'civic',
   barracks: 'civic', university: 'civic', college: 'civic', countinghouse: 'civic', guildhall: 'guild', magetower: 'guild',
   apothecary: 'shop', butcher: 'shop', bakery: 'shop', smithy: 'shop', tailor: 'shop', pawnshop: 'shop', store: 'shop', stables: 'shop', foundry: 'shop', winepress: 'shop', witch: 'shop',
 };
@@ -238,6 +238,14 @@ export function boardsOf(feats: PlanFeature[]): { lon: number; lat: number }[] {
   });
 }
 
+/** A settlement's arena (D4): its name, and the middle of its sand (where the bouts are fought). */
+function arenaOf(s: Settlement, feats: PlanFeature[]): Pick<SiteInfo, 'arena'> {
+  const sand = feats.find((f) => f.properties.kind === 'sand' && f.geometry.type === 'Polygon');
+  if (!s.arena || !sand) return {};
+  const ring = (sand.geometry as { coordinates: number[][][] }).coordinates[0].slice(0, -1);
+  return { arena: { name: s.arena.en, lon: ring.reduce((t, c) => t + c[0], 0) / ring.length, lat: ring.reduce((t, c) => t + c[1], 0) / ring.length } };
+}
+
 export function siteInfo(s: Settlement, feats: PlanFeature[]): SiteInfo {
   const quarters = feats.filter((f) => f.properties.kind === 'qlabel' && f.geometry.type === 'Point').map((f) => {
     const c = (f.geometry as { coordinates: number[] }).coordinates;
@@ -300,7 +308,7 @@ export function siteInfo(s: Settlement, feats: PlanFeature[]): SiteInfo {
   }
   return {
     id: s.id, name: s.name ?? s.id, tier: s.tier, population: s.population, lon: s.lon, lat: s.lat,
-    coreM: s.coreM ?? 0, radiusM: s.radiusM, walls: !!s.walls, quarters, places,
+    coreM: s.coreM ?? 0, radiusM: s.radiusM, walls: !!s.walls, quarters, places, ...(s.labyrinth ? { labyrinth: s.labyrinth.en } : {}), ...arenaOf(s, feats),
   };
 }
 
@@ -308,7 +316,7 @@ export function siteInfo(s: Settlement, feats: PlanFeature[]): SiteInfo {
 
 const FILL: Record<string, string> = {
   yard: '#d3cba6', field: '#dcd6a4', vineyard: '#d3d39c', plaza: '#f4ecd9', square: '#e2d5b4', green: '#cfd8a4', graveyard: '#c3c9a0',
-  mound: '#bfca93', bridge: '#d8ccb0', ruin: '#d9cfba', trodden: '#d8caa4', garden: '#bcc68a', spoil: '#c0b9a8', pier: '#b39167',
+  mound: '#bfca93', sand: '#e3d0a0', bridge: '#d8ccb0', ruin: '#d9cfba', trodden: '#d8caa4', garden: '#bcc68a', spoil: '#c0b9a8', pier: '#b39167',
   boat: '#8d6b47', logs: '#a57d52', mine: INK, wagon: '#9b7a52', tent: '#ece0c2', platform: '#b8956a', canopy: '#7f9a5c', trunk: '#7a5c40',
   horse: '#7a5c40', grave: '#a8a291', millwheel: '#8d6b47', pyramid: '#c9b58c',
 };
@@ -463,7 +471,7 @@ export function planImage(s: Settlement, towns: TownManager, o: DrawOpts, local?
 
   // Ground: paving, yards, fields, squares and the rest, then the ways.
   for (const f of by('paving')) poly(f, f.properties.surface === 'dirt' ? '#d9c9a2' : '#ddd3bb');
-  for (const k of ['yard', 'field', 'vineyard', 'plaza', 'square', 'green', 'graveyard', 'mound', 'ruin', 'trodden', 'garden', 'spoil']) {
+  for (const k of ['yard', 'field', 'vineyard', 'plaza', 'square', 'green', 'graveyard', 'mound', 'ruin', 'trodden', 'garden', 'spoil', 'sand']) {
     for (const f of by(k)) poly(f, k === 'yard' && f.properties.surface === 'garden' && !deep ? '#cfd3a2' : fill(k), OUTLINED.has(k) && !deep ? '#b9ab86' : undefined);
   }
   if (mpp < 2.5) for (const f of by('furrow')) line(f, '#c2b385', 0.4);
@@ -497,6 +505,7 @@ export function planImage(s: Settlement, towns: TownManager, o: DrawOpts, local?
       poly(f, ROLE_FILL[role] ?? (f.properties.burrow ? '#a5b47a' : USE_FILL[use] ?? (role ? '#c6b08e' : '#cdbd9c')), INK);
     }
     for (const f of by('wall')) line(f, INK, Math.max(2, Number(f.properties.w ?? 1.2) * 2));
+    for (const f of by('stands')) line(f, '#a8987c', Number(f.properties.w ?? 4));
     for (const f of by('tower')) dot(f, INK, Number(f.properties.r ?? 3));
     if (mpp < 4) for (const f of by('tree')) dot(f, '#97ad72', Number(f.properties.r ?? 2), INK);
   }

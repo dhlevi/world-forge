@@ -102,6 +102,9 @@ harder.
   `rules/beasts.ts`). A kobold is small and wary, jabs with a sharpened stick, and breaks easily
   (its group runs when the first falls). A goblin is quicker and meaner, with a notched knife, and
   holds a little longer. Both fear fire.
+- **The minotaur** (D3, 9 December 2026: dungeons.md) keeps the heart of a labyrinth and is met
+  nowhere else (the key's notes put it there; it keeps to its lair, and never wanders). It is a
+  giant of tier 3: an axe that hews and horns that gore, never breaking, and it hates fire.
 - **The warrens.** Under half of a city's deeper sewers (those with cisterns), two more levels of
   natural caverns lie below the cisterns (`dungeons/core.ts`, `townUnderground`, tag `warrens`;
   `dungeons/kinds.ts`, `warrenLevel`). They are rough rock, not masonry: chambers joined by crooked

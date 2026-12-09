@@ -38,6 +38,9 @@ export function lairMap(site: LairSite): LairMap {
 
 // ---- Caves -----------------------------------------------------------------------------------
 
+/** A great cave (D2): the chance of a chasm down to the next level from a level below the first; of a river on a level below the first; of crystal and of glowing fungus in a chamber (more the deeper). */
+const GREAT_CHASM = 0.45, GREAT_RIVER = 0.4, GREAT_CRYSTAL = 0.12, GREAT_GLOW = 0.18;
+
 /**
  * A cave of one to four levels. Each level is its own set of chambers and passages on the same
  * footprint; the ways down from one level (stairs, a shaft or a steep slope, in a chamber far
@@ -49,9 +52,13 @@ function buildCave(site: LairSite): LairMap {
   const levels: LairMap[] = [];
   const allChambers: { c: Pt; r: number }[][] = [];
   let anchors: { p: Pt; style: LinkStyle }[] = [];
+  // A great cave (D2): its chasms open on the level below, where a cavern lies under each.
+  const great = site.tags.includes('great');
+  let below: Pt[] = [];
   for (let L = 0; L < n; L++) {
     const rnd = mulberry32(site.seed + L * 7919);
-    const { map, chambers } = buildCaveLevel(site, L, anchors.map((a) => a.p), rnd);
+    const { map, chambers } = buildCaveLevel(site, L, [...anchors.map((a) => a.p), ...below], rnd, great ? L / Math.max(1, n - 1) : -1);
+    below = [];
     allChambers.push(chambers);
     for (const a of anchors) map.links.push({ p: a.p, dir: 'up', to: L - 1, style: a.style });
     if (L + 1 < n) {
@@ -76,6 +83,15 @@ function buildCave(site: LairSite): LairMap {
         map.links.push({ p: at, dir: 'down', to: L + 1, style });
       }
       anchors = next;
+      // A chasm (D2): in a chamber that is neither a way down nor the way in, open air down to a
+      // cavern on the level below.
+      if (great && L >= 1 && rnd() < GREAT_CHASM) {
+        const c = cands.slice(nDown).find((x) => x.r >= 4 && !next.some((a) => DMath.hypot2(a.p[0] - x.c[0], a.p[1] - x.c[1]) < x.r + 4));
+        if (c) {
+          map.chasms = [...(map.chasms ?? []), blob(c.c, Math.min(4.5, c.r * 0.45), rnd, 9)];
+          below.push(c.c);
+        }
+      }
     }
     map.level = L;
     levels.push(map);
@@ -94,6 +110,19 @@ function buildCave(site: LairSite): LairMap {
       r.text += ` In the floor a crack opens on a stair of natural rock that goes down and down, beyond any light: the way to ${site.deepTo}. Cold air rises from it, smelling of fungus.`;
     }
     levels[0].hook = `${levels[0].hook ?? ''} Its deepest passage is said to lead down to ${site.deepTo}.`.trim();
+  }
+  // A great cave (D2): what is told of it, and what its chambers show.
+  if (great) {
+    levels[0].hook = `${levels[0].hook ?? ''} It is one of the great caves, going down ${levels.length} levels; rivers run in its depths, and crystal and fungus give their own light.`.trim();
+    levels.forEach((m) => {
+      for (const r of m.rooms) {
+        const near = (pts: Pt[]) => pts.some((q) => DMath.hypot2(q[0] - r.p[0], q[1] - r.p[1]) < 10);
+        if (m.chasms?.length && near(m.chasms.map((c) => c[0]))) r.text += ' A chasm opens in the floor here; far below, the dark of the next level.';
+        else if (m.river && near(m.river.pts)) r.text += ' A river runs through here in the dark, cold and loud; it can be forded where it runs shallow.';
+        else if (m.crystals?.length && near(m.crystals.map((c) => c[0]))) r.text += ' Crystal grows from the walls, shining faintly.';
+        else if (m.glow?.length && near(m.glow)) r.text += ' Glowing fungus covers the floor in a soft blue-green light.';
+      }
+    });
   }
   return levels[0];
 }
@@ -193,13 +222,13 @@ function caveKey(site: LairSite, levels: LairMap[], chambers: { c: Pt; r: number
 }
 
 
-function buildCaveLevel(site: LairSite, level: number, anchors: Pt[], rnd: Rng): { map: LairMap; chambers: { c: Pt; r: number }[] } {
+function buildCaveLevel(site: LairSite, level: number, anchors: Pt[], rnd: Rng, depth = -1): { map: LairMap; chambers: { c: Pt; r: number }[] } {
   const noise = new Simplex3(mulberry32(hashString(`cave#${site.seed}#${level}`)));
   const [W, H] = lairSize(site);
   const has = (t: string) => site.tags.includes(t);
   const k = W / 78;
   // Chambers, kept apart; the ways down from the level above open into the first ones.
-  const nCh = Math.round((has('small') ? 5 : has('large') ? 12 : 8) * (level ? 0.75 + 0.3 * rnd() : 0.85 + 0.3 * rnd()));
+  const nCh = Math.round((has('small') ? 5 : has('large') ? 12 : 8) * (level ? 0.75 + 0.3 * rnd() : 0.85 + 0.3 * rnd()) * (depth >= 0 ? 1.25 : 1));
   const ch: { c: Pt; r: number }[] = anchors.map((c) => ({ c, r: (4 + 2.5 * rnd()) * Math.sqrt(k) }));
   for (let t = 0; t < 400 && ch.length < nCh; t++) {
     const r = (3.8 + 7 * DMath.pow(rnd(), 1.4)) * Math.sqrt(k);
@@ -250,6 +279,16 @@ function buildCaveLevel(site: LairSite, level: number, anchors: Pt[], rnd: Rng):
       const edgeP: Pt = [Math.max(0, Math.min(W, out[0])), Math.max(0, Math.min(H, out[1]))];
       mouths.push({ p: edgeP, dir: [Math.PI / 2, Math.PI, -Math.PI / 2, 0][side] });
     }
+  }
+  // A great cave's river (D2): on some of its levels below the first, from one side of the map to the
+  // other, cutting its own channel through the rock as it goes.
+  let river: { pts: Pt[]; w: number } | undefined;
+  if (depth > 0 && rnd() < GREAT_RIVER) {
+    const across = rnd() < 0.5;
+    const a: Pt = across ? [1, H * (0.2 + 0.6 * rnd())] : [W * (0.2 + 0.6 * rnd()), 1];
+    const b: Pt = across ? [W - 1, H * (0.2 + 0.6 * rnd())] : [W * (0.2 + 0.6 * rnd()), H - 1];
+    river = { pts: wander(a, b, rnd, 0.25, 4), w: 3 + 2 * rnd() };
+    tunnels.push({ pts: river.pts, w: river.w * 0.9 + 1.2 });
   }
   // Chambers are lumps of two or three overlapping round halls; passages swell and narrow.
   const field = new Field(W, H, null);
@@ -307,6 +346,27 @@ function buildCaveLevel(site: LairSite, level: number, anchors: Pt[], rnd: Rng):
   m.dots = m.dots.filter((d) => field.at(d.p) > 0.05 && dry(d.p));
   // The way up must not stand in a pool.
   if (m.water.length) m.water = m.water.filter((w) => !anchors.some((a) => inLoops([w], a) || w.some((q) => DMath.hypot2(q[0] - a[0], q[1] - a[1]) < 3)));
+  // A great cave (D2): its river; crystal and glowing fungus in some of its chambers, more the deeper.
+  if (river) m.river = river;
+  if (depth >= 0) {
+    m.crystals = [];
+    m.glow = [];
+    for (const c of ch) {
+      if (anchors.some((a) => DMath.hypot2(a[0] - c.c[0], a[1] - c.c[1]) < c.r + 2)) continue;
+      const roll = rnd();
+      if (roll < GREAT_CRYSTAL * (0.5 + depth)) {
+        for (let q = 0; q < 3 + Math.floor(rnd() * 4); q++) {
+          const a = rnd() * Math.PI * 2, d = c.r * (0.5 + 0.4 * rnd()), p: Pt = [c.c[0] + DMath.cos(a) * d, c.c[1] + DMath.sin(a) * d];
+          if (field.at(p) > 0.05) m.crystals.push(blob(p, 0.5 + 0.6 * rnd(), rnd, 5));
+        }
+      } else if (roll < (GREAT_CRYSTAL + GREAT_GLOW) * (0.5 + depth)) {
+        for (let q = 0; q < 10 + Math.floor(rnd() * 14); q++) {
+          const a = rnd() * Math.PI * 2, d = c.r * Math.sqrt(rnd()), p: Pt = [c.c[0] + DMath.cos(a) * d, c.c[1] + DMath.sin(a) * d];
+          if (field.at(p) > 0.05) m.glow.push(p);
+        }
+      }
+    }
+  }
   return { map: m, chambers: ch };
 }
 

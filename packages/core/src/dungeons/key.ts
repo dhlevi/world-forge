@@ -1,6 +1,6 @@
 import type { Rng } from '../gen/rng';
 import { type DRoom, type Dungeon, KIND_NAME, pick } from './core';
-import { hookTail, roomNotes, senseDetail, type SiteKind } from '../keys/flavour';
+import { hookTail, type KeyNote, roomNotes, senseDetail, type SiteKind } from '../keys/flavour';
 
 /**
  * The written key: a hook for the whole site, then a heading and a short description for every
@@ -17,6 +17,11 @@ const EPITAPHS = [
 ];
 
 const HOOKS: Record<string, string[]> = {
+  labyrinth: [
+    'The city keeps its labyrinth as a challenge: any who pay the keeper may go in, and those who come out from its heart are written in his book, and paid the city\'s purse.',
+    'Few have come out of the labyrinth from its heart in living memory; the keeper\'s book holds more names crossed out than not.',
+    'Something keeps the heart of the labyrinth, and the city feeds it when it must; those who have seen it and come out do not agree on what it is.',
+  ],
   crypt: [
     'The family that raised this crypt died out a century ago; lately its door has been found open at dawn.',
     'A ring of the old lord, needed to prove an inheritance, was buried with him below.',
@@ -109,6 +114,12 @@ const HOOKS: Record<string, string[]> = {
 
 type Entry = [name: string, text: string[]];
 const ROOMS: Record<string, Entry> = {
+  // A labyrinth (D3, dungeons/labyrinth.ts).
+  'lab-hall': ["The keeper's hall", ['A low hall at the foot of the stair, lit by two braziers. The keeper of the labyrinth sits at his table by the gate, the great book of those who came out open before him; beyond the gate the passages go off into the dark.', 'A bare stone hall at the foot of the stair, where the keeper keeps his table, his book and the key to the iron-bound gate into the maze.']],
+  'lab-dead': ['Dead end', ['The passage ends in a blank wall.', 'A dead end; tallies are scratched in the stone, many of them, by someone who stopped counting.', 'The passage stops short at a wall, scored with the marks of a blade.']],
+  'lab-passage': ['Passage', ['A stretch of passage, two paces wide, its walls of close-fitted stone.', 'The passage turns here, and turns again; the stone underfoot is worn smooth.']],
+  'lab-down': ['Stair down', ['The passage opens on a stair going down, deeper into the labyrinth.', 'At the end of a long winding passage a stair goes down into the next ring.']],
+  'lab-heart': ['The heart of the labyrinth', ['A square hall at the very middle of the maze, four great pillars at its corners, the floor strewn with old bones. A chest stands in the middle: the prize of the labyrinth.', 'The passages end at last in a high hall, ringed by pillars, its floor dark with old stains; in its middle, the chest that holds the prize.']],
   hall: ['Hall', ['Pillars hold up a vaulted ceiling. Dust lies thick, broken by recent footprints.', 'A wide hall with a cracked flagstone floor and faded paintings on the walls.', 'Banners hang in rags from the beams; the device on them has been slashed through.', 'Stone benches line the walls, worn hollow by generations of the faithful.', 'The floor is a mosaic of a ship on a black sea, half its tiles prised away.']],
   vault: ['Burial vault', ['Stone sarcophagi rest here, their lids carved with effigies. One lid lies askew.', 'The tombs of a noble line; the names have been chiselled out of every lid.', 'Niches in the walls hold urns of ashes, each sealed with wax.', "A single great tomb stands here, its effigy's face worn away by many hands.", 'The coffins here are wooden and have mostly rotted, spilling their contents.', 'Iron bands hold the lids of these sarcophagi shut. Someone wanted them to stay closed.']],
   ossuary: ['Ossuary', ['Skulls are stacked along the walls in neat rows; long bones fill the alcoves below.', 'Bones are arranged in patterns on the walls. Some patterns look newer than others.', 'Thigh bones are stacked like firewood to the roof, skulls set among them in crosses.', 'A chandelier made of bones hangs from the ceiling.', 'Bones are sorted by kind into bins along the walls, each bin labelled in a faded hand.']],
@@ -141,6 +152,17 @@ const ROOMS: Record<string, Entry> = {
   'warren-midden': ['Midden', ['A heap of refuse, bones and broken pots, crawling with flies.', 'The warren\'s rubbish heap; rats burrow in it, and something glints among the bones.']],
   'warren-pool': ['Pool cave', ['Water seeps from the rock into a black pool; little bones lie along its edge.', 'A pool of cold water fills the hollow of the floor; crude fish-traps of reed lie beside it.']],
   'warren-chief': ['Chief\'s hall', ['A bigger cave, its walls hung with stolen banners and skulls; a heap of furs serves as a throne.', 'The warren\'s heart: a smoky fire, a throne of crates, and a chest of whatever was worth the stealing.']],
+  'warren-camp': ['Camp', ['A ring of hide shelters about a smoky fire; scraps of meat hang drying on a line.', 'Tents of stolen sacking and rat-hide crowd about a fire pit, and the smell is beyond words.']],
+  'cult-ante': ['Antechamber', ['A bare room behind the secret door: hooks for robes, a basin of dark water, and a symbol daubed on the far door.', 'The air is thick with old incense. Hooded robes hang from pegs, and a ledger lists names in a cipher.']],
+  'cult-temple': ['Hidden temple', ['Pillars hold up a low vault painted with a faceless god; an altar of black stone stands between two braziers, its top stained dark.', 'A temple no priest of the city would know: a carved altar, candles of black tallow, and offerings that are not all from animals.']],
+  'cult-cell': ['Cell', ['A narrow cell with a straw pallet and a shelf of forbidden books.', 'A cell where someone has been kept, not lived: a chain on the wall and scratches by the door.']],
+  'deeps-mouth': ['Cavern', ['The worked rock of the warrens gives way to a cavern no hand made: cold, high and still.', 'A natural cavern below the warrens; the ladder\'s foot is on a slope of fallen stone.']],
+  'cellar-deeps-mouth': ['Cavern', ['The cellars end in a breach in their wall, and beyond it a cavern no hand made: the builders dug into it and walled it off again.', 'A rough stair cut by the old builders leads down from the cellars into a natural cavern, cold and still.']],
+  'deeps-cavern': ['Cavern', ['A great cavern; the lamplight does not reach its roof, and water drips somewhere far off.', 'Flowstone curtains and broken columns fill a cavern older than the city above.', 'A cavern whose floor slopes away into the dark; old bones lie among the stones.']],
+  'deeps-crystal': ['Crystal cavern', ['Crystal points as tall as a man grow from the walls, holding a faint light of their own.', 'The walls glitter: clusters of pale crystal catch the light and throw it back in colours.']],
+  'deeps-fungus': ['Fungus cavern', ['Glowing fungus covers the floor and the lower walls in a soft blue-green light.', 'Caps as broad as shields grow here, some of them glowing; spores drift in the still air.']],
+  'deeps-pool': ['Pool cavern', ['A black lake fills most of the cavern; blind white fish turn in its depths.', 'A cold pool, fed by a thread of water from the roof, ripples though there is no wind.']],
+  'deeps-way': ['The way into the deep', ['A crack in the floor opens on a stair of natural rock going down beyond any light. Warm air rises from it, smelling of fungus: the way into the Underworld.']],
   junction: ['Junction', ['Tunnels meet at a vaulted chamber where the channels join with a roar.', 'A brick junction chamber; old chalk marks point the way.', 'Three tunnels meet here; the current is strong where they join.', 'A vaulted chamber where the channels mingle in a slow, foul whirlpool.']],
   'thieves-hall': ['Thieves\' guildhall', ['Behind the false wall, a lamplit hall: a long table, a map of the city above pinned with daggers, and a chair at its head no one else sits in.', 'The guild meets here. Chalk marks on the wall tally debts and the names of marks; a bell on a cord rings if the secret door is opened.', 'A warm, dry hall that smells of pipe smoke and wine, strange after the sewer. Cards and coin lie where a game was left.']],
   'thieves-vault': ['Guild vault', ['Chests of coin and stolen plate, a strongbox of letters useful for blackmail, and a ledger in a cipher.', 'The guild\'s takings, sorted and tagged for the fences: silverware, rings, a reliquary that will be missed.', 'Locked chests and a trapped strongbox. A list of the city watch and the price of each of them is nailed to the wall.']],
@@ -242,11 +264,49 @@ const WARREN_FOLK: Record<'top' | 'low' | 'chief', string[]> = {
   low: ['A band of goblins plays at knucklebones for a stolen ring.', 'Three goblins sharpen notched knives and argue about the last raid.', 'A pair of goblins sleeps here, one eye open.', 'A band of goblins drives two kobolds before them with whips.', 'A giant centipede has made its nest in the rubbish here.', 'Four goblins crouch in ambush behind a heap of stones.'],
   chief: ['A band of goblins guards their chief, a big brute in stolen mail on a throne of crates.', 'The goblin chief and a band of his best lie about the fire, gnawing bones.'],
 };
+/** Who is in a cult's hidden temple (D1): its cultists, at their rites, watch or rest. */
+const CULT_FOLK: Record<string, string[]> = {
+  'cult-ante': ['A cultist in a hooded robe keeps watch at the secret door.', 'Two cultists argue in whispers over the ledger.'],
+  'cult-temple': ['Five cultists in hooded robes chant before the altar, their faces hidden.', 'Four cultists kneel before the altar while a fifth reads from a black book.', 'A band of cultists is at its rites; something is bound upon the altar.'],
+  'cult-cell': ['Two cultists sleep here.', 'A cultist sits reading by a single candle.'],
+};
+function cultNotes(r: DRoom, rnd: Rng): void {
+  const list = CULT_FOLK[r.tags[0]];
+  if (!list) return;
+  const notes = r.notes.filter((nt) => nt.label !== 'Creature' && nt.label !== 'Who is here');
+  if (r.tags[0] === 'cult-temple' || rnd() < 0.7) notes.unshift({ label: 'Who is here', text: pick(rnd, list) });
+  r.notes = notes;
+}
+
 function warrenNotes(r: DRoom, k: number, rnd: Rng): void {
   const tag = r.tags[0] ?? '';
   const notes = r.notes.filter((nt) => nt.label !== 'Creature' && nt.label !== 'Who is here');
-  const p = tag === 'warren-chief' ? 1 : tag === 'warren-nest' ? 0.8 : tag === 'den' ? 0.7 : 0.35;
+  const p = tag === 'warren-chief' ? 1 : tag === 'warren-nest' || tag === 'warren-camp' ? 0.8 : tag === 'den' ? 0.7 : 0.35;
   if (rnd() < p) notes.unshift({ label: 'Creature', text: pick(rnd, WARREN_FOLK[tag === 'warren-chief' ? 'chief' : k <= 2 ? 'top' : 'low']) });
+  r.notes = notes;
+}
+
+/** What a labyrinth's places hold (D3): the keeper, the lost, traps, a key, treasure, and the guardian and prize at the heart. */
+const LAB: Record<string, string[]> = {
+  keeper: ['The keeper of the labyrinth, an old man with a ring of keys at his belt, who takes the fee and opens the gate.', 'The keeper of the labyrinth, a veteran with one eye, who takes the fee, opens the gate, and writes in his book the names of those who come out.'],
+  bones: ['The bones of one who did not come out lie curled against the wall, a guttered lamp beside them.', 'Bones in rotten leather, and a scratched message on the wall: the way is not the way.', 'Two skeletons lie together, one with a dagger still in the other.'],
+  treasure: ['A purse on a dead man\'s belt holding 14 silver pieces.', 'A pouch dropped in the dark holding 30 silver pieces and a ring.', 'A leather satchel holding a potion of healing and 8 silver pieces.', 'A dagger of good steel, dropped and never found.'],
+  key: ['A heavy iron key on a dead man\'s belt: a key to the locked doors of the labyrinth.', 'A key of black iron, hung on a nail driven into the wall.'],
+  trap: ['A false flagstone gives way over a pit of spikes.', 'A trip wire across the passage sets off darts from the walls.', 'A pressure plate swings a blade out of the wall at waist height.', 'A loose stone in the roof falls when the flag beneath it is stepped on.'],
+  guardian: ['The guardian of the labyrinth: a minotaur, a bull-headed giant in rags of mail, with a great axe notched from long use.', 'The guardian of the labyrinth: a minotaur, half bull and half man, taller than a door, pacing among the bones.'],
+  prize: ['A gilded chest holding 60 gold crowns, a crown of gold set with rubies, and a sword of old make.', 'A gilded chest holding 80 gold crowns, a necklace of pearls, and a potion of healing.', 'A gilded chest holding 50 gold crowns, an amulet of silver and jet, and a dagger of elven make.'],
+};
+function labyrinthNotes(r: DRoom, k: number, rnd: Rng): void {
+  const tag = r.tags[0], what = r.tags[1];
+  const notes: KeyNote[] = [];
+  if (tag === 'lab-hall') notes.push({ label: 'Keeper', text: pick(rnd, LAB.keeper) });
+  else if (tag === 'lab-heart') notes.push({ label: 'Who is here', text: pick(rnd, LAB.guardian) }, { label: 'Treasure', text: pick(rnd, LAB.prize) });
+  else if (what === 'trap') notes.push({ label: 'Trap', text: pick(rnd, LAB.trap) });
+  else if (what === 'key') notes.push({ label: 'Treasure', text: pick(rnd, LAB.key) });
+  else if (what === 'treasure') notes.push({ label: 'Treasure', text: pick(rnd, LAB.treasure) });
+  else if (what === 'bones') notes.push({ label: 'The lost', text: pick(rnd, LAB.bones) });
+  // Deeper, the lost are more often not alone.
+  if (tag === 'lab-dead' && rnd() < 0.1 + 0.08 * k) notes.push({ label: 'Who is here', text: pick(rnd, ['The restless dead of one who never found the way out, still searching.', 'A giant spider has strung its web across the end of the passage.', 'A pack of giant rats gnaw at old bones.']) });
   r.notes = notes;
 }
 
@@ -254,7 +314,7 @@ export function writeKey(d: Dungeon, rnd: Rng): void {
   // The caves under a well take their creatures, traps and treasure from the natural caves.
   // A stronghold keys by what it is (its kind is one of its tags).
   const hold = d.site.kind === 'hold' ? (['school', 'commandery', 'retreat', 'camp'].find((t) => d.site.tags.includes(t)) ?? 'commandery') : '';
-  const kind = (d.site.kind === 'well' ? 'cave' : hold || d.site.kind) as SiteKind;
+  const kind = (d.site.kind === 'well' ? 'cave' : d.site.kind === 'labyrinth' ? 'crypt' : hold || d.site.kind) as SiteKind;
   d.title = d.site.name;
   d.hook = [pick(rnd, HOOKS[hold || d.site.kind] ?? HOOKS.crypt), hookTail(rnd)].filter(Boolean).join(' ');
   // A place with a story of its own (an abandoned village, a cursed land's heart) tells it first.
@@ -266,7 +326,11 @@ export function writeKey(d: Dungeon, rnd: Rng): void {
       const entry = k === 0 || L.entrances.length > 0 ? L.entrances.length > 0 && isNear(r, L.entrances[0]) : false;
       describe(r, kind, rnd, entry, used);
       r.notes = roomNotes(kind, rnd, { tag: r.tags[0], entry, depth: kind === 'tower' ? 0 : k, used });
-      if (L.natural) warrenNotes(r, k, rnd);
+      if (L.natural === 'warren') warrenNotes(r, k, rnd);
+      // The deeps take the caves' creatures, and the cult its own (D1).
+      else if (L.natural === 'deeps' && !entry) r.notes = roomNotes('cave', rnd, { tag: r.tags[0], entry, depth: k, used });
+      if (r.tags[0]?.startsWith('cult-')) cultNotes(r, rnd);
+      if (r.tags[0]?.startsWith('lab-')) labyrinthNotes(r, k, rnd);
     }
   });
   void KIND_NAME;

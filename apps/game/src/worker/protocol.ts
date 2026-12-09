@@ -141,6 +141,10 @@ export interface PlacedPerson {
   /** Their people (index into CULTURES) and its name ("the Varskish"). */
   culture: number;
   people: string;
+  /** A gladiator's skill at arms (D4: game/arena.ts), in place of their trade's. */
+  skill?: number;
+  /** A gladiator fighting to the death (D4): they do not yield. */
+  toDeath?: boolean;
   trade: string;
   /** Their place in the household ("head", "wife", "apprentice"). */
   role: string;
@@ -502,6 +506,10 @@ export interface SiteInfo {
   kindName?: string;
   /** Its places are halls cut in the rock (the hall view, U4): their civic halls are named as such. */
   halls?: boolean;
+  /** Its labyrinth (D3: game/labyrinth.ts), by name, if it keeps one. */
+  labyrinth?: string;
+  /** Its arena (D4: game/arena.ts), by name, and the middle of its sand, if it keeps one. */
+  arena?: { name: string; lon: number; lat: number };
   /** Its people's name ("Varskish"): who makes what is sold there. */
   culture?: string;
   /** Its people's culture (an index into CULTURES): the language its notices are written in. */

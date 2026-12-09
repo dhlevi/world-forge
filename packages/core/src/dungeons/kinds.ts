@@ -1,18 +1,20 @@
 import { mulberry32, type Rng, shuffle } from '../gen/rng';
 import {
-  CHANNEL, CELL_M, type DelveDistrict, type DLevel, delveDistricts, type DoorKind, type DRoom, type Dungeon, type DungeonSite, FLOOR, GROUND, type LinkStyle, type Rect, RUBBLE, VOID, WATER,
+  CHANNEL, CELL_M, type DelveDistrict, type DLevel, delveDistricts, type DoorKind, type DRoom, type Dungeon, type DungeonSite, FLOOR, GROUND, type LinkStyle, type PropKind, type Rect, RUBBLE, VOID, WATER,
   at, carveCircle, carveCorridor, carveRect, centre, connectAll, doorsForRooms, newLevel, open, overlaps, pick, pickW, roomOf, scatterRooms, set,
 } from './core';
 import { writeKey } from './key';
 import { prison } from './prison';
+import { labyrinth } from './labyrinth';
 import { stronghold } from './hold';
 import { DMath } from '../dmath';
 
 /** Number of levels from the tags ("3 levels"), else the kind's default. */
 export function dungeonLevels(site: DungeonSite): number {
   for (const t of site.tags) {
-    const m = /^(\d) (levels|floors)$/.exec(t);
-    if (m) return Math.max(1, Math.min(6, +m[1]));
+    const m = /^(\d+) (levels|floors)$/.exec(t);
+    // (A great ruin goes down as far as ten: D2.)
+    if (m) return Math.max(1, Math.min(site.tags.includes('great') ? 10 : 6, +m[1]));
   }
   return 1;
 }
@@ -38,12 +40,27 @@ function build(site: DungeonSite): Dungeon {
     case 'tower': levels = tower(site, rnd, n); break;
     case 'mine': levels = stack(n, rnd, (k, anchors) => mineLevel(site, rnd, k, anchors), 'shaft'); break;
     case 'catacomb': levels = stack(n, rnd, (k, anchors) => catacombLevel(site, rnd, k, anchors), 'stairs'); break;
-    case 'sewer': levels = stack(n, rnd, (k, anchors) => k === 0 ? sewerLevel(site, rnd) : k >= 2 && site.tags.includes('warrens') ? warrenLevel(site, rnd, k, anchors) : vaultLevel(site, rnd, k, anchors, 'Cistern level', Math.round(64 * Math.max(1, Math.min(3, site.scale ?? 1))), Math.round(48 * Math.max(1, Math.min(3, site.scale ?? 1)))), 'ladder'); break;
-    case 'ruin': levels = stack(n, rnd, (k, anchors) => k === 0 ? ruinLevel(site, rnd) : vaultLevel(site, rnd, k, anchors, 'Cellars', 40, 30), 'stairs'); break;
+    case 'sewer': levels = stack(n, rnd, (k, anchors) => {
+      if (k === 0) return sewerLevel(site, rnd);
+      if (k >= 4 && site.tags.includes('deeps')) return caveDeepsLevel(site, rnd, k, 4, anchors, k === n - 1);
+      if (k >= 2 && site.tags.includes('warrens')) return warrenLevel(site, rnd, k, anchors);
+      const sc = Math.max(1, Math.min(3, site.scale ?? 1));
+      const L = vaultLevel(site, rnd, k, anchors, 'Cistern level', Math.round(64 * sc), Math.round(48 * sc));
+      // A cult's hidden temple off the cisterns (D1).
+      if (k === 1 && site.tags.includes('cult')) cultTemple(L, rnd);
+      return L;
+    }, 'ladder'); break;
+    case 'ruin': levels = stack(n, rnd, (k, anchors) => {
+      if (k === 0) return ruinLevel(site, rnd);
+      // A great ruin (D2): below its cellars, the caves they were dug into.
+      if (k >= 3 && site.tags.includes('deeps')) return caveDeepsLevel(site, rnd, k, 3, anchors, k === n - 1);
+      return vaultLevel(site, rnd, k, anchors, k === 1 ? 'Cellars' : `Cellars, level ${k}`, 40, 30);
+    }, 'stairs'); break;
     case 'well': levels = stack(n, rnd, (k, anchors) => k === 0 ? wellLevel(site, rnd) : vaultLevel(site, rnd, k, anchors, 'Hidden vaults', 36, 28), 'stairs'); break;
     case 'delve': levels = delve(site, rnd); break;
     case 'prison': levels = prison(site, rnd); break;
     case 'hold': levels = stronghold(site, rnd); break;
+    case 'labyrinth': levels = labyrinth(site, rnd, n); break;
     default: levels = stack(n, rnd, (k, anchors) => cryptLevel(site, rnd, k, anchors), 'stairs'); break;
   }
   // Rooms are numbered through the whole dungeon, level by level.
@@ -362,7 +379,7 @@ function warrenLevel(site: DungeonSite, rnd: Rng, k: number, anchors: [number, n
   const sc = Math.max(1, Math.min(3, site.scale ?? 1));
   const W = Math.round(64 * sc), H = Math.round(48 * sc);
   const L = newLevel(k === 2 ? 'The warrens' : `The warrens, level ${k - 1}`, W, H);
-  L.natural = true;
+  L.natural = 'warren';
   const start: [number, number] = anchors[0] ?? [Math.floor(W / 2), Math.floor(H / 2)];
   const n = Math.round((7 + Math.floor(rnd() * 3)) * Math.min(2, sc));
   const centres: [number, number][] = [start];
@@ -384,9 +401,18 @@ function warrenLevel(site: DungeonSite, rnd: Rng, k: number, anchors: [number, n
     carveCircle(L, x + 0.5 + (rnd() - 0.5) * 3, y + 0.5 + (rnd() - 0.5) * 3, r * 0.75);
     const box = { x: Math.max(0, Math.floor(x - r)), y: Math.max(0, Math.floor(y - r)), w: Math.ceil(2 * r), h: Math.ceil(2 * r) };
     // The farthest chamber of the lowest level is the chief's.
-    const tag = q === 0 ? 'warren-way' : q === centres.length - 1 && k >= dungeonLevels(site) - 1 ? 'warren-chief' : pickW(rnd, [['den', 4], ['warren-nest', 2], ['warren-midden', 1.5], ['warren-pool', 0.8]] as [string, number][]);
+    // The warrens' lowest level (the fourth of the sewer) keeps the chief's hall.
+    const tag = q === 0 ? 'warren-way' : q === centres.length - 1 && k === 3 ? 'warren-chief' : pickW(rnd, [['den', 4], ['warren-nest', 2], ['warren-camp', 1.5], ['warren-midden', 1.5], ['warren-pool', 0.8]] as [string, number][]);
     if (tag === 'warren-pool') carveCircle(L, x + 0.5, y + 0.5, Math.max(1, r - 1.2), WATER);
-    else for (let p = 0; p < 3; p++) L.props.push({ kind: 'rubble', x: box.x + rnd() * box.w, y: box.y + rnd() * box.h });
+    else if (tag === 'warren-camp' || tag === 'warren-chief') {
+      // A camp (D1): a fire, and hides stretched over poles about it; the chief's hall has a seat of crates.
+      L.props.push({ kind: 'fire', x: x + 0.5, y: y + 0.5 });
+      for (let p = 0; p < (tag === 'warren-chief' ? 1 : 2 + Math.floor(rnd() * 2)); p++) {
+        const a = rnd() * Math.PI * 2, d = Math.max(1.4, r * 0.6);
+        L.props.push({ kind: 'tent', x: x + 0.5 + DMath.cos(a) * d, y: y + 0.5 + DMath.sin(a) * d });
+      }
+      if (tag === 'warren-chief') L.props.push({ kind: 'throne', x: x + 0.5 + r * 0.5, y: y + 0.5 }, { kind: 'chest', x: x + 0.5 + r * 0.5, y: y + 1.5 });
+    } else for (let p = 0; p < 3; p++) L.props.push({ kind: 'rubble', x: box.x + rnd() * box.w, y: box.y + rnd() * box.h });
     const room = roomOf(box, 1, [tag]);
     room.lx = x + 0.5;
     room.ly = y + 0.5;
@@ -394,6 +420,120 @@ function warrenLevel(site: DungeonSite, rnd: Rng, k: number, anchors: [number, n
   });
   for (const [x, y] of anchors) for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) if (at(L, i, j) !== FLOOR) set(L, i, j, FLOOR);
   return L;
+}
+
+/**
+ * The deeps under a great city's warrens (D1, 9 December 2026; docs/design/dungeons.md): natural
+ * caverns larger than the warrens', wide and joined by winding passages, lit here and there by
+ * glowing fungus and crystal, with pools; what lives here is what lives in the caves, and harder. On
+ * the last level, the cavern farthest from the way down opens on a way into the Underworld. The same
+ * caves lie under a great ruin's cellars (D2). `first` is the level the deeps begin at.
+ */
+function caveDeepsLevel(site: DungeonSite, rnd: Rng, k: number, first: number, anchors: [number, number][], last: boolean): DLevel {
+  // As big as the warrens above (the ways down from them land within it).
+  const sc = Math.max(1, Math.min(3, site.scale ?? 1));
+  const W = Math.round(64 * sc), H = Math.round(48 * sc);
+  const L = newLevel(k === first ? 'The deeps' : `The deeps, level ${k - first + 1}`, W, H);
+  L.natural = 'deeps';
+  const start: [number, number] = anchors[0] ?? [Math.floor(W / 2), Math.floor(H / 2)];
+  const n = Math.round((5 + Math.floor(rnd() * 3)) * Math.min(2, sc));
+  const centres: [number, number][] = [start];
+  for (let t = 0; t < n * 20 && centres.length < n + 1; t++) {
+    const c: [number, number] = [6 + Math.floor(rnd() * (W - 12)), 6 + Math.floor(rnd() * (H - 12))];
+    if (centres.every(([x, y]) => DMath.hypot2(x - c[0], y - c[1]) > 13)) centres.push(c);
+  }
+  const joined = [centres[0]];
+  for (const c of centres.slice(1)) {
+    const near = joined.reduce((a, b) => (DMath.hypot2(b[0] - c[0], b[1] - c[1]) < DMath.hypot2(a[0] - c[0], a[1] - c[1]) ? b : a));
+    for (const [x, y] of wanderPath(near, c, rnd)) carveCircle(L, x + 0.5, y + 0.5, 1.4);
+    if (joined.length > 2 && rnd() < 0.35) for (const [x, y] of wanderPath(joined[Math.floor(rnd() * joined.length)], c, rnd)) carveCircle(L, x + 0.5, y + 0.5, 0.9);
+    joined.push(c);
+  }
+  // The way on down: the cavern farthest from the way in.
+  const far = centres.reduce((a, b, i) => (DMath.hypot2(b[0] - start[0], b[1] - start[1]) > DMath.hypot2(centres[a][0] - start[0], centres[a][1] - start[1]) ? i : a), 0);
+  centres.forEach(([x, y], q) => {
+    const r = q === 0 ? 3 : 3 + rnd() * 3;
+    for (let b = 0; b < 3; b++) carveCircle(L, x + 0.5 + (rnd() - 0.5) * r, y + 0.5 + (rnd() - 0.5) * r, r * (0.6 + rnd() * 0.4));
+    const box = { x: Math.max(0, Math.floor(x - r)), y: Math.max(0, Math.floor(y - r)), w: Math.ceil(2 * r), h: Math.ceil(2 * r) };
+    const tag = q === 0 ? (site.kind === 'ruin' ? 'cellar-deeps-mouth' : 'deeps-mouth') : last && q === far ? 'deeps-way' : pickW(rnd, [['deeps-cavern', 4], ['deeps-crystal', 2], ['deeps-fungus', 2], ['deeps-pool', 1.5], ['den', 1]] as [string, number][]);
+    const scatter = (kind: PropKind, count: number) => {
+      for (let p = 0; p < count; p++) {
+        const a = rnd() * Math.PI * 2, d = rnd() * r * 0.85;
+        const px = x + 0.5 + DMath.cos(a) * d, py = y + 0.5 + DMath.sin(a) * d;
+        if (at(L, Math.floor(px), Math.floor(py)) === FLOOR) L.props.push({ kind, x: px, y: py });
+      }
+    };
+    if (tag === 'deeps-pool') carveCircle(L, x + 0.5, y + 0.5, Math.max(1.2, r - 1.5), WATER);
+    else if (tag === 'deeps-crystal') scatter('crystal', 4 + Math.floor(rnd() * 4));
+    else if (tag === 'deeps-fungus') scatter('glowcap', 8 + Math.floor(rnd() * 8));
+    else if (tag !== 'deeps-way') {
+      scatter('rubble', 2);
+      // Here and there a little light in the dark.
+      if (rnd() < 0.5) scatter(rnd() < 0.5 ? 'glowcap' : 'crystal', 2);
+    }
+    const room = roomOf(box, 1, [tag]);
+    room.lx = x + 0.5;
+    room.ly = y + 0.5;
+    L.rooms.push(room);
+  });
+  for (const [x, y] of anchors) for (let j = y - 1; j <= y + 1; j++) for (let i = x - 1; i <= x + 1; i++) if (at(L, i, j) !== FLOOR) set(L, i, j, FLOOR);
+  return L;
+}
+
+/**
+ * A cult's hidden temple off a sewer's cisterns (D1): an antechamber reached by a passage from one
+ * of the cistern rooms, ending at a secret door; beyond it the temple, its altar between pillars and
+ * braziers, and two cells for the cultists, one of them kept locked. Placed where there is solid
+ * ground enough beside a room; none if there is not.
+ */
+function cultTemple(L: DLevel, rnd: Rng): void {
+  type Part = { w: number; h: number; key: string };
+  const parts: Part[] = [{ w: 5, h: 5, key: 'cult-ante' }, { w: 9, h: 7, key: 'cult-temple' }, { w: 4, h: 5, key: 'cult-cell' }, { w: 4, h: 5, key: 'cult-cell' }];
+  const H = 7, span = parts.reduce((a, r) => a + r.w, 0) + parts.length - 1;
+  const rooms = L.rooms.filter((r) => r.n);
+  for (let t = 0; t < 400 && rooms.length; t++) {
+    const from = pick(rnd, rooms);
+    const east = rnd() < 0.5;
+    const x0 = east ? from.x + from.w + 4 : from.x - 4 - span, y0 = from.y + Math.floor(from.h / 2) - Math.floor(H / 2);
+    if (x0 < 2 || y0 < 2 || x0 + span > L.W - 2 || y0 + H > L.H - 2) continue;
+    let clear = true;
+    for (let j = y0 - 1; j <= y0 + H && clear; j++) for (let i = x0 - 1; i <= x0 + span && clear; i++) if (at(L, i, j) !== VOID) clear = false;
+    if (!clear) continue;
+    const order = east ? parts : [...parts].reverse();
+    const rects: Rect[] = [];
+    let x = x0;
+    for (const p of order) {
+      rects.push({ x, y: y0 + Math.floor((H - p.h) / 2), w: p.w, h: p.h });
+      x += p.w + 1;
+    }
+    const rectOf = (k: number) => (east ? rects[k] : rects[rects.length - 1 - k]);
+    for (const r of rects) carveRect(L, r.x, r.y, r.w, r.h);
+    const midY = y0 + Math.floor(H / 2);
+    for (let k = 0; k + 1 < parts.length; k++) {
+      const a = rectOf(k), b = rectOf(k + 1);
+      const wx = east ? a.x + a.w : b.x + b.w;
+      set(L, wx, midY, FLOOR);
+      L.doors.push({ x: wx + (east ? 1 : 0), y: midY, vertical: true, kind: k === parts.length - 2 ? 'locked' : 'door' });
+    }
+    // The passage from the cistern room to the antechamber, ending at a secret door.
+    const ante = rectOf(0);
+    const doorX = east ? ante.x : ante.x + ante.w;
+    const fx = east ? from.x + from.w : from.x - 1;
+    carveCorridor(L, fx, midY, east ? doorX - 1 : doorX, midY, true);
+    L.doors.push({ x: doorX, y: midY, vertical: true, kind: 'secret' });
+    parts.forEach((p, k) => {
+      const r = rectOf(k);
+      if (p.key === 'cult-temple') {
+        const cx = r.x + r.w / 2, cy = r.y + r.h / 2, far = east ? r.x + r.w - 1.5 : r.x + 1.5;
+        L.props.push({ kind: 'altar', x: far, y: cy });
+        for (const dy of [-2, 2]) for (const dx of [-2, 1]) L.props.push({ kind: 'pillar', x: cx + dx, y: cy + dy });
+        L.props.push({ kind: 'brazier', x: far, y: cy - 2 }, { kind: 'brazier', x: far, y: cy + 2 }, { kind: 'skull', x: far + (east ? -1 : 1), y: cy });
+      } else if (p.key === 'cult-cell') furnish(L, r, 'bedchamber', rnd, () => true);
+      else L.props.push({ kind: 'urn', x: r.x + 1, y: r.y + 1 }, { kind: 'urn', x: r.x + r.w - 1, y: r.y + 1 });
+      L.rooms.push(roomOf(r, 1, [p.key]));
+    });
+    return;
+  }
 }
 
 /** A wandering 4-connected path of cells from a to b (one axis step at a time, with the odd sideways jog). */

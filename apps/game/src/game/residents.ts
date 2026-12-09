@@ -63,6 +63,8 @@ const PEOPLE_MOVE: Record<string, { chance: number; who: string[] }> = {
   retreat: { chance: 30, who: ['cultists', 'bandits'] },
   crypt: { chance: 10, who: ['cultists'] },
   catacomb: { chance: 10, who: ['cultists', 'smugglers'] },
+  // (D1: the cult's temple and the sewers' dry rooms are taken by people again once cleared.)
+  sewer: { chance: 8, who: ['smugglers', 'bandits', 'cultists'] },
 };
 /** Vermin, for a crypt laid to rest. */
 const VERMIN = ['giant_rat', 'giant_centipede'];

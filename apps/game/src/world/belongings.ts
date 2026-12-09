@@ -98,6 +98,7 @@ export function belongingsOf(p: PlacedPerson, seed: string): Inventory {
     const key = makeItem('key', { make, name: `key to ${p.homeName ?? `the home of ${p.household.replace(/^the household of /, '')}`}` });
     if (inv.put(key, { at: 'in', parent: pouch.uid })) inv.stow(key);
     if (p.template === 'bandit') banditArms(inv, p, r, make);
+    else if (/gladiator/.test(t)) gladiatorArms(inv, t, make);
     else if (LEADS.test(t)) inv.put(makeItem('sword', { quality: q, make }), { at: 'belt' });
     else if (ARMED.test(t)) inv.put(makeItem('spear', { quality: q, make }), { at: 'hand', hand: 'both' });
     // The tools of the trade.
@@ -119,6 +120,34 @@ export function belongingsOf(p: PlacedPerson, seed: string): Inventory {
   // One of the small folk (halflings, deep gnomes): all of it made to their size.
   if (smallFolk(templateFolk(CULTURES[p.culture]?.id ?? ''))) for (const it of inv.d.items) makeSmall(it);
   return inv;
+}
+
+/**
+ * A gladiator's arms (D4: game/arena.ts), by their style in their trade ("gladiator (spear)"): a
+ * sword and a round shield, a spear, an axe, sword and dagger, or a spear and a net; a helm, greaves
+ * or bracers, and a jerkin or a padded coat.
+ */
+function gladiatorArms(inv: Inventory, t: string, make: string | undefined): void {
+  const wear = (id: string) => {
+    if (ITEM.has(id)) inv.put(makeItem(id, { quality: 'common', make }), { at: 'worn' });
+  };
+  const style = /\((.*)\)/.exec(t)?.[1] ?? 'sword';
+  if (style === 'sword') {
+    inv.put(makeItem('sword', { make }), { at: 'hand', hand: 'right' });
+    inv.put(makeItem('round_shield', { make }), { at: 'hand', hand: 'left' });
+    wear('helm');
+    wear('greaves');
+  } else if (style === 'blades') {
+    inv.put(makeItem('sword', { make }), { at: 'hand', hand: 'right' });
+    inv.put(makeItem('dagger', { make }), { at: 'hand', hand: 'left' });
+    wear('bracers');
+    wear('leather_jerkin');
+  } else {
+    inv.put(makeItem(style === 'axe' ? 'axe' : 'spear', { make }), { at: 'hand', hand: 'both' });
+    if (style === 'net' && ITEM.has('net')) inv.stow(makeItem('net', { make }));
+    wear(style === 'axe' ? 'padded_coat' : 'leather_jerkin');
+    wear(style === 'spear' ? 'coif' : 'bracers');
+  }
 }
 
 /**

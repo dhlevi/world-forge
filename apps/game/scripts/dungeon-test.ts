@@ -317,5 +317,54 @@ console.log('\nthe heart of a curse');
   ok(!!s.sites.places.get('heart1')?.cleansed && s.talking.placeNews().some((t) => /curse on the Burnt Hall is lifted/.test(t)), `lifted, and talked of: ${s.talking.placeNews().join(' / ')}`);
 }
 
+console.log('\na labyrinth (D3)');
+{
+  // The keeper's hall (the crypt's hall), its gate in the wall north of it, and the heart beyond.
+  const GATE = { x: X, y: R.y0 };
+  const hall: PlaceRoom = { ...ROOM, place: 'c1/labyrinth', kind: 'labyrinth', title: 'the Labyrinth of Test', name: "The keeper's hall", notes: [{ label: 'Keeper', text: 'The keeper of the labyrinth.' }] };
+  const heart: PlaceRoom = { ...ROOM, place: 'c1/labyrinth', kind: 'labyrinth', title: 'the Labyrinth of Test', n: 2, x: X - 1, y: R.y0 - 2, w: 3, h: 1, name: 'The heart of the labyrinth', notes: [] };
+  const s = session([hall, heart]);
+  s.map.setObjectAt(GATE.x, GATE.y, Z, objectId('door_locked')!);
+  await settle(s);
+  const said = listen(s);
+  const money = () => s.player!.need(Inventory).money();
+  const step = (x: number, y: number) => {
+    s.game.px = x;
+    s.game.py = y;
+    s.labyrinths.run();
+  };
+  step(X, Y);
+  ok(said.some((t) => /The keeper of the Labyrinth of Test looks up from his book\. "The fee is .*the city pays you its purse/.test(t)), `the keeper tells the fee, the purse and his book: ${said.at(-1)}`);
+  step(X, GATE.y + 1);
+  ok(/The gate is locked\. "The fee is/.test(s.labyrinths.bump(GATE.x, GATE.y) ?? ''), 'the gate is locked, and the keeper asks the fee');
+  give(s, 'key', { opens: 'c1/labyrinth', name: 'key from the Labyrinth of Test' });
+  const acts = ids(s, GATE.x, GATE.y);
+  ok(acts.includes('lab-pay') && !acts.includes('unlock'), `a key found in the maze does not open the gate; the fee does (${acts.join(', ')})`);
+  give(s, 'coins', { qty: 100 });
+  const before = money();
+  await s.field.act('lab-pay', GATE.x, GATE.y);
+  ok(obj(s, GATE.x, GATE.y) === 'door_open' && before - money() === 30, `paid (${before - money()} copper), the keeper opens the gate`);
+  step(X, GATE.y - 1);
+  step(X, GATE.y - 2);
+  ok(said.some((t) => /You stand at the heart of the Labyrinth of Test/.test(t)), 'the heart reached');
+  s.game.time += 2 * 3600;
+  const mid = money();
+  step(X, Y);
+  ok(money() - mid === 500 && s.labyrinths.record.length === 1 && s.labyrinths.record[0].paid && s.labyrinths.record[0].hours === 2, `come back out from the heart: written in the book and paid the purse (${money() - mid}): ${said.at(-1)}`);
+  ok(obj(s, GATE.x, GATE.y) === 'door_locked', 'and the keeper locks the gate behind');
+  // Kept in the save.
+  const t = new (s.labyrinths.constructor as new (x: PlaySession) => typeof s.labyrinths)(s);
+  t.import(JSON.parse(JSON.stringify(s.labyrinths.export())));
+  ok(t.record.length === 1 && t.record[0].place === 'c1/labyrinth', 'the record is kept in the save');
+  // In again without the keeper's leave (the gate picked): no name in the book, no purse.
+  s.map.setObjectAt(GATE.x, GATE.y, Z, objectId('door_open')!);
+  step(X, GATE.y - 1);
+  ok(said.some((t2) => /without the keeper's leave/.test(t2)), 'in without paying: told the book is not for them');
+  step(X, GATE.y - 2);
+  const mid2 = money();
+  step(X, Y);
+  ok(money() === mid2 && s.labyrinths.record.length === 2 && !s.labyrinths.record[1].paid && /does not pick up his pen/.test(said.at(-1) ?? ''), `out from the heart unpaid: no purse, not in the book (${said.at(-1)})`);
+}
+
 console.log(failures ? `\n${failures} failed` : '\nall dungeon tests passed');
 process.exit(failures ? 1 : 0);

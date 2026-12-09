@@ -997,7 +997,7 @@ export class Fauna {
   /**
    * A beast in a fight with the wanderer: it breaks off when its courage runs out (or, driving off,
    * once it has made its point), closes in, and strikes when beside them, at most twice for each of
-   * the wanderer's actions.
+   * the wanderer's actions (once, for the lesser monsters and small beasts).
    */
   private fightAct(a: Animal, g: FaunaView, who: Presence): boolean {
     const f = a.fight!, body = this.healthOf(a, g.time), fight = fightOf(a.s);
@@ -1019,8 +1019,10 @@ export class Fauna {
       }
       a.state = 'attack';
       if (d <= 1 && a.alt === 0) {
+        // (The lesser monsters, and small beasts, strike once for each of the wanderer's actions, the
+        // rest at most twice: from play, 9 December 2026, when a pair of kobolds outfought a spearman.)
         const used = this.blows.get(a) ?? 0;
-        if (used >= 2) {
+        if (used >= ((a.s.monster?.tier ?? 3) <= 2 || a.s.size === 'small' || a.s.size === 'tiny' ? 1 : 2)) {
           a.nextAt = g.time + 0.5;
           break;
         }

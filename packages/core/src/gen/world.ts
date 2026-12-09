@@ -4,6 +4,8 @@ import { Simplex3 } from './noise';
 import { buildTectonics, drainInlandSeas } from './tectonics';
 import { type CurseHeart, specialFeatures } from './special';
 import { type PrisonFort, prisons } from './prisons';
+import { labyrinths } from './labyrinths';
+import { arenas } from './arenas';
 import { type Underworld, underworld } from './underworld';
 import { deepPeoples } from './deep-peoples';
 import { computeClimate } from './climate';
@@ -268,6 +270,10 @@ export function generateWorld(params: WorldParams, progress: ProgressFn = () => 
   }
   // Prisons: keeps in the great cities, and forts far from the towns (after everything else).
   const forts = prisons({ W, H, height, lakeDepth, biome, culture, newWorld }, politics, settlements, bank, params.seed);
+  // Labyrinths in a few great cities (D3; after everything else).
+  labyrinths(settlements, bank, params.seed);
+  // Arenas in the great cities, and among warlike peoples (D4; after everything else).
+  arenas(settlements, bank, params.seed);
   const vents = Float32Array.from(sf.vents.flatMap((v) => [v.lon, v.lat, v.h, v.activity]));
 
   let land = 0, total = 0, maxE = -Infinity, minE = Infinity;

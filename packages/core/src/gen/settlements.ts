@@ -80,6 +80,10 @@ export interface Settlement {
   tower?: { name: string; en: string; college: boolean };
   /** Cities with a prison keep on their plan (gen/prisons.ts), named. */
   prison?: { name: string; en: string };
+  /** Cities with a labyrinth on their plan (gen/labyrinths.ts, D3), named. */
+  labyrinth?: { name: string; en: string };
+  /** Cities (and towns of a warlike people) with an arena on their plan (gen/arenas.ts, D4), named. */
+  arena?: { name: string; en: string };
   /** Prison forts (a village of their own): the fort's setting and the realm that keeps it. */
   fort?: { setting: 'island' | 'crag' | 'marsh' | 'moor'; realm: number };
   /** An organisation's stronghold (a village of its own): the order's key and what kind of hold (lore/orders.ts). */

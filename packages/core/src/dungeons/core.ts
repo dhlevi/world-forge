@@ -9,10 +9,10 @@ import { DMath } from '../dmath';
  * caves found under some village wells)
  * has its own generator (kinds.ts) on this shared core.
  */
-export type DungeonKind = 'mine' | 'tower' | 'crypt' | 'ruin' | 'catacomb' | 'sewer' | 'well' | 'delve' | 'prison' | 'hold';
-export const DUNGEON_KINDS: DungeonKind[] = ['mine', 'tower', 'crypt', 'ruin', 'catacomb', 'sewer', 'well', 'delve', 'prison', 'hold'];
+export type DungeonKind = 'mine' | 'tower' | 'crypt' | 'ruin' | 'catacomb' | 'sewer' | 'well' | 'delve' | 'prison' | 'hold' | 'labyrinth';
+export const DUNGEON_KINDS: DungeonKind[] = ['mine', 'tower', 'crypt', 'ruin', 'catacomb', 'sewer', 'well', 'delve', 'prison', 'hold', 'labyrinth'];
 export const KIND_NAME: Record<DungeonKind, string> = {
-  mine: 'Mine', tower: 'Tower', crypt: 'Crypt', ruin: 'Ruin', catacomb: 'Catacombs', sewer: 'Sewers', well: 'Below the well', delve: 'Delve', prison: 'Prison', hold: 'Stronghold',
+  mine: 'Mine', tower: 'Tower', crypt: 'Crypt', ruin: 'Ruin', catacomb: 'Catacombs', sewer: 'Sewers', well: 'Below the well', delve: 'Delve', prison: 'Prison', hold: 'Stronghold', labyrinth: 'Labyrinth',
 };
 
 export interface DungeonSite {
@@ -103,7 +103,9 @@ export interface DDoor {
 
 export type PropKind =
   | 'sarcophagus' | 'pillar' | 'niche' | 'altar' | 'statue' | 'chest' | 'barrel' | 'crate' | 'bones' | 'bed' | 'table'
-  | 'well' | 'grate' | 'tree' | 'bush' | 'brazier' | 'throne' | 'bookcase' | 'cart' | 'support' | 'ore' | 'rubble' | 'urn' | 'skull';
+  | 'well' | 'grate' | 'tree' | 'bush' | 'brazier' | 'throne' | 'bookcase' | 'cart' | 'support' | 'ore' | 'rubble' | 'urn' | 'skull'
+  // (D1: a camp's fire and tents; the light of the deeps.)
+  | 'fire' | 'tent' | 'crystal' | 'glowcap';
 export interface DProp {
   kind: PropKind;
   /** Centre (cells). */
@@ -144,8 +146,8 @@ export interface DLevel {
   walls: [number, number, number, number][];
   /** Mine rails and sewer channels: centre lines (cells). */
   rails: number[][][];
-  /** A natural cavern under a built place (a sewer's warrens): drawn as rock, not as its place's masonry. */
-  natural?: boolean;
+  /** A natural cavern under a built place (a sewer's warrens, the deeps below them): drawn as rock, not as its place's masonry, and peopled as what it is. */
+  natural?: 'warren' | 'deeps';
 }
 
 export interface Dungeon {
@@ -368,6 +370,11 @@ export function dungeonSiteOf(p: Record<string, unknown>, lon: number, lat: numb
   return site;
 }
 
+/** A city sewer with cisterns: the chance of a cult's temple off them (D1). */
+const CULT_SEWER = 0.3;
+/** A great city (so many people): the chance a sewer with warrens goes on down to the Underworld (D1). */
+const DEEPS_CITY = 25000, DEEPS_SEWER = 0.6;
+
 /**
  * What lies under a town (decided from the town alone, so search can list it before the plan is
  * drawn): sewers under cities and towns of 4,000 or more, catacombs under every city and about
@@ -377,7 +384,7 @@ export function dungeonSiteOf(p: Record<string, unknown>, lon: number, lat: numb
  * the streets of each quarter; a stair in the graveyard, by the temple, or in the market).
  */
 export function townUnderground(
-  s: { id: string; tier: string; population: number; seed: number; name?: string; kind?: string; delve?: boolean; prison?: { name: string; en: string } },
+  s: { id: string; tier: string; population: number; seed: number; name?: string; kind?: string; delve?: boolean; prison?: { name: string; en: string }; labyrinth?: { name: string; en: string } },
   /** Names from an English pattern ({0} the town), in the local language and in English. */
   named: (tpl: string) => { name: string; en: string } = (tpl) => ({ name: tpl.replace('{0}', s.name ?? ''), en: tpl.replace('{0}', s.name ?? '') }),
 ): Underground[] {
@@ -402,10 +409,15 @@ export function townUnderground(
       // Under half of a city's deeper sewers, natural warrens below the cisterns: two more levels of
       // caverns where kobolds and goblins live, foes to learn a blade against (from play, 4 December 2026).
       const warrens = levels > 1 && u(0x5e7 + k * 0x101) < 0.5;
+      // The deeper sewers (D1, 9 December 2026: docs/design/dungeons.md): a cult's hidden temple off
+      // the cisterns of some; under the warrens of a great city's, natural caves going on down to a way
+      // into the Underworld.
+      const cult = levels > 1 && u(0x5ea + k * 0x101) < CULT_SEWER;
+      const deeps = warrens && s.population >= DEEPS_CITY && u(0x5eb + k * 0x101) < DEEPS_SEWER;
       const dir = angle === undefined ? '' : COMPASS[Math.round((((angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 4)) % 8];
       out.push({
         dkind: 'sewer', did: k ? `${s.id}/sewer${k + 1}` : `${s.id}/sewer`, ...named(dir ? `the ${dir} Sewers of {0}` : 'the Sewers of {0}'),
-        tags: [size, ...(warrens ? ['4 levels', 'warrens'] : levels > 1 ? ['2 levels'] : [])], angle, k, thieves: den === k,
+        tags: [size, ...(deeps ? ['6 levels', 'warrens', 'deeps'] : warrens ? ['4 levels', 'warrens'] : levels > 1 ? ['2 levels'] : []), ...(cult ? ['cult'] : [])], angle, k, thieves: den === k,
       });
     }
   }
@@ -417,11 +429,14 @@ export function townUnderground(
   }
   // A prison keep (gen/prisons.ts), entered at the prison block on the plan.
   if (s.prison) out.push({ dkind: 'prison', did: `${s.id}/prison`, name: s.prison.name, en: s.prison.en, tags: ['large', '3 levels', 'city prison'] });
+  // A labyrinth (gen/labyrinths.ts, D3), entered at its gatehouse on the plan: three rings, four
+  // under the greatest cities.
+  if (s.labyrinth) out.push({ dkind: 'labyrinth', did: `${s.id}/labyrinth`, name: s.labyrinth.name, en: s.labyrinth.en, tags: ['large', `${s.population >= 40000 ? 4 : 3} levels`, `pop:${s.population}`] });
   return out;
 }
 
 export interface Underground {
-  dkind: 'sewer' | 'catacomb' | 'delve' | 'prison';
+  dkind: 'sewer' | 'catacomb' | 'delve' | 'prison' | 'labyrinth';
   did: string;
   name: string;
   en: string;

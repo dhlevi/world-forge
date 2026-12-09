@@ -180,7 +180,7 @@ export const SPECIES: Species[] = [
     bestiary: 'barrow-wight', monster: { signs: 'frost on the stones though the day is warm, and old coins scattered at the door', kind: 'undead', weak: ['silver'], warded: true, below: ['crypt'], lore: 'A wight walks its grave and guards its grave-goods. Steel bites it poorly. Silver bites it well.' },
   }),
   S('giant_rat', 'giant rat', 'giant rats', 'small', 'small', 'aggressive', 'scavenger', [2, 4], 'any', 0.6, [6, 14, 18], 1, [], 'under', 0, [['hide', 1]], '#4a4038', 'A rat the size of a dog, scabbed and yellow-toothed.', {
-    monster: { tier: 1, kind: 'vermin', weak: ['fire'], below: ['sewer', 'cave'], signs: 'droppings the size of a thumb, and a dog\'s bones gnawed through', lore: 'Rats grown huge on what the city throws away. They come in packs, and their bites fester. A torch drives them back.' },
+    monster: { tier: 1, kind: 'vermin', weak: ['fire'], below: ['sewer', 'cave', 'crypt'], signs: 'droppings the size of a thumb, and a dog\'s bones gnawed through', lore: 'Rats grown huge on what the city throws away. They come in packs, and their bites fester. A torch drives them back.' },
   }),
   // The small folk of the sewers and the warrens below them (from play, 4 December 2026): foes a
   // beginner can stand against, in numbers.
@@ -190,6 +190,10 @@ export const SPECIES: Species[] = [
   S('goblin', 'goblin', 'goblins', 'biped', 'small', 'aggressive', 'omnivore', [2, 4], 'any', 0.9, [12, 12, 10], 3, [], 'under', 0, [], '#5a7a3a', 'A wiry grey-green creature with a long nose and long ears, a notched knife in its fist.', {
     monster: { tier: 2, kind: 'beast', weak: ['fire'], below: ['sewer', 'cave'], signs: 'filthy rags, gnawed bones and the smoke of small fires', lore: 'Goblins: quick, mean and greedy. They lie in wait and steal, and fight harder in a pack; they keep a chief, bigger and crueller than the rest.' },
   }),
+  // The guardian at the heart of a labyrinth (D3, 9 December 2026): met there and nowhere else.
+  S('minotaur', 'minotaur', 'minotaurs', 'biped', 'large', 'aggressive', 'predator', [1, 1], 'any', 1.1, [10, 12, 12], 1, [], 'under', 0, [['hide', 2]], '#5a4030', 'A bull-headed giant taller than a door, in rags of old mail, a notched axe in its fists.', {
+    lair: true, monster: { tier: 3, kind: 'giant', weak: ['fire'], below: ['crypt'], signs: 'hoofprints in the dust of a passage, and bones cracked for their marrow', lore: 'A minotaur keeps the heart of a labyrinth, and knows every turn of it. It is as strong as a bull and as cunning as a man, and its axe can split a shield. Only fire it hates, as any beast does; it does not leave its maze.' },
+  }),
   S('sewer_leech', 'sewer leech', 'sewer leeches', 'serpent', 'small', 'aggressive', 'predator', [2, 4], 'any', 1.4, [2, 10, 16], 1, [], 'under', 0, [], '#3a3a2a', 'A black leech as long as an arm, swimming in the filth.', {
     swims: true, monster: { tier: 1, kind: 'vermin', signs: 'drained rats floating in the channel, pale as paper', weak: ['fire'], below: ['sewer'], lore: 'Great leeches of the sewers. They drop from the vaults and fasten on, and drink until they are burned off.' },
   }),
@@ -197,7 +201,7 @@ export const SPECIES: Species[] = [
     monster: { tier: 2, kind: 'undead', weak: ['fire', 'silver'], below: ['sewer'], signs: 'wet footprints going up out of the water, and weed caught on the rungs', lore: 'The drowned of the city, risen in the sewers and the cisterns. They are slow, and strong, and dry wood and fire finish them.' },
   }),
   S('skeleton', 'restless dead', 'restless dead', 'biped', 'medium', 'aggressive', 'predator', [1, 4], 'any', 1.0, [8, 10, 0], 1, [], 'under', 0, [], '#d8d0b8', 'Bones in rotten grave-clothes and rusted mail, held together by nothing you can see.', {
-    bestiary: 'restless dead', monster: { kind: 'undead', weak: ['silver', 'fire'], below: ['crypt'], signs: 'coffin lids pushed aside from within, and bony prints in the dust', lore: 'The dead that will not lie still: they rise in old crypts and cursed ground. A heavy blow breaks them; silver and fire put them down for good.' },
+    bestiary: 'restless dead', monster: { tier: 2, kind: 'undead', weak: ['silver', 'fire'], below: ['crypt'], signs: 'coffin lids pushed aside from within, and bony prints in the dust', lore: 'The dead that will not lie still: they rise in old crypts and cursed ground. A heavy blow breaks them; silver and fire put them down for good.' },
   }),
   // The dead of a cursed land, risen from its graves by night (backlog R2): none in the wild's
   // own reckoning (density 0); worker/fauna.ts sets them out where the curse is the Unquiet Grave.

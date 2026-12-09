@@ -22,5 +22,12 @@
  *      facing the bailey); inns and taverns in the larger buildings, taking in the house beside
  *      where that gives them room (and a village's inn the largest house near its middle); the
  *      houses of the rich quarter too small for a mansion are town houses
+ *  11  great caves and great ruins (D2): one large cave in five goes down five to ten levels, with
+ *      rivers, chasms, crystal and glowing fungus, and most of them on to the Underworld; some large
+ *      ruins have two levels of cellars over four to six of caves, ending at a way into the deep
+ *  12  labyrinths (D3): a few great cities keep one, its gatehouse in a walled green of its own on
+ *      the city's plan, over three or four rings of maze
+ *  13  arenas (D4): most great cities, and warlike peoples' lesser ones, keep an arena on their
+ *      plan, its sand within a ring of stands, and the gladiators' school beside it
  */
-export const GENERATOR_VERSION = 10;
+export const GENERATOR_VERSION = 13;

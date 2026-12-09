@@ -259,6 +259,11 @@ export function siteFeatures(settlements: Settlement[]): FC<PlanFeature> {
  * (generated per 1° block on demand, deterministically) and town / village plans for
  * settlements in view at high zoom.
  */
+/** A large cave's chance of being a great one (D2), five to ten levels deep. */
+const GREAT_CAVE = 0.2;
+/** A large ruin's chance of being a great one (D2): its cellars giving way to caves, six to eight levels deep. */
+const GREAT_RUIN = 0.15;
+
 export class TownManager {
   readonly sampler: DetailSampler;
   readonly names: NameBank;
@@ -1008,6 +1013,10 @@ export class TownManager {
         } else if (kind === 'crypt') {
           const levels = size === 'large' ? (lv < 0.5 ? 2 : 3) : lv < 0.65 ? 1 : 2;
           if (levels > 1) tags.push(`${levels} levels`);
+        } else if (size === 'large' && rr(9) < GREAT_RUIN) {
+          // A great ruin (D2): two levels of cellars, then the caves they were dug into, going down
+          // to the Underworld if a cavern of it is near enough.
+          tags.push(`${6 + Math.floor(rr(10) * 3)} levels`, 'cellars', 'great', 'deeps');
         } else {
           const levels = lv < 0.45 ? 1 : lv < 0.85 ? 2 : 3;
           if (levels > 1) tags.push(`${levels} levels`, 'cellars');
@@ -1108,11 +1117,15 @@ export class TownManager {
           if (dry) tags.push('dry');
           // Levels: small caves one or two, medium up to three, large two to four.
           const r = rr(12);
-          const levels = size === 'small' ? (r < 0.7 ? 1 : 2) : size === 'medium' ? (r < 0.4 ? 1 : r < 0.8 ? 2 : 3) : r < 0.35 ? 2 : r < 0.75 ? 3 : 4;
+          // A great cave (D2, 9 December 2026: docs/design/dungeons.md): one large cave in five goes
+          // down five to ten levels, and most of them on down to the Underworld.
+          const great = size === 'large' && !tags.includes('sealed') && rr(17) < GREAT_CAVE;
+          const levels = great ? 5 + Math.floor(rr(18) * 6) : size === 'small' ? (r < 0.7 ? 1 : 2) : size === 'medium' ? (r < 0.4 ? 1 : r < 0.8 ? 2 : 3) : r < 0.35 ? 2 : r < 0.75 ? 3 : 4;
+          if (great) tags.push('great');
           if (levels > 1) tags.push(`${levels} levels`);
           // A deep cave near a cavern of the Underworld goes down to it.
-          if (levels >= 3 && raster.underworld && rr(16) < 0.5) {
-            const near = raster.underworld.nodes.find((n) => n.tier === 0 && distKm(lon, lat, n.lon, n.lat) < 150);
+          if (levels >= 3 && raster.underworld && rr(16) < (great ? 0.75 : 0.5)) {
+            const near = raster.underworld.nodes.find((n) => n.tier === 0 && distKm(lon, lat, n.lon, n.lat) < (great ? 300 : 150));
             if (near) {
               tags.push('deep way');
               deepTo = near.name;
@@ -1370,7 +1383,7 @@ export class TownManager {
       if (first) first.thieves = true;
     }
     for (const u of under) {
-      const seed = hash32(s.seed ^ (u.dkind === 'sewer' ? 0x5e3 + (u.k ?? 0) * 0x1001 : u.dkind === 'prison' ? 0x9151 : 0xca7));
+      const seed = hash32(s.seed ^ (u.dkind === 'sewer' ? 0x5e3 + (u.k ?? 0) * 0x1001 : u.dkind === 'prison' ? 0x9151 : u.dkind === 'labyrinth' ? 0x1ab9 : 0xca7));
       const props = { did: u.did, dkind: u.dkind, name: u.name, ...(u.en !== u.name ? { en: u.en } : {}), seed, tags: u.tags.join(','), culture, sid: s.id, ...(u.thieves ? { thieves: grand ? 2 : 1 } : {}) };
       if (u.dkind === 'sewer') {
         // The main grate: under a town, a street vertex 25 to 45 m from the centre; under a city,
@@ -1460,6 +1473,10 @@ export class TownManager {
         out.point('dentry', g, { ...props, ...more });
         // Every grate opens the same sewers.
         for (const p of grates) out.point('dentry', p, { ...props, ...more });
+      } else if (u.dkind === 'labyrinth') {
+        // A labyrinth (D3): entered at its gatehouse.
+        const block = out.features.find((f) => f.properties.kind === 'building' && f.properties.role === 'labyrinth');
+        if (block) out.point('dentry', centroid(local(block)), props);
       } else if (u.dkind === 'prison') {
         // The prison keep: entered at its prison block.
         const block = out.features.find((f) => f.properties.kind === 'building' && f.properties.role === 'prison');

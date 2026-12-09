@@ -150,6 +150,84 @@ for (const kind of DUNGEON_KINDS) {
     ok((p.levels[3].rooms ?? []).some((r) => /Chief/.test(r.name)), 'the chief\'s hall is on the lowest level');
   }
 }
+// The deeper sewers (D1, 9 December 2026): a cult's hidden temple off the cisterns, the warrens with
+// their camps, and under a great city's the deeps going on down to a way into the Underworld.
+{
+  const p = check('a great city\'s sewer with its deeps', () => planDungeon(site('sewer', { id: 't-sewer-deeps', tags: ['large', '6 levels', 'warrens', 'deeps', 'cult', 'pop:40000'], streets: [[[-60, 0], [60, 0]], [[0, -40], [0, 40]]], grates: [[30, 0]] }), [100, 200], true, land));
+  if (p) {
+    const kinds = p.levels.map((l) => l.kind ?? '-');
+    ok(p.levels.length === 6 && kinds.join() === '-,-,warren,warren,deeps,deeps', `six levels: tunnels, cisterns, two of warrens, two of deeps (${kinds.join(', ')})`);
+    const names = (i: number) => (p.levels[i].rooms ?? []).map((r) => r.name);
+    ok(names(1).includes('Hidden temple') && names(1).includes('Antechamber'), `a cult's hidden temple off the cisterns (${names(1).filter((n) => /temple|Ante|Cell/.test(n)).join(', ')})`);
+    const cult = (p.levels[1].rooms ?? []).flatMap((r) => r.notes ?? []).filter((nt) => nt.label === 'Who is here').map((nt) => nt.text);
+    ok(cult.some((t) => /cultist/i.test(t)), `its cultists (${cult[0] ?? ''})`);
+    ok(names(2).concat(names(3)).includes('Camp') && names(3).includes('Chief\'s hall'), 'the warrens have their camps, and the chief\'s hall on their lowest level');
+    const lights = p.levels.slice(4).reduce((t, l) => t + [...l.object].filter((o) => OBJECT_TILES[o]?.name === 'glowcap' || OBJECT_TILES[o]?.name === 'crystal').length, 0);
+    ok(lights > 4, `the deeps are lit here and there by glowing fungus and crystal (${lights})`);
+    ok(p.deepWays?.length === 1 && p.deepWays[0].z === p.levels[5].z && p.deepWays[0].entrance === -2, 'and the last of them opens on a way into the deep (named by the chunk)');
+  }
+}
+// Great caves and ruins (D2, 9 December 2026): many levels down, with rivers, chasms open to the level
+// below, crystal and glowing fungus, and a way into the Underworld at the bottom.
+{
+  const tile = (pl: UnderPlan, z: number, x: number, y: number) => {
+    const L = pl.levels.find((l) => l.z === z);
+    if (!L || x < L.x0 || y < L.y0 || x >= L.x0 + L.w || y >= L.y0 + L.h) return null;
+    const k = (y - L.y0) * L.w + x - L.x0;
+    return { g: GROUND_TILES[L.ground[k]]?.name ?? '', o: OBJECT_TILES[L.object[k]]?.name ?? '' };
+  };
+  let rivers = 0, chasms = 0, under = 0, lights = 0, levels = 0, ways = 0;
+  for (const seed of [9001, 9002, 9003, 9004]) {
+    const cave: LairSite = { id: `t-great-cave-${seed}`, kind: 'cave', name: 'The great cave', seed, tags: ['large', 'great', '8 levels', 'deep way'], lon: 0, lat: 0, deepTo: 'the Glimmering', deepNode: 0 };
+    const p = check(`a great cave (${seed})`, () => planCave(cave, [-40, 70], land, { node: 0, name: 'The Glimmering' }));
+    if (!p) continue;
+    levels += p.levels.length;
+    if (p.deepWays?.[0]?.node === 0) ways++;
+    for (const L of p.levels) for (let k = 0; k < L.ground.length; k++) {
+      const g = GROUND_TILES[L.ground[k]]?.name, o = OBJECT_TILES[L.object[k]]?.name;
+      if (g === 'river' || g === 'river_deep') rivers++;
+      if (o === 'glowcap' || o === 'crystal') lights++;
+      if (g === 'air') {
+        chasms++;
+        const b = tile(p, L.z - 1, L.x0 + (k % L.w), L.y0 + Math.floor(k / L.w));
+        if (b && b.g && b.g !== 'air' && !WALLS.has(b.o)) under++;
+      }
+    }
+  }
+  ok(levels === 32, `great caves go down eight levels (${levels} in four)`);
+  ok(rivers > 200, `rivers run through some of their levels (${rivers} tiles)`);
+  ok(chasms > 20 && under >= chasms * 0.9, `their chasms open on open floor on the level below (${under} of ${chasms})`);
+  ok(lights > 40, `crystal and glowing fungus light them (${lights})`);
+  ok(ways === 4, 'each goes on down into the deep');
+  const ruin = check('a great ruin', () => planDungeon(site('ruin', { id: 't-ruin-great', tags: ['large', '7 levels', 'cellars', 'great', 'deeps'] }), [100, 200], false, land));
+  if (ruin) {
+    const kinds = ruin.levels.map((l) => l.kind ?? '-');
+    ok(kinds.join() === '-,-,deeps,deeps,deeps,deeps', `a great ruin: two levels of cellars, then four of caves (${kinds.join(', ')})`);
+    const names = (ruin.levels[2].rooms ?? []).map((r) => r.name);
+    ok(names.includes('Cavern'), 'its cellars break into a cavern');
+    ok(ruin.deepWays?.length === 1 && ruin.deepWays[0].z === ruin.levels[5].z && ruin.deepWays[0].entrance === -2, 'and its last cave opens on a way into the deep');
+  }
+}
+// A labyrinth (D3, 9 December 2026): its rings of maze, the keeper's hall and its locked gate, the
+// way down at the far end of each ring, the heart in the middle of the last with its guardian and
+// prize; dead ends, traps, keys, and locked and secret shortcuts.
+for (const [pop, rings] of [[30000, 3], [60000, 4]] as [number, number][]) {
+  const p = check(`a labyrinth (${pop})`, () => planDungeon(site('labyrinth', { id: `t-lab-${pop}`, seed: 777 + pop, tags: ['large', `${rings} levels`, `pop:${pop}`] }), [100, 200], true, land));
+  if (!p) continue;
+  const names = p.levels.map((l) => (l.rooms ?? []).map((r) => r.name));
+  const objs = (l: (typeof p.levels)[number], name: string) => [...l.object].filter((o) => OBJECT_TILES[o]?.name === name).length;
+  ok(p.levels.length === rings, `${rings} rings`);
+  ok(names[0].includes("The keeper's hall") && objs(p.levels[0], 'door_locked') >= 2, `the keeper's hall below the first ring, its gate locked (${objs(p.levels[0], 'door_locked')} locked doors on the first ring)`);
+  ok(names.slice(0, -1).every((n) => n.includes('Stair down')) && names[rings - 1].includes('The heart of the labyrinth'), 'a stair down at the far end of each ring but the last, and the heart in the last');
+  const notes = p.levels.flatMap((l) => (l.rooms ?? []).flatMap((r) => r.notes ?? []));
+  ok(notes.some((n) => n.label === 'Who is here' && /minotaur/.test(n.text)) && notes.some((n) => n.label === 'Treasure' && /gilded chest/.test(n.text)), 'the guardian and the prize at the heart');
+  const traps = notes.filter((n) => n.label === 'Trap').length, keys = notes.filter((n) => n.label === 'Treasure' && /key/.test(n.text)).length;
+  ok(traps >= rings * 2 && keys >= 1, `traps in the passages and dead ends (${traps}), and keys to the locked doors (${keys})`);
+  const secret = p.levels.reduce((t, l) => t + objs(l, 'door_secret'), 0), locked = p.levels.reduce((t, l) => t + objs(l, 'door_locked'), 0);
+  ok(secret >= rings - 1 && locked >= rings + 1, `shortcuts: ${locked} locked doors (the gate among them) and ${secret} secret ones`);
+  const dead = names.flat().filter((n) => n === 'Dead end').length;
+  ok(dead >= rings * 4, `dead ends keyed (${dead})`);
+}
 // A great delve at work (docs/design/underworld.md, U4): its mushroom farms, cisterns, pumps,
 // workshops, house of healing and magma forge, all reached on foot.
 {

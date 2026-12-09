@@ -148,7 +148,24 @@ const STYLE: Record<DungeonKind, Style> = {
   prison: { floor: 'floor_flags', wall: 'wall_stone', entrance: 'stairs_down', lit: true },
   hold: { floor: 'floor_flags', wall: 'wall_stone', entrance: 'stairs_down', lit: true },
   delve: { floor: 'floor_flags', wall: 'wall_stone', entrance: 'stairs_down', lit: true },
+  // (A labyrinth is dark: those who go in carry their own light. D3.)
+  labyrinth: { floor: 'floor_flags', wall: 'wall_stone', entrance: 'stairs_down' },
 };
+/**
+ * The way into the Underworld at the bottom of a great city's deeps (D1) or a great ruin's (D2): a
+ * stair down in the last level's 'deeps-way' cavern, `entrance` -2 until the chunk names the cavern
+ * of the deep it leads to (local/chunk.ts). `skip`: the plan's levels before the first rastered one.
+ */
+function deepWay(d: Dungeon, out: UnderPlan, skip: number): void {
+  const li = d.levels.length - 1, way = d.levels[li]?.rooms.find((r) => r.tags.includes('deeps-way'));
+  const pl = out.levels[li - skip];
+  if (!way || !pl) return;
+  const x = Math.floor(way.lx), y = Math.floor(way.ly), k = (y + 1) * pl.w + x + 1;
+  pl.object[k] = O('stairs_down');
+  if (!pl.ground[k]) pl.ground[k] = G(ROCK.floor);
+  out.deepWays = [{ x: pl.x0 + x + 1, y: pl.y0 + y + 1, z: pl.z, entrance: -2, name: 'the deep' }];
+}
+
 /** The deeps and the rough cellars below a ruin are rock. */
 const ROCK: Style = { floor: 'cave_floor', wall: 'rock_wall', entrance: 'dungeon_entrance' };
 
@@ -157,6 +174,7 @@ const PROP_TILE: Record<string, string> = {
   sarcophagus: 'tomb', pillar: 'pillar', altar: 'altar', statue: 'statue', chest: 'chest', barrel: 'barrel', crate: 'crate', bones: 'bones',
   bed: 'bed', table: 'table', well: 'well', tree: 'bush', bush: 'bush', brazier: 'brazier', throne: 'throne', bookcase: 'bookcase', cart: 'cart',
   support: 'support', ore: 'ore', rubble: 'rubble', urn: 'urn', skull: 'bones',
+  fire: 'campfire', tent: 'tent', crystal: 'crystal', glowcap: 'glowcap',
 };
 /** Doors by kind (an arch is an opening). */
 const DOOR_TILE: Record<string, string> = { door: 'door', locked: 'door_locked', secret: 'door_secret', portcullis: 'portcullis', bars: 'bars' };
@@ -432,7 +450,8 @@ export function planDungeon(site: DungeonSite, ent: [number, number], town: bool
       const rs = d.levels.slice(1).map((L) => rasterDLevel(L, site.kind === 'ruin' ? ROCK : style, title));
       const probe = rs.map((r, i) => place(r, down.x, down.y, ent[0], ent[1], -i));
       const z0 = land.lowest(...boxOf(probe)) - below;
-      out.levels = rs.map((r, i) => place(r, down.x, down.y, ent[0], ent[1], z0 - i));
+      out.levels = rs.map((r, i) => ({ ...place(r, down.x, down.y, ent[0], ent[1], z0 - i), ...(d.levels[i + 1].natural ? { kind: d.levels[i + 1].natural } : {}) }));
+      deepWay(d, out, 1);
       // The first level's way up (from its link to the ground level) is under the way in.
       const top = out.levels[0], k0 = (ent[1] - top.y0) * top.w + ent[0] - top.x0;
       if (!UPS.has(top.object[k0])) putWay(top, ent[0], ent[1], 'stairs_up', G(site.kind === 'ruin' ? ROCK.floor : style.floor));
@@ -450,11 +469,14 @@ export function planDungeon(site: DungeonSite, ent: [number, number], town: bool
         const e = L0.entrances[0];
         anchor = up ? [up.x, up.y] : e ? [Math.max(0, Math.min(L0.W - 1, Math.floor(e.x))), Math.max(0, Math.min(L0.H - 1, Math.floor(e.y)))] : [Math.floor(L0.W / 2), Math.floor(L0.H / 2)];
       }
-      // (A sewer's warrens are natural rock, and count as warrens for what lives in them.)
+      // (A sewer's warrens and its deeps are natural rock, and count as what they are for what lives in them.)
       const rs = d.levels.map((L) => rasterDLevel(L, L.natural ? ROCK : style, title));
       const probe = rs.map((r, i) => place(r, anchor[0], anchor[1], ent[0], ent[1], -i));
       const z0 = land.lowest(...boxOf(probe)) - below;
-      out.levels = rs.map((r, i) => ({ ...place(r, anchor[0], anchor[1], ent[0], ent[1], z0 - i), ...(d.levels[i].natural ? { kind: 'warren' } : {}) }));
+      out.levels = rs.map((r, i) => ({ ...place(r, anchor[0], anchor[1], ent[0], ent[1], z0 - i), ...(d.levels[i].natural ? { kind: d.levels[i].natural } : {}) }));
+      // The way into the Underworld at the bottom of a great city's deeps (D1): a stair down in its last
+      // cavern; the chunk names the cavern of the deep it leads to (local/chunk.ts).
+      deepWay(d, out, 0);
       const top = out.levels[0], floor = G(style.floor);
       // The ways up to the surface: every ladder up to it (a sewer's grates), or the way in.
       const ups = L0.links.filter((l) => l.dir === 'up' && l.to < 0).map((l) => [l.x + ent[0] - anchor[0], l.y + ent[1] - anchor[1]] as [number, number]);
@@ -713,6 +735,14 @@ function planDelve(d: Dungeon, ent: [number, number], land: UnderLand, title: st
 }
 
 /** A cave's (or a cavern's) level as tiles: its floor and water, rock walls round it, its ways, and its numbered places. */
+type Pt2 = [number, number];
+/** Distance from a point to a segment. */
+function distSeg2(p: number[], a: number[], b: number[]): number {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+  return DMath.hypot2(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+
 export function caveRaster(L: LairMap, first: number[] | undefined, mouths: number[][], ttl: string): Raster {
   const floor = G('cave_floor'), wall = O('rock_wall'), water = G('water_shallow');
   const tileOf = (p: number[]): [number, number] => [Math.floor(p[0] / TILE), Math.floor(p[1] / TILE)];
@@ -754,6 +784,38 @@ export function caveRaster(L: LairMap, first: number[] | undefined, mouths: numb
   };
   for (const r of L.rocks) if (r.length) put([r.reduce((a, q) => a + q[0], 0) / r.length, r.reduce((a, q) => a + q[1], 0) / r.length], 'boulder');
   for (const dt of L.dots) put(dt.p, 'stones');
+  // A great cave (D2): its river (deep in the middle of its stretches, with fords between), its
+  // chasms (open air down to the cavern below), its crystal and its glowing fungus.
+  if (L.site.tags.includes('great')) {
+    const river = G('river'), riverDeep = G('river_deep'), air = G('air');
+    if (L.river) {
+      const pts = L.river.pts, w = L.river.w;
+      for (let j = 0; j < th - 2; j++) for (let i = 0; i < tw - 2; i++) {
+        const k = (j + 1) * tw + i + 1;
+        if (ground[k] !== floor || object[k]) continue;
+        const p: Pt2 = [(i + 0.5) * TILE, (j + 0.5) * TILE];
+        let best = Infinity, along = 0, run = 0;
+        for (let q = 1; q < pts.length; q++) {
+          const d = distSeg2(p, pts[q - 1], pts[q]);
+          if (d < best) {
+            best = d;
+            along = run;
+          }
+          run += DMath.hypot2(pts[q][0] - pts[q - 1][0], pts[q][1] - pts[q - 1][1]);
+        }
+        if (best > w / 2) continue;
+        // A ford every 30 m or so: shallow across the whole stream.
+        const ford = along % 30 < 6;
+        ground[k] = !ford && best < w * 0.28 ? riverDeep : river;
+      }
+    }
+    for (const c of L.chasms ?? []) for (let j = 0; j < th - 2; j++) for (let i = 0; i < tw - 2; i++) {
+      const k = (j + 1) * tw + i + 1;
+      if (ground[k] === floor && !object[k] && inLoops([c], [(i + 0.5) * TILE, (j + 0.5) * TILE])) ground[k] = air;
+    }
+    for (const c of L.crystals ?? []) if (c.length) put([c.reduce((a, q) => a + q[0], 0) / c.length, c.reduce((a, q) => a + q[1], 0) / c.length], 'crystal');
+    for (const p of L.glow ?? []) put(p, 'glowcap');
+  }
   for (const l of L.links ?? []) {
     const [i, j] = tileOf(l.p), k = (j + 1) * tw + i + 1;
     if (i < -1 || j < -1 || i >= tw - 1 || j >= th - 1) continue;
@@ -1109,7 +1171,7 @@ export function reachOf(kind: DungeonKind | 'cave' | 'grove' | 'pass'): number {
     case 'delve': return 900;
     case 'sewer': return 160;
     case 'cave': return 110;
-    case 'mine': case 'crypt': case 'catacomb': case 'prison': case 'hold': return 80;
+    case 'mine': case 'crypt': case 'catacomb': case 'prison': case 'hold': case 'labyrinth': return 80;
     default: return 50;
   }
 }

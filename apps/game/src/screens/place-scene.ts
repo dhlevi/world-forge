@@ -28,6 +28,7 @@ import { NoticesScreen } from './notices';
 import type { PlayScreen } from './play';
 import { ShopScreen } from './shop';
 import { DiceScreen } from './dice';
+import { ArenaScreen } from './arena';
 
 /** What asking for a better price at an inn does (Persuasion, once a day). */
 const INN_FACTOR: Record<Grade, number> = { fine: 0.7, success: 0.85, near: 1, fail: 1, fumble: 1.2 };
@@ -191,6 +192,8 @@ export class PlaceScene {
       const why = whyNotJob(me, job) ?? (earning.hasWorked(`${p.id}|${job.id}`) ? 'You have worked here today already.' : undefined);
       for (const h of [4, 8]) out.push({ id: `job:${job.id}:${h}`, label: earning.offerLabel(job, h), disabled: why });
     }
+    // The arena (D4: game/arena.ts): the games, and a bout on the sand.
+    if (p.role === 'arena') out.push(...this.arenaActions());
     if (taughtAt(p.kind, p.role).length || languagesTaughtAt(p.kind, p.role, this.h.site.tier, this.h.site.cultureIndex, this.h.site.tongues).length) out.push({ id: 'lessons', label: 'Seek someone to teach you' });
     // Finding people: asking where they live, and calling at a home known of.
     if (p.kind === 'inn' || p.kind === 'tavern' || p.kind === 'market') {
@@ -206,6 +209,20 @@ export class PlaceScene {
     for (const o of quests.optionsFor({ placeId: p.id, siteId: this.h.site.id, handover: HANDOVER_KINDS.has(p.kind) })) out.push({ id: o.id, label: o.label, disabled: o.why ?? undefined });
     out.push({ id: 'look', label: 'Look around' });
     if (this.h.walkIn) out.push({ id: 'walk', label: 'Walk in (the local map)' });
+    return out;
+  }
+
+  /** At an arena's school (D4): the games watched and bet on, and a bout on the sand, or one to the death. */
+  private arenaActions(): SceneAction[] {
+    const a = this.play.session.arenas, site = this.h.site, out: SceneAction[] = [];
+    const on = a.gamesOn(site.id, Math.floor(this.play.now() / 86400));
+    out.push({ id: 'arena-card', label: on.games ? `${on.grand ? 'The grand games' : 'The games'} today: watch the bouts, and bet on them` : 'Look at the board of the gladiators, and the next games' });
+    const o = a.offer(site);
+    out.push('why' in o ? { id: 'arena-fight', label: 'Fight in the games', disabled: o.why } : { id: 'arena-fight', label: `Fight in the games: against ${o.foe.name}, a ${o.rank} (${o.foe.wins} won, ${o.foe.losses} lost), for ${moneyText(o.prize)}` });
+    if (on.grand) {
+      const d = a.offer(site, true);
+      out.push('why' in d ? { id: 'arena-death', label: 'Fight a bout to the death', disabled: d.why } : { id: 'arena-death', label: `Fight a bout to the death: against ${d.foe.name} (${d.foe.wins} won, ${d.foe.kills} killed), for ${moneyText(d.prize)}` });
+    }
     return out;
   }
 
@@ -363,6 +380,21 @@ export class PlaceScene {
       case 'dice':
         this.h.push(new DiceScreen(this.play.session, this.h.site, p));
         break;
+      case 'arena-card':
+        this.h.push(new ArenaScreen(this.play.session, this.h.site));
+        break;
+      case 'arena-fight':
+      case 'arena-death': {
+        // Out onto the sand of the local map (from the city view, the view is closed for it).
+        const site = this.h.site, death = id === 'arena-death';
+        if (this.h.walkIn) this.h.walkIn({ ...p, lon: site.arena?.lon ?? p.lon, lat: site.arena?.lat ?? p.lat });
+        // (After the city view has handed over to the local map.)
+        setTimeout(() => void this.play.session.arenas.goOut(site, death).then((ok) => {
+          if (ok) this.play.session.redraw();
+        }), this.h.walkIn ? 20 : 0);
+        say(death ? 'You go out to fight to the death.' : 'You go out onto the sand.');
+        break;
+      }
       case 'company':
       case 'company-night': {
         const lines = this.play.session.vice.company(this.h.site, p, id === 'company-night');

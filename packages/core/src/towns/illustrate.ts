@@ -723,6 +723,9 @@ export function illustrate(features: PlanFeature[], frame: LocalFrame, ppm20: nu
             extras.push(t);
           }
         }
+      } else if (role === 'labyrinth') {
+        // A labyrinth's gatehouse (D3): squat and of stone, under a low stone roof.
+        o = { ...o, h: 7, roof: 'hip', pitch: 0.4, win: undefined, mat: { roof: pick(r, ROOFS.slate), wall: stone } };
       } else if (role === 'prison') {
         o = { ...o, h: 10, roof: 'hip', pitch: 0.6, win: undefined, mat: { roof: pick(r, ROOFS.slate), wall: stone } };
       } else if (use === 'keep') {

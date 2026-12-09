@@ -81,6 +81,8 @@ export class Locks extends FieldWork {
 
   /** The key carried that opens a lock on a tile: one from the place it is in. */
   private keyFor(x: number, y: number): string | null {
+    // (A labyrinth's keys do not open its gate: the keeper does, for the fee. D3.)
+    if (this.s.labyrinths.gateAt(x, y, this.g.z)) return null;
     const place = this.s.below.placeNear(x, y, this.g.z)?.place;
     const k = place ? this.inv?.d.items.find((i) => i.def === 'key' && i.opens === place) : undefined;
     return k ? k.uid : null;

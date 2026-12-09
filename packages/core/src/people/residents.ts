@@ -75,7 +75,7 @@ export function kindOf(b: ResidentBuilding): RKind {
   const r = b.role ?? '';
   if (r === 'inn') return 'inn';
   if (r === 'tavern' || TRADE_OF_ROLE[r]) return 'trade';
-  if (r === 'townhall' || r === 'guildhall' || r === 'delvegate') return 'civic';
+  if (r === 'townhall' || r === 'guildhall' || r === 'delvegate' || r === 'labyrinth' || r === 'arena') return 'civic';
   if (r === 'library') return 'library';
   if (r === 'barracks') return 'barracks';
   if (r === 'stables') return 'stables';

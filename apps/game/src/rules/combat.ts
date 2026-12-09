@@ -167,6 +167,8 @@ export interface Target {
   /** A monster (docs/design/monsters.md): what harms it most, and whether common weapons harm it little. */
   weak?: string[];
   warded?: boolean;
+  /** The stance it fights in: one that goes all out for the kill guards itself the worse (from play, 9 December 2026). */
+  stance?: Stance;
 }
 
 export interface Exchange {
@@ -205,7 +207,8 @@ function strikeTerms(t: Target, blow: Blow, aim: string | null, stance: Stance, 
   const moving = t.health.capacities().moving;
   // (Skill against skill: a beast's dodging counts for 0.7 of a level, so that equals hit about two
   // times in three.)
-  const dodge = t.asleep ? 0 : t.fight.dodge * 0.7 * (0.4 + 0.6 * moving) - (t.unaware ? 15 : 0);
+  const guard = t.stance && !t.asleep ? STANCE_MODS[t.stance].defend * 0.7 : 0;
+  const dodge = t.asleep ? 0 : t.fight.dodge * 0.7 * (0.4 + 0.6 * moving) - (t.unaware ? 15 : 0) + guard;
   return { difficulty: Math.max(DC.trivial, Math.round(dodge)), mods };
 }
 

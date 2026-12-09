@@ -42,6 +42,7 @@ export class Fights {
         name: `the ${a.s.name}`, health: this.s.fauna.healthOf(a, this.s.game.time), fight: fightOf(a.s), size: a.s.size,
         asleep: a.state === 'sleep' || (a.health?.senseless() ?? false), unaware: !a.fight && this.s.game.time - a.noticed > 60,
         ...(a.s.monster ? { weak: a.s.monster.weak, warded: !!a.s.monster.warded } : {}),
+        ...(a.fight ? { stance: a.fight.stance } : {}),
       };
     }
     const r = f.r;

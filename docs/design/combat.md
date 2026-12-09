@@ -275,3 +275,54 @@ animals, fear and flight, the watch, predators that are threats only until this 
    follow the wanderer, and a way to take part in the realms' wars (the world has realms at war and
    army camps, but the game has no part in them yet). Magic in combat waits on the magic systems
    (decision 4).
+
+## The beginner's fights (from play, 9 December 2026)
+
+A beginner (Polearms 28, Dodge 21, no armour) was cut down by a ghoul on the first ring of a
+labyrinth, and found almost any fight past surviving. Fights in a real session on the local map
+(scripts/beginner-test.ts) showed why: one giant rat killed a beginner most times, and a pair of
+kobolds every time. The penalties for pain, a dazed mind and hurt limbs piled up until neither a
+blow nor a defence could succeed, while small bites added up to a torn-off leg or a ruined torso.
+What was changed:
+
+- **A beast's stance guards it too** (rules/combat.ts, `strikeTerms`; the Target's `stance`): a beast
+  or a person fighting aggressively has always struck harder (+10); now it also guards itself the
+  worse, at 0.7 of the stance's defence (-15), as the wanderer does.
+- **The lesser monsters strike once** for each of the wanderer's actions (tiers 1 and 2, and small
+  beasts); the rest strike at most twice, as before (world/fauna.ts, `fightAct`).
+- **A body's toughness by its weight** (actors/health.ts, `scale`): beasts on two legs (kobolds,
+  goblins, ghouls, the dead, trolls) had a grown person's toughness whatever their weight. Now
+  theirs comes from their weight, as every other beast's does: an 18 kg kobold's torso is 25, a
+  troll's 74.
+- **Pain:**
+  - The wounds' pain mounts more slowly: its scale is 50 points of severity, not 35.
+  - A small body feels a wound more, since the scale is the body's.
+  - Pain takes at most 15 from a check, not 20.
+- **The body's state takes at most 25 from a check, all told** (pain, a dazed mind, hurt hands and
+  legs). Hurt, one still fights.
+- **Small wounds count for half toward ruining a part, on a person** (each under a fifth of the
+  part's toughness). A limb is torn away only by a real blow (a quarter of its toughness) or if it
+  is small (a finger, a toe); otherwise it is useless, but there. A person is undone by blood lost
+  and deep blows, not by nicks.
+- **Monsters:**
+  - The ghoul strikes less hard (attack 38, not 45) and breaks sooner (0.3, not 0.15).
+  - The restless dead and the drowned dead strike less hard (34, not 40).
+  - The giant centipede's venom is milder (0.15, not 0.35).
+  - The restless dead are tier 2, and giant rats are met in crypts as well.
+- **Labyrinths:** the first two rings hold only the lesser monsters (tiers 1 and 2): rats,
+  centipedes and the restless dead.
+
+As measured (scripts/beginner-test.ts, twelve fights each, a spear and no armour):
+
+| Fight | Before | Now |
+|---|---|---|
+| One giant rat | lost most times | won every time |
+| Three giant rats | | won every time |
+| Two kobolds | lost every time | won every time |
+| Two goblins | lost two times in three | won every time |
+| One of the restless dead | | won every time |
+| One ghoul | lost every time | won nearly every time |
+| A pack of three ghouls | | lost every time, and still lost |
+
+A long blade the beginner barely knows (12.8) still does badly against three kobolds.
+

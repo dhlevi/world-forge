@@ -531,6 +531,21 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
     const pickP = (onWall.length ? onWall : cand).at(-1);
     if (pickP !== undefined) patches[pickP].kind = 'prison';
   }
+  // A labyrinth (gen/labyrinths.ts, D3): a ward within the city away from the wall and the market,
+  // the last such in the plan's order (chosen as the prison is).
+  if (s.labyrinth) {
+    const cand = inner.filter((i) => patches[i].inside && (patches[i].kind === 'ward' || patches[i].kind === 'rich') && !plazas.some((pz) => nbrs(pz).includes(i)));
+    const off = cand.filter((i) => !touchesWall(i));
+    const pickL = (off.length ? off : cand).at(-1);
+    if (pickL !== undefined) patches[pickL].kind = 'labyrinth';
+  }
+  // An arena (gen/arenas.ts, D4): the largest ward within the city (its oval wants room), not one
+  // already taken (chosen as the prison is, without the plan's random stream).
+  if (s.arena) {
+    const cand = inner.filter((i) => patches[i].inside && (patches[i].kind === 'ward' || patches[i].kind === 'rich') && !plazas.some((pz) => nbrs(pz).includes(i)));
+    const pickA = cand.reduce<number | undefined>((b, i) => (b === undefined || area(patches[i].poly) > area(patches[b].poly) ? i : b), undefined);
+    if (pickA !== undefined) patches[pickA].kind = 'arena';
+  }
 
   const wallOff = s.walls ? 10 : 3;
   const offsets = (i: number, onWall: number, main: number, lane: number) => {
@@ -1214,6 +1229,68 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
         }
         // Stores and sheds along the bare stretches of the wall.
         if (area(q) > 2500) edgeHouses(q, placedSince(n0), { rings: 1, depth: [7, 9], width: [8, 12], ctx: 'ward', gap: 0.45, setback: 2.5 });
+        break;
+      }
+      case 'arena': {
+        // The arena (D4): an oval of sand within a ring of stands, open at either end of its long
+        // way for the gates, and the gladiators' school beside it (on a random stream of its own).
+        const ar = mulberry32(s.seed ^ 0xa4e1);
+        const q0 = inset(pt.poly, offsets(i, wallOff, 4, 3));
+        const q = q0 && ground.fit(q0, BUILD_GROUND, ar, 0, 0.3);
+        if (!q) break;
+        out.poly('paving', q, { surface: 'cobbles' });
+        const name = s.arena?.name ?? 'the Arena';
+        const f = frameIn(q, 3);
+        if (!f) break;
+        // The school along one long side; the oval in what is left.
+        const sh = Math.min(10, f.H * 0.22), sw = Math.min(30, f.W * 0.6);
+        const rx = Math.min(f.W / 2 - 9, 26), ry = Math.min((f.H - sh - 4) / 2 - 8, rx * 0.72);
+        if (rx < 11 || ry < 8) break;
+        const cy = -(sh + 4) / 2;
+        const oval = (ex: number, ey: number, a0: number, a1: number, n: number): Pt[] => Array.from({ length: n + 1 }, (_, k) => {
+          const a = a0 + ((a1 - a0) * k) / n;
+          return f.T(DMath.cos(a) * ex, cy + DMath.sin(a) * ey);
+        });
+        const sand = oval(rx, ry, 0, 2 * Math.PI, 32).slice(0, -1);
+        if (!ground.allOk(sand, BUILD_GROUND)) break;
+        out.poly('sand', sand, { name });
+        // The stands: two arcs of stone, a gate at either end between them.
+        for (const [a0, a1] of [[0.3, Math.PI - 0.3], [Math.PI + 0.3, 2 * Math.PI - 0.3]]) out.line('stands', oval(rx + 4, ry + 4, a0, a1, 16), { w: 5 });
+        const school = f.box(0, f.H / 2 - sh / 2 - 1, sw, sh);
+        if (ground.allOk(school, BUILD_GROUND)) {
+          out.poly('building', school, { role: 'arena', use: 'hall', label: name, ctx: 'ward' });
+          out.point('blabel', f.T(0, cy), { name, role: 'arena' });
+        }
+        break;
+      }
+      case 'labyrinth': {
+        // The labyrinth's precinct (D3): a green within a low wall, the gatehouse over the stair down
+        // in the middle of a paved court, and trees about it (on a random stream of its own).
+        const lr = mulberry32(s.seed ^ 0x1ab7);
+        const q0 = inset(pt.poly, offsets(i, wallOff, 4, 3));
+        const q = q0 && ground.fit(q0, BUILD_GROUND, lr, 0, 0.3);
+        if (!q) break;
+        out.poly('green', q);
+        out.line('wall', [...q, q[0]], { w: 1.2 });
+        const name = s.labyrinth?.name ?? 'the Labyrinth';
+        const f = frameIn(q, 4);
+        const block = f ? f.box(0, 0, Math.max(12, Math.min(f.W * 0.35, 22)), Math.max(10, Math.min(f.H * 0.3, 16))) : rectIn(q, 0.25);
+        if (block && ground.allOk(block, BUILD_GROUND)) {
+          const c = centroid(block);
+          const court = block.map((p) => [c[0] + (p[0] - c[0]) * 1.6, c[1] + (p[1] - c[1]) * 1.6] as Pt);
+          out.poly('plaza', court);
+          out.poly('building', block, { role: 'labyrinth', use: 'hall', label: name, ctx: 'ward' });
+          out.point('blabel', c, { name, role: 'labyrinth' });
+          // Trees about the green, clear of the court.
+          const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
+          const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+          for (let t = 0, n = Math.min(24, Math.round(area(q) / 350)); t < n * 3 && n > 0; t++) {
+            const p: Pt = [x0 + lr() * (x1 - x0), y0 + lr() * (y1 - y0)];
+            if (!pointInPoly(q, p[0], p[1]) || pointInPoly(court, p[0], p[1]) || water(p)) continue;
+            out.point('tree', p, { r: 2.5 + lr() * 2 });
+            n--;
+          }
+        }
         break;
       }
       case 'ruins': {
