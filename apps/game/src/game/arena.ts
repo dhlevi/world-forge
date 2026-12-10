@@ -559,6 +559,8 @@ export class Arenas {
       else if (st.me.rank < 1 && st.me.wins >= TO_FIGHTER) st.me.rank = 1;
       const place = site ? { id: site.id, name: site.name } : null;
       s.law.deed(place, f.death ? `won a bout to the death in ${f.name}` : f.rank === 'champion' ? `beat the champion of ${f.name}` : `won a bout in ${f.name}`, f.death || f.rank === 'champion' ? 10 : 2, g.time);
+      // Before the crowd (docs/design/reputation.md): a name as a fighter.
+      s.reputation.deed('warrior', f.death || f.rank === 'champion' ? 8 : 2, 8, s.reputation.scopeOf(site?.id));
       g.say(`${f.death ? 'The bout to the death is yours.' : `${x.name} is beaten, and the bout is yours.`} The crowd roars your name, and the master of the games pays the prize: ${moneyWords(f.prize)}.${st.me.rank > before ? ` You are ${st.me.rank === 3 ? `the champion of ${f.name}` : `a ${RANKS[st.me.rank]} of ${f.name} now`}.` : ''}`);
     } else {
       st.me.losses++;

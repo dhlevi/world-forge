@@ -110,6 +110,9 @@ export class LessonsScreen extends Screen {
       const how = gained >= 1.5 ? 'and learn a good deal' : gained >= 0.5 ? 'and learn something' : 'but it is slow going today';
       this.play.say(`You spend ${done === 1 ? 'an hour' : `${done} hours`} at ${this.nameOf(c)} with a teacher, ${how}.`);
       for (const n of s.takeNotes()) this.play.say(n.text);
+      // Study of letters, tongues and lore (not arms or crafts), seen by the teacher: a name as a scholar (game/reputation.ts).
+      const g = c.lang ? 'Knowledge' : SKILL.get(c.skill)?.group;
+      if (g === 'Knowledge' || g === 'Magic') this.play.session.reputation.deed('academic', done * 0.5, 1);
     }
     a.changed();
     this.state.message = stop || (done ? `${done === 1 ? 'An hour' : `${done} hours`} of ${this.nameOf(c)}: ${this.level(c).toFixed(1)} (${skillWord(this.level(c))}).` : '');

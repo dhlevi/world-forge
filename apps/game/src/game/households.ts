@@ -277,6 +277,9 @@ export class Households {
     if (woken) mods.push({ why: 'woken by you', value: -15 });
     if (place && this.s.law.wanted(place.id)) mods.push({ why: 'wanted here', value: -25 });
     if (door.p.traits.includes('Suspicious') || door.p.traits.includes('Wrathful')) mods.push({ why: 'their temper', value: -10 });
+    // What the wanderer is known for here (game/reputation.ts).
+    const known = this.s.reputation.doorMod();
+    if (known) mods.push({ why: 'your name here', value: known });
     const r = check(a, 'persuasion', { difficulty: DC.routine, mods, now: g.time });
     if (r.ok) {
       this.letIn(bid, x, y);

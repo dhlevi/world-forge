@@ -110,6 +110,9 @@ Its larger concerns are modules of their own that work on its state:
   (the roof's building id against the residents' `homeId`), leave to be there, barred outer doors
   and knocking, the household's answer to an intruder, the furniture stocked by their means and
   taking it as theft (`places.households`).
+- `game/reputation.ts` (`session.reputation`; the store in `world/reputation.ts`): where a deed is
+  done (city, region, kingdom: `LocalSite.region`, `.realm`), who saw it, and what a reputation
+  does (strangers' regard, the watch, prices, the work asked, knocking) (`reputation`).
 - `game/hospitality.ts`: what inns and taverns give and charge, apart from the place's scene.
 - Content options (`game/content.ts`, `session.state.content`), chosen with a new world, saved and
   changeable in play:

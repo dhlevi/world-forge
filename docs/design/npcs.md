@@ -291,6 +291,9 @@ nations, regions and cities; factions. **Proposed:**
   with its causes ("you paid your debt", "you were seen in my house at night"), each cause
   fading at its own rate back toward neutral; kin and close friends share some of it. Saved in
   the ledger.
+*Superseded in part (10 December 2026) by reputation.md: fame by type (Warrior, Hero, Criminal,
+Villainy, Trader, Academic) in each city, region, kingdom and the world, and disguises with outfits.*
+
 - **Standing with places.** A reputation in each city, region and nation, raised and lowered by
   deeds that are seen or told of (a crime witnessed, a monster slain, a festival sponsored); it
   sets how strangers greet the player, prices, and the watch's suspicion. It too drifts back,

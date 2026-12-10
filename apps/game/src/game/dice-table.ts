@@ -336,6 +336,7 @@ export class DiceTable {
     this.s.vice.bar(this.place.id, this.kind === 'tavern' ? 3 : 14);
     this.s.player?.get(Mood)?.add({ id: 'caught-cheating', text: 'Caught cheating at dice', value: -4, until: now + 3 * 86400 });
     this.s.law.deed({ id: this.site.id, name: this.site.name }, 'caught cheating at dice', -4, now);
+    this.s.reputation.deed('criminal', 2, 3, this.s.reputation.scopeOf(this.site.id));
     if (this.kind !== 'fine' && this.rnd() < (this.kind === 'low' ? 0.6 : 0.25)) {
       this.s.player?.get(Health)?.hurt({ kind: 'bruise', sev: 1 + this.rnd() * 1.5, cause: 'a beating for cheating at dice', region: ['torso', 'head'], now });
       this.say('Before you are out of the door, they give you a beating to remember them by.');

@@ -30,9 +30,11 @@ import ShopView from './views/ShopView.vue';
 import { check, DC, type Grade } from '../actors/checks';
 import { defOf } from '../actors/items/item';
 import { wrongSize } from '../actors/items/fit';
-import { askPrice, offerPrice, TRADE_BUY } from '../game/stall-prices';
+import { askPrice, isTradeGood, offerPrice, TRADE_BUY } from '../game/stall-prices';
 import type { Resident } from '../world/population';
 
+/** Copper dealt for each point of a name as a trader (game/reputation.ts). */
+const TRADE_FAME = 200;
 const DEAL_WORDS: Record<Grade, string> = {
   fine: 'You strike a hard bargain; they give you their best prices.',
   success: 'You haggle well, and the prices come down.',
@@ -78,6 +80,8 @@ export class ShopScreen extends Screen {
   readonly scarce: boolean;
   /** What a stranger's or a war's prices are raised by here (game/deep-politics.ts). */
   private dear = 1;
+  /** The same, for trade goods (raised by the wanderer's name, never lowered). */
+  private dearTrade = 1;
   /** The market here (none: a city of the deep, or prices by the items' worth alone). */
   readonly market: MarketNode | undefined;
   /** What is cheap and dear in the market here, in a line. */
@@ -103,7 +107,10 @@ export class ShopScreen extends Screen {
     // Its prices are seen, and kept in mind (E2: the trader's reckoning of where goods fetch more).
     if (this.market) play.session.markets.see(this.market);
     const dear = play.session.politics.priceFactor(play.session.game.hud.town?.id ?? play.session.game.hud.settlement?.id);
-    this.dear = dear;
+    // (And the wanderer's name here: a known trader pays less, a known rogue more: game/reputation.ts.
+    // Trade goods only ever dearer, so that a stall's price to buy stays above what it gives.)
+    this.dear = dear * play.session.reputation.buyFactor();
+    this.dearTrade = dear * Math.max(1, play.session.reputation.buyFactor());
     this.dealText = `${DEAL_WORDS[this.deal]}${dear > 1 ? ` Prices here are ${dear >= 1.5 ? 'steep for a stranger' : 'high'}${play.session.politics.atWar(play.session.politics.place(play.session.politics.nodeOf(play.session.game.hud.town?.id))?.realmId) ? ', with the war' : ''}.` : ''}`;
     this.wares = this.stock();
   }
@@ -139,13 +146,14 @@ export class ShopScreen extends Screen {
   /** What they would pay for a thing (0: nothing): a trade good near its price in the market, a thing used half or less. */
   offerFor(it: Item): number {
     const m = this.play.session.markets.itemFactor(defOf(it), this.market);
-    return offerPrice(itemValue(it), it.def, this.deal, m.factor);
+    // (A known trader is given more for used things: game/reputation.ts. Trade goods sell near the market's price.)
+    return offerPrice(itemValue(it), it.def, this.deal, m.factor * (isTradeGood(it.def) ? 1 : this.play.session.reputation.sellFactor()));
   }
 
   /** A trade good's price here for one unit, as the market stands now. */
   tradePrice(id: string): number {
     const d = ITEM.get(id)!, m = this.play.session.markets.itemFactor(d, this.market);
-    return askPrice(d.value, id, this.deal, m.factor, this.dear);
+    return askPrice(d.value, id, this.deal, m.factor, this.dearTrade);
   }
 
   /** What the wanderer carries that could be sold here, and why not where not. */
@@ -188,6 +196,8 @@ export class ShopScreen extends Screen {
       b.credit += inKind;
     }
     inv.earn(coin);
+    // Dealing, seen by the one dealt with: a name as a trader (game/reputation.ts).
+    this.play.session.reputation.deed('trader', price / TRADE_FAME, 1);
     this.play.session.markets.trade(defOf(o.item), o.item.qty, this.market, true, ownWeight(o.item) / Math.max(1, o.item.qty));
     this.play.advance(60);
     this.refreshTrade();
@@ -272,7 +282,7 @@ export class ShopScreen extends Screen {
     const tags = this.tags;
     const fine = this.place.kind === 'shop';
     // A city of the deep that mistrusts strangers charges them more, and so does one at war (U6).
-    const dear = this.play.session.politics.priceFactor(this.play.session.game.hud.town?.id ?? this.play.session.game.hud.settlement?.id);
+    const dear = this.dear;
     const out: Ware[] = [];
     for (const d of ITEMS) {
       if (!d.sold?.some((t) => tags.has(t))) continue;
@@ -360,6 +370,7 @@ export class ShopScreen extends Screen {
     }
     w.left--;
     this.payFor(w.price);
+    this.play.session.reputation.deed('trader', w.price / TRADE_FAME, 1);
     if (w.cargo) w.cargo.units--;
     else this.play.session.markets.trade(defOf(it), it.qty, this.market, false, ownWeight(it) / Math.max(1, it.qty));
     if (w.trade && !w.cargo) this.refreshTrade();

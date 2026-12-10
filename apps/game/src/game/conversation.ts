@@ -146,10 +146,10 @@ export class Conversation {
     return this.s.game;
   }
 
-  /** What they think of the wanderer: their own regard and half their town's (world/law.ts), and the talk's lift. */
+  /** What they think of the wanderer: their own regard, what the place says of them (game/reputation.ts), and the talk's lift. */
   regard(): number {
-    const ops = this.s.people.opinions, t = this.g.time, place = this.s.justice.settlement();
-    return ops.of(this.r.p.id, t) + (place && this.r.p.template !== 'bandit' ? this.s.law.standing(place.id, t) * 0.5 : 0) + this.lift;
+    const ops = this.s.people.opinions, t = this.g.time;
+    return ops.of(this.r.p.id, t) + this.s.reputation.attitude(this.r) + this.lift;
   }
 
   /** How they regard the wanderer, in words. */

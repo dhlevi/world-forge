@@ -383,6 +383,9 @@ export interface LocalSite {
   z?: number;
   /** A delve or grey dwarf hold: its halls have a hall view (`<id>~halls`, docs/design/underworld.md, U4). */
   halls?: boolean;
+  /** Its kingdom and its region (the duchy or county it lies in), for reputation (docs/design/reputation.md). */
+  realm?: { id: string; name: string };
+  region?: { id: string; name: string };
 }
 
 export interface ChunkData {

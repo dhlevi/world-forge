@@ -53,6 +53,31 @@ function realmAt(w: GeneratedWorld, lon: number, lat: number): { name: string; i
   return u ? { name: u.name, id: u.id } : undefined;
 }
 
+/**
+ * A place's kingdom and region for reputation (docs/design/reputation.md): the top of its chain of
+ * lieges, and the duchy it lies in (its county where there is no duchy; the realm itself where
+ * there is neither).
+ */
+function polityAt(w: GeneratedWorld, lon: number, lat: number): { realm?: { id: string; name: string }; region?: { id: string; name: string } } {
+  const units = w.politics.units;
+  const chain: typeof units = [];
+  let u = units[baronyAt(w, lon, lat)];
+  for (let guard = 0; u && guard < 12; guard++) {
+    chain.push(u);
+    u = u.parent >= 0 ? units[u.parent] : undefined!;
+  }
+  const top = chain.at(-1);
+  if (!top) return {};
+  const reg = chain.find((x) => x.level === 2) ?? chain.find((x) => x.level === 1) ?? top;
+  return { realm: { id: `k${top.id}`, name: top.name }, region: { id: `r${reg.id}`, name: reg.name } };
+}
+
+/** A settlement about the wanderer, as the game gets it. */
+function localSite(w: GeneratedWorld | null, l: LocalWorld, x: Settlement): LocalSite {
+  const p = l.frame.fromLL(x.lon, x.lat);
+  return { id: x.id, name: x.name ?? x.id, tier: x.tier, x: p[0], y: p[1], radiusM: x.radiusM, ...(x.delve ? { halls: true } : {}), ...(w ? polityAt(w, x.lon, x.lat) : {}) };
+}
+
 const post = (m: FromWorker, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
 
 const startOf = (s: Settlement): StartSite => {
@@ -120,10 +145,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const tile: [number, number] = land ? [land.x, land.y] : local.startTile();
       // Settlements within reach of a long walk, for the location panel.
       const half = 40000;
-      const sites: LocalSite[] = local.sitesNear(-half, -half, half, half, 0).map((x) => {
-        const p = local!.frame.fromLL(x.lon, x.lat);
-        return { id: x.id, name: x.name ?? x.id, tier: x.tier, x: p[0], y: p[1], radiusM: x.radiusM, ...(x.delve ? { halls: true } : {}) };
-      });
+      const sites: LocalSite[] = local.sitesNear(-half, -half, half, half, 0).map((x) => localSite(world, local!, x));
       post({ type: 'started', site: startOf(s), tile, sites, ms: performance.now() - t0 });
     } else if (m.type === 'route') {
       if (!local || !travel) throw new Error('No game started.');
@@ -261,10 +283,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       post({ type: 'game', id: m.id, species: world && local ? gameAt(world, local, m.lon, m.lat, m.winter) : [] });
     } else if (m.type === 'sites') {
       // The settlements about a point, for the location panel and the city view as the party travels.
-      const sites: LocalSite[] = local ? local.sitesNear(m.x - m.half, m.y - m.half, m.x + m.half, m.y + m.half, 0).map((x) => {
-        const p = local!.frame.fromLL(x.lon, x.lat);
-        return { id: x.id, name: x.name ?? x.id, tier: x.tier, x: p[0], y: p[1], radiusM: x.radiusM, ...(x.delve ? { halls: true } : {}) };
-      }) : [];
+      const sites: LocalSite[] = local ? local.sitesNear(m.x - m.half, m.y - m.half, m.x + m.half, m.y + m.half, 0).map((x) => localSite(world, local!, x)) : [];
       // The cities of the deep about it, at their level.
       if (local) for (const d of local.towns.deepSites()) {
         const p = local.frame.fromLL(d.lon, d.lat);
@@ -272,7 +291,10 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
           rememberSites([d]);
           // (A grey dwarf hold is carved halls, not a town with a plan: it has a hall view instead.)
           const hold = d.deep!.people === 'greydwarf' && !d.deep!.hamlet;
-          sites.push({ id: d.id, name: d.nameEn ?? d.name ?? d.id, tier: hold ? 'hold' : d.tier, x: p[0], y: p[1], radiusM: d.radiusM, z: d.deep!.z, ...(hold ? { halls: true } : {}) });
+          // Its realm of the deep, as its kingdom and region both (for reputation).
+          const node = world?.raster.underworld?.nodes[d.deep!.node], dr = node?.realm !== undefined ? world?.raster.underworld?.realms?.[node.realm] : undefined;
+          const realm = dr ? { id: `u${node!.realm}`, name: dr.en } : undefined;
+          sites.push({ id: d.id, name: d.nameEn ?? d.name ?? d.id, tier: hold ? 'hold' : d.tier, x: p[0], y: p[1], radiusM: d.radiusM, z: d.deep!.z, ...(hold ? { halls: true } : {}), ...(realm ? { realm, region: realm } : {}) });
         }
       }
       post({ type: 'sites', id: m.id, sites });

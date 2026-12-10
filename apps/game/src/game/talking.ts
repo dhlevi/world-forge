@@ -174,9 +174,9 @@ export class Talking {
       return;
     }
     const met = ops.knows(r.p.id);
-    // What they think of the wanderer: their own regard, and half their town's (world/law.ts).
     const place = this.s.justice.settlement();
-    const opinion = ops.of(r.p.id, t) + (place && r.p.template !== 'bandit' ? this.s.law.standing(place.id, t) * 0.5 : 0);
+    // What they think of the wanderer: their own dealings, and what the place says of them (game/reputation.ts).
+    const opinion = ops.of(r.p.id, t) + this.s.reputation.attitude(r);
     r.facing = dx > 0 ? 'w' : dx < 0 ? 'e' : dy > 0 ? 'n' : 's';
     // The watch know a wanted face when it speaks to them.
     if (place && isWatch(r) && !r.fight && this.s.law.wanted(place.id)) {

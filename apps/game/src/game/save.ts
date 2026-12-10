@@ -12,6 +12,7 @@ import type { EndlessData } from './endless';
 import type { ArenaData } from './arena';
 import type { LabyrinthData } from './labyrinth';
 import type { HouseholdsData } from './households';
+import type { ReputationData } from '../world/reputation';
 import type { EventsData } from './events';
 import type { SitesData } from './sites';
 import type { EpidemicsData } from './epidemics';
@@ -82,6 +83,8 @@ export interface SaveParts {
   arena?: ArenaData;
   /** The endless dungeons: the visits, the deepest reached, a visit under way (game/endless.ts). */
   endless?: EndlessData;
+  /** The wanderer's reputation, and each disguise's, by place and type (world/reputation.ts; docs/design/reputation.md). */
+  reputation?: ReputationData;
 }
 
 export interface SaveFile extends SaveParts {

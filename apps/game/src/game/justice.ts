@@ -67,7 +67,10 @@ export class Justice {
     this.s.people.kill(r);
     if (text) g.say(text);
     if (by && r.p.template !== 'bandit') this.crime('murder', r);
-    if (by && r.p.template === 'bandit') this.s.law.deed(this.settlement(), 'killed a robber', 5, g.time);
+    if (by && r.p.template === 'bandit') {
+      this.s.law.deed(this.settlement(), 'killed a robber', 5, g.time);
+      this.s.reputation.deed('warrior', 4, this.witnesses(r).length);
+    }
     // A warrior of a realm of the deep, struck down in its bands (U6): counted toward work against that realm.
     const band = by ? /^deepband:(\d+):|^band:.*:r(\d+)$/.exec(r.p.homeId) : null;
     if (band) this.s.quests.onKill(`foe:${band[1] ?? band[2]}`, r.x, r.y);
@@ -101,6 +104,7 @@ export class Justice {
       case 'spare':
         this.s.people.opinions.add(r.p.id, r.p.name, 'spared me', 15, g.time, 30, false);
         this.s.strife.flee(r, g, false);
+        this.s.reputation.deed('hero', 1, this.witnesses(r).length);
         text = `You let ${name} go, and ${r.p.female ? 'she' : 'he'} makes off.`;
         break;
       case 'rob': {
@@ -145,6 +149,7 @@ export class Justice {
         g.time += res.seconds;
         text = res.text.replace(/\byour\b/g, 'the').replace(/^You (\w+) the/, `You $1 ${name}'s`);
         if (res.ok) this.s.people.opinions.add(r.p.id, r.p.name, 'tended my wounds', 20, g.time, 30);
+        if (res.ok) this.s.reputation.deed('hero', 1, this.witnesses(r).length + 1);
         break;
       }
       case 'kill':
@@ -153,10 +158,12 @@ export class Justice {
         g.time += 5;
         this.personDied(r, `You kill ${name} where ${r.p.female ? 'she' : 'he'} lies.`);
         if (r.p.template === 'bandit' && this.witnesses(r).length) this.s.law.deed(this.settlement(), 'killed a prisoner', -8, g.time);
+        if (r.p.template === 'bandit') this.s.reputation.deed('villainy', 4, this.witnesses(r).length);
         return `You kill ${name}.`;
       case 'hand': {
         this.s.people.kill(r);
         this.s.law.deed(this.settlement(), 'gave a robber to the watch', 10, g.time);
+        this.s.reputation.deed('hero', 3, 2);
         const reward = 50;
         inv.earn(reward);
         text = `The watch take ${name} away, and pay you ${reward} copper for your trouble.`;
@@ -216,7 +223,10 @@ export class Justice {
     const g = this.s.game, place = this.settlement();
     const seen = this.seers(g.px, g.py, g.z);
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you ${what}`, -25, g.time, 60, false);
-    if (!place) return seen.length;
+    if (!place) {
+      this.s.law.onCrime('burglary', seen.length);
+      return seen.length;
+    }
     if (this.s.law.crime(place, 'burglary', 'a household', seen.length, g.time) && seen.length) this.callWatch(seen[0], 2);
     return seen.length;
   }
@@ -289,7 +299,8 @@ export class Justice {
     if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, !!(inv && armsOf(inv).weapon));
     if (kind === 'murder') this.heardKilling(victim, seen);
     const count = seen.length + (victimTells ? 1 : 0);
-    if (!place) return;
+    // (Out in the country, no settlement's record: still the quests' Clean mark, and the wanderer's name.)
+    if (!place) return this.s.law.onCrime(kind, count);
     if (!this.s.law.crime(place, kind, victim.p.name, count, g.time, value)) return;
     if (seen.length || victimTells) this.callWatch(victim, kind === 'murder' ? 4 : 2);
   }
@@ -404,7 +415,8 @@ export class Justice {
       const d = Math.max(Math.abs(w.x - g.px), Math.abs(w.y - g.py));
       if (d > 10 || !g.isVisible(w.x, w.y)) continue;
       const roll = (hashString(`${w.p.id}#know#${slot}`) % 100) / 100;
-      if (roll < 0.25) {
+      // A notorious face (game/reputation.ts) is the sooner known.
+      if (roll < (this.s.reputation.notorious() ? 0.5 : 0.25)) {
         g.say(`"That is the one!" ${callName(w, this.s.people.opinions)} cries, and comes for you.`);
         this.callWatch(w, 3);
         return;
@@ -431,7 +443,8 @@ export class Justice {
       g.say('There is no court here: you are let go with a warning.');
       return;
     }
-    const harsh = this.harshness();
+    // (Harsher for a known rogue or villain, lighter for a known hero: game/reputation.ts.)
+    const harsh = this.harshness() * this.s.reputation.sentenceFactor();
     const s = this.s.law.sentence(place.id, harsh);
     const lines: string[] = [];
     if (!s.for) lines.push(`Before the magistrate of ${place.name}, there is nothing on the record against you: you are let go.`);

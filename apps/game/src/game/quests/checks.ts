@@ -143,6 +143,7 @@ const talk: Handover = {
     }
     if (o?.regard && them?.kind === 'person' && !failed) s.people.opinions.add(them.id, them.name, o.regard > 0 ? 'we have made our peace' : 'threatened me', o.regard, s.game.time, 120);
     if (o?.id === 'word' && them?.siteId) s.law.deed({ id: them.siteId, name: them.siteName ?? '' }, `${whoOf(them)} speaks well of you`, 10, s.game.time);
+    if (o?.id === 'word' && them?.siteId) s.reputation.deed('hero', 2, 2, s.reputation.scopeOf(them.siteId));
     if (failed) e.say(`${cap(whoOf(them))} will have none of it.`);
     if (o?.id === 'refuseAndDefy') e.say(`${cap(whoOf(them))} will not forget this.`);
     return null;

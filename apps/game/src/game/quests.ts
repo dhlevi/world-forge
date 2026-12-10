@@ -40,6 +40,8 @@ import { cap, kmBetween } from '../util';
 import type { PlaySession } from './session';
 import { levelAbove, partLevel, TYPE_MARKS, whoOf, type Fact, type Lead, type Mark, type Part, type QTask, type Quest, type QuestOption, type QuestsData, type QuestWho, type RoleRef } from './quests/model';
 import { TEMPLATE_BY_ID, TEMPLATES, type TaskSpec, type Template } from './quests/templates';
+import type { RepType } from '../world/reputation';
+import { NOTORIOUS } from './reputation';
 import { carriedFor, countKill, HANDOVERS, TURN_CHECKS } from './quests/checks';
 import { dispose, disposals } from './quests/places';
 import { escortRobbed, releaseWard, wardsOf } from './quests/escort';
@@ -556,12 +558,17 @@ export class Quests implements QuestEngine {
     const c = this.countryOf(this.hereKey().key);
     if (!c) return null;
     const week = Math.floor(this.g.time / WEEK), seed = hashString(`${r.p.id}#asks#${week}`), rnd = mulberry32(seed);
-    if (rnd() > 0.6) return null;
+    // The wanderer's name here (docs/design/reputation.md): the folk do not ask a known villain for
+    // help (a rogue may); a known hero is asked more often.
+    const fame = this.s.reputation.knownAll();
+    if (fame.villainy >= NOTORIOUS && !/thief|fence|smuggler/.test(trade) && r.p.template !== 'thief') return null;
+    if (rnd() > 0.6 + 0.25 * fame.hero / 100) return null;
     const [lon, lat] = this.s.travel.frame.toLL([(r.x + 0.5) * TILE_M, -(r.y + 0.5) * TILE_M]);
     const giver: RoleRef = { kind: 'person', id: r.p.id, name: trade, given: r.p.given, means: r.p.means, siteId: town?.id ?? null, siteName: town?.name ?? 'the country', lon, lat };
     // What they might ask, in an order of their own this week; the first that the world allows (a
     // feud needs the neighbour they feud with about, a letter a town near).
-    const choices = TEMPLATES.filter((t) => t.asks && new RegExp(t.asks).test(trade) && this.holds(t, giver, c)).map((t) => ({ t, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.t);
+    // (Those the wanderer is known for first: fighting work for a warrior, carrying goods for a trader, ruins for a scholar.)
+    const choices = TEMPLATES.filter((t) => t.asks && new RegExp(t.asks).test(trade) && this.holds(t, giver, c)).map((t) => ({ t, k: rnd() - suited(t, fame) })).sort((a, b) => a.k - b.k).map((x) => x.t);
     // The household, who would take the giver's part if they died.
     const heirs = [...this.s.people.everyone()].filter((x) => x.p.homeId === r.p.homeId && x.p.id !== r.p.id && x.p.age >= 16).map((x) => ({ id: x.p.id, name: x.p.trade.toLowerCase(), given: x.p.given }));
     for (const t of choices) {
@@ -809,6 +816,8 @@ export class Quests implements QuestEngine {
     if (pay > 0) this.inv?.earn(pay);
     if (q.giver.kind === 'person' && q.reward.regard * cut) this.s.people.opinions.add(q.giver.id, q.giver.name, 'did what I asked', q.reward.regard * factor * cut, now, 30);
     if (q.giver.kind === 'place' && q.giver.siteId) this.s.law.deed({ id: q.giver.siteId, name: q.giver.siteName ?? '' }, `work done for ${q.giver.name}`, Math.round(q.reward.regard / 2), now);
+    // The giver (and those about them) know it was done: a name for it in their town (docs/design/reputation.md).
+    if (cut > 0) for (const [type, size] of questFame(q)) this.s.reputation.deed(type, size, 2, this.s.reputation.scopeOf(q.giver.siteId));
     this.dropItems(q);
     const outcome = q.parts.map((p) => p.outcome).filter(Boolean).pop();
     this.fact(q, { act: 'done', pay, what: met.join(','), why: outcome });
@@ -1053,3 +1062,28 @@ const hasHide = (s: Species) => s.home === 'wild' && !s.monster && s.yields.some
 
 /** Whether an item is a quest's (a letter carried), so it is not sold or dropped by mistake. */
 export const questItem = (it: Item): boolean => !!it.quest;
+
+/**
+ * What a quest done makes the wanderer known for (docs/design/reputation.md): fighting work (a
+ * bounty, a contract, a reckoning) as a warrior and a helper; carrying goods as a trader; looking into
+ * ruins and old things as a scholar; the rest as a friend to the folk. More for bigger work.
+ */
+export function questFame(q: Quest): [RepType, number][] {
+  const types = new Set(q.parts.flatMap((p) => p.tasks.map((k) => k.type)));
+  const big = q.level === 'task' || q.level === 'job' ? 1 : q.level === 'chapter' ? 2 : 3;
+  if (q.template.startsWith('tpl_')) return [['hero', big]];
+  if (types.has('defeat') || /bounty|contract|monster|beast|hunt|clear/.test(q.template)) return [['warrior', 4 * big], ['hero', 2 * big]];
+  if (/supplies|goods|cargo|trade|merchant/.test(q.template)) return [['trader', 3 * big]];
+  if (types.has('explore') || /scout|ruin|lore|book|omen|scholar/.test(q.template)) return [['academic', 3 * big], ['hero', big]];
+  return [['hero', 3 * big]];
+}
+
+/** How far a kind of work suits what the wanderer is known for (0 to 1; known 30 or more counts). */
+function suited(t: Template, fame: Record<RepType, number>): number {
+  const tasks = new Set(t.beats.flatMap((b) => b.tasks.map((k) => k.type)));
+  const by = (ty: RepType) => (fame[ty] >= 30 ? fame[ty] / 100 : 0);
+  if (tasks.has('defeat') || /bounty|contract|monster|beast|hunt|clear/.test(t.id)) return by('warrior');
+  if (/supplies|goods|cargo|trade|merchant|letter/.test(t.id)) return by('trader');
+  if (tasks.has('explore') || /scout|ruin|lore|book|omen|scholar/.test(t.id)) return by('academic');
+  return 0;
+}

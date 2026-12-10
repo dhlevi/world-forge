@@ -315,6 +315,7 @@ export class Vice {
     const paid = Law.pay(fine, inv.money());
     inv.pay(paid.paid);
     this.s.law.deed(place, p.role === 'bawdy' ? 'taken by the watch in a bawdy house' : 'taken by the watch at the dice', -3, now);
+    this.s.reputation.deed('criminal', 1, 3, this.s.reputation.scopeOf(site.id));
     this.mood({ id: 'raided', text: 'Taken by the watch', value: -3, until: now + 2 * DAY });
     out.push(paid.days ? `You are taken before the magistrate and fined ${fine} copper; you can pay only ${paid.paid}, and spend ${paid.days} day${paid.days === 1 ? '' : 's'} in the cells for the rest.` : `You are taken before the magistrate and fined ${fine} copper, and pay it.`);
     this.s.advance(3600);

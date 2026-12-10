@@ -552,6 +552,7 @@ export class Events {
           this.s.people.opinions.add(v.p.id, v.p.name, 'caught the thief who robbed me', 30, now, 60);
           const town = this.s.justice.settlement();
           if (town) this.s.law.deed(town, 'caught a thief', 5, now);
+          this.s.reputation.deed('hero', 2, this.s.reputation.seen() + 1);
           this.s.player?.changed();
           g.say(`${v.p.given} the stall-holder catches up, takes back the purse, and presses ${moneyWords(pay)} on you with thanks.`);
           e.ends = Math.min(e.ends, now + 1800);
@@ -578,6 +579,8 @@ export class Events {
           this.s.people.opinions.add(v.p.id, v.p.name, 'saved me from footpads', 40, now, 90);
           const town = this.s.justice.settlement();
           if (town) this.s.law.deed(town, 'beat off footpads in the street', 8, now);
+          this.s.reputation.deed('warrior', 3, this.s.reputation.seen() + 1);
+          this.s.reputation.deed('hero', 2, this.s.reputation.seen() + 1);
           g.say(`${v.p.given} clutches your arm, shaking. "They would have cut my throat. Here, take this, all I have on me." (${moneyWords(pay)})`);
           e.ends = Math.min(e.ends, now + 1200);
         } else if (beaten) {
@@ -759,6 +762,7 @@ export class Events {
         e.done = 'helped';
         const town = this.s.justice.settlement();
         if (town) this.s.law.deed(town, 'helped put out a fire', r.ok ? 10 : 5, now);
+        this.s.reputation.deed('hero', r.ok ? 3 : 2, this.s.reputation.seen() + 2);
         this.s.people.opinions.add(x.p.id, x.p.name, 'helped save my house', r.ok ? 35 : 15, now, 60);
         e.ends = Math.min(e.ends, now + 900);
         return r.ok ? 'An hour of hauling water, and the fire is out; the house is blackened, but stands. The street will remember who helped.' : 'You haul water until your arms burn; the fire is put out at last, though the roof is lost.';

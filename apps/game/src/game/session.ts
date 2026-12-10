@@ -78,6 +78,7 @@ import type { Foe } from './foes';
 import { Sites } from './sites';
 import { Locks } from './locks';
 import { Households } from './households';
+import { Renown } from './reputation';
 import { Labyrinths } from './labyrinth';
 import { Arenas } from './arena';
 import { Endless } from './endless';
@@ -297,6 +298,8 @@ export class PlaySession {
   readonly locks = new Locks(this);
   /** Other people's houses: leave, barred doors, knocking, what is kept there (game/households.ts). */
   readonly households = new Households(this);
+  /** The wanderer's reputation, by place and type: what it does, and the deeds that make it (game/reputation.ts). */
+  readonly reputation = new Renown(this);
   /** The labyrinths of the great cities: their keepers, gates and books (game/labyrinth.ts, D3). */
   readonly labyrinths = new Labyrinths(this);
   /** The arenas of the great cities: their gladiators, games, bets and bouts (game/arena.ts, D4). */
@@ -602,7 +605,10 @@ export class PlaySession {
     this.strife.onBeast = (r, g) => this.rescue.beastFight(r, g);
     this.strife.onDied = (r) => this.justice.personDied(r, game.isVisible(r.x, r.y) ? `${cap(callName(r, this.people.opinions))} dies.` : null);
     this.strife.onRob = (r) => this.justice.robbed(r);
-    this.law.onCrime = () => this.quests.onCrime();
+    this.law.onCrime = (kind, witnesses) => {
+      this.quests.onCrime();
+      this.reputation.crime(kind, witnesses);
+    };
     this.strife.onArrest = (r) => this.justice.arrest(r);
     // The sick keep to their beds or go to a healer; a town shut keeps its people in (game/epidemics.ts).
     this.people.goalFor = (r, T, stop, goal) => this.epidemics.goalFor(r, T, stop, goal);
@@ -652,7 +658,12 @@ export class PlaySession {
     };
     // A beast's blow at the wanderer (game/combat.ts), and a beast dead of its wounds.
     this.fauna.onStrike = (a, blow) => this.fights.beastBlow(a, blow);
-    this.fauna.onDied = (s, x, y, seen, lodged) => this.fights.carcass(s, x, y, seen ? `The ${s.name} sinks down and dies.` : null, undefined, lodged);
+    this.fauna.onDied = (s, x, y, seen, lodged) => {
+      this.fights.carcass(s, x, y, seen ? `The ${s.name} sinks down and dies.` : null, undefined, lodged);
+      // A dangerous beast or a monster brought down near the wanderer, in sight of people: a name as a fighter (game/reputation.ts).
+      const size = s.monster ? 2 * (s.monster.tier ?? 1) + 1 : s.diet === 'predator' && (s.size === 'large' || s.size === 'huge') ? 2 : 0;
+      if (size && seen && Math.max(Math.abs(x - game.px), Math.abs(y - game.py)) <= 3) this.reputation.deed('warrior', size, this.justice.seers(x, y, game.z).length);
+    };
     game.bloodOn = (x, y, z) => this.people.tracks.bloodAt(x, y, z, game.time);
     game.trailAt = (x, y) => this.hunt.onTrail(x, y);
     this.traps.install();
@@ -722,6 +733,7 @@ export class PlaySession {
     this.vice.import(r?.vice);
     this.arenas.import(r?.arena);
     this.endless.import(r?.endless);
+    this.reputation.import(r?.reputation);
     if (r?.economy) {
       this.realms.import(r.economy.realms);
       this.markets.import(r.economy.markets);
@@ -1143,6 +1155,7 @@ export class PlaySession {
     this.rescue.run();
     if (this.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || this.state.bound, yielded: this.state.yielded, struckAt: this.justice.struckAt })) this.redraw();
     this.justice.recognise();
+    this.reputation.watchLooks();
     this.justice.watchArrives();
     this.justice.purseNotice();
     // Work taken up: places reached, time run out, givers dead; and the country about asked after.
@@ -1714,6 +1727,7 @@ export class PlaySession {
         vice: this.vice.export(),
         arena: this.arenas.export(),
         endless: this.endless.export(),
+        reputation: this.reputation.export(),
       },
       content: { ...this.state.content },
       ...(this.state.dead ? { dead: this.state.dead } : {}),
