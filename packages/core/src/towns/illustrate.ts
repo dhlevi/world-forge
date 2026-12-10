@@ -817,6 +817,54 @@ export function illustrate(features: PlanFeature[], frame: LocalFrame, ppm20: nu
           },
         });
       }
+    } else if (kind === 'stands' && f.geometry.type === 'LineString') {
+      // An arena's stands (D4): stone tiers stepping up from the sand, their seats in rows.
+      const pts = f.geometry.coordinates.map((c) => frame.fromLL(c[0], c[1]));
+      const w = Number(pr.w ?? 4), tiers = 3, Ht = 1.6, col = '#d2c6aa';
+      // The sand they rise from (the nearest), so that the tiers step up away from it.
+      let sc: Pt = pts[Math.floor(pts.length / 2)];
+      let sd = Infinity;
+      for (const g of features) {
+        if (g.properties.kind !== 'sand' || g.geometry.type !== 'Polygon') continue;
+        const ring = g.geometry.coordinates[0].map((c) => frame.fromLL(c[0], c[1]));
+        const c: Pt = [ring.reduce((t, q) => t + q[0], 0) / ring.length, ring.reduce((t, q) => t + q[1], 0) / ring.length];
+        const d = dist(c, pts[0]);
+        if (d < sd) {
+          sd = d;
+          sc = c;
+        }
+      }
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const len = dist(a, b);
+        if (len < 0.2) continue;
+        const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+        // Outward: away from the sand.
+        let nx = uy, ny = -ux;
+        const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if ((m[0] - sc[0]) * nx + (m[1] - sc[1]) * ny < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        const off = (s0: Pt, d: number): Pt => [s0[0] + nx * d, s0[1] + ny * d];
+        solids.push({
+          front: Math.min(a[1], b[1]) - w / 2,
+          draw: (key) => {
+            for (let t = 0; t < tiers; t++) {
+              // Each tier a step out and up from the sand: its riser, then its tread.
+              const d0 = -w / 2 + (t * w) / tiers, d1 = d0 + w / tiers, z0 = t * Ht, z1 = z0 + Ht;
+              const fa = off(a, d0), fb = off(b, d0), ba = off(a, d1), bb = off(b, d1);
+              P.face([at(fa, z0), at(fb, z0), at(fb, z1), at(fa, z1)], shade(col, 0.86 + 0.08 * Math.abs(ux)), key(2 * t));
+              P.face([at(fa, z1), at(fb, z1), at(bb, z1), at(ba, z1)], shade(col, 1.04), key(2 * t + 1));
+            }
+            // The outer wall, where it faces the viewer (south).
+            if (ny < 0) {
+              const oa = off(a, w / 2), ob = off(b, w / 2);
+              P.face([at(oa, 0), at(ob, 0), at(ob, tiers * Ht), at(oa, tiers * Ht)], shade(col, 0.82), key(2 * tiers));
+            }
+          },
+        });
+      }
     } else if (kind === 'tower' && f.geometry.type === 'Point') {
       const c = frame.fromLL(f.geometry.coordinates[0], f.geometry.coordinates[1]);
       const rr = Number(pr.r ?? 3);

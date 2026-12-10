@@ -117,6 +117,11 @@ console.log('\nthe people about come to help');
   s2.strife.start(cob, 'defend', 'player', s2.now());
   s2.rescue.run();
   ok(!byId(s2, 'Smith').fight, 'one defending themselves against the wanderer is not set on by those about');
+  // A bout in the arena is watched, not broken up.
+  const s4 = await play([person('Gax', 1, 0, { trade: 'gladiator (sword)' }), person('Smith', 3, 0, { trade: 'blacksmith', traits: ['Brave'] }), person('Wat', 0, 3, { trade: 'guard', template: 'guard' })]);
+  s4.strife.start(byId(s4, 'Gax'), 'bout', 'player', s4.now());
+  s4.rescue.run();
+  ok(!byId(s4, 'Smith').fight && byId(s4, 'Wat').fight?.foe !== 'Gax', 'a gladiator\'s bout with the wanderer is watched, not broken up');
   // A beast's foe gone: the helper lets it be.
   const s3 = await play([person('Smith', 3, 0, { trade: 'blacksmith', traits: ['Brave'] })]);
   const sm = byId(s3, 'Smith');

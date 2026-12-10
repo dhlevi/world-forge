@@ -36,17 +36,17 @@ import { type TunnelLine, layTunnels, lineThrough, nearestOn, stopTile, tunnelLi
 import { endlessTop, planCave, planDungeon, planGrove, planPass, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
 
-/**
- * The local map's own version: raised whenever the same world would give different tiles (a game
- * saves its changes over the baseline of one version).
- */
 /** How far (km) a great city's sewer deeps reach for a cavern of the upper deep to lead down to (D1). */
 const SEWER_DEEP_KM = 300;
 
 /** An endless dungeon before the game has asked for it otherwise (D5): the first visit, its first five levels. */
 const ENDLESS_START = { visit: 0, from: 0, to: 4 };
 
-export const LOCAL_MAP_VERSION = 33;
+/**
+ * The local map's own version: raised whenever the same world would give different tiles (a game
+ * saves its changes over the baseline of one version).
+ */
+export const LOCAL_MAP_VERSION = 34;
 
 /** Metres in a level (a storey): the land's height and the floors of buildings go up in these. */
 export const LEVEL_M = 3;

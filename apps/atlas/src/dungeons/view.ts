@@ -9,8 +9,14 @@ export const isDungeonKind = (k: unknown): k is DungeonKind => DUNGEON_KINDS.inc
  * kind tower, crypt, ruin or mine) or an entrance drawn on a town plan (`plans` source, kind 'dentry').
  */
 export function dungeonFromFeature(p: Record<string, unknown>, coords: number[]): DungeonSite | null {
-  return dungeonSiteOf(p, coords[0], coords[1]);
+  const d = dungeonSiteOf(p, coords[0], coords[1]);
+  // An endless dungeon has no bottom: the atlas shows its first levels, as the first visit makes them (D5).
+  if (d?.kind === 'endless' && !d.tags.some((t) => /^\d+ levels$/.test(t))) return { ...d, tags: [...d.tags, `${ENDLESS_SHOWN} levels`] };
+  return d;
 }
+
+/** How many of an endless dungeon's levels the atlas shows. */
+export const ENDLESS_SHOWN = 6;
 
 export function dungeonTags(s: DungeonSite): string {
   // Tags for the generator (a delve's people, 'pop:...') are not shown.

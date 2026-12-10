@@ -95,6 +95,18 @@ Its larger concerns are modules of their own that work on its state:
   - `game/train.ts` (`session.train`): the pack mule and the handcart.
   - `game/dealings.ts` (`session.dealings`): the day's checks at each place (the haggling at a
     stall, persuasion at an inn), once a day and saved.
+- The places of challenge (docs/design/dungeons.md, D3 to D5), each a part with its own save
+  section:
+  - `game/labyrinth.ts` (`session.labyrinths`; the maze in core `dungeons/labyrinth.ts`): the
+    keepers' watches, the fee, the run and the book (`places.labyrinths`);
+  - `game/arena.ts` (`session.arenas`; screens/arena.ts): the gladiators, the fight days, bets and
+    the wanderer's bouts (`arena`);
+  - `game/endless.ts` (`session.endless`; core `dungeons/kinds.ts`, `endlessLevels`, and
+    `local/chunk.ts`, `setEndless`): the visits, the levels laid about the wanderer, the deepest
+    reached (`endless`).
+- `game/rescue.ts` (`session.rescue`): the people about coming to the aid of a wanderer set on
+  unprovoked (fights whose foe is a beast are worked out here: world/strife.ts, `onBeast`).
+- `game/hospitality.ts`: what inns and taverns give and charge, apart from the place's scene.
 - Content options (`game/content.ts`, `session.state.content`), chosen with a new world, saved and
   changeable in play:
   - `game/attraction.ts` (`session.attraction`; rules in `rules/attraction.ts`): who is drawn to
@@ -180,8 +192,9 @@ numbers come from `hashString` of their ids and the time (`mulberry32`). The gam
 optional and given its default when read.
 
 The game's parts are each saved in a section of their own (`SaveParts`, since save version 7):
-`people`, `wild`, `law`, `story`, `places`, `deep`, `sickness` and `economy` (the markets, the
-realms, the train, and the day's dealings, work and barter). Each part's module
+`people`, `wild`, `law`, `story`, `places` (with the labyrinths' book and keepers), `deep`,
+`sickness`, `economy` (the markets, the realms, the train, and the day's dealings, work and
+barter), `vice` (debts to the houses), `arena` and `endless`; the content options are `content`. Each part's module
 writes and reads its own state (`export`/`import`), the session gathers them (`snapshot`), and
 `checkSave` checks each section's shape, so a damaged one is refused with a plain message rather
 than failing in the game. A new part adds a section, its check and, if older saves held it
@@ -228,7 +241,7 @@ same day (the coin per inventory, one distance helper and an index of the market
 sections, the economy's parts asking for what they use, the turn's order, the trade and the
 harvests in the worker, the tests side by side).
 
-- **The session is still the hub.** `game/session.ts` (about 1,620 lines) builds some forty parts.
+- **The session is still the hub.** `game/session.ts` (about 1,710 lines) builds some forty-five parts.
   The economy's five now declare what they use (above, The session); the rest still take the whole
   session and reach through it. The pattern is set; the others should follow as they are worked
   on (the deep, the quests, the epidemics, the justice).
@@ -237,10 +250,10 @@ harvests in the worker, the tests side by side).
   keeps only what has moved from them. In one engine (the game's Chromium) this is the same every
   time; if the game ever ran its saves across engines, these should move to the core and its
   deterministic maths.
-- **Large modules.** `game/session.ts` (about 1,620 lines), `game/deep.ts` (1,560),
+- **Large modules.** `game/session.ts` (about 1,710 lines), `game/deep.ts` (1,560),
   `game/quests.ts` (1,050: making a quest could become `quests/making.ts`) and
-  `world/population.ts` (1,050: the people's days and the movement fights need). In the core,
-  `local/chunk.ts` (2,300) and `towns/manager.ts` (2,000).
+  `world/population.ts` (1,080: the people's days and the movement fights need). In the core,
+  `local/chunk.ts` (2,430) and `towns/manager.ts` (2,060). (Counted 10 December 2026.)
 - **The deep's travel map draws its own distances** (`components/DeepView.vue`, a projection, not a
   distance); every other distance by longitude and latitude is `kmBetween` (`util.ts`) or the
   core's `distKm`.

@@ -467,7 +467,8 @@ At the cry, the watch within a long street come running, and where none are abou
 for, who come in a minute or two (game/justice.ts, `sendWatch`). Against a person, the helpers
 fight as people fight one another; against a beast, they close with it and strike it with what they
 hold, or fists and feet, until it is dead or gone. Each attacker is answered once; one the wanderer
-set on first (fighting back) gets no one's help against them.
+set on first (fighting back) gets no one's help against them, nor does a gladiator in a bout with
+the wanderer in the arena (dungeons.md, D4: the crowd watches; from review, 10 December 2026).
 
 ## Animals
 

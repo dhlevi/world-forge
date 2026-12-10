@@ -220,6 +220,7 @@ function goDeepGate(): void {
       </div>
       <aside class="key">
         <p class="hook">{{ d.hook }}</p>
+        <p v-if="site?.kind === 'endless'" class="hook">Its first {{ d.levels.length }} levels as a first visit would find them. It goes on down without end, and is made anew for each visit.</p>
         <section v-if="roster.length" class="roster">
           <h3>Notable inmates</h3>
           <ul>

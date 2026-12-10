@@ -53,7 +53,8 @@ export class Rescue {
     // People on the wanderer who were not set on by them first, and not the law.
     for (const r of s.people.all()) {
       const f = r.fight;
-      if (!f || f.foe !== 'player' || f.rescue || f.intent === 'arrest' || r.harmedBy === 'player' || isWatch(r)) continue;
+      // Not the law, nor one the wanderer set on first, nor a bout in the arena (game/arena.ts: the crowd watches).
+      if (!f || f.foe !== 'player' || f.rescue || f.intent === 'arrest' || f.intent === 'bout' || r.harmedBy === 'player' || isWatch(r)) continue;
       if (this.answered.has(r.p.id) || Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) > 3) continue;
       this.answered.add(r.p.id);
       this.answer(r.p.id, r, callName(r, s.people.opinions), f.intent === 'kill' || f.intent === 'rob' || f.intent === 'defend');

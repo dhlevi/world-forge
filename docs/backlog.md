@@ -119,6 +119,12 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | C6 | Attraction: who finds whom attractive, and what it changes. **Done** (7 December 2026): characters.md, Attraction; a content option, on by default. | M | |
 | C7 | Further attractions: scars, particular features, kinds of clothes. **Done** (7 December 2026), with C6. | S | C6 |
 | N5 | A seedier side, behind a world option: brothels and gambling. **Done** (8 December 2026): npcs.md, The seedier side; a content option, off by default. | M | N4 |
+| DG1 | The deeper sewers: a cult's hidden temple off the cisterns, camps in the warrens, the deeps under great cities down to the Underworld. **Done** (9 December 2026): dungeons.md, D1. (dungeons.md numbers its stages D1 to D5; here they are DG1 to DG5, as D1 and D2 were taken.) | L | |
+| DG2 | Great caves and great ruins: five to ten levels, rivers, chasms, crystal and glowing fungus, harder with depth, down to the deep. **Done** (9 December 2026): dungeons.md, D2. | L | DG1 |
+| DG3 | Labyrinths in a few great cities: the maze in rings, keys, shortcuts, traps, the minotaur at the heart, the keepers, the fee, the purse and the book. **Done** (9 December 2026): dungeons.md, D3. | L | |
+| DG4 | Arenas: gladiators, fight days and the grand games, betting, the wanderer's bouts and the bout to the death. **Done** (9 December 2026): dungeons.md, D4. | L | |
+| DG5 | The endless dungeon, made anew each visit, its levels laid as deep as the wanderer goes, harder and richer deeper. **Done** (9 December 2026): dungeons.md, D5. | L | DG1, DG2 |
+| F9 | The beginner's fights: a beginner lost to one giant rat, two kobolds or a ghoul. **Done** (9 December 2026): combat.md, The beginner's fights. | M | |
 
 ### Parked
 

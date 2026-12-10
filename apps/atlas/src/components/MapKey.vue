@@ -143,6 +143,18 @@ const sections = computed<Section[]>(() => {
         vil('monastery', 'Monastery', PAPER, true, INK, 1.2),
         vil('shrine', 'Shrine', '#c9a227', true),
         vil('camp', 'War camp', '#b0402c', true),
+        {
+          id: 'arena', label: 'Arena', z: [12, 24], note: 'the sand within its stands, in most great cities',
+          draw: { t: 'paint', f: (g) => {
+            g.fillStyle = '#e3d0a0';
+            g.strokeStyle = '#a8987c';
+            g.lineWidth = 2.2;
+            g.beginPath();
+            g.ellipse(W / 2, H / 2, W / 2 - 3, H / 2 - 3, 0, 0, Math.PI * 2);
+            g.fill();
+            g.stroke();
+          } },
+        },
         { id: 'road-major', label: 'Major road', draw: { t: 'paint', f: line('#6b4f36', 2.2) }, z: [2.5, 24] },
         { id: 'road-minor', label: 'Minor road or track', draw: { t: 'paint', f: line('#6b4f36', 1.3) }, z: [5, 24] },
       ],
@@ -226,6 +238,8 @@ const sections = computed<Section[]>(() => {
         { id: 'o-circle', label: 'Druid circle', draw: { t: 'icon', id: 'dun-circle' }, z: [LAIR_ZOOM, 24] },
         dun('mine', [LAIR_ZOOM, 24]), dun('tower', [LAIR_ZOOM, 24]), dun('crypt', [LAIR_ZOOM, 24]), dun('ruin', [LAIR_ZOOM, 24]),
         dun('catacomb', [13.6, 24]), dun('sewer', [13.6, 24]), dun('delve', [13.6, 24]), dun('well', [13.6, 24]),
+        { ...dun('labyrinth', [13.6, 24]), note: 'its gatehouse, in a few great cities' },
+        { ...dun('endless', [LAIR_ZOOM, 24]), note: 'one or two in a world, near a city' },
       ],
     });
   }

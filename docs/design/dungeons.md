@@ -51,7 +51,10 @@ design vision ([vision.md](vision.md)); the places below as they were before are
   hidden temple off them three times in ten. A great city's (25,000 people or more) sewer with
   warrens goes on down, six times in ten, by two levels of deeps to a way into the Underworld: six
   levels in all (tunnels, cisterns, two of warrens, two of deeps). In the default world some 70 of
-  the 390 cities have such a sewer. (Generator version 10; local map version 29.)
+  the 390 cities have such a sewer. (Built after generator version 10 and local map version 29 were
+  raised for the towns' ways through and their inns (navigation.md, item 9), and released without
+  versions of its own; given them on 10 December 2026: generator version 15, local map version 34,
+  so that a game saved before is told its town's sewers have changed.)
 - **The cult's temple** (`dungeons/kinds.ts`, `cultTemple`): off a room of the cisterns, a passage
   ends at a secret door. Beyond it, an antechamber (robes on pegs, a basin, the cult's ledger in
   cipher), the temple (an altar of black stone between pillars and braziers), and two cells, the last
@@ -294,8 +297,8 @@ The keeper is now a real townsperson, and there are three of them, who keep the 
     deeper (`dungeons/key.ts`). Below the twelfth, the cache may hold a jewelled ring as well.
 - **Laid as deep as the wanderer goes** (`local/under.ts`, `planEndless`; `local/chunk.ts`,
   `setEndless`):
-  - Only the levels about the wanderer are laid: from two above their level to five below it (at
-    first the first six).
+  - Only the levels about the wanderer are laid: from two above their level to five below it (the
+    first six when a visit begins; the first five before the game has asked, as in a fresh world).
   - The first level sits at a depth fixed for the place, three levels under the lowest ground within
     50 tiles of the stair. Every level after is one below the last.
   - When the wanderer comes within three levels of the last one laid, or goes far enough up, the
@@ -334,4 +337,21 @@ The keeper is now a real townsperson, and there are three of them, who keep the 
       visit over on the surface; a second visit made anew;
     - in the default world: the two dungeons and their stairs, the way in over the first levels, a
       new visit made anew, and the levels laid as deep as asked.
+
+## In the atlas (10 December 2026)
+
+- **Labyrinths:** the gatehouse's stair down is marked on the city's plan with a maze icon
+  (`dun-labyrinth`, from zoom 13.6), and opens the labyrinth's rings in the dungeon view, as a
+  sewer's grate does. The city's title line names it ("its labyrinth, the Labyrinth of X"), and
+  search finds it (type Labyrinth).
+- **Arenas:** the plan draws the sand (`plan-sand`) and the stands (`plan-stands` on the plain plan;
+  the illustrated plan builds them up as three stone tiers stepping out from the sand). The school
+  is lettered as the plan's other notable buildings are. The title line names the arena, and search
+  finds it (type Arena). The map key shows the arena.
+- **Endless dungeons:** their stair is marked with an icon of a stair winding down into the dark
+  (`dun-endless`, from the zoom at which caves show), and found by search with the block's other
+  dungeons (type Endless dungeon). The dungeon view shows its first six levels as a first visit would
+  find them, and says that it goes on without end. The title line of the city near it says that it
+  opens nearby.
+- **The map key** lists the labyrinth and the endless dungeon among the caves and dungeons.
 

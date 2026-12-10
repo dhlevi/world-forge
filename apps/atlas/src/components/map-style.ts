@@ -102,6 +102,11 @@ export const PLAN_GROUND_LAYERS: LayerSpecification[] = [
     paint: { 'fill-color': '#cfd8a4', 'fill-opacity': fadeIn(TOWN_PLAN_ZOOM, 12.3) },
   },
   {
+    // An arena's sand (D4), within its stands.
+    id: 'plan-sand', type: 'fill', source: 'plans', minzoom: TOWN_PLAN_ZOOM, filter: kind('sand'),
+    paint: { 'fill-color': '#e3d0a0', 'fill-outline-color': '#b9a170', 'fill-opacity': fadeIn(TOWN_PLAN_ZOOM, 12.3) },
+  },
+  {
     id: 'plan-graveyard', type: 'fill', source: 'plans', minzoom: TOWN_PLAN_ZOOM, filter: kind('graveyard'),
     paint: { 'fill-color': '#c3c9a0', 'fill-outline-color': '#8d955f', 'fill-opacity': fadeIn(TOWN_PLAN_ZOOM, 12.3) },
   },
@@ -342,6 +347,11 @@ export const SETTLEMENT_LAYERS: LayerSpecification[] = [
     paint: { 'line-color': INK, 'line-width': physWidth(1.2, ['get', 'w']), 'line-opacity': fadeIn(TOWN_PLAN_ZOOM, 12.3) },
   },
   {
+    // An arena's stands (D4): tiers of stone about the sand (the illustrated plan builds them up).
+    id: 'plan-stands', type: 'line', source: 'plans', minzoom: TOWN_PLAN_ZOOM, filter: kind('stands'), layout: LINE_LAYOUT,
+    paint: { 'line-color': '#a8987c', 'line-width': physWidth(1.2, ['get', 'w']), 'line-opacity': fadeIn(TOWN_PLAN_ZOOM, 12.3) },
+  },
+  {
     id: 'plan-towers', type: 'circle', source: 'plans', minzoom: 12.5, filter: kind('tower'),
     paint: { 'circle-color': INK, 'circle-radius': physWidth(1, ['get', 'r']), 'circle-opacity': fadeIn(12.5, 13.3) },
   },
@@ -363,7 +373,7 @@ export const SETTLEMENT_LAYERS: LayerSpecification[] = [
  * it replaces there (still drawn below it).
  */
 export const ILLUSTRATED_LAYERS = new Set(['ill-shadow', 'ill-faces']);
-export const PLAIN_ONLY_LAYERS = new Set(['plan-walls', 'plan-towers', 'plan-trees', 'plan-sails', 'plan-canopy', 'plan-trunk', 'plan-platform', 'plan-walkways']);
+export const PLAIN_ONLY_LAYERS = new Set(['plan-walls', 'plan-stands', 'plan-towers', 'plan-trees', 'plan-sails', 'plan-canopy', 'plan-trunk', 'plan-platform', 'plan-walkways']);
 
 /** City, town and village markers; they fade out as the plans fade in. */
 export const MARKER_LAYERS: LayerSpecification[] = [
@@ -1078,7 +1088,52 @@ export function lairIcons(): { id: string; image: ImageData; pixelRatio: number 
     g.fillStyle = '#c9a227';
     g.fillRect(10, 10, 10, 1.6);
   });
+  // A labyrinth's gatehouse (D3): a square maze in a disc, its heart marked in gold.
+  const labyrinth = make((g) => {
+    disc(g);
+    g.strokeStyle = INK;
+    g.lineWidth = 1.3;
+    g.strokeRect(6.5, 6.5, 17, 17);
+    g.beginPath();
+    // The walls within: a few turns that read as a maze at a glance.
+    for (const [x0, y0, x1, y1] of [[6.5, 11, 18, 11], [11, 11, 11, 19], [11, 19, 19, 19], [19, 15, 19, 19], [15, 15, 19, 15], [15, 6.5, 15, 8.5], [6.5, 15, 8.5, 15], [23.5, 11, 21, 11]]) {
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
+    }
+    g.stroke();
+    g.fillStyle = '#c9a227';
+    g.fillRect(13, 15.6, 2.4, 2.4);
+    // The way in, a gap in the outer wall.
+    g.fillStyle = 'rgba(244,236,216,1)';
+    g.fillRect(12.4, 22.6, 3.4, 2);
+  });
+  // An endless dungeon (D5): a stair winding down into the dark.
+  const endless = make((g) => {
+    disc(g);
+    g.fillStyle = '#1f1a16';
+    g.beginPath();
+    g.arc(15, 15, 4, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = INK;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    for (let t = 0; t <= Math.PI * 3.4; t += 0.15) {
+      const r = 11 - t * 0.62, x = 15 + r * Math.cos(t), y = 15 + r * Math.sin(t);
+      if (t === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+    g.lineWidth = 0.8;
+    for (let t = 0.3; t < Math.PI * 3; t += 0.7) {
+      const r0 = 11 - t * 0.62, r1 = r0 - 2.4;
+      g.beginPath();
+      g.moveTo(15 + r0 * Math.cos(t), 15 + r0 * Math.sin(t));
+      g.lineTo(15 + r1 * Math.cos(t), 15 + r1 * Math.sin(t));
+      g.stroke();
+    }
+  });
   return [
+    { id: 'dun-labyrinth', image: labyrinth, pixelRatio: pr }, { id: 'dun-endless', image: endless, pixelRatio: pr },
     { id: 'dun-delve', image: delve, pixelRatio: pr },
     { id: 'dun-well', image: well, pixelRatio: pr },
     { id: 'lair-cave', image: cave, pixelRatio: pr }, { id: 'lair-glade', image: glade, pixelRatio: pr },

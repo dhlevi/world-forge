@@ -31,5 +31,8 @@
  *      plan, its sand within a ring of stands, and the gladiators' school beside it
  *  14  endless dungeons (D5): one or two in a world, a few kilometres out from a city, their levels
  *      laid as deep as the wanderer goes and made anew for each visit
+ *  15  the deeper sewers (D1, built after 10 and released without a version of its own until now):
+ *      a cult's temple off some cities' cisterns, camps in the warrens, and the deeps under some
+ *      great cities' warrens down to a way into the Underworld
  */
-export const GENERATOR_VERSION = 14;
+export const GENERATOR_VERSION = 15;
