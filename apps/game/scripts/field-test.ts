@@ -1,3 +1,4 @@
+import { OBJECT_TILES as OBJ_T, joinsWith } from '@worldforge/core/local/tiles';
 /**
  * Fieldcraft, stage 1 (docs/design/fieldcraft.md; game/fieldcraft.ts): the skill menu lists what can
  * be done at a tile, with why not; a thing out of reach is walked to first, round what is in the
@@ -44,6 +45,8 @@ const world: SessionWorld = {
 };
 
 /** A house east of the start (a first floor above it, a window in its west wall up there). */
+/** The level of the cavern below, in the deep (game/camp.ts, DEEP_BELOW). */
+const DZ = -70;
 const HOUSE = { x0: X + 10, x1: X + 14, y0: Y - 2, y1: Y + 2 };
 const inHouse = (x: number, y: number) => x >= HOUSE.x0 && x <= HOUSE.x1 && y >= HOUSE.y0 && y <= HOUSE.y1;
 const houseEdge = (x: number, y: number) => inHouse(x, y) && (x === HOUSE.x0 || x === HOUSE.x1 || y === HOUSE.y0 || y === HOUSE.y1);
@@ -58,12 +61,21 @@ function session(): PlaySession {
   for (let cy = cy0 - 1; cy <= cy0 + 1; cy++) for (let cx = cx0 - 1; cx <= cx0 + 1; cx++) {
     const ground = new Uint8Array(N), object = new Uint8Array(N);
     const up = { z: 11, ground: new Uint8Array(N), object: new Uint8Array(N), area: new Uint16Array(N) };
+    // The same house far below, cut in the rock of a cavern of the deep: its floor, and the floor above.
+    const deep = { z: DZ, ground: new Uint8Array(N), object: new Uint8Array(N), area: new Uint16Array(N) };
+    const deepUp = { z: DZ + 1, ground: new Uint8Array(N), object: new Uint8Array(N), area: new Uint16Array(N) };
     let upper = false;
     for (let k = 0; k < N; k++) {
       const x = cx * CHUNK + (k % CHUNK), y = cy * CHUNK + Math.floor(k / CHUNK);
       ground[k] = G(y === Y + 6 ? 'road' : 'grass');
       if (y < Y - 3 && y > Y - 12 && (x + y) % 3 === 0) object[k] = tree;
       if (x === X + 4 && y >= Y - 2 && y <= Y + 2) object[k] = wall;
+      deep.ground[k] = G('cave_floor');
+      if (inHouse(x, y)) {
+        deep.ground[k] = deepUp.ground[k] = G('floor_boards');
+        if (houseEdge(x, y)) deep.object[k] = x === HOUSE.x0 && y === Y + 1 ? objectId('window')! : objectId('rock_wall')!;
+        if (houseEdge(x, y)) deepUp.object[k] = x === HOUSE.x0 && y === Y ? objectId('window')! : objectId('rock_wall')!;
+      }
       if (inHouse(x, y)) {
         upper = true;
         ground[k] = up.ground[k] = G('floor_boards');
@@ -71,7 +83,7 @@ function session(): PlaySession {
         if (houseEdge(x, y)) up.object[k] = x === HOUSE.x0 && y === Y ? objectId('window')! : wall;
       }
     }
-    s.map.add({ cx, cy, ground, object, area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(30), sites: [], roofs: [], layers: upper ? [up] : [], ms: 0 } as ChunkData);
+    s.map.add({ cx, cy, ground, object, area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(30), sites: [], roofs: [], layers: upper ? [up, deep, deepUp] : [deep], ms: 0 } as ChunkData);
   }
   s.game.z = null;
   s.field.stepMs = 0;
@@ -234,6 +246,35 @@ console.log('\nclimbing');
   // From inside on the ground floor, the wall is not climbed.
   s.game.px = HOUSE.x0 + 1;
   ok(!ids(s, HOUSE.x0, Y).includes('climb_in'), 'nor from inside the house');
+  // A window on the ground floor (from play, 9 December 2026): climbed through, in and out.
+  s.map.setObject(HOUSE.x0, Y + 1, objectId('window')!);
+  s.game.px = HOUSE.x0 - 1;
+  s.game.py = Y + 1;
+  const thru = s.field.actions(HOUSE.x0, Y + 1).find((a) => a.id === 'climb_thru');
+  ok(thru?.label === 'Climb in through the window' && !thru.why, `a ground-floor window can be climbed through from the street (${thru?.label})`);
+  await s.field.act('climb_thru', HOUSE.x0, Y + 1);
+  ok(s.game.z === null && s.game.px === HOUSE.x0 + 1 && s.game.py === Y + 1, 'in over the sill, onto the floor inside');
+  ok(s.field.actions(HOUSE.x0, Y + 1).find((a) => a.id === 'climb_thru')?.label === 'Climb out through the window', 'and out of it again from inside');
+  await s.field.act('climb_thru', HOUSE.x0, Y + 1);
+  ok(s.game.px === HOUSE.x0 - 1, 'out over the sill to the street');
+  ok(!ids(s, HOUSE.x0, Y + 2).includes('climb_thru'), 'a wall is not climbed through');
+  // The same in a house cut in the rock of a cavern in the deep (from play, 9 December 2026).
+  s.game.setFloor(DZ);
+  s.game.px = HOUSE.x0 - 1;
+  s.game.py = Y + 1;
+  ok(s.field.actions(HOUSE.x0, Y + 1).find((a) => a.id === 'climb_thru')?.label === 'Climb in through the window', 'in the deep, a ground-floor window is climbed through');
+  s.game.py = Y;
+  const din = s.field.actions(HOUSE.x0, Y).find((a) => a.id === 'climb_in')?.label ?? '';
+  ok(/window above, 3 m/.test(din), `in the deep, the rock wall is climbed to the window above (${din})`);
+  await s.field.act('climb_in', HOUSE.x0, Y);
+  ok(s.game.z === DZ + 1 && s.game.px === HOUSE.x0 + 1, `in at it, onto the floor above (z ${s.game.z})`);
+  const dout = s.field.actions(HOUSE.x0, Y).find((a) => a.id === 'climb_out')?.label ?? '';
+  ok(/out of the window and down the wall, 3 m/.test(dout), `and out of it (${dout})`);
+  await s.field.act('climb_out', HOUSE.x0, Y);
+  ok(s.game.z === DZ && s.game.px === HOUSE.x0 - 1, `down to the cavern's floor (z ${s.game.z})`);
+  // Its windows and doors lie the way the rock wall runs (drawn by the walls they join).
+  const tile = (n: string) => OBJ_T[objectId(n)!];
+  ok(joinsWith(tile('window'), tile('rock_wall')) && joinsWith(tile('door'), tile('rock_wall')), 'a window or a door in a wall cut in the rock joins it');
 }
 {
   // Climbing tools: spikes and a grappling hook with a rope make a hard climb easier.

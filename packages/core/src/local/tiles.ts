@@ -261,7 +261,7 @@ const OBJECT: Def[] = [
   // Trees across levels (local/trees.ts).
   o('tree_trunk', 'O', '#6a4c30', 'the trunk of an old tree', 'The rest of a trunk two tiles across (drawn with its tree\'s trunk frames, trunk2_<kind>).', { opaque: true, gap: true }),
   // Caves, dungeons and delves (local/under.ts).
-  o('rock_wall', '#', '#4a443c', 'solid rock', 'The natural rock face round a cave or a mine gallery, rough and uneven.', { opaque: true, group: 'rock', join: 'mask4', variants: 2 }),
+  o('rock_wall', '#', '#4a443c', 'solid rock', 'The natural rock face round a cave or a mine gallery, rough and uneven (and the walls of houses cut in the rock below, so that their doors and windows lie the way the wall runs).', { opaque: true, group: 'rock', join: 'mask4', variants: 2, joins: ['wall'] }),
   o('door_locked', '+', '#8a5a3a', 'a locked door', 'A heavy door, iron-bound, a lock plate on it (as a door, closed).', { opaque: true, toggle: 'door_open', group: 'wall', join: 'mask4' }),
   o('door_secret', '#', '#8c8780', 'a stone wall', 'A hidden door: drawn exactly as the wall round it.', { opaque: true, toggle: 'door_open', group: 'wall', join: 'mask4' }),
   o('portcullis', '#', '#5a5550', 'a portcullis', 'An iron grille across the way, lowered: the way the wall runs, the floor showing between its bars.', { toggle: 'portcullis_up', group: 'wall', join: 'mask4' }),

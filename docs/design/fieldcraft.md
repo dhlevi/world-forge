@@ -292,6 +292,13 @@ travel map with the state of its fire, those unvisited a month falling into ruin
   upper floor, beside a window, **Climb out of the window and down the wall** lands on the ground
   outside (a fall on the way down still lands there, hurt). The wall is not climbed from inside the
   house, nor where no window is above.
+- **Windows on the wanderer's own floor, and in the deep** (from play, 9 December 2026): beside a
+  window on the floor the wanderer stands on, the skill menu offers **Climb in through the window**
+  (from the street) or **Climb out through the window** (from inside): twenty seconds over the sill,
+  no roll. In the deep, the houses of a cavern's town are climbed the same way as on the land: the
+  cavern's floor is the street, the wall (cut in the rock or built) is climbed to a window on the
+  floor above, and out of it the climb down lands on the cavern's floor. A wall cut in the rock now
+  joins the doors and windows set in it, so that they are drawn lying the way the wall runs.
 - Climbing in at a window of a house in a settlement is burglary, if seen (monsters.md, Locks,
   traps and hidden things).
 - *Not yet:* roofs cannot be stood on.

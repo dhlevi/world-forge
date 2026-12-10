@@ -18,6 +18,7 @@ import { readIn, written, type Written } from '../game/writing';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import type { PlayScreen } from './play';
 import NoticesView from './views/NoticesView.vue';
+import { scrollKeys, scroller } from './scroll-keys';
 
 /** Anything pinned to the board: a notice of work, or the town's gossip. */
 export type Note = { id: string; title: string; text: string; names?: string[]; roles?: Quest['roles'] };
@@ -118,6 +119,7 @@ export class NoticesScreen extends Screen {
   }
 
   key(e: KeyboardEvent): boolean {
+    if (scrollKeys(e, scroller('.notices'))) return true;
     if (e.code === 'Escape' || e.code === 'Enter') this.close();
     const n = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (n) {

@@ -22,6 +22,7 @@ import { FieldWork } from './fieldwork';
 import { LEVEL_M } from './levels';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { cheb } from '../util';
+import { DEEP_BELOW, inTheDeep } from './camp';
 
 /** A window to climb to (or out of): the floor it is on, the tile to land on, and how far (m). */
 interface WindowClimb {
@@ -43,7 +44,21 @@ const WALLS: Record<string, { m: number; what: string }> = {
 const LOOKOUT_M = { tree: 2500, wall: 1500 };
 
 export class Climbing extends FieldWork {
-  static readonly IDS = new Set(['climb', 'lookout', 'climb_in', 'climb_out']);
+  static readonly IDS = new Set(['climb', 'lookout', 'climb_in', 'climb_out', 'climb_thru']);
+
+  /**
+   * The level the wanderer walks the streets on: the ground (null) on the land; in the deep, the
+   * floor of the cavern they stand on, its buildings' upper floors above it (from play, 9 December 2026).
+   */
+  private street(): number | null {
+    const z = this.g.z;
+    return z !== null && inTheDeep(this.g) && !(GROUND_TILES[this.g.map.groundAt(this.g.px, this.g.py, z)]?.name ?? '').startsWith('floor_') ? z : null;
+  }
+
+  /** Whether an object is a building's wall (or a window in it): a wall of masonry or timber, or one cut in the rock. */
+  private wallish(on: string): boolean {
+    return on.startsWith('wall_') || on === 'window' || on === 'rock_wall';
+  }
 
   /** An object's name on a floor (null: the ground). */
   private objOn(x: number, y: number, z: number | null): string {
@@ -55,11 +70,11 @@ export class Climbing extends FieldWork {
    * outside: the lowest floor above with a window there, and the tile inside it to climb in onto.
    */
   windowAbove(x: number, y: number): WindowClimb | null {
-    const g = this.g, map = g.map;
-    const on = this.objOn(x, y, null);
-    if (!(on.startsWith('wall_') || on === 'window')) return null;
-    const base = map.level(g.px, g.py);
-    for (let z = map.level(x, y) + 1; z <= map.level(x, y) + FLOORS_UP; z++) {
+    const g = this.g, map = g.map, st = this.street();
+    if (!this.wallish(this.objOn(x, y, st))) return null;
+    // On the land, the floors above the ground; in the deep, those above the cavern's floor.
+    const base = st ?? map.level(g.px, g.py), from = st ?? map.level(x, y);
+    for (let z = from + 1; z <= from + FLOORS_UP; z++) {
       if (!map.hasFloor(x, y, z) || this.objOn(x, y, z) !== 'window') continue;
       const land = this.landing(x, y, z);
       return land ? { z, ...land, m: (z - base) * LEVEL_M } : null;
@@ -76,17 +91,46 @@ export class Climbing extends FieldWork {
     if (z === null || this.objOn(x, y, z) !== 'window') return null;
     const sx = Math.sign(x - g.px), sy = Math.sign(y - g.py);
     for (const [lx, ly] of [[x + sx, y + sy], [x + sx, y], [x, y + sy]] as [number, number][]) {
-      if ((lx === x && ly === y) || map.hasFloor(lx, ly, z) || !map.passableAt(lx, ly, null)) continue;
+      if ((lx === x && ly === y) || map.hasFloor(lx, ly, z)) continue;
+      // In the deep: down to the first floor below with room to stand (the cavern's, as a rule).
+      if (z <= DEEP_BELOW) {
+        for (let d = z - 1; d >= z - FLOORS_UP; d--) {
+          if (!map.hasFloor(lx, ly, d)) continue;
+          if (map.passableAt(lx, ly, d)) return { z: d, x: lx, y: ly, m: (z - d) * LEVEL_M };
+          break;
+        }
+        continue;
+      }
+      if (!map.passableAt(lx, ly, null)) continue;
       const m = (z - map.level(lx, ly)) * LEVEL_M;
       if (m > 0) return { z: null, x: lx, y: ly, m };
     }
     return null;
   }
 
-  /** Whether the wanderer stands out of doors (a building's wall is climbed from outside it). */
+  /** Whether the wanderer stands out of doors (a building's wall is climbed from outside it), on the land or a cavern's floor. */
   private outside(): boolean {
     const g = this.g;
-    return g.z === null && !(GROUND_TILES[g.map.groundAt(g.px, g.py, null)]?.name ?? '').startsWith('floor_');
+    if (g.z !== null) return this.street() !== null;
+    return !(GROUND_TILES[g.map.groundAt(g.px, g.py, null)]?.name ?? '').startsWith('floor_');
+  }
+
+  /**
+   * A window beside the wanderer on the floor they stand on, and the tile across it to climb through
+   * to (from play, 9 December 2026): in at a ground-floor window from the street, or out of one.
+   */
+  windowThrough(x: number, y: number): { x: number; y: number; inward: boolean } | null {
+    const g = this.g, map = g.map, z = g.z;
+    if (this.objOn(x, y, z) !== 'window' || cheb({ x, y }, g.px, g.py) !== 1) return null;
+    const sx = Math.sign(x - g.px), sy = Math.sign(y - g.py);
+    for (const [lx, ly] of [[x + sx, y + sy], [x + sx, y], [x, y + sy]] as [number, number][]) {
+      if ((lx === x && ly === y) || cheb({ x: lx, y: ly }, g.px, g.py) < 2) continue;
+      if (!map.passableAt(lx, ly, z) || (z !== null && !map.hasFloor(lx, ly, z))) continue;
+      const inside = (GROUND_TILES[map.groundAt(lx, ly, z)]?.name ?? '').startsWith('floor_');
+      const here = (GROUND_TILES[map.groundAt(g.px, g.py, z)]?.name ?? '').startsWith('floor_');
+      return { x: lx, y: ly, inward: inside && !here };
+    }
+    return null;
   }
 
   /** The tile inside a window on a floor to climb in onto: across from the wanderer, or any beside it. */
@@ -116,9 +160,13 @@ export class Climbing extends FieldWork {
     const g = this.g, out: TileAction[] = [];
     if (this.s.state.mode !== 'local') return out;
     const chance = (m: number, up: boolean) => Math.round(this.s.practice.climbChance(m, up, this.s.invSlow(), 'wall'));
-    if (g.z !== null) {
+    if (!g.aloft) {
+      const t = this.windowThrough(x, y);
+      if (t) out.push({ id: 'climb_thru', label: t.inward ? 'Climb in through the window' : 'Climb out through the window', why: this.s.people.at(t.x, t.y, g.z) ? 'Someone is on the other side.' : null });
+    }
+    if (g.z !== null && this.street() === null) {
       const w = this.windowOut(x, y);
-      if (w) out.push({ id: 'climb_out', label: `Climb out of the window and down the wall, ${w.m} m (Climbing: ${chance(w.m, false)} in 100)`, why: this.s.people.at(w.x, w.y, null) ? 'Someone is below.' : null });
+      if (w) out.push({ id: 'climb_out', label: `Climb out of the window and down the wall, ${w.m} m (Climbing: ${chance(w.m, false)} in 100)`, why: this.s.people.at(w.x, w.y, w.z) ? 'Someone is below.' : null });
       return out;
     }
     if (g.aloft) {
@@ -137,6 +185,7 @@ export class Climbing extends FieldWork {
     const g = this.g;
     if (what === 'lookout') return this.lookout();
     if (what === 'climb_in' || what === 'climb_out') return this.throughWindow(what === 'climb_in', x, y);
+    if (what === 'climb_thru') return this.overSill(x, y);
     const c = this.climbable(x, y);
     if (!c || g.aloft || cheb({ x, y }, g.px, g.py) > 1) return;
     const r = g.climb?.(c.m, true, { what: c.what, kind: c.kind }) ?? { ok: true, seconds: 30 };
@@ -169,6 +218,21 @@ export class Climbing extends FieldWork {
       // In at a window of a house in a settlement: burglary, if seen (game/justice.ts).
       if (inward && g.hud.settlement) this.s.justice.burglary('climb in at a window');
     }
+    g.refresh();
+    this.s.advance(0);
+  }
+
+  /** Through a window on the floor the wanderer stands on: a moment over the sill, no climb to speak of. */
+  private overSill(x: number, y: number): void {
+    const g = this.g, t = this.windowThrough(x, y);
+    if (!t || g.aloft || this.s.people.at(t.x, t.y, g.z)) return;
+    g.time += 20;
+    g.activity = 'work';
+    g.px = t.x;
+    g.py = t.y;
+    g.say(t.inward ? 'You climb in over the sill.' : 'You climb out over the sill.');
+    // In at a window of a house in a settlement: burglary, if seen (game/justice.ts).
+    if (t.inward && g.hud.settlement) this.s.justice.burglary('climb in at a window');
     g.refresh();
     this.s.advance(0);
   }

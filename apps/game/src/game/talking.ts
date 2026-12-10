@@ -30,6 +30,10 @@ const DEEP_TALK = [
   'Quiet in the tunnels lately. Too quiet, my father would have said.',
 ]
 
+/** Who tells the news in an inn's common room, and in a tavern's (`Talking.roomTalk`). */
+const ROAD_FOLK = ['A carter', 'A drover', 'A pedlar', 'A pilgrim', 'A merchant\'s factor', 'A tinker', 'A courier'];
+const LOCAL_FOLK = ['A man at the bar', 'A woman by the fire', 'An old man in the corner', 'A labourer', 'The tapster'];
+
 export class Talking {
   constructor(private readonly s: PlaySession) {}
 
@@ -69,7 +73,7 @@ export class Talking {
    * hunt for the wanderer, what the person's neighbours are about (their ties), and the weather and
    * the season. Shuffled for each person and day.
    */
-  rumours(r: Resident): string[] {
+  rumours(r: { p: Pick<Resident['p'], 'id' | 'trade' | 'ties'> }): string[] {
     const g = this.s.game, [lon, lat] = this.s.travel.party(), out: string[] = [];
     const key = `${Math.round(lon * 10)},${Math.round(lat * 10)}`;
     const lairs = this.lairCache.get(key);
@@ -111,6 +115,32 @@ export class Talking {
     // A different order for each person and day.
     const rnd = mulberry32(hashString(`${r.p.id}#rumours#${Math.floor(g.time / 86400)}`));
     return out.map((x) => ({ x, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.x);
+  }
+
+  /** What the wanderer has heard in a place's common room today (`roomTalk`): by place, for the day. */
+  private roomHeard = new Map<string, { day: number; heard: Set<string> }>();
+
+  /**
+   * The talk of an inn's or a tavern's common room (screens/place-scene.ts): the rumours (`rumours`)
+   * as travellers tell them (who know the markets of the road), or as the locals do, a few at a time,
+   * and not told twice in a day. Talk of prices is kept in mind (game/markets.ts).
+   */
+  roomTalk(placeId: string, travellers: boolean): string {
+    const g = this.s.game, day = Math.floor(g.time / 86400);
+    let seen = this.roomHeard.get(placeId);
+    if (!seen || seen.day !== day) this.roomHeard.set(placeId, (seen = { day, heard: new Set() }));
+    const pool = this.rumours({ p: { id: `room:${placeId}`, trade: travellers ? 'merchant' : 'labourer', ties: [] } }).filter((x) => !seen.heard.has(x));
+    const told = pool.slice(0, travellers ? 3 : 2);
+    if (!told.length) return travellers ? 'The travellers have nothing new to tell today; the talk goes round to what you have heard already.' : 'The talk goes round to what you have heard already.';
+    const rnd = mulberry32(hashString(`${placeId}#room#${day}#${seen.heard.size}`));
+    const who = travellers ? ROAD_FOLK : LOCAL_FOLK;
+    const lines: string[] = [];
+    for (const t of told) {
+      seen.heard.add(t);
+      this.s.markets.heard(t);
+      lines.push(`${pickOf(rnd, who)}: "${t}"`);
+    }
+    return lines.join(' ');
   }
 
   /** Talks to the one beside the wanderer: at once if there is one, else asks which way. */

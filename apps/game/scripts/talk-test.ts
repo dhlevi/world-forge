@@ -122,6 +122,21 @@ console.log('names and greetings');
   ok(h.over && /turns away/.test(said(h)), `one hostile turns away: ${said(h)}`);
 }
 
+console.log('\nthe talk of an inn\'s common room (from play, 9 December 2026)');
+{
+  const s = await play([]);
+  const inn = s.talking.roomTalk('c1/inn1', true);
+  ok(/^A [a-z' ]+: "/.test(inn) && !/still to come/.test(inn), `the travellers tell their news: ${inn}`);
+  const n = (inn.match(/: "/g) ?? []).length;
+  ok(n >= 1 && n <= 3, `a few things at a time (${n})`);
+  let last = inn, rounds = 0;
+  while (!/nothing new/.test(last) && rounds++ < 20) last = s.talking.roomTalk('c1/inn1', true);
+  ok(/nothing new/.test(last), `asked again and again, the news runs out for the day: ${last}`);
+  s.game.time += 86400;
+  ok(!/nothing new/.test(s.talking.roomTalk('c1/inn1', true)), 'and there is news again the next day');
+  ok(/^(A|An|The) [a-z ]+: "/.test(s.talking.roomTalk('c1/tavern1', false)), 'a tavern\'s talk is told by its locals');
+}
+
 console.log('\nthe social skills');
 {
   const s = await play([person('Bea', 'weaver', 1, 0), person('Gar', 'guard', -1, 0), person('Tam', 'labourer', 0, 1, { means: 'poor' })]);

@@ -4,7 +4,7 @@
  * what came of the last deed, and the deeds on offer with their keys. The pictures are drawn
  * placeholders, one for each kind of place, until painted ones are made (backlog I5).
  */
-import { computed } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { SceneScreen } from '../scene';
 import { KIND_NAMES } from '../places';
 
@@ -19,6 +19,24 @@ const art = computed(() => {
   const k = place.role === 'bathhouse' ? 'bathhouse' : place.kind;
   return ART[k] ? k : 'building';
 });
+/** The text and the deeds, as shown: the text kept to its newest line, and whether the deeds run on below. */
+const said = ref<HTMLElement | null>(null), list = ref<HTMLElement | null>(null);
+const above = ref(false), below = ref(false);
+function measure(): void {
+  const el = list.value;
+  above.value = !!el && el.scrollTop > 2;
+  below.value = !!el && el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+}
+watch([lines, acts], () => nextTick(() => {
+  if (said.value) said.value.scrollTop = said.value.scrollHeight;
+  measure();
+}));
+let seen: ResizeObserver | null = null;
+onMounted(() => {
+  measure();
+  if (list.value && typeof ResizeObserver !== 'undefined') (seen = new ResizeObserver(measure)).observe(list.value);
+});
+onBeforeUnmount(() => seen?.disconnect());
 const kindName = computed(() => (KIND_NAMES as Record<string, string>)[place.kind] ?? place.kind);
 
 /** Each picture: a sky, the ground, and the place's shape in ink and wash (a 320 by 120 field). */
@@ -103,28 +121,41 @@ ART.den = { sky: '#cdb894', ground: '#6e6044', paths: [
       <span class="grow" />
       <button @click="screen.close()">Close <kbd>Esc</kbd></button>
     </header>
-    <div class="said">
+    <div ref="said" class="said">
       <p v-for="(l, i) in lines" :key="i" :class="{ last: i === lines.length - 1 && lines.length > 2 }">{{ l }}</p>
     </div>
-    <div class="acts">
+    <div class="acts-wrap" :class="{ above, below }">
+    <div ref="list" class="acts" @scroll="measure">
       <button v-for="a in acts" :key="a.id" :disabled="!!a.disabled" :title="a.disabled ?? ''" @click="screen.act(a.id)">
         <kbd v-if="a.key">{{ a.key }}</kbd> {{ a.label }}<span v-if="a.disabled" class="why"> ({{ a.disabled }})</span>
       </button>
     </div>
+    </div>
+    <div v-if="below || above" class="more dim">{{ below ? 'More below' : 'The top is above' }}: scroll, or <kbd>↑</kbd> <kbd>↓</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd></div>
   </div>
 </template>
 
 <style scoped>
 .scene { width: min(620px, 94vw); max-height: 90vh; display: flex; flex-direction: column; gap: 10px; padding: 0 0 14px; overflow: hidden; }
-.art { width: 100%; height: 150px; display: block; border-bottom: 2px solid #3f3126; }
-header, .said, .acts { padding: 0 16px; }
+/* The picture gives way first on a short screen; the text keeps its room, and the deeds scroll. */
+.art { width: 100%; height: clamp(56px, 16vh, 150px); flex: 0 0 auto; display: block; border-bottom: 2px solid #3f3126; }
+header, .said, .acts, .more { padding: 0 16px; }
+header { flex: 0 0 auto; }
 header { align-items: flex-start; flex-wrap: nowrap; }
 .name { font-size: 1.35em; color: var(--accent); }
 .grow { flex: 1; }
-.said { max-height: 26vh; overflow: auto; }
+.said { flex: 0 0 auto; max-height: 30vh; overflow: auto; }
 .said p { margin: 3px 0; }
 .said p.last { color: var(--accent); }
-.acts { display: flex; flex-direction: column; gap: 3px; overflow: auto; }
+.acts-wrap { position: relative; flex: 1 1 auto; min-height: 120px; display: flex; flex-direction: column; }
+.acts { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 3px; overflow: auto; }
+/* A shade at an edge where the deeds run on out of sight. */
+.acts-wrap::before, .acts-wrap::after { content: ''; position: absolute; left: 0; right: 0; height: 28px; pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+.acts-wrap::before { top: 0; background: linear-gradient(var(--panel, #1b1e2a), transparent); }
+.acts-wrap::after { bottom: 0; background: linear-gradient(transparent, var(--panel, #1b1e2a)); }
+.acts-wrap.above::before, .acts-wrap.below::after { opacity: 1; }
+.more { flex: 0 0 auto; font-size: 0.85em; text-align: right; }
+.more kbd { font: inherit; font-size: 0.85em; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .acts button { text-align: left; }
 .acts kbd { font: inherit; font-size: 0.8em; color: var(--dim); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; margin-right: 4px; }
 .acts .why { color: var(--dim); font-size: 0.9em; }

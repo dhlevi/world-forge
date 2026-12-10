@@ -10,6 +10,7 @@ import { Screen } from '../engine/screens';
 import { TALK_KEYS } from '../game/conversation';
 import type { PlaceScene, SceneAction } from './place-scene';
 import SceneView from './views/SceneView.vue';
+import { scrollKeys, scroller } from './scroll-keys';
 
 export class SceneScreen extends Screen {
   readonly view = SceneView;
@@ -52,6 +53,8 @@ export class SceneScreen extends Screen {
   }
 
   key(e: KeyboardEvent): boolean {
+    // The list of deeds scrolls by the arrows and the page keys when it is longer than the popup.
+    if (scrollKeys(e, scroller('.scene .acts'))) return true;
     if (e.code === 'Escape') {
       this.close();
       return true;

@@ -322,7 +322,7 @@ export class PlaceScene {
       }
       case 'news':
         this.play.advance(30 * 60);
-        say('People talk of prices, weather and their neighbours. (Rumours of places and troubles are still to come.)');
+        say(this.play.session.talking.roomTalk(p.id, p.kind === 'inn'));
         break;
       case 'haggle': {
         const a = this.play.player;

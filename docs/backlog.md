@@ -421,6 +421,16 @@ wanted face, a brawl spilling out of a tavern. Met, the view goes to the local m
 wanderer set down where the marker stands, as a road ambush does. *Phase 3, M.* Depends on I4; uses
 `worker/streets.ts`, `world/strife.ts` and `game/justice.ts`.
 
+**I5 and I8, from play (9 December 2026).** A long scene keeps its text in view: the picture
+shrinks on a short screen, the text above the deeds no longer gives way to them, and the deeds
+scroll on their own, with a shade and a "More below" line where they run on out of sight. The
+arrows, Page Up and Page Down, Space, Home and End scroll the deeds of a scene and the notice board
+(`screens/scroll-keys.ts`). An inn's "Ask the travellers for news" and a tavern's "Listen to the
+talk" now tell the rumours the people tell (`Talking.roomTalk`, game/talking.ts): lairs and ruins
+about, places cleared or taken, sickness, prices in the markets about, the realms' wars and
+harvests, bandits on the roads, the law's hunt for the wanderer, and the weather. Travellers tell
+three at a time and know the markets of the road; locals tell two. Each is told once a day.
+
 **I8. A building's offers on foot.** *Done (29 November 2026):* Enter (or Shift+V) at a place on foot opens its scene over the local map, in villages too; a keeper's talk offers "What is to be had here?". *Was new:* On the local map, the things a place offers (an inn's
 room and meals, a shop's goods, a temple's healing, lessons) are reached only from the in-town view.
 Entering such a building on foot should offer them: by speaking to its keeper (who says what is on
