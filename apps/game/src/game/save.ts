@@ -11,6 +11,7 @@ import type { QuestsData } from './quests';
 import type { EndlessData } from './endless';
 import type { ArenaData } from './arena';
 import type { LabyrinthData } from './labyrinth';
+import type { HouseholdsData } from './households';
 import type { EventsData } from './events';
 import type { SitesData } from './sites';
 import type { EpidemicsData } from './epidemics';
@@ -68,7 +69,7 @@ export interface SaveParts {
   /** The quests and the storyteller's events (game/quests.ts, game/events.ts). */
   story?: { quests?: QuestsData; events?: EventsData };
   /** The places below, the record of places cleared and searched, and the curses lifted (game/below.ts, game/sites.ts, game/curses.ts). */
-  places?: { below?: BelowData; sites?: SitesData; curses?: [number, number][]; labyrinths?: LabyrinthData };
+  places?: { below?: BelowData; sites?: SitesData; curses?: [number, number][]; labyrinths?: LabyrinthData; households?: HouseholdsData };
   /** What is known of the deep, and whether the game was saved on its travel map (game/deep.ts). */
   deep?: DeepData;
   /** Outbreaks in the towns and vermin (game/epidemics.ts, game/pests.ts). */

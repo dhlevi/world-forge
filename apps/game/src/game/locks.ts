@@ -68,6 +68,8 @@ export class Locks extends FieldWork {
   lockAt(x: number, y: number): Lock | null {
     const z = this.g.z, o = this.objOn(x, y, z);
     if (o === 'door_locked') return { kind: 'door', quality: this.quality(x, y, z), what: 'the door' };
+    // A house's outer door, barred (game/households.ts).
+    if (o === 'door' && this.s.households.lockedDoor(x, y, z)) return { kind: 'door', quality: this.quality(x, y, z), what: 'the door' };
     if (o !== 'chest' || this.s.sites.opened.has(tileKey(x, y, z))) return null;
     const below = !!this.s.below.roomAt(x, y, z) || (z !== null && z < this.g.map.level(x, y));
     const pct = below ? CHEST_LOCKED.below : this.inHouse(x, y, z) ? CHEST_LOCKED.house : CHEST_LOCKED.out;
@@ -142,7 +144,7 @@ export class Locks extends FieldWork {
       for (let i = 0; i < 3; i++) g.onNoise('door', x, y, z, g.facing);
       if (trap) this.s.hidden.spring(trap, false);
       if (r.ok || r.grade === 'near') {
-        this.open(x, y, l, true);
+        this.open(x, y, l, true, true);
         g.say(l.kind === 'door' ? 'With a crack of splitting wood the lock tears free, and the door swings open.' : `You wrench the lid of ${l.what} open, breaking its lock.`);
         if (l.kind === 'chest') this.breakFragile(x, y);
       } else {
@@ -154,9 +156,11 @@ export class Locks extends FieldWork {
   }
 
   /** A lock opened: the door unlocked (and opened, if picked or forced), the chest open; burglary, in a house. */
-  private open(x: number, y: number, l: Lock, broken: boolean): void {
+  private open(x: number, y: number, l: Lock, broken: boolean, forced = false): void {
     const g = this.g;
     if (l.kind === 'door') g.map.setObjectAt(x, y, g.z, objectId(broken ? 'door_open' : 'door')!);
+    // A house's door stays unbarred until its lock is mended (game/households.ts).
+    if (l.kind === 'door' && broken) this.s.households.undone(x, y, forced);
     else this.s.sites.opened.add(tileKey(x, y, g.z));
     if (broken && this.burgled(x, y)) this.s.justice.burglary(`break into ${l.what === 'the door' ? 'a house' : 'a chest'}`);
     g.refresh();

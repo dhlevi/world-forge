@@ -478,7 +478,8 @@ function person(seed: string, id: string, p: Household['members'][number], h: Ho
   const facings = ['n', 'e', 's', 'w'] as const;
   return {
     id, name: p.name, given: p.given, female: p.female, age: p.age, culture: p.culture, people: p.people, trade: p.trade, role: p.role, traits: [...p.traits],
-    ...(p.note ? { note: p.note } : {}), means: h.means, household: h.name, homeId: b.bid,
+    ...(p.note ? { note: p.note } : {}), means: h.means, household: h.name, homeId: b.bid, homeKind: kind,
+    ...(kind === 'home' && b.spots.some((s) => s.z === b.ground && TRADE_ROOMS.has(s.room)) ? { shop: true } : {}),
     ...(typeof b.f.properties.label === 'string' ? { homeName: b.f.properties.label } : {}),
     ties: p.ties.map((t) => ({ kind: t.kind, text: t.text })),
     template: templateOf(p, work, kind), day, plan, home, at, facing: facings[Math.floor(r() * 4) % 4],

@@ -58,6 +58,10 @@ export interface Item {
   foul?: { id: string; p: number };
   /** Clothes and armour fitted to a body (backlog C3; actors/items/fit.ts): its height and weight; `rough`: near enough, not close. */
   fit?: { h: number; kg: number; rough?: boolean };
+  /** Another's (game/households.ts): kept in a house, by the building's id. Taken up, it is theft. */
+  owner?: string;
+  /** Taken from a household (its name): stolen goods. */
+  stolen?: string;
   /** Made for the small folk (halflings, deep gnomes): smaller and lighter, and fitting only them (actors/items/fit.ts). */
   small?: boolean;
 }

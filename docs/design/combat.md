@@ -201,10 +201,12 @@ animals, fear and flight, the watch, predators that are threats only until this 
      sees the wanderer comes, all together, demands the purse, and strikes if it is not handed
      over), and as ambushes on the road: crossing a band's ground on a journey, the band may spring
      out (more likely on a road), the journey stops, and the wanderer is set down on the local map
-     with the band about them.
+     with the band about them. The road is not taken again (the travel map) while any set on the
+     wanderer are within 30 tiles and still a threat (from play, 10 December 2026; backlog C11).
    - *The law: full justice.* A crime counts only if it is seen: assault (striking one who was not
-     fighting the wanderer), theft (robbing the fallen), murder, killing another's beast and
-     resisting arrest. Witnesses think the worse of the wanderer and act: the watch among them
+     fighting the wanderer), theft (robbing the fallen, or taking what a household keeps), murder,
+     killing another's beast, resisting arrest, and trespass in a house where the people's law
+     forbids it (npcs.md, Homes and households). Witnesses think the worse of the wanderer and act: the watch among them
      come to arrest; the bold, and the victim's household, kin and friends (who need less courage),
      come to the victim's aid, two at most (fists against fists; it takes more nerve against a
      blade), and hold off once the wanderer stops striking, leaving them to the watch; the rest

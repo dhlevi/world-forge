@@ -167,7 +167,7 @@ const pct = (a: number, b: number) => `${Math.min(100, Math.round((a / Math.max(
           <div class="box-head"><b>{{ s.label }}</b><button v-if="s.beast" class="lead" @click="screen.toggleLead(s)">{{ screen.beastOf(s)?.tied ? 'Lead it on' : 'Leave it tied here' }}</button></div>
           <template v-for="i in screen.groundAt(s)" :key="i.uid">
             <div class="it row-it" draggable="true" :class="{ on: isSel(refGround(s, i)) }" @dragstart="dragStart($event, refGround(s, i))" @click="screen.select(refGround(s, i))">
-              <span>{{ itemName(i) }}</span><span class="dim">{{ info(i) }}</span>
+              <span>{{ itemName(i) }}<span v-if="i.owner" class="theirs" title="Kept here by the household: taking it is theft."> (theirs)</span></span><span class="dim">{{ info(i) }}</span>
             </div>
             <div v-for="j in screen.groundInside(s, i.uid)" :key="j.uid" class="it row-it inner">
               <span>{{ itemName(j) }}</span>
@@ -179,6 +179,8 @@ const pct = (a: number, b: number) => `${Math.min(100, Math.round((a / Math.max(
         <div v-if="chosen" class="chosen">
           <div class="cc-label">Chosen</div>
           <p><b>{{ itemName(chosen) }}</b><span class="dim"> ({{ ui.selected?.from === 'ground' ? 'nearby' : inv.where(chosen.loc) }})</span></p>
+          <p v-if="chosen.owner" class="theirs">It is not yours: the household keeps it here, and taking it is theft.</p>
+          <p v-else-if="chosen.stolen" class="dim">Stolen from {{ chosen.stolen }}.</p>
           <p class="dim">
             {{ QUALITY_WORD[chosen.quality] }} {{ defOf(chosen).kind }}<span v-if="chosen.make">, {{ chosen.make }} make</span>;
             {{ ownWeight(chosen).toFixed(2) }} kg, {{ (defOf(chosen).bulk * chosen.qty).toFixed(1) }} L, {{ SIZE_WORD(defOf(chosen).size) }}<span v-if="defOf(chosen).durable !== false">; {{ conditionWord(chosen.condition) }}</span><span v-if="soilWords(chosen)">; {{ soilWords(chosen) }}</span><span v-if="fitWords(chosen, screen.actor)">; {{ fitWords(chosen, screen.actor) }}</span><span v-if="defOf(chosen).uses">; {{ chosen.uses }} of {{ defOf(chosen).uses }} {{ defOf(chosen).useWord }} left</span>; worth about {{ moneyText(itemValue(chosen)) }}.
@@ -220,6 +222,7 @@ const pct = (a: number, b: number) => `${Math.min(100, Math.round((a / Math.max(
 .row-it { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
 .row-it.inner { margin-left: 16px; opacity: 0.8; cursor: default; }
 .empty { color: var(--dim); font-size: 0.88em; font-style: italic; }
+.theirs { color: #d98a6a; font-size: 0.9em; }
 .worn { border: 1px solid var(--line); border-radius: 8px; padding: 4px; }
 .box { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 .box-head { cursor: pointer; }

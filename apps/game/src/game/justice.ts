@@ -221,6 +221,35 @@ export class Justice {
     return seen.length;
   }
 
+  /**
+   * Found in a house uninvited, where the people's law makes trespass a crime (game/households.ts):
+   * the household cries for the watch, and the settlement records it.
+   */
+  trespass(by: Resident, seen: number): void {
+    const g = this.s.game, place = this.settlement();
+    if (!place) return;
+    if (this.s.law.crime(place, 'trespass', by.p.household, seen, g.time)) this.callWatch(by, 2);
+  }
+
+  /**
+   * Things taken from a household's house (game/households.ts): theft, if anyone sees. Those who see
+   * it think the worse of the wanderer; the household's own cry thief; the watch are called.
+   */
+  theftFrom(household: string, value: number, what: string, folk: Resident[]): number {
+    const g = this.s.game, place = this.settlement();
+    const seen = this.seers(g.px, g.py, g.z);
+    for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you steal ${what}`, folk.includes(w) ? -40 : -25, g.time, 60, false);
+    const own = seen.find((w) => folk.includes(w));
+    if (own) g.say(this.s.people.voice(own, 'Thief! Put that down! Thief!', cap(callName(own, this.s.people.opinions))));
+    else if (seen.length) g.say(`${cap(callName(seen[0], this.s.people.opinions))} sees you take ${what}, and cries out.`);
+    if (!place) {
+      this.s.law.onCrime('theft', seen.length);
+      return seen.length;
+    }
+    if (this.s.law.crime(place, 'theft', household, seen.length, g.time, value) && seen.length) this.callWatch(own ?? seen[0], 2);
+    return seen.length;
+  }
+
   /** Whether nothing that blocks sight lies between two tiles on a floor. */
   private clearLine(a: { x: number; y: number }, b: { x: number; y: number }, z: number | null): boolean {
     const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));

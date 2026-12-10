@@ -106,6 +106,10 @@ Its larger concerns are modules of their own that work on its state:
     reached (`endless`).
 - `game/rescue.ts` (`session.rescue`): the people about coming to the aid of a wanderer set on
   unprovoked (fights whose foe is a beast are worked out here: world/strife.ts, `onBeast`).
+- `game/households.ts` (`session.households`): other people's houses: whose house a tile is in
+  (the roof's building id against the residents' `homeId`), leave to be there, barred outer doors
+  and knocking, the household's answer to an intruder, the furniture stocked by their means and
+  taking it as theft (`places.households`).
 - `game/hospitality.ts`: what inns and taverns give and charge, apart from the place's scene.
 - Content options (`game/content.ts`, `session.state.content`), chosen with a new world, saved and
   changeable in play:

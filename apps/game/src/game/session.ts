@@ -77,6 +77,7 @@ import { Feats } from './feats';
 import type { Foe } from './foes';
 import { Sites } from './sites';
 import { Locks } from './locks';
+import { Households } from './households';
 import { Labyrinths } from './labyrinth';
 import { Arenas } from './arena';
 import { Endless } from './endless';
@@ -117,7 +118,7 @@ import { LOUD, readTracks, takesTracks } from '../world/senses';
 import { sunTimes } from '@worldforge/core/weather/weather';
 import { WeatherService, type Sky, type SkyPicture } from './weather';
 import type { RoofMode } from './roofs-mode';
-import { cap, hash32 } from '../util';
+import { cap, cheb, hash32 } from '../util';
 import { BodyCare } from './body-care';
 import { Footing } from './footing';
 import { Senses } from './senses';
@@ -216,6 +217,8 @@ export interface SleepOptions {
 }
 
 const NEED_LABEL: Record<NeedId, string> = { hunger: 'Food', thirst: 'Water', sleep: 'Rest', stamina: 'Stamina', heat: 'Warmth', wet: 'Dry', clean: 'Clean' };
+/** Within this many tiles, those set on the wanderer keep them off the travel map (toTravel). */
+const PURSUIT = 30;
 /** Real minutes between autosaves (when something has happened). */
 const AUTOSAVE_MS = 3 * 60 * 1000;
 
@@ -292,6 +295,8 @@ export class PlaySession {
   readonly sites = new Sites();
   /** Locked doors and chests (game/locks.ts). */
   readonly locks = new Locks(this);
+  /** Other people's houses: leave, barred doors, knocking, what is kept there (game/households.ts). */
+  readonly households = new Households(this);
   /** The labyrinths of the great cities: their keepers, gates and books (game/labyrinth.ts, D3). */
   readonly labyrinths = new Labyrinths(this);
   /** The arenas of the great cities: their gladiators, games, bets and bouts (game/arena.ts, D4). */
@@ -502,7 +507,7 @@ export class PlaySession {
     game.onIce = (x, y, cm, running) => this.footing.onIce(x, y, cm, running);
     game.onChange = () => this.redraw();
     // Locked and hidden doors, and traps underfoot (game/locks.ts, game/hidden.ts).
-    game.barred = (x, y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? this.labyrinths.bump(x, y) ?? this.locks.bump(x, y) : null);
+    game.barred = (x, y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? this.labyrinths.bump(x, y) ?? this.locks.bump(x, y) : name === 'door' ? this.households.bump(x, y) : null);
     game.onStep = (x, y, z) => {
       this.hidden.stepped(x, y, z);
       this.train.stepped(x, y, z);
@@ -703,6 +708,7 @@ export class PlaySession {
       this.sites.import(r.places.sites);
       this.curses.import(r.places.curses);
       this.labyrinths.import(r.places.labyrinths);
+      this.households.import(r.places.households);
     }
     if (r?.deep) {
       this.deep.import(r.deep);
@@ -963,6 +969,14 @@ export class PlaySession {
   // ---- The two maps ---------------------------------------------------------------------------
 
   toTravel(): void {
+    // Not with those set on the wanderer close behind (from play, 10 December 2026): they must be
+    // left far enough behind, or no longer a threat (down, bound, yielded, fled), first.
+    const hunted = this.pursuer();
+    if (hunted) {
+      this.game.say(`You cannot take to the road with ${hunted} so close behind you. Get further away first.`);
+      this.game.updateHud();
+      return;
+    }
     // In the deep, its own travel map (game/deep.ts).
     if (this.deep.inDeep()) {
       this.deep.open();
@@ -998,6 +1012,29 @@ export class PlaySession {
     this.fauna.clear(this.game.time);
     this.game.say('You take to the road.');
     this.applySky(this.skyNow);
+  }
+
+  /**
+   * The nearest of those still set on the wanderer within PURSUIT tiles (in words), or null: a
+   * person fighting them (not one only fending them off, nor one down, bound, yielded or fleeing),
+   * or a beast attacking them, on the same floor.
+   */
+  pursuer(): string | null {
+    const g = this.game;
+    if (this.state.mode !== 'local') return null;
+    let best: string | null = null, bd = Infinity;
+    for (const r of this.people.all()) {
+      const f = r.fight;
+      if (!r.present || !f || f.foe !== 'player' || f.intent === 'defend' || r.plight || r.where === 'asleep' || r.z !== g.z) continue;
+      const d = cheb(r, g.px, g.py);
+      if (d <= PURSUIT && d < bd) [best, bd] = [callName(r, this.people.opinions), d];
+    }
+    if (g.z === this.fauna.lv) for (const a of this.fauna.all()) {
+      if (!a.fight || a.fight.intent === 'defend') continue;
+      const d = cheb(a, g.px, g.py);
+      if (d <= PURSUIT && d < bd) [best, bd] = [`the ${a.s.name}`, d];
+    }
+    return best;
   }
 
   /** Onto the travel map of the deep (game/deep.ts), from a way into it or from a cavern or tunnel of it. */
@@ -1117,6 +1154,8 @@ export class PlaySession {
     // The numbered places of caves, dungeons and groves about: told, and their treasure laid.
     this.below.run();
     this.labyrinths.run();
+    // Other people's houses: what is kept there, taken, and an intruder found (game/households.ts).
+    this.households.run();
     this.arenas.run();
     this.endless.run();
     this.hidden.run();
@@ -1668,7 +1707,7 @@ export class PlaySession {
         wild: { snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded() },
         law: this.law.export(),
         story: { quests: this.quests.export(), events: this.events.export() },
-        places: { below: this.below.export(), sites: this.sites.export(), curses: this.curses.export(), labyrinths: this.labyrinths.export() },
+        places: { below: this.below.export(), sites: this.sites.export(), curses: this.curses.export(), labyrinths: this.labyrinths.export(), households: this.households.export() },
         deep: { ...this.deep.export(), ...(this.state.mode === 'deep' ? { onMap: true } : {}) },
         sickness: { epidemics: this.epidemics.export(), pests: this.pests.export() },
         economy: { markets: this.markets.export(), realms: this.realms.export(), train: this.train.export(), dealings: this.dealings.export(), earning: this.earning.export() },

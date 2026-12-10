@@ -37,6 +37,7 @@ import { Feats } from './feats';
 import { shownName } from './person-card';
 import { cap } from '../util';
 import { Locks } from './locks';
+import { Households } from './households';
 import { Labyrinths } from './labyrinth';
 import { Hidden } from './hidden';
 import { Residents } from './residents';
@@ -167,7 +168,7 @@ export class Fieldcraft {
       out.push({ id: 'wash', label: 'Wash' });
     } else if (outdoors && g.wetAt(x, y) === 'puddle') out.push({ id: 'drink', label: 'Drink from the puddle', why: d > 1 ? 'Go to the puddle first.' : null });
     // Felling and stakes (game/woodcraft.ts), pits and fences (game/trapping.ts; stage 3).
-    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
+    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
     return out;
   }
 
@@ -243,6 +244,7 @@ export class Fieldcraft {
     if (Climbing.IDS.has(id)) await s.climbing.act(id, x, y);
     if (Feats.IDS.has(id)) await s.feats.act(id, x, y);
     if (Locks.IDS.has(id)) await s.locks.act(id, x, y);
+    if (Households.IDS.has(id)) await s.households.act(id, x, y);
     if (Labyrinths.IDS.has(id)) await s.labyrinths.act(id, x, y);
     if (Hidden.IDS.has(id)) await s.hidden.act(id, x, y);
     if (Residents.IDS.has(id)) await s.residents.act(id, x, y);

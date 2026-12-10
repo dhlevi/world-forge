@@ -5,9 +5,10 @@
  *
  * - **Crimes:** assault (striking someone who was not fighting you, or binding them), burglary
  *   (picking or forcing a lock in a house, or climbing in at its window: game/locks.ts), theft
- *   (robbing the fallen or yielded), murder, killing someone's beast, resisting arrest. A crime
- *   counts only if it was seen (or the victim lives to tell it): those who saw it think the worse
- *   of the wanderer and cry for the watch.
+ *   (robbing the fallen or yielded, or taking what is kept in a house: game/households.ts),
+ *   trespass (in a house uninvited, among a people whose law forbids it), murder, killing someone's
+ *   beast, resisting arrest. A crime counts only if it was seen (or the victim lives to tell it):
+ *   those who saw it think the worse of the wanderer and cry for the watch.
  * - **The record:** each settlement keeps the crimes told to it, and whether the wanderer is
  *   wanted there. The watch who see a wanted wanderer may know them, and come to arrest them.
  * - **Sentences** (decided: full justice, by the culture's laws): a fine for assault and for
@@ -22,8 +23,8 @@
  */
 import { CULTURES } from '@worldforge/core/names/cultures';
 
-export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary';
-export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary' };
+export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass';
+export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass' };
 
 export interface Crime {
   kind: CrimeKind;
@@ -97,7 +98,7 @@ export class Law {
     const rec = this.recordOf(place);
     rec.crimes.push({ kind, at: t, victim, witnesses, ...(value ? { value } : {}) });
     rec.wanted = true;
-    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15 }[kind], t);
+    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6 }[kind], t);
     return true;
   }
 
@@ -165,6 +166,11 @@ export class Law {
           // Breaking into a house (game/locks.ts): a fine, and days in the cells for a second.
           s.fine += Math.round(50 * harsh);
           if ((rec.punished.burglary ?? 0) + (count.burglary ?? 0) >= 2) s.days += Math.round(5 * harsh);
+          break;
+        case 'trespass':
+          // In a house uninvited, where the people's law forbids it (game/households.ts): a small fine, and a day in the cells for a third.
+          s.fine += Math.round(15 * harsh);
+          if ((rec.punished.trespass ?? 0) + (count.trespass ?? 0) >= 3) s.days += 1;
           break;
         case 'livestock':
           s.fine += Math.round(Math.max(40, (c.value ?? 30) * 2) * harsh);

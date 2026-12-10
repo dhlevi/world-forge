@@ -219,7 +219,9 @@ give the wanderer a fair chance; breaking into houses is **burglary**.
 - **Burglary** (`world/law.ts`, `game/justice.ts`): a lock picked or forced in a house in a
   settlement, or a window climbed in at (`game/climbing.ts`), is a crime when seen: those who saw
   it think the worse of the wanderer and the watch is called. The fine is 50 copper (by the
-  place's harshness), with days in the cells for a second.
+  place's harshness), with days in the cells for a second. A house's outer door is now barred by
+  night and when no one is in, and is picked or forced the same way (npcs.md, Homes and households,
+  10 December 2026).
 
 ## Lairs that change, as built (30 November 2026; backlog L2)
 

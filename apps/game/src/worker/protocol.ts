@@ -157,6 +157,9 @@ export interface PlacedPerson {
   household: string;
   homeId: string;
   homeName?: string;
+  /** What their home is (core people/residents.ts, RKind: a home, an inn, a temple), and whether a home keeps a shop on its ground floor (game/households.ts). */
+  homeKind?: string;
+  shop?: boolean;
   /** Their ties to the neighbours (the household's head's; core people/residents.ts). */
   ties: { kind: string; text: string }[];
   /** The kind of day they keep (core people/routine.ts, Template). */

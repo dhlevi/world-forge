@@ -236,7 +236,51 @@ then varied per person and per day:
 - **Made when first needed** (when the person enters the bubble), from the person's seed, so that
   it is the same every time; saved in the ledger only once something has been taken, given or used.
 - **The home and the workplace** hold the rest (stock in the shop, savings in a chest), for theft
-  and trade later.
+  and trade later. Built for the home (10 December 2026): see Homes and households.
+
+## Homes and households
+
+*Built (10 December 2026, from play; game/households.ts, `house-test.ts`).* A house is no longer
+open to anyone who walks in. Proposed numbers, to tune in play.
+
+- **Whose house:** a building's roof carries the building's id (core local/roofs.ts), as do its
+  residents (`homeId`); the worker tells the game what each home is (`homeKind`, and `shop` for a
+  home that keeps a shop on its ground floor). A home, a mansion, a hovel, a witch's cottage or a
+  mage's tower is private at every hour. A workshop is open on its ground floor from 06:00 to 22:00,
+  a home's shop from 07:00 to 19:00; upstairs is private. A building with a tavern, an inn, or a
+  gaming den or bawdy house in it is open at every hour, as are inns, temples, halls and the like.
+- **Leave:** knocking and being let in; work for one of the household (a quest's giver, or a
+  person it names); being one of the wanderer's own people (a tie, other than a feud or a rival);
+  or being well liked (30 or more) by one of the household who sees them come in. Leave holds while
+  the wanderer is inside, and for two minutes after they step out; once let in at the door, they
+  have ten minutes to come in. A later visit needs a knock again.
+- **Barred doors:** an outer door of a private house is barred by night (22:00 to 06:00) nine
+  times in ten; with no one awake at home, by the settlement (a city 85 in 100, a town 75, a village
+  35); by day with someone in, one time in ten. Whether a house's door is barred holds through each
+  day and through each night. A barred door is a lock like any other (game/locks.ts): picked (it stays unbarred a day)
+  or forced (a week, until it is mended), and burglary if seen. From inside, the bar is drawn back.
+- **Knocking** (the context menu, on an outer door, from outside): someone awake at home answers,
+  or a sleeper wakes, half the time. Those with leave already, and by day one who likes the
+  wanderer, let them in; otherwise a Persuasion check against routine, with what they think of the
+  wanderer, the hour, being woken, the wanderer being wanted there, and a suspicious or wrathful
+  temper. A refusal at night costs a little of their regard. No one at home: no answer.
+- **Found inside without leave** (by one of the household who sees them): told to get out, and
+  thought the worse of (15). Still inside 30 seconds later, or at once by night, the household cries
+  out. Where the people's law makes trespass a crime (decided: by the people's law; a Legalist or
+  warrior culture, or the Insular), they cry for the watch, and trespass goes on the settlement's
+  record (a fine of 15 copper by the place's harshness, and a day in the cells for a third).
+  Elsewhere the head of the house (or the boldest grown one) comes at the wanderer with fists to put
+  them out; with no one able, they cry thief.
+- **What is kept:** the chests, wardrobes, shelves, barrels and crates of a home or workshop are
+  stocked the first time the wanderer comes within six tiles, by the household's means: clothes in
+  the wardrobe, linen, candles, keepsakes, jewellery and coin in the chest, food on the shelves and
+  in the barrels, firewood and stores in the crates. The destitute often keep nothing. All of it is
+  the household's (`owner`), and the inventory screen says so ("theirs").
+- **Taking it** (into the pack, by any means) is theft, whether or not the wanderer had leave to be
+  there: those who see it think the worse of the wanderer (the household the more), the household
+  cry thief, and the watch are called; unseen, it still spoils the quests' Clean mark. The thing
+  becomes stolen goods (`stolen`, the household's name). What the wanderer puts down in a house is
+  theirs, and may be taken up again freely.
 
 ## Reputation
 
