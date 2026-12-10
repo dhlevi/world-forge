@@ -172,6 +172,14 @@ The keeper is now a real townsperson, and there are three of them, who keep the 
 - **Where:** a keeper's work is at the keeper's hall below the gatehouse, at the table
   (worker/people.ts), so one of them is there at any hour. The game knows them by `keeperOf` (the
   labyrinth's settlement and their watch).
+- **Talking to the keeper:** the fee is paid to the keeper in talk as well as at the gate
+  (game/conversation.ts asks `Labyrinths.talkOptions`): "I would go into the labyrinth" pays and opens
+  the gate, and "Tell me of the book" tells its count, its quickest and the wanderer's own runs. A
+  keeper off watch sends the wanderer to whoever is at the table.
+- **On watch** means at work by the plan, awake, unhurt and not fighting, in the hall or within six
+  tiles of it: a keeper who steps away from the table for a moment still keeps the gate. When the
+  wanderer comes down, the keeper on watch is already at the table (world/population.ts), not walked in
+  from out of sight round the hall as other residents are.
 - **At the gate** (game/labyrinth.ts): only a keeper on watch in the hall (awake, unhurt, not
   fighting) greets the wanderer by name and takes the fee. With none at the table, the gate cannot
   be paid for, and walking into it says so. Coming out from the heart with no keeper there, the book

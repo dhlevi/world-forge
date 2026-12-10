@@ -689,6 +689,18 @@ export class Population {
         return false;
       }
       if (!goal || T < r.eta) return false;
+      // A keeper of a labyrinth's gate on watch is at the table already when the wanderer comes down
+      // (game/labyrinth.ts): not walked in from out of sight, round the hall, as others are.
+      if (r.p.keeperOf && stop.act === 'work') {
+        const at = this.free(g, goal) ? goal : this.freeNear(g, goal, r);
+        if (at) {
+          this.place(r, at);
+          if (!same(at, goal)) r.goal = at;
+          this.settle(r, g);
+          this.dress(r, g);
+          return true;
+        }
+      }
       // Coming in: straight to the place if it is out of sight; else from a tile out of sight nearby, on foot.
       if (!this.inSight(g, goal) && this.free(g, goal) && !(walking && cheb(goal, g.px, g.py) <= ACTIVE)) {
         this.place(r, goal);

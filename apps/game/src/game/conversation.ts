@@ -345,6 +345,8 @@ export class Conversation {
       if (care.done.length) out.push({ id: 'dress', label: `Will you dress my wounds?${dfee ? ` (${moneyText(dfee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((a.get(Inventory)?.money() ?? 0) < dfee ? 'You have not the coin.' : null) });
     }
     if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.money() ?? 0) < fee ? 'You have not the coin.' : null) });
+    // A keeper of a labyrinth's gate (game/labyrinth.ts): the fee paid to them, and their book.
+    for (const o of this.s.labyrinths.talkOptions(this.r)) out.push({ ...o, why: o.why ?? simple });
     // The keeper of the place the wanderer stands in: what it offers, as its scene (screens/scene.ts).
     if (this.keepsHere()) out.push({ id: 'place', label: 'What is to be had here?', why: cold ? 'They will not deal with you.' : null });
     const inv = this.s.player?.get(Inventory);
@@ -429,6 +431,12 @@ export class Conversation {
       case 'place':
         this.say('Here is what we have.');
         return { open: 'scene' };
+      case 'lab-pay':
+      case 'lab-book': {
+        const said = this.s.labyrinths.talk(id, this.r);
+        if (said) this.say(said);
+        break;
+      }
       case 'dayjob:4':
       case 'dayjob:8': {
         const job = this.dayJob;

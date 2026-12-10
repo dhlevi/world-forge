@@ -34,6 +34,8 @@ import { cap, cheb } from '../util';
 
 /** The keeper's fee to go in, and the city's purse for coming out from the heart (copper). */
 export const LAB_FEE = 30, LAB_PURSE = 500;
+/** How far (tiles) from the keeper's hall a keeper on their watch may step and still keep the gate. */
+const WATCH_NEAR = 6;
 const HALL = "The keeper's hall", HEART = 'The heart of the labyrinth';
 
 /** A time the wanderer came out from the heart of a labyrinth. */
@@ -158,15 +160,70 @@ export class Labyrinths {
     }
   }
 
-  /** The keeper on watch in a labyrinth's hall, if one is there (awake, and at ease). */
+  /**
+   * The keeper on watch in a labyrinth's hall, if one is there: on their watch (their plan's work),
+   * awake and at ease, in the hall or a few paces from it (a keeper who steps away from the table for
+   * a moment is still on watch: from play, 9 December 2026).
+   */
   onWatch(place: string): Resident | null {
     const hall = this.hallOf(place), site = place.slice(0, -'/labyrinth'.length);
     if (!hall) return null;
     for (const r of this.s.people.all()) {
-      if (r.p.keeperOf?.site !== site || r.z !== hall.z || r.plight || r.fight || r.where === 'asleep' || this.s.people.dead.has(r.p.id)) continue;
-      if (r.x >= hall.x - 1 && r.x <= hall.x + hall.w && r.y >= hall.y - 1 && r.y <= hall.y + hall.h) return r;
+      if (r.p.keeperOf?.site !== site || r.z !== hall.z || r.plight || r.fight || r.where === 'asleep' || (r.stop && r.stop.act !== 'work') || this.s.people.dead.has(r.p.id)) continue;
+      if (r.x >= hall.x - WATCH_NEAR && r.x < hall.x + hall.w + WATCH_NEAR && r.y >= hall.y - WATCH_NEAR && r.y < hall.y + hall.h + WATCH_NEAR) return r;
     }
     return null;
+  }
+
+  /** The labyrinth a keeper keeps, as its place id (its settlement's), if they are one. */
+  private placeOf(r: Resident): string | null {
+    return r.p.keeperOf ? `${r.p.keeperOf.site}/labyrinth` : null;
+  }
+
+  /** What may be asked of a keeper when talking to them (game/conversation.ts): to pay the fee and go in, and of the book. */
+  talkOptions(r: Resident): { id: string; label: string; why?: string | null }[] {
+    const place = this.placeOf(r);
+    if (!place) return [];
+    const k = this.onWatch(place), money = this.s.player?.get(Inventory)?.money() ?? 0;
+    const why = k !== r ? 'I am not on watch. Ask whoever keeps the gate now, at the table below.'
+      : this.paid === place ? 'You have paid; the gate is open to you.'
+        : !this.gateTile(place) ? 'Come down to the gate first.'
+          : money < LAB_FEE ? `You have only ${moneyWords(money)}.` : null;
+    return [
+      { id: 'lab-pay', label: `I would go into the labyrinth. (Pay the fee of ${moneyWords(LAB_FEE)})`, why },
+      { id: 'lab-book', label: 'Tell me of the book.' },
+    ];
+  }
+
+  /** A keeper asked (game/conversation.ts). Returns what they say. */
+  talk(id: string, r: Resident): string | null {
+    const place = this.placeOf(r);
+    if (!place) return null;
+    if (id === 'lab-book') {
+      const b = bookOf(place), mine = this.done.filter((d) => d.place === place && d.paid);
+      return `${b.n} names since the book was begun, of those who came out from the heart. The last was ${b.years === 1 ? 'a year' : `${b.years} years`} ago, and the quickest took ${b.quickest} hours.${mine.length ? ` Yours is here too, ${mine.length === 1 ? 'once' : `${mine.length} times`}: ${Math.min(...mine.map((d) => d.hours))} hours at your best.` : ' Most who go in never come out at all.'}`;
+    }
+    if (id !== 'lab-pay' || this.onWatch(place) !== r) return null;
+    const gate = this.gateTile(place);
+    if (!gate || !this.s.player?.get(Inventory)?.pay(LAB_FEE)) return null;
+    this.open(place, gate);
+    return `${moneyWords(LAB_FEE)}, then. There: the gate is open. Mark your way. Few do.`;
+  }
+
+  /** A labyrinth's gate, if its hall is loaded about: the tile of the door in the wall above the hall. */
+  private gateTile(place: string): { x: number; y: number } | null {
+    const hall = this.hallOf(place), g = this.g;
+    if (!hall || hall.z !== g.z) return null;
+    for (let x = hall.x; x < hall.x + hall.w; x++) if (/^door/.test(this.objName(x, hall.y - 1))) return { x, y: hall.y - 1 };
+    return null;
+  }
+
+  /** The fee paid: the gate unlocked and opened for the wanderer. */
+  private open(place: string, gate: { x: number; y: number }): void {
+    const g = this.g, open = objectId('door_open');
+    this.paid = place;
+    if (open !== undefined) g.map.setObjectAt(gate.x, gate.y, g.z, open);
+    g.refresh();
   }
 
   /** What the keeper on watch is called in the telling ("Hild, the keeper", or "the keeper"). */
@@ -239,11 +296,8 @@ export class Labyrinths {
     const k = this.onWatch(place);
     if (!k) return g.say('No keeper is on watch to take the fee.');
     if (!this.s.player?.get(Inventory)?.pay(LAB_FEE)) return g.say('You have not the fee.');
-    this.paid = place;
-    const open = objectId('door_open');
-    if (open !== undefined) g.map.setObjectAt(x, y, g.z, open);
+    this.open(place, { x, y });
     g.say(`${cap(this.keeperName(k))} takes your coin, writes the day in the book, and unlocks the gate. "Mark your way," ${k.p.female ? 'she' : 'he'} says. "Few do."`);
-    g.refresh();
   }
 
   // ---- The keepers: who keeps each gate, and another made keeper when one dies --------------------

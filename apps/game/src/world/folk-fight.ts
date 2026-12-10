@@ -82,7 +82,7 @@ export function folkSkills(r: Resident): { weapon: number; unarmed: number; dodg
 /** A person's courage: the share of their strength they fight on to (0.2 brave, 0.8 quick to give up). */
 export function courage(r: Resident): number {
   const t = r.p.trade.toLowerCase(), tr = r.p.traits;
-  let c = r.p.template === 'bandit' ? 0.35 : WATCH.test(t) ? 0.3 : /gladiator/.test(t) ? 0.35 : HARD.test(t) ? 0.5 : 0.6;
+  let c = r.p.template === 'bandit' ? 0.35 : WATCH.test(t) ? 0.3 : /gladiator/.test(t) ? 0.35 : /keeper of the labyrinth/.test(t) ? 0.3 : HARD.test(t) ? 0.5 : 0.6;
   // One fighting to the death does not give up (D4).
   if (r.fight?.intent === 'bout' && r.p.toDeath) c = 0.02;
   if (r.p.age < 14) c = 0.85;
@@ -118,6 +118,7 @@ export function callName(r: Resident, opinions: Opinions): string {
 /** What a person seems, by sight, with "the": the robber, the guard, the girl, the old man, the woman. */
 export function seemName(r: Resident): string {
   if (r.p.template === 'bandit') return 'the robber';
+  if (r.p.keeperOf) return 'the keeper';
   if (isWatch(r)) return /soldier|man-at-arms|woman-at-arms/.test(r.p.trade) ? 'the soldier' : 'the guard';
   if (r.p.age < 13) return r.p.female ? 'the girl' : 'the boy';
   const age = r.p.age >= 60 ? 'old ' : r.p.age < 20 ? 'young ' : '';

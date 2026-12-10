@@ -6,6 +6,7 @@
  * filled again in time, and the dead of a crypt laid to rest; and the record saved and loaded.
  * npx tsx apps/game/scripts/dungeon-test.ts (exits non-zero on a failure).
  */
+import { Conversation } from '../src/game/conversation';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
@@ -371,6 +372,29 @@ console.log('\na labyrinth (D3)');
   step(X, Y);
   ok(money() - mid === 500 && s.labyrinths.record.length === 1 && s.labyrinths.record[0].paid && s.labyrinths.record[0].hours === 2, `come back out from the heart: written in the book and paid the purse (${money() - mid}): ${said.at(-1)}`);
   ok(obj(s, GATE.x, GATE.y) === 'door_locked', 'and the keeper locks the gate behind');
+  // The fee paid by talking to the keeper (from play, 9 December 2026), not only at the gate.
+  {
+    const talk = new Conversation(s, keeper);
+    const o = talk.options().find((x) => x.id === 'lab-pay');
+    ok(!!o && !o.why, `the keeper asked in talk to let the wanderer in (${o?.label})`);
+    const m0 = money();
+    talk.ask('lab-pay');
+    ok(obj(s, GATE.x, GATE.y) === 'door_open' && m0 - money() === 30 && /the gate is open/.test(talk.lines.at(-1)?.text ?? ''), `paid in talk, the gate opened: "${talk.lines.at(-1)?.text}"`);
+    ok(talk.options().find((x) => x.id === 'lab-pay')?.why === 'You have paid; the gate is open to you.', 'not asked to pay twice');
+    talk.ask('lab-book');
+    ok(/names since the book was begun/.test(talk.lines.at(-1)?.text ?? '') && /Yours is here too, once: 2 hours/.test(talk.lines.at(-1)?.text ?? ''), `the book told of: "${talk.lines.at(-1)?.text}"`);
+    (s.labyrinths as unknown as { paid: string | null }).paid = null;
+    s.map.setObjectAt(GATE.x, GATE.y, Z, objectId('door_locked')!);
+    // A keeper on watch a few paces from the table still keeps the gate; one off watch does not.
+    const at = { x: keeper.x, y: keeper.y };
+    keeper.x += 4;
+    ok(s.labyrinths.onWatch('c1/labyrinth') === keeper, 'a keeper a few paces from the table is still on watch');
+    keeper.x = at.x;
+    const stop = keeper.stop;
+    keeper.stop = { ...stop!, act: 'meal' };
+    ok(s.labyrinths.onWatch('c1/labyrinth') === null, 'a keeper at their meal is not on watch');
+    keeper.stop = stop;
+  }
   // Kept in the save.
   const t = new (s.labyrinths.constructor as new (x: PlaySession) => typeof s.labyrinths)(s);
   t.import(JSON.parse(JSON.stringify(s.labyrinths.export())));
