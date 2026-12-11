@@ -12,7 +12,6 @@ import { qualityWord } from '../game/outfits';
 import type { Outfit } from '../actors/items/inventory';
 import { isGarment, soiled } from '../actors/items/soil';
 import { butcher, hasHideToTake, skin, whyNoSkin } from '../world/hunting';
-import { fletch, fletchingNeeds } from '../rules/ranged';
 import { BRUSH_TOOLS } from '../rules/tasks';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
@@ -29,7 +28,7 @@ import { Needs } from '../actors/needs';
 import { cookPortion, eatPortion, mendNeeds, mendThing } from '../rules/tasks';
 import { cut, fitOf } from '../actors/items/fit';
 import { alterNeeds, alterSkill, alterToFit } from '../game/fitting';
-import { canCarvePeg, carvePeg, PROSTHESES, strapOn, stumpFor } from '../rules/prosthesis';
+import { canCarvePeg, PROSTHESES, strapOn, stumpFor } from '../rules/prosthesis';
 import { Skills, type Moodlet } from '../actors/components';
 import { readBook } from '../actors/learning';
 import { SKILL } from '../actors/data/skills';
@@ -404,40 +403,7 @@ export class InventoryScreen extends Screen {
     this.play.showCrafting();
   }
 
-  /** Carves a peg leg from firewood (rules/prosthesis.ts). */
-  carvePeg(): void {
-    const why = canCarvePeg(this.actor, this.inv);
-    if (why) {
-      this.state.message = why;
-      return;
-    }
-    const res = carvePeg(this.actor, this.inv, this.play.now());
-    let dropped = false;
-    if (res.item && this.inv.stow(res.item)) {
-      this.gr.put(this.game.px, this.game.py, [res.item]);
-      dropped = true;
-    }
-    this.state.selected = null;
-    this.play.advance(res.seconds);
-    this.done(`${res.text}${dropped ? ' You set it down on the ground.' : ''}`);
-  }
 
-  /** Makes arrows from feathers and sticks (game/ranged.ts). */
-  fletch(): void {
-    const res = fletch(this.actor, this.inv, this.play.now() + 3600);
-    if (typeof res === 'string') {
-      this.state.message = res;
-      return;
-    }
-    let dropped = 0;
-    for (const y of res.items) if (this.inv.stow(y)) {
-      this.gr.put(this.game.px, this.game.py, [y]);
-      dropped++;
-    }
-    this.state.selected = null;
-    this.play.advance(res.seconds);
-    this.done(`${res.text}${dropped ? ' What you cannot carry you leave on the ground.' : ''}`);
-  }
 
   /** Butchers a carcass (world/hunting.ts): its yields to the pack, or the ground if there is no room. */
   butcher(r: Ref): void {
@@ -573,8 +539,7 @@ export class InventoryScreen extends Screen {
       if (!it.skinned && hasHideToTake(it)) out.unshift({ label: 'Skin (Hideworking)', target: 'skin', why: whyNoSkin(it, this.inv) });
     }
     if (it.def === 'feathers' && r.from === 'inv') {
-      const need = fletchingNeeds(this.inv);
-      out.unshift({ label: 'Make arrows (Carpentry)', target: 'fletch', why: typeof need === 'string' ? need : null });
+      out.unshift({ label: 'Make arrows (in the crafting window)', target: 'fletch' });
     }
     // Clothes to wash (backlog C4), at water to hand.
     if (isGarment(it) && r.from === 'inv' && soiled(this.inv).length) {
@@ -592,7 +557,7 @@ export class InventoryScreen extends Screen {
     }
     if (r.from === 'inv' && it.def === 'firewood') {
       const why = canCarvePeg(this.actor, this.inv);
-      if (why !== 'You have no need of a peg leg.') out.push({ label: 'Carve a peg leg (Carpentry)', target: 'carvepeg', why });
+      if (why !== 'You have no need of a peg leg.') out.push({ label: 'Carve a peg leg (in the crafting window)', target: 'carvepeg' });
     }
     // Clothes and armour altered to fit (backlog C3).
     if (r.from === 'inv' && d.mend && cut(it) && fitOf(it, this.actor) !== 'tailored') {
@@ -613,11 +578,10 @@ export class InventoryScreen extends Screen {
       const it = this.item(r);
       if (it) this.done(strapOn(this.actor, this.inv, it));
       this.state.selected = null;
-    } else if (a.target === 'carvepeg') this.carvePeg();
+    } else if (a.target === 'carvepeg' || a.target === 'fletch') this.crafting();
     else if (a.target === 'read') this.read(r);
     else if (a.target === 'butcher') this.butcher(r);
     else if (a.target === 'skin') this.skin(r);
-    else if (a.target === 'fletch') this.fletch();
     else if (a.target === 'wash' || a.target === 'washall') {
       const it = this.item(r);
       this.state.message = this.play.session.body.washClothes(a.target === 'wash' && it ? [it.uid] : undefined);

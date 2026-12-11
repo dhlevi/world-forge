@@ -1,0 +1,260 @@
+{
+  "$schema": "./recipe.schema.json",
+  "about": "Cord and camp gear, charcoal and lime (docs/design/crafting.md, stage 3).",
+  "recipes": [
+    {
+      "id": "make_rope",
+      "name": "Lay a rope",
+      "craft": "gear",
+      "skill": "tailoring",
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "cord",
+          "qty": 6
+        }
+      ],
+      "about": "Cord twisted against the lay into a rope fifteen metres long.",
+      "outputs": [
+        {
+          "item": "rope"
+        }
+      ]
+    },
+    {
+      "id": "make_net",
+      "name": "Knot a fishing net",
+      "craft": "gear",
+      "skill": "tailoring",
+      "dc": 25,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "cord",
+          "qty": 10
+        }
+      ],
+      "level": 5,
+      "outputs": [
+        {
+          "item": "net"
+        }
+      ]
+    },
+    {
+      "id": "make_set_lines",
+      "name": "Make set lines",
+      "craft": "gear",
+      "skill": "fishing",
+      "dc": 10,
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "thread",
+          "qty": 2
+        },
+        {
+          "item": "stick"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "about": "Lines of twisted thread with hooks whittled from wood and thorn, weighted with a pebble.",
+      "outputs": [
+        {
+          "item": "set_line",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "make_bandages",
+      "name": "Tear cloth into bandages",
+      "craft": "gear",
+      "skill": "tailoring",
+      "dc": 0,
+      "minutes": 15,
+      "inputs": [
+        {
+          "item": "cloth"
+        }
+      ],
+      "simple": true,
+      "outputs": [
+        {
+          "item": "bandages",
+          "qty": 6
+        }
+      ]
+    },
+    {
+      "id": "make_blanket",
+      "name": "Sew a blanket",
+      "craft": "gear",
+      "skill": "tailoring",
+      "dc": 15,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "cloth",
+          "qty": 3
+        },
+        {
+          "item": "thread"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "sewing_kit"
+          ]
+        }
+      ],
+      "helps": [
+        "loom"
+      ],
+      "outputs": [
+        {
+          "item": "blanket"
+        }
+      ]
+    },
+    {
+      "id": "make_torch",
+      "name": "Make a torch",
+      "craft": "gear",
+      "skill": "survival",
+      "dc": 5,
+      "minutes": 10,
+      "inputs": [
+        {
+          "item": "stick"
+        },
+        {
+          "any": [
+            "bark",
+            "cloth"
+          ]
+        }
+      ],
+      "simple": true,
+      "about": "Bark or rag bound about a stick's head: a few hours of smoky light.",
+      "outputs": [
+        {
+          "item": "torch"
+        }
+      ]
+    },
+    {
+      "id": "make_splint",
+      "name": "Make splints",
+      "craft": "gear",
+      "skill": "medicine",
+      "dc": 10,
+      "minutes": 20,
+      "inputs": [
+        {
+          "item": "stick",
+          "qty": 2
+        },
+        {
+          "item": "cloth"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "item": "splint",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "burn_charcoal",
+      "name": "Burn charcoal",
+      "craft": "burning",
+      "skill": "survival",
+      "dc": 15,
+      "minutes": 720,
+      "inputs": [
+        {
+          "item": "firewood",
+          "qty": 6
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "spade",
+            "shovel"
+          ],
+          "makeshift": [
+            "stick"
+          ]
+        }
+      ],
+      "place": "fire",
+      "about": "Wood stacked close, covered with turf and earth and lit to smoulder through the night and a day, then raked out black.",
+      "outputs": [
+        {
+          "item": "charcoal",
+          "qty": 2,
+          "fine": 3
+        }
+      ]
+    },
+    {
+      "id": "burn_lime",
+      "name": "Burn lime",
+      "craft": "burning",
+      "skill": "masonry",
+      "dc": 15,
+      "minutes": 720,
+      "inputs": [
+        {
+          "item": "stone_block",
+          "stuff": [
+            "limestone",
+            "marble"
+          ]
+        },
+        {
+          "item": "firewood",
+          "qty": 4
+        }
+      ],
+      "place": "fire",
+      "about": "Limestone broken small and burnt white in a fire kept hot for half a day.",
+      "outputs": [
+        {
+          "item": "lime",
+          "qty": 4
+        }
+      ]
+    }
+  ]
+}

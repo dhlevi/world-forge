@@ -38,6 +38,24 @@
         "qty": {
           "type": "integer",
           "minimum": 1
+        },
+        "match": {
+          "type": "string",
+          "description": "Any item whose id matches this pattern (the hides of every beast: \"^hide\")."
+        },
+        "name": {
+          "type": "string",
+          "description": "What a match is called (\"a hide\")."
+        },
+        "plural": {
+          "type": "string"
+        },
+        "stuff": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Only things of these stuffs (limestone)."
         }
       },
       "additionalProperties": false

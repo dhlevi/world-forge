@@ -1,0 +1,370 @@
+{
+  "$schema": "./recipe.schema.json",
+  "about": "Hides and leather (docs/design/crafting.md, stage 3): tanning, furs, leather goods and sinew.",
+  "recipes": [
+    {
+      "id": "tan_hide",
+      "name": "Tan a hide with bark",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 20,
+      "minutes": 480,
+      "inputs": [
+        {
+          "match": "^(hide|hide_.+)$",
+          "name": "a hide",
+          "plural": "hides"
+        },
+        {
+          "item": "bark",
+          "qty": 3
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "place": "water",
+      "about": "Scraped, soaked and laid down in a pit of bark liquor: slow, wet and stinking work. A big hide gives more leather.",
+      "outputs": [
+        {
+          "item": "leather",
+          "perKg": 1.5
+        }
+      ]
+    },
+    {
+      "id": "tan_hide_lime",
+      "name": "Tan a hide with lime and bark",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 15,
+      "minutes": 300,
+      "inputs": [
+        {
+          "match": "^(hide|hide_.+)$",
+          "name": "a hide",
+          "plural": "hides"
+        },
+        {
+          "item": "lime"
+        },
+        {
+          "item": "bark",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "place": "water",
+      "level": 10,
+      "about": "Lime loosens the hair at once, and the tanning goes quicker and surer.",
+      "outputs": [
+        {
+          "item": "leather",
+          "perKg": 1.5
+        }
+      ]
+    },
+    {
+      "id": "dress_pelt",
+      "name": "Dress a pelt",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 20,
+      "minutes": 240,
+      "inputs": [
+        {
+          "match": "^pelt_.+$",
+          "name": "a pelt",
+          "plural": "pelts"
+        },
+        {
+          "any": [
+            "salt",
+            "bark"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "about": "Fleshed, salted and worked soft by hand, the fur kept on.",
+      "outputs": [
+        {
+          "item": "fur"
+        }
+      ]
+    },
+    {
+      "id": "make_belt",
+      "name": "Cut a belt",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 15,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "leather"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "item": "belt"
+        }
+      ]
+    },
+    {
+      "id": "make_pouch",
+      "name": "Sew a belt pouch",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "leather"
+        },
+        {
+          "item": "thread"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "item": "pouch"
+        }
+      ]
+    },
+    {
+      "id": "make_sling",
+      "name": "Make a sling",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 10,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "leather"
+        },
+        {
+          "item": "cord",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "item": "sling"
+        }
+      ]
+    },
+    {
+      "id": "make_quiver",
+      "name": "Sew a quiver",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 20,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "leather",
+          "qty": 2
+        },
+        {
+          "item": "thread"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "level": 5,
+      "outputs": [
+        {
+          "item": "quiver"
+        }
+      ]
+    },
+    {
+      "id": "make_satchel",
+      "name": "Sew a satchel",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 25,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "leather",
+          "qty": 2
+        },
+        {
+          "item": "thread",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "level": 10,
+      "outputs": [
+        {
+          "item": "satchel"
+        }
+      ]
+    },
+    {
+      "id": "make_waterskin",
+      "name": "Sew a waterskin",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 25,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "leather",
+          "qty": 2
+        },
+        {
+          "item": "thread"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "level": 10,
+      "about": "Sewn tight with the seams turned in, and greased to hold water.",
+      "outputs": [
+        {
+          "item": "waterskin"
+        }
+      ]
+    },
+    {
+      "id": "sinew_bowstring",
+      "name": "Twist a bowstring of sinew",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 15,
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "sinew",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "bowstring"
+        }
+      ]
+    },
+    {
+      "id": "cord_bowstring",
+      "name": "Twist a bowstring of cord",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 20,
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "cord",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "bowstring"
+        }
+      ]
+    }
+  ]
+}

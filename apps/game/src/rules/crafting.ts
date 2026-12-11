@@ -22,17 +22,27 @@
 import type { Actor } from '../actors/actor';
 import { chanceFor, check, type Grade, type Mod } from '../actors/checks';
 import { Identity, Skills } from '../actors/components';
-import { ITEM, QUALITIES, type Quality } from '../actors/items/defs';
+import { ITEM, ITEMS, QUALITIES, type Quality } from '../actors/items/defs';
+import { stuffWord } from '../actors/items/stuff';
 import { defOf, itemName, makeItem, ownWeight, type Item } from '../actors/items/item';
 import { SKILL } from '../actors/data/skills';
 import wood from '../data/recipes/wood.json';
 import fibre from '../data/recipes/fibre.json';
 import stone from '../data/recipes/stone.json';
+import hides from '../data/recipes/hides.json';
+import gear from '../data/recipes/gear.json';
 
 /** An input: an item of a kind, or any of several, and how many. */
 export interface Need {
   item?: string;
   any?: string[];
+  /** Any item whose id matches this pattern (the hides of every beast: "^hide"), told as `name`. */
+  match?: string;
+  /** What a `match` is called ("a hide"), and so many of it ("hides"). */
+  name?: string;
+  plural?: string;
+  /** Only things of these stuffs (limestone or marble for lime). */
+  stuff?: string[];
   qty?: number;
 }
 
@@ -132,7 +142,18 @@ export function checkRecipe(o: unknown): string[] {
       const x = n as Record<string, unknown>;
       if (x.item !== undefined && !isItem(x.item)) bad.push(`${k}[${i}].item "${String(x.item)}" is not an item`);
       if (x.any !== undefined && (!Array.isArray(x.any) || !x.any.length || !x.any.every(isItem))) bad.push(`${k}[${i}].any must list items`);
-      if (x.item === undefined && x.any === undefined) bad.push(`${k}[${i}] needs an item or any`);
+      if (x.match !== undefined) {
+        let re: RegExp | null = null;
+        try {
+          re = new RegExp(String(x.match));
+        } catch {
+          bad.push(`${k}[${i}].match is not a pattern`);
+        }
+        if (re && !ITEMS.some((d) => re!.test(d.id))) bad.push(`${k}[${i}].match "${String(x.match)}" matches no item`);
+        if (typeof x.name !== 'string' || !x.name) bad.push(`${k}[${i}] with a match needs a name`);
+      }
+      if (x.stuff !== undefined && (!Array.isArray(x.stuff) || !x.stuff.every((v) => typeof v === 'string'))) bad.push(`${k}[${i}].stuff must list stuffs`);
+      if (x.item === undefined && x.any === undefined && x.match === undefined) bad.push(`${k}[${i}] needs an item, any or a match`);
       if (x.qty !== undefined && (!Number.isInteger(x.qty) || (x.qty as number) < 1)) bad.push(`${k}[${i}].qty must be a whole number of at least 1`);
     });
   };
@@ -176,12 +197,21 @@ export function registerRecipes(list: unknown, source: string): string[] {
   return errors;
 }
 
-const faults = [...registerRecipes(wood.recipes, 'wood.json'), ...registerRecipes(fibre.recipes, 'fibre.json'), ...registerRecipes(stone.recipes, 'stone.json')];
+const faults = [...registerRecipes(wood.recipes, 'wood.json'), ...registerRecipes(fibre.recipes, 'fibre.json'), ...registerRecipes(stone.recipes, 'stone.json'), ...registerRecipes(hides.recipes, 'hides.json'), ...registerRecipes(gear.recipes, 'gear.json')];
 if (faults.length) throw new Error(`The recipe data has faults:\n${faults.join('\n')}`);
 
 // ---- At hand -------------------------------------------------------------------------------------
 
-const ids = (n: Need): string[] => (n.item ? [n.item] : n.any ?? []);
+const ids = (n: Need): string[] => (n.item ? [n.item] : n.any ?? (n.match ? matching(n.match) : []));
+const MATCHED = new Map<string, string[]>();
+/** The items a pattern matches (kept once worked out). */
+function matching(p: string): string[] {
+  let m = MATCHED.get(p);
+  if (!m) MATCHED.set(p, (m = ITEMS.filter((d) => new RegExp(p).test(d.id)).map((d) => d.id)));
+  return m;
+}
+/** Whether a thing will do for an input. */
+const fits = (n: Need, it: Item): boolean => ids(n).includes(it.def) && (!n.stuff || (!!it.stuff && n.stuff.includes(it.stuff)));
 
 /** An item's name with "a" or "an", or so many of it. */
 function counted(id: string, q: number): string {
@@ -191,7 +221,12 @@ function counted(id: string, q: number): string {
 }
 
 /** An input said ("2 planks", "a staff or a pole"). */
-export const needWords = (n: Need): string => ids(n).map((id) => counted(id, n.qty ?? 1)).join(' or ');
+export const needWords = (n: Need): string => {
+  const q = n.qty ?? 1;
+  const of = n.stuff ? ` of ${n.stuff.map(stuffWord).join(' or ')}` : '';
+  if (n.match) return `${q > 1 ? `${q} ${n.plural ?? `${n.name}s`}` : n.name}${of}`;
+  return `${ids(n).map((id) => counted(id, q)).join(' or ')}${of}`;
+};
 const worse = (a: Quality, b: Quality): Quality => (QUALITIES.indexOf(a) < QUALITIES.indexOf(b) ? a : b);
 
 /** The things at hand that would go to each input, or why there are not enough. */
@@ -203,7 +238,7 @@ export function inputsFor(r: Recipe, stock: Item[]): { picks: { it: Item; n: num
     const take: { it: Item; n: number }[] = [];
     for (const it of stock) {
       if (want <= 0) break;
-      if (!ids(need).includes(it.def) || it.decorated) continue;
+      if (!fits(need, it) || it.decorated) continue;
       const free = it.qty - (used.get(it.uid) ?? 0);
       if (free <= 0) continue;
       const n = Math.min(free, want);
@@ -375,7 +410,10 @@ export function make(a: Actor, p: Plan, now: number): Made {
 }
 
 /** The crafts, in the window's order, and their headings. */
-export const CRAFT_NAMES: Record<string, string> = { wood: 'Woodwork', stone: 'Stonework', knapping: 'Knapping', fibre: 'Fibre and cloth', decoration: 'Decoration' };
+export const CRAFT_NAMES: Record<string, string> = {
+  wood: 'Woodwork', bows: 'Bows and arrows', stone: 'Stonework', knapping: 'Knapping', hides: 'Hides and leather', fibre: 'Fibre and cloth',
+  gear: 'Cord and camp gear', burning: 'Charcoal and lime', decoration: 'Decoration',
+};
 
 /** The skill's name, for the window. */
 export const skillName = (id: string): string => SKILL.get(id)?.name ?? id;

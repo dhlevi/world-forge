@@ -553,6 +553,192 @@
       "decorate": true,
       "about": "Any wooden thing can be carved with a pattern once: worth more for it, the more so the finer the work.",
       "outputs": []
+    },
+    {
+      "id": "fletch_arrows",
+      "name": "Fletch arrows",
+      "craft": "bows",
+      "skill": "carpentry",
+      "dc": 20,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "feathers"
+        },
+        {
+          "any": [
+            "stick",
+            "firewood"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "simple": true,
+      "about": "Shafts whittled straight, notched and fletched, with fire-hardened points.",
+      "outputs": [
+        {
+          "item": "arrows",
+          "qty": 6,
+          "fine": 8
+        }
+      ]
+    },
+    {
+      "id": "bow_stave",
+      "name": "Shape a bow stave",
+      "craft": "bows",
+      "skill": "carpentry",
+      "dc": 25,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "pole"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "drawknife"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "level": 10,
+      "about": "A straight pole split and tapered, the heart on the belly and the sapwood on the back.",
+      "outputs": [
+        {
+          "item": "bow_stave"
+        }
+      ]
+    },
+    {
+      "id": "make_short_bow",
+      "name": "String a short bow",
+      "craft": "bows",
+      "skill": "carpentry",
+      "dc": 25,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "bow_stave"
+        },
+        {
+          "item": "bowstring"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "drawknife"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "level": 10,
+      "outputs": [
+        {
+          "item": "short_bow"
+        }
+      ]
+    },
+    {
+      "id": "make_hunting_bow",
+      "name": "Make a hunting bow",
+      "craft": "bows",
+      "skill": "carpentry",
+      "dc": 35,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "bow_stave"
+        },
+        {
+          "item": "bowstring"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "drawknife"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "level": 20,
+      "about": "A longer, heavier bow, tillered with care to draw evenly.",
+      "outputs": [
+        {
+          "item": "hunting_bow"
+        }
+      ]
+    },
+    {
+      "id": "carve_peg_leg",
+      "name": "Carve a peg leg",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 20,
+      "minutes": 180,
+      "inputs": [
+        {
+          "any": [
+            "firewood",
+            "wood_block"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "tool_roll",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "about": "A stout peg with a cup for the stump, to strap to a lost leg.",
+      "outputs": [
+        {
+          "item": "peg_leg",
+          "plain": true
+        }
+      ]
     }
   ]
 }

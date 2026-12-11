@@ -1,6 +1,6 @@
 {
   "$schema": "./item.schema.json",
-  "about": "Materials, made things and tools of the crafts (docs/design/crafting.md): wood, fibre and stone.",
+  "about": "Materials, made things and tools of the crafts (docs/design/crafting.md): wood, fibre, stone, hides, bows, charcoal and lime.",
   "items": [
     {
       "id": "log",
@@ -610,6 +610,111 @@
         "store"
       ],
       "about": "A pointed iron head on a long haft: for breaking stone and, later, for the mines."
+    },
+    {
+      "id": "leather",
+      "name": "piece of leather",
+      "plural": "pieces of leather",
+      "kind": "goods",
+      "weight": 1,
+      "bulk": 2,
+      "size": "medium",
+      "value": 5,
+      "stack": 10,
+      "durable": false,
+      "sold": [
+        "market",
+        "tailor"
+      ],
+      "about": "Tanned leather, a piece about a forearm square: for belts, pouches, bags and straps."
+    },
+    {
+      "id": "fur",
+      "name": "dressed fur",
+      "plural": "dressed furs",
+      "kind": "goods",
+      "weight": 0.8,
+      "bulk": 2,
+      "size": "small",
+      "value": 10,
+      "stack": 10,
+      "durable": false,
+      "about": "A pelt dressed soft and supple, the fur kept on: for linings, hats and cloaks."
+    },
+    {
+      "id": "sinew",
+      "name": "hank of sinew",
+      "plural": "hanks of sinew",
+      "kind": "goods",
+      "weight": 0.05,
+      "bulk": 0.1,
+      "size": "tiny",
+      "value": 1,
+      "stack": 10,
+      "durable": false,
+      "about": "The tendons of a beast's back and legs, dried and pounded into fibre: the strongest of cords."
+    },
+    {
+      "id": "bowstring",
+      "name": "bowstring",
+      "plural": "bowstrings",
+      "kind": "goods",
+      "weight": 0.02,
+      "bulk": 0.05,
+      "size": "tiny",
+      "value": 3,
+      "stack": 10,
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "A string of twisted sinew or waxed cord, looped at each end for a bow."
+    },
+    {
+      "id": "bow_stave",
+      "name": "bow stave",
+      "plural": "bow staves",
+      "kind": "goods",
+      "weight": 1.2,
+      "bulk": 2.5,
+      "size": "huge",
+      "value": 4,
+      "strap": true,
+      "durable": false,
+      "about": "A length of springy wood shaped and tapered to its limbs, ready to be strung."
+    },
+    {
+      "id": "charcoal",
+      "name": "basket of charcoal",
+      "plural": "baskets of charcoal",
+      "kind": "goods",
+      "weight": 4,
+      "bulk": 10,
+      "size": "medium",
+      "value": 3,
+      "stack": 5,
+      "durable": false,
+      "sold": [
+        "smithy",
+        "market"
+      ],
+      "about": "Wood burnt slow under earth to black, light lumps that burn hotter than any log: the smith's fuel, and the smelter's."
+    },
+    {
+      "id": "lime",
+      "name": "bag of quicklime",
+      "plural": "bags of quicklime",
+      "kind": "goods",
+      "weight": 3,
+      "bulk": 2.5,
+      "size": "small",
+      "value": 3,
+      "stack": 5,
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "Limestone burnt white in a kiln: for tanners' pits, mortar and limewash. It burns wet skin."
     }
   ]
 }

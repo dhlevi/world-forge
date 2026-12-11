@@ -11,12 +11,10 @@
  * It can be taken off again and kept in the pack.
  */
 import type { Actor } from '../actors/actor';
-import { check } from '../actors/checks';
 import { PART } from '../actors/components/index';
 import { Health } from '../actors/health';
 import type { Inventory } from '../actors/items/inventory';
-import { itemName, makeItem, type Item } from '../actors/items/item';
-import { usePortion } from './tasks';
+import { itemName, type Item } from '../actors/items/item';
 
 /** The things strapped to a stump, and the limb they serve. */
 export const PROSTHESES: Record<string, 'leg' | 'arm'> = { peg_leg: 'leg', hook_hand: 'arm' };
@@ -75,7 +73,7 @@ export function unstrap(a: Actor, inv: Inventory, part: string): Item | null {
   return inv.stow(it) ? it : null;
 }
 
-/** Whether there is a stump a peg leg could go on, and wood to carve one from. */
+/** Whether there is a stump a peg leg could go on, and wood to carve one from (carved in the crafting window: `carve_peg_leg`). */
 export function canCarvePeg(a: Actor, inv: Inventory): string | null {
   const h = a.get(Health);
   if (!h || !stumps(h, 'leg').some((p) => !h.d.fitted?.[p])) return 'You have no need of a peg leg.';
@@ -84,13 +82,3 @@ export function canCarvePeg(a: Actor, inv: Inventory): string | null {
   return null;
 }
 
-/** Carves a peg leg from firewood (Carpentry): an afternoon's work. */
-export function carvePeg(a: Actor, inv: Inventory, now: number): { text: string; item: Item | null; seconds: number } {
-  const wood = inv.d.items.find((i) => i.def === 'firewood');
-  if (!wood) return { text: 'You need a stick of firewood to carve it from.', item: null, seconds: 0 };
-  const r = check(a, 'carpentry', { difficulty: 20, now });
-  usePortion(inv, wood);
-  if (r.grade === 'fail' || r.grade === 'fumble') return { text: 'You whittle at the wood for hours, but it splits along the grain. It will not bear you.', item: null, seconds: 3 * 3600 };
-  const item = makeItem('peg_leg', { quality: r.grade === 'fine' ? 'common' : 'poor' });
-  return { text: r.grade === 'fine' ? 'You carve a stout peg leg, with a cup for the stump and straps cut from a spare belt.' : 'You carve a rough peg leg. It will do.', item, seconds: 3 * 3600 };
-}

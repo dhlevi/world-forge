@@ -6,7 +6,7 @@ each step takes things, a skill, tools, a place and time, and gives other things
 (goods, prices and the workshops of the towns), [skills.md](skills.md) and
 [characters.md](characters.md) (items, quality, carrying).
 
-**Status: decided in outline (11 December 2026); stages 1 and 2 built (see Stage 1 and Stage 2, as built); numbers proposed, to tune in play.** The systems to come after it, in the order
+**Status: decided in outline (11 December 2026); stages 1 to 3 built (see Stage 1, 2 and 3, as built); numbers proposed, to tune in play.** The systems to come after it, in the order
 decided on 11 December 2026: crafting, magic, alchemy, religion, then weather and the world's
 interactions (fire spreading, floods, mining, damming) as a step of their own. Each is designed
 first, reviewed, then built and synced on its own.
@@ -263,6 +263,36 @@ Stone, on the same engine (`src/data/recipes/stone.json`; `game/crafting.ts`; te
   stone-tipped spear; a mason's hammer, a set of iron wedges and a pick (at the smithies and stores).
 
 Not yet: quarrying the rock faces and cliffs, and mining (with weather and the world, X5).
+
+## Stage 3, as built (11 December 2026)
+
+Hides, bows and arrows, cord and camp gear, charcoal and lime, on the same engine
+(`src/data/recipes/hides.json`, `gear.json`, and `wood.json` for the bows; test `crafting-test.ts`).
+Two new kinds of input: any item whose id matches a pattern (the hide of any beast), and only
+things of certain stuffs (limestone or marble for lime).
+
+- **Hides and leather** (Hideworking): a hide tanned with three strips of bark beside water (eight
+  hours; with lime and two strips, five hours and easier, from Hideworking 10) into a piece of
+  leather for each 1.5 kg of hide; a pelt dressed with salt or bark into fur. Leather is cut into a
+  belt or a sling (with cord), and sewn with thread and an awl (a knife will do, makeshift) into a
+  belt pouch, a quiver (5), a satchel or a waterskin (10).
+- **Sinew:** a beast of some size with a hide gives sinew when butchered (one hank for a middling
+  beast, two for a large, three for a huge), twisted into a bowstring; cord does too.
+- **Bows and arrows** (Carpentry): arrows fletched from feathers and a stick or firewood (six, eight
+  on a fine roll), now a recipe in the window (the inventory's "Make arrows" opens it); a pole
+  shaped into a bow stave (10), strung into a short bow (10) or made into a hunting bow (20).
+- **Cord and camp gear:** six lengths of cord laid into a rope, ten knotted into a fishing net (5);
+  set lines of thread and a stick (Fishing); cloth torn into bandages, sewn into a blanket; a torch
+  of a stick and bark or rag (Survival); splints of sticks and cloth (Medicine). The peg leg is
+  carved in the window too (the inventory's entry opens it).
+- **Charcoal and lime,** each at a fire, half a day: six armfuls of firewood burnt under earth into
+  two baskets of charcoal, three on a fine roll (Survival, with a spade or shovel; a stick will
+  do); a block of limestone or marble burnt with four armfuls into four bags of quicklime
+  (Masonry). Charcoal waits for the forge; lime speeds the tanning.
+- **New things:** leather, dressed fur, sinew, a bowstring, a bow stave, charcoal and quicklime.
+
+Not yet: stone or iron arrowheads (the bows shoot one kind of arrow), the long bow (wants yew),
+and snares of cord (the snares are wire).
 
 ## Open questions
 

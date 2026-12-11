@@ -28,7 +28,7 @@ import { check, chanceFor, DC, type Mod } from '../actors/checks';
 import { Skills, Traits } from '../actors/components/index';
 import { outerPart, type HealthWound, type WoundKind } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
-import { defOf, itemName, makeItem, type Item } from '../actors/items/item';
+import { defOf, itemName, type Item } from '../actors/items/item';
 import type { ItemDef, ThrowDef } from '../actors/items/defs';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import type { AnimalSize } from '@worldforge/core/local/fauna';
@@ -314,38 +314,4 @@ function hitBeast(a: Actor, m: Missile, b: { id: string; t: Target }, aim: strin
   return { text, tip, seconds: m.seconds, struck: { id: b.id, wounds, killed: h.dead }, lodged, landed: lodged || broke ? null : at, broke };
 }
 
-// ---- Making arrows --------------------------------------------------------------------------------
-
-/** What making arrows needs from the pack, and what is missing (null: all there). */
-export function fletchingNeeds(inv: Inventory): { feathers: Item; shafts: Item; blade: Item } | string {
-  const find = (ids: string[]) => inv.d.items.find((i) => ids.includes(i.def));
-  const feathers = find(['feathers']), shafts = find(['stick', 'firewood']), blade = find(['knife', 'dagger', 'machete', 'hatchet']);
-  if (!feathers) return 'You need feathers.';
-  if (!shafts) return 'You need sticks (or firewood) for the shafts.';
-  if (!blade) return 'You need a knife to whittle and notch them.';
-  return { feathers, shafts, blade };
-}
-
-/**
- * Makes arrows (Carpentry): a bunch of feathers and a stick (or an armful of firewood) whittled into
- * shafts, notched and fletched, with fire-hardened points, in an hour. A good hand makes more, and
- * none are wasted; a poor one spoils most.
- */
-export function fletch(a: Actor, inv: Inventory, now: number): { items: Item[]; text: string; seconds: number } | string {
-  const need = fletchingNeeds(inv);
-  if (typeof need === 'string') return need;
-  const r = check(a, 'carpentry', { difficulty: DC.easy, now });
-  const n = { fine: 8, success: 6, near: 4, fail: 2, fumble: 0 }[r.grade];
-  const use = (it: Item) => {
-    if (it.qty > 1) it.qty -= 1;
-    else inv.drop(it.uid);
-  };
-  use(need.feathers);
-  use(need.shafts);
-  const items = n ? [makeItem('arrows', { qty: n })] : [];
-  const words = {
-    fine: 'You make eight good arrows, straight and true.', success: 'You make six arrows.', near: 'You make four arrows; the rest of the shafts warp or split.',
-    fail: 'You make two passable arrows, and spoil the rest.', fumble: 'Every shaft splits or warps: no arrows come of it.',
-  };
-  return { items, text: words[r.grade], seconds: 3600 };
-}
+// Making arrows is a recipe now (docs/design/crafting.md, stage 3: `fletch_arrows`).

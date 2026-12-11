@@ -68,6 +68,8 @@ export const DARK_SIGHT: Record<string, number> = { dwarven: 6, greydwarf: 8, sh
 export const DARK_SIGHT_LIGHT = 0.14;
 /** Ground that gives light (molten lava; backlog R1). */
 export const GROUND_LIGHTS: Record<string, number> = { lava: 4 };
+/** The farthest any light reaches (tiles). */
+const LIGHT_MAX = Math.max(...Object.values(LIGHTS), ...Object.values(GROUND_LIGHTS), 8);
 
 /** A line said again within this many lines and game seconds is merged with the earlier one (Game.say). */
 export const SAY_MERGE_LINES = 4, SAY_MERGE_S = 600;
@@ -169,6 +171,9 @@ export class Game {
   aiming = false;
   targets: { x: number; y: number; label: string }[] = [];
   private fov: InstanceType<typeof FOV.PreciseShadowcasting>;
+  /** Where light is being cast from (its own tile lets it out), and the reach of light from it (from play, 11 December 2026). */
+  private lightFrom: [number, number] = [0, 0];
+  private lightFov: InstanceType<typeof FOV.PreciseShadowcasting>;
   /** Called when something on screen changed. */
   onChange: () => void = () => {};
   /** Things left on the map (game/ground.ts). */
@@ -298,6 +303,8 @@ export class Game {
     this.camps.zNow = () => this.z;
     // Up a tree, the treetops about do not hide what lies beyond them.
     this.fov = new FOV.PreciseShadowcasting((x: number, y: number) => (x === this.px && y === this.py) || this.map.transparent(x, y) || (!!this.aloft && TREE_OBJECTS.has(OBJECT_TILES[this.map.object(x, y)]?.name ?? '')), { topology: 8 });
+    // Light spreads from its source as sight does, stopped by walls; whether the wanderer sees the source does not matter.
+    this.lightFov = new FOV.PreciseShadowcasting((x: number, y: number) => (x === this.lightFrom[0] && y === this.lightFrom[1]) || this.map.transparent(x, y), { topology: 8 });
     this.say(`You stand in ${startName}.`);
   }
 
@@ -370,16 +377,30 @@ export class Game {
     this.lit.clear();
     const range = Math.max(1.5, Math.min(SIGHT, this.ambient.range));
     const cand: [number, number][] = [];
-    const sources: [number, number, number][] = [];
     this.fov.compute(this.px, this.py, SIGHT, (x: number, y: number) => {
-      if (!this.map.loaded(x, y)) return;
-      cand.push([x, y]);
-      // Fires, lamps and glowing fungus; molten lava, above the land or below it.
+      if (this.map.loaded(x, y)) cand.push([x, y]);
+    });
+    // Fires, lamps and glowing fungus, molten lava, and the light carried: each lights what it can
+    // reach, seen or not (from play, 11 December 2026: a hearth round a corner lit nothing).
+    const sources: [number, number, number][] = [];
+    const reach = SIGHT + LIGHT_MAX;
+    for (let y = this.py - reach; y <= this.py + reach; y++) for (let x = this.px - reach; x <= this.px + reach; x++) {
+      if (!this.map.loaded(x, y)) continue;
       const r = LIGHTS[OBJECT_TILES[this.map.object(x, y)]?.name ?? ''] ?? GROUND_LIGHTS[GROUND_TILES[this.map.ground(x, y)]?.name ?? ''];
       if (r) sources.push([x, y, r]);
-    });
+    }
     const carried = this.carriedLight();
     if (carried) sources.push([this.px, this.py, carried]);
+    const firelight = new Map<number, number>();
+    for (const [sx, sy, r] of sources) {
+      this.lightFrom = [sx, sy];
+      this.lightFov.compute(sx, sy, r, (x: number, y: number) => {
+        const e = Math.hypot(x - sx, y - sy);
+        if (e > r) return;
+        const k = vkey(x, y), v = 1 - (e / r) * 0.7;
+        if (v > (firelight.get(k) ?? 0)) firelight.set(k, v);
+      });
+    }
     // Heights about the wanderer, once, for sight over the ground.
     const R = SIGHT + 1, Wd = 2 * R + 1, heights = new Float64Array(Wd * Wd).fill(NaN);
     const elevAt = (x: number, y: number) => {
@@ -394,11 +415,7 @@ export class Game {
       // On the ground, sight follows its height; on a floor, the floor is level.
       if (z === null && !overGround(this.px, this.py, x, y, elevAt, this.aloft?.m ?? 0)) continue;
       const d = Math.hypot(x - this.px, y - this.py);
-      let fire = 0;
-      for (const [sx, sy, r] of sources) {
-        const e = Math.hypot(x - sx, y - sy);
-        if (e <= r) fire = Math.max(fire, 1 - (e / r) * 0.7);
-      }
+      const fire = firelight.get(vkey(x, y)) ?? 0;
       // Below the land no daylight reaches: only fires and what the wanderer carries; and for the
       // peoples who see in the dark, a dim sight of what is near (docs/design/underworld.md, U1).
       let amb = d <= range && !dark ? this.ambient.light : 0;

@@ -18,7 +18,8 @@ import { Health } from '../src/actors/health';
 import { MessageDispatcher } from '../src/engine/messages';
 import { Cast } from '../src/actors/cast';
 import type { Target } from '../src/rules/combat';
-import { fire, fletch, inTheWay, lineOfFire, missilesOf, readyLauncher, shotChance, thrownOf, type FireWorld } from '../src/rules/ranged';
+import { make, plan, RECIPE, type Stock } from '../src/rules/crafting';
+import { fire, inTheWay, lineOfFire, missilesOf, readyLauncher, shotChance, thrownOf, type FireWorld } from '../src/rules/ranged';
 import { fightOf, planOf } from '../src/rules/beasts';
 
 let failures = 0;
@@ -175,12 +176,15 @@ console.log('\nhunting');
 
 console.log('\nmaking arrows');
 {
+  // A recipe now (docs/design/crafting.md, stage 3).
   const p = person(5, { carpentry: 30 }, ['feathers*2', 'stick*2', 'knife']);
-  const r = fletch(p.a, p.inv, 0);
-  ok(typeof r !== 'string' && r.items[0]?.def === 'arrows' && r.seconds === 3600, `feathers, a stick and a knife make arrows in an hour (${typeof r === 'string' ? r : r.text})`);
-  ok(p.inv.d.items.find((i) => i.def === 'feathers')?.qty === 1, 'using a bunch of feathers');
+  const stock = (inv: typeof p.inv): Stock => ({ items: () => inv.d.items, benches: [], water: false, fire: false });
+  const pl = plan(p.a, RECIPE.get('fletch_arrows')!, stock(p.inv));
+  let made = pl.why ? null : make(p.a, pl, 0);
+  for (let i = 0; i < 6 && made && !made.items.length; i++) made = make(p.a, plan(p.a, RECIPE.get('fletch_arrows')!, stock(p.inv)), 0);
+  ok(!pl.why && pl.seconds === 3600 && made?.items[0]?.def === 'arrows', `feathers, a stick and a knife make arrows in an hour (${made?.text})`);
   const q = person(5, {}, ['feathers']);
-  ok(typeof fletch(q.a, q.inv, 0) === 'string', 'without shafts and a blade, none');
+  ok(!!plan(q.a, RECIPE.get('fletch_arrows')!, stock(q.inv)).why, 'without shafts and a blade, none');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall ranged tests passed');

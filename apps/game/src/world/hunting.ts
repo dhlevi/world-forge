@@ -207,7 +207,7 @@ export function skin(a: Actor, it: Item, inv: Inventory, now: number): { items: 
 
 /**
  * Butchers a carcass with a blade (Survival): its yields, fewer for a poor job (a fumble spoils
- * the hide), more for a fine one. Returns what it gives, in words, and how long it took; null with
+ * the hide), more for a fine one, and the sinew of a hided beast of some size. Returns what it gives, in words, and how long it took; null with
  * no blade.
  */
 export function butcher(a: Actor, inv: Inventory, it: Item, now: number): { items: Item[]; text: string; seconds: number } | null {
@@ -224,6 +224,9 @@ export function butcher(a: Actor, inv: Inventory, it: Item, now: number): { item
     const qty = id === 'raw_meat' ? Math.max(1, Math.round(n * YIELD[grade])) : n;
     items.push(id === 'hide' ? makeItem(hideId(s), { quality: 'poor' }) : makeItem(id, { qty }));
   }
+  // The sinew of a beast of some size (docs/design/crafting.md, stage 3): for bowstrings and lashing.
+  const sinew = ({ medium: 1, large: 2, huge: 3 } as Record<string, number>)[s.size] ?? 0;
+  if (sinew && grade !== 'fumble' && s.yields.some(([id]) => id === 'hide')) items.push(makeItem('sinew', { qty: sinew }));
   const words: Record<Grade, string> = {
     fumble: `You make a mess of the ${s.name}: the hide is ruined, and much of the meat with it.`,
     fail: `You butcher the ${s.name}, clumsily; some of the meat is wasted.`,

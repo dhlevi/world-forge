@@ -16,8 +16,11 @@ import '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
 import { itemName, itemValue, makeItem, type Item } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
+import { Needs } from '../src/actors/needs';
 import { checkRecipe, plan, RECIPE, RECIPES } from '../src/rules/crafting';
-import { ITEM } from '../src/actors/items/defs';
+import { ITEM, ITEMS } from '../src/actors/items/defs';
+import { SPECIES } from '@worldforge/core/local/fauna';
+import { butcher, carcassOf } from '../src/world/hunting';
 import { readSave } from '../src/game/save';
 import { benchOf } from '../src/game/crafting';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
@@ -271,6 +274,90 @@ console.log('stone: a boulder broken, rocks, knapping, carving and dressing');
   await s.crafting.make('dress_stone');
   ok(total(s, 'trade_stone') === 1 && total(s, 'stone_block') === 0, 'the last two blocks dressed into a block for the builders');
   ok(benchOf('stonemason') === 'mason' && benchOf('quarryman') === 'mason', 'masons and quarrymen hire out a banker');
+}
+
+console.log('stage 3: hides and leather, bows and arrows, cord and camp gear, charcoal and lime');
+{
+  const s = await play();
+  for (const k of ['hideworking', 'carpentry', 'tailoring', 'survival', 'masonry', 'fishing', 'medicine']) skill(s, k, 30);
+  rolls(s, 30);
+  // A long day's work: the wanderer kept fresh, fed and watered between pieces (not what is tested here).
+  const work = s.crafting.make.bind(s.crafting);
+  s.crafting.make = (key: string, times?: number) => {
+    const n = s.player!.need(Needs).d;
+    n.fatigue = 0;
+    n.hydrated = 100;
+    n.stomachL = 0.5;
+    return work(key, times);
+  };
+  // Sinew from butchery.
+  const deer = SPECIES.find((x) => x.id === 'red_deer' || x.id === 'deer' || x.id === 'roe_deer')!;
+  const cut = butcher(s.player!, inv(s), carcassOf(deer), s.game.time);
+  const sin = cut?.items.find((i) => i.def === 'sinew');
+  ok(!!sin, `a ${deer.name} butchered gives sinew (${cut?.items.map((i) => itemName(i)).join(', ')})`);
+  // Tanning.
+  const hideId = ITEMS.find((d) => /^hide_/.test(d.id) && d.weight >= 2)!.id;
+  give(s, hideId);
+  give(s, 'bark', 3);
+  give(s, 'knife');
+  const tan = s.crafting.options().find((o) => o.key === 'tan_hide')!;
+  ok(/water/.test(tan.plan.why ?? ''), `tanning needs water (${tan.plan.why})`);
+  give(s, 'waterskin');
+  await s.crafting.make('tan_hide');
+  const want = Math.max(1, Math.round(ITEM.get(hideId)!.weight / 1.5));
+  ok(total(s, 'leather') === want && !has(s, hideId), `${ITEM.get(hideId)!.name} tanned into ${total(s, 'leather')} pieces of leather`);
+  const pelt = ITEMS.find((d) => /^pelt_/.test(d.id))!.id;
+  give(s, pelt);
+  give(s, 'salt');
+  await s.crafting.make('dress_pelt');
+  ok(total(s, 'fur') === 1, `${ITEM.get(pelt)!.name} dressed into fur`);
+  // Leather goods.
+  give(s, 'leather', 3);
+  give(s, 'thread', 4);
+  give(s, 'cord', 12);
+  const pouch = s.crafting.options().find((o) => o.key === 'make_pouch')!;
+  ok(pouch.plan.makeshift, 'a knife does for an awl, makeshift');
+  give(s, 'awl');
+  for (const k of ['make_belt', 'make_pouch', 'make_sling']) await s.crafting.make(k);
+  ok(total(s, 'belt') >= 1 && total(s, 'pouch') >= 1 && total(s, 'sling') >= 1, 'a belt, a pouch and a sling cut and sewn');
+  // Bows and arrows.
+  give(s, 'sinew', 2);
+  await s.crafting.make('sinew_bowstring');
+  ok(total(s, 'bowstring') === 1, 'sinew twisted into a bowstring');
+  give(s, 'pole', 1, { stuff: 'ash' } as Partial<Item>);
+  give(s, 'drawknife');
+  await s.crafting.make('bow_stave');
+  await s.crafting.make('make_short_bow');
+  ok(total(s, 'short_bow') === 1, 'a pole shaped into a stave and strung: a short bow');
+  give(s, 'feathers');
+  give(s, 'stick');
+  await s.crafting.make('fletch_arrows');
+  ok(total(s, 'arrows') === 6, `feathers and a stick fletched into ${total(s, 'arrows')} arrows`);
+  // Cord and camp gear.
+  await s.crafting.make('make_rope');
+  ok(total(s, 'rope') === 1, 'six lengths of cord laid into a rope');
+  give(s, 'cloth', 5);
+  give(s, 'cloth', 1);
+  give(s, 'stick', 4);
+  give(s, 'sewing_kit');
+  const blankets = total(s, 'blanket');
+  for (const k of ['make_bandages', 'make_blanket', 'make_torch', 'make_splint', 'make_set_lines']) await s.crafting.make(k);
+  ok(total(s, 'bandages') >= 6 && total(s, 'blanket') === blankets + 1 && total(s, 'torch') >= 1 && total(s, 'splint') >= 2 && total(s, 'set_line') >= 2, 'bandages, a blanket, a torch, splints and set lines');
+  // Charcoal and lime, at a fire.
+  give(s, 'firewood', 5);
+  give(s, 'firewood', 1);
+  give(s, 'spade');
+  ok(/fire/.test(s.crafting.options().find((o) => o.key === 'burn_charcoal')!.plan.why ?? ''), 'charcoal is burnt at a fire');
+  s.map.setObject(X + 1, Y, O('campfire'));
+  await s.crafting.make('burn_charcoal');
+  ok(total(s, 'charcoal') >= 2, `wood burnt to ${total(s, 'charcoal')} baskets of charcoal`);
+  give(s, 'firewood', 4);
+  give(s, 'stone_block', 1, { stuff: 'granite' } as Partial<Item>);
+  ok(/limestone/.test(s.crafting.options().find((o) => o.key === 'burn_lime')!.plan.why ?? ''), `granite will not burn to lime (${s.crafting.options().find((o) => o.key === 'burn_lime')!.plan.why})`);
+  give(s, 'stone_block', 1, { stuff: 'limestone' } as Partial<Item>);
+  rolls(s, 5);
+  await s.crafting.make('burn_lime');
+  ok(total(s, 'lime') === 4 && total(s, 'stone_block') === 1, 'limestone burnt to quicklime, the granite left');
 }
 
 console.log('a bench hired, and saving');

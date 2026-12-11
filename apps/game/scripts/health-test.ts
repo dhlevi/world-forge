@@ -16,7 +16,8 @@ import { Cast } from '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
 import { treat, takeRemedy, unsuited } from '../src/rules/treatment';
 import { mulberry32 } from '@worldforge/core/gen/rng';
-import { carvePeg, fittedOn, strapOn, stumpFor, unstrap } from '../src/rules/prosthesis';
+import { make, plan, RECIPE, type Stock } from '../src/rules/crafting';
+import { fittedOn, strapOn, stumpFor, unstrap } from '../src/rules/prosthesis';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -380,8 +381,11 @@ console.log('\npeg legs and hooks (backlog C8)');
   p4.h.hurt({ kind: 'cut', sev: 40, part: 'foot.r', cause: 'frost', now: 0 });
   p4.a.get(Skills)!.d.levels.carpentry = 40;
   for (let i = 0; i < 4; i++) p4.inv.d.items.push(makeItem('firewood'));
+  // A recipe now (docs/design/crafting.md, stage 3), with a knife.
+  p4.inv.d.items.push(makeItem('knife'));
+  const stock: Stock = { items: () => p4.inv.d.items, benches: [], water: false, fire: false };
   let made = null;
-  for (let i = 0; i < 4 && !made; i++) made = carvePeg(p4.a, p4.inv, i * 3600).item;
+  for (let i = 0; i < 4 && !made; i++) made = make(p4.a, plan(p4.a, RECIPE.get('carve_peg_leg')!, stock), i * 3600).items[0] ?? null;
   ok(!!made && made.def === 'peg_leg', 'a peg leg can be carved from firewood');
 }
 

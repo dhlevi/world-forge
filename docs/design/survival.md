@@ -130,7 +130,10 @@ with polar days and nights; the moon's phases on a 29.5-day cycle; the light out
 the sun (dimmed by cloud, fog and heavy rain) or the moon (dimmed by cloud, brighter on snow). On
 the local map the light sets how far the wanderer sees (30 tiles by day, a few by night), and
 fires, hearths, forges, ovens, candlestands and a carried torch (7 tiles) or candle (3) light
-their surroundings; a torch burns down an hour a use by night. Tiles are tinted by the sky's
+their surroundings; a torch burns down an hour a use by night. A light casts as far as it can
+reach, stopped by walls as sight is, whether or not the wanderer can see the light itself (from
+play, 11 December 2026: a hearth round a corner, or through a doorway, lit nothing until it was
+in sight; `light-test.ts`). Tiles are tinted by the sky's
 colour at dawn, by day, at dusk and by night, and warm where firelight falls. On the travel map
 the dark, fog and rain shorten how far the land is seen, and the map dims at night.
 
