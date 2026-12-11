@@ -31,7 +31,32 @@ import type { Resident } from '../world/population';
 import type { SitePlace } from '../worker/protocol';
 import { moneyWords } from './quests/words';
 import { cap } from '../util';
-import type { PlaySession } from './session';
+import type { Actor } from '../actors/actor';
+import type { Law } from '../world/law';
+import type { FactionBook } from '../world/factions';
+import type { StartSite } from '../worker/protocol';
+import type { Game } from './game';
+import type { Renown } from './reputation';
+import type { Quests } from './quests';
+import type { Justice } from './justice';
+import type { Realms } from './realms';
+
+/**
+ * What the deserter's part uses of the game (docs/architecture.md, The session: a part declares what
+ * it uses, and a test can build it from a few stubs).
+ */
+export interface DesertionCtx {
+  game: Pick<Game, 'time' | 'say' | 'updateHud'>;
+  o: { site: Pick<StartSite, 'realm' | 'realmId'> };
+  readonly player: Actor | null;
+  factions: { book: Pick<FactionBook, 'deed'> };
+  reputation: Pick<Renown, 'deed' | 'here' | 'known' | 'persona'>;
+  quests: Pick<Quests, 'fromObligation' | 'list' | 'resolve'>;
+  law: Pick<Law, 'charge' | 'pardon'>;
+  justice: Pick<Justice, 'settlement' | 'jail'>;
+  realms: Pick<Realms, 'atWar'>;
+  townCulture(): number | null;
+}
 
 export type Cleared = 'pardon' | 'served' | 'deed' | 'sentence' | 'fled';
 
@@ -49,6 +74,8 @@ export interface DesertionData {
 
 /** The pardon's price (copper); the term served (days) and its pay; the stockade (days). */
 export const PARDON = 200, TERM_D = 30, TERM_PAY = 60, STOCKADE_D = 14;
+/** A soldier's rations: each of two meals a day (kcal), against the cells' bread (game/justice.ts). */
+export const RATIONS = 1000;
 /** Known by the realm so well (hero or warrior) that a pardon is given for the asking. */
 export const PARDON_FAME = 50;
 /** Days beyond the borders that make the flight for good. */
@@ -59,7 +86,7 @@ const COURTS = /^(keep|castle|barracks|command|townhall|moot|moot hall|citadel|w
 export class Desertion {
   d: DesertionData | null = null;
 
-  constructor(private readonly s: PlaySession) {}
+  constructor(private readonly s: DesertionCtx) {}
 
   private get g() {
     return this.s.game;
@@ -186,7 +213,7 @@ export class Desertion {
   serve(first: string): string {
     const a = this.s.player, d = this.d;
     if (!a || !d) return '';
-    if (!this.s.justice.jail(TERM_D)) return '';
+    if (!this.s.justice.jail(TERM_D, RATIONS)) return '';
     a.get(Inventory)?.earn(TERM_PAY);
     const sk = a.get(Skills);
     sk?.gain('polearms', 3);

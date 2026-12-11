@@ -1,0 +1,80 @@
+/**
+ * The game's parts in a save (docs/architecture.md, Saving): each part's own section of the save
+ * (`SaveParts`, game/save.ts), gathered from the parts and given back to them on loading. Kept apart
+ * from the session (game/session.ts), which only calls these.
+ */
+import { background } from '../app/errors';
+import type { SaveParts } from './save';
+import type { PlaySession } from './session';
+
+/** Each part's state, in its section. */
+export function exportParts(s: PlaySession): SaveParts {
+  return {
+    people: { opinions: s.people.opinions.export(), tracks: s.people.tracks.export(), dead: [...s.people.dead], whereabouts: s.whereabouts.export(), tongues: Object.fromEntries([...s.spokenWith].slice(-500)) },
+    wild: { snares: s.snares.export(), pits: s.pits.export(), lines: s.lines.export(), gone: [...s.fauna.gone].slice(-500), wounded: s.fauna.exportWounded() },
+    law: s.law.export(),
+    story: { quests: s.quests.export(), events: s.events.export() },
+    places: { below: s.below.export(), sites: s.sites.export(), curses: s.curses.export(), labyrinths: s.labyrinths.export(), households: s.households.export() },
+    deep: { ...s.deep.export(), ...(s.state.mode === 'deep' ? { onMap: true } : {}) },
+    sickness: { epidemics: s.epidemics.export(), pests: s.pests.export() },
+    economy: { markets: s.markets.export(), realms: s.realms.export(), train: s.train.export(), dealings: s.dealings.export(), earning: s.earning.export() },
+    vice: s.vice.export(),
+    arena: s.arenas.export(),
+    endless: s.endless.export(),
+    reputation: s.reputation.export(),
+    factions: s.factions.export(),
+    desertion: s.desertion.export(),
+  };
+}
+
+/** Each part's state given back from its section of a save (none for a new game). */
+export function importParts(s: PlaySession, r: SaveParts | undefined): void {
+  if (r?.people) {
+    s.people.opinions.import(r.people.opinions);
+    for (const id of r.people.dead ?? []) s.people.dead.add(id);
+    for (const [id, c] of Object.entries(r.people.tongues ?? {})) s.spokenWith.set(id, c);
+    s.whereabouts.import(r.people.whereabouts);
+    s.people.tracks.import(r.people.tracks);
+  }
+  if (r?.wild) {
+    s.snares.import(r.wild.snares);
+    s.pits.import(r.wild.pits);
+    s.lines.import(r.wild.lines);
+    for (const id of r.wild.gone ?? []) s.fauna.gone.add(id);
+    s.fauna.importWounded(r.wild.wounded);
+  }
+  if (r?.law) s.law.import(r.law);
+  if (r?.story) {
+    s.quests.import(r.story.quests);
+    s.events.import(r.story.events);
+  }
+  if (r?.places) {
+    s.below.import(r.places.below);
+    s.sites.import(r.places.sites);
+    s.curses.import(r.places.curses);
+    s.labyrinths.import(r.places.labyrinths);
+    s.households.import(r.places.households);
+  }
+  if (r?.deep) {
+    s.deep.import(r.deep);
+    // Saved on the travel map of the deep: back on it.
+    if (r.deep.onMap) background(s.deep.load().then(() => s.toDeep()), 'the deep');
+  }
+  if (r?.sickness) {
+    s.epidemics.import(r.sickness.epidemics);
+    s.pests.import(r.sickness.pests);
+  }
+  s.vice.import(r?.vice);
+  s.arenas.import(r?.arena);
+  s.endless.import(r?.endless);
+  s.reputation.import(r?.reputation);
+  s.factions.import(r?.factions);
+  s.desertion.import(r?.desertion);
+  if (r?.economy) {
+    s.realms.import(r.economy.realms);
+    s.markets.import(r.economy.markets);
+    s.train.import(r.economy.train);
+    s.dealings.import(r.economy.dealings);
+    s.earning.import(r.economy.earning);
+  }
+}

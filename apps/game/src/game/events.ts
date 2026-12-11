@@ -43,6 +43,7 @@ import { lookFor } from '../worker/people';
 import { bearing, compassWord, listAnd } from '../util';
 import { GOOD, GOODS } from '../actors/data/goods';
 import { TEMPLATE_BY_ID } from './quests/templates';
+import { RATIONS } from './desertion';
 import { moneyWords, type Quest, type QuestOption, type RoleRef } from './quests';
 import type { PlaySession } from './session';
 
@@ -203,7 +204,7 @@ export class Events {
   private seize(e: EventData, by: Resident): void {
     e.done = 'seize';
     e.ends = this.g.time + 3600;
-    this.g.say(`${by.p.given} stares at you. "I know that face. You are the one who ran from the ${this.realmOf(e).name} colours! Take the deserter!" (Yield to go quietly.)`);
+    this.g.say(`${by.p.given} stares at you. "I know that face. You are the one who ran from the colours of ${this.realmOf(e).name}! Take the deserter!" (Yield to go quietly.)`);
     for (const r of this.soldiers(e)) this.s.strife.start(r, 'arrest', 'player', this.g.time);
   }
 
@@ -529,20 +530,23 @@ export class Events {
         const realm = this.warHere();
         if (!realm) return false;
         e.tie = `${realm.id}|${realm.name}`;
-        const sgt = { part: 'sergeant', p: await this.folk('sergeant', 'sergeant', { rough: true, template: 'guard', female: false }) };
-        e.people.push(sgt);
+        // (Everyone made first, then set down together: a person set down before an await may be
+        // gone from the people about by the time the event is on.)
         const camp = e.kind === 'camp';
+        const sgt = { part: 'sergeant', p: await this.folk('sergeant', 'sergeant', { rough: true, template: 'guard', female: false }) };
+        const men: EventPerson[] = [];
+        for (let i = 0; i < (camp ? 4 : 2); i++) men.push({ part: 'soldier', p: await this.folk('soldier', 'soldier', { rough: true, template: 'guard' }) });
+        const sut = camp ? { part: 'sutler', p: await this.folk('sutler', 'sutler', { template: 'merchant' }) } : null;
+        e.people.push(sgt);
         const r = this.setDown(e, sgt, camp ? 10 : 14, camp ? 18 : 24, !camp);
         if (!r) return false;
-        for (let i = 0; i < (camp ? 4 : 2); i++) {
-          const x = { part: 'soldier', p: await this.folk('soldier', 'soldier', { rough: true, template: 'guard' }) };
+        for (const x of men) {
           e.people.push(x);
           const rx = this.s.people.summon(x.p, g, { x: r.x, y: r.y, z: null }, 1, camp ? 5 : 2, () => g.dice.random());
           if (rx) Object.assign(x.p, { home: { x: rx.x, y: rx.y, z: null }, at: { x: rx.x, y: rx.y, z: null } });
           if (rx && !camp) x.p.plan = [{ from: 0, to: 24, act: 'work', place: 'out', at: { x: g.px, y: g.py, z: null } }];
         }
-        if (camp) {
-          const sut = { part: 'sutler', p: await this.folk('sutler', 'sutler', { template: 'merchant' }) };
+        if (sut) {
           e.people.push(sut);
           const rs = this.s.people.summon(sut.p, g, { x: r.x, y: r.y, z: null }, 2, 4, () => g.dice.random());
           if (rs) Object.assign(sut.p, { home: { x: rs.x, y: rs.y, z: null }, at: { x: rs.x, y: rs.y, z: null } });
@@ -931,7 +935,7 @@ export class Events {
         return this.s.desertion.serve(`You walk up to ${x.p.given} and give your name and your old company.`);
       case 'enlist': {
         this.end(e);
-        if (!this.s.justice.jail(ENLIST_D)) return '';
+        if (!this.s.justice.jail(ENLIST_D, RATIONS)) return '';
         a.get(Inventory)?.earn(ENLIST_PAY);
         a.get(Skills)?.gain('polearms', 2);
         a.changed();

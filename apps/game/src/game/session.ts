@@ -18,7 +18,6 @@
  */
 import { Hunting } from './hunt';
 import { Fieldcraft } from './fieldcraft';
-import { crossRiver } from '../rules/crossing';
 import type { GroundWet } from './wet';
 import { reactive } from 'vue';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
@@ -105,6 +104,8 @@ import { Illness } from '../actors/illness';
 import { WildGround } from './wildground';
 import { Dwellers } from './dwellers';
 import { applyScenario } from './scenario';
+import { exportParts, importParts } from './session-parts';
+import { wireTravel } from './session-travel';
 import { Woodcraft } from './woodcraft';
 import { Fishing } from './fishing';
 import { Lines } from '../world/fishing';
@@ -705,56 +706,8 @@ export class PlaySession {
       const r = this.people.person(id);
       return !!r && r.p.age < CHILD_AGE;
     };
-    // The game's parts, each from its own section of the save (game/save.ts, `SaveParts`).
-    const r = o.restore;
-    if (r?.people) {
-      this.people.opinions.import(r.people.opinions);
-      for (const id of r.people.dead ?? []) this.people.dead.add(id);
-      for (const [id, c] of Object.entries(r.people.tongues ?? {})) this.spokenWith.set(id, c);
-      this.whereabouts.import(r.people.whereabouts);
-      this.people.tracks.import(r.people.tracks);
-    }
-    if (r?.wild) {
-      this.snares.import(r.wild.snares);
-      this.pits.import(r.wild.pits);
-      this.lines.import(r.wild.lines);
-      for (const id of r.wild.gone ?? []) this.fauna.gone.add(id);
-      this.fauna.importWounded(r.wild.wounded);
-    }
-    if (r?.law) this.law.import(r.law);
-    if (r?.story) {
-      this.quests.import(r.story.quests);
-      this.events.import(r.story.events);
-    }
-    if (r?.places) {
-      this.below.import(r.places.below);
-      this.sites.import(r.places.sites);
-      this.curses.import(r.places.curses);
-      this.labyrinths.import(r.places.labyrinths);
-      this.households.import(r.places.households);
-    }
-    if (r?.deep) {
-      this.deep.import(r.deep);
-      // Saved on the travel map of the deep: back on it.
-      if (r.deep.onMap) background(this.deep.load().then(() => this.toDeep()), 'the deep');
-    }
-    if (r?.sickness) {
-      this.epidemics.import(r.sickness.epidemics);
-      this.pests.import(r.sickness.pests);
-    }
-    this.vice.import(r?.vice);
-    this.arenas.import(r?.arena);
-    this.endless.import(r?.endless);
-    this.reputation.import(r?.reputation);
-    this.factions.import(r?.factions);
-    this.desertion.import(r?.desertion);
-    if (r?.economy) {
-      this.realms.import(r.economy.realms);
-      this.markets.import(r.economy.markets);
-      this.train.import(r.economy.train);
-      this.dealings.import(r.economy.dealings);
-      this.earning.import(r.economy.earning);
-    }
+    // The game's parts, each from its own section of the save (game/session-parts.ts).
+    importParts(this, o.restore ?? undefined);
     // Old saves: snares of a camp's own become ordinary snares (one snare system).
     for (const c of game.camps.list) {
       for (const sn of c.snares ?? []) {
@@ -764,52 +717,8 @@ export class PlaySession {
       delete c.snares;
     }
 
-    // The road: steps take skill (fords, steep ground), weather shortens sight, arriving opens the place.
-    const travel = this.travel;
-    travel.requestSite = world.site;
-    travel.onStep = (st) => {
-      const extra = this.practice.travelStep(st, this.invSlow());
-      this.justice.roadside(st);
-      this.events.roadside(st);
-      this.hunt.onTravelStep(st);
-      return extra + this.curses.travelStep(st);
-    };
-    travel.sightFactor = () => {
-      const s = this.skyNow, w = s.w;
-      return Math.max(0.1, Math.min(1, 0.15 + s.light)) * (1 - w.fog * 0.7) * (w.rainMm > 3 ? 0.5 : w.kind.includes('snow') ? 0.6 : 1);
-    };
-    // Arriving at a town or city opens its city view; a village opens straight onto the local map.
-    // A deep river on the way: swum or rafted (rules/crossing.ts).
-    travel.onCross = (by, st) => {
-      const a = this.player;
-      if (!a) return { ok: false, seconds: 0, text: '' };
-      game.activity = by === 'swim' ? 'swim' : 'work';
-      return crossRiver(a, by, { now: game.time, load: this.invSlow(), biome: st.biome, airC: this.skyNow.w.tempC, random: () => game.dice.random() });
-    };
-    travel.onArrive = (site) => {
-      // A town shut by a quarantine (game/epidemics.ts): its gates barred; the party waits outside them.
-      if (site && this.epidemics.isShut(site.id)) {
-        game.say(`The gates of ${site.name} are shut against the sickness within. The watch on the wall call down to you to keep away: no one comes in until it has passed.`);
-        this.toLocal();
-        return;
-      }
-      // One of the deep at a surface town (U7): feared peoples are turned away at some gates; all are watched.
-      const sw = this.politics.surfaceWelcome();
-      if (site && sw && (site.tier === 'town' || site.tier === 'city' || site.tier === 'village')) {
-        if (sw.feared && site.tier !== 'village' && this.politics.shutTo(site.id)) {
-          game.say(`The gate watch of ${site.name} lower their spears at the sight of you: none of your kind comes in. You are left outside the walls (on foot, you might yet find a way in unseen).`);
-          this.toLocal();
-          return;
-        }
-        game.say(sw.feared ? `Folk in ${site.name} stare, and mothers pull their children away; the watch keeps an eye on you, and traders ask a stranger's price.` : `Folk in ${site.name} eye you warily, and traders ask a little more of one from below.`);
-      }
-      // In a town or city, by its gate or anywhere within it, the city view opens (docs/backlog.md, I1).
-      if (site && (site.tier === 'town' || site.tier === 'city')) {
-        const at = site.gate ? { lon: site.gate.lon, lat: site.gate.lat } : { lon: site.lon, lat: site.lat };
-        background(host.openCity(site.id, at, true), 'the game');
-      } else if (!site && game.hud.town) background(host.openCity(game.hud.town.id, undefined, true), 'the game');
-      else if (site) this.toLocal();
-    };
+    // The road: its steps, sight, river crossings and arrivals (game/session-travel.ts).
+    wireTravel(this, world, host);
     this.describe(game.time);
   }
 
@@ -1149,7 +1058,8 @@ export class PlaySession {
     this.ties.hear();
     this.lookHere();
     this.ageFood(t);
-    if (this.state.mode === 'local' && !this.travel.running) this.bubbleTurn(t);
+    // (Not while held in the cells or the ranks: game/justice.ts, `jail`.)
+    if (this.state.mode === 'local' && !this.travel.running && !this.justice.held) this.bubbleTurn(t);
     this.bodyTurn(t);
   }
 
@@ -1735,22 +1645,7 @@ export class PlaySession {
     const o = this.o;
     return makeSave(this.game, {
       id: o.gameId, settings: o.settings, siteId: o.site.id, siteName: o.site.name, zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
-      parts: {
-        people: { opinions: this.people.opinions.export(), tracks: this.people.tracks.export(), dead: [...this.people.dead], whereabouts: this.whereabouts.export(), tongues: Object.fromEntries([...this.spokenWith].slice(-500)) },
-        wild: { snares: this.snares.export(), pits: this.pits.export(), lines: this.lines.export(), gone: [...this.fauna.gone].slice(-500), wounded: this.fauna.exportWounded() },
-        law: this.law.export(),
-        story: { quests: this.quests.export(), events: this.events.export() },
-        places: { below: this.below.export(), sites: this.sites.export(), curses: this.curses.export(), labyrinths: this.labyrinths.export(), households: this.households.export() },
-        deep: { ...this.deep.export(), ...(this.state.mode === 'deep' ? { onMap: true } : {}) },
-        sickness: { epidemics: this.epidemics.export(), pests: this.pests.export() },
-        economy: { markets: this.markets.export(), realms: this.realms.export(), train: this.train.export(), dealings: this.dealings.export(), earning: this.earning.export() },
-        vice: this.vice.export(),
-        arena: this.arenas.export(),
-        endless: this.endless.export(),
-        reputation: this.reputation.export(),
-        factions: this.factions.export(),
-        desertion: this.desertion.export(),
-      },
+      parts: exportParts(this),
       content: { ...this.state.content },
       ...(this.state.dead ? { dead: this.state.dead } : {}),
     });

@@ -117,6 +117,13 @@ refused(JSON.stringify({ ...good, changes: [[1, 2]] }), 'the map changes are dam
   refused(withEconomy({ dealings: { day: 3, grades: 'all fine' } }), "the day's dealings, not a record of them", /dealings are damaged/);
   refused(withEconomy({ earning: { day: 3, worked: [7] } }), "the day's work, not places", /day's work is damaged/);
   refused(withEconomy({ markets: { day: 3, moved: {}, barters: { 'stall|3': { paid: 'some' } } } }), "the day's barter, not sums", /barter is damaged/);
+  // The later parts (from review, 10 December 2026): each refused when damaged.
+  const withPart = (k: string, v: unknown) => JSON.stringify({ ...JSON.parse(JSON.stringify(good)), [k]: v });
+  refused(withPart('reputation', { who: { self: { 'city:c1': { name: 'Onson', v: { hero: 'great' }, t: 0 } } } }), 'a reputation that is not a number', /reputation is damaged/);
+  refused(withPart('factions', { standings: { 'realm:k1': { name: 'Ard', kind: 'realm', deeds: 'many' } }, members: {} }), 'a faction standing with no deeds', /factions are damaged/);
+  refused(withPart('arena', { bets: 'all of it' }), 'bets that are not a list', /arenas are damaged/);
+  refused(withPart('endless', { sites: [] }), 'endless dungeons that are not a record', /endless dungeons are damaged/);
+  refused(withPart('desertion', { realm: { id: 'k1', name: 'Ard' }, since: 0, state: 'forgiven' }), 'a deserter in no state the game knows', /desertion is damaged/);
   const purse = JSON.parse(JSON.stringify(good));
   purse.character.components.inventory.purse = { r3: 'many' };
   refused(JSON.stringify(purse), 'a purse of something not a number', /purse is damaged/);

@@ -12,6 +12,7 @@
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { History, type Tie } from '../actors/components/history';
+import { Identity } from '../actors/components/identity';
 import { debtOf, isLost, isLove, tieKey, type StartHook } from '../actors/creation/hooks';
 import type { Told } from '../world/opinions';
 import type { TieFolk, TiePlaced } from '../worker/protocol';
@@ -26,6 +27,13 @@ const KNOWN: Record<string, Told[]> = {
   love: ['name', 'trade', 'family', 'history', 'traits'], friend: ['name', 'trade', 'family', 'traits'], master: ['name', 'trade', 'history'],
   contact: ['name', 'trade'], debt: ['name', 'trade'], rival: ['name', 'trade'], feud: ['name'],
 };
+/**
+ * What trouble at home costs (copper: the family's debt, or blood money in a feud), by the family's
+ * standing (quest depth, from review, 10 December 2026): a peasant family owes what a peasant family
+ * can run up; a noble house, a noble's debts. The day's roll moves it a quarter either way.
+ */
+export const FAMILY_STAKE: Record<string, number> = { peasant: 60, townsfolk: 90, clergy: 90, craftsman: 140, merchant: 260, minor: 420, noble: 800 };
+
 /** At most so many obligations at the start, the first quest among them. */
 const MOST = 4;
 
@@ -94,6 +102,12 @@ export class Life {
     if (isNew) await this.obligations(placed);
   }
 
+  /** What trouble at home costs this family (FAMILY_STAKE), moved by a roll (0 to 1). */
+  stake(roll: number): number {
+    const base = FAMILY_STAKE[this.s.player?.get(Identity)?.d.standing ?? 'townsfolk'] ?? 90;
+    return Math.round((base * (0.75 + 0.5 * roll)) / 5) * 5;
+  }
+
   /** A tie's person as a quest role (with their household to take their part, if they die). */
   role(t: Tie): RoleRef | null {
     const p = this.people.get(tieKey(t));
@@ -157,7 +171,7 @@ export class Life {
       if (featured && ill?.name) return { id: `ob:ill:${kin.id}`, template: 'tpl_family_ill', party: kin, kin, amount: 0, what: 'a parent ill', words: { town: kin.siteName ?? town, parent: ill.name }, featured };
       // Word home is owed only by one far from it (from play, 2 December 2026: pointless at home).
       if (!kin.siteId || kin.siteId === this.s.o.site.id) return null;
-      return { id: `ob:family:${kin.id}`, template: 'tpl_family_visit', party: kin, kin, amount: 0, what: 'family at home', words: { town: kin.siteName ?? town, why: 'My family waits to hear how I fare.' }, featured };
+      return { id: `ob:family:${kin.id}`, template: 'tpl_family_visit', party: kin, kin, amount: this.stake(rnd()), what: 'family at home', words: { town: kin.siteName ?? town, why: 'My family waits to hear how I fare.' }, featured };
     };
 
     // The first quest: the start chosen.
@@ -241,7 +255,7 @@ export class Life {
     // Trouble at home (quest depth, from 10 December 2026): asked to come home, to find it waiting.
     if (kin && !active('tpl_family_visit')) {
       const role = this.role(kin)!;
-      if (role.siteId && role.siteId !== this.s.justice.settlement()?.id) opts.push({ from: role.given ?? 'home', text: `There is trouble at home, and it is more than we can bear alone. Come home to ${role.siteName} as soon as you can, and I will tell you all of it.`, then: () => q.fromObligation({ id: `ob:family:${role.id}:${Math.floor(now)}`, template: 'tpl_family_visit', party: role, kin: role, amount: 0, what: 'trouble at home', deep: true, words: { town: role.siteName ?? '', why: 'There is trouble at home, and the family has asked me to come.' } }) });
+      if (role.siteId && role.siteId !== this.s.justice.settlement()?.id) opts.push({ from: role.given ?? 'home', text: `There is trouble at home, and it is more than we can bear alone. Come home to ${role.siteName} as soon as you can, and I will tell you all of it.`, then: () => q.fromObligation({ id: `ob:family:${role.id}:${Math.floor(now)}`, template: 'tpl_family_visit', party: role, kin: role, amount: this.stake(roll()), what: 'trouble at home', deep: true, words: { town: role.siteName ?? '', why: 'There is trouble at home, and the family has asked me to come.' } }) });
     }
     const debt = q.active().find((x) => x.template === 'tpl_creditor_terms');
     if (debt) {

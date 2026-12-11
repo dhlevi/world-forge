@@ -134,8 +134,18 @@ Its larger concerns are modules of their own that work on its state:
 
 **What a part asks of the session.** A part takes the session, but declares the few things it uses
 as an interface of its own, which the session meets: `MarketsCtx`, `RealmsCtx`, `CoinsCtx`,
-`EarningCtx`, `TrainCtx`. So a part can be built in a test from stubs, and what it depends on is
-plain at its head. New parts follow the same pattern; older ones take it as they are worked on.
+`EarningCtx`, `TrainCtx`, `EpidemicsCtx` and `DesertionCtx`. So a part can be built in a test from
+stubs, and what it depends on is plain at its head. New parts follow the same pattern; older ones
+take it as they are worked on.
+
+**The session's own wiring** is kept out of `session.ts` where it is one concern: each part's
+section of a save, gathered and given back (`game/session-parts.ts`, `exportParts` and
+`importParts`), and the road as the session plays it (`game/session-travel.ts`, `wireTravel`: the
+steps, sight, river crossings and arrivals).
+
+**Held.** While the wanderer is held (the cells, the stockade, a term in the ranks:
+`justice.jail`), the turn runs the world and the body but not the bubble about them (its people,
+events, fights and quests), so nothing happens to one who is not there to meet it.
 
 Screens reach these through the session (`session.fights.attack(...)`,
 `session.justice.mercy(...)`, `session.body.sleep(...)`). A new concern of more than a few methods gets a module of its own
@@ -143,15 +153,20 @@ in the same way, rather than a new section in `session.ts`.
 
 ### The quest engine
 
-`game/quests.ts` is the engine: offers (notice boards, people asked, obligations), making a quest
-from its template, taking it up, the parts made as the wanderer reaches them, endings and pay, and
-what can be said or handed over for it. Its parts are modules under `game/quests/`, none of which
-imports the engine (they are given a `QuestEngine`, a type, in `game/quests/engine.ts`):
+`game/quests.ts` is the engine: offers (notice boards, people asked, obligations), taking a quest
+up, the parts made as the wanderer reaches them (with the hidden turns that grow it a level, what
+is found or learnt as a beat begins, and roles bound later in a town), endings and pay, and what
+can be said or handed over for it. `Quests.resolve` settles a part from outside the engine (the
+deserter's name cleared). Its parts are modules under `game/quests/`, none of which imports the
+engine (they are given a `QuestEngine`, a type, in `game/quests/engine.ts`, or the session):
 
 | Module | What it holds |
 |---|---|
 | `quests/model.ts` | The shape of a quest, saved with the game: levels, task types, roles, parts, facts. |
-| `quests/templates.ts` | The story templates as typed data, and `checkTemplates`, run by the tests. |
+| `quests/making.ts` | Making a quest from its template: the country about a place (`Country`), the preconditions, the roles bound from the world, the hidden turn rolled, the words filled. |
+| `quests/template-types.ts` | The shape of a template: the fixed lists of names, the types of a role, task, beat and template, and the shapes most share (`GIVER`, `KIN`, `LATER`, `PAID`). |
+| `quests/tpl-jobs.ts`, `tpl-life.ts`, `tpl-places.ts`, `tpl-deep.ts`, `tpl-guilds.ts` | The story templates as typed data, by kind: the towns' jobs, the quests of a life, the places and the plague, the deep, the guilds and the army. |
+| `quests/templates.ts` | The templates gathered (`TEMPLATES`), and `checkTemplates`, run by the tests (a place worked in must be a place on the map). |
 | `quests/escort.ts` | Escort: the person following, waiting, going on alone, robbed, lost or arrived, and what can be asked of them in a talk; registered in `quests/checks.ts`. |
 | `quests/checks.ts` | The check of each task type, one entry per type: those run each turn (`TURN_CHECKS`), on a kill (`countKill`), and when a thing is handed over or said (`HANDOVERS`: what it offers, and the doing). A new type is a new entry and its name in `BUILT_TYPES`; `quest-test.ts` holds the two equal. |
 | `quests/world.ts` | The world's side: roles reconciled with the world (Reassign, Pivot, Overtaken, Waive) and the templates' clocks. |
@@ -211,9 +226,10 @@ optional and given its default when read.
 The game's parts are each saved in a section of their own (`SaveParts`, since save version 7):
 `people`, `wild`, `law`, `story`, `places` (with the labyrinths' book and keepers), `deep`,
 `sickness`, `economy` (the markets, the realms, the train, and the day's dealings, work and
-barter), `vice` (debts to the houses), `arena` and `endless`; the content options are `content`. Each part's module
-writes and reads its own state (`export`/`import`), the session gathers them (`snapshot`), and
-`checkSave` checks each section's shape, so a damaged one is refused with a plain message rather
+barter), `vice` (debts to the houses), `arena`, `endless`, `reputation`, `factions` and
+`desertion`; the content options are `content`. Each part's module writes and reads its own state
+(`export`/`import`), `game/session-parts.ts` gathers them for the session (`snapshot`) and gives
+them back, and `checkSave` checks each section's shape, so a damaged one is refused with a plain message rather
 than failing in the game. A new part adds a section, its check and, if older saves held it
 elsewhere, a migration step.
 
@@ -258,19 +274,21 @@ same day (the coin per inventory, one distance helper and an index of the market
 sections, the economy's parts asking for what they use, the turn's order, the trade and the
 harvests in the worker, the tests side by side).
 
-- **The session is still the hub.** `game/session.ts` (about 1,710 lines) builds some forty-five parts.
-  The economy's five now declare what they use (above, The session); the rest still take the whole
-  session and reach through it. The pattern is set; the others should follow as they are worked
-  on (the deep, the quests, the epidemics, the justice).
+- **The session is still the hub.** `game/session.ts` (about 1,680 lines) builds some forty-five parts.
+  Seven now declare what they use (the economy's five, the epidemics and the deserter: above, The
+  session), and its save sections and the road's wiring are modules of their own; the rest still
+  take the whole session and reach through it. The others should follow as they are worked on (the
+  deep, the quests, the justice). (Reviewed 10 December 2026.)
 - **The economy's baseline is not under the core's determinism.** The markets and realms as the
   seed makes them are reckoned in the worker with the engine's `Math.pow` and `Math.cos`, and a save
   keeps only what has moved from them. In one engine (the game's Chromium) this is the same every
   time; if the game ever ran its saves across engines, these should move to the core and its
   deterministic maths.
-- **Large modules.** `game/session.ts` (about 1,710 lines), `game/deep.ts` (1,560),
-  `game/quests.ts` (1,050: making a quest could become `quests/making.ts`) and
-  `world/population.ts` (1,080: the people's days and the movement fights need). In the core,
-  `local/chunk.ts` (2,430) and `towns/manager.ts` (2,060). (Counted 10 December 2026.)
+- **Large modules.** `game/session.ts` (about 1,680 lines), `game/deep.ts` (1,570) and
+  `world/population.ts` (1,080: the people's days and the movement fights need); `game/events.ts`
+  (1,000: each kind of event could be an entry of its own, as the task types are). The quest engine
+  is split (making in `quests/making.ts`, the templates by kind: `game/quests.ts` is now 860 lines).
+  In the core, `local/chunk.ts` (2,430) and `towns/manager.ts` (2,060). (Counted 10 December 2026.)
 - **The deep's travel map draws its own distances** (`components/DeepView.vue`, a projection, not a
   distance); every other distance by longitude and latitude is `kmBetween` (`util.ts`) or the
   core's `distKm`.

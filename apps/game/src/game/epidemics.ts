@@ -33,7 +33,30 @@ import { OUTDOOR, type Resident } from '../world/population';
 import { callName } from '../world/folk-fight';
 import { cap, kmBetween } from '../util';
 import type { TownNode } from '../worker/protocol';
-import type { PlaySession } from './session';
+import type { Actor } from '../actors/actor';
+import type { Population } from '../world/population';
+import type { SessionWorld } from './session';
+import type { Game } from './game';
+import type { Sky } from './weather';
+import type { Justice } from './justice';
+import type { Travel } from './travel';
+
+/**
+ * What the epidemics use of the game (docs/architecture.md, The session: a part declares what it
+ * uses, and a test can build it from a few stubs).
+ */
+export interface EpidemicsCtx {
+  world: Pick<SessionWorld, 'towns'>;
+  game: Game;
+  readonly sky: Pick<Sky, 'season'>;
+  o: { settings: { seed: string } };
+  justice: Pick<Justice, 'settlement'>;
+  travel: Pick<Travel, 'party'>;
+  people: Pick<Population, 'everyone' | 'all' | 'opinions'>;
+  state: { readonly mode: string };
+  readonly player: Actor | null;
+  nameIllnesses(towns: TownNode[]): void;
+}
 
 /** How an illness goes in a town: its basic reproduction (others each sick person makes sick), and the days one is sick. */
 export const TOWN_COURSE: Record<string, { r0: number; days: number; dirt?: boolean; roads: number; dies: number }> = {
@@ -115,7 +138,7 @@ export class Epidemics {
   private told = new Map<string, number>();
   private lastT = -1;
 
-  constructor(private readonly s: PlaySession) {}
+  constructor(private readonly s: EpidemicsCtx) {}
 
   private get g() {
     return this.s.game;

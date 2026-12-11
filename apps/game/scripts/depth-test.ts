@@ -3,8 +3,10 @@
  * game/quests/templates.ts, game/desertion.ts): a bounty that turns into a victim's letter carried to
  * their kin, who are found in the town and asked; a letter that turns into a plea; a guild's
  * interloper and runaway apprentice; trouble at home (a debt paid; a curse that grows the visit to an
- * Epic); the deserter offered only to a soldier, wanted in the realm, fled abroad, taken by the army
- * and made to serve, and pardoned; and the army's patrols and camps in a realm at war.
+ * Epic), its cost by the family's standing, and a letter asking the wanderer home to it; place work
+ * only on places of the map; the deserter offered only to a soldier, wanted in the realm, fled
+ * abroad, taken by the army and made to serve, and pardoned; a long sentence lived through; and the
+ * army's patrols and camps in a realm at war, met as a deserter and as anyone else.
  * npx tsx apps/game/scripts/depth-test.ts (exits non-zero on a failure).
  */
 import { readFileSync } from 'node:fs';
@@ -22,6 +24,8 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import type { Quest, RoleRef } from '../src/game/quests';
 import { checkTemplates, TEMPLATE_BY_ID } from '../src/game/quests/templates';
 import { scenariosFor } from '../src/actors/creation/scenarios';
+import { Identity } from '../src/actors/components/identity';
+import { FAMILY_STAKE } from '../src/game/life';
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, SitePlace, StartSite } from '../src/worker/protocol';
 
@@ -206,9 +210,19 @@ async function main(): Promise<void> {
   ok(notices.some((q) => /^guild_/.test(q.template)), `a guild's hall posts the guild's own work (${notices.map((q) => q.template).join(', ')})`);
 
   // ---- Trouble at home ----
+  // What trouble at home costs goes by the family's standing (game/life.ts, FAMILY_STAKE).
+  const ident = s.player!.get(Identity)!;
+  const was = ident.d.standing;
+  ident.d.standing = 'peasant';
+  const poor = [0, 0.5, 1].map((x) => s.life.stake(x));
+  ident.d.standing = 'noble';
+  const rich = [0, 0.5, 1].map((x) => s.life.stake(x));
+  ident.d.standing = was;
+  ok(poor[1] === FAMILY_STAKE.peasant && rich[1] === FAMILY_STAKE.noble && poor[0] < poor[1] && poor[2] > poor[1] && rich[0] > poor[2], `what the family owes goes by its standing: a peasant family ${poor.join('/')}, a noble house ${rich.join('/')} copper`);
+  const stake = s.life.stake(0.5);
   const ob = (flags: string[]) => {
     const kin = giverOf('Ewan');
-    const q = Q.make(TEMPLATE_BY_ID.get('tpl_family_visit')!, kin, Q.countryOf('c1'), 999, { lon, lat }, { ob: { id: `ob:t:${flags[0]}`, template: 'tpl_family_visit', party: kin, kin, amount: 0, what: 'trouble at home', deep: true, words: { town: 'Onson', why: 'There is trouble at home.' } } });
+    const q = Q.make(TEMPLATE_BY_ID.get('tpl_family_visit')!, kin, Q.countryOf('c1'), 999, { lon, lat }, { ob: { id: `ob:t:${flags[0]}`, template: 'tpl_family_visit', party: kin, kin, amount: stake, what: 'trouble at home', deep: true, words: { town: 'Onson', why: 'There is trouble at home.' } } });
     if (q) q.flags = flags;
     return q;
   };
@@ -218,10 +232,11 @@ async function main(): Promise<void> {
     Q.take(debt);
     talk('Ewan');
     ok(debt.level === 'chapter' && debt.beat === 'debt' && debt.roles.other?.id === 'Mora', `home, the trouble is a debt to ${debt.roles.other?.given}, the ${debt.roles.other?.name}: ${said.find((t) => /owes/.test(t))}`);
-    inv.earn(200);
+    inv.earn(stake + 50);
     const c0 = inv.money();
+    const payOpt = Q.optionsFor({ personId: 'Mora', siteId: 'c1' }).find((x) => x.id.endsWith(':pay'));
     talk('Mora', 'pay');
-    ok(debt.beat === 'eased' && c0 - inv.money() === 120, 'the debt paid out of the wanderer\'s own purse');
+    ok(debt.beat === 'eased' && c0 - inv.money() === stake && /\(.+\)$/.test(payOpt?.label ?? ''), `the debt paid out of the wanderer's own purse: "${payOpt?.label}"`);
     talk('Ewan');
     ok(debt.state === 'done', 'and the family told, it is done');
   }
@@ -237,6 +252,34 @@ async function main(): Promise<void> {
     }
     for (let i = 0; i < 12 && heart.beat === 'heart'; i++) tick(1800);
     ok(heart.level === 'epic' && heart.beat === 'whole', `its signs read, the curse lies on the whole land: the visit home is an Epic (${heart.level})`);
+  }
+
+  // ---- A letter from home asking the wanderer back to trouble (game/life.ts) ----
+  if (heart) Q.giveUp(heart);
+  {
+    const kinTie = { kind: 'sibling', name: 'Ewan Holt', text: 'A brother.' } as never;
+    const life = s.life as unknown as { ties: () => unknown[]; family: () => unknown[]; role: () => RoleRef };
+    const [t0, f0, r0] = [life.ties, life.family, life.role];
+    life.ties = () => [];
+    life.family = () => [kinTie];
+    life.role = () => ({ ...giverOf('Ewan'), siteId: 'c2', siteName: 'Ashby' });
+    const letter = s.life.letter(() => 0);
+    const home = letter?.then();
+    [life.ties, life.family, life.role] = [t0, f0, r0];
+    ok(!!letter && /trouble at home/.test(letter.text) && !!home && home.template === 'tpl_family_visit' && home.deep && home.flags.length === 1 && Number(home.words.amountN) > 0, `a letter asks the wanderer home to trouble ("${letter?.text}"), and the visit has its trouble waiting (${home?.flags.join()}, ${home?.words.amount})`);
+    if (home) Q.giveUp(home);
+  }
+
+  // ---- Work in a place is only on a place of the map (from review, 10 December 2026) ----
+  {
+    const country = (id?: string) => ({ beasts: [], towns: [], lairs: [{ name: 'the Lost Tower', lon, lat: lat + 0.02, kind: 'tower', ...(id ? { id } : {}) }] });
+    const unmapped = Q.make(TEMPLATE_BY_ID.get('job_clear')!, placeOf('inn'), country(), 31, { lon, lat });
+    const mapped = Q.make(TEMPLATE_BY_ID.get('job_clear')!, placeOf('inn'), country('l9'), 31, { lon, lat });
+    const looked = Q.make(TEMPLATE_BY_ID.get('job_watch')!, placeOf('inn'), country(), 31, { lon, lat });
+    ok(!unmapped && !!mapped && mapped.roles.ruin?.placeId === 'l9' && !!looked, 'a ruin to be cleared must be one on the map; one only watched from outside need not be');
+    const bad = JSON.parse(JSON.stringify(TEMPLATE_BY_ID.get('job_clear')));
+    bad.roles.ruin = { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' };
+    ok(checkTemplates([bad]).some((f) => /not a place of the country about/.test(f)), 'and a template working in anything else is caught');
   }
 
   // ---- The deserter ----
@@ -279,12 +322,103 @@ async function main(): Promise<void> {
   const road = s.events.candidates('road').map(([k]) => k), wild = s.events.candidates('wilds').map(([k]) => k), inTown = s.events.candidates('town').map(([k]) => k);
   ok(road.includes('patrol') && road.includes('camp') && wild.includes('camp') && !wild.includes('patrol') && !inTown.includes('patrol'), `at war: patrols on the roads, camps by them and in the wilds (${road.join(', ')})`);
 
+  // (No other events begun by the storyteller while these are tried.)
+  s.events.nextAt = 1e15;
+
+  // A patrol on the road, met by one who is not a deserter: news, and a dispatch to carry.
+  const res = (id: string) => [...s.people.everyone()].find((r) => r.p.id === id) as Resident;
+  const meet = (r: Resident) => {
+    r.x = s.game.px + 1;
+    r.y = s.game.py;
+    r.z = s.game.z;
+  };
+  /** No one about at blows with anyone (the town's events of the weeks just passed), and the wanderer whole. */
+  const calm = () => {
+    for (const r of s.people.everyone()) if (r.fight) s.people.release(r);
+    for (const e of s.events.list) if (e.kind !== 'camp' && e.kind !== 'patrol') e.state = 'done';
+    // (The body brought up to the clock first: the test moves time on without it.)
+    refresh();
+    s.advance(1);
+    refresh();
+  };
+  const evOpt = (id: string, what: string) => s.events.optionsFor(id).find((o) => o.id.endsWith(`:${what}`));
+  const patrol = await s.events.begin('patrol', 'road') ? s.events.list.at(-1)! : null;
+  ok(!!patrol && patrol.people.length === 3 && /patrol of the Kingdom of Ard/i.test(said.at(-1) ?? ''), `a patrol comes along the road: ${said.at(-1)}`);
+  if (patrol) {
+    const sgt = res(patrol.people[0].p.id);
+    meet(sgt);
+    s.events.run();
+    ok(patrol.done === 'stopped' && /Seen anything of the enemy/.test(said.at(-1) ?? ''), `the sergeant stops the wanderer: ${said.at(-1)}`);
+    const news = s.events.choose(evOpt(sgt.p.id, 'news')!.id);
+    const job = s.events.choose(evOpt(sgt.p.id, 'dispatch')!.id);
+    const dq = Q.list.find((q) => q.template === 'war_dispatch');
+    ok(!!news && !!dq && dq.state === 'active' && inv.d.items.some((i) => i.quest === dq.id), `news of the war ("${news}"), and a dispatch to carry: ${job}`);
+  }
+  // Met again as a deserter: known, seized, and taken by the army.
+  D.d!.state = 'wanted';
+  const knows = D.knows.bind(D);
+  D.knows = () => true;
+  s.events.list = [];
+  (s.events as unknown as { last: Record<string, number> }).last = {};
+  const patrol2 = await s.events.begin('patrol', 'road') ? s.events.list.at(-1)! : null;
+  if (patrol2) {
+    const sgt = res(patrol2.people[0].p.id);
+    meet(sgt);
+    s.events.run();
+    const soldiers = patrol2.people.map((x) => res(x.p.id)).filter(Boolean);
+    ok(patrol2.done === 'seize' && soldiers.every((r) => r.fight?.intent === 'arrest' && r.fight.foe === 'player') && /Take the deserter/.test(said.at(-1) ?? ''), `the sergeant knows the deserter, and the patrol comes to take them: ${said.at(-1)}`);
+    calm();
+    const t1 = s.game.time;
+    s.justice.arrest(sgt);
+    refresh();
+    ok((D.d?.state as string) === 'cleared' && D.d?.how === 'served' && s.game.time - t1 >= 44 * 86400, 'yielded to the patrol, the deserter is flogged, held in the stockade, and made to serve out the term');
+  }
+  // A long sentence is lived through: water and bread enough (game/justice.ts).
+  calm();
+  const lived = s.justice.jail(60);
+  ok(lived && !s.state.dead, 'sixty days in the cells are lived through, on bread and water');
+  // A camp: known by its soldiers; or, given up there, the term served.
+  D.d!.state = 'wanted';
+  s.events.list = [];
+  (s.events as unknown as { last: Record<string, number> }).last = {};
+  const camp = await s.events.begin('camp', 'wilds') ? s.events.list.at(-1)! : null;
+  ok(!!camp && camp.people.some((x) => x.part === 'sutler') && camp.people.filter((x) => x.part === 'soldier').length === 4 && /camp of an army/.test(said.at(-1) ?? ''), `an army's camp lies by the way: ${said.at(-1)}`);
+  if (camp) {
+    const sgt = res(camp.people[0].p.id);
+    ok(!!evOpt(sgt.p.id, 'surrender') && !evOpt(sgt.p.id, 'enlist'), 'its sergeant will take a deserter who gives themself up');
+    const soldier = res(camp.people.find((x) => x.part === 'soldier')!.p.id);
+    meet(soldier);
+    (s.game as unknown as { isVisible: () => boolean }).isVisible = () => true;
+    s.events.run();
+    ok(camp.done === 'seize' && soldier.fight?.intent === 'arrest', 'near the camp, its soldiers know the deserter and come to take them');
+    camp.done = undefined;
+    // (Not known this time: the deserter walks up of their own will.)
+    D.knows = () => false;
+    calm();
+    const said0 = s.events.choose(evOpt(sgt.p.id, 'surrender')!.id);
+    refresh();
+    ok((D.d?.state as string) === 'cleared' && /serve out your term/.test(said0), `given up at the camp, the term is served: ${said0.slice(0, 90)}...`);
+  }
+  D.knows = knows;
+  // One who is no deserter may take service there.
+  s.events.list = [];
+  (s.events as unknown as { last: Record<string, number> }).last = {};
+  const camp2 = await s.events.begin('camp', 'wilds') ? s.events.list.at(-1)! : null;
+  if (camp2) {
+    const sgt = res(camp2.people[0].p.id);
+    calm();
+    const c2 = inv.money(), t2 = s.game.time;
+    const did = s.events.choose(evOpt(sgt.p.id, 'enlist')!.id);
+    refresh();
+    ok(inv.money() - c2 === 60 && s.game.time - t2 >= 30 * 86400 && /serve a month/.test(did), `and anyone else may take service for a month: ${did}`);
+  }
+
   // ---- Kept in a save ----
   const ex = D.export();
   D.import(undefined);
   ok(!D.d, 'a save without a deserter has none');
   D.import(ex);
-  ok(D.d?.how === 'pardon', 'and one with a deserter keeps the state');
+  ok(D.d?.how === 'served', 'and one with a deserter keeps the state');
 
   if (failures) {
     console.log(`\n${failures} failure(s)`);

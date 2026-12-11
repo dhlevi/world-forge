@@ -903,6 +903,9 @@ the four; the broad scope.
   over, a talk, a town reached) makes one of its people the role, of a trade wanted where one is
   about, and their home is told to the wanderer. A binding may wait on a turn (`ifFlag`). Beats on
   such a role need it, with a fallback.
+- **Places worked in** (`at`: a ruin cleared, a thing fetched from it, a curse lifted there) are
+  only ruins and lairs that are places on the map (with an id), or the quest could never be done;
+  `checkTemplates` holds every such role to the country's lairs (from review, 10 December 2026).
 - **Other roles:** `townFolk` (one of the giver's town of a trade: an interloper, a thief within),
   and `named` (someone of the story never met: a dead traveller, a missing cousin). A nearby town or
   lair also gives its own distance and direction (`{kinTownKm}`, `{ruinDir}`).
@@ -938,11 +941,15 @@ herbs.
 wanderer to come because of it: game/life.ts), going home grows it at once to a Chapter, by what
 is learnt there:
 
-- **A debt:** the family owes one of the town (bound on arriving): pay it yourself (120 copper), ask
-  for time (Persuasion) or threaten (Intimidation); failing, stand by the family while the bailiffs
-  come (two days).
-- **A feud:** with a household of the town: an end sought (Persuasion), blood money (100 copper), or
-  defiance; failing, three days of what they send against the family.
+- **A debt:** the family owes one of the town (bound on arriving): pay it yourself, ask for time
+  (Persuasion) or threaten (Intimidation); failing, stand by the family while the bailiffs come
+  (two days).
+- **A feud:** with a household of the town: an end sought (Persuasion), blood money, or defiance;
+  failing, three days of what they send against the family.
+- **What it costs** (the debt, or the blood money) goes by the family's standing (from review, 10
+  December 2026; `FAMILY_STAKE` in game/life.ts): a peasant family 60 copper, townsfolk and clergy 90,
+  a craftsman's family 140, a merchant family 260, minor nobility 420, a noble house 800, each moved
+  a quarter either way by the quest's own roll.
 - **Someone missing:** a cousin gone to a ruin: the trail read there, the ruin cleared, the cousin
   brought home.
 - **Beasts at the fold:** killed when they come by night, near the family's home.
@@ -958,7 +965,11 @@ and water, a day out of the camp run from.
   against their own name (`Law.charge`); its watch may know them by the description (8 in 100 each
   look, a quarter of the chance for a face seen at a crime). A disguise hides them. The sentence:
   twenty days in the cells by the law's harshness, or the rope where it is harsh (1.3 or more).
-  Served, the name is cleared. (The cells now give water enough to live on through a long sentence.)
+  Served, the name is cleared.
+- **Held** (from review, 10 December 2026; game/justice.ts, `jail`): in the cells two meals a day of
+  bread (850 kcal each) and water enough (1.6 litres each), and a soldier's rations in the ranks
+  (1,000 kcal); while held, the people, events and fights about the wanderer wait (before, a long
+  sentence could starve, die of thirst, or be set on by the street's footpads).
 - **Standing:** the realm -40, the soldiers -30, and a name as a criminal in the realm.
 - **Patrols and camps** (game/events.ts), while the realm the wanderer is in is at war: a patrol (a
   sergeant and two men) comes along the road, and a camp (a sergeant, four soldiers and a sutler)

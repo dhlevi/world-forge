@@ -188,6 +188,26 @@ export function checkSave(s: Json): string[] {
   const vc = s.vice;
   need(vc === undefined || (isObj(vc) && Array.isArray(vc.debts) && vc.debts.every((d) => isObj(d) && typeof d.placeId === 'string' && typeof d.siteId === 'string' && isNum(d.owed) && isNum(d.due))
     && isObj(vc.barred) && Object.values(vc.barred).every(isNum) && (vc.luckAt === undefined || isNum(vc.luckAt))), 'the debts to the houses are damaged');
+  // The arenas and the endless dungeons (game/arena.ts, game/endless.ts).
+  const ar = s.arena;
+  need(ar === undefined || (isObj(ar) && (ar.arenas === undefined || (isObj(ar.arenas) && Object.values(ar.arenas).every(isObj))) && (ar.bets === undefined || (Array.isArray(ar.bets) && ar.bets.every(isObj)))), 'the arenas are damaged');
+  const en = s.endless;
+  need(en === undefined || (isObj(en) && (en.sites === undefined || (isObj(en.sites) && Object.values(en.sites).every(isObj))) && (en.current === undefined || en.current === null || isObj(en.current))), 'the endless dungeons are damaged');
+  // The wanderer's name (world/reputation.ts): by persona, by place, each type's standing a number.
+  const rp = s.reputation;
+  const entry = (e: unknown) => isObj(e) && isObj(e.v) && Object.values(e.v).every(isNum) && isNum(e.t);
+  const listOf = (v: unknown) => v === undefined || (Array.isArray(v) && v.every(isObj));
+  const repOk = isObj(rp) && isObj(rp.who) && Object.values(rp.who).every((m) => isObj(m) && Object.values(m).every(entry)) && listOf(rp.pending) && listOf(rp.told);
+  need(rp === undefined || repOk, 'the reputation is damaged');
+  // The factions (world/factions.ts): standings, each with its deeds; memberships, each of a kind.
+  const fc = s.factions;
+  const deed = (d: unknown) => isObj(d) && isNum(d.value) && isNum(d.t);
+  const standing = (x: unknown) => isObj(x) && typeof x.kind === 'string' && Array.isArray(x.deeds) && x.deeds.every(deed);
+  const facOk = isObj(fc) && isObj(fc.standings) && Object.values(fc.standings).every(standing) && isObj(fc.members) && Object.values(fc.members).every((x) => isObj(x) && typeof x.kind === 'string') && (fc.work === undefined || (isObj(fc.work) && Object.values(fc.work).every(isNum)));
+  need(fc === undefined || facOk, 'the factions are damaged');
+  // A deserter's flight (game/desertion.ts).
+  const ds = s.desertion;
+  need(ds === undefined || (isObj(ds) && isObj(ds.realm) && typeof ds.realm.id === 'string' && typeof ds.realm.name === 'string' && isNum(ds.since) && ['wanted', 'fled', 'cleared'].includes(ds.state as string)), 'the desertion is damaged');
   // The economy (docs/design/economy.md): the markets moved, the realms in play, the pack beasts.
   const pp = s.economy;
   need(pp === undefined || isObj(pp), 'the economy is damaged');

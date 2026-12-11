@@ -1,0 +1,124 @@
+/**
+ * The guilds' own work and the army's (quest depth, from 10 December 2026).
+ */
+import type { Template } from './template-types';
+import { GIVER, LATER, PAID } from './template-types';
+/**
+ * The army's own work (from 10 December 2026; game/events.ts): a patrol's sergeant, or a camp's,
+ * sends a dispatch to the garrison of a town about. Asked only there, never posted.
+ */
+export const ARMY_JOBS: Template[] = [
+  {
+    id: 'war_dispatch', title: 'A dispatch for {town}', text: '{Giver} {s:has|have} a dispatch for the garrison of {town}, {km} km to the {dir}, and no rider to spare. Carry it within {days} days; the garrison pays on delivery.',
+    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 5,
+    reward: { base: 10, perKm: 2, regard: 10 },
+    beats: [{ id: 'carry', kind: 'hook', title: 'The dispatch', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the dispatch to {town}', item: { def: 'letter', name: 'army dispatch for {town}' } }], next: 'paid' }, PAID],
+  },
+];
+
+/**
+ * The guilds' own work (quest depth, from 10 December 2026): posted at a guild's hall (the merchants'
+ * guildhall, and the halls of the smiths, masons, weavers, alchemists, physicians, cartographers,
+ * warriors and adventurers) for anyone, member or not; done for a guild, it counts as work for it
+ * (game/factions.ts). Some hide a turn: a crate short of what was paid for, a thief among the guild's
+ * own.
+ */
+export const GUILD_JOBS: Template[] = [
+  {
+    id: 'guild_stone', title: 'Stone for the lodge', text: '{Giver} {s:wants|want} {n} good stones, dressed or fit to dress, for the work in hand, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 7, n: [5, 9], reward: { base: 4, perN: 3, regard: 8 },
+    posts: '^guild:masons$', asks: 'mason|quarryman|quarrier',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Stone', tasks: [{ type: 'collect', label: '{n} stones', match: '^stone$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'guild_reagents', title: 'Simples for the still', text: '{Giver} {s:wants|want} {n} handfuls of mushrooms from the deep woods for the stills and the alembics, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 6, n: [4, 7], reward: { base: 5, perN: 4, regard: 8 },
+    posts: '^guild:(alchemists|mages)$', asks: 'alchemist|mage|wizard',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Mushrooms', tasks: [{ type: 'collect', label: '{n} handfuls of mushrooms', match: '^mushrooms$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'guild_shipment', title: 'The guild\'s crate for {town}', text: '{Giver} {s:sends|send} a crate of the guild\'s wares to the hall of the trade in {town}, {km} km to the {dir}, paid for already. Carry it there within {days} days; the guild pays the carrier.',
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.25, turns: [{ flag: 'short' }],
+    preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' }, factor: LATER }, start: 'carry', days: 9,
+    reward: { base: 8, perKm: 2, regard: 10 }, posts: '^(guildhall|guild:(smiths|weavers|masons))$', asks: 'merchant|smith|weaver|draper|mason',
+    beats: [
+      { id: 'carry', kind: 'hook', title: 'The crate', next: 'paid', onComplete: { ifFlag: 'short', escalate: true, next: 'short' },
+        tasks: [{ type: 'deliver', role: 'town', label: 'Carry the guild\'s crate to {town}', item: { def: 'supplies', name: 'crate of guild wares for {town}' }, binds: { role: 'factor', ifFlag: 'short', trades: 'merchant|trader|smith|weaver|draper|mason|factor|clerk' } }] },
+      // Quest depth: the crate is short of what was paid for, and the one who took it wants an answer.
+      { id: 'short', kind: 'complication', title: 'Short weight', needs: ['factor'], fallback: 'paid', next: 'paid',
+        learnt: 'from {factor}, the {factorTrade} who took the crate, that it is a third short of what was paid for, and that the trade of {town} will want an answer',
+        tasks: [{ type: 'talk', role: 'factor', label: 'Answer {factor} for the guild', options: [
+          { id: 'vouch', label: 'Swear it left full, and must have been pilfered on the road (Persuasion)', check: { skill: 'persuasion', dc: 45 }, regard: 10 },
+          { id: 'carry', label: 'Promise to carry their complaint back to the guild' },
+        ] }],
+        branches: { vouch: 'paid', 'vouch:fail': 'complaint', carry: 'complaint' } },
+      { id: 'complaint', kind: 'aftermath', title: 'The complaint', next: 'paid',
+        tasks: [{ type: 'deliver', role: 'giver', label: 'Carry the complaint of {factor} back to {giver}', item: { def: 'letter', name: 'complaint of {factor} of {town}' } }] },
+      PAID,
+    ],
+  },
+  {
+    id: 'guild_interloper', title: 'Selling without leave', text: '{Interloper}, a {interloperTrade}, has been selling in the town without the guild\'s leave or paying its dues. {Giver} will pay to have it put right, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER, interloper: { source: 'townFolk', trades: 'pedlar|peddler|hawker|tinker|chapman|huckster|trader', onMissing: 'abort', onInvalidated: 'overtaken' } }, start: 'face', days: 7,
+    reward: { base: 15, regard: 10, noPayOn: ['side'] }, posts: '^(guildhall|guild:(smiths|weavers|masons))$', asks: 'merchant|draper|grocer|chandler|smith|weaver',
+    beats: [
+      { id: 'face', kind: 'confrontation', title: 'The interloper',
+        tasks: [{ type: 'talk', role: 'interloper', label: 'Speak with {interloper} about the guild\'s dues', options: [
+          { id: 'dues', label: 'Persuade them to pay the guild\'s dues (Persuasion)', check: { skill: 'persuasion', dc: 45 }, regard: 5 },
+          { id: 'warn', label: 'Warn them off the town (Intimidation)', check: { skill: 'intimidation', dc: 40 }, regard: -20 },
+          { id: 'side', label: 'Take a share of their takings, and tell the guild they were not to be found (Deception)', check: { skill: 'deception', dc: 45 }, gain: 15, regard: 15 },
+        ] }],
+        branches: { dues: 'tell', warn: 'tell', side: 'lied', 'dues:fail': 'refused', 'warn:fail': 'refused', 'side:fail': 'refused' } },
+      { id: 'tell', kind: 'aftermath', title: 'Put right', next: null, tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} it is put right' }] },
+      { id: 'lied', kind: 'aftermath', title: 'Not to be found', next: null, tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {interloper} was not to be found' }] },
+      { id: 'refused', kind: 'aftermath', title: 'Refused', next: null, tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {interloper} will not hear of it' }] },
+    ],
+  },
+  {
+    id: 'guild_apprentice', title: 'The runaway apprentice', text: 'An apprentice of the guild has run off before the end of their articles, and is said to be in {town}, {km} km to the {dir}. {Giver} will pay to have them persuaded home, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' }, runaway: LATER }, start: 'go', days: 12,
+    reward: { base: 18, perKm: 1, regard: 12, noPayOn: ['free', 'home:fail'] }, posts: '^(guildhall|guild:.*)$', asks: 'master smith|master weaver|master mason|alchemist|guildmaster|warden of the guild',
+    beats: [
+      { id: 'go', kind: 'investigate', title: 'To {town}', next: 'find',
+        tasks: [{ type: 'explore', role: 'town', label: '{town} reached, and the runaway asked after', binds: { role: 'runaway', trades: 'apprentice|labourer|porter|servant|groom|journeyman|helper|sweeper' } }] },
+      { id: 'find', kind: 'confrontation', title: 'The runaway', needs: ['runaway'], fallback: 'none', branches: { home: 'word', free: 'none', 'home:fail': 'none' },
+        tasks: [{ type: 'talk', role: 'runaway', label: 'Find {runaway}, working now as a {runawayTrade}, and speak with them', options: [
+          { id: 'home', label: 'Persuade them to go home and finish their articles (Persuasion)', check: { skill: 'persuasion', dc: 45 } },
+          { id: 'free', label: 'Hear why they ran, and let them be', regard: 25 },
+        ] }] },
+      { id: 'word', kind: 'aftermath', title: 'Coming home', next: 'paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the apprentice is coming home' }] },
+      { id: 'none', kind: 'aftermath', title: 'Not coming back', next: null, tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the apprentice will not come back' }] },
+      PAID,
+    ],
+  },
+  {
+    id: 'guild_masterwork', title: 'The stolen masterwork', text: 'A masterwork was stolen from the hall, and the thieves are said to lie up in {ruin}, {km} km to the {dir}. {Giver} will pay for its return, within {days} days.',
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.3, turns: [{ flag: 'inside', needs: ['insider'] }],
+    preconditions: ['country.lair'], start: 'fetch', days: 21, reward: { base: 40, perKm: 2, regard: 15 },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', kinds: '^(tower|ruin|camp|cave|mine)$', onMissing: 'abort', onInvalidated: 'ignore' }, insider: { source: 'townFolk', trades: 'apprentice|journeyman|clerk|servant|labourer|porter|smith|weaver|mason', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } },
+    posts: '^(guildhall|guild:(smiths|weavers|masons|alchemists|mages|cartographers))$', asks: 'smith|weaver|mason|jeweller|goldsmith|alchemist',
+    beats: [
+      { id: 'fetch', kind: 'confrontation', title: 'Into {ruin}', next: 'paid', onComplete: { ifFlag: 'inside', escalate: true, next: 'inside' },
+        tasks: [{ type: 'retrieve', role: 'ruin', at: 'ruin', plant: { def: 'statue', name: 'stolen masterwork of the guild' }, deliverTo: 'giver', label: 'Bring the masterwork from {ruin} to {giver}' }] },
+      // Quest depth: a note among the thieves' things names the one who let them in.
+      { id: 'inside', kind: 'complication', title: 'One of their own', needs: ['insider'], fallback: 'paid', next: 'paid',
+        learnt: 'from a note left among the thieves\' things that it was {insider}, the {insiderTrade}, who let them into the hall',
+        tasks: [{ type: 'talk', role: 'insider', label: 'Have it out with {insider}', options: [
+          { id: 'confess', label: 'Make them confess it to the guild (Intimidation)', check: { skill: 'intimidation', dc: 45 }, regard: -10 },
+          { id: 'spare', label: 'Hear their reasons, and keep the name to yourself', regard: 30 },
+        ] }],
+        branches: { confess: 'paid', 'confess:fail': 'paid', spare: 'paid' } },
+      PAID,
+    ],
+  },
+  {
+    id: 'guild_survey', title: 'A survey of the country', text: 'The guild would have the country to the {dir} set down truly: {ruin}, {km} km off, and the way on to {town}. {Giver} will pay for both seen and described, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.lair', 'country.town'], start: 'go', days: 16, reward: { base: 20, perKm: 2, regard: 10 },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' }, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } },
+    posts: '^guild:(cartographers|adventurers)$', asks: 'cartographer|surveyor|map',
+    beats: [
+      { id: 'go', kind: 'investigate', title: 'The survey', next: 'report', tasks: [{ type: 'explore', role: 'ruin', label: '{ruin} seen' }, { type: 'explore', role: 'town', label: '{town} seen' }] },
+      { id: 'report', kind: 'aftermath', title: 'The report', tasks: [{ type: 'talk', role: 'giver', label: 'Describe what you saw to {giver}' }], next: null },
+    ],
+  },
+];

@@ -500,16 +500,34 @@ export class Justice {
     g.refresh();
   }
 
-  /** Days in the cells (or the stocks): fed on bread and water, rested on straw. False if the wanderer died there. */
-  jail(days: number): boolean {
+  /**
+   * Days in the cells (or the stocks): fed on bread and water, rested on straw. False if the wanderer
+   * died there. `meal` is what each of the two meals a day gives (kcal): the cells' bread, or the
+   * army's rations for days in the ranks (game/desertion.ts). (From review, 10 December 2026: enough
+   * to live on through a long sentence; it was 600, and a sentence of six weeks starved.)
+   */
+  jail(days: number, meal = 850): boolean {
     const g = this.s.game, n = this.s.needs();
     this.s.travel.stop();
+    // Held, the world about the wanderer (its people, events and fights) is not theirs to meet.
+    this.held = true;
+    try {
+      return this.passDays(days, meal, g, n);
+    } finally {
+      this.held = false;
+    }
+  }
+
+  /** Whether the wanderer is held (in the cells, the stockade or the ranks): the bubble about them waits (game/session.ts). */
+  held = false;
+
+  private passDays(days: number, meal: number, g: PlaySession['game'], n: ReturnType<PlaySession['needs']>): boolean {
     for (let d = 0; d < days; d++) {
       for (let hr = 0; hr < 24; hr++) {
         g.time += 3600;
         g.activity = hr < 9 ? 'sleep' : 'rest';
         // (Water enough to live on: a long sentence is not a death by thirst; from 10 December 2026.)
-        if (hr === 8 || hr === 18) n?.eat(600, 1.3);
+        if (hr === 8 || hr === 18) n?.eat(meal, 1.6);
         g.updateHud();
         if (this.s.state.dead) return false;
       }
