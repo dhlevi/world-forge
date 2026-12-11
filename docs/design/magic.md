@@ -4,6 +4,12 @@ True magic in a low-magic world: rare, hard to learn, costly to use, and built b
 than chosen from a list. Part of the design vision ([vision.md](vision.md)). Each part is marked
 **Decided** (the user's design) or **Proposed** (a suggestion to agree or change).
 
+**Order (decided 11 December 2026):** magic is built after crafting and before alchemy and
+religion. Its effects and the states it puts on actors (warded, slowed, unseen and the like) are
+shared with alchemy ([alchemy.md](alchemy.md)), whose ingredients may carry magical effects, and
+with religion ([religion.md](religion.md)), whose answered prayers use the same states but are not
+magic. Imbuing objects uses the crafting benches and recipes ([crafting.md](crafting.md)).
+
 ## Principles
 
 **Decided.**

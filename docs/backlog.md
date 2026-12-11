@@ -132,6 +132,18 @@ The core of living off the land, before more flavour: see [design/fieldcraft.md]
 | DG5 | The endless dungeon, made anew each visit, its levels laid as deep as the wanderer goes, harder and richer deeper. **Done** (9 December 2026): dungeons.md, D5. | L | DG1, DG2 |
 | F9 | The beginner's fights: a beginner lost to one giant rat, two kobolds or a ghoul. **Done** (9 December 2026): combat.md, The beginner's fights. | M | |
 
+### Phase 5: the major systems (decided 11 December 2026)
+
+In this order, each designed first, reviewed, then built and synced on its own.
+
+| ID | Item | Size | Depends on |
+|---|---|---|---|
+| X1 | Crafting: recipes as data, chains of work (wood, fibre and thread, stone; later hides, cloth, fletching, the forge, jewellery, pottery, cooking, building), tools and benches, materials kept, quality by the roll, logs hauled. Design decided: [crafting.md](design/crafting.md). | XL | |
+| X2 | Magic: as designed in [magic.md](design/magic.md): spells crafted from elements, effects and components, spell books, imbuing, schools, the cost and the miscast. | XL | X1 (components, imbuing) |
+| X3 | Alchemy: every ingredient with one to four effects and toxicity, eaten raw for a little, potions, oils and thrown things made with water, alcohol or oil, inebriation, poison types and immunity, salts and ores mined or bought. Vision: [alchemy.md](design/alchemy.md). | XL | X1, X2 (shared effects) |
+| X4 | Religion: a favoured deity, piety by prayer, offering and the tenets, divine intervention by the deity's domain. Vision: [religion.md](design/religion.md). | L | X2 (shared states) |
+| X5 | Weather and the world: storms, lightning, blizzards, fog, hail; floods in the lowlands; forest fires and ashland on the travel map; fire spreading from a torch or a fire, and smoke; mining, tunnelling, damming and draining. Vision: [weather-and-world.md](design/weather-and-world.md). | XL | W1 (changed ground) |
+
 ### Parked
 
 | ID | Item | Waits on |

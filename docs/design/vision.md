@@ -178,6 +178,20 @@ that change the world and rivals who may beat the player to them. The principles
 | Organisations (`lore/orders.ts`) | Guilds, orders, factions to join |
 | Local map and tiles (`local/`) | Play space for everything above |
 
+## The major systems ahead (decided 11 December 2026)
+
+Built in this order, each designed first, reviewed, then built and synced on its own (backlog
+Phase 5):
+
+1. **Crafting** ([crafting.md](crafting.md)): chains of work from raw things to goods, by skill,
+   tools, benches and time; the materials kept; quality by the roll.
+2. **Magic** ([magic.md](magic.md)): as designed there.
+3. **Alchemy** ([alchemy.md](alchemy.md)): the effects of every plant, ore, salt and animal part;
+   potions, oils and thrown things; toxicity, poisons and immunity.
+4. **Religion** ([religion.md](religion.md)): a favoured deity, piety, and the deity's help.
+5. **Weather and the world** ([weather-and-world.md](weather-and-world.md)): harder weather,
+   floods, forest fires, fire spreading and smoke, mining, tunnelling, damming and draining.
+
 ## Not the goal
 
 - A fixed main plot or chosen-one hero.
