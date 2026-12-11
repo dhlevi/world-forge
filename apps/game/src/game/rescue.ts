@@ -18,6 +18,7 @@
  */
 import { chanceOf } from '../actors/checks';
 import { callName, courage, folkFight, healthOf, isWatch } from '../world/folk-fight';
+import { NOTORIOUS } from './reputation';
 import { morale } from '../rules/combat';
 import { fightOf } from '../rules/beasts';
 import type { PopulationView, Resident } from '../world/population';
@@ -70,6 +71,9 @@ export class Rescue {
       .sort((a, b) => Math.max(Math.abs(a.x - at.x), Math.abs(a.y - at.y)) - Math.max(Math.abs(b.x - at.x), Math.abs(b.y - at.y)));
     const told: string[] = [];
     let helpers = 0, criers = 0;
+    // The wanderer's name here (game/reputation.ts): the folk are readier to help a known hero, and
+    // slower to help a known villain (from review, 10 December 2026).
+    const k = s.reputation.knownAll(), lean = (k.hero - 1.5 * k.villainy) / 400;
     for (const w of seen) {
       const nm = callName(w, s.people.opinions), who = /^the (man|woman|boy|girl)$/.test(nm) ? `A ${nm.slice(4)}` : cap(nm);
       if (isWatch(w)) {
@@ -83,7 +87,7 @@ export class Rescue {
         continue;
       }
       const nerve = courage(w) - (w.p.traits.includes('Wrathful') ? 0.1 : 0);
-      if (helpers < HELPERS && nerve <= (armed ? 0.35 : 0.45) && morale(healthOf(w, g.time)) >= courage(w)) {
+      if (helpers < HELPERS && nerve <= (armed ? 0.35 : 0.45) + lean && morale(healthOf(w, g.time)) >= courage(w)) {
         this.join(w, foe);
         helpers++;
         if (told.length < 3) told.push(`${who} rushes to your aid!`);
@@ -94,6 +98,7 @@ export class Rescue {
       if (criers === 1 && told.length < 3) told.push(`${who} runs, crying for the watch.`);
     }
     if (criers > 1) told.push(criers > 3 ? 'People scatter on every side, crying for the watch.' : 'Others scatter, crying for the watch.');
+    if (!helpers && criers && k.villainy >= NOTORIOUS && k.villainy > k.hero) told.push('No one is in a hurry to help one with your name.');
     for (const t of told) g.say(t);
     // At the cry, the watch come: those about, or more sent for.
     if (criers || helpers) {

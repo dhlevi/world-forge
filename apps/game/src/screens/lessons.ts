@@ -35,16 +35,18 @@ export class LessonsScreen extends Screen {
 
   constructor(readonly play: PlayScreen, readonly place: SitePlace, readonly site: SiteInfo) {
     super();
+    // An hour with a teacher at close quarters: a disguise is looked over (game/outfits.ts).
+    play.session.outfits.closeLookAt(`${place.id}#lessons`, 'Your teacher');
     this.courses = taughtAt(place.kind, place.role).map((id) => {
       const teacher = teacherLevel(site.tier, place.id, id);
       const def = SKILL.get(id)!;
-      return { skill: id, name: def.name, teacher, limit: lessonLimit(teacher), price: lessonPrice(teacher, !!def.trained) };
+      return { skill: id, name: def.name, teacher, limit: lessonLimit(teacher), price: this.fee(lessonPrice(teacher, !!def.trained)) };
     });
     for (const lc of languagesTaughtAt(place.kind, place.role, site.tier, site.cultureIndex, site.tongues)) {
       const tongue = CULTURES[lc.culture]?.name;
       if (!tongue) continue;
       const teacher = teacherLevel(site.tier, place.id, `lang:${lc.culture}:${lc.mode}`) + 8;
-      this.courses.push({ skill: `lang:${lc.culture}:${lc.mode}`, name: lc.mode === 'speak' ? `Speaking ${tongue}` : `Reading and writing ${tongue}`, teacher, limit: lessonLimit(teacher), price: lessonPrice(teacher, lc.mode === 'read'), lang: lc });
+      this.courses.push({ skill: `lang:${lc.culture}:${lc.mode}`, name: lc.mode === 'speak' ? `Speaking ${tongue}` : `Reading and writing ${tongue}`, teacher, limit: lessonLimit(teacher), price: this.fee(lessonPrice(teacher, lc.mode === 'read')), lang: lc });
     }
   }
 
@@ -85,6 +87,11 @@ export class LessonsScreen extends Screen {
 
   teacherWord(c: Course): string {
     return skillWord(c.teacher);
+  }
+
+  /** A lesson's fee by the wanderer's name here (game/reputation.ts): a known trader pays less, a known rogue more. */
+  private fee(base: number): number {
+    return Math.max(1, Math.round(base * this.play.session.reputation.buyFactor()));
   }
 
   /** Hours of lessons: each paid for, an hour passing, and something learnt. */

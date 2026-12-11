@@ -33,6 +33,16 @@ export interface InventoryData {
   items: Item[];
   /** Animals owned (a horse, a hound): led, not carried. */
   animals: string[];
+  /** Outfits: named sets of worn things, some of them disguises (game/outfits.ts; docs/design/reputation.md, R2). */
+  outfits?: Outfit[];
+}
+
+/** A named set of worn things (by uid), and, for a disguise, whom it makes the wanderer out to be. */
+export interface Outfit {
+  id: string;
+  name: string;
+  items: string[];
+  disguise?: { persona: string; claims?: string };
 }
 
 export type Load = 'light' | 'burdened' | 'heavy' | 'overloaded';
@@ -493,12 +503,12 @@ export class Inventory extends Component {
   }
 
   toJSON(): InventoryData {
-    return { copper: this.d.copper, ...(this.d.purse && Object.keys(this.d.purse).length ? { purse: { ...this.d.purse } } : {}), items: this.d.items.map((i) => ({ ...i, loc: i.loc ? { ...i.loc } : undefined })), animals: [...this.d.animals] };
+    return { copper: this.d.copper, ...(this.d.purse && Object.keys(this.d.purse).length ? { purse: { ...this.d.purse } } : {}), items: this.d.items.map((i) => ({ ...i, loc: i.loc ? { ...i.loc } : undefined })), animals: [...this.d.animals], ...(this.d.outfits?.length ? { outfits: this.d.outfits.map((o) => ({ ...o, items: [...o.items], ...(o.disguise ? { disguise: { ...o.disguise } } : {}) })) } : {}) };
   }
 
   /** From a save (older saves are brought up to date first: game/migrate.ts). */
   static fromJSON(d: InventoryData): Inventory {
-    return new Inventory({ copper: d.copper, ...(d.purse ? { purse: { ...d.purse } } : {}), items: d.items, animals: d.animals ?? [] });
+    return new Inventory({ copper: d.copper, ...(d.purse ? { purse: { ...d.purse } } : {}), items: d.items, animals: d.animals ?? [], ...(Array.isArray(d.outfits) ? { outfits: d.outfits.filter((o) => o && typeof o.id === 'string' && Array.isArray(o.items)) } : {}) });
   }
 }
 

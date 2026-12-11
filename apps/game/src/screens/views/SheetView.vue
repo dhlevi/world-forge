@@ -37,6 +37,7 @@ const mood = a.get(Mood);
 /** The towns' regard, and where the wanderer is wanted. */
 const places = screen.places();
 const fame = screen.fame();
+const personas = screen.personas();
 const ui = screen.state;
 /** The wanderer's tastes (game/attraction.ts), while the game includes attraction. */
 const tastes = computed(() => screen.tastes());
@@ -137,6 +138,11 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
       <template v-if="fame.length">
         <div class="cc-label">Your reputation</div>
         <div v-for="f in fame" :key="f.level + f.name" class="kv"><span>{{ f.name }} <span class="dim">({{ f.level.toLowerCase() }})</span></span><span><template v-for="(t, i) in f.types" :key="t.type"><span :title="`${t.name} ${t.value} of 100`">{{ i ? '; ' : '' }}{{ t.word }} {{ t.as }}</span></template></span></div>
+      </template>
+      <template v-for="d in personas" :key="d.name">
+        <div class="cc-label">As {{ d.name }}<span v-if="d.worn" class="dim"> (worn now)</span></div>
+        <div v-for="f in d.lines" :key="f.level + f.name" class="kv"><span>{{ f.name }} <span class="dim">({{ f.level.toLowerCase() }})</span></span><span><template v-for="(t, i) in f.types" :key="t.type"><span :title="`${t.name} ${t.value} of 100`">{{ i ? '; ' : '' }}{{ t.word }} {{ t.as }}</span></template></span></div>
+        <div v-if="!d.lines.length" class="dim">Not yet known anywhere.</div>
       </template>
       <div v-if="mood?.moodlets.length" class="cc-label">Mood</div>
       <div v-for="m in mood?.moodlets ?? []" :key="m.id" class="dim">{{ m.text }} ({{ m.value > 0 ? '+' : '' }}{{ m.value }})</div>

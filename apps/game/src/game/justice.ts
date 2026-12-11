@@ -439,6 +439,8 @@ export class Justice {
     this.s.state.yielded = false;
     const name = callName(by, this.s.people.opinions);
     g.say(`${cap(name)} takes you by the arm. You are under arrest.`);
+    // A disguise does not survive the watch's hands (game/outfits.ts).
+    this.s.outfits.givenAway(cap(name));
     if (!place) {
       g.say('There is no court here: you are let go with a warning.');
       return;

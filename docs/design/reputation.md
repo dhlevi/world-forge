@@ -1,7 +1,6 @@
 # Reputation, disguises and outfits
 
-*Design agreed 10 December 2026 (from play and review). Stage R1 built the same day; R2 and R3 to
-follow.* This takes up npcs.md, Reputation (standing with places, disguises) and replaces its
+*Design agreed 10 December 2026 (from play and review). Stages R1, R2 and R3 built the same day.* This takes up npcs.md, Reputation (standing with places, disguises) and replaces its
 proposals where they differ. Proposed numbers, to tune in play.
 
 ## Decisions taken
@@ -72,7 +71,15 @@ where a deed is done, who saw it, and the effects).
   - *Prices:* a known trader buys up to a twentieth cheaper and is given up to a tenth more for used
     things; a known criminal pays up to a tenth more (merchants watch their goods); a feared villain
     is given up to a twentieth off. Trade goods are only ever made dearer by a name (never cheaper,
-    nor sold dearer), so that a stall's price to buy stays above what it gives.
+    nor sold dearer), so that a stall's price to buy stays above what it gives. The same buying factor
+    holds for an inn's and a tavern's meals, drink and rooms, baths and the barber (game/hospitality.ts,
+    `localPrice`), and for lessons. A quest's pay is up to a tenth more for one known for that kind of
+    work where the giver lives. (The stakes at the gaming tables are the wanderer's own to choose.)
+  - *Help in a fight* (game/rescue.ts): the bold among onlookers are readier to help a known hero and
+    slower to help a known villain (their nerve's bar is moved by a quarter of the Hero known, less
+    three eighths of the Villainy); the watch come all the same. Unhelped, a villain is told so.
+  - *The city view's account* of a town says what the wanderer is known for there ("You are renowned
+    as a fighter and known as a friend to the folk here.").
   - *Work and doors:* the folk do not ask a known villain (40 or more) for help; a known warrior is
     asked first for bounties and contracts, a known trader for carrying goods, a known scholar for
     looking into ruins; a known hero is asked more often. Knocking: a hero is let in more readily, a
@@ -85,30 +92,77 @@ where a deed is done, who saw it, and the effects).
 - **Saved:** every reputation, by persona (the wanderer's own, and each disguise's), level and
   place, with when it was last changed.
 
-## Stage R2: outfits and disguises
+## Stage R2: outfits and disguises (built)
 
-- **Outfits:** a named set of worn things (and what is held, if wished), saved on the character.
-  Putting one on takes the time of each change; what is missing is said, and the rest put on.
-- **A disguise** is an outfit marked as one, with a name for the persona ("the grey friar"), a manner
-  (a trade it claims), and changes the outfit cannot make (hair, beard, a face kit). Its quality is
-  a Disguise check when it is put on: fitting clothes, a hood or mask, and a disguise kit help; a
-  body hard to hide (very tall or short, a kind of people rare here, a famous scar) and a reputation
-  far known hinder.
-- **Holding it:** a witness to a crime, the watch who look the wanderer over, and anyone who talks
-  with them at length test it (their notice, how well they know the wanderer: kin and friends see
-  through it soonest; light and distance help). Arrest or being knocked down always exposes it.
-- **Its name:** while it holds, deeds are the persona's, with its own reputation at each level and
-  its own wanted record. Exposed, its reputation joins the wanderer's where it is exposed (that
-  city, region and kingdom), and it is burnt there.
+`game/outfits.ts` (`session.outfits`), with the persona's record kept apart by the law
+(`world/law.ts`, `who` and `merge`); the inventory screen's Outfits section (to be laid out again in
+R3); `reputation-test.ts`.
 
-## Stage R3: the inventory screen
+- **Outfits:** a named set of worn things, kept with the wanderer's belongings
+  (`InventoryData.outfits`), made from what is worn ("Keep what I wear"). Changing into one takes
+  off what is worn and not in it (into the pack, where there is room; outer layers first), then puts
+  on what of it is carried (inner layers first), taking the time of each change. What is missing,
+  what cannot be put on and what there was no room to take off are said. Held things are not part of
+  an outfit (weapons stay as they are).
+- **A disguise** is an outfit kept as one, with the name of whom it makes the wanderer out to be
+  ("the grey friar") and, if wished, a trade it claims. It holds while all of it is worn; taking
+  anything of it off ends it. Kept from what is worn, it is worn at once.
+- **Its quality** is a Disguise check against routine when it is put on: fine 90, success 75,
+  near 55, fail 35, fumble 15 (masterly, good, fair, thin, poor). A hood, veil or scarf worn (+10)
+  and a disguise kit carried (+15, at apothecaries and tailors) help; a height hard to hide (195 cm
+  or more, 150 or less), a scar on the face, a stranger's looks where the folk are of another people
+  (each -10) and a name of the wanderer's own known 60 or more here (-10) hinder. The form says
+  what helps and hinders before it is kept.
+- **Holding it:**
+  - each witness of a crime done in it (up to six) sees through it with a chance of (70 - quality)
+    in a hundred (3 at the least, 60 at the most);
+  - each person who talks with the wanderer looks them over once a wearing: (60 - quality) in a
+    hundred (2 to 50), twice that for one who has met them, and 40 more for one of their own people;
+  - arrest, or being knocked senseless where people see it, always gives it away.
+- **Its name:** while it holds, deeds are the persona's, with its own reputation at each level, its
+  own regard and its own record with the law in each settlement (a wanted friar is not a wanted
+  wanderer, and the watch know the friar's face, not theirs). Seen through in a place, its
+  reputation there (the city, its region and kingdom, and the world) joins the wanderer's own, its
+  record of crimes and regard in that settlement become theirs, and it is burnt there (in that city,
+  or out in the country that region): in it there, the wanderer is taken for themselves.
+- **Shown:** the inventory screen names the disguise worn and how good it is; the character sheet
+  lists each persona's reputation ("As the grey friar").
+- **Saved:** outfits with the belongings; the disguise worn, its quality, and where each persona is
+  burnt with the reputation.
+- **From review (10 December 2026):**
+  - *Personal opinions* are kept per persona too (world/opinions.ts, `who`): what someone thinks of
+    the grey friar, and whether they have met him, is apart from what they think of the wanderer.
+    What people have told the wanderer of themselves is the wanderer's to know, whatever they wore.
+    Seen through, what those about thought of the disguise joins what they think of the wanderer.
+  - *Debts* are always the wanderer's own: on their own record and name, whatever they wore when
+    they ran them up.
+  - *Close looks* are also had by whoever serves the wanderer face to face at a place opened from
+    the city view: a shopkeeper or stall-holder, an innkeeper, a tapster, the keeper of a den, and a
+    teacher (once a wearing at each place).
+- **Not yet:** the watch do not stop and question a notorious or disguised wanderer.
 
-- **Tabs:** On you (the body diagram and what is held and hung), Bags, Nearby, Outfits.
-- **The body diagram:** a figure with slots (head, face, neck, body, arms, hands, belt, legs, feet,
-  back, each hand); dragging onto a slot wears or holds; layers shown by slot.
-- **Filters and sorting:** by kind (weapons, armour, clothes, food and drink, tools, goods), and by
-  name, weight or worth.
-- **Details:** comparison with what is worn in the same place, warmth and protection, fit,
-  condition, soil, worth, and whose it is (theirs, stolen).
-- **Quicker actions:** take all from a container, stow or drop many at once, split a stack by a
-  chosen amount, and a menu on right-click.
+## Stage R3: the inventory screen (built)
+
+`screens/inventory.ts` and `screens/views/InventoryView.vue`, checked in the browser.
+
+- **Tabs** (1 to 4): On you, Bags, Nearby, Outfits. The chosen thing is always shown beside them.
+- **On you:** a body diagram over a figure: head, face, body, belt, legs and feet down the middle;
+  the right hand, arms and hands on one side; the left hand (or both hands), the back and what
+  hangs from the belt on the other; jewellery beneath. Each part lists what is worn there, outermost
+  first. Dropping on a part wears, on a hand holds, on the back carries, on the belt hangs.
+- **Bags:** each bag and pack with its room, weight and straps, and an "Empty it out" button.
+- **Nearby:** the ground and furniture about, each with "Take all" (marked when any of it is a
+  household's, since taking it is theft).
+- **Filters and sorting** (Bags and Nearby): All, Weapons, Clothes and armour, Food and drink, Tools
+  and gear, Goods and books; sorted as packed, or by name, weight or worth.
+- **Details:** what it is, its weight, room, size, condition, soil, fit, uses and worth; whose it is
+  (theirs, stolen); what it gives worn (the parts and layer, warmth, armour, rain, wind, sun, warm
+  when wet), in the hand (skill, cut, thrust, bash, reach, seconds, parry, block) or shooting (range,
+  seconds); and how it compares with what it would replace (worn things in the same layer on the
+  same parts; a weapon against the one in hand).
+- **Quicker actions:**
+  - Ctrl or Shift and a click chooses several things (all carried, or all lying about); then take
+    them, drop them, or put them in a bag, together. Escape chooses none.
+  - Take out any number from a stack.
+  - A right-click opens a menu of what can be done with a thing.
+  - A thing put down beside (not underfoot) says on which side, rather than a second "Drop".

@@ -80,7 +80,7 @@ export function residentLines(r: Resident, pop: Population, t: number): string[]
   // What shows of their hurts at a glance (a lost arm, a limp).
   const hurt = r.actor.get(Health)?.shows(2) ?? [];
   if (hurt.length) out.push(`${hurt.join('; ')}.`);
-  if (pop.opinions.knows(r.p.id)) out.push(`You have met; ${r.p.female ? 'she' : 'he'} is ${opinionWords(pop.opinions.of(r.p.id, t))}.`);
+  if (pop.opinions.knows(r.p.id, 'self')) out.push(`You have met; ${r.p.female ? 'she' : 'he'} is ${opinionWords(pop.opinions.of(r.p.id, t))}.`);
   return out;
 }
 
@@ -90,7 +90,7 @@ export function residentLines(r: Resident, pop: Population, t: number): string[]
  * and opinions are their own to tell, by how they regard the wanderer: game/conversation.ts).
  */
 export function residentCard(r: Resident, pop: Population, t: number, drawn: { looks: string[]; toward: string[] } = { looks: [], toward: [] }): PersonCard {
-  const p = r.p, met = pop.opinions.knows(p.id), body = r.actor.get(Body), told = (w: Told) => pop.opinions.has(p.id, w);
+  const p = r.p, met = pop.opinions.knows(p.id, 'self'), body = r.actor.get(Body), told = (w: Told) => pop.opinions.has(p.id, w);
   const trade = told('trade') ? tradeWords(r) : '';
   const lines = [...(trade ? [`${cap(trade)}.`] : []), `One of ${p.people}${p.age >= 12 ? `, about ${Math.max(12, Math.round(p.age / 5) * 5)} years old` : ''}.`];
   const doing = doingWords(r);

@@ -812,7 +812,9 @@ export class Quests implements QuestEngine {
     // at all when it ended the way the template does not pay for (a peace refused, a debt not paid).
     const lastWay = q.parts.map((p) => p.outcome).filter(Boolean).pop();
     const cut = lastWay && t?.reward.noPayOn?.includes(lastWay) ? 0 : q.payFactor ?? 1;
-    const pay = Math.round(q.reward.copper * factor * cut * (1 + Math.min(cap_, met.length * MARK_STEP)));
+    // A name for this kind of work, where the giver lives, is paid a little more (up to a tenth: game/reputation.ts).
+    const known = this.s.reputation.known(questFame(q)[0][0], this.s.reputation.scopeOf(q.giver.siteId));
+    const pay = Math.round(q.reward.copper * factor * cut * (1 + Math.min(cap_, met.length * MARK_STEP)) * (1 + 0.1 * known / 100));
     if (pay > 0) this.inv?.earn(pay);
     if (q.giver.kind === 'person' && q.reward.regard * cut) this.s.people.opinions.add(q.giver.id, q.giver.name, 'did what I asked', q.reward.regard * factor * cut, now, 30);
     if (q.giver.kind === 'place' && q.giver.siteId) this.s.law.deed({ id: q.giver.siteId, name: q.giver.siteName ?? '' }, `work done for ${q.giver.name}`, Math.round(q.reward.regard / 2), now);

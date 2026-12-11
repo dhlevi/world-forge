@@ -79,6 +79,7 @@ import { Sites } from './sites';
 import { Locks } from './locks';
 import { Households } from './households';
 import { Renown } from './reputation';
+import { Outfits } from './outfits';
 import { Labyrinths } from './labyrinth';
 import { Arenas } from './arena';
 import { Endless } from './endless';
@@ -300,6 +301,8 @@ export class PlaySession {
   readonly households = new Households(this);
   /** The wanderer's reputation, by place and type: what it does, and the deeds that make it (game/reputation.ts). */
   readonly reputation = new Renown(this);
+  /** Outfits, and the disguise worn (game/outfits.ts). */
+  readonly outfits = new Outfits(this);
   /** The labyrinths of the great cities: their keepers, gates and books (game/labyrinth.ts, D3). */
   readonly labyrinths = new Labyrinths(this);
   /** The arenas of the great cities: their gladiators, games, bets and bouts (game/arena.ts, D4). */
@@ -605,6 +608,9 @@ export class PlaySession {
     this.strife.onBeast = (r, g) => this.rescue.beastFight(r, g);
     this.strife.onDied = (r) => this.justice.personDied(r, game.isVisible(r.x, r.y) ? `${cap(callName(r, this.people.opinions))} dies.` : null);
     this.strife.onRob = (r) => this.justice.robbed(r);
+    // The law keeps a disguise's crimes apart, until it is seen through (game/outfits.ts).
+    this.law.who = () => this.reputation.persona;
+    this.people.opinions.who = () => this.reputation.persona;
     this.law.onCrime = (kind, witnesses) => {
       this.quests.onCrime();
       this.reputation.crime(kind, witnesses);
@@ -1154,6 +1160,7 @@ export class PlaySession {
     // Those about come to the aid of a wanderer set on unprovoked (game/rescue.ts).
     this.rescue.run();
     if (this.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || this.state.bound, yielded: this.state.yielded, struckAt: this.justice.struckAt })) this.redraw();
+    this.outfits.run();
     this.justice.recognise();
     this.reputation.watchLooks();
     this.justice.watchArrives();
@@ -1284,6 +1291,8 @@ export class PlaySession {
       }
       if (h.senseless() && !this.body.collapsing) {
         this.body.collapsing = true;
+        // Knocked senseless where people are: a disguise is given away (game/outfits.ts).
+        if (this.state.mode === 'local' && this.reputation.seen()) this.outfits.givenAway('One of those who come to look at you as you lie there');
         setTimeout(() => this.body.faint(), 0);
       }
     }

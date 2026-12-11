@@ -110,6 +110,12 @@ console.log('\nthe people about come to help');
   ok(ada.plight === 'fleeing' && kit.plight === 'fleeing', 'the timid run, crying for the watch, and a child runs off');
   s.rescue.run();
   ok((s.hud.log.map((l) => l.text).join(' / ').match(/rushes to your aid/g) ?? []).length === 1, 'an attacker is answered once');
+  // A known villain (game/reputation.ts): the bold are slower to help; the watch still keep the peace.
+  const sv = await play([person('Rob', 1, 0, { template: 'bandit', trade: 'brigand' }), person('Smith', 3, 0, { trade: 'blacksmith', traits: ['Brave'] }), person('Wat', 0, 3, { trade: 'guard', template: 'guard' })]);
+  for (let i = 0; i < 12; i++) sv.reputation.store.deed('self', 'villainy', 100, 4, sv.reputation.here(), sv.now());
+  sv.strife.start(byId(sv, 'Rob'), 'rob', 'player', sv.now());
+  sv.rescue.run();
+  ok(!byId(sv, 'Smith').fight && byId(sv, 'Wat').fight?.foe === 'Rob', `a known villain (${Math.round(sv.reputation.known('villainy'))}) gets no help from the bold smith, though the watch come`);
   // One the wanderer set on first gets no help against them.
   const s2 = await play([person('Cob', 1, 0), person('Smith', 3, 0, { trade: 'blacksmith', traits: ['Brave'] })]);
   const cob = byId(s2, 'Cob');

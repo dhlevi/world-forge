@@ -47,6 +47,8 @@ interface Entry {
 export interface ReputationData {
   /** By persona, then by "<level>:<id>" ("global:world" for the world). */
   who: Record<string, Record<string, Entry>>;
+  /** The disguise worn, and where each persona has been seen through (game/outfits.ts). */
+  disguise?: { wearing?: { outfit: string; quality: number }; burnt?: Record<string, string[]> };
 }
 
 /** The words for a reputation's size. */

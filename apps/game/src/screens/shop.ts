@@ -113,6 +113,9 @@ export class ShopScreen extends Screen {
     this.dearTrade = dear * Math.max(1, play.session.reputation.buyFactor());
     this.dealText = `${DEAL_WORDS[this.deal]}${dear > 1 ? ` Prices here are ${dear >= 1.5 ? 'steep for a stranger' : 'high'}${play.session.politics.atWar(play.session.politics.place(play.session.politics.nodeOf(play.session.game.hud.town?.id))?.realmId) ? ', with the war' : ''}.` : ''}`;
     this.wares = this.stock();
+    // Face to face over the counter: a disguise is looked over (game/outfits.ts).
+    if (keeper) play.session.outfits.closeLook(keeper);
+    else play.session.outfits.closeLookAt(place.id, 'The one who keeps the stall');
   }
 
   /** The view follows the wanderer: it is drawn again after each change to them. */

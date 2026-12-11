@@ -74,6 +74,9 @@ export class CityScreen extends Screen {
     const rec = this.play.session.law.places(this.play.now()).find((p) => p.id === s.id);
     if (rec?.wanted) lines.push(`You are wanted here for ${rec.wanted}. The watch may know your face.`);
     else if (rec) lines.push(`Here you are ${rec.words}.`);
+    // What the wanderer is known for here (game/reputation.ts).
+    const rep = this.play.session.reputation, known = rep.knownWords(rep.scopeOf(s.id.replace(/~halls$/, '')));
+    if (known) lines.push(known);
     return lines;
   }
 

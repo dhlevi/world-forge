@@ -52,9 +52,20 @@ export class Opinions {
   /** Causes left out of the opinion for now, kept all the same (attraction, where the game is set to leave it out: game/attraction.ts). */
   muted: (why: string) => boolean = () => false;
 
-  /** Whether the wanderer has met them. */
-  knows(id: string): boolean {
-    const o = this.d.get(id);
+  /**
+   * Whom the wanderer is taken for (docs/design/reputation.md, R2): 'self', or a disguise's persona.
+   * What people think of a disguise, and whether they have met it, is kept apart from what they
+   * think of the wanderer (under "<id>~<persona>") until it is seen through (`merge`). What they have
+   * told the wanderer of themselves is the wanderer's to know, whatever they wore.
+   */
+  who: () => string = () => 'self';
+  private key(id: string, who = this.who()): string {
+    return who === 'self' ? id : `${id}~${who}`;
+  }
+
+  /** Whether the wanderer (as they are taken for now, or as `who`) has met them. */
+  knows(id: string, who?: string): boolean {
+    const o = this.d.get(this.key(id, who));
     return !!o && !o.unmet;
   }
 
@@ -64,8 +75,8 @@ export class Opinions {
 
   /** Marks a first meeting (nothing more if they have met). */
   meet(id: string, name: string, t: number): void {
-    const o = this.d.get(id);
-    if (!o) this.d.set(id, { name, met: t, causes: [] });
+    const k = this.key(id), o = this.d.get(k);
+    if (!o) this.d.set(k, { name, met: t, causes: [] });
     else if (o.unmet) {
       o.unmet = undefined;
       o.met = t;
@@ -80,6 +91,8 @@ export class Opinions {
   /** They tell the wanderer things of themselves (meeting them if not met). Returns what was new. */
   learn(id: string, name: string, what: Told[], t: number): Told[] {
     this.meet(id, name, t);
+    // (Kept with the wanderer's own record of them, met or not.)
+    if (!this.d.has(id)) this.d.set(id, { name, met: t, unmet: true, causes: [] });
     const o = this.d.get(id)!;
     const fresh = what.filter((w) => !o.told?.includes(w));
     if (fresh.length) o.told = [...(o.told ?? []), ...fresh];
@@ -88,14 +101,15 @@ export class Opinions {
 
   /** Adds a cause (meeting them if not met; `meet` false: they think of the wanderer without having met). */
   add(id: string, name: string, why: string, value: number, t: number, half = 7, meet = true): void {
+    const k = this.key(id);
     if (meet) this.meet(id, name, t);
-    else if (!this.d.has(id)) this.d.set(id, { name, met: t, unmet: true, causes: [] });
-    this.d.get(id)!.causes.push({ why, value, t, half });
+    else if (!this.d.has(k)) this.d.set(k, { name, met: t, unmet: true, causes: [] });
+    this.d.get(k)!.causes.push({ why, value, t, half });
   }
 
   /** The opinion now: the causes, each faded by its age (−100 to +100; 0 for strangers). */
   of(id: string, t: number): number {
-    const o = this.d.get(id);
+    const o = this.d.get(this.key(id));
     if (!o) return 0;
     let v = 0;
     for (const c of o.causes) if (!this.muted(c.why)) v += c.value * Math.pow(0.5, Math.max(0, t - c.t) / (c.half * 86400));
@@ -104,15 +118,33 @@ export class Opinions {
 
   /** The causes still felt, strongest first, with their weight now. */
   causes(id: string, t: number): { why: string; value: number }[] {
-    const o = this.d.get(id);
+    const o = this.d.get(this.key(id));
     if (!o) return [];
     return o.causes.filter((c) => !this.muted(c.why)).map((c) => ({ why: c.why, value: c.value * Math.pow(0.5, Math.max(0, t - c.t) / (c.half * 86400)) }))
       .filter((c) => Math.abs(c.value) >= FADED).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   }
 
+  /** A disguise seen through by these people: what they thought of it, and their meeting with it, become the wanderer's own. */
+  merge(ids: Iterable<string>, persona: string): void {
+    for (const id of ids) {
+      const k = this.key(id, persona), o = this.d.get(k);
+      if (!o) continue;
+      const own = this.d.get(id);
+      if (!own) this.d.set(id, { name: o.name, met: o.met, ...(o.unmet ? { unmet: true } : {}), causes: [...o.causes] });
+      else {
+        own.causes.push(...o.causes);
+        if (own.unmet && !o.unmet) {
+          own.unmet = undefined;
+          own.met = o.met;
+        }
+      }
+      this.d.delete(k);
+    }
+  }
+
   /** Times a cause was given within a while (seconds), e.g. how often they were jostled lately. */
   recent(id: string, why: string, t: number, within: number): number {
-    return this.d.get(id)?.causes.filter((c) => c.why === why && t - c.t <= within).length ?? 0;
+    return this.d.get(this.key(id))?.causes.filter((c) => c.why === why && t - c.t <= within).length ?? 0;
   }
 
   /** Lets faded causes go (the meeting is remembered). */

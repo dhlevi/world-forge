@@ -173,6 +173,8 @@ export class Talking {
       g.say(`${r.p.given} is asleep. You let them be.`);
       return;
     }
+    // A close look at a disguise (game/outfits.ts): it may be seen through, before anything is said.
+    this.s.outfits.closeLook(r);
     const met = ops.knows(r.p.id);
     const place = this.s.justice.settlement();
     // What they think of the wanderer: their own dealings, and what the place says of them (game/reputation.ts).
@@ -225,7 +227,7 @@ export class Talking {
   inspect(x: number, y: number): PersonCard | null {
     const g = this.s.game;
     const r = this.s.state.mode === 'local' && g.isVisible(x, y) ? this.s.people.at(x, y, g.z) : null;
-    return r ? residentCard(r, this.s.people, g.time, this.s.attraction.cardLines(r, this.s.people.opinions.knows(r.p.id))) : null;
+    return r ? residentCard(r, this.s.people, g.time, this.s.attraction.cardLines(r, this.s.people.opinions.knows(r.p.id, 'self'))) : null;
   }
 
   /** The tile of the person nearest the wanderer in sight, if anyone is. */

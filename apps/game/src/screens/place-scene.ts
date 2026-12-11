@@ -62,12 +62,18 @@ function metresLL(alon: number, alat: number, blon: number, blat: number): numbe
   return Math.hypot((alon - blon) * 111320 * cos, (alat - blat) * 110540);
 }
 
+/** Who serves the wanderer face to face at a place, by its kind. */
+const KEEPERS: Partial<Record<string, string>> = { inn: 'The innkeeper', tavern: 'The tapster', den: 'The keeper of the house', shop: 'The shopkeeper' };
+
 export class PlaceScene {
   /** The scene's lines: the place, and what came of the last deed. */
   lines: string[];
 
   constructor(private readonly h: SceneHost, readonly place: SitePlace) {
     this.lines = this.describe(place);
+    // Served face to face (an inn, a tavern, a den): a disguise is looked over (game/outfits.ts).
+    const keeper = KEEPERS[place.kind];
+    if (keeper && this.play.session.outfits.closeLookAt(place.id, keeper)) this.lines.push(`${keeper} looks at you hard, and knows you for who you are.`);
   }
 
   private get play(): PlayScreen {

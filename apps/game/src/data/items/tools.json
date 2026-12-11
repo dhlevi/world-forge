@@ -142,6 +142,17 @@
       "about": "A roll of picks and a tension bar, for opening locks without their keys (Lockpicking). A fumble can snap one."
     },
     {
+      "id": "disguise_kit",
+      "name": "disguise kit",
+      "kind": "tool",
+      "weight": 0.6,
+      "bulk": 0.8,
+      "size": "small",
+      "value": 45,
+      "sold": ["apothecary", "tailor"],
+      "about": "Greasepaint, false hair, spirit gum and a little mirror, for changing a face (Disguise). Carried, it makes a disguise put on the better."
+    },
+    {
       "id": "crowbar",
       "name": "crowbar",
       "kind": "tool",

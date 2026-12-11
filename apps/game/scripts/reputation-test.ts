@@ -12,6 +12,7 @@ import { G } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { readSave } from '../src/game/save';
+import { Inventory } from '../src/actors/items/inventory';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { questFame } from '../src/game/quests';
 import { Reputation, SELF, grow, repWord } from '../src/world/reputation';
@@ -138,6 +139,106 @@ console.log('\nin play');
   const saved = JSON.parse(JSON.stringify(rep.export()));
   rep.import(saved);
   ok(rep.notorious(), 'saved and read back with the game');
+}
+
+console.log('\noutfits and disguises');
+{
+  const s = await play([person('Cob', 'cooper', 1, 0), person('Ann', 'merchant', 3, 1, { tie: 'friend' }), person('Gar', 'guard', 30, 0)]);
+  const of = s.outfits, inv = s.player!.need(Inventory);
+  const dice = s.game.dice as unknown as { random: () => number };
+  const roll = dice.random.bind(dice);
+  ok(inv.worn().length > 0, `the wanderer wears ${inv.worn().length} things`);
+  const plain = of.save('Everyday');
+  ok(typeof plain !== 'string' && plain.items.length === inv.worn().length && !plain.disguise, 'what is worn is kept as an outfit');
+  const off = inv.worn().find((i) => !inv.whyRemove(i) && inv.bestPlace(i))!;
+  inv.put(off, inv.bestPlace(off)!);
+  ok(off.loc?.at !== 'worn', `the ${off.def} taken off`);
+  of.wear((plain as { id: string }).id);
+  ok(inv.get(off.uid)?.loc?.at === 'worn', 'changing into the outfit puts it back on');
+  // A disguise kept from what is worn: worn now, with a persona of its own.
+  const d = of.save('Friar', { persona: 'the grey friar', claims: 'a mendicant brother' });
+  ok(typeof d !== 'string' && !!of.wearing && of.quality() > 0 && s.reputation.persona === `d:${(d as { id: string }).id}`, `a disguise kept is worn (${of.quality()}): the wanderer is taken for the grey friar`);
+  const p = s.reputation.persona;
+  of.wearing!.quality = 100;
+  s.reputation.deed('hero', 20, 2);
+  ok(s.reputation.store.at(p, 'hero', 'city', 'c1', s.game.time) > 0 && s.reputation.store.at('self', 'hero', 'city', 'c1', s.game.time) === 0, 'a deed in it is the persona\'s, not the wanderer\'s');
+  // A crime in it, not seen through: on the persona's record, not the wanderer's.
+  dice.random = () => 0.99;
+  s.justice.crime('assault', byId(s, 'Cob'));
+  ok(s.law.wanted('c1') && s.reputation.persona === p, 'an assault in the disguise: the persona is wanted');
+  const cloak = inv.worn().find((i) => !inv.whyRemove(i) && inv.bestPlace(i))!;
+  inv.put(cloak, inv.bestPlace(cloak)!);
+  s.advance(1);
+  ok(!of.wearing && s.reputation.persona === 'self' && !s.law.wanted('c1'), 'out of the disguise, the wanderer is not wanted');
+  dice.random = roll;
+  of.wear((d as { id: string }).id);
+  ok(!!of.wearing, 'put on again');
+  // Seen through: the persona's name and record join the wanderer's here, and it is burnt here.
+  of.wearing!.quality = 20;
+  dice.random = () => 0;
+  s.justice.crime('assault', byId(s, 'Cob'));
+  dice.random = roll;
+  ok(/sees through your disguise/.test(log(s)), 'a poor disguise is seen through by a witness');
+  ok(s.reputation.persona === 'self' && s.law.wantedIn().some((w) => w.id === 'c1'), 'it is burnt here, and the wanderer is wanted for its crimes');
+  ok(s.reputation.store.at('self', 'hero', 'city', 'c1', s.game.time) > 0 && s.reputation.store.at('self', 'villainy', 'city', 'c1', s.game.time) > 0, 'and its name here joins the wanderer\'s');
+  const saved = JSON.parse(JSON.stringify(s.reputation.export()));
+  s.reputation.import(saved);
+  ok(!!of.wearing && s.reputation.persona === 'self', 'the disguise worn, and where it is burnt, are saved');
+  ok(s.reputation.personas().some((x) => x.name === 'the grey friar' && x.worn), 'the character sheet lists the persona');
+}
+{
+  const s = await play([person('Ann', 'merchant', 1, 0, { tie: 'friend' })]);
+  const of = s.outfits;
+  const d = of.save('Pedlar', { persona: 'a pedlar from the coast' }) as { id: string };
+  ok(typeof d !== 'string', 'a second disguise');
+  of.wearing!.quality = 50;
+  const dice = s.game.dice as unknown as { random: () => number };
+  dice.random = () => 0.3;
+  s.talking.to(1, 0);
+  ok(/sees through your disguise/.test(log(s)), 'one of the wanderer\'s own people knows them at close quarters');
+}
+{
+  const s = await play([person('Gar', 'guard', 1, 0)]);
+  const of = s.outfits;
+  of.save('Hood', { persona: 'a stranger' });
+  of.wearing!.quality = 95;
+  s.justice.arrest(byId(s, 'Gar'));
+  ok(/sees through your disguise/.test(log(s)) && s.reputation.persona === 'self', 'arrested, the disguise is given away');
+}
+
+console.log('\nfrom review: opinions, debts, the city view, prices, close looks');
+{
+  const s = await play([person('Cob', 'cooper', 1, 0), person('Ann', 'merchant', 3, 1)]);
+  const of = s.outfits, ops = s.people.opinions, rep = s.reputation;
+  ok(!!rep.knownWords() === false, 'known for nothing yet: the city view says nothing of it');
+  rep.deed('warrior', 30, 3);
+  ok(/You are .* as a fighter here\./.test(rep.knownWords() ?? ''), `the city view: "${rep.knownWords()}"`);
+  const { localPrice } = await import('../src/game/hospitality');
+  const before = localPrice(s, 100, 'service');
+  rep.deed('criminal', 60, 4);
+  ok(localPrice(s, 100, 'service') > before, `an inn charges a known rogue more (${before} to ${localPrice(s, 100, 'service')})`);
+  ops.add('Cob', 'Cob Holt', 'shared a drink', 20, s.game.time, 30);
+  const d = of.save('Friar', { persona: 'the grey friar' }) as { id: string };
+  of.wearing!.quality = 100;
+  ok(ops.of('Cob', s.game.time) === 0 && !ops.knows('Cob') && ops.knows('Cob', 'self'), 'in disguise, Cob has not met the friar, though he knows the wanderer');
+  ops.add('Cob', 'Cob Holt', 'the friar was rude', -30, s.game.time, 30);
+  ok(ops.of('Cob', s.game.time) < 0, 'what he thinks of the friar is the friar\'s');
+  // A debt run up in the disguise is the wanderer's own.
+  s.law.crime({ id: 'c1', name: 'Onson' }, 'debt', 'the dice house', 1, s.game.time, 40);
+  ok(!s.law.wanted('c1'), 'a debt run up in a disguise is not the disguise\'s');
+  const inv = s.player!.need(Inventory);
+  const piece = inv.worn().find((i) => !inv.whyRemove(i) && inv.bestPlace(i))!;
+  inv.put(piece, inv.bestPlace(piece)!);
+  s.advance(1);
+  ok(s.law.wanted('c1') && ops.of('Cob', s.game.time) > 0, 'out of it, the wanderer owes it; and Cob still thinks well of the wanderer');
+  of.wear(d.id);
+  of.wearing!.quality = 10;
+  const dice = s.game.dice as unknown as { random: () => number };
+  const roll = dice.random.bind(dice);
+  dice.random = () => 0;
+  ok(of.closeLookAt('p7', 'The innkeeper') && /The innkeeper sees through your disguise/.test(log(s)), 'an innkeeper, face to face, may see through a disguise');
+  dice.random = roll;
+  ok(ops.of('Cob', s.game.time) < 20 && ops.knows('Cob', 'self'), `seen through, what Cob thought of the friar is what he thinks of the wanderer (${ops.of('Cob', s.game.time).toFixed(1)})`);
 }
 
 if (failures) {

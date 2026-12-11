@@ -10,6 +10,7 @@ import { callName, isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
 import { REP_TYPES, REP_WORDS, Reputation, SELF, repWord, type RepScope, type RepType, type ReputationData } from '../world/reputation';
 import type { PlaySession } from './session';
+import { Outfits } from './outfits';
 import { cap } from '../util';
 
 /** Out in the country, a deed counts in the region of the nearest settlement within this far (m). */
@@ -24,8 +25,10 @@ export const NOTORIOUS = 40;
 
 export class Renown {
   readonly store = new Reputation();
-  /** Whom the wanderer is taken for now: their own name, or a disguise's (stage R2). */
-  persona = SELF;
+  /** Whom the wanderer is taken for now: their own name, or a disguise's (game/outfits.ts). */
+  get persona(): string {
+    return this.s.outfits.persona();
+  }
   /** When the watch last warned a known rogue off, by settlement (game seconds). */
   private warned = new Map<string, number>();
 
@@ -65,13 +68,16 @@ export class Renown {
    * A deed of a type and size, seen by so many (by default, whoever sees the wanderer now), where
    * the wanderer is (or at a settlement named). A new word for the reputation in its city is told.
    */
-  deed(type: RepType, size: number, witnesses = this.seen(), scope: RepScope = this.here()): void {
-    const t = this.g.time, p = this.persona;
+  deed(type: RepType, size: number, witnesses = this.seen(), scope: RepScope = this.here(), as?: string): void {
+    // A crime seen in a disguise may give it away first (game/outfits.ts): then it is the wanderer's own.
+    if (!as && (type === 'criminal' || type === 'villainy') && this.persona !== SELF) this.s.outfits.witnessed(witnesses);
+    const t = this.g.time, p = as ?? this.persona;
     const before = scope.city ? repWord(this.store.at(p, type, 'city', scope.city.id, t)) : null;
     if (!this.store.deed(p, type, size, witnesses, scope, t)) return;
     if (!scope.city) return;
     const after = repWord(this.store.at(p, type, 'city', scope.city.id, t));
-    if (after && after !== before) this.g.say(`Word of you goes about ${scope.city.name}: you are ${after} there ${REP_WORDS[type].as}.`);
+    const who = p === SELF ? 'you' : this.s.outfits.personaName(p) ?? 'you';
+    if (after && after !== before) this.g.say(`Word of ${who} goes about ${scope.city.name}: ${who === 'you' ? 'you are' : `${who} is`} ${after} there ${REP_WORDS[type].as}.`);
   }
 
   /** A crime on the record (world/law.ts, `onCrime`): Criminal or Villainy, by its kind. */
@@ -81,7 +87,8 @@ export class Renown {
       assault: ['villainy', 3], murder: ['villainy', 10], livestock: ['villainy', 2],
     };
     const d = v[kind];
-    if (d) this.deed(d[0], d[1], witnesses);
+    // (A debt is the wanderer's own name's, whatever they wore.)
+    if (d) this.deed(d[0], d[1], witnesses, this.here(), kind === 'debt' ? SELF : undefined);
   }
 
   /** How well known the wanderer (as they are taken now) is for a type here. */
@@ -164,21 +171,42 @@ export class Renown {
   }
 
   /** The reputation in words for the character sheet: by level and place, each type known. */
-  lines(): { level: string; name: string; types: { type: RepType; name: string; as: string; word: string; value: number }[] }[] {
+  lines(persona = SELF): { level: string; name: string; types: { type: RepType; name: string; as: string; word: string; value: number }[] }[] {
     const LEVEL: Record<string, string> = { global: 'The world', realm: 'Kingdom', region: 'Region', city: 'City' };
-    return this.store.list(this.persona, this.g.time).map((e) => ({
+    return this.store.list(persona, this.g.time).map((e) => ({
       level: LEVEL[e.level], name: e.level === 'global' ? 'Everywhere' : e.name,
       types: REP_TYPES.filter((ty) => repWord(e.v[ty] ?? 0)).map((ty) => ({ type: ty, name: REP_WORDS[ty].name, as: REP_WORDS[ty].as, word: repWord(e.v[ty] ?? 0)!, value: Math.round(e.v[ty] ?? 0) })),
     })).filter((e) => e.types.length);
   }
 
+  /** What the wanderer (as they are taken for now) is known for in a place, in a sentence, or null if nothing (the city view's account). */
+  knownWords(scope: RepScope = this.here()): string | null {
+    const k = this.knownAll(scope);
+    const parts = REP_TYPES.filter((ty) => repWord(k[ty])).sort((a, b) => k[b] - k[a]).map((ty) => `${repWord(k[ty])} ${REP_WORDS[ty].as}`);
+    if (!parts.length) return null;
+    const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+    const who = this.persona === SELF ? 'You are' : `${cap(this.s.outfits.personaName(this.persona) ?? 'You')} is`;
+    return `${who} ${list} here.`;
+  }
+
+  /** The disguises' reputations, for the character sheet: each persona known anywhere, with its lines. */
+  personas(): { name: string; worn: boolean; lines: ReturnType<Renown['lines']> }[] {
+    const out: { name: string; worn: boolean; lines: ReturnType<Renown['lines']> }[] = [];
+    for (const o of this.s.outfits.list()) {
+      if (!o.disguise) continue;
+      const lines = this.lines(Outfits.persona(o));
+      if (lines.length || this.s.outfits.wearing?.outfit === o.id) out.push({ name: o.disguise.persona, worn: this.s.outfits.wearing?.outfit === o.id, lines });
+    }
+    return out;
+  }
+
   export(): ReputationData {
-    return this.store.export();
+    return { ...this.store.export(), disguise: this.s.outfits.export() };
   }
 
   import(d: ReputationData | undefined): void {
     this.store.import(d);
-    this.persona = SELF;
+    this.s.outfits.import(d?.disguise);
     this.warned.clear();
   }
 }

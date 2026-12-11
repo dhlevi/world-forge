@@ -84,7 +84,7 @@ export class Life {
     const ops = this.s.people.opinions, now = this.s.game.time;
     for (const t of this.history?.d.ties ?? []) {
       const p = this.people.get(tieKey(t));
-      if (!p || ops.knows(p.key)) continue;
+      if (!p || ops.knows(p.key, 'self')) continue;
       const kind = isLove(t) ? 'love' : isLost(t) ? 'lost' : t.kind;
       ops.add(p.key, p.name, kindWhy(kind), REGARD[kind] ?? 0, now, 365);
       ops.learn(p.key, p.name, KNOWN[kind === 'lost' ? 'love' : kind] ?? ['name'], now);

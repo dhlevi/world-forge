@@ -8,6 +8,8 @@
  * the kit it needs carried, or beside a forge), cooking food at a fire before eating it
  * (Cooking), and reading a book that teaches (actors/learning.ts).
  */
+import { qualityWord } from '../game/outfits';
+import type { Outfit } from '../actors/items/inventory';
 import { isGarment, soiled } from '../actors/items/soil';
 import { butcher, hasHideToTake, skin, whyNoSkin } from '../world/hunting';
 import { fletch, fletchingNeeds } from '../rules/ranged';
@@ -17,7 +19,9 @@ import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
 import type { Actor } from '../actors/actor';
 import { Inventory, type Dest } from '../actors/items/inventory';
-import { defOf, itemName, fitsSize, ownBulk, type Item } from '../actors/items/item';
+import { defOf, itemName, itemValue, fitsSize, ownBulk, ownWeight, type Item } from '../actors/items/item';
+import { FILTERS, TABS, type InvTab, type KindFilter, type SortBy } from './inventory-lists';
+export { FILTERS, SORTS, TABS, type InvTab, type KindFilter, type SortBy } from './inventory-lists';
 import { type Ground, storageAt } from '../game/ground';
 import { BEASTS, type Beast } from '../game/train';
 import InventoryView from './views/InventoryView.vue';
@@ -69,6 +73,18 @@ export class InventoryScreen extends Screen {
     message: '',
     /** Bumped after every change to the wanderer (the items themselves are not reactive). */
     version: 0,
+    /** A new outfit being named (game/outfits.ts): its name, and for a disguise whom it makes the wanderer out to be and the trade claimed. */
+    outfit: { name: '', disguise: false, persona: '', claims: '' },
+    /** The tab shown (docs/design/reputation.md, R3), what kinds are shown in a list and how it is sorted. */
+    tab: 'body' as InvTab,
+    filter: 'all' as KindFilter,
+    sort: 'packed' as SortBy,
+    /** Things chosen together (Ctrl or Shift and a click), for doing at once. */
+    picked: [] as Ref[],
+    /** The menu on a right-click: where it opens. */
+    menu: null as { x: number; y: number } | null,
+    /** How many to take off a stack. */
+    splitN: 1,
   });
 
   constructor(readonly play: PlayScreen, readonly actor: Actor) {
@@ -524,7 +540,8 @@ export class InventoryScreen extends Screen {
     for (const s of this.spots()) {
       if (r.from === 'ground' && r.x === s.x && r.y === s.y) continue;
       const b = s.beast ? this.beastOf(s) : undefined;
-      add(b ? `Load onto the ${BEASTS[b.kind].name}` : s.litres ? `Put in the ${s.label.toLowerCase()}` : 'Drop', { at: 'ground', x: s.x, y: s.y });
+      // (Only the ground underfoot is plain Drop; the ground beside says which side: from play, 10 December 2026.)
+      add(b ? `Load onto the ${BEASTS[b.kind].name}` : s.litres ? `Put in the ${s.label.toLowerCase()}` : s.x === here.x && s.y === here.y && !s.beast ? 'Drop' : `Put down ${s.label.replace(/^On the ground /, '')}`, { at: 'ground', x: s.x, y: s.y });
     }
     if (it.qty > 1 && r.from === 'inv') out.push({ label: 'Take out one', target: 'split', why: null });
     const food = defOf(it).food;
@@ -627,9 +644,244 @@ export class InventoryScreen extends Screen {
     return refs;
   }
 
+  // ---- Tabs, lists and doing many at once (docs/design/reputation.md, R3) ------------------------
+
+  /** A list narrowed to the kinds shown, and sorted. */
+  shown(items: Item[]): Item[] {
+    const f = FILTERS.find((x) => x.id === this.state.filter);
+    const out = f && f.kinds.length ? items.filter((i) => f.kinds.includes(defOf(i).kind)) : [...items];
+    const by = this.state.sort;
+    if (by === 'name') out.sort((a, b) => itemName(a).localeCompare(itemName(b)));
+    else if (by === 'weight') out.sort((a, b) => ownWeight(b) - ownWeight(a));
+    else if (by === 'worth') out.sort((a, b) => itemValue(b) - itemValue(a));
+    return out;
+  }
+
+  /** Whether a thing is among those chosen together. */
+  isPicked(r: Ref): boolean {
+    return this.state.picked.some((p) => p.uid === r.uid);
+  }
+
+  /** Chooses a thing, or (with Ctrl or Shift) adds it to or takes it from those chosen together. */
+  click(r: Ref, many: boolean): void {
+    this.state.menu = null;
+    if (!many) {
+      this.state.picked = [];
+      this.select(r);
+      return;
+    }
+    // Things chosen together are all carried, or all lying about.
+    const picked = this.state.picked.filter((p) => p.from === r.from);
+    if (!picked.length && this.state.selected && this.state.selected.from === r.from && this.state.selected.uid !== r.uid) picked.push(this.state.selected);
+    this.state.picked = picked.some((p) => p.uid === r.uid) ? picked.filter((p) => p.uid !== r.uid) : [...picked, r];
+    this.state.selected = r;
+  }
+
+  /** Opens the menu of what can be done with a thing, where it was right-clicked. */
+  openMenu(r: Ref, x: number, y: number): void {
+    if (!this.isPicked(r)) this.state.picked = [];
+    this.select(r);
+    this.state.menu = { x, y };
+  }
+
+  /** Takes up everything lying at a spot nearby (into wherever each best goes), until there is no more room. */
+  takeAll(s: Spot): void {
+    const items = this.groundAt(s);
+    let n = 0, stop = '';
+    for (const it of items) {
+      const r: Ref = { from: 'ground', x: s.x, y: s.y, uid: it.uid };
+      const tree = this.gr.inside(s.x, s.y, it.uid);
+      const p = this.inv.bestPlace(it, tree);
+      if (!p) {
+        stop = this.inv.why(it, { at: 'hand', hand: 'right' }, tree) ?? `You have nowhere to carry the ${itemName(it)}.`;
+        break;
+      }
+      if (!this.move(r, p)) {
+        stop = this.state.message;
+        break;
+      }
+      n++;
+    }
+    this.state.selected = null;
+    this.state.picked = [];
+    this.state.message = `${n ? `You take ${n === 1 ? 'one thing' : `${n} things`}${s.litres ? ` from the ${s.label.toLowerCase()}` : ''}.` : 'You take nothing.'}${stop ? ` ${stop}` : ''}`;
+  }
+
+  /** Puts down everything in a container carried, on the ground here. */
+  emptyOut(uid: string): void {
+    const kids = this.inv.children(uid);
+    const here = this.spots()[0];
+    let n = 0;
+    for (const it of kids) if (this.move({ from: 'inv', uid: it.uid }, { at: 'ground', x: here.x, y: here.y })) n++;
+    this.state.selected = null;
+    this.state.message = n ? `You empty ${n === 1 ? 'one thing' : `${n} things`} out onto the ground.` : this.state.message || 'There is nothing in it.';
+  }
+
+  /** What can be done with the things chosen together: drop them, put them in a bag, take them up. */
+  manyActions(): { label: string; run: () => void }[] {
+    const picked = this.state.picked;
+    if (picked.length < 2) return [];
+    const out: { label: string; run: () => void }[] = [];
+    if (picked[0].from === 'ground') out.push({ label: `Take the ${picked.length}`, run: () => this.doMany((r) => this.take(r)) });
+    else {
+      const here = this.spots()[0];
+      out.push({ label: `Drop the ${picked.length}`, run: () => this.doMany((r) => this.move(r, { at: 'ground', x: here.x, y: here.y })) });
+      for (const c of this.inv.containers()) {
+        if (picked.some((p) => p.uid === c.uid)) continue;
+        out.push({ label: `Put the ${picked.length} in your ${itemName(c)}`, run: () => this.doMany((r) => this.move(r, { at: 'in', parent: c.uid })) });
+      }
+    }
+    return out;
+  }
+
+  /** Does one thing with each of those chosen together, saying how many it was done with. */
+  private doMany(f: (r: Ref) => boolean): void {
+    const list = [...this.state.picked];
+    let n = 0, why = '';
+    for (const r of list) {
+      if (f(r)) n++;
+      else why ||= this.state.message;
+    }
+    this.state.picked = [];
+    this.state.selected = null;
+    this.state.message = `Done with ${n} of ${list.length}.${why ? ` ${why}` : ''}`;
+  }
+
+  /** Takes so many off a stack carried, into the best place. */
+  splitSome(r: Ref, n: number): void {
+    const it = this.item(r);
+    n = Math.floor(n);
+    if (!it || r.from !== 'inv' || n < 1 || n >= it.qty) {
+      this.state.message = it ? `Choose from 1 to ${Math.max(1, it.qty - 1)}.` : '';
+      return;
+    }
+    const part = this.inv.split(it.uid, n)!;
+    const err = this.inv.stow(part);
+    if (err) {
+      it.qty += n;
+      this.state.message = err;
+      return;
+    }
+    this.actor.changed();
+    this.state.message = `You take out ${n} ${n === 1 ? defOf(part).name : defOf(part).plural ?? `${defOf(part).name}s`}.`;
+  }
+
+  /** A thing's own figures for the details: what it gives worn, held or carried. */
+  stats(it: Item): string[] {
+    const d = defOf(it), out: string[] = [];
+    const w = d.wear;
+    if (w?.regions) {
+      const cover = [w.warmth ? `warmth ${w.warmth}` : '', w.armour ? `armour ${w.armour}` : '', w.rain ? `keeps off rain ${Math.round(w.rain * 100)}%` : '', w.wind ? `wind ${Math.round(w.wind * 100)}%` : '', w.sun ? `sun ${Math.round(w.sun * 100)}%` : '', w.wool ? 'warm when wet' : ''].filter(Boolean);
+      out.push(`Worn on the ${w.regions.join(', ')} (${w.layer ?? 'a layer'})${cover.length ? `: ${cover.join(', ')}` : ''}.`);
+    }
+    const m = d.melee;
+    if (m) {
+      const blows = [m.cut ? `cut ${m.cut}` : '', m.thrust ? `thrust ${m.thrust}` : '', m.bash ? `bash ${m.bash}` : ''].filter(Boolean).join(', ');
+      out.push(`In the hand (${SKILL.get(m.skill)?.name ?? m.skill}): ${blows || 'no edge'}; reach ${m.reach}, ${m.seconds} s a blow${m.parry ? `, parry ${m.parry}` : ''}${m.block ? `, block ${m.block}` : ''}.`);
+    }
+    const rg = d.ranged;
+    if (rg) out.push(`Shooting (${SKILL.get(rg.skill)?.name ?? rg.skill}): good to ${rg.range} tiles, at most ${rg.max}; ${rg.seconds} s a shot.`);
+    return out;
+  }
+
+  /**
+   * How a thing compares with what it would replace: worn things against those worn on the same
+   * parts in the same layer, a weapon against the one in hand.
+   */
+  compare(it: Item): string[] {
+    const d = defOf(it), out: string[] = [];
+    const diff = (a = 0, b = 0, name: string, pctOf = false) => {
+      const v = pctOf ? Math.round((a - b) * 100) : a - b;
+      return v ? `${name} ${v > 0 ? '+' : ''}${v}${pctOf ? '%' : ''}` : '';
+    };
+    const w = d.wear;
+    if (w?.regions && w.layer && it.loc?.at !== 'worn') {
+      const same = this.inv.worn().filter((o) => {
+        const ow = defOf(o).wear;
+        return !!ow && ow.layer === w.layer && !!ow.regions?.some((r) => w.regions!.includes(r));
+      });
+      if (!same.length) out.push('Nothing is worn there in that layer now.');
+      for (const o of same) {
+        const ow = defOf(o).wear!;
+        const bits = [diff(w.warmth, ow.warmth, 'warmth'), diff(w.armour, ow.armour, 'armour'), diff(w.rain, ow.rain, 'rain', true), diff(w.wind, ow.wind, 'wind', true)].filter(Boolean);
+        out.push(`Against your ${itemName(o)}: ${bits.length ? bits.join(', ') : 'much the same'}.`);
+      }
+    }
+    if (d.melee && it.loc?.at !== 'hand') {
+      const held = [this.inv.held('right'), this.inv.held('left')].find((h) => h && defOf(h).melee);
+      if (held) {
+        const hm = defOf(held).melee!, m = d.melee;
+        const bits = [diff(m.cut, hm.cut, 'cut'), diff(m.thrust, hm.thrust, 'thrust'), diff(m.bash, hm.bash, 'bash'), diff(m.reach, hm.reach, 'reach'), diff(hm.seconds, m.seconds, 'speed')].filter(Boolean);
+        out.push(`Against your ${itemName(held)}: ${bits.length ? bits.join(', ') : 'much the same'}.`);
+      }
+    }
+    return out;
+  }
+
+  // ---- Outfits and disguises (game/outfits.ts) ---------------------------------------------------
+
+  /** The outfits kept, each with what of it is missing or not worn, and whether it is the disguise worn. */
+  outfits(): { o: Outfit; missing: number; off: number; worn: boolean }[] {
+    const of = this.play.session.outfits;
+    return of.list().map((o) => {
+      const st = of.state(o);
+      return { o, missing: st.missing.length, off: st.off.length, worn: of.wearing?.outfit === o.id };
+    });
+  }
+
+  /** The disguise worn now, in words (null: none, or seen through here). */
+  disguiseWords(): string | null {
+    const of = this.play.session.outfits, o = of.worn(), q = of.quality();
+    if (!o?.disguise) return null;
+    return q ? `In disguise as ${o.disguise.persona} (${qualityWord(q)})` : `As ${o.disguise.persona}, but known for yourself here`;
+  }
+
+  /** What would help or hinder a disguise put on now (for the form). */
+  disguiseMods(): string {
+    return this.play.session.outfits.mods().map((m) => `${m.why} ${m.value > 0 ? '+' : ''}${m.value}`).join(', ');
+  }
+
+  /** Keeps what is worn as an outfit (or a disguise). */
+  saveOutfit(): void {
+    const f = this.state.outfit;
+    const r = this.play.session.outfits.save(f.name, f.disguise ? { persona: f.persona, claims: f.claims } : undefined);
+    if (typeof r === 'string') {
+      this.state.message = r;
+      return;
+    }
+    this.state.message = `You will remember this as ${r.name}.`;
+    this.state.outfit = { name: '', disguise: false, persona: '', claims: '' };
+    this.play.session.redraw();
+  }
+
+  wearOutfit(id: string): void {
+    this.state.selected = null;
+    this.state.message = this.play.session.outfits.wear(id);
+    this.play.session.redraw();
+  }
+
+  forgetOutfit(id: string): void {
+    this.play.session.outfits.remove(id);
+    this.state.message = 'Forgotten.';
+  }
+
   key(e: KeyboardEvent): boolean {
+    // Typing an outfit's name: the keys are the field's.
+    const el = e.target as HTMLElement | null;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && e.code !== 'Escape') return false;
+    if (e.code === 'Escape' && (this.state.menu || this.state.picked.length)) {
+      this.state.menu = null;
+      this.state.picked = [];
+      return true;
+    }
     if (e.code === 'Escape' || e.code === 'KeyI') {
       this.close();
+      return true;
+    }
+    // The tabs (1 to 4); Escape closes a menu first.
+    const tab = TABS.find((t) => e.code === `Digit${t.key}`);
+    if (tab) {
+      this.state.tab = tab.id;
       return true;
     }
     const list = this.order();

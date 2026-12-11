@@ -113,6 +113,9 @@ Its larger concerns are modules of their own that work on its state:
 - `game/reputation.ts` (`session.reputation`; the store in `world/reputation.ts`): where a deed is
   done (city, region, kingdom: `LocalSite.region`, `.realm`), who saw it, and what a reputation
   does (strangers' regard, the watch, prices, the work asked, knocking) (`reputation`).
+- `game/outfits.ts` (`session.outfits`): outfits kept with the belongings (`InventoryData.outfits`),
+  the disguise worn and its quality, the persona the wanderer is taken for (the law keeps a
+  persona's record apart: world/law.ts, `who`), and its exposure (`reputation.disguise`).
 - `game/hospitality.ts`: what inns and taverns give and charge, apart from the place's scene.
 - Content options (`game/content.ts`, `session.state.content`), chosen with a new world, saved and
   changeable in play:

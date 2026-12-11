@@ -88,6 +88,37 @@ export function harshness(culture: number | undefined): number {
 export class Law {
   private records = new Map<string, LawRecord>();
   private standings = new Map<string, { name: string; deeds: Deed[] }>();
+  /**
+   * Whom the law takes the wanderer for (docs/design/reputation.md, R2): 'self', or a disguise's
+   * persona. A disguise's crimes and regard are kept apart (under "<place>~<persona>") until it is
+   * seen through there (`merge`).
+   */
+  who: () => string = () => 'self';
+  /** A settlement's key for whom the wanderer is taken for. */
+  private key(id: string, who = this.who()): string {
+    return who === 'self' ? id : `${id}~${who}`;
+  }
+
+  /** A disguise seen through in a settlement: its record and regard there become the wanderer's own. */
+  merge(id: string, persona: string): void {
+    const k = this.key(id, persona), r = this.records.get(k);
+    if (r) {
+      const own = this.records.get(id) ?? { name: r.name, crimes: [], wanted: false, punished: {} };
+      own.crimes.push(...r.crimes);
+      own.wanted ||= r.wanted;
+      this.records.set(id, own);
+      this.records.delete(k);
+    }
+    const st = this.standings.get(k);
+    if (st) {
+      const own = this.standings.get(id) ?? { name: st.name, deeds: [] };
+      own.deeds.push(...st.deeds);
+      own.deeds.sort((a, b) => a.t - b.t);
+      this.standings.set(id, own);
+      this.standings.delete(k);
+    }
+  }
+
   /** Told of every crime, seen or not (the quests' Clean mark, game/quests.ts). */
   onCrime: (kind: CrimeKind, witnesses: number) => void = () => {};
 
@@ -95,34 +126,38 @@ export class Law {
   crime(place: { id: string; name: string }, kind: CrimeKind, victim: string, witnesses: number, t: number, value?: number): boolean {
     this.onCrime(kind, witnesses);
     if (witnesses <= 0) return false;
-    const rec = this.recordOf(place);
+    // A debt is the wanderer's own, whatever they wore when they ran it up (from review, 10 December 2026).
+    const who = kind === 'debt' ? 'self' : this.who();
+    const rec = this.recordOf(place, who);
     rec.crimes.push({ kind, at: t, victim, witnesses, ...(value ? { value } : {}) });
     rec.wanted = true;
-    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6 }[kind], t);
+    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6 }[kind], t, who);
     return true;
   }
 
   /** A deed seen or told of in a settlement: its regard for the wanderer rises or falls. */
-  deed(place: { id: string; name: string } | null, why: string, value: number, t: number): void {
+  deed(place: { id: string; name: string } | null, why: string, value: number, t: number, who = this.who()): void {
     if (!place) return;
-    const s = this.standings.get(place.id) ?? { name: place.name, deeds: [] };
+    const k = this.key(place.id, who);
+    const s = this.standings.get(k) ?? { name: place.name, deeds: [] };
     s.deeds.push({ why, value, t });
     if (s.deeds.length > 60) s.deeds.shift();
-    this.standings.set(place.id, s);
+    this.standings.set(k, s);
   }
 
-  private recordOf(place: { id: string; name: string }): LawRecord {
-    let r = this.records.get(place.id);
+  private recordOf(place: { id: string; name: string }, who = this.who()): LawRecord {
+    const k = this.key(place.id, who);
+    let r = this.records.get(k);
     if (!r) {
       r = { name: place.name, crimes: [], wanted: false, punished: {} };
-      this.records.set(place.id, r);
+      this.records.set(k, r);
     }
     return r;
   }
 
   /** A settlement's regard for the wanderer now (-100 to 100). */
-  standing(id: string, t: number): number {
-    const s = this.standings.get(id);
+  standing(id: string, t: number, who = this.who()): number {
+    const s = this.standings.get(this.key(id, who));
     if (!s) return 0;
     let v = 0;
     for (const d of s.deeds) v += d.value * Math.pow(0.5, Math.max(0, t - d.t) / (DEED_HALF * 86400));
@@ -130,17 +165,17 @@ export class Law {
   }
 
   wanted(id: string): boolean {
-    return !!this.records.get(id)?.wanted;
+    return !!this.records.get(this.key(id))?.wanted;
   }
 
   /** The crimes not yet answered for in a settlement. */
   unserved(id: string): Crime[] {
-    return this.records.get(id)?.crimes.filter((c) => !c.served) ?? [];
+    return this.records.get(this.key(id))?.crimes.filter((c) => !c.served) ?? [];
   }
 
   /** The sentence for the crimes not yet answered for, by the place's harshness (1 the usual). */
   sentence(id: string, harsh: number): Sentence {
-    const rec = this.records.get(id);
+    const rec = this.records.get(this.key(id));
     const crimes = this.unserved(id);
     const s: Sentence = { fine: 0, days: 0, stocks: false, brand: false, hang: false, for: '' };
     if (!rec || !crimes.length) return s;
@@ -198,7 +233,7 @@ export class Law {
 
   /** The crimes answered for: the wanderer is no longer wanted there. */
   served(id: string): void {
-    const rec = this.records.get(id);
+    const rec = this.records.get(this.key(id));
     if (!rec) return;
     for (const c of rec.crimes) if (!c.served) {
       c.served = true;
@@ -209,17 +244,18 @@ export class Law {
 
   /** Every settlement with a regard for the wanderer or a record of them: its name, regard in words, and what they are wanted for there. */
   places(t: number): { id: string; name: string; standing: number; words: string; wanted: string | null }[] {
-    const ids = new Set([...this.standings.keys(), ...this.records.keys()]);
+    // (The wanderer's own name only: a disguise's are kept apart.)
+    const ids = new Set([...this.standings.keys(), ...this.records.keys()].filter((k) => !k.includes('~')));
     const wanted = new Map(this.wantedIn().map((w) => [w.id, w.for]));
     return [...ids].map((id) => {
-      const v = this.standing(id, t);
+      const v = this.standing(id, t, 'self');
       return { id, name: this.standings.get(id)?.name ?? this.records.get(id)?.name ?? id, standing: Math.round(v), words: standingWords(v), wanted: wanted.get(id) ?? null };
     }).filter((p) => p.wanted || Math.abs(p.standing) >= 3).sort((a, b) => (a.name < b.name ? -1 : 1));
   }
 
   /** The records, for the journal and the character sheet: where the wanderer is wanted, and for what. */
   wantedIn(): { id: string; name: string; for: string }[] {
-    return [...this.records].filter(([, r]) => r.wanted).map(([id, r]) => ({ id, name: r.name, for: r.crimes.filter((c) => !c.served).map((c) => CRIME_WORDS[c.kind]).join(', ') }));
+    return [...this.records].filter(([k, r]) => r.wanted && !k.includes('~')).map(([id, r]) => ({ id, name: r.name, for: r.crimes.filter((c) => !c.served).map((c) => CRIME_WORDS[c.kind]).join(', ') }));
   }
 
   export(): LawData {

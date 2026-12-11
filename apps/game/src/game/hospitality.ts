@@ -21,7 +21,8 @@ export const TANKARD_L = 0.6;
 export function localPrice(s: PlaySession, base: number, what: 'food' | 'service'): number {
   const mk = s.markets, m = mk.here();
   const f = !m ? 1 : what === 'food' ? 0.5 * mk.foodFactor(m) + 0.5 * mk.labour(m) : mk.labour(m);
-  return Math.max(1, Math.round(base * Math.max(0.5, Math.min(3, f || 1))));
+  // (And the wanderer's name here: a known trader pays less, a known rogue more: game/reputation.ts.)
+  return Math.max(1, Math.round(base * Math.max(0.5, Math.min(3, f || 1)) * s.reputation.buyFactor()));
 }
 
 /** Whether a tavern serves food. */
