@@ -147,6 +147,7 @@
         "durable": { "type": "boolean", "description": "Wears with use (default true)." },
         "sold": { "type": "array", "items": { "type": "string" }, "description": "Where it is sold: market, store, and shop roles (smithy, tailor, apothecary...)." },
         "bane": { "type": "array", "items": { "enum": ["silver", "fire"] }, "description": "Against a monster's weakness: a silver blade (docs/design/monsters.md)." },
+        "decor": { "type": "boolean", "description": "A wooden or stone thing that can be carved with decoration (docs/design/crafting.md)." },
         "about": { "type": "string" }
       }
     }

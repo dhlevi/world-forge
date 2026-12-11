@@ -52,8 +52,10 @@ export class Woodcraft extends FieldWork {
         if (!r || !(await this.spend(r.seconds, `Felling the ${r.name}`, `fell:${x},${y}`))) return;
         g.map.setObject(x, y, objectId('stump')!);
         const left = this.stow(r.items);
+        // The log lies where the tree fell (docs/design/crafting.md), to be worked there or hauled.
+        if (r.logs.length) g.ground.put(x, y, r.logs);
         if (r.hurt) a.get(Health)?.hurt({ kind: 'bruise', sev: 3, cause: 'a falling tree', now: g.time });
-        this.s.say(`You fell the ${r.name} with your ${tool[0]}. ${r.text} It gives ${r.items.map((i) => itemName(i)).join(', ')}${left.length ? '; what you cannot carry lies at your feet' : ''}.`);
+        this.s.say(`You fell the ${r.name} with your ${tool[0]}. ${r.text} It gives ${r.items.map((i) => itemName(i)).join(', ')}${left.length ? '; what you cannot carry lies at your feet' : ''}.${r.logs.length ? ` Its trunk lies where it fell: ${itemName(r.logs[0], true)} of some ${r.logs[0].kg} kg.` : ''}`);
         break;
       }
       case 'stakes': {

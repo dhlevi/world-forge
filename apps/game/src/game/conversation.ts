@@ -34,6 +34,8 @@
 import { jobFor, whyNot as whyNotJob, type Job } from './earning';
 import { careFor } from '../rules/treatment';
 import { fitAll, fitFee, fitterOf, toFit } from './fitting';
+import { BENCH_FEE, BENCH_HOURS, benchOf } from './crafting';
+import { BENCHES } from '../rules/crafting';
 import { itemName } from '../actors/items/item';
 import { FERRY_FARE, HIRE_BASE } from './deep';
 import { check, DC } from '../actors/checks';
@@ -341,6 +343,12 @@ export class Conversation {
       const items = toFit(pl, pinv, fw), ffee = items.reduce((t, i) => t + fitFee(i), 0);
       if (items.length) out.push({ id: 'fit', label: `Will you fit my ${fw === 'tailor' ? 'clothes' : 'armour'} to me? (${moneyText(ffee)})`, why: cold ? 'They will not deal with you.' : talk ?? (pinv.money() < ffee ? 'You have not the coin.' : null) });
     }
+    // A craftsman's bench, hired by the hour (docs/design/crafting.md; game/crafting.ts).
+    const bk = benchOf(this.r.p.trade), bfee = BENCH_FEE * BENCH_HOURS;
+    if (bk && this.s.justice.settlement()) {
+      const have = this.s.crafting.benches().includes(bk);
+      out.push({ id: 'bench', label: have ? `I will work at your ${BENCHES[bk].name.replace(/^an? /, '')} a while longer. (${moneyText(bfee)} for ${BENCH_HOURS} more hours)` : `May I work at your ${BENCHES[bk].name.replace(/^an? /, '')}? (${moneyText(bfee)} for ${BENCH_HOURS} hours)`, why: cold ? 'They will not deal with you.' : (this.s.player?.get(Inventory)?.money() ?? 0) < bfee ? 'You have not the coin.' : null });
+    }
     const dq = dresserSkill(this.r.p.trade), a = this.s.player;
     if (dq !== null && a && !this.tried.has('dress')) {
       const care = careFor(a, this.s.game.time, dq, true), dfee = healerFee(this.r.p.trade) === 0 ? 0 : care.fee;
@@ -376,7 +384,7 @@ export class Conversation {
   }
 
   /** Asks or does a thing; returns what to open (a shop, or the place's scene), if anything. */
-  ask(id: string): { open?: 'shop' | 'scene' | 'deep'; place?: SitePlace; keeper?: Resident } | void {
+  ask(id: string): { open?: 'shop' | 'scene' | 'deep' | 'crafting'; place?: SitePlace; keeper?: Resident } | void {
     const o = this.options().find((x) => x.id === id);
     if (!o || o.why) return;
     this.lines.push({ who: 'you', text: o.label });
@@ -423,6 +431,15 @@ export class Conversation {
       case 'fit':
         this.fit();
         break;
+      case 'bench': {
+        const bk = benchOf(this.r.p.trade);
+        if (!bk || !this.s.crafting.hire(bk)) {
+          this.say('Not today.');
+          break;
+        }
+        this.say(`Use it as you will, and mind my tools. It is yours for ${BENCH_HOURS} hours.`);
+        return { open: 'crafting' };
+      }
       case 'fence':
         this.say(this.s.factions.fence(this.r));
         break;

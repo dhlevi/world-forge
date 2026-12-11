@@ -1,8 +1,9 @@
 /**
  * Mods: more item files, loaded at start after the game's own (actors/items/defs.ts). A mod file
  * has the same form as the game's files in src/data/items/ (see item.schema.json there): "items",
- * and optionally "gear" and "animals" as in gear.json. An item with a new id is added; one with
- * the id of an existing item replaces it.
+ * and optionally "gear" and "animals" as in gear.json, and "recipes" as in src/data/recipes/ (see
+ * recipe.schema.json there; docs/design/crafting.md). An item or recipe with a new id is added; one
+ * with the id of an existing one replaces it.
  *
  * Where they are found:
  * - The desktop app: every .json file in the "mods" folder of the game's data folder, in name order.
@@ -12,6 +13,7 @@
  */
 import { desktop } from '../desktop';
 import { checkReferences, registerGear, registerItems } from '../actors/items/defs';
+import { registerRecipes } from '../rules/crafting';
 
 export interface ModReport {
   /** The files read, and how many items each gave. */
@@ -32,7 +34,7 @@ export function applyMod(file: string, text: string, report: ModReport): void {
     report.errors.push(`${file}: expected an object with "items"`);
     return;
   }
-  const m = o as { items?: unknown; gear?: Record<string, unknown>; animals?: unknown };
+  const m = o as { items?: unknown; gear?: Record<string, unknown>; animals?: unknown; recipes?: unknown };
   const before = report.errors.length;
   let items = 0;
   if (m.items !== undefined) {
@@ -41,7 +43,9 @@ export function applyMod(file: string, text: string, report: ModReport): void {
     items = Array.isArray(m.items) ? m.items.length - errs.length : 0;
   }
   if (m.gear !== undefined || m.animals !== undefined) report.errors.push(...registerGear(m, file));
-  if (m.items === undefined && m.gear === undefined && m.animals === undefined) report.errors.push(`${file}: has no "items", "gear" or "animals"`);
+  // Recipes after the items, so a mod's recipe can use its own items.
+  if (m.recipes !== undefined) report.errors.push(...registerRecipes(m.recipes, file));
+  if (m.items === undefined && m.gear === undefined && m.animals === undefined && m.recipes === undefined) report.errors.push(`${file}: has no "items", "gear", "animals" or "recipes"`);
   if (report.errors.length === before || items) report.loaded.push({ file, items });
 }
 

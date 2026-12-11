@@ -1,0 +1,558 @@
+{
+  "$schema": "./recipe.schema.json",
+  "about": "Woodwork (docs/design/crafting.md): logs, lumber, blocks and planks, and the things carved and made from them.",
+  "recipes": [
+    {
+      "id": "log_strip",
+      "name": "Strip the bark and square it",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 10,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "log"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "drawknife",
+            "axe"
+          ],
+          "makeshift": [
+            "knife",
+            "hatchet",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "simple": true,
+      "about": "A log stripped of its bark and trimmed square is lumber, lighter and ready for the saw.",
+      "outputs": [
+        {
+          "item": "lumber",
+          "kgShare": 0.8
+        },
+        {
+          "item": "bark",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": "log_blocks",
+      "name": "Saw a log into blocks",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 10,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "log"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "saw"
+          ],
+          "makeshift": [
+            "axe",
+            "hatchet"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "simple": true,
+      "outputs": [
+        {
+          "item": "wood_block",
+          "perKg": 5
+        }
+      ]
+    },
+    {
+      "id": "lumber_blocks",
+      "name": "Saw lumber into blocks",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 10,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "lumber"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "saw"
+          ],
+          "makeshift": [
+            "axe",
+            "hatchet"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "simple": true,
+      "outputs": [
+        {
+          "item": "wood_block",
+          "perKg": 4.5
+        }
+      ]
+    },
+    {
+      "id": "lumber_planks",
+      "name": "Split lumber into planks",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 25,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "lumber"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "saw",
+            "axe"
+          ],
+          "makeshift": [
+            "hatchet"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "level": 0,
+      "outputs": [
+        {
+          "item": "plank",
+          "perKg": 5.5
+        }
+      ]
+    },
+    {
+      "id": "block_firewood",
+      "name": "Split a block into firewood",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 0,
+      "minutes": 10,
+      "inputs": [
+        {
+          "item": "wood_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "axe",
+            "hatchet"
+          ],
+          "makeshift": [
+            "saw"
+          ]
+        }
+      ],
+      "simple": true,
+      "outputs": [
+        {
+          "item": "firewood",
+          "plain": true
+        }
+      ]
+    },
+    {
+      "id": "plank_pole",
+      "name": "Shape a plank into a pole",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 15,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "plank"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "drawknife"
+          ],
+          "makeshift": [
+            "knife",
+            "hatchet",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "outputs": [
+        {
+          "item": "pole"
+        }
+      ]
+    },
+    {
+      "id": "pole_staff",
+      "name": "Make a staff from a pole",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 10,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "pole"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "drawknife",
+            "knife"
+          ],
+          "makeshift": [
+            "hatchet",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "outputs": [
+        {
+          "item": "staff"
+        }
+      ]
+    },
+    {
+      "id": "make_spear",
+      "name": "Fit a spearhead to a staff",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 20,
+      "minutes": 40,
+      "inputs": [
+        {
+          "item": "staff"
+        },
+        {
+          "item": "spearhead"
+        },
+        {
+          "any": [
+            "cord",
+            "thread"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "drawknife"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "level": 5,
+      "about": "The head is fitted to the shaft, pinned and bound.",
+      "outputs": [
+        {
+          "item": "spear"
+        }
+      ]
+    },
+    {
+      "id": "make_rod",
+      "name": "Make a fishing rod",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 15,
+      "minutes": 40,
+      "inputs": [
+        {
+          "item": "pole"
+        },
+        {
+          "item": "thread",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "drawknife"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "about": "A pole shaved springy, a line of twisted thread, and hooks bent from what is to hand.",
+      "outputs": [
+        {
+          "item": "fishing_rod",
+          "plain": true
+        }
+      ]
+    },
+    {
+      "id": "carve_spoon",
+      "name": "Whittle spoons",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 15,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "wood_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "chisel"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "item": "spoon",
+          "qty": 3,
+          "fine": 4
+        }
+      ]
+    },
+    {
+      "id": "carve_cup",
+      "name": "Carve cups",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 20,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "wood_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "level": 5,
+      "outputs": [
+        {
+          "item": "cup",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "carve_bowl",
+      "name": "Carve a bowl",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 25,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "wood_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "level": 10,
+      "outputs": [
+        {
+          "item": "bowl"
+        }
+      ]
+    },
+    {
+      "id": "carve_jug",
+      "name": "Carve a jug",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 35,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "wood_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "level": 20,
+      "outputs": [
+        {
+          "item": "jug"
+        }
+      ]
+    },
+    {
+      "id": "carve_figurine",
+      "name": "Carve a figurine",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 35,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "wood_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "level": 20,
+      "outputs": [
+        {
+          "item": "figurine"
+        }
+      ]
+    },
+    {
+      "id": "make_box",
+      "name": "Make a lidded box",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 40,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "plank"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "saw"
+          ],
+          "makeshift": [
+            "hatchet"
+          ]
+        },
+        {
+          "any": [
+            "chisel"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "level": 30,
+      "outputs": [
+        {
+          "item": "box"
+        }
+      ]
+    },
+    {
+      "id": "decorate",
+      "name": "Carve decoration",
+      "craft": "decoration",
+      "skill": "artistry",
+      "dc": 30,
+      "minutes": 120,
+      "inputs": [],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "decorate": true,
+      "about": "Any wooden thing can be carved with a pattern once: worth more for it, the more so the finer the work.",
+      "outputs": []
+    }
+  ]
+}

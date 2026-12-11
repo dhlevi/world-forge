@@ -49,6 +49,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
       ['Groom', 'Shift+G: cut or dress your hair, shave or trim your beard (a knife; soap and water for a shave)'],
       ['Sleep or rest', 'Shift+Z'],
       ['Camp', 'Shift+C: choose a site, fire, shelter, food, the night'],
+      ['Crafting', 'Shift+M: what can be made from what you carry and what lies beside you (a log where it fell, your cart), at a bench hired from a craftsman; right-click a log to work it, a sheep to shear it, open ground to cut nettles'],
       ['Read the sky', 'Shift+W: what weather is coming (Survival)'],
     ],
   },

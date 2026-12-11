@@ -21,6 +21,7 @@ import tools from '../../data/items/tools.json';
 import provisions from '../../data/items/provisions.json';
 import { tradeItems } from '../data/goods';
 import goods from '../../data/items/goods.json';
+import crafts from '../../data/items/crafts.json';
 import gear from '../../data/items/gear.json';
 import { SKILL } from '../data/skills';
 import { SPECIES, type Species } from '@worldforge/core/local/fauna';
@@ -181,6 +182,8 @@ export interface ItemDef {
   sold?: string[];
   /** A weapon against a monster's weakness (docs/design/monsters.md): 'silver' (a burning torch is fire by its own rule). */
   bane?: string[];
+  /** A wooden or stone thing that can be carved with decoration (docs/design/crafting.md, Decoration). */
+  decor?: boolean;
   about?: string;
 }
 
@@ -197,7 +200,7 @@ export function itemDef(id: string): ItemDef {
 }
 
 const KINDS: readonly ItemKind[] = ['clothing', 'armour', 'jewellery', 'container', 'weapon', 'tool', 'food', 'drink', 'medicine', 'light', 'goods', 'book', 'music'];
-const FIELDS = new Set(['id', 'name', 'plural', 'kind', 'weight', 'bulk', 'size', 'value', 'hands', 'belt', 'back', 'strap', 'loops', 'wear', 'melee', 'ranged', 'throw', 'figure', 'colour', 'container', 'stack', 'uses', 'useWord', 'food', 'teaches', 'mend', 'durable', 'sold', 'bane', 'about']);
+const FIELDS = new Set(['id', 'name', 'plural', 'kind', 'weight', 'bulk', 'size', 'value', 'hands', 'belt', 'back', 'strap', 'loops', 'wear', 'melee', 'ranged', 'throw', 'figure', 'colour', 'container', 'stack', 'uses', 'useWord', 'food', 'teaches', 'mend', 'durable', 'sold', 'bane', 'decor', 'about']);
 
 /** What is wrong with one item as read from a file (empty when it is sound). */
 export function checkItem(o: unknown): string[] {
@@ -223,7 +226,7 @@ export function checkItem(o: unknown): string[] {
   if (!SIZES.includes(r.size as Size)) bad.push(`size must be one of ${SIZES.join(', ')}`);
   opt('plural', (v) => typeof v === 'string', 'text');
   opt('hands', (v) => v === 1 || v === 2, '1 or 2');
-  for (const k of ['belt', 'back', 'strap', 'durable']) opt(k, isBool, 'true or false');
+  for (const k of ['belt', 'back', 'strap', 'durable', 'decor']) opt(k, isBool, 'true or false');
   for (const k of ['loops', 'stack', 'uses']) opt(k, isInt, 'a whole number of at least 1');
   opt('useWord', (v) => typeof v === 'string', 'text');
   opt('figure', (v) => typeof v === 'string' && WEAR_SHAPE.has(v), `one of the figure shapes (${[...WEAR_SHAPE.keys()].join(', ')})`);
@@ -386,7 +389,7 @@ export const QUALITY_VALUE: Record<Quality, number> = { poor: 0.5, common: 1, fi
 // The game's own items. A fault in them is a fault in the game, so it stops it here.
 const BUILT_IN: [string, { items: unknown[] }][] = [
   ['containers.json', containers], ['clothing.json', clothing], ['armour.json', armour], ['jewellery.json', jewellery],
-  ['weapons.json', weapons], ['tools.json', tools], ['provisions.json', provisions], ['goods.json', goods],
+  ['weapons.json', weapons], ['tools.json', tools], ['provisions.json', provisions], ['goods.json', goods], ['crafts.json', crafts],
 ];
 /** A beast's skin by its kind: the furred ones give a pelt. */
 const PELT = /fox|wolf|bear|lynx|hare|rabbit|badger|squirrel|beaver|otter|marten|sable|mink|ermine|cat|lion|tiger|leopard|seal|wolverine|hyena/;

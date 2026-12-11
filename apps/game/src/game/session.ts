@@ -109,6 +109,7 @@ import { Lines } from '../world/fishing';
 import { CampsAway } from './camping/away';
 import { Conversation } from './conversation';
 import { dryRacks, Preserving } from './preserving';
+import { Crafting } from './crafting';
 import { ageFood, spoilStage } from '../actors/items/spoil';
 import { type BlowId, type Stance } from '../rules/combat';
 import { callName } from '../world/folk-fight';
@@ -205,6 +206,8 @@ export interface SessionHost {
   notices?(site: SiteInfo): void;
   /** Looks over the person on a tile (screens/person.ts; the skill menu's "Look them over"). */
   lookAt?(x: number, y: number): void;
+  /** The crafting window (screens/crafting.ts; the skill menu's "Work the log"). */
+  crafting?(): void;
   /** The fight screen, with a foe first among those in reach (the skill menu's "Fight"). */
   fight?(foe: Foe): void;
 }
@@ -356,6 +359,8 @@ export class PlaySession {
   readonly campsAway = new CampsAway(this);
   /** Smoking, salting and drying food (game/preserving.ts). */
   readonly preserve = new Preserving(this);
+  /** Crafting: the work, the benches hired, shearing and nettles (game/crafting.ts; docs/design/crafting.md). */
+  readonly crafting = new Crafting(this);
   /** When the tracks were last weathered; when each kind of noise was last told of (game seconds). */
   lastTracksAt = -1;
   /** The towns' places of note, as asked of the worker (by town), for using a place on foot. */

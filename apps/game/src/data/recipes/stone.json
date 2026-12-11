@@ -1,0 +1,354 @@
+{
+  "$schema": "./recipe.schema.json",
+  "about": "Stone (docs/design/crafting.md, stage 2): blocks broken from boulders, broken into rocks, dressed and carved; and knapped tools.",
+  "recipes": [
+    {
+      "id": "block_rocks",
+      "name": "Break a block into rocks",
+      "craft": "stone",
+      "skill": "masonry",
+      "dc": 5,
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "stone_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer",
+            "pick"
+          ],
+          "makeshift": [
+            "crowbar",
+            "axe"
+          ]
+        }
+      ],
+      "helps": [
+        "mason"
+      ],
+      "simple": true,
+      "about": "Rocks for a sling, a hearth's ring, or the knapper.",
+      "outputs": [
+        {
+          "item": "stone",
+          "qty": 12
+        }
+      ]
+    },
+    {
+      "id": "dress_stone",
+      "name": "Dress blocks for building",
+      "craft": "stone",
+      "skill": "masonry",
+      "dc": 25,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "stone_block",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ]
+        },
+        {
+          "any": [
+            "hammer"
+          ],
+          "makeshift": [
+            "pick",
+            "stone"
+          ]
+        }
+      ],
+      "helps": [
+        "mason"
+      ],
+      "level": 5,
+      "about": "Two rough blocks squared into one dressed block, as the builders buy it.",
+      "outputs": [
+        {
+          "item": "trade_stone",
+          "plain": true
+        }
+      ]
+    },
+    {
+      "id": "carve_stone_cup",
+      "name": "Carve stone cups",
+      "craft": "stone",
+      "skill": "masonry",
+      "dc": 25,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "stone_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ]
+        },
+        {
+          "any": [
+            "hammer"
+          ],
+          "makeshift": [
+            "pick",
+            "stone"
+          ]
+        }
+      ],
+      "helps": [
+        "mason"
+      ],
+      "level": 5,
+      "outputs": [
+        {
+          "item": "cup",
+          "qty": 2,
+          "kg": 0.8
+        }
+      ]
+    },
+    {
+      "id": "carve_stone_bowl",
+      "name": "Carve a stone bowl",
+      "craft": "stone",
+      "skill": "masonry",
+      "dc": 30,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "stone_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ]
+        },
+        {
+          "any": [
+            "hammer"
+          ],
+          "makeshift": [
+            "pick",
+            "stone"
+          ]
+        }
+      ],
+      "helps": [
+        "mason"
+      ],
+      "level": 10,
+      "outputs": [
+        {
+          "item": "bowl",
+          "kg": 2
+        }
+      ]
+    },
+    {
+      "id": "carve_mortar",
+      "name": "Carve a mortar and pestle",
+      "craft": "stone",
+      "skill": "masonry",
+      "dc": 30,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "stone_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ]
+        },
+        {
+          "any": [
+            "hammer"
+          ],
+          "makeshift": [
+            "pick",
+            "stone"
+          ]
+        }
+      ],
+      "helps": [
+        "mason"
+      ],
+      "level": 10,
+      "outputs": [
+        {
+          "item": "mortar"
+        }
+      ]
+    },
+    {
+      "id": "carve_stone_jug",
+      "name": "Carve a stone jug",
+      "craft": "stone",
+      "skill": "masonry",
+      "dc": 40,
+      "minutes": 300,
+      "inputs": [
+        {
+          "item": "stone_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ]
+        },
+        {
+          "any": [
+            "hammer"
+          ],
+          "makeshift": [
+            "pick",
+            "stone"
+          ]
+        }
+      ],
+      "helps": [
+        "mason"
+      ],
+      "level": 20,
+      "outputs": [
+        {
+          "item": "jug",
+          "kg": 3
+        }
+      ]
+    },
+    {
+      "id": "carve_stone_figurine",
+      "name": "Carve a stone figurine",
+      "craft": "stone",
+      "skill": "masonry",
+      "dc": 40,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "stone_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ]
+        },
+        {
+          "any": [
+            "hammer"
+          ],
+          "makeshift": [
+            "pick",
+            "stone"
+          ]
+        }
+      ],
+      "helps": [
+        "mason"
+      ],
+      "level": 20,
+      "outputs": [
+        {
+          "item": "figurine",
+          "kg": 1.5
+        }
+      ]
+    },
+    {
+      "id": "knap_knife",
+      "name": "Knap a stone knife",
+      "craft": "knapping",
+      "skill": "survival",
+      "dc": 15,
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "stone",
+          "qty": 2
+        }
+      ],
+      "about": "One stone struck against another until a blade flakes away: the oldest of the crafts.",
+      "outputs": [
+        {
+          "item": "stone_knife",
+          "plain": true
+        }
+      ]
+    },
+    {
+      "id": "knap_spearhead",
+      "name": "Knap a stone spearhead",
+      "craft": "knapping",
+      "skill": "survival",
+      "dc": 20,
+      "minutes": 40,
+      "inputs": [
+        {
+          "item": "stone",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stone_spearhead",
+          "plain": true
+        }
+      ]
+    },
+    {
+      "id": "make_stone_spear",
+      "name": "Bind a stone point to a staff",
+      "craft": "knapping",
+      "skill": "survival",
+      "dc": 15,
+      "minutes": 40,
+      "inputs": [
+        {
+          "item": "staff"
+        },
+        {
+          "item": "stone_spearhead"
+        },
+        {
+          "any": [
+            "cord",
+            "thread"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stone_spear"
+        }
+      ]
+    }
+  ]
+}

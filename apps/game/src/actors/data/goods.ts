@@ -156,6 +156,12 @@ const BY_ID: [RegExp, string, number][] = [
   [/^(apple|nuts)$/, 'food', 0.5],
   [/^salt$/, 'salt', 0.9],
   [/^(firewood|pole|stake)$/, 'timber', 0.9],
+  // The crafts (docs/design/crafting.md): wood, its made things, and the fibres.
+  [/^(log|lumber|wood_block|plank|bark)$/, 'timber', 0.9],
+  [/^(cup|bowl|jug|spoon|box|figurine)$/, 'timber', 0.3],
+  [/^(stone_block|mortar)$/, 'stone', 0.5],
+  [/^(raw_wool|wool|yarn)$/, 'wool', 0.8],
+  [/^(cloth|thread|plant_fibre|flax|cord)$/, 'cloth', 0.6],
   [/^(hide$|hide_)/, 'cattle', 0.6],
   [/^pelt_/, 'furs', 0.6],
   [/^tusk$/, 'ivory', 0.5],

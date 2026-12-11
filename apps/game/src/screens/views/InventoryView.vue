@@ -109,6 +109,7 @@ function doAct(i: number): void {
       <span class="dim" :title="screen.purseLines().join('; ')">{{ moneyText(inv.money()) }}<template v-if="screen.purseLines().length > 1"> ({{ screen.purseLines().length }} coinages)</template></span>
       <span v-if="disguise" class="disg">{{ disguise }}</span>
       <span class="grow" />
+      <button title="What can be made from what is at hand (Shift+M on the map)" @click="screen.crafting()">Crafting</button>
       <button @click="screen.close()">Close (Esc)</button>
     </header>
 

@@ -1,0 +1,198 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "recipe.schema.json",
+  "title": "Recipes",
+  "description": "A file of recipes (docs/design/crafting.md; rules/crafting.ts). Each step of a crafting chain: what it uses, the tools, the place, the skill and time, and what it gives.",
+  "type": "object",
+  "required": [
+    "recipes"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "about": {
+      "type": "string"
+    },
+    "recipes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/recipe"
+      }
+    }
+  },
+  "definitions": {
+    "need": {
+      "type": "object",
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "any": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "any"
+      ],
+      "properties": {
+        "any": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "makeshift": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "output": {
+      "type": "object",
+      "required": [
+        "item"
+      ],
+      "properties": {
+        "item": {
+          "type": "string"
+        },
+        "qty": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fine": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "perKg": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "kg": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "kgShare": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "plain": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "recipe": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "craft",
+        "skill",
+        "dc",
+        "minutes",
+        "inputs",
+        "outputs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "craft": {
+          "type": "string",
+          "description": "The window's group: wood, fibre, decoration."
+        },
+        "skill": {
+          "type": "string"
+        },
+        "dc": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The level that gives an even chance."
+        },
+        "minutes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/need"
+          }
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/tool"
+          }
+        },
+        "bench": {
+          "enum": [
+            "carpenter",
+            "loom",
+            "mason"
+          ],
+          "description": "Only done at this bench."
+        },
+        "helps": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "carpenter",
+              "loom",
+              "mason"
+            ]
+          }
+        },
+        "place": {
+          "enum": [
+            "water",
+            "fire"
+          ]
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/output"
+          }
+        },
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Shown from this level of its skill."
+        },
+        "simple": {
+          "type": "boolean"
+        },
+        "decorate": {
+          "type": "boolean"
+        },
+        "about": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

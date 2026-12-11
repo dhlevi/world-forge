@@ -1,0 +1,278 @@
+{
+  "$schema": "./recipe.schema.json",
+  "about": "Fibre (docs/design/crafting.md): wool and plant fibre, spun, twisted, woven and sewn.",
+  "recipes": [
+    {
+      "id": "wash_card",
+      "name": "Wash and card a fleece",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 10,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "raw_wool"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "carding_combs"
+          ]
+        }
+      ],
+      "place": "water",
+      "simple": true,
+      "helps": [
+        "loom"
+      ],
+      "outputs": [
+        {
+          "item": "wool",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": "spin_yarn",
+      "name": "Spin yarn",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 15,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "wool",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "spindle"
+          ]
+        }
+      ],
+      "helps": [
+        "loom"
+      ],
+      "outputs": [
+        {
+          "item": "yarn",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": "spin_wool_thread",
+      "name": "Spin woollen thread",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 25,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "wool"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "spindle"
+          ]
+        }
+      ],
+      "helps": [
+        "loom"
+      ],
+      "level": 5,
+      "outputs": [
+        {
+          "item": "thread",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "id": "ret_fibre",
+      "name": "Ret and break stalks for fibre",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 15,
+      "minutes": 240,
+      "inputs": [
+        {
+          "any": [
+            "nettle_stalks",
+            "flax"
+          ],
+          "qty": 2
+        }
+      ],
+      "place": "water",
+      "simple": true,
+      "about": "The stalks are soaked until the bark rots loose, then beaten and combed: long work, and a wet one.",
+      "outputs": [
+        {
+          "item": "plant_fibre",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": "spin_fibre_thread",
+      "name": "Spin thread from fibre",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 20,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "plant_fibre"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "spindle"
+          ]
+        }
+      ],
+      "helps": [
+        "loom"
+      ],
+      "outputs": [
+        {
+          "item": "thread",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": "twist_cord",
+      "name": "Twist cord",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 5,
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "plant_fibre"
+        }
+      ],
+      "simple": true,
+      "outputs": [
+        {
+          "item": "cord",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "weave_wool",
+      "name": "Weave woollen cloth",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 30,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "yarn",
+          "qty": 3
+        }
+      ],
+      "bench": "loom",
+      "level": 10,
+      "outputs": [
+        {
+          "item": "cloth"
+        }
+      ]
+    },
+    {
+      "id": "weave_linen",
+      "name": "Weave linen cloth",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 30,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "thread",
+          "qty": 6
+        }
+      ],
+      "bench": "loom",
+      "level": 10,
+      "outputs": [
+        {
+          "item": "cloth"
+        }
+      ]
+    },
+    {
+      "id": "sew_sack",
+      "name": "Sew a sack",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "cloth",
+          "qty": 2
+        },
+        {
+          "item": "thread"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "sewing_kit"
+          ]
+        }
+      ],
+      "helps": [
+        "loom"
+      ],
+      "outputs": [
+        {
+          "item": "sack"
+        }
+      ]
+    },
+    {
+      "id": "sew_bag",
+      "name": "Sew a bag",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 20,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "cloth"
+        },
+        {
+          "item": "thread"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "sewing_kit"
+          ]
+        }
+      ],
+      "helps": [
+        "loom"
+      ],
+      "level": 5,
+      "outputs": [
+        {
+          "item": "bag"
+        }
+      ]
+    }
+  ]
+}

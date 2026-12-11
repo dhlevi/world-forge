@@ -1,0 +1,360 @@
+/**
+ * Crafting in play (docs/design/crafting.md; the rules: rules/crafting.ts): what is at hand for the
+ * work, the work itself a piece at a time, the benches hired at the workshops, shearing a sheep, and
+ * cutting nettles for their fibre.
+ *
+ * - **At hand:** what the wanderer carries, what lies on the ground beside them (a log where it fell),
+ *   and what their handcart or mule holds beside them. What is used is taken from where it lies;
+ *   what is made goes into the pack, or, too heavy or with no room, on the ground at their feet.
+ * - **The work** is timed as felling is (game/fieldcraft.ts, `work`): stopped by danger or the
+ *   player, and kept to go on with.
+ * - **Benches:** a craftsman of the trade lets the wanderer work at their bench for a fee by the hour
+ *   (game/conversation.ts): a carpenter's bench, or a weaver's loom. It is theirs while they are in
+ *   that town and the hours last.
+ * - **Shearing** (Animal handling, with shears): a sheep in spring or summer, once a year. Sheep are
+ *   someone's: shorn where anyone sees, it is theft.
+ * - **Nettles** (Survival): cut on open ground from spring to autumn, for their fibre.
+ * - **Boulders** (Masonry; stage 2): broken where they lie into blocks of the stone of the place
+ *   (actors/items/stuff.ts), with a pick, or a hammer and wedges; a crowbar or a hammer alone will do,
+ *   slowly. Loose stones are left where the boulder stood.
+ *
+ * Proposed numbers, to tune in play.
+ */
+import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { Health } from '../actors/health';
+import { stoneOf, stuffWord } from '../actors/items/stuff';
+import { check, type Grade } from '../actors/checks';
+import { defOf, itemName, makeItem, ownWeight, type Item } from '../actors/items/item';
+import { BENCHES, knows, make, plan, RECIPE, RECIPES, type Plan, type Stock } from '../rules/crafting';
+import { openGround } from './camp';
+import type { TileAction } from './fieldcraft';
+import { FieldWork } from './fieldwork';
+
+/** Fires to work beside (lit). */
+const FIRES = new Set(['campfire', 'hearth', 'oven', 'brazier']);
+/** Things heavier than this, borne in both hands, are left on the ground when made. */
+const HEAVY_KG = 10;
+/** The ground nettles grow on: meadow, rough grass and the woods' floor. */
+const NETTLE_GROUND = new Set(['grass', 'grass_lush', 'grass_dry', 'mound', 'forest_floor', 'moss', 'jungle_floor']);
+/** Minutes to shear a sheep, and to cut nettles. */
+const SHEAR_MIN = 20, NETTLE_MIN = 30;
+/** Minutes to break a boulder into blocks with proper tools (half again with makeshift ones), and the blocks it gives by the roll. */
+const QUARRY_MIN = 150;
+const QUARRY_BLOCKS: Record<Grade, number> = { fumble: 0, fail: 0, near: 3, success: 4, fine: 5 };
+/** A bench's fee an hour (copper), and the hours hired at a time. */
+export const BENCH_FEE = 2, BENCH_HOURS = 4;
+/** The trades that keep each bench (the first match). */
+export const BENCH_TRADES: [RegExp, string][] = [
+  [/carpenter|joiner|cooper|wright|turner|bowyer|woodcarver|woodworker/, 'carpenter'],
+  [/weaver|tailor|seamstress|draper|clothier/, 'loom'],
+  [/mason|stonecutter|quarr|sculptor|carver of stone/, 'mason'],
+];
+
+/** The bench a trade keeps, if any. */
+export const benchOf = (trade: string): string | null => BENCH_TRADES.find(([re]) => re.test(trade))?.[1] ?? null;
+
+/** Where a thing at hand lies: carried, on the ground at a tile, or on a beast of the train. */
+type Where = { at: 'pack' } | { at: 'ground'; x: number; y: number } | { at: 'train'; beast: number };
+
+export interface CraftingData {
+  /** A bench hired: its kind, the settlement, and until when (game seconds). */
+  bench?: { kind: string; site: string; until: number };
+  /** Sheep shorn, by their id: the year. */
+  shorn?: Record<string, number>;
+}
+
+/** A recipe as the window shows it: the plan, and for decoration the thing carved. */
+export interface CraftOption {
+  key: string;
+  plan: Plan;
+}
+
+export class Crafting extends FieldWork {
+  static readonly IDS = new Set(['craft', 'shear', 'nettles', 'quarry']);
+  bench: CraftingData['bench'] | undefined;
+  private shorn = new Map<string, number>();
+
+  /** The year now (for shearing once a year). */
+  private year(): number {
+    return Math.floor(this.g.time / (365 * 86400));
+  }
+
+  // ---- At hand ----------------------------------------------------------------------------------
+
+  /** Everything at hand, with where each lies. */
+  private atHand(): { it: Item; where: Where }[] {
+    const g = this.g, out: { it: Item; where: Where }[] = [];
+    for (const it of this.inv?.d.items ?? []) if (!it.quest) out.push({ it, where: { at: 'pack' } });
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = g.px + dx, y = g.py + dy;
+      for (const it of g.ground.at(x, y)) if (!it.owner) out.push({ it, where: { at: 'ground', x, y } });
+    }
+    const beasts = this.s.train.beside();
+    beasts.forEach((b, i) => {
+      for (const it of b.store.at(0, 0)) out.push({ it, where: { at: 'train', beast: i } });
+    });
+    return out;
+  }
+
+  /** The benches the wanderer has here (hired, in this town, the hours not run out). */
+  benches(): string[] {
+    const b = this.bench, town = this.s.justice.settlement();
+    if (!b || b.until <= this.g.time) return [];
+    return town && town.id === b.site ? [b.kind] : [];
+  }
+
+  private fireBeside(): boolean {
+    const g = this.g;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (FIRES.has(OBJECT_TILES[g.map.objectAt(g.px + dx, g.py + dy, g.z)]?.name ?? '')) return true;
+    const camp = g.camps.at(g.px, g.py);
+    return !!camp?.fire.lit && Math.max(Math.abs(camp.x - g.px), Math.abs(camp.y - g.py)) <= 1;
+  }
+
+  /** What is at hand for the rules. */
+  stock(): Stock {
+    const all = this.atHand().map((x) => x.it);
+    const water = this.s.body.waterBeside() || all.some((i) => i.def === 'waterskin' && (i.uses ?? 0) > 0);
+    // At a hired bench, a fire and water are to hand in the workshop.
+    const benches = this.benches();
+    return { items: () => all, benches, water: water || benches.length > 0, fire: this.fireBeside() || benches.length > 0 };
+  }
+
+  /** The recipes the wanderer knows, as the window shows them (decoration once for each thing that can be carved). */
+  options(): CraftOption[] {
+    const a = this.s.player;
+    if (!a) return [];
+    const st = this.stock(), out: CraftOption[] = [];
+    const things = st.items().filter((i) => defOf(i).decor && !i.decorated);
+    for (const r of RECIPES) {
+      if (!knows(a, r)) continue;
+      if (r.decorate) {
+        if (!things.length) out.push({ key: r.id, plan: plan(a, r, st) });
+        for (const t of things) out.push({ key: `${r.id}:${t.uid}`, plan: plan(a, r, st, t) });
+      } else out.push({ key: r.id, plan: plan(a, r, st) });
+    }
+    return out;
+  }
+
+  // ---- The work ---------------------------------------------------------------------------------
+
+  /** Takes so many of a thing from where it lies. */
+  private take(x: { it: Item; where: Where }, n: number): void {
+    const { it, where } = x, g = this.g;
+    if (where.at === 'pack') {
+      const inv = this.inv!;
+      if (n >= it.qty) inv.drop(it.uid);
+      else it.qty -= n;
+    } else if (where.at === 'ground') {
+      if (n >= it.qty) g.ground.take(where.x, where.y, it.uid);
+      else {
+        it.qty -= n;
+        g.ground.version++;
+      }
+    } else {
+      const b = this.s.train.beside()[where.beast];
+      if (b && n >= it.qty) b.store.take(0, 0, it.uid);
+      else it.qty -= n;
+    }
+  }
+
+  /** Puts made things away: into the pack, or on the ground at the wanderer's feet (the heavy ones always). Returns what was left on the ground. */
+  private putAway(items: Item[]): Item[] {
+    const inv = this.inv, left: Item[] = [];
+    for (const it of items) {
+      const d = defOf(it);
+      const heavy = (d.hands === 2 && ownWeight({ ...it, qty: 1 }) >= HEAVY_KG);
+      if (heavy || !inv || inv.stow(it)) left.push(it);
+    }
+    if (left.length) this.g.ground.put(this.g.px, this.g.py, left);
+    this.s.player?.changed();
+    return left;
+  }
+
+  /**
+   * Makes a thing (`key`: a recipe's id, or "decorate:<uid>") so many times, each its own spell of
+   * work and its own roll; stops at the first that cannot be done or is stopped. Returns how many were done.
+   */
+  async make(key: string, times = 1): Promise<number> {
+    const a = this.s.player;
+    const [id, uid] = key.split(':');
+    const r = RECIPE.get(id);
+    if (!a || !r) return 0;
+    let done = 0;
+    for (let i = 0; i < times; i++) {
+      const hand = this.atHand();
+      const target = uid ? hand.find((x) => x.it.uid === uid)?.it : undefined;
+      const p = plan(a, r, this.stock(), target);
+      if (p.why) {
+        if (!done) this.s.say(p.why);
+        break;
+      }
+      if (!(await this.spend(p.seconds, `${r.name}${times > 1 ? ` (${i + 1} of ${times})` : ''}`, `craft:${key}`))) break;
+      // What lay at hand may have gone while the work went on.
+      const again = plan(a, r, this.stock(), target);
+      if (again.why) {
+        this.s.say(again.why);
+        break;
+      }
+      const m = make(a, again, this.g.time);
+      for (const u of m.used) {
+        const x = this.atHand().find((y) => y.it.uid === u.it.uid);
+        if (x) this.take(x, u.n);
+      }
+      if (r.decorate && target) {
+        const level = ({ fumble: 0, fail: 0, near: 1, success: 2, fine: 3 } as Record<Grade, number>)[m.grade];
+        if (m.grade === 'fumble') target.quality = target.quality === 'masterwork' ? 'fine' : target.quality === 'fine' ? 'common' : 'poor';
+        if (level) {
+          // One of a stack is carved: it becomes a thing of its own.
+          if (target.qty > 1) {
+            const one = { ...target, uid: `${target.uid}d${this.g.time}`, qty: 1, decorated: level, loc: undefined };
+            const x = this.atHand().find((y) => y.it.uid === target.uid);
+            if (x) this.take(x, 1);
+            this.putAway([one]);
+          } else target.decorated = level;
+        }
+      }
+      const left = this.putAway(m.items);
+      this.s.say(`${m.text}${left.length ? ` You set ${left.length > 1 ? 'them' : 'it'} down beside you.` : ''}`);
+      this.g.ground.version++;
+      done++;
+    }
+    this.s.player?.changed();
+    this.g.refresh();
+    return done;
+  }
+
+  // ---- Benches ----------------------------------------------------------------------------------
+
+  /** Hires a bench of a kind in this town for so many hours; false if there is no town or no coin. */
+  hire(kind: string, hours = BENCH_HOURS): boolean {
+    const town = this.s.justice.settlement(), inv = this.inv;
+    if (!town || !inv || !BENCHES[kind] || !inv.pay(BENCH_FEE * hours)) return false;
+    const until = Math.max(this.bench?.kind === kind && this.bench.site === town.id ? this.bench.until : 0, this.g.time) + hours * 3600;
+    this.bench = { kind, site: town.id, until };
+    this.s.player?.changed();
+    return true;
+  }
+
+  /** The bench hired, said for the window ("a carpenter's bench, for 3 more hours"). */
+  benchWords(): string | null {
+    const b = this.bench, here = this.benches();
+    if (!b || !here.length) return null;
+    const h = Math.max(0, (b.until - this.g.time) / 3600);
+    return `${BENCHES[b.kind].name}, hired for ${h >= 1 ? `${Math.round(h)} more hour${Math.round(h) === 1 ? '' : 's'}` : 'less than an hour more'}`;
+  }
+
+  // ---- The skill menu ---------------------------------------------------------------------------
+
+  actions(x: number, y: number): TileAction[] {
+    const g = this.g, s = this.s, out: TileAction[] = [];
+    if (s.state.mode !== 'local' || !this.inv) return out;
+    const d = Math.max(Math.abs(x - g.px), Math.abs(y - g.py));
+    // Work on what lies on the map: a log where it fell, lumber.
+    const heavy = g.ground.at(x, y).some((i) => defOf(i).hands === 2 && RECIPES.some((r) => r.inputs.some((n) => n.item === i.def || n.any?.includes(i.def))));
+    if (heavy) out.push({ id: 'craft', label: `Work the ${itemName(g.ground.at(x, y).find((i) => defOf(i).hands === 2)!)} (crafting)` });
+    // A boulder to break into blocks.
+    if (OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name === 'boulder') out.push({ id: 'quarry', label: 'Break the boulder into blocks (Masonry)', why: this.quarryTools().why });
+    // A sheep to shear.
+    const beast = s.fauna.at(x, y);
+    if (beast && beast.s.id === 'sheep' && !beast.health?.dead && g.isVisible(x, y)) out.push({ id: 'shear', label: 'Shear the sheep (Animal handling)', why: this.whyNoShear(beast.id) });
+    // Nettles on open ground about the wanderer.
+    if (d === 0 && g.z === null && openGround(g, x, y)) {
+      const gd = GROUND_TILES[g.map.groundAt(x, y, g.z)];
+      const grows = !!gd && !gd.water && NETTLE_GROUND.has(gd.name);
+      if (grows) out.push({ id: 'nettles', label: 'Cut nettle stalks for their fibre (Survival)', why: this.whyNoNettles() });
+    }
+    return out;
+  }
+
+  /** The tools for breaking a boulder: proper (a pick, or a hammer and wedges), makeshift (a crowbar, or a hammer alone), or why none. */
+  private quarryTools(): { words: string; makeshift: boolean; why: string | null } {
+    const c = (id: string) => this.count(id) > 0 || this.benches().includes('mason');
+    if (c('pick')) return { words: 'your pick', makeshift: false, why: null };
+    if (c('hammer') && c('wedges')) return { words: 'hammer and wedges', makeshift: false, why: null };
+    if (c('crowbar')) return { words: 'a crowbar', makeshift: true, why: null };
+    if (c('hammer')) return { words: 'your hammer alone', makeshift: true, why: null };
+    return { words: '', makeshift: false, why: 'You need a pick, or a hammer and wedges (a crowbar or a hammer alone will do, slowly).' };
+  }
+
+  private whyNoShear(id: string): string | null {
+    if (!this.count('shears')) return 'You need shears.';
+    const season = this.s.sky.season;
+    if (season !== 'spring' && season !== 'summer') return 'Sheep are shorn in late spring and summer, when the fleece is ready.';
+    if (this.shorn.get(id) === this.year()) return 'It has been shorn this year already.';
+    return null;
+  }
+
+  private whyNoNettles(): string | null {
+    const season = this.s.sky.season;
+    if (season === 'winter') return 'The nettles have died back for the winter.';
+    if (this.s.justice.settlement()) return 'There are none worth cutting in the town.';
+    if (!this.inv?.d.items.some((i) => /^(knife|dagger|sickle|hatchet|machete|axe)$/.test(i.def))) return 'You need a blade to cut them.';
+    return null;
+  }
+
+  async act(what: string, x: number, y: number): Promise<void> {
+    const a = this.s.player, g = this.g;
+    if (!a || !this.inv) return;
+    if (what === 'craft') {
+      this.s.host.crafting?.();
+      return;
+    }
+    const offered = this.actions(x, y).find((t) => t.id === what);
+    if (!offered) return void this.s.say(what === 'shear' ? 'There is no sheep there to shear.' : what === 'quarry' ? 'There is no boulder there.' : 'There is nothing to cut here.');
+    if (offered.why) return void this.s.say(offered.why);
+    if (what === 'shear') {
+      const beast = this.s.fauna.at(x, y);
+      if (!beast) return void this.s.say('The sheep has moved off.');
+      if (!(await this.spend(SHEAR_MIN * 60, 'Shearing the sheep'))) return;
+      const r = check(a, 'animals', { difficulty: 15, now: g.time });
+      if (r.grade === 'fail' || r.grade === 'fumble') {
+        this.s.say(r.grade === 'fumble' ? 'The sheep kicks free and bolts, and you are left with a handful of greasy wool.' : 'The sheep struggles and breaks away before you are half done.');
+        return;
+      }
+      this.shorn.set(beast.id, this.year());
+      const fleece = makeItem('raw_wool', { quality: r.grade === 'fine' ? 'fine' : r.grade === 'near' ? 'poor' : 'common' });
+      const left = this.stow([fleece]);
+      this.s.say(`You shear the sheep${r.grade === 'near' ? ', raggedly,' : ''} and roll up its fleece${left.length ? ', and set it down at your feet' : ''}.`);
+      // Sheep are someone's: the shepherd's loss, if anyone sees.
+      this.s.justice.theftFrom('a shepherd', 6, 'a sheep\'s fleece', []);
+      return;
+    }
+    if (what === 'quarry') {
+      const t = this.quarryTools();
+      if (!(await this.spend(QUARRY_MIN * 60 * (t.makeshift ? 1.5 : 1), 'Breaking the boulder', `quarry:${x},${y}`))) return;
+      const r = check(a, 'masonry', { difficulty: 15, now: g.time, mods: t.makeshift ? [{ why: 'makeshift tools', value: -10 }] : [] });
+      const n = QUARRY_BLOCKS[r.grade];
+      if (r.grade === 'fumble') a.get(Health)?.hurt({ kind: 'bruise', sev: 2, cause: 'a flying chip of stone', now: g.time });
+      if (!n) return void this.s.say(r.grade === 'fumble' ? 'A chip flies up and catches you, and the boulder will not split.' : 'You chip and strike for hours, but the boulder will not split along any line you find.');
+      const gd = GROUND_TILES[g.map.groundAt(x, y, g.z)]?.name ?? '';
+      const stuff = stoneOf(gd, x, y);
+      const blocks = Array.from({ length: n }, () => makeItem('stone_block', { stuff, quality: r.grade === 'near' ? 'poor' : 'common' }));
+      g.map.setObject(x, y, objectId('stones') ?? 0);
+      g.ground.put(x, y, blocks);
+      this.s.say(`You split the boulder with ${t.words} into ${n} blocks of ${stuffWord(stuff)}${r.grade === 'near' ? ', ragged and uneven' : ''}. They lie where it stood.`);
+      g.refresh();
+      return;
+    }
+    if (what === 'nettles') {
+      if (!(await this.spend(NETTLE_MIN * 60, 'Cutting nettles'))) return;
+      const r = check(a, 'survival', { difficulty: 10, now: g.time });
+      const n = ({ fumble: 0, fail: 1, near: 1, success: 2, fine: 3 } as Record<Grade, number>)[r.grade];
+      if (!n) return void this.s.say('You find only a few thin stalks, and get stung for your trouble.');
+      const left = this.stow([makeItem('nettle_stalks', { qty: n })]);
+      this.s.say(`You cut and strip ${n === 1 ? 'a bundle' : `${n} bundles`} of nettle stalks${left.length ? ', and set them down at your feet' : ''}.`);
+    }
+  }
+
+  // ---- Saving -----------------------------------------------------------------------------------
+
+  export(): CraftingData {
+    const year = this.year();
+    const shorn = Object.fromEntries([...this.shorn].filter(([, y]) => y === year));
+    return { ...(this.bench && this.bench.until > this.g.time ? { bench: this.bench } : {}), ...(Object.keys(shorn).length ? { shorn } : {}) };
+  }
+
+  import(d: CraftingData | undefined): void {
+    this.bench = d?.bench;
+    this.shorn = new Map(Object.entries(d?.shorn ?? {}));
+  }
+}

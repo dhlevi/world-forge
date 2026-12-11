@@ -25,6 +25,7 @@ import type { DealingsData } from './dealings';
 import type { ContentOptions } from './content';
 import type { ViceData } from './vice';
 import type { EarningData } from './earning';
+import type { CraftingData } from './crafting';
 import type { BelowData } from './below';
 import type { DeepData } from './deep';
 import type { Infestation } from './pests';
@@ -77,8 +78,8 @@ export interface SaveParts {
   deep?: DeepData;
   /** Outbreaks in the towns and vermin (game/epidemics.ts, game/pests.ts). */
   sickness?: { epidemics?: EpidemicsData; pests?: Infestation[] };
-  /** The markets moved, the realms in play, the pack beasts, and the day's dealings and work (game/markets.ts, game/realms.ts, game/train.ts, game/dealings.ts, game/earning.ts). */
-  economy?: { markets?: MarketsData; realms?: RealmsData; train?: TrainData; dealings?: DealingsData; earning?: EarningData };
+  /** The markets moved, the realms in play, the pack beasts, the day's dealings and work, and the bench hired and sheep shorn (game/markets.ts, game/realms.ts, game/train.ts, game/dealings.ts, game/earning.ts, game/crafting.ts). */
+  economy?: { markets?: MarketsData; realms?: RealmsData; train?: TrainData; dealings?: DealingsData; earning?: EarningData; crafting?: CraftingData };
   /** The seedier side: debts to the houses, houses that have barred the wanderer, and luck's last reckoning (game/vice.ts). */
   vice?: ViceData;
   /** The arenas: their gladiators and records, and the wanderer's bets (game/arena.ts). */

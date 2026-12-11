@@ -53,6 +53,11 @@ export class TalkScreen extends Screen {
       this.play.session.deep.open();
       return;
     }
+    if (r?.open === 'crafting') {
+      this.close();
+      this.play.showCrafting();
+      return;
+    }
     if (r?.open === 'scene') {
       this.close();
       this.play.openPlaceScene();

@@ -398,6 +398,12 @@ export class InventoryScreen extends Screen {
     this.done(o.text);
   }
 
+  /** Over to the crafting window (docs/design/crafting.md). */
+  crafting(): void {
+    this.close();
+    this.play.showCrafting();
+  }
+
   /** Carves a peg leg from firewood (rules/prosthesis.ts). */
   carvePeg(): void {
     const why = canCarvePeg(this.actor, this.inv);

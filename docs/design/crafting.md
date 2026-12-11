@@ -6,7 +6,7 @@ each step takes things, a skill, tools, a place and time, and gives other things
 (goods, prices and the workshops of the towns), [skills.md](skills.md) and
 [characters.md](characters.md) (items, quality, carrying).
 
-**Status: decided in outline (11 December 2026); numbers proposed, to tune in play.** The systems to come after it, in the order
+**Status: decided in outline (11 December 2026); stages 1 and 2 built (see Stage 1 and Stage 2, as built); numbers proposed, to tune in play.** The systems to come after it, in the order
 decided on 11 December 2026: crafting, magic, alchemy, religion, then weather and the world's
 interactions (fire spreading, floods, mining, damming) as a step of their own. Each is designed
 first, reviewed, then built and synced on its own.
@@ -116,7 +116,7 @@ wanderer is named as the maker.
 
 ### Where it is done
 
-- **The crafting window** (a new key, K, and a button in the inventory): every recipe the wanderer
+- **The crafting window** (Shift+M, and a button in the inventory): every recipe the wanderer
   knows, grouped by craft, each showing what it needs, what is missing, the chance and the time.
   It looks at what is carried and on the ground within reach.
 - **The skill menu** (right-click on the map) for work on things that lie on the map: a felled
@@ -160,7 +160,7 @@ other checks do.
 5. **Thread is made,** not only bought: from wool (raw wool shorn from a sheep, washed, carded and
    spun), from plant fibre (flax or nettle, retted and spun), or sinew. It is also sold. The fibre
    chain is part of the first stage, so a fishing rod can be made from the ground up.
-6. **The key** is K for the crafting window (to adjust if needed).
+6. **The key** was to be K; as built it is **Shift+M** ("make"), because K already moves north with the h j k l keys.
 
 ## The stages
 
@@ -174,6 +174,95 @@ other checks do.
    into heads, blades, nails and tools), jewellery at the jeweller's bench, pottery at a kiln,
    cooking recipes (bread, stew), and building (a hut, a fence, a raft, a sledge). Alchemy uses the
    same recipes and window, with its own rules for effects (see [alchemy.md](alchemy.md)).
+
+## Stage 1, as built (11 December 2026)
+
+The engine, the wood chain and the fibre chain (`rules/crafting.ts`, `game/crafting.ts`,
+`screens/crafting.ts`; data in `src/data/recipes/wood.json` and `fibre.json`, items in
+`src/data/items/crafts.json`; test `crafting-test.ts`):
+
+- **Recipes as data,** checked at start (a fault in the game's own stops it, naming the recipe and
+  the field), described by `recipe.schema.json`, and open to mods: a mod file may carry `recipes`
+  beside `items` (`app/mods.ts`). A recipe names its inputs (an item, or any of several, and how
+  many), its tools (any of a set, with makeshift ones allowed), a bench it needs or benches that
+  help, water or a fire, its skill and difficulty, the minutes, the level it is shown from, and its
+  outputs (so many, more on a fine roll, so many by the weight of the first input, or one thing of a
+  share of that weight).
+- **At hand:** what is carried, what lies on the ground beside the wanderer, and what a handcart or
+  mule beside them holds. What is made goes into the pack, or onto the ground at their feet when it
+  is heavy (lumber) or there is no room.
+- **The work** is timed as felling is: stopped by danger or the player, kept to go on with, and
+  done so many times over from the window, each time its own roll.
+- **Quality and failure:** a fumble wastes all the inputs, a failure the first of them (simple work
+  still gives a poor thing), a near miss a poor thing, a success a common one, a fine roll a fine
+  one, and a fine roll at 60 or more with proper tools a masterwork. A makeshift tool (10 harder,
+  half again as long) or a poor input holds the work to common; a bench helps (10 easier, a quarter
+  quicker), fine tools a little (5 easier, a tenth quicker), poor tools hinder (5 harder).
+- **Materials:** a felled grown or old tree leaves a log where it fell (20 kg and 1.2 kg for each
+  metre of its height, half again for an old tree), of one of the woods of its kind, the same for
+  the same tile: oak, beech, ash, elm, maple, lime or walnut for a broadleaf; pine, spruce, fir,
+  larch or cedar for a conifer; birch, palm, teak, mahogany, ebony, mangrove, and weathered deadwood
+  (`actors/items/stuff.ts`). The wood passes to all that is made from it ("spruce lumber", "an oak
+  bowl") and moves its worth from 0.7 (deadwood) to 2.2 (ebony).
+- **Decoration** (Artistry): roughly carved (a near miss, worth 1.2 times as much), carved (a
+  success, 1.5) or finely carved (a fine roll, 2); a failure leaves it plain, and a fumble spoils it
+  a grade. A thing is carved once; one of a stack is carved apart from the rest.
+- **The wood chain** (Carpentry): a log stripped to lumber and bark, a log or lumber sawn into
+  blocks (one for each 5 or 4.5 kg), lumber split into planks (one for each 5.5 kg), a block split
+  into firewood, a plank shaped into a pole, a pole into a staff, a staff and an iron spearhead
+  bound with cord or thread into a spear, a pole and two spools of thread into a fishing rod, and
+  blocks carved into spoons, cups (Carpentry 5), a bowl (10), a jug or a figurine (20), and a plank
+  made into a lidded box (30).
+- **The fibre chain** (Tailoring): a fleece washed and carded (beside water, or with a full
+  waterskin) into three rolls of wool; wool spun into yarn or woollen thread; nettle stalks or flax
+  retted and broken (beside water) into fibre, spun into thread or twisted into cord; yarn or thread
+  woven into cloth at a loom (10); cloth and thread sewn into a sack or a bag.
+- **Shearing** (Animal handling, with shears): a sheep in spring or summer, once a year (saved).
+  The sheep about the villages are someone's: shorn where anyone sees, it is theft. **Nettles**
+  (Survival, with a blade): cut on meadow and woodland ground outside the towns, spring to autumn.
+- **Benches:** a carpenter, joiner, cooper, wright, turner, bowyer or woodcarver hires out a
+  carpenter's bench, and a weaver, tailor, seamstress, draper or clothier a loom, for 2 copper an
+  hour, four hours at a time (asked in a talk); it is the wanderer's while they are in that town,
+  saved with the game. A bench gives its tools, water and a fire.
+- **The new things:** log, bark, lumber, blocks, planks; cups, bowls, jugs, spoons, boxes and
+  figurines; an iron spearhead; a saw, a drawknife, a chisel and mallet, shears, carding combs and a
+  drop spindle (at the smithies, stores, markets and tailors); fleeces, carded wool, yarn, thread,
+  nettle stalks, flax, fibre, cord and cloth. Their prices follow timber, wool and cloth.
+- **The window** (Shift+M, the inventory's Crafting button, or the skill menu's "Work the log"):
+  the recipes known by craft, each with what it uses and gives, the tools, the chance and the time,
+  and why not where it cannot be done.
+
+Not yet: sinew (with the hides stage), sewing clothes (with cloth and clothing), a shepherd's leave
+to shear, guild members using benches free, and dragging a log too heavy to lift.
+
+## Stage 2, as built (11 December 2026)
+
+Stone, on the same engine (`src/data/recipes/stone.json`; `game/crafting.ts`; test
+`crafting-test.ts`):
+
+- **Boulders** are broken where they lie (the skill menu: Masonry, two and a half hours) with a
+  pick, or a hammer and wedges; a crowbar or a hammer alone will do, half again as long and harder.
+  A near miss gives three ragged (poor) blocks, a success four, a fine roll five; a failure none, and
+  a fumble a bruise from a flying chip. Loose stones lie where the boulder stood, and the blocks
+  (25 kg each, carried in both arms) beside them.
+- **The stone of the place** (`stoneOf`, actors/items/stuff.ts): sandstone where the ground is
+  banded red rock, basalt on old lava, and otherwise one stone over each stretch of some 3 km of
+  country: granite, limestone, sandstone, slate, basalt or, rarely, marble. It names what is made
+  ("a limestone bowl") and moves its worth from 1.1 (sandstone) to 3 (marble).
+- **Masonry:** a block broken into twelve rocks (a hammer or a pick; a crowbar or an axe at need);
+  two blocks dressed into a block of dressed stone, as the builders buy it (5); blocks carved with a
+  chisel and a hammer (a pick or a rock will do for the hammer) into cups (5), a bowl or a mortar and
+  pestle (10), a jug or a figurine (20). Things carved of stone weigh what stone does (a bowl 2 kg,
+  a jug 3) and can be decorated as wooden ones are.
+- **Knapping** (Survival): two rocks knapped into a stone knife or a stone spearhead, and a stone
+  point bound to a staff with cord or thread into a stone-tipped spear (thrust 7 against the iron
+  spear's 9). A stone knife does, makeshift, wherever a knife is wanted at the woodwork.
+- **The mason's banker,** hired from a mason, stonecutter, quarryman or sculptor as the other
+  benches are, gives a chisel, a hammer, wedges and a pick, and helps all the stonework.
+- **New things:** blocks of stone, a mortar and pestle, a stone knife, a stone spearhead and a
+  stone-tipped spear; a mason's hammer, a set of iron wedges and a pick (at the smithies and stores).
+
+Not yet: quarrying the rock faces and cliffs, and mining (with weather and the world, X5).
 
 ## Open questions
 

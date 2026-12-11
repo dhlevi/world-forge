@@ -3,8 +3,9 @@
  * for traps, fences, shelters and fires alike.
  *
  * - **Felling** (Survival, with an axe or a hatchet): any tree that stands on one tile, slower the
- *   taller it is and with a hatchet, leaves a stump and gives poles, sticks and firewood. The great
- *   old trees with trunks two tiles across are beyond felling.
+ *   taller it is and with a hatchet, leaves a stump and gives poles, sticks and firewood; a grown or
+ *   old tree also a log, left where it fell (docs/design/crafting.md), of the tree's wood
+ *   (actors/items/stuff.ts). The great old trees with trunks two tiles across are beyond felling.
  * - **Stakes** are cut from a pole (four) or a stout stick (one), with any blade.
  *
  * Proposed numbers, to tune in play.
@@ -14,6 +15,7 @@ import type { Actor } from '../actors/actor';
 import { check, DC, type Grade } from '../actors/checks';
 import type { Inventory } from '../actors/items/inventory';
 import { makeItem, type Item } from '../actors/items/item';
+import { woodOf } from '../actors/items/stuff';
 import { BRUSH_TOOLS } from '../rules/tasks';
 
 /** The axes, best first, and how much longer each takes to fell. */
@@ -55,7 +57,7 @@ const FELLED: Record<Grade, { time: number; text: string; hurt?: boolean }> = {
  * Fells a tree (Survival): the time it takes and what it gives. Young trees give a pole and sticks;
  * grown ones poles (more of the straight kinds) and firewood; old ones more firewood than poles.
  */
-export function fell(a: Actor, objectName: string, x: number, y: number, slow: number, now: number): { items: Item[]; seconds: number; text: string; hurt: boolean; name: string } | null {
+export function fell(a: Actor, objectName: string, x: number, y: number, slow: number, now: number): { items: Item[]; logs: Item[]; seconds: number; text: string; hurt: boolean; name: string } | null {
   const mins = fellMinutes(objectName, x, y, slow);
   const k = treeKind(objectName);
   if (mins === null || !k) return null;
@@ -68,5 +70,7 @@ export function fell(a: Actor, objectName: string, x: number, y: number, slow: n
   const items: Item[] = [makeItem('pole', { qty: poles }), makeItem('stick', { qty: sh.ageWord === 'young' ? 2 : 3 })];
   if (wood) items.push(makeItem('firewood', { qty: wood }));
   const name = `${sh.ageWord === 'young' ? 'young ' : sh.ageWord === 'old' ? 'old ' : ''}${k.name === 'broadleaf' ? 'tree' : k.name}`;
-  return { items, seconds: Math.round(mins * f.time * 60), text: f.text, hurt: !!f.hurt, name };
+  // The trunk, as a log (crafting.md): heavier the taller and older the tree.
+  const logs = sh.ageWord === 'young' ? [] : [makeItem('log', { stuff: woodOf(k.name, x, y), kg: Math.round((20 + sh.heightM * 1.2) * (sh.ageWord === 'old' ? 1.5 : 1)) })];
+  return { items, logs, seconds: Math.round(mins * f.time * 60), text: f.text, hurt: !!f.hurt, name };
 }

@@ -1,0 +1,615 @@
+{
+  "$schema": "./item.schema.json",
+  "about": "Materials, made things and tools of the crafts (docs/design/crafting.md): wood, fibre and stone.",
+  "items": [
+    {
+      "id": "log",
+      "name": "log",
+      "plural": "logs",
+      "kind": "goods",
+      "weight": 40,
+      "bulk": 60,
+      "size": "huge",
+      "value": 3,
+      "hands": 2,
+      "durable": false,
+      "about": "A length of a felled tree's trunk, still in its bark. Too heavy to carry far: worked where it lies, carried in both arms by one strong enough, or carted."
+    },
+    {
+      "id": "bark",
+      "name": "bark",
+      "plural": "bark",
+      "kind": "goods",
+      "weight": 0.5,
+      "bulk": 1,
+      "size": "small",
+      "value": 0,
+      "stack": 10,
+      "durable": false,
+      "about": "Bark stripped from a log: kindling, and in time the tanner's."
+    },
+    {
+      "id": "lumber",
+      "name": "lumber",
+      "plural": "lumber",
+      "kind": "goods",
+      "weight": 32,
+      "bulk": 45,
+      "size": "huge",
+      "value": 5,
+      "hands": 2,
+      "durable": false,
+      "about": "A log stripped of its bark and trimmed square, ready to be split into planks or cut into blocks."
+    },
+    {
+      "id": "wood_block",
+      "name": "block",
+      "plural": "blocks",
+      "kind": "goods",
+      "weight": 4,
+      "bulk": 5,
+      "size": "medium",
+      "value": 1,
+      "stack": 6,
+      "durable": false,
+      "about": "A block of seasoned wood, sawn from a log: for carving, or for the fire."
+    },
+    {
+      "id": "plank",
+      "name": "plank",
+      "plural": "planks",
+      "kind": "goods",
+      "weight": 5,
+      "bulk": 8,
+      "size": "huge",
+      "value": 2,
+      "stack": 6,
+      "strap": true,
+      "durable": false,
+      "about": "A split and trimmed plank, about two metres long."
+    },
+    {
+      "id": "cup",
+      "name": "cup",
+      "plural": "cups",
+      "kind": "goods",
+      "weight": 0.2,
+      "bulk": 0.3,
+      "size": "small",
+      "value": 2,
+      "stack": 6,
+      "decor": true,
+      "sold": [
+        "market"
+      ],
+      "about": "A cup carved from a block of wood."
+    },
+    {
+      "id": "bowl",
+      "name": "bowl",
+      "plural": "bowls",
+      "kind": "goods",
+      "weight": 0.4,
+      "bulk": 0.8,
+      "size": "small",
+      "value": 3,
+      "stack": 4,
+      "decor": true,
+      "sold": [
+        "market"
+      ],
+      "about": "A bowl carved from a block of wood, for pottage and porridge."
+    },
+    {
+      "id": "jug",
+      "name": "jug",
+      "plural": "jugs",
+      "kind": "goods",
+      "weight": 0.8,
+      "bulk": 1.5,
+      "size": "small",
+      "value": 4,
+      "decor": true,
+      "sold": [
+        "market"
+      ],
+      "about": "A jug carved from a block of wood, with a lip to pour from."
+    },
+    {
+      "id": "spoon",
+      "name": "spoon",
+      "plural": "spoons",
+      "kind": "goods",
+      "weight": 0.05,
+      "bulk": 0.05,
+      "size": "tiny",
+      "value": 1,
+      "stack": 10,
+      "decor": true,
+      "sold": [
+        "market"
+      ],
+      "about": "A spoon whittled from wood."
+    },
+    {
+      "id": "box",
+      "name": "box",
+      "plural": "boxes",
+      "kind": "container",
+      "weight": 0.8,
+      "bulk": 2,
+      "size": "small",
+      "value": 6,
+      "decor": true,
+      "container": {
+        "litres": 1.5,
+        "maxKg": 3,
+        "maxSize": "small"
+      },
+      "sold": [
+        "market"
+      ],
+      "about": "A small lidded box of carved wood, for keepsakes, coins or tinder."
+    },
+    {
+      "id": "figurine",
+      "name": "figurine",
+      "plural": "figurines",
+      "kind": "goods",
+      "weight": 0.3,
+      "bulk": 0.3,
+      "size": "small",
+      "value": 5,
+      "decor": true,
+      "about": "A little figure carved from wood: a saint, a beast, a child's toy."
+    },
+    {
+      "id": "spearhead",
+      "name": "iron spearhead",
+      "plural": "iron spearheads",
+      "kind": "goods",
+      "weight": 0.4,
+      "bulk": 0.2,
+      "size": "small",
+      "value": 10,
+      "sold": [
+        "smithy"
+      ],
+      "about": "A socketed iron spearhead, to be fitted to a shaft."
+    },
+    {
+      "id": "saw",
+      "name": "saw",
+      "plural": "saws",
+      "kind": "tool",
+      "weight": 1.2,
+      "bulk": 2,
+      "size": "large",
+      "value": 18,
+      "strap": true,
+      "mend": {
+        "skill": "smithing",
+        "at": [
+          "forge",
+          "anvil"
+        ]
+      },
+      "sold": [
+        "smithy",
+        "store"
+      ],
+      "about": "A carpenter's saw: for cutting logs into blocks and boards."
+    },
+    {
+      "id": "drawknife",
+      "name": "drawknife",
+      "plural": "drawknives",
+      "kind": "tool",
+      "weight": 0.7,
+      "bulk": 0.8,
+      "size": "medium",
+      "value": 10,
+      "mend": {
+        "skill": "smithing",
+        "at": [
+          "forge",
+          "anvil"
+        ]
+      },
+      "sold": [
+        "smithy",
+        "store"
+      ],
+      "about": "A blade with a handle at each end, drawn toward oneself: for stripping bark and shaping poles."
+    },
+    {
+      "id": "chisel",
+      "name": "chisel and mallet",
+      "plural": "chisels and mallets",
+      "kind": "tool",
+      "weight": 1.2,
+      "bulk": 1.2,
+      "size": "medium",
+      "value": 12,
+      "mend": {
+        "skill": "smithing",
+        "at": [
+          "forge",
+          "anvil"
+        ]
+      },
+      "sold": [
+        "smithy",
+        "store"
+      ],
+      "about": "A woodworker's chisels and a wooden mallet: for carving and fine work."
+    },
+    {
+      "id": "shears",
+      "name": "shears",
+      "plural": "shears",
+      "kind": "tool",
+      "weight": 0.4,
+      "bulk": 0.4,
+      "size": "small",
+      "value": 8,
+      "mend": {
+        "skill": "smithing",
+        "at": [
+          "forge",
+          "anvil"
+        ]
+      },
+      "sold": [
+        "smithy",
+        "market"
+      ],
+      "about": "Sprung iron shears, for shearing sheep and cutting cloth."
+    },
+    {
+      "id": "carding_combs",
+      "name": "pair of carding combs",
+      "plural": "pairs of carding combs",
+      "kind": "tool",
+      "weight": 0.6,
+      "bulk": 0.8,
+      "size": "small",
+      "value": 6,
+      "sold": [
+        "market",
+        "tailor"
+      ],
+      "about": "Two wooden paddles set with wire teeth, for combing washed wool into a soft roll for spinning."
+    },
+    {
+      "id": "spindle",
+      "name": "drop spindle",
+      "plural": "drop spindles",
+      "kind": "tool",
+      "weight": 0.1,
+      "bulk": 0.2,
+      "size": "small",
+      "value": 2,
+      "sold": [
+        "market",
+        "tailor"
+      ],
+      "about": "A weighted stick that spins as it hangs, twisting fibre into yarn or thread."
+    },
+    {
+      "id": "raw_wool",
+      "name": "fleece",
+      "plural": "fleeces",
+      "kind": "goods",
+      "weight": 2.5,
+      "bulk": 10,
+      "size": "medium",
+      "value": 6,
+      "stack": 4,
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "A sheep's fleece as it came off, greasy and full of burrs: to be washed and carded."
+    },
+    {
+      "id": "wool",
+      "name": "carded wool",
+      "plural": "carded wool",
+      "kind": "goods",
+      "weight": 0.5,
+      "bulk": 2,
+      "size": "small",
+      "value": 3,
+      "stack": 10,
+      "durable": false,
+      "sold": [
+        "tailor"
+      ],
+      "about": "Wool washed and carded into soft rolls, ready for the spindle."
+    },
+    {
+      "id": "yarn",
+      "name": "skein of yarn",
+      "plural": "skeins of yarn",
+      "kind": "goods",
+      "weight": 0.25,
+      "bulk": 0.5,
+      "size": "tiny",
+      "value": 4,
+      "stack": 10,
+      "durable": false,
+      "sold": [
+        "market",
+        "tailor"
+      ],
+      "about": "Woollen yarn, spun and wound into a skein: for weaving and knitting."
+    },
+    {
+      "id": "thread",
+      "name": "spool of thread",
+      "plural": "spools of thread",
+      "kind": "goods",
+      "weight": 0.05,
+      "bulk": 0.1,
+      "size": "tiny",
+      "value": 2,
+      "stack": 20,
+      "durable": false,
+      "sold": [
+        "market",
+        "tailor"
+      ],
+      "about": "Strong spun thread, for sewing, and for a fishing line."
+    },
+    {
+      "id": "nettle_stalks",
+      "name": "bundle of nettle stalks",
+      "plural": "bundles of nettle stalks",
+      "kind": "goods",
+      "weight": 1,
+      "bulk": 4,
+      "size": "medium",
+      "value": 0,
+      "stack": 5,
+      "durable": false,
+      "about": "Tall nettle stalks, cut and stripped of their leaves: soaked, beaten and combed, they give a fibre like flax."
+    },
+    {
+      "id": "flax",
+      "name": "bundle of flax",
+      "plural": "bundles of flax",
+      "kind": "goods",
+      "weight": 1,
+      "bulk": 4,
+      "size": "medium",
+      "value": 2,
+      "stack": 5,
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "Pulled flax stalks, dried in the sheaf: soaked, beaten and combed, they give linen fibre."
+    },
+    {
+      "id": "plant_fibre",
+      "name": "hank of fibre",
+      "plural": "hanks of fibre",
+      "kind": "goods",
+      "weight": 0.2,
+      "bulk": 0.5,
+      "size": "small",
+      "value": 1,
+      "stack": 10,
+      "durable": false,
+      "about": "Plant fibre, retted, broken and combed: ready to be spun into thread or twisted into cord."
+    },
+    {
+      "id": "cord",
+      "name": "length of cord",
+      "plural": "lengths of cord",
+      "kind": "goods",
+      "weight": 0.1,
+      "bulk": 0.2,
+      "size": "small",
+      "value": 1,
+      "stack": 10,
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "A few metres of twisted cord: for lashing and binding."
+    },
+    {
+      "id": "cloth",
+      "name": "length of cloth",
+      "plural": "lengths of cloth",
+      "kind": "goods",
+      "weight": 1,
+      "bulk": 2,
+      "size": "medium",
+      "value": 8,
+      "stack": 5,
+      "durable": false,
+      "sold": [
+        "market",
+        "tailor"
+      ],
+      "about": "A length of plain woven cloth, a metre wide and two long: for sewing."
+    },
+    {
+      "id": "stone_block",
+      "name": "block",
+      "plural": "blocks",
+      "kind": "goods",
+      "weight": 25,
+      "bulk": 10,
+      "size": "large",
+      "value": 1,
+      "hands": 2,
+      "durable": false,
+      "about": "A rough block of stone broken from a boulder: for carving, for building, or to be broken into rocks."
+    },
+    {
+      "id": "mortar",
+      "name": "mortar and pestle",
+      "plural": "mortars and pestles",
+      "kind": "tool",
+      "weight": 3,
+      "bulk": 1.5,
+      "size": "small",
+      "value": 8,
+      "decor": true,
+      "sold": [
+        "apothecary",
+        "market"
+      ],
+      "about": "A stone bowl and a pestle, for grinding herbs, salt and spices."
+    },
+    {
+      "id": "stone_spearhead",
+      "name": "stone spearhead",
+      "plural": "stone spearheads",
+      "kind": "goods",
+      "weight": 0.2,
+      "bulk": 0.1,
+      "size": "tiny",
+      "value": 2,
+      "about": "A leaf-shaped point knapped from stone, to be bound to a shaft."
+    },
+    {
+      "id": "stone_knife",
+      "name": "stone knife",
+      "plural": "stone knives",
+      "kind": "weapon",
+      "weight": 0.15,
+      "bulk": 0.15,
+      "size": "small",
+      "value": 2,
+      "belt": true,
+      "melee": {
+        "skill": "shortblades",
+        "reach": 1,
+        "seconds": 1.1,
+        "cut": 2,
+        "thrust": 2.5,
+        "parry": 0.1
+      },
+      "about": "A blade knapped from stone, sharper than it looks and quicker to blunt than iron: it cuts, carves and skins at need."
+    },
+    {
+      "id": "stone_spear",
+      "name": "stone-tipped spear",
+      "plural": "stone-tipped spears",
+      "kind": "weapon",
+      "weight": 1.8,
+      "bulk": 4,
+      "size": "huge",
+      "value": 8,
+      "back": true,
+      "strap": true,
+      "melee": {
+        "skill": "polearms",
+        "reach": 2,
+        "seconds": 1.6,
+        "thrust": 7,
+        "bash": 2.5,
+        "parry": 0.6,
+        "hands": 2
+      },
+      "throw": {
+        "kind": "stab",
+        "sev": 7,
+        "range": 10,
+        "seconds": 1.8
+      },
+      "mend": {
+        "skill": "carpentry",
+        "kit": "tool_roll"
+      },
+      "about": "A staff with a knapped stone point bound to it: a hunter's spear of the old kind."
+    },
+    {
+      "id": "hammer",
+      "name": "mason's hammer",
+      "plural": "masons' hammers",
+      "kind": "tool",
+      "weight": 1.5,
+      "bulk": 0.8,
+      "size": "medium",
+      "value": 8,
+      "belt": true,
+      "melee": {
+        "skill": "clubs",
+        "reach": 1,
+        "seconds": 1.4,
+        "bash": 5
+      },
+      "mend": {
+        "skill": "smithing",
+        "at": [
+          "forge",
+          "anvil"
+        ]
+      },
+      "sold": [
+        "smithy",
+        "store"
+      ],
+      "about": "A heavy square-headed hammer, for driving wedges and breaking stone."
+    },
+    {
+      "id": "wedges",
+      "name": "set of iron wedges",
+      "plural": "sets of iron wedges",
+      "kind": "tool",
+      "weight": 2,
+      "bulk": 0.8,
+      "size": "small",
+      "value": 6,
+      "mend": {
+        "skill": "smithing",
+        "at": [
+          "forge",
+          "anvil"
+        ]
+      },
+      "sold": [
+        "smithy",
+        "store"
+      ],
+      "about": "Iron wedges, driven into a line of holes to split stone along it."
+    },
+    {
+      "id": "pick",
+      "name": "pick",
+      "plural": "picks",
+      "kind": "tool",
+      "weight": 3,
+      "bulk": 3,
+      "size": "huge",
+      "value": 14,
+      "strap": true,
+      "melee": {
+        "skill": "axes",
+        "reach": 1,
+        "seconds": 2.2,
+        "thrust": 7,
+        "bash": 4,
+        "hands": 2
+      },
+      "mend": {
+        "skill": "smithing",
+        "at": [
+          "forge",
+          "anvil"
+        ]
+      },
+      "sold": [
+        "smithy",
+        "store"
+      ],
+      "about": "A pointed iron head on a long haft: for breaking stone and, later, for the mines."
+    }
+  ]
+}

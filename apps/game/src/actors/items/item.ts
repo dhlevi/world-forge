@@ -4,6 +4,7 @@
  */
 import { STAGE_WORD, spoilStage } from './spoil';
 import { itemDef, QUALITY_VALUE, sizeRank, type ItemDef, type ItemKind, type Quality, type Size } from './defs';
+import { DECOR, stuffWord, stuffWorth } from './stuff';
 
 /**
  * Where a carried item is: worn, held, on the back, hanging from the belt, or inside another
@@ -68,6 +69,12 @@ export interface Item {
   contraband?: boolean;
   /** Made for the small folk (halflings, deep gnomes): smaller and lighter, and fitting only them (actors/items/fit.ts). */
   small?: boolean;
+  /** What it is made of (docs/design/crafting.md; actors/items/stuff.ts): the wood ("oak") or, later, the stone. */
+  stuff?: string;
+  /** Carved with decoration (crafting.md, Decoration): 1 roughly, 2 carved, 3 finely. */
+  decorated?: number;
+  /** Who made it, by name, when the wanderer did (crafting.md, Quality). */
+  maker?: string;
 }
 
 /**
@@ -92,12 +99,13 @@ export function makeSmall(it: Item): Item {
 let counter = 0;
 const newUid = () => `i${Date.now().toString(36)}${(counter++).toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 
-export function makeItem(id: string, o: { qty?: number; quality?: Quality; make?: string; condition?: number; name?: string; colour?: string; small?: boolean } = {}): Item {
+export function makeItem(id: string, o: { qty?: number; quality?: Quality; make?: string; condition?: number; name?: string; colour?: string; small?: boolean; stuff?: string; kg?: number } = {}): Item {
   const d = itemDef(id);
   const it: Item = {
     uid: newUid(), def: id, qty: Math.max(1, Math.min(d.stack ?? 1, o.qty ?? 1)), quality: o.quality ?? 'common',
     condition: d.durable === false ? 100 : o.condition ?? 100,
     ...(d.uses ? { uses: d.uses } : {}), ...(o.make ? { make: o.make } : {}), ...(o.name ? { name: o.name } : {}), ...(o.colour ? { colour: o.colour } : {}),
+    ...(o.stuff ? { stuff: o.stuff } : {}), ...(o.kg ? { kg: o.kg } : {}),
   };
   return o.small ? makeSmall(it) : it;
 }
@@ -112,7 +120,10 @@ export const defOf = (it: Item): ItemDef => itemDef(it.def);
 /** Its name, with the count for a stack ("20 arrows", "a cloak"). */
 export function itemName(it: Item, article = false): string {
   const d = defOf(it);
-  const named = it.name ?? (it.qty > 1 ? d.plural ?? `${d.name}s` : d.name);
+  const kind = it.qty > 1 ? d.plural ?? `${d.name}s` : d.name;
+  // What it is made of, and its carving ("a carved oak bowl"; crafting.md).
+  const made = [it.decorated ? DECOR[it.decorated]?.word : '', stuffWord(it.stuff)].filter(Boolean).join(' ');
+  const named = it.name ?? (made ? `${made} ${kind}` : kind);
   // Food past its best says so (actors/items/spoil.ts).
   const stage = STAGE_WORD[spoilStage(it.def, it.aged)];
   const base = stage ? `${stage} ${named}` : named;
@@ -140,7 +151,8 @@ export function itemValue(it: Item): number {
   const used = d.uses && it.uses !== undefined ? it.uses / d.uses : 1;
   // Dirty clothes fetch less until washed; blood and stains for good (backlog C4).
   const soiled = (1 - (it.dirt ?? 0) * 0.003) * (1 - (it.blood ?? 0) * 0.004) * (1 - (it.stain ?? 0) * 0.006);
-  return Math.max(0, Math.round(d.value * QUALITY_VALUE[it.quality] * cond * used * soiled * it.qty));
+  const made = stuffWorth(it.stuff) * (it.decorated ? DECOR[it.decorated]?.worth ?? 1 : 1);
+  return Math.max(0, Math.round(d.value * QUALITY_VALUE[it.quality] * cond * used * soiled * made * it.qty));
 }
 
 /** Its own weight (kg), without what it holds. */
@@ -156,5 +168,5 @@ export const fitsSize = (it: Item, max: Size): boolean => sizeRank(sizeOf(it)) <
 /** Whether two stacks can be one (the same kind, quality and state). */
 export function stacksWith(a: Item, b: Item): boolean {
   const d = defOf(a);
-  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && !!a.small === !!b.small && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
+  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
 }

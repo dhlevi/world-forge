@@ -6,6 +6,7 @@ import type { Renown } from '../game/reputation';
 import { PlaceScene } from './place-scene';
 import { SceneScreen } from './scene';
 import { background } from '../app/errors';
+import { CraftingScreen } from './crafting';
 import { TalkScreen } from './talk';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
@@ -58,7 +59,7 @@ export class PlayScreen extends Screen {
     const w = app.worker;
     this.session = new PlaySession(
       { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, endless: w.endless, deepAtlas: w.deepAtlas, deepWay: w.deepWay, deepWhere: w.deepWhere, deepLanding: w.deepLanding, game: w.game, towns: w.towns, markets: w.markets, realms: w.realms, trade: w.trade, harvests: w.harvests, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, starts: () => app.state.starts },
-      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe) },
+      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe) },
       o,
     );
   }
@@ -136,6 +137,12 @@ export class PlayScreen extends Screen {
     // A light: a lantern, torch or candle lit from the pack, or the one held put out.
     if (e.code === 'KeyF' && !e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && this.session.state.mode === 'local') {
       this.session.toggleLight();
+      return true;
+    }
+    // Crafting (docs/design/crafting.md): what can be made from what is at hand.
+    // (Shift+M, "make": K moves north with the h j k l keys.)
+    if (e.code === 'KeyM' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && this.session.state.mode === 'local') {
+      this.showCrafting();
       return true;
     }
     if (e.code === 'KeyD' && !e.shiftKey && !e.ctrlKey && !e.metaKey && this.player) {
@@ -216,6 +223,11 @@ export class PlayScreen extends Screen {
 
   showInventory(): void {
     if (this.player) this.manager?.push(new InventoryScreen(this, this.player));
+  }
+
+  /** The crafting window (Shift+M; docs/design/crafting.md). */
+  showCrafting(): void {
+    if (this.player && !this.session.state.dead) this.manager?.push(new CraftingScreen(this, this.player));
   }
 
   showMercy(r: Resident): void {
