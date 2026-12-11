@@ -133,6 +133,9 @@ export const pWin = (a: number, b: number) => 1 / (1 + Math.exp(-(a - b) / 8));
 /** The odds the house gives on a side that wins so often (keeping a tenth). */
 export const oddsFor = (p: number) => Math.max(1.05, Math.round((0.9 / Math.max(0.05, p)) * 10) / 10);
 
+/** Known so well as a fighter, the wanderer may challenge the champion with fewer wins. */
+const RENOWNED = 60;
+
 export class Arenas {
   private states = new Map<string, ArenaState>();
   private bets: Bet[] = [];
@@ -422,13 +425,19 @@ export class Arenas {
       if (!on.grand) return { why: 'Bouts to the death are fought only at the grand games.' };
       if (st.me.rank < 1) return { why: 'Only a fighter or better is matched to the death.' };
       const foe = living.find((x) => this.rankOf(site, x) === 'veteran') ?? living[1];
-      return foe ? { foe, rank: 'veteran', prize: DEATH_PRIZE } : { why: 'There is no one to match you against.' };
+      return foe ? { foe, rank: 'veteran', prize: this.purse(site, DEATH_PRIZE) } : { why: 'There is no one to match you against.' };
     }
     const mine = RANKS[st.me.rank];
-    // A veteran with enough wins may challenge the champion.
-    const want: Rank = mine === 'veteran' && st.me.wins >= TO_VETERAN + 2 ? 'champion' : mine === 'champion' ? 'veteran' : mine;
+    // A veteran with enough wins may challenge the champion (sooner, with a name as a fighter: game/reputation.ts).
+    const renowned = this.s.reputation.known('warrior', this.s.reputation.scopeOf(site.id)) >= RENOWNED;
+    const want: Rank = mine === 'veteran' && st.me.wins >= TO_VETERAN + (renowned ? 0 : 2) ? 'champion' : mine === 'champion' ? 'veteran' : mine;
     const foe = want === 'champion' ? living[0] : [...living].reverse().find((x) => this.rankOf(site, x) === want) ?? living[living.length - 1];
-    return foe ? { foe, rank: want, prize: PRIZE[want] } : { why: 'There is no one to match you against.' };
+    return foe ? { foe, rank: want, prize: this.purse(site, PRIZE[want]) } : { why: 'There is no one to match you against.' };
+  }
+
+  /** A prize raised by the wanderer's name as a fighter here (from review, 10 December 2026): up to half again, for the crowd it draws. */
+  purse(site: SiteInfo, base: number): number {
+    return Math.round(base * (1 + 0.5 * this.s.reputation.known('warrior', this.s.reputation.scopeOf(site.id)) / 100));
   }
 
   /** Whether a person may be killed without it being a crime (a gladiator fighting to the death). */
@@ -560,7 +569,7 @@ export class Arenas {
       const place = site ? { id: site.id, name: site.name } : null;
       s.law.deed(place, f.death ? `won a bout to the death in ${f.name}` : f.rank === 'champion' ? `beat the champion of ${f.name}` : `won a bout in ${f.name}`, f.death || f.rank === 'champion' ? 10 : 2, g.time);
       // Before the crowd (docs/design/reputation.md): a name as a fighter.
-      s.reputation.deed('warrior', f.death || f.rank === 'champion' ? 8 : 2, 8, s.reputation.scopeOf(site?.id));
+      s.reputation.deed('warrior', f.death || f.rank === 'champion' ? 8 : 2, 8, s.reputation.scopeOf(site?.id), undefined, f.death ? `won a bout to the death in ${f.name}` : f.rank === 'champion' ? `beat the champion of ${f.name}` : undefined);
       g.say(`${f.death ? 'The bout to the death is yours.' : `${x.name} is beaten, and the bout is yours.`} The crowd roars your name, and the master of the games pays the prize: ${moneyWords(f.prize)}.${st.me.rank > before ? ` You are ${st.me.rank === 3 ? `the champion of ${f.name}` : `a ${RANKS[st.me.rank]} of ${f.name} now`}.` : ''}`);
     } else {
       st.me.losses++;

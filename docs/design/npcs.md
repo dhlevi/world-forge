@@ -302,7 +302,7 @@ Villainy, Trader, Academic) in each city, region, kingdom and the world, and dis
   settlement's regard from the deeds seen there (crimes, robbers killed or handed over), fading by
   half in 45 days; half of it colours its people's greetings, and the watch know a wanted face.
   Regions, nations and prices are still to come.
-- **Factions.** Guilds, orders, temples, the thieves' guild, the watch, a lord's household
+- **Factions.** *Built in part (10 December 2026): factions.md, stage F1.* Guilds, orders, temples, the thieves' guild, the watch, a lord's household
   (`packages/core/src/lore/orders.ts` and the town's institutions): membership and rank, standing
   with each, and how factions regard one another (helping the thieves angers the watch).
 - **What others know.** A deed reaches a person's opinion only if they saw it, or heard of it

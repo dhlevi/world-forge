@@ -13,6 +13,8 @@ import type { ArenaData } from './arena';
 import type { LabyrinthData } from './labyrinth';
 import type { HouseholdsData } from './households';
 import type { ReputationData } from '../world/reputation';
+import type { FactionsData } from '../world/factions';
+import type { DesertionData } from './desertion';
 import type { EventsData } from './events';
 import type { SitesData } from './sites';
 import type { EpidemicsData } from './epidemics';
@@ -85,6 +87,10 @@ export interface SaveParts {
   endless?: EndlessData;
   /** The wanderer's reputation, and each disguise's, by place and type (world/reputation.ts; docs/design/reputation.md). */
   reputation?: ReputationData;
+  /** The wanderer's standings with the factions, and their memberships (world/factions.ts; docs/design/factions.md). */
+  factions?: FactionsData;
+  /** A deserter's flight from the army (game/desertion.ts). */
+  desertion?: DesertionData;
 }
 
 export interface SaveFile extends SaveParts {

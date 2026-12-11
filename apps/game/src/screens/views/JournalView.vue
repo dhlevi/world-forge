@@ -10,6 +10,9 @@ const ui = screen.state;
 const active = computed(() => (void ui.version, screen.inHand));
 const past = computed(() => (void ui.version, screen.past));
 const q = computed(() => (void ui.version, void ui.selected, screen.chosen));
+/** The page of the wanderer's name, among the quests' ids (screens/journal.ts, NAME). */
+const NAME = '#name';
+const name = computed(() => (void ui.version, screen.name));
 /** Every quest state (game/quests/model.ts, QuestState), so none shows without a word. */
 const STATE: Record<QuestState, string> = { offered: 'Offered', active: 'In hand', done: 'Done', failed: 'Given up', expired: 'Run out of time', overtaken: 'No more', waived: 'Settled' };
 /** A quest's state in words: one failed is told apart from one given up by its last fact. */
@@ -28,13 +31,51 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
     </header>
     <div class="cols">
       <div class="list">
+        <button :class="{ on: ui.selected === NAME }" @click="ui.selected = NAME">Your name</button>
         <h3>In hand</h3>
         <p v-if="!active.length" class="dim">Nothing. Notice boards and the people you meet may have work.</p>
         <button v-for="x in active" :key="x.id" :class="{ on: x.id === ui.selected }" @click="ui.selected = x.id">{{ x.title }}</button>
         <h3 v-if="past.length">Behind you</h3>
         <button v-for="x in past" :key="x.id" :class="{ on: x.id === ui.selected }" class="dim" @click="ui.selected = x.id">{{ x.title }}</button>
       </div>
-      <div v-if="q" class="body">
+      <div v-if="ui.selected === NAME" class="body">
+        <div class="title">Your name</div>
+        <p v-if="name.here">{{ name.here }}</p>
+        <h3>What you are known for</h3>
+        <p v-if="!name.own.length" class="dim">Nothing yet: no deed of yours has been seen and talked of.</p>
+        <p v-for="f in name.own" :key="f.level + f.name"><b>{{ f.name }}</b> <span class="dim">({{ f.level.toLowerCase() }})</span>: <template v-for="(t, i) in f.types" :key="t.type"><span :title="`${t.name} ${t.value} of 100`">{{ i ? '; ' : '' }}{{ t.word }} {{ t.as }}</span></template>.</p>
+        <p v-if="name.onTheWay" class="dim">Word of {{ name.onTheWay === 1 ? 'a deed' : `${name.onTheWay} deeds` }} of yours is still on its way to the wider country.</p>
+        <template v-for="d in name.personas" :key="d.name">
+          <h3>As {{ d.name }}<span v-if="d.worn" class="dim"> (worn now)</span></h3>
+          <p v-if="!d.lines.length" class="dim">Not yet known anywhere.</p>
+          <p v-for="f in d.lines" :key="f.level + f.name"><b>{{ f.name }}</b> <span class="dim">({{ f.level.toLowerCase() }})</span>: <template v-for="(t, i) in f.types" :key="t.type">{{ i ? '; ' : '' }}{{ t.word }} {{ t.as }}</template>.</p>
+        </template>
+        <h3>Factions</h3>
+        <p v-if="!name.factions.members.length" class="dim">You belong to none.</p>
+        <p v-for="m in name.factions.members" :key="m.id" class="row-f">
+          <span><b>{{ m.name }}</b>: {{ m.rank }} <span class="dim">({{ m.kind }}{{ m.secret ? (m.exposed ? ', secret, but known' : ', secret') : '' }}; {{ m.standing }})</span></span>
+          <button v-if="m.how !== 'born' || m.kind === 'faith' || m.kind === 'trade'" class="mini" @click="screen.leaveFaction(m.id)">{{ m.kind === 'faith' ? 'Forsake' : 'Leave' }}</button>
+        </p>
+        <template v-if="name.factions.offers.length">
+          <h3>Asked to join</h3>
+          <p v-for="o in name.factions.offers" :key="o.id" class="row-f">
+            <span><b>{{ o.name }}</b><span v-if="o.secret" class="dim"> (secret)</span></span>
+            <span><button class="mini" @click="screen.accept(o.id)">Join</button> <button class="mini" @click="screen.decline(o.id)">Decline</button></span>
+          </p>
+        </template>
+        <template v-if="name.factions.standings.length">
+          <h3>How others stand toward you</h3>
+          <p v-for="f in name.factions.standings" :key="f.id"><b>{{ f.name }}</b> <span class="dim">({{ f.kind }})</span>: {{ f.word }} <span class="dim">({{ f.v > 0 ? '+' : '' }}{{ f.v }})</span></p>
+        </template>
+        <template v-if="name.wanted.length">
+          <h3>Wanted</h3>
+          <p v-for="w in name.wanted" :key="w.id">In {{ w.name }}, for {{ w.for || 'crimes not answered for' }}.</p>
+        </template>
+        <h3>What people tell of</h3>
+        <p v-if="!name.told.length" class="dim">Nothing that people talk of.</p>
+        <p v-for="(d, i) in name.told" :key="'t' + i" class="fact">Day {{ d.day }}, {{ d.where }}: {{ d.who }} {{ d.what }}.</p>
+      </div>
+      <div v-else-if="q" class="body">
         <div class="title">{{ q.title }} <span class="dim">({{ stateWord(q) }})</span></div>
         <p>{{ q.text }}</p>
         <p class="dim">{{ q.reward.copper || q.giver.kind !== 'person' ? 'For' : 'With' }} {{ q.giver.kind === 'place' ? `${q.giver.name}, in ${q.giver.siteName}` : q.giver.kind === 'person' ? `${q.giver.given}, the ${q.giver.name}, of ${q.giver.siteName ?? 'the country'}` : q.giver.name }}<template v-if="q.reward.copper">; {{ q.reward.copper }} copper</template>. It is {{ LEVEL[q.level] }}.<template v-if="q.state === 'active' && q.deadline"> Wanted by {{ day(q.deadline) }}.</template></p>
@@ -69,5 +110,7 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
 .body p { margin: 4px 0; }
 .title { font-weight: bold; }
 .fact { color: var(--dim); }
+.row-f { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.mini { padding: 1px 6px; font-size: 0.85em; }
 h3 { margin: 8px 0 4px; }
 </style>

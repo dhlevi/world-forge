@@ -62,6 +62,10 @@ export interface Item {
   owner?: string;
   /** Taken from a household (its name): stolen goods. */
   stolen?: string;
+  /** The settlement it was stolen in: its merchants know it, and will not buy it (a fence will). */
+  stolenAt?: string;
+  /** Carried for the underworld (a smuggler's parcel: game/quests/templates.ts): the watch take it, if they find it. */
+  contraband?: boolean;
   /** Made for the small folk (halflings, deep gnomes): smaller and lighter, and fitting only them (actors/items/fit.ts). */
   small?: boolean;
 }

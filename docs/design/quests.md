@@ -882,6 +882,101 @@ ransom (`war_ransom`) names its captive, who is freed to the wanderer and follow
 `captive` and `giverTown` roles). In a town of the land near a way down: goods carried down to the
 nearest city of the deep (`below_goods`), and word sought of one who went down (`below_word`).
 
+## Quest depth, as built (10 December 2026)
+
+Most work was a single task. Now a plain notice or a request may hide a turn that grows it, as the
+wanderer comes to it, through the Chapter (and, for trouble at home, to an Epic); the guilds post
+their own work; trouble waits at home; and a soldier may begin as a deserter. Decided: a job that
+grows stays one quest in the journal (not linked quests); a deserter is wanted in the realm, loses
+standing, is hunted by its patrols and camps in war, and can clear it; trouble at home may be any of
+the four; the broad scope.
+
+**The engine** (`game/quests.ts`, `game/quests/templates.ts`):
+
+- **Hidden turns** (`turns`): when a quest's deeper cause is rolled (`escalationChance`), one turn
+  whose roles are filled is chosen by weight and its flag set; a beat's `onComplete` (now one or a
+  list) takes that flag to its own beats, growing the quest a level or to a level named (`to`), and
+  never above `escalatesTo`. A quest that grows has at least 14 days more to run.
+- **Found and learnt** (`found`, `learnt` on a beat): what is found or learnt as the beat begins,
+  said in the log and kept in the journal ("I found...", "I learned...").
+- **Roles bound later** (`later`, and `binds` on a task): a task done in a town (a letter handed
+  over, a talk, a town reached) makes one of its people the role, of a trade wanted where one is
+  about, and their home is told to the wanderer. A binding may wait on a turn (`ifFlag`). Beats on
+  such a role need it, with a fallback.
+- **Other roles:** `townFolk` (one of the giver's town of a trade: an interloper, a thief within),
+  and `named` (someone of the story never met: a dead traveller, a missing cousin). A nearby town or
+  lair also gives its own distance and direction (`{kinTownKm}`, `{ruinDir}`).
+- **Options with a cost** (`cost`, `{cost}` in its words), and an obligation that brings its deeper
+  cause with it (`deep`). `Quests.resolve` settles a part from outside the engine, the way it went.
+
+**Jobs that grow:**
+
+| Job | Turn | What follows |
+| --- | --- | --- |
+| A bounty (`job_bounty`) | the victim | The remains of a traveller the beast killed, and a letter on them for kin in a town about; the kin found there (bound on delivery), told how it was; they ask for the family's strongbox from a ruin, and pay for it. Then the bounty. |
+| | the den | The beast's den at a cave, and its grown young killed there. |
+| A letter (`job_letter`) | a reply | The one it was for (bound on delivery) pays for an answer carried back. |
+| | a plea | It was a demand for money; carry back what they can pay, press them, or take a little and say they were never found (no pay from the giver). |
+| A ruin looked into (`job_scout`) | a vault | An old journal there tells of a vault: the ruin cleared, its chronicle brought back. |
+| | a beast | A monster's signs: it is killed where it lairs. |
+| Herbs (`job_herbs`) | a fever | The physic made from them carried to a town with a fever. |
+| A guild's crate (`guild_shipment`) | short weight | The one who took it says it is a third short: vouch for the guild, or carry their complaint back. |
+| A stolen masterwork (`guild_masterwork`) | one of their own | A note names the townsman who let the thieves in: make them confess, or keep the name. |
+
+A shepherd child's bounty on the road (game/events.ts) stays a plain job: it must be done today.
+
+**The guilds' work** (posted at the merchants' guildhall and the halls of the guilds; done for a
+guild, it counts as work for it, game/factions.ts): stone for the masons' lodge, mushrooms for the
+alchemists' stills, a crate for the trade's hall in a town about, an interloper selling without
+leave (persuaded to pay the dues, warned off, or bribed into silence), a runaway apprentice found
+in a town about (persuaded home, or let be), a stolen masterwork fetched from a ruin, and a survey of
+a ruin and a town for the cartographers. The warriors' and adventurers' halls post bounties, and
+the cartographers', adventurers' and mages' halls the ruins to look into; the physicians' hall the
+herbs.
+
+**Trouble at home** (`tpl_family_visit`): half the time (always, when a letter from home asks the
+wanderer to come because of it: game/life.ts), going home grows it at once to a Chapter, by what
+is learnt there:
+
+- **A debt:** the family owes one of the town (bound on arriving): pay it yourself (120 copper), ask
+  for time (Persuasion) or threaten (Intimidation); failing, stand by the family while the bailiffs
+  come (two days).
+- **A feud:** with a household of the town: an end sought (Persuasion), blood money (100 copper), or
+  defiance; failing, three days of what they send against the family.
+- **Someone missing:** a cousin gone to a ruin: the trail read there, the ruin cleared, the cousin
+  brought home.
+- **Beasts at the fold:** killed when they come by night, near the family's home.
+- **A curse on the land:** its sickness traced to a cursed place (a Story when its signs are read),
+  and lifted there; at the land's heart, the curse lies on the whole land, and the visit home
+  becomes an **Epic**, ended when it is lifted at the heart.
+
+**The deserter** (`game/desertion.ts`; the scenario `deserter`, offered only when the last career
+chosen was a soldier's, and not in the deep): on the road some 8 km from home with a spear, bread
+and water, a day out of the camp run from.
+
+- **Wanted in the realm:** each settlement of the realm the wanderer comes to has the charge posted
+  against their own name (`Law.charge`); its watch may know them by the description (8 in 100 each
+  look, a quarter of the chance for a face seen at a crime). A disguise hides them. The sentence:
+  twenty days in the cells by the law's harshness, or the rope where it is harsh (1.3 or more).
+  Served, the name is cleared. (The cells now give water enough to live on through a long sentence.)
+- **Standing:** the realm -40, the soldiers -30, and a name as a criminal in the realm.
+- **Patrols and camps** (game/events.ts), while the realm the wanderer is in is at war: a patrol (a
+  sergeant and two men) comes along the road, and a camp (a sergeant, four soldiers and a sutler)
+  lies by the road or in the wilds. A deserter of that realm may be known (half the time, a third
+  of that disguised: a patrol's sergeant on meeting, a camp's soldiers each hour near it), and the
+  soldiers come to take them. Taken by the army out of reach of a court, a deserter is flogged and
+  held fourteen days in the stockade, then made to serve out the term; where the law is harsh and
+  the realm at war, hanged. To anyone else the sergeant gives news of the war and work (a dispatch
+  carried to a town about, `war_dispatch`), and a camp takes them into service for a month (60
+  copper, a name as a warrior in the realm, its regard).
+- **Clearing it** (the quest "Deserter", which cannot be given up): at a keep, barracks, town hall or
+  watch house of the realm, buy a pardon (200 copper), give oneself up and serve out the term (30
+  days in the ranks, 60 copper pay), or ask a pardon as one the realm knows well as a hero or a
+  warrior (50 or more); give oneself up at a camp; serve a sentence; or leave the realm behind for
+  good (a week beyond its borders: no longer hunted abroad, but still wanted at home).
+
+Tests: `depth-test.ts`.
+
 ## How it could be built (proposed)
 
 - **Data, not code:** premises (with the world conditions that allow them), roles, story

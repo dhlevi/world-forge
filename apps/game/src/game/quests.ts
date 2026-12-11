@@ -38,8 +38,8 @@ import type { Resident } from '../world/population';
 import type { PlacedPerson, SiteInfo, SitePlace } from '../worker/protocol';
 import { cap, kmBetween } from '../util';
 import type { PlaySession } from './session';
-import { levelAbove, partLevel, TYPE_MARKS, whoOf, type Fact, type Lead, type Mark, type Part, type QTask, type Quest, type QuestOption, type QuestsData, type QuestWho, type RoleRef } from './quests/model';
-import { TEMPLATE_BY_ID, TEMPLATES, type TaskSpec, type Template } from './quests/templates';
+import { LEVELS, levelAbove, partLevel, TYPE_MARKS, type Level, whoOf, type Fact, type Lead, type Mark, type Part, type QTask, type Quest, type QuestOption, type QuestsData, type QuestWho, type RoleRef } from './quests/model';
+import { TEMPLATE_BY_ID, TEMPLATES, turnsOf, type TaskSpec, type Template } from './quests/templates';
 import type { RepType } from '../world/reputation';
 import { NOTORIOUS } from './reputation';
 import { carriedFor, countKill, HANDOVERS, TURN_CHECKS } from './quests/checks';
@@ -58,6 +58,8 @@ export { whoOf } from './quests/model';
 export { fill, moneyWords, placeName } from './quests/words';
 
 const WEEK = 7 * 86400;
+/** Days a quest that grows has, at the least, from then. */
+const GROWN_DAYS = 14;
 /** How far off a ruin or lair may be (km), and a town for a letter. */
 const LAIR_KM = 15, TOWN_KM = 40;
 /** The kinds of place with a notice board. */
@@ -112,6 +114,8 @@ export interface Obligation {
   dueDays?: number;
   /** The quest the life began with (shown first in the journal). */
   featured?: boolean;
+  /** It has a deeper cause, whatever the roll (a letter asking the wanderer home to trouble). */
+  deep?: boolean;
 }
 
 /** Something the wanderer can say or do for a quest (in a talk, or at a place). */
@@ -283,7 +287,8 @@ export class Quests implements QuestEngine {
     const rnd = mulberry32(seed);
     const pick = <T>(xs: T[]): T | undefined => xs[Math.floor(rnd() * xs.length)];
     const n = t.n ? t.n[0] + Math.floor(rnd() * (t.n[1] - t.n[0] + 1)) : 1;
-    const deep = rnd() < (t.escalationChance ?? 0);
+    // (An obligation may bring its deeper cause with it: word that there is trouble at home.)
+    const deep = rnd() < (t.escalationChance ?? 0) || !!o.ob?.deep;
     const words: Record<string, string> = { n: num(n), days: String(t.days ?? ''), giver: whoOf(giver), ...(giver.siteName ? { town: giver.siteName } : {}), ...(o.ob?.words ?? {}), ...(o.words ?? {}), ...(o.ob?.dueDays !== undefined ? { dueDays: String(o.ob.dueDays) } : {}) };
     // One template told for many askers: the words for the asker's trade.
     if (t.wordsByTrade && giver.kind === 'person') Object.assign(words, t.wordsByTrade.find(([re]) => new RegExp(re).test(giver.name))?.[1] ?? {});
@@ -331,6 +336,8 @@ export class Quests implements QuestEngine {
             r = { kind: 'site', id: tw.id, name: tw.name, siteId: tw.id, siteName: tw.name, lon: tw.lon, lat: tw.lat };
             words.km = String(Math.round(tw.km));
             words.dir = dirTo(at, tw);
+            words[`${key}Km`] = words.km;
+            words[`${key}Dir`] = words.dir;
             words[`${key}Tier`] = tw.tier;
           }
           break;
@@ -416,6 +423,8 @@ export class Quests implements QuestEngine {
             if (l.story) words[`${key}Story`] = l.story;
             words.km = String(Math.max(1, Math.round(metres(at, l) / 1000)));
             words.dir = dirTo(at, l);
+            words[`${key}Km`] = words.km;
+            words[`${key}Dir`] = words.dir;
           }
           break;
         }
@@ -458,6 +467,30 @@ export class Quests implements QuestEngine {
           if (sp) r = { kind: 'species', id: sp.id, name: sp.name, species: sp.id };
           break;
         }
+        case 'later':
+          // Bound when a task done in a town binds it (quest depth: `bindLater`).
+          break;
+        case 'townFolk': {
+          // One of the people of the giver's town, of a trade wanted (an interloper, a runaway).
+          const re = new RegExp(spec.trades ?? '.');
+          const folk = [...this.s.people.everyone()].filter((x) => x.p.age >= 16 && x.p.id !== giver.id && !x.p.id.startsWith('ev:') && !this.s.people.dead.has(x.p.id) && re.test(x.p.trade.toLowerCase()));
+          folk.sort((a, b) => (a.p.id < b.p.id ? -1 : 1));
+          const hit = pick(folk);
+          if (hit) {
+            r = this.personRef(hit, giver.siteId ?? null, giver.siteName);
+            words[`${key}Trade`] = hit.p.trade.toLowerCase();
+          }
+          break;
+        }
+        case 'named': {
+          // Someone named in the story but not met (a dead traveller, a cousin gone missing).
+          const cr = mulberry32(hashString(`${key}#${seed}`)), female = cr() < 0.45, nm = personName(this.s.townCulture() ?? 0, female, cr);
+          r = { kind: 'person', id: `named:${seed}:${key}`, name: spec.trades ?? 'traveller', given: nm.given, siteId: null };
+          words[`${key}He`] = female ? 'she' : 'he';
+          words[`${key}Him`] = female ? 'her' : 'him';
+          words[`${key}His`] = female ? 'her' : 'his';
+          break;
+        }
         case 'obligationParty':
           r = o.ob ? { ...o.ob.party } : null;
           break;
@@ -483,6 +516,14 @@ export class Quests implements QuestEngine {
           words[`${key}s`] = sp?.plural ?? r.name;
         }
       }
+    }
+    // A deeper cause rolled: one of the template's hidden turns whose roles are filled (quest depth).
+    const flags = [...(o.ob?.flags ?? [])];
+    if (deep && t.turns?.length) {
+      const can = t.turns.filter((tu) => (tu.needs ?? []).every((k) => !!roles[k]));
+      let roll = rnd() * can.reduce((a, tu) => a + (tu.weight ?? 1), 0);
+      const tu = can.find((x) => (roll -= x.weight ?? 1) < 0) ?? can[0];
+      if (tu) flags.push(tu.flag);
     }
     // A bounty's count goes by the beast's size.
     const prey = roles.prey?.species ? SPECIES_BY_ID.get(roles.prey.species) : undefined;
@@ -515,7 +556,7 @@ export class Quests implements QuestEngine {
       template: t.id, level: t.baseLevel, title: cap(fill(t.title, words)),
       text: cap(fill(t.text, { ...words, giver: me ? 'I' : whoOf(giver) }, me)),
       giver: roles.giver ?? roles.creditor ?? Object.entries(t.roles).map(([k, r2]) => (r2.source === 'obligationParty' || r2.source === 'obligationKin' ? roles[k] : null)).find((x) => !!x) ?? g,
-      roles, parts: [], beat: null, flags: [...(o.ob?.flags ?? [])], state: 'offered', posted: this.g.time,
+      roles, parts: [], beat: null, flags, state: 'offered', posted: this.g.time,
       reward: { copper, regard: t.reward.regard }, spoilt: [], facts: [], seed, n: prey && t.reward.perPrey ? n2 : n, deep, words,
     };
     if (prey) q.words.preyCount = String(n2);
@@ -560,15 +601,23 @@ export class Quests implements QuestEngine {
     const week = Math.floor(this.g.time / WEEK), seed = hashString(`${r.p.id}#asks#${week}`), rnd = mulberry32(seed);
     // The wanderer's name here (docs/design/reputation.md): the folk do not ask a known villain for
     // help (a rogue may); a known hero is asked more often.
-    const fame = this.s.reputation.knownAll();
-    if (fame.villainy >= NOTORIOUS && !/thief|fence|smuggler/.test(trade) && r.p.template !== 'thief') return null;
-    if (rnd() > 0.6 + 0.25 * fame.hero / 100) return null;
+    const fame = this.s.reputation.knownAll(), rogue = isRogue(r), fv = this.s.factions.view(r);
+    if (fame.villainy >= NOTORIOUS && !rogue) return null;
+    // Their factions' regard (game/factions.ts): one whose people mistrust the wanderer asks nothing; a fellow member is the readier to ask.
+    if (fv.value <= -30) return null;
+    // (A rogue always has something for one known as a criminal.)
+    const underworld = rogue && fame.criminal >= Math.min(...TEMPLATES.filter((t) => t.rogue).map((t) => t.rogue!.criminal));
+    if (rnd() > 0.6 + 0.25 * fame.hero / 100 + (fv.fellow.length ? 0.2 : 0) && !underworld) return null;
     const [lon, lat] = this.s.travel.frame.toLL([(r.x + 0.5) * TILE_M, -(r.y + 0.5) * TILE_M]);
     const giver: RoleRef = { kind: 'person', id: r.p.id, name: trade, given: r.p.given, means: r.p.means, siteId: town?.id ?? null, siteName: town?.name ?? 'the country', lon, lat };
     // What they might ask, in an order of their own this week; the first that the world allows (a
     // feud needs the neighbour they feud with about, a letter a town near).
     // (Those the wanderer is known for first: fighting work for a warrior, carrying goods for a trader, ruins for a scholar.)
-    const choices = TEMPLATES.filter((t) => t.asks && new RegExp(t.asks).test(trade) && this.holds(t, giver, c)).map((t) => ({ t, k: rnd() - suited(t, fame) })).sort((a, b) => a.k - b.k).map((x) => x.t);
+    // (The underworld's work only of a rogue, and only for one known well enough as a criminal; it comes first.)
+    // (A faction's own work only of a fellow of it the wanderer belongs to; it comes first: game/factions.ts.)
+    const fellowKinds = new Set(fv.fellow.map((f) => f.kind as string));
+    const asked = (t: Template) => (t.faction ? t.faction.some((k) => fellowKinds.has(k)) : t.rogue ? rogue && fame.criminal >= t.rogue.criminal : !!t.asks && new RegExp(t.asks).test(trade));
+    const choices = TEMPLATES.filter((t) => asked(t) && this.holds(t, giver, c)).map((t) => ({ t, k: rnd() - suited(t, fame) - (t.rogue ? 2 : 0) - (t.faction ? 2.5 : 0) })).sort((a, b) => a.k - b.k).map((x) => x.t);
     // The household, who would take the giver's part if they died.
     const heirs = [...this.s.people.everyone()].filter((x) => x.p.homeId === r.p.homeId && x.p.id !== r.p.id && x.p.age >= 16).map((x) => ({ id: x.p.id, name: x.p.trade.toLowerCase(), given: x.p.given }));
     for (const t of choices) {
@@ -659,6 +708,17 @@ export class Quests implements QuestEngine {
     });
     q.parts.push(part);
     if (q.parts.length > 1) this.fact(q, { act: 'part', what: b.title });
+    // What is found or learnt as the beat begins (quest depth).
+    if (b.found) {
+      const what = fill(b.found, q.words);
+      this.fact(q, { act: 'found', what });
+      this.g.say(`You find ${what}.`);
+    }
+    if (b.learnt) {
+      const what = fill(b.learnt, q.words);
+      this.fact(q, { act: 'learnt', what });
+      this.g.say(`You learn ${what}.`);
+    }
     if (!part.tasks.length) return this.finish(q, part);
     // Beasts already found dead: the fetching is already the telling.
     for (const k of part.tasks) this.maybePivot(q, k);
@@ -693,8 +753,8 @@ export class Quests implements QuestEngine {
     }
     if (k.options) {
       out.options = k.options.filter((o) => !o.needs || o.needs === 'debt' || this.valid(q, o.needs)).map((o) => ({
-        id: o.id, label: fill(o.label, w),
-        ...(o.needs === 'debt' ? { needsCopper: q.roles.debt?.count ?? Number(w.amountN ?? 0) } : {}),
+        id: o.id, label: fill(o.label, { ...w, ...(o.cost ? { cost: moneyWords(o.cost) } : {}) }),
+        ...(o.needs === 'debt' ? { needsCopper: q.roles.debt?.count ?? Number(w.amountN ?? 0) } : o.cost ? { needsCopper: o.cost } : {}),
         ...(o.check ? { check: { ...o.check } } : {}),
         ...(o.gain !== undefined ? { gain: o.gain === 'amount' ? Number(w.amountN ?? 0) : o.gain } : {}),
         ...(o.regard ? { regard: o.regard } : {}),
@@ -706,6 +766,7 @@ export class Quests implements QuestEngine {
       out.seconds = k.hours * 3600;
       out.since = this.g.time;
     }
+    if (k.binds && (!k.binds.ifFlag || q.flags.some((f) => new RegExp(`^(${k.binds!.ifFlag})$`).test(f)))) out.binds = { role: k.binds.role, ...(k.binds.trades ? { trades: k.binds.trades } : {}) };
     if (k.flagOnDone) out.clue = { ...(out.clue ?? { skills: [], dc: 0 }), flag: k.flagOnDone };
     if (r && (k.type === 'explore' || k.type === 'investigate') && r.lon !== undefined && r.lat !== undefined) {
       if (k.leads === 'trail') out.leads = this.trail(q, r);
@@ -721,6 +782,7 @@ export class Quests implements QuestEngine {
       if (k.item) {
         const it = makeItem(k.item.def, { name: fill(k.item.name, q.words) });
         it.quest = q.id;
+        if (k.item.contraband) it.contraband = true;
         out.item = it.uid;
         this.inv?.stow(it);
         this.s.player?.changed();
@@ -771,20 +833,25 @@ export class Quests implements QuestEngine {
     part.ended = this.g.time;
     part.outcome = part.tasks.find((k) => k.outcome)?.outcome;
     let next: string | null | undefined = b.next;
+    const turn = turnsOf(b).find((o) => q.flags.includes(o.ifFlag));
     if (part.outcome && b.branches?.[part.outcome]) next = b.branches[part.outcome];
-    else if (b.onComplete && q.flags.includes(b.onComplete.ifFlag)) {
-      next = b.onComplete.next;
-      if (b.onComplete.escalate) this.escalate(q, t);
+    else if (turn) {
+      next = turn.next;
+      if (turn.escalate || turn.to) this.escalate(q, t, turn.to);
     }
     if (next) this.enter(q, next);
     else this.end(q);
   }
 
-  private escalate(q: Quest, t: Template): void {
+  private escalate(q: Quest, t: Template, to?: Level): void {
     const top = t.escalatesTo ?? q.level;
-    const up = levelAbove(q.level);
     if (q.level === top) return;
+    // Grown a level, or to the level named (never above what the template allows, nor below where it is).
+    const want = to && LEVELS.indexOf(to) > LEVELS.indexOf(q.level) ? to : levelAbove(q.level);
+    const up = LEVELS.indexOf(want) > LEVELS.indexOf(top) ? top : want;
     q.level = up;
+    // More to do, and more time to do it in.
+    if (q.deadline) q.deadline = Math.max(q.deadline, this.g.time + GROWN_DAYS * 86400);
     this.fact(q, { act: 'grew', what: up });
     this.g.say(`What began as ${lowerFirst(q.title)} is more than it seemed.`);
   }
@@ -819,7 +886,13 @@ export class Quests implements QuestEngine {
     if (q.giver.kind === 'person' && q.reward.regard * cut) this.s.people.opinions.add(q.giver.id, q.giver.name, 'did what I asked', q.reward.regard * factor * cut, now, 30);
     if (q.giver.kind === 'place' && q.giver.siteId) this.s.law.deed({ id: q.giver.siteId, name: q.giver.siteName ?? '' }, `work done for ${q.giver.name}`, Math.round(q.reward.regard / 2), now);
     // The giver (and those about them) know it was done: a name for it in their town (docs/design/reputation.md).
-    if (cut > 0) for (const [type, size] of questFame(q)) this.s.reputation.deed(type, size, 2, this.s.reputation.scopeOf(q.giver.siteId));
+    if (cut > 0) questFame(q).forEach(([type, size], i) => this.s.reputation.deed(type, size, 2, this.s.reputation.scopeOf(q.giver.siteId), undefined, i === 0 && size >= 3 && type !== 'criminal' ? `saw to ${q.title.charAt(0).toLowerCase()}${q.title.slice(1)}` : undefined));
+    // The giver's factions think the better of the wanderer, and it counts as work for them (game/factions.ts).
+    if (cut > 0) {
+      const who = q.giver.kind === 'person' ? [...this.s.people.everyone()].find((x) => x.p.id === q.giver.id) ?? null : null;
+      const place = q.giver.kind === 'place' && q.giver.lon !== undefined && q.giver.lat !== undefined ? this.s.townPlacesFor({ lon: q.giver.lon, lat: q.giver.lat })?.find((p) => p.id === q.giver.placeId) ?? null : null;
+      if (who || place) this.s.factions.workFor(who, place, Math.max(5, q.reward.regard));
+    }
     this.dropItems(q);
     const outcome = q.parts.map((p) => p.outcome).filter(Boolean).pop();
     this.fact(q, { act: 'done', pay, what: met.join(','), why: outcome });
@@ -899,7 +972,56 @@ export class Quests implements QuestEngine {
 
   /** Ends the part under way if every task it must have is done. */
   private settle(q: Quest, part: Part): void {
-    if (q.state === 'active' && part.state === 'active' && part.tasks.every((k) => k.done || k.optional)) this.finish(q, part);
+    if (q.state !== 'active' || part.state !== 'active') return;
+    for (const k of part.tasks) if (k.done && k.binds) this.bindLater(q, k);
+    if (part.tasks.every((k) => k.done || k.optional)) this.finish(q, part);
+  }
+
+  /** A resident's place in a quest (a role): who they are, and where they live. */
+  personRef(r: Resident, siteId: string | null, siteName?: string): RoleRef {
+    const p = r.p, home = p.home ?? { x: r.x, y: r.y };
+    const [lon, lat] = this.s.travel.frame.toLL([(home.x + 0.5) * TILE_M, -(home.y + 0.5) * TILE_M]);
+    return { kind: 'person', id: p.id, name: p.trade.toLowerCase(), given: p.given, means: p.means, siteId, siteName, lon, lat };
+  }
+
+  /**
+   * A task done in a town binds a role left for later (quest depth): one of the people of the town
+   * where the wanderer is, of a trade wanted if any is about, chosen by the quest's own roll; their
+   * home is told to the wanderer. Nothing if the wanderer is not in a town, or no one fits (the beat
+   * that needs them falls back).
+   */
+  private bindLater(q: Quest, k: QTask): void {
+    const b = k.binds!, key = b.role;
+    delete k.binds;
+    if (q.roles[key]) return;
+    const town = this.s.justice.settlement();
+    if (!town) return;
+    const used = new Set(Object.values(q.roles).map((r) => r?.id));
+    const folk = [...this.s.people.everyone()].filter((x) => x.p.age >= 16 && !x.p.id.startsWith('ev:') && !used.has(x.p.id) && !this.s.people.dead.has(x.p.id) && !!x.p.home && !/^street/.test(x.p.homeId)).sort((a, c) => (a.p.id < c.p.id ? -1 : 1));
+    if (!folk.length) return;
+    const re = b.trades ? new RegExp(b.trades) : null;
+    const fit = re ? folk.filter((x) => re.test(x.p.trade.toLowerCase())) : [];
+    const list = fit.length ? fit : folk;
+    const hit = list[Math.floor(mulberry32(hashString(`${q.seed}#bind#${key}`))() * list.length)];
+    const r = this.personRef(hit, town.id, town.name);
+    q.roles[key] = r;
+    q.words[key] = whoOf(r);
+    q.words[`${key}Trade`] = r.name;
+    this.s.whereabouts.know({ id: r.id, name: hit.p.name, given: hit.p.given, siteId: town.id, siteName: town.name, lon: r.lon!, lat: r.lat!, fuzzM: 0, how: 'told', note: `told you by those who know them, for "${q.title}"`, t: this.g.time });
+    this.fact(q, { act: 'bound', who: whoOf(r), what: r.name, where: town.name });
+  }
+
+  /**
+   * Settles the part under way from outside the engine, the way it went (a pardon bought, the border
+   * crossed: game/desertion.ts): its tasks done, and the next beat by that outcome.
+   */
+  resolve(q: Quest, outcome: string): void {
+    const part = this.current(q);
+    if (q.state !== 'active' || !part) return;
+    for (const k of part.tasks) k.done = true;
+    const k = part.tasks[0];
+    if (k) k.outcome = outcome;
+    this.finish(q, part);
   }
 
 
@@ -1074,6 +1196,11 @@ export function questFame(q: Quest): [RepType, number][] {
   const types = new Set(q.parts.flatMap((p) => p.tasks.map((k) => k.type)));
   const big = q.level === 'task' || q.level === 'job' ? 1 : q.level === 'chapter' ? 2 : 3;
   if (q.template.startsWith('tpl_')) return [['hero', big]];
+  const tpl = TEMPLATE_BY_ID.get(q.template);
+  if (tpl?.rogue) return [['criminal', 3 * big]];
+  // A faction's own work: the order's charge as a fighter, alms as a friend to the folk; a cult's or the rebels' as a rogue (not told of).
+  if (tpl?.faction?.includes('cult') || tpl?.faction?.includes('rebels')) return [['criminal', big]];
+  if (tpl?.faction?.includes('faith')) return [['hero', 2 * big]];
   if (types.has('defeat') || /bounty|contract|monster|beast|hunt|clear/.test(q.template)) return [['warrior', 4 * big], ['hero', 2 * big]];
   if (/supplies|goods|cargo|trade|merchant/.test(q.template)) return [['trader', 3 * big]];
   if (types.has('explore') || /scout|ruin|lore|book|omen|scholar/.test(q.template)) return [['academic', 3 * big], ['hero', big]];
@@ -1088,4 +1215,9 @@ function suited(t: Template, fame: Record<RepType, number>): number {
   if (/supplies|goods|cargo|trade|merchant|letter/.test(t.id)) return by('trader');
   if (tasks.has('explore') || /scout|ruin|lore|book|omen|scholar/.test(t.id)) return by('academic');
   return 0;
+}
+
+/** A rogue (docs/design/reputation.md, from review): a cutpurse, or one who fences stolen goods or runs with the smugglers. */
+export function isRogue(r: Resident): boolean {
+  return r.p.template === 'thief' || /thief|cutpurse|fence|smuggler/.test(r.p.trade.toLowerCase()) || /fences stolen goods|runs with the smugglers|picks pockets/.test(r.p.note ?? '');
 }

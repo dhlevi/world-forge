@@ -80,6 +80,8 @@ import { Locks } from './locks';
 import { Households } from './households';
 import { Renown } from './reputation';
 import { Outfits } from './outfits';
+import { Factions } from './factions';
+import { Desertion } from './desertion';
 import { Labyrinths } from './labyrinth';
 import { Arenas } from './arena';
 import { Endless } from './endless';
@@ -301,6 +303,10 @@ export class PlaySession {
   readonly households = new Households(this);
   /** The wanderer's reputation, by place and type: what it does, and the deeds that make it (game/reputation.ts). */
   readonly reputation = new Renown(this);
+  /** The factions: who belongs to what, the wanderer's standings and memberships (game/factions.ts). */
+  readonly factions = new Factions(this);
+  /** A deserter's flight from the army, and the clearing of their name (game/desertion.ts). */
+  readonly desertion = new Desertion(this);
   /** Outfits, and the disguise worn (game/outfits.ts). */
   readonly outfits = new Outfits(this);
   /** The labyrinths of the great cities: their keepers, gates and books (game/labyrinth.ts, D3). */
@@ -668,7 +674,7 @@ export class PlaySession {
       this.fights.carcass(s, x, y, seen ? `The ${s.name} sinks down and dies.` : null, undefined, lodged);
       // A dangerous beast or a monster brought down near the wanderer, in sight of people: a name as a fighter (game/reputation.ts).
       const size = s.monster ? 2 * (s.monster.tier ?? 1) + 1 : s.diet === 'predator' && (s.size === 'large' || s.size === 'huge') ? 2 : 0;
-      if (size && seen && Math.max(Math.abs(x - game.px), Math.abs(y - game.py)) <= 3) this.reputation.deed('warrior', size, this.justice.seers(x, y, game.z).length);
+      if (size && seen && Math.max(Math.abs(x - game.px), Math.abs(y - game.py)) <= 3) this.reputation.deed('warrior', size, this.justice.seers(x, y, game.z).length, undefined, undefined, size >= 3 ? `killed a ${s.name}` : undefined);
     };
     game.bloodOn = (x, y, z) => this.people.tracks.bloodAt(x, y, z, game.time);
     game.trailAt = (x, y) => this.hunt.onTrail(x, y);
@@ -740,6 +746,8 @@ export class PlaySession {
     this.arenas.import(r?.arena);
     this.endless.import(r?.endless);
     this.reputation.import(r?.reputation);
+    this.factions.import(r?.factions);
+    this.desertion.import(r?.desertion);
     if (r?.economy) {
       this.realms.import(r.economy.realms);
       this.markets.import(r.economy.markets);
@@ -1176,6 +1184,9 @@ export class PlaySession {
     this.labyrinths.run();
     // Other people's houses: what is kept there, taken, and an intruder found (game/households.ts).
     this.households.run();
+    // The factions: the wanderer's birth, and those at war with theirs (game/factions.ts).
+    this.factions.run();
+    this.desertion.run();
     this.arenas.run();
     this.endless.run();
     this.hidden.run();
@@ -1737,6 +1748,8 @@ export class PlaySession {
         arena: this.arenas.export(),
         endless: this.endless.export(),
         reputation: this.reputation.export(),
+        factions: this.factions.export(),
+        desertion: this.desertion.export(),
       },
       content: { ...this.state.content },
       ...(this.state.dead ? { dead: this.state.dead } : {}),

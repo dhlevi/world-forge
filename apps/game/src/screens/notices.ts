@@ -93,6 +93,9 @@ export class NoticesScreen extends Screen {
 
   /** Why a notice read cannot be taken up, if it cannot: too little of it was understood. */
   whyNotTake(q: Note): string | null {
+    // Those who post work will not deal with a known villain (game/reputation.ts).
+    const shunned = this.play.session.reputation.shunned(this.play.session.reputation.scopeOf(this.site.id));
+    if (shunned) return `Whoever posted it will have nothing to do with ${shunned}.`;
     const w = this.writing(q).text;
     if (w.reading === 'all' || w.reading === 'some') return null;
     return w.reading === 'letters' && w.understood >= 0.6 ? null : 'You can sound out its letters, but not follow what it says.';

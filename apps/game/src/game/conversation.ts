@@ -330,6 +330,8 @@ export class Conversation {
     }
     else if (!this.tried.has('work') && !quests.active().some((q) => q.giver.kind === 'person' && q.giver.id === this.r.p.id)) out.push({ id: 'work', label: 'Is there any work going?', why: cold ? 'They will not deal with you.' : talk });
     if (this.shop()) out.push({ id: 'trade', label: 'Let me see your wares.', why: cold ? 'They will not deal with you.' : null });
+    // A fence, or a fellow of the thieves (game/factions.ts): stolen goods sold quietly.
+    if (this.s.factions.fences(this.r) && this.s.player?.get(Inventory)?.d.items.some((i) => i.stolen)) out.push({ id: 'fence', label: 'I have some things to sell. Quietly.', why: cold ? 'They will not deal with you.' : null });
     // A healer, a physician or a priest looks the wanderer over (actors/illness.ts): the illness named.
     const fee = healerFee(this.r.p.trade);
     // At a sunless sea's landing, its ferry and boatmen (docs/design/underworld.md, U5): across, on the map of the deep.
@@ -420,6 +422,9 @@ export class Conversation {
         break;
       case 'fit':
         this.fit();
+        break;
+      case 'fence':
+        this.say(this.s.factions.fence(this.r));
         break;
       case 'cross': {
         const ferry = /^ferry/.test(this.r.p.trade);

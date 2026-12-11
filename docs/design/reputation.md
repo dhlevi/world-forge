@@ -67,7 +67,7 @@ where a deed is done, who saw it, and the effects).
     is warned off by the watch who see them, once a day in each settlement ("We know you. Keep your
     hands to yourself while you are here."), and when wanted, is known by the watch twice as
     readily; sentences are harsher by up to a third for a known criminal or villain, and lighter by
-    up to a sixth for a known hero. (Questioning and searching by the watch: later, with R2.)
+    up to a sixth for a known hero. (The watch's questions and searches: The medium batch, below.)
   - *Prices:* a known trader buys up to a twentieth cheaper and is given up to a tenth more for used
     things; a known criminal pays up to a tenth more (merchants watch their goods); a feared villain
     is given up to a twentieth off. Trade goods are only ever made dearer by a name (never cheaper,
@@ -139,7 +139,44 @@ R3); `reputation-test.ts`.
   - *Close looks* are also had by whoever serves the wanderer face to face at a place opened from
     the city view: a shopkeeper or stall-holder, an innkeeper, a tapster, the keeper of a den, and a
     teacher (once a wearing at each place).
-- **Not yet:** the watch do not stop and question a notorious or disguised wanderer.
+
+## The medium batch (from review, 10 December 2026; built)
+
+- **Word travels:** a deed is known at once where it was done (its city, or out in the country its
+  region); the word reaches the wider circles in time: the region in two days, the kingdom in a
+  week, the world in three weeks (world/reputation.ts, `pending`; saved). A disguise seen through
+  takes the word of its deeds still on the way with it, as the wanderer's.
+- **Rumour:** notable deeds are told of (`told`: the robber killed, the fire fought, the monster
+  slain, the bout to the death won, the work seen to, and crimes: stolen from honest folk, broke
+  into a house, set on someone, did murder, fought the watch, was caught smuggling). People in talk
+  pass on up to two from this town in the last month, and the bigger ones (4 or more) of the region
+  once the word has reached it: "They say the grey friar broke into a house in Onson." Of the
+  wanderer's own, to their face: "They say it was you who killed a robber. Is it so?"
+- **Spoken of on meeting:** a stranger who knows the wanderer for something (40 or more here) says
+  so, once a day each, by what they are best known for (a hero welcomed, a warrior respected, a
+  villain told to say their piece and go, a rogue watched; a rogue greets a rogue as one of their
+  own).
+- **The watch's questions** (`watchLooks`): once a day in each settlement a watchman within six
+  tiles stops the wanderer: always when they are notorious here, and on a fifth of days when they
+  wear a thin disguise (under 60) or carry stolen goods or contraband. He looks a disguise over
+  more keenly than talk does (15 in a hundred more), knows a wanted face (an arrest), and searches:
+  stolen goods and contraband are found unless the wanderer passes a hard Sleight of hand check;
+  found, they are taken, and it is theft (or smuggling: a fine of twice what was carried) on the
+  record, and an arrest. Nothing found: let go with a warning, and a little less thought of.
+- **The underworld's work** (game/quests/templates.ts, `rogue`): rogues (a cutpurse, or one who
+  fences stolen goods, runs with the smugglers or picks pockets) ask a wanderer known as a criminal
+  (15 or more) for it first, and always have some: a parcel carried to a town unseen (contraband:
+  the watch take it, if they find it), or small valuables bought, no questions asked. Done, it is a
+  name as a criminal (not told of in the streets). Rogues ask a known villain too.
+- **Shunned:** a known villain (40 or more, and more than as a hero) is refused by those who serve
+  the public: inns and taverns will not serve them, and no notice on a board may be taken.
+- **The arena:** its prizes are raised by up to half by a name as a fighter there (the crowd it
+  draws), and a renowned fighter (60 or more) may challenge the champion with two fewer wins.
+- **The gates of the deep:** where a city of the deep would bar the wanderer, one renowned there as
+  a hero or a fighter (60 or more, above any bad name) may give their name and be let in; a
+  notorious one pays half again to bribe the wardens.
+- **The journal** has a page of the wanderer's name: what they are known for here and by place,
+  word still on its way, each disguise's name, where they are wanted, and what people tell of.
 
 ## Stage R3: the inventory screen (built)
 

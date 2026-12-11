@@ -29,9 +29,23 @@ export function realmGraph(w: GeneratedWorld): RealmsInfo {
       nb: [...(L.neighbours.get(t)?.keys() ?? [])].filter((b) => b !== t && L.topOf[b] === b),
       rel, claims,
       coin: L.econ.get(t)?.coin ?? 'crowns', ...(u.nw || u.gov === 'tribal' ? { scarce: true } : {}),
+      ...rebelsOf(t),
     };
   });
   const wars = L.wars.filter((x) => x.end === undefined).map((x) => ({ name: x.name, a: x.attackers, d: x.defenders, start: x.start }));
+  // Rebels (factions: game/factions.ts): where the ruling house took the throne by force within two
+  // centuries (loyal to the line it put down), or the realm is at war or among the poorest.
+  function rebelsOf(t: number): { rebels?: RealmNode['rebels'] } {
+    const hs = L.pastHouses(t), cur = hs.at(-1), prev = hs.at(-2);
+    const forced = !!cur && !!prev && /usurpation|conquest|rebellion/.test(cur.how) ? Math.max(0, 1 - (L.year - cur.from) / 200) : 0;
+    const atWar = L.wars.some((x) => x.end === undefined && (x.attackers.includes(t) || x.defenders.includes(t))) ? 0.25 : 0;
+    const poor = L.wealthRank(t) > L.tops.length * 0.7 ? 0.15 : 0;
+    const unrest = Math.min(1, forced * 0.7 + atWar + poor);
+    if (unrest < 0.25) return {};
+    const name = forced >= 0.3 && prev ? `the friends of ${prev.house.name}` : atWar ? 'the Peace Brotherhood' : 'the Free Companions';
+    const cause = forced >= 0.3 && prev ? `to restore ${prev.house.name}, put down when the present house ${cur!.how === 'conquest' ? 'conquered the realm' : cur!.how === 'rebellion' ? 'rose against it' : 'seized the throne'}` : atWar ? 'to end the war, by any means' : 'to throw off the lords and their taxes';
+    return { rebels: { name, cause, unrest: Math.round(unrest * 100) / 100 } };
+  }
   info = { year: L.year, realms, wars };
   return info;
 }

@@ -17,6 +17,8 @@ import { kindOf, type Household, type RKind } from '@worldforge/core/people/resi
 import { blockAt, dayBlocks, templateOf, workOf, type Work } from '@worldforge/core/people/routine';
 import { LOOKS, lookOf, type Look } from '@worldforge/core/people/appearance';
 import { CULTURES } from '@worldforge/core/names/cultures';
+import { worldLore } from '@worldforge/core/lore/current';
+import type { Order } from '@worldforge/core/lore/orders';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { DMath } from '@worldforge/core/dmath';
 import type { PlacedPerson, PlanStop, Spot } from './protocol';
@@ -278,7 +280,7 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
         taken.add(spotKey(at));
         if (inB) placedIn.set(inB.bid, (placedIn.get(inB.bid) ?? 0) + 1);
       }
-      out.push({ ...person(seed, id, p, h, b, work, home.kind, day, stops, asSpot(homeSpot), at, r), ...(keeper ? { keeperOf: keeper } : {}) });
+      out.push({ ...person(seed, id, p, h, b, work, home.kind, day, stops, asSpot(homeSpot), at, r), ...(keeper ? { keeperOf: keeper } : {}), ...belongings(w, local, b, p.culture) });
     }));
   }
   return out;
@@ -466,6 +468,38 @@ function outdoors(local: LocalWorld, b: PlanBuilding, r: () => number): Building
     return { x: tx, y: ty, z: b.ground, obj: '', room: '' };
   }
   return null;
+}
+
+/** A people's faith by its name, and the world's orders by key (for factions: game/factions.ts). */
+const faiths = new Map<number, string | undefined>();
+let faithsFor: GeneratedWorld | null = null;
+let ordersFor: { w: GeneratedWorld; by: Map<string, Order> } | null = null;
+
+/** What a resident belongs to beyond their household: their people's faith, and the order whose house they live in. */
+function belongings(w: GeneratedWorld, local: LocalWorld, b: PlanBuilding, culture: number): Pick<PlacedPerson, 'faith' | 'order'> {
+  if (faithsFor !== w) {
+    faiths.clear();
+    faithsFor = w;
+  }
+  if (!faiths.has(culture)) {
+    let name: string | undefined;
+    try {
+      const L = worldLore(w).L, id = L.faiths.ofCulture[culture];
+      name = L.faiths.faiths.find((f) => f.id === id)?.name;
+    } catch {
+      name = undefined;
+    }
+    faiths.set(culture, name);
+  }
+  const faith = faiths.get(culture);
+  const key = typeof b.f.properties.order === 'string' ? b.f.properties.order : '';
+  let order: PlacedPerson['order'];
+  if (key) {
+    if (ordersFor?.w !== w) ordersFor = { w, by: new Map(local.towns.orders().map((o) => [o.key, o])) };
+    const o = ordersFor.by.get(key);
+    if (o) order = { key, name: o.en, kind: o.kind, secret: o.secret };
+  }
+  return { ...(faith ? { faith } : {}), ...(order ? { order } : {}) };
 }
 
 /** A resident as the game gets them: who they are, their looks, where they stand. */

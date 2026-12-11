@@ -27,6 +27,20 @@ export const SHARE: Record<RepLevel, number> = { city: 1, region: 0.5, realm: 0.
 export const HALF_D: Record<RepLevel, number> = { city: 120, region: 240, realm: 365, global: 730 };
 /** How much of each level's reputation is known in a place (the best of them counts). */
 export const KNOWN: Record<RepLevel, number> = { city: 1, region: 0.9, realm: 0.8, global: 0.7 };
+/** Days the word of a deed takes to reach each circle beyond the first. */
+export const TRAVEL_D: Record<RepLevel, number> = { city: 0, region: 2, realm: 7, global: 21 };
+
+/** Word of a deed on its way to a wider circle. */
+interface Pending {
+  persona: string;
+  type: RepType;
+  level: RepLevel;
+  id: string;
+  name: string;
+  gain: number;
+  at: number;
+}
+
 /** The wanderer's own name (a disguise's is its id). */
 export const SELF = 'self';
 
@@ -49,6 +63,22 @@ export interface ReputationData {
   who: Record<string, Record<string, Entry>>;
   /** The disguise worn, and where each persona has been seen through (game/outfits.ts). */
   disguise?: { wearing?: { outfit: string; quality: number }; burnt?: Record<string, string[]> };
+  /** Word of deeds on its way to the wider circles. */
+  pending?: Pending[];
+  /** Deeds told of lately (game/reputation.ts): what people talk of. */
+  told?: Told[];
+}
+
+/** A deed told of: by whom it was done (the persona), what, where and when, and how big. */
+export interface Told {
+  persona: string;
+  what: string;
+  city?: string;
+  cityName?: string;
+  region?: string;
+  t: number;
+  size: number;
+  type: RepType;
 }
 
 /** The words for a reputation's size. */
@@ -110,15 +140,45 @@ export class Reputation {
   deed(persona: string, type: RepType, size: number, witnesses: number, scope: RepScope, t: number): boolean {
     const f = seenFactor(witnesses);
     if (!f || size <= 0) return false;
-    for (const r of this.reach(scope)) {
-      const e = this.entry(persona, r.level, r.id, r.name, t, true)!;
-      e.v[type] = grow(e.v[type] ?? 0, size * f * SHARE[r.level]);
-    }
+    this.settle(t);
+    // Known at once where it was done; the word takes its time to reach the wider circles (rumour:
+    // from review, 10 December 2026).
+    this.reach(scope).forEach((r, i) => {
+      const gain = size * f * SHARE[r.level];
+      if (i === 0) {
+        const e = this.entry(persona, r.level, r.id, r.name, t, true)!;
+        e.v[type] = grow(e.v[type] ?? 0, gain);
+      } else this.pending.push({ persona, type, level: r.level, id: r.id, name: r.name, gain, at: t + TRAVEL_D[r.level] * 86400 });
+    });
     return true;
+  }
+
+  /** Word of deeds on its way to the wider circles: what reaches each, and when. */
+  private pending: Pending[] = [];
+
+  /** The word that has arrived by now is known there (faded from when it arrived). */
+  private settle(t: number): void {
+    if (!this.pending.length) return;
+    const left: Pending[] = [];
+    for (const p of this.pending) {
+      if (p.at > t) {
+        left.push(p);
+        continue;
+      }
+      const e = this.entry(p.persona, p.level, p.id, p.name, t, true)!;
+      e.v[p.type] = grow(e.v[p.type] ?? 0, p.gain * Math.pow(0.5, (t - p.at) / (HALF_D[p.level] * 86400)));
+    }
+    this.pending = left;
+  }
+
+  /** Word still on its way, for a persona (for the journal): how many deeds, and the soonest to arrive. */
+  onTheWay(persona: string): number {
+    return this.pending.filter((p) => p.persona === persona).length;
   }
 
   /** A persona's reputation of a type at one level of a place (0 if unknown there). */
   at(persona: string, type: RepType, level: RepLevel, id: string, t: number): number {
+    this.settle(t);
     return this.entry(persona, level, id, '', t, false)?.v[type] ?? 0;
   }
 
@@ -139,6 +199,10 @@ export class Reputation {
    * and the world) joins the wanderer's own.
    */
   merge(from: string, into: string, scope: RepScope, t: number): void {
+    this.settle(t);
+    // The word of its deeds still on the way there goes as the wanderer's.
+    const ids = new Set(this.reach(scope).map((r) => `${r.level}:${r.id}`));
+    for (const p of this.pending) if (p.persona === from && ids.has(`${p.level}:${p.id}`)) p.persona = into;
     for (const r of this.reach(scope)) {
       const a = this.entry(from, r.level, r.id, r.name, t, false);
       if (!a) continue;
@@ -150,6 +214,7 @@ export class Reputation {
   /** A persona's reputation everywhere it is known, faded to now: by level, place and type (those of 1 or more). */
   list(persona: string, t: number): { level: RepLevel; id: string; name: string; v: Partial<Record<RepType, number>> }[] {
     const out: { level: RepLevel; id: string; name: string; v: Partial<Record<RepType, number>> }[] = [];
+    this.settle(t);
     for (const k of [...(this.who.get(persona)?.keys() ?? [])]) {
       const [level, ...rest] = k.split(':') as [RepLevel, ...string[]];
       const id = rest.join(':');
@@ -164,10 +229,11 @@ export class Reputation {
   export(): ReputationData {
     const who: ReputationData['who'] = {};
     for (const [p, m] of this.who) who[p] = Object.fromEntries([...m].map(([k, e]) => [k, { name: e.name, v: { ...e.v }, t: e.t }]));
-    return { who };
+    return { who, ...(this.pending.length ? { pending: this.pending.map((p) => ({ ...p })) } : {}) };
   }
 
   import(d: ReputationData | undefined): void {
     this.who = new Map(Object.entries(d?.who ?? {}).map(([p, m]) => [p, new Map(Object.entries(m).map(([k, e]) => [k, { name: e.name, v: { ...e.v }, t: e.t }]))]));
+    this.pending = (d?.pending ?? []).filter((p) => p && typeof p.at === 'number' && typeof p.gain === 'number').map((p) => ({ ...p }));
   }
 }

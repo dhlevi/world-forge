@@ -238,6 +238,11 @@ export class Life {
       const role = this.role(kin)!;
       opts.push({ from: role.given ?? 'home', text: `${parent.name} has fallen ill, and asks for you. The physician wants healing herbs for the fever. Come home to ${role.siteName} if you can.`, then: () => q.fromObligation({ id: `ob:ill:${role.id}:${Math.floor(now)}`, template: 'tpl_family_ill', party: role, kin: role, amount: 0, what: 'a parent ill', words: { town: role.siteName ?? '', parent: parent.name ?? 'Your parent' } }) });
     }
+    // Trouble at home (quest depth, from 10 December 2026): asked to come home, to find it waiting.
+    if (kin && !active('tpl_family_visit')) {
+      const role = this.role(kin)!;
+      if (role.siteId && role.siteId !== this.s.justice.settlement()?.id) opts.push({ from: role.given ?? 'home', text: `There is trouble at home, and it is more than we can bear alone. Come home to ${role.siteName} as soon as you can, and I will tell you all of it.`, then: () => q.fromObligation({ id: `ob:family:${role.id}:${Math.floor(now)}`, template: 'tpl_family_visit', party: role, kin: role, amount: 0, what: 'trouble at home', deep: true, words: { town: role.siteName ?? '', why: 'There is trouble at home, and the family has asked me to come.' } }) });
+    }
     const debt = q.active().find((x) => x.template === 'tpl_creditor_terms');
     if (debt) {
       const who = debt.roles.creditor ?? debt.giver;

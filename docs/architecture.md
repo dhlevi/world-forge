@@ -116,6 +116,13 @@ Its larger concerns are modules of their own that work on its state:
 - `game/outfits.ts` (`session.outfits`): outfits kept with the belongings (`InventoryData.outfits`),
   the disguise worn and its quality, the persona the wanderer is taken for (the law keeps a
   persona's record apart: world/law.ts, `who`), and its exposure (`reputation.disguise`).
+- `game/factions.ts` (`session.factions`; the book in `world/factions.ts`): who belongs to what (from
+  a resident's means, trade, town, faith, order and notes), rivalries and wars, a person's view of
+  the wanderer by their factions, deeds for and against them, joining, secret signs and hostility
+  (`factions`).
+- `game/desertion.ts` (`session.desertion`): a deserter's flight from the army of the realm they
+  served: the charge posted in its towns, the army's patrols and camps taking them, and the name
+  cleared (`desertion`).
 - `game/hospitality.ts`: what inns and taverns give and charge, apart from the place's scene.
 - Content options (`game/content.ts`, `session.state.content`), chosen with a new world, saved and
   changeable in play:

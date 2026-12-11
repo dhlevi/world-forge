@@ -11,14 +11,15 @@
  * own "I").
  */
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
-import { BUILT_TYPES, TASK_TYPES, type Level, type TaskType } from './model';
+import { BUILT_TYPES, LEVELS, TASK_TYPES, type Level, type TaskType } from './model';
 
 /** Where a role is taken from in the world. */
 export type RoleSource =
   | 'giver' | 'regionPredator' | 'regionHide' | 'nearTown' | 'nearLair' | 'giverBeasts' | 'deepLair'
   | 'obligationParty' | 'obligationRecord' | 'obligationKin' | 'giverTie' | 'fixedSpecies' | 'regionMonster' | 'belowMonster'
-  | 'warAlly' | 'warFoe' | 'warBand' | 'captive' | 'giverTown' | 'deepCavern' | 'deepPrey' | 'belowCity';
-export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster', 'warAlly', 'warFoe', 'warBand', 'captive', 'giverTown', 'deepCavern', 'deepPrey', 'belowCity'];
+  | 'warAlly' | 'warFoe' | 'warBand' | 'captive' | 'giverTown' | 'deepCavern' | 'deepPrey' | 'belowCity'
+  | 'later' | 'townFolk' | 'named';
+export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster', 'warAlly', 'warFoe', 'warBand', 'captive', 'giverTown', 'deepCavern', 'deepPrey', 'belowCity', 'later', 'townFolk', 'named'];
 
 /** What to do if a role cannot be filled when the quest is made. */
 export type OnMissing = 'abort' | 'skip';
@@ -50,6 +51,8 @@ export interface RoleSpec {
   curse?: string;
   /** belowMonster: the kind of place below whose monsters it takes (core local/fauna.ts `monstersOf`). */
   below?: 'sewer' | 'crypt' | 'cave';
+  /** townFolk: the trades wanted (a pattern); later: the trades preferred. */
+  trades?: string;
   optional?: boolean;
   onMissing: OnMissing;
   onInvalidated: OnInvalidated;
@@ -69,13 +72,13 @@ export interface TaskSpec {
   /** To whom (a role) it is handed. */
   deliverTo?: string;
   /** A thing given into the wanderer's hands to carry (an item id, and its name). */
-  item?: { def: string; name: string };
+  item?: { def: string; name: string; contraband?: boolean };
   /**
    * Talk: the ways it can go. An option may need coin (the debt) or a role filled, be tried with a
    * skill (failing, its outcome is "<id>:fail"), give coin (a number, or 'amount': the obligation's),
    * and change how the one talked to regards the wanderer.
    */
-  options?: { id: string; label: string; needs?: 'debt' | string; check?: { skill: string; dc: number }; gain?: number | 'amount'; regard?: number }[];
+  options?: { id: string; label: string; needs?: 'debt' | string; check?: { skill: string; dc: number }; gain?: number | 'amount'; regard?: number; cost?: number }[];
   /** Explore or investigate: leads at the role's place ('role'), or a trail with a false lead besides ('trail'). */
   leads?: 'role' | 'trail';
   /** The clue check; `said` is what a found clue tells, in the quest's words (else the herd's words). */
@@ -106,9 +109,25 @@ export interface TaskSpec {
   hours?: number;
   /** A flag set when done, if the quest has a deeper cause. */
   flagOnDone?: string;
+  /**
+   * Done in a town (a letter handed over, a talk, a town reached): one of its people takes up a role
+   * bound later (`later`), by trade where one fits (quest depth, from 10 December 2026).
+   */
+  binds?: { role: string; trades?: string; ifFlag?: string };
   /** What it becomes if its role stops being valid. */
   pivot?: { type: TaskType; label: string };
 }
+
+/** A flag that turns the quest when a beat ends: to another beat, growing it a level (or to a level named). */
+export interface OnComplete {
+  ifFlag: string;
+  escalate?: boolean;
+  to?: Level;
+  next: string;
+}
+
+/** The onComplete turns of a beat, as a list. */
+export const turnsOf = (b: BeatSpec): OnComplete[] => (b.onComplete ? [b.onComplete].flat() : []);
 
 export interface BeatSpec {
   id: string;
@@ -121,7 +140,13 @@ export interface BeatSpec {
   /** The next beat by how a talk ended. */
   branches?: Record<string, string>;
   /** The next beat if a flag is set as it ends, and whether the quest grows a level. */
-  onComplete?: { ifFlag: string; escalate?: boolean; next: string };
+  onComplete?: OnComplete | OnComplete[];
+  /**
+   * What the wanderer finds, or learns, as the beat begins (a phrase: "a letter sealed for..."),
+   * told in the log and kept in the journal (quest depth).
+   */
+  found?: string;
+  learnt?: string;
   /** The beat taken when this one cannot be made (a role it needs is missing or no longer valid). */
   fallback?: string;
   /** Roles it needs. */
@@ -173,6 +198,24 @@ export interface Template {
    * one template told for many askers (an escort for a pilgrim, a merchant, one going to kin).
    */
   wordsByTrade?: [string, Record<string, string>][];
+  /**
+   * Work of the underworld (docs/design/reputation.md, from review): asked by rogues (a cutpurse,
+   * one who fences stolen goods or runs with the smugglers), of a wanderer known as a criminal at
+   * least so well here.
+   */
+  rogue?: { criminal: number };
+  /**
+   * Work of a faction for its members (docs/design/factions.md, F2): asked only by a fellow of one
+   * of these kinds of faction (a guild, an order, a faith, a cult, the rebels) that the wanderer
+   * belongs to, before other work. Done, it counts toward a rank there.
+   */
+  faction?: string[];
+  /**
+   * The hidden turns a quest may take (quest depth, from 10 December 2026): when its deeper cause is
+   * rolled (escalationChance), one of these, whose roles are filled, is chosen and its flag set; the
+   * beats it turns (onComplete) are reached only as the wanderer comes to them.
+   */
+  turns?: { flag: string; weight?: number; needs?: string[] }[];
 }
 
 const GIVER: RoleSpec = { source: 'giver', onMissing: 'abort', onInvalidated: 'overtaken' };
@@ -200,31 +243,107 @@ const JOBS: Template[] = [
   },
   {
     id: 'job_herbs', title: 'Herbs wanted', text: '{giver} {s:needs|need} {n} bundles of healing herbs, gathered in the country about, within {days} days.',
-    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 10, n: [3, 6], reward: { base: 0, perN: 5, regard: 5 },
-    posts: '^(apothecary|temple|shrine|bakery)$', asks: 'herbalist|apothecary|physician|wise woman|midwife',
-    beats: [{ id: 'bring', kind: 'hook', title: 'Herbs', tasks: [{ type: 'collect', label: '{n} bundles of healing herbs', match: '^herbs$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.2, turns: [{ flag: 'fever', needs: ['town'] }],
+    preconditions: [], roles: { giver: GIVER, town: { source: 'nearTown', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } }, start: 'bring', days: 10, n: [3, 6], reward: { base: 0, perN: 5, regard: 5 },
+    posts: '^(apothecary|temple|shrine|bakery|guild:physicians)$', asks: 'herbalist|apothecary|physician|wise woman|midwife',
+    beats: [
+      { id: 'bring', kind: 'hook', title: 'Herbs', tasks: [{ type: 'collect', label: '{n} bundles of healing herbs', match: '^herbs$', count: 'n', deliverTo: 'giver' }], next: 'paid', onComplete: { ifFlag: 'fever', escalate: true, next: 'fever' } },
+      // Quest depth: the herbs were for a fever in a town about, and the physic must go there.
+      { id: 'fever', kind: 'complication', title: 'The fever in {town}', needs: ['town'], fallback: 'paid', next: 'paid',
+        learnt: 'that the herbs are for a fever in {town}, {townKm} km to the {townDir}, and that {giver} has no one else to carry the physic there',
+        tasks: [{ type: 'deliver', role: 'town', label: 'Carry the physic to {town}', item: { def: 'bandages', name: 'physic for the fever in {town}' } }] },
+      PAID,
+    ],
   },
   {
     id: 'job_bounty', title: 'A bounty on {preys}', text: '{troubled} been taking from the flocks. {Giver} {s:offers|offer} a bounty for {them}, killed within {days} days.',
-    baseLevel: 'job', preconditions: ['country.predator'], roles: { giver: GIVER, prey: { source: 'regionPredator', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 14,
-    reward: { base: 0, perPrey: true, regard: 10 }, posts: '^(inn|tavern|barracks|command|order:knights|order:hunters|order:mercenaries)$', asks: 'farmer|shepherd|herder|swineherd|cottar|plough|drover|goatherd',
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.3,
+    turns: [{ flag: 'victim', weight: 2, needs: ['kinTown', 'victim'] }, { flag: 'den', needs: ['den'] }],
+    preconditions: ['country.predator'], start: 'hunt', days: 14,
+    roles: {
+      giver: GIVER, prey: { source: 'regionPredator', onMissing: 'abort', onInvalidated: 'ignore' },
+      victim: { source: 'named', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+      kinTown: { source: 'nearTown', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+      kin: { source: 'later', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+      ruin: { source: 'nearLair', kinds: '^(tower|ruin|crypt|catacomb|mine|cave|camp)$', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+      den: { source: 'nearLair', kinds: '^(cave|ruin|camp|mine)$', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+    },
+    reward: { base: 0, perPrey: true, regard: 10 }, posts: '^(inn|tavern|barracks|command|order:knights|order:hunters|order:mercenaries|guild:(warriors|adventurers))$', asks: 'farmer|shepherd|herder|swineherd|cottar|plough|drover|goatherd',
     beats: [
-      { id: 'hunt', kind: 'confrontation', title: 'The hunt', tasks: [{ type: 'defeat', role: 'prey', label: '{preyN} killed', count: 'prey' }], next: 'claim' },
+      { id: 'hunt', kind: 'confrontation', title: 'The hunt', tasks: [{ type: 'defeat', role: 'prey', label: '{preyN} killed', count: 'prey' }], next: 'claim',
+        onComplete: [{ ifFlag: 'victim', escalate: true, next: 'remains' }, { ifFlag: 'den', escalate: true, next: 'den' }] },
+      // Quest depth (from 10 December 2026): a victim of the beast, and the letter on them; the one it was for; what they ask.
+      { id: 'remains', kind: 'complication', title: 'The letter of {victim}', needs: ['kinTown'], fallback: 'claim', next: 'kin',
+        found: 'what the {prey} left of a traveller, {victim}, and on {victimHim} a letter, sealed and still dry, for {victimHis} kin in {kinTown}, {kinTownKm} km to the {kinTownDir}',
+        tasks: [{ type: 'deliver', role: 'kinTown', label: 'Carry the letter of {victim} to {victimHis} kin in {kinTown}', item: { def: 'letter', name: 'letter of {victim}, for kin in {kinTown}' }, binds: { role: 'kin' } }] },
+      { id: 'kin', kind: 'investigate', title: 'The kin of {victim}', needs: ['kin'], fallback: 'claim', next: 'claim',
+        tasks: [{ type: 'talk', role: 'kin', label: 'Tell {kin} how {victim} died', options: [
+          { id: 'tell', label: 'Tell {kin} how {victim} died, and that the beast is dead' },
+          { id: 'spare', label: 'Tell {kin} only that {victim} died quickly (Persuasion)', check: { skill: 'persuasion', dc: 35 }, regard: 10 },
+        ] }],
+        branches: { tell: 'errand', spare: 'errand', 'spare:fail': 'errand' } },
+      { id: 'errand', kind: 'complication', title: 'What {victim} carried', needs: ['ruin', 'kin'], fallback: 'claim', next: 'thanks',
+        learnt: 'from {kin} that {victim} had gone to {ruin} for the family\'s strongbox, hidden there in bad times, and never came back with it',
+        tasks: [{ type: 'retrieve', role: 'ruin', at: 'ruin', plant: { def: 'trinket', name: 'strongbox of the family of {victim}' }, deliverTo: 'kin', label: 'Bring the strongbox from {ruin} to {kin}' }] },
+      { id: 'thanks', kind: 'aftermath', title: 'The thanks of {kin}', needs: ['kin'], fallback: 'claim', next: 'claim',
+        tasks: [{ type: 'talk', role: 'kin', label: 'Hear {kin} out', options: [{ id: 'thanked', label: 'Take what {kin} offers for it', gain: 30, regard: 25 }, { id: 'refused', label: 'Take nothing for it', regard: 45 }] }],
+        branches: { thanked: 'claim', refused: 'claim' } },
+      // Or: the beast's den, and its young grown enough to hunt.
+      { id: 'den', kind: 'confrontation', title: 'The den', needs: ['den'], fallback: 'claim', next: 'claim',
+        found: 'tracks going back to a den at {den}, {denKm} km to the {denDir}, and the tracks of younger beasts with them',
+        tasks: [{ type: 'defeat', role: 'prey', waitsAt: 'den', near: 'den', nearM: 2500, label: 'The rest of the {preys} at {den} killed', count: 2 }] },
       { id: 'claim', kind: 'aftermath', title: 'The bounty', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the bounty from {giver}' }], next: null },
     ],
   },
   {
     id: 'job_letter', title: 'A letter for {town}', text: '{giver} {s:wants|want} a sealed letter carried to {town}, {km} km to the {dir}, within {days} days. Whoever receives it there will pay on delivery.',
-    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 10,
-    reward: { base: 6, perKm: 1.5, regard: 5 }, posts: '^(inn|countinghouse|guildhall|chandlery|guild:.*)$', asks: 'merchant|trader|clerk|scribe|reeve|steward|bailiff',
-    beats: [{ id: 'carry', kind: 'hook', title: 'The letter', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the letter to {town}', item: { def: 'letter', name: 'sealed letter for {town}' } }], next: 'paid' }, PAID],
+    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' }, reader: { source: 'later', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } }, start: 'carry', days: 10,
+    reward: { base: 6, perKm: 1.5, regard: 5, noPayOn: ['hush'] }, posts: '^(inn|countinghouse|guildhall|chandlery|guild:.*)$', asks: 'merchant|trader|clerk|scribe|reeve|steward|bailiff',
+    escalatesTo: 'chapter', escalationChance: 0.25, turns: [{ flag: 'reply' }, { flag: 'plea' }],
+    beats: [
+      { id: 'carry', kind: 'hook', title: 'The letter', next: 'paid', onComplete: [{ ifFlag: 'reply', escalate: true, next: 'reply' }, { ifFlag: 'plea', escalate: true, next: 'plea' }],
+        tasks: [{ type: 'deliver', role: 'town', label: 'Carry the letter to {town}', item: { def: 'letter', name: 'sealed letter for {town}' }, binds: { role: 'reader', ifFlag: 'reply|plea', trades: 'merchant|trader|clerk|scribe|steward|widow|innkeeper|smith|weaver' } }] },
+      // Quest depth: the one it was for has an answer to send back by the same hand...
+      { id: 'reply', kind: 'complication', title: 'The answer', needs: ['reader'], fallback: 'paid', next: 'back',
+        learnt: 'that the letter was for {reader}, the {readerTrade}, who would have an answer carried back to {giver}, and will pay for it',
+        tasks: [{ type: 'talk', role: 'reader', label: 'Take the answer from {reader}', options: [{ id: 'took', label: 'Take the answer, and the coin for carrying it', gain: 8, regard: 10 }] }],
+        branches: { took: 'back' } },
+      { id: 'back', kind: 'aftermath', title: 'Back to {giver}', next: 'paid',
+        tasks: [{ type: 'deliver', role: 'giver', label: 'Carry the answer of {reader} back to {giver}', item: { def: 'letter', name: 'answer from {reader} of {town}' } }] },
+      // ...or it is a demand they cannot meet, and they beg the bearer's help.
+      { id: 'plea', kind: 'complication', title: 'A plea', needs: ['reader'], fallback: 'paid', next: 'paid',
+        learnt: 'that the letter was for {reader}, the {readerTrade}: a demand for money owed to {giver}, more than they have, and they beg you to carry back what they can pay',
+        tasks: [{ type: 'talk', role: 'reader', label: 'Hear {reader} out', options: [
+          { id: 'carry', label: 'Carry back what they can pay, and a plea for time', regard: 20 },
+          { id: 'press', label: 'Tell them {giver} will have it all (Intimidation)', check: { skill: 'intimidation', dc: 40 }, regard: -20 },
+          { id: 'hush', label: 'Take a little for yourself, and say you never found them (Deception)', check: { skill: 'deception', dc: 45 }, gain: 15 },
+        ] }],
+        branches: { carry: 'payment', press: 'payment', 'press:fail': 'payment', hush: 'hushed', 'hush:fail': 'payment' } },
+      { id: 'payment', kind: 'aftermath', title: 'What {reader} could pay', next: 'paid',
+        tasks: [{ type: 'deliver', role: 'giver', label: 'Carry what {reader} could pay back to {giver}', item: { def: 'pouch', name: 'purse from {reader} of {town}' } }] },
+      { id: 'hushed', kind: 'aftermath', title: 'Never found', next: null,
+        tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that no one in {town} would own the letter' }] },
+      PAID,
+    ],
   },
   {
     id: 'job_scout', title: 'Look into {ruin}', text: 'Strange talk comes from {ruin}, {km} km to the {dir}. {Giver} will pay someone to go and look, and come back to tell of it, within {days} days.',
-    baseLevel: 'job', preconditions: ['country.lair'], roles: { giver: GIVER, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'go', days: 14,
-    reward: { base: 15, perKm: 2, regard: 10 }, posts: '^(temple|shrine|barracks|command|order:knights|order:hunters|order:mercenaries)$', asks: 'priest|monk|nun|acolyte|sexton',
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.3, turns: [{ flag: 'vault' }, { flag: 'beast', needs: ['beast'] }],
+    preconditions: ['country.lair'], roles: { giver: GIVER, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' }, beast: { source: 'regionMonster', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } }, start: 'go', days: 14,
+    reward: { base: 15, perKm: 2, regard: 10 }, posts: '^(temple|shrine|barracks|command|order:knights|order:hunters|order:mercenaries|guild:(cartographers|adventurers|mages))$', asks: 'priest|monk|nun|acolyte|sexton',
     beats: [
-      { id: 'go', kind: 'investigate', title: 'The ruin', tasks: [{ type: 'explore', role: 'ruin', label: '{ruin} seen' }], next: 'report' },
+      { id: 'go', kind: 'investigate', title: 'The ruin', tasks: [{ type: 'explore', role: 'ruin', label: '{ruin} seen' }], next: 'report',
+        onComplete: [{ ifFlag: 'vault', escalate: true, next: 'vault' }, { ifFlag: 'beast', escalate: true, next: 'beast' }] },
+      // Quest depth: an earlier seeker's journal, and the vault it tells of; or the thing that has made its lair there.
+      { id: 'vault', kind: 'confrontation', title: 'The vault of {ruin}', next: 'report',
+        found: 'an old journal among the stones, its last pages telling of a vault beneath {ruin} and of what keeps it',
+        tasks: [
+          { type: 'defeat', role: 'ruin', at: 'ruin', label: 'Clear {ruin} of what keeps the vault' },
+          { type: 'retrieve', role: 'ruin', at: 'ruin', plant: { def: 'book', name: 'chronicle from the vault of {ruin}' }, deliverTo: 'giver', label: 'Bring the chronicle from the vault to {giver}' },
+        ] },
+      { id: 'beast', kind: 'confrontation', title: 'What lairs at {ruin}', needs: ['beast'], fallback: 'report', next: 'report',
+        found: 'the signs of a {beast} denning in {ruin}: {beastSigns}. {BeastLore}',
+        tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'ruin', near: 'ruin', nearM: 2000, label: 'The {beast} of {ruin} killed', count: 1 }] },
       { id: 'report', kind: 'aftermath', title: 'The report', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} what you saw' }], next: null },
     ],
   },
@@ -391,10 +510,79 @@ const LIFE: Template[] = [
     ],
   },
   {
+    // Home to the family (quest depth, from 10 December 2026): half the time there is trouble at home,
+    // learnt only on arriving: a debt and the bailiffs, a feud flaring, a cousin gone missing, beasts
+    // at the fold, or a curse on the land (a Chapter; the curse at the land's heart, an Epic).
     id: 'tpl_family_visit', title: 'Home to {kin}', text: '{why} The family is in {town}.',
-    baseLevel: 'task', preconditions: ['obligation'], start: 'visit', fairDays: 7, reward: { base: 0, regard: 15 },
-    roles: { kin: KIN },
-    beats: [{ id: 'visit', kind: 'hook', title: 'Home', tasks: [{ type: 'talk', role: 'kin', label: 'Go home to {kin} in {town}' }], next: 'done' }, DONE],
+    baseLevel: 'task', escalatesTo: 'epic', escalationChance: 0.5, preconditions: ['obligation'], start: 'visit', fairDays: 7, reward: { base: 0, regard: 15 },
+    turns: [
+      { flag: 'debt', weight: 2 }, { flag: 'feud' }, { flag: 'missing', weight: 2, needs: ['missing', 'ruin'] },
+      { flag: 'land', weight: 2, needs: ['beast'] }, { flag: 'blight', needs: ['blight'] }, { flag: 'heart', needs: ['heart'] },
+    ],
+    roles: {
+      kin: KIN, other: { source: 'later', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+      missing: { source: 'named', trades: 'cousin', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+      ruin: { source: 'nearLair', kinds: '^(tower|ruin|crypt|catacomb|mine|cave|camp)$', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+      beast: { source: 'regionPredator', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+      blight: { source: 'nearLair', cursed: true, optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+      heart: { source: 'nearLair', cursed: true, curse: '.+', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
+    },
+    beats: [
+      { id: 'visit', kind: 'hook', title: 'Home', next: 'done',
+        tasks: [{ type: 'talk', role: 'kin', label: 'Go home to {kin} in {town}', binds: { role: 'other', ifFlag: 'debt|feud', trades: 'money|merchant|steward|reeve|bailiff|miller|goldsmith|landlord|innkeeper|smith|brewer' } }],
+        onComplete: [
+          { ifFlag: 'debt', to: 'chapter', next: 'debt' }, { ifFlag: 'feud', to: 'chapter', next: 'feud' }, { ifFlag: 'missing', to: 'chapter', next: 'missing' },
+          { ifFlag: 'land', to: 'chapter', next: 'land' }, { ifFlag: 'blight', to: 'chapter', next: 'blight' }, { ifFlag: 'heart', to: 'chapter', next: 'heart' },
+        ] },
+      // A debt, and the bailiffs.
+      { id: 'debt', kind: 'complication', title: 'What the family owes', needs: ['other'], fallback: 'done',
+        learnt: 'from {kin} that the family owes {other}, the {otherTrade}, more than it can pay, and that {other}\'s bailiffs are to come for what the house holds',
+        tasks: [{ type: 'talk', role: 'other', label: 'Settle the family\'s debt with {other}', options: [
+          { id: 'pay', label: 'Pay it yourself ({cost})', cost: 120, regard: 20 },
+          { id: 'time', label: 'Ask for time to pay (Persuasion)', check: { skill: 'persuasion', dc: 50 } },
+          { id: 'threaten', label: 'Tell {other} what comes to those who strip a family bare (Intimidation)', check: { skill: 'intimidation', dc: 50 }, regard: -30 },
+        ] }],
+        branches: { pay: 'eased', time: 'eased', 'time:fail': 'bailiffs', threaten: 'eased', 'threaten:fail': 'bailiffs' } },
+      { id: 'bailiffs', kind: 'confrontation', title: 'The bailiffs', next: 'eased', tasks: [{ type: 'survive', label: 'Stand by the family while {other}\'s bailiffs come', hours: 48 }] },
+      // A feud flares.
+      { id: 'feud', kind: 'complication', title: 'The feud', needs: ['other'], fallback: 'done',
+        learnt: 'from {kin} that the family is at feud with the household of {other}, the {otherTrade}, over a death on the road last winter, and that blood will be spilt again unless it is ended',
+        tasks: [{ type: 'talk', role: 'other', label: 'Speak with {other} for the family', options: [
+          { id: 'peace', label: 'Seek an end to it (Persuasion)', check: { skill: 'persuasion', dc: 55 }, regard: 50 },
+          { id: 'wergild', label: 'Offer blood money ({cost})', cost: 100, regard: 50 },
+          { id: 'defy', label: 'Tell them the family will not bow to them', regard: -30 },
+        ] }],
+        branches: { peace: 'eased', wergild: 'eased', 'peace:fail': 'vendetta', defy: 'vendetta' } },
+      { id: 'vendetta', kind: 'confrontation', title: 'Blood on the step', next: 'eased', tasks: [{ type: 'survive', label: 'Live through what the household of {other} sends against the family', hours: 72 }] },
+      // A cousin gone missing.
+      { id: 'missing', kind: 'investigate', title: 'Gone to {ruin}', needs: ['ruin'], fallback: 'done', next: 'rescue',
+        learnt: 'from {kin} that {missing}, a cousin, went to {ruin}, {ruinKm} km to the {ruinDir}, a week ago, and has not come back',
+        tasks: [{ type: 'investigate', role: 'ruin', label: 'Look for the trail of {missing} about {ruin}', leads: 'role', clue: { skills: ['tracking', 'survival'], dc: 35, need: 1, said: 'the tracks of {missing}, and signs of a struggle, going into {ruin}' } }] },
+      { id: 'rescue', kind: 'confrontation', title: 'In {ruin}', needs: ['ruin'], fallback: 'done', next: 'found', tasks: [{ type: 'defeat', role: 'ruin', at: 'ruin', label: 'Clear {ruin} of what holds {missing}' }] },
+      { id: 'found', kind: 'aftermath', title: 'Found', next: 'done', found: '{missing} alive in a corner of {ruin}, starved and frightened, but able to walk home with you',
+        tasks: [{ type: 'talk', role: 'kin', label: 'Bring {missing} home to {kin}' }] },
+      // Beasts at the fold.
+      { id: 'land', kind: 'confrontation', title: 'The {beasts} at the fold', needs: ['beast'], fallback: 'done', next: 'eased',
+        learnt: 'from {kin} that {beasts} come by night to the family\'s fold and fields, and that the beasts lost will ruin them by spring',
+        tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'kin', byNight: true, near: 'kin', nearM: 3000, label: 'The {beasts} killed when they come by night', count: 2 }] },
+      // A curse on the land: its source...
+      { id: 'blight', kind: 'investigate', title: 'The withering', needs: ['blight'], fallback: 'done', next: 'lift',
+        learnt: 'from {kin} that the family\'s fields wither and its beasts sicken, and that the old folk say the sickness comes from {blight}, {blightKm} km to the {blightDir}',
+        tasks: [{ type: 'investigate', role: 'blight', label: 'Find what comes out of {blight}', leads: 'role', clue: { skills: ['survival', 'history'], dc: 40, need: 1, said: 'the curse of {blight} reaching out over the country about. {blightStory}' } }],
+        onComplete: { ifFlag: 'blight', to: 'story', next: 'lift' } },
+      { id: 'lift', kind: 'confrontation', title: 'The curse of {blight}', needs: ['blight'], fallback: 'done', next: 'healed', tasks: [{ type: 'lift', role: 'blight', at: 'blight', label: 'Lift the curse at {blight}' }] },
+      // ...or the curse at the land's heart, which lies on the whole land (an Epic).
+      { id: 'heart', kind: 'investigate', title: 'The withering', needs: ['heart'], fallback: 'done', next: 'whole',
+        learnt: 'from {kin} that the family\'s fields wither and its beasts sicken, and that the old folk say the sickness comes from {heart}, {heartKm} km to the {heartDir}',
+        tasks: [{ type: 'investigate', role: 'heart', label: 'Find what comes out of {heart}', leads: 'role', clue: { skills: ['survival', 'history'], dc: 40, need: 1, said: 'the curse of {heart} reaching out far beyond the family\'s fields. {heartStory}' } }],
+        onComplete: { ifFlag: 'heart', to: 'epic', next: 'whole' } },
+      { id: 'whole', kind: 'confrontation', title: 'The heart of the curse', needs: ['heart'], fallback: 'done', next: 'healed',
+        learnt: 'that the curse of {heart} lies on the whole land, not on the family\'s fields alone, and that it will end only when it is lifted at its heart',
+        tasks: [{ type: 'lift', role: 'heart', at: 'heart', label: 'Lift the curse at the heart of {heart}' }] },
+      { id: 'healed', kind: 'aftermath', title: 'The land heals', next: 'done', tasks: [{ type: 'talk', role: 'kin', label: 'Go home to {kin}, and see the fields green again' }] },
+      { id: 'eased', kind: 'aftermath', title: 'Home again', next: 'done', tasks: [{ type: 'talk', role: 'kin', label: 'Tell {kin} how it stands now' }] },
+      DONE,
+    ],
   },
   {
     // An ill parent (the start "Word from home"): their bedside, and the herbs the physician wants for them.
@@ -468,6 +656,20 @@ const LIFE: Template[] = [
     ],
   },
   {
+    // The deserter's start (game/desertion.ts): settled from outside the engine, the way it went.
+    id: 'tpl_deserter', title: 'Deserter', text: 'I was {rank} in the army of {realm}, and I ran. They hang deserters there, or worse. I must clear my name, or leave {realm} behind for good.',
+    baseLevel: 'job', preconditions: ['obligation'], start: 'clear', reward: { base: 0, regard: 0 },
+    binding: 'A deserter does not stop being one by forgetting it: the name is cleared, or the realm left behind.',
+    roles: { realm: { source: 'obligationParty', onMissing: 'abort', onInvalidated: 'ignore' } },
+    beats: [
+      { id: 'clear', kind: 'hook', title: 'Clearing my name',
+        tasks: [{ type: 'talk', role: 'realm', label: 'Buy a pardon or give yourself up to serve out your term (at a keep, barracks or town hall of {realm}, or an army camp), win a pardon by great deeds, or leave {realm} behind for good (a week beyond its borders)' }],
+        branches: { pardon: 'cleared', served: 'cleared', deed: 'cleared', sentence: 'cleared', fled: 'fled' } },
+      { id: 'cleared', kind: 'aftermath', title: 'My name cleared', tasks: [], next: null },
+      { id: 'fled', kind: 'aftermath', title: 'Gone for good', tasks: [], next: null },
+    ],
+  },
+  {
     id: 'tpl_omen', title: 'The sign in the cards', text: 'The cards said: {omen} {ruin}, {km} km to the {dir}, seems to answer them.',
     baseLevel: 'task', preconditions: ['country.lair'], start: 'go', fairDays: 7, reward: { base: 0, regard: 0 },
     roles: { giver: GIVER, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' } },
@@ -522,6 +724,54 @@ const TRADE_JOBS: Template[] = [
     baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 6,
     reward: { base: 8, perKm: 1.5, regard: 10 }, posts: '^(apothecary|temple|shrine|hospital|almshouse)$', asks: 'apothecary|physician|herbalist|midwife|priest|nun',
     beats: [{ id: 'carry', kind: 'hook', title: 'The physic', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the physic to {town}', item: { def: 'bandages', name: 'bundle of physic for {town}' } }], next: 'paid' }, PAID],
+  },
+  // Work of the factions for their members (F2: docs/design/factions.md).
+  {
+    id: 'job_guild_errand', title: 'For the guild: goods to {town}', text: '{Giver} {s:needs|need} a parcel of the guild\'s goods carried to a fellow of the trade in {town}, {km} km to the {dir}, within {days} days. The guild pays, and remembers who serves it.',
+    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 8,
+    reward: { base: 10, perKm: 2, regard: 10 }, faction: ['guild', 'trade'],
+    beats: [{ id: 'carry', kind: 'hook', title: 'The guild\'s goods', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the guild\'s goods to {town}', item: { def: 'supplies', name: 'guild parcel for {town}' } }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_order_charge', title: 'The order\'s charge: {preys}', text: '{Giver} {s:lays|lay} a charge on you, as one of the order: {troubled} been troubling the country. Put them down within {days} days, and report.',
+    baseLevel: 'job', preconditions: ['country.predator'], roles: { giver: GIVER, prey: { source: 'regionPredator', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 14,
+    reward: { base: 10, perPrey: true, regard: 12 }, faction: ['order'],
+    beats: [
+      { id: 'hunt', kind: 'confrontation', title: 'The charge', tasks: [{ type: 'defeat', role: 'prey', label: '{preyN} killed', count: 'prey' }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'The report', tasks: [{ type: 'talk', role: 'giver', label: 'Report to {giver}' }], next: null },
+    ],
+  },
+  {
+    id: 'job_alms', title: 'Bread for the poor', text: '{Giver} {s:gathers|gather} food for the poor of the faith: bring {n} loaves, cheeses or the like within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 7, n: [3, 6], reward: { base: 4, perN: 1, regard: 10 }, faction: ['faith'],
+    beats: [{ id: 'bring', kind: 'hook', title: 'The alms', tasks: [{ type: 'collect', label: '{n} loaves, cheeses or other food that keeps', match: '^(bread|cheese|dried_meat|dried_fish|salt_meat|salt_fish|smoked_meat|smoked_fish|apple|nuts)$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_cult_rite', title: 'A rite at {ruin}', text: '{Giver} {s:whispers|whisper} of a rite: go to {ruin}, {km} km to the {dir}, and come back to tell of what waits there. Speak of it to no one else.',
+    baseLevel: 'job', preconditions: ['country.lair'], roles: { giver: GIVER, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'go', days: 14,
+    reward: { base: 20, perKm: 2, regard: 12 }, faction: ['cult'],
+    beats: [
+      { id: 'go', kind: 'investigate', title: 'The rite', tasks: [{ type: 'explore', role: 'ruin', label: '{ruin} seen' }], next: 'report' },
+      { id: 'report', kind: 'aftermath', title: 'What waits there', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver}, and no one else' }], next: null },
+    ],
+  },
+  {
+    id: 'job_rebel_word', title: 'Word for friends in {town}', text: '{Giver} {s:has|have} word for friends of the cause in {town}, {km} km to the {dir}. Carry it within {days} days, and let no one read it: the watch hang those who carry such things.',
+    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 8,
+    reward: { base: 15, perKm: 2, regard: 12 }, faction: ['rebels'],
+    beats: [{ id: 'carry', kind: 'hook', title: 'The word', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the word to {town}, unread and unseen', item: { def: 'letter', name: 'sealed word for {town}', contraband: true } }], next: 'paid' }, PAID],
+  },
+  // Work of the underworld (from review, 10 December 2026): asked by rogues, of a known criminal.
+  {
+    id: 'job_smuggle', title: 'A parcel for {town}', text: '{Giver} {s:has|have} a parcel that must reach {town}, {km} km to the {dir}, without the watch looking inside it. Within {days} days; the one who waits there pays.',
+    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 8,
+    reward: { base: 20, perKm: 4, regard: 8 }, rogue: { criminal: 15 },
+    beats: [{ id: 'carry', kind: 'hook', title: 'The parcel', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the parcel to {town}, unopened and unseen', item: { def: 'supplies', name: 'wrapped parcel for {town}', contraband: true } }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'job_fence', title: 'No questions asked', text: '{Giver} will take {n} rings, trinkets or other small valuables off your hands, no questions asked, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 10, n: [2, 4], reward: { base: 0, perN: 22, regard: 8 }, rogue: { criminal: 15 },
+    beats: [{ id: 'bring', kind: 'hook', title: 'The goods', tasks: [{ type: 'collect', label: '{n} rings, trinkets or other small valuables', match: '^(ring|signet_ring|trinket|necklace|brooch|earrings|bracelet|anklet|gem|circlet)$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
   },
   {
     id: 'job_supplies', title: 'Goods for {town}', text: '{giver} {s:has|have} a pack of goods sold to a buyer in {town}, {km} km to the {dir}. Carry it there within {days} days; the buyer pays the carrier.',
@@ -799,6 +1049,19 @@ const PLAGUE_JOBS: Template[] = [
 ];
 
 /**
+ * The army's own work (from 10 December 2026; game/events.ts): a patrol's sergeant, or a camp's,
+ * sends a dispatch to the garrison of a town about. Asked only there, never posted.
+ */
+const ARMY_JOBS: Template[] = [
+  {
+    id: 'war_dispatch', title: 'A dispatch for {town}', text: '{Giver} {s:has|have} a dispatch for the garrison of {town}, {km} km to the {dir}, and no rider to spare. Carry it within {days} days; the garrison pays on delivery.',
+    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'carry', days: 5,
+    reward: { base: 10, perKm: 2, regard: 10 },
+    beats: [{ id: 'carry', kind: 'hook', title: 'The dispatch', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the dispatch to {town}', item: { def: 'letter', name: 'army dispatch for {town}' } }], next: 'paid' }, PAID],
+  },
+];
+
+/**
  * Work in a city of the deep whose realm is at war (docs/design/underworld.md, U6): word carried to
  * a friendly city, the enemy's city scouted, a captive ransomed from it, and the enemy's bands struck
  * in the tunnels.
@@ -906,7 +1169,115 @@ const BELOW_JOBS: Template[] = [
   },
 ];
 
-export const TEMPLATES: readonly Template[] = [...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE, ...PLAGUE_JOBS, ...WAR_JOBS, ...DEEP_JOBS, ...BELOW_JOBS];
+/**
+ * The guilds' own work (quest depth, from 10 December 2026): posted at a guild's hall (the merchants'
+ * guildhall, and the halls of the smiths, masons, weavers, alchemists, physicians, cartographers,
+ * warriors and adventurers) for anyone, member or not; done for a guild, it counts as work for it
+ * (game/factions.ts). Some hide a turn: a crate short of what was paid for, a thief among the guild's
+ * own.
+ */
+const LATER: RoleSpec = { source: 'later', optional: true, onMissing: 'skip', onInvalidated: 'ignore' };
+const GUILD_JOBS: Template[] = [
+  {
+    id: 'guild_stone', title: 'Stone for the lodge', text: '{Giver} {s:wants|want} {n} good stones, dressed or fit to dress, for the work in hand, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 7, n: [5, 9], reward: { base: 4, perN: 3, regard: 8 },
+    posts: '^guild:masons$', asks: 'mason|quarryman|quarrier',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Stone', tasks: [{ type: 'collect', label: '{n} stones', match: '^stone$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'guild_reagents', title: 'Simples for the still', text: '{Giver} {s:wants|want} {n} handfuls of mushrooms from the deep woods for the stills and the alembics, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 6, n: [4, 7], reward: { base: 5, perN: 4, regard: 8 },
+    posts: '^guild:(alchemists|mages)$', asks: 'alchemist|mage|wizard',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Mushrooms', tasks: [{ type: 'collect', label: '{n} handfuls of mushrooms', match: '^mushrooms$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'guild_shipment', title: 'The guild\'s crate for {town}', text: '{Giver} {s:sends|send} a crate of the guild\'s wares to the hall of the trade in {town}, {km} km to the {dir}, paid for already. Carry it there within {days} days; the guild pays the carrier.',
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.25, turns: [{ flag: 'short' }],
+    preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' }, factor: LATER }, start: 'carry', days: 9,
+    reward: { base: 8, perKm: 2, regard: 10 }, posts: '^(guildhall|guild:(smiths|weavers|masons))$', asks: 'merchant|smith|weaver|draper|mason',
+    beats: [
+      { id: 'carry', kind: 'hook', title: 'The crate', next: 'paid', onComplete: { ifFlag: 'short', escalate: true, next: 'short' },
+        tasks: [{ type: 'deliver', role: 'town', label: 'Carry the guild\'s crate to {town}', item: { def: 'supplies', name: 'crate of guild wares for {town}' }, binds: { role: 'factor', ifFlag: 'short', trades: 'merchant|trader|smith|weaver|draper|mason|factor|clerk' } }] },
+      // Quest depth: the crate is short of what was paid for, and the one who took it wants an answer.
+      { id: 'short', kind: 'complication', title: 'Short weight', needs: ['factor'], fallback: 'paid', next: 'paid',
+        learnt: 'from {factor}, the {factorTrade} who took the crate, that it is a third short of what was paid for, and that the trade of {town} will want an answer',
+        tasks: [{ type: 'talk', role: 'factor', label: 'Answer {factor} for the guild', options: [
+          { id: 'vouch', label: 'Swear it left full, and must have been pilfered on the road (Persuasion)', check: { skill: 'persuasion', dc: 45 }, regard: 10 },
+          { id: 'carry', label: 'Promise to carry their complaint back to the guild' },
+        ] }],
+        branches: { vouch: 'paid', 'vouch:fail': 'complaint', carry: 'complaint' } },
+      { id: 'complaint', kind: 'aftermath', title: 'The complaint', next: 'paid',
+        tasks: [{ type: 'deliver', role: 'giver', label: 'Carry the complaint of {factor} back to {giver}', item: { def: 'letter', name: 'complaint of {factor} of {town}' } }] },
+      PAID,
+    ],
+  },
+  {
+    id: 'guild_interloper', title: 'Selling without leave', text: '{Interloper}, a {interloperTrade}, has been selling in the town without the guild\'s leave or paying its dues. {Giver} will pay to have it put right, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER, interloper: { source: 'townFolk', trades: 'pedlar|peddler|hawker|tinker|chapman|huckster|trader', onMissing: 'abort', onInvalidated: 'overtaken' } }, start: 'face', days: 7,
+    reward: { base: 15, regard: 10, noPayOn: ['side'] }, posts: '^(guildhall|guild:(smiths|weavers|masons))$', asks: 'merchant|draper|grocer|chandler|smith|weaver',
+    beats: [
+      { id: 'face', kind: 'confrontation', title: 'The interloper',
+        tasks: [{ type: 'talk', role: 'interloper', label: 'Speak with {interloper} about the guild\'s dues', options: [
+          { id: 'dues', label: 'Persuade them to pay the guild\'s dues (Persuasion)', check: { skill: 'persuasion', dc: 45 }, regard: 5 },
+          { id: 'warn', label: 'Warn them off the town (Intimidation)', check: { skill: 'intimidation', dc: 40 }, regard: -20 },
+          { id: 'side', label: 'Take a share of their takings, and tell the guild they were not to be found (Deception)', check: { skill: 'deception', dc: 45 }, gain: 15, regard: 15 },
+        ] }],
+        branches: { dues: 'tell', warn: 'tell', side: 'lied', 'dues:fail': 'refused', 'warn:fail': 'refused', 'side:fail': 'refused' } },
+      { id: 'tell', kind: 'aftermath', title: 'Put right', next: null, tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} it is put right' }] },
+      { id: 'lied', kind: 'aftermath', title: 'Not to be found', next: null, tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {interloper} was not to be found' }] },
+      { id: 'refused', kind: 'aftermath', title: 'Refused', next: null, tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {interloper} will not hear of it' }] },
+    ],
+  },
+  {
+    id: 'guild_apprentice', title: 'The runaway apprentice', text: 'An apprentice of the guild has run off before the end of their articles, and is said to be in {town}, {km} km to the {dir}. {Giver} will pay to have them persuaded home, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' }, runaway: LATER }, start: 'go', days: 12,
+    reward: { base: 18, perKm: 1, regard: 12, noPayOn: ['free', 'home:fail'] }, posts: '^(guildhall|guild:.*)$', asks: 'master smith|master weaver|master mason|alchemist|guildmaster|warden of the guild',
+    beats: [
+      { id: 'go', kind: 'investigate', title: 'To {town}', next: 'find',
+        tasks: [{ type: 'explore', role: 'town', label: '{town} reached, and the runaway asked after', binds: { role: 'runaway', trades: 'apprentice|labourer|porter|servant|groom|journeyman|helper|sweeper' } }] },
+      { id: 'find', kind: 'confrontation', title: 'The runaway', needs: ['runaway'], fallback: 'none', branches: { home: 'word', free: 'none', 'home:fail': 'none' },
+        tasks: [{ type: 'talk', role: 'runaway', label: 'Find {runaway}, working now as a {runawayTrade}, and speak with them', options: [
+          { id: 'home', label: 'Persuade them to go home and finish their articles (Persuasion)', check: { skill: 'persuasion', dc: 45 } },
+          { id: 'free', label: 'Hear why they ran, and let them be', regard: 25 },
+        ] }] },
+      { id: 'word', kind: 'aftermath', title: 'Coming home', next: 'paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the apprentice is coming home' }] },
+      { id: 'none', kind: 'aftermath', title: 'Not coming back', next: null, tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the apprentice will not come back' }] },
+      PAID,
+    ],
+  },
+  {
+    id: 'guild_masterwork', title: 'The stolen masterwork', text: 'A masterwork was stolen from the hall, and the thieves are said to lie up in {ruin}, {km} km to the {dir}. {Giver} will pay for its return, within {days} days.',
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.3, turns: [{ flag: 'inside', needs: ['insider'] }],
+    preconditions: ['country.lair'], start: 'fetch', days: 21, reward: { base: 40, perKm: 2, regard: 15 },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', kinds: '^(tower|ruin|camp|cave|mine)$', onMissing: 'abort', onInvalidated: 'ignore' }, insider: { source: 'townFolk', trades: 'apprentice|journeyman|clerk|servant|labourer|porter|smith|weaver|mason', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } },
+    posts: '^(guildhall|guild:(smiths|weavers|masons|alchemists|mages|cartographers))$', asks: 'smith|weaver|mason|jeweller|goldsmith|alchemist',
+    beats: [
+      { id: 'fetch', kind: 'confrontation', title: 'Into {ruin}', next: 'paid', onComplete: { ifFlag: 'inside', escalate: true, next: 'inside' },
+        tasks: [{ type: 'retrieve', role: 'ruin', at: 'ruin', plant: { def: 'statue', name: 'stolen masterwork of the guild' }, deliverTo: 'giver', label: 'Bring the masterwork from {ruin} to {giver}' }] },
+      // Quest depth: a note among the thieves' things names the one who let them in.
+      { id: 'inside', kind: 'complication', title: 'One of their own', needs: ['insider'], fallback: 'paid', next: 'paid',
+        learnt: 'from a note left among the thieves\' things that it was {insider}, the {insiderTrade}, who let them into the hall',
+        tasks: [{ type: 'talk', role: 'insider', label: 'Have it out with {insider}', options: [
+          { id: 'confess', label: 'Make them confess it to the guild (Intimidation)', check: { skill: 'intimidation', dc: 45 }, regard: -10 },
+          { id: 'spare', label: 'Hear their reasons, and keep the name to yourself', regard: 30 },
+        ] }],
+        branches: { confess: 'paid', 'confess:fail': 'paid', spare: 'paid' } },
+      PAID,
+    ],
+  },
+  {
+    id: 'guild_survey', title: 'A survey of the country', text: 'The guild would have the country to the {dir} set down truly: {ruin}, {km} km off, and the way on to {town}. {Giver} will pay for both seen and described, within {days} days.',
+    baseLevel: 'job', preconditions: ['country.lair', 'country.town'], start: 'go', days: 16, reward: { base: 20, perKm: 2, regard: 10 },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' }, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } },
+    posts: '^guild:(cartographers|adventurers)$', asks: 'cartographer|surveyor|map',
+    beats: [
+      { id: 'go', kind: 'investigate', title: 'The survey', next: 'report', tasks: [{ type: 'explore', role: 'ruin', label: '{ruin} seen' }, { type: 'explore', role: 'town', label: '{town} seen' }] },
+      { id: 'report', kind: 'aftermath', title: 'The report', tasks: [{ type: 'talk', role: 'giver', label: 'Describe what you saw to {giver}' }], next: null },
+    ],
+  },
+];
+
+export const TEMPLATES: readonly Template[] = [...GUILD_JOBS, ...ARMY_JOBS, ...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE, ...PLAGUE_JOBS, ...WAR_JOBS, ...DEEP_JOBS, ...BELOW_JOBS];
 export const TEMPLATE_BY_ID: ReadonlyMap<string, Template> = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 /**
@@ -938,11 +1309,14 @@ export function checkTemplates(list: readonly Template[] = TEMPLATES): string[] 
     const role = (where: string, r: string | undefined) => r && !t.roles[r] && at(`${where}: undeclared role "${r}"`);
     for (const b of t.beats) {
       if (!BEAT_KINDS.includes(b.kind)) at(`beat ${b.id}: unknown kind "${b.kind}"`);
-      const nexts = [b.next, b.fallback, b.onComplete?.next, ...Object.values(b.branches ?? {})].filter((x): x is string => typeof x === 'string');
+      const nexts = [b.next, b.fallback, ...turnsOf(b).map((o) => o.next), ...Object.values(b.branches ?? {})].filter((x): x is string => typeof x === 'string');
       for (const n of nexts) if (!beats.has(n)) at(`beat ${b.id}: names a beat "${n}" that does not exist`);
       if (b.next === undefined && !b.branches) at(`beat ${b.id}: no next beat and no branches`);
       if (b.next === null && b.kind !== 'aftermath') at(`beat ${b.id}: the quest ends here, but it is not an aftermath`);
-      if (b.onComplete?.escalate && !t.escalatesTo) at(`beat ${b.id}: escalates, but the template names no level to grow to`);
+      for (const o of turnsOf(b)) {
+        if ((o.escalate || o.to) && !t.escalatesTo) at(`beat ${b.id}: escalates, but the template names no level to grow to`);
+        if (o.to && t.escalatesTo && LEVELS.indexOf(o.to) > LEVELS.indexOf(t.escalatesTo)) at(`beat ${b.id}: grows to ${o.to}, above what the template allows`);
+      }
       for (const r of b.needs ?? []) {
         role(`beat ${b.id}`, r);
         if (t.roles[r]?.optional && !b.fallback) at(`beat ${b.id}: needs the optional role ${r}, so it needs a fallback`);
@@ -962,6 +1336,10 @@ export function checkTemplates(list: readonly Template[] = TEMPLATES): string[] 
         if (k.role && t.roles[k.role]?.optional && !k.when && !k.optional && !(b.needs ?? []).includes(k.role)) at(`beat ${b.id}: a task on the optional role ${k.role} must be optional, or made only when it is filled`);
         if (k.pivot && !BUILT_TYPES.has(k.pivot.type)) at(`beat ${b.id}: pivots to "${k.pivot.type}", which is not checked yet`);
         if (k.options && k.type !== 'talk') at(`beat ${b.id}: only a talk has options`);
+        if (k.binds) {
+          role(`beat ${b.id} binds`, k.binds.role);
+          if (t.roles[k.binds.role] && t.roles[k.binds.role].source !== 'later') at(`beat ${b.id}: binds ${k.binds.role}, which is not a role bound later`);
+        }
         for (const o of k.options ?? []) {
           if (o.needs && o.needs !== 'debt') role(`beat ${b.id} option ${o.id}`, o.needs);
           if (o.needs === 'debt' && !t.roles.debt && !t.preconditions.includes('obligation')) at(`beat ${b.id} option ${o.id}: needs the debt, but there is none`);
@@ -980,11 +1358,21 @@ export function checkTemplates(list: readonly Template[] = TEMPLATES): string[] 
       seen.add(id);
       const b = beats.get(id);
       if (!b) continue;
-      for (const n of [b.next, b.fallback, b.onComplete?.next, ...Object.values(b.branches ?? {})]) if (typeof n === 'string') stack.push(n);
+      for (const n of [b.next, b.fallback, ...turnsOf(b).map((o) => o.next), ...Object.values(b.branches ?? {})]) if (typeof n === 'string') stack.push(n);
     }
     for (const b of t.beats) if (!seen.has(b.id)) at(`beat ${b.id} cannot be reached`);
     if (!t.beats.some((b) => b.kind === 'aftermath' && b.next === null)) at('no aftermath ends it');
-    if (t.escalatesTo && !t.beats.some((b) => b.onComplete?.escalate)) at('it names a level to grow to, but no beat grows it');
+    if (t.escalatesTo && !t.beats.some((b) => turnsOf(b).some((o) => o.escalate || o.to))) at('it names a level to grow to, but no beat grows it');
+    // A role bound later is made only when a task binds it: every beat on it needs it, with a fallback.
+    for (const [k, r] of Object.entries(t.roles)) if (r.source === 'later') {
+      if (!r.optional) at(`role ${k}: bound later, so it must be optional`);
+      if (!t.beats.some((b) => b.tasks.some((x) => x.binds?.role === k))) at(`role ${k}: bound later, but no task binds it`);
+    }
+    for (const tu of t.turns ?? []) {
+      if (!t.beats.some((b) => turnsOf(b).some((o) => o.ifFlag === tu.flag))) at(`turn ${tu.flag}: no beat turns on it`);
+      for (const r of tu.needs ?? []) role(`turn ${tu.flag}`, r);
+    }
+    if (t.turns?.length && !t.escalationChance) at('it has turns, but no chance of a deeper cause to take them');
   }
   return bad;
 }

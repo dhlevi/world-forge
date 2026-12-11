@@ -121,6 +121,12 @@ export interface RealmNode {
   coin: string;
   /** Coin is scarce there (the New World, the tribes): its markets barter. */
   scarce?: boolean;
+  /**
+   * Its rebels (factions: game/factions.ts), where its history gives them cause: its ruling house
+   * took the throne by usurpation, conquest or rebellion within two centuries, or it is at war, or
+   * poor. Their name, their cause, and how much unrest there is (0 to 1).
+   */
+  rebels?: { name: string; cause: string; unrest: number };
 }
 
 export interface RealmsInfo {
@@ -160,6 +166,9 @@ export interface PlacedPerson {
   /** What their home is (core people/residents.ts, RKind: a home, an inn, a temple), and whether a home keeps a shop on its ground floor (game/households.ts). */
   homeKind?: string;
   shop?: boolean;
+  /** Their faith (their people's), and the order whose house they live in, if any (factions: game/factions.ts). */
+  faith?: string;
+  order?: { key: string; name: string; kind: string; secret: boolean };
   /** Their ties to the neighbours (the household's head's; core people/residents.ts). */
   ties: { kind: string; text: string }[];
   /** The kind of day they keep (core people/routine.ts, Template). */
@@ -503,6 +512,8 @@ export interface SitePlace {
   about: string;
   /** The building's part in the town (inn, smithy, guild:mages...). */
   role?: string;
+  /** An order's house: the order's key (lore/orders.ts; factions: game/factions.ts). */
+  order?: string;
   /** Its level, for a place below the land (a hall of a delve or hold: the hall view, U4). */
   z?: number;
   /** A gaming den's or bawdy house's standing (N5): a fine house, or a low one. */

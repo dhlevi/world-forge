@@ -46,7 +46,7 @@ import { TEMPLATE_BY_ID } from './quests/templates';
 import { moneyWords, type Quest, type QuestOption, type RoleRef } from './quests';
 import type { PlaySession } from './session';
 
-export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector';
+export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp';
 type Where = 'road' | 'wilds' | 'town';
 
 /** A person of an event, by their part in it. */
@@ -91,11 +91,15 @@ const GAP_H = 20, QUIET_H = [24, 48], FIRST_H = 12;
 /** Days before the same kind happens again. */
 const AGAIN_D = 3;
 /** How long an event's people stay about (hours). */
-const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2 };
+const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12 };
+/** A realm at war (game/realms.ts): its patrols on the roads, its camps by them (weights); a deserter known by a patrol's sergeant, and by a camp's soldiers (each hour near it). */
+const WAR_W = { patrol: 3, camp: 1.5 }, KNOWN_PATROL = 0.5, KNOWN_CAMP = 0.5;
+/** A month's service with the army, and its pay (copper). */
+const ENLIST_D = 30, ENLIST_PAY = 60;
 /** What happens in a town only after dark (20:00 to 05:00), and only by day. */
 const NIGHT = new Set<EventKind>(['cry', 'drunk']), DAY = new Set<EventKind>(['thief', 'fire', 'festival']);
 /** Events that press on the wanderer (only one at a time). */
-const PRESSING = new Set<EventKind>(['cart', 'wounded', 'wolfboy', 'rival', 'feud', 'messenger', 'thief', 'brawl', 'fire', 'lost', 'cry', 'drunk', 'collector']);
+const PRESSING = new Set<EventKind>(['cart', 'wounded', 'wolfboy', 'rival', 'feud', 'messenger', 'thief', 'brawl', 'fire', 'lost', 'cry', 'drunk', 'collector', 'patrol']);
 /** Kinds that bring danger or a chase (not for one who is hurt). */
 const ROUGH = new Set<EventKind>(['feud', 'thief', 'cry', 'drunk', 'collector']);
 
@@ -166,7 +170,41 @@ export class Events {
       if (k === 'wolfboy' && !(this.s.quests.countryOf(this.s.quests.hereKey().key)?.beasts ?? []).some((b) => /wolf|bear|lynx|fox|lion|hyena|wolverine/.test(b.id))) continue;
       out.push([k, w]);
     }
+    // A realm at war: its patrols on the roads, and its camps by them (from 10 December 2026).
+    const war = this.warHere();
+    if (war && where !== 'town') {
+      for (const k of ['patrol', 'camp'] as const) {
+        if ((this.last[k] ?? -1e12) > now - (k === 'camp' ? AGAIN_D : 1) * 86400) continue;
+        if (k === 'patrol' && where !== 'road') continue;
+        out.push([k, WAR_W[k]]);
+      }
+    }
     return out;
+  }
+
+  /** The realm the wanderer is in, if it is at war (game/realms.ts). */
+  warHere(): { id: string; name: string } | null {
+    const r = this.s.desertion.here();
+    return r && this.s.realms.atWar(this.s.desertion.realmNo(r.id)) ? r : null;
+  }
+
+  /** The realm an event's soldiers serve (kept in its tie). */
+  private realmOf(e: EventData): { id: string; name: string } {
+    const [id, ...name] = (e.tie ?? '').split('|');
+    return { id, name: name.join('|') || 'the realm' };
+  }
+
+  /** The soldiers of an event, as residents. */
+  private soldiers(e: EventData): Resident[] {
+    return e.people.filter((x) => x.part === 'sergeant' || x.part === 'soldier').map((x) => this.resident(x.p.id)).filter((r): r is Resident => !!r);
+  }
+
+  /** A deserter known: the soldiers come to take them (world/strife.ts; taken, game/desertion.ts). */
+  private seize(e: EventData, by: Resident): void {
+    e.done = 'seize';
+    e.ends = this.g.time + 3600;
+    this.g.say(`${by.p.given} stares at you. "I know that face. You are the one who ran from the ${this.realmOf(e).name} colours! Take the deserter!" (Yield to go quietly.)`);
+    for (const r of this.soldiers(e)) this.s.strife.start(r, 'arrest', 'player', this.g.time);
   }
 
   /** A debt overdue to a house of this town (game/vice.ts), for its men to collect. */
@@ -486,6 +524,32 @@ export class Events {
         say(`Two hard-looking men come up the street toward you, and do not look away: men of ${debt.placeName}, come about your debt.`);
         return true;
       }
+      case 'patrol':
+      case 'camp': {
+        const realm = this.warHere();
+        if (!realm) return false;
+        e.tie = `${realm.id}|${realm.name}`;
+        const sgt = { part: 'sergeant', p: await this.folk('sergeant', 'sergeant', { rough: true, template: 'guard', female: false }) };
+        e.people.push(sgt);
+        const camp = e.kind === 'camp';
+        const r = this.setDown(e, sgt, camp ? 10 : 14, camp ? 18 : 24, !camp);
+        if (!r) return false;
+        for (let i = 0; i < (camp ? 4 : 2); i++) {
+          const x = { part: 'soldier', p: await this.folk('soldier', 'soldier', { rough: true, template: 'guard' }) };
+          e.people.push(x);
+          const rx = this.s.people.summon(x.p, g, { x: r.x, y: r.y, z: null }, 1, camp ? 5 : 2, () => g.dice.random());
+          if (rx) Object.assign(x.p, { home: { x: rx.x, y: rx.y, z: null }, at: { x: rx.x, y: rx.y, z: null } });
+          if (rx && !camp) x.p.plan = [{ from: 0, to: 24, act: 'work', place: 'out', at: { x: g.px, y: g.py, z: null } }];
+        }
+        if (camp) {
+          const sut = { part: 'sutler', p: await this.folk('sutler', 'sutler', { template: 'merchant' }) };
+          e.people.push(sut);
+          const rs = this.s.people.summon(sut.p, g, { x: r.x, y: r.y, z: null }, 2, 4, () => g.dice.random());
+          if (rs) Object.assign(sut.p, { home: { x: rs.x, y: rs.y, z: null }, at: { x: rs.x, y: rs.y, z: null } });
+          say(`The camp of an army of ${realm.name} lies by the way ${this.dir(r)}: tents, cookfires and soldiers at their gear, with a sutler selling to them.`);
+        } else say(`A patrol of ${realm.name} comes along the road ${this.dir(r).replace('to the', 'from the')}, spears on their shoulders: a sergeant and his men.`);
+        return true;
+      }
       case 'festival': {
         const town = this.s.justice.settlement();
         if (!town) return false;
@@ -552,7 +616,7 @@ export class Events {
           this.s.people.opinions.add(v.p.id, v.p.name, 'caught the thief who robbed me', 30, now, 60);
           const town = this.s.justice.settlement();
           if (town) this.s.law.deed(town, 'caught a thief', 5, now);
-          this.s.reputation.deed('hero', 2, this.s.reputation.seen() + 1);
+          this.s.reputation.deed('hero', 2, this.s.reputation.seen() + 1, undefined, undefined, 'caught a thief in the market');
           this.s.player?.changed();
           g.say(`${v.p.given} the stall-holder catches up, takes back the purse, and presses ${moneyWords(pay)} on you with thanks.`);
           e.ends = Math.min(e.ends, now + 1800);
@@ -579,7 +643,7 @@ export class Events {
           this.s.people.opinions.add(v.p.id, v.p.name, 'saved me from footpads', 40, now, 90);
           const town = this.s.justice.settlement();
           if (town) this.s.law.deed(town, 'beat off footpads in the street', 8, now);
-          this.s.reputation.deed('warrior', 3, this.s.reputation.seen() + 1);
+          this.s.reputation.deed('warrior', 3, this.s.reputation.seen() + 1, undefined, undefined, 'beat off footpads in the street');
           this.s.reputation.deed('hero', 2, this.s.reputation.seen() + 1);
           g.say(`${v.p.given} clutches your arm, shaking. "They would have cut my throat. Here, take this, all I have on me." (${moneyWords(pay)})`);
           e.ends = Math.min(e.ends, now + 1200);
@@ -621,6 +685,41 @@ export class Events {
           const ry = this.resident(y.p.id);
           return !ry || !ry.fight;
         })) this.end(e);
+        break;
+      }
+      case 'patrol': {
+        const x = e.people[0], r = this.resident(x.p.id);
+        if (!r || e.done === 'seize') {
+          if (e.done === 'seize' && this.soldiers(e).every((y) => !y.fight)) this.end(e);
+          break;
+        }
+        if (!e.done) {
+          for (const y of e.people) y.p.plan[0].at = { x: g.px, y: g.py, z: null };
+          if (Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) <= 2 && r.z === g.z) {
+            const realm = this.realmOf(e);
+            if (this.s.desertion.d?.realm.id === realm.id && this.s.desertion.knows(r, KNOWN_PATROL)) {
+              this.seize(e, r);
+              break;
+            }
+            e.done = 'stopped';
+            e.ends = Math.min(e.ends, now + 1800);
+            for (const y of e.people) y.p.plan[0].at = { x: r.x, y: r.y, z: null };
+            g.say(`${x.p.given} the sergeant looks you over. "Patrol of ${realm.name}. Seen anything of the enemy on the road?" (Talk to ${x.p.given}.)`);
+          }
+        }
+        break;
+      }
+      case 'camp': {
+        if (e.done === 'seize') {
+          if (this.soldiers(e).every((y) => !y.fight)) this.end(e);
+          break;
+        }
+        const hour = Math.floor(now / 3600), near = this.soldiers(e).find((y) => y.z === g.z && Math.max(Math.abs(y.x - g.px), Math.abs(y.y - g.py)) <= 8 && g.isVisible(y.x, y.y));
+        const realm = this.realmOf(e);
+        if (near && e.done !== `looked:${hour}` && this.s.desertion.d?.realm.id === realm.id) {
+          e.done = `looked:${hour}`;
+          if (this.s.desertion.knows(near, KNOWN_CAMP)) this.seize(e, near);
+        }
         break;
       }
       case 'feud':
@@ -717,6 +816,13 @@ export class Events {
       if (e.kind === 'wolfboy' && e.done !== 'hunt') out.push({ id: `ev:${e.id}:hunt`, label: `I will deal with the ${this.beastName(e)}.` });
       if (e.kind === 'lost' && !e.done) out.push({ id: `ev:${e.id}:way`, label: 'Set them on the right way (Survival or Cartography)' });
       if (e.kind === 'drunk' && !e.done) out.push({ id: `ev:${e.id}:calm`, label: 'Talk him down (Persuasion)' });
+      // The army's sergeant: news of the war, work, and service (from 10 December 2026; game/desertion.ts).
+      if ((e.kind === 'patrol' || e.kind === 'camp') && x.part === 'sergeant' && e.done !== 'seize') {
+        out.push({ id: `ev:${e.id}:news`, label: 'Ask what news there is of the war' });
+        if (!e.quest) out.push({ id: `ev:${e.id}:dispatch`, label: 'Ask whether there is work to be had' });
+        const deserter = this.s.desertion.d?.state !== 'cleared' && this.s.desertion.d?.realm.id === this.realmOf(e).id;
+        if (e.kind === 'camp') out.push(deserter ? { id: `ev:${e.id}:surrender`, label: `Give yourself up as a deserter, and serve out your term (${ENLIST_D} days)` } : { id: `ev:${e.id}:enlist`, label: `Take service with the army for a month (${ENLIST_D} days, ${moneyWords(ENLIST_PAY)})` });
+      }
       if (e.kind === 'collector' && (!e.done || e.done === 'demanded')) {
         const debt = this.s.vice.debtTo(e.tie ?? '');
         if (debt) out.push({ id: `ev:${e.id}:settle`, label: `Pay what you owe (${moneyWords(debt.owed)})` });
@@ -762,7 +868,7 @@ export class Events {
         e.done = 'helped';
         const town = this.s.justice.settlement();
         if (town) this.s.law.deed(town, 'helped put out a fire', r.ok ? 10 : 5, now);
-        this.s.reputation.deed('hero', r.ok ? 3 : 2, this.s.reputation.seen() + 2);
+        this.s.reputation.deed('hero', r.ok ? 3 : 2, this.s.reputation.seen() + 2, undefined, undefined, 'helped put out a fire');
         this.s.people.opinions.add(x.p.id, x.p.name, 'helped save my house', r.ok ? 35 : 15, now, 60);
         e.ends = Math.min(e.ends, now + 900);
         return r.ok ? 'An hour of hauling water, and the fire is out; the house is blackened, but stands. The street will remember who helped.' : 'You haul water until your arms burn; the fire is put out at last, though the roof is lost.';
@@ -806,6 +912,34 @@ export class Events {
         this.collectorsSetOn(e);
         return '"We have heard that one before." They come at you.';
       }
+      case 'news': {
+        const [lon, lat] = this.s.travel.party();
+        const lines = this.s.realms.talk(lon, lat).slice(0, 2);
+        return `${x.p.given} spits. ${lines.length ? `"${lines.join(' ')}"` : '"Marching, digging, waiting. That is all the war is, most days."'}`;
+      }
+      case 'dispatch': {
+        const t = TEMPLATE_BY_ID.get('war_dispatch'), h = this.s.quests.hereKey();
+        const giver: RoleRef = { kind: 'person', id: x.p.id, name: 'sergeant', given: x.p.given, means: 'middling', siteId: null, siteName: this.realmOf(e).name };
+        const q = t ? this.s.quests.make(t, giver, this.s.quests.countryOf(h.key), e.seed, h) : null;
+        if (!q) return `"Nothing for a stranger. Move along."`;
+        this.s.quests.take(q);
+        e.quest = q.id;
+        return `"Can you ride, or walk fast? Take this to the garrison at ${q.words.town}; they will pay you for it." (${q.title})`;
+      }
+      case 'surrender':
+        this.end(e);
+        return this.s.desertion.serve(`You walk up to ${x.p.given} and give your name and your old company.`);
+      case 'enlist': {
+        this.end(e);
+        if (!this.s.justice.jail(ENLIST_D)) return '';
+        a.get(Inventory)?.earn(ENLIST_PAY);
+        a.get(Skills)?.gain('polearms', 2);
+        a.changed();
+        const realm = this.realmOf(e);
+        this.s.reputation.deed('warrior', 3, 3, { realm });
+        this.s.factions.book.deed({ id: `realm:${realm.id}`, kind: 'realm', name: realm.name }, 'served in its army', 15, this.g.time);
+        return `You take the coin and serve a month with the army of ${realm.name}: drill, marches and short rations. At the end of it you are paid ${moneyWords(ENLIST_PAY)} and let go.`;
+      }
       case 'calm': {
         const r = check(a, 'persuasion', { difficulty: DC.easy, now });
         e.done = r.ok ? 'calmed' : 'swung';
@@ -831,6 +965,9 @@ export class Events {
         }
         q ??= this.s.quests.make(t, giver, c, e.seed, h);
         if (!q) return 'There is nothing you can do here.';
+        // A child's flock, today: no more to it than the beast.
+        q.deep = false;
+        q.flags = [];
         this.s.quests.take(q);
         // Today, before the flock is lost.
         q.deadline = now + 86400;

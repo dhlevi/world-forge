@@ -8,6 +8,9 @@ import type { Quest } from '../game/quests';
 import type { PlayScreen } from './play';
 import JournalView from './views/JournalView.vue';
 
+/** The journal's page of the wanderer's name, among the quests' ids. */
+export const NAME = '#name';
+
 export class JournalScreen extends Screen {
   readonly view = JournalView;
   popup = true;
@@ -53,6 +56,33 @@ export class JournalScreen extends Screen {
     return this.play.session.quests.bindingOf(q);
   }
 
+  // ---- Your name (docs/design/reputation.md; from review, 10 December 2026) ------------------------
+
+  /** The wanderer's reputation by place, each disguise's, where they are wanted, and the deeds told of lately. */
+  get name() {
+    void this.state.version;
+    const s = this.play.session, rep = s.reputation;
+    return { own: rep.lines(), personas: rep.personas(), wanted: s.law.wantedIn(), told: rep.toldOf(), onTheWay: rep.store.onTheWay('self'), here: rep.knownWords(), factions: s.factions.lines() };
+  }
+
+  /** Answers an invitation to join a faction, or leaves one (game/factions.ts). */
+  accept(id: string): void {
+    const t = this.play.session.factions.accept(id);
+    if (t) this.play.say(t);
+    this.state.version++;
+  }
+
+  decline(id: string): void {
+    this.play.session.factions.decline(id);
+    this.state.version++;
+  }
+
+  leaveFaction(id: string): void {
+    const t = this.play.session.factions.leave(id);
+    if (t) this.play.say(t);
+    this.state.version++;
+  }
+
   giveUp(q: Quest): void {
     const no = this.play.session.quests.giveUp(q);
     this.play.say(no ?? `You give up the work: ${q.title}.`);
@@ -62,7 +92,7 @@ export class JournalScreen extends Screen {
   key(e: KeyboardEvent): boolean {
     if (e.code === 'Escape' || e.code === 'Enter' || (e.code === 'KeyQ' && e.shiftKey)) this.close();
     if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
-      const all = [...this.inHand, ...this.past], i = all.findIndex((q) => q.id === this.state.selected);
+      const all = [{ id: NAME }, ...this.inHand, ...this.past], i = all.findIndex((q) => q.id === this.state.selected);
       const next = all[Math.max(0, Math.min(all.length - 1, i + (e.code === 'ArrowDown' ? 1 : -1)))];
       if (next) this.state.selected = next.id;
     }

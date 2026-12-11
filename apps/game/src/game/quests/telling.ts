@@ -14,7 +14,7 @@ const OUTCOME_WORDS: Record<string, string> = {
   payInFull: '; the debt is paid', refuseAndDefy: '; I paid nothing', negotiateTerms: '; the debt is cleared by the errand',
   peace: '; we have made our peace', 'peace:fail': '; there is no peace between us', warn: '; they will keep their distance', 'warn:fail': '; they were not frightened off',
   leave: '; I walked away, and nothing is settled', inherit: '; I took what was left to me', waive: '; I left it all to the family', coin: '; the favour is spent', word: '; the favour is spent',
-  wergild: '; the blood money is paid, and the feud is ended', defy: '; the feud goes on', alone: '; they went the rest of the way alone, and owed me nothing',
+  wergild: '; the blood money is paid, and the feud is ended', pardon: '; I bought my pardon', served: '; I served out my term', deed: '; I was pardoned for what I have done', sentence: '; I served my sentence for it', fled: '; I left the realm behind for good', defy: '; the feud goes on', alone: '; they went the rest of the way alone, and owed me nothing',
 };
 
 /** The marks in words. */
@@ -32,6 +32,8 @@ export function tellFact(f: Fact): string {
     case 'found': return `I found ${f.what}.`;
     case 'false-lead': return `I followed a lead (${f.what?.charAt(0).toLowerCase()}${f.what?.slice(1)}), but ${f.why}.`;
     case 'clue': return `I found ${f.what}.`;
+    case 'learnt': return `I learned ${f.what}.`;
+    case 'bound': return `${f.who}, the ${f.what} of ${f.where}, is the one to see; I was told where they live.`;
     case 'rounded': return `I rounded up ${f.what}.`;
     case 'brought': return `I brought ${f.what} home.`;
     case 'handed': return `I handed over ${f.what?.charAt(0).toLowerCase()}${f.what?.slice(1)} to ${f.who}.`;

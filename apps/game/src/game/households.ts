@@ -278,7 +278,7 @@ export class Households {
     if (place && this.s.law.wanted(place.id)) mods.push({ why: 'wanted here', value: -25 });
     if (door.p.traits.includes('Suspicious') || door.p.traits.includes('Wrathful')) mods.push({ why: 'their temper', value: -10 });
     // What the wanderer is known for here (game/reputation.ts).
-    const known = this.s.reputation.doorMod();
+    const known = this.s.reputation.doorMod() + Math.round(this.s.factions.view(door).value / 3);
     if (known) mods.push({ why: 'your name here', value: known });
     const r = check(a, 'persuasion', { difficulty: DC.routine, mods, now: g.time });
     if (r.ok) {
@@ -416,6 +416,9 @@ export class Households {
       for (const it of items) {
         delete it.owner;
         it.stolen = house;
+        // Where it was taken: its merchants know it (screens/shop.ts).
+        const town = this.s.justice.settlement();
+        if (town) it.stolenAt = town.id;
       }
       const value = items.reduce((n, i) => n + worth(i), 0);
       this.s.justice.theftFrom(house, value, items.length === 1 ? itemName(items[0], true) : 'their things', folk);

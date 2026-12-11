@@ -264,10 +264,10 @@ export function siteInfo(s: Settlement, feats: PlanFeature[]): SiteInfo {
   };
   const places: SitePlace[] = [];
   let n = 0;
-  const add = (kind: PlaceKind, name: string, lon: number, lat: number, role?: string) => {
+  const add = (kind: PlaceKind, name: string, lon: number, lat: number, role?: string, order?: string) => {
     name = name ? name[0].toUpperCase() + name.slice(1) : name;
     if (places.some((p) => p.name === name && Math.hypot(p.lon - lon, p.lat - lat) < 0.0005)) return;
-    places.push({ id: `${s.id}/p${n++}`, kind, name, lon, lat, quarter: quarterOf(lon, lat), about: (role && ROLE_ABOUT[role]) || (ABOUT[kind] ?? ''), ...(role ? { role } : {}) });
+    places.push({ id: `${s.id}/p${n++}`, kind, name, lon, lat, quarter: quarterOf(lon, lat), about: (role && ROLE_ABOUT[role]) || (ABOUT[kind] ?? ''), ...(role ? { role } : {}), ...(order ? { order } : {}) });
   };
   for (const g of gatesOf(s, feats)) add('gate', g.walled ? g.name.replace(/^the /, 'The ') : `${g.name.replace(/^the /, 'The ')} (the way in)`, g.lon, g.lat);
   for (const f of feats) {
@@ -281,7 +281,7 @@ export function siteInfo(s: Settlement, feats: PlanFeature[]): SiteInfo {
     } else if (k === 'blabel') {
       const role = String(f.properties.role ?? '');
       const kind = ROLE_KIND[role] ?? (role.startsWith('guild:') || role.startsWith('order:') ? 'guild' : 'civic');
-      add(kind, String(f.properties.name), lon, lat, role);
+      add(kind, String(f.properties.name), lon, lat, role, typeof f.properties.order === 'string' && f.properties.order ? f.properties.order : undefined);
     }
   }
   // Buildings with a part to play but no label of their own (temples, the keep, shops).

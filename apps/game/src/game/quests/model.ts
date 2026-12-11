@@ -130,6 +130,8 @@ export interface QTask {
   since?: number;
   /** A type it becomes if its role stops being valid (Pivot), and the words then. */
   pivot?: { type: TaskType; label: string };
+  /** Done in a town, one of its people takes up a role bound later (quest depth). */
+  binds?: { role: string; trades?: string; ifFlag?: string };
   done?: boolean;
   failed?: boolean;
 }

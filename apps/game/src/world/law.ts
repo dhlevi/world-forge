@@ -23,8 +23,8 @@
  */
 import { CULTURES } from '@worldforge/core/names/cultures';
 
-export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass';
-export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass' };
+export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass' | 'smuggling' | 'desertion';
+export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass', smuggling: 'smuggling', desertion: 'desertion from the army' };
 
 export interface Crime {
   kind: CrimeKind;
@@ -131,8 +131,36 @@ export class Law {
     const rec = this.recordOf(place, who);
     rec.crimes.push({ kind, at: t, victim, witnesses, ...(value ? { value } : {}) });
     rec.wanted = true;
-    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6 }[kind], t, who);
+    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6, smuggling: -8, desertion: -10 }[kind], t, who);
     return true;
+  }
+
+  /**
+   * A charge laid against the wanderer's own name in a settlement, not a deed seen there (a deserter
+   * posted in the towns of the realm they ran from: game/desertion.ts). Once per kind.
+   */
+  charge(place: { id: string; name: string }, kind: CrimeKind, victim: string, t: number): void {
+    const rec = this.recordOf(place, 'self');
+    if (rec.crimes.some((c) => c.kind === kind && !c.served)) return;
+    rec.crimes.push({ kind, at: t, victim, witnesses: 1 });
+    rec.wanted = true;
+  }
+
+  /** Whether a settlement has a charge of a kind against the wanderer, not yet answered. */
+  charged(id: string, kind: CrimeKind): boolean {
+    return !!this.records.get(id)?.crimes.some((c) => c.kind === kind && !c.served);
+  }
+
+  /** A charge of a kind answered everywhere (a pardon): no longer wanted for it. */
+  pardon(kind: CrimeKind): void {
+    for (const rec of this.records.values()) {
+      let any = false;
+      for (const c of rec.crimes) if (c.kind === kind && !c.served) {
+        c.served = true;
+        any = true;
+      }
+      if (any) rec.wanted = rec.crimes.some((c) => !c.served);
+    }
   }
 
   /** A deed seen or told of in a settlement: its regard for the wanderer rises or falls. */
@@ -202,6 +230,10 @@ export class Law {
           s.fine += Math.round(50 * harsh);
           if ((rec.punished.burglary ?? 0) + (count.burglary ?? 0) >= 2) s.days += Math.round(5 * harsh);
           break;
+        case 'smuggling':
+          // Contraband found by the watch (game/reputation.ts): a fine, twice what was carried.
+          s.fine += Math.round(Math.max(30, (c.value ?? 20) * 2) * harsh);
+          break;
         case 'trespass':
           // In a house uninvited, where the people's law forbids it (game/households.ts): a small fine, and a day in the cells for a third.
           s.fine += Math.round(15 * harsh);
@@ -212,6 +244,11 @@ export class Law {
           break;
         case 'resisting':
           s.days += Math.round(3 * harsh);
+          break;
+        case 'desertion':
+          // A deserter (game/desertion.ts): weeks in the cells, and the rope where the law is harsh.
+          if (harsh >= 1.3) s.hang = true;
+          else s.days += Math.round(20 * harsh);
           break;
         case 'debt':
           // The debt itself, and a fifth more for the court's trouble.

@@ -109,8 +109,10 @@ export class ShopScreen extends Screen {
     const dear = play.session.politics.priceFactor(play.session.game.hud.town?.id ?? play.session.game.hud.settlement?.id);
     // (And the wanderer's name here: a known trader pays less, a known rogue more: game/reputation.ts.
     // Trade goods only ever dearer, so that a stall's price to buy stays above what it gives.)
-    this.dear = dear * play.session.reputation.buyFactor();
-    this.dearTrade = dear * Math.max(1, play.session.reputation.buyFactor());
+    // (And the factions: a fellow of the keeper's guild pays less: game/factions.ts.)
+    const fellow = play.session.factions.priceFactor(keeper);
+    this.dear = dear * play.session.reputation.buyFactor() * fellow;
+    this.dearTrade = dear * Math.max(1, play.session.reputation.buyFactor() * fellow);
     this.dealText = `${DEAL_WORDS[this.deal]}${dear > 1 ? ` Prices here are ${dear >= 1.5 ? 'steep for a stranger' : 'high'}${play.session.politics.atWar(play.session.politics.place(play.session.politics.nodeOf(play.session.game.hud.town?.id))?.realmId) ? ', with the war' : ''}.` : ''}`;
     this.wares = this.stock();
     // Face to face over the counter: a disguise is looked over (game/outfits.ts).
@@ -146,6 +148,11 @@ export class ShopScreen extends Screen {
     return !!d.sold?.some((t) => this.tags.has(t));
   }
 
+  /** Stolen in this town: its merchants know it, and will not buy it (a fence will: game/factions.ts). */
+  known(it: Item): boolean {
+    return !!it.stolenAt && it.stolenAt === this.play.session.justice.settlement()?.id;
+  }
+
   /** What they would pay for a thing (0: nothing): a trade good near its price in the market, a thing used half or less. */
   offerFor(it: Item): number {
     const m = this.play.session.markets.itemFactor(defOf(it), this.market);
@@ -168,14 +175,14 @@ export class ShopScreen extends Screen {
     // What the beasts near by carry can be sold too, unloaded where they stand.
     const carried = train.near().flatMap((b) => b.store.at(0, 0).filter((it) => this.deals(it)).map((it) => {
       const price = this.offerFor(it);
-      const why = b.store.inside(0, 0, it.uid).length ? 'Empty it first.' : price <= 0 ? 'They would give nothing for it.' : null;
+      const why = b.store.inside(0, 0, it.uid).length ? 'Empty it first.' : price <= 0 ? 'They would give nothing for it.' : this.known(it) ? 'They know whose that is: it was stolen here.' : null;
       return { item: it, price, why, beast: b };
     }));
     return [...inv.d.items
       .filter((it) => this.deals(it))
       .map((it) => {
         const price = this.offerFor(it);
-        const why = it.loc?.at === 'worn' ? 'Take it off first.' : inv.descendants(it.uid).length || inv.strapped(it.uid).length ? 'Empty it first.' : price <= 0 ? 'They would give nothing for it.' : null;
+        const why = it.loc?.at === 'worn' ? 'Take it off first.' : inv.descendants(it.uid).length || inv.strapped(it.uid).length ? 'Empty it first.' : price <= 0 ? 'They would give nothing for it.' : this.known(it) ? 'They know whose that is: it was stolen here.' : null;
         return { item: it, price, why };
       }), ...carried]
       // What can be sold now first.

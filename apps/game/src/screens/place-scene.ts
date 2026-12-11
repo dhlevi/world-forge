@@ -151,19 +151,22 @@ export class PlaceScene {
     const p = this.place;
     const broke = (c: number) => (this.copper() < c ? `You have ${moneyText(this.copper())}.` : undefined);
     const out: SceneAction[] = [];
+    // An innkeeper or a tapster will not serve a known villain (game/reputation.ts; from review, 10 December 2026).
+    const rep = this.play.session.reputation, shunned = rep.shunned(rep.scopeOf(this.h.site.id));
+    const turned = shunned ? `${p.kind === 'inn' ? 'The innkeeper' : 'The tapster'} will not serve ${shunned}.` : undefined;
     if (p.kind === 'inn') {
       const meal = this.innPrice(p, 4, 'food'), room = this.innPrice(p, 10), bath = this.innPrice(p, INN_BATH);
-      out.push({ id: 'meal', label: `Take a hot meal (${moneyText(meal)})`, disabled: broke(meal) });
-      out.push({ id: 'room', label: `Take a room for the night (${moneyText(room)})`, disabled: broke(room) });
-      out.push({ id: 'bath', label: `Have a bath drawn (${moneyText(bath)})`, disabled: broke(bath) });
+      out.push({ id: 'meal', label: `Take a hot meal (${moneyText(meal)})`, disabled: turned ?? broke(meal) });
+      out.push({ id: 'room', label: `Take a room for the night (${moneyText(room)})`, disabled: turned ?? broke(room) });
+      out.push({ id: 'bath', label: `Have a bath drawn (${moneyText(bath)})`, disabled: turned ?? broke(bath) });
       if (!this.dealing(p, 'persuasion')) out.push({ id: 'haggle', label: 'Ask for a better price' });
       out.push({ id: 'news', label: 'Ask the travellers for news' });
       out.push({ id: 'tale', label: 'Tell a tale by the fire' });
     } else if (p.kind === 'tavern') {
       const drink = this.local(DRINK, 'food'), fill = this.local(FILL, 'food'), bowl = this.local(BOWL, 'food');
-      out.push({ id: 'drink', label: `Buy a tankard of ale (${moneyText(drink)})`, disabled: broke(drink) });
-      out.push({ id: 'drink-fill', label: `Drink your fill: ale, small beer and water (${moneyText(fill)})`, disabled: broke(fill) });
-      if (this.servesFood(p)) out.push({ id: 'bowl', label: `A bowl of pottage and bread (${moneyText(bowl)})`, disabled: broke(bowl) });
+      out.push({ id: 'drink', label: `Buy a tankard of ale (${moneyText(drink)})`, disabled: turned ?? broke(drink) });
+      out.push({ id: 'drink-fill', label: `Drink your fill: ale, small beer and water (${moneyText(fill)})`, disabled: turned ?? broke(fill) });
+      if (this.servesFood(p)) out.push({ id: 'bowl', label: `A bowl of pottage and bread (${moneyText(bowl)})`, disabled: turned ?? broke(bowl) });
       out.push({ id: 'news', label: 'Listen to the talk' });
       out.push({ id: 'tale', label: 'Tell a tale' });
     } else if (p.kind === 'temple') {
@@ -213,6 +216,10 @@ export class PlaceScene {
     const quests = this.play.session.quests;
     if (this.boardAt(p)) out.push({ id: 'notices', label: 'Look at the notice board' });
     for (const o of quests.optionsFor({ placeId: p.id, siteId: this.h.site.id, handover: HANDOVER_KINDS.has(p.kind) })) out.push({ id: o.id, label: o.label, disabled: o.why ?? undefined });
+    // Joining what the place stands for: its guild, its order, the faith of its temple, the town (game/factions.ts).
+    for (const j of this.play.session.factions.joinOptions(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
+    // A deserter's name cleared at a court of the realm (game/desertion.ts).
+    for (const j of this.play.session.desertion.optionsAt(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
     out.push({ id: 'look', label: 'Look around' });
     if (this.h.walkIn) out.push({ id: 'walk', label: 'Walk in (the local map)' });
     return out;
@@ -258,6 +265,17 @@ export class PlaceScene {
       this.lines = [...this.describe(p), t];
       this.play.say(t);
     };
+    // Joining the place's faction (game/factions.ts).
+    if (id.startsWith('join:')) {
+      const t = this.play.session.factions.joinAt(p, id);
+      if (t) say(t);
+      return;
+    }
+    if (id.startsWith('desert:')) {
+      const t = this.play.session.desertion.act(id);
+      if (t) say(t);
+      return;
+    }
     if (id.startsWith('job:')) {
       const [, jid, hours] = id.split(':');
       const job = jobsAt(p.kind, p.role).find((j) => j.id === jid);

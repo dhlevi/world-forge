@@ -263,8 +263,8 @@ export class Outfits {
   }
 
   /** A person talks with the wanderer at close quarters: once a wearing, they may see through it (one who knows them the more readily). */
-  closeLook(r: Resident): boolean {
-    return this.lookOver(r.p.id, cap(callName(r, this.s.people.opinions)), this.s.people.opinions.knows(r.p.id, SELF), !!r.p.tie);
+  closeLook(r: Resident, keen = 0): boolean {
+    return this.lookOver(r.p.id, cap(callName(r, this.s.people.opinions)), this.s.people.opinions.knows(r.p.id, SELF), !!r.p.tie, keen);
   }
 
   /**
@@ -276,11 +276,11 @@ export class Outfits {
   }
 
   /** A close look by someone (once a wearing): they may see through the disguise, the more readily if they have met the wanderer, and most of all if they are one of the wanderer's own. */
-  private lookOver(key: string, who: string, met: boolean, kin: boolean): boolean {
+  private lookOver(key: string, who: string, met: boolean, kin: boolean, keen = 0): boolean {
     const q = this.quality();
     if (!q || this.looked.has(key)) return false;
     this.looked.add(key);
-    let p = Math.max(0.02, Math.min(0.5, (60 - q) / 100));
+    let p = Math.max(0.02, Math.min(0.5, (60 - q) / 100)) + keen;
     if (met) p *= 2;
     if (kin) p += 0.4;
     if (this.s.game.dice.random() < Math.min(0.9, p)) {

@@ -41,6 +41,8 @@ export class Justice {
   struckPerson(r: Resident): void {
     const g = this.s.game;
     this.struckAt = g.time;
+    // Two at blows, and the wanderer strikes one: they have taken the other's side (game/factions.ts).
+    this.s.factions.tookSide(r);
     // A cutpurse caught at it, within the hour, may be struck without it being a crime.
     const caught = r.caughtAt !== undefined && g.time - r.caughtAt < 3600;
     const theirs = caught || (r.fight?.foe === 'player' && (r.fight.intent !== 'brawl' || !!r.fight.began));
@@ -69,7 +71,10 @@ export class Justice {
     if (by && r.p.template !== 'bandit') this.crime('murder', r);
     if (by && r.p.template === 'bandit') {
       this.s.law.deed(this.settlement(), 'killed a robber', 5, g.time);
-      this.s.reputation.deed('warrior', 4, this.witnesses(r).length);
+      this.s.factions.toward(r, -15, 'killed one of theirs');
+      const town = this.settlement();
+      if (town) this.s.factions.forFaction({ id: `watch:${town.id}`, kind: 'watch', name: `the watch of ${town.name}` }, 5, 'killed a robber');
+      this.s.reputation.deed('warrior', 4, this.witnesses(r).length, undefined, undefined, 'killed a robber');
     }
     // A warrior of a realm of the deep, struck down in its bands (U6): counted toward work against that realm.
     const band = by ? /^deepband:(\d+):|^band:.*:r(\d+)$/.exec(r.p.homeId) : null;
@@ -158,12 +163,12 @@ export class Justice {
         g.time += 5;
         this.personDied(r, `You kill ${name} where ${r.p.female ? 'she' : 'he'} lies.`);
         if (r.p.template === 'bandit' && this.witnesses(r).length) this.s.law.deed(this.settlement(), 'killed a prisoner', -8, g.time);
-        if (r.p.template === 'bandit') this.s.reputation.deed('villainy', 4, this.witnesses(r).length);
+        if (r.p.template === 'bandit') this.s.reputation.deed('villainy', 4, this.witnesses(r).length, undefined, undefined, 'killed a bound prisoner');
         return `You kill ${name}.`;
       case 'hand': {
         this.s.people.kill(r);
         this.s.law.deed(this.settlement(), 'gave a robber to the watch', 10, g.time);
-        this.s.reputation.deed('hero', 3, 2);
+        this.s.reputation.deed('hero', 3, 2, undefined, undefined, 'gave a robber up to the watch');
         const reward = 50;
         inv.earn(reward);
         text = `The watch take ${name} away, and pay you ${reward} copper for your trouble.`;
@@ -250,6 +255,7 @@ export class Justice {
     const seen = this.seers(g.px, g.py, g.z);
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you steal ${what}`, folk.includes(w) ? -40 : -25, g.time, 60, false);
     const own = seen.find((w) => folk.includes(w));
+    if (seen.length && folk[0]) this.s.factions.toward(folk[0], -8, 'theft');
     if (own) g.say(this.s.people.voice(own, 'Thief! Put that down! Thief!', cap(callName(own, this.s.people.opinions))));
     else if (seen.length) g.say(`${cap(callName(seen[0], this.s.people.opinions))} sees you take ${what}, and cries out.`);
     if (!place) {
@@ -294,6 +300,8 @@ export class Justice {
     const seen = this.witnesses(victim);
     const victimTells = !healthOf(victim, g.time).dead;
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you commit ${CRIME_WORDS[kind]}`, kind === 'murder' ? -50 : -25, g.time, 60, false);
+    // The victim's factions know of it (they live to tell, or their own find them): game/factions.ts.
+    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5 }[kind] ?? 5), CRIME_WORDS[kind]);
     // Those who saw it come to the victim's aid, or scatter crying for the watch (world/strife.ts).
     const inv = this.s.player?.get(Inventory);
     if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, !!(inv && armsOf(inv).weapon));
@@ -415,8 +423,9 @@ export class Justice {
       const d = Math.max(Math.abs(w.x - g.px), Math.abs(w.y - g.py));
       if (d > 10 || !g.isVisible(w.x, w.y)) continue;
       const roll = (hashString(`${w.p.id}#know#${slot}`) % 100) / 100;
-      // A notorious face (game/reputation.ts) is the sooner known.
-      if (roll < (this.s.reputation.notorious() ? 0.5 : 0.25)) {
+      // A notorious face (game/reputation.ts) is the sooner known; a deserter only from a description posted (game/desertion.ts).
+      const posted = this.s.law.unserved(place.id).every((c) => c.kind === 'desertion');
+      if (roll < (this.s.reputation.notorious() ? 0.5 : posted ? 0.08 : 0.25)) {
         g.say(`"That is the one!" ${callName(w, this.s.people.opinions)} cries, and comes for you.`);
         this.callWatch(w, 3);
         return;
@@ -441,13 +450,16 @@ export class Justice {
     g.say(`${cap(name)} takes you by the arm. You are under arrest.`);
     // A disguise does not survive the watch's hands (game/outfits.ts).
     this.s.outfits.givenAway(cap(name));
+    // Taken by the army's own (a patrol, a camp): a deserter answers to them (game/desertion.ts).
+    if (this.s.desertion.takenBy(by)) return;
     if (!place) {
       g.say('There is no court here: you are let go with a warning.');
       return;
     }
     // (Harsher for a known rogue or villain, lighter for a known hero: game/reputation.ts.)
-    const harsh = this.harshness() * this.s.reputation.sentenceFactor();
+    const harsh = this.harshness() * this.s.reputation.sentenceFactor() * this.s.factions.sentenceFactor();
     const s = this.s.law.sentence(place.id, harsh);
+    const deserted = this.s.law.charged(place.id, 'desertion');
     const lines: string[] = [];
     if (!s.for) lines.push(`Before the magistrate of ${place.name}, there is nothing on the record against you: you are let go.`);
     else lines.push(`You are brought before the magistrate of ${place.name}, charged with ${s.for}.`);
@@ -455,7 +467,7 @@ export class Justice {
       g.say(lines[0]);
       g.say('You are found guilty, and sentenced to hang. At dawn, it is done.');
       g.time = Math.ceil(g.time / 86400) * 86400 + 6 * 3600;
-      h?.die(`hanged for murder in ${place.name}`);
+      h?.die(`hanged for ${s.for} in ${place.name}`);
       g.updateHud();
       return;
     }
@@ -482,6 +494,8 @@ export class Justice {
       p.get(Body)?.d.wounds.push({ part: 'hand', kind: 'burn', severity: 3, scar: `a thief's brand on the hand, from ${place.name}` });
     }
     this.s.law.served(place.id);
+    // A deserter's sentence served: the realm has had its due (game/desertion.ts).
+    if (deserted) this.s.desertion.clear('sentence');
     g.say(days ? 'At last you are let out, and told to mind yourself.' : 'You are let go, and told to mind yourself.');
     g.refresh();
   }
@@ -494,7 +508,8 @@ export class Justice {
       for (let hr = 0; hr < 24; hr++) {
         g.time += 3600;
         g.activity = hr < 9 ? 'sleep' : 'rest';
-        if (hr === 8 || hr === 18) n?.eat(600, 0.6);
+        // (Water enough to live on: a long sentence is not a death by thirst; from 10 December 2026.)
+        if (hr === 8 || hr === 18) n?.eat(600, 1.3);
         g.updateHud();
         if (this.s.state.dead) return false;
       }

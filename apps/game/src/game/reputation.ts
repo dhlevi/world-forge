@@ -8,7 +8,12 @@
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { callName, isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
-import { REP_TYPES, REP_WORDS, Reputation, SELF, repWord, type RepScope, type RepType, type ReputationData } from '../world/reputation';
+import { REP_TYPES, REP_WORDS, Reputation, SELF, TRAVEL_D, repWord, type RepScope, type RepType, type ReputationData, type Told } from '../world/reputation';
+import { hashString } from '@worldforge/core/gen/rng';
+import { check, DC } from '../actors/checks';
+import { Identity } from '../actors/components';
+import { Inventory } from '../actors/items/inventory';
+import { itemName, itemValue } from '../actors/items/item';
 import type { PlaySession } from './session';
 import { Outfits } from './outfits';
 import { cap } from '../util';
@@ -20,6 +25,29 @@ const REGARD: Record<RepType, number> = { warrior: 0.15, hero: 0.5, criminal: -0
 const MERCHANTS = /merchant|trader|shopkeeper|chandler|pedlar|hawker|money/;
 const SCHOLARS = /scholar|scribe|priest|monk|nun|teacher|master|physician|librarian|mage|sage|notary|lawyer/;
 const ROGUES = /thief|fence|smuggler|robber|cutpurse|brigand/;
+/** How much of what a person's factions think of the wanderer goes into what they think. */
+const FACTION_SHARE = 0.6;
+/** Deeds told of kept (the newest). */
+const TOLD_KEPT = 60;
+/** In a hundred: the days the watch stop one with a thin disguise or goods they should not have. */
+const STOP_PCT = 20;
+/** Known this well for something, a stranger speaks of it on meeting the wanderer. */
+const MENTION = 40;
+/** What a stranger says on meeting one known for each thing. */
+const MENTIONS: Record<RepType, string> = {
+  hero: 'You are the one folk speak well of, are you not? You are welcome here.',
+  warrior: 'I have heard you are handy in a fight. I would not want to cross you.',
+  villainy: 'I know who you are. Say what you want, and go.',
+  criminal: 'I know your name. I will keep my hand on my purse, if it is all the same to you.',
+  trader: 'You are the trader I have heard of. Come to buy, or to sell?',
+  academic: 'You are the scholar folk talk of. It is an honour.',
+};
+/** The words for a crime told of. */
+const CRIME_TOLD: Record<string, string> = {
+  theft: 'stole from honest folk', burglary: 'broke into a house', resisting: 'fought the watch', assault: 'set on someone in the street',
+  murder: 'did murder', livestock: 'killed another\'s beast', smuggling: 'was caught smuggling',
+};
+
 /** Known this well as a criminal or villain, the watch know the wanderer's face; the folk will not ask a villain for help. */
 export const NOTORIOUS = 40;
 
@@ -29,7 +57,7 @@ export class Renown {
   get persona(): string {
     return this.s.outfits.persona();
   }
-  /** When the watch last warned a known rogue off, by settlement (game seconds). */
+  /** The day the watch last stopped the wanderer, by settlement. */
   private warned = new Map<string, number>();
 
   constructor(private readonly s: PlaySession) {}
@@ -68,12 +96,17 @@ export class Renown {
    * A deed of a type and size, seen by so many (by default, whoever sees the wanderer now), where
    * the wanderer is (or at a settlement named). A new word for the reputation in its city is told.
    */
-  deed(type: RepType, size: number, witnesses = this.seen(), scope: RepScope = this.here(), as?: string): void {
+  deed(type: RepType, size: number, witnesses = this.seen(), scope: RepScope = this.here(), as?: string, what?: string): void {
     // A crime seen in a disguise may give it away first (game/outfits.ts): then it is the wanderer's own.
     if (!as && (type === 'criminal' || type === 'villainy') && this.persona !== SELF) this.s.outfits.witnessed(witnesses);
     const t = this.g.time, p = as ?? this.persona;
     const before = scope.city ? repWord(this.store.at(p, type, 'city', scope.city.id, t)) : null;
     if (!this.store.deed(p, type, size, witnesses, scope, t)) return;
+    // Told of, as people talk (`rumours`).
+    if (what) {
+      this.told.push({ persona: p, what, type, size, t, ...(scope.city ? { city: scope.city.id, cityName: scope.city.name } : {}), ...(scope.region ? { region: scope.region.id } : {}) });
+      if (this.told.length > TOLD_KEPT) this.told.shift();
+    }
     if (!scope.city) return;
     const after = repWord(this.store.at(p, type, 'city', scope.city.id, t));
     const who = p === SELF ? 'you' : this.s.outfits.personaName(p) ?? 'you';
@@ -84,11 +117,11 @@ export class Renown {
   crime(kind: string, witnesses: number): void {
     const v: Record<string, [RepType, number]> = {
       theft: ['criminal', 3], burglary: ['criminal', 4], trespass: ['criminal', 1], debt: ['criminal', 3], resisting: ['criminal', 3],
-      assault: ['villainy', 3], murder: ['villainy', 10], livestock: ['villainy', 2],
+      assault: ['villainy', 3], murder: ['villainy', 10], livestock: ['villainy', 2], smuggling: ['criminal', 3],
     };
     const d = v[kind];
     // (A debt is the wanderer's own name's, whatever they wore.)
-    if (d) this.deed(d[0], d[1], witnesses, this.here(), kind === 'debt' ? SELF : undefined);
+    if (d) this.deed(d[0], d[1], witnesses, this.here(), kind === 'debt' ? SELF : undefined, CRIME_TOLD[kind]);
   }
 
   /** How well known the wanderer (as they are taken now) is for a type here. */
@@ -119,7 +152,8 @@ export class Renown {
       if (ty === 'warrior' && isWatch(r)) w = 0.25;
       v += w * k[ty];
     }
-    return v;
+    // And their factions' regard (game/factions.ts): a good name in a town does not make a faction that hates the wanderer trust them.
+    return v + FACTION_SHARE * this.s.factions.view(r).value;
   }
 
   /** What prices asked here are multiplied by: a known trader pays up to a twentieth less, a known rogue a tenth more, a feared villain a twentieth less. */
@@ -145,30 +179,127 @@ export class Renown {
     return Math.round(k.hero / 4 - k.criminal / 4 - k.villainy / 3);
   }
 
+  /**
+   * Whether honest folk who deal with the public shun the wanderer here (known as a villain, 40 or
+   * more, and more than as a hero): the words for whom they shun ("one of your name"), or null.
+   */
+  shunned(scope: RepScope = this.here()): string | null {
+    const k = this.knownAll(scope);
+    if (k.villainy < NOTORIOUS || k.villainy <= k.hero) return null;
+    return this.persona === SELF ? 'one of your name' : `${this.s.outfits.personaName(this.persona) ?? 'one of that name'}`;
+  }
+
   /** Whether the wanderer is notorious here (known as a criminal or villain, 40 or more). */
-  notorious(): boolean {
-    const k = this.knownAll();
+  notorious(scope: RepScope = this.here()): boolean {
+    const k = this.knownAll(scope);
     return Math.max(k.criminal, k.villainy) >= NOTORIOUS;
   }
 
   /**
-   * The watch who see a notorious wanderer, not wanted here, warn them off (once a day in each
-   * settlement), and know their face the more readily if they are wanted (game/justice.ts).
+   * The watch stop and question the wanderer (from review, 10 December 2026), once a day in each
+   * settlement, when one of them sees them close (within six tiles): always when they are notorious
+   * here (and not wanted: then it is an arrest), now and then (a fifth of the days) when they wear a
+   * thin disguise (under 60) or carry contraband or stolen goods. The watchman looks them over (a
+   * disguise is tested more keenly than in talk), and searches them: stolen goods and contraband are
+   * found against Sleight of hand (hard) and taken, and it is theft (or smuggling) on the record,
+   * and an arrest. Found with nothing, the wanderer is let go with a warning (and thought the worse of).
    */
   watchLooks(): void {
-    const g = this.g, place = this.s.justice.settlement();
-    if (!place || this.s.law.wanted(place.id) || !this.notorious()) return;
-    if (g.time - (this.warned.get(place.id) ?? -1e9) < 86400) return;
+    const g = this.g, place = this.s.justice.settlement(), a = this.s.player, inv = a?.get(Inventory);
+    if (!place || !a || !inv || this.s.law.wanted(place.id) || this.s.state.mode !== 'local') return;
+    const day = Math.floor(g.time / 86400);
+    if (this.warned.get(place.id) === day) return;
+    const hidden = inv.d.items.filter((i) => i.stolen || i.contraband);
+    const q = this.s.outfits.quality();
+    const now = hashString(`stop#${place.id}#${day}`) % 100 < STOP_PCT;
+    if (!this.notorious() && !((q && q < 60) || hidden.length) ) return;
+    if (!this.notorious() && !now) return;
     for (const w of this.s.people.all()) {
       if (!isWatch(w) || w.fight || w.plight || w.where === 'asleep' || w.z !== g.z) continue;
       if (Math.max(Math.abs(w.x - g.px), Math.abs(w.y - g.py)) > 6 || !g.isVisible(w.x, w.y)) continue;
-      this.warned.set(place.id, g.time);
-      const k = this.knownAll();
-      g.say(this.s.people.voice(w, k.villainy >= k.criminal ? 'We know what you are. Hurt anyone here, and you hang.' : 'We know you. Keep your hands to yourself while you are here.', cap(callName(w, this.s.people.opinions))));
-      this.s.people.opinions.add(w.p.id, w.p.name, 'knows your name', -10, g.time, 30, false);
+      this.warned.set(place.id, day);
+      this.question(w, place);
       return;
     }
   }
+
+  /** A watchman's questions: a disguise looked over, and a search. */
+  private question(w: Resident, place: { id: string; name: string }): void {
+    const g = this.g, a = this.s.player!, inv = a.get(Inventory)!, name = cap(callName(w, this.s.people.opinions));
+    const k = this.knownAll();
+    g.say(this.s.people.voice(w, this.notorious() ? (k.villainy >= k.criminal ? 'Hold there. We know what you are. Let us see what you carry.' : 'Hold there. We know you. Turn out your bags.') : 'Hold there, you. A word, and a look in your bags.', name));
+    g.time += 120;
+    // A close look at a disguise, from one paid to look (keener than in talk).
+    this.s.outfits.closeLook(w, 0.15);
+    if (this.s.law.wanted(place.id)) {
+      g.say(this.s.people.voice(w, 'I know that face. You are wanted here. Come quietly.', name));
+      this.s.strife.start(w, 'arrest', 'player', g.time);
+      w.fight!.warned = true;
+      return;
+    }
+    const hidden = inv.d.items.filter((i) => i.stolen || i.contraband);
+    if (hidden.length) {
+      const r = check(a, 'sleight', { difficulty: DC.hard, now: g.time });
+      if (!r.ok) {
+        const value = hidden.reduce((n, i) => n + itemValue(i), 0);
+        for (const it of hidden) inv.drop(it.uid);
+        a.changed();
+        const smug = hidden.some((i) => i.contraband);
+        // A thief found out: the thieves of the town are known to have them; one carrying the rebels' word, the rebels (game/factions.ts).
+        this.s.factions.expose('thieves');
+        if (hidden.some((i) => i.quest && this.s.quests.list.find((q) => q.id === i.quest)?.template === 'job_rebel_word')) this.s.factions.expose('rebels');
+        g.say(`${name} finds ${hidden.length === 1 ? itemName(hidden[0], true) : `${hidden.length} things you should not have`}, and takes ${hidden.length === 1 ? 'it' : 'them'}.`);
+        this.s.law.crime(place, smug ? 'smuggling' : 'theft', smug ? 'the town' : 'the town', 2, g.time, value);
+        this.s.strife.start(w, 'arrest', 'player', g.time);
+        w.fight!.warned = true;
+        g.say(`${this.s.people.voice(w, 'You will come with me.', name)} (Yield to go quietly.)`);
+        return;
+      }
+      g.say(`${name} goes through your bags, and finds nothing; you keep your hands steady.`);
+    } else g.say(`${name} goes through your bags, and finds nothing.`);
+    this.s.people.opinions.add(w.p.id, w.p.name, 'questioned you', -5, g.time, 30, false);
+    g.say(this.s.people.voice(w, 'Go on, then. We have our eye on you.', name));
+  }
+
+  /**
+   * What people say of the deeds told of lately (talk: game/talking.ts): those done in this town in
+   * the last month, and the bigger ones of the region once the word has reached it. Up to two.
+   */
+  rumours(): string[] {
+    const g = this.g, scope = this.here(), out: string[] = [];
+    const me = this.s.player?.get(Identity)?.d.full ?? 'a stranger';
+    const recent = this.told.filter((d) => g.time - d.t <= 30 * 86400 && (d.city && d.city === scope.city?.id
+      || (d.size >= 4 && d.region && d.region === scope.region?.id && g.time - d.t >= TRAVEL_D.region * 86400)));
+    for (const d of recent.sort((x, y) => y.size - x.size || y.t - x.t).slice(0, 2)) {
+      const where = d.city && d.city !== scope.city?.id ? ` in ${d.cityName}` : '';
+      const you = d.persona === this.persona;
+      const who = d.persona === SELF ? me : this.s.outfits.personaName(d.persona) ?? 'a stranger';
+      out.push(you ? `They say it was you who ${d.what}${where}. Is it so?` : `They say ${who} ${d.what}${where}.`);
+    }
+    return out;
+  }
+
+  /** What a stranger who knows the wanderer's name here says of it on meeting them (once a day each): by what they are best known for (40 or more), or null. */
+  mention(r: Resident): string | null {
+    const k = this.knownAll(), day = Math.floor(this.g.time / 86400);
+    const top = REP_TYPES.filter((ty) => k[ty] >= MENTION).sort((a, b) => k[b] - k[a])[0];
+    const key = `${r.p.id}#${day}`;
+    if (!top || this.mentioned.has(key) || r.p.template === 'bandit' || r.p.age < 12) return null;
+    if (this.mentioned.size > 300) this.mentioned.clear();
+    this.mentioned.add(key);
+    const rogue = top === 'criminal' && (r.p.template === 'thief' || /thief|cutpurse|fence|smuggler/.test(r.p.trade.toLowerCase()));
+    const said = rogue ? 'I know of you. One of us, more or less.' : MENTIONS[top];
+    return this.s.people.voice(r, said, cap(callName(r, this.s.people.opinions)));
+  }
+
+  /** The deeds told of lately, for the journal: newest first. */
+  toldOf(): { who: string; what: string; where: string; day: number }[] {
+    return [...this.told].reverse().slice(0, 20).map((d) => ({ who: d.persona === SELF ? 'You' : cap(this.s.outfits.personaName(d.persona) ?? 'a stranger'), what: d.what, where: d.cityName ?? 'the country', day: Math.floor(d.t / 86400) + 1 }));
+  }
+
+  /** Deeds told of lately (`rumours`), and those a stranger has spoken of today. */
+  private told: Told[] = [];
+  private mentioned = new Set<string>();
 
   /** The reputation in words for the character sheet: by level and place, each type known. */
   lines(persona = SELF): { level: string; name: string; types: { type: RepType; name: string; as: string; word: string; value: number }[] }[] {
@@ -201,12 +332,14 @@ export class Renown {
   }
 
   export(): ReputationData {
-    return { ...this.store.export(), disguise: this.s.outfits.export() };
+    return { ...this.store.export(), disguise: this.s.outfits.export(), ...(this.told.length ? { told: this.told.map((x) => ({ ...x })) } : {}) };
   }
 
   import(d: ReputationData | undefined): void {
     this.store.import(d);
     this.s.outfits.import(d?.disguise);
+    this.told = (d?.told ?? []).filter((x) => x && typeof x.what === 'string' && typeof x.t === 'number').map((x) => ({ ...x }));
     this.warned.clear();
+    this.mentioned.clear();
   }
 }

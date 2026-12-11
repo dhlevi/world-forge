@@ -98,6 +98,8 @@ export class Talking {
       // The realms' wars and harvests, and bandits on the roads (E4: game/realms.ts, game/markets.ts).
       out.push(...this.s.realms.talk(lon, lat), ...this.s.markets.banditNews(lon, lat));
     }
+    // Deeds told of lately (game/reputation.ts), the wanderer's own among them.
+    out.push(...this.s.reputation.rumours());
     const place = this.s.justice.settlement();
     if (place && this.s.law.wanted(place.id)) out.push('The watch are asking after someone of your look. I would keep my head down, if I were them.');
     for (const tie of r.p.ties.filter((x) => /feud|rival|debt|owe|quarrel/.test(`${x.kind} ${x.text}`)).slice(0, 2)) {
@@ -189,6 +191,12 @@ export class Talking {
       r.fight!.said = t;
       return;
     }
+    // One who knows the wanderer's name here speaks of it (game/reputation.ts).
+    const spoke = this.s.reputation.mention(r);
+    if (spoke) g.say(spoke);
+    // A fellow of a secret faction makes its sign; or its members ask the wanderer in (game/factions.ts).
+    const sign = this.s.factions.meet(r);
+    if (sign) g.say(sign);
     const tk = `${r.p.id}#${Math.floor(t / 86400)}`, said = this.talks.get(tk) ?? 0;
     if (!said && this.talks.size > 500) this.talks.clear();
     this.talks.set(tk, said + 1);

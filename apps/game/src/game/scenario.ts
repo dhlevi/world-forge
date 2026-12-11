@@ -14,6 +14,8 @@
  * - **A monster hunter:** in the town, with a silvered dagger and torches.
  * - **An explorer:** on the road out (about 4 km), with an old map, a rope and bread, and the country
  *   about known farther (the travel map shows 20 km about).
+ * - **A deserter** (a soldier last): on the road out (about 8 km), with a spear, bread and water,
+ *   wanted for desertion in the realm (game/desertion.ts).
  */
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
@@ -33,6 +35,7 @@ const GEAR: Partial<Record<ScenarioId, [string, number][]>> = {
   fisher: [['fishing_rod', 1], ['set_line', 2], ['fish_spear', 1]],
   hunter: [['silver_dagger', 1], ['torch', 2]],
   explorer: [['old_map', 1], ['rope', 1], ['bread', 3], ['waterskin', 1]],
+  deserter: [['spear', 1], ['bread', 2], ['waterskin', 1]],
 };
 
 /** Whether a scenario takes everything but the clothes worn (and how much of the purse is left). */
@@ -140,6 +143,16 @@ export async function applyScenario(s: PlaySession): Promise<boolean> {
       g.say(`You begin in ${home} with a silvered dagger and torches. Contracts on monsters are posted on the notice boards.`);
       g.say('Your first aim: find a contract, and learn what the beast fears.');
       return false;
+    case 'deserter': {
+      // On the road, a day out of the camp run from (game/desertion.ts): wanted in the realm.
+      const { where } = await away(8, true);
+      mood?.add({ id: 'deserted', text: 'On the run from the army', value: -3, until: now + 5 * 86400 });
+      s.desertion.begin();
+      const realm = s.desertion.d?.realm.name ?? 'the realm';
+      g.say(`You are ${where}, a day out of the camp you ran from. The army of ${realm} hangs deserters, or worse, and its towns will have your description.`);
+      g.say(`Your first aim: clear your name (a pardon, or your term served), or get out of ${realm} for good. Keep away from its soldiers meanwhile.`);
+      return true;
+    }
     case 'explorer': {
       await away(4, true);
       g.discovery.reveal(g.px, g.py, 20000);

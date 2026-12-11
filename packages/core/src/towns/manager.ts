@@ -870,7 +870,7 @@ export class TownManager {
 
   /** The world's organisations (lore/orders.ts), from the lore this worker builds. */
   private ordersCache: Order[] | null = null;
-  private orders(): Order[] {
+  orders(): Order[] {
     if (this.ordersCache) return this.ordersCache;
     const { politics, settlements, labels, raster } = this.world;
     if (!politics) return (this.ordersCache = []);

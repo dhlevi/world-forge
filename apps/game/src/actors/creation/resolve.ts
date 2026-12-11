@@ -624,8 +624,8 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
     omen: omen ? (omen.draw.reversed ? omen.card.omenDown : omen.card.omenUp) : undefined,
     path: path && !path.draw.reversed ? path.card.track : path?.card.track,
     ...hooksFor(ch, ties, omen ? (omen.draw.reversed ? omen.card.omenDown : omen.card.omenUp) : undefined, home.name),
-    scenarios: scenariosFor(!!home.coastal, !!home.deep),
-    scenario: scenariosFor(!!home.coastal, !!home.deep).find((x) => x.id === ch.scenario) ?? SCENARIOS[0],
+    scenarios: scenariosFor(!!home.coastal, !!home.deep, lastTrack === 'military'),
+    scenario: scenariosFor(!!home.coastal, !!home.deep, lastTrack === 'military').find((x) => x.id === ch.scenario) ?? SCENARIOS[0],
   };
 }
 

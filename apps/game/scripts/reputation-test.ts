@@ -13,6 +13,7 @@ import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { readSave } from '../src/game/save';
 import { Inventory } from '../src/actors/items/inventory';
+import { makeItem } from '../src/actors/items/item';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { questFame } from '../src/game/quests';
 import { Reputation, SELF, grow, repWord } from '../src/world/reputation';
@@ -33,18 +34,21 @@ console.log('the store');
   const where = { city: { id: 'c1', name: 'Onson' }, region: { id: 'r1', name: 'Duchy of Tirirost' }, realm: { id: 'k1', name: 'Realm of Saeril' } };
   ok(!r.deed(SELF, 'warrior', 10, 0, where, 0) && r.at(SELF, 'warrior', 'city', 'c1', 0) === 0, 'a deed no one saw counts for nothing');
   r.deed(SELF, 'warrior', 10, 2, where, 0);
-  const c = r.at(SELF, 'warrior', 'city', 'c1', 0), g = r.at(SELF, 'warrior', 'region', 'r1', 0), k = r.at(SELF, 'warrior', 'realm', 'k1', 0), w = r.at(SELF, 'warrior', 'global', 'world', 0);
-  ok(c === 10 && g === 5 && k === 2.5 && Math.abs(w - 1) < 1e-9, `seen by two, in full in the city (${c}), half in the region (${g}), a quarter in the kingdom (${k}), a tenth in the world (${w.toFixed(1)})`);
+  const c = r.at(SELF, 'warrior', 'city', 'c1', 0), g0 = r.at(SELF, 'warrior', 'region', 'r1', 0);
+  const g = r.at(SELF, 'warrior', 'region', 'r1', 2 * DAY), k = r.at(SELF, 'warrior', 'realm', 'k1', 7 * DAY), w = r.at(SELF, 'warrior', 'global', 'world', 21 * DAY);
+  ok(c === 10 && g0 === 0, `seen by two: in full in the city at once (${c}); the region has not heard yet`);
+  ok(Math.abs(g - 5) < 1e-9 && Math.abs(k - 2.5) < 1e-9 && Math.abs(w - 1) < 1e-9, `the word arrives: half in the region in two days (${g}), a quarter in the kingdom in a week (${k}), a tenth in the world in three weeks (${w.toFixed(1)})`);
   ok(grow(90, 10) < 91.5 && grow(0, 10) === 10, 'gains shrink as a reputation grows');
-  ok(Math.abs(r.at(SELF, 'warrior', 'city', 'c1', 120 * DAY) - 5) < 0.01, 'a city\'s reputation fades by half in 120 days');
-  ok(Math.abs(r.at(SELF, 'warrior', 'global', 'world', 730 * DAY) - 0.5) < 0.01, 'the world\'s in two years');
   const other = { city: { id: 'c2', name: 'Vedpura' }, region: { id: 'r1', name: 'Duchy of Tirirost' }, realm: { id: 'k1', name: 'Realm of Saeril' } };
-  const kn = r.known(SELF, 'warrior', other, 0);
-  ok(Math.abs(kn - 4.5) < 1e-9, `in another city of the region, known by the region's (${kn})`);
-  r.deed('grey-friar', 'criminal', 20, 3, where, 0);
-  ok(r.at(SELF, 'criminal', 'city', 'c1', 0) === 0, 'a disguise\'s deeds are its own');
-  r.merge('grey-friar', SELF, where, 0);
-  ok(r.at(SELF, 'criminal', 'city', 'c1', 0) > 15, 'seen through, they join the wanderer\'s');
+  const kn = r.known(SELF, 'warrior', other, 21 * DAY), want = 5 * Math.pow(0.5, 19 / 240) * 0.9;
+  ok(Math.abs(kn - want) < 1e-6, `in another city of the region, known by the region's (${kn.toFixed(2)})`);
+  ok(Math.abs(r.at(SELF, 'warrior', 'city', 'c1', 120 * DAY) - 5) < 0.01, 'a city\'s reputation fades by half in 120 days');
+  ok(Math.abs(r.at(SELF, 'warrior', 'global', 'world', 751 * DAY) - 0.5) < 0.01, 'the world\'s in two years');
+  r.deed('grey-friar', 'criminal', 20, 3, where, 751 * DAY);
+  ok(r.at(SELF, 'criminal', 'city', 'c1', 751 * DAY) === 0, 'a disguise\'s deeds are its own');
+  r.merge('grey-friar', SELF, where, 751 * DAY);
+  ok(r.at(SELF, 'criminal', 'city', 'c1', 751 * DAY) > 15, 'seen through, they join the wanderer\'s');
+  ok(r.at(SELF, 'criminal', 'region', 'r1', 760 * DAY) > 0 && r.at('grey-friar', 'criminal', 'region', 'r1', 760 * DAY) === 0, 'and the word of them still on its way arrives as the wanderer\'s');
   const back = new Reputation();
   back.import(JSON.parse(JSON.stringify(r.export())));
   ok(Math.abs(back.at(SELF, 'warrior', 'city', 'c1', 800 * DAY) - r.at(SELF, 'warrior', 'city', 'c1', 800 * DAY)) < 1e-9, 'saved and read back');
@@ -123,7 +127,7 @@ console.log('\nin play');
   // A crime in the street: Villainy, in the city and (half) the region.
   s.fights.attack({ kind: 'person', r: cob });
   s.fights.attack({ kind: 'person', r: cob });
-  ok(rep.store.at('self', 'villainy', 'city', 'c1', s.game.time) > 0 && rep.store.at('self', 'villainy', 'region', 'r1', s.game.time) > 0, 'an assault seen: a name as a villain in the city and its region');
+  ok(rep.store.at('self', 'villainy', 'city', 'c1', s.game.time) > 0 && rep.store.at('self', 'villainy', 'region', 'r1', s.game.time + 3 * DAY) > 0, 'an assault seen: a name as a villain in the city, and in a few days its region');
 }
 {
   const s = await play([person('Cob', 'cooper', 2, 0), person('Gar', 'guard', 4, 0), person('Nim', 'thief', 3, 2, { template: 'thief' })]);
@@ -239,6 +243,52 @@ console.log('\nfrom review: opinions, debts, the city view, prices, close looks'
   ok(of.closeLookAt('p7', 'The innkeeper') && /The innkeeper sees through your disguise/.test(log(s)), 'an innkeeper, face to face, may see through a disguise');
   dice.random = roll;
   ok(ops.of('Cob', s.game.time) < 20 && ops.knows('Cob', 'self'), `seen through, what Cob thought of the friar is what he thinks of the wanderer (${ops.of('Cob', s.game.time).toFixed(1)})`);
+}
+
+console.log('\nthe medium batch: the watch, the underworld, rumour, inns, the arena');
+{
+  const s = await play([person('Cob', 'cooper', 2, 0), person('Gar', 'guard', 4, 0), person('Fen', 'pedlar', 1, 1, { note: 'secretly fences stolen goods' })]);
+  const rep = s.reputation, inv = s.player!.need(Inventory);
+  // Rumour: a deed told of is talked of in the town.
+  rep.deed('warrior', 6, 3, rep.here(), undefined, 'killed a robber');
+  ok(rep.rumours().some((l) => /They say it was you who killed a robber/.test(l)), `talked of: "${rep.rumours()[0]}"`);
+  ok(rep.toldOf()[0]?.what === 'killed a robber', 'and the journal lists it');
+  // Mentioned on meeting: once a day.
+  rep.deed('hero', 80, 4);
+  ok(!!rep.mention(byId(s, 'Cob')) && rep.mention(byId(s, 'Cob')) === null, 'a stranger speaks of the wanderer\'s name on meeting them, once a day');
+  // The underworld's work: asked by rogues, of a known criminal.
+  const { isRogue } = await import('../src/game/quests');
+  const { TEMPLATES } = await import('../src/game/quests/templates');
+  ok(isRogue(byId(s, 'Fen')) && !isRogue(byId(s, 'Cob')), 'one who fences stolen goods is a rogue; a cooper is not');
+  const rogueWork = TEMPLATES.filter((t) => t.rogue).map((t) => t.id);
+  ok(rogueWork.includes('job_smuggle') && rogueWork.includes('job_fence'), `the underworld's work: ${rogueWork.join(', ')}`);
+  ok(questFame({ template: 'job_smuggle', level: 'job', parts: [{ tasks: [{ type: 'deliver' }] }] } as unknown as Quest)[0][0] === 'criminal', 'done, it is a name as a criminal');
+  // A known villain: shunned by inns and those who post work; the watch stop and search.
+  rep.deed('villainy', 90, 4);
+  ok(rep.shunned() === null, 'one known better still as a hero is not shunned');
+  const loot = makeItem('ring');
+  loot.stolen = 'the household of Hal';
+  inv.stow(loot);
+  s.advance(5);
+  const l = log(s);
+  ok(/Hold there\. We know what you are/.test(l), 'the watch stop a notorious villain, and search them');
+  ok(/finds a ring|finds nothing; you keep your hands steady/.test(l), 'the stolen ring is found, or kept hidden by Sleight of hand');
+  if (/finds a ring/.test(l)) ok(!inv.get(loot.uid) && s.law.unserved('c1').some((c) => c.kind === 'theft'), 'found: taken, and theft on the record');
+  const before = log(s).length;
+  s.advance(5);
+  ok(!log(s).slice(before).includes('Hold there'), 'stopped once a day in a town');
+}
+{
+  const s = await play([]);
+  s.reputation.deed('villainy', 90, 4);
+  ok(s.reputation.shunned() === 'one of your name', 'a known villain is shunned (inns, taverns, notice boards)');
+}
+{
+  const s = await play([]);
+  const arena = { id: 'c1', name: 'Onson' } as never;
+  const base = s.arenas.purse(arena, 100);
+  s.reputation.deed('warrior', 80, 6);
+  ok(base === 100 && s.arenas.purse(arena, 100) > 120, `the arena pays a renowned fighter more (${base} to ${s.arenas.purse(arena, 100)})`);
 }
 
 if (failures) {

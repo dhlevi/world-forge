@@ -170,6 +170,9 @@ export function deepEvents(kind: Leg['kind'], roll: () => number): DeepEvent[] {
   return [];
 }
 
+/** Known so well as a hero or a fighter, the wardens of a hostile city of the deep let the wanderer in by name. */
+const RENOWNED = 60;
+
 export class Deep {
   atlas: DeepAtlas | null = null;
   /** Where the party is in the deep (null: not in it). */
@@ -884,8 +887,15 @@ export class Deep {
   private gate(node: number): boolean {
     const pol = this.s.politics, w = pol?.welcomeAt(node);
     if (!pol || !w || w.welcome !== 'hostile' || pol.admitted.has(node)) return false;
-    const n = this.atlas?.places[node], r = w.realm, bribe = n?.city?.kind === 'city' ? 80 : 50;
+    const n = this.atlas?.places[node], r = w.realm;
     const site = { id: `deeptown${node}`, name: n?.city?.name ?? n?.name ?? 'the city' };
+    // The wanderer's name in the realm (game/reputation.ts; from review, 10 December 2026): a
+    // renowned hero or fighter may be let in by name; a notorious one pays half again to be let in.
+    // (A part that runs without a session's reputation, as in the tests' stand-ins, takes none.)
+    const rep = this.s.reputation as PlaySession['reputation'] | undefined, realm = { id: `u${r.id}`, name: r.name }, scope = { city: site, region: realm, realm };
+    const k = rep?.knownAll(scope) ?? { hero: 0, warrior: 0, villainy: 0, criminal: 0, trader: 0, academic: 0 };
+    const byName = Math.max(k.hero, k.warrior) >= RENOWNED && Math.max(k.hero, k.warrior) > Math.max(k.villainy, k.criminal);
+    const bribe = Math.round((n?.city?.kind === 'city' ? 80 : 50) * (rep?.notorious(scope) ? 1.5 : 1));
     const g = this.s.game;
     const inside = (how: 'bribe' | 'sneak' | 'force') => {
       pol.admitted.set(node, how);
@@ -900,6 +910,7 @@ export class Deep {
       title: `The gates of ${site.name}`,
       text: `The wardens of ${r.name} bar the gate: ${w.why}. They mean to take you.`,
       options: [
+        ...(byName ? [{ id: 'name', label: `Give your name: they have heard of you (${k.hero >= k.warrior ? 'as a friend to the folk' : 'as a fighter'})`, ok: true }] : []),
         { id: 'bribe', label: `Pay the wardens to look away (${moneyWords(bribe)})`, ...this.purse(bribe) },
         { id: 'sneak', label: 'Slip in unseen while the watch changes', note: this.chanceWords('sneak', DC.hard), ok: true },
         { id: 'fight', label: 'Fight your way through the gate', ok: true },
@@ -907,7 +918,10 @@ export class Deep {
         { id: 'back', label: 'Turn back into the dark', ok: true },
       ],
       act: (id) => {
-        if (id === 'bribe' && this.s.player?.get(Inventory)?.pay(bribe)) {
+        if (id === 'name') {
+          g.say(`The captain of the wardens hears your name, and looks at you a long moment. "We have heard of you," he says, and waves you through.`);
+          inside('bribe');
+        } else if (id === 'bribe' && this.s.player?.get(Inventory)?.pay(bribe)) {
           g.say(`The coin vanishes into a warden's glove. The gate opens a crack, and you are in; the wardens watch you go.`);
           inside('bribe');
         } else if (id === 'sneak') {

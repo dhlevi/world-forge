@@ -164,7 +164,7 @@ console.log('\nthe wanderer on the sand');
   // To the death, at the grand games: the kill is no crime.
   toGames(s, true);
   const d = a.offer(SITE, true);
-  ok(!('why' in d) && d.prize === 1500, `at the grand games, a fighter may fight to the death (${'why' in d ? d.why : `against ${d.foe.name}`})`);
+  ok(!('why' in d) && d.prize === a.purse(SITE, 1500) && d.prize >= 1500, `at the grand games, a fighter may fight to the death (${'why' in d ? d.why : `against ${d.foe.name}`})`);
   const crimes = s.law.export();
   await a.goOut(SITE, true, { here: true });
   const f3 = [...s.people.everyone()].find((r) => r.p.id.startsWith('arena:') && r.fight)!;
@@ -173,7 +173,7 @@ console.log('\nthe wanderer on the sand');
   s.justice.personDied(f3, null);
   const m0 = money(s);
   a.run();
-  ok(money(s) - m0 === 1500 && JSON.stringify(s.law.export().records) === JSON.stringify(crimes.records) && a.mine(SITE).kills === 1, `killed in the bout to the death: no murder, the prize paid (${money(s) - m0})`);
+  ok(money(s) - m0 === ('why' in d ? 1500 : d.prize) && JSON.stringify(s.law.export().records) === JSON.stringify(crimes.records) && a.mine(SITE).kills === 1, `killed in the bout to the death: no murder, the prize paid (${money(s) - m0})`);
   // Kept in the save.
   const t = new Arenas(s);
   t.import(JSON.parse(JSON.stringify(a.export())));

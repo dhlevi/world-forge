@@ -5,7 +5,7 @@
  * game applies it when play begins (game/scenario.ts).
  */
 
-export type ScenarioId = 'arrive' | 'robbed' | 'lost' | 'shipwrecked' | 'huntsman' | 'fisher' | 'hunter' | 'explorer' | 'exile';
+export type ScenarioId = 'arrive' | 'robbed' | 'lost' | 'shipwrecked' | 'huntsman' | 'fisher' | 'hunter' | 'explorer' | 'exile' | 'deserter';
 
 export interface Scenario {
   id: ScenarioId;
@@ -16,6 +16,8 @@ export interface Scenario {
   /** Offered for a home in the deep (U7): only those marked; `deepOnly`: never for a home on the land. */
   deep?: boolean;
   deepOnly?: boolean;
+  /** Offered only to one whose last career was a soldier's. */
+  soldier?: boolean;
 }
 
 export const SCENARIOS: readonly Scenario[] = [
@@ -27,12 +29,13 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'fisher', label: 'A fisher\'s life', about: 'You begin in town with a rod, set lines and a fish spear, to fish for the market.' },
   { id: 'hunter', label: 'A hunter of monsters', about: 'You begin in town with a silvered dagger and torches, looking for a contract on the notice boards.', deep: true },
   { id: 'explorer', label: 'An explorer', about: 'You are on the road out of town with an old map, a rope and food for the way, and the country ahead better known to you.' },
+  { id: 'deserter', label: 'Deserter', about: 'You ran from the army you served in, and are on the road a day out of the camp, with your arms and little else. The realm hangs deserters, or worse.', soldier: true },
   { id: 'exile', label: 'Exiled to the surface', about: 'Cast out of your city, or gone of your own will, you stand under the open sky by a way down into the deep, the light hard on your eyes.', deep: true, deepOnly: true },
 ];
 
 export const SCENARIO_BY_ID = new Map(SCENARIOS.map((s) => [s.id, s]));
 
-/** The scenarios offered for a home (shipwreck only on the coast; in the deep, only those for it). */
-export function scenariosFor(coastal: boolean, deep = false): Scenario[] {
-  return SCENARIOS.filter((s) => (deep ? !!s.deep : !s.deepOnly && (!s.coastal || coastal)));
+/** The scenarios offered for a home (shipwreck only on the coast; in the deep, only those for it; desertion only for a soldier last). */
+export function scenariosFor(coastal: boolean, deep = false, soldier = false): Scenario[] {
+  return SCENARIOS.filter((s) => (deep ? !!s.deep : !s.deepOnly && (!s.coastal || coastal)) && (!s.soldier || soldier));
 }
