@@ -25,6 +25,7 @@
  *   game/markets.ts `villageOf`.)
  */
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
+import { DMath } from '@worldforge/core/dmath';
 import { worldLore } from '@worldforge/core/lore/current';
 import { production } from '@worldforge/core/lore/economy';
 import { cultureId } from '@worldforge/core/lore/names';
@@ -56,7 +57,7 @@ const GREAT_TOWN = 8000;
 /** The metals of the coin, dealt in every town. */
 const COIN_METALS = ['silver', 'gold'];
 
-export const plentyFactor = (plenty: number) => Math.min(HI, Math.max(LO, Math.pow(Math.max(1e-6, plenty), -K)));
+export const plentyFactor = (plenty: number) => Math.min(HI, Math.max(LO, DMath.pow(Math.max(1e-6, plenty), -K)));
 
 export function marketGraph(w: GeneratedWorld): MarketNode[] {
   if (forWorld === w) return list;
@@ -173,7 +174,7 @@ const ROUNDS = 60, CLOSE = 0.8;
  * costs. A good one market does not deal in is not carried there.
  */
 function settle(list: MarketNode[]): void {
-  const size = list.map((m) => Math.pow(Math.max(100, m.pop), 0.7));
+  const size = list.map((m) => DMath.pow(Math.max(100, m.pop), 0.7));
   for (let round = 0; round < ROUNDS; round++) {
     let moved = 0;
     for (let i = 0; i < list.length; i++) {

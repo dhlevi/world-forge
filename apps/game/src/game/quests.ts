@@ -36,7 +36,6 @@ import { hideId } from '../actors/items/defs';
 import type { Resident } from '../world/population';
 import type { PlacedPerson, SiteInfo, SitePlace } from '../worker/protocol';
 import { cap, kmBetween } from '../util';
-import type { PlaySession } from './session';
 import { LEVELS, levelAbove, partLevel, TYPE_MARKS, type Level, whoOf, type Fact, type Lead, type Mark, type Part, type QTask, type Quest, type QuestOption, type QuestsData, type QuestWho, type RoleRef } from './quests/model';
 import { TEMPLATE_BY_ID, TEMPLATES, turnsOf, type TaskSpec, type Template } from './quests/templates';
 import type { RepType } from '../world/reputation';
@@ -44,7 +43,7 @@ import { NOTORIOUS } from './reputation';
 import { carriedFor, countKill, HANDOVERS, TURN_CHECKS } from './quests/checks';
 import { dispose, disposals } from './quests/places';
 import { escortRobbed, releaseWard, wardsOf } from './quests/escort';
-import type { QuestEngine } from './quests/engine';
+import type { QuestEngine, QuestsCtx } from './quests/engine';
 import { bearingOf, dirTo, metres, offset } from './quests/geo';
 import { migrate } from './quests/migrate';
 import { leadLines, MARK_WORDS, tellQuest, todoLines, type TellingContext } from './quests/telling';
@@ -85,7 +84,7 @@ export class Quests implements QuestEngine {
   /** What was said while acting (returned to the talk or the place). */
   private said: string[] = [];
 
-  constructor(readonly s: PlaySession) {}
+  constructor(readonly s: QuestsCtx) {}
 
   private get g() {
     return this.s.game;

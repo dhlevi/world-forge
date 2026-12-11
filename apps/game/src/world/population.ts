@@ -34,10 +34,13 @@ import { makeItem } from '../actors/items/item';
 import { ITEM } from '../actors/items/defs';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { findPath, OPENABLE, walkable, type PathMap, type Step } from './paths';
-import { LOUD, Tracks, heardLevel, hearingThreshold, takesTracks, type Noise, type NoiseKind } from './senses';
-import { FEAR, Opinions } from './opinions';
+import { LOUD, Tracks, takesTracks, type Noise } from './senses';
+import { Opinions } from './opinions';
 import type { FolkFight, Plight } from './folk-fight';
 import { cheb } from '../util';
+import { admit, afraid, bring, chase, kill, reachable, release, setNear, stepToward, summon } from './people-moves';
+import { bumped, greetings, hearPlayer, noise, workNoises } from './people-voices';
+import { DIRS8, tileKey } from './people-shared';
 
 /** Within this many tiles of the wanderer, people walk tile by tile. */
 export const ACTIVE = 40;
@@ -138,24 +141,15 @@ export interface Resident {
   kept?: 'follow' | 'wait';
 }
 
-/** Noisy work: the trade, its loudness a tile away, and the noise in words. */
-const NOISY: [RegExp, number, string][] = [
-  [/smith|founder/, LOUD.hammer, 'hammering on an anvil'], [/cooper/, 65, 'the knock of a mallet on staves'],
-  [/carpenter|joiner|wheelwright|shipwright|boatwright|sawyer/, 60, 'sawing and hammering'], [/mason/, 60, 'the chink of a chisel on stone'],
-  [/hawker/, LOUD.shout, 'a hawker crying their wares'], [/tavern|innkeeper|tapster/, 55, 'voices and laughter'], [/weaver/, 50, 'the clack of a loom'],
-];
-
 /** Standing by means, for a resident's Identity. */
 const STANDING: Record<PlacedPerson['means'], StandingId> = { destitute: 'peasant', poor: 'peasant', middling: 'townsfolk', comfortable: 'craftsman', rich: 'merchant' };
 export const OUTDOOR = new Set(['out', 'square']);
-const DIRS8: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]];
 
-const tileKey = (x: number, y: number, z: number | null) => `${x},${y},${z ?? 'g'}`;
 const same = (a: Spot | null, b: Spot | null) => !!a && !!b && a.x === b.x && a.y === b.y && a.z === b.z;
 
 export class Population {
-  private byId = new Map<string, Resident>();
-  private byTile = new Map<string, Resident>();
+  byId = new Map<string, Resident>();
+  byTile = new Map<string, Resident>();
   /** The last asking: where, for which day, and the reach of the bubble given. */
   private asked: { x: number; y: number; day: number; radius: number } | null = null;
   private busy = false;
@@ -183,9 +177,9 @@ export class Population {
   /** A person has stepped onto a tile (for the wanderer's pitfalls: game/trapping.ts). */
   onStep: (r: Resident, t: Spot) => void = () => {};
   /** Greetings between people, by pair, the day they last met. */
-  private greeted = new Map<string, number>();
+  greeted = new Map<string, number>();
   /** Residents by full name (for finding the people in one another's ties). */
-  private byName = new Map<string, Resident>();
+  byName = new Map<string, Resident>();
   /** The day's sunrise and sunset (hours), for the plans. */
   sun = { rise: 6, set: 18 };
   /** Called when the people shown may have changed. */
@@ -277,10 +271,10 @@ export class Population {
         r.gone = false;
         continue;
       }
-      const nr = this.admit(p, g);
+      const nr = admit(this, p, g);
       // Placed where the plan has them, unless that is in sight (then they come in, out of sight);
       // one frightened of the wanderer is at home, if they have one.
-      const at = this.afraid(nr, g.time) ? (p.homeId.startsWith('street') ? null : p.home) : p.at;
+      const at = afraid(this, nr, g.time) ? (p.homeId.startsWith('street') ? null : p.home) : p.at;
       if (at && !this.inSight(g, at) && this.free(g, at)) this.place(nr, at);
     }
     for (const [id, r] of this.byId) {
@@ -292,11 +286,11 @@ export class Population {
     this.run(g);
   }
 
-  private inSight(g: PopulationView, t: Spot): boolean {
+  inSight(g: PopulationView, t: Spot): boolean {
     return t.z === g.z && g.isVisible(t.x, t.y);
   }
 
-  private free(g: PopulationView, t: Spot, me?: Resident): boolean {
+  free(g: PopulationView, t: Spot, me?: Resident): boolean {
     const o = this.byTile.get(tileKey(t.x, t.y, t.z));
     return (!o || o === me) && !(t.x === g.px && t.y === g.py && t.z === g.z) && !this.animalAt(t.x, t.y, t.z);
   }
@@ -307,7 +301,7 @@ export class Population {
     r.path = null;
   }
 
-  private place(r: Resident, t: Spot): void {
+  place(r: Resident, t: Spot): void {
     if (r.present) this.byTile.delete(tileKey(r.x, r.y, r.z));
     r.present = true;
     const moved = r.x !== t.x || r.y !== t.y || r.z !== t.z;
@@ -318,7 +312,7 @@ export class Population {
     if (moved) this.onStep(r, t);
   }
 
-  private drop(r: Resident): void {
+  drop(r: Resident): void {
     if (r.present) this.byTile.delete(tileKey(r.x, r.y, r.z));
     this.byId.delete(r.p.id);
     if (this.byName.get(r.p.name) === r) this.byName.delete(r.p.name);
@@ -357,155 +351,19 @@ export class Population {
       }
       if (this.act(r, g, walkers.has(r))) changed = true;
     }
-    this.workNoises(g, near);
-    if (this.greetings(g, near)) changed = true;
+    workNoises(this, g, near);
+    if (greetings(this, g, near)) changed = true;
     return changed;
   }
 
-  private noise(r: Resident | null, at: Spot, kind: NoiseKind, loud: number, what: string): void {
-    this.noises.push({ x: at.x, y: at.y, z: at.z, loud, kind, by: r ? r.p.id : 'player', what });
-    if (this.noises.length > 400) this.noises.splice(0, this.noises.length - 400);
-  }
-
-  /** The noises of work about the wanderer: a smith's hammering, a cooper's mallet, a carpenter's saw. */
-  private workNoises(g: PopulationView, near: [number, Resident][]): void {
-    for (const [, r] of near) {
-      if (r.where !== 'work' || r.path) continue;
-      const w = NOISY.find(([re]) => re.test(r.p.trade));
-      if (!w) continue;
-      if (r.noiseAt !== undefined && g.time < r.noiseAt) continue;
-      r.noiseAt = g.time + 20 + (r.p.id.length % 7) * 4;
-      this.noise(r, r, 'work', w[1], w[2]);
-    }
-  }
-
-  /**
-   * Greetings among those in sight: friends, kin and sweethearts who pass close greet one another
-   * (once a day); rivals and feuding neighbours pass in silence; those who think well of the wanderer
-   * nod to them in passing.
-   */
-  private greetings(g: PopulationView, near: [number, Resident][]): boolean {
-    const day = Math.floor(g.time / 86400);
-    let any = false;
-    for (const [d, r] of near) {
-      if (d >= 0 || r.where === 'asleep') continue;
-      // Ties are kept on a household's head, by the other head's name.
-      for (const tie of r.p.ties ?? []) {
-        const m = /(?:with|to|by|on) (.+?) \(/.exec(tie.text);
-        const o = m ? this.byName.get(m[1]) : undefined;
-        if (!o || !o.present || o.where === 'asleep' || o.z !== r.z || cheb(o, r.x, r.y) > 2) continue;
-        const pair = r.p.id < o.p.id ? `${r.p.id}|${o.p.id}` : `${o.p.id}|${r.p.id}`;
-        if (this.greeted.get(pair) === day) continue;
-        this.greeted.set(pair, day);
-        const words: Record<string, string> = {
-          friend: `${r.p.given} and ${o.p.given} greet each other like old friends.`, kin: `${r.p.given} greets ${o.p.given}, kin by marriage.`,
-          sweetheart: `${r.p.given} and ${o.p.given} exchange a shy smile.`, partner: `${r.p.given} and ${o.p.given} stop to talk business.`,
-          rival: `${r.p.given} and ${o.p.given} pass each other with a cold look.`, feud: `${r.p.given} and ${o.p.given} pass without a word, scowling.`,
-          owes: `${r.p.given} hurries past ${o.p.given}, eyes down.`, owed: `${r.p.given} gives ${o.p.given} a pointed look.`,
-        };
-        if (words[tie.kind]) {
-          this.onSee(words[tie.kind]);
-          if (tie.kind !== 'feud' && tie.kind !== 'rival' && tie.kind !== 'owes') this.noise(r, r, 'speech', LOUD.speech, 'voices');
-          any = true;
-        }
-      }
-      // A nod to the wanderer from those who think well of them.
-      if (!r.fight && !r.plight && cheb(r, g.px, g.py) <= 2 && r.z === g.z && this.opinions.of(r.p.id, g.time) >= 12 && (r.greetedAt === undefined || g.time - r.greetedAt > 4 * 3600)) {
-        r.greetedAt = g.time;
-        this.onSee(`${r.p.given} nods to you.`);
-        any = true;
-      }
-    }
-    return any;
-  }
-
-  /**
-   * A noise the wanderer makes: those awake who hear it look toward it; a loud one near a sleeper
-   * makes them stir.
-   */
-  hearPlayer(g: PopulationView, n: Omit<Noise, 'by'>): void {
-    const T = g.time;
-    for (const r of this.byId.values()) {
-      if (!r.present || cheb(r, n.x, n.y) > 24) continue;
-      const level = heardLevel(g.map, { ...n, by: 'player' }, r);
-      const thr = hearingThreshold(10);
-      if (level < thr) continue;
-      if (r.where === 'asleep') {
-        if (level >= thr + 30 && (r.stirredAt === undefined || T - r.stirredAt > 1800)) {
-          r.stirredAt = T;
-          if (this.inSight(g, r)) this.onSee(`${r.p.given} stirs in their sleep.`);
-        }
-        continue;
-      }
-      if (r.path?.length) continue;
-      const dx = n.x - r.x, dy = n.y - r.y;
-      if (!dx && !dy) continue;
-      r.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
-    }
-  }
-
-  /**
-   * The wanderer walks into a resident: one standing about steps aside if they can; else they say
-   * so, and being jostled again and again sours them a little. Returns what is said.
-   */
-  bumped(g: PopulationView, r: Resident): string {
-    if (!r.path?.length && r.where !== 'asleep' && this.stepAside(r, g, { x: g.px, y: g.py, path: null })) {
-      r.asideUntil = g.time + 20;
-      return `${r.p.given} steps aside.`;
-    }
-    if (r.where === 'asleep') return `${r.p.name} is asleep there.`;
-    // No room to step aside (a crowded hall, a narrow way): the wanderer squeezes past, and they
-    // take the wanderer's place for a moment (docs/backlog.md, B2).
-    if (!r.path?.length && g.z === r.z) {
-      this.place(r, { x: g.px, y: g.py, z: g.z });
-      r.asideUntil = g.time + 20;
-      this.opinions.add(r.p.id, r.p.name, 'jostled me', -0.5, g.time, 1);
-      return `You squeeze past ${r.p.given}.`;
-    }
-    if (this.opinions.recent(r.p.id, 'jostled me', g.time, 600) >= 2) {
-      this.opinions.add(r.p.id, r.p.name, 'jostled me', -3, g.time, 2);
-      // Shoved once too often, a hot-tempered one swings (world/strife.ts).
-      const swung = this.opinions.recent(r.p.id, 'jostled me', g.time, 600) >= 4 ? this.onTemper(r, g) : null;
-      if (swung) return swung;
-      return `${this.voice(r, 'Watch where you are going!', r.p.given)} ${r.p.female ? 'She' : 'He'} snaps it.`;
-    }
-    this.opinions.add(r.p.id, r.p.name, 'jostled me', -0.5, g.time, 1);
-    return this.voice(r, 'Mind your step.', r.p.given);
-  }
-
-  // ---- For world/strife.ts: moving those out of their day, and the dead -----------------------
-
-  /** A new person among them, not yet placed. */
-  private admit(p: PlacedPerson, g: PopulationView): Resident {
-    const actor = this.actorOf(p);
-    const nr: Resident = {
-      p, actor, present: false, x: 0, y: 0, z: null, facing: p.facing, where: 'home', figure: figureOf(actor),
-      want: undefined, goal: null, stop: null, path: null, nextAt: g.time, eta: g.time, door: null, waits: 0, stuck: 0, noPath: false, exit: null, gone: false,
-    };
-    this.byId.set(p.id, nr);
-    this.byName.set(p.name, nr);
-    return nr;
-  }
-
+  // ---- For world/strife.ts: moving those out of their day, and the dead (world/people-moves.ts) ----
   /**
    * Someone come from beyond the bubble (the watch called from their post: game/justice.ts), set
    * down out of sight between `min` and `max` tiles from a spot. Returns them, or null if there was
    * nowhere to set them.
    */
   summon(p: PlacedPerson, g: PopulationView, at: { x: number; y: number; z: number | null }, min: number, max: number, roll: () => number): Resident | null {
-    if (this.byId.has(p.id) || this.dead.has(p.id)) return null;
-    const r = this.admit(p, g);
-    // Somewhere with a way to the spot (not shut in among the stalls, or in a yard).
-    for (let i = 0; i < 8; i++) {
-      if (!this.setNear(r, g, at, min, max, roll, true)) break;
-      const way = findPath(g.map, r, at, 5000);
-      if (way) {
-        r.path = way;
-        return r;
-      }
-    }
-    this.drop(r);
-    return null;
+    return summon(this, p, g, at, min, max, roll);
   }
 
   /**
@@ -514,25 +372,12 @@ export class Population {
    * nowhere to set them (or they are dead).
    */
   bring(p: PlacedPerson, g: PopulationView, at: { x: number; y: number; z: number | null }, min: number, max: number, roll: () => number): Resident | null {
-    if (this.dead.has(p.id)) return null;
-    const r = this.byId.get(p.id) ?? this.admit(p, g);
-    if (this.setNear(r, g, at, min, max, roll)) return r;
-    if (!r.present) this.drop(r);
-    return null;
+    return bring(this, p, g, at, min, max, roll);
   }
 
   /** Sets a person down on a free open tile `near` to `min`..`max` tiles from a spot (robbers rising from cover). Returns whether a place was found. */
   setNear(r: Resident, g: PopulationView, at: { x: number; y: number; z: number | null }, min: number, max: number, roll: () => number, unseen = false): boolean {
-    for (let i = 0; i < 80; i++) {
-      const a = roll() * Math.PI * 2, d = min + roll() * (max - min);
-      const t = { x: Math.round(at.x + Math.cos(a) * d), y: Math.round(at.y + Math.sin(a) * d), z: at.z };
-      if (!g.map.loaded(t.x, t.y) || !this.free(g, t, r) || !walkable(g.map, t.x, t.y, t.z).ok) continue;
-      if (unseen && this.inSight(g, t)) continue;
-      this.place(r, t);
-      r.path = null;
-      return true;
-    }
-    return false;
+    return setNear(this, r, g, at, min, max, roll, unseen);
   }
 
   /**
@@ -540,93 +385,27 @@ export class Population {
    * has moved on); close by, or with no way found, straight at it. Returns whether they moved.
    */
   chase(r: Resident, g: PopulationView, to: { x: number; y: number; z: number | null }): boolean {
-    const d = Math.max(Math.abs(r.x - to.x), Math.abs(r.y - to.y));
-    if (r.z !== to.z) return this.stepToward(r, g, to);
-    // Close by, straight at them if the way is clear; else round, or through the crowd.
-    if (d <= 2 && this.stepToward(r, g, to)) return true;
-    let p = r.path;
-    const end = p?.[p.length - 1];
-    if (!p?.length || !end || end.z !== to.z || Math.max(Math.abs(end.x - to.x), Math.abs(end.y - to.y)) > 2 || Math.max(Math.abs(p[0].x - r.x), Math.abs(p[0].y - r.y)) > 1) {
-      // Round those who will not stand aside (others in the fight, the fallen).
-      const held = (x: number, y: number, z: number | null) => {
-        const o = this.byTile.get(tileKey(x, y, z));
-        return !!o && o !== r && !!(o.fight || o.plight) && !(x === to.x && y === to.y);
-      };
-      const m = g.map;
-      const round: PathMap = {
-        loaded: (x, y) => m.loaded(x, y), hasFloor: (x, y, z) => m.hasFloor(x, y, z), level: (x, y) => m.level(x, y),
-        passableAt: (x, y, z) => !held(x, y, z) && m.passableAt(x, y, z), objectAt: (x, y, z) => (held(x, y, z) ? 0 : m.objectAt(x, y, z)),
-      };
-      // With no way round them, as near as the way goes (a spear may reach past them).
-      p = findPath(round, r, to, 6000) ?? findPath(m, r, to, 6000);
-      r.path = p;
-    }
-    const next = p?.[0];
-    if (!p || !next || next.z !== r.z) return this.stepToward(r, g, to);
-    if (!this.free(g, next, r)) {
-      // Someone in the way, out of the fight: they are shouldered aside (or stood aside for).
-      const o = this.byTile.get(tileKey(next.x, next.y, next.z));
-      if (!o || o.fight || o.plight || !this.stepAside(o, g, { x: r.x, y: r.y, path: [{ x: r.x, y: r.y, z: r.z }, ...p] })) {
-        if (!o || !(o.fight || o.plight)) r.path = null;
-        return this.stepToward(r, g, to);
-      }
-    }
-    p.shift();
-    this.stepOnto(r, g, next.x, next.y);
-    return true;
+    return chase(this, r, g, to);
   }
 
   /** Whether a blow can reach from one to a tile two away: the tile between is walkable (people may stand in it). */
   reachable(g: PopulationView, from: { x: number; y: number; z: number | null }, to: { x: number; y: number }): boolean {
-    const mx = Math.round((from.x + to.x) / 2), my = Math.round((from.y + to.y) / 2);
-    return walkable(g.map, mx, my, from.z).ok;
-  }
-
-  /** Onto a neighbouring tile, opening a door there as walking does. */
-  private stepOnto(r: Resident, g: PopulationView, x: number, y: number): void {
-    const o = OBJECT_TILES[g.map.objectAt(x, y, r.z)];
-    if (o && OPENABLE.has(o.name) && o.toggle) {
-      const open = objectId(o.toggle);
-      if (open) g.map.setObjectAt(x, y, r.z, open);
-    }
-    r.facing = Math.abs(x - r.x) >= Math.abs(y - r.y) ? (x > r.x ? 'e' : 'w') : y > r.y ? 's' : 'n';
-    this.place(r, { x, y, z: r.z });
-    r.where = 'walking';
+    return reachable(this, g, from, to);
   }
 
   /** A step toward a tile (or, `away`, from it): the free walkable neighbour that best closes (or opens) the distance. Returns whether they moved. */
   stepToward(r: Resident, g: PopulationView, to: { x: number; y: number }, away = false): boolean {
-    let best: [number, number] | null = null, bd = away ? -Infinity : Infinity;
-    for (const [dx, dy] of DIRS8) {
-      const x = r.x + dx, y = r.y + dy, t = { x, y, z: r.z };
-      if (!g.map.loaded(x, y) || !this.free(g, t, r) || !walkable(g.map, x, y, r.z).ok) continue;
-      if (dx && dy && !walkable(g.map, r.x + dx, r.y, r.z).ok && !walkable(g.map, r.x, r.y + dy, r.z).ok) continue;
-      const d = Math.hypot(to.x - x, to.y - y) + (dx && dy ? 0.05 : 0);
-      if (away ? d > bd : d < bd) {
-        bd = d;
-        best = [x, y];
-      }
-    }
-    if (!best || (!away && bd >= Math.hypot(to.x - r.x, to.y - r.y))) return false;
-    this.stepOnto(r, g, best[0], best[1]);
-    return true;
+    return stepToward(this, r, g, to, away);
   }
 
   /** Back to the ordinary run of their day (a fight over, let go, come round). */
   release(r: Resident): void {
-    r.fight = null;
-    r.plight = undefined;
-    r.plightAt = undefined;
-    r.want = undefined;
-    r.path = null;
-    r.where = 'home';
+    return release(this, r);
   }
 
   /** Someone has died: taken from the map, and never placed again. */
   kill(r: Resident): void {
-    this.dead.add(r.p.id);
-    r.fight = null;
-    this.drop(r);
+    return kill(this, r);
   }
 
   /**
@@ -634,8 +413,24 @@ export class Population {
    * bubble, while it lasts. Robbers and the watch are not frightened off.
    */
   afraid(r: Resident, t: number): boolean {
-    if (r.p.template === 'bandit' || r.p.template === 'guard') return false;
-    return FEAR.some(([why, s]) => this.opinions.recent(r.p.id, why, t, s) > 0);
+    return afraid(this, r, t);
+  }
+
+  // ---- What they make heard (world/people-voices.ts) ---------------------------------------------
+  /**
+   * A noise the wanderer makes: those awake who hear it look toward it; a loud one near a sleeper
+   * makes them stir.
+   */
+  hearPlayer(g: PopulationView, n: Omit<Noise, 'by'>): void {
+    return hearPlayer(this, g, n);
+  }
+
+  /**
+   * The wanderer walks into a resident: one standing about steps aside if they can; else they say
+   * so, and being jostled again and again sours them a little. Returns what is said.
+   */
+  bumped(g: PopulationView, r: Resident): string {
+    return bumped(this, g, r);
   }
 
   /**
@@ -657,7 +452,7 @@ export class Population {
     const ill = this.goalFor(r, T, stop, goal);
     if (ill !== undefined) goal = ill;
     // Frightened of the wanderer: home behind a door, or away out of the bubble if they have none.
-    if (this.afraid(r, T)) goal = p.homeId.startsWith('street') || !p.home ? null : p.home;
+    if (afraid(this, r, T)) goal = p.homeId.startsWith('street') || !p.home ? null : p.home;
     if (r.gone) goal = null;
     return { stop, goal };
   }
@@ -850,7 +645,7 @@ export class Population {
         if (o && OPENABLE.has(o.name) && o.toggle) {
           g.map.setObjectAt(s.x, s.y, s.z, objectId(o.toggle)!);
           r.door = { x: s.x, y: s.y, z: s.z };
-          this.noise(r, s, 'door', LOUD.door, o.name.startsWith('gate') ? 'a gate' : 'a door');
+          noise(this, r, s, 'door', LOUD.door, o.name.startsWith('gate') ? 'a gate' : 'a door');
           r.nextAt += DOOR_S;
           moved = true;
           continue;
@@ -865,7 +660,7 @@ export class Population {
       this.place(r, s);
       // Footsteps (heard nearby), and tracks in soft ground.
       const gid = g.map.groundAt(s.x, s.y, s.z), gd = GROUND_TILES[gid];
-      if (cheb(s, g.px, g.py) <= 20) this.noise(r, s, 'step', gd?.water ? LOUD.stepWater : takesTracks(gid, true) ? LOUD.stepSoft : LOUD.stepHard, 'footsteps');
+      if (cheb(s, g.px, g.py) <= 20) noise(this, r, s, 'step', gd?.water ? LOUD.stepWater : takesTracks(gid, true) ? LOUD.stepSoft : LOUD.stepHard, 'footsteps');
       if (takesTracks(gid, this.wet)) this.tracks.add(s.x, s.y, s.z, { t: r.nextAt, by: r.p.id, kind: r.p.look.kind, ...(r.p.age < 13 ? { young: true } : {}), dir: r.facing });
       r.nextAt += s.stairs ? STAIR_S : dx && dy ? DIAG_S : STEP_S;
       r.where = 'walking';
@@ -950,13 +745,13 @@ export class Population {
     const o = OBJECT_TILES[g.map.objectAt(d.x, d.y, d.z)];
     if (o?.pass && o.toggle) {
       g.map.setObjectAt(d.x, d.y, d.z, objectId(o.toggle)!);
-      this.noise(r, d, 'door', LOUD.door, o.name.startsWith('gate') ? 'a gate' : 'a door');
+      noise(this, r, d, 'door', LOUD.door, o.name.startsWith('gate') ? 'a gate' : 'a door');
     }
     r.door = null;
   }
 
   /** One standing about steps to a free tile beside them, off the way of the one coming. */
-  private stepAside(o: Resident, g: PopulationView, by: { x: number; y: number; path: Step[] | null }): boolean {
+  stepAside(o: Resident, g: PopulationView, by: { x: number; y: number; path: Step[] | null }): boolean {
     const next = by.path?.[1];
     for (const [dx, dy] of DIRS8) {
       const t = { x: o.x + dx, y: o.y + dy, z: o.z };
@@ -1014,7 +809,7 @@ export class Population {
   }
 
   /** A resident as an Actor: who they are, their body and looks, their belongings. */
-  private actorOf(p: PlacedPerson): Actor {
+  actorOf(p: PlacedPerson): Actor {
     const a = new Actor('person');
     const c = CULTURES[p.culture];
     const space = p.name.indexOf(' ');

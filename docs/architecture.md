@@ -75,10 +75,17 @@ Its larger concerns are modules of their own that work on its state:
   conversation itself is `game/conversation.ts`), the rumours people tell, a person looked over.
 - `game/quests.ts` (`session.quests`), with `game/life.ts`, `game/events.ts` and
   `game/whereabouts.ts`: the quests, the obligations of the character's life, the storyteller's
-  events, and where people are to be found.
+  events, and where people are to be found. Each kind of event is an entry of its own
+  (`game/events/kind.ts`, `EventKindDef`: how it begins, goes on, and what can be said and done in
+  it), by where it happens: `events/road.ts`, `events/town.ts`, `events/ties.ts` (the life's) and
+  `events/army.ts` (patrols and camps); `events.ts` is the storyteller and the registry.
 - `game/deep.ts` (`session.deep`) and `game/deep-politics.ts` (`session.politics`): the travel
   map of the deep, its crossings, waypoints and caravans, and the realms of the deep as they meet
-  the wanderer ([underworld.md](design/underworld.md)).
+  the wanderer ([underworld.md](design/underworld.md)). Its crossings, caravans and journeys
+  planned are `game/deep-way.ts`, and the gates and bands met on the way `game/deep-meet.ts`.
+- `world/population.ts` (`session.people`): the people of the bubble and their days; those moved
+  out of their day (summoned, brought, chasing, released, killed: `world/people-moves.ts`) and what
+  they make heard (`world/people-voices.ts`) are modules of their own.
 - `game/epidemics.ts`, `game/zoonoses.ts` and `game/pests.ts`: outbreaks in the towns, sickness
   from beasts, and vermin ([illness.md](design/illness.md)).
 - The economy ([economy.md](design/economy.md)):
@@ -134,14 +141,18 @@ Its larger concerns are modules of their own that work on its state:
 
 **What a part asks of the session.** A part takes the session, but declares the few things it uses
 as an interface of its own, which the session meets: `MarketsCtx`, `RealmsCtx`, `CoinsCtx`,
-`EarningCtx`, `TrainCtx`, `EpidemicsCtx` and `DesertionCtx`. So a part can be built in a test from
-stubs, and what it depends on is plain at its head. New parts follow the same pattern; older ones
-take it as they are worked on.
+`EarningCtx`, `TrainCtx`, `EpidemicsCtx` and `DesertionCtx`. The three largest parts name the
+session's members they reach instead (`DeepCtx`, `JusticeCtx`, and `QuestsCtx` for the quest engine
+and its modules: a `Pick` of the session), so what each depends on is plain at its head. So a part
+can be built in a test from stubs. New parts follow the same pattern; older ones take it as they are
+worked on.
 
 **The session's own wiring** is kept out of `session.ts` where it is one concern: each part's
 section of a save, gathered and given back (`game/session-parts.ts`, `exportParts` and
 `importParts`), and the road as the session plays it (`game/session-travel.ts`, `wireTravel`: the
-steps, sight, river crossings and arrivals).
+steps, sight, river crossings and arrivals). The bubble's and the body's part of a turn are
+`game/session-turn.ts` (the order is `game/turn.ts`), and work in the field where the wanderer
+stands (brush cut, a snare set) `game/session-field.ts`.
 
 **Held.** While the wanderer is held (the cells, the stockade, a term in the ranks:
 `justice.jail`), the turn runs the world and the body but not the bubble about them (its people,
@@ -216,6 +227,23 @@ The same world, place and time always give the same people, animals and robber b
 numbers come from `hashString` of their ids and the time (`mulberry32`). The game's own dice
 (`game.dice`) are saved with the game, so a save carried on twice rolls the same.
 
+The economy as the seed makes it (the markets' prices and plenty, the trade between them, the
+realms' harvests: `worker/markets.ts`, `trade.ts`, `realms.ts`, with `actors/data/goods.ts`) is
+reckoned with the core's deterministic maths (`DMath`), and the game's typecheck holds those files to
+the core's determinism check (`check-determinism.mjs`, given the files), so a save, which keeps only
+what has moved from that baseline, gives the same economy on any engine. Distances by longitude and
+latitude go by one local projection (`kmPerDeg` in `util.ts`, deterministic): `kmBetween`, and the
+deep's travel map (from 11 December 2026).
+
+**The core's local map** is made by `local/chunk.ts` (`LocalWorld`), with what its modules share
+(the scale, a plan in local metres, a building on the tile grid: `local/chunk-shared.ts`), a
+building laid on the grid (`local/chunk-raster.ts`) and the places below the land and the deep
+(`local/chunk-under.ts`, `UnderWorld`, which the local world owns). The town manager
+(`towns/manager.ts`) has the plans' extra entries (a hold's halls, the ways underground, notice
+boards: `towns/plan-entries.ts`) and its reading of the country (passes, the fronts' camps, shore,
+slope, high ground: `towns/country.ts`) apart. Each split was a pure move, checked by the world's
+fingerprint and the local map's hash.
+
 ## Saving
 
 `game/save.ts` writes only what the player has changed or learnt. Its version is `SAVE_VERSION`;
@@ -269,27 +297,25 @@ reference to the design document it carries out. Numbers still to be tuned in pl
 
 ## Known debts
 
-Reviewed on 7 December 2026, after the economy (E1 to E6); the first round of refactoring done the
-same day (the coin per inventory, one distance helper and an index of the markets, the save's
+Reviewed on 7 December 2026, after the economy (E1 to E6), and again on 10 and 11 December 2026;
+the first round of refactoring done on the 7th (the coin per inventory, one distance helper and an index of the markets, the save's
 sections, the economy's parts asking for what they use, the turn's order, the trade and the
 harvests in the worker, the tests side by side).
 
-- **The session is still the hub.** `game/session.ts` (about 1,680 lines) builds some forty-five parts.
-  Seven now declare what they use (the economy's five, the epidemics and the deserter: above, The
-  session), and its save sections and the road's wiring are modules of their own; the rest still
-  take the whole session and reach through it. The others should follow as they are worked on (the
-  deep, the quests, the justice). (Reviewed 10 December 2026.)
-- **The economy's baseline is not under the core's determinism.** The markets and realms as the
-  seed makes them are reckoned in the worker with the engine's `Math.pow` and `Math.cos`, and a save
-  keeps only what has moved from them. In one engine (the game's Chromium) this is the same every
-  time; if the game ever ran its saves across engines, these should move to the core and its
-  deterministic maths.
-- **Large modules.** `game/session.ts` (about 1,680 lines), `game/deep.ts` (1,570) and
-  `world/population.ts` (1,080: the people's days and the movement fights need); `game/events.ts`
-  (1,000: each kind of event could be an entry of its own, as the task types are). The quest engine
-  is split (making in `quests/making.ts`, the templates by kind: `game/quests.ts` is now 860 lines).
-  In the core, `local/chunk.ts` (2,430) and `towns/manager.ts` (2,060). (Counted 10 December 2026.)
-- **The deep's travel map draws its own distances** (`components/DeepView.vue`, a projection, not a
-  distance); every other distance by longitude and latitude is `kmBetween` (`util.ts`) or the
-  core's `distKm`.
+- **The session is still the hub, less so.** `game/session.ts` (about 1,440 lines) builds some
+  forty-five parts. Ten now declare what they use (the economy's five, the epidemics, the deserter,
+  and the deep, the justice and the quests by a `Pick` of the session); its save sections, the road,
+  the turn's bubble and body, and the field work are modules of their own. The constructor's wiring
+  of the bubble (the people, senses, fights and animals) is still in it: it builds the session's own
+  readonly parts, so it would need them made first. (Reviewed 11 December 2026.)
+- **Large modules.** The local map's `makeChunk` (`local/chunk.ts`, about 1,480 lines) is one
+  800-line pass over the chunk; its phases (terrain, roads, plans, buildings, relief, plants, the
+  curse, the floors) could become steps over a shared chunk state, checked by the local hash.
+  `towns/manager.ts` (1,410: `generateBlock` the largest). Elsewhere in the core, long tables of
+  content rather than code (`lang/script.ts`, `lore/faiths.ts`, `lore/myths.ts`, `dungeons/kinds.ts`,
+  `keys/flavour.ts`). In the game, `game/session.ts` (1,440), `game/deep.ts` (960),
+  `world/population.ts` (870) and `game/quests.ts` (860). (Counted 11 December 2026.)
+- **Done 11 December 2026:** the economy's baseline under the determinism check; the deep's map on
+  the one projection; the events as entries by kind; the deep, the people and the session split;
+  the core's local map and town manager split.
 - The README describes features in long paragraphs; the code's layout is here.

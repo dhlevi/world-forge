@@ -22,7 +22,6 @@ import type { GroundWet } from './wet';
 import { reactive } from 'vue';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES, type Season } from '@worldforge/core/local/tiles';
-import { BRUSH_TOOLS, clearBrush } from '../rules/tasks';
 import { figureOf } from '../actors/figure';
 import { portraitOf, type PortraitSpec } from './portrait';
 import { residentLines, shownName } from './person-card';
@@ -42,7 +41,6 @@ import { Inventory } from '../actors/items/inventory';
 import { Needs, type NeedId } from '../actors/needs';
 import { Health } from '../actors/health';
 import { airWord, seasonOf, type PlaceClimate } from './calendar';
-import { SHELTERS } from './camp';
 import { HOME_KNOWN_M } from './discovery';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { templateFolk } from '@worldforge/core/names/bundles/index';
@@ -64,7 +62,6 @@ import { Deep } from './deep';
 import { DeepPolitics } from './deep-politics';
 import { glare, glareFrom, glareSpec, setGlare } from '../actors/daylight';
 import { Pests } from './pests';
-import { DEEP_Z } from '@worldforge/core/local/deep';
 import { Whereabouts } from './whereabouts';
 import { Population } from '../world/population';
 import { Fauna, animalLines } from '../world/fauna';
@@ -118,9 +115,7 @@ import { callName } from '../world/folk-fight';
 import { Strife } from '../world/strife';
 import { Law } from '../world/law';
 import type { Resident } from '../world/population';
-import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { LOUD, readTracks, takesTracks } from '../world/senses';
-import { sunTimes } from '@worldforge/core/weather/weather';
 import { WeatherService, type Sky, type SkyPicture } from './weather';
 import type { RoofMode } from './roofs-mode';
 import { cap, cheb, hash32 } from '../util';
@@ -131,6 +126,8 @@ import { Talking } from './talking';
 import { nameAfterTowns, registerWorldIllnesses } from './world-illnesses';
 import { signLine } from './signs';
 import { DeepTies } from './deep-ties';
+import { bodyTurn, bubbleTurn } from './session-turn';
+import { cutBrush, snareHere, startCut } from './session-field';
 
 /** What a game is begun or carried on from. */
 export interface PlayOptions {
@@ -227,12 +224,10 @@ const PURSUIT = 30;
 /** Real minutes between autosaves (when something has happened). */
 const AUTOSAVE_MS = 3 * 60 * 1000;
 
-
 /** How far each light held reaches (tiles). */
 const LIGHT_REACH: Record<string, number> = { torch: 7, lantern: 6, glowcap_lamp: 4, candle: 3 };
 
 /** How long a hole broken in the ice stays open (s). */
-
 
 /** The ground in a few words for the weather panel: puddles, ice and mud (backlog W1). */
 function groundWords(s: Sky): string {
@@ -268,9 +263,9 @@ export class PlaySession {
   /** Talking with and looking over the people about (game/talking.ts). */
   readonly talking = new Talking(this);
   /** People struck and at the wanderer's mercy, and the law (game/justice.ts). */
-  readonly justice = new Justice(this);
+  readonly justice: Justice = new Justice(this);
   /** The town's troubles taken up, and the journal (game/quests.ts). */
-  readonly quests = new Quests(this);
+  readonly quests: Quests = new Quests(this);
   /** The people of the character's life in the world, and the obligations it began with (game/life.ts). */
   readonly life = new Life(this);
   /** Where people are to be found (game/whereabouts.ts). */
@@ -307,7 +302,7 @@ export class PlaySession {
   /** The factions: who belongs to what, the wanderer's standings and memberships (game/factions.ts). */
   readonly factions = new Factions(this);
   /** A deserter's flight from the army, and the clearing of their name (game/desertion.ts). */
-  readonly desertion = new Desertion(this);
+  readonly desertion: Desertion = new Desertion(this);
   /** Outfits, and the disguise worn (game/outfits.ts). */
   readonly outfits = new Outfits(this);
   /** The labyrinths of the great cities: their keepers, gates and books (game/labyrinth.ts, D3). */
@@ -325,7 +320,7 @@ export class PlaySession {
   /** Special ground underfoot: lava crust, hidden crevasses, geysers (game/wildground.ts). */
   readonly wild = new WildGround(this);
   /** Illness among the people about and in the towns (game/epidemics.ts). */
-  readonly epidemics = new Epidemics(this);
+  readonly epidemics: Epidemics = new Epidemics(this);
   /** The markets: their prices, and what has moved them (game/markets.ts). */
   readonly markets: Markets = new Markets(this);
   /** The realms' wars and peace, and their harvests, in play (game/realms.ts). */
@@ -362,7 +357,7 @@ export class PlaySession {
   /** Smoking, salting and drying food (game/preserving.ts). */
   readonly preserve = new Preserving(this);
   /** When the tracks were last weathered; when each kind of noise was last told of (game seconds). */
-  private lastTracksAt = -1;
+  lastTracksAt = -1;
   /** The towns' places of note, as asked of the worker (by town), for using a place on foot. */
   private siteCache = new Map<string, SiteInfo | null>();
   private hereAt = '';
@@ -426,16 +421,16 @@ export class PlaySession {
   /** When the daylight's toll on one of the deep was last taken (U7). */
   private glareAt = 0;
   /** A new game's wanderer being set where they begin (a city of the deep, an exile's way up): no daylight yet. */
-  private placing = false;
-  private lastSky: Sky | null = null;
-  private lastT: number;
+  placing = false;
+  lastSky: Sky | null = null;
+  lastT: number;
   private climateAt: [number, number] | null = null;
 
   /** Asks again for the climate where the party is (a curse lifted, or its healing come this far). */
   refreshClimate(): void {
     this.climateAt = null;
   }
-  private torchS = 0;
+  torchS = 0;
   private lastReading: { hour: number; text: string } | null = null;
 
   /** Something has befallen the wanderer: rest and sleep are broken off, and a journey stopped. */
@@ -1059,188 +1054,8 @@ export class PlaySession {
     this.lookHere();
     this.ageFood(t);
     // (Not while held in the cells or the ranks: game/justice.ts, `jail`.)
-    if (this.state.mode === 'local' && !this.travel.running && !this.justice.held) this.bubbleTurn(t);
-    this.bodyTurn(t);
-  }
-
-  /** The people and animals about the wanderer on the local map, the law, the quests, the places below, traps (game/turn.ts). */
-  private bubbleTurn(t: number): void {
-    const game = this.game;
-    // The people about: the day's light for their plans, and the rain that sends them indoors.
-    const sky = this.weather.sky(t), st = sunTimes(this.o.site.lat, sky.doy);
-    this.people.sun = 'polar' in st ? (st.polar === 'day' ? { rise: 4, set: 22 } : { rise: 9, set: 15 }) : { rise: st.rise, set: st.set };
-    this.people.raining = sky.w.rainMm > 0.5;
-    this.people.wet = this.people.raining || sky.mud > 0.2 || sky.snowCm > 0;
-    this.people.tracks.snowy = sky.snowCm >= 2;
-    this.people.update(game);
-    // People in fights, the fallen and the fleeing; the watch who know a wanted wanderer.
-    const hh = this.health();
-    // Those about come to the aid of a wanderer set on unprovoked (game/rescue.ts).
-    this.rescue.run();
-    if (this.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || this.state.bound, yielded: this.state.yielded, struckAt: this.justice.struckAt })) this.redraw();
-    this.outfits.run();
-    this.justice.recognise();
-    this.reputation.watchLooks();
-    this.justice.watchArrives();
-    this.justice.purseNotice();
-    // Work taken up: places reached, time run out, givers dead; and the country about asked after.
-    this.quests.run();
-    // What happens about the wanderer, as the storyteller paces it.
-    this.events.run();
-    const asking = this.quests.prepareHere();
-    if (asking) background(asking, 'the game');
-    // The numbered places of caves, dungeons and groves about: told, and their treasure laid.
-    this.below.run();
-    this.labyrinths.run();
-    // Other people's houses: what is kept there, taken, and an intruder found (game/households.ts).
-    this.households.run();
-    // The factions: the wanderer's birth, and those at war with theirs (game/factions.ts).
-    this.factions.run();
-    this.desertion.run();
-    this.arenas.run();
-    this.endless.run();
-    this.hidden.run();
-    this.dwellers.run();
-    this.wild.run();
-    // The animals, and the snares set for them.
-    this.fauna.update(game, this.senses.presence());
-    this.hunt.update();
-    const sk = this.player?.get(Skills);
-    for (const sn of this.snares.run(this.fauna, game, Math.max(sk?.effective('trapping') ?? 0, (sk?.effective('survival') ?? 0) * 0.6), (x, y) => this.traps.fenceBoost(x, y))) {
-      if (game.isVisible(sn.x, sn.y) && game.z === null) game.say(`Your snare catches a ${SPECIES_BY_ID.get(sn.caught ?? '')?.name ?? 'beast'}.`);
-    }
-    // Bait taken from a snare in sight is seen taken.
-    for (const sn of this.snares.list) if (sn.baitTaken && game.time - sn.baitTaken.at < 5 && game.isVisible(sn.x, sn.y)) {
-      game.say(`The ${SPECIES_BY_ID.get(sn.baitTaken.by ?? '')?.name ?? 'beast'} takes the bait from your snare and slips away.`);
-      sn.baitTaken = undefined;
-    }
-    this.traps.run();
-    this.fishing.run();
-    this.senses.listen();
-    // Rain and falling snow wash out (or cover) the older tracks; the rest fade in time.
-    if (Math.floor(t / 600) !== Math.floor(this.lastTracksAt / 600)) {
-      this.lastTracksAt = t;
-      this.people.tracks.weather(t, sky.w.rainMm > 1 || (sky.w.kind.includes('snow') && sky.w.rainMm > 0.2));
-      this.people.opinions.prune(t);
-    }
-  }
-
-  /** Camps and fires, the air and the weather on the wanderer, needs and health, the light carried, and death (game/turn.ts). */
-  private bodyTurn(t: number): void {
-    const game = this.game;
-    const dt = Math.max(0, t - this.lastT);
-    this.lastT = t;
-    const s = this.weather.sky(t);
-    const w = s.w;
-    const inside = this.indoors();
-    const camp = game.camps.at(game.px, game.py);
-    // Camp fires burn down (game/camp.ts); heavy rain puts out an open fire.
-    for (const c of game.camps.burn(game, dt)) {
-      if (camp === c) game.say('Your fire has burnt down to ashes.');
-      else (c.news ??= []).push('Your fire burnt out while you were away.');
-    }
-    // Camps left behind (game/camping/away.ts): what happens while the wanderer is away.
-    this.campsAway.run();
-    if (!inside && w.rainMm > 2 && !w.kind.includes('snow')) {
-      for (const c of game.camps.list) if ((c.z ?? null) === null && c.fire.lit && !c.fire.banked && Math.hypot(c.x - game.px, c.y - game.py) < 400) {
-        game.camps.setFire(game, c, false);
-        c.fire.fuelH = 0;
-        if (c === camp) game.say('The rain puts out your fire.');
-      }
-    }
-    // The air, out of doors or in; a camp's fire and shelter warm it.
-    // Below the land the rock keeps the air near the year's mean (about 11°C), whatever the weather above.
-    // The deep is warmer, by the heat of the earth (docs/design/underworld.md): about 18°C in the
-    // upper deep, 27°C in the lower.
-    const deepZ = this.state.mode === 'deep' ? DEEP_Z[0] : game.z !== null && game.z <= DEEP_Z[0] + 40 ? game.z : null;
-    const air = deepZ !== null ? (deepZ <= DEEP_Z[1] + 40 ? 27 : 18) : this.belowLand() ? 11 + (w.tempC - 11) * 0.1 : inside ? w.tempC + (16 - w.tempC) * 0.6 : w.tempC;
-    const resting = game.activity === 'sleep' || game.activity === 'rest';
-    const shelter = camp?.shelter && resting ? SHELTERS[camp.shelter.kind] : null;
-    const cover = inside ? 1 : shelter?.rain ? 0.95 : 0;
-    const windCover = inside ? 1 : shelter ? (shelter.rain ? 0.9 : 0.6) : camp ? camp.site.shelter * 0.5 : 0;
-    const sun = !inside && s.sun.altitude > 0 ? (1 - w.cloud) * Math.min(1, s.sun.altitude / 40) : 0;
-    const fireBy = !!camp?.fire.lit || (inside && !!game.besideObject(['hearth', 'forge', 'oven'], 2));
-    this.cast.clock(t, {
-      activity: game.activity, ambientC: air + game.camps.warmth(game.px, game.py, air), loadSlow: this.invSlow(), sleepQuality: game.sleepQuality,
-      weather: inside ? undefined : { rainMm: w.rainMm, snow: w.kind.includes('snow'), windMs: w.windMs, sun }, cover, windCover, fire: fireBy, mud: inside ? 0 : s.mud,
-    });
-    // Weather in the log (not while asleep, but a season or snow noticed on waking).
-    const changed = WeatherService.changes(this.lastSky, s);
-    this.lastSky = s;
-    // (Below the land the sky is not seen: only the season, by the reckoning of days.)
-    const seasonOnly = this.belowLand();
-    if (game.activity !== 'sleep' && !this.placing) for (const line of changed) if (!seasonOnly || /has come|summer now/.test(line)) game.say(line);
-    // A storm stops a journey.
-    const travel = this.travel;
-    if (travel.running && (w.windMs >= 20 || (w.thunder && w.rainMm > 3) || w.kind === 'heavy snow')) {
-      travel.stop();
-      game.say(w.kind === 'heavy snow' ? 'The snow is too thick to go on in; you stop.' : 'The storm is too fierce to travel in; you stop and take what shelter you can.');
-    }
-    // A torch held by night, or below the land, burns down.
-    const lamp = this.heldLight();
-    if (lamp && (s.light < 0.5 || (game.z !== null && game.z < game.map.level(game.px, game.py)))) {
-      this.torchS += dt;
-      while (this.torchS >= 3600 && (lamp.uses ?? 0) > 0) {
-        this.torchS -= 3600;
-        lamp.uses = (lamp.uses ?? 1) - 1;
-        if (lamp.uses <= 0) game.say(`Your ${lamp.def === 'torch' ? 'torch gutters out' : lamp.def === 'lantern' ? 'lantern burns dry' : lamp.def === 'glowcap_lamp' ? 'glowcap lamp fades: the caps in it have died' : 'candle burns down'}.`);
-      }
-    }
-    // Skills at work: swimming, hard going, wear on the feet (game/practice.ts).
-    this.practice.time(dt, game.activity, this.invSlow());
-    this.practice.flush();
-    game.activity = 'rest';
-    this.describe(t);
-    this.applySky(s);
-    // Health (actors/health.ts): what has changed, death, and fainting.
-    const h = this.health();
-    if (h) {
-      for (const note of h.takeNotes()) {
-        if (note.text === 'You die.') continue;
-        game.say(note.text);
-        if (note.bad) {
-          this.body.alarm = true;
-          if (travel.running) {
-            travel.stop();
-            game.say('You stop.');
-          }
-        }
-      }
-      if (h.dead) {
-        this.body.die();
-        return;
-      }
-      if (h.senseless() && !this.body.collapsing) {
-        this.body.collapsing = true;
-        // Knocked senseless where people are: a disguise is given away (game/outfits.ts).
-        if (this.state.mode === 'local' && this.reputation.seen()) this.outfits.givenAway('One of those who come to look at you as you lie there');
-        setTimeout(() => this.body.faint(), 0);
-      }
-    }
-    const n = this.needs();
-    if (!n) return;
-    // Hair and beard as they grow (actors/components/body.ts).
-    for (const text of this.player?.get(Body)?.takeNotes() ?? []) game.say(text);
-    // Illness: its stages as they come and go (actors/illness.ts); a worse one stops a journey.
-    for (const note of this.player?.get(Illness)?.takeNotes() ?? []) {
-      game.say(note.text);
-      if (note.worse && travel.running) {
-        travel.stop();
-        game.say('You stop.');
-      }
-    }
-    for (const note of n.takeNotes()) {
-      game.say(note.text);
-      // A need growing worse stops a journey, as dusk does (not being winded, or the road's dirt).
-      if (note.worse && travel.running && note.word !== 'Winded' && note.need !== 'clean') {
-        travel.stop();
-        game.say('You stop.');
-      }
-    }
-    if (n.collapse && !this.body.collapsing && !this.state.dead) {
-      this.body.collapsing = true;
-      setTimeout(() => this.body.collapse(), 0);
-    }
+    if (this.state.mode === 'local' && !this.travel.running && !this.justice.held) bubbleTurn(this, t);
+    bodyTurn(this, t);
   }
 
   /** The sky's colour on the map by the hour. */
@@ -1251,7 +1066,7 @@ export class PlaySession {
   }
 
   /** Puts the sky on sight, the map's look and the panel. */
-  private applySky(s: Sky): void {
+  applySky(s: Sky): void {
     this.skyNow = s;
     this.state.darkness = Math.round((1 - s.light) * 20) / 20;
     const w = s.w;
@@ -1531,81 +1346,24 @@ export class PlaySession {
   }
 
   /** The wanderer's health (actors/health.ts). */
-  health(): Health | undefined {
-    return this.player?.get(Health);
-  }
-
+  // ---- Work in the field (game/session-field.ts) ----------------------------------------------
   /** Asks which way to cut brush (A), if there is a blade to cut with. */
   startCut(): void {
-    const g = this.game, inv = this.player?.get(Inventory);
-    if (!inv || !BRUSH_TOOLS.some(([id]) => inv.d.items.some((i) => i.def === id))) {
-      g.say('You have no blade to cut brush with: a machete, an axe, a hatchet, a sword or a knife.');
-      return;
-    }
-    this.hud.mode = 'cut';
-    g.say('Cut brush in which direction?');
+    return startCut(this);
   }
 
   /** Sets a snare where the wanderer stands, or lifts one (P). */
   snareHere(): void {
-    const g = this.game, inv = this.player?.get(Inventory);
-    if (!inv) return;
-    if (g.z !== null || GROUND_TILES[g.map.ground(g.px, g.py)]?.name.startsWith('floor_')) {
-      g.say('Snares are for setting out of doors, on the ground.');
-      return;
-    }
-    const here = this.snares.at(g.px, g.py);
-    if (here) {
-      this.snares.lift(g.px, g.py);
-      const wire = makeItem('snares');
-      if (inv.stow(wire)) g.ground.put(g.px, g.py, [wire]);
-      g.time += 30;
-      g.say('You lift the snare and coil the wire.');
-      this.player?.changed();
-      return;
-    }
-    const wire = inv.d.items.find((i) => i.def === 'snares');
-    if (!wire) {
-      g.say('You have no snare wire.');
-      return;
-    }
-    if (wire.qty > 1) wire.qty -= 1;
-    else inv.drop(wire.uid);
-    this.snares.set(g.px, g.py, g.time);
-    g.time += 5 * 60;
-    this.player?.get(Skills)?.practise('survival', 0.2, g.time);
-    g.say(`You set a snare here${this.snares.list.length > 1 ? ` (${this.snares.list.length} set)` : ''}. Come back for it later.`);
-    this.player?.changed();
+    return snareHere(this);
   }
 
   /** Cuts away the bush or scrub beside the wanderer (game/tasks.ts, clearBrush). */
   cutBrush(dx: number, dy: number): void {
-    const g = this.game, a = this.player, inv = a?.get(Inventory);
-    if (!a || !inv) return;
-    const x = g.px + dx, y = g.py + dy;
-    const o = OBJECT_TILES[g.map.object(x, y)];
-    if (o?.name !== 'bush' && o?.name !== 'scrub') {
-      g.say(o && o.name !== 'none' && (o.name.startsWith('tree') || o.name === 'tree_trunk') ? 'A tree wants an axe and an afternoon, not a few strokes.' : 'There is no brush there to cut.');
-      return;
-    }
-    const r = clearBrush(a, inv, o.name, g.time);
-    if (!r) {
-      g.say('You have no blade to cut brush with.');
-      return;
-    }
-    g.map.setObject(x, y, 0);
-    g.time += r.seconds;
-    g.activity = 'work';
-    g.say(r.text);
-    if (r.mood) a.get(Mood)?.add(r.mood);
-    // A fumble nicks the hand that holds the brush (actors/health.ts).
-    if (r.mood?.id === 'cut-hand') a.get(Health)?.hurt({ kind: 'cut', sev: 1.5 + g.dice.random() * 2.5, region: 'hands', cause: 'a slip of your blade', now: g.time });
-    if (r.wood) {
-      const wood = makeItem('firewood');
-      if (inv.stow(wood)) g.ground.put(g.px, g.py, [wood]);
-    }
-    this.practice.flush();
-    g.refresh();
+    return cutBrush(this, dx, dy);
+  }
+
+  health(): Health | undefined {
+    return this.player?.get(Health);
   }
 
   // ---- The people about ------------------------------------------------------------------------

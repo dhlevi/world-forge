@@ -12,7 +12,7 @@ import { TILE_M } from '@worldforge/core/local/chunk';
 import { hideId } from '../../actors/items/defs';
 import type { Resident } from '../../world/population';
 import { cap } from '../../util';
-import type { PlaySession } from '../session';
+import type { QuestsCtx } from './engine';
 import type { Infestation } from '../pests';
 import { whoOf, type Quest, type RoleRef } from './model';
 import type { Template } from './template-types';
@@ -87,12 +87,12 @@ export function speciesIn(c: Country | null, pred: (s: Species) => boolean): Spe
 }
 
 /** The rats at a giver's place: the place itself, or the store nearest where a keeper stands (game/pests.ts). */
-export function pestsOf(s: PlaySession, giver: RoleRef): Infestation | null {
+export function pestsOf(s: QuestsCtx, giver: RoleRef): Infestation | null {
   if (giver.lon === undefined || giver.lat === undefined) return null;
   return s.pests.near({ lon: giver.lon, lat: giver.lat }, giver.kind === 'place' ? 40 : 120);
 }
 
-export function holds(s: PlaySession, t: Template, giver: RoleRef, c: Country | null, ob?: Obligation): boolean {
+export function holds(s: QuestsCtx, t: Template, giver: RoleRef, c: Country | null, ob?: Obligation): boolean {
   return t.preconditions.every((p) => {
     switch (p) {
       case 'country.predator': return speciesIn(c, isPredator).length > 0;
@@ -131,7 +131,7 @@ export function holds(s: PlaySession, t: Template, giver: RoleRef, c: Country | 
  * A quest from a template for a giver, its roles bound from the country about (by a seeded roll);
  * null if a role it must have cannot be filled. Offered, not yet taken.
  */
-export function makeQuest(s: PlaySession, t: Template, giver: RoleRef, c: Country | null, seed: number, at: { lon: number; lat: number }, o: MakeOptions = {}): Quest | null {
+export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country | null, seed: number, at: { lon: number; lat: number }, o: MakeOptions = {}): Quest | null {
   if (!holds(s, t, giver, c, o.ob)) return null;
   const rnd = mulberry32(seed);
   const pick = <T>(xs: T[]): T | undefined => xs[Math.floor(rnd() * xs.length)];
@@ -418,7 +418,7 @@ export function makeQuest(s: PlaySession, t: Template, giver: RoleRef, c: Countr
 }
 
 /** A resident's place in a quest (a role): who they are, and where they live. */
-export function personRef(s: PlaySession, r: Resident, siteId: string | null, siteName?: string): RoleRef {
+export function personRef(s: QuestsCtx, r: Resident, siteId: string | null, siteName?: string): RoleRef {
   const p = r.p, home = p.home ?? { x: r.x, y: r.y };
   const [lon, lat] = s.travel.frame.toLL([(home.x + 0.5) * TILE_M, -(home.y + 0.5) * TILE_M]);
   return { kind: 'person', id: p.id, name: p.trade.toLowerCase(), given: p.given, means: p.means, siteId, siteName, lon, lat };

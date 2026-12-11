@@ -6,6 +6,7 @@
  * the quickest route takes the road over a pass, and crosses less wild ground than the most direct.
  * npx tsx apps/game/scripts/route-test.ts (exits non-zero on a failure).
  */
+import { passSpots } from '@worldforge/core/towns/country';
 import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { TravelGrid, wildness, type RouteOptions } from '@worldforge/core/local/travel';
 import { generateWorld } from '@worldforge/core/gen/world';
@@ -54,7 +55,7 @@ ok(ford[1] <= ford[0], `going round rivers fords no more of them (${ford[1]} aga
 
 // Across the mountains: from one side of a pass to the other, some 8 km off its road either way.
 {
-  const spots = [...(local.towns as unknown as { passSpots(): Map<number, { lon: number; lat: number; dir: number }[]> }).passSpots().values()].flat();
+  const spots = [...passSpots(local.towns).values()].flat();
   let tried = 0, viaPass = 0, lessWild = 0;
   for (const p of spots) {
     if (tried >= 4) break;

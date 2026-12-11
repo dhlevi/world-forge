@@ -8,7 +8,7 @@
 //   - locale-dependent text (localeCompare, toLocale..., Intl; use src/format.ts).
 import ts from 'typescript';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 const SRC = join(import.meta.dirname, '..', 'src');
 const FNS = new Set(['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'expm1', 'log', 'log1p', 'log2', 'log10', 'pow', 'cbrt', 'hypot', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh']);
@@ -22,9 +22,12 @@ const RNG = new Set(['r', 'r0', 'r1', 'r2', 'rnd', 'rng', 'rand', 'random', 'R']
 const ALLOWED_MATH = ['dmath.ts', 'render/', 'towns/illustrate.ts', 'people/sketch.ts'];
 
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : f.endsWith('.ts') ? [join(d, f)] : []));
+// Files named on the command line are checked instead of the core (the game's economy baseline,
+// reckoned in its worker from the seed: apps/game/package.json, typecheck).
+const named = process.argv.slice(2).map((f) => resolve(f));
 const bad = [];
-for (const file of walk(SRC)) {
-  const rel = relative(SRC, file).replace(/\\/g, '/');
+for (const file of named.length ? named : walk(SRC)) {
+  const rel = relative(named.length ? process.cwd() : SRC, file).replace(/\\/g, '/');
   const mathOk = ALLOWED_MATH.some((a) => rel === a || rel.startsWith(a));
   const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ES2022, true);
   const at = (n) => `${rel}:${sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1}`;
@@ -51,7 +54,7 @@ for (const file of walk(SRC)) {
   visit(sf);
 }
 if (bad.length) {
-  console.error(`Engine-dependent code in the core (worlds would differ between engines):\n  ${bad.join('\n  ')}`);
+  console.error(`Engine-dependent code in ${named.length ? 'the files named' : 'the core'} (worlds would differ between engines):\n  ${bad.join('\n  ')}`);
   process.exit(1);
 }
-console.log('Determinism check: nothing engine-dependent in the core.');
+console.log(`Determinism check: nothing engine-dependent in ${named.length ? `the ${named.length} files named` : 'the core'}.`);

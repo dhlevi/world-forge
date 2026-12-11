@@ -1,7 +1,8 @@
 /**
- * Small helpers used across the game, with no dependencies of their own (so that anything may
- * import them without pulling in more).
+ * Small helpers used across the game, with no dependencies of their own but the core's
+ * deterministic maths (so that anything may import them without pulling in more).
  */
+import { DMath } from '@worldforge/core/dmath';
 
 /** A number held between two bounds. */
 export const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -72,13 +73,25 @@ export function listAnd(l: string[]): string {
 }
 
 /**
+ * Kilometres in a degree of longitude and of latitude about a latitude: the one local projection
+ * that every distance by longitude and latitude in the game uses (`kmBetween`, and the deep's travel
+ * map: components/DeepView.vue).
+ */
+export function kmPerDeg(lat: number): { lon: number; lat: number } {
+  return { lon: 111.32 * DMath.cos((lat * Math.PI) / 180), lat: 110.57 };
+}
+
+/**
  * Km between two places by longitude and latitude, reckoned flat across them (the longitude's wrap
  * at the date line minded): close enough for the distances of a region, the few hundred km the game
  * looks about; for the world over, the core's great circle (`gen/grid.ts`, `distKm`).
  */
 export function kmBetween(lon1: number, lat1: number, lon2: number, lat2: number): number {
   const dl = ((((lon2 - lon1) % 360) + 540) % 360) - 180;
-  return Math.hypot(dl * 111.32 * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180), (lat2 - lat1) * 110.57);
+  // (The core's deterministic maths: the same on every engine, for the economy's seeded baseline;
+  // docs/architecture.md, Determinism.)
+  const k = kmPerDeg((lat1 + lat2) / 2);
+  return DMath.hypot2(dl * k.lon, (lat2 - lat1) * k.lat);
 }
 
 /**

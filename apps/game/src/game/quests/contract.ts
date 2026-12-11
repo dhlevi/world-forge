@@ -10,7 +10,7 @@ import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import type { AnimalGroup, Spot } from '../../worker/protocol';
 import type { QuestEngine } from './engine';
-import type { PlaySession } from '../session';
+import type { QuestsCtx } from './engine';
 import { metres } from './geo';
 import type { QTask, Quest } from './model';
 
@@ -44,7 +44,7 @@ export function lurk(e: QuestEngine, q: Quest, k: QTask, here: { lon: number; la
  * of the wanderer's reach, `want` of them close together, as one group pinned on the map (it stays
  * near the place). False if the place is not on the map yet, or there is no room.
  */
-export function placeBeasts(s: PlaySession, id: string, species: string, at: { lon: number; lat: number }, want: number, z: number | null = null): boolean {
+export function placeBeasts(s: QuestsCtx, id: string, species: string, at: { lon: number; lat: number }, want: number, z: number | null = null): boolean {
   const g = s.game, sp = SPECIES_BY_ID.get(species);
   if (!sp) return false;
   const [mx, my] = s.travel.frame.fromLL(at.lon, at.lat);

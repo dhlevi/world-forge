@@ -13,6 +13,7 @@
  * - **The harvest** of a realm (`harvestOf`) from the weather of its growing season.
  */
 import { hashString } from '@worldforge/core/gen/rng';
+import { DMath } from '@worldforge/core/dmath';
 import { weatherAt } from '@worldforge/core/weather/weather';
 import { GOODS, LAND_KM, NG, SEA_KM_COST, TOLL } from '../actors/data/goods';
 import type { MarketNode, RealmNode } from './protocol';
@@ -27,7 +28,7 @@ export const BANDIT_MONTH = 0.015, BANDIT_POOR = 35, BANDIT_COST = 0.15;
 export const LEAST_PEOPLE = 100;
 
 /** How a stock against its target moves a price (half to two and a half times). */
-export const stockFactor = (stock: number): number => Math.min(STOCK_HI, Math.max(STOCK_LO, Math.pow(Math.max(0.01, stock), -STOCK_K)));
+export const stockFactor = (stock: number): number => Math.min(STOCK_HI, Math.max(STOCK_LO, DMath.pow(Math.max(0.01, stock), -STOCK_K)));
 
 /** A good's target stock in a market (kg): so many days of its people's use. */
 export function targetOf(m: MarketNode, k: number): number {
@@ -217,7 +218,7 @@ export function harvestOf(seed: string, r: RealmNode, day: number, startDoy: num
   const now = season(seed, r, day, startDoy);
   const base = [season(seed, r, day - YEAR_D, startDoy), season(seed, r, day + YEAR_D, startDoy)];
   const baseRain = (base[0].rain + base[1].rain) / 2, baseTemp = (base[0].temp + base[1].temp) / 2;
-  const wet = Math.log(Math.max(1, now.rain + 5) / Math.max(1, baseRain + 5)), dT = now.temp - baseTemp;
+  const wet = DMath.log(Math.max(1, now.rain + 5) / Math.max(1, baseRain + 5)), dT = now.temp - baseTemp;
   let h = 1.08 - RAIN_HURT * Math.max(0, Math.abs(wet) - RAIN_EASE) - COLD_HURT * Math.max(0, -dT - 0.8) - HEAT_HURT * Math.max(0, dT - 2);
   if (Math.abs(wet) < 0.08 && Math.abs(dT) < 0.6) h += 0.12;
   return Math.round(Math.min(HARVEST_HI, Math.max(HARVEST_LO, h)) * 100) / 100;

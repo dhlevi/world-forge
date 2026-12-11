@@ -6,6 +6,7 @@
  * road to its cavern, on to the next along a known tunnel, and out by the cavern's way up.
  * npx tsx apps/game/scripts/deep-test.ts (exits non-zero on a failure).
  */
+import { provision } from '../src/game/deep-way';
 import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
@@ -370,7 +371,7 @@ const standable = (t: { g: number; o: number }) => t.g > 0 && GROUND_TILES[t.g].
       const way = wp.p.ways![0];
       const before = nd.bars().thirst;
       deep.at = { t: wp.i, k: way.k };
-      (deep as unknown as { provision: () => void }).provision();
+      provision(deep);
       ok(nd.bars().thirst > before && (skin.uses ?? 0) > 0, `at ${way.name} on ${wp.p.title}: the party drinks (thirst ${before.toFixed(2)} to ${nd.bars().thirst.toFixed(2)}) and fills its waterskin`);
       // A waypoint chosen as where to go: the way there, along its tunnel to its stop.
       {

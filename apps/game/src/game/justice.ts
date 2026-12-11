@@ -26,8 +26,14 @@ import type { PlaySession } from './session';
 /** How much likelier robbers are on a road where bandits are about this month (E4). */
 const BANDITS_X = 2.5;
 
+/**
+ * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
+ * uses): the parts of the session it reaches, by name.
+ */
+export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'desertion' | 'factions' | 'game' | 'health' | 'law' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+
 export class Justice {
-  constructor(private readonly s: PlaySession) {}
+  constructor(private readonly s: JusticeCtx) {}
 
   // ---- People struck, dead, and at the wanderer's mercy (world/strife.ts, world/law.ts) -------------
 

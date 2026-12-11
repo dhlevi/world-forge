@@ -7,8 +7,14 @@ import type { Inventory } from '../../actors/items/inventory';
 import type { PlaySession } from '../session';
 import type { Fact, Quest } from './model';
 
+/**
+ * What the quests use of the game (docs/architecture.md, The session: a part declares what it
+ * uses): the parts of the session the engine and its modules reach, by name.
+ */
+export type QuestsCtx = Pick<PlaySession, 'below' | 'curses' | 'deep' | 'epidemics' | 'factions' | 'fauna' | 'field' | 'game' | 'hereSite' | 'justice' | 'law' | 'o' | 'people' | 'pests' | 'player' | 'politics' | 'redraw' | 'reputation' | 'senses' | 'sites' | 'sky' | 'state' | 'ties' | 'townCulture' | 'townPlacesFor' | 'travel' | 'whereabouts' | 'world'>;
+
 export interface QuestEngine {
-  readonly s: PlaySession;
+  readonly s: QuestsCtx;
   /** Adds a plain fact to a quest's record (told in words by game/quests/telling.ts). */
   fact(q: Quest, f: Omit<Fact, 't'>): void;
   /** Closes a quest the world has ended. */

@@ -10,6 +10,7 @@ import { DEEP_PACE, type CrossBy, type Deep, type LL } from '../game/deep';
 import { moneyWords } from '../game/quests/words';
 import { clockWords, distWords, moveIn } from '../game/travel-ui';
 import type { DeepPath, DeepPlace } from '../worker/protocol';
+import { kmPerDeg } from '../util';
 
 const props = defineProps<{ deep: Deep }>();
 const emit = defineEmits<{ setDown: []; foldLog: [] }>();
@@ -48,7 +49,9 @@ function project(ll: LL | number[]): [number, number] {
   let dl = ll[0] - lon0;
   if (dl > 180) dl -= 360;
   if (dl < -180) dl += 360;
-  return [size.value.w / 2 + (dl * Math.cos((lat0 * Math.PI) / 180) * 111.2) / kmpp, size.value.h / 2 - ((ll[1] - lat0) * 111.2) / kmpp];
+  // (The game's one local projection: util.ts, kmPerDeg.)
+  const k = kmPerDeg(lat0);
+  return [size.value.w / 2 + (dl * k.lon) / kmpp, size.value.h / 2 - ((ll[1] - lat0) * k.lat) / kmpp];
 }
 
 const COLOURS: Record<string, string> = {
@@ -156,8 +159,8 @@ function down(e: PointerEvent): void {
 }
 function move(e: PointerEvent): void {
   if (!drag) return;
-  const kmpp = SCALES[level.value], k = Math.cos((drag.c[1] * Math.PI) / 180);
-  centre.value = [drag.c[0] - ((e.clientX - drag.x) * kmpp) / 111.2 / k, drag.c[1] + ((e.clientY - drag.y) * kmpp) / 111.2];
+  const kmpp = SCALES[level.value], k = kmPerDeg(drag.c[1]);
+  centre.value = [drag.c[0] - ((e.clientX - drag.x) * kmpp) / k.lon, drag.c[1] + ((e.clientY - drag.y) * kmpp) / k.lat];
 }
 function up(): void {
   drag = null;
