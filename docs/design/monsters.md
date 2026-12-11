@@ -123,20 +123,21 @@ harder.
 
 There are three contract templates (`game/quests/templates.ts`, `CONTRACTS`; see quests.md):
 
-- **The beast of a lair** (`contract_lair`). It needs a monster in the country's bestiary and a
-  lair near.
-  1. Read its signs at the lair (Tracking or Survival). The clue found tells what it is and what
-     harms it (`clue.said`).
-  2. Kill it where it lairs.
-  3. Claim the bounty.
-- **What comes by night** (`contract_night`). It is posted in a town whose country has a monster.
-  The monster comes to the town by night (`byNight`) and is killed there. Then the bounty is
-  claimed.
+- **The beast of a lair** (`contract_lair`) and **what comes by night** (`contract_night`) are
+  hunts, each a Chapter (from play, 11 December 2026; quests.md, Monster hunts):
+  1. Read its signs where it last struck (Tracking or Survival). The clue found tells what it is
+     and what harms it (`clue.said`).
+  2. Follow its tracks from there to its lair (one trail sure, one old and false). The night-goer's
+     den is a cave, ruin, crypt, mine, camp, tower or barrow within 8 km, or a den of its own.
+  3. Kill it at its lair, or by night where it struck.
+  4. Claim the bounty.
+
+  A hunt may grow (35 in 100) to a Story: it had a mate, killed at the lair too.
 - **The sewers** (`contract_sewer`). It needs a town known to have sewers (`town.sewer`, from its
   ways down). It asks for so many of one sewer monster killed below; the notice gives their lore.
 
 A contract's beast is placed at its place (`waitsAt`; `game/quests/contract.ts`) when the wanderer
-comes within 260 m of it on the local map. It is placed once, and again only if it has been left
+comes within 260 m of it on the local map (a night-goer also where it struck, after dark). It is placed once, and again only if it has been left
 behind for six hours. A night-going monster at its lair is found asleep by day, which is a great
 advantage. One that comes to a town by night comes only after dark.
 

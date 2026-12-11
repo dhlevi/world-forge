@@ -44,6 +44,7 @@ export function checkTemplates(list: readonly Template[] = TEMPLATES): string[] 
       if (!ON_INVALIDATED.includes(r.onInvalidated)) at(`role ${k}: unknown onInvalidated "${r.onInvalidated}"`);
       if (r.optional && r.onMissing !== 'skip') at(`role ${k}: optional, so it must be skipped when missing`);
       if (r.source === 'giverTie' && !r.tie) at(`role ${k}: a tie to the asker, but no kind of tie named`);
+      if (r.source === 'denNear' && r.near && !t.roles[r.near]) at(`role ${k}: a den near "${r.near}", which is no role`);
       if (r.source === 'fixedSpecies' && !SPECIES_BY_ID.has(r.species ?? '')) at(`role ${k}: unknown species "${r.species}"`);
     }
     if (!Object.values(t.roles).some((r) => r.source === 'giver' || r.source === 'obligationParty' || r.source === 'obligationKin')) at('no one to give it (a giver, or the person of an obligation)');
@@ -80,6 +81,10 @@ export function checkTemplates(list: readonly Template[] = TEMPLATES): string[] 
         if (k.role && t.roles[k.role]?.optional && !k.when && !k.optional && !(b.needs ?? []).includes(k.role)) at(`beat ${b.id}: a task on the optional role ${k.role} must be optional, or made only when it is filled`);
         if (k.pivot && !BUILT_TYPES.has(k.pivot.type)) at(`beat ${b.id}: pivots to "${k.pivot.type}", which is not checked yet`);
         if (k.options && k.type !== 'talk') at(`beat ${b.id}: only a talk has options`);
+        role(`beat ${b.id} alsoAt`, k.alsoAt);
+        role(`beat ${b.id} from`, k.from);
+        if (k.leads === 'track' && !k.from) at(`beat ${b.id}: tracks, but from nowhere (no \`from\`)`);
+        if (k.alsoAt && k.type !== 'defeat') at(`beat ${b.id}: only a defeat is waited for by night elsewhere`);
         // A place worked in must be a place on the map: a ruin or lair of the country about.
         if (k.at) {
           role(`beat ${b.id} at`, k.at);

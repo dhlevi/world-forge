@@ -26,9 +26,17 @@ export const ARMY_JOBS: Template[] = [
 export const GUILD_JOBS: Template[] = [
   {
     id: 'guild_stone', title: 'Stone for the lodge', text: '{Giver} {s:wants|want} {n} good stones, dressed or fit to dress, for the work in hand, within {days} days.',
-    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 7, n: [5, 9], reward: { base: 4, perN: 3, regard: 8 },
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'quarry', needs: ['quarry'] }],
+    preconditions: [], roles: { giver: GIVER, quarry: { source: 'nearLair', kinds: '^(mine|cave|ruin|camp)$', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } }, start: 'bring', days: 7, n: [5, 9], reward: { base: 4, perN: 3, regard: 8 },
     posts: '^guild:masons$', asks: 'mason|quarryman|quarrier',
-    beats: [{ id: 'bring', kind: 'hook', title: 'Stone', tasks: [{ type: 'collect', label: '{n} stones', match: '^stone$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+    beats: [
+      { id: 'bring', kind: 'hook', title: 'Stone', tasks: [{ type: 'collect', label: '{n} stones', match: '^stone$', count: 'n', deliverTo: 'giver' }], next: 'paid', onComplete: { ifFlag: 'quarry', escalate: true, next: 'quarry' } },
+      // Quest depth: the lodge's own quarry has been taken over.
+      { id: 'quarry', kind: 'confrontation', title: 'The quarry at {quarry}', needs: ['quarry'], fallback: 'paid', next: 'paid',
+        learnt: 'from {giver} that the lodge\'s old quarry at {quarry}, {quarryKm} km to the {quarryDir}, has been taken over, and no stone comes from it',
+        tasks: [{ type: 'defeat', role: 'quarry', at: 'quarry', label: 'Clear {quarry} of what has taken it' }] },
+      PAID,
+    ],
   },
   {
     id: 'guild_reagents', title: 'Simples for the still', text: '{Giver} {s:wants|want} {n} handfuls of mushrooms from the deep woods for the stills and the alembics, within {days} days.',
@@ -38,7 +46,7 @@ export const GUILD_JOBS: Template[] = [
   },
   {
     id: 'guild_shipment', title: 'The guild\'s crate for {town}', text: '{Giver} {s:sends|send} a crate of the guild\'s wares to the hall of the trade in {town}, {km} km to the {dir}, paid for already. Carry it there within {days} days; the guild pays the carrier.',
-    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.25, turns: [{ flag: 'short' }],
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'short' }],
     preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' }, factor: LATER }, start: 'carry', days: 9,
     reward: { base: 8, perKm: 2, regard: 10 }, posts: '^(guildhall|guild:(smiths|weavers|masons))$', asks: 'merchant|smith|weaver|draper|mason',
     beats: [
@@ -93,7 +101,7 @@ export const GUILD_JOBS: Template[] = [
   },
   {
     id: 'guild_masterwork', title: 'The stolen masterwork', text: 'A masterwork was stolen from the hall, and the thieves are said to lie up in {ruin}, {km} km to the {dir}. {Giver} will pay for its return, within {days} days.',
-    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.3, turns: [{ flag: 'inside', needs: ['insider'] }],
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'inside', needs: ['insider'] }],
     preconditions: ['country.lair'], start: 'fetch', days: 21, reward: { base: 40, perKm: 2, regard: 15 },
     roles: { giver: GIVER, ruin: { source: 'nearLair', kinds: '^(tower|ruin|camp|cave|mine)$', onMissing: 'abort', onInvalidated: 'ignore' }, insider: { source: 'townFolk', trades: 'apprentice|journeyman|clerk|servant|labourer|porter|smith|weaver|mason', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } },
     posts: '^(guildhall|guild:(smiths|weavers|masons|alchemists|mages|cartographers))$', asks: 'smith|weaver|mason|jeweller|goldsmith|alchemist',
@@ -113,11 +121,16 @@ export const GUILD_JOBS: Template[] = [
   },
   {
     id: 'guild_survey', title: 'A survey of the country', text: 'The guild would have the country to the {dir} set down truly: {ruin}, {km} km off, and the way on to {town}. {Giver} will pay for both seen and described, within {days} days.',
-    baseLevel: 'job', preconditions: ['country.lair', 'country.town'], start: 'go', days: 16, reward: { base: 20, perKm: 2, regard: 10 },
-    roles: { giver: GIVER, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' }, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } },
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'beast', needs: ['beast'] }],
+    preconditions: ['country.lair', 'country.town'], start: 'go', days: 16, reward: { base: 20, perKm: 2, regard: 10 },
+    roles: { giver: GIVER, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' }, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' }, beast: { source: 'regionMonster', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } },
     posts: '^guild:(cartographers|adventurers)$', asks: 'cartographer|surveyor|map',
     beats: [
-      { id: 'go', kind: 'investigate', title: 'The survey', next: 'report', tasks: [{ type: 'explore', role: 'ruin', label: '{ruin} seen' }, { type: 'explore', role: 'town', label: '{town} seen' }] },
+      { id: 'go', kind: 'investigate', title: 'The survey', next: 'report', onComplete: { ifFlag: 'beast', escalate: true, next: 'beast' }, tasks: [{ type: 'explore', role: 'ruin', label: '{ruin} seen' }, { type: 'explore', role: 'town', label: '{town} seen' }] },
+      // Quest depth: something lairs in the ruin surveyed.
+      { id: 'beast', kind: 'confrontation', title: 'What lairs at {ruin}', needs: ['beast'], fallback: 'report', next: 'report',
+        found: 'the signs of a {beast} denning in {ruin}: {beastSigns}. {BeastLore}',
+        tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'ruin', near: 'ruin', nearM: 2000, label: 'The {beast} of {ruin} killed, before the survey is safe to publish', count: 1 }] },
       { id: 'report', kind: 'aftermath', title: 'The report', tasks: [{ type: 'talk', role: 'giver', label: 'Describe what you saw to {giver}' }], next: null },
     ],
   },

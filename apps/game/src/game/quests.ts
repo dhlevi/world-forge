@@ -30,6 +30,7 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { check, DC } from '../actors/checks';
+import { Traits } from '../actors/components/traits';
 import { Inventory } from '../actors/items/inventory';
 import { makeItem, type Item } from '../actors/items/item';
 import { hideId } from '../actors/items/defs';
@@ -56,6 +57,8 @@ export type { Country, Obligation } from './quests/making';
 export { whoOf } from './quests/model';
 export { fill, moneyWords, placeName } from './quests/words';
 
+/** The chance of sensing a hidden turn on taking work: at Wisdom 10, more by each point, and at most. */
+const HINT_BASE = 0.2, HINT_PER = 0.04, HINT_MOST = 0.66;
 /** Days a quest that grows has, at the least, from then. */
 const GROWN_DAYS = 14;
 /** How far off a ruin or lair may be (km), and a town for a letter. */
@@ -292,7 +295,20 @@ export class Quests implements QuestEngine {
     this.fact(q, { act: t.preconditions.includes('obligation') ? 'carried' : 'took', who: whoOf(q.giver), what: q.title, pay: q.reward.copper });
     if (!this.list.includes(q)) this.list.push(q);
     this.enter(q, t.start);
-    return `You take on the work: "${q.title}". (Shift+Q: your journal.)`;
+    return `You take on the work: "${q.title}". (Shift+Q: your journal.)${this.hint(q, t) ? ' Something about it does not add up: there may be more to it than it seems.' : ''}`;
+  }
+
+  /**
+   * Whether the wanderer senses, on taking it, that a quest hides a turn (from review, 11 December
+   * 2026): a wise one more often (a fifth of the time at the usual Wisdom of 10, two thirds at most).
+   */
+  private hint(q: Quest, t: Template): boolean {
+    if (!t.turns?.some((x) => q.flags.includes(x.flag)) || t.preconditions.includes('obligation')) return false;
+    const wis = this.s.player?.get(Traits)?.get('wisdom') ?? 10;
+    const chance = Math.max(0.05, Math.min(HINT_MOST, HINT_BASE + (wis - 10) * HINT_PER));
+    if ((hashString(`${q.seed}#hint`) % 1000) / 1000 >= chance) return false;
+    this.fact(q, { act: 'hint' });
+    return true;
   }
 
   /** Why a quest cannot be given up (a debt: its clocks must keep running), or null if it can. */
@@ -383,7 +399,9 @@ export class Quests implements QuestEngine {
       // (Several kinds, comma-joined: the creatures holding a fallen city of the deep.)
       if (r?.species) out.species = r.species.split(',');
       const lair = k.waitsAt ? q.roles[k.waitsAt] : null;
-      if (lair?.lon !== undefined && lair.lat !== undefined) out.lair = { lon: lair.lon, lat: lair.lat, ...(lair.z !== undefined ? { z: lair.z } : {}) };
+      if (lair?.lon !== undefined && lair.lat !== undefined) out.lair = { lon: lair.lon, lat: lair.lat, ...(lair.z !== undefined ? { z: lair.z } : {}), name: whoOf(lair) };
+      const also = k.alsoAt ? q.roles[k.alsoAt] : null;
+      if (also?.lon !== undefined && also.lat !== undefined) out.ambush = { lon: also.lon, lat: also.lat, name: whoOf(also) };
       const near = k.near ? q.roles[k.near] : null;
       if (near?.lon !== undefined && near.lat !== undefined) out.near = { lon: near.lon, lat: near.lat, m: k.nearM ?? 300 };
       if (k.byNight) out.byNight = true;
@@ -409,6 +427,7 @@ export class Quests implements QuestEngine {
     if (k.flagOnDone) out.clue = { ...(out.clue ?? { skills: [], dc: 0 }), flag: k.flagOnDone };
     if (r && (k.type === 'explore' || k.type === 'investigate') && r.lon !== undefined && r.lat !== undefined) {
       if (k.leads === 'trail') out.leads = this.trail(q, r);
+      else if (k.leads === 'track') out.leads = this.track(q, k.from ? q.roles[k.from] : null, r);
       else if (k.leads === 'role') out.leads = [{ text: `${cap(whoOf(r))}, ${this.distWords(r)}`, lon: r.lon, lat: r.lat!, radiusM: 150, sure: true }];
       else {
         out.lon = r.lon;
@@ -447,6 +466,23 @@ export class Quests implements QuestEngine {
     const wrongDir = (bearingOf(from, to) + 90 + rnd() * 180) % 360;
     const wrong = offset(from, wrongDir, 900 + rnd() * 1200);
     const false_: Lead = { text: `A neighbour thinks the ${q.words.kept ?? 'beasts'} went ${dirTo(from, wrong)}, ${Math.round(metres(from, wrong) / 100) / 10} km off`, ...wrong, radiusM: 120, sure: false };
+    return rnd() < 0.5 ? [sure, false_] : [false_, sure];
+  }
+
+  /**
+   * A beast's tracks (quest depth: a monster contract), from where it struck to where it lairs: the
+   * true ones, and older tracks that lead off another way and come to nothing.
+   */
+  private track(q: Quest, from: RoleRef | null, r: RoleRef): Lead[] {
+    const rnd = mulberry32(q.seed ^ 0x7ac4);
+    const at = { lon: from?.lon ?? q.giver.lon ?? r.lon!, lat: from?.lat ?? q.giver.lat ?? r.lat! };
+    const to = { lon: r.lon!, lat: r.lat! };
+    const beast = q.words.beast ?? 'beast';
+    const km = (p: { lon: number; lat: number }) => Math.round(metres(at, p) / 100) / 10;
+    const sure: Lead = { text: `The tracks of the ${beast}, going ${dirTo(at, to)} from ${whoOf(from)}, toward ${whoOf(r)}, ${km(to)} km off`, ...to, radiusM: 150, sure: true };
+    const wrongDir = (bearingOf(at, to) + 90 + rnd() * 180) % 360;
+    const wrong = offset(at, wrongDir, 800 + rnd() * 1500);
+    const false_: Lead = { text: `Older tracks of something large, going ${dirTo(at, wrong)} from ${whoOf(from)}, ${km(wrong)} km off`, ...wrong, radiusM: 150, sure: false };
     return rnd() < 0.5 ? [sure, false_] : [false_, sure];
   }
 
@@ -769,6 +805,9 @@ export class Quests implements QuestEngine {
         if (k.done) continue;
         for (const [i, l] of (k.leads ?? []).entries()) if (!l.followed) add(`${q.id}:${k.id}:lead${i}`, l.text, q, l);
         if (k.type === 'explore' && !k.leads) add(`${q.id}:${k.id}`, k.label.replace(/ seen$/, ''), q, k);
+        // Where a beast waits, and where it comes by night (a monster contract).
+        if (k.type === 'defeat' && k.lair && k.lair.z === undefined) add(`${q.id}:${k.id}:lair`, k.byNight ? `${k.lair.name ?? 'Where it comes'}, by night` : k.lair.name ?? 'Its lair', q, k.lair);
+        if (k.type === 'defeat' && k.ambush) add(`${q.id}:${k.id}:ambush`, `${k.ambush.name ?? 'Where it struck'}, by night`, q, k.ambush);
         for (const key of [k.role, k.deliverTo]) {
           const r = key ? q.roles[key] : null;
           if (!r) continue;

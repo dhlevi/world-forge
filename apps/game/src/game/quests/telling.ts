@@ -33,6 +33,7 @@ export function tellFact(f: Fact): string {
     case 'false-lead': return `I followed a lead (${f.what?.charAt(0).toLowerCase()}${f.what?.slice(1)}), but ${f.why}.`;
     case 'clue': return `I found ${f.what}.`;
     case 'learnt': return `I learned ${f.what}.`;
+    case 'hint': return 'Something about it did not add up: there may be more to it than it seems.';
     case 'bound': return `${f.who}, the ${f.what} of ${f.where}, is the one to see; I was told where they live.`;
     case 'rounded': return `I rounded up ${f.what}.`;
     case 'brought': return `I brought ${f.what} home.`;
@@ -95,7 +96,12 @@ export function todoLines(q: Quest, part: Part | undefined, c: TellingContext): 
     if (k.done) return `${k.label}: done.`;
     switch (k.type) {
       case 'collect': return `${k.label}, to ${toWhom(q, k.deliverTo)}${opt}: you carry ${Math.min(c.carried(k), k.count ?? 1)}.`;
-      case 'defeat': return `${k.label}${opt}: ${num(k.got ?? 0)} so far.`;
+      case 'defeat': {
+        // Where to find it (from review, 11 December 2026): where it lairs, and where it comes by night.
+        const where = k.lair ? (k.byNight ? ` It comes by night to ${k.lair.name ?? 'the place'}, ${c.distWords(k.lair)}: wait for it there after dark.` : ` It lairs at ${k.lair.name ?? 'its place'}, ${c.distWords(k.lair)}: hunt it there.`) : '';
+        const also = k.ambush ? ` Or wait for it after dark at ${k.ambush.name ?? 'where it struck'}, ${c.distWords(k.ambush)}.` : '';
+        return `${k.label}${opt}: ${k.got ? `${num(k.got)} of ${num(k.count ?? 1)} so far` : 'not yet'}.${where}${also}`;
+      }
       case 'retrieve': {
         const r = k.role ? q.roles[k.role] : null;
         return `${k.label}${r?.state === 'found' ? ' (they are found; round them up)' : r?.state === 'driven' ? ' (you have them with you)' : ''}.`;

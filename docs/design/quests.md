@@ -988,6 +988,55 @@ and water, a day out of the camp run from.
 
 Tests: `depth-test.ts`.
 
+## Monster hunts, and turns made common, as built (from play, 11 December 2026)
+
+From play: nearly all work felt like a single task, and a contract on what comes by night could not
+be looked into: the beast came only where the wanderer happened to be. Decided: a contract is a
+Chapter of its own, hunted down step by step; hidden turns are common (35 in 100, to be tuned from
+play); and the journal and travel map say where a beast waits.
+
+**Monster contracts as a hunt** (`HUNT` in `game/quests/tpl-places.ts`; `contract_lair`,
+`contract_night`):
+
+1. **Where it struck** (`struckSpot`, a place 0.6 to 2.2 km from the giver: the last farm it took
+   from, the place it was last seen): its signs read there (Tracking or Survival) tell what it is
+   and what harms it.
+2. **Tracking it** (leads `track`, `from` the place it struck): a sure trail toward its lair, with
+   its direction and distance, and an older false one that leads nowhere.
+3. **The kill:** at its lair (asleep by day, if it goes by night), or after dark where it struck
+   (`alsoAt`, within 260 m; `game/quests/contract.ts`). The contract on what comes by night now has
+   a den (`denNear`): a cave, ruin, crypt, catacomb, mine, camp, tower or barrow of the country
+   within 8 km of where it struck, or, where there is none, a den 2 to 4.5 km off.
+4. **The claim** of the bounty.
+
+A hunt may grow (35 in 100) to a **Story**: its tracks show it was not alone, and its mate is killed
+at the lair before the claim.
+
+**Turns made common.** `escalationChance` is 0.35 on the bounty, the letter, the ruin looked into,
+the herbs, the guilds' crate and masterwork, and the contracts. New turns:
+
+| Job | Turn | What follows |
+| --- | --- | --- |
+| Game for the table (`job_game`) | mauled | The last hunter who brought game was mauled by beasts in the woods: two killed, then the giver told. |
+| Rats at the stores (`job_rats`) | the nest | A giant rat at the nest, within 400 m, killed. |
+| An escort (`ESCORT`) | word home | Safe there, the one escorted has word carried back to their home town, and pays for it. |
+| Stone (`guild_stone`) | the quarry | Something has taken the quarry: killed there. |
+| A survey (`guild_survey`) | a beast | A monster of the country waits at the ruin surveyed. |
+
+The plague's flight and the deep caravan have no turn. Over 40 weeks of boards, about one notice in
+six now hides a turn (`depth-test.ts`).
+
+**A hint** (`hint` in `game/quests.ts`): taking work that hides a turn, the wise may sense it ("Something
+about it does not add up: there may be more to it than it seems."), kept in the journal. The chance is
+20 in 100, and 4 in 100 more for each point of Wisdom above 10 (5 to 66 in 100), rolled once for
+the quest from its seed. It is never given where there is no turn, nor for an obligation.
+
+**Where a beast waits:** a task to kill a beast says in the journal where it lairs or comes, with
+the distance, and where to wait for it after dark; both are destinations on the travel map
+(`destinations`, ", by night").
+
+Tests: `quest-test.ts`, `depth-test.ts`.
+
 ## How it could be built (proposed)
 
 - **Data, not code:** premises (with the world conditions that allow them), roles, story

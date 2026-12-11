@@ -7,9 +7,19 @@ import { GIVER, LATER, PAID } from './template-types';
 export const JOBS: Template[] = [
   {
     id: 'job_game', title: 'Game for the table', text: '{giver} will pay for fresh game: {n} cuts of raw meat, or a carcass, within {days} days.',
-    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 4, n: [3, 6], reward: { base: 0, perN: 4, regard: 5 },
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'mauled', needs: ['pest'] }],
+    preconditions: [], roles: { giver: GIVER, pest: { source: 'regionPredator', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } }, start: 'bring', days: 4, n: [3, 6], reward: { base: 0, perN: 4, regard: 5 },
     posts: '^(butcher|inn|tavern)$', asks: 'innkeeper|tapster|cook|alewife|butcher',
-    beats: [{ id: 'bring', kind: 'hook', title: 'Game for the table', tasks: [{ type: 'collect', label: '{n} cuts of raw meat (a carcass counts for three)', match: '^(raw_meat|carcass)$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+    beats: [
+      { id: 'bring', kind: 'hook', title: 'Game for the table', tasks: [{ type: 'collect', label: '{n} cuts of raw meat (a carcass counts for three)', match: '^(raw_meat|carcass)$', count: 'n', deliverTo: 'giver' }], next: 'paid',
+        onComplete: { ifFlag: 'mauled', escalate: true, next: 'mauled' } },
+      // Quest depth: the last hunter who brought game was mauled, and the beasts are still about.
+      { id: 'mauled', kind: 'confrontation', title: 'The {pests} in the woods', needs: ['pest'], fallback: 'paid', next: 'told',
+        learnt: 'from {giver} that the last hunter who brought game was mauled by {pests} in the woods, and that there is more to be paid to be rid of them',
+        tasks: [{ type: 'defeat', role: 'pest', label: 'Two of the {pests} killed', count: 2 }] },
+      { id: 'told', kind: 'aftermath', title: 'Rid of them', next: 'paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the {pests} are dealt with' }] },
+      PAID,
+    ],
   },
   {
     id: 'job_fish', title: 'Fresh fish wanted', text: '{giver} {s:wants|want} {n} fresh fish for the kitchen, within {days} days.',
@@ -25,7 +35,7 @@ export const JOBS: Template[] = [
   },
   {
     id: 'job_herbs', title: 'Herbs wanted', text: '{giver} {s:needs|need} {n} bundles of healing herbs, gathered in the country about, within {days} days.',
-    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.2, turns: [{ flag: 'fever', needs: ['town'] }],
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'fever', needs: ['town'] }],
     preconditions: [], roles: { giver: GIVER, town: { source: 'nearTown', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } }, start: 'bring', days: 10, n: [3, 6], reward: { base: 0, perN: 5, regard: 5 },
     posts: '^(apothecary|temple|shrine|bakery|guild:physicians)$', asks: 'herbalist|apothecary|physician|wise woman|midwife',
     beats: [
@@ -39,7 +49,7 @@ export const JOBS: Template[] = [
   },
   {
     id: 'job_bounty', title: 'A bounty on {preys}', text: '{troubled} been taking from the flocks. {Giver} {s:offers|offer} a bounty for {them}, killed within {days} days.',
-    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.3,
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35,
     turns: [{ flag: 'victim', weight: 2, needs: ['kinTown', 'victim'] }, { flag: 'den', needs: ['den'] }],
     preconditions: ['country.predator'], start: 'hunt', days: 14,
     roles: {
@@ -81,7 +91,7 @@ export const JOBS: Template[] = [
     id: 'job_letter', title: 'A letter for {town}', text: '{giver} {s:wants|want} a sealed letter carried to {town}, {km} km to the {dir}, within {days} days. Whoever receives it there will pay on delivery.',
     baseLevel: 'job', preconditions: ['country.town'], roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' }, reader: LATER }, start: 'carry', days: 10,
     reward: { base: 6, perKm: 1.5, regard: 5, noPayOn: ['hush'] }, posts: '^(inn|countinghouse|guildhall|chandlery|guild:.*)$', asks: 'merchant|trader|clerk|scribe|reeve|steward|bailiff',
-    escalatesTo: 'chapter', escalationChance: 0.25, turns: [{ flag: 'reply' }, { flag: 'plea' }],
+    escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'reply' }, { flag: 'plea' }],
     beats: [
       { id: 'carry', kind: 'hook', title: 'The letter', next: 'paid', onComplete: [{ ifFlag: 'reply', escalate: true, next: 'reply' }, { ifFlag: 'plea', escalate: true, next: 'plea' }],
         tasks: [{ type: 'deliver', role: 'town', label: 'Carry the letter to {town}', item: { def: 'letter', name: 'sealed letter for {town}' }, binds: { role: 'reader', ifFlag: 'reply|plea', trades: 'merchant|trader|clerk|scribe|steward|widow|innkeeper|smith|weaver' } }] },
@@ -110,7 +120,7 @@ export const JOBS: Template[] = [
   },
   {
     id: 'job_scout', title: 'Look into {ruin}', text: 'Strange talk comes from {ruin}, {km} km to the {dir}. {Giver} will pay someone to go and look, and come back to tell of it, within {days} days.',
-    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.3, turns: [{ flag: 'vault' }, { flag: 'beast', needs: ['beast'] }],
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'vault' }, { flag: 'beast', needs: ['beast'] }],
     preconditions: ['country.lair'], roles: { giver: GIVER, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' }, beast: { source: 'regionMonster', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } }, start: 'go', days: 14,
     reward: { base: 15, perKm: 2, regard: 10 }, posts: '^(temple|shrine|barracks|command|order:knights|order:hunters|order:mercenaries|guild:(cartographers|adventurers|mages))$', asks: 'priest|monk|nun|acolyte|sexton',
     beats: [
@@ -191,7 +201,8 @@ export const MISSING_HERD: Template = {
 export const ESCORT: Template = {
   id: 'job_escort', title: 'The road to {dest}',
   text: 'I must get to {dest}, {km} km to the {dir}, {purpose}. The roads are no place to go alone: will you see me there safely?',
-  baseLevel: 'job', preconditions: ['country.town'], start: 'road', fairDays: 3,
+  baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'word', needs: ['home'] }],
+  preconditions: ['country.town'], start: 'road', fairDays: 3,
   reward: { base: 6, perKm: 0.8, regard: 12 },
   asks: 'priest|acolyte|monk|nun|friar|pilgrim|merchant|trader|chandler|draper|weaver|tailor|seamstress|scholar|scribe|clerk|widow',
   wordsByTrade: [
@@ -202,10 +213,15 @@ export const ESCORT: Template = {
   roles: {
     giver: { source: 'giver', onMissing: 'abort', onInvalidated: 'fail' },
     dest: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' },
+    home: { source: 'giverTown', optional: true, onMissing: 'skip', onInvalidated: 'ignore' },
   },
   beats: [
-    { id: 'road', kind: 'hook', title: 'On the road to {dest}', next: 'paid',
+    { id: 'road', kind: 'hook', title: 'On the road to {dest}', next: 'paid', onComplete: { ifFlag: 'word', escalate: true, next: 'word' },
       tasks: [{ type: 'escort', role: 'giver', deliverTo: 'dest', label: 'See {giver} safely to {dest}' }] },
+    // Quest depth: safe there, they would have word carried back home, and pay for it.
+    { id: 'word', kind: 'complication', title: 'Word for {home}', needs: ['home'], fallback: 'paid', next: 'paid',
+      learnt: 'from {giver}, safe in {dest}, that there is word to be carried back to {home}, for those waiting to hear, and coin for the carrying',
+      tasks: [{ type: 'deliver', role: 'home', label: 'Carry the word of {giver} back to {home}', item: { def: 'letter', name: 'letter from {giver} for {home}' } }] },
     PAID,
   ],
 };
@@ -313,10 +329,16 @@ export const TRADE_JOBS: Template[] = [
   },
   {
     id: 'job_rats', title: 'Rats at {place}', text: 'Rats have got into the stores at {place}: {preyN} or more. {Giver} will pay for each one killed there, within {days} days.',
-    baseLevel: 'job', preconditions: ['giver.rats'], pests: 'rats', roles: { giver: GIVER, prey: { source: 'fixedSpecies', species: 'rat', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 5,
+    baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'nest', needs: ['king'] }],
+    preconditions: ['giver.rats'], pests: 'rats', roles: { giver: GIVER, prey: { source: 'fixedSpecies', species: 'rat', onMissing: 'abort', onInvalidated: 'ignore' }, king: { source: 'fixedSpecies', species: 'giant_rat', optional: true, onMissing: 'skip', onInvalidated: 'ignore' } }, start: 'hunt', days: 5,
     reward: { base: 2, perPrey: true, regard: 5 }, posts: '^(granary|mill|warehouse|inn|tavern|bakery|brewery)$', asks: 'miller|baker|innkeeper|grocer|chandler|brewer',
     beats: [
-      { id: 'hunt', kind: 'confrontation', title: 'The rats', tasks: [{ type: 'defeat', role: 'prey', near: 'place', label: '{preyN} killed at {place}', count: 'prey' }], next: 'claim' },
+      { id: 'hunt', kind: 'confrontation', title: 'The rats', tasks: [{ type: 'defeat', role: 'prey', near: 'place', label: '{preyN} killed at {place}', count: 'prey' }], next: 'claim',
+        onComplete: { ifFlag: 'nest', escalate: true, next: 'nest' } },
+      // Quest depth: the nest they come from, and what breeds there.
+      { id: 'nest', kind: 'confrontation', title: 'The nest', needs: ['king'], fallback: 'claim', next: 'claim',
+        found: 'a nest under the floor of {place}, and among the droppings the tracks of something far bigger than a rat',
+        tasks: [{ type: 'defeat', role: 'king', waitsAt: 'place', near: 'place', nearM: 400, label: 'The giant rat of the nest at {place} killed', count: 1 }] },
       { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the rats are dealt with' }], next: null },
     ],
   },

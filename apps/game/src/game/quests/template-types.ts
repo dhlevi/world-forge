@@ -11,8 +11,8 @@ export type RoleSource =
   | 'giver' | 'regionPredator' | 'regionHide' | 'nearTown' | 'nearLair' | 'giverBeasts' | 'deepLair'
   | 'obligationParty' | 'obligationRecord' | 'obligationKin' | 'giverTie' | 'fixedSpecies' | 'regionMonster' | 'belowMonster'
   | 'warAlly' | 'warFoe' | 'warBand' | 'captive' | 'giverTown' | 'deepCavern' | 'deepPrey' | 'belowCity'
-  | 'later' | 'townFolk' | 'named';
-export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster', 'warAlly', 'warFoe', 'warBand', 'captive', 'giverTown', 'deepCavern', 'deepPrey', 'belowCity', 'later', 'townFolk', 'named'];
+  | 'later' | 'townFolk' | 'named' | 'struckSpot' | 'denNear';
+export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster', 'warAlly', 'warFoe', 'warBand', 'captive', 'giverTown', 'deepCavern', 'deepPrey', 'belowCity', 'later', 'townFolk', 'named', 'struckSpot', 'denNear'];
 
 /** What to do if a role cannot be filled when the quest is made. */
 export type OnMissing = 'abort' | 'skip';
@@ -46,6 +46,11 @@ export interface RoleSpec {
   below?: 'sewer' | 'crypt' | 'cave';
   /** townFolk: the trades wanted (a pattern); later: the trades preferred. */
   trades?: string;
+  /**
+   * denNear: the role whose place it is found near (a lair of the country within 8 km of it, else
+   * a den made there); struckSpot: what kind of place it struck ('night': a fold, a byre, a lane).
+   */
+  near?: string;
   optional?: boolean;
   onMissing: OnMissing;
   onInvalidated: OnInvalidated;
@@ -72,13 +77,21 @@ export interface TaskSpec {
    * and change how the one talked to regards the wanderer.
    */
   options?: { id: string; label: string; needs?: 'debt' | string; check?: { skill: string; dc: number }; gain?: number | 'amount'; regard?: number; cost?: number | 'amount' }[];
-  /** Explore or investigate: leads at the role's place ('role'), or a trail with a false lead besides ('trail'). */
-  leads?: 'role' | 'trail';
+  /**
+   * Explore or investigate: leads at the role's place ('role'), a herd's trail with a false lead
+   * besides ('trail'), or a beast's tracks from where it struck (`from`) to its place, with older
+   * tracks that lead nowhere besides ('track').
+   */
+  leads?: 'role' | 'trail' | 'track';
+  /** Track: the role whose place the tracks start from (where it struck). */
+  from?: string;
   /** The clue check; `said` is what a found clue tells, in the quest's words (else the herd's words). */
   clue?: { skills: string[]; dc: number; flag?: string; need?: number; said?: string };
   /** Defeat: the beast waits at this role's place (a contract's lair; game/quests/contract.ts), there only by night if `byNight`. */
   waitsAt?: string;
   byNight?: boolean;
+  /** Defeat: it may also be met by night at this role's place (where it struck), waited for after dark. */
+  alsoAt?: string;
   /**
    * Defeat: where the kills must be made to count. With no `near`, anywhere (a bounty on wolves
    * taking from the flocks: any wolf will do). With it, only within `nearM` metres (300 if not

@@ -27,6 +27,13 @@ const SIZE_BOUNTY: Record<string, number> = { small: 6, medium: 15, large: 30 };
 const KEPT: [RegExp, string[]][] = [[/shepherd/, ['sheep']], [/goatherd/, ['goat']], [/swineherd/, ['pig']], [/drover|herder/, ['cattle']], [/farmer|cottar|plough/, ['sheep', 'cattle', 'goat', 'pig']]];
 /** Who holds a fallen city of the deep, by kind (core lairs/deep.ts): those a bounty is paid on. */
 const RUIN_HOLDERS: Record<'beasts' | 'monsters', string> = { beasts: 'giant_spider,giant_centipede,cave_lizard,giant_rat', monsters: 'troll,ghoul,risen_dead,skeleton,wraith' };
+/** Where a beast last struck, by the kind of contract (a monster's: struckSpot). */
+const STRUCK: Record<'night' | 'lair', string[]> = {
+  night: ['the sheepfold where it took the ewes', 'the byre where it took a cow', 'the lane where a carter was killed', 'the mill-race where it was seen', 'the cottage it broke into', 'the orchard where a boy was taken'],
+  lair: ['the road where travellers were killed', 'the charcoal burners\' camp it fell upon', 'the woodcutters\' clearing where it struck', 'the shepherd\'s hut it tore open', 'the ford where it took a drover'],
+};
+/** How far (km) from where it struck a beast's lair is looked for among the country's ruins and caves. */
+const DEN_KM = 8;
 /** How far off a town may be for its work (km). */
 export const TOWN_KM = 40;
 const isPredator = (s: Species) => s.diet === 'predator' && s.home === 'wild' && !s.monster;
@@ -319,6 +326,35 @@ export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country 
       case 'fixedSpecies': {
         const sp = SPECIES_BY_ID.get(spec.species ?? '');
         if (sp) r = { kind: 'species', id: sp.id, name: sp.name, species: sp.id };
+        break;
+      }
+      case 'struckSpot': {
+        // Where a beast last struck (a monster contract): a fold, a byre, a lane, some way out from the giver.
+        const from = { lon: giver.lon ?? at.lon, lat: giver.lat ?? at.lat };
+        const spot = offset(from, rnd() * 360, 600 + rnd() * 1600);
+        const names = STRUCK[spec.kinds === 'lair' ? 'lair' : 'night'];
+        const nm = names[Math.floor(rnd() * names.length)];
+        r = { kind: 'lair', id: `struck:${seed}:${key}`, name: nm, ...spot };
+        words[`${key}Km`] = String(Math.max(1, Math.round(metres(at, spot) / 1000)));
+        words[`${key}Dir`] = dirTo(at, spot);
+        break;
+      }
+      case 'denNear': {
+        // Where a beast lairs: a ruin or cave of the country within 8 km of where it struck, or a den
+        // made there if there is none (so the hunt never ends on nothing).
+        const base = spec.near ? roles[spec.near] : null;
+        const from = { lon: base?.lon ?? giver.lon ?? at.lon, lat: base?.lat ?? giver.lat ?? at.lat };
+        const kinds = spec.kinds ? new RegExp(spec.kinds) : null;
+        const near = (c?.lairs ?? []).filter((x) => !!x.id && !x.cursed && (!kinds || kinds.test(x.kind ?? '')) && metres(from, x) <= DEN_KM * 1000);
+        const l = pick(near);
+        if (l) r = { kind: 'lair', id: l.name, name: l.name, lon: l.lon, lat: l.lat, placeId: l.id };
+        else {
+          const spot = offset(from, rnd() * 360, 2000 + rnd() * 2500);
+          r = { kind: 'lair', id: `den:${seed}:${key}`, name: `the ${words.beast ?? 'beast'}'s den`, ...spot };
+        }
+        const where = { lon: r.lon!, lat: r.lat! };
+        words[`${key}Km`] = String(Math.max(1, Math.round(metres(at, where) / 1000)));
+        words[`${key}Dir`] = dirTo(at, where);
         break;
       }
       case 'later':

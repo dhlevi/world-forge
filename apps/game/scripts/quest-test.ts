@@ -291,6 +291,8 @@ async function main(): Promise<void> {
 
   // ---- Game handed over; a crime spoils the Clean mark ----
   const game = make('job_game', place('shambles'));
+  // (Plain game, without the turn it may hide: depth-test.ts tries that.)
+  game.flags = [];
   Q.take(game);
   const hand = () => Q.optionsFor({ placeId: 'shambles', siteId: 'c1' })[0];
   ok(/You have 0 of the/.test(hand()?.why ?? ''), `game not yet brought cannot be handed over: ${hand()?.why}`);
@@ -508,8 +510,8 @@ async function main(): Promise<void> {
   Q.onKill(anyBounty.roles.prey!.species!, s.game.px + 20000, s.game.py);
   ok(bt.got === 1 && !bt.near, 'a bounty counts its beasts killed anywhere');
   Q.list.splice(Q.list.indexOf(anyBounty), 1);
-  const nightT = TEMPLATE_BY_ID.get('contract_night')!.beats[0].tasks[0], lairT = TEMPLATE_BY_ID.get('contract_lair')!.beats.flatMap((b) => b.tasks).find((k) => k.type === 'defeat')!;
-  ok(nightT.near === 'giver' && (nightT.nearM ?? 0) >= 1000 && lairT.near === 'ruin', 'a contract counts only the beast killed near where it was seen');
+  const huntOf = (id: string) => TEMPLATE_BY_ID.get(id)!.beats.flatMap((b) => b.tasks).find((k) => k.type === 'defeat')!;
+  ok(huntOf('contract_night').waitsAt === 'den' && huntOf('contract_night').alsoAt === 'struck' && huntOf('contract_lair').waitsAt === 'ruin' && huntOf('contract_lair').alsoAt === 'struck', 'a contract\'s beast waits where it lairs, and comes by night to where it struck');
   s.hereSite = keepSite;
   Q.list.splice(Q.list.indexOf(rats), 1);
   s.game.time = t0;
@@ -530,14 +532,22 @@ async function main(): Promise<void> {
   }
   ok(!!con && /ghoul/.test(con.text) && /^Wanted/.test(con.text), `a contract on a monster of the country: ${con?.text}`);
   ok(Array.from({ length: 30 }, (_, i) => Q.make(TEMPLATE_BY_ID.get('contract_lair')!, place('inn'), c, 8000 + i, { lon, lat })).every((x) => !x), 'where the bestiary has no monster, there is no such contract');
+  // (Without the mate it may have: depth-test.ts tries that.)
+  con!.flags = [];
   Q.take(con!);
+  ok(con!.level === 'chapter' && /the last at /.test(con!.text), `a Chapter from the start, beginning where it last struck: ${con!.text}`);
   const signs = Q.current(con!)!.tasks[0];
   for (const l of signs.leads ?? []) here(l);
   skills.d.levels.tracking = 95;
   for (let i = 0; i < 12 && !signs.done; i++) tick(1800);
   ok(!!signs.done && Q.tell(con!).some((t) => /gnawed clean: the work of a ghoul\. Ghouls dig/.test(t)), `its signs read tell what it is, and what harms it: ${Q.tell(con!).find((t) => /ghoul/.test(t) && /Silver/.test(t))}`);
+  const tracks = Q.current(con!)!.tasks[0];
+  ok(tracks.type === 'explore' && (tracks.leads ?? []).length === 2 && tracks.leads!.filter((l) => l.sure).length === 1, `then its tracks, one way true and one old: ${tracks.leads?.map((l) => l.text).join('; ')}`);
+  for (const l of tracks.leads ?? []) here(l);
+  tick();
   const hunt = Q.current(con!)!.tasks[0];
-  ok(hunt.type === 'defeat' && !!hunt.lair, 'then the hunt, where it lairs');
+  ok(hunt.type === 'defeat' && !!hunt.lair && !!hunt.ambush, 'then the hunt, where it lairs (or where it struck, by night)');
+  ok(Q.todo(con!).some((t) => /lairs at .*: hunt it there\. Or wait for it after dark at /.test(t)), `the journal says where to find it: ${Q.todo(con!)[0]}`);
   here(hunt.lair!);
   // (Where kills count is the lair too, brought here with it.)
   if (hunt.near) here(hunt.near);

@@ -245,7 +245,7 @@ function followLeads(e: QuestEngine, q: Quest, k: QTask, here: { lon: number; la
     if (!l.followed) {
       l.followed = true;
       if (!l.sure) {
-        l.found = `nothing of the ${q.words.kept ?? 'beasts'} came this way; the tracks here are only of deer`;
+        l.found = q.words.kept ? `nothing of the ${q.words.kept} came this way; the tracks here are only of deer` : `the tracks here are old, and of something else: they lead nowhere`;
         e.fact(q, { act: 'false-lead', what: l.text, why: l.found });
         e.s.game.say(`${cap(l.found)}. That lead was wrong.`);
         continue;

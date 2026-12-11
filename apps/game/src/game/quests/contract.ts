@@ -20,12 +20,18 @@ const NEAR_M = 260, HOME_R = 14;
 /** The id of the beasts a contract's task placed (to know whether they are still about). */
 export const lurkId = (q: Quest, k: QTask) => `quest:${q.id}:${k.id}`;
 
-/** Defeat at a place: the beast waits there, placed as the wanderer comes near. */
+/**
+ * Defeat at a place: the beast waits there, placed as the wanderer comes near; or (a monster
+ * contract's second way, `ambush`) it comes by night to where it struck, and is waited for there.
+ */
 export function lurk(e: QuestEngine, q: Quest, k: QTask, here: { lon: number; lat: number }): void {
   const s = e.s, g = s.game;
-  // At the lair's level: the land, or (a bounty of the deep) a cavern of the deep.
-  if (k.done || !k.lair || !k.species?.length || s.state.mode !== 'local' || g.z !== (k.lair.z ?? null)) return;
-  if (metres(here, k.lair) > NEAR_M) return;
+  if (k.done || !k.species?.length || s.state.mode !== 'local') return;
+  const night = s.senses.presence().light < 0.35;
+  // Where it struck, after dark: on the land's level only.
+  const at = k.lair && g.z === (k.lair.z ?? null) && metres(here, k.lair) <= NEAR_M ? k.lair
+    : k.ambush && night && g.z === null && metres(here, k.ambush) <= NEAR_M ? k.ambush : null;
+  if (!at) return;
   const id = lurkId(q, k);
   for (const a of s.fauna.all()) if (a.g.id === id && !a.health?.dead) return;
   // Placed once; again only after the wanderer has been away a while (the beast has come back).
@@ -34,7 +40,7 @@ export function lurk(e: QuestEngine, q: Quest, k: QTask, here: { lon: number; la
   if (!sp) return;
   // One that comes by night comes only then (to a town, it does not lie up there by day).
   if (k.byNight && s.senses.presence().light >= 0.35) return;
-  if (!placeBeasts(s, id, sp.id, k.lair, Math.max(1, Math.min(k.count ?? 1, sp.group[1])), k.lair.z ?? null)) return;
+  if (!placeBeasts(s, id, sp.id, at, Math.max(1, Math.min(k.count ?? 1, sp.group[1])), at === k.lair ? (k.lair.z ?? null) : null)) return;
   k.placedAt = g.time;
 }
 

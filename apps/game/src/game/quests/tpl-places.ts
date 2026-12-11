@@ -9,27 +9,51 @@ import { ESCORT } from './tpl-jobs';
  * hunters. The beast is one the country's bestiary has (or one of the sewers below); it waits where
  * the contract says; its signs, read on the ground, tell what it is and what harms it most.
  */
+/**
+ * The beats of a monster hunted down, to where it lairs (`lair`, a role): where it struck, its
+ * tracks, the kill (at its lair, or where it struck by night), and, if it has one, its mate.
+ */
+function HUNT(lair: string): BeatSpec[] {
+  return [
+    { id: 'struck', kind: 'investigate', title: 'Where it struck', next: 'track',
+      tasks: [{ type: 'investigate', role: 'struck', label: 'Look over {struck} for the signs of what did it', leads: 'role', clue: { skills: ['tracking', 'survival'], dc: 30, need: 1, said: '{beastSigns}: the work of a {beast}. {BeastLore}' } }] },
+    { id: 'track', kind: 'investigate', title: 'On its tracks', next: 'hunt',
+      tasks: [{ type: 'explore', role: lair, leads: 'track', from: 'struck', label: `Follow the tracks of the {beast} from {struck} to where it lairs` }] },
+    { id: 'hunt', kind: 'confrontation', title: 'The hunt', next: 'claim', onComplete: { ifFlag: 'mate', escalate: true, next: 'mate' },
+      tasks: [{ type: 'defeat', role: 'beast', waitsAt: lair, alsoAt: 'struck', label: `The {beast} killed, at {${lair}} or where it comes by night`, count: 1 }] },
+    { id: 'mate', kind: 'confrontation', title: 'Its mate', next: 'claim',
+      learnt: `that the {beast} was not alone: the tracks of a second, its mate, go back into {${lair}}`,
+      tasks: [{ type: 'defeat', role: 'beast', waitsAt: lair, alsoAt: 'struck', label: `Its mate killed, at {${lair}}`, count: 1 }] },
+    { id: 'claim', kind: 'aftermath', title: 'The bounty', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the bounty from {giver}' }], next: null },
+  ];
+}
+
 export const CONTRACTS: Template[] = [
+  // A monster hunted down (from review, 11 December 2026): where it last struck looked over and its
+  // signs read, its tracks followed to where it lairs, and the kill there (or, by night, where it
+  // struck). A Chapter from the start; now and then it has a mate (a Story).
   {
-    id: 'contract_lair', title: 'Contract: the {beast} of {ruin}', text: 'Wanted: a hunter of monsters. A {beast} has been seen about {ruin}, {km} km to the {dir}, and people have died of it. {Giver} will pay whoever kills it, within {days} days.',
-    baseLevel: 'job', preconditions: ['country.monster', 'country.lair'], start: 'signs', days: 21, reward: { base: 80, perKm: 3, regard: 25 },
-    roles: { giver: GIVER, beast: { source: 'regionMonster', onMissing: 'abort', onInvalidated: 'ignore' }, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' } },
+    id: 'contract_lair', title: 'Contract: the {beast} of {ruin}', text: 'Wanted: a hunter of monsters. A {beast} has been seen about {ruin}, {km} km to the {dir}, and people have died of it, the last at {struck}. {Giver} will pay whoever kills it, within {days} days.',
+    baseLevel: 'chapter', escalatesTo: 'story', escalationChance: 0.35, turns: [{ flag: 'mate' }],
+    preconditions: ['country.monster', 'country.lair'], start: 'struck', days: 28, reward: { base: 90, perKm: 3, regard: 25 },
+    roles: {
+      giver: GIVER, beast: { source: 'regionMonster', onMissing: 'abort', onInvalidated: 'ignore' }, ruin: { source: 'nearLair', onMissing: 'abort', onInvalidated: 'ignore' },
+      struck: { source: 'struckSpot', kinds: 'lair', onMissing: 'abort', onInvalidated: 'ignore' },
+    },
     posts: '^(inn|tavern|barracks|command|townhall|guildhall|watchhouse|order:knights|order:hunters|order:mercenaries)$', asks: 'reeve|bailiff|headman|elder|steward|alderman|sergeant|watchman',
-    beats: [
-      { id: 'signs', kind: 'investigate', title: 'The signs', tasks: [{ type: 'investigate', role: 'ruin', label: 'Read the signs of the {beast} about {ruin}', leads: 'role', clue: { skills: ['tracking', 'survival'], dc: 35, need: 1, said: '{beastSigns}: the work of a {beast}. {BeastLore}' } }], next: 'hunt' },
-      { id: 'hunt', kind: 'confrontation', title: 'The hunt', tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'ruin', near: 'ruin', nearM: 2000, label: 'The {beast} of {ruin} killed', count: 1 }], next: 'claim' },
-      { id: 'claim', kind: 'aftermath', title: 'The bounty', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the bounty from {giver}' }], next: null },
-    ],
+    beats: HUNT('ruin'),
   },
   {
-    id: 'contract_night', title: 'Contract: what comes by night', text: 'Something comes to {town} by night, takes the beasts in their pens and has killed a man on the road. Those who saw it say it was a {beast}. {Giver} will pay whoever kills it, within {days} days.',
-    baseLevel: 'job', preconditions: ['country.monster'], start: 'watch', days: 14, reward: { base: 70, regard: 30 },
-    roles: { giver: GIVER, beast: { source: 'regionMonster', onMissing: 'abort', onInvalidated: 'ignore' } },
+    id: 'contract_night', title: 'Contract: what comes by night', text: 'Something comes to {town} by night, takes the beasts in their pens and has killed a man on the road; the last it struck was {struck}, {struckKm} km to the {struckDir}. Those who saw it say it was a {beast}. {Giver} will pay whoever kills it, within {days} days.',
+    baseLevel: 'chapter', escalatesTo: 'story', escalationChance: 0.35, turns: [{ flag: 'mate' }],
+    preconditions: ['country.monster'], start: 'struck', days: 21, reward: { base: 80, regard: 30 },
+    roles: {
+      giver: GIVER, beast: { source: 'regionMonster', onMissing: 'abort', onInvalidated: 'ignore' },
+      struck: { source: 'struckSpot', kinds: 'night', onMissing: 'abort', onInvalidated: 'ignore' },
+      den: { source: 'denNear', near: 'struck', kinds: '^(cave|ruin|crypt|catacomb|mine|camp|tower|barrow)$', onMissing: 'abort', onInvalidated: 'ignore' },
+    },
     posts: '^(inn|tavern|temple|shrine|townhall|watchhouse|barracks)$', asks: 'farmer|shepherd|herder|swineherd|cottar|reeve|headman|elder|priest',
-    beats: [
-      { id: 'watch', kind: 'confrontation', title: 'The night watch', tasks: [{ type: 'defeat', role: 'beast', waitsAt: 'giver', byNight: true, near: 'giver', nearM: 3000, label: 'The {beast} killed when it comes by night', count: 1 }], next: 'claim' },
-      { id: 'claim', kind: 'aftermath', title: 'The bounty', tasks: [{ type: 'talk', role: 'giver', label: 'Claim the bounty from {giver}' }], next: null },
-    ],
+    beats: HUNT('den'),
   },
   {
     id: 'contract_sewer', title: 'Contract: the sewers of {town}', text: 'The sewers of {town} are not safe: {beasts} have been seen below, and the men who clear the drains will not go down. {BeastLore} {Giver} will pay for {n} of them killed, within {days} days.',
@@ -162,7 +186,7 @@ export const PLAGUE_JOBS: Template[] = [
     beats: [{ id: 'carry', kind: 'hook', title: 'The letter', tasks: [{ type: 'deliver', role: 'town', label: 'Carry the council\'s letter to {town}', item: { def: 'letter', name: 'council\'s letter to {town}' } }], next: 'paid' }, PAID],
   },
   {
-    ...ESCORT, id: 'plague_flee', title: 'Away from the plague', preconditions: ['country.town', 'town.plague', 'town.open'],
+    ...ESCORT, id: 'plague_flee', turns: [], escalationChance: 0, title: 'Away from the plague', preconditions: ['country.town', 'town.plague', 'town.open'],
     text: 'The plague is in the town, and I will not stay to die of it. I must get to {dest}, {km} km to the {dir}, before they shut the gates. Will you see me there safely?',
     asks: 'merchant|trader|banker|goldsmith|noble|lord|lady|steward|widow|scholar', wordsByTrade: [], reward: { base: 20, perKm: 1.5, regard: 12 },
   },

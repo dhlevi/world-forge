@@ -25,6 +25,8 @@ import type { Quest, RoleRef } from '../src/game/quests';
 import { checkTemplates, TEMPLATE_BY_ID } from '../src/game/quests/templates';
 import { scenariosFor } from '../src/actors/creation/scenarios';
 import { Identity } from '../src/actors/components/identity';
+import { Traits } from '../src/actors/components/traits';
+import { makeItem } from '../src/actors/items/item';
 import { FAMILY_STAKE } from '../src/game/life';
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, SitePlace, StartSite } from '../src/worker/protocol';
@@ -58,7 +60,7 @@ function world(people: PlacedPerson[]): SessionWorld {
     requestPeople: async () => ({ people, radius: 96 }),
     site: async () => ({ site: null, gates: [] }),
     starts: () => [],
-    game: async () => [{ id: 'wolf', density: 1 }],
+    game: async () => [{ id: 'wolf', density: 1 }, { id: 'ghoul', density: 0.004 }],
     // A cave 3 km north, a cursed barrow at the land's heart 4 km south, and a town 10 km east.
     requestArea: async (box) => {
       const lon = (box.west + box.east) / 2, lat = (box.south + box.north) / 2;
@@ -208,6 +210,98 @@ async function main(): Promise<void> {
   }
   const notices = Q.notices({ id: 'c1', name: 'Onson', places: [{ id: 'gh', kind: 'guild', role: 'guild:masons', name: 'Masons\' Lodge', lon, lat }, { id: 'gh2', kind: 'civic', role: 'guildhall', name: 'the Exchange', lon, lat }] } as never);
   ok(notices.some((q) => /^guild_/.test(q.template)), `a guild's hall posts the guild's own work (${notices.map((q) => q.template).join(', ')})`);
+
+  // ---- A monster hunted down (from review, 11 December 2026) ----
+  {
+    let night: Quest | null = null;
+    for (let i = 0; i < 400 && !night; i++) {
+      const q = Q.make(TEMPLATE_BY_ID.get('contract_night')!, placeOf('inn'), Q.countryOf('c1'), 12000 + i, { lon, lat });
+      if (q?.flags.includes('mate') && q.roles.beast?.species === 'ghoul') night = q;
+    }
+    ok(!!night && night.level === 'chapter' && !!night.roles.struck && night.roles.den?.name === 'the Wolf Cave', `a night contract is a Chapter: where it struck (${night?.roles.struck?.name}), and its den among the country's caves (${night?.roles.den?.name})`);
+    const open = { beasts: [{ id: 'ghoul', density: 0.004 }], towns: [], lairs: [] };
+    const made = Q.make(TEMPLATE_BY_ID.get('contract_night')!, placeOf('inn'), open, 12001, { lon, lat });
+    ok(made?.roles.den?.name === "the ghoul's den" && made.roles.den.lon !== undefined, `with no cave or ruin about, a den is made for it, so the hunt never ends on nothing (${made?.roles.den?.name})`);
+    if (night) {
+      Q.take(night);
+      const signs = Q.current(night)!.tasks[0];
+      for (const l of signs.leads ?? []) Object.assign(l, { lon, lat });
+      for (let i = 0; i < 12 && !signs.done; i++) tick(1800);
+      ok(night.beat === 'track' && Q.tell(night).some((t) => /the work of a ghoul/.test(t)), 'where it struck, its signs tell what it is');
+      const tr = Q.current(night)!.tasks[0];
+      ok((tr.leads ?? []).some((l) => l.sure && /tracks of the ghoul/.test(l.text)) && Q.destinations().some((d) => d.note === night!.title), `its tracks lead off, marked on the travel map: ${tr.leads?.map((l) => l.text).join('; ')}`);
+      for (const l of tr.leads ?? []) Object.assign(l, { lon, lat });
+      tick();
+      const hunt = Q.current(night)!.tasks[0];
+      ok(night.beat === 'hunt' && !!hunt.lair && !!hunt.ambush && Q.destinations().some((d) => /by night/.test(d.name)), `found its lair; the hunt is on, there or where it struck by night: ${Q.todo(night)[0]}`);
+      // By night, where it struck: it comes there.
+      Object.assign(hunt.ambush!, { lon, lat });
+      Object.assign(hunt.lair!, { lon: lon + 1, lat: lat + 1 });
+      const pres = s.senses.presence.bind(s.senses);
+      s.senses.presence = () => ({ ...pres(), light: 0.1 });
+      tick();
+      s.senses.presence = pres;
+      ok([...s.fauna.all()].some((a) => a.g.id === `quest:${night!.id}:${hunt.id}` && a.s.id === 'ghoul'), 'after dark, it comes to where it struck, and can be waited for there');
+      Q.onKill('ghoul');
+      ok(night.level === 'story' && night.beat === 'mate' && said.some((t) => /its mate/.test(t)), `killed, it was not alone: ${said.find((t) => /its mate/.test(t))}`);
+      Q.onKill('ghoul');
+      talk(night.giver.id);
+      Q.choose(Q.optionsFor({ placeId: 'inn', siteId: 'c1' }).find((o) => o.id.includes(night!.id))?.id ?? '');
+      ok(night.state === 'done', 'its mate killed too, the bounty is claimed');
+      // (The ghouls set down for the test go: they are not the ones counted dead.)
+      for (const a of [...s.fauna.all()]) if (a.s.id === 'ghoul') s.fauna.remove(a);
+    }
+  }
+
+  // ---- More work hides a turn, and a wise wanderer may sense it ----
+  {
+    const game = withTurn('job_game', giverOf('Ewan'), 'mauled');
+    ok(!!game && !!game.roles.pest, `game for the table may hide beasts in the woods (${game?.roles.pest?.name})`);
+    if (game) {
+      Q.take(game);
+      inv.stow(makeItem('raw_meat', { qty: game.n }));
+      talk('Ewan');
+      ok(game.beat === 'mauled' && game.level === 'chapter', `the game handed over, there is more: ${said.find((t) => /mauled/.test(t))}`);
+      Q.onKill(game.roles.pest!.species!);
+      Q.onKill(game.roles.pest!.species!);
+      talk('Ewan');
+      ok(game.state === 'done', 'the beasts killed and told of, it is done');
+    }
+    const stone = withTurn('guild_stone', placeOf('lodge'), 'quarry');
+    ok(!!stone && stone.roles.quarry?.name === 'the Wolf Cave', `the lodge's stone may hide its quarry taken over (${stone?.roles.quarry?.name})`);
+    const esc = withTurn('job_escort', giverOf('Ewan'), 'word');
+    ok(!!esc && !!esc.roles.home, 'an escort may end in word carried back home');
+    // A wise wanderer senses a hidden turn more often; work with none never hints.
+    const tr = s.player!.get(Traits)!;
+    const wis0 = tr.get('wisdom');
+    tr.d.traits.wisdom = 20;
+    let hinted = 0, plain = 0, plainHinted = 0;
+    for (let i = 0; i < 120; i++) {
+      const q = Q.make(TEMPLATE_BY_ID.get('job_letter')!, placeOf('counting-house'), Q.countryOf('c1'), 20000 + i, { lon, lat });
+      if (!q) continue;
+      const deep = q.flags.length > 0;
+      const msg = Q.take(q);
+      if (/does not add up/.test(msg)) (deep ? hinted++ : plainHinted++);
+      if (!deep) plain++;
+      Q.giveUp(q);
+    }
+    tr.d.traits.wisdom = wis0;
+    ok(hinted > 0 && plainHinted === 0 && plain > 0, `the wise sometimes sense a hidden turn (${hinted} sensed), and never where there is none (${plain} plain)`);
+    // How often a board's work hides a turn now.
+    let deep = 0, all = 0;
+    const tw = s.game.time;
+    for (let w = 0; w < 40; w++) {
+      s.game.time += 7 * 86400;
+      const site = { id: 'c1', name: 'Onson', places: ['inn', 'butcher', 'apothecary', 'countinghouse', 'temple', 'guildhall', 'barracks', 'market'].map((r, i) => ({ id: `p${i}`, kind: r === 'inn' ? 'inn' : 'civic', role: r, name: r, lon, lat })) } as never;
+      for (const q of Q.notices(site)) {
+        all++;
+        if (TEMPLATE_BY_ID.get(q.template)?.turns?.some((x) => q.flags.includes(x.flag))) deep++;
+      }
+    }
+    // (The clock put back: the weeks were only for the boards.)
+    s.game.time = tw;
+    ok(all > 0 && deep / all > 0.12, `about one notice in ${Math.round(all / Math.max(1, deep))} now hides a turn (${deep} of ${all})`);
+  }
 
   // ---- Trouble at home ----
   // What trouble at home costs goes by the family's standing (game/life.ts, FAMILY_STAKE).

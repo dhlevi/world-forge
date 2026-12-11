@@ -83,7 +83,7 @@ export const DEEP_JOBS: Template[] = [
     ],
   },
   {
-    ...ESCORT, id: 'deep_caravan', title: 'Through the tunnels to {dest}',
+    ...ESCORT, id: 'deep_caravan', turns: [], escalationChance: 0, title: 'Through the tunnels to {dest}',
     text: 'I must get to {dest}, {km} km through the tunnels, {purpose}. The ways are no place to go alone: will you see me there safely?',
     preconditions: ['deep.city', 'country.town'], reward: { base: 10, perKm: 1, regard: 12 }, asks: 'merchant|trader|priest|priestess|scholar|weaver|jeweller|potter|smith',
   },

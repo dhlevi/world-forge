@@ -107,7 +107,9 @@ export interface QTask {
   clue?: { skills: string[]; dc: number; flag?: string; need?: number; said?: string };
   score?: number;
   /** Defeat at a place (a contract): where the beast waits, and when it was put there (game/quests/contract.ts). */
-  lair?: { lon: number; lat: number; z?: number };
+  lair?: { lon: number; lat: number; z?: number; name?: string };
+  /** Defeat: where it may also be met by night, waited for after dark (where it struck), and its name. */
+  ambush?: { lon: number; lat: number; name?: string };
   placedAt?: number;
   /** Defeat: only kills within `m` metres of this place count (a town's rats are not another's). */
   near?: { lon: number; lat: number; m: number };
