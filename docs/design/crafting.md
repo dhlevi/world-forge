@@ -141,6 +141,18 @@ for made things later (the masons' stone already does).
 
 ### Learning
 
+**Decided (12 December 2026, with magic's stage M2):** recipes of level 20 and above must be
+learnt: from a master of the trade (half the level in hours, for a fee), from a book of the craft,
+or worked out alone once the skill is 10 above the recipe's level. One way of learning serves the
+crafts and magic alike (magic.md, Stage M2).
+
+**As built (12 December 2026):** a taught recipe shows in the crafting window with the reason it
+is not known, and "Work it out" where the skill is 10 above it (twice its hours, then a roll of
+the skill against its level). The places that teach a craft (`actors/learning.ts`, `taughtAt`)
+teach its recipes in the lessons window, in half the level in hours, for a fee. Books of a craft
+are not yet built.
+
+
 Simple work is known to all. Harder work shows at a level of its skill (a staff at Carpentry 10, a
 jug at 20, a box at 30). Masterly recipes are taught by a master of the trade (for a fee, or for
 work done for the guild) or learnt from a book of the craft. Each roll teaches the skill as the

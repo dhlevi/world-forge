@@ -76,6 +76,12 @@ export interface PopulationView {
 }
 
 /** A resident in the bubble. */
+/** Whether a person is held or asleep by a spell now (the spell let go when its time is up). */
+export function spellbound(r: Resident, now: number): boolean {
+  if (r.spellbound && r.spellbound.until <= now) r.spellbound = undefined;
+  return !!r.spellbound;
+}
+
 export interface Resident {
   p: PlacedPerson;
   /** Sick today, and how badly (game/epidemics.ts): the illness, and its stage (1 to 3). */
@@ -132,6 +138,8 @@ export interface Resident {
   fight?: FolkFight | null;
   plight?: Plight;
   plightAt?: number;
+  /** A spell on them (docs/design/magic.md; game/magic.ts): held fast or asleep until a time. Not saved. */
+  spellbound?: { kind: 'held' | 'asleep'; until: number };
   harmedBy?: string;
   /**
    * Kept by a quest out of the run of their day (docs/design/quests.md, Escort): following the
@@ -343,7 +351,7 @@ export class Population {
     let changed = false;
     // Those in a fight, yielded, down, bound or fleeing are world/strife.ts's to move.
     for (const r of [...this.byId.values()]) {
-      if (r.fight || r.plight || r.kept) continue;
+      if (r.fight || r.plight || r.kept || spellbound(r, T)) continue;
       // Stood aside for the wanderer: they wait where they stepped to, until the wanderer has passed.
       if (r.asideUntil !== undefined) {
         if (T < r.asideUntil && cheb(r, g.px, g.py) <= 2) continue;

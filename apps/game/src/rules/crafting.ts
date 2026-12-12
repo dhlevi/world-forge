@@ -285,7 +285,7 @@ export function toolsFor(r: Recipe, stock: Item[], benches: string[]): { tools: 
   return { tools: out, why: null };
 }
 
-/** Whether a recipe is known: its skill high enough (or known to all). */
+/** Whether a recipe's skill is high enough to show it (a taught one must be learnt as well: rules/teaching.ts, knowsRecipe). */
 export function knows(a: Actor, r: Recipe): boolean {
   return (a.get(Skills)?.effective(r.skill) ?? 0) >= (r.level ?? 0);
 }

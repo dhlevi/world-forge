@@ -520,6 +520,8 @@ export interface SitePlace {
   fine?: boolean;
   /** A caravan's load for sale (E3): its goods, so many units of each, at a price (a share of the usual). */
   cargo?: { good: string; units: number; price: number }[];
+  /** A mages' tower that is a college (docs/design/magic.md, Stage M2). */
+  college?: boolean;
 }
 
 export interface SiteInfo {
@@ -548,6 +550,10 @@ export interface SiteInfo {
   cultureIndex?: number;
   /** Other tongues heard there (indices into CULTURES): those of the peoples of the towns about, nearest first (language lessons, actors/learning.ts). */
   tongues?: number[];
+  /** How its people regard each school of magic (rules/teaching.ts, by school id; docs/design/magic.md, Stage M2). */
+  magic?: Record<string, 'embraced' | 'tolerated' | 'licensed' | 'feared' | 'forbidden'>;
+  /** Its people's faith is zealous (zeal 1.3 or more). */
+  zealous?: boolean;
   /** Where its notice boards stand. */
   boards?: { lon: number; lat: number }[];
   quarters: { name: string; lon: number; lat: number }[];

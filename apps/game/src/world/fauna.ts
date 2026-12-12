@@ -77,6 +77,8 @@ export interface FaunaView {
 /** The wanderer as the animals sense them: sneaking (and how well), the light, the wind (whither it blows). */
 export interface Presence {
   sneaking: boolean;
+  /** Veiled by magic (game/magic.ts): a share of how far the wanderer is seen (1 plainly). */
+  veil?: number;
   /** Sneak skill (0 to 100). */
   sneak: number;
   /** Daylight, 0 (night) to 1. */
@@ -147,6 +149,11 @@ export interface Animal {
   lodged?: Item[];
   /** A monster that mends its wounds: struck with its bane (silver, fire) lately, until this time they do not close. */
   baned?: number;
+  /**
+   * A spell on it (docs/design/magic.md; game/magic.ts): held fast, asleep, slowed (it acts every
+   * other turn) or calmed (it will not fight), until a time. Not saved: a spell on a beast wears off.
+   */
+  spell?: { kind: 'held' | 'asleep' | 'slowed' | 'calmed'; until: number; skip?: boolean };
 }
 
 export interface Herd {
@@ -648,7 +655,7 @@ export class Fauna {
   private senses(a: Animal, g: FaunaView, who: Presence): boolean {
     const d = Math.hypot(a.x - g.px, a.y - g.py);
     if (d > Math.max(a.s.sight, a.s.smell * 1.5) + 2) return false;
-    const hide = who.sneaking ? Math.max(0.25, 0.55 - who.sneak / 250) : 1;
+    const hide = (who.sneaking ? Math.max(0.25, 0.55 - who.sneak / 250) : 1) * (who.veil ?? 1);
     const see = a.s.sight * hide * (0.35 + 0.65 * who.light);
     if (d <= see && g.isVisible(a.x, a.y)) return true;
     // Scent: the wind carries it from the wanderer to the animal.
@@ -681,6 +688,12 @@ export class Fauna {
   }
 
   /** A herd takes fright from something: they flee together (a flock rises all at once). */
+  /** Frightens a beast's herd from the wanderer (a spell of fear: game/magic.ts). */
+  scare(a: Animal, g: FaunaView): void {
+    a.fight = null;
+    this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
+  }
+
   private frighten(h: Herd, from: Spot, g: FaunaView): void {
     const was = h.fearUntil > g.time;
     h.fearUntil = g.time + FRIGHT_S;
@@ -767,6 +780,16 @@ export class Fauna {
         a.perched = false;
         if (!a.fight) a.state = 'lying';
         return true;
+      }
+    }
+    // A spell on it (game/magic.ts): held or asleep, it does nothing; slowed, it acts every other turn; calmed, it leaves off fighting.
+    if (a.spell) {
+      if (a.spell.until <= g.time) a.spell = undefined;
+      else if (a.spell.kind === 'held' || a.spell.kind === 'asleep') return false;
+      else if (a.spell.kind === 'slowed' && (a.spell.skip = !a.spell.skip)) return false;
+      else if (a.spell.kind === 'calmed' && a.fight) {
+        a.fight = null;
+        a.state = 'idle';
       }
     }
     if (a.fight) return this.fightAct(a, g, who);

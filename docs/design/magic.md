@@ -10,6 +10,27 @@ shared with alchemy ([alchemy.md](alchemy.md)), whose ingredients may carry magi
 with religion ([religion.md](religion.md)), whose answered prayers use the same states but are not
 magic. Imbuing objects uses the crafting benches and recipes ([crafting.md](crafting.md)).
 
+## Decided in review (12 December 2026)
+
+- **Four stages:** M1 the engine and casting; M2 learning and the world's view (teachers, texts,
+  thresholds, each faith's and culture's stance per school, the law); M3 imbuing objects
+  (Artificing, anchors, charges); M4 the rest (three-element compounds, conditions, placed wards
+  and glyphs, curses laid by mages).
+- **All the elements at once,** in M1: the user's list (Fire, Ice, Wind, Earth, Telekinetic,
+  Light, Dark, Acid, Mind, Time, Curse) and the proposed additions (Water, Life, Death, Sound,
+  Space, Spirit). **Water and Ice are one element, Water** (decided 12 December 2026: they were the
+  same matter), cast in one of three forms: flowing, frozen (cold and solid: frost, ice walls, the
+  Blizzard) or mist. Sixteen elements in all. Where the world cannot yet answer an element fully (fire spreading, floods),
+  its effects are thin until the world catches up (weather and the world, X5).
+- **A ninth school, Restoration:** healing, cleansing illness and poison, and restoring the body.
+  It is a skill of its own (Spellcraft: Restoration) with its own teachers.
+- **One shared way of learning,** built with M2: spell parts and the crafts' advanced recipes are
+  both knowledge, taught by a master (for a fee or service), learnt from a book, or worked out
+  slowly; the crafts use it from then on (crafting.md, Learning).
+- **The proposals below are taken as the design** (the effects, elements with properties,
+  compounds, emits, durations, components, cost and failure, spell books, the world's view, what
+  stays out), except where the M1 plan says otherwise.
+
 ## Principles
 
 **Decided.**
@@ -203,8 +224,9 @@ it can hold. Not every spell suits it, so a spell might be defined as an enchant
 
 ## Schools
 
-**Decided:** the traditions of magic are eight schools: **Abjuration, Conjuration, Divination,
-Evocation, Illusion, Necromancy, Transmutation and Enchantment.**
+**Decided:** the traditions of magic are nine schools: **Abjuration, Conjuration, Divination,
+Evocation, Illusion, Necromancy, Transmutation, Enchantment** and (12 December 2026)
+**Restoration.**
 
 **Proposed: a spell belongs to a school by what it does.** The school follows from the spell's
 effect, with a few elements and compounds that claim a spell for their own school whatever the
@@ -220,11 +242,12 @@ effect:
 | Necromancy | Death, the dead, decay, life drained, curses | | Death, Curse |
 | Transmutation | Changing matter, bodies, time and motion | Alter, Shape | Time, Telekinetic |
 | Enchantment | The mind: charm, command, fear, sleep, forgetting | | Mind with Bind or Alter |
+| Restoration (decided 12 December 2026) | Healing, cleansing illness and poison, restoring the body | | Life with Create, Alter, Protect or Unbind; Water with Unbind (purifying) |
 
 - **Each school is a skill** (decided: spellcraft by school, [skills.md](skills.md)). The school's skill sets a spell's power and safety; a spell that
   draws on two schools (a ward against the dead is Abjuration and Necromancy) uses the lower.
-- **Healing** (Life with Create or Alter) falls in Transmutation by this rule; it could instead be
-  given to Conjuration or a school of its own. **Open.**
+- **Healing** is Restoration's (decided 12 December 2026). Life with Harm (sickness, withering
+  flesh) stays Necromancy's.
 - **Naming (decided):** laying a spell into an object is **imbuing** (the Artificing skill);
   "enchantment" is the school of the mind.
 
@@ -344,8 +367,247 @@ Intelligence and great mental fortitude.
 - **Teachers are the real gate:** with the traits but no teacher or text, a would-be mage gets
   nowhere; finding one, and being accepted, is a story in itself.
 
+## Stage M1: the engine and casting (plan, 12 December 2026; approved and built the same day)
+
+What M1 builds, so magic can be crafted and cast by a character who already knows it (a mage of
+the Magic career, whose school and rank give the parts and spells they start with). Learning from
+teachers and texts, the world's view and the law come in M2.
+
+### The parts as data
+
+`src/data/magic/*.json`, checked at start and open to mods, as the recipes are:
+
+- **Elements (16)**, each with properties (and Water with its three forms) (hot, cold, airy, solid, liquid, bright, dark, living,
+  dead, mental, corrosive, temporal, forceful, spatial, spiritual, sonic, accursed), a weight to
+  the complexity, the pool it draws on, and the trait and threshold it asks (Space, Time and Death
+  ask Intelligence 15).
+- **Effects (8):** Harm, Create, Shape, Protect, Sense, Alter, Bind, Unbind, each with a weight.
+- **Emits (14):** self, touch, target, ray, cone, burst, ball, wall, chain, aura, ground area,
+  aerial area, placed, object, each with a weight, a reach and a shape. Placed and object are
+  held back for M4 and M3.
+- **Durations:** instant, held (concentration, draining the mental burst pool each minute and
+  ending if the caster is hurt or acts), timed (minutes to hours, dearer the longer); lasting
+  waits for M3 and M4.
+- **Components:** verbal, hand signs, ingredients (the reagents item for now; alchemy's
+  ingredients later), each needing what the body can give (a voice, free hands).
+- **Compounds:** the named pairs (Magma, Storm, Blizzard, Sandstorm, Illusion, Dread, Rot,
+  Withering, Steam, and a few more), each with its own character; any other pair carries both
+  elements' properties.
+- **Schools:** which school a spell falls in, by the rules of the schools table (effect first, then
+  the elements that claim a spell).
+
+### A spell
+
+A small record: a name, its effect, one or two elements, its emit, its duration, its components and
+its power (1 to 10), with its school and complexity worked out from them. It is written in a spell
+book: a spell book carries its spells (an item field, saved), and a mage's own book is their
+memory. A spell is cast from a book in hand or from memory once studied (a spell studied is known).
+
+**The spellcrafting window** (from the spell book in the inventory, or the cast window): choose the parts
+known, see the school, complexity, cost and chance, name it (a name made from the parts in the
+caster's language, which the player may change), and write it in a book (an hour for each point of
+complexity, Spellcraft of its school).
+
+### Casting
+
+- **The cast window** (Shift+A, "arcana": B and the other plain letters are taken by moving; or the fight screen's Cast, which spends the blow's seconds): the spells
+  known, the chance and cost of each, and a target chosen as shooting chooses one (a person or beast
+  in sight, a tile, or oneself).
+- **Complexity** must be within the school's skill (a spell beyond it cannot be cast). **The chance**
+  is the school's skill against the complexity and power, worse for pain, fear, exhaustion, armour
+  or gloves on the hands for hand signs, and a component dropped; better with ingredients.
+- **Cost** is paid from the mental burst pool (and the physical one for Earth, Telekinetic and
+  Wind), by power, reach, area and duration, less with ingredients. With too little left, the
+  caster **overcasts** from the body: a nosebleed, a faint, a wound, and at worst a lasting harm.
+- **Failure:** a near miss costs and fizzles; a failure costs and does nothing; a fumble
+  **miscasts**: it turns on the caster, strikes the wrong target, or becomes another effect of the
+  same element. Curse, Death, Mind and Space miscast the worst.
+- **Casting is seen and heard** (verbal is a noise that carries; hand signs are seen); people who
+  see it remember it, and fear or anger follow in M2.
+
+### What each spell does in the world now
+
+Effects act on properties, so each pair of effect and element is worked out by rule. What the
+world answers in M1:
+
+| Kind | In the world now |
+| --- | --- |
+| Harm | Wounds by property: hot burns, cold frostbite, forceful bruises and crushes, corrosive burns that eat armour's condition, sonic dazes, mental drains the mental pools and frightens, dead and accursed sicken (an illness of their own). Armour and wards lessen it. |
+| Create | Light (a light that follows the caster or stays on a tile, as a torch does), water (fills waterskins, puts out a fire), a wall of earth, ice or wind for a time (objects on tiles, gone when it ends), darkness (a tile where light does not reach), fog of mist or steam (hides what is behind it), a glowing mote. |
+| Shape | Shove and pull (the feats' shove), open a pit or raise a mound (dig work done at once), turn a fire out or set one alight (campfires and the like), push the weather's wind about the caster (less cold), quench or freeze water underfoot. |
+| Protect | A ward against a property: fewer and lighter wounds of its kind, warmth against cold, cool against heat, a guard on the mind against fear and command. |
+| Sense | Beasts and people within reach shown on the map though unseen (living), hidden caches, traps and doors found (solid, spatial), magic about (spiritual), tracks read better, the weather to come (airy, liquid). |
+| Alter | Unseen (bright and dark: seen less, as sneaking is, more so by night), silence about the caster (sonic: no noise), hasted or slowed (temporal: seconds per action), stone to mud (solid: a tile slows), a beast or person asleep or calmed (mental). |
+| Bind | Held fast (forceful, mental: cannot move for a time; Willpower resists), commanded to flee or stand (mental), a beast made tame for a time (living and mental). |
+| Unbind | A spell undone (spiritual), an illness or poison cleansed (Restoration: Life), a curse weakened (accursed; lifting curses stays with their quests until M4). |
+| Restoration | Wounds closed faster or at once by power (bleeding stopped, a fracture set, burns soothed), illness eased or cured, fatigue lifted; never a lost limb restored in M1. |
+| Space | A step through space (blink) to a tile in sight within reach; miscasts land badly. |
+| Death | Speak with the dead (a corpse answers a question of how it died); raising the dead waits for M4. |
+
+Lasting effects on actors (warded, unseen, hasted, held, asleep) are states with an end time,
+saved, shown in the health screen and on the person, and ended by Unbind.
+
+### Starting magic
+
+A character of the Magic career starts knowing the parts of their school (two to four elements,
+the school's effects, three to six emits, by rank) and with two to five spells in their spell book,
+made from those parts and named. The Spellcraft skills already exist; Restoration is added.
+
+### Tests and saving
+
+A `magic-test.ts` of the parts (every pair works out), crafting and naming, casting each effect
+on a beast, a person and the caster, cost and overcasting, failure and miscasts, states ending,
+and saving. The spells known, the states and the books are saved with the game.
+
+## Stage M1, as built (12 December 2026)
+
+`rules/magic.ts` (the parts and a spell's rules), `game/magic.ts` (casting and its effects),
+`actors/components/magic.ts` (what a person knows and what lies on them), `screens/cast.ts` and
+`screens/spellcraft.ts`; the parts in `src/data/magic/parts.json` (open to mods: a mod file may
+carry `magic`); test `magic-test.ts`.
+
+- **The parts:** sixteen elements (Water with its forms flowing, frozen and mist), eight effects,
+  twelve emits now (placed and object wait for M4 and M3), durations from instant and held to a
+  day (lasting waits), three components, twelve named compounds (Magma, Storm, Blizzard of frozen
+  water, Sandstorm, Illusion, Dread, Rot, Withering, Steam, Lightning, Blight, Shadowstep), and the
+  nine schools with five first spells each.
+- **The numbers:** complexity is the effect's, elements' (and two elements' joining and compound),
+  emit's and duration's weights and the power; a school's skill holds 4 and one more for each 3
+  points; the chance is the skill against three times the complexity, 10 better with words, signs
+  and ingredients together, 10 worse for each of words or signs dropped and for gloved hands; the
+  cost is three times the complexity from the mind's burst pool (half from the body's for Earth,
+  Wind and Telekinetic), a third less with reagents (a pouch serves ten castings); past the pools,
+  the body pays (a head wound, and past 20 a faint of ten minutes). A cast takes 2 seconds and 0.4
+  more for each point of complexity.
+- **Starting magic:** a character with spellcraft in a school knows its first spells by their rank
+  in the Magic career (and the parts in them), written in their spell book; done the first time
+  their magic is asked for, so older saves get it too. Space, Time and Death ask Intelligence 15.
+- **The cast window** (Shift+A; Cast, C, in the fight menu; or a spell book's entry in the
+  inventory): the spells known and in the books carried, each with its parts, school, complexity
+  against what is held, chance, cost and time; cast at oneself, one in sight, the place under the
+  look cursor, or the ground ahead; a book's spell learnt by heart (fifteen minutes a point).
+- **The spellcrafting window:** a spell from the parts known, its name proposed from its parts
+  ("Burning Ray", "Ward of Fire", "Wall of Ice") and changeable, worked out and written in the
+  spell book (twenty minutes a point; the school's skill against three times the complexity) and
+  learnt by heart.
+- **What spells do now:** harm by properties (fire burns, frost and the dark freeze, acid burns,
+  force bruises or crushes, sound deafens, light sears the undead, death, curses and life wither;
+  fire doubled on a monster it harms, halved on the warded); the mind frightens instead of
+  wounding. Create: light about the caster or a mote on a tile, water filling waterskins and
+  putting out fires, walls of earth or ice for the spell's time, flames that light a laid fire and
+  burn those there, a gust that throws back, a voice from elsewhere. Shape: a step through space,
+  fires put out or lit, creatures thrown back. Protect (on oneself): wards against burns, frost or
+  blows (a wound of the kind lessened by 8 in 100 a point of power), warmth, a ward of the mind,
+  slow healing. Sense: life about (beasts and people, with distance and direction), the hidden
+  (traps, secret doors, caches found at once), magic at work and a curse on the land, the weather
+  to come, dark sight, a corpse's last words, a person's mind toward you, tracks. Alter: sleep
+  (beasts and people; Willpower and size resist), the unseen veil (seen only from close by, by
+  beasts and people alike), silence (no sound of steps), haste (steps a third quicker) and slowing,
+  warmth. Bind: held fast, terror, calm. Unbind: spells undone (on oneself, a beast, a person, or
+  walls and motes), water purified, illness, venom and infection beaten back. Healing (Life):
+  wounds closed by four for each point of power, bleeding stopped. A spell that harms, holds or
+  puts to sleep a person is an assault where seen.
+- **Spells at work** on the wanderer are saved with them; held ones drain the mind each minute and
+  break when the caster is hurt or the mind is spent; on beasts and people they are not saved;
+  walls and motes are saved and sink back when their time is up.
+- **Miscasts** (a fumble): back on the caster, wide onto another, or twisted into another effect;
+  Mind scatters the thoughts (the mind's day pool), Death and Curse leave a grave cold, Space
+  throws the caster down some way off.
+
+Not yet (M2 onward): teachers, texts and learning new parts; the world's view of mages and the
+law; wards on others; imbuing; lasting spells, conditions, placed wards and glyphs, curses laid
+and lifted by magic, raising the dead, stone to mud and the other shapings of the ground, and
+names in the caster's own tongue.
+
+## Stage M2: learning and the world's view (decided 12 December 2026)
+
+Decided in review: recipes of level 20 and above must be learnt (crafting.md); forbidden magic is
+a crime by the law's harshness (death only where the law is harsh and the faith zealous);
+colleges are joined as guilds, their ranks opening more parts and their texts; a spell found in a
+book teaches its unknown parts, slowly.
+
+- **One way of learning** (shared with the crafts): a part of magic or a taught recipe is learnt
+  from a master (hours by its difficulty: an element six hours for each point of its weight, an
+  effect four, an emit three; a recipe half its level in hours; with a fee each hour), from a text
+  (a treatise teaches one part; a found spell its unknown parts at twice a master's time), or (a
+  recipe only) worked out alone once the skill is 10 above its level. What is learnt is kept on
+  the character.
+- **Who may begin:** Intelligence and Willpower 13 to take up any school, and a teacher who will
+  have the wanderer: spellcraft (lessons in the school's skill as well as its parts) cannot be
+  started alone.
+- **Colleges** (the mages' guild halls, and the towers that are colleges) teach most of the
+  schools, to their members: a fee and the thresholds make an apprentice. Rank opens the parts:
+  an apprentice the lighter elements (Fire, Water, Wind, Earth, Light, Dark, Life, Sound), Harm,
+  Create, Protect and Sense, and the near emits; a journeyman Telekinetic, Acid, Mind and Spirit,
+  Shape and Alter, and the areas; a master Curse, Bind and Unbind, chains, auras and the wide
+  areas; a warden Time, Death and Space. Members may buy the college's treatises.
+- **Tower masters** (a tower that is not a college) teach two to four schools to one they think
+  well of, or for twice the fee on a Persuasion roll. **True witches** (one witch's hut in five)
+  teach Necromancy, Enchantment, Transmutation and Restoration, for coin and a gift of herbs or
+  reagents.
+- **Texts:** spell books (two to five spells) on mages and in treasure, filled when first opened;
+  treatises on one part, from colleges and treasure.
+- **The world's view:** each settlement's stance on each school (embraced, tolerated, licensed,
+  feared, forbidden), worked out from its people's faith (its tenets, family and zeal). Named as
+  people see them: witchcraft (Necromancy, Enchantment), sorcery (Evocation, Conjuration), augury
+  (Divination), the healing arts (Restoration), the arts (Abjuration, Illusion, Transmutation).
+- **Casting where it is seen** (or its words heard) in a settlement: embraced, nothing worse than
+  wonder; tolerated, a little unease; licensed, allowed to a college's members and feared in
+  anyone else; feared, those who see it think much worse of the wanderer and some flee; forbidden,
+  the crime of witchcraft or sorcery, told to the watch. A name as a mage spreads (a reputation of
+  its own). Cast without words or signs, a spell is not seen to be one.
+
+## Stage M2, as built (12 December 2026)
+
+- **The rules** (`rules/teaching.ts`): the threshold to begin (Intelligence and Willpower 13),
+  each part's hours, the college ranks and what each opens, the schools each kind of teacher
+  knows (a college six to eight, a tower two to four, the same each time for the place; a witch
+  the four old schools), which witches' huts hold a true witch (one in five), the taught recipes
+  (level 20 and above; half the level in hours; worked out alone at 10 above), the part a found
+  treatise teaches, and each faith's stance on each school.
+- **What is learnt** (`actors/components/learnt.ts`, saved with the wanderer): the taught recipes,
+  study under way (a found spell's decoding), and the places whose masters have taken the
+  wanderer as a pupil. The parts themselves stay with the rest of a mage's magic.
+- **Teachers** (`game/teaching.ts`, `s.teaching`): a mages' guild, or a tower that is a college,
+  teaches as a college. It is joined at the place as a guild is (`game/factions.ts`, a faction
+  `college:<place>`), on the threshold instead of a craft skill; its members pay half for lessons.
+  The wanderer's rank is the higher of their rank in the faction and their best spellcraft over
+  20 (an apprentice under 20, a warden at 60). A tower's master takes a pupil for 100 copper and
+  a Persuasion roll (difficulty 30), asked once a day. A true witch takes one who gives a pouch of
+  reagents or three bunches of herbs, and teaches for a little over half the usual fee.
+- **The lessons window** (`screens/lessons.ts`): where magic is taught, its spell skills are those
+  of the schools the teachers know, given only to one taken on. A section, Things taught, offers
+  the parts of magic not known (shut by rank at a college, with the reason), the crafts' taught
+  recipes where the craft is taught, and a college's treatises to its members (40 copper for
+  each hour of study), with asking a master or a witch to take the wanderer on. A lesson is paid
+  for at its start and its hours pass at once.
+- **Treatises** (a new item, `treatise`, with the part it teaches): bought from a college or
+  found in treasure (named as a treatise or a codex), studied through from the inventory by one
+  who reads and may begin magic, in the part's hours (broken off, it is taken up again).
+- **Spell books found** are filled when first opened (two to five of the schools' first spells,
+  the same each time for the book). A spell in one whose parts are not all known is decoded from
+  the cast window, a day of eight hours at a time: a roll of the mind at the end (40 in 100, 5
+  more for each point of Intelligence over 10, and half the best spellcraft; 5 to 95), a good day
+  counted, a bad one not, and one bad day in four looses the spell on the reader at its least
+  power. The hours done are kept. When all are done, its parts are known.
+- **The world's view** (`worker/magic-view.ts`): each settlement's stances, worked out from its
+  people's faith where the lore is, come with the site's news (with whether the faith is
+  zealous). A casting with words or signs seen in a settlement (`Spellcasting.regard`):
+  embraced, nothing; licensed, as embraced for a college's member and as feared for anyone else;
+  tolerated, those who see it think a little worse (-3); feared, much worse (-15), and four in
+  ten of those who see it (not the watch) back away; forbidden, worse still (-25), the crime of
+  witchcraft or sorcery on the record, and the watch called.
+- **The crimes** (`world/law.ts`): witchcraft and sorcery, a fine of 60 and five days in the cells
+  (both by the law's harshness); the rope where the law's harshness is 1.3 or more and the faith
+  zealous.
+- **A name as a mage** (`world/reputation.ts`, a new type, Mage): each casting seen and each part
+  learnt from a teacher adds to it. What strangers make of it follows how the place regards
+  magic, on the whole.
+- **Not built:** books of a craft that teach its recipes; a tower's master taking a pupil they
+  think well of without the fee.
+- **Tests:** `teaching-test.ts`.
+
 ## Open questions
 
 - The final list of elements and effects, to be completed when magic is built.
-- Where healing belongs among the schools.
 - How many of the village witches practise real magic (one in five is proposed).

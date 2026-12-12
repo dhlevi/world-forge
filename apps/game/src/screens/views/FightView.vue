@@ -35,6 +35,7 @@ const word = (c: number) => (c >= 80 ? 'very likely' : c >= 60 ? 'a good chance'
     <header class="row">
       <h2>Strike</h2>
       <span class="grow" />
+      <button title="A spell instead of a blow" @click="screen.castAt()">Cast (C)</button>
       <button @click="screen.close()">Close (Esc)</button>
     </header>
     <div v-if="view" class="body">

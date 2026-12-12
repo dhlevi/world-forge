@@ -1,0 +1,128 @@
+/**
+ * What a person knows of magic and what magic lies on them (docs/design/magic.md, stage M1): the
+ * parts learnt (elements, effects, emits), the spells memorised, and the spells at work on them
+ * (wards, a light, the unseen veil, haste). The rules of magic are rules/magic.ts; casting is
+ * game/magic.ts. This keeps only the state, saved with the actor.
+ */
+import { Component } from '../actor';
+import type { WoundKind } from '../health';
+
+/** A spell as written and remembered: its parts and its power (rules/magic.ts works out the rest). */
+export interface SpellData {
+  name: string;
+  effect: string;
+  elements: string[];
+  /** Water's form: flowing, frozen or mist. */
+  form?: string;
+  emit: string;
+  duration: string;
+  power: number;
+  components: string[];
+}
+
+/** A spell at work on the one who bears it. */
+export interface SpellState {
+  /** What it does: a ward, a light, dark sight, the unseen veil, silence, haste, warmth, a slow healing. */
+  kind: 'ward' | 'light' | 'darksight' | 'unseen' | 'silence' | 'haste' | 'warm' | 'regen' | 'mindward';
+  /** When it ends (game seconds); -1 while held (the caster's concentration keeps it). */
+  until: number;
+  power: number;
+  /** The spell's name, for the telling. */
+  spell: string;
+  /** A ward: the kinds of wound it lessens. */
+  wounds?: WoundKind[];
+}
+
+export interface MagicData {
+  elements: string[];
+  effects: string[];
+  emits: string[];
+  spells: SpellData[];
+  states: SpellState[];
+}
+
+export class Magic extends Component {
+  static readonly key = 'magic';
+  constructor(public d: MagicData) {
+    super();
+  }
+
+  static empty(): MagicData {
+    return { elements: [], effects: [], emits: [], spells: [], states: [] };
+  }
+
+  /** Whether a part is known (an element, an effect or an emit). */
+  knows(kind: 'elements' | 'effects' | 'emits', id: string): boolean {
+    return this.d[kind].includes(id);
+  }
+
+  learn(kind: 'elements' | 'effects' | 'emits', id: string): void {
+    if (!this.d[kind].includes(id)) this.d[kind].push(id);
+    this.touched();
+  }
+
+  /** Remembers a spell (replacing one of the same name). */
+  memorise(s: SpellData): void {
+    this.d.spells = [...this.d.spells.filter((x) => x.name !== s.name), { ...s, elements: [...s.elements], components: [...s.components] }];
+    this.touched();
+  }
+
+  /** The spells at work now. */
+  active(now: number): SpellState[] {
+    return this.d.states.filter((s) => s.until < 0 || s.until > now);
+  }
+
+  has(kind: SpellState['kind'], now: number): SpellState | undefined {
+    return this.active(now).filter((s) => s.kind === kind).sort((a, b) => b.power - a.power)[0];
+  }
+
+  /** Lays a spell on (one of a kind at a time: the stronger stays, or the newer at the same power). */
+  add(s: SpellState): void {
+    const same = (x: SpellState) => x.kind === s.kind && (s.kind !== 'ward' || x.wounds?.join() === s.wounds?.join());
+    this.d.states = [...this.d.states.filter((x) => !same(x)), s];
+    this.touched();
+  }
+
+  /** Ends spells at work: all, or those of a kind; returns how many. */
+  end(kind?: SpellState['kind']): number {
+    const before = this.d.states.length;
+    this.d.states = this.d.states.filter((s) => kind !== undefined && s.kind !== kind);
+    if (this.d.states.length !== before) this.touched();
+    return before - this.d.states.length;
+  }
+
+  /** Ends the held spells (the caster's concentration broken); returns their names. */
+  breakHeld(): string[] {
+    const held = this.d.states.filter((s) => s.until < 0).map((s) => s.spell);
+    if (held.length) {
+      this.d.states = this.d.states.filter((s) => s.until >= 0);
+      this.touched();
+    }
+    return held;
+  }
+
+  /** Lets go of spells whose time is up; returns their names. */
+  prune(now: number): string[] {
+    const gone = this.d.states.filter((s) => s.until >= 0 && s.until <= now).map((s) => s.spell);
+    if (gone.length) {
+      this.d.states = this.d.states.filter((s) => s.until < 0 || s.until > now);
+      this.touched();
+    }
+    return gone;
+  }
+
+  /** How much of a wound of a kind gets through a ward (1: all of it), at a time. */
+  ward(kind: WoundKind, now: number): number {
+    let share = 1;
+    for (const s of this.active(now)) if (s.kind === 'ward' && s.wounds?.includes(kind)) share = Math.min(share, Math.max(0.2, 1 - s.power * 0.08));
+    return share;
+  }
+
+  toJSON(): MagicData {
+    return JSON.parse(JSON.stringify(this.d));
+  }
+
+  static fromJSON(d: MagicData): Magic {
+    return new Magic({ ...Magic.empty(), ...(d ?? {}) });
+  }
+}

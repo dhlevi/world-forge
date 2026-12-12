@@ -110,6 +110,8 @@ import { CampsAway } from './camping/away';
 import { Conversation } from './conversation';
 import { dryRacks, Preserving } from './preserving';
 import { Crafting } from './crafting';
+import { Spellcasting } from './magic';
+import { Teaching } from './teaching';
 import { ageFood, spoilStage } from '../actors/items/spoil';
 import { type BlowId, type Stance } from '../rules/combat';
 import { callName } from '../world/folk-fight';
@@ -361,6 +363,9 @@ export class PlaySession {
   readonly preserve = new Preserving(this);
   /** Crafting: the work, the benches hired, shearing and nettles (game/crafting.ts; docs/design/crafting.md). */
   readonly crafting = new Crafting(this);
+  /** Magic: the spells known and carried, casting, and the spells at work (game/magic.ts; docs/design/magic.md). */
+  readonly magic = new Spellcasting(this);
+  readonly teaching = new Teaching(this);
   /** When the tracks were last weathered; when each kind of noise was last told of (game seconds). */
   lastTracksAt = -1;
   /** The towns' places of note, as asked of the worker (by town), for using a place on foot. */
@@ -495,10 +500,10 @@ export class PlaySession {
 
     // The game's hooks: what slows the wanderer, what they carry for light, what happens as time passes.
     game.crawling = () => !!this.health()?.crawling();
-    game.loadSlow = () => this.invSlow() * this.train.slow() * (this.needs()?.slow() ?? 1) * (this.health()?.slow() ?? 1) * this.footing.groundSlow() * (game.sneaking ? 1.6 : 1);
+    game.loadSlow = () => this.invSlow() * this.train.slow() * (this.needs()?.slow() ?? 1) * (this.health()?.slow() ?? 1) * this.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * this.magic.haste();
     game.carriedLight = () => {
       const it = this.heldLight();
-      return it ? LIGHT_REACH[it.def] ?? 3 : 0;
+      return Math.max(it ? LIGHT_REACH[it.def] ?? 3 : 0, this.magic.light());
     };
     game.onTime = (t) => this.tick(t);
     game.climb = (metres, up, o) => this.practice.climb(metres, up, this.invSlow(), o);
@@ -584,7 +589,7 @@ export class PlaySession {
     game.onNoise = (kind, x, y, z, dir) => {
       const gid = game.map.groundAt(x, y, z), gd = GROUND_TILES[gid];
       // Sneaking: much quieter (more so with skill).
-      const hush = game.sneaking ? 10 + (this.player?.get(Skills)?.effective('sneak') ?? 0) / 8 : 0;
+      const hush = (game.sneaking ? 10 + (this.player?.get(Skills)?.effective('sneak') ?? 0) / 8 : 0) + this.magic.hush();
       const loud = (kind === 'door' ? LOUD.door : gd?.water ? LOUD.stepWater : takesTracks(gid, true) ? LOUD.stepSoft : LOUD.stepHard) - hush;
       const n = { x, y, z, loud, kind, what: kind === 'door' ? 'a door' : 'footsteps' };
       if (this.state.mode === 'local') {
@@ -687,7 +692,7 @@ export class PlaySession {
       const id = this.player?.get(Identity);
       if (!id) return 0;
       if (darkFor?.[0] !== id) darkFor = [id, DARK_SIGHT[CULTURES[id.d.culture]?.id ?? ''] ?? 0];
-      return darkFor[1];
+      return Math.max(darkFor[1], this.magic.darkSight());
     };
     game.knownMarks = () => this.whereabouts.list.map((k) => {
       const [mx, my] = this.travel.frame.fromLL(k.lon, k.lat);
@@ -1061,7 +1066,12 @@ export class PlaySession {
     // (Not while held in the cells or the ranks: game/justice.ts, `jail`.)
     if (this.state.mode === 'local' && !this.travel.running && !this.justice.held) bubbleTurn(this, t);
     bodyTurn(this, t);
+    // Spells running out, held ones draining the mind (game/magic.ts).
+    this.magic.tick(t, Math.max(0, t - this.magicAt));
+    this.magicAt = t;
   }
+  /** When the spells at work were last looked to. */
+  private magicAt = 0;
 
   /** The sky's colour on the map by the hour. */
   private static skyTint(s: Sky): number {

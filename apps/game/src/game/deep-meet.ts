@@ -118,7 +118,7 @@ export function gate(dp: Deep, node: number): boolean {
   // renowned hero or fighter may be let in by name; a notorious one pays half again to be let in.
   // (A part that runs without a session's reputation, as in the tests' stand-ins, takes none.)
   const rep = dp.s.reputation as PlaySession['reputation'] | undefined, realm = { id: `u${r.id}`, name: r.name }, scope = { city: site, region: realm, realm };
-  const k = rep?.knownAll(scope) ?? { hero: 0, warrior: 0, villainy: 0, criminal: 0, trader: 0, academic: 0 };
+  const k = rep?.knownAll(scope) ?? { hero: 0, warrior: 0, villainy: 0, criminal: 0, trader: 0, academic: 0, mage: 0 };
   const byName = Math.max(k.hero, k.warrior) >= RENOWNED && Math.max(k.hero, k.warrior) > Math.max(k.villainy, k.criminal);
   const bribe = Math.round((n?.city?.kind === 'city' ? 80 : 50) * (rep?.notorious(scope) ? 1.5 : 1));
   const g = dp.s.game;

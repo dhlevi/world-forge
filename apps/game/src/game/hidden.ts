@@ -238,6 +238,29 @@ export class Hidden extends FieldWork {
     this.s.advance(0);
   }
 
+  /** Finds every hidden thing within so many tiles at once, without a search (a spell: game/magic.ts); returns how many. */
+  reveal(r: number): number {
+    const g = this.g;
+    let n = 0;
+    for (const t of this.about()) if (!this.state(t) && cheb(t, g.px, g.py) <= r) {
+      this.found(t);
+      n++;
+    }
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const x = g.px + dx, y = g.py + dy;
+      if (OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name === 'door_secret') {
+        this.foundSecret(x, y);
+        n++;
+      }
+      const c = this.s.sites.caches.get(tileKey(x, y, g.z));
+      if (c && !c.found) {
+        this.foundCache(x, y);
+        n++;
+      }
+    }
+    return n;
+  }
+
   private found(t: Trap): void {
     const g = this.g;
     this.s.sites.traps.set(t.k, 'found');

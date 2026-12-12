@@ -48,7 +48,8 @@ const time = (m: number) => (m >= 90 ? `${Math.round(m / 30) / 2} hours` : `${m}
         </div>
         <div class="go">
           <input v-model.number="st.times[r.key]" type="number" min="1" max="20" placeholder="1" :disabled="!!r.why" title="How many times" />
-          <button class="primary" :disabled="!!r.why" :title="r.why ?? ''" @click="screen.make(r.key)">Make</button>
+          <button v-if="r.unlearnt === 'workout'" @click="screen.workOut(r.key)">Work it out</button>
+          <button v-else class="primary" :disabled="!!r.why" :title="r.why ?? ''" @click="screen.make(r.key)">Make</button>
         </div>
       </div>
     </section>

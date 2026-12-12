@@ -18,15 +18,18 @@
     },
     {
       "id": "reagents",
-      "name": "reagents",
-      "plural": "reagents",
+      "name": "pouch of reagents",
+      "plural": "pouches of reagents",
       "kind": "goods",
       "weight": 0.5,
       "bulk": 0.6,
       "size": "small",
       "value": 20,
+      "uses": 10,
+      "useWord": "castings",
       "durable": false,
-      "sold": ["apothecary"]
+      "sold": ["apothecary"],
+      "about": "Powders, salts, dried herbs and stranger things, measured out for spellcraft: a pouch serves ten castings."
     },
     {
       "id": "trade_goods",
@@ -112,7 +115,18 @@
       "weight": 2,
       "bulk": 2,
       "size": "medium",
-      "value": 300
+      "value": 300,
+      "about": "A mage's book of spells. Its spells can be cast from it by one who knows their parts, and studied to be cast without it."
+    },
+    {
+      "id": "treatise",
+      "name": "treatise",
+      "kind": "book",
+      "weight": 0.5,
+      "bulk": 1,
+      "size": "small",
+      "value": 120,
+      "about": "A scholar's treatise on one part of magic. One who reads, and may take up magic, can learn the part from it."
     },
     {
       "id": "old_map",

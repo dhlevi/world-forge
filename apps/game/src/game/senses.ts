@@ -59,7 +59,7 @@ export class Senses {
       weak: !!h && ((caps?.moving ?? 1) < 0.8 || h.bleeding() > 100 || h.bloodShare() < 0.85),
       helpless: g.activity === 'sleep' || (!!h && h.senseless()),
       water: g.z === null && (wet(g.px, g.py) || !!g.nearby(1, (x, y) => (wet(x, y) ? 'w' : null))),
-      sneaking: this.s.game.sneaking, sneak: this.s.player?.get(Skills)?.effective('sneak') ?? 0, light: sky.light,
+      sneaking: this.s.game.sneaking, sneak: this.s.player?.get(Skills)?.effective('sneak') ?? 0, light: sky.light, veil: this.s.magic.veil(),
       wind: { x: Math.sin(toward), y: -Math.cos(toward), strength: w.windMs }, winter: sky.season === 'winter', rise: this.s.people.sun.rise, set: this.s.people.sun.set,
     };
   }

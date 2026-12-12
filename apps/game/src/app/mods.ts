@@ -2,7 +2,8 @@
  * Mods: more item files, loaded at start after the game's own (actors/items/defs.ts). A mod file
  * has the same form as the game's files in src/data/items/ (see item.schema.json there): "items",
  * and optionally "gear" and "animals" as in gear.json, and "recipes" as in src/data/recipes/ (see
- * recipe.schema.json there; docs/design/crafting.md). An item or recipe with a new id is added; one
+ * recipe.schema.json there; docs/design/crafting.md), and "magic" as in src/data/magic/parts.json
+ * (docs/design/magic.md). An item or recipe with a new id is added; one
  * with the id of an existing one replaces it.
  *
  * Where they are found:
@@ -14,6 +15,7 @@
 import { desktop } from '../desktop';
 import { checkReferences, registerGear, registerItems } from '../actors/items/defs';
 import { registerRecipes } from '../rules/crafting';
+import { registerMagic } from '../rules/magic';
 
 export interface ModReport {
   /** The files read, and how many items each gave. */
@@ -34,7 +36,7 @@ export function applyMod(file: string, text: string, report: ModReport): void {
     report.errors.push(`${file}: expected an object with "items"`);
     return;
   }
-  const m = o as { items?: unknown; gear?: Record<string, unknown>; animals?: unknown; recipes?: unknown };
+  const m = o as { items?: unknown; gear?: Record<string, unknown>; animals?: unknown; recipes?: unknown; magic?: unknown };
   const before = report.errors.length;
   let items = 0;
   if (m.items !== undefined) {
@@ -45,7 +47,9 @@ export function applyMod(file: string, text: string, report: ModReport): void {
   if (m.gear !== undefined || m.animals !== undefined) report.errors.push(...registerGear(m, file));
   // Recipes after the items, so a mod's recipe can use its own items.
   if (m.recipes !== undefined) report.errors.push(...registerRecipes(m.recipes, file));
-  if (m.items === undefined && m.gear === undefined && m.animals === undefined && m.recipes === undefined) report.errors.push(`${file}: has no "items", "gear", "animals" or "recipes"`);
+  // The parts of magic (docs/design/magic.md), of the form of src/data/magic/parts.json.
+  if (m.magic !== undefined) report.errors.push(...registerMagic(m.magic, file));
+  if (m.items === undefined && m.gear === undefined && m.animals === undefined && m.recipes === undefined && m.magic === undefined) report.errors.push(`${file}: has no "items", "gear", "animals", "recipes" or "magic"`);
   if (report.errors.length === before || items) report.loaded.push({ file, items });
 }
 

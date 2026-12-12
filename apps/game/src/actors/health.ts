@@ -33,6 +33,7 @@ import { Component } from './actor';
 import type { Message } from '../engine/messages';
 import { Body, HUMANOID, Identity, Mood, PART, PLANS, PLAN_PARTS, Skills, Traits, humanoidPlan, type Activity, type BodyPartDef, type PlanId, type Sex, type TimeCtx } from './components';
 import { Needs } from './needs';
+import { Magic } from './components/magic';
 import { Inventory } from './items/inventory';
 import { defOf, type Item } from './items/item';
 import { cap, clamp } from '../util';
@@ -613,7 +614,8 @@ export class Health extends Component {
     while (part && this.isLost(part.id)) part = part.parent ? this.partOf(part.parent) : undefined;
     if (!part) return [];
     const made: HealthWound[] = [];
-    let sev = h.sev;
+    // A ward laid by magic lessens wounds of its kinds (docs/design/magic.md; actors/components/magic.ts).
+    let sev = h.sev * (this.actor?.get(Magic)?.ward(h.kind, h.now ?? this.now) ?? 1);
     // A deep blow: part of it goes on inside (a stab into the chest, a blow through the skull). A
     // beast's body is narrow to a point: a stab (an arrow, a spear) goes on inside more often.
     const beast = !!this.d.plan && this.d.plan !== 'humanoid';

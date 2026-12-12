@@ -1,0 +1,345 @@
+/**
+ * The rules of magic (docs/design/magic.md, stage M1): the parts as data, and what a spell made of
+ * them is: its properties, its school, its complexity, its cost, its chance, and whether it can be
+ * cast. Casting and its effects in the world are game/magic.ts.
+ *
+ * - **The parts** are data (`src/data/magic/parts.json`, described by `magic.schema.json`):
+ *   sixteen elements with their properties (Water in three forms), eight effects, the emits, the
+ *   durations, the components, the named compounds of two elements, and the nine schools with the
+ *   spells a mage of each begins with. A mod may add or replace any of them (app/mods.ts).
+ * - **A spell** is an effect, one or two elements (Water with its form), an emit, a duration, the
+ *   components it is cast with, and a power from 1 to 10.
+ * - **Its school** follows from what it does (the schools table of magic.md): wards and undoing are
+ *   Abjuration, sensing Divination, the mind bound, altered or harmed Enchantment, light, sound or dark
+ *   altered Illusion, death and curses Necromancy, life made whole Restoration, space Conjuration,
+ *   time and force Transmutation, harm and the energies Evocation, matter made Conjuration.
+ * - **Complexity** is the sum of the parts' weights and the power; it must be within the school's
+ *   skill (four, and one for each three points of the skill). **The chance** is the school's skill
+ *   against three times the complexity, helped by casting with all the components, hindered by
+ *   gloves at the hand signs and by dropping words or signs. **The cost** comes from the mental
+ *   burst pool (half from the physical one for the forceful elements), a third less with
+ *   ingredients.
+ *
+ * Proposed numbers, to tune in play.
+ */
+import type { Actor } from '../actors/actor';
+import { chanceFor, type Mod } from '../actors/checks';
+import { Magic, Skills, Traits, type SpellData } from '../actors/components';
+import { Health } from '../actors/health';
+import { Inventory } from '../actors/items/inventory';
+import { SKILL } from '../actors/data/skills';
+import parts from '../data/magic/parts.json';
+
+export interface ElementForm {
+  id: string;
+  name: string;
+  adj?: string;
+  props: string[];
+}
+export interface ElementDef {
+  id: string;
+  name: string;
+  /** As it is said before a noun in a spell's name ("burning"). */
+  adj: string;
+  props: string[];
+  w: number;
+  /** The pool it draws on: the mind's, or the body's as well (the forceful elements). */
+  pool: 'mind' | 'body';
+  /** The Intelligence it asks (the hardest elements). */
+  int?: number;
+  forms?: ElementForm[];
+  about?: string;
+}
+export interface EffectDef {
+  id: string;
+  name: string;
+  w: number;
+  /** The noun in a spell's name ("Bolt"). */
+  noun: string;
+  about?: string;
+}
+export interface EmitDef {
+  id: string;
+  name: string;
+  w: number;
+  kind: string;
+  /** Tiles it reaches, and the radius of its area. */
+  reach: number;
+  area: number;
+  /** The stage that brings it (1: now; 3: imbuing; 4: placed). */
+  stage: number;
+  about?: string;
+}
+export interface DurationDef {
+  id: string;
+  name: string;
+  w: number;
+  /** Seconds it lasts: 0 instant, -1 held, -2 lasting. */
+  seconds: number;
+  stage: number;
+}
+export interface ComponentDef {
+  id: string;
+  name: string;
+  needs: 'voice' | 'hands' | 'item';
+  item?: string;
+  about?: string;
+}
+export interface CompoundDef {
+  id: string;
+  name: string;
+  /** The two elements, an element's form after a colon ("water:frozen"). */
+  of: [string, string];
+  props: string[];
+  w: number;
+  about?: string;
+}
+export interface SchoolDef {
+  id: string;
+  name: string;
+  about?: string;
+  /** The spells a mage of the school begins with, by the rank they come at. */
+  spells: (SpellData & { rank: number })[];
+  /** The parts its teachers teach (docs/design/magic.md, Stage M2). */
+  teaches?: { elements: string[]; effects: string[]; emits: string[] };
+}
+
+export const PROPS: string[] = [];
+export const ELEMENTS: ElementDef[] = [];
+export const EFFECTS: EffectDef[] = [];
+export const EMITS: EmitDef[] = [];
+export const DURATIONS: DurationDef[] = [];
+export const COMPONENTS: ComponentDef[] = [];
+export const COMPOUNDS: CompoundDef[] = [];
+export const SCHOOLS: SchoolDef[] = [];
+
+const byId = <T extends { id: string }>(list: T[], id: string): T | undefined => list.find((x) => x.id === id);
+export const element = (id: string) => byId(ELEMENTS, id);
+export const effect = (id: string) => byId(EFFECTS, id);
+export const emit = (id: string) => byId(EMITS, id);
+export const duration = (id: string) => byId(DURATIONS, id);
+export const component = (id: string) => byId(COMPONENTS, id);
+export const school = (id: string) => byId(SCHOOLS, id);
+
+// ---- The registry --------------------------------------------------------------------------------
+
+type PartsFile = Partial<{ properties: string[]; elements: ElementDef[]; effects: EffectDef[]; emits: EmitDef[]; durations: DurationDef[]; components: ComponentDef[]; compounds: CompoundDef[]; schools: SchoolDef[] }>;
+
+/** Adds or replaces each by its id. */
+function merge<T extends { id: string }>(into: T[], list: T[] | undefined): void {
+  for (const x of list ?? []) {
+    const i = into.findIndex((y) => y.id === x.id);
+    if (i >= 0) into[i] = x;
+    else into.push(x);
+  }
+}
+
+/** What is wrong with the parts as they stand (empty when they are sound). */
+export function checkParts(): string[] {
+  const bad: string[] = [];
+  const isNum = (v: unknown, min = 0) => typeof v === 'number' && Number.isFinite(v) && v >= min;
+  for (const e of ELEMENTS) {
+    if (!e.props?.length || !e.props.every((p) => PROPS.includes(p))) bad.push(`element "${e.id}": props must list properties`);
+    if (!isNum(e.w)) bad.push(`element "${e.id}": w must be a number`);
+    if (e.pool !== 'mind' && e.pool !== 'body') bad.push(`element "${e.id}": pool must be mind or body`);
+    for (const f of e.forms ?? []) if (!f.props.every((p) => PROPS.includes(p))) bad.push(`element "${e.id}" form "${f.id}": props must list properties`);
+  }
+  for (const x of [...EFFECTS, ...EMITS, ...DURATIONS]) if (!isNum(x.w)) bad.push(`"${x.id}": w must be a number`);
+  for (const c of COMPOUNDS) {
+    for (const of of c.of) if (!element(of.split(':')[0])) bad.push(`compound "${c.id}": no element "${of}"`);
+    if (!c.props.every((p) => PROPS.includes(p))) bad.push(`compound "${c.id}": props must list properties`);
+  }
+  for (const s of SCHOOLS) {
+    if (!SKILL.has(`spell.${s.id}`)) bad.push(`school "${s.id}": no skill spell.${s.id}`);
+    for (const id of s.teaches?.elements ?? []) if (!element(id)) bad.push(`school "${s.id}": teaches no element "${id}"`);
+    for (const id of s.teaches?.effects ?? []) if (!effect(id)) bad.push(`school "${s.id}": teaches no effect "${id}"`);
+    for (const id of s.teaches?.emits ?? []) if (!emit(id)) bad.push(`school "${s.id}": teaches no emit "${id}"`);
+    for (const sp of s.spells) {
+      const why = spellFault(sp);
+      if (why) bad.push(`school "${s.id}" spell "${sp.name}": ${why}`);
+      else if (schoolOf(sp) !== s.id) bad.push(`school "${s.id}" spell "${sp.name}": it is ${schoolOf(sp)}'s`);
+    }
+  }
+  return bad;
+}
+
+/** Registers a file of parts (the game's own, or a mod's); returns what is wrong. */
+export function registerMagic(file: unknown, source: string): string[] {
+  if (!file || typeof file !== 'object') return [`${source}: not an object`];
+  const f = file as PartsFile;
+  for (const p of f.properties ?? []) if (!PROPS.includes(p)) PROPS.push(p);
+  merge(ELEMENTS, f.elements);
+  merge(EFFECTS, f.effects);
+  merge(EMITS, f.emits);
+  merge(DURATIONS, f.durations);
+  merge(COMPONENTS, f.components);
+  merge(COMPOUNDS, f.compounds);
+  merge(SCHOOLS, f.schools);
+  return checkParts().map((x) => `${source}: ${x}`);
+}
+
+const faults = registerMagic(parts, 'parts.json');
+if (faults.length) throw new Error(`The magic data has faults:\n${faults.join('\n')}`);
+
+// ---- A spell -------------------------------------------------------------------------------------
+
+/** What is wrong with a spell's parts (null: it is sound). */
+export function spellFault(sp: SpellData): string | null {
+  if (!effect(sp.effect)) return `no effect "${sp.effect}"`;
+  if (!sp.elements.length || sp.elements.length > 2) return 'one or two elements';
+  if (new Set(sp.elements).size !== sp.elements.length) return 'the same element twice';
+  for (const e of sp.elements) if (!element(e)) return `no element "${e}"`;
+  const water = sp.elements.map((e) => element(e)!).find((e) => e.forms);
+  if (sp.form && !water?.forms?.some((f) => f.id === sp.form)) return `no form "${sp.form}"`;
+  const m = emit(sp.emit), d = duration(sp.duration);
+  if (!m) return `no emit "${sp.emit}"`;
+  if (!d) return `no duration "${sp.duration}"`;
+  if (m.stage > 1) return `${m.name} comes with a later stage of magic`;
+  if (d.stage > 1) return `a ${d.name} spell comes with a later stage of magic`;
+  if (!sp.components.length || !sp.components.every((c) => component(c))) return 'one component at least';
+  if (!Number.isInteger(sp.power) || sp.power < 1 || sp.power > 10) return 'a power from 1 to 10';
+  return null;
+}
+
+/** The element's form a spell uses, if it has one. */
+function formOf(e: ElementDef, sp: SpellData): ElementForm | undefined {
+  return e.forms ? e.forms.find((f) => f.id === sp.form) ?? e.forms[0] : undefined;
+}
+
+/** The named compound of a two-element spell, if any. */
+export function compoundOf(sp: SpellData): CompoundDef | undefined {
+  if (sp.elements.length !== 2) return undefined;
+  const key = (id: string) => (element(id)?.forms ? `${id}:${sp.form ?? element(id)!.forms![0].id}` : id);
+  const have = sp.elements.map(key);
+  // A compound that names the form (a Blizzard of frozen water) before one that does not (a Storm).
+  const fits = COMPOUNDS.filter((c) => c.of.length === 2 && c.of.every((o) => have.includes(o) || (!o.includes(':') && sp.elements.includes(o))));
+  const formed = (c: CompoundDef) => c.of.filter((o) => o.includes(':')).length;
+  return fits.sort((a, b) => formed(b) - formed(a))[0];
+}
+
+/** A spell's properties: its elements' (Water's by its form), and its compound's. */
+export function propsOf(sp: SpellData): string[] {
+  const out = new Set<string>();
+  for (const id of sp.elements) {
+    const e = element(id);
+    if (!e) continue;
+    for (const p of formOf(e, sp)?.props ?? e.props) out.add(p);
+  }
+  for (const p of compoundOf(sp)?.props ?? []) out.add(p);
+  return [...out];
+}
+
+/** The school a spell belongs to, by what it does (magic.md, Schools). */
+export function schoolOf(sp: SpellData): string {
+  const el = new Set(sp.elements), fx = sp.effect;
+  const comp = compoundOf(sp)?.id;
+  if (el.has('life') && ['create', 'alter', 'protect', 'unbind'].includes(fx) && !el.has('death')) return 'restoration';
+  if (el.has('water') && sp.elements.length === 1 && fx === 'unbind') return 'restoration';
+  if (fx === 'protect' || fx === 'unbind') return 'abjuration';
+  if (fx === 'sense') return el.has('death') ? 'necromancy' : 'divination';
+  if (el.has('death') || el.has('curse') || (el.has('life') && fx === 'harm')) return 'necromancy';
+  if (el.has('mind') && (fx === 'bind' || fx === 'alter' || fx === 'harm')) return comp === 'illusion' ? 'illusion' : 'enchantment';
+  if (comp === 'illusion' || ((el.has('light') || el.has('sound') || el.has('dark')) && fx === 'alter')) return 'illusion';
+  if (el.has('space')) return 'conjuration';
+  if (fx === 'bind') return 'conjuration';
+  if (el.has('time') || (el.has('telekinetic') && fx !== 'harm') || fx === 'alter' || fx === 'shape') return 'transmutation';
+  if (fx === 'create') return el.has('fire') || el.has('light') || el.has('sound') || el.has('dark') ? 'evocation' : 'conjuration';
+  return 'evocation';
+}
+
+/** The skill a spell is cast with. */
+export const schoolSkill = (sp: SpellData): string => `spell.${schoolOf(sp)}`;
+
+/** How complex a spell is: its parts' weights, two elements' joining and compound, and its power. */
+export function complexity(sp: SpellData): number {
+  const els = sp.elements.reduce((t, id) => t + (element(id)?.w ?? 0), 0);
+  const two = sp.elements.length === 2 ? 2 + (compoundOf(sp)?.w ?? 0) : 0;
+  return (effect(sp.effect)?.w ?? 0) + els + two + (emit(sp.emit)?.w ?? 0) + (duration(sp.duration)?.w ?? 0) + sp.power;
+}
+
+/** The most complex spell a skill in its school can hold. */
+export const maxComplexity = (skill: number): number => 4 + Math.floor(skill / 3);
+
+/** What a spell costs to cast: from the mind's burst pool, and from the body's for the forceful elements. */
+export function costOf(sp: SpellData): { mind: number; body: number } {
+  const base = complexity(sp) * 3 * (sp.components.includes('ingredients') ? 0.67 : 1);
+  const body = sp.elements.some((id) => element(id)?.pool === 'body');
+  return body ? { mind: Math.round(base / 2), body: Math.round(base / 2) } : { mind: Math.round(base), body: 0 };
+}
+
+/** Seconds a casting takes. */
+export const castSeconds = (sp: SpellData): number => Math.round((2 + complexity(sp) * 0.4) * 10) / 10;
+
+/** What makes a casting easier or harder: the components cast with, gloves at the signs. */
+export function castMods(a: Actor, sp: SpellData): Mod[] {
+  const out: Mod[] = [];
+  const has = (c: string) => sp.components.includes(c);
+  if (has('verbal') && has('signs') && has('ingredients')) out.push({ why: 'words, signs and ingredients', value: 10 });
+  else if (has('ingredients')) out.push({ why: 'ingredients', value: 5 });
+  if (!has('verbal')) out.push({ why: 'cast without words', value: -10 });
+  if (!has('signs')) out.push({ why: 'cast without signs', value: -10 });
+  const inv = a.get(Inventory);
+  if (has('signs') && inv?.worn().some((i) => /gloves|gauntlets|mittens/.test(i.def))) out.push({ why: 'gloved hands', value: -10 });
+  return out;
+}
+
+/** The chance of a casting now, and what moves it. */
+export function castChance(a: Actor, sp: SpellData): { chance: number; mods: Mod[] } {
+  const r = chanceFor(a, schoolSkill(sp), { difficulty: complexity(sp) * 3, mods: castMods(a, sp) });
+  return { chance: r.chance, mods: r.mods };
+}
+
+/** Why a spell cannot be cast by this person now (null: it can). */
+export function whyNotCast(a: Actor, sp: SpellData): string | null {
+  const fault = spellFault(sp);
+  if (fault) return `The spell is not sound: ${fault}.`;
+  const m = a.get(Magic);
+  for (const id of sp.elements) if (!m?.knows('elements', id)) return `You do not know the element of ${element(id)?.name ?? id}.`;
+  if (!m?.knows('effects', sp.effect)) return `You do not know how to ${effect(sp.effect)?.name.toLowerCase()} by magic.`;
+  if (!m.knows('emits', sp.emit)) return `You do not know how to cast ${emit(sp.emit)?.name}.`;
+  const skill = a.get(Skills)?.effective(schoolSkill(sp)) ?? 0;
+  if (complexity(sp) > maxComplexity(skill)) return `It is beyond your ${school(schoolOf(sp))?.name} (complexity ${complexity(sp)}; you can hold ${maxComplexity(skill)}).`;
+  const int = Math.max(0, ...sp.elements.map((id) => element(id)?.int ?? 0));
+  if (int && (a.get(Traits)?.get('intelligence') ?? 0) < int) return `${sp.elements.map((id) => element(id)!.name).join(' and ')} asks a keener mind (Intelligence ${int}).`;
+  const caps = a.get(Health)?.capacities();
+  if (sp.components.includes('verbal') && (caps?.talking ?? 1) < 0.4) return 'You cannot speak the words.';
+  if (sp.components.includes('signs') && (caps?.manipulation ?? 1) < 0.4) return 'Your hands cannot make the signs.';
+  if (sp.components.includes('ingredients')) {
+    const c = COMPONENTS.find((x) => x.id === 'ingredients');
+    if (!a.get(Inventory)?.d.items.some((i) => i.def === (c?.item ?? 'reagents') && (i.uses ?? 1) > 0)) return 'You have no reagents.';
+  }
+  return null;
+}
+
+/** A spell's parts said ("harm, fire, at a target, instant, power 3"). */
+export function partsWords(sp: SpellData): string {
+  const els = sp.elements.map((id) => {
+    const e = element(id);
+    const f = e?.forms?.find((x) => x.id === sp.form);
+    return `${e?.name.toLowerCase() ?? id}${f ? ` (${f.name})` : ''}`;
+  });
+  const comp = compoundOf(sp);
+  return `${effect(sp.effect)?.name ?? sp.effect}, ${els.join(' and ')}${comp ? ` (${comp.name})` : ''}, ${emit(sp.emit)?.name ?? sp.emit}, ${duration(sp.duration)?.name ?? sp.duration}, power ${sp.power}`;
+}
+
+/** A name for a spell, made from its parts ("Burning Bolt", "Ward of Fire"). */
+export function nameFor(sp: SpellData): string {
+  const comp = compoundOf(sp);
+  const e = element(sp.elements[0]);
+  const f = e?.forms?.find((x) => x.id === sp.form);
+  const word = comp?.name ?? (f?.adj ? f.adj[0].toUpperCase() + f.adj.slice(1) : e?.name ?? '');
+  const adj = comp?.name ?? (f?.adj ?? e?.adj ?? '');
+  const cap = (x: string) => x.split(' ').map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
+  const shot: Record<string, string> = { ray: 'Ray', cone: 'Spray', burst: 'Burst', ball: 'Ball', chain: 'Chain', aura: 'Aura' };
+  switch (sp.effect) {
+    case 'harm': return cap(`${adj} ${shot[sp.emit] ?? 'Bolt'}`);
+    case 'create': return sp.emit === 'wall' ? `Wall of ${word}` : `Conjured ${word}`;
+    case 'shape': return `${word} Shaped`;
+    case 'alter': return `${word} Shift`;
+    case 'bind': return `${word} Bond`;
+    case 'protect': return `Ward of ${word}`;
+    case 'sense': return `${word} Sight`;
+    case 'unbind': return `${word} Undone`;
+    default: return cap(`${adj} ${effect(sp.effect)?.noun ?? ''}`.trim());
+  }
+}

@@ -26,6 +26,7 @@ import type { ContentOptions } from './content';
 import type { ViceData } from './vice';
 import type { EarningData } from './earning';
 import type { CraftingData } from './crafting';
+import type { MagicSaveData } from './magic';
 import type { BelowData } from './below';
 import type { DeepData } from './deep';
 import type { Infestation } from './pests';
@@ -92,6 +93,8 @@ export interface SaveParts {
   factions?: FactionsData;
   /** A deserter's flight from the army (game/desertion.ts). */
   desertion?: DesertionData;
+  /** Walls and motes made by magic for a time (game/magic.ts); the spells on the wanderer are saved with them. */
+  magic?: MagicSaveData;
 }
 
 export interface SaveFile extends SaveParts {

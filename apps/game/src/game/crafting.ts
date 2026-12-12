@@ -26,6 +26,8 @@ import { stoneOf, stuffWord } from '../actors/items/stuff';
 import { check, type Grade } from '../actors/checks';
 import { defOf, itemName, makeItem, ownWeight, type Item } from '../actors/items/item';
 import { BENCHES, knows, make, plan, RECIPE, RECIPES, type Plan, type Stock } from '../rules/crafting';
+import { canWorkOut, knowsRecipe, recipeHours, WORK_OUT_ABOVE } from '../rules/teaching';
+import { Learnt } from '../actors/components';
 import { openGround } from './camp';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
@@ -67,6 +69,8 @@ export interface CraftingData {
 export interface CraftOption {
   key: string;
   plan: Plan;
+  /** A taught recipe not yet learnt (docs/design/crafting.md, Learning): it can be worked out alone, or must be learnt. */
+  unlearnt?: 'workout' | 'teach';
 }
 
 export class Crafting extends FieldWork {
@@ -127,6 +131,13 @@ export class Crafting extends FieldWork {
     const things = st.items().filter((i) => defOf(i).decor && !i.decorated);
     for (const r of RECIPES) {
       if (!knows(a, r)) continue;
+      // A taught recipe not yet learnt: shown, with how it may be learnt.
+      if (!knowsRecipe(a, r)) {
+        const p = plan(a, r, st);
+        const work = canWorkOut(a, r);
+        out.push({ key: r.id, plan: { ...p, why: work ? `You have not learnt it; you could work it out yourself (${recipeHours(r) * 2} hours).` : `You have not learnt it: a master of the craft could teach you, or a book; or, ${WORK_OUT_ABOVE} better at the craft, you could work it out.` }, unlearnt: work ? 'workout' : 'teach' });
+        continue;
+      }
       if (r.decorate) {
         if (!things.length) out.push({ key: r.id, plan: plan(a, r, st) });
         for (const t of things) out.push({ key: `${r.id}:${t.uid}`, plan: plan(a, r, st, t) });
@@ -221,6 +232,23 @@ export class Crafting extends FieldWork {
     this.s.player?.changed();
     this.g.refresh();
     return done;
+  }
+
+  /**
+   * Works out a taught recipe alone (docs/design/crafting.md, Learning): twice a master's time, then
+   * the craft's skill against the recipe's level. Returns whether it was learnt.
+   */
+  async workOut(id: string): Promise<boolean> {
+    const a = this.s.player, r = RECIPE.get(id);
+    if (!a || !r) return false;
+    if (!canWorkOut(a, r)) return void this.s.say('You cannot work that out yourself yet.'), false;
+    if (!(await this.spend(recipeHours(r) * 2 * 3600, `Working out ${r.name.toLowerCase()}`, `workout:${id}`))) return false;
+    const res = check(a, r.skill, { difficulty: r.level ?? 0, now: this.g.time });
+    if (!res.ok && res.grade !== 'near') return void this.s.say(`You puzzle over how to ${r.name.toLowerCase()}, but it will not come; you may try again.`), false;
+    const L = a.get(Learnt) ?? a.add(new Learnt(Learnt.empty()));
+    L.learnRecipe(id);
+    this.s.say(`You work out how to ${r.name.toLowerCase()}.`);
+    return true;
   }
 
   // ---- Benches ----------------------------------------------------------------------------------

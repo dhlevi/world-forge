@@ -15,6 +15,7 @@ import { personName } from '@worldforge/core/lore/names';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import type { FromWorker, StartSite, ToWorker, LocalSite, TravelArea } from './protocol';
 import { catalogue, cultureOf, regionAt, resetCatalogue, tonguesNear } from './catalogue';
+import { faithZealous, magicStances } from './magic-view';
 import { bubbleAt, forgetPeople, peopleIn } from './people';
 import { banditry, banditsIn } from './bandits';
 import { delveFolkIn } from './delve';
@@ -269,10 +270,12 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const ci = cultureOf(world!, s);
       const arms = siteArms(world!, s);
       const info = siteInfo(s, feats);
+      // A mages' tower that is a college (core gen/special.ts), for its teaching (docs/design/magic.md, Stage M2).
+      if (s.tower?.college) for (const p of info.places) if (p.role === 'magetower') p.college = true;
       // The seedier side (N5: worker/vice.ts), each house in its quarter.
       const vice = viceOf(world!, s, feats, info.places);
       if (vice) for (const h of vice.houses) h.quarter = info.quarters.reduce((b, q) => (!b || Math.hypot(q.lon - h.lon, q.lat - h.lat) < Math.hypot(b.lon - h.lon, b.lat - h.lat) ? q : b), null as (typeof info.quarters)[number] | null)?.name ?? '';
-      post({ type: 'site', id: m.id, site: { ...info, ...(arms ? { arms } : {}), ...(vice ? { vice } : {}), culture: ci !== undefined ? CULTURES[ci]?.name : undefined, cultureIndex: ci, tongues: tonguesNear(world!, s, ci), boards: boardsOf(feats), account: townAccount(world!, s), walk: walkGridOf(s, feats), waysDown: waysDownOf(feats) }, gates: gatesOf(s, feats) });
+      post({ type: 'site', id: m.id, site: { ...info, ...(arms ? { arms } : {}), ...(vice ? { vice } : {}), culture: ci !== undefined ? CULTURES[ci]?.name : undefined, cultureIndex: ci, tongues: tonguesNear(world!, s, ci), magic: magicStances(world!, ci), ...(faithZealous(world!, ci) ? { zealous: true } : {}), boards: boardsOf(feats), account: townAccount(world!, s), walk: walkGridOf(s, feats), waysDown: waysDownOf(feats) }, gates: gatesOf(s, feats) });
     } else if (m.type === 'ties') {
       if (!local || !world) throw new Error('No game started.');
       const placed = placeTies(world, local, m.ties);

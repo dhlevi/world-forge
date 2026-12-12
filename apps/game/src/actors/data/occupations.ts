@@ -82,7 +82,7 @@ export const CRAFTS = [
   { id: 'potter', name: 'Potter and painter', skills: ['artistry'] },
 ];
 
-export const SCHOOLS = ['abjuration', 'conjuration', 'divination', 'evocation', 'illusion', 'necromancy', 'transmutation', 'enchantment'].map((s) => ({
+export const SCHOOLS = ['abjuration', 'conjuration', 'divination', 'evocation', 'illusion', 'necromancy', 'transmutation', 'enchantment', 'restoration'].map((s) => ({
   id: s, name: s[0].toUpperCase() + s.slice(1), skills: [`spell.${s}`],
 }));
 

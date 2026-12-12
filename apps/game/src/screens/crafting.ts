@@ -28,6 +28,8 @@ export interface CraftRow {
   minutes: number;
   why: string | null;
   about?: string;
+  /** A taught recipe not yet learnt (docs/design/crafting.md, Learning). */
+  unlearnt?: 'workout' | 'teach';
 }
 
 
@@ -48,7 +50,7 @@ export class CraftingScreen extends Screen {
   rows(): CraftRow[] {
     void this.state.version;
     const opts: CraftOption[] = this.play.session.crafting.options();
-    const rows = opts.map(({ key, plan: p }) => {
+    const rows = opts.map(({ key, plan: p, unlearnt }) => {
       const r = p.r;
       const tools = (r.tools ?? []).map((t, i) => {
         const got = p.tools[i];
@@ -67,6 +69,7 @@ export class CraftingScreen extends Screen {
         minutes: Math.round(p.seconds / 60),
         why: p.why,
         ...(r.about ? { about: r.about } : {}),
+        ...(unlearnt ? { unlearnt } : {}),
       };
     });
     const order = Object.keys(CRAFT_NAMES);
@@ -93,6 +96,13 @@ export class CraftingScreen extends Screen {
       s.redraw();
       if (n === times && !s.state.dead) this.play.showCrafting();
     }), 'crafting');
+  }
+
+  /** Works out a taught recipe alone (the window closes while it is done). */
+  workOut(key: string): void {
+    const s = this.play.session;
+    this.close();
+    background(s.crafting.workOut(key).then(() => s.redraw()), 'working out');
   }
 
   key(e: KeyboardEvent): boolean {

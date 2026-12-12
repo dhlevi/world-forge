@@ -5,6 +5,7 @@
 import { STAGE_WORD, spoilStage } from './spoil';
 import { itemDef, QUALITY_VALUE, sizeRank, type ItemDef, type ItemKind, type Quality, type Size } from './defs';
 import { DECOR, stuffWord, stuffWorth } from './stuff';
+import type { SpellData } from '../components/magic';
 
 /**
  * Where a carried item is: worn, held, on the back, hanging from the belt, or inside another
@@ -75,6 +76,10 @@ export interface Item {
   decorated?: number;
   /** Who made it, by name, when the wanderer did (crafting.md, Quality). */
   maker?: string;
+  /** A spell book's spells (docs/design/magic.md). */
+  spells?: SpellData[];
+  /** A treatise's part of magic (docs/design/magic.md, Stage M2). */
+  part?: { kind: 'elements' | 'effects' | 'emits'; id: string };
 }
 
 /**

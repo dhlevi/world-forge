@@ -4,7 +4,7 @@
  * loading saved actors.
  */
 import { Actor, registerComponent, type ActorData } from './actor';
-import { Body, History, Identity, Knowledge, Mood, Pools, Skills, Traits } from './components';
+import { Body, History, Identity, Knowledge, Learnt, Magic, Mood, Pools, Skills, Traits } from './components';
 import { Inventory } from './items/inventory';
 import { Needs } from './needs';
 import { Health } from './health';
@@ -24,6 +24,8 @@ registerComponent(Knowledge);
 registerComponent(Needs);
 registerComponent(Health);
 registerComponent(Illness);
+registerComponent(Magic);
+registerComponent(Learnt);
 
 export class Cast {
   private actors = new Map<number, Actor>();

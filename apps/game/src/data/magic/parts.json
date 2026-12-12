@@ -1,0 +1,1620 @@
+{
+  "$schema": "./magic.schema.json",
+  "about": "The parts of magic (docs/design/magic.md, stage M1): elements, effects, emits, durations, components, compounds, and the schools with the spells a mage of each begins with.",
+  "properties": [
+    "hot",
+    "cold",
+    "airy",
+    "solid",
+    "liquid",
+    "bright",
+    "dark",
+    "living",
+    "dead",
+    "mental",
+    "corrosive",
+    "temporal",
+    "forceful",
+    "spatial",
+    "spiritual",
+    "sonic",
+    "accursed"
+  ],
+  "elements": [
+    {
+      "id": "fire",
+      "name": "Fire",
+      "adj": "burning",
+      "props": [
+        "hot"
+      ],
+      "w": 2,
+      "pool": "mind",
+      "about": "Heat and flame."
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "adj": "water",
+      "props": [
+        "liquid"
+      ],
+      "w": 2,
+      "pool": "mind",
+      "forms": [
+        {
+          "id": "flowing",
+          "name": "flowing",
+          "props": [
+            "liquid"
+          ]
+        },
+        {
+          "id": "frozen",
+          "name": "frozen",
+          "adj": "frost",
+          "props": [
+            "cold",
+            "solid"
+          ]
+        },
+        {
+          "id": "mist",
+          "name": "mist",
+          "adj": "mist",
+          "props": [
+            "liquid",
+            "airy"
+          ]
+        }
+      ],
+      "about": "Water in all its forms: flowing, frozen to ice, or risen as mist."
+    },
+    {
+      "id": "wind",
+      "name": "Wind",
+      "adj": "wind",
+      "props": [
+        "airy",
+        "forceful"
+      ],
+      "w": 2,
+      "pool": "body",
+      "about": "Air moving: gusts, gales, breath."
+    },
+    {
+      "id": "earth",
+      "name": "Earth",
+      "adj": "stone",
+      "props": [
+        "solid",
+        "forceful"
+      ],
+      "w": 2,
+      "pool": "body",
+      "about": "Stone, soil and the ground itself."
+    },
+    {
+      "id": "telekinetic",
+      "name": "Telekinetic",
+      "adj": "unseen hand",
+      "props": [
+        "forceful"
+      ],
+      "w": 3,
+      "pool": "body",
+      "about": "Force without a hand: pushing, lifting, holding."
+    },
+    {
+      "id": "light",
+      "name": "Light",
+      "adj": "bright",
+      "props": [
+        "bright"
+      ],
+      "w": 1,
+      "pool": "mind",
+      "about": "Light and seeing."
+    },
+    {
+      "id": "dark",
+      "name": "Dark",
+      "adj": "shadow",
+      "props": [
+        "dark"
+      ],
+      "w": 2,
+      "pool": "mind",
+      "about": "Shadow, the dark, and what hides in it."
+    },
+    {
+      "id": "acid",
+      "name": "Acid",
+      "adj": "acid",
+      "props": [
+        "corrosive",
+        "liquid"
+      ],
+      "w": 3,
+      "pool": "mind",
+      "about": "What eats away: acid and rust."
+    },
+    {
+      "id": "mind",
+      "name": "Mind",
+      "adj": "mind",
+      "props": [
+        "mental"
+      ],
+      "w": 3,
+      "pool": "mind",
+      "about": "Thought, will and feeling."
+    },
+    {
+      "id": "time",
+      "name": "Time",
+      "adj": "time",
+      "props": [
+        "temporal"
+      ],
+      "w": 5,
+      "pool": "mind",
+      "int": 15,
+      "about": "The quick and the slow; the past glimpsed."
+    },
+    {
+      "id": "curse",
+      "name": "Curse",
+      "adj": "cursed",
+      "props": [
+        "accursed"
+      ],
+      "w": 4,
+      "pool": "mind",
+      "about": "Ill fortune laid on a thing or a person."
+    },
+    {
+      "id": "life",
+      "name": "Life",
+      "adj": "living",
+      "props": [
+        "living"
+      ],
+      "w": 2,
+      "pool": "mind",
+      "about": "Flesh, blood and growth: healing, and sickness."
+    },
+    {
+      "id": "death",
+      "name": "Death",
+      "adj": "grave",
+      "props": [
+        "dead"
+      ],
+      "w": 4,
+      "pool": "mind",
+      "int": 15,
+      "about": "Decay, the dead, and what is drained."
+    },
+    {
+      "id": "sound",
+      "name": "Sound",
+      "adj": "sound",
+      "props": [
+        "sonic"
+      ],
+      "w": 2,
+      "pool": "mind",
+      "about": "Noise and silence."
+    },
+    {
+      "id": "space",
+      "name": "Space",
+      "adj": "far",
+      "props": [
+        "spatial"
+      ],
+      "w": 6,
+      "pool": "mind",
+      "int": 15,
+      "about": "Distance and place: the rarest and most dangerous."
+    },
+    {
+      "id": "spirit",
+      "name": "Spirit",
+      "adj": "spirit",
+      "props": [
+        "spiritual"
+      ],
+      "w": 3,
+      "pool": "mind",
+      "about": "Spirits, ghosts, and magic itself."
+    }
+  ],
+  "effects": [
+    {
+      "id": "harm",
+      "name": "Harm",
+      "w": 2,
+      "noun": "Bolt",
+      "about": "Damages what it reaches."
+    },
+    {
+      "id": "create",
+      "name": "Create",
+      "w": 2,
+      "noun": "Making",
+      "about": "Brings the element into being for a time."
+    },
+    {
+      "id": "shape",
+      "name": "Shape",
+      "w": 2,
+      "noun": "Turning",
+      "about": "Moves or reshapes what already is."
+    },
+    {
+      "id": "protect",
+      "name": "Protect",
+      "w": 1,
+      "noun": "Ward",
+      "about": "Wards against the element."
+    },
+    {
+      "id": "sense",
+      "name": "Sense",
+      "w": 1,
+      "noun": "Sight",
+      "about": "Reveals the element, or through it."
+    },
+    {
+      "id": "alter",
+      "name": "Alter",
+      "w": 3,
+      "noun": "Change",
+      "about": "Changes a state or a property."
+    },
+    {
+      "id": "bind",
+      "name": "Bind",
+      "w": 3,
+      "noun": "Binding",
+      "about": "Holds or compels."
+    },
+    {
+      "id": "unbind",
+      "name": "Unbind",
+      "w": 2,
+      "noun": "Undoing",
+      "about": "Undoes magic, a binding, or a sickness."
+    }
+  ],
+  "emits": [
+    {
+      "id": "self",
+      "name": "on oneself",
+      "w": 0,
+      "kind": "self",
+      "reach": 0,
+      "area": 0,
+      "stage": 1,
+      "about": "The caster alone."
+    },
+    {
+      "id": "touch",
+      "name": "by touch",
+      "w": 0,
+      "kind": "touch",
+      "reach": 1,
+      "area": 0,
+      "stage": 1,
+      "about": "One beside the caster."
+    },
+    {
+      "id": "target",
+      "name": "at a target",
+      "w": 1,
+      "kind": "target",
+      "reach": 10,
+      "area": 0,
+      "stage": 1,
+      "about": "One creature or place in sight."
+    },
+    {
+      "id": "ray",
+      "name": "a ray",
+      "w": 2,
+      "kind": "ray",
+      "reach": 12,
+      "area": 0,
+      "stage": 1,
+      "about": "Everything along a line, until a wall."
+    },
+    {
+      "id": "cone",
+      "name": "a cone",
+      "w": 3,
+      "kind": "cone",
+      "reach": 5,
+      "area": 0,
+      "stage": 1,
+      "about": "A widening fan before the caster."
+    },
+    {
+      "id": "burst",
+      "name": "a burst",
+      "w": 3,
+      "kind": "burst",
+      "reach": 0,
+      "area": 2,
+      "stage": 1,
+      "about": "All about the caster."
+    },
+    {
+      "id": "ball",
+      "name": "a ball",
+      "w": 4,
+      "kind": "ball",
+      "reach": 10,
+      "area": 1,
+      "stage": 1,
+      "about": "Bursts where it lands."
+    },
+    {
+      "id": "wall",
+      "name": "a wall",
+      "w": 3,
+      "kind": "wall",
+      "reach": 6,
+      "area": 2,
+      "stage": 1,
+      "about": "A line across the way."
+    },
+    {
+      "id": "chain",
+      "name": "a chain",
+      "w": 4,
+      "kind": "chain",
+      "reach": 8,
+      "area": 3,
+      "stage": 1,
+      "about": "Leaps from one to the next."
+    },
+    {
+      "id": "aura",
+      "name": "an aura",
+      "w": 3,
+      "kind": "aura",
+      "reach": 0,
+      "area": 1,
+      "stage": 1,
+      "about": "A field that moves with the caster."
+    },
+    {
+      "id": "ground",
+      "name": "a patch of ground",
+      "w": 4,
+      "kind": "ground",
+      "reach": 10,
+      "area": 2,
+      "stage": 1,
+      "about": "The ground about a place."
+    },
+    {
+      "id": "aerial",
+      "name": "the air above",
+      "w": 5,
+      "kind": "aerial",
+      "reach": 15,
+      "area": 3,
+      "stage": 1,
+      "about": "A wide area, from above."
+    },
+    {
+      "id": "placed",
+      "name": "placed",
+      "w": 3,
+      "kind": "placed",
+      "reach": 1,
+      "area": 0,
+      "stage": 4,
+      "about": "Set on a spot, waiting (stage M4)."
+    },
+    {
+      "id": "object",
+      "name": "on an object",
+      "w": 3,
+      "kind": "object",
+      "reach": 1,
+      "area": 0,
+      "stage": 3,
+      "about": "Laid into a thing (imbuing, stage M3)."
+    }
+  ],
+  "durations": [
+    {
+      "id": "instant",
+      "name": "instant",
+      "w": 0,
+      "seconds": 0,
+      "stage": 1
+    },
+    {
+      "id": "held",
+      "name": "held",
+      "w": 1,
+      "seconds": -1,
+      "stage": 1
+    },
+    {
+      "id": "minute",
+      "name": "a minute",
+      "w": 0,
+      "seconds": 60,
+      "stage": 1
+    },
+    {
+      "id": "minutes",
+      "name": "ten minutes",
+      "w": 1,
+      "seconds": 600,
+      "stage": 1
+    },
+    {
+      "id": "hour",
+      "name": "an hour",
+      "w": 2,
+      "seconds": 3600,
+      "stage": 1
+    },
+    {
+      "id": "hours",
+      "name": "four hours",
+      "w": 3,
+      "seconds": 14400,
+      "stage": 1
+    },
+    {
+      "id": "day",
+      "name": "a day",
+      "w": 4,
+      "seconds": 86400,
+      "stage": 1
+    },
+    {
+      "id": "lasting",
+      "name": "lasting",
+      "w": 6,
+      "seconds": -2,
+      "stage": 4
+    }
+  ],
+  "components": [
+    {
+      "id": "verbal",
+      "name": "spoken",
+      "needs": "voice",
+      "about": "Words of power: reach and range; heard by any near."
+    },
+    {
+      "id": "signs",
+      "name": "hand signs",
+      "needs": "hands",
+      "about": "Precision and shape; seen, and stopped by bound or broken hands."
+    },
+    {
+      "id": "ingredients",
+      "name": "ingredients",
+      "needs": "item",
+      "item": "reagents",
+      "about": "Power and a lower cost; used up."
+    }
+  ],
+  "compounds": [
+    {
+      "id": "magma",
+      "name": "Magma",
+      "of": [
+        "fire",
+        "earth"
+      ],
+      "props": [
+        "hot",
+        "solid"
+      ],
+      "w": 2,
+      "about": "Burns and stays; sets ground alight."
+    },
+    {
+      "id": "storm",
+      "name": "Storm",
+      "of": [
+        "wind",
+        "water"
+      ],
+      "props": [
+        "airy",
+        "forceful",
+        "liquid",
+        "sonic"
+      ],
+      "w": 2,
+      "about": "Lightning and rain; strikes the tallest and the armoured."
+    },
+    {
+      "id": "blizzard",
+      "name": "Blizzard",
+      "of": [
+        "wind",
+        "water:frozen"
+      ],
+      "props": [
+        "cold",
+        "airy",
+        "forceful"
+      ],
+      "w": 2,
+      "about": "Cold, blinding, slowing."
+    },
+    {
+      "id": "sandstorm",
+      "name": "Sandstorm",
+      "of": [
+        "wind",
+        "earth"
+      ],
+      "props": [
+        "airy",
+        "solid",
+        "forceful"
+      ],
+      "w": 2,
+      "about": "Blinds and scours."
+    },
+    {
+      "id": "illusion",
+      "name": "Illusion",
+      "of": [
+        "light",
+        "mind"
+      ],
+      "props": [
+        "bright",
+        "mental"
+      ],
+      "w": 3,
+      "about": "Images that are believed."
+    },
+    {
+      "id": "dread",
+      "name": "Dread",
+      "of": [
+        "dark",
+        "mind"
+      ],
+      "props": [
+        "dark",
+        "mental"
+      ],
+      "w": 2,
+      "about": "Fear and despair."
+    },
+    {
+      "id": "rot",
+      "name": "Rot",
+      "of": [
+        "death",
+        "acid"
+      ],
+      "props": [
+        "dead",
+        "corrosive"
+      ],
+      "w": 3,
+      "about": "Decay that spreads."
+    },
+    {
+      "id": "withering",
+      "name": "Withering",
+      "of": [
+        "curse",
+        "time"
+      ],
+      "props": [
+        "accursed",
+        "temporal"
+      ],
+      "w": 3,
+      "about": "A slow, lingering harm."
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "of": [
+        "fire",
+        "water"
+      ],
+      "props": [
+        "hot",
+        "liquid",
+        "airy"
+      ],
+      "w": 2,
+      "about": "Scalding fog that hides and burns."
+    },
+    {
+      "id": "lightning",
+      "name": "Lightning",
+      "of": [
+        "light",
+        "wind"
+      ],
+      "props": [
+        "bright",
+        "forceful",
+        "hot"
+      ],
+      "w": 2,
+      "about": "A crack of light that burns."
+    },
+    {
+      "id": "blight",
+      "name": "Blight",
+      "of": [
+        "death",
+        "life"
+      ],
+      "props": [
+        "dead",
+        "living"
+      ],
+      "w": 3,
+      "about": "Sickness of flesh and crop."
+    },
+    {
+      "id": "shadowstep",
+      "name": "Shadowstep",
+      "of": [
+        "dark",
+        "space"
+      ],
+      "props": [
+        "dark",
+        "spatial"
+      ],
+      "w": 3,
+      "about": "A step through the shadows."
+    }
+  ],
+  "schools": [
+    {
+      "id": "abjuration",
+      "name": "Abjuration",
+      "about": "Warding, dispelling, breaking curses, banishing.",
+      "spells": [
+        {
+          "name": "Ward of Fire",
+          "effect": "protect",
+          "elements": [
+            "fire"
+          ],
+          "emit": "self",
+          "duration": "hour",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Ward of Frost",
+          "effect": "protect",
+          "elements": [
+            "water"
+          ],
+          "form": "frozen",
+          "emit": "self",
+          "duration": "hour",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Undoing",
+          "effect": "unbind",
+          "elements": [
+            "spirit"
+          ],
+          "emit": "target",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Ward of the Mind",
+          "effect": "protect",
+          "elements": [
+            "mind"
+          ],
+          "emit": "self",
+          "duration": "hour",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Skin of Stone",
+          "effect": "protect",
+          "elements": [
+            "earth"
+          ],
+          "emit": "self",
+          "duration": "minutes",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 2
+        }
+      ],
+      "teaches": {
+        "elements": [
+          "fire",
+          "water",
+          "earth",
+          "mind",
+          "spirit",
+          "life",
+          "curse",
+          "death"
+        ],
+        "effects": [
+          "protect",
+          "unbind",
+          "sense"
+        ],
+        "emits": [
+          "self",
+          "touch",
+          "target",
+          "aura",
+          "burst"
+        ]
+      }
+    },
+    {
+      "id": "conjuration",
+      "name": "Conjuration",
+      "about": "Calling, binding, making things for a time, doors through space.",
+      "spells": [
+        {
+          "name": "Wall of Earth",
+          "effect": "create",
+          "elements": [
+            "earth"
+          ],
+          "emit": "wall",
+          "duration": "minutes",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Spring Water",
+          "effect": "create",
+          "elements": [
+            "water"
+          ],
+          "form": "flowing",
+          "emit": "touch",
+          "duration": "instant",
+          "power": 2,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Gust",
+          "effect": "create",
+          "elements": [
+            "wind"
+          ],
+          "emit": "target",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Wall of Ice",
+          "effect": "create",
+          "elements": [
+            "water"
+          ],
+          "form": "frozen",
+          "emit": "wall",
+          "duration": "minutes",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Step Through Space",
+          "effect": "shape",
+          "elements": [
+            "space"
+          ],
+          "emit": "target",
+          "duration": "instant",
+          "power": 2,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 2
+        }
+      ],
+      "teaches": {
+        "elements": [
+          "earth",
+          "water",
+          "wind",
+          "space",
+          "spirit",
+          "life"
+        ],
+        "effects": [
+          "create",
+          "shape",
+          "bind"
+        ],
+        "emits": [
+          "target",
+          "wall",
+          "ground",
+          "touch",
+          "chain"
+        ]
+      }
+    },
+    {
+      "id": "divination",
+      "name": "Divination",
+      "about": "Seeing the hidden, far, past or coming.",
+      "spells": [
+        {
+          "name": "Sense Life",
+          "effect": "sense",
+          "elements": [
+            "life"
+          ],
+          "emit": "self",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Sense the Hidden",
+          "effect": "sense",
+          "elements": [
+            "earth"
+          ],
+          "emit": "self",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Sense Magic",
+          "effect": "sense",
+          "elements": [
+            "spirit"
+          ],
+          "emit": "self",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Read the Winds",
+          "effect": "sense",
+          "elements": [
+            "wind"
+          ],
+          "emit": "self",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Eyes of the Dark",
+          "effect": "sense",
+          "elements": [
+            "dark"
+          ],
+          "emit": "self",
+          "duration": "hour",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 2
+        }
+      ],
+      "teaches": {
+        "elements": [
+          "life",
+          "earth",
+          "spirit",
+          "wind",
+          "dark",
+          "light",
+          "time",
+          "mind"
+        ],
+        "effects": [
+          "sense"
+        ],
+        "emits": [
+          "self",
+          "touch",
+          "target",
+          "burst"
+        ]
+      }
+    },
+    {
+      "id": "evocation",
+      "name": "Evocation",
+      "about": "Raw force and the energies: fire, cold, lightning, light, sound, acid.",
+      "spells": [
+        {
+          "name": "Firebolt",
+          "effect": "harm",
+          "elements": [
+            "fire"
+          ],
+          "emit": "target",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Frost Dart",
+          "effect": "harm",
+          "elements": [
+            "water"
+          ],
+          "form": "frozen",
+          "emit": "target",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Mote of Light",
+          "effect": "create",
+          "elements": [
+            "light"
+          ],
+          "emit": "self",
+          "duration": "hour",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Thunderclap",
+          "effect": "harm",
+          "elements": [
+            "sound"
+          ],
+          "emit": "burst",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Spray of Acid",
+          "effect": "harm",
+          "elements": [
+            "acid"
+          ],
+          "emit": "cone",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 2
+        }
+      ],
+      "teaches": {
+        "elements": [
+          "fire",
+          "water",
+          "light",
+          "sound",
+          "acid",
+          "wind"
+        ],
+        "effects": [
+          "harm",
+          "create"
+        ],
+        "emits": [
+          "target",
+          "ray",
+          "cone",
+          "burst",
+          "ball",
+          "chain",
+          "aerial"
+        ]
+      }
+    },
+    {
+      "id": "illusion",
+      "name": "Illusion",
+      "about": "False sights, sounds and feelings; the unseen.",
+      "spells": [
+        {
+          "name": "Veil",
+          "effect": "alter",
+          "elements": [
+            "light"
+          ],
+          "emit": "self",
+          "duration": "minutes",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Silence",
+          "effect": "alter",
+          "elements": [
+            "sound"
+          ],
+          "emit": "self",
+          "duration": "minutes",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Thrown Voice",
+          "effect": "alter",
+          "elements": [
+            "sound"
+          ],
+          "emit": "target",
+          "duration": "instant",
+          "power": 2,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Cloak of Shadow",
+          "effect": "alter",
+          "elements": [
+            "dark"
+          ],
+          "emit": "self",
+          "duration": "minutes",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Phantasm",
+          "effect": "alter",
+          "elements": [
+            "light",
+            "mind"
+          ],
+          "emit": "target",
+          "duration": "minute",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 2
+        }
+      ],
+      "teaches": {
+        "elements": [
+          "light",
+          "sound",
+          "dark",
+          "mind"
+        ],
+        "effects": [
+          "alter",
+          "create"
+        ],
+        "emits": [
+          "self",
+          "target",
+          "aura",
+          "ground"
+        ]
+      }
+    },
+    {
+      "id": "necromancy",
+      "name": "Necromancy",
+      "about": "Death, the dead, decay, life drained, curses.",
+      "spells": [
+        {
+          "name": "Grave Chill",
+          "effect": "harm",
+          "elements": [
+            "death"
+          ],
+          "emit": "target",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Speak with the Dead",
+          "effect": "sense",
+          "elements": [
+            "death"
+          ],
+          "emit": "touch",
+          "duration": "instant",
+          "power": 2,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Withering Touch",
+          "effect": "harm",
+          "elements": [
+            "life"
+          ],
+          "emit": "touch",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Ill Luck",
+          "effect": "harm",
+          "elements": [
+            "curse"
+          ],
+          "emit": "target",
+          "duration": "instant",
+          "power": 2,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Drain",
+          "effect": "harm",
+          "elements": [
+            "death",
+            "life"
+          ],
+          "emit": "touch",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 2
+        }
+      ],
+      "teaches": {
+        "elements": [
+          "death",
+          "curse",
+          "life",
+          "dark"
+        ],
+        "effects": [
+          "harm",
+          "sense",
+          "bind"
+        ],
+        "emits": [
+          "touch",
+          "target",
+          "ray",
+          "aura"
+        ]
+      }
+    },
+    {
+      "id": "transmutation",
+      "name": "Transmutation",
+      "about": "Changing matter, bodies, time and motion.",
+      "spells": [
+        {
+          "name": "Unseen Hand",
+          "effect": "shape",
+          "elements": [
+            "telekinetic"
+          ],
+          "emit": "target",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Warmth",
+          "effect": "alter",
+          "elements": [
+            "fire"
+          ],
+          "emit": "self",
+          "duration": "hour",
+          "power": 2,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Haste",
+          "effect": "alter",
+          "elements": [
+            "time"
+          ],
+          "emit": "self",
+          "duration": "minute",
+          "power": 2,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Slow",
+          "effect": "alter",
+          "elements": [
+            "time"
+          ],
+          "emit": "target",
+          "duration": "minute",
+          "power": 2,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Stone to Mud",
+          "effect": "alter",
+          "elements": [
+            "earth"
+          ],
+          "emit": "ground",
+          "duration": "minutes",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 2
+        }
+      ],
+      "teaches": {
+        "elements": [
+          "telekinetic",
+          "time",
+          "fire",
+          "earth",
+          "water"
+        ],
+        "effects": [
+          "alter",
+          "shape"
+        ],
+        "emits": [
+          "self",
+          "target",
+          "ground",
+          "touch"
+        ]
+      }
+    },
+    {
+      "id": "enchantment",
+      "name": "Enchantment",
+      "about": "The mind: charm, command, fear, sleep, forgetting.",
+      "spells": [
+        {
+          "name": "Sleep",
+          "effect": "alter",
+          "elements": [
+            "mind"
+          ],
+          "emit": "target",
+          "duration": "minutes",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Fear",
+          "effect": "bind",
+          "elements": [
+            "mind"
+          ],
+          "emit": "target",
+          "duration": "minute",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Hold",
+          "effect": "bind",
+          "elements": [
+            "telekinetic",
+            "mind"
+          ],
+          "emit": "target",
+          "duration": "minute",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Calm Beast",
+          "effect": "bind",
+          "elements": [
+            "life",
+            "mind"
+          ],
+          "emit": "target",
+          "duration": "minutes",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Mind Blast",
+          "effect": "harm",
+          "elements": [
+            "mind"
+          ],
+          "emit": "target",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 2
+        }
+      ],
+      "teaches": {
+        "elements": [
+          "mind",
+          "life",
+          "telekinetic"
+        ],
+        "effects": [
+          "alter",
+          "bind",
+          "harm"
+        ],
+        "emits": [
+          "target",
+          "touch",
+          "cone",
+          "burst"
+        ]
+      }
+    },
+    {
+      "id": "restoration",
+      "name": "Restoration",
+      "about": "Healing, cleansing illness and poison, restoring the body.",
+      "spells": [
+        {
+          "name": "Mend Wounds",
+          "effect": "create",
+          "elements": [
+            "life"
+          ],
+          "emit": "touch",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Close Wounds",
+          "effect": "alter",
+          "elements": [
+            "life"
+          ],
+          "emit": "self",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Cleanse",
+          "effect": "unbind",
+          "elements": [
+            "life"
+          ],
+          "emit": "touch",
+          "duration": "instant",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 0
+        },
+        {
+          "name": "Purify Water",
+          "effect": "unbind",
+          "elements": [
+            "water"
+          ],
+          "form": "flowing",
+          "emit": "touch",
+          "duration": "instant",
+          "power": 2,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 1
+        },
+        {
+          "name": "Ward of Life",
+          "effect": "protect",
+          "elements": [
+            "life"
+          ],
+          "emit": "self",
+          "duration": "hour",
+          "power": 3,
+          "components": [
+            "verbal",
+            "signs"
+          ],
+          "rank": 2
+        }
+      ],
+      "teaches": {
+        "elements": [
+          "life",
+          "water"
+        ],
+        "effects": [
+          "create",
+          "alter",
+          "protect",
+          "unbind"
+        ],
+        "emits": [
+          "self",
+          "touch",
+          "target",
+          "aura"
+        ]
+      }
+    }
+  ]
+}

@@ -13,6 +13,8 @@ const rows = computed(() => {
   void ui.version;
   return screen.courses.map((c) => ({ c, level: screen.level(c), why: screen.why(c), why3: screen.why(c, 3) }));
 });
+const taught = computed(() => screen.teachables());
+const asking = computed(() => screen.askOption());
 const purse = computed(() => {
   void ui.version;
   return screen.play.player?.get(Inventory)?.money() ?? 0;
@@ -43,6 +45,23 @@ const purse = computed(() => {
           <button :disabled="!!r.why3" :title="r.why3 ?? ''" @click="screen.learn(r.c, 3)">3 hours</button>
         </span>
       </div>
+      <template v-if="asking || taught.length">
+        <h3>Things taught</h3>
+        <div v-if="asking" class="les">
+          <span class="wide">{{ asking.label }}</span>
+          <span class="btns"><button :disabled="!!asking.why" :title="asking.why ?? ''" @click="screen.ask()">Ask</button></span>
+        </div>
+        <div v-for="t in taught" :key="t.key" class="les">
+          <span>{{ t.label }}</span>
+          <span class="dim">{{ t.kind === 'treatise' ? 'a treatise' : t.kind === 'part' ? 'magic' : 'a recipe' }}</span>
+          <span class="dim">{{ t.hours }} hours</span>
+          <span />
+          <span>{{ moneyText(t.price) }}</span>
+          <span class="btns">
+            <button :disabled="!!t.why" :title="t.why ?? ''" @click="screen.teach(t)">{{ t.kind === 'treatise' ? 'Buy' : 'Learn' }}</button>
+          </span>
+        </div>
+      </template>
     </div>
     <footer class="msg">{{ ui.message }}</footer>
   </div>
@@ -56,5 +75,7 @@ const purse = computed(() => {
 .les.head { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; }
 .btns { display: flex; gap: 4px; justify-content: flex-end; }
 .btns button { padding: 2px 8px; }
+.list h3 { margin: 10px 0 4px; font-weight: 500; color: var(--accent); font-size: 1em; }
+.les .wide { grid-column: 1 / 6; }
 .msg { color: var(--accent); min-height: 1.2em; font-size: 0.92em; }
 </style>

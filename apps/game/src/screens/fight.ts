@@ -91,6 +91,13 @@ export class FightScreen extends Screen {
     this.play.session.feats.shove(b);
   }
 
+  /** A spell instead of a blow (the cast window, at this foe). */
+  castAt(): void {
+    const b = this.beast;
+    this.close();
+    this.play.showCast(b);
+  }
+
   /** Keeps these as the standing aim, blow and stance. */
   keep(): void {
     const f = this.play.session.state.fight;
@@ -127,6 +134,7 @@ export class FightScreen extends Screen {
     } else if (e.code === 'KeyK') this.keep();
     else if (e.code === 'KeyY') this.yieldUp();
     else if (e.code === 'KeyP') this.shove();
+    else if (e.code === 'KeyC') this.castAt();
     else return true;
     return true;
   }

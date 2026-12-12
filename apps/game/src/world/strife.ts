@@ -23,7 +23,7 @@ import { morale } from '../rules/combat';
 import { Health } from '../actors/health';
 import type { NaturalBlow } from '../rules/beasts';
 import { callName, courage, folkFight, folkReady, folkSkills, healthOf, isWatch, type Intent } from './folk-fight';
-import type { Population, PopulationView, Resident } from './population';
+import { spellbound, type Population, type PopulationView, type Resident } from './population';
 import { cap, cheb, clamp } from '../util';
 
 /** The wanderer, as the people in a fight need them. */
@@ -331,6 +331,8 @@ export class Strife {
     for (const r of [...this.pop.everyone()]) {
       if (!r.present || (!r.fight && !r.plight)) continue;
       if (r.nextAt < g.time - 60) r.nextAt = g.time - 60;
+      // Held or asleep by a spell (game/magic.ts): they do nothing until it ends (their wounds still go on, below, when it does).
+      if (spellbound(r, g.time)) continue;
       const h = r.actor.get(Health) ? healthOf(r, g.time) : null;
       if (h) {
         h.advance(g.time - h.time, {}, g.time);

@@ -18,6 +18,7 @@ export function exportParts(s: PlaySession): SaveParts {
     deep: { ...s.deep.export(), ...(s.state.mode === 'deep' ? { onMap: true } : {}) },
     sickness: { epidemics: s.epidemics.export(), pests: s.pests.export() },
     economy: { markets: s.markets.export(), realms: s.realms.export(), train: s.train.export(), dealings: s.dealings.export(), earning: s.earning.export(), crafting: s.crafting.export() },
+    magic: s.magic.export(),
     vice: s.vice.export(),
     arena: s.arenas.export(),
     endless: s.endless.export(),
@@ -78,4 +79,5 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
     s.earning.import(r.economy.earning);
   }
   s.crafting.import(r?.economy?.crafting);
+  s.magic.import(r?.magic);
 }

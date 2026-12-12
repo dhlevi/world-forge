@@ -6,6 +6,7 @@
  * game has no thing for is left as words.
  */
 import { makeItem, type Item } from '../actors/items/item';
+import { partName, treatisePart } from '../rules/teaching';
 import { ITEM } from '../actors/items/defs';
 
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100, few: 4, handful: 6, dozen: 12 };
@@ -17,7 +18,7 @@ const THINGS: [RegExp, string][] = [
   [/signet/, 'signet_ring'], [/\brings?\b/, 'ring'], [/necklace|torc|chain of gold/, 'necklace'], [/amulet|talisman|pendant/, 'amulet'],
   [/brooch|clasp/, 'brooch'], [/bracelet|bangle|armlet/, 'bracelet'], [/earrings?/, 'earrings'], [/circlet|crown|diadem|tiara/, 'circlet'],
   [/garnet|rub(y|ies)|emerald|sapphire|pearl|opal|amethyst|diamond|\bgems?\b|jewels?|topaz|jade/, 'gem'],
-  [/potion|draught|elixir|tincture/, 'potion'], [/\bmap\b|charts?\b/, 'old_map'], [/spellbook|grimoire/, 'spell_book'], [/\bbook|tome|scroll|ledger|journal/, 'book'],
+  [/potion|draught|elixir|tincture/, 'potion'], [/\bmap\b|charts?\b/, 'old_map'], [/spellbook|grimoire/, 'spell_book'], [/treatise|codex/, 'treatise'], [/\bbook|tome|scroll|ledger|journal/, 'book'],
   [/prayer beads|rosary/, 'prayer_beads'], [/dagger|knife|stiletto/, 'dagger'], [/\bswords?\b|longsword|blade\b/, 'sword'], [/\baxe\b/, 'axe'], [/\bhelm/, 'helm'],
   [/mail shirt|hauberk|coat of mail/, 'mail_shirt'], [/\bshield\b/, 'round_shield'], [/\bboots\b/, 'boots'], [/\bcloak\b/, 'cloak'], [/\bkey\b/, 'key'],
   [/chalice|goblet|cup of|candlestick|figurine|idol|statuette|icon|reliquary|censer|plate\b|ewer|mirror|music box|compass|hip flask/, 'trinket'],
@@ -49,7 +50,13 @@ export function treasureOf(text: string, rnd: () => number): Item[] {
     const one = ['ring', 'necklace', 'amulet', 'brooch', 'bracelet', 'earrings', 'circlet', 'trinket', 'gem', 'sword', 'dagger'].includes(id) && things.length <= 2;
     const gems = id === 'gem' ? /\b(\d+|two|three|four|five|six|twelve|dozen|handful)\s+(?:\w+\s+)?(?:garnets|gems|jewels|rubies|pearls|emeralds|sapphires|opals|amethysts|diamonds)/.exec(t) : null;
     const n = gems ? (/^\d+$/.test(gems[1]) ? Number(gems[1]) : NUM[gems[1]] ?? 1) : 1;
-    found.push(makeItem(id, { qty: n, quality: /gold|jewel|fine|elven|dwarven|silver/.test(t) && d.kind !== 'goods' ? 'fine' : 'common', ...(one ? { name: nameOf(text) } : {}) }));
+    const it = makeItem(id, { qty: n, quality: /gold|jewel|fine|elven|dwarven|silver/.test(t) && d.kind !== 'goods' ? 'fine' : 'common', ...(one ? { name: nameOf(text) } : {}) });
+    // A treatise teaches a part of magic (docs/design/magic.md, Stage M2).
+    if (id === 'treatise') {
+      it.part = treatisePart(it.uid);
+      it.name = `treatise on ${partName(it.part.kind, it.part.id)}`;
+    }
+    found.push(it);
   }
   if (copper) found.push(makeItem('coins', { qty: copper }));
   // What holds them: a chest or a pouch, if the words name one.

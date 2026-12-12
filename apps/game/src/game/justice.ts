@@ -18,7 +18,7 @@ import { bandCell, bandId, bandRoll } from '../rules/bands';
 import { armsOf } from '../rules/combat';
 import { callName, fullName, healthOf, isWatch, plunder, type Mercy } from '../world/folk-fight';
 import { CRIME_WORDS, Law, harshness, type CrimeKind } from '../world/law';
-import type { Resident } from '../world/population';
+import { spellbound, type Resident } from '../world/population';
 import { cap } from '../util';
 import { hashString } from '@worldforge/core/gen/rng';
 import type { PlaySession } from './session';
@@ -30,7 +30,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'desertion' | 'factions' | 'game' | 'health' | 'law' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'desertion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -216,9 +216,11 @@ export class Justice {
   /** Those who see a tile on a floor (awake, near, with a clear line to it): witnesses to what is done there. */
   seers(x: number, y: number, z: number | null): Resident[] {
     const out: Resident[] = [];
+    // Veiled by magic (game/magic.ts), the wanderer is seen only from close by.
+    const far = Math.max(2, Math.round(14 * this.s.magic.veil()));
     for (const w of this.s.people.all()) {
-      if (w.z !== z || w.where === 'asleep' || w.plight === 'down' || w.plight === 'bound' || w.p.template === 'bandit') continue;
-      if (Math.max(Math.abs(w.x - x), Math.abs(w.y - y)) > 14) continue;
+      if (w.z !== z || w.where === 'asleep' || w.plight === 'down' || w.plight === 'bound' || w.p.template === 'bandit' || spellbound(w, this.s.game.time)) continue;
+      if (Math.max(Math.abs(w.x - x), Math.abs(w.y - y)) > far) continue;
       if (this.clearLine(w, { x, y }, z)) out.push(w);
     }
     return out;
@@ -307,7 +309,7 @@ export class Justice {
     const victimTells = !healthOf(victim, g.time).dead;
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you commit ${CRIME_WORDS[kind]}`, kind === 'murder' ? -50 : -25, g.time, 60, false);
     // The victim's factions know of it (they live to tell, or their own find them): game/factions.ts.
-    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5 }[kind] ?? 5), CRIME_WORDS[kind]);
+    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5 }[kind] ?? 5), CRIME_WORDS[kind]);
     // Those who saw it come to the victim's aid, or scatter crying for the watch (world/strife.ts).
     const inv = this.s.player?.get(Inventory);
     if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, !!(inv && armsOf(inv).weapon));

@@ -21,7 +21,7 @@ import { cap } from '../util';
 /** Out in the country, a deed counts in the region of the nearest settlement within this far (m). */
 const COUNTRY_M = 10000;
 /** A share of each type known, added to a stranger's regard (and for some trades, more). */
-const REGARD: Record<RepType, number> = { warrior: 0.15, hero: 0.5, criminal: -0.3, villainy: -0.6, trader: 0.1, academic: 0.1 };
+const REGARD: Record<RepType, number> = { warrior: 0.15, hero: 0.5, criminal: -0.3, villainy: -0.6, trader: 0.1, academic: 0.1, mage: 0 };
 const MERCHANTS = /merchant|trader|shopkeeper|chandler|pedlar|hawker|money/;
 const SCHOLARS = /scholar|scribe|priest|monk|nun|teacher|master|physician|librarian|mage|sage|notary|lawyer/;
 const ROGUES = /thief|fence|smuggler|robber|cutpurse|brigand/;
@@ -41,11 +41,13 @@ const MENTIONS: Record<RepType, string> = {
   criminal: 'I know your name. I will keep my hand on my purse, if it is all the same to you.',
   trader: 'You are the trader I have heard of. Come to buy, or to sell?',
   academic: 'You are the scholar folk talk of. It is an honour.',
+  mage: 'You are the one who works magic. I have heard the tales.',
 };
 /** The words for a crime told of. */
 const CRIME_TOLD: Record<string, string> = {
   theft: 'stole from honest folk', burglary: 'broke into a house', resisting: 'fought the watch', assault: 'set on someone in the street',
   murder: 'did murder', livestock: 'killed another\'s beast', smuggling: 'was caught smuggling',
+  witchcraft: 'worked witchcraft', sorcery: 'worked sorcery',
 };
 
 /** Known this well as a criminal or villain, the watch know the wanderer's face; the folk will not ask a villain for help. */
@@ -117,7 +119,7 @@ export class Renown {
   crime(kind: string, witnesses: number): void {
     const v: Record<string, [RepType, number]> = {
       theft: ['criminal', 3], burglary: ['criminal', 4], trespass: ['criminal', 1], debt: ['criminal', 3], resisting: ['criminal', 3],
-      assault: ['villainy', 3], murder: ['villainy', 10], livestock: ['villainy', 2], smuggling: ['criminal', 3],
+      assault: ['villainy', 3], murder: ['villainy', 10], livestock: ['villainy', 2], smuggling: ['criminal', 3], witchcraft: ['criminal', 3], sorcery: ['criminal', 3],
     };
     const d = v[kind];
     // (A debt is the wanderer's own name's, whatever they wore.)
@@ -150,10 +152,20 @@ export class Renown {
       if (ty === 'academic' && SCHOLARS.test(trade)) w = 0.3;
       if (ty === 'criminal' && (ROGUES.test(trade) || r.p.template === 'thief')) w = 0.2;
       if (ty === 'warrior' && isWatch(r)) w = 0.25;
+      if (ty === 'mage') w = this.mageRegard();
       v += w * k[ty];
     }
     // And their factions' regard (game/factions.ts): a good name in a town does not make a faction that hates the wanderer trust them.
     return v + FACTION_SHARE * this.s.factions.view(r).value;
+  }
+
+  /** What a name as a mage is worth here (docs/design/magic.md, Stage M2): by how the place regards magic, on the whole. */
+  private mageRegard(): number {
+    const view = this.s.settlementSite()?.magic;
+    if (!view) return 0;
+    const W: Record<string, number> = { embraced: 0.2, tolerated: 0, licensed: 0.05, feared: -0.2, forbidden: -0.4 };
+    const vs = Object.values(view);
+    return vs.length ? vs.reduce((t, s) => t + (W[s] ?? 0), 0) / vs.length : 0;
   }
 
   /** What prices asked here are multiplied by: a known trader pays up to a twentieth less, a known rogue a tenth more, a feared villain a twentieth less. */

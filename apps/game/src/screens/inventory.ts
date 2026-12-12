@@ -8,6 +8,7 @@
  * the kit it needs carried, or beside a forge), cooking food at a fire before eating it
  * (Cooking), and reading a book that teaches (actors/learning.ts).
  */
+import { background } from '../app/errors';
 import { qualityWord } from '../game/outfits';
 import type { Outfit } from '../actors/items/inventory';
 import { isGarment, soiled } from '../actors/items/soil';
@@ -55,7 +56,7 @@ export type Target = Dest | { at: 'ground'; x: number; y: number };
 
 export interface ItemAction {
   label: string;
-  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall';
+  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall';
   why?: string | null;
 }
 
@@ -538,6 +539,13 @@ export class InventoryScreen extends Screen {
       // Only a beast with a hide is offered for skinning (a bird is plucked by butchering it).
       if (!it.skinned && hasHideToTake(it)) out.unshift({ label: 'Skin (Hideworking)', target: 'skin', why: whyNoSkin(it, this.inv) });
     }
+    // A spell book: its spells, in the cast window (docs/design/magic.md).
+    if (it.def === 'spell_book' && r.from === 'inv') {
+      this.play.session.magic.fill(it);
+      out.unshift({ label: `Open it: its spells (${it.spells?.length ?? 0}), in the cast window`, target: 'spells' });
+    }
+    // A treatise on a part of magic (docs/design/magic.md, Stage M2; game/teaching.ts).
+    if (it.part && r.from === 'inv') out.unshift({ label: 'Study it through', target: 'treatise', why: this.play.session.teaching.whyNotStudy(it) });
     if (it.def === 'feathers' && r.from === 'inv') {
       out.unshift({ label: 'Make arrows (in the crafting window)', target: 'fletch' });
     }
@@ -579,6 +587,16 @@ export class InventoryScreen extends Screen {
       if (it) this.done(strapOn(this.actor, this.inv, it));
       this.state.selected = null;
     } else if (a.target === 'carvepeg' || a.target === 'fletch') this.crafting();
+    else if (a.target === 'spells') {
+      this.close();
+      this.play.showCast();
+    }
+    else if (a.target === 'treatise') {
+      const it = this.item(r), s = this.play.session;
+      if (!it) return;
+      this.close();
+      background(s.teaching.studyTreatise(it).then(() => s.redraw()), 'studying');
+    }
     else if (a.target === 'read') this.read(r);
     else if (a.target === 'butcher') this.butcher(r);
     else if (a.target === 'skin') this.skin(r);

@@ -1,0 +1,73 @@
+<script setup lang="ts">
+/** The cast window: the spells known and carried, a target, and casting. */
+import { computed } from 'vue';
+import type { CastScreen } from '../cast';
+
+const props = defineProps<{ screen: CastScreen }>();
+const screen = props.screen;
+const st = screen.state;
+
+const rows = computed(() => {
+  void st.version;
+  return screen.rows();
+});
+const aims = computed(() => {
+  void st.version;
+  return screen.aims();
+});
+const chosen = computed(() => rows.value[st.spell] ?? null);
+</script>
+
+<template>
+  <div class="cast card">
+    <header class="row">
+      <h2>Cast a spell</h2>
+      <span class="grow" />
+      <button @click="screen.spellcraft()">Spellcraft</button>
+      <button @click="screen.close()">Close (Esc)</button>
+    </header>
+    <p v-if="!rows.length" class="dim">You know no spells. Magic is learnt from a master or a book of spells.</p>
+    <div v-else class="cols">
+      <div class="list">
+        <button v-for="(r, i) in rows" :key="r.name" class="spell" :class="{ on: st.spell === i, off: !!r.why }" :title="r.why ?? ''" @click="screen.choose(i)">
+          <b>{{ r.name }}</b> <span class="dim">({{ r.school }}{{ r.from === 'book' ? ', from your book' : '' }})</span>
+        </button>
+        <span class="dim small">(Up, Down)</span>
+      </div>
+      <div v-if="chosen" class="detail">
+        <div><b>{{ chosen.name }}</b>: {{ chosen.parts }}.</div>
+        <div class="small">{{ chosen.school }}, complexity {{ chosen.complexity }} (you can hold {{ chosen.max }}); {{ chosen.chance }} in 100; costs {{ chosen.cost }}; {{ chosen.seconds }} seconds to cast.</div>
+        <div v-if="chosen.why" class="why small">{{ chosen.why }}</div>
+        <div class="cc-label">Cast at (Tab)</div>
+        <div class="aims">
+          <button v-for="(a, i) in aims" :key="i" :class="{ on: st.aim === i }" @click="screen.aimAt(i)">{{ a.label }}</button>
+        </div>
+        <div class="row acts">
+          <button class="primary" :disabled="!!chosen.why" @click="screen.cast()">Cast (Enter)</button>
+          <button v-if="chosen.from === 'book' && !chosen.decode" @click="screen.study()">Learn it by heart</button>
+          <button v-if="chosen.decode" :disabled="!!chosen.decode.why" :title="chosen.decode.why ?? ''" @click="screen.decode()">Decode it (a day)</button>
+        </div>
+        <div v-if="chosen.decode" class="small dim">Its parts are strange to you. Decoding them takes {{ chosen.decode.total }} hours ({{ chosen.decode.done }} done), a day at a time; {{ chosen.decode.chance }} in 100 that a day goes well.</div>
+      </div>
+    </div>
+    <footer class="msg">{{ st.message }}</footer>
+  </div>
+</template>
+
+<style scoped>
+.cast { width: min(820px, 94vw); max-height: 80vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.cast h2 { margin: 0; font-weight: 500; color: var(--accent); }
+.cols { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }
+.list { display: flex; flex-direction: column; gap: 3px; }
+.spell { text-align: left; }
+.spell.on { outline: 1px solid var(--accent); }
+.spell.off { opacity: 0.6; }
+.aims { display: flex; flex-wrap: wrap; gap: 4px; }
+.aims button.on { outline: 1px solid var(--accent); }
+.acts { gap: 6px; margin-top: 8px; }
+.why { color: #c9a26a; }
+.cc-label { color: var(--dim); font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 10px; }
+.small { font-size: 0.85em; }
+.msg { color: var(--accent); min-height: 1.2em; font-size: 0.92em; }
+@media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
+</style>

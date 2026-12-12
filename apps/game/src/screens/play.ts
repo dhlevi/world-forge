@@ -7,6 +7,8 @@ import { PlaceScene } from './place-scene';
 import { SceneScreen } from './scene';
 import { background } from '../app/errors';
 import { CraftingScreen } from './crafting';
+import { CastScreen } from './cast';
+import { SpellcraftScreen } from './spellcraft';
 import { TalkScreen } from './talk';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
@@ -139,6 +141,11 @@ export class PlayScreen extends Screen {
       this.session.toggleLight();
       return true;
     }
+    // Magic (docs/design/magic.md): the cast window (Shift+A, "arcana").
+    if (e.code === 'KeyA' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && this.session.state.mode === 'local') {
+      this.showCast();
+      return true;
+    }
     // Crafting (docs/design/crafting.md): what can be made from what is at hand.
     // (Shift+M, "make": K moves north with the h j k l keys.)
     if (e.code === 'KeyM' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && this.session.state.mode === 'local') {
@@ -223,6 +230,16 @@ export class PlayScreen extends Screen {
 
   showInventory(): void {
     if (this.player) this.manager?.push(new InventoryScreen(this, this.player));
+  }
+
+  /** The cast window (Shift+A; docs/design/magic.md), at a foe first if one is given. */
+  showCast(foe: Foe | null = null): void {
+    if (this.player && !this.session.state.dead && this.session.state.mode === 'local') this.manager?.push(new CastScreen(this, foe));
+  }
+
+  /** The spellcrafting window (docs/design/magic.md). */
+  showSpellcraft(): void {
+    if (this.player && !this.session.state.dead) this.manager?.push(new SpellcraftScreen(this));
   }
 
   /** The crafting window (Shift+M; docs/design/crafting.md). */

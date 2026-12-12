@@ -306,6 +306,10 @@ const OBJECT: Def[] = [
   o('dead_bush', '*', '#77705e', 'a dead bush', 'A grey, brittle bush of dead thorns.', { pass: true, slow: 1, hurt: 0.05, variants: 2 }),
   // The deep's crystal galleries and fields (docs/design/underworld.md, U10).
   o('crystal', '*', '#bfe6f2', 'crystals', 'A cluster of pale crystal points, waist high, that catch and hold any light.', { variants: 2 }),
+  // Made by magic for a time (apps/game docs/design/magic.md; game/magic.ts): kept at the end, so the ids before them stand.
+  o('ice_wall', '#', '#cfe8f4', 'a wall of ice', 'A wall of clear blue-white ice, rimed and dripping: it bars the way but can be seen through.', { join: 'mask4', group: 'ice_wall' }),
+  o('earth_wall', '#', '#6e5a40', 'a wall of earth', 'A wall of packed earth and stone heaved up from the ground, roots and pebbles in it.', { opaque: true, join: 'mask4', group: 'earth_wall' }),
+  o('mote', '*', '#fff2b0', 'a glowing mote', 'A small hanging point of warm light, like a star come down.', { pass: true }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

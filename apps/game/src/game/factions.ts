@@ -37,6 +37,7 @@ import { itemValue, makeItem } from '../actors/items/item';
 import type { SitePlace } from '../worker/protocol';
 import type { PlaySession } from './session';
 import { cap } from '../util';
+import { whyNotBegin } from '../rules/teaching';
 
 /** The professions, by trade (a pattern), with the skills that show the craft (for a guild's terms) and whether a town has a guild of them. */
 export const TRADES: { id: string; name: string; re: RegExp; skills: string[]; guild: boolean }[] = [
@@ -298,7 +299,9 @@ export class Factions {
   placeFactions(p: SitePlace): Faction[] {
     const town = this.town(), out: Faction[] = [];
     const role = p.role ?? '';
-    if (role.startsWith('guild:') && town) {
+    // A college of mages (docs/design/magic.md, Stage M2): joined as a guild, its ranks opening its teaching (game/teaching.ts).
+    if (role === 'guild:mages' || (role === 'magetower' && p.college)) out.push({ id: `college:${p.id}`, kind: 'guild', name: role === 'guild:mages' ? `the college of mages of ${town?.name ?? 'the town'}` : `the college of ${p.name.replace(/^The /, 'the ')}` });
+    else if (role.startsWith('guild:') && town) {
       const tr = Factions.tradeOf(role.slice(6)) ?? Factions.tradeOf(p.name);
       if (tr) out.push({ id: `guild:${tr.id}@${town.id}`, kind: 'guild', name: `the guild of ${tr.name} of ${town.name}` });
     }
@@ -383,6 +386,7 @@ export class Factions {
       const fee = waived ? 0 : FEE[kind];
       let why: string | undefined;
       if (st < 0) why = `${cap(f.name)} think too little of you (${standingWord(st)}).`;
+      else if (f.id.startsWith('college:')) why = a ? whyNotBegin(a) ?? undefined : undefined;
       else if (f.kind === 'guild' && !waived) {
         const tr = TRADES.find((x) => f.id.startsWith(`guild:${x.id}@`));
         const best = Math.max(0, ...(tr?.skills ?? []).map((k) => sk?.effective(k) ?? 0));

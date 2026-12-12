@@ -1,0 +1,167 @@
+/**
+ * The cast window (Shift+A, "arcana"; or the fight screen's Cast; docs/design/magic.md, stage M1;
+ * game/magic.ts): the spells the wanderer knows and carries, each with its school, complexity,
+ * chance, cost and time, and why not where it cannot be cast; a target to cast at (oneself, a beast
+ * or person in sight, the place under the look cursor, or the ground ahead); studying a book's spell
+ * by heart; and the spellcrafting window. The target is marked on the map while the window is open.
+ */
+import { reactive } from 'vue';
+import { Screen } from '../engine/screens';
+import { background } from '../app/errors';
+import type { SpellData } from '../actors/components';
+import { foeXY, type Foe } from '../game/foes';
+import type { SpellTarget } from '../game/magic';
+import { emit, partsWords, school } from '../rules/magic';
+import type { PlayScreen } from './play';
+import CastView from './views/CastView.vue';
+
+/** A spell as a row of the window. */
+export interface CastRow {
+  name: string;
+  parts: string;
+  school: string;
+  complexity: number;
+  max: number;
+  chance: number;
+  cost: string;
+  seconds: number;
+  why: string | null;
+  from: 'memory' | 'book';
+  emit: string;
+  /** A book's spell whose parts are not all known: decoding it (game/teaching.ts), the hours done of the hours it takes, and why not. */
+  decode?: { done: number; total: number; chance: number; why: string | null };
+}
+
+/** A target as the window offers it. */
+export interface CastAim {
+  label: string;
+  t: SpellTarget;
+}
+
+export class CastScreen extends Screen {
+  readonly view = CastView;
+  popup = true;
+  docked = true;
+  readonly state = reactive({ spell: 0, aim: 0, message: '', version: 0 });
+
+  constructor(readonly play: PlayScreen, readonly first: Foe | null = null) {
+    super();
+  }
+
+  enter(): void {
+    this.whileOpen(this.play.player!.watch(() => this.state.version++));
+    const aims = this.aims();
+    const i = this.first ? aims.findIndex((a) => a.t.kind === 'foe' && a.t.f === this.first) : -1;
+    if (i >= 0) this.state.aim = i;
+    this.mark();
+  }
+
+  leave(): void {
+    const g = this.play.session.game;
+    g.cursor = null;
+    g.aiming = false;
+    g.targets = [];
+    this.play.session.redraw();
+  }
+
+  private spells(): SpellData[] {
+    return this.play.session.magic.known().map((k) => k.sp);
+  }
+
+  rows(): CastRow[] {
+    void this.state.version;
+    const m = this.play.session.magic, te = this.play.session.teaching;
+    return m.known().map((k) => {
+      const p = m.plan(k.sp);
+      const h = k.from === 'book' && te.unknownParts(k.sp).length ? te.decodeHours(k.sp) : null;
+      return {
+        name: k.sp.name, parts: partsWords(k.sp), school: school(p.school)?.name ?? p.school, complexity: p.complexity, max: p.max, chance: p.chance,
+        cost: `${p.cost.mind} of the mind${p.cost.body ? `, ${p.cost.body} of the body` : ''}`, seconds: p.seconds, why: p.why, from: k.from, emit: emit(k.sp.emit)?.name ?? k.sp.emit,
+        ...(h ? { decode: { done: Math.round(h.done), total: h.total, chance: te.decodeChance(), why: te.whyNotDecode(k.sp) } } : {}),
+      };
+    });
+  }
+
+  /** The targets: oneself, those in sight, the place under the look cursor, the ground ahead. */
+  aims(): CastAim[] {
+    const s = this.play.session, g = s.game, out: CastAim[] = [{ label: 'Yourself', t: { kind: 'self' } }];
+    for (const f of s.fights.shootable(20)) out.push({ label: s.fights.foeName(f), t: { kind: 'foe', f } });
+    const c = s.hud.mode === 'look' ? g.cursor : null;
+    if (c && !(c[0] === g.px && c[1] === g.py)) out.push({ label: 'The place under the look cursor', t: { kind: 'tile', x: c[0], y: c[1] } });
+    const [dx, dy] = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[g.facing] ?? [0, 1];
+    out.push({ label: 'The ground three paces ahead', t: { kind: 'tile', x: g.px + dx * 3, y: g.py + dy * 3 } });
+    return out;
+  }
+
+  /** Marks the target on the map. */
+  mark(): void {
+    const g = this.play.session.game, a = this.aims()[this.state.aim];
+    const t = a?.t;
+    g.cursor = !t || t.kind === 'self' ? null : t.kind === 'tile' ? [t.x, t.y] : [foeXY(t.f).x, foeXY(t.f).y];
+    g.aiming = true;
+    g.targets = [];
+    this.play.session.redraw();
+  }
+
+  choose(i: number): void {
+    this.state.spell = i;
+    this.state.message = '';
+  }
+
+  aimAt(i: number): void {
+    this.state.aim = i;
+    this.mark();
+  }
+
+  /** Casts the chosen spell at the chosen target (the window closes). */
+  cast(): void {
+    const sp = this.spells()[this.state.spell], a = this.aims()[this.state.aim];
+    if (!sp || !a) return;
+    const p = this.play.session.magic.plan(sp);
+    if (p.why) {
+      this.state.message = p.why;
+      return;
+    }
+    const why = this.play.session.magic.reach(sp, a.t).why;
+    if (why) {
+      this.state.message = why;
+      return;
+    }
+    this.close();
+    this.play.session.magic.cast(sp, a.t);
+  }
+
+  /** Learns a book's spell by heart (the window closes while it is studied). */
+  study(): void {
+    const sp = this.spells()[this.state.spell];
+    if (!sp) return;
+    const s = this.play.session;
+    this.close();
+    background(s.magic.study(sp).then(() => s.redraw()), 'studying');
+  }
+
+  /** A day at decoding a found spell (the window closes while it is read). */
+  decode(): void {
+    const sp = this.spells()[this.state.spell];
+    if (!sp) return;
+    const s = this.play.session;
+    this.close();
+    background(s.teaching.decodeDay(sp).then(() => s.redraw()), 'decoding');
+  }
+
+  spellcraft(): void {
+    this.close();
+    this.play.showSpellcraft();
+  }
+
+  key(e: KeyboardEvent): boolean {
+    const n = this.spells().length, m = this.aims().length;
+    if (e.code === 'Escape' || (e.code === 'KeyA' && e.shiftKey)) this.close();
+    else if (e.code === 'Enter') this.cast();
+    else if (e.code === 'ArrowDown') this.choose((this.state.spell + 1) % Math.max(1, n));
+    else if (e.code === 'ArrowUp') this.choose((this.state.spell - 1 + Math.max(1, n)) % Math.max(1, n));
+    else if (e.code === 'Tab') this.aimAt((this.state.aim + 1) % Math.max(1, m));
+    else return false;
+    return true;
+  }
+}

@@ -13,3 +13,5 @@ export * from './mood';
 export * from './money';
 export * from './history';
 export * from './knowledge';
+export * from './magic';
+export * from './learnt';

@@ -7,7 +7,7 @@
  *
  * Pure: the session part (game/reputation.ts) says where a deed is done and who saw it.
  */
-export const REP_TYPES = ['warrior', 'hero', 'criminal', 'villainy', 'trader', 'academic'] as const;
+export const REP_TYPES = ['warrior', 'hero', 'criminal', 'villainy', 'trader', 'academic', 'mage'] as const;
 export type RepType = (typeof REP_TYPES)[number];
 export type RepLevel = 'city' | 'region' | 'realm' | 'global';
 export const REP_LEVELS: RepLevel[] = ['city', 'region', 'realm', 'global'];
@@ -20,6 +20,7 @@ export const REP_WORDS: Record<RepType, { as: string; name: string }> = {
   villainy: { as: 'as a villain', name: 'Villainy' },
   trader: { as: 'as a trader', name: 'Trader' },
   academic: { as: 'as a scholar', name: 'Academic' },
+  mage: { as: 'as a mage', name: 'Mage' },
 };
 /** How much of a deed counts at each level. */
 export const SHARE: Record<RepLevel, number> = { city: 1, region: 0.5, realm: 0.25, global: 0.1 };

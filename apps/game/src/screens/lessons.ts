@@ -4,6 +4,10 @@
  * (10 below the teacher, and journeyman at most); beyond that, practice. Languages are taught too,
  * spoken and written (actors/learning.ts, languagesTaughtAt): the town's own letters, and in a
  * city the tongues heard there.
+ *
+ * Where magic is taught (game/teaching.ts): the spell skills of the schools its teachers know, only
+ * to one taken on as a pupil; the parts of magic and the crafts' taught recipes, and treatises for a
+ * college's members; and asking a tower's master or a witch to take one on.
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
@@ -14,6 +18,8 @@ import { Inventory } from '../actors/items/inventory';
 import { SKILL, skillWord } from '../actors/data/skills';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { languageLesson, languagesTaughtAt, lesson, lessonLimit, lessonPrice, taughtAt, teacherLevel, type LanguageCourse } from '../actors/learning';
+import { background } from '../app/errors';
+import type { Teachable } from '../game/teaching';
 import LessonsView from './views/LessonsView.vue';
 
 export interface Course {
@@ -37,7 +43,10 @@ export class LessonsScreen extends Screen {
     super();
     // An hour with a teacher at close quarters: a disguise is looked over (game/outfits.ts).
     play.session.outfits.closeLookAt(`${place.id}#lessons`, 'Your teacher');
-    this.courses = taughtAt(place.kind, place.role).map((id) => {
+    // Where magic is taught, the spell skills are those of the schools its teachers know.
+    const magic = play.session.teaching.spellSkillsAt(place);
+    const skills = magic ? [...taughtAt(place.kind, place.role).filter((id) => !id.startsWith('spell.')), ...magic.filter((id) => SKILL.has(id))] : taughtAt(place.kind, place.role);
+    this.courses = skills.map((id) => {
       const teacher = teacherLevel(site.tier, place.id, id);
       const def = SKILL.get(id)!;
       return { skill: id, name: def.name, teacher, limit: lessonLimit(teacher), price: this.fee(lessonPrice(teacher, !!def.trained)) };
@@ -78,6 +87,10 @@ export class LessonsScreen extends Screen {
       if (here >= c.limit - 0.05) return 'They have nothing more to teach you; the rest comes with use.';
       if (c.lang.mode === 'read' && here >= (l?.speak ?? 0) + 24.95) return 'You must speak it better before you can read more of it.';
       return inv.money() < c.price * hours ? `You have ${moneyText(inv.money())}.` : null;
+    }
+    if (c.skill.startsWith('spell.')) {
+      const no = this.play.session.teaching.whyNotTaught(this.place);
+      if (no) return no;
     }
     const limit = Math.min(c.limit, s.cap(c.skill));
     if (s.level(c.skill) >= limit - 0.05) return s.level(c.skill) >= s.cap(c.skill) - 0.05 ? 'You have gone as far as you can at it.' : 'They have nothing more to teach you.';
@@ -123,6 +136,38 @@ export class LessonsScreen extends Screen {
     }
     a.changed();
     this.state.message = stop || (done ? `${done === 1 ? 'An hour' : `${done} hours`} of ${this.nameOf(c)}: ${this.level(c).toFixed(1)} (${skillWord(this.level(c))}).` : '');
+  }
+
+  /** The parts of magic, taught recipes and treatises the place offers. */
+  teachables(): Teachable[] {
+    void this.state.version;
+    return this.play.session.teaching.teachables(this.place, this.site);
+  }
+
+  /** Asking to be taken on as a pupil (a tower's master, a witch), if that can be done here. */
+  askOption(): { label: string; why: string | null } | null {
+    void this.state.version;
+    return this.play.session.teaching.askOption(this.place);
+  }
+
+  ask(): void {
+    const text = this.play.session.teaching.ask(this.place);
+    if (text) this.play.say(text);
+    this.state.message = text;
+    this.state.version++;
+  }
+
+  /** Learns a thing taught (the hours pass at once), or buys a treatise. */
+  teach(t: Teachable): void {
+    const s = this.play.session;
+    background(
+      s.teaching.teach(this.place, this.site, t.key, (sec) => this.play.advance(sec)).then((ok) => {
+        this.state.message = ok ? (t.kind === 'treatise' ? `You buy ${t.label.charAt(0).toLowerCase()}${t.label.slice(1)}.` : `You learn ${t.label.charAt(0).toLowerCase()}${t.label.slice(1)}.`) : t.why ?? '';
+        this.state.version++;
+        s.redraw();
+      }),
+      'a lesson',
+    );
   }
 
   /** A course's name in a sentence ("longblades", "speaking Tisish"). */

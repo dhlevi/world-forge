@@ -76,7 +76,7 @@ export const SKILLS: SkillDef[] = [
   S('Combat', 'crossbow', 'Crossbow', ['strength', 'eyesight']),
   S('Combat', 'sling', 'Sling', ['agility', 'eyesight']),
   S('Combat', 'unarmed', 'Unarmed', ['strength', 'agility']),
-  ...(['abjuration', 'conjuration', 'divination', 'evocation', 'illusion', 'necromancy', 'transmutation', 'enchantment'] as const).map((s) =>
+  ...(['abjuration', 'conjuration', 'divination', 'evocation', 'illusion', 'necromancy', 'transmutation', 'enchantment', 'restoration'] as const).map((s) =>
     S('Magic', `spell.${s}`, `Spellcraft: ${s[0].toUpperCase()}${s.slice(1)}`, ['intelligence', 'willpower'], { trained: true }),
   ),
 ];
