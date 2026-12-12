@@ -119,6 +119,40 @@
       "about": "A mage's book of spells. Its spells can be cast from it by one who knows their parts, and studied to be cast without it."
     },
     {
+      "id": "wand",
+      "name": "wand",
+      "kind": "tool",
+      "weight": 0.15,
+      "bulk": 0.3,
+      "size": "small",
+      "value": 6,
+      "belt": true,
+      "about": "A slender rod of good wood. A spell laid in it (imbuing) is cast through it, a charge at a time."
+    },
+    {
+      "id": "relic",
+      "name": "relic",
+      "kind": "goods",
+      "weight": 0.2,
+      "bulk": 0.3,
+      "size": "small",
+      "value": 400,
+      "durable": false,
+      "about": "A holy thing in a small silver case: a fingerbone, a scrap of cloth, a splinter of wood. An artificer can anchor a spell in it for good."
+    },
+    {
+      "id": "great_bone",
+      "name": "great beast's bone",
+      "plural": "great beasts' bones",
+      "kind": "goods",
+      "weight": 2,
+      "bulk": 2,
+      "size": "medium",
+      "value": 250,
+      "durable": false,
+      "about": "A bone from a beast of great size or strangeness. An artificer can anchor a spell in it for good."
+    },
+    {
       "id": "treatise",
       "name": "treatise",
       "kind": "book",

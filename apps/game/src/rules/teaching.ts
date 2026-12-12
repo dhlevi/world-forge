@@ -53,7 +53,7 @@ export const COLLEGE_RANKS = ['apprentice', 'journeyman', 'master', 'warden'] as
 /** What each rank opens, besides what the ranks below it open. */
 const RANK_OPENS: { elements: string[]; effects: string[]; emits: string[] }[] = [
   { elements: ['fire', 'water', 'wind', 'earth', 'light', 'dark', 'life', 'sound'], effects: ['harm', 'create', 'protect', 'sense'], emits: ['self', 'touch', 'target', 'ray', 'wall'] },
-  { elements: ['telekinetic', 'acid', 'mind', 'spirit'], effects: ['shape', 'alter'], emits: ['cone', 'burst', 'ball', 'ground'] },
+  { elements: ['telekinetic', 'acid', 'mind', 'spirit'], effects: ['shape', 'alter'], emits: ['cone', 'burst', 'ball', 'ground', 'placed'] },
   { elements: ['curse'], effects: ['bind', 'unbind'], emits: ['chain', 'aura', 'aerial'] },
   { elements: ['time', 'death', 'space'], effects: [], emits: [] },
 ];

@@ -7,6 +7,7 @@
  */
 import { makeItem, type Item } from '../actors/items/item';
 import { partName, treatisePart } from '../rules/teaching';
+import { Imbuing } from './imbuing';
 import { ITEM } from '../actors/items/defs';
 
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100, few: 4, handful: 6, dozen: 12 };
@@ -18,7 +19,7 @@ const THINGS: [RegExp, string][] = [
   [/signet/, 'signet_ring'], [/\brings?\b/, 'ring'], [/necklace|torc|chain of gold/, 'necklace'], [/amulet|talisman|pendant/, 'amulet'],
   [/brooch|clasp/, 'brooch'], [/bracelet|bangle|armlet/, 'bracelet'], [/earrings?/, 'earrings'], [/circlet|crown|diadem|tiara/, 'circlet'],
   [/garnet|rub(y|ies)|emerald|sapphire|pearl|opal|amethyst|diamond|\bgems?\b|jewels?|topaz|jade/, 'gem'],
-  [/potion|draught|elixir|tincture/, 'potion'], [/\bmap\b|charts?\b/, 'old_map'], [/spellbook|grimoire/, 'spell_book'], [/treatise|codex/, 'treatise'], [/\bbook|tome|scroll|ledger|journal/, 'book'],
+  [/potion|draught|elixir|tincture/, 'potion'], [/\bmap\b|charts?\b/, 'old_map'], [/spellbook|grimoire/, 'spell_book'], [/\bwand\b|enchanted|magic(al)? (ring|amulet|blade|sword|staff)|rune-?(blade|sword|ring)|staff of/, 'imbued'], [/\brelic|reliquary|saint's bone/, 'relic'], [/dragon('s)? bone|giant's bone|bone of a great/, 'great_bone'], [/treatise|codex/, 'treatise'], [/\bbook|tome|scroll|ledger|journal/, 'book'],
   [/prayer beads|rosary/, 'prayer_beads'], [/dagger|knife|stiletto/, 'dagger'], [/\bswords?\b|longsword|blade\b/, 'sword'], [/\baxe\b/, 'axe'], [/\bhelm/, 'helm'],
   [/mail shirt|hauberk|coat of mail/, 'mail_shirt'], [/\bshield\b/, 'round_shield'], [/\bboots\b/, 'boots'], [/\bcloak\b/, 'cloak'], [/\bkey\b/, 'key'],
   [/chalice|goblet|cup of|candlestick|figurine|idol|statuette|icon|reliquary|censer|plate\b|ewer|mirror|music box|compass|hip flask/, 'trinket'],
@@ -44,8 +45,13 @@ export function treasureOf(text: string, rnd: () => number): Item[] {
     copper += n * METAL[m[2]];
   }
   if (!copper && /\bcoins?\b|purse|hoard|treasury|silver pieces|gold pieces/.test(t)) copper = 20 + Math.floor(rnd() * 100);
-  const things = THINGS.filter(([re]) => re.test(t)).map(([, id]) => id).filter((id, i, a) => a.indexOf(id) === i && ITEM.has(id));
+  const things = THINGS.filter(([re]) => re.test(t)).map(([, id]) => id).filter((id, i, a) => a.indexOf(id) === i && (ITEM.has(id) || id === 'imbued'));
   for (const id of things) {
+    // A thing laid with magic (docs/design/magic.md, Stage M3): what it is and holds, drawn from the words.
+    if (id === 'imbued') {
+      found.push(Imbuing.found(t, 0));
+      continue;
+    }
     const d = ITEM.get(id)!;
     const one = ['ring', 'necklace', 'amulet', 'brooch', 'bracelet', 'earrings', 'circlet', 'trinket', 'gem', 'sword', 'dagger'].includes(id) && things.length <= 2;
     const gems = id === 'gem' ? /\b(\d+|two|three|four|five|six|twelve|dozen|handful)\s+(?:\w+\s+)?(?:garnets|gems|jewels|rubies|pearls|emeralds|sapphires|opals|amethysts|diamonds)/.exec(t) : null;

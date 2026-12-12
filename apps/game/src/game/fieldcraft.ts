@@ -15,6 +15,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { Servants } from './servants';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { check, DC, type Grade } from '../actors/checks';
 import { Health } from '../actors/health';
@@ -169,7 +170,7 @@ export class Fieldcraft {
       out.push({ id: 'wash', label: 'Wash' });
     } else if (outdoors && g.wetAt(x, y) === 'puddle') out.push({ id: 'drink', label: 'Drink from the puddle', why: d > 1 ? 'Go to the puddle first.' : null });
     // Felling and stakes (game/woodcraft.ts), pits and fences (game/trapping.ts; stage 3).
-    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...s.crafting.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
+    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.servants.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...s.crafting.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
     return out;
   }
 
@@ -241,7 +242,8 @@ export class Fieldcraft {
     }
     // Onto the tile itself for a snare or a walk; beside it for the rest.
     const onto = id === 'walk' || id === 'snare' || id === 'stakes' || id === 'gut' || id === 'fishspear' || id === 'salt' || id === 'rack';
-    if (id !== 'tracks' && id !== 'follow' && id !== 'lookout' && id !== 'search' && id !== 'leap' && !(await this.reach(x, y, onto))) return;
+    if (id !== 'tracks' && id !== 'follow' && id !== 'lookout' && id !== 'search' && id !== 'leap' && !Servants.IDS.has(id) && !(await this.reach(x, y, onto))) return;
+    if (Servants.IDS.has(id)) await s.servants.act(id, x, y);
     if (Climbing.IDS.has(id)) await s.climbing.act(id, x, y);
     if (Feats.IDS.has(id)) await s.feats.act(id, x, y);
     if (Locks.IDS.has(id)) await s.locks.act(id, x, y);
@@ -434,6 +436,9 @@ export class Fieldcraft {
       const d = Math.hypot(b.x - g.px, b.y - g.py);
       if (b.fight || (d <= 10 && g.isVisible(b.x, b.y) && !b.health?.dead && (b.s.temper === 'aggressive' || (b.s.diet === 'predator' && b.s.size !== 'small' && b.s.size !== 'tiny')))) return `A ${b.s.name} is close by.`;
     }
+    // An alarm the wanderer set has rung (game/placed.ts).
+    const alarm = s.placed.takeAlarm();
+    if (alarm) return alarm;
     const n = s.player?.get(Needs), h = s.player?.get(Health);
     if (h && (h.bleeding() > 150 || h.senseless())) return 'You are bleeding badly.';
     if (n) {

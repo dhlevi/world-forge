@@ -11,14 +11,20 @@ const opts = computed(() => {
   void st.version;
   void st.el1;
   void st.el2;
+  void st.el3;
   return screen.options();
 });
+const terms = computed(() => {
+  void [st.effect, st.el1, st.el2, st.emit];
+  return screen.terms();
+});
 const sum = computed(() => {
-  void [st.effect, st.el1, st.el2, st.form, st.emit, st.duration, st.power, st.components.length, st.name];
+  void [st.when, st.who, st.curse, st.lift];
+  void [st.el3, st.effect, st.el1, st.el2, st.form, st.emit, st.duration, st.power, st.components.length, st.name];
   return screen.summary();
 });
 const proposed = computed(() => {
-  void [st.effect, st.el1, st.el2, st.form, st.emit, st.power];
+  void [st.el3, st.effect, st.el1, st.el2, st.form, st.emit, st.power, st.curse];
   return screen.spell().name;
 });
 </script>
@@ -41,6 +47,9 @@ const proposed = computed(() => {
       <label>Second element
         <select v-model="st.el2"><option value="">none</option><option v-for="o in opts.elements.filter((e) => e.id !== st.el1)" :key="o.id" :value="o.id">{{ o.name }}</option></select>
       </label>
+      <label v-if="st.el2">Third element (a named compound only)
+        <select v-model="st.el3"><option value="">none</option><option v-for="o in opts.elements.filter((e) => e.id !== st.el1 && e.id !== st.el2)" :key="o.id" :value="o.id">{{ o.name }}</option></select>
+      </label>
       <label v-if="opts.forms.length">Water's form
         <select v-model="st.form"><option v-for="o in opts.forms" :key="o.id" :value="o.id">{{ o.name }}</option></select>
       </label>
@@ -49,6 +58,18 @@ const proposed = computed(() => {
       </label>
       <label>Lasting
         <select v-model="st.duration"><option v-for="o in opts.durations" :key="o.id" :value="o.id">{{ o.name }}</option></select>
+      </label>
+      <label v-if="terms.placed">Goes off
+        <select v-model="st.when"><option v-for="o in terms.whens" :key="o.id" :value="o.id">{{ o.name }}</option></select>
+      </label>
+      <label v-if="terms.placed">For
+        <select v-model="st.who"><option value="all">anyone</option><option value="others">anyone but you</option></select>
+      </label>
+      <label v-if="terms.curse" class="wide">Curse
+        <select v-model="st.curse"><option v-for="o in terms.curses" :key="o.id" :value="o.id">{{ o.name }}</option></select>
+      </label>
+      <label v-if="terms.curse">Lifted
+        <select v-model="st.lift"><option v-for="o in terms.lifts" :key="o.id" :value="o.id">{{ o.name }}</option></select>
       </label>
       <label>Power ({{ st.power }})
         <input v-model.number="st.power" type="range" min="1" max="10" />

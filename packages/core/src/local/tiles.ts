@@ -310,6 +310,7 @@ const OBJECT: Def[] = [
   o('ice_wall', '#', '#cfe8f4', 'a wall of ice', 'A wall of clear blue-white ice, rimed and dripping: it bars the way but can be seen through.', { join: 'mask4', group: 'ice_wall' }),
   o('earth_wall', '#', '#6e5a40', 'a wall of earth', 'A wall of packed earth and stone heaved up from the ground, roots and pebbles in it.', { opaque: true, join: 'mask4', group: 'earth_wall' }),
   o('mote', '*', '#fff2b0', 'a glowing mote', 'A small hanging point of warm light, like a star come down.', { pass: true }),
+  o('glyph', '%', '#b8a8ff', 'a glyph you have found', 'A spell set on this spot and found: faint lines that glow when looked at sidelong (stage M4).', { pass: true }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

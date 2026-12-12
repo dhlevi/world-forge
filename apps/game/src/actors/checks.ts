@@ -21,7 +21,7 @@ import { Inventory } from './items/inventory';
 import { clothesLook } from './items/soil';
 import { fitMods } from './items/fit';
 import type { Actor } from './actor';
-import { Body, Mood, Skills, Traits } from './components';
+import { Body, Magic, Mood, Skills, Traits } from './components';
 import { SKILL } from './data/skills';
 import { Needs } from './needs';
 import { Health } from './health';
@@ -134,6 +134,19 @@ export function bodyMods(a: Actor, skill: string): Mod[] {
   if (gs) out.push({ why: gs.words, value: -Math.round(gs.skill * gl) });
   const mood = a.get(Mood)?.value ?? 0;
   if (Math.abs(mood) >= 6) out.push({ why: mood > 0 ? 'in good heart' : 'low in spirit', value: clamp(Math.round(mood / 4), -5, 3) });
+  out.push(...curseMods(a, SKILL.get(skill)?.group, physical));
+  return out;
+}
+
+/** What the curses on a person (and on the things they carry) do to their checks (docs/design/magic.md, Stage M4; rules/cursing.ts). */
+function curseMods(a: Actor, group: string | undefined, physical: boolean): Mod[] {
+  const kinds = new Set((a.get(Magic)?.d.curses ?? []).map((c) => c.type));
+  for (const it of a.get(Inventory)?.d.items ?? []) if (it.curse) kinds.add(it.curse.type);
+  const out: Mod[] = [];
+  if (kinds.has('ill-luck')) out.push({ why: 'the Evil Eye', value: -8 });
+  if (kinds.has('corpse-stench') && group === 'Social') out.push({ why: 'the stink of the grave', value: -15 });
+  if (kinds.has('wasting') && physical) out.push({ why: 'wasting', value: -6 });
+  if (kinds.has('madness') && (group === 'Knowledge' || group === 'Magic')) out.push({ why: 'the whispering', value: -5 });
   return out;
 }
 

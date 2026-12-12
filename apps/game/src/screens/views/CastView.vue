@@ -15,6 +15,14 @@ const aims = computed(() => {
   void st.version;
   return screen.aims();
 });
+const servants = computed(() => {
+  void st.version;
+  return screen.servants();
+});
+const curses = computed(() => {
+  void st.version;
+  return screen.curses();
+});
 const chosen = computed(() => rows.value[st.spell] ?? null);
 </script>
 
@@ -23,20 +31,24 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
     <header class="row">
       <h2>Cast a spell</h2>
       <span class="grow" />
+      <button @click="screen.imbue()">Imbue</button>
       <button @click="screen.spellcraft()">Spellcraft</button>
       <button @click="screen.close()">Close (Esc)</button>
     </header>
+    <p v-for="c in curses" :key="c" class="cursed small">Cursed: {{ c }}.</p>
+    <p v-if="servants.length" class="small dim">Serving you: {{ servants.join('; ') }}. (Right-click one to command it.)</p>
     <p v-if="!rows.length" class="dim">You know no spells. Magic is learnt from a master or a book of spells.</p>
     <div v-else class="cols">
       <div class="list">
         <button v-for="(r, i) in rows" :key="r.name" class="spell" :class="{ on: st.spell === i, off: !!r.why }" :title="r.why ?? ''" @click="screen.choose(i)">
-          <b>{{ r.name }}</b> <span class="dim">({{ r.school }}{{ r.from === 'book' ? ', from your book' : '' }})</span>
+          <b>{{ r.name }}</b> <span class="dim">({{ r.school }}{{ r.from === 'book' ? ', from your book' : r.from === 'item' ? ', laid in it' : '' }})</span>
         </button>
         <span class="dim small">(Up, Down)</span>
       </div>
       <div v-if="chosen" class="detail">
         <div><b>{{ chosen.name }}</b>: {{ chosen.parts }}.</div>
-        <div class="small">{{ chosen.school }}, complexity {{ chosen.complexity }} (you can hold {{ chosen.max }}); {{ chosen.chance }} in 100; costs {{ chosen.cost }}; {{ chosen.seconds }} seconds to cast.</div>
+        <div v-if="chosen.item" class="small">Cast through your {{ chosen.item.name }}: no cost to you and no roll; {{ chosen.cost }}; {{ chosen.seconds }} seconds.</div>
+        <div v-else class="small">{{ chosen.school }}, complexity {{ chosen.complexity }} (you can hold {{ chosen.max }}); {{ chosen.chance }} in 100; costs {{ chosen.cost }}; {{ chosen.seconds }} seconds to cast.</div>
         <div v-if="chosen.why" class="why small">{{ chosen.why }}</div>
         <div class="cc-label">Cast at (Tab)</div>
         <div class="aims">
@@ -70,4 +82,5 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
 .small { font-size: 0.85em; }
 .msg { color: var(--accent); min-height: 1.2em; font-size: 0.92em; }
 @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
+.cursed { color: #d08a8a; margin: 0; }
 </style>

@@ -192,6 +192,11 @@ export class Fights {
     g.say(ex.text, ex.tip, outcome.tone);
     // Striking someone who was not fighting you is a crime (and remembered), seen by those about.
     if (f.kind === 'person') this.s.justice.struckPerson(f.r);
+    // A spell laid in the weapon goes into the one struck (game/imbuing.ts).
+    if (ex.hit && !t.health.dead) {
+      const magic = this.s.imbuing.onStrike(f);
+      if (magic) g.say(magic);
+    }
     // Blood drawn close to gets on the one who drew it.
     const drawn = ex.wounds.filter((w) => w.kind !== 'bruise' && w.kind !== 'fracture').reduce((sum, w) => sum + w.start, 0);
     if (drawn && d <= 1) this.s.needs()?.stain(Math.min(25, 2 + drawn * 0.8));

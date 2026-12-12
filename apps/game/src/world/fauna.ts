@@ -154,6 +154,13 @@ export interface Animal {
    * other turn) or calmed (it will not fight), until a time. Not saved: a spell on a beast wears off.
    */
   spell?: { kind: 'held' | 'asleep' | 'slowed' | 'calmed'; until: number; skip?: boolean };
+  /**
+   * The wanderer's servant (docs/design/magic.md, Stage M5; game/servants.ts): raised from the dead
+   * or summoned. It is moved and fights by game/servants.ts, not by the herds' ways.
+   */
+  servant?: string;
+  /** A curse laid on it (game/cursing.ts, Stage M5), by its kind: weakened, it acts every other turn. Not saved. */
+  cursed?: string;
 }
 
 export interface Herd {
@@ -531,6 +538,15 @@ export class Fauna {
     this.byTile.set(key(x, y), a);
   }
 
+  /** Puts the wanderer's servant on the map (game/servants.ts), in a herd of its own. */
+  adopt(a: Animal): void {
+    if (this.byTile.get(key(a.x, a.y)) === a) return;
+    const h: Herd = { id: `servant:${a.id}`, s: a.s, home: { x: a.x, y: a.y, r: 1 }, water: null, members: [a], fearUntil: 0, fearFrom: null, planAt: Number.MAX_SAFE_INTEGER, gone: false };
+    a.g = h;
+    this.herds.set(h.id, h);
+    this.byTile.set(key(a.x, a.y), a);
+  }
+
   /** Takes a beast off the map: gone for the week (`gone`, killed or taken), or only out of the bubble. */
   remove(a: Animal, gone = true): void {
     if (this.byTile.get(key(a.x, a.y)) === a) this.byTile.delete(key(a.x, a.y));
@@ -782,7 +798,11 @@ export class Fauna {
         return true;
       }
     }
+    // The wanderer's servant (game/servants.ts) is moved and fights by the session, not by the herds' ways.
+    if (a.servant) return false;
     // A spell on it (game/magic.ts): held or asleep, it does nothing; slowed, it acts every other turn; calmed, it leaves off fighting.
+    // A curse that weakens (game/cursing.ts): it acts every other turn while it lies on it.
+    if (a.cursed && !a.spell) a.spell = { kind: 'slowed', until: g.time + 3600 };
     if (a.spell) {
       if (a.spell.until <= g.time) a.spell = undefined;
       else if (a.spell.kind === 'held' || a.spell.kind === 'asleep') return false;

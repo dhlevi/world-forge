@@ -18,12 +18,33 @@ export interface SpellData {
   duration: string;
   power: number;
   components: string[];
+  /** A placed spell's condition (docs/design/magic.md, Stage M4): when it goes off, and for whom (anyone, or anyone but the caster). */
+  when?: 'cross' | 'open' | 'dusk' | 'dawn';
+  who?: 'all' | 'others';
+  /** A curse (Bind with Curse): its kind (core nature/curses.ts) and how it may be lifted. */
+  curse?: { type: string; lift: CurseLift };
+}
+
+/** How a curse laid by magic may be lifted, besides by magic (rules/cursing.ts). */
+export type CurseLift = 'moon' | 'gift' | 'blessing' | 'death' | 'magic';
+
+/** A curse lying on someone or something (game/cursing.ts). */
+export interface CurseOn {
+  /** Its kind (core nature/curses.ts), and how it may be lifted. */
+  type: string;
+  lift: CurseLift;
+  /** Who laid it: a name, and a resident's id (the wanderer: 'player'). */
+  by: string;
+  byId?: string;
+  /** When it was laid (game seconds), and when it passes of itself (a Nightmare's night), if it does. */
+  at: number;
+  until?: number;
 }
 
 /** A spell at work on the one who bears it. */
 export interface SpellState {
   /** What it does: a ward, a light, dark sight, the unseen veil, silence, haste, warmth, a slow healing. */
-  kind: 'ward' | 'light' | 'darksight' | 'unseen' | 'silence' | 'haste' | 'warm' | 'regen' | 'mindward';
+  kind: 'ward' | 'light' | 'darksight' | 'unseen' | 'silence' | 'haste' | 'warm' | 'regen' | 'mindward' | 'counter' | 'levitate' | 'featherfall';
   /** When it ends (game seconds); -1 while held (the caster's concentration keeps it). */
   until: number;
   power: number;
@@ -39,6 +60,8 @@ export interface MagicData {
   emits: string[];
   spells: SpellData[];
   states: SpellState[];
+  /** The curses on the bearer (docs/design/magic.md, Stage M4). */
+  curses?: CurseOn[];
 }
 
 export class Magic extends Component {

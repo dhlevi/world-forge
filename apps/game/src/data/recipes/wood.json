@@ -355,6 +355,37 @@
       ]
     },
     {
+      "id": "carve_wand",
+      "name": "Carve a wand",
+      "craft": "wood",
+      "skill": "carpentry",
+      "level": 10,
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "wood_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "chisel"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "A slender rod of good wood, smoothed and shaped to the hand: a thing a spell can be laid in (imbuing).",
+      "outputs": [
+        {
+          "item": "wand"
+        }
+      ]
+    },
+    {
       "id": "carve_cup",
       "name": "Carve cups",
       "craft": "wood",

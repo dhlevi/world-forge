@@ -22,6 +22,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { curseInfo, LIFTS, termsFault, termsWeight, WHEN_WORDS } from './cursing';
 import type { Actor } from '../actors/actor';
 import { chanceFor, type Mod } from '../actors/checks';
 import { Magic, Skills, Traits, type SpellData } from '../actors/components';
@@ -186,7 +187,7 @@ if (faults.length) throw new Error(`The magic data has faults:\n${faults.join('\
 /** What is wrong with a spell's parts (null: it is sound). */
 export function spellFault(sp: SpellData): string | null {
   if (!effect(sp.effect)) return `no effect "${sp.effect}"`;
-  if (!sp.elements.length || sp.elements.length > 2) return 'one or two elements';
+  if (!sp.elements.length || sp.elements.length > 3) return 'one to three elements';
   if (new Set(sp.elements).size !== sp.elements.length) return 'the same element twice';
   for (const e of sp.elements) if (!element(e)) return `no element "${e}"`;
   const water = sp.elements.map((e) => element(e)!).find((e) => e.forms);
@@ -194,8 +195,16 @@ export function spellFault(sp: SpellData): string | null {
   const m = emit(sp.emit), d = duration(sp.duration);
   if (!m) return `no emit "${sp.emit}"`;
   if (!d) return `no duration "${sp.duration}"`;
-  if (m.stage > 1) return `${m.name} comes with a later stage of magic`;
-  if (d.stage > 1) return `a ${d.name} spell comes with a later stage of magic`;
+  if (m.kind === 'object') return `${m.name} is laid by imbuing, not cast`;
+  if (m.stage > 4) return `${m.name} comes with a later stage of magic`;
+  if (d.stage > 4) return `a ${d.name} spell comes with a later stage of magic`;
+  // Three elements join only as a named compound (Stage M5).
+  if (sp.elements.length === 3 && !compoundOf(sp)) return 'three elements join only as a named compound (Firestorm, Tempest, Permafrost, Plague, Nightmare, Rift)';
+  // Lasting: a placed spell, ice that does not melt, a servant raised from the dead.
+  const comp = compoundOf(sp)?.id;
+  const lastingOk = m.kind === 'placed' || (sp.effect === 'create' && comp === 'permafrost') || (sp.effect === 'bind' && sp.elements.includes('death'));
+  const terms = termsFault(sp, m.kind === 'placed', lastingOk);
+  if (terms) return terms;
   if (!sp.components.length || !sp.components.every((c) => component(c))) return 'one component at least';
   if (!Number.isInteger(sp.power) || sp.power < 1 || sp.power > 10) return 'a power from 1 to 10';
   return null;
@@ -208,11 +217,11 @@ function formOf(e: ElementDef, sp: SpellData): ElementForm | undefined {
 
 /** The named compound of a two-element spell, if any. */
 export function compoundOf(sp: SpellData): CompoundDef | undefined {
-  if (sp.elements.length !== 2) return undefined;
+  if (sp.elements.length !== 2 && sp.elements.length !== 3) return undefined;
   const key = (id: string) => (element(id)?.forms ? `${id}:${sp.form ?? element(id)!.forms![0].id}` : id);
   const have = sp.elements.map(key);
   // A compound that names the form (a Blizzard of frozen water) before one that does not (a Storm).
-  const fits = COMPOUNDS.filter((c) => c.of.length === 2 && c.of.every((o) => have.includes(o) || (!o.includes(':') && sp.elements.includes(o))));
+  const fits = COMPOUNDS.filter((c) => c.of.length === sp.elements.length && c.of.every((o) => have.includes(o) || (!o.includes(':') && sp.elements.includes(o))));
   const formed = (c: CompoundDef) => c.of.filter((o) => o.includes(':')).length;
   return fits.sort((a, b) => formed(b) - formed(a))[0];
 }
@@ -253,8 +262,8 @@ export const schoolSkill = (sp: SpellData): string => `spell.${schoolOf(sp)}`;
 /** How complex a spell is: its parts' weights, two elements' joining and compound, and its power. */
 export function complexity(sp: SpellData): number {
   const els = sp.elements.reduce((t, id) => t + (element(id)?.w ?? 0), 0);
-  const two = sp.elements.length === 2 ? 2 + (compoundOf(sp)?.w ?? 0) : 0;
-  return (effect(sp.effect)?.w ?? 0) + els + two + (emit(sp.emit)?.w ?? 0) + (duration(sp.duration)?.w ?? 0) + sp.power;
+  const two = sp.elements.length === 2 ? 2 + (compoundOf(sp)?.w ?? 0) : sp.elements.length === 3 ? 4 + (compoundOf(sp)?.w ?? 0) : 0;
+  return (effect(sp.effect)?.w ?? 0) + els + two + (emit(sp.emit)?.w ?? 0) + (duration(sp.duration)?.w ?? 0) + sp.power + termsWeight(sp);
 }
 
 /** The most complex spell a skill in its school can hold. */
@@ -303,6 +312,7 @@ export function whyNotCast(a: Actor, sp: SpellData): string | null {
   if (int && (a.get(Traits)?.get('intelligence') ?? 0) < int) return `${sp.elements.map((id) => element(id)!.name).join(' and ')} asks a keener mind (Intelligence ${int}).`;
   const caps = a.get(Health)?.capacities();
   if (sp.components.includes('verbal') && (caps?.talking ?? 1) < 0.4) return 'You cannot speak the words.';
+  if (sp.components.includes('verbal') && m.d.curses?.some((c) => c.type === 'silence')) return 'Your voice is stolen by a curse: you cannot speak the words.';
   if (sp.components.includes('signs') && (caps?.manipulation ?? 1) < 0.4) return 'Your hands cannot make the signs.';
   if (sp.components.includes('ingredients')) {
     const c = COMPONENTS.find((x) => x.id === 'ingredients');
@@ -319,7 +329,8 @@ export function partsWords(sp: SpellData): string {
     return `${e?.name.toLowerCase() ?? id}${f ? ` (${f.name})` : ''}`;
   });
   const comp = compoundOf(sp);
-  return `${effect(sp.effect)?.name ?? sp.effect}, ${els.join(' and ')}${comp ? ` (${comp.name})` : ''}, ${emit(sp.emit)?.name ?? sp.emit}, ${duration(sp.duration)?.name ?? sp.duration}, power ${sp.power}`;
+  const terms = [...(sp.when ? [`${WHEN_WORDS[sp.when]}${sp.who === 'others' ? ' (anyone but the caster)' : ''}`] : []), ...(sp.curse ? [`laying ${curseInfo(sp.curse.type)?.name ?? sp.curse.type}, lifted ${LIFTS.find((l) => l.id === sp.curse!.lift)?.name ?? ''}`] : [])];
+  return `${effect(sp.effect)?.name ?? sp.effect}, ${els.join(' and ')}${comp ? ` (${comp.name})` : ''}, ${emit(sp.emit)?.name ?? sp.emit}, ${duration(sp.duration)?.name ?? sp.duration}, power ${sp.power}${terms.map((t) => `, ${t}`).join('')}`;
 }
 
 /** A name for a spell, made from its parts ("Burning Bolt", "Ward of Fire"). */
@@ -331,6 +342,9 @@ export function nameFor(sp: SpellData): string {
   const adj = comp?.name ?? (f?.adj ?? e?.adj ?? '');
   const cap = (x: string) => x.split(' ').map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
   const shot: Record<string, string> = { ray: 'Ray', cone: 'Spray', burst: 'Burst', ball: 'Ball', chain: 'Chain', aura: 'Aura' };
+  // A curse by its kind; a placed spell a glyph (Stage M4).
+  if (sp.curse) return curseInfo(sp.curse.type)?.name ?? 'A Curse';
+  if (sp.emit === 'placed') return sp.effect === 'protect' ? `Warding Glyph of ${word}` : sp.elements.includes('sound') && sp.effect !== 'harm' ? 'Glyph of Alarm' : `Glyph of ${word}`;
   switch (sp.effect) {
     case 'harm': return cap(`${adj} ${shot[sp.emit] ?? 'Bolt'}`);
     case 'create': return sp.emit === 'wall' ? `Wall of ${word}` : `Conjured ${word}`;

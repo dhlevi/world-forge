@@ -84,6 +84,8 @@ export function spellbound(r: Resident, now: number): boolean {
 
 export interface Resident {
   p: PlacedPerson;
+  /** A curse laid on them by magic (game/cursing.ts), by its kind: the Evil Eye, the Wasting and the Sleepless Doom weaken them in a fight. */
+  cursed?: string;
   /** Sick today, and how badly (game/epidemics.ts): the illness, and its stage (1 to 3). */
   sick?: { id: string; stage: 1 | 2 | 3 };
   actor: Actor;

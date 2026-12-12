@@ -11,7 +11,9 @@ import { background } from '../app/errors';
 import type { SpellData } from '../actors/components';
 import { foeXY, type Foe } from '../game/foes';
 import type { SpellTarget } from '../game/magic';
-import { emit, partsWords, school } from '../rules/magic';
+import { castSeconds, emit, partsWords, school, schoolOf } from '../rules/magic';
+import { itemName, type Item } from '../actors/items/item';
+import { Cursing } from '../game/cursing';
 import type { PlayScreen } from './play';
 import CastView from './views/CastView.vue';
 
@@ -26,8 +28,10 @@ export interface CastRow {
   cost: string;
   seconds: number;
   why: string | null;
-  from: 'memory' | 'book';
+  from: 'memory' | 'book' | 'item';
   emit: string;
+  /** A thing a spell is laid in (game/imbuing.ts): its uid and name. */
+  item?: { uid: string; name: string };
   /** A book's spell whose parts are not all known: decoding it (game/teaching.ts), the hours done of the hours it takes, and why not. */
   decode?: { done: number; total: number; chance: number; why: string | null };
 }
@@ -64,14 +68,28 @@ export class CastScreen extends Screen {
     this.play.session.redraw();
   }
 
+  /** The spells to cast: those known and carried, then the things carried with a spell laid in them to be used. */
+  private entries(): { sp: SpellData; from: 'memory' | 'book' | 'item'; item?: Item }[] {
+    const s = this.play.session;
+    return [...s.magic.known().map((k) => ({ sp: k.sp, from: k.from })), ...s.imbuing.usable().map((it) => ({ sp: it.imbued!.spell, from: 'item' as const, item: it }))];
+  }
+
   private spells(): SpellData[] {
-    return this.play.session.magic.known().map((k) => k.sp);
+    return this.entries().map((e) => e.sp);
   }
 
   rows(): CastRow[] {
     void this.state.version;
     const m = this.play.session.magic, te = this.play.session.teaching;
-    return m.known().map((k) => {
+    return this.entries().map((k) => {
+      if (k.item) {
+        const im = k.item.imbued!;
+        return {
+          name: `${im.spell.name} (your ${itemName(k.item)})`, parts: partsWords(im.spell), school: school(schoolOf(im.spell))?.name ?? '', complexity: 0, max: 0, chance: 100,
+          cost: `a charge (${im.charges ?? 0} of ${im.max ?? 0} left)`, seconds: castSeconds(im.spell), why: (im.charges ?? 0) > 0 ? null : 'It is spent: it holds no charges.', from: 'item' as const,
+          emit: emit(im.spell.emit)?.name ?? im.spell.emit, item: { uid: k.item.uid, name: itemName(k.item) },
+        };
+      }
       const p = m.plan(k.sp);
       const h = k.from === 'book' && te.unknownParts(k.sp).length ? te.decodeHours(k.sp) : null;
       return {
@@ -115,8 +133,18 @@ export class CastScreen extends Screen {
 
   /** Casts the chosen spell at the chosen target (the window closes). */
   cast(): void {
-    const sp = this.spells()[this.state.spell], a = this.aims()[this.state.aim];
+    const e = this.entries()[this.state.spell], sp = e?.sp, a = this.aims()[this.state.aim];
     if (!sp || !a) return;
+    if (e.item) {
+      const why = this.play.session.magic.reach(sp, a.t).why;
+      if (why) {
+        this.state.message = why;
+        return;
+      }
+      this.close();
+      this.play.session.imbuing.useAt(e.item, a.t);
+      return;
+    }
     const p = this.play.session.magic.plan(sp);
     if (p.why) {
       this.state.message = p.why;
@@ -147,6 +175,24 @@ export class CastScreen extends Screen {
     const s = this.play.session;
     this.close();
     background(s.teaching.decodeDay(sp).then(() => s.redraw()), 'decoding');
+  }
+
+  /** The wanderer's servants (game/servants.ts), in words. */
+  servants(): string[] {
+    void this.state.version;
+    return this.play.session.servants.words();
+  }
+
+  /** The curses on the wanderer and their things (game/cursing.ts), in words. */
+  curses(): string[] {
+    void this.state.version;
+    return this.play.session.cursing.onWanderer().map((x) => `${x.item ? `On your ${itemName(x.item)}: ` : ''}${Cursing.words(x.c)}`);
+  }
+
+  /** The imbuing window: laying a spell in a thing. */
+  imbue(): void {
+    this.close();
+    this.play.showImbue();
   }
 
   spellcraft(): void {

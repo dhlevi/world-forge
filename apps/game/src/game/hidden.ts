@@ -234,6 +234,8 @@ export class Hidden extends FieldWork {
         n++;
       }
     }
+    // Spells set about by others (game/placed.ts).
+    n += this.s.placed.search(SEARCH_R, mods);
     if (!n) g.say('You search the place about with care, and find nothing hidden.');
     this.s.advance(0);
   }

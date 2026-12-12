@@ -137,6 +137,8 @@ export class Below {
       if (this.s.hidden.hideCache(r, things, rnd)) continue;
       const t = stores.length ? stores[Math.floor(rnd() * stores.length)] : tiles[Math.floor(rnd() * tiles.length)];
       g.ground.put(t.x, t.y, things);
+      // Now and then set with a glyph that goes off when it is taken (game/placed.ts).
+      this.s.placed.guard(t.x, t.y, g.z, rnd);
     }
   }
 

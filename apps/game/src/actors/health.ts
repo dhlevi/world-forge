@@ -220,6 +220,15 @@ export class Health extends Component {
   private notes: HealthNote[] = [];
   private now = 0;
 
+  /** Wards laid on a body without a person to bear them (a beast, a servant: game/magic.ts, Stage M5); not saved. */
+  wards?: { wounds: WoundKind[]; power: number; until: number }[];
+
+  /** What a ward laid on a beast's body lets through of a wound (1: all). */
+  private beastWard(kind: WoundKind, now: number): number {
+    const w = this.wards?.filter((x) => x.until < 0 || x.until > now).filter((x) => x.wounds.includes(kind)).sort((a, b) => b.power - a.power)[0];
+    return w ? Math.max(0.2, 1 - w.power * 0.08) : 1;
+  }
+
   constructor(public d: HealthData) {
     super();
   }
@@ -615,7 +624,7 @@ export class Health extends Component {
     if (!part) return [];
     const made: HealthWound[] = [];
     // A ward laid by magic lessens wounds of its kinds (docs/design/magic.md; actors/components/magic.ts).
-    let sev = h.sev * (this.actor?.get(Magic)?.ward(h.kind, h.now ?? this.now) ?? 1);
+    let sev = h.sev * (this.actor?.get(Magic)?.ward(h.kind, h.now ?? this.now) ?? this.beastWard(h.kind, h.now ?? this.now));
     // A deep blow: part of it goes on inside (a stab into the chest, a blow through the skull). A
     // beast's body is narrow to a point: a stab (an arrow, a spear) goes on inside more often.
     const beast = !!this.d.plan && this.d.plan !== 'humanoid';
@@ -707,6 +716,8 @@ export class Health extends Component {
   /** A fall of so many metres: bruises, and broken bones in a hard one (falls on the legs, the arms put out, the head). */
   fall(metres: number, cause = 'a fall', now?: number): HealthWound[] {
     if (now !== undefined) this.now = now;
+    // Falling slowly, by magic (docs/design/magic.md, Stage M5): no harm.
+    if (this.actor?.get(Magic)?.has('featherfall', this.now)) return [];
     const r = () => this.random();
     const out: HealthWound[] = [];
     const hits = 1 + (metres >= 3 ? 1 : 0) + (metres >= 6 ? 1 : 0);

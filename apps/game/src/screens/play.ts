@@ -8,6 +8,7 @@ import { SceneScreen } from './scene';
 import { background } from '../app/errors';
 import { CraftingScreen } from './crafting';
 import { CastScreen } from './cast';
+import { ImbueScreen } from './imbue';
 import { SpellcraftScreen } from './spellcraft';
 import { TalkScreen } from './talk';
 import { reactive } from 'vue';
@@ -240,6 +241,11 @@ export class PlayScreen extends Screen {
   /** The spellcrafting window (docs/design/magic.md). */
   showSpellcraft(): void {
     if (this.player && !this.session.state.dead) this.manager?.push(new SpellcraftScreen(this));
+  }
+
+  /** The imbuing window (docs/design/magic.md, Stage M3). */
+  showImbue(): void {
+    if (this.player && !this.session.state.dead) this.manager?.push(new ImbueScreen(this));
   }
 
   /** The crafting window (Shift+M; docs/design/crafting.md). */

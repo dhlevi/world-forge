@@ -105,6 +105,7 @@ export const BENCHES: Record<string, BenchDef> = {
   carpenter: { name: "a carpenter's bench", tools: ['saw', 'drawknife', 'chisel', 'axe', 'knife'] },
   loom: { name: 'a loom', tools: ['spindle', 'carding_combs', 'shears', 'sewing_kit'] },
   mason: { name: "a mason's banker", tools: ['chisel', 'hammer', 'wedges', 'pick'] },
+  artificer: { name: "an artificer's bench", tools: [] },
 };
 
 /** What is at hand for the work. */

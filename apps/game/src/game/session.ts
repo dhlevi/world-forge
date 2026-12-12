@@ -112,6 +112,10 @@ import { dryRacks, Preserving } from './preserving';
 import { Crafting } from './crafting';
 import { Spellcasting } from './magic';
 import { Teaching } from './teaching';
+import { Imbuing } from './imbuing';
+import { PlacedSpells } from './placed';
+import { Cursing } from './cursing';
+import { Servants } from './servants';
 import { ageFood, spoilStage } from '../actors/items/spoil';
 import { type BlowId, type Stance } from '../rules/combat';
 import { callName } from '../world/folk-fight';
@@ -366,6 +370,10 @@ export class PlaySession {
   /** Magic: the spells known and carried, casting, and the spells at work (game/magic.ts; docs/design/magic.md). */
   readonly magic = new Spellcasting(this);
   readonly teaching = new Teaching(this);
+  readonly imbuing = new Imbuing(this);
+  readonly placed = new PlacedSpells(this);
+  readonly cursing = new Cursing(this);
+  readonly servants = new Servants(this);
   /** When the tracks were last weathered; when each kind of noise was last told of (game seconds). */
   lastTracksAt = -1;
   /** The towns' places of note, as asked of the worker (by town), for using a place on foot. */
@@ -526,8 +534,13 @@ export class PlaySession {
     game.onChange = () => this.redraw();
     // Locked and hidden doors, and traps underfoot (game/locks.ts, game/hidden.ts).
     game.barred = (x, y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? this.labyrinths.bump(x, y) ?? this.locks.bump(x, y) : name === 'door' ? this.households.bump(x, y) : null);
+    game.levitating = () => this.magic.levitating();
     game.onStep = (x, y, z) => {
-      this.hidden.stepped(x, y, z);
+      // Floating above the floor, the wanderer sets off no trap or glyph underfoot.
+      if (!this.magic.levitating()) {
+        this.hidden.stepped(x, y, z);
+        this.placed.stepped(x, y, z);
+      }
       this.train.stepped(x, y, z);
       if (z === null) {
         this.wild.stepped(x, y);
@@ -589,7 +602,7 @@ export class PlaySession {
     game.onNoise = (kind, x, y, z, dir) => {
       const gid = game.map.groundAt(x, y, z), gd = GROUND_TILES[gid];
       // Sneaking: much quieter (more so with skill).
-      const hush = (game.sneaking ? 10 + (this.player?.get(Skills)?.effective('sneak') ?? 0) / 8 : 0) + this.magic.hush();
+      const hush = (game.sneaking ? 10 + (this.player?.get(Skills)?.effective('sneak') ?? 0) / 8 : 0) + this.magic.hush() + this.cursing.hushAt(game.px, game.py);
       const loud = (kind === 'door' ? LOUD.door : gd?.water ? LOUD.stepWater : takesTracks(gid, true) ? LOUD.stepSoft : LOUD.stepHard) - hush;
       const n = { x, y, z, loud, kind, what: kind === 'door' ? 'a door' : 'footsteps' };
       if (this.state.mode === 'local') {
@@ -1068,6 +1081,10 @@ export class PlaySession {
     bodyTurn(this, t);
     // Spells running out, held ones draining the mind (game/magic.ts).
     this.magic.tick(t, Math.max(0, t - this.magicAt));
+    this.imbuing.tick(t);
+    this.placed.tick(t);
+    this.servants.tick(t);
+    this.cursing.tick(t, Math.max(0, t - this.magicAt));
     this.magicAt = t;
   }
   /** When the spells at work were last looked to. */

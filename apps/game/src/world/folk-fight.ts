@@ -71,6 +71,12 @@ export function folkSkills(r: Resident): { weapon: number; unarmed: number; dodg
   const young = age < 12 ? 0.25 : age < 16 ? 0.6 : age > 60 ? 0.6 : 1;
   const bandit = r.p.template === 'bandit';
   const base = bandit ? (LEADS.test(t) || /chief|leader/.test(t) ? 50 : 40) : LEADS.test(t) ? 55 : WATCH.test(t) ? 45 : HUNTS.test(t) ? 25 : HARD.test(t) ? 20 : 10;
+  // Under a curse that weakens (game/cursing.ts): the worse at everything.
+  const cursed = r.cursed === 'ill-luck' || r.cursed === 'wasting' || r.cursed === 'sleepless' ? 0.8 : 1;
+  if (cursed < 1) {
+    const s = folkSkills({ ...r, cursed: undefined });
+    return { weapon: Math.round(s.weapon * cursed), unarmed: Math.round(s.unarmed * cursed), dodge: Math.round(s.dodge * cursed), archery: Math.round(s.archery * cursed) };
+  }
   return {
     weapon: Math.round(base * young),
     unarmed: Math.round((bandit || WATCH.test(t) ? 35 : HARD.test(t) ? 30 : 15) * young),

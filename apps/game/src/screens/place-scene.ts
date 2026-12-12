@@ -24,6 +24,8 @@ import { fitAll, fitFee, toFit, type Fitter } from '../game/fitting';
 import { BOARD_KINDS, HANDOVER_KINDS } from '../game/quests';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import { LessonsScreen } from './lessons';
+import { ArtificerScreen } from './artificer';
+import { BLESSING_FEE } from '../game/cursing';
 import { NoticesScreen } from './notices';
 import type { PlayScreen } from './play';
 import { ShopScreen } from './shop';
@@ -171,6 +173,8 @@ export class PlaceScene {
       out.push({ id: 'tale', label: 'Tell a tale' });
     } else if (p.kind === 'temple') {
       out.push({ id: 'pray', label: 'Pray a while' });
+      // A blessing against a curse that a blessing lifts (game/cursing.ts).
+      if (this.play.session.cursing.blessable().length) out.push({ id: 'bless', label: `Ask the priest for a blessing against your curse (${moneyText(BLESSING_FEE)})` });
     } else if (p.kind === 'market' || p.kind === 'shop') {
       out.push({ id: 'trade', label: 'Look over the goods (buy)' });
     } else if (p.kind === 'gate' && this.h.leave) {
@@ -203,6 +207,8 @@ export class PlaceScene {
     }
     // The arena (D4: game/arena.ts): the games, and a bout on the sand.
     if (p.role === 'arena') out.push(...this.arenaActions());
+    // An artificer's workshop at a mages' tower or college (docs/design/magic.md, Stage M3).
+    if (this.play.session.imbuing.artificerAt(p)) out.push({ id: 'artificer', label: 'Visit the artificer' });
     if (taughtAt(p.kind, p.role).length || languagesTaughtAt(p.kind, p.role, this.h.site.tier, this.h.site.cultureIndex, this.h.site.tongues).length) out.push({ id: 'lessons', label: 'Seek someone to teach you' });
     // Finding people: asking where they live, and calling at a home known of.
     if (p.kind === 'inn' || p.kind === 'tavern' || p.kind === 'market') {
@@ -398,6 +404,9 @@ export class PlaceScene {
         say(`${how}${coin ? `: ${moneyText(coin)} in your hat.` : '.'}`);
         break;
       }
+      case 'artificer':
+        this.h.push(new ArtificerScreen(this.play, p));
+        break;
       case 'lessons':
         this.h.push(new LessonsScreen(this.play, p, this.h.site));
         break;
@@ -461,6 +470,9 @@ export class PlaceScene {
         say(told);
         break;
       }
+      case 'bless':
+        say(this.play.session.cursing.bless());
+        break;
       case 'pray':
         this.play.advance(20 * 60);
         this.mood({ id: 'prayed', text: 'Prayed', value: 1, until: now + 86400 });

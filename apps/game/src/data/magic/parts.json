@@ -684,6 +684,105 @@
       ],
       "w": 3,
       "about": "A step through the shadows."
+    },
+    {
+      "id": "firestorm",
+      "name": "Firestorm",
+      "of": [
+        "fire",
+        "wind",
+        "earth"
+      ],
+      "props": [
+        "hot",
+        "airy",
+        "solid",
+        "forceful"
+      ],
+      "w": 3,
+      "about": "Burning cinders over an area; what burns catches."
+    },
+    {
+      "id": "tempest",
+      "name": "Tempest",
+      "of": [
+        "wind",
+        "water",
+        "sound"
+      ],
+      "props": [
+        "airy",
+        "liquid",
+        "sonic",
+        "forceful",
+        "bright"
+      ],
+      "w": 3,
+      "about": "Lightning that stuns, and leaps from one to the next."
+    },
+    {
+      "id": "permafrost",
+      "name": "Permafrost",
+      "of": [
+        "water:frozen",
+        "earth",
+        "time"
+      ],
+      "props": [
+        "cold",
+        "solid",
+        "temporal"
+      ],
+      "w": 3,
+      "about": "Ice that does not melt."
+    },
+    {
+      "id": "plague",
+      "name": "Plague",
+      "of": [
+        "life",
+        "death",
+        "curse"
+      ],
+      "props": [
+        "living",
+        "dead",
+        "accursed"
+      ],
+      "w": 4,
+      "about": "A sickness that passes from one to another."
+    },
+    {
+      "id": "nightmare",
+      "name": "Nightmare",
+      "of": [
+        "mind",
+        "dark",
+        "sound"
+      ],
+      "props": [
+        "mental",
+        "dark",
+        "sonic"
+      ],
+      "w": 3,
+      "about": "Terror by day, and sleep that does not rest."
+    },
+    {
+      "id": "rift",
+      "name": "Rift",
+      "of": [
+        "space",
+        "time",
+        "spirit"
+      ],
+      "props": [
+        "spatial",
+        "temporal",
+        "spiritual"
+      ],
+      "w": 4,
+      "about": "A step through a wall, or to any place in sight."
     }
   ],
   "schools": [
@@ -790,7 +889,8 @@
           "touch",
           "target",
           "aura",
-          "burst"
+          "burst",
+          "placed"
         ]
       }
     },
@@ -1206,7 +1306,8 @@
           "self",
           "target",
           "aura",
-          "ground"
+          "ground",
+          "placed"
         ]
       }
     },
@@ -1308,7 +1409,8 @@
           "touch",
           "target",
           "ray",
-          "aura"
+          "aura",
+          "placed"
         ]
       }
     },

@@ -50,6 +50,7 @@ export const BENCH_TRADES: [RegExp, string][] = [
   [/carpenter|joiner|cooper|wright|turner|bowyer|woodcarver|woodworker/, 'carpenter'],
   [/weaver|tailor|seamstress|draper|clothier/, 'loom'],
   [/mason|stonecutter|quarr|sculptor|carver of stone/, 'mason'],
+  [/archmage|\bmage\b|artificer/, 'artificer'],
 ];
 
 /** The bench a trade keeps, if any. */

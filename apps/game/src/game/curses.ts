@@ -192,6 +192,8 @@ export class Curses {
 
   /** Why nothing can be foraged here, if nothing can (the Withering). */
   noForage(x: number, y: number): string | null {
+    // The Withering laid by a mage (game/cursing.ts).
+    if (this.s.cursing.blightAt(x, y)) return 'Nothing grows here that is fit to eat: a curse has withered everything.';
     const c = this.at(x, y);
     return c?.type === 'blight' ? `Nothing grows in ${c.region} that is fit to eat: everything you find is grey and withered.` : null;
   }

@@ -56,7 +56,7 @@ export type Target = Dest | { at: 'ground'; x: number; y: number };
 
 export interface ItemAction {
   label: string;
-  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall';
+  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall';
   why?: string | null;
 }
 
@@ -544,6 +544,8 @@ export class InventoryScreen extends Screen {
       this.play.session.magic.fill(it);
       out.unshift({ label: `Open it: its spells (${it.spells?.length ?? 0}), in the cast window`, target: 'spells' });
     }
+    // A thing with charges of a spell laid in it (docs/design/magic.md, Stage M3; game/imbuing.ts).
+    if (it.imbued?.charges !== undefined && r.from === 'inv') out.unshift({ label: `Recharge it (${it.imbued.charges} of ${it.imbued.max}): a charge`, target: 'recharge', why: this.play.session.imbuing.whyNotRecharge(it) });
     // A treatise on a part of magic (docs/design/magic.md, Stage M2; game/teaching.ts).
     if (it.part && r.from === 'inv') out.unshift({ label: 'Study it through', target: 'treatise', why: this.play.session.teaching.whyNotStudy(it) });
     if (it.def === 'feathers' && r.from === 'inv') {
@@ -590,6 +592,12 @@ export class InventoryScreen extends Screen {
     else if (a.target === 'spells') {
       this.close();
       this.play.showCast();
+    }
+    else if (a.target === 'recharge') {
+      const it = this.item(r), s = this.play.session;
+      if (!it) return;
+      this.close();
+      background(s.imbuing.recharge(it).then(() => s.redraw()), 'recharging');
     }
     else if (a.target === 'treatise') {
       const it = this.item(r), s = this.play.session;

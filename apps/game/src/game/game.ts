@@ -263,6 +263,8 @@ export class Game {
   barred: (x: number, y: number, name: string) => string | null = (_x, _y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : null);
   /** The wanderer has stepped onto a tile (a trap there may go off: game/hidden.ts). */
   onStep: (x: number, y: number, z: number | null) => void = () => {};
+  /** Whether the wanderer floats above the ground (game/magic.ts). */
+  levitating: () => boolean = () => false;
   /**
    * A step while aloft: along a wall's top to more of it, or down to the ground by a climb (a fall
    * from the height if it goes badly). Somewhere that cannot be stood on, there is no way down.
@@ -597,6 +599,8 @@ export class Game {
     // Onto ice: it bears the wanderer, or gives way (the session says, and keeps the hole).
     const ice = this.z === null && g.water ? this.iceAt(nx, ny) : 0;
     let water = this.z === null ? (ice >= ICE_SHOWS ? undefined : g.water) : g.water;
+    // Floating above it by magic (game/magic.ts, Stage M5), the wanderer goes over water dry.
+    if (water && this.levitating()) water = undefined;
     if (ice >= ICE_SHOWS && this.onIce(nx, ny, ice, quiet)) water = g.water;
     // Pushing through a bush or scrub takes longer, and thorns may scratch.
     const through = OBJECT_TILES[this.map.object(nx, ny)];

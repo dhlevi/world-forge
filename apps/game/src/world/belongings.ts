@@ -12,6 +12,7 @@ import { smallFolk } from '../actors/items/fit';
 import { templateFolk } from '@worldforge/core/names/bundles/index';
 import { ITEM, type Quality } from '../actors/items/defs';
 import type { PlacedPerson } from '../worker/protocol';
+import { randomImbued } from '../rules/imbuing';
 
 /** Coin carried (copper) by means: the least and the most. */
 const PURSE: Record<PlacedPerson['means'], [number, number]> = { destitute: [0, 4], poor: [3, 30], middling: [20, 120], comfortable: [80, 400], rich: [300, 2000] };
@@ -106,6 +107,17 @@ export function belongingsOf(p: PlacedPerson, seed: string): Inventory {
       if (!re.test(t)) continue;
       for (const id of ids) if (ITEM.has(id)) inv.stow(makeItem(id, { make, qty: id === 'arrows' ? 12 : 1 }));
       break;
+    }
+    // A mage carries a thing imbued, an archmage two (docs/design/magic.md, Stage M3).
+    if (/mage/.test(t)) {
+      for (let i = 0, n = /archmage/.test(t) ? 2 : r() < 0.6 ? 1 : 0; i < n; i++) {
+        const made = randomImbued(r, 0, { better: /archmage/.test(t) });
+        const it = makeItem(made.def, { quality: made.imbued.grade >= 2 ? 'fine' : 'common', make });
+        // (No fading counted from the world's start: a mage keeps their things renewed.)
+        it.imbued = { ...made.imbued };
+        delete it.imbued.until;
+        inv.stow(it);
+      }
     }
     // Those who do a household's marketing carry a basket.
     if (p.template === 'idle' || (p.template === 'servant' && /cook|maid|scullion|steward|servant|footman/.test(t))) {

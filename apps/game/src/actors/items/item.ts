@@ -5,7 +5,7 @@
 import { STAGE_WORD, spoilStage } from './spoil';
 import { itemDef, QUALITY_VALUE, sizeRank, type ItemDef, type ItemKind, type Quality, type Size } from './defs';
 import { DECOR, stuffWord, stuffWorth } from './stuff';
-import type { SpellData } from '../components/magic';
+import type { CurseOn, SpellData } from '../components/magic';
 
 /**
  * Where a carried item is: worn, held, on the back, hanging from the belt, or inside another
@@ -78,8 +78,29 @@ export interface Item {
   maker?: string;
   /** A spell book's spells (docs/design/magic.md). */
   spells?: SpellData[];
+  /** A curse laid on it (docs/design/magic.md, Stage M4; game/cursing.ts): on whoever carries it. */
+  curse?: CurseOn;
+  /** A spell laid into it (docs/design/magic.md, Stage M3; rules/imbuing.ts). */
+  imbued?: ImbuedData;
   /** A treatise's part of magic (docs/design/magic.md, Stage M2). */
   part?: { kind: 'elements' | 'effects' | 'emits'; id: string };
+}
+
+/** A spell laid into a thing (docs/design/magic.md, Stage M3; the rules: rules/imbuing.ts). */
+export interface ImbuedData {
+  spell: SpellData;
+  /** How it acts: while worn or held, on a weapon's blow, used for a charge, or once when the bearer is struck. */
+  mode: 'constant' | 'strike' | 'use' | 'trigger';
+  /** What holds it, and the anchor's grade (0 poor to 3 masterwork; a relic 4). */
+  anchor: 'gem' | 'rune' | 'relic';
+  grade: number;
+  /** Charges left, and the most it holds (on use and triggered). */
+  charges?: number;
+  max?: number;
+  /** When it fades (game seconds; constant and on strike); absent, it holds for good. */
+  until?: number;
+  /** Who laid it, by name. */
+  maker?: string;
 }
 
 /**
@@ -157,7 +178,10 @@ export function itemValue(it: Item): number {
   // Dirty clothes fetch less until washed; blood and stains for good (backlog C4).
   const soiled = (1 - (it.dirt ?? 0) * 0.003) * (1 - (it.blood ?? 0) * 0.004) * (1 - (it.stain ?? 0) * 0.006);
   const made = stuffWorth(it.stuff) * (it.decorated ? DECOR[it.decorated]?.worth ?? 1 : 1);
-  return Math.max(0, Math.round(d.value * QUALITY_VALUE[it.quality] * cond * used * soiled * made * it.qty));
+  // A spell laid in it (docs/design/magic.md, Stage M3): by its anchor, its power and its charges; one that holds for good, far more.
+  const im = it.imbued;
+  const magic = im ? (60 + im.spell.power * 40) * (1 + im.grade) * (im.until === undefined && im.mode !== 'use' && im.mode !== 'trigger' ? 3 : 1) + (im.charges ?? 0) * 15 : 0;
+  return Math.max(0, Math.round((d.value * QUALITY_VALUE[it.quality] * cond * used * soiled * made + magic) * it.qty));
 }
 
 /** Its own weight (kg), without what it holds. */

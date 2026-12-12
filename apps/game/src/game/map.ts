@@ -164,6 +164,15 @@ export class GameMap {
     return a ? a[0].object[a[1]] : 0;
   }
 
+  /** Sets a surface tile's ground for a time (game/magic.ts: Stone to Mud), not kept with the map's changes; returns what it was (-1: not loaded). */
+  setGroundAt(tx: number, ty: number, id: number): number {
+    const a = this.at(tx, ty);
+    if (!a) return -1;
+    const was = a[0].ground[a[1]];
+    a[0].ground[a[1]] = id;
+    return was;
+  }
+
   setObjectAt(tx: number, ty: number, z: Floor, id: number): void {
     let base = -1;
     if (z !== null) {

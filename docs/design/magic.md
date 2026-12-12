@@ -607,6 +607,297 @@ book teaches its unknown parts, slowly.
   think well of without the fee.
 - **Tests:** `teaching-test.ts`.
 
+## Stage M3: imbuing (decided 12 December 2026)
+
+Decided in review: anchors are gems, runes and relics; constant and on-strike enchantments fade
+unless held by a rare anchor; all four ways of acting are built; imbued goods are sold and made
+to order by artificers and found in treasure.
+
+- **The imbued spell** uses the object emit and acts in one of four ways: **constant** (while
+  worn or carried), **on strike** (a weapon's blow), **on use** (charges, cast without the pools'
+  cost) or **triggered** (once, when the bearer is struck; then spent until recharged).
+- **Constant** only for wards, sight in the dark, light, warmth and the mind ward; haste and the
+  veil only on use.
+- **Anchors:** a gemstone by its quality; a rune cut into a metal weapon, armour or jewel (less);
+  a relic or a great beast's bone (the most, and the only ones that hold for good). Each caps the
+  complexity and power; overloading risks a crack.
+- **The work:** an hour for each point of complexity at an artificer's bench; the imbuer pays the
+  spell's cost from the mind and rolls Artificing against three times the complexity; a failure
+  wastes the reagents, a fumble cracks the anchor. The imbuer must know the spell.
+- **Charges and fading:** charges by the anchor, refilled by a mage who knows the spell paying
+  the cost; constant and on-strike enchantments fade over weeks unless the anchor is rare, and
+  are renewed by an artificer.
+- **In the world:** artificers at towers and colleges sell imbued goods and imbue for a fee;
+  imbued things are found in treasure and carried by mages. One who knows magic can tell what an
+  imbued thing holds; others sense only something strange about it.
+
+## Stage M3, as built (12 December 2026)
+
+- **The rules** (`rules/imbuing.ts`): the four ways and what suits each; the anchors' caps
+  (complexity, power, charges, the days before fading) for a gemstone by quality (poor 9, 3
+  charges, 20 days, up to masterwork 19, 12 charges, 60 days), a rune by the thing's quality (8 to
+  14, fewer charges, sooner faded) and a relic (23, power 9, 15 charges, for good); an imbuing's
+  complexity is the spell's and 3 for the object; up to four points over the cap may be tried, each
+  a chance in seven of cracking the anchor.
+- **What a thing holds** is saved on the item (`imbued`: the spell, the way, the anchor and its
+  grade, the charges, when it fades, who made it); it adds to the thing's worth.
+- **New things:** the wand (carved at Carpentry 10), the relic (in treasure, as a relic or
+  reliquary) and the great beast's bone (from butchering a huge beast or a monster, or in treasure).
+- **By hand** (`game/imbuing.ts`, `screens/imbue.ts`; the Imbue button of the cast window): a spell
+  the wanderer knows by heart or carries written, a way, a thing carried and an anchor (or a rune
+  in a thing of metal). It needs an artificer's bench hired when the work begins (from a mage, by
+  talk, or at a tower or college), Artificing, a use of reagents and the spell's cost; an hour for
+  each point of complexity; Artificing against three times the complexity. A fumble or an anchor
+  overloaded cracks it; a failure wastes the reagents.
+- **At work:** a constant spell lies on the wanderer while the thing is worn or held (a stronger
+  or longer spell of the kind, cast, is not put out by it), and ends soon after it is put off; a
+  weapon's spell goes into the one it strikes; a triggered spell rises once when the wanderer is
+  newly hurt, for a charge; a thing used is cast through from the cast window for a charge, with no
+  cost to the pools and no roll. Constant and on-strike spells fade in their time; a thing that
+  comes from another's hands begins to fade once it is the wanderer's (unless held by a relic).
+- **Recharging** (the inventory): a charge at a time, ten minutes and the spell's cost, by one who
+  knows its parts.
+- **Artificers** (`screens/artificer.ts`; Visit the artificer at a mages' tower or college): goods
+  for sale, two to four at a tower and four to six at a college, the same all week; renewing (50
+  copper for each grade of anchor) and recharging (20 copper a charge); a spell of the schools taught
+  there laid to order in the wanderer's thing with their anchor (40 copper for each point of
+  complexity); and the bench by the hour.
+- **In the world:** treasure that names a wand, a staff of something, an enchanted or magic ring,
+  amulet or blade holds an imbued thing; a mage carries one (more often than not), an archmage two.
+- **Reading it:** one who knows any magic reads what a thing holds; others sense only something
+  strange about it.
+- **Tests:** `imbuing-test.ts`.
+
+## Stage M4: placed spells and curses (decided 12 December 2026)
+
+Decided in review: M4 builds placed spells with their conditions, and curses laid and lifted;
+three-element compounds and the missing spells move to an M5. Raising the dead (in M5) makes a
+lasting servant: with a lasting anchor it stays until destroyed, one or two at a time. The
+world's mages use both: their towers are guarded by glyphs and alarms, some treasure is trapped,
+and a hostile mage may curse the wanderer. The law treats them as it treats casting: by the
+place's stance on the school, and harm to a person an assault wherever it is.
+
+- **Placed spells:** the placed emit sets a spell on a tile, a door or a chest, where it waits
+  hidden for its condition: someone crossing it, someone opening what is there, dusk or dawn; for
+  anyone, or anyone but the caster. A timed one lasts its time; a **lasting** one holds until
+  dispelled, set with an anchor (a gemstone or a relic, as in imbuing). Once it goes off it rests
+  a minute before it can go off again. Searching and Sense Magic find them; Unbind dispels them.
+  A ward placed turns trespassers back; a harming one strikes them; a sound raises an alarm that
+  reaches its caster wherever they are and wakes them.
+- **Curses** are Bind with the Curse element: on a person, a place or a thing, of one of the
+  world's folk curse kinds within the caster's power (its severity up to half the power), with a
+  lifting condition the game can see (the next full moon, a gift to the one who laid it, a
+  blessing at a temple, the death of the one who laid it, or only by magic), which makes the
+  spell cheaper or dearer. Unbind with Curse, at twice the curse's severity in power, lifts a
+  curse, a cursed land's included (at its heart).
+- **Tests and docs** as before.
+
+## Stage M4, as built (12 December 2026)
+
+- **The terms** (`rules/cursing.ts`; `SpellData.when`, `who` and `curse`): a placed spell's
+  condition (crossing or opening 2 to the complexity, dusk or dawn 1, anyone but the caster 1
+  more) and a curse's kind (twice its severity) and lifting (the moon -2, a gift -1, a blessing 0,
+  a death +1, magic alone +2). A placed spell needs a condition and must last a while; only a
+  placed spell is lasting; a curse needs twice its severity in power. The spellcraft window offers
+  the placed emit, the lasting duration, the conditions and the curses; Abjuration, Necromancy and
+  Illusion teach the placed emit (a college from journeyman). Names: "Glyph of Fire", "Warding
+  Glyph of Earth", "Glyph of Alarm"; a curse by its own name.
+- **Placed spells** (`game/placed.ts`): cast on the caster's tile or one beside it. A timed one
+  lasts its time (ten minutes at least); a lasting one spends the least anchor carried and holds
+  until dispelled. They go off for the wanderer as they step (not their own "anyone but me"), for
+  people and beasts on the tile (the wanderer's own spells only), when a door on the tile is opened
+  or a thing on it taken (by the one beside it), and at dusk or dawn; then rest a minute. A ward
+  throws the wanderer back to the tile they came from, turns people away and frightens beasts; a
+  sound that creates or alters is an alarm (heard about it; told to its maker, and it stops their
+  work or sleep); anything else is cast on whoever set it off, or on the spot (a light at dusk).
+  Searching finds another's on Trapping against 15 and twice the power; Sense Magic finds all
+  within four tiles and two for each point of power, and tells the curses on the wanderer;
+  Undoing (Unbind of the Spirit) dispels those on the tiles it reaches. Found ones are marked with
+  a new map object, the glyph.
+- **The world's:** the outer doors of the mages' towers about the wanderer are set with a Glyph
+  of Warding (fire, power 2) that burns one not let in (the house barred and the wanderer not
+  permitted, game/households.ts) and raises the house; one hoard in five below is set with a glyph
+  of fire, frost, sleep or alarm that goes off when it is taken.
+- **Curses** (`game/cursing.ts`): Bind with Curse lays its curse on the wanderer or a person
+  struck, else a thing lying on the tile, else the place (three tiles for each point of power). A
+  person cursed thinks much the worse of the caster (-40), and it is an assault where seen.
+  - On the wanderer and the things they carry: the Evil Eye (every check 8 the worse), the
+    Grave-Rot (15 the worse with people), the Wasting (tiring 2 an hour faster, 6 the worse at
+    bodily work), the Whispering (low spirits, 5 the worse at learning and magic), the Stolen
+    Voice (no spoken spells), the Iron Rust (metal worn or held loses 5 a day; a rusting thing 10),
+    the Sleepless Doom (sleep does not rest past weary).
+  - On a place: the Withering (nothing to gather), the Stolen Voice (every sound hushed) and the
+    Grave-Rot (low spirits).
+  - On people: the Evil Eye, the Wasting and the Sleepless Doom take a fifth off their fighting.
+  - Lifting: Unbind with Curse lifts those no stronger than half its power (on oneself, it lifts
+    from the things carried too; at a cursed land's heart, the land's, by game/curses.ts); the
+    full moon lifts those laid a day or more before; a priest's blessing at a temple (30 copper)
+    those a blessing lifts; a gift of 20 copper to the one who laid it (talking to them) those a
+    gift lifts; the death of the one who laid it those that end so. People cursed find their
+    blessing or give their gift, one day in seven or so.
+  - Hostile mages: a mage, archmage, witch or sorcerer fighting the wanderer, near and in sight,
+    lays the Evil Eye (an archmage sometimes the Wasting) one time in three, once a day each.
+- **Saved:** the placed spells and the curses on people and places with the game; the curses on
+  the wanderer with them; a cursed thing's curse with the thing.
+- **Not built:** curses on beasts; the cursed lands' own lifting conditions (they lift by their
+  rites or by magic); towers' inner doors and chests.
+- **Tests:** `placed-test.ts`.
+
+## Stage M5: compounds of three and the missing spells (decided 12 December 2026)
+
+Decided in review: all six three-element compounds, each with its own effect; a raised servant
+follows on the local and travel maps, fights the wanderer's foes and waits or comes on command;
+and every missing spell proposed.
+
+- **Compounds of three** (dearer, stronger): Firestorm (Fire, Wind, Earth: burning cinders over
+  an area, setting what burns alight); Tempest (Wind, Water, Sound: lightning that stuns and leaps
+  between targets); Permafrost (frozen Water, Earth, Time: ice that does not melt, walls lasting
+  with an anchor); Plague (Life, Death, Curse: a sickness that passes from person to person);
+  Nightmare (Mind, Dark, Sound: terror, and sleep that does not rest); Rift (Space, Time, Spirit:
+  a step through a wall, or to any place in sight).
+- **Raising the dead** (Death and Bind on a corpse, lasting with an anchor): a servant that
+  follows, fights the wanderer's foes, and waits or comes when told; one for each 30 of Necromancy
+  (at most two); kept until destroyed; seen, it is regarded as necromancy is.
+- **Summoning a near beast** (Bind with Life and Spirit): a beast in sight serves for the spell's
+  time, as a raised servant does.
+- **Wards on others:** Protect on another person or a servant.
+- **Counterspells:** Unbind of the Spirit held on oneself stands ready to answer a hostile mage's
+  spell; hostile mages cast at the wanderer.
+- **Shaping the ground:** Stone to Mud on stone, pits dug, rubble cleared; **levitation** (a brief
+  rise over water, pits and what lies on the floor) and **falling slowly** (no harm from a fall).
+- **Names in the caster's tongue,** and **curses on beasts.**
+
+## Stage M5, as built (12 December 2026)
+
+- **Compounds of three** (`data/magic/parts.json`; `rules/magic.ts`): a spell may have three
+  elements only where they make a named compound (complexity: the elements, 4 for joining three,
+  and the compound's weight). The spellcraft window offers a third element. In play
+  (`Spellcasting.compound3`): a Firestorm that harms lights fires on grassy tiles it reaches (two
+  in five, for ten minutes and a minute for each point of power); a Tempest that harms holds those
+  it strikes six seconds and leaps on to two more within three paces (a point weaker); Permafrost
+  walls last ten times as long, or for good when lasting (an anchor spent); a Plague gives the
+  people it strikes the plague (game/epidemics.ts), and starts it in the town; a Nightmare (Bind or
+  Alter) sends people and beasts fleeing in terror and lays a night's Sleepless Doom on people
+  (one cast on oneself turns on the caster); a Rift reaches thirty paces, and through a wall
+  within three.
+- **The raised dead and summoned beasts** (`game/servants.ts`; Bind with Death on a body lying on
+  the tile, or Bind with Life and Spirit on a beast in sight): a person's body rises as one of the
+  risen dead, a beast's as itself; timed (ten minutes at least) or lasting with an anchor; one for
+  each 30 of Necromancy, at most two, and one summoned beast at a time (a beast resists a spell
+  weaker than twice its size, three more for a monster). They follow within two paces (brought up
+  when thirty behind, and placed beside the wanderer on coming back from the travel map), wait
+  where told, and go at the nearest who fights the wanderer within eight paces: two blows in three
+  land, and two in five of the foe's blows back at it. Right-click one to tell it to wait, follow
+  or be released. A risen servant seen with the wanderer in a settlement is regarded as
+  necromancy (once an hour). Saved with their wounds.
+- **Wards on others:** Protect on a person lays its ward on them (they think the better of the
+  caster); on a beast or a servant, a ward on its body (`Health.wards`, not saved).
+- **Counterspells:** Unbind of the Spirit on oneself, lasting a while, holds a counterspell ready;
+  a hostile mage (a mage, archmage, witch or sorcerer fighting the wanderer, near and in sight)
+  casts a Firebolt or a Frost Dart (power 3, an archmage's 5) every twelve seconds or so, half the
+  time; the counterspell answers it on Abjuration against six times its power, with three for each
+  point of the counterspell's own, and is spent either way.
+- **The ground and the air:** Alter with Earth turns stone and hard earth to mud for its time
+  (five minutes at least), holding people and slowing beasts in it; Shape with Earth clears rubble,
+  stones and boulders, or digs a pit in bare ground; Shape with force on oneself lifts the caster
+  for its time (at most ten minutes: over water dry, and over traps and glyphs without setting
+  them off); Alter with Wind on oneself is falling slowly (a fall does no harm).
+- **Names in the caster's tongue:** a new spell's proposed name is the plain name put into the
+  caster's people's language, with the plain words after, where the people have a language.
+- **Curses on beasts:** the Evil Eye, the Wasting and the Sleepless Doom slow a beast (it acts every
+  other turn); the Whispering drives it off. Lifted by Unbind with Curse; not saved.
+- **Tests:** `servants-test.ts`.
+
+## Stage M6: the focus, and the magic of the body (proposed, 12 December 2026)
+
+**For review.** A spell's parts give it one meaning: Alter with Life on oneself is healing, and so
+cannot also be the growing of hair or the changing of one's sex. M6 adds one part, the **focus**,
+and the spells of the body that it opens.
+
+- **The focus** (a new part, data like the others: `parts.json`, `focuses`): what on the target
+  the spell works on. Each focus names the effects it serves, a weight added to the complexity,
+  and where it fits a direction (grow or shed). A spell without one is as before. Spellcraft
+  offers the focuses of the chosen effect; the focuses are taught by the schools as the other
+  parts are (Restoration and Transmutation most), and learnt the same way (M2).
+- **Cleanliness** (Unbind with Water; focus self, or garments): the body's cleanliness need, and
+  the dirt, blood and stains on the clothes worn (game/body-care.ts, actors/items/soil.ts). Weight
+  1.
+- **Hair** (Alter with Life; focus hair or beard; grow or shed): the hair's and beard's length
+  (actors/components/body.ts, the grooming), by so many centimetres for each point of power.
+  Weight 1.
+- **Scars** (Unbind with Life; focus scars): the marks of old wounds fade (the body's past marks),
+  one for each two points of power, the oldest first. **To decide:** whether a criminal's brand
+  can be taken off so, and whether doing it is a crime where the law brands (the brand is the
+  law's mark, world/law.ts). Weight 2.
+- **Disguise** (Alter with Light, or Illusion; focus face): a magical disguise in the disguise
+  system (game/outfits.ts): a persona of the caster's making, with a face of its own, for the
+  spell's time. Those who look close may doubt it as they doubt a disguise of clothes; Sense
+  Magic shows it for what it is, and Undoing ends it. Weight 3.
+- **Limbs** (Create with Life; focus a limb, or an organ): a part severed or ruined regrows,
+  slowly: a finger in a day, a hand in a week, an arm or a leg in a month, a share each day while
+  the spell lasts (lasting with an anchor, or recast). A master's work. Weight 6.
+- **Sex** (Alter with Life; focus sex): the body's sex and its parts change over a night (wounds
+  on parts that are no more are gone; the new parts are whole); the portrait, the pronouns and how
+  people speak of the wanderer follow; those who knew them before notice. Timed (it turns back),
+  or lasting with an anchor. Weight 6.
+- **Tests and docs** as before.
+
+**Questions for review:** the brand; whether the body spells may be cast on others (hair, scars
+and cleanliness on anyone; sex and limbs only on oneself, or on a willing other); and whether sex
+change belongs here or in M8 with shapeshifting.
+
+## Stage M7: sigils and names of power (proposed, 12 December 2026)
+
+**For review.** Each people's script can already draw a sigil from a name (core lang/script.ts,
+`sigilSvg`: the name's letters as points on three rings, joined in order), shown in the language
+window once the script is read at 45. M7 makes sigils part of magic.
+
+- **Names of power:** a curse laid out of sight, scrying on a person, and calling a known person
+  to one need a **sigil of their true name**: the wanderer must know the name and read its people's
+  script at 45. Drawing it takes an hour, ink and a page (a writing kit), and gives an item, the
+  sigil of that person. With it a curse can be laid at any distance (Bind with Curse and the
+  sigil, in place of a target), and the one named resists it the less. A sigil of a false name (a
+  persona's, game/outfits.ts) fails, and its maker may not know why; one of a name half known (the
+  given name only) is weaker.
+- **Scrying** (Sense with Mind or Spirit, and a sigil): where the one named is, how they are, and
+  what they are doing, for a moment, at any distance.
+- **Calling** (Bind with Spirit, and a sigil): the one named feels a pull to come to the caster;
+  willpower resists; a friend comes gladly, a foe comes angry.
+- **Every spell its own figure:** a spell written in a spell book gets its sigil, drawn from its
+  parts in the caster's script, shown in the spell book and the cast window. A glyph set on the
+  ground shows its maker's figure, so one who reads the script can tell whose it is.
+- **Books in foreign scripts:** decoding a found spell (M2) written in another people's script
+  needs Reading in that tongue (at 30), as well as the parts' hours.
+- **An optional drawing in spellcraft:** when a new spell is written, the player may trace its
+  figure (joining the points in order) for a better chance of working it out, or let it be drawn
+  for them. Never on each casting.
+
+**Questions for review:** whether true names are always the names people go by, or some peoples
+keep a hidden true name (learnt only from those close to them, or from records); and whether the
+drawing is wanted at all.
+
+## Stage M8: shapeshifting (proposed, 12 December 2026)
+
+**For review.** The largest of the three, as it changes how the wanderer is played.
+
+- **The spell:** Alter with Life and Spirit, focus form, and the beast chosen: one the caster has
+  seen and knows (a beast hunted, butchered or studied), of a size the power allows (twice its size
+  rank, as summoning). Timed, or held; lasting only with a relic.
+- **In the form:** the beast's body (its body plan, weight, senses, speed and natural blows:
+  core local/fauna.ts and rules/beasts.ts), the wanderer's mind (skills that need no hands go on);
+  no hands, speech or spoken spells; clothes, armour and what is held fall where the change is
+  made, or tear if too small; the pack stays on a beast that could bear it (a horse's form, a
+  bear's).
+- **The world:** beasts take the wanderer for one of their own, or for a stranger of their kind;
+  people see a beast (a wolf in the street is hunted down); the law cannot know who it is. Wounds
+  carry across the change in proportion; dying in the form is dying.
+- **Changing back:** at the spell's end, or at will (a few seconds); a fumbled change back, or a
+  form held too long (days), risks the mind slipping (Willpower), staying a beast for a time.
+- **Sex change** may sit here rather than in M6, as the same kind of change of body.
+
+**Questions for review:** which beasts (any species, or by kinds learnt), how long a form may be
+held, and how the inventory is handled.
+
 ## Open questions
 
 - The final list of elements and effects, to be completed when magic is built.

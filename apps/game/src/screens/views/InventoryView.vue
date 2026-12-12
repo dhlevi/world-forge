@@ -288,6 +288,7 @@ function doAct(i: number): void {
           <p v-for="(l, k) in screen.stats(chosen)" :key="'s' + k" class="stat">{{ l }}</p>
           <p v-for="(l, k) in screen.compare(chosen)" :key="'c' + k" class="cmp">{{ l }}</p>
           <p v-if="defOf(chosen).about" class="dim">{{ defOf(chosen).about }}</p>
+          <p v-if="chosen.imbued" class="magic">{{ screen.play.session.imbuing.words(chosen) }}</p>
           <p v-if="defOf(chosen).container" class="dim">Holds {{ defOf(chosen).container!.litres }} L and {{ defOf(chosen).container!.maxKg }} kg, things up to {{ SIZE_WORD(defOf(chosen).container!.maxSize) }}.</p>
           <div class="acts">
             <button v-for="(a, k) in actions" :key="k" :disabled="!!a.why" :title="a.why ?? ''" @click="screen.act(a)">{{ a.label }}</button>
@@ -389,4 +390,5 @@ function doAct(i: number): void {
   .inv-main { grid-template-columns: 1fr; overflow: auto; }
   .chosen { border-left: none; padding-left: 0; border-top: 1px solid var(--line); }
 }
+.magic { color: #b8a8ff; }
 </style>

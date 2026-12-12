@@ -15,6 +15,7 @@ import { hashString } from '@worldforge/core/gen/rng';
 import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
+import { Needs } from '../src/actors/needs';
 import { makeItem } from '../src/actors/items/item';
 import { Learnt, Magic, Pools, Skills, Traits, type SpellData } from '../src/actors/components';
 import { RECIPE } from '../src/rules/crafting';
@@ -247,9 +248,14 @@ const lately = (s: PlaySession) => s.hud.log.slice(-8).map((l) => l.text).join('
   for (let i = 0; i < 20 && T.unknownParts(sp).length; i++) {
     const P = a.need(Pools).d;
     for (const p of [P.mentBurst, P.mentDay, P.physBurst, P.physDay]) p.value = p.max;
+    // (Fed, watered and rested between days: the needs are tested elsewhere.)
+    const n = a.need(Needs).d;
+    n.hydrated = 100;
+    n.nourish = 100;
+    n.fatigue = 0;
     await T.decodeDay(sp);
   }
-  ok(T.unknownParts(sp).length === 0, 'day by day, its parts are learnt');
+  ok(T.unknownParts(sp).length === 0, `day by day, its parts are learnt (${s.hud.log.slice(-12).map((l) => l.text).join(' | ').slice(-600)})`);
   ok(/gives up its secrets/.test(lately(s)), 'told when it is decoded');
 }
 

@@ -36,6 +36,7 @@ import { careFor } from '../rules/treatment';
 import { fitAll, fitFee, fitterOf, toFit } from './fitting';
 import { BENCH_FEE, BENCH_HOURS, benchOf } from './crafting';
 import { BENCHES } from '../rules/crafting';
+import { GIFT_FEE } from './cursing';
 import { itemName } from '../actors/items/item';
 import { FERRY_FARE, HIRE_BASE } from './deep';
 import { check, DC } from '../actors/checks';
@@ -333,6 +334,8 @@ export class Conversation {
     else if (!this.tried.has('work') && !quests.active().some((q) => q.giver.kind === 'person' && q.giver.id === this.r.p.id)) out.push({ id: 'work', label: 'Is there any work going?', why: cold ? 'They will not deal with you.' : talk });
     if (this.shop()) out.push({ id: 'trade', label: 'Let me see your wares.', why: cold ? 'They will not deal with you.' : null });
     // A fence, or a fellow of the thieves (game/factions.ts): stolen goods sold quietly.
+    // A curse this person laid on the wanderer that a gift lifts (game/cursing.ts).
+    if (this.s.cursing.giftable(this.r)) out.push({ id: 'giftcurse', label: `Take this gift, freely given, and lift your curse from me. (${moneyText(GIFT_FEE)})`, why: (this.s.player?.get(Inventory)?.money() ?? 0) < GIFT_FEE ? 'You have not the coin.' : null });
     if (this.s.factions.fences(this.r) && this.s.player?.get(Inventory)?.d.items.some((i) => i.stolen)) out.push({ id: 'fence', label: 'I have some things to sell. Quietly.', why: cold ? 'They will not deal with you.' : null });
     // A healer, a physician or a priest looks the wanderer over (actors/illness.ts): the illness named.
     const fee = healerFee(this.r.p.trade);
@@ -442,6 +445,9 @@ export class Conversation {
       }
       case 'fence':
         this.say(this.s.factions.fence(this.r));
+        break;
+      case 'giftcurse':
+        this.say(this.s.cursing.gift(this.r));
         break;
       case 'cross': {
         const ferry = /^ferry/.test(this.r.p.trade);
