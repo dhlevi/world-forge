@@ -40,6 +40,17 @@ const FACE = new Set(['hood', 'veil', 'scarf']);
 /** Witnesses of a crime who test a disguise, at most. */
 const TESTERS = 6;
 
+/**
+ * A face of magic (docs/design/magic.md, Stage M6; game/body-magic.ts): a persona named for the
+ * spell, as good as the spell made it, until a time. It holds whatever is worn, and is tested and
+ * seen through as a disguise of clothes is (a mage the more readily); Undoing ends it.
+ */
+export interface Glamour {
+  name: string;
+  quality: number;
+  until: number;
+}
+
 /** A disguise worn now: the outfit, its persona's id, and how good it is. */
 export interface Wearing {
   outfit: string;
@@ -49,12 +60,15 @@ export interface Wearing {
 /** What is kept in the save: the disguise worn, and where each persona has been seen through. */
 export interface DisguiseData {
   wearing?: Wearing;
+  glamour?: Glamour;
   burnt?: Record<string, string[]>;
 }
 
 export class Outfits {
   /** The disguise worn, if any. */
   wearing: Wearing | null = null;
+  /** A face of magic, if any (it comes before a disguise of clothes). */
+  glamour: Glamour | null = null;
   /** Where each persona has been seen through: city ids (or region ids, out in the country). */
   private burnt = new Map<string, Set<string>>();
   /** Those who have looked the wanderer over at close quarters in this wearing (by person id). */
@@ -203,8 +217,18 @@ export class Outfits {
     return this.wearing ? this.list().find((o) => o.id === this.wearing!.outfit) ?? null : null;
   }
 
-  /** Each turn: a disguise holds only while all of it is worn. */
+  /** A glamour's persona id. */
+  static glamourId(g: Glamour): string {
+    return `m:${g.name}`;
+  }
+
+  /** Each turn: a disguise holds only while all of it is worn; a glamour until its time. */
   run(): void {
+    if (this.glamour && this.glamour.until <= this.s.game.time) {
+      this.glamour = null;
+      this.looked.clear();
+      this.s.game.say('Your borrowed face slips away: you are yourself again.');
+    }
     const o = this.worn();
     if (this.wearing && (!o || this.state(o).off.length || this.state(o).missing.length)) this.end(true);
   }
@@ -217,6 +241,10 @@ export class Outfits {
 
   /** Whom the wanderer is taken for here: a disguise's persona while it holds and is not burnt here, else their own name. */
   persona(): string {
+    if (this.glamour) {
+      const p = Outfits.glamourId(this.glamour), k = this.placeKey();
+      if (!(k && this.burnt.get(p)?.has(k))) return p;
+    }
     const o = this.worn();
     if (!o?.disguise) return SELF;
     const p = Outfits.persona(o), k = this.placeKey();
@@ -225,7 +253,9 @@ export class Outfits {
 
   /** The disguise's quality now (0: none). */
   quality(): number {
-    return this.persona() === SELF ? 0 : this.wearing?.quality ?? 0;
+    const p = this.persona();
+    if (p === SELF) return 0;
+    return this.glamour && p === Outfits.glamourId(this.glamour) ? this.glamour.quality : this.wearing?.quality ?? 0;
   }
 
   /**
@@ -234,7 +264,8 @@ export class Outfits {
    */
   expose(by: string): void {
     const o = this.worn(), p = this.persona();
-    if (!o?.disguise || p === SELF) return;
+    const glam = this.glamour && p === Outfits.glamourId(this.glamour) ? this.glamour : null;
+    if ((!o?.disguise && !glam) || p === SELF) return;
     const g = this.s.game, rep = this.s.reputation, scope = rep.here(), k = this.placeKey();
     rep.store.merge(p, SELF, scope, g.time);
     const town = this.s.justice.settlement();
@@ -242,7 +273,7 @@ export class Outfits {
     // Those about know it too: what they thought of the disguise is what they think of the wanderer.
     this.s.people.opinions.merge([...this.s.people.all()].map((r) => r.p.id), p);
     if (k) (this.burnt.get(p) ?? this.burnt.set(p, new Set()).get(p)!).add(k);
-    g.say(`${by} sees through your disguise: ${o.disguise.persona} is you${scope.city ? `, and soon all ${scope.city.name} will know it` : ''}.`);
+    g.say(`${by} sees through your disguise: ${glam ? glam.name : o!.disguise!.persona} is you${scope.city ? `, and soon all ${scope.city.name} will know it` : ''}.`);
   }
 
   /**
@@ -264,6 +295,8 @@ export class Outfits {
 
   /** A person talks with the wanderer at close quarters: once a wearing, they may see through it (one who knows them the more readily). */
   closeLook(r: Resident, keen = 0): boolean {
+    // A mage sees a face of magic the more readily.
+    if (this.glamour && /mage|witch|sorcer/.test(r.p.trade.toLowerCase())) keen += 0.3;
     return this.lookOver(r.p.id, cap(callName(r, this.s.people.opinions)), this.s.people.opinions.knows(r.p.id, SELF), !!r.p.tie, keen);
   }
 
@@ -297,16 +330,18 @@ export class Outfits {
 
   /** A persona's name, by its id (for the character sheet). */
   personaName(p: string): string | null {
+    if (p.startsWith('m:')) return p.slice(2);
     const o = this.list().find((x) => Outfits.persona(x) === p);
     return o?.disguise?.persona ?? null;
   }
 
   export(): DisguiseData {
-    return { ...(this.wearing ? { wearing: { ...this.wearing } } : {}), ...(this.burnt.size ? { burnt: Object.fromEntries([...this.burnt].map(([p, s]) => [p, [...s]])) } : {}) };
+    return { ...(this.glamour ? { glamour: { ...this.glamour } } : {}), ...(this.wearing ? { wearing: { ...this.wearing } } : {}), ...(this.burnt.size ? { burnt: Object.fromEntries([...this.burnt].map(([p, s]) => [p, [...s]])) } : {}) };
   }
 
   import(d: DisguiseData | undefined): void {
     this.wearing = d?.wearing ? { ...d.wearing } : null;
+    this.glamour = d?.glamour ? { ...d.glamour } : null;
     this.burnt = new Map(Object.entries(d?.burnt ?? {}).map(([p, s]) => [p, new Set(s)]));
     this.looked.clear();
   }

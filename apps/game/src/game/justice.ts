@@ -30,7 +30,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'desertion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'desertion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -309,7 +309,7 @@ export class Justice {
     const victimTells = !healthOf(victim, g.time).dead;
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you commit ${CRIME_WORDS[kind]}`, kind === 'murder' ? -50 : -25, g.time, 60, false);
     // The victim's factions know of it (they live to tell, or their own find them): game/factions.ts.
-    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5 }[kind] ?? 5), CRIME_WORDS[kind]);
+    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5, unbranding: 3 }[kind] ?? 5), CRIME_WORDS[kind]);
     // Those who saw it come to the victim's aid, or scatter crying for the watch (world/strife.ts).
     const inv = this.s.player?.get(Inventory);
     if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, !!(inv && armsOf(inv).weapon));
@@ -466,6 +466,8 @@ export class Justice {
     }
     // (Harsher for a known rogue or villain, lighter for a known hero: game/reputation.ts.)
     const harsh = this.harshness() * this.s.reputation.sentenceFactor() * this.s.factions.sentenceFactor();
+    // A brand of theirs taken off by magic is found gone (game/body-magic.ts).
+    this.s.bodyMagic.foundUnbranded(place);
     const s = this.s.law.sentence(place.id, harsh);
     const deserted = this.s.law.charged(place.id, 'desertion');
     const lines: string[] = [];

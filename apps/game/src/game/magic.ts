@@ -23,6 +23,7 @@
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { namePhrase } from '@worldforge/core/names/names';
+import { CULTURES } from '@worldforge/core/names/cultures';
 import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { check, type Grade } from '../actors/checks';
 import { History, Identity, Magic, Pools, Skills, Traits, type SpellData, type SpellState } from '../actors/components';
@@ -47,9 +48,11 @@ import { FieldWork } from './fieldwork';
 import { Cursing, type CursingSaveData } from './cursing';
 import type { Placed } from './placed';
 import type { ServantRec } from './servants';
+import type { BodyMagicSave } from './body-magic';
+import type { SigilsSave } from './sigils';
 
 /** What a spell is cast at: the caster, a beast or person, or a place. */
-export type SpellTarget = { kind: 'self' } | { kind: 'foe'; f: Foe } | { kind: 'tile'; x: number; y: number };
+export type SpellTarget = { kind: 'self' } | { kind: 'foe'; f: Foe } | { kind: 'tile'; x: number; y: number } | { kind: 'named'; uid: string };
 
 /** A spell the wanderer can reach: from memory, or from a book carried. */
 export interface KnownSpell {
@@ -77,10 +80,14 @@ export interface MagicSaveData {
   cursing?: CursingSaveData;
   /** The wanderer's servants (game/servants.ts). */
   servants?: ServantRec[];
+  /** The magic of the body under way (game/body-magic.ts). */
+  body?: BodyMagicSave;
+  /** The names known (game/sigils.ts). */
+  sigils?: SigilsSave;
 }
 
 /** A creature a spell reaches (the wanderer, a beast, a person). */
-type Struck = { kind: 'self' } | { kind: 'beast'; a: Animal } | { kind: 'person'; r: Resident };
+export type Struck = { kind: 'self' } | { kind: 'beast'; a: Animal } | { kind: 'person'; r: Resident };
 
 const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 
@@ -154,6 +161,9 @@ export class Spellcasting extends FieldWork {
       if (!out.some((x) => x.name === sp.name)) out.push({ ...sp, elements: [...sp.elements], components: [...sp.components] });
     }
     book.spells = out;
+    // Written in a people's script (Stage M7): the wanderer's own, or another's, half the time each.
+    const own = this.s.player?.get(Identity)?.d.culture;
+    book.script = own !== undefined && r() < 0.5 ? own : Math.floor(r() * Math.max(1, CULTURES.length));
   }
 
   /**
@@ -195,7 +205,7 @@ export class Spellcasting extends FieldWork {
   /** The tile a target stands for. */
   private tileOf(t: SpellTarget): [number, number] {
     const g = this.g;
-    if (t.kind === 'self') return [g.px, g.py];
+    if (t.kind === 'self' || t.kind === 'named') return [g.px, g.py];
     if (t.kind === 'tile') return [t.x, t.y];
     const p = foeXY(t.f);
     return [p.x, p.y];
@@ -229,6 +239,10 @@ export class Spellcasting extends FieldWork {
       case 'self':
       case 'aura':
         return { struck: [{ kind: 'self' }], tiles: [[g.px, g.py]], why: null };
+      case 'named': {
+        if (t.kind !== 'named') return { struck: [], tiles: [], why: 'Cast it at the one named on a sigil you carry.' };
+        return { struck: [], tiles: [], why: null };
+      }
       case 'placed': {
         if (d > 1) return { struck: [], tiles: [], why: 'A spell is set on your own spot or one beside you.' };
         return { struck: [], tiles: [[tx, ty]], why: null };
@@ -354,6 +368,7 @@ export class Spellcasting extends FieldWork {
     if (res.grade === 'fumble') text = this.miscast(sp, t, r.struck);
     else if (res.grade === 'fail') text = `You cast ${name}, but the spell slips from you and comes to nothing.`;
     else if (res.grade === 'near') text = `You cast ${name}; it half forms, flickers and fades.`;
+    else if (emitDef(sp.emit)?.kind === 'named' && t.kind === 'named') text = this.s.sigils.castNamed(sp, sp.power + (res.grade === 'fine' ? 2 : 0), t.uid);
     else if (emitDef(sp.emit)?.kind === 'placed') {
       const [px, py] = this.tileOf(t);
       text = this.s.placed.set(sp, sp.power + (res.grade === 'fine' ? 2 : 0), px, py, this.lasts(sp, 600));
@@ -481,6 +496,8 @@ export class Spellcasting extends FieldWork {
       const t = this.compound3(comp, sp, power, struck, tiles, at, props);
       if (t) return t;
     }
+    // The magic of the body (Stage M6; game/body-magic.ts): a spell with a focus.
+    if (sp.focus) return this.s.bodyMagic.apply(sp, power, struck.length ? struck : [{ kind: 'self' }]);
     // The dead raised, and a beast summoned to serve (game/servants.ts).
     if (sp.effect === 'bind' && props.has('dead') && !sp.curse) return this.s.servants.raise(sp, power, at, this.lasts(sp));
     if (sp.effect === 'bind' && props.has('living') && props.has('spiritual')) return this.s.servants.summon(sp, power, struck, this.lasts(sp));
@@ -611,7 +628,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** What comes after a creature is struck by a spell: a crime, a fight, a death. */
-  private aftermath(s: Struck, hostile: boolean): void {
+  aftermath(s: Struck, hostile: boolean): void {
     const g = this.g;
     if (s.kind === 'beast') {
       if (s.a.spell?.kind === 'asleep' && hostile) s.a.spell = undefined;
@@ -627,7 +644,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** Whether a mind resists a spell on it: Willpower against the power (beasts by their size). */
-  private resists(s: Struck, power: number): boolean {
+  resists(s: Struck, power: number): boolean {
     const g = this.g;
     if (s.kind === 'self') return false;
     if (s.kind === 'beast') {
@@ -1078,7 +1095,14 @@ export class Spellcasting extends FieldWork {
     if (props.has('spiritual')) {
       let n = 0;
       for (const s of struck) {
-        if (s.kind === 'self') n += this.magic()?.end() ?? 0;
+        if (s.kind === 'self') {
+          n += this.magic()?.end() ?? 0;
+          // A face of one's own making (Stage M6) comes undone too.
+          if (this.s.outfits.glamour) {
+            this.s.outfits.glamour = null;
+            n++;
+          }
+        }
         else if (s.kind === 'beast' && s.a.spell && s.a.spell.until > now) {
           s.a.spell = undefined;
           n++;
@@ -1277,12 +1301,13 @@ export class Spellcasting extends FieldWork {
    * complexity; its school's skill against three times the complexity). Learnt by heart when it is
    * written. Returns whether it was written.
    */
-  async write(sp: SpellData): Promise<boolean> {
+  async write(sp: SpellData, bonus = 0): Promise<boolean> {
     const a = this.s.player, why = this.whyNotWrite(sp);
     if (!a || why) return void this.s.say(why ?? ''), false;
     const book = this.inv!.d.items.find((i) => i.def === 'spell_book')!;
     if (!(await this.spend(complexity(sp) * 20 * 60, `Working out ${sp.name}`, `spell:${sp.name}`))) return false;
-    const r = check(a, schoolSkill(sp), { difficulty: complexity(sp) * 3, now: this.g.time });
+    // Its figure traced cleanly helps (Stage M7: screens/spellcraft.ts).
+    const r = check(a, schoolSkill(sp), { difficulty: complexity(sp) * 3, mods: bonus ? [{ why: 'its figure traced', value: bonus }] : [], now: this.g.time });
     if (r.grade === 'fail' || r.grade === 'fumble') {
       this.s.say(`You work at the formula of ${sp.name} until your eyes ache, but it will not come right. ${r.grade === 'fumble' ? 'You tear out the spoilt pages.' : 'You may try again.'}`);
       return false;

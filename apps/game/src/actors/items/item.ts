@@ -78,12 +78,16 @@ export interface Item {
   maker?: string;
   /** A spell book's spells (docs/design/magic.md). */
   spells?: SpellData[];
+  /** A sigil's name (docs/design/magic.md, Stage M7; game/sigils.ts): whose, the name drawn, and whether it is their true one (its maker may not know). */
+  named?: { pid: string; name: string; truthful: boolean; culture?: number };
+  /** A spell book's script: the people (an index into CULTURES) whose letters it is written in (Stage M7). */
+  script?: number;
   /** A curse laid on it (docs/design/magic.md, Stage M4; game/cursing.ts): on whoever carries it. */
   curse?: CurseOn;
   /** A spell laid into it (docs/design/magic.md, Stage M3; rules/imbuing.ts). */
   imbued?: ImbuedData;
   /** A treatise's part of magic (docs/design/magic.md, Stage M2). */
-  part?: { kind: 'elements' | 'effects' | 'emits'; id: string };
+  part?: { kind: 'elements' | 'effects' | 'emits' | 'focuses'; id: string };
 }
 
 /** A spell laid into a thing (docs/design/magic.md, Stage M3; the rules: rules/imbuing.ts). */

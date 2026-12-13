@@ -116,6 +116,8 @@ import { Imbuing } from './imbuing';
 import { PlacedSpells } from './placed';
 import { Cursing } from './cursing';
 import { Servants } from './servants';
+import { BodyMagic } from './body-magic';
+import { Sigils } from './sigils';
 import { ageFood, spoilStage } from '../actors/items/spoil';
 import { type BlowId, type Stance } from '../rules/combat';
 import { callName } from '../world/folk-fight';
@@ -374,6 +376,8 @@ export class PlaySession {
   readonly placed = new PlacedSpells(this);
   readonly cursing = new Cursing(this);
   readonly servants = new Servants(this);
+  readonly bodyMagic = new BodyMagic(this);
+  readonly sigils = new Sigils(this);
   /** When the tracks were last weathered; when each kind of noise was last told of (game seconds). */
   lastTracksAt = -1;
   /** The towns' places of note, as asked of the worker (by town), for using a place on foot. */
@@ -1084,6 +1088,8 @@ export class PlaySession {
     this.imbuing.tick(t);
     this.placed.tick(t);
     this.servants.tick(t);
+    this.bodyMagic.tick(t, Math.max(0, t - this.magicAt));
+    this.sigils.tick(t);
     this.cursing.tick(t, Math.max(0, t - this.magicAt));
     this.magicAt = t;
   }

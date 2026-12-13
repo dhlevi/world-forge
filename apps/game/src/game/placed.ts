@@ -28,6 +28,8 @@ import { itemName } from '../actors/items/item';
 import { propsOf } from '../rules/magic';
 import { anchorOf } from '../rules/imbuing';
 import { WHEN_WORDS } from '../rules/cursing';
+import { SIGIL_READING } from '../rules/sigils';
+import { Skills } from '../actors/components';
 import { LOUD } from '../world/senses';
 import { callName } from '../world/folk-fight';
 import { FieldWork } from './fieldwork';
@@ -271,7 +273,7 @@ export class PlacedSpells extends FieldWork {
       if (p.found || p.z !== g.z || cheb(p, g.px, g.py) > reach) continue;
       if (!check(a, 'trapping', { difficulty: 15 + p.power * 2, mods, now: g.time }).ok) continue;
       this.mark(p);
-      g.say(`You notice faint lines on ${this.whereWords(p)}: a spell has been set there.`);
+      g.say(`You notice faint lines on ${this.whereWords(p)}: a spell has been set there.${this.makerWords(p)}`);
       n++;
     }
     return n;
@@ -296,6 +298,14 @@ export class PlacedSpells extends FieldWork {
     this.list = this.list.filter((p) => !gone.includes(p));
     for (const p of gone) if (OBJECT_TILES[g.map.objectAt(p.x, p.y, p.z)]?.name === 'glyph') g.map.setObjectAt(p.x, p.y, p.z, 0);
     return gone.length;
+  }
+
+  /** Whose figure a glyph bears (Stage M7): the head of the house warded, told to one who reads the script of the place well. */
+  private makerWords(p: Placed): string {
+    if (!p.bid) return '';
+    const head = this.s.households.members(p.bid)[0];
+    const read = head ? this.s.player?.get(Skills)?.d.languages[String(head.p.culture)]?.read ?? 0 : 0;
+    return head && read >= SIGIL_READING ? ` Worked into it is the figure of a name: ${head.p.name}.` : '';
   }
 
   private whereWords(p: Placed): string {

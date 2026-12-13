@@ -8,9 +8,10 @@
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
-import { Magic, type CurseLift, type SpellData } from '../actors/components';
+import { Identity, Magic, type CurseLift, type SpellData } from '../actors/components';
 import { CURSE_DOES, curseInfo, LAYABLE, LIFTS, WHEN_WORDS } from '../rules/cursing';
-import { COMPONENTS, DURATIONS, EFFECTS, ELEMENTS, EMITS, complexity, element, partsWords, school } from '../rules/magic';
+import { spellFigure } from '../rules/sigils';
+import { COMPONENTS, DURATIONS, EFFECTS, ELEMENTS, EMITS, FOCUSES, complexity, element, partsWords, school } from '../rules/magic';
 import type { PlayScreen } from './play';
 import SpellcraftView from './views/SpellcraftView.vue';
 
@@ -20,7 +21,8 @@ export class SpellcraftScreen extends Screen {
   readonly state = reactive({
     effect: 'harm', el1: '', el2: '', el3: '', form: 'flowing', emit: 'target', duration: 'instant', power: 2,
     components: ['verbal', 'signs'] as string[], name: '', named: false, message: '', version: 0,
-    when: 'cross' as NonNullable<SpellData['when']>, who: 'all' as NonNullable<SpellData['who']>, curse: 'ill-luck', lift: 'gift' as CurseLift,
+    when: 'cross' as NonNullable<SpellData['when']>, who: 'all' as NonNullable<SpellData['who']>, curse: 'ill-luck', lift: 'gift' as CurseLift, focus: '', dir: 'grow' as 'grow' | 'shed',
+    trace: { key: '', next: 0, misses: 0, on: false },
   });
 
   constructor(readonly play: PlayScreen) {
@@ -36,6 +38,14 @@ export class SpellcraftScreen extends Screen {
   }
 
   /** The parts to choose from: those known (and every duration and component). */
+  /** The focuses known that serve the chosen effect and elements (Stage M6), and the directions of the one chosen. */
+  focuses(): { list: { id: string; name: string }[]; dirs: string[] } {
+    const s = this.state, k = this.known();
+    const els = [s.el1, s.el2, s.el3].filter(Boolean);
+    const list = FOCUSES.filter((f) => k?.focuses?.includes(f.id) && f.effects.includes(s.effect) && els.some((e) => f.elements.includes(e))).map((f) => ({ id: f.id, name: f.name }));
+    return { list, dirs: list.some((f) => f.id === s.focus) ? FOCUSES.find((f) => f.id === s.focus)?.dirs ?? [] : [] };
+  }
+
   /** A placed spell's conditions, and a curse's kinds and liftings (Stage M4). */
   terms(): { placed: boolean; curse: boolean; whens: { id: string; name: string }[]; curses: { id: string; name: string }[]; lifts: { id: string; name: string }[] } {
     const s = this.state;
@@ -53,7 +63,7 @@ export class SpellcraftScreen extends Screen {
     return {
       effects: EFFECTS.filter((e) => k?.effects.includes(e.id)),
       elements: ELEMENTS.filter((e) => k?.elements.includes(e.id)),
-      emits: EMITS.filter((e) => (e.stage === 1 || e.kind === 'placed') && k?.emits.includes(e.id)),
+      emits: EMITS.filter((e) => (e.stage === 1 || e.kind === 'placed' || e.kind === 'named') && k?.emits.includes(e.id)),
       durations: DURATIONS.filter((d) => d.stage === 1 || d.id === 'lasting'),
       components: COMPONENTS,
       forms: (element(this.state.el1)?.forms ?? element(this.state.el2)?.forms ?? element(this.state.el3)?.forms ?? []).map((f) => ({ id: f.id, name: f.name })),
@@ -69,6 +79,7 @@ export class SpellcraftScreen extends Screen {
     const sp: SpellData = {
       name: '', effect: s.effect, elements, ...(water ? { form: s.form } : {}), emit: s.emit, duration: s.duration, power: Math.max(1, Math.min(10, Math.round(s.power))), components: [...s.components],
       ...(t.placed ? { when: s.when, who: s.who } : {}), ...(t.curse ? { curse: { type: s.curse, lift: s.lift } } : {}),
+      ...(this.focuses().list.some((f) => f.id === s.focus) ? { focus: s.focus, ...(this.focuses().dirs.length ? { dir: s.dir } : {}) } : {}),
     };
     sp.name = s.named && s.name.trim() ? s.name.trim() : this.play.session.magic.nameFor(sp);
     return sp;
@@ -96,6 +107,40 @@ export class SpellcraftScreen extends Screen {
     this.state.named = !!v.trim();
   }
 
+  // ---- Tracing its figure (Stage M7) ------------------------------------------------------------
+
+  /** The spell's figure, in the caster's script. */
+  figure(): [number, number][] {
+    return spellFigure(this.spell(), this.play.player?.get(Identity)?.d.cultureName ?? 'mage');
+  }
+
+  private figureKey(): string {
+    return this.figure().map((p) => p.join(',')).join(' ');
+  }
+
+  /** The figure's points to touch (each once), and how far the tracing has come. */
+  traceState(): { points: [number, number][]; next: [number, number] | null; done: boolean; misses: number; on: boolean; bonus: number } {
+    const t = this.state.trace, pts = this.figure(), fresh = t.key === this.figureKey();
+    const uniq = pts.filter((p, i) => pts.findIndex((q) => q[0] === p[0] && q[1] === p[1]) === i);
+    const next = fresh && t.on && t.next < pts.length ? pts[t.next] : null;
+    const done = fresh && t.next >= pts.length && pts.length > 0;
+    return { points: uniq, next, done, misses: fresh ? t.misses : 0, on: fresh && t.on, bonus: done ? (t.misses === 0 ? 10 : t.misses <= 2 ? 5 : 0) : 0 };
+  }
+
+  /** Begins tracing the figure: its points touched in the order of its strokes, from the first. */
+  startTrace(): void {
+    this.state.trace = { key: this.figureKey(), next: 0, misses: 0, on: true };
+  }
+
+  /** A point touched: the next of the figure, or a miss. */
+  touch(x: number, y: number): void {
+    const t = this.state.trace, pts = this.figure();
+    if (!t.on || t.key !== this.figureKey() || t.next >= pts.length) return;
+    const want = pts[t.next];
+    if (want[0] === x && want[1] === y) t.next++;
+    else t.misses++;
+  }
+
   /** Works the spell out and writes it in the spell book (the window closes while it is done). */
   write(): void {
     const sp = this.spell(), why = this.play.session.magic.whyNotWrite(sp);
@@ -105,7 +150,7 @@ export class SpellcraftScreen extends Screen {
     }
     const s = this.play.session;
     this.close();
-    background(s.magic.write(sp).then(() => s.redraw()), 'spellcraft');
+    background(s.magic.write(sp, this.traceState().bonus).then(() => s.redraw()), 'spellcraft');
   }
 
   key(e: KeyboardEvent): boolean {

@@ -21,6 +21,8 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { CULTURES } from '@worldforge/core/names/cultures';
+import { DECODE_READING } from '../rules/sigils';
 import { check } from '../actors/checks';
 import { Learnt, Magic, Skills, Traits, moneyText, type SpellData } from '../actors/components';
 import { lessonPrice, taughtAt, teacherLevel } from '../actors/learning';
@@ -152,7 +154,7 @@ export class Teaching extends FieldWork {
       const why = this.whyNotTaught(p), rank = t === 'college' ? this.collegeRank(p) : COLLEGE_RANKS.length - 1;
       const parts = partsOf(schoolsTaught(t, p.id));
       const rate = this.fee(lessonPrice(teacherLevel(site.tier, p.id, 'magic') + 10, true) * (t === 'witch' ? 0.6 : t === 'college' && !why ? 0.5 : 1));
-      for (const kind of ['elements', 'effects', 'emits'] as const) {
+      for (const kind of ['elements', 'effects', 'emits', 'focuses'] as const) {
         for (const id of parts[kind]) {
           if (m?.knows(kind, id)) continue;
           const hours = partHours(kind, id), need = rankFor(kind, id);
@@ -266,6 +268,7 @@ export class Teaching extends FieldWork {
     for (const e of sp.elements) if (!m?.knows('elements', e)) out.push({ kind: 'elements', id: e });
     if (!m?.knows('effects', sp.effect)) out.push({ kind: 'effects', id: sp.effect });
     if (!m?.knows('emits', sp.emit)) out.push({ kind: 'emits', id: sp.emit });
+    if (sp.focus && !m?.knows('focuses', sp.focus)) out.push({ kind: 'focuses', id: sp.focus });
     return out;
   }
 
@@ -281,6 +284,12 @@ export class Teaching extends FieldWork {
     if (!a) return 'There is no one to read it.';
     if (!this.unknownParts(sp).length) return 'You know all its parts.';
     if (!a.get(Skills)?.literate()) return 'You cannot read.';
+    // Written in another people's script (Stage M7): it must be read.
+    const book = this.inv?.d.items.find((i) => i.def === 'spell_book' && i.spells?.some((x) => x.name === sp.name));
+    if (book?.script !== undefined) {
+      const read = a.get(Skills)?.d.languages[String(book.script)]?.read ?? 0;
+      if (read < DECODE_READING) return `It is written in ${CULTURES[book.script]?.name ?? 'a strange'} script, which you do not read well enough (Reading ${DECODE_READING}; you have ${Math.floor(read)}).`;
+    }
     return whyNotBegin(a);
   }
 

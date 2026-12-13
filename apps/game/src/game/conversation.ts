@@ -336,6 +336,9 @@ export class Conversation {
     // A fence, or a fellow of the thieves (game/factions.ts): stolen goods sold quietly.
     // A curse this person laid on the wanderer that a gift lifts (game/cursing.ts).
     if (this.s.cursing.giftable(this.r)) out.push({ id: 'giftcurse', label: `Take this gift, freely given, and lift your curse from me. (${moneyText(GIFT_FEE)})`, why: (this.s.player?.get(Inventory)?.money() ?? 0) < GIFT_FEE ? 'You have not the coin.' : null });
+    // True names, among a people who hide them (game/sigils.ts, Stage M7).
+    if (this.s.sigils.mayTellTrue(this.r)) out.push({ id: 'truename', label: 'Will you tell me your true name?', why: null });
+    if (this.s.sigils.householdTrue(this.r).length) out.push({ id: 'truenames', label: 'Will you tell me the true names of your household?', why: null });
     if (this.s.factions.fences(this.r) && this.s.player?.get(Inventory)?.d.items.some((i) => i.stolen)) out.push({ id: 'fence', label: 'I have some things to sell. Quietly.', why: cold ? 'They will not deal with you.' : null });
     // A healer, a physician or a priest looks the wanderer over (actors/illness.ts): the illness named.
     const fee = healerFee(this.r.p.trade);
@@ -448,6 +451,12 @@ export class Conversation {
         break;
       case 'giftcurse':
         this.say(this.s.cursing.gift(this.r));
+        break;
+      case 'truename':
+        this.say(this.s.sigils.tellTrue(this.r));
+        break;
+      case 'truenames':
+        this.say(this.s.sigils.tellHousehold(this.r));
         break;
       case 'cross': {
         const ferry = /^ferry/.test(this.r.p.trade);

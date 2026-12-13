@@ -326,6 +326,26 @@ export class Body extends Component {
     this.d.beard = style;
     this.tidy(now);
   }
+  /**
+   * Hair or beard grown or shed by magic (docs/design/magic.md, Stage M6): so many centimetres
+   * (less than none: shed); the way it is worn follows its new length where it no longer fits.
+   */
+  reshape(what: 'hair' | 'beard', cm: number, now: number): void {
+    const d = this.d;
+    if (what === 'hair') {
+      if (this.hairless) return;
+      d.hairCm = Math.max(0, Math.min(HAIR_MAX, this.hairCm + cm));
+      const g = HAIR_GROWTH[d.hairStyle];
+      if (d.hairStyle === 'bald' ? d.hairCm > 0 : !g || d.hairCm < g.min || (g.over !== undefined && d.hairCm >= g.over)) d.hairStyle = hairAt(d.hairCm);
+    } else {
+      if (this.beardless || this.hairless) return;
+      d.beardCm = Math.max(0, Math.min(BEARD_MAX, this.beardCm + cm));
+      const g = BEARD_GROWTH[d.beard];
+      if (!g || d.beardCm < g.min || (g.over !== undefined && d.beardCm >= g.over)) d.beard = beardAt(d.beardCm);
+    }
+    this.tidy(now);
+  }
+
   /** Combed and trimmed as they are worn. */
   tidy(now: number): void {
     this.now = Math.max(this.now, now);

@@ -153,6 +153,17 @@
       "about": "A bone from a beast of great size or strangeness. An artificer can anchor a spell in it for good."
     },
     {
+      "id": "sigil",
+      "name": "sigil",
+      "kind": "goods",
+      "weight": 0.01,
+      "bulk": 0.05,
+      "size": "tiny",
+      "value": 2,
+      "durable": false,
+      "about": "A name drawn as a figure in its people's script, on a scrap of parchment. A mage can send a spell through it to the one named."
+    },
+    {
       "id": "treatise",
       "name": "treatise",
       "kind": "book",

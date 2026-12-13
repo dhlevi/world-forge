@@ -14,6 +14,9 @@ import type { SpellTarget } from '../game/magic';
 import { castSeconds, emit, partsWords, school, schoolOf } from '../rules/magic';
 import { itemName, type Item } from '../actors/items/item';
 import { Cursing } from '../game/cursing';
+import { SigilsScreen } from './sigils';
+import { spellFigure } from '../rules/sigils';
+import { Identity } from '../actors/components';
 import type { PlayScreen } from './play';
 import CastView from './views/CastView.vue';
 
@@ -108,6 +111,8 @@ export class CastScreen extends Screen {
     if (c && !(c[0] === g.px && c[1] === g.py)) out.push({ label: 'The place under the look cursor', t: { kind: 'tile', x: c[0], y: c[1] } });
     const [dx, dy] = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[g.facing] ?? [0, 1];
     out.push({ label: 'The ground three paces ahead', t: { kind: 'tile', x: g.px + dx * 3, y: g.py + dy * 3 } });
+    // The ones named on the sigils carried (game/sigils.ts, Stage M7).
+    for (const it of s.sigils.carried()) out.push({ label: `The one named on your ${it.name ?? 'sigil'}`, t: { kind: 'named', uid: it.uid } });
     return out;
   }
 
@@ -115,7 +120,7 @@ export class CastScreen extends Screen {
   mark(): void {
     const g = this.play.session.game, a = this.aims()[this.state.aim];
     const t = a?.t;
-    g.cursor = !t || t.kind === 'self' ? null : t.kind === 'tile' ? [t.x, t.y] : [foeXY(t.f).x, foeXY(t.f).y];
+    g.cursor = !t || t.kind === 'self' || t.kind === 'named' ? null : t.kind === 'tile' ? [t.x, t.y] : [foeXY(t.f).x, foeXY(t.f).y];
     g.aiming = true;
     g.targets = [];
     this.play.session.redraw();
@@ -187,6 +192,18 @@ export class CastScreen extends Screen {
   curses(): string[] {
     void this.state.version;
     return this.play.session.cursing.onWanderer().map((x) => `${x.item ? `On your ${itemName(x.item)}: ` : ''}${Cursing.words(x.c)}`);
+  }
+
+  /** The sigils window (Stage M7). */
+  sigils(): void {
+    this.close();
+    this.play.manager?.push(new SigilsScreen(this.play));
+  }
+
+  /** The chosen spell's figure (Stage M7): its parts as a sigil in the caster's script. */
+  figure(): [number, number][] {
+    const sp = this.spells()[this.state.spell];
+    return sp ? spellFigure(sp, this.play.player?.get(Identity)?.d.cultureName ?? 'mage') : [];
   }
 
   /** The imbuing window: laying a spell in a thing. */

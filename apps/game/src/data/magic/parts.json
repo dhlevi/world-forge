@@ -421,6 +421,16 @@
       "about": "Set on a spot, waiting (stage M4)."
     },
     {
+      "id": "named",
+      "name": "through a sigil",
+      "w": 4,
+      "kind": "named",
+      "reach": 0,
+      "area": 0,
+      "stage": 4,
+      "about": "Sent to the one whose true name is drawn in a sigil carried, wherever they are (stage M7)."
+    },
+    {
       "id": "object",
       "name": "on an object",
       "w": 3,
@@ -785,6 +795,100 @@
       "about": "A step through a wall, or to any place in sight."
     }
   ],
+  "focuses": [
+    {
+      "id": "clean",
+      "name": "cleansing",
+      "effects": [
+        "unbind"
+      ],
+      "elements": [
+        "water"
+      ],
+      "w": 1,
+      "about": "Dirt, blood and stains washed from the body and the clothes worn."
+    },
+    {
+      "id": "hair",
+      "name": "the hair",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "life"
+      ],
+      "w": 1,
+      "dirs": [
+        "grow",
+        "shed"
+      ],
+      "about": "The hair grows or falls away."
+    },
+    {
+      "id": "beard",
+      "name": "the beard",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "life"
+      ],
+      "w": 1,
+      "dirs": [
+        "grow",
+        "shed"
+      ],
+      "about": "The beard grows or falls away."
+    },
+    {
+      "id": "scars",
+      "name": "old scars",
+      "effects": [
+        "unbind"
+      ],
+      "elements": [
+        "life"
+      ],
+      "w": 2,
+      "about": "The marks of old wounds fade, a brand among them."
+    },
+    {
+      "id": "face",
+      "name": "the face",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "light"
+      ],
+      "w": 3,
+      "about": "A face of the caster's making: a disguise of magic."
+    },
+    {
+      "id": "limb",
+      "name": "lost parts",
+      "effects": [
+        "create"
+      ],
+      "elements": [
+        "life"
+      ],
+      "w": 6,
+      "about": "A part severed or ruined regrows, slowly."
+    },
+    {
+      "id": "sex",
+      "name": "the sex of the body",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "life"
+      ],
+      "w": 6,
+      "about": "The body becomes a man's or a woman's."
+    }
+  ],
   "schools": [
     {
       "id": "abjuration",
@@ -1099,7 +1203,8 @@
           "self",
           "touch",
           "target",
-          "burst"
+          "burst",
+          "named"
         ]
       }
     },
@@ -1292,6 +1397,7 @@
         }
       ],
       "teaches": {
+        "focuses": ["face"],
         "elements": [
           "light",
           "sound",
@@ -1410,7 +1516,8 @@
           "target",
           "ray",
           "aura",
-          "placed"
+          "placed",
+          "named"
         ]
       }
     },
@@ -1496,6 +1603,7 @@
         }
       ],
       "teaches": {
+        "focuses": ["hair", "beard", "sex"],
         "elements": [
           "telekinetic",
           "time",
@@ -1613,7 +1721,8 @@
           "target",
           "touch",
           "cone",
-          "burst"
+          "burst",
+          "named"
         ]
       }
     },
@@ -1700,6 +1809,7 @@
         }
       ],
       "teaches": {
+        "focuses": ["clean", "hair", "beard", "scars", "limb"],
         "elements": [
           "life",
           "water"

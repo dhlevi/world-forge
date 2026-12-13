@@ -23,6 +23,10 @@ const curses = computed(() => {
   void st.version;
   return screen.curses();
 });
+const figPath = computed(() => {
+  void [st.spell, st.version];
+  return screen.figure().map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ');
+});
 const chosen = computed(() => rows.value[st.spell] ?? null);
 </script>
 
@@ -31,6 +35,7 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
     <header class="row">
       <h2>Cast a spell</h2>
       <span class="grow" />
+      <button @click="screen.sigils()">Sigils</button>
       <button @click="screen.imbue()">Imbue</button>
       <button @click="screen.spellcraft()">Spellcraft</button>
       <button @click="screen.close()">Close (Esc)</button>
@@ -46,7 +51,7 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
         <span class="dim small">(Up, Down)</span>
       </div>
       <div v-if="chosen" class="detail">
-        <div><b>{{ chosen.name }}</b>: {{ chosen.parts }}.</div>
+        <div class="row"><svg viewBox="0 0 100 100" width="40" height="40" class="fig"><circle cx="50" cy="50" r="40" /><path :d="figPath" /></svg><div><b>{{ chosen.name }}</b>: {{ chosen.parts }}.</div></div>
         <div v-if="chosen.item" class="small">Cast through your {{ chosen.item.name }}: no cost to you and no roll; {{ chosen.cost }}; {{ chosen.seconds }} seconds.</div>
         <div v-else class="small">{{ chosen.school }}, complexity {{ chosen.complexity }} (you can hold {{ chosen.max }}); {{ chosen.chance }} in 100; costs {{ chosen.cost }}; {{ chosen.seconds }} seconds to cast.</div>
         <div v-if="chosen.why" class="why small">{{ chosen.why }}</div>
@@ -83,4 +88,7 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
 .msg { color: var(--accent); min-height: 1.2em; font-size: 0.92em; }
 @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
 .cursed { color: #d08a8a; margin: 0; }
+.fig { flex: none; margin-right: 6px; }
+.fig circle { fill: none; stroke: #6a6250; stroke-width: 2; }
+.fig path { fill: none; stroke: #b8a8ff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 </style>

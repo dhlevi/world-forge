@@ -231,6 +231,8 @@ const lately = (s: PlaySession) => s.hud.log.slice(-8).map((l) => l.text).join('
   const book = makeItem('spell_book');
   a.need(Inventory).stow(book);
   s.magic.fill(book);
+  // (Its script read: Stage M7.)
+  if (book.script !== undefined) a.need(Skills).language(String(book.script), 'its tongue', 60, 60);
   const n = book.spells?.length ?? 0;
   ok(n >= 2 && n <= 5, `a found book holds ${n} spells`);
   const again = makeItem('spell_book');

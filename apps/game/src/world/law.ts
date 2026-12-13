@@ -23,8 +23,8 @@
  */
 import { CULTURES } from '@worldforge/core/names/cultures';
 
-export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass' | 'smuggling' | 'desertion' | 'witchcraft' | 'sorcery';
-export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass', smuggling: 'smuggling', desertion: 'desertion from the army', witchcraft: 'witchcraft', sorcery: 'sorcery' };
+export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass' | 'smuggling' | 'desertion' | 'witchcraft' | 'sorcery' | 'unbranding';
+export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass', smuggling: 'smuggling', desertion: 'desertion from the army', witchcraft: 'witchcraft', sorcery: 'sorcery', unbranding: 'a brand taken off by magic' };
 
 export interface Crime {
   kind: CrimeKind;
@@ -131,7 +131,7 @@ export class Law {
     const rec = this.recordOf(place, who);
     rec.crimes.push({ kind, at: t, victim, witnesses, ...(value ? { value } : {}) });
     rec.wanted = true;
-    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6, smuggling: -8, desertion: -10, witchcraft: -12, sorcery: -12 }[kind], t, who);
+    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6, smuggling: -8, desertion: -10, witchcraft: -12, sorcery: -12, unbranding: -10 }[kind], t, who);
     return true;
   }
 
@@ -259,6 +259,12 @@ export class Law {
             s.fine += Math.round(60 * harsh);
             s.days += Math.round(5 * harsh);
           }
+          break;
+        case 'unbranding':
+          // The law's mark taken off by magic (game/body-magic.ts): a fine, days in the cells, and the brand again.
+          s.fine += Math.round(40 * harsh);
+          s.days += Math.round(5 * harsh);
+          s.brand = true;
           break;
         case 'debt':
           // The debt itself, and a fifth more for the court's trouble.

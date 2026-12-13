@@ -119,7 +119,7 @@ export class Renown {
   crime(kind: string, witnesses: number): void {
     const v: Record<string, [RepType, number]> = {
       theft: ['criminal', 3], burglary: ['criminal', 4], trespass: ['criminal', 1], debt: ['criminal', 3], resisting: ['criminal', 3],
-      assault: ['villainy', 3], murder: ['villainy', 10], livestock: ['villainy', 2], smuggling: ['criminal', 3], witchcraft: ['criminal', 3], sorcery: ['criminal', 3],
+      assault: ['villainy', 3], murder: ['villainy', 10], livestock: ['villainy', 2], smuggling: ['criminal', 3], witchcraft: ['criminal', 3], sorcery: ['criminal', 3], unbranding: ['criminal', 3],
     };
     const d = v[kind];
     // (A debt is the wanderer's own name's, whatever they wore.)

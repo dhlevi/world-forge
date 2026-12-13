@@ -18,7 +18,7 @@ export function exportParts(s: PlaySession): SaveParts {
     deep: { ...s.deep.export(), ...(s.state.mode === 'deep' ? { onMap: true } : {}) },
     sickness: { epidemics: s.epidemics.export(), pests: s.pests.export() },
     economy: { markets: s.markets.export(), realms: s.realms.export(), train: s.train.export(), dealings: s.dealings.export(), earning: s.earning.export(), crafting: s.crafting.export() },
-    magic: { ...s.magic.export(), ...s.imbuing.export(), placed: s.placed.export(), cursing: s.cursing.export(), servants: s.servants.export() },
+    magic: { ...s.magic.export(), ...s.imbuing.export(), placed: s.placed.export(), cursing: s.cursing.export(), servants: s.servants.export(), body: s.bodyMagic.export(), sigils: s.sigils.export() },
     vice: s.vice.export(),
     arena: s.arenas.export(),
     endless: s.endless.export(),
@@ -84,4 +84,6 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.placed.import(r?.magic?.placed);
   s.cursing.import(r?.magic?.cursing);
   s.servants.import(r?.magic?.servants);
+  s.bodyMagic.import(r?.magic?.body);
+  s.sigils.import(r?.magic?.sigils);
 }

@@ -808,9 +808,13 @@ and every missing spell proposed.
   other turn); the Whispering drives it off. Lifted by Unbind with Curse; not saved.
 - **Tests:** `servants-test.ts`.
 
-## Stage M6: the focus, and the magic of the body (proposed, 12 December 2026)
+## Stage M6: the focus, and the magic of the body (decided 12 December 2026)
 
-**For review.** A spell's parts give it one meaning: Alter with Life on oneself is healing, and so
+Decided in review: a brand can be taken off, but doing so is a crime where it is found out; every
+body spell may be cast on anyone (an unwilling one resists, and it is an assault); the change of
+sex is built here; a face of magic is a persona of its own.
+
+A spell's parts give it one meaning: Alter with Life on oneself is healing, and so
 cannot also be the growing of hair or the changing of one's sex. M6 adds one part, the **focus**,
 and the spells of the body that it opens.
 
@@ -842,13 +846,54 @@ and the spells of the body that it opens.
   or lasting with an anchor. Weight 6.
 - **Tests and docs** as before.
 
-**Questions for review:** the brand; whether the body spells may be cast on others (hair, scars
-and cleanliness on anyone; sex and limbs only on oneself, or on a willing other); and whether sex
-change belongs here or in M8 with shapeshifting.
+### Stage M6, as built (12 December 2026)
 
-## Stage M7: sigils and names of power (proposed, 12 December 2026)
+- **The focus** (`parts.json`, `focuses`; `rules/magic.ts`, `FOCUSES`; `SpellData.focus` and
+  `dir`): seven, each serving an effect and an element (cleansing: Unbind with Water, weight 1;
+  hair and beard: Alter with Life, grown or shed, 1; scars: Unbind with Life, 2; the face: Alter
+  with Light, 3; lost parts: Create with Life, 6; the body's sex: Alter with Life, 6). A spell's
+  focus must fit its effect and one of its elements, and a direction where the focus has one; its
+  weight is added to the complexity; it must be learnt (a part like the others: hours four for
+  each point of weight; Restoration teaches cleansing, hair, beard, scars and lost parts,
+  Transmutation hair, beard and sex, Illusion the face; a college opens cleansing, hair and beard
+  to apprentices, scars and the face to journeymen, lost parts and sex to masters; treatises and
+  found spells teach them too). The spellcraft window offers the focuses known for the effect and
+  elements chosen, and the way. Names: "Cleansing", "Hair Growth", "Shearing", "Fading of Scars",
+  "A Borrowed Face", "Regrowing", "The Turning".
+- **The work** (`game/body-magic.ts`), on oneself or anyone struck (beasts are untouched): a
+  kindness (cleansing, growing, scars, lost parts) is welcome (the one helped thinks the better of
+  the caster); the face, the sex and shedding are not (one may resist, and it is an assault where
+  seen).
+  - Cleansing: the body's grime and blood, and the dirt, blood and stains of the clothes worn.
+  - Hair: six centimetres for each point of power (beard two), grown or shed; the way it is worn
+    follows its length (`Body.reshape`); a beardless chin grows none.
+  - Scars: one for each two points of power (at least one), the oldest first. A brand taken off is
+    the crime of unbranding (a fine of 40 and five days, by the law's harshness, and the brand
+    again): at once if seen in a settlement, else when the wanderer next stands before the
+    magistrate of the place that branded them.
+  - A face: on the wanderer, a glamour (`game/outfits.ts`): a persona named for the spell, of
+    quality 70 and three for each point of power (at most 95), for the spell's time (an hour at
+    least). It comes before a disguise of clothes, holds whatever is worn, is tested and seen
+    through as a disguise is (a mage looking close the more readily), and ends with its time or
+    Undoing cast on oneself. On another, their face is told to blur (no more yet).
+  - Lost parts: on the wanderer, they regrow while the spell lasts (lasting with an anchor), the
+    smallest first: a finger, toe, ear or nose a day, an eye three, a hand or a foot seven, an arm
+    or a leg thirty, at the power's fifth each day (a strapped peg or hook comes off into the pack);
+    on another, every part small enough for the power at once.
+  - The body's sex: the body becomes a woman's or a man's at once (its parts follow, the beard goes
+    or may grow, wounds and losses on parts it no longer has are gone); timed (an hour at least) it
+    turns back, lasting (an anchor spent) it stays.
+- **Saved:** the focuses learnt with the wanderer's magic; the regrowing, the changes that will
+  turn back, and the brands not yet found out (`MagicSaveData.body`); a glamour with the disguise.
+- **Tests:** `body-test.ts`.
 
-**For review.** Each people's script can already draw a sigil from a name (core lang/script.ts,
+## Stage M7: sigils and names of power (decided 12 December 2026)
+
+Decided in review: some peoples keep a hidden true name; the tracing is wanted, optional; all
+three uses of a sigil (cursing at a distance, scrying, calling); decoding a found spell in a
+foreign script needs Reading 30 in it.
+
+Each people's script can already draw a sigil from a name (core lang/script.ts,
 `sigilSvg`: the name's letters as points on three rings, joined in order), shown in the language
 window once the script is read at 45. M7 makes sigils part of magic.
 
@@ -872,9 +917,42 @@ window once the script is read at 45. M7 makes sigils part of magic.
   figure (joining the points in order) for a better chance of working it out, or let it be drawn
   for them. Never on each casting.
 
-**Questions for review:** whether true names are always the names people go by, or some peoples
-keep a hidden true name (learnt only from those close to them, or from records); and whether the
-drawing is wanted at all.
+### Stage M7, as built (12 December 2026)
+
+- **The rules** (`rules/sigils.ts`): a figure's points from a text in a seed's script (each letter
+  on one of three rings, repeats once); one people in four keeps a hidden true name (by the
+  people), made of their sounds from the person; what goes through a sigil: Bind with Curse (and
+  its curse), Sense with Mind or Spirit, Bind with Spirit (without Life).
+- **The named emit** ("through a sigil", weight 4; Divination, Necromancy and Enchantment teach it,
+  a college to its masters): only for those three; cast at "the one named on your sigil" in the
+  cast window.
+- **Names known** (`game/sigils.ts`): whoever has told the wanderer their name is remembered (their
+  full name, people and home). Among a people who hide their true names, the true one is told by
+  the person (thinking of the wanderer 40 or more) or by one of their household (25 or more), in
+  talk ("Will you tell me your true name?", "... the true names of your household?").
+- **Drawing** (the Sigils window, from the cast window): an hour, a writing kit carried, Reading 45
+  in the people's script; it gives a sigil (an item: whose, the name drawn, and whether it is the
+  true one). One drawn from a name that is not the true one looks no different.
+- **Through a sigil:** a false one finds no one, nor one of the dead. A curse: laid on the one
+  named if they are about (as cast on them, with three more power), else held on them wherever
+  they are (`Cursing.people`). A scrying: where they are and what they are doing (about: how far,
+  fighting, running, asleep, hurt, sick; far off: about their home), and what they think of the
+  wanderer. A calling: one within ninety paces, if they do not resist (three less power against
+  their will), comes to the wanderer (they leave off their day for half an hour at most): a friend
+  puzzled, one who hates the wanderer (-20 or worse) to fight; one farther off feels the pull and
+  cannot come.
+- **Figures:** each spell's figure (from its parts, in the caster's people's script) is drawn in
+  the cast window and the spellcraft window. Writing a new spell, its figure may be traced
+  (its points touched in the order of its strokes, from the first, which is marked): cleanly, +10
+  to working it out; with one or two slips, +5.
+- **Glyphs:** a tower's glyph found bears the figure of the head of the house, told by name to one
+  who reads the place's script at 45.
+- **Found spell books** are written in a people's script (the wanderer's own half the time): a
+  spell in one is decoded only with Reading 30 in it.
+- **Saved:** the names and true names known (`MagicSaveData.sigils`); sigils and books with their
+  items.
+- **Not built:** true names from records; a hostile mage cursing the wanderer through a sigil.
+- **Tests:** `sigils-test.ts`.
 
 ## Stage M8: shapeshifting (proposed, 12 December 2026)
 

@@ -23,6 +23,9 @@ export interface SpellData {
   who?: 'all' | 'others';
   /** A curse (Bind with Curse): its kind (core nature/curses.ts) and how it may be lifted. */
   curse?: { type: string; lift: CurseLift };
+  /** What on the target it works on (Stage M6: the hair, the face...), and the direction for one that has one. */
+  focus?: string;
+  dir?: 'grow' | 'shed';
 }
 
 /** How a curse laid by magic may be lifted, besides by magic (rules/cursing.ts). */
@@ -58,6 +61,8 @@ export interface MagicData {
   elements: string[];
   effects: string[];
   emits: string[];
+  /** The focuses learnt (Stage M6). */
+  focuses?: string[];
   spells: SpellData[];
   states: SpellState[];
   /** The curses on the bearer (docs/design/magic.md, Stage M4). */
@@ -75,12 +80,13 @@ export class Magic extends Component {
   }
 
   /** Whether a part is known (an element, an effect or an emit). */
-  knows(kind: 'elements' | 'effects' | 'emits', id: string): boolean {
-    return this.d[kind].includes(id);
+  knows(kind: 'elements' | 'effects' | 'emits' | 'focuses', id: string): boolean {
+    return (this.d[kind] ?? []).includes(id);
   }
 
-  learn(kind: 'elements' | 'effects' | 'emits', id: string): void {
-    if (!this.d[kind].includes(id)) this.d[kind].push(id);
+  learn(kind: 'elements' | 'effects' | 'emits' | 'focuses', id: string): void {
+    const list = (this.d[kind] ??= []);
+    if (!list.includes(id)) list.push(id);
     this.touched();
   }
 

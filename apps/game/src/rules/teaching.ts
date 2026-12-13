@@ -19,20 +19,21 @@ import type { Actor } from '../actors/actor';
 import { Learnt, Skills, Traits } from '../actors/components';
 import { hashString } from '@worldforge/core/gen/rng';
 import type { Recipe } from './crafting';
-import { effect, element, emit, SCHOOLS } from './magic';
+import { effect, element, emit, focus, SCHOOLS } from './magic';
 
-export type PartKind = 'elements' | 'effects' | 'emits';
+export type PartKind = 'elements' | 'effects' | 'emits' | 'focuses';
 
 /** Hours to learn a part of magic from a master or a treatise (twice that from a found spell). */
 export function partHours(kind: PartKind, id: string): number {
-  const w = kind === 'elements' ? element(id)?.w ?? 2 : kind === 'effects' ? effect(id)?.w ?? 2 : emit(id)?.w ?? 1;
-  return Math.max(2, w * (kind === 'elements' ? 6 : kind === 'effects' ? 4 : 3));
+  const w = kind === 'elements' ? element(id)?.w ?? 2 : kind === 'effects' ? effect(id)?.w ?? 2 : kind === 'focuses' ? focus(id)?.w ?? 2 : emit(id)?.w ?? 1;
+  return Math.max(2, w * (kind === 'elements' ? 6 : kind === 'effects' || kind === 'focuses' ? 4 : 3));
 }
 
 /** A part named for the telling ("the element of Fire", "the effect Harm", "casting a ray"). */
 export function partName(kind: PartKind, id: string): string {
   if (kind === 'elements') return `the element of ${element(id)?.name ?? id}`;
   if (kind === 'effects') return `the effect ${effect(id)?.name ?? id}`;
+  if (kind === 'focuses') return `working on ${focus(id)?.name ?? id}`;
   return `casting ${emit(id)?.name ?? id}`;
 }
 
@@ -51,11 +52,11 @@ export function whyNotBegin(a: Actor): string | null {
 export const COLLEGE_RANKS = ['apprentice', 'journeyman', 'master', 'warden'] as const;
 
 /** What each rank opens, besides what the ranks below it open. */
-const RANK_OPENS: { elements: string[]; effects: string[]; emits: string[] }[] = [
-  { elements: ['fire', 'water', 'wind', 'earth', 'light', 'dark', 'life', 'sound'], effects: ['harm', 'create', 'protect', 'sense'], emits: ['self', 'touch', 'target', 'ray', 'wall'] },
-  { elements: ['telekinetic', 'acid', 'mind', 'spirit'], effects: ['shape', 'alter'], emits: ['cone', 'burst', 'ball', 'ground', 'placed'] },
-  { elements: ['curse'], effects: ['bind', 'unbind'], emits: ['chain', 'aura', 'aerial'] },
-  { elements: ['time', 'death', 'space'], effects: [], emits: [] },
+const RANK_OPENS: Record<PartKind, string[]>[] = [
+  { elements: ['fire', 'water', 'wind', 'earth', 'light', 'dark', 'life', 'sound'], effects: ['harm', 'create', 'protect', 'sense'], emits: ['self', 'touch', 'target', 'ray', 'wall'], focuses: ['clean', 'hair', 'beard'] },
+  { elements: ['telekinetic', 'acid', 'mind', 'spirit'], effects: ['shape', 'alter'], emits: ['cone', 'burst', 'ball', 'ground', 'placed'], focuses: ['scars', 'face'] },
+  { elements: ['curse'], effects: ['bind', 'unbind'], emits: ['chain', 'aura', 'aerial', 'named'], focuses: ['limb', 'sex'] },
+  { elements: ['time', 'death', 'space'], effects: [], emits: [], focuses: [] },
 ];
 
 /** The lowest rank (0 apprentice to 3 warden) at which a college teaches a part. */
@@ -80,17 +81,17 @@ export function schoolsTaught(kind: MagicTeacher, placeId: string): string[] {
 
 /** The parts the schools teach, together. */
 export function partsOf(schools: string[]): Record<PartKind, string[]> {
-  const out: Record<PartKind, Set<string>> = { elements: new Set(), effects: new Set(), emits: new Set() };
+  const out: Record<PartKind, Set<string>> = { elements: new Set(), effects: new Set(), emits: new Set(), focuses: new Set() };
   for (const id of schools) {
     const t = SCHOOLS.find((s) => s.id === id)?.teaches;
-    for (const k of ['elements', 'effects', 'emits'] as const) for (const x of t?.[k] ?? []) out[k].add(x);
+    for (const k of ['elements', 'effects', 'emits', 'focuses'] as const) for (const x of t?.[k] ?? []) out[k].add(x);
   }
-  return { elements: [...out.elements], effects: [...out.effects], emits: [...out.emits] };
+  return { elements: [...out.elements], effects: [...out.effects], emits: [...out.emits], focuses: [...out.focuses] };
 }
 
 /** The part a treatise found teaches (the same each time for the seed): any but the rarest. */
 export function treatisePart(seed: string): { kind: PartKind; id: string } {
-  const all = (['elements', 'effects', 'emits'] as const).flatMap((kind) => RANK_OPENS.slice(0, 3).flatMap((r) => r[kind].map((id) => ({ kind, id }))));
+  const all = (['elements', 'effects', 'emits', 'focuses'] as const).flatMap((kind) => RANK_OPENS.slice(0, 3).flatMap((r) => r[kind].map((id) => ({ kind, id }))));
   return all[hashString(`${seed}|treatise`) % all.length];
 }
 

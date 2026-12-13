@@ -23,6 +23,7 @@
  * Proposed numbers, to tune in play.
  */
 import { curseInfo, LIFTS, termsFault, termsWeight, WHEN_WORDS } from './cursing';
+import { namedUse } from './sigils';
 import type { Actor } from '../actors/actor';
 import { chanceFor, type Mod } from '../actors/checks';
 import { Magic, Skills, Traits, type SpellData } from '../actors/components';
@@ -102,7 +103,22 @@ export interface SchoolDef {
   /** The spells a mage of the school begins with, by the rank they come at. */
   spells: (SpellData & { rank: number })[];
   /** The parts its teachers teach (docs/design/magic.md, Stage M2). */
-  teaches?: { elements: string[]; effects: string[]; emits: string[] };
+  teaches?: { elements: string[]; effects: string[]; emits: string[]; focuses?: string[] };
+}
+
+/**
+ * A focus (docs/design/magic.md, Stage M6): what on the target a spell works on (the hair, the face,
+ * the body's sex...), for the effects and elements it serves; its weight is added to the complexity;
+ * some have a direction (grow or shed).
+ */
+export interface FocusDef {
+  id: string;
+  name: string;
+  effects: string[];
+  elements: string[];
+  w: number;
+  dirs?: string[];
+  about?: string;
 }
 
 export const PROPS: string[] = [];
@@ -113,6 +129,7 @@ export const DURATIONS: DurationDef[] = [];
 export const COMPONENTS: ComponentDef[] = [];
 export const COMPOUNDS: CompoundDef[] = [];
 export const SCHOOLS: SchoolDef[] = [];
+export const FOCUSES: FocusDef[] = [];
 
 const byId = <T extends { id: string }>(list: T[], id: string): T | undefined => list.find((x) => x.id === id);
 export const element = (id: string) => byId(ELEMENTS, id);
@@ -121,10 +138,11 @@ export const emit = (id: string) => byId(EMITS, id);
 export const duration = (id: string) => byId(DURATIONS, id);
 export const component = (id: string) => byId(COMPONENTS, id);
 export const school = (id: string) => byId(SCHOOLS, id);
+export const focus = (id: string) => byId(FOCUSES, id);
 
 // ---- The registry --------------------------------------------------------------------------------
 
-type PartsFile = Partial<{ properties: string[]; elements: ElementDef[]; effects: EffectDef[]; emits: EmitDef[]; durations: DurationDef[]; components: ComponentDef[]; compounds: CompoundDef[]; schools: SchoolDef[] }>;
+type PartsFile = Partial<{ properties: string[]; elements: ElementDef[]; effects: EffectDef[]; emits: EmitDef[]; durations: DurationDef[]; components: ComponentDef[]; compounds: CompoundDef[]; focuses: FocusDef[]; schools: SchoolDef[] }>;
 
 /** Adds or replaces each by its id. */
 function merge<T extends { id: string }>(into: T[], list: T[] | undefined): void {
@@ -155,6 +173,7 @@ export function checkParts(): string[] {
     for (const id of s.teaches?.elements ?? []) if (!element(id)) bad.push(`school "${s.id}": teaches no element "${id}"`);
     for (const id of s.teaches?.effects ?? []) if (!effect(id)) bad.push(`school "${s.id}": teaches no effect "${id}"`);
     for (const id of s.teaches?.emits ?? []) if (!emit(id)) bad.push(`school "${s.id}": teaches no emit "${id}"`);
+    for (const id of s.teaches?.focuses ?? []) if (!focus(id)) bad.push(`school "${s.id}": teaches no focus "${id}"`);
     for (const sp of s.spells) {
       const why = spellFault(sp);
       if (why) bad.push(`school "${s.id}" spell "${sp.name}": ${why}`);
@@ -175,6 +194,7 @@ export function registerMagic(file: unknown, source: string): string[] {
   merge(DURATIONS, f.durations);
   merge(COMPONENTS, f.components);
   merge(COMPOUNDS, f.compounds);
+  merge(FOCUSES, f.focuses);
   merge(SCHOOLS, f.schools);
   return checkParts().map((x) => `${source}: ${x}`);
 }
@@ -196,13 +216,21 @@ export function spellFault(sp: SpellData): string | null {
   if (!m) return `no emit "${sp.emit}"`;
   if (!d) return `no duration "${sp.duration}"`;
   if (m.kind === 'object') return `${m.name} is laid by imbuing, not cast`;
+  if (m.kind === 'named' && !namedUse(sp)) return 'only a curse, a scrying and a calling go through a sigil';
   if (m.stage > 4) return `${m.name} comes with a later stage of magic`;
   if (d.stage > 4) return `a ${d.name} spell comes with a later stage of magic`;
+  // A focus (Stage M6): one that serves the spell's effect and one of its elements, in a direction it has.
+  if (sp.focus) {
+    const fc = focus(sp.focus);
+    if (!fc) return `no focus "${sp.focus}"`;
+    if (!fc.effects.includes(sp.effect) || !sp.elements.some((e) => fc.elements.includes(e))) return `${fc.name} is worked on by ${fc.effects.join(' or ')} with ${fc.elements.join(' or ')}`;
+    if (fc.dirs ? !sp.dir || !fc.dirs.includes(sp.dir) : !!sp.dir) return fc.dirs ? `${fc.name} must be grown or shed` : `${fc.name} has no direction`;
+  } else if (sp.dir) return 'only a focus has a direction';
   // Three elements join only as a named compound (Stage M5).
   if (sp.elements.length === 3 && !compoundOf(sp)) return 'three elements join only as a named compound (Firestorm, Tempest, Permafrost, Plague, Nightmare, Rift)';
   // Lasting: a placed spell, ice that does not melt, a servant raised from the dead.
   const comp = compoundOf(sp)?.id;
-  const lastingOk = m.kind === 'placed' || (sp.effect === 'create' && comp === 'permafrost') || (sp.effect === 'bind' && sp.elements.includes('death'));
+  const lastingOk = m.kind === 'placed' || (sp.effect === 'create' && comp === 'permafrost') || (sp.effect === 'bind' && sp.elements.includes('death')) || sp.focus === 'sex' || sp.focus === 'limb';
   const terms = termsFault(sp, m.kind === 'placed', lastingOk);
   if (terms) return terms;
   if (!sp.components.length || !sp.components.every((c) => component(c))) return 'one component at least';
@@ -263,7 +291,7 @@ export const schoolSkill = (sp: SpellData): string => `spell.${schoolOf(sp)}`;
 export function complexity(sp: SpellData): number {
   const els = sp.elements.reduce((t, id) => t + (element(id)?.w ?? 0), 0);
   const two = sp.elements.length === 2 ? 2 + (compoundOf(sp)?.w ?? 0) : sp.elements.length === 3 ? 4 + (compoundOf(sp)?.w ?? 0) : 0;
-  return (effect(sp.effect)?.w ?? 0) + els + two + (emit(sp.emit)?.w ?? 0) + (duration(sp.duration)?.w ?? 0) + sp.power + termsWeight(sp);
+  return (effect(sp.effect)?.w ?? 0) + els + two + (emit(sp.emit)?.w ?? 0) + (duration(sp.duration)?.w ?? 0) + sp.power + termsWeight(sp) + (sp.focus ? focus(sp.focus)?.w ?? 0 : 0);
 }
 
 /** The most complex spell a skill in its school can hold. */
@@ -306,6 +334,7 @@ export function whyNotCast(a: Actor, sp: SpellData): string | null {
   for (const id of sp.elements) if (!m?.knows('elements', id)) return `You do not know the element of ${element(id)?.name ?? id}.`;
   if (!m?.knows('effects', sp.effect)) return `You do not know how to ${effect(sp.effect)?.name.toLowerCase()} by magic.`;
   if (!m.knows('emits', sp.emit)) return `You do not know how to cast ${emit(sp.emit)?.name}.`;
+  if (sp.focus && !m.knows('focuses', sp.focus)) return `You do not know how to work on ${focus(sp.focus)?.name ?? sp.focus} by magic.`;
   const skill = a.get(Skills)?.effective(schoolSkill(sp)) ?? 0;
   if (complexity(sp) > maxComplexity(skill)) return `It is beyond your ${school(schoolOf(sp))?.name} (complexity ${complexity(sp)}; you can hold ${maxComplexity(skill)}).`;
   const int = Math.max(0, ...sp.elements.map((id) => element(id)?.int ?? 0));
@@ -329,7 +358,8 @@ export function partsWords(sp: SpellData): string {
     return `${e?.name.toLowerCase() ?? id}${f ? ` (${f.name})` : ''}`;
   });
   const comp = compoundOf(sp);
-  const terms = [...(sp.when ? [`${WHEN_WORDS[sp.when]}${sp.who === 'others' ? ' (anyone but the caster)' : ''}`] : []), ...(sp.curse ? [`laying ${curseInfo(sp.curse.type)?.name ?? sp.curse.type}, lifted ${LIFTS.find((l) => l.id === sp.curse!.lift)?.name ?? ''}`] : [])];
+  const fc = sp.focus ? focus(sp.focus) : undefined;
+  const terms = [...(fc ? [`on ${fc.name}${sp.dir ? ` (${sp.dir})` : ''}`] : []), ...(sp.when ? [`${WHEN_WORDS[sp.when]}${sp.who === 'others' ? ' (anyone but the caster)' : ''}`] : []), ...(sp.curse ? [`laying ${curseInfo(sp.curse.type)?.name ?? sp.curse.type}, lifted ${LIFTS.find((l) => l.id === sp.curse!.lift)?.name ?? ''}`] : [])];
   return `${effect(sp.effect)?.name ?? sp.effect}, ${els.join(' and ')}${comp ? ` (${comp.name})` : ''}, ${emit(sp.emit)?.name ?? sp.emit}, ${duration(sp.duration)?.name ?? sp.duration}, power ${sp.power}${terms.map((t) => `, ${t}`).join('')}`;
 }
 
@@ -342,6 +372,11 @@ export function nameFor(sp: SpellData): string {
   const adj = comp?.name ?? (f?.adj ?? e?.adj ?? '');
   const cap = (x: string) => x.split(' ').map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
   const shot: Record<string, string> = { ray: 'Ray', cone: 'Spray', burst: 'Burst', ball: 'Ball', chain: 'Chain', aura: 'Aura' };
+  // The magic of the body (Stage M6), by its focus.
+  if (sp.focus) {
+    const BY: Record<string, string> = { clean: 'Cleansing', hair: sp.dir === 'shed' ? 'Shearing' : 'Hair Growth', beard: sp.dir === 'shed' ? 'Smooth Chin' : 'Beard Growth', scars: 'Fading of Scars', face: 'A Borrowed Face', limb: 'Regrowing', sex: 'The Turning' };
+    if (BY[sp.focus]) return BY[sp.focus];
+  }
   // A curse by its kind; a placed spell a glyph (Stage M4).
   if (sp.curse) return curseInfo(sp.curse.type)?.name ?? 'A Curse';
   if (sp.emit === 'placed') return sp.effect === 'protect' ? `Warding Glyph of ${word}` : sp.elements.includes('sound') && sp.effect !== 'harm' ? 'Glyph of Alarm' : `Glyph of ${word}`;
