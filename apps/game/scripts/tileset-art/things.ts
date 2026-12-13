@@ -1107,6 +1107,37 @@ function wild(name: string, v: number): Sprite | null {
       for (const [bx, by, tx, ty, w] of points) shard(bx, by, tx, ty, w);
       return finish(s, 60);
     }
+    case 'mote': {
+      // A point of warm light hanging at head height: its glow, four rays, a white heart; a little light on the ground below.
+      const warm = hex('#fff2b0');
+      for (let y = 0; y < 13; y++) for (let x = 0; x < 16; x++) {
+        const d = Math.hypot(x - 8, y - 6);
+        if (d < 5.5) s.set(x, y, warm, Math.round(150 * (1 - d / 5.5) ** 1.5));
+      }
+      s.ellipse(8.5, 13.5, 3, 1.2, warm, 46);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        s.set(8 + dx, 6 + dy, hex('#fff8d0'));
+        s.set(8 + 2 * dx, 6 + 2 * dy, warm, 215);
+        s.set(8 + 3 * dx, 6 + 3 * dy, warm, 130);
+      }
+      s.set(8, 6, hex('#ffffff'));
+      return s;
+    }
+    case 'glyph': {
+      // Faint lines on the ground: a broken ring, a sign within it, brighter where its lines meet.
+      const c = hex('#b8a8ff');
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8);
+        if (d >= 5.2 && d <= 6.2 && (x + 2 * y) % 7 !== 0) s.set(x, y, c, 165);
+      }
+      s.line(8, 4, 8, 11, c, 190);
+      for (const [x0, y0, x1, y1] of [[8, 5, 10, 7], [10, 8, 8, 10], [7, 10, 5, 8], [5, 7, 7, 5]]) s.line(x0, y0, x1, y1, c, 190);
+      for (const [x, y] of [[8, 4], [8, 11], [8, 8]]) s.set(x, y, hex('#ece6ff'), 235);
+      const lines: [number, number][] = [];
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (s.alpha(x, y)) lines.push([x, y]);
+      for (const [x, y] of lines) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!s.alpha(x + dx, y + dy)) s.set(x + dx, y + dy, c, 44);
+      return s;
+    }
     case 'gallows_tree':
       bare(s, rng, 8, 8, 7.5, '#3a3532');
       s.disc(8, 8, 2, hex('#2c2826'));

@@ -75,6 +75,15 @@ const SURFACES: Record<string, () => Surface> = {
     const p = ramp('#4a443c', 1.2);
     return (_x, _y, rng) => p[rng.chance(0.15) ? 3 : rng.chance(0.3) ? 1 : 2];
   },
+  // Glints run aslant through the ice, 8 pixels apart, so that they carry on from tile to tile.
+  ice_wall: () => {
+    const p = ramp('#cfe8f4', 0.5);
+    return (x, y, rng) => ((x + 2 * y) % 8 === 0 && rng.chance(0.6) ? p[4] : rng.chance(0.18) ? p[1] : rng.chance(0.2) ? p[3] : p[2]);
+  },
+  earth_wall: () => {
+    const p = ramp('#6e5a40');
+    return (_x, _y, rng) => p[rng.chance(0.18) ? 3 : rng.chance(0.3) ? 1 : 2];
+  },
 };
 
 /** The wall's face, seen just past its top where nothing joins to the south. */
@@ -118,6 +127,34 @@ export function wall(name: string, mask: number): Sprite {
     }
     ragged(s, mask, rng, lip);
   }
+  if (name === 'earth_wall') {
+    // Stones and roots in it; heaved up, so ragged where it stops.
+    for (let k = 0; k < 5; k++) {
+      const x = rng.int(15), y = rng.int(15 - lip), c = tone(hex('#9a948a'), rng.range(-0.15, 0.15));
+      s.set(x, y, tone(c, 0.2));
+      s.set(x + 1, y, c);
+      s.set(x + 1, y + 1, hex('#3e3222'));
+    }
+    for (let k = 0; k < 2; k++) {
+      let x = 2 + rng.int(12), y = rng.int(8);
+      for (let i = 0; i < 5; i++) {
+        s.set(x, y, hex('#3a2a1c'));
+        x += rng.pick([-1, 1, 1]);
+        y += rng.pick([0, 1]);
+      }
+    }
+    ragged(s, mask, rng, lip);
+  }
+  if (name === 'ice_wall') {
+    for (let k = 0; k < 2; k++) {
+      let x = 2 + rng.int(12), y = rng.int(6);
+      for (let i = 0; i < 5; i++) {
+        s.set(x, y, hex('#8fbdd6'));
+        x += rng.pick([-1, 1]);
+        y += 1;
+      }
+    }
+  }
   // Rims where the wall stops; light catches the north edge.
   if (!(mask & N)) for (let x = 0; x < 16; x++) {
     s.tone(x, 0, -0.35);
@@ -129,6 +166,17 @@ export function wall(name: string, mask: number): Sprite {
     for (let x = 0; x < 16; x++) {
       s.tone(x, 16 - lip, 0.18);
       s.tone(x, 15, -0.3);
+    }
+  }
+  if (name === 'ice_wall') {
+    // Clear within its rims (the ground shows through a little); rime along its top, drips down its face.
+    const rim = (x: number, y: number) => (y === 0 && !(mask & N)) || (x === 0 && !(mask & W)) || (x === 15 && !(mask & E)) || y >= 16 - lip;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!rim(x, y)) s.set(x, y, s.get(x, y), 215);
+    const white = hex('#ffffff');
+    if (!(mask & N)) for (let x = 0; x < 16; x++) if (rng.chance(0.5)) s.set(x, 1, white);
+    if (lip) for (let x = 0; x < 16; x++) {
+      if (rng.chance(0.4)) s.set(x, 16 - lip, white);
+      if (x % 5 === 2) for (let y = 17 - lip; y < 15; y++) s.set(x, y, hex('#e4f2f8'));
     }
   }
   return s;
