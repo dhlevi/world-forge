@@ -198,11 +198,17 @@ export class Strife {
   }
 
 
+  /** Told when someone comes at the wanderer (the session brings them back to the map: screens/play.ts). */
+  onAttack: (r: Resident, intent: Intent) => void = () => {};
+
   /** Begins a person's fight (drawing a weapon if they mean to use one). */
   start(r: Resident, intent: Intent, foe: string, now: number): void {
     // No fight with a child, nor by one, where the game spares them.
     if (this.spared(r.p.id) || this.spared(foe)) return;
     const was = r.fight;
+    // One coming at the wanderer anew: the session is told at once (from play, 13 December 2026: a
+    // robbery in an inn's menu went unseen until the blood showed).
+    if (foe === 'player' && was?.foe !== 'player' && intent !== 'defend') this.onAttack(r, intent);
     r.fight = { intent, foe, since: now, hits: was?.hits ?? 0, said: was?.said ?? -1e9, stance: intent === 'kill' || intent === 'rob' ? 'aggressive' : intent === 'defend' ? 'defensive' : 'balanced', warned: was?.warned };
     r.plight = undefined;
     r.where = 'fighting';

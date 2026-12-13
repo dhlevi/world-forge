@@ -7,7 +7,8 @@
  */
 import { isGarment, soiled, washGarment } from '../actors/items/soil';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
-import { usePortion } from '../rules/tasks';
+import { eatPortion, usePortion } from '../rules/tasks';
+import { spoilStage } from '../actors/items/spoil';
 import { defOf, itemName } from '../actors/items/item';
 import { background } from '../app/errors';
 import { check, DC } from '../actors/checks';
@@ -248,6 +249,61 @@ export class BodyCare {
     return !!ill && ill.expose(id, p, from, game.time, game.dice.random());
   }
 
+  /**
+   * Drinks from what is carried (a waterskin with water left, clean before foul; then another
+   * drink), sip after sip until slaked. Returns whether there was anything to drink.
+   */
+  drinkCarried(): boolean {
+    const n = this.s.needs(), inv = this.s.player?.get(Inventory), game = this.s.game;
+    if (!n || !inv) return false;
+    const drinks = inv.d.items.filter((i) => defOf(i).food?.kcal === 0 && (i.uses ?? 0) > 0).sort((a, b) => Number(!!a.foul) - Number(!!b.foul) || Number(b.def === 'waterskin') - Number(a.def === 'waterskin'));
+    const it = drinks[0];
+    if (!it) return false;
+    const food = defOf(it).food!;
+    let sips = 0;
+    while ((it.uses ?? 0) > 0 && n.room().litres >= (food.water ?? 0.1) * 0.5) {
+      n.drink(food.water ?? 0.1);
+      it.uses = (it.uses ?? 1) - 1;
+      sips++;
+    }
+    if (sips && it.foul) this.catchFrom(it.foul.id, it.foul.p, 'the water you carried');
+    if ((it.uses ?? 0) <= 0) delete it.foul;
+    game.time += 10 + sips * 4;
+    game.say(sips ? `You drink from your ${itemName(it)}${(it.uses ?? 0) <= 0 ? ', and empty it' : ''}.` : 'You have drunk your fill for now; give it time to settle.');
+    this.s.player?.changed();
+    game.updateHud();
+    return true;
+  }
+
+  /**
+   * Eats something carried (Shift+E; from play, 13 December 2026): food ready to eat (not raw, not
+   * rotten), what will spoil soonest first, then the plainest. Says why not if there is nothing.
+   */
+  eatSomething(): void {
+    const a = this.s.player, inv = a?.get(Inventory), game = this.s.game;
+    if (!a || !inv) return;
+    const rank: Record<string, number> = { spoiling: 0, stale: 1, fresh: 2 };
+    const foods = inv.d.items.filter((i) => (defOf(i).food?.kcal ?? 0) > 0 && !defOf(i).food?.raw && spoilStage(i.def, i.aged) !== 'rotten');
+    if (!foods.length) {
+      const raw = inv.d.items.some((i) => defOf(i).food?.raw);
+      game.say(raw ? 'You have nothing ready to eat: only raw food, to be cooked at a fire first.' : 'You have nothing to eat.');
+      return;
+    }
+    foods.sort((x, y) => (rank[spoilStage(x.def, x.aged)] ?? 2) - (rank[spoilStage(y.def, y.aged)] ?? 2) || defOf(x).value - defOf(y).value);
+    const it = foods[0], foul = it.foul;
+    const o = eatPortion(a, inv, it);
+    if (!o.ok) {
+      game.say(o.text);
+      return;
+    }
+    if (foul) this.s.zoonoses.eaten({ ...it, foul });
+    if (o.mood) a.get(Mood)?.add({ ...o.mood, until: game.time + 6 * 3600 });
+    game.time += o.seconds;
+    game.say(o.text);
+    a.changed();
+    game.updateHud();
+  }
+
   /** Drinking from water beside (a river, a lake, a well, a fountain, or a puddle), and filling waterskins. */
   drinkHere(): void {
     const n = this.s.needs(), game = this.s.game;
@@ -265,6 +321,8 @@ export class BodyCare {
       at = [x, y];
       return 'the water';
     });
+    // Else the waterskin carried (from play, 13 December 2026: no rummaging in the pack for it).
+    if (!found && this.drinkCarried()) return;
     // Else a puddle of rainwater, beside or underfoot: a few mouthfuls, muddy, and then it is mud.
     if (!found && !this.s.indoors()) {
       const puddle = game.nearby(1, (x, y) => (game.wetAt(x, y) === 'puddle' ? [x, y] as [number, number] : null));

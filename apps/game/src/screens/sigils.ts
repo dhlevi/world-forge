@@ -7,7 +7,7 @@ import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import { CULTURES } from '@worldforge/core/names/cultures';
-import { hidesNames, sigilPoints } from '../rules/sigils';
+import { hidesNames, sigilArt, sigilPoints, type SigilArt } from '../rules/sigils';
 import type { PlayScreen } from './play';
 import SigilsView from './views/SigilsView.vue';
 
@@ -19,6 +19,7 @@ export interface SigilRow {
   people: string;
   note: string;
   points: [number, number][];
+  art: SigilArt;
   why: string | null;
 }
 
@@ -43,7 +44,7 @@ export class SigilsScreen extends Screen {
       const d = sg.drawnName(n);
       const people = CULTURES[n.culture ?? -1]?.name ?? 'unknown';
       const note = !hidesNames(n.culture) ? 'the name they go by is their true name' : n.trueName ? `their true name is ${n.trueName}` : 'their people keep a hidden true name, which you do not know';
-      return { id: n.id, given: n.given, name: d.name, people, note, points: sigilPoints(`${people}`, d.name), why: sg.whyNotDraw(n) };
+      return { id: n.id, given: n.given, name: d.name, people, note, points: sigilPoints(`${people}`, d.name), art: sigilArt(`${people}`, d.name), why: sg.whyNotDraw(n) };
     });
   }
 

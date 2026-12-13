@@ -945,6 +945,17 @@ window once the script is read at 45. M7 makes sigils part of magic.
   the cast window and the spellcraft window. Writing a new spell, its figure may be traced
   (its points touched in the order of its strokes, from the first, which is marked): cleanly, +10
   to working it out; with one or two slips, +5.
+- **Figures drawn (from play, 13 December 2026):** a figure's points lie on the right half of
+  its rings, grown to fill them, and the figure is drawn mirrored, some strokes bowed, from a
+  small ring to a closing bar or ring, inside a double ring of ticks and small signs (as the
+  core's name sigils; `sigilArt` in rules/sigils.ts, `SigilFigure.vue`). Tracing has its own page
+  of the spellcraft window, a large pad drawn on with the pen held down: passing near a point
+  touches it, in turn or as a slip; the pen may be lifted and set down where it stopped.
+- **A spell told (from play, 13 December 2026):** the cast window and the spellcraft window say
+  what a spell will do before it is cast (`describeSpell` in rules/spell-words.ts, following the
+  branches of game/magic.ts): its work, the wounds of a harming spell (each kind and severity at
+  the spell's power, in all and in words: a dagger thrust is about 5), where it falls, and how
+  long it lasts.
 - **Glyphs:** a tower's glyph found bears the figure of the head of the house, told by name to one
   who reads the place's script at 45.
 - **Found spell books** are written in a people's script (the wanderer's own half the time): a

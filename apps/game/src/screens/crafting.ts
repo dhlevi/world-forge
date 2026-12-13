@@ -36,7 +36,15 @@ export interface CraftRow {
 export class CraftingScreen extends Screen {
   readonly view = CraftingView;
   popup = true;
-  readonly state = reactive({ message: '', version: 0, times: {} as Record<string, number>, ready: false });
+  /** The tab last looked at (the skill), kept while the game runs. */
+  private static lastTab = '';
+  readonly state = reactive({ message: '', version: 0, times: {} as Record<string, number>, ready: false, tab: CraftingScreen.lastTab });
+
+  /** Shows the recipes of a skill. */
+  setTab(skill: string): void {
+    this.state.tab = skill;
+    CraftingScreen.lastTab = skill;
+  }
 
   constructor(readonly play: PlayScreen, readonly actor: Actor) {
     super();

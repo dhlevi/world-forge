@@ -62,7 +62,7 @@ export class PlayScreen extends Screen {
     const w = app.worker;
     this.session = new PlaySession(
       { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, endless: w.endless, deepAtlas: w.deepAtlas, deepWay: w.deepWay, deepWhere: w.deepWhere, deepLanding: w.deepLanding, game: w.game, towns: w.towns, markets: w.markets, realms: w.realms, trade: w.trade, harvests: w.harvests, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, starts: () => app.state.starts },
-      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe) },
+      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why) },
       o,
     );
   }
@@ -219,6 +219,23 @@ export class PlayScreen extends Screen {
       return;
     }
     if (this.active) this.manager?.push(new CityScreen(this, this.session.vice.view(r.site), where ?? { lon: r.site.lon, lat: r.site.lat }, arrived));
+  }
+
+  /**
+   * Set upon while a window is open (an inn's menu, the town's view, the inventory): every window
+   * over the map is closed, so the wanderer can answer it, and they are told (from play, 13 December
+   * 2026).
+   */
+  underAttack(why: string): void {
+    const m = this.manager;
+    if (!m || this.session.state.dead) return;
+    let closed = false;
+    // (The windows of a fight itself, the fight menu, aiming and casting, stay.)
+    while (m.top && m.top !== this && !m.top.docked && !(m.top instanceof FightScreen)) {
+      m.pop();
+      closed = true;
+    }
+    if (closed) this.say(`${why} You look up from what you were about.`);
   }
 
   showSleep(): void {

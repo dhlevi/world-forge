@@ -10,7 +10,8 @@ import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import { Identity, Magic, type CurseLift, type SpellData } from '../actors/components';
 import { CURSE_DOES, curseInfo, LAYABLE, LIFTS, WHEN_WORDS } from '../rules/cursing';
-import { spellFigure } from '../rules/sigils';
+import { spellArt, spellFigure, type SigilArt } from '../rules/sigils';
+import { describeSpell, type SpellLine } from '../rules/spell-words';
 import { COMPONENTS, DURATIONS, EFFECTS, ELEMENTS, EMITS, FOCUSES, complexity, element, partsWords, school } from '../rules/magic';
 import type { PlayScreen } from './play';
 import SpellcraftView from './views/SpellcraftView.vue';
@@ -22,7 +23,9 @@ export class SpellcraftScreen extends Screen {
     effect: 'harm', el1: '', el2: '', el3: '', form: 'flowing', emit: 'target', duration: 'instant', power: 2,
     components: ['verbal', 'signs'] as string[], name: '', named: false, message: '', version: 0,
     when: 'cross' as NonNullable<SpellData['when']>, who: 'all' as NonNullable<SpellData['who']>, curse: 'ill-luck', lift: 'gift' as CurseLift, focus: '', dir: 'grow' as 'grow' | 'shed',
-    trace: { key: '', next: 0, misses: 0, on: false },
+    trace: { key: '', next: 0, misses: 0, on: false, last: -1, drawn: [] as [number, number][] },
+    /** The window's page: the spell's parts, or tracing its figure (from play, 13 December 2026). */
+    tab: 'parts' as 'parts' | 'figure',
   });
 
   constructor(readonly play: PlayScreen) {
@@ -86,12 +89,12 @@ export class SpellcraftScreen extends Screen {
   }
 
   /** What the spell comes to: its parts, school, complexity, chance, cost, the time to write it, and why not. */
-  summary(): { parts: string; school: string; complexity: number; max: number; chance: number; cost: string; hours: number; why: string | null } {
+  summary(): { parts: string; about: SpellLine[]; school: string; complexity: number; max: number; chance: number; cost: string; hours: number; why: string | null } {
     void this.state.version;
     const sp = this.spell(), m = this.play.session.magic;
     const p = m.plan(sp);
     return {
-      parts: sp.elements.length ? partsWords(sp) : 'choose an element', school: school(p.school)?.name ?? p.school, complexity: sp.elements.length ? complexity(sp) : 0, max: p.max,
+      parts: sp.elements.length ? partsWords(sp) : 'choose an element', about: sp.elements.length ? describeSpell(sp) : [], school: school(p.school)?.name ?? p.school, complexity: sp.elements.length ? complexity(sp) : 0, max: p.max,
       chance: p.chance, cost: `${p.cost.mind} of the mind${p.cost.body ? `, ${p.cost.body} of the body` : ''}`, hours: Math.round(((sp.elements.length ? complexity(sp) : 0) * 20) / 6) / 10,
       why: sp.elements.length ? m.whyNotWrite(sp) : 'Choose an element.',
     };
@@ -114,6 +117,11 @@ export class SpellcraftScreen extends Screen {
     return spellFigure(this.spell(), this.play.player?.get(Identity)?.d.cultureName ?? 'mage');
   }
 
+  /** The spell's figure drawn (rules/sigils.ts sigilArt). */
+  art(): SigilArt {
+    return spellArt(this.spell(), this.play.player?.get(Identity)?.d.cultureName ?? 'mage');
+  }
+
   private figureKey(): string {
     return this.figure().map((p) => p.join(',')).join(' ');
   }
@@ -129,16 +137,37 @@ export class SpellcraftScreen extends Screen {
 
   /** Begins tracing the figure: its points touched in the order of its strokes, from the first. */
   startTrace(): void {
-    this.state.trace = { key: this.figureKey(), next: 0, misses: 0, on: true };
+    this.state.trace = { key: this.figureKey(), next: 0, misses: 0, on: true, last: -1, drawn: [] };
   }
 
-  /** A point touched: the next of the figure, or a miss. */
-  touch(x: number, y: number): void {
-    const t = this.state.trace, pts = this.figure();
-    if (!t.on || t.key !== this.figureKey() || t.next >= pts.length) return;
-    const want = pts[t.next];
-    if (want[0] === x && want[1] === y) t.next++;
-    else t.misses++;
+  /**
+   * The pen drawn across the figure (pointer held down; x and y in the figure's box of 100). Passing
+   * near a point of the figure touches it: the next in the order of its strokes, or a slip. A new
+   * stroke begun on the first point (or with no tracing begun) begins the tracing again.
+   */
+  pen(x: number, y: number, down: boolean): void {
+    const pts = this.figure(), near = 6;
+    const hit = pts.findIndex((p) => Math.hypot(p[0] - x, p[1] - y) <= near);
+    const st = this.traceState();
+    if (down && (!st.on || st.done) && hit >= 0 && pts[hit][0] === pts[0][0] && pts[hit][1] === pts[0][1]) this.startTrace();
+    else if (down && !st.on) return;
+    const t = this.state.trace;
+    if (!t.on || t.key !== this.figureKey()) return;
+    t.drawn.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+    if (hit < 0) {
+      t.last = -1;
+      return;
+    }
+    const key = (p: [number, number]) => `${p[0]},${p[1]}`;
+    if (t.last >= 0 && key(pts[t.last]) === key(pts[hit])) return;
+    t.last = pts.findIndex((p) => key(p) === key(pts[hit]));
+    if (t.next < pts.length && key(pts[t.next]) === key(pts[hit])) t.next++;
+    else if (t.next < pts.length) t.misses++;
+  }
+
+  /** Shows a page of the window: the spell's parts, or its figure to trace. */
+  setTab(tab: 'parts' | 'figure'): void {
+    this.state.tab = tab;
   }
 
   /** Works the spell out and writes it in the spell book (the window closes while it is done). */

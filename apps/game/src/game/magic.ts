@@ -633,12 +633,18 @@ export class Spellcasting extends FieldWork {
     if (s.kind === 'beast') {
       if (s.a.spell?.kind === 'asleep' && hostile) s.a.spell = undefined;
       const h = this.s.fauna.healthOf(s.a, g.time);
-      if (h.dead) this.s.fights.carcass(s.a.s, s.a.x, s.a.y, `The ${s.a.s.name} falls dead.`, s.a);
+      if (h.dead) {
+        this.s.fights.defeated({ kind: 'beast', s: s.a.s });
+        this.s.fights.carcass(s.a.s, s.a.x, s.a.y, `The ${s.a.s.name} falls dead.`, s.a);
+      }
       else if (hostile) this.s.fauna.provoke(s.a, g);
     } else if (s.kind === 'person') {
       if (hostile) this.s.justice.struckPerson(s.r);
       if (s.r.spellbound?.kind === 'asleep' && hostile) s.r.spellbound = undefined;
-      if (healthOf(s.r, g.time).dead) this.s.justice.personDied(s.r, `${cap(callName(s.r, this.s.people.opinions))} falls dead.`);
+      if (healthOf(s.r, g.time).dead) {
+        this.s.fights.defeated({ kind: 'person', r: s.r });
+        this.s.justice.personDied(s.r, `${cap(callName(s.r, this.s.people.opinions))} falls dead.`);
+      }
       else if (hostile) this.s.strife.provoke(s.r, g, true);
     }
   }

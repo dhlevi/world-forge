@@ -2,6 +2,7 @@
 /** The cast window: the spells known and carried, a target, and casting. */
 import { computed } from 'vue';
 import type { CastScreen } from '../cast';
+import SigilFigure from './SigilFigure.vue';
 
 const props = defineProps<{ screen: CastScreen }>();
 const screen = props.screen;
@@ -23,9 +24,9 @@ const curses = computed(() => {
   void st.version;
   return screen.curses();
 });
-const figPath = computed(() => {
+const art = computed(() => {
   void [st.spell, st.version];
-  return screen.figure().map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ');
+  return screen.art();
 });
 const chosen = computed(() => rows.value[st.spell] ?? null);
 </script>
@@ -51,7 +52,10 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
         <span class="dim small">(Up, Down)</span>
       </div>
       <div v-if="chosen" class="detail">
-        <div class="row"><svg viewBox="0 0 100 100" width="40" height="40" class="fig"><circle cx="50" cy="50" r="40" /><path :d="figPath" /></svg><div><b>{{ chosen.name }}</b>: {{ chosen.parts }}.</div></div>
+        <div class="row head"><SigilFigure v-if="art" :art="art" :size="96" class="fig" /><div><b>{{ chosen.name }}</b>: {{ chosen.parts }}.</div></div>
+        <dl class="about small">
+          <template v-for="l in chosen.about" :key="l.label"><dt>{{ l.label }}</dt><dd>{{ l.text }}</dd></template>
+        </dl>
         <div v-if="chosen.item" class="small">Cast through your {{ chosen.item.name }}: no cost to you and no roll; {{ chosen.cost }}; {{ chosen.seconds }} seconds.</div>
         <div v-else class="small">{{ chosen.school }}, complexity {{ chosen.complexity }} (you can hold {{ chosen.max }}); {{ chosen.chance }} in 100; costs {{ chosen.cost }}; {{ chosen.seconds }} seconds to cast.</div>
         <div v-if="chosen.why" class="why small">{{ chosen.why }}</div>
@@ -89,6 +93,8 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
 @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
 .cursed { color: #d08a8a; margin: 0; }
 .fig { flex: none; margin-right: 6px; }
-.fig circle { fill: none; stroke: #6a6250; stroke-width: 2; }
-.fig path { fill: none; stroke: #b8a8ff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.about { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 6px 0; }
+.about dt { color: var(--dim); }
+.about dd { margin: 0; }
+.head { align-items: center; }
 </style>

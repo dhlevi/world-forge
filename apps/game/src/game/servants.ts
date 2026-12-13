@@ -246,6 +246,7 @@ export class Servants {
       const h = foe.r ? healthOf(foe.r, now) : this.s.fauna.healthOf(foe.b!, now);
       h.hurt({ kind: blow.kind, sev, cause: rec.name, deep: blow.deep, now });
       if (seen) this.s.say(`${cap(rec.name)} strikes ${theirName}.`);
+      if (h.dead) this.s.fights.defeated(foe.r ? { kind: 'person', r: foe.r } : { kind: 'beast', s: foe.b!.s });
       if (foe.r && h.dead) this.s.justice.personDied(foe.r, `${cap(theirName)} falls dead, struck down by ${rec.name}.`);
     }
     if (rnd() < STRUCK) {

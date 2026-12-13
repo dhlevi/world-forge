@@ -412,6 +412,10 @@ function onKey(e: KeyboardEvent): void {
   } else if (e.code === 'KeyS' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
     // Searching about for traps, hidden doors and caches (game/hidden.ts), as the skill menu's.
     background(session.field.act('search', game.px, game.py).then(() => redraw()), 'searching');
+  } else if (e.code === 'KeyE' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    // Eating something carried, the next ready to eat (game/body-care.ts).
+    session.body.eatSomething();
+    session.redraw();
   } else if (e.code === 'KeyE' && !e.ctrlKey && !e.metaKey) {
     session.talking.start();
   } else if (e.code === 'KeyO') {

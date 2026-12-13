@@ -2,6 +2,7 @@
 /** The spellcrafting window: a new spell from the parts known, worked out and written in the spell book. */
 import { computed } from 'vue';
 import type { SpellcraftScreen } from '../spellcraft';
+import SigilFigure from './SigilFigure.vue';
 
 const props = defineProps<{ screen: SpellcraftScreen }>();
 const screen = props.screen;
@@ -19,10 +20,16 @@ const focuses = computed(() => {
   return screen.focuses();
 });
 const tr = computed(() => {
-  void [st.effect, st.el1, st.el2, st.el3, st.emit, st.duration, st.focus, st.trace.next, st.trace.misses, st.trace.on, st.trace.key];
-  const pts = screen.figure();
-  return { s: screen.traceState(), path: pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ') };
+  void [st.effect, st.el1, st.el2, st.el3, st.emit, st.duration, st.focus, st.trace.next, st.trace.misses, st.trace.on, st.trace.key, st.trace.drawn.length];
+  return { s: screen.traceState(), art: screen.art(), n: screen.figure().length, drawn: st.trace.drawn.map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ') };
 });
+/** The pen on the figure: where in its box of 100 the pointer is. */
+function penAt(e: PointerEvent, down: boolean): void {
+  const el = e.currentTarget as SVGSVGElement, r = el.getBoundingClientRect();
+  if (down) el.setPointerCapture(e.pointerId);
+  else if (!(e.buttons & 1)) return;
+  screen.pen(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100, down);
+}
 const terms = computed(() => {
   void [st.effect, st.el1, st.el2, st.emit];
   return screen.terms();
@@ -45,6 +52,11 @@ const proposed = computed(() => {
       <span class="grow" />
       <button @click="screen.close()">Close (Esc)</button>
     </header>
+    <nav class="tabs">
+      <button :class="{ on: st.tab === 'parts' }" @click="screen.setTab('parts')">Its parts</button>
+      <button :class="{ on: st.tab === 'figure' }" @click="screen.setTab('figure')">Trace its figure{{ tr.s.done ? (tr.s.bonus ? ` (+${tr.s.bonus})` : ' (traced)') : '' }}</button>
+    </nav>
+    <template v-if="st.tab === 'parts'">
     <p class="dim small">A spell is made of the parts you know: what it does, the element it works through, how it is sent, how long it lasts, how it is cast and how strong it is. The more complex it is, the harder and dearer it is to cast, and it must be within your skill in its school.</p>
     <div class="grid">
       <label>Effect
@@ -96,22 +108,26 @@ const proposed = computed(() => {
         <input :value="st.name" :placeholder="proposed" @input="screen.rename(($event.target as HTMLInputElement).value)" />
       </label>
     </div>
+    </template>
     <div class="sum">
       <div>{{ sum.parts }}.</div>
+      <dl v-if="st.tab === 'parts' && sum.about.length" class="about small">
+        <template v-for="l in sum.about" :key="l.label"><dt>{{ l.label }}</dt><dd>{{ l.text }}</dd></template>
+      </dl>
       <div class="small">{{ sum.school }}, complexity {{ sum.complexity }} (you can hold {{ sum.max }}); {{ sum.chance }} in 100 to cast; costs {{ sum.cost }}; about {{ sum.hours }} hours to work out and write.</div>
       <div v-if="sum.why" class="why small">{{ sum.why }}</div>
     </div>
-    <div class="trace">
-      <svg viewBox="0 0 100 100" width="150" height="150">
-        <circle cx="50" cy="50" r="40" class="ring" />
-        <path :d="tr.path" class="lines" />
-        <circle v-for="(p, i) in tr.s.points" :key="i" :cx="p[0]" :cy="p[1]" r="4.5" :class="{ pt: true, first: tr.s.on && tr.s.next && tr.s.next[0] === p[0] && tr.s.next[1] === p[1] && st.trace.next === 0 }" @click="screen.touch(p[0], p[1])" />
-      </svg>
+    <div v-if="st.tab === 'figure'" class="trace">
+      <SigilFigure :art="tr.art" :size="360" class="pad" @pointerdown.prevent="penAt($event, true)" @pointermove="penAt($event, false)">
+        <path :d="tr.drawn" class="drawn" />
+        <circle v-for="(p, i) in tr.s.points" :key="i" :cx="p[0]" :cy="p[1]" r="3.2" :class="{ pt: true, next: tr.s.next && tr.s.next[0] === p[0] && tr.s.next[1] === p[1], first: !tr.s.on && !tr.s.done && i === 0 }" />
+      </SigilFigure>
       <div class="small">
-        <div>Its figure, in your people's script. Trace it, if you wish, touching its points in the order of its strokes from the first (marked when you begin), for a better chance of working it out.</div>
-        <div v-if="tr.s.done">Traced{{ tr.s.misses ? ` with ${tr.s.misses} slip${tr.s.misses > 1 ? 's' : ''}` : ' cleanly' }}: {{ tr.s.bonus ? `+${tr.s.bonus} to working it out` : 'no help' }}.</div>
-        <div v-else-if="tr.s.on">{{ st.trace.next }} of {{ screen.figure().length }} strokes; {{ tr.s.misses }} slips.</div>
-        <button @click="screen.startTrace()">{{ tr.s.on || tr.s.done ? 'Begin again' : 'Trace its figure' }}</button>
+        <p>The spell's figure, in your people's script. Tracing it helps in working the spell out: draw it with the pen held down, from its first point (marked), passing through its points in the order of its strokes. You may lift the pen and set it down again where you stopped. Passing through a point out of turn is a slip.</p>
+        <p v-if="tr.s.done">Traced{{ tr.s.misses ? ` with ${tr.s.misses} slip${tr.s.misses > 1 ? 's' : ''}` : ' cleanly' }}: {{ tr.s.bonus ? `+${tr.s.bonus} to working it out` : 'no help' }}.</p>
+        <p v-else-if="tr.s.on">{{ st.trace.next }} of {{ tr.n }} points; {{ tr.s.misses }} slip{{ tr.s.misses === 1 ? '' : 's' }}.</p>
+        <p class="dim">Cleanly: +10. One or two slips: +5.</p>
+        <button @click="screen.startTrace()">Begin again</button>
       </div>
     </div>
     <div class="row">
@@ -135,9 +151,15 @@ const proposed = computed(() => {
 .why { color: #c9a26a; }
 .small { font-size: 0.85em; }
 .msg { color: var(--accent); min-height: 1.2em; font-size: 0.92em; }
-.trace { display: flex; gap: 12px; align-items: center; border-top: 1px solid #1c2130; padding-top: 6px; }
-.trace .ring { fill: none; stroke: #4a4436; stroke-width: 1.5; }
-.trace .lines { fill: none; stroke: #6a6250; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.trace .pt { fill: #2a2f3e; stroke: #b8a8ff; stroke-width: 1.5; cursor: pointer; }
-.trace .pt.first { fill: #b8a8ff; }
+.trace { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.trace .pad { touch-action: none; cursor: crosshair; background: #11141c; border-radius: 6px; max-width: 100%; height: auto; }
+.trace .drawn { fill: none; stroke: #b8a8ff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+.trace .pt { fill: #2a2f3e; stroke: #b8a8ff; stroke-width: 0.8; }
+.trace .pt.next, .trace .pt.first { fill: #b8a8ff; }
+.trace .small { flex: 1; min-width: 200px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid #1c2130; }
+.tabs button.on { outline: 1px solid var(--accent); }
+.about { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 6px 0; }
+.about dt { color: var(--dim); }
+.about dd { margin: 0; }
 </style>

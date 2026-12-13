@@ -210,6 +210,8 @@ export interface SessionHost {
   mercy?(r: Resident): void;
   /** The camp screen (screens/camp.ts). */
   showCamp?(): void;
+  /** Set upon: every window over the map closed, and the wanderer told (screens/play.ts). */
+  attacked?(why: string): void;
   /** A settlement's notice board (screens/notices.ts). */
   notices?(site: SiteInfo): void;
   /** Looks over the person on a tile (screens/person.ts; the skill menu's "Look them over"). */
@@ -692,7 +694,16 @@ export class PlaySession {
       return this.fauna.bumped(game, a);
     };
     // A beast's blow at the wanderer (game/combat.ts), and a beast dead of its wounds.
-    this.fauna.onStrike = (a, blow) => this.fights.beastBlow(a, blow);
+    this.fauna.onStrike = (a, blow) => {
+      this.host.attacked?.(`The ${a.s.name} is on you!`);
+      this.fights.beastBlow(a, blow);
+    };
+    // Set upon by someone: back to the map at once, from any window (screens/play.ts).
+    this.strife.onAttack = (r, intent) => {
+      if (this.state.mode !== 'local') return;
+      this.host.attacked?.(intent === 'arrest' ? 'The watch come for you!' : intent === 'rob' ? 'You are set upon by robbers!' : 'You are attacked!');
+      void r;
+    };
     this.fauna.onDied = (s, x, y, seen, lodged) => {
       this.fights.carcass(s, x, y, seen ? `The ${s.name} sinks down and dies.` : null, undefined, lodged);
       // A dangerous beast or a monster brought down near the wanderer, in sight of people: a name as a fighter (game/reputation.ts).

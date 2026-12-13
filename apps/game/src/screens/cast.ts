@@ -12,10 +12,11 @@ import type { SpellData } from '../actors/components';
 import { foeXY, type Foe } from '../game/foes';
 import type { SpellTarget } from '../game/magic';
 import { castSeconds, emit, partsWords, school, schoolOf } from '../rules/magic';
+import { describeSpell, type SpellLine } from '../rules/spell-words';
 import { itemName, type Item } from '../actors/items/item';
 import { Cursing } from '../game/cursing';
 import { SigilsScreen } from './sigils';
-import { spellFigure } from '../rules/sigils';
+import { spellArt, type SigilArt } from '../rules/sigils';
 import { Identity } from '../actors/components';
 import type { PlayScreen } from './play';
 import CastView from './views/CastView.vue';
@@ -24,6 +25,8 @@ import CastView from './views/CastView.vue';
 export interface CastRow {
   name: string;
   parts: string;
+  /** What it will do (rules/spell-words.ts). */
+  about: SpellLine[];
   school: string;
   complexity: number;
   max: number;
@@ -88,7 +91,7 @@ export class CastScreen extends Screen {
       if (k.item) {
         const im = k.item.imbued!;
         return {
-          name: `${im.spell.name} (your ${itemName(k.item)})`, parts: partsWords(im.spell), school: school(schoolOf(im.spell))?.name ?? '', complexity: 0, max: 0, chance: 100,
+          name: `${im.spell.name} (your ${itemName(k.item)})`, parts: partsWords(im.spell), about: describeSpell(im.spell), school: school(schoolOf(im.spell))?.name ?? '', complexity: 0, max: 0, chance: 100,
           cost: `a charge (${im.charges ?? 0} of ${im.max ?? 0} left)`, seconds: castSeconds(im.spell), why: (im.charges ?? 0) > 0 ? null : 'It is spent: it holds no charges.', from: 'item' as const,
           emit: emit(im.spell.emit)?.name ?? im.spell.emit, item: { uid: k.item.uid, name: itemName(k.item) },
         };
@@ -96,7 +99,7 @@ export class CastScreen extends Screen {
       const p = m.plan(k.sp);
       const h = k.from === 'book' && te.unknownParts(k.sp).length ? te.decodeHours(k.sp) : null;
       return {
-        name: k.sp.name, parts: partsWords(k.sp), school: school(p.school)?.name ?? p.school, complexity: p.complexity, max: p.max, chance: p.chance,
+        name: k.sp.name, parts: partsWords(k.sp), about: describeSpell(k.sp), school: school(p.school)?.name ?? p.school, complexity: p.complexity, max: p.max, chance: p.chance,
         cost: `${p.cost.mind} of the mind${p.cost.body ? `, ${p.cost.body} of the body` : ''}`, seconds: p.seconds, why: p.why, from: k.from, emit: emit(k.sp.emit)?.name ?? k.sp.emit,
         ...(h ? { decode: { done: Math.round(h.done), total: h.total, chance: te.decodeChance(), why: te.whyNotDecode(k.sp) } } : {}),
       };
@@ -200,10 +203,10 @@ export class CastScreen extends Screen {
     this.play.manager?.push(new SigilsScreen(this.play));
   }
 
-  /** The chosen spell's figure (Stage M7): its parts as a sigil in the caster's script. */
-  figure(): [number, number][] {
+  /** The chosen spell's figure drawn (rules/sigils.ts sigilArt). */
+  art(): SigilArt | null {
     const sp = this.spells()[this.state.spell];
-    return sp ? spellFigure(sp, this.play.player?.get(Identity)?.d.cultureName ?? 'mage') : [];
+    return sp ? spellArt(sp, this.play.player?.get(Identity)?.d.cultureName ?? 'mage') : null;
   }
 
   /** The imbuing window: laying a spell in a thing. */

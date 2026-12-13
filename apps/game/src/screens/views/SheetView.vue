@@ -42,6 +42,8 @@ const memberships = screen.memberships();
 const ui = screen.state;
 /** The wanderer's tastes (game/attraction.ts), while the game includes attraction. */
 const tastes = computed(() => screen.tastes());
+const kills = computed(() => Object.entries(a.get(History)?.d.kills ?? {}).sort((x, y) => y[1] - x[1]));
+const killTotal = computed(() => kills.value.reduce((t, k) => t + k[1], 0));
 const age = computed(() => a.need(Identity).ageAt(screen.now()));
 /** When a skill was last used, and how much more practice will teach today. */
 function skillTip(id: string): string {
@@ -148,6 +150,10 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
       <template v-if="memberships.length">
         <div class="cc-label">Factions you belong to</div>
         <div v-for="m in memberships" :key="m.id" class="kv"><span>{{ m.name }}</span><span class="dim">{{ m.kind }}{{ m.secret ? ', secret' : '' }}; {{ m.standing }}</span></div>
+      </template>
+      <template v-if="kills.length">
+        <div class="cc-label">Foes defeated ({{ killTotal }})</div>
+        <div v-for="k in kills" :key="k[0]" class="kv"><span>{{ k[0].charAt(0).toUpperCase() + k[0].slice(1) }}</span><span class="dim">{{ k[1] }}</span></div>
       </template>
       <div v-if="mood?.moodlets.length" class="cc-label">Mood</div>
       <div v-for="m in mood?.moodlets ?? []" :key="m.id" class="dim">{{ m.text }} ({{ m.value > 0 ? '+' : '' }}{{ m.value }})</div>

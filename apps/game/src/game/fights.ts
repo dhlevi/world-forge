@@ -16,8 +16,9 @@ import { carcassOf } from '../world/hunting';
 import { aimables, armsOf, beastStrikes, readyWeapon, strikeBeast, strikeChance, type Arms, type Blow, type BlowId, type Stance, type Target } from '../rules/combat';
 import { fightOf, type BeastFight, type NaturalBlow } from '../rules/beasts';
 import { foeId, foeXY, type Foe } from './foes';
-import { callName, folkFight, folkTarget, healthOf } from '../world/folk-fight';
+import { callName, folkFight, folkTarget, healthOf, isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
+import { History } from '../actors/components';
 import { fire, inTheWay, missilesOf, readyLauncher, shotChance, type FireWorld, type Missile } from '../rules/ranged';
 import type { Animal } from '../world/fauna';
 import type { Mod } from '../actors/checks';
@@ -205,9 +206,15 @@ export class Fights {
     if (f.kind === 'beast') {
       // A monster struck with its bane: its wounds do not close for a while (world/fauna.ts, regrow).
       if (ex.baned) f.a.baned = g.time;
-      if (t.health.dead) this.carcass(f.a.s, f.a.x, f.a.y, `The ${f.a.s.name} falls dead.`, f.a);
+      if (t.health.dead) {
+        this.defeated({ kind: 'beast', s: f.a.s });
+        this.carcass(f.a.s, f.a.x, f.a.y, `The ${f.a.s.name} falls dead.`, f.a);
+      }
       else this.s.fauna.provoke(f.a, g);
-    } else if (t.health.dead) this.s.justice.personDied(f.r, `${cap(this.foeName(f))} falls dead.`);
+    } else if (t.health.dead) {
+      this.defeated({ kind: 'person', r: f.r });
+      this.s.justice.personDied(f.r, `${cap(this.foeName(f))} falls dead.`);
+    }
     else this.s.strife.provoke(f.r, g, blow.id !== 'punch' && blow.id !== 'kick');
     this.s.practice.flush();
     g.refresh();
@@ -425,14 +432,20 @@ export class Fights {
       const r = [...this.s.people.all()].find((x) => `p:${x.p.id}` === sid);
       if (r) {
         if (res.lodged && r.actor.get(Inventory)?.stow(missile)) g.ground.put(r.x, r.y, [missile]);
-        if (healthOf(r, g.time).dead) this.s.justice.personDied(r, `${cap(callName(r, this.s.people.opinions))} falls dead.`);
+        if (healthOf(r, g.time).dead) {
+          this.defeated({ kind: 'person', r });
+          this.s.justice.personDied(r, `${cap(callName(r, this.s.people.opinions))} falls dead.`);
+        }
         else this.s.strife.provoke(r, g, true);
       }
     } else if (sid) {
       const hit = [...this.s.fauna.all()].find((x) => x.id === sid) ?? null;
       if (hit) {
         if (res.lodged) (hit.lodged ??= []).push(missile);
-        if (this.s.fauna.healthOf(hit, g.time).dead) this.carcass(hit.s, hit.x, hit.y, `The ${hit.s.name} falls dead.`, hit);
+        if (this.s.fauna.healthOf(hit, g.time).dead) {
+          this.defeated({ kind: 'beast', s: hit.s });
+          this.carcass(hit.s, hit.x, hit.y, `The ${hit.s.name} falls dead.`, hit);
+        }
         else this.s.fauna.provoke(hit, g);
       }
     }
@@ -474,6 +487,19 @@ export class Fights {
   }
 
   /** A dead beast: its carcass left where it fell (world/hunting.ts), with what was still in its wounds, told if seen. */
+  /**
+   * A foe the wanderer (or their spell, or their servant) has struck down, counted for the
+   * character sheet (from play, 13 December 2026): a beast by its kind, a person by what they were
+   * (robbers, the watch, soldiers, or their trade).
+   */
+  defeated(f: { kind: 'beast'; s: Species } | { kind: 'person'; r: Resident }): void {
+    const h = this.s.player?.get(History);
+    if (!h) return;
+    const label = f.kind === 'beast' ? f.s.name : f.r.p.template === 'bandit' ? 'robbers' : isWatch(f.r) ? 'the watch' : f.r.p.template === 'guard' ? 'guards' : f.r.p.trade.toLowerCase() || 'people';
+    h.d.kills = { ...(h.d.kills ?? {}), [label]: (h.d.kills?.[label] ?? 0) + 1 };
+    this.s.player?.changed();
+  }
+
   carcass(s: Species, x: number, y: number, text: string | null, a?: Animal, lodged: Item[] = a?.lodged ?? []): void {
     // A bounty taken up counts each of its kind killed (or dead of wounds dealt).
     this.s.quests.onKill(s.id, x, y);
