@@ -322,6 +322,13 @@ const OBJECT: Def[] = [
   o('radiance', '*', '#fff6c8', 'a radiance', 'A patch of air full of hard white light.', { pass: true }),
   o('spell_haze', '~', '#b8a8ff', 'a shimmering haze', 'A shimmer in the air where a spell lingers, like heat over a road.', { pass: true }),
   o('force_wall', '#', '#c8c0ff', 'a wall of force', 'An unseen wall: the air there is hard as glass, and only shimmers when touched.', { join: 'mask4', group: 'force_wall' }),
+  // Herb patches noticed (apps/game docs/design/fieldcraft.md, Stage 7; game/herbs.ts): the plants of the
+  // region's field guide, laid by the worker (local/chunk.ts, `plants`) and shown once noticed. Kept at the end.
+  o('herb_patch', '"', '#7aa84a', 'a patch of herbs', 'A thick clump of one herb in leaf, its flower spikes standing up out of it: plainly a plant worth gathering.', { pass: true, variants: 3 }),
+  o('shrub_patch', '*', '#5a8a3a', 'a useful shrub', 'A low shrub of one kind, hung with blossom or berries.', { pass: true, slow: 1.5, gap: true, variants: 2 }),
+  o('fungus_patch', ',', '#b0805a', 'a cluster of fungi', 'A close cluster of caps of one kind, large and small, in the leaf litter.', { pass: true, variants: 2 }),
+  o('water_patch', '"', '#5a9a6a', 'water plants', 'Broad leaves and pale flowers of one water plant among the reeds at the water\'s edge.', { pass: true, variants: 2 }),
+  o('patch_bare', '.', '#8a7a52', 'a plant cut back', 'The cut stems and a few leaves of a plant picked over, or out of its season.', { pass: true, variants: 2 }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

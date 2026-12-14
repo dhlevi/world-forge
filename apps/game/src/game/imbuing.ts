@@ -4,8 +4,9 @@
  * - **The work:** at an artificer's bench (hired from a mage or at a tower or college), a spell the
  *   wanderer knows is laid into a thing they carry, held by a gemstone, a relic or a rune cut in
  *   metal: an hour for each point of the imbuing's complexity, the spell's cost paid from the mind,
- *   and Artificing rolled against three times the complexity. A failure wastes the reagents; a
- *   fumble, or an anchor overloaded, cracks it.
+ *   and Artificing rolled against three times the complexity, over an ingredient answering each of
+ *   the spell's elements or a use of the pouch of reagents (docs/design/alchemy.md, Stage A4a). A
+ *   failure wastes what it was worked over; a fumble, or an anchor overloaded, cracks it.
  * - **At work:** a constant spell lies on the bearer while the thing is worn or held; one on a
  *   weapon goes into the one it strikes; one that is triggered rises once when the bearer is hurt;
  *   one used is cast through the thing (the cast window) for a charge, without the pools' cost.
@@ -23,7 +24,7 @@ import { Identity, Magic, moneyText, Skills, type SpellData } from '../actors/co
 import { Health } from '../actors/health';
 import { itemName, itemValue, makeItem, type Item } from '../actors/items/item';
 import { armsOf } from '../rules/combat';
-import { castSeconds, costOf, whyNotCast } from '../rules/magic';
+import { castSeconds, costOf, spellReagents, whyNotCast } from '../rules/magic';
 import {
   anchorOf, anchorWords, capOf, constantStates, crackChance, imbueComplexity, imbuedOf, imbuedWords, imbueHours, modeWhy, randomImbued, suitedSpells, takesRune, vesselWhy, type ImbueMode,
 } from '../rules/imbuing';
@@ -55,6 +56,8 @@ export interface ImbuePlan {
   chance: number;
   hours: number;
   mind: number;
+  /** What the work is laid over, in words ("a handful of emberbloom"; Stage A4a of alchemy). */
+  over: string;
   /** An artificer's fee for the work (to order). */
   fee: number;
 }
@@ -109,9 +112,12 @@ export class Imbuing extends FieldWork {
     const an = o.anchor === 'rune' ? (vessel ? { anchor: 'rune' as const, grade: Math.max(0, ['poor', 'common', 'fine', 'masterwork'].indexOf(vessel.quality)) } : null) : anchorIt ? anchorOf(anchorIt) : null;
     const cx = imbueComplexity(o.spell), c = an ? capOf(an.anchor, an.grade) : null;
     const crack = c ? crackChance(cx, c) : null;
+    // What it is worked over: an ingredient for each element, or the pouch (the work always wants them).
+    const rp = a ? spellReagents(a, o.spell, {}, true) : null;
     const out: ImbuePlan = {
       why: null, complexity: cx, capComplexity: c?.complexity ?? 0, power: Math.min(o.spell.power, c?.power ?? 0), crack: crack ?? 1,
-      chance: a ? chanceFor(a, 'artificing', { difficulty: cx * 3 }).chance : 0, hours: imbueHours(o.spell), mind: costOf(o.spell).mind,
+      chance: a ? chanceFor(a, 'artificing', { difficulty: cx * 3 }).chance : 0, hours: imbueHours(o.spell), mind: costOf(o.spell, rp?.costF).mind,
+      over: rp?.uses.filter((u, i, all) => (u.uid || u.pouch) && all.findIndex((x) => (x.uid ?? x.pouch) === (u.uid ?? u.pouch)) === i).map((u) => u.name).join(' and ') ?? '',
       fee: this.fee(ORDER_FEE * cx),
     };
     const why = (): string | null => {
@@ -129,7 +135,7 @@ export class Imbuing extends FieldWork {
       if ((a.get(Skills)?.effective('artificing') ?? 0) <= 0) return 'You know nothing of artificing.';
       const known = whyNotCast(a, { ...o.spell, components: o.spell.components.filter((x) => x !== 'ingredients') });
       if (known && !/reagents/.test(known)) return known;
-      if (!inv.d.items.some((i) => i.def === 'reagents' && (i.uses ?? 1) > 0)) return 'The work needs reagents.';
+      if (rp?.why) return `The work needs something to lay it over: ${rp.why.replace(/^You have nothing you know of to cast it over \(and no pouch of reagents\): /, '')}`;
       return null;
     };
     out.why = why();
@@ -142,9 +148,7 @@ export class Imbuing extends FieldWork {
     if (!a || !inv || p.why) return void this.s.say(p.why ?? ''), false;
     const vessel = inv.get(o.vessel)!;
     if (!(await this.spend(p.hours * 3600, `Laying ${o.spell.name} into the ${itemName(vessel)}`, `imbue:${o.vessel}:${o.spell.name}`))) return false;
-    const strain = this.s.magic.pay(o.spell);
-    const pouch = inv.d.items.find((i) => i.def === 'reagents' && (i.uses ?? 1) > 0);
-    if (pouch) pouch.uses = Math.max(0, (pouch.uses ?? 1) - 1);
+    const strain = this.s.magic.pay(o.spell, spellReagents(a, o.spell, {}, true));
     const an = o.anchor === 'rune' ? null : inv.get(o.anchor);
     const cracked = this.g.dice.random() < p.crack;
     const r = check(a, 'artificing', { difficulty: p.complexity * 3, now: this.g.time });
@@ -154,7 +158,7 @@ export class Imbuing extends FieldWork {
       return false;
     }
     if (!r.ok) {
-      this.s.say(`You work the spell toward the ${itemName(vessel)}, but it will not settle in it; the reagents are spent.${strain}`);
+      this.s.say(`You work the spell toward the ${itemName(vessel)}, but it will not settle in it.${strain}`);
       return false;
     }
     const kind = an ? anchorOf(an)! : { anchor: 'rune' as const, grade: Math.max(0, ['poor', 'common', 'fine', 'masterwork'].indexOf(vessel.quality)) };

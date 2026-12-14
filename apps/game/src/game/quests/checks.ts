@@ -96,11 +96,22 @@ export function isRole(r: RoleRef | null | undefined, who: QuestWho): boolean {
   return !!r && ((r.kind === 'person' && r.id === who.personId) || (r.kind === 'place' && !!who.placeId && r.placeId === who.placeId));
 }
 
+/**
+ * What a collect task's pattern is tried against: an item's kind, and for alchemy's goods what they
+ * are (docs/design/alchemy.md, Stage A4b): "ingredient|ing:plant:yarrow" (fresh or dried alike, by
+ * the ingredient), "brew|mend=3|ease=1" (a potion's effects, each at its strength rounded).
+ */
+export function questKey(i: Item): string {
+  if (i.ing) return `${i.def}|ing:${i.ing}`;
+  if (i.potion) return `${i.def}|${i.potion.effects.map((e) => `${e.id}=${Math.round(e.str)}`).join('|')}`;
+  return i.def;
+}
+
 /** The things carried that count toward a collect task, and how many (a carcass counts three). */
 export function carriedFor(inv: Inventory | undefined, k: QTask): { items: Item[]; n: number } {
   if (!inv || !k.match) return { items: [], n: 0 };
   const re = new RegExp(k.match);
-  const items = inv.d.items.filter((i) => re.test(i.def) && !i.quest);
+  const items = inv.d.items.filter((i) => re.test(questKey(i)) && !i.quest);
   return { items, n: items.reduce((x, i) => x + (i.def === 'carcass' ? 3 : i.qty), 0) };
 }
 

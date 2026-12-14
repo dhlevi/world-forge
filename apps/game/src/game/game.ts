@@ -216,6 +216,8 @@ export class Game {
   sneaking = false;
   /** An animal of the wanderer's level on a tile, in words (world/fauna.ts); none if none (or only a bird flying over). */
   animalAt: (x: number, y: number) => string[] | null = () => null;
+  /** What the object on a tile is, in words, where the game knows more of it than its tile says (a herb patch noticed: game/herbs.ts). */
+  objectWords: (x: number, y: number) => string | null = () => null;
   /** The wanderer walks into an animal: what happens, in words (none: there is none there). */
   /** Walking into a beast (running: `quiet`): what happens in words, or true when the wanderer strikes it (or, running, stops). */
   onBumpAnimal: (x: number, y: number, quiet?: boolean) => string | true | null = () => null;
@@ -984,7 +986,7 @@ export class Game {
     const o = OBJECT_TILES[t.object];
     const tree = t.object ? treeAt(this.map, x, y) : null;
     if (tree) out.push(`${cap(o.name === 'tree_trunk' ? `the trunk of ${treeWords(tree)}` : treeWords(tree))}.`);
-    else if (t.object) out.push(cap(o.look) + '.');
+    else if (t.object) out.push(cap((this.z === null ? this.objectWords(x, y) : null) ?? o.look) + '.');
     out.push(`${cap(GROUND_TILES[t.ground].look)}.`);
     if (t.area) out.push(cap(t.area) + '.');
     if (this.z === null) {

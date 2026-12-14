@@ -10,7 +10,7 @@
  *   strength (dried, three quarters of that), and its toxicity.
  * - **Toxicity:** borne by the body, falling by a fifth an hour; past 30 the stomach turns, past 60
  *   sickness and weakness, past 90 senselessness, at 100 death (Constitution adds to what is borne).
- * - **The apothecary** sells minerals and dried herbs (`wares`).
+ * - **The apothecary** sells minerals and dried herbs (`wares`), and potions of the day (`potionWares`, Stage A4b).
  */
 import { Alchemy, dependenceWord, DRUNK, drunkWord, SUBSTANCES, WITHDRAWAL_MODS, withdrawalAt, Magic, Mood, Pools, Skills, Traits } from '../actors/components';
 import { chanceFor, check } from '../actors/checks';
@@ -19,12 +19,18 @@ import { usePortion } from '../rules/tasks';
 import { APPARATUS_F, brewDifficulty, brewFault, brewPotion, drawOut, type Apparatus, type BrewBase, type BrewIn } from '../rules/brewing';
 import { Health, type PoisonType } from '../actors/health';
 import { Illness } from '../actors/illness';
-import { makeItem, type Item } from '../actors/items/item';
+import { makeItem, type Item, type PotionData } from '../actors/items/item';
 import { Needs } from '../actors/needs';
 import { ALCH_EFFECT, DRIED_SHARE, effectsKnownAt, INGREDIENT, INGREDIENT_OF_DEF, INGREDIENTS, plantIngredientId, type Ingredient } from '../rules/alchemy';
 import type { LocalPlant } from '../worker/protocol';
 import { cap } from '../util';
 import { FieldWork } from './fieldwork';
+
+/** The minerals an apothecary has only now and then, the guild always (Stage A4b). */
+const RARE_MINERALS = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber']);
+/** The remedies made every day, and the rarer potions made now and then (Stage A4b). */
+const COMMON_REMEDIES = ['mend', 'staunch', 'ease', 'fever'];
+const RARER_REMEDIES = ['chest', 'gut', 'cleanse', 'antidote', 'warm', 'sleep', 'wake', 'calm', 'courage', 'wits', 'nightsight', 'strength', 'ward', 'visions'];
 
 /** How often each plant is come on, by how it is found in the region. */
 const FOUND_W: Record<LocalPlant['found'], number> = { everywhere: 6, common: 4, 'in places': 1.5, rare: 0.4 };
@@ -661,22 +667,72 @@ export class Alchemist extends FieldWork {
 
   // ---- The apothecary ------------------------------------------------------------------------------
 
-  /** What an apothecary (or a witch) has of ingredients today: minerals, and dried herbs of the world. */
-  wares(rnd: () => number): Item[] {
+  /**
+   * What an apothecary (or a witch) has of ingredients today: minerals, and dried herbs of the world.
+   * The rare minerals (quicksilver, cinnabar, amber) an apothecary has only now and then; the guild of
+   * alchemists always (Stage A4b).
+   */
+  wares(rnd: () => number, guild = false): Item[] {
     const out: Item[] = [];
     for (const ing of INGREDIENTS) {
       if (ing.item) continue;
-      const want = ing.kind === 'mineral' ? 0.6 : ing.kind === 'plant' && ing.effects.some((e) => e.str >= 3) ? 0.25 : 0;
+      const rare = RARE_MINERALS.has(ing.id);
+      const want = ing.kind === 'mineral' ? (rare ? (guild ? 1 : 0.15) : guild ? 0.9 : 0.6) : ing.kind === 'plant' && ing.effects.some((e) => e.str >= 3) ? (guild ? 0.4 : 0.25) : 0;
       if (rnd() >= want) continue;
       const it = this.make(ing.id, ing.kind === 'mineral' ? 2 : 3, ing.kind === 'plant');
       if (it) out.push(it);
     }
     return out;
   }
+
+  /**
+   * The potions an apothecary, the guild or a witch has made today (Stage A4b): two to five (the
+   * guild four to seven), a common remedy first (mending, staunching, easing, cooling fever) and now
+   * and then a rarer one (the guild more often), each brewed in water from two of the region's own
+   * plants that share its effect (where they are known; else from the field guide at large). A witch
+   * who trusts the wanderer has a poison too.
+   */
+  potionWares(rnd: () => number, where: 'apothecary' | 'guild' | 'witch', trusted = false): Item[] {
+    const n = where === 'guild' ? 4 + Math.floor(rnd() * 4) : 2 + Math.floor(rnd() * 4);
+    const rareP = where === 'guild' ? 0.5 : where === 'witch' ? 0.4 : 0.25;
+    const local = new Set((this.localPlants() ?? []).map((p) => plantIngredientId(p.name)));
+    const wanted: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const list = i > 0 && rnd() < rareP ? RARER_REMEDIES : COMMON_REMEDIES;
+      wanted.push(list[Math.floor(rnd() * list.length)]);
+    }
+    if (where === 'witch' && trusted) wanted.push('toxin');
+    const out: Item[] = [];
+    const seen = new Set<string>();
+    for (const fx of wanted) {
+      if (seen.has(fx)) continue;
+      seen.add(fx);
+      const p = this.shopBrew(fx, local, rnd);
+      if (!p) continue;
+      const pot = makeItem('brew', { qty: 1 });
+      pot.potion = p;
+      out.push(pot);
+    }
+    return out;
+  }
+
+  /** A potion of one effect as an alchemist would make it: two plants that share the effect, the region's own if it has them, brewed in water on fair apparatus. */
+  shopBrew(fx: string, local: Set<string>, rnd: () => number): PotionData | null {
+    // (A remedy only from plants with no poison in them, so that a shop's remedy is never a poison.)
+    const has = (i: Ingredient) => i.kind === 'plant' && (i.effects.find((e) => e.id === fx)?.str ?? 0) >= 2 && (fx === 'toxin' || !i.effects.some((e) => e.id === 'toxin'));
+    const mine = INGREDIENTS.filter((i) => has(i) && local.has(i.id));
+    const pool = mine.length >= 2 ? mine : INGREDIENTS.filter(has);
+    if (pool.length < 2) return null;
+    const a = pool[Math.floor(rnd() * pool.length)];
+    const rest = pool.filter((i) => i !== a);
+    const b = rest[Math.floor(rnd() * rest.length)];
+    const p = brewPotion([{ id: a.id }, { id: b.id }], 'water', { mortar: 1, alembic: fx === 'toxin' ? null : 1, retort: null, calcinator: null }, 'success');
+    return p && p.effects.some((e) => e.id === fx) ? p : null;
+  }
 }
 
 /** Whether a plant can be gathered in a season ("spring", "late summer and autumn"; none: any but winter). */
-function inSeason(p: LocalPlant, season: string): boolean {
+export function inSeason(p: Pick<LocalPlant, 'season' | 'kind'>, season: string): boolean {
   if (!p.season) return season !== 'winter' || p.kind === 'tree' || p.kind === 'fungus';
   if (p.season === 'after the first frost') return season === 'autumn' || season === 'winter';
   if (p.season === 'full moon') return season !== 'winter';

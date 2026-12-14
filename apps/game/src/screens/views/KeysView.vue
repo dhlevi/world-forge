@@ -80,6 +80,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
       ['Stop at dusk, avoid rivers', 'N, A'],
       ['Clear the route', 'C'],
       ['Hunt for an hour', 'H'],
+      ['Search for herbs for an hour', 'B'],
       ['Fold the log', 'L: down to its newest line, and back (the button at its corner does the same anywhere)'],
       ['Camp', 'Shift+C'],
       ['Back on foot', 'T (or Z): to the local map where the party stands'],

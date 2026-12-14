@@ -33,7 +33,9 @@ import { Inventory } from '../actors/items/inventory';
 import { callName, isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
 import { FactionBook, WEIGHT, rankName, standingWord, type Faction, type FactionKind, type FactionsData } from '../world/factions';
-import { itemValue, makeItem } from '../actors/items/item';
+import { itemName, itemValue, makeItem } from '../actors/items/item';
+import { poisonous } from '../rules/oils';
+import { plantIngredientId } from '../rules/alchemy';
 import type { SitePlace } from '../worker/protocol';
 import type { PlaySession } from './session';
 import { cap } from '../util';
@@ -525,21 +527,60 @@ export class Factions {
     return !!th && this.book.isMember(th.id) && this.book.rank(th.id) >= 1;
   }
 
-  /** Sells the stolen goods carried to a fence: two fifths of their worth (more for a fingersmith of the thieves). Returns what was said. */
+  /**
+   * Sells to a fence: the stolen goods carried at two fifths of their worth (more for a fingersmith
+   * of the thieves), and the poisons (potions and oils of poison: docs/design/alchemy.md, Stage A4b)
+   * at their full worth. Returns what was said.
+   */
   fence(r: Resident): string {
     const inv = this.s.player?.get(Inventory);
     if (!inv || !this.fences(r)) return '';
     const hot = inv.d.items.filter((i) => i.stolen && !inv.descendants(i.uid).length);
-    if (!hot.length) return 'You have nothing they would want.';
+    const poisons = inv.d.items.filter((i) => !i.stolen && poisonous(i) && !i.loc?.at?.startsWith('worn'));
+    if (!hot.length && !poisons.length) return 'You have nothing they would want.';
     const th = this.of(r).find((f) => f.kind === 'thieves');
     const share = th && this.book.rank(th.id) >= 2 ? 0.55 : 0.4;
-    const pay = Math.max(1, Math.floor(hot.reduce((n, i) => n + itemValue(i), 0) * share));
-    for (const it of hot) inv.drop(it.uid);
+    const forHot = Math.floor(hot.reduce((n, i) => n + itemValue(i), 0) * share), forPoison = poisons.reduce((n, i) => n + itemValue(i), 0);
+    const pay = Math.max(1, forHot + forPoison);
+    for (const it of [...hot, ...poisons]) inv.drop(it.uid);
     inv.earn(pay);
     this.s.player?.changed();
     if (th) this.book.deed(th, 'brought goods to fence', 2, this.g.time);
     this.s.reputation.deed('criminal', 1, 1);
-    return `They look the things over without a word, and count out ${pay} copper: ${Math.round(share * 100)} in a hundred of what they are worth.`;
+    const said = [
+      ...(hot.length ? [`${Math.round(share * 100)} in a hundred of what they are worth${poisons.length ? ` for the goods (${forHot})` : ''}`] : []),
+      ...(poisons.length ? [`the full worth of the poison (${forPoison}), and no questions`] : []),
+    ];
+    return `They look the things over without a word, and count out ${pay} copper: ${said.join('; ')}.`;
+  }
+
+  /** What a fence asks for a draught of poison, over its worth. */
+  static readonly POISON_MARKUP = 1.5;
+
+  /** A draught of poison a fence will sell (Stage A4b), and its price; none if they have none to hand. */
+  poisonFor(r: Resident): { item: ReturnType<typeof makeItem>; price: number } | null {
+    if (!this.fences(r)) return null;
+    const day = Math.floor(this.g.time / 86400);
+    let k = hashString(`poison|${r.p.id}|${day}`);
+    const rnd = () => ((k = (Math.imul(k, 1103515245) + 12345) >>> 0) / 4294967296);
+    const local = new Set((this.s.alchemy.localPlants() ?? []).map((p) => plantIngredientId(p.name)));
+    const p = this.s.alchemy.shopBrew('toxin', local, rnd);
+    if (!p) return null;
+    const item = makeItem('brew', { qty: 1 });
+    item.potion = p;
+    return { item, price: Math.max(1, Math.round(itemValue(item) * Factions.POISON_MARKUP)) };
+  }
+
+  /** Buys a draught of poison from a fence. Returns what was said. */
+  buyPoison(r: Resident): string {
+    const inv = this.s.player?.get(Inventory), o = this.poisonFor(r);
+    if (!inv || !o) return 'They shake their head: nothing of that kind to be had today.';
+    if (!inv.pay(o.price)) return `It would cost you ${o.price} copper, and you have not got it.`;
+    const why = inv.stow(o.item);
+    if (why) this.g.ground.put(this.g.px, this.g.py, [o.item]);
+    this.s.player?.changed();
+    this.s.reputation.deed('criminal', 1, 1);
+    return `They slip you ${itemName(o.item, true)}, wrapped in a rag, for ${o.price} copper. "You did not have it from me."`;
   }
 
   /**

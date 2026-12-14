@@ -14,6 +14,12 @@
  * by the good each thing is made of (bread by the staple food, a sword by tools and arms) and the work
  * in it. What is bought takes from the market's stock and what is sold adds to it, so prices move.
  * A thing of a good the market does not deal in is not sold there, and fetches little.
+ *
+ * **Alchemy's trade** (docs/design/alchemy.md, Stage A4b): the apothecary, the witch and the guild
+ * of alchemists buy ingredients and potions near their worth (as a trade good), and sell their own
+ * potions of the day at twice theirs; a market or a store buys them at the usual share, fresh plants
+ * at half that. Poison is bought only by an apothecary or the guild where the law allows it, at half;
+ * else by a fence (game/factions.ts). A witch who trusts the wanderer sells a poison.
  */
 import { reactive } from 'vue';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
@@ -31,6 +37,7 @@ import { check, DC, type Grade } from '../actors/checks';
 import { defOf } from '../actors/items/item';
 import { wrongSize } from '../actors/items/fit';
 import { askPrice, isTradeGood, offerPrice, TRADE_BUY } from '../game/stall-prices';
+import { alchemyOffer, buysAlchemy, dealsInAlchemy, POTION_MARKUP, WITCH_TRUST } from '../game/alchemy-trade';
 import type { Resident } from '../world/population';
 
 /** Copper dealt for each point of a name as a trader (game/reputation.ts). */
@@ -65,7 +72,7 @@ export interface Ware {
 }
 
 /** What a place's role sells beyond its own list (a store and a pawnshop sell much). */
-const ROLE_ALIAS: Record<string, string[]> = { pawnshop: ['market', 'store'], store: ['store'], stables: ['market'] };
+const ROLE_ALIAS: Record<string, string[]> = { pawnshop: ['market', 'store'], store: ['store'], stables: ['market'], alchemist: ['apothecary'] };
 
 export class ShopScreen extends Screen {
   readonly view = ShopView;
@@ -139,11 +146,19 @@ export class ShopScreen extends Screen {
     return wrong === 'big' ? 'made for bigger folk' : wrong === 'small' ? 'made for the small folk' : '';
   }
 
+  /** Whether this place deals in alchemy's goods as its own trade (an apothecary, a witch, the guild of alchemists). */
+  alchemist(): boolean {
+    return dealsInAlchemy(this.tags);
+  }
+
   /** Whether this place buys a kind of thing. */
   deals(it: Item): boolean {
     const d = defOf(it);
     // A caravan's merchant sells its load; it does not buy.
     if (this.place.cargo) return false;
+    // Alchemy's goods (Stage A4b: game/alchemy-trade.ts): poison only where the law allows, to those who deal in it.
+    const alch = buysAlchemy(it, this.tags, this.play.session.justice.settlement()?.id);
+    if (alch !== undefined) return alch;
     if (this.place.kind === 'market' || this.tags.has('store') || this.tags.has('pawnshop')) return d.value > 0;
     return !!d.sold?.some((t) => this.tags.has(t));
   }
@@ -155,6 +170,9 @@ export class ShopScreen extends Screen {
 
   /** What they would pay for a thing (0: nothing): a trade good near its price in the market, a thing used half or less. */
   offerFor(it: Item): number {
+    // Alchemy's goods (Stage A4b): near their worth to those who deal in them (poison at half); fresh plants at half to a market.
+    const alch = alchemyOffer(it, this.tags, this.deal, this.play.session.reputation.sellFactor());
+    if (alch !== undefined) return alch;
     const m = this.play.session.markets.itemFactor(defOf(it), this.market);
     // (A known trader is given more for used things: game/reputation.ts. Trade goods sell near the market's price.)
     return offerPrice(itemValue(it), it.def, this.deal, m.factor * (isTradeGood(it.def) ? 1 : this.play.session.reputation.sellFactor()));
@@ -309,9 +327,14 @@ export class ShopScreen extends Screen {
         out.push({ item, price: askPrice(itemValue(item), d.id, this.deal, mf.factor, dear), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
       }
     }
-    // An apothecary's or a witch's ingredients of alchemy (Stage A1): minerals and dried herbs of the day.
-    if (tags.has('apothecary') || tags.has('witch')) {
-      for (const item of this.play.session.alchemy.wares(r)) out.push({ item, price: askPrice(itemValue(item), item.def, this.deal, 1, dear), left: 3 + Math.floor(r() * 4) });
+    // An apothecary's, a witch's or the guild's ingredients of alchemy (Stage A1): minerals and dried
+    // herbs of the day; and their potions of the day, at twice their worth (Stage A4b).
+    if (this.alchemist()) {
+      const al = this.play.session.alchemy, guild = tags.has('guild:alchemists');
+      for (const item of al.wares(r, guild)) out.push({ item, price: askPrice(itemValue(item), item.def, this.deal, 1, dear), left: 3 + Math.floor(r() * 4) });
+      const where = guild ? 'guild' : tags.has('witch') ? 'witch' : 'apothecary';
+      const trusted = where === 'witch' && !!this.keeper && this.play.session.people.opinions.of(this.keeper.p.id, this.play.now()) >= WITCH_TRUST;
+      for (const item of al.potionWares(r, where, trusted)) out.push({ item, price: askPrice(itemValue(item), item.def, this.deal, 1, dear * POTION_MARKUP), left: 1 + Math.floor(r() * 3) });
     }
     // A caravan's load (E3): its goods, as many as it carries, at a tenth over their price where they came from.
     if (this.place.cargo) {
@@ -374,6 +397,8 @@ export class ShopScreen extends Screen {
     const it = makeItem(w.item.def, { quality: w.item.quality, make: w.item.make, qty: w.item.qty, small: w.item.small });
     // An ingredient of alchemy keeps what it is (Stage A1).
     if (w.item.ing) Object.assign(it, { ing: w.item.ing, ingName: w.item.ingName, ingValue: w.item.ingValue });
+    // A potion keeps what is in it (Stage A4b).
+    if (w.item.potion) it.potion = { ...w.item.potion, effects: w.item.potion.effects.map((e) => ({ ...e })) };
     let onto: Beast | undefined;
     const why = inv.stow(it);
     if (why) {

@@ -58,6 +58,11 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
         </dl>
         <div v-if="chosen.item" class="small">Cast through your {{ chosen.item.name }}: no cost to you and no roll; {{ chosen.cost }}; {{ chosen.seconds }} seconds.</div>
         <div v-else class="small">{{ chosen.school }}, complexity {{ chosen.complexity }} (you can hold {{ chosen.max }}); {{ chosen.chance }} in 100; costs {{ chosen.cost }}; {{ chosen.seconds }} seconds to cast.</div>
+        <div v-if="chosen.reagents" class="reagents small">
+          <div class="cc-label">Cast over (I, Shift+I; or click to change)</div>
+          <button v-for="(r, i) in chosen.reagents" :key="r.element" :disabled="r.choices < 2" @click="screen.cyclePick(i)">{{ r.element }}: {{ r.label }}</button>
+          <div v-if="chosen.guess" class="dim">The cost is shown as if the guess is wrong; it will be less if it is right. What you cast over is used up either way.</div>
+        </div>
         <div v-if="chosen.why" class="why small">{{ chosen.why }}</div>
         <div class="cc-label">Cast at (Tab; P to choose a place with the arrows, or click it on the map)</div>
         <div v-if="st.picking" class="small dim">Choosing a place: the arrows move it, Enter casts, P or Esc stops.</div>
@@ -84,6 +89,7 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
 .spell { text-align: left; }
 .spell.on { outline: 1px solid var(--accent); }
 .spell.off { opacity: 0.6; }
+.reagents { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .aims { display: flex; flex-wrap: wrap; gap: 4px; }
 .aims button.on { outline: 1px solid var(--accent); }
 .acts { gap: 6px; margin-top: 8px; }

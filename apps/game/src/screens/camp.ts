@@ -56,6 +56,8 @@ export class CampScreen extends Screen {
       sleep: (hours, quality, onHour) => h.body.sleep(hours, quality, { onHour }),
       snaresNear: (x, y, r) => h.snares.list.filter((s) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= r),
       noForage: (x, y) => h.curses.noForage(x, y),
+      // The plants of the region, by Herbalism (alchemy, Stage A1; fieldcraft.md, Stage 7).
+      herbs: (skill, season, grade, rnd) => h.alchemy.gather(skill, season, grade, rnd),
     };
   }
 
@@ -158,6 +160,7 @@ export class CampScreen extends Screen {
     for (const [k, label] of kinds) if (c.shelter?.kind !== k) out.push({ id: `shelter:${k}`, label, why: C.whyNoShelter(ctx, c, k) });
     if (c.shelter) out.push({ id: 'unshelter', label: c.shelter.kind === 'tent' ? 'Strike the tent' : 'Pull down the shelter' });
     out.push({ id: 'forage', label: 'Forage for food (an hour)', why: c.site.wood < 0.05 && ctx.season() === 'winter' ? 'Nothing grows here.' : null });
+    out.push({ id: 'herbs', label: 'Search for herbs (an hour, Herbalism)', why: c.site.wood < 0.05 && ctx.season() === 'winter' ? 'Nothing grows here.' : null });
     if (this.tooEarly()) out.push({ id: 'evening', label: 'Wait until evening' });
     out.push({ id: 'strike', label: 'Strike camp' });
     return out;
@@ -177,6 +180,7 @@ export class CampScreen extends Screen {
     else if (id.startsWith('shelter:')) r = C.putUpShelter(ctx, c, id.slice(8) as ShelterKind);
     else if (id === 'unshelter') C.takeDownShelter(ctx, c);
     else if (id === 'forage') r = C.forage(ctx, c);
+    else if (id === 'herbs') r = C.searchHerbs(ctx, c);
     else if (id === 'evening') {
       const g = this.game, day = 86400, at = Math.floor(g.time / day) * day + EVENING * 3600;
       const hours = Math.ceil((at - g.time) / 3600);

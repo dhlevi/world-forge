@@ -10,7 +10,9 @@
  *   school's skill; its cost is paid from the mental pools (and the physical, for the forceful
  *   elements), and past them from the body (overcasting); then the roll. A near miss fizzles, a
  *   failure does nothing, a fumble **miscasts**: on the caster, on another, or as another effect.
- *   Spoken words are heard about.
+ *   Spoken words are heard about. A spell cast with ingredients is cast over what answers its
+ *   elements (rules/magic.ts `spellReagents`, docs/design/alchemy.md Stage A4a): used up, a wrong
+ *   guess too, and a right guess teaches the ingredient's effect.
  * - **What it does** follows the spell's effect and properties (magic.md, What each spell does in
  *   the world now): wounds, light, water, walls, pushes, a step through space, wards, senses, the
  *   unseen veil, silence, haste, sleep, fear, holding, calming, undoing, healing and cleansing.
@@ -33,8 +35,10 @@ import { defOf, itemName, type Item } from '../actors/items/item';
 import { Needs } from '../actors/needs';
 import {
   castMods, castSeconds, complexity, compoundOf, costOf, duration, emit as emitDef, maxComplexity, nameFor, partsWords, propsOf,
-  SCHOOLS, schoolOf, schoolSkill, spellFault, whyNotCast, castChance, EFFECTS,
+  SCHOOLS, schoolOf, schoolSkill, spellFault, whyNotCast, castChance, EFFECTS, element, ingredientOfItem, spellReagents,
+  type ReagentPicks, type ReagentPlan,
 } from '../rules/magic';
+import { ALCH_EFFECT } from '../rules/alchemy';
 import { usePortion } from '../rules/tasks';
 import { foeXY, type Foe } from './foes';
 import { callName, healthOf, isWatch } from '../world/folk-fight';
@@ -198,16 +202,50 @@ export class Spellcasting extends FieldWork {
     return `Something in the words wakes as you read them aloud! ${this.apply({ ...sp, duration: 'instant' }, 1, [{ kind: 'self' }], [[g.px, g.py]], [g.px, g.py], 'success')}`;
   }
 
-  /** How a casting would go: why not, the chance, the cost, the time, the complexity against what is held. */
-  plan(sp: SpellData): { why: string | null; chance: number; cost: { mind: number; body: number }; seconds: number; complexity: number; max: number; school: string } {
+  /**
+   * How a casting would go: why not, the chance, the cost, the time, the complexity against what is
+   * held, and what it would be cast over (`picks`: the ingredients the caster chose, by element).
+   */
+  plan(sp: SpellData, picks: ReagentPicks = {}): { why: string | null; chance: number; cost: { mind: number; body: number }; seconds: number; complexity: number; max: number; school: string; reagents: ReagentPlan } {
     const a = this.s.player;
     const skill = a?.get(Skills)?.effective(schoolSkill(sp)) ?? 0;
     const fault = spellFault(sp);
+    const reagents = a ? spellReagents(a, sp, picks) : { uses: [], costF: 1, power: 0, why: null };
     return {
-      why: !a ? 'There is no one to cast.' : this.s.shapes.handsWhy() ? 'You cannot cast in a beast\'s form: you have no voice for the words and no hands for the signs.' : fault ? `The spell is not sound: ${fault}.` : whyNotCast(a, sp) ?? this.s.placed.whyNot(sp),
+      why: !a ? 'There is no one to cast.' : this.s.shapes.handsWhy() ? 'You cannot cast in a beast\'s form: you have no voice for the words and no hands for the signs.' : fault ? `The spell is not sound: ${fault}.` : whyNotCast(a, sp, picks) ?? this.s.placed.whyNot(sp),
       chance: a && !fault ? castChance(a, sp).chance : 0,
-      cost: costOf(sp), seconds: castSeconds(sp), complexity: complexity(sp), max: maxComplexity(skill), school: schoolOf(sp),
+      // A guess is not given away by the cost: it is shown as if the guess were wrong.
+      cost: costOf(sp, reagents.uses.some((u) => !u.known) ? 1 : reagents.costF), seconds: castSeconds(sp), complexity: complexity(sp), max: maxComplexity(skill), school: schoolOf(sp), reagents,
     };
+  }
+
+  /**
+   * Uses up what a casting (or an imbuing) is cast over: each ingredient once (one that answers two
+   * elements once), and a use of the pouch once. A right guess teaches the effect it answered with.
+   * Returns the telling (" You cast it over a handful of emberbloom."), or nothing.
+   */
+  useReagents(rp: ReagentPlan): string {
+    const inv = this.inv;
+    if (!inv || !rp.uses.length) return '';
+    const m = this.s.alchemy.mine();
+    const done = new Set<string>(), over: string[] = [], told: string[] = [];
+    for (const u of rp.uses) {
+      const key = u.uid ?? (u.pouch ? 'pouch' : '');
+      if (!key || done.has(key)) continue;
+      done.add(key);
+      const it = u.pouch ? inv.d.items.find((i) => i.def === 'reagents' && (i.uses ?? 1) > 0) : inv.get(u.uid!);
+      if (!it) continue;
+      const ing = ingredientOfItem(it);
+      over.push(u.name);
+      usePortion(inv, it);
+      if (!ing || u.known) continue;
+      const el = element(u.element)?.name ?? u.element;
+      if (u.effect && m) {
+        m.learn(ing.id, [u.effect], ing.effects.map((e) => e.id));
+        told.push(`The ${ing.name} answers ${el}: it is ${ALCH_EFFECT.get(u.effect)?.name ?? u.effect}.`);
+      } else told.push(`The ${ing.name} does not answer ${el}, and is wasted.`);
+    }
+    return over.length ? ` You cast it over ${over.join(' and ')}.${told.length ? ` ${told.join(' ')}` : ''}` : '';
   }
 
   // ---- Targets ------------------------------------------------------------------------------------
@@ -351,9 +389,14 @@ export class Spellcasting extends FieldWork {
 
   // ---- Casting -----------------------------------------------------------------------------------
 
-  /** Pays a casting's cost from the pools, and past them from the body. Returns what it cost the body, in words, if anything. */
-  pay(sp: SpellData): string {
-    const a = this.s.player!, P = a.get(Pools), c = costOf(sp);
+  /**
+   * Pays a casting's cost from the pools, and past them from the body, and uses up what it is cast
+   * over (`rp`: worked out now if not given). Returns what was used and what it cost the body, in words.
+   */
+  pay(sp: SpellData, rp?: ReagentPlan): string {
+    const a = this.s.player!, P = a.get(Pools);
+    const plan = rp ?? spellReagents(a, sp);
+    const c = costOf(sp, plan.costF);
     if (!P) return '';
     let short = 0;
     const take = (burst: { value: number }, day: { value: number }, n: number) => {
@@ -365,36 +408,35 @@ export class Spellcasting extends FieldWork {
     };
     take(P.d.mentBurst, P.d.mentDay, c.mind);
     if (c.body) take(P.d.physBurst, P.d.physDay, c.body);
-    if (sp.components.includes('ingredients')) {
-      const it = this.inv?.d.items.find((i) => i.def === 'reagents' && (i.uses ?? 1) > 0);
-      if (it && this.inv) usePortion(this.inv, it);
-    }
+    const over = this.useReagents(plan);
     a.changed();
-    if (short <= 0) return '';
+    if (short <= 0) return over;
     // Overcasting: the body pays what the pools could not.
     const h = a.get(Health);
     h?.hurt({ kind: 'bruise', sev: Math.min(12, 1 + short / 4), part: 'head', cause: 'the strain of overcasting', now: this.g.time });
     if (short > 20) {
       this.g.time += 600;
-      return ' You have spent more than you had: blood runs from your nose, and you black out for a while.';
+      return `${over} You have spent more than you had: blood runs from your nose, and you black out for a while.`;
     }
-    return ' You have spent more than you had: blood runs from your nose, and your head pounds.';
+    return `${over} You have spent more than you had: blood runs from your nose, and your head pounds.`;
   }
 
   /**
    * Casts a spell at a target: takes the time, pays the cost, rolls, and does what it does (or
-   * miscasts). Returns whether time passed.
+   * miscasts); `picks`, the ingredients the caster chose to cast it over. Returns whether time passed.
    */
-  cast(sp: SpellData, t: SpellTarget): boolean {
+  cast(sp: SpellData, t: SpellTarget, picks: ReagentPicks = {}): boolean {
     const a = this.s.player, g = this.g;
     if (!a || this.s.state.dead) return false;
-    const p = this.plan(sp);
+    const p = this.plan(sp, picks);
     if (p.why) return void this.s.say(p.why), false;
     const r = this.reach(sp, t);
     if (r.why) return void this.s.say(r.why), false;
     g.time += p.seconds;
     g.activity = 'work';
-    const strain = this.pay(sp);
+    const strain = this.pay(sp, p.reagents);
+    // A strong ingredient for every element casts it a step stronger; a fine roll two.
+    const pw = sp.power + p.reagents.power;
     // Spoken words carry; signs are seen.
     if (sp.components.includes('verbal')) this.s.people.hearPlayer(g, { x: g.px, y: g.py, z: g.z, loud: LOUD.speech + 10, kind: 'shout', what: 'words spoken in a strange tongue' });
     const res = check(a, schoolSkill(sp), { difficulty: complexity(sp) * 3, mods: castMods(a, sp), now: g.time });
@@ -403,12 +445,12 @@ export class Spellcasting extends FieldWork {
     if (res.grade === 'fumble') text = this.miscast(sp, t, r.struck);
     else if (res.grade === 'fail') text = `You cast ${name}, but the spell slips from you and comes to nothing.`;
     else if (res.grade === 'near') text = `You cast ${name}; it half forms, flickers and fades.`;
-    else if (emitDef(sp.emit)?.kind === 'named' && t.kind === 'named') text = this.s.sigils.castNamed(sp, sp.power + (res.grade === 'fine' ? 2 : 0), t.uid);
+    else if (emitDef(sp.emit)?.kind === 'named' && t.kind === 'named') text = this.s.sigils.castNamed(sp, pw + (res.grade === 'fine' ? 2 : 0), t.uid);
     else if (emitDef(sp.emit)?.kind === 'placed') {
       const [px, py] = this.tileOf(t);
-      text = this.s.placed.set(sp, sp.power + (res.grade === 'fine' ? 2 : 0), px, py, this.lasts(sp, 600));
-    } else if (sp.trigger) text = this.cond.hold(sp, sp.power + (res.grade === 'fine' ? 2 : 0));
-    else text = this.apply(sp, sp.power + (res.grade === 'fine' ? 2 : 0), r.struck, r.tiles, this.tileOf(t), res.grade);
+      text = this.s.placed.set(sp, pw + (res.grade === 'fine' ? 2 : 0), px, py, this.lasts(sp, 600));
+    } else if (sp.trigger) text = this.cond.hold(sp, pw + (res.grade === 'fine' ? 2 : 0));
+    else text = this.apply(sp, pw + (res.grade === 'fine' ? 2 : 0), r.struck, r.tiles, this.tileOf(t), res.grade);
     this.s.say(`${text}${strain}`);
     this.regard(sp);
     const [tx, ty] = this.tileOf(t);

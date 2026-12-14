@@ -104,6 +104,7 @@ import { applyScenario } from './scenario';
 import { exportParts, importParts } from './session-parts';
 import { wireTravel } from './session-travel';
 import { Woodcraft } from './woodcraft';
+import { Herbs } from './herbs';
 import { Fishing } from './fishing';
 import { Lines } from '../world/fishing';
 import { CampsAway } from './camping/away';
@@ -305,6 +306,8 @@ export class PlaySession {
   readonly traps = new Trapping(this);
   /** Felling and cutting wood (world/woodcraft.ts, game/woodcraft.ts). */
   readonly wood = new Woodcraft(this);
+  /** Herbs in the wild: patches noticed and gathered, searching for herbs (game/herbs.ts; fieldcraft.md, Stage 7). */
+  readonly herbs = new Herbs(this);
   /** Climbing trees and walls (game/climbing.ts). */
   readonly climbing = new Climbing(this);
   /** Shoving and leaping (game/feats.ts). */
@@ -693,6 +696,8 @@ export class PlaySession {
       // The wanderer's own beasts and handcart (game/train.ts).
       ...this.train.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.art, moving: false, sleeping: false })),
     ];
+    // A herb patch noticed, in words (game/herbs.ts).
+    game.objectWords = (x, y) => this.herbs.words(x, y);
     game.animalAt = (x, y) => {
       // The wanderer's own beasts (game/train.ts).
       const own = this.train.describe(x, y);

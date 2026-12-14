@@ -15,7 +15,7 @@
 import type { PotionData } from '../actors/items/item';
 import { POISON_NAMES, type PoisonType } from '../actors/health';
 import type { Grade } from '../actors/checks';
-import { ALCH_EFFECT, DRIED_SHARE, INGREDIENT } from './alchemy';
+import { ALCH_EFFECT, effectPrice, DRIED_SHARE, INGREDIENT } from './alchemy';
 
 /** The apparatus at hand: each one's quality factor, or none. */
 export interface Apparatus {
@@ -93,7 +93,7 @@ export function brewPotion(ins: BrewIn[], base: BrewBase, app: Apparatus, grade:
   tox = base === 'water' ? tox * 0.5 : base === 'oil' ? tox * 0.8 : tox * 1.2 + 5;
   const poison = effects.some((e) => e.id === 'toxin') ? poisonOfBrew(ins) : undefined;
   const named = potionName(effects, base, poison);
-  return { effects, base, tox: Math.round(tox), drink: base === 'spirits' ? 15 : 0, ...named, value: potionValue(effects), ...(poison ? { poison } : {}) };
+  return { effects, base, tox: Math.round(tox), drink: base === 'spirits' ? 15 : 0, ...named, value: potionValue(effects, tox), ...(poison ? { poison } : {}) };
 }
 
 /** The kind of a brew's poison: the one with the most strength behind it among the ingredients. */
@@ -115,7 +115,13 @@ export function potionName(effects: { id: string; str: number }[], base: BrewBas
   return { name: `${how}${what[0]} of ${of}`, plural: `${how}${what[1]} of ${of}` };
 }
 
-/** What a potion is worth (copper, each): its good effects most, its ill ones (to the right buyer) less. */
-export function potionValue(effects: { id: string; str: number }[]): number {
-  return Math.max(3, Math.round(effects.reduce((t, e) => t + e.str * (ALCH_EFFECT.get(e.id)?.ill ? 4 : 6), 0)));
+/**
+ * What a potion is worth (copper, each; Stage A4b, prices by effect): each effect's strength times
+ * what a point of it is worth (rules/alchemy.ts, `effectPrice`), half again for a strong potion (an
+ * effect of 4 or more), and a tenth less for each 10 of its toxicity (at most half off).
+ */
+export function potionValue(effects: { id: string; str: number }[], tox = 0): number {
+  const base = effects.reduce((t, e) => t + e.str * effectPrice(e.id), 0);
+  const strong = effects.some((e) => e.str >= 4) ? 1.5 : 1;
+  return Math.max(3, Math.round(base * strong * Math.max(0.5, 1 - tox / 100)));
 }

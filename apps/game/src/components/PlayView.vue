@@ -536,6 +536,7 @@ onBeforeUnmount(() => {
       :request-plan="app.worker.plan"
       :player="session.player"
       :hunt="session.hunt"
+      :herbs="session.herbs"
       :camps="session.campsAway"
       :destinations="() => session.quests.destinations()"
       :known-way="(id: string) => session.deep.mouthKnown(id)"

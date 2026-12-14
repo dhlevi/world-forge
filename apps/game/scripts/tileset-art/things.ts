@@ -324,6 +324,68 @@ function plant(name: string, v: number): Sprite {
       }
       return finish(s, 40);
     }
+    // Herb patches (docs/design/fieldcraft.md, Stage 7): one plant, thick and plain to see once noticed.
+    case 'herb_patch': {
+      const leaf = ramp(['#5e9a3a', '#4e8a46', '#6aa040'][v % 3]), head = hex(['#a868d8', '#f4f0e0', '#f0c838'][v % 3]);
+      // A dense rosette of leaves, darker at its heart, then flower spikes standing out of it.
+      for (let k = 0; k < 14; k++) {
+        const a = rng.next() * Math.PI * 2, d = Math.sqrt(rng.next()) * 5;
+        s.disc(8 + Math.cos(a) * d, 8.5 + Math.sin(a) * d * 0.85, rng.range(1.2, 1.9), leaf[d < 2.5 ? 1 : 2 + rng.int(2)]);
+      }
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + rng.next() * 0.5, d = rng.range(1.5, 4);
+        const x = Math.round(8 + Math.cos(a) * d), y = Math.round(8 + Math.sin(a) * d * 0.8);
+        s.set(x, y + 1, leaf[0]);
+        s.rect(x, y - 1, 1, 2, head);
+        s.set(x + 1, y - 1, tone(head, -0.3));
+        s.set(x, y - 2, tone(head, 0.4));
+      }
+      return finish(s, 50);
+    }
+    case 'shrub_patch':
+      crown(s, rng, 8, 8.5, 4.6, ['#5a8a3a', '#4e7e3a'][v % 2]);
+      for (let k = 0; k < 9; k++) {
+        const a = rng.next() * Math.PI * 2, d = Math.sqrt(rng.next()) * 3.6;
+        s.set(8 + Math.cos(a) * d, 8.5 + Math.sin(a) * d, hex(v % 2 ? '#3a2a5a' : '#f4ecf0'));
+      }
+      return finish(s);
+    case 'fungus_patch': {
+      const cap = ramp(v % 2 ? '#c04030' : '#a87a52');
+      // Caps of one kind, large and small, each ringed darker so they stand apart.
+      const at: [number, number, number][] = [[6, 7, 2.6], [11, 6, 1.8], [8.5, 11.5, 2.1], [12.5, 10.5, 1.3], [3.5, 11, 1.2]];
+      for (const [x, y, r] of at) {
+        s.disc(x, y, r, cap[0]);
+        s.disc(x - 0.2, y - 0.2, r - 0.7, cap[2]);
+        s.disc(x - r * 0.35, y - r * 0.35, Math.max(0.5, r * 0.35), cap[4]);
+        if (v % 2) for (let k = 0; k < 2; k++) s.set(x - 1 + rng.int(2), y + rng.int(2) - 1, hex('#f4f0e8'));
+      }
+      return finish(s, 60);
+    }
+    case 'water_patch': {
+      const p = ramp('#8a9a52'), leaf = ramp('#4a8a5a');
+      for (let k = 0; k < 6; k++) {
+        const x = 2 + rng.int(12), y = 5 + rng.int(10);
+        s.line(x, y, x + rng.int(3) - 1, y - 3, p[1 + rng.int(3)]);
+      }
+      for (const [x, y] of [[6, 9], [10, 7], [9, 12]]) {
+        s.disc(x, y, 2.1, leaf[2]);
+        s.set(x + 1, y - 1, leaf[3]);
+      }
+      for (const [x, y] of [[6, 8], [10, 6]]) {
+        s.rect(x - 1, y - 1, 2, 2, hex(v % 2 ? '#f0d040' : '#f4f0ec'));
+        s.set(x, y, hex('#e8c040'));
+      }
+      return finish(s, 0);
+    }
+    case 'patch_bare': {
+      const stem = ramp('#8a7a52'), leaf = ramp('#6a7a3e');
+      for (let k = 0; k < 9; k++) {
+        const x = 4 + rng.int(8), y = 6 + rng.int(6);
+        s.line(x, y + 2, x + rng.int(3) - 1, y, stem[1 + rng.int(2)]);
+      }
+      for (let k = 0; k < 4; k++) s.set(4 + rng.int(8), 6 + rng.int(7), leaf[2]);
+      return finish(s, 0);
+    }
     case 'crops': {
       const p = ramp(['#c8b060', '#b8c060', '#d8b860'][v % 3]);
       for (let row = 1; row < 16; row += 3) {
@@ -1570,7 +1632,7 @@ export function paintObject(name: string, variant: number, mask?: number): Sprit
 }
 
 function plantOrNull(name: string, v: number): Sprite | null {
-  return ['bush', 'scrub', 'tall_grass', 'ferns', 'reeds', 'flowers', 'cactus', 'mushrooms', 'crops', 'vines'].includes(name) ? plant(name, v) : null;
+  return ['bush', 'scrub', 'tall_grass', 'ferns', 'reeds', 'flowers', 'cactus', 'mushrooms', 'crops', 'vines', 'herb_patch', 'shrub_patch', 'fungus_patch', 'water_patch', 'patch_bare'].includes(name) ? plant(name, v) : null;
 }
 
 export { decor as paintDecor, treePart as paintTreePart };

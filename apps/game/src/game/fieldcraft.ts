@@ -43,6 +43,7 @@ import { Labyrinths } from './labyrinth';
 import { Hidden } from './hidden';
 import { Residents } from './residents';
 import { Woodcraft } from './woodcraft';
+import { Herbs } from './herbs';
 import { Fishing } from './fishing';
 import { Preserving } from './preserving';
 import { Crafting } from './crafting';
@@ -171,7 +172,7 @@ export class Fieldcraft {
       out.push({ id: 'wash', label: 'Wash' });
     } else if (outdoors && g.wetAt(x, y) === 'puddle') out.push({ id: 'drink', label: 'Drink from the puddle', why: d > 1 ? 'Go to the puddle first.' : null });
     // Felling and stakes (game/woodcraft.ts), pits and fences (game/trapping.ts; stage 3).
-    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.servants.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...s.crafting.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
+    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.servants.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.herbs.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...s.crafting.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
     return out;
   }
 
@@ -253,6 +254,7 @@ export class Fieldcraft {
     if (Hidden.IDS.has(id)) await s.hidden.act(id, x, y);
     if (Residents.IDS.has(id)) await s.residents.act(id, x, y);
     if (Woodcraft.IDS.has(id)) await s.wood.act(id, x, y);
+    if (Herbs.IDS.has(id)) await s.herbs.act(id, x, y);
     if (Trapping.IDS.has(id)) await s.traps.act(id, x, y);
     if (Fishing.IDS.has(id)) await s.fishing.act(id, x, y);
     if (Preserving.IDS.has(id)) await s.preserve.act(id, x, y);

@@ -39,10 +39,18 @@ export const GUILD_JOBS: Template[] = [
     ],
   },
   {
-    id: 'guild_reagents', title: 'Simples for the still', text: '{Giver} {s:wants|want} {n} handfuls of mushrooms from the deep woods for the stills and the alembics, within {days} days.',
-    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 6, n: [4, 7], reward: { base: 5, perN: 4, regard: 8 },
+    // A plant of the region in season, by name (docs/design/alchemy.md, Stage A4b), fresh or dried.
+    id: 'guild_reagents', title: 'Simples for the still', text: '{Giver} {s:wants|want} {n} handfuls of {herb}, fresh or dried, for the stills and the alembics, within {days} days.',
+    baseLevel: 'job', preconditions: [], simples: 'herb', roles: { giver: GIVER }, start: 'bring', days: 6, n: [4, 7], reward: { base: 5, perN: 4, regard: 8 },
     posts: '^guild:(alchemists|mages)$', asks: 'alchemist|mage|wizard',
-    beats: [{ id: 'bring', kind: 'hook', title: 'Mushrooms', tasks: [{ type: 'collect', label: '{n} handfuls of mushrooms', match: '^mushrooms$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+    beats: [{ id: 'bring', kind: 'hook', title: 'Simples', tasks: [{ type: 'collect', label: '{n} handfuls of {herb}', match: '\\|ing:{herbId}$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    // Potions of an effect, fair or better (Stage A4b): brewed, or bought.
+    id: 'guild_potions', title: 'Potions for the guild', text: '{Giver} {s:needs|need} {n} potions of {effect}, of fair strength or better, for the guild\'s custom, within {days} days. Brewed or bought, so long as they are sound.',
+    baseLevel: 'job', preconditions: [], simples: 'potion', roles: { giver: GIVER }, start: 'bring', days: 10, n: [2, 3], reward: { base: 10, perN: 25, regard: 12 },
+    posts: '^guild:alchemists$', asks: 'alchemist',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Potions', tasks: [{ type: 'collect', label: '{n} potions of {effect}, fair or better', match: '^brew\\|(.*\\|)?{effectId}=([3-9]|\\d\\d)(\\||$)', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
   },
   {
     id: 'guild_shipment', title: 'The guild\'s crate for {town}', text: '{Giver} {s:sends|send} a crate of the guild\'s wares to the hall of the trade in {town}, {km} km to the {dir}, paid for already. Carry it there within {days} days; the guild pays the carrier.',

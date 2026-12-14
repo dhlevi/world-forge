@@ -20,6 +20,7 @@ import type { Actor } from '../actors/actor';
 import { Inventory } from '../actors/items/inventory';
 import { whyNoRaft } from '../rules/crossing';
 import type { Hunting } from '../game/hunt';
+import type { Herbs } from '../game/herbs';
 import type { CampsAway } from '../game/camping/away';
 
 const props = defineProps<{
@@ -34,6 +35,8 @@ const props = defineProps<{
   player?: Actor | null;
   /** Hunting: signs of game found, Hunt, taking up a trail (game/hunt.ts). */
   hunt?: Hunting | null;
+  /** Herbs: an hour's search of the country about (game/herbs.ts; fieldcraft.md, Stage 7). */
+  herbs?: Herbs | null;
   /** The camps left standing (game/camping/away.ts). */
   camps?: CampsAway | null;
   /** The places of the work in hand (game/quests.ts, destinations), for the list of places. */
@@ -102,6 +105,9 @@ function goToTraps(): void {
   if (props.hunt && trap.value) props.hunt.goToTraps(trap.value);
   signId.value = '';
   tick.value++;
+}
+function searchHerbs(): void {
+  if (props.herbs) background(props.herbs.searchTravel(), 'the search for herbs');
 }
 function search(): void {
   if (props.hunt) background(props.hunt.search(), 'the hunt');
@@ -360,6 +366,9 @@ function onKey(e: KeyboardEvent): void {
   else if (e.code === 'KeyH' && plain && props.hunt) {
     journey.stop();
     search();
+  } else if (e.code === 'KeyB' && plain && props.herbs) {
+    journey.stop();
+    searchHerbs();
   } else return;
   e.preventDefault();
 }
@@ -482,6 +491,7 @@ onBeforeUnmount(() => journey.stop());
           <button @click="mapRef?.centreOnParty()">Find party <kbd>F</kbd></button>
           <button @click="journey.stop(); emit('camp')">Camp <kbd>Shift+C</kbd></button>
           <button v-if="hunt" title="Spend an hour searching the country about for signs of game (Tracking)" @click="journey.stop(); search()">Hunt, an hour <kbd>H</kbd></button>
+          <button v-if="herbs" title="Spend an hour searching the country about for the herbs of the region in season (Herbalism)" @click="journey.stop(); searchHerbs()">Herbs, an hour <kbd>B</kbd></button>
         </div>
       </div>
     </div>

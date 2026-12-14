@@ -13,7 +13,9 @@
  *   Carpentry helping, and a blade) where there is wood to build with.
  * - **Foraging** (the better of Survival and Herbalism): what the season and the land give:
  *   greens and roots in spring, berries in summer, nuts, mushrooms and berries in autumn, little
- *   in winter; now and then healing herbs.
+ *   in winter.
+ * - **Herbs** (Herbalism), searched for on their own: the plants of the region in season
+ *   (fieldcraft.md, Stage 7).
  * - **Snares** are the wanderer's own, set from the skill menu (world/hunting.ts); the camp screen
  *   lists those about the camp.
  * - **The night's events** (placeholders until there are creatures and people about): animals at

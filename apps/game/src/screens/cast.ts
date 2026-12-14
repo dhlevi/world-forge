@@ -4,6 +4,9 @@
  * chance, cost and time, and why not where it cannot be cast; a target to cast at (oneself, a beast
  * or person in sight, the place under the look cursor, or the ground ahead); studying a book's spell
  * by heart; and the spellcrafting window. The target is marked on the map while the window is open.
+ * A spell cast with ingredients shows what each element will be cast over (docs/design/alchemy.md,
+ * Stage A4a): the best known match, or another ingredient carried, a guess, or the pouch (I, and
+ * Shift+I for a second element, or click).
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
@@ -11,13 +14,16 @@ import { background } from '../app/errors';
 import type { SpellData } from '../actors/components';
 import { foeXY, type Foe } from '../game/foes';
 import type { SpellTarget } from '../game/magic';
-import { castSeconds, emit, partsWords, school, schoolOf } from '../rules/magic';
+import { answers, castSeconds, element, emit, ingredientOfItem, partsWords, school, schoolOf, type ReagentPicks } from '../rules/magic';
+import { Inventory } from '../actors/items/inventory';
+import { ALCH_EFFECT } from '../rules/alchemy';
+import { strengthWord } from '../game/alchemy';
 import { describeSpell, type SpellLine } from '../rules/spell-words';
 import { itemName, type Item } from '../actors/items/item';
 import { Cursing } from '../game/cursing';
 import { SigilsScreen } from './sigils';
 import { spellArt, type SigilArt } from '../rules/sigils';
-import { Identity } from '../actors/components';
+import { Alchemy, Identity } from '../actors/components';
 import type { PlayScreen } from './play';
 import CastView from './views/CastView.vue';
 
@@ -38,6 +44,10 @@ export interface CastRow {
   emit: string;
   /** A thing a spell is laid in (game/imbuing.ts): its uid and name. */
   item?: { uid: string; name: string };
+  /** What each element will be cast over (a spell cast with ingredients; Stage A4a of alchemy). */
+  reagents?: { element: string; label: string; choices: number }[];
+  /** The cost shown is as if a guess were wrong. */
+  guess?: boolean;
   /** A book's spell whose parts are not all known: decoding it (game/teaching.ts), the hours done of the hours it takes, and why not. */
   decode?: { done: number; total: number; chance: number; why: string | null };
 }
@@ -66,7 +76,7 @@ export class CastScreen extends Screen {
    * wants any place in sight, not only the ground ahead): clicked, or moved to with the arrows while
    * `picking` (P).
    */
-  readonly state = reactive({ spell: 0, aim: 0, message: '', version: 0, place: null as [number, number] | null, picking: false });
+  readonly state = reactive({ spell: 0, aim: 0, message: '', version: 0, place: null as [number, number] | null, picking: false, picks: {} as ReagentPicks });
 
   constructor(readonly play: PlayScreen, readonly first: Foe | null = null) {
     super();
@@ -107,7 +117,7 @@ export class CastScreen extends Screen {
   rows(): CastRow[] {
     void this.state.version;
     const m = this.play.session.magic, te = this.play.session.teaching;
-    return this.entries().map((k) => {
+    return this.entries().map((k, idx) => {
       if (k.item) {
         const im = k.item.imbued!;
         return {
@@ -116,11 +126,19 @@ export class CastScreen extends Screen {
           emit: emit(im.spell.emit)?.name ?? im.spell.emit, item: { uid: k.item.uid, name: itemName(k.item) },
         };
       }
-      const p = m.plan(k.sp);
+      const p = m.plan(k.sp, idx === this.state.spell ? this.state.picks : {});
       const h = k.from === 'book' && te.unknownParts(k.sp).length ? te.decodeHours(k.sp) : null;
       return {
         name: k.sp.name, parts: partsWords(k.sp), about: describeSpell(k.sp), school: school(p.school)?.name ?? p.school, complexity: p.complexity, max: p.max, chance: p.chance,
         cost: `${p.cost.mind} of the mind${p.cost.body ? `, ${p.cost.body} of the body` : ''}`, seconds: p.seconds, why: p.why, from: k.from, emit: emit(k.sp.emit)?.name ?? k.sp.emit,
+        ...(p.reagents.uses.length ? {
+          reagents: p.reagents.uses.map((u) => ({
+            element: element(u.element)?.name ?? u.element,
+            label: u.pouch || !u.uid ? u.name : !u.known ? `${u.name} (a guess)` : `${u.name}: ${ALCH_EFFECT.get(u.effect ?? '')?.name ?? u.effect} (${strengthWord(u.str)})`,
+            choices: this.reagentChoices(u.element).length,
+          })),
+          guess: p.reagents.uses.some((u) => !u.known),
+        } : {}),
         ...(h ? { decode: { done: Math.round(h.done), total: h.total, chance: te.decodeChance(), why: te.whyNotDecode(k.sp) } } : {}),
       };
     });
@@ -169,8 +187,44 @@ export class CastScreen extends Screen {
   }
 
   choose(i: number): void {
+    if (i !== this.state.spell) this.state.picks = {};
     this.state.spell = i;
     this.state.message = '';
+  }
+
+  /**
+   * What an element of the chosen spell may be cast over: the best known (''), each ingredient
+   * carried known to answer it, each whose effects are not all known (a guess), and the pouch.
+   */
+  reagentChoices(el: string): string[] {
+    const a = this.play.player, inv = a?.get(Inventory), m = a?.get(Alchemy);
+    if (!a || !inv || !el) return [''];
+    const out = [''];
+    const known: string[] = [], guesses: string[] = [];
+    for (const it of inv.d.items) {
+      const ing = ingredientOfItem(it);
+      if (!ing || (it.qty ?? 1) <= 0) continue;
+      const kn = m?.knownOf(ing.id) ?? [], hit = answers(it, el);
+      if (hit && kn.includes(hit.effect)) known.push(it.uid);
+      else if (kn.length < ing.effects.length) guesses.push(it.uid);
+    }
+    out.push(...known, ...guesses);
+    if (inv.d.items.some((i) => i.def === 'reagents' && (i.uses ?? 1) > 0)) out.push('pouch');
+    return out;
+  }
+
+  /** Changes what an element of the chosen spell (its first, or second) is cast over, to the next choice. */
+  cyclePick(n: number): void {
+    const sp = this.spells()[this.state.spell], el = sp?.elements[n];
+    if (!sp || !el || !sp.components.includes('ingredients')) return;
+    const ch = this.reagentChoices(el), at = ch.indexOf(this.state.picks[el] ?? '');
+    const next = ch[(at + 1) % ch.length];
+    const picks = { ...this.state.picks };
+    if (next) picks[el] = next;
+    else delete picks[el];
+    this.state.picks = picks;
+    this.state.message = '';
+    this.state.version++;
   }
 
   aimAt(i: number): void {
@@ -192,7 +246,7 @@ export class CastScreen extends Screen {
       this.play.session.imbuing.useAt(e.item, a.t);
       return;
     }
-    const p = this.play.session.magic.plan(sp);
+    const p = this.play.session.magic.plan(sp, this.state.picks);
     if (p.why) {
       this.state.message = p.why;
       return;
@@ -203,7 +257,7 @@ export class CastScreen extends Screen {
       return;
     }
     this.close();
-    this.play.session.magic.cast(sp, a.t);
+    this.play.session.magic.cast(sp, a.t, this.state.picks);
   }
 
   /** Learns a book's spell by heart (the window closes while it is studied). */
@@ -282,6 +336,7 @@ export class CastScreen extends Screen {
     else if (e.code === 'ArrowDown') this.choose((this.state.spell + 1) % Math.max(1, n));
     else if (e.code === 'ArrowUp') this.choose((this.state.spell - 1 + Math.max(1, n)) % Math.max(1, n));
     else if (e.code === 'Tab') this.aimAt((this.state.aim + 1) % Math.max(1, m));
+    else if (e.code === 'KeyI') this.cyclePick(e.shiftKey ? 1 : 0);
     else return false;
     return true;
   }

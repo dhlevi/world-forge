@@ -176,7 +176,8 @@ export class PlaceScene {
       out.push({ id: 'pray', label: 'Pray a while' });
       // A blessing against a curse that a blessing lifts (game/cursing.ts).
       if (this.play.session.cursing.blessable().length) out.push({ id: 'bless', label: `Ask the priest for a blessing against your curse (${moneyText(BLESSING_FEE)})` });
-    } else if (p.kind === 'market' || p.kind === 'shop') {
+    } else if (p.kind === 'market' || p.kind === 'shop' || p.role === 'guild:alchemists') {
+      // (The guild of alchemists sells its potions, ingredients and rare minerals: alchemy.md, Stage A4b.)
       out.push({ id: 'trade', label: 'Look over the goods (buy)' });
     } else if (p.kind === 'gate' && this.h.leave) {
       out.push({ id: 'leave', label: 'Leave the town by this way' });

@@ -19,6 +19,8 @@ import { Biome } from '../gen/biomes';
 import { SP, type CurseHeart } from '../gen/special';
 import { distKm } from '../gen/grid';
 import { curseOfHeart } from '../nature/curses';
+import { floraOf, type PlantKind, type RegionPlant } from '../nature/flora';
+import { regionAt } from '../nature/habitat';
 import { hash32, hashString } from '../gen/rng';
 import { G, O, OBJECT_TILES, GROUND_TILES } from './tiles';
 import { DMath } from '../dmath';
@@ -84,9 +86,32 @@ export interface Chunk {
   layers: ChunkLayer[];
   /** Where the chunk lies in a cursed land (backlog R2): its tiles' curse, and the land as it is without it. */
   curse?: ChunkCurse;
+  /** The herb patches on its land (apps/game docs/design/fieldcraft.md, Stage 7): left out where there are none. */
+  plants?: ChunkPlant[];
   /** Milliseconds it took. */
   ms: number;
 }
+
+/**
+ * A patch of one plant of the region's field guide (nature/flora.ts) growing on a tile: where (its
+ * index in the chunk), which plant, of what kind, and how it is found in the region. The tile itself
+ * is left as it was: the game shows a patch once it is noticed.
+ */
+export interface ChunkPlant {
+  k: number;
+  name: string;
+  kind: PlantKind;
+  found: RegionPlant['found'];
+}
+
+/** The share of open, unmade tiles with a herb patch (fewer near settlements, where the land is worked). */
+export const PATCH_P = 0.0025;
+/** How often each plant is chosen for a patch, by how it is found in the region. */
+const PATCH_FOUND_W: Record<RegionPlant['found'], number> = { everywhere: 6, common: 4, 'in places': 1.5, rare: 0.4 };
+/** Grounds of the woods' floor (fungi and shade plants). */
+const SHADE_GROUND = new Set(['forest_floor', 'needle_floor', 'moss', 'jungle_floor']);
+/** What may already stand on a patch's tile: nothing, or low green growth it is among. */
+const PATCH_ON = new Set(['bush', 'scrub', 'ferns', 'flowers', 'tall_grass', 'reeds', 'mushrooms']);
 
 /**
  * A chunk's part of a cursed land (gen/special.ts, `SP.cursed`; backlog R2). The tiles are laid as
@@ -299,6 +324,8 @@ export class LocalWorld {
   private plans = new Map<string, LocalPlan | null>();
   private buildings = new Map<string, BuildingRaster | null>();
   private roadIndex: Map<number, Seg[]> | null = null;
+  /** The field guide of each region (half a degree; nature/flora.ts), for the herb patches. */
+  private floras = new Map<string, RegionPlant[]>();
 
   constructor(readonly world: TownWorld, readonly start: Settlement, towns?: TownManager) {
     this.frame = new LocalFrame(start.lon, start.lat);
@@ -314,6 +341,17 @@ export class LocalWorld {
   /** Lon/lat of a tile's centre. */
   tileLL(tx: number, ty: number): number[] {
     return this.frame.toLL(this.tileCentre(tx, ty));
+  }
+
+  /** The field guide of the region about a place (its plants, kept by the half degree as a region is). */
+  floraAt(lon: number, lat: number): RegionPlant[] {
+    const key = `${Math.floor(lon * 2)},${Math.floor(lat * 2)}`;
+    let f = this.floras.get(key);
+    if (!f) {
+      f = floraOf(this.world.raster.seed, regionAt(this.world.raster, lon, lat));
+      this.floras.set(key, f);
+    }
+    return f;
   }
 
   /** The tile at a lon/lat. */
@@ -1211,6 +1249,33 @@ export class LocalWorld {
     // Old trees of the broad kinds with room about them get trunks two tiles across (version 4).
     widenTrunks(object, CHUNK, tx0, ty0, O, (id) => OBJECT_TILES[id].name, (k) => !built[k] && !step[k] && !GROUND_TILES[ground[k]].water && GROUND_TILES[ground[k]].pass && (object[k] === 0 || OBJECT_TILES[object[k]].pass));
 
+    // ---- Herb patches (apps/game docs/design/fieldcraft.md, Stage 7): plants of the region's field
+    // guide, each where its kind grows (water plants at the water's edge and in marsh, fungi and
+    // shade plants under the trees, shrubs and vines at the bushes and the woods' edge, herbs and
+    // grasses in the open), the common more often than the rare. Not on made ground, by doors, or in
+    // a cursed land. The tiles are left as they are.
+    const plants: ChunkPlant[] = [];
+    const flora = this.floraAt(...(this.tileLL(tx0 + CHUNK / 2, ty0 + CHUNK / 2) as [number, number])).filter((p) => p.kind !== 'tree');
+    if (flora.length) for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
+      const k = y * CHUNK + x, tx = tx0 + x, ty = ty0 + y;
+      if (rnd01(seed, tx, ty, 81) >= PATCH_P || built[k] || step[k] || spc[k] === SP.cursed) continue;
+      const gd = GROUND_TILES[ground[k]], on = OBJECT_TILES[object[k]].name;
+      if (gd.water || !gd.pass || (object[k] && !PATCH_ON.has(on)) || gd.name === 'snow') continue;
+      const px = (tx + 0.5) * TILE_M, py = -(ty + 0.5) * TILE_M;
+      if (nearSite.some((st) => (px - st.x) * (px - st.x) + (py - st.y) * (py - st.y) < st.r * st.r * 1.3225) && rnd01(seed, tx, ty, 83) > 0.15) continue;
+      const bankK = (y + PAD) * P + x + PAD;
+      const wet = (bank[bankK] < 4 && half[bankK] > 0) || gd.name === 'marsh' || gd.name === 'mud' || on === 'reeds';
+      const shade = forest[k] > 0.45 || SHADE_GROUND.has(gd.name) || on === 'mushrooms' || on === 'ferns';
+      const edge = on === 'bush' || on === 'scrub' || (forest[k] > 0.15 && forest[k] <= 0.45);
+      const kinds: PlantKind[] = wet ? ['water plant'] : shade ? ['fungus', 'herb', 'vine'] : edge ? ['shrub', 'vine', 'herb'] : ['herb', 'grass'];
+      const fit = flora.filter((p) => kinds.includes(p.kind));
+      if (!fit.length) continue;
+      const total = fit.reduce((t, p) => t + PATCH_FOUND_W[p.found], 0);
+      let r = rnd01(seed, tx, ty, 82) * total;
+      const p = fit.find((q) => (r -= PATCH_FOUND_W[q.found]) < 0) ?? fit[0];
+      plants.push({ k, name: p.name, kind: p.kind, found: p.found });
+    }
+
     // ---- A cursed land (backlog R2): the land laid as it was, kept, then blighted by its curse.
     let curse: ChunkCurse | undefined;
     if (raster.curses?.length && spc.some((v, k) => v === SP.cursed && !built[k])) {
@@ -1366,7 +1431,7 @@ export class LocalWorld {
     const layers = [...byZ.values()].sort((a, b) => a.z - b.z);
 
     const roofs = [...brs.map((br) => br.roof), ...unders.map((u) => u.roof)].filter((r): r is Roof => !!r && r.x0 < tx0 + CHUNK && r.y0 < ty0 + CHUNK && r.x0 + r.w > tx0 && r.y0 + r.h > ty0);
-    return { cx, cy, ground, object, area, areas, elev, sites, roofs, layers, ...(curse ? { curse } : {}), ms: performance.now() - t0 };
+    return { cx, cy, ground, object, area, areas, elev, sites, roofs, layers, ...(curse ? { curse } : {}), ...(plants.length ? { plants } : {}), ms: performance.now() - t0 };
   }
 
   /**

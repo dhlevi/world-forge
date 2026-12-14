@@ -6,7 +6,8 @@
  *   eight schools, to its members, each part from the rank that opens it); another mages' tower has a
  *   single master (two to four schools, to a pupil they accept: twice a guild's fee and a word of
  *   persuasion, once a day); a true witch (one hut in five) teaches the four old schools to one who
- *   brings a gift of herbs or reagents.
+ *   brings a gift: a pouch of reagents, three handfuls of plants whose magic they know (an
+ *   element's affinity of strength 2 or more: docs/design/alchemy.md, Stage A4a), or three of herbs.
  * - **The parts:** learnt from a teacher in their hours (rules/teaching.ts, `partHours`), paid
  *   for at the start and kept if the lesson is broken off. A college's members pay half.
  * - **Spell lessons** (the spell skills) are given only to one who may begin magic and is taken on
@@ -24,11 +25,12 @@
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { DECODE_READING } from '../rules/sigils';
 import { check } from '../actors/checks';
-import { Learnt, Magic, Skills, Traits, moneyText, type SpellData } from '../actors/components';
+import { Alchemy, Learnt, Magic, Skills, Traits, moneyText, type SpellData } from '../actors/components';
 import { lessonPrice, taughtAt, teacherLevel } from '../actors/learning';
 import { makeItem, type Item } from '../actors/items/item';
 import { RECIPES } from '../rules/crafting';
-import { SCHOOLS } from '../rules/magic';
+import { affinityOf, ELEMENTS, ingredientOfItem, SCHOOLS } from '../rules/magic';
+import { usePortion } from '../rules/tasks';
 import {
   COLLEGE_RANKS, isTaught, partHours, partName, partsOf, rankFor, recipeHours, schoolsTaught, trueWitch, whyNotBegin, type MagicTeacher, type PartKind,
 } from '../rules/teaching';
@@ -113,8 +115,17 @@ export class Teaching extends FieldWork {
         why: why ?? (tried === today + 1 ? 'The master will not hear you again today.' : (this.inv?.money() ?? 0) < TOWER_FEE ? `The master asks ${moneyText(TOWER_FEE)}.` : null),
       };
     }
-    const gift = this.count('reagents') + this.count('herbs');
+    const gift = this.count('reagents') + this.count('herbs') + this.magicHerbs().reduce((n, i) => n + i.qty, 0);
     return { label: 'Offer the witch a gift of herbs or reagents', why: why ?? (gift ? null : 'You have no herbs or reagents to give.') };
+  }
+
+  /** The plants carried whose magic the wanderer knows: an element's affinity in them, of strength 2 or more (a witch's gift). */
+  private magicHerbs(): Item[] {
+    const m = this.s.player?.get(Alchemy), aff = new Set(ELEMENTS.flatMap((e) => affinityOf(e.id)));
+    return (this.inv?.d.items ?? []).filter((i) => {
+      const ing = ingredientOfItem(i);
+      return ing?.kind === 'plant' && ing.effects.some((e) => e.str >= 2 && aff.has(e.id) && !!m?.knownOf(ing.id).includes(e.id));
+    });
   }
 
   /** Asks to be taken on as a pupil (a tower's master: the fee and a word of persuasion; a witch: a gift). */
@@ -123,8 +134,14 @@ export class Teaching extends FieldWork {
     if (!o || !a || !L) return '';
     if (o.why) return o.why;
     if (this.teacherAt(p) === 'witch') {
+      const magic = this.magicHerbs();
       if (this.count('reagents')) this.use('reagents', 1);
-      else this.use('herbs', Math.min(3, this.count('herbs')));
+      else if (magic.reduce((n, i) => n + i.qty, 0) >= 3 || !this.count('herbs')) {
+        for (let k = 0; k < 3; k++) {
+          const it = magic.find((i) => i.qty > 0 && this.inv?.get(i.uid));
+          if (it && this.inv) usePortion(this.inv, it);
+        }
+      } else this.use('herbs', Math.min(3, this.count('herbs')));
       L.accept(p.id);
       return 'The witch weighs your gift in a bony hand, sniffs it, and nods. "Come in, then, and mind the cat."';
     }

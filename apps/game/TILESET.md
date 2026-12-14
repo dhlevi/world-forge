@@ -236,6 +236,11 @@ Over the ground, transparent background. Trees fill most of the tile (a crown se
 | `vines` | A row of vines on stakes. | blocks | 2 variants | `%` #6a8a3a |
 | `hedge` | Clipped hedge. | blocks, hides | join (16), group hedge | `%` #3f6a30 |
 | `tree_trunk` | The rest of a trunk two tiles across (drawn with its tree's trunk frames, trunk2_<kind>). | blocks, hides | 1 | `O` #6a4c30 |
+| `herb_patch` | A thick clump of one herb in leaf, its flower spikes standing up out of it: plainly a plant worth gathering (fieldcraft.md, Stage 7). | walk | 3 variants | `"` #7aa84a |
+| `shrub_patch` | A low shrub of one kind, hung with blossom or berries. | walk | 2 variants | `*` #5a8a3a |
+| `fungus_patch` | A close cluster of caps of one kind, large and small, in the leaf litter. | walk | 2 variants | `,` #b0805a |
+| `water_patch` | Broad leaves and pale flowers of one water plant among the reeds at the water's edge. | walk | 2 variants | `"` #5a9a6a |
+| `patch_bare` | The cut stems and a few leaves of a plant picked over, or out of its season. | walk | 2 variants | `.` #8a7a52 |
 
 ## Stones, earthworks and town things
 

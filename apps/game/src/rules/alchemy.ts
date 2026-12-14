@@ -52,6 +52,16 @@ export const ALCH_EFFECTS: AlchEffect[] = [
 ];
 export const ALCH_EFFECT = new Map(ALCH_EFFECTS.map((e) => [e.id, e]));
 
+/**
+ * What a point of each effect is worth (Stage A4b, prices by effect): the sought-after 10 (warding,
+ * visions, keen sight, drawing poison), the strengthening 8 (courage, wits, strength), the common
+ * remedies 6, the ill 5.
+ */
+export const EFFECT_PRICE: Record<string, number> = { ward: 10, visions: 10, nightsight: 10, antidote: 10, courage: 8, wits: 8, strength: 8 };
+export const effectPrice = (id: string): number => EFFECT_PRICE[id] ?? (ALCH_EFFECT.get(id)?.ill ? 5 : 6);
+/** An ingredient's strongest effect, by what it is worth (its strength times its price, as a common remedy's). */
+const dearest = (effects: { id: string; str: number }[]): number => Math.max(...effects.map((e) => (e.str * effectPrice(e.id)) / 6));
+
 /** An ingredient: what it is, its effects (strongest first), its toxicity (what eating a dose adds), and what it is worth. */
 export interface Ingredient {
   id: string;
@@ -177,8 +187,8 @@ function toxOf(effects: { id: string; str: number }[]): number {
 const plantIngredient = (p: Plant): Ingredient => {
   const effects = (BY_HAND[p.name] ?? fromUses(p)).map(([id, str]) => ({ id, str }));
   const rare = p.rarity === 'rare' ? 4 : p.rarity === 'uncommon' ? 2 : 1;
-  const strongest = Math.max(...effects.map((e) => e.str));
-  return { id: `plant:${slug(p.name)}`, name: partName(p), kind: 'plant', effects, tox: toxOf(effects), value: Math.max(1, Math.round(rare * strongest * 0.8)), plant: p.name };
+  // Worth by how rare it is and its dearest effect (Stage A4b).
+  return { id: `plant:${slug(p.name)}`, name: partName(p), kind: 'plant', effects, tox: toxOf(effects), value: Math.max(1, Math.round(rare * dearest(effects) * 0.8)), plant: p.name };
 };
 
 /** Minerals and salts (bought at the apothecary; mined in A4). */
@@ -197,7 +207,7 @@ const MINERALS: Ingredient[] = ([
   ['amber', 'amber', [['calm', 2], ['ward', 2]]],
 ] as [string, string, [string, number][], string?][]).map(([id, name, ef, item]) => {
   const effects = ef.map(([e, str]) => ({ id: e, str }));
-  return { id: `min:${id}`, name, kind: 'mineral' as const, effects, tox: toxOf(effects), value: 4 + Math.max(...effects.map((e) => e.str)) * 3, ...(item ? { item } : {}) };
+  return { id: `min:${id}`, name, kind: 'mineral' as const, effects, tox: toxOf(effects), value: Math.round(4 + dearest(effects) * 3), ...(item ? { item } : {}) };
 });
 
 /** Beasts' parts that are ingredients (the items they already are). */

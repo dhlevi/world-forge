@@ -31,6 +31,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { poisonous } from '../rules/oils';
 import { jobFor, whyNot as whyNotJob, type Job } from './earning';
 import { careFor } from '../rules/treatment';
 import { fitAll, fitFee, fitterOf, toFit } from './fitting';
@@ -71,7 +72,7 @@ const SELLERS: [RegExp, string][] = [
   // Traders from below (game/deep-ties.ts): the goods of the deep, from their packs.
   [/from below/, 'deep:market'],
   [/smith|armourer|weaponsmith|founder|cutler/, 'smithy'], [/tailor|seamstress|weaver|draper|clothier|hatter|cobbler|shoemaker/, 'tailor'],
-  [/apothecary|herbalist|physician|wise woman|cunning/, 'apothecary'], [/butcher|fishmonger/, 'butcher'], [/baker/, 'bakery'],
+  [/apothecary|herbalist|physician|wise woman|cunning/, 'apothecary'], [/alchemist/, 'alchemist'], [/witch/, 'witch'], [/butcher|fishmonger/, 'butcher'], [/baker/, 'bakery'],
   [/merchant|trader|shopkeeper|chandler|grocer|hawker|pedlar|stallholder|market|general/, 'market'], [/pawn/, 'pawnshop'],
   [/innkeeper|tapster|tavern|alewife|brewer/, 'market'],
 ];
@@ -339,7 +340,12 @@ export class Conversation {
     // True names, among a people who hide them (game/sigils.ts, Stage M7).
     if (this.s.sigils.mayTellTrue(this.r)) out.push({ id: 'truename', label: 'Will you tell me your true name?', why: null });
     if (this.s.sigils.householdTrue(this.r).length) out.push({ id: 'truenames', label: 'Will you tell me the true names of your household?', why: null });
-    if (this.s.factions.fences(this.r) && this.s.player?.get(Inventory)?.d.items.some((i) => i.stolen)) out.push({ id: 'fence', label: 'I have some things to sell. Quietly.', why: cold ? 'They will not deal with you.' : null });
+    if (this.s.factions.fences(this.r) && this.s.player?.get(Inventory)?.d.items.some((i) => i.stolen || poisonous(i))) out.push({ id: 'fence', label: 'I have some things to sell. Quietly.', why: cold ? 'They will not deal with you.' : null });
+    // Poison, from a fence (docs/design/alchemy.md, Stage A4b).
+    if (this.s.factions.fences(this.r)) {
+      const o = this.s.factions.poisonFor(this.r);
+      out.push({ id: 'poison', label: `I need something that does not come back up.${o ? ` (${moneyText(o.price)})` : ''}`, why: cold ? 'They will not deal with you.' : !o ? 'They have nothing of that kind today.' : (this.s.player?.get(Inventory)?.money() ?? 0) < o.price ? 'You have not the coin.' : null });
+    }
     // A healer, a physician or a priest looks the wanderer over (actors/illness.ts): the illness named.
     const fee = healerFee(this.r.p.trade);
     // At a sunless sea's landing, its ferry and boatmen (docs/design/underworld.md, U5): across, on the map of the deep.
@@ -448,6 +454,9 @@ export class Conversation {
       }
       case 'fence':
         this.say(this.s.factions.fence(this.r));
+        break;
+      case 'poison':
+        this.say(this.s.factions.buyPoison(this.r));
         break;
       case 'giftcurse':
         this.say(this.s.cursing.gift(this.r));

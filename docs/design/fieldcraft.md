@@ -323,3 +323,56 @@ Fieldcraft in the deep (docs/design/underworld.md, Fleshing out the deep): on th
 its caverns and tunnels, outside its cities, a fire and a camp (at the level it was made on), sticks
 gathered among the giant mushrooms, foraging for caps and roots the year round, snares for the
 small beasts of the deep, and fishing its waters for fish of their own (never frozen).
+
+### Stage 7: herbs in the wild (decided and built 14 December 2026)
+
+**Decided** (the user, 14 December 2026): named herb patches laid by the worker from the region's
+field guide, noticed and recognised by Herbalism, growing back by season (the ground for planting
+them oneself later); besides them, a deep search of the greenery that may turn up a regional plant by
+luck, an hour's search for herbs from the travel map, and the camp's foraging for food and searching
+for herbs as two things.
+
+- **The patches** (core `local/chunk.ts`, `plants`; `ChunkPlant`): on a quarter of a hundredth of
+  the open, unmade tiles (a seventh as many in a settlement's cleared land), a patch of one plant of
+  the region's field guide (`floraOf` for the half degree about, kept by the `LocalWorld`, `floraAt`),
+  the common more often than the rare (everywhere 6, common 4, in places 1.5, rare 0.4), of a kind
+  that grows there: water plants at the water's edge, in marsh and mud and among reeds; fungi, shade
+  herbs and vines under the trees and on the woods' floor; shrubs and vines at bushes, scrub and the
+  woods' edge; herbs and grasses in the open. Not trees (they stand as trees), not on water, made
+  ground, by a door, in a cursed land, or under anything but low greenery. The tiles are left as they
+  were (the local map's version is unchanged); about two to eight patches a chunk in open country.
+- **Noticing** (`game/herbs.ts`, `run`): each patch within three tiles in sight has a try an hour,
+  Herbalism against 15 (found everywhere), 25 (common), 40 (in places) or 55 (rare), 10 easier a step
+  away; no practice is gained by it. Noticed, it is kept and shown as a tile of its kind
+  (`herb_patch`, `shrub_patch`, `fungus_patch`, `water_patch`), or `patch_bare` when cut back or out
+  of season (the tiles shown are kept with the map's changes, and set again each hour).
+- **Recognising:** by name at Herbalism 15, or once the plant has been handled (gathered, found);
+  else "a herb you do not know". The look tells it: "A clump of yarrow, ready to gather"; "a stand of
+  foxglove, out of season (it is gathered in late summer)"; "picked over: it will come again in its
+  season". Patches are said by their kind: a clump (herbs), a stand (grasses, shrubs), a tangle
+  (vines), a cluster (fungi), a bed (water plants).
+- **Gathering** (the skill menu, "Gather the yarrow (Herbalism)"): ten minutes; Herbalism against
+  20: fine four handfuls, success three, near two, failure one, a fumble none (the plant spoilt). The
+  handfuls are the fresh ingredient (alchemy.md, Stage A1), looked over as gathered. The patch is cut
+  back until its season comes again: the next season it is in season, or the same season a year on
+  (200 days).
+- **Searching** (the skill menu, on greenery: wildflowers, tall grass, ferns, a bush, scrub, reeds,
+  mushrooms, the foot of a tree, or grass, moss and the woods' floor): twenty minutes. A patch not yet
+  noticed within three tiles is found; else, Herbalism against 50, a handful (fine, two) of a plant of
+  the region in season of the kinds that grow in that greenery (the foot of a tree gives trees' bark
+  and nuts, fungi and vines), or nothing. A place (five tiles square) is searched once a season.
+- **From the travel map:** Herbs, an hour (B), beside Hunt: an hour's search, Herbalism against 20
+  (40 in winter): the plants of the region in season, as alchemy's gathering gives them (alchemy.md,
+  Stage A1), or where the region's plants are not known yet, now and then the healing herbs.
+- **At a camp:** Forage for food (an hour) gives food alone; Search for herbs (an hour, Herbalism) is
+  its own (`camping/food.ts`, `searchHerbs`). (Before, the camp window's foraging never had the
+  region's plants: its context lacked them, and gave only the healing herbs.)
+- **The art** (`scripts/tileset-art/things.ts`): the five tiles painted with the rest; their
+  placeholders and descriptions in TILESET.md.
+- **Saved** (`wild.herbs`): the patches noticed or picked (with when and in which season), the
+  places searched, and the plants handled.
+- **Tests:** `scripts/herbs-test.ts` (the worker's patches about three towns of a generated world; in
+  play, noticing, recognising, the look, gathering, seasons, searching, the travel map, the camp, and
+  the save), in the chain after the alchemy world test.
+- *Later:* planting patches oneself (the ground laid here is what a planted patch will be).
+

@@ -65,7 +65,7 @@ const plan = computed(() => {
     <div v-if="plan" class="sum small">
       <div>Complexity {{ plan.complexity }}<span v-if="plan.capComplexity">; the anchor holds {{ plan.capComplexity }} and power {{ plan.power }}</span><span v-if="plan.crack > 0 && plan.crack < 1">; {{ Math.round(plan.crack * 100) }} in 100 it cracks</span>.</div>
       <div v-if="screen.artificer">The artificer's fee: {{ moneyText(plan.fee) }}; {{ plan.hours }} hours.</div>
-      <div v-else>Artificing: {{ plan.chance }} in 100; {{ plan.hours }} hours at an artificer's bench; costs {{ plan.mind }} of the mind and a use of reagents.</div>
+      <div v-else>Artificing: {{ plan.chance }} in 100; {{ plan.hours }} hours at an artificer's bench; costs {{ plan.mind }} of the mind{{ plan.over ? `, worked over ${plan.over}` : '' }}.</div>
       <div v-if="plan.why" class="why">{{ plan.why }}</div>
     </div>
     <div class="row">

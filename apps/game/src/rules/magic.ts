@@ -17,8 +17,12 @@
  *   skill (four, and one for each three points of the skill). **The chance** is the school's skill
  *   against three times the complexity, helped by casting with all the components, hindered by
  *   gloves at the hand signs and by dropping words or signs. **The cost** comes from the mental
- *   burst pool (half from the physical one for the forceful elements), a third less with
- *   ingredients.
+ *   burst pool (half from the physical one for the forceful elements), less with ingredients.
+ * - **Ingredients** (docs/design/alchemy.md, Stage A4a): a spell cast with ingredients wants, for
+ *   each of its elements, an ingredient of alchemy carrying one of the element's affinities (fire:
+ *   warming or courage). A strong match (4 or more) costs a third less and casts a step stronger; a
+ *   fair one (2 or more) a third less; a weak one, or a use of the old pouch of reagents (which
+ *   serves any element), a sixth less; none, no less. What is cast over is used up, a wrong guess too.
  *
  * Proposed numbers, to tune in play.
  */
@@ -28,7 +32,9 @@ import { namedUse } from './sigils';
 import { formFault } from './shapes';
 import type { Actor } from '../actors/actor';
 import { chanceFor, type Mod } from '../actors/checks';
-import { Magic, Skills, Traits, type SpellData } from '../actors/components';
+import { Alchemy, Magic, Skills, Traits, type SpellData } from '../actors/components';
+import { itemName, type Item } from '../actors/items/item';
+import { DRIED_SHARE, INGREDIENT, INGREDIENT_OF_DEF, type Ingredient } from './alchemy';
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { SKILL } from '../actors/data/skills';
@@ -53,6 +59,8 @@ export interface ElementDef {
   /** The Intelligence it asks (the hardest elements). */
   int?: number;
   forms?: ElementForm[];
+  /** Alchemy's effects that answer it in an ingredient (Stage A4a; a mod's own, else `AFFINITY`). */
+  affinity?: string[];
   about?: string;
 }
 export interface EffectDef {
@@ -308,9 +316,13 @@ export function complexity(sp: SpellData): number {
 /** The most complex spell a skill in its school can hold. */
 export const maxComplexity = (skill: number): number => 4 + Math.floor(skill / 3);
 
-/** What a spell costs to cast: from the mind's burst pool, and from the body's for the forceful elements. */
-export function costOf(sp: SpellData): { mind: number; body: number } {
-  const base = complexity(sp) * 3 * (sp.components.includes('ingredients') ? 0.67 : 1);
+/**
+ * What a spell costs to cast: from the mind's burst pool, and from the body's for the forceful
+ * elements. `f` is what the ingredients take off (`spellReagents`); left out, a spell cast with
+ * ingredients is reckoned at its best (a third less).
+ */
+export function costOf(sp: SpellData, f?: number): { mind: number; body: number } {
+  const base = complexity(sp) * 3 * (sp.components.includes('ingredients') ? f ?? REAGENT_F.good : 1);
   const body = sp.elements.some((id) => element(id)?.pool === 'body');
   return body ? { mind: Math.round(base / 2), body: Math.round(base / 2) } : { mind: Math.round(base), body: 0 };
 }
@@ -337,8 +349,8 @@ export function castChance(a: Actor, sp: SpellData): { chance: number; mods: Mod
   return { chance: r.chance, mods: r.mods };
 }
 
-/** Why a spell cannot be cast by this person now (null: it can). */
-export function whyNotCast(a: Actor, sp: SpellData): string | null {
+/** Why a spell cannot be cast by this person now (null: it can); `picks`, the ingredients the caster chose. */
+export function whyNotCast(a: Actor, sp: SpellData, picks: ReagentPicks = {}): string | null {
   const fault = spellFault(sp);
   if (fault) return `The spell is not sound: ${fault}.`;
   const m = a.get(Magic);
@@ -355,12 +367,128 @@ export function whyNotCast(a: Actor, sp: SpellData): string | null {
   if (sp.components.includes('verbal') && (caps?.talking ?? 1) < 0.4) return 'You cannot speak the words.';
   if (sp.components.includes('verbal') && m.d.curses?.some((c) => c.type === 'silence')) return 'Your voice is stolen by a curse: you cannot speak the words.';
   if (sp.components.includes('signs') && (caps?.manipulation ?? 1) < 0.4) return 'Your hands cannot make the signs.';
-  if (sp.components.includes('ingredients')) {
-    const c = COMPONENTS.find((x) => x.id === 'ingredients');
-    if (!a.get(Inventory)?.d.items.some((i) => i.def === (c?.item ?? 'reagents') && (i.uses ?? 1) > 0)) return 'You have no reagents.';
-  }
+  if (sp.components.includes('ingredients')) return spellReagents(a, sp, picks).why;
   return null;
 }
+
+// ---- Ingredients (docs/design/alchemy.md, Stage A4a) -----------------------------------------------
+
+/** Alchemy's effects that answer each element in an ingredient cast over (the user, 14 December 2026). */
+export const AFFINITY: Record<string, string[]> = {
+  fire: ['warm', 'courage'], water: ['cool', 'purge'], wind: ['wake', 'chest'], earth: ['strength', 'staunch'],
+  telekinetic: ['strength', 'wits'], light: ['nightsight', 'wake'], dark: ['sleep', 'nightsight'], acid: ['blister', 'cleanse'],
+  mind: ['wits', 'calm', 'madness'], time: ['wake', 'sleep'], curse: ['hex', 'sicken'], life: ['mend', 'nourish'],
+  death: ['toxin', 'numb'], sound: ['courage', 'calm'], space: ['visions', 'wits'], spirit: ['ward', 'visions'],
+};
+
+/** The alchemy effects that answer an element. */
+export const affinityOf = (el: string): string[] => element(el)?.affinity ?? AFFINITY[el] ?? [];
+
+/** How well what is cast over answers an element: strong (4 or more), good (2 or more), weak (less, or the pouch), none. */
+export type ReagentTier = 'strong' | 'good' | 'weak' | 'none';
+/** The share of the cost paid, by the worst answer among a spell's elements. */
+export const REAGENT_F: Record<ReagentTier, number> = { strong: 0.67, good: 0.67, weak: 0.83, none: 1 };
+
+/** What is cast over for one element of a spell. */
+export interface ReagentUse {
+  element: string;
+  /** The ingredient carried (its item's uid and its ingredient), or the pouch of reagents. */
+  uid?: string;
+  ing?: string;
+  pouch?: boolean;
+  /** Its words ("a handful of emberbloom"). */
+  name: string;
+  /** The affinity it answers with, and how strongly (dried at three quarters). */
+  effect?: string;
+  str: number;
+  /** Whether the caster knows it answers (false: a guess). */
+  known: boolean;
+  tier: ReagentTier;
+}
+
+/** What a casting would be cast over, the share of its cost paid, the power it adds, and why it cannot be (null: it can). */
+export interface ReagentPlan {
+  uses: ReagentUse[];
+  costF: number;
+  power: number;
+  why: string | null;
+}
+
+/** The caster's own choice for an element (by its id): an ingredient's item uid, or `pouch`. */
+export type ReagentPicks = Record<string, string>;
+
+/** The ingredient an item is, if it is one. */
+export function ingredientOfItem(it: Item): Ingredient | null {
+  const id = it.ing ?? INGREDIENT_OF_DEF.get(it.def);
+  return id ? INGREDIENT.get(id) ?? null : null;
+}
+
+/** How an ingredient answers an element (its strongest affinity, dried at three quarters). */
+export function answers(it: Item, el: string): { effect: string; str: number } | null {
+  const ing = ingredientOfItem(it), aff = affinityOf(el);
+  if (!ing) return null;
+  const f = it.def === 'dried_ingredient' ? DRIED_SHARE : 1;
+  let best: { effect: string; str: number } | null = null;
+  for (const e of ing.effects) if (aff.includes(e.id) && (!best || e.str * f > best.str)) best = { effect: e.id, str: e.str * f };
+  return best;
+}
+
+const tierOf = (str: number): ReagentTier => (str >= 4 ? 'strong' : str >= 2 ? 'good' : str > 0 ? 'weak' : 'none');
+
+/** The ingredients carried (with something left of them). */
+const carriedIngredients = (a: Actor): Item[] => (a.get(Inventory)?.d.items ?? []).filter((i) => (i.qty ?? 1) > 0 && ingredientOfItem(i));
+
+/** Whether the caster knows an ingredient carries an effect. */
+const knowsEffect = (a: Actor, ing: string, effect: string): boolean => !!a.get(Alchemy)?.knownOf(ing).includes(effect);
+
+/**
+ * What a spell would be cast over, for each of its elements: the caster's pick, else the ingredient
+ * carried that they know answers it most strongly, else a use of the pouch of reagents, else
+ * nothing. `need` is whether ingredients are wanted (a spell cast with them; imbuing always).
+ */
+export function spellReagents(a: Actor, sp: SpellData, picks: ReagentPicks = {}, need = sp.components.includes('ingredients')): ReagentPlan {
+  if (!need) return { uses: [], costF: 1, power: 0, why: null };
+  const items = carriedIngredients(a);
+  const pouch = a.get(Inventory)?.d.items.find((i) => i.def === 'reagents' && (i.uses ?? 1) > 0);
+  const uses: ReagentUse[] = [];
+  for (const el of sp.elements) {
+    const pick = picks[el];
+    const chosen = pick && pick !== 'pouch' ? items.find((i) => i.uid === pick) : undefined;
+    if (chosen) {
+      const ing = ingredientOfItem(chosen)!, m = answers(chosen, el);
+      uses.push({ element: el, uid: chosen.uid, ing: ing.id, name: itemName({ ...chosen, qty: 1 }, true), ...(m ? { effect: m.effect } : {}), str: m?.str ?? 0, known: !!m && knowsEffect(a, ing.id, m.effect), tier: tierOf(m?.str ?? 0) });
+      continue;
+    }
+    let best: { it: Item; effect: string; str: number } | null = null;
+    if (pick !== 'pouch') {
+      for (const it of items) {
+        const m = answers(it, el);
+        if (m && knowsEffect(a, ingredientOfItem(it)!.id, m.effect) && (!best || m.str > best.str)) best = { it, ...m };
+      }
+    }
+    if (best) uses.push({ element: el, uid: best.it.uid, ing: ingredientOfItem(best.it)!.id, name: itemName({ ...best.it, qty: 1 }, true), effect: best.effect, str: best.str, known: true, tier: tierOf(best.str) });
+    else if (pouch) uses.push({ element: el, pouch: true, name: 'a pinch from your pouch of reagents', str: 1, known: true, tier: 'weak' });
+    else uses.push({ element: el, name: 'nothing', str: 0, known: true, tier: 'none' });
+  }
+  const order: ReagentTier[] = ['strong', 'good', 'weak', 'none'];
+  const worst = uses.reduce<ReagentTier>((w, u) => (order.indexOf(u.tier) > order.indexOf(w) ? u.tier : w), 'strong');
+  const offered = uses.some((u) => u.uid || u.pouch);
+  const lacking = uses.filter((u) => !u.uid && !u.pouch).map((u) => `${element(u.element)?.name ?? u.element} asks for something ${affinityOf(u.element).map((e) => INGREDIENT_EFFECT_WORDS[e] ?? e).join(' or ')}`);
+  return {
+    uses,
+    costF: REAGENT_F[worst],
+    power: uses.length && uses.every((u) => u.tier === 'strong') ? 1 : 0,
+    why: offered ? null : `You have nothing you know of to cast it over (and no pouch of reagents): ${lacking.join('; ')}.`,
+  };
+}
+
+/** An affinity in words, for what an element asks for ("of warming"). */
+const INGREDIENT_EFFECT_WORDS: Record<string, string> = {
+  warm: 'of warming', courage: 'of courage', cool: 'of cooling', purge: 'that purges', wake: 'that wakes', chest: 'for the chest',
+  strength: 'of strength', staunch: 'that staunches', wits: 'that sharpens the wits', nightsight: 'of keen sight', sleep: 'of sleep',
+  blister: 'that blisters', cleanse: 'that cleanses', calm: 'that calms', madness: 'of madness', hex: 'of hexing', sicken: 'that sickens',
+  mend: 'that mends', nourish: 'that nourishes', toxin: 'of poison', numb: 'that numbs', visions: 'of visions', ward: 'that wards',
+};
 
 /** A spell's parts said ("harm, fire, at a target, instant, power 3"). */
 export function partsWords(sp: SpellData): string {

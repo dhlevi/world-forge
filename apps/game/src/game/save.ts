@@ -45,6 +45,7 @@ import type { Track } from '../world/senses';
 import type { Snare } from '../world/hunting';
 import type { Pit } from '../world/traps';
 import type { SetLine } from '../world/fishing';
+import type { HerbsData } from './herbs';
 import type { WoundedBeast } from '../world/fauna';
 import type { LawData } from '../world/law';
 import type { Item } from '../actors/items/item';
@@ -68,7 +69,7 @@ export interface SaveParts {
   /** The people of the bubble as they stand toward the wanderer, the dead, where people are to be found, the tongues spoken with, and the tracks about (world/opinions.ts, world/senses.ts, game/whereabouts.ts). */
   people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; dead?: string[]; whereabouts?: Known[]; tongues?: Record<string, number> };
   /** The wanderer's snares, pits and set lines, and the beasts gone from the land or wounded (game/trapping.ts, game/fishing.ts, world/fauna.ts). */
-  wild?: { snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[] };
+  wild?: { snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; herbs?: HerbsData };
   /** The law's record of the wanderer (world/law.ts). */
   law?: LawData;
   /** The quests and the storyteller's events (game/quests.ts, game/events.ts). */

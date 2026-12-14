@@ -18,6 +18,8 @@ import { whoOf, type Quest, type RoleRef } from './model';
 import type { Template } from './template-types';
 import { dirTo, metres, offset } from './geo';
 import { fill, moneyWords, num, placeName } from './words';
+import { ALCH_EFFECT, INGREDIENT, plantIngredientId } from '../../rules/alchemy';
+import { inSeason } from '../alchemy';
 
 /** A week (s): notices and asking change weekly. */
 export const WEEK = 7 * 86400;
@@ -134,6 +136,9 @@ export function holds(s: QuestsCtx, t: Template, giver: RoleRef, c: Country | nu
  * A quest from a template for a giver, its roles bound from the country about (by a seeded roll);
  * null if a role it must have cannot be filled. Offered, not yet taken.
  */
+/** The potions the guild of alchemists asks for (Stage A4b). */
+const GUILD_POTIONS = ['mend', 'staunch', 'ease', 'fever', 'antidote', 'ward', 'nightsight', 'courage'];
+
 /**
  * A quest from a template for a giver, its roles bound from the country about (by a seeded roll);
  * null if a role it must have cannot be filled. Offered, not yet taken.
@@ -148,6 +153,19 @@ export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country 
   const words: Record<string, string> = { n: num(n), days: String(t.days ?? ''), giver: whoOf(giver), ...(giver.siteName ? { town: giver.siteName } : {}), ...(o.ob?.words ?? {}), ...(o.words ?? {}), ...(o.ob?.dueDays !== undefined ? { dueDays: String(o.ob.dueDays) } : {}) };
   // One template told for many askers: the words for the asker's trade.
   if (t.wordsByTrade && giver.kind === 'person') Object.assign(words, t.wordsByTrade.find(([re]) => new RegExp(re).test(giver.name))?.[1] ?? {});
+  // The guild's simples (docs/design/alchemy.md, Stage A4b): a plant of the region in season, or a potion of an effect.
+  if (t.simples === 'herb') {
+    const season = s.sky.snowCm >= 10 ? 'winter' : s.sky.season;
+    const p = pick((s.alchemy.localPlants() ?? []).filter((x) => x.kind !== 'tree' && inSeason(x, season)));
+    const ing = p ? INGREDIENT.get(plantIngredientId(p.name)) : undefined;
+    if (!ing) return null;
+    words.herb = ing.name;
+    words.herbId = ing.id;
+  } else if (t.simples === 'potion') {
+    const fx = pick(GUILD_POTIONS)!;
+    words.effect = ALCH_EFFECT.get(fx)?.name ?? fx;
+    words.effectId = fx;
+  }
   const roles: Record<string, RoleRef | null> = {};
   // The roles worked in as places (a ruin cleared, a thing fetched from it, a curse lifted there).
   const atPlaces = new Set(t.beats.flatMap((b) => b.tasks.map((k) => k.at).filter((x): x is string => !!x)));

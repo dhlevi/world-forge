@@ -151,7 +151,7 @@ religion, then weather and the world). Numbers below are proposed.
   only with its own ingredient and is worth what the ingredient is.
 - **The local flora** (`worker/lore.ts`, `localFlora`; the `flora` message): the plants of the region
   about a place, cached by the half degree (`Alchemist.localPlants`).
-- **Gathering** (`Alchemist.gather`, through the camp's `herbs`): an hour's foraging that does not
+- **Gathering** (`Alchemist.gather`, through the camp's `herbs`; since 14 December 2026 also herb patches noticed and gathered on the local map, a deep search of greenery, and an hour's search from the travel map: fieldcraft.md, Stage 7): an hour's foraging that does not
   fail finds one to three handfuls (four from Herbalism 40) of the plants in season, weighted by how
   they are found (everywhere 6, common 4, in places 1.5, rare 0.4, the rarer more with skill). In
   winter, bark and fungus only. The generic healing herbs still come where the flora is not known.
@@ -277,6 +277,205 @@ Decided: carried apparatus besides the alchemist's bench (the user, 14 December 
   harshness; murder if they die.
 - **Not yet:** missiles keep a coat through a miss but lose it on a hit; residents do not yet use
   oils or throw pots themselves; and a grenade's fuse bursts as it lands, without a delay.
+
+## Stage A4: the world's alchemy (decided 14 December 2026)
+
+**Status: decided (the user, 14 December 2026); to be built.** Drafted after a review of the code: what A4 touches
+already exists in part (ore in the mines and the deep, the Mining skill and the pick, the apothecary's
+wares, the alchemists' guild as a place that teaches and posts work), and the pouch of reagents is
+the last placeholder magic leans on. Numbers are proposed, to tune in play. Four parts, built in this
+order: spell ingredients, the trade and its prices, mining, teaching.
+
+### A4a: real ingredients for spells (in place of the pouch of reagents)
+
+- **What a spell asks for:** a spell with the ingredients component wants, for each of its elements,
+  an ingredient carrying one of that element's **affinities**, effects of alchemy (proposed):
+  | Element | Affinities |
+  | --- | --- |
+  | Fire | warming, courage |
+  | Water | cooling, purging |
+  | Wind | waking, chest |
+  | Earth | strength, staunching |
+  | Telekinetic | strength, wits |
+  | Light | keen sight, waking |
+  | Dark | sleep, keen sight |
+  | Acid | blistering, cleansing |
+  | Mind | wits, calming, madness |
+  | Time | waking, sleep |
+  | Curse | hex, sickening |
+  | Life | mending, nourishing |
+  | Death | toxin, numbing |
+  | Sound | courage, calming |
+  | Space | visions, wits |
+  | Spirit | warding, visions |
+  So a fire bolt is cast over emberbloom or sulphur's flame, a curse over a hexing herb, a life
+  spell over yarrow. One ingredient may serve two elements if it carries both.
+- **What it gives:** the cost a third less, as the pouch gave, when the affinity's strength in the
+  ingredient is 2 or more; with 4 or more, the power also a step higher (or a sixth more if power
+  is already at its height). A weaker match gives only a sixth off the cost. Dried ingredients count
+  at three quarters, as in brewing.
+- **What it takes:** one handful, bundle or pouch of each ingredient, chosen by the caster
+  (the strongest known match first). Ingredients used are gone, whatever the cast gives. An
+  ingredient whose effects are not known may be chosen as a guess; a wrong guess (no matching
+  effect) is used up all the same, and the spell goes off with no ingredient's help.
+- **The pouch of reagents stays:** a general pouch (ten uses, as now) serves any element at the
+  lesser rate (a sixth off, no step of power). Mages' starting gear keeps it; old saves are unchanged.
+- **Imbuing** wants the same: an ingredient of each of the spell's elements, or a use of the pouch.
+- **The witch's gift** (teaching.ts): any three handfuls of plants of known magical use (affinity
+  effects of strength 2 or more), or a pouch, or herbs as now.
+- **In code:** one helper (`spellReagents(inv, sp)` in `rules/magic.ts`: what would be used, how much
+  it helps, and why not), called from the casting check, `pay`, imbuing and the cast window's
+  forecast, so the pouch is no longer hard-wired in six places. The cast window shows the
+  ingredients it will use and lets the caster change them.
+
+### Stage A4a, as built (14 December 2026)
+
+- **The affinities** (`rules/magic.ts`, `AFFINITY`; `affinityOf`): the table above, as data an
+  element may override (`ElementDef.affinity`, for a mod).
+- **What a spell is cast over** (`spellReagents(actor, spell, picks, need)`): for each element, the
+  caster's pick (an ingredient carried, or the pouch), else the ingredient carried that they know
+  answers it most strongly, else a use of the pouch, else nothing. How it answers (`answers`) is the
+  strongest affinity among the ingredient's effects, dried at three quarters. Its tier: strong (4 or
+  more), good (2 or more), weak (less, or the pouch), none. The cost (`REAGENT_F`) follows the worst
+  tier among the elements: strong or good two thirds, weak five sixths, none the whole; a strong
+  answer for every element adds a step of power to the casting (on top of a fine roll's two). With
+  nothing offered for any element, the spell cannot be cast, and the wanderer is told what each
+  element asks for ("Fire asks for something of warming or of courage").
+- **Casting** (`game/magic.ts`): `plan(sp, picks)` gives the reagent plan with the rest; `pay`
+  takes the cost at the plan's share and uses up what it is cast over (`useReagents`): each
+  ingredient once (one answering two elements once), the pouch once, whatever the roll. A guess
+  (an ingredient whose answering effect is not known) that is right teaches that effect ("The
+  emberbloom answers Fire: it is warming"); one that is wrong is wasted, and gives no help.
+  `costOf(sp, f)` takes the share; left out, the best (as before).
+- **The cast window** (`screens/cast.ts`): "Cast over", a line for each element, changed with I
+  (Shift+I for the second element) or a click: the best known, each ingredient known to answer, each
+  whose effects are not all known (a guess), the pouch. With a guess the cost is shown as if it were
+  wrong, so the window does not give it away.
+- **Imbuing** (`game/imbuing.ts`): always wants something to lay the spell over, as a spell cast
+  with ingredients would (`need`), and uses it up; the window tells what ("worked over a handful of
+  emberbloom"). The cost to the mind is cut only for a spell cast with ingredients, as before.
+- **The witch's gift** (`game/teaching.ts`): a pouch, else three handfuls of plants whose magic is
+  known (an affinity of strength 2 or more, known to the wanderer), else three of herbs.
+- **The pouch** is unchanged as an item and in mages' gear; it is now the lesser, general choice.
+- **Not yet:** the step of power for a strong match when power is already at its height (the doc's
+  "a sixth more") is left out, since a fine roll already carries power past ten.
+- **Tests:** `scripts/alchemy-world-test.ts`, in the chain after the oils test.
+
+### A4b: the trade, and prices by effect
+
+- **Who buys:** apothecaries, witches and the alchemists' guild buy fresh and dried plants,
+  minerals and potions (`sold`); markets and stores still buy them, at the usual share. A fresh
+  plant sells at half its worth to a market, at its worth to an apothecary, which makes gathering a
+  living for a herbalist.
+- **Who sells:** the apothecary sells, besides minerals and dried herbs, two to five potions of the
+  day (a common remedy each day: mending, staunching, easing, fever; now and then a rarer one),
+  brewed from the region's own plants so they tell what grows there, at inflated prices (proposed:
+  twice their worth, before haggling), so brewing one's own stays the cheaper way. The guild sells the same and
+  more, and rare minerals (quicksilver, cinnabar, amber) the apothecary has only now and then.
+- **Prices by effect** (`potionValue`): each effect weighed by how sought it is (proposed: common
+  remedies 6 a point; warding, visions, keen sight, drawing poison 10; courage, wits, strength 8; the
+  ill ones 5), times strength, with a strong potion (an effect of 4 or more) worth half again; the
+  toxicity takes off a little (a tenth for each 10). Ingredients the same way, by their strongest
+  effect and how rare the plant is (as now).
+- **Poisons** (a potion or oil whose harm is poison): bought only by a fence (game/factions.ts,
+  `fences`), at its full worth, or by an apothecary where the law does not forbid poison
+  (`forbidsPoison`), at half. Sold to the wanderer only by a fence, or a witch who trusts them.
+- **The guild:** a guild of alchemists (where a town has one) has a shop as above. Its bench is
+  free only to its members (as A2 said; not yet built: `BENCH_TRADES` hires it from apothecaries and
+  alchemists alike). There is no guild membership yet, so until there is, the guild's bench is hired
+  as any other; the free bench comes with guild memberships, planned soon as a system of their own
+  (joining, dues, rank), not inside A4.
+- **Guild work:** the guild's request for simples (`guild_reagents`) asks for a named ingredient of
+  the region in season (so many handfuls of yarrow, of fly agaric caps), and a new request asks for
+  potions of an effect at a strength ("three draughts of mending, fair or better").
+
+### Stage A4b, as built (14 December 2026)
+
+- **Prices by effect** (`rules/alchemy.ts`, `EFFECT_PRICE`, `effectPrice`): a point of warding,
+  visions, keen sight or drawing poison 10, of courage, wits or strength 8, of a common remedy 6, of
+  an ill effect 5. A potion (`rules/brewing.ts`, `potionValue`) is worth each effect's strength times
+  that, half again if any effect is 4 or more, and a tenth less for each 10 of its toxicity (at most
+  half off). An ingredient's worth is by its rarity and its dearest effect by that measure; a
+  mineral's 4 and three times its dearest.
+- **Who buys** (`game/alchemy-trade.ts`, used by the shop): the apothecary, a witch and the guild of
+  alchemists buy ingredients, minerals and potions at about their worth (as a stall buys a trade
+  good: 0.73 to 0.88 by the day's haggling); a market, store or pawnshop as it buys anything used
+  (0.35 to 0.55), fresh plants at half that. **Poison** (a potion or oil with poison in it) is bought
+  only by an apothecary or the guild where the settlement's law allows it, at half; never at a market.
+- **Who sells:** the apothecary (and an alchemist, who sells as one), a witch and the guild sell their
+  ingredients of the day (`wares`): the rare minerals (quicksilver, cinnabar, amber) at an apothecary
+  now and then (0.15 each a day), at the guild always; the guild has more of the rest. And their
+  potions of the day (`potionWares`), at twice their worth: two to five (the guild four to seven), a
+  common remedy first (mending, staunching, easing, cooling fever), then now and then a rarer one (an
+  apothecary one time in four, a witch two in five, the guild one in two), each brewed in water from
+  two plants that share its effect, the region's own where it has two, else the field guide's
+  (`shopBrew`); never from a plant with poison in it, so no shop's remedy is a poison. A witch who
+  thinks well of the wanderer (30 or more) has a poison besides. The guild of alchemists' hall has
+  the shop (Look over the goods); a witch sells when talked to.
+- **The fence** (`game/factions.ts`): buys the poisons carried at their full worth along with the
+  stolen goods ("I have some things to sell. Quietly."), and sells a draught of poison of the day
+  ("I need something that does not come back up.") at half again its worth. Both are a criminal's
+  deed.
+- **The guild's work** (`game/quests/tpl-guilds.ts`): *Simples for the still* asks for so many
+  handfuls of a plant of the region in season, by name, fresh or dried (not asked while the region's
+  plants are not known); *Potions for the guild* (new, at the guild of alchemists) asks for two or
+  three potions of an effect (mending, staunching, easing, cooling fever, drawing poison, warding, keen
+  sight, courage) of fair strength or better, for 10 copper and 25 a potion. A collect task's pattern
+  is tried against an item's kind, and for alchemy's goods what they are (`questKey`:
+  "ingredient|ing:plant:yarrow", "brew|mend=3|ease=1").
+- **Not yet:** the guild's bench free to its members waits for guild memberships (as decided).
+- **Tests:** `scripts/alchemy-world-test.ts` (the A4b sections).
+
+### A4c: minerals mined and found below
+
+- **Veins:** the ore already laid in the mines' stopes and ore rooms, the smelters' rooms and the deep
+  caverns can be worked: **Work the vein (Mining)**, with a pick (a hammer and a crowbar as makeshift,
+  at a third less), an hour a time.
+- **What a vein gives:** by where it is (proposed):
+  - a mine: the realm's mined metals as iron filings and copper green (where it mines copper), with
+    alum, sulphur and saltpetre as by-finds; and, deeper (level 3 and below), quicksilver and cinnabar
+    now and then;
+  - a cave or the deep: sulphur and saltpetre (bat-caves), alum, chalk and lime, amber rarely;
+  - dry country and salt flats: salt;
+  told by the vein's look when looked at with Mining 20 or Alchemy 30 ("a seam of yellow sulphur").
+- **The work:** Mining against 20 + 5 for a rarer mineral; success one to three pouches (one more
+  from Mining 40), fine one more; failure nothing that hour; a fumble a fall of rock (a bruise, and
+  in a worked-out stope a chance of a collapse that blocks the way).
+- **Veins run out:** each vein has three to six workings, kept with the place in the save (as the
+  places stocked are, game/below.ts), and is spent rock after.
+- **Outcrops:** on the surface, bare rock and scree in hills and mountains has now and then (one
+  tile in two hundred) an outcrop of the region's minerals: a pouch or two, once.
+- **Not in A4:** iron ore for the smiths and smelting stay with crafting and the economy; the
+  vein's iron filings are the alchemist's share.
+
+### A4d: teaching
+
+- **What is taught:** the effects of an ingredient (all of them, kept in `Alchemy.known` as if found
+  at the bench), for a fee by how many effects and how rare (proposed: 5 copper an effect, twice
+  for a rare plant or mineral); and a named brew (added to `Alchemy.brews`, so it can be made from
+  the window), for about its potion's worth three times. Taught by an apothecary (the remedies of
+  the region), a witch (its ill effects and magical ones, for a gift as for magic) and the guild
+  (anything, half price to members).
+- **Books:** the herbal (already sold, Herbalism to 30) also teaches the effects of the plants of
+  its region (the strongest two of each, for the region where it was bought); a **book of alchemy**
+  (new, sold by the guild) teaches Alchemy to 30 and the effects of every mineral, and holds four
+  brews.
+- **The journal** tells where each piece of knowledge came from (found, tasted, brewed, taught,
+  read).
+
+### Tests
+
+`alchemy-world-test.ts` (spell ingredients and the pouch, what each shop buys and sells and its
+prices, poisons and the fence, veins worked and spent, the teaching and the books, the save), in the
+chain after the oils test.
+
+### Decided (the user, 14 December 2026)
+
+- **Affinities:** the table of elements to effects stands, as above.
+- **Used is gone:** ingredients used in a cast are spent, a wrong guess included.
+- **Ready potions:** apothecaries sell them, at inflated prices.
+- **The guild's free bench** needs membership of the guild, which waits for guild memberships
+  (to come soon, as their own system).
 
 ## Proposed for the design stage
 

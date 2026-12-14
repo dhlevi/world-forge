@@ -43,14 +43,34 @@ export function forage(c: CampCtx, camp: CampData): Result {
     const pick = table.find(([, w]) => (x -= w) < 0)?.[0] ?? table[0][0];
     got.set(pick, (got.get(pick) ?? 0) + 1);
   }
-  // The plants of the region, by Herbalism (alchemy, Stage A1); where they are not known, the healing herbs as before.
-  const herbs = c.herbs?.(s?.effective('herbalism') ?? 0, season, r.grade, () => s?.random() ?? 0.5) ?? [];
-  if (!herbs.length && (s?.effective('herbalism') ?? 0) >= 10 && r.ok && season !== 'winter' && (s?.random() ?? 1) < 0.3) got.set('herbs', 1);
+  // Herbs are searched for on their own (`searchHerbs`, from 14 December 2026: fieldcraft.md, Stage 7).
   for (const [id, q] of got) give(c, camp, makeItem(id, { qty: q }));
-  for (const it of herbs) give(c, camp, it);
-  const list = [...[...got].map(([id, q]) => itemName(makeItem(id, { qty: q }), q === 1)), ...herbs.map((it) => itemName(it, it.qty === 1))];
+  const list = [...got].map(([id, q]) => itemName(makeItem(id, { qty: q }), q === 1));
   if (!list.length) return done(c, false, season === 'winter' ? 'You search the frozen ground for an hour and find nothing to eat.' : 'You search for an hour, but find nothing worth eating.');
   return done(c, true, `You forage for an hour and find ${list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0]}.`);
+}
+
+/**
+ * An hour's search for herbs about the camp (Herbalism; harder in winter; fieldcraft.md, Stage 7):
+ * the plants of the region in season, by how common each is, more and rarer with skill (alchemy,
+ * Stage A1); where the region's plants are not known yet, now and then the healing herbs.
+ */
+export function searchHerbs(c: CampCtx, camp: CampData): Result {
+  const s = c.actor.get(Skills), skill = s?.effective('herbalism') ?? 0;
+  const season = c.season();
+  const blighted = c.noForage?.(camp.x, camp.y);
+  if (blighted) {
+    pass(c, 3600);
+    return done(c, false, blighted);
+  }
+  const r = check(c.actor, 'herbalism', { difficulty: DC.easy + (season === 'winter' ? 20 : 0), now: c.game.time + 3600 });
+  pass(c, 3600);
+  const herbs = camp.z !== undefined && camp.z !== null && camp.z <= DEEP_BELOW ? [] : c.herbs?.(skill, season, r.grade, () => s?.random() ?? 0.5) ?? [];
+  if (!herbs.length && r.ok && season !== 'winter' && (s?.random() ?? 1) < (skill >= 10 ? 0.5 : 0.25)) herbs.push(makeItem('herbs', { qty: 1 }));
+  for (const it of herbs) give(c, camp, it);
+  if (!herbs.length) return done(c, false, season === 'winter' ? 'You search about the camp for an hour, but nothing worth taking grows in the frozen ground.' : 'You search about the camp for an hour, and find no herbs worth taking.');
+  const list = herbs.map((it) => itemName(it, it.qty === 1));
+  return done(c, true, `You search about the camp for an hour, and find ${list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0]}.`);
 }
 
 /** Foraging in the deep: the caps and roots of the fungus about the camp, the same all year. */

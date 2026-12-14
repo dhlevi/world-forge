@@ -177,6 +177,12 @@ export interface Template {
   fairDays?: number;
   /** The quest's number ({n}): from min to max. */
   n?: [number, number];
+  /**
+   * The guild's simples (docs/design/alchemy.md, Stage A4b): `herb`, a plant of the region in season
+   * (the words {herb} and {herbId}; not offered while the region's plants are not known); `potion`, a
+   * potion of an effect (the words {effect} and {effectId}).
+   */
+  simples?: 'herb' | 'potion';
   /** Pay: a base, so much for each of n, each km to the town, each by the prey's size; regard won. */
   reward: { base: number; perN?: number; perKm?: number; perPrey?: boolean; regard: number; ifFlag?: { flag: string; factor: number }; noPayOn?: string[] };
   /**
