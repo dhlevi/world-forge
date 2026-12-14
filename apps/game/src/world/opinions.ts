@@ -107,6 +107,18 @@ export class Opinions {
     this.d.get(k)!.causes.push({ why, value, t, half });
   }
 
+  /**
+   * Forgets the ill they think of the wanderer since a time (a spell of the mind: game/spell-effects.ts,
+   * Stage M9): the causes against them since then are let go. Returns how many.
+   */
+  forget(id: string, since: number): number {
+    const o = this.d.get(this.key(id));
+    if (!o) return 0;
+    const before = o.causes.length;
+    o.causes = o.causes.filter((c) => c.value >= 0 || c.t < since);
+    return before - o.causes.length;
+  }
+
   /** The opinion now: the causes, each faded by its age (−100 to +100; 0 for strangers). */
   of(id: string, t: number): number {
     const o = this.d.get(this.key(id));

@@ -49,7 +49,9 @@ export interface CurseOn {
 /** A spell at work on the one who bears it. */
 export interface SpellState {
   /** What it does: a ward, a light, dark sight, the unseen veil, silence, haste, warmth, a slow healing. */
-  kind: 'ward' | 'light' | 'darksight' | 'unseen' | 'silence' | 'haste' | 'warm' | 'regen' | 'mindward' | 'counter' | 'levitate' | 'featherfall';
+  kind: 'ward' | 'light' | 'darksight' | 'unseen' | 'silence' | 'haste' | 'warm' | 'regen' | 'mindward' | 'counter' | 'levitate' | 'featherfall'
+    // Stage M9 (game/spell-effects.ts): slowed by a spell, a ward against spells of some properties, a burden lightened, a harming aura.
+    | 'slowed' | 'spellward' | 'lighten' | 'aura';
   /** When it ends (game seconds); -1 while held (the caster's concentration keeps it). */
   until: number;
   power: number;
@@ -57,6 +59,8 @@ export interface SpellState {
   spell: string;
   /** A ward: the kinds of wound it lessens. */
   wounds?: WoundKind[];
+  /** The properties of the spell that laid it (Stage M9): what a spell ward wards against, an aura's, and what Unbind of a property ends. */
+  props?: string[];
 }
 
 export interface MagicData {
@@ -131,7 +135,7 @@ export class Magic extends Component {
 
   /** Lays a spell on (one of a kind at a time: the stronger stays, or the newer at the same power). */
   add(s: SpellState): void {
-    const same = (x: SpellState) => x.kind === s.kind && (s.kind !== 'ward' || x.wounds?.join() === s.wounds?.join());
+    const same = (x: SpellState) => x.kind === s.kind && (s.kind !== 'ward' || x.wounds?.join() === s.wounds?.join()) && (s.kind !== 'spellward' && s.kind !== 'aura' || x.props?.join() === s.props?.join());
     this.d.states = [...this.d.states.filter((x) => !same(x)), s];
     this.touched();
   }

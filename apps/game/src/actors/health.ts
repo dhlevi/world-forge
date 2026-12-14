@@ -222,6 +222,15 @@ export class Health extends Component {
 
   /** Wards laid on a body without a person to bear them (a beast, a servant: game/magic.ts, Stage M5); not saved. */
   wards?: { wounds: WoundKind[]; power: number; until: number }[];
+  /** Left open to wounds for a time by magic (Stage M9: armour eaten by acid, a mark of light): each wound worse by the share; not saved. */
+  exposed?: { by: number; until: number }[];
+
+  /** How much worse a wound is for being left open (1: no worse). */
+  private exposure(now: number): number {
+    const e = this.exposed?.filter((x) => x.until > now) ?? [];
+    this.exposed = e.length ? e : undefined;
+    return 1 + e.reduce((m, x) => Math.max(m, x.by), 0);
+  }
 
   /** What a ward laid on a beast's body lets through of a wound (1: all). */
   private beastWard(kind: WoundKind, now: number): number {
@@ -624,7 +633,7 @@ export class Health extends Component {
     if (!part) return [];
     const made: HealthWound[] = [];
     // A ward laid by magic lessens wounds of its kinds (docs/design/magic.md; actors/components/magic.ts).
-    let sev = h.sev * (this.actor?.get(Magic)?.ward(h.kind, h.now ?? this.now) ?? this.beastWard(h.kind, h.now ?? this.now));
+    let sev = h.sev * (this.actor?.get(Magic)?.ward(h.kind, h.now ?? this.now) ?? this.beastWard(h.kind, h.now ?? this.now)) * this.exposure(h.now ?? this.now);
     // A deep blow: part of it goes on inside (a stab into the chest, a blow through the skull). A
     // beast's body is narrow to a point: a stab (an arrow, a spear) goes on inside more often.
     const beast = !!this.d.plan && this.d.plan !== 'humanoid';

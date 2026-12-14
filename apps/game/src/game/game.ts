@@ -61,7 +61,7 @@ export const WALL_TOPS = new Set(['town_wall', 'palisade', 'ruin_wall']);
 /** How far the wanderer sees by day, in tiles. */
 export const SIGHT = 30;
 /** Things that give light, and how far it reaches (tiles). */
-export const LIGHTS: Record<string, number> = { campfire: 7, hearth: 6, forge: 6, oven: 3, candle: 3, brazier: 5, wall_torch: 5, glowcap: 2, crystal: 1, mote: 5 };
+export const LIGHTS: Record<string, number> = { campfire: 7, hearth: 6, forge: 6, oven: 3, candle: 3, brazier: 5, wall_torch: 5, glowcap: 2, crystal: 1, mote: 5, spell_flames: 5, radiance: 4, acid_pool: 1 };
 /** Tiles each people who see in the dark see (by their culture's template; docs/design/underworld.md, U1). */
 export const DARK_SIGHT: Record<string, number> = { dwarven: 6, greydwarf: 8, shadowelf: 8, deepgnome: 7, fungusfolk: 6 };
 /** How lit the dark is to one who sees in it (dim, enough to walk and see who comes). */

@@ -136,6 +136,11 @@ export class Cursing {
   onPlayer(c: CurseOn): void {
     const m = this.s.magic.magic();
     if (!m) return;
+    // A ward against curses (Stage M9, Protect of a curse) may turn another's curse aside.
+    if (c.byId !== 'player' && this.g.dice.random() > this.s.magic.fx.wardShare({ kind: 'self' }, ['accursed'])) {
+      this.s.say(`A curse reaches for you from ${c.by}, and your ward turns it aside.`);
+      return;
+    }
     m.d.curses = [...(m.d.curses ?? []).filter((x) => x.type !== c.type), c];
     this.s.player?.changed();
   }
@@ -328,6 +333,8 @@ export class Cursing {
     if (this.s.state.mode !== 'local') return;
     for (const r of this.s.people.all()) {
       if (r.fight?.foe !== 'player' || r.plight || !/\bmage\b|archmage|witch|warlock|sorcer/.test(r.p.trade.toLowerCase())) continue;
+      // Their magic hushed by the wanderer's spell (Stage M9).
+      if ((r.hushed ?? 0) > now) continue;
       if (cheb(r, g.px, g.py) > HOSTILE_NEAR || !g.isVisible(r.x, r.y)) continue;
       // A spell cast at the wanderer, every twelve seconds or so (game/magic.ts, `castAt`: a counterspell may answer it).
       if (now - (this.castAt.get(r.p.id) ?? -1e9) >= HOSTILE_CAST_S && g.dice.random() < 0.5) {

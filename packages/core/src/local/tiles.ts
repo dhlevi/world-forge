@@ -311,6 +311,17 @@ const OBJECT: Def[] = [
   o('earth_wall', '#', '#6e5a40', 'a wall of earth', 'A wall of packed earth and stone heaved up from the ground, roots and pebbles in it.', { opaque: true, join: 'mask4', group: 'earth_wall' }),
   o('mote', '*', '#fff2b0', 'a glowing mote', 'A small hanging point of warm light, like a star come down.', { pass: true }),
   o('glyph', '%', '#b8a8ff', 'a glyph you have found', 'A spell set on this spot and found: faint lines that glow when looked at sidelong (stage M4).', { pass: true }),
+  // Lingering areas left by spells (apps/game docs/design/magic.md, Stage M9; game/spell-effects.ts).
+  o('spell_flames', '^', '#f08a30', 'magical flames', 'Flames that burn on bare ground with nothing to feed them, low and bright.', { pass: true }),
+  o('acid_pool', '~', '#a8c838', 'a pool of acid', 'A sour green pool that smokes where it touches stone.', { pass: true }),
+  o('rime', '.', '#e2f2fa', 'rime', 'Ground glazed with thick white frost, slick underfoot.', { pass: true, slow: 1 }),
+  o('spell_fog', '~', '#c8ccd0', 'a thick fog', 'A bank of white fog that hides all within and behind it.', { pass: true, opaque: true }),
+  o('spell_dark', '#', '#141018', 'unnatural darkness', 'A darkness no light gets into: those inside see nothing, and are not seen.', { pass: true, opaque: true }),
+  o('miasma', '~', '#7a8a5a', 'a miasma', 'A low, sickly haze that smells of graves; things wither in it.', { pass: true }),
+  o('spell_brambles', '%', '#4e6a2e', 'brambles', 'Thorny brambles risen from the ground in moments, catching at all who pass.', { pass: true, slow: 1, hurt: 0.05 }),
+  o('radiance', '*', '#fff6c8', 'a radiance', 'A patch of air full of hard white light.', { pass: true }),
+  o('spell_haze', '~', '#b8a8ff', 'a shimmering haze', 'A shimmer in the air where a spell lingers, like heat over a road.', { pass: true }),
+  o('force_wall', '#', '#c8c0ff', 'a wall of force', 'An unseen wall: the air there is hard as glass, and only shimmers when touched.', { join: 'mask4', group: 'force_wall' }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

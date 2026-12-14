@@ -388,6 +388,18 @@ export function animated(name: string): Sprite[] | null {
       return s;
     });
   switch (name) {
+    case 'spell_flames':
+      // Low tongues over the whole tile (a field of them where tiles of it meet), their light on the ground.
+      return frames((s, _rng, f) => {
+        for (let i = 0; i < 256; i++) s.set(i % 16, i >> 4, hex('#f08a30'), 44);
+        [[3, 13, 4], [7, 15, 5], [11, 12, 6], [14, 15, 3], [5, 8, 4], [9, 7, 3], [13, 6, 4], [1, 6, 3]].forEach(([x, y, h0], i) => {
+          const h = h0 + ((i + f) % 3) - 1, lean = ((i * 2 + f) % 3) - 1;
+          for (let k = 0; k < h; k++) {
+            const w = k < h / 2 ? 1 : 0;
+            for (let dx = -w; dx <= w; dx++) s.set(x + dx + (k === h - 1 ? lean : 0), y - k, FIRE[k === 0 ? 0 : k === h - 1 ? 3 : dx ? 1 : 2]);
+          }
+        });
+      });
     case 'campfire':
       return frames((s, rng, f) => {
         stoneRing(s, new Rng(5), 5.6);
@@ -1263,6 +1275,102 @@ function longPiece(name: string, mask: number): Sprite | null {
   return ns ? transpose(s) : s;
 }
 
+// ---- Spells that linger on the ground and in the air ----------------------------------------------
+
+/** A colour over the whole tile, its opacity drifting with noise that is level along the border (so tiles of it meet). */
+function veil(s: Sprite, rng: Rng, c: RGB, lo: number, hi: number): void {
+  const n = seamless(rng, 4);
+  for (let i = 0; i < 256; i++) s.set(i % 16, i >> 4, c, Math.round(lo + (hi - lo) * n[i]));
+}
+
+function spell(name: string): Sprite | null {
+  const s = new Sprite(), rng = new Rng(hashStr(name));
+  /** A soft blob laid over what is there, wrapping at the tile's edge. */
+  const puff = (cx: number, cy: number, rx: number, ry: number, c: RGB, t: number) => {
+    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / (rx + 0.5)) ** 2 + (y / (ry + 0.5)) ** 2 <= 1) s.blend(cx + x, cy + y, c, t, true);
+  };
+  const star = (x: number, y: number, c: RGB, a: number) => {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) s.wset(x + dx, y + dy, c, a);
+    s.wset(x, y, [255, 255, 255], 245);
+  };
+  switch (name) {
+    case 'acid_pool':
+      pooled(s, 0, '#a8c838', 240);
+      for (const [x, y] of [[6, 7], [10, 9], [8, 10], [11, 7], [5, 9]]) if (pool(0, x, y) < 0.7) {
+        s.set(x, y, hex('#e8f89a'));
+        s.set(x + 1, y + 1, hex('#6e8a1e'));
+      }
+      for (const [x, y, t] of [[3, 4, 0.34], [4, 3, 0.24], [13, 3, 0.3], [14, 2, 0.2], [2, 12, 0.28], [1, 11, 0.18]]) s.blend(x, y, [236, 248, 214], t);
+      return s;
+    case 'rime': {
+      veil(s, rng, hex('#e2f2fa'), 100, 180);
+      for (let k = 0; k < 6; k++) star(rng.int(16), rng.int(16), hex('#ffffff'), 200);
+      for (let k = 0; k < 3; k++) {
+        const x = rng.int(16), y = rng.int(16);
+        for (let i = 0; i < 4; i++) s.wset(x + i, y - i, hex('#c4e0ee'), 220);
+      }
+      return s;
+    }
+    case 'spell_fog':
+      veil(s, rng, hex('#c8ccd0'), 205, 240);
+      for (let k = 0; k < 5; k++) {
+        const x = rng.int(16), y = rng.int(16), rx = 3 + rng.int(2);
+        puff(x + 1, y + 2, rx, 1, hex('#a6aab2'), 0.4);
+        puff(x, y, rx, 2, hex('#f0f2f4'), 0.55);
+      }
+      return s;
+    case 'spell_dark':
+      veil(s, rng, hex('#141018'), 228, 250);
+      for (let k = 0; k < 5; k++) {
+        let x = rng.int(16), y = rng.int(16);
+        for (let i = 0; i < 4; i++, x++) {
+          s.blend(x, y, hex('#3e2a58'), 0.6, true);
+          if (i % 2) y += rng.pick([-1, 1]);
+        }
+      }
+      return s;
+    case 'miasma':
+      veil(s, rng, hex('#7a8a5a'), 105, 175);
+      for (let k = 0; k < 5; k++) puff(rng.int(16), rng.int(16), 3 + rng.int(2), 1, hex('#b0b874'), 0.4);
+      for (let k = 0; k < 6; k++) s.blend(rng.int(16), rng.int(16), hex('#46502e'), 0.5);
+      return s;
+    case 'spell_brambles': {
+      // Canes running off every side of the tile, so that a patch of it is one thicket.
+      const p = ramp('#4e6a2e'), cane = [p[1], p[2], hex('#5a4a2a'), p[2]];
+      for (let k = 0; k < 11; k++) {
+        const x = rng.int(16), y = rng.int(16), a = rng.next() * Math.PI * 2, len = rng.range(7, 13);
+        s.line(x, y, x + Math.cos(a) * len, y + Math.sin(a) * len, cane[k % 4], 255, true);
+      }
+      const canes: [number, number][] = [];
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (s.alpha(x, y)) canes.push([x, y]);
+      for (const [x, y] of canes) {
+        if (rng.chance(0.16)) s.wset(x + rng.pick([-1, 1]), y + rng.pick([-1, 1]), hex('#b4b878'));
+        else if (rng.chance(0.1)) {
+          s.wset(x, y - 1, p[3]);
+          s.wset(x + 1, y - 1, p[4]);
+        }
+      }
+      s.outline(-0.4, 'nesw');
+      s.shadow(50);
+      return s;
+    }
+    case 'radiance':
+      veil(s, rng, hex('#fff6c8'), 105, 185);
+      for (let k = 0; k < 5; k++) star(rng.int(16), rng.int(16), hex('#fffbe6'), 215);
+      for (let k = 0; k < 6; k++) s.set(rng.int(16), rng.int(16), hex('#ffffff'), 235);
+      return s;
+    case 'spell_haze':
+      veil(s, rng, hex('#b8a8ff'), 40, 90);
+      // Ripples that leave the tile on the rows they come in on.
+      for (const base of [2, 7, 12]) {
+        const ph = rng.next() * 6;
+        for (let x = 0; x < 16; x++) if ((x + base) % 5) s.wset(x, base + Math.round(Math.sin((x / 8) * Math.PI + ph) * 1.3), hex('#e6deff'), 125);
+      }
+      return s;
+  }
+  return null;
+}
+
 // ---- Decorations ---------------------------------------------------------------------------------
 
 /** The shapes of pools (puddles, their ice, patches of mud) by variant: 1 at the rim, less within. */
@@ -1458,7 +1566,7 @@ export function paintObject(name: string, variant: number, mask?: number): Sprit
     if (piece) return piece;
   }
   if (name.startsWith('tree_') && name !== 'tree_trunk') return tree(name, variant);
-  return plantOrNull(name, variant) ?? thing(name, variant) ?? way(name) ?? furniture(name, variant) ?? wild(name, variant);
+  return plantOrNull(name, variant) ?? thing(name, variant) ?? way(name) ?? furniture(name, variant) ?? wild(name, variant) ?? spell(name);
 }
 
 function plantOrNull(name: string, v: number): Sprite | null {

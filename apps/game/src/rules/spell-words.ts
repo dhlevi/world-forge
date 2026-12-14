@@ -11,6 +11,7 @@ import { CURSE_DOES, curseInfo, LIFTS, WHEN_WORDS } from './cursing';
 import { namedUse } from './sigils';
 import { compoundOf, duration, emit, focus, propsOf } from './magic';
 import { aForm, formGifts, formOf, meldOf } from './shapes';
+import { cellOf, lingers, riderWords, ridersOf, signatureOf, zoneOf } from './spell-effects';
 import type { SpellData } from '../actors/components';
 
 /** One line of a spell's telling: what it is about, and what it says. */
@@ -69,8 +70,20 @@ function lastsWords(sp: SpellData, floor = 60, fallback?: string): string {
 /** Whether the spell falls on the caster (self or aura) rather than on another. */
 const onSelf = (sp: SpellData) => ['self', 'aura'].includes(emit(sp.emit)?.kind ?? '');
 
-/** What the spell does, in a sentence or two (the branches of game/magic.ts apply). */
+/** The lines of `doesWords` that mean nothing came of the effect's own work (Stage M9: the table's cell is told instead). */
+const NOTHING = /^(Takes, but|A ward against nothing|Touches those struck, but binds nothing|Strikes, but nothing)/;
+
+/** What the spell does, in a sentence or two: the effect's own work, or where it has nothing for the properties, the table's cell (Stage M9). */
 function doesWords(sp: SpellData): string {
+  const own = ownWords(sp);
+  if (!NOTHING.test(own)) return own;
+  if (sp.effect === 'unbind') return `Undoes what magic of its kind made or laid there: things made and lingering areas, the spells of its kind on you or those struck, and what burns or eats at them${new Set(propsOf(sp)).has('dead') ? '; the undead are harmed, as the spell that holds them loosens' : ''}.`;
+  const c = cellOf(sp.effect, propsOf(sp));
+  return c ? `${c.cell.says.charAt(0).toUpperCase()}${c.cell.says.slice(1)}.` : own;
+}
+
+/** The effect's own work, in words (the branches of game/magic.ts `work`). */
+function ownWords(sp: SpellData): string {
   const props = new Set(propsOf(sp)), has = (p: string) => props.has(p);
   const self = onSelf(sp), comp = compoundOf(sp)?.id;
   const resist = 'A mind may resist it: a person by Willpower, a beast by its size, against the power.';
@@ -185,7 +198,7 @@ function reachWords(sp: SpellData): string {
   if (!m) return '';
   switch (m.kind) {
     case 'self': return 'On you.';
-    case 'aura': return 'On you, moving with you.';
+    case 'aura': return sp.effect === 'harm' || sp.effect === 'bind' ? `On those within ${m.area} pace${m.area > 1 ? 's' : ''} of you (not you), moving with you.` : `On you and those within ${m.area} pace${m.area > 1 ? 's' : ''} of you, moving with you.`;
     case 'touch': return 'On one beside you (or yourself).';
     case 'target': return compoundOf(sp)?.id === 'rift' ? 'On one creature or place, up to 30 paces.' : `On one creature or place in sight, up to ${m.reach} paces.`;
     case 'ray': return `Along a line ${m.reach} paces long, striking all on it, until a wall.`;
@@ -217,6 +230,17 @@ export function describeSpell(sp: SpellData): SpellLine[] {
       const sev = w.reduce((t, x) => t + x.sev, 0);
       if (w.length) out.push({ label: 'Harm', text: `${w.map((x) => `${x.kind} ${round(x.sev)}${x.note ? ` (${x.note})` : ''}`).join(', ')}: about ${round(sev)} in all to each one struck, ${sevWords(sev)}. Each point of power adds 1.6.` });
     }
+  }
+  // What its properties add (Stage M9): a harming spell's riders, a compound of two's own work, and a lingering area.
+  if (sp.effect === 'harm' && !sp.focus) {
+    const rs = ridersOf(sp);
+    if (rs.length) out.push({ label: 'Also', text: `${rs.map(riderWords).join('; ')}.`.replace(/^./, (c) => c.toUpperCase()) });
+  }
+  const sig = signatureOf(sp);
+  if (sig) out.push({ label: 'Compound', text: sig.says });
+  if (lingers(sp)) {
+    const z = zoneOf(propsOf(sp));
+    if (z) out.push({ label: 'Lingers', text: `${sp.emit === 'aura' ? 'Clings about you, striking those beside you each turn' : `${z.says.charAt(0).toUpperCase()}${z.says.slice(1)} on each open tile it reached`}, for ${lastsWords(sp, 30, '10 minutes')} (half an hour at most): every three seconds, those in it take its work at half the power.` });
   }
   const r = reachWords(sp);
   if (r) out.push({ label: 'Falls', text: r });

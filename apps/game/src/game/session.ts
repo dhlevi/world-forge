@@ -36,7 +36,7 @@ import { desktop } from '../desktop';
 import { Actor } from '../actors/actor';
 import { Cast } from '../actors/cast';
 import { check, DC } from '../actors/checks';
-import { Body, Identity, Knowledge, Mood, Skills, type Moodlet } from '../actors/components';
+import { Body, Identity, Knowledge, Magic, Mood, Skills, type Moodlet } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { Needs, type NeedId } from '../actors/needs';
 import { Health } from '../actors/health';
@@ -851,7 +851,9 @@ export class PlaySession {
   invSlow(): number {
     // In a beast's form, what is not dropped is part of the form (game/shapes.ts).
     if (this.shapes.form()) return 1;
-    return this.player?.get(Inventory)?.loadInfo().slow ?? 1;
+    const slow = this.player?.get(Inventory)?.loadInfo().slow ?? 1;
+    // A burden lightened by magic (Stage M9): most of the load's slowing gone.
+    return this.player?.get(Magic)?.has('lighten', this.game.time) ? 1 + (slow - 1) * 0.4 : slow;
   }
 
   /** The people most of those about belong to (their town's language and law), or null with nobody about. */

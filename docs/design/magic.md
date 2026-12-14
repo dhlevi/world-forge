@@ -1054,6 +1054,178 @@ resisted by Willpower.
 - **Not yet:** flight in a bird's form, swimming in a fish's, a beast's senses beyond sight in the
   dark, and a horse's form bearing a rider.
 
+## Stage M9: every combination does something (decided 13 December 2026)
+
+A survey of every effect against every element and pair of elements (2,688 castings, on the
+caster and on others, 13 December 2026) found that about one in four fell through to a line that
+does nothing ("it takes, but nothing comes of it", "touched by it, but no more", "a ward against
+nothing the world yet throws"); that the twelve compounds of two had no work of their own, only
+their elements' properties; that a harming spell's duration was paid for and did nothing; that an
+aura struck its caster; and that cones and bursts had no tiles to make anything on. M9 answers each.
+Decided: write it up and build it (13 December 2026).
+
+### Riders: each property adds its own
+
+Effects stay as they are, each with its main work, and **each property adds a rider**: a small
+extra of its own, from one table (`rules/spell-effects.ts`) that both the casting
+(`game/spell-effects.ts`) and the spell's telling before it is cast (`rules/spell-words.ts`) read.
+A spell of two or three elements takes the riders of all its properties, each once. The riders
+are few and shared:
+
+| Rider | On a creature |
+| --- | --- |
+| Burning, withering, rotting | A small wound again every three seconds for a few turns (water or Unbind of its kind ends it) |
+| Slowed | Acts more slowly for a time (a beast every other turn; a person held for a third of it) |
+| Held, stunned | Cannot act for a time (stunned is short) |
+| Blinded, dazzled | Loses its foe and is slowed for a time |
+| Frightened | Flees |
+| Pushed, displaced | Thrown back, or set down a few paces away at random |
+| Exposed | Takes more from every wound for a time (armour eaten by acid, a mark of light) |
+| Drained | The mind's or the body's pool emptied by the power; life drained returns some to the caster |
+| Dispelled | Spells on it end |
+| Soaked | Burning put out |
+
+**Harm's riders** (on others; on the caster only the wounds and what burns): hot sets burning;
+cold slows; force pushes back, and from power 6 knocks down (held three seconds); wind pushes back;
+sound stuns; light dazzles; dark blinds; acid exposes (armour eaten); time slows; space displaces;
+spirit dispels; the mind with other elements frightens; curse and death leave a withering or a rot;
+life drains to the caster; water puts out burning.
+
+### Filling every cell
+
+Where an effect's present work has nothing for a property, the table gives it one, on the caster,
+on another, or on a place. The principal additions:
+
+- **Shape:** fire on oneself draws in heat (warmth); flowing water drags others and lets the caster
+  walk on water; frozen water freezes water to ice for the spell's time (a bridge) and rimes the
+  caster against blows; mist gathers fog; light and dark dazzle or blind others and hide the
+  caster; acid eats through a lock, rubble or a web; the mind makes a person forget the caster's
+  last misdeeds, or a beast its quarrel; time undoes the latest wound (of the last minute for each
+  point of power); a curse is turned from the caster onto another; life raises brambles that hold;
+  death crumbles a body to dust, or lets the caster seem dead (foes lose interest); sound deafens
+  others; the spirit draws out the spells on the caster or shortens those on another.
+- **Alter:** fire kindles another; flowing water washes the caster or soaks another; frozen water
+  freezes another in place; mist blinds; wind takes the breath (stunned, the body's pool drained);
+  force makes another heavy (slowed) or lightens the caster's burden; light marks another (exposed,
+  and seen in the dark); dark blinds; acid exposes another, or burns venom and infection out of the
+  caster; a curse lays ill luck (exposed and slowed); death lays another in a cold sleep or lets the
+  caster seem dead; space displaces another or shortens the caster's way (haste); the spirit hushes
+  another's magic (a hostile mage cannot cast) or opens the caster's eyes to spirits (dark sight and
+  magic sensed).
+- **Bind:** each property holds in its own way: a ring of fire, a drowning grip, frost, mist,
+  transfixing light, shadow (blinded), time (held long, resisted), brambles (life), a ringing
+  (stunned), space (anchored), ill fortune (curse, without a curse's terms: exposed and slowed), and
+  the spirit (spells dispelled; the undead and spirits held hard).
+- **Unbind of a property** ends what that property made: fire puts out fires and burning; frozen
+  water and cold thaw ice walls and ice and free the frozen; wind disperses fog; earth sinks earth
+  walls and sets mud back; force frees the held; light puts out motes and unveils; dark lifts
+  darkness and blindness; the mind wakes the sleeping and calms the frightened; time ends haste and
+  slowing; death lays the dead to rest (the undead harmed heavily); sound ends silence; space ends
+  levitation and displacement. Things made and lasting states remember the properties of the spell
+  that made them, so that Unbind of a property finds them.
+- **Protect** with a property wards against what that property does: water and mist against fire;
+  light against the dark's chill; dark against searing light; time against slowing; death against
+  withering and rot; a curse against curses (a chance to turn a new one aside); sound against
+  stunning; space against being displaced; the spirit against all spells' wounds, a little.
+- **Create:** force makes an unseen wall; dark a pool of darkness that hides and puts out light; the
+  mind a phantom that draws foes to it; time a moment gained (a short haste); a curse or death a
+  miasma (a lingering area that withers); space a warp (those who walk in are displaced); the spirit
+  a wisp that shows what is hidden near.
+- **Sense:** flowing water finds water; force weighs a person's purse or a cache; acid finds what is
+  foul or poisoned in the pack; a curse finds curses on the caster, the land and those about; sound
+  hears beasts and people at twice life's reach; the mind on oneself reads who about is hostile.
+
+### Lingering areas
+
+**A harming or creating spell over an area** (a burst, ball, cone, wall, or ground or aerial area)
+**with a timed duration leaves a lingering area** for its time, on each open tile it reached: fire
+leaves flames, acid a pool, frost rime, mist and steam fog (which hides), dark a darkness (which
+hides and puts out light), curse and death a miasma, life brambles, light a radiance, and the forces
+a haze. Every three seconds, each creature on such a tile, the caster included, takes the area's
+riders at half the power. They are things made by magic: saved, sensed, and undone by Unbind. **A
+harming aura with a timed duration** is a lingering area that moves with the caster, striking those
+beside them each turn.
+
+### The compounds of two
+
+Each named compound gets one signature of its own, on top of its properties: **Magma** leaves
+flames where it strikes; **Storm** strikes harder at those in metal armour and stuns; **Blizzard**
+rimes the ground it reaches and blinds; **Sandstorm** blinds and scours (exposed); **Illusion**
+creates a phantom that draws foes; **Dread** makes people yield and beasts flee; **Rot** spreads to
+one creature beside the struck; **Withering** lingers long and passes wards; **Steam** leaves
+scalding fog; **Lightning** leaps to one more; **Blight** sickens a person struck and withers the
+grass and crops it reaches; **Shadowstep** steps to any shadowed tile in sight and leaves the
+caster unseen a while.
+
+### Emits mended
+
+An **aura** strikes those about the caster within its area (and lays protective work on the caster
+as before); a **cone** and a **burst** give their tiles, so that spells that make things make them
+there.
+
+### Kept honest
+
+`spells-test.ts` casts every effect with every element and pair, on the caster, on others and on a
+place, and fails on any line that falls through to nothing, apart from a short list of
+combinations allowed to do nothing (a Bind on oneself, a spell with nothing of its kind there).
+
+### Stage M9, as built (13 December 2026)
+
+- **The table** (`rules/spell-effects.ts`): `HARM_RIDERS` by property, `ridersOf` (each rider once,
+  the stronger knockdown kept; the mind alone frightens by its own work; water's soaking only beside
+  fire), `ZONES` and `HAZE_RIDERS` (the lingering areas), `CELLS` (each effect's cell for a property:
+  on the caster, another, a place; riders or named deeds), `PROTECTS` (what a ward of a property
+  wards against), and `SIGNATURES` (the compounds of two). The telling (`rules/spell-words.ts`)
+  reads it: a cell's words where the effect's own work has none, an "Also" line of a harming
+  spell's riders, a "Compound" line, and a "Lingers" line.
+- **The work** (`game/spell-effects.ts`, `SpellEffects`, held by `Spellcasting.fx`): the casting
+  does the effect's own work (`Spellcasting.work`, the branches as before); where that comes to one
+  of the old lines of nothing (`FELL_THROUGH`), the cells of the spell's properties are tried in its
+  order, the first that comes to something done; then a compound of two's own work; then a
+  lingering area. Harm adds its riders after its wounds; Unbind of a property undoes what that
+  property made (things made, lingering areas, ground set back, fires, lingering wounds, the
+  caster's states of it, the beasts' and people's spells of its kind, and the undead loosened).
+- **Riders and lingering wounds:** burning, rot and withering are small wounds every three seconds
+  for two or three turns (not saved). Slowed is a beast's slowing, a person held a third as long,
+  and on the wanderer a new state (half as slow again). Held and stunned, blinded (a beast calmed,
+  a person's fight broken and held half as long), frightened, pushed, knocked down (no large or
+  huge beast), displaced (a free tile up to so many paces), exposed (`Health.exposed`: every wound
+  worse by its share, for a time), drained (a person's pool), life leeched (the caster's worst wound
+  eased), dispelled and soaked.
+- **Lingering areas:** ten new objects at the end of the object tiles (core `local/tiles.ts`):
+  magical flames, a pool of acid, rime, a thick fog (hides), unnatural darkness (hides), a miasma,
+  brambles (slow and catch), a radiance, a shimmering haze, and a wall of force. Flames, radiance and
+  acid give a little light. A lingering area is a thing made by magic with its work kept on it
+  (`Made.zone`; saved); every three seconds those on it (the wanderer not when floating) take its
+  wound and riders at half the power, warded by spell wards. At most half an hour. A harming aura
+  for a set time is a state on the wanderer (`aura`) that does the same to those beside them.
+- **The compounds of two:** Magma leaves flames under those struck (or on the tiles made); Storm
+  burns half as much again through a guard's, a soldier's or a gladiator's armour (the wanderer's
+  mail or plate too) and stuns; Blizzard rimes the ground and blinds; Sandstorm blinds and exposes;
+  Illusion makes a phantom (those fighting the wanderer within ten paces leave off); Dread makes
+  people yield and beasts flee; Rot spreads to one beside the struck; Withering lingers ten turns and
+  passes wards; Steam leaves scalding fog; Lightning leaps to one more within three paces; Blight
+  gives a person struck the flux and withers grass and crops to dry earth for its time; Shadowstep
+  leaves the caster unseen a while.
+- **New states on the wanderer:** slowed, a spell ward (by properties: `SpellState.props`),
+  a lightened burden (`PlaySession.invSlow`: most of the load's slowing gone), and a harming aura.
+  The states and things made now keep the properties of the spell that made them. A spell ward
+  against curses may turn aside another's curse (`Cursing.onPlayer`); a person whose magic is
+  hushed (`Resident.hushed`) casts nothing at the wanderer; a person made to forget loses the ill
+  they thought of the wanderer in the last hour (`Opinions.forget`).
+- **Emits:** an aura reaches the caster and those within its area (its harm and binding fall only on
+  the others); a cone and a burst give their tiles; a spell of light over an area sets its motes on
+  its tiles.
+- **Tests:** `spells-test.ts` casts all 2,688 combinations (every effect with every element and
+  pair, Water in its three forms, on the caster and on a person and a beast): none fails and none
+  falls through to nothing. It also tests the aura, cone and burst, the riders, lingering flames
+  (burning those in them, saved, put out by Unbind), a harming aura, the Storm, Magma, Steam and
+  Shadowstep, a ward of water against fire, ice made on water, a lock eaten by acid, a burden
+  lightened, a curse turned onto another, a witness made to forget, and the telling.
+- **Not yet:** a Storm striking the tallest; the haze's riders told apart in the telling; blinding
+  the wanderer (the riders that only hold or blind pass the wanderer by); and the lingering areas
+  drawn as more than their tile's colour until the tileset has pictures for them.
+
 ## Open questions
 
 - The final list of elements and effects, to be completed when magic is built.

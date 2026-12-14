@@ -45,6 +45,7 @@ import { LOUD } from '../world/senses';
 import { opinionWords } from '../world/opinions';
 import { cap } from '../util';
 import { FieldWork } from './fieldwork';
+import { SpellEffects } from './spell-effects';
 import { Cursing, type CursingSaveData } from './cursing';
 import type { Placed } from './placed';
 import type { ServantRec } from './servants';
@@ -63,13 +64,17 @@ export interface KnownSpell {
 }
 
 /** A thing made by a spell for a time (a wall, a mote), to be taken away. */
-interface Made {
+export interface Made {
   x: number;
   y: number;
   z: number | null;
   obj: number;
   was: number;
   until: number;
+  /** The properties of the spell that made it (Stage M9: Unbind of a property finds what it made). */
+  props?: string[];
+  /** A lingering area (Stage M9; game/spell-effects.ts): what it does to those in it, and at what power. */
+  zone?: { id: string; power: number; props: string[] };
 }
 
 export interface MagicSaveData {
@@ -94,10 +99,17 @@ export type Struck = { kind: 'self' } | { kind: 'beast'; a: Animal } | { kind: '
 
 const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 
+/** The lines an effect's own work gives when nothing came of it for the spell's properties (Stage M9: the table's cell answers). */
+export const FELL_THROUGH = /nothing comes of it|no more comes of it|against nothing the world yet throws|touched by it, but no more|shows you nothing|nothing of that kind there to undo/;
+
 export class Spellcasting extends FieldWork {
-  private made: Made[] = [];
+  made: Made[] = [];
   /** Ground softened to mud for a time (Stone to Mud), to set back (not saved: the map comes again as it was). */
-  private softened: { x: number; y: number; was: number; until: number }[] = [];
+  /** The properties of the spell being cast (Stage M9): what it makes remembers them. */
+  castProps: string[] = [];
+  /** A spell's riders, lingering areas, the compounds of two and the cells (Stage M9). */
+  readonly fx = new SpellEffects(this.s, this);
+  softened: { x: number; y: number; was: number; until: number }[] = [];
 
   // ---- What is known ------------------------------------------------------------------------------
 
@@ -240,8 +252,13 @@ export class Spellcasting extends FieldWork {
     };
     switch (m.kind) {
       case 'self':
-      case 'aura':
         return { struck: [{ kind: 'self' }], tiles: [[g.px, g.py]], why: null };
+      case 'aura': {
+        // The caster, and those about them within its area (Stage M9: an aura no longer strikes only its caster).
+        const tiles: [number, number][] = [];
+        for (let y = g.py - m.area; y <= g.py + m.area; y++) for (let x = g.px - m.area; x <= g.px + m.area; x++) tiles.push([x, y]);
+        return { struck: [{ kind: 'self' }, ...creatures((x, y) => cheb(x, y, g.px, g.py) <= m.area && !(x === g.px && y === g.py))], tiles, why: null };
+      }
       case 'named': {
         if (t.kind !== 'named') return { struck: [], tiles: [], why: 'Cast it at the one named on a sigil you carry.' };
         return { struck: [], tiles: [], why: null };
@@ -278,10 +295,17 @@ export class Spellcasting extends FieldWork {
           a = Math.atan2(Math.sin(a), Math.cos(a));
           return Math.abs(a) <= Math.PI / 4;
         };
-        return { struck: creatures(inCone), tiles: [], why: d ? null : 'Point it somewhere.' };
+        // Its tiles too (Stage M9), so that what it makes is made there.
+        const tiles: [number, number][] = [];
+        for (let y = g.py - m.reach; y <= g.py + m.reach; y++) for (let x = g.px - m.reach; x <= g.px + m.reach; x++) if (inCone(x, y)) tiles.push([x, y]);
+        return { struck: creatures(inCone), tiles, why: d ? null : 'Point it somewhere.' };
       }
-      case 'burst':
-        return { struck: creatures((x, y) => cheb(x, y, g.px, g.py) <= m.area && !(x === g.px && y === g.py)), tiles: [], why: null };
+      case 'burst': {
+        const near = (x: number, y: number) => cheb(x, y, g.px, g.py) <= m.area && !(x === g.px && y === g.py);
+        const tiles: [number, number][] = [];
+        for (let y = g.py - m.area; y <= g.py + m.area; y++) for (let x = g.px - m.area; x <= g.px + m.area; x++) if (near(x, y)) tiles.push([x, y]);
+        return { struck: creatures(near), tiles, why: null };
+      }
       case 'ball':
       case 'ground':
       case 'aerial': {
@@ -469,7 +493,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** A free tile near a place (for a step through space gone wrong). */
-  private freeNear(x: number, y: number, r: number): [number, number] | null {
+  freeNear(x: number, y: number, r: number): [number, number] | null {
     const g = this.g;
     for (let i = 0; i < 30; i++) {
       const nx = x + Math.round((g.dice.random() * 2 - 1) * r), ny = y + Math.round((g.dice.random() * 2 - 1) * r);
@@ -479,7 +503,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** How long a spell's work lasts (seconds; -1 held), with a floor for an instant that must last a little. */
-  private lasts(sp: SpellData, floor = 60): number {
+  lasts(sp: SpellData, floor = 60): number {
     const d = duration(sp.duration);
     if (!d) return floor;
     if (d.seconds === -1) return -1;
@@ -491,8 +515,10 @@ export class Spellcasting extends FieldWork {
   /** Does what a spell does, at a power, to those and where it reaches. Returns the telling. */
   apply(sp: SpellData, power: number, struck: Struck[], tiles: [number, number][], at: [number, number], grade: Grade): string {
     const props = new Set(propsOf(sp));
-    const name = sp.name;
+    this.castProps = [...props];
     void grade;
+    // An aura's harm and binding fall on those about the caster, never the caster (Stage M9).
+    if (emitDef(sp.emit)?.kind === 'aura' && (sp.effect === 'harm' || sp.effect === 'bind')) struck = struck.filter((s) => s.kind !== 'self');
     // A compound of three (Stage M5): its own work first.
     const comp = sp.elements.length === 3 ? compoundOf(sp)?.id : undefined;
     if (comp) {
@@ -506,6 +532,18 @@ export class Spellcasting extends FieldWork {
     // The dead raised, and a beast summoned to serve (game/servants.ts).
     if (sp.effect === 'bind' && props.has('dead') && !sp.curse) return this.s.servants.raise(sp, power, at, this.lasts(sp));
     if (sp.effect === 'bind' && props.has('living') && props.has('spiritual')) return this.s.servants.summon(sp, power, struck, this.lasts(sp));
+    let text = this.work(sp, power, struck, tiles, at, props);
+    // Stage M9 (game/spell-effects.ts): where the effect's own work had nothing for its properties, the
+    // table's cell; then a compound of two's own work, and a lingering area.
+    if (FELL_THROUGH.test(text)) text = this.fx.fill(sp.effect, sp, power, struck, tiles, at) ?? text;
+    const more = this.fx.signature(sp, power, struck, tiles, at);
+    if (more.length) text = `${text.replace(/\.$/, '')}; ${more.join('; ')}.`;
+    const stays = this.fx.linger(sp, power, tiles, at);
+    return stays ? `${text} ${stays}` : text;
+  }
+
+  /** An effect's own work (the branches below), before Stage M9's additions. */
+  private work(sp: SpellData, power: number, struck: Struck[], tiles: [number, number][], at: [number, number], props: Set<string>): string {
     switch (sp.effect) {
       case 'harm': return this.harm(sp, power, struck, props);
       case 'create': return this.create(sp, power, struck, tiles, at, props);
@@ -516,7 +554,7 @@ export class Spellcasting extends FieldWork {
       case 'bind': return sp.curse && props.has('accursed') ? this.s.cursing.lay(sp, power, struck, at) : this.bind(sp, power, struck, props);
       case 'unbind': return this.unbind(sp, power, struck, tiles, props);
     }
-    return `You cast ${name}.`;
+    return `You cast ${sp.name}.`;
   }
 
   /**
@@ -602,7 +640,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** The wounds a harming spell gives, by its properties. */
-  private woundsFor(props: Set<string>, power: number, s: Struck): { kind: WoundKind; sev: number; cause: string }[] {
+  woundsFor(props: Set<string>, power: number, s: Struck): { kind: WoundKind; sev: number; cause: string }[] {
     const sev = 2 + power * 1.6;
     const out: { kind: WoundKind; sev: number; cause: string }[] = [];
     const undead = s.kind === 'beast' && s.a.s.monster?.kind === 'undead';
@@ -622,13 +660,13 @@ export class Spellcasting extends FieldWork {
   }
 
   /** The health of what a spell strikes. */
-  private healthOf(s: Struck): Health | null {
+  healthOf(s: Struck): Health | null {
     if (s.kind === 'self') return this.s.health() ?? null;
     if (s.kind === 'beast') return this.s.fauna.healthOf(s.a, this.g.time);
     return healthOf(s.r, this.g.time);
   }
 
-  private nameOf(s: Struck): string {
+  nameOf(s: Struck): string {
     return s.kind === 'self' ? 'you' : s.kind === 'beast' ? `the ${s.a.s.name}` : callName(s.r, this.s.people.opinions);
   }
 
@@ -688,7 +726,9 @@ export class Spellcasting extends FieldWork {
       }
       const h = this.healthOf(s);
       if (!h) continue;
-      let wounds = this.woundsFor(props, power, s);
+      // A ward against spells of these properties (Stage M9, Protect of a property).
+      const share = this.fx.wardShare(s, [...props]);
+      let wounds = this.woundsFor(props, power, s).map((w) => ({ ...w, sev: w.sev * share }));
       if (s.kind === 'beast' && s.a.s.monster) {
         const m = s.a.s.monster;
         const bane = props.has('hot') && m.weak.includes('fire');
@@ -705,17 +745,23 @@ export class Spellcasting extends FieldWork {
       told.push(made.length ? `${this.nameOf(s)} ${s.kind === 'self' ? 'are' : 'is'} struck (${h.partOf(made[0].part)?.name ?? 'body'}: ${wounds[0].cause})` : `${this.nameOf(s)} is unharmed`);
       this.aftermath(s, true);
     }
-    return `You cast ${sp.name}: ${told.join('; ')}.`;
+    // Each property's rider (Stage M9; rules/spell-effects.ts).
+    const riders = props.has('mental') && props.size <= 2 ? [] : this.fx.harmRiders(sp, power, struck);
+    return `You cast ${sp.name}: ${[...told, ...riders].join('; ')}.`;
   }
 
   /** Puts a thing on a tile for a time (a wall, a mote), where there is room. */
-  private place(x: number, y: number, obj: string, until: number): boolean {
+  place(x: number, y: number, obj: string, until: number, o: { under?: boolean; zone?: Made['zone'] } = {}): boolean {
     const g = this.g, id = objectId(obj);
-    if (id === undefined || !g.map.loaded(x, y) || !g.map.passable(x, y) || this.foeAt(x, y)) return false;
+    // A lingering area lies under those standing there (Stage M9); a wall or a mote wants the tile clear.
+    if (id === undefined || !g.map.loaded(x, y) || !g.map.passable(x, y) || (!o.under && this.foeAt(x, y))) return false;
     const was = g.map.objectAt(x, y, g.z);
     if (OBJECT_TILES[was]?.name !== 'none' && was !== 0 && !OBJECT_TILES[was]?.pass) return false;
+    // A thing made already there (a mote, an older area) gives way; what lay under it is kept.
+    const old = this.made.find((m) => m.x === x && m.y === y && m.z === g.z);
+    if (old) this.made = this.made.filter((m) => m !== old);
     g.map.setObjectAt(x, y, g.z, id);
-    this.made.push({ x, y, z: g.z, obj: id, was, until });
+    this.made.push({ x, y, z: g.z, obj: id, was: old ? old.was : was, until, props: this.castProps, ...(o.zone ? { zone: o.zone } : {}) });
     return true;
   }
 
@@ -725,7 +771,8 @@ export class Spellcasting extends FieldWork {
     const self = struck.some((s) => s.kind === 'self') || at[0] === g.px && at[1] === g.py;
     if (props.has('living')) return this.heal(sp, power, struck.length ? struck : [{ kind: 'self' }]);
     if (props.has('bright')) {
-      if (self) {
+      // About the caster, unless it was sent over an area (a burst or a ball of light: motes on its tiles).
+      if (self && tiles.length <= 1) {
         this.state({ kind: 'light', until: lasts < 0 ? -1 : until, power, spell: sp.name });
         return `You cast ${sp.name}: a soft light gathers about you.`;
       }
@@ -767,7 +814,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** A sound made somewhere else (a thrown voice, a noise): those about turn to it, beasts start. */
-  private noiseAt(sp: SpellData, at: [number, number]): string {
+  noiseAt(sp: SpellData, at: [number, number]): string {
     const g = this.g;
     this.s.people.hearPlayer(g, { x: at[0], y: at[1], z: g.z, loud: LOUD.shout, kind: 'shout', what: 'a voice from nowhere' });
     if (g.z === this.s.fauna.lv) this.s.fauna.startle(at[0], at[1], g);
@@ -775,7 +822,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** Puts out a camp's fire on or beside a tile; whether there was one. */
-  private douse(x: number, y: number): boolean {
+  douse(x: number, y: number): boolean {
     const g = this.g;
     const camp = g.camps.at(x, y);
     if (!camp?.fire.lit) return false;
@@ -785,7 +832,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** Lights a camp's fire laid on a tile; whether it caught. */
-  private kindle(x: number, y: number): boolean {
+  kindle(x: number, y: number): boolean {
     const g = this.g;
     const camp = g.camps.at(x, y);
     if (!camp || camp.fire.lit || camp.wood <= 0) return false;
@@ -795,7 +842,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** Pushes a creature away from the wanderer so many tiles (stopped by what blocks the way); whether it moved. */
-  private push(s: Struck, n: number): boolean {
+  push(s: Struck, n: number): boolean {
     const g = this.g;
     if (s.kind === 'self') return false;
     const [x0, y0] = posOf(s, g.px, g.py);
@@ -858,15 +905,18 @@ export class Spellcasting extends FieldWork {
       if (props.has('hot') && this.kindle(at[0], at[1])) return `You cast ${sp.name}: the laid fire catches.`;
     }
     if (props.has('forceful') || props.has('airy')) {
-      const moved = struck.filter((s) => s.kind !== 'self').filter((s) => this.push(s, 1 + Math.floor(power / 3)));
+      const others = struck.filter((s) => s.kind !== 'self');
+      // On oneself, the forces have nothing to throw (Stage M9: the table's cell answers).
+      if (!others.length) return `You cast ${sp.name}; it takes, but nothing comes of it that you can see.`;
+      const moved = others.filter((s) => this.push(s, 1 + Math.floor(power / 3)));
       return moved.length ? `You cast ${sp.name}: ${moved.map((s) => this.nameOf(s)).join(' and ')} ${moved.length > 1 ? 'are' : 'is'} thrown back.` : `You cast ${sp.name}, but nothing moves.`;
     }
     return `You cast ${sp.name}; it takes, but nothing comes of it that you can see.`;
   }
 
   /** Lays a spell's work on the wanderer. */
-  private state(s: SpellState): void {
-    this.magic()?.add(s);
+  state(s: SpellState): void {
+    this.magic()?.add({ ...s, props: s.props ?? this.castProps });
   }
 
   private protect(sp: SpellData, power: number, struck: Struck[], props: Set<string>): string {
@@ -1089,7 +1139,7 @@ export class Spellcasting extends FieldWork {
   private unbind(sp: SpellData, power: number, struck: Struck[], tiles: [number, number][], props: Set<string>): string {
     const g = this.g, now = g.time;
     if (props.has('living')) return this.cleanse(sp, power, struck.length ? struck : [{ kind: 'self' }]);
-    if (props.has('liquid') && !props.has('spiritual')) {
+    if (props.has('liquid') && !props.has('spiritual') && !props.has('corrosive')) {
       let n = 0;
       for (const it of this.inv?.d.items ?? []) if (it.foul) {
         it.foul = undefined;
@@ -1142,7 +1192,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** Healing by magic (Restoration): wounds closed by the power, bleeding stopped, infection eased. */
-  private heal(sp: SpellData, power: number, struck: Struck[]): string {
+  heal(sp: SpellData, power: number, struck: Struck[]): string {
     const told: string[] = [];
     for (const s of struck) {
       const h = this.healthOf(s);
@@ -1165,7 +1215,7 @@ export class Spellcasting extends FieldWork {
   }
 
   /** Cleansing by magic (Restoration): an illness beaten back, venom drawn, a wound's infection cleaned. */
-  private cleanse(sp: SpellData, power: number, struck: Struck[]): string {
+  cleanse(sp: SpellData, power: number, struck: Struck[]): string {
     const told: string[] = [];
     for (const s of struck) {
       const actor = s.kind === 'self' ? this.s.player : s.kind === 'person' ? s.r.actor : null;
@@ -1196,7 +1246,7 @@ export class Spellcasting extends FieldWork {
   // ---- Spells at work, and time passing ----------------------------------------------------------
 
   /** Takes away a thing made by magic (its time up, or undone). */
-  private unmake(m: Made): void {
+  unmake(m: Made): void {
     const g = this.g;
     if (g.map.loaded(m.x, m.y) && g.map.objectAt(m.x, m.y, m.z) === m.obj) g.map.setObjectAt(m.x, m.y, m.z, m.was);
     this.made = this.made.filter((x) => x !== m);
@@ -1205,6 +1255,8 @@ export class Spellcasting extends FieldWork {
   /** As time passes: spells run out, held ones drain the mind (and break when the caster is hurt), wards of life heal. */
   tick(now: number, dt: number): void {
     const a = this.s.player, m = a?.get(Magic);
+    // Lingering wounds and areas (Stage M9).
+    this.fx.tick(now);
     for (const x of [...this.made]) if (x.until <= now) this.unmake(x);
     if (this.softened.some((x) => x.until <= now)) {
       for (const x of this.softened.filter((y) => y.until <= now)) this.g.map.setGroundAt(x.x, x.y, x.was);
@@ -1257,7 +1309,9 @@ export class Spellcasting extends FieldWork {
 
   /** How much quicker the wanderer moves (a share of the time each step takes). */
   haste(): number {
-    return this.s.player?.get(Magic)?.has('haste', this.g.time) ? 0.65 : 1;
+    const m = this.s.player?.get(Magic);
+    // Slowed by a spell (Stage M9): half as slow again.
+    return (m?.has('haste', this.g.time) ? 0.65 : 1) * (m?.has('slowed', this.g.time) ? 1.5 : 1);
   }
 
   /** How much quieter the wanderer is (subtracted from each noise they make). */

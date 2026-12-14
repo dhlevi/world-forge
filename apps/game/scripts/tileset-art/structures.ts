@@ -386,6 +386,28 @@ function crevasse(mask: number): Sprite {
   return s;
 }
 
+/** A wall of force: all but unseen, a faint pane along its run with a glint or two on it. */
+function forceWall(mask: number): Sprite {
+  const c = hex('#c8c0ff'), rng = new Rng(91 + mask);
+  const s = arms(mask, (sp, x0, y0, x1, y1) => {
+    const horiz = y0 === y1;
+    for (const off of [-1, 1, 0]) sp.line(x0 + (horiz ? 0 : off), y0 + (horiz ? off : 0), x1 + (horiz ? 0 : off), y1 + (horiz ? off : 0), c, off ? 115 : 55);
+  }, (sp) => {
+    for (let y = 5; y <= 11; y++) for (let x = 5; x <= 11; x++) {
+      const d = Math.abs(x - 8) + Math.abs(y - 8);
+      if (mask ? d <= 1 : d <= 3) sp.set(x, y, c, !mask && d === 3 ? 115 : 55);
+    }
+  });
+  const pane: [number, number][] = [];
+  for (let y = 1; y < 15; y++) for (let x = 1; x < 15; x++) if (s.alpha(x, y) === 55) pane.push([x, y]);
+  for (let k = 0; k < 2 && pane.length; k++) {
+    const [x, y] = rng.pick(pane);
+    s.set(x, y, hex('#ffffff'), 215);
+    s.set(x + 1, y - 1, hex('#ffffff'), 130);
+  }
+  return s;
+}
+
 function tower(mask: number): Sprite {
   if (mask === 0) {
     const s = new Sprite(), rng = new Rng(77);
@@ -522,7 +544,7 @@ function torch(mask: number): Sprite {
 }
 
 const JOINED: Record<string, (mask: number) => Sprite> = {
-  hedge, great_trunk: greatTrunk, pyramid, palisade, fence, tower, stake_fence: stakeFence, brush_fence: brushFence, crevasse,
+  hedge, great_trunk: greatTrunk, pyramid, palisade, fence, tower, stake_fence: stakeFence, brush_fence: brushFence, crevasse, force_wall: forceWall,
 };
 
 const DOORS = new Set(['door', 'door_open', 'door_locked', 'door_secret', 'window', 'gate', 'gate_open', 'portcullis', 'portcullis_up', 'bars', 'bars_open', 'wall_torch']);
