@@ -52,6 +52,9 @@ export const BENCH_TRADES: [RegExp, string][] = [
   [/mason|stonecutter|quarr|sculptor|carver of stone/, 'mason'],
   [/archmage|\bmage\b|artificer/, 'artificer'],
   [/apothecary|alchemist/, 'alchemist'],
+  // Smelting and gem cutting (crafting.md, Mining for metals and gems).
+  [/jeweller|goldsmith|silversmith|lapidary|gem ?cutter/, 'jeweller'],
+  [/smith|founder|smelter|farrier|armourer|cutler/, 'forge'],
 ];
 
 /** The bench a trade keeps, if any. */

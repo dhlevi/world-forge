@@ -92,6 +92,8 @@ export interface MarketNode {
   food: number;
   /** A port (sea lanes reach it). */
   port?: boolean;
+  /** The metals its realm's mountains yield (core lore/economy.ts: copper, silver, gold, tin, gems), for the mines about (game/mining.ts). */
+  metals?: string[];
   /**
    * The ways goods go to its neighbours (E3): the neighbour's index in the list, km along the way
    * (a track counted longer), 1 for a sea lane (0 a road), and the toll in hundredths of the price

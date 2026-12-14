@@ -23,7 +23,7 @@ import type { Actor } from '../actors/actor';
 import { chanceFor, check, type Grade, type Mod } from '../actors/checks';
 import { Identity, Skills } from '../actors/components';
 import { ITEM, ITEMS, QUALITIES, type Quality } from '../actors/items/defs';
-import { stuffWord } from '../actors/items/stuff';
+import { STUFF, stuffWord } from '../actors/items/stuff';
 import { defOf, itemName, makeItem, ownWeight, type Item } from '../actors/items/item';
 import { SKILL } from '../actors/data/skills';
 import wood from '../data/recipes/wood.json';
@@ -31,6 +31,7 @@ import fibre from '../data/recipes/fibre.json';
 import stone from '../data/recipes/stone.json';
 import hides from '../data/recipes/hides.json';
 import gear from '../data/recipes/gear.json';
+import metal from '../data/recipes/metal.json';
 
 /** An input: an item of a kind, or any of several, and how many. */
 export interface Need {
@@ -106,6 +107,9 @@ export const BENCHES: Record<string, BenchDef> = {
   loom: { name: 'a loom', tools: ['spindle', 'carding_combs', 'shears', 'sewing_kit'] },
   mason: { name: "a mason's banker", tools: ['chisel', 'hammer', 'wedges', 'pick'] },
   artificer: { name: "an artificer's bench", tools: [] },
+  // The forge and the jeweller's bench (crafting.md, Mining for metals and gems): smelting ore, cutting gems.
+  forge: { name: "a smith's forge", tools: ['hammer'] },
+  jeweller: { name: "a jeweller's bench", tools: [] },
   // The alchemist's bench (docs/design/alchemy.md, Stage A2): all the apparatus, fine; brewing at it is the brewing window's.
   alchemist: { name: "an alchemist's bench", tools: ['mortar', 'alembic', 'retort', 'calcinator'] },
 };
@@ -200,7 +204,7 @@ export function registerRecipes(list: unknown, source: string): string[] {
   return errors;
 }
 
-const faults = [...registerRecipes(wood.recipes, 'wood.json'), ...registerRecipes(fibre.recipes, 'fibre.json'), ...registerRecipes(stone.recipes, 'stone.json'), ...registerRecipes(hides.recipes, 'hides.json'), ...registerRecipes(gear.recipes, 'gear.json')];
+const faults = [...registerRecipes(wood.recipes, 'wood.json'), ...registerRecipes(fibre.recipes, 'fibre.json'), ...registerRecipes(stone.recipes, 'stone.json'), ...registerRecipes(hides.recipes, 'hides.json'), ...registerRecipes(gear.recipes, 'gear.json'), ...registerRecipes(metal.recipes, 'metal.json')];
 if (faults.length) throw new Error(`The recipe data has faults:\n${faults.join('\n')}`);
 
 // ---- At hand -------------------------------------------------------------------------------------
@@ -402,7 +406,10 @@ export function make(a: Actor, p: Plan, now: number): Made {
     // Each made thing on its own where it does not stack.
     const stack = d.stack ?? 1;
     for (let left = n; left > 0; left -= stack) {
-      const it = makeItem(o.item, { qty: Math.min(stack, left), quality, ...(stuff ? { stuff } : {}), ...(o.kgShare && kg ? { kg: Math.round(kg * o.kgShare) } : o.kg ? { kg: o.kg } : {}) });
+      // A gemstone's quality is the cutting's, a step better for a precious stone and worse for rock crystal (crafting.md, Mining).
+      const shift = o.item === 'gem' && stuff ? STUFF[stuff]?.grade ?? 0 : 0;
+      const q = shift ? QUALITIES[Math.max(0, Math.min(QUALITIES.length - 1, QUALITIES.indexOf(quality) + shift))] : quality;
+      const it = makeItem(o.item, { qty: Math.min(stack, left), quality: q, ...(stuff ? { stuff } : {}), ...(o.kgShare && kg ? { kg: Math.round(kg * o.kgShare) } : o.kg ? { kg: o.kg } : {}) });
       if (maker && defOf(it).kind !== 'goods') it.maker = maker;
       items.push(it);
     }
@@ -415,7 +422,7 @@ export function make(a: Actor, p: Plan, now: number): Made {
 /** The crafts, in the window's order, and their headings. */
 export const CRAFT_NAMES: Record<string, string> = {
   wood: 'Woodwork', bows: 'Bows and arrows', stone: 'Stonework', knapping: 'Knapping', hides: 'Hides and leather', fibre: 'Fibre and cloth',
-  gear: 'Cord and camp gear', burning: 'Charcoal and lime', decoration: 'Decoration',
+  gear: 'Cord and camp gear', burning: 'Charcoal and lime', decoration: 'Decoration', metal: 'Smelting', jewellery: 'Gem cutting',
 };
 
 /** The skill's name, for the window. */

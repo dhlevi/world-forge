@@ -306,6 +306,51 @@ things of certain stuffs (limestone or marble for lime).
 Not yet: stone or iron arrowheads (the bows shoot one kind of arrow), the long bow (wants yew),
 and snares of cord (the snares are wire).
 
+## Mining for metals and gems (decided and built 14 December 2026)
+
+**Decided** (the user, 14 December 2026): ore, coal and gems mined, with smelting and gem cutting
+(the forge's making of things from bars comes later); a mine's metals by its realm's; gems as named
+rough stones cut into gemstones of their kind; platinum added, rare and deep.
+
+- **The realm's metals** (worker/markets.ts): each market carries the metals its realm's mountains
+  yield (core lore/economy.ts, `metals`: copper, silver, gold, tin, gems); a mine's veins take those
+  of the market about (`markets.here()`, within some 50 km).
+- **What a vein is of** (game/mining.ts; alchemy.md, Stage A4c): in a mine, iron ore (4) and coal
+  (3) always, alchemy's minerals besides (alum, sulphur, saltpetre, iron filings), and by the realm's
+  metals copper ore (2.5, with copper green), tin ore (2), silver ore (1.5), gold ore (0.8), uncut
+  gems (1; else 0.15); from three levels down quicksilver and cinnabar, from five down platinum ore
+  (0.5) and diamonds among the gems. In a cave, alchemy's minerals with coal (1) and crystals (0.4);
+  in the deep, its minerals, crystals (1), silver (0.6), gold (0.3), and five levels down platinum.
+  The same vein the same each time. Told by its look to one with Mining 20 or Alchemy 30 ("a seam of
+  black tinstone", "a vein of gold in white quartz"), and in the skill menu ("Work the vein of iron
+  ore").
+- **What a working gives:** lumps of ore one to three (one more from Mining 40, one more on a fine
+  roll; a hammer or crowbar two thirds); coal twice that; silver, gold and platinum ore and uncut
+  stones one (two on a fine roll). The rarer are 5 harder to work.
+- **Gems** (actors/items/stuff.ts: stuffs of the kind `gem`): an uncut stone (`rough_gem`, "an
+  uncut ruby") of diamond, ruby, sapphire, emerald, opal, topaz, garnet, amethyst or rock crystal;
+  worth by its kind (diamond 4, ruby and sapphire 2.5, emerald 2.2, opal 1.5, topaz 1.2, garnet and
+  amethyst 0.8, rock crystal 0.25). A mine's gems are of all but diamond (that deepest); a cave's and
+  the deep's crystals mostly rock crystal and amethyst.
+- **The deep's crystals** (the `crystal` tiles of its galleries): broken off with a pick in half an
+  hour (Mining against 20) for an uncut stone (two on a fine roll), twice each, then rubble.
+- **Items:** lumps of iron, copper, tin, silver, gold and platinum ore (2 kg; worth 2, 6, 12, 70, 150
+  and 220; the smithy deals in them), lumps of coal (1 kg, worth 1; the smithy and the market), uncut
+  stones (worth 25 by their kind), and a small bar of platinum (0.2 kg, worth 3000).
+- **Smelting** (data/recipes/metal.json, "Smelting"; Smithing): at a smith's forge (a bench hired from
+  a smith, founder, smelter, farrier, armourer or cutler), ore and coal or charcoal into the economy's
+  bars: iron 5 lumps and 2 fuel (against 15, two hours); copper and tin 4 and 1 (20, an hour and a
+  half); silver and gold 10 and 2 (35, Smithing 10 to know it); platinum 10 and 3 (50, Smithing 20) to
+  a small bar of platinum. The bars are the trade goods the markets deal in.
+- **Gem cutting** (the same, "Gem cutting"; Jewelsmith): at a jeweller's bench (hired from a
+  jeweller, goldsmith, silversmith or lapidary), an uncut stone into a gemstone of its kind (against
+  30, two hours), its quality the cutting's, a step better for a diamond, ruby, sapphire or emerald and
+  a step worse for rock crystal: so a gemstone's quality, as an anchor of imbuing, follows its kind.
+- **Not yet:** the forge's making of things from bars (heads, blades, nails, tools); jewellery set
+  with the stones; the veins of a mine with no market within reach follow no realm (iron and coal,
+  and gems seldom).
+- **Tests:** `scripts/mining-test.ts`.
+
 ## Open questions
 
 - Whether a guild must admit the wanderer before its benches are free to use, or a fee always does.

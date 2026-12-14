@@ -4,6 +4,9 @@
  * same each time, the tiles left as they were; in play, a vein's mineral by where it lies (a mine, a
  * deep mine, a cave, the deep), told by its look to one who knows; worked with a pick (or a hammer),
  * a fall of rock, spent after its workings; an outcrop noticed, shown and broken out once; and the save.
+ * Metals and gems (crafting.md, Mining for metals and gems): a mine's veins by its realm's metals and
+ * its depth (iron and coal always, platinum and diamonds deepest); lumps of ore, coal, uncut stones; the
+ * deep's crystals broken off; ore smelted to bars at a forge, a stone cut to a gemstone of its kind.
  * npx tsx apps/game/scripts/mining-test.ts (exits non-zero on a failure).
  */
 import { readFileSync } from 'node:fs';
@@ -21,8 +24,14 @@ import { Skills } from '../src/actors/components';
 import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { DEEP_MINE_LEVELS, VEIN_OF } from '../src/game/mining';
+import { INGREDIENT } from '../src/rules/alchemy';
+import { ITEM } from '../src/actors/items/defs';
+import { DEEP_MINE_LEVELS, DEEPEST_LEVELS, VEIN_OF } from '../src/game/mining';
+import { make, plan, RECIPE } from '../src/rules/crafting';
+import { STUFF, CRYSTAL_GEMS } from '../src/actors/items/stuff';
+import { itemName, itemValue } from '../src/actors/items/item';
 import type { StartSite } from '../src/worker/protocol';
+import { marketGraph } from '../src/worker/markets';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -70,6 +79,10 @@ const ok = (cond: boolean, what: string) => {
   ok(n > 0 && Math.abs(n - rockTiles / 200) < Math.max(6, rockTiles / 200), `outcrops lie on about one tile in two hundred of bare rock and salt (${n} on ${rockTiles})`);
   ok(bad === 0 && wrongSalt === 0, `only on bare rock, scree, lava rock and salt, under nothing; salt on salt alone (${bad}, ${wrongSalt})`);
   ok(lavaSulphur > 0, `a lava field's outcrops are most of sulphur (${[...kinds].map(([k, v]) => `${k} ${v}`).join(', ')})`);
+  // The realm's metals, on its markets (worker/markets.ts), for the mines about.
+  const nodes = marketGraph(w);
+  const withMetals = nodes.filter((m) => m.metals?.length);
+  ok(withMetals.length > 0 && withMetals.length < nodes.length && withMetals.every((m) => m.metals!.every((x) => ['copper', 'silver', 'gold', 'tin', 'gems'].includes(x))), `the markets of realms with metal-bearing mountains carry their metals (${withMetals.length} of ${nodes.length}: ${withMetals[0]?.metals?.join(', ')})`);
   const again = chunkOf(SP.lava, 3);
   ok(JSON.stringify(again.lw.chunk(lava.cx, lava.cy).minerals ?? []) === JSON.stringify(lava.lw.chunk(lava.cx, lava.cy).minerals ?? []), 'the same outcrops each time the land is made');
 }
@@ -127,23 +140,37 @@ const held = (s: PlaySession, id: string) => s.player!.need(Inventory).d.items.f
 {
   // What a vein is of, by where it lies.
   const s = await play([[X - 2, Y, 'ore']]);
-  const tally = (place: 'mine' | 'cave' | 'deep', depth: number) => {
+  const tally = (place: 'mine' | 'cave' | 'deep', depth: number, metals: string[] = []) => {
     s.mining.placeOf = () => place;
     s.mining.depth = () => depth;
+    s.mining.realmMetals = () => metals;
     const t = new Map<string, number>();
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 600; i++) {
       const id = s.mining.veinOf(X + i, Y + 7 * i);
       t.set(id, (t.get(id) ?? 0) + 1);
     }
     return t;
   };
-  const mine = tally('mine', 1), deepMine = tally('mine', DEEP_MINE_LEVELS), cave = tally('cave', 1), deep = tally('deep', 8);
-  ok((mine.get('min:iron_filings') ?? 0) > (mine.get('min:alum') ?? 0) && !mine.has('min:quicksilver') && !mine.has('min:chalk'), `a mine's veins: iron most, no quicksilver near the top, no chalk (${[...mine].map(([k, v]) => `${k.slice(4)} ${v}`).join(', ')})`);
-  ok((deepMine.get('min:quicksilver') ?? 0) > 0 && (deepMine.get('min:cinnabar') ?? 0) > 0, `${DEEP_MINE_LEVELS} levels down, quicksilver and cinnabar now and then`);
-  ok(!cave.has('min:iron_filings') && (cave.get('min:sulphur') ?? 0) > 0 && (cave.get('min:chalk') ?? 0) > 0, 'a cave\'s: sulphur, saltpetre, alum, chalk and lime, no iron');
-  ok((deep.get('min:sulphur') ?? 0) > (deep.get('min:chalk') ?? 0) && (deep.get('min:cinnabar') ?? 0) > 0, 'the deep\'s: more sulphur, and cinnabar');
+  const words = (t: Map<string, number>) => [...t].map(([k, v]) => `${k.replace('min:', '')} ${v}`).join(', ');
+  const mine = tally('mine', 1), silver = tally('mine', 1, ['silver', 'gems']), deepMine = tally('mine', DEEP_MINE_LEVELS, ['copper']), deepest = tally('mine', DEEPEST_LEVELS), cave = tally('cave', 1), deep = tally('deep', 8);
+  ok((mine.get('iron_ore') ?? 0) > (mine.get('coal') ?? 0) && (mine.get('coal') ?? 0) > (mine.get('min:alum') ?? 0) && !mine.has('copper_ore') && !mine.has('silver_ore') && !mine.has('min:quicksilver'), `a mine in a realm of no metals: iron ore most, then coal, then alchemy's minerals (${words(mine)})`);
+  ok((mine.get('gem') ?? 0) < 20, 'and uncut gems seldom');
+  ok((silver.get('silver_ore') ?? 0) > 0 && (silver.get('gem') ?? 0) > (mine.get('gem') ?? 0) && !silver.has('gold_ore') && !silver.has('tin_ore'), `a realm of silver and gems: silver ore, and more gems; no gold or tin (${words(silver)})`);
+  ok((deepMine.get('copper_ore') ?? 0) > 0 && (deepMine.get('min:quicksilver') ?? 0) > 0 && (deepMine.get('min:cinnabar') ?? 0) > 0 && !deepMine.has('platinum_ore'), `${DEEP_MINE_LEVELS} levels down, quicksilver and cinnabar now and then; no platinum yet`);
+  ok((deepest.get('platinum_ore') ?? 0) > 0, `${DEEPEST_LEVELS} levels down, platinum (${deepest.get('platinum_ore')})`);
+  ok(!cave.has('iron_ore') && (cave.get('min:sulphur') ?? 0) > 0 && (cave.get('coal') ?? 0) > 0 && (cave.get('gem') ?? 0) > 0, `a cave's: alchemy's minerals, some coal and crystals, no iron (${words(cave)})`);
+  ok((deep.get('min:sulphur') ?? 0) > (deep.get('min:chalk') ?? 0) && (deep.get('silver_ore') ?? 0) > 0 && (deep.get('gem') ?? 0) > 0 && (deep.get('platinum_ore') ?? 0) > 0, `the deep's: sulphur, crystals, silver and platinum now and then (${words(deep)})`);
+  s.mining.placeOf = () => 'mine';
+  s.mining.depth = () => 1;
+  const gems = new Set<string>();
+  for (let i = 0; i < 200; i++) gems.add(s.mining.gemOf(X + i, Y - i));
+  ok([...gems].every((g) => STUFF[g]?.kind === 'gem') && !gems.has('diamond') && gems.has('ruby') && gems.has('quartz'), `a mine's gems, of their kinds; no diamonds near the top (${[...gems].join(', ')})`);
+  s.mining.depth = () => DEEPEST_LEVELS;
+  const deepGems = new Set<string>();
+  for (let i = 0; i < 400; i++) deepGems.add(s.mining.gemOf(X + i, Y - i));
+  ok(deepGems.has('diamond'), 'diamonds deepest');
   ok(s.mining.veinOf(X - 2, Y) === s.mining.veinOf(X - 2, Y), 'the same vein, the same mineral');
-  ok(Object.values(VEIN_OF).every((t) => t.every(([id]) => id.startsWith('min:'))), 'every vein is of a mineral of alchemy');
+  ok(Object.values(VEIN_OF).every((t) => t.every(([id]) => (id.startsWith('min:') && INGREDIENT.has(id)) || id === 'gem' || ITEM.has(id))), 'every vein is of a mineral of alchemy, an ore, coal, or gems');
 }
 
 {
@@ -152,6 +179,7 @@ const held = (s: PlaySession, id: string) => s.player!.need(Inventory).d.items.f
   const s = await play([[vx, vy, 'ore']]);
   s.mining.placeOf = () => 'cave';
   s.mining.depth = () => 1;
+  s.mining.veinOf = () => 'min:saltpetre';
   const id = s.mining.veinOf(vx, vy);
   skill(s, 'mining', 0);
   skill(s, 'alchemy', 0);
@@ -163,7 +191,7 @@ const held = (s: PlaySession, id: string) => s.player!.need(Inventory).d.items.f
   s.player!.need(Inventory).stow(makeItem('hammer'));
   ok(!act()!.why && /with your .*hammer/.test(act()!.label), `a hammer will serve at a pinch (${act()!.label})`);
   s.player!.need(Inventory).stow(makeItem('pick'));
-  ok(!act()!.why && /^Work the vein \(Mining\)$/.test(act()!.label), 'a pick is the tool for it');
+  ok(!act()!.why && /^Work the vein of saltpetre \(Mining\)$/.test(act()!.label), `a pick is the tool for it; a miner knows what it will give (${act()!.label})`);
 
   const life = s.mining.workingsOf(vx, vy);
   ok(life >= 3 && life <= 6, `a vein gives three to six workings (${life})`);
@@ -186,6 +214,54 @@ const held = (s: PlaySession, id: string) => s.player!.need(Inventory).d.items.f
   const s2 = await play([[X + 4, Y + 4, 'ore']]);
   s2.mining.import(d);
   ok(s2.mining.export().v.length === d.v.length, 'the veins worked are saved');
+}
+
+{
+  // Ore, coal and gems from veins; the deep's crystals.
+  const s = await play([[X - 2, Y, 'ore'], [X - 2, Y + 2, 'ore'], [X - 3, Y - 2, 'ore'], [X + 2, Y - 3, 'crystal']]);
+  skill(s, 'mining', 30);
+  s.player!.need(Inventory).stow(makeItem('pick'));
+  s.mining.placeOf = () => 'mine';
+  s.mining.depth = () => 1;
+  const yields: Record<string, string> = { [`${X - 2},${Y}`]: 'iron_ore', [`${X - 2},${Y + 2}`]: 'gold_ore', [`${X - 3},${Y - 2}`]: 'gem' };
+  s.mining.veinOf = (x, y) => yields[`${x},${y}`] ?? 'coal';
+  const inv = s.player!.need(Inventory), count = (def: string) => inv.d.items.filter((i) => i.def === def).reduce((t, i) => t + i.qty, 0);
+  rolls(s, 30);
+  await s.mining.act('mine:vein', X - 2, Y);
+  ok(count('iron_ore') >= 1 && /iron ore/.test(lately(s)), `a vein of iron gives lumps of iron ore (${lately(s)})`);
+  await s.mining.act('mine:vein', X - 2, Y + 2);
+  ok(count('gold_ore') === 1, 'a vein of gold one lump at a working');
+  await s.mining.act('mine:vein', X - 3, Y - 2);
+  const stone = inv.d.items.find((i) => i.def === 'rough_gem');
+  ok(!!stone && STUFF[stone.stuff ?? '']?.kind === 'gem' && /^an? uncut /.test(itemName(stone, true)), `a pocket of gems gives an uncut stone of its kind (${stone && itemName(stone, true)})`);
+  const cr = s.mining.actions(X + 2, Y - 3).find((a) => a.id === 'mine:crystal');
+  ok(!!cr && !cr.why, `the deep's crystals can be broken off (${cr?.label})`);
+  await s.mining.act('mine:crystal', X + 2, Y - 3);
+  await s.mining.act('mine:crystal', X + 2, Y - 3);
+  const uncut = inv.d.items.filter((i) => i.def === 'rough_gem');
+  ok(count('rough_gem') >= 3 && uncut.every((i) => i === stone || CRYSTAL_GEMS.some(([g]) => g === i.stuff)) && OBJECT_TILES[s.map.objectAt(X + 2, Y - 3, null)].name === 'rubble' && /crumbles/.test(lately(s)), `crystals: rock crystal, amethyst and the like, twice, then rubble (${uncut.map((i) => itemName(i)).join(', ')})`);
+
+  // Smelting at a forge, cutting at a jeweller's bench (rules/crafting.ts).
+  const a = s.player!;
+  skill(s, 'smithing', 40);
+  skill(s, 'jewelsmith', 40);
+  inv.stow(makeItem('iron_ore', { qty: 6 }));
+  inv.stow(makeItem('coal', { qty: 3 }));
+  const stock = (benches: string[]) => ({ items: () => inv.d.items, benches, water: true, fire: true });
+  const smelt = RECIPE.get('smelt_iron')!;
+  ok(!!plan(a, smelt, stock([])).why && !plan(a, smelt, stock(['forge'])).why, `iron ore is smelted only at a forge (${plan(a, smelt, stock([])).why})`);
+  const m = make(a, plan(a, smelt, stock(['forge'])), s.game.time);
+  ok(m.items.some((i) => i.def === 'trade_iron') && m.used.reduce((t, u) => t + (u.it.def === 'iron_ore' ? u.n : 0), 0) === 5, `five lumps and fuel make a bar of iron (${m.text})`);
+  ok(['smelt_copper', 'smelt_tin', 'smelt_silver', 'smelt_gold', 'smelt_platinum'].every((id) => RECIPE.get(id)?.bench === 'forge'), 'copper, tin, silver, gold and platinum smelt at the forge too');
+  const ruby = makeItem('rough_gem', { stuff: 'ruby' }), quartz = makeItem('rough_gem', { stuff: 'quartz' });
+  const cut = RECIPE.get('cut_gem')!;
+  ok(!!plan(a, cut, { items: () => [ruby], benches: [], water: false, fire: false }).why, 'a stone is cut only at a jeweller\'s bench');
+  rolls(s, 30);
+  const gr = make(a, plan(a, cut, { items: () => [ruby], benches: ['jeweller'], water: false, fire: false }), s.game.time);
+  const gq = make(a, plan(a, cut, { items: () => [quartz], benches: ['jeweller'], water: false, fire: false }), s.game.time);
+  const g1 = gr.items[0], g2 = gq.items[0];
+  ok(!!g1 && g1.def === 'gem' && g1.stuff === 'ruby' && g1.quality === 'fine' && !!g2 && g2.quality === 'poor', `a ruby cut well is a fine gemstone, rock crystal a poor one (${g1 && itemName(g1, true)}, ${g2 && itemName(g2, true)} ${g2?.quality})`);
+  ok(itemValue(g1) > itemValue(g2) * 5 && itemValue(makeItem('trade_iron')) > 5 * itemValue(makeItem('iron_ore')), 'a ruby worth far more than rock crystal, a bar more than its ore');
 }
 
 {

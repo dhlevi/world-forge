@@ -4,7 +4,7 @@
  */
 import { STAGE_WORD, spoilStage } from './spoil';
 import { itemDef, QUALITY_VALUE, sizeRank, type ItemDef, type ItemKind, type Quality, type Size } from './defs';
-import { DECOR, stuffWord, stuffWorth } from './stuff';
+import { DECOR, STUFF, stuffWord, stuffWorth } from './stuff';
 import type { CurseOn, SpellData } from '../components/magic';
 import type { PoisonType } from '../health';
 
@@ -192,11 +192,14 @@ export function itemName(it: Item, article = false): string {
   const kind = it.qty > 1 ? d.plural ?? `${d.name}s` : d.name;
   // What it is made of, and its carving ("a carved oak bowl"; crafting.md).
   const made = [it.decorated ? DECOR[it.decorated]?.word : '', stuffWord(it.stuff)].filter(Boolean).join(' ');
+  // An uncut gem (crafting.md, Mining): "an uncut ruby", "3 uncut rubies".
+  const gemDef = it.def === 'rough_gem' && it.stuff ? STUFF[it.stuff] : undefined;
+  const uncut = gemDef ? `uncut ${it.qty > 1 ? gemDef.plural ?? `${gemDef.word}s` : gemDef.word}` : '';
   // An ingredient: "a handful of yarrow", "3 bundles of dried willow bark", "a pouch of sulphur".
   const ingName = it.ingName ? `${kind} of ${it.def === 'dried_ingredient' ? 'dried ' : ''}${it.ingName}` : '';
   // A brewed potion (Stage A2): "a strong draught of mending", "3 weak tinctures of sleep".
   const potName = it.potion ? (it.qty > 1 ? it.potion.plural : it.potion.name) : '';
-  const named = it.name ?? (potName || ingName || (made ? `${made} ${kind}` : kind));
+  const named = it.name ?? (potName || ingName || uncut || (made ? `${made} ${kind}` : kind));
   // Food past its best says so (actors/items/spoil.ts).
   const stage = STAGE_WORD[spoilStage(it.def, it.aged)];
   const base0 = stage ? `${stage} ${named}` : named;

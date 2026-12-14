@@ -15,8 +15,12 @@ export interface StuffDef {
   word: string;
   /** Its worth against a common wood (1). */
   worth: number;
-  /** Wood or stone. */
-  kind: 'wood' | 'stone';
+  /** Wood, stone, or a gem's kind (an uncut stone's, and the gemstone cut from it). */
+  kind: 'wood' | 'stone' | 'gem';
+  /** A gem's name for more than one ("rubies"). */
+  plural?: string;
+  /** A gem's: steps its cut gemstone's quality is raised (or lowered) from the cutting's (an anchor of imbuing). */
+  grade?: number;
 }
 
 export const STUFF: Record<string, StuffDef> = {
@@ -46,7 +50,22 @@ export const STUFF: Record<string, StuffDef> = {
   slate: { word: 'slate', worth: 1.2, kind: 'stone' },
   basalt: { word: 'basalt', worth: 1.3, kind: 'stone' },
   marble: { word: 'marble', worth: 3, kind: 'stone' },
+  // Gems (crafting.md, Mining for metals and gems): mined uncut, cut at a jeweller's bench into a gemstone of their kind.
+  diamond: { word: 'diamond', plural: 'diamonds', worth: 4, kind: 'gem', grade: 1 },
+  ruby: { word: 'ruby', plural: 'rubies', worth: 2.5, kind: 'gem', grade: 1 },
+  sapphire: { word: 'sapphire', plural: 'sapphires', worth: 2.5, kind: 'gem', grade: 1 },
+  emerald: { word: 'emerald', plural: 'emeralds', worth: 2.2, kind: 'gem', grade: 1 },
+  opal: { word: 'opal', plural: 'opals', worth: 1.5, kind: 'gem' },
+  topaz: { word: 'topaz', plural: 'topazes', worth: 1.2, kind: 'gem' },
+  garnet: { word: 'garnet', plural: 'garnets', worth: 0.8, kind: 'gem' },
+  amethyst: { word: 'amethyst', plural: 'amethysts', worth: 0.8, kind: 'gem' },
+  quartz: { word: 'rock crystal', plural: 'rock crystals', worth: 0.25, kind: 'gem', grade: -1 },
 };
+
+/** The gems of a mine's veins (with how often each is met), the deep's crystals, and those only deep down. */
+export const MINE_GEMS: [string, number][] = [['quartz', 4], ['garnet', 3], ['amethyst', 3], ['topaz', 2], ['opal', 1], ['emerald', 1], ['sapphire', 1], ['ruby', 1]];
+export const CRYSTAL_GEMS: [string, number][] = [['quartz', 6], ['amethyst', 3], ['topaz', 1], ['opal', 0.5]];
+export const DEEP_GEMS: [string, number][] = [['diamond', 0.6]];
 
 /** The woods of each tree kind of the local map, with how often each is met. */
 const WOODS_OF: Record<string, [string, number][]> = {

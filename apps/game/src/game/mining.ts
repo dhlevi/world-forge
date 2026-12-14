@@ -1,13 +1,18 @@
 /**
- * Mining for alchemy's minerals (docs/design/alchemy.md, Stage A4c): the veins of ore in the mines,
- * the caves and the deep worked with a pick, and the outcrops of the land noticed and broken out.
+ * Mining (docs/design/alchemy.md, Stage A4c; crafting.md, Mining for metals and gems): the veins of
+ * ore in the mines, the caves and the deep worked with a pick, the deep's crystals broken off, and the
+ * outcrops of the land noticed and broken out.
  *
  * - **Veins:** the ore laid in the mines' stopes and ore rooms, the smelters' rooms and the deep's
- *   caverns (core dungeons/kinds.ts, local/deep.ts). Each is of one mineral, by where it lies: in a
- *   mine, iron and copper green, with alum, sulphur and saltpetre, and from three levels down now and
- *   then quicksilver and cinnabar; in a cave, sulphur and saltpetre, alum, chalk and lime, amber
- *   rarely; in the deep, the same with more sulphur and cinnabar. Told by its look at Mining 20 or
- *   Alchemy 30 ("a seam of yellow sulphur"); else only "a vein of ore".
+ *   caverns (core dungeons/kinds.ts, local/deep.ts). Each is of one thing, by where it lies: in a
+ *   mine, iron ore and coal, the metals its realm's mountains yield (copper, tin, silver, gold: the
+ *   markets' `metals`), uncut gems where the realm has them (else seldom), and alchemy's minerals
+ *   besides; three levels down quicksilver and cinnabar too, and five down platinum and diamonds; in
+ *   a cave, alchemy's minerals with coal and a few crystals; in the deep, its minerals, crystals,
+ *   and silver, gold and platinum now and then. Told by its look at Mining 20 or Alchemy 30 ("a seam
+ *   of yellow sulphur", "a vein of gold in white quartz"); else only "a vein of ore".
+ * - **Crystals** (the deep's crystal galleries): broken off with a pick (half an hour, Mining) for an
+ *   uncut stone or two, mostly rock crystal and amethyst; two breakings each, then rubble.
  * - **Working a vein** (the skill menu): an hour, with a pick (a hammer or a crowbar at a pinch, a
  *   third less got and harder), Mining against 20, and 5 more for a rare mineral: one to three
  *   pouches (one more from Mining 40, and one more on a fine roll); a failure gets nothing that hour;
@@ -26,8 +31,9 @@ import { hashString } from '@worldforge/core/gen/rng';
 import { chanceFor, check, DC } from '../actors/checks';
 import { Health } from '../actors/health';
 import { Skills } from '../actors/components';
-import { itemName } from '../actors/items/item';
+import { itemName, makeItem, type Item } from '../actors/items/item';
 import { INGREDIENT } from '../rules/alchemy';
+import { CRYSTAL_GEMS, DEEP_GEMS, MINE_GEMS } from '../actors/items/stuff';
 import type { ChunkData } from '../worker/protocol';
 import { inTheDeep } from './camp';
 import type { TileAction } from './fieldcraft';
@@ -42,22 +48,39 @@ export interface MiningData {
 /** Where a vein lies, as it bears on what is in it. */
 export type VeinPlace = 'mine' | 'cave' | 'deep';
 
-/** What a vein is of, by where it lies (weights): the deep mine's levels add quicksilver and cinnabar. */
+/**
+ * What a vein is of, by where it lies (weights). A yield is an alchemy mineral ("min:sulphur"), an
+ * ore or coal (the item: "iron_ore", "coal"), or uncut gems ("gem"). A mine's own metals are added by
+ * its realm's (`REALM_ORE`); its depth adds more (`DEEP_MINE`, `DEEPEST_MINE`).
+ */
 export const VEIN_OF: Record<VeinPlace, [string, number][]> = {
-  mine: [['min:iron_filings', 4], ['min:verdigris', 2], ['min:alum', 2], ['min:sulphur', 1.5], ['min:saltpetre', 1.5]],
-  cave: [['min:sulphur', 2], ['min:saltpetre', 2], ['min:alum', 2], ['min:chalk', 2], ['min:lime', 1.5], ['min:amber', 0.3]],
-  deep: [['min:sulphur', 3], ['min:saltpetre', 1.5], ['min:alum', 2], ['min:chalk', 1], ['min:cinnabar', 1], ['min:amber', 0.4]],
+  mine: [['iron_ore', 4], ['coal', 3], ['min:alum', 1], ['min:sulphur', 0.8], ['min:saltpetre', 0.8], ['min:iron_filings', 0.5]],
+  cave: [['min:sulphur', 2], ['min:saltpetre', 2], ['min:alum', 2], ['min:chalk', 2], ['min:lime', 1.5], ['min:amber', 0.3], ['coal', 1], ['gem', 0.4]],
+  deep: [['min:sulphur', 3], ['min:saltpetre', 1.5], ['min:alum', 2], ['min:chalk', 1], ['min:cinnabar', 1], ['min:amber', 0.4], ['gem', 1], ['silver_ore', 0.6], ['gold_ore', 0.3]],
 };
-/** Levels below the ground from which a mine's veins may be of quicksilver and cinnabar. */
-export const DEEP_MINE_LEVELS = 3;
-const DEEP_MINE: [string, number][] = [['min:quicksilver', 1], ['min:cinnabar', 1]];
-/** The rarer minerals: 5 harder to work. */
-const RARE = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber', 'min:verdigris']);
+/** A realm's metals (core lore/economy.ts) as a mine's veins: what each adds, and how often. */
+export const REALM_ORE: Record<string, [string, number][]> = {
+  copper: [['copper_ore', 2.5], ['min:verdigris', 0.8]], tin: [['tin_ore', 2]], silver: [['silver_ore', 1.5]], gold: [['gold_ore', 0.8]], gems: [['gem', 1]],
+};
+/** Uncut gems in a mine whose realm has none: seldom. */
+const STRAY_GEMS = 0.15;
+/** Levels below the ground from which a mine's veins may be of quicksilver and cinnabar; and of platinum and diamonds. */
+export const DEEP_MINE_LEVELS = 3, DEEPEST_LEVELS = 5;
+const DEEP_MINE: [string, number][] = [['min:quicksilver', 0.5], ['min:cinnabar', 0.5]];
+const DEEPEST_MINE: [string, number][] = [['platinum_ore', 0.5]];
+/** The rarer yields: 5 harder to work. */
+const RARE = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber', 'min:verdigris', 'silver_ore', 'gold_ore', 'platinum_ore', 'gem']);
+/** The precious yields: one at a working (two on a fine roll), however good the miner. */
+const PRECIOUS = new Set(['silver_ore', 'gold_ore', 'platinum_ore', 'gem']);
+/** Breakings a crystal gives, and minutes each. */
+const CRYSTAL_LIFE = 2, CRYSTAL_MIN = 30;
 /** How a seam of each looks, told to one who knows it. */
 const SEAM: Record<string, string> = {
   'min:iron_filings': 'a seam of red-brown iron ore', 'min:verdigris': 'a seam of green copper ore', 'min:alum': 'a crust of white alum',
   'min:sulphur': 'a seam of yellow sulphur', 'min:saltpetre': 'a white bloom of saltpetre', 'min:chalk': 'a bed of soft chalk', 'min:lime': 'a bed of limestone',
   'min:amber': 'a lump of amber in the rock', 'min:quicksilver': 'beads of quicksilver in red rock', 'min:cinnabar': 'a seam of red cinnabar', 'min:salt': 'a crust of rock salt',
+  iron_ore: 'a seam of red-brown ironstone', copper_ore: 'a seam of green-streaked copper ore', tin_ore: 'a seam of black tinstone', silver_ore: 'a vein of grey silver ore',
+  gold_ore: 'a vein of gold in white quartz', platinum_ore: 'grains of white metal in black rock', coal: 'a seam of black coal', gem: 'a pocket of rough stones',
 };
 /** Skill at which a vein's or an outcrop's mineral is known by its look. */
 export const KNOW_MINING = 20, KNOW_ALCHEMY = 30;
@@ -68,7 +91,7 @@ const OUTCROP_DC = 30, NOTICE_R = 3, NOTICE_EVERY = 3600;
 const PICKS = ['pick'], MAKESHIFT = ['hammer', 'crowbar'];
 
 export class Mining extends FieldWork {
-  static readonly IDS = new Set(['mine:vein', 'mine:outcrop']);
+  static readonly IDS = new Set(['mine:vein', 'mine:outcrop', 'mine:crystal']);
   /** The good workings had of each vein, by `x,y,z`. */
   private worked = new Map<string, number>();
   /** The outcrops noticed (0) or broken out (1), by `x,y`. */
@@ -95,13 +118,49 @@ export class Mining extends FieldWork {
     return this.g.z === null ? 0 : Math.max(0, this.g.map.level(x, y) - this.g.z);
   }
 
-  /** The mineral of a vein: the same each time, by where it lies. */
+  /** The metals of the realm about (the nearest market's: game/markets.ts), for its mines. */
+  realmMetals(): string[] {
+    return this.s.markets.here()?.metals ?? [];
+  }
+
+  /** What a vein's table is, where it lies (its place, its depth, the realm's metals). */
+  tableAt(x: number, y: number): [string, number][] {
+    const place = this.placeOf(x, y), depth = this.depth(x, y);
+    if (place !== 'mine') return [...VEIN_OF[place], ...(place === 'deep' && depth >= DEEPEST_LEVELS ? DEEPEST_MINE : [])];
+    const metals = this.realmMetals();
+    return [
+      ...VEIN_OF.mine, ...metals.flatMap((m) => REALM_ORE[m] ?? []), ...(metals.includes('gems') ? [] : [['gem', STRAY_GEMS] as [string, number]]),
+      ...(depth >= DEEP_MINE_LEVELS ? DEEP_MINE : []), ...(depth >= DEEPEST_LEVELS ? DEEPEST_MINE : []),
+    ];
+  }
+
+  /** What a vein is of (an alchemy mineral, an ore or coal, or "gem"): the same each time, by where it lies. */
   veinOf(x: number, y: number): string {
-    const place = this.placeOf(x, y);
-    const table = [...VEIN_OF[place], ...(place === 'mine' && this.depth(x, y) >= DEEP_MINE_LEVELS ? DEEP_MINE : [])];
+    const table = this.tableAt(x, y);
     const total = table.reduce((t, [, w]) => t + w, 0);
     let r = (hashString(`vein|${x}|${y}|${this.g.z ?? 'g'}`) % 100000) / 100000 * total;
     return (table.find(([, w]) => (r -= w) < 0) ?? table[0])[0];
+  }
+
+  /** The kind of gem in a pocket (a vein of gems, or a crystal): by where it lies, the same each time. */
+  gemOf(x: number, y: number, crystal = false): string {
+    const deepest = this.depth(x, y) >= DEEPEST_LEVELS;
+    const table = [...(crystal || this.placeOf(x, y) !== 'mine' ? CRYSTAL_GEMS : MINE_GEMS), ...(deepest ? DEEP_GEMS : [])];
+    const total = table.reduce((t, [, w]) => t + w, 0);
+    let r = (hashString(`gem|${x}|${y}|${this.g.z ?? 'g'}`) % 100000) / 100000 * total;
+    return (table.find(([, w]) => (r -= w) < 0) ?? table[0])[0];
+  }
+
+  /** So many of what a vein gives, as things: a mineral's pouches, lumps of ore or coal, uncut stones. */
+  private yieldOf(id: string, n: number, x: number, y: number, crystal = false): Item | null {
+    if (id.startsWith('min:')) return this.s.alchemy.make(id, n);
+    if (id === 'gem') return makeItem('rough_gem', { qty: n, stuff: this.gemOf(x, y, crystal) });
+    return makeItem(id, { qty: n });
+  }
+
+  /** Whether a tile on the wanderer's level is a crystal of the deep. */
+  isCrystal(x: number, y: number): boolean {
+    return OBJECT_TILES[this.g.map.objectAt(x, y, this.g.z)]?.name === 'crystal';
   }
 
   /** The good workings a vein gives before it is spent: three to six. */
@@ -153,6 +212,11 @@ export class Mining extends FieldWork {
     return this.knows() ? SEAM[id] ?? `${unknown} of ${INGREDIENT.get(id)?.name ?? 'something'}` : unknown;
   }
 
+  /** What a vein's yield is called in a label ("sulphur", "iron ore", "rough stones"). */
+  private yieldWord(id: string): string {
+    return id.startsWith('min:') ? INGREDIENT.get(id)?.name ?? 'ore' : id === 'gem' ? 'rough stones' : id === 'coal' ? 'coal' : id.replace('_', ' ');
+  }
+
   /** A vein or an outcrop noticed, in words, for the look (none: neither there). */
   words(x: number, y: number): string | null {
     if (this.isVein(x, y)) {
@@ -161,6 +225,7 @@ export class Mining extends FieldWork {
     }
     const o = this.outcropAt(x, y);
     if (o && this.noticedOutcrop(x, y)) return this.mineralWords(o.id, 'an outcrop of some mineral');
+    if (this.isCrystal(x, y) && (this.worked.get(this.veinKey(x, y)) ?? 0)) return 'crystals, broken here and there';
     return null;
   }
 
@@ -193,7 +258,8 @@ export class Mining extends FieldWork {
     if (this.s.state.mode !== 'local' || !this.g.map.loaded(x, y)) return out;
     const tool = this.tool();
     const noTool = 'You need a pick (or, at a pinch, a hammer or a crowbar).';
-    if (this.isVein(x, y)) out.push({ id: 'mine:vein', label: `Work the vein (Mining${tool?.makeshift ? `, with your ${tool.name}` : ''})`, why: tool ? null : noTool });
+    if (this.isVein(x, y)) out.push({ id: 'mine:vein', label: `Work the vein${this.knows() ? ` of ${this.yieldWord(this.veinOf(x, y))}` : ''} (Mining${tool?.makeshift ? `, with your ${tool.name}` : ''})`, why: tool ? null : noTool });
+    if (this.isCrystal(x, y)) out.push({ id: 'mine:crystal', label: `Break off crystals (Mining${tool?.makeshift ? `, with your ${tool.name}` : ''})`, why: tool ? null : noTool });
     const o = this.outcropAt(x, y);
     if (o && this.noticedOutcrop(x, y)) out.push({ id: 'mine:outcrop', label: `Break out the ${this.knows() ? (INGREDIENT.get(o.id)?.name ?? 'outcrop') : 'outcrop'} (Mining)`, why: tool ? null : noTool });
     return out;
@@ -215,17 +281,29 @@ export class Mining extends FieldWork {
       }
       if (!r.ok) return void this.s.say('You hew at the vein for an hour, but get nothing worth the keeping out of it.');
       const sk = a.get(Skills)?.effective('mining') ?? 0;
-      let n = 1 + Math.floor(g.dice.random() * 3) + (sk >= 40 ? 1 : 0) + (r.grade === 'fine' ? 1 : 0);
-      if (tool.makeshift) n = Math.max(1, Math.round((n * 2) / 3));
-      const it = this.s.alchemy.make(id, n);
+      let n = PRECIOUS.has(id) ? 1 + (r.grade === 'fine' ? 1 : 0) : 1 + Math.floor(g.dice.random() * 3) + (sk >= 40 ? 1 : 0) + (r.grade === 'fine' ? 1 : 0);
+      if (id === 'coal') n *= 2;
+      if (tool.makeshift && !PRECIOUS.has(id)) n = Math.max(1, Math.round((n * 2) / 3));
+      const it = this.yieldOf(id, n, x, y);
       if (!it) return;
       this.stow([it]);
-      this.s.alchemy.look(it);
+      if (id.startsWith('min:')) this.s.alchemy.look(it);
       const done = (this.worked.get(key) ?? 0) + 1;
       this.worked.set(key, done);
       const spent = done >= this.workingsOf(x, y);
       if (spent) g.map.setObjectAt(x, y, g.z, objectId('rubble')!);
       this.s.say(`You work the vein with your ${tool.name} and get ${itemName(it, n === 1)}.${spent ? ' That is the last of it: the rest is barren rock.' : ''}`);
+    } else if (what === 'mine:crystal') {
+      const key = this.veinKey(x, y);
+      if (!(await this.spend(CRYSTAL_MIN * 60, 'Breaking off crystals', `crystal:${key}`))) return;
+      const r = check(a, 'mining', { difficulty: DC.easy + (tool.makeshift ? 10 : 0), now: g.time });
+      if (!r.ok) return void this.s.say(r.grade === 'fumble' ? 'The crystal shatters under your blow into worthless splinters.' : 'You chip at the crystals, but nothing comes away whole.');
+      const it = this.yieldOf('gem', r.grade === 'fine' ? 2 : 1, x, y, true)!;
+      this.stow([it]);
+      const done = (this.worked.get(key) ?? 0) + 1;
+      this.worked.set(key, done);
+      if (done >= CRYSTAL_LIFE) g.map.setObjectAt(x, y, g.z, objectId('rubble')!);
+      this.s.say(`You break off ${itemName(it, it.qty === 1)}.${done >= CRYSTAL_LIFE ? ' The rest of the cluster crumbles.' : ''}`);
     } else if (what === 'mine:outcrop') {
       const o = this.outcropAt(x, y);
       if (!o || !(await this.spend(OUTCROP_MIN * 60, 'Breaking out the outcrop', `outcrop:${x},${y}`))) return;

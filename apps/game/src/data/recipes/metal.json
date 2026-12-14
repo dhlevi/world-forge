@@ -1,0 +1,216 @@
+{
+  "$schema": "./recipe.schema.json",
+  "about": "Metal and gems (docs/design/crafting.md, Mining for metals and gems): ores smelted to bars at a forge, uncut stones cut to gemstones at a jeweller's bench.",
+  "recipes": [
+    {
+      "id": "smelt_iron",
+      "name": "Smelt iron ore into a bar",
+      "craft": "metal",
+      "skill": "smithing",
+      "dc": 15,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "iron_ore",
+          "qty": 5
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        }
+      ],
+      "bench": "forge",
+      "about": "Five lumps of ironstone roasted and smelted in the forge's hearth with coal or charcoal, the bloom hammered into a bar of iron.",
+      "outputs": [
+        {
+          "item": "trade_iron",
+          "plain": true
+        }
+      ]
+    },
+    {
+      "id": "smelt_copper",
+      "name": "Smelt copper ore into a bar",
+      "craft": "metal",
+      "skill": "smithing",
+      "dc": 20,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "copper_ore",
+          "qty": 4
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "bench": "forge",
+      "about": "Copper ore smelted and cast in a mould: a bar of copper for the coppersmiths and the founders.",
+      "outputs": [
+        {
+          "item": "trade_copper",
+          "plain": true
+        }
+      ]
+    },
+    {
+      "id": "smelt_tin",
+      "name": "Smelt tin ore into a bar",
+      "craft": "metal",
+      "skill": "smithing",
+      "dc": 20,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "tin_ore",
+          "qty": 4
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "bench": "forge",
+      "about": "Tinstone smelted and cast: a bar of tin, for bronze and pewter.",
+      "outputs": [
+        {
+          "item": "trade_tin",
+          "plain": true
+        }
+      ]
+    },
+    {
+      "id": "smelt_silver",
+      "name": "Smelt silver ore into a bar",
+      "craft": "metal",
+      "skill": "smithing",
+      "dc": 35,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "silver_ore",
+          "qty": 10
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        }
+      ],
+      "bench": "forge",
+      "about": "Silver ore smelted, and the silver parted from the lead and dross on the hearth: a bar of silver.",
+      "outputs": [
+        {
+          "item": "trade_silver",
+          "plain": true
+        }
+      ],
+      "level": 10
+    },
+    {
+      "id": "smelt_gold",
+      "name": "Smelt gold ore into a bar",
+      "craft": "metal",
+      "skill": "smithing",
+      "dc": 35,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "gold_ore",
+          "qty": 10
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        }
+      ],
+      "bench": "forge",
+      "about": "Gold ore crushed, washed and melted down: a small bar of gold.",
+      "outputs": [
+        {
+          "item": "trade_gold",
+          "plain": true
+        }
+      ],
+      "level": 10
+    },
+    {
+      "id": "smelt_platinum",
+      "name": "Smelt platinum ore into a bar",
+      "craft": "metal",
+      "skill": "smithing",
+      "dc": 50,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "platinum_ore",
+          "qty": 10
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 3
+        }
+      ],
+      "bench": "forge",
+      "about": "The white metal, that hardly melts in the hottest hearth, worked down to a small bar of platinum.",
+      "outputs": [
+        {
+          "item": "platinum_bar",
+          "plain": true
+        }
+      ],
+      "level": 20
+    },
+    {
+      "id": "cut_gem",
+      "name": "Cut a gemstone",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 30,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ],
+      "bench": "jeweller",
+      "about": "An uncut stone ground and faceted into a gemstone of its kind: its quality by the cutting, a step better for a diamond, ruby, sapphire or emerald, a step worse for rock crystal.",
+      "outputs": [
+        {
+          "item": "gem"
+        }
+      ]
+    }
+  ]
+}
