@@ -59,8 +59,11 @@ export interface TrackDef {
   open?: (c: TrackCtx) => string | null;
   /** Why a rank cannot be reached, or null. */
   gate?: (c: TrackCtx, rank: number) => string | null;
-  /** A choice made on entering (a craft, a school). */
-  choice?: { label: string; options: { id: string; name: string; skills: string[] }[] };
+  /**
+   * A choice made on entering (a craft, a school); `each`: made again for every term (a mage may
+   * study another school in a later term: from play, 13 December 2026).
+   */
+  choice?: { label: string; options: { id: string; name: string; skills: string[] }[]; each?: boolean };
   /**
    * How much more a term teaches than another (drill: from play, 4 December 2026, the fighting
    * lives were too little use in a fight): a soldier's half again, an adventurer's two fifths.
@@ -238,7 +241,7 @@ export const TRACKS: TrackDef[] = [
     pay: [0, 20, 100, 400],
     gear: [['writing kit', 'spell book'], ['writing kit', 'spell book', 'reagents'], ['spell book', 'reagents', 'staff'], ['spell book', 'reagents', 'staff', 'robes of the college']],
     lands: 'maps',
-    choice: { label: 'School', options: SCHOOLS },
+    choice: { label: 'School', options: SCHOOLS, each: true },
     open: (c) => {
       if (c.traits.intelligence < 14 || c.traits.willpower < 13) return 'Magic needs Intelligence 14 and Willpower 13 or more.';
       if (c.homeTier !== 'city' && !(c.ranks.academia >= 1)) return 'Masters of magic are found only in cities (or through study).';

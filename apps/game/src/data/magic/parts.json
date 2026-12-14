@@ -887,6 +887,19 @@
       ],
       "w": 6,
       "about": "The body becomes a man's or a woman's."
+    },
+    {
+      "id": "form",
+      "name": "the form of a beast",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "life",
+        "spirit"
+      ],
+      "w": 5,
+      "about": "The body takes the form of a beast the caster knows, for a time."
     }
   ],
   "schools": [
@@ -1603,13 +1616,15 @@
         }
       ],
       "teaches": {
-        "focuses": ["hair", "beard", "sex"],
+        "focuses": ["hair", "beard", "sex", "form"],
         "elements": [
           "telekinetic",
           "time",
           "fire",
           "earth",
-          "water"
+          "water",
+          "life",
+          "spirit"
         ],
         "effects": [
           "alter",

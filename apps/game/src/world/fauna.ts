@@ -87,6 +87,8 @@ export interface Presence {
   wind: { x: number; y: number; strength: number };
   /** The season is winter (hungry predators are bolder). */
   winter: boolean;
+  /** The wanderer in a beast's form (game/shapes.ts): its species; its own kind pay it no mind. */
+  kin?: string;
   /** Hurt or slow (a great cat's chance), helpless (asleep, senseless), in or at the water's edge. */
   weak?: boolean;
   helpless?: boolean;
@@ -161,6 +163,8 @@ export interface Animal {
   servant?: string;
   /** A curse laid on it (game/cursing.ts, Stage M5), by its kind: weakened, it acts every other turn. Not saved. */
   cursed?: string;
+  /** Changed into another beast by magic (game/shapes.ts): what it was, and until when. */
+  shaped?: { was: Species; until: number };
 }
 
 export interface Herd {
@@ -800,6 +804,11 @@ export class Fauna {
     }
     // The wanderer's servant (game/servants.ts) is moved and fights by the session, not by the herds' ways.
     if (a.servant) return false;
+    // Changed into another beast by magic (game/shapes.ts): its own again when the time is up.
+    if (a.shaped && a.shaped.until <= g.time) {
+      a.s = a.shaped.was;
+      a.shaped = undefined;
+    }
     // A spell on it (game/magic.ts): held or asleep, it does nothing; slowed, it acts every other turn; calmed, it leaves off fighting.
     // A curse that weakens (game/cursing.ts): it acts every other turn while it lies on it.
     if (a.cursed && !a.spell) a.spell = { kind: 'slowed', until: g.time + 3600 };
@@ -814,7 +823,7 @@ export class Fauna {
     }
     if (a.fight) return this.fightAct(a, g, who);
     // Asleep, but the wanderer has come close: it wakes and takes fright (sneaking, only right beside it).
-    if (a.state === 'sleep' && a.s.temper !== 'tame' && a.s.temper !== 'aggressive') {
+    if (a.state === 'sleep' && a.s.temper !== 'tame' && a.s.temper !== 'aggressive' && who.kin !== a.s.id) {
       const d = cheb(a, g.px, g.py);
       if (d <= (who.sneaking ? 1 : Math.max(2, Math.round(a.s.flee / 3)))) {
         a.noticed = g.time;
@@ -834,8 +843,9 @@ export class Fauna {
       a.nextAt = g.time + 60;
       return false;
     }
-    // Noticing the wanderer: fear, an attack, a threat, or (the tame) nothing much.
-    if (up && a.state !== 'flee' && this.senses(a, g, who)) {
+    // Noticing the wanderer: fear, an attack, a threat, or (the tame) nothing much; one of its own
+    // kind (the wanderer in its form: game/shapes.ts) it pays no mind.
+    if (up && a.state !== 'flee' && who.kin !== a.s.id && this.senses(a, g, who)) {
       const before = a.noticed;
       a.noticed = g.time;
       const d = cheb(a, g.px, g.py);

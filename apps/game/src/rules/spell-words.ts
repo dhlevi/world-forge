@@ -10,6 +10,7 @@
 import { CURSE_DOES, curseInfo, LIFTS, WHEN_WORDS } from './cursing';
 import { namedUse } from './sigils';
 import { compoundOf, duration, emit, focus, propsOf } from './magic';
+import { aForm, formGifts, formOf, meldOf } from './shapes';
 import type { SpellData } from '../actors/components';
 
 /** One line of a spell's telling: what it is about, and what it says. */
@@ -79,6 +80,16 @@ function doesWords(sp: SpellData): string {
   if (comp === 'permafrost' && sp.effect === 'create') return `Raises a wall of ice that does not melt with the weather${sp.duration === 'lasting' ? '; lasting, it holds for good, spending an anchor stone' : ', standing ten times as long as the spell would'}.`;
   if (comp === 'plague') return 'Gives those struck the plague, and seeds it among the people of the place; beasts are withered instead. A crime wherever it is seen.';
   if (comp === 'nightmare' && (sp.effect === 'bind' || sp.effect === 'alter')) return `Fills the mind with horror: beasts bolt, people flee and will not sleep restfully that night. Cast on yourself, the horror turns on you. ${resist}`;
+  // A form taken (Stage M8).
+  if (sp.focus === 'form') {
+    const s = formOf(sp);
+    if (!s) return 'Takes the form of a beast you know: choose which.';
+    const meld = meldOf(sp.power);
+    const g = formGifts(s);
+    const gifts = [...(g.regrows ? ['its wounds close as you watch'] : []), ...(g.warded ? ['steel bites it little'] : []), ...(g.weak.length ? [`${g.weak.join(' and ')} ${g.weak.length > 1 ? 'are' : 'is'} its bane`] : [])];
+    const things = meld === 'all' ? 'all you wear and carry melds into it' : meld === 'worn' ? 'what you wear melds into it (and still guards you); what you hold and the pack fall' : 'what you wear and carry falls where you change';
+    return `You (or one struck, who may resist by Willpower) take the form of ${aForm(s)}: its body, pace, senses and teeth or claws, your own mind; no hands, speech or spells. ${things[0].toUpperCase()}${things.slice(1)}.${gifts.length ? ` As a monster, ${gifts.join('; ')}.` : ''} Change back at will with Shift+A; past a day, the mind may slip.`;
+  }
   // The magic of the body.
   if (sp.focus) {
     const fc = focus(sp.focus);
@@ -210,7 +221,7 @@ export function describeSpell(sp: SpellData): SpellLine[] {
   const r = reachWords(sp);
   if (r) out.push({ label: 'Falls', text: r });
   const d = duration(sp.duration);
-  if (d && sp.effect !== 'harm' && !sp.focus) out.push({ label: 'Lasts', text: d.seconds === 0 ? 'At once; what it does is done.' : d.seconds === -1 ? 'While you hold it; holding drains the mind, and a wound breaks it.' : d.seconds === -2 ? 'For good, anchored.' : `${lastsWords(sp, 1)}.` });
+  if (d && sp.effect !== 'harm' && (!sp.focus || sp.focus === 'form')) out.push({ label: 'Lasts', text: d.seconds === 0 ? 'At once; what it does is done.' : d.seconds === -1 ? 'While you hold it; holding drains the mind, and a wound breaks it.' : d.seconds === -2 ? 'For good, anchored.' : `${lastsWords(sp, 1)}.` });
   return out;
 }
 

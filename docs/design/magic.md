@@ -967,7 +967,7 @@ window once the script is read at 45. M7 makes sigils part of magic.
 
 ## Stage M8: shapeshifting (proposed, 12 December 2026)
 
-**For review.** The largest of the three, as it changes how the wanderer is played.
+**Reviewed 13 December 2026; the decisions follow below.** The largest of the three, as it changes how the wanderer is played.
 
 - **The spell:** Alter with Life and Spirit, focus form, and the beast chosen: one the caster has
   seen and knows (a beast hunted, butchered or studied), of a size the power allows (twice its size
@@ -986,6 +986,73 @@ window once the script is read at 45. M7 makes sigils part of magic.
 
 **Questions for review:** which beasts (any species, or by kinds learnt), how long a form may be
 held, and how the inventory is handled.
+
+## Stage M8: shapeshifting (decided 13 December 2026)
+
+Decided in review: gear melds into the form with power, and melded gear still serves; forms are the
+kinds known, living monsters among them; timed, with a risk to the mind; it may be cast on another,
+resisted by Willpower.
+
+- **The spell:** Alter with Life and Spirit, focus form, and the form chosen.
+- **Which forms:** any species the caster knows (hunted, butchered, tamed or read of in a
+  bestiary), of a size the power allows (as summoning: twice its size rank). Living monsters too
+  (beasts, vermin, giants and the cursed; never the undead, whose form a living body cannot take),
+  each needing one of its kind killed and studied, and two more power than a beast of its size.
+- **In the form:** the beast's or monster's body (its plan, weight, senses, speed and natural
+  blows), the caster's mind (skills that need no hands go on); no hands, speech or spoken spells. A
+  monster's form keeps its gifts and its weaknesses: a troll's or a werewolf's wounds closing, a
+  ward against steel, and the bane of fire or silver.
+- **What is worn, held and carried (by the power):** below 6, worn and held things fall where the
+  change is made, and what fits a body too small for it tears. At 6 to 8, what is worn melds into
+  the form and comes back on changing back; what is held, and the pack, still fall. At 9 or 10,
+  everything melds, pack included. Melded gear still serves, though none of it can be used by
+  hand: armour still turns blows (a warded wolf), and a thing imbued that works while worn still
+  works.
+- **How long:** as the spell's duration, up to a day without a relic, lasting only with one. Past a
+  day in a form, each day risks the mind slipping (Willpower against the days held), keeping the
+  caster a beast for some hours whatever they wish; a fumbled change back does the same. Changing
+  back at will takes a few seconds.
+- **On another:** a person or a beast may be changed, for the same duration as on oneself,
+  resisted by Willpower (a beast by its size, as other spells of the mind); against their will it
+  is an assault, and worse where the school is forbidden. A person changed is a beast to the world
+  until it ends, and remembers.
+- **The world:** beasts take the caster for one of their own, or a stranger of their kind; people
+  see a beast (a wolf in the street is hunted down; a monster in a town raises the watch); the law
+  cannot know who it is. Wounds carry across the change in proportion; dying in the form is dying.
+
+### Stage M8, as built (13 December 2026)
+
+- **The parts:** the focus form (`parts.json`, weight 5; Transmutation teaches it, and Life and
+  Spirit now too; a college's master rank opens it), and `shape` on a spell (a species id).
+  rules/shapes.ts holds the rules: `formFault` (Life and Spirit, the form chosen, never the dead, a
+  set time, the power: twice the size rank, a monster two more), `meldOf` (none below 6, what is
+  worn from 6, all at 9), the form's pace (its step against a man's), its bulk (the cube root of a
+  man's weight over its own: a wolf takes more of a wound, a bear or a troll less), its gifts
+  (mending, a ward against all but fire) and banes (fire doubled), its sight in the dark (beasts of
+  the dusk, the night and the deep), its arms (`formArms`: its natural blows at its own strength,
+  no parrying), and the mind slipping (10 in 100, and 12 more for each day held, less 2 for each point of Willpower,
+  for 2 hours and 2 more for each day). Spells of form are Transmutation's.
+- **Forms known** (game/shapes.ts `learn`): a beast killed (game/fights.ts `defeated`), any carcass
+  butchered (screens/inventory.ts), a beast summoned to serve (game/servants.ts); a monster only
+  from its carcass. Kept in the save, and given to the wanderer's magic (`forms`).
+- **In the form:** the form is kept on the Magic component (`shape`). The wanderer is drawn as the
+  beast (game.ts `shapeOf`; the renderer hides their figure), walks at its pace, fights with its
+  blows through rules/combat.ts `setArmsInstead` (and its attack and dodging over their own, at
+  0.6, as modifiers), takes wounds by its bulk and gifts (Magic `formShare`), and mends as a
+  monster does. No hands, speech or spells: screens/play.ts turns away the keys that want them
+  (the inventory, crafting, shooting, lights, doors, talk, the skill menu, a place's scene), the
+  cast window cannot open, Shift+E eats nothing, Q drinks only water at hand. Beasts of its own
+  kind pay it no mind (world/fauna.ts `kin`). In a settlement, a dangerous form (a predator of a
+  wolf's size, a monster, a great beast) brings the watch within 14 tiles to kill it and sends the
+  folk within 8 running. A crime in the form is answered by those about but put on no record.
+- **Changing back:** at the spell's end (not while the mind has slipped), at will with Shift+A (4
+  seconds; a fumbled Transmutation keeps the form 4 hours), or undone by an Unbind of the Spirit on
+  oneself. What fell lies where it fell.
+- **On another:** resisted as other spells of the mind (game/magic.ts `resists`), an assault. A
+  beast becomes the other kind for the spell's time (world/fauna.ts `shaped`, not saved); a person
+  is drawn as the beast, runs, cannot fight or talk, and is themself again when it ends (saved).
+- **Not yet:** flight in a bird's form, swimming in a fish's, a beast's senses beyond sight in the
+  dark, and a horse's form bearing a rider.
 
 ## Open questions
 

@@ -30,7 +30,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'desertion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'desertion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -306,6 +306,11 @@ export class Justice {
   crime(kind: CrimeKind, victim: Resident, value?: number): void {
     const g = this.s.game, place = this.settlement();
     const seen = this.witnesses(victim);
+    // In a beast's form (game/shapes.ts) the law cannot know who did it: those about answer the beast, and no more.
+    if (this.s.shapes.form()) {
+      if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, true);
+      return;
+    }
     const victimTells = !healthOf(victim, g.time).dead;
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you commit ${CRIME_WORDS[kind]}`, kind === 'murder' ? -50 : -25, g.time, 60, false);
     // The victim's factions know of it (they live to tell, or their own find them): game/factions.ts.

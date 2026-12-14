@@ -30,17 +30,21 @@ function penAt(e: PointerEvent, down: boolean): void {
   else if (!(e.buttons & 1)) return;
   screen.pen(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100, down);
 }
+const shapes = computed(() => {
+  void [st.focus, st.version];
+  return screen.shapes();
+});
 const terms = computed(() => {
   void [st.effect, st.el1, st.el2, st.emit];
   return screen.terms();
 });
 const sum = computed(() => {
-  void [st.when, st.who, st.curse, st.lift, st.focus, st.dir];
+  void [st.when, st.who, st.curse, st.lift, st.focus, st.dir, st.shape];
   void [st.el3, st.effect, st.el1, st.el2, st.form, st.emit, st.duration, st.power, st.components.length, st.name];
   return screen.summary();
 });
 const proposed = computed(() => {
-  void [st.el3, st.effect, st.el1, st.el2, st.form, st.emit, st.power, st.curse];
+  void [st.el3, st.effect, st.el1, st.el2, st.form, st.emit, st.power, st.curse, st.focus, st.shape];
   return screen.spell().name;
 });
 </script>
@@ -94,6 +98,9 @@ const proposed = computed(() => {
       </label>
       <label v-if="focuses.list.length">Works on
         <select v-model="st.focus"><option value="">nothing in particular</option><option v-for="o in focuses.list" :key="o.id" :value="o.id">{{ o.name }}</option></select>
+      </label>
+      <label v-if="st.focus === 'form'">Form taken
+        <select v-model="st.shape"><option value="">choose a form known</option><option v-for="o in shapes" :key="o.id" :value="o.id">{{ o.name }} (power {{ o.power }})</option></select>
       </label>
       <label v-if="focuses.dirs.length">Way
         <select v-model="st.dir"><option v-for="d in focuses.dirs" :key="d" :value="d">{{ d }}</option></select>

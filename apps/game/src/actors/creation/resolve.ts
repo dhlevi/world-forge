@@ -599,7 +599,7 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
   });
   if (siblings.length) bio.push({ age: 0, text: `You grew up with ${siblings.length === 1 ? 'one' : siblings.length} ${siblings.length === 1 ? (siblings[0].female ? 'sister' : 'brother') : 'brothers and sisters'}.` });
   if (literate) bio.push({ age: 8, text: `You were taught to read ${culture.name}.` });
-  let lastTrack = '';
+  let lastTrack = '', lastChoice: string | undefined;
   for (const t of terms) {
     if (t.blocked) {
       bio.push({ age: t.age, text: t.text.join(' ') });
@@ -610,8 +610,11 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
     const head = t.track.id !== lastTrack
       ? `At ${t.age} (${t.year}), you became ${a(rk.toLowerCase())}${choice ? ` (${choice.toLowerCase()})` : ''}${lastTrack ? `, leaving ${LEAVING[lastTrack as TrackId]}` : ''}.`
       : t.promoted ? `At ${t.age}, you rose to ${rk.toLowerCase()}.` : `At ${t.age}, you served on as ${a(rk.toLowerCase())}.`;
-    bio.push({ age: t.age, text: `${head} ${t.text.join(' ')}`.trim() });
+    // Another school taken up in a later term (a choice made for each term).
+    const turned = t.track.id === lastTrack && choice && t.plan.choice !== lastChoice ? ` You turned to the study of ${choice}.` : '';
+    bio.push({ age: t.age, text: `${head}${turned} ${t.text.join(' ')}`.trim() });
     lastTrack = t.track.id;
+    lastChoice = t.plan.choice;
   }
   if (omen) bio.push({ age, text: `The cards said: ${omen.draw.reversed ? omen.card.omenDown : omen.card.omenUp}` });
 

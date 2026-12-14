@@ -12,7 +12,7 @@ import { background } from '../app/errors';
 import { qualityWord } from '../game/outfits';
 import type { Outfit } from '../actors/items/inventory';
 import { isGarment, soiled } from '../actors/items/soil';
-import { butcher, hasHideToTake, skin, whyNoSkin } from '../world/hunting';
+import { butcher, hasHideToTake, skin, speciesOfCarcass, whyNoSkin } from '../world/hunting';
 import { BRUSH_TOOLS } from '../rules/tasks';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
@@ -417,6 +417,9 @@ export class InventoryScreen extends Screen {
     }
     // A carrier's blood on the hands; its meat carries it (game/zoonoses.ts).
     this.play.session.zoonoses.butchered(it, res.items);
+    // A beast's body studied: its form is known (game/shapes.ts).
+    const kind = speciesOfCarcass(it);
+    if (kind) this.play.session.shapes.learn(kind.id, 'butchered');
     if (r.from === 'inv') this.inv.drop(it.uid);
     else this.gr.take(r.x, r.y, r.uid);
     let dropped = 0;

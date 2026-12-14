@@ -111,6 +111,12 @@ function onContext(e: MouseEvent): void {
  */
 function openMenuAt(tx: number, ty: number): void {
   if (!el.value) return;
+  // In a beast's form (game/shapes.ts): no hands for the skill menu's work.
+  const no = session.shapes.handsWhy();
+  if (no) {
+    game.say(no);
+    return;
+  }
   const items = session.field.actions(tx, ty);
   if (!items.length) {
     game.say('There is nothing to be done there.');
@@ -161,7 +167,16 @@ function pickAction(a: TileAction): void {
   background(session.field.act(a.id, menu.tx, menu.ty).then(() => redraw()), 'the skill menu');
 }
 
-function closeMenu(): void {
+function closeMenu(e?: PointerEvent): void {
+  // A window that takes a click on the map as its choice (the cast window's place: screens/cast.ts).
+  if (e && e.button === 0 && screen.mapPick && st.mode === 'local') {
+    const r = el.value!.getBoundingClientRect();
+    const [tx, ty] = renderer.tileAt(e.clientX - r.left, e.clientY - r.top);
+    if (screen.mapPick(tx, ty)) {
+      redraw();
+      return;
+    }
+  }
   menu.show = false;
   // A click stops a walk under way.
   session.field.cancelWalk();
@@ -486,7 +501,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="play">
-    <div v-show="st.mode === 'local'" ref="el" class="map" @pointermove="onPointer" @pointerleave="onPointerOut" @contextmenu="onContext" @pointerdown="closeMenu" />
+    <div v-show="st.mode === 'local'" ref="el" class="map" @pointermove="onPointer" @pointerleave="onPointerOut" @contextmenu="onContext" @pointerdown="closeMenu($event)" />
     <!-- A spell of work under way (game/fieldcraft.ts, work): what, and a way to stop it. -->
     <div v-if="hud.task && st.mode === 'local'" class="task-banner">
       <span>{{ hud.task }}...</span>

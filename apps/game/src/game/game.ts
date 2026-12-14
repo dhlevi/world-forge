@@ -184,6 +184,8 @@ export class Game {
   readonly dice = new Dice(0);
   /** How much slower the wanderer's load (and state) makes moving (actors/items/inventory.ts, actors/needs.ts). */
   loadSlow: () => number = () => 1;
+  /** The species of a beast's form the wanderer is in (game/shapes.ts), drawn in place of their figure; null in their own. */
+  shapeOf: () => string | null = () => null;
   /** Whether the wanderer can only crawl (actors/health.ts): told now and then, and no running. */
   crawling: () => boolean = () => false;
   /** What the wanderer has been doing since the clock was last told (for needs and fatigue). */

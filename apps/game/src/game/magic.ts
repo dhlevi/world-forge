@@ -50,6 +50,7 @@ import type { Placed } from './placed';
 import type { ServantRec } from './servants';
 import type { BodyMagicSave } from './body-magic';
 import type { SigilsSave } from './sigils';
+import type { ShapesSave } from './shapes';
 
 /** What a spell is cast at: the caster, a beast or person, or a place. */
 export type SpellTarget = { kind: 'self' } | { kind: 'foe'; f: Foe } | { kind: 'tile'; x: number; y: number } | { kind: 'named'; uid: string };
@@ -84,6 +85,8 @@ export interface MagicSaveData {
   body?: BodyMagicSave;
   /** The names known (game/sigils.ts). */
   sigils?: SigilsSave;
+  /** The forms known, and people changed into beasts (game/shapes.ts). */
+  shapes?: ShapesSave;
 }
 
 /** A creature a spell reaches (the wanderer, a beast, a person). */
@@ -181,7 +184,7 @@ export class Spellcasting extends FieldWork {
     const skill = a?.get(Skills)?.effective(schoolSkill(sp)) ?? 0;
     const fault = spellFault(sp);
     return {
-      why: !a ? 'There is no one to cast.' : fault ? `The spell is not sound: ${fault}.` : whyNotCast(a, sp) ?? this.s.placed.whyNot(sp),
+      why: !a ? 'There is no one to cast.' : this.s.shapes.handsWhy() ? 'You cannot cast in a beast\'s form: you have no voice for the words and no hands for the signs.' : fault ? `The spell is not sound: ${fault}.` : whyNotCast(a, sp) ?? this.s.placed.whyNot(sp),
       chance: a && !fault ? castChance(a, sp).chance : 0,
       cost: costOf(sp), seconds: castSeconds(sp), complexity: complexity(sp), max: maxComplexity(skill), school: schoolOf(sp),
     };
@@ -496,6 +499,8 @@ export class Spellcasting extends FieldWork {
       const t = this.compound3(comp, sp, power, struck, tiles, at, props);
       if (t) return t;
     }
+    // A form taken (Stage M8; game/shapes.ts).
+    if (sp.focus === 'form') return this.s.shapes.apply(sp, power, struck.length ? struck : [{ kind: 'self' }], this.lasts(sp));
     // The magic of the body (Stage M6; game/body-magic.ts): a spell with a focus.
     if (sp.focus) return this.s.bodyMagic.apply(sp, power, struck.length ? struck : [{ kind: 'self' }]);
     // The dead raised, and a beast summoned to serve (game/servants.ts).
@@ -1103,6 +1108,9 @@ export class Spellcasting extends FieldWork {
       for (const s of struck) {
         if (s.kind === 'self') {
           n += this.magic()?.end() ?? 0;
+          // A beast's form (Stage M8) comes undone too.
+          const back = this.s.shapes.revert('dispel');
+          if (back) n++;
           // A face of one's own making (Stage M6) comes undone too.
           if (this.s.outfits.glamour) {
             this.s.outfits.glamour = null;
@@ -1243,7 +1251,8 @@ export class Spellcasting extends FieldWork {
   /** How far the wanderer sees in the dark by magic (tiles), if at all. */
   darkSight(): number {
     const st = this.s.player?.get(Magic)?.has('darksight', this.g.time);
-    return st ? 4 + st.power : 0;
+    // A beast's form that sees in the dark (game/shapes.ts).
+    return Math.max(st ? 4 + st.power : 0, this.s.shapes.darkSight());
   }
 
   /** How much quicker the wanderer moves (a share of the time each step takes). */

@@ -148,6 +148,12 @@ export class Talking {
   /** Talks to the one beside the wanderer: at once if there is one, else asks which way. */
   start(): void {
     const g = this.s.game;
+    // In a beast's form (game/shapes.ts) there is no speech.
+    const no = this.s.shapes.handsWhy();
+    if (no) {
+      g.say(no);
+      return;
+    }
     const beside: [number, number][] = [];
     for (const [dx, dy] of [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]] as [number, number][]) if (this.s.people.at(g.px + dx, g.py + dy, g.z)) beside.push([dx, dy]);
     if (!beside.length) {
@@ -167,6 +173,12 @@ export class Talking {
     const g = this.s.game, r = this.s.people.at(g.px + dx, g.py + dy, g.z);
     if (!r) {
       g.say('There is nobody there.');
+      return;
+    }
+    // A person changed into a beast by magic (game/shapes.ts) cannot answer.
+    const beast = this.s.shapes.personForm(r.p.id);
+    if (beast) {
+      g.say(`The ${beast.name} looks at you with ${r.p.given}'s eyes, but cannot answer.`);
       return;
     }
     const ops = this.s.people.opinions, t = g.time;

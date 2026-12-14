@@ -10,6 +10,8 @@ import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import { Identity, Magic, type CurseLift, type SpellData } from '../actors/components';
 import { CURSE_DOES, curseInfo, LAYABLE, LIFTS, WHEN_WORDS } from '../rules/cursing';
+import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
+import { formPower } from '../rules/shapes';
 import { spellArt, spellFigure, type SigilArt } from '../rules/sigils';
 import { describeSpell, type SpellLine } from '../rules/spell-words';
 import { COMPONENTS, DURATIONS, EFFECTS, ELEMENTS, EMITS, FOCUSES, complexity, element, partsWords, school } from '../rules/magic';
@@ -22,7 +24,7 @@ export class SpellcraftScreen extends Screen {
   readonly state = reactive({
     effect: 'harm', el1: '', el2: '', el3: '', form: 'flowing', emit: 'target', duration: 'instant', power: 2,
     components: ['verbal', 'signs'] as string[], name: '', named: false, message: '', version: 0,
-    when: 'cross' as NonNullable<SpellData['when']>, who: 'all' as NonNullable<SpellData['who']>, curse: 'ill-luck', lift: 'gift' as CurseLift, focus: '', dir: 'grow' as 'grow' | 'shed',
+    when: 'cross' as NonNullable<SpellData['when']>, who: 'all' as NonNullable<SpellData['who']>, curse: 'ill-luck', lift: 'gift' as CurseLift, focus: '', dir: 'grow' as 'grow' | 'shed', shape: '',
     trace: { key: '', next: 0, misses: 0, on: false, last: -1, drawn: [] as [number, number][] },
     /** The window's page: the spell's parts, or tracing its figure (from play, 13 December 2026). */
     tab: 'parts' as 'parts' | 'figure',
@@ -41,6 +43,11 @@ export class SpellcraftScreen extends Screen {
   }
 
   /** The parts to choose from: those known (and every duration and component). */
+  /** The forms known (Stage M8; game/shapes.ts), for a spell of form: each with the power it needs. */
+  shapes(): { id: string; name: string; power: number }[] {
+    return this.play.session.shapes.knownForms().map((id) => SPECIES_BY_ID.get(id)).filter((x) => !!x).map((x) => ({ id: x!.id, name: x!.name, power: formPower(x!) })).sort((a, b) => a.power - b.power || a.name.localeCompare(b.name));
+  }
+
   /** The focuses known that serve the chosen effect and elements (Stage M6), and the directions of the one chosen. */
   focuses(): { list: { id: string; name: string }[]; dirs: string[] } {
     const s = this.state, k = this.known();
@@ -82,7 +89,7 @@ export class SpellcraftScreen extends Screen {
     const sp: SpellData = {
       name: '', effect: s.effect, elements, ...(water ? { form: s.form } : {}), emit: s.emit, duration: s.duration, power: Math.max(1, Math.min(10, Math.round(s.power))), components: [...s.components],
       ...(t.placed ? { when: s.when, who: s.who } : {}), ...(t.curse ? { curse: { type: s.curse, lift: s.lift } } : {}),
-      ...(this.focuses().list.some((f) => f.id === s.focus) ? { focus: s.focus, ...(this.focuses().dirs.length ? { dir: s.dir } : {}) } : {}),
+      ...(this.focuses().list.some((f) => f.id === s.focus) ? { focus: s.focus, ...(this.focuses().dirs.length ? { dir: s.dir } : {}), ...(s.focus === 'form' && s.shape ? { shape: s.shape } : {}) } : {}),
     };
     sp.name = s.named && s.name.trim() ? s.name.trim() : this.play.session.magic.nameFor(sp);
     return sp;

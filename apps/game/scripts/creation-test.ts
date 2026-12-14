@@ -147,6 +147,30 @@ for (const n of [0, 5, 17, 40, 90]) {
   check(has(adv.gear, /torch|lantern/) && has(adv.gear, /rope/), 'an adventurer carries torches and rope');
   check(adv.res.knowledge.homeRadiusM > trade.res.knowledge.homeRadiusM && adv.res.knowledge.places.length >= trade.res.knowledge.places.length, 'and knows more of the region about home');
 }
+// A mage's school chosen for each term (from play, 13 December 2026): one term in Evocation, the next in Necromancy.
+{
+  const home = starts.find((x) => x.tier === 'city') ?? starts[0];
+  const ci = home.cultureIndex ?? cat.cultures[0].index;
+  const r = mulberry32(hashString(`mage#names#${ci}`));
+  const names = { male: [] as ReturnType<typeof personName>[], female: [] as ReturnType<typeof personName>[] };
+  for (let i = 0; i < 24; i++) { names.male.push(personName(ci, false, r)); names.female.push(personName(ci, true, r)); }
+  const world = { catalogue: cat, starts, names };
+  // (A seed whose child was taught to read: a mage must.)
+  const tryMage = (seed: string) => {
+    const base = quickStart(seed, ci, home.id, world);
+    const ch = { ...base, female: false, spend: { ...base.spend, intelligence: 6, willpower: 6 }, terms: [{ track: 'magic', choice: 'evocation' }, { track: 'magic', choice: 'necromancy' }] } as Parameters<typeof resolve>[0];
+    return resolve(ch, world);
+  };
+  let res = tryMage('mage0');
+  for (let i = 1; i < 40 && res.terms.some((t) => t.blocked); i++) res = tryMage(`mage${i}`);
+  const S = buildActor(res).need(Skills);
+  const served = res.terms.filter((t) => t.track.id === 'magic' && !t.blocked).length;
+  check(served === 2, `both terms of magic are served (${res.terms.map((t) => (t.blocked ? `blocked: ${t.text.join(' ')}` : t.track.ranks[t.rank])).join('; ')})`);
+  if (served === 2) {
+    check((S.level('spell.evocation') ?? 0) > 0 && (S.level('spell.necromancy') ?? 0) > 0, `each term teaches its own school (Evocation ${S.level('spell.evocation')?.toFixed(0)}, Necromancy ${S.level('spell.necromancy')?.toFixed(0)})`);
+    check(res.biography.some((b) => /turned to the study of Necromancy/.test(b.text)), 'and the life story tells of the turn');
+  }
+}
 // The deep folk's own trades (from play, 4 December 2026): fungus farmers, grub ranchers, lamplighters.
 {
   const deepRanks = tracksFor(true).flatMap((t) => t.ranks).join(', ');

@@ -59,7 +59,8 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
         <div v-if="chosen.item" class="small">Cast through your {{ chosen.item.name }}: no cost to you and no roll; {{ chosen.cost }}; {{ chosen.seconds }} seconds.</div>
         <div v-else class="small">{{ chosen.school }}, complexity {{ chosen.complexity }} (you can hold {{ chosen.max }}); {{ chosen.chance }} in 100; costs {{ chosen.cost }}; {{ chosen.seconds }} seconds to cast.</div>
         <div v-if="chosen.why" class="why small">{{ chosen.why }}</div>
-        <div class="cc-label">Cast at (Tab)</div>
+        <div class="cc-label">Cast at (Tab; P to choose a place with the arrows, or click it on the map)</div>
+        <div v-if="st.picking" class="small dim">Choosing a place: the arrows move it, Enter casts, P or Esc stops.</div>
         <div class="aims">
           <button v-for="(a, i) in aims" :key="i" :class="{ on: st.aim === i }" @click="screen.aimAt(i)">{{ a.label }}</button>
         </div>

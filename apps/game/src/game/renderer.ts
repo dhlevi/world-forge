@@ -914,6 +914,8 @@ export class Renderer {
     const lift = game.aloft ? Math.round(TILE_PX * 0.6) : 0;
     this.me = { x: (game.px + this.ox) * TILE_PX, y: (game.py + this.oy) * TILE_PX - lift, facing: game.facing, flip: false, standing: stand, walking: walk };
     this.player.zIndex = (game.py + this.oy) * 2 + 1 + (game.aloft ? 1000 : 0);
+    // In a beast's form (game/shapes.ts), the wanderer is drawn among the beasts instead.
+    this.player.visible = !game.shapeOf();
     this.place(performance.now());
     // Ways in from the land, on the surface: a ring round each that has been seen.
     this.marks.clear();

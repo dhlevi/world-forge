@@ -67,6 +67,9 @@ export class PlayScreen extends Screen {
     );
   }
 
+  /** A window that takes a click on the map as its choice (the cast window's place), if one is open: whether it took it. */
+  mapPick: ((x: number, y: number) => boolean) | null = null;
+
   get player(): Actor | null {
     return this.session.player;
   }
@@ -98,6 +101,19 @@ export class PlayScreen extends Screen {
     }
     // A view taking every key (the travel map's list of places, being typed in).
     if (this.captures()) return this.onKey(e);
+    // In a beast's form (game/shapes.ts): no hands and no speech; Shift+A changes back.
+    if (this.session.shapes.form() && this.session.hud.mode === 'play' && !e.ctrlKey && !e.metaKey) {
+      if (e.code === 'KeyA' && e.shiftKey) {
+        this.session.shapes.changeBack();
+        this.session.redraw();
+        return true;
+      }
+      const shifted = ['KeyW', 'KeyC', 'KeyM', 'KeyI', 'KeyG', 'KeyE', 'KeyV'], plain = ['KeyR', 'KeyM', 'KeyF', 'KeyI', 'KeyG', 'KeyA', 'KeyE', 'KeyO', 'KeyC', 'KeyV', 'Semicolon', 'Enter', 'NumpadEnter'];
+      if ((e.shiftKey ? shifted : plain).includes(e.code)) {
+        this.say(this.session.shapes.handsWhy() ?? '');
+        return true;
+      }
+    }
     if (e.key === '?') {
       this.showKeys();
       return true;

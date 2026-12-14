@@ -216,7 +216,7 @@ function onMother(e: Event): void {
               <div class="dim">{{ o.track.ranks.join(', ') }}</div>
               <div v-if="o.reason" class="note">{{ o.reason }}</div>
               <div v-else class="row small">
-                <select v-if="o.track.choice && res.ranks[o.track.id] === undefined" :value="ui.nextChoice[o.track.id] ?? o.track.choice.options[0].id" @change="ui.nextChoice[o.track.id] = ($event.target as HTMLSelectElement).value">
+                <select v-if="o.track.choice && (res.ranks[o.track.id] === undefined || o.track.choice.each)" :title="o.track.choice.each ? `${o.track.choice.label} for the next term` : ''" :value="ui.nextChoice[o.track.id] ?? screen.lastChoice(o.track.id) ?? o.track.choice.options[0].id" @change="ui.nextChoice[o.track.id] = ($event.target as HTMLSelectElement).value">
                   <option v-for="c in o.track.choice.options" :key="c.id" :value="c.id">{{ c.name }}</option>
                 </select>
                 <button @click="screen.addTerm(o.track.id)">{{ res.ranks[o.track.id] === undefined ? `Enter as ${a(o.track.ranks[0].toLowerCase())}` : 'Another term' }}</button>

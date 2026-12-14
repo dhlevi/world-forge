@@ -174,11 +174,18 @@ export class CreationScreen extends Screen {
 
   // ---- Life ----------------------------------------------------------------------------------
 
+  /** The choice of a track's latest term so far (its craft or school), if it has been entered. */
+  lastChoice(track: TrackId): string | undefined {
+    return [...(this.state.choices?.terms ?? [])].reverse().find((x) => x.track === track)?.choice;
+  }
+
   addTerm(track: TrackId): void {
     const ch = this.state.choices!;
     const t = TRACK.get(track)!;
-    const earlier = ch.terms.find((x) => x.track === track)?.choice;
-    const choice = earlier ?? (t.choice ? this.state.nextChoice[track] ?? t.choice.options[0].id : undefined);
+    const earlier = this.lastChoice(track);
+    // A choice made for each term (a mage's school) follows the one picked; else the first term's holds.
+    const picked = t.choice ? this.state.nextChoice[track] ?? earlier ?? t.choice.options[0].id : undefined;
+    const choice = t.choice?.each ? picked : earlier ?? picked;
     this.set({ terms: [...ch.terms, { track, ...(choice ? { choice } : {}) }] });
   }
 

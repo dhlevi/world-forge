@@ -118,6 +118,7 @@ import { Cursing } from './cursing';
 import { Servants } from './servants';
 import { BodyMagic } from './body-magic';
 import { Sigils } from './sigils';
+import { Shapes } from './shapes';
 import { ageFood, spoilStage } from '../actors/items/spoil';
 import { type BlowId, type Stance } from '../rules/combat';
 import { callName } from '../world/folk-fight';
@@ -380,6 +381,7 @@ export class PlaySession {
   readonly servants = new Servants(this);
   readonly bodyMagic = new BodyMagic(this);
   readonly sigils = new Sigils(this);
+  readonly shapes = new Shapes(this);
   /** When the tracks were last weathered; when each kind of noise was last told of (game seconds). */
   lastTracksAt = -1;
   /** The towns' places of note, as asked of the worker (by town), for using a place on foot. */
@@ -514,7 +516,7 @@ export class PlaySession {
 
     // The game's hooks: what slows the wanderer, what they carry for light, what happens as time passes.
     game.crawling = () => !!this.health()?.crawling();
-    game.loadSlow = () => this.invSlow() * this.train.slow() * (this.needs()?.slow() ?? 1) * (this.health()?.slow() ?? 1) * this.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * this.magic.haste();
+    game.loadSlow = () => this.invSlow() * this.train.slow() * (this.needs()?.slow() ?? 1) * (this.health()?.slow() ?? 1) * this.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * this.magic.haste() * this.shapes.pace();
     game.carriedLight = () => {
       const it = this.heldLight();
       return Math.max(it ? LIGHT_REACH[it.def] ?? 3 : 0, this.magic.light());
@@ -585,7 +587,8 @@ export class PlaySession {
     this.people.onChange = () => {
       if (this.state.mode === 'local') this.redraw();
     };
-    game.people = () => (this.state.mode === 'local' ? this.people.all() : []);
+    game.people = () => (this.state.mode === 'local' ? [...this.people.all()].filter((r) => !this.shapes.hides(r)) : []);
+    game.shapeOf = () => this.shapes.form()?.species ?? null;
     game.personAt = (x, y, z) => {
       const r = this.state.mode === 'local' ? this.people.at(x, y, z) : null;
       return r ? { name: shownName(r, this.people), lines: residentLines(r, this.people, game.time) } : null;
@@ -673,6 +676,8 @@ export class PlaySession {
     this.people.shoo = (x, y) => this.fauna.shoo(x, y, game);
     game.animals = () => [
       ...(this.state.mode === 'local' && this.fauna.lv === game.z ? [...this.fauna.all()].map((a) => ({ x: a.x, y: a.y, alt: a.alt, perched: a.perched, facing: a.facing, species: a.s.id, moving: a.state === 'walk' || a.state === 'flee' || a.state === 'chase' || a.state === 'stalk' || a.state === 'drink', sleeping: a.state === 'sleep' })) : []),
+      // The wanderer in a beast's form, and people changed into beasts (game/shapes.ts).
+      ...(this.state.mode === 'local' ? this.shapes.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.species, moving: false, sleeping: false })) : []),
       // The wanderer's own beasts and handcart (game/train.ts).
       ...this.train.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.art, moving: false, sleeping: false })),
     ];
@@ -714,6 +719,7 @@ export class PlaySession {
     game.trailAt = (x, y) => this.hunt.onTrail(x, y);
     this.traps.install();
     this.fishing.install();
+    this.shapes.install();
     // Dark sight by the wanderer's people (docs/design/underworld.md, U1).
     let darkFor: [unknown, number] | null = null;
     game.darkSight = () => {
@@ -843,6 +849,8 @@ export class PlaySession {
 
   /** How the load carried slows the wanderer (1: not at all). */
   invSlow(): number {
+    // In a beast's form, what is not dropped is part of the form (game/shapes.ts).
+    if (this.shapes.form()) return 1;
     return this.player?.get(Inventory)?.loadInfo().slow ?? 1;
   }
 
@@ -1101,6 +1109,7 @@ export class PlaySession {
     this.servants.tick(t);
     this.bodyMagic.tick(t, Math.max(0, t - this.magicAt));
     this.sigils.tick(t);
+    this.shapes.tick(t, Math.max(0, t - this.magicAt));
     this.cursing.tick(t, Math.max(0, t - this.magicAt));
     this.magicAt = t;
   }

@@ -107,6 +107,8 @@ export class Servants {
     if (this.list.some((x) => x.kind === 'summoned')) return `You cast ${sp.name}, but you can hold only one beast at a time.`;
     const size = { tiny: 0, small: 1, medium: 2, large: 3, huge: 4 }[a.s.size] ?? 2;
     if (power < size * 2 + (a.s.monster ? 3 : 0)) return `You cast ${sp.name}, but the ${a.s.name} is too strong for it, and shakes it off.`;
+    // A beast tamed is a form known (game/shapes.ts).
+    this.s.shapes.learn(a.s.id, 'tamed');
     const rec: ServantRec = { id: `sv${this.next++}#${g.time}`, species: a.s.id, name: `the ${a.s.name}`, kind: 'summoned', until: g.time + Math.max(600, lasts), wait: null };
     this.s.fauna.remove(a, true);
     a.fight = null;

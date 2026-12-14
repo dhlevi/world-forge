@@ -26,6 +26,8 @@ export interface SpellData {
   /** What on the target it works on (Stage M6: the hair, the face...), and the direction for one that has one. */
   focus?: string;
   dir?: 'grow' | 'shed';
+  /** The form a spell of form takes (Stage M8): a species id. */
+  shape?: string;
 }
 
 /** How a curse laid by magic may be lifted, besides by magic (rules/cursing.ts). */
@@ -67,10 +69,32 @@ export interface MagicData {
   states: SpellState[];
   /** The curses on the bearer (docs/design/magic.md, Stage M4). */
   curses?: CurseOn[];
+  /** The forms known, to be taken by magic (Stage M8): species ids. */
+  forms?: string[];
+  /** The form the bearer is in (Stage M8; game/shapes.ts), if any. */
+  shape?: ShapeOn;
+}
+
+/** A form taken by magic (Stage M8): the species, since and until when (-2: for good), the power, what melded. */
+export interface ShapeOn {
+  species: string;
+  since: number;
+  until: number;
+  power: number;
+  meld: 'none' | 'worn' | 'all';
+  spell: string;
+  /** A slipped mind keeps the form until then, whatever the bearer wishes. */
+  lockedUntil?: number;
+  /** Days past the first already weighed for the mind slipping. */
+  weighed?: number;
+  /** Where things fell at the change, to be told of. */
+  dropped?: { x: number; y: number; z: number | null; n: number };
 }
 
 export class Magic extends Component {
   static readonly key = 'magic';
+  /** How much of a wound of a kind gets through the form the bearer is in (set by game/shapes.ts). */
+  formShare?: (kind: WoundKind) => number;
   constructor(public d: MagicData) {
     super();
   }
@@ -144,6 +168,8 @@ export class Magic extends Component {
   ward(kind: WoundKind, now: number): number {
     let share = 1;
     for (const s of this.active(now)) if (s.kind === 'ward' && s.wounds?.includes(kind)) share = Math.min(share, Math.max(0.2, 1 - s.power * 0.08));
+    // A form taken (Stage M8; game/shapes.ts sets the share it lets through by its bulk and gifts).
+    if (this.d.shape) share *= this.formShare?.(kind) ?? 1;
     return share;
   }
 

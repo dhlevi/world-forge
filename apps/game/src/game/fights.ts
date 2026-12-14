@@ -66,9 +66,15 @@ export class Fights {
   }
 
   /** What makes a blow harder now, beyond the body: the dark, the water underfoot. */
-  private fightMods(): Mod[] {
+  private fightMods(as: 'strike' | 'defend' = 'strike'): Mod[] {
     const g = this.s.game, out: Mod[] = [];
-    if (this.s.skyNow.light < 0.3 && !this.s.heldLight() && !this.s.indoors()) out.push({ why: 'the dark', value: -15 });
+    if (this.s.skyNow.light < 0.3 && !this.s.heldLight() && !this.s.indoors() && !this.s.shapes.darkSight()) out.push({ why: 'the dark', value: -15 });
+    // In a beast's form, its own way of fighting and dodging (game/shapes.ts).
+    const sp = this.s.shapes.species();
+    if (sp) {
+      const edge = this.s.shapes.fightEdge()[as === 'strike' ? 'attack' : 'dodge'];
+      if (edge) out.push({ why: `the ${sp.name}'s ${as === 'strike' ? 'fighting' : 'quickness'}`, value: edge });
+    }
     if (g.z === null && GROUND_TILES[g.map.ground(g.px, g.py)]?.water) out.push({ why: 'in the water', value: -10 });
     return out;
   }
@@ -86,6 +92,8 @@ export class Fights {
   armsReady(): { arms: Arms; drawn: string | null } | null {
     const inv = this.s.player?.get(Inventory);
     if (!inv) return null;
+    // In a beast's form, its teeth and claws (game/shapes.ts); nothing is drawn.
+    if (this.s.shapes.form()) return { arms: armsOf(inv), drawn: null };
     const copy = new Inventory(JSON.parse(JSON.stringify(inv.d)));
     const r = readyWeapon(copy);
     return { arms: armsOf(copy), drawn: r ? itemName(r.item) : null };
@@ -161,7 +169,7 @@ export class Fights {
     }
     this.s.state.yielded = false;
     // Hands empty of any weapon: draw the best carried (not when a blow without one was asked for).
-    if (!o.blow || (o.blow !== 'punch' && o.blow !== 'kick')) {
+    if (!this.s.shapes.form() && (!o.blow || (o.blow !== 'punch' && o.blow !== 'kick'))) {
       const drawn = readyWeapon(inv);
       if (drawn) {
         g.time += drawn.seconds;
@@ -254,7 +262,7 @@ export class Fights {
     if (!p || !h || this.s.state.dead) return null;
     // Asleep, the first blow lands unopposed, and wakes them; senseless or bound, none is opposed.
     const asleep = g.activity === 'sleep' && !this.woken;
-    const ex = beastStrikes({ name, fight, health, stance, its }, p, blow, this.s.state.fight.stance, g.time, { helpless: asleep || h.senseless() || this.s.state.bound, extra: this.fightMods() });
+    const ex = beastStrikes({ name, fight, health, stance, its }, p, blow, this.s.state.fight.stance, g.time, { helpless: asleep || h.senseless() || this.s.state.bound, extra: this.fightMods('defend') });
     if (asleep) {
       this.woken = true;
       g.say('You wake to an attack!');
@@ -497,6 +505,8 @@ export class Fights {
     if (!h) return;
     const label = f.kind === 'beast' ? f.s.name : f.r.p.template === 'bandit' ? 'robbers' : isWatch(f.r) ? 'the watch' : f.r.p.template === 'guard' ? 'guards' : f.r.p.trade.toLowerCase() || 'people';
     h.d.kills = { ...(h.d.kills ?? {}), [label]: (h.d.kills?.[label] ?? 0) + 1 };
+    // A beast hunted down is a form known (game/shapes.ts; a monster only once its body is studied).
+    if (f.kind === 'beast') this.s.shapes.learn(f.s.id, 'killed');
     this.s.player?.changed();
   }
 

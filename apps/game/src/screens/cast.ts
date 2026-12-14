@@ -46,13 +46,27 @@ export interface CastRow {
 export interface CastAim {
   label: string;
   t: SpellTarget;
+  /** The place chosen on the map (`state.place`). */
+  place?: boolean;
 }
+
+/** The keys that move a place being chosen (the arrows, the number pad). */
+const PICK_DIR: Record<string, [number, number]> = {
+  ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+  Numpad8: [0, -1], Numpad2: [0, 1], Numpad4: [-1, 0], Numpad6: [1, 0],
+  Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1],
+};
 
 export class CastScreen extends Screen {
   readonly view = CastView;
   popup = true;
   docked = true;
-  readonly state = reactive({ spell: 0, aim: 0, message: '', version: 0 });
+  /**
+   * A place chosen on the map (from play, 13 December 2026: a step through space or a wall raised
+   * wants any place in sight, not only the ground ahead): clicked, or moved to with the arrows while
+   * `picking` (P).
+   */
+  readonly state = reactive({ spell: 0, aim: 0, message: '', version: 0, place: null as [number, number] | null, picking: false });
 
   constructor(readonly play: PlayScreen, readonly first: Foe | null = null) {
     super();
@@ -60,6 +74,11 @@ export class CastScreen extends Screen {
 
   enter(): void {
     this.whileOpen(this.play.player!.watch(() => this.state.version++));
+    // A click on the map chooses the place to cast at.
+    this.play.mapPick = (x, y) => {
+      this.pickPlace(x, y);
+      return true;
+    };
     const aims = this.aims();
     const i = this.first ? aims.findIndex((a) => a.t.kind === 'foe' && a.t.f === this.first) : -1;
     if (i >= 0) this.state.aim = i;
@@ -67,6 +86,7 @@ export class CastScreen extends Screen {
   }
 
   leave(): void {
+    this.play.mapPick = null;
     const g = this.play.session.game;
     g.cursor = null;
     g.aiming = false;
@@ -106,17 +126,36 @@ export class CastScreen extends Screen {
     });
   }
 
-  /** The targets: oneself, those in sight, the place under the look cursor, the ground ahead. */
+  /** The targets: oneself, those in sight, a place chosen on the map (at first the ground ahead), the ones named on sigils. */
   aims(): CastAim[] {
     const s = this.play.session, g = s.game, out: CastAim[] = [{ label: 'Yourself', t: { kind: 'self' } }];
     for (const f of s.fights.shootable(20)) out.push({ label: s.fights.foeName(f), t: { kind: 'foe', f } });
-    const c = s.hud.mode === 'look' ? g.cursor : null;
-    if (c && !(c[0] === g.px && c[1] === g.py)) out.push({ label: 'The place under the look cursor', t: { kind: 'tile', x: c[0], y: c[1] } });
     const [dx, dy] = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[g.facing] ?? [0, 1];
-    out.push({ label: 'The ground three paces ahead', t: { kind: 'tile', x: g.px + dx * 3, y: g.py + dy * 3 } });
+    // A place chosen on the map (a click, or P and the arrows); until one is, the ground three paces ahead.
+    const pl = this.state.place ?? [g.px + dx * 3, g.py + dy * 3];
+    out.push({ label: `A place you choose: ${this.placeWords(pl)} (click the map, or P and the arrows)`, t: { kind: 'tile', x: pl[0], y: pl[1] }, place: true });
     // The ones named on the sigils carried (game/sigils.ts, Stage M7).
     for (const it of s.sigils.carried()) out.push({ label: `The one named on your ${it.name ?? 'sigil'}`, t: { kind: 'named', uid: it.uid } });
     return out;
+  }
+
+  /** A place in words: how far and which way, and whether it is in sight. */
+  private placeWords([x, y]: [number, number]): string {
+    const g = this.play.session.game, dx = x - g.px, dy = y - g.py;
+    if (!dx && !dy) return 'where you stand';
+    const ns = dy < -Math.abs(dx) / 2 ? 'north' : dy > Math.abs(dx) / 2 ? 'south' : '';
+    const ew = dx > Math.abs(dy) / 2 ? 'east' : dx < -Math.abs(dy) / 2 ? 'west' : '';
+    const d = Math.max(Math.abs(dx), Math.abs(dy));
+    return `${d} pace${d > 1 ? 's' : ''} ${ns}${ns && ew ? '-' : ''}${ew}${g.isVisible(x, y) ? '' : ', out of sight'}`;
+  }
+
+  /** The place chosen to cast at: set, and made the target. */
+  pickPlace(x: number, y: number): void {
+    this.state.place = [x, y];
+    this.state.message = '';
+    const i = this.aims().findIndex((a) => a.place);
+    if (i >= 0) this.aimAt(i);
+    this.state.version++;
   }
 
   /** Marks the target on the map. */
@@ -222,6 +261,22 @@ export class CastScreen extends Screen {
 
   key(e: KeyboardEvent): boolean {
     const n = this.spells().length, m = this.aims().length;
+    // Choosing a place with the keys: the arrows (and the number pad) move it; Enter casts; P or Esc stops.
+    if (this.state.picking) {
+      const d = PICK_DIR[e.code];
+      const g = this.play.session.game, at = this.state.place ?? [g.px, g.py];
+      if (d) this.pickPlace(at[0] + d[0], at[1] + d[1]);
+      else if (e.code === 'Escape' || e.code === 'KeyP') this.state.picking = false;
+      else if (e.code === 'Enter') this.cast();
+      else return e.code !== 'Tab' ? false : (this.state.picking = false, this.aimAt((this.state.aim + 1) % Math.max(1, m)), true);
+      return true;
+    }
+    if (e.code === 'KeyP') {
+      this.state.picking = true;
+      const a = this.aims().find((x) => x.place);
+      if (a && a.t.kind === 'tile') this.pickPlace(a.t.x, a.t.y);
+      return true;
+    }
     if (e.code === 'Escape' || (e.code === 'KeyA' && e.shiftKey)) this.close();
     else if (e.code === 'Enter') this.cast();
     else if (e.code === 'ArrowDown') this.choose((this.state.spell + 1) % Math.max(1, n));

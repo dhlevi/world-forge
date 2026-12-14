@@ -38,7 +38,8 @@ export const STANCE_MODS: Record<Stance, { strike: number; defend: number }> = {
   aggressive: { strike: 10, defend: -15 }, balanced: { strike: 0, defend: 0 }, defensive: { strike: -15, defend: 15 },
 };
 
-export type BlowId = 'cut' | 'thrust' | 'bash' | 'punch' | 'kick' | 'torch';
+/** A blow's kind; a form taken by magic (game/shapes.ts) strikes with its own (`natural:teeth`). */
+export type BlowId = 'cut' | 'thrust' | 'bash' | 'punch' | 'kick' | 'torch' | `natural:${string}`;
 
 /** One kind of blow the wanderer can make with what they hold. */
 export interface Blow {
@@ -55,6 +56,8 @@ export interface Blow {
   with: string;
   /** What it is, against a monster's weakness (docs/design/monsters.md): a silver blade, a burning torch. */
   bane?: string[];
+  /** Its own verb (a form's natural blow: "bite", "gore"); else by its kind. */
+  verb?: string;
 }
 
 /** What the wanderer fights with: the blows they can make, how they can parry and block. */
@@ -70,13 +73,24 @@ export interface Arms {
 
 const BLOW_KIND: Record<'cut' | 'thrust' | 'bash', WoundKind> = { cut: 'cut', thrust: 'stab', bash: 'bruise' };
 const BLOW_DEEP: Record<'cut' | 'thrust' | 'bash', number> = { cut: 0.15, thrust: 0.6, bash: 0.3 };
-const BLOW_VERB: Record<BlowId, string> = { cut: 'cut', thrust: 'thrust', bash: 'strike', punch: 'punch', kick: 'kick', torch: 'burn' };
+const BLOW_VERB: Partial<Record<BlowId, string>> = { cut: 'cut', thrust: 'thrust', bash: 'strike', punch: 'punch', kick: 'kick', torch: 'burn' };
 
 /** The blows, parrying and blocking of what the wanderer holds now. */
 /** A torch held and still burning (game/session.ts lights it into the hand). */
 const burning = (i: Item) => i.def === 'torch' && (i.uses ?? 0) > 0;
 
+/**
+ * Arms other than what is held, for one inventory: the wanderer in a form taken by magic fights
+ * with its teeth and claws, holding nothing (game/shapes.ts sets it; null: as held).
+ */
+let armsInstead: ((inv: Inventory) => Arms | null) | null = null;
+export function setArmsInstead(fn: ((inv: Inventory) => Arms | null) | null): void {
+  armsInstead = fn;
+}
+
 export function armsOf(inv: Inventory): Arms {
+  const instead = armsInstead?.(inv);
+  if (instead) return instead;
   const held = inv.d.items.filter((i) => i.loc?.at === 'hand');
   const melee = (i: Item) => defOf(i).melee;
   const power = (m: MeleeDef) => Math.max(m.cut ?? 0, m.thrust ?? 0, m.bash ?? 0);
@@ -216,7 +230,7 @@ function strikeTerms(t: Target, blow: Blow, aim: string | null, stance: Stance, 
 export function strikeBeast(a: Actor, t: Target, blow: Blow, aim: string | null, stance: Stance, now: number, extra: Mod[] = []): Exchange {
   const { difficulty, mods } = strikeTerms(t, blow, aim, stance, extra);
   const r = check(a, blow.skill, { difficulty, mods, now });
-  const verb = BLOW_VERB[blow.id];
+  const verb = blow.verb ?? BLOW_VERB[blow.id] ?? 'strike';
   const tipHead = `${blow.name}: chance ${pct(r.chance)} (skill score ${Math.round(r.score)} against ${possessive(t.name.replace(/^the /, ''))} dodging ${difficulty}${r.mods.length ? `; ${r.mods.map((m) => `${m.why} ${m.value > 0 ? '+' : ''}${m.value}`).join(', ')}` : ''}); rolled ${r.roll}.`;
   if (!r.ok) {
     const miss = r.grade === 'fumble' ? `You ${verb} wildly at ${t.name} and stumble.` : t.asleep ? `You ${verb} at ${t.name}, and miss.` : r.grade === 'near' ? `You ${verb} at ${t.name}; ${t.it ?? 'it'} twists away, just.` : `You ${verb} at ${t.name}; ${t.it ?? 'it'} dodges.`;

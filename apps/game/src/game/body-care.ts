@@ -282,6 +282,11 @@ export class BodyCare {
   eatSomething(): void {
     const a = this.s.player, inv = a?.get(Inventory), game = this.s.game;
     if (!a || !inv) return;
+    const no = this.s.shapes.handsWhy();
+    if (no) {
+      game.say(no);
+      return;
+    }
     const rank: Record<string, number> = { spoiling: 0, stale: 1, fresh: 2 };
     const foods = inv.d.items.filter((i) => (defOf(i).food?.kcal ?? 0) > 0 && !defOf(i).food?.raw && spoilStage(i.def, i.aged) !== 'rotten');
     if (!foods.length) {
@@ -322,7 +327,7 @@ export class BodyCare {
       return 'the water';
     });
     // Else the waterskin carried (from play, 13 December 2026: no rummaging in the pack for it).
-    if (!found && this.drinkCarried()) return;
+    if (!found && !this.s.shapes.form() && this.drinkCarried()) return;
     // Else a puddle of rainwater, beside or underfoot: a few mouthfuls, muddy, and then it is mud.
     if (!found && !this.s.indoors()) {
       const puddle = game.nearby(1, (x, y) => (game.wetAt(x, y) === 'puddle' ? [x, y] as [number, number] : null));

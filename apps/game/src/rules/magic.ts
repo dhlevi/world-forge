@@ -24,6 +24,7 @@
  */
 import { curseInfo, LIFTS, termsFault, termsWeight, WHEN_WORDS } from './cursing';
 import { namedUse } from './sigils';
+import { formFault } from './shapes';
 import type { Actor } from '../actors/actor';
 import { chanceFor, type Mod } from '../actors/checks';
 import { Magic, Skills, Traits, type SpellData } from '../actors/components';
@@ -31,6 +32,7 @@ import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { SKILL } from '../actors/data/skills';
 import parts from '../data/magic/parts.json';
+import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 
 export interface ElementForm {
   id: string;
@@ -226,11 +228,14 @@ export function spellFault(sp: SpellData): string | null {
     if (!fc.effects.includes(sp.effect) || !sp.elements.some((e) => fc.elements.includes(e))) return `${fc.name} is worked on by ${fc.effects.join(' or ')} with ${fc.elements.join(' or ')}`;
     if (fc.dirs ? !sp.dir || !fc.dirs.includes(sp.dir) : !!sp.dir) return fc.dirs ? `${fc.name} must be grown or shed` : `${fc.name} has no direction`;
   } else if (sp.dir) return 'only a focus has a direction';
+  // A form taken (Stage M8): Life and Spirit, a form known, the power for it.
+  const form = formFault(sp);
+  if (form) return form;
   // Three elements join only as a named compound (Stage M5).
   if (sp.elements.length === 3 && !compoundOf(sp)) return 'three elements join only as a named compound (Firestorm, Tempest, Permafrost, Plague, Nightmare, Rift)';
   // Lasting: a placed spell, ice that does not melt, a servant raised from the dead.
   const comp = compoundOf(sp)?.id;
-  const lastingOk = m.kind === 'placed' || (sp.effect === 'create' && comp === 'permafrost') || (sp.effect === 'bind' && sp.elements.includes('death')) || sp.focus === 'sex' || sp.focus === 'limb';
+  const lastingOk = m.kind === 'placed' || (sp.effect === 'create' && comp === 'permafrost') || (sp.effect === 'bind' && sp.elements.includes('death')) || sp.focus === 'sex' || sp.focus === 'limb' || sp.focus === 'form';
   const terms = termsFault(sp, m.kind === 'placed', lastingOk);
   if (terms) return terms;
   if (!sp.components.length || !sp.components.every((c) => component(c))) return 'one component at least';
@@ -270,6 +275,8 @@ export function propsOf(sp: SpellData): string[] {
 export function schoolOf(sp: SpellData): string {
   const el = new Set(sp.elements), fx = sp.effect;
   const comp = compoundOf(sp)?.id;
+  // A form taken (Stage M8) is Transmutation's.
+  if (sp.focus === 'form') return 'transmutation';
   if (el.has('life') && ['create', 'alter', 'protect', 'unbind'].includes(fx) && !el.has('death')) return 'restoration';
   if (el.has('water') && sp.elements.length === 1 && fx === 'unbind') return 'restoration';
   if (fx === 'protect' || fx === 'unbind') return 'abjuration';
@@ -335,6 +342,7 @@ export function whyNotCast(a: Actor, sp: SpellData): string | null {
   if (!m?.knows('effects', sp.effect)) return `You do not know how to ${effect(sp.effect)?.name.toLowerCase()} by magic.`;
   if (!m.knows('emits', sp.emit)) return `You do not know how to cast ${emit(sp.emit)?.name}.`;
   if (sp.focus && !m.knows('focuses', sp.focus)) return `You do not know how to work on ${focus(sp.focus)?.name ?? sp.focus} by magic.`;
+  if (sp.shape && !(m.d.forms ?? []).includes(sp.shape)) return 'You do not know that form well enough to take it: hunt, butcher, tame or study one first.';
   const skill = a.get(Skills)?.effective(schoolSkill(sp)) ?? 0;
   if (complexity(sp) > maxComplexity(skill)) return `It is beyond your ${school(schoolOf(sp))?.name} (complexity ${complexity(sp)}; you can hold ${maxComplexity(skill)}).`;
   const int = Math.max(0, ...sp.elements.map((id) => element(id)?.int ?? 0));
@@ -359,7 +367,7 @@ export function partsWords(sp: SpellData): string {
   });
   const comp = compoundOf(sp);
   const fc = sp.focus ? focus(sp.focus) : undefined;
-  const terms = [...(fc ? [`on ${fc.name}${sp.dir ? ` (${sp.dir})` : ''}`] : []), ...(sp.when ? [`${WHEN_WORDS[sp.when]}${sp.who === 'others' ? ' (anyone but the caster)' : ''}`] : []), ...(sp.curse ? [`laying ${curseInfo(sp.curse.type)?.name ?? sp.curse.type}, lifted ${LIFTS.find((l) => l.id === sp.curse!.lift)?.name ?? ''}`] : [])];
+  const terms = [...(fc ? [`on ${fc.name}${sp.dir ? ` (${sp.dir})` : ''}${sp.shape ? ` (${SPECIES_BY_ID.get(sp.shape)?.name ?? sp.shape})` : ''}`] : []), ...(sp.when ? [`${WHEN_WORDS[sp.when]}${sp.who === 'others' ? ' (anyone but the caster)' : ''}`] : []), ...(sp.curse ? [`laying ${curseInfo(sp.curse.type)?.name ?? sp.curse.type}, lifted ${LIFTS.find((l) => l.id === sp.curse!.lift)?.name ?? ''}`] : [])];
   return `${effect(sp.effect)?.name ?? sp.effect}, ${els.join(' and ')}${comp ? ` (${comp.name})` : ''}, ${emit(sp.emit)?.name ?? sp.emit}, ${duration(sp.duration)?.name ?? sp.duration}, power ${sp.power}${terms.map((t) => `, ${t}`).join('')}`;
 }
 
@@ -374,6 +382,8 @@ export function nameFor(sp: SpellData): string {
   const shot: Record<string, string> = { ray: 'Ray', cone: 'Spray', burst: 'Burst', ball: 'Ball', chain: 'Chain', aura: 'Aura' };
   // The magic of the body (Stage M6), by its focus.
   if (sp.focus) {
+    const shape = sp.focus === 'form' && sp.shape ? SPECIES_BY_ID.get(sp.shape)?.name : undefined;
+    if (shape) return `Shape of the ${shape.split(' ').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')}`;
     const BY: Record<string, string> = { clean: 'Cleansing', hair: sp.dir === 'shed' ? 'Shearing' : 'Hair Growth', beard: sp.dir === 'shed' ? 'Smooth Chin' : 'Beard Growth', scars: 'Fading of Scars', face: 'A Borrowed Face', limb: 'Regrowing', sex: 'The Turning' };
     if (BY[sp.focus]) return BY[sp.focus];
   }

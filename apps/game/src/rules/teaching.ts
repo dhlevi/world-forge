@@ -55,7 +55,7 @@ export const COLLEGE_RANKS = ['apprentice', 'journeyman', 'master', 'warden'] as
 const RANK_OPENS: Record<PartKind, string[]>[] = [
   { elements: ['fire', 'water', 'wind', 'earth', 'light', 'dark', 'life', 'sound'], effects: ['harm', 'create', 'protect', 'sense'], emits: ['self', 'touch', 'target', 'ray', 'wall'], focuses: ['clean', 'hair', 'beard'] },
   { elements: ['telekinetic', 'acid', 'mind', 'spirit'], effects: ['shape', 'alter'], emits: ['cone', 'burst', 'ball', 'ground', 'placed'], focuses: ['scars', 'face'] },
-  { elements: ['curse'], effects: ['bind', 'unbind'], emits: ['chain', 'aura', 'aerial', 'named'], focuses: ['limb', 'sex'] },
+  { elements: ['curse'], effects: ['bind', 'unbind'], emits: ['chain', 'aura', 'aerial', 'named'], focuses: ['limb', 'sex', 'form'] },
   { elements: ['time', 'death', 'space'], effects: [], emits: [], focuses: [] },
 ];
 

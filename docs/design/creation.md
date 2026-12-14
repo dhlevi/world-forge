@@ -100,6 +100,10 @@ Notes:
   can take up the city branch, and a swindler run out of town the outlaw one.
 - **Magic** opens only to those who meet the Intelligence and Willpower thresholds and come
   from, or reach, a city with a college or a master's tower ([magic.md](magic.md#who-can-cast)).
+  Its school is chosen for each term, not only on entering (from play, 13 December 2026): each
+  term teaches the school chosen for it, a mage begins with the first spells of every school they
+  studied, and the life story tells of each turn to another school (`choice.each` on the track;
+  the other tracks' crafts are still chosen once).
 - **Peasant and Labourer** in Civil overlap with Farming. **Proposed:** Civil keeps them as the
   start of a road to clerkship and court; Farming is the road to working and holding land.
 
