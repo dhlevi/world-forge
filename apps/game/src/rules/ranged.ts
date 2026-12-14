@@ -64,7 +64,7 @@ export interface Missile {
 const ITEMS_SHOT = new Set(['arrows', 'bolts']);
 
 /** Things that break where they land, whatever is thrown at them. */
-const FRAGILE = new Set(['potion', 'lantern', 'candle']);
+const FRAGILE = new Set(['potion', 'lantern', 'candle', 'brew', 'vial', 'clay_pot', 'fire_pot', 'grenade']);
 
 /** How a thing flies thrown: as made for it, or by its weight and edge (null: too heavy, or not a thing to throw). */
 export function thrownOf(d: ItemDef): ThrowDef | null {
@@ -221,6 +221,8 @@ export interface Shot {
   lodged: boolean;
   landed: [number, number] | null;
   broke: boolean;
+  /** Where it ended (struck, landed or broke), if it did not fly out of sight: a thrown pot bursts there (game/oils.ts). */
+  at: [number, number] | null;
 }
 
 /**
@@ -247,7 +249,7 @@ export function fire(a: Actor, m: Missile, w: FireWorld, from: [number, number],
   const breakIt = (k = 1) => rng() < Math.min(1, m.breaks * k);
   const done = (text: string, landed: [number, number] | null, k = 1, struck: Shot['struck'] = null): Shot => {
     const broke = breakIt(k);
-    return { text: `${opener}. ${text}${broke && m.breaks > 0 && m.breaks < 1 ? ` ${what[0].toUpperCase()}${what.slice(1)} breaks.` : broke && m.breaks >= 1 ? ` ${what[0].toUpperCase()}${what.slice(1)} shatters.` : ''}`, tip, seconds: m.seconds, struck, lodged: false, landed: broke ? null : landed, broke };
+    return { text: `${opener}. ${text}${broke && m.breaks > 0 && m.breaks < 1 ? ` ${what[0].toUpperCase()}${what.slice(1)} breaks.` : broke && m.breaks >= 1 ? ` ${what[0].toUpperCase()}${what.slice(1)} shatters.` : ''}`, tip, seconds: m.seconds, struck, lodged: false, landed: broke ? null : landed, broke, at: landed };
   };
   // A miss flies on past the target, as far as it carries.
   const missLand = r && !r.ok ? path.findIndex(([x, y]) => x === to[0] && y === to[1]) + 1 + Math.floor(rng() * Math.max(1, Math.min(8, m.max - dist))) : Infinity;
@@ -296,7 +298,7 @@ function hitBeast(a: Actor, m: Missile, b: { id: string; t: Target }, aim: strin
   const beastName = b.t.name;
   if (sev <= 0.3) {
     const broke = rng() < m.breaks;
-    return { text: `${opener}. ${lead === 'It strikes' ? `It strikes ${beastName} on the ${part.name}, but does not get through ${worn?.names[0] ? `the ${worn.names[0]}` : `${b.t.its ?? 'its'} ${b.t.armour ? 'clothes' : 'hide'}`}` : `${lead}, but does no harm`}.${broke ? ` ${what[0].toUpperCase()}${what.slice(1)} ${m.breaks >= 1 ? 'shatters' : 'breaks'}.` : ''}`, tip, seconds: m.seconds, struck: { id: b.id, wounds: [], killed: false }, lodged: false, landed: broke ? null : at, broke };
+    return { text: `${opener}. ${lead === 'It strikes' ? `It strikes ${beastName} on the ${part.name}, but does not get through ${worn?.names[0] ? `the ${worn.names[0]}` : `${b.t.its ?? 'its'} ${b.t.armour ? 'clothes' : 'hide'}`}` : `${lead}, but does no harm`}.${broke ? ` ${what[0].toUpperCase()}${what.slice(1)} ${m.breaks >= 1 ? 'shatters' : 'breaks'}.` : ''}`, tip, seconds: m.seconds, struck: { id: b.id, wounds: [], killed: false }, lodged: false, landed: broke ? null : at, broke, at };
   }
   let kind = m.kind;
   if (kind === 'bruise' && sev >= part.hp * 0.3 && !/^(eye|ear|nose|tail)/.test(part.id)) kind = 'fracture';
@@ -311,7 +313,7 @@ function hitBeast(a: Actor, m: Missile, b: { id: string; t: Target }, aim: strin
   const broke = !lodged && rng() < m.breaks * 1.4;
   if (lodged) text += ` ${what[0].toUpperCase()}${what.slice(1)} stays in the wound.`;
   else if (broke) text += ` ${what[0].toUpperCase()}${what.slice(1)} ${m.breaks >= 1 ? 'shatters' : 'breaks'}.`;
-  return { text, tip, seconds: m.seconds, struck: { id: b.id, wounds, killed: h.dead }, lodged, landed: lodged || broke ? null : at, broke };
+  return { text, tip, seconds: m.seconds, struck: { id: b.id, wounds, killed: h.dead }, lodged, landed: lodged || broke ? null : at, broke, at };
 }
 
 // Making arrows is a recipe now (docs/design/crafting.md, stage 3: `fletch_arrows`).

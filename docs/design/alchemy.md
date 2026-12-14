@@ -225,6 +225,59 @@ Decided: carried apparatus besides the alchemist's bench (the user, 14 December 
 - **Saved.** The brews kept and the drunkenness are in the `Alchemy` component; the first turn after loading does not count the time since the save.
 - **Tests:** `scripts/brewing-test.ts` (the rules, brewing in play, the apparatus and the fire, distilling, drink and its stages, the save), in the chain after the alchemy test.
 
+## Stage A3: poisons, oils and thrown things (design, 14 December 2026; built the same day, below)
+
+- **Four poisons, each its own course** (in the body, `actors/health.ts`, so they work alike on the wanderer, on people and on beasts, and are told among the body's conditions):
+  - **Blood poison** (the old snake venom is one): part of the dose at once, the rest spreading over an hour or two; thrown off slowly; enough kills.
+  - **Gut poison** (the death cap, the blight mould, copper green, quicksilver): slow, spreading over three or four hours, as an illness does, with sickness and vomiting; slow to pass; enough kills.
+  - **Nerve poison** (wolfsbane, hemlock, the nightshades, foxglove, yew, the fly agaric): the whole dose at once; it clumsies the hands and legs and, deep enough, stops the breath; it passes within hours.
+  - **Paralysing venom** (the numbing effect: hemlock, the strangler vine, the desert rose, venom): at once; the body cannot move for some minutes, the mind still awake; it does not kill.
+- **Which poison:** the poison effect of an ingredient has a type (`Ingredient.poison`: the deadly plants by what they are, minerals of the gut, venom of the blood); a brew's poison is the type with the most strength behind it. The sickening effect is a gut poison, numbing a paralysing one, raving a little nerve poison, and sleep on a blade a drowsing (a little paralysis).
+- **Immunity** to each type, kept in the body: surviving a dose raises it (a quarter of the worst the poison reached, up to four fifths at most), and it fades by a twentieth a week. A dose is cut by the immunity. Drawing poison (the antidote effect) draws these poisons out too.
+- **Oil, the third base:** a flask of lamp oil. An oil is not drunk. Its harmful effects go on a weapon (**Coat a weapon**): three blows of a blade, or a coat on a stack of up to ten arrows, bolts or throwing knives, one hit each; each hit that wounds delivers the oil's effects. Its kind effects are rubbed on the skin (**Rub it on**): their effects, and no toxicity.
+- **Thrown things** (thrown with Throwing at a foe, as a stone is; they break where they land and burst there):
+  - **A flask:** any potion thrown; its effects on the one struck and, at half, on those beside.
+  - **A fire-pot:** a clay pot of lamp oil with a rag in its neck, lit as thrown: it bursts into flames over the tiles about it for some seconds, burning those in them.
+  - **A black powder grenade:** a clay pot of black powder with a cord fuse: it bursts for two tiles about, with blast and sherds (worst at its heart), heard far off; beasts flee it and people come to see.
+- **Black powder:** saltpetre, sulphur and charcoal ground together with a mortar (Alchemy, hard; a fumble flares in the face). Fire-pots and grenades are made in the brewing window too. New items: lamp oil, a clay pot, black powder, the fire-pot, the grenade.
+- **The law:** two settlements in three forbid poison (a potion or oil whose harm is poison, or a weapon coated with one). The watch's search finds it as it finds stolen goods: it is taken, and **carrying poison** is on the record (a fine). **Poisoning** a person, seen, is a crime of its own beside the assault (a fine and days in the cells, doubled where the law is harsh); murder if they die.
+
+### Stage A3, as built (14 December 2026)
+
+- **The body** (`actors/health.ts`): the four poisons, each with its course, immunity built by
+  surviving a dose and fading by a twentieth a week, and drawing poison (the antidote effect).
+  Drunk or eaten, a poison effect gives its type (game/alchemy.ts).
+- **Oils** (rules/oils.ts, game/oils.ts): lamp oil is the third base in the brewing window (O). An
+  oil is not drunk; in the inventory it offers **Coat your ... with it** for each edged weapon (an
+  edge, or a point that is more than its blunt end) and each stack of arrows, bolts or throwing
+  blades carried (ten of a stack, the rest kept apart), and **Rub it on** (its kind effects at four
+  fifths, with no toxicity). A coat holds the oil's harmful effects: three wounding blows on a
+  blade, one hit on each missile; a bruise does not open the skin to it.
+- **What a coat or a splash does in a body** (`deliver`, the same for the wanderer, people and
+  beasts): a poison effect gives its type, 0.08 of a point of its strength a hit; sickening a gut
+  poison (0.04), numbing a paralysing venom (0.12), sleep a drowsing (0.06), raving a nerve poison
+  (0.03), blistering a burn; a thrown flask's kind effects (mending, staunching, drawing poison,
+  cleansing) work too. Poisoning a person, where it is seen, is the crime of **poisoning**.
+- **Thrown things** (game/fights.ts `shoot`, rules/ranged.ts `Shot.at`): a flask, a fire-pot and a
+  grenade burst where they end (struck, landed, or broken on a wall short of the mark, which may
+  be close to the thrower). A flask: its effects on the one struck, half on those beside. A
+  fire-pot: a burn of 5 at its heart and 3 beside, then flames over the tiles about it for 20
+  seconds (shown as fire there), 0.6 a second to anyone standing in them. A grenade: blast,
+  sherds and, close in, a flash (24 at its heart, 13 a pace off, 5 two paces off), heard far off,
+  beasts within 20 tiles fleeing. A fire-pot or a grenade wants a flame to light it: a light in
+  hand or a fire beside (a second), or a flint (four).
+- **Making** (the brewing window, Fire and powder): black powder from saltpetre, sulphur and
+  charcoal with a mortar (Alchemy against 50, half an hour; a failure spoils it, a fumble flares in
+  the face); a fire-pot from a clay pot, lamp oil and cloth (15, ten minutes); a grenade from a clay
+  pot, black powder and cord (35, twenty minutes; a fumble flares over the hands).
+- **The law** (world/law.ts): two settlements in three forbid poison (`forbidsPoison`, the same
+  each time). The watch's search (game/reputation.ts) finds a potion or oil of poison, or a weapon
+  coated with one, as it finds stolen goods: taken, and **carrying poison** on the record (a fine of
+  25, by the law's harshness). **Poisoning**: a fine of 60 and six days in the cells, by the law's
+  harshness; murder if they die.
+- **Not yet:** missiles keep a coat through a miss but lose it on a hit; residents do not yet use
+  oils or throw pots themselves; and a grenade's fuse bursts as it lands, without a delay.
+
 ## Proposed for the design stage
 
 - **Ingredients as data:** an effect table (id, kind, what it does, how long, how strong at each

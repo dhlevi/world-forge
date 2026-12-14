@@ -120,6 +120,7 @@ import { Servants } from './servants';
 import { BodyMagic } from './body-magic';
 import { Sigils } from './sigils';
 import { Shapes } from './shapes';
+import { Oils } from './oils';
 import { ageFood, spoilStage } from '../actors/items/spoil';
 import { type BlowId, type Stance } from '../rules/combat';
 import { callName } from '../world/folk-fight';
@@ -387,6 +388,7 @@ export class PlaySession {
   readonly bodyMagic = new BodyMagic(this);
   readonly sigils = new Sigils(this);
   readonly shapes = new Shapes(this);
+  readonly oils = new Oils(this);
   /** When the tracks were last weathered; when each kind of noise was last told of (game seconds). */
   lastTracksAt = -1;
   /** The towns' places of note, as asked of the worker (by town), for using a place on foot. */
@@ -1124,6 +1126,8 @@ export class PlaySession {
     this.bodyMagic.tick(t, Math.max(0, t - this.magicAt));
     this.sigils.tick(t);
     this.shapes.tick(t, Math.max(0, t - this.magicAt));
+    // A fire-pot's flames (game/oils.ts).
+    this.oils.tick(t);
     this.cursing.tick(t, Math.max(0, t - this.magicAt));
     this.magicAt = t;
   }

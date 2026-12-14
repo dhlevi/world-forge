@@ -224,6 +224,11 @@ export class Fights {
       const magic = this.s.imbuing.onStrike(f);
       if (magic) g.say(magic);
     }
+    // An oil on the blade goes into the wound (game/oils.ts).
+    if (ex.hit && ex.wounds.length && !t.health.dead) {
+      const oil = this.s.oils.onBlow(f, arms.weapon, ex.wounds, t.health);
+      if (oil) g.say(oil);
+    }
     // Blood drawn close to gets on the one who drew it.
     const drawn = ex.wounds.filter((w) => w.kind !== 'bruise' && w.kind !== 'fracture').reduce((sum, w) => sum + w.start, 0);
     if (drawn && d <= 1) this.s.needs()?.stain(Math.min(25, 2 + drawn * 0.8));
@@ -416,6 +421,12 @@ export class Fights {
         return true;
       }
     }
+    // A fire-pot or a grenade is lit as it is thrown (game/oils.ts).
+    const unlit = m.how === 'throw' ? this.s.oils.whyNotThrow(m.item) : null;
+    if (unlit) {
+      g.say(unlit);
+      return false;
+    }
     const shot = this.shotAt(f, m, aim);
     if (!shot.inRange) {
       g.say(`${cap(this.foeName(f))} is beyond the reach of your ${m.launcher ? itemName(m.launcher) : 'arm'}.`);
@@ -432,6 +443,7 @@ export class Fights {
     if (inv.get(missile.uid)) inv.drop(missile.uid);
     missile.loc = undefined;
     const at = foeXY(f);
+    g.time += this.s.oils.lightSeconds(missile);
     const res = fire(p, m, this.fireWorld(foeId(f)), [g.px, g.py], [at.x, at.y], foeId(f), aim, g.time, this.shotMods(f, m));
     g.facing = at.x > g.px ? 'e' : at.x < g.px ? 'w' : at.y < g.py ? 'n' : 's';
     g.time += res.seconds;
@@ -452,8 +464,17 @@ export class Fights {
     g.say(res.text, res.tip, tone);
     // Shooting at someone who was not fighting you is a crime, seen by those about.
     if (f.kind === 'person') this.s.justice.struckPerson(f.r);
-    if (res.landed) g.ground.put(res.landed[0], res.landed[1], [missile]);
     const sid = res.struck?.id;
+    // An oil on the missile goes into the wound (game/oils.ts).
+    const hitFoe: Foe | null = !sid ? null : sid.startsWith('p:') ? ((r) => (r ? { kind: 'person' as const, r } : null))([...this.s.people.all()].find((x) => `p:${x.p.id}` === sid)) : ((a) => (a ? { kind: 'beast' as const, a } : null))([...this.s.fauna.all()].find((x) => x.id === sid));
+    if (hitFoe && res.struck?.wounds.length) {
+      const th = hitFoe.kind === 'beast' ? this.s.fauna.healthOf(hitFoe.a, g.time) : healthOf(hitFoe.r, g.time);
+      const oil = th.dead ? null : this.s.oils.onMissile(hitFoe, missile, res.struck.wounds, th);
+      if (oil) g.say(oil);
+    }
+    // A flask or a pot bursts where it ends (game/oils.ts): it is spent.
+    const bursts = this.s.oils.bursts(missile);
+    if (res.landed && !bursts) g.ground.put(res.landed[0], res.landed[1], [missile]);
     if (sid?.startsWith('p:')) {
       const r = [...this.s.people.all()].find((x) => `p:${x.p.id}` === sid);
       if (r) {
@@ -474,6 +495,10 @@ export class Fights {
         }
         else this.s.fauna.provoke(hit, g);
       }
+    }
+    if (bursts && res.at) {
+      const t = this.s.oils.burst(missile, res.at, hitFoe);
+      if (t) g.say(t);
     }
     // A miss lands near others, and they start.
     if (res.landed && g.z === this.s.fauna.lv) this.s.fauna.startle(res.landed[0], res.landed[1], g);

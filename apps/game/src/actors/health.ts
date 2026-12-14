@@ -46,10 +46,25 @@ export const CAPACITY_NAMES: Record<Capacity, string> = {
   pumping: 'Blood pumping', filtering: 'Blood filtering', talking: 'Talking', eating: 'Eating',
 };
 
-export type ConditionId = 'dehydration' | 'starvation' | 'hypothermia' | 'heatstroke' | 'drowning' | 'venom' | 'concussion' | 'illness';
+export type ConditionId = 'dehydration' | 'starvation' | 'hypothermia' | 'heatstroke' | 'drowning' | 'venom' | 'concussion' | 'illness' | 'gut_poison' | 'nerve_poison' | 'paralysis';
 export const CONDITION_NAMES: Record<ConditionId, string> = {
   dehydration: 'Dehydration', starvation: 'Starvation', hypothermia: 'Hypothermia', heatstroke: 'Heatstroke', drowning: 'Drowning', venom: 'Venom', concussion: 'Concussion', illness: 'Illness',
+  gut_poison: 'Poisoned (the gut)', nerve_poison: 'Poisoned (the nerves)', paralysis: 'Paralysed',
 };
+
+/**
+ * The four poisons (docs/design/alchemy.md, Stage A3), each with its own course in the body: blood
+ * (venom: part at once, the rest spreading over an hour or two), gut (spreading over hours, slow to
+ * pass), nerve (all at once, clumsying, and stopping the breath when deep; passing in hours) and
+ * paralysing (all at once; the body cannot move for minutes; it does not kill).
+ */
+export type PoisonType = 'blood' | 'gut' | 'nerve' | 'paralysing';
+export const POISON_TYPES: PoisonType[] = ['blood', 'gut', 'nerve', 'paralysing'];
+export const POISON_COND: Record<PoisonType, ConditionId> = { blood: 'venom', gut: 'gut_poison', nerve: 'nerve_poison', paralysing: 'paralysis' };
+export const POISON_NAMES: Record<PoisonType, string> = { blood: 'blood poison', gut: 'gut poison', nerve: 'nerve poison', paralysing: 'paralysing venom' };
+/** The most immunity a body can build to a poison, and how fast it fades (a share each hour: a twentieth a week). */
+const IMMUNE_MAX = 0.8;
+const IMMUNE_FADE_H = 0.05 / 168;
 
 export interface HealthWound {
   id: number;
@@ -98,6 +113,10 @@ export interface HealthData {
   eased?: number;
   /** Venom still spreading from a bite (shares of the condition yet to come). */
   venomLeft?: number;
+  /** Gut poison still spreading (Stage A3), the worst each poison has reached in this bout, and the immunity built to each (0 to 0.8). */
+  poisonLeft?: Partial<Record<PoisonType, number>>;
+  poisonPeak?: Partial<Record<PoisonType, number>>;
+  immune?: Partial<Record<PoisonType, number>>;
   nextId: number;
   /** Dead: of what, and when. */
   dead?: { cause: string; at: number };
@@ -431,11 +450,12 @@ export class Health extends Component {
     const blood = this.bloodShare();
     const bloodC = blood >= 0.85 ? 1 : blood <= 0.5 ? 0.15 : 0.15 + ((blood - 0.5) / 0.35) * 0.85;
     const pumping = e('heart');
-    const breathing = ((e('lung.l') + e('lung.r')) / 2 * 0.8 + e('ribs') * 0.2) * Math.min(1, 0.4 + e('neck')) * (1 - (this.d.cond.drowning ?? 0) * 0.9);
+    const pf = this.poisonF();
+    const breathing = ((e('lung.l') + e('lung.r')) / 2 * 0.8 + e('ribs') * 0.2) * Math.min(1, 0.4 + e('neck')) * (1 - (this.d.cond.drowning ?? 0) * 0.9) * pf.breath;
     const filtering = e('liver') * 0.5 + e('kidneys') * 0.5;
     const pain = this.pain();
     let cond = 0;
-    for (const [k, v] of Object.entries(this.d.cond)) if (k !== 'concussion') cond += Math.max(0, (v ?? 0) - 0.35) * 1.3;
+    for (const [k, v] of Object.entries(this.d.cond)) if (k !== 'concussion' && k !== 'paralysis') cond += Math.max(0, (v ?? 0) - 0.35) * 1.3;
     for (const w of this.d.wounds) if (w.infection) cond += Math.max(0, w.infection - 0.4) * 1.2;
     const consciousness = clamp(
       e('brain') * (1 - (this.d.cond.concussion ?? 0)) * Math.min(1, 0.3 + 0.7 * pumping) * Math.min(1, 0.25 + 0.75 * breathing) * bloodC * (1 - Math.max(0, pain - 0.35) * 1.1) * (1 - Math.min(0.9, cond)) * Math.min(1, 0.6 + filtering * 0.4),
@@ -444,8 +464,8 @@ export class Health extends Component {
     const side = (s: 'l' | 'r') => this.limb(`leg.${s}`, `foot.${s}`, ['t1', 't2', 't3', 't4', 't5'].map((t) => `${t}.${s}`), 0.5, 0.35);
     const arm = (s: 'l' | 'r') => this.limb(`arm.${s}`, `hand.${s}`, ['thumb', 'f2', 'f3', 'f4', 'f5'].map((t) => `${t}.${s}`), 0.25, 0.35);
     const awake = Math.min(1, consciousness * 1.25);
-    const moving = clamp(pair(side('l'), side('r'), 0.3) * e('spine') * Math.min(1, e('pelvis') * 1.5) * awake * Math.min(1, 0.4 + 0.6 * breathing) * Math.min(1, 0.4 + 0.6 * bloodC), 0, 1);
-    const manipulation = clamp(pair(arm('l'), arm('r'), 0.5) * awake * Math.min(1, 0.5 + 0.5 * e('spine')), 0, 1);
+    const moving = clamp(pair(side('l'), side('r'), 0.3) * e('spine') * Math.min(1, e('pelvis') * 1.5) * awake * Math.min(1, 0.4 + 0.6 * breathing) * Math.min(1, 0.4 + 0.6 * bloodC) * pf.move, 0, 1);
+    const manipulation = clamp(pair(arm('l'), arm('r'), 0.5) * awake * Math.min(1, 0.5 + 0.5 * e('spine')) * pf.move, 0, 1);
     return {
       consciousness,
       moving,
@@ -466,7 +486,7 @@ export class Health extends Component {
     const bloodC = blood >= 0.85 ? 1 : blood <= 0.5 ? 0.15 : 0.15 + ((blood - 0.5) / 0.35) * 0.85;
     const pain = this.pain();
     let cond = 0;
-    for (const [k, v] of Object.entries(this.d.cond)) if (k !== 'concussion') cond += Math.max(0, (v ?? 0) - 0.35) * 1.3;
+    for (const [k, v] of Object.entries(this.d.cond)) if (k !== 'concussion' && k !== 'paralysis') cond += Math.max(0, (v ?? 0) - 0.35) * 1.3;
     for (const w of this.d.wounds) if (w.infection) cond += Math.max(0, w.infection - 0.4) * 1.2;
     return (1 - (this.d.cond.concussion ?? 0)) * Math.min(1, 0.3 + 0.7 * pumping) * Math.min(1, 0.25 + 0.75 * breathing) * bloodC * (1 - Math.max(0, pain - 0.35) * 1.1) * (1 - Math.min(0.9, cond)) * Math.min(1, 0.6 + filtering * 0.4);
   }
@@ -483,7 +503,8 @@ export class Health extends Component {
     const bloodC = blood >= 0.85 ? 1 : blood <= 0.5 ? 0.15 : 0.15 + ((blood - 0.5) / 0.35) * 0.85;
     const pumping = e('heart');
     const lungs = this.partOf('lung.r') ? (e('lung.l') + e('lung.r')) / 2 : e('lung.l');
-    const breathing = clamp((lungs * 0.8 + e('ribs') * 0.2) * Math.min(1, 0.4 + e('neck')) * (1 - (this.d.cond.drowning ?? 0) * 0.9), 0, 1);
+    const pf = this.poisonF();
+    const breathing = clamp((lungs * 0.8 + e('ribs') * 0.2) * Math.min(1, 0.4 + e('neck')) * (1 - (this.d.cond.drowning ?? 0) * 0.9) * pf.breath, 0, 1);
     const filtering = clamp(e('liver') * 0.7 + 0.3, 0, 1);
     const consciousness = clamp(e('brain') * this.mindFactors(breathing, pumping, filtering), 0, 1);
     const awake = Math.min(1, consciousness * 1.25), body = Math.min(1, 0.4 + 0.6 * breathing) * Math.min(1, 0.4 + 0.6 * bloodC) * e('spine');
@@ -497,8 +518,8 @@ export class Health extends Component {
     } else moving = e('torso') * (0.7 + 0.3 * e('tail'));
     return {
       consciousness,
-      moving: clamp(moving * body * awake, 0, 1),
-      manipulation: clamp(wings * awake * body, 0, 1),
+      moving: clamp(moving * body * awake * pf.move, 0, 1),
+      manipulation: clamp(wings * awake * body * pf.move, 0, 1),
       sight: pair(e('eye.l'), e('eye.r'), 0.75) * Math.min(1, consciousness * 1.5),
       hearing: (this.partOf('ear.l') ? pair(e('ear.l'), e('ear.r'), 0.75) : 1) * Math.min(1, consciousness * 1.5),
       breathing,
@@ -507,6 +528,12 @@ export class Health extends Component {
       talking: 0,
       eating: clamp((e('jaw') * 0.7 + (this.partOf('teeth') ? e('teeth') * 0.3 : 0.3)) * awake, 0, 1),
     };
+  }
+
+  /** What the poisons do to the body's working (Stage A3): paralysis and nerve poison stay the limbs; deep nerve poison the breath. */
+  private poisonF(): { move: number; breath: number } {
+    const para = this.d.cond.paralysis ?? 0, nerve = this.d.cond.nerve_poison ?? 0;
+    return { move: (1 - para) * (1 - 0.7 * nerve), breath: 1 - Math.max(0, nerve - 0.5) * 1.6 };
   }
 
   /** Senseless: consciousness too low to act (fainted, or out cold). */
@@ -746,11 +773,45 @@ export class Health extends Component {
    * Enough of it kills; a small body takes it worse.
    */
   envenom(amount: number): void {
+    if (this.poison('blood', amount) > 0) this.note('Burning pain spreads from the bite: venom.', true);
+  }
+
+  /**
+   * A dose of poison (Stage A3; docs/design/alchemy.md): a small body takes it worse, and the
+   * immunity built to it turns some of it away. Returns the dose taken (0: none). Blood poison
+   * comes part at once and the rest over an hour or two; gut poison mostly over hours; nerve poison
+   * and paralysing venom at once.
+   */
+  poison(type: PoisonType, amount: number): number {
     const kg = this.d.kg ?? this.actor?.get(Body)?.d.weightKg ?? 70;
-    const dose = amount * clamp(Math.pow(70 / kg, 0.5), 0.5, 4);
-    this.d.cond.venom = clamp((this.d.cond.venom ?? 0) + dose * 0.4, 0, 1);
-    this.d.venomLeft = (this.d.venomLeft ?? 0) + dose * 0.6;
-    this.note('Burning pain spreads from the bite: venom.', true);
+    const dose = amount * clamp(Math.pow(70 / kg, 0.5), 0.5, 4) * (1 - (this.d.immune?.[type] ?? 0));
+    if (dose <= 0 || this.d.dead) return 0;
+    const c = POISON_COND[type];
+    const now = (share: number) => (this.d.cond[c] = clamp((this.d.cond[c] ?? 0) + dose * share, 0, type === 'paralysing' ? 0.98 : 1));
+    if (type === 'blood') {
+      now(0.4);
+      this.d.venomLeft = (this.d.venomLeft ?? 0) + dose * 0.6;
+    } else if (type === 'gut') {
+      now(0.15);
+      this.d.poisonLeft = { ...(this.d.poisonLeft ?? {}), gut: (this.d.poisonLeft?.gut ?? 0) + dose * 0.85 };
+    } else now(1);
+    this.d.poisonPeak = { ...(this.d.poisonPeak ?? {}), [type]: Math.max(this.d.poisonPeak?.[type] ?? 0, this.d.cond[c] ?? 0) };
+    return dose;
+  }
+
+  /** Poison drawn out (an antidote): so much taken from each, what is still to spread first. */
+  drawPoison(amount: number): void {
+    this.d.venomLeft = Math.max(0, (this.d.venomLeft ?? 0) - amount);
+    if (this.d.poisonLeft?.gut) this.d.poisonLeft.gut = Math.max(0, this.d.poisonLeft.gut - amount);
+    for (const t of ['blood', 'gut', 'nerve'] as PoisonType[]) {
+      const c = POISON_COND[t];
+      if (this.d.cond[c]) this.d.cond[c] = Math.max(0, (this.d.cond[c] ?? 0) - amount);
+    }
+  }
+
+  /** The immunity built to a poison (0 to 0.8). */
+  immunity(type: PoisonType): number {
+    return this.d.immune?.[type] ?? 0;
   }
 
   /** Swallowing water, going under (to 1: drowned). */
@@ -825,6 +886,31 @@ export class Health extends Component {
       if (!d.cond.venom) delete d.cond.venom;
     }
     if ((d.cond.venom ?? 0) >= 1) return this.die('venom');
+
+    // ---- The other poisons (Stage A3): gut poison spreads over hours and passes slowly; nerve poison
+    // passes in hours; paralysis in minutes. Each bout survived leaves some immunity, which fades.
+    if (d.poisonLeft?.gut) {
+      const take = Math.min(d.poisonLeft.gut, 0.25 * h);
+      d.poisonLeft.gut -= take;
+      d.cond.gut_poison = clamp((d.cond.gut_poison ?? 0) + take, 0, 1);
+      if (d.poisonLeft.gut <= 1e-4) delete d.poisonLeft.gut;
+    } else if (d.cond.gut_poison) d.cond.gut_poison = Math.max(0, d.cond.gut_poison - 0.03 * h);
+    if (d.cond.nerve_poison) d.cond.nerve_poison = Math.max(0, d.cond.nerve_poison - 0.3 * h);
+    if (d.cond.paralysis) d.cond.paralysis = Math.max(0, d.cond.paralysis - 1.5 * h);
+    if ((d.cond.gut_poison ?? 0) >= 1) return this.die('poison');
+    if ((d.cond.nerve_poison ?? 0) >= 1) return this.die('poison: the breath stopped');
+    for (const t of POISON_TYPES) {
+      const c = POISON_COND[t], v = d.cond[c] ?? 0, peak = d.poisonPeak?.[t];
+      if (v > 0 && peak !== undefined) d.poisonPeak![t] = Math.max(peak, v);
+      if (v <= 0 && !(t === 'blood' && d.venomLeft) && !(t === 'gut' && d.poisonLeft?.gut)) {
+        if (d.cond[c] !== undefined && c !== 'venom') delete d.cond[c];
+        if (peak) {
+          d.immune = { ...(d.immune ?? {}), [t]: Math.min(IMMUNE_MAX, (d.immune?.[t] ?? 0) + peak * 0.25) };
+          delete d.poisonPeak![t];
+        }
+      }
+    }
+    if (d.immune) for (const t of POISON_TYPES) if (d.immune[t]) d.immune[t] = Math.max(0, d.immune[t]! - IMMUNE_FADE_H * h);
 
     // ---- Conditions from the needs and the water.
     if (n) {
@@ -1018,4 +1104,5 @@ export class Health extends Component {
 /** The death each condition brings, in words. */
 const CONDITION_DEATH: Record<ConditionId, string> = {
   dehydration: 'thirst', starvation: 'hunger', hypothermia: 'the cold', heatstroke: 'heatstroke', drowning: 'drowning', venom: 'venom', concussion: 'a blow to the head', illness: 'illness',
+  gut_poison: 'poison', nerve_poison: 'poison', paralysis: 'paralysis',
 };

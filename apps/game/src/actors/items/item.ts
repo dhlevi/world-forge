@@ -6,6 +6,7 @@ import { STAGE_WORD, spoilStage } from './spoil';
 import { itemDef, QUALITY_VALUE, sizeRank, type ItemDef, type ItemKind, type Quality, type Size } from './defs';
 import { DECOR, stuffWord, stuffWorth } from './stuff';
 import type { CurseOn, SpellData } from '../components/magic';
+import type { PoisonType } from '../health';
 
 /**
  * Where a carried item is: worn, held, on the back, hanging from the belt, or inside another
@@ -26,7 +27,9 @@ export const isInside = (l?: Loc): boolean => l?.at === 'in' || l?.at === 'strap
 /** A brewed potion (docs/design/alchemy.md, Stage A2). */
 export interface PotionData {
   effects: { id: string; str: number }[];
-  base: 'water' | 'spirits';
+  base: 'water' | 'spirits' | 'oil';
+  /** The kind of its poison effect (Stage A3), if it has one. */
+  poison?: PoisonType;
   /** Toxicity it adds, and drink (drunkenness) it adds. */
   tox: number;
   drink: number;
@@ -35,6 +38,17 @@ export interface PotionData {
   plural: string;
   /** Its worth, each (copper). */
   value: number;
+}
+
+/**
+ * An oil laid on a weapon or on missiles (docs/design/alchemy.md, Stage A3): its effects and poison,
+ * and the hits left in it (a blade's three; on a missile, one).
+ */
+export interface CoatData {
+  name: string;
+  effects: { id: string; str: number }[];
+  poison?: PoisonType;
+  doses: number;
 }
 
 export interface Item {
@@ -72,6 +86,8 @@ export interface Item {
   ingValue?: number;
   /** A brewed potion (Stage A2; rules/brewing.ts): its effects and strengths, base, toxicity, drink, and its name. */
   potion?: PotionData;
+  /** An oil laid on it (Stage A3): a blade's, or each missile's. */
+  coat?: CoatData;
   /** A quest's own thing (a letter carried, game/quests.ts): the quest's id. */
   quest?: string;
   /** A key's place (game/locks.ts): the place below whose locks it opens. */
@@ -180,7 +196,9 @@ export function itemName(it: Item, article = false): string {
   const named = it.name ?? (potName || ingName || (made ? `${made} ${kind}` : kind));
   // Food past its best says so (actors/items/spoil.ts).
   const stage = STAGE_WORD[spoilStage(it.def, it.aged)];
-  const base = stage ? `${stage} ${named}` : named;
+  const base0 = stage ? `${stage} ${named}` : named;
+  // An oil laid on it (Stage A3): "a dagger (oiled with nerve poison)".
+  const base = it.coat ? `${base0} (oiled with ${it.coat.name})` : base0;
   if (it.qty > 1) return `${it.qty} ${base}`;
   if (!article || d.plural === d.name) return base;
   return `${/^[aeiou]/i.test(base) ? 'an' : 'a'} ${base}`;
@@ -225,5 +243,5 @@ export const fitsSize = (it: Item, max: Size): boolean => sizeRank(sizeOf(it)) <
 /** Whether two stacks can be one (the same kind, quality and state). */
 export function stacksWith(a: Item, b: Item): boolean {
   const d = defOf(a);
-  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && a.ing === b.ing && JSON.stringify(a.potion ?? null) === JSON.stringify(b.potion ?? null) && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
+  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && a.ing === b.ing && JSON.stringify(a.potion ?? null) === JSON.stringify(b.potion ?? null) && JSON.stringify(a.coat ?? null) === JSON.stringify(b.coat ?? null) && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
 }

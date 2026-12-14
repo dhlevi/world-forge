@@ -787,6 +787,75 @@
       "stack": 10,
       "durable": false,
       "about": "A potion brewed by an alchemist: its effects are written on it, as far as you know them."
+    },
+    {
+      "id": "lamp_oil",
+      "name": "flask of lamp oil",
+      "plural": "flasks of lamp oil",
+      "kind": "goods",
+      "weight": 0.5,
+      "bulk": 0.5,
+      "size": "small",
+      "value": 3,
+      "stack": 5,
+      "durable": false,
+      "sold": ["market", "store", "apothecary"],
+      "about": "Pressed oil for a lamp: a base for an alchemist's oils, and the fill of a fire-pot."
+    },
+    {
+      "id": "clay_pot",
+      "name": "small clay pot",
+      "plural": "small clay pots",
+      "kind": "goods",
+      "weight": 0.4,
+      "bulk": 0.5,
+      "size": "small",
+      "value": 1,
+      "stack": 5,
+      "durable": false,
+      "sold": ["market", "store"],
+      "about": "A little fired pot with a narrow neck: it holds oil or salve, and breaks where it is thrown."
+    },
+    {
+      "id": "black_powder",
+      "name": "pouch of black powder",
+      "plural": "pouches of black powder",
+      "kind": "goods",
+      "weight": 0.3,
+      "bulk": 0.2,
+      "size": "tiny",
+      "value": 20,
+      "stack": 10,
+      "durable": false,
+      "about": "Saltpetre, sulphur and charcoal ground fine together: it flares at a spark, and bursts when it is shut in."
+    },
+    {
+      "id": "fire_pot",
+      "name": "fire-pot",
+      "plural": "fire-pots",
+      "kind": "goods",
+      "weight": 0.9,
+      "bulk": 0.6,
+      "size": "small",
+      "value": 6,
+      "stack": 5,
+      "durable": false,
+      "throw": { "kind": "bruise", "sev": 1, "range": 9, "seconds": 2.5 },
+      "about": "A clay pot of lamp oil with a rag in its neck. Light the rag and throw it: it bursts into flames where it breaks."
+    },
+    {
+      "id": "grenade",
+      "name": "black powder grenade",
+      "plural": "black powder grenades",
+      "kind": "goods",
+      "weight": 0.8,
+      "bulk": 0.5,
+      "size": "small",
+      "value": 30,
+      "stack": 5,
+      "durable": false,
+      "throw": { "kind": "bruise", "sev": 1, "range": 10, "seconds": 2.5 },
+      "about": "A clay pot packed with black powder, its fuse a length of cord. Light it and throw it well away: it bursts with fire and sherds."
     }
   ]
 }

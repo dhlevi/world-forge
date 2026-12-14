@@ -1,20 +1,21 @@
 /**
  * The brewing window (docs/design/alchemy.md, Stage A2; game/alchemy.ts): two to four ingredients
- * carried, a base (water or spirits), the apparatus at hand, what the brew is known to draw out and
+ * carried, a base (water, spirits or lamp oil), the apparatus at hand, what the brew is known to draw out and
  * the chance, and the brews made before to make again; spirits distilled from wine. Opened from the
- * mortar in the inventory, or by hiring an alchemist's bench. Keys: 1 to 9 pick ingredients, W and S
- * the base, Enter brews, Esc closes.
+ * mortar in the inventory, or by hiring an alchemist's bench. Keys: 1 to 9 pick ingredients, W, S and
+ * O the base, Enter brews, Esc closes.
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { itemName, type Item } from '../actors/items/item';
+import type { BrewBase } from '../rules/brewing';
 import type { PlayScreen } from './play';
 import BrewingView from './views/BrewingView.vue';
 
 export class BrewingScreen extends Screen {
   readonly view = BrewingView;
   popup = true;
-  readonly state = reactive({ version: 0, picked: [] as string[], base: 'water' as 'water' | 'spirits', lines: [] as string[], busy: false });
+  readonly state = reactive({ version: 0, picked: [] as string[], base: 'water' as BrewBase, lines: [] as string[], busy: false });
 
   constructor(readonly play: PlayScreen) {
     super();
@@ -42,7 +43,7 @@ export class BrewingScreen extends Screen {
     this.state.version++;
   }
 
-  base(b: 'water' | 'spirits'): void {
+  base(b: BrewBase): void {
     this.state.base = b;
     this.state.version++;
   }
@@ -90,6 +91,22 @@ export class BrewingScreen extends Screen {
     this.state.version++;
   }
 
+  /** Black powder, fire-pots and grenades (Stage A3; game/oils.ts): what each wants, and why not. */
+  get makes() {
+    void this.state.version;
+    return this.play.session.oils.makes();
+  }
+
+  async make(id: string): Promise<void> {
+    if (this.state.busy) return;
+    this.state.busy = true;
+    const t = await this.play.session.oils.make(id);
+    this.state.busy = false;
+    this.state.lines.push(t);
+    this.play.say(t);
+    this.state.version++;
+  }
+
   async distil(): Promise<void> {
     if (this.state.busy) return;
     this.state.busy = true;
@@ -111,6 +128,7 @@ export class BrewingScreen extends Screen {
       if (ing) this.toggle(ing.uid);
     } else if (e.code === 'KeyW') this.base('water');
     else if (e.code === 'KeyS') this.base('spirits');
+    else if (e.code === 'KeyO') this.base('oil');
     else if (e.code === 'Enter') void this.brew();
     return true;
   }

@@ -5,6 +5,8 @@
  * The store itself is world/reputation.ts. Deeds go to the persona the wanderer is known by now
  * (their own name; a disguise's, stage R2).
  */
+import { poisonous } from '../rules/oils';
+import { forbidsPoison } from '../world/law';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { callName, isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
@@ -13,7 +15,7 @@ import { hashString } from '@worldforge/core/gen/rng';
 import { check, DC } from '../actors/checks';
 import { Identity } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
-import { itemName, itemValue } from '../actors/items/item';
+import { itemName, itemValue, type Item } from '../actors/items/item';
 import type { PlaySession } from './session';
 import { Outfits } from './outfits';
 import { cap } from '../util';
@@ -221,7 +223,7 @@ export class Renown {
     if (!place || !a || !inv || this.s.law.wanted(place.id) || this.s.state.mode !== 'local') return;
     const day = Math.floor(g.time / 86400);
     if (this.warned.get(place.id) === day) return;
-    const hidden = inv.d.items.filter((i) => i.stolen || i.contraband);
+    const hidden = this.hidden(place.id);
     const q = this.s.outfits.quality();
     const now = hashString(`stop#${place.id}#${day}`) % 100 < STOP_PCT;
     if (!this.notorious() && !((q && q < 60) || hidden.length) ) return;
@@ -233,6 +235,13 @@ export class Renown {
       this.question(w, place);
       return;
     }
+  }
+
+  /** What the watch's search would find and take here: stolen goods, contraband, and poison where the place forbids it (Stage A3). */
+  private hidden(placeId: string): Item[] {
+    const inv = this.s.player?.get(Inventory);
+    const banned = forbidsPoison(placeId);
+    return (inv?.d.items ?? []).filter((i) => i.stolen || i.contraband || (banned && poisonous(i)));
   }
 
   /** A watchman's questions: a disguise looked over, and a search. */
@@ -249,7 +258,7 @@ export class Renown {
       w.fight!.warned = true;
       return;
     }
-    const hidden = inv.d.items.filter((i) => i.stolen || i.contraband);
+    const hidden = this.hidden(place.id);
     if (hidden.length) {
       const r = check(a, 'sleight', { difficulty: DC.hard, now: g.time });
       if (!r.ok) {
@@ -257,11 +266,14 @@ export class Renown {
         for (const it of hidden) inv.drop(it.uid);
         a.changed();
         const smug = hidden.some((i) => i.contraband);
+        const poison = hidden.filter((i) => !i.stolen && !i.contraband);
         // A thief found out: the thieves of the town are known to have them; one carrying the rebels' word, the rebels (game/factions.ts).
         this.s.factions.expose('thieves');
         if (hidden.some((i) => i.quest && this.s.quests.list.find((q) => q.id === i.quest)?.template === 'job_rebel_word')) this.s.factions.expose('rebels');
         g.say(`${name} finds ${hidden.length === 1 ? itemName(hidden[0], true) : `${hidden.length} things you should not have`}, and takes ${hidden.length === 1 ? 'it' : 'them'}.`);
-        this.s.law.crime(place, smug ? 'smuggling' : 'theft', smug ? 'the town' : 'the town', 2, g.time, value);
+        if (poison.length < hidden.length) this.s.law.crime(place, smug ? 'smuggling' : 'theft', 'the town', 2, g.time, value);
+        // Poison where the place forbids it (docs/design/alchemy.md, Stage A3).
+        if (poison.length) this.s.law.crime(place, 'poison_carried', 'the town', 2, g.time);
         this.s.strife.start(w, 'arrest', 'player', g.time);
         w.fight!.warned = true;
         g.say(`${this.s.people.voice(w, 'You will come with me.', name)} (Yield to go quietly.)`);

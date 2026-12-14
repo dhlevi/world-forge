@@ -10,6 +10,7 @@
  * - **Beasts' parts** (`PARTS`): the items butchery and the hunt already give.
  */
 import { PLANTS, type Plant } from '@worldforge/core/nature/flora';
+import type { PoisonType } from '../actors/health';
 
 /** An effect of alchemy: good or ill, and its words. */
 export interface AlchEffect {
@@ -66,6 +67,8 @@ export interface Ingredient {
   plant?: string;
   /** An item it is already (salt, lime, venom), for minerals and parts that have one. */
   item?: string;
+  /** What its poison is (Stage A3): the kind of harm its poison effect does in the body. */
+  poison?: PoisonType;
 }
 
 /** Hand-written effects for the plants whose words mislead or say too little. */
@@ -209,7 +212,19 @@ const PARTS: Ingredient[] = ([
   return { id: `part:${id}`, name, kind: 'part' as const, effects, tox: toxOf(effects), value: 6, item };
 });
 
-export const INGREDIENTS: Ingredient[] = [...PLANTS.map(plantIngredient), ...MINERALS, ...PARTS];
+/**
+ * The poisons of the ingredients (Stage A3): the deadly plants by what they are (the nightshades,
+ * wolfsbane, hemlock, foxglove and yew of the nerves; the death cap and the moulds of the gut), the
+ * minerals of the gut, venom of the blood; the rest of the plants, of the gut.
+ */
+const NERVE_POISON = /wolfsbane|hemlock|nightshade|belladonna|mandrake|poppy|foxglove|yew|agaric|dreamspore|desert rose|henbane|datura/;
+export function poisonOf(i: Pick<Ingredient, 'id' | 'name' | 'kind'>): PoisonType {
+  if (i.id === 'part:venom') return 'blood';
+  if (i.kind === 'plant' && NERVE_POISON.test(i.name)) return 'nerve';
+  return 'gut';
+}
+
+export const INGREDIENTS: Ingredient[] = [...PLANTS.map(plantIngredient), ...MINERALS, ...PARTS].map((i) => (i.effects.some((e) => e.id === 'toxin') ? { ...i, poison: poisonOf(i) } : i));
 export const INGREDIENT = new Map(INGREDIENTS.map((i) => [i.id, i]));
 /** The ingredient a plant of the field guide gives. */
 export const plantIngredientId = (plant: string): string => `plant:${slug(plant)}`;

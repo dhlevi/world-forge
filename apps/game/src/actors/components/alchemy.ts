@@ -13,7 +13,7 @@ export interface AlchemyData {
   /** Drunkenness (0 to 100; Stage A2), as last reckoned (the session keeps it up to date each turn). */
   drunk?: number;
   /** Brews made, to make again (Stage A2): the ingredients (ids), the base, and the potion's name. */
-  brews?: { ins: { id: string; dried?: boolean }[]; base: 'water' | 'spirits'; name: string }[];
+  brews?: { ins: { id: string; dried?: boolean }[]; base: 'water' | 'spirits' | 'oil'; name: string }[];
   /** Dependence on each habit-forming substance (0 to 100; 'alcohol' for now), when it was last taken (game seconds), and the withdrawal now felt (0 none to 3 severe), as last reckoned. */
   dep?: Record<string, number>;
   usedAt?: Record<string, number>;

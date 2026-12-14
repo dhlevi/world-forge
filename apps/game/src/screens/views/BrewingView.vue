@@ -11,6 +11,7 @@ const app = computed(() => (void ui.version, screen.apparatus));
 const fc = computed(() => (void ui.version, screen.forecast));
 const brews = computed(() => (void ui.version, screen.brews));
 const lines = computed(() => (void ui.version, ui.lines.slice(-4)));
+const makes = computed(() => (void ui.version, screen.makes));
 </script>
 
 <template>
@@ -35,6 +36,7 @@ const lines = computed(() => (void ui.version, ui.lines.slice(-4)));
         <div class="row">
           <button :class="{ on: ui.base === 'water' }" @click="screen.base('water')"><kbd>W</kbd> Water: a draught (weaker, much less toxic)</button>
           <button :class="{ on: ui.base === 'spirits' }" @click="screen.base('spirits')"><kbd>S</kbd> Spirits: a tincture (stronger, more toxic, and it goes to the head)</button>
+          <button :class="{ on: ui.base === 'oil' }" @click="screen.base('oil')"><kbd>O</kbd> Lamp oil: an oil (not drunk: it coats a weapon with its harm, or is rubbed on for its good)</button>
         </div>
         <h3>What it will draw out</h3>
         <p v-if="!ui.picked.length" class="dim">Choose two ingredients or more.</p>
@@ -49,6 +51,8 @@ const lines = computed(() => (void ui.version, ui.lines.slice(-4)));
           <span v-if="fc.why && ui.picked.length" class="dim">{{ fc.why }}</span>
         </div>
         <button :disabled="ui.busy" @click="screen.distil()">Distil a bottle of wine into spirits (an alembic and a fire)</button>
+        <h3>Fire and powder</h3>
+        <button v-for="m in makes" :key="m.id" :disabled="!!m.why || ui.busy" :title="m.why ?? ''" @click="screen.make(m.id)">{{ m.name }}: {{ m.ins }} ({{ m.chance }} in 100)<span v-if="m.why" class="dim"> {{ m.why }}</span></button>
         <template v-if="brews.length">
           <h3>Brewed before</h3>
           <button v-for="(b, i) in brews" :key="b.name + i" :disabled="!b.items" :title="b.items ? '' : 'You do not have the ingredients.'" @click="screen.again(i)">{{ b.name }} ({{ b.base }})</button>

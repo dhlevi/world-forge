@@ -8,9 +8,12 @@
  * - The mortar's quality sets the whole; the retort strengthens the good effects, the calcinator
  *   every effect and the toxicity, the alembic lowers the toxicity and weakens the ill effects.
  * - Water weakens a little, and the toxicity much (a draught); spirits strengthen the good effects
- *   and add toxicity and drink (a tincture).
+ *   and add toxicity and drink (a tincture); oil (Stage A3) is not drunk, but coats a weapon with
+ *   its harm or is rubbed on for its good, and sharpens the ill effects a little.
+ * - A brew's poison is of the kind (blood, gut, nerve) with the most strength behind it.
  */
 import type { PotionData } from '../actors/items/item';
+import { POISON_NAMES, type PoisonType } from '../actors/health';
 import type { Grade } from '../actors/checks';
 import { ALCH_EFFECT, DRIED_SHARE, INGREDIENT } from './alchemy';
 
@@ -28,6 +31,9 @@ export const APPARATUS_F: Record<string, number> = { poor: 0.8, common: 1, fine:
 export const HEATED = ['alembic', 'retort', 'calcinator'] as const;
 /** The most an effect can be brewed to. */
 export const MOST = 7;
+
+/** What a brew is made in: water (a draught), spirits (a tincture), oil (an oil, not drunk). */
+export type BrewBase = 'water' | 'spirits' | 'oil';
 
 /** An ingredient put in: its id, and whether dried. */
 export interface BrewIn {
@@ -68,7 +74,7 @@ export function brewFault(ins: BrewIn[], app: Apparatus): string | null {
 }
 
 /** The potion a brew makes, or null if the roll spoils it. */
-export function brewPotion(ins: BrewIn[], base: 'water' | 'spirits', app: Apparatus, grade: Grade): PotionData | null {
+export function brewPotion(ins: BrewIn[], base: BrewBase, app: Apparatus, grade: Grade): PotionData | null {
   if (grade === 'fail' || grade === 'fumble' || !app.mortar) return null;
   const roll = grade === 'fine' ? 1.2 : grade === 'near' ? 0.8 : 1;
   const effects = drawOut(ins).map(({ id, str }) => {
@@ -77,24 +83,35 @@ export function brewPotion(ins: BrewIn[], base: 'water' | 'spirits', app: Appara
     if (app.calcinator) s *= 1 + 0.15 * app.calcinator;
     if (!ill && app.retort) s *= 1 + 0.25 * app.retort;
     if (ill && app.alembic) s *= 1 - 0.35 * app.alembic;
-    s *= base === 'water' ? 0.9 : ill ? 1 : 1.2;
+    s *= base === 'water' ? 0.9 : base === 'oil' ? (ill ? 1.1 : 1) : ill ? 1 : 1.2;
     return { id, str: Math.round(Math.min(MOST, s) * 10) / 10 };
   }).filter((e) => e.str >= 0.5);
   if (!effects.length) return null;
   let tox = ins.reduce((t, x) => t + (INGREDIENT.get(x.id)?.tox ?? 0) * (x.dried ? DRIED_SHARE : 1), 0) * 0.4;
   if (app.calcinator) tox *= 1 + 0.15 * app.calcinator;
   if (app.alembic) tox *= 1 - 0.35 * app.alembic;
-  tox = base === 'water' ? tox * 0.5 : tox * 1.2 + 5;
-  const named = potionName(effects, base);
-  return { effects, base, tox: Math.round(tox), drink: base === 'spirits' ? 15 : 0, ...named, value: potionValue(effects) };
+  tox = base === 'water' ? tox * 0.5 : base === 'oil' ? tox * 0.8 : tox * 1.2 + 5;
+  const poison = effects.some((e) => e.id === 'toxin') ? poisonOfBrew(ins) : undefined;
+  const named = potionName(effects, base, poison);
+  return { effects, base, tox: Math.round(tox), drink: base === 'spirits' ? 15 : 0, ...named, value: potionValue(effects), ...(poison ? { poison } : {}) };
+}
+
+/** The kind of a brew's poison: the one with the most strength behind it among the ingredients. */
+export function poisonOfBrew(ins: BrewIn[]): PoisonType {
+  const by = new Map<PoisonType, number>();
+  for (const x of ins) {
+    const ing = INGREDIENT.get(x.id), e = ing?.effects.find((f) => f.id === 'toxin');
+    if (ing?.poison && e) by.set(ing.poison, (by.get(ing.poison) ?? 0) + e.str);
+  }
+  return [...by].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'gut';
 }
 
 /** A potion's name from its strongest effect: "a strong draught of mending" (water), "a weak tincture of sleep" (spirits). */
-export function potionName(effects: { id: string; str: number }[], base: 'water' | 'spirits'): { name: string; plural: string } {
+export function potionName(effects: { id: string; str: number }[], base: BrewBase, poison?: PoisonType): { name: string; plural: string } {
   const top = effects[0];
   const how = top.str < 1.5 ? 'weak ' : top.str < 3 ? '' : top.str < 4.5 ? 'strong ' : 'potent ';
-  const what = base === 'water' ? ['draught', 'draughts'] : ['tincture', 'tinctures'];
-  const of = ALCH_EFFECT.get(top.id)?.name ?? top.id;
+  const what = base === 'water' ? ['draught', 'draughts'] : base === 'oil' ? ['oil', 'oils'] : ['tincture', 'tinctures'];
+  const of = top.id === 'toxin' && poison ? POISON_NAMES[poison] : (ALCH_EFFECT.get(top.id)?.name ?? top.id);
   return { name: `${how}${what[0]} of ${of}`, plural: `${how}${what[1]} of ${of}` };
 }
 

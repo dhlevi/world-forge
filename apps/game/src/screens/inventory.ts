@@ -8,6 +8,7 @@
  * the kit it needs carried, or beside a forge), cooking food at a fire before eating it
  * (Cooking), and reading a book that teaches (actors/learning.ts).
  */
+import { kindOf } from '../rules/oils';
 import { background } from '../app/errors';
 import { qualityWord } from '../game/outfits';
 import type { Outfit } from '../actors/items/inventory';
@@ -56,8 +57,10 @@ export type Target = Dest | { at: 'ground'; x: number; y: number };
 
 export interface ItemAction {
   label: string;
-  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing';
+  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing' | 'coat' | 'rub';
   why?: string | null;
+  /** The other thing an action is done with (the weapon an oil coats). */
+  with?: string;
 }
 
 const DIRS: [number, number][] = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
@@ -537,7 +540,13 @@ export class InventoryScreen extends Screen {
       if (!drink && this.beside(FIRES)) out.splice(1, 0, { label: 'Cook and eat', target: 'cook', why });
     }
     // A brewed potion (Stage A2): drunk; and the mortar opens the brewing window.
-    if (r.from === 'inv' && it.potion) out.unshift({ label: 'Drink the potion', target: 'potion', why: null });
+    if (r.from === 'inv' && it.potion && it.potion.base !== 'oil') out.unshift({ label: 'Drink the potion', target: 'potion', why: null });
+    // An oil (Stage A3; game/oils.ts): its harm onto a weapon or missiles, or its good rubbed on.
+    if (r.from === 'inv' && it.potion?.base === 'oil') {
+      const oils = this.play.session.oils;
+      out.unshift({ label: 'Rub it on (its good effects, without toxicity)', target: 'rub', why: kindOf(it.potion).length ? null : 'There is nothing in it to do you good.' });
+      for (const w of oils.coatables()) out.unshift({ label: `Coat ${w.qty > 1 ? `${Math.min(10, w.qty)} of your ${itemName({ ...w, qty: 2 })}` : `your ${itemName(w)}`} with it`, target: 'coat', with: w.uid, why: oils.whyNotCoat(it, w) });
+    }
     if (r.from === 'inv' && it.def === 'mortar') out.unshift({ label: 'Brew (Alchemy)', target: 'brewing', why: null });
     // An ingredient of alchemy eaten raw (Stage A1): a little of one effect, and its toxicity.
     if (r.from === 'inv' && this.play.session.alchemy.ingredientOf(it)) out.push({ label: 'Eat it raw (a little of one effect, and its toxicity)', target: 'raw', why: null });
@@ -599,6 +608,10 @@ export class InventoryScreen extends Screen {
     else if (a.target === 'potion') {
       const it = this.item(r);
       if (it) this.done(this.play.session.alchemy.drinkPotion(it));
+      this.state.selected = null;
+    } else if (a.target === 'coat' || a.target === 'rub') {
+      const it = this.item(r), w = a.with ? this.inv.get(a.with) : undefined;
+      if (it) this.done(a.target === 'rub' ? this.play.session.oils.rubOn(it) : w ? this.play.session.oils.coat(it, w) : 'There is nothing to coat.');
       this.state.selected = null;
     } else if (a.target === 'brewing') {
       this.close();

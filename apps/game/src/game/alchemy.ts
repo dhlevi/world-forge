@@ -16,8 +16,8 @@ import { Alchemy, dependenceWord, DRUNK, drunkWord, SUBSTANCES, WITHDRAWAL_MODS,
 import { chanceFor, check } from '../actors/checks';
 import { itemDef as itemDefOf } from '../actors/items/defs';
 import { usePortion } from '../rules/tasks';
-import { APPARATUS_F, brewDifficulty, brewFault, brewPotion, drawOut, type Apparatus, type BrewIn } from '../rules/brewing';
-import { Health } from '../actors/health';
+import { APPARATUS_F, brewDifficulty, brewFault, brewPotion, drawOut, type Apparatus, type BrewBase, type BrewIn } from '../rules/brewing';
+import { Health, type PoisonType } from '../actors/health';
 import { Illness } from '../actors/illness';
 import { makeItem, type Item } from '../actors/items/item';
 import { Needs } from '../actors/needs';
@@ -34,6 +34,8 @@ const RAW_SHARE = 0.2;
 const TOX_FALL_H = 0.2;
 /** Drunkenness lost each hour (Stage A2). */
 const DRINK_FALL_H = 10;
+/** The poison a point of a poison's strength carries, drunk (Stage A3). */
+const POISON_DRUNK = 0.12;
 /** Dependence gained for each point of drink taken, and lost each day while drinking and once a day has passed without. */
 const DEP_GAIN = 0.12;
 const DEP_FALL = 1;
@@ -187,7 +189,7 @@ export class Alchemist extends FieldWork {
     else inv.drop(it.uid);
     this.g.time += 60;
     const fresh = m.learn(ing.id, [e.id], ing.effects.map((x) => x.id));
-    const felt = this.apply(e.id, str);
+    const felt = this.apply(e.id, str, ing.poison);
     const toxText = this.addTox(ing.tox * (it.def === 'dried_ingredient' ? DRIED_SHARE : 1) * 0.5);
     a.changed();
     return `You chew ${ing.name} and swallow it. ${cap(felt)}${fresh.length ? ` (It has ${ALCH_EFFECT.get(e.id)?.name ?? e.id} in it.)` : ''}${toxText ? ` ${toxText}` : ''}`;
@@ -196,7 +198,7 @@ export class Alchemist extends FieldWork {
   // ---- Effects -------------------------------------------------------------------------------------
 
   /** An effect at a strength (a fifth of 1 to 5 raw; more in a potion, Stage A2) on the wanderer. Returns what is felt. */
-  apply(id: string, str: number): string {
+  apply(id: string, str: number, poison?: PoisonType): string {
     const a = this.s.player, now = this.g.time;
     if (!a || str <= 0) return 'nothing comes of it.';
     const h = a.get(Health), n = a.get(Needs), P = a.get(Pools), mood = a.get(Mood);
@@ -237,6 +239,7 @@ export class Alchemist extends FieldWork {
         return 'your wounds sting, and then feel cleaner.';
       case 'antidote':
         this.addTox(-str * 8);
+        h?.drawPoison(str * 0.1);
         return 'a sour heat in the belly; it settles you.';
       case 'nourish':
         n?.eat(Math.round(str * 80));
@@ -280,8 +283,10 @@ export class Alchemist extends FieldWork {
       case 'sicken':
         return this.vomit() ? 'your stomach heaves, and you are sick.' : 'you feel queasy.';
       case 'toxin':
+        // The poison of its kind, as well as the harm (Stage A3): a strong dose can kill.
         h?.hurt({ kind: 'bruise', part: 'torso', sev: str * 2, cause: 'poison', now });
-        return 'it burns in your belly, and cramps grip you.';
+        if (poison) h?.poison(poison, str * POISON_DRUNK);
+        return poison === 'nerve' ? 'your mouth tingles and goes numb, and your heart stumbles.' : poison === 'blood' ? 'a burning spreads through your veins.' : 'it burns in your belly, and cramps grip you.';
       case 'numb':
         state('slowed', str * 0.5);
         return 'your lips and fingers go numb, and your limbs are slow.';
@@ -456,7 +461,7 @@ export class Alchemist extends FieldWork {
   }
 
   /** Why a brew cannot be made now (null: it can). */
-  whyNotBrew(items: Item[], base: 'water' | 'spirits'): string | null {
+  whyNotBrew(items: Item[], base: BrewBase): string | null {
     const app = this.apparatus(), inv = this.inv;
     if (!inv) return 'There is no one to brew.';
     if (items.some((i) => !this.ingredientOf(i))) return 'Only ingredients go into a brew.';
@@ -465,6 +470,7 @@ export class Alchemist extends FieldWork {
     if (!inv.d.items.some((i) => i.def === 'vial')) return 'You need an empty vial to put it in.';
     if (base === 'water' && !app.water) return 'You need water at hand: a waterskin, or water beside you.';
     if (base === 'spirits' && !inv.d.items.some((i) => i.def === 'spirits' && (i.uses ?? 1) > 0)) return 'You have no spirits for a tincture.';
+    if (base === 'oil' && !inv.d.items.some((i) => i.def === 'lamp_oil')) return 'You have no lamp oil for an oil.';
     return null;
   }
 
@@ -482,7 +488,7 @@ export class Alchemist extends FieldWork {
   }
 
   /** Brews a potion of these ingredients (one of each) in a base, into a vial. Returns the telling. */
-  async brew(items: Item[], base: 'water' | 'spirits'): Promise<string> {
+  async brew(items: Item[], base: BrewBase): Promise<string> {
     const why = this.whyNotBrew(items, base);
     if (why) return why;
     const a = this.s.player!, inv = this.inv!, app = this.apparatus();
@@ -493,6 +499,7 @@ export class Alchemist extends FieldWork {
     // Used: one of each ingredient, the base, and (unless the brew is spoilt short of a fumble) the vial.
     for (const it of items) this.takeOne(it);
     if (base === 'spirits') usePortion(inv, inv.d.items.find((i) => i.def === 'spirits' && (i.uses ?? 1) > 0)!);
+    else if (base === 'oil') this.takeOne(inv.d.items.find((i) => i.def === 'lamp_oil')!);
     else {
       const skin = inv.d.items.find((i) => i.def === 'waterskin' && (i.uses ?? 0) > 0);
       if (skin) skin.uses = (skin.uses ?? 1) - 1;
@@ -526,7 +533,7 @@ export class Alchemist extends FieldWork {
   }
 
   /** The brews made before (to make again), with the ingredients for each carried or not. */
-  brews(): { name: string; base: 'water' | 'spirits'; items: Item[] | null }[] {
+  brews(): { name: string; base: BrewBase; items: Item[] | null }[] {
     return (this.mine()?.d.brews ?? []).map((b) => {
       const items: Item[] = [];
       for (const x of b.ins) {
@@ -549,10 +556,11 @@ export class Alchemist extends FieldWork {
   drinkPotion(it: Item): string {
     const a = this.s.player, p = it.potion;
     if (!a || !p) return 'That is not a potion.';
+    if (p.base === 'oil') return 'It is an oil, not to be drunk: coat a weapon with it, or rub it on.';
     this.takeOne(it);
     this.stow([makeItem('vial')]);
     this.g.time += 30;
-    const felt = p.effects.map((e) => this.apply(e.id, e.str));
+    const felt = p.effects.map((e) => this.apply(e.id, e.str, p.poison));
     const tox = this.addTox(p.tox);
     const drunk = p.drink ? this.addDrink(p.drink) : '';
     a.changed();
