@@ -22,7 +22,7 @@ import type { SpellData } from '../actors/components';
 export const formOf = (sp: SpellData): Species | undefined => (sp.shape ? SPECIES_BY_ID.get(sp.shape) : undefined);
 
 /** Whether a living body can take a species' form (never the undead). */
-export const takeable = (s: Species): boolean => s.monster?.kind !== 'undead';
+export const takeable = (s: Species): boolean => s.monster?.kind !== 'undead' && s.monster?.kind !== 'construct';
 
 /** The power it takes to take a species' form: twice its size rank, a monster two more (at least 1). */
 export const formPower = (s: Species): number => Math.max(1, SIZE_RANK[s.size] * 2 + (s.monster ? 2 : 0));

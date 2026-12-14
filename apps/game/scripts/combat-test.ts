@@ -18,7 +18,7 @@ import { Needs } from '../src/actors/needs';
 import { Health } from '../src/actors/health';
 import { MessageDispatcher } from '../src/engine/messages';
 import { Cast } from '../src/actors/cast';
-import { aimables, armsOf, beastStrikes, morale, readyWeapon, strikeBeast, type Target } from '../src/rules/combat';
+import { aimables, armsOf, beastStrikes, morale, readyWeapon, strikeBeast, strikeChance, type Target } from '../src/rules/combat';
 import { BEASTS, fightOf, planOf } from '../src/rules/beasts';
 import { GameMap } from '../src/game/map';
 import { Fauna, animalLines, type FaunaView, type Presence } from '../src/world/fauna';
@@ -102,6 +102,33 @@ console.log('\nthe blow');
   let hits = 0;
   for (let i = 0; i < 20; i++) if (strikeBeast(p.a, sleeping, armsOf(p.inv).blows[0], null, 'balanced', 30 + i).hit) hits++;
   ok(hits >= 14, `a sleeping beast is easy to hit (${hits} of 20)`);
+  // From play (13 December 2026): an unskilled wanderer with a knife, at a sleeping bison, had an even chance.
+  const novice = person(5, {}, ['knife']);
+  readyWeapon(novice.inv);
+  const bison = SPECIES_BY_ID.get('bison')!;
+  const awake: Target = { name: 'the bison', health: new Health(Health.beast('quad', 600)), fight: fightOf(bison), size: bison.size, asleep: false, unaware: false };
+  const knife = armsOf(novice.inv).blows[0];
+  const cAwake = strikeChance(novice.a, awake, knife, null, 'balanced').chance;
+  const cAsleep = strikeChance(novice.a, { ...awake, asleep: true }, knife, null, 'balanced').chance;
+  const cUnaware = strikeChance(novice.a, { ...awake, unaware: true }, knife, null, 'balanced').chance;
+  ok(cAsleep >= 90 && cUnaware >= 75 && cUnaware < cAsleep && cAwake < cUnaware, `a novice's knife at a bison: asleep ${cAsleep}%, unaware ${cUnaware}%, awake ${cAwake}%`);
+  const sevOf = (t: Target, seed: number) => {
+    t.health.rng = mulberry32(seed);
+    let sum = 0, n = 0;
+    for (let i = 0; i < 40; i++) {
+      novice.a.need(Skills).d100 = () => 30;
+      const ex = strikeBeast(novice.a, { ...t, health: new Health(Health.beast('quad', 600)) }, knife, 'neck', 'balanced', 100 + i);
+      if (ex.hit) {
+        sum += ex.wounds.reduce((x, w) => x + w.sev, 0);
+        n++;
+      }
+    }
+    return n ? sum / n : 0;
+  };
+  const deep = sevOf({ ...awake, asleep: true }, 9), plain = sevOf({ ...awake, asleep: false, stance: undefined }, 9);
+  ok(deep > plain * 1.5, `a blow at one asleep goes in deeper (${deep.toFixed(1)} against ${plain.toFixed(1)})`);
+  const told = strikeBeast(novice.a, { ...awake, health: new Health(Health.beast('quad', 600)), asleep: true }, knife, 'neck', 'balanced', 200);
+  ok(/lies helpless/.test(told.text), `and the telling says so: ${told.text}`);
   const bx = beastStrikes({ name: 'the wolf', fight: fightOf(wolf), health: h }, p.a, fightOf(wolf).blows[0], 'defensive', 40);
   ok(bx.text.length > 0 && /attack \d+/.test(bx.tip), `a beast's blow is told ("${bx.text}")`);
   const q = person(6, {}, ['mail_shirt']);

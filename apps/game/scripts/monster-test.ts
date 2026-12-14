@@ -54,9 +54,12 @@ function person(seed: number, levels: Record<string, number>, gear: string[] = [
 console.log('monsters');
 const monsters = SPECIES.filter((s) => s.monster);
 ok(monsters.length >= 8, `a handful of monsters (${monsters.map((s) => s.name).join(', ')})`);
-ok(monsters.every((s) => s.monster!.weak.length > 0 && s.monster!.lore.length > 20 && s.monster!.signs.length > 10), 'each has a weakness, its lore and its signs');
+// Golems (constructs, magic.md Stage M10) are made by mages, never found, and undone by unbinding rather than a bane.
+const constructs = monsters.filter((s) => s.monster!.kind === 'construct');
+ok(monsters.every((s) => (s.monster!.kind === 'construct' || s.monster!.weak.length > 0) && s.monster!.lore.length > 20 && s.monster!.signs.length > 10), 'each has a weakness (a golem its unbinding), its lore and its signs');
+ok(constructs.length === 3 && constructs.every((s) => s.density === 0 && !s.habitats.length && !s.monster!.below), `the golems are never found in the wild or below (${constructs.map((s) => s.name).join(', ')})`);
 ok(monsters.filter((s) => s.temper === 'aggressive').every((s) => BEASTS[s.id]?.attacks?.includes('sight') && fightOf(s).breaks <= 0.5), 'each fierce one fights as a monster: sets on what it sees, hard to break');
-ok(monsters.filter((s) => s.home === 'wild').every((s) => !!s.bestiary), 'those of the wild come only where the bestiary has them');
+ok(monsters.filter((s) => s.home === 'wild' && s.monster!.kind !== 'construct').every((s) => !!s.bestiary), 'those of the wild come only where the bestiary has them');
 ok(monsters.filter((s) => s.home === 'under').every((s) => s.monster!.below?.length), 'those below say where they live');
 ok(['sewer', 'crypt', 'cave', 'deep'].every((w) => monstersOf(w as 'sewer').length >= 1), `the sewers (${monstersOf('sewer').map((s) => s.name).join(', ')}), crypts and caves have their monsters`);
 ok(planOf(SPECIES_BY_ID.get('ghoul')!.plan) === 'humanoid', 'a ghoul has a body like a person\'s');

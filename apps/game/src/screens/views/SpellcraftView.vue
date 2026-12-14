@@ -39,7 +39,7 @@ const terms = computed(() => {
   return screen.terms();
 });
 const sum = computed(() => {
-  void [st.when, st.who, st.curse, st.lift, st.focus, st.dir, st.shape];
+  void [st.when, st.who, st.curse, st.lift, st.focus, st.dir, st.shape, st.trigger, st.ends];
   void [st.el3, st.effect, st.el1, st.el2, st.form, st.emit, st.duration, st.power, st.components.length, st.name];
   return screen.summary();
 });
@@ -83,6 +83,12 @@ const proposed = computed(() => {
       </label>
       <label>Lasting
         <select v-model="st.duration"><option v-for="o in opts.durations" :key="o.id" :value="o.id">{{ o.name }}</option></select>
+      </label>
+      <label v-if="terms.conditions">Held ready
+        <select v-model="st.trigger"><option value="">no: cast at once</option><option v-for="o in terms.triggers" :key="o.id" :value="o.id">{{ o.name }}</option></select>
+      </label>
+      <label v-if="terms.conditions">Ends
+        <select v-model="st.ends"><option value="">as it runs out</option><option v-for="o in terms.endings" :key="o.id" :value="o.id">{{ o.name }}</option></select>
       </label>
       <label v-if="terms.placed">Goes off
         <select v-model="st.when"><option v-for="o in terms.whens" :key="o.id" :value="o.id">{{ o.name }}</option></select>

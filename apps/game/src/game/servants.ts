@@ -22,6 +22,7 @@ import { Skills, type SpellData } from '../actors/components';
 import type { Item } from '../actors/items/item';
 import { fightOf } from '../rules/beasts';
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
+import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { speciesOfCarcass } from '../world/hunting';
 import { healthOf } from '../world/folk-fight';
 import type { Animal } from '../world/fauna';
@@ -35,7 +36,9 @@ export interface ServantRec {
   id: string;
   species: string;
   name: string;
-  kind: 'raised' | 'summoned';
+  kind: 'raised' | 'summoned' | 'golem';
+  /** A golem's stuff (Stage M10): what it falls back into when its binding ends. */
+  stuff?: string;
   until: number;
   wait: [number, number, number | null] | null;
   health?: HealthData;
@@ -45,6 +48,18 @@ export interface ServantRec {
 const FOE_NEAR = 8, CATCH_UP = 30, REGARD_S = 3600;
 /** Its blows that land, and the blows of those it fights that land on it. */
 const HIT = 2 / 3, STRUCK = 0.4;
+/** The kinds of golem (Stage M10): the species, the power each wants, what it is made from, and what it leaves. */
+type GolemKind = 'stone' | 'clay' | 'wood';
+const GOLEMS: Record<GolemKind, { species: string; power: number; what: string; leaves: string }> = {
+  stone: { species: 'stone_golem', power: 6, what: 'stone', leaves: 'rubble' },
+  clay: { species: 'clay_golem', power: 4, what: 'earth', leaves: '' },
+  wood: { species: 'wood_golem', power: 4, what: 'wood', leaves: 'logs' },
+};
+/** What can be animated: stone, wood, and bare earth underfoot. */
+const GOLEM_STONE = new Set(['boulder', 'statue', 'rubble', 'stones', 'scree']);
+const GOLEM_WOOD = new Set(['woodpile', 'logs', 'stump']);
+const GOLEM_EARTH = /dirt|earth|mud|clay|soil|field|track|path|grass|meadow|road/;
+
 /** The raising spell, as the world sees it (for `regard`). */
 const RAISING: SpellData = { name: 'Raising the Dead', effect: 'bind', elements: ['death'], emit: 'touch', duration: 'lasting', power: 3, components: ['signs'] };
 
@@ -68,6 +83,49 @@ export class Servants {
   }
 
   // ---- Raising and summoning --------------------------------------------------------------------
+
+  /** How many golems the wanderer can hold (one for each 30 of Conjuration, at most two). */
+  maxGolems(): number {
+    return Math.min(2, Math.floor((this.s.player?.get(Skills)?.level('spell.conjuration') ?? 0) / 30));
+  }
+
+  /**
+   * Animates what lies on a tile as a golem (docs/design/magic.md, Stage M10): Bind with Earth (stone
+   * and earth) or Force (stone and wood). Returns the telling, or null when there is nothing there
+   * the spell's elements can animate (the binding then works as on a creature).
+   */
+  animate(sp: SpellData, power: number, at: [number, number], lasts: number, props: Set<string>): string | null {
+    const g = this.g, [x, y] = at;
+    const on = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? 'none';
+    const gr = GROUND_TILES[g.map.groundAt(x, y, g.z)]?.name ?? '';
+    const earth = props.has('solid'), force = props.has('forceful');
+    let kind: GolemKind | null = null;
+    if (GOLEM_STONE.has(on) && (earth || force)) kind = 'stone';
+    else if (GOLEM_WOOD.has(on) && force && !earth) kind = 'wood';
+    else if ((on === 'none' || g.map.objectAt(x, y, g.z) === 0) && earth && GOLEM_EARTH.test(gr)) kind = 'clay';
+    if (!kind) return null;
+    const def = GOLEMS[kind];
+    const sps = SPECIES_BY_ID.get(def.species);
+    if (!sps) return null;
+    const have = this.list.filter((r) => r.kind === 'golem').length;
+    if (have >= this.maxGolems()) return `You cast ${sp.name}, but you cannot hold ${have ? 'another golem' : 'a golem'} to your will (Conjuration ${(have + 1) * 30}).`;
+    if (power < def.power) return `You cast ${sp.name}: the ${def.what} stirs, and settles again; a ${sps.name} wants a power of ${def.power}.`;
+    let until = g.time + Math.max(600, lasts), anchor = '';
+    if (sp.duration === 'lasting') {
+      const spent = this.s.placed.spendAnchor();
+      if (!spent) return `You cast ${sp.name}, but with nothing to anchor it, the ${def.what} will not stay bound.`;
+      until = -1;
+      anchor = ` The ${spent} sinks into it.`;
+    }
+    if (kind !== 'clay') {
+      g.map.setObjectAt(x, y, g.z, 0);
+      g.refresh();
+    }
+    const rec: ServantRec = { id: `sv${this.next++}#${g.time}`, species: sps.id, name: `the ${sps.name}`, kind: 'golem', until, wait: null, stuff: def.leaves };
+    this.list.push(rec);
+    this.place(rec, x, y);
+    return `You cast ${sp.name}: the ${def.what} heaves itself up into a ${sps.name}, and turns to you for its orders${until < 0 ? '' : ' for a time'}.${anchor}`;
+  }
 
   /** Raises the dead lying on a tile. Returns the telling. */
   raise(sp: SpellData, power: number, at: [number, number], lasts: number): string {
@@ -175,7 +233,7 @@ export class Servants {
     const g = this.g;
     for (const rec of [...this.list]) {
       if (rec.until >= 0 && rec.until <= now) {
-        this.end(rec, rec.kind === 'raised' ? `${cap(rec.name)} sinks down, dead again.` : `${cap(rec.name)} shakes itself, and goes its own way.`);
+        this.end(rec, rec.kind === 'raised' ? `${cap(rec.name)} sinks down, dead again.` : rec.kind === 'golem' ? `The binding runs out: ${rec.name} falls apart.` : `${cap(rec.name)} shakes itself, and goes its own way.`);
         continue;
       }
     }
@@ -189,7 +247,7 @@ export class Servants {
         if (!a) continue;
       }
       if (a.health?.dead) {
-        this.end(rec, `${cap(rec.name)} falls, and does not rise.`);
+        this.end(rec, rec.kind === 'golem' ? `${cap(rec.name)} breaks apart.` : `${cap(rec.name)} falls, and does not rise.`);
         continue;
       }
       if (a.health) rec.health = a.health.d;
@@ -274,7 +332,12 @@ export class Servants {
 
   /** A servant's time is up, or it is destroyed or released. */
   private end(rec: ServantRec, text: string): void {
-    const a = this.animals.get(rec.id);
+    const a = this.animals.get(rec.id), g = this.g;
+    // A golem falls back into its stuff where it stands (rubble, firewood), if there is room (Stage M10).
+    if (a && rec.stuff && this.s.fauna.at(a.x, a.y) === a && g.map.objectAt(a.x, a.y, g.z) === 0) {
+      const id = objectId(rec.stuff);
+      if (id !== undefined) g.map.setObjectAt(a.x, a.y, g.z, id);
+    }
     if (a && this.s.fauna.at(a.x, a.y) === a) this.s.fauna.remove(a, true);
     this.animals.delete(rec.id);
     this.list = this.list.filter((x) => x !== rec);
@@ -307,7 +370,7 @@ export class Servants {
     } else if (id === 'serve-follow') {
       rec.wait = null;
       this.s.say(`${cap(rec.name)} comes after you.`);
-    } else if (id === 'serve-release') this.end(rec, rec.kind === 'raised' ? `You let ${rec.name} go: it sinks down, dead again.` : `You let ${rec.name} go, and it lopes away.`);
+    } else if (id === 'serve-release') this.end(rec, rec.kind === 'raised' ? `You let ${rec.name} go: it sinks down, dead again.` : rec.kind === 'golem' ? `You loose the binding: ${rec.name} falls apart.` : `You let ${rec.name} go, and it lopes away.`);
   }
 
   /** Words for the servants, for the cast window. */

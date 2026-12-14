@@ -195,7 +195,7 @@ function shotTerms(a: Actor, m: Missile, t: Target, dist: number, aim: string | 
   const difficulty = Math.round(DC.trivial + 15 + 1.5 * Math.min(dist, m.range) + 3 * Math.max(0, dist - m.range) + (!t.unaware && dist <= 3 ? t.fight.dodge * 0.3 : 0));
   if (SIZE_MOD[t.size]) mods.push({ why: t.size === 'tiny' || t.size === 'small' ? 'a small target' : 'a big target', value: SIZE_MOD[t.size] });
   if (t.unaware) mods.push({ why: 'it does not know you are there', value: 15 });
-  if (t.asleep) mods.push({ why: 'it lies still', value: 10 });
+  if (t.asleep) mods.push({ why: 'it lies still', value: 25 });
   const part = aim ? t.health.partOf(aim) : undefined;
   if (part && !t.health.isLost(part.id)) mods.push({ why: `aiming at the ${part.name}`, value: aimMod(part) });
   const str = a.get(Traits)?.get('strength') ?? 10;

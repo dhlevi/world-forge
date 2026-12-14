@@ -28,6 +28,10 @@ export interface SpellData {
   dir?: 'grow' | 'shed';
   /** The form a spell of form takes (Stage M8): a species id. */
   shape?: string;
+  /** A trigger (Stage M10; rules/conditions.ts): cast now, it goes off when this happens. */
+  trigger?: 'hurt' | 'foe' | 'dusk' | 'dawn';
+  /** An ending (Stage M10): its work ends sooner, when this happens (and with it, it may last until then). */
+  ends?: 'struck' | 'dawn' | 'dusk' | 'leave';
 }
 
 /** How a curse laid by magic may be lifted, besides by magic (rules/cursing.ts). */
@@ -51,7 +55,9 @@ export interface SpellState {
   /** What it does: a ward, a light, dark sight, the unseen veil, silence, haste, warmth, a slow healing. */
   kind: 'ward' | 'light' | 'darksight' | 'unseen' | 'silence' | 'haste' | 'warm' | 'regen' | 'mindward' | 'counter' | 'levitate' | 'featherfall'
     // Stage M9 (game/spell-effects.ts): slowed by a spell, a ward against spells of some properties, a burden lightened, a harming aura.
-    | 'slowed' | 'spellward' | 'lighten' | 'aura';
+    | 'slowed' | 'spellward' | 'lighten' | 'aura'
+    // Stage M10: held fast and blinded by a spell.
+    | 'held' | 'blinded';
   /** When it ends (game seconds); -1 while held (the caster's concentration keeps it). */
   until: number;
   power: number;
@@ -61,6 +67,9 @@ export interface SpellState {
   wounds?: WoundKind[];
   /** The properties of the spell that laid it (Stage M9): what a spell ward wards against, an aura's, and what Unbind of a property ends. */
   props?: string[];
+  /** Its ending (Stage M10), and when it was laid (for "until struck"). */
+  ends?: SpellData['ends'];
+  since?: number;
 }
 
 export interface MagicData {

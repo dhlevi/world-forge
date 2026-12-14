@@ -61,6 +61,8 @@ export const WALL_TOPS = new Set(['town_wall', 'palisade', 'ruin_wall']);
 /** How far the wanderer sees by day, in tiles. */
 export const SIGHT = 30;
 /** Things that give light, and how far it reaches (tiles). */
+/** What a bird's form flies over (groups of objects; Stage M10). */
+const FLOWN_OVER = new Set(['hedge', 'fence', 'stakes', 'crevasse']);
 export const LIGHTS: Record<string, number> = { campfire: 7, hearth: 6, forge: 6, oven: 3, candle: 3, brazier: 5, wall_torch: 5, glowcap: 2, crystal: 1, mote: 5, spell_flames: 5, radiance: 4, acid_pool: 1 };
 /** Tiles each people who see in the dark see (by their culture's template; docs/design/underworld.md, U1). */
 export const DARK_SIGHT: Record<string, number> = { dwarven: 6, greydwarf: 8, shadowelf: 8, deepgnome: 7, fungusfolk: 6 };
@@ -267,6 +269,14 @@ export class Game {
   onStep: (x: number, y: number, z: number | null) => void = () => {};
   /** Whether the wanderer floats above the ground (game/magic.ts). */
   levitating: () => boolean = () => false;
+  /** Held fast by magic (Stage M10): no step can be taken (other deeds can). */
+  heldFast: () => boolean = () => false;
+  /** Blinded by magic (Stage M10): only what is beside the wanderer is seen. */
+  blinded: () => boolean = () => false;
+  /** In a bird's form (Stage M10): over hedges, fences and stakes, as over water. */
+  flying: () => boolean = () => false;
+  /** In a swimming beast's form (Stage M10): deep water swum at a walk, and without tiring. */
+  swimmer: () => boolean = () => false;
   /**
    * A step while aloft: along a wall's top to more of it, or down to the ground by a climb (a fall
    * from the height if it goes badly). Somewhere that cannot be stood on, there is no way down.
@@ -425,6 +435,8 @@ export class Game {
       let amb = d <= range && !dark ? this.ambient.light : 0;
       if (amb < DARK_SIGHT_LIGHT && d <= this.darkSight()) amb = DARK_SIGHT_LIGHT;
       if (amb <= 0 && fire <= 0 && d > 1.5) continue;
+      // Blinded by magic: only what is beside the wanderer (Stage M10).
+      if (d > 1.5 && this.blinded()) continue;
       this.visible.add(vkey(x, y));
       // A way in seen for the first time is pointed out, with where it lies.
       if (z === null && !this.noticed.has(vkey(x, y))) {
@@ -500,7 +512,13 @@ export class Game {
   }
 
   private pass(x: number, y: number): boolean {
-    return this.map.passable(x, y) || this.swim(x, y) || (this.iced(x, y) && this.map.object(x, y) === 0);
+    return this.map.passable(x, y) || this.swim(x, y) || (this.iced(x, y) && this.map.object(x, y) === 0) || (this.flying() && this.overFlown(x, y));
+  }
+
+  /** What a bird's form flies over (Stage M10): hedges, fences, stakes and cracks, on ground it could walk or swim. */
+  private overFlown(x: number, y: number): boolean {
+    const o = OBJECT_TILES[this.map.object(x, y)], gr = GROUND_TILES[this.map.ground(x, y)];
+    return !!o && FLOWN_OVER.has(o.group ?? '') && (gr.pass || !!gr.water);
   }
 
   /** One step (or a bump: opening a door, or being stopped). Returns whether time passed. */
@@ -513,6 +531,11 @@ export class Game {
       return false;
     }
     if (this.aloft) return quiet ? false : this.moveAloft(nx, ny);
+    // Held fast by a spell (Stage M10).
+    if (this.heldFast()) {
+      if (!quiet) this.say('A spell holds you fast: you cannot take a step.');
+      return false;
+    }
     const obj = OBJECT_TILES[this.map.object(nx, ny)];
     const who = this.personAt(nx, ny, this.z);
     if (who) {
@@ -609,14 +632,15 @@ export class Game {
     // Mud underfoot holds the feet; a puddle a little (game/wet.ts).
     const wet = this.z === null && !g.water ? this.wetAt(nx, ny) : null;
     const footing = wet === 'mud_patch' ? MUD_S : wet === 'puddle' ? PUDDLE_S : 0;
-    this.time += ((water === 'deep' ? SWIM_S : dx && dy ? DIAG_S : STEP_S) + (step === 'cliff' ? 0 : extra) + squeeze + footing + (through?.slow ?? 0)) * this.loadSlow() + (step === 'cliff' ? extra : 0);
+    const swims = water === 'deep' && !this.swimmer();
+    this.time += ((swims ? SWIM_S : dx && dy ? DIAG_S : STEP_S) + (step === 'cliff' ? 0 : extra) + squeeze + footing + (through?.slow ?? 0)) * this.loadSlow() + (step === 'cliff' ? extra : 0);
     if (wet) this.onFooting(wet, quiet);
     if (!quiet && this.crawling() && this.steps % 6 === 0) this.say(this.z !== null && this.z < 0 ? 'You crawl, dragging yourself over the stone.' : 'You crawl, dragging yourself along the ground.');
     if (through?.hurt && this.dice.random() < through.hurt) {
       this.say(`The ${through.name === 'scrub' ? 'thorny scrub' : through.name} scratches you.`);
       this.onScratch();
     }
-    if (step !== 'cliff') this.activity = water === 'deep' ? 'swim' : 'walk';
+    if (step !== 'cliff') this.activity = swims ? 'swim' : 'walk';
     if (water !== wasWet && !quiet) {
       if (water === 'deep') this.say('You swim out into deep water.');
       else if (water === 'shallow') this.say('You wade into the water.');

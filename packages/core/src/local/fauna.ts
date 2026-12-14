@@ -33,7 +33,8 @@ export type Below = 'sewer' | 'crypt' | 'cave' | 'deep';
  * with its bane), where it lives below, and what the learned and the hunters say of it.
  */
 export interface Monster {
-  kind: 'undead' | 'cursed' | 'giant' | 'beast' | 'vermin';
+  /** A construct: a golem animated by a mage (apps/game docs/design/magic.md, Stage M10); none in the wild. */
+  kind: 'undead' | 'cursed' | 'giant' | 'beast' | 'vermin' | 'construct';
   weak: Bane[];
   warded?: boolean;
   regrows?: boolean;
@@ -207,6 +208,17 @@ export const SPECIES: Species[] = [
   // own reckoning (density 0); worker/fauna.ts sets them out where the curse is the Unquiet Grave.
   S('risen_dead', 'risen dead', 'risen dead', 'biped', 'medium', 'aggressive', 'predator', [1, 3], 'night', 1.0, [8, 10, 0], 1, ['cursed'], 'wild', 0, [], '#b8b09a', 'Grave-dead risen from the earth of a cursed land, clay in their hair and roots through their ribs.', {
     bestiary: 'restless dead', monster: { kind: 'undead', weak: ['silver', 'fire'], signs: 'graves found open in the morning, and grave earth on the paths', lore: 'Where a curse will not let the dead lie, they rise from the earth on dark nights and walk to the places they knew. Silver and fire put them down; lifting the curse lets them rest.' },
+  }),
+  // Golems animated by a mage (apps/game docs/design/magic.md, Stage M10; game/servants.ts): none in
+  // the wild's reckoning (density 0, no habitat); they stand only while the spell holds them.
+  S('stone_golem', 'stone golem', 'stone golems', 'biped', 'large', 'aggressive', 'predator', [1, 1], 'any', 1.6, [8, 8, 0], 1, [], 'wild', 0, [], '#8c8680', 'A hulking figure of stone blocks, moss in its joints, slow and heavy.', {
+    monster: { kind: 'construct', weak: [], warded: true, signs: 'deep square footprints, and stone dust', lore: 'Stone made to walk by a mage\'s binding. Steel turns on it; it does not tire, fear or bleed, and falls back to rubble when the binding ends.' },
+  }),
+  S('clay_golem', 'clay golem', 'clay golems', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 1.2, [8, 8, 0], 1, [], 'wild', 0, [], '#7a5a3e', 'A rough figure of packed earth and clay, roots and pebbles in it.', {
+    monster: { kind: 'construct', weak: [], signs: 'clods of earth shed along a path', lore: 'Earth bound into a shape and made to serve. It neither fears nor tires, and slumps back into the ground when the binding ends.' },
+  }),
+  S('wood_golem', 'wood golem', 'wood golems', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 0.9, [8, 8, 0], 1, [], 'wild', 0, [], '#8a6a48', 'A creaking figure of split logs and branches bound together by no rope you can see.', {
+    monster: { kind: 'construct', weak: ['fire'], signs: 'splinters and bark on the ground', lore: 'Wood made to walk by a binding: quick and tireless, but fire takes it as it takes any timber.' },
   }),
   S('wraith', 'wraith', 'wraiths', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 0.8, [12, 14, 0], 1, [], 'under', 0, [], '#9aa8c0', 'A pale shape in the form of the one it was, cold light where its eyes should be.', {
     bestiary: 'wraith', monster: { kind: 'undead', weak: ['silver'], warded: true, below: ['crypt'], signs: 'cold spots in still air, and candles that will not stay lit', lore: 'The haunting dead: a wraith is the hate or the grief of one who died here, given a shape. Steel passes through it as through smoke; silver does not.' },

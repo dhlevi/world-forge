@@ -9,15 +9,16 @@
  * done here is told back as phrases to join to its telling.
  */
 import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
-import { Magic, Pools, Traits, type SpellData } from '../actors/components';
+import { Magic, Pools, Traits, type SpellData, type SpellState } from '../actors/components';
 import { Health, type WoundKind } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { itemName } from '../actors/items/item';
 import { spoilStage } from '../actors/items/spoil';
+import { emit } from '../rules/magic';
 import { cellsOf, HAZE_RIDERS, lingers, PROTECTS, riderSeconds, ridersOf, signatureOf, zoneOf, ZONES, type Cell, type Deed, type Rider, type Work } from '../rules/spell-effects';
 import { harmSev } from '../rules/spell-words';
 import { callName, healthOf, isWatch } from '../world/folk-fight';
-import { spellbound } from '../world/population';
+import { spellbound, type Resident } from '../world/population';
 import { cap } from '../util';
 import type { Made, Spellcasting, Struck } from './magic';
 import type { PlaySession } from './session';
@@ -45,6 +46,7 @@ function posOf(s: Struck, px: number, py: number): [number, number] {
 }
 
 const isRider = (w: Rider | Deed): w is Rider => typeof w === 'object';
+const emitKind = (sp: SpellData) => emit(sp.emit)?.kind ?? '';
 
 export class SpellEffects {
   private lingering: Lingering[] = [];
@@ -64,7 +66,7 @@ export class SpellEffects {
     for (const s of struck) {
       const h = this.healthOf(s);
       if (!h || h.dead) continue;
-      const mine = s.kind === 'self' ? riders.filter((r) => r.do === 'dot' || r.do === 'slow' || r.do === 'expose' || r.do === 'soak') : riders;
+      const mine = s.kind === 'self' ? riders.filter((r) => ['dot', 'slow', 'expose', 'soak', 'hold', 'stun', 'blind'].includes(r.do)) : riders;
       for (const r of mine) {
         const t = this.ride(r, s, power, props);
         if (t) told.push(t);
@@ -96,7 +98,11 @@ export class SpellEffects {
       }
       case 'hold':
       case 'stun': {
-        if (s.kind === 'self') return null;
+        // The wanderer held fast (Stage M10): no step, a while.
+        if (s.kind === 'self') {
+          this.mc.state({ kind: 'held', until: now + (r.do === 'stun' ? 3 : Math.min(30, riderSeconds(r.s, power))), power, spell: r.do === 'stun' ? 'stunned' : 'held fast' });
+          return r.do === 'stun' ? 'you are stunned' : 'you are held fast';
+        }
         if (this.mc.resists(s, power + 2)) return `${who} shakes it off`;
         const until = now + (r.do === 'stun' ? 3 : riderSeconds(r.s, power));
         if (s.kind === 'beast') s.a.spell = { kind: 'held', until };
@@ -104,7 +110,12 @@ export class SpellEffects {
         return r.do === 'stun' ? `${who} is stunned` : `${who} is held fast`;
       }
       case 'blind': {
-        if (s.kind === 'self') return null;
+        // The wanderer blinded (Stage M10): only what is beside them is seen, a while.
+        if (s.kind === 'self') {
+          this.mc.state({ kind: 'blinded', until: now + Math.min(30, riderSeconds(r.s, power)), power, spell: 'blinded' });
+          this.g.refresh();
+          return 'you are blinded';
+        }
         const until = now + riderSeconds(r.s, power);
         if (s.kind === 'beast') {
           s.a.spell = { kind: 'calmed', until };
@@ -266,6 +277,7 @@ export class SpellEffects {
   /** As time passes: lingering wounds eat on, lingering areas strike those in them, auras those beside. */
   tick(now: number): void {
     const g = this.g;
+    this.restore();
     for (const l of [...this.lingering]) {
       if (now < l.next) continue;
       const h = this.healthOf(l.s);
@@ -333,7 +345,7 @@ export class SpellEffects {
       this.mc.aftermath(s, true);
     }
     const riders = z.id === 'haze' ? HAZE_RIDERS[props.find((p) => HAZE_RIDERS[p]) ?? ''] ?? [] : z.riders;
-    for (const r of riders) if (s.kind !== 'self' || r.do === 'slow' || r.do === 'expose') this.ride(r, s, half, props);
+    for (const r of riders) if (s.kind !== 'self' || ['slow', 'expose', 'hold', 'stun', 'blind'].includes(r.do)) this.ride(r, s, half, props);
     if (s.kind !== 'self') return null;
     return hurt ? `${cap(z.wound!.cause)} ${z.wound!.cause.startsWith('acid') ? 'burns' : 'hurts'} you.` : null;
   }
@@ -454,6 +466,29 @@ export class SpellEffects {
         break;
     }
     return out;
+  }
+
+  /**
+   * A Storm sent at one creature or a place strikes the tallest within three paces of it (Stage M10):
+   * by size, a person in metal armour counting as taller, and higher ground higher still.
+   */
+  stormTarget(sp: SpellData, struck: Struck[], at: [number, number]): Struck[] {
+    if (signatureOf(sp)?.id !== 'storm' || sp.effect !== 'harm' || emitKind(sp) !== 'target') return struck;
+    const g = this.g;
+    const cands = [...struck.filter((s) => s.kind !== 'self'), ...this.near(at[0], at[1], 3)];
+    if (struck.length === 0 || struck.some((s) => s.kind === 'self')) {
+      const r = this.s.people.at(at[0], at[1], g.z), a = g.z === this.s.fauna.lv ? this.s.fauna.at(at[0], at[1]) : null;
+      if (r) cands.push({ kind: 'person', r });
+      if (a && !a.servant) cands.push({ kind: 'beast', a });
+    }
+    const RANK: Record<string, number> = { tiny: 0, small: 1, medium: 2, large: 3, huge: 4 };
+    const tall = (s: Struck) => {
+      const [x, y] = posOf(s, g.px, g.py);
+      const size = s.kind === 'beast' ? RANK[s.a.s.size] ?? 2 : 2;
+      return size + (this.metal(s) ? 1 : 0) + (g.z === null ? g.map.elev(x, y) / 3 : 0);
+    };
+    const best = cands.filter((s) => s.kind !== 'self' && !(s.kind === 'beast' && s.a.health?.dead)).sort((a, b) => tall(b) - tall(a))[0];
+    return best ? [best] : struck;
   }
 
   /** Whether a creature wears metal armour (the watch, or the wanderer in mail or plate). */
@@ -914,12 +949,79 @@ export class SpellEffects {
     return (name === 'ice_wall' && props.includes('cold')) || (name === 'earth_wall' && props.includes('solid')) || (name === 'mote' && props.includes('bright'));
   }
 
-  // ---- Saving ------------------------------------------------------------------------------------
+  // ---- Saving (Stage M10) ------------------------------------------------------------------------
 
-  /** Forgets the lingering wounds (the local map left; they are short, and not saved). */
+  /** What was saved for people not here yet: put back on them when they come (by id). */
+  private pending: SpellEffectsSave['people'] = {};
+  private pendingWounds: NonNullable<SpellEffectsSave['lingering']> = [];
+  private pendingExposed: { by: number; until: number }[] | null = null;
+
+  /** Puts back what was saved on those now here. */
+  private restore(): void {
+    const now = this.g.time;
+    if (this.pendingExposed) {
+      const h = this.s.health();
+      if (h) {
+        h.exposed = this.pendingExposed.filter((x) => x.until > now);
+        this.pendingExposed = null;
+      }
+    }
+    if (!Object.keys(this.pending ?? {}).length && !this.pendingWounds.length) return;
+    for (const r of this.s.people.all()) {
+      const p = this.pending?.[r.p.id];
+      if (p) {
+        if (p.spellbound && p.spellbound.until > now) r.spellbound = { ...p.spellbound };
+        if ((p.hushed ?? 0) > now) r.hushed = p.hushed;
+        if (p.states?.length) {
+          const m = r.actor.get(Magic) ?? r.actor.add(new Magic(Magic.empty()));
+          for (const st of p.states) if (st.until < 0 || st.until > now) m.add(st);
+        }
+        if (p.exposed?.length) healthOf(r, now).exposed = p.exposed.filter((x) => x.until > now);
+        delete this.pending![r.p.id];
+      }
+      for (const w of this.pendingWounds.filter((x) => x.who === `p:${r.p.id}`)) {
+        this.lingering.push({ s: { kind: 'person', r }, wound: w.wound, cause: w.cause, sev: w.sev, left: w.left, next: w.next, props: w.props });
+        this.pendingWounds = this.pendingWounds.filter((x) => x !== w);
+      }
+    }
+  }
+
+  export(): SpellEffectsSave {
+    const now = this.g.time, people: NonNullable<SpellEffectsSave['people']> = { ...(this.pending ?? {}) };
+    for (const r of this.s.people.all()) {
+      const sb = r.spellbound && r.spellbound.until > now ? { ...r.spellbound } : undefined;
+      const hushed = (r.hushed ?? 0) > now ? r.hushed : undefined;
+      const states = r.actor.get(Magic)?.active(now).map((x) => ({ ...x })) ?? [];
+      const exposed = healthOf(r, now).exposed?.filter((x) => x.until > now);
+      if (sb || hushed || states.length || exposed?.length) people[r.p.id] = { ...(sb ? { spellbound: sb } : {}), ...(hushed ? { hushed } : {}), ...(states.length ? { states } : {}), ...(exposed?.length ? { exposed } : {}) };
+    }
+    const lingering = [
+      ...this.lingering.filter((l) => l.s.kind !== 'beast').map((l) => ({ who: l.s.kind === 'self' ? 'self' : `p:${(l.s as { r: { p: { id: string } } }).r.p.id}`, wound: l.wound, cause: l.cause, sev: l.sev, left: l.left, next: l.next, props: l.props })),
+      ...this.pendingWounds,
+    ];
+    const exposed = this.s.health()?.exposed?.filter((x) => x.until > now);
+    return { ...(Object.keys(people).length ? { people } : {}), ...(lingering.length ? { lingering } : {}), ...(exposed?.length ? { exposed } : {}) };
+  }
+
+  import(d: SpellEffectsSave | undefined): void {
+    this.lingering = [];
+    this.pending = { ...(d?.people ?? {}) };
+    this.pendingWounds = (d?.lingering ?? []).filter((w) => w.who !== 'self');
+    for (const w of d?.lingering ?? []) if (w.who === 'self') this.lingering.push({ s: { kind: 'self' }, wound: w.wound, cause: w.cause, sev: w.sev, left: w.left, next: w.next, props: w.props });
+    this.pendingExposed = d?.exposed ?? null;
+  }
+
+  /** Forgets the lingering wounds (the local map left). */
   clear(): void {
     this.lingering = [];
   }
+}
+
+/** What is saved of the short spells (Stage M10): on people (by id), the lingering wounds (on the wanderer and people), the wanderer's exposure. */
+export interface SpellEffectsSave {
+  people?: Record<string, { spellbound?: Resident['spellbound']; hushed?: number; states?: SpellState[]; exposed?: { by: number; until: number }[] }>;
+  lingering?: { who: string; wound: 'burn' | 'bruise' | 'frostbite'; cause: string; sev: number; left: number; next: number; props: string[] }[];
+  exposed?: { by: number; until: number }[];
 }
 
 /** Whether two struck are the same creature. */

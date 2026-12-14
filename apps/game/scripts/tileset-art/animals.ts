@@ -847,7 +847,7 @@ function spider(A: Art, d: View, fr: number): void {
 
 // ---- Those that go on two legs: the dead, the cursed and the troll --------------------------------
 
-type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless' | 'spear' | 'knife' | 'longears' | 'longnose' | 'bull' | 'axe' | 'rings';
+type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless' | 'spear' | 'knife' | 'longears' | 'longnose' | 'bull' | 'axe' | 'rings' | 'construct' | 'blocks' | 'pebbles' | 'grain' | 'twigs';
 
 interface Biped {
   /** How tall its legs, trunk and head are, and how wide the trunk and the head from in front (even numbers). */
@@ -886,6 +886,10 @@ const BIPEDS: Record<string, Biped> = {
   goblin: { legs: 2, trunk: 4, head: 5, wide: 4, headW: 6, arm: 5, stoop: 1, c: '#6a8450', cloth: '#7a6248', eye: '#f0e060', extra: ['longears', 'longnose', 'rags', 'knife'] },
   // Taller than a door: a bull's head, rags of old mail (rags with their rings showing), an axe.
   minotaur: { legs: 5, trunk: 8, head: 7, wide: 10, headW: 8, arm: 9, limb: 3, gap: 2, stoop: 1, c: '#6e4c34', cloth: '#767a82', eye: '#f0b840', extra: ['bull', 'fur', 'rags', 'rings', 'axe'] },
+  // Things made to walk (a brow and no mouth): stone blocks, packed earth, split logs.
+  stone_golem: { legs: 6, trunk: 11, head: 5, wide: 14, headW: 6, arm: 13, limb: 4, gap: 2, stoop: 1, c: '#8c8680', eye: '#9ce0ff', extra: ['construct', 'blocks'] },
+  clay_golem: { legs: 3, trunk: 6, head: 4, wide: 6, headW: 6, arm: 7, limb: 3, stoop: 1, c: '#8a6646', eye: '#f0c468', extra: ['construct', 'warts', 'roots', 'pebbles'] },
+  wood_golem: { legs: 4, trunk: 5, head: 4, wide: 6, headW: 6, arm: 7, gap: 2, stoop: 1, c: '#8a6a48', eye: '#c4ec6a', extra: ['construct', 'grain', 'twigs'] },
 };
 
 type Weapon = 'sword' | 'spear' | 'knife' | 'axe';
@@ -894,6 +898,7 @@ const WOOD: RGB = [208, 190, 148], HILT: RGB = [70, 52, 36], HAFT: RGB = [128, 9
 
 const BONE: RGB = [226, 218, 196], FANG: RGB = [244, 240, 228], MAW: RGB = [64, 28, 30], STEEL: RGB = [196, 202, 210], GOLD: RGB = [200, 164, 72], IRON: RGB = [92, 96, 106];
 const WEED: RGB = [46, 84, 52], CLAY: RGB = [110, 84, 56], ROOT: RGB = [86, 60, 38], GLOW: RGB = [200, 240, 255];
+const MOSS: RGB = [112, 134, 72], PEBBLE: RGB = [160, 154, 144], CUT: RGB = [208, 172, 122], LEAF: RGB = [118, 156, 72];
 
 /** What covers and marks a trunk (its pixels, from x0 to x1 and tt down to tb), the same from every side. */
 function dress(A: Art, b: Biped, trunk: Px[], x0: number, x1: number, tt: number, tb: number, spine: number[]): void {
@@ -910,6 +915,14 @@ function dress(A: Art, b: Biped, trunk: Px[], x0: number, x1: number, tt: number
   }
   if (X.has('rags')) A.mark(trunk.filter(([x, y]) => !speck(x, y, 4)), cloth);
   if (X.has('rings')) A.shift(trunk.filter(([x, y]) => !speck(x, y, 4) && (x + y) % 2 === 0), 1);
+  if (X.has('blocks')) {
+    // Courses of blocks, their joints staggered, moss in some of them.
+    const joints = trunk.filter(([x, y]) => (y - tt) % 4 === 3 || (x - x0 + (Math.floor((y - tt) / 4) % 2 ? 3 : 0)) % 6 === 5);
+    A.shift(joints, 2);
+    A.mark(joints.filter(([x, y]) => speck(x, y, 3)), MOSS);
+  }
+  if (X.has('pebbles')) A.mark(trunk.filter(([x, y]) => speck(x + 4, y + 1, 6)), PEBBLE);
+  if (X.has('grain')) A.shift(trunk.filter(([x]) => (x - x0) % 2 === 1), 1);
   if (X.has('loin')) A.mark(trunk.filter(([, y]) => y > tb - (b.trunk >= 10 ? 4 : 2)), cloth);
   if (X.has('sash')) A.mark(trunk.filter(([x, y]) => Math.abs(x - x0 - ((y - tt) * (x1 - x0)) / (tb - tt)) < 0.8), cloth);
   // A hem over the legs: whole for mail, in tatters otherwise.
@@ -941,6 +954,16 @@ function skull(A: Art, b: Biped, hx0: number, hx1: number, ht: number, hb: numbe
     A.mark(row(ht + 1, hx0, hx1), GOLD);
   }
   if (X.has('weed')) A.mark([...col(hx0, ht + 1, hb), ...col(hx1 - 1, ht, ht + 2)], WEED);
+  if (X.has('blocks')) A.mark([[hx0, ht + 1], [hx1 - 1, ht]], MOSS);
+  if (X.has('grain')) {
+    // A log's cut end on top, its bark below.
+    A.mark(row(ht, hx0 + 1, hx1 - 1), CUT);
+    A.shift(head.filter(([x, y]) => y > ht && (x - hx0) % 2 === 1), 1);
+  }
+  if (X.has('twigs')) {
+    A.thin([[hx0 + 1, ht - 1], [hx1 - 1, ht - 1], [hx1, ht - 2]], tone(hex(b.c), 0.2));
+    A.thin([[hx0, ht - 2], [hx0 + 1, ht - 2], [hx1 + 1, ht - 2]], LEAF);
+  }
 }
 
 function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
@@ -960,6 +983,9 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
     const ax = side < 0 ? x0 - aw : x1 + 1, end = tt + b.arm - 1 - (up ? 1 : 0);
     A.part(box(ax, tt, ax + aw - 1, end - 1), X.has('mail') ? cloth : skin);
     A.part(row(end, ax, ax + aw - 1), skin, 2);
+    if (X.has('blocks')) A.shift(row(tt + (b.arm >> 1), ax, ax + aw - 1), 2);
+    // A made thing's arms hang clear of it: a shadow down the side nearest the trunk.
+    if (X.has('construct') && aw > 1) A.shift(col(side < 0 ? ax + aw - 1 : ax, tt + 1, end), 1);
     if (X.has('claws')) A.dot([[ax, end + 1], ...(aw > 1 ? [[ax + aw - 1, end + 1] as Px] : [])], BONE, 0);
     if (side === armed) {
       const sx = side > 0 ? ax + aw : ax - 1;
@@ -1017,7 +1043,8 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
     A.dot(row(hb, hx0 + 1, hx1 - 1), MAW, 1);
     A.dot([[hx0 + 1, hb], [hx1 - 1, hb]], BONE, 0);
     A.part(box(mid - 1, eyeY, mid, eyeY + 1), tone(skin, 0.2), 0);
-  } else if (X.has('sockets')) A.shift(row(hb, hx0 + 1, hx1 - 1).filter(([x]) => (x - hx0) % 2 === 1), 2);
+  } else if (X.has('construct')) A.shift(row(eyeY - 1, hx0 + 1, hx1 - 1), 1);
+  else if (X.has('sockets')) A.shift(row(hb, hx0 + 1, hx1 - 1).filter(([x]) => (x - hx0) % 2 === 1), 2);
   else A.shift(row(hb, mid - 1, mid), 2);
   for (const [x, y] of both([[eyeX, eyeY]])) A.eye(x, y, b.eye ? hex(b.eye) : X.has('sockets') ? INK : eyeOn(skin));
 }
@@ -1074,6 +1101,7 @@ function bipedSide(A: Art, b: Biped, fr: number): void {
     const swing = fr === 0 ? 0 : (fr === 1 ? 1 : -1) * (b.arm >= 10 ? 4 : 2), pts: Px[] = [];
     for (let i = 0; i < b.arm - 1; i++) for (let j = 0; j < aw; j++) pts.push([ax + j + Math.round((swing * i) / b.arm), tt + i]);
     A.part(pts, sleeve);
+    if (X.has('blocks')) A.shift(pts.filter(([, y]) => y === tt + (b.arm >> 1)), 2);
     A.part(row(end, ax + swing, ax + swing + aw - 1), skin, 2);
     if (X.has('claws')) A.dot([[ax + swing + aw - 1, end + 1]], BONE, 0);
   }
@@ -1103,6 +1131,8 @@ function bipedSide(A: Art, b: Biped, fr: number): void {
   } else if (X.has('longnose')) {
     A.part([[hx1 + 1, eyeY], [hx1 + 1, eyeY + 1], [hx1 + 2, eyeY + 1]], tone(skin, 0.2));
     A.dot([[hx1 - 1, hb], [hx1, hb]], MAW, 1);
+  } else if (X.has('construct')) {
+    A.shift(row(eyeY - 1, hx1 - 2, hx1), 1);
   } else {
     A.part([[hx1 + 1, eyeY + 1]], skin);
     if (X.has('jaw')) {

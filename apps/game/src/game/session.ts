@@ -543,6 +543,11 @@ export class PlaySession {
     // Locked and hidden doors, and traps underfoot (game/locks.ts, game/hidden.ts).
     game.barred = (x, y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? this.labyrinths.bump(x, y) ?? this.locks.bump(x, y) : name === 'door' ? this.households.bump(x, y) : null);
     game.levitating = () => this.magic.levitating();
+    // Held and blinded by magic; a bird's form flying, a swimming beast's swimming (Stage M10).
+    game.heldFast = () => !!this.player?.get(Magic)?.has('held', game.time);
+    game.blinded = () => !!this.player?.get(Magic)?.has('blinded', game.time);
+    game.flying = () => this.shapes.flies();
+    game.swimmer = () => this.shapes.swims();
     game.onStep = (x, y, z) => {
       // Floating above the floor, the wanderer sets off no trap or glyph underfoot.
       if (!this.magic.levitating()) {

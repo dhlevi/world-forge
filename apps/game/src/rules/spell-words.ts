@@ -11,7 +11,8 @@ import { CURSE_DOES, curseInfo, LIFTS, WHEN_WORDS } from './cursing';
 import { namedUse } from './sigils';
 import { compoundOf, duration, emit, focus, propsOf } from './magic';
 import { aForm, formGifts, formOf, meldOf } from './shapes';
-import { cellOf, lingers, riderWords, ridersOf, signatureOf, zoneOf } from './spell-effects';
+import { ENDS_WORDS, TRIGGER_WORDS } from './conditions';
+import { cellOf, HAZE_RIDERS, lingers, riderWords, ridersOf, signatureOf, zoneOf } from './spell-effects';
 import type { SpellData } from '../actors/components';
 
 /** One line of a spell's telling: what it is about, and what it says. */
@@ -178,7 +179,11 @@ function ownWords(sp: SpellData): string {
       return 'Takes, but nothing of this kind comes of it yet.';
     case 'bind':
       if (has('living') && has('mental')) return `Calms a beast for ${lastsWords(sp, 30, '2 minutes')}, or stops a person fighting. ${resist}`;
-      if (has('forceful')) return `Holds those struck fast for ${lastsWords(sp, 30, '2 minutes')}. ${resist}`;
+      if (has('forceful') || has('solid')) {
+        // A golem (Stage M10).
+        const stuff = has('solid') ? 'stone (a boulder, a statue, rubble) or bare earth' : 'stone or wood (a boulder, a statue, rubble, a woodpile, a stump)';
+        return `Holds those struck fast for ${lastsWords(sp, 30, '2 minutes')}. ${resist} Cast on ${stuff} with no one there, it animates a golem to serve you${sp.duration === 'lasting' ? ' until it is destroyed, spending an anchor' : ` for ${lastsWords(sp, 600, '10 minutes')}`}: a clay or wood golem wants power 4, a stone golem 6; one for each 30 of Conjuration.`;
+      }
       if (has('mental')) return `Seizes those struck with terror, and they run. ${resist}`;
       return 'Touches those struck, but binds nothing of this kind.';
     case 'unbind':
@@ -240,8 +245,14 @@ export function describeSpell(sp: SpellData): SpellLine[] {
   if (sig) out.push({ label: 'Compound', text: sig.says });
   if (lingers(sp)) {
     const z = zoneOf(propsOf(sp));
-    if (z) out.push({ label: 'Lingers', text: `${sp.emit === 'aura' ? 'Clings about you, striking those beside you each turn' : `${z.says.charAt(0).toUpperCase()}${z.says.slice(1)} on each open tile it reached`}, for ${lastsWords(sp, 30, '10 minutes')} (half an hour at most): every three seconds, those in it take its work at half the power.` });
+    // The haze told by what it does (Stage M10).
+    const hz = z?.id === 'haze' ? (HAZE_RIDERS[propsOf(sp).find((p) => HAZE_RIDERS[p]) ?? ''] ?? []) : [];
+    const says = hz.length && z ? `leaves a shimmering haze that ${hz.map(riderWords).join(' and ').replace(/ \(.*?\)/g, '')} those in it` : z?.says ?? '';
+    if (z) out.push({ label: 'Lingers', text: `${sp.emit === 'aura' ? 'Clings about you, striking those beside you each turn' : `${says.charAt(0).toUpperCase()}${says.slice(1)} on each open tile it reached`}, for ${lastsWords(sp, 30, '10 minutes')} (half an hour at most): every three seconds, those in it take its work at half the power.` });
   }
+  // Its conditions (Stage M10).
+  if (sp.trigger) out.push({ label: 'Held ready', text: `Cast now and paid for now, it waits on you for a day at most, and goes off ${TRIGGER_WORDS[sp.trigger]}, on you or the nearest foe in reach. Two at most may be held ready.` });
+  if (sp.ends) out.push({ label: 'Ends', text: `Its work ends ${ENDS_WORDS[sp.ends]}${sp.duration === 'lasting' ? ', and lasts until then' : ', if it has not run out first'}.` });
   const r = reachWords(sp);
   if (r) out.push({ label: 'Falls', text: r });
   const d = duration(sp.duration);

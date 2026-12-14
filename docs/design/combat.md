@@ -328,3 +328,18 @@ As measured (scripts/beginner-test.ts, twelve fights each, a spear and no armour
 
 A long blade the beginner barely knows (12.8) still does badly against three kobolds.
 
+
+## Striking the helpless and the unaware (from play, 13 December 2026)
+
+A sleeping bison was as hard for a beginner to hit as a waking one: its dodging fell to nothing, but
+the chance stayed the beginner's skill against an easy mark, about one in two. Now
+(`rules/combat.ts`, `strikeTerms` and `strikeBeast`; `game/fights.ts`, `targetOf`):
+
+- **Helpless** (asleep, senseless, down, bound, or held or put to sleep by a spell): no dodging and no
+  guard, 45 to strike, the blow always on the part aimed at, and twice as deep. A beginner's knife
+  hits a sleeping bison 98 times in 100.
+- **Taken unawares** (a beast that has not noticed the wanderer in the last minute; a person not
+  fighting who cannot see them: the wanderer unseen by magic, or creeping up sneaking from behind):
+  no dodging and no guard, 25 to strike, the blow on the part aimed at, half as deep again.
+- The first blow wakes or warns them, so only it gains. The telling says so ("The bison lies
+  helpless."; "never sees it coming"). A shot at a sleeping beast gains 25 (it was 10).

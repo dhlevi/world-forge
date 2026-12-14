@@ -245,7 +245,7 @@ export const PROTECTS: Record<string, string[]> = {
 /** The compounds of two: each one's own work, in words (game/spell-effects.ts does it). */
 export const SIGNATURES: Record<string, { effects: string[]; says: string }> = {
   magma: { effects: ['harm', 'create'], says: 'Leaves flames burning where it strikes.' },
-  storm: { effects: ['harm'], says: 'Strikes half as hard again at those in metal armour, and stuns.' },
+  storm: { effects: ['harm'], says: 'Strikes the tallest within three paces of where it is sent, half as hard again at those in metal armour, and stuns.' },
   blizzard: { effects: ['harm', 'create', 'alter'], says: 'Rimes the ground it reaches, and blinds.' },
   sandstorm: { effects: ['harm', 'alter'], says: 'Blinds, and scours (open to wounds).' },
   illusion: { effects: ['create', 'alter'], says: 'Makes a phantom that draws foes to it.' },

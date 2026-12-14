@@ -141,7 +141,7 @@ export interface Resident {
   plight?: Plight;
   plightAt?: number;
   /** A spell on them (docs/design/magic.md; game/magic.ts): held fast or asleep until a time. Not saved. */
-  spellbound?: { kind: 'held' | 'asleep'; until: number };
+  spellbound?: { kind: 'held' | 'asleep'; until: number; ends?: 'struck' | 'dawn' | 'dusk' | 'leave'; since?: number };
   /** Their magic hushed by a spell until then (game seconds; game/spell-effects.ts, Stage M9): a hostile mage cannot cast. */
   hushed?: number;
   harmedBy?: string;

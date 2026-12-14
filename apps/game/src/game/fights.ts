@@ -41,14 +41,32 @@ export class Fights {
       const a = f.a;
       return {
         name: `the ${a.s.name}`, health: this.s.fauna.healthOf(a, this.s.game.time), fight: fightOf(a.s), size: a.s.size,
-        asleep: a.state === 'sleep' || (a.health?.senseless() ?? false), unaware: !a.fight && this.s.game.time - a.noticed > 60,
+        // Held or put to sleep by a spell, it is as helpless (game/magic.ts).
+        asleep: a.state === 'sleep' || (a.health?.senseless() ?? false) || (!!a.spell && a.spell.until > this.s.game.time && (a.spell.kind === 'held' || a.spell.kind === 'asleep')),
+        unaware: !a.fight && this.s.game.time - a.noticed > 60,
         ...(a.s.monster ? { weak: a.s.monster.weak, warded: !!a.s.monster.warded } : {}),
         ...(a.fight ? { stance: a.fight.stance } : {}),
       };
     }
     const r = f.r;
-    const helpless = r.where === 'asleep' || r.plight === 'down' || r.plight === 'bound';
-    return folkTarget(r, r.fight?.intent ?? 'defend', this.s.people.opinions, this.s.game.time, helpless, !r.fight && r.where === 'asleep');
+    const now = this.s.game.time;
+    const helpless = r.where === 'asleep' || r.plight === 'down' || r.plight === 'bound' || (!!r.spellbound && r.spellbound.until > now);
+    return folkTarget(r, r.fight?.intent ?? 'defend', this.s.people.opinions, now, helpless, !helpless && this.unawareOf(r));
+  }
+
+  /**
+   * Whether a person does not see the wanderer coming (from play, 13 December 2026): not fighting,
+   * and either the wanderer is unseen by magic, or creeps up sneaking from behind them (not from
+   * before them, where they would see).
+   */
+  private unawareOf(r: Resident): boolean {
+    const g = this.s.game;
+    if (r.fight || r.plight) return false;
+    if (this.s.magic.veil() < 1) return true;
+    if (!g.sneaking) return false;
+    const [fx, fy] = r.facing === 'n' ? [0, -1] : r.facing === 's' ? [0, 1] : r.facing === 'e' ? [1, 0] : [-1, 0];
+    // In front of them (the way they face, or to its sides): seen.
+    return (g.px - r.x) * fx + (g.py - r.y) * fy < 0;
   }
 
   /** A foe's name in the telling ("the wolf", "the guard", "Ana"). */

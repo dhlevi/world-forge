@@ -31,6 +31,7 @@ import { isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
 import type { Struck } from './magic';
 import type { PlaySession } from './session';
+import { bearing, compassWord } from '../util';
 
 /** A person changed into a beast: the form, and until when. */
 interface PersonShape {
@@ -46,6 +47,9 @@ export interface ShapesSave {
 
 /** Whether a form frightens a town: a predator of a wolf's size or more, a monster, or a great beast that is not tame. */
 const dangerous = (s: Species): boolean => !!s.monster || (s.diet === 'predator' && SIZE_RANK[s.size] >= 2) || (SIZE_RANK[s.size] >= 3 && s.temper !== 'tame' && s.temper !== 'timid');
+
+/** A nose keen enough to smell beasts and people unseen (the species' smell, as its reach in tiles; Stage M10). */
+const KEEN_NOSE = 12;
 
 export class Shapes {
   /** The forms the wanderer knows (species ids), kept here and given to their magic when they have it. */
@@ -251,6 +255,51 @@ export class Shapes {
     return s ? formPace(s) : 1;
   }
 
+  /** Whether the form flies (a bird's: Stage M10): over water, traps, hedges and fences. */
+  flies(): boolean {
+    return this.species()?.plan === 'bird';
+  }
+
+  /** Whether the form swims deep water at a walk (a beast that swims: Stage M10). */
+  swims(): boolean {
+    return !!this.species()?.swims;
+  }
+
+  /** How far the form smells beasts and people unseen (tiles; 0 for a dull nose: Stage M10). */
+  scentReach(): number {
+    const s = this.species();
+    return s && s.smell >= KEEN_NOSE ? Math.round(s.smell) : 0;
+  }
+
+  /** The creatures smelt already (so that each is told once while it stays in the scent's reach). */
+  private smelt = new Set<string>();
+
+  /** A keen nose (Stage M10): beasts and people unseen within its reach, told as each comes into it. */
+  private sniff(): void {
+    const g = this.g, r = this.scentReach();
+    if (!r || this.s.state.mode !== 'local') {
+      this.smelt.clear();
+      return;
+    }
+    const now: string[] = [], told: string[] = [];
+    const at = (x: number, y: number) => {
+      const dx = x - g.px, dy = y - g.py, m = Math.round(Math.hypot(dx, dy) * 1.5);
+      return `${m} m ${compassWord(bearing(dx, -dy))}`;
+    };
+    for (const a of this.s.fauna.all()) {
+      if (a.health?.dead || a.servant || Math.max(Math.abs(a.x - g.px), Math.abs(a.y - g.py)) > r) continue;
+      now.push(a.id);
+      if (!g.isVisible(a.x, a.y) && !this.smelt.has(a.id)) told.push(`${a.s.name} (${at(a.x, a.y)})`);
+    }
+    for (const p of this.s.people.all()) {
+      if (p.z !== g.z || Math.max(Math.abs(p.x - g.px), Math.abs(p.y - g.py)) > r) continue;
+      now.push(`p:${p.p.id}`);
+      if (!g.isVisible(p.x, p.y) && !this.smelt.has(`p:${p.p.id}`)) told.push(`a person (${at(p.x, p.y)})`);
+    }
+    this.smelt = new Set(now);
+    if (told.length) g.say(`You smell ${told.slice(0, 3).join(', ')}${told.length > 3 ? `, and ${told.length - 3} more` : ''}.`);
+  }
+
   /** How far the form sees in the dark (tiles; 0 if not). */
   darkSight(): number {
     const s = this.species();
@@ -323,6 +372,7 @@ export class Shapes {
           if (h) h.d.wounds = h.d.wounds.filter((w) => w.sev > 0.2 || w.ruin);
         }
         if (sp && dangerous(sp)) this.alarm(sp, now);
+        this.sniff();
       }
     }
     // People changed: they keep from fights; their time up, they are themselves again.

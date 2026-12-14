@@ -45,7 +45,9 @@ import { LOUD } from '../world/senses';
 import { opinionWords } from '../world/opinions';
 import { cap } from '../util';
 import { FieldWork } from './fieldwork';
-import { SpellEffects } from './spell-effects';
+import { SpellEffects, type SpellEffectsSave } from './spell-effects';
+import { SpellConditions, type HeldReady } from './conditions';
+import { UNTIL_ENDING_S } from '../rules/conditions';
 import { Cursing, type CursingSaveData } from './cursing';
 import type { Placed } from './placed';
 import type { ServantRec } from './servants';
@@ -86,6 +88,10 @@ export interface MagicSaveData {
   cursing?: CursingSaveData;
   /** The wanderer's servants (game/servants.ts). */
   servants?: ServantRec[];
+  /** Spells held ready on a trigger (Stage M10; game/conditions.ts). */
+  held?: HeldReady[];
+  /** The short spells kept (Stage M10; game/spell-effects.ts): on people, lingering wounds, exposure. */
+  fx?: SpellEffectsSave;
   /** The magic of the body under way (game/body-magic.ts). */
   body?: BodyMagicSave;
   /** The names known (game/sigils.ts). */
@@ -109,6 +115,8 @@ export class Spellcasting extends FieldWork {
   castProps: string[] = [];
   /** A spell's riders, lingering areas, the compounds of two and the cells (Stage M9). */
   readonly fx = new SpellEffects(this.s, this);
+  /** Spells held ready on a trigger, and spells' endings (Stage M10). */
+  readonly cond = new SpellConditions(this.s, this);
   softened: { x: number; y: number; was: number; until: number }[] = [];
 
   // ---- What is known ------------------------------------------------------------------------------
@@ -399,7 +407,8 @@ export class Spellcasting extends FieldWork {
     else if (emitDef(sp.emit)?.kind === 'placed') {
       const [px, py] = this.tileOf(t);
       text = this.s.placed.set(sp, sp.power + (res.grade === 'fine' ? 2 : 0), px, py, this.lasts(sp, 600));
-    } else text = this.apply(sp, sp.power + (res.grade === 'fine' ? 2 : 0), r.struck, r.tiles, this.tileOf(t), res.grade);
+    } else if (sp.trigger) text = this.cond.hold(sp, sp.power + (res.grade === 'fine' ? 2 : 0));
+    else text = this.apply(sp, sp.power + (res.grade === 'fine' ? 2 : 0), r.struck, r.tiles, this.tileOf(t), res.grade);
     this.s.say(`${text}${strain}`);
     this.regard(sp);
     const [tx, ty] = this.tileOf(t);
@@ -506,6 +515,8 @@ export class Spellcasting extends FieldWork {
   lasts(sp: SpellData, floor = 60): number {
     const d = duration(sp.duration);
     if (!d) return floor;
+    // Lasting until its ending comes (Stage M10).
+    if (d.seconds === -2 && sp.ends) return UNTIL_ENDING_S;
     if (d.seconds === -1) return -1;
     return Math.max(floor, d.seconds);
   }
@@ -519,6 +530,8 @@ export class Spellcasting extends FieldWork {
     void grade;
     // An aura's harm and binding fall on those about the caster, never the caster (Stage M9).
     if (emitDef(sp.emit)?.kind === 'aura' && (sp.effect === 'harm' || sp.effect === 'bind')) struck = struck.filter((s) => s.kind !== 'self');
+    // A Storm strikes the tallest near where it is sent (Stage M10).
+    struck = this.fx.stormTarget(sp, struck, at);
     // A compound of three (Stage M5): its own work first.
     const comp = sp.elements.length === 3 ? compoundOf(sp)?.id : undefined;
     if (comp) {
@@ -531,6 +544,11 @@ export class Spellcasting extends FieldWork {
     if (sp.focus) return this.s.bodyMagic.apply(sp, power, struck.length ? struck : [{ kind: 'self' }]);
     // The dead raised, and a beast summoned to serve (game/servants.ts).
     if (sp.effect === 'bind' && props.has('dead') && !sp.curse) return this.s.servants.raise(sp, power, at, this.lasts(sp));
+    // A golem (Stage M10): Bind with Earth or Force on what lies at a place, with no creature struck.
+    if (sp.effect === 'bind' && (props.has('solid') || props.has('forceful')) && !sp.curse && !props.has('living') && !struck.some((s) => s.kind !== 'self')) {
+      const t = this.s.servants.animate(sp, power, at, this.lasts(sp), props);
+      if (t) return t;
+    }
     if (sp.effect === 'bind' && props.has('living') && props.has('spiritual')) return this.s.servants.summon(sp, power, struck, this.lasts(sp));
     let text = this.work(sp, power, struck, tiles, at, props);
     // Stage M9 (game/spell-effects.ts): where the effect's own work had nothing for its properties, the
@@ -539,6 +557,8 @@ export class Spellcasting extends FieldWork {
     const more = this.fx.signature(sp, power, struck, tiles, at);
     if (more.length) text = `${text.replace(/\.$/, '')}; ${more.join('; ')}.`;
     const stays = this.fx.linger(sp, power, tiles, at);
+    // An ending (Stage M10): the work just laid knows when it ends.
+    this.cond.mark(sp, struck);
     return stays ? `${text} ${stays}` : text;
   }
 
@@ -916,7 +936,7 @@ export class Spellcasting extends FieldWork {
 
   /** Lays a spell's work on the wanderer. */
   state(s: SpellState): void {
-    this.magic()?.add({ ...s, props: s.props ?? this.castProps });
+    this.magic()?.add({ ...s, props: s.props ?? this.castProps, since: this.g.time });
   }
 
   private protect(sp: SpellData, power: number, struck: Struck[], props: Set<string>): string {
@@ -1255,8 +1275,9 @@ export class Spellcasting extends FieldWork {
   /** As time passes: spells run out, held ones drain the mind (and break when the caster is hurt), wards of life heal. */
   tick(now: number, dt: number): void {
     const a = this.s.player, m = a?.get(Magic);
-    // Lingering wounds and areas (Stage M9).
+    // Lingering wounds and areas (Stage M9); endings, and spells held ready (Stage M10).
     this.fx.tick(now);
+    this.cond.tick(now);
     for (const x of [...this.made]) if (x.until <= now) this.unmake(x);
     if (this.softened.some((x) => x.until <= now)) {
       for (const x of this.softened.filter((y) => y.until <= now)) this.g.map.setGroundAt(x.x, x.y, x.was);
@@ -1291,7 +1312,8 @@ export class Spellcasting extends FieldWork {
 
   /** Whether the wanderer floats above the ground (Stage M5). */
   levitating(): boolean {
-    return !!this.s.player?.get(Magic)?.has('levitate', this.g.time);
+    // A bird's form flies over what lies below too (Stage M10).
+    return !!this.s.player?.get(Magic)?.has('levitate', this.g.time) || this.s.shapes.flies();
   }
 
   /** The light the wanderer's magic gives (tiles), if any. */
@@ -1415,11 +1437,14 @@ export class Spellcasting extends FieldWork {
   // ---- Saving ------------------------------------------------------------------------------------
 
   export(): MagicSaveData {
-    return this.made.length ? { made: this.made.map((m) => ({ ...m })) } : {};
+    const held = this.cond.export(), fx = this.fx.export();
+    return { ...(this.made.length ? { made: this.made.map((m) => ({ ...m })) } : {}), ...(held.length ? { held } : {}), ...(Object.keys(fx).length ? { fx } : {}) };
   }
 
   import(d: MagicSaveData | undefined): void {
     this.made = (d?.made ?? []).map((m) => ({ ...m }));
+    this.cond.import(d?.held);
+    this.fx.import(d?.fx);
   }
 
   /** The caster's name, for tests and the telling. */

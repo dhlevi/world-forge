@@ -204,6 +204,15 @@ const fmt = (x: number) => (Math.round(x * 10) / 10).toString();
 const possessive = (name: string) => `${name}'s`;
 
 /** The wanderer's chance with a blow at a target now (for the menu), and the modifiers behind it. */
+/**
+ * Striking one who cannot defend (from play, 13 December 2026): asleep, senseless, down, bound or
+ * held by magic, it is all but a sure blow, and goes in deep; one taken unawares (a beast that has
+ * not noticed the wanderer, a person not fighting who does not see them come) is easily struck, and
+ * harder. The first blow wakes or warns them, so only it gains.
+ */
+const HELPLESS_MOD = 45, UNAWARE_MOD = 25;
+const HELPLESS_SEV = 2, UNAWARE_SEV = 1.5;
+
 export function strikeChance(a: Actor, t: Target, blow: Blow, aim: string | null, stance: Stance, extra: Mod[] = []): { chance: number; mods: Mod[]; difficulty: number } {
   const { difficulty, mods } = strikeTerms(t, blow, aim, stance, extra);
   const c = chanceFor(a, blow.skill, { difficulty, mods });
@@ -221,8 +230,12 @@ function strikeTerms(t: Target, blow: Blow, aim: string | null, stance: Stance, 
   const moving = t.health.capacities().moving;
   // (Skill against skill: a beast's dodging counts for 0.7 of a level, so that equals hit about two
   // times in three.)
-  const guard = t.stance && !t.asleep ? STANCE_MODS[t.stance].defend * 0.7 : 0;
-  const dodge = t.asleep ? 0 : t.fight.dodge * 0.7 * (0.4 + 0.6 * moving) - (t.unaware ? 15 : 0) + guard;
+  const guard = t.stance && !t.asleep && !t.unaware ? STANCE_MODS[t.stance].defend * 0.7 : 0;
+  // Asleep or helpless, it neither dodges nor guards: the blow is all but sure. Taken unawares, it does
+  // not see the blow coming (from play, 13 December 2026: a sleeping bison was as hard to hit as a waking one).
+  const dodge = t.asleep || t.unaware ? 0 : t.fight.dodge * 0.7 * (0.4 + 0.6 * moving) + guard;
+  if (t.asleep) mods.push({ why: `${t.it === 'he' || t.it === 'she' ? (t.it === 'he' ? 'he lies' : 'she lies') : 'it lies'} helpless`, value: HELPLESS_MOD });
+  else if (t.unaware) mods.push({ why: 'taken unawares', value: UNAWARE_MOD });
   return { difficulty: Math.max(DC.trivial, Math.round(dodge)), mods };
 }
 
@@ -238,12 +251,15 @@ export function strikeBeast(a: Actor, t: Target, blow: Blow, aim: string | null,
     return { text: `${miss} (${pct(r.chance)} to hit; rolled ${r.roll})`, tip: tipHead, hit: false, wounds: [], seconds: blow.seconds * (r.grade === 'fumble' ? 1.6 : 1), killed: false };
   }
   const h = t.health, rng = () => h.rng?.() ?? Math.random();
-  // Where it lands: on the part aimed at, mostly; else wherever.
-  let part = aim && h.partOf(aim) && !h.isLost(aim) && rng() < (r.grade === 'fine' ? 0.95 : 0.8) ? h.partOf(aim)! : h.partOf(outerPart(rng, undefined, h.plan).id)!;
+  // Where it lands: on the part aimed at, mostly (always, on one that lies still or does not see it coming); else wherever.
+  const still = t.asleep || t.unaware;
+  let part = aim && h.partOf(aim) && !h.isLost(aim) && (still || rng() < (r.grade === 'fine' ? 0.95 : 0.8)) ? h.partOf(aim)! : h.partOf(outerPart(rng, undefined, h.plan).id)!;
   if (/^(thumb|f\d|t\d)\./.test(part.id)) part = h.partOf(part.parent ?? 'torso')!;
   const margin = clamp(r.chance - r.roll, 0, 60);
   const str = a.get(Traits)?.get('strength') ?? 10;
-  let sev = blow.sev * Math.pow(str / 10, blow.skill === 'shortblades' ? 0.3 : 0.6) * (0.6 + margin / 60) * (r.grade === 'fine' ? 1.25 : 1) * (0.85 + rng() * 0.3);
+  // A blow at one asleep or helpless goes in as deep as the arm can drive it; one taken unawares nearly so.
+  const surprise = t.asleep ? HELPLESS_SEV : t.unaware ? UNAWARE_SEV : 1;
+  let sev = blow.sev * Math.pow(str / 10, blow.skill === 'shortblades' ? 0.3 : 0.6) * (0.6 + margin / 60) * (r.grade === 'fine' ? 1.25 : 1) * (0.85 + rng() * 0.3) * surprise;
   // The hide takes some (most against a cut; less against a thrust).
   const worn = t.armour?.(part.region);
   const hideF = blow.kind === 'cut' ? 1 : blow.kind === 'stab' ? 0.35 : 0.5;
@@ -262,7 +278,7 @@ export function strikeBeast(a: Actor, t: Target, blow: Blow, aim: string | null,
   const wounds = h.hurt({ kind, sev, part: part.id, cause: blow.with.replace(/^your/, 'the wanderer\'s'), deep: blow.deep, now });
   const main = wounds[wounds.length - 1];
   const deeper = wounds.filter((w) => w !== main && h.partOf(w.part)?.inside);
-  let text = `You ${verb} ${t.name} on the ${part.name}`;
+  let text = `${t.asleep ? `${t.name.charAt(0).toUpperCase()}${t.name.slice(1)} lies helpless. ` : t.unaware ? `${t.name.charAt(0).toUpperCase()}${t.name.slice(1)} never sees it coming. ` : ''}You ${verb} ${t.name} on the ${part.name}`;
   if (main) text += main.ruin ? (part.sever ? `, and cut it off.` : `: it is ruined.`) : `: ${/^[aeiou]/.test(h.woundWords(main)) ? 'an' : 'a'} ${h.woundWords(main)}.`;
   else text += '.';
   if (deeper.length) text += ` The blow goes deep, into ${t.its ?? 'its'} ${deeper.map((w) => h.partOf(w.part)?.name ?? w.part).join(' and ')}.`;

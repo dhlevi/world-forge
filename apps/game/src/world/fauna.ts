@@ -155,7 +155,7 @@ export interface Animal {
    * A spell on it (docs/design/magic.md; game/magic.ts): held fast, asleep, slowed (it acts every
    * other turn) or calmed (it will not fight), until a time. Not saved: a spell on a beast wears off.
    */
-  spell?: { kind: 'held' | 'asleep' | 'slowed' | 'calmed'; until: number; skip?: boolean };
+  spell?: { kind: 'held' | 'asleep' | 'slowed' | 'calmed'; until: number; skip?: boolean; ends?: 'struck' | 'dawn' | 'dusk' | 'leave'; since?: number };
   /**
    * The wanderer's servant (docs/design/magic.md, Stage M5; game/servants.ts): raised from the dead
    * or summoned. It is moved and fights by game/servants.ts, not by the herds' ways.

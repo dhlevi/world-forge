@@ -23,6 +23,7 @@
  * Proposed numbers, to tune in play.
  */
 import { curseInfo, LIFTS, termsFault, termsWeight, WHEN_WORDS } from './cursing';
+import { conditionFault, conditionWeight, ENDS_WORDS, TRIGGER_WORDS } from './conditions';
 import { namedUse } from './sigils';
 import { formFault } from './shapes';
 import type { Actor } from '../actors/actor';
@@ -235,7 +236,10 @@ export function spellFault(sp: SpellData): string | null {
   if (sp.elements.length === 3 && !compoundOf(sp)) return 'three elements join only as a named compound (Firestorm, Tempest, Permafrost, Plague, Nightmare, Rift)';
   // Lasting: a placed spell, ice that does not melt, a servant raised from the dead.
   const comp = compoundOf(sp)?.id;
-  const lastingOk = m.kind === 'placed' || (sp.effect === 'create' && comp === 'permafrost') || (sp.effect === 'bind' && sp.elements.includes('death')) || sp.focus === 'sex' || sp.focus === 'limb' || sp.focus === 'form';
+  // A golem (Stage M10: Bind with Earth or Force), and any spell with an ending (it lasts until its ending comes).
+  const lastingOk = m.kind === 'placed' || (sp.effect === 'create' && comp === 'permafrost') || (sp.effect === 'bind' && sp.elements.some((e) => e === 'death' || e === 'earth' || e === 'telekinetic')) || sp.focus === 'sex' || sp.focus === 'limb' || sp.focus === 'form' || !!sp.ends;
+  const cond = conditionFault(sp, m.kind);
+  if (cond) return cond;
   const terms = termsFault(sp, m.kind === 'placed', lastingOk);
   if (terms) return terms;
   if (!sp.components.length || !sp.components.every((c) => component(c))) return 'one component at least';
@@ -298,7 +302,7 @@ export const schoolSkill = (sp: SpellData): string => `spell.${schoolOf(sp)}`;
 export function complexity(sp: SpellData): number {
   const els = sp.elements.reduce((t, id) => t + (element(id)?.w ?? 0), 0);
   const two = sp.elements.length === 2 ? 2 + (compoundOf(sp)?.w ?? 0) : sp.elements.length === 3 ? 4 + (compoundOf(sp)?.w ?? 0) : 0;
-  return (effect(sp.effect)?.w ?? 0) + els + two + (emit(sp.emit)?.w ?? 0) + (duration(sp.duration)?.w ?? 0) + sp.power + termsWeight(sp) + (sp.focus ? focus(sp.focus)?.w ?? 0 : 0);
+  return Math.max(1, (effect(sp.effect)?.w ?? 0) + els + two + (emit(sp.emit)?.w ?? 0) + (duration(sp.duration)?.w ?? 0) + sp.power + termsWeight(sp) + conditionWeight(sp) + (sp.focus ? focus(sp.focus)?.w ?? 0 : 0));
 }
 
 /** The most complex spell a skill in its school can hold. */
@@ -367,7 +371,7 @@ export function partsWords(sp: SpellData): string {
   });
   const comp = compoundOf(sp);
   const fc = sp.focus ? focus(sp.focus) : undefined;
-  const terms = [...(fc ? [`on ${fc.name}${sp.dir ? ` (${sp.dir})` : ''}${sp.shape ? ` (${SPECIES_BY_ID.get(sp.shape)?.name ?? sp.shape})` : ''}`] : []), ...(sp.when ? [`${WHEN_WORDS[sp.when]}${sp.who === 'others' ? ' (anyone but the caster)' : ''}`] : []), ...(sp.curse ? [`laying ${curseInfo(sp.curse.type)?.name ?? sp.curse.type}, lifted ${LIFTS.find((l) => l.id === sp.curse!.lift)?.name ?? ''}`] : [])];
+  const terms = [...(fc ? [`on ${fc.name}${sp.dir ? ` (${sp.dir})` : ''}${sp.shape ? ` (${SPECIES_BY_ID.get(sp.shape)?.name ?? sp.shape})` : ''}`] : []), ...(sp.when ? [`${WHEN_WORDS[sp.when]}${sp.who === 'others' ? ' (anyone but the caster)' : ''}`] : []), ...(sp.trigger ? [`held ready, going off ${TRIGGER_WORDS[sp.trigger]}`] : []), ...(sp.ends ? [ENDS_WORDS[sp.ends]] : []), ...(sp.curse ? [`laying ${curseInfo(sp.curse.type)?.name ?? sp.curse.type}, lifted ${LIFTS.find((l) => l.id === sp.curse!.lift)?.name ?? ''}`] : [])];
   return `${effect(sp.effect)?.name ?? sp.effect}, ${els.join(' and ')}${comp ? ` (${comp.name})` : ''}, ${emit(sp.emit)?.name ?? sp.emit}, ${duration(sp.duration)?.name ?? sp.duration}, power ${sp.power}${terms.map((t) => `, ${t}`).join('')}`;
 }
 

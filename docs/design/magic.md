@@ -1226,6 +1226,115 @@ combinations allowed to do nothing (a Bind on oneself, a spell with nothing of i
   the wanderer (the riders that only hold or blind pass the wanderer by); and the lingering areas
   drawn as more than their tile's colour until the tileset has pictures for them.
 
+## Stage M10: golems, conditions, and the smaller gaps (decided 13 December 2026)
+
+Decided by the user (13 December 2026): golems and conditions on ordinary spells, and the smaller
+gaps left by M8 and M9, before alchemy.
+
+### Golems
+
+- **The spell:** Bind with Earth or with Force (Telekinetic), cast on a place where there is
+  something to animate and no creature (cast on a creature, it holds it fast, as before). It is
+  Conjuration's, as Bind is.
+- **What rises:** stone (a boulder, a statue, rubble or loose stones) rises as a **stone golem**
+  (large, slow, hard to cut, the strongest); bare earth or mud as a **clay golem** (as big as a
+  man); wood (a woodpile, stacked firewood, a stump) as a **wood golem** (as big as a man, quick,
+  and afraid of fire). Earth animates stone and earth; Force animates stone and wood.
+- **What it takes:** a power of twice the golem's size rank (a clay or wood golem 4, a stone golem
+  6). The material is used up: a boulder or a statue is gone from the map while the golem stands.
+- **How long:** as raising the dead: timed (ten minutes at least), or lasting with an anchor spent,
+  until destroyed. One golem for each 30 of Conjuration, at most two, besides the dead raised and
+  the beast summoned.
+- **Serving:** as the other servants (game/servants.ts): it follows, waits or fights at the
+  wanderer's word, goes along on the travel map, and is saved with its wounds. A golem never
+  breaks and runs. When its time ends, or it is destroyed, it falls back into what it was made of
+  (rubble for stone, firewood for wood).
+- **The world:** golems are constructs, a new kind of monster: none in the wild; never a form to
+  take (Stage M8).
+
+### Conditions on ordinary spells
+
+Conditions were the placed spells' alone (Stage M4). Any spell may now carry one of two kinds:
+
+- **A trigger (a contingency):** the spell is cast and paid for now, and held ready on the caster
+  until its trigger, for at most a day: **when you are wounded**, **when a foe comes near** (within
+  three paces), **at dusk** or **at dawn**. It then goes off at full strength on its own target:
+  the caster for a spell on oneself or an aura, else the foe nearest. Two at most held ready at a
+  time. Complexity: two more (three for a foe near). Not with a placed spell, a named one, or a
+  curse.
+- **An ending (until):** the spell's work ends sooner on a condition: **until struck** (the one who
+  bears it is hurt), **until dawn**, **until dusk**, **until you leave** (the local map). An ending
+  makes a spell cheaper (one less for until struck and until you leave), and with an ending a spell
+  on a person, a beast or the caster may be **lasting**, lasting until its ending comes (no anchor:
+  the condition holds it). It applies to the states the spell lays on the caster, and to the spells
+  on beasts and people (held, asleep, slowed, calmed).
+- **The spellcraft window** offers both, the telling tells them, and spell books keep them.
+
+### The smaller gaps
+
+- **A Storm strikes the tallest:** sent at a creature or a place, a Storm's lightning goes to the
+  tallest within three paces of it (by size; a person in metal armour counts as taller), then on as
+  before.
+- **The haze told apart:** a lingering haze's telling names what it does by the property that made
+  it (stuns, slows, displaces, pushes, undoes spells, frightens, puts out fire).
+- **The wanderer blinded and held:** the riders that blind, hold or stun now reach the wanderer
+  too (a spell ward, a ward of the mind against the mind's): held, they cannot move (they can still
+  act and cast); blinded, they see only what is beside them.
+- **Short spells saved:** the spells on people (held, asleep, hushed), and the lingering wounds and
+  the exposure on the wanderer and on people, are kept in the save and put back. Beasts' short
+  spells still pass with the bubble.
+- **Beast forms (Stage M8):** a bird's form flies: over water, pits, traps and glyphs as a
+  levitating caster does, and over hedges, fences and low walls; a swimming beast's form swims
+  deep water at its walking pace and without tiring; a form with a keen nose smells beasts and
+  people unseen within its scent's reach (a line when one comes into it); and a form travels the
+  travel map at its own pace, a large beast's form carrying the pack without being slowed by it.
+  A horse's form bearing a rider waits for companions to ride it (none exist yet).
+
+### Stage M10, as built (13 December 2026)
+
+- **Golems** (`game/servants.ts`, `animate`; core `local/fauna.ts`; `rules/beasts.ts`): three new
+  species of a new kind of monster, the construct (stone golem: large, 900 kg, warded against
+  steel, slow; clay golem: a man's size; wood golem: a man's size, quick, afraid of fire), none in
+  the wild and never a form to take. Bind with Earth or Force, cast at a place with no creature
+  struck (game/magic.ts, before the ordinary binding): a boulder, a statue, rubble, loose stones or
+  scree rise as a stone golem (power 6), bare earth, grass, a road or mud under Earth as a clay golem
+  (4), and a woodpile, firewood or a stump under Force as a wood golem (4). The stone or wood is used
+  up; one golem for each 30 of Conjuration, at most two; timed (ten minutes at least) or lasting with
+  an anchor. They serve as the other servants, never break, and fall back into rubble or firewood
+  when they end or are released. Bind with Earth or Force may now be lasting.
+- **Conditions** (`rules/conditions.ts`, `game/conditions.ts`, `SpellConditions` held by
+  `Spellcasting.cond`): `SpellData.trigger` (hurt, foe, dusk, dawn) and `SpellData.ends` (struck,
+  dawn, dusk, leave), with their faults (no trigger on a placed or named spell or a curse; no ending
+  on an instant one) and weights (a trigger two, a foe near three; until struck or until you leave
+  one less). A spell with a trigger, cast and succeeding, is held ready (at most two, a day each;
+  kept in the save) and goes off at its power, on the caster or the nearest foe in reach (twelve
+  paces; a foe near: three). The work a spell with an ending lays (the wanderer's states, a person's
+  states and spell, a beast's spell) is marked with it, and ends when it comes: dawn and dusk by the
+  sun's phase, struck by a wound since it was laid, leave on going to the travel map. With an ending,
+  a spell may be lasting (taken as a year for its reckoning). The spellcraft window offers "Held
+  ready" and "Ends"; the telling and the spell's parts say them.
+- **A Storm strikes the tallest** (`SpellEffects.stormTarget`): sent at one creature or a place, it
+  goes to the tallest within three paces (size, metal armour one more, and the ground's height).
+- **The haze told apart:** its "Lingers" line names its riders (stuns, slows, displaces...).
+- **The wanderer held and blinded:** two new states, `held` (no step: game.ts `heldFast`) and
+  `blinded` (only what is beside them seen: `computeSight`), laid by the riders that hold, stun and
+  blind (thirty seconds at most), from lingering areas and hostile spells too.
+- **Short spells saved** (`SpellEffectsSave`, `MagicSaveData.fx`): the spells on people (held,
+  asleep, their states, their magic hushed, their exposure) by id, put back when they come again; the
+  lingering wounds on the wanderer and on people; and the wanderer's exposure. Beasts' still pass.
+- **Beast forms:** a bird's form flies (`Shapes.flies`: levitating, and over hedges, fences, stakes
+  and cracks: game.ts `overFlown`); a swimming beast's form swims deep water at a walk and is not
+  swimming for tiredness (`Shapes.swims`); a nose of 12 or more smells beasts and people unseen
+  within its reach in tiles, each told once as it comes into it (`Shapes.sniff`); the travel map
+  already went at the form's pace (`loadSlow`), and a form already carried its pack unslowed. A horse
+  bearing a rider still waits for companions.
+- **Tests:** `conditions-test.ts` (golems of stone, clay and wood, too weak a binding, the limit,
+  falling back to rubble, lasting wanting an anchor, saved; the conditions' faults and weights, the
+  telling; a mending held ready for a wound, a fire held ready for a foe, held ready saved; asleep
+  until struck, a veil until leaving; a Storm finding the guard, the haze told, the wanderer held and
+  blinded, short spells saved; a crow over a hedge, a beaver swimming, a wolf smelling a boar behind
+  a wall). `monster-test.ts` knows the constructs.
+
 ## Open questions
 
 - The final list of elements and effects, to be completed when magic is built.

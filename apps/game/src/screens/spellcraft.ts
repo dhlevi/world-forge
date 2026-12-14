@@ -10,6 +10,7 @@ import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import { Identity, Magic, type CurseLift, type SpellData } from '../actors/components';
 import { CURSE_DOES, curseInfo, LAYABLE, LIFTS, WHEN_WORDS } from '../rules/cursing';
+import { ENDS_WORDS, TRIGGER_WORDS } from '../rules/conditions';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { formPower } from '../rules/shapes';
 import { spellArt, spellFigure, type SigilArt } from '../rules/sigils';
@@ -24,6 +25,8 @@ export class SpellcraftScreen extends Screen {
   readonly state = reactive({
     effect: 'harm', el1: '', el2: '', el3: '', form: 'flowing', emit: 'target', duration: 'instant', power: 2,
     components: ['verbal', 'signs'] as string[], name: '', named: false, message: '', version: 0,
+    /** A trigger and an ending (Stage M10; rules/conditions.ts): '' for none. */
+    trigger: '' as SpellData['trigger'] | '', ends: '' as SpellData['ends'] | '',
     when: 'cross' as NonNullable<SpellData['when']>, who: 'all' as NonNullable<SpellData['who']>, curse: 'ill-luck', lift: 'gift' as CurseLift, focus: '', dir: 'grow' as 'grow' | 'shed', shape: '',
     trace: { key: '', next: 0, misses: 0, on: false, last: -1, drawn: [] as [number, number][] },
     /** The window's page: the spell's parts, or tracing its figure (from play, 13 December 2026). */
@@ -57,9 +60,13 @@ export class SpellcraftScreen extends Screen {
   }
 
   /** A placed spell's conditions, and a curse's kinds and liftings (Stage M4). */
-  terms(): { placed: boolean; curse: boolean; whens: { id: string; name: string }[]; curses: { id: string; name: string }[]; lifts: { id: string; name: string }[] } {
+  terms(): { placed: boolean; curse: boolean; whens: { id: string; name: string }[]; curses: { id: string; name: string }[]; lifts: { id: string; name: string }[]; triggers: { id: string; name: string }[]; endings: { id: string; name: string }[]; conditions: boolean } {
     const s = this.state;
     return {
+      // Conditions on an ordinary spell (Stage M10): not on a placed or named one.
+      conditions: s.emit !== 'placed' && s.emit !== 'named',
+      triggers: Object.entries(TRIGGER_WORDS).map(([id, name]) => ({ id, name })),
+      endings: Object.entries(ENDS_WORDS).map(([id, name]) => ({ id, name })),
       placed: s.emit === 'placed',
       curse: s.effect === 'bind' && (s.el1 === 'curse' || s.el2 === 'curse'),
       whens: Object.entries(WHEN_WORDS).map(([id, name]) => ({ id, name })),
@@ -89,6 +96,7 @@ export class SpellcraftScreen extends Screen {
     const sp: SpellData = {
       name: '', effect: s.effect, elements, ...(water ? { form: s.form } : {}), emit: s.emit, duration: s.duration, power: Math.max(1, Math.min(10, Math.round(s.power))), components: [...s.components],
       ...(t.placed ? { when: s.when, who: s.who } : {}), ...(t.curse ? { curse: { type: s.curse, lift: s.lift } } : {}),
+      ...(t.conditions && s.trigger ? { trigger: s.trigger } : {}), ...(t.conditions && s.ends ? { ends: s.ends } : {}),
       ...(this.focuses().list.some((f) => f.id === s.focus) ? { focus: s.focus, ...(this.focuses().dirs.length ? { dir: s.dir } : {}), ...(s.focus === 'form' && s.shape ? { shape: s.shape } : {}) } : {}),
     };
     sp.name = s.named && s.name.trim() ? s.name.trim() : this.play.session.magic.nameFor(sp);
