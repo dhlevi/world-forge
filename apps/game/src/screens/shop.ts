@@ -309,6 +309,10 @@ export class ShopScreen extends Screen {
         out.push({ item, price: askPrice(itemValue(item), d.id, this.deal, mf.factor, dear), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
       }
     }
+    // An apothecary's or a witch's ingredients of alchemy (Stage A1): minerals and dried herbs of the day.
+    if (tags.has('apothecary') || tags.has('witch')) {
+      for (const item of this.play.session.alchemy.wares(r)) out.push({ item, price: askPrice(itemValue(item), item.def, this.deal, 1, dear), left: 3 + Math.floor(r() * 4) });
+    }
     // A caravan's load (E3): its goods, as many as it carries, at a tenth over their price where they came from.
     if (this.place.cargo) {
       for (const c of this.place.cargo) {
@@ -368,6 +372,8 @@ export class ShopScreen extends Screen {
       return;
     }
     const it = makeItem(w.item.def, { quality: w.item.quality, make: w.item.make, qty: w.item.qty, small: w.item.small });
+    // An ingredient of alchemy keeps what it is (Stage A1).
+    if (w.item.ing) Object.assign(it, { ing: w.item.ing, ingName: w.item.ingName, ingValue: w.item.ingValue });
     let onto: Beast | undefined;
     const why = inv.stow(it);
     if (why) {

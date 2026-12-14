@@ -59,6 +59,12 @@ export class HealthScreen extends Screen {
     return this.actor.get(Illness)?.words() ?? [];
   }
 
+  /** Drink, poison and habits (docs/design/alchemy.md). */
+  habits(): string[] {
+    void this.state.rev;
+    return this.play.session.alchemy.bodyLines();
+  }
+
   canBrew(): boolean {
     return !!this.actor.get(Illness)?.cases.length && !!this.actor.get(Inventory)?.d.items.some((i) => i.def === 'herbs');
   }

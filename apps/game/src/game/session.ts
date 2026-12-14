@@ -110,6 +110,7 @@ import { CampsAway } from './camping/away';
 import { Conversation } from './conversation';
 import { dryRacks, Preserving } from './preserving';
 import { Crafting } from './crafting';
+import { Alchemist } from './alchemy';
 import { Spellcasting } from './magic';
 import { Teaching } from './teaching';
 import { Imbuing } from './imbuing';
@@ -165,6 +166,8 @@ export interface SessionWorld {
   /** The animals about a tile (none: no animals). */
   requestAnimals?: WorkerClient['requestAnimals'];
   requestRooms?: WorkerClient['requestRooms'];
+  /** The plants of the region about a place (alchemy, Stage A1; none: the generic healing herbs only). */
+  flora?: WorkerClient['flora'];
   /** The endless dungeons (D5: game/endless.ts; none: no endless dungeons). */
   endless?: WorkerClient['endless'];
   /** The Underworld's travel map, its ways in, and where one is set down in it (none: no deep). */
@@ -374,6 +377,8 @@ export class PlaySession {
   readonly crafting = new Crafting(this);
   /** Magic: the spells known and carried, casting, and the spells at work (game/magic.ts; docs/design/magic.md). */
   readonly magic = new Spellcasting(this);
+  /** Alchemy's ingredients: gathering, knowing, eating raw, toxicity (docs/design/alchemy.md, Stage A1). */
+  readonly alchemy = new Alchemist(this);
   readonly teaching = new Teaching(this);
   readonly imbuing = new Imbuing(this);
   readonly placed = new PlacedSpells(this);
@@ -516,7 +521,7 @@ export class PlaySession {
 
     // The game's hooks: what slows the wanderer, what they carry for light, what happens as time passes.
     game.crawling = () => !!this.health()?.crawling();
-    game.loadSlow = () => this.invSlow() * this.train.slow() * (this.needs()?.slow() ?? 1) * (this.health()?.slow() ?? 1) * this.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * this.magic.haste() * this.shapes.pace();
+    game.loadSlow = () => this.invSlow() * this.train.slow() * (this.needs()?.slow() ?? 1) * (this.health()?.slow() ?? 1) * this.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * this.magic.haste() * this.shapes.pace() * this.alchemy.slow();
     game.carriedLight = () => {
       const it = this.heldLight();
       return Math.max(it ? LIGHT_REACH[it.def] ?? 3 : 0, this.magic.light());
@@ -1111,6 +1116,8 @@ export class PlaySession {
     bodyTurn(this, t);
     // Spells running out, held ones draining the mind (game/magic.ts).
     this.magic.tick(t, Math.max(0, t - this.magicAt));
+    // Toxicity falling, and its sickness while high (game/alchemy.ts).
+    this.alchemy.tick(t);
     this.imbuing.tick(t);
     this.placed.tick(t);
     this.servants.tick(t);

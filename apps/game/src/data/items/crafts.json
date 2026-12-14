@@ -715,6 +715,78 @@
         "market"
       ],
       "about": "Limestone burnt white in a kiln: for tanners' pits, mortar and limewash. It burns wet skin."
+    },
+    {
+      "id": "alembic",
+      "name": "alembic",
+      "plural": "alembics",
+      "kind": "tool",
+      "weight": 1.5,
+      "bulk": 2,
+      "size": "small",
+      "value": 45,
+      "sold": [
+        "apothecary"
+      ],
+      "about": "A glass still-head on a copper pot (docs/design/alchemy.md): it distils a brew over a fire, lowering its toxicity and weakening its ill effects, and makes spirits of wine."
+    },
+    {
+      "id": "retort",
+      "name": "retort",
+      "plural": "retorts",
+      "kind": "tool",
+      "weight": 1,
+      "bulk": 1.5,
+      "size": "small",
+      "value": 40,
+      "sold": [
+        "apothecary"
+      ],
+      "about": "A glass flask with a long bent neck, heated over a fire: it draws out a brew's good effects the stronger."
+    },
+    {
+      "id": "calcinator",
+      "name": "calcinator",
+      "plural": "calcinators",
+      "kind": "tool",
+      "weight": 2.5,
+      "bulk": 1.5,
+      "size": "small",
+      "value": 35,
+      "sold": [
+        "apothecary"
+      ],
+      "about": "A small iron furnace-pot for roasting ingredients to ash over a fire: every effect is stronger, the toxicity too."
+    },
+    {
+      "id": "vial",
+      "name": "empty vial",
+      "plural": "empty vials",
+      "kind": "goods",
+      "weight": 0.08,
+      "bulk": 0.1,
+      "size": "tiny",
+      "value": 1,
+      "stack": 10,
+      "durable": false,
+      "sold": [
+        "apothecary",
+        "market"
+      ],
+      "about": "A small stoppered glass vial, for a potion."
+    },
+    {
+      "id": "brew",
+      "name": "potion",
+      "plural": "potions",
+      "kind": "medicine",
+      "weight": 0.12,
+      "bulk": 0.15,
+      "size": "tiny",
+      "value": 5,
+      "stack": 10,
+      "durable": false,
+      "about": "A potion brewed by an alchemist: its effects are written on it, as far as you know them."
     }
   ]
 }

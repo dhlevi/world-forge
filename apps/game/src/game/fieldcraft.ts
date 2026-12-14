@@ -101,6 +101,7 @@ export class Fieldcraft {
       say: (t) => this.s.say(t),
       mood: (m, hours) => this.s.world.bus.send('actor.moodlet', { ...m, until: this.g.time + hours * 3600 }, { to: a.id }),
       season: () => (this.s.sky.snowCm >= 10 ? 'winter' : this.s.sky.season),
+      herbs: (skill, season, grade, rnd) => this.s.alchemy.gather(skill, season, grade, rnd),
       sleep: (hours, quality, onHour) => this.s.body.sleep(hours, quality, { onHour }),
     };
   }

@@ -560,6 +560,45 @@
       "durable": false,
       "sold": ["market", "store"],
       "about": "A two-wheeled cart pushed by its handles: it carries 200 kg, but it slows the one pushing it, and goes only where a cart can go."
+    },
+    {
+      "id": "ingredient",
+      "name": "handful",
+      "plural": "handfuls",
+      "kind": "goods",
+      "weight": 0.05,
+      "bulk": 0.15,
+      "size": "tiny",
+      "value": 2,
+      "stack": 20,
+      "durable": false,
+      "about": "A plant gathered fresh for its virtues (docs/design/alchemy.md): it spoils in a few days unless dried."
+    },
+    {
+      "id": "dried_ingredient",
+      "name": "bundle",
+      "plural": "bundles",
+      "kind": "goods",
+      "weight": 0.03,
+      "bulk": 0.1,
+      "size": "tiny",
+      "value": 2,
+      "stack": 20,
+      "durable": false,
+      "about": "A plant dried on a rack: it keeps for months, at three quarters of its strength fresh."
+    },
+    {
+      "id": "mineral",
+      "name": "pouch",
+      "plural": "pouches",
+      "kind": "goods",
+      "weight": 0.15,
+      "bulk": 0.1,
+      "size": "tiny",
+      "value": 8,
+      "stack": 10,
+      "durable": false,
+      "about": "A mineral or salt ground for the alchemist: it keeps for ever."
     }
   ]
 }

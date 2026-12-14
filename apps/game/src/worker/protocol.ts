@@ -418,6 +418,14 @@ export interface ChunkData {
 }
 
 /** One step of a route on the travel map: a chunk, and what crossing it is like. */
+/** A plant of the region about a place (Stage A1): its name, how often it is found, its kind, and when it can be gathered. */
+export interface LocalPlant {
+  name: string;
+  found: 'everywhere' | 'common' | 'in places' | 'rare';
+  kind: string;
+  season?: string;
+}
+
 export interface RouteStep {
   cx: number;
   cy: number;
@@ -719,6 +727,8 @@ export type ToWorker =
   /** The endless dungeons (D5): where they are; and, with `set`, one made anew or laid deeper. */
   | { type: 'endless'; id: number; set?: { site: string; visit: number; from: number; to: number; x: number; y: number } }
   | { type: 'lore'; id: number; kind: LoreKind; of: string; near?: { lon: number; lat: number } }
+  /** The plants of the region about a place (docs/design/alchemy.md, Stage A1): for gathering. */
+  | { type: 'flora'; id: number; lon: number; lat: number }
   /** The towns and cities of the world and the roads between them, for illness spreading (game/epidemics.ts). */
   | { type: 'towns'; id: number }
   /** The markets of the world as the seed makes them (game/markets.ts). */
@@ -755,6 +765,7 @@ export type FromWorker =
   | { type: 'rooms'; id: number; rooms: PlaceRoom[] }
   | { type: 'endless'; id: number; sites: EndlessSite[]; chunks: [number, number][] }
   | { type: 'lore'; id: number; doc: LoreDoc | null }
+  | { type: 'flora'; id: number; plants: LocalPlant[] }
   | { type: 'towns'; id: number; towns: TownNode[] }
   | { type: 'markets'; id: number; markets: MarketNode[] }
   | { type: 'realms'; id: number; realms: RealmsInfo }

@@ -23,6 +23,20 @@ export type Loc =
 /** Inside or strapped to another item (not lying or carried on its own). */
 export const isInside = (l?: Loc): boolean => l?.at === 'in' || l?.at === 'strap';
 
+/** A brewed potion (docs/design/alchemy.md, Stage A2). */
+export interface PotionData {
+  effects: { id: string; str: number }[];
+  base: 'water' | 'spirits';
+  /** Toxicity it adds, and drink (drunkenness) it adds. */
+  tox: number;
+  drink: number;
+  /** "strong draught of mending", and its plural. */
+  name: string;
+  plural: string;
+  /** Its worth, each (copper). */
+  value: number;
+}
+
 export interface Item {
   /** Unique within a game. */
   uid: string;
@@ -52,6 +66,12 @@ export interface Item {
   aged?: number;
   /** Hung on a rack to dry: hours of drying so far (game/preserving.ts). */
   drying?: number;
+  /** An ingredient of alchemy (docs/design/alchemy.md, Stage A1; rules/alchemy.ts): its id, its name ("willow bark"), and its worth (copper, each). */
+  ing?: string;
+  ingName?: string;
+  ingValue?: number;
+  /** A brewed potion (Stage A2; rules/brewing.ts): its effects and strengths, base, toxicity, drink, and its name. */
+  potion?: PotionData;
   /** A quest's own thing (a letter carried, game/quests.ts): the quest's id. */
   quest?: string;
   /** A key's place (game/locks.ts): the place below whose locks it opens. */
@@ -153,7 +173,11 @@ export function itemName(it: Item, article = false): string {
   const kind = it.qty > 1 ? d.plural ?? `${d.name}s` : d.name;
   // What it is made of, and its carving ("a carved oak bowl"; crafting.md).
   const made = [it.decorated ? DECOR[it.decorated]?.word : '', stuffWord(it.stuff)].filter(Boolean).join(' ');
-  const named = it.name ?? (made ? `${made} ${kind}` : kind);
+  // An ingredient: "a handful of yarrow", "3 bundles of dried willow bark", "a pouch of sulphur".
+  const ingName = it.ingName ? `${kind} of ${it.def === 'dried_ingredient' ? 'dried ' : ''}${it.ingName}` : '';
+  // A brewed potion (Stage A2): "a strong draught of mending", "3 weak tinctures of sleep".
+  const potName = it.potion ? (it.qty > 1 ? it.potion.plural : it.potion.name) : '';
+  const named = it.name ?? (potName || ingName || (made ? `${made} ${kind}` : kind));
   // Food past its best says so (actors/items/spoil.ts).
   const stage = STAGE_WORD[spoilStage(it.def, it.aged)];
   const base = stage ? `${stage} ${named}` : named;
@@ -185,7 +209,7 @@ export function itemValue(it: Item): number {
   // A spell laid in it (docs/design/magic.md, Stage M3): by its anchor, its power and its charges; one that holds for good, far more.
   const im = it.imbued;
   const magic = im ? (60 + im.spell.power * 40) * (1 + im.grade) * (im.until === undefined && im.mode !== 'use' && im.mode !== 'trigger' ? 3 : 1) + (im.charges ?? 0) * 15 : 0;
-  return Math.max(0, Math.round((d.value * QUALITY_VALUE[it.quality] * cond * used * soiled * made + magic) * it.qty));
+  return Math.max(0, Math.round(((it.potion?.value ?? it.ingValue ?? d.value) * QUALITY_VALUE[it.quality] * cond * used * soiled * made + magic) * it.qty));
 }
 
 /** Its own weight (kg), without what it holds. */
@@ -201,5 +225,5 @@ export const fitsSize = (it: Item, max: Size): boolean => sizeRank(sizeOf(it)) <
 /** Whether two stacks can be one (the same kind, quality and state). */
 export function stacksWith(a: Item, b: Item): boolean {
   const d = defOf(a);
-  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
+  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && a.ing === b.ing && JSON.stringify(a.potion ?? null) === JSON.stringify(b.potion ?? null) && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
 }

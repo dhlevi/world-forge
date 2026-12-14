@@ -8,7 +8,7 @@ import type { RouteOptions } from '@worldforge/core/local/travel';
 import type { PlaceClimate } from '../game/calendar';
 import type { MessageDispatcher } from '../engine/messages';
 import type { WorldSettings } from '@worldforge/core/settings';
-import type { TownNode, MarketNode, RealmsInfo, AnimalGroup, DeepAtlas, DeepWayHit, LoreDoc, LoreKind, PlaceRoom, EndlessSite, Catalogue, ChunkData, FromWorker, Gate, LocalSite, PersonName, PlacedPerson, PlanImage, RouteStep, SiteInfo, StartSite, TieFolk, TiePlaced, ToWorker, TravelArea, ViewLayer, WorldSummary } from '../worker/protocol';
+import type { TownNode, MarketNode, RealmsInfo, AnimalGroup, DeepAtlas, DeepWayHit, LocalPlant, LoreDoc, LoreKind, PlaceRoom, EndlessSite, Catalogue, ChunkData, FromWorker, Gate, LocalSite, PersonName, PlacedPerson, PlanImage, RouteStep, SiteInfo, StartSite, TieFolk, TiePlaced, ToWorker, TravelArea, ViewLayer, WorldSummary } from '../worker/protocol';
 import type { TradeSnapshot } from '../worker/trade';
 
 /** How long a request may take before it is given up (ms): long enough for a city's illustrated plan. */
@@ -118,6 +118,9 @@ export class WorkerClient {
   /** What the lore says of a realm, a faith or a land (worker/lore.ts), for the lore window. */
   requestLore = (kind: LoreKind, of: string, near?: { lon: number; lat: number }): Promise<LoreDoc | null> =>
     this.ask((id) => ({ type: 'lore', id, kind, of, ...(near ? { near } : {}) }), (m) => (m.type === 'lore' ? m.doc : null));
+
+  /** The plants of the region about a place (worker/lore.ts, Stage A1 of alchemy), for gathering. */
+  flora = (lon: number, lat: number): Promise<LocalPlant[]> => this.ask((id) => ({ type: 'flora', id, lon, lat }), (m) => (m.type === 'flora' ? m.plants : []));
 
   /** The numbered places of the caves, dungeons, groves and caverns about a tile, on a level (worker/fauna.ts). */
   requestRooms = (x: number, y: number, z: number | null): Promise<PlaceRoom[]> =>

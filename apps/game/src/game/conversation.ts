@@ -390,7 +390,7 @@ export class Conversation {
   }
 
   /** Asks or does a thing; returns what to open (a shop, or the place's scene), if anything. */
-  ask(id: string): { open?: 'shop' | 'scene' | 'deep' | 'crafting'; place?: SitePlace; keeper?: Resident } | void {
+  ask(id: string): { open?: 'shop' | 'scene' | 'deep' | 'crafting' | 'brewing'; place?: SitePlace; keeper?: Resident } | void {
     const o = this.options().find((x) => x.id === id);
     if (!o || o.why) return;
     this.lines.push({ who: 'you', text: o.label });
@@ -444,7 +444,7 @@ export class Conversation {
           break;
         }
         this.say(`Use it as you will, and mind my tools. It is yours for ${BENCH_HOURS} hours.`);
-        return { open: 'crafting' };
+        return { open: bk === 'alchemist' ? 'brewing' : 'crafting' };
       }
       case 'fence':
         this.say(this.s.factions.fence(this.r));

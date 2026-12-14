@@ -12,6 +12,9 @@ const past = computed(() => (void ui.version, screen.past));
 const q = computed(() => (void ui.version, void ui.selected, screen.chosen));
 /** The page of the wanderer's name, among the quests' ids (screens/journal.ts, NAME). */
 const NAME = '#name';
+/** The page of ingredients known (screens/journal.ts, HERBS). */
+const HERBS = '#herbs';
+const herbs = computed(() => (void ui.version, screen.herbs));
 const name = computed(() => (void ui.version, screen.name));
 /** Every quest state (game/quests/model.ts, QuestState), so none shows without a word. */
 const STATE: Record<QuestState, string> = { offered: 'Offered', active: 'In hand', done: 'Done', failed: 'Given up', expired: 'Run out of time', overtaken: 'No more', waived: 'Settled' };
@@ -32,13 +35,20 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
     <div class="cols">
       <div class="list">
         <button :class="{ on: ui.selected === NAME }" @click="ui.selected = NAME">Your name</button>
+        <button :class="{ on: ui.selected === HERBS }" @click="ui.selected = HERBS">Ingredients</button>
         <h3>In hand</h3>
         <p v-if="!active.length" class="dim">Nothing. Notice boards and the people you meet may have work.</p>
         <button v-for="x in active" :key="x.id" :class="{ on: x.id === ui.selected }" @click="ui.selected = x.id">{{ x.title }}</button>
         <h3 v-if="past.length">Behind you</h3>
         <button v-for="x in past" :key="x.id" :class="{ on: x.id === ui.selected }" class="dim" @click="ui.selected = x.id">{{ x.title }}</button>
       </div>
-      <div v-if="ui.selected === NAME" class="body">
+      <div v-if="ui.selected === HERBS" class="body">
+        <div class="title">Ingredients</div>
+        <p class="dim">What you know of the plants, minerals and beasts' parts you have met: Herbalism tells a plant's effects, Alchemy a mineral's, and tasting one tells what it does.</p>
+        <p v-if="!herbs.length" class="dim">Nothing yet. Forage with Herbalism, or buy from an apothecary.</p>
+        <p v-for="h in herbs" :key="h.name"><b>{{ h.name }}</b>: {{ h.effects.length ? h.effects.join(', ') : 'nothing known' }}<span v-if="h.effects.length < h.of" class="dim"> ({{ h.of - h.effects.length }} more not yet known)</span></p>
+      </div>
+      <div v-else-if="ui.selected === NAME" class="body">
         <div class="title">Your name</div>
         <p v-if="name.here">{{ name.here }}</p>
         <h3>What you are known for</h3>

@@ -15,3 +15,4 @@ export * from './history';
 export * from './knowledge';
 export * from './magic';
 export * from './learnt';
+export * from './alchemy';

@@ -18,7 +18,7 @@ import { faithHeads } from '@worldforge/core/lore/faith-heads';
 import { HABITAT_LABEL, regionAt } from '@worldforge/core/nature/habitat';
 import { DANGER_WORD, bestiary } from '@worldforge/core/nature/bestiary';
 import { floraOf } from '@worldforge/core/nature/flora';
-import type { LoreDoc, LoreKind, LoreSection } from './protocol';
+import type { LocalPlant, LoreDoc, LoreKind, LoreSection } from './protocol';
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const yr = (y: number) => (y < 0 ? `${-y} before the reckoning` : `the year ${y}`);
@@ -131,4 +131,9 @@ function natureLore(w: GeneratedWorld, of: string, near?: { lon: number; lat: nu
   if (rare.length) out.push({ title: 'Seldom seen', need: 45, rows: rare.map(line) });
   if (legend.length) out.push({ title: 'In the tales', need: 60, rows: legend.map(line) });
   return { kind: 'nature', of, title: `The nature of ${of}`, sections: out };
+}
+
+/** The plants of the region about a place (docs/design/alchemy.md, Stage A1): for gathering by Herbalism. */
+export function localFlora(w: GeneratedWorld, lon: number, lat: number): LocalPlant[] {
+  return floraOf(w.raster.seed, regionAt(w.raster, lon, lat)).map((p) => ({ name: p.name, found: p.found, kind: p.kind, ...(p.season ? { season: p.season } : {}) }));
 }

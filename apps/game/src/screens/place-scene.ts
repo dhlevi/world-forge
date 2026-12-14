@@ -8,6 +8,7 @@
  * map, where it opens on foot in the place itself (screens/scene.ts shows it); the city view adds
  * walking in and leaving by a gate.
  */
+import { DRINK_OF } from '../game/alchemy';
 import { moneyText, Skills, type Moodlet } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { Needs } from '../actors/needs';
@@ -347,7 +348,9 @@ export class PlaceScene {
         tavernDrink(this.play.session, id === 'drink-fill');
         this.play.advance(id === 'drink' ? 30 * 60 : 60 * 60);
         this.mood({ id: 'drink', text: 'A drink in good company', value: 1, until: now + 3 * 3600 });
-        say(`${id === 'drink' ? 'The ale is thin but welcome.' : 'Ale, then small beer, then water from the jug, until you can drink no more.'}${this.needsChange(before)}`);
+        // The ale tells (docs/design/alchemy.md, Stage A2): a tankard is a draught; one's fill, three (the rest small beer and water).
+        const tipsy = this.play.session.alchemy.addDrink(DRINK_OF.ale * (id === 'drink' ? 1 : 3));
+        say(`${id === 'drink' ? 'The ale is thin but welcome.' : 'Ale, then small beer, then water from the jug, until you can drink no more.'}${this.needsChange(before)}${tipsy ? ` ${tipsy}` : ''}`);
         break;
       }
       case 'news':

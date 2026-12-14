@@ -56,7 +56,7 @@ export type Target = Dest | { at: 'ground'; x: number; y: number };
 
 export interface ItemAction {
   label: string;
-  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall';
+  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing';
   why?: string | null;
 }
 
@@ -302,6 +302,12 @@ export class InventoryScreen extends Screen {
     const n = this.actor.get(Needs);
     const food = it && defOf(it).food;
     if (!it || !n || !food || r.from !== 'inv') return;
+    // Ale, wine and spirits: a draught at a time, and the drink tells (Stage A2; game/alchemy.ts).
+    const drank = this.play.session.alchemy.drinkFrom(it);
+    if (drank) {
+      this.done(drank);
+      return;
+    }
     let msg = '';
     if (food.kcal === 0) {
       // Drinking: sip after sip, until slaked or the skin is empty.
@@ -523,13 +529,18 @@ export class InventoryScreen extends Screen {
     const food = defOf(it).food;
     if (food && r.from === 'inv') {
       const n = this.actor.get(Needs);
-      const drink = food.kcal === 0;
+      const drink = food.kcal === 0 || d.kind === 'drink';
       const empty = d.uses !== undefined && (it.uses ?? 0) <= 0;
       const room = n?.room();
       const why = empty ? 'It is empty.' : room && (drink ? room.litres < (food.water ?? 0.1) * 0.5 : room.kcal < Math.min(50, food.kcal * (food.raw ? 0.5 : 1))) ? (drink ? 'You have drunk your fill for now.' : 'You are too full to eat for now.') : null;
       out.unshift({ label: drink ? 'Drink' : 'Eat', target: 'consume', why });
       if (!drink && this.beside(FIRES)) out.splice(1, 0, { label: 'Cook and eat', target: 'cook', why });
     }
+    // A brewed potion (Stage A2): drunk; and the mortar opens the brewing window.
+    if (r.from === 'inv' && it.potion) out.unshift({ label: 'Drink the potion', target: 'potion', why: null });
+    if (r.from === 'inv' && it.def === 'mortar') out.unshift({ label: 'Brew (Alchemy)', target: 'brewing', why: null });
+    // An ingredient of alchemy eaten raw (Stage A1): a little of one effect, and its toxicity.
+    if (r.from === 'inv' && this.play.session.alchemy.ingredientOf(it)) out.push({ label: 'Eat it raw (a little of one effect, and its toxicity)', target: 'raw', why: null });
     if (d.teaches && r.from === 'inv') {
       const s = this.actor.get(Skills);
       const limit = Math.min(d.teaches.upTo, s?.cap(d.teaches.skill) ?? 0);
@@ -585,6 +596,18 @@ export class InventoryScreen extends Screen {
     if (a.target === 'split') this.splitOne(r);
     else if (a.target === 'consume') this.consume(r);
     else if (a.target === 'cook') this.cook(r);
+    else if (a.target === 'potion') {
+      const it = this.item(r);
+      if (it) this.done(this.play.session.alchemy.drinkPotion(it));
+      this.state.selected = null;
+    } else if (a.target === 'brewing') {
+      this.close();
+      this.play.showBrewing();
+    } else if (a.target === 'raw') {
+      const it = this.item(r);
+      if (it) this.done(this.play.session.alchemy.eatRaw(it));
+      this.state.selected = null;
+    }
     else if (a.target === 'mend') this.mend(r);
     else if (a.target === 'alter') this.alter(r);
     else if (a.target === 'strapon') {
@@ -768,6 +791,8 @@ export class InventoryScreen extends Screen {
   /** A thing's own figures for the details: what it gives worn, held or carried. */
   stats(it: Item): string[] {
     const d = defOf(it), out: string[] = [];
+    // An ingredient of alchemy: what is known of its effects (Stage A1).
+    out.push(...this.play.session.alchemy.lines(it));
     const w = d.wear;
     if (w?.regions) {
       const cover = [w.warmth ? `warmth ${w.warmth}` : '', w.armour ? `armour ${w.armour}` : '', w.rain ? `keeps off rain ${Math.round(w.rain * 100)}%` : '', w.wind ? `wind ${Math.round(w.wind * 100)}%` : '', w.sun ? `sun ${Math.round(w.sun * 100)}%` : '', w.wool ? 'warm when wet' : ''].filter(Boolean);

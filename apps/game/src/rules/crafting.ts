@@ -106,6 +106,8 @@ export const BENCHES: Record<string, BenchDef> = {
   loom: { name: 'a loom', tools: ['spindle', 'carding_combs', 'shears', 'sewing_kit'] },
   mason: { name: "a mason's banker", tools: ['chisel', 'hammer', 'wedges', 'pick'] },
   artificer: { name: "an artificer's bench", tools: [] },
+  // The alchemist's bench (docs/design/alchemy.md, Stage A2): all the apparatus, fine; brewing at it is the brewing window's.
+  alchemist: { name: "an alchemist's bench", tools: ['mortar', 'alembic', 'retort', 'calcinator'] },
 };
 
 /** What is at hand for the work. */

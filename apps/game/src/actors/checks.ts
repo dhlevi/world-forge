@@ -17,6 +17,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { Alchemy, DRUNK, drunkWord, WITHDRAWAL_MODS } from './components/alchemy';
 import { Inventory } from './items/inventory';
 import { clothesLook } from './items/soil';
 import { fitMods } from './items/fit';
@@ -112,6 +113,19 @@ export function bodyMods(a: Actor, skill: string): Mod[] {
     // Dirt and blood put people off.
     const dirt: Record<string, number> = { Dirty: -4, Bloodied: -8, Filthy: -10 };
     if (SKILL.get(skill)?.group === 'Social' && dirt[w.clean]) out.push({ why: w.clean.toLowerCase(), value: dirt[w.clean] });
+  }
+  // Drink (docs/design/alchemy.md, Stage A2): bolder and clumsier when tipsy; worse at everything drunk.
+  const drunk = a.get(Alchemy)?.drunk() ?? 0;
+  if (drunk >= DRUNK.tipsy) {
+    const g = SKILL.get(skill)?.group ?? '';
+    const v = drunk >= DRUNK.very ? -15 : drunk >= DRUNK.drunk ? (g === 'Social' ? -3 : -8) : g === 'Social' ? 2 : g === 'Crafting' || skill === 'archery' || skill === 'sleight' ? -3 : 0;
+    if (v) out.push({ why: drunkWord(drunk), value: v });
+  }
+  // Withdrawal from a habit (docs/design/alchemy.md, dependence): the shakes, and a short temper.
+  const wd = a.get(Alchemy)?.withdrawn();
+  if (wd) {
+    const m = WITHDRAWAL_MODS[wd.level], v = physical || skill === 'archery' || skill === 'sleight' ? m.physical : m.other;
+    if (v) out.push({ why: wd.level >= 3 ? 'severe withdrawal' : 'withdrawal', value: v });
   }
   // And so do dirty, bloodied or stained clothes (backlog C4).
   const look = a.get(Inventory) ? clothesLook(a.get(Inventory)!) : '';

@@ -43,10 +43,13 @@ export function forage(c: CampCtx, camp: CampData): Result {
     const pick = table.find(([, w]) => (x -= w) < 0)?.[0] ?? table[0][0];
     got.set(pick, (got.get(pick) ?? 0) + 1);
   }
-  if ((s?.effective('herbalism') ?? 0) >= 10 && r.ok && season !== 'winter' && (s?.random() ?? 1) < 0.3) got.set('herbs', 1);
+  // The plants of the region, by Herbalism (alchemy, Stage A1); where they are not known, the healing herbs as before.
+  const herbs = c.herbs?.(s?.effective('herbalism') ?? 0, season, r.grade, () => s?.random() ?? 0.5) ?? [];
+  if (!herbs.length && (s?.effective('herbalism') ?? 0) >= 10 && r.ok && season !== 'winter' && (s?.random() ?? 1) < 0.3) got.set('herbs', 1);
   for (const [id, q] of got) give(c, camp, makeItem(id, { qty: q }));
-  if (!got.size) return done(c, false, season === 'winter' ? 'You search the frozen ground for an hour and find nothing to eat.' : 'You search for an hour, but find nothing worth eating.');
-  const list = [...got].map(([id, q]) => itemName(makeItem(id, { qty: q }), q === 1));
+  for (const it of herbs) give(c, camp, it);
+  const list = [...[...got].map(([id, q]) => itemName(makeItem(id, { qty: q }), q === 1)), ...herbs.map((it) => itemName(it, it.qty === 1))];
+  if (!list.length) return done(c, false, season === 'winter' ? 'You search the frozen ground for an hour and find nothing to eat.' : 'You search for an hour, but find nothing worth eating.');
   return done(c, true, `You forage for an hour and find ${list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0]}.`);
 }
 

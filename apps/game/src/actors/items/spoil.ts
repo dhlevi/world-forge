@@ -15,6 +15,8 @@ const KEEPS: Readonly<Record<string, number>> = {
   raw_meat: 1.5, rabbit: 1.5, carcass: 1.5, fish_guts: 1,
   roast_meat: 4, roast_rabbit: 4,
   bread: 5, cheese: 30, apple: 30, berries: 3, nuts: 180, wild_greens: 3, roots: 40, mushrooms: 3,
+  // Ingredients of alchemy (Stage A1): fresh, a few days; dried, half a year.
+  ingredient: 4, dried_ingredient: 180,
   dried_meat: 180, smoked_meat: 60, salt_meat: 300,
   smoked_fish: 45, dried_fish: 180, salt_fish: 300,
 };

@@ -106,6 +106,7 @@ const view = computed(() => {
       </p>
       <p v-if="view.lasting.length" class="dim">Lasting harm: {{ view.lasting.join('; ') }}.</p>
       <p v-if="screen.illness().length" class="bleed">Ill: {{ screen.illness().join('; ') }}.</p>
+      <p v-for="(l, i) in screen.habits()" :key="'h' + i">{{ l }}</p>
       <div class="row foot">
         <button v-if="screen.canBrew()" @click="screen.brew()">Brew a draught of herbs for your illness</button>
         <button v-if="screen.hasRemedy()" @click="screen.remedy()">Take a remedy for the pain</button>

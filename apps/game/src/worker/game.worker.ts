@@ -24,7 +24,7 @@ import { deepWarFolkIn } from './deep-war';
 import { streetFolkIn } from './streets';
 import { bandCell } from '../rules/bands';
 import { animalsIn, gameAt, monstersBelow, roomsAbout } from './fauna';
-import { loreDoc } from './lore';
+import { localFlora, loreDoc } from './lore';
 import { placeLayout } from './place-layout';
 import { seaOf } from './water';
 import { townGraph } from './towns';
@@ -222,6 +222,8 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'lore') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'lore', id: m.id, doc: loreDoc(world, m.kind, m.of, m.near) });
+    } else if (m.type === 'flora') {
+      post({ type: 'flora', id: m.id, plants: world ? localFlora(world, m.lon, m.lat) : [] });
     } else if (m.type === 'deepAtlas') {
       post({ type: 'deepAtlas', id: m.id, atlas: world ? deepAtlas(world) : null });
     } else if (m.type === 'deepWhere') {

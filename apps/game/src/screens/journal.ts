@@ -58,6 +58,12 @@ export class JournalScreen extends Screen {
 
   // ---- Your name (docs/design/reputation.md; from review, 10 December 2026) ------------------------
 
+  /** What is known of the ingredients met (docs/design/alchemy.md, Stage A1; game/alchemy.ts). */
+  get herbs() {
+    void this.state.version;
+    return this.play.session.alchemy.journal();
+  }
+
   /** The wanderer's reputation by place, each disguise's, where they are wanted, and the deeds told of lately. */
   get name() {
     void this.state.version;

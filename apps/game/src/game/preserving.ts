@@ -22,6 +22,8 @@ const FIRES = new Set(['campfire', 'hearth', 'oven']);
 const SMOKE_H = 6, BATCH = 10;
 /** Hours of dry weather that dry meat or fish on a rack. */
 export const DRY_H = 36;
+/** Hours of dry weather that dry fresh herbs on a rack (alchemy, Stage A1). */
+export const HERB_DRY_H = 12;
 
 /** What each raw food becomes, smoked, salted or dried (null: it cannot be). */
 export function preserved(def: string, how: 'smoke' | 'salt' | 'dry'): string | null {
@@ -47,6 +49,11 @@ export class Preserving extends FieldWork {
     return (this.inv?.d.items ?? []).filter((i) => preserved(i.def, 'smoke'));
   }
 
+  /** The fresh herbs carried (alchemy, Stage A1): they dry on a rack too, sooner. */
+  private herbs(): Item[] {
+    return (this.inv?.d.items ?? []).filter((i) => i.def === 'ingredient');
+  }
+
   /** A lit fire beside the wanderer (a camp's, or a hearth). */
   private fireBeside(): boolean {
     const g = this.g;
@@ -63,10 +70,10 @@ export class Preserving extends FieldWork {
     const raw = this.raw();
     const on = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '';
     if (FIRES.has(on) && raw.length) out.push({ id: 'smoke', label: `Smoke the meat and fish you carry over the fire (Cooking, ${SMOKE_H} hours)` });
-    if (x === g.px && y === g.py && raw.length) {
-      out.push({ id: 'salt', label: 'Salt the meat and fish you carry', why: inv.d.items.some((i) => i.def === 'salt') ? null : 'You have no salt.' });
+    if (x === g.px && y === g.py && (raw.length || this.herbs().length)) {
+      if (raw.length) out.push({ id: 'salt', label: 'Salt the meat and fish you carry', why: inv.d.items.some((i) => i.def === 'salt') ? null : 'You have no salt.' });
       const camp = g.z === null || inTheDeep(g) ? g.camps.at(x, y) : undefined;
-      out.push({ id: 'rack', label: 'Hang the meat and fish you carry to dry on a rack here (Survival)', why: !camp ? 'Racks are put up at a camp.' : on !== 'none' && on !== 'drying_rack' ? 'There is no room for a rack here.' : !inv.d.items.some((i) => i.def === 'stick' || i.def === 'pole') && camp.site.wood < 0.05 ? 'You need sticks to make a rack.' : null });
+      out.push({ id: 'rack', label: 'Hang the meat, fish and fresh herbs you carry to dry on a rack here (Survival)', why: !camp ? 'Racks are put up at a camp.' : on !== 'none' && on !== 'drying_rack' ? 'There is no room for a rack here.' : !inv.d.items.some((i) => i.def === 'stick' || i.def === 'pole') && camp.site.wood < 0.05 ? 'You need sticks to make a rack.' : null });
     }
     return out;
   }
@@ -122,7 +129,7 @@ export class Preserving extends FieldWork {
           if (camp) g.camps.place(g, camp, x, y, 'drying_rack');
           else g.map.setObject(x, y, objectId('drying_rack')!);
         }
-        const hung = this.raw();
+        const hung = [...this.raw(), ...this.herbs()];
         for (const it of hung) {
           inv.drop(it.uid);
           it.loc = undefined;
@@ -158,6 +165,14 @@ export function dryRacks(items: Iterable<Item>, hours: number, wet: boolean): nu
   for (const it of items) {
     if (it.drying === undefined) continue;
     if (!wet) it.drying += hours;
+    // Fresh herbs (alchemy, Stage A1) dry sooner, and keep their name.
+    if (it.def === 'ingredient' && it.drying >= HERB_DRY_H) {
+      it.drying = undefined;
+      it.def = 'dried_ingredient';
+      it.aged = undefined;
+      done++;
+      continue;
+    }
     if (it.drying >= DRY_H) {
       const to = preserved(it.def, 'dry');
       it.drying = undefined;
