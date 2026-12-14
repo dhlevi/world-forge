@@ -278,7 +278,7 @@ Decided: carried apparatus besides the alchemist's bench (the user, 14 December 
 - **Not yet:** missiles keep a coat through a miss but lose it on a hit; residents do not yet use
   oils or throw pots themselves; and a grenade's fuse bursts as it lands, without a delay.
 
-## Stage A4: the world's alchemy (decided 14 December 2026)
+## Stage A4: the world's alchemy (decided 14 December 2026; built the same day, A4a to A4d below)
 
 **Status: decided (the user, 14 December 2026); to be built.** Drafted after a review of the code: what A4 touches
 already exists in part (ore in the mines and the deep, the Mining skill and the pick, the apothecary's
@@ -448,6 +448,34 @@ order: spell ingredients, the trade and its prices, mining, teaching.
 - **Not in A4:** iron ore for the smiths and smelting stay with crafting and the economy; the
   vein's iron filings are the alchemist's share.
 
+### Stage A4c, as built (14 December 2026)
+
+- **Veins** (`game/mining.ts`): the `ore` already laid in the mines' stopes and ore rooms, the smelters'
+  rooms and the deep's caverns. A vein's mineral is the same each time, by where it lies (`placeOf`:
+  the deep; a mine, by its place's kind; else a cave) and how deep (`depth`, levels below the ground):
+  a mine iron filings 4, copper green 2, alum 2, sulphur 1.5, saltpetre 1.5, and from three levels
+  down quicksilver and cinnabar 1 each besides; a cave sulphur 2, saltpetre 2, alum 2, chalk 2, lime
+  1.5, amber 0.3; the deep sulphur 3, alum 2, saltpetre 1.5, chalk 1, cinnabar 1, amber 0.4. The
+  realm's own metals are not yet asked (copper green is in any mine's table).
+- **Told by its look** at Mining 20 or Alchemy 30 ("a seam of yellow sulphur", "a white bloom of
+  saltpetre", "beads of quicksilver in red rock"); else "a vein of ore". The look says when it has
+  been worked.
+- **Working** (the skill menu, "Work the vein (Mining)"): an hour, with a pick, or a hammer or a
+  crowbar at a pinch (10 harder, and two thirds got); Mining against 20, 25 for the rarer (quicksilver,
+  cinnabar, amber, copper green): one to three pouches, one more from Mining 40, one more on a fine
+  roll; a failure nothing; a fumble a slab of rock falling on the miner (a bruise). Each vein gives
+  three to six good workings (by its place), then is rubble. Kept in the save (`wild.mining`).
+- **Outcrops** (core `local/chunk.ts`, `minerals`; `ChunkMineral`): one tile in two hundred of bare
+  rock, scree, lava rock and salt crust, under nothing, on unmade ground: on rock and scree chalk,
+  alum, iron, saltpetre, sulphur, copper green and (rarely) amber; on lava rock mostly sulphur, with
+  alum and a little cinnabar; on salt, salt. The tiles are left as they were. Noticed (`run`) in sight
+  within three tiles, a try an hour, by Mining against 30 or Alchemy against 40, and shown (the
+  `outcrop` tile, painted with the rest); broken out with a pick, hammer or crowbar in a quarter of an
+  hour for one or two pouches (a fumble shatters it), once.
+- **Not yet:** a collapse of a worked-out stope that blocks the way (it could shut the miner in); the
+  realm's metals deciding a mine's veins; iron ore for the smiths (crafting).
+- **Tests:** `scripts/mining-test.ts`.
+
 ### A4d: teaching
 
 - **What is taught:** the effects of an ingredient (all of them, kept in `Alchemy.known` as if found
@@ -462,6 +490,32 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   brews.
 - **The journal** tells where each piece of knowledge came from (found, tasted, brewed, taught,
   read).
+
+### Stage A4d, as built (14 December 2026)
+
+- **How it was learnt** (`Alchemy.how`, `KnownHow`): each effect known keeps how it came to be known:
+  seen (looked over with Herbalism or Alchemy), tasted, brewed, cast (a right guess at a spell's
+  ingredient), taught, read. The journal's Ingredients page marks those not seen ("staunching
+  (taught)").
+- **Ingredients taught** (`game/teaching.ts`, in the lessons window of the place): half an hour, 5
+  copper for each effect not yet known, twice for a rare plant or mineral (quicksilver, cinnabar,
+  amber), by the wanderer's name. The apothecary teaches the region's plants whose virtues are
+  remedies; a witch those with an ill or uncanny virtue of 2 or more (poison, sickening, numbing,
+  blistering, madness, visions, warding, sleep, hexing); the guild any plant of the region and every
+  mineral and beast's part. At most thirty offered at once, those carried first. Not trees.
+- **Brews taught:** two hours, three times the potion's worth, to one with Alchemy 5: the apothecary
+  the common remedies (mending, staunching, easing, cooling fever), the guild those and drawing
+  poison, warding, keen sight, courage and wits, a true witch to her pupil (one she has accepted for a
+  gift) sleep, visions, warding and poison. Each the teacher's own (two plants that share the effect,
+  the region's where they serve: `shopRecipe`), kept with the brews to make again from the brewing
+  window, and the effect learnt of both plants (`learnBrew`).
+- **Books** (`bookLore`, the first time read, with the hour's reading; for one who can read): an
+  herbal (bought with the plants of the country it is bought in, `Item.herbs`; else the country about)
+  tells the two strongest virtues of each; a **book of alchemy** (new: 120 copper, the guild sells it;
+  Alchemy to 30) tells every virtue of every mineral and salt, and sets out four brews (mending,
+  staunching, cooling fever, warding: the same in every copy). A book read once says so (`Item.lore`).
+- **Not yet:** half price to the guild's members waits for guild memberships.
+- **Tests:** `scripts/alchemy-world-test.ts` (the A4d sections).
 
 ### Tests
 

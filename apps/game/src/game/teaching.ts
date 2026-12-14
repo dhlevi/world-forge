@@ -16,6 +16,14 @@
  *   half their level in hours, to one skilled enough to make them.
  * - **Treatises:** a college sells its members a treatise on a part (about 40 copper for each hour
  *   it takes to learn); studied in the same time by one who reads.
+ * - **Alchemy** (docs/design/alchemy.md, Stage A4d): an apothecary, a witch and the guild of
+ *   alchemists teach what ingredients do (all of an ingredient's effects, half an hour, 5 copper an
+ *   effect, twice for a rare one): the apothecary the region's plants whose virtue is a remedy, a
+ *   witch those whose virtue is ill or uncanny, the guild any plant of the region and every mineral
+ *   and beast's part. And brews (kept to be made again, and the effect learnt of each ingredient: two
+ *   hours, three times the potion's worth, to one with a little Alchemy): the apothecary the common
+ *   remedies, the guild those and the dearer potions, a true witch, to her pupil, sleep, visions,
+ *   warding and poison. (Half price to the guild's members waits for guild memberships.)
  * - **Found spells:** a spell book found is filled when first opened (game/magic.ts); a spell in it
  *   whose parts are not known is decoded day by day, in twice their hours, with a roll of the mind
  *   each day; a day that goes wrong may loose a little of the spell on the reader.
@@ -30,6 +38,10 @@ import { lessonPrice, taughtAt, teacherLevel } from '../actors/learning';
 import { makeItem, type Item } from '../actors/items/item';
 import { RECIPES } from '../rules/crafting';
 import { affinityOf, ELEMENTS, ingredientOfItem, SCHOOLS } from '../rules/magic';
+import { ALCH_EFFECT, INGREDIENT, INGREDIENTS, plantIngredientId, type Ingredient } from '../rules/alchemy';
+import { PLANTS } from '@worldforge/core/nature/flora';
+import { hashString } from '@worldforge/core/gen/rng';
+import { COMMON_REMEDIES } from './alchemy';
 import { usePortion } from '../rules/tasks';
 import {
   COLLEGE_RANKS, isTaught, partHours, partName, partsOf, rankFor, recipeHours, schoolsTaught, trueWitch, whyNotBegin, type MagicTeacher, type PartKind,
@@ -41,12 +53,20 @@ import { cap } from '../util';
 /** A thing a place teaches besides the skills: a part of magic, a taught recipe, a treatise for sale. */
 export interface Teachable {
   key: string;
-  kind: 'part' | 'recipe' | 'treatise';
+  kind: 'part' | 'recipe' | 'treatise' | 'ingredient' | 'brew';
   label: string;
   hours: number;
   price: number;
   why: string | null;
 }
+
+/** Alchemy taught (Stage A4d): copper an effect of an ingredient, the most ingredients offered at once; a brew's price (times its potion's worth), its hours, and the Alchemy it asks. */
+const INGREDIENT_RATE = 5, INGREDIENT_LESSONS = 30, BREW_PRICE = 3, BREW_HOURS = 2, BREW_SKILL = 5;
+/** The uncanny virtues, a witch's to teach (with the ill ones). */
+const UNCANNY = new Set(['visions', 'ward', 'sleep', 'madness', 'hex']);
+/** The rarer minerals, and the field guide's rare plants: twice the price to learn. */
+const INGREDIENT_RARE = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber']);
+const PLANTS_RARE = new Set(PLANTS.filter((p) => p.rarity === 'rare').map((p) => p.name));
 
 /** A tower master's fee to take a pupil (copper), and how hard they are to persuade. */
 const TOWER_FEE = 100, TOWER_DC = 30;
@@ -199,6 +219,51 @@ export class Teaching extends FieldWork {
         out.push({ key: `recipe:${r.id}`, kind: 'recipe', label: `How to ${r.name.toLowerCase()}`, hours, price, why });
       }
     }
+    out.push(...this.alchemyTeachables(p));
+    return out;
+  }
+
+  /** Who teaches alchemy at a place, if anyone: the apothecary, a witch, the guild of alchemists. */
+  private alchemyTeacher(p: SitePlace): 'apothecary' | 'witch' | 'guild' | null {
+    if (p.role === 'guild:alchemists') return 'guild';
+    if (p.role === 'witch') return 'witch';
+    if (p.role === 'apothecary') return 'apothecary';
+    return null;
+  }
+
+  /** What a place teaches of alchemy (Stage A4d): ingredients' effects and brews, with why not. */
+  private alchemyTeachables(p: SitePlace): Teachable[] {
+    const a = this.s.player, who = this.alchemyTeacher(p), al = this.s.alchemy, m = al.mine();
+    if (!a || !who || !m) return [];
+    const out: Teachable[] = [];
+    const money = this.inv?.money() ?? 0;
+    // Ingredients: the region's plants (by what the teacher knows), and at the guild every mineral and part.
+    const local = (al.localPlants() ?? []).filter((x) => x.kind !== 'tree').map((x) => INGREDIENT.get(plantIngredientId(x.name))).filter((x): x is Ingredient => !!x);
+    const uncanny = (i: Ingredient) => i.effects.some((e) => (ALCH_EFFECT.get(e.id)?.ill || UNCANNY.has(e.id)) && e.str >= 2);
+    const list = who === 'guild' ? [...local, ...INGREDIENTS.filter((i) => i.kind !== 'plant')] : who === 'witch' ? local.filter(uncanny) : local.filter((i) => !uncanny(i));
+    const carried = new Set((this.inv?.d.items ?? []).map((i) => al.ingredientOf(i)?.id).filter(Boolean));
+    const unknown = list.filter((i) => m.knownOf(i.id).length < i.effects.length)
+      .sort((x, y) => Number(carried.has(y.id)) - Number(carried.has(x.id)) || x.name.localeCompare(y.name)).slice(0, INGREDIENT_LESSONS);
+    for (const i of unknown) {
+      const rare = INGREDIENT_RARE.has(i.id) || PLANTS_RARE.has(i.plant ?? '');
+      const price = this.fee(INGREDIENT_RATE * (i.effects.length - m.knownOf(i.id).length) * (rare ? 2 : 1));
+      out.push({ key: `ingredient:${i.id}`, kind: 'ingredient', label: `What ${i.name} ${i.name.endsWith('s') ? 'are' : 'is'} good for`, hours: 0.5, price, why: money < price ? `It costs ${moneyText(price)}.` : null });
+    }
+    // Brews: the teacher's own, from the region's plants where they serve.
+    const fxs = who === 'guild' ? [...COMMON_REMEDIES, 'antidote', 'ward', 'nightsight', 'courage', 'wits'] : who === 'witch' ? ['sleep', 'visions', 'ward', 'toxin'] : COMMON_REMEDIES;
+    const pupil = who !== 'witch' || (this.teacherAt(p) === 'witch' && this.accepted(p));
+    const skill = a.get(Skills)?.effective('alchemy') ?? 0;
+    const known = new Set((m.d.brews ?? []).map((b) => `${b.base}|${b.ins.map((i) => i.id).sort().join(',')}`));
+    const localIds = new Set(local.map((i) => i.id));
+    for (const fx of fxs) {
+      let k = hashString(`brew|${p.id}|${fx}`);
+      const rnd = () => ((k = (Math.imul(k, 1103515245) + 12345) >>> 0) / 4294967296);
+      const r = al.shopRecipe(fx, localIds, rnd);
+      if (!r || known.has(`water|${r.ins.map((i) => i.id).sort().join(',')}`)) continue;
+      const price = this.fee(r.p.value * BREW_PRICE);
+      const why = !pupil ? 'The witch teaches her brews only to one she has taken as a pupil.' : skill < BREW_SKILL ? `You must know a little of alchemy first (Alchemy ${BREW_SKILL}).` : money < price ? `It costs ${moneyText(price)}.` : null;
+      out.push({ key: `brew:${fx}`, kind: 'brew', label: `How to brew a ${r.p.name} (${r.ins.map((i) => INGREDIENT.get(i.id)?.name ?? i.id).join(' and ')}, in water)`, hours: BREW_HOURS, price, why });
+    }
     return out;
   }
 
@@ -234,6 +299,18 @@ export class Teaching extends FieldWork {
       (a.get(Magic) ?? this.s.magic.ensure())?.learn(kind, id);
       this.s.say(`You learn ${partName(kind, id)}.`);
       this.s.reputation.deed('mage', 1, 1);
+    } else if (c.kind === 'ingredient') {
+      const id = key.slice('ingredient:'.length);
+      const fresh = this.s.alchemy.teachIngredient(id);
+      this.s.say(`You learn what ${INGREDIENT.get(id)?.name ?? id} is good for: ${fresh.map((e) => ALCH_EFFECT.get(e)?.name ?? e).join(', ') || 'nothing you did not know'}.`);
+    } else if (c.kind === 'brew') {
+      const fx = key.slice('brew:'.length);
+      let k = hashString(`brew|${p.id}|${fx}`);
+      const rnd = () => ((k = (Math.imul(k, 1103515245) + 12345) >>> 0) / 4294967296);
+      const local = new Set((this.s.alchemy.localPlants() ?? []).map((x) => plantIngredientId(x.name)));
+      const r = this.s.alchemy.shopRecipe(fx, local, rnd);
+      if (r) this.s.alchemy.learnBrew(r.ins, 'water', r.p.name, fx);
+      this.s.say(`You learn ${c.label.charAt(0).toLowerCase()}${c.label.slice(1)}: it is kept with your brews, to make again.`);
     } else {
       const id = key.slice('recipe:'.length);
       this.learnt?.learnRecipe(id);

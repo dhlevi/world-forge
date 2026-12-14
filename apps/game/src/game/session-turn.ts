@@ -58,6 +58,8 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   ps.hunt.update();
   // Herb patches near by noticed, and those noticed shown as they stand (game/herbs.ts).
   ps.herbs.run();
+  // Outcrops near by noticed (game/mining.ts).
+  ps.mining.run();
   const sk = ps.player?.get(Skills);
   for (const sn of ps.snares.run(ps.fauna, game, Math.max(sk?.effective('trapping') ?? 0, (sk?.effective('survival') ?? 0) * 0.6), (x, y) => ps.traps.fenceBoost(x, y))) {
     if (game.isVisible(sn.x, sn.y) && game.z === null) game.say(`Your snare catches a ${SPECIES_BY_ID.get(sn.caught ?? '')?.name ?? 'beast'}.`);

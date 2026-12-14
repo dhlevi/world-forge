@@ -386,6 +386,20 @@ function plant(name: string, v: number): Sprite {
       for (let k = 0; k < 4; k++) s.set(4 + rng.int(8), 6 + rng.int(7), leaf[2]);
       return finish(s, 0);
     }
+    // An outcrop (alchemy.md, Stage A4c): a knob of grey rock with a crust of yellow or white mineral.
+    case 'outcrop': {
+      const rock = ramp('#7a7268'), crust = ramp(v % 2 ? '#e8e4d8' : '#d8c050');
+      s.disc(8, 8.5, 5, rock[1]);
+      s.disc(7.5, 8, 4, rock[2]);
+      s.dome(8, 8.5, 5, 0.5);
+      for (let k = 0; k < 9; k++) {
+        const a = rng.next() * Math.PI * 2, d = Math.sqrt(rng.next()) * 3.6;
+        const x = 8 + Math.cos(a) * d, y = 8 + Math.sin(a) * d;
+        s.set(x, y, crust[2 + rng.int(2)]);
+        if (rng.chance(0.5)) s.set(x + 1, y, crust[4]);
+      }
+      return finish(s, 70);
+    }
     case 'crops': {
       const p = ramp(['#c8b060', '#b8c060', '#d8b860'][v % 3]);
       for (let row = 1; row < 16; row += 3) {
@@ -1632,7 +1646,7 @@ export function paintObject(name: string, variant: number, mask?: number): Sprit
 }
 
 function plantOrNull(name: string, v: number): Sprite | null {
-  return ['bush', 'scrub', 'tall_grass', 'ferns', 'reeds', 'flowers', 'cactus', 'mushrooms', 'crops', 'vines', 'herb_patch', 'shrub_patch', 'fungus_patch', 'water_patch', 'patch_bare'].includes(name) ? plant(name, v) : null;
+  return ['bush', 'scrub', 'tall_grass', 'ferns', 'reeds', 'flowers', 'cactus', 'mushrooms', 'crops', 'vines', 'herb_patch', 'shrub_patch', 'fungus_patch', 'water_patch', 'patch_bare', 'outcrop'].includes(name) ? plant(name, v) : null;
 }
 
 export { decor as paintDecor, treePart as paintTreePart };

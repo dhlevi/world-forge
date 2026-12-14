@@ -53,7 +53,7 @@ const purse = computed(() => {
         </div>
         <div v-for="t in taught" :key="t.key" class="les">
           <span>{{ t.label }}</span>
-          <span class="dim">{{ t.kind === 'treatise' ? 'a treatise' : t.kind === 'part' ? 'magic' : 'a recipe' }}</span>
+          <span class="dim">{{ t.kind === 'treatise' ? 'a treatise' : t.kind === 'part' ? 'magic' : t.kind === 'ingredient' ? 'an ingredient' : t.kind === 'brew' ? 'a brew' : 'a recipe' }}</span>
           <span class="dim">{{ t.hours }} hours</span>
           <span />
           <span>{{ moneyText(t.price) }}</span>

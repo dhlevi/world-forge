@@ -204,7 +204,20 @@
       "value": 70,
       "teaches": { "skill": "herbalism", "upTo": 30 },
       "sold": ["apothecary", "witch"],
-      "about": "The herbs of field and wood, drawn and named, with their uses."
+      "about": "The herbs of field and wood, drawn and named, with their uses: read, the virtues of the plants of the country it was made in (docs/design/alchemy.md, Stage A4d)."
+    },
+    {
+      "id": "alchemy_book",
+      "name": "book of alchemy",
+      "plural": "books of alchemy",
+      "kind": "book",
+      "weight": 1.2,
+      "bulk": 1.5,
+      "size": "small",
+      "value": 120,
+      "teaches": { "skill": "alchemy", "upTo": 30 },
+      "sold": ["guild:alchemists"],
+      "about": "The art of the still and the alembic: the virtues of the minerals and salts, and four brews set out step by step (docs/design/alchemy.md, Stage A4d)."
     },
     {
       "id": "physic_book",

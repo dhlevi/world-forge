@@ -24,13 +24,14 @@ import { Needs } from '../actors/needs';
 import { ALCH_EFFECT, DRIED_SHARE, effectsKnownAt, INGREDIENT, INGREDIENT_OF_DEF, INGREDIENTS, plantIngredientId, type Ingredient } from '../rules/alchemy';
 import type { LocalPlant } from '../worker/protocol';
 import { cap } from '../util';
+import { hashString } from '@worldforge/core/gen/rng';
 import { FieldWork } from './fieldwork';
 
 /** The minerals an apothecary has only now and then, the guild always (Stage A4b). */
 const RARE_MINERALS = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber']);
 /** The remedies made every day, and the rarer potions made now and then (Stage A4b). */
-const COMMON_REMEDIES = ['mend', 'staunch', 'ease', 'fever'];
-const RARER_REMEDIES = ['chest', 'gut', 'cleanse', 'antidote', 'warm', 'sleep', 'wake', 'calm', 'courage', 'wits', 'nightsight', 'strength', 'ward', 'visions'];
+export const COMMON_REMEDIES = ['mend', 'staunch', 'ease', 'fever'];
+export const RARER_REMEDIES = ['chest', 'gut', 'cleanse', 'antidote', 'warm', 'sleep', 'wake', 'calm', 'courage', 'wits', 'nightsight', 'strength', 'ward', 'visions'];
 
 /** How often each plant is come on, by how it is found in the region. */
 const FOUND_W: Record<LocalPlant['found'], number> = { everywhere: 6, common: 4, 'in places': 1.5, rare: 0.4 };
@@ -176,9 +177,14 @@ export class Alchemist extends FieldWork {
   journal(): { name: string; effects: string[]; of: number }[] {
     const m = this.mine();
     if (!m) return [];
+    // Each effect with how it was learnt, where it was not by looking it over (Stage A4d).
+    const how = (id: string, e: string) => {
+      const h = m.howOf(id, e);
+      return h === 'seen' ? '' : ` (${h})`;
+    };
     return Object.entries(m.d.known).map(([id, effs]) => {
       const ing = INGREDIENT.get(id);
-      return { name: ing ? ing.name : id, effects: effs.map((e) => ALCH_EFFECT.get(e)?.name ?? e), of: ing?.effects.length ?? effs.length };
+      return { name: ing ? ing.name : id, effects: effs.map((e) => `${ALCH_EFFECT.get(e)?.name ?? e}${how(id, e)}`), of: ing?.effects.length ?? effs.length };
     }).sort((a, b) => a.name.localeCompare(b.name));
   }
 
@@ -194,7 +200,7 @@ export class Alchemist extends FieldWork {
     if (it.qty > 1) it.qty -= 1;
     else inv.drop(it.uid);
     this.g.time += 60;
-    const fresh = m.learn(ing.id, [e.id], ing.effects.map((x) => x.id));
+    const fresh = m.learn(ing.id, [e.id], ing.effects.map((x) => x.id), 'tasted');
     const felt = this.apply(e.id, str, ing.poison);
     const toxText = this.addTox(ing.tox * (it.def === 'dried_ingredient' ? DRIED_SHARE : 1) * 0.5);
     a.changed();
@@ -528,7 +534,7 @@ export class Alchemist extends FieldWork {
     const m = this.mine()!;
     for (const x of ins) {
       const ing = INGREDIENT.get(x.id)!;
-      m.learn(x.id, p.effects.map((e) => e.id).filter((id) => ing.effects.some((e) => e.id === id)), ing.effects.map((e) => e.id));
+      m.learn(x.id, p.effects.map((e) => e.id).filter((id) => ing.effects.some((e) => e.id === id)), ing.effects.map((e) => e.id), 'brewed');
     }
     const key = (b: { ins: BrewIn[]; base: string }) => `${b.base}|${b.ins.map((i) => `${i.id}${i.dried ? '~' : ''}`).sort().join(',')}`;
     const kept = { ins, base, name: p.name };
@@ -718,6 +724,11 @@ export class Alchemist extends FieldWork {
 
   /** A potion of one effect as an alchemist would make it: two plants that share the effect, the region's own if it has them, brewed in water on fair apparatus. */
   shopBrew(fx: string, local: Set<string>, rnd: () => number): PotionData | null {
+    return this.shopRecipe(fx, local, rnd)?.p ?? null;
+  }
+
+  /** The same, with the two plants it is made of (Stage A4d: a brew taught, or written in a book). */
+  shopRecipe(fx: string, local: Set<string>, rnd: () => number): { ins: BrewIn[]; p: PotionData } | null {
     // (A remedy only from plants with no poison in them, so that a shop's remedy is never a poison.)
     const has = (i: Ingredient) => i.kind === 'plant' && (i.effects.find((e) => e.id === fx)?.str ?? 0) >= 2 && (fx === 'toxin' || !i.effects.some((e) => e.id === 'toxin'));
     const mine = INGREDIENTS.filter((i) => has(i) && local.has(i.id));
@@ -726,8 +737,66 @@ export class Alchemist extends FieldWork {
     const a = pool[Math.floor(rnd() * pool.length)];
     const rest = pool.filter((i) => i !== a);
     const b = rest[Math.floor(rnd() * rest.length)];
-    const p = brewPotion([{ id: a.id }, { id: b.id }], 'water', { mortar: 1, alembic: fx === 'toxin' ? null : 1, retort: null, calcinator: null }, 'success');
-    return p && p.effects.some((e) => e.id === fx) ? p : null;
+    const ins = [{ id: a.id }, { id: b.id }];
+    const p = brewPotion(ins, 'water', { mortar: 1, alembic: fx === 'toxin' ? null : 1, retort: null, calcinator: null }, 'success');
+    return p && p.effects.some((e) => e.id === fx) ? { ins, p } : null;
+  }
+
+  // ---- Teaching and books (Stage A4d) ----------------------------------------------------------------
+
+  /** Learns every effect of an ingredient, as a teacher or a book tells it. Returns those newly learnt. */
+  teachIngredient(id: string, how: 'taught' | 'read' = 'taught', most = 4): string[] {
+    const ing = INGREDIENT.get(id), m = this.mine();
+    if (!ing || !m) return [];
+    const order = ing.effects.map((e) => e.id);
+    return m.learn(id, order.slice(0, most), order, how);
+  }
+
+  /** Learns a brew (its ingredients and base), kept to be made again, and the effect they share. Returns whether it was new. */
+  learnBrew(ins: BrewIn[], base: BrewBase, name: string, fx: string, how: 'taught' | 'read' = 'taught'): boolean {
+    const m = this.mine();
+    if (!m) return false;
+    const key = (b: { ins: BrewIn[]; base: string }) => `${b.base}|${b.ins.map((i) => `${i.id}${i.dried ? '~' : ''}`).sort().join(',')}`;
+    const kept = { ins, base, name };
+    const fresh = !(m.d.brews ?? []).some((b) => key(b) === key(kept));
+    if (fresh) m.d.brews = [...(m.d.brews ?? []), kept];
+    for (const x of ins) {
+      const ing = INGREDIENT.get(x.id);
+      if (ing?.effects.some((e) => e.id === fx)) m.learn(x.id, [fx], ing.effects.map((e) => e.id), how);
+    }
+    this.s.player?.changed();
+    return fresh;
+  }
+
+  /** The brews written in a book of alchemy: the same four in every copy. */
+  static readonly BOOK_BREWS = ['mend', 'staunch', 'fever', 'ward'];
+
+  /**
+   * What a book of herbs or of alchemy teaches of alchemy's ingredients, the first time it is read
+   * (Stage A4d): an herbal the two strongest effects of each plant of the region it was bought in
+   * (`herbs`, kept on it; else the region about); a book of alchemy every effect of every mineral, and
+   * four brews. Returns the telling, or null where it has nothing more (or cannot be read).
+   */
+  bookLore(it: Item): string | null {
+    if (it.lore || (it.def !== 'herbal' && it.def !== 'alchemy_book') || !this.s.player?.get(Skills)?.literate()) return null;
+    let n = 0;
+    if (it.def === 'herbal') {
+      const ids = it.herbs ?? (this.localPlants() ?? []).filter((p) => p.kind !== 'tree').map((p) => plantIngredientId(p.name));
+      if (!ids.length) return null;
+      for (const id of ids) n += this.teachIngredient(id, 'read', 2).length;
+      it.lore = true;
+      return n ? ` Its pages on the plants of its country tell you ${n} things of their virtues you did not know.` : ' Its pages on the plants of its country tell you nothing you did not know.';
+    }
+    for (const ing of INGREDIENTS) if (ing.kind === 'mineral') n += this.teachIngredient(ing.id, 'read').length;
+    let k = hashString('alchemy_book');
+    const rnd = () => ((k = (Math.imul(k, 1103515245) + 12345) >>> 0) / 4294967296);
+    let brews = 0;
+    for (const fx of Alchemist.BOOK_BREWS) {
+      const r = this.shopRecipe(fx, new Set(), rnd);
+      if (r && this.learnBrew(r.ins, 'water', r.p.name, fx, 'read')) brews++;
+    }
+    it.lore = true;
+    return ` It sets out the virtues of the minerals and salts (${n} new to you), and ${brews ? `${brews} brews you did not know` : 'brews you knew already'}.`;
   }
 }
 

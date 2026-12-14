@@ -7,7 +7,9 @@
  * ingredients; and the witch's gift of plants whose magic is known. A4b: prices by effect; who buys
  * alchemy's goods and for what, poison only where the law allows; the apothecary's, the guild's and a
  * witch's wares and potions of the day; a fence buying and selling poison; the guild's named simples
- * and potions asked for.
+ * and potions asked for. A4d: how each effect was learnt; the apothecary, a witch and the guild
+ * teaching what ingredients do and their brews, at their prices; an herbal's and a book of alchemy's
+ * lore, read once.
  * npx tsx apps/game/scripts/alchemy-world-test.ts (exits non-zero on a failure).
  */
 import { readFileSync } from 'node:fs';
@@ -415,6 +417,74 @@ const qtyOf = (s: PlaySession, uid: string) => s.player!.need(Inventory).get(uid
   ok(!!q && (q.words.herbId === plantIngredientId('yarrow') || (season === 'spring' && q.words.herbId === plantIngredientId('garlic'))) && /handfuls of /.test(q.text ?? JSON.stringify(q)), `the guild asks for a plant of the region in season, not a tree (${q?.words.herb} in ${season})`);
   const qp = makeQuest(s, potions!, giver, null, 12, at);
   ok(!!qp && !!ALCH_EFFECT.get(qp.words.effectId) && qp.reward.copper >= 10 + 25 * 2, `and for potions of an effect (${qp?.words.effect}, ${qp?.reward.copper} copper)`);
+}
+
+// ---- A4d: teaching ---------------------------------------------------------------------------
+
+{
+  const s = await play();
+  scholar(s);
+  const site = inTown(s, {});
+  s.alchemy.setFlora([
+    { name: 'yarrow', found: 'common', kind: 'herb' }, { name: 'comfrey', found: 'common', kind: 'herb' },
+    { name: 'foxglove', found: 'common', kind: 'herb' }, { name: 'mandrake', found: 'rare', kind: 'herb' }, { name: 'willow', found: 'common', kind: 'tree' },
+  ]);
+  const apo = { id: 'pl-apo', name: 'the apothecary', kind: 'shop', role: 'apothecary', lon: 0, lat: 0 } as unknown as SitePlace;
+  const guild = { id: 'pl-gld', name: 'the Hall of the Alchemists', kind: 'guild', role: 'guild:alchemists', lon: 0, lat: 0 } as unknown as SitePlace;
+  let wid = 0;
+  while (!trueWitch(`hut${wid}`)) wid++;
+  const hut = { id: `hut${wid}`, name: 'a hut', kind: 'house', role: 'witch', lon: 0, lat: 0 } as unknown as SitePlace;
+  const T = s.teaching;
+  const keys = (pl: SitePlace) => T.teachables(pl, site).map((t) => t.key);
+  const Y_ = `ingredient:${plantIngredientId('yarrow')}`, F_ = `ingredient:${plantIngredientId('foxglove')}`, M_ = `ingredient:${plantIngredientId('mandrake')}`;
+  ok(keys(apo).includes(Y_) && !keys(apo).includes(F_), 'the apothecary teaches what the region\'s remedies are good for, not its poisons');
+  ok(keys(hut).includes(F_) && keys(hut).includes(M_) && !keys(hut).includes(Y_), 'a witch teaches the ill and uncanny plants');
+  ok(keys(guild).includes(Y_) && keys(guild).includes(F_) && keys(guild).includes('ingredient:min:sulphur') && !keys(apo).includes('ingredient:min:sulphur'), 'the guild teaches any plant of the region, and the minerals');
+  ok(!keys(apo).some((k) => k.includes('willow')), 'not trees');
+  const price = (pl: SitePlace, k: string) => T.teachables(pl, site).find((t) => t.key === k)!.price;
+  ok(price(guild, 'ingredient:min:quicksilver') === 2 * price(guild, 'ingredient:min:sulphur'), `a rare mineral twice the price (${price(guild, 'ingredient:min:quicksilver')}, ${price(guild, 'ingredient:min:sulphur')})`);
+  ok(price(hut, M_) > price(hut, F_), 'a rare plant dearer');
+
+  const inv = s.player!.need(Inventory), m0 = inv.money(), p = price(apo, Y_);
+  await T.teach(apo, site, Y_, (sec) => s.advance(sec));
+  const al = s.alchemy.mine()!;
+  ok(al.knownOf(plantIngredientId('yarrow')).length === 2 && m0 - inv.money() === p && al.howOf(plantIngredientId('yarrow'), 'staunch') === 'taught', `taught: every effect of yarrow, paid (${p})`);
+  ok(!keys(apo).includes(Y_), 'and not offered again');
+  ok(s.alchemy.journal().some((j) => /yarrow/.test(j.name) && j.effects.some((e) => /\(taught\)/.test(e))), `the journal tells how it was learnt (${s.alchemy.journal().find((j) => /yarrow/.test(j.name))?.effects.join(', ')})`);
+
+  // Brews.
+  const brewAt = (pl: SitePlace, fx: string) => T.teachables(pl, site).find((t) => t.key === `brew:${fx}`);
+  s.player!.need(Skills).d.levels.alchemy = 0;
+  ok(!!brewAt(apo, 'mend') && /Alchemy 5/.test(brewAt(apo, 'mend')!.why ?? ''), `the apothecary teaches a remedy's brew, to one with a little Alchemy (${brewAt(apo, 'mend')?.label})`);
+  s.player!.need(Skills).d.levels.alchemy = 10;
+  ok(!brewAt(apo, 'mend')!.why && /comfrey|yarrow/.test(brewAt(apo, 'mend')!.label), `from the region's own plants (${brewAt(apo, 'mend')!.label})`);
+  ok(!brewAt(apo, 'ward') && !!brewAt(guild, 'ward'), 'the dearer potions at the guild');
+  ok(/only to one she has taken as a pupil/.test(brewAt(hut, 'ward')?.why ?? ''), 'a witch\'s brews only to her pupil');
+  const before = (al.d.brews ?? []).length;
+  await T.teach(apo, site, 'brew:mend', (sec) => s.advance(sec));
+  ok((al.d.brews ?? []).length === before + 1 && !brewAt(apo, 'mend'), 'a brew taught is kept with the brews, to make again');
+  ok(s.alchemy.brews().length > 0, 'and can be made from the brewing window');
+}
+
+// ---- A4d: books ------------------------------------------------------------------------------
+
+{
+  const s = await play();
+  scholar(s);
+  const herbal = makeItem('herbal');
+  herbal.herbs = [plantIngredientId('yarrow'), plantIngredientId('foxglove')];
+  const lore = s.alchemy.bookLore(herbal) ?? '';
+  const al = s.alchemy.mine()!;
+  ok(/virtues/.test(lore) && al.knownOf(plantIngredientId('yarrow')).length === 2 && al.howOf(plantIngredientId('foxglove'), 'toxin') === 'read', `an herbal tells the two strongest virtues of the plants of the country it was bought in (${lore.trim()})`);
+  ok(s.alchemy.bookLore(herbal) === null, 'once');
+  const book = makeItem('alchemy_book');
+  const said = s.alchemy.bookLore(book) ?? '';
+  const minerals = [...INGREDIENT.values()].filter((i) => i.kind === 'mineral');
+  ok(minerals.every((i) => al.knownOf(i.id).length === i.effects.length), `a book of alchemy tells every virtue of every mineral (${said.trim()})`);
+  ok((al.d.brews ?? []).length >= 3, `and sets out brews (${(al.d.brews ?? []).map((b) => b.name).join(', ')})`);
+  const s2 = await play();
+  s2.player!.need(Skills).d.languages = {};
+  ok(s2.alchemy.bookLore(makeItem('alchemy_book')) === null, 'not for one who cannot read');
 }
 
 if (failures) {

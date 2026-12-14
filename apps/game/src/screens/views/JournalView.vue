@@ -44,7 +44,7 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
       </div>
       <div v-if="ui.selected === HERBS" class="body">
         <div class="title">Ingredients</div>
-        <p class="dim">What you know of the plants, minerals and beasts' parts you have met: Herbalism tells a plant's effects, Alchemy a mineral's, and tasting one tells what it does.</p>
+        <p class="dim">What you know of the plants, minerals and beasts' parts you have met: Herbalism tells a plant's effects, Alchemy a mineral's, and tasting one tells what it does; brewing, a teacher and a book teach more. What was not learnt by looking it over is marked with how it was learnt.</p>
         <p v-if="!herbs.length" class="dim">Nothing yet. Forage with Herbalism, or buy from an apothecary.</p>
         <p v-for="h in herbs" :key="h.name"><b>{{ h.name }}</b>: {{ h.effects.length ? h.effects.join(', ') : 'nothing known' }}<span v-if="h.effects.length < h.of" class="dim"> ({{ h.of - h.effects.length }} more not yet known)</span></p>
       </div>

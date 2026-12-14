@@ -82,6 +82,9 @@ export interface Item {
   drying?: number;
   /** An ingredient of alchemy (docs/design/alchemy.md, Stage A1; rules/alchemy.ts): its id, its name ("willow bark"), and its worth (copper, each). */
   ing?: string;
+  /** An herbal: the plants of the country it was bought in (ingredient ids), and whether its lore of them (or a book of alchemy's) has been read (docs/design/alchemy.md, Stage A4d). */
+  herbs?: string[];
+  lore?: boolean;
   ingName?: string;
   ingValue?: number;
   /** A brewed potion (Stage A2; rules/brewing.ts): its effects and strengths, base, toxicity, drink, and its name. */

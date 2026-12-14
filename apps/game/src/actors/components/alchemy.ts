@@ -7,6 +7,11 @@ import { Component } from '../actor';
 export interface AlchemyData {
   /** The effects known of each ingredient, by its id (effect ids, in the order the ingredient has them). */
   known: Record<string, string[]>;
+  /**
+   * How each effect known was learnt (Stage A4d), by ingredient and effect: seen (Herbalism or
+   * Alchemy as it was looked over), tasted, brewed, cast (a spell cast over it), taught, read.
+   */
+  how?: Record<string, Record<string, KnownHow>>;
   /** Toxicity borne (0 to 100), and when it was last reckoned (game seconds). */
   tox: number;
   toxAt: number;
@@ -19,6 +24,9 @@ export interface AlchemyData {
   usedAt?: Record<string, number>;
   withdrawal?: Record<string, number>;
 }
+
+/** How an effect of an ingredient came to be known (Stage A4d). */
+export type KnownHow = 'seen' | 'tasted' | 'brewed' | 'cast' | 'taught' | 'read';
 
 /** The habit-forming substances: what the craving is called, and the thing craved (alcohol for now; drugs to come). */
 export const SUBSTANCES: Record<string, { crave: string; thing: string; want: string }> = {
@@ -71,18 +79,25 @@ export class Alchemy extends Component {
     return { known: {}, tox: 0, toxAt: 0 };
   }
 
+  /** How an effect of an ingredient came to be known (seen, for what was known before this was kept). */
+  howOf(id: string, effect: string): KnownHow {
+    return this.d.how?.[id]?.[effect] ?? 'seen';
+  }
+
   /** The effects known of an ingredient. */
   knownOf(id: string): string[] {
     return this.d.known[id] ?? [];
   }
 
-  /** Learns effects of an ingredient (kept in the ingredient's own order). Returns those newly learnt. */
-  learn(id: string, effects: string[], order: string[]): string[] {
+  /** Learns effects of an ingredient (kept in the ingredient's own order), and how (Stage A4d). Returns those newly learnt. */
+  learn(id: string, effects: string[], order: string[], how: KnownHow = 'seen'): string[] {
     const was = new Set(this.knownOf(id));
     const fresh = effects.filter((e) => !was.has(e));
     if (!fresh.length) return [];
     const all = new Set([...was, ...fresh]);
     this.d.known[id] = order.filter((e) => all.has(e));
+    const h = ((this.d.how ??= {})[id] ??= {});
+    for (const e of fresh) h[e] = how;
     this.touched();
     return fresh;
   }

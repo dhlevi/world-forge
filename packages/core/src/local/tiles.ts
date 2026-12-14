@@ -329,6 +329,8 @@ const OBJECT: Def[] = [
   o('fungus_patch', ',', '#b0805a', 'a cluster of fungi', 'A close cluster of caps of one kind, large and small, in the leaf litter.', { pass: true, variants: 2 }),
   o('water_patch', '"', '#5a9a6a', 'water plants', 'Broad leaves and pale flowers of one water plant among the reeds at the water\'s edge.', { pass: true, variants: 2 }),
   o('patch_bare', '.', '#8a7a52', 'a plant cut back', 'The cut stems and a few leaves of a plant picked over, or out of its season.', { pass: true, variants: 2 }),
+  // An outcrop of a mineral noticed on bare rock or salt (apps/game docs/design/alchemy.md, Stage A4c; game/mining.ts). Kept at the end.
+  o('outcrop', '*', '#c8b878', 'an outcrop', 'A knob of different rock breaking through the ground, streaked and crusted with a mineral of its own colour.', { pass: true, variants: 2 }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

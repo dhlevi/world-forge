@@ -88,6 +88,8 @@ export interface Chunk {
   curse?: ChunkCurse;
   /** The herb patches on its land (apps/game docs/design/fieldcraft.md, Stage 7): left out where there are none. */
   plants?: ChunkPlant[];
+  /** The outcrops of minerals on its bare rock and salt (apps/game docs/design/alchemy.md, Stage A4c): left out where there are none. */
+  minerals?: ChunkMineral[];
   /** Milliseconds it took. */
   ms: number;
 }
@@ -103,6 +105,26 @@ export interface ChunkPlant {
   kind: PlantKind;
   found: RegionPlant['found'];
 }
+
+/**
+ * An outcrop of a mineral breaking through bare rock, scree, lava rock or salt crust: where (its
+ * index in the chunk), and which mineral (an ingredient id of alchemy, "min:sulphur"). The tile is
+ * left as it was: the game shows an outcrop once it is noticed.
+ */
+export interface ChunkMineral {
+  k: number;
+  id: string;
+}
+
+/** The share of bare rock, scree, lava rock and salt crust with an outcrop on it. */
+export const OUTCROP_P = 1 / 200;
+/** Which mineral an outcrop is, by the ground it breaks through (weights). */
+const OUTCROP_OF: Record<string, [string, number][]> = {
+  rock: [['min:chalk', 3], ['min:alum', 2], ['min:iron_filings', 1.5], ['min:saltpetre', 1], ['min:sulphur', 1], ['min:verdigris', 0.7], ['min:amber', 0.2]],
+  scree: [['min:chalk', 3], ['min:alum', 2], ['min:iron_filings', 1.5], ['min:saltpetre', 1], ['min:sulphur', 1], ['min:verdigris', 0.7], ['min:amber', 0.2]],
+  lava_rock: [['min:sulphur', 4], ['min:alum', 1], ['min:cinnabar', 0.3]],
+  salt: [['min:salt', 1]],
+};
 
 /** The share of open, unmade tiles with a herb patch (fewer near settlements, where the land is worked). */
 export const PATCH_P = 0.0025;
@@ -1276,6 +1298,21 @@ export class LocalWorld {
       plants.push({ k, name: p.name, kind: p.kind, found: p.found });
     }
 
+    // ---- Outcrops (apps/game docs/design/alchemy.md, Stage A4c): a mineral breaking through bare
+    // rock, scree, lava rock or salt crust, one tile in two hundred, by the ground (chalk and alum
+    // most on rock, sulphur on lava, salt on salt). Not on made ground or under anything. The tiles
+    // are left as they are.
+    const minerals: ChunkMineral[] = [];
+    for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
+      const k = y * CHUNK + x, tx = tx0 + x, ty = ty0 + y;
+      if (rnd01(seed, tx, ty, 91) >= OUTCROP_P || built[k] || object[k] || spc[k] === SP.cursed) continue;
+      const table = OUTCROP_OF[GROUND_TILES[ground[k]].name];
+      if (!table) continue;
+      const total = table.reduce((t, [, w]) => t + w, 0);
+      let r = rnd01(seed, tx, ty, 92) * total;
+      minerals.push({ k, id: (table.find(([, w]) => (r -= w) < 0) ?? table[0])[0] });
+    }
+
     // ---- A cursed land (backlog R2): the land laid as it was, kept, then blighted by its curse.
     let curse: ChunkCurse | undefined;
     if (raster.curses?.length && spc.some((v, k) => v === SP.cursed && !built[k])) {
@@ -1431,7 +1468,7 @@ export class LocalWorld {
     const layers = [...byZ.values()].sort((a, b) => a.z - b.z);
 
     const roofs = [...brs.map((br) => br.roof), ...unders.map((u) => u.roof)].filter((r): r is Roof => !!r && r.x0 < tx0 + CHUNK && r.y0 < ty0 + CHUNK && r.x0 + r.w > tx0 && r.y0 + r.h > ty0);
-    return { cx, cy, ground, object, area, areas, elev, sites, roofs, layers, ...(curse ? { curse } : {}), ...(plants.length ? { plants } : {}), ms: performance.now() - t0 };
+    return { cx, cy, ground, object, area, areas, elev, sites, roofs, layers, ...(curse ? { curse } : {}), ...(plants.length ? { plants } : {}), ...(minerals.length ? { minerals } : {}), ms: performance.now() - t0 };
   }
 
   /**

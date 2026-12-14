@@ -139,6 +139,7 @@ export class Herbs extends FieldWork {
 
   /** A noticed patch as the look tells it (none: no noticed patch there). */
   words(x: number, y: number): string | null {
+    if (this.g.z !== null) return null;
     const p = this.patchAt(x, y);
     if (!p || !this.noticed(x, y)) return null;
     return `${this.patchName(p)}, ${this.stateWords(x, y, p)}`;

@@ -4,7 +4,7 @@ import type { Stance } from '@worldforge/core/gen/deep-peoples';
 import type { Arms } from '@worldforge/core/heraldry/arms';
 import type { RouteOptions } from '@worldforge/core/local/travel';
 import type { Roof } from '@worldforge/core/local/roofs';
-import type { ChunkCurse, ChunkLayer, ChunkPlant } from '@worldforge/core/local/chunk';
+import type { ChunkCurse, ChunkLayer, ChunkMineral, ChunkPlant } from '@worldforge/core/local/chunk';
 import type { WorldSettings } from '@worldforge/core/settings';
 import type { TradeSnapshot } from './trade';
 
@@ -416,6 +416,8 @@ export interface ChunkData {
   curse?: ChunkCurse;
   /** The herb patches on its land (core local/chunk.ts; game/herbs.ts; docs/design/fieldcraft.md, Stage 7). */
   plants?: ChunkPlant[];
+  /** The outcrops of minerals on its bare rock and salt (core local/chunk.ts; game/mining.ts; docs/design/alchemy.md, Stage A4c). */
+  minerals?: ChunkMineral[];
   ms: number;
 }
 

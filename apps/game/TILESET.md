@@ -241,6 +241,7 @@ Over the ground, transparent background. Trees fill most of the tile (a crown se
 | `fungus_patch` | A close cluster of caps of one kind, large and small, in the leaf litter. | walk | 2 variants | `,` #b0805a |
 | `water_patch` | Broad leaves and pale flowers of one water plant among the reeds at the water's edge. | walk | 2 variants | `"` #5a9a6a |
 | `patch_bare` | The cut stems and a few leaves of a plant picked over, or out of its season. | walk | 2 variants | `.` #8a7a52 |
+| `outcrop` | A knob of different rock breaking through the ground, streaked and crusted with a mineral of its own colour (alchemy.md, Stage A4c). | walk | 2 variants | `*` #c8b878 |
 
 ## Stones, earthworks and town things
 

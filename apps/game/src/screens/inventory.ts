@@ -465,13 +465,15 @@ export class InventoryScreen extends Screen {
     if (!it || !t || r.from !== 'inv') return;
     const before = this.actor.get(Skills)?.level(t.skill) ?? 0;
     const res = readBook(this.actor, t, this.play.now() + 3600);
-    if (res.why) {
+    // An herbal's or a book of alchemy's lore of the ingredients, the first time (docs/design/alchemy.md, Stage A4d).
+    const lore = res.why === 'You cannot read.' ? null : this.play.session.alchemy.bookLore(it);
+    if (res.why && !lore) {
       this.state.message = res.why;
       return;
     }
     this.play.advance(3600);
     const gained = (this.actor.get(Skills)?.level(t.skill) ?? 0) - before;
-    this.done(`You read the ${itemName(it)} for an hour${gained >= 0.5 ? ', and learn from it' : ', but little sinks in today'}.`);
+    this.done(`You read the ${itemName(it)} for an hour${gained >= 0.5 ? ', and learn from it' : res.why ? '' : ', but little sinks in today'}.${lore ?? ''}`);
   }
 
   /** Picks up a thing nearby into wherever it best goes. */

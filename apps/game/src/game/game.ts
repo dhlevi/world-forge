@@ -986,7 +986,7 @@ export class Game {
     const o = OBJECT_TILES[t.object];
     const tree = t.object ? treeAt(this.map, x, y) : null;
     if (tree) out.push(`${cap(o.name === 'tree_trunk' ? `the trunk of ${treeWords(tree)}` : treeWords(tree))}.`);
-    else if (t.object) out.push(cap((this.z === null ? this.objectWords(x, y) : null) ?? o.look) + '.');
+    else if (t.object) out.push(cap(this.objectWords(x, y) ?? o.look) + '.');
     out.push(`${cap(GROUND_TILES[t.ground].look)}.`);
     if (t.area) out.push(cap(t.area) + '.');
     if (this.z === null) {

@@ -241,7 +241,7 @@ export class Spellcasting extends FieldWork {
       if (!ing || u.known) continue;
       const el = element(u.element)?.name ?? u.element;
       if (u.effect && m) {
-        m.learn(ing.id, [u.effect], ing.effects.map((e) => e.id));
+        m.learn(ing.id, [u.effect], ing.effects.map((e) => e.id), 'cast');
         told.push(`The ${ing.name} answers ${el}: it is ${ALCH_EFFECT.get(u.effect)?.name ?? u.effect}.`);
       } else told.push(`The ${ing.name} does not answer ${el}, and is wasted.`);
     }

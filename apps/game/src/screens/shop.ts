@@ -38,6 +38,7 @@ import { defOf } from '../actors/items/item';
 import { wrongSize } from '../actors/items/fit';
 import { askPrice, isTradeGood, offerPrice, TRADE_BUY } from '../game/stall-prices';
 import { alchemyOffer, buysAlchemy, dealsInAlchemy, POTION_MARKUP, WITCH_TRUST } from '../game/alchemy-trade';
+import { plantIngredientId } from '../rules/alchemy';
 import type { Resident } from '../world/population';
 
 /** Copper dealt for each point of a name as a trader (game/reputation.ts). */
@@ -399,6 +400,11 @@ export class ShopScreen extends Screen {
     if (w.item.ing) Object.assign(it, { ing: w.item.ing, ingName: w.item.ingName, ingValue: w.item.ingValue });
     // A potion keeps what is in it (Stage A4b).
     if (w.item.potion) it.potion = { ...w.item.potion, effects: w.item.potion.effects.map((e) => ({ ...e })) };
+    // An herbal tells of the plants of the country it is bought in (Stage A4d).
+    if (it.def === 'herbal') {
+      const plants = this.play.session.alchemy.localPlants();
+      if (plants) it.herbs = plants.filter((p) => p.kind !== 'tree').map((p) => plantIngredientId(p.name));
+    }
     let onto: Beast | undefined;
     const why = inv.stow(it);
     if (why) {

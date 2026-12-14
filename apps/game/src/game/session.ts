@@ -105,6 +105,7 @@ import { exportParts, importParts } from './session-parts';
 import { wireTravel } from './session-travel';
 import { Woodcraft } from './woodcraft';
 import { Herbs } from './herbs';
+import { Mining } from './mining';
 import { Fishing } from './fishing';
 import { Lines } from '../world/fishing';
 import { CampsAway } from './camping/away';
@@ -308,6 +309,8 @@ export class PlaySession {
   readonly wood = new Woodcraft(this);
   /** Herbs in the wild: patches noticed and gathered, searching for herbs (game/herbs.ts; fieldcraft.md, Stage 7). */
   readonly herbs = new Herbs(this);
+  /** Mining for alchemy's minerals: veins worked, outcrops noticed and broken out (game/mining.ts; alchemy.md, Stage A4c). */
+  readonly mining = new Mining(this);
   /** Climbing trees and walls (game/climbing.ts). */
   readonly climbing = new Climbing(this);
   /** Shoving and leaping (game/feats.ts). */
@@ -697,7 +700,7 @@ export class PlaySession {
       ...this.train.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.art, moving: false, sleeping: false })),
     ];
     // A herb patch noticed, in words (game/herbs.ts).
-    game.objectWords = (x, y) => this.herbs.words(x, y);
+    game.objectWords = (x, y) => this.herbs.words(x, y) ?? this.mining.words(x, y);
     game.animalAt = (x, y) => {
       // The wanderer's own beasts (game/train.ts).
       const own = this.train.describe(x, y);
