@@ -242,6 +242,9 @@ Over the ground, transparent background. Trees fill most of the tile (a crown se
 | `water_patch` | Broad leaves and pale flowers of one water plant among the reeds at the water's edge. | walk | 2 variants | `"` #5a9a6a |
 | `patch_bare` | The cut stems and a few leaves of a plant picked over, or out of its season. | walk | 2 variants | `.` #8a7a52 |
 | `outcrop` | A knob of different rock breaking through the ground, streaked and crusted with a mineral of its own colour (alchemy.md, Stage A4c). | walk | 2 variants | `*` #c8b878 |
+| `raft` | Logs lashed side by side with rope, riding low in the water: a raft to pole across (water.md, W2). | blocks (boarded) | 1 | `=` #9a7a4a |
+| `punt` | A flat-bottomed boat of planks, square at both ends, for poling across still water and slow rivers (water.md, W2). | blocks (boarded) | 1 | `=` #8a6440 |
+| `rowboat` | A small hired boat with its oars shipped (water.md, W2). | blocks (boarded) | 1 | `u` #7a5a3a |
 
 ## Stones, earthworks and town things
 

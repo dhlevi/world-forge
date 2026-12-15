@@ -32,6 +32,7 @@
  * Proposed numbers, to tune in play.
  */
 import { HALL_TAGS } from './hall-trade';
+import { BOAT_FEE } from './boats';
 import { poisonous } from '../rules/oils';
 import { jobFor, whyNot as whyNotJob, type Job } from './earning';
 import { careFor } from '../rules/treatment';
@@ -354,7 +355,11 @@ export class Conversation {
     // A healer, a physician or a priest looks the wanderer over (actors/illness.ts): the illness named.
     const fee = healerFee(this.r.p.trade);
     // At a sunless sea's landing, its ferry and boatmen (docs/design/underworld.md, U5): across, on the map of the deep.
-    if (/^(ferry(man|woman| hand)|boat(man|woman))$/.test(this.r.p.trade)) out.push({ id: 'cross', label: 'Will you take me across the water?', why: cold ? 'They will not deal with you.' : simple });
+    if (/^(ferry(man|woman| hand)|boat(man|woman))$/.test(this.r.p.trade) && this.s.game.z !== null) out.push({ id: 'cross', label: 'Will you take me across the water?', why: cold ? 'They will not deal with you.' : simple });
+    // On the land's waterside, a rowing boat hired for the day (game/boats.ts; docs/design/water.md, W2).
+    if (/fisher|boat(man|woman)|ferry(man|woman| hand)|dockhand|waterman|stevedore/.test(this.r.p.trade.toLowerCase()) && this.s.game.z === null && this.s.justice.settlement()) {
+      out.push({ id: 'hireboat', label: `Will you hire me a rowing boat for the day? (${moneyText(BOAT_FEE)})`, why: cold ? 'They will not deal with you.' : (this.s.player?.get(Inventory)?.money() ?? 0) < BOAT_FEE ? 'You have not the coin.' : null });
+    }
     const fw = fitterOf(this.r.p.trade), pl = this.s.player, pinv = pl?.get(Inventory);
     if (fw && pl && pinv && !this.tried.has('fit')) {
       const items = toFit(pl, pinv, fw), ffee = items.reduce((t, i) => t + fitFee(i), 0);
@@ -473,6 +478,11 @@ export class Conversation {
       case 'truenames':
         this.say(this.s.sigils.tellHousehold(this.r));
         break;
+      case 'hireboat': {
+        const why = this.s.boats.hireBoat();
+        this.say(why ? (why.startsWith('There is no open water') ? 'Gladly, but not here: come down to the water\'s edge, and I will bring one round.' : why) : 'There she is, beside you. Bring her back by this time tomorrow, mind, or I come looking for her.');
+        break;
+      }
       case 'cross': {
         const ferry = /^ferry/.test(this.r.p.trade);
         this.say(ferry

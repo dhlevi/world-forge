@@ -331,6 +331,10 @@ const OBJECT: Def[] = [
   o('patch_bare', '.', '#8a7a52', 'a plant cut back', 'The cut stems and a few leaves of a plant picked over, or out of its season.', { pass: true, variants: 2 }),
   // An outcrop of a mineral noticed on bare rock or salt (apps/game docs/design/alchemy.md, Stage A4c; game/mining.ts). Kept at the end.
   o('outcrop', '*', '#c8b878', 'an outcrop', 'A knob of different rock breaking through the ground, streaked and crusted with a mineral of its own colour.', { pass: true, variants: 2 }),
+  // Craft on the water, boarded and poled or rowed (apps/game docs/design/water.md, W2; game/boats.ts): never placed by the generator. Kept at the end.
+  o('raft', '=', '#9a7a4a', 'a raft', 'Logs lashed side by side with rope, riding low in the water: a raft to pole across.'),
+  o('punt', '=', '#8a6440', 'a punt', 'A flat-bottomed boat of planks, square at both ends, for poling across still water and slow rivers.'),
+  o('rowboat', 'u', '#7a5a3a', 'a rowing boat', 'A small hired boat with its oars shipped.'),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

@@ -486,7 +486,7 @@ export function engravable(it: Item): boolean {
 /** The crafts, in the window's order, and their headings. */
 export const CRAFT_NAMES: Record<string, string> = {
   wood: 'Woodwork', bows: 'Bows and arrows', stone: 'Stonework', knapping: 'Knapping', hides: 'Hides and leather', fibre: 'Fibre and cloth',
-  gear: 'Cord and camp gear', burning: 'Charcoal and lime', decoration: 'Decoration', metal: 'Smelting', forge: 'Forging', bronze: 'Bronze casting', jewellery: 'Jewellery',
+  gear: 'Cord and camp gear', boats: 'Rafts and boats', burning: 'Charcoal and lime', decoration: 'Decoration', metal: 'Smelting', forge: 'Forging', bronze: 'Bronze casting', jewellery: 'Jewellery',
 };
 
 /** The skill's name, for the window. */

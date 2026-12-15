@@ -1114,6 +1114,28 @@
       "durable": false,
       "sold": ["smithy"],
       "about": "A small socketed point of metal, for an arrow or a crossbow bolt."
+    },
+    {
+      "id": "raft",
+      "name": "raft",
+      "kind": "goods",
+      "weight": 160,
+      "bulk": 900,
+      "size": "huge",
+      "value": 12,
+      "durable": false,
+      "about": "Logs lashed side by side: launched into deep water beside you (right-click the water), boarded, and poled across with a pole, a staff or a spear."
+    },
+    {
+      "id": "punt",
+      "name": "punt",
+      "kind": "goods",
+      "weight": 70,
+      "bulk": 500,
+      "size": "huge",
+      "value": 45,
+      "durable": false,
+      "about": "A flat-bottomed boat of planks: launched beside you (right-click the water), boarded, and poled across faster and surer than a raft."
     }
   ]
 }

@@ -74,6 +74,7 @@ import type { Foe } from './foes';
 import { Sites } from './sites';
 import { Locks } from './locks';
 import { ArmsDrawn } from './arms-drawn';
+import { Boats } from './boats';
 import { swimChance, swimMods } from '../rules/crossing';
 import { Households } from './households';
 import { Renown } from './reputation';
@@ -316,6 +317,8 @@ export class PlaySession {
   readonly herbs = new Herbs(this);
   /** Mining for alchemy's minerals: veins worked, outcrops noticed and broken out (game/mining.ts; alchemy.md, Stage A4c). */
   readonly mining = new Mining(this);
+  /** Rafts, punts and hired boats (game/boats.ts; docs/design/water.md, W2). */
+  readonly boats = new Boats(this);
   /** Climbing trees and walls (game/climbing.ts). */
   readonly climbing = new Climbing(this);
   /** Shoving and leaping (game/feats.ts). */
@@ -543,6 +546,10 @@ export class PlaySession {
     };
     game.onTime = (t) => this.tick(t);
     game.climb = (metres, up, o) => this.practice.climb(metres, up, this.invSlow(), o);
+    // Craft on the water (game/boats.ts; water.md, W2).
+    game.craftAt = (x, y) => this.boats.craftAt(x, y);
+    game.craftStep = (nx, ny) => this.boats.step(nx, ny);
+    game.offCraft = (x, y) => this.boats.steppedOff(x, y);
     // Out into deep water with poor odds: the chance of keeping afloat, and what drags (docs/design/water.md, W1).
     game.swimWarn = () => {
       const a = this.player, n = this.needs();

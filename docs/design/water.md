@@ -66,22 +66,36 @@ five stages, decided with the user on 15 December 2026.
 - **Not yet:** the townsfolk and companions swimming (they keep to bridges and boats); shedding a
   pack in the water as an action of its own (the inventory's Drop does it).
 
-## W2: rafts, punts and hired boats (proposed)
+## W2: rafts, punts and hired boats (built 15 December 2026)
 
-- **Craft as things on the map:** a raft (four logs and two ropes, Carpentry against 15, two hours,
-  at the water's edge, with an axe; "a raft of pine") and a punt (eight planks and two bundles of
-  nails, Carpentry against 30, five hours, with a saw and a hammer). Each is an object on a water tile
-  beside the shore, the wanderer's own (`owner`), and stays where it is left.
-- **Aboard:** walking onto it from the shore boards it; with a pole in hand (a `pole`, or a long
-  stick), each step moves the craft and the wanderer over deep water (a raft at a slow walk, a punt
-  at a walk; Athletics, harder in a river's current, which carries it downstream on a failure);
-  stepping onto the shore leaves it moored. No swimming, and the load is kept dry. A raft may come
-  apart in a strong current on a fumble; a punt holds.
-- **Carrying:** a beast of burden or a cart does not go aboard a raft; a punt takes one pack animal.
-- **Hired boats:** at a town's docks or a ferryman's landing, a rowing boat hired by the day (a fee,
-  Sailing or Athletics to row it), returned to its pier; a ferryman rows one across for a fee.
-- **The travel map's raft** stays as it is (the quick crossing), and a punt or boat of one's own
-  carried on a cart could later serve there too.
+- **Craft as things on the water** (core local/tiles.ts: `raft`, `punt`, `rowboat`, kept at the end
+  of the objects; painted in scripts/tileset-art/things.ts; game/boats.ts): each a thing on a water
+  tile of the local map, saved with the map's changes, never placed by the generator.
+- **Building** (data/recipes/wood.json, "Rafts and boats"; Carpentry): a raft of four logs (worked
+  where they lie) and two ropes or cords, with an axe or a hatchet (against 15, two hours); a punt
+  of eight planks and two bundles of nails, with a saw and a hammer (against 30, five hours, from
+  10; a carpenter's bench helps). Each is set down beside the wanderer (`raft`, 160 kg; `punt`, 70).
+- **Launching:** right-clicking open water (deep or shallow, nothing on it) beside a raft or a punt
+  lying at hand: "Launch your raft here".
+- **Aboard:** walking onto it from the shore or the shallows boards it ("You step aboard the
+  raft"), as does climbing on from the water. Aboard, the wanderer is not in the water: no swimming,
+  no checks, the load kept dry, whatever it weighs, and no warning.
+- **Going:** a step onto open water takes the craft along (game/game.ts asks game/boats.ts): a raft
+  four seconds a tile, a punt two and a half, a rowing boat two. A raft or a punt needs something to
+  push with, carried (a pole, a staff, a spear or a halberd; "You have nothing to push the raft along
+  with"); a rowing boat has its oars. In a river's current each stroke is tried (Athletics, against
+  20 on a raft with a clumsy raft's -5, 10 in a punt or a boat): a failure is held back where it is;
+  on a raft, a fumble breaks it up beneath the wanderer, who is in the water.
+- **Leaving it:** a step onto the shore or the shallows leaves it moored where it is. From the
+  shore beside a raft or a punt: "Draw the raft up onto the shore" (an item again on the
+  wanderer's tile).
+- **Hired boats** (game/conversation.ts): a fisher, boatman, ferryman, dockhand, waterman or
+  stevedore met at work in a settlement hires out a rowing boat for the day (12 copper), set on open
+  water beside the wanderer (or "come down to the water's edge"); one at a time. Stepped off after
+  the day is up, it is rowed away.
+- **Tests:** `scripts/water-test.ts` (W2).
+- **Not yet:** beasts of burden and carts aboard; a river's current carrying a craft downstream (it
+  only holds it back); the travel map's crossings by a craft of one's own; stealing a moored boat.
 
 ## W3: bridges and ferries at deep crossings (proposed; a change to the world's making)
 

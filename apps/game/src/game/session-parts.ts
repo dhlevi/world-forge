@@ -11,7 +11,7 @@ import type { PlaySession } from './session';
 export function exportParts(s: PlaySession): SaveParts {
   return {
     people: { opinions: s.people.opinions.export(), tracks: s.people.tracks.export(), dead: [...s.people.dead], whereabouts: s.whereabouts.export(), tongues: Object.fromEntries([...s.spokenWith].slice(-500)) },
-    wild: { snares: s.snares.export(), pits: s.pits.export(), lines: s.lines.export(), gone: [...s.fauna.gone].slice(-500), wounded: s.fauna.exportWounded(), herbs: s.herbs.export(), mining: s.mining.export() },
+    wild: { snares: s.snares.export(), pits: s.pits.export(), lines: s.lines.export(), gone: [...s.fauna.gone].slice(-500), wounded: s.fauna.exportWounded(), herbs: s.herbs.export(), mining: s.mining.export(), boats: s.boats.export() },
     law: s.law.export(),
     story: { quests: s.quests.export(), events: s.events.export() },
     places: { below: s.below.export(), sites: s.sites.export(), curses: s.curses.export(), labyrinths: s.labyrinths.export(), households: s.households.export() },
@@ -41,6 +41,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
     s.snares.import(r.wild.snares);
     s.herbs.import(r.wild.herbs);
     s.mining.import(r.wild.mining);
+    s.boats.import(r.wild.boats);
     s.pits.import(r.wild.pits);
     s.lines.import(r.wild.lines);
     for (const id of r.wild.gone ?? []) s.fauna.gone.add(id);

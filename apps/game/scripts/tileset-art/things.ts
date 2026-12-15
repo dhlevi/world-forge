@@ -627,6 +627,31 @@ function thing(name: string, v: number): Sprite | null {
       for (const y of [5, 9]) s.rect(5, y, 6, 1, hull[1]);
       return finish(s, 60);
     }
+    // Craft on the water (water.md, W2): a raft of logs, a punt of planks, a hired rowing boat.
+    case 'raft': {
+      const w = ramp('#9a7a4a');
+      for (let k = 0; k < 5; k++) {
+        s.rect(2 + k * 2.6, 2, 2.2, 12, w[k % 2 ? 2 : 3]);
+        s.rect(2 + k * 2.6, 2, 0.6, 12, w[1]);
+      }
+      for (const y of [4, 11]) s.rect(2, y, 13, 1, hex('#5a4630'));
+      return finish(s, 60);
+    }
+    case 'punt': {
+      const w = ramp('#8a6440');
+      s.rect(4, 1, 8, 14, w[1]);
+      s.rect(5, 2, 6, 12, w[3]);
+      for (const y of [4, 8, 12]) s.rect(5, y, 6, 1, w[2]);
+      return finish(s, 60);
+    }
+    case 'rowboat': {
+      const hull = ramp('#7a5a3a');
+      s.ellipse(8, 8, 3.8, 7.4, hull[1]);
+      s.ellipse(8, 8, 2.8, 6.4, hull[3]);
+      for (const y of [6, 10]) s.rect(5, y, 6, 1, hull[1]);
+      s.line(2, 8, 14, 9, hex('#c8a070'));
+      return finish(s, 60);
+    }
     case 'horse': {
       const h = ramp('#8a5a3a');
       s.ellipse(8, 9, 3, 5, h[2]);

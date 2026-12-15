@@ -277,6 +277,10 @@ export class Game {
   blinded: () => boolean = () => false;
   /** In a bird's form (Stage M10): over hedges, fences and stakes, as over water. */
   flying: () => boolean = () => false;
+  /** Craft on the water (game/boats.ts; water.md, W2): the craft on a tile, a step aboard (null: an ordinary step), and a step off one. */
+  craftAt: (x: number, y: number) => string | null = () => null;
+  craftStep: (nx: number, ny: number) => { moved: boolean; seconds: number; text?: string } | null = () => null;
+  offCraft: (x: number, y: number) => void = () => {};
   /** A warning before swimming out into deep water with poor odds (game/session.ts; water.md, W1), or null; and the tile last warned of. */
   swimWarn: () => string | null = () => null;
   private swimAsk: { x: number; y: number } | null = null;
@@ -508,7 +512,8 @@ export class Game {
 
   /** Whether the wanderer is in deep water now. */
   inDeep(): boolean {
-    return this.z === null && this.waterAt(this.px, this.py) === 'deep';
+    // (Aboard a raft or a boat, not in the water: game/boats.ts.)
+    return this.z === null && this.waterAt(this.px, this.py) === 'deep' && !this.craftAt(this.px, this.py);
   }
 
   /** Deep water can be swum (nothing on it, such as a boat, in the way). */
@@ -517,7 +522,7 @@ export class Game {
   }
 
   private pass(x: number, y: number): boolean {
-    return this.map.passable(x, y) || this.swim(x, y) || (this.iced(x, y) && this.map.object(x, y) === 0) || (this.flying() && this.overFlown(x, y));
+    return this.map.passable(x, y) || this.swim(x, y) || (this.z === null && !!this.craftAt(x, y)) || (this.iced(x, y) && this.map.object(x, y) === 0) || (this.flying() && this.overFlown(x, y));
   }
 
   /** What a bird's form flies over (Stage M10): hedges, fences, stakes and cracks, on ground it could walk or swim. */
@@ -556,6 +561,21 @@ export class Game {
     if (beast) {
       if (!quiet) this.say(beast);
       this.time += STEP_S;
+      return true;
+    }
+    // Aboard a raft, a punt or a boat (game/boats.ts; docs/design/water.md, W2): a step onto open water takes the craft along.
+    const craft = this.z === null ? this.craftStep(nx, ny) : null;
+    if (craft) {
+      if (craft.text && !quiet) this.say(craft.text);
+      this.time += craft.seconds;
+      if (!craft.moved) return craft.seconds > 0;
+      this.from = [this.px, this.py];
+      this.px = nx;
+      this.py = ny;
+      this.steps++;
+      this.activity = 'work';
+      this.onNoise('step', nx, ny, this.z, this.facing);
+      this.onStep(nx, ny, this.z);
       return true;
     }
     // The wanderer's own pitfall (game/trapping.ts): they know it, and step round it.
@@ -639,6 +659,12 @@ export class Game {
     // Onto ice: it bears the wanderer, or gives way (the session says, and keeps the hole).
     const ice = this.z === null && g.water ? this.iceAt(nx, ny) : 0;
     let water = this.z === null ? (ice >= ICE_SHOWS ? undefined : g.water) : g.water;
+    // Stepping aboard a raft or a boat: dry (game/boats.ts); stepping off one leaves it moored.
+    const boarding = this.z === null ? this.craftAt(nx, ny) : null;
+    if (boarding) water = undefined;
+    const leaving = this.z === null ? this.craftAt(this.from[0], this.from[1]) : null;
+    if (leaving && !boarding) this.offCraft(this.from[0], this.from[1]);
+    if (boarding && !quiet && !leaving) this.say(`You step aboard the ${boarding === 'rowboat' ? 'rowing boat' : boarding}.`);
     // Floating above it by magic (game/magic.ts, Stage M5), the wanderer goes over water dry.
     if (water && this.levitating()) water = undefined;
     if (ice >= ICE_SHOWS && this.onIce(nx, ny, ice, quiet)) water = g.water;

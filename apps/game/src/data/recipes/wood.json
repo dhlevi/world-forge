@@ -858,6 +858,84 @@
           "plain": true
         }
       ]
+    },
+    {
+      "id": "build_raft",
+      "name": "Build a raft",
+      "craft": "boats",
+      "skill": "carpentry",
+      "dc": 15,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "log",
+          "qty": 4
+        },
+        {
+          "any": [
+            "rope",
+            "cord"
+          ],
+          "name": "rope (or cord)",
+          "plural": "rope (or cord)",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "axe",
+            "hatchet"
+          ]
+        }
+      ],
+      "about": "Four logs trimmed and lashed side by side: a raft, set down beside you, to launch into deep water (docs/design/water.md, W2). The logs are worked where they lie.",
+      "outputs": [
+        {
+          "item": "raft",
+          "plain": true
+        }
+      ]
+    },
+    {
+      "id": "build_punt",
+      "name": "Build a punt",
+      "craft": "boats",
+      "skill": "carpentry",
+      "dc": 30,
+      "minutes": 300,
+      "level": 10,
+      "inputs": [
+        {
+          "item": "plank",
+          "qty": 8
+        },
+        {
+          "item": "nails",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "saw"
+          ]
+        },
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "about": "Planks sawn, fitted and nailed into a flat-bottomed boat, square at both ends, its seams caulked: a punt, to launch and pole (water.md, W2).",
+      "outputs": [
+        {
+          "item": "punt"
+        }
+      ]
     }
   ]
 }
