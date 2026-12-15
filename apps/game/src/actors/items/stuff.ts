@@ -90,7 +90,7 @@ export const STUFF: Record<string, StuffDef> = {
   copper: { word: 'copper', worth: 0.04, kind: 'metal', jewel: 0.3, arms: 0.65, wear: 2, ware: 0.65, work: 10, billet: 8 },
   bronze: { word: 'bronze', worth: 0.05, kind: 'metal', jewel: 0.35, arms: 0.85, wear: 1.4, ware: 0.9, work: 5, billet: 10 },
   steel: { word: 'steel', worth: 0.12, kind: 'metal', jewel: 0.4, arms: 1.15, wear: 0.6, ware: 2, work: -10, master: 20, billet: 12 },
-  mithril: { word: 'mithril', worth: 60, kind: 'metal', jewel: 25, arms: 1.35, wear: 0.25, ware: 5, work: -25, master: 50, heavy: 0.5, billet: 1500, treasured: ['elf', 'dwarf'] },
+  mithril: { word: 'mithril', worth: 7.5, kind: 'metal', jewel: 25, arms: 1.35, wear: 0.25, ware: 5, work: -25, master: 50, heavy: 0.5, billet: 1500, treasured: ['elf', 'dwarf'] },
   silver: { word: 'silver', worth: 1, kind: 'metal', jewel: 1 },
   gold: { word: 'gold', worth: 10, kind: 'metal', jewel: 12 },
   platinum: { word: 'platinum', worth: 15, kind: 'metal', jewel: 18 },

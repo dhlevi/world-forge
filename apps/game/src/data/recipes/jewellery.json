@@ -127,8 +127,7 @@
         {
           "item": "billet",
           "stuff": [
-            "iron",
-            "steel"
+            "iron"
           ]
         }
       ],
@@ -140,6 +139,60 @@
           "qty": 20,
           "kg": 0.05,
           "stuff": "iron"
+        }
+      ]
+    },
+    {
+      "id": "draw_steel_wire",
+      "name": "Draw a billet of steel into wire",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 25,
+      "minutes": 120,
+      "level": 10,
+      "inputs": [
+        {
+          "item": "billet",
+          "stuff": [
+            "steel"
+          ]
+        }
+      ],
+      "bench": "jeweller",
+      "about": "Steel drawn hard and fine through the plate: twenty lengths of bright wire, for jewels that do not bend.",
+      "outputs": [
+        {
+          "item": "wire",
+          "qty": 20,
+          "kg": 0.05,
+          "stuff": "steel"
+        }
+      ]
+    },
+    {
+      "id": "draw_mithril_wire",
+      "name": "Draw a billet of mithril into wire",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 45,
+      "minutes": 240,
+      "level": 30,
+      "inputs": [
+        {
+          "item": "billet",
+          "stuff": [
+            "mithril"
+          ]
+        }
+      ],
+      "bench": "jeweller",
+      "about": "Mithril drawn through the plate, finer and finer, never breaking: twenty lengths of pale wire that will not tarnish. A master's work.",
+      "outputs": [
+        {
+          "item": "wire",
+          "qty": 20,
+          "kg": 0.05,
+          "stuff": "mithril"
         }
       ]
     },

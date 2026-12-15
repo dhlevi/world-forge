@@ -1100,6 +1100,20 @@
       "stack": 5,
       "durable": false,
       "about": "A bar of mithril, light as a feather beside iron and harder than steel: worth more than gold, and more again to elves and dwarves."
+    },
+    {
+      "id": "arrowheads",
+      "name": "arrowhead",
+      "plural": "arrowheads",
+      "kind": "goods",
+      "weight": 0.01,
+      "bulk": 0.005,
+      "size": "tiny",
+      "value": 0.5,
+      "stack": 100,
+      "durable": false,
+      "sold": ["smithy"],
+      "about": "A small socketed point of metal, for an arrow or a crossbow bolt."
     }
   ]
 }

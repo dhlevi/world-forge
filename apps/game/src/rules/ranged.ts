@@ -24,6 +24,7 @@
  * Proposed numbers, to tune in play.
  */
 import type { Actor } from '../actors/actor';
+import { STUFF } from '../actors/items/stuff';
 import { check, chanceFor, DC, type Mod } from '../actors/checks';
 import { Skills, Traits } from '../actors/components/index';
 import { outerPart, type HealthWound, type WoundKind } from '../actors/health';
@@ -61,6 +62,17 @@ export interface Missile {
 }
 
 /** Missiles loosed from a bow or crossbow only. */
+/**
+ * What an arrow's or a bolt's head adds (crafting.md, The metals, as completed): none for a
+ * fire-hardened point or one bought of no metal told; a metal head by its metal, iron 1.15, tin
+ * no better than wood, mithril 1.25 or so.
+ */
+export const headFactor = (it: Item): number => {
+  const s = it.stuff ? STUFF[it.stuff] : undefined;
+  return s?.kind === 'metal' ? HEAD_BASE + HEAD_STEP * (s.arms ?? 1) : 1;
+};
+const HEAD_BASE = 0.85, HEAD_STEP = 0.3;
+
 const ITEMS_SHOT = new Set(['arrows', 'bolts']);
 
 /** Things that break where they land, whatever is thrown at them. */
@@ -92,7 +104,7 @@ export function missilesOf(inv: Inventory): Missile[] {
     const ammo = carried.find((i) => i.def === r.ammo);
     if (!ammo) continue;
     out.push({
-      how: 'shoot', launcher: w, item: ammo, name: `${r.skill === 'sling' ? 'Sling a stone' : `Shoot your ${itemName(w)}`}`, skill: r.skill, kind: r.kind, sev: r.sev, deep: r.deep,
+      how: 'shoot', launcher: w, item: ammo, name: `${r.skill === 'sling' ? 'Sling a stone' : `Shoot your ${itemName(w)}`}`, skill: r.skill, kind: r.kind, sev: r.sev * headFactor(ammo), deep: r.deep,
       range: r.range, max: r.max, seconds: r.seconds, breaks: r.kind === 'bruise' ? 0 : r.ammo === 'bolts' ? 0.15 : 0.25, lodges: r.kind === 'stab' ? 0.6 : 0, strength: r.strength,
     });
   }

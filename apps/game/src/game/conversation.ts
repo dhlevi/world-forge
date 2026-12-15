@@ -31,6 +31,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { HALL_TAGS } from './hall-trade';
 import { poisonous } from '../rules/oils';
 import { jobFor, whyNot as whyNotJob, type Job } from './earning';
 import { careFor } from '../rules/treatment';
@@ -71,6 +72,8 @@ export interface TalkOption {
 const SELLERS: [RegExp, string][] = [
   // Traders from below (game/deep-ties.ts): the goods of the deep, from their packs.
   [/from below/, 'deep:market'],
+  // The merchants of the dwarves' halls (game/hall-trade.ts), before the merchants and traders.
+  [/ironmonger/, 'ironmonger'], [/gem merchant/, 'gems'], [/hall trader/, 'hallfactor'],
   // A jeweller, goldsmith or silversmith (crafting.md, Jewellery), before the smiths.
   [/jeweller|goldsmith|silversmith|lapidary/, 'jeweller'],
   [/smith|armourer|weaponsmith|founder|cutler/, 'smithy'], [/tailor|seamstress|weaver|draper|clothier|hatter|cobbler|shoemaker/, 'tailor'],
@@ -261,7 +264,7 @@ export class Conversation {
       return { id: `stall:${this.r.p.id}`, kind: 'market', name: `${this.r.p.given}'s caravan, bound for ${cargo.to}`, lon, lat, quarter: '', about: '', role: 'market', cargo: cargo.goods };
     }
     if (!role || this.r.stop?.act !== 'work' || this.r.where === 'asleep') return null;
-    const near = role.startsWith('deep:') ? null : this.s.placeNear(this.r.x, this.r.y);
+    const near = role.startsWith('deep:') || HALL_TAGS.has(role) ? null : this.s.placeNear(this.r.x, this.r.y);
     if (near && (near.kind === 'market' || near.kind === 'shop' || near.kind === 'inn' || near.kind === 'tavern')) return near;
     const [lon, lat] = this.s.travel.frame.toLL([(this.r.x + 0.5) * TILE_M, -(this.r.y + 0.5) * TILE_M]);
     return { id: `stall:${this.r.p.id}`, kind: role === 'market' ? 'market' : 'shop', name: `${this.r.p.given}'s wares`, lon, lat, quarter: '', about: '', role };

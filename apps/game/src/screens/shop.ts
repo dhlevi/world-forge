@@ -42,6 +42,8 @@ import { plantIngredientId } from '../rules/alchemy';
 import { RARE_MINERALS } from '../game/alchemy';
 import { STUFF } from '../actors/items/stuff';
 import { jewellerBuys, jewellerWares } from '../game/jewellers';
+import { HALL_TAGS, hallBuys, hallWares } from '../game/hall-trade';
+import { keepsMithril, MITHRIL_DEAR, mithrilHint, mithrilWares, showsMithril } from '../game/mithril';
 import type { Resident } from '../world/population';
 
 /** Copper dealt for each point of a name as a trader (game/reputation.ts). */
@@ -78,7 +80,7 @@ export interface Ware {
 /** What a place's role sells beyond its own list (a store and a pawnshop sell much). */
 /** What a treasured metal fetches among those who treasure it. */
 const TREASURED = 1.5;
-const ROLE_ALIAS: Record<string, string[]> = { pawnshop: ['market', 'store'], store: ['store'], stables: ['market'], alchemist: ['apothecary'], 'guild:smiths': ['smithy'] };
+const ROLE_ALIAS: Record<string, string[]> = { pawnshop: ['market', 'store'], store: ['store'], stables: ['market'], alchemist: ['apothecary'], 'guild:smiths': ['smithy'], hallfactor: ['deep:market'] };
 
 export class ShopScreen extends Screen {
   readonly view = ShopView;
@@ -128,6 +130,8 @@ export class ShopScreen extends Screen {
     this.dearTrade = dear * Math.max(1, play.session.reputation.buyFactor() * fellow);
     this.dealText = `${DEAL_WORDS[this.deal]}${dear > 1 ? ` Prices here are ${dear >= 1.5 ? 'steep for a stranger' : 'high'}${play.session.politics.atWar(play.session.politics.place(play.session.politics.nodeOf(play.session.game.hud.town?.id))?.realmId) ? ', with the war' : ''}.` : ''}`;
     this.wares = this.stock();
+    // A dwarven smith who keeps mithril, and does not trust the wanderer with it, gives a hint (game/mithril.ts).
+    if (keeper && keepsMithril(keeper) && !showsMithril(play.session, keeper)) this.state.message = mithrilHint(keeper);
     // Face to face over the counter: a disguise is looked over (game/outfits.ts).
     if (keeper) play.session.outfits.closeLook(keeper);
     else play.session.outfits.closeLookAt(place.id, 'The one who keeps the stall');
@@ -168,6 +172,8 @@ export class ShopScreen extends Screen {
     if (this.place.kind === 'market' || this.tags.has('store') || this.tags.has('pawnshop')) return d.value > 0;
     // A jeweller (game/jewellers.ts): jewellery, stones, wire and chains, and the precious bars.
     if (this.tags.has('jeweller') && jewellerBuys(it)) return true;
+    // The merchants of the dwarves' halls (game/hall-trade.ts).
+    for (const t of HALL_TAGS) if (this.tags.has(t) && hallBuys(t, it)) return true;
     return !!d.sold?.some((t) => this.tags.has(t));
   }
 
@@ -363,6 +369,14 @@ export class ShopScreen extends Screen {
     if (this.tags.has('jeweller')) {
       for (const w of jewellerWares(r, !!this.market?.port)) out.push({ item: w.item, price: askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear), left: w.left });
     }
+    // The wares of a merchant of the dwarves' halls (game/hall-trade.ts).
+    for (const t of HALL_TAGS) {
+      if (this.tags.has(t)) for (const w of hallWares(t, r)) out.push({ item: w.item, price: askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear), left: w.left });
+    }
+    // A dwarven smith's or merchant's mithril, for a trusted friend (game/mithril.ts): dear.
+    if (this.keeper && showsMithril(this.play.session, this.keeper)) {
+      for (const w of mithrilWares(r)) out.push({ item: w.item, price: Math.round(askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear) * MITHRIL_DEAR), left: w.left });
+    }
     // A caravan's load (E3): its goods, as many as it carries, at a tenth over their price where they came from.
     if (this.place.cargo) {
       for (const c of this.place.cargo) {
@@ -427,6 +441,7 @@ export class ShopScreen extends Screen {
     // What it is made of, and the stones set in it (crafting.md, Jewellery).
     if (w.item.stuff) it.stuff = w.item.stuff;
     if (w.item.set) it.set = { ...w.item.set };
+    if (w.item.haft) it.haft = w.item.haft;
     // A potion keeps what is in it (Stage A4b).
     if (w.item.potion) it.potion = { ...w.item.potion, effects: w.item.potion.effects.map((e) => ({ ...e })) };
     // An herbal tells of the plants of the country it is bought in (Stage A4d).

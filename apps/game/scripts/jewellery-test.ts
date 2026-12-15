@@ -157,6 +157,16 @@ console.log('\nat the jeweller\'s bench');
   const amber = run('polish_amber', [raw]);
   ok(typeof amber !== 'string' && amber.items[0].def === 'gem' && amber.items[0].stuff === 'amber', `alchemy's amber polished into a stone to set (${typeof amber === 'string' ? amber : amber.text})`);
   ok(typeof run('polish_amber', [s.alchemy.make('min:sulphur')!]) === 'string', 'not another mineral');
+  const stw = run('draw_steel_wire', [makeItem('billet', { stuff: 'steel' })]);
+  ok(typeof stw !== 'string' && stw.items[0].stuff === 'steel' && stw.items[0].qty === 20, 'a billet of steel drawn into twenty steel wires');
+  ok(/Only a master works mithril: you need Jewelsmith 50/.test(String(run('draw_mithril_wire', [makeItem('billet', { stuff: 'mithril' })]))), 'mithril wire only by a master jeweller');
+  a.need(Skills).d.levels.jewelsmith = 60;
+  const mw = run('draw_mithril_wire', [makeItem('billet', { stuff: 'mithril' })]);
+  const mring = typeof mw === 'string' ? mw : run('make_ring', [mw.items[0]]);
+  ok(typeof mring !== 'string' && name(mring.items[0]) === 'a mithril ring' && itemValue(mring.items[0]) > itemValue(makeItem('ring', { stuff: 'platinum' })) && settable(mring.items[0]), `a mithril ring, dearer than platinum, and takes a stone (${typeof mring === 'string' ? mring : itemValue(mring.items[0])})`);
+  ok(itemValue(makeItem('wire', { stuff: 'mithril' })) * 20 === itemValue(makeItem('billet', { stuff: 'mithril' })), 'mithril wire worth its billet');
+  ok(itemValue(makeItem('ring', { stuff: 'steel' })) > itemValue(makeItem('ring', { stuff: 'iron' })), 'a steel ring worth more than an iron one');
+  a.need(Skills).d.levels.jewelsmith = 40;
   void inv;
 }
 

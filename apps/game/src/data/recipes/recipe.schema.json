@@ -121,6 +121,10 @@
         "stuff": {
           "type": "string",
           "description": "Made of this, whatever its inputs (silver wire from a bar of silver; fired clay)."
+        },
+        "haft": {
+          "type": "boolean",
+          "description": "A head on a haft: the thing's stuff is the head's metal, and its haft the wood's (a spear)."
         }
       },
       "additionalProperties": false

@@ -187,7 +187,7 @@ export interface Target {
   asleep: boolean;
   unaware: boolean;
   /** A person: the armour they wear over a region (points, with the things' names), in place of a hide (world/folk-fight.ts). */
-  armour?: (region: string | undefined) => { points: number; names: string[] };
+  armour?: (region: string | undefined) => { points: number; names: string[]; items?: Item[] };
   /** How the telling names them after the first time ('it', 'its' for a beast; 'he', 'his' or 'she', 'her' for a person). */
   it?: string;
   its?: string;
@@ -281,6 +281,8 @@ export function strikeBeast(a: Actor, t: Target, blow: Blow, aim: string | null,
   const hideF = blow.kind === 'cut' ? 1 : blow.kind === 'stab' ? 0.35 : 0.5;
   const prot = (worn ? worn.points * ARMOUR_F[blow.kind] : t.fight.hide * hideF) * (0.5 + rng() * 0.5);
   sev -= prot;
+  // The armour struck wears (a person's too: crafting.md, The metals).
+  for (const it of worn?.items ?? []) wearDown(it, ARMS_WEAR.struck);
   // A monster's bane bites deep; common weapons hardly harm the warded (docs/design/monsters.md).
   const baned = blow.bane?.find((b) => t.weak?.includes(b));
   if (baned) sev = sev * 2 + 1;

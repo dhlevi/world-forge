@@ -516,10 +516,49 @@ bronze, iron, steel and mithril; new armour and shields; every piece made of any
   over the part struck (0.4); a weapon's blows and a shield's blocking fall with its condition to six
   tenths when ruined, as armour's turning already did. A smith mends them.
 - **Fixed on the way:** "You make an iron knife" (the article); the coif recipe made a padded coif.
-- **Not yet:** mithril and steel jewellery wire (mithril and steel have jewel worths waiting); a
-  people's own smiths selling their metals (dwarven mithril); arrowheads and bolts; a spear named for
-  its head; wear on the townsfolk's arms in their own fights.
 - **Tests:** `scripts/mining-test.ts` (the forge and the metals).
+
+### The metals, completed (15 December 2026)
+
+- **Steel and mithril jewellery:** a billet of steel drawn into twenty steel wires (Jewelsmith
+  against 25, from 10), a billet of mithril into twenty mithril wires (against 45, from 30; a master
+  jeweller only, Jewelsmith 50, as a master smith works it). A mithril wire is worth a twentieth of its
+  billet (75); a mithril jewel 25 times one of silver ("a mithril ring", 750, above platinum's 540),
+  and takes a stone. The iron wire is drawn from a billet of iron only.
+- **Mithril from the dwarves** (`game/mithril.ts`), the one way to buy it: a dwarven smith met at
+  work (a smith, armourer or founder of the dwarves, talked to) may keep a little: one in four of
+  them, always the same ones. They show it only to one they count a close friend (their regard 60),
+  or a good friend (40) whose standing with the town is 40 or more; to anyone else they glance at an
+  iron-bound chest and say nothing (a line in the shop). What they part with: a billet of mithril
+  half the days, and one day in seven or so a finished piece (a ring, a dagger, a mail coif, a helm, a
+  chain shirt, a sword or an axe; fine or a master's work), at half again over its worth.
+- **Arrowheads and bolts:** forty arrowheads (`arrowheads`, worth half a copper, stack of a hundred;
+  sold at the smithy) made from a billet of any metal (Weaponsmith against 15, an hour and a half;
+  fifty on a fine roll); arrows fletched with six heads (Carpentry, as before, now with metal heads),
+  and ten crossbow bolts from ten heads and a stick (Carpentry against 20). Both are of the heads'
+  metal ("steel arrows"), and a metal head strikes harder (rules/ranged.ts, `headFactor`: 0.85 + 0.3 x
+  the metal's strength: tin no better than a fire-hardened point, iron 1.15, mithril 1.255); arrows
+  and bolts of no metal told strike as before.
+- **The townsfolk's arms worn:** a person's armour struck by the wanderer wears as the wanderer's does
+  (by its metal), and their weapon when it lands on the wanderer or is turned. (Their brawls among
+  themselves are with fists.)
+- **The metal in a thing** is now reckoned by its weight (a billet's price to the kilogram), not by
+  whole billets, so that small things (arrowheads) are not dear for it.
+- **Spears and halberds named by wood and metal** (an output's `haft`): the thing is of its head's
+  metal (which strikes as that metal does) and keeps its staff's or pole's wood as its haft (`Item.haft`):
+  "a steel-headed ash spear", "a mithril-headed ash halberd"; a bought head, of no metal told, is
+  unsaid ("an oak spear", iron).
+- **The merchants of the dwarves' halls** (`game/hall-trade.ts`; a delve's or a grey dwarf hold's
+  people, worker/delve.ts): an **ironmonger** in the market hall (billets of iron, steel and bronze,
+  nails, arrowheads, coal, and tools and arms of iron and steel; buys metal, ore and metalwork), a **gem
+  merchant** in the market hall or a great hall (cut and uncut stones, bars of silver and gold, and
+  pieces of the precious metals; buys as a jeweller does), and a **hall trader** in the great halls (the
+  deep's own goods, and a little of the halls' best: steel billets, fine stones, a fine piece of steel;
+  buys good metalwork and jewellery). Met at work and talked to, each sells from their own wares; each,
+  a dwarf, may be one of the few who keep mithril, as a smith may.
+- **Not yet:** elves trading mithril.
+- **Tests:** `scripts/jewellery-test.ts`, `scripts/mining-test.ts` and `scripts/guilds-test.ts` (the
+  later sections).
 
 ## Open questions
 

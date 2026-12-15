@@ -278,10 +278,11 @@
         "carpenter"
       ],
       "level": 5,
-      "about": "The head is fitted to the shaft, pinned and bound.",
+      "about": "The head is fitted to the shaft, pinned and bound: a spear of the staff's wood, with the head's metal (\"a steel-headed ash spear\").",
       "outputs": [
         {
-          "item": "spear"
+          "item": "spear",
+          "haft": true
         }
       ]
     },
@@ -623,6 +624,93 @@
           "item": "arrows",
           "qty": 6,
           "fine": 8
+        }
+      ]
+    },
+    {
+      "id": "fletch_headed_arrows",
+      "name": "Fletch arrows with metal heads",
+      "craft": "bows",
+      "skill": "carpentry",
+      "dc": 20,
+      "minutes": 75,
+      "inputs": [
+        {
+          "item": "arrowheads",
+          "qty": 6
+        },
+        {
+          "item": "feathers"
+        },
+        {
+          "any": [
+            "stick",
+            "firewood"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "simple": true,
+      "about": "Shafts whittled straight, notched and fletched, each fitted with a metal head: they strike harder than fire-hardened points, by the heads' metal.",
+      "outputs": [
+        {
+          "item": "arrows",
+          "qty": 6,
+          "fine": 8
+        }
+      ]
+    },
+    {
+      "id": "make_bolts",
+      "name": "Make crossbow bolts",
+      "craft": "bows",
+      "skill": "carpentry",
+      "dc": 20,
+      "minutes": 75,
+      "inputs": [
+        {
+          "item": "arrowheads",
+          "qty": 10
+        },
+        {
+          "any": [
+            "stick",
+            "firewood"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "simple": true,
+      "about": "Short, thick shafts cut and fitted with metal heads, their vanes of split wood: ten bolts for a crossbow, of the heads' metal.",
+      "outputs": [
+        {
+          "item": "bolts",
+          "qty": 10,
+          "fine": 12
         }
       ]
     },

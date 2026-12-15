@@ -183,5 +183,55 @@ console.log('\nthe make task');
   ok(!!q && q.reward.copper > 0, `the smiths ask for iron of the wanderer's smelting (${q?.title}, ${q?.reward.copper} copper)`);
 }
 
+console.log('\nmithril from the dwarves, and the townsfolk\'s arms worn');
+{
+  const { keepsMithril, showsMithril, mithrilWares, MITHRIL_FRIEND, MITHRIL_GOOD } = await import('../src/game/mithril');
+  const dwarf = (id: string) => person(id, 'blacksmith', 2, 1, { look: { kind: 'dwarf', skin: '#c8a080', hair: '#7a4a20', hairStyle: 'short', beard: 'full', cloth: ['#6a5a46', '#5a4a36', '#4e4a3e'] } as never });
+  let n = 0;
+  while (!keepsMithril({ p: { id: `D${n}`, trade: 'blacksmith', look: { kind: 'dwarf' } } } as never)) n++;
+  let m = 0;
+  while (keepsMithril({ p: { id: `E${m}`, trade: 'blacksmith', look: { kind: 'dwarf' } } } as never)) m++;
+  const s = await play([dwarf(`D${n}`), dwarf(`E${m}`), person('Hal', 'blacksmith', 4, 1), person('Pip', 'guard', 3, 2)]);
+  inTown(s);
+  const keeper = byId(s, `D${n}`), other = byId(s, `E${m}`), human = byId(s, 'Hal');
+  let kept = 0;
+  for (let i = 0; i < 400; i++) if (keepsMithril({ p: { id: `x${i}`, trade: 'smith', look: { kind: 'dwarf' } } } as never)) kept++;
+  ok(kept > 60 && kept < 140 && !keepsMithril(human) && !keepsMithril(other), `one dwarven smith in four keeps mithril (${kept} of 400), never a man (${keepsMithril(human)})`);
+  ok(!showsMithril(s, keeper), 'not shown to a stranger');
+  s.people.opinions.add(keeper.p.id, keeper.p.name, 'a friend', MITHRIL_GOOD + 5, s.game.time, 365);
+  ok(!showsMithril(s, keeper), 'nor to a good friend whose name stands low in the town');
+  s.factions.book.deed({ id: 'town:tw1', kind: 'town', name: 'Onson' }, 'test', 60, s.game.time);
+  ok(showsMithril(s, keeper), 'but to a good friend well thought of in the town');
+  s.factions.book.deed({ id: 'town:tw1', kind: 'town', name: 'Onson' }, 'test', -120, s.game.time);
+  s.people.opinions.add(keeper.p.id, keeper.p.name, 'a close friend', MITHRIL_FRIEND, s.game.time, 365);
+  ok(showsMithril(s, keeper), 'and always to a close friend');
+  let k = 3;
+  const rnd = () => ((k = (Math.imul(k, 1103515245) + 12345) >>> 0) / 4294967296);
+  const days = Array.from({ length: 40 }, () => mithrilWares(rnd));
+  const billets = days.filter((d) => d.some((w) => w.item.def === 'billet')).length, pieces = days.filter((d) => d.some((w) => w.item.def !== 'billet')).length;
+  ok(billets > 10 && billets < 30 && pieces < 15 && days.flat().every((w) => w.item.stuff === 'mithril'), `a billet on about half the days, seldom a piece (${billets} and ${pieces} in forty)`);
+  // The merchants of the dwarves' halls (game/hall-trade.ts).
+  const { hallWares, hallBuys } = await import('../src/game/hall-trade');
+  const iron = hallWares('ironmonger', rnd), gems = hallWares('gems', rnd), factor = hallWares('hallfactor', rnd);
+  ok(iron.some((w) => w.item.def === 'billet' && w.item.stuff === 'steel') && iron.some((w) => w.item.stuff === 'iron' && w.item.def !== 'billet') && gems.some((w) => w.item.def === 'rough_gem') && gems.some((w) => w.item.def === 'trade_silver') && factor.every((w) => w.item.stuff === 'steel' || w.item.def === 'gem'), `an ironmonger's billets and metalwork, a gem merchant's stones and bars, a hall trader's best (${iron.length}, ${gems.length}, ${factor.length})`);
+  ok(hallBuys('ironmonger', makeItem('iron_ore')) && hallBuys('ironmonger', makeItem('sword')) && !hallBuys('ironmonger', makeItem('ring')) && hallBuys('gems', makeItem('ring')) && !hallBuys('gems', makeItem('sword')), 'each buys its own goods');
+  ok(keepsMithril({ p: { id: `D${n}`, trade: 'gem merchant', look: { kind: 'dwarf' } } } as never) && !keepsMithril({ p: { id: `D${n}`, trade: 'gem merchant', look: { kind: 'human' } } } as never), 'a dwarven merchant of the halls may keep mithril too, as a smith does');
+  // A townsman's armour wears when struck, as the wanderer's does.
+  const { folkTarget } = await import('../src/world/folk-fight');
+  const { strikeBeast, armsOf } = await import('../src/rules/combat');
+  const guard = byId(s, 'Pip'), ginv = guard.actor.need(Inventory);
+  const helm = makeItem('helm');
+  ginv.d.items.push(helm);
+  helm.loc = { at: 'worn' } as never;
+  const a = s.player!;
+  a.need(Skills).d100 = () => 1;
+  const sword = makeItem('sword');
+  a.need(Inventory).stow(sword);
+  sword.loc = { at: 'hand' } as never;
+  const blow = armsOf(a.need(Inventory)).blows.find((b) => b.id === 'bash')!;
+  for (let i = 0; i < 6; i++) strikeBeast(a, folkTarget(guard, 'brawl', s.people.opinions, s.game.time, false, false), blow, 'head', 'balanced', s.game.time);
+  ok(helm.condition < 100 && sword.condition < 100, `a townsman's helm wears when struck (${helm.condition.toFixed(1)}), and the wanderer's sword in striking (${sword.condition.toFixed(1)})`);
+}
+
 console.log(failures ? `\n${failures} failed` : '\nall passed');
 process.exit(failures ? 1 : 0);

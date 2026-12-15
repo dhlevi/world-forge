@@ -362,6 +362,25 @@ const held = (s: PlaySession, id: string) => s.player!.need(Inventory).d.items.f
   const ms = run('forge_heater_shield', [billet('bronze', 2), makeItem('coal', { qty: 2 }), makeItem('plank', { stuff: 'oak', qty: 2 }), makeItem('leather')]);
   ok(typeof ms !== 'string' && ms.items[0].stuff === 'bronze', `a metal-faced shield is of its metal (${typeof ms === 'string' ? ms : ms.text})`);
   ok(!!STUFF.mithril.treasured?.includes('elf') && STUFF.mithril.treasured.includes('dwarf'), 'mithril treasured by elves and dwarves');
+  // Arrowheads and bolts (crafting.md, The metals, as completed).
+  const heads = run('forge_arrowheads', [billet('steel'), makeItem('coal')]);
+  ok(typeof heads !== 'string' && heads.items.reduce((t, i) => t + i.qty, 0) >= 40 && heads.items[0].stuff === 'steel', `forty steel arrowheads from a billet (${typeof heads === 'string' ? heads : heads.text})`);
+  const hd = makeItem('arrowheads', { stuff: 'steel', qty: 20 });
+  const arrows = run('fletch_headed_arrows', [hd, makeItem('feathers'), makeItem('stick'), makeItem('knife')], []);
+  ok(typeof arrows !== 'string' && arrows.items[0].def === 'arrows' && arrows.items[0].stuff === 'steel' && /steel arrows/.test(arrows.text), `steel-headed arrows fletched (${typeof arrows === 'string' ? arrows : arrows.text})`);
+  const bolts = run('make_bolts', [hd, makeItem('stick'), makeItem('knife')], []);
+  ok(typeof bolts !== 'string' && bolts.items[0].def === 'bolts' && bolts.items[0].qty >= 10 && bolts.items[0].stuff === 'steel', `and steel crossbow bolts (${typeof bolts === 'string' ? bolts : bolts.text})`);
+  // A spear of its staff's wood and its head's metal; a halberd likewise.
+  const spear = run('make_spear', [makeItem('staff', { stuff: 'ash' }), makeItem('spearhead', { stuff: 'steel' }), makeItem('cord'), makeItem('knife')], []);
+  const sp = typeof spear === 'string' ? null : spear.items[0];
+  ok(!!sp && itemName(sp, true) === 'a steel-headed ash spear' && sp.stuff === 'steel' && sp.haft === 'ash', `a spear named by its wood and its head (${sp ? itemName(sp, true) : spear})`);
+  const plain = run('make_spear', [makeItem('staff', { stuff: 'oak' }), makeItem('spearhead'), makeItem('cord'), makeItem('knife')], []);
+  ok(typeof plain !== 'string' && itemName(plain.items[0], true) === 'an oak spear' && !plain.items[0].stuff, 'a bought head, of no metal told, unsaid (an oak spear, iron)');
+  const hal = run('forge_halberd', [billet('mithril', 3), makeItem('coal', { qty: 2 }), makeItem('pole', { stuff: 'ash' })]);
+  ok(typeof hal !== 'string' && itemName(hal.items[0], true) === 'a mithril-headed ash halberd', `a halberd too (${typeof hal === 'string' ? hal : itemName(hal.items[0], true)})`);
+  const { headFactor } = await import('../src/rules/ranged');
+  const hf = (st?: string) => headFactor(makeItem('arrows', st ? { stuff: st } : {}));
+  ok(hf() === 1 && hf('tin') === 1 && hf('iron') > 1 && hf('mithril') > hf('steel') && hf('steel') > hf('iron'), `a metal head strikes harder by its metal (none ${hf()}, tin ${hf('tin')}, iron ${hf('iron').toFixed(2)}, steel ${hf('steel').toFixed(3)}, mithril ${hf('mithril').toFixed(3)})`);
   const { GUILD_JOBS } = await import('../src/game/quests/tpl-guilds');
   ok(['guild_nails', 'guild_farm_tools'].every((id) => GUILD_JOBS.some((t) => t.id === id && t.posts === '^guild:smiths$')), 'the smiths ask for nails and farm tools of the wanderer\'s forging');
 }

@@ -13,7 +13,7 @@ import { Health, type HealthWound } from '../actors/health';
 import type { LogTone } from './game';
 import { animalLines } from '../world/fauna';
 import { carcassOf } from '../world/hunting';
-import { aimables, armsOf, beastStrikes, readyWeapon, strikeBeast, strikeChance, type Arms, type Blow, type BlowId, type Stance, type Target } from '../rules/combat';
+import { aimables, ARMS_WEAR, armsOf, beastStrikes, readyWeapon, strikeBeast, strikeChance, wearDown, type Arms, type Blow, type BlowId, type Stance, type Target } from '../rules/combat';
 import { fightOf, type BeastFight, type NaturalBlow } from '../rules/beasts';
 import { foeId, foeXY, type Foe } from './foes';
 import { callName, folkFight, folkTarget, healthOf, isWatch } from '../world/folk-fight';
@@ -276,7 +276,10 @@ export class Fights {
   /** A person's blow at the wanderer (world/strife.ts calls it). */
   personBlow(r: Resident, blow: NaturalBlow): void {
     const f = r.fight;
-    this.takeBlow(callName(r, this.s.people.opinions), folkFight(r, f?.intent ?? 'defend'), r.actor.get(Health) ?? null, f?.stance, blow, r.p.female ? 'her' : 'his');
+    const ex = this.takeBlow(callName(r, this.s.people.opinions), folkFight(r, f?.intent ?? 'defend'), r.actor.get(Health) ?? null, f?.stance, blow, r.p.female ? 'her' : 'his');
+    // Their weapon wears as the wanderer's does, landing or turned (crafting.md, The metals).
+    const inv = r.actor.get(Inventory), w = inv ? armsOf(inv).weapon : null;
+    if (ex && w && blow.name === itemName({ ...w, qty: 1 })) wearDown(w, ex.hit ? ARMS_WEAR.hit : ARMS_WEAR.parry);
   }
 
   /** A blow at the wanderer: their defence, the wound, waking them if asleep. */

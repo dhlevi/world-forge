@@ -73,6 +73,8 @@ export interface Output {
   plain?: boolean;
   /** Made of this, whatever its inputs (a bar of silver drawn to silver wire; clay fired): crafting.md, Jewellery. */
   stuff?: string;
+  /** A head on a haft: its stuff the head's metal, its `haft` the wood's (a spear, a halberd). */
+  haft?: boolean;
 }
 
 export interface Recipe {
@@ -193,6 +195,7 @@ export function checkRecipe(o: unknown): string[] {
     if (!x || !isItem(x.item)) bad.push(`outputs[${i}].item must be an item`);
     for (const k of ['qty', 'fine', 'perKg', 'kgShare', 'kg']) if (x?.[k] !== undefined && (typeof x[k] !== 'number' || (x[k] as number) <= 0)) bad.push(`outputs[${i}].${k} must be a number above 0`);
     if (x?.stuff !== undefined && !(String(x.stuff) in STUFF)) bad.push(`outputs[${i}].stuff "${String(x.stuff)}" is not a stuff`);
+    if (x?.haft !== undefined && typeof x.haft !== 'boolean') bad.push(`outputs[${i}].haft must be true or false`);
   });
   if (r.level !== undefined && (typeof r.level !== 'number' || r.level < 0)) bad.push('level must be a number of at least 0');
   for (const k of ['simple', 'decorate', 'setting', 'engrave']) if (r[k] !== undefined && typeof r[k] !== 'boolean') bad.push(`${k} must be true or false`);
@@ -432,7 +435,9 @@ export function make(a: Actor, p: Plan, now: number): Made {
   for (const o of r.outputs) {
     const n = o.perKg ? Math.max(1, Math.round(kg / o.perKg)) : res.grade === 'fine' && o.fine ? o.fine : o.qty ?? 1;
     const d = ITEM.get(o.item)!;
-    const stuff = o.stuff ?? (o.plain ? undefined : all.find((x) => x.it.stuff)?.it.stuff);
+    const kindOf = (x: { it: Item }) => (x.it.stuff ? STUFF[x.it.stuff]?.kind : undefined);
+    const haft = o.haft ? all.find((x) => kindOf(x) === 'wood')?.it.stuff : undefined;
+    const stuff = o.stuff ?? (o.haft ? all.find((x) => kindOf(x) === 'metal')?.it.stuff : o.plain ? undefined : all.find((x) => x.it.stuff)?.it.stuff);
     // Each made thing on its own where it does not stack.
     const stack = d.stack ?? 1;
     for (let left = n; left > 0; left -= stack) {
@@ -440,6 +445,7 @@ export function make(a: Actor, p: Plan, now: number): Made {
       const shift = o.item === 'gem' && stuff ? STUFF[stuff]?.grade ?? 0 : 0;
       const q = shift ? QUALITIES[Math.max(0, Math.min(QUALITIES.length - 1, QUALITIES.indexOf(quality) + shift))] : quality;
       const it = makeItem(o.item, { qty: Math.min(stack, left), quality: q, ...(stuff ? { stuff } : {}), ...(o.kgShare && kg ? { kg: Math.round(kg * o.kgShare) } : o.kg ? { kg: o.kg } : {}) });
+      if (haft) it.haft = haft;
       // Goods too: the guilds' work asks for things of the wanderer's own making (docs/design/factions.md, Stage F3).
       if (maker) it.maker = maker;
       items.push(it);

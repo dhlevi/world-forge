@@ -688,6 +688,44 @@
       ]
     },
     {
+      "id": "forge_arrowheads",
+      "name": "Make arrowheads",
+      "craft": "forge",
+      "skill": "weaponsmith",
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "billet"
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "Forty small points drawn and socketed from a billet, for arrows or crossbow bolts. Of any metal: the billet's.",
+      "outputs": [
+        {
+          "item": "arrowheads",
+          "qty": 40,
+          "fine": 50
+        }
+      ]
+    },
+    {
       "id": "forge_spearhead",
       "name": "Make a spearhead",
       "craft": "forge",
@@ -1024,7 +1062,8 @@
       "about": "An axe's blade, a spike and a hook, fitted to a long shaft. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
-          "item": "halberd"
+          "item": "halberd",
+          "haft": true
         }
       ]
     },

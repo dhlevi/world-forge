@@ -113,6 +113,8 @@ export interface Item {
   stuff?: string;
   /** Carved with decoration (crafting.md, Decoration): 1 roughly, 2 carved, 3 finely. */
   decorated?: number;
+  /** The wood of its haft (a spear's, a halberd's), where its stuff is its head's metal: "a steel-headed oak spear" (crafting.md, The metals). */
+  haft?: string;
   /** Gemstones set in it (crafting.md, Jewellery): their kind (a stuff), the least quality of them, and how many (one if not said). */
   set?: { stuff: string; quality: Quality; n?: number };
   /** Who made it, by name, when the wanderer did (crafting.md, Quality). */
@@ -193,7 +195,9 @@ export function itemName(it: Item, article = false): string {
   const d = defOf(it);
   const kind = it.qty > 1 ? d.plural ?? `${d.name}s` : d.name;
   // What it is made of, and its carving ("a carved oak bowl"; crafting.md).
-  const made = [decorWord(it.decorated, it.stuff), stuffWord(it.stuff)].filter(Boolean).join(' ');
+  // A haft of wood under a head of metal: "a steel-headed oak spear" (a bought head, of no metal told, unsaid).
+  const stuffs = it.haft ? `${it.stuff ? `${stuffWord(it.stuff)}-headed ` : ''}${stuffWord(it.haft)}` : stuffWord(it.stuff);
+  const made = [decorWord(it.decorated, it.haft ?? it.stuff), stuffs].filter(Boolean).join(' ');
   // An uncut gem (crafting.md, Mining): "an uncut ruby", "3 uncut rubies".
   const gemDef = it.def === 'rough_gem' && it.stuff ? STUFF[it.stuff] : undefined;
   const uncut = gemDef ? `uncut ${it.qty > 1 ? gemDef.plural ?? `${gemDef.word}s` : gemDef.word}` : '';
@@ -247,9 +251,9 @@ export function itemValue(it: Item): number {
   const magic = im ? (60 + im.spell.power * 40) * (1 + im.grade) * (im.until === undefined && im.mode !== 'use' && im.mode !== 'trigger' ? 3 : 1) + (im.charges ?? 0) * 15 : 0;
   // A billet is worth its metal's price (crafting.md, The metals).
   const base = d.id === 'billet' && it.stuff ? STUFF[it.stuff]?.billet ?? d.value : it.potion?.value ?? it.ingValue ?? d.value;
-  // A metal tool, weapon or armour holds its metal's worth besides the work (a billet to each kilogram of iron it would weigh).
+  // A metal tool, weapon or armour holds its metal's worth besides the work (a billet's price to the kilogram of iron it would weigh).
   const ms = it.stuff ? STUFF[it.stuff] : undefined;
-  const metal = ms?.kind === 'metal' && d.kind !== 'jewellery' && !['chain', 'wire', 'billet'].includes(d.id) ? Math.ceil(d.weight) * (ms.billet ?? 0) : 0;
+  const metal = ms?.kind === 'metal' && d.kind !== 'jewellery' && !['chain', 'wire', 'billet'].includes(d.id) ? d.weight * (ms.billet ?? 0) : 0;
   return Math.max(0, Math.round((base * QUALITY_VALUE[it.quality] * cond * used * soiled * made + stone + magic + metal) * it.qty));
 }
 
@@ -266,5 +270,5 @@ export const fitsSize = (it: Item, max: Size): boolean => sizeRank(sizeOf(it)) <
 /** Whether two stacks can be one (the same kind, quality and state). */
 export function stacksWith(a: Item, b: Item): boolean {
   const d = defOf(a);
-  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && a.ing === b.ing && JSON.stringify(a.potion ?? null) === JSON.stringify(b.potion ?? null) && JSON.stringify(a.coat ?? null) === JSON.stringify(b.coat ?? null) && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && JSON.stringify(a.set ?? null) === JSON.stringify(b.set ?? null) && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
+  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && a.ing === b.ing && JSON.stringify(a.potion ?? null) === JSON.stringify(b.potion ?? null) && JSON.stringify(a.coat ?? null) === JSON.stringify(b.coat ?? null) && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && a.haft === b.haft && JSON.stringify(a.set ?? null) === JSON.stringify(b.set ?? null) && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
 }
