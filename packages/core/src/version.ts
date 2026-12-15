@@ -34,5 +34,7 @@
  *  15  the deeper sewers (D1, built after 10 and released without a version of its own until now):
  *      a cult's temple off some cities' cisterns, camps in the warrens, and the deeps under some
  *      great cities' warrens down to a way into the Underworld
+ *  16  a jeweller's shop in each city (one to each fifteen thousand or so, in the rich quarter or by
+ *      the plaza) and in a large town
  */
-export const GENERATOR_VERSION = 15;
+export const GENERATOR_VERSION = 16;

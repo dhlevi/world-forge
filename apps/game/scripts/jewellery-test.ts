@@ -16,7 +16,9 @@ import { Inventory } from '../src/actors/items/inventory';
 import { itemName, itemValue, makeItem, type Item } from '../src/actors/items/item';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { make, plan, RECIPE, RECIPES, settable } from '../src/rules/crafting';
+import { engravable, make, plan, RECIPE, RECIPES, settable } from '../src/rules/crafting';
+import { questKey } from '../src/game/quests/checks';
+import { jewellerBuys, jewellerWares } from '../src/game/jewellers';
 import { anchorOf, takesRune } from '../src/rules/imbuing';
 import type { PlacedPerson, SiteInfo, StartSite } from '../src/worker/protocol';
 
@@ -90,7 +92,20 @@ console.log('\nwhat pieces are made of');
   ok(name(set) === 'a silver ring set with a ruby' && itemValue(set) > itemValue(makeItem('gem', { stuff: 'ruby', quality: 'fine' })), `a stone set: ${name(set)}, ${itemValue(set)}`);
   const ear = makeItem('earrings', { stuff: 'gold' });
   ear.set = { stuff: 'amethyst', quality: 'common' };
-  ok(name(ear) === 'gold earrings set with amethysts', `and a pair: ${name(ear)}`);
+  ok(name(ear) === 'gold earrings set with an amethyst', `and a pair: ${name(ear)}`);
+  ear.set.n = 2;
+  ok(name(ear) === 'gold earrings set with two amethysts', `with a stone in each: ${name(ear)}`);
+  const neck = makeItem('necklace', { stuff: 'gold' });
+  neck.set = { stuff: 'ruby', quality: 'common' };
+  ok(name(neck) === 'a gold necklace with a ruby pendant', `a necklace's one stone is its pendant: ${name(neck)}`);
+  ok(name(makeItem('gem', { stuff: 'ruby' })) === 'a ruby' && itemName(makeItem('gem', { stuff: 'ruby', qty: 3 })) === '3 rubies' && name(makeItem('gem', { stuff: 'pearl' })) === 'a pearl' && name(makeItem('gem', { stuff: 'amber' })) === 'a piece of amber' && name(makeItem('gem')) === 'a gemstone', 'stones named for their kind (a ruby, 3 rubies, a pearl, a piece of amber)');
+  const br = makeItem('bracelet', { stuff: 'silver' });
+  br.set = { stuff: 'garnet', quality: 'common', n: 3 };
+  ok(name(br) === 'a silver bracelet set with three garnets' && !settable(br) && itemValue(br) > itemValue({ ...br, set: { ...br.set, n: 1 } }), `several stones: ${name(br)}, ${itemValue(br)}`);
+  const sword = makeItem('sword');
+  sword.decorated = 3;
+  ok(name(sword) === 'a finely engraved sword' && engravable(makeItem('sword')) && engravable(makeItem('ring', { stuff: 'gold' })) && !engravable(makeItem('ring', { stuff: 'oak' })) && !engravable(makeItem('staff')) && !engravable(sword), `metal engraved, not carved (${name(sword)})`);
+  ok(questKey(makeItem('ring', { stuff: 'gold' })) === 'ring|gold' && questKey(makeItem('ring')) === 'ring|silver', 'work asks for a piece by its metal');
   ok(settable(makeItem('ring', { stuff: 'gold' })) && settable(makeItem('necklace')) && !settable(makeItem('ring', { stuff: 'oak' })) && !settable(makeItem('ring', { stuff: 'clay' })) && !settable(set) && !settable(makeItem('prayer_beads')), 'a stone set only in metal, and once');
   ok(takesRune(makeItem('ring', { stuff: 'silver' })) && !takesRune(makeItem('ring', { stuff: 'oak' })), 'a rune is cut in a metal ring, not a wooden one');
   ok(anchorOf(set)?.anchor === 'gem' && anchorOf(set)?.grade === 2 && anchorOf(makeItem('ring')) === null, 'a set stone anchors a spell as a gemstone of its quality');
@@ -133,6 +148,15 @@ console.log('\nat the jeweller\'s bench');
   ok(typeof run('clay_bangles', [makeItem('clay')], []) === 'string', 'clay is fired only by a fire');
   const clay = run('clay_bangles', [makeItem('clay')], [], true);
   ok(typeof clay !== 'string' && clay.items[0].def === 'bracelet' && clay.items[0].stuff === 'clay', `clay bangles fired in the embers (${typeof clay === 'string' ? clay : clay.text})`);
+  a.need(Skills).d.levels.smithing = 40;
+  const bronze = run('alloy_bronze', [makeItem('trade_copper', { qty: 4 }), makeItem('trade_tin'), makeItem('coal', { qty: 2 })], ['forge']);
+  ok(typeof bronze !== 'string' && bronze.items.reduce((t, i) => t + i.qty, 0) === 5 && bronze.items[0].def === 'bronze_bar', `four bars of copper and one of tin make five of bronze (${typeof bronze === 'string' ? bronze : bronze.text})`);
+  const bw = run('draw_bronze_wire', [makeItem('bronze_bar')]);
+  ok(typeof bw !== 'string' && bw.items[0].stuff === 'bronze', 'and bronze is drawn into bronze wire');
+  const raw = s.alchemy.make('min:amber')!;
+  const amber = run('polish_amber', [raw]);
+  ok(typeof amber !== 'string' && amber.items[0].def === 'gem' && amber.items[0].stuff === 'amber', `alchemy's amber polished into a stone to set (${typeof amber === 'string' ? amber : amber.text})`);
+  ok(typeof run('polish_amber', [s.alchemy.make('min:sulphur')!]) === 'string', 'not another mineral');
   void inv;
 }
 
@@ -163,6 +187,47 @@ console.log('\nsetting a stone');
   rolls(s, 100);
   await s.crafting.make(`set_gem:${plain.uid}`);
   ok(!plain.set && !inv.d.items.some((i) => i.def === 'gem'), `a fumble cracks the stone (${s.hud.log.slice(-2).map((l) => l.text).join(' | ')})`);
+}
+
+console.log('\nmore stones, engraving');
+{
+  const s = await play();
+  inTown(s);
+  const a = s.player!, inv = a.need(Inventory);
+  a.need(Skills).d.levels.jewelsmith = 40;
+  a.need(Skills).d.levels.artistry = 40;
+  rolls(s, 30);
+  s.crafting.benches = () => ['jeweller'];
+  const br = makeItem('bracelet', { stuff: 'silver' });
+  for (const it of [br, makeItem('gem', { stuff: 'garnet', qty: 2 }), makeItem('gem', { stuff: 'ruby', quality: 'fine' })]) inv.stow(it);
+  await s.crafting.make(`set_gem:${br.uid}`);
+  const first = br.set?.stuff;
+  const p2 = s.crafting.options().find((o) => o.key === `set_gem:${br.uid}`)!.plan;
+  ok(!!first && !p2.why && p2.picks[0][0].it.stuff === first, `a second stone for the bracelet must be of the first's kind (${first})`);
+  await s.crafting.make(`set_gem:${br.uid}`);
+  ok(br.set?.n === 2, `two stones set (${name(br)})`);
+  const sword = makeItem('sword');
+  inv.stow(sword);
+  const before = itemValue(sword);
+  const eng = s.crafting.options().find((o) => o.key === `engrave:${sword.uid}`);
+  ok(!!eng && !eng.plan.why, `the window offers to engrave the sword (${eng?.plan.why})`);
+  await s.crafting.make(`engrave:${sword.uid}`);
+  ok(!!sword.decorated && /engraved sword/.test(name(sword)) && itemValue(sword) > before, `engraved, and worth more (${name(sword)}, ${before} to ${itemValue(sword)})`);
+}
+
+console.log('\nthe jewellers');
+{
+  let k = 7;
+  const rnd = () => ((k = (Math.imul(k, 1103515245) + 12345) >>> 0) / 4294967296);
+  const inland = Array.from({ length: 20 }, () => jewellerWares(rnd, false)).flat(), port = Array.from({ length: 20 }, () => jewellerWares(rnd, true)).flat();
+  const sea = (l: typeof inland) => l.filter((w) => w.item.stuff === 'pearl' || w.item.stuff === 'coral' || w.item.set?.stuff === 'pearl' || w.item.set?.stuff === 'coral').length;
+  ok(sea(inland) === 0 && sea(port) > 0, `pearls and coral only in a port (${sea(port)} in twenty days)`);
+  const kinds = new Set(inland.map((w) => w.item.def));
+  ok(['wire', 'chain', 'gem'].every((d) => kinds.has(d)) && inland.some((w) => w.item.set) && inland.every((w) => w.item.def !== 'gem' || !!w.item.stuff), `wire, chains, named stones, and pieces some set (${[...kinds].join(', ')})`);
+  ok(jewellerBuys(makeItem('ring')) && jewellerBuys(makeItem('rough_gem')) && jewellerBuys(makeItem('trade_gold')) && !jewellerBuys(makeItem('sword')) && !jewellerBuys(makeItem('prayer_beads')), 'a jeweller buys jewellery, stones and precious bars, not swords');
+  const { GUILD_JOBS } = await import('../src/game/quests/tpl-guilds');
+  const rings = GUILD_JOBS.find((t) => t.id === 'guild_rings');
+  ok(!!rings && new RegExp(rings.beats[0].tasks[0].match!).test('ring|gold') && !new RegExp(rings.beats[0].tasks[0].match!).test('ring|copper'), 'the smiths\' hall asks for rings of silver or gold');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall passed');

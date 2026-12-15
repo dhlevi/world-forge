@@ -22,7 +22,7 @@
  */
 import { check } from '../../actors/checks';
 import type { Inventory } from '../../actors/items/inventory';
-import type { Item } from '../../actors/items/item';
+import { defOf, type Item } from '../../actors/items/item';
 import { Identity, Skills } from '../../actors/components';
 import { QUALITIES } from '../../actors/items/defs';
 import { cap } from '../../util';
@@ -105,6 +105,8 @@ export function isRole(r: RoleRef | null | undefined, who: QuestWho): boolean {
 export function questKey(i: Item): string {
   if (i.ing) return `${i.def}|ing:${i.ing}`;
   if (i.potion) return `${i.def}|${i.potion.effects.map((e) => `${e.id}=${Math.round(e.str)}`).join('|')}`;
+  // A piece of jewellery by its metal (crafting.md, Jewellery): "ring|gold"; one bought, of no stuff told, is silver.
+  if (defOf(i).kind === 'jewellery') return `${i.def}|${i.stuff ?? 'silver'}`;
   return i.def;
 }
 

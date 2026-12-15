@@ -27,6 +27,7 @@ import { Health, outerPart, type HealthWound, type WoundKind } from '../actors/h
 import { Inventory } from '../actors/items/inventory';
 import { defOf, itemName, type Item } from '../actors/items/item';
 import { ARMOUR_FIT, fitOf } from '../actors/items/fit';
+import { armsFactor, wearFactor } from '../actors/items/stuff';
 import type { MeleeDef } from '../actors/items/defs';
 import type { AnimalSize } from '@worldforge/core/local/fauna';
 import type { BeastFight, NaturalBlow } from './beasts';
@@ -99,8 +100,10 @@ export function armsOf(inv: Inventory): Arms {
   const blows: Blow[] = [];
   if (weapon) {
     const m = melee(weapon)!, w = `your ${itemName(weapon)}`;
+    // A bronze blade cuts less deep than iron, a steel one deeper (crafting.md, The metals); a worn one less.
+    const metal = armsFactor(weapon.stuff) * keen(weapon);
     for (const k of ['cut', 'thrust', 'bash'] as const) {
-      const sev = m[k];
+      const sev = m[k] ? m[k]! * metal : m[k];
       if (sev) blows.push({ id: k, name: `${k === 'cut' ? 'Cut' : k === 'thrust' ? 'Thrust' : 'Strike'} with ${w}`, kind: BLOW_KIND[k], sev, seconds: m.seconds, deep: BLOW_DEEP[k], reach: m.reach, skill: m.skill, with: w, ...(defOf(weapon).bane ? { bane: defOf(weapon).bane } : {}) });
     }
   } else {
@@ -115,7 +118,17 @@ export function armsOf(inv: Inventory): Arms {
   if (torch) blows.push({ id: 'torch', name: `Thrust your burning ${itemName(torch)} at it`, kind: 'burn', sev: 2, seconds: 1.2, deep: 0.05, reach: 1, skill: 'clubs', with: `your burning ${itemName(torch)}`, bane: ['fire'] });
   blows.push({ id: 'kick', name: 'Kick', kind: 'bruise', sev: 2.5, seconds: 1.4, deep: 0.2, reach: 1, skill: 'unarmed', with: 'your foot' });
   const wm = weapon ? melee(weapon)! : null;
-  return { weapon, shield, blows, parrySkill: wm?.parry ? wm.skill : null, parry: wm?.parry ?? 0, block: shield ? melee(shield)?.block ?? 0 : 0 };
+  return { weapon, shield, blows, parrySkill: wm?.parry ? wm.skill : null, parry: wm?.parry ?? 0, block: shield ? (melee(shield)?.block ?? 0) * armsFactor(shield.stuff) * keen(shield) : 0 };
+}
+
+/** What wear leaves of a weapon's or shield's use: whole when new, six tenths when ruined. */
+const keen = (it: Item): number => (defOf(it).durable === false ? 1 : 0.6 + 0.4 * (it.condition ?? 100) / 100);
+
+/** Wear on a thing in a fight (crafting.md, The metals): so many points of its condition, by its metal (tin three times iron, mithril a quarter). */
+export const ARMS_WEAR = { hit: 0.25, parry: 0.25, block: 0.4, struck: 0.4 };
+export function wearDown(it: Item | null | undefined, n: number): void {
+  if (!it || defOf(it).durable === false) return;
+  it.condition = Math.max(0, (it.condition ?? 100) - n * wearFactor(it.stuff));
 }
 
 /**
@@ -250,6 +263,9 @@ export function strikeBeast(a: Actor, t: Target, blow: Blow, aim: string | null,
     // The chance shown with a miss, so that a run of misses can be weighed (from play, 8 December 2026).
     return { text: `${miss} (${pct(r.chance)} to hit; rolled ${r.roll})`, tip: tipHead, hit: false, wounds: [], seconds: blow.seconds * (r.grade === 'fumble' ? 1.6 : 1), killed: false };
   }
+  // A blow landed wears the weapon a little (crafting.md, The metals).
+  const inv0 = a.get(Inventory);
+  if (inv0) wearDown(armsOf(inv0).weapon, ARMS_WEAR.hit);
   const h = t.health, rng = () => h.rng?.() ?? Math.random();
   // Where it lands: on the part aimed at, mostly (always, on one that lies still or does not see it coming); else wherever.
   const still = t.asleep || t.unaware;
@@ -300,19 +316,22 @@ function defences(arms: Arms | null, beastKg: number): { how: 'dodge' | 'parry' 
 }
 
 /** Armour worn over a clothing region (points), by what each thing worn gives. */
-export function armourOn(inv: Inventory | undefined, region: string | undefined, wearer?: Actor): { points: number; names: string[] } {
+export function armourOn(inv: Inventory | undefined, region: string | undefined, wearer?: Actor): { points: number; names: string[]; items: Item[] } {
   let points = 0;
   const names: string[] = [];
-  if (!inv || !region) return { points, names };
+  const items: Item[] = [];
+  if (!inv || !region) return { points, names, items };
   for (const it of inv.worn()) {
     const w = defOf(it).wear;
     if (!w?.armour || !w.regions?.includes(region as never)) continue;
     // How it fits (backlog C3): tailored armour turns more, ill-fitting less.
     const fit = wearer ? fitOf(it, wearer) : null;
-    points += w.armour * (it.condition !== undefined ? 0.5 + it.condition / 200 : 1) * (fit ? ARMOUR_FIT[fit] : 1);
+    // (Bronze turns less than iron: crafting.md, Bronze.)
+    points += w.armour * (it.condition !== undefined ? 0.5 + it.condition / 200 : 1) * (fit ? ARMOUR_FIT[fit] : 1) * armsFactor(it.stuff);
     names.push(itemName(it));
+    items.push(it);
   }
-  return { points, names };
+  return { points, names, items };
 }
 
 const ARMOUR_F: Record<WoundKind, number> = { cut: 1, bite: 0.8, stab: 0.6, bruise: 0.5, crush: 0.4, fracture: 0.5, burn: 0.3, frostbite: 0 };
@@ -339,6 +358,9 @@ export function beastStrikes(beast: { name: string; fight: BeastFight; health: H
     const r = check(a, best.skill, { difficulty: attack, mods: best.mods, now });
     tip += ` Your best defence, ${best.how === 'dodge' ? 'dodging' : best.how === 'parry' ? 'a parry' : 'your shield'}: chance ${pct(r.chance)}${r.mods.length ? ` (${r.mods.map((m) => `${m.why} ${m.value > 0 ? '+' : ''}${m.value}`).join(', ')})` : ''}; rolled ${r.roll}.`;
     if (r.ok) {
+      // A parry or a block wears the weapon or the shield.
+      if (best.how === 'parry') wearDown(arms?.weapon, ARMS_WEAR.parry);
+      if (best.how === 'block') wearDown(arms?.shield, ARMS_WEAR.block);
       const how = best.how === 'dodge' ? `${cap(beast.name)} goes for you with ${its} ${blow.name}; you leap aside.`
         : best.how === 'parry' ? `You turn ${possessive(beast.name)} ${blow.name} aside with your ${arms?.weapon ? itemName(arms.weapon) : 'weapon'}.`
         : `You catch ${possessive(beast.name)} ${blow.name} on your ${arms?.shield ? itemName(arms.shield) : 'shield'}.`;
@@ -352,6 +374,7 @@ export function beastStrikes(beast: { name: string; fight: BeastFight; health: H
   const arm = armourOn(inv, part.region, a);
   const prot = arm.points * ARMOUR_F[blow.kind] * (0.5 + rng() * 0.5);
   sev -= prot;
+  for (const it of arm.items) wearDown(it, ARMS_WEAR.struck);
   tip += ` Severity ${fmt(sev + prot)}${prot > 0.05 ? `, less ${fmt(prot)} for your ${arm.names.join(' and ')}` : ''}, against your ${part.name}'s ${fmt(part.hp)}.`;
   const who = cap(beast.name), does = blow.verb.replace('{part}', part.name);
   if (sev <= 0.3) return { text: `${who} ${does}, but ${arm.names[0] ? `your ${arm.names[0]} turns it` : 'it does no harm'}.`, tip, hit: true, wounds: [], seconds: blow.seconds, killed: false };

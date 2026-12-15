@@ -160,6 +160,40 @@
       "level": 10
     },
     {
+      "id": "alloy_bronze",
+      "name": "Alloy bronze",
+      "craft": "metal",
+      "skill": "smithing",
+      "dc": 20,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "trade_copper",
+          "qty": 4
+        },
+        {
+          "item": "trade_tin"
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        }
+      ],
+      "bench": "forge",
+      "about": "Four bars of copper melted in the crucible with one of tin, and cast: five bars of bronze, the bell-founders' metal.",
+      "outputs": [
+        {
+          "item": "bronze_bar",
+          "qty": 5
+        }
+      ]
+    },
+    {
       "id": "smelt_platinum",
       "name": "Smelt platinum ore into a bar",
       "craft": "metal",

@@ -25,7 +25,8 @@ import { Health } from '../actors/health';
 import { stoneOf, stuffWord } from '../actors/items/stuff';
 import { check, type Grade } from '../actors/checks';
 import { defOf, itemName, makeItem, ownWeight, type Item } from '../actors/items/item';
-import { BENCHES, knows, make, plan, RECIPE, RECIPES, settable, type Plan, type Stock } from '../rules/crafting';
+import { QUALITIES } from '../actors/items/defs';
+import { BENCHES, knows, make, plan, RECIPE, RECIPES, settable, engravable, type Plan, type Stock } from '../rules/crafting';
 import { canWorkOut, knowsRecipe, recipeHours, WORK_OUT_ABOVE } from '../rules/teaching';
 import { Learnt } from '../actors/components';
 import { openGround } from './camp';
@@ -136,6 +137,8 @@ export class Crafting extends FieldWork {
     const things = st.items().filter((i) => defOf(i).decor && !i.decorated);
     // Pieces of jewellery a stone could be set in (crafting.md, Jewellery).
     const pieces = st.items().filter((i) => settable(i));
+    // And things that could be engraved.
+    const metal = st.items().filter((i) => engravable(i));
     for (const r of RECIPES) {
       if (!knows(a, r)) continue;
       // A taught recipe not yet learnt: shown, with how it may be learnt.
@@ -146,7 +149,7 @@ export class Crafting extends FieldWork {
         continue;
       }
       if (r.decorate || r.setting) {
-        const list = r.setting ? pieces : things;
+        const list = r.setting ? pieces : r.engrave ? metal : things;
         if (!list.length) out.push({ key: r.id, plan: plan(a, r, st) });
         for (const t of list) out.push({ key: `${r.id}:${t.uid}`, plan: plan(a, r, st, t) });
       } else out.push({ key: r.id, plan: plan(a, r, st) });
@@ -235,7 +238,9 @@ export class Crafting extends FieldWork {
       // A gemstone set (crafting.md, Jewellery): one of a stack becomes a piece of its own.
       if (r.setting && target && m.quality) {
         const gem = m.used[0]?.it;
-        const set = gem?.stuff ? { stuff: gem.stuff, quality: gem.quality } : undefined;
+        // A stone more of the same kind: the count, and the least quality of them.
+        const was = target.set;
+        const set = gem?.stuff ? { stuff: gem.stuff, quality: was ? (QUALITIES.indexOf(was.quality) < QUALITIES.indexOf(gem.quality) ? was.quality : gem.quality) : gem.quality, ...(was ? { n: (was.n ?? 1) + 1 } : {}) } : undefined;
         if (set && target.qty > 1) {
           const one = { ...target, uid: `${target.uid}s${this.g.time}`, qty: 1, set, loc: undefined };
           const x = this.atHand().find((y) => y.it.uid === target.uid);

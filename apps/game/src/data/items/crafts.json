@@ -982,9 +982,9 @@
       "about": "A clay pot packed with black powder, its fuse a length of cord. Light it and throw it well away: it bursts with fire and sherds."
     },
     {
-      "id": "iron_billet",
-      "name": "billet of iron",
-      "plural": "billets of iron",
+      "id": "billet",
+      "name": "billet",
+      "plural": "billets",
       "kind": "goods",
       "weight": 1,
       "bulk": 0.2,
@@ -992,7 +992,7 @@
       "value": 3,
       "stack": 10,
       "sold": ["smithy"],
-      "about": "A kilogram of iron cut from a bar: the smith's stock for small work."
+      "about": "A kilogram of metal cut from a bar: the smith's stock (worth its metal's price)."
     },
     {
       "id": "nails",
@@ -1046,6 +1046,60 @@
       "durable": false,
       "sold": ["market", "store"],
       "about": "Potter's clay, wet and wrapped: to be modelled into beads and bangles and fired in the embers."
+    },
+    {
+      "id": "bronze_bar",
+      "name": "bar of bronze",
+      "plural": "bars of bronze",
+      "kind": "goods",
+      "weight": 5,
+      "bulk": 0.6,
+      "size": "small",
+      "value": 50,
+      "stack": 5,
+      "durable": false,
+      "sold": ["smithy"],
+      "about": "Copper and tin cast together into bronze: for bells and fittings, and the jeweller's cheaper wire."
+    },
+    {
+      "id": "steel_bar",
+      "name": "bar of steel",
+      "plural": "bars of steel",
+      "kind": "goods",
+      "weight": 5,
+      "bulk": 0.6,
+      "size": "small",
+      "value": 60,
+      "stack": 5,
+      "durable": false,
+      "sold": ["smithy"],
+      "about": "Iron soaked long in charcoal in the fire until it takes an edge and holds it: steel, for the best blades and tools."
+    },
+    {
+      "id": "mithril_ore",
+      "name": "lump of mithril ore",
+      "plural": "lumps of mithril ore",
+      "kind": "goods",
+      "weight": 2,
+      "bulk": 0.8,
+      "size": "small",
+      "value": 200,
+      "stack": 20,
+      "durable": false,
+      "about": "Grey-silver rock shot with a pale sheen that never tarnishes, from the deepest workings: mithril, treasured by elves and dwarves."
+    },
+    {
+      "id": "mithril_bar",
+      "name": "bar of mithril",
+      "plural": "bars of mithril",
+      "kind": "goods",
+      "weight": 1,
+      "bulk": 0.2,
+      "size": "small",
+      "value": 1500,
+      "stack": 5,
+      "durable": false,
+      "about": "A bar of mithril, light as a feather beside iron and harder than steel: worth more than gold, and more again to elves and dwarves."
     }
   ]
 }

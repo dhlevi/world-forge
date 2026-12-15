@@ -319,7 +319,7 @@ export const TRADE_JOBS: Template[] = [
   {
     id: 'job_fence', title: 'No questions asked', text: '{Giver} will take {n} rings, trinkets or other small valuables off your hands, no questions asked, within {days} days.',
     baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 10, n: [2, 4], reward: { base: 0, perN: 22, regard: 8 }, rogue: { criminal: 15 },
-    beats: [{ id: 'bring', kind: 'hook', title: 'The goods', tasks: [{ type: 'collect', label: '{n} rings, trinkets or other small valuables', match: '^(ring|signet_ring|trinket|necklace|brooch|earrings|bracelet|anklet|gem|circlet)$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+    beats: [{ id: 'bring', kind: 'hook', title: 'The goods', tasks: [{ type: 'collect', label: '{n} rings, trinkets or other small valuables', match: '^(ring|signet_ring|trinket|necklace|brooch|earrings|bracelet|anklet|gem|circlet|torc)(\\|.*)?$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
   },
   {
     id: 'job_supplies', title: 'Goods for {town}', text: '{giver} {s:has|have} a pack of goods sold to a buyer in {town}, {km} km to the {dir}. Carry it there within {days} days; the buyer pays the carrier.',

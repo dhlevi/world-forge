@@ -56,6 +56,10 @@
             "type": "string"
           },
           "description": "Only things of these stuffs (limestone)."
+        },
+        "ing": {
+          "type": "string",
+          "description": "Only an ingredient of alchemy of this id (\"min:amber\"), told as name."
         }
       },
       "additionalProperties": false
@@ -217,6 +221,10 @@
         "setting": {
           "type": "boolean",
           "description": "Setting: sets its gemstone (the input) in a piece of jewellery chosen in the window; it has no outputs of its own."
+        },
+        "engrave": {
+          "type": "boolean",
+          "description": "With decorate: engraves a piece of metal jewellery or a smith's weapon or armour instead of carving wood or stone."
         }
       }
     }

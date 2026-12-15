@@ -140,6 +140,29 @@
       ]
     },
     {
+      "id": "draw_bronze_wire",
+      "name": "Draw a bar of bronze into wire",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 10,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "bronze_bar"
+        }
+      ],
+      "bench": "jeweller",
+      "about": "A bar of bronze drawn into a hundred heavier lengths of golden-brown wire.",
+      "outputs": [
+        {
+          "item": "wire",
+          "qty": 100,
+          "kg": 0.05,
+          "stuff": "bronze"
+        }
+      ]
+    },
+    {
       "id": "make_chain",
       "name": "Make a fine chain",
       "craft": "jewellery",
@@ -536,6 +559,44 @@
           "stuff": "clay"
         }
       ]
+    },
+    {
+      "id": "polish_amber",
+      "name": "Polish a piece of amber",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 10,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "mineral",
+          "ing": "min:amber",
+          "name": "piece of raw amber",
+          "plural": "pieces of raw amber"
+        }
+      ],
+      "bench": "jeweller",
+      "about": "Raw amber shaped on the wheel and polished to a warm glow: a stone to set, as a cut gem is.",
+      "outputs": [
+        {
+          "item": "gem",
+          "stuff": "amber"
+        }
+      ]
+    },
+    {
+      "id": "engrave",
+      "name": "Engrave",
+      "craft": "jewellery",
+      "skill": "artistry",
+      "dc": 25,
+      "minutes": 120,
+      "inputs": [],
+      "bench": "jeweller",
+      "decorate": true,
+      "engrave": true,
+      "about": "A pattern cut into metal with the graver: a piece of jewellery, or a smith's blade, helm or plate. Worth as much more as carving is.",
+      "outputs": []
     }
   ]
 }

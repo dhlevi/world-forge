@@ -67,11 +67,12 @@ const STRAY_GEMS = 0.15;
 /** Levels below the ground from which a mine's veins may be of quicksilver and cinnabar; and of platinum and diamonds. */
 export const DEEP_MINE_LEVELS = 3, DEEPEST_LEVELS = 5;
 const DEEP_MINE: [string, number][] = [['min:quicksilver', 0.5], ['min:cinnabar', 0.5]];
-const DEEPEST_MINE: [string, number][] = [['platinum_ore', 0.5]];
+/** (And mithril, the deepest metal of all, treasured by elves and dwarves: crafting.md, The metals.) */
+const DEEPEST_MINE: [string, number][] = [['platinum_ore', 0.5], ['mithril_ore', 0.2]];
 /** The rarer yields: 5 harder to work. */
-const RARE = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber', 'min:verdigris', 'silver_ore', 'gold_ore', 'platinum_ore', 'gem']);
+const RARE = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber', 'min:verdigris', 'silver_ore', 'gold_ore', 'platinum_ore', 'mithril_ore', 'gem']);
 /** The precious yields: one at a working (two on a fine roll), however good the miner. */
-const PRECIOUS = new Set(['silver_ore', 'gold_ore', 'platinum_ore', 'gem']);
+const PRECIOUS = new Set(['silver_ore', 'gold_ore', 'platinum_ore', 'mithril_ore', 'gem']);
 /** Breakings a crystal gives, and minutes each. */
 const CRYSTAL_LIFE = 2, CRYSTAL_MIN = 30;
 /** How a seam of each looks, told to one who knows it. */
@@ -80,7 +81,7 @@ const SEAM: Record<string, string> = {
   'min:sulphur': 'a seam of yellow sulphur', 'min:saltpetre': 'a white bloom of saltpetre', 'min:chalk': 'a bed of soft chalk', 'min:lime': 'a bed of limestone',
   'min:amber': 'a lump of amber in the rock', 'min:quicksilver': 'beads of quicksilver in red rock', 'min:cinnabar': 'a seam of red cinnabar', 'min:salt': 'a crust of rock salt',
   iron_ore: 'a seam of red-brown ironstone', copper_ore: 'a seam of green-streaked copper ore', tin_ore: 'a seam of black tinstone', silver_ore: 'a vein of grey silver ore',
-  gold_ore: 'a vein of gold in white quartz', platinum_ore: 'grains of white metal in black rock', coal: 'a seam of black coal', gem: 'a pocket of rough stones',
+  gold_ore: 'a vein of gold in white quartz', platinum_ore: 'grains of white metal in black rock', mithril_ore: 'a pale silver gleam in the rock that never tarnishes: mithril', coal: 'a seam of black coal', gem: 'a pocket of rough stones',
 };
 /** Skill at which a vein's or an outcrop's mineral is known by its look. */
 export const KNOW_MINING = 20, KNOW_ALCHEMY = 30;

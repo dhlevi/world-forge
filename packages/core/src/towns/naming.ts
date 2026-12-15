@@ -491,6 +491,13 @@ export function labelCity(n: CityNaming): void {
     const list = nearestTo(anchor, filter, count, role === 'stables' ? 220 : Infinity);
     for (const b of list) assign(b, role, label);
   }
+  // Jewellers (the game's docs/design/crafting.md, Jewellery): in a city's rich quarter (or by its
+  // plaza), one to each fifteen thousand or so; a big town one.
+  const jewellers = n.town ? (P >= 5000 ? 1 : 0) : Math.round(P / 15000) + 1;
+  if (jewellers > 0) {
+    const richW = wards.map((w, i) => (w.kind === 'rich' ? i : -1)).filter((i) => i >= 0);
+    for (const b of nearestTo(richW.length ? richW.map((i) => wards[i].c) : [plazaC], ordinary, jewellers, 600)) assign(b, 'jeweller', 'Jeweller');
+  }
   if (harbour.length) {
     for (const b of nearestTo(harbour.map((i) => wards[i].c), (b) => harbour.includes(b.ward), 2)) assign(b, 'chandlery', rnd() < 0.5 ? 'Chandlery' : 'Fishmonger');
   }

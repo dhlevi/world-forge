@@ -40,6 +40,7 @@ import { askPrice, isTradeGood, offerPrice, TRADE_BUY } from '../game/stall-pric
 import { alchemyOffer, buysAlchemy, dealsInAlchemy, POTION_MARKUP, WITCH_TRUST } from '../game/alchemy-trade';
 import { plantIngredientId } from '../rules/alchemy';
 import { RARE_MINERALS } from '../game/alchemy';
+import { jewellerBuys, jewellerWares } from '../game/jewellers';
 import type { Resident } from '../world/population';
 
 /** Copper dealt for each point of a name as a trader (game/reputation.ts). */
@@ -162,6 +163,8 @@ export class ShopScreen extends Screen {
     const alch = buysAlchemy(it, this.tags, this.play.session.justice.settlement()?.id);
     if (alch !== undefined) return alch;
     if (this.place.kind === 'market' || this.tags.has('store') || this.tags.has('pawnshop')) return d.value > 0;
+    // A jeweller (game/jewellers.ts): jewellery, stones, wire and chains, and the precious bars.
+    if (this.tags.has('jeweller') && jewellerBuys(it)) return true;
     return !!d.sold?.some((t) => this.tags.has(t));
   }
 
@@ -343,6 +346,10 @@ export class ShopScreen extends Screen {
       const trusted = where === 'witch' && !!this.keeper && this.play.session.people.opinions.of(this.keeper.p.id, this.play.now()) >= WITCH_TRUST;
       for (const item of al.potionWares(r, where, trusted)) out.push({ item, price: askPrice(itemValue(item), item.def, this.deal, 1, dear * POTION_MARKUP), left: 1 + Math.floor(r() * 3) });
     }
+    // A jeweller's wares of the day (game/jewellers.ts): wire, chains, stones (the sea's in a port) and pieces.
+    if (this.tags.has('jeweller')) {
+      for (const w of jewellerWares(r, !!this.market?.port)) out.push({ item: w.item, price: askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear), left: w.left });
+    }
     // A caravan's load (E3): its goods, as many as it carries, at a tenth over their price where they came from.
     if (this.place.cargo) {
       for (const c of this.place.cargo) {
@@ -404,6 +411,9 @@ export class ShopScreen extends Screen {
     const it = makeItem(w.item.def, { quality: w.item.quality, make: w.item.make, qty: w.item.qty, small: w.item.small });
     // An ingredient of alchemy keeps what it is (Stage A1).
     if (w.item.ing) Object.assign(it, { ing: w.item.ing, ingName: w.item.ingName, ingValue: w.item.ingValue });
+    // What it is made of, and the stones set in it (crafting.md, Jewellery).
+    if (w.item.stuff) it.stuff = w.item.stuff;
+    if (w.item.set) it.set = { ...w.item.set };
     // A potion keeps what is in it (Stage A4b).
     if (w.item.potion) it.potion = { ...w.item.potion, effects: w.item.potion.effects.map((e) => ({ ...e })) };
     // An herbal tells of the plants of the country it is bought in (Stage A4d).

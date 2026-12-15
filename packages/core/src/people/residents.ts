@@ -69,7 +69,7 @@ export type RKind = 'home' | 'mansion' | 'slum' | 'trade' | 'inn' | 'temple' | '
 
 const TRADE_OF_ROLE: Record<string, string> = {
   tavern: 'tavern keeper', smithy: 'smith', bakery: 'baker', apothecary: 'apothecary', pawnshop: 'pawnbroker', tailor: 'tailor', butcher: 'butcher',
-  chandlery: 'chandler', foundry: 'founder', winepress: 'vintner', bathhouse: 'bathkeeper',
+  chandlery: 'chandler', foundry: 'founder', jeweller: 'jeweller', winepress: 'vintner', bathhouse: 'bathkeeper',
 };
 
 /** What kind of place a building is to its residents (a home, a trade, a temple...). */

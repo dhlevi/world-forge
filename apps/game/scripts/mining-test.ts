@@ -301,6 +301,45 @@ const held = (s: PlaySession, id: string) => s.player!.need(Inventory).d.items.f
 }
 
 {
+  // Bronze (crafting.md, Bronze): cut into billets, cast into tools, blades and plate, weaker than iron.
+  const s = await play();
+  const a = s.player!, inv = a.need(Inventory);
+  skill(s, 'smithing', 40);
+  skill(s, 'weaponsmith', 40);
+  skill(s, 'armorsmith', 40);
+  rolls(s, 30);
+  const stock = () => ({ items: () => inv.d.items, benches: ['forge'], water: true, fire: true });
+  const cast = RECIPES.filter((r) => r.craft === 'bronze');
+  ok(cast.length >= 12 && cast.every((r) => r.bench === 'forge'), `${cast.length} recipes of bronze casting, at a forge`);
+  inv.stow(makeItem('bronze_bar'));
+  inv.stow(makeItem('coal', { qty: 6 }));
+  const cut = make(a, plan(a, RECIPE.get('cut_bronze')!, stock()), s.game.time);
+  for (const it of cut.items) inv.stow(it);
+  for (const u of cut.used) inv.drop(u.it.uid);
+  ok(inv.d.items.filter((i) => i.def === 'bronze_billet').reduce((t, i) => t + i.qty, 0) === 5, `a bar of bronze into five billets (${cut.text})`);
+  const sw = make(a, plan(a, RECIPE.get('cast_bronze_sword')!, stock()), s.game.time);
+  const sword = sw.items[0];
+  ok(!!sword && sword.def === 'sword' && sword.stuff === 'bronze' && itemName(sword, true) === 'a bronze sword', `a bronze sword cast (${sw.text})`);
+  const kn = make(a, plan(a, RECIPE.get('cast_bronze_knife')!, stock()), s.game.time);
+  ok(kn.items.length === 2 && kn.items.every((i) => i.def === 'knife' && i.stuff === 'bronze') && /2 bronze knives/.test(kn.text), `two knives from a billet (${kn.text})`);
+  const iron = makeItem('sword');
+  ok(itemValue(sword) < itemValue(iron) && itemValue(sword) > itemValue(iron) * 0.8, `worth a little less than iron (${itemValue(sword)} to ${itemValue(iron)})`);
+  const { armsOf, armourOn } = await import('../src/rules/combat');
+  const hold = (it: ReturnType<typeof makeItem>) => {
+    for (const i of inv.d.items) if (i.loc?.at === 'hand') i.loc = undefined;
+    inv.stow(it);
+    it.loc = { at: 'hand' } as never;
+    return armsOf(inv).blows.find((b) => b.id === 'cut')!.sev;
+  };
+  const bronzeCut = hold(sword), ironCut = hold(iron);
+  ok(bronzeCut < ironCut && Math.abs(bronzeCut / ironCut - 0.85) < 0.01, `a bronze blade cuts less deep (${bronzeCut.toFixed(2)} to ${ironCut})`);
+  const helmB = makeItem('helm', { stuff: 'bronze' }), helmI = makeItem('helm');
+  const on = (h: ReturnType<typeof makeItem>) => ({ d: { items: [h] }, worn: () => [h] }) as never;
+  const head = (h: ReturnType<typeof makeItem>) => armourOn(on(h), 'head').points;
+  ok(head(helmB) > 0 && head(helmB) < head(helmI), `and a bronze helm turns less (${head(helmB).toFixed(1)} to ${head(helmI).toFixed(1)})`);
+}
+
+{
   // An outcrop.
   const [ox, oy] = [X - 2, Y - 1];
   const s = await play([], [[ox, oy, 'min:sulphur']]);

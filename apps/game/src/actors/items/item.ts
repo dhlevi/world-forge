@@ -4,7 +4,7 @@
  */
 import { STAGE_WORD, spoilStage } from './spoil';
 import { itemDef, QUALITY_VALUE, sizeRank, type ItemDef, type ItemKind, type Quality, type Size } from './defs';
-import { DECOR, STUFF, stuffWord, stuffWorth } from './stuff';
+import { decorWord, DECOR, heavyFactor, STUFF, stoneWords, stuffWord, stuffWorth } from './stuff';
 import type { CurseOn, SpellData } from '../components/magic';
 import type { PoisonType } from '../health';
 
@@ -113,8 +113,8 @@ export interface Item {
   stuff?: string;
   /** Carved with decoration (crafting.md, Decoration): 1 roughly, 2 carved, 3 finely. */
   decorated?: number;
-  /** A gemstone set in it (crafting.md, Jewellery): its kind (a stuff) and quality. */
-  set?: { stuff: string; quality: Quality };
+  /** Gemstones set in it (crafting.md, Jewellery): their kind (a stuff), the least quality of them, and how many (one if not said). */
+  set?: { stuff: string; quality: Quality; n?: number };
   /** Who made it, by name, when the wanderer did (crafting.md, Quality). */
   maker?: string;
   /** A spell book's spells (docs/design/magic.md). */
@@ -193,7 +193,7 @@ export function itemName(it: Item, article = false): string {
   const d = defOf(it);
   const kind = it.qty > 1 ? d.plural ?? `${d.name}s` : d.name;
   // What it is made of, and its carving ("a carved oak bowl"; crafting.md).
-  const made = [it.decorated ? DECOR[it.decorated]?.word : '', stuffWord(it.stuff)].filter(Boolean).join(' ');
+  const made = [decorWord(it.decorated, it.stuff), stuffWord(it.stuff)].filter(Boolean).join(' ');
   // An uncut gem (crafting.md, Mining): "an uncut ruby", "3 uncut rubies".
   const gemDef = it.def === 'rough_gem' && it.stuff ? STUFF[it.stuff] : undefined;
   const uncut = gemDef ? `uncut ${it.qty > 1 ? gemDef.plural ?? `${gemDef.word}s` : gemDef.word}` : '';
@@ -202,9 +202,14 @@ export function itemName(it: Item, article = false): string {
   // A brewed potion (Stage A2): "a strong draught of mending", "3 weak tinctures of sleep".
   const potName = it.potion ? (it.qty > 1 ? it.potion.plural : it.potion.name) : '';
   // A gemstone set in it (crafting.md, Jewellery): "a silver ring set with a ruby", "gold earrings set with garnets".
-  const gs = it.set ? STUFF[it.set.stuff] : undefined;
-  const setWords = gs ? ` set with ${it.qty > 1 || d.plural === d.name ? gs.plural ?? `${gs.word}s` : `${/^[aeiou]/i.test(gs.word) ? 'an' : 'a'} ${gs.word}`}` : '';
-  const named = it.name ?? (potName || ingName || uncut || `${made ? `${made} ${kind}` : kind}${setWords}`);
+  // A necklace with one stone hangs it as a pendant: "a gold necklace with a ruby pendant".
+  const sn = it.set?.n ?? 1;
+  const sw = it.set ? STUFF[it.set.stuff]?.word ?? it.set.stuff : '';
+  const setWords = !it.set ? '' : it.def === 'necklace' && sn === 1 ? ` with ${/^[aeiou]/i.test(sw) ? 'an' : 'a'} ${sw} pendant` : ` set with ${stoneWords(it.set.stuff, sn)}`;
+  // A cut (or polished) stone of a kind: "a ruby", "3 rubies", "a pearl".
+  const gemDefs = it.def === 'gem' && it.stuff ? STUFF[it.stuff] : undefined;
+  const stone = gemDefs ? (it.qty > 1 ? gemDefs.plural ?? `${gemDefs.word}s` : /^pieces of /.test(gemDefs.plural ?? '') ? `piece of ${gemDefs.word}` : gemDefs.word) : '';
+  const named = it.name ?? (potName || ingName || uncut || stone || `${made ? `${made} ${kind}` : kind}${setWords}`);
   // Food past its best says so (actors/items/spoil.ts).
   const stage = STAGE_WORD[spoilStage(it.def, it.aged)];
   const base0 = stage ? `${stage} ${named}` : named;
@@ -234,19 +239,24 @@ export function itemValue(it: Item): number {
   const used = d.uses && it.uses !== undefined ? it.uses / d.uses : 1;
   // Dirty clothes fetch less until washed; blood and stains for good (backlog C4).
   const soiled = (1 - (it.dirt ?? 0) * 0.003) * (1 - (it.blood ?? 0) * 0.004) * (1 - (it.stain ?? 0) * 0.006);
-  const made = stuffWorth(it.stuff, d.kind === 'jewellery' || d.id === 'chain') * (it.decorated ? DECOR[it.decorated]?.worth ?? 1 : 1);
-  // A gemstone set in it: the stone's own worth.
-  const stone = it.set ? itemDef('gem').value * stuffWorth(it.set.stuff) * QUALITY_VALUE[it.set.quality] : 0;
+  const made = (d.id === 'billet' ? 1 : stuffWorth(it.stuff, d.kind === 'jewellery' || d.id === 'chain', d.id === 'wire')) * (it.decorated ? DECOR[it.decorated]?.worth ?? 1 : 1);
+  // Gemstones set in it: the stones' own worth.
+  const stone = it.set ? itemDef('gem').value * stuffWorth(it.set.stuff) * QUALITY_VALUE[it.set.quality] * (it.set.n ?? 1) : 0;
   // A spell laid in it (docs/design/magic.md, Stage M3): by its anchor, its power and its charges; one that holds for good, far more.
   const im = it.imbued;
   const magic = im ? (60 + im.spell.power * 40) * (1 + im.grade) * (im.until === undefined && im.mode !== 'use' && im.mode !== 'trigger' ? 3 : 1) + (im.charges ?? 0) * 15 : 0;
-  return Math.max(0, Math.round(((it.potion?.value ?? it.ingValue ?? d.value) * QUALITY_VALUE[it.quality] * cond * used * soiled * made + stone + magic) * it.qty));
+  // A billet is worth its metal's price (crafting.md, The metals).
+  const base = d.id === 'billet' && it.stuff ? STUFF[it.stuff]?.billet ?? d.value : it.potion?.value ?? it.ingValue ?? d.value;
+  // A metal tool, weapon or armour holds its metal's worth besides the work (a billet to each kilogram of iron it would weigh).
+  const ms = it.stuff ? STUFF[it.stuff] : undefined;
+  const metal = ms?.kind === 'metal' && d.kind !== 'jewellery' && !['chain', 'wire', 'billet'].includes(d.id) ? Math.ceil(d.weight) * (ms.billet ?? 0) : 0;
+  return Math.max(0, Math.round((base * QUALITY_VALUE[it.quality] * cond * used * soiled * made + stone + magic + metal) * it.qty));
 }
 
 /** Its own weight (kg), without what it holds. */
 export const ownWeight = (it: Item): number => {
   const d = defOf(it);
-  return (it.kg ?? d.weight * (it.small ? SMALL_SHARE[d.kind] ?? 1 : 1)) * it.qty;
+  return (it.kg ?? d.weight * (it.small ? SMALL_SHARE[d.kind] ?? 1 : 1) * heavyFactor(it.stuff)) * it.qty;
 };
 /** Its own room taken (litres). */
 export const ownBulk = (it: Item): number => defOf(it).bulk * it.qty;

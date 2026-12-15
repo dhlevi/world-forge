@@ -170,6 +170,7 @@ const BY_ID: [RegExp, string, number][] = [
   [/^tusk$/, 'ivory', 0.5],
   [/^gem$/, 'gems', 0.9],
   [/^(iron_billet|nails)$/, 'iron', 0.7],
+  [/^(bronze_bar|bronze_billet)$/, 'copper', 0.8],
   [/^(candle|soap)$/, 'honey', 0.5],
   [/^(torch)$/, 'timber', 0.5],
   [/silver/, 'silver', 0.5],

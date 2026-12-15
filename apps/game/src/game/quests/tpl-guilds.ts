@@ -85,6 +85,13 @@ export const GUILD_JOBS: Template[] = [
     beats: [{ id: 'bring', kind: 'hook', title: 'Farm tools', tasks: [{ type: 'make', label: '{n} sickles, hoes, spades or shovels of your own forging, none poor', match: '^(sickle|hoe|spade|shovel)$', count: 'n', quality: 'common', deliverTo: 'giver' }], next: 'paid' }, PAID],
   },
   {
+    // Jewellery (crafting.md, Jewellery): the smiths' hall keeps the jewellers too.
+    id: 'guild_rings', title: 'Rings for a wedding', text: '{Giver} {s:has|have} an order for {n} rings of silver or gold for a great wedding, more than the guild\'s jewellers can make in time: made by your own hand, none of them poor, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 10, n: [2, 4], reward: { base: 10, perN: 30, regard: 10 },
+    posts: '^guild:smiths$', asks: 'jeweller|goldsmith|silversmith',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Rings', tasks: [{ type: 'make', label: '{n} rings of silver or gold of your own making, none poor', match: '^ring\\|(silver|gold|platinum)$', count: 'n', quality: 'common', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
     id: 'guild_bandages', title: 'Bandages for the infirmary', text: '{Giver} {s:needs|need} {n} rolls of bandages for the sick and hurt, cut and rolled by your own hand, within {days} days.',
     baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 6, n: [4, 8], reward: { base: 4, perN: 3, regard: 8 },
     posts: '^guild:physicians$', asks: 'physician|surgeon|barber|healer',

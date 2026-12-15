@@ -414,10 +414,65 @@ hired from a jeweller, goldsmith, silversmith or lapidary, or free to a member o
   takes the stone from it and leaves the piece), and no other; a named gemstone laid in a piece of
   jewellery as an anchor is set in it. A rune is cut only in metal jewellery.
 - **Told together:** like things made at once are said together ("You get 6 oak rings").
-- **Not yet:** jewellers' shops (wire, chains and pieces to buy); engraving and Artistry on metal;
-  pendants and several stones in one piece; bronze; amber, pearls and coral; the smiths' hall asking for
-  jewellery.
+- **Since built:** the rest, below (Jewellery, completed).
 - **Tests:** `scripts/jewellery-test.ts`.
+
+### Jewellery, completed (14 December 2026)
+
+- **Jewellers' shops** (core towns/naming.ts; generator version 16): a jeweller's shop in each city,
+  one to each fifteen thousand or so, in the rich quarter or by the plaza, and one in a town of five
+  thousand or more; kept by a jeweller (of the smiths' guild where there is its hall). A jeweller,
+  goldsmith, silversmith or lapidary met at work sells from their wares too (`game/jewellers.ts`).
+  Their wares of the day: silver and copper wire always, bronze, pewter and gold mostly, platinum
+  seldom; silver chains, and gold now and then; two to four stones for setting (the mines' gems,
+  amber, and in a port two more, of the sea's); and four to seven pieces of the common and precious
+  metals, three in ten set with a stone. They buy jewellery, stones cut and uncut, wire and chains,
+  and bars of silver, gold and platinum. A thing bought keeps its stuff and its stones.
+- **Engraving** (`engrave`, Artistry against 25, two hours, at a jeweller's bench): decoration in
+  metal, on a piece of metal jewellery or a smith's weapon or armour, chosen in the window as carving
+  is; "a finely engraved sword", worth as much more as carving (a half, or double for fine work).
+  A recipe may now be `engrave` beside `decorate`; decoration is told as carving on wood, stone or
+  clay and as engraving otherwise.
+- **Several stones** (`rules/crafting.ts`, `STONES`): a ring, a signet ring, a necklace or an
+  amulet one; earrings, an anklet or a torc two; a bracelet or a brooch three; a circlet five. Each
+  more is set as the first was, of the same kind ("a silver bracelet set with three garnets"); the
+  piece keeps the least quality of its stones, and is worth each. A necklace's one stone is its
+  pendant ("a gold necklace with a ruby pendant"). A crack in imbuing takes one stone of several.
+- **Stones named** for their kind: "a ruby", "3 rubies", "a pearl", "a piece of amber".
+- **Bronze** (`alloy_bronze`, Smithing against 20 at a forge, three hours): four bars of copper and
+  one of tin, with fuel, cast into five bars of bronze (`bronze_bar`, 5 kg, worth 50, sold at the
+  smithy); drawn into bronze wire as copper is (a jewel of it worth 0.35 of one of silver).
+- **Amber** (`polish_amber`, Jewelsmith against 10, an hour): alchemy's raw amber (`min:amber`, from
+  the alchemists and the mines) polished into a stone to set (worth 0.6 of a common gem). A recipe's
+  input may now name an ingredient of alchemy (`ing`).
+- **Pearls and coral** (worth 1.6 and 0.5): stones only bought, from the jewellers of the ports, until
+  the wanderer can gather shellfish and dive (no mechanic for it yet, nor beds of oysters on the map).
+- **The smiths' hall** asks for rings of silver or gold, none poor, of the wanderer's making
+  (`guild_rings`); work now asks for a piece by its metal (`questKey`: "ring|gold"; a bought piece is
+  silver).
+- **Not yet:** pearl and coral gathering (shellfish beds, diving); stones of several kinds in one
+  piece; engraving words or arms (a seal's device). (Bronze tools and arms: Bronze, below.)
+- **Tests:** `scripts/jewellery-test.ts` (the later sections).
+
+## Bronze (built 14 December 2026)
+
+Bronze cast in moulds at a forge (data/recipes/forge.json, "Bronze casting"; the forge's hammer):
+
+- **Billets:** a bar of bronze (from the alloy: Jewellery, completed) cut into five billets of a
+  kilogram (`bronze_billet`, worth 10, sold at the smithy; Smithing against 5).
+- **Tools** (Smithing): two knives, two sickles or two pairs of shears to a billet, a chisel, and a
+  saw (from 5); **blades** (Weaponsmith): two spearheads or two daggers to a billet (daggers from 5),
+  a hatchet, an axe (two billets; from 5), and a sword (three billets, five hours, from 15: not taught,
+  as an iron one is); **plate** (Armorsmith): a helm and greaves (three billets, greaves with a leather;
+  from 10). Each one cast is "a bronze sword", of the stuff bronze, by the output's stuff.
+- **Softer than iron** (actors/items/stuff.ts, `arms`): a bronze weapon's blows are 0.85 of an iron
+  one's (rules/combat.ts, `armsOf`), and bronze armour turns 0.85 as much (`armourOn`); worth 0.9 of
+  iron (`ware`). A metal's tools and arms are reckoned by `ware`, its wire by its bar (`worth`), its
+  jewels by `jewel`. So bronze serves where there is copper and tin but no iron, or no smith for it.
+- **Fixed on the way:** a knife's plural ("knives").
+- **Not yet:** bronze fittings for a spear's staff (a spear fitted with a bronze head is named for its
+  staff, and strikes as iron); shields; shops selling bronze; other metals' arms (copper).
+- **Tests:** `scripts/mining-test.ts` (bronze).
 
 ## Open questions
 

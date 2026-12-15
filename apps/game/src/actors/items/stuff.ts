@@ -19,6 +19,21 @@ export interface StuffDef {
   kind: 'wood' | 'stone' | 'gem' | 'metal' | 'clay';
   /** A jewel's worth of it against silver (1), where it differs from `worth` (crafting.md, Jewellery). */
   jewel?: number;
+  /**
+   * A metal's tools, arms and armour (crafting.md, The metals): their blows, a shield's blocking and
+   * the armour's turning against iron's (1); how fast they wear (iron 1); their worth against iron's;
+   * the work's difficulty (added to the chance; mithril's hard, tin's easy), and the skill a smith
+   * must have to work it at all; their weight against iron's; and a billet of it's worth (copper).
+   */
+  arms?: number;
+  wear?: number;
+  ware?: number;
+  work?: number;
+  master?: number;
+  heavy?: number;
+  billet?: number;
+  /** Treasured by these kinds of folk (core people/appearance.ts): sold among them for half again. */
+  treasured?: string[];
   /** A gem's name for more than one ("rubies"). */
   plural?: string;
   /** A gem's: steps its cut gemstone's quality is raised (or lowered) from the cutting's (an anchor of imbuing). */
@@ -62,11 +77,20 @@ export const STUFF: Record<string, StuffDef> = {
   garnet: { word: 'garnet', plural: 'garnets', worth: 0.8, kind: 'gem' },
   amethyst: { word: 'amethyst', plural: 'amethysts', worth: 0.8, kind: 'gem' },
   quartz: { word: 'rock crystal', plural: 'rock crystals', worth: 0.25, kind: 'gem', grade: -1 },
+  // Stones not cut but polished or found (crafting.md, Jewellery, as completed): amber (alchemy's
+  // mineral, polished), and the sea's pearls and red coral (bought in the ports for now).
+  amber: { word: 'amber', plural: 'pieces of amber', worth: 0.6, kind: 'gem' },
+  pearl: { word: 'pearl', plural: 'pearls', worth: 1.6, kind: 'gem' },
+  coral: { word: 'coral', plural: 'pieces of coral', worth: 0.5, kind: 'gem' },
   // Metals and clay (crafting.md, Jewellery): a wire's worth by its bar's (a hundredth of a bar of
   // silver is 1), and a jewel's against one of silver, with the work in it.
-  iron: { word: 'iron', worth: 0.015, kind: 'metal', jewel: 0.15 },
-  tin: { word: 'pewter', worth: 0.075, kind: 'metal', jewel: 0.2 },
-  copper: { word: 'copper', worth: 0.04, kind: 'metal', jewel: 0.3 },
+  // (Their tools and arms, weakest first: tin, copper, bronze, iron, steel, mithril.)
+  iron: { word: 'iron', worth: 0.015, kind: 'metal', jewel: 0.15, arms: 1, wear: 1, ware: 1, work: 0, billet: 3 },
+  tin: { word: 'tin', worth: 0.075, kind: 'metal', jewel: 0.2, arms: 0.5, wear: 3, ware: 0.5, work: 15, billet: 15 },
+  copper: { word: 'copper', worth: 0.04, kind: 'metal', jewel: 0.3, arms: 0.65, wear: 2, ware: 0.65, work: 10, billet: 8 },
+  bronze: { word: 'bronze', worth: 0.05, kind: 'metal', jewel: 0.35, arms: 0.85, wear: 1.4, ware: 0.9, work: 5, billet: 10 },
+  steel: { word: 'steel', worth: 0.12, kind: 'metal', jewel: 0.4, arms: 1.15, wear: 0.6, ware: 2, work: -10, master: 20, billet: 12 },
+  mithril: { word: 'mithril', worth: 60, kind: 'metal', jewel: 25, arms: 1.35, wear: 0.25, ware: 5, work: -25, master: 50, heavy: 0.5, billet: 1500, treasured: ['elf', 'dwarf'] },
   silver: { word: 'silver', worth: 1, kind: 'metal', jewel: 1 },
   gold: { word: 'gold', worth: 10, kind: 'metal', jewel: 12 },
   platinum: { word: 'platinum', worth: 15, kind: 'metal', jewel: 18 },
@@ -116,6 +140,16 @@ export function stoneOf(ground: string, x: number, y: number): string {
   return STONES[0][0];
 }
 
+/** A stone's name with its article or count ("a ruby", "an amethyst", "two garnets", "amber"). */
+export function stoneWords(id: string, n = 1): string {
+  const s = STUFF[id];
+  if (!s) return id;
+  const NUM = ['', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+  if (n > 1) return `${NUM[n] ?? n} ${s.plural ?? `${s.word}s`}`;
+  if (/^pieces of /.test(s.plural ?? '')) return `a piece of ${s.word}`;
+  return `${/^[aeiou]/i.test(s.word) ? 'an' : 'a'} ${s.word}`;
+}
+
 /** The word for a thing's stuff ("oak"), or nothing. */
 export const stuffWord = (id: string | undefined): string => (id ? STUFF[id]?.word ?? id : '');
 
@@ -123,12 +157,21 @@ export const stuffWord = (id: string | undefined): string => (id ? STUFF[id]?.wo
  * What a thing's stuff does to its worth; for a jewel (and a jeweller's chain), its worth as a jewel
  * against one of silver: a wooden or stone one a sixth or so of its wood's or stone's worth.
  */
-export const stuffWorth = (id: string | undefined, jewel = false): number => {
+export const stuffWorth = (id: string | undefined, jewel = false, stock = false): number => {
   const s = id ? STUFF[id] : undefined;
   if (!s) return 1;
+  // A metal's tools, arms and armour by their worth against iron's; its wire (`stock`) by the bar's.
+  if (!jewel && s.kind === 'metal' && !stock) return s.ware ?? 1;
   if (!jewel) return s.worth;
   return s.jewel ?? (s.kind === 'wood' || s.kind === 'stone' ? s.worth * JEWEL_PLAIN : s.worth);
 };
+/** What a thing's metal does to its blows, a shield's blocking, or the armour's turning (crafting.md, The metals). */
+export const armsFactor = (id: string | undefined): number => (id ? STUFF[id]?.arms ?? 1 : 1);
+/** How fast a thing of its metal wears (iron 1; crafting.md, The metals). */
+export const wearFactor = (id: string | undefined): number => (id ? STUFF[id]?.wear ?? 1 : 1);
+/** Its weight against iron's (mithril half). */
+export const heavyFactor = (id: string | undefined): number => (id ? STUFF[id]?.heavy ?? 1 : 1);
+
 /** A wooden or stone jewel's worth against its stuff's. */
 const JEWEL_PLAIN = 0.15;
 
@@ -138,3 +181,12 @@ export const DECOR: Record<number, { word: string; worth: number }> = {
   2: { word: 'carved', worth: 1.5 },
   3: { word: 'finely carved', worth: 2 },
 };
+/** The same on metal, engraved (crafting.md, Jewellery, as completed): worth as much. */
+export const ENGRAVED: Record<number, string> = { 1: 'roughly engraved', 2: 'engraved', 3: 'finely engraved' };
+
+/** How a thing's decoration is told: carved in wood or stone, else engraved (in metal). */
+export function decorWord(level: number | undefined, stuff: string | undefined): string {
+  if (!level) return '';
+  const k = stuff ? STUFF[stuff]?.kind : undefined;
+  return (k === 'wood' || k === 'stone' || k === 'clay' ? DECOR[level]?.word : ENGRAVED[level]) ?? '';
+}

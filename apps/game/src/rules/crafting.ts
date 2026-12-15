@@ -46,6 +46,8 @@ export interface Need {
   plural?: string;
   /** Only things of these stuffs (limestone or marble for lime). */
   stuff?: string[];
+  /** Only an ingredient of alchemy of this id ("min:amber"), told as `name`. */
+  ing?: string;
   qty?: number;
 }
 
@@ -99,6 +101,8 @@ export interface Recipe {
   decorate?: boolean;
   /** Setting: sets its gemstone in a piece of jewellery (crafting.md, Jewellery; no outputs of its own). */
   setting?: boolean;
+  /** Decoration in metal: engraves a piece of metal jewellery or a smith's weapon or armour (with `decorate`). */
+  engrave?: boolean;
   about?: string;
 }
 
@@ -135,7 +139,7 @@ export interface Stock {
 export const RECIPES: Recipe[] = [];
 export const RECIPE = new Map<string, Recipe>();
 
-const FIELDS = new Set(['id', 'name', 'craft', 'skill', 'dc', 'minutes', 'inputs', 'tools', 'bench', 'helps', 'place', 'outputs', 'level', 'simple', 'decorate', 'setting', 'about']);
+const FIELDS = new Set(['id', 'name', 'craft', 'skill', 'dc', 'minutes', 'inputs', 'tools', 'bench', 'helps', 'place', 'outputs', 'level', 'simple', 'decorate', 'setting', 'engrave', 'about']);
 
 /** What is wrong with one recipe as read from a file (empty when it is sound). Items must be registered first. */
 export function checkRecipe(o: unknown): string[] {
@@ -166,6 +170,7 @@ export function checkRecipe(o: unknown): string[] {
         if (typeof x.name !== 'string' || !x.name) bad.push(`${k}[${i}] with a match needs a name`);
       }
       if (x.stuff !== undefined && (!Array.isArray(x.stuff) || !x.stuff.every((v) => typeof v === 'string'))) bad.push(`${k}[${i}].stuff must list stuffs`);
+      if (x.ing !== undefined && (typeof x.ing !== 'string' || typeof x.name !== 'string')) bad.push(`${k}[${i}].ing must be an ingredient's id, with a name`);
       if (x.item === undefined && x.any === undefined && x.match === undefined) bad.push(`${k}[${i}] needs an item, any or a match`);
       if (x.qty !== undefined && (!Number.isInteger(x.qty) || (x.qty as number) < 1)) bad.push(`${k}[${i}].qty must be a whole number of at least 1`);
     });
@@ -190,7 +195,7 @@ export function checkRecipe(o: unknown): string[] {
     if (x?.stuff !== undefined && !(String(x.stuff) in STUFF)) bad.push(`outputs[${i}].stuff "${String(x.stuff)}" is not a stuff`);
   });
   if (r.level !== undefined && (typeof r.level !== 'number' || r.level < 0)) bad.push('level must be a number of at least 0');
-  for (const k of ['simple', 'decorate', 'setting']) if (r[k] !== undefined && typeof r[k] !== 'boolean') bad.push(`${k} must be true or false`);
+  for (const k of ['simple', 'decorate', 'setting', 'engrave']) if (r[k] !== undefined && typeof r[k] !== 'boolean') bad.push(`${k} must be true or false`);
   return bad;
 }
 
@@ -225,7 +230,7 @@ function matching(p: string): string[] {
   return m;
 }
 /** Whether a thing will do for an input. */
-const fits = (n: Need, it: Item): boolean => ids(n).includes(it.def) && (!n.stuff || (!!it.stuff && n.stuff.includes(it.stuff)));
+const fits = (n: Need, it: Item): boolean => ids(n).includes(it.def) && (!n.stuff || (!!it.stuff && n.stuff.includes(it.stuff))) && (!n.ing || it.ing === n.ing);
 
 /** An item's name with "a" or "an", or so many of it. */
 function counted(id: string, q: number): string {
@@ -238,7 +243,7 @@ function counted(id: string, q: number): string {
 export const needWords = (n: Need): string => {
   const q = n.qty ?? 1;
   const of = n.stuff ? ` of ${n.stuff.map(stuffWord).join(' or ')}` : '';
-  if (n.match) return `${q > 1 ? `${q} ${n.plural ?? `${n.name}s`}` : n.name}${of}`;
+  if (n.match || (n.ing && n.name)) return `${q > 1 ? `${q} ${n.plural ?? `${n.name}s`}` : n.name}${of}`;
   return `${ids(n).map((id) => counted(id, q)).join(' or ')}${of}`;
 };
 const worse = (a: Quality, b: Quality): Quality => (QUALITIES.indexOf(a) < QUALITIES.indexOf(b) ? a : b);
@@ -321,7 +326,8 @@ export interface Plan {
 
 export function plan(a: Actor, r: Recipe, stock: Stock, target?: Item): Plan {
   const items = stock.items();
-  const ins = inputsFor(r, items);
+  // A stone more for a piece already set: of the same kind (crafting.md, Jewellery).
+  const ins = inputsFor(r.setting && target?.set ? { ...r, inputs: r.inputs.map((n) => ({ ...n, stuff: [target.set!.stuff] })) } : r, items);
   const tl = toolsFor(r, items, stock.benches);
   const benchHere = r.bench ? stock.benches.includes(r.bench) : false;
   const help = (r.helps ?? []).find((b) => stock.benches.includes(b)) ?? (benchHere ? r.bench! : null);
@@ -333,11 +339,16 @@ export function plan(a: Actor, r: Recipe, stock: Stock, target?: Item): Plan {
   const poorTool = tl.tools.some((t) => t.item?.quality === 'poor');
   if (fineTool) mods.push({ why: 'fine tools', value: 5 });
   if (poorTool) mods.push({ why: 'poor tools', value: -5 });
+  // The metal worked (crafting.md, The metals): tin and copper easy, steel hard, mithril for a master only.
+  const metal = ins.picks.flat().map((x) => (x.it.stuff ? STUFF[x.it.stuff] : undefined)).find((s) => s?.kind === 'metal');
+  if (metal?.work) mods.push({ why: `working ${metal.word}`, value: metal.work });
+  const lacks = metal?.master && (a.get(Skills)?.effective(r.skill) ?? 0) < metal.master ? `Only a master works ${metal.word}: you need ${skillName(r.skill)} ${metal.master}.` : null;
   const why = (r.decorate && !target ? 'Choose a thing to decorate.' : null)
     ?? (r.setting && !target ? 'Choose a piece of jewellery to set the stone in.' : null)
-    ?? (r.setting && target && !settable(target) ? `The ${itemName(target)} cannot take a stone.` : null)
+    ?? (r.setting && target && !settable(target) ? `The ${itemName(target)} cannot take ${target.set ? 'another' : 'a'} stone.` : null)
+    ?? (r.engrave && target && !engravable(target) ? `The ${itemName(target)} cannot be engraved.` : null)
     ?? (r.bench && !benchHere ? `It is done at ${BENCHES[r.bench].name}: hire one at a workshop.` : null)
-    ?? ins.why ?? tl.why
+    ?? ins.why ?? lacks ?? tl.why
     ?? (r.place === 'water' && !stock.water ? 'It needs water: work beside a stream, a well or a lake, or carry a full waterskin.' : null)
     ?? (r.place === 'fire' && !stock.fire ? 'It needs a fire beside you.' : null);
   const { chance } = chanceFor(a, r.skill, { difficulty: r.dc, mods });
@@ -395,9 +406,10 @@ export function make(a: Actor, p: Plan, now: number): Made {
   if (r.decorate) {
     const t = p.target!;
     const level = ({ fumble: 0, fail: 0, near: 1, success: 2, fine: 3 } as Record<Grade, number>)[res.grade];
-    if (res.grade === 'fumble') return { grade: res.grade, items: [], used: [], quality: null, text: `Your blade slips, and the ${itemName(t)} is spoilt by a deep gouge.` };
+    const tool = r.engrave ? 'graver' : 'blade', cut = r.engrave ? 'engrave' : 'carve';
+    if (res.grade === 'fumble') return { grade: res.grade, items: [], used: [], quality: null, text: `Your ${tool} slips, and the ${itemName(t)} is spoilt by a deep ${r.engrave ? 'scratch' : 'gouge'}.` };
     if (!level) return { grade: res.grade, items: [], used: [], quality: null, text: `You work at the ${itemName(t)}, but the pattern will not come right, and you leave it plain.` };
-    return { grade: res.grade, items: [], used: [], quality: t.quality, text: `You carve ${level === 3 ? 'a fine pattern' : level === 2 ? 'a pattern' : 'a rough pattern'} into the ${itemName(t)}.` };
+    return { grade: res.grade, items: [], used: [], quality: t.quality, text: `You ${cut} ${level === 3 ? 'a fine pattern' : level === 2 ? 'a pattern' : 'a rough pattern'} into the ${itemName(t)}.` };
   }
 
   if (r.setting) {
@@ -445,16 +457,30 @@ export function make(a: Actor, p: Plan, now: number): Made {
   return { grade: res.grade, items, used: all, quality, text: lead };
 }
 
-/** Whether a piece of jewellery can take a gemstone: metal (or bought, of no stuff told), not set already (crafting.md, Jewellery). */
+/**
+ * How many stones each piece of jewellery holds (crafting.md, Jewellery): a ring one, a pair of
+ * earrings two, a bracelet or a brooch three, a circlet five. A necklace's one is its pendant.
+ */
+export const STONES: Record<string, number> = { ring: 1, signet_ring: 1, earrings: 2, necklace: 1, amulet: 1, anklet: 2, bracelet: 3, brooch: 3, torc: 2, circlet: 5 };
+
+/** Whether a piece of jewellery can take a (or another) gemstone: of metal (or bought, of no stuff told), with room for one more. */
 export function settable(it: Item): boolean {
   const d = defOf(it);
-  return d.kind === 'jewellery' && it.def !== 'prayer_beads' && !it.set && (!it.stuff || STUFF[it.stuff]?.kind === 'metal');
+  return d.kind === 'jewellery' && (it.set?.n ?? (it.set ? 1 : 0)) < (STONES[it.def] ?? 0) && (!it.stuff || STUFF[it.stuff]?.kind === 'metal');
+}
+
+/** Whether a thing can be engraved: a piece of metal jewellery, or a smith's weapon or armour, not decorated yet. */
+export function engravable(it: Item): boolean {
+  const d = defOf(it);
+  if (it.decorated) return false;
+  if (d.kind === 'jewellery') return it.def !== 'prayer_beads' && (!it.stuff || STUFF[it.stuff]?.kind === 'metal');
+  return (d.kind === 'weapon' || d.kind === 'armour') && d.mend?.skill === 'smithing';
 }
 
 /** The crafts, in the window's order, and their headings. */
 export const CRAFT_NAMES: Record<string, string> = {
   wood: 'Woodwork', bows: 'Bows and arrows', stone: 'Stonework', knapping: 'Knapping', hides: 'Hides and leather', fibre: 'Fibre and cloth',
-  gear: 'Cord and camp gear', burning: 'Charcoal and lime', decoration: 'Decoration', metal: 'Smelting', forge: 'Forging', jewellery: 'Jewellery',
+  gear: 'Cord and camp gear', burning: 'Charcoal and lime', decoration: 'Decoration', metal: 'Smelting', forge: 'Forging', bronze: 'Bronze casting', jewellery: 'Jewellery',
 };
 
 /** The skill's name, for the window. */

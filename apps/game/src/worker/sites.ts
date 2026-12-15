@@ -147,7 +147,7 @@ export function gatesOf(s: Settlement, feats: PlanFeature[]): Gate[] {
 const ROLE_KIND: Record<string, PlaceKind> = {
   inn: 'inn', tavern: 'tavern', temple: 'temple', shrine: 'temple', keep: 'keep', townhall: 'civic', hall: 'civic', library: 'civic', prison: 'civic', labyrinth: 'civic', arena: 'civic', bathhouse: 'civic', hospital: 'civic',
   barracks: 'civic', university: 'civic', college: 'civic', countinghouse: 'civic', guildhall: 'guild', magetower: 'guild',
-  apothecary: 'shop', butcher: 'shop', bakery: 'shop', smithy: 'shop', tailor: 'shop', pawnshop: 'shop', store: 'shop', stables: 'shop', foundry: 'shop', winepress: 'shop', witch: 'shop',
+  apothecary: 'shop', butcher: 'shop', bakery: 'shop', smithy: 'shop', tailor: 'shop', pawnshop: 'shop', jeweller: 'shop', store: 'shop', stables: 'shop', foundry: 'shop', winepress: 'shop', witch: 'shop',
 };
 
 const ABOUT: Partial<Record<PlaceKind, string>> = {

@@ -71,6 +71,8 @@ export interface TalkOption {
 const SELLERS: [RegExp, string][] = [
   // Traders from below (game/deep-ties.ts): the goods of the deep, from their packs.
   [/from below/, 'deep:market'],
+  // A jeweller, goldsmith or silversmith (crafting.md, Jewellery), before the smiths.
+  [/jeweller|goldsmith|silversmith|lapidary/, 'jeweller'],
   [/smith|armourer|weaponsmith|founder|cutler/, 'smithy'], [/tailor|seamstress|weaver|draper|clothier|hatter|cobbler|shoemaker/, 'tailor'],
   [/apothecary|herbalist|physician|wise woman|cunning/, 'apothecary'], [/alchemist/, 'alchemist'], [/witch/, 'witch'], [/butcher|fishmonger/, 'butcher'], [/baker/, 'bakery'],
   [/merchant|trader|shopkeeper|chandler|grocer|hawker|pedlar|stallholder|market|general/, 'market'], [/pawn/, 'pawnshop'],
