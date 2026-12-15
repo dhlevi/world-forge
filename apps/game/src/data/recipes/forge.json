@@ -1,6 +1,6 @@
 {
   "$schema": "./recipe.schema.json",
-  "about": "The forge (docs/design/crafting.md, The forge): iron bars cut into billets, and billets worked into nails, tools, blades and armour at a smith's forge. Bronze cast in moulds into tools, blades and plate (docs/design/crafting.md, Bronze).",
+  "about": "The forge (docs/design/crafting.md, The forge and The metals): bars of tin, copper, bronze, iron, steel and mithril cut into billets, and billets of any of them made into nails, tools, blades, armour and shields; wooden and wicker shields.",
   "recipes": [
     {
       "id": "cut_billets",
@@ -22,25 +22,25 @@
         }
       ],
       "bench": "forge",
-      "about": "A bar of iron heated and cut on the hardy into ten billets of a kilogram, the smith's stock for small work.",
+      "about": "A bar of iron cut into ten billets of a kilogram, the smith's stock for the work.",
       "outputs": [
         {
-          "item": "iron_billet",
-          "qty": 10
+          "item": "billet",
+          "qty": 10,
+          "stuff": "iron"
         }
       ]
     },
     {
-      "id": "forge_nails",
-      "name": "Forge nails",
+      "id": "cut_steel",
+      "name": "Cut a bar of steel into billets",
       "craft": "forge",
       "skill": "smithing",
       "dc": 10,
-      "minutes": 45,
+      "minutes": 30,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "steel_bar"
         }
       ],
       "tools": [
@@ -51,7 +51,153 @@
         }
       ],
       "bench": "forge",
-      "about": "A billet drawn out to rod and cut, each nail headed in the nail-header: two bundles to a billet.",
+      "about": "A bar of steel cut into five billets of a kilogram, the smith's stock for the work.",
+      "outputs": [
+        {
+          "item": "billet",
+          "qty": 5,
+          "stuff": "steel"
+        }
+      ]
+    },
+    {
+      "id": "cut_bronze",
+      "name": "Cut a bar of bronze into billets",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 5,
+      "minutes": 20,
+      "inputs": [
+        {
+          "item": "bronze_bar"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A bar of bronze cut into five billets of a kilogram, the smith's stock for the work.",
+      "outputs": [
+        {
+          "item": "billet",
+          "qty": 5,
+          "stuff": "bronze"
+        }
+      ]
+    },
+    {
+      "id": "cut_copper",
+      "name": "Cut a bar of copper into billets",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 5,
+      "minutes": 20,
+      "inputs": [
+        {
+          "item": "trade_copper"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A bar of copper cut into five billets of a kilogram, the smith's stock for the work.",
+      "outputs": [
+        {
+          "item": "billet",
+          "qty": 5,
+          "stuff": "copper"
+        }
+      ]
+    },
+    {
+      "id": "cut_tin",
+      "name": "Cut a bar of tin into billets",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 5,
+      "minutes": 15,
+      "inputs": [
+        {
+          "item": "trade_tin"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A bar of tin cut into five billets of a kilogram, the smith's stock for the work.",
+      "outputs": [
+        {
+          "item": "billet",
+          "qty": 5,
+          "stuff": "tin"
+        }
+      ]
+    },
+    {
+      "id": "cut_mithril",
+      "name": "Cut a bar of mithril into a billet",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 30,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "mithril_bar"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 30,
+      "about": "A bar of mithril cut into one billet of a kilogram, the smith's stock for the work.",
+      "outputs": [
+        {
+          "item": "billet",
+          "qty": 1,
+          "stuff": "mithril"
+        }
+      ]
+    },
+    {
+      "id": "forge_nails",
+      "name": "Make nails",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 10,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "billet"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A billet drawn to rod and cut, each nail headed: two bundles to a billet. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "nails",
@@ -62,15 +208,14 @@
     },
     {
       "id": "forge_knife",
-      "name": "Forge a knife",
+      "name": "Make a knife",
       "craft": "forge",
       "skill": "smithing",
       "dc": 15,
       "minutes": 60,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "billet"
         },
         {
           "any": [
@@ -90,7 +235,7 @@
         }
       ],
       "bench": "forge",
-      "about": "A plain knife drawn from a billet, hardened and tempered, a tang for its grip.",
+      "about": "A plain knife, its edge hardened. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "knife"
@@ -99,14 +244,14 @@
     },
     {
       "id": "forge_hammer",
-      "name": "Forge a hammer",
+      "name": "Make a hammer",
       "craft": "forge",
       "skill": "smithing",
       "dc": 15,
       "minutes": 60,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
           "qty": 2
         },
         {
@@ -127,7 +272,7 @@
         }
       ],
       "bench": "forge",
-      "about": "A heavy square head, punched for its haft.",
+      "about": "A heavy square head, punched for its haft. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "hammer"
@@ -136,15 +281,15 @@
     },
     {
       "id": "forge_chisel",
-      "name": "Forge a chisel",
+      "name": "Make a chisel",
       "craft": "forge",
       "skill": "smithing",
       "dc": 15,
       "minutes": 45,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "billet",
+          "qty": 2
         },
         {
           "any": [
@@ -164,7 +309,7 @@
         }
       ],
       "bench": "forge",
-      "about": "A cold chisel and a wood chisel from one billet, edges hardened.",
+      "about": "A cold chisel and a wood chisel, edges hardened. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "chisel"
@@ -173,14 +318,14 @@
     },
     {
       "id": "forge_wedges",
-      "name": "Forge wedges",
+      "name": "Make wedges",
       "craft": "forge",
       "skill": "smithing",
       "dc": 10,
       "minutes": 45,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
           "qty": 2
         },
         {
@@ -201,7 +346,7 @@
         }
       ],
       "bench": "forge",
-      "about": "A set of iron wedges, for splitting and quarrying.",
+      "about": "A set of wedges, for splitting and quarrying. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "wedges"
@@ -210,15 +355,14 @@
     },
     {
       "id": "forge_shears",
-      "name": "Forge shears",
+      "name": "Make shears",
       "craft": "forge",
       "skill": "smithing",
       "dc": 20,
       "minutes": 90,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "billet"
         },
         {
           "any": [
@@ -238,25 +382,24 @@
         }
       ],
       "bench": "forge",
-      "about": "Shears for a fleece: two blades from one bow of spring iron.",
+      "level": 5,
+      "about": "Shears for a fleece, two blades from one sprung bow. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "shears"
         }
-      ],
-      "level": 5
+      ]
     },
     {
       "id": "forge_sickle",
-      "name": "Forge a sickle",
+      "name": "Make a sickle",
       "craft": "forge",
       "skill": "smithing",
       "dc": 15,
       "minutes": 60,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "billet"
         },
         {
           "any": [
@@ -276,7 +419,7 @@
         }
       ],
       "bench": "forge",
-      "about": "A curved blade for the harvest, toothed on its edge.",
+      "about": "A curved blade for the harvest. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "sickle"
@@ -285,15 +428,14 @@
     },
     {
       "id": "forge_drawknife",
-      "name": "Forge a drawknife",
+      "name": "Make a drawknife",
       "craft": "forge",
       "skill": "smithing",
       "dc": 20,
       "minutes": 60,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "billet"
         },
         {
           "any": [
@@ -313,24 +455,24 @@
         }
       ],
       "bench": "forge",
-      "about": "A straight blade with a tang at each end, for shaving wood.",
+      "level": 5,
+      "about": "A straight blade with a tang at each end, for shaving wood. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "drawknife"
         }
-      ],
-      "level": 5
+      ]
     },
     {
       "id": "forge_hoe",
-      "name": "Forge a hoe",
+      "name": "Make a hoe",
       "craft": "forge",
       "skill": "smithing",
       "dc": 15,
       "minutes": 60,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
           "qty": 2
         },
         {
@@ -351,7 +493,7 @@
         }
       ],
       "bench": "forge",
-      "about": "A broad blade with an eye for its handle.",
+      "about": "A broad blade with an eye for its handle. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "hoe"
@@ -360,14 +502,14 @@
     },
     {
       "id": "forge_spade",
-      "name": "Forge a spade",
+      "name": "Make a spade",
       "craft": "forge",
       "skill": "smithing",
       "dc": 15,
       "minutes": 75,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
           "qty": 2
         },
         {
@@ -388,7 +530,7 @@
         }
       ],
       "bench": "forge",
-      "about": "A spade's iron blade, socketed for its shaft.",
+      "about": "A spade's blade, socketed for its shaft. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "spade"
@@ -397,15 +539,15 @@
     },
     {
       "id": "forge_shovel",
-      "name": "Forge a shovel",
+      "name": "Make a shovel",
       "craft": "forge",
       "skill": "smithing",
       "dc": 15,
       "minutes": 75,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 2
+          "item": "billet",
+          "qty": 3
         },
         {
           "any": [
@@ -425,7 +567,7 @@
         }
       ],
       "bench": "forge",
-      "about": "A shovel's dished iron blade.",
+      "about": "A shovel's dished blade. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "shovel"
@@ -434,14 +576,14 @@
     },
     {
       "id": "forge_crowbar",
-      "name": "Forge a crowbar",
+      "name": "Make a crowbar",
       "craft": "forge",
       "skill": "smithing",
       "dc": 10,
       "minutes": 60,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
           "qty": 3
         },
         {
@@ -462,7 +604,7 @@
         }
       ],
       "bench": "forge",
-      "about": "A bar of iron drawn and bent, its end split into a claw.",
+      "about": "A bar drawn and bent, its end split into a claw. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "crowbar"
@@ -471,14 +613,14 @@
     },
     {
       "id": "forge_pick",
-      "name": "Forge a pick",
+      "name": "Make a pick",
       "craft": "forge",
       "skill": "smithing",
       "dc": 25,
       "minutes": 120,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
           "qty": 3
         },
         {
@@ -499,25 +641,25 @@
         }
       ],
       "bench": "forge",
-      "about": "A miner's pick, its points steeled and hardened.",
+      "level": 10,
+      "about": "A miner's pick, its points hardened. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "pick"
         }
-      ],
-      "level": 10
+      ]
     },
     {
       "id": "forge_saw",
-      "name": "Forge a saw",
+      "name": "Make a saw",
       "craft": "forge",
       "skill": "smithing",
       "dc": 30,
       "minutes": 150,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "billet",
+          "qty": 2
         },
         {
           "any": [
@@ -537,25 +679,24 @@
         }
       ],
       "bench": "forge",
-      "about": "A thin blade hammered even, its teeth filed and set.",
+      "level": 10,
+      "about": "A thin blade hammered even, its teeth filed and set. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "saw"
         }
-      ],
-      "level": 10
+      ]
     },
     {
       "id": "forge_spearhead",
-      "name": "Forge a spearhead",
+      "name": "Make a spearhead",
       "craft": "forge",
       "skill": "weaponsmith",
       "dc": 20,
       "minutes": 60,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "billet"
         },
         {
           "any": [
@@ -575,25 +716,24 @@
         }
       ],
       "bench": "forge",
-      "about": "A socketed head drawn from a billet, to be fitted to a staff.",
+      "level": 5,
+      "about": "A socketed head, to be fitted to a staff. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "spearhead"
         }
-      ],
-      "level": 5
+      ]
     },
     {
       "id": "forge_machete",
-      "name": "Forge a machete",
+      "name": "Make a machete",
       "craft": "forge",
       "skill": "weaponsmith",
       "dc": 20,
       "minutes": 75,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "billet"
         },
         {
           "any": [
@@ -613,25 +753,24 @@
         }
       ],
       "bench": "forge",
-      "about": "A long heavy chopping blade.",
+      "level": 5,
+      "about": "A long heavy chopping blade. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "machete"
         }
-      ],
-      "level": 5
+      ]
     },
     {
       "id": "forge_hatchet",
-      "name": "Forge a hatchet",
+      "name": "Make a hatchet",
       "craft": "forge",
       "skill": "weaponsmith",
       "dc": 20,
       "minutes": 75,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 2
+          "item": "billet"
         },
         {
           "any": [
@@ -651,24 +790,24 @@
         }
       ],
       "bench": "forge",
-      "about": "A small axe's head, its edge steeled.",
+      "level": 5,
+      "about": "A small axe's head. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "hatchet"
         }
-      ],
-      "level": 5
+      ]
     },
     {
       "id": "forge_axe",
-      "name": "Forge an axe",
+      "name": "Make an axe",
       "craft": "forge",
       "skill": "weaponsmith",
       "dc": 25,
       "minutes": 120,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
           "qty": 2
         },
         {
@@ -689,25 +828,24 @@
         }
       ],
       "bench": "forge",
-      "about": "An axe's head: the eye punched, a steel edge forge-welded in.",
+      "level": 10,
+      "about": "An axe's head, its eye punched and its edge hardened. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "axe"
         }
-      ],
-      "level": 10
+      ]
     },
     {
       "id": "forge_dagger",
-      "name": "Forge a dagger",
+      "name": "Make a dagger",
       "craft": "forge",
       "skill": "weaponsmith",
       "dc": 30,
       "minutes": 120,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "billet"
         },
         {
           "any": [
@@ -727,24 +865,100 @@
         }
       ],
       "bench": "forge",
-      "about": "A double-edged blade with its guard, hardened and tempered true.",
+      "level": 10,
+      "about": "A double-edged blade with its guard. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "dagger"
         }
+      ]
+    },
+    {
+      "id": "forge_mace",
+      "name": "Make a mace",
+      "craft": "forge",
+      "skill": "weaponsmith",
+      "dc": 30,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        }
       ],
-      "level": 10
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 10,
+      "about": "A flanged head on a metal-bound haft. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
+      "outputs": [
+        {
+          "item": "mace"
+        }
+      ]
+    },
+    {
+      "id": "forge_warhammer",
+      "name": "Make a war hammer",
+      "craft": "forge",
+      "skill": "weaponsmith",
+      "dc": 35,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "billet",
+          "qty": 3
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 15,
+      "about": "A hammer's face and a beak behind it, on a long haft. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
+      "outputs": [
+        {
+          "item": "warhammer"
+        }
+      ]
     },
     {
       "id": "forge_sword",
-      "name": "Forge a sword",
+      "name": "Make a sword",
       "craft": "forge",
       "skill": "weaponsmith",
       "dc": 45,
       "minutes": 360,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
           "qty": 3
         },
         {
@@ -765,24 +979,65 @@
         }
       ],
       "bench": "forge",
-      "about": "A sword's blade folded and drawn, its fuller hammered, hardened in the quench and tempered; a guard and pommel fitted. A master's secret, taught.",
+      "level": 20,
+      "about": "A sword's blade drawn, its fuller hammered, hardened and tempered; a guard and pommel fitted. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "sword"
         }
+      ]
+    },
+    {
+      "id": "forge_halberd",
+      "name": "Make a halberd",
+      "craft": "forge",
+      "skill": "weaponsmith",
+      "dc": 40,
+      "minutes": 360,
+      "inputs": [
+        {
+          "item": "billet",
+          "qty": 3
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        },
+        {
+          "item": "pole"
+        }
       ],
-      "level": 20
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 20,
+      "about": "An axe's blade, a spike and a hook, fitted to a long shaft. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
+      "outputs": [
+        {
+          "item": "halberd"
+        }
+      ]
     },
     {
       "id": "forge_helm",
-      "name": "Forge a helm",
+      "name": "Make a helm",
       "craft": "forge",
       "skill": "armorsmith",
       "dc": 35,
       "minutes": 240,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
           "qty": 3
         },
         {
@@ -803,38 +1058,34 @@
         }
       ],
       "bench": "forge",
-      "about": "A helm raised from a plate over the stake, riveted, its rim rolled.",
+      "level": 15,
+      "about": "A helm raised from a plate over the stake, riveted, its rim rolled. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "helm"
         }
-      ],
-      "level": 15
+      ]
     },
     {
-      "id": "forge_greaves",
-      "name": "Forge greaves",
+      "id": "forge_great_helm",
+      "name": "Make a great helm",
       "craft": "forge",
       "skill": "armorsmith",
-      "dc": 35,
-      "minutes": 240,
+      "dc": 45,
+      "minutes": 480,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
+          "qty": 4
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
           "qty": 3
-        },
-        {
-          "any": [
-            "coal",
-            "charcoal"
-          ],
-          "name": "coal or charcoal",
-          "plural": "coal or charcoal",
-          "qty": 2
-        },
-        {
-          "item": "leather",
-          "qty": 1
         }
       ],
       "tools": [
@@ -845,55 +1096,13 @@
         }
       ],
       "bench": "forge",
-      "about": "Shaped plates for the shins, strapped with leather.",
+      "level": 25,
+      "about": "A helm closed over the face, its plates riveted, slits to see by. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
-          "item": "greaves"
+          "item": "great_helm"
         }
-      ],
-      "level": 15
-    },
-    {
-      "id": "forge_gauntlets",
-      "name": "Forge gauntlets",
-      "craft": "forge",
-      "skill": "armorsmith",
-      "dc": 40,
-      "minutes": 300,
-      "inputs": [
-        {
-          "item": "iron_billet",
-          "qty": 2
-        },
-        {
-          "any": [
-            "coal",
-            "charcoal"
-          ],
-          "name": "coal or charcoal",
-          "plural": "coal or charcoal",
-          "qty": 2
-        },
-        {
-          "item": "leather",
-          "qty": 1
-        }
-      ],
-      "tools": [
-        {
-          "any": [
-            "hammer"
-          ]
-        }
-      ],
-      "bench": "forge",
-      "about": "Small plates riveted over a leather glove, each finger jointed. Taught.",
-      "outputs": [
-        {
-          "item": "gauntlets"
-        }
-      ],
-      "level": 20
+      ]
     },
     {
       "id": "forge_coif",
@@ -904,8 +1113,8 @@
       "minutes": 480,
       "inputs": [
         {
-          "item": "iron_billet",
-          "qty": 1
+          "item": "billet",
+          "qty": 2
         },
         {
           "any": [
@@ -925,13 +1134,215 @@
         }
       ],
       "bench": "forge",
-      "about": "Wire drawn and wound, cut into rings and riveted, four through one: a hood of mail. Taught.",
+      "level": 20,
+      "about": "Wire drawn, wound and cut into rings, riveted four through one: a hood of mail. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
-          "item": "coif"
+          "item": "mail_coif"
+        }
+      ]
+    },
+    {
+      "id": "forge_vambraces",
+      "name": "Make vambraces",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 30,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        },
+        {
+          "item": "leather"
         }
       ],
-      "level": 20
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 10,
+      "about": "Plates shaped to the forearms, strapped with leather. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
+      "outputs": [
+        {
+          "item": "vambraces"
+        }
+      ]
+    },
+    {
+      "id": "forge_gauntlets",
+      "name": "Make gauntlets",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 40,
+      "minutes": 300,
+      "inputs": [
+        {
+          "item": "billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        },
+        {
+          "item": "leather"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 20,
+      "about": "Small plates riveted over a leather glove, each finger jointed. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
+      "outputs": [
+        {
+          "item": "gauntlets"
+        }
+      ]
+    },
+    {
+      "id": "forge_greaves",
+      "name": "Make greaves",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 35,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "billet",
+          "qty": 3
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        },
+        {
+          "item": "leather"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 15,
+      "about": "Shaped plates for the shins, strapped with leather. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
+      "outputs": [
+        {
+          "item": "greaves"
+        }
+      ]
+    },
+    {
+      "id": "forge_sabatons",
+      "name": "Make sabatons",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 35,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        },
+        {
+          "item": "leather"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 15,
+      "about": "Jointed plates over the foot, strapped over a boot. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
+      "outputs": [
+        {
+          "item": "plate_boots"
+        }
+      ]
+    },
+    {
+      "id": "forge_chain_shirt",
+      "name": "Make a chain shirt",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 40,
+      "minutes": 1440,
+      "inputs": [
+        {
+          "item": "billet",
+          "qty": 8
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 3
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 20,
+      "about": "Rings riveted four through one into a short shirt of mail: days of work. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
+      "outputs": [
+        {
+          "item": "chain_shirt"
+        }
+      ]
     },
     {
       "id": "forge_mail",
@@ -942,7 +1353,7 @@
       "minutes": 2400,
       "inputs": [
         {
-          "item": "iron_billet",
+          "item": "billet",
           "qty": 12
         },
         {
@@ -963,53 +1374,25 @@
         }
       ],
       "bench": "forge",
-      "about": "Thousands of rings drawn, cut and riveted, four through one, into a shirt of mail: weeks of work. Taught.",
+      "level": 30,
+      "about": "Thousands of rings riveted into a shirt of mail with its sleeves: weeks of work. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
           "item": "mail_shirt"
         }
-      ],
-      "level": 30
-    },
-    {
-      "id": "cut_bronze",
-      "name": "Cut a bar of bronze into billets",
-      "craft": "bronze",
-      "skill": "smithing",
-      "dc": 5,
-      "minutes": 20,
-      "inputs": [
-        {
-          "item": "bronze_bar"
-        }
-      ],
-      "tools": [
-        {
-          "any": [
-            "hammer"
-          ]
-        }
-      ],
-      "bench": "forge",
-      "about": "A bar of bronze cut into five billets of a kilogram, each enough for a small casting.",
-      "outputs": [
-        {
-          "item": "bronze_billet",
-          "qty": 5
-        }
       ]
     },
     {
-      "id": "cast_bronze_knife",
-      "name": "Cast two bronze knives",
-      "craft": "bronze",
-      "skill": "smithing",
-      "dc": 15,
-      "minutes": 60,
+      "id": "forge_scale",
+      "name": "Make a scale shirt",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 40,
+      "minutes": 1800,
       "inputs": [
         {
-          "item": "bronze_billet",
-          "qty": 1
+          "item": "billet",
+          "qty": 12
         },
         {
           "any": [
@@ -1018,37 +1401,40 @@
           ],
           "name": "coal or charcoal",
           "plural": "coal or charcoal",
-          "qty": 1
-        }
-      ],
-      "tools": [
+          "qty": 3
+        },
         {
-          "any": [
-            "hammer"
-          ]
-        }
-      ],
-      "bench": "forge",
-      "about": "Bronze melted in the crucible and poured into a mould of stone, the blade then hammered hard at its edge.",
-      "outputs": [
-        {
-          "item": "knife",
-          "stuff": "bronze",
+          "item": "leather",
           "qty": 2
         }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 20,
+      "about": "Hundreds of small plates cut, punched and laced in rows over a leather shirt. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
+      "outputs": [
+        {
+          "item": "scale_armour"
+        }
       ]
     },
     {
-      "id": "cast_bronze_chisel",
-      "name": "Cast a bronze chisel",
-      "craft": "bronze",
-      "skill": "smithing",
-      "dc": 15,
-      "minutes": 45,
+      "id": "forge_breastplate",
+      "name": "Make a breastplate",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 45,
+      "minutes": 960,
       "inputs": [
         {
-          "item": "bronze_billet",
-          "qty": 1
+          "item": "billet",
+          "qty": 8
         },
         {
           "any": [
@@ -1057,7 +1443,10 @@
           ],
           "name": "coal or charcoal",
           "plural": "coal or charcoal",
-          "qty": 1
+          "qty": 4
+        },
+        {
+          "item": "leather"
         }
       ],
       "tools": [
@@ -1068,25 +1457,25 @@
         }
       ],
       "bench": "forge",
-      "about": "A chisel cast in a mould and its edge work-hardened.",
+      "level": 25,
+      "about": "A breast and a back raised from plates over the stake, hardened, strapped at the sides. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
-          "item": "chisel",
-          "stuff": "bronze"
+          "item": "breastplate"
         }
       ]
     },
     {
-      "id": "cast_bronze_sickle",
-      "name": "Cast two bronze sickles",
-      "craft": "bronze",
-      "skill": "smithing",
-      "dc": 15,
-      "minutes": 60,
+      "id": "forge_plate",
+      "name": "Make a plate harness",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 60,
+      "minutes": 4800,
       "inputs": [
         {
-          "item": "bronze_billet",
-          "qty": 1
+          "item": "billet",
+          "qty": 24
         },
         {
           "any": [
@@ -1095,7 +1484,11 @@
           ],
           "name": "coal or charcoal",
           "plural": "coal or charcoal",
-          "qty": 1
+          "qty": 8
+        },
+        {
+          "item": "leather",
+          "qty": 3
         }
       ],
       "tools": [
@@ -1106,105 +1499,25 @@
         }
       ],
       "bench": "forge",
-      "about": "A sickle cast in a two-part mould, its edge hammered keen.",
+      "level": 40,
+      "about": "A whole harness of plate, each piece raised, fitted to the next and to its wearer: a master's work of months. Taught. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
-          "item": "sickle",
-          "stuff": "bronze",
-          "qty": 2
+          "item": "plate_armour"
         }
       ]
     },
     {
-      "id": "cast_bronze_saw",
-      "name": "Cast a bronze saw",
-      "craft": "bronze",
-      "skill": "smithing",
+      "id": "forge_buckler",
+      "name": "Make a buckler",
+      "craft": "forge",
+      "skill": "armorsmith",
       "dc": 25,
       "minutes": 120,
       "inputs": [
         {
-          "item": "bronze_billet",
-          "qty": 1
-        },
-        {
-          "any": [
-            "coal",
-            "charcoal"
-          ],
-          "name": "coal or charcoal",
-          "plural": "coal or charcoal",
-          "qty": 1
-        }
-      ],
-      "tools": [
-        {
-          "any": [
-            "hammer"
-          ]
-        }
-      ],
-      "bench": "forge",
-      "about": "A thin blade cast and hammered, its teeth filed.",
-      "outputs": [
-        {
-          "item": "saw",
-          "stuff": "bronze"
-        }
-      ],
-      "level": 5
-    },
-    {
-      "id": "cast_bronze_shears",
-      "name": "Cast two pairs of bronze shears",
-      "craft": "bronze",
-      "skill": "smithing",
-      "dc": 20,
-      "minutes": 90,
-      "inputs": [
-        {
-          "item": "bronze_billet",
-          "qty": 1
-        },
-        {
-          "any": [
-            "coal",
-            "charcoal"
-          ],
-          "name": "coal or charcoal",
-          "plural": "coal or charcoal",
-          "qty": 1
-        }
-      ],
-      "tools": [
-        {
-          "any": [
-            "hammer"
-          ]
-        }
-      ],
-      "bench": "forge",
-      "about": "Shears cast in one bow, sprung by hammering.",
-      "outputs": [
-        {
-          "item": "shears",
-          "stuff": "bronze",
+          "item": "billet",
           "qty": 2
-        }
-      ],
-      "level": 5
-    },
-    {
-      "id": "cast_bronze_spearhead",
-      "name": "Cast two bronze spearheads",
-      "craft": "bronze",
-      "skill": "weaponsmith",
-      "dc": 15,
-      "minutes": 60,
-      "inputs": [
-        {
-          "item": "bronze_billet",
-          "qty": 1
         },
         {
           "any": [
@@ -1224,103 +1537,25 @@
         }
       ],
       "bench": "forge",
-      "about": "A leaf-shaped head cast with its socket, over a clay core.",
+      "level": 5,
+      "about": "A small round shield of metal, its boss raised, a grip riveted behind. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
-          "item": "spearhead",
-          "stuff": "bronze",
-          "qty": 2
+          "item": "buckler"
         }
       ]
     },
     {
-      "id": "cast_bronze_hatchet",
-      "name": "Cast a bronze hatchet",
-      "craft": "bronze",
-      "skill": "weaponsmith",
-      "dc": 15,
-      "minutes": 75,
-      "inputs": [
-        {
-          "item": "bronze_billet",
-          "qty": 1
-        },
-        {
-          "any": [
-            "coal",
-            "charcoal"
-          ],
-          "name": "coal or charcoal",
-          "plural": "coal or charcoal",
-          "qty": 1
-        }
-      ],
-      "tools": [
-        {
-          "any": [
-            "hammer"
-          ]
-        }
-      ],
-      "bench": "forge",
-      "about": "A small axe's head cast with its socket.",
-      "outputs": [
-        {
-          "item": "hatchet",
-          "stuff": "bronze"
-        }
-      ]
-    },
-    {
-      "id": "cast_bronze_axe",
-      "name": "Cast a bronze axe",
-      "craft": "bronze",
-      "skill": "weaponsmith",
-      "dc": 20,
-      "minutes": 120,
-      "inputs": [
-        {
-          "item": "bronze_billet",
-          "qty": 2
-        },
-        {
-          "any": [
-            "coal",
-            "charcoal"
-          ],
-          "name": "coal or charcoal",
-          "plural": "coal or charcoal",
-          "qty": 2
-        }
-      ],
-      "tools": [
-        {
-          "any": [
-            "hammer"
-          ]
-        }
-      ],
-      "bench": "forge",
-      "about": "An axe's head cast with its shaft-hole, its edge hammered hard.",
-      "outputs": [
-        {
-          "item": "axe",
-          "stuff": "bronze"
-        }
-      ],
-      "level": 5
-    },
-    {
-      "id": "cast_bronze_dagger",
-      "name": "Cast two bronze daggers",
-      "craft": "bronze",
-      "skill": "weaponsmith",
+      "id": "forge_round_shield",
+      "name": "Make a metal round shield",
+      "craft": "forge",
+      "skill": "armorsmith",
       "dc": 25,
-      "minutes": 120,
+      "minutes": 180,
       "inputs": [
         {
-          "item": "bronze_billet",
-          "qty": 1
+          "item": "billet",
+          "qty": 2
         },
         {
           "any": [
@@ -1330,6 +1565,13 @@
           "name": "coal or charcoal",
           "plural": "coal or charcoal",
           "qty": 1
+        },
+        {
+          "item": "plank",
+          "qty": 2
+        },
+        {
+          "item": "leather"
         }
       ],
       "tools": [
@@ -1340,65 +1582,69 @@
         }
       ],
       "bench": "forge",
-      "about": "A dagger cast with its midrib, the hilt riveted on.",
+      "level": 5,
+      "about": "Boards faced with a sheet of metal, a boss in the middle. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
-          "item": "dagger",
-          "stuff": "bronze",
-          "qty": 2
+          "item": "round_shield"
         }
-      ],
-      "level": 5
+      ]
     },
     {
-      "id": "cast_bronze_sword",
-      "name": "Cast a bronze sword",
-      "craft": "bronze",
-      "skill": "weaponsmith",
+      "id": "forge_heater_shield",
+      "name": "Make a metal heater shield",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 30,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        },
+        {
+          "item": "plank",
+          "qty": 2
+        },
+        {
+          "item": "leather"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "level": 10,
+      "about": "A heater of boards faced and rimmed with metal. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
+      "outputs": [
+        {
+          "item": "heater_shield"
+        }
+      ]
+    },
+    {
+      "id": "forge_kite_shield",
+      "name": "Make a metal kite shield",
+      "craft": "forge",
+      "skill": "armorsmith",
       "dc": 35,
       "minutes": 300,
       "inputs": [
         {
-          "item": "bronze_billet",
-          "qty": 3
-        },
-        {
-          "any": [
-            "coal",
-            "charcoal"
-          ],
-          "name": "coal or charcoal",
-          "plural": "coal or charcoal",
-          "qty": 3
-        }
-      ],
-      "tools": [
-        {
-          "any": [
-            "hammer"
-          ]
-        }
-      ],
-      "bench": "forge",
-      "about": "A leaf-bladed sword cast whole in a mould and its edges hammered: the old way, before iron. Its hilt riveted on.",
-      "outputs": [
-        {
-          "item": "sword",
-          "stuff": "bronze"
-        }
-      ],
-      "level": 15
-    },
-    {
-      "id": "cast_bronze_helm",
-      "name": "Make a bronze helm",
-      "craft": "bronze",
-      "skill": "armorsmith",
-      "dc": 30,
-      "minutes": 240,
-      "inputs": [
-        {
-          "item": "bronze_billet",
+          "item": "billet",
           "qty": 3
         },
         {
@@ -1409,6 +1655,13 @@
           "name": "coal or charcoal",
           "plural": "coal or charcoal",
           "qty": 2
+        },
+        {
+          "item": "plank",
+          "qty": 3
+        },
+        {
+          "item": "leather"
         }
       ],
       "tools": [
@@ -1419,26 +1672,25 @@
         }
       ],
       "bench": "forge",
-      "about": "A helm raised from a sheet of bronze over the stake, its rim rolled.",
+      "level": 15,
+      "about": "A long kite of boards faced with metal, strapped for a rider. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
-          "item": "helm",
-          "stuff": "bronze"
+          "item": "kite_shield"
         }
-      ],
-      "level": 10
+      ]
     },
     {
-      "id": "cast_bronze_greaves",
-      "name": "Make bronze greaves",
-      "craft": "bronze",
+      "id": "forge_tower_shield",
+      "name": "Make a metal tower shield",
+      "craft": "forge",
       "skill": "armorsmith",
-      "dc": 30,
-      "minutes": 240,
+      "dc": 35,
+      "minutes": 360,
       "inputs": [
         {
-          "item": "bronze_billet",
-          "qty": 3
+          "item": "billet",
+          "qty": 5
         },
         {
           "any": [
@@ -1447,11 +1699,15 @@
           ],
           "name": "coal or charcoal",
           "plural": "coal or charcoal",
-          "qty": 2
+          "qty": 3
+        },
+        {
+          "item": "plank",
+          "qty": 4
         },
         {
           "item": "leather",
-          "qty": 1
+          "qty": 2
         }
       ],
       "tools": [
@@ -1462,14 +1718,201 @@
         }
       ],
       "bench": "forge",
-      "about": "Sheet bronze beaten to the shape of the shin, sprung to clip on, lined with leather.",
+      "level": 15,
+      "about": "A great shield of boards faced and rimmed with metal. Of any metal: the billets' (tin, copper and bronze cast in a mould and hammered; iron, steel and mithril forged).",
       "outputs": [
         {
-          "item": "greaves",
-          "stuff": "bronze"
+          "item": "tower_shield"
+        }
+      ]
+    },
+    {
+      "id": "make_wood_round_shield",
+      "name": "Make a wooden round shield",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 15,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "plank",
+          "qty": 3
+        },
+        {
+          "item": "leather"
+        },
+        {
+          "item": "nails"
         }
       ],
-      "level": 10
+      "tools": [
+        {
+          "any": [
+            "saw",
+            "axe"
+          ],
+          "makeshift": [
+            "hatchet"
+          ]
+        }
+      ],
+      "about": "Boards edged and nailed, faced with hide, a grip behind.",
+      "outputs": [
+        {
+          "item": "round_shield"
+        }
+      ]
+    },
+    {
+      "id": "make_wood_heater_shield",
+      "name": "Make a wooden heater shield",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 20,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "plank",
+          "qty": 3
+        },
+        {
+          "item": "leather"
+        },
+        {
+          "item": "nails"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "saw",
+            "axe"
+          ],
+          "makeshift": [
+            "hatchet"
+          ]
+        }
+      ],
+      "level": 5,
+      "about": "Boards shaped to a heater, faced with hide.",
+      "outputs": [
+        {
+          "item": "heater_shield"
+        }
+      ]
+    },
+    {
+      "id": "make_wood_kite_shield",
+      "name": "Make a wooden kite shield",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 25,
+      "minutes": 300,
+      "inputs": [
+        {
+          "item": "plank",
+          "qty": 4
+        },
+        {
+          "item": "leather"
+        },
+        {
+          "item": "nails"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "saw",
+            "axe"
+          ],
+          "makeshift": [
+            "hatchet"
+          ]
+        }
+      ],
+      "level": 10,
+      "about": "A long kite of boards, faced with hide.",
+      "outputs": [
+        {
+          "item": "kite_shield"
+        }
+      ]
+    },
+    {
+      "id": "make_wood_tower_shield",
+      "name": "Make a wooden tower shield",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 25,
+      "minutes": 360,
+      "inputs": [
+        {
+          "item": "plank",
+          "qty": 6
+        },
+        {
+          "item": "leather",
+          "qty": 2
+        },
+        {
+          "item": "nails",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "saw",
+            "axe"
+          ],
+          "makeshift": [
+            "hatchet"
+          ]
+        }
+      ],
+      "level": 10,
+      "about": "A great shield of boards as tall as a man, faced with hide.",
+      "outputs": [
+        {
+          "item": "tower_shield"
+        }
+      ]
+    },
+    {
+      "id": "make_wicker_shield",
+      "name": "Weave a wicker shield",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 10,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "stick",
+          "qty": 6
+        },
+        {
+          "item": "cord",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "hatchet"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Withies woven on a frame of sticks and bound with cord: light, cheap, and soon broken.",
+      "outputs": [
+        {
+          "item": "wicker_shield"
+        }
+      ]
     }
   ]
 }

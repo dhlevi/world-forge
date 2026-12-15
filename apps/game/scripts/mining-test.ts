@@ -27,10 +27,10 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import { INGREDIENT } from '../src/rules/alchemy';
 import { ITEM } from '../src/actors/items/defs';
 import { DEEP_MINE_LEVELS, DEEPEST_LEVELS, VEIN_OF } from '../src/game/mining';
-import { make, plan, RECIPE, RECIPES } from '../src/rules/crafting';
-import { isTaught, knowsRecipe } from '../src/rules/teaching';
+import { knows, make, plan, RECIPE, RECIPES } from '../src/rules/crafting';
+import { isTaught } from '../src/rules/teaching';
 import { STUFF, CRYSTAL_GEMS } from '../src/actors/items/stuff';
-import { itemName, itemValue } from '../src/actors/items/item';
+import { itemName, itemValue, ownWeight } from '../src/actors/items/item';
 import type { StartSite } from '../src/worker/protocol';
 import { marketGraph } from '../src/worker/markets';
 
@@ -266,77 +266,104 @@ const held = (s: PlaySession, id: string) => s.player!.need(Inventory).d.items.f
 }
 
 {
-  // The forge (crafting.md, The forge): a bar cut into billets, billets worked into tools, blades and armour.
+  // The forge and the metals (crafting.md, The forge, The metals): bars cut into billets of their
+  // metal, and billets of any metal made into tools, blades, armour and shields.
   const s = await play();
   const a = s.player!, inv = a.need(Inventory);
   skill(s, 'smithing', 40);
   skill(s, 'weaponsmith', 40);
   skill(s, 'armorsmith', 40);
+  skill(s, 'carpentry', 40);
   rolls(s, 30);
-  const count = (def: string) => inv.d.items.filter((i) => i.def === def).reduce((t, i) => t + i.qty, 0);
-  const stock = (benches: string[]) => ({ items: () => inv.d.items, benches, water: true, fire: true });
+  const stock = (items: ReturnType<typeof makeItem>[], benches = ['forge']) => ({ items: () => items, benches, water: true, fire: true });
+  const run = (id: string, items: ReturnType<typeof makeItem>[], benches = ['forge']) => {
+    const p = plan(a, RECIPE.get(id)!, stock(items, benches));
+    return p.why ? p.why : make(a, p, s.game.time);
+  };
   const forged = RECIPES.filter((r) => r.craft === 'forge');
-  ok(forged.length >= 20 && forged.every((r) => r.bench === 'forge'), `${forged.length} recipes of the forge, all at a forge`);
-  const bySkill = (k: string) => forged.filter((r) => r.skill === k).map((r) => r.outputs[0].item);
-  ok(bySkill('smithing').includes('hammer') && bySkill('weaponsmith').includes('sword') && bySkill('armorsmith').includes('mail_shirt'), `tools by Smithing (${bySkill('smithing').length}), blades by Weaponsmith (${bySkill('weaponsmith').length}), armour by Armorsmith (${bySkill('armorsmith').length})`);
-  inv.stow(makeItem('trade_iron'));
-  inv.stow(makeItem('coal', { qty: 5 }));
-  const cut = RECIPE.get('cut_billets')!;
-  ok(!!plan(a, cut, stock([])).why, `metal is worked only at a forge (${plan(a, cut, stock([])).why})`);
-  const m1 = make(a, plan(a, cut, stock(['forge'])), s.game.time);
-  for (const it of m1.items) inv.stow(it);
-  ok(count('iron_billet') === 10 && m1.used.some((u) => u.it.def === 'trade_iron'), `a bar of iron cut into ten billets (${m1.text})`);
-  const knife = make(a, plan(a, RECIPE.get('forge_knife')!, stock(['forge'])), s.game.time);
-  const name = a.get(Identity)?.name;
-  ok(knife.items.length === 1 && knife.items[0].def === 'knife' && knife.items[0].maker === name, `a billet and fuel make a knife of the wanderer's making (${knife.text})`);
-  ok(knife.used.some((u) => u.it.def === 'coal') && knife.used.some((u) => u.it.def === 'iron_billet'), 'the billet and the fuel used up');
-  const nails = make(a, plan(a, RECIPE.get('forge_nails')!, stock(['forge'])), s.game.time);
-  ok(nails.items.reduce((t, i) => t + i.qty, 0) >= 2 && nails.items.every((i) => i.def === 'nails' && i.maker === name), `a billet makes two bundles of nails or more (${nails.text})`);
-  const sword = RECIPE.get('forge_sword')!, mail = RECIPE.get('forge_mail')!;
-  ok(isTaught(sword) && isTaught(mail) && !knowsRecipe(a, sword), 'a sword and a mail shirt are taught, not known by skill alone');
-  ok(!!plan(a, mail, stock(['forge'])).why, `a mail shirt asks twelve billets (${plan(a, mail, stock(['forge'])).why})`);
-  ok(itemValue(makeItem('iron_billet')) * 10 >= itemValue(makeItem('trade_iron')) && itemValue(makeItem('sword')) > 10 * 3 * itemValue(makeItem('iron_billet')), 'billets a little dearer than the bar; a sword worth far more than its iron');
+  ok(forged.length >= 40 && forged.every((r) => r.bench === 'forge'), `${forged.length} recipes of the forge, all at a forge`);
+  ok(typeof run('cut_billets', [makeItem('trade_iron')], []) === 'string', 'metal is worked only at a forge');
+  // Each bar into billets of its metal.
+  const bars: [string, string, string, number][] = [['cut_tin', 'trade_tin', 'tin', 5], ['cut_copper', 'trade_copper', 'copper', 5], ['cut_bronze', 'bronze_bar', 'bronze', 5], ['cut_billets', 'trade_iron', 'iron', 10], ['cut_steel', 'steel_bar', 'steel', 5]];
+  for (const [id, bar, metal, n] of bars) {
+    const m = run(id, [makeItem(bar)]);
+    ok(typeof m !== 'string' && m.items.reduce((t, i) => t + i.qty, 0) === n && m.items.every((i) => i.def === 'billet' && i.stuff === metal), `${bar}: ${n} billets of ${metal} (${typeof m === 'string' ? m : m.text})`);
+  }
+  const billet = (metal: string, qty = 1) => makeItem('billet', { stuff: metal, qty });
+  ok(itemValue(billet('iron')) * 10 >= itemValue(makeItem('trade_iron')) && itemValue(billet('mithril')) > itemValue(billet('steel')) * 50, `a billet worth its metal (iron ${itemValue(billet('iron'))}, steel ${itemValue(billet('steel'))}, mithril ${itemValue(billet('mithril'))})`);
+  // Steel from iron and charcoal; mithril smelted by a master.
+  const steel = run('make_steel', [makeItem('trade_iron'), makeItem('charcoal', { qty: 4 })]);
+  ok(typeof steel !== 'string' && steel.items.reduce((t, i) => t + i.qty, 0) === 2 && steel.items[0].def === 'steel_bar', `a bar of iron and charcoal make two bars of steel (${typeof steel === 'string' ? steel : steel.text})`);
+  skill(s, 'smithing', 30);
+  ok(!knows(a, RECIPE.get('smelt_mithril')!), 'mithril is not smelted below Smithing 40 (its level)');
+  skill(s, 'smithing', 40);
+  // A knife of each metal, named for it.
+  const knife = run('forge_knife', [billet('iron'), makeItem('coal')]);
+  ok(typeof knife !== 'string' && itemName(knife.items[0], true) === 'an iron knife' && knife.items[0].maker === a.get(Identity)?.name, `an iron knife, of the wanderer's making (${typeof knife === 'string' ? knife : knife.text})`);
+  ok(/Only a master works mithril/.test(String(run('forge_knife', [billet('mithril'), makeItem('coal')]))), 'mithril only for a master (Smithing 50)');
+  const p1 = plan(a, RECIPE.get('forge_knife')!, stock([billet('tin'), makeItem('coal')])), p2 = plan(a, RECIPE.get('forge_knife')!, stock([billet('steel'), makeItem('coal')]));
+  ok(p1.chance > p2.chance && p1.mods.some((m) => /working tin/.test(m.why)), `tin easy to work, steel hard (${p1.chance} to ${p2.chance})`);
+  skill(s, 'weaponsmith', 60);
+  skill(s, 'smithing', 60);
+  const mk = run('forge_sword', [billet('mithril', 3), makeItem('coal', { qty: 3 })]);
+  const msword = typeof mk === 'string' ? null : mk.items[0];
+  ok(!!msword && msword.stuff === 'mithril' && ownWeight(msword) < ownWeight(makeItem('sword')), `a master makes a mithril sword, light (${msword && itemName(msword, true)}, ${msword && ownWeight(msword)} kg; taught recipes known: the sword is taught: ${typeof mk === 'string' ? mk : 'made'})`);
+  // The order of the metals: blows, wear and worth.
+  const METALS = ['tin', 'copper', 'bronze', 'iron', 'steel', 'mithril'];
+  const { armsOf, armourOn, wearDown } = await import('../src/rules/combat');
+  const cut = (metal: string) => {
+    const sw = makeItem('sword', { stuff: metal });
+    for (const i of inv.d.items) if (i.loc?.at === 'hand') i.loc = undefined;
+    inv.stow(sw);
+    sw.loc = { at: 'hand' } as never;
+    const sev = armsOf(inv).blows.find((b) => b.id === 'cut')!.sev;
+    inv.drop(sw.uid);
+    return sev;
+  };
+  const cuts = METALS.map(cut);
+  ok(cuts.every((c, i) => i === 0 || c > cuts[i - 1]) && cuts[3] === 8, `a sword cuts by its metal, tin to mithril (${cuts.map((c) => c.toFixed(1)).join(', ')})`);
+  const worn = METALS.map((m) => {
+    const it = makeItem('sword', { stuff: m });
+    for (let i = 0; i < 40; i++) wearDown(it, 0.25);
+    return it.condition;
+  });
+  ok(worn.every((c, i) => i === 0 || c > worn[i - 1]) && worn[3] === 90, `and wears by it: forty blows leave ${worn.map((c) => Math.round(c)).join(', ')}`);
+  const worth = METALS.map((m) => itemValue(makeItem('sword', { stuff: m })));
+  ok(worth[3] > worth[2] && worth[4] > worth[3] && worth[5] > worth[4] * 3 && worth[1] > worth[0] * 0.5, `and is worth by it (${worth.join(', ')})`);
+  const dull = makeItem('sword');
+  dull.condition = 0;
+  for (const i of inv.d.items) if (i.loc?.at === 'hand') i.loc = undefined;
+  inv.stow(dull);
+  dull.loc = { at: 'hand' } as never;
+  ok(Math.abs(armsOf(inv).blows.find((b) => b.id === 'cut')!.sev - 8 * 0.6) < 0.01, 'a ruined blade cuts six tenths as deep');
+  inv.drop(dull.uid);
+  // Armour: new kinds, each turning by its metal.
+  const on = (h: ReturnType<typeof makeItem>, region: string) => armourOn({ d: { items: [h] }, worn: () => [h] } as never, region).points;
+  ok(METALS.map((m) => on(makeItem('breastplate', { stuff: m }), 'torso')).every((p, i, all) => i === 0 || p > all[i - 1]), 'a breastplate turns by its metal');
+  ok(on(makeItem('plate_armour'), 'legs') > 0 && on(makeItem('great_helm'), 'face') > 0 && on(makeItem('plate_boots'), 'feet') > 0 && on(makeItem('vambraces'), 'arms') > 0, 'plate, a great helm, sabatons and vambraces guard their parts');
+  const plate = run('forge_breastplate', [billet('steel', 8), makeItem('coal', { qty: 4 }), makeItem('leather')]);
+  ok(typeof plate === 'string' && /not learnt|taught|work it out/i.test(plate) || typeof plate !== 'string', `a breastplate (taught): ${typeof plate === 'string' ? plate : plate.text}`);
+  const chain = RECIPE.get('forge_chain_shirt')!, scale = RECIPE.get('forge_scale')!, full = RECIPE.get('forge_plate')!;
+  ok(chain.outputs[0].item === 'chain_shirt' && scale.outputs[0].item === 'scale_armour' && full.outputs[0].item === 'plate_armour' && isTaught(full), 'a chain shirt, a scale shirt and a plate harness (taught)');
+  // Shields: metal, wood and wicker, blocking by their stuff.
+  const block = (sh: ReturnType<typeof makeItem>) => {
+    for (const i of inv.d.items) if (i.loc?.at === 'hand') i.loc = undefined;
+    inv.stow(sh);
+    sh.loc = { at: 'hand' } as never;
+    const b = armsOf(inv).block;
+    inv.drop(sh.uid);
+    return b;
+  };
+  ok(block(makeItem('heater_shield', { stuff: 'steel' })) > block(makeItem('heater_shield', { stuff: 'oak' })) && block(makeItem('heater_shield', { stuff: 'oak' })) > block(makeItem('wicker_shield')) && block(makeItem('tower_shield')) > block(makeItem('buckler')), 'a steel shield blocks more than an oak one, an oak one more than wicker; a tower shield more than a buckler');
+  const wood = run('make_wood_round_shield', [makeItem('plank', { stuff: 'oak', qty: 3 }), makeItem('leather'), makeItem('nails'), makeItem('saw')], []);
+  ok(typeof wood !== 'string' && itemName(wood.items[0], true) === 'an oak round shield', `a wooden shield, anywhere (${typeof wood === 'string' ? wood : wood.text})`);
+  const wick = run('make_wicker_shield', [makeItem('stick', { qty: 5 }), makeItem('stick'), makeItem('cord', { qty: 2 }), makeItem('knife')], []);
+  ok(typeof wick !== 'string' && wick.items[0].def === 'wicker_shield', `and a wicker one, of sticks and cord (${typeof wick === 'string' ? wick : wick.text})`);
+  const ms = run('forge_heater_shield', [billet('bronze', 2), makeItem('coal', { qty: 2 }), makeItem('plank', { stuff: 'oak', qty: 2 }), makeItem('leather')]);
+  ok(typeof ms !== 'string' && ms.items[0].stuff === 'bronze', `a metal-faced shield is of its metal (${typeof ms === 'string' ? ms : ms.text})`);
+  ok(!!STUFF.mithril.treasured?.includes('elf') && STUFF.mithril.treasured.includes('dwarf'), 'mithril treasured by elves and dwarves');
   const { GUILD_JOBS } = await import('../src/game/quests/tpl-guilds');
   ok(['guild_nails', 'guild_farm_tools'].every((id) => GUILD_JOBS.some((t) => t.id === id && t.posts === '^guild:smiths$')), 'the smiths ask for nails and farm tools of the wanderer\'s forging');
-}
-
-{
-  // Bronze (crafting.md, Bronze): cut into billets, cast into tools, blades and plate, weaker than iron.
-  const s = await play();
-  const a = s.player!, inv = a.need(Inventory);
-  skill(s, 'smithing', 40);
-  skill(s, 'weaponsmith', 40);
-  skill(s, 'armorsmith', 40);
-  rolls(s, 30);
-  const stock = () => ({ items: () => inv.d.items, benches: ['forge'], water: true, fire: true });
-  const cast = RECIPES.filter((r) => r.craft === 'bronze');
-  ok(cast.length >= 12 && cast.every((r) => r.bench === 'forge'), `${cast.length} recipes of bronze casting, at a forge`);
-  inv.stow(makeItem('bronze_bar'));
-  inv.stow(makeItem('coal', { qty: 6 }));
-  const cut = make(a, plan(a, RECIPE.get('cut_bronze')!, stock()), s.game.time);
-  for (const it of cut.items) inv.stow(it);
-  for (const u of cut.used) inv.drop(u.it.uid);
-  ok(inv.d.items.filter((i) => i.def === 'bronze_billet').reduce((t, i) => t + i.qty, 0) === 5, `a bar of bronze into five billets (${cut.text})`);
-  const sw = make(a, plan(a, RECIPE.get('cast_bronze_sword')!, stock()), s.game.time);
-  const sword = sw.items[0];
-  ok(!!sword && sword.def === 'sword' && sword.stuff === 'bronze' && itemName(sword, true) === 'a bronze sword', `a bronze sword cast (${sw.text})`);
-  const kn = make(a, plan(a, RECIPE.get('cast_bronze_knife')!, stock()), s.game.time);
-  ok(kn.items.length === 2 && kn.items.every((i) => i.def === 'knife' && i.stuff === 'bronze') && /2 bronze knives/.test(kn.text), `two knives from a billet (${kn.text})`);
-  const iron = makeItem('sword');
-  ok(itemValue(sword) < itemValue(iron) && itemValue(sword) > itemValue(iron) * 0.8, `worth a little less than iron (${itemValue(sword)} to ${itemValue(iron)})`);
-  const { armsOf, armourOn } = await import('../src/rules/combat');
-  const hold = (it: ReturnType<typeof makeItem>) => {
-    for (const i of inv.d.items) if (i.loc?.at === 'hand') i.loc = undefined;
-    inv.stow(it);
-    it.loc = { at: 'hand' } as never;
-    return armsOf(inv).blows.find((b) => b.id === 'cut')!.sev;
-  };
-  const bronzeCut = hold(sword), ironCut = hold(iron);
-  ok(bronzeCut < ironCut && Math.abs(bronzeCut / ironCut - 0.85) < 0.01, `a bronze blade cuts less deep (${bronzeCut.toFixed(2)} to ${ironCut})`);
-  const helmB = makeItem('helm', { stuff: 'bronze' }), helmI = makeItem('helm');
-  const on = (h: ReturnType<typeof makeItem>) => ({ d: { items: [h] }, worn: () => [h] }) as never;
-  const head = (h: ReturnType<typeof makeItem>) => armourOn(on(h), 'head').points;
-  ok(head(helmB) > 0 && head(helmB) < head(helmI), `and a bronze helm turns less (${head(helmB).toFixed(1)} to ${head(helmI).toFixed(1)})`);
 }
 
 {

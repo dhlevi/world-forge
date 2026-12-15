@@ -95,7 +95,7 @@
     },
     {
       "id": "draw_tin_wire",
-      "name": "Draw a bar of tin into pewter wire",
+      "name": "Draw a bar of tin into wire",
       "craft": "jewellery",
       "skill": "jewelsmith",
       "dc": 10,
@@ -106,7 +106,7 @@
         }
       ],
       "bench": "jeweller",
-      "about": "Tin, hardened with a little lead and copper into pewter, drawn into a hundred lengths of wire.",
+      "about": "Tin, a little hardened with lead and copper (pewter), drawn into a hundred lengths of wire.",
       "outputs": [
         {
           "item": "wire",
@@ -125,7 +125,11 @@
       "minutes": 90,
       "inputs": [
         {
-          "item": "iron_billet"
+          "item": "billet",
+          "stuff": [
+            "iron",
+            "steel"
+          ]
         }
       ],
       "bench": "jeweller",

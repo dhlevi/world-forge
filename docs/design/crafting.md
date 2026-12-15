@@ -454,7 +454,7 @@ hired from a jeweller, goldsmith, silversmith or lapidary, or free to a member o
   piece; engraving words or arms (a seal's device). (Bronze tools and arms: Bronze, below.)
 - **Tests:** `scripts/jewellery-test.ts` (the later sections).
 
-## Bronze (built 14 December 2026)
+## Bronze (built 14 December 2026; since folded into The metals, below)
 
 Bronze cast in moulds at a forge (data/recipes/forge.json, "Bronze casting"; the forge's hammer):
 
@@ -473,6 +473,53 @@ Bronze cast in moulds at a forge (data/recipes/forge.json, "Bronze casting"; the
 - **Not yet:** bronze fittings for a spear's staff (a spear fitted with a bronze head is named for its
   staff, and strikes as iron); shields; shops selling bronze; other metals' arms (copper).
 - **Tests:** `scripts/mining-test.ts` (bronze).
+
+## The metals (built 15 December 2026)
+
+The smithing section completed: six metals for tools, arms and armour, weakest first tin, copper,
+bronze, iron, steel and mithril; new armour and shields; every piece made of any of them.
+
+- **Billets of any metal** (`billet`, with its metal as its stuff, worth the metal's price: tin 15,
+  copper 8, bronze 10, iron 3, steel 12, mithril 1500): a bar of iron cut into ten, a bar of tin,
+  copper, bronze or steel into five, a bar of mithril into one (from Smithing 30). (The iron and
+  bronze billets of before are this one item now.)
+- **Steel** (`make_steel`, Smithing against 35, from 15, eight hours): a bar of iron packed in four
+  baskets of charcoal and kept in the fire, into two bars of steel (`steel_bar`, 5 kg, worth 60).
+- **Mithril** (`mithril_ore`, 2 kg, worth 200): the deepest metal, in the veins of the deepest mines
+  and of the deep five levels down and more (with platinum: a fifth as often), a precious yield;
+  smelted by a master (`smelt_mithril`, six lumps and four fuel, against 55, from 40, six hours) to a
+  bar of mithril (`mithril_bar`, 1 kg, worth 1500). Treasured by elves and dwarves: sold where most of
+  the townsfolk are of those kinds for half again.
+- **One recipe for each piece** (data/recipes/forge.json), of whatever metal its billets are; the
+  piece is named for it ("a steel breastplate"). Tools (Smithing): nails, a knife, a hammer, a chisel,
+  wedges, shears, a sickle, a drawknife, a hoe, a spade, a shovel, a crowbar, a pick, a saw. Arms
+  (Weaponsmith): a spearhead, a machete, a hatchet, an axe, a dagger, a mace, a war hammer (new), a
+  sword, a halberd (new; with a pole; taught). Armour (Armorsmith): a helm, a great helm (new, head and
+  face; taught), a mail coif (new, now what the coif recipe makes; taught), vambraces (new, the arms),
+  gauntlets, greaves, sabatons (new, the feet), a chain shirt (new, the torso, a short shirt of mail;
+  taught), a mail shirt, a scale shirt (new, torso and arms, plates on two leathers; taught), a
+  breastplate (new, the torso; taught) and a plate harness (new, torso, arms and legs, 22 kg, months
+  of work; from 40, taught).
+- **Shields:** a buckler (new, all metal), and round, heater, kite (new) and tower (new) shields
+  faced with metal (Armorsmith, boards and billets), or of wood (Carpentry, anywhere: boards, a
+  leather and nails, of the boards' wood), and a wicker shield (new; six sticks and two cords, with a
+  knife or a hatchet).
+- **What a metal does** (actors/items/stuff.ts): its blows, a shield's blocking and the armour's
+  turning (tin 0.5, copper 0.65, bronze 0.85, iron 1, steel 1.15, mithril 1.35: a sword's cut 4 to
+  10.8); its wear (tin three times iron's, copper twice, bronze 1.4, steel 0.6, mithril a quarter);
+  its worth (the work: tin 0.5 to mithril 5 times iron's; and the metal in it, a billet's price for
+  each kilogram of iron it would weigh); the work's ease (tin +15, copper +10, bronze +5, steel -10,
+  mithril -25 on the chance) and who may work it (steel from Smithing 20, mithril only by a master,
+  50); and mithril's lightness (half the weight). A thing bought of no metal told is iron.
+- **Wear in a fight** (rules/combat.ts): a blow landed wears the weapon (a quarter of a point of its
+  condition, by its metal), a parry the weapon, a block the shield (0.4), and a blow taken the armour
+  over the part struck (0.4); a weapon's blows and a shield's blocking fall with its condition to six
+  tenths when ruined, as armour's turning already did. A smith mends them.
+- **Fixed on the way:** "You make an iron knife" (the article); the coif recipe made a padded coif.
+- **Not yet:** mithril and steel jewellery wire (mithril and steel have jewel worths waiting); a
+  people's own smiths selling their metals (dwarven mithril); arrowheads and bolts; a spear named for
+  its head; wear on the townsfolk's arms in their own fights.
+- **Tests:** `scripts/mining-test.ts` (the forge and the metals).
 
 ## Open questions
 

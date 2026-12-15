@@ -227,7 +227,7 @@ check(got.join(', ') === 'changed 1, changed 2, changed 3' && bus.pending === 0,
 }
 
 // Every worn garment is drawn on the figure as a shape (or deliberately not: underclothes, jewellery).
-const HIDDEN = new Set(['undershirt', 'braies', 'socks', 'bracers', 'greaves']);
+const HIDDEN = new Set(['undershirt', 'braies', 'socks', 'bracers', 'vambraces', 'greaves']);
 const undrawn = ITEMS.filter((d) => d.wear?.regions && !d.figure && !HIDDEN.has(d.id)).map((d) => d.id);
 check(undrawn.length === 0, `every garment is drawn on the figure${undrawn.length ? ` (not: ${undrawn.join(', ')})` : ''}`);
 const layerNames = figureLayers().map((l) => l.name);

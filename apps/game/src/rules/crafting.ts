@@ -453,7 +453,7 @@ export function make(a: Actor, p: Plan, now: number): Made {
     else told.set(k, { it: i, n: i.qty });
   }
   const got = [...told.values()].map(({ it, n }) => (n > 1 ? itemName({ ...it, qty: n }) : itemName(it, true))).join(', ');
-  const lead = items.length === 1 && items[0].qty === 1 && defOf(items[0]).kind !== 'goods' ? `You make ${MADE_WORD[quality]} ${itemName(items[0])}.` : `You get ${got}${quality === 'poor' ? ', poorly made' : quality === 'fine' ? ', finely made' : quality === 'masterwork' ? ', a master\'s work' : ''}.`;
+  const lead = items.length === 1 && items[0].qty === 1 && defOf(items[0]).kind !== 'goods' ? `You make ${`${MADE_WORD[quality]} ${itemName(items[0])}`.replace(/^a ([aeiou])/i, 'an $1')}.` : `You get ${got}${quality === 'poor' ? ', poorly made' : quality === 'fine' ? ', finely made' : quality === 'masterwork' ? ', a master\'s work' : ''}.`;
   return { grade: res.grade, items, used: all, quality, text: lead };
 }
 

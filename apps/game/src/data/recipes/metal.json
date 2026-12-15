@@ -245,6 +245,63 @@
           "item": "gem"
         }
       ]
+    },
+    {
+      "id": "make_steel",
+      "name": "Make steel",
+      "craft": "metal",
+      "skill": "smithing",
+      "dc": 35,
+      "minutes": 480,
+      "level": 15,
+      "inputs": [
+        {
+          "item": "trade_iron"
+        },
+        {
+          "item": "charcoal",
+          "qty": 4
+        }
+      ],
+      "bench": "forge",
+      "about": "A bar of iron packed in charcoal in a sealed box and kept in the fire a day and a night until the iron drinks the coal, then forged and folded: two bars of steel.",
+      "outputs": [
+        {
+          "item": "steel_bar",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "smelt_mithril",
+      "name": "Smelt mithril",
+      "craft": "metal",
+      "skill": "smithing",
+      "dc": 55,
+      "minutes": 360,
+      "level": 40,
+      "inputs": [
+        {
+          "item": "mithril_ore",
+          "qty": 6
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 4
+        }
+      ],
+      "bench": "forge",
+      "about": "Six lumps of mithril ore smelted in the hottest fire a forge can make, the metal running out pale and bright: a bar of mithril. A master's work.",
+      "outputs": [
+        {
+          "item": "mithril_bar"
+        }
+      ]
     }
   ]
 }

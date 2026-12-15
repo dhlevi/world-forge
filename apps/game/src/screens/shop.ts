@@ -40,6 +40,7 @@ import { askPrice, isTradeGood, offerPrice, TRADE_BUY } from '../game/stall-pric
 import { alchemyOffer, buysAlchemy, dealsInAlchemy, POTION_MARKUP, WITCH_TRUST } from '../game/alchemy-trade';
 import { plantIngredientId } from '../rules/alchemy';
 import { RARE_MINERALS } from '../game/alchemy';
+import { STUFF } from '../actors/items/stuff';
 import { jewellerBuys, jewellerWares } from '../game/jewellers';
 import type { Resident } from '../world/population';
 
@@ -75,6 +76,8 @@ export interface Ware {
 }
 
 /** What a place's role sells beyond its own list (a store and a pawnshop sell much). */
+/** What a treasured metal fetches among those who treasure it. */
+const TREASURED = 1.5;
 const ROLE_ALIAS: Record<string, string[]> = { pawnshop: ['market', 'store'], store: ['store'], stables: ['market'], alchemist: ['apothecary'], 'guild:smiths': ['smithy'] };
 
 export class ShopScreen extends Screen {
@@ -180,8 +183,18 @@ export class ShopScreen extends Screen {
     if (alch !== undefined) return alch;
     const m = this.play.session.markets.itemFactor(defOf(it), this.market);
     // (A known trader is given more for used things: game/reputation.ts. Trade goods sell near the market's price.)
-    // (A master of a guild of this town sells their own work in its craft for a tenth more: game/factions.ts.)
-    return offerPrice(itemValue(it), it.def, this.deal, m.factor * this.play.session.factions.markFactor(it) * (isTradeGood(it.def) ? 1 : this.play.session.reputation.sellFactor()));
+    // (A master of a guild of this town sells their own work in its craft for a tenth more: game/factions.ts.
+    // Mithril, among elves and dwarves, for half again: crafting.md, The metals.)
+    return offerPrice(itemValue(it), it.def, this.deal, m.factor * this.play.session.factions.markFactor(it) * this.treasured(it) * (isTradeGood(it.def) ? 1 : this.play.session.reputation.sellFactor()));
+  }
+
+  /** Half again for a thing of a metal the folk here treasure (mithril among elves and dwarves): most of the townsfolk about of those kinds. */
+  treasured(it: Item): number {
+    const by = it.stuff ? STUFF[it.stuff]?.treasured : undefined;
+    if (!by?.length) return 1;
+    const folk = [...this.play.session.people.all()];
+    const theirs = folk.filter((r) => by.includes(r.p.look?.kind ?? 'human')).length;
+    return folk.length && theirs * 2 > folk.length ? TREASURED : 1;
   }
 
   /** A trade good's price here for one unit, as the market stands now. */
