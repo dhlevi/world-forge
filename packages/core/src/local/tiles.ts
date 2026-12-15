@@ -133,7 +133,9 @@ const GROUND: Def[] = [
   g('black_water', '#2c3532', 'black water', 'Still black water with an oily sheen and dead reeds.', { water: 'shallow', group: 'water', join: 'mask4', variants: 2 }),
   // Open air on a level of the deep (docs/design/underworld.md, U11): nothing underfoot here; the
   // floor below is seen through it, and stepping into it is a climb down, or a fall. Never drawn itself.
-  g('air', '#000000', 'open air', 'Nothing: a drop to whatever lies below (never drawn; the floor below is drawn through it).', { pass: false }),
+  g('air', '#000000', 'open air', 'Nothing: a drop to whatever lies below (never drawn; the floor below is drawn through it).', { pass: false }),  // River crossings off the roads (docs/design/water.md, W3).
+  g('footbridge', '#a08058', 'a footbridge', 'Rough planks over trestles, gaps between them and river water glinting through.', { variants: 2 }),
+  g('log_bridge', '#6e5236', 'a fallen tree', 'The trunk of a fallen tree lying over the water: grey-brown bark, moss, a broken branch stub.', { variants: 2 }),
 ];
 
 const wall = (mat: string, colour: string, look: string, art: string): Def =>
@@ -334,7 +336,9 @@ const OBJECT: Def[] = [
   // Craft on the water, boarded and poled or rowed (apps/game docs/design/water.md, W2; game/boats.ts): never placed by the generator. Kept at the end.
   o('raft', '=', '#9a7a4a', 'a raft', 'Logs lashed side by side with rope, riding low in the water: a raft to pole across.'),
   o('punt', '=', '#8a6440', 'a punt', 'A flat-bottomed boat of planks, square at both ends, for poling across still water and slow rivers.'),
-  o('rowboat', 'u', '#7a5a3a', 'a rowing boat', 'A small hired boat with its oars shipped.'),
+  o('rowboat', 'u', '#7a5a3a', 'a rowing boat', 'A small hired boat with its oars shipped.'),  // A ferry over a river (water.md, W3): its flat boat moored by a landing, and the bell to call it.
+  o('ferry_boat', '=', '#7d6040', 'the ferry', 'A broad flat ferry boat of planks with a rail along each side, moored at the landing.'),
+  o('ferry_bell', 'i', '#b08a3a', 'a ferry bell', 'A brass bell hanging from a post at the landing, its rope tied off: ring it to call the ferryman.'),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

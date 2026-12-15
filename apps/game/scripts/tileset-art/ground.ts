@@ -384,6 +384,23 @@ const GROUND: Record<string, (s: Sprite, rng: Rng, v: number) => void> = {
       s.set(13, row * 4 + 1, nail);
     }
   },
+  footbridge(s, rng) {
+    // Rough planks with gaps, water showing through (water.md, W3).
+    const p = ramp('#a08058'), w = hex('#3f6f8a');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) s.set(x, y, w);
+    for (let row = 0; row < 4; row++) {
+      const c = tone(p[2], rng.range(-0.12, 0.12)), gap = rng.int(3) === 0;
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 16; x++) s.set(x, row * 4 + y, y === 0 ? tone(c, 0.1) : tone(c, rng.chance(0.2) ? -0.1 : 0));
+      if (gap) s.rect(rng.int(12), row * 4, 3, 3, w);
+    }
+  },
+  log_bridge(s, rng) {
+    // Bark in long furrows, with moss (water.md, W3).
+    const p = ramp('#6e5236'), moss = hex('#5e7a3a');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) s.set(x, y, tone(p[2], (x % 4 === 0 ? -0.15 : 0) + rng.range(-0.05, 0.05)));
+    for (let i = 0; i < 10; i++) s.set(rng.int(16), rng.int(16), moss);
+    if (rng.chance(0.5)) s.ellipse(rng.int(10) + 3, rng.int(10) + 3, 1.5, 1.2, p[0]);
+  },
   ditch(s, rng) {
     GROUND.mud(s, rng, 0);
     const w = hex('#4a4a3e');

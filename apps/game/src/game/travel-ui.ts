@@ -3,6 +3,7 @@
  * The travel map): the list of places to go to (G), and what lies under the map's cursor (X), in
  * words. Kept apart from the view (components/TravelView.vue) so that it can be tested in Node.
  */
+import { FERRY_FARE } from './ferries';
 import { dirTo, metres } from './quests/geo';
 import { DUSK_HOUR, type Outlook } from './travel';
 import { STEP_M } from '@worldforge/core/local/travel';
@@ -105,13 +106,15 @@ export function clockWords(t: number): string {
  * ends (today, tomorrow, or on a day), and what is worth knowing before setting out (a stop at dusk
  * short of it, arriving after dark, rivers to swim or ford, no water carried on a long way).
  */
-export function journeyWords(o: Outlook, now: number, carriesWater: boolean): { far: string; when: string; notes: string[] } {
+export function journeyWords(o: Outlook, now: number, carriesWater: boolean, swimPct?: number): { far: string; when: string; notes: string[] } {
   const h = o.seconds / 3600;
   const day = Math.floor(o.arrives / 86400), today = Math.floor(now / 86400);
   const notes: string[] = [];
   if (o.duskShortKm !== null) notes.push(`you will stop at dusk (${DUSK_HOUR}:00), ${distWords(o.duskShortKm)} short`);
   else if (o.dark) notes.push('arriving after dark');
-  if (o.swims) notes.push(`${o.swims === 1 ? 'a deep river' : `${o.swims} deep rivers`} to swim or raft`);
+  // A deep river with no bridge or ferry near, and the chance of swimming it as the wanderer is now (water.md, W3).
+  if (o.swims) notes.push(`${o.swims === 1 ? 'a deep river' : `${o.swims} deep rivers`} with no bridge or ferry, to swim or raft${swimPct !== undefined ? ` (${swimPct}% to swim across${swimPct < 50 ? ': you may drown' : ''})` : ''}`);
+  if (o.ferries) notes.push(o.ferries === 1 ? `a ferry (${FERRY_FARE} copper)` : `${o.ferries} ferries (${FERRY_FARE} copper each)`);
   if (o.fords) notes.push(o.fords === 1 ? 'a ford' : `${o.fords} fords`);
   if (o.wild) notes.push(`${distWords((o.wild * STEP_M) / 1000)} over ${o.high ? 'high, snowbound' : 'wild'} mountain with no path: slow, and a fall is likely`);
   if (o.seconds > 4 * 3600 && !carriesWater) notes.push('you carry no water');

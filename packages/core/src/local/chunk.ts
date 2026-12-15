@@ -14,6 +14,7 @@
 import { LocalFrame, type PlanFeature } from '../towns/plan';
 import { TownManager, type TownWorld } from '../towns/manager';
 import { pocketHouses } from './pockets';
+import { Crossings, FERRY_HALF_M } from './crossings';
 import type { Settlement, RoadFeature } from '../gen/settlements';
 import { Biome } from '../gen/biomes';
 import { SP, type CurseHeart } from '../gen/special';
@@ -46,7 +47,7 @@ export { CHUNK, LEVEL_M, TILE_M };
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 34;
+export const LOCAL_MAP_VERSION = 35;
 
 
 /** Coarse terrain samples every this many tiles, interpolated between. */
@@ -355,6 +356,35 @@ export class LocalWorld {
     this.seed = hashString(world.raster.seed + '#local');
   }
 
+  private crossingsIdx: Crossings | null = null;
+
+  /** River crossings off the roads (local/crossings.ts, water.md W3). */
+  get crossings(): Crossings {
+    if (this.crossingsIdx) return this.crossingsIdx;
+    const sp = this.towns.sampler;
+    this.crossingsIdx = new Crossings({
+      rivers: sp.rivers,
+      seed: hashString(this.world.raster.seed + '#crossings'),
+      sitesInBlock: (bx, by) => this.blockSites(bx, by).filter((st) => !st.deep && !st.abandoned && st.kind !== 'abandoned'),
+      roadNear: (lon, lat, m) => this.roadNear(lon, lat, m),
+      isWater: (lon, lat) => sp.isWater(lon, lat),
+    });
+    return this.crossingsIdx;
+  }
+
+  /** Whether a road (not a track) passes within `m` metres of a point. */
+  roadNear(lon: number, lat: number, m: number): boolean {
+    const idx = this.roads(), mLon = 111320 * DMath.cos((lat * Math.PI) / 180), mLat = 110540;
+    const r = Math.ceil((m / mLat) * 4) + 1;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      for (const sg of idx.get((Math.floor(lon * 4) + dx + 1000) * 2000 + (Math.floor(lat * 4) + dy + 1000)) ?? []) {
+        if (sg.ground !== 'road') continue;
+        if (segDist2(0, 0, (sg.ax - lon) * mLon, (sg.ay - lat) * mLat, (sg.bx - lon) * mLon, (sg.by - lat) * mLat) <= m * m) return true;
+      }
+    }
+    return false;
+  }
+
   /** Local metres (x east, y north) at a tile's centre. */
   tileCentre(tx: number, ty: number): [number, number] {
     return [(tx + 0.5) * TILE_M, -(ty + 0.5) * TILE_M];
@@ -385,7 +415,7 @@ export class LocalWorld {
   private sitesByBlock: Map<number, Settlement[]> | null = null;
 
   /** The settlements (towns and cities, and the villages of its block) in a 1° block. */
-  private blockSites(bx: number, by: number): Settlement[] {
+  blockSites(bx: number, by: number): Settlement[] {
     if (!this.sitesByBlock) {
       this.sitesByBlock = new Map();
       for (const s of this.world.settlements) {
@@ -836,6 +866,72 @@ export class LocalWorld {
       });
     }
 
+    // ---- River crossings off the roads (local/crossings.ts; water.md, W3): footbridges, timber
+    // bridges and ferries near settlements, and now and then a fallen tree in the remote wild.
+    {
+      const mid = this.frame.toLL([(mx0 + mx1) / 2, (my0 + my1) / 2]), cn = this.frame.toLL([mx0, my0]);
+      // (Out of the local frame's middle its metres are not the world's: the chunk measured to its corner.)
+      const reach = DMath.hypot2((cn[0] - mid[0]) * 111320 * DMath.cos((mid[1] * Math.PI) / 180), (cn[1] - mid[1]) * 110540);
+      const at = (x: number, y: number) => {
+        const tx = Math.floor(x / TILE_M) - tx0, ty = Math.floor(-y / TILE_M) - ty0;
+        return tx >= 0 && ty >= 0 && tx < CHUNK && ty < CHUNK ? ty * CHUNK + tx : -1;
+      };
+      for (const c of this.crossings.near(mid[0], mid[1], 1.5 * reach + FERRY_HALF_M + 40)) {
+        const p = this.frame.fromLL(c.lon, c.lat), L = c.halfM * 1.5 + 12;
+        const ax = p[0] - c.nx * L, ay = p[1] - c.ny * L, bx = p[0] + c.nx * L, by = p[1] + c.ny * L;
+        if (Math.max(ax, bx) < mx0 - 8 || Math.min(ax, bx) > mx1 + 8 || Math.max(ay, by) < my0 - 8 || Math.min(ay, by) > my1 + 8) continue;
+        if (c.kind !== 'ferry') {
+          const gid = G(c.kind === 'log' ? 'log_bridge' : c.kind), hw = c.kind === 'bridge' ? 2.2 : c.kind === 'log' ? 1 : 1.1;
+          paintSeg(ax, ay, bx, by, hw, (k) => {
+            if (!isWaterTile(k)) return;
+            ground[k] = gid;
+            object[k] = 0;
+            built[k] = 1;
+          }, hw);
+          continue;
+        }
+        // A ferry: a landing of planks out from each bank, the bell on its post on the shore beyond
+        // it (in line, so that the way across runs from the bell over the landing), the boat moored
+        // by the first landing. The banks by the river's own measure, the same from every chunk.
+        const planks = G('planks');
+        for (const sgn of [-1, 1]) {
+          let bm = c.halfM;
+          for (let t = c.halfM * 0.5; t < c.halfM + 40; t += 1) {
+            const ll = this.frame.toLL([p[0] + sgn * c.nx * t, p[1] + sgn * c.ny * t]);
+            const hit = this.towns.sampler.riverBank(ll[0], ll[1], 60);
+            if (!hit || hit.bankM >= 0) {
+              bm = t;
+              break;
+            }
+          }
+          const ex = p[0] + sgn * c.nx * bm, ey = p[1] + sgn * c.ny * bm;
+          paintSeg(ex - sgn * c.nx * 6, ey - sgn * c.ny * 6, ex + sgn * c.nx * 5, ey + sgn * c.ny * 5, 1.6, (k) => {
+            if (!isWaterTile(k)) return;
+            ground[k] = planks;
+            object[k] = 0;
+            built[k] = 1;
+          });
+          const kb = at(ex + sgn * c.nx * 6.5, ey + sgn * c.ny * 6.5);
+          if (kb >= 0 && !isWaterTile(kb)) {
+            ground[kb] = G('path');
+            object[kb] = O('ferry_bell');
+            built[kb] = 1;
+          }
+          if (sgn < 0) {
+            // Beside the landing, where the river's own measure says the water is (the same from every chunk).
+            for (const d of [3, 4.5, 6, 8]) {
+              const fx = ex + c.nx * d - c.ny * 3, fy = ey + c.ny * d + c.nx * 3, fl = this.frame.toLL([fx, fy]);
+              const hit = this.towns.sampler.riverBank(fl[0], fl[1], 60);
+              if (!hit || hit.bankM > -1.5) continue;
+              const kf = at(fx, fy);
+              if (kf >= 0 && isWaterTile(kf) && ground[kf] !== planks) object[kf] = O('ferry_boat');
+              break;
+            }
+          }
+        }
+      }
+    }
+
     // ---- Town and village plans.
     const sitesHere = this.sitesNear(mx0, my0, mx1, my1, 40);
     sitesHere.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -927,6 +1023,10 @@ export class LocalWorld {
         built[k] = 1;
       };
     };
+    const overWater = (fn: (k: number) => void) => {
+      const bridge = setG('bridge');
+      return (k: number) => (isWaterTile(k) ? bridge(k) : fn(k));
+    };
     const setO = (name: string, clearGround = false) => {
       const id = O(name);
       return (k: number) => {
@@ -1001,8 +1101,9 @@ export class LocalWorld {
           }
         } else if (it.type === 'LineString') {
           switch (kind) {
-            case 'street': line(xy, 3, mark(setG('cobbles'))); break;
-            case 'road': line(xy, (ROAD_W[String(p.cls ?? '')] ?? 3.5) / 2, mark(setG(village ? 'road' : p.cls === 'track' ? 'track' : 'road'))); break;
+            // Over a river, a street or a road goes on a bridge (water.md, W3).
+            case 'street': line(xy, 3, mark(overWater(setG('cobbles')))); break;
+            case 'road': line(xy, (ROAD_W[String(p.cls ?? '')] ?? 3.5) / 2, mark(overWater(setG(village ? 'road' : p.cls === 'track' ? 'track' : 'road')))); break;
             case 'trodden': line(xy, 0.8, mark(setG('path'))); break;
             case 'wall': {
               const w = Number(p.w ?? 2);

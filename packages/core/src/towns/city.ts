@@ -315,6 +315,49 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
     }
   }
 
+  // A river through the town (water.md, W3): every part of the town on dry land beyond it is joined
+  // to the market by a street over a bridge, whether or not a gate's street happens to cross.
+  {
+    const up = Int32Array.from(P.keys());
+    const find = (n: number): number => {
+      while (up[n] !== n) n = up[n] = up[up[n]];
+      return n;
+    };
+    const join = (a: number, b: number) => { up[find(a)] = find(b); };
+    for (let u = 0; u < P.length; u++) {
+      for (const { to, ek } of adj[u]) {
+        if (to < u || !edgeCells.get(ek)!.some((i) => patches[i].inside)) continue;
+        if (mainEdges.has(ek) || !isWaterEdge(u, to, ek)) join(u, to);
+      }
+    }
+    const groups = new Map<number, Set<number>>();
+    patches.forEach((pt) => {
+      if (!pt.inside || pt.water) return;
+      for (const p of pt.poly) {
+        const n = nodeId.get(key(p))!;
+        const r = find(n);
+        let g = groups.get(r);
+        if (!g) groups.set(r, (g = new Set()));
+        g.add(n);
+      }
+    });
+    const pc = patches[plaza].c;
+    for (const g of [...groups.values()].sort((a, b) => b.size - a.size)) {
+      const any = g.values().next().value!;
+      if (g.size < 6 || [...plazaNodes].some((n) => find(n) === find(any))) continue;
+      let start = any;
+      for (const n of g) if (DMath.hypot2(P[n][0] - pc[0], P[n][1] - pc[1]) < DMath.hypot2(P[start][0] - pc[0], P[start][1] - pc[1])) start = n;
+      const path = dijkstra(start, (n) => plazaNodes.has(n), insideCost);
+      if (!path || path.length < 2) continue;
+      for (let q = 0; q + 1 < path.length; q++) {
+        mainEdges.add(ekey(path[q], path[q + 1]));
+        join(path[q], path[q + 1]);
+      }
+      out.line('street', path.map((n) => P[n]));
+      streetRefs.push({ f: last(), pts: path.map((n) => P[n]), gate: -1 });
+    }
+  }
+
   // Canals: in a canal city, waterways take the place of some of the lesser streets, from water
   // gates in the wall where it meets the water to basins by the market, with bridges where the
   // main streets cross them.

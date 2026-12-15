@@ -129,6 +129,8 @@ Water joins other water (mask4): draw the 16 frames with a shore edge on each si
 | `hot_spring` | Steaming turquoise water over pale mineral, rimmed with orange and yellow. | walk, shallow water | join (16), group water | #6fb3b0 |
 | `black_water` | Still black water with an oily sheen and dead reeds. | walk, shallow water | join (16), group water | #2c3532 |
 | `air` | Open air on a level of the deep: never drawn itself; the floor below is drawn through it, darker (U11). | blocks | none | #000000 |
+| `footbridge` | Rough planks over trestles across a river, water glinting through the gaps (water.md, W3). | walk | 2 variants | #a08058 |
+| `log_bridge` | A fallen tree lying over a river: bark, moss, a branch stub (water.md, W3). | walk | 2 variants | #6e5236 |
 
 ## Ground: made outdoors
 
@@ -245,6 +247,8 @@ Over the ground, transparent background. Trees fill most of the tile (a crown se
 | `raft` | Logs lashed side by side with rope, riding low in the water: a raft to pole across (water.md, W2). | blocks (boarded) | 1 | `=` #9a7a4a |
 | `punt` | A flat-bottomed boat of planks, square at both ends, for poling across still water and slow rivers (water.md, W2). | blocks (boarded) | 1 | `=` #8a6440 |
 | `rowboat` | A small hired boat with its oars shipped (water.md, W2). | blocks (boarded) | 1 | `u` #7a5a3a |
+| `ferry_boat` | A broad flat ferry boat of planks, railed, moored at a ferry's landing (water.md, W3). | blocks | 1 | `=` #7d6040 |
+| `ferry_bell` | A brass bell on a post at a ferry's landing: ring it to call the ferryman (water.md, W3). | blocks | 1 | `i` #b08a3a |
 
 ## Stones, earthworks and town things
 

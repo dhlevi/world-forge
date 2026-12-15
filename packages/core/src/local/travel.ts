@@ -31,6 +31,8 @@ export interface TravelCell {
   baseMin: number;
   /** Its special ground (gen/special.ts, `SP`; 0: none). */
   special?: number;
+  /** A river crossed off the roads (local/crossings.ts; water.md, W3): over a footbridge, timber bridge or fallen tree, or by a ferry (a fee). */
+  crossing?: 'bridge' | 'ferry';
 }
 
 /**
@@ -67,6 +69,8 @@ interface Seg { ax: number; ay: number; bx: number; by: number; cls: 'road' | 't
 export const FORD_HALF_M = 12, SWIM_HALF_M = 60;
 /** Minutes to swim a river or raft it across, beyond the step's walk (the search adds more, to seek a bridge). */
 const SWIM_MIN = 30;
+/** Minutes waiting for a ferry and crossing on it, beyond the step's walk. */
+export const FERRY_MIN = 25;
 
 /**
  * Mountains off the ways (from play, 30 November 2026): above this height (m), or in alpine
@@ -188,12 +192,21 @@ export class TravelGrid {
     const water = s.isWater(ll[0], ll[1], h);
     const rb = s.riverBank(ll[0], ll[1], STEP_M / 2);
     const river = !!rb && rb.bankM < 0;
+    // A crossing off the roads (water.md, W3): a bridge of some kind, else a ferry.
+    let crossing: TravelCell['crossing'];
+    if (river && way !== 'road' && !water) {
+      // (Out of the local frame's middle a cell's metres are not the world's: measured to its corner.)
+      const cn = lw.tileLL(cx * CHUNK, cy * CHUNK);
+      const r = 1.05 * DMath.hypot2((cn[0] - ll[0]) * 111320 * DMath.cos(ll[1] * DEG), (cn[1] - ll[1]) * 110540);
+      const near = lw.crossings.near(ll[0], ll[1], r);
+      crossing = near.some((c) => c.kind !== 'ferry') ? 'bridge' : near.length ? 'ferry' : undefined;
+    }
     // Roads bridge rivers; elsewhere a narrow river is forded, a deeper one swum or rafted, and a very wide one blocks.
-    const blocked = (water && way !== 'road') || (river && !way && rb!.halfM > SWIM_HALF_M);
-    const swim = river && !blocked && !way && rb!.halfM > FORD_HALF_M;
-    const ford = river && !blocked && !swim && way !== 'road';
+    const blocked = (water && way !== 'road') || (river && !way && !crossing && rb!.halfM > SWIM_HALF_M);
+    const swim = river && !blocked && !way && !crossing && rb!.halfM > FORD_HALF_M;
+    const ford = river && !blocked && !swim && !crossing && way !== 'road';
     const speed = way ? WAY_SPEED[way] : (SPEED[biome] ?? 3) / (SPECIAL_SLOW[special] ?? 1);
-    const c: TravelCell = { blocked, way, ford, swim, biome, elev: Math.round(h), baseMin: (STEP_M / 1000 / speed) * 60 + (ford ? 15 : 0) + (swim ? SWIM_MIN : 0), ...(special ? { special } : {}) };
+    const c: TravelCell = { blocked, way, ford, swim, biome, elev: Math.round(h), baseMin: (STEP_M / 1000 / speed) * 60 + (ford ? 15 : 0) + (swim ? SWIM_MIN : 0) + (crossing === 'ferry' ? FERRY_MIN : 0), ...(special ? { special } : {}), ...(crossing ? { crossing } : {}) };
     this.cells.set(k, c);
     if (this.cells.size > 400000) this.cells.clear();
     return c;

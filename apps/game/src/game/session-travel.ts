@@ -17,6 +17,7 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
     s.justice.roadside(st);
     s.events.roadside(st);
     s.hunt.onTravelStep(st);
+    s.ferries.travelStep(st);
     return extra + s.curses.travelStep(st);
   };
   travel.sightFactor = () => {

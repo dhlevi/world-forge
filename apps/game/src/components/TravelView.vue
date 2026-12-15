@@ -148,7 +148,7 @@ const status = computed(() => {
   if (!t.steps.length) return 'No way found.';
   const o = t.outlook();
   if (!o) return `${t.destName || 'Destination'}: you are there.`;
-  const w = journeyWords(o, t.game.time, water());
+  const w = journeyWords(o, t.game.time, water(), o.swims ? Math.round(swimOdds.value) : undefined);
   return `${t.destName || 'Destination'}: ${w.far}, ${w.when}${w.notes.length ? `; ${w.notes.join('; ')}` : ''}.`;
 });
 /** Water carried for the road. */

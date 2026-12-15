@@ -41,6 +41,8 @@ export interface Outlook {
   /** Rivers waded, and rivers to swim or raft across. */
   fords: number;
   swims: number;
+  /** Rivers crossed by a ferry (a fare each; water.md, W3). */
+  ferries: number;
   /** Steps over wild (and high) mountain off the ways. */
   wild: number;
   high: number;
@@ -68,6 +70,7 @@ export const DUSK_HOUR = 20;
 export function stepEvents(step: RouteStep, before: number, after: number, stopAtDusk: boolean, roll: () => number): TravelEvent[] {
   const out: TravelEvent[] = [];
   if (step.ford) out.push({ text: 'You wade across a river.', stop: false });
+  if (step.crossing === 'bridge') out.push({ text: 'You cross a river by a makeshift bridge.', stop: false });
   const dayBefore = Math.floor(before / 86400), hourBefore = (before % 86400) / 3600, hourAfter = (after % 86400) / 3600;
   if (stopAtDusk && (hourBefore < DUSK_HOUR && (hourAfter >= DUSK_HOUR || Math.floor(after / 86400) > dayBefore))) {
     out.push({ text: 'The light is failing; you stop for the night.', stop: true });
@@ -159,13 +162,14 @@ export class Travel {
   outlook(): Outlook | null {
     if (!this.steps.length || this.i >= this.steps.length) return null;
     const g = this.game, slow = g.loadSlow();
-    let t = g.time, duskAt: number | null = null, fords = 0, swims = 0, road = 0, wild = 0, high = 0;
+    let t = g.time, duskAt: number | null = null, fords = 0, swims = 0, ferries = 0, road = 0, wild = 0, high = 0;
     const n = this.steps.length - this.i;
     for (let k = this.i; k < this.steps.length; k++) {
       const st = this.steps[k], before = t;
       t += st.min * 60 * slow;
       if (st.ford) fords++;
       if (st.swim) swims++;
+      if (st.crossing === 'ferry') ferries++;
       if (st.wild) wild++;
       if ((st.wild ?? 0) > 1) high++;
       if (st.way === 'road' || st.way === 'track' || st.way === 'street') road++;
@@ -176,7 +180,7 @@ export class Travel {
     return {
       km: (n * CHUNK * TILE_M) / 1000, seconds: t - g.time, arrives: t,
       duskShortKm: this.stopAtDusk && duskAt !== null ? ((this.steps.length - duskAt - 1) * CHUNK * TILE_M) / 1000 : null,
-      dark: !this.stopAtDusk && (hour >= DUSK_HOUR || hour < 5), fords, swims, wild, high, roadShare: road / n, partial: this.partial,
+      dark: !this.stopAtDusk && (hour >= DUSK_HOUR || hour < 5), fords, swims, ferries, wild, high, roadShare: road / n, partial: this.partial,
     };
   }
 

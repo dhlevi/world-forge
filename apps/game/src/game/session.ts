@@ -75,6 +75,7 @@ import { Sites } from './sites';
 import { Locks } from './locks';
 import { ArmsDrawn } from './arms-drawn';
 import { Boats } from './boats';
+import { Ferries } from './ferries';
 import { swimChance, swimMods } from '../rules/crossing';
 import { Households } from './households';
 import { Renown } from './reputation';
@@ -319,6 +320,8 @@ export class PlaySession {
   readonly mining = new Mining(this);
   /** Rafts, punts and hired boats (game/boats.ts; docs/design/water.md, W2). */
   readonly boats = new Boats(this);
+  /** Ferries over the rivers (game/ferries.ts; water.md, W3). */
+  readonly ferries = new Ferries(this);
   /** Climbing trees and walls (game/climbing.ts). */
   readonly climbing = new Climbing(this);
   /** Shoving and leaping (game/feats.ts). */

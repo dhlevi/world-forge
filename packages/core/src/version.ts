@@ -36,5 +36,9 @@
  *      great cities' warrens down to a way into the Underworld
  *  16  a jeweller's shop in each city (one to each fifteen thousand or so, in the rich quarter or by
  *      the plaza) and in a large town
+ *  17  river crossings (docs/design/water.md, W3): a town a river runs through has a street over a
+ *      bridge to every part of it beyond the water; footbridges, timber bridges and ferries over the
+ *      rivers within a walk of a settlement where no road crosses, and now and then a fallen tree over
+ *      a small river in the remote wild (local/crossings.ts); streets and roads over a river on a bridge
  */
-export const GENERATOR_VERSION = 16;
+export const GENERATOR_VERSION = 17;

@@ -652,6 +652,25 @@ function thing(name: string, v: number): Sprite | null {
       s.line(2, 8, 14, 9, hex('#c8a070'));
       return finish(s, 60);
     }
+    // A ferry (water.md, W3): the flat boat, and the bell on its post.
+    case 'ferry_boat': {
+      const w = ramp('#7d6040');
+      s.rect(2, 1, 12, 14, w[1]);
+      s.rect(3, 2, 10, 12, w[3]);
+      for (const y of [4, 7, 10]) s.rect(3, y, 10, 1, w[2]);
+      s.rect(2, 1, 1, 14, w[0]);
+      s.rect(13, 1, 1, 14, w[0]);
+      return finish(s, 60);
+    }
+    case 'ferry_bell': {
+      const post = ramp('#6a4a2a'), brass = ramp('#b08a3a');
+      s.rect(7, 3, 2, 12, post[2]);
+      s.rect(7, 3, 6, 1, post[1]);
+      s.ellipse(11.5, 6, 1.8, 2, brass[3]);
+      s.set(11, 8, brass[1]);
+      s.line(12, 8, 12, 12, hex('#c8b090'));
+      return finish(s, 70);
+    }
     case 'horse': {
       const h = ramp('#8a5a3a');
       s.ellipse(8, 9, 3, 5, h[2]);

@@ -97,16 +97,47 @@ five stages, decided with the user on 15 December 2026.
 - **Not yet:** beasts of burden and carts aboard; a river's current carrying a craft downstream (it
   only holds it back); the travel map's crossings by a craft of one's own; stealing a moored boat.
 
-## W3: bridges and ferries at deep crossings (proposed; a change to the world's making)
+## W3: bridges and ferries (built 15 December 2026; generator version 17, local map 35)
 
-- **More bridges:** where a road crosses a deep river with no bridge within a day's walk, the road
-  gets one (core: the roads' river crossings), so the main ways are safe.
-- **Ferries:** where a road meets a lake's narrows or a river too wide to bridge, a ferry: a landing
-  on each bank with a ferryman and his boat (as the deep's ferries, U5), a fee to cross on the
-  travel map and on the local map.
-- **Routes** prefer bridges and ferries over swimming, and the route's warnings before setting out
-  name a deep crossing with no bridge or ferry, and the chance of swimming it.
-- Generator version raised; the fingerprint recorded anew.
+Decided with the user: a town a river divides always has a bridge to get across; rivers in the
+wild where no road crosses may have a few makeshift crossings kept by travellers, but only near
+settlements; the remote wild has none, but now and then a fallen tree over a smaller river.
+
+- **Towns a river runs through** (core towns/city.ts): after the gates' streets, every part of the
+  town on dry land not joined to the market but over water gets a street to the market over a
+  bridge (the nearest way). On the local map a street or road over a river is laid as a bridge deck
+  (local/chunk.ts), not cobbles over the water.
+- **Makeshift crossings** (core local/crossings.ts): chances are looked for every half kilometre
+  along each river's segments, each kept or not by a hash of its place (the same world, the same
+  crossings, from any chunk or cell), where the river runs in fact (the meanders' warp undone), and
+  across it the bearing that reaches dry land soonest both ways.
+  - **Near a settlement** (out of its plan; a city's reach 9 km, a town's 6, a village's 3.5; none
+    within 1.5 km of a road, which has its bridge; none of the deep or abandoned): a chance of 25%
+    (city) or 20% (town, village) at each place, falling off to none at the edge. By the river's
+    half-width: a **footbridge** (rough planks over trestles, new ground `footbridge`) up to 8 m; a
+    **timber bridge** (`bridge` ground) up to 25 m near a town or city; else a **ferry** up to
+    150 m (a village's up to 80 m).
+  - **The remote wild** (beyond 12 km of any settlement): only a **fallen tree** (new ground
+    `log_bridge`) over a river up to 10 m in half-width, a 2% chance at a place.
+  - **A ferry** on the local map: a landing of planks out from each bank, a bell on a post on the
+    shore in line beyond it (new object `ferry_bell`), the flat ferry boat moored by one landing
+    (new object `ferry_boat`). The banks by the river's own measure, the same from every chunk.
+- **Ringing the bell** (game/ferries.ts; beside it): from 05:00 to 21:00, the fare (3 copper), a
+  wait of 5 to 25 minutes and the crossing at 40 m a minute; the wanderer is set down on the far
+  landing (found across the water in line from the bell over the near landing). At night no one
+  answers; without the fare, no crossing.
+- **The travel map** (core local/travel.ts): a river cell at a crossing is no ford and no swim: over
+  a bridge, footbridge or log as dry going; by a ferry 25 minutes more and the fare (or, with no
+  coin, half an hour working the ferryman's rope). Routes find them as they find bridges.
+- **The route's warning** (game/travel-ui.ts): a deep river with no bridge or ferry, to swim or raft,
+  with the wanderer's odds of swimming it ("you may drown" below even); the ferries on the way and
+  their fare.
+- Tests: `crossings-test.ts` (on a real world: where they lie, the same each time, dry from bank to
+  bank, a ferry's landings and bells, the travel cells, the warning, river towns whole on foot);
+  `water-test.ts` (ringing the bell, by day and night, with and without the fare; the travel map's
+  fare).
+- **Not yet:** ferries over a lake's narrows; a ferryman to talk to at the landing; roads' own
+  river crossings (gen/settlements.ts already bridges them); a log rolling under a heavy load.
 
 ## W4: docks and voyages (proposed)
 

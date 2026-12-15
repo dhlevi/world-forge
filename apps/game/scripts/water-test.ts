@@ -24,6 +24,7 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import { crossRiver, swimChance } from '../src/rules/crossing';
 import { make, plan, RECIPE } from '../src/rules/crafting';
 import { BOAT_FEE } from '../src/game/boats';
+import { FERRY_FARE } from '../src/game/ferries';
 import type { ChunkData, LocalSite, PlacedPerson, StartSite } from '../src/worker/protocol';
 
 let failures = 0;
@@ -265,6 +266,44 @@ console.log('\nrafts, punts and hired boats (W2)');
   s.game.move(-1, 0);
   ok(!s.boats.craftAt(LAKE.x0, Y + 6) && /rows it away/.test(log(s)), 'stepped off once the day is up: taken back');
   ok(s.boats.export().hire === null, 'and the hire is over');
+}
+
+console.log('\nferries (W3)');
+{
+  // A ferry over the lake: a landing of planks out from each shore, the bell on the near one.
+  const s = await play([]);
+  const row = Y + 10, g = s.game;
+  const lay = (s2: PlaySession) => {
+    for (const x of [LAKE.x0, LAKE.x0 + 1, LAKE.x0 + 2, LAKE.x1 - 2, LAKE.x1 - 1, LAKE.x1]) s2.game.map.setGroundAt(x, row, G('planks'));
+    s2.game.map.setObjectAt(LAKE.x0 - 2, row, null, objectId('ferry_bell')!);
+  };
+  lay(s);
+  put(s, LAKE.x0 - 1, row);
+  const inv = s.player!.need(Inventory);
+  inv.earn(20);
+  const before = inv.money(), t0 = g.time;
+  ok(s.ferries.actions(LAKE.x0 - 2, row).some((a) => a.id === 'ferry:ring'), 'beside the bell: ring it for the ferry');
+  ok((await s.ferries.ring(LAKE.x0 - 2, row)) === null && g.px === LAKE.x1 && g.py === row, `rung by day: set down on the far landing (at ${g.px - X}, ${g.py - Y})`);
+  ok(inv.money() === before - FERRY_FARE && g.time - t0 >= 8 * 60, `the fare paid (${before - inv.money()}), and the wait and the crossing gone by (${Math.round((g.time - t0) / 60)} min)`);
+  const night = await play([], 23);
+  lay(night);
+  put(night, LAKE.x0 - 1, row);
+  night.player!.need(Inventory).earn(20);
+  ok((await night.ferries.ring(LAKE.x0 - 2, row)) !== null && night.game.px === LAKE.x0 - 1, 'at night no one answers the bell');
+  const poor = await play([]);
+  lay(poor);
+  put(poor, LAKE.x0 - 1, row);
+  const pinv = poor.player!.need(Inventory);
+  pinv.pay(pinv.money());
+  ok(/fare/.test((await poor.ferries.ring(LAKE.x0 - 2, row)) ?? '') && poor.game.px === LAKE.x0 - 1, 'without the fare, no crossing');
+  // On the travel map: the fare paid, or the passage worked.
+  inv.earn(10);
+  const had = inv.money();
+  s.ferries.travelStep({ cx: 0, cy: 0, min: 10, way: '', ford: false, crossing: 'ferry', biome: 4, sight: 1000 });
+  ok(inv.money() === had - FERRY_FARE && /by a ferry/.test(log(s)), 'a ferry on the travel map: the fare paid');
+  const t1 = poor.game.time;
+  poor.ferries.travelStep({ cx: 0, cy: 0, min: 10, way: '', ford: false, crossing: 'ferry', biome: 4, sight: 1000 });
+  ok(poor.game.time - t1 === 1800 && /work your passage/.test(log(poor)), 'and with no coin, the passage worked');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall passed');

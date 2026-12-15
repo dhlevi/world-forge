@@ -441,6 +441,8 @@ export interface RouteStep {
   ford: boolean;
   /** A river to swim or raft across (backlog T3). */
   swim?: boolean;
+  /** A river crossed off the roads (core local/crossings.ts; water.md, W3): by a bridge of some kind, or a ferry (a fare). */
+  crossing?: 'bridge' | 'ferry';
   biome: number;
   /** How far the land can be seen from it (m). */
   sight: number;
