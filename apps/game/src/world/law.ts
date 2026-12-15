@@ -321,7 +321,13 @@ export class Law {
 
   /** The records, for the journal and the character sheet: where the wanderer is wanted, and for what. */
   wantedIn(): { id: string; name: string; for: string }[] {
-    return [...this.records].filter(([k, r]) => r.wanted && !k.includes('~')).map(([id, r]) => ({ id, name: r.name, for: r.crimes.filter((c) => !c.served).map((c) => CRIME_WORDS[c.kind]).join(', ') }));
+    // Each kind of charge once, with how many there are (from play, 15 December 2026: "witchcraft (3 counts)").
+    const counted = (r: LawRecord): string => {
+      const n = new Map<string, number>();
+      for (const c of r.crimes) if (!c.served) n.set(CRIME_WORDS[c.kind], (n.get(CRIME_WORDS[c.kind]) ?? 0) + 1);
+      return [...n].map(([w, k]) => (k > 1 ? `${w} (${k} counts)` : w)).join(', ');
+    };
+    return [...this.records].filter(([k, r]) => r.wanted && !k.includes('~')).map(([id, r]) => ({ id, name: r.name, for: counted(r) }));
   }
 
   export(): LawData {

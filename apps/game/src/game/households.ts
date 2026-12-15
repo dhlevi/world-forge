@@ -15,6 +15,14 @@
  *   when no one is at home (more in a city than in a village); seldom by day with someone in. A lock
  *   is picked or forced as any other (game/locks.ts), and that is burglary if seen. From within, the
  *   bar is simply drawn back.
+ * - **Doors shut behind the wanderer** (from play, 15 December 2026): an outer door of a private
+ *   house the wanderer opened (or was let in at, or picked the lock of) is shut again by the
+ *   household, a minute after the wanderer is out of the house and away from it, if one of them is
+ *   at home and awake; a lock that was picked is barred again then. A forced lock stays broken until
+ *   it is mended.
+ * - **A door forced with the household at home:** the crash rouses them at once, asleep or not. Where
+ *   the law makes it a crime the household cries for the watch, and it is burglary; elsewhere the
+ *   head of the house comes at the wanderer; with no one grown at home, a cry of thieves.
  * - **Knocking** (the context menu, on an outer door): someone at home answers (a sleeper may wake),
  *   and lets the wanderer in or not, by Persuasion, by what they think of the wanderer, and by the
  *   hour. No one at home: no answer.
@@ -67,6 +75,8 @@ const STOCKED = new Set(['chest', 'wardrobe', 'shelf', 'barrel', 'crate']);
 const STOCK_NEAR = 6;
 /** Days a lock picked, and a lock forced, leaves a door unbarred (until it is mended). */
 const UNBARRED_DAYS = { picked: 1, forced: 7 };
+/** Seconds after the wanderer is out and away before a household shuts a door left open. */
+const SHUT_AFTER = 60;
 
 /** The household's means, as a rung (0 the destitute to 4 the rich). */
 const MEANS = ['destitute', 'poor', 'middling', 'comfortable', 'rich'];
@@ -100,6 +110,8 @@ export class Households {
   private unbarred = new Map<string, number>();
   /** Furniture stocked, by tile. */
   private stocked = new Set<string>();
+  /** Outer doors of private houses left open by the wanderer, by tile: the house, and when. */
+  private ajar = new Map<string, { bid: string; x: number; y: number; at: number }>();
   /** An intrusion under way: the house, when told to go, and whether the household has cried out. */
   private intrusion: { bid: string; warned: number; cried: boolean } | null = null;
 
@@ -224,8 +236,60 @@ export class Households {
   }
 
   /** A door's lock picked or forced (game/locks.ts): it stays unbarred until it is mended. */
-  undone(x: number, y: number, forced: boolean): void {
+  undone(x: number, y: number, forced: boolean): boolean {
     this.unbarred.set(tileKey(x, y, null), this.g.time + (forced ? UNBARRED_DAYS.forced : UNBARRED_DAYS.picked) * 86400);
+    this.ajar.set(tileKey(x, y, null), { bid: this.outerDoor(x, y) ?? '', x, y, at: this.g.time });
+    return forced ? this.forced(x, y) : false;
+  }
+
+  /** A door opened or shut by the wanderer (game/session.ts, the noise of it): an outer door of a private house, kept in mind to shut again. */
+  touched(x: number, y: number): void {
+    const bid = this.outerDoor(x, y);
+    if (bid && this.isPrivate(bid, null)) this.ajar.set(tileKey(x, y, null), { bid, x, y, at: this.g.time });
+  }
+
+  /** The household shuts (and bars again, a picked lock) a door left open, once the wanderer is out of the house and away from it. */
+  private shutBehind(): void {
+    const g = this.g, here = this.here();
+    for (const [k, d] of this.ajar) {
+      if (here === d.bid || cheb(d, g.px, g.py) <= 1 || g.time - d.at < SHUT_AFTER) continue;
+      const awake = this.inside(d.bid).filter((r) => r.where !== 'asleep' && !r.fight && !r.plight && r.p.age >= 10);
+      if (!awake.length) continue;
+      this.ajar.delete(k);
+      if (OBJECT_TILES[g.map.objectAt(d.x, d.y, null)]?.name === 'door_open') g.map.setObjectAt(d.x, d.y, null, objectId('door')!);
+      // A picked lock is barred again; a forced one stays broken until it is mended.
+      const until = this.unbarred.get(k);
+      if (until !== undefined && until - g.time <= UNBARRED_DAYS.picked * 86400) this.unbarred.delete(k);
+      this.leave.delete(d.bid);
+      if (g.isVisible(d.x, d.y)) g.say(`Someone shuts the door of the house${until !== undefined ? ', and you hear the bar drop' : ''}.`);
+    }
+  }
+
+  /** A house's door forced (game/locks.ts): the household at home roused at once, and their answer. Returns whether anyone was home to hear it. */
+  forced(x: number, y: number): boolean {
+    const g = this.g, bid = this.outerDoor(x, y);
+    if (!bid || !this.isPrivate(bid, null)) return false;
+    const home = this.inside(bid).filter((r) => !r.fight && !r.plight);
+    if (!home.length) return false;
+    this.ajar.set(tileKey(x, y, null), { bid, x, y, at: g.time });
+    for (const w of home) this.s.people.opinions.add(w.p.id, w.p.name, 'broke down my door', -40, g.time, 120, false);
+    this.intrusion = { bid, warned: g.time, cried: true };
+    const head = home.find((r) => r.p.role === 'head') ?? home.find((r) => r.p.age >= 16) ?? home[0];
+    const name = cap(callName(head, this.s.people.opinions));
+    const place = this.s.justice.settlement();
+    if (place && this.trespassLaw()) {
+      g.say(this.s.people.voice(head, 'Thieves! Watch! They are breaking in!', name));
+      this.s.justice.brokenIn(head, home.length);
+      return true;
+    }
+    const bold = home.filter((r) => r.p.age >= 16 && !isWatch(r) && !this.s.spared(r)).sort((p, q) => Number(q.p.role === 'head') - Number(p.p.role === 'head'))[0];
+    if (bold) {
+      this.s.strife.start(bold, 'defend', 'player', g.time);
+      bold.fight!.began = true;
+      g.say(`From within, a shout: ${this.s.people.voice(bold, 'Who is there? Come in here and I will break your head!', cap(callName(bold, this.s.people.opinions)))}`);
+    } else g.say(`From within, a cry: ${this.s.people.voice(head, 'Thieves! Help! Thieves!', name)}`);
+    if (place) this.s.justice.brokenIn(head, home.length, false);
+    return true;
   }
 
   /** Walking into a barred door (game/game.ts, `barred`): the words, or null if it is not barred. */
@@ -295,6 +359,7 @@ export class Households {
   private letIn(bid: string, x: number, y: number): void {
     const g = this.g;
     this.leave.set(bid, g.time + LEAVE_COME);
+    this.ajar.set(tileKey(x, y, null), { bid, x, y, at: g.time });
     if (OBJECT_TILES[g.map.objectAt(x, y, null)]?.name === 'door') g.map.setObjectAt(x, y, null, objectId('door_open')!);
     g.refresh();
   }
@@ -307,6 +372,7 @@ export class Households {
     this.stock();
     this.theft();
     this.trespass();
+    this.shutBehind();
   }
 
   /** Whether trespass is a crime by the law of the people here (Legalists, a warrior culture, the Insular). */

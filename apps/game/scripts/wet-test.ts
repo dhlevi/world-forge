@@ -163,6 +163,8 @@ console.log('\nunderfoot');
     for (let dx = 0; dx < 40; dx++) for (let dy = -3; dy <= 3; dy++) if (s.map.object(X + dx, Y + dy)) s.map.setObject(X + dx, Y + dy, 0);
     s.footing.wetNow = () => ({ pool: 0, mud: 0, frozen: true, snowCm: 0, iceCm });
     s.game.wetAt = () => null;
+    // (No warning at the water's edge here: water-test.ts has it.)
+    s.game.swimWarn = () => null;
     return s;
   };
   const open = lake(0);

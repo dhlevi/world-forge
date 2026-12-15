@@ -277,6 +277,9 @@ export class Game {
   blinded: () => boolean = () => false;
   /** In a bird's form (Stage M10): over hedges, fences and stakes, as over water. */
   flying: () => boolean = () => false;
+  /** A warning before swimming out into deep water with poor odds (game/session.ts; water.md, W1), or null; and the tile last warned of. */
+  swimWarn: () => string | null = () => null;
+  private swimAsk: { x: number; y: number } | null = null;
   /** In a swimming beast's form (Stage M10): deep water swum at a walk, and without tiring. */
   swimmer: () => boolean = () => false;
   /**
@@ -616,6 +619,16 @@ export class Game {
       extra = c.seconds;
     }
     this.face = null;
+    // Out into deep water with poor odds (docs/design/water.md, W1): warned once, then a second step swims out.
+    if (!quiet && this.z === null && !this.swimmer() && !this.levitating() && this.waterAt(this.px, this.py) !== 'deep' && this.swim(nx, ny) && !(this.iced(nx, ny))) {
+      const warn = this.swimWarn();
+      if (warn && (!this.swimAsk || this.swimAsk.x !== nx || this.swimAsk.y !== ny)) {
+        this.swimAsk = { x: nx, y: ny };
+        this.say(warn);
+        return false;
+      }
+    }
+    this.swimAsk = null;
     const area0 = this.areaAt(this.px, this.py);
     const wasWet = this.z === null ? this.waterAt(this.px, this.py) : undefined;
     this.from = [this.px, this.py];

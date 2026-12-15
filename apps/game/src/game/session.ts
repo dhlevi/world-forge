@@ -73,6 +73,8 @@ import { Feats } from './feats';
 import type { Foe } from './foes';
 import { Sites } from './sites';
 import { Locks } from './locks';
+import { ArmsDrawn } from './arms-drawn';
+import { swimChance, swimMods } from '../rules/crossing';
 import { Households } from './households';
 import { Renown } from './reputation';
 import { Outfits } from './outfits';
@@ -260,6 +262,9 @@ function groundWords(s: Sky): string {
   return parts.length ? `; ${parts.join(', ')}` : '';
 }
 
+/** A chance of keeping afloat (in a hundred) below which swimming out into deep water is warned of (water.md, W1). */
+const SWIM_SAFE = 60;
+
 export class PlaySession {
   readonly cast: Cast;
   readonly map: GameMap;
@@ -321,6 +326,8 @@ export class PlaySession {
   readonly locks = new Locks(this);
   /** Other people's houses: leave, barred doors, knocking, what is kept there (game/households.ts). */
   readonly households = new Households(this);
+  /** Weapons drawn and put away, and the town's eye on a blade bare (game/arms-drawn.ts). */
+  readonly armsDrawn = new ArmsDrawn(this);
   /** The wanderer's reputation, by place and type: what it does, and the deeds that make it (game/reputation.ts). */
   readonly reputation = new Renown(this);
   /** The factions: who belongs to what, the wanderer's standings and memberships (game/factions.ts). */
@@ -536,6 +543,16 @@ export class PlaySession {
     };
     game.onTime = (t) => this.tick(t);
     game.climb = (metres, up, o) => this.practice.climb(metres, up, this.invSlow(), o);
+    // Out into deep water with poor odds: the chance of keeping afloat, and what drags (docs/design/water.md, W1).
+    game.swimWarn = () => {
+      const a = this.player, n = this.needs();
+      if (!a || !n) return null;
+      const o = { load: this.invSlow(), airC: n.d.airC };
+      const chance = swimChance(a, o);
+      if (chance >= SWIM_SAFE) return null;
+      const worst = swimMods(a, o).sort((x, y) => x.value - y.value)[0];
+      return `The water is deep here. ${worst && worst.value <= -10 ? `With ${worst.why} you` : 'You'} would keep afloat only ${chance < 35 ? 'with great difficulty' : 'with difficulty'} (${chance} in a hundred each stretch)${chance < 35 ? ', and could well drown' : ''}. Walk on again to swim out.`;
+    };
     const plain = game.figure();
     game.figure = () => (this.player ? figureOf(this.player) : plain);
     // Thorns scratch the legs (actors/health.ts): a small cut that soon clots.
@@ -633,6 +650,8 @@ export class PlaySession {
       const loud = (kind === 'door' ? LOUD.door : gd?.water ? LOUD.stepWater : takesTracks(gid, true) ? LOUD.stepSoft : LOUD.stepHard) - hush;
       const n = { x, y, z, loud, kind, what: kind === 'door' ? 'a door' : 'footsteps' };
       if (this.state.mode === 'local') {
+        // A house's door opened or shut: the household shuts it again behind the wanderer (game/households.ts).
+        if (kind === 'door' && z === null) this.households.touched(x, y);
         this.people.hearPlayer(game, n);
         if (z === this.fauna.lv) this.fauna.hearPlayer(game, n, this.senses.presence());
         if (kind === 'step') this.senses.stepped(x, y, z);
@@ -721,12 +740,15 @@ export class PlaySession {
     // A beast's blow at the wanderer (game/combat.ts), and a beast dead of its wounds.
     this.fauna.onStrike = (a, blow) => {
       this.host.attacked?.(`The ${a.s.name} is on you!`);
+      this.armsDrawn.onAttacked();
       this.fights.beastBlow(a, blow);
     };
     // Set upon by someone: back to the map at once, from any window (screens/play.ts).
     this.strife.onAttack = (r, intent) => {
       if (this.state.mode !== 'local') return;
       this.host.attacked?.(intent === 'arrest' ? 'The watch come for you!' : intent === 'rob' ? 'You are set upon by robbers!' : 'You are attacked!');
+      // (Not against the watch come to arrest: the blade stays put away.)
+      if (intent !== 'arrest') this.armsDrawn.onAttacked();
       void r;
     };
     this.fauna.onDied = (s, x, y, seen, lodged) => {

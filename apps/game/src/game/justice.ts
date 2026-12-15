@@ -245,6 +245,16 @@ export class Justice {
   }
 
   /**
+   * A house broken into with the household at home (game/households.ts): they heard it, so it is
+   * burglary witnessed; where `watch`, the watch are called.
+   */
+  brokenIn(by: Resident, heard: number, watch = true): void {
+    const g = this.s.game, place = this.settlement();
+    if (!place) return;
+    if (this.s.law.crime(place, 'burglary', by.p.household, heard, g.time) && watch) this.callWatch(by, 2);
+  }
+
+  /**
    * Found in a house uninvited, where the people's law makes trespass a crime (game/households.ts):
    * the household cries for the watch, and the settlement records it.
    */

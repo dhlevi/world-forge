@@ -151,7 +151,9 @@ console.log('a mage, and casting at a beast');
   rest(s);
   rolls(s, 100);
   s.magic.cast(spell(s, 'Firebolt'), { kind: 'foe', f: { kind: 'beast', a: boar } });
-  ok(/turns back|flies wide|twists/.test(lately(s)), `a fumble miscasts (${lately(s)})`);
+  // (Set upon while casting, the wanderer draws a weapon, and the log runs on: looked back further.)
+  const back = s.hud.log.slice(-14).map((l) => l.text).join(' | ');
+  ok(/turns back|flies wide|twists/.test(back), `a fumble miscasts (${back})`);
   rest(s);
   rolls(s, Math.min(95, s.magic.plan(spell(s, 'Firebolt')).chance + 11));
   s.magic.cast(spell(s, 'Firebolt'), { kind: 'foe', f: { kind: 'beast', a: boar } });

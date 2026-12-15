@@ -336,7 +336,11 @@ watch(() => ui.pos, (p) => {
         </div>
       </div>
       <p class="dim keys">Arrows choose; letters find by name<template v-if="ui.find"> ("{{ ui.find }}")</template>; Enter goes, or opens the place you are at.</p>
-      <div class="row city-foot"><button @click="screen.leaveTown()">Leave {{ site.name }}</button></div>
+      <div class="row city-foot">
+        <button title="Put the view aside and go on foot from where you stand" @click="screen.onFoot()">On foot from here <kbd>Esc</kbd></button>
+        <button v-if="!site.id.startsWith('deeptown') && !site.id.endsWith('~halls')" title="Back to the travel map from where you stand" @click="screen.toTravelMap()">Travel map</button>
+        <button title="Walk to the nearest gate and leave" @click="screen.leaveTown()">Leave {{ site.name }} by a gate</button>
+      </div>
     </aside>
     <div ref="box" class="city-map">
       <canvas ref="cv" @pointerdown="down" @pointermove="move" @pointerup="up" @wheel="wheel" />

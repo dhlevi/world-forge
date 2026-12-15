@@ -15,11 +15,11 @@
  */
 import { Biome } from '@worldforge/core/gen/biomes';
 import type { Actor } from '../actors/actor';
-import { check, DC, type Mod } from '../actors/checks';
-import { Skills } from '../actors/components';
+import { chanceFor, check, DC, type Mod } from '../actors/checks';
+import { Body, Skills } from '../actors/components';
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
-import { itemName } from '../actors/items/item';
+import { defOf, itemName } from '../actors/items/item';
 import { Needs } from '../actors/needs';
 
 export type CrossBy = 'swim' | 'raft';
@@ -35,6 +35,32 @@ export interface Crossing {
 /** Lands with no wood to build from, and those with little. */
 const NO_WOOD = new Set<number>([Biome.IceSheet, Biome.SaltFlat]);
 const LITTLE_WOOD = new Set<number>([Biome.HotDesert, Biome.ColdDesert, Biome.Tundra, Biome.Alpine]);
+
+/**
+ * Swimming in deep water (docs/design/water.md, W1): the difficulty of keeping afloat, by the load
+ * against the swimmer's strength (`load`: how it slows them), the weight of gear against their body
+ * (the first sixth of it free; their own weight in gear is very hard going), armour worn (heavy and
+ * stiff), the cold and wounds. A river's current is harder than still water.
+ */
+export const SWIM_DC = DC.easy - 10, RIVER_DC = DC.easy;
+export function swimMods(a: Actor, o: { load: number; airC: number }): Mod[] {
+  const mods = [...loadMods(o.load)];
+  const inv = a.get(Inventory), body = a.get(Body)?.d.weightKg ?? 70;
+  const kg = inv?.carried() ?? 0;
+  const share = kg / body - 1 / 6;
+  if (share > 0) mods.push({ why: 'the weight of your gear', value: -Math.round(share * 80) });
+  const armour = inv?.worn().filter((i) => defOf(i).kind === 'armour' && defOf(i).wear?.layer === 'armour').reduce((t, i) => t + inv.weightOf(i), 0) ?? 0;
+  if (armour > 0.5) mods.push({ why: 'armour worn', value: -Math.round(armour * 1.5) });
+  if (o.airC < 10) mods.push({ why: 'the cold water', value: -Math.min(25, Math.round((10 - o.airC) * 1.5)) });
+  const caps = a.get(Health)?.capacities();
+  if (caps && Math.min(caps.moving, caps.manipulation) < 0.9) mods.push({ why: 'your wounds', value: -Math.round((1 - Math.min(caps.moving, caps.manipulation)) * 40) });
+  return mods;
+}
+
+/** The chance of keeping afloat for a stretch (in a hundred), for the warnings. */
+export function swimChance(a: Actor, o: { load: number; airC: number; river?: boolean }): number {
+  return chanceFor(a, 'swimming', { difficulty: o.river ? RIVER_DC : SWIM_DC, mods: swimMods(a, o) }).chance;
+}
 
 /** Building a raft: hours, by the grade of the Survival check. */
 const RAFT_H = { fine: 1.5, success: 2, near: 3, fail: 2, fumble: 2 } as const;
@@ -82,8 +108,9 @@ export function crossRiver(a: Actor, by: CrossBy, o: { now: number; load: number
     soak(25);
     return { ok: true, seconds, text: r.grade === 'fine' ? 'You lash a sound raft together and pole it across, your load kept dry.' : r.grade === 'near' ? 'Your raft is a poor, wallowing thing, but it carries you across, your load mostly dry.' : 'You build a raft of cut logs and pole it across, your load kept dry.' };
   }
-  const cold: Mod[] = o.airC < 8 ? [{ why: 'the cold water', value: -Math.round((8 - o.airC) * 1.5) }] : [];
-  const r = check(a, 'swimming', { difficulty: DC.trivial + 10, mods: [...loadMods(o.load), ...cold], now: o.now });
+  // (The same terms as swimming on the local map: water.md, W1.)
+  const r = check(a, 'swimming', { difficulty: RIVER_DC, mods: swimMods(a, o), now: o.now });
+  const heavy = Math.max(0, -swimMods(a, o).filter((m) => m.why !== 'the cold water' && m.why !== 'your wounds').reduce((t, m) => t + m.value, 0)) / 100;
   soak(100);
   if (r.grade === 'fine' || r.grade === 'success') {
     spend(25);
@@ -95,10 +122,13 @@ export function crossRiver(a: Actor, by: CrossBy, o: { now: number; load: number
   }
   if (r.grade === 'fail') {
     spend(45);
+    // Weighed down, a failure goes under too.
+    if (heavy > 0.3) h?.choke(heavy * 0.5);
     return { ok: false, seconds: 20 * 60, text: o.load > 1.1 ? 'Your load drags you down; you turn back and struggle out on the near bank, soaked and spent.' : 'The current is too strong; you turn back and struggle out on the near bank, soaked and spent.' };
   }
   spend(70);
-  h?.choke(0.35);
+  // Swept away: weighed down, it may be the last of the wanderer (drowning at 1 is death: actors/health.ts).
+  h?.choke(0.35 + heavy * 1.2);
   h?.hurt({ kind: 'bruise', sev: 2 + o.random() * 4, cause: 'a river in spate', now: o.now });
   // The river takes something not packed away: held, then strapped to the pack.
   const loose = inv?.d.items.find((i) => i.loc?.at === 'hand') ?? inv?.d.items.find((i) => i.loc?.at === 'strap');

@@ -48,10 +48,11 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
       }
       game.say(sw.feared ? `Folk in ${site.name} stare, and mothers pull their children away; the watch keeps an eye on you, and traders ask a stranger's price.` : `Folk in ${site.name} eye you warily, and traders ask a little more of one from below.`);
     }
-    // In a town or city, by its gate or anywhere within it, the city view opens (docs/backlog.md, I1).
+    // In a town or city, by its gate or anywhere within it, the city view opens (docs/backlog.md, I1),
+    // the party where it stands, not moved to a gate (from play, 15 December 2026).
     if (site && (site.tier === 'town' || site.tier === 'city')) {
-      const at = site.gate ? { lon: site.gate.lon, lat: site.gate.lat } : { lon: site.lon, lat: site.lat };
-      background(host.openCity(site.id, at, true), 'the game');
+      const [lon, lat] = s.party();
+      background(host.openCity(site.id, { lon, lat }, true), 'the game');
     } else if (!site && game.hud.town) background(host.openCity(game.hud.town.id, undefined, true), 'the game');
     else if (site) s.toLocal();
   };

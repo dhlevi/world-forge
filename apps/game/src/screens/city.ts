@@ -60,9 +60,42 @@ export class CityScreen extends Screen {
     this.frame = new LocalFrame(site.lon, site.lat);
     // The places of the town, for telling where people live (game/whereabouts.ts).
     play.session.rememberSite(site);
+    this.origin = { lon: at.lon, lat: at.lat };
     this.state.at = this.nearest(at.lon, at.lat)?.id ?? '';
     this.state.selected = this.state.at;
     if (arrived) this.state.arrival = this.account();
+  }
+
+  /** Where the party stood when the view opened (kept until it walks to a place): left from there, it is not moved to a gate. */
+  private origin: { lon: number; lat: number };
+  private moved = false;
+
+  /** Where the party is now: where it stood, or the place it last walked to. */
+  private standing(): { lon: number; lat: number } {
+    const p = this.moved ? this.place(this.state.at) : undefined;
+    return p ? { lon: p.lon, lat: p.lat } : this.origin;
+  }
+
+  /** Puts the view aside and goes on foot from where the party stands (from play, 15 December 2026). */
+  onFoot(): void {
+    setTimeout(() => {
+      if (this.state.walking) this.stop();
+      const at = this.standing(), p = this.moved ? this.place(this.state.at) : undefined;
+      this.play.toLocalAt(at.lon, at.lat, p?.z);
+      this.close();
+    }, 0);
+  }
+
+  /** Puts the view aside for the travel map, from where the party stands. */
+  toTravelMap(): void {
+    setTimeout(() => {
+      if (this.state.walking) this.stop();
+      // (Below the land there is no travel map: on foot instead.)
+      if (this.site.id.startsWith('deeptown') || this.site.id.endsWith('~halls')) return this.onFoot();
+      const at = this.standing();
+      this.play.toTravelAt(at.lon, at.lat);
+      this.close();
+    }, 0);
   }
 
   /** The account of the town: the worker's, and how the wanderer stands there. */
@@ -111,6 +144,11 @@ export class CityScreen extends Screen {
     }
     if (e.code === 'Escape' && this.state.walking) {
       this.stop();
+      return true;
+    }
+    // Escape, standing: on foot from here (the view put aside).
+    if (e.code === 'Escape') {
+      this.onFoot();
       return true;
     }
     // Letters find a place by name (typed quickly, they run on: "gold" for the Golden Goose).
@@ -357,6 +395,7 @@ export class CityScreen extends Screen {
     if (!p || !st) return;
     this.state.at = p.id;
     this.state.selected = p.id;
+    this.moved = true;
     this.play.say(`You reach ${p.name}.`);
     this.openScene();
   }

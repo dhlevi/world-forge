@@ -18,6 +18,7 @@ import type { MessageDispatcher } from '../engine/messages';
 import type { Climb, Game } from './game';
 import type { RouteStep } from '../worker/protocol';
 import { check, chanceFor, DC, type Mod } from '../actors/checks';
+import { SWIM_DC, swimMods } from '../rules/crossing';
 import { Skills, type Activity, type Moodlet } from '../actors/components';
 import { SP } from '@worldforge/core/gen/special';
 import { Needs } from '../actors/needs';
@@ -30,7 +31,8 @@ import { STEP_M } from '@worldforge/core/local/travel';
 import { bearing, compassWord } from '../util';
 
 /** Seconds of swimming between checks, and of hard going. */
-const SWIM_EVERY = 120, HARD_EVERY = 3600;
+/** Seconds between swimming checks (docs/design/water.md, W1: every few tiles), and hard going's. */
+const SWIM_EVERY = 30, HARD_EVERY = 3600;
 /** A pair of boots lasts this far (m) at common quality, before mending. */
 const BOOT_LIFE_M = 1_500_000;
 const QUALITY_WEAR: Record<string, number> = { poor: 1.5, common: 1, fine: 0.7, masterwork: 0.5 };
@@ -80,26 +82,31 @@ export class Practice {
       this.swimS += dt;
       while (this.swimS >= SWIM_EVERY) {
         this.swimS -= SWIM_EVERY;
-        const cold = n.d.airC < 10 ? [{ why: 'the cold water', value: -10 }] : [];
-        // Wounded arms and legs swim badly (actors/health.ts).
-        const caps = a.get(Health)?.capacities();
-        if (caps && Math.min(caps.moving, caps.manipulation) < 0.9) cold.push({ why: 'your wounds', value: -Math.round((1 - Math.min(caps.moving, caps.manipulation)) * 40) });
-        const r = check(a, 'swimming', { difficulty: DC.easy - 10, mods: [...this.loadMods(load), ...cold], now });
+        // (docs/design/water.md, W1: the load, the weight of gear, armour, the cold and wounds; rules/crossing.ts.)
+        const mods = swimMods(a, { load, airC: n.d.airC });
+        const r = check(a, 'swimming', { difficulty: SWIM_DC, mods, now });
         const P = n.pools();
         const h = a.get(Health);
+        // Swimming tires, more so weighed down.
+        const drag = Math.max(0, -mods.filter((m) => m.why !== 'the cold water').reduce((t, m) => t + m.value, 0));
+        if (P) P.physBurst.value = Math.max(0, P.physBurst.value - (3 + drag / 6));
+        const spent = !!P && P.physBurst.value <= P.physBurst.max * 0.15;
         if (r.grade === 'fumble') {
           if (P) P.physBurst.value = Math.max(0, P.physBurst.value * 0.4);
           n.d.fatigue = Math.min(140, n.d.fatigue + 4);
-          // Spent, the swimmer goes under for longer (actors/health.ts: drowning).
-          h?.choke(P && P.physBurst.value <= 1 ? 0.3 : 0.12);
+          // Spent, the swimmer goes under for longer (actors/health.ts: drowning, death at its full).
+          h?.choke(spent ? 0.3 : 0.15);
           this.say('You go under, and come up choking.');
         } else if (!r.ok) {
           if (P) P.physBurst.value = Math.max(0, P.physBurst.value - 15);
-          if (P && P.physBurst.value <= 0) {
-            h?.choke(0.1);
-            this.say('You are spent, and the water closes over your head again and again.');
-          }
-          this.sayOnce('swim', load > 1.3 ? 'Your load drags at you; you struggle to keep your head up.' : 'You struggle to keep your head above the water.');
+          if (spent) {
+            h?.choke(0.12);
+            this.say(drag >= 30 ? 'Your gear drags you under; you claw your way up, choking. Shed it, or get out of the water.' : 'You are spent, and the water closes over your head again and again.');
+          } else this.sayOnce('swim', drag >= 30 ? 'Your load drags at you; you struggle to keep your head up.' : 'You struggle to keep your head above the water.');
+        } else if (spent && r.grade !== 'fine') {
+          // Spent, even a stroke that holds swallows water.
+          h?.choke(0.05);
+          this.sayOnce('spent', 'You are tiring badly in the water.');
         }
       }
     } else this.swimS = 0;

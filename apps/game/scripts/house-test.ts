@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
-import { G, O } from '@worldforge/core/local/tiles';
+import { G, O, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import type { Roof } from '@worldforge/core/local/roofs';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -231,6 +231,67 @@ console.log('walking in uninvited');
   put(s, DOOR.x + 1, DOOR.y);
   s.advance(41);
   ok(!/What are you doing/.test(log(s)), 'the wanderer\'s own people let them be');
+}
+
+console.log('doors shut behind, and a door forced (from play, 15 December 2026)');
+{
+  const s = await play([dweller('Hal', 5, -1)]);
+  s.map.setObjectAt(DOOR.x, DOOR.y, null, objectId('door_open')!);
+  s.households.touched(DOOR.x, DOOR.y);
+  put(s, DOOR.x - 6, DOOR.y);
+  s.advance(70);
+  ok(OBJECT_TILES[s.map.objectAt(DOOR.x, DOOR.y, null)].name === 'door' && /shuts the door/.test(log(s)), `a door left open is shut by the household once the wanderer is away (${log(s).slice(-80)})`);
+}
+{
+  const s = await play([dweller('Hal', 5, -1)], 23);
+  const hal = byId(s, 'Hal');
+  hal.where = 'asleep';
+  put(s, DOOR.x - 1, DOOR.y);
+  const heard = s.households.undone(DOOR.x, DOOR.y, true);
+  ok(heard && hal.fight?.foe === 'player' && s.people.opinions.of(hal.p.id, s.game.time) < -30, `a door forced: the household roused at once, asleep or not, and comes at the wanderer (${log(s).slice(-90)})`);
+  ok(s.law.unserved('c1').filter((c) => c.kind === 'burglary').length === 1, 'and it is burglary, charged once');
+}
+{
+  CULTURES[0].traditions.push('legalists');
+  const s = await play([dweller('Hal', 5, -1), person('Gar', -12, 0, { trade: 'guard', template: 'guard' })], 23);
+  put(s, DOOR.x - 1, DOOR.y);
+  s.households.undone(DOOR.x, DOOR.y, true);
+  ok(/breaking in/.test(log(s)) && byId(s, 'Gar').fight?.intent === 'arrest', 'where the law forbids it, they cry for the watch, who come');
+  CULTURES[0].traditions.pop();
+}
+{
+  const s = await play([]);
+  put(s, DOOR.x - 1, DOOR.y);
+  ok(!s.households.undone(DOOR.x, DOOR.y, true), 'no one at home: no one roused');
+}
+
+console.log('charges told once each (from play, 15 December 2026)');
+{
+  const s = await play([]);
+  const place = { id: 'c1', name: 'Onson' };
+  for (let i = 0; i < 3; i++) s.law.crime(place, 'witchcraft', 'the town', 2, s.game.time + i);
+  s.law.crime(place, 'assault', 'a man', 2, s.game.time);
+  const w = s.law.wantedIn().find((x) => x.id === 'c1')?.for ?? '';
+  ok(w === 'witchcraft (3 counts), assault', `wanted for ${w}`);
+}
+
+console.log('a blade drawn in the streets (from play, 15 December 2026)');
+{
+  const s = await play([person('Gar', -3, 0, { trade: 'guard', template: 'guard' }), person('Ned', -2, 2)]);
+  const inv = s.player!.need(Inventory);
+  const sword = makeItem('sword');
+  inv.stow(sword);
+  ok(s.armsDrawn.drawn().length === 0, 'carried, not drawn');
+  s.armsDrawn.toggle();
+  ok(s.armsDrawn.drawn().some((i) => i.uid === sword.uid) && /draw your sword/.test(log(s)), 'Shift+D draws it');
+  s.advance(2);
+  ok(/Put that sword away/.test(log(s)) && s.people.opinions.of('Ned', s.game.time) < 0, `the watch tell the wanderer to put it away, and folk think the worse (${log(s).slice(-100)})`);
+  s.advance(70);
+  ok(/I told you once/.test(log(s)) && s.law.standing('c1', s.game.time) < 0, 'ignored, the watch speak again, and the town thinks the worse');
+  s.armsDrawn.toggle();
+  ok(!s.armsDrawn.drawn().length && /put away your sword/.test(log(s)), 'and Shift+D puts it away');
+  s.armsDrawn.onAttacked();
+  ok(s.armsDrawn.drawn().length === 1, 'set upon, it is drawn at once');
 }
 
 console.log('what is kept, and taken');

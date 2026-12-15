@@ -160,9 +160,10 @@ export class Locks extends FieldWork {
     const g = this.g;
     if (l.kind === 'door') g.map.setObjectAt(x, y, g.z, objectId(broken ? 'door_open' : 'door')!);
     // A house's door stays unbarred until its lock is mended (game/households.ts).
-    if (l.kind === 'door' && broken) this.s.households.undone(x, y, forced);
-    else this.s.sites.opened.add(tileKey(x, y, g.z));
-    if (broken && this.burgled(x, y)) this.s.justice.burglary(`break into ${l.what === 'the door' ? 'a house' : 'a chest'}`);
+    // (A household at home that heard it answers for itself, the burglary charged once.)
+    const heard = l.kind === 'door' && broken ? this.s.households.undone(x, y, forced) : false;
+    if (!(l.kind === 'door' && broken)) this.s.sites.opened.add(tileKey(x, y, g.z));
+    if (broken && !heard && this.burgled(x, y)) this.s.justice.burglary(`break into ${l.what === 'the door' ? 'a house' : 'a chest'}`);
     g.refresh();
   }
 

@@ -18,7 +18,8 @@ import { TILE_M } from '@worldforge/core/local/chunk';
 import type { PlanImage, StartSite, TravelArea, ViewLayer } from '../worker/protocol';
 import type { Actor } from '../actors/actor';
 import { Inventory } from '../actors/items/inventory';
-import { whyNoRaft } from '../rules/crossing';
+import { swimChance, whyNoRaft } from '../rules/crossing';
+import { Needs } from '../actors/needs';
 import type { Hunting } from '../game/hunt';
 import type { Herbs } from '../game/herbs';
 import type { CampsAway } from '../game/camping/away';
@@ -114,6 +115,23 @@ function search(): void {
 }
 function takeUp(): void {
   if (props.hunt && sign.value) props.hunt.takeUp(sign.value);
+  tick.value++;
+}
+// Swimming a river: the chance of keeping afloat, and a second click asked for where it is poor (docs/design/water.md, W1).
+const swimOdds = computed(() => {
+  void tick.value;
+  const a = props.player;
+  if (!a) return 100;
+  return swimChance(a, { load: a.get(Inventory)?.loadInfo().slow ?? 1, airC: a.get(Needs)?.d.airC ?? 15, river: true });
+});
+const swimAsked = ref(false);
+function swim(): void {
+  if (swimOdds.value < 50 && !swimAsked.value) {
+    swimAsked.value = true;
+    return;
+  }
+  swimAsked.value = false;
+  journey.cross('swim');
   tick.value++;
 }
 const noRaft = computed(() => {
@@ -463,8 +481,8 @@ onBeforeUnmount(() => journey.stop());
           <button @click="signId = ''">Close <kbd>Esc</kbd></button>
         </div>
         <div v-if="atRiver" class="row river">
-          <span>A deep river bars the way.</span>
-          <button @click="journey.cross('swim')">Swim across</button>
+          <span>A deep river bars the way.<template v-if="swimAsked"> <b class="warn">You would keep afloat only {{ swimOdds }} times in a hundred: weighed down as you are, the river could drown you. Click again to swim.</b></template></span>
+          <button :class="{ warn: swimOdds < 50 }" :title="`Swimming: ${swimOdds} in a hundred to keep afloat (your load, your gear's weight, armour, the cold)`" @click="swim">Swim across ({{ swimOdds }}%)</button>
           <button :disabled="!!noRaft" :title="noRaft ?? 'About two hours with an axe or hatchet; rope helps'" @click="journey.cross('raft')">Build a raft (about 2 h)</button>
         </div>
         <div class="row">

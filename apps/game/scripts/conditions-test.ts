@@ -282,6 +282,8 @@ console.log('\nbeast forms');
   const beaver = s.game.time - t0, act = s.game.activity;
   s.game.px = X;
   m.d.shape = undefined;
+  // (No warning at the water's edge here: water-test.ts has it.)
+  s.game.swimWarn = () => null;
   const t1 = s.game.time;
   s.game.move(-1, 0);
   const man = s.game.time - t1;

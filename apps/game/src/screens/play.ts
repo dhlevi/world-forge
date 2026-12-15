@@ -170,6 +170,11 @@ export class PlayScreen extends Screen {
       this.showCrafting();
       return true;
     }
+    // Shift+D: draw a weapon, or put away what is drawn (game/arms-drawn.ts).
+    if (e.code === 'KeyD' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && this.session.state.mode === 'local') {
+      this.session.armsDrawn.toggle();
+      return true;
+    }
     if (e.code === 'KeyD' && !e.shiftKey && !e.ctrlKey && !e.metaKey && this.player) {
       this.showHealth();
       return true;
