@@ -25,7 +25,7 @@ import { Health } from '../actors/health';
 import { stoneOf, stuffWord } from '../actors/items/stuff';
 import { check, type Grade } from '../actors/checks';
 import { defOf, itemName, makeItem, ownWeight, type Item } from '../actors/items/item';
-import { BENCHES, knows, make, plan, RECIPE, RECIPES, type Plan, type Stock } from '../rules/crafting';
+import { BENCHES, knows, make, plan, RECIPE, RECIPES, settable, type Plan, type Stock } from '../rules/crafting';
 import { canWorkOut, knowsRecipe, recipeHours, WORK_OUT_ABOVE } from '../rules/teaching';
 import { Learnt } from '../actors/components';
 import { openGround } from './camp';
@@ -134,6 +134,8 @@ export class Crafting extends FieldWork {
     if (!a) return [];
     const st = this.stock(), out: CraftOption[] = [];
     const things = st.items().filter((i) => defOf(i).decor && !i.decorated);
+    // Pieces of jewellery a stone could be set in (crafting.md, Jewellery).
+    const pieces = st.items().filter((i) => settable(i));
     for (const r of RECIPES) {
       if (!knows(a, r)) continue;
       // A taught recipe not yet learnt: shown, with how it may be learnt.
@@ -143,9 +145,10 @@ export class Crafting extends FieldWork {
         out.push({ key: r.id, plan: { ...p, why: work ? `You have not learnt it; you could work it out yourself (${recipeHours(r) * 2} hours).` : `You have not learnt it: a master of the craft could teach you, or a book; or, ${WORK_OUT_ABOVE} better at the craft, you could work it out.` }, unlearnt: work ? 'workout' : 'teach' });
         continue;
       }
-      if (r.decorate) {
-        if (!things.length) out.push({ key: r.id, plan: plan(a, r, st) });
-        for (const t of things) out.push({ key: `${r.id}:${t.uid}`, plan: plan(a, r, st, t) });
+      if (r.decorate || r.setting) {
+        const list = r.setting ? pieces : things;
+        if (!list.length) out.push({ key: r.id, plan: plan(a, r, st) });
+        for (const t of list) out.push({ key: `${r.id}:${t.uid}`, plan: plan(a, r, st, t) });
       } else out.push({ key: r.id, plan: plan(a, r, st) });
     }
     return out;
@@ -229,6 +232,17 @@ export class Crafting extends FieldWork {
           } else target.decorated = level;
         }
       }
+      // A gemstone set (crafting.md, Jewellery): one of a stack becomes a piece of its own.
+      if (r.setting && target && m.quality) {
+        const gem = m.used[0]?.it;
+        const set = gem?.stuff ? { stuff: gem.stuff, quality: gem.quality } : undefined;
+        if (set && target.qty > 1) {
+          const one = { ...target, uid: `${target.uid}s${this.g.time}`, qty: 1, set, loc: undefined };
+          const x = this.atHand().find((y) => y.it.uid === target.uid);
+          if (x) this.take(x, 1);
+          this.putAway([one]);
+        } else if (set) target.set = set;
+      }
       const left = this.putAway(m.items);
       this.s.say(`${m.text}${left.length ? ` You set ${left.length > 1 ? 'them' : 'it'} down beside you.` : ''}`);
       this.g.ground.version++;
@@ -258,10 +272,15 @@ export class Crafting extends FieldWork {
 
   // ---- Benches ----------------------------------------------------------------------------------
 
+  /** A bench's fee for so many hours: nothing to a member of a guild of this town whose hall keeps it (docs/design/factions.md, Stage F3). */
+  benchFee(kind: string, hours = BENCH_HOURS): number {
+    return this.s.factions.freeBench(kind) ? 0 : BENCH_FEE * hours;
+  }
+
   /** Hires a bench of a kind in this town for so many hours; false if there is no town or no coin. */
   hire(kind: string, hours = BENCH_HOURS): boolean {
-    const town = this.s.justice.settlement(), inv = this.inv;
-    if (!town || !inv || !BENCHES[kind] || !inv.pay(BENCH_FEE * hours)) return false;
+    const town = this.s.justice.settlement(), inv = this.inv, fee = this.benchFee(kind, hours);
+    if (!town || !inv || !BENCHES[kind] || (fee > 0 && !inv.pay(fee))) return false;
     const until = Math.max(this.bench?.kind === kind && this.bench.site === town.id ? this.bench.until : 0, this.g.time) + hours * 3600;
     this.bench = { kind, site: town.id, until };
     this.s.player?.changed();

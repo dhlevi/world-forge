@@ -62,6 +62,8 @@ export interface Teachable {
 
 /** Alchemy taught (Stage A4d): copper an effect of an ingredient, the most ingredients offered at once; a brew's price (times its potion's worth), its hours, and the Alchemy it asks. */
 const INGREDIENT_RATE = 5, INGREDIENT_LESSONS = 30, BREW_PRICE = 3, BREW_HOURS = 2, BREW_SKILL = 5;
+/** A recipe this hard or harder is taught at a guild hall only to its journeymen (docs/design/factions.md, Stage F3). */
+const GUILD_SECRET_LEVEL = 20;
 /** The uncanny virtues, a witch's to teach (with the ill ones). */
 const UNCANNY = new Set(['visions', 'ward', 'sleep', 'madness', 'hex']);
 /** The rarer minerals, and the field guide's rare plants: twice the price to learn. */
@@ -208,14 +210,16 @@ export class Teaching extends FieldWork {
     }
     // The crafts' taught recipes, where their craft is taught.
     const skills = new Set(taughtAt(p.kind, p.role));
+    const hall = this.s.factions.hallOf(p), rank = this.s.factions.hallRank(p);
     if (a) {
       const sk = a.get(Skills), L = this.learnt;
       for (const r of RECIPES) {
         if (!isTaught(r) || !skills.has(r.skill) || L?.knowsRecipe(r.id)) continue;
-        const hours = recipeHours(r), price = this.fee(lessonPrice(teacherLevel(site.tier, p.id, r.skill), true) * hours);
+        const hours = recipeHours(r), price = this.fee(lessonPrice(teacherLevel(site.tier, p.id, r.skill), true) * hours, p);
         const lv = sk?.effective(r.skill) ?? 0;
         const left = this.leftOf(`lesson:recipe:${r.id}`, hours);
-        const why = lv < (r.level ?? 0) ? `You must know the craft better first (level ${r.level}).` : left === hours && (this.inv?.money() ?? 0) < price ? `It costs ${moneyText(price)}.` : null;
+        const guarded = hall && (r.level ?? 0) >= GUILD_SECRET_LEVEL && rank < 1;
+        const why = guarded ? 'The guild teaches that only to its journeymen.' : lv < (r.level ?? 0) ? `You must know the craft better first (level ${r.level}).` : left === hours && (this.inv?.money() ?? 0) < price ? `It costs ${moneyText(price)}.` : null;
         out.push({ key: `recipe:${r.id}`, kind: 'recipe', label: `How to ${r.name.toLowerCase()}`, hours, price, why });
       }
     }
@@ -246,7 +250,7 @@ export class Teaching extends FieldWork {
       .sort((x, y) => Number(carried.has(y.id)) - Number(carried.has(x.id)) || x.name.localeCompare(y.name)).slice(0, INGREDIENT_LESSONS);
     for (const i of unknown) {
       const rare = INGREDIENT_RARE.has(i.id) || PLANTS_RARE.has(i.plant ?? '');
-      const price = this.fee(INGREDIENT_RATE * (i.effects.length - m.knownOf(i.id).length) * (rare ? 2 : 1));
+      const price = this.fee(INGREDIENT_RATE * (i.effects.length - m.knownOf(i.id).length) * (rare ? 2 : 1), p);
       out.push({ key: `ingredient:${i.id}`, kind: 'ingredient', label: `What ${i.name} ${i.name.endsWith('s') ? 'are' : 'is'} good for`, hours: 0.5, price, why: money < price ? `It costs ${moneyText(price)}.` : null });
     }
     // Brews: the teacher's own, from the region's plants where they serve.
@@ -260,8 +264,8 @@ export class Teaching extends FieldWork {
       const rnd = () => ((k = (Math.imul(k, 1103515245) + 12345) >>> 0) / 4294967296);
       const r = al.shopRecipe(fx, localIds, rnd);
       if (!r || known.has(`water|${r.ins.map((i) => i.id).sort().join(',')}`)) continue;
-      const price = this.fee(r.p.value * BREW_PRICE);
-      const why = !pupil ? 'The witch teaches her brews only to one she has taken as a pupil.' : skill < BREW_SKILL ? `You must know a little of alchemy first (Alchemy ${BREW_SKILL}).` : money < price ? `It costs ${moneyText(price)}.` : null;
+      const price = this.fee(r.p.value * BREW_PRICE, p);
+      const why = !pupil ? 'The witch teaches her brews only to one she has taken as a pupil.' : who === 'guild' && !COMMON_REMEDIES.includes(fx) && this.s.factions.hallRank(p) < 1 ? "The guild teaches its own brews only to its journeymen." : skill < BREW_SKILL ? `You must know a little of alchemy first (Alchemy ${BREW_SKILL}).` : money < price ? `It costs ${moneyText(price)}.` : null;
       out.push({ key: `brew:${fx}`, kind: 'brew', label: `How to brew a ${r.p.name} (${r.ins.map((i) => INGREDIENT.get(i.id)?.name ?? i.id).join(' and ')}, in water)`, hours: BREW_HOURS, price, why });
     }
     return out;
@@ -274,8 +278,10 @@ export class Teaching extends FieldWork {
   }
 
   /** A fee by the wanderer's name here (game/reputation.ts). */
-  private fee(base: number): number {
-    return Math.max(1, Math.round(base * this.s.reputation.buyFactor()));
+  private fee(base: number, p?: SitePlace): number {
+    // Half to a member of the hall's guild (docs/design/factions.md, Stage F3).
+    const half = p && this.s.factions.hallRank(p) >= 0 ? 0.5 : 1;
+    return Math.max(1, Math.round(base * half * this.s.reputation.buyFactor()));
   }
 
   /**

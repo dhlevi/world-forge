@@ -423,7 +423,7 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   sight, courage) of fair strength or better, for 10 copper and 25 a potion. A collect task's pattern
   is tried against an item's kind, and for alchemy's goods what they are (`questKey`:
   "ingredient|ing:plant:yarrow", "brew|mend=3|ease=1").
-- **Not yet:** the guild's bench free to its members waits for guild memberships (as decided).
+- **Since built:** the guild's bench free to its members, with guild memberships (factions.md, Stage F3).
 - **Tests:** `scripts/alchemy-world-test.ts` (the A4b sections).
 
 ### A4c: minerals mined and found below
@@ -528,8 +528,8 @@ chain after the oils test.
 - **Affinities:** the table of elements to effects stands, as above.
 - **Used is gone:** ingredients used in a cast are spent, a wrong guess included.
 - **Ready potions:** apothecaries sell them, at inflated prices.
-- **The guild's free bench** needs membership of the guild, which waits for guild memberships
-  (to come soon, as their own system).
+- **The guild's free bench** needs membership of the guild: built with the guild halls
+  (factions.md, Stage F3, 14 December 2026).
 
 ## Proposed for the design stage
 

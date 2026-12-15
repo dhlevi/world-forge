@@ -35,6 +35,7 @@ import { FieldWork } from './fieldwork';
 import type { Foe } from './foes';
 import type { SpellTarget } from './magic';
 import { cap } from '../util';
+import { settable } from '../rules/crafting';
 
 /** An imbuing asked for: the spell, the way, the thing, and the anchor (a carried thing's uid, or a rune cut in the thing). */
 export interface ImbueOrder {
@@ -128,6 +129,8 @@ export class Imbuing extends FieldWork {
       const m = modeWhy(o.spell, o.mode);
       if (m) return m;
       if (!an) return o.anchor === 'rune' ? 'Choose the thing to cut the rune in.' : 'Choose an anchor: a gemstone, a relic or a great beast\'s bone.';
+      // A stone set in a piece anchors a spell only in that piece (crafting.md, Jewellery).
+      if (anchorIt?.set && anchorIt.def !== 'gem' && anchorIt.uid !== vessel.uid) return `The stone set in the ${itemName(anchorIt)} can hold a spell only in that piece.`;
       if (o.anchor === 'rune' && !takesRune(vessel)) return 'A rune is cut only into worked metal (a smith\'s weapon or armour, or a jewel).';
       if (crack === null) return `It is too much for ${anchorWords(an.anchor, an.grade)} (complexity ${cx}; it holds ${c!.complexity}).`;
       if (artificer) return inv.money() < out.fee ? `The artificer asks ${moneyText(out.fee)}.` : null;
@@ -150,11 +153,15 @@ export class Imbuing extends FieldWork {
     if (!(await this.spend(p.hours * 3600, `Laying ${o.spell.name} into the ${itemName(vessel)}`, `imbue:${o.vessel}:${o.spell.name}`))) return false;
     const strain = this.s.magic.pay(o.spell, spellReagents(a, o.spell, {}, true));
     const an = o.anchor === 'rune' ? null : inv.get(o.anchor);
+    // Its own stone (crafting.md, Jewellery): the piece is kept; a crack takes the stone from it.
+    const own = !!an && an.uid === vessel.uid && !!vessel.set;
     const cracked = this.g.dice.random() < p.crack;
     const r = check(a, 'artificing', { difficulty: p.complexity * 3, now: this.g.time });
     if (cracked || r.grade === 'fumble') {
-      if (an) this.useOne(an);
-      this.s.say(`${an ? `The ${itemName(an)} cracks across` : 'The rune splits and blackens'} as the spell goes in, and the magic spills out and is lost.${strain}`);
+      const stoneName = own ? itemName({ ...vessel, set: undefined, qty: 1 }) : '';
+      if (own) delete vessel.set;
+      else if (an) this.useOne(an);
+      this.s.say(`${own ? `The stone set in the ${stoneName} cracks across` : an ? `The ${itemName(an)} cracks across` : 'The rune splits and blackens'} as the spell goes in, and the magic spills out and is lost.${strain}`);
       return false;
     }
     if (!r.ok) {
@@ -163,9 +170,12 @@ export class Imbuing extends FieldWork {
     }
     const kind = an ? anchorOf(an)! : { anchor: 'rune' as const, grade: Math.max(0, ['poor', 'common', 'fine', 'masterwork'].indexOf(vessel.quality)) };
     vessel.imbued = imbuedOf(o.spell, o.mode, kind.anchor, kind.grade, this.g.time, a.get(Identity)?.name);
-    if (an) this.useOne(an);
+    const set = an && !own ? `, set with the ${itemName({ ...an, qty: 1 })}` : own ? ', held by its own stone' : ', and cut its rune';
+    // A named stone laid into a piece of jewellery is set in it (crafting.md, Jewellery).
+    if (an && !own && an.def === 'gem' && an.stuff && settable(vessel)) vessel.set = { stuff: an.stuff, quality: an.quality };
+    if (an && !own) this.useOne(an);
     this.s.reputation.deed('mage', 1, 0);
-    this.s.say(`You lay ${o.spell.name} into the ${itemName(vessel)}${an ? `, set with the ${itemName(an)}` : ', and cut its rune'}. ${cap(imbuedWords(vessel.imbued, true, this.g.time))}${strain}`);
+    this.s.say(`You lay ${o.spell.name} into the ${itemName(vessel)}${set}. ${cap(imbuedWords(vessel.imbued, true, this.g.time))}${strain}`);
     a.changed();
     return true;
   }

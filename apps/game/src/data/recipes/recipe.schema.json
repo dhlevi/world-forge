@@ -113,6 +113,10 @@
         },
         "plain": {
           "type": "boolean"
+        },
+        "stuff": {
+          "type": "string",
+          "description": "Made of this, whatever its inputs (silver wire from a bar of silver; fired clay)."
         }
       },
       "additionalProperties": false
@@ -209,6 +213,10 @@
         },
         "about": {
           "type": "string"
+        },
+        "setting": {
+          "type": "boolean",
+          "description": "Setting: sets its gemstone (the input) in a piece of jewellery chosen in the window; it has no outputs of its own."
         }
       }
     }

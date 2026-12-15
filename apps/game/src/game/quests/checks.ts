@@ -23,7 +23,8 @@
 import { check } from '../../actors/checks';
 import type { Inventory } from '../../actors/items/inventory';
 import type { Item } from '../../actors/items/item';
-import { Skills } from '../../actors/components';
+import { Identity, Skills } from '../../actors/components';
+import { QUALITIES } from '../../actors/items/defs';
 import { cap } from '../../util';
 import type { QuestEngine } from './engine';
 import { lurk } from './contract';
@@ -107,11 +108,16 @@ export function questKey(i: Item): string {
   return i.def;
 }
 
-/** The things carried that count toward a collect task, and how many (a carcass counts three). */
-export function carriedFor(inv: Inventory | undefined, k: QTask): { items: Item[]; n: number } {
+/**
+ * The things carried that count toward a collect task, and how many (a carcass counts three). For a
+ * make task, only things of the wanderer's own making (`maker`), as good as asked or better
+ * (docs/design/factions.md, Stage F3).
+ */
+export function carriedFor(inv: Inventory | undefined, k: QTask, maker?: string): { items: Item[]; n: number } {
   if (!inv || !k.match) return { items: [], n: 0 };
-  const re = new RegExp(k.match);
-  const items = inv.d.items.filter((i) => re.test(questKey(i)) && !i.quest);
+  if (k.type === 'make' && !maker) return { items: [], n: 0 };
+  const re = new RegExp(k.match), least = QUALITIES.indexOf(k.quality ?? 'poor');
+  const items = inv.d.items.filter((i) => re.test(questKey(i)) && !i.quest && (k.type !== 'make' || (i.maker === maker && QUALITIES.indexOf(i.quality) >= least)));
   return { items, n: items.reduce((x, i) => x + (i.def === 'carcass' ? 3 : i.qty), 0) };
 }
 
@@ -161,16 +167,26 @@ const talk: Handover = {
   },
 };
 
-/** Collect: so many of a kind carried, handed over to the role named. */
+/** The wanderer's name, for a make task's things of their own making. */
+function makerOf(e: QuestEngine): string | undefined {
+  return e.s.player?.get(Identity)?.name;
+}
+
+/** How many are carried of those wanted (of the wanderer's own making, for a make task). */
+function wantWords(k: QTask, n: number): string {
+  return k.type === 'make' ? `You have ${n} of the ${k.count ?? 1} wanted of your own making${k.quality && k.quality !== 'poor' && k.quality !== 'common' ? `, ${k.quality === 'fine' ? 'finely made' : "a master's work"}` : ''}.` : `You have ${n} of the ${k.count} wanted.`;
+}
+
+/** Collect: so many of a kind carried, handed over to the role named (and make: of the wanderer's own making). */
 const collect: Handover = {
   offer(e, q, k, who, id) {
     if (!k.deliverTo || !isRole(q.roles[k.deliverTo], who)) return [];
-    const n = carriedFor(e.inv, k).n;
-    return [{ id, label: `Hand over ${k.label.charAt(0).toLowerCase()}${k.label.slice(1)}`, why: n < (k.count ?? 1) ? `You have ${n} of the ${k.count} wanted.` : null }];
+    const n = carriedFor(e.inv, k, makerOf(e)).n;
+    return [{ id, label: `Hand over ${k.label.charAt(0).toLowerCase()}${k.label.slice(1)}`, why: n < (k.count ?? 1) ? wantWords(k, n) : null }];
   },
   act(e, q, k) {
-    const inv = e.inv, c = carriedFor(inv, k);
-    if (!inv || c.n < (k.count ?? 1)) return `You have ${c.n} of the ${k.count} wanted.`;
+    const inv = e.inv, c = carriedFor(inv, k, makerOf(e));
+    if (!inv || c.n < (k.count ?? 1)) return wantWords(k, c.n);
     let left = k.count ?? 1;
     for (const it of c.items) {
       if (left <= 0) break;
@@ -243,7 +259,7 @@ const deliver: Handover = {
 };
 
 /** The tasks done by handing over or saying a thing, by type. */
-export const HANDOVERS: Partial<Record<TaskType, Handover>> = { talk, collect, retrieve, deliver, escort: escortTalk };
+export const HANDOVERS: Partial<Record<TaskType, Handover>> = { talk, collect, make: collect, retrieve, deliver, escort: escortTalk };
 
 /** Every task type with a check of some kind (held equal to `BUILT_TYPES` by the tests). */
 export const CHECKED_TYPES: ReadonlySet<TaskType> = new Set<TaskType>([...Object.keys(TURN_CHECKS), ...Object.keys(HANDOVERS), 'defeat'] as TaskType[]);

@@ -207,8 +207,12 @@ const lately = (s: PlaySession) => s.hud.log.slice(-8).map((l) => l.text).join('
   a.need(Skills).d.levels.carpentry = 22;
   ok(!knowsRecipe(a, jug), 'carving a jug (level 20) is not known by skill alone');
   ok(!canWorkOut(a, jug), 'nor can it be worked out at 22');
+  const c0 = s.teaching.teachables(guild, site).find((t) => t.key === 'recipe:carve_jug');
+  ok(!!c0 && /journeymen/.test(c0.why ?? ''), `the masons' hall keeps its higher recipes for its journeymen (${c0?.why}; docs/design/factions.md, Stage F3)`);
+  s.factions.book.join(s.factions.hallGuild('masons', { id: 'tw1', name: 'Onson' }), 'asked', s.game.time);
+  s.factions.book.members.get('guild:masons@tw1')!.rank = 1;
   const c = s.teaching.teachables(guild, site).find((t) => t.key === 'recipe:carve_jug');
-  ok(!!c && !c.why, `the masons' hall teaches it (${c?.label}, ${c?.hours} hours)`);
+  ok(!!c && !c.why, `the masons' hall teaches it to a journeyman (${c?.label}, ${c?.hours} hours)`);
   await s.teaching.teach(guild, site, 'recipe:carve_jug', (sec) => s.advance(sec));
   ok(knowsRecipe(a, jug) && !!a.get(Learnt)?.knowsRecipe('carve_jug'), 'taught, it is known');
   const box = RECIPE.get('make_box')!;

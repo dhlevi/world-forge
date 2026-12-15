@@ -1,0 +1,541 @@
+{
+  "$schema": "./recipe.schema.json",
+  "about": "Jewellery (docs/design/crafting.md, Jewellery): bars drawn into wire, chains and pieces made at a jeweller's bench, gemstones set; wooden and clay beads, bangles and rings anywhere.",
+  "recipes": [
+    {
+      "id": "draw_silver_wire",
+      "name": "Draw a bar of silver into wire",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 15,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "trade_silver"
+        }
+      ],
+      "bench": "jeweller",
+      "about": "The bar melted, cast into a rod and drawn through the plate, finer at every hole: a hundred lengths of silver wire.",
+      "outputs": [
+        {
+          "item": "wire",
+          "qty": 100,
+          "stuff": "silver"
+        }
+      ]
+    },
+    {
+      "id": "draw_gold_wire",
+      "name": "Draw a small bar of gold into wire",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 20,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "trade_gold"
+        }
+      ],
+      "bench": "jeweller",
+      "level": 5,
+      "about": "Gold drawn soft and fine through the plate: twenty lengths of wire from the small bar.",
+      "outputs": [
+        {
+          "item": "wire",
+          "qty": 20,
+          "stuff": "gold"
+        }
+      ]
+    },
+    {
+      "id": "draw_platinum_wire",
+      "name": "Draw a small bar of platinum into wire",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 35,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "platinum_bar"
+        }
+      ],
+      "bench": "jeweller",
+      "level": 15,
+      "about": "Platinum, stubborn in the fire and hard under the plate, drawn into twenty lengths of wire.",
+      "outputs": [
+        {
+          "item": "wire",
+          "qty": 20,
+          "stuff": "platinum"
+        }
+      ]
+    },
+    {
+      "id": "draw_copper_wire",
+      "name": "Draw a bar of copper into wire",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 10,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "trade_copper"
+        }
+      ],
+      "bench": "jeweller",
+      "about": "A bar of copper drawn into a hundred heavier lengths of wire, for cheap rings and bangles.",
+      "outputs": [
+        {
+          "item": "wire",
+          "qty": 100,
+          "kg": 0.05,
+          "stuff": "copper"
+        }
+      ]
+    },
+    {
+      "id": "draw_tin_wire",
+      "name": "Draw a bar of tin into pewter wire",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 10,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "trade_tin"
+        }
+      ],
+      "bench": "jeweller",
+      "about": "Tin, hardened with a little lead and copper into pewter, drawn into a hundred lengths of wire.",
+      "outputs": [
+        {
+          "item": "wire",
+          "qty": 100,
+          "kg": 0.05,
+          "stuff": "tin"
+        }
+      ]
+    },
+    {
+      "id": "draw_iron_wire",
+      "name": "Draw a billet of iron into wire",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "iron_billet"
+        }
+      ],
+      "bench": "jeweller",
+      "about": "A billet of iron drawn hot, then cold, into twenty lengths of black wire.",
+      "outputs": [
+        {
+          "item": "wire",
+          "qty": 20,
+          "kg": 0.05,
+          "stuff": "iron"
+        }
+      ]
+    },
+    {
+      "id": "make_chain",
+      "name": "Make a fine chain",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 25,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "wire",
+          "qty": 3
+        }
+      ],
+      "bench": "jeweller",
+      "about": "Wire wound on a mandrel, cut into rings, and each tiny link closed through the last: a chain for the neck or the ankle.",
+      "outputs": [
+        {
+          "item": "chain"
+        }
+      ]
+    },
+    {
+      "id": "make_ring",
+      "name": "Make a ring",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 15,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "wire"
+        }
+      ],
+      "bench": "jeweller",
+      "about": "A band bent round the mandrel, soldered and planished.",
+      "outputs": [
+        {
+          "item": "ring"
+        }
+      ]
+    },
+    {
+      "id": "make_earrings",
+      "name": "Make earrings",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 20,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "wire"
+        }
+      ],
+      "bench": "jeweller",
+      "about": "A pair of hoops and their wires.",
+      "outputs": [
+        {
+          "item": "earrings"
+        }
+      ]
+    },
+    {
+      "id": "make_bracelet",
+      "name": "Make a bracelet",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 15,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "wire",
+          "qty": 2
+        }
+      ],
+      "bench": "jeweller",
+      "about": "Two lengths of wire twisted and closed into a bangle.",
+      "outputs": [
+        {
+          "item": "bracelet"
+        }
+      ]
+    },
+    {
+      "id": "make_brooch",
+      "name": "Make a brooch",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 20,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "wire",
+          "qty": 2
+        }
+      ],
+      "bench": "jeweller",
+      "about": "A ring brooch and its pin, to fasten a cloak.",
+      "outputs": [
+        {
+          "item": "brooch"
+        }
+      ]
+    },
+    {
+      "id": "make_necklace",
+      "name": "Make a necklace",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 15,
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "chain"
+        },
+        {
+          "item": "wire"
+        }
+      ],
+      "bench": "jeweller",
+      "about": "A chain given its clasp, to hang at the neck.",
+      "outputs": [
+        {
+          "item": "necklace"
+        }
+      ]
+    },
+    {
+      "id": "make_anklet",
+      "name": "Make an anklet",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 10,
+      "minutes": 20,
+      "inputs": [
+        {
+          "item": "chain"
+        }
+      ],
+      "bench": "jeweller",
+      "about": "A chain closed with a hook, for the ankle.",
+      "outputs": [
+        {
+          "item": "anklet"
+        }
+      ]
+    },
+    {
+      "id": "make_torc",
+      "name": "Make a torc",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 25,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "wire",
+          "qty": 4
+        }
+      ],
+      "bench": "jeweller",
+      "level": 5,
+      "about": "Four lengths twisted together hot into a rope of metal, bent into a ring for the neck, the ends hammered into knobs.",
+      "outputs": [
+        {
+          "item": "torc"
+        }
+      ]
+    },
+    {
+      "id": "make_circlet",
+      "name": "Make a circlet",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 35,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "wire",
+          "qty": 4
+        }
+      ],
+      "bench": "jeweller",
+      "level": 15,
+      "about": "A band for the brow, hammered thin and chased with a pattern.",
+      "outputs": [
+        {
+          "item": "circlet"
+        }
+      ]
+    },
+    {
+      "id": "make_signet",
+      "name": "Make a signet ring",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 40,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "wire",
+          "qty": 2
+        }
+      ],
+      "bench": "jeweller",
+      "level": 20,
+      "about": "A heavy ring, its bezel cut in reverse with a seal for wax. Taught.",
+      "outputs": [
+        {
+          "item": "signet_ring"
+        }
+      ]
+    },
+    {
+      "id": "set_gem",
+      "name": "Set a gemstone",
+      "craft": "jewellery",
+      "skill": "jewelsmith",
+      "dc": 30,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "gem"
+        }
+      ],
+      "bench": "jeweller",
+      "level": 5,
+      "setting": true,
+      "about": "A gemstone set in a piece of metal jewellery: a bezel or claws raised, and closed over the stone. A stone so set may later hold a spell in the piece (imbuing).",
+      "outputs": []
+    },
+    {
+      "id": "carve_wood_rings",
+      "name": "Carve wooden rings",
+      "craft": "jewellery",
+      "skill": "carpentry",
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "wood_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "chisel"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Rings turned and carved from a block, polished with wax.",
+      "outputs": [
+        {
+          "item": "ring",
+          "qty": 6
+        }
+      ]
+    },
+    {
+      "id": "carve_wood_bangles",
+      "name": "Carve wooden bangles",
+      "craft": "jewellery",
+      "skill": "carpentry",
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "wood_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "chisel"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Bangles carved from a block of wood and polished.",
+      "outputs": [
+        {
+          "item": "bracelet",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": "carve_wood_beads",
+      "name": "Carve a string of wooden beads",
+      "craft": "jewellery",
+      "skill": "carpentry",
+      "dc": 15,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "wood_block"
+        },
+        {
+          "item": "cord"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "chisel"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Beads carved and bored, strung on cord: two strings from a block.",
+      "outputs": [
+        {
+          "item": "necklace",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "clay_beads",
+      "name": "Make clay beads",
+      "craft": "jewellery",
+      "skill": "artistry",
+      "dc": 10,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "clay"
+        },
+        {
+          "item": "cord"
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "Beads rolled, pierced and fired in the embers, strung on cord.",
+      "outputs": [
+        {
+          "item": "necklace",
+          "qty": 2,
+          "stuff": "clay"
+        }
+      ]
+    },
+    {
+      "id": "clay_bangles",
+      "name": "Make clay bangles",
+      "craft": "jewellery",
+      "skill": "artistry",
+      "dc": 10,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "clay"
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "Bangles rolled, joined and fired in the embers.",
+      "outputs": [
+        {
+          "item": "bracelet",
+          "qty": 3,
+          "stuff": "clay"
+        }
+      ]
+    },
+    {
+      "id": "clay_rings",
+      "name": "Make clay rings",
+      "craft": "jewellery",
+      "skill": "artistry",
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "clay"
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "Small rings modelled and fired in the embers.",
+      "outputs": [
+        {
+          "item": "ring",
+          "qty": 6,
+          "stuff": "clay"
+        }
+      ]
+    }
+  ]
+}

@@ -15,8 +15,10 @@ export interface StuffDef {
   word: string;
   /** Its worth against a common wood (1). */
   worth: number;
-  /** Wood, stone, or a gem's kind (an uncut stone's, and the gemstone cut from it). */
-  kind: 'wood' | 'stone' | 'gem';
+  /** Wood, stone, a gem's kind (an uncut stone's, and the gemstone cut from it), a metal or clay. */
+  kind: 'wood' | 'stone' | 'gem' | 'metal' | 'clay';
+  /** A jewel's worth of it against silver (1), where it differs from `worth` (crafting.md, Jewellery). */
+  jewel?: number;
   /** A gem's name for more than one ("rubies"). */
   plural?: string;
   /** A gem's: steps its cut gemstone's quality is raised (or lowered) from the cutting's (an anchor of imbuing). */
@@ -60,6 +62,15 @@ export const STUFF: Record<string, StuffDef> = {
   garnet: { word: 'garnet', plural: 'garnets', worth: 0.8, kind: 'gem' },
   amethyst: { word: 'amethyst', plural: 'amethysts', worth: 0.8, kind: 'gem' },
   quartz: { word: 'rock crystal', plural: 'rock crystals', worth: 0.25, kind: 'gem', grade: -1 },
+  // Metals and clay (crafting.md, Jewellery): a wire's worth by its bar's (a hundredth of a bar of
+  // silver is 1), and a jewel's against one of silver, with the work in it.
+  iron: { word: 'iron', worth: 0.015, kind: 'metal', jewel: 0.15 },
+  tin: { word: 'pewter', worth: 0.075, kind: 'metal', jewel: 0.2 },
+  copper: { word: 'copper', worth: 0.04, kind: 'metal', jewel: 0.3 },
+  silver: { word: 'silver', worth: 1, kind: 'metal', jewel: 1 },
+  gold: { word: 'gold', worth: 10, kind: 'metal', jewel: 12 },
+  platinum: { word: 'platinum', worth: 15, kind: 'metal', jewel: 18 },
+  clay: { word: 'clay', worth: 1, kind: 'clay', jewel: 0.1 },
 };
 
 /** The gems of a mine's veins (with how often each is met), the deep's crystals, and those only deep down. */
@@ -108,8 +119,18 @@ export function stoneOf(ground: string, x: number, y: number): string {
 /** The word for a thing's stuff ("oak"), or nothing. */
 export const stuffWord = (id: string | undefined): string => (id ? STUFF[id]?.word ?? id : '');
 
-/** What a thing's stuff does to its worth. */
-export const stuffWorth = (id: string | undefined): number => (id ? STUFF[id]?.worth ?? 1 : 1);
+/**
+ * What a thing's stuff does to its worth; for a jewel (and a jeweller's chain), its worth as a jewel
+ * against one of silver: a wooden or stone one a sixth or so of its wood's or stone's worth.
+ */
+export const stuffWorth = (id: string | undefined, jewel = false): number => {
+  const s = id ? STUFF[id] : undefined;
+  if (!s) return 1;
+  if (!jewel) return s.worth;
+  return s.jewel ?? (s.kind === 'wood' || s.kind === 'stone' ? s.worth * JEWEL_PLAIN : s.worth);
+};
+/** A wooden or stone jewel's worth against its stuff's. */
+const JEWEL_PLAIN = 0.15;
 
 /** How decoration is told and what it adds to a thing's worth (crafting.md, Decoration; 1 to 3). */
 export const DECOR: Record<number, { word: string; worth: number }> = {

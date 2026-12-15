@@ -113,6 +113,8 @@ export interface Item {
   stuff?: string;
   /** Carved with decoration (crafting.md, Decoration): 1 roughly, 2 carved, 3 finely. */
   decorated?: number;
+  /** A gemstone set in it (crafting.md, Jewellery): its kind (a stuff) and quality. */
+  set?: { stuff: string; quality: Quality };
   /** Who made it, by name, when the wanderer did (crafting.md, Quality). */
   maker?: string;
   /** A spell book's spells (docs/design/magic.md). */
@@ -199,7 +201,10 @@ export function itemName(it: Item, article = false): string {
   const ingName = it.ingName ? `${kind} of ${it.def === 'dried_ingredient' ? 'dried ' : ''}${it.ingName}` : '';
   // A brewed potion (Stage A2): "a strong draught of mending", "3 weak tinctures of sleep".
   const potName = it.potion ? (it.qty > 1 ? it.potion.plural : it.potion.name) : '';
-  const named = it.name ?? (potName || ingName || uncut || (made ? `${made} ${kind}` : kind));
+  // A gemstone set in it (crafting.md, Jewellery): "a silver ring set with a ruby", "gold earrings set with garnets".
+  const gs = it.set ? STUFF[it.set.stuff] : undefined;
+  const setWords = gs ? ` set with ${it.qty > 1 || d.plural === d.name ? gs.plural ?? `${gs.word}s` : `${/^[aeiou]/i.test(gs.word) ? 'an' : 'a'} ${gs.word}`}` : '';
+  const named = it.name ?? (potName || ingName || uncut || `${made ? `${made} ${kind}` : kind}${setWords}`);
   // Food past its best says so (actors/items/spoil.ts).
   const stage = STAGE_WORD[spoilStage(it.def, it.aged)];
   const base0 = stage ? `${stage} ${named}` : named;
@@ -229,11 +234,13 @@ export function itemValue(it: Item): number {
   const used = d.uses && it.uses !== undefined ? it.uses / d.uses : 1;
   // Dirty clothes fetch less until washed; blood and stains for good (backlog C4).
   const soiled = (1 - (it.dirt ?? 0) * 0.003) * (1 - (it.blood ?? 0) * 0.004) * (1 - (it.stain ?? 0) * 0.006);
-  const made = stuffWorth(it.stuff) * (it.decorated ? DECOR[it.decorated]?.worth ?? 1 : 1);
+  const made = stuffWorth(it.stuff, d.kind === 'jewellery' || d.id === 'chain') * (it.decorated ? DECOR[it.decorated]?.worth ?? 1 : 1);
+  // A gemstone set in it: the stone's own worth.
+  const stone = it.set ? itemDef('gem').value * stuffWorth(it.set.stuff) * QUALITY_VALUE[it.set.quality] : 0;
   // A spell laid in it (docs/design/magic.md, Stage M3): by its anchor, its power and its charges; one that holds for good, far more.
   const im = it.imbued;
   const magic = im ? (60 + im.spell.power * 40) * (1 + im.grade) * (im.until === undefined && im.mode !== 'use' && im.mode !== 'trigger' ? 3 : 1) + (im.charges ?? 0) * 15 : 0;
-  return Math.max(0, Math.round(((it.potion?.value ?? it.ingValue ?? d.value) * QUALITY_VALUE[it.quality] * cond * used * soiled * made + magic) * it.qty));
+  return Math.max(0, Math.round(((it.potion?.value ?? it.ingValue ?? d.value) * QUALITY_VALUE[it.quality] * cond * used * soiled * made + stone + magic) * it.qty));
 }
 
 /** Its own weight (kg), without what it holds. */
@@ -249,5 +256,5 @@ export const fitsSize = (it: Item, max: Size): boolean => sizeRank(sizeOf(it)) <
 /** Whether two stacks can be one (the same kind, quality and state). */
 export function stacksWith(a: Item, b: Item): boolean {
   const d = defOf(a);
-  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && a.ing === b.ing && JSON.stringify(a.potion ?? null) === JSON.stringify(b.potion ?? null) && JSON.stringify(a.coat ?? null) === JSON.stringify(b.coat ?? null) && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
+  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && a.ing === b.ing && JSON.stringify(a.potion ?? null) === JSON.stringify(b.potion ?? null) && JSON.stringify(a.coat ?? null) === JSON.stringify(b.coat ?? null) && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && JSON.stringify(a.set ?? null) === JSON.stringify(b.set ?? null) && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
 }

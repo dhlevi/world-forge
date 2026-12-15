@@ -12,7 +12,7 @@
  *   sickness and weakness, past 90 senselessness, at 100 death (Constitution adds to what is borne).
  * - **The apothecary** sells minerals and dried herbs (`wares`), and potions of the day (`potionWares`, Stage A4b).
  */
-import { Alchemy, dependenceWord, DRUNK, drunkWord, SUBSTANCES, WITHDRAWAL_MODS, withdrawalAt, Magic, Mood, Pools, Skills, Traits } from '../actors/components';
+import { Alchemy, dependenceWord, DRUNK, drunkWord, Identity, SUBSTANCES, WITHDRAWAL_MODS, withdrawalAt, Magic, Mood, Pools, Skills, Traits } from '../actors/components';
 import { chanceFor, check } from '../actors/checks';
 import { itemDef as itemDefOf } from '../actors/items/defs';
 import { usePortion } from '../rules/tasks';
@@ -28,7 +28,7 @@ import { hashString } from '@worldforge/core/gen/rng';
 import { FieldWork } from './fieldwork';
 
 /** The minerals an apothecary has only now and then, the guild always (Stage A4b). */
-const RARE_MINERALS = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber']);
+export const RARE_MINERALS = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber']);
 /** The remedies made every day, and the rarer potions made now and then (Stage A4b). */
 export const COMMON_REMEDIES = ['mend', 'staunch', 'ease', 'fever'];
 export const RARER_REMEDIES = ['chest', 'gut', 'cleanse', 'antidote', 'warm', 'sleep', 'wake', 'calm', 'courage', 'wits', 'nightsight', 'strength', 'ward', 'visions'];
@@ -529,6 +529,9 @@ export class Alchemist extends FieldWork {
     this.takeOne(inv.d.items.find((i) => i.def === 'vial')!);
     const pot = makeItem('brew');
     pot.potion = p;
+    // Of the wanderer's own making (the guilds' work asks for it: docs/design/factions.md, Stage F3).
+    const maker = a.get(Identity)?.name;
+    if (maker) pot.maker = maker;
     this.stow([pot]);
     // What is drawn out is learnt of each ingredient that has it; the brew is kept, to be made again.
     const m = this.mine()!;

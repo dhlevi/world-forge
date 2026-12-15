@@ -120,6 +120,18 @@
       "wear": { "jewel": "ankles", "seconds": 5 },
       "durable": false,
       "sold": ["market"]
+    },
+    {
+      "id": "torc",
+      "name": "torc",
+      "kind": "jewellery",
+      "weight": 0.15,
+      "bulk": 0.1,
+      "size": "small",
+      "value": 90,
+      "wear": { "jewel": "neck", "seconds": 8 },
+      "durable": false,
+      "about": "A rigid ring for the neck, twisted from rods of metal, its ends worked into knobs."
     }
   ]
 }

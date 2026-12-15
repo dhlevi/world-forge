@@ -20,14 +20,15 @@ import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
-import { Skills } from '../src/actors/components';
+import { Identity, Skills } from '../src/actors/components';
 import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { INGREDIENT } from '../src/rules/alchemy';
 import { ITEM } from '../src/actors/items/defs';
 import { DEEP_MINE_LEVELS, DEEPEST_LEVELS, VEIN_OF } from '../src/game/mining';
-import { make, plan, RECIPE } from '../src/rules/crafting';
+import { make, plan, RECIPE, RECIPES } from '../src/rules/crafting';
+import { isTaught, knowsRecipe } from '../src/rules/teaching';
 import { STUFF, CRYSTAL_GEMS } from '../src/actors/items/stuff';
 import { itemName, itemValue } from '../src/actors/items/item';
 import type { StartSite } from '../src/worker/protocol';
@@ -262,6 +263,41 @@ const held = (s: PlaySession, id: string) => s.player!.need(Inventory).d.items.f
   const g1 = gr.items[0], g2 = gq.items[0];
   ok(!!g1 && g1.def === 'gem' && g1.stuff === 'ruby' && g1.quality === 'fine' && !!g2 && g2.quality === 'poor', `a ruby cut well is a fine gemstone, rock crystal a poor one (${g1 && itemName(g1, true)}, ${g2 && itemName(g2, true)} ${g2?.quality})`);
   ok(itemValue(g1) > itemValue(g2) * 5 && itemValue(makeItem('trade_iron')) > 5 * itemValue(makeItem('iron_ore')), 'a ruby worth far more than rock crystal, a bar more than its ore');
+}
+
+{
+  // The forge (crafting.md, The forge): a bar cut into billets, billets worked into tools, blades and armour.
+  const s = await play();
+  const a = s.player!, inv = a.need(Inventory);
+  skill(s, 'smithing', 40);
+  skill(s, 'weaponsmith', 40);
+  skill(s, 'armorsmith', 40);
+  rolls(s, 30);
+  const count = (def: string) => inv.d.items.filter((i) => i.def === def).reduce((t, i) => t + i.qty, 0);
+  const stock = (benches: string[]) => ({ items: () => inv.d.items, benches, water: true, fire: true });
+  const forged = RECIPES.filter((r) => r.craft === 'forge');
+  ok(forged.length >= 20 && forged.every((r) => r.bench === 'forge'), `${forged.length} recipes of the forge, all at a forge`);
+  const bySkill = (k: string) => forged.filter((r) => r.skill === k).map((r) => r.outputs[0].item);
+  ok(bySkill('smithing').includes('hammer') && bySkill('weaponsmith').includes('sword') && bySkill('armorsmith').includes('mail_shirt'), `tools by Smithing (${bySkill('smithing').length}), blades by Weaponsmith (${bySkill('weaponsmith').length}), armour by Armorsmith (${bySkill('armorsmith').length})`);
+  inv.stow(makeItem('trade_iron'));
+  inv.stow(makeItem('coal', { qty: 5 }));
+  const cut = RECIPE.get('cut_billets')!;
+  ok(!!plan(a, cut, stock([])).why, `metal is worked only at a forge (${plan(a, cut, stock([])).why})`);
+  const m1 = make(a, plan(a, cut, stock(['forge'])), s.game.time);
+  for (const it of m1.items) inv.stow(it);
+  ok(count('iron_billet') === 10 && m1.used.some((u) => u.it.def === 'trade_iron'), `a bar of iron cut into ten billets (${m1.text})`);
+  const knife = make(a, plan(a, RECIPE.get('forge_knife')!, stock(['forge'])), s.game.time);
+  const name = a.get(Identity)?.name;
+  ok(knife.items.length === 1 && knife.items[0].def === 'knife' && knife.items[0].maker === name, `a billet and fuel make a knife of the wanderer's making (${knife.text})`);
+  ok(knife.used.some((u) => u.it.def === 'coal') && knife.used.some((u) => u.it.def === 'iron_billet'), 'the billet and the fuel used up');
+  const nails = make(a, plan(a, RECIPE.get('forge_nails')!, stock(['forge'])), s.game.time);
+  ok(nails.items.reduce((t, i) => t + i.qty, 0) >= 2 && nails.items.every((i) => i.def === 'nails' && i.maker === name), `a billet makes two bundles of nails or more (${nails.text})`);
+  const sword = RECIPE.get('forge_sword')!, mail = RECIPE.get('forge_mail')!;
+  ok(isTaught(sword) && isTaught(mail) && !knowsRecipe(a, sword), 'a sword and a mail shirt are taught, not known by skill alone');
+  ok(!!plan(a, mail, stock(['forge'])).why, `a mail shirt asks twelve billets (${plan(a, mail, stock(['forge'])).why})`);
+  ok(itemValue(makeItem('iron_billet')) * 10 >= itemValue(makeItem('trade_iron')) && itemValue(makeItem('sword')) > 10 * 3 * itemValue(makeItem('iron_billet')), 'billets a little dearer than the bar; a sword worth far more than its iron');
+  const { GUILD_JOBS } = await import('../src/game/quests/tpl-guilds');
+  ok(['guild_nails', 'guild_farm_tools'].every((id) => GUILD_JOBS.some((t) => t.id === id && t.posts === '^guild:smiths$')), 'the smiths ask for nails and farm tools of the wanderer\'s forging');
 }
 
 {

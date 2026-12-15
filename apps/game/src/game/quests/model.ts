@@ -3,6 +3,7 @@
  * and what the engine checks for each, the roles a quest binds from the world, the parts made as
  * the wanderer reaches them, and the plain facts its journal is told from. Saved with the game.
  */
+import type { Quality } from '../../actors/items/defs';
 import type { PlacedPerson } from '../../worker/protocol';
 
 /** The five levels, smallest first. */
@@ -19,7 +20,7 @@ export type TaskType =
   | 'defeat' | 'protect' | 'sabotage' | 'rescue' | 'survive' | 'investigate' | 'lift' | 'dispose';
 export const TASK_TYPES: readonly TaskType[] = ['collect', 'retrieve', 'make', 'deliver', 'escort', 'explore', 'talk', 'perform', 'work', 'defeat', 'protect', 'sabotage', 'rescue', 'survive', 'investigate', 'lift', 'dispose'];
 /** The types the engine can check so far; a template using another fails the load-time check. */
-export const BUILT_TYPES: ReadonlySet<TaskType> = new Set<TaskType>(['collect', 'retrieve', 'deliver', 'escort', 'explore', 'talk', 'defeat', 'survive', 'investigate', 'lift', 'dispose']);
+export const BUILT_TYPES: ReadonlySet<TaskType> = new Set<TaskType>(['collect', 'make', 'retrieve', 'deliver', 'escort', 'explore', 'talk', 'defeat', 'survive', 'investigate', 'lift', 'dispose']);
 
 /** The four marks of how a task was done (quests.md, Rewards). */
 export type Mark = 'fast' | 'clean' | 'thorough' | 'secret';
@@ -89,6 +90,8 @@ export interface QTask {
   match?: string;
   count?: number;
   got?: number;
+  /** Make: the least quality wanted of things of the wanderer's own making (docs/design/factions.md, Stage F3). */
+  quality?: Quality;
   species?: string[];
   /** Explore or deliver: a place to reach, or a settlement (and its id) to hand something over in. */
   lon?: number;

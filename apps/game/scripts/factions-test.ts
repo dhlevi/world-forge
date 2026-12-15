@@ -139,14 +139,14 @@ console.log('\njoining');
   // Asking at a guildhall: the craft, or the work.
   const hall = { id: 'c1/p9', kind: 'guild', name: 'The Smiths\' Hall', role: 'guild:smiths', lon: 0, lat: 0, quarter: '', about: '' } as SitePlace;
   const opt = s.factions.joinOptions(hall)[0];
-  ok(!!opt && /Ask to join the guild of craftsfolk of Onson/.test(opt.label), `a guildhall offers its guild: "${opt?.label}"`);
+  ok(!!opt && /Ask to join the smiths' guild of Onson/.test(opt.label), `a guildhall offers its guild: "${opt?.label}"`);
   ok(!!opt?.why && /know the craft/.test(opt.why), 'not without the craft, or work for it');
   for (let i = 0; i < 3; i++) s.factions.workFor(null, hall, 10);
-  ok(s.factions.book.offers.has('guild:craftsfolk@c1') && /would have you as one of their own/.test(log(s)), 'three pieces of work for it: asked to join');
+  ok(s.factions.book.offers.has('guild:smiths@c1') && /would have you as one of their own/.test(log(s)), 'three pieces of work for it: asked to join');
   const opt2 = s.factions.joinOptions(hall)[0];
   ok(!opt2.why && opt2.fee === 0, 'and the fee is waived');
-  s.factions.accept('guild:craftsfolk@c1');
-  ok(s.factions.book.isMember('guild:craftsfolk@c1'), 'joined');
+  s.factions.accept('guild:smiths@c1');
+  ok(s.factions.book.isMember('guild:smiths@c1'), 'joined (the hall\'s own guild: Stage F3)');
   // Secret: the thieves ask one known as a criminal; their sign once a member.
   s.reputation.deed('criminal', 40, 4);
   const said = s.factions.meet(byId(s, 'Nim'));

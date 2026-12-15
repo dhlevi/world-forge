@@ -24,22 +24,30 @@
  *   terms (a fee, a skill, a standing); secret factions only by invitation (the thieves of a town
  *   to one known as a criminal, a cult or the rebels to one their members think well of); and by
  *   work: three pieces of work for a faction and a standing of 25 bring an invitation.
+ * - **The guild halls** (docs/design/factions.md, Stage F3): each hall of a town (core
+ *   towns/naming.ts, `GUILDS`: the smiths', masons', weavers', alchemists', physicians',
+ *   cartographers', warriors', adventurers') is a guild of its own (`HALLS`), joined there on its
+ *   craft's terms; the townsfolk of its craft are its fellows (the rest keep their trade's guild). A
+ *   member may make the guild a gift toward a rank; a warden's name is known for the craft.
  *
  * Proposed numbers, to tune in play.
  */
 import { hashString } from '@worldforge/core/gen/rng';
 import { History, Identity, Skills } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
+import { SKILL } from '../actors/data/skills';
 import { callName, isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
 import { FactionBook, WEIGHT, rankName, standingWord, type Faction, type FactionKind, type FactionsData } from '../world/factions';
-import { itemName, itemValue, makeItem } from '../actors/items/item';
+import { itemName, itemValue, makeItem, type Item } from '../actors/items/item';
+import { RECIPES } from '../rules/crafting';
 import { poisonous } from '../rules/oils';
 import { plantIngredientId } from '../rules/alchemy';
 import type { SitePlace } from '../worker/protocol';
 import type { PlaySession } from './session';
 import { cap } from '../util';
 import { whyNotBegin } from '../rules/teaching';
+import type { RepType } from '../world/reputation';
 
 /** The professions, by trade (a pattern), with the skills that show the craft (for a guild's terms) and whether a town has a guild of them. */
 export const TRADES: { id: string; name: string; re: RegExp; skills: string[]; guild: boolean }[] = [
@@ -56,6 +64,30 @@ export const TRADES: { id: string; name: string; re: RegExp; skills: string[]; g
   { id: 'players', name: 'players and minstrels', re: /bard|minstrel|player|musician|juggler|tumbler|singer|dancer/, skills: ['musicianship', 'storytelling'], guild: true },
   { id: 'hunters', name: 'hunters and foresters', re: /hunter|trapper|woodsman|forester|furrier|warden of the woods/, skills: ['survival', 'tracking'], guild: false },
 ];
+/**
+ * The guild halls of the towns (Stage F3): each its own guild, by its role (`guild:<id>`). Its name,
+ * the trades of its fellows (a pattern), the skills its terms ask (20 in one), the benches it keeps
+ * (game/crafting.ts), and the name a warden of it has (game/reputation.ts).
+ */
+export const HALLS: Record<string, { name: string; re: RegExp; skills: string[]; benches: string[]; rep: RepType }> = {
+  alchemists: { name: "alchemists' guild", re: /alchemist|apothecary/, skills: ['alchemy', 'herbalism'], benches: ['alchemist'], rep: 'academic' },
+  smiths: { name: "smiths' guild", re: /smith|founder|cutler|armourer|farrier|smelter|jeweller|lapidary/, skills: ['smithing', 'armorsmith', 'weaponsmith', 'jewelsmith'], benches: ['forge', 'jeweller'], rep: 'trader' },
+  masons: { name: "masons' guild", re: /mason|stonecutter|quarr|sculptor|carpenter|joiner/, skills: ['masonry', 'carpentry'], benches: ['mason', 'carpenter'], rep: 'trader' },
+  weavers: { name: "weavers' guild", re: /weaver|tailor|seamstress|draper|clothier|dyer|fuller|spinner|glover|tanner/, skills: ['tailoring', 'hideworking'], benches: ['loom'], rep: 'trader' },
+  physicians: { name: "physicians' guild", re: /physician|surgeon|barber|herbalist|healer|midwife/, skills: ['medicine', 'herbalism'], benches: [], rep: 'academic' },
+  cartographers: { name: "cartographers' guild", re: /cartographer|map-?maker|surveyor/, skills: ['cartography'], benches: [], rep: 'academic' },
+  warriors: { name: "warriors' guild", re: /mercenary|gladiator|sword|fencing|man-at-arms|woman-at-arms/, skills: ['longblades', 'shortblades', 'shield', 'polearms', 'unarmed', 'dodge'], benches: [], rep: 'warrior' },
+  adventurers: { name: "adventurers' guild", re: /adventurer|sellsword|explorer|guide/, skills: ['survival', 'climbing', 'athletics', 'tracking'], benches: [], rep: 'hero' },
+};
+/** What a gift to a guild costs, by the rank held (apprentice, journeyman, master): dear, and dearer up the ranks (Stage F3). */
+export const GUILD_GIFT = [150, 600, 2000];
+/** What a gift adds to the guild's regard. */
+const GIFT_REGARD = 5;
+/** A master's pay for the guild's work, and what a thing bearing their mark sells for (Stage F3). */
+const MASTER_PAY = 1.5, MASTER_MARK = 1.1;
+/** A hall's guild puts out a member whose standing with it falls this low. */
+const EXPELLED = -30;
+
 /** The trades of the wanderer's past (actors/data/occupations.ts, the tracks). */
 const TRACK_TRADE: Record<string, string> = {
   military: 'soldiers', civil: 'scholars', religion: 'clergy', academia: 'scholars', trades: 'merchants', craft: 'craftsfolk', woodland: 'hunters', seafaring: 'seafolk', performance: 'players', healing: 'healers', farming: 'farmers', magic: 'scholars',
@@ -105,6 +137,94 @@ export class Factions {
     return TRADES.find((x) => x.re.test(t));
   }
 
+  // ---- The guild halls (Stage F3) ---------------------------------------------------------------
+
+  /** The guild halls of the settlement about the wanderer (their ids: "smiths"), as its places are known. */
+  hallsHere(): Set<string> {
+    const site = this.s.settlementSite();
+    return new Set((site?.places ?? []).map((p) => p.role ?? '').filter((r) => r.startsWith('guild:') && HALLS[r.slice(6)]).map((r) => r.slice(6)));
+  }
+
+  /** The hall a trade's people belong to, where the town about has it. */
+  hallFor(trade: string): string | null {
+    const t = trade.toLowerCase(), here = this.hallsHere();
+    return Object.keys(HALLS).find((h) => here.has(h) && HALLS[h].re.test(t)) ?? null;
+  }
+
+  /** A hall's guild in a town, as a faction. */
+  hallGuild(hall: string, town: { id: string; name: string }): Faction {
+    return { id: `guild:${hall}@${town.id}`, kind: 'guild', name: `the ${HALLS[hall].name} of ${town.name}` };
+  }
+
+  /** The hall a place is (its id: "smiths"), if it is one. */
+  hallOf(p: SitePlace): string | null {
+    const role = p.role ?? '';
+    return role.startsWith('guild:') && HALLS[role.slice(6)] ? role.slice(6) : null;
+  }
+
+  /** The wanderer's rank in a hall's guild (0 apprentice to 3 warden), or -1 for none (not a member, or not a hall). */
+  hallRank(p: SitePlace): number {
+    const hall = this.hallOf(p), town = this.town();
+    if (!hall || !town) return -1;
+    const id = `guild:${hall}@${town.id}`;
+    return this.book.isMember(id) ? this.book.rank(id) : -1;
+  }
+
+  /** The wanderer's rank in the guild of a person's hall (as `hallRank`), for the work they give and the goods they buy. */
+  fellowRank(r: Resident): number {
+    const g = this.of(r).find((f) => f.kind === 'guild' && Object.keys(HALLS).some((h) => f.id.startsWith(`guild:${h}@`)));
+    return g && this.book.isMember(g.id) ? this.book.rank(g.id) : -1;
+  }
+
+  /** The craft (a skill) a thing of the wanderer's making was made by: its recipe's, or alchemy for a brew; null where not theirs. */
+  craftOf(it: Item): string | null {
+    const me = this.s.player?.get(Identity)?.name;
+    if (!me || it.maker !== me) return null;
+    if (it.def === 'brew') return 'alchemy';
+    return RECIPES.find((r) => r.outputs.some((o) => o.item === it.def))?.skill ?? null;
+  }
+
+  /** A master's mark (Stage F3): a thing of the wanderer's own making in a craft whose guild of this town has them as a master sells for a tenth more. */
+  markFactor(it: Item): number {
+    const town = this.town(), craft = this.craftOf(it);
+    if (!town || !craft) return 1;
+    return Object.keys(HALLS).some((h) => HALLS[h].skills.includes(craft) && this.book.isMember(`guild:${h}@${town.id}`) && this.book.rank(`guild:${h}@${town.id}`) >= 2) ? MASTER_MARK : 1;
+  }
+
+  /** What work for a hall's guild pays a master of it (Stage F3): half again; else 1. */
+  payFactor(who: Resident | null, place: SitePlace | null): number {
+    const rank = place ? this.hallRank(place) : who ? this.fellowRank(who) : -1;
+    return rank >= 2 ? MASTER_PAY : 1;
+  }
+
+  /** Whether a bench is the wanderer's free here: a hall of this town keeps it, and they belong to its guild. */
+  freeBench(kind: string): boolean {
+    const town = this.town();
+    return !!town && Object.keys(HALLS).some((h) => HALLS[h].benches.includes(kind) && this.book.isMember(`guild:${h}@${town.id}`));
+  }
+
+  /** A gift that may be made to a hall's guild: its cost, and why not. Null where not a member, or a warden already. */
+  giftOption(p: SitePlace): { label: string; cost: number; why: string | null } | null {
+    const rank = this.hallRank(p);
+    if (rank < 0 || rank >= GUILD_GIFT.length) return null;
+    const cost = GUILD_GIFT[rank], inv = this.s.player?.get(Inventory);
+    return { label: `Make the guild a gift (${cost} copper; it counts toward your next rank)`, cost, why: (inv?.money() ?? 0) < cost ? `It costs ${cost} copper.` : null };
+  }
+
+  /** Makes a hall's guild a gift: paid, the guild the better for it, and a piece of work toward a rank. Returns what was said. */
+  gift(p: SitePlace): string {
+    const o = this.giftOption(p), hall = this.hallOf(p), town = this.town(), inv = this.s.player?.get(Inventory);
+    if (!o || !hall || !town || !inv) return '';
+    if (o.why || !inv.pay(o.cost)) return o.why ?? `It costs ${o.cost} copper.`;
+    const f = this.hallGuild(hall, town);
+    this.book.deed(f, 'a gift', GIFT_REGARD, this.g.time);
+    this.book.work.set(f.id, (this.book.work.get(f.id) ?? 0) + 1);
+    this.s.player?.changed();
+    const said = `The warden of the hall takes your gift of ${o.cost} copper with thanks, and has it written in the guild's book.`;
+    this.promote(f.id);
+    return said;
+  }
+
   /** The settlement about the wanderer: its id and name, and whether it is a town or city (with guilds). */
   private town(): { id: string; name: string; big: boolean } | null {
     const t = this.g.hud.settlement;
@@ -133,7 +253,13 @@ export class Factions {
     const tr = Factions.tradeOf(p.trade);
     if (tr) {
       add({ id: `trade:${tr.id}`, kind: 'trade', name: tr.name });
-      if (tr.guild && town?.big) add({ id: `guild:${tr.id}@${town.id}`, kind: 'guild', name: `the guild of ${tr.name} of ${town.name}` });
+      // Their craft's hall's guild, where the town has the hall (Stage F3); else their trade's.
+      const hall = town?.big ? this.hallFor(p.trade) : null;
+      if (hall && town) add(this.hallGuild(hall, town));
+      else if (tr.guild && town?.big) add({ id: `guild:${tr.id}@${town.id}`, kind: 'guild', name: `the guild of ${tr.name} of ${town.name}` });
+    } else {
+      const hall = town?.big ? this.hallFor(p.trade) : null;
+      if (hall && town) add(this.hallGuild(hall, town));
     }
     if (here.city) add({ id: `town:${here.city.id}`, kind: 'town', name: `the people of ${here.city.name}` });
     if (here.region && here.region.id !== here.realm?.id) add({ id: `region:${here.region.id}`, kind: 'region', name: here.region.name });
@@ -288,6 +414,12 @@ export class Factions {
     const r = this.book.earned(id, this.g.time), m = this.book.members.get(id);
     if (r === null || !m) return;
     this.g.say(`You are made ${/^[aeiou]/.test(rankName(m.kind, r)) ? 'an' : 'a'} ${rankName(m.kind, r)} of ${m.name}.`);
+    // A warden of a hall's guild is known for the craft (Stage F3).
+    const hall = Object.keys(HALLS).find((h) => id.startsWith(`guild:${h}@`));
+    if (hall && r >= 3) {
+      this.s.reputation.deed(HALLS[hall].rep, 8, 3);
+      this.g.say(`Word goes about that you are a warden of ${m.name}.`);
+    }
     // An order of arms arms its officers.
     if (m.kind === 'order' && r === 2 && !m.secret) {
       const inv = this.s.player?.get(Inventory);
@@ -303,6 +435,7 @@ export class Factions {
     const role = p.role ?? '';
     // A college of mages (docs/design/magic.md, Stage M2): joined as a guild, its ranks opening its teaching (game/teaching.ts).
     if (role === 'guild:mages' || (role === 'magetower' && p.college)) out.push({ id: `college:${p.id}`, kind: 'guild', name: role === 'guild:mages' ? `the college of mages of ${town?.name ?? 'the town'}` : `the college of ${p.name.replace(/^The /, 'the ')}` });
+    else if (role.startsWith('guild:') && town && HALLS[role.slice(6)]) out.push(this.hallGuild(role.slice(6), town));
     else if (role.startsWith('guild:') && town) {
       const tr = Factions.tradeOf(role.slice(6)) ?? Factions.tradeOf(p.name);
       if (tr) out.push({ id: `guild:${tr.id}@${town.id}`, kind: 'guild', name: `the guild of ${tr.name} of ${town.name}` });
@@ -368,6 +501,17 @@ export class Factions {
     this.book.offers.delete(id);
   }
 
+  /** A hall's guild puts out a member who has fallen so far in its regard (Stage F3): their rank and work are gone with them. */
+  expel(): void {
+    const t = this.g.time;
+    for (const [id, m] of [...this.book.members]) {
+      if (!Object.keys(HALLS).some((h) => id.startsWith(`guild:${h}@`)) || this.book.standing(id, t) > EXPELLED) continue;
+      this.book.members.delete(id);
+      this.book.work.delete(id);
+      this.g.say(`Word reaches you that ${m.name} has struck your name from its book: you are no longer of the guild.`);
+    }
+  }
+
   /** Leaves a faction. */
   leave(id: string): string {
     const m = this.book.members.get(id);
@@ -390,9 +534,10 @@ export class Factions {
       if (st < 0) why = `${cap(f.name)} think too little of you (${standingWord(st)}).`;
       else if (f.id.startsWith('college:')) why = a ? whyNotBegin(a) ?? undefined : undefined;
       else if (f.kind === 'guild' && !waived) {
-        const tr = TRADES.find((x) => f.id.startsWith(`guild:${x.id}@`));
-        const best = Math.max(0, ...(tr?.skills ?? []).map((k) => sk?.effective(k) ?? 0));
-        if (tr?.skills.length && best < 20) why = `The guild takes only those who know the craft (${tr.skills.join(', ')}), or have worked for it.`;
+        const hall = Object.keys(HALLS).find((h) => f.id.startsWith(`guild:${h}@`));
+        const skills = hall ? HALLS[hall].skills : TRADES.find((x) => f.id.startsWith(`guild:${x.id}@`))?.skills ?? [];
+        const best = Math.max(0, ...skills.map((k) => sk?.effective(k) ?? 0));
+        if (skills.length && best < 20) why = `The guild takes only those who know the craft (${skills.map((k) => SKILL.get(k)?.name ?? k).join(', ')}), or have worked for it.`;
       } else if (f.kind === 'town' && st < 10 && !waived) why = `The town makes burgesses only of those it knows well (${standingWord(st)}).`;
       else if (f.kind === 'faith') {
         const other = [...this.book.members].find(([, m]) => m.kind === 'faith');
@@ -424,6 +569,7 @@ export class Factions {
    */
   run(): void {
     this.bornInto();
+    this.expel();
     if (this.s.state.mode !== 'local') return;
     this.incidents();
     const g = this.g, day = Math.floor(g.time / 86400);

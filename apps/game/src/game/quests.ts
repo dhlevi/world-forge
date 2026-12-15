@@ -35,6 +35,7 @@ import { Inventory } from '../actors/items/inventory';
 import { makeItem, type Item } from '../actors/items/item';
 import { hideId } from '../actors/items/defs';
 import type { Resident } from '../world/population';
+import { Identity } from '../actors/components';
 import type { PlacedPerson, SiteInfo, SitePlace } from '../worker/protocol';
 import { cap, kmBetween } from '../util';
 import { LEVELS, levelAbove, partLevel, TYPE_MARKS, type Level, whoOf, type Fact, type Lead, type Mark, type Part, type QTask, type Quest, type QuestOption, type QuestsData, type QuestWho, type RoleRef } from './quests/model';
@@ -385,6 +386,7 @@ export class Quests implements QuestEngine {
     if (k.match) out.match = fill(k.match, w);
     if (k.count !== undefined) out.count = k.count === 'n' ? q.n : k.count === 'prey' ? Number(w.preyCount ?? q.n) : k.count;
     if (k.deliverTo) out.deliverTo = k.deliverTo;
+    if (k.quality) out.quality = k.quality;
     // A place below or about (game/quests/places.ts): cleared, laid to rest, or searched.
     if (k.at) {
       const at = q.roles[k.at];
@@ -556,7 +558,9 @@ export class Quests implements QuestEngine {
     const cut = lastWay && t?.reward.noPayOn?.includes(lastWay) ? 0 : q.payFactor ?? 1;
     // A name for this kind of work, where the giver lives, is paid a little more (up to a tenth: game/reputation.ts).
     const known = this.s.reputation.known(questFame(q)[0][0], this.s.reputation.scopeOf(q.giver.siteId));
-    const pay = Math.round(q.reward.copper * factor * cut * (1 + Math.min(cap_, met.length * MARK_STEP)) * (1 + 0.1 * known / 100));
+    // A master of the giver's guild hall is paid half again (docs/design/factions.md, Stage F3).
+    const master = this.masterFactor(q);
+    const pay = Math.round(q.reward.copper * factor * cut * master * (1 + Math.min(cap_, met.length * MARK_STEP)) * (1 + 0.1 * known / 100));
     if (pay > 0) this.inv?.earn(pay);
     if (q.giver.kind === 'person' && q.reward.regard * cut) this.s.people.opinions.add(q.giver.id, q.giver.name, 'did what I asked', q.reward.regard * factor * cut, now, 30);
     if (q.giver.kind === 'place' && q.giver.siteId) this.s.law.deed({ id: q.giver.siteId, name: q.giver.siteName ?? '' }, `work done for ${q.giver.name}`, Math.round(q.reward.regard / 2), now);
@@ -564,8 +568,7 @@ export class Quests implements QuestEngine {
     if (cut > 0) questFame(q).forEach(([type, size], i) => this.s.reputation.deed(type, size, 2, this.s.reputation.scopeOf(q.giver.siteId), undefined, i === 0 && size >= 3 && type !== 'criminal' ? `saw to ${q.title.charAt(0).toLowerCase()}${q.title.slice(1)}` : undefined));
     // The giver's factions think the better of the wanderer, and it counts as work for them (game/factions.ts).
     if (cut > 0) {
-      const who = q.giver.kind === 'person' ? [...this.s.people.everyone()].find((x) => x.p.id === q.giver.id) ?? null : null;
-      const place = q.giver.kind === 'place' && q.giver.lon !== undefined && q.giver.lat !== undefined ? this.s.townPlacesFor({ lon: q.giver.lon, lat: q.giver.lat })?.find((p) => p.id === q.giver.placeId) ?? null : null;
+      const { who, place } = this.giverOf(q);
       if (who || place) this.s.factions.workFor(who, place, Math.max(5, q.reward.regard));
     }
     this.dropItems(q);
@@ -594,6 +597,19 @@ export class Quests implements QuestEngine {
   /** The wanderer robbed: those escorted with them are robbed too (the pay halved). */
   onRobbed(): void {
     for (const q of this.active()) escortRobbed(this, q);
+  }
+
+  /** The giver of a quest, as a person met or a town's place (for their factions). */
+  private giverOf(q: Quest): { who: Resident | null; place: SitePlace | null } {
+    const who = q.giver.kind === 'person' ? [...this.s.people.everyone()].find((x) => x.p.id === q.giver.id) ?? null : null;
+    const place = q.giver.kind === 'place' && q.giver.lon !== undefined && q.giver.lat !== undefined ? this.s.townPlacesFor({ lon: q.giver.lon, lat: q.giver.lat })?.find((p) => p.id === q.giver.placeId) ?? null : null;
+    return { who, place };
+  }
+
+  /** Half again for a master of the giver's guild hall (game/factions.ts). */
+  private masterFactor(q: Quest): number {
+    const { who, place } = this.giverOf(q);
+    return this.s.factions.payFactor(who, place);
   }
 
   private dropItems(q: Quest): void {
@@ -705,7 +721,7 @@ export class Quests implements QuestEngine {
 
   /** The things carried that count toward a collect task, and how many (game/quests/checks.ts). */
   carried(k: QTask): { items: Item[]; n: number } {
-    return carriedFor(this.inv, k);
+    return carriedFor(this.inv, k, this.s.player?.get(Identity)?.name);
   }
 
   /**

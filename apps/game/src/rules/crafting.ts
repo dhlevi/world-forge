@@ -32,6 +32,8 @@ import stone from '../data/recipes/stone.json';
 import hides from '../data/recipes/hides.json';
 import gear from '../data/recipes/gear.json';
 import metal from '../data/recipes/metal.json';
+import forge from '../data/recipes/forge.json';
+import jewellery from '../data/recipes/jewellery.json';
 
 /** An input: an item of a kind, or any of several, and how many. */
 export interface Need {
@@ -67,6 +69,8 @@ export interface Output {
   kg?: number;
   /** Not named for what it is made of (firewood, a rod and line). */
   plain?: boolean;
+  /** Made of this, whatever its inputs (a bar of silver drawn to silver wire; clay fired): crafting.md, Jewellery. */
+  stuff?: string;
 }
 
 export interface Recipe {
@@ -93,6 +97,8 @@ export interface Recipe {
   simple?: boolean;
   /** Decoration: carves a thing that can be decorated (it has no outputs of its own). */
   decorate?: boolean;
+  /** Setting: sets its gemstone in a piece of jewellery (crafting.md, Jewellery; no outputs of its own). */
+  setting?: boolean;
   about?: string;
 }
 
@@ -129,7 +135,7 @@ export interface Stock {
 export const RECIPES: Recipe[] = [];
 export const RECIPE = new Map<string, Recipe>();
 
-const FIELDS = new Set(['id', 'name', 'craft', 'skill', 'dc', 'minutes', 'inputs', 'tools', 'bench', 'helps', 'place', 'outputs', 'level', 'simple', 'decorate', 'about']);
+const FIELDS = new Set(['id', 'name', 'craft', 'skill', 'dc', 'minutes', 'inputs', 'tools', 'bench', 'helps', 'place', 'outputs', 'level', 'simple', 'decorate', 'setting', 'about']);
 
 /** What is wrong with one recipe as read from a file (empty when it is sound). Items must be registered first. */
 export function checkRecipe(o: unknown): string[] {
@@ -176,14 +182,15 @@ export function checkRecipe(o: unknown): string[] {
   if (r.bench !== undefined && !(String(r.bench) in BENCHES)) bad.push(`bench must be one of ${Object.keys(BENCHES).join(', ')}`);
   if (r.helps !== undefined && (!Array.isArray(r.helps) || !r.helps.every((b) => String(b) in BENCHES))) bad.push(`helps must list benches (${Object.keys(BENCHES).join(', ')})`);
   if (r.place !== undefined && r.place !== 'water' && r.place !== 'fire') bad.push('place must be water or fire');
-  if (!Array.isArray(r.outputs) || (!r.outputs.length && !r.decorate)) bad.push('outputs must list what it gives');
+  if (!Array.isArray(r.outputs) || (!r.outputs.length && !r.decorate && !r.setting)) bad.push('outputs must list what it gives');
   else r.outputs.forEach((n, i) => {
     const x = n as Record<string, unknown>;
     if (!x || !isItem(x.item)) bad.push(`outputs[${i}].item must be an item`);
     for (const k of ['qty', 'fine', 'perKg', 'kgShare', 'kg']) if (x?.[k] !== undefined && (typeof x[k] !== 'number' || (x[k] as number) <= 0)) bad.push(`outputs[${i}].${k} must be a number above 0`);
+    if (x?.stuff !== undefined && !(String(x.stuff) in STUFF)) bad.push(`outputs[${i}].stuff "${String(x.stuff)}" is not a stuff`);
   });
   if (r.level !== undefined && (typeof r.level !== 'number' || r.level < 0)) bad.push('level must be a number of at least 0');
-  for (const k of ['simple', 'decorate']) if (r[k] !== undefined && typeof r[k] !== 'boolean') bad.push(`${k} must be true or false`);
+  for (const k of ['simple', 'decorate', 'setting']) if (r[k] !== undefined && typeof r[k] !== 'boolean') bad.push(`${k} must be true or false`);
   return bad;
 }
 
@@ -204,7 +211,7 @@ export function registerRecipes(list: unknown, source: string): string[] {
   return errors;
 }
 
-const faults = [...registerRecipes(wood.recipes, 'wood.json'), ...registerRecipes(fibre.recipes, 'fibre.json'), ...registerRecipes(stone.recipes, 'stone.json'), ...registerRecipes(hides.recipes, 'hides.json'), ...registerRecipes(gear.recipes, 'gear.json'), ...registerRecipes(metal.recipes, 'metal.json')];
+const faults = [...registerRecipes(wood.recipes, 'wood.json'), ...registerRecipes(fibre.recipes, 'fibre.json'), ...registerRecipes(stone.recipes, 'stone.json'), ...registerRecipes(hides.recipes, 'hides.json'), ...registerRecipes(gear.recipes, 'gear.json'), ...registerRecipes(metal.recipes, 'metal.json'), ...registerRecipes(forge.recipes, 'forge.json'), ...registerRecipes(jewellery.recipes, 'jewellery.json')];
 if (faults.length) throw new Error(`The recipe data has faults:\n${faults.join('\n')}`);
 
 // ---- At hand -------------------------------------------------------------------------------------
@@ -327,6 +334,8 @@ export function plan(a: Actor, r: Recipe, stock: Stock, target?: Item): Plan {
   if (fineTool) mods.push({ why: 'fine tools', value: 5 });
   if (poorTool) mods.push({ why: 'poor tools', value: -5 });
   const why = (r.decorate && !target ? 'Choose a thing to decorate.' : null)
+    ?? (r.setting && !target ? 'Choose a piece of jewellery to set the stone in.' : null)
+    ?? (r.setting && target && !settable(target) ? `The ${itemName(target)} cannot take a stone.` : null)
     ?? (r.bench && !benchHere ? `It is done at ${BENCHES[r.bench].name}: hire one at a workshop.` : null)
     ?? ins.why ?? tl.why
     ?? (r.place === 'water' && !stock.water ? 'It needs water: work beside a stream, a well or a lake, or carry a full waterskin.' : null)
@@ -391,6 +400,15 @@ export function make(a: Actor, p: Plan, now: number): Made {
     return { grade: res.grade, items: [], used: [], quality: t.quality, text: `You carve ${level === 3 ? 'a fine pattern' : level === 2 ? 'a pattern' : 'a rough pattern'} into the ${itemName(t)}.` };
   }
 
+  if (r.setting) {
+    // A gemstone set in a piece (crafting.md, Jewellery): a fumble cracks the stone; a failure keeps it, unset.
+    const t = p.target!, gem = all[0]?.it;
+    const gw = gem ? itemName({ ...gem, qty: 1 }) : 'the stone';
+    if (res.grade === 'fumble') return { grade: res.grade, items: [], used: all, quality: null, text: `The ${gw} cracks under the pusher as you close the setting, and is spoilt.` };
+    if (res.grade === 'fail') return { grade: res.grade, items: [], used: [], quality: null, text: `The ${gw} will not sit true in the ${itemName(t)}; you take it out again.` };
+    return { grade: res.grade, items: [], used: all, quality: t.quality, text: `You set the ${gw} in the ${itemName(t)}${res.grade === 'fine' ? ', closing the setting so neatly it hardly shows' : res.grade === 'near' ? ', a little crookedly' : ''}.` };
+  }
+
   if (!quality) {
     // A fumble wastes all of it; a failure the first input only.
     const used = res.grade === 'fumble' ? all : p.picks[0] ?? [];
@@ -402,7 +420,7 @@ export function make(a: Actor, p: Plan, now: number): Made {
   for (const o of r.outputs) {
     const n = o.perKg ? Math.max(1, Math.round(kg / o.perKg)) : res.grade === 'fine' && o.fine ? o.fine : o.qty ?? 1;
     const d = ITEM.get(o.item)!;
-    const stuff = o.plain ? undefined : all.find((x) => x.it.stuff)?.it.stuff;
+    const stuff = o.stuff ?? (o.plain ? undefined : all.find((x) => x.it.stuff)?.it.stuff);
     // Each made thing on its own where it does not stack.
     const stack = d.stack ?? 1;
     for (let left = n; left > 0; left -= stack) {
@@ -410,19 +428,33 @@ export function make(a: Actor, p: Plan, now: number): Made {
       const shift = o.item === 'gem' && stuff ? STUFF[stuff]?.grade ?? 0 : 0;
       const q = shift ? QUALITIES[Math.max(0, Math.min(QUALITIES.length - 1, QUALITIES.indexOf(quality) + shift))] : quality;
       const it = makeItem(o.item, { qty: Math.min(stack, left), quality: q, ...(stuff ? { stuff } : {}), ...(o.kgShare && kg ? { kg: Math.round(kg * o.kgShare) } : o.kg ? { kg: o.kg } : {}) });
-      if (maker && defOf(it).kind !== 'goods') it.maker = maker;
+      // Goods too: the guilds' work asks for things of the wanderer's own making (docs/design/factions.md, Stage F3).
+      if (maker) it.maker = maker;
       items.push(it);
     }
   }
-  const got = items.map((i) => (i.qty > 1 ? itemName(i) : itemName(i, true))).join(', ');
+  // Like things told together ("6 oak rings", not "an oak ring, an oak ring...").
+  const told = new Map<string, { it: Item; n: number }>();
+  for (const i of items) {
+    const k = itemName({ ...i, qty: 1 }, true), t = told.get(k);
+    if (t) t.n += i.qty;
+    else told.set(k, { it: i, n: i.qty });
+  }
+  const got = [...told.values()].map(({ it, n }) => (n > 1 ? itemName({ ...it, qty: n }) : itemName(it, true))).join(', ');
   const lead = items.length === 1 && items[0].qty === 1 && defOf(items[0]).kind !== 'goods' ? `You make ${MADE_WORD[quality]} ${itemName(items[0])}.` : `You get ${got}${quality === 'poor' ? ', poorly made' : quality === 'fine' ? ', finely made' : quality === 'masterwork' ? ', a master\'s work' : ''}.`;
   return { grade: res.grade, items, used: all, quality, text: lead };
+}
+
+/** Whether a piece of jewellery can take a gemstone: metal (or bought, of no stuff told), not set already (crafting.md, Jewellery). */
+export function settable(it: Item): boolean {
+  const d = defOf(it);
+  return d.kind === 'jewellery' && it.def !== 'prayer_beads' && !it.set && (!it.stuff || STUFF[it.stuff]?.kind === 'metal');
 }
 
 /** The crafts, in the window's order, and their headings. */
 export const CRAFT_NAMES: Record<string, string> = {
   wood: 'Woodwork', bows: 'Bows and arrows', stone: 'Stonework', knapping: 'Knapping', hides: 'Hides and leather', fibre: 'Fibre and cloth',
-  gear: 'Cord and camp gear', burning: 'Charcoal and lime', decoration: 'Decoration', metal: 'Smelting', jewellery: 'Gem cutting',
+  gear: 'Cord and camp gear', burning: 'Charcoal and lime', decoration: 'Decoration', metal: 'Smelting', forge: 'Forging', jewellery: 'Jewellery',
 };
 
 /** The skill's name, for the window. */

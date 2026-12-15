@@ -45,7 +45,7 @@ const bench = computed(() => {
     </div>
     <h3>To order</h3>
     <div class="row">
-      <button @click="screen.order()">Have a spell laid in a thing of yours</button>
+      <button @click="screen.order()">Enchant an item</button>
       <button :disabled="!!bench.why" :title="bench.why ?? ''" @click="screen.hire()">{{ bench.label }}</button>
     </div>
     <footer class="msg">{{ st.message }}</footer>

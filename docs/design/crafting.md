@@ -346,10 +346,78 @@ rough stones cut into gemstones of their kind; platinum added, rare and deep.
   jeweller, goldsmith, silversmith or lapidary), an uncut stone into a gemstone of its kind (against
   30, two hours), its quality the cutting's, a step better for a diamond, ruby, sapphire or emerald and
   a step worse for rock crystal: so a gemstone's quality, as an anchor of imbuing, follows its kind.
-- **Not yet:** the forge's making of things from bars (heads, blades, nails, tools); jewellery set
+- **Since built:** the forge's making of things from bars (The forge, below). **Not yet:** jewellery set
   with the stones; the veins of a mine with no market within reach follow no realm (iron and coal,
   and gems seldom).
 - **Tests:** `scripts/mining-test.ts`.
+
+## The forge (built 14 December 2026)
+
+The first of the forge's work (data/recipes/forge.json, "Forging"): iron only, at a smith's forge
+(hired, or free to a member of the smiths' guild: factions.md, Stage F3), with its hammer. Metalwork
+is done only at the forge, as decided.
+
+- **Billets:** a bar of iron (10 kg) is cut into ten billets of a kilogram (`iron_billet`, worth 3,
+  sold at the smithy; Smithing against 5, half an hour), the stock for everything else, so a knife
+  does not take a whole bar. Each piece below takes its billets and coal or charcoal for the fire.
+- **Tools** (Smithing): nails (two bundles to a billet, three on a fine roll; `nails`, a new item
+  for building to come, worth 4, sold at the smithy, store and market), a knife, a hammer, a chisel,
+  wedges, a sickle, a hoe, a spade, a shovel and a crowbar (against 10 to 15); shears and a drawknife
+  (20, from Smithing 5); a pick and a saw (25 and 30, from 10).
+- **Blades and heads** (Weaponsmith): a spearhead and a machete (20, from 5), a hatchet (20), an axe
+  (25, from 10), a dagger (30, from 10), and a sword (45, three billets and three fuel, six hours; a
+  taught recipe, level 20).
+- **Armour** (Armorsmith): a helm and greaves (35, from 15; greaves strapped with a leather), and,
+  taught, gauntlets (40, with a leather), a mail coif (35, eight hours) and a mail shirt (50, twelve
+  billets and four fuel, forty hours of work, level 30).
+- **Taught** recipes (level 20 and up) are learnt from a smithy's master or the smiths' hall (its
+  journeymen only there), or worked out ten levels above, as the other crafts' are.
+- **What is made** carries its maker and the quality of the roll, as everything made does; a master
+  of the smiths' guild sells it for a tenth more in the guild's town. The smiths' hall asks for nails
+  and farm tools of the wanderer's forging (`guild_nails`, `guild_farm_tools`), beside its iron bars.
+- **Not yet:** steel, bronze (copper and tin) and the other metals forged; hafts and grips from the
+  carpenter (the forge gives the whole tool for now); shields (wood and iron together); silvering;
+  arrowheads and bolts; mending at the forge by the recipe's skill; the wanderer's own forge.
+- **Tests:** `scripts/mining-test.ts` (the forge).
+
+## Jewellery (built 14 December 2026)
+
+Jewellery (data/recipes/jewellery.json, "Jewellery", with gem cutting; Jewelsmith at a jeweller's bench,
+hired from a jeweller, goldsmith, silversmith or lapidary, or free to a member of the smiths' guild):
+
+- **Metals and clay as stuffs** (actors/items/stuff.ts): iron, pewter (tin), copper, silver, gold
+  and platinum, and clay. Each has two worths: a wire's, by its bar (a silver wire a hundredth of a
+  bar of silver; gold ten times silver, platinum fifteen), and a jewel's against one of silver, the
+  work in it counted (iron 0.15, pewter 0.2, copper 0.3, silver 1, gold 12, platinum 18; clay 0.1). A
+  wooden or stone jewel is worth a sixth or so of its wood's or stone's worth. A bought piece, of no
+  stuff told, is reckoned silver, as before ("a ring", 30; "a gold ring", 360; "an oak ring", 6).
+- **Wire** (`wire`, "a silver wire"), the jeweller's stock: a bar of silver drawn into 100, a small
+  bar of gold or of platinum into 20 (from Jewelsmith 5 and 15), a bar of copper or of tin into 100
+  heavier, a billet of iron into 20 (against 10 to 35). A recipe's output may now name its stuff
+  (`stuff`), so the bar's metal passes to the wire.
+- **Chains** (`chain`, "a silver chain"): three wires (against 25, three hours), of any metal.
+- **Pieces** of their wire's metal: a ring and earrings from one wire, a bracelet and a brooch from
+  two, a torc (a new piece for the neck, twisted from four; from 5) and a circlet (four; from 15), a
+  necklace from a chain and a wire for its clasp, an anklet from a chain, and a signet ring (two;
+  taught, level 20).
+- **Wood and clay:** six rings, three bangles or two strings of beads (with cord) carved from a
+  block of wood (Carpentry, with a knife or a chisel, anywhere), of its wood; and rings, bangles and
+  bead strings of clay (`clay`, a new item sold at markets and stores) modelled and fired in the embers
+  (Artistry, by a fire).
+- **Setting a gemstone** (`set_gem`, Jewelsmith against 30, an hour and a half; from 5): a cut
+  gemstone set in a piece of metal jewellery chosen in the window, as decoration is (a recipe may now
+  be a `setting`). The piece keeps its quality and becomes "a gold ring set with a ruby" (`Item.set`:
+  the stone's kind and quality), worth its stone besides; one of a stack is set alone. A failure takes
+  the stone out again; a fumble cracks it. Wood, clay and prayer beads take no stone, nor does a piece
+  already set.
+- **Imbuing:** a set stone anchors a spell in its own piece (as a gemstone of its quality; a crack
+  takes the stone from it and leaves the piece), and no other; a named gemstone laid in a piece of
+  jewellery as an anchor is set in it. A rune is cut only in metal jewellery.
+- **Told together:** like things made at once are said together ("You get 6 oak rings").
+- **Not yet:** jewellers' shops (wire, chains and pieces to buy); engraving and Artistry on metal;
+  pendants and several stones in one piece; bronze; amber, pearls and coral; the smiths' hall asking for
+  jewellery.
+- **Tests:** `scripts/jewellery-test.ts`.
 
 ## Open questions
 

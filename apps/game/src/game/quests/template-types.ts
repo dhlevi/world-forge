@@ -4,6 +4,7 @@
  * role, a task, a beat and a template, and the shapes most templates share. The templates
  * themselves are in game/quests/tpl-*.ts, gathered and checked in game/quests/templates.ts.
  */
+import type { Quality } from '../../actors/items/defs';
 import type { Level, TaskType } from './model';
 
 /** Where a role is taken from in the world. */
@@ -67,6 +68,8 @@ export interface TaskSpec {
   /** Collect: a pattern on item ids ({hide} is the prey's hide); and how many ('n' the quest's number, 'prey' by the prey's size). */
   match?: string;
   count?: number | 'n' | 'prey';
+  /** Make: the least quality wanted (things of the wanderer's own making: docs/design/factions.md, Stage F3). */
+  quality?: Quality;
   /** To whom (a role) it is handed. */
   deliverTo?: string;
   /** A thing given into the wanderer's hands to carry (an item id, and its name). */

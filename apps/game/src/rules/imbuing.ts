@@ -21,6 +21,7 @@
 import type { SpellData, SpellState } from '../actors/components';
 import type { WoundKind } from '../actors/health';
 import { defOf, type ImbuedData, type Item } from '../actors/items/item';
+import { STUFF } from '../actors/items/stuff';
 import { QUALITIES } from '../actors/items/defs';
 import { complexity, propsOf, SCHOOLS } from './magic';
 
@@ -74,6 +75,8 @@ export function anchorWords(anchor: ImbuedData['anchor'], grade: number): string
 /** The anchor a carried thing makes: a gemstone, a relic or a great beast's bone. */
 export function anchorOf(it: Item): { anchor: ImbuedData['anchor']; grade: number } | null {
   if (it.def === 'gem') return { anchor: 'gem', grade: Math.max(0, QUALITIES.indexOf(it.quality)) };
+  // A piece with a stone set in it (crafting.md, Jewellery): the stone anchors a spell in that piece.
+  if (it.set) return { anchor: 'gem', grade: Math.max(0, QUALITIES.indexOf(it.set.quality)) };
   if (it.def === 'relic' || it.def === 'great_bone') return { anchor: 'relic', grade: 4 };
   return null;
 }
@@ -81,7 +84,8 @@ export function anchorOf(it: Item): { anchor: ImbuedData['anchor']; grade: numbe
 /** Whether a rune can be cut into a thing: worked metal (a smith's mending, or a jewel). */
 export function takesRune(it: Item): boolean {
   const d = defOf(it);
-  return (d.kind === 'jewellery' && it.def !== 'prayer_beads') || ((d.kind === 'weapon' || d.kind === 'armour') && d.mend?.skill === 'smithing');
+  // (A jewel of wood or clay is no worked metal: crafting.md, Jewellery.)
+  return (d.kind === 'jewellery' && it.def !== 'prayer_beads' && (!it.stuff || STUFF[it.stuff]?.kind === 'metal')) || ((d.kind === 'weapon' || d.kind === 'armour') && d.mend?.skill === 'smithing');
 }
 
 /** Whether a thing can hold a spell at all, and in a way (why not, or null). */

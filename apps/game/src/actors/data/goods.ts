@@ -169,6 +169,7 @@ const BY_ID: [RegExp, string, number][] = [
   [/^pelt_/, 'furs', 0.6],
   [/^tusk$/, 'ivory', 0.5],
   [/^gem$/, 'gems', 0.9],
+  [/^(iron_billet|nails)$/, 'iron', 0.7],
   [/^(candle|soap)$/, 'honey', 0.5],
   [/^(torch)$/, 'timber', 0.5],
   [/silver/, 'silver', 0.5],

@@ -32,6 +32,9 @@ import type { PlayScreen } from './play';
 import { ShopScreen } from './shop';
 import { DiceScreen } from './dice';
 import { ArenaScreen } from './arena';
+import { HALLS } from '../game/factions';
+import { BENCH_HOURS } from '../game/crafting';
+import { BENCHES } from '../rules/crafting';
 
 /** What asking for a better price at an inn does (Persuasion, once a day). */
 const INN_FACTOR: Record<Grade, number> = { fine: 0.7, success: 0.85, near: 1, fail: 1, fumble: 1.2 };
@@ -179,6 +182,9 @@ export class PlaceScene {
     } else if (p.kind === 'market' || p.kind === 'shop' || p.role === 'guild:alchemists') {
       // (The guild of alchemists sells its potions, ingredients and rare minerals: alchemy.md, Stage A4b.)
       out.push({ id: 'trade', label: 'Look over the goods (buy)' });
+    } else if (p.role === 'guild:smiths') {
+      // The smiths' stores: fine tools and smithwork, for its journeymen (docs/design/factions.md, Stage F3).
+      out.push({ id: 'trade', label: "Look over the guild's stores (fine tools)", disabled: this.play.session.factions.hallRank(p) < 1 ? 'Only the guild\'s journeymen may buy from its stores.' : undefined });
     } else if (p.kind === 'gate' && this.h.leave) {
       out.push({ id: 'leave', label: 'Leave the town by this way' });
     } else if (p.role === 'hospital') {
@@ -226,6 +232,17 @@ export class PlaceScene {
     for (const o of quests.optionsFor({ placeId: p.id, siteId: this.h.site.id, handover: HANDOVER_KINDS.has(p.kind) })) out.push({ id: o.id, label: o.label, disabled: o.why ?? undefined });
     // Joining what the place stands for: its guild, its order, the faith of its temple, the town (game/factions.ts).
     for (const j of this.play.session.factions.joinOptions(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
+    // A guild hall (docs/design/factions.md, Stage F3): its benches (free to its members), and a gift toward a rank.
+    const hall = this.play.session.factions.hallOf(p);
+    if (hall) {
+      const cr = this.play.session.crafting, money = this.play.player?.get(Inventory)?.money() ?? 0;
+      for (const bk of HALLS[hall].benches) {
+        const fee = cr.benchFee(bk), name = BENCHES[bk].name.replace(/^an? /, '');
+        out.push({ id: `hallbench:${bk}`, label: `Work at the guild's ${name} (${fee ? `${moneyText(fee)} for ${BENCH_HOURS} hours` : `free to members, ${BENCH_HOURS} hours`})`, disabled: money < fee ? 'You have not the coin.' : undefined });
+      }
+      const gift = this.play.session.factions.giftOption(p);
+      if (gift) out.push({ id: 'guildgift', label: gift.label, disabled: gift.why ?? undefined });
+    }
     // A deserter's name cleared at a court of the realm (game/desertion.ts).
     for (const j of this.play.session.desertion.optionsAt(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
     out.push({ id: 'look', label: 'Look around' });
@@ -276,6 +293,19 @@ export class PlaceScene {
     // Joining the place's faction (game/factions.ts).
     if (id.startsWith('join:')) {
       const t = this.play.session.factions.joinAt(p, id);
+      if (t) say(t);
+      return;
+    }
+    if (id.startsWith('hallbench:')) {
+      const bk = id.slice(10);
+      if (!this.play.session.crafting.hire(bk)) return say('You cannot have the bench now.');
+      say(`The bench is yours for ${BENCH_HOURS} hours.`);
+      if (bk === 'alchemist') this.play.showBrewing();
+      else this.play.showCrafting();
+      return;
+    }
+    if (id === 'guildgift') {
+      const t = this.play.session.factions.gift(p);
       if (t) say(t);
       return;
     }

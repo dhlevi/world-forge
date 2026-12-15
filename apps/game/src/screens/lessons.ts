@@ -104,7 +104,9 @@ export class LessonsScreen extends Screen {
 
   /** A lesson's fee by the wanderer's name here (game/reputation.ts): a known trader pays less, a known rogue more. */
   private fee(base: number): number {
-    return Math.max(1, Math.round(base * this.play.session.reputation.buyFactor()));
+    // Half to a member of the hall's guild (docs/design/factions.md, Stage F3).
+    const half = this.play.session.factions.hallRank(this.place) >= 0 ? 0.5 : 1;
+    return Math.max(1, Math.round(base * half * this.play.session.reputation.buyFactor()));
   }
 
   /** Hours of lessons: each paid for, an hour passing, and something learnt. */

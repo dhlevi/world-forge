@@ -39,6 +39,7 @@ import { wrongSize } from '../actors/items/fit';
 import { askPrice, isTradeGood, offerPrice, TRADE_BUY } from '../game/stall-prices';
 import { alchemyOffer, buysAlchemy, dealsInAlchemy, POTION_MARKUP, WITCH_TRUST } from '../game/alchemy-trade';
 import { plantIngredientId } from '../rules/alchemy';
+import { RARE_MINERALS } from '../game/alchemy';
 import type { Resident } from '../world/population';
 
 /** Copper dealt for each point of a name as a trader (game/reputation.ts). */
@@ -73,7 +74,7 @@ export interface Ware {
 }
 
 /** What a place's role sells beyond its own list (a store and a pawnshop sell much). */
-const ROLE_ALIAS: Record<string, string[]> = { pawnshop: ['market', 'store'], store: ['store'], stables: ['market'], alchemist: ['apothecary'] };
+const ROLE_ALIAS: Record<string, string[]> = { pawnshop: ['market', 'store'], store: ['store'], stables: ['market'], alchemist: ['apothecary'], 'guild:smiths': ['smithy'] };
 
 export class ShopScreen extends Screen {
   readonly view = ShopView;
@@ -176,7 +177,8 @@ export class ShopScreen extends Screen {
     if (alch !== undefined) return alch;
     const m = this.play.session.markets.itemFactor(defOf(it), this.market);
     // (A known trader is given more for used things: game/reputation.ts. Trade goods sell near the market's price.)
-    return offerPrice(itemValue(it), it.def, this.deal, m.factor * (isTradeGood(it.def) ? 1 : this.play.session.reputation.sellFactor()));
+    // (A master of a guild of this town sells their own work in its craft for a tenth more: game/factions.ts.)
+    return offerPrice(itemValue(it), it.def, this.deal, m.factor * this.play.session.factions.markFactor(it) * (isTradeGood(it.def) ? 1 : this.play.session.reputation.sellFactor()));
   }
 
   /** A trade good's price here for one unit, as the market stands now. */
@@ -309,7 +311,7 @@ export class ShopScreen extends Screen {
     const day = Math.floor(this.play.now() / 86400);
     const r = mulberry32(hashString(`${this.place.id}|${day}`));
     const tags = this.tags;
-    const fine = this.place.kind === 'shop';
+    const fine = this.place.kind === 'shop', smiths = this.place.role === 'guild:smiths';
     // A city of the deep that mistrusts strangers charges them more, and so does one at war (U6).
     const dear = this.dear;
     const out: Ware[] = [];
@@ -321,8 +323,9 @@ export class ShopScreen extends Screen {
       // What the market does not deal in is not sold here (no silk where there is none to be had).
       const mf = this.play.session.markets.itemFactor(d, this.market);
       if (!mf.dealt) continue;
-      const qs: Quality[] = [r() < 0.25 ? 'poor' : 'common'];
-      if (fine && r() < 0.35) qs.push(r() < 0.12 ? 'masterwork' : 'fine');
+      // The smiths' hall keeps only fine work (docs/design/factions.md, Stage F3).
+      const qs: Quality[] = smiths ? [r() < 0.15 ? 'masterwork' : 'fine'] : [r() < 0.25 ? 'poor' : 'common'];
+      if (fine && !smiths && r() < 0.35) qs.push(r() < 0.12 ? 'masterwork' : 'fine');
       for (const q of qs) {
         const item = makeItem(d.id, { quality: q, make: this.make, qty: d.stack ? Math.min(d.stack, d.id === 'arrows' ? 20 : 1) : 1, small: this.small });
         out.push({ item, price: askPrice(itemValue(item), d.id, this.deal, mf.factor, dear), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
@@ -332,7 +335,10 @@ export class ShopScreen extends Screen {
     // herbs of the day; and their potions of the day, at twice their worth (Stage A4b).
     if (this.alchemist()) {
       const al = this.play.session.alchemy, guild = tags.has('guild:alchemists');
-      for (const item of al.wares(r, guild)) out.push({ item, price: askPrice(itemValue(item), item.def, this.deal, 1, dear), left: 3 + Math.floor(r() * 4) });
+      // The book of alchemy and the rare minerals are the guild's journeymen's (docs/design/factions.md, Stage F3).
+      const kept = guild && this.play.session.factions.hallRank(this.place) < 1;
+      for (let i = out.length - 1; i >= 0; i--) if (kept && out[i].item.def === 'alchemy_book') out.splice(i, 1);
+      for (const item of al.wares(r, guild)) if (!(kept && RARE_MINERALS.has(al.ingredientOf(item)?.id ?? ''))) out.push({ item, price: askPrice(itemValue(item), item.def, this.deal, 1, dear), left: 3 + Math.floor(r() * 4) });
       const where = guild ? 'guild' : tags.has('witch') ? 'witch' : 'apothecary';
       const trusted = where === 'witch' && !!this.keeper && this.play.session.people.opinions.of(this.keeper.p.id, this.play.now()) >= WITCH_TRUST;
       for (const item of al.potionWares(r, where, trusted)) out.push({ item, price: askPrice(itemValue(item), item.def, this.deal, 1, dear * POTION_MARKUP), left: 1 + Math.floor(r() * 3) });

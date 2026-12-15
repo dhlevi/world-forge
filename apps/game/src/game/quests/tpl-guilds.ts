@@ -46,11 +46,55 @@ export const GUILD_JOBS: Template[] = [
     beats: [{ id: 'bring', kind: 'hook', title: 'Simples', tasks: [{ type: 'collect', label: '{n} handfuls of {herb}', match: '\\|ing:{herbId}$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
   },
   {
-    // Potions of an effect, fair or better (Stage A4b): brewed, or bought.
-    id: 'guild_potions', title: 'Potions for the guild', text: '{Giver} {s:needs|need} {n} potions of {effect}, of fair strength or better, for the guild\'s custom, within {days} days. Brewed or bought, so long as they are sound.',
+    // Potions of an effect, fair or better (Stage A4b), of the wanderer's own brewing (Stage F3).
+    id: 'guild_potions', title: 'Potions for the guild', text: '{Giver} {s:needs|need} {n} potions of {effect}, of fair strength or better, for the guild\'s custom, within {days} days: brewed by your own hand, for the guild sells nothing it cannot vouch for.',
     baseLevel: 'job', preconditions: [], simples: 'potion', roles: { giver: GIVER }, start: 'bring', days: 10, n: [2, 3], reward: { base: 10, perN: 25, regard: 12 },
     posts: '^guild:alchemists$', asks: 'alchemist',
-    beats: [{ id: 'bring', kind: 'hook', title: 'Potions', tasks: [{ type: 'collect', label: '{n} potions of {effect}, fair or better', match: '^brew\\|(.*\\|)?{effectId}=([3-9]|\\d\\d)(\\||$)', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+    beats: [{ id: 'bring', kind: 'hook', title: 'Potions', tasks: [{ type: 'make', label: '{n} potions of {effect}, fair or better, of your own brewing', match: '^brew\\|(.*\\|)?{effectId}=([3-9]|\\d\\d)(\\||$)', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  // ---- The halls' own work, made by the wanderer's own hand (docs/design/factions.md, Stage F3) ----
+  {
+    id: 'guild_dressed', title: 'Dressed stone for the lodge', text: '{Giver} {s:wants|want} {n} blocks of dressed stone, squared and true, within {days} days. The lodge takes only what a mason of its own has dressed: dress them yourself.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 8, n: [3, 6], reward: { base: 6, perN: 6, regard: 10 },
+    posts: '^guild:masons$', asks: 'mason|stonecutter',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Dressed stone', tasks: [{ type: 'make', label: '{n} blocks of stone of your own dressing', match: '^trade_stone$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'guild_cloth', title: 'Cloth for the guild', text: '{Giver} {s:wants|want} {n} bolts of cloth, woven on a loom by your own hand and none of it poor, for an order the guild has taken, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 10, n: [2, 4], reward: { base: 8, perN: 10, regard: 10 },
+    posts: '^guild:weavers$', asks: 'weaver|draper|tailor',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Cloth', tasks: [{ type: 'make', label: '{n} bolts of cloth of your own weaving, none poor', match: '^cloth$', count: 'n', quality: 'common', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'guild_bars', title: 'Iron for the forges', text: '{Giver} {s:wants|want} {n} bars of iron for the guild\'s forges, smelted by your own hand from ore, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 10, n: [2, 4], reward: { base: 8, perN: 12, regard: 10 },
+    posts: '^guild:smiths$', asks: 'smith|founder|smelter',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Iron', tasks: [{ type: 'make', label: '{n} bars of iron of your own smelting', match: '^trade_iron$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    // The forge's own goods (docs/design/crafting.md, The forge).
+    id: 'guild_nails', title: 'Nails for the guild', text: '{Giver} {s:has|have} taken an order for nails, more than the guild\'s forges can make in time: {n} bundles, forged by your own hand, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 7, n: [4, 8], reward: { base: 5, perN: 5, regard: 8 },
+    posts: '^guild:smiths$', asks: 'smith|nailer',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Nails', tasks: [{ type: 'make', label: '{n} bundles of nails of your own forging', match: '^nails$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'guild_farm_tools', title: 'Tools for the harvest', text: '{Giver} {s:wants|want} {n} farm tools (sickles, hoes, spades or shovels), none of them poor, for the villages\' harvest, within {days} days: forged by your own hand.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 10, n: [2, 4], reward: { base: 8, perN: 14, regard: 10 },
+    posts: '^guild:smiths$', asks: 'smith|farrier',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Farm tools', tasks: [{ type: 'make', label: '{n} sickles, hoes, spades or shovels of your own forging, none poor', match: '^(sickle|hoe|spade|shovel)$', count: 'n', quality: 'common', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'guild_bandages', title: 'Bandages for the infirmary', text: '{Giver} {s:needs|need} {n} rolls of bandages for the sick and hurt, cut and rolled by your own hand, within {days} days.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 6, n: [4, 8], reward: { base: 4, perN: 3, regard: 8 },
+    posts: '^guild:physicians$', asks: 'physician|surgeon|barber|healer',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Bandages', tasks: [{ type: 'make', label: '{n} bandages of your own making', match: '^bandages$', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
+    id: 'guild_draughts', title: 'Healing draughts', text: '{Giver} {s:needs|need} {n} healing draughts, to mend or to staunch, for the physicians\' patients, within {days} days: brewed by your own hand, so the guild knows what is in them.',
+    baseLevel: 'job', preconditions: [], roles: { giver: GIVER }, start: 'bring', days: 10, n: [2, 3], reward: { base: 10, perN: 20, regard: 12 },
+    posts: '^guild:physicians$', asks: 'physician|surgeon|healer',
+    beats: [{ id: 'bring', kind: 'hook', title: 'Draughts', tasks: [{ type: 'make', label: '{n} healing draughts (mending or staunching) of your own brewing', match: '^brew\\|(.*\\|)?(mend|staunch)=([2-9]|\\d\\d)(\\||$)', count: 'n', deliverTo: 'giver' }], next: 'paid' }, PAID],
   },
   {
     id: 'guild_shipment', title: 'The guild\'s crate for {town}', text: '{Giver} {s:sends|send} a crate of the guild\'s wares to the hall of the trade in {town}, {km} km to the {dir}, paid for already. Carry it there within {days} days; the guild pays the carrier.',

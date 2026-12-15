@@ -980,6 +980,72 @@
       "durable": false,
       "throw": { "kind": "bruise", "sev": 1, "range": 10, "seconds": 2.5 },
       "about": "A clay pot packed with black powder, its fuse a length of cord. Light it and throw it well away: it bursts with fire and sherds."
+    },
+    {
+      "id": "iron_billet",
+      "name": "billet of iron",
+      "plural": "billets of iron",
+      "kind": "goods",
+      "weight": 1,
+      "bulk": 0.2,
+      "size": "small",
+      "value": 3,
+      "stack": 10,
+      "sold": ["smithy"],
+      "about": "A kilogram of iron cut from a bar: the smith's stock for small work."
+    },
+    {
+      "id": "nails",
+      "name": "bundle of nails",
+      "plural": "bundles of nails",
+      "kind": "goods",
+      "weight": 0.5,
+      "bulk": 0.2,
+      "size": "small",
+      "value": 4,
+      "stack": 20,
+      "sold": ["smithy", "store", "market"],
+      "about": "Fifty or so iron nails, tied in a bundle."
+    },
+    {
+      "id": "wire",
+      "name": "wire",
+      "plural": "wires",
+      "kind": "goods",
+      "weight": 0.01,
+      "bulk": 0.01,
+      "size": "tiny",
+      "value": 10,
+      "stack": 100,
+      "durable": false,
+      "about": "A length of fine wire drawn through the plate: the jeweller's stock, a hundredth of a bar of silver (of gold, a twentieth of its small bar)."
+    },
+    {
+      "id": "chain",
+      "name": "chain",
+      "plural": "chains",
+      "kind": "goods",
+      "weight": 0.03,
+      "bulk": 0.02,
+      "size": "tiny",
+      "value": 45,
+      "stack": 10,
+      "durable": false,
+      "about": "A fine chain of tiny links, wound from wire and closed one by one: a necklace's or an anklet's."
+    },
+    {
+      "id": "clay",
+      "name": "lump of clay",
+      "plural": "lumps of clay",
+      "kind": "goods",
+      "weight": 1,
+      "bulk": 0.6,
+      "size": "small",
+      "value": 1,
+      "stack": 10,
+      "durable": false,
+      "sold": ["market", "store"],
+      "about": "Potter's clay, wet and wrapped: to be modelled into beads and bangles and fired in the embers."
     }
   ]
 }

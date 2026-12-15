@@ -95,7 +95,8 @@ export function todoLines(q: Quest, part: Part | undefined, c: TellingContext): 
     const opt = k.optional ? ' (if you can)' : '';
     if (k.done) return `${k.label}: done.`;
     switch (k.type) {
-      case 'collect': return `${k.label}, to ${toWhom(q, k.deliverTo)}${opt}: you carry ${Math.min(c.carried(k), k.count ?? 1)}.`;
+      case 'collect':
+      case 'make': return `${k.label}, to ${toWhom(q, k.deliverTo)}${opt}: you carry ${Math.min(c.carried(k), k.count ?? 1)}.`;
       case 'defeat': {
         // Where to find it (from review, 11 December 2026): where it lairs, and where it comes by night.
         const where = k.lair ? (k.byNight ? ` It comes by night to ${k.lair.name ?? 'the place'}, ${c.distWords(k.lair)}: wait for it there after dark.` : ` It lairs at ${k.lair.name ?? 'its place'}, ${c.distWords(k.lair)}: hunt it there.`) : '';

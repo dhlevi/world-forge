@@ -356,10 +356,11 @@ export class Conversation {
       if (items.length) out.push({ id: 'fit', label: `Will you fit my ${fw === 'tailor' ? 'clothes' : 'armour'} to me? (${moneyText(ffee)})`, why: cold ? 'They will not deal with you.' : talk ?? (pinv.money() < ffee ? 'You have not the coin.' : null) });
     }
     // A craftsman's bench, hired by the hour (docs/design/crafting.md; game/crafting.ts).
-    const bk = benchOf(this.r.p.trade), bfee = BENCH_FEE * BENCH_HOURS;
+    const bk = benchOf(this.r.p.trade), bfee = bk ? this.s.crafting.benchFee(bk) : BENCH_FEE * BENCH_HOURS;
     if (bk && this.s.justice.settlement()) {
       const have = this.s.crafting.benches().includes(bk);
-      out.push({ id: 'bench', label: have ? `I will work at your ${BENCHES[bk].name.replace(/^an? /, '')} a while longer. (${moneyText(bfee)} for ${BENCH_HOURS} more hours)` : `May I work at your ${BENCHES[bk].name.replace(/^an? /, '')}? (${moneyText(bfee)} for ${BENCH_HOURS} hours)`, why: cold ? 'They will not deal with you.' : (this.s.player?.get(Inventory)?.money() ?? 0) < bfee ? 'You have not the coin.' : null });
+      const cost = bfee ? moneyText(bfee) : 'free to the guild';
+      out.push({ id: 'bench', label: have ? `I will work at your ${BENCHES[bk].name.replace(/^an? /, '')} a while longer. (${cost} for ${BENCH_HOURS} more hours)` : `May I work at your ${BENCHES[bk].name.replace(/^an? /, '')}? (${cost} for ${BENCH_HOURS} hours)`, why: cold ? 'They will not deal with you.' : (this.s.player?.get(Inventory)?.money() ?? 0) < bfee ? 'You have not the coin.' : null });
     }
     const dq = dresserSkill(this.r.p.trade), a = this.s.player;
     if (dq !== null && a && !this.tried.has('dress')) {

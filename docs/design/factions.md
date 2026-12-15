@@ -153,3 +153,115 @@ known in their own town (screens/shop.ts, `Item.stolenAt`); `factions-test.ts`.
 - **Shown:** each membership's rank on the journal's page.
 - **Not yet:** a faction's people taking sides in the wanderer's own fights; ranks that lead a
   faction's people (a rebel captain's band); assassins' contracts.
+
+## Stage F3: the guild halls (decided 14 December 2026; built the same day)
+
+**Status: decided (the user, 14 December 2026); built (14 December 2026, as built below).** Membership of a guild, and work for it, as the crafts
+now need them: alchemy's free bench and half-price lessons wait on it (alchemy.md, Stage A4), and the
+forge (crafting.md) will want a smiths' guild to teach it and post its work.
+
+### What exists
+
+- **Two kinds of guild.** The factions' guilds are by *trade group* (`guild:<trade>@<town>`: the
+  craftsfolk, healers, merchants, victuallers, scholars, seafolk, players), and every townsman of
+  the trade belongs to his town's. The towns' **guild halls** are by *craft* (core towns/naming.ts,
+  `GUILDS`: adventurers, warriors, cartographers, alchemists, mages, masons, smiths, weavers,
+  physicians; and the merchants' halls), and their shops, benches, lessons and posted work are the
+  hall's.
+- **Joining at a hall** (`placeFactions`, `joinOptions`) maps the hall onto a trade group by its
+  name: the smiths', masons' and weavers' halls are all *the guild of craftsfolk*, the physicians'
+  the healers', a merchants' hall the merchants'; the mages' guild is its college (Stage M2). The
+  **alchemists', cartographers', warriors' and adventurers' halls stand for no faction**, and cannot
+  be joined.
+- **Terms and ranks** (F1, F2): 50 copper and 20 in one of the trade's skills (waived at a standing of
+  25, or after three pieces of work); apprentice, journeyman, master and warden by work and standing.
+- **What it gives now:** a fellow of the keeper's guild pays a tenth less (a master three twentieths);
+  the guild's people think the better of the wanderer; its fellows ask their own work first (the
+  guild's goods carried to another town). Work posted at a hall (game/quests/tpl-guilds.ts: stone for
+  the masons, simples and potions for the alchemists, the guild's crate, a runaway apprentice, a
+  survey) counts as work for the hall's guild.
+- **The quest task `make`** (make a thing and bring it) is named in the model but not built.
+
+### Decided
+
+1. **A guild for each hall,** in each town. Each hall is its own guild in its town (`guild:smiths@<town>`,
+   `guild:alchemists@<town>`, ...), with the craft's skills as its terms: smiths Smithing (and
+   Armorsmith, Weaponsmith); masons Masonry, Carpentry; weavers Tailoring, Hideworking; alchemists
+   Alchemy, Herbalism; physicians Medicine, Herbalism; cartographers Cartography; warriors any weapon
+   skill; adventurers Survival, Climbing, Athletics or Tracking. A townsman whose trade has a hall in
+   his town belongs to that hall's guild (a smith to the smiths'); the rest keep their trade group's
+   (a cooper to the craftsfolk). So fellowship (prices, regard, rivals) follows the hall.
+2. **What membership gives, by rank:**
+   - *Apprentice* (joined): the hall's bench free (the forge at the smiths', the alchemist's bench at
+     the alchemists', the loom at the weavers', the banker at the masons'; the jeweller's bench with
+     the smiths), and its lessons at half price (skills, taught recipes, alchemy's ingredients and
+     brews).
+   - *Journeyman:* what the hall keeps for its own: the dearer teaching (the guild's brews, the
+     higher recipes of its craft), and its members' stock (the alchemists' book of alchemy and rare
+     minerals; the smiths' fine tools).
+   - *Master:* the guild's better-paid work (half again), and a master's mark on what the wanderer
+     makes in the craft: sold at the hall for a tenth more.
+   - *Warden:* as a master; known for it (the wanderer's name in the craft: game/reputation.ts).
+3. **No dues; gifts instead.** A member may make the guild a gift at its hall ("Make the guild a
+   gift"): it counts as a piece of work toward the next rank, and the guild thinks the better of
+   the giver (5). Gifts are dear, and dearer up the ranks (proposed: 150 copper as an apprentice, 600
+   as a journeyman, 2000 as a master), so that a rank may be bought, but at a price; the rank still
+   asks its standing (30, 50, 70), which gifts alone go only part of the way to.
+4. **The guild's work:** the `make` task built: so many of a thing (of a quality or better, or of
+   an effect for a potion), made by the wanderer's own hand (`Item.maker`; bought or found things do
+   not count), brought to the giver.
+   Each hall posts work of its craft: the masons dressed stone; the weavers cloth and thread; the
+   smiths smelted bars now (forged goods once the forge is built); the alchemists potions brewed
+   (the potions asked for now become made ones); the physicians healing draughts and bandages; the
+   cartographers a survey (as now); the warriors and the adventurers the fights and the ruins they
+   post now. Work for a guild counts toward its ranks, as now.
+5. **Standing:** expelled at a standing of -30 or worse (the guild's people, wronged, think the worse
+   as now); a membership left or lost may be asked again at the usual terms.
+
+### Decided (the user, 14 December 2026)
+
+- One guild for each hall in each town, the townsfolk of its craft its fellows.
+- The guild's work is of the wanderer's own making.
+- No dues; a member may make the guild gifts, dear ones, toward a rank.
+- The ranks' gifts as proposed (apprentice, journeyman, master, warden above).
+
+### As built (14 December 2026)
+
+- **The halls** (`game/factions.ts`, `HALLS`): the smiths', masons', weavers', alchemists',
+  physicians', cartographers', warriors' and adventurers' halls, each with the trades of its fellows
+  (a pattern), its terms' skills (20 in one), its benches, and the name a warden has (trader for the
+  smiths, masons and weavers; academic for the alchemists, physicians and cartographers; warrior;
+  hero). A hall's place gives `guild:<hall>@<town>` ("the smiths' guild of Onson"); the college stays
+  the mages', and the merchants' guildhall the merchants'. A townsman whose trade matches a hall that
+  his town has (from the settlement's places, `hallsHere`) belongs to it, else to his trade's guild as
+  before; an alchemist, whose trade had none, now has the alchemists'.
+- **Joining** at the hall, as before (50 copper, or waived by work and standing 25), on the hall's
+  skills, named in the refusal ("Alchemy, Herbalism").
+- **Apprentice:** the hall's benches free (`freeBench`, `Crafting.benchFee`): the forge and the
+  jeweller's bench at the smiths', the alchemist's bench at the alchemists', the loom at the
+  weavers', the banker and the carpenter's bench at the masons'. At the hall, "Work at the guild's
+  forge" (four hours; the normal fee to others) opens the crafting window, or the brewing window at the
+  alchemists'; a craftsman's own bench asked for in talk is free too where the hall keeps it. Lessons
+  at the hall at half (`LessonsScreen.fee`, `Teaching.fee`: skills, taught recipes, ingredients, brews).
+- **Journeyman:** the hall's taught recipes of level 20 and up, and the alchemists' own brews (all but
+  the common remedies), only to its journeymen; the book of alchemy and the rare minerals
+  (quicksilver, cinnabar, amber) kept out of the alchemists' wares to others; the smiths' hall opens
+  its stores ("fine tools": what a smithy sells, fine or a master's work) to journeymen.
+- **Master:** the guild's work paid half again (`payFactor`, by the giver's hall or the giver's guild);
+  a master's mark (`markFactor`): a thing of the wanderer's own making in a craft of the hall (its
+  recipe's skill, or Alchemy for a brew) sells for a tenth more in that town.
+- **Warden:** word goes about (a deed of the hall's name kind, size 8).
+- **Gifts** (`giftOption`, `gift`): "Make the guild a gift (150 copper; it counts toward your next
+  rank)" at the hall; 150, 600, 2000 by rank; a piece of work and standing +5, then promotion. Three
+  gifts make an apprentice a journeyman (work 3, standing 15 + 15).
+- **Put out** (`expel`, hourly with the factions' round): a hall's guild whose standing is -30 or worse
+  strikes the wanderer from its book, rank and work with it.
+- **The make task** (`game/quests/checks.ts`; `BUILT_TYPES`): as collect, but only things whose
+  `maker` is the wanderer, of `quality` or better. Things made now carry their maker, goods and brews
+  included (so a made bar no longer stacks with a bought one). The halls' work: the masons' dressed
+  stone (`guild_dressed`), the weavers' cloth, none poor (`guild_cloth`), the smiths' iron bars
+  (`guild_bars`), the physicians' bandages and healing draughts (`guild_bandages`, `guild_draughts`),
+  and the alchemists' potions, now of the wanderer's brewing (`guild_potions`).
+- **Tests:** `guilds-test.ts`; `factions-test.ts` and `teaching-test.ts` brought up to it.
+- **Not yet:** thread for the weavers; the forge's own goods for the smiths (waits on the forge); a
+  journeyman's stores at the other halls.

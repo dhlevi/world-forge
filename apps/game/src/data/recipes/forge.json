@@ -1,0 +1,975 @@
+{
+  "$schema": "./recipe.schema.json",
+  "about": "The forge (docs/design/crafting.md, The forge): iron bars cut into billets, and billets worked into nails, tools, blades and armour at a smith's forge.",
+  "recipes": [
+    {
+      "id": "cut_billets",
+      "name": "Cut a bar of iron into billets",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 5,
+      "minutes": 30,
+      "inputs": [
+        {
+          "item": "trade_iron"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A bar of iron heated and cut on the hardy into ten billets of a kilogram, the smith's stock for small work.",
+      "outputs": [
+        {
+          "item": "iron_billet",
+          "qty": 10
+        }
+      ]
+    },
+    {
+      "id": "forge_nails",
+      "name": "Forge nails",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 10,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A billet drawn out to rod and cut, each nail headed in the nail-header: two bundles to a billet.",
+      "outputs": [
+        {
+          "item": "nails",
+          "qty": 2,
+          "fine": 3
+        }
+      ]
+    },
+    {
+      "id": "forge_knife",
+      "name": "Forge a knife",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 15,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A plain knife drawn from a billet, hardened and tempered, a tang for its grip.",
+      "outputs": [
+        {
+          "item": "knife"
+        }
+      ]
+    },
+    {
+      "id": "forge_hammer",
+      "name": "Forge a hammer",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 15,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A heavy square head, punched for its haft.",
+      "outputs": [
+        {
+          "item": "hammer"
+        }
+      ]
+    },
+    {
+      "id": "forge_chisel",
+      "name": "Forge a chisel",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 15,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A cold chisel and a wood chisel from one billet, edges hardened.",
+      "outputs": [
+        {
+          "item": "chisel"
+        }
+      ]
+    },
+    {
+      "id": "forge_wedges",
+      "name": "Forge wedges",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 10,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A set of iron wedges, for splitting and quarrying.",
+      "outputs": [
+        {
+          "item": "wedges"
+        }
+      ]
+    },
+    {
+      "id": "forge_shears",
+      "name": "Forge shears",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 20,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "Shears for a fleece: two blades from one bow of spring iron.",
+      "outputs": [
+        {
+          "item": "shears"
+        }
+      ],
+      "level": 5
+    },
+    {
+      "id": "forge_sickle",
+      "name": "Forge a sickle",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 15,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A curved blade for the harvest, toothed on its edge.",
+      "outputs": [
+        {
+          "item": "sickle"
+        }
+      ]
+    },
+    {
+      "id": "forge_drawknife",
+      "name": "Forge a drawknife",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 20,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A straight blade with a tang at each end, for shaving wood.",
+      "outputs": [
+        {
+          "item": "drawknife"
+        }
+      ],
+      "level": 5
+    },
+    {
+      "id": "forge_hoe",
+      "name": "Forge a hoe",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 15,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A broad blade with an eye for its handle.",
+      "outputs": [
+        {
+          "item": "hoe"
+        }
+      ]
+    },
+    {
+      "id": "forge_spade",
+      "name": "Forge a spade",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 15,
+      "minutes": 75,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A spade's iron blade, socketed for its shaft.",
+      "outputs": [
+        {
+          "item": "spade"
+        }
+      ]
+    },
+    {
+      "id": "forge_shovel",
+      "name": "Forge a shovel",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 15,
+      "minutes": 75,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A shovel's dished iron blade.",
+      "outputs": [
+        {
+          "item": "shovel"
+        }
+      ]
+    },
+    {
+      "id": "forge_crowbar",
+      "name": "Forge a crowbar",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 10,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 3
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A bar of iron drawn and bent, its end split into a claw.",
+      "outputs": [
+        {
+          "item": "crowbar"
+        }
+      ]
+    },
+    {
+      "id": "forge_pick",
+      "name": "Forge a pick",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 25,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 3
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A miner's pick, its points steeled and hardened.",
+      "outputs": [
+        {
+          "item": "pick"
+        }
+      ],
+      "level": 10
+    },
+    {
+      "id": "forge_saw",
+      "name": "Forge a saw",
+      "craft": "forge",
+      "skill": "smithing",
+      "dc": 30,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A thin blade hammered even, its teeth filed and set.",
+      "outputs": [
+        {
+          "item": "saw"
+        }
+      ],
+      "level": 10
+    },
+    {
+      "id": "forge_spearhead",
+      "name": "Forge a spearhead",
+      "craft": "forge",
+      "skill": "weaponsmith",
+      "dc": 20,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A socketed head drawn from a billet, to be fitted to a staff.",
+      "outputs": [
+        {
+          "item": "spearhead"
+        }
+      ],
+      "level": 5
+    },
+    {
+      "id": "forge_machete",
+      "name": "Forge a machete",
+      "craft": "forge",
+      "skill": "weaponsmith",
+      "dc": 20,
+      "minutes": 75,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A long heavy chopping blade.",
+      "outputs": [
+        {
+          "item": "machete"
+        }
+      ],
+      "level": 5
+    },
+    {
+      "id": "forge_hatchet",
+      "name": "Forge a hatchet",
+      "craft": "forge",
+      "skill": "weaponsmith",
+      "dc": 20,
+      "minutes": 75,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A small axe's head, its edge steeled.",
+      "outputs": [
+        {
+          "item": "hatchet"
+        }
+      ],
+      "level": 5
+    },
+    {
+      "id": "forge_axe",
+      "name": "Forge an axe",
+      "craft": "forge",
+      "skill": "weaponsmith",
+      "dc": 25,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "An axe's head: the eye punched, a steel edge forge-welded in.",
+      "outputs": [
+        {
+          "item": "axe"
+        }
+      ],
+      "level": 10
+    },
+    {
+      "id": "forge_dagger",
+      "name": "Forge a dagger",
+      "craft": "forge",
+      "skill": "weaponsmith",
+      "dc": 30,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A double-edged blade with its guard, hardened and tempered true.",
+      "outputs": [
+        {
+          "item": "dagger"
+        }
+      ],
+      "level": 10
+    },
+    {
+      "id": "forge_sword",
+      "name": "Forge a sword",
+      "craft": "forge",
+      "skill": "weaponsmith",
+      "dc": 45,
+      "minutes": 360,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 3
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 3
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A sword's blade folded and drawn, its fuller hammered, hardened in the quench and tempered; a guard and pommel fitted. A master's secret, taught.",
+      "outputs": [
+        {
+          "item": "sword"
+        }
+      ],
+      "level": 20
+    },
+    {
+      "id": "forge_helm",
+      "name": "Forge a helm",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 35,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 3
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "A helm raised from a plate over the stake, riveted, its rim rolled.",
+      "outputs": [
+        {
+          "item": "helm"
+        }
+      ],
+      "level": 15
+    },
+    {
+      "id": "forge_greaves",
+      "name": "Forge greaves",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 35,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 3
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        },
+        {
+          "item": "leather",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "Shaped plates for the shins, strapped with leather.",
+      "outputs": [
+        {
+          "item": "greaves"
+        }
+      ],
+      "level": 15
+    },
+    {
+      "id": "forge_gauntlets",
+      "name": "Forge gauntlets",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 40,
+      "minutes": 300,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 2
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 2
+        },
+        {
+          "item": "leather",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "Small plates riveted over a leather glove, each finger jointed. Taught.",
+      "outputs": [
+        {
+          "item": "gauntlets"
+        }
+      ],
+      "level": 20
+    },
+    {
+      "id": "forge_coif",
+      "name": "Make a mail coif",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 35,
+      "minutes": 480,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 1
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "Wire drawn and wound, cut into rings and riveted, four through one: a hood of mail. Taught.",
+      "outputs": [
+        {
+          "item": "coif"
+        }
+      ],
+      "level": 20
+    },
+    {
+      "id": "forge_mail",
+      "name": "Make a mail shirt",
+      "craft": "forge",
+      "skill": "armorsmith",
+      "dc": 50,
+      "minutes": 2400,
+      "inputs": [
+        {
+          "item": "iron_billet",
+          "qty": 12
+        },
+        {
+          "any": [
+            "coal",
+            "charcoal"
+          ],
+          "name": "coal or charcoal",
+          "plural": "coal or charcoal",
+          "qty": 4
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "hammer"
+          ]
+        }
+      ],
+      "bench": "forge",
+      "about": "Thousands of rings drawn, cut and riveted, four through one, into a shirt of mail: weeks of work. Taught.",
+      "outputs": [
+        {
+          "item": "mail_shirt"
+        }
+      ],
+      "level": 30
+    }
+  ]
+}
