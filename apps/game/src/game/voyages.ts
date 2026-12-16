@@ -31,6 +31,7 @@ import { Needs } from '../actors/needs';
 import { GOODS } from '../actors/data/goods';
 import type { MarketNode } from '../worker/protocol';
 import { moneyWords } from './quests/words';
+import { kmBetween } from '../util';
 import type { PlaySession } from './session';
 
 /** A ferry's farthest crossing (km), its pace (km an hour) and its sailings (hours of the day). */
@@ -39,9 +40,16 @@ export const FERRY_KM = 100, FERRY_KMH = 12, FERRY_HOURS = [6, 10, 14, 18];
 export const SHIP_KM_DAY = 140, SHIP_EVERY = 3, SHIP_HOUR = 6;
 /** Crew's pay a day (copper), and the meals the ship serves (kcal each, at these hours). */
 export const CREW_PAY = 2, MEAL_KCAL = 800, MEAL_HOURS = [8, 13, 19];
+/** How far the sea and its coasts are seen from the deck (m), for the travel map's discovery. */
+export const SEA_SIGHT_M = 8000;
 
 export type VoyageClass = 'deck' | 'cabin' | 'crew';
-export type SeaEventKind = 'fair' | 'calm' | 'storm' | 'pirates' | 'sickness' | 'overboard' | 'word';
+export type SeaEventKind = 'fair' | 'calm' | 'storm' | 'pirates' | 'sickness' | 'overboard' | 'word' | 'port';
+type LL = [number, number];
+/** A ship's course on a lane (worker/markets.ts `seaRouteOf`). */
+export interface Course { pts: LL[]; km: number }
+/** A port within this of the course (km) is put in at on the way, these hours apart at least (and from the ends), for so long. */
+export const STOP_KM = 25, STOP_APART_H = 36, STOP_FROM_END_H = 30, STOP_H = 12;
 
 /** A passage to be had from the docks. */
 export interface Passage {
@@ -81,6 +89,18 @@ export interface VoyageData {
   b: [number, number];
   /** Days of pay earned as crew. */
   pay: number;
+  /** Hours sailed of the day under way (its happening comes at its end). */
+  leg?: number;
+  /** The course (worker/markets.ts), its length to each point (km), and the hours of sailing it takes (without delays). */
+  path?: LL[];
+  cum?: number[];
+  base?: number;
+  /** Hours the ship has made way, and hours she is to lie still (a calm, a storm's driving, a port). */
+  moved?: number;
+  hold?: number;
+  /** The ports put in at on the way (by the hours made way to them), and the one left the voyage at. */
+  stops?: { at: number; id: string; name: string; made?: boolean }[];
+  leaveAt?: string;
   event?: SeaEvent | null;
   seed: number;
 }
@@ -99,6 +119,8 @@ const ARMS = ['longblades', 'shortblades', 'axes', 'clubs', 'polearms', 'unarmed
 
 export class Voyages {
   v: VoyageData | null = null;
+  /** The courses charted, by the lane (from>to); null where no way by sea is found. */
+  private courses = new Map<string, Course | null>();
 
   constructor(private readonly s: PlaySession) {}
 
@@ -132,19 +154,41 @@ export class Voyages {
     return !!m?.port && m.nb.some((n) => n[2] === 1);
   }
 
+  /** Charts the courses of a port's lanes (asked of the worker): the passages' true distances. */
+  async chart(fromId: string): Promise<void> {
+    const m = this.node(fromId), nodes = this.s.markets.nodes, ask = this.s.world.seaRoute;
+    if (!m || !nodes || !ask) return;
+    await Promise.all(m.nb.filter((n) => n[2] === 1 && nodes[n[0]]).map(async (n) => {
+      const key = `${m.id}>${nodes[n[0]].id}`;
+      if (this.courses.has(key)) return;
+      this.courses.set(key, await ask(m.id, nodes[n[0]].id).catch(() => null));
+    }));
+  }
+
+  /** Whether a port's lanes are charted yet. */
+  charted(fromId: string): boolean {
+    const m = this.node(fromId), nodes = this.s.markets.nodes;
+    if (!m || !nodes || !this.s.world.seaRoute) return true;
+    return m.nb.every((n) => n[2] !== 1 || !nodes[n[0]] || this.courses.has(`${m.id}>${nodes[n[0]].id}`));
+  }
+
   /** The passages from a port's docks, the nearest first. */
   passages(fromId: string): Passage[] {
     const m = this.node(fromId), nodes = this.s.markets.nodes;
     if (!m?.port || !nodes) return [];
     const now = this.s.game.time, out: Passage[] = [];
-    for (const [j, km, sea, toll] of m.nb) {
+    for (const [j, laneKm, sea, toll] of m.nb) {
+      let km = laneKm;
       if (sea !== 1) continue;
       const b = nodes[j];
       if (!b) continue;
+      // By the course charted, if it is (its true length), or the lane's.
+      const course = this.courses.get(`${m.id}>${b.id}`);
+      if (course) km = course.km;
       const kind = km <= FERRY_KM ? 'ferry' : 'ship';
       const hours = kind === 'ferry' ? Math.max(1, Math.round((km / FERRY_KMH) * 2) / 2) : Math.ceil(km / SHIP_KM_DAY) * 24;
       const f = fares(km, kind, hours);
-      const why = toll < 0 ? `No ship sails for ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no ship will put in there.` : undefined;
+      const why = course === null ? `No ship sails for ${b.name}: there is no way there by sea.` : toll < 0 ? `No ship sails for ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no ship will put in there.` : undefined;
       out.push({ to: b.id, toName: b.name, km: Math.ceil(km), kind, hours, sails: this.nextSailing(m.id, b.id, kind, now), deck: f.deck, cabin: f.cabin, ...(why ? { why } : {}) });
     }
     return out.sort((x, y) => x.km - y.km);
@@ -196,9 +240,13 @@ export class Voyages {
       s.say(`You wait at the docks for the ${p.kind === 'ferry' ? 'ferry' : 'ship'} to sail${wait >= 3600 ? ` (${wait < 86400 ? `${Math.round(wait / 3600)} hours` : `${Math.round(wait / 86400)} days`})` : ''}.`);
       this.pass(Math.ceil(wait / 3600), 'rest', false);
     }
+    const course = this.courses.get(`${from.id}>${to.id}`) ?? { pts: [[from.lon, from.lat], [to.lon, to.lat]] as LL[], km: p.km };
+    const cum = [0];
+    for (let k = 1; k < course.pts.length; k++) cum.push(cum[k - 1] + kmBetween(course.pts[k - 1][0], course.pts[k - 1][1], course.pts[k][0], course.pts[k][1]));
     this.v = {
       from: from.id, fromName: from.name, to: to.id, toName: to.name, kind: p.kind, cls, km: p.km, done: 0, hours: p.hours,
       a: [from.lon, from.lat], b: [to.lon, to.lat], pay: 0, event: null, seed: hashString(`${s.o.settings.seed}#voyage#${from.id}>${to.id}#${Math.floor(s.game.time / 86400)}`),
+      path: course.pts, cum, base: p.hours, moved: 0, hold: 0, stops: p.kind === 'ship' ? this.stopsOn(course.pts, cum, p.hours, from.id, to.id) : [],
     };
     const how = cls === 'crew' ? 'signed on as a hand' : cls === 'cabin' ? 'in a cabin' : 'on deck';
     s.say(`You go aboard the ${p.kind === 'ferry' ? 'ferry' : 'ship'} for ${to.name}, ${how}${cls !== 'crew' ? `, for ${moneyWords(cls === 'cabin' ? p.cabin : p.deck)}` : ''}. She casts off.`);
@@ -208,11 +256,51 @@ export class Voyages {
     return null;
   }
 
-  /** Where the ship is now on its lane (lon/lat). */
+  /**
+   * The ports a course passes close by (within STOP_KM), where the ship puts in for water and stores
+   * (from play, 16 December 2026): by the hours of sailing to them, none too near the ends or another.
+   */
+  private stopsOn(pts: LL[], cum: number[], hours: number, from: string, to: string): NonNullable<VoyageData['stops']> {
+    const nodes = this.s.markets.nodes ?? [], total = cum[cum.length - 1] || 1, found: { at: number; id: string; name: string }[] = [];
+    for (const n of nodes) {
+      if (!n.port || n.id === from || n.id === to) continue;
+      let best = Infinity, along = 0;
+      for (let k = 0; k + 1 < pts.length; k++) {
+        const [ax, ay] = pts[k], [bx, by] = pts[k + 1], cl = Math.cos((n.lat * Math.PI) / 180);
+        const vx = (bx - ax) * cl, vy = by - ay, px = (n.lon - ax) * cl, py = n.lat - ay, l2 = vx * vx + vy * vy;
+        const t = l2 > 0 ? Math.max(0, Math.min(1, (px * vx + py * vy) / l2)) : 0;
+        const d = Math.hypot(px - vx * t, py - vy * t) * 111.2;
+        if (d < best) {
+          best = d;
+          along = cum[k] + (cum[k + 1] - cum[k]) * t;
+        }
+      }
+      if (best <= STOP_KM) found.push({ at: Math.round((along / total) * hours), id: n.id, name: n.name });
+    }
+    const out: NonNullable<VoyageData['stops']> = [];
+    for (const st of found.sort((x, y) => x.at - y.at)) {
+      if (st.at < STOP_FROM_END_H || st.at > hours - STOP_FROM_END_H) continue;
+      if (out.length && st.at - out[out.length - 1].at < STOP_APART_H) continue;
+      out.push(st);
+    }
+    return out;
+  }
+
+  /** Where the ship is now on her course (lon/lat): along it by the hours she has made way. */
   at(): [number, number] {
     const v = this.v!;
-    const t = Math.min(1, v.done / Math.max(1, v.hours));
-    return [v.a[0] + (v.b[0] - v.a[0]) * t, v.a[1] + (v.b[1] - v.a[1]) * t];
+    const f = Math.min(1, (v.moved ?? v.done) / Math.max(1, v.base ?? v.hours));
+    const pts = v.path ?? [v.a, v.b], cum = v.cum ?? [0, 1], d = f * cum[cum.length - 1];
+    let k = 0;
+    while (k + 2 < cum.length && cum[k + 1] < d) k++;
+    const seg = cum[k + 1] - cum[k], t = seg > 0 ? Math.max(0, Math.min(1, (d - cum[k]) / seg)) : 0;
+    return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t];
+  }
+
+  /** A port on the way (a stop) reached by the hours made way, not yet put in at. */
+  private stopDue(): NonNullable<VoyageData['stops']>[number] | undefined {
+    const v = this.v!;
+    return v.stops?.find((st) => !st.made && (v.moved ?? 0) >= st.at);
   }
 
   /** A random number of the voyage's own, by the day (the same voyage the same each time). */
@@ -243,8 +331,24 @@ export class Voyages {
         else if (n.bars().hunger < 0.6 && this.hasFood()) this.s.body.eatSomething();
       }
       if (aboard && this.v) {
-        this.v.done++;
+        const v = this.v;
+        v.done++;
+        v.leg = (v.leg ?? 0) + 1;
+        // Lying still (becalmed, driven off course, in port), or making way along her course.
+        if ((v.hold ?? 0) > 0) v.hold = (v.hold ?? 0) - 1;
+        else v.moved = (v.moved ?? v.done - 1) + 1;
+        // The ship along her lane on the travel map, and the sea and coasts seen from her deck mapped.
         this.s.travel.placeAt(...this.at());
+        g.discovery.reveal(g.px, g.py, SEA_SIGHT_M);
+        // A port on the way: she puts in.
+        const st = this.stopDue();
+        if (st && !v.event) {
+          v.event = {
+            kind: 'port', text: `The ship puts in at ${st.name} for water and stores, to sail again on the next morning's tide.`,
+            options: [{ id: 'stay', label: 'Stay aboard: she sails on in the morning' }, { id: 'ashore', label: `Go ashore at ${st.name}, and leave the voyage here` }],
+          };
+          return;
+        }
       }
       g.updateHud();
       if (this.s.state.dead) return;
@@ -263,10 +367,34 @@ export class Voyages {
     const v = this.v;
     if (!v) return { landed: true };
     if (v.event) return { event: v.event };
-    const left = v.hours - v.done;
-    if (left <= 0) return { landed: true };
-    const step = Math.min(24, left);
-    this.pass(step, v.cls === 'crew' ? 'work' : 'rest');
+    if (v.hours - v.done <= 0) return { landed: true };
+    while (this.hoursLeftToday() > 0 && !this.s.state.dead) this.sailHour();
+    return this.endDay();
+  }
+
+  /** Hours still to sail of the day under way (0: none; its happening is due). */
+  hoursLeftToday(): number {
+    const v = this.v;
+    if (!v || v.event) return 0;
+    const day = Math.min(24, v.hours - v.done + (v.leg ?? 0));
+    return Math.max(0, day - (v.leg ?? 0));
+  }
+
+  /** An hour at sea (screens/voyage.ts sails a day an hour at a time, the ship seen to move). */
+  sailHour(): void {
+    const v = this.v;
+    if (!v || this.hoursLeftToday() <= 0) return;
+    this.pass(1, v.cls === 'crew' ? 'work' : 'rest');
+  }
+
+  /** The end of a day at sea (all its hours sailed): what happened in it. */
+  endDay(): { event?: SeaEvent; text?: string; landed?: boolean } {
+    const v = this.v;
+    if (!v) return { landed: true };
+    if (v.event) return { event: v.event };
+    if (this.hoursLeftToday() > 0) return {};
+    if (!v.leg) return v.hours - v.done <= 0 ? { landed: true } : {};
+    v.leg = 0;
     if (this.s.state.dead) return { text: '' };
     const parts: string[] = [];
     if (v.cls === 'crew') parts.push(this.crewDay());
@@ -309,9 +437,12 @@ export class Voyages {
         return v.kind === 'ferry' ? '' : ['A fair wind: the ship makes good way.', 'A long day of grey sea and gulls.', 'Land is sighted off the beam, and lost again by evening.'][Math.floor(r() * 3)];
       case 'calm':
         v.hours += 24;
+        v.hold = (v.hold ?? 0) + 24;
         return 'The wind drops away; the ship lies becalmed all day, her sails hanging. A day lost.';
       case 'word':
         return this.word(r);
+      case 'port':
+        return '';
       case 'storm':
         return v.cls === 'crew'
           ? { kind, text: 'A storm comes up out of the west. All hands are called to shorten sail.', options: [{ id: 'help', label: 'Go up to the yards with the crew' }] }
@@ -363,7 +494,10 @@ export class Voyages {
     };
     switch (ev.kind) {
       case 'storm': {
-        if (r() < 0.5) v.hours += 24;
+        if (r() < 0.5) {
+          v.hours += 24;
+          v.hold = (v.hold ?? 0) + 24;
+        }
         if (id === 'below') {
           if (n) {
             n.d.stomachKcal = 0;
@@ -443,6 +577,19 @@ export class Voyages {
         }
         break;
       }
+      case 'port': {
+        const st = v.stops?.find((x) => !x.made && (v.moved ?? 0) >= x.at);
+        if (st) st.made = true;
+        if (id === 'ashore' && st) {
+          v.leaveAt = st.id;
+          out = `You take your things and go ashore at ${st.name}.`;
+        } else {
+          v.hours += STOP_H;
+          v.hold = (v.hold ?? 0) + STOP_H;
+          out = 'The water casks are filled and fresh stores come aboard; you sleep aboard in harbour.';
+        }
+        break;
+      }
       default:
         break;
     }
@@ -453,7 +600,17 @@ export class Voyages {
   /** The ship comes in: the voyage over (crew paid off). Returns the port, or null. */
   land(): { id: string; name: string; lon: number; lat: number } | null {
     const v = this.v;
-    if (!v || v.done < v.hours || v.event) return null;
+    if (!v || v.event) return null;
+    // Left at a port on the way (the fare not given back).
+    if (v.leaveAt) {
+      const n = this.node(v.leaveAt);
+      this.v = null;
+      if (v.cls === 'crew' && v.pay > 0) this.s.player?.get(Inventory)?.earn(v.pay * CREW_PAY);
+      this.s.player?.changed();
+      this.s.say(`You leave the ship at ${n?.name ?? 'the port'}${v.cls === 'crew' && v.pay ? `, paid off for your days: ${moneyWords(v.pay * CREW_PAY)}` : ''}.`);
+      return n ? { id: n.id, name: n.name, lon: n.lon, lat: n.lat } : null;
+    }
+    if (v.done < v.hours) return null;
     this.v = null;
     const inv = this.s.player?.get(Inventory);
     if (v.cls === 'crew' && v.pay > 0) {

@@ -6,7 +6,7 @@
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { background } from '../app/errors';
-import { drawPennant } from '../game/markers';
+import { drawPennant, drawShip } from '../game/markers';
 import { keepNote } from '../game/travel-ui';
 import type { DeepAtlas, PlaceLayout, StartSite, ViewLayer, TravelArea, PlanImage } from '../worker/protocol';
 
@@ -26,6 +26,8 @@ const props = withDefaults(defineProps<{
   levels?: number[];
   /** Index into `levels`. */
   level?: number;
+  /** The party is at sea (water.md, W4): drawn as a ship. */
+  ship?: boolean;
   /** Follow the party as it moves (while travelling). */
   follow?: boolean;
   /**
@@ -48,7 +50,7 @@ const props = withDefaults(defineProps<{
   cursor?: LL | null;
   /** The Underworld drawn over a darkened land (the world before play: its caverns, tunnels and cities; U7). */
   deep?: DeepAtlas | null;
-}>(), { knownWay: null, deep: null, cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
+}>(), { knownWay: null, deep: null, cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, ship: false, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
 const emit = defineEmits<{ sign: [id: string]; choose: [id: string]; pick: [ll: LL]; view: [box: { west: number; south: number; east: number; north: number; km: number }]; level: [i: number] }>();
 
 const box = ref<HTMLDivElement>();
@@ -573,7 +575,7 @@ function drawParty(g: CanvasRenderingContext2D): void {
     g.stroke();
   }
   // The party: the pennant the city view draws too (game/markers.ts).
-  if (props.party) drawPennant(g, ...toScreen(...merc(props.party[0], props.party[1])));
+  if (props.party) (props.ship ? drawShip : drawPennant)(g, ...toScreen(...merc(props.party[0], props.party[1])));
 }
 
 function redraw(): void {

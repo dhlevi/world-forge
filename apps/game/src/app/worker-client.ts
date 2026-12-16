@@ -189,6 +189,7 @@ export class WorkerClient {
 
   /** The markets of the world as the seed makes them (game/markets.ts). */
   markets = (): Promise<MarketNode[]> => this.ask((id) => ({ type: 'markets', id }), (m) => (m.type === 'markets' ? m.markets : []));
+  seaRoute = (from: string, to: string): Promise<{ pts: [number, number][]; km: number } | null> => this.ask((id) => ({ type: 'seaRoute', id, from, to }), (m) => (m.type === 'seaRoute' ? m.route : null));
 
   /** The realms of the land as the seed makes them (game/realms.ts). */
   realms = (): Promise<RealmsInfo> => this.ask((id) => ({ type: 'realms', id }), (m) => (m.type === 'realms' ? m.realms : { year: 0, realms: [], wars: [] }));

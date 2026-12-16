@@ -28,7 +28,7 @@ import { localFlora, loreDoc } from './lore';
 import { placeLayout } from './place-layout';
 import { seaOf } from './water';
 import { townGraph } from './towns';
-import { marketGraph } from './markets';
+import { marketGraph, seaRouteOf } from './markets';
 import { realmGraph } from './realms';
 import { harvestsAt, tradeDays } from './trade';
 import { deepAtlas, deepLanding, deepWayAt } from './deep';
@@ -310,6 +310,9 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'markets') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'markets', id: m.id, markets: marketGraph(world) });
+    } else if (m.type === 'seaRoute') {
+      if (!world) throw new Error('No world yet.');
+      post({ type: 'seaRoute', id: m.id, route: seaRouteOf(world, m.from, m.to) });
     } else if (m.type === 'realms') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'realms', id: m.id, realms: realmGraph(world) });

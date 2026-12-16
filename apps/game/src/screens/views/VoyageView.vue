@@ -41,9 +41,9 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
         <button @click="screen.close()">Leave the docks (Esc)</button>
       </header>
       <div class="list">
-      <p v-if="screen.asking()" class="dim">You ask along the quays which ships are sailing...</p>
+      <p v-if="screen.asking()" class="dim">You ask along the quays which ships are sailing, and by what way...</p>
       <p v-else-if="!passages.length" class="dim">No ship sails from here for another port: only fishing boats work these waters.</p>
-      <div v-for="p in passages" :key="p.to" class="passage">
+      <div v-for="p in (screen.asking() ? [] : passages)" :key="p.to" class="passage">
         <div class="row">
           <b>{{ p.toName }}</b>
           <span class="dim">&nbsp;{{ p.km }} km, {{ p.kind === 'ferry' ? 'by the ferry' : 'by a merchant ship' }}, {{ length(p.hours) }}</span>
@@ -74,8 +74,8 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
         <button v-for="(o, i) in st.event.options" :key="o.id" @click="screen.answer(o.id)">{{ i + 1 }}. {{ o.label }}</button>
       </div>
       <div v-else class="acts">
-        <button v-if="st.landed" @click="screen.ashore()">Go ashore <kbd>Enter</kbd></button>
-        <button v-else @click="screen.sailOn()">{{ v?.kind === 'ferry' ? 'Cross' : 'Sail on a day' }} <kbd>Enter</kbd></button>
+        <button v-if="st.landed" @click="screen.ashore()">Go ashore{{ v?.leaveAt ? '' : ` at ${v?.toName}` }} <kbd>Enter</kbd></button>
+        <button v-else :disabled="screen.busy" @click="screen.sailOn()">{{ screen.busy ? 'Under sail...' : v?.kind === 'ferry' ? 'Cross' : 'Sail on a day' }} <kbd>Enter</kbd></button>
       </div>
     </template>
   </div>

@@ -540,6 +540,7 @@ onBeforeUnmount(() => {
       :camps="session.campsAway"
       :destinations="() => session.quests.destinations()"
       :known-way="(id: string) => session.deep.mouthKnown(id)"
+      :at-sea="() => session.voyages.active"
       @zoom-in="session.toLocal()"
       @camp="screen.showCamp()"
       @change="journeyTick++"

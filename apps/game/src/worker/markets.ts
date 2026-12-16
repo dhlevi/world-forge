@@ -34,6 +34,8 @@ import { townStats } from '@worldforge/core/people/town';
 import { EVERYWHERE, FOOD, GOOD, GOODS, LAND_KM, NG, TOLL, wayCost } from '../actors/data/goods';
 import type { MarketNode } from './protocol';
 import { kmBetween } from '../util';
+import { coarseSeaRoute, fineSeaRoute, type SeaRoute } from '@worldforge/core/gen/sea-route';
+import { DetailSampler } from '@worldforge/core/gen/detail';
 
 let forWorld: GeneratedWorld | null = null;
 let list: MarketNode[] = [];
@@ -132,8 +134,12 @@ const greatKm = kmBetween;
 
 /** A road's class as a carrier sees it: a track is slower and dearer going than a highway. */
 const ROAD_KM: Record<string, number> = { major: 1, minor: 1.25, track: 1.7 };
-/** Sea lanes: each port to its nearest ports within this many km, the way at sea this much longer than straight. */
-const SEA_NEAR = 4, SEA_KM = 700, SEA_WINDING = 1.25;
+/**
+ * Sea lanes: each port to its nearest ports within this many km (straight), by a way across the
+ * world's water (core gen/sea-route.ts) no longer than so many times the straight way, nor than
+ * SEA_MAX_KM (from play, 16 December 2026: lanes had been drawn straight, across the land).
+ */
+const SEA_NEAR = 4, SEA_KM = 700, SEA_ROUNDABOUT = 2.2, SEA_MAX_KM = 1400;
 
 /**
  * The ways goods go between markets (E3): the roads between towns (km along the road, a track counted
@@ -160,7 +166,12 @@ function tradeWays(w: GeneratedWorld, list: MarketNode[], rel: (a: number, b: nu
   for (const i of ports) {
     const a = list[i];
     const near = ports.filter((j) => j !== i).map((j) => ({ j, km: greatKm(a.lon, a.lat, list[j].lon, list[j].lat) })).filter((x) => x.km <= SEA_KM).sort((x, y) => x.km - y.km).slice(0, SEA_NEAR);
-    for (const x of near) add(i, x.j, x.km * SEA_WINDING, 1);
+    for (const x of near) {
+      const b = list[x.j];
+      if (b.nb.some((n) => n[0] === i && n[2] === 1)) continue;
+      const way = coarseSeaRoute(w.raster, [a.lon, a.lat], [b.lon, b.lat], Math.min(SEA_MAX_KM, Math.max(x.km * SEA_ROUNDABOUT, x.km + 150)));
+      if (way) add(i, x.j, way.km, 1);
+    }
   }
 }
 
@@ -200,4 +211,36 @@ function settle(list: MarketNode[]): void {
     if (!moved) break;
   }
   for (const m of list) for (let k = 0; k < NG; k++) if (m.f[k]) m.f[k] = Math.round(m.f[k] * 1000) / 1000;
+}
+
+/** Ships' courses already found, by the lane (from>to), for the world they were found in. */
+const courses = new Map<string, SeaRoute | null>();
+let coursesFor: GeneratedWorld | null = null;
+let courseSampler: DetailSampler | null = null;
+
+/**
+ * A ship's course from one port to another on a sea lane (water.md, W4): the lane's way across the
+ * world's water found again, then followed at the coast's own detail (core gen/sea-route.ts), round
+ * headlands and islands as the travel map draws them. Null if there is no such lane, or no way.
+ */
+export function seaRouteOf(w: GeneratedWorld, from: string, to: string): SeaRoute | null {
+  if (coursesFor !== w) {
+    courses.clear();
+    coursesFor = w;
+    courseSampler = new DetailSampler(w.raster);
+  }
+  const key = `${from}>${to}`;
+  if (courses.has(key)) return courses.get(key)!;
+  const nodes = marketGraph(w), a = nodes.find((n) => n.id === from), b = nodes.find((n) => n.id === to);
+  const lane = a && b ? a.nb.find((n) => nodes[n[0]] === b && n[2] === 1) : undefined;
+  let route: SeaRoute | null = null;
+  if (a && b && lane) {
+    const coarse = coarseSeaRoute(w.raster, [a.lon, a.lat], [b.lon, b.lat], SEA_MAX_KM * 1.2);
+    // At the coast's detail, about the world grid's way; failing that, further about it on a coarser
+    // grid. A strait the world's grid finds open but the coast closes is no way: the lane is not sailed.
+    if (coarse) route = fineSeaRoute(courseSampler!, coarse, { cellKm: coarse.km > 400 ? 2 : 1.2, corridorKm: 45 }) ?? fineSeaRoute(courseSampler!, coarse, { cellKm: 2.5, corridorKm: 140 });
+  }
+  courses.set(key, route);
+  courses.set(`${to}>${from}`, route ? { pts: [...route.pts].reverse(), km: route.km } : null);
+  return route;
 }

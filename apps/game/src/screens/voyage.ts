@@ -18,10 +18,18 @@ export class VoyageScreen extends Screen {
   /** From the docks of this port (none: a voyage under way, taken up again from a save). */
   constructor(readonly play: PlayScreen, readonly fromId: string | null = null) {
     super();
+    // At sea, kept to a corner, so that the ship is seen on the travel map as she sails.
+    this.docked = !fromId && this.play.session.voyages.active;
   }
 
   get voyages() {
     return this.play.session.voyages;
+  }
+
+  /** Whether a day is being sailed now (its hours going by). */
+  get busy(): boolean {
+    void this.state.rev;
+    return this.sailing;
   }
 
   get atSea(): boolean {
@@ -34,10 +42,18 @@ export class VoyageScreen extends Screen {
     return this.fromId ? this.voyages.passages(this.fromId) : [];
   }
 
-  /** Whether the sea lanes are still being asked after (the markets not yet known). */
+  /** Whether the sea lanes are still being asked after (the markets not yet known, or the courses not yet charted). */
   asking(): boolean {
     void this.state.rev;
-    return !this.voyages.ready();
+    return !this.voyages.ready() || (!!this.fromId && !this.voyages.charted(this.fromId));
+  }
+
+  /** The courses of the lanes charted (their true lengths), once the markets are known. */
+  private charting = false;
+  private chart(): void {
+    if (!this.fromId || this.charting || !this.voyages.ready()) return;
+    this.charting = true;
+    void this.voyages.chart(this.fromId).finally(() => this.state.rev++);
   }
 
   private poll = 0;
@@ -48,10 +64,11 @@ export class VoyageScreen extends Screen {
       this.poll = window.setInterval(() => {
         if (!this.voyages.ready()) return;
         window.clearInterval(this.poll);
+        this.chart();
         this.state.rev++;
       }, 200);
       this.whileOpen(() => window.clearInterval(this.poll));
-    }
+    } else this.chart();
     const v = this.voyages.v;
     if (v) {
       this.state.event = v.event ?? null;
@@ -67,7 +84,8 @@ export class VoyageScreen extends Screen {
       this.state.rev++;
       return;
     }
-    // Out to sea: the town's windows put away, the travel map beneath.
+    // Out to sea: the town's windows put away, the travel map beneath, this window to a corner of it.
+    this.docked = true;
     const m = this.manager;
     if (m) for (const sc of [...m.stack]) if (sc !== this && sc !== this.play) m.remove(sc);
     this.state.message = '';
@@ -75,10 +93,24 @@ export class VoyageScreen extends Screen {
     this.state.rev++;
   }
 
-  /** The next day at sea. */
-  sailOn(): void {
-    if (this.state.event || this.state.landed) return;
-    const r = this.voyages.nextDay();
+  /** Hours sailed a frame apart, so that the ship is seen to move on the travel map (ms). */
+  static readonly HOUR_MS = 70;
+  private sailing = false;
+
+  /** The next day at sea: its hours sailed one by one, the ship moving along the lane, then what came of it. */
+  async sailOn(): Promise<void> {
+    if (this.state.event || this.state.landed || this.sailing) return;
+    this.sailing = true;
+    this.state.rev++;
+    try {
+      while (this.voyages.hoursLeftToday() > 0 && !this.play.session.state.dead && this.manager) {
+        this.voyages.sailHour();
+        await new Promise((res) => setTimeout(res, VoyageScreen.HOUR_MS));
+      }
+    } finally {
+      this.sailing = false;
+    }
+    const r = this.voyages.endDay();
     if (r.text) this.state.log.push(r.text);
     if (r.event) {
       this.state.event = r.event;
@@ -95,7 +127,8 @@ export class VoyageScreen extends Screen {
     if (out) this.state.log.push(out);
     this.state.event = null;
     const v = this.voyages.v;
-    if (v && v.done >= v.hours) this.state.landed = true;
+    // (Gone ashore at a port on the way, or come in.)
+    if (v && (v.leaveAt || v.done >= v.hours)) this.state.landed = true;
     this.state.rev++;
   }
 
@@ -115,7 +148,7 @@ export class VoyageScreen extends Screen {
     if (e.code === 'Escape' && !this.atSea) this.close();
     else if ((e.code === 'Enter' || e.code === 'Space') && this.atSea) {
       if (this.state.landed) void this.ashore();
-      else this.sailOn();
+      else void this.sailOn();
     } else if (/^Digit[1-4]$/.test(e.code) && this.state.event) {
       const o = this.state.event.options[Number(e.code.slice(5)) - 1];
       if (o) this.answer(o.id);

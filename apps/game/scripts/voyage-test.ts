@@ -20,6 +20,7 @@ import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { CREW_PAY, fares, FERRY_HOURS, FERRY_KM, SHIP_HOUR, type Passage, type SeaEventKind } from '../src/game/voyages';
 import type { ChunkData, LocalSite, MarketNode, StartSite } from '../src/worker/protocol';
+import { kmBetween } from '../src/util';
 
 let failures = 0;
 const ok = (cond: boolean, what: string) => {
@@ -54,13 +55,19 @@ const NODES: MarketNode[] = [
   node('C', 'Farport', 15, 51, [[0, 420, 1, 5]]),
   node('D', 'Foeholm', 13, 48, [[0, 300, 1, -1]]),
   node('E', 'Inland', 10.3, 50.2, [[0, 40, 0, 5]], false),
+  // A port on the way along the course to Farport (stub below), not on Onson's lanes.
+  node('F', 'Midway', 12.5, 51.75, []),
 ];
+/** The course charted from Onson to Farport: north about a headland, by Midway. */
+const COURSE: [number, number][] = [[10, 50], [11.2, 51.2], [12.5, 51.7], [13.8, 51.4], [15, 51]];
 
-async function play(hour = 9): Promise<PlaySession> {
+async function play(hour = 9, charts = false): Promise<PlaySession> {
   const restore = readSave(fixture);
   restore.time = (Math.floor(restore.time / 86400) + 1) * 86400 + hour * 3600;
   const o: PlayOptions = { site, tile: [restore.player.x, restore.player.y], sites: [town], gameId: restore.id, settings: restore.settings, restore, character: null };
-  const s = new PlaySession(world(), host, o);
+  const w = world();
+  if (charts) w.seaRoute = async (from, to) => (from === 'A' && to === 'C' ? { pts: COURSE, km: kmOf(COURSE) } : null);
+  const s = new PlaySession(w, host, o);
   const N = CHUNK * CHUNK;
   const [cx0, cy0] = [Math.floor(X / CHUNK), Math.floor(Y / CHUNK)];
   for (let cy = cy0 - 1; cy <= cy0 + 1; cy++) for (let cx = cx0 - 1; cx <= cx0 + 1; cx++) {
@@ -71,6 +78,7 @@ async function play(hour = 9): Promise<PlaySession> {
   s.advance(1);
   return s;
 }
+const kmOf = (pts: [number, number][]) => pts.slice(1).reduce((t, p, i) => t + kmBetween(pts[i][0], pts[i][1], p[0], p[1]), 0);
 const log = (s: PlaySession) => s.hud.log.map((l) => l.text).join(' / ');
 /** Sails a voyage through, answering each happening with its first choice: the days sailed. */
 function sailThrough(s: PlaySession, answer = (o: { id: string }[]) => o[0].id): { days: number; texts: string[] } {
@@ -122,6 +130,53 @@ console.log('\nthe docks');
   ok(!!inland?.disabled, `at a river town's: none ("${inland?.disabled}")`);
 }
 
+console.log('\na charted course, and a port on the way');
+{
+  const s = await play(9, true);
+  s.player!.need(Inventory).earn(400);
+  ok(!s.voyages.charted('A'), 'the lanes not yet charted when the docks are first asked');
+  await s.voyages.chart('A');
+  const ps = s.voyages.passages('A'), far = ps.find((p) => p.to === 'C')!, near = ps.find((p) => p.to === 'B')!;
+  ok(s.voyages.charted('A') && far.km === Math.ceil(kmOf(COURSE)), `the passage by the course's own length (${far.km} km, the lane ${419.6})`);
+  ok(/no way there by sea/.test(near.why ?? ''), `a lane with no way found by sea is not sailed ("${near.why}")`);
+  ok(s.voyages.book('A', far, 'cabin') === null, 'a cabin for Farport');
+  const v = s.voyages.v!;
+  ok(v.stops?.length === 1 && v.stops[0].id === 'F', `the ship to put in at Midway on the way (${v.stops?.map((x) => `${x.name} at ${x.at} h`).join(', ')})`);
+  // On her way, she is on her course (north about the headland), not on the straight line.
+  for (let h = 0; h < 30 && !v.event; h++) s.voyages.sailHour();
+  const mid = s.party();
+  ok(mid[1] - (50 + (mid[0] - 10) / 5) > 0.4, `on her way she follows her course, not the straight line (at ${mid[0].toFixed(2)}, ${mid[1].toFixed(2)})`);
+  while (!v.event && s.voyages.hoursLeftToday() > 0) s.voyages.sailHour();
+  if (!v.event) s.voyages.endDay();
+  while (!v.event?.kind || v.event.kind !== 'port') {
+    if (v.event) s.voyages.answer(v.event.options[0].id);
+    else if (s.voyages.hoursLeftToday() > 0) s.voyages.sailHour();
+    else s.voyages.endDay();
+    if (v.done > v.hours) break;
+  }
+  ok(v.event?.kind === 'port' && kmBetween(s.party()[0], s.party()[1], 12.5, 51.75) < 30, `she puts in at Midway (${Math.round(kmBetween(s.party()[0], s.party()[1], 12.5, 51.75))} km off it)`);
+  const hours = v.hours;
+  s.voyages.answer('stay');
+  ok(v.hours === hours + 12 && !v.event, 'staying aboard: half a day in harbour, then on');
+  const r = sailThrough(s);
+  ok(s.voyages.land()?.id === 'C', `and in to Farport (${r.days} more days)`);
+  ok(Math.abs(s.party()[0] - 15) < 0.05 && Math.abs(s.party()[1] - 51) < 0.05, 'at the end of her course');
+  // Leaving the voyage at the port on the way.
+  const t = await play(9, true);
+  t.player!.need(Inventory).earn(400);
+  await t.voyages.chart('A');
+  t.voyages.book('A', t.voyages.passages('A').find((p) => p.to === 'C')!, 'deck');
+  const tv = t.voyages.v!;
+  for (let i = 0; i < 400 && tv.event?.kind !== 'port'; i++) {
+    if (tv.event) t.voyages.answer(tv.event.options[0].id);
+    else if (t.voyages.hoursLeftToday() > 0) t.voyages.sailHour();
+    else t.voyages.endDay();
+  }
+  t.voyages.answer('ashore');
+  const at = t.voyages.land();
+  ok(at?.id === 'F' && !t.voyages.active && /leave the ship at Midway/.test(log(t)), 'or going ashore there, leaving the voyage');
+}
+
 console.log('\non deck, by the ferry');
 {
   const s = await play();
@@ -152,6 +207,17 @@ console.log('\na cabin and the deck, on a ship');
   ok(cabin.voyages.book('A', pc, 'cabin') === null, 'a cabin taken on the ship for Farport');
   ok(deck.voyages.book('A', pc, 'deck') === null, 'and a place on deck');
   const t0 = cabin.game.time;
+  // An hour at a time, the ship seen to move along the lane, the coasts about it mapped; not walked off.
+  {
+    const before = cabin.party()[0], seen = cabin.game.discovery.version;
+    for (let h = 0; h < 6; h++) cabin.voyages.sailHour();
+    ok(cabin.party()[0] > before && cabin.voyages.hoursLeftToday() === 18, `sailed an hour at a time, the party moving along the lane (${before.toFixed(3)} to ${cabin.party()[0].toFixed(3)})`);
+    ok(cabin.game.discovery.version > seen, 'the sea and coasts seen from the deck mapped');
+    cabin.travel.steps = [{ cx: 0, cy: 0, min: 10, way: '', ford: false, biome: 4, sight: 1000 }];
+    cabin.travel.start();
+    ok(!cabin.travel.running && /at sea/.test(log(cabin)), 'and the way ashore can be planned, but not walked, at sea');
+    cabin.travel.steps = [];
+  }
   const rc = sailThrough(cabin);
   sailThrough(deck, (o) => o[o.length - 1].id);
   ok(rc.days >= 3 && cabin.game.time - t0 >= 72 * 3600, `days at sea, the clock running (${rc.days} days, ${Math.round((cabin.game.time - t0) / 3600)} h)`);

@@ -44,6 +44,8 @@ const props = defineProps<{
   destinations?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
   /** Whether a way down into the deep is known without being seen (heard of, or known from the life led: game/deep.ts). */
   knownWay?: (id: string) => boolean;
+  /** Whether the party is at sea on a voyage (game/voyages.ts). */
+  atSea?: () => boolean;
 }>();
 /** The journey (game/travel.ts): the game's own object, driven from here, not data a parent view owns. */
 const journey = props.travel;
@@ -154,6 +156,8 @@ const status = computed(() => {
 /** Water carried for the road. */
 const water = () => carriesWater(props.player?.get(Inventory)?.d.items ?? []);
 const running = computed(() => (tick.value, journey.running));
+/** At sea on a voyage (game/voyages.ts): the party drawn as a ship, the view following it. */
+const atSea = computed(() => (tick.value, !!props.atSea?.()));
 
 /** Clouds over what has not been discovered; dimmed what is out of sight. */
 function fog(lon: number, lat: number): number {
@@ -411,7 +415,8 @@ onBeforeUnmount(() => journey.stop());
       :levels="LEVELS"
       :road-seen="roadSeen"
       :level="level"
-      :follow="running"
+      :follow="running || atSea"
+      :ship="atSea"
       :fog="fog"
       :known-way="props.knownWay ?? null"
       :fog-version="fogVersion"

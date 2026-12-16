@@ -12,6 +12,8 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
   const game = s.game;
   const travel = s.travel;
   travel.requestSite = world.site;
+  // At sea, the map can be looked at, and the way ashore planned, but not walked.
+  travel.heldBy = () => (s.voyages.active ? 'You are at sea: the way can be planned, but not walked until the ship comes in.' : null);
   travel.onStep = (st) => {
     const extra = s.practice.travelStep(st, s.invSlow());
     s.justice.roadside(st);

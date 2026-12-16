@@ -87,6 +87,8 @@ export function stepEvents(step: RouteStep, before: number, after: number, stopA
 export class Travel {
   /** Called on each step walked: extra seconds it took (skill checks, game/practice.ts). */
   onStep: (st: RouteStep) => number = () => 0;
+  /** Why the party cannot set out on foot now (at sea on a voyage: game/voyages.ts), or null. */
+  heldBy: () => string | null = () => null;
   /** How much of the usual sight the light and weather allow (game/weather.ts; 1 a clear day). */
   sightFactor: () => number = () => 1;
   steps: RouteStep[] = [];
@@ -263,6 +265,11 @@ export class Travel {
 
   start(): void {
     if (this.running || !this.steps.length) return;
+    const held = this.heldBy();
+    if (held) {
+      this.game.say(held);
+      return;
+    }
     this.running = true;
     this.tick();
   }

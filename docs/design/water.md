@@ -200,6 +200,28 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
   nothing to drink while waiting days at the docks). Now water is drunk as it is wanted, every waking
   hour, aboard (the cask) and waiting (a town's well), and the hungry eat from the pack while waiting;
   distances shown in whole kilometres; the list of passages scrolls within its window.
+- **The ship seen to sail** (from play, 16 December 2026): each day is sailed an hour at a time a
+  frame apart, the party drawn as a wooden ship under sail on the travel map (game/markers.ts
+  `drawShip`) moving along the lane, the view following it, and the sea and coasts within 8 km of
+  her deck discovered on the way, so that the route can be mapped. At sea the voyage's window keeps
+  to a corner of the map, which can be panned and zoomed and the way on from the port ahead planned;
+  but not walked (game/travel.ts `heldBy`) until the ship comes in.
+- **Courses by sea** (from play, 16 December 2026: ships had sailed a straight line between the
+  ports, over the land between them). Core gen/sea-route.ts:
+  - **The lanes** (worker/markets.ts): each port to its four nearest within 700 km (straight) only
+    where a way runs over the world's water (sea, or the same lake) on the world's grid, no longer
+    than 2.2 times the straight way (or it and 150 km) nor than 1,400 km; the lane's length is that
+    way's (for trade too).
+  - **The course a ship sails** (worker `seaRoute`, charted when the docks are asked): within 45 km
+    of that way, on a grid of 1.2 km (2 km for the longer) of the water as the travel map draws it,
+    from open water off one port to open water off the other, round headlands and islands; failing
+    that, within 140 km on a 2.5 km grid; then pulled taut where open water allows. A lane whose
+    strait the coast's detail closes is not sailed ("no way there by sea").
+  - **Its length sets the voyage**: the passage's distance and days, and the ship drawn along it on
+    the travel map hour by hour (lying still in a calm or a storm's driving, and in port).
+  - **Ports on the way**: a port within 25 km of the course, at least 30 hours from either end and
+    36 from another, is put in at for water and stores: stay aboard (half a day in harbour) or go
+    ashore there and leave the voyage (the fare not given back; a hand paid for the days worked).
 - Tests: `voyage-test.ts`.
 - **Not yet:** a sailor or ship's master to ask in talk; a deck on the local map for the happenings
   that come to blows; a ship of one's own; the river craft between river towns.

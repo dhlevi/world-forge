@@ -189,6 +189,8 @@ export interface SessionWorld {
   towns?: WorkerClient['towns'];
   /** The markets as the seed makes them (none: prices keep to the items' worth). */
   markets?: WorkerClient['markets'];
+  /** A ship's course on a sea lane (worker/markets.ts `seaRouteOf`; game/voyages.ts). */
+  seaRoute?: WorkerClient['seaRoute'];
   /** The realms as the seed makes them (none: no wars begin or end, and the harvests are as the land's). */
   realms?: WorkerClient['realms'];
   /** Days of trade between the markets, reckoned in the worker (none: the game reckons them itself, on its own thread). */
