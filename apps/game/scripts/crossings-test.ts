@@ -137,6 +137,41 @@ for (const k of ['footbridge', 'bridge', 'log'] as const) {
     if (!cell.crossing) console.log('     (not crossed:', c.kind, Math.round(c.halfM), cell, ')');
   }
   ok(tried > 0 && bridged + ferried === tried && swum === 0, `river cells at a crossing are crossed by it, not swum (${bridged} by bridge, ${ferried} by ferry, of ${tried})`);
+  // Every step over a river is a ford, a swim, a crossing or a road (from play, 15 December 2026: a
+  // step between two cells' middles went over a river unnoticed).
+  {
+    let overs = 0, missed = 0;
+    for (const s of live.slice(0, 30)) {
+      const [sx, sy] = lw.tileAt(s.lon, s.lat);
+      const c0x = Math.floor(sx / CHUNK) - 150, cy0 = Math.floor(sy / CHUNK);
+      for (const [dx, dy, oy] of [[1, 0, -40], [1, 1, -150], [1, -1, 150], [0, 1, 0]] as const) {
+        let px = dx === 0 ? Math.floor(sx / CHUNK) + 20 : c0x, py = cy0 + oy;
+        if (dx === 0) py = cy0 - 150;
+        for (let k = 0; k < 300; k++, px += dx, py += dy) {
+          const a = grid.cell(px, py), b = grid.cell(px + dx, py + dy);
+          if (a.blocked || b.blocked) continue;
+          const la = lw.tileLL(px * CHUNK + CHUNK / 2, py * CHUNK + CHUNK / 2), lb = lw.tileLL((px + dx) * CHUNK + CHUNK / 2, (py + dy) * CHUNK + CHUNK / 2);
+          let wet = false;
+          for (let t = 0; t <= 1 && !wet; t += 0.04) {
+            const rb = lw.towns.sampler.riverBank(la[0] + (lb[0] - la[0]) * t, la[1] + (lb[1] - la[1]) * t, 10);
+            if (rb && rb.bankM < 0) wet = true;
+          }
+          if (!wet) continue;
+          overs++;
+          const seen = (c: typeof a) => c.ford || c.swim || !!c.crossing || c.way !== '';
+          if (!seen(a) && !seen(b)) {
+            missed++;
+            const sp = lw.towns.sampler;
+            let minB = Infinity, at = 0;
+            for (let t = 0; t <= 1; t += 0.04) { const rb = sp.riverBank(la[0] + (lb[0] - la[0]) * t, la[1] + (lb[1] - la[1]) * t, 10); if (rb && rb.bankM < minB) { minB = rb.bankM; at = t; } }
+            const cn = lw.tileLL(px * CHUNK, py * CHUNK);
+            console.log('MISS', dx, dy, 'minBank', minB.toFixed(1), 'at', at.toFixed(2), 'lineA', JSON.stringify(sp.riverLine(la[0], la[1], 500)), 'lineB', JSON.stringify(sp.riverLine(lb[0], lb[1], 500)), 'cornerA', Math.round(Math.hypot((cn[0] - la[0]) * 111320 * Math.cos(la[1] * Math.PI / 180), (cn[1] - la[1]) * 110540)), a.way, b.way, a.ford, b.ford);
+          }
+        }
+      }
+    }
+    ok(overs > 20 && missed === 0, `every step over a river is waded, swum, ferried, bridged or on a way (${overs} steps over rivers, ${missed} missed)`);
+  }
   const o = { km: 10, seconds: 7200, arrives: 7200, duskShortKm: null, dark: false, fords: 0, swims: 1, ferries: 2, wild: 0, high: 0, roadShare: 0.5, partial: false };
   const words = journeyWords(o, 0, true, 35).notes.join('; ');
   ok(/no bridge or ferry/.test(words) && /35% to swim across: you may drown/.test(words), `the route's warning names a deep river with no crossing and the odds of swimming it ("${words}")`);

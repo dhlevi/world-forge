@@ -7,6 +7,7 @@
  * Cells are the local map's chunk grid (local/chunk.ts): cell (cx, cy) is chunk (cx, cy).
  */
 import { CHUNK, TILE_M, type LocalWorld } from './chunk';
+import { FORD_HALF_M } from './chunk-shared';
 import { Biome } from '../gen/biomes';
 import { SP } from '../gen/special';
 import { MinHeap } from '../gen/heap';
@@ -65,10 +66,11 @@ const DEG = Math.PI / 180;
 
 interface Seg { ax: number; ay: number; bx: number; by: number; cls: 'road' | 'track' }
 
-/** A river wider than this (half its width, m) cannot be forded; wider than the second, not swum or rafted either. */
-export const FORD_HALF_M = 12, SWIM_HALF_M = 60;
+/** A river wider than this (half its width, m) cannot be forded (the local map's deep channel: local/chunk-shared.ts); wider than the second, not swum or rafted either. */
+export { FORD_HALF_M };
+export const SWIM_HALF_M = 60;
 /** Minutes to swim a river or raft it across, beyond the step's walk (the search adds more, to seek a bridge). */
-const SWIM_MIN = 30;
+const SWIM_MIN = 30, FORD_MIN = 15;
 /** Minutes waiting for a ferry and crossing on it, beyond the step's walk. */
 export const FERRY_MIN = 25;
 
@@ -190,23 +192,28 @@ export class TravelGrid {
     let way: TravelCell['way'] = this.wayAt(ll[0], ll[1]);
     if (!way && lw.inSettlement(ll[0], ll[1])) way = 'street';
     const water = s.isWater(ll[0], ll[1], h);
-    const rb = s.riverBank(ll[0], ll[1], STEP_M / 2);
-    const river = !!rb && rb.bankM < 0;
+    // A river crosses the step if its course passes anywhere in it, not only under its middle (from
+    // play, 15 December 2026: a route stepped over a river between two cells' middles): within the
+    // reach of the cell's corners of the river's line. (Its middle in the river, for a wide one that blocks.)
+    // (Out of the local frame's middle a cell's metres are not the world's: measured to its corner.)
+    const cn = lw.tileLL(cx * CHUNK, cy * CHUNK);
+    const cornerM = DMath.hypot2((cn[0] - ll[0]) * 111320 * DMath.cos(ll[1] * DEG), (cn[1] - ll[1]) * 110540);
+    // (With a margin: the meanders bend a river's line a little differently seen from each point.)
+    const rb = s.riverLine(ll[0], ll[1], cornerM * 1.1 + 40);
+    const midRiver = !!rb && rb.bankM < 0;
+    const river = !!rb;
     // A crossing off the roads (water.md, W3): a bridge of some kind, else a ferry.
     let crossing: TravelCell['crossing'];
     if (river && way !== 'road' && !water) {
-      // (Out of the local frame's middle a cell's metres are not the world's: measured to its corner.)
-      const cn = lw.tileLL(cx * CHUNK, cy * CHUNK);
-      const r = 1.05 * DMath.hypot2((cn[0] - ll[0]) * 111320 * DMath.cos(ll[1] * DEG), (cn[1] - ll[1]) * 110540);
-      const near = lw.crossings.near(ll[0], ll[1], r);
+      const near = lw.crossings.near(ll[0], ll[1], cornerM * 1.05);
       crossing = near.some((c) => c.kind !== 'ferry') ? 'bridge' : near.length ? 'ferry' : undefined;
     }
     // Roads bridge rivers; elsewhere a narrow river is forded, a deeper one swum or rafted, and a very wide one blocks.
-    const blocked = (water && way !== 'road') || (river && !way && !crossing && rb!.halfM > SWIM_HALF_M);
+    const blocked = (water && way !== 'road') || (midRiver && !way && !crossing && rb!.halfM > SWIM_HALF_M);
     const swim = river && !blocked && !way && !crossing && rb!.halfM > FORD_HALF_M;
     const ford = river && !blocked && !swim && !crossing && way !== 'road';
     const speed = way ? WAY_SPEED[way] : (SPEED[biome] ?? 3) / (SPECIAL_SLOW[special] ?? 1);
-    const c: TravelCell = { blocked, way, ford, swim, biome, elev: Math.round(h), baseMin: (STEP_M / 1000 / speed) * 60 + (ford ? 15 : 0) + (swim ? SWIM_MIN : 0) + (crossing === 'ferry' ? FERRY_MIN : 0), ...(special ? { special } : {}), ...(crossing ? { crossing } : {}) };
+    const c: TravelCell = { blocked, way, ford, swim, biome, elev: Math.round(h), baseMin: (STEP_M / 1000 / speed) * 60 + (ford ? FORD_MIN : 0) + (swim ? SWIM_MIN : 0) + (crossing === 'ferry' ? FERRY_MIN : 0), ...(special ? { special } : {}), ...(crossing ? { crossing } : {}) };
     this.cells.set(k, c);
     if (this.cells.size > 400000) this.cells.clear();
     return c;
@@ -240,9 +247,11 @@ export class TravelGrid {
     // Tobler: speed falls off either side of a gentle downhill.
     const tobler = DMath.exp(-3.5 * Math.abs(slope + 0.05)) / DMath.exp(-3.5 * 0.05);
     const factor = b.way === 'road' || b.way === 'street' ? Math.max(0.5, tobler) : Math.max(0.15, tobler);
+    // The same river across two steps is crossed once: its wading, swimming or ferry counted in the first.
+    const again = (a.ford && b.ford ? FORD_MIN : 0) + (a.swim && b.swim ? SWIM_MIN : 0) + (a.crossing === 'ferry' && b.crossing === 'ferry' ? FERRY_MIN : 0);
     // Off the ways, a scramble up or down a steep slope, and wild mountain ground, are slower still.
     const scramble = !b.way && Math.abs(slope) > SCRAMBLE ? 1 + (Math.abs(slope) - SCRAMBLE) * 8 : 1;
-    return ((b.baseMin * diag) / Math.min(1.1, factor)) * scramble * WILD_SLOW[wildness(b)];
+    return (((b.baseMin - again) * diag) / Math.min(1.1, factor)) * scramble * WILD_SLOW[wildness(b)];
   }
 
   /**

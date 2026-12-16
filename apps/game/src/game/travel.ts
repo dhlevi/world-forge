@@ -165,10 +165,10 @@ export class Travel {
     let t = g.time, duskAt: number | null = null, fords = 0, swims = 0, ferries = 0, road = 0, wild = 0, high = 0;
     const n = this.steps.length - this.i;
     for (let k = this.i; k < this.steps.length; k++) {
-      const st = this.steps[k], before = t;
+      const st = this.steps[k], before = t, prevSwim = k > this.i && !!this.steps[k - 1].swim;
       t += st.min * 60 * slow;
       if (st.ford) fords++;
-      if (st.swim) swims++;
+      if (st.swim && !prevSwim) swims++;
       if (st.crossing === 'ferry') ferries++;
       if (st.wild) wild++;
       if ((st.wild ?? 0) > 1) high++;

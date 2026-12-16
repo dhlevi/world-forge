@@ -165,7 +165,8 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         const a = travel!.cell(prev[0], prev[1]);
         const run = STEP_M * (prev[0] !== cx && prev[1] !== cy ? Math.SQRT2 : 1);
         const slope = Math.round((Math.abs(c.elev - a.elev) / run) * 1000) / 1000;
-        const st = { cx, cy, min: travel!.stepMinutes(prev[0], prev[1], cx, cy), way: c.way, ford: c.ford, swim: c.swim, ...(c.crossing ? { crossing: c.crossing } : {}), biome: c.biome, sight: travel!.sightM(cx, cy), slope, banditry: banditry(world!, local!, ...bandCell(cx, cy), c.way), ...(wildness(c) ? { wild: wildness(c) } : {}), ...(c.special ? { special: c.special } : {}), ...(c.special === SP.cursed ? cursePart(cx, cy) : {}) };
+        // The same river over two steps is waded, or ferried over, once (in the first).
+        const st = { cx, cy, min: travel!.stepMinutes(prev[0], prev[1], cx, cy), way: c.way, ford: c.ford && !a.ford, swim: c.swim, ...(c.crossing && c.crossing !== a.crossing ? { crossing: c.crossing } : {}), biome: c.biome, sight: travel!.sightM(cx, cy), slope, banditry: banditry(world!, local!, ...bandCell(cx, cy), c.way), ...(wildness(c) ? { wild: wildness(c) } : {}), ...(c.special ? { special: c.special } : {}), ...(c.special === SP.cursed ? cursePart(cx, cy) : {}) };
         prev = [cx, cy];
         return st;
       }) : null;

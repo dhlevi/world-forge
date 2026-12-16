@@ -40,6 +40,9 @@ export interface Seg {
 }
 
 /** Road widths (m) by class, as the illustrated plans draw them. */
+/** A river wider than this (half its width, m) cannot be forded: a deep channel on the local map, a swim on the travel map. */
+export const FORD_HALF_M = 12;
+
 export const ROAD_W: Record<string, number> = { major: 7, minor: 5, track: 3.5 };
 
 export const ckey = (cx: number, cy: number) => (cx + 32768) * 65536 + (cy + 32768);

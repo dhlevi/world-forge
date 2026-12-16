@@ -37,7 +37,7 @@ import { type TunnelLine, layTunnels } from './tunnels';
 import { type UnderPlan } from './under';
 import { rasterise } from './chunk-raster';
 import { UnderWorld } from './chunk-under';
-import { B_DOOR, B_DOORWAY, B_FLOOR, B_OUT, B_WALL, B_WINDOW, CHUNK, ckey, GAP_EVERY, GAP_M, LEVEL_M, pick, pointInPoly, ROAD_W, segCross, segDist2, squared, TILE_M, TREE_THINNING, WAY_HW, type LocalItem, type LocalPlan, type Seg, type BuildingRaster } from './chunk-shared';
+import { B_DOOR, B_DOORWAY, B_FLOOR, B_OUT, B_WALL, B_WINDOW, CHUNK, ckey, FORD_HALF_M, GAP_EVERY, GAP_M, LEVEL_M, pick, pointInPoly, ROAD_W, segCross, segDist2, squared, TILE_M, TREE_THINNING, WAY_HW, type LocalItem, type LocalPlan, type Seg, type BuildingRaster } from './chunk-shared';
 export { CHUNK, LEVEL_M, TILE_M };
 
 
@@ -47,7 +47,7 @@ export { CHUNK, LEVEL_M, TILE_M };
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 35;
+export const LOCAL_MAP_VERSION = 36;
 
 
 /** Coarse terrain samples every this many tiles, interpolated between. */
@@ -776,7 +776,8 @@ export class LocalWorld {
         continue;
       }
       if (wt === 2) {
-        ground[k] = G(bank[kp] < -2 && half[kp] > 6 ? 'river_deep' : 'river');
+        // A deep channel only where the river is too deep to ford on the travel map (water.md, W3).
+        ground[k] = G(bank[kp] < -2 && half[kp] > FORD_HALF_M ? 'river_deep' : 'river');
         continue;
       }
       const ll = this.tileLL(tx, ty);
@@ -1023,9 +1024,10 @@ export class LocalWorld {
         built[k] = 1;
       };
     };
+    // (A bridge laid by one street stays a bridge under the next street over it.)
     const overWater = (fn: (k: number) => void) => {
-      const bridge = setG('bridge');
-      return (k: number) => (isWaterTile(k) ? bridge(k) : fn(k));
+      const bridge = setG('bridge'), bid = G('bridge');
+      return (k: number) => (isWaterTile(k) || ground[k] === bid ? bridge(k) : fn(k));
     };
     const setO = (name: string, clearGround = false) => {
       const id = O(name);

@@ -129,8 +129,12 @@ export class RiverIndex {
 
   private w = new Float64Array(2);
 
-  /** Nearest river (with meanders at full detail) within maxM of a point, or null. */
-  nearest(lon: number, lat: number, maxM: number): RiverHit | null {
+  /**
+   * Nearest river (with meanders at full detail) within maxM of a point, or null. By its bank, or
+   * with `byLine` by its middle line (where two rivers meet, a broad one's near bank can hide a
+   * narrow one's course).
+   */
+  nearest(lon: number, lat: number, maxM: number, byLine = false): RiverHit | null {
     this.warp(lon, lat, 0, this.w);
     const cosQ = Math.max(0.02, DMath.cos((lat * Math.PI) / 180));
     lon += this.w[0] / (M_PER_DEG * cosQ);
@@ -139,7 +143,7 @@ export class RiverIndex {
     const cosL = Math.max(0.02, DMath.cos((lat * Math.PI) / 180));
     const dLon = Math.min(180, dLat / cosL);
     const mx = M_PER_DEG * cosL;
-    let best: RiverHit | null = null;
+    let best: RiverHit | null = null, bestKey = Infinity;
     const seg = this.seg;
     this.query(lon - dLon, lat - dLat, lon + dLon, lat + dLat, (s) => {
       const o = s * 7;
@@ -153,7 +157,11 @@ export class RiverIndex {
       const d = DMath.hypot2(ax + vx * t, ay + vy * t);
       const half = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t;
       const bank = d - half;
-      if (bank <= maxM && (!best || bank < best.bankM)) best = { bankM: bank, halfM: half, order: seg[o + 6] };
+      const k = byLine ? d : bank;
+      if (k <= maxM && k < bestKey) {
+        bestKey = k;
+        best = { bankM: bank, halfM: half, order: seg[o + 6] };
+      }
     });
     return best as RiverHit | null;
   }

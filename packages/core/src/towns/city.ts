@@ -15,6 +15,8 @@ import { type CityLayout, makeLayout } from './layout';
 import { DMath } from '../dmath';
 
 const GATE_HALF = 6;
+/** How much dearer a street or road is for each part of its length over a river (beyond the bridge's ×8). */
+const RIVER_DEAR = 40;
 const key = (p: Pt) => `${Math.round(p[0] * 10)},${Math.round(p[1] * 10)}`;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -156,10 +158,11 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
       }
     }
   });
-  const edgeWater = new Map<string, number>();
+  const edgeWater = new Map<string, number>(), edgeRiver = new Map<string, number>();
   /**
-   * Cost multiplier for the water along an edge: rivers are bridged (×8), but sea and lake
-   * water is open water: dear, and impassable beyond a 150 m causeway.
+   * Cost multiplier for the water along an edge: rivers are bridged (dear by how much of the edge is
+   * over the river, so that a street crosses one and never runs along in it: water.md, W3), but sea
+   * and lake water is open water: dear, and impassable beyond a 150 m causeway.
    */
   const waterFactor = (u: number, v: number, ek: string) => {
     let w = edgeWater.get(ek);
@@ -174,7 +177,8 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
         else sea++;
       }
       const seaM = (sea / n) * L;
-      w = seaM > 150 ? Infinity : 1 + (river > 0 ? 7 : 0) + 60 * (sea / n);
+      edgeRiver.set(ek, river / n);
+      w = seaM > 150 ? Infinity : 1 + (river > 0 ? 7 + RIVER_DEAR * (river / n) : 0) + 60 * (sea / n);
       edgeWater.set(ek, w);
     }
     return w;
@@ -258,7 +262,7 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
     const cells = edgeCells.get(ek)!;
     if (!cells.some((i) => patches[i].inside)) return Infinity;
     const onWall = cells.length === 1 || cells.some((i) => !patches[i].inside);
-    return len(u, v) * grade(u, v) * (isWaterEdge(u, v, ek) ? 8 : 1) * (onWall ? 3 : 1) * (mainEdges.has(ek) ? 0.6 : 1);
+    return len(u, v) * grade(u, v) * (isWaterEdge(u, v, ek) ? 8 + RIVER_DEAR * edgeRiver.get(ek)! : 1) * (onWall ? 3 : 1) * (mainEdges.has(ek) ? 0.6 : 1);
   };
   const outsideCost = (u: number, v: number, ek: string) => {
     const cells = edgeCells.get(ek)!;

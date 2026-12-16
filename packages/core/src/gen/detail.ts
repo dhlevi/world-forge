@@ -86,6 +86,11 @@ export class DetailSampler {
     return this.rivers?.nearest(lon, lat, maxM) ?? null;
   }
 
+  /** The river whose middle line runs nearest a point, within maxM of it (gen/river-index.ts). */
+  riverLine(lon: number, lat: number, maxM: number) {
+    return this.rivers?.nearest(lon, lat, maxM, true) ?? null;
+  }
+
   /**
    * A lake (fresh water) rather than the sea at a point: the world's lakes, by their depth and
    * level, whatever the height of their bed (a lake's bed can lie below the sea's level).

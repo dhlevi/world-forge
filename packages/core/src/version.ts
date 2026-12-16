@@ -40,5 +40,6 @@
  *      bridge to every part of it beyond the water; footbridges, timber bridges and ferries over the
  *      rivers within a walk of a settlement where no road crosses, and now and then a fallen tree over
  *      a small river in the remote wild (local/crossings.ts); streets and roads over a river on a bridge
+ *      (never running along in it: a street is dear by how much of it is over the river)
  */
 export const GENERATOR_VERSION = 17;

@@ -136,6 +136,18 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
   bank, a ferry's landings and bells, the travel cells, the warning, river towns whole on foot);
   `water-test.ts` (ringing the bell, by day and night, with and without the fare; the travel map's
   fare).
+- **From play (15 December 2026):**
+  - A main street of a river town ran along in the river (its cost had a river edge ×8 however much
+    of it lay over the water), and a second street over a bridge laid it back to cobbles. Now a
+    street is dearer by how much of it is over the river (×40 more for an edge wholly in it), so it
+    crosses and does not run along; and a bridge stays a bridge under the next street.
+  - A river swum on the local map was walked over on the travel map: a cell was a river only if its
+    middle was in it, so a step between two middles went over unnoticed; and rivers 12 to 24 m wide
+    had a deep channel on the local map but were fords on the travel map. Now a cell is a river if the
+    river's line passes within reach of its corners (gen/river-index.ts `nearest` by the line, a
+    margin for the meanders); the same river over two cells is waded, swum or ferried once; and the
+    local map's deep channel is only where the travel map swims (`FORD_HALF_M`, 12 m half-width,
+    local/chunk-shared.ts). Local map version 36.
 - **Not yet:** ferries over a lake's narrows; a ferryman to talk to at the landing; roads' own
   river crossings (gen/settlements.ts already bridges them); a log rolling under a heavy load.
 
