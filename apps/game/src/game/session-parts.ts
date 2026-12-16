@@ -25,6 +25,7 @@ export function exportParts(s: PlaySession): SaveParts {
     reputation: s.reputation.export(),
     factions: s.factions.export(),
     desertion: s.desertion.export(),
+    voyage: s.voyages.export(),
   };
 }
 
@@ -47,6 +48,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
     for (const id of r.wild.gone ?? []) s.fauna.gone.add(id);
     s.fauna.importWounded(r.wild.wounded);
   }
+  s.voyages.import(r?.voyage);
   if (r?.law) s.law.import(r.law);
   if (r?.story) {
     s.quests.import(r.story.quests);

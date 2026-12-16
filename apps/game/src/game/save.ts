@@ -7,6 +7,7 @@
  * Saves are kept in the desktop app's data folder (saves/<id>.json) or, in a browser, in the
  * page's local storage; either can be exported to a file and imported again.
  */
+import type { VoyageData } from './voyages';
 import type { QuestsData } from './quests';
 import type { EndlessData } from './endless';
 import type { ArenaData } from './arena';
@@ -96,6 +97,8 @@ export interface SaveParts {
   factions?: FactionsData;
   /** A deserter's flight from the army (game/desertion.ts). */
   desertion?: DesertionData;
+  /** A voyage by sea under way (game/voyages.ts; water.md, W4). */
+  voyage?: VoyageData | null;
   /** Walls and motes made by magic for a time (game/magic.ts); the spells on the wanderer are saved with them. */
   magic?: MagicSaveData;
 }

@@ -298,13 +298,20 @@ export function siteInfo(s: Settlement, feats: PlanFeature[]): SiteInfo {
   // The waterfront.
   const piers = feats.filter((f) => f.properties.kind === 'pier' && f.geometry.type === 'Polygon');
   if (piers.length) {
-    let lon = 0, lat = 0;
+    // At the landward end of the pier nearest the middle of the town, so that it can be walked to
+    // (from play, 16 December 2026: the middle of the piers lay out over the water).
+    let lon = s.lon, lat = s.lat, bd = Infinity;
     for (const p of piers) {
-      const c = (p.geometry as { coordinates: number[][][] }).coordinates[0][0];
-      lon += c[0];
-      lat += c[1];
+      for (const c of (p.geometry as { coordinates: number[][][] }).coordinates[0]) {
+        const d = Math.hypot((c[0] - s.lon) * Math.cos((s.lat * Math.PI) / 180), c[1] - s.lat);
+        if (d < bd) {
+          bd = d;
+          lon = c[0];
+          lat = c[1];
+        }
+      }
     }
-    add('dock', 'The docks', lon / piers.length, lat / piers.length);
+    add('dock', 'The docks', lon, lat);
   }
   return {
     id: s.id, name: s.name ?? s.id, tier: s.tier, population: s.population, lon: s.lon, lat: s.lat,

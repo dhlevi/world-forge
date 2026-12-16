@@ -26,6 +26,7 @@ import { BOARD_KINDS, HANDOVER_KINDS } from '../game/quests';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import { LessonsScreen } from './lessons';
 import { ArtificerScreen } from './artificer';
+import { VoyageScreen } from './voyage';
 import { BLESSING_FEE } from '../game/cursing';
 import { NoticesScreen } from './notices';
 import type { PlayScreen } from './play';
@@ -189,6 +190,9 @@ export class PlaceScene {
       out.push({ id: 'leave', label: 'Leave the town by this way' });
     } else if (p.role === 'hospital') {
       out.push(...new Hospital(this.play.session, p.name).actions());
+    } else if (p.kind === 'dock') {
+      // Passage by sea to the ports on its lanes (water.md, W4: game/voyages.ts).
+      out.push(this.play.session.voyages.dockOffer(this.h.site.id));
     } else if (p.role === 'bathhouse') {
       const bath = this.local(BATH, 'service'), barber = this.local(BARBER, 'service');
       out.push({ id: 'bath', label: `Bathe (${moneyText(bath)})`, disabled: broke(bath) });
@@ -440,6 +444,9 @@ export class PlaceScene {
       }
       case 'artificer':
         this.h.push(new ArtificerScreen(this.play, p));
+        break;
+      case 'passage':
+        this.h.push(new VoyageScreen(this.play, this.h.site.id));
         break;
       case 'lessons':
         this.h.push(new LessonsScreen(this.play, p, this.h.site));

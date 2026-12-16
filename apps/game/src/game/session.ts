@@ -76,6 +76,7 @@ import { Locks } from './locks';
 import { ArmsDrawn } from './arms-drawn';
 import { Boats } from './boats';
 import { Ferries } from './ferries';
+import { Voyages } from './voyages';
 import { swimChance, swimMods } from '../rules/crossing';
 import { Households } from './households';
 import { Renown } from './reputation';
@@ -225,6 +226,8 @@ export interface SessionHost {
   attacked?(why: string): void;
   /** A settlement's notice board (screens/notices.ts). */
   notices?(site: SiteInfo): void;
+  /** A voyage by sea under way, its window opened again (screens/voyage.ts; a game loaded at sea). */
+  voyage?(): void;
   /** Looks over the person on a tile (screens/person.ts; the skill menu's "Look them over"). */
   lookAt?(x: number, y: number): void;
   /** The crafting window (screens/crafting.ts; the skill menu's "Work the log"). */
@@ -322,6 +325,8 @@ export class PlaySession {
   readonly boats = new Boats(this);
   /** Ferries over the rivers (game/ferries.ts; water.md, W3). */
   readonly ferries = new Ferries(this);
+  /** Voyages by sea from a port's docks (game/voyages.ts; water.md, W4). */
+  readonly voyages = new Voyages(this);
   /** Climbing trees and walls (game/climbing.ts). */
   readonly climbing = new Climbing(this);
   /** Shoving and leaping (game/feats.ts). */
@@ -853,6 +858,8 @@ export class PlaySession {
     }
     this.applySky(this.skyNow);
     if (this.state.mode === 'local') this.people.update(game);
+    // Loaded at sea: the voyage goes on.
+    if (this.voyages.active) setTimeout(() => this.host.voyage?.(), 0);
   }
 
   /** Ends play (the game is left): timers and listeners stopped, the cast dismissed. */
@@ -998,7 +1005,7 @@ export class PlaySession {
 
   // ---- The two maps ---------------------------------------------------------------------------
 
-  toTravel(): void {
+  toTravel(o: { quiet?: boolean } = {}): void {
     // Not with those set on the wanderer close behind (from play, 10 December 2026): they must be
     // left far enough behind, or no longer a threat (down, bound, yielded, fled), first.
     const hunted = this.pursuer();
@@ -1040,7 +1047,7 @@ export class PlaySession {
     this.train.departed();
     this.people.clear();
     this.fauna.clear(this.game.time);
-    this.game.say('You take to the road.');
+    if (!o.quiet) this.game.say('You take to the road.');
     this.applySky(this.skyNow);
   }
 
@@ -1102,9 +1109,9 @@ export class PlaySession {
   }
 
   /** Onto the travel map at a place (lon/lat). */
-  toTravelAt(lon: number, lat: number): void {
+  toTravelAt(lon: number, lat: number, o: { quiet?: boolean } = {}): void {
     this.travel.placeAt(lon, lat);
-    if (this.state.mode !== 'travel') this.toTravel();
+    if (this.state.mode !== 'travel') this.toTravel(o);
   }
 
   /** A chunk of the local map has come from the worker. */
@@ -1411,7 +1418,8 @@ export class PlaySession {
     if (!list) return [];
     const [lon, lat] = this.travel.frame.toLL([(x + 0.5) * TILE_M, -(y + 0.5) * TILE_M]);
     const cosLat = Math.cos((lat * Math.PI) / 180);
-    return list.filter((p) => !usable || (p.kind !== 'gate' && p.kind !== 'district' && p.kind !== 'dock'))
+    // (The docks are, for their work and their passages by sea: water.md, W4.)
+    return list.filter((p) => !usable || (p.kind !== 'gate' && p.kind !== 'district'))
       .map((p) => ({ p, d: Math.hypot((p.lon - lon) * 111320 * cosLat, (p.lat - lat) * 110540) })).filter((x) => x.d < m).sort((a, b) => a.d - b.d).map((x) => x.p);
   }
 

@@ -151,18 +151,58 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
 - **Not yet:** ferries over a lake's narrows; a ferryman to talk to at the landing; roads' own
   river crossings (gen/settlements.ts already bridges them); a log rolling under a heavy load.
 
-## W4: docks and voyages (proposed)
+## W4: docks and voyages (built 16 December 2026)
 
-- **At a port's docks:** passage to each port on its sea lanes (worker/markets.ts), by a ferry (the
-  near ones, daily) or a merchant ship (the far ones, every few days), for a fare by the distance and
-  the class (deck or cabin); or working one's passage as crew (Sailing, else Athletics), paid little
-  but carried free.
-- **The voyage:** days pass, the party's marker moving along the lane on the travel map; meals and
-  water from the ship's stores (a deck passenger brings their own); each day an event may come in
-  words, with a choice where it matters: a storm (Sailing to help, or seasickness), pirates (fight,
-  hide or pay), a sickness aboard (illness.md), a calm, a man overboard, a fellow passenger's tale
-  (a quest's lead). Landing at the other port's docks.
-- **Later:** a deck on the local map for the events that come to blows; a ship of one's own.
+- **At a port's docks** (screens/place-scene.ts, the docks of a town on the coast; game/voyages.ts,
+  screens/voyage.ts): "Ask at the docks for a passage by sea" lists a passage to each port on its sea
+  lanes (worker/markets.ts: each port to its four nearest within 700 km), nearest first:
+  - a **ferry** to a port within 100 km: four sailings a day (06:00, 10:00, 14:00, 18:00), at
+    12 km an hour, the crossing in hours;
+  - a **merchant ship** to a farther one: one sails on a lane one day in three (by the lane and the
+    day, the same each time), at dawn, 140 km a day, the voyage in whole days.
+  - None to a port of a realm at war with this one's (the lane's toll shut), nor to one shut by a
+    sickness. A river town's docks have no passage (only fishing boats and river craft).
+- **The fare** by the distance and the class: **on deck** (a ferry 2 copper and 0.08 a km; a ship 4
+  and 0.06 a km; bring your own food, water from the cask), or **a cabin** (twice the deck, and 6 a
+  day: a bunk and the ship's three meals). Or **work one's passage** as a hand, for the fit (not
+  the badly hurt): fed, and paid off on landing (2 copper a day whose work was done: Sailing, else
+  Athletics, an easy check each day).
+- **Waiting** at the docks till it sails, the hours going by (and the night's sleep).
+- **The voyage**: a day at a time (a ferry's crossing in one go) with the clock running, the
+  party's marker moving along the lane on the travel map; the ship's meals and water at 08:00,
+  13:00 and 19:00 (a deck passenger eats from the pack, if hungry and carrying food); the night's
+  sleep from 22:00 to 06:00 (a bunk 0.85, a hammock 0.6, the deck 0.45). Each day at sea one of:
+  - a **fair day** (40 in 100), told in a line;
+  - a **calm** (8): a day lost;
+  - a **storm** (14): help work the ship (Sailing, else Athletics: thanked, and a hand paid more; or
+    thrown against the rail, bruised), or stay below and be sick (the stomach emptied); a storm
+    may drive the ship a day off her course;
+  - **pirates** (7): fight (the best of one's weapon skills, hard: beaten off and 8 to 15 copper
+    from the master; or cut, bound up after, and 30% of the purse taken), hide (Sneak: missed, or
+    half the purse taken), or pay one's share (a fifth of the purse, 5 copper at least);
+  - **a sickness aboard** (6): nurse the sick (Medicine; the flux caught by 1 in 10, or 4 in 10 if
+    the nursing goes badly), or keep away (3 in 20);
+  - **a man overboard** (6): dive in (Swimming, hard: saved and 10 copper, or half drowned), throw
+    a line (Athletics), or leave it to the crew;
+  - **a fellow passenger's word** (19): what fetches a good price at the port ahead (a good half
+    again dearer there than here, by the markets), or the talk of the ports.
+  A ferry's crossing is quiet (a word now and then).
+- **Landing** at the other port: ashore at its docks, its city view opened there.
+- **Kept in a save**: a voyage under way goes on when the game is loaded (its window opened again).
+  The same voyage (from the same port on the same day) has the same days.
+- **From play (16 December 2026):** the passage could not be found. The docks were left out of the
+  places that can be used on foot (they had had nothing to offer), so standing at them opened no
+  menu; and their place lay in the middle of the piers, out over the water. Now the docks are a
+  place on foot too, set at the landward end of the pier nearest the town's middle; and until the
+  markets are known the passage is offered (the window asks along the quays until they come)
+  rather than refused.
+- **From play (16 December 2026), again:** a hand died of thirst on the ship's three cups a day (and
+  nothing to drink while waiting days at the docks). Now water is drunk as it is wanted, every waking
+  hour, aboard (the cask) and waiting (a town's well), and the hungry eat from the pack while waiting;
+  distances shown in whole kilometres; the list of passages scrolls within its window.
+- Tests: `voyage-test.ts`.
+- **Not yet:** a sailor or ship's master to ask in talk; a deck on the local map for the happenings
+  that come to blows; a ship of one's own; the river craft between river towns.
 
 ## W5: the sea lanes' life (proposed)
 
