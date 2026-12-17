@@ -14,6 +14,9 @@ const passages = computed(() => (void st.rev, screen.passages()));
 const atSea = computed(() => (void st.rev, screen.atSea));
 const v = computed(() => (void st.rev, screen.voyages.v));
 const crewWhy = computed(() => (void st.rev, screen.voyages.crewWhy()));
+/** Those going with the wanderer (the people escorted), whose fares are paid with theirs. */
+const company = computed(() => (void st.rev, screen.voyages.company()));
+const forWhom = computed(() => (company.value.length ? `, for you and ${company.value.length === 1 ? company.value[0] : `${company.value.length} more`}` : ''));
 
 function when(t: number): string {
   const now = s.game.time, d = Math.floor(t / 86400) - Math.floor(now / 86400);
@@ -43,6 +46,7 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
       <div class="list">
       <p v-if="screen.asking()" class="dim">You ask along the quays which ships are sailing, and by what way...</p>
       <p v-else-if="!passages.length" class="dim">No ship sails from here for another port: only fishing boats work these waters.</p>
+      <p v-if="company.length && !screen.asking() && passages.length" class="dim small">With you: {{ company.join(', ') }}. Their fares are paid with yours.</p>
       <div v-for="p in (screen.asking() ? [] : passages)" :key="p.to" class="passage">
         <div class="row">
           <b>{{ p.toName }}</b>
@@ -52,9 +56,9 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
         <template v-else>
           <p class="dim small">Sails {{ when(p.sails) }}.</p>
           <div class="acts">
-            <button @click="screen.book(p, 'deck')">On deck ({{ moneyWords(p.deck) }}; bring your own food)</button>
-            <button @click="screen.book(p, 'cabin')">A cabin ({{ moneyWords(p.cabin) }}; a bunk and meals)</button>
-            <button :disabled="!!crewWhy" :title="crewWhy ?? ''" @click="screen.book(p, 'crew')">Work your passage as a hand (fed, a little pay)</button>
+            <button @click="screen.book(p, 'deck')">On deck ({{ moneyWords(screen.voyages.fareFor(p, 'deck')) }}{{ forWhom }}; bring your own food)</button>
+            <button @click="screen.book(p, 'cabin')">A cabin ({{ moneyWords(screen.voyages.fareFor(p, 'cabin')) }}{{ forWhom }}; a bunk and meals)</button>
+            <button :disabled="!!crewWhy" :title="crewWhy ?? ''" @click="screen.book(p, 'crew')">Work your passage as a hand (fed, a little pay{{ company.length ? `; ${moneyWords(screen.voyages.fareFor(p, 'crew'))} on deck for ${company.length === 1 ? company[0] : 'the rest'}` : '' }})</button>
           </div>
         </template>
       </div>

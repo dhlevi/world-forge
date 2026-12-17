@@ -226,12 +226,40 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
 - **Not yet:** a sailor or ship's master to ask in talk; a deck on the local map for the happenings
   that come to blows; a ship of one's own; the river craft between river towns.
 
-## W5: the sea lanes' life (proposed)
+## W5: the sea lanes' life (built 16 December 2026)
 
-- **Work at the docks:** quests that go between ports joined by a lane (a cargo to see delivered, a
-  letter, a passenger to escort, a deserter fled by sea, a debt owed in the other port), posted at
-  the docks and in the harbour taverns.
-- **News and rumour** travel the lanes in days, not weeks: what happens in one port is talked of in
-  its neighbours soon after (game/gossip.ts).
-- **Plague** comes by ship (illness.md already spreads along the lanes): a port with sickness aboard
-  its ships carries it faster, and a quarantined port turns ships away.
+- **Work at the docks** (game/quests/tpl-sea.ts): posted at a port's docks (which now have a
+  notice board) and in its harbour taverns, inns, chandleries, counting-houses and warehouses, and
+  asked by its seafolk and merchants, only in a port with ships sailing to another (`town.port`):
+  the far port (`seaPort`) one of the three nearest on its lanes (game/quests.ts `portsOf`: not at
+  war, not shut).
+  - **A cargo for {port}:** a sealed chest seen into the factor's hands; deeper, the factor finds it
+    short weight, and it is pleaded, made good out of one's purse, or left to quarrel over.
+  - **A letter by sea:** carried over; deeper, the reader sends an answer back for coin.
+  - **Deserted at {port}:** a hand who ran from a ship, found working on the far quays: talked back
+    aboard (Persuasion), handed to the watch (Intimidation), or let be.
+  - **A debt in {port}:** a merchant who sailed without settling, found and made to pay
+    (Intimidation or Persuasion), the purse carried back; or forgiven.
+- **News over the sea** (game/sea-news.ts): what the ships bring into a port from the ports on its
+  lanes, in days: a sickness there (the plague above all) and a quarantine; its realm's war, a
+  dearth; the stranger wanted there, once a ship has had the lane's days to bring the word; and what
+  sells well there. Talked of in a port (game/talking.ts: seafolk, traders and innkeepers tell it
+  all, others a line) and pinned up on its boards as "Word from the ships" (game/gossip.ts).
+- **Sickness by ship** (game/epidemics.ts; worker/towns.ts gives each port its lanes and their
+  days): an outbreak in a port goes over the sea to the ports on its lanes more readily than down a
+  road (a chance a day of 2 × the illness's spreading × the share sick, over the voyage's days);
+  a port shut by a quarantine sends no ships and lets none in (no passages from or to it). A ship
+  out of a port with a sickness about it is likelier to have one aboard (24 more in the day's odds),
+  and it is that sickness.
+- Tests: `voyage-test.ts` (the sea lanes' life).
+- **A passenger over the sea** (from play, 17 December 2026; tpl-sea.ts `sea_escort`): a pilgrim,
+  merchant, scholar or one going to kin in a port asks to be seen over the sea to a port on its
+  lanes. They go along as an escort does (game/quests/escort.ts: following on the local map, along on
+  the travel map, aboard with the party), and are done when brought ashore there. The wanderer pays
+  the **fares of the party** (game/voyages.ts `fareFor`): a fare a head in the class taken (the
+  wanderer's none as a hand, a companion's then on deck), refused if the purse will not stretch to
+  all of them; the reward (14 copper and 0.16 a km) makes it good. Sent on alone, they take the next
+  ship (a day's wait and the voyage) rather than walking. Deeper, safe over the sea, they have word
+  to be carried back home.
+- **Not yet:** a cargo of one's own to trade.
+

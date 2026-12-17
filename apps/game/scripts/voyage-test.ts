@@ -19,7 +19,10 @@ import { Needs } from '../src/actors/needs';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { CREW_PAY, fares, FERRY_HOURS, FERRY_KM, SHIP_HOUR, type Passage, type SeaEventKind } from '../src/game/voyages';
-import type { ChunkData, LocalSite, MarketNode, StartSite } from '../src/worker/protocol';
+import type { ChunkData, LocalSite, MarketNode, SiteInfo, SitePlace, StartSite, TownNode } from '../src/worker/protocol';
+import { seaNews } from '../src/game/sea-news';
+import { checkTemplates, TEMPLATE_BY_ID } from '../src/game/quests/templates';
+import type { RoleRef } from '../src/game/quests/model';
 import { kmBetween } from '../src/util';
 
 let failures = 0;
@@ -304,6 +307,88 @@ console.log('\nkept in a save, and the same voyage the same');
   b.voyages.nextDay();
   const ka = a.voyages.v!.event?.kind ?? 'none', kb = b.voyages.v!.event?.kind ?? 'none';
   ok(ka === kb, `the same voyage, the same day's happening (${ka})`);
+}
+
+console.log('\nthe sea lanes\' life (W5)');
+{
+  // Work of the sea lanes, posted at a port's docks.
+  const s = await play();
+  const c = await s.quests.prepare('A', 10, 50);
+  ok((c?.ports ?? []).map((p) => p.id).sort().join() === 'B,C', `a port's country holds the ports its ships sail to (${(c?.ports ?? []).map((p) => p.name).join(', ')})`);
+  const dock = { id: 'A:dock', kind: 'dock', name: 'The docks', lon: 10, lat: 50, quarter: '', about: '' } as SitePlace;
+  const siteA = { id: 'A', name: 'Onson', tier: 'town', population: 8000, lon: 10, lat: 50, coreM: 300, radiusM: 600, walls: false, quarters: [], places: [dock] } as unknown as SiteInfo;
+  const seaWork: string[] = [];
+  for (let w = 0; w < 12 && seaWork.length < 3; w++) {
+    s.game.time += 7 * 86400;
+    for (const q of s.quests.notices(siteA)) if (/^sea_/.test(q.template) && !seaWork.includes(q.title)) seaWork.push(q.title);
+  }
+  ok(seaWork.length >= 2 && seaWork.every((t) => /Nearhaven|Farport/.test(t)), `the docks post work over the sea, to the ports on its lanes (${seaWork.join('; ')})`);
+  ok(checkTemplates().length === 0, `the sea's templates hold together (${checkTemplates().slice(0, 2).join('; ') || 'no faults'})`);
+  const inland = await s.quests.prepare('E', 10.3, 50.2);
+  ok(!inland?.ports, 'an inland town has none');
+}
+{
+  // Sickness goes over the sea, and a quarantined port is shut to the ships.
+  const s = await play(), e = s.epidemics;
+  const t = (id: string, sea: [number, number][]): TownNode => ({ id, name: id, tier: 'town', pop: 6000, lon: 10, lat: 50, san: 50, nb: [], port: true, sea });
+  e.setTowns([t('A', [[1, 1], [2, 3]]), t('B', [[0, 1]]), t('C', [[0, 3]]), t('D', [])]);
+  e.seed(0, 'pox', 0.02);
+  s.state.mode = 'travel';
+  let reached = -1;
+  for (let d = 1; d <= 120 && reached < 0; d++) {
+    s.game.time += 86400;
+    e.run();
+    if (e.outbreaks.has('B|pox') || e.outbreaks.has('C|pox')) reached = d;
+  }
+  ok(reached > 0 && !e.outbreaks.has('D|pox'), `a sickness in a port goes over the sea to the ports on its lanes (day ${reached}), and not to one off them`);
+  const news = seaNews(s, 'A');
+  e.import(undefined);
+  e.seed(2, 'pox', 0.05);
+  const told = seaNews(s, 'A');
+  ok(told.some((x) => /going about Farport/.test(x)), `the ships bring word of it (${told.find((x) => /Farport/.test(x)) ?? news[0] ?? 'none'})`);
+  // The stranger wanted at Farport: talked of at Onson once a ship has had time to bring the word.
+  s.law.crime({ id: 'C', name: 'Farport' }, 'theft', 'a merchant', 3, s.game.time);
+  const soon = seaNews(s, 'A').some((x) => /wanted there/.test(x));
+  s.game.time += 5 * 86400;
+  const later = seaNews(s, 'A').some((x) => /wanted there for theft/.test(x));
+  ok(!soon && later, 'the stranger wanted at Farport is talked of at Onson, the voyage\'s days after');
+  // Shut by a quarantine: no ship sails.
+  (e as unknown as { shut: Map<string, number> }).shut.set('A', s.game.time);
+  ok(s.voyages.passages('A').every((p) => /shut/.test(p.why ?? '')), 'a port shut by a quarantine sends no ship out');
+  // A ship out of a port with a sickness: likelier to carry it, and it is that sickness aboard.
+  (e as unknown as { shut: Map<string, number> }).shut.clear();
+  e.import(undefined);
+  e.seed(0, 'pox', 0.05);
+  s.player!.need(Inventory).earn(300);
+  s.voyages.book('A', s.voyages.passages('A').find((p) => p.to === 'C')!, 'cabin');
+  s.voyages.v!.event = null;
+  const ev = (s.voyages as unknown as { happen(k: string, r: () => number): { text: string } }).happen('sickness', () => 0.5);
+  ok(/the pox/.test(ev.text), `the sickness aboard is the one about the port she sailed from ("${ev.text.slice(0, 50)}...")`);
+}
+
+console.log('\na passenger escorted over the sea');
+{
+  const s = await play();
+  const c = await s.quests.prepare('A', 10, 50);
+  const t = TEMPLATE_BY_ID.get('sea_escort')!;
+  const giver = { kind: 'person', id: 'p1', name: 'Ada Fenn', given: 'Ada', siteId: 'A', siteName: 'Onson', lon: 10, lat: 50, trade: 'pilgrim' } as unknown as RoleRef;
+  const q = s.quests.make(t, giver, c, 7, { lon: 10, lat: 50 });
+  ok(!!q && q.template === 'sea_escort' && /Nearhaven|Farport/.test(q.title) && /over the sea/.test(q.text), `a passenger asks to be seen over the sea (${q?.title}: "${q?.text.slice(0, 70)}...")`);
+  // Going with the wanderer, their fare paid with the wanderer's: the fare times the party.
+  (s.quests as unknown as { companions: () => { given: string; name: string }[] }).companions = () => [{ given: 'Ada', name: 'Ada Fenn' }];
+  const inv = s.player!.need(Inventory);
+  inv.earn(400);
+  const p = s.voyages.passages('A').find((x) => x.to === 'C')!;
+  ok(s.voyages.fareFor(p, 'deck') === 2 * p.deck && s.voyages.fareFor(p, 'cabin') === 2 * p.cabin && s.voyages.fareFor(p, 'crew') === p.deck, `the fares of the party: two on deck ${s.voyages.fareFor(p, 'deck')}, two cabins ${s.voyages.fareFor(p, 'cabin')}, a hand and one on deck ${s.voyages.fareFor(p, 'crew')}`);
+  const before = inv.money();
+  ok(s.voyages.book('A', p, 'cabin') === null && before - inv.money() === 2 * p.cabin, `booked for both: ${before - inv.money()} paid`);
+  ok(s.voyages.v!.party?.join() === 'Ada' && /for Farport with Ada/.test(log(s)), 'and they go aboard together');
+  const poor = await play();
+  (poor.quests as unknown as { companions: () => { given: string; name: string }[] }).companions = () => [{ given: 'Ada', name: 'Ada Fenn' }, { given: 'Tam', name: 'Tam Fenn' }];
+  const pinv = poor.player!.need(Inventory);
+  pinv.pay(pinv.money());
+  pinv.earn(p.deck * 2);
+  ok(/fares of your party/.test(poor.voyages.book('A', poor.voyages.passages('A').find((x) => x.to === 'C')!, 'deck') ?? ''), 'not enough for the fares of all three: refused');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall passed');

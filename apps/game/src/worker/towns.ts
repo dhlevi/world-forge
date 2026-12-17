@@ -10,6 +10,7 @@
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
 import { townStats } from '@worldforge/core/people/town';
 import type { TownNode } from './protocol';
+import { marketGraph } from './markets';
 
 let forWorld: GeneratedWorld | null = null;
 let graph: TownNode[] = [];
@@ -45,6 +46,17 @@ export function townGraph(w: GeneratedWorld): TownNode[] {
     };
     add(a, b);
     add(b, a);
+  }
+  // The sea lanes between ports (worker/markets.ts), with the days' sailing (water.md, W5).
+  const mk = marketGraph(w);
+  for (const m of mk) {
+    const a = index.get(m.id);
+    if (a === undefined) continue;
+    for (const [j, km, sea] of m.nb) {
+      const b = sea === 1 ? index.get(mk[j]?.id ?? '') : undefined;
+      if (b === undefined || b === a) continue;
+      (graph[a].sea ??= []).push([b, Math.max(1, Math.ceil(km / 140))]);
+    }
   }
   return graph;
 }

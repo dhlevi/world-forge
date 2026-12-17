@@ -175,7 +175,8 @@ function setOffAlone(e: QuestEngine, q: Quest, es: EscortState, ward: RoleRef, d
   const km = metres(from, { lon: dest.lon!, lat: dest.lat! }) / 1000;
   es.mode = 'alone';
   es.since = g.time;
-  es.arrives = g.time + ((km * ROAD_WINDS) / WALK_KMH) * 3600;
+  // (Over the sea, by the next ship: a day's wait for one, and the voyage.)
+  es.arrives = g.time + (q.template === 'sea_escort' ? 86400 + ((km * 1.25) / 140) * 86400 : ((km * ROAD_WINDS) / WALK_KMH) * 3600);
   es.robbedAlone = mulberry32(hashString(`${q.id}#alone#${Math.floor(g.time)}`))() < Math.min(0.45, Math.max(0.05, km * 0.012));
   es.apart = undefined;
   const r = residentOf(e, ward.id);
@@ -237,6 +238,11 @@ export const escortTalk: Handover = {
     return '';
   },
 };
+
+/** Those escorted going along with the wanderer now (following: on the travel map and aboard, they go along): the wanderer's party, for a ship's fares (game/voyages.ts). */
+export function companionsOf(e: QuestEngine): PlacedPerson[] {
+  return e.active().filter((q) => q.escort?.mode === 'follow' && escortTask(q)).map((q) => q.escort!.ward);
+}
 
 /** The people escorted, for the population to keep in the world: those following, and those waiting near the wanderer. */
 export function wardsOf(e: QuestEngine): PlacedPerson[] {

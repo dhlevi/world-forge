@@ -24,7 +24,7 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { check, DC } from '../actors/checks';
 import { Skills } from '../actors/components';
 import { Health } from '../actors/health';
-import { Illness } from '../actors/illness';
+import { Illness, ILLNESS_BY_ID } from '../actors/illness';
 import { Inventory } from '../actors/items/inventory';
 import { defOf } from '../actors/items/item';
 import { Needs } from '../actors/needs';
@@ -98,6 +98,8 @@ export interface VoyageData {
   /** Hours the ship has made way, and hours she is to lie still (a calm, a storm's driving, a port). */
   moved?: number;
   hold?: number;
+  /** Those going with the wanderer, whose fares were paid with theirs (game/quests/escort.ts). */
+  party?: string[];
   /** The ports put in at on the way (by the hours made way to them), and the one left the voyage at. */
   stops?: { at: number; id: string; name: string; made?: boolean }[];
   leaveAt?: string;
@@ -188,7 +190,8 @@ export class Voyages {
       const kind = km <= FERRY_KM ? 'ferry' : 'ship';
       const hours = kind === 'ferry' ? Math.max(1, Math.round((km / FERRY_KMH) * 2) / 2) : Math.ceil(km / SHIP_KM_DAY) * 24;
       const f = fares(km, kind, hours);
-      const why = course === null ? `No ship sails for ${b.name}: there is no way there by sea.` : toll < 0 ? `No ship sails for ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no ship will put in there.` : undefined;
+      // (A port shut by a quarantine sends no ships out, and lets none in: water.md, W5.)
+      const why = this.s.epidemics.isShut(m.id) ? `The port is shut against the sickness: no ship sails while it lasts.` : course === null ? `No ship sails for ${b.name}: there is no way there by sea.` : toll < 0 ? `No ship sails for ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no ship will put in there.` : undefined;
       out.push({ to: b.id, toName: b.name, km: Math.ceil(km), kind, hours, sails: this.nextSailing(m.id, b.id, kind, now), deck: f.deck, cabin: f.cabin, ...(why ? { why } : {}) });
     }
     return out.sort((x, y) => x.km - y.km);
@@ -205,6 +208,17 @@ export class Voyages {
       if (t >= now && hashString(`${from}>${to}#${d}`) % SHIP_EVERY === 0) return t;
     }
     return (day + 1) * 86400 + SHIP_HOUR * 3600;
+  }
+
+  /** Those going with the wanderer (the people escorted, following), by name. */
+  company(): string[] {
+    return this.s.quests.companions().map((p) => p.given || p.name);
+  }
+
+  /** The fares of the party for a passage and class (copper): one a head (the wanderer none as a hand, their companions then on deck). */
+  fareFor(p: Passage, cls: VoyageClass): number {
+    const others = this.company().length;
+    return cls === 'crew' ? others * p.deck : (1 + others) * (cls === 'cabin' ? p.cabin : p.deck);
   }
 
   /** Why one cannot work a passage as crew, or null. */
@@ -224,12 +238,16 @@ export class Voyages {
     if (this.v) return 'You are at sea already.';
     if (!a || !inv || !from) return 'There is no one here to take you.';
     if (p.why) return p.why;
+    // The fares of the party: the wanderer's (none for a hand), and each of those going with them
+    // (from play, 17 December 2026: a passenger escorted over the sea), in the same class (a hand's
+    // companions on deck).
+    const fare = this.fareFor(p, cls);
     if (cls === 'crew') {
       const why = this.crewWhy();
       if (why) return why;
-    } else {
-      const fare = cls === 'cabin' ? p.cabin : p.deck;
-      if (inv.money() < fare) return `The fare is ${moneyWords(fare)}, and you have not got it.`;
+    }
+    if (fare > 0) {
+      if (inv.money() < fare) return `The fare${this.company().length ? 's of your party come' : ' is'} to ${moneyWords(fare)}, and you have not got it.`;
       inv.pay(fare);
       a.changed();
     }
@@ -249,7 +267,10 @@ export class Voyages {
       path: course.pts, cum, base: p.hours, moved: 0, hold: 0, stops: p.kind === 'ship' ? this.stopsOn(course.pts, cum, p.hours, from.id, to.id) : [],
     };
     const how = cls === 'crew' ? 'signed on as a hand' : cls === 'cabin' ? 'in a cabin' : 'on deck';
-    s.say(`You go aboard the ${p.kind === 'ferry' ? 'ferry' : 'ship'} for ${to.name}, ${how}${cls !== 'crew' ? `, for ${moneyWords(cls === 'cabin' ? p.cabin : p.deck)}` : ''}. She casts off.`);
+    const party = this.company();
+    if (party.length) this.v.party = party;
+    const with_ = party.length ? ` with ${listOf(party)}` : '';
+    s.say(`You go aboard the ${p.kind === 'ferry' ? 'ferry' : 'ship'} for ${to.name}${with_}, ${how}${fare > 0 ? `, for ${moneyWords(fare)}${party.length ? ' in fares' : ''}` : ''}. She casts off.`);
     s.travel.stop();
     // (Out to sea on the travel map, without taking to any road.)
     s.toTravelAt(this.v.a[0], this.v.a[1], { quiet: true });
@@ -400,7 +421,7 @@ export class Voyages {
     if (v.cls === 'crew') parts.push(this.crewDay());
     // A ferry's crossing is quiet; a ship's day may bring anything.
     const r = this.rnd(1);
-    const kind = v.kind === 'ferry' ? (r() < 0.25 ? 'word' : 'fair') : this.pick(r);
+    const kind = v.kind === 'ferry' ? (r() < 0.25 ? 'word' : 'fair') : this.pick(r, this.sickAboard().length > 0);
     const ev = this.happen(kind, r);
     if (typeof ev === 'string') parts.push(ev);
     else {
@@ -410,11 +431,19 @@ export class Voyages {
     return { text: parts.filter(Boolean).join(' ') };
   }
 
-  private pick(r: () => number): SeaEventKind {
-    const total = DAY_ODDS.reduce((t, [, w]) => t + w, 0);
+  /** A day's happening; a ship out of a port with a sickness about it is likelier to carry it (water.md, W5). */
+  private pick(r: () => number, sick = false): SeaEventKind {
+    const odds = DAY_ODDS.map(([k, w]) => [k, k === 'sickness' && sick ? w + 24 : w] as const);
+    const total = odds.reduce((t, [, w]) => t + w, 0);
     let x = r() * total;
-    for (const [k, w] of DAY_ODDS) if ((x -= w) < 0) return k;
+    for (const [k, w] of odds) if ((x -= w) < 0) return k;
     return 'fair';
+  }
+
+  /** The sicknesses going about the port the ship sailed from (game/epidemics.ts), which may have come aboard. */
+  private sickAboard(): string[] {
+    const v = this.v;
+    return v ? this.s.epidemics.outbreaksIn(v.from).filter((id) => ILLNESS_BY_ID.has(id)) : [];
   }
 
   /** A crew's day: the work done (Sailing, else Athletics), and the pay for it. */
@@ -450,7 +479,7 @@ export class Voyages {
       case 'pirates':
         return { kind, text: 'A low ship with a dark sail has been closing on you since dawn: pirates. The master hands out what arms there are.', options: [{ id: 'fight', label: 'Stand and fight them off' }, { id: 'hide', label: 'Hide yourself and your purse below (Sneak)' }, { id: 'pay', label: 'Let the master buy them off: pay your share' }] };
       case 'sickness':
-        return { kind, text: 'A sickness is going through the ship: the flux. Two lie groaning below already.', options: [{ id: 'nurse', label: 'Help nurse the sick (Medicine)' }, { id: 'away', label: 'Keep away from them, up on deck' }] };
+        return { kind, text: `A sickness is going through the ship: ${this.sicknessName()}. Two lie groaning below already.`, options: [{ id: 'nurse', label: 'Help nurse the sick (Medicine)' }, { id: 'away', label: 'Keep away from them, up on deck' }] };
       case 'overboard':
         return { kind, text: 'A cry of "Man overboard!": a young sailor has gone over the side, and is struggling in the swell.', options: [{ id: 'dive', label: 'Dive in after him (Swimming)' }, { id: 'line', label: 'Throw him a line (Athletics)' }, { id: 'leave', label: 'Leave it to the crew' }] };
     }
@@ -477,6 +506,12 @@ export class Voyages {
       `A pilgrim aboard is bound for the temples of ${v.toName}, and talks of nothing else.`,
     ];
     return talk[Math.floor(r() * talk.length)];
+  }
+
+  /** The sickness aboard, by name: what is going about the port she sailed from, else the flux. */
+  private sicknessName(): string {
+    const id = this.sickAboard()[0];
+    return (id && ILLNESS_BY_ID.get(id)?.name) || 'the flux';
   }
 
   /** Answers the event at sea: what came of it. */
@@ -545,14 +580,14 @@ export class Voyages {
         break;
       }
       case 'sickness': {
-        const ill = a.get(Illness);
+        const ill = a.get(Illness), what = this.sickAboard()[0] ?? 'flux';
         if (id === 'nurse') {
           const c = check(a, 'medicine', { difficulty: DC.routine, now });
-          const caught = ill?.expose('flux', c.ok ? 0.1 : 0.4, 'the ship', now, r());
-          out = (c.ok ? 'You keep the sick clean and give them water; none of them dies.' : 'You do what you can for the sick, which is little.') + (caught ? ' Your own belly begins to gripe by evening.' : '');
+          const caught = ill?.expose(what, c.ok ? 0.1 : 0.4, 'the ship', now, r());
+          out = (c.ok ? 'You keep the sick clean and give them water; none of them dies.' : 'You do what you can for the sick, which is little.') + (caught ? ` By evening you feel ${this.sicknessName()} coming on you too.` : '');
         } else {
-          const caught = ill?.expose('flux', 0.15, 'the ship', now, r());
-          out = 'You keep to the deck, away from the sick.' + (caught ? ' It does not help: by evening your own belly begins to gripe.' : '');
+          const caught = ill?.expose(what, 0.15, 'the ship', now, r());
+          out = 'You keep to the deck, away from the sick.' + (caught ? ` It does not help: by evening you feel ${this.sicknessName()} coming on you too.` : '');
         }
         break;
       }
@@ -628,4 +663,9 @@ export class Voyages {
   import(d: VoyageData | null | undefined): void {
     this.v = d ?? null;
   }
+}
+
+/** A list in words: "Ada", "Ada and Tam", "Ada, Tam and Wyn". */
+function listOf(xs: string[]): string {
+  return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 }

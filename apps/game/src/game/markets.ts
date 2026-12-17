@@ -119,11 +119,19 @@ export class Markets {
 
   constructor(private readonly s: MarketsCtx) {}
 
+  private loading: Promise<void> | null = null;
+
   /** The markets, asked of the worker once. */
   private load(): void {
     if (this.asked || !this.s.world.markets) return;
     this.asked = true;
-    void this.s.world.markets().then((m) => this.setMarkets(m)).catch(() => {});
+    this.loading = this.s.world.markets().then((m) => this.setMarkets(m)).catch(() => {});
+  }
+
+  /** When the markets are known (at once if they are, or cannot be asked). */
+  async loaded(): Promise<void> {
+    this.load();
+    if (this.loading) await this.loading;
   }
 
   /** The towns and cities by where they are (for the nearest to a place). */

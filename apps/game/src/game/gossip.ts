@@ -13,6 +13,7 @@
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { cityRecord } from './endless';
+import { seaNews } from './sea-news';
 import { moneyWords } from './quests/words';
 import { LAB_FEE, LAB_PURSE } from './labyrinth';
 import { CRIME_WORDS } from '../world/law';
@@ -187,6 +188,8 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
     const said = t.replace(/^They say /, '').replace(/, they say\./, '.').replace(/ I would not go near it\.| Somebody saw to it\.| It will not stay empty long, mark me\.| The birds have come back, folk say\./, '');
     add(/moved into/.test(t) ? 'Beware' : 'Good news', `${said.charAt(0).toUpperCase()}${said.slice(1)}`, 'a well-wisher');
   }
+  // Word from the ships, in a port (game/sea-news.ts; water.md, W5).
+  for (const line of seaNews(s, site.id).slice(0, 2)) add('Word from the ships', line, 'the harbour master');
   // Word of the deep, near a way down (game/deep-ties.ts).
   for (const [title, text, by] of s.ties.gossip(site.lon, site.lat, site.id).slice(0, 2)) add(title, text, by);
   // The plague (game/epidemics.ts): the dead, and those who would profit by it.

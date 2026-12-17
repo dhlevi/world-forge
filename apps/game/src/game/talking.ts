@@ -4,6 +4,7 @@
  * know a wanted face, what first impressions cost (filth and blood), the rumours people tell, and
  * the card of a person looked over. Reached through the session (`session.talking.to(dx, dy)`).
  */
+import { seaNews } from './sea-news';
 import { clothesLook } from '../actors/items/soil';
 import { residentCard, type PersonCard } from './person-card';
 import { background } from '../app/errors';
@@ -101,6 +102,10 @@ export class Talking {
     // Deeds told of lately (game/reputation.ts), the wanderer's own among them.
     out.push(...this.s.reputation.rumours());
     const place = this.s.justice.settlement();
+    // In a port, the news the ships bring from the ports on its lanes (game/sea-news.ts; water.md,
+    // W5): seafolk and traders hear all of it, others a little.
+    const sea = seaNews(this.s, place?.id), seafolk = /sailor|mariner|boatswain|ship|dockhand|stevedore|fisher|net-mender|harbour|merchant|trader|factor|chandler|innkeeper|tapster/i.test(r.p.trade);
+    out.push(...sea.slice(0, seafolk ? 4 : 1));
     if (place && this.s.law.wanted(place.id)) out.push('The watch are asking after someone of your look. I would keep my head down, if I were them.');
     for (const tie of r.p.ties.filter((x) => /feud|rival|debt|owe|quarrel/.test(`${x.kind} ${x.text}`)).slice(0, 2)) {
       const t = `${tie.text.charAt(0).toLowerCase()}${tie.text.slice(1)}`;

@@ -91,6 +91,13 @@ export const SPONTANEOUS: Record<string, (t: TownNode, winter: boolean) => numbe
 };
 /** How readily an outbreak goes down a road a day (times the share sick and the road's traffic). */
 const ROAD_SPREAD = 0.5;
+/**
+ * Over the sea (water.md, W5): the chance a day that a ship carries a sickness from a port to one on
+ * its lanes, more readily than by a road (a ship packs her crew and passengers close for days), by
+ * the illness's own spreading and how many are sick, the nearer the likelier (a voyage of so many
+ * days); a port shut by a quarantine sends no ships and lets none in.
+ */
+const SEA_SPREAD = 2;
 /** How far (tiles) an illness of the breath reaches, and the chance a minute in reach of one sick (by stage). */
 const BREATH_TILES = 2, BREATH_MIN = 0.0025;
 /** The chance a minute beside one sick with an illness of touch (by stage). */
@@ -246,6 +253,12 @@ export class Epidemics {
       // Down the roads.
       const roads = this.shut.has(t.id) ? SHUT_ROADS : 1;
       if (o.i >= 0.01) for (const [ni, w] of t.nb) if (rnd(`${k}>${ni}`) < Math.min(0.5, ROAD_SPREAD * c.roads * roads * o.i * w)) spreads.push([ni, id, SEED / 2]);
+      if (o.i >= 0.005 && !this.shut.has(t.id)) {
+        for (const [ni, days] of t.sea ?? []) {
+          if (this.shut.has(towns[ni].id)) continue;
+          if (rnd(`${k}~${ni}`) < Math.min(0.5, (SEA_SPREAD * c.roads * o.i) / days)) spreads.push([ni, id, SEED / 2]);
+        }
+      }
     }
     for (const [ni, id, a] of spreads) if (!this.outbreaks.has(`${towns[ni].id}|${id}`)) this.seed(ni, id, a);
     // Quarantines: shut where an outbreak is bad, lifted when it has passed.
@@ -533,6 +546,11 @@ export class Epidemics {
    * Every town with sickness in it or dead of it lately, as `sickIn` gives each (for the markets'
    * prices of a day: reckoned at once rather than town by town).
    */
+  /** The illnesses going about a town (by their id), the worst first. */
+  outbreaksIn(id: string): string[] {
+    return [...this.outbreaks].filter(([k, o]) => k.slice(0, k.lastIndexOf('|')) === id && o.i > 0).sort((a, b) => b[1].i - a[1].i).map(([k]) => k.slice(k.lastIndexOf('|') + 1));
+  }
+
   sickTowns(): Map<string, { i: number; d: number }> {
     const out = new Map<string, { i: number; d: number }>();
     for (const [k, o] of this.outbreaks) {

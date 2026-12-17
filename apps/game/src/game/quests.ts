@@ -44,7 +44,7 @@ import type { RepType } from '../world/reputation';
 import { NOTORIOUS } from './reputation';
 import { carriedFor, countKill, HANDOVERS, TURN_CHECKS } from './quests/checks';
 import { dispose, disposals } from './quests/places';
-import { escortRobbed, releaseWard, wardsOf } from './quests/escort';
+import { companionsOf, escortRobbed, releaseWard, wardsOf } from './quests/escort';
 import type { QuestEngine, QuestsCtx } from './quests/engine';
 import { bearingOf, dirTo, metres, offset } from './quests/geo';
 import { migrate } from './quests/migrate';
@@ -65,7 +65,7 @@ const GROWN_DAYS = 14;
 /** How far off a ruin or lair may be (km), and a town for a letter. */
 const LAIR_KM = 15;
 /** The kinds of place with a notice board. */
-export const BOARD_KINDS = new Set(['market', 'inn', 'tavern', 'temple', 'civic', 'guild', 'keep']);
+export const BOARD_KINDS = new Set(['market', 'inn', 'tavern', 'temple', 'civic', 'guild', 'keep', 'dock']);
 /** Where a thing for a town is handed over (anyone there will see it delivered). */
 export const HANDOVER_KINDS = new Set(['inn', 'tavern', 'market', 'civic', 'guild']);
 /** Each mark met raises the pay so much, as far as the giver's means allow. */
@@ -135,9 +135,22 @@ export class Quests implements QuestEngine {
       beasts,
       lairs: area.places.filter((p) => p.tier === 'lair' && km(p) <= LAIR_KM).sort((a, b) => km(a) - km(b)).slice(0, 6).map((p) => ({ name: p.name, lon: p.lon, lat: p.lat, id: p.id, kind: p.kind, ...(p.cursed ? { cursed: true, story: p.story, ...(p.curse ? { curse: p.curse } : {}), ...(p.heart !== undefined ? { heart: p.heart } : {}) } : {}) })),
       towns: area.places.filter((p) => p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.tier !== 'way' && p.id !== key && km(p) >= 2).map((p) => ({ id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat, km: km(p) })).sort((a, b) => a.km - b.km).slice(0, 6),
+      ...(await this.portsOf(key)),
     };
     this.country.set(key, c);
     return c;
+  }
+
+  /** A port's neighbours over the sea (water.md, W5): the ports on its lanes, by the lane's km (none for a town not a port). */
+  private async portsOf(key: string): Promise<{ ports?: Country['towns'] }> {
+    await this.s.markets.loaded();
+    const v = this.s.voyages;
+    if (!v.isPort(key)) return {};
+    const ports = v.passages(key).filter((p) => !p.why).map((p) => {
+      const n = this.s.markets.at(p.to)!;
+      return { id: n.id, name: n.name, tier: n.tier, lon: n.lon, lat: n.lat, km: p.km };
+    });
+    return ports.length ? { ports } : {};
   }
 
   /** The country of a city of the deep: the cities of the deep about it, its realm's friends and foes. */
@@ -592,6 +605,11 @@ export class Quests implements QuestEngine {
   /** The people escorted (game/quests/escort.ts), kept in the world by the population while they go with the wanderer or wait. */
   wards(): PlacedPerson[] {
     return wardsOf(this);
+  }
+
+  /** Those escorted going along with the wanderer now (for a ship's fares: game/voyages.ts). */
+  companions(): PlacedPerson[] {
+    return companionsOf(this);
   }
 
   /** The wanderer robbed: those escorted with them are robbed too (the pay halved). */

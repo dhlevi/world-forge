@@ -71,6 +71,8 @@ export interface TownNode {
   port?: boolean;
   /** Its neighbours by road: their index in the list, and the road's traffic (0 to 1). */
   nb: [number, number][];
+  /** Its neighbours by sea (a port's lanes: worker/markets.ts; water.md, W5): their index in the list, and the days' sailing. */
+  sea?: [number, number][];
 }
 
 /**

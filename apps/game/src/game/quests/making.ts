@@ -47,6 +47,8 @@ export interface Country {
   /** The ruins and lairs about: their id, kind (crypt, tower, cave...) and whether a curse lies on them (and its story). */
   lairs: { name: string; lon: number; lat: number; id?: string; kind?: string; cursed?: boolean; story?: string; curse?: string; heart?: number }[];
   towns: { id: string; name: string; tier: string; lon: number; lat: number; km: number }[];
+  /** A port's neighbours over the sea (water.md, W5): the ports its ships sail to (not at war, not shut), by the lane's km. */
+  ports?: Country['towns'];
   /**
    * In a city of the deep (U6): the cities of friendly realms, those of the realms it is at war
    * with (or raids, or feuds with), and the enemy (the first of them).
@@ -115,6 +117,8 @@ export function holds(s: QuestsCtx, t: Template, giver: RoleRef, c: Country | nu
       // The plague in the town about (game/epidemics.ts); its gates not shut by quarantine.
       case 'town.plague': return !!s.epidemics.plagueIn(s.epidemics.hereIndex());
       case 'town.open': return !s.epidemics.isShut(s.justice.settlement()?.id);
+      // A port with ships sailing to another (water.md, W5).
+      case 'town.port': return (c?.ports?.length ?? 0) > 0;
       // Vermin at the giver's place (game/pests.ts).
       case 'giver.rats': return !!pestsOf(s, giver);
       case 'giver.fox': return pestsOf(s, giver)?.fox !== undefined && s.game.time >= (pestsOf(s, giver)?.fox ?? Infinity);
@@ -208,6 +212,19 @@ export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country 
       case 'nearTown': {
         const near = (c?.towns ?? []).filter((x) => x.km <= TOWN_KM).slice(0, 3);
         const tw = pick(near);
+        if (tw) {
+          r = { kind: 'site', id: tw.id, name: tw.name, siteId: tw.id, siteName: tw.name, lon: tw.lon, lat: tw.lat };
+          words.km = String(Math.round(tw.km));
+          words.dir = dirTo(at, tw);
+          words[`${key}Km`] = words.km;
+          words[`${key}Dir`] = words.dir;
+          words[`${key}Tier`] = tw.tier;
+        }
+        break;
+      }
+      case 'seaPort': {
+        // A port on the town's sea lanes (water.md, W5), the nearer the likelier.
+        const tw = pick((c?.ports ?? []).slice(0, 3));
         if (tw) {
           r = { kind: 'site', id: tw.id, name: tw.name, siteId: tw.id, siteName: tw.name, lon: tw.lon, lat: tw.lat };
           words.km = String(Math.round(tw.km));
