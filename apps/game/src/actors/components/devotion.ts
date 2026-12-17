@@ -34,6 +34,13 @@ export interface DevotionData {
   feastDay?: number;
   vow?: { site: string; lon: number; lat: number; at: number };
   miracleAt?: number;
+  /** R5: where the wanderer's faith is known (settlement id: the faith known there); where they are known to have left a faith (id: the faith left); the faiths left; the days of instruction in another faith, of feigning another's worship, and of preaching. */
+  known?: Record<string, string>;
+  apostateIn?: Record<string, string>;
+  former?: string[];
+  instructedDay?: Record<string, number>;
+  feignedDay?: number;
+  preachedDay?: number;
 }
 
 const DAY = 86400;

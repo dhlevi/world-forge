@@ -28,6 +28,9 @@ const view = computed(() => {
     offerings: dv.whyNoOffering() ? [] : dv.offerings(),
     teaching: dv.teaching(),
     holy: dv.holyDay(),
+    known: dv.knownHere(),
+    town: screen.play.session.justice.settlement()?.name ?? null,
+    whyNoPreach: dv.whyNoPreach(),
     teachable: dv.teachable(),
     vowable: dv.vowable(),
     vowed: dv.comp(false)?.d.vow ?? null,
@@ -60,6 +63,7 @@ const hours = (t: number) => {
       <p v-if="view.holy.today" class="feast">Today is {{ view.holy.today }}: prayer at a temple, shrine or holy place keeps it.</p>
       <p v-else-if="view.holy.next" class="dim small">The next holy day: {{ view.holy.next.name }}, in {{ view.holy.next.days }} day{{ view.holy.next.days === 1 ? '' : 's' }}.</p>
       <p v-if="view.vowed" class="small">You are vowed to go on pilgrimage to <b>{{ view.vowed.site }}</b>, {{ Math.max(0, Math.ceil((view.vowed.at + 120 * 86400 - screen.play.session.game.time) / 86400)) }} days left to keep it.</p>
+      <p v-if="view.town" class="dim small">{{ view.known ? `In ${view.town} you are known for one of your faith.` : `In ${view.town} no one yet knows your faith: prayer or an offering seen, or preaching, would tell them.` }}</p>
       <div class="gauge" :title="`Piety ${view.piety} of 100`">
         <span>Piety</span>
         <div class="bar"><div class="fill" :style="{ width: `${view.piety}%` }" /></div>
@@ -73,6 +77,7 @@ const hours = (t: number) => {
         </p>
         <div class="acts">
           <button class="primary" @click="screen.pray()">Pray a while (Enter)</button>
+          <button v-if="view.town" :disabled="!!view.whyNoPreach" :title="view.whyNoPreach ?? ''" @click="screen.preach()">Preach in the streets (an hour)</button>
         </div>
         <template v-if="view.deities.length > 1">
           <h3>The gods and saints of the faith</h3>

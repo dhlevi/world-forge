@@ -177,11 +177,19 @@ export class PlaceScene {
       out.push({ id: 'news', label: 'Listen to the talk' });
       out.push({ id: 'tale', label: 'Tell a tale' });
     } else if (p.kind === 'temple') {
-      out.push({ id: 'pray', label: 'Pray a while' });
+      const dv = this.play.session.devotion, own = !!dv.faithName() && this.play.session.factions.townFaith() === dv.faithName();
+      const shut = own ? null : dv.unwelcome();
+      out.push({ id: 'pray', label: own || !dv.faithName() ? 'Pray a while' : 'Kneel at their rites a while', disabled: shut ?? undefined });
       // Calling on the gods, and choosing a patron (docs/design/religion.md, R2: screens/prayer.ts).
-      if (this.play.session.devotion.faithName()) out.push({ id: 'prayers', label: 'Call on the gods, choose a patron, make an offering, learn a prayer or vow a pilgrimage' });
+      if (own) out.push({ id: 'prayers', label: 'Call on the gods, choose a patron, make an offering, learn a prayer or vow a pilgrimage' });
+      // Another faith's temple (R5): instruction in its ways, and being received into it.
+      const ins = own ? null : dv.instruction();
+      if (ins) {
+        out.push({ id: 'instruct', label: `Ask the priest to instruct you in ${ins.faith} (an hour)`, disabled: (shut ?? ins.why) ?? undefined });
+        if (ins.ready) out.push({ id: 'convert', label: `Be received into ${ins.faith}, and turn from your own faith`, disabled: shut ?? undefined });
+      }
       // A blessing against a curse that a blessing lifts (game/cursing.ts).
-      if (this.play.session.cursing.blessable().length) out.push({ id: 'bless', label: `Ask the priest for a blessing against your curse (${moneyText(BLESSING_FEE)})`, disabled: this.play.session.devotion.clergyRefuse() ?? undefined });
+      if (this.play.session.cursing.blessable().length) out.push({ id: 'bless', label: `Ask the priest for a blessing against your curse (${moneyText(BLESSING_FEE)})`, disabled: (this.play.session.devotion.clergyRefuse() ?? shut) ?? undefined });
     } else if (p.kind === 'market' || p.kind === 'shop' || p.role === 'guild:alchemists') {
       // (The guild of alchemists sells its potions, ingredients and rare minerals: alchemy.md, Stage A4b.)
       out.push({ id: 'trade', label: 'Look over the goods (buy)' });
@@ -526,11 +534,21 @@ export class PlaceScene {
           say('You kneel a while in the quiet.');
           break;
         }
-        dv.atTemple = own ? p.name : null;
+        if (!own) {
+          say(dv.feign());
+          break;
+        }
+        dv.atTemple = p.name;
         say(dv.pray());
         dv.atTemple = null;
         break;
       }
+      case 'instruct':
+        say(this.play.session.devotion.instruct());
+        break;
+      case 'convert':
+        say(this.play.session.devotion.convert());
+        break;
       case 'prayers': {
         const dv = this.play.session.devotion, own = this.play.session.factions.townFaith() === dv.faithName();
         this.play.showPrayer(own ? p.name : null);

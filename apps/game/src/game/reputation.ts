@@ -121,7 +121,7 @@ export class Renown {
   crime(kind: string, witnesses: number): void {
     const v: Record<string, [RepType, number]> = {
       theft: ['criminal', 3], burglary: ['criminal', 4], trespass: ['criminal', 1], debt: ['criminal', 3], resisting: ['criminal', 3],
-      assault: ['villainy', 3], murder: ['villainy', 10], livestock: ['villainy', 2], smuggling: ['criminal', 3], witchcraft: ['criminal', 3], sorcery: ['criminal', 3], unbranding: ['criminal', 3],
+      assault: ['villainy', 3], murder: ['villainy', 10], livestock: ['villainy', 2], smuggling: ['criminal', 3], witchcraft: ['criminal', 3], sorcery: ['criminal', 3], heresy: ['criminal', 2], unbranding: ['criminal', 3],
     };
     const d = v[kind];
     // (A debt is the wanderer's own name's, whatever they wore.)
@@ -158,7 +158,8 @@ export class Renown {
       v += w * k[ty];
     }
     // And their factions' regard (game/factions.ts): a good name in a town does not make a faction that hates the wanderer trust them.
-    return v + FACTION_SHARE * this.s.factions.view(r).value;
+    // And their faith's regard of the wanderer's, where it is known (docs/design/religion.md, R5: game/devotion.ts).
+    return v + FACTION_SHARE * this.s.factions.view(r).value + this.s.devotion.regardOf(r);
   }
 
   /** What a name as a mage is worth here (docs/design/magic.md, Stage M2): by how the place regards magic, on the whole. */

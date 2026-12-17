@@ -22,12 +22,13 @@ import { chanceFor } from '../src/actors/checks';
 import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { CALL, OFFERINGS, callOdds, deedPiety, holyDays, offeringFor, spheresOf } from '../src/rules/devotion';
+import { CALL, OFFERINGS, callOdds, deedPiety, faithRegard, holyDays, offeringFor, spheresOf } from '../src/rules/devotion';
 import { makeItem } from '../src/actors/items/item';
 import type { FaithView } from '../src/worker/faith-view';
 import type { StartSite } from '../src/worker/protocol';
 
 let failures = 0;
+const inv = (a: { need: (c: typeof Inventory) => Inventory }) => a.need(Inventory);
 const ok = (cond: boolean, what: string) => {
   console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
   if (!cond) failures++;
@@ -331,6 +332,61 @@ const FAITH: FaithView = {
   const p1 = dv.piety();
   dv.tick();
   ok(!d.d.vow && dv.piety() === p1 - 5, 'a vow left too long lapses');
+}
+
+// ---- R5: other faiths, and conversion ------------------------------------------------------------
+
+{
+  ok(faithRegard({ theirs: 'A', mine: 'A', zeal: 2, hospitality: false, clergy: false, apostate: false }) === 5 && faithRegard({ theirs: 'B', mine: 'A', zeal: 1.5, hospitality: false, clergy: false, apostate: false }) === -12 && faithRegard({ theirs: 'B', mine: 'A', zeal: 1.5, hospitality: true, clergy: true, apostate: false }) === -9 && faithRegard({ theirs: 'B', mine: 'A', zeal: 0, hospitality: false, clergy: false, apostate: true }) === -15, 'a fellow believer, an unbeliever by the zeal of their faith, a guest, a priest, one who left them');
+  const s = await play();
+  const a = s.player!;
+  const ZEAL: FaithView = { ...FAITH, id: 2, name: 'the Burning Church', family: 'church', zeal: 1.6, tenets: [] };
+  a.need(Identity).d.faith = FAITH.name;
+  s.devotion.setView(FAITH);
+  s.devotion.setView(ZEAL);
+  const dv = s.devotion, d = dv.comp()!;
+  d.d.piety[FAITH.name] = 50;
+  const town = { id: 'c9', name: 'Vel' };
+  (s.justice as unknown as { settlement: () => unknown }).settlement = () => town;
+  (s.factions as unknown as { townFaith: () => string }).townFaith = () => ZEAL.name;
+  const folk = { p: { id: 'r1', name: 'Ama Vel', faith: ZEAL.name, trade: 'baker', template: 'craft' } } as never;
+  ok(!dv.knownHere() && dv.regardOf(folk) === 0, 'a faith kept hidden: no one thinks anything of it');
+  // Prayer unseen keeps it hidden; seen, it is known.
+  (s.justice as unknown as { seers: () => unknown[] }).seers = () => [];
+  dv.pray();
+  ok(!dv.knownHere(), 'prayer with no one by keeps it hidden');
+  (s.justice as unknown as { seers: () => unknown[] }).seers = () => [{ p: { id: 'r2', name: 'B', faith: ZEAL.name, trade: 'smith' } }];
+  s.game.time += 86400;
+  dv.pray();
+  ok(dv.knownHere() && /known now for one of/.test(s.hud.log.map((l) => l.text).join(' ')), 'seen at prayer, the faith is known in the town');
+  ok(dv.regardOf(folk) === -13, `folk of a zealous faith think the worse of it (${dv.regardOf(folk)})`);
+  ok(/will not have you at their rites/.test(dv.unwelcome() ?? ''), 'and its temple will not have an open unbeliever');
+  // Hidden in another town, kneeling at its rites.
+  const t2 = { id: 'c10', name: 'Ost' };
+  (s.justice as unknown as { settlement: () => unknown }).settlement = () => t2;
+  ok(!dv.knownHere() && !dv.unwelcome(), 'in another town it is not known');
+  const p0 = dv.piety();
+  const f1 = dv.feign();
+  ok(dv.piety() === p0 - 3 && /hidden/.test(f1), `kneeling at another faith's rites, the own hidden: piety lost (${f1})`);
+  // Preaching where the faith is zealous: heresy.
+  inv(a).d.copper = 0;
+  const pr = dv.preach();
+  ok(dv.knownHere() && s.law.charged('c10', 'heresy') && /Heretic/.test(s.hud.log.map((l) => l.text).join(' ')), `preaching in a zealous town of another faith is heresy (${pr})`);
+  ok(/today already/.test(dv.whyNoPreach() ?? ''), 'once a day');
+  // Conversion.
+  (s.justice as unknown as { settlement: () => unknown }).settlement = () => ({ id: 'c11', name: 'Nor' });
+  const ins = dv.instruction()!;
+  ok(!!ins && ins.faith === ZEAL.name && !ins.ready, 'instruction in the temple\'s faith');
+  for (let i = 0; i < 6 && !dv.instruction()!.ready; i++) {
+    dv.instruct();
+    s.game.time += 86400;
+  }
+  ok(dv.instruction()!.ready, `ready to be received after some days (Theology ${Math.round(dv.instruction()!.theology)})`);
+  const r = dv.convert();
+  ok(dv.faithName() === ZEAL.name && Math.round(dv.piety()) === 10 && s.factions.book.standing(`faith:${FAITH.name}`, s.game.time) <= -30 && /received into/.test(r), `received into the new faith, the old offended (${r})`);
+  (s.justice as unknown as { settlement: () => unknown }).settlement = () => town;
+  const oldFolk = { p: { id: 'r3', name: 'Old', faith: FAITH.name, trade: 'baker', template: 'craft' } } as never;
+  ok(dv.regardOf(oldFolk) === -15 && dv.regardOf(folk) === 0, 'where the old faith was known, its folk know an apostate; the new faith not yet known there');
 }
 
 // ---- Wayside shrines on the map ------------------------------------------------------------------

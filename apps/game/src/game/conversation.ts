@@ -326,6 +326,8 @@ export class Conversation {
     out.push({ id: 'where', label: 'Where is this?', why: simple });
     out.push({ id: 'near', label: 'What is there near here?', why: simple });
     out.push({ id: 'news', label: 'What news? Any rumours?', why: talk });
+    // Speaking of one's faith (docs/design/religion.md, R5): it is known here after.
+    if (this.s.devotion.faithName() && !this.s.devotion.knownHere() && this.s.justice.settlement()) out.push({ id: 'faith', label: `Speak of your faith (${this.s.devotion.faithName()})`, why: talk });
     // Work: asked after, taken up, handed in; and a letter carried to their town. Things are handed
     // over by signs; what must be said needs their tongue.
     const quests = this.s.quests;
@@ -484,6 +486,14 @@ export class Conversation {
       case 'truenames':
         this.say(this.s.sigils.tellHousehold(this.r));
         break;
+      case 'faith': {
+        const dv = this.s.devotion, mine = dv.faithName()!, theirs = this.r.p.faith;
+        dv.reveal('speak of it', true);
+        const v = dv.regardOf(this.r);
+        this.s.people.opinions.add(this.r.p.id, this.r.p.name, theirs === mine ? 'keeps my faith' : 'keeps another faith', v > 0 ? 6 : v < -8 ? -6 : 0, this.g.time, 30);
+        this.say(theirs === mine ? 'One of the faithful! Well met.' : v < -8 ? 'Is that so. Then you will find little welcome here, unbeliever.' : 'Each to their own gods, I suppose.');
+        return;
+      }
       case 'passage': {
         const port = this.s.justice.settlement();
         if (!port) return;

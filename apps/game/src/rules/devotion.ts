@@ -245,6 +245,28 @@ export function offeringFor(f: { family: string; tenets: string[] }, o: Offering
   return { piety: o.piety, why: null };
 }
 
+// ---- R5: other faiths, and conversion -------------------------------------------------------------
+
+/** How folk of another faith think of an open unbeliever: so much a point of their faith's zeal (0 to 2), half where guests are sacred, half again more of its clergy. A fellow believer, and one who left their faith. */
+export const UNBELIEVER = 8, FELLOW = 5, APOSTATE = 15;
+/** A faith this zealous will not have an open unbeliever at its rites (and makes preaching against it a crime). */
+export const ZEALOUS = 1.3;
+/** Tenets that call for open witness: hiding the faith among others' rites costs twice. */
+export const WITNESS_TENETS = ['holyWar', 'mendicants', 'dualism', 'endTimes'];
+/** Piety lost for joining another faith's worship to pass as one of them (once a day). */
+export const FEIGN_PIETY = 3;
+/** Preaching: piety for it (a preaching faith's doubled), the difficulty against a town of another faith by its zeal. */
+export const PREACH_PIETY = 2, PREACH_DC = 35;
+/** Conversion: Theology in the new faith wanted (instruction gives so much a day), piety it starts at, the old faith's regard lost. */
+export const CONVERT_THEOLOGY = 15, INSTRUCT_THEOLOGY = 5, CONVERT_PIETY = 10, APOSTASY_STANDING = -30;
+
+/** What one of a faith thinks of the wanderer's known faith (attitude points). */
+export function faithRegard(o: { theirs: string; mine: string; zeal: number; hospitality: boolean; clergy: boolean; apostate: boolean }): number {
+  if (o.apostate) return -APOSTATE;
+  if (o.theirs === o.mine) return FELLOW;
+  return -Math.round(o.zeal * UNBELIEVER * (o.hospitality ? 0.5 : 1) * (o.clergy ? 1.5 : 1));
+}
+
 // ---- R4: prayers taught, holy days, pilgrimage and miracles ----------------------------------------
 
 /** The prayers that may be learnt: a sphere's call (asked of the patron though it is not theirs), and those known only by teaching. */

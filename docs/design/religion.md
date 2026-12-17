@@ -7,7 +7,7 @@ deity, piety kept by prayer and offering, and calling on the deity for help. Rea
 mages, which this is not), [factions.md](factions.md) (faiths as factions) and
 [reputation.md](reputation.md).
 
-**Status: designed in stages (17 December 2026); R1 to R4 built.** Vision of 11 December 2026 from the player's notes. To be designed in detail after
+**Status: designed in stages and built, R1 to R5 (17 December 2026).** Vision of 11 December 2026 from the player's notes. To be designed in detail after
 alchemy (the order decided 11 December 2026: crafting, magic, alchemy, religion, then weather and
 the world). Numbers below are proposed.
 
@@ -207,6 +207,38 @@ the world). Numbers below are proposed.
 - **Not built:** errands for the faith beyond the alms already asked by its clergy (relics carried,
   word taken to another temple), and pilgrimages kept in the journal.
 - Tests: `devotion-test.ts` (R4).
+
+## R5, as built (17 December 2026)
+
+Decided with the user: another faith regards the wanderer's only once it is known; a faith may be
+kept hidden, and is, until the wanderer shows it.
+
+- **Known town by town** (game/devotion.ts `reveal`; `Devotion.known`): the wanderer's faith is
+  known in a settlement once someone there sees them at prayer, calling on their gods or making an
+  offering (or a priest of a temple, or the crowd they preach to), or once they speak of it (a talk
+  option, "Speak of your faith"). Unseen, or out on the land, it stays hidden. The prayer window
+  says whether it is known where they are.
+- **What folk think** (`regardOf`, in game/reputation.ts `attitude`): of a faith known, a fellow
+  believer +5; one of another faith −8 for each point of their faith's zeal (0 to 2), half that where
+  guests are sacred (Sacred Hospitality), half again more of its clergy; where the wanderer was
+  known for a faith they have left, its folk −15.
+- **Temples of another faith** (screens/place-scene.ts): a zealous faith (zeal 1.3 or more) will
+  not have an open unbeliever at its rites (its prayer, blessing and instruction shut to them), nor
+  one who left it. Hidden, the wanderer may kneel at another faith's rites to pass as one of them:
+  piety −3 once a day, −6 where their own faith calls for open witness (zealous, or Holy War,
+  Mendicant Preachers, Dualism, the End of Days). Known, they are only a stranger kneeling.
+- **Preaching** (the prayer window, once a day, an hour, Persuasion against 35 + 10 for each point
+  of the town's other faith's zeal): the faith is known after. Among the faithful, or heard well,
+  piety (2; twice for a preaching faith; half again among another faith) and a little regard; heard
+  ill, a little less. In a town of a zealous other faith, seen, it is a crime: heresy (a fine of 30
+  and three days in the cells, by the law's harshness), the watch called.
+- **Conversion** (a temple of another faith: `instruction`, `instruct`, `convert`): a priest of it
+  instructs the wanderer an hour a day (Theology in it, 5 a day); at Theology 15 they may be
+  received. The new faith is theirs: piety in it 10 (or half what it was, returning to one once
+  left), its patron unchosen, prayers to be learnt anew, a vow and the gods' boons gone; the old
+  faith is left (its regard −20, and −30 more for abandoning it), and where they were known for
+  it they are known now as one who left it. A known mage is not instructed where magic is feared.
+- Tests: `devotion-test.ts` (R5).
 
 ## Open questions
 

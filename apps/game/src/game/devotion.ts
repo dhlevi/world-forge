@@ -18,9 +18,11 @@
  */
 import { Devotion, Identity, Magic, Mood, Skills, moneyText } from '../actors/components';
 import { Health } from '../actors/health';
+import { check } from '../actors/checks';
+import type { Resident } from '../world/population';
 import { Illness } from '../actors/illness';
 import { Needs } from '../actors/needs';
-import { ANGER_AT, ANGER_COST, CALL, CALLS, CAST_PIETY, DAILY_DEEDS, TENET_DEEDS, HOLY_DAY_PIETY, HOLY_DAY_STANDING, LEARNABLE, MIRACLE_DAYS, TEACH_FEE, TEACH_HOURS, TEACH_PIETY, VOW_DAYS, VOW_LAPSE, VOW_PIETY, VOW_STANDING, holyDays, MISS_COST, OFFER_DAY, OFFERINGS, PRAY_MIN, PRAY_PIETY, RECENT_H, SPHERE_WORD, boonOf, callOdds, deedPiety, offeringFor, spheresOf, type CallDef, type Deed, type Sphere } from '../rules/devotion';
+import { APOSTASY_STANDING, CONVERT_PIETY, CONVERT_THEOLOGY, FEIGN_PIETY, INSTRUCT_THEOLOGY, PREACH_DC, PREACH_PIETY, WITNESS_TENETS, ZEALOUS, faithRegard, ANGER_AT, ANGER_COST, CALL, CALLS, CAST_PIETY, DAILY_DEEDS, TENET_DEEDS, HOLY_DAY_PIETY, HOLY_DAY_STANDING, LEARNABLE, MIRACLE_DAYS, TEACH_FEE, TEACH_HOURS, TEACH_PIETY, VOW_DAYS, VOW_LAPSE, VOW_PIETY, VOW_STANDING, holyDays, MISS_COST, OFFER_DAY, OFFERINGS, PRAY_MIN, PRAY_PIETY, RECENT_H, SPHERE_WORD, boonOf, callOdds, deedPiety, offeringFor, spheresOf, type CallDef, type Deed, type Sphere } from '../rules/devotion';
 import { stanceFor } from '../rules/teaching';
 import { TENETS } from '@worldforge/core/lore/faiths';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
@@ -193,6 +195,7 @@ export class Devotions {
     if (gain) d.d.prayedDay = day;
     const got = gain ? d.addPiety(f, gain) : 0;
     const kept = this.keep(pl);
+    this.reveal('at prayer', pl.at === 'temple' && !!this.atTemple);
     a.get(Mood)?.add({ id: 'prayed', text: 'Prayed', value: pl.at === 'none' ? 1 : 2, until: now + DAY });
     a.changed();
     const god = this.favoured()?.name;
@@ -246,6 +249,7 @@ export class Devotions {
     if (!f || !d || !a || !opt || !CALL.has(id)) return '';
     if (opt.whyNot) return opt.whyNot;
     this.s.advance(10 * 60);
+    this.reveal('calling on your gods', !!this.atTemple);
     const now = g.time;
     const recent = d.recent(RECENT_H);
     d.d.calls.push(now);
@@ -457,6 +461,7 @@ export class Devotions {
       if (it.qty > o.item!.n) it.qty -= o.item!.n;
       else inv.drop(it.uid);
     }
+    this.reveal('making an offering', !!this.atTemple);
     const day = Math.floor(this.g.time / DAY);
     if (d.d.offered?.day !== day) d.d.offered = { day, piety: 0 };
     const gain = Math.max(0, Math.min(opt.piety, OFFER_DAY - d.d.offered.piety));
@@ -600,6 +605,181 @@ export class Devotions {
     this.s.say(`Your vow of pilgrimage to ${d.d.vow.site} has lapsed, unkept.`);
     d.d.vow = undefined;
     d.addPiety(f, -VOW_LAPSE);
+  }
+
+  // ---- R5: other faiths, and conversion -------------------------------------------------------------
+
+  /** Another faith's view, asked of the worker once (null until it answers). */
+  viewOf(name: string): FaithView | null {
+    if (!this.views.has(name) && !this.asked.has(name)) {
+      this.asked.add(name);
+      void this.load(name);
+    }
+    return this.views.get(name) ?? null;
+  }
+
+  /** The settlement the wanderer is in, if any. */
+  private settlement(): { id: string; name: string } | null {
+    return this.s.justice.settlement();
+  }
+
+  /** Whether the wanderer's faith is known where they are. */
+  knownHere(): boolean {
+    const f = this.faithName(), st = this.settlement();
+    return !!f && !!st && this.comp(false)?.d.known?.[st.id] === f;
+  }
+
+  /**
+   * The wanderer's faith made known where they are, by what they did (at prayer, making an
+   * offering, preaching, speaking of it), if anyone saw it (or `seen`: a priest at a temple, a
+   * crowd preached to). Out of a settlement, no one keeps the knowledge.
+   */
+  reveal(how: string, seen = false): boolean {
+    const f = this.faithName(), st = this.settlement(), d = this.comp();
+    if (!f || !st || !d || this.knownHere()) return false;
+    const g = this.g;
+    if (!seen && (this.s.state.mode !== 'local' || !this.s.justice.seers(g.px, g.py, g.z).length)) return false;
+    (d.d.known ??= {})[st.id] = f;
+    const v = this.view();
+    this.s.say(`Those about you see you ${how}: in ${st.name} you are known now for one of ${v?.adherents ?? f}.`);
+    this.s.player?.changed();
+    return true;
+  }
+
+  /** What one of the people about thinks of the wanderer's faith, where it is known (reputation's attitude). */
+  regardOf(r: Resident): number {
+    const st = this.settlement(), d = this.comp(false), f = this.faithName(), theirs = r.p.faith;
+    if (!st || !d || !f || !theirs || r.p.template === 'bandit') return 0;
+    const apostate = d.d.apostateIn?.[st.id] === theirs;
+    if (!apostate && d.d.known?.[st.id] !== f) return 0;
+    const v = this.viewOf(theirs);
+    return faithRegard({ theirs, mine: f, zeal: v?.zeal ?? 1, hospitality: !!v?.tenets.includes('hospitality'), clergy: /priest|monk|nun|friar|acolyte|cleric|abbot|prior|chaplain|deacon|imam|shaman|druid/i.test(r.p.trade), apostate });
+  }
+
+  /** Whether the temple here (of another faith) will not have the wanderer at its rites: a zealous faith, and their own known. */
+  unwelcome(): string | null {
+    const tf = this.s.factions.townFaith(), f = this.faithName();
+    if (!tf || !f || tf === f) return null;
+    const st = this.settlement(), d = this.comp(false);
+    if (st && d?.d.apostateIn?.[st.id] === tf) return `The priests of ${tf} will not suffer one who left their faith at its rites.`;
+    if (!this.knownHere() || (this.viewOf(tf)?.zeal ?? 0) < ZEALOUS) return null;
+    return `The priests of ${tf} know you for an unbeliever, and will not have you at their rites.`;
+  }
+
+  /** Whether the faith calls for open witness (hiding it among others' rites costs twice). */
+  private witness(): boolean {
+    const v = this.view();
+    return !!v && (v.zeal >= ZEALOUS || v.tenets.some((t) => WITNESS_TENETS.includes(t)));
+  }
+
+  /**
+   * Kneeling at another faith's rites, the wanderer's own kept hidden: passing as one of them, which
+   * sits ill with the faith (once a day; twice where it calls for open witness). Known here, it is
+   * only a stranger kneeling.
+   */
+  feign(): string {
+    const f = this.faithName(), d = this.comp(), tf = this.s.factions.townFaith();
+    if (!f || !d || !tf || tf === f) return 'You kneel a while in the quiet.';
+    this.s.advance(20 * 60);
+    if (this.knownHere()) return `You kneel a while among the faithful of ${tf}; they know you for a stranger to their gods, and let you be.`;
+    const day = Math.floor(this.g.time / DAY);
+    if (d.d.feignedDay === day) return `You kneel among the faithful of ${tf}, and keep your own faith to yourself.`;
+    d.d.feignedDay = day;
+    d.addPiety(f, -FEIGN_PIETY * (this.witness() ? 2 : 1));
+    this.s.player?.changed();
+    return `You bow before the gods of ${tf} with the rest, and keep your own faith hidden. It sits ill with you. (Piety ${Math.round(d.pietyIn(f))}.)`;
+  }
+
+  /** Why the wanderer cannot preach here now, or null. */
+  whyNoPreach(): string | null {
+    if (!this.faithName()) return 'You keep no faith.';
+    if (!this.settlement()) return 'There is no one here to preach to.';
+    if (this.comp(false)?.d.preachedDay === Math.floor(this.g.time / DAY)) return 'You have preached today already.';
+    return null;
+  }
+
+  /**
+   * Preaching the faith in the street (an hour, Persuasion): it is known after. Among the faithful,
+   * piety for it; to a town of another faith, against its zeal, piety the more, and where that faith
+   * is zealous a crime (heresy), and the watch called.
+   */
+  preach(): string {
+    const why = this.whyNoPreach();
+    if (why) return why;
+    const f = this.faithName()!, d = this.comp()!, a = this.s.player!, st = this.settlement()!, g = this.g, tf = this.s.factions.townFaith();
+    d.d.preachedDay = Math.floor(g.time / DAY);
+    this.s.advance(3600);
+    this.reveal('preach', true);
+    const v = this.view(), mend = !!v?.tenets.includes('mendicants');
+    const theirs = tf && tf !== f ? this.viewOf(tf) : null;
+    const r = check(a, 'persuasion', { difficulty: PREACH_DC + Math.round((theirs?.zeal ?? 0) * 10), now: g.time });
+    const seers = this.s.state.mode === 'local' ? this.s.justice.seers(g.px, g.py, g.z) : [];
+    if (theirs && (theirs.zeal >= ZEALOUS || this.s.settlementSite()?.zealous) && seers.length) {
+      const pay = d.addPiety(f, PREACH_PIETY * (mend ? 2 : 1));
+      for (const x of seers) this.s.people.opinions.add(x.p.id, x.p.name, 'heard you preach a false faith', -10, g.time, 30, false);
+      this.s.say(`"Heretic!" someone shouts. "Fetch the watch!"`);
+      if (this.s.law.crime(st, 'heresy', 'the faith', seers.length, g.time)) this.s.justice.callWatch(seers[0], 2);
+      return `You preach ${f} in the streets of ${st.name}, among the faithful of ${tf}.${pay ? ` (Piety ${Math.round(d.pietyIn(f))}.)` : ''}`;
+    }
+    if (!r.ok) {
+      for (const x of seers) if (x.p.faith !== f) this.s.people.opinions.add(x.p.id, x.p.name, 'heard you preach', -3, g.time, 14, false);
+      return `You preach ${f} in the streets of ${st.name}, and are laughed at or let pass by.`;
+    }
+    d.addPiety(f, PREACH_PIETY * (mend ? 2 : 1) * (theirs ? 1.5 : 1));
+    for (const x of seers) this.s.people.opinions.add(x.p.id, x.p.name, 'heard you preach', x.p.faith === f ? 5 : 2, g.time, 14, false);
+    a.changed();
+    return `You preach ${f} in the streets of ${st.name}, and some stop to listen${theirs ? ', though it is not their faith' : ' and nod'}. (Piety ${Math.round(d.pietyIn(f))}.)`;
+  }
+
+  /** Instruction in the faith of the temple here (another's): what may be asked, and why not. */
+  instruction(): { faith: string; theology: number; why: string | null; ready: boolean } | null {
+    const tf = this.s.factions.townFaith(), f = this.faithName(), d = this.comp(), a = this.s.player;
+    if (!tf || tf === f || !d || !a) return null;
+    const th = a.get(Skills)?.d.knowledge[`theology:${tf}`]?.level ?? 0;
+    const why = this.clergyRefuse() ?? (d.d.instructedDay?.[tf] === Math.floor(this.g.time / DAY) ? 'The priest has instructed you today: come back tomorrow.' : null);
+    return { faith: tf, theology: th, why, ready: th >= CONVERT_THEOLOGY };
+  }
+
+  /** A day's instruction in another faith (an hour): Theology in it. */
+  instruct(): string {
+    const ins = this.instruction(), d = this.comp(), a = this.s.player;
+    if (!ins || !d || !a) return '';
+    if (ins.why) return ins.why;
+    this.s.advance(3600);
+    (d.d.instructedDay ??= {})[ins.faith] = Math.floor(this.g.time / DAY);
+    a.get(Skills)?.know('theology', ins.faith, INSTRUCT_THEOLOGY);
+    a.changed();
+    const th = a.get(Skills)?.d.knowledge[`theology:${ins.faith}`]?.level ?? 0;
+    return `The priest sits with you an hour and teaches you the ways of ${ins.faith}: its gods, its law and its prayers.${th >= CONVERT_THEOLOGY ? ' You know enough now to be received into it, if you would.' : ''}`;
+  }
+
+  /**
+   * Received into another faith (decided 17 December 2026: possible, at a cost): it is the
+   * wanderer's now, its piety begun low (or half what it was, returning to a faith once left), its
+   * patron to be chosen and its prayers to be learnt; the old faith thinks much the worse of them,
+   * and where they were known for it they are known now as one who left it.
+   */
+  convert(): string {
+    const ins = this.instruction(), d = this.comp(), a = this.s.player, old = this.faithName();
+    if (!ins || !d || !a || !old) return '';
+    if (!ins.ready) return `You do not yet know enough of ${ins.faith} to be received into it.`;
+    const now = this.g.time, st = this.settlement();
+    this.s.advance(3600);
+    for (const [site, k] of Object.entries(d.d.known ?? {})) if (k === old) (d.d.apostateIn ??= {})[site] = old;
+    d.d.known = {};
+    if (st) d.d.known[st.id] = ins.faith;
+    (d.d.former ??= []).includes(old) || d.d.former.push(old);
+    d.d.piety[ins.faith] = Math.max(CONVERT_PIETY, Math.round((d.d.piety[ins.faith] ?? 0) / 2));
+    d.d.prayers = [];
+    d.d.vow = undefined;
+    d.d.boons = [];
+    a.need(Identity).d.faith = ins.faith;
+    const book = this.s.factions.book;
+    book.leave(`faith:${old}`, now);
+    book.deed({ id: `faith:${old}`, kind: 'faith', name: old }, 'abandoned the faith', APOSTASY_STANDING, now);
+    book.join({ id: `faith:${ins.faith}`, kind: 'faith', name: ins.faith }, 'asked', now);
+    a.changed();
+    return `Before the priest and the faithful you are received into ${ins.faith}, and turn from ${old}. ${old} will not forget it.`;
   }
 
   static readonly IDS = new Set(['shrine:pray', 'shrine:open']);

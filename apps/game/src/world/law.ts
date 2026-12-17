@@ -24,11 +24,11 @@
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { hashString } from '@worldforge/core/gen/rng';
 
-export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass' | 'smuggling' | 'desertion' | 'witchcraft' | 'sorcery' | 'unbranding' | 'poisoning' | 'poison_carried';
+export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass' | 'smuggling' | 'desertion' | 'witchcraft' | 'sorcery' | 'unbranding' | 'poisoning' | 'poison_carried' | 'heresy';
 /** Whether a settlement forbids poison (Stage A3; two in three do, the same each time): carrying it is a crime there. */
 export const forbidsPoison = (placeId: string): boolean => hashString(`poison-law|${placeId}`) % 3 !== 0;
 
-export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass', smuggling: 'smuggling', desertion: 'desertion from the army', witchcraft: 'witchcraft', sorcery: 'sorcery', unbranding: 'a brand taken off by magic', poisoning: 'poisoning', poison_carried: 'carrying poison' };
+export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass', smuggling: 'smuggling', desertion: 'desertion from the army', witchcraft: 'witchcraft', sorcery: 'sorcery', unbranding: 'a brand taken off by magic', poisoning: 'poisoning', poison_carried: 'carrying poison', heresy: 'preaching a false faith' };
 
 export interface Crime {
   kind: CrimeKind;
@@ -135,7 +135,7 @@ export class Law {
     const rec = this.recordOf(place, who);
     rec.crimes.push({ kind, at: t, victim, witnesses, ...(value ? { value } : {}) });
     rec.wanted = true;
-    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6, smuggling: -8, desertion: -10, witchcraft: -12, sorcery: -12, unbranding: -10, poisoning: -25, poison_carried: -6 }[kind], t, who);
+    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6, smuggling: -8, desertion: -10, witchcraft: -12, sorcery: -12, unbranding: -10, poisoning: -25, poison_carried: -6, heresy: -10 }[kind], t, who);
     return true;
   }
 
@@ -263,6 +263,11 @@ export class Law {
             s.fine += Math.round(60 * harsh);
             s.days += Math.round(5 * harsh);
           }
+          break;
+        case 'heresy':
+          // Preaching a foreign faith where the people's own is zealous (docs/design/religion.md, R5): a fine and days in the cells.
+          s.fine += Math.round(30 * harsh);
+          s.days += Math.round(3 * harsh);
           break;
         case 'unbranding':
           // The law's mark taken off by magic (game/body-magic.ts): a fine, days in the cells, and the brand again.
