@@ -113,6 +113,9 @@ function tree(name: string, v: number): Sprite {
     case 'tree_dead':
       bare(s, rng, 8, 8, 7.5, '#7a6a55');
       break;
+    case 'tree_burnt':
+      bare(s, rng, 8, 8, 6.5, '#2e2622');
+      break;
     case 'tree_mangrove': {
       const root = ramp('#5a4a34');
       for (let k = 0; k < 7; k++) {

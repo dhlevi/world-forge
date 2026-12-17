@@ -69,6 +69,9 @@ export class GameMap {
 
   add(c: ChunkData): void {
     this.onAdd(c);
+    // The ground changed and kept (burnt, dug: X5b), and roofs gone, over the worker's baseline.
+    for (const [x, y, id] of this.keptIn.get(nkey(c.cx, c.cy)) ?? []) c.ground[(y - c.cy * CHUNK) * CHUNK + (x - c.cx * CHUNK)] = id;
+    if (this.roofsGone.size && c.roofs) c.roofs = c.roofs.filter((r) => !this.roofsGone.has(r.id));
     const k = key(c.cx, c.cy);
     this.chunks.set(k, c);
     const ls = new Map((c.layers ?? []).map((l) => [l.z, l] as [number, Layer]));
@@ -162,6 +165,48 @@ export class GameMap {
     }
     const a = this.at(tx, ty);
     return a ? a[0].object[a[1]] : 0;
+  }
+
+  // ---- Ground changed and kept (docs/design/weather-and-world.md, X5b) ----------------------------
+
+  /** The ground changed and kept, by chunk (numeric key): [tx, ty, id]. */
+  private keptIn = new Map<number, [number, number, number][]>();
+  /** Roofs gone (a house burnt out), by id. */
+  readonly roofsGone = new Set<string>();
+
+  /** Sets a surface tile's ground, kept with the map's changes and saved (burnt ground, a tile dug). */
+  setGroundKept(tx: number, ty: number, id: number): void {
+    const ck = nkey(Math.floor(tx / CHUNK), Math.floor(ty / CHUNK));
+    const list = this.keptIn.get(ck) ?? [];
+    const i = list.findIndex(([x, y]) => x === tx && y === ty);
+    if (i >= 0) list[i] = [tx, ty, id];
+    else list.push([tx, ty, id]);
+    this.keptIn.set(ck, list);
+    const a = this.at(tx, ty);
+    if (a) a[0].ground[a[1]] = id;
+  }
+
+  /** A roof gone (burnt), and its house open to the sky. */
+  removeRoof(id: string): void {
+    this.roofsGone.add(id);
+    this.roofs.delete(id);
+    for (const c of this.chunks.values()) if (c.roofs?.some((r) => r.id === id)) c.roofs = c.roofs.filter((r) => r.id !== id);
+  }
+
+  exportKept(): { kept: [number, number, number][]; roofsGone: string[] } {
+    return { kept: [...this.keptIn.values()].flat(), roofsGone: [...this.roofsGone] };
+  }
+
+  importKept(kept: [number, number, number][], roofsGone: string[] = []): void {
+    this.keptIn.clear();
+    this.roofsGone.clear();
+    for (const r of roofsGone) this.roofsGone.add(r);
+    for (const [x, y, id] of kept) {
+      const ck = nkey(Math.floor(x / CHUNK), Math.floor(y / CHUNK));
+      const list = this.keptIn.get(ck) ?? [];
+      list.push([x, y, id]);
+      this.keptIn.set(ck, list);
+    }
   }
 
   /** Sets a surface tile's ground for a time (game/magic.ts: Stone to Mud), not kept with the map's changes; returns what it was (-1: not loaded). */

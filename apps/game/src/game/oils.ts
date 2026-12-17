@@ -234,6 +234,11 @@ export class Oils extends FieldWork {
   /** Sets a tile aflame for a while (a fire shown there, where nothing stands in the way). */
   private kindle(x: number, y: number, z: number | null, until: number): void {
     const g = this.g, fire = objectId('campfire');
+    // What will burn there catches (docs/design/weather-and-world.md, X5b: game/fires.ts).
+    if (z === null && this.s.fires.ignite(x, y)) {
+      this.flames.push({ x, y, z, until, obj: null, was: 0 });
+      return;
+    }
     if (!g.map.loaded(x, y) || !g.map.passable(x, y)) {
       this.flames.push({ x, y, z, until, obj: null, was: 0 });
       return;

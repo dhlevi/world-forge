@@ -4,6 +4,7 @@
  * changed (for the log); the weather in words (for the panel); and reading the sky for what is
  * coming (Survival).
  */
+import { isBlizzard } from './storms';
 import { hashString } from '@worldforge/core/gen/rng';
 import { dayOfYear, groundAt, lightAt, moonAt, seasonAt, sunAt, sunTimes, weatherAt, type ClimatePoint, type GroundState, type Moon, type Sun, type Weather } from '@worldforge/core/weather/weather';
 import { START_DAY_OF_YEAR, type PlaceClimate } from './calendar';
@@ -168,7 +169,7 @@ export class WeatherService {
     const w = s.w;
     const day = s.sun.phase === 'day' || s.sun.phase === 'dawn' || s.sun.phase === 'dusk';
     const cover = w.cloud < 0.15 ? (day ? 'clear' : 'clear and starlit') : w.cloud < 0.45 ? 'a few clouds' : w.cloud < 0.8 ? 'cloudy' : 'overcast';
-    const fall = w.thunder ? 'a thunderstorm' : w.kind === 'none' ? '' : w.kind === 'rain' && w.rainMm < 1 ? 'light rain' : w.kind;
+    const fall = isBlizzard(w) ? 'a blizzard' : w.thunder ? 'a thunderstorm' : w.kind === 'none' ? '' : w.kind === 'rain' && w.rainMm < 1 ? 'light rain' : w.kind;
     const fog = w.fog > 0.5 ? 'thick fog' : w.fog > 0.2 ? 'mist' : '';
     const moon = !day && w.cloud < 0.6 && s.moon.lit > 0.1 ? `a ${s.moon.name.replace(/ moon$/, '')} moon` : '';
     return [fall ? (w.cloud > 0.8 ? fall : `${cover}, ${fall}`) : cover, fog, moon].filter(Boolean).join('; ');
@@ -201,6 +202,8 @@ export class WeatherService {
       else if (ka === 'heavy rain' || ka === 'heavy snow') out.push(`The ${snowy(kb) ? 'snow' : 'rain'} eases.`);
     }
     if (b.w.thunder && !a.w.thunder) out.push('Thunder rolls overhead.');
+    if (isBlizzard(b.w) && !isBlizzard(a.w)) out.push('The wind rises and drives the snow before it: a blizzard.');
+    else if (!isBlizzard(b.w) && isBlizzard(a.w)) out.push('The blizzard blows itself out.');
     const ra = windRank(a.w.windMs), rb = windRank(b.w.windMs);
     if (rb > ra) out.push(`The wind rises to ${windWord(b.w.windMs)}.`);
     else if (rb < ra && rb === 0) out.push('The wind drops.');

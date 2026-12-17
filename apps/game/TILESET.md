@@ -131,6 +131,7 @@ Water joins other water (mask4): draw the 16 frames with a shore edge on each si
 | `air` | Open air on a level of the deep: never drawn itself; the floor below is drawn through it, darker (U11). | blocks | none | #000000 |
 | `footbridge` | Rough planks over trestles across a river, water glinting through the gaps (water.md, W3). | walk | 2 variants | #a08058 |
 | `log_bridge` | A fallen tree lying over a river: bark, moss, a branch stub (water.md, W3). | walk | 2 variants | #6e5236 |
+| `burnt_ground` | Ground a fire has passed over: blackened earth under grey ash, charred stems, an ember or two (weather-and-world.md, X5b). | | 3 variants | #3e3732 |
 
 ## Ground: made outdoors
 
@@ -251,6 +252,7 @@ Over the ground, transparent background. Trees fill most of the tile (a crown se
 | `ferry_bell` | A brass bell on a post at a ferry's landing: ring it to call the ferryman (water.md, W3). | blocks | 1 | `i` #b08a3a |
 | `rockfall` | A heap of broken rock and timber fallen from a mine gallery's roof, filling it: dug through to pass (alchemy.md, A4c). | blocks, opaque | 2 variants | `%` #6e665c |
 | `wayside_shrine` | A little roofed shrine on a stone post by a road, a carved image in its niche, offerings at its foot (religion.md, R3). | blocks | | `T` #a08a6a |
+| `tree_burnt` | A tree burnt by fire: blackened, leafless trunk and great limbs (weather-and-world.md, X5b). | blocks | | `Y` #2e2622 |
 
 ## Stones, earthworks and town things
 

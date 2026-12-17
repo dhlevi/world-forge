@@ -136,6 +136,8 @@ const GROUND: Def[] = [
   g('air', '#000000', 'open air', 'Nothing: a drop to whatever lies below (never drawn; the floor below is drawn through it).', { pass: false }),  // River crossings off the roads (docs/design/water.md, W3).
   g('footbridge', '#a08058', 'a footbridge', 'Rough planks over trestles, gaps between them and river water glinting through.', { variants: 2 }),
   g('log_bridge', '#6e5236', 'a fallen tree', 'The trunk of a fallen tree lying over the water: grey-brown bark, moss, a broken branch stub.', { variants: 2 }),
+  // Ground a fire has passed over (docs/design/weather-and-world.md, X5b).
+  g('burnt_ground', '#3e3732', 'burnt ground', 'Blackened earth under grey ash, charred stems and a few embers still glowing.', { variants: 3 }),
 ];
 
 const wall = (mat: string, colour: string, look: string, art: string): Def =>
@@ -342,6 +344,8 @@ const OBJECT: Def[] = [
   // A fall of rock in a mine (docs/design/alchemy.md, A4c: a worked-out stope's roof come down).
   o('rockfall', '%', '#6e665c', 'fallen rock', 'A heap of broken rock and timber fallen from the roof, filling the gallery: it must be dug through.', { opaque: true, variants: 2 }),
   // A wayside shrine by a road (docs/design/religion.md, R3): a little roofed niche on a post, offerings at its foot.
+  // A tree a fire has burnt (weather-and-world.md, X5b): a blackened, leafless trunk.
+  o('tree_burnt', 'Y', '#2e2622', 'a burnt tree', 'A tree burnt black, its leaves and twigs gone, its trunk and great limbs charred.', { opaque: false }),
   o('wayside_shrine', 'T', '#a08a6a', 'a wayside shrine', 'A little roofed shrine on a stone post by the road, a carved image in its niche and small offerings at its foot.'),
 ];
 

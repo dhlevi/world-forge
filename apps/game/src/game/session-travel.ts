@@ -7,6 +7,7 @@
 import { background } from '../app/errors';
 import { crossRiver } from '../rules/crossing';
 import { Magic } from '../actors/components';
+import { isBlizzard } from './storms';
 import type { PlaySession, SessionHost, SessionWorld } from './session';
 
 export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHost): void {
@@ -22,11 +23,11 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
     s.events.roadside(st);
     s.hunt.onTravelStep(st);
     s.ferries.travelStep(st);
-    return extra + s.curses.travelStep(st);
+    return extra + s.curses.travelStep(st) + s.storms.lostWay(st) + s.hazards.travelStep(st);
   };
   travel.sightFactor = () => {
     const sky = s.skyNow, w = sky.w;
-    return Math.max(0.1, Math.min(1, 0.15 + sky.light)) * (1 - w.fog * 0.7) * (w.rainMm > 3 ? 0.5 : w.kind.includes('snow') ? 0.6 : 1);
+    return Math.max(0.1, Math.min(1, 0.15 + sky.light)) * (1 - w.fog * 0.7) * (isBlizzard(w) ? 0.2 : w.rainMm > 3 ? 0.5 : w.kind.includes('snow') ? 0.6 : 1);
   };
   // Arriving at a town or city opens its city view; a village opens straight onto the local map.
   // A deep river on the way: swum or rafted (rules/crossing.ts).

@@ -410,7 +410,7 @@ export class Crafting extends FieldWork {
       const gd = GROUND_TILES[g.map.groundAt(x, y, null)]?.name ?? '';
       const stuff = stoneOf(gd, x, y);
       const blocks = Array.from({ length: n }, () => makeItem('stone_block', { stuff, quality: r.grade === 'near' ? 'poor' : 'common' }));
-      g.map.setGroundAt(x, y, G('scree'));
+      g.map.setGroundKept(x, y, G('scree'));
       g.map.setObject(x, y, objectId('stones') ?? 0);
       g.ground.put(x, y, blocks);
       this.s.say(`You cut ${n} blocks of ${stuffWord(stuff)} out of the rock with ${t.words}${r.grade === 'near' ? ', ragged and uneven' : ''}, and leave the face broken to scree.`);

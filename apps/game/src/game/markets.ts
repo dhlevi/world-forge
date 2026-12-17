@@ -16,6 +16,7 @@
  */
 import type { ItemDef } from '../actors/items/defs';
 import { EVERYWHERE, FOOD, GOOD, GOODS, itemGood, NG, wayCost } from '../actors/data/goods';
+import { FIRE_FOOD, FIRE_TIMBER, FLOOD_FOOD, HAZARD_COND } from './hazards';
 import { BANDIT_COST, BANDIT_POOR, banditsOn, carryDay, shiftIn, stockFactor, targetOf, tollOf, type CarryCtx, type TradeSnapshot } from '../worker/trade';
 import type { MarketNode } from '../worker/protocol';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
@@ -105,6 +106,8 @@ export interface MarketsCtx {
   realms: Pick<Realms, 'info' | 'harvest' | 'murrainIn' | 'atWar' | 'enemies' | 'fineOf' | 'kind'>;
   epidemics: Pick<Epidemics, 'sickTowns'>;
   o: { settings: { seed: string } };
+  /** Fire and flood about the towns (game/hazards.ts; X5c); none in tests that leave it out. */
+  hazards?: { marketHit(m: MarketNode): { flood: boolean; fire: boolean } };
 }
 
 export class Markets {
@@ -288,13 +291,26 @@ export class Markets {
     const border = !!r.foes && m.nb.some((n) => r.foes!.includes(this.nodes?.[n[0]]?.realm ?? -1));
     const sick = this.sickToday.get(m.id);
     const sickNow = !!sick && (sick.i > 0.002 || sick.d > 0.002);
-    if (!border && !sickNow) {
+    // Fire and flood about the town in the last season (game/hazards.ts; X5c).
+    const hz = this.s.hazards?.marketHit(m) ?? { flood: false, fire: false };
+    if (!border && !sickNow && !hz.flood && !hz.fire) {
       this.modCache.set(m.id, r.whole);
       return r.whole;
     }
     const f = new Float32Array(r.f);
     let cond = r.cond, wages = 1;
     const why = r.why.map((x) => (x === 'the war' && border ? 'the war on the border' : x));
+    if (hz.flood) {
+      for (const id of FOOD) f[GOOD.get(id)!] *= FLOOD_FOOD;
+      cond += HAZARD_COND;
+      why.push('the floods');
+    }
+    if (hz.fire) {
+      f[GOOD.get('timber')!] *= FIRE_TIMBER;
+      for (const id of FOOD) f[GOOD.get(id)!] *= FIRE_FOOD;
+      cond += HAZARD_COND;
+      why.push('the forest fire');
+    }
     if (border) {
       for (const id of FOOD) f[GOOD.get(id)!] *= WAR_FOOD;
       cond -= 10;

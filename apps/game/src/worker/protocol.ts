@@ -748,6 +748,7 @@ export type ToWorker =
   /** The ways by river from a town on a navigable river to the others on it (worker/river-lanes.ts; game/voyages.ts). */
   | { type: 'riverLanes'; id: number; from: string }
   | { type: 'faith'; id: number; name: string }
+  | { type: 'hazards'; id: number; seed: string; lon: number; lat: number; day: number }
   | { type: 'faithOfLand'; id: number; lon: number; lat: number }
   /** The realms of the land as the seed makes them (game/realms.ts). */
   | { type: 'realms'; id: number }
@@ -786,6 +787,7 @@ export type FromWorker =
   | { type: 'markets'; id: number; markets: MarketNode[] }
   | { type: 'seaRoute'; id: number; route: { pts: [number, number][]; km: number } | null }
   | { type: 'faithOfLand'; id: number; name: string | null }
+  | { type: 'hazards'; id: number; hazards: import('./hazards').Hazards }
   | { type: 'faith'; id: number; faith: import('./faith-view').FaithView | null }
   | { type: 'riverLanes'; id: number; lanes: { to: string; toName: string; pts: [number, number][]; km: number; downKm: number }[] }
   | { type: 'realms'; id: number; realms: RealmsInfo }

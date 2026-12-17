@@ -240,6 +240,8 @@ export class Game {
   darkSight: () => number = () => 0;
   /** Where people known of live (game/whereabouts.ts): a tile, and a ring of doubt (tiles; 0 for the house itself). */
   knownMarks: () => { x: number; y: number; r: number }[] = () => [];
+  /** Fires on the local map, and their smoke (game/fires.ts), for the renderer. */
+  fireMarks: () => { burn: [number, number][]; smoke: [number, number, number][] } = () => ({ burn: [], smoke: [] });
   /** On the trail read and marked (game/hunt.ts). */
   trailAt: (x: number, y: number) => boolean = () => false;
   /** The animals of the wanderer's level, to be drawn. */

@@ -194,11 +194,14 @@ const give = (s: PlaySession, ...items: Item[]) => {
   const r = [...s2.people.all()][0];
   if (r) {
     const h = healthOf(r, s2.game.time);
+    const [rx, ry] = [r.x, r.y];
     const t = s2.oils.burst(makeItem('fire_pot'), [r.x, r.y], { kind: 'person', r });
     ok(h.d.wounds.some((w) => w.kind === 'burn') && /flames/.test(t), `a fire-pot burns the one it strikes (${t})`);
     const obj = s2.game.map.objectAt(r.x + 1, r.y, s2.game.z);
     const burns = h.d.wounds.filter((w) => w.kind === 'burn').reduce((a, w) => a + w.sev, 0);
     s2.game.time += 5;
+    // (One who stays in the flames: the grass alight now, they may have run from it: game/fires.ts.)
+    Object.assign(r, { x: rx, y: ry });
     s2.oils.tick(s2.game.time);
     const after = h.d.wounds.filter((w) => w.kind === 'burn').reduce((a, w) => a + w.sev, 0);
     ok(after > burns || !!h.d.dead, 'and keeps burning while they stand in the flames');

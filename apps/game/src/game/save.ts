@@ -10,6 +10,7 @@
 import type { VoyageData } from './voyages';
 import type { CargoData } from './cargo';
 import type { DivingData } from './diving';
+import type { FiresData } from './fires';
 import type { QuestsData } from './quests';
 import type { EndlessData } from './endless';
 import type { ArenaData } from './arena';
@@ -74,7 +75,7 @@ export interface SaveParts {
   /** The people of the bubble as they stand toward the wanderer, the dead, where people are to be found, the tongues spoken with, and the tracks about (world/opinions.ts, world/senses.ts, game/whereabouts.ts). */
   people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; dead?: string[]; whereabouts?: Known[]; tongues?: Record<string, number> };
   /** The wanderer's snares, pits and set lines, and the beasts gone from the land or wounded (game/trapping.ts, game/fishing.ts, world/fauna.ts). */
-  wild?: { snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; herbs?: HerbsData; mining?: MiningData; boats?: BoatsData; diving?: DivingData };
+  wild?: { snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; herbs?: HerbsData; mining?: MiningData; boats?: BoatsData; diving?: DivingData; fires?: FiresData };
   /** The law's record of the wanderer (world/law.ts). */
   law?: LawData;
   /** The quests and the storyteller's events (game/quests.ts, game/events.ts). */
@@ -128,6 +129,9 @@ export interface SaveFile extends SaveParts {
   time: number;
   /** Objects changed over the baseline: [tx, ty, object id]. */
   changes: [number, number, number][];
+  /** Ground changed and kept (burnt, dug: docs/design/weather-and-world.md, X5b): [tx, ty, ground id]; roofs gone (burnt), by id. */
+  kept?: [number, number, number][];
+  roofsGone?: string[];
   /** Explored tiles per chunk ("cx,cy" on the ground, "cx,cy@z" on a floor), bit-packed and base64. */
   seen: Record<string, string>;
   log: { t: string; text: string }[];
@@ -195,6 +199,8 @@ export function makeSave(game: Game, meta: { id: string; settings: WorldSettings
     player: { x: game.px, y: game.py, ...(game.z !== null ? { z: game.z } : {}), ...(game.aloft ? { aloft: { ...game.aloft } } : {}) },
     time: game.time,
     changes: game.map.exportChanges().ground,
+    ...(game.map.exportKept().kept.length ? { kept: game.map.exportKept().kept } : {}),
+    ...(game.map.exportKept().roofsGone.length ? { roofsGone: game.map.exportKept().roofsGone } : {}),
     seen: game.map.exportSeen(),
     log: game.hud.log.slice(-40),
     zoom: meta.zoom,
@@ -230,6 +236,7 @@ export function applySave(game: Game, s: SaveFile): void {
   game.aloft = s.player.aloft ?? null;
   game.time = s.time;
   game.map.importChanges(s.changes, s.floors?.changes);
+  game.map.importKept(s.kept ?? [], s.roofsGone ?? []);
   game.map.importSeen(s.seen);
   game.hud.log.splice(0, game.hud.log.length, ...s.log);
   if (s.discovered) game.discovery.import(s.discovered);

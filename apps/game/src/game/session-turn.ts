@@ -8,6 +8,7 @@ import type { PlaySession } from './session';
 import { background } from '../app/errors';
 import { Body, Skills } from '../actors/components';
 import { SHELTERS } from './camp';
+import { isBlizzard } from './storms';
 import { DEEP_Z } from '@worldforge/core/local/deep';
 import { Illness } from '../actors/illness';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
@@ -126,12 +127,14 @@ export function bodyTurn(ps: PlaySession, t: number): void {
   // (Below the land the sky is not seen: only the season, by the reckoning of days.)
   const seasonOnly = ps.belowLand();
   if (game.activity !== 'sleep' && !ps.placing) for (const line of changed) if (!seasonOnly || /has come|summer now/.test(line)) game.say(line);
-  // A storm stops a journey.
+  // A storm stops a journey (a blizzard too: docs/design/weather-and-world.md, X5a).
   const travel = ps.travel;
-  if (travel.running && (w.windMs >= 20 || (w.thunder && w.rainMm > 3) || w.kind === 'heavy snow')) {
+  if (travel.running && (w.windMs >= 20 || (w.thunder && w.rainMm > 3) || w.kind === 'heavy snow' || isBlizzard(w))) {
     travel.stop();
-    game.say(w.kind === 'heavy snow' ? 'The snow is too thick to go on in; you stop.' : 'The storm is too fierce to travel in; you stop and take what shelter you can.');
+    game.say(isBlizzard(w) ? 'A blizzard: the snow drives sideways on the gale, and you cannot see your hand before you. You stop and take what shelter you can.' : w.kind === 'heavy snow' ? 'The snow is too thick to go on in; you stop.' : 'The storm is too fierce to travel in; you stop and take what shelter you can.');
   }
+  // Lightning and hail on one out in them (game/storms.ts).
+  ps.storms.tick(t, dt, w);
   // A torch held by night, or below the land, burns down.
   const lamp = ps.heldLight();
   if (lamp && (s.light < 0.5 || (game.z !== null && game.z < game.map.level(game.px, game.py)))) {

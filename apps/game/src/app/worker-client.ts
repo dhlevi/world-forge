@@ -193,6 +193,8 @@ export class WorkerClient {
   faith = (name: string): Promise<import('../worker/faith-view').FaithView | null> => this.ask((id) => ({ type: 'faith', id, name }), (m) => (m.type === 'faith' ? m.faith : null));
   /** The faith of the land about a place (worker/faith-view.ts): a wayside shrine's. */
   faithOfLand = (lon: number, lat: number): Promise<string | null> => this.ask((id) => ({ type: 'faithOfLand', id, lon, lat }), (m) => (m.type === 'faithOfLand' ? m.name : null));
+  /** Floods and forest fires about a place on a game day (worker/hazards.ts; docs/design/weather-and-world.md, X5c). */
+  hazards = (seed: string, lon: number, lat: number, day: number): Promise<import('../worker/hazards').Hazards | null> => this.ask((id) => ({ type: 'hazards', id, seed, lon, lat, day }), (m) => (m.type === 'hazards' ? m.hazards : null));
   riverLanes = (from: string): Promise<{ to: string; toName: string; pts: [number, number][]; km: number; downKm: number }[]> => this.ask((id) => ({ type: 'riverLanes', id, from }), (m) => (m.type === 'riverLanes' ? m.lanes : []));
   seaRoute = (from: string, to: string): Promise<{ pts: [number, number][]; km: number } | null> => this.ask((id) => ({ type: 'seaRoute', id, from, to }), (m) => (m.type === 'seaRoute' ? m.route : null));
 

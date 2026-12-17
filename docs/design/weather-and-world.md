@@ -6,7 +6,7 @@ alight, mines and tunnels dug, water dammed and drained. Read it with [survival.
 (the weather as built), [fieldcraft.md](fieldcraft.md) (fire, felling, digging pits),
 [navigation.md](navigation.md) (the travel map) and [underworld.md](underworld.md) (what lies below).
 
-**Status: vision (11 December 2026), from the player's notes.** A step of its own, after religion
+**Status: designed in stages with the user (17 December 2026); X5a to X5c built.** Vision of 11 December 2026 from the player's notes. A step of its own, after religion
 (the order decided 11 December 2026: crafting, magic, alchemy, religion, then weather and the
 world). Numbers below are proposed.
 
@@ -72,6 +72,123 @@ world). Numbers below are proposed.
 - **Digging** goes through the crafting and fieldcraft menus: so many hours a tile, by the ground
   (earth, clay, stone), the tool (spade, pick) and Mining. Seams of ore and salt lie in the rock
   of the places below, by the country's geology.
+
+## Decided (the user, 17 December 2026)
+
+- **First, the harder weather;** fire, floods and digging follow, each a stage of its own.
+- **Digging down anywhere:** a shaft may be sunk from the land wherever the wanderer stands (slow,
+  propped), down to the level below, and may break into a cave, a mine or the deep.
+- **Floods and forest fires touch the economy:** a flooded or burnt region's harvests and timber
+  fall for a season, prices rise in its towns, with rumours and work in relief.
+- **A fire set in a town is a disaster and a crime:** it spreads through thatch and timber, the
+  townsfolk fight it with buckets, houses burn out; arson where seen, and the town remembers.
+
+## The stages
+
+- **X5a, harder weather:** lightning in a thunderstorm striking the tallest thing near (a lone tree
+  blasted; the wanderer, if they are the tallest about, in armour or holding a polearm, or on open
+  high ground: a warning first); hail from the strongest warm-season storms, bruising those out
+  in it without a helm or shelter; blizzards (snow driven by a gale) that cut sight to a few paces
+  and lose the way on a journey; fog thicker over marsh and water.
+- **X5b, fire on the local map:** fire spreading tile by tile by fuel, dryness and wind; smoke
+  downwind; burnt ground and trees kept with the map's changes (the ground's changes saved at
+  last); lightning and dropped torches starting it; a town's fire, fought by its folk, and arson.
+- **X5c, floods and forest fires afar:** worked out from the seed and the weather; the travel map
+  showing them, journeys stopped or turned; ashland greening over the years; harvests and prices.
+- **X5d, digging and water:** tunnels with props, shafts down from anywhere to the level below,
+  ditches, dams and drainage.
+
+## X5a, as built (17 December 2026)
+
+Built in `apps/game/src/game/storms.ts`; tested in `storms-test.ts`. Read from the weather as it
+is (core weather/weather.ts), without changing it.
+
+- **Lightning** (a thunderstorm, out under the sky on the local map): two strikes an hour within
+  22 paces of the wanderer, each taking the tallest thing within 4 paces of where it falls. A tall
+  tree there is blasted (left a dead tree, smoking: X5b will have it catch). With no tree, the
+  wanderer, if within reach, by how they stand out (`lightningRod`: 1, and 1 more each for armour of
+  4 or more, a long weapon in hand, and standing 4 m above the land about): a chance of 15 in 100 for
+  each; with a tree, only one who stands out three times over. Struck: a burn of 12 to 22 to the
+  torso, and ten minutes lost on the ground. Where they are the tallest about (standing out at all, no tree
+  near), their hair prickles first, a warning, once in half an hour.
+- **Hail:** an hour of thunder with the air at 4 °C or more and rain over 1 mm brings hail one time in
+  three, the same each time for its hour. Out in it, a bruise to the head (1 to 3) six times in a
+  hundred minutes bare-headed, three with a hood, cap or light helm, none under a helm of armour 3
+  or more.
+- **Blizzards:** snow on a wind of 12 m/s or more: sight at most 4 paces; the sky called a blizzard,
+  and its coming and going told; a journey stopped by it; the travel map's sight a fifth.
+- **Lost in a blizzard or fog:** a journey's step off the roads in a blizzard, or fog of 0.6 or more,
+  one time in five asks Survival (hard in a blizzard, routine in fog); failed, the way is lost, an
+  hour or two with it.
+- **Fog over water:** where a quarter of the ground about is water, mud or marsh, the fog counts
+  half again as thick (sight shortened the more).
+
+## X5b, as built (17 December 2026)
+
+Built in `apps/game/src/game/fires.ts`; tested in `fires-test.ts`.
+
+- **Ground changes kept** (game/map.ts `setGroundKept`, `removeRoof`; game/save.ts `kept`,
+  `roofsGone`): a surface tile's ground changed and saved, put back over the worker's baseline as
+  its chunk comes; a roof gone. Used by fire, and now by the quarried rock face.
+- **Fuel:** grass and the forest's floor, lawn, fields and gardens (3 minutes); brush, reeds,
+  crops, hedges, straw (8); timber and furniture, doors, gates, fences, palisades, carts, tents,
+  stalls, woodpiles (25, gone after); trees (40, left a burnt tree: new tile `tree_burnt`); a house's
+  floorboards (20). Water, mud, stone, sand, snow, bare earth, roads do not burn.
+- **Dryness** (0 to 1): 1 less 1.3 × the ground's mud and its standing water; a third of that below
+  2 °C, a little more above 25 °C; nearly none in rain or snow. Under 0.15 nothing catches.
+- **Spreading:** each minute, from each tile alight to each about it, by the fuel's readiness
+  (grass 0.25, brush 0.3, timber 0.18, a tree 0.1, boards 0.22), × dryness, × the wind (up to 2.5
+  times downwind in a gale, a fifth upwind); sparks a tile further downwind in a strong wind.
+- **Burnt out:** grass and boards to burnt ground (new tile `burnt_ground`), brush and timber gone,
+  trees burnt; a house whose floorboards burn loses its roof.
+- **Put out:** heavy rain (a quarter or half of the flames a minute), townsfolk with buckets in a
+  settlement (three or more about: a twentieth a minute, and told); beaten out (grass and brush: a
+  minute, Athletics, easy; failing, a scorched hand); doused with a waterskin.
+- **Started:** "Set it alight" beside anything that burns, with a light in hand; lightning on a tree
+  when the dryness is 0.25 or more (game/storms.ts); a fire-pot's flames (game/oils.ts); sparks from
+  a camp's fire in dry (0.5), windy (6 m/s) weather, a chance an hour.
+- **Harm:** standing in the flames, a burn of 2 to 5 a minute; folk in them burnt and running, beasts
+  burnt; in thick smoke (downwind of the fire), sight to 3 paces, weariness, coughing.
+- **Arson:** a fire set in a settlement where it is seen: "Fire-raiser!", the watch called (three),
+  a crime (a fine of 150 and twenty days in the cells by the law's harshness, the rope where it is
+  harsh), regard −40, a name for villainy.
+- **Drawn:** tongues of flame on the tiles alight, grey smoke downwind (game/renderer.ts).
+- **Kept in a save:** the fires burning.
+- **Not yet:** smoke hiding what is behind it from sight (only the wanderer's own sight in it);
+  beasts driven before a fire; burnt ground greening again (X5c, with the ashland); spell fire
+  setting things alight.
+
+## X5c, as built (17 December 2026)
+
+Worked out in `apps/game/src/worker/hazards.ts` (from the seed and the weather, the same function
+play's own weather is: the same each time, nothing kept); met in play in `game/hazards.ts`; tested
+in `hazards-test.ts`. Asked of the worker once a game day, within 4° of the wanderer.
+
+- **Forest fires:** the land in cells of a quarter degree; a cell with four ninths or more of forest
+  (boreal, temperate, montane, tropical dry, shrubland, savanna; not the rainforests), whose warmest
+  month is 12 °C or more, may catch on a day: a chance of 0.0005 × its forest × the fortnight's
+  dryness (no fire over 25 mm of rain) × the warmth over 12 °C (to 27) × the wind. A fire burns three
+  to ten days, its reach growing 2 km a day to 4 to 20 km; a day of 15 mm of rain puts it out. Fires
+  are read from the weather for the last 120 days; older ones (whose ash still lies) by the climate
+  alone (a dry forest burns once in some decades).
+- **Ash land:** for two to five years after; drawn grey on the travel map, fading; on the local map
+  (as its chunks come) grass burnt and trees left burnt, by how far it has greened (the ground the
+  quicker: (1 − greened)², the trees 0.9 × (1 − greened)).
+- **Floods:** a river town floods when the last five days' rain there passes 45 mm and 2.5 times
+  what the season brings in five days (sooner on land under 150 m, later over 400 m); it lasts the
+  rain and two days after, over 4 to 12 km about the town (half again on low land).
+- **On the travel map:** fires drawn (a red glow under smoke), floods (water over the land), ash
+  (grey). A journey stops at the edge of a fire; a river in flood cannot be forded or swum; the
+  going through floodwater takes twice as long; each told once.
+- **On the local map:** within a fire's reach, once an hour, a front of flame 30 paces upwind (the
+  fire comes on the wind: game/fires.ts); in a flood, mud, marsh, lush grass, sand and gravel under
+  shallow water (as chunks come).
+- **The towns** (decided with the user: they touch the economy): a town within 20 km of a fire's or a
+  flood's reach in the season (90 days) after it began: after a flood, food 1.25 times dearer; after
+  a fire, timber 1.5 times and food 1.08; its market's condition 10 worse each; the cause named.
+  Talked of (game/talking.ts) within 150 km.
+- **Not yet:** relief work at the boards; journeys planned round a fire (they stop at it); the local
+  map's flood or ash on chunks already loaded when it begins.
 
 ## Open questions
 

@@ -106,6 +106,8 @@ export class Talking {
     // W5): seafolk and traders hear all of it, others a little.
     const sea = seaNews(this.s, place?.id), seafolk = /sailor|mariner|boatswain|ship|dockhand|stevedore|fisher|net-mender|harbour|merchant|trader|factor|chandler|innkeeper|tapster/i.test(r.p.trade);
     out.push(...sea.slice(0, seafolk ? 4 : 1));
+    // Fires and floods about (game/hazards.ts; X5c).
+    out.push(...this.s.hazards.rumours().slice(0, 2));
     if (place && this.s.law.wanted(place.id)) out.push('The watch are asking after someone of your look. I would keep my head down, if I were them.');
     for (const tie of r.p.ties.filter((x) => /feud|rival|debt|owe|quarrel/.test(`${x.kind} ${x.text}`)).slice(0, 2)) {
       const t = `${tie.text.charAt(0).toLowerCase()}${tie.text.slice(1)}`;

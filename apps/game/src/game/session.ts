@@ -80,6 +80,9 @@ import { Voyages } from './voyages';
 import { Cargo } from './cargo';
 import { Diving } from './diving';
 import { Devotions } from './devotion';
+import { Storms } from './storms';
+import { Fires } from './fires';
+import { Hazards } from './hazards';
 import { swimChance, swimMods } from '../rules/crossing';
 import { Households } from './households';
 import { Renown } from './reputation';
@@ -199,6 +202,7 @@ export interface SessionWorld {
   /** A faith's gods, tenets and holy places (worker/faith-view.ts; game/devotion.ts). */
   faith?: WorkerClient['faith'];
   faithOfLand?: WorkerClient['faithOfLand'];
+  hazards?: WorkerClient['hazards'];
   /** The realms as the seed makes them (none: no wars begin or end, and the harvests are as the land's). */
   realms?: WorkerClient['realms'];
   /** Days of trade between the markets, reckoned in the worker (none: the game reckons them itself, on its own thread). */
@@ -345,6 +349,12 @@ export class PlaySession {
   readonly diving = new Diving(this);
   /** Piety, the favoured deity, prayer and calling on the gods (game/devotion.ts; docs/design/religion.md). */
   readonly devotion = new Devotions(this);
+  /** Lightning, hail, blizzards and fog over water (game/storms.ts; docs/design/weather-and-world.md, X5a). */
+  readonly storms = new Storms(this);
+  /** Fire on the local map: spreading, smoke, burnt ground (game/fires.ts; X5b). */
+  readonly fires = new Fires(this);
+  /** Floods and forest fires afar (game/hazards.ts; X5c). */
+  readonly hazards = new Hazards(this);
   /** Climbing trees and walls (game/climbing.ts). */
   readonly climbing = new Climbing(this);
   /** Shoving and leaping (game/feats.ts). */
@@ -624,7 +634,11 @@ export class PlaySession {
       }
     };
     // A cursed land heals as its chunks come, once its curse is lifted (game/curses.ts).
-    this.map.onAdd = (c) => void this.curses.heal(c);
+    this.map.onAdd = (c) => {
+      void this.curses.heal(c);
+      // Ash land and floods afar on the local map (game/hazards.ts).
+      this.hazards.onChunk(c);
+    };
 
     // The residents about the wanderer (world/population.ts), placed by their day plans.
     const ask = world.requestPeople;
@@ -796,6 +810,7 @@ export class PlaySession {
     this.fishing.install();
     this.shapes.install();
     this.devotion.install();
+    this.fires.install();
     // Dark sight by the wanderer's people (docs/design/underworld.md, U1).
     let darkFor: [unknown, number] | null = null;
     game.darkSight = () => {
@@ -1193,7 +1208,15 @@ export class PlaySession {
     this.sigils.tick(t);
     this.shapes.tick(t, Math.max(0, t - this.magicAt));
     // Drink and dirt as the faith judges them, once an hour (game/devotion.ts; docs/design/religion.md, R3).
-    if (Math.floor(t / 3600) !== Math.floor(this.magicAt / 3600)) this.devotion.tick();
+    if (Math.floor(t / 3600) !== Math.floor(this.magicAt / 3600)) {
+      this.devotion.tick();
+      // Sparks from camp fires in dry, windy weather (game/fires.ts).
+      this.fires.sparks();
+      // Floods and forest fires afar (game/hazards.ts).
+      this.hazards.tick();
+    }
+    // Fires burning and spreading (game/fires.ts).
+    this.fires.tick(t);
     // A fire-pot's flames (game/oils.ts).
     this.oils.tick(t);
     this.cursing.tick(t, Math.max(0, t - this.magicAt));
@@ -1217,6 +1240,10 @@ export class PlaySession {
     const inside = this.indoors();
     let range = s.light >= 0.9 ? SIGHT : Math.round(3 + 27 * Math.pow(s.light, 0.8));
     range = Math.round(range * (1 - w.fog * 0.75) * (w.rainMm > 3 ? 0.6 : w.kind.includes('snow') ? 0.7 : 1));
+    // A blizzard, and fog thicker over water and marsh (game/storms.ts).
+    if (!inside) range = this.storms.sight(w, range);
+    // Thick smoke from a fire (game/fires.ts).
+    if (!inside && this.fires.count() && this.fires.smokeAt(this.game.px, this.game.py) >= 1) range = Math.min(range, 3);
     // A people of the deep out in the daylight (U7): dazzled, and seeing less far (never in the deep,
     // even before the party is set down there).
     const pl = this.player, gs = pl ? glareSpec(pl) : null;

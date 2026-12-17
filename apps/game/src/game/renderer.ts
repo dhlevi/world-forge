@@ -960,6 +960,27 @@ export class Renderer {
       this.marks.ellipse(x + 5, y + 6, 1.2, 2).fill({ color: 0x2a1e12, alpha: a });
       this.marks.ellipse(x + 10, y + 10, 1.2, 2).fill({ color: 0x2a1e12, alpha: a });
     }
+    // Fire and smoke (docs/design/weather-and-world.md, X5b: game/fires.ts): tongues of flame on the
+    // tiles alight, grey smoke drifting downwind.
+    if (!slice && game.z === null) {
+      const fm = game.fireMarks();
+      const inView = (tx: number, ty: number) => {
+        const cx = tx + this.ox, cy = ty + this.oy;
+        return cx >= 0 && cy >= 0 && cx < this.cols && cy < this.rows && !!vis[cy * this.cols + cx];
+      };
+      for (const [tx, ty, k] of fm.smoke) {
+        if (!inView(tx, ty)) continue;
+        const x = (tx + this.ox) * TILE_PX, y = (ty + this.oy) * TILE_PX;
+        this.marks.circle(x + TILE_PX / 2, y + TILE_PX / 2, TILE_PX * 0.75).fill({ color: 0x6a6662, alpha: 0.18 + 0.32 * k });
+      }
+      for (const [tx, ty] of fm.burn) {
+        if (!inView(tx, ty)) continue;
+        const x = (tx + this.ox) * TILE_PX, y = (ty + this.oy) * TILE_PX, h = ((tx * 7 + ty * 13) % 3) - 1;
+        this.marks.poly([x + 2, y + 14, x + 5, y + 4 + h, x + 8, y + 14]).fill({ color: 0xe0601a, alpha: 0.9 });
+        this.marks.poly([x + 7, y + 14, x + 10, y + 2 - h, x + 13, y + 14]).fill({ color: 0xf08a30, alpha: 0.9 });
+        this.marks.poly([x + 5, y + 14, x + 8, y + 7, x + 11, y + 14]).fill({ color: 0xffd060, alpha: 0.95 });
+      }
+    }
     // The wanderer's snares (world/hunting.ts): a noose on its peg, seen or remembered; a catch in it
     // shows as a red dot, bait in it as a brown one within the noose.
     if (!slice) for (let i = 0; i < this.cols * this.rows; i++) {

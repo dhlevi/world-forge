@@ -28,6 +28,8 @@ const props = withDefaults(defineProps<{
   level?: number;
   /** The party is at sea (water.md, W4): drawn as a ship. */
   ship?: boolean;
+  /** Floods and forest fires afar, and ash land (game/hazards.ts; weather-and-world.md, X5c). */
+  hazards?: { fires: { lon: number; lat: number; km: number }[]; floods: { lon: number; lat: number; km: number }[]; ash: { lon: number; lat: number; km: number; green: number }[] } | null;
   /** Follow the party as it moves (while travelling). */
   follow?: boolean;
   /**
@@ -50,7 +52,7 @@ const props = withDefaults(defineProps<{
   cursor?: LL | null;
   /** The Underworld drawn over a darkened land (the world before play: its caverns, tunnels and cities; U7). */
   deep?: DeepAtlas | null;
-}>(), { knownWay: null, deep: null, cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, ship: false, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
+}>(), { knownWay: null, deep: null, cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, ship: false, hazards: null, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
 const emit = defineEmits<{ sign: [id: string]; choose: [id: string]; pick: [ll: LL]; view: [box: { west: number; south: number; east: number; north: number; km: number }]; level: [i: number] }>();
 
 const box = ref<HTMLDivElement>();
@@ -561,7 +563,51 @@ function drawCursor(g: CanvasRenderingContext2D): void {
   }
 }
 
+/** Fires (smoke over a red glow), floods (water over the low land), ash land (grey, fading as it greens). */
+function drawHazards(g: CanvasRenderingContext2D): void {
+  const h = props.hazards;
+  if (!h) return;
+  const at = (lon: number, lat: number, km: number): [number, number, number] => {
+    const [x, y] = toScreen(...merc(lon, lat)), [, y2] = toScreen(...merc(lon, lat + km / 111));
+    return [x, y, Math.max(3, Math.abs(y2 - y))];
+  };
+  g.save();
+  for (const a of h.ash) {
+    const [x, y, r] = at(a.lon, a.lat, a.km);
+    g.fillStyle = `rgba(70, 64, 60, ${0.35 * (1 - a.green)})`;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (const f of h.floods) {
+    const [x, y, r] = at(f.lon, f.lat, f.km);
+    g.fillStyle = 'rgba(70, 120, 170, 0.35)';
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  for (const f of h.fires) {
+    const [x, y, r] = at(f.lon, f.lat, f.km);
+    const glow = g.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, 'rgba(255, 140, 40, 0.75)');
+    glow.addColorStop(0.6, 'rgba(200, 50, 20, 0.45)');
+    glow.addColorStop(1, 'rgba(120, 30, 10, 0)');
+    g.fillStyle = glow;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(90, 86, 82, 0.45)';
+    for (let k = 1; k <= 3; k++) {
+      g.beginPath();
+      g.ellipse(x + r * 0.3 * k, y - r * 0.45 * k, r * (0.35 + 0.15 * k), r * 0.25, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.restore();
+}
+
 function drawParty(g: CanvasRenderingContext2D): void {
+  drawHazards(g);
   drawSigns(g);
   if (props.dest) {
     const [x, y] = toScreen(...merc(props.dest[0], props.dest[1]));
@@ -797,7 +843,7 @@ watch(() => props.chosen, (id) => {
 });
 watch(() => [props.layer, props.deep, props.starts], () => redraw());
 watch(() => props.level, (i) => setLevel(i));
-watch(() => [props.route, props.dest, props.area, props.fogVersion, props.plans, props.signs, props.sign], () => redraw());
+watch(() => [props.route, props.dest, props.area, props.fogVersion, props.plans, props.signs, props.sign, props.hazards], () => redraw());
 // While travelling, the view follows the party when it walks near the edge; otherwise the view
 // stays where the player has panned it.
 watch(() => props.party, (p, old) => {

@@ -451,6 +451,16 @@ const GROUND: Record<string, (s: Sprite, rng: Rng, v: number) => void> = {
       for (let i = 0; i < 3; i++) s.set(x + i, y + (i === 2 && rng.chance(0.5) ? 1 : 0), c);
     }
   },
+  burnt_ground(s, rng) {
+    const p = ramp('#3e3732', 0.6);
+    mottle(s, rng, p, 0.9);
+    specks(s, rng, 10, [hex('#8e8a84'), hex('#6a6560'), hex('#1e1a18')]);
+    for (let k = 0; k < 3; k++) {
+      const x = 1 + rng.int(13), y = 1 + rng.int(13);
+      s.line(x, y, x + 2, y + rng.pick([-1, 0, 1]), hex('#14100e'));
+    }
+    if (rng.chance(0.5)) s.set(2 + rng.int(12), 2 + rng.int(12), hex('#c8502a'));
+  },
   ash(s, rng) {
     const p = ramp('#8e8a84', 0.7);
     mottle(s, rng, p, 0.8);
