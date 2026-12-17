@@ -20,7 +20,7 @@ import { Devotion, Identity, Magic, Mood, Skills, moneyText } from '../actors/co
 import { Health } from '../actors/health';
 import { Illness } from '../actors/illness';
 import { Needs } from '../actors/needs';
-import { ANGER_AT, ANGER_COST, CALL, CALLS, CAST_PIETY, DAILY_DEEDS, TENET_DEEDS, MISS_COST, OFFER_DAY, OFFERINGS, PRAY_MIN, PRAY_PIETY, RECENT_H, SPHERE_WORD, boonOf, callOdds, deedPiety, offeringFor, spheresOf, type CallDef, type Deed, type Sphere } from '../rules/devotion';
+import { ANGER_AT, ANGER_COST, CALL, CALLS, CAST_PIETY, DAILY_DEEDS, TENET_DEEDS, HOLY_DAY_PIETY, HOLY_DAY_STANDING, LEARNABLE, MIRACLE_DAYS, TEACH_FEE, TEACH_HOURS, TEACH_PIETY, VOW_DAYS, VOW_LAPSE, VOW_PIETY, VOW_STANDING, holyDays, MISS_COST, OFFER_DAY, OFFERINGS, PRAY_MIN, PRAY_PIETY, RECENT_H, SPHERE_WORD, boonOf, callOdds, deedPiety, offeringFor, spheresOf, type CallDef, type Deed, type Sphere } from '../rules/devotion';
 import { stanceFor } from '../rules/teaching';
 import { TENETS } from '@worldforge/core/lore/faiths';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
@@ -192,11 +192,12 @@ export class Devotions {
     } else if (d.d.prayedDay !== day) gain = pl.at === 'none' ? PRAY_PIETY.anywhere : PRAY_PIETY.temple;
     if (gain) d.d.prayedDay = day;
     const got = gain ? d.addPiety(f, gain) : 0;
+    const kept = this.keep(pl);
     a.get(Mood)?.add({ id: 'prayed', text: 'Prayed', value: pl.at === 'none' ? 1 : 2, until: now + DAY });
     a.changed();
     const god = this.favoured()?.name;
     const where = pl.at === 'holy' ? `at ${pl.name}, where so many have prayed before you,` : pl.at === 'temple' ? 'in the quiet of the temple' : 'a while';
-    return `You pray ${where}${god ? ` to ${god}` : ''}.${got > 0 ? ` (Piety ${Math.round(d.pietyIn(f))}.)` : ' You have prayed today already: it is a comfort, but no more.'}`;
+    return `You pray ${where}${god ? ` to ${god}` : ''}.${kept}${got > 0 || kept ? ` (Piety ${Math.round(d.pietyIn(f))}.)` : ' You have prayed today already: it is a comfort, but no more.'}`;
   }
 
   /** The calls that can be made, with their odds. */
@@ -205,19 +206,31 @@ export class Devotions {
     if (!fav || !d || !f) return [];
     const piety = d.pietyIn(f), recent = d.recent(RECENT_H), place = this.place().at, th = this.theology();
     const out: CallOption[] = [];
-    const add = (c: CallDef, deity: string, fit: 'own' | 'all' | 'other') => {
+    const add = (c: CallDef, deity: string, fit: 'own' | 'all' | 'other' | 'learnt') => {
       const o = callOdds({ piety, theology: th, place, fit, recent });
       const cost = fit === 'other' ? c.cost * 2 : c.cost;
       const whyNot = piety < (c.needs ?? 0) ? `Only the devout may ask this (piety ${c.needs}).` : piety < cost / 2 ? `Your piety is too thin to ask this (it needs ${Math.ceil(cost / 2)}).` : c.id === 'lift' && !this.curses().length ? 'No curse lies on you.' : null;
       out.push({ call: c, deity, chance: o.chance, why: o.why, whyNot });
     };
-    const mine = new Set(fav.spheres);
-    for (const c of CALLS) if (c.sphere !== 'any' && mine.has(c.sphere)) add(c, fav.name, fav.all ? 'all' : 'own');
-    for (const c of CALLS) if (c.sphere === 'any') add(c, fav.name, 'own');
+    const mine = new Set<string>(fav.spheres);
+    for (const c of CALLS) if (c.sphere !== 'any' && c.sphere !== 'learnt' && mine.has(c.sphere)) add(c, fav.name, fav.all ? 'all' : 'own');
+    for (const c of CALLS) if (c.sphere === 'any' && c.id !== 'miracle') add(c, fav.name, 'own');
+    // Prayers learnt (R4): asked of the patron, a little less surely when not of their own spheres.
+    for (const id of d.d.prayers ?? []) {
+      const c = CALL.get(id);
+      if (!c || out.some((o) => o.call.id === id)) continue;
+      add(c, fav.name, c.sphere === 'learnt' ? 'own' : 'learnt');
+    }
+    // A great miracle (R4): at a holy place, or with a relic; once a year.
+    if (place === 'holy' || this.relic()) {
+      add(CALL.get('miracle')!, fav.name, 'own');
+      const m = out[out.length - 1];
+      if (!m.whyNot && (d.d.miracleAt ?? -Infinity) > this.g.time - MIRACLE_DAYS * DAY) m.whyNot = 'The gods have worked one wonder for you this year: they will not be asked for another.';
+    }
     // The faith's other gods and saints, for what the patron does not answer.
     for (const g of this.deities()) {
       if (g.name === fav.name || g.all) continue;
-      for (const c of CALLS) if (c.sphere !== 'any' && g.spheres.includes(c.sphere) && !mine.has(c.sphere) && !out.some((o) => o.call.id === c.id)) add(c, g.name, 'other');
+      for (const c of CALLS) if (c.sphere !== 'any' && c.sphere !== 'learnt' && g.spheres.includes(c.sphere) && !mine.has(c.sphere) && !out.some((o) => o.call.id === c.id)) add(c, g.name, 'other');
     }
     return out;
   }
@@ -291,6 +304,29 @@ export class Devotions {
       case 'craft': return 'Your hands feel sure, as though guided.';
       case 'sky': return 'The clouds seem to thin, and the wind to drop.';
       case 'help': return 'You rise from your prayer a little lighter.';
+      case 'vigil': {
+        const n = a.get(Needs);
+        if (n) n.d.fatigue = Math.max(0, n.d.fatigue - 40);
+        return 'The night\'s weariness lifts from you, as if you had slept.';
+      }
+      case 'truth': return 'Your words come easily, and you feel they will be believed.';
+      case 'miracle': {
+        const h = a.get(Health);
+        if (h) {
+          h.d.wounds = [];
+          h.drawPoison(9999);
+        }
+        const il = a.get(Illness);
+        if (il) il.d.cases = [];
+        for (const c of [...this.curses()]) this.s.cursing.liftPlayer(c, null);
+        const n = a.get(Needs);
+        if (n) n.d.fatigue = 0;
+        d.d.miracleAt = now;
+        const f = this.faithName()!;
+        this.s.factions.book.deed({ id: `faith:${f}`, kind: 'faith', name: f }, 'was healed by a miracle', 15, now);
+        this.s.reputation.deed('hero', 5);
+        return 'Light seems to gather about you, though the sky has not changed. Your hurts close, the sickness and the poison go out of you, and whatever was laid on you falls away. Those who see it fall to their knees.';
+      }
       case 'lift': {
         const c = this.curses()[0];
         if (c) this.s.cursing.liftPlayer(c, null);
@@ -376,6 +412,7 @@ export class Devotions {
 
   /** Once an hour: drink and dirt, as the tenets judge them. */
   tick(): void {
+    this.lapse();
     const a = this.s.player;
     if (!a || !this.faithName() || !this.view()?.tenets.length) return;
     const drunk = a.get(Alchemy)?.drunk() ?? 0;
@@ -441,6 +478,128 @@ export class Devotions {
     const fear = st.filter((x) => x === 'feared' || x === 'forbidden').length;
     if (!st.length || fear * 2 < st.length || this.s.reputation.known('mage') < 15) return null;
     return 'The priests know you for a worker of magic, and will not bless, heal or pray for you.';
+  }
+
+  // ---- R4: prayers taught, holy days, pilgrimage, miracles ------------------------------------------
+
+  /** A relic carried (a miracle may be asked with one). */
+  relic(): boolean {
+    return !!this.s.player?.get(Inventory)?.d.items.some((i) => i.def === 'relic');
+  }
+
+  /** Whether a priest of the faith is at hand: in a temple of the faith (not at a wayside shrine). */
+  priestHere(): boolean {
+    if (this.atTemple) return true;
+    const here = this.g.hud.here;
+    return this.s.state.mode === 'local' && !!here && /temple|shrine/.test(here.kind) && this.s.factions.townFaith() === this.faithName();
+  }
+
+  /** The prayers the clergy here would teach, with why one cannot be learnt now. */
+  teachable(): { id: string; label: string; why: string | null }[] {
+    const d = this.comp(), f = this.faithName();
+    if (!d || !f || !this.priestHere()) return [];
+    const known = new Set(d.d.prayers ?? []), fav = this.favoured();
+    const refuse = this.clergyRefuse(), money = this.s.player?.get(Inventory)?.money() ?? 0, day = Math.floor(this.g.time / DAY);
+    const why = refuse ?? (d.pietyIn(f) < TEACH_PIETY ? `The priest teaches only the devout (piety ${TEACH_PIETY}).` : d.d.taughtDay === day ? 'The priest has taught you one prayer today: come back tomorrow.' : money < TEACH_FEE ? `The priest asks a gift of ${moneyText(TEACH_FEE)} for the temple.` : null);
+    return LEARNABLE.filter((id) => !known.has(id)).map((id) => CALL.get(id)!).filter((c) => c.sphere === 'learnt' || !fav?.spheres.includes(c.sphere as Sphere)).map((c) => ({ id: c.id, label: c.label, why }));
+  }
+
+  /** A prayer taught by the clergy: an hour, a gift to the temple. */
+  teach(id: string): string {
+    const d = this.comp(), f = this.faithName(), a = this.s.player, inv = a?.get(Inventory);
+    const t = this.teachable().find((x) => x.id === id);
+    if (!d || !f || !a || !inv || !t) return '';
+    if (t.why) return t.why;
+    inv.pay(TEACH_FEE);
+    this.s.advance(TEACH_HOURS * 3600);
+    (d.d.prayers ??= []).push(id);
+    d.d.taughtDay = Math.floor(this.g.time / DAY);
+    a.get(Skills)?.know('theology', f, 1);
+    a.changed();
+    return `The priest takes your gift for the temple and sits with you an hour, until you have ${t.label.replace(/^Pray /, 'the prayer ').replace(/^The /, 'the ')} by heart.`;
+  }
+
+  /** A holy book of the faith read and prayed over (an hour, once each book): a prayer learnt from it, and a little Theology. */
+  readHolyBook(uid: string): string {
+    const a = this.s.player, inv = a?.get(Inventory), d = this.comp(), f = this.faithName();
+    const it = inv?.d.items.find((i) => i.uid === uid);
+    if (!a || !it || !d || !f) return '';
+    if (!a.get(Skills)?.literate()) return 'You cannot read.';
+    if (it.lore) return 'You have read it through and prayed over it before: it is a comfort, but holds nothing new.';
+    this.s.advance(3600);
+    it.lore = true;
+    a.get(Skills)?.know('theology', f, 2);
+    const known = new Set(d.d.prayers ?? []);
+    const left = LEARNABLE.filter((id) => !known.has(id));
+    if (!left.length) {
+      a.changed();
+      return 'You read in the holy book a while, and pray over it. You know every prayer it holds.';
+    }
+    let h = 0;
+    for (const ch of it.uid) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const id = left[h % left.length];
+    (d.d.prayers ??= []).push(id);
+    a.changed();
+    return `You read in the holy book a while, and pray over it. Among its pages is ${CALL.get(id)!.label.replace(/^Pray /, 'the prayer ').replace(/^The /, 'the ')}, and you learn it by heart.`;
+  }
+
+  /** Today's holy day of the faith, if it is one; and the next. */
+  holyDay(): { today: string | null; next: { name: string; days: number } | null } {
+    const v = this.view();
+    if (!v) return { today: null, next: null };
+    const days = holyDays(v), doy = Math.floor(this.s.weather.sky(this.g.time).doy);
+    const today = days.find((h) => h.doy === doy)?.name ?? null;
+    const after = days.map((h) => ({ name: h.name, days: (h.doy - doy + 365) % 365 })).filter((h) => h.days > 0).sort((a, b) => a.days - b.days)[0] ?? null;
+    return { today, next: after };
+  }
+
+  /** The holy places the clergy might send the wanderer to (not yet reached), nearest first. */
+  vowable(): { name: string; km: number; why: string | null }[] {
+    const v = this.view(), d = this.comp();
+    if (!v || !d || !this.priestHere()) return [];
+    const [lon, lat] = this.s.travel.party(), went = new Set(d.d.pilgrim ?? []);
+    return v.holySites.filter((h) => !went.has(h.name)).map((h) => ({ name: h.name, km: Math.round(kmBetween(lon, lat, h.lon, h.lat)), why: d.d.vow ? `You are vowed to ${d.d.vow.site} already.` : null })).sort((a, b) => a.km - b.km).slice(0, 3);
+  }
+
+  /** A pilgrimage vowed before the priest. */
+  vow(site: string): string {
+    const v = this.view(), d = this.comp();
+    const h = v?.holySites.find((x) => x.name === site), opt = this.vowable().find((x) => x.name === site);
+    if (!h || !d || !opt) return '';
+    if (opt.why) return opt.why;
+    d.d.vow = { site: h.name, lon: h.lon, lat: h.lat, at: this.g.time };
+    this.s.player?.changed();
+    return `Before the priest you vow to go on pilgrimage to ${h.name}, ${opt.km} km away, and pray there within ${VOW_DAYS} days.`;
+  }
+
+  /** On prayer: a holy day kept, and a vow fulfilled (R4). */
+  private keep(pl: { at: 'none' | 'temple' | 'holy'; name?: string }): string {
+    const d = this.comp()!, f = this.faithName()!, now = this.g.time, day = Math.floor(now / DAY), out: string[] = [];
+    const hd = this.holyDay().today;
+    if (hd && pl.at !== 'none' && d.d.feastDay !== day) {
+      d.d.feastDay = day;
+      d.addPiety(f, HOLY_DAY_PIETY);
+      this.s.factions.book.deed({ id: `faith:${f}`, kind: 'faith', name: f }, `kept ${hd}`, HOLY_DAY_STANDING, now);
+      this.s.player?.get(Mood)?.add({ id: 'feast', text: 'Kept a holy day', value: 3, until: now + DAY });
+      out.push(` It is ${hd}, and you keep it as the faithful do.`);
+    }
+    if (pl.at === 'holy' && d.d.vow && d.d.vow.site === pl.name) {
+      d.d.vow = undefined;
+      d.addPiety(f, VOW_PIETY);
+      this.s.factions.book.deed({ id: `faith:${f}`, kind: 'faith', name: f }, 'made a pilgrimage vowed', VOW_STANDING, now);
+      this.s.player?.get(Mood)?.add({ id: 'pilgrim', text: 'A pilgrimage made', value: 6, until: now + 3 * DAY });
+      out.push(' Your vow is kept: you have made your pilgrimage.');
+    }
+    return out.join('');
+  }
+
+  /** A vow left too long lapses (once an hour, with the tenets' look). */
+  private lapse(): void {
+    const d = this.comp(false), f = this.faithName();
+    if (!d?.d.vow || !f || this.g.time < d.d.vow.at + VOW_DAYS * DAY) return;
+    this.s.say(`Your vow of pilgrimage to ${d.d.vow.site} has lapsed, unkept.`);
+    d.d.vow = undefined;
+    d.addPiety(f, -VOW_LAPSE);
   }
 
   static readonly IDS = new Set(['shrine:pray', 'shrine:open']);

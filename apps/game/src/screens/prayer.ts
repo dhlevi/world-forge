@@ -52,6 +52,14 @@ export class PrayerScreen extends Screen {
     this.done(this.dv.choose(name));
   }
 
+  teach(id: string): void {
+    this.done(this.dv.teach(id));
+  }
+
+  vow(site: string): void {
+    this.done(this.dv.vow(site));
+  }
+
   offer(id: string): void {
     this.done(this.dv.offer(id));
   }

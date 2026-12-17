@@ -28,6 +28,12 @@ export interface DevotionData {
   deedDay?: Record<string, number>;
   pilgrim?: string[];
   offered?: { day: number; piety: number };
+  /** R4: the prayers learnt (call ids); the day the clergy last taught; the last holy day kept (game day); a pilgrimage vowed; the last great miracle. */
+  prayers?: string[];
+  taughtDay?: number;
+  feastDay?: number;
+  vow?: { site: string; lon: number; lat: number; at: number };
+  miracleAt?: number;
 }
 
 const DAY = 86400;

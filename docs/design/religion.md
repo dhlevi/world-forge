@@ -7,7 +7,7 @@ deity, piety kept by prayer and offering, and calling on the deity for help. Rea
 mages, which this is not), [factions.md](factions.md) (faiths as factions) and
 [reputation.md](reputation.md).
 
-**Status: designed in stages (17 December 2026); R1 to R3 built.** Vision of 11 December 2026 from the player's notes. To be designed in detail after
+**Status: designed in stages (17 December 2026); R1 to R4 built.** Vision of 11 December 2026 from the player's notes. To be designed in detail after
 alchemy (the order decided 11 December 2026: crafting, magic, alchemy, religion, then weather and
 the world). Numbers below are proposed.
 
@@ -181,6 +181,32 @@ the world). Numbers below are proposed.
 - **The prayer window** shows the faith's teaching as it weighs deeds, and the offerings where they
   can be made.
 - Tests: `devotion-test.ts` (R3).
+
+## R4, as built (17 December 2026)
+
+- **Prayers taught** (game/devotion.ts `teachable`, `teach`): in a temple of the faith (not at a
+  wayside shrine, which has no priest), the priest teaches a prayer a day to one of piety 20 or
+  more, for a gift of 15 copper to the temple and an hour: the prayer of any sphere the patron does
+  not answer (asked of the patron thereafter, at 10 less than their own and at the usual cost,
+  rather than of another god at 20 less and twice the cost), and two known only by teaching: the
+  prayer of the vigil (10 piety: weariness eased by 40, as if slept) and the prayer for a true
+  tongue (10: +10 to Social for two hours). A known mage is refused where magic is feared.
+- **Holy books** (`readHolyBook`; the inventory's "Read and pray over it"): a holy book read and
+  prayed over, an hour, once each book: a prayer not yet known learnt from it, and Theology.
+- **Holy days** (rules/devotion.ts `holyDays`): a feast of each of the faith's gods (at most six),
+  and with Great Feasts two more, on days of the year fixed for the faith. On one, the first prayer
+  at a temple, shrine or holy place keeps it: piety 6 more, the faith's regard 3, and a good mood.
+  The prayer window says what day it is, or which comes next.
+- **Pilgrimage vowed** (`vowable`, `vow`): before a priest, a vow to pray at one of the faith's
+  holy places not yet reached (the three nearest offered), one vow at a time; kept by praying there
+  within 120 days (piety 15, the faith's regard 10, and the first prayer there a pilgrimage made, R3),
+  lapsed after (piety 5 lost).
+- **A great miracle** (the call `miracle`): only at a holy place, or with a relic carried; piety 80
+  to ask, 60 spent; once a year. Every wound, illness, poison and curse is taken away, weariness with
+  them; it is seen (the faith's regard 15, a name as a hero).
+- **Not built:** errands for the faith beyond the alms already asked by its clergy (relics carried,
+  word taken to another temple), and pilgrimages kept in the journal.
+- Tests: `devotion-test.ts` (R4).
 
 ## Open questions
 

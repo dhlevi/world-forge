@@ -179,7 +179,7 @@ export class PlaceScene {
     } else if (p.kind === 'temple') {
       out.push({ id: 'pray', label: 'Pray a while' });
       // Calling on the gods, and choosing a patron (docs/design/religion.md, R2: screens/prayer.ts).
-      if (this.play.session.devotion.faithName()) out.push({ id: 'prayers', label: 'Call on the gods, or choose a patron among them' });
+      if (this.play.session.devotion.faithName()) out.push({ id: 'prayers', label: 'Call on the gods, choose a patron, make an offering, learn a prayer or vow a pilgrimage' });
       // A blessing against a curse that a blessing lifts (game/cursing.ts).
       if (this.play.session.cursing.blessable().length) out.push({ id: 'bless', label: `Ask the priest for a blessing against your curse (${moneyText(BLESSING_FEE)})`, disabled: this.play.session.devotion.clergyRefuse() ?? undefined });
     } else if (p.kind === 'market' || p.kind === 'shop' || p.role === 'guild:alchemists') {

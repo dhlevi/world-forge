@@ -57,7 +57,7 @@ export type Target = Dest | { at: 'ground'; x: number; y: number };
 
 export interface ItemAction {
   label: string;
-  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing' | 'coat' | 'rub';
+  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'holyread' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing' | 'coat' | 'rub';
   why?: string | null;
   /** The other thing an action is done with (the weapon an oil coats). */
   with?: string;
@@ -551,6 +551,8 @@ export class InventoryScreen extends Screen {
       out.unshift({ label: 'Rub it on (its good effects, without toxicity)', target: 'rub', why: kindOf(it.potion).length ? null : 'There is nothing in it to do you good.' });
       for (const w of oils.coatables()) out.unshift({ label: `Coat ${w.qty > 1 ? `${Math.min(10, w.qty)} of your ${itemName({ ...w, qty: 2 })}` : `your ${itemName(w)}`} with it`, target: 'coat', with: w.uid, why: oils.whyNotCoat(it, w) });
     }
+    // A holy book (docs/design/religion.md, R4): read and prayed over, a prayer learnt from it, once.
+    if (r.from === 'inv' && it.def === 'holy_book' && this.play.session.devotion.faithName()) out.unshift({ label: 'Read and pray over it (an hour)', target: 'holyread', why: this.actor.get(Skills)?.literate() ? null : 'You cannot read.' });
     if (r.from === 'inv' && it.def === 'mortar') out.unshift({ label: 'Brew (Alchemy)', target: 'brewing', why: null });
     // An ingredient of alchemy eaten raw (Stage A1): a little of one effect, and its toxicity.
     if (r.from === 'inv' && this.play.session.alchemy.ingredientOf(it)) out.push({ label: 'Eat it raw (a little of one effect, and its toxicity)', target: 'raw', why: null });
@@ -649,6 +651,13 @@ export class InventoryScreen extends Screen {
       background(s.teaching.studyTreatise(it).then(() => s.redraw()), 'studying');
     }
     else if (a.target === 'read') this.read(r);
+    else if (a.target === 'holyread') {
+      const it = this.item(r);
+      if (!it) return;
+      this.state.message = this.play.session.devotion.readHolyBook(it.uid);
+      this.play.say(this.state.message);
+      this.play.session.redraw();
+    }
     else if (a.target === 'butcher') this.butcher(r);
     else if (a.target === 'skin') this.skin(r);
     else if (a.target === 'wash' || a.target === 'washall') {

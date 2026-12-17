@@ -22,7 +22,8 @@ import { chanceFor } from '../src/actors/checks';
 import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { CALL, OFFERINGS, callOdds, deedPiety, offeringFor, spheresOf } from '../src/rules/devotion';
+import { CALL, OFFERINGS, callOdds, deedPiety, holyDays, offeringFor, spheresOf } from '../src/rules/devotion';
+import { makeItem } from '../src/actors/items/item';
 import type { FaithView } from '../src/worker/faith-view';
 import type { StartSite } from '../src/worker/protocol';
 
@@ -249,6 +250,87 @@ const FAITH: FaithView = {
   ok(!dv.clergyRefuse(), 'the clergy bless one not known for magic');
   (s.reputation as unknown as { known: () => number }).known = () => 30;
   ok(/will not bless/.test(dv.clergyRefuse() ?? ''), 'but not a known mage where magic is feared');
+}
+
+// ---- R4: prayers taught, holy days, pilgrimage, miracles ------------------------------------------
+
+{
+  const hd = holyDays(FAITH), hd2 = holyDays({ ...FAITH, tenets: ['feastDays'] });
+  ok(hd.length === 4 && new Set(hd.map((h) => h.doy)).size === 4 && hd2.length === 6 && JSON.stringify(holyDays(FAITH)) === JSON.stringify(hd), `a feast for each god, and two great feasts where the year turns on them (${hd.map((h) => `${h.name} ${h.doy}`).join(', ')})`);
+  const s = await play();
+  const a = s.player!;
+  a.need(Identity).d.faith = FAITH.name;
+  a.need(Skills).know('theology', FAITH.name, 30);
+  s.devotion.setView(FAITH);
+  const dv = s.devotion, d = dv.comp()!;
+  d.d.piety[FAITH.name] = 50;
+  dv.atTemple = null;
+  ok(!dv.teachable().length && !dv.vowable().length, 'no priest to teach or hear a vow out on the road');
+  dv.atTemple = 'the temple of Aud';
+  const inv = a.need(Inventory);
+  inv.d.copper = 100;
+  const tl = dv.teachable();
+  ok(tl.some((t) => t.id === 'vigil') && tl.some((t) => t.id === 'heal') && !tl.some((t) => t.id === 'sky'), `the priest teaches prayers beyond the patron's own (${tl.map((t) => t.id).join(', ')})`);
+  const t0 = s.game.time;
+  const r1 = dv.teach('heal');
+  ok((d.d.prayers ?? []).includes('heal') && inv.d.copper === 85 && s.game.time - t0 >= 3600, `the prayer for healing learnt (${r1})`);
+  ok(/one prayer today/.test(dv.teachable()[0]?.why ?? ''), 'one a day');
+  const heal = dv.calls().find((c) => c.call.id === 'heal');
+  ok(!!heal && heal.deity === 'Aud' && heal.why.some((w) => /learnt/.test(w)), `asked of the patron, a little less surely (${heal?.chance}, ${heal?.why.join('; ')})`);
+  // A holy book.
+  inv.stow(makeItem('holy_book'));
+  const book = inv.d.items.find((i) => i.def === 'holy_book')!;
+  a.need(Skills).language('test', 'Test', 50, 50);
+  const r2 = dv.readHolyBook(book.uid);
+  ok((d.d.prayers ?? []).length === 2 && book.lore === true, `a prayer learnt from a holy book (${r2})`);
+  ok(/before/.test(dv.readHolyBook(book.uid)), 'once each book');
+  // A vow of pilgrimage.
+  const vs = dv.vowable();
+  ok(vs.length === 1 && vs[0].name === 'the Oak of Aud', 'the priest hears a vow to a holy place');
+  dv.vow('the Oak of Aud');
+  ok(!!d.d.vow && !!dv.vowable()[0]?.why, 'vowed, and one vow at a time');
+  dv.atTemple = null;
+  (s.travel as unknown as { party: () => [number, number] }).party = () => [30, 40];
+  const p0 = dv.piety();
+  const r3 = dv.pray();
+  ok(!d.d.vow && dv.piety() >= p0 + 15 && /vow is kept/.test(r3), `the vow kept at the holy place (${r3})`);
+  // A miracle there.
+  const mir = () => dv.calls().find((c) => c.call.id === 'miracle');
+  d.d.piety[FAITH.name] = 50;
+  ok(!!mir() && /devout/.test(mir()!.whyNot ?? ''), 'a miracle asked only by the most devout');
+  d.d.piety[FAITH.name] = 90;
+  d.d.calls = [];
+  a.need(Health).hurt({ kind: 'cut', sev: 20, cause: 'a test', region: 'arms', now: s.game.time });
+  s.game.dice.random = () => 0.01;
+  const r4 = dv.call('miracle');
+  ok(!a.need(Health).d.wounds.length && dv.piety() === 30 && /fall to their knees/.test(r4), `a great miracle at a holy place (${r4})`);
+  d.d.piety[FAITH.name] = 90;
+  ok(/one wonder/.test(mir()?.whyNot ?? ''), 'once a year');
+  d.d.piety[FAITH.name] = 30;
+  (s.travel as unknown as { party: () => [number, number] }).party = () => [10, 50];
+  ok(!mir(), 'none asked away from a holy place, without a relic');
+  inv.stow(makeItem('relic'));
+  ok(!!mir(), 'but with a relic, anywhere');
+  // A holy day kept.
+  const today = Math.floor(s.weather.sky(s.game.time).doy);
+  s.devotion.setView({ ...FAITH, name: FAITH.name, deities: FAITH.deities });
+  const feast = holyDays(FAITH)[0];
+  s.game.time += (((feast.doy - today + 365) % 365) + 1) * 86400;
+  // (on the day or the next; find it)
+  let kept = '';
+  for (let i = 0; i < 3 && !kept; i++) {
+    if (dv.holyDay().today) {
+      dv.atTemple = 'the temple';
+      kept = dv.pray();
+      dv.atTemple = null;
+    } else s.game.time -= 86400;
+  }
+  ok(/you keep it as the faithful do/.test(kept), `a holy day kept at a temple (${kept})`);
+  // A vow lapsed.
+  d.d.vow = { site: 'the Oak of Aud', lon: 30, lat: 40, at: s.game.time - 121 * 86400 };
+  const p1 = dv.piety();
+  dv.tick();
+  ok(!d.d.vow && dv.piety() === p1 - 5, 'a vow left too long lapses');
 }
 
 // ---- Wayside shrines on the map ------------------------------------------------------------------

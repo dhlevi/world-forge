@@ -27,6 +27,11 @@ const view = computed(() => {
     calls: dv.calls(),
     offerings: dv.whyNoOffering() ? [] : dv.offerings(),
     teaching: dv.teaching(),
+    holy: dv.holyDay(),
+    teachable: dv.teachable(),
+    vowable: dv.vowable(),
+    vowed: dv.comp(false)?.d.vow ?? null,
+    learnt: (dv.comp(false)?.d.prayers ?? []).map((id) => dv.calls().find((c) => c.call.id === id)?.call.label ?? id),
     place,
     boons: boons.filter((b) => b.until > screen.play.session.game.time),
   };
@@ -52,6 +57,9 @@ const hours = (t: number) => {
         <span v-if="view.place.at === 'holy'"> You stand at {{ view.place.name }}, a holy place of the faith.</span>
         <span v-else-if="view.place.at === 'temple'"> You are in a house of the faith.</span>
       </p>
+      <p v-if="view.holy.today" class="feast">Today is {{ view.holy.today }}: prayer at a temple, shrine or holy place keeps it.</p>
+      <p v-else-if="view.holy.next" class="dim small">The next holy day: {{ view.holy.next.name }}, in {{ view.holy.next.days }} day{{ view.holy.next.days === 1 ? '' : 's' }}.</p>
+      <p v-if="view.vowed" class="small">You are vowed to go on pilgrimage to <b>{{ view.vowed.site }}</b>, {{ Math.max(0, Math.ceil((view.vowed.at + 120 * 86400 - screen.play.session.game.time) / 86400)) }} days left to keep it.</p>
       <div class="gauge" :title="`Piety ${view.piety} of 100`">
         <span>Piety</span>
         <div class="bar"><div class="fill" :style="{ width: `${view.piety}%` }" /></div>
@@ -75,6 +83,24 @@ const hours = (t: number) => {
             </li>
           </ul>
         </template>
+        <template v-if="view.teachable.length">
+          <h3>Prayers the priest would teach (a gift of 15 copper, an hour)</h3>
+          <ul class="calls">
+            <li v-for="t in view.teachable" :key="t.id">
+              <div>{{ t.label }}</div>
+              <button :disabled="!!t.why" :title="t.why ?? ''" @click="screen.teach(t.id)">Learn</button>
+            </li>
+          </ul>
+        </template>
+        <template v-if="view.vowable.length">
+          <h3>A pilgrimage</h3>
+          <ul class="calls">
+            <li v-for="h in view.vowable" :key="h.name">
+              <div>Vow to pray at <b>{{ h.name }}</b> <span class="dim small">({{ h.km }} km)</span></div>
+              <button :disabled="!!h.why" :title="h.why ?? ''" @click="screen.vow(h.name)">Vow</button>
+            </li>
+          </ul>
+        </template>
         <template v-if="view.offerings.length">
           <h3>Offerings</h3>
           <ul class="calls">
@@ -95,6 +121,7 @@ const hours = (t: number) => {
             <button :disabled="!!c.whyNot" :title="c.whyNot ?? ''" @click="screen.call(c.call.id, c.deity)">Pray</button>
           </li>
         </ul>
+        <p v-if="view.learnt.length" class="small dim">Prayers you have learnt: {{ view.learnt.join('; ') }}.</p>
         <template v-if="view.teaching.length">
           <h3>The faith's teaching</h3>
           <p v-for="t in view.teaching" :key="t.name" class="small"><b>{{ t.name }}</b>: {{ t.text }} <span class="dim">({{ t.weighs }})</span></p>
@@ -127,4 +154,5 @@ ul { list-style: none; margin: 0; padding: 0; }
 .calls button, .gods button { flex: none; padding: 3px 10px; }
 .small { font-size: 0.85em; }
 .msg { margin: 8px 0 4px; }
+.feast { color: var(--accent); }
 </style>

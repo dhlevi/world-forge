@@ -43,7 +43,7 @@ export function spheresOf(domain: string): { spheres: Sphere[]; all: boolean } {
 /** A call on the deity: what it asks, the piety it spends answered, and the sphere that answers it ('any' for every deity). */
 export interface CallDef {
   id: string;
-  sphere: Sphere | 'any';
+  sphere: Sphere | 'any' | 'learnt';
   label: string;
   /** Piety spent when answered (a little, `MISS_COST`, when not). */
   cost: number;
@@ -68,6 +68,11 @@ export const CALLS: CallDef[] = [
   { id: 'sky', sphere: 'sky', label: 'Pray for the weather to hold', cost: 15, gives: 'For half a day the rain and storms hold off where you are.' },
   { id: 'help', sphere: 'any', label: 'Pray for help in your need', cost: 8, gives: 'For an hour a little help goes with you (+4).' },
   { id: 'lift', sphere: 'any', label: 'Pray to be freed of a curse', cost: 35, needs: 40, gives: 'A curse on you is lifted.' },
+  // Learnt only (R4): taught by the clergy or a holy book, asked of the patron.
+  { id: 'vigil', sphere: 'learnt', label: 'The prayer of the vigil', cost: 10, gives: 'Weariness leaves you as if you had slept the night (fatigue eased by 40).' },
+  { id: 'truth', sphere: 'learnt', label: 'The prayer for a true tongue', cost: 10, gives: 'For two hours your words carry weight (+10 to talk).' },
+  // A great miracle (R4): only at a holy place, or with a relic; once a year.
+  { id: 'miracle', sphere: 'any', label: 'Pray for a miracle', cost: 60, needs: 80, gives: 'Every wound, sickness, poison and curse on you is taken away, before all who see it.' },
 ];
 export const CALL = new Map(CALLS.map((c) => [c.id, c]));
 
@@ -98,6 +103,7 @@ export function boonOf(id: string, now: number): Boon | null {
     case 'sky': return { id, label: 'The weather holds', until: now + 12 * H, value: 0 };
     case 'heal': return { id, label: 'Healing', until: now + 24 * H, value: 0 };
     case 'help': return { id, label: 'Help in need', until: now + H, value: 4, all: true };
+    case 'truth': return { id, label: 'A true tongue', until: now + 2 * H, value: 10, groups: ['Social'] };
     default: return null;
   }
 }
@@ -128,7 +134,7 @@ export interface CallOdds {
  * favoured deity's own sphere, a creator's, or another god or saint of the faith), and how lately
  * the gods were asked.
  */
-export function callOdds(o: { piety: number; theology: number; place: 'none' | 'temple' | 'holy'; fit: 'own' | 'all' | 'other'; recent: number }): CallOdds {
+export function callOdds(o: { piety: number; theology: number; place: 'none' | 'temple' | 'holy'; fit: 'own' | 'all' | 'other' | 'learnt'; recent: number }): CallOdds {
   const why: string[] = [];
   let c = 20 + o.piety * 0.6 + o.theology * 0.3;
   if (o.place === 'temple') {
@@ -141,6 +147,9 @@ export function callOdds(o: { piety: number; theology: number; place: 'none' | '
   if (o.fit === 'all') {
     c -= 10;
     why.push('asked of the creator of all');
+  } else if (o.fit === 'learnt') {
+    c -= LEARNT_LESS;
+    why.push('a prayer learnt, not of your patron\'s own');
   } else if (o.fit === 'other') {
     c -= 20;
     why.push('not of your patron');
@@ -234,4 +243,45 @@ export function offeringFor(f: { family: string; tenets: string[] }, o: Offering
   }
   if (o.id === 'food' && t.has('asceticism')) return { piety: o.piety + 1, why: null };
   return { piety: o.piety, why: null };
+}
+
+// ---- R4: prayers taught, holy days, pilgrimage and miracles ----------------------------------------
+
+/** The prayers that may be learnt: a sphere's call (asked of the patron though it is not theirs), and those known only by teaching. */
+export const LEARNABLE: string[] = [...CALLS.filter((c) => c.sphere !== 'any').map((c) => c.id)];
+/** A learnt prayer of another sphere is asked of the patron at so much less than their own. */
+export const LEARNT_LESS = 10;
+/** What the clergy ask for teaching a prayer (copper), the piety and Theology wanted, the hours it takes. */
+export const TEACH_FEE = 15, TEACH_PIETY = 20, TEACH_HOURS = 1;
+/** On a holy day, prayer at a temple, shrine or holy place makes so much more piety (once), and the faith's regard. */
+export const HOLY_DAY_PIETY = 6, HOLY_DAY_STANDING = 3;
+/** A pilgrimage vowed: fulfilled, the piety and the faith's regard it makes; days before it lapses, and what lapsing costs. */
+export const VOW_PIETY = 15, VOW_STANDING = 10, VOW_DAYS = 120, VOW_LAPSE = 5;
+/** Days between great miracles. */
+export const MIRACLE_DAYS = 365;
+
+/** A day-of-year hash, the same for a faith and a name. */
+function doyOf(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 365) + 1;
+}
+
+/** The holy days of a faith (day of the year, 1 to 365): a feast of each of its gods (at most six), and with Great Feasts two more. */
+export function holyDays(f: { name: string; deities: { name: string }[]; tenets: string[] }): { doy: number; name: string }[] {
+  const out: { doy: number; name: string }[] = [];
+  const taken = new Set<number>();
+  const add = (key: string, name: string) => {
+    let d = doyOf(`${f.name}#${key}`);
+    while (taken.has(d)) d = (d % 365) + 1;
+    taken.add(d);
+    out.push({ doy: d, name });
+  };
+  for (const g of f.deities.slice(0, 6)) add(g.name, `the feast of ${g.name}`);
+  if (!f.deities.length) add('day', 'the holy day');
+  if (f.tenets.includes('feastDays')) {
+    add('great-spring', 'the Great Feast of the Spring');
+    add('great-autumn', 'the Great Feast of the Harvest');
+  }
+  return out.sort((a, b) => a.doy - b.doy);
 }
