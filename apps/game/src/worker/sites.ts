@@ -481,7 +481,8 @@ export function planImage(s: Settlement, towns: TownManager, o: DrawOpts, local?
   for (const k of ['yard', 'field', 'vineyard', 'plaza', 'square', 'green', 'graveyard', 'mound', 'ruin', 'trodden', 'garden', 'spoil', 'sand']) {
     for (const f of by(k)) poly(f, k === 'yard' && f.properties.surface === 'garden' && !deep ? '#cfd3a2' : fill(k), OUTLINED.has(k) && !deep ? '#b9ab86' : undefined);
   }
-  if (mpp < 2.5) for (const f of by('furrow')) line(f, '#c2b385', 0.4);
+  // (Darker in the illustrated style, as the atlas draws them there.)
+  if (mpp < 2.5) for (const f of by('furrow')) line(f, o.illustrated ? '#ad9c6b' : '#c2b385', 0.4);
   for (const f of by('hedge')) line(f, '#86a064', 2.2, [1.2, 1.6]);
   for (const f of by('canal')) line(f, '#8f8370', Number(f.properties.w ?? 6) + 1.2);
   for (const f of by('canal')) line(f, '#a9c3cc', Number(f.properties.w ?? 6));

@@ -18,6 +18,7 @@
  * Proposed numbers, to tune in play.
  */
 import { Alchemy, DRUNK, drunkWord, WITHDRAWAL_MODS } from './components/alchemy';
+import { Devotion } from './components/devotion';
 import { Inventory } from './items/inventory';
 import { clothesLook } from './items/soil';
 import { fitMods } from './items/fit';
@@ -121,6 +122,9 @@ export function bodyMods(a: Actor, skill: string): Mod[] {
     const v = drunk >= DRUNK.very ? -15 : drunk >= DRUNK.drunk ? (g === 'Social' ? -3 : -8) : g === 'Social' ? 2 : g === 'Crafting' || skill === 'archery' || skill === 'sleight' ? -3 : 0;
     if (v) out.push({ why: drunkWord(drunk), value: v });
   }
+  // The gods' answers (docs/design/religion.md, R2: rules/devotion.ts): a call's help for its time.
+  const dv = a.get(Devotion);
+  if (dv) out.push(...dv.mods(skill, SKILL.get(skill)?.group));
   // Withdrawal from a habit (docs/design/alchemy.md, dependence): the shakes, and a short temper.
   const wd = a.get(Alchemy)?.withdrawn();
   if (wd) {

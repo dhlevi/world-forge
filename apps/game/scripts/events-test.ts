@@ -267,6 +267,56 @@ async function main(): Promise<void> {
   ok(lost!.done === 'helped' && inv.d.copper > c5, `set on the right way, they pay a little (${inv.d.copper - c5} copper)`);
   finish(lost!);
 
+  // ---- The road's wardens, and pilgrims (backlog T1, 17 December 2026) ----
+  const evOpt = (id: string, what: string) => ev.optionsFor(id).find((o) => o.id.endsWith(`:${what}`));
+  const meet = (r: Resident) => Object.assign(r, { x: g.px + 1, y: g.py, z: g.z });
+  const war = await start('wardens');
+  ok(!!war && war.people.length === 3 && /wardens of the road/.test(lastLog()), `wardens ride along the road: ${lastLog()}`);
+  if (war) {
+    const w = res(war.people[0].p.id);
+    meet(w);
+    ev.run();
+    ok(war.done === 'stopped' && /Your business/.test(lastLog()), `the warden stops the wanderer: ${lastLog()}`);
+    const road2 = ev.choose(evOpt(w.p.id, 'road')!.id);
+    ok(!!road2 && /"/.test(road2), `how the road is: ${road2}`);
+    const work = ev.choose(evOpt(w.p.id, 'work')!.id);
+    ok(!!work, `and work, if there is any: ${work}`);
+    finish(war);
+  }
+  // A notorious face: the fine on the road.
+  (s.reputation as unknown as { notorious: () => boolean }).notorious = () => true;
+  let known: typeof war = null;
+  for (let i = 0; i < 12 && !known; i++) {
+    g.time += 3600;
+    const e = await start('wardens');
+    if (!e) break;
+    meet(res(e.people[0].p.id));
+    ev.run();
+    if (e.done === 'known') known = e;
+    else finish(e);
+  }
+  ok(!!known && /I know that face/.test(lastLog()), `a notorious face is known: ${lastLog()}`);
+  if (known) {
+    const w = res(known.people[0].p.id);
+    inv.d.copper = 500;
+    const paid = ev.choose(evOpt(w.p.id, 'fine')!.id);
+    ok(known.done === 'fined' && inv.d.copper === 470, `the fine paid on the road: ${paid}`);
+    finish(known);
+  }
+  delete (s.reputation as unknown as { notorious?: unknown }).notorious;
+  const pg = await start('pilgrims');
+  ok(!!pg && pg.people.length >= 4 && /pilgrims rests/.test(lastLog()), `a company of pilgrims: ${lastLog()}`);
+  if (pg) {
+    const pr = res(pg.people[0].p.id);
+    const news = ev.choose(evOpt(pr.p.id, 'news')!.id);
+    ok(!!news && /shrine/.test(news), `where they are bound: ${news}`);
+    const c0 = inv.d.copper;
+    const alms = ev.choose(evOpt(pr.p.id, 'alms')!.id);
+    ok(inv.d.copper === c0 - 3 && /Bless you/.test(alms ?? '') && !evOpt(pr.p.id, 'alms'), `alms given: ${alms}`);
+    ok(!evOpt(pr.p.id, 'bless'), 'no blessing offered to one with no curse on them');
+    finish(pg);
+  }
+
   // ---- The town after dark ----
   const day = ev.candidates('town').map(([k]) => k);
   g.time += ((22 - ((g.time % 86400) / 3600)) + 24) % 24 * 3600;

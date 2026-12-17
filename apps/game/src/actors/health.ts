@@ -97,6 +97,8 @@ export interface Lasting {
 }
 
 export interface HealthData {
+  /** An answered prayer for healing (docs/design/religion.md, R2): until then wounds mend twice as fast, and festering is fought off the better. */
+  graceUntil?: number;
   /** The body's plan (a person's, a beast's: actors/components/body.ts), and a beast's weight (kg); a person's comes from their Body. */
   plan?: PlanId;
   kg?: number;
@@ -953,7 +955,7 @@ export class Health extends Component {
         }
       }
       if (w.infection !== undefined) {
-        const herb = w.poultice !== undefined && this.now - w.poultice < 12 * H ? 1.4 : 1;
+        const herb = (w.poultice !== undefined && this.now - w.poultice < 12 * H ? 1.4 : 1) * ((d.graceUntil ?? 0) > this.now ? 1.5 : 1);
         w.infection = clamp(w.infection + 0.03 * h, 0, 1);
         w.immunity = clamp((w.immunity ?? 0) + 0.035 * body * rest * food * herb * h, 0, 1);
         if (w.immunity >= 1) {
@@ -968,6 +970,7 @@ export class Health extends Component {
       if (w.bandaged !== undefined) rate *= 1.15;
       if (w.kind === 'fracture' && w.splinted !== undefined) rate *= 1.2;
       if (w.ruin) rate *= 0.6;
+      if ((d.graceUntil ?? 0) > this.now) rate *= 2;
       w.sev = Math.max(0, w.sev - rate * h);
       if (w.sev <= 0) healed.push(w);
     }

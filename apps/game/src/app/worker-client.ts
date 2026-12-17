@@ -189,6 +189,10 @@ export class WorkerClient {
 
   /** The markets of the world as the seed makes them (game/markets.ts). */
   markets = (): Promise<MarketNode[]> => this.ask((id) => ({ type: 'markets', id }), (m) => (m.type === 'markets' ? m.markets : []));
+  /** A faith as play needs it (worker/faith-view.ts; docs/design/religion.md). */
+  faith = (name: string): Promise<import('../worker/faith-view').FaithView | null> => this.ask((id) => ({ type: 'faith', id, name }), (m) => (m.type === 'faith' ? m.faith : null));
+  /** The faith of the land about a place (worker/faith-view.ts): a wayside shrine's. */
+  faithOfLand = (lon: number, lat: number): Promise<string | null> => this.ask((id) => ({ type: 'faithOfLand', id, lon, lat }), (m) => (m.type === 'faithOfLand' ? m.name : null));
   riverLanes = (from: string): Promise<{ to: string; toName: string; pts: [number, number][]; km: number; downKm: number }[]> => this.ask((id) => ({ type: 'riverLanes', id, from }), (m) => (m.type === 'riverLanes' ? m.lanes : []));
   seaRoute = (from: string, to: string): Promise<{ pts: [number, number][]; km: number } | null> => this.ask((id) => ({ type: 'seaRoute', id, from, to }), (m) => (m.type === 'seaRoute' ? m.route : null));
 

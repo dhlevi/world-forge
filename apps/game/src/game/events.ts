@@ -13,7 +13,8 @@
  *   whose flock a beast is at (a bounty, to be done within a day); a pedlar with wares and news; a
  *   merchant's caravan halted by the way (wares, news, and perhaps work: the merchant may want an
  *   escort); a lost pilgrim asking the way (Survival or Cartography to set them right; they may ask
- *   to be taken to the town).
+ *   to be taken to the town); the road's wardens, where the realm is at peace, and a company of
+ *   pilgrims bound for a shrine (game/events/wayfarers.ts).
  * - **Rivals and feuds:** a rival met away from home, coming up to have it out (the rival's quest
  *   again, if it was not settled in peace); men of a feuding house who set on the wanderer.
  * - **Word from the life:** a messenger who finds the wanderer with a letter (a parent ill, a
@@ -45,15 +46,16 @@ import { CART, CARAVAN, LOST, PEDLAR, WOLFBOY, WOUNDED } from './events/road';
 import { BRAWL, COLLECTOR, CRY, DRUNK, FESTIVAL, FIRE, THIEF, collectorsSetOn } from './events/town';
 import { FEUD, MESSENGER, RIVAL } from './events/ties';
 import { CAMP, PATROL, WAR_W } from './events/army';
+import { PILGRIMS, WARDENS, WAYFARER_W } from './events/wayfarers';
 
 /** Each kind of event (game/events/): how it begins, goes on, and what can be said and done in it. */
 const KINDS: Record<EventKind, EventKindDef> = {
   cart: CART, wounded: WOUNDED, wolfboy: WOLFBOY, pedlar: PEDLAR, caravan: CARAVAN, lost: LOST,
   thief: THIEF, brawl: BRAWL, fire: FIRE, festival: FESTIVAL, cry: CRY, drunk: DRUNK, collector: COLLECTOR,
-  rival: RIVAL, feud: FEUD, messenger: MESSENGER, patrol: PATROL, camp: CAMP,
+  rival: RIVAL, feud: FEUD, messenger: MESSENGER, patrol: PATROL, camp: CAMP, wardens: WARDENS, pilgrims: PILGRIMS,
 };
 
-export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp';
+export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims';
 type Where = 'road' | 'wilds' | 'town';
 
 /** A person of an event, by their part in it. */
@@ -98,11 +100,11 @@ const GAP_H = 20, QUIET_H = [24, 48], FIRST_H = 12;
 /** Days before the same kind happens again. */
 const AGAIN_D = 3;
 /** How long an event's people stay about (hours). */
-const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12 };
+const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12, wardens: 2, pilgrims: 4 };
 /** What happens in a town only after dark (20:00 to 05:00), and only by day. */
 const NIGHT = new Set<EventKind>(['cry', 'drunk']), DAY = new Set<EventKind>(['thief', 'fire', 'festival']);
 /** Events that press on the wanderer (only one at a time). */
-const PRESSING = new Set<EventKind>(['cart', 'wounded', 'wolfboy', 'rival', 'feud', 'messenger', 'thief', 'brawl', 'fire', 'lost', 'cry', 'drunk', 'collector', 'patrol']);
+const PRESSING = new Set<EventKind>(['cart', 'wounded', 'wolfboy', 'rival', 'feud', 'messenger', 'thief', 'brawl', 'fire', 'lost', 'cry', 'drunk', 'collector', 'patrol', 'wardens']);
 /** Kinds that bring danger or a chase (not for one who is hurt). */
 const ROUGH = new Set<EventKind>(['feud', 'thief', 'cry', 'drunk', 'collector']);
 
@@ -181,6 +183,13 @@ export class Events {
         if (k === 'patrol' && where !== 'road') continue;
         out.push([k, WAR_W[k]]);
       }
+    }
+    // The road's other wayfarers (backlog T1, 17 December 2026): its wardens where the realm is at
+    // peace (at war, its patrols instead), and pilgrims bound for a shrine.
+    if (where === 'road') for (const k of ['wardens', 'pilgrims'] as const) {
+      if ((this.last[k] ?? -1e12) > now - AGAIN_D * 86400) continue;
+      if (k === 'wardens' && (war || !this.s.desertion.here())) continue;
+      out.push([k, WAYFARER_W[k]]);
     }
     return out;
   }

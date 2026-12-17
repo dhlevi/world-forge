@@ -564,6 +564,8 @@ export class Fights {
     h.d.kills = { ...(h.d.kills ?? {}), [label]: (h.d.kills?.[label] ?? 0) + 1 };
     // A beast hunted down is a form known (game/shapes.ts; a monster only once its body is studied).
     if (f.kind === 'beast') this.s.shapes.learn(f.s.id, 'killed');
+    // A beast's life taken, as the faith judges it (docs/design/religion.md, R3).
+    if (f.kind === 'beast') this.s.devotion.deed('killBeast');
     this.s.player?.changed();
   }
 

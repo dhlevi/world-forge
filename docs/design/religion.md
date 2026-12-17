@@ -7,7 +7,7 @@ deity, piety kept by prayer and offering, and calling on the deity for help. Rea
 mages, which this is not), [factions.md](factions.md) (faiths as factions) and
 [reputation.md](reputation.md).
 
-**Status: vision (11 December 2026), from the player's notes.** To be designed in detail after
+**Status: designed in stages (17 December 2026); R1 to R3 built.** Vision of 11 December 2026 from the player's notes. To be designed in detail after
 alchemy (the order decided 11 December 2026: crafting, magic, alchemy, religion, then weather and
 the world). Numbers below are proposed.
 
@@ -62,6 +62,125 @@ the world). Numbers below are proposed.
   to all), and send them on pilgrimages and errands for the faith (quests).
 - **Other faiths** look on the wanderer by their zeal: a devout follower of a rival faith may be
   unwelcome in its temples, and preaching may be dangerous.
+
+## Decided (the user, 17 December 2026)
+
+- **Answers are felt, and great miracles rare:** an answered prayer looks like luck or nature (a
+  fever breaks in the night, a hand steadies, the wind comes round); a rare great miracle only at a
+  holy site, or with a saint's relic, at a great cost of piety.
+- **Conversion is possible, at a cost:** instructed and received by a priest of the new faith;
+  piety in it starts low, the old faith's standing falls, and its folk (kin among them) think the
+  worse of the wanderer.
+- **Faith and magic:** a faith's tenets judge casting (a faith against magic costs piety for it,
+  one of witchcraft does not mind); the clergy of faiths that fear mages (magic.md, How the world
+  regards mages) will not bless, heal or pray for a known mage; a deity may be called on to lift a
+  curse, beside the ways already built; otherwise the two stay apart (prayer never counters a
+  spell, and a spell never touches piety).
+- **Calling on the deity:** both: the calls of the deity's own domain known to all the faithful,
+  chosen from a prayer window by need with their odds and cost shown; and further prayers learnt
+  from the clergy and holy books.
+
+## The stages
+
+- **R1, piety and the favoured deity:** piety a gauge (0 to 100) for each faith the wanderer has
+  kept; the favoured deity chosen at a temple or shrine, or in the prayer window; each deity's
+  domain read into a sphere (healing, war, the sea, the hunt, the fields, the road, the hearth,
+  wisdom, fate, the dead, craft, the sky; a creator god all of them, less surely); prayer anywhere
+  (a quarter of an hour, once a day counts), more at a temple of the faith, more again at one of
+  its holy places (once a week each); neglect wears piety away.
+- **R2, calling on the deity:** the prayer window (Shift+P): the calls of the favoured deity's
+  sphere, and of the faith's other gods and saints less surely; for each, its chance and its cost in
+  piety. The chance by piety, Theology, the place, and how lately the deity was asked; answered,
+  the cost spent; unanswered, a little; asked too often, the deity is angered. The calls (felt, not
+  seen): healing (wounds mend twice as fast for a day, an illness eased), courage in a fight
+  (fighting and dodging the better for an hour), fair winds (a voyage's next day kind; a swimmer
+  surer), the hunt, the fields and wild food, a safe road (no robbers for a day), the hearth (rest
+  and warmth), wisdom (learning and lore), fate (a little luck in everything), the dead (courage
+  and will), craft (better work); and of any deity, help in need (a little), and lifting a curse
+  (dear).
+- **R3, tenets and offerings:** the faith's tenets as rules for piety (drink, the shedding of
+  blood, magic, charity, holy groves and waters, the hunt, fasting, the masterwork as an offering);
+  offerings at altars, shrines and temples by the faith's custom (coin, bread, incense, a beast);
+  wayside shrines and altars on the map for the faiths that keep them; the clergy refusing a mage.
+- **R4, the clergy, holy days and miracles:** prayers taught by the clergy and holy books (calls
+  beyond the domain's own); holy days in the calendar, kept at a temple; pilgrimages to the holy
+  places and errands for the faith (quests); a great miracle at a holy site or with a relic.
+- **R5, other faiths and conversion:** how other faiths regard the wanderer by their zeal (a devout
+  follower of a rival faith unwelcome in its temples; preaching dangerous); conversion, and what it
+  costs with the old faith.
+
+## R1 and R2, as built (17 December 2026)
+
+- **The faith in play** (worker/faith-view.ts): the wanderer's faith (`Identity.faith`) asked of the
+  worker by name: its gods and saints with their domains, its tenets and holy places.
+- **Spheres** (rules/devotion.ts `spheresOf`): a domain read by its words into at most two of
+  twelve spheres (healing, war, the waters, the hunt, the fields, the road, the hearth, wisdom,
+  fate, the dead, craft, the sky); a creator ("the One God, creator of all", "the Great Spirit")
+  answers all twelve, less surely; a domain of no sphere (a martyr) is fate; prophets, apostles and
+  imams are wisdom.
+- **Piety** (actors/components/devotion.ts, by faith): begun at 15 and a third of Theology in the
+  faith. A day's prayer (Shift+P, or a temple's "Pray a while"; game/devotion.ts `pray`): anywhere
+  a quarter of an hour for 2; in a temple of the faith (its town's faith the wanderer's) twenty
+  minutes for 4; within 3 km of one of its holy places 8, once a week each, whatever else that day.
+  Two days after the last prayer it wears a point a day.
+- **The patron:** the faith's first god (its one god) until another of its gods or saints is
+  chosen; the first choice anywhere, a change only at a temple or holy place.
+- **Calls** (the prayer window, `calls`): those of the patron's spheres; of any deity, help in need
+  (8 piety: +4 to everything for an hour) and to be freed of a curse (35, piety 40 at least: any
+  curse on the wanderer lifted); and those of the faith's other gods and saints for spheres the
+  patron does not answer, at 20 less and twice the cost. Asked only with half the cost in piety.
+  The chance: 20 + 0.6 × piety + 0.3 × Theology, +10 in a temple, +25 at a holy place, −10 of a
+  creator, −20 of another god, −15 for each call in the last three days (5 to 95). Answered, the
+  cost is spent; unanswered, 3; a fourth call in three days angers the deity (10, and no answer).
+- **The answers** (felt, not seen): healing (24 hours of wounds mending twice as fast, festering
+  fought off half again as well, an illness treated); courage (+10 to Combat for an hour); fair
+  winds (two days of kindly days at sea; swimming and sailing +15); the hunt (+12 to tracking,
+  trapping, stalking and shooting, half a day); the fields (+12 to farming, herbs and survival);
+  a safe road (no robbers for a day; cartography and survival +8); the hearth (weariness eased by
+  30, the cold warmed, at peace for a day); wisdom (+12 to Knowledge, half a day); fortune (+5 to
+  everything, four hours); the dead (+6 to Combat and +10 to Intimidation, two hours); craft (+12
+  to Crafting, half a day); the sky (no rain, storm or fog for half a day where the wanderer is).
+- **Saved** with the wanderer: piety, patron, the last prayers, the holy places prayed at, recent
+  calls and what they still give.
+- Tests: `devotion-test.ts`.
+
+## R3, as built (17 December 2026)
+
+- **The tenets** (rules/devotion.ts `TENET_DEEDS`; game/devotion.ts `deed`): what the wanderer does,
+  weighed by the faith's tenets, piety up or down, told the first time in a day:
+  - every faith: murder −5;
+  - Pacifism: murder −10 more, a robber killed −6, blood drawn from a person −2 (once a day);
+  - Sanctity of Nature: a beast killed −1, a tree felled −1; Sacred Groves: a tree felled −4;
+  - Alms: alms given +2 (once a day), Mendicant Preachers +1;
+  - Asceticism: drunk −3, tipsy −1 (once a day); Ritual Purity: filthy −1, drunk −1;
+  - Hedonism, Carnalism: tipsy +1 (once a day);
+  - Craft as Worship: fine work +1 (once a day), a masterwork +4;
+  - Warrior Paradise: a robber killed +2; Holy War +1;
+  - Sacred Learning: study +2, Monastic Orders +1 (once a day);
+  - Pilgrimage: the first prayer ever at each holy place +5.
+  Drink and dirt are looked at once an hour. Where the deeds happen: a person struck or killed
+  (game/justice.ts), a beast struck down (game/fights.ts), a tree felled, a thing made, a book
+  studied, alms at a house of healing or to pilgrims.
+- **Magic:** a spell cast costs piety where the wanderer's own faith fears its school (−2) or forbids
+  it (−5), by the same stances as the towns' (rules/teaching.ts `stanceFor`): a faith of witchcraft
+  embraces witchcraft, and loses nothing.
+- **Offerings** (the prayer window, at a temple, wayside shrine or altar of the faith, or a holy
+  place): a few coins (5 copper, +1), silver (20, +3), a rich gift (60, +6), bread or other food (+2,
+  +3 where the flesh is denied), a candle (+2), incense (new: a stick, 2 copper, at markets and
+  apothecaries; +3), a beast's blood and flesh (raw meat, +3, twice over where the gods are fed with
+  sacrifice; refused by the faiths of one god, and where life is held holy). At most 6 piety a day.
+- **Wayside shrines** (core local/chunk.ts `waysideShrine`; local map version 37): by a road, about
+  one in 6 km of it, on one side, the same from every chunk; a new tile, `wayside_shrine`. Its faith
+  is that of the land about it (the nearest settlement's people: worker/faith-view.ts
+  `faithOfLand`), a town's in a town. Beside one (or an altar), the wanderer may pray and open the
+  prayer window; one of their own faith counts as a temple, for prayer, offerings and calls.
+- **The clergy and a known mage:** where the people fear magic (most schools feared or forbidden)
+  and the wanderer is known as a mage (15 or more there), the priests will not bless them against a
+  curse, the brothers and sisters of a faith's house of healing will not tend them, and a pilgrims'
+  priest will not bless them.
+- **The prayer window** shows the faith's teaching as it weighs deeds, and the offerings where they
+  can be made.
+- Tests: `devotion-test.ts` (R3).
 
 ## Open questions
 

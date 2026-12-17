@@ -220,6 +220,8 @@ export class Crafting extends FieldWork {
         break;
       }
       const m = make(a, again, this.g.time);
+      // Good work as worship (docs/design/religion.md, R3: the faiths of craft).
+      if (m.quality === 'masterwork' || m.quality === 'fine') this.s.devotion.deed(m.quality === 'masterwork' ? 'masterwork' : 'fineWork');
       for (const u of m.used) {
         const x = this.atHand().find((y) => y.it.uid === u.it.uid);
         if (x) this.take(x, u.n);

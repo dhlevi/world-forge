@@ -49,6 +49,9 @@ export class Hospital {
   actions(): HospitalAction[] {
     const a = this.s.player, broke = (c: number) => (this.copper() < c ? `You have ${moneyText(this.copper())}.` : undefined);
     const look = this.faith ? 0 : HOSP_LOOK, bed = this.faith ? 0 : HOSP_BED;
+    // The brothers and sisters of a faith that fears magic will not tend a known mage (docs/design/religion.md, R3).
+    const refuse = this.faith ? this.s.devotion.clergyRefuse() ?? undefined : undefined;
+    if (refuse) return [{ id: 'h-look', label: 'Ask to be looked over', disabled: refuse }];
     const out: HospitalAction[] = [{ id: 'h-look', label: `Ask to be looked over${look ? ` (${moneyText(look)})` : ''}`, disabled: broke(look) }];
     const care = a ? careFor(a, this.s.game.time, CARE, true) : { done: [], fee: 0 };
     const fee = this.faith ? 0 : care.fee;

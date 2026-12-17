@@ -2,12 +2,12 @@
 /**
  * A town's name over its plan in the city view, as the atlas letters its illustrated towns
  * (apps/atlas/src/components/cartouche.ts; backlog I6): the name in a blackletter hand on a framed
- * scroll, its first letter a red initial, with a vine trailing either side. The atlas's arms above
- * the scroll wait on heraldry the game does not draw yet.
+ * scroll, its first letter a red initial, with a vine trailing either side, and the town's arms
+ * above it (app/heraldry.ts, given as an image).
  */
 import { computed } from 'vue';
 
-const props = defineProps<{ name: string; small?: boolean }>();
+const props = defineProps<{ name: string; small?: boolean; arms?: string | null }>();
 const first = computed(() => [...props.name][0] ?? '');
 const rest = computed(() => props.name.slice(first.value.length));
 
@@ -26,7 +26,9 @@ if (typeof document !== 'undefined' && document.fonts && ![...document.fonts].so
 </script>
 
 <template>
-  <div class="cb" :class="{ small }">
+  <div class="cb-wrap" :class="{ small }">
+  <img v-if="arms" class="cb-arms" :src="arms" :alt="`The arms of ${name}`" />
+  <div class="cb">
     <svg v-for="flip in [false, true]" :key="String(flip)" class="cb-vine" :class="{ flip }" viewBox="0 0 120 70" width="120" height="70" aria-hidden="true">
       <path d="M118 40 C 96 40, 88 22, 70 26 C 54 30, 58 50, 42 50 C 28 50, 26 34, 14 36 C 6 37, 4 46, 10 48" fill="none" stroke="#5c4a2e" stroke-width="2.4" stroke-linecap="round" />
       <path d="M70 26 C 66 14, 76 8, 82 12" fill="none" stroke="#5c4a2e" stroke-width="1.6" stroke-linecap="round" />
@@ -48,9 +50,13 @@ if (typeof document !== 'undefined' && document.fonts && ![...document.fonts].so
       <span class="cb-curl l" /><span class="cb-name"><span class="cb-initial">{{ first }}</span>{{ rest }}</span><span class="cb-curl r" />
     </div>
   </div>
+  </div>
 </template>
 
 <style scoped>
+.cb-wrap { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.cb-arms { width: 56px; margin-bottom: -4px; position: relative; z-index: 2; filter: drop-shadow(0 2px 3px rgba(43, 36, 32, 0.5)); }
+.small .cb-arms { width: 40px; }
 .cb { display: flex; align-items: center; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(43, 36, 32, 0.45)); }
 .cb-vine { flex: none; margin: 0 -14px; position: relative; z-index: 0; }
 .cb-vine:first-child { order: 0; }

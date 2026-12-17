@@ -16,3 +16,4 @@ export * from './knowledge';
 export * from './magic';
 export * from './learnt';
 export * from './alchemy';
+export * from './devotion';

@@ -51,6 +51,8 @@ export class Woodcraft extends FieldWork {
         const r = fell(a, this.objName(x, y), x, y, tool[1], g.time);
         if (!r || !(await this.spend(r.seconds, `Felling the ${r.name}`, `fell:${x},${y}`))) return;
         g.map.setObject(x, y, objectId('stump')!);
+        // A tree felled, as the faith judges it (docs/design/religion.md, R3: holy groves).
+        this.s.devotion.deed('fellTree');
         const left = this.stow(r.items);
         // The log lies where the tree fell (docs/design/crafting.md), to be worked there or hauled.
         if (r.logs.length) g.ground.put(x, y, r.logs);

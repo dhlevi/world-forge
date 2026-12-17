@@ -223,7 +223,7 @@ export class Cursing {
   }
 
   /** Lifts a curse from the wanderer (and tells it, with why). */
-  private liftPlayer(c: CurseOn, why: string | null): void {
+  liftPlayer(c: CurseOn, why: string | null): void {
     const m = this.s.player?.get(Magic);
     if (!m) return;
     m.d.curses = (m.d.curses ?? []).filter((x) => x !== c);

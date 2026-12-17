@@ -178,8 +178,10 @@ export class PlaceScene {
       out.push({ id: 'tale', label: 'Tell a tale' });
     } else if (p.kind === 'temple') {
       out.push({ id: 'pray', label: 'Pray a while' });
+      // Calling on the gods, and choosing a patron (docs/design/religion.md, R2: screens/prayer.ts).
+      if (this.play.session.devotion.faithName()) out.push({ id: 'prayers', label: 'Call on the gods, or choose a patron among them' });
       // A blessing against a curse that a blessing lifts (game/cursing.ts).
-      if (this.play.session.cursing.blessable().length) out.push({ id: 'bless', label: `Ask the priest for a blessing against your curse (${moneyText(BLESSING_FEE)})` });
+      if (this.play.session.cursing.blessable().length) out.push({ id: 'bless', label: `Ask the priest for a blessing against your curse (${moneyText(BLESSING_FEE)})`, disabled: this.play.session.devotion.clergyRefuse() ?? undefined });
     } else if (p.kind === 'market' || p.kind === 'shop' || p.role === 'guild:alchemists') {
       // (The guild of alchemists sells its potions, ingredients and rare minerals: alchemy.md, Stage A4b.)
       out.push({ id: 'trade', label: 'Look over the goods (buy)' });
@@ -508,17 +510,32 @@ export class PlaceScene {
         const told = new Hospital(this.play.session, p.name).act(id as HospitalAction['id']);
         if (!told) return;
         if (id === 'h-alms') this.mood({ id: 'alms', text: 'Gave alms', value: 1, until: now + 86400 });
+        if (id === 'h-alms') this.play.session.devotion.deed('alms');
         say(told);
         break;
       }
       case 'bless':
         say(this.play.session.cursing.bless());
         break;
-      case 'pray':
-        this.play.advance(20 * 60);
-        this.mood({ id: 'prayed', text: 'Prayed', value: 1, until: now + 86400 });
-        say('You kneel a while in the quiet.');
+      case 'pray': {
+        // A temple of the wanderer's own faith counts as one (game/devotion.ts); another's is a quiet place to kneel.
+        const dv = this.play.session.devotion, own = !!dv.faithName() && this.play.session.factions.townFaith() === dv.faithName();
+        if (!dv.faithName()) {
+          this.play.advance(20 * 60);
+          this.mood({ id: 'prayed', text: 'Prayed', value: 1, until: now + 86400 });
+          say('You kneel a while in the quiet.');
+          break;
+        }
+        dv.atTemple = own ? p.name : null;
+        say(dv.pray());
+        dv.atTemple = null;
         break;
+      }
+      case 'prayers': {
+        const dv = this.play.session.devotion, own = this.play.session.factions.townFaith() === dv.faithName();
+        this.play.showPrayer(own ? p.name : null);
+        break;
+      }
       case 'trade':
         this.play.advance(5 * 60);
         this.h.push(new ShopScreen(this.play, p, this.h.site.culture));

@@ -345,8 +345,7 @@ watch(() => ui.pos, (p) => {
     <div ref="box" class="city-map">
       <canvas ref="cv" @pointerdown="down" @pointermove="move" @pointerup="up" @wheel="wheel" />
       <CityFrame :show="!ui.loading" />
-      <img v-if="site.arms" class="city-arms" :src="armsImage(site.arms, 64, `site:${site.id}`)" :alt="`The arms of ${site.name}`" :title="`The arms of ${site.name}`" />
-      <CityBanner v-if="!ui.arrival.length" class="city-banner" :name="site.name" :small="site.tier === 'village' || site.tier === 'hamlet'" />
+      <CityBanner v-if="!ui.arrival.length" class="city-banner" :name="site.name" :arms="site.arms ? armsImage(site.arms, 112, `site:${site.id}`) : null" :small="site.tier === 'village' || site.tier === 'hamlet'" />
       <div v-if="ui.loading" class="city-wait">Drawing {{ site.name }}...</div>
       <div v-if="goal" class="city-walk">
         <span>Walking to <b>{{ goal.name }}</b>{{ screen.minutesTo(goal) >= 1 ? `, about ${screen.minutesTo(goal)} min more` : ', close by now' }}</span>
@@ -370,7 +369,6 @@ watch(() => ui.pos, (p) => {
 .city-map { position: relative; overflow: hidden; min-width: 0; }
 .city-map canvas { display: block; cursor: grab; touch-action: none; }
 .city-banner { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; }
-.city-arms { position: absolute; top: 26px; right: 30px; width: 64px; z-index: 2; pointer-events: none; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55)); }
 .city-wait { position: absolute; left: 16px; top: 16px; background: rgba(21, 25, 34, 0.9); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
 .city-panel { background: var(--panel); border-right: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
 .city-panel kbd, .city-walk kbd { font: inherit; font-size: 0.78em; color: var(--dim); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 4px; }

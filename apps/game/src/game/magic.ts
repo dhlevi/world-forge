@@ -453,6 +453,8 @@ export class Spellcasting extends FieldWork {
     else text = this.apply(sp, pw + (res.grade === 'fine' ? 2 : 0), r.struck, r.tiles, this.tileOf(t), res.grade);
     this.s.say(`${text}${strain}`);
     this.regard(sp);
+    // As the wanderer's own faith regards the working (docs/design/religion.md, R3).
+    this.s.devotion.cast(schoolOf(sp));
     const [tx, ty] = this.tileOf(t);
     if (!(tx === g.px && ty === g.py)) g.effect({ kind: 'shot', from: [g.px, g.py], to: [tx, ty], ms: 260, color: 0xb0a0ff });
     this.s.practice.flush();

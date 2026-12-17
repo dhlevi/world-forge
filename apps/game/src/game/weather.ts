@@ -104,8 +104,13 @@ export class WeatherService {
       if (this.wCache.size > 400) this.wCache.clear();
       this.wCache.set(h, w);
     }
+    // An answered prayer for the weather to hold (docs/design/religion.md, R2: game/devotion.ts): no rain, no storm.
+    if (this.calmAt(h * 3600)) return { ...w, rainMm: 0, thunder: false, cloud: Math.min(w.cloud, 0.5), windMs: Math.min(w.windMs, 4), fog: 0 };
     return w;
   }
+
+  /** Whether the weather is held off at a time (game/devotion.ts). */
+  calmAt: (t: number) => boolean = () => false;
 
   private ground(hour: number): GroundState {
     const k = Math.floor(hour / 3);

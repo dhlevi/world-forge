@@ -30,6 +30,7 @@ import { seaOf } from './water';
 import { townGraph } from './towns';
 import { marketGraph, seaRouteOf } from './markets';
 import { riverLanesOf } from './river-lanes';
+import { faithOfLand, faithViewOf } from './faith-view';
 import { realmGraph } from './realms';
 import { harvestsAt, tradeDays } from './trade';
 import { deepAtlas, deepLanding, deepWayAt } from './deep';
@@ -314,6 +315,12 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'seaRoute') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'seaRoute', id: m.id, route: seaRouteOf(world, m.from, m.to) });
+    } else if (m.type === 'faith') {
+      if (!world) throw new Error('No world yet.');
+      post({ type: 'faith', id: m.id, faith: faithViewOf(world, m.name) });
+    } else if (m.type === 'faithOfLand') {
+      if (!world) throw new Error('No world yet.');
+      post({ type: 'faithOfLand', id: m.id, name: faithOfLand(world, m.lon, m.lat) });
     } else if (m.type === 'riverLanes') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'riverLanes', id: m.id, lanes: riverLanesOf(world, m.from) });

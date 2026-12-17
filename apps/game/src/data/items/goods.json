@@ -612,6 +612,20 @@
       "stack": 10,
       "durable": false,
       "about": "A mineral or salt ground for the alchemist: it keeps for ever."
+    },
+    {
+      "id": "incense",
+      "name": "stick of incense",
+      "plural": "sticks of incense",
+      "kind": "goods",
+      "weight": 0.02,
+      "bulk": 0.02,
+      "size": "tiny",
+      "value": 2,
+      "stack": 20,
+      "durable": false,
+      "sold": ["market", "apothecary"],
+      "about": "Sweet resin and spice rolled on a splint, burnt before the gods as an offering (docs/design/religion.md)."
     }
   ]
 }

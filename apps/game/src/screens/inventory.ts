@@ -467,6 +467,8 @@ export class InventoryScreen extends Screen {
     const res = readBook(this.actor, t, this.play.now() + 3600);
     // An herbal's or a book of alchemy's lore of the ingredients, the first time (docs/design/alchemy.md, Stage A4d).
     const lore = res.why === 'You cannot read.' ? null : this.play.session.alchemy.bookLore(it);
+    // Study as devotion, for the faiths of learning (docs/design/religion.md, R3).
+    if (!res.why) this.play.session.devotion.deed('read');
     if (res.why && !lore) {
       this.state.message = res.why;
       return;

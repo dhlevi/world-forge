@@ -250,6 +250,7 @@ Over the ground, transparent background. Trees fill most of the tile (a crown se
 | `ferry_boat` | A broad flat ferry boat of planks, railed, moored at a ferry's landing (water.md, W3). | blocks | 1 | `=` #7d6040 |
 | `ferry_bell` | A brass bell on a post at a ferry's landing: ring it to call the ferryman (water.md, W3). | blocks | 1 | `i` #b08a3a |
 | `rockfall` | A heap of broken rock and timber fallen from a mine gallery's roof, filling it: dug through to pass (alchemy.md, A4c). | blocks, opaque | 2 variants | `%` #6e665c |
+| `wayside_shrine` | A little roofed shrine on a stone post by a road, a carved image in its niche, offerings at its foot (religion.md, R3). | blocks | | `T` #a08a6a |
 
 ## Stones, earthworks and town things
 

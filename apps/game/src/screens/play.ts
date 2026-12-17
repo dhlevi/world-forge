@@ -9,6 +9,7 @@ import { SceneScreen } from './scene';
 import { background } from '../app/errors';
 import { CraftingScreen } from './crafting';
 import { CastScreen } from './cast';
+import { PrayerScreen } from './prayer';
 import { ImbueScreen } from './imbue';
 import { SpellcraftScreen } from './spellcraft';
 import { TalkScreen } from './talk';
@@ -63,8 +64,8 @@ export class PlayScreen extends Screen {
     super();
     const w = app.worker;
     this.session = new PlaySession(
-      { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, flora: w.flora, endless: w.endless, deepAtlas: w.deepAtlas, deepWay: w.deepWay, deepWhere: w.deepWhere, deepLanding: w.deepLanding, game: w.game, towns: w.towns, markets: w.markets, seaRoute: w.seaRoute, riverLanes: w.riverLanes, realms: w.realms, trade: w.trade, harvests: w.harvests, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, starts: () => app.state.starts },
-      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why) },
+      { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, flora: w.flora, endless: w.endless, deepAtlas: w.deepAtlas, deepWay: w.deepWay, deepWhere: w.deepWhere, deepLanding: w.deepLanding, game: w.game, towns: w.towns, markets: w.markets, seaRoute: w.seaRoute, riverLanes: w.riverLanes, faith: w.faith, faithOfLand: w.faithOfLand, realms: w.realms, trade: w.trade, harvests: w.harvests, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, starts: () => app.state.starts },
+      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), prayer: () => this.showPrayer(), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why) },
       o,
     );
   }
@@ -163,6 +164,11 @@ export class PlayScreen extends Screen {
     // Magic (docs/design/magic.md): the cast window (Shift+A, "arcana").
     if (e.code === 'KeyA' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && this.session.state.mode === 'local') {
       this.showCast();
+      return true;
+    }
+    // Prayer (docs/design/religion.md): the prayer window (Shift+P).
+    if (e.code === 'KeyP' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player) {
+      this.showPrayer();
       return true;
     }
     // Crafting (docs/design/crafting.md): what can be made from what is at hand.
@@ -276,6 +282,11 @@ export class PlayScreen extends Screen {
   /** The cast window (Shift+A; docs/design/magic.md), at a foe first if one is given. */
   showCast(foe: Foe | null = null): void {
     if (this.player && !this.session.state.dead && this.session.state.mode === 'local') this.manager?.push(new CastScreen(this, foe));
+  }
+
+  /** The prayer window (Shift+P; docs/design/religion.md): at a temple of the faith if one is named. */
+  showPrayer(temple: string | null = null): void {
+    if (this.player && !this.session.state.dead) this.manager?.push(new PrayerScreen(this, temple));
   }
 
   /** The spellcrafting window (docs/design/magic.md). */

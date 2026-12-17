@@ -341,6 +341,8 @@ const OBJECT: Def[] = [
   o('ferry_bell', 'i', '#b08a3a', 'a ferry bell', 'A brass bell hanging from a post at the landing, its rope tied off: ring it to call the ferryman.'),
   // A fall of rock in a mine (docs/design/alchemy.md, A4c: a worked-out stope's roof come down).
   o('rockfall', '%', '#6e665c', 'fallen rock', 'A heap of broken rock and timber fallen from the roof, filling the gallery: it must be dug through.', { opaque: true, variants: 2 }),
+  // A wayside shrine by a road (docs/design/religion.md, R3): a little roofed niche on a post, offerings at its foot.
+  o('wayside_shrine', 'T', '#a08a6a', 'a wayside shrine', 'A little roofed shrine on a stone post by the road, a carved image in its niche and small offerings at its foot.'),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

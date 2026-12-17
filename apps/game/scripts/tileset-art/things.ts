@@ -663,6 +663,22 @@ function thing(name: string, v: number): Sprite | null {
       s.line(2, 12, 13, 5, hex('#5a4630'));
       return finish(s, 75);
     }
+    // A wayside shrine (religion.md, R3): a stone post, a roofed niche, offerings at its foot.
+    case 'wayside_shrine': {
+      const st = ramp('#a8a090'), roof = ramp('#7a4a32');
+      s.rect(7, 7, 2, 7, st[1]);
+      s.rect(5, 3, 6, 5, st[2]);
+      s.rect(6, 4, 4, 3, hex('#3a2e26'));
+      s.set(7, 5, hex('#d8b060'));
+      s.set(8, 5, hex('#d8b060'));
+      s.line(4, 3, 8, 0, roof[2]);
+      s.line(8, 0, 12, 3, roof[1]);
+      s.rect(4, 3, 8, 1, roof[1]);
+      s.set(5, 14, hex('#c84a3a'));
+      s.set(10, 14, hex('#e0c070'));
+      s.rect(5, 14, 6, 1, st[0]);
+      return finish(s, 70);
+    }
     case 'ferry_boat': {
       const w = ramp('#7d6040');
       s.rect(2, 1, 12, 14, w[1]);

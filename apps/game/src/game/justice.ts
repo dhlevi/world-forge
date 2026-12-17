@@ -9,7 +9,7 @@ import { usePortion } from '../rules/tasks';
 import { makeItem, defOf, itemName, type Item } from '../actors/items/item';
 import type { PlacedPerson, RouteStep } from '../worker/protocol';
 import { background } from '../app/errors';
-import { Body, Mood, Skills, Traits } from '../actors/components';
+import { Body, Devotion, Mood, Skills, Traits } from '../actors/components';
 import { chanceFor, check, DC } from '../actors/checks';
 import { Inventory } from '../actors/items/inventory';
 import { Health } from '../actors/health';
@@ -20,6 +20,8 @@ import { callName, fullName, healthOf, isWatch, plunder, type Mercy } from '../w
 import { CRIME_WORDS, Law, harshness, type CrimeKind } from '../world/law';
 import { spellbound, type Resident } from '../world/population';
 import { cap } from '../util';
+import { WARDEN_FINE } from './events/wayfarers';
+import { moneyWords } from './quests/words';
 import { hashString } from '@worldforge/core/gen/rng';
 import type { PlaySession } from './session';
 
@@ -30,7 +32,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'desertion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'desertion' | 'devotion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -47,6 +49,8 @@ export class Justice {
   struckPerson(r: Resident): void {
     const g = this.s.game;
     this.struckAt = g.time;
+    // Blood shed, as the faith's tenets judge it (docs/design/religion.md, R3).
+    this.s.devotion.deed('woundPerson');
     // Two at blows, and the wanderer strikes one: they have taken the other's side (game/factions.ts).
     this.s.factions.tookSide(r);
     // A cutpurse caught at it, within the hour, may be struck without it being a crime.
@@ -75,6 +79,8 @@ export class Justice {
     this.s.people.kill(r);
     if (text) g.say(text);
     if (by && r.p.template !== 'bandit') this.crime('murder', r);
+    // A life taken, as the faith judges it (docs/design/religion.md, R3): murder a sin, a robber killed a foe struck down.
+    if (by) this.s.devotion.deed(r.p.template === 'bandit' ? 'killFoe' : 'murder');
     if (by && r.p.template === 'bandit') {
       this.s.law.deed(this.settlement(), 'killed a robber', 5, g.time);
       this.s.factions.toward(r, -15, 'killed one of theirs');
@@ -475,6 +481,15 @@ export class Justice {
     this.s.outfits.givenAway(cap(name));
     // Taken by the army's own (a patrol, a camp): a deserter answers to them (game/desertion.ts).
     if (this.s.desertion.takenBy(by)) return;
+    // Taken by the wardens of the road (game/events/wayfarers.ts): the warden's fine, doubled for
+    // the trouble, out of the purse there and then (what there is of it), and let go.
+    if (/^ev:(warden|man):/.test(by.p.id)) {
+      const fine = Math.min(inv.money(), 2 * WARDEN_FINE);
+      if (fine) inv.pay(fine);
+      p.changed();
+      g.say(`The wardens bind your hands and go through your purse: ${fine ? `${moneyWords(fine)} for the fine and the trouble you gave` : 'there is nothing in it worth the taking'}. They let you go with a cuff and a warning to keep off their road.`);
+      return;
+    }
     if (!place) {
       g.say('There is no court here: you are let go with a warning.');
       return;
@@ -723,6 +738,8 @@ export class Justice {
     // Bandits on the ways about this month (E4: game/markets.ts) make robbers likelier.
     const p = Math.min(1, (st.banditry ?? 0) * (this.s.markets.banditsNear(...this.s.travel.party()) ? BANDITS_X : 1));
     if (p <= 0 || this.s.state.dead) return;
+    // A safe road prayed for and granted (docs/design/religion.md, R2: game/devotion.ts).
+    if (this.s.player?.get(Devotion)?.has('road', this.s.game.time)) return;
     const g = this.s.game, [bx, by] = bandCell(st.cx, st.cy), week = Math.floor(g.time / (7 * 86400)), id = bandId(bx, by, week);
     if (this.bandsPassed.has(id)) return;
     this.bandsPassed.add(id);

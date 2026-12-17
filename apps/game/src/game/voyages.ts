@@ -22,7 +22,7 @@
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { check, DC } from '../actors/checks';
-import { Skills } from '../actors/components';
+import { Devotion, Skills } from '../actors/components';
 import { Health } from '../actors/health';
 import { Illness, ILLNESS_BY_ID } from '../actors/illness';
 import { Inventory } from '../actors/items/inventory';
@@ -483,6 +483,8 @@ export class Voyages {
 
   /** A day's happening; a ship out of a port with a sickness about it is likelier to carry it (water.md, W5). */
   private pick(r: () => number, sick = false): SeaEventKind {
+    // Fair winds prayed for and granted (docs/design/religion.md, R2: game/devotion.ts): a kindly day.
+    if (this.s.player?.get(Devotion)?.has('winds', this.s.game.time)) return r() < 0.7 ? 'fair' : 'word';
     const odds = DAY_ODDS.map(([k, w]) => [k, k === 'sickness' && sick ? w + 24 : w] as const);
     const total = odds.reduce((t, [, w]) => t + w, 0);
     let x = r() * total;

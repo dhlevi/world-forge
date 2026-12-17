@@ -79,6 +79,7 @@ import { Ferries } from './ferries';
 import { Voyages } from './voyages';
 import { Cargo } from './cargo';
 import { Diving } from './diving';
+import { Devotions } from './devotion';
 import { swimChance, swimMods } from '../rules/crossing';
 import { Households } from './households';
 import { Renown } from './reputation';
@@ -195,6 +196,9 @@ export interface SessionWorld {
   seaRoute?: WorkerClient['seaRoute'];
   /** The ways by river from a town (worker/river-lanes.ts; game/voyages.ts). */
   riverLanes?: WorkerClient['riverLanes'];
+  /** A faith's gods, tenets and holy places (worker/faith-view.ts; game/devotion.ts). */
+  faith?: WorkerClient['faith'];
+  faithOfLand?: WorkerClient['faithOfLand'];
   /** The realms as the seed makes them (none: no wars begin or end, and the harvests are as the land's). */
   realms?: WorkerClient['realms'];
   /** Days of trade between the markets, reckoned in the worker (none: the game reckons them itself, on its own thread). */
@@ -234,6 +238,8 @@ export interface SessionHost {
   notices?(site: SiteInfo): void;
   /** A voyage by sea under way, its window opened again (screens/voyage.ts; a game loaded at sea). */
   voyage?(): void;
+  /** The prayer window (screens/prayer.ts): at a shrine or altar, its offerings and calls. */
+  prayer?(): void;
   /** Looks over the person on a tile (screens/person.ts; the skill menu's "Look them over"). */
   lookAt?(x: number, y: number): void;
   /** The crafting window (screens/crafting.ts; the skill menu's "Work the log"). */
@@ -337,6 +343,8 @@ export class PlaySession {
   readonly cargo = new Cargo(this);
   /** Shellfish beds, pearls and coral (game/diving.ts). */
   readonly diving = new Diving(this);
+  /** Piety, the favoured deity, prayer and calling on the gods (game/devotion.ts; docs/design/religion.md). */
+  readonly devotion = new Devotions(this);
   /** Climbing trees and walls (game/climbing.ts). */
   readonly climbing = new Climbing(this);
   /** Shoving and leaping (game/feats.ts). */
@@ -787,6 +795,7 @@ export class PlaySession {
     this.traps.install();
     this.fishing.install();
     this.shapes.install();
+    this.devotion.install();
     // Dark sight by the wanderer's people (docs/design/underworld.md, U1).
     let darkFor: [unknown, number] | null = null;
     game.darkSight = () => {
@@ -1183,6 +1192,8 @@ export class PlaySession {
     this.bodyMagic.tick(t, Math.max(0, t - this.magicAt));
     this.sigils.tick(t);
     this.shapes.tick(t, Math.max(0, t - this.magicAt));
+    // Drink and dirt as the faith judges them, once an hour (game/devotion.ts; docs/design/religion.md, R3).
+    if (Math.floor(t / 3600) !== Math.floor(this.magicAt / 3600)) this.devotion.tick();
     // A fire-pot's flames (game/oils.ts).
     this.oils.tick(t);
     this.cursing.tick(t, Math.max(0, t - this.magicAt));

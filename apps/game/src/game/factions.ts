@@ -450,7 +450,7 @@ export class Factions {
   }
 
   /** The faith most of the people about keep. */
-  private townFaith(): string | null {
+  townFaith(): string | null {
     const n = new Map<string, number>();
     for (const r of this.s.people.all()) if (r.p.faith) n.set(r.p.faith, (n.get(r.p.faith) ?? 0) + 1);
     return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;

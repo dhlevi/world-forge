@@ -412,9 +412,11 @@ async function main(): Promise<void> {
   ok((D.d?.state as string) === 'cleared' && D.d?.how === 'pardon' && c1 - inv.money() === 200 && !s.law.charged('c1', 'desertion'), 'or a pardon bought at the keep, and the charge struck everywhere');
 
   // ---- Patrols and camps in a realm at war ----
+  const peace = s.events.candidates('road').map(([k]) => k);
+  ok(peace.includes('wardens') && !peace.includes('patrol'), `at peace, the road's wardens ride it, not the army (${peace.join(', ')})`);
   (s.realms as unknown as { atWar: () => boolean }).atWar = () => true;
   const road = s.events.candidates('road').map(([k]) => k), wild = s.events.candidates('wilds').map(([k]) => k), inTown = s.events.candidates('town').map(([k]) => k);
-  ok(road.includes('patrol') && road.includes('camp') && wild.includes('camp') && !wild.includes('patrol') && !inTown.includes('patrol'), `at war: patrols on the roads, camps by them and in the wilds (${road.join(', ')})`);
+  ok(road.includes('patrol') && road.includes('camp') && wild.includes('camp') && !wild.includes('patrol') && !inTown.includes('patrol') && !road.includes('wardens'), `at war: patrols on the roads, camps by them and in the wilds (${road.join(', ')})`);
 
   // (No other events begun by the storyteller while these are tried.)
   s.events.nextAt = 1e15;

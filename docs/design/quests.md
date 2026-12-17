@@ -597,13 +597,15 @@ Built in `apps/game/src/game/events.ts`; tested by `events-test.ts`.
   | Road, wilds | A lost pilgrim (30 November 2026) | Set them on the way (Survival or Cartography, easy) for a few coins; they may ask to be taken to the town |
   | Town, after dark | A cry for help: two footpads robbing someone (30 November 2026; backlog I7) | Beat them off (down, yielded or bound) and the one saved pays, and the town thinks better of the wanderer |
   | Town, after dark | A drunk spoiling for a fight (30 November 2026) | Talk him down (Persuasion, easy), or a brawl he began |
+  | Road, a realm at peace | The wardens of the road: a warden and two men (17 December 2026) | Stopped and looked over; asked how the road is (robbers about this month, beasts off the road, the realm's news) and for work (a place to clear or a bounty). A notorious face is known half the time: pay the warden's fine (30 copper) on the road, or refuse and fight; beaten or yielded, twice the fine from the purse and let go (no court on the road) |
+  | Road | A company of pilgrims and their priest or friar, resting by the way (17 December 2026) | Where they are bound (a shrine in a town along the road) and their news; alms (3 copper: thanks, and their faith thinks better of the wanderer); the priest's blessing against a curse a blessing lifts, free after alms |
 
   *After dark* is 20:00 to 05:00; thieves at the stalls, fires and festivals happen only by day.
 
 - **Kept in a save:** the events under way, their people, and the storyteller's clock (letters not
   yet delivered are not kept).
 - **Not yet:** events with lasting places in the world (a cart drawn on the map, a burning house),
-  escorting a stranger, the storyteller watching what the wanderer does for a living (homesteading,
+  the storyteller watching what the wanderer does for a living (homesteading,
   trading, fighting), and the Big Bad's clock.
 
 ### Gossip on the boards, as built (30 November 2026; backlog B4)

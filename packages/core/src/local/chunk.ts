@@ -47,7 +47,17 @@ export { CHUNK, LEVEL_M, TILE_M };
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 36;
+export const LOCAL_MAP_VERSION = 37;
+/** A wayside shrine by a road, about one in so many metres of road (docs/design/religion.md, R3). */
+export const SHRINE_EVERY_M = 6000;
+
+/** Whether a road's segment (its length in m) has a wayside shrine by it, and on which side (1 or -1); 0 if none. The same from every chunk. */
+export function waysideShrine(seed: number, sg: { ax: number; ay: number; bx: number; by: number }, len: number): number {
+  if (len < 1) return 0;
+  const h = hash32(hashString(`${seed}#shrine#${Math.round(sg.ax * 1e5)},${Math.round(sg.ay * 1e5)},${Math.round(sg.bx * 1e5)},${Math.round(sg.by * 1e5)}`));
+  if ((h % 10000) / 10000 >= Math.min(0.9, len / SHRINE_EVERY_M)) return 0;
+  return h & 1 ? 1 : -1;
+}
 
 
 /** Coarse terrain samples every this many tiles, interpolated between. */
@@ -865,6 +875,24 @@ export class LocalWorld {
         object[k] = 0;
         built[k] = 1;
       });
+    }
+
+    // ---- Wayside shrines (docs/design/religion.md, R3): by a road now and then (a segment one in
+    // so many by its length, about one every few km), on one side of it, the same from every chunk.
+    for (const sg of segs) {
+      if (sg.ground !== 'road') continue;
+      const a = this.frame.fromLL(sg.ax, sg.ay), b = this.frame.fromLL(sg.bx, sg.by);
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = DMath.hypot2(dx, dy);
+      const side = waysideShrine(this.seed, sg, len);
+      if (!side) continue;
+      const off = sg.hw + 2 * TILE_M;
+      const mx = (a[0] + b[0]) / 2 + (side * -dy / len) * off, my = (a[1] + b[1]) / 2 + (side * dx / len) * off;
+      const x = Math.floor(mx / TILE_M) - tx0, y = Math.floor(-my / TILE_M) - ty0;
+      if (x < 0 || y < 0 || x >= CHUNK || y >= CHUNK) continue;
+      const k = y * CHUNK + x;
+      if (built[k] || GROUND_TILES[ground[k]].water !== undefined) continue;
+      object[k] = O('wayside_shrine');
+      built[k] = 1;
     }
 
     // ---- River crossings off the roads (local/crossings.ts; water.md, W3): footbridges, timber
