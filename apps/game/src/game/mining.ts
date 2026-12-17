@@ -39,6 +39,9 @@ import { inTheDeep } from './camp';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
 
+/** The chance a worked-out stope's roof comes down behind the miner (less for the skilled), and the minutes to dig through it. */
+const COLLAPSE = 0.3, CLEAR_MIN = 120;
+
 /** What is kept in the save: the veins worked (by tile and level) and how often, and the outcrops noticed or broken out. */
 export interface MiningData {
   v: [string, number][];
@@ -92,7 +95,7 @@ const OUTCROP_DC = 30, NOTICE_R = 3, NOTICE_EVERY = 3600;
 const PICKS = ['pick'], MAKESHIFT = ['hammer', 'crowbar'];
 
 export class Mining extends FieldWork {
-  static readonly IDS = new Set(['mine:vein', 'mine:outcrop', 'mine:crystal']);
+  static readonly IDS = new Set(['mine:vein', 'mine:outcrop', 'mine:crystal', 'mine:clear']);
   /** The good workings had of each vein, by `x,y,z`. */
   private worked = new Map<string, number>();
   /** The outcrops noticed (0) or broken out (1), by `x,y`. */
@@ -254,10 +257,34 @@ export class Mining extends FieldWork {
 
   // ---- The skill menu ----------------------------------------------------------------------------
 
+  /**
+   * A stope worked out (from play, 17 December 2026): its roof, robbed of the rock that held it, may
+   * come down behind the miner (a chance of 30 in 100, less for the skilled: Mining 40 halves it),
+   * filling the gallery with fallen rock: dug through in an hour or two (`mine:clear`). The dust and
+   * stones bruise them.
+   */
+  private mayCollapse(x: number, y: number): void {
+    const g = this.g, a = this.s.player;
+    const sk = a?.get(Skills)?.effective('mining') ?? 0;
+    if (g.dice.random() >= Math.max(0.08, COLLAPSE - sk / 270)) return;
+    // Behind the miner (away from the vein), else beside them: open floor, no one on it.
+    const bx = g.px + Math.sign(g.px - x), by = g.py + Math.sign(g.py - y);
+    const spots: [number, number][] = [[bx, by]];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && !(g.px + dx === x && g.py + dy === y)) spots.push([g.px + dx, g.py + dy]);
+    const spot = spots.find(([sx, sy]) => g.map.passable(sx, sy) && g.map.objectAt(sx, sy, g.z) === 0 && !this.s.people.at(sx, sy, g.z));
+    if (!spot) return;
+    g.map.setObjectAt(spot[0], spot[1], g.z, objectId('rockfall')!);
+    a?.get(Health)?.hurt({ kind: 'bruise', sev: 2, cause: 'a fall of rock', now: g.time });
+    g.say('With a groan of timber the worked-out roof gives way: rock comes down in a roar of dust behind you, and fills the gallery. You will have to dig your way through.', undefined, 'hurt');
+    g.refresh();
+  }
+
   actions(x: number, y: number): TileAction[] {
     const out: TileAction[] = [];
     if (this.s.state.mode !== 'local' || !this.g.map.loaded(x, y)) return out;
     const tool = this.tool();
+    // A fall of rock: dug through with a pick or a shovel (a hammer or crowbar at a pinch).
+    if (this.objName(x, y) === 'rockfall') out.push({ id: 'mine:clear', label: `Dig through the fallen rock (${tool?.makeshift ? `with your ${tool.name}, ` : ''}two hours)`, why: tool || this.count('shovel') || this.count('spade') ? null : 'You need a pick or a shovel to dig through it.' });
     const noTool = 'You need a pick (or, at a pinch, a hammer or a crowbar).';
     if (this.isVein(x, y)) out.push({ id: 'mine:vein', label: `Work the vein${this.knows() ? ` of ${this.yieldWord(this.veinOf(x, y))}` : ''} (Mining${tool?.makeshift ? `, with your ${tool.name}` : ''})`, why: tool ? null : noTool });
     if (this.isCrystal(x, y)) out.push({ id: 'mine:crystal', label: `Break off crystals (Mining${tool?.makeshift ? `, with your ${tool.name}` : ''})`, why: tool ? null : noTool });
@@ -271,7 +298,15 @@ export class Mining extends FieldWork {
     if (!a) return;
     const why = this.actions(x, y).find((t) => t.id === what)?.why;
     if (why) return void this.s.say(why);
-    const tool = this.tool()!;
+    const tool = this.tool();
+    if (what === 'mine:clear') {
+      if (!(await this.spend(CLEAR_MIN * 60, 'Digging through the fallen rock', `clear:${x},${y}`))) return;
+      g.map.setObjectAt(x, y, g.z, objectId('rubble')!);
+      this.s.say('You dig and heave until the way is open again, through a heap of broken rock.');
+      g.refresh();
+      return;
+    }
+    if (!tool) return;
     if (what === 'mine:vein') {
       const id = this.veinOf(x, y), key = this.veinKey(x, y);
       if (!(await this.spend(VEIN_MIN * 60, 'Working the vein', `vein:${key}`))) return;
@@ -294,6 +329,7 @@ export class Mining extends FieldWork {
       const spent = done >= this.workingsOf(x, y);
       if (spent) g.map.setObjectAt(x, y, g.z, objectId('rubble')!);
       this.s.say(`You work the vein with your ${tool.name} and get ${itemName(it, n === 1)}.${spent ? ' That is the last of it: the rest is barren rock.' : ''}`);
+      if (spent) this.mayCollapse(x, y);
     } else if (what === 'mine:crystal') {
       const key = this.veinKey(x, y);
       if (!(await this.spend(CRYSTAL_MIN * 60, 'Breaking off crystals', `crystal:${key}`))) return;

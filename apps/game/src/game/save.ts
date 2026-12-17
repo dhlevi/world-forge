@@ -8,6 +8,8 @@
  * page's local storage; either can be exported to a file and imported again.
  */
 import type { VoyageData } from './voyages';
+import type { CargoData } from './cargo';
+import type { DivingData } from './diving';
 import type { QuestsData } from './quests';
 import type { EndlessData } from './endless';
 import type { ArenaData } from './arena';
@@ -72,7 +74,7 @@ export interface SaveParts {
   /** The people of the bubble as they stand toward the wanderer, the dead, where people are to be found, the tongues spoken with, and the tracks about (world/opinions.ts, world/senses.ts, game/whereabouts.ts). */
   people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; dead?: string[]; whereabouts?: Known[]; tongues?: Record<string, number> };
   /** The wanderer's snares, pits and set lines, and the beasts gone from the land or wounded (game/trapping.ts, game/fishing.ts, world/fauna.ts). */
-  wild?: { snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; herbs?: HerbsData; mining?: MiningData; boats?: BoatsData };
+  wild?: { snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; herbs?: HerbsData; mining?: MiningData; boats?: BoatsData; diving?: DivingData };
   /** The law's record of the wanderer (world/law.ts). */
   law?: LawData;
   /** The quests and the storyteller's events (game/quests.ts, game/events.ts). */
@@ -99,6 +101,8 @@ export interface SaveParts {
   desertion?: DesertionData;
   /** A voyage by sea under way (game/voyages.ts; water.md, W4). */
   voyage?: VoyageData | null;
+  /** A cargo of one's own (game/cargo.ts). */
+  cargo?: CargoData;
   /** Walls and motes made by magic for a time (game/magic.ts); the spells on the wanderer are saved with them. */
   magic?: MagicSaveData;
 }

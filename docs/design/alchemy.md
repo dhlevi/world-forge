@@ -59,7 +59,8 @@ religion, then weather and the world). Numbers below are proposed.
 - **Toxicity builds up** in the body as potions and raw ingredients are taken, and falls over hours.
   High toxicity brings inebriation (the same state as strong drink: unsteady, slow, bold, sick),
   then vomiting and senselessness, and at its height it kills.
-- **Inebriation** is shared with ale, wine and spirits, which do not yet make anyone drunk.
+- **Inebriation** is shared with ale, wine and spirits, which make the wanderer drunk (A2) and, of an
+  evening, some of the townsfolk too (game/tipplers.ts: from play, 17 December 2026).
 - **Poisons are of types** (proposed: blood, nerve, gut, and the paralysing venoms), each with its own
   course: some act at once, some over hours as an illness does.
 - **Immunity to a poison** grows by taking it in small doses and surviving it, as immunity to an
@@ -381,10 +382,8 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   `fences`), at its full worth, or by an apothecary where the law does not forbid poison
   (`forbidsPoison`), at half. Sold to the wanderer only by a fence, or a witch who trusts them.
 - **The guild:** a guild of alchemists (where a town has one) has a shop as above. Its bench is
-  free only to its members (as A2 said; not yet built: `BENCH_TRADES` hires it from apothecaries and
-  alchemists alike). There is no guild membership yet, so until there is, the guild's bench is hired
-  as any other; the free bench comes with guild memberships, planned soon as a system of their own
-  (joining, dues, rank), not inside A4.
+  free only to its members (as A2 said; built with the guild memberships: game/factions.ts
+  `freeBench`; to others it is hired as any other).
 - **Guild work:** the guild's request for simples (`guild_reagents`) asks for a named ingredient of
   the region in season (so many handfuls of yarrow, of fly agaric caps), and a new request asks for
   potions of an effect at a strength ("three draughts of mending, fair or better").
@@ -472,8 +471,12 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   within three tiles, a try an hour, by Mining against 30 or Alchemy against 40, and shown (the
   `outcrop` tile, painted with the rest); broken out with a pick, hammer or crowbar in a quarter of an
   hour for one or two pouches (a fumble shatters it), once.
-- **Not yet:** a collapse of a worked-out stope that blocks the way (it could shut the miner in); the
-  realm's metals deciding a mine's veins; iron ore for the smiths (crafting).
+- **A worked-out stope's roof** (from play, 17 December 2026; game/mining.ts `mayCollapse`): when a
+  vein is spent, a chance of 30 in 100 (less for the skilled: at least 8; Mining 40 near halves it)
+  that the roof comes down behind the miner: a fall of rock (the `rockfall` tile, blocking and
+  opaque) on the open floor beside them, and bruises. Dug through in two hours with a pick or shovel
+  (`mine:clear`), leaving rubble. (The realm's metals and iron ore for the smiths: crafting.md,
+  Mining for metals and gems.)
 - **Tests:** `scripts/mining-test.ts`.
 
 ### A4d: teaching
@@ -514,7 +517,8 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   tells the two strongest virtues of each; a **book of alchemy** (new: 120 copper, the guild sells it;
   Alchemy to 30) tells every virtue of every mineral and salt, and sets out four brews (mending,
   staunching, cooling fever, warding: the same in every copy). A book read once says so (`Item.lore`).
-- **Not yet:** half price to the guild's members waits for guild memberships.
+- **Members** of the guild of alchemists pay half for its lessons and brews (game/teaching.ts, by
+  `hallRank`; built with the guild memberships).
 - **Tests:** `scripts/alchemy-world-test.ts` (the A4d sections).
 
 ### Tests

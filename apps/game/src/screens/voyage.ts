@@ -9,6 +9,7 @@ import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
 import type { Passage, SeaEvent, VoyageClass } from '../game/voyages';
 import VoyageView from './views/VoyageView.vue';
+import { moneyWords } from '../game/quests/words';
 
 export class VoyageScreen extends Screen {
   readonly view = VoyageView;
@@ -39,7 +40,21 @@ export class VoyageScreen extends Screen {
 
   passages(): Passage[] {
     void this.state.rev;
-    return this.fromId ? this.voyages.passages(this.fromId) : [];
+    return this.fromId ? this.voyages.allPassages(this.fromId) : [];
+  }
+
+  /** A cargo of one's own (game/cargo.ts): a lot bought or sold here. */
+  buyLot(k: number): void {
+    if (!this.fromId) return;
+    this.state.message = this.play.session.cargo.buy(this.fromId, k) ?? '';
+    this.state.rev++;
+  }
+
+  sellLot(k: number): void {
+    if (!this.fromId) return;
+    const r = this.play.session.cargo.sell(this.fromId, k);
+    this.state.message = 'why' in r ? r.why : `Sold for ${moneyWords(r.got)}.`;
+    this.state.rev++;
   }
 
   /** Whether the sea lanes are still being asked after (the markets not yet known, or the courses not yet charted). */

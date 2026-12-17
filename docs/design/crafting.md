@@ -274,7 +274,10 @@ Stone, on the same engine (`src/data/recipes/stone.json`; `game/crafting.ts`; te
 - **New things:** blocks of stone, a mortar and pestle, a stone knife, a stone spearhead and a
   stone-tipped spear; a mason's hammer, a set of iron wedges and a pick (at the smithies and stores).
 
-Not yet: quarrying the rock faces and cliffs, and mining (with weather and the world, X5).
+Quarrying bare rock (from play, 17 December 2026; game/crafting.ts `quarry:face`): an open face of
+rock, sandstone or lava rock is quarried with a pick, or a hammer and wedges (a crowbar or hammer
+alone at a pinch), in six hours, by Masonry against 20, for one block fewer than a boulder gives; the
+face is left as scree. (Mining: alchemy.md A4c and Mining for metals and gems, below.)
 
 ## Stage 3, as built (11 December 2026)
 
@@ -450,8 +453,16 @@ hired from a jeweller, goldsmith, silversmith or lapidary, or free to a member o
 - **The smiths' hall** asks for rings of silver or gold, none poor, of the wanderer's making
   (`guild_rings`); work now asks for a piece by its metal (`questKey`: "ring|gold"; a bought piece is
   silver).
-- **Not yet:** pearl and coral gathering (shellfish beds, diving); stones of several kinds in one
-  piece; engraving words or arms (a seal's device). (Bronze tools and arms: Bronze, below.)
+- **Pearls and coral** (from play, 17 December 2026; game/diving.ts): shellfish beds lie on one
+  shallow water tile in twenty-five (the same always), felt about for by wading at the bed's edge
+  (half an hour, Survival against 20: two to five shellfish, two more on a fine roll, a new
+  provision eaten raw), and picked bare for a week; one in twenty-five of the sea's oysters holds a
+  pearl, one in sixty of fresh water's mussels. Swimming in deep water, a dive (a quarter of an hour,
+  tiring) for the oysters of a deeper bed (Swimming against 35: three to eight, a pearl in twelve)
+  or, in a warm sea (its coldest month 18 °C or more), for red coral (Swimming against 50: a branch,
+  two on a fine roll). A failed dive leaves the diver gasping, a fumble choking (water in the lungs).
+  Tests: `smalls-test.ts`.
+- **Not yet:** stones of several kinds in one piece; engraving words or arms (a seal's device). (Bronze tools and arms: Bronze, below.)
 - **Tests:** `scripts/jewellery-test.ts` (the later sections).
 
 ## Bronze (built 14 December 2026; since folded into The metals, below)
@@ -556,7 +567,10 @@ bronze, iron, steel and mithril; new armour and shields; every piece made of any
   deep's own goods, and a little of the halls' best: steel billets, fine stones, a fine piece of steel;
   buys good metalwork and jewellery). Met at work and talked to, each sells from their own wares; each,
   a dwarf, may be one of the few who keep mithril, as a smith may.
-- **Not yet:** elves trading mithril.
+- **Elves** (from play, 17 December 2026; game/mithril.ts `elvenKeeper`): an elven smith, jeweller,
+  armourer, merchant or trader may keep mithril (one in five of them), shown on the same terms as a
+  dwarf's; they part more often with a finished piece (a ring, circlet, necklace, bracelet, brooch,
+  dagger, sword or shirt of mail, fine or masterwork) than a billet.
 - **Tests:** `scripts/jewellery-test.ts`, `scripts/mining-test.ts` and `scripts/guilds-test.ts` (the
   later sections).
 

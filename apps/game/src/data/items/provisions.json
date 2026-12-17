@@ -477,6 +477,26 @@
         "apothecary"
       ],
       "about": "Strong spirits, distilled from wine: four burning swallows. The alchemist's base for a tincture."
+    },
+    {
+      "id": "shellfish",
+      "name": "shellfish",
+      "plural": "shellfish",
+      "kind": "food",
+      "weight": 0.1,
+      "bulk": 0.1,
+      "size": "tiny",
+      "value": 1,
+      "stack": 30,
+      "food": {
+        "kcal": 40,
+        "verb": "open and eat a shellfish"
+      },
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "Oysters, mussels or clams, gathered from a bed in the shallows, eaten raw from the shell. Now and then one holds a pearl."
     }
   ]
 }

@@ -21,6 +21,7 @@
  * at half that. Poison is bought only by an apothecary or the guild where the law allows it, at half;
  * else by a fence (game/factions.ts). A witch who trusts the wanderer sells a poison.
  */
+import { drinkMods, inDrink } from '../game/tipplers';
 import { reactive } from 'vue';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { Screen } from '../engine/screens';
@@ -43,7 +44,7 @@ import { RARE_MINERALS } from '../game/alchemy';
 import { STUFF } from '../actors/items/stuff';
 import { jewellerBuys, jewellerWares } from '../game/jewellers';
 import { HALL_TAGS, hallBuys, hallWares } from '../game/hall-trade';
-import { keepsMithril, MITHRIL_DEAR, mithrilHint, mithrilWares, showsMithril } from '../game/mithril';
+import { elvenKeeper, keepsMithril, MITHRIL_DEAR, mithrilHint, mithrilWares, showsMithril } from '../game/mithril';
 import type { Resident } from '../world/population';
 
 /** Copper dealt for each point of a name as a trader (game/reputation.ts). */
@@ -146,7 +147,7 @@ export class ShopScreen extends Screen {
   /** Trading, once a day at a place: the grade holds for the day. */
   private haggle(): Grade {
     const now = this.play.now(), a = this.play.player;
-    const mods = this.keeper ? this.play.session.attraction.mods(this.keeper, 'trading') : [];
+    const mods = this.keeper ? [...this.play.session.attraction.mods(this.keeper, 'trading'), ...drinkMods(inDrink(this.keeper, this.play.now()), 'trading')] : [];
     return this.play.session.dealings.once(now, this.place.id, 'trading', () => (a ? check(a, 'trading', { difficulty: DC.routine, now, mods }).grade : 'near'));
   }
 
@@ -375,7 +376,7 @@ export class ShopScreen extends Screen {
     }
     // A dwarven smith's or merchant's mithril, for a trusted friend (game/mithril.ts): dear.
     if (this.keeper && showsMithril(this.play.session, this.keeper)) {
-      for (const w of mithrilWares(r)) out.push({ item: w.item, price: Math.round(askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear) * MITHRIL_DEAR), left: w.left });
+      for (const w of mithrilWares(r, elvenKeeper(this.keeper))) out.push({ item: w.item, price: Math.round(askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear) * MITHRIL_DEAR), left: w.left });
     }
     // A caravan's load (E3): its goods, as many as it carries, at a tenth over their price where they came from.
     if (this.place.cargo) {

@@ -33,6 +33,7 @@
  */
 import { HALL_TAGS } from './hall-trade';
 import { BOAT_FEE } from './boats';
+import { drinkMods, inDrink } from './tipplers';
 import { poisonous } from '../rules/oils';
 import { jobFor, whyNot as whyNotJob, type Job } from './earning';
 import { careFor } from '../rules/treatment';
@@ -360,6 +361,11 @@ export class Conversation {
     if (/fisher|boat(man|woman)|ferry(man|woman| hand)|dockhand|waterman|stevedore/.test(this.r.p.trade.toLowerCase()) && this.s.game.z === null && this.s.justice.settlement()) {
       out.push({ id: 'hireboat', label: `Will you hire me a rowing boat for the day? (${moneyText(BOAT_FEE)})`, why: cold ? 'They will not deal with you.' : (this.s.player?.get(Inventory)?.money() ?? 0) < BOAT_FEE ? 'You have not the coin.' : null });
     }
+    // A passage by sea, asked of the seafolk of a port (game/voyages.ts; water.md, W4: from play, 17 December 2026).
+    const port = this.s.justice.settlement();
+    if (/sailor|mariner|boatswain|ship'?s? ?master|sea captain|\bmate\b|harbour|dockhand|stevedore/i.test(this.r.p.trade) && this.s.game.z === null && port && this.s.voyages.isPort(port.id)) {
+      out.push({ id: 'passage', label: 'What ships are sailing, and where? I want a passage.', why: cold ? 'They will not deal with you.' : null });
+    }
     const fw = fitterOf(this.r.p.trade), pl = this.s.player, pinv = pl?.get(Inventory);
     if (fw && pl && pinv && !this.tried.has('fit')) {
       const items = toFit(pl, pinv, fw), ffee = items.reduce((t, i) => t + fitFee(i), 0);
@@ -407,7 +413,7 @@ export class Conversation {
   }
 
   /** Asks or does a thing; returns what to open (a shop, or the place's scene), if anything. */
-  ask(id: string): { open?: 'shop' | 'scene' | 'deep' | 'crafting' | 'brewing'; place?: SitePlace; keeper?: Resident } | void {
+  ask(id: string): { open?: 'shop' | 'scene' | 'deep' | 'crafting' | 'brewing' | 'voyage'; place?: SitePlace; keeper?: Resident; port?: string } | void {
     const o = this.options().find((x) => x.id === id);
     if (!o || o.why) return;
     this.lines.push({ who: 'you', text: o.label });
@@ -478,6 +484,12 @@ export class Conversation {
       case 'truenames':
         this.say(this.s.sigils.tellHousehold(this.r));
         break;
+      case 'passage': {
+        const port = this.s.justice.settlement();
+        if (!port) return;
+        this.say(/master|captain|mate/i.test(this.r.p.trade) ? 'I sail when the tide serves. Here is who is bound where, and for what: take your pick.' : 'Ask along the quays: here is what is bound where, from what I hear.');
+        return { open: 'voyage', port: port.id };
+      }
       case 'hireboat': {
         const why = this.s.boats.hireBoat();
         this.say(why ? (why.startsWith('There is no open water') ? 'Gladly, but not here: come down to the water\'s edge, and I will bring one round.' : why) : 'There she is, beside you. Bring her back by this time tomorrow, mind, or I come looking for her.');
@@ -660,7 +672,7 @@ export class Conversation {
     const v = this.regard();
     const base = DC.easy + Math.round(Math.max(0, -v) / 3);
     if (kind === 'persuade') {
-      const r = check(a, 'persuasion', { difficulty: base, now: t, mods: this.s.attraction.mods(this.r, 'persuasion') });
+      const r = check(a, 'persuasion', { difficulty: base, now: t, mods: [...this.s.attraction.mods(this.r, 'persuasion'), ...drinkMods(inDrink(this.r, t), 'persuasion')] });
       if (r.ok) {
         this.lift += 20 + (r.grade === 'fine' ? 10 : 0);
         ops.add(p.id, p.name, 'talked me round', 2, t, 5);
@@ -687,7 +699,7 @@ export class Conversation {
       }
       return;
     }
-    const r = check(a, 'deception', { difficulty: base + (isWatch(this.r) ? 10 : 0), now: t, mods: this.s.attraction.mods(this.r, 'deception') });
+    const r = check(a, 'deception', { difficulty: base + (isWatch(this.r) ? 10 : 0), now: t, mods: [...this.s.attraction.mods(this.r, 'deception'), ...drinkMods(inDrink(this.r, t), 'deception')] });
     if (r.ok) {
       this.lift += 25;
       this.say('Oh, I see. In that case, ask away.');

@@ -653,6 +653,16 @@ function thing(name: string, v: number): Sprite | null {
       return finish(s, 60);
     }
     // A ferry (water.md, W3): the flat boat, and the bell on its post.
+    // A fall of rock in a mine gallery (alchemy.md, A4c).
+    case 'rockfall': {
+      const r = ramp('#6e665c');
+      s.ellipse(8, 11, 7, 4.5, r[1]);
+      s.ellipse(5, 8, 4, 3.5, r[2]);
+      s.ellipse(11, 7, 4.5, 4, r[3]);
+      s.ellipse(8, 4, 3, 2.5, r[2]);
+      s.line(2, 12, 13, 5, hex('#5a4630'));
+      return finish(s, 75);
+    }
     case 'ferry_boat': {
       const w = ramp('#7d6040');
       s.rect(2, 1, 12, 14, w[1]);

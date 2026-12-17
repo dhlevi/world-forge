@@ -29,6 +29,7 @@ import { placeLayout } from './place-layout';
 import { seaOf } from './water';
 import { townGraph } from './towns';
 import { marketGraph, seaRouteOf } from './markets';
+import { riverLanesOf } from './river-lanes';
 import { realmGraph } from './realms';
 import { harvestsAt, tradeDays } from './trade';
 import { deepAtlas, deepLanding, deepWayAt } from './deep';
@@ -313,6 +314,9 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'seaRoute') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'seaRoute', id: m.id, route: seaRouteOf(world, m.from, m.to) });
+    } else if (m.type === 'riverLanes') {
+      if (!world) throw new Error('No world yet.');
+      post({ type: 'riverLanes', id: m.id, lanes: riverLanesOf(world, m.from) });
     } else if (m.type === 'realms') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'realms', id: m.id, realms: realmGraph(world) });

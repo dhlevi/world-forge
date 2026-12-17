@@ -339,6 +339,8 @@ const OBJECT: Def[] = [
   o('rowboat', 'u', '#7a5a3a', 'a rowing boat', 'A small hired boat with its oars shipped.'),  // A ferry over a river (water.md, W3): its flat boat moored by a landing, and the bell to call it.
   o('ferry_boat', '=', '#7d6040', 'the ferry', 'A broad flat ferry boat of planks with a rail along each side, moored at the landing.'),
   o('ferry_bell', 'i', '#b08a3a', 'a ferry bell', 'A brass bell hanging from a post at the landing, its rope tied off: ring it to call the ferryman.'),
+  // A fall of rock in a mine (docs/design/alchemy.md, A4c: a worked-out stope's roof come down).
+  o('rockfall', '%', '#6e665c', 'fallen rock', 'A heap of broken rock and timber fallen from the roof, filling the gallery: it must be dug through.', { opaque: true, variants: 2 }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

@@ -25,6 +25,7 @@ import type { Mod } from '../actors/checks';
 import type { Species } from '@worldforge/core/local/fauna';
 import { LOUD } from '../world/senses';
 import { cap } from '../util';
+import { deliver } from '../rules/oils';
 import type { PlaySession } from './session';
 
 export class Fights {
@@ -279,7 +280,17 @@ export class Fights {
     const ex = this.takeBlow(callName(r, this.s.people.opinions), folkFight(r, f?.intent ?? 'defend'), r.actor.get(Health) ?? null, f?.stance, blow, r.p.female ? 'her' : 'his');
     // Their weapon wears as the wanderer's does, landing or turned (crafting.md, The metals).
     const inv = r.actor.get(Inventory), w = inv ? armsOf(inv).weapon : null;
-    if (ex && w && blow.name === itemName({ ...w, qty: 1 })) wearDown(w, ex.hit ? ARMS_WEAR.hit : ARMS_WEAR.parry);
+    if (ex && w && blow.name === itemName({ ...w, qty: 1 })) {
+      wearDown(w, ex.hit ? ARMS_WEAR.hit : ARMS_WEAR.parry);
+      // An oiled blade (world/belongings.ts): its oil into the wound, a dose spent.
+      const c = w.coat, h = this.s.health();
+      if (ex.hit && c && h && (ex.wounds as HealthWound[]).some((x) => x.kind !== 'bruise' && x.kind !== 'fracture')) {
+        const took = deliver(h, c.effects, c.poison, 1, this.s.game.time);
+        c.doses -= 1;
+        if (c.doses <= 0) delete w.coat;
+        this.s.game.say(`${cap(callName(r, this.s.people.opinions))}'s blade was oiled with ${c.name}${took.length ? `: ${took.join(' ')}` : '.'}`, undefined, 'hurt');
+      }
+    }
   }
 
   /** A blow at the wanderer: their defence, the wound, waking them if asleep. */

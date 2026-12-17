@@ -21,6 +21,7 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import { CREW_PAY, fares, FERRY_HOURS, FERRY_KM, SHIP_HOUR, type Passage, type SeaEventKind } from '../src/game/voyages';
 import type { ChunkData, LocalSite, MarketNode, SiteInfo, SitePlace, StartSite, TownNode } from '../src/worker/protocol';
 import { seaNews } from '../src/game/sea-news';
+import { GOODS } from '../src/actors/data/goods';
 import { checkTemplates, TEMPLATE_BY_ID } from '../src/game/quests/templates';
 import type { RoleRef } from '../src/game/quests/model';
 import { kmBetween } from '../src/util';
@@ -60,7 +61,10 @@ const NODES: MarketNode[] = [
   node('E', 'Inland', 10.3, 50.2, [[0, 40, 0, 5]], false),
   // A port on the way along the course to Farport (stub below), not on Onson's lanes.
   node('F', 'Midway', 12.5, 51.75, []),
+  // A town up Onson's river (worker/river-lanes.ts: stubbed below).
+  node('G', 'Riverton', 11, 50.5, [], false),
 ];
+const RIVER: [number, number][] = [[10, 50], [10.4, 50.1], [10.7, 50.35], [11, 50.5]];
 /** The course charted from Onson to Farport: north about a headland, by Midway. */
 const COURSE: [number, number][] = [[10, 50], [11.2, 51.2], [12.5, 51.7], [13.8, 51.4], [15, 51]];
 
@@ -70,6 +74,7 @@ async function play(hour = 9, charts = false): Promise<PlaySession> {
   const o: PlayOptions = { site, tile: [restore.player.x, restore.player.y], sites: [town], gameId: restore.id, settings: restore.settings, restore, character: null };
   const w = world();
   if (charts) w.seaRoute = async (from, to) => (from === 'A' && to === 'C' ? { pts: COURSE, km: kmOf(COURSE) } : null);
+  if (charts) w.riverLanes = async (from) => (from === 'A' ? [{ to: 'G', toName: 'Riverton', pts: RIVER, km: Math.round(kmOf(RIVER)), downKm: 0 }] : []);
   const s = new PlaySession(w, host, o);
   const N = CHUNK * CHUNK;
   const [cx0, cy0] = [Math.floor(X / CHUNK), Math.floor(Y / CHUNK)];
@@ -128,9 +133,9 @@ console.log('\nthe docks');
   // The docks' menu (screens/place-scene.ts) offers the passage in a port, and not in an inland town (from play, 16 December 2026).
   const s = await play();
   const scene = (siteId: string) => s.voyages.dockOffer(siteId);
-  const here = scene('A'), inland = scene('E');
-  ok(!!here && !here.disabled, 'at a port\'s docks: "Ask at the docks for a passage by sea"');
-  ok(!!inland?.disabled, `at a river town's: none ("${inland?.disabled}")`);
+  const here = scene('A');
+  ok(!!here && !here.disabled, `at a town's docks: "${here.label}"`);
+  ok(s.voyages.allPassages('E').length === 0, 'and from an inland town with no river lanes, no passage');
 }
 
 console.log('\na charted course, and a port on the way');
@@ -178,6 +183,48 @@ console.log('\na charted course, and a port on the way');
   t.voyages.answer('ashore');
   const at = t.voyages.land();
   ok(at?.id === 'F' && !t.voyages.active && /leave the ship at Midway/.test(log(t)), 'or going ashore there, leaving the voyage');
+}
+
+console.log('\nby river');
+{
+  const s = await play(9, true);
+  s.player!.need(Inventory).earn(200);
+  await s.voyages.chart('A');
+  const p = s.voyages.allPassages('A').find((x) => x.kind === 'river');
+  ok(!!p && p.to === 'G' && !p.down && p.hours === Math.ceil(kmOf(RIVER) / 3.5), `a riverboat up the river to Riverton (${p?.km} km, ${p?.hours} h against the current)`);
+  ok(!s.voyages.passages('A').some((x) => x.kind === 'river'), 'kept apart from the sea lanes (the sea\'s work and news)');
+  ok(s.voyages.book('A', p!, 'deck') === null && /aboard the riverboat for Riverton/.test(log(s)), 'aboard the riverboat');
+  sailThrough(s);
+  ok(s.voyages.land()?.id === 'G' && Math.abs(s.party()[0] - 11) < 0.02, 'and ashore at Riverton, the boat having followed the river');
+}
+
+console.log('\na cargo of one\'s own');
+{
+  const s = await play();
+  const inv = s.player!.need(Inventory);
+  inv.earn(2000);
+  const offers = s.cargo.offers('A');
+  ok(offers.length > 0 && offers.every((o) => o.price > 0), `goods to be had by the lot at the docks (${offers.slice(0, 3).map((o) => `${o.name} ${o.price}`).join(', ')})`);
+  const k = offers[0].k, before = inv.money(), stock = s.markets.stock(s.markets.at('A')!, k);
+  ok(s.cargo.buy('A', k) === null && s.cargo.buy('A', k) === null && before - inv.money() === 2 * offers[0].price, 'two lots bought, at the docks\' price');
+  ok(s.markets.stock(s.markets.at('A')!, k) < stock, 'the market\'s stock the less for it');
+  const p = s.voyages.passages('A').find((x) => x.to === 'C')!, freight = s.cargo.freight('A', p.km), had = inv.money();
+  ok(freight > 0 && s.voyages.book('A', p, 'deck') === null && had - inv.money() === p.deck + freight, `shipped with the passage: the fare and ${freight} copper freight`);
+  ok(s.cargo.at('aboard').length === 1 && /into the hold/.test(log(s)), 'in the hold');
+  sailThrough(s, (o) => (o.some((x) => x.id === 'pay') ? 'pay' : o[o.length - 1].id));
+  s.voyages.land();
+  const landed = s.cargo.at('C');
+  ok(landed.length === 1 && landed[0].n >= 1, `landed at Farport, into its warehouse (${s.cargo.words(landed)})`);
+  const sold = s.cargo.sell('C', k);
+  ok('got' in sold && sold.got > 0 && sold.got < s.cargo.price('C', k, true)!, `a lot sold there, a little under the market's price (${'got' in sold ? sold.got : sold.why})`);
+  // Pirates who have their way take half of what is aboard.
+  s.cargo.lots = [{ k, n: 4, paid: 400, at: 'aboard' }];
+  const lost = s.cargo.lose(0.5, () => 0);
+  ok(lost === `2 lots of ${GOODS[k].name}` && s.cargo.lots[0].n === 2 && s.cargo.lots[0].paid === 200, `plundered: ${lost}`);
+  const saved = JSON.parse(JSON.stringify(s.cargo.export()));
+  s.cargo.import(undefined);
+  s.cargo.import(saved);
+  ok(s.cargo.lots.length === 1 && s.cargo.lots[0].n === 2, 'kept in the save');
 }
 
 console.log('\non deck, by the ferry');

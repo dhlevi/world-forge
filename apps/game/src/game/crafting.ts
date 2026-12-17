@@ -20,7 +20,7 @@
  *
  * Proposed numbers, to tune in play.
  */
-import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { G, GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { Health } from '../actors/health';
 import { stoneOf, stuffWord } from '../actors/items/stuff';
 import { check, type Grade } from '../actors/checks';
@@ -43,6 +43,8 @@ const NETTLE_GROUND = new Set(['grass', 'grass_lush', 'grass_dry', 'mound', 'for
 const SHEAR_MIN = 20, NETTLE_MIN = 30;
 /** Minutes to break a boulder into blocks with proper tools (half again with makeshift ones), and the blocks it gives by the roll. */
 const QUARRY_MIN = 150;
+/** Quarrying bare rock out of doors (from play, 17 December 2026): minutes, and the ground it can be done on. */
+const FACE_MIN = 360, QUARRY_GROUND = new Set(['rock', 'sandstone', 'lava_rock']);
 const QUARRY_BLOCKS: Record<Grade, number> = { fumble: 0, fail: 0, near: 3, success: 4, fine: 5 };
 /** A bench's fee an hour (copper), and the hours hired at a time. */
 export const BENCH_FEE = 2, BENCH_HOURS = 4;
@@ -80,7 +82,7 @@ export interface CraftOption {
 }
 
 export class Crafting extends FieldWork {
-  static readonly IDS = new Set(['craft', 'shear', 'nettles', 'quarry']);
+  static readonly IDS = new Set(['craft', 'shear', 'nettles', 'quarry', 'quarry:face']);
   bench: CraftingData['bench'] | undefined;
   private shorn = new Map<string, number>();
 
@@ -311,6 +313,8 @@ export class Crafting extends FieldWork {
     if (heavy) out.push({ id: 'craft', label: `Work the ${itemName(g.ground.at(x, y).find((i) => defOf(i).hands === 2)!)} (crafting)` });
     // A boulder to break into blocks.
     if (OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name === 'boulder') out.push({ id: 'quarry', label: 'Break the boulder into blocks (Masonry)', why: this.quarryTools().why });
+    // Bare rock out of doors: blocks quarried out of the face (from play, 17 December 2026).
+    else if (g.z === null && g.map.objectAt(x, y, null) === 0 && QUARRY_GROUND.has(GROUND_TILES[g.map.groundAt(x, y, null)]?.name ?? '')) out.push({ id: 'quarry:face', label: 'Quarry blocks out of the bare rock (Masonry, half a day)', why: this.quarryTools().why });
     // A sheep to shear.
     const beast = s.fauna.at(x, y);
     if (beast && beast.s.id === 'sheep' && !beast.health?.dead && g.isVisible(x, y)) out.push({ id: 'shear', label: 'Shear the sheep (Animal handling)', why: this.whyNoShear(beast.id) });
@@ -389,6 +393,25 @@ export class Crafting extends FieldWork {
       g.map.setObject(x, y, objectId('stones') ?? 0);
       g.ground.put(x, y, blocks);
       this.s.say(`You split the boulder with ${t.words} into ${n} blocks of ${stuffWord(stuff)}${r.grade === 'near' ? ', ragged and uneven' : ''}. They lie where it stood.`);
+      g.refresh();
+      return;
+    }
+    if (what === 'quarry:face') {
+      // Cut and wedged out of the living rock: slower than a boulder, and a block fewer; the face
+      // left broken into scree, with the chips lying about.
+      const t = this.quarryTools();
+      if (!(await this.spend(FACE_MIN * 60 * (t.makeshift ? 1.5 : 1), 'Quarrying the rock', `face:${x},${y}`))) return;
+      const r = check(a, 'masonry', { difficulty: 20, now: g.time, mods: t.makeshift ? [{ why: 'makeshift tools', value: -10 }] : [] });
+      const n = Math.max(0, QUARRY_BLOCKS[r.grade] - 1);
+      if (r.grade === 'fumble') a.get(Health)?.hurt({ kind: 'bruise', sev: 3, cause: 'a slab of rock slipping free', now: g.time });
+      if (!n) return void this.s.say(r.grade === 'fumble' ? 'A slab slips free before you are ready and catches you as it falls; it breaks into rubble.' : 'You cut and wedge for hours, but the rock breaks into rubble and no block comes out whole.');
+      const gd = GROUND_TILES[g.map.groundAt(x, y, null)]?.name ?? '';
+      const stuff = stoneOf(gd, x, y);
+      const blocks = Array.from({ length: n }, () => makeItem('stone_block', { stuff, quality: r.grade === 'near' ? 'poor' : 'common' }));
+      g.map.setGroundAt(x, y, G('scree'));
+      g.map.setObject(x, y, objectId('stones') ?? 0);
+      g.ground.put(x, y, blocks);
+      this.s.say(`You cut ${n} blocks of ${stuffWord(stuff)} out of the rock with ${t.words}${r.grade === 'near' ? ', ragged and uneven' : ''}, and leave the face broken to scree.`);
       g.refresh();
       return;
     }

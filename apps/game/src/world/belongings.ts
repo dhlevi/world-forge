@@ -4,10 +4,11 @@
  * their home; the tools of their trade. From the same item definitions as the player's, made when
  * the person is first placed, the same every time for the same person (but for the items' uids).
  */
+import { COAT_BLOWS, coatable } from '../rules/oils';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { Inventory } from '../actors/items/inventory';
-import { makeItem, makeSmall } from '../actors/items/item';
+import { defOf, makeItem, makeSmall, type CoatData } from '../actors/items/item';
 import { smallFolk } from '../actors/items/fit';
 import { templateFolk } from '@worldforge/core/names/bundles/index';
 import { ITEM, type Quality } from '../actors/items/defs';
@@ -21,6 +22,13 @@ const QUALITY: Record<PlacedPerson['means'], Quality> = { destitute: 'poor', poo
 /** Trades that wear a robe (a priest's vestments, a scholar's gown). */
 const ROBED = /priest|acolyte|monk|nun|prior|brother of|hermit|scholar|master$|librarian|copyist|archmage|mage|reader/;
 /** Trades in armour, and those who lead them. */
+/** The underworld's trades that oil their blades, and the oils they use (a blood poison, a nerve poison, a sleeping draught). */
+const ROGUE_POISON = /cutthroat|assassin|cultist|poisoner|thug|footpad/;
+const POISON_COATS: Omit<CoatData, 'doses'>[] = [
+  { name: 'adder\'s blood', effects: [{ id: 'toxin', str: 3 }], poison: 'blood' },
+  { name: 'nightshade', effects: [{ id: 'toxin', str: 2 }, { id: 'numb', str: 2 }], poison: 'nerve' },
+  { name: 'poppy and henbane', effects: [{ id: 'sleep', str: 3 }] },
+];
 const ARMED = /soldier|guard|man-at-arms|woman-at-arms|sergeant|captain|turnkey|warden|bailiff|sellsword/;
 const LEADS = /sergeant|captain|warden/;
 /** Trades in a work apron. */
@@ -128,6 +136,13 @@ export function belongingsOf(p: PlacedPerson, seed: string): Inventory {
       const ring = makeItem(r() < 0.5 ? 'signet_ring' : 'ring', { quality: 'fine', make });
       if (inv.put(ring, { at: 'worn' })) inv.stow(ring);
     }
+  }
+  // A blade oiled with poison (docs/design/alchemy.md, from play, 17 December 2026): one robber in
+  // six, and the cutthroats, assassins and cultists of the underworld more often, the knife the least.
+  if (!child && (p.template === 'bandit' || ROGUE_POISON.test(t)) && r() < (p.template === 'bandit' ? 0.16 : 0.5)) {
+    const blades = inv.d.items.filter((i) => i.loc?.at !== 'worn' && coatable(i, defOf(i)) === 'blade');
+    const blade = blades.find((i) => i.def !== 'knife') ?? blades[0];
+    if (blade) blade.coat = { ...POISON_COATS[Math.floor(r() * POISON_COATS.length) % POISON_COATS.length], doses: COAT_BLOWS };
   }
   // One of the small folk (halflings, deep gnomes): all of it made to their size.
   if (smallFolk(templateFolk(CULTURES[p.culture]?.id ?? ''))) for (const it of inv.d.items) makeSmall(it);

@@ -4,6 +4,8 @@ import { computed, nextTick, ref, watch } from 'vue';
 import type { VoyageScreen } from '../voyage';
 import { moneyWords } from '../../game/quests/words';
 import { clockWords } from '../../game/travel-ui';
+import { GOODS } from '../../actors/data/goods';
+import { LOT_KG } from '../../game/cargo';
 
 const props = defineProps<{ screen: VoyageScreen }>();
 const screen = props.screen;
@@ -14,6 +16,10 @@ const passages = computed(() => (void st.rev, screen.passages()));
 const atSea = computed(() => (void st.rev, screen.atSea));
 const v = computed(() => (void st.rev, screen.voyages.v));
 const crewWhy = computed(() => (void st.rev, screen.voyages.crewWhy()));
+/** A cargo of one's own (game/cargo.ts): what is to be had here by the lot, and what lies here of one's own. */
+const cargoOpen = ref(false);
+const offers = computed(() => (void st.rev, screen.fromId ? s.cargo.offers(screen.fromId) : []));
+const mine = computed(() => (void st.rev, screen.fromId ? s.cargo.at(screen.fromId).map((l) => ({ ...l, name: GOODS[l.k].name, sell: s.cargo.price(screen.fromId!, l.k, false) })) : []));
 /** Those going with the wanderer (the people escorted), whose fares are paid with theirs. */
 const company = computed(() => (void st.rev, screen.voyages.company()));
 const forWhom = computed(() => (company.value.length ? `, for you and ${company.value.length === 1 ? company.value[0] : `${company.value.length} more`}` : ''));
@@ -45,12 +51,12 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
       </header>
       <div class="list">
       <p v-if="screen.asking()" class="dim">You ask along the quays which ships are sailing, and by what way...</p>
-      <p v-else-if="!passages.length" class="dim">No ship sails from here for another port: only fishing boats work these waters.</p>
+      <p v-else-if="!passages.length" class="dim">No ship or boat sails from here for another town: only fishing boats work these waters.</p>
       <p v-if="company.length && !screen.asking() && passages.length" class="dim small">With you: {{ company.join(', ') }}. Their fares are paid with yours.</p>
       <div v-for="p in (screen.asking() ? [] : passages)" :key="p.to" class="passage">
         <div class="row">
           <b>{{ p.toName }}</b>
-          <span class="dim">&nbsp;{{ p.km }} km, {{ p.kind === 'ferry' ? 'by the ferry' : 'by a merchant ship' }}, {{ length(p.hours) }}</span>
+          <span class="dim">&nbsp;{{ p.km }} km, {{ p.kind === 'ferry' ? 'by the ferry' : p.kind === 'river' ? `by riverboat, ${p.down ? 'down' : 'up'} the river` : 'by a merchant ship' }}, {{ length(p.hours) }}</span>
         </div>
         <p v-if="p.why" class="dim small">{{ p.why }}</p>
         <template v-else>
@@ -63,6 +69,20 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
         </template>
       </div>
       </div>
+      <section class="cargo">
+        <button class="link" @click="cargoOpen = !cargoOpen">{{ cargoOpen ? '▾' : '▸' }} A cargo of your own{{ mine.length ? ` (${mine.reduce((t, l) => t + l.n, 0)} lots lying here)` : '' }}</button>
+        <template v-if="cargoOpen">
+          <p class="dim small">Goods by the lot ({{ LOT_KG }} kg), shipped with you for a freight charge on the passage you take, and sold at the docks where they land.</p>
+          <div v-for="l in mine" :key="'m' + l.k" class="row small">
+            <span class="grow">{{ l.n }} × {{ l.name }} (paid {{ moneyWords(Math.round(l.paid / l.n)) }} a lot)</span>
+            <button :disabled="l.sell === null" @click="screen.sellLot(l.k)">{{ l.sell === null ? 'Not dealt in here' : `Sell a lot (${moneyWords(l.sell)})` }}</button>
+          </div>
+          <div v-for="o in offers" :key="'o' + o.k" class="row small">
+            <span class="grow">{{ o.name }}</span>
+            <button @click="screen.buyLot(o.k)">Buy a lot ({{ moneyWords(o.price) }})</button>
+          </div>
+        </template>
+      </section>
       <p v-if="st.message" class="msg">{{ st.message }}</p>
     </template>
     <template v-else>
@@ -79,7 +99,7 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
       </div>
       <div v-else class="acts">
         <button v-if="st.landed" @click="screen.ashore()">Go ashore{{ v?.leaveAt ? '' : ` at ${v?.toName}` }} <kbd>Enter</kbd></button>
-        <button v-else :disabled="screen.busy" @click="screen.sailOn()">{{ screen.busy ? 'Under sail...' : v?.kind === 'ferry' ? 'Cross' : 'Sail on a day' }} <kbd>Enter</kbd></button>
+        <button v-else :disabled="screen.busy" @click="screen.sailOn()">{{ screen.busy ? 'Under sail...' : v?.kind === 'ferry' ? 'Cross' : v?.kind === 'river' ? 'On along the river a day' : 'Sail on a day' }} <kbd>Enter</kbd></button>
       </div>
     </template>
   </div>
@@ -96,5 +116,9 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
 .log { overflow-y: auto; min-height: 0; flex: 1 1 auto; margin: 8px 0; }
 .log p { margin: 4px 0; }
 .msg { margin: 6px 0; }
+.cargo { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 6px; }
+.cargo .row { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+.cargo .grow { flex: 1; }
+.link { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; }
 .small { font-size: 0.85em; margin: 2px 0; }
 </style>

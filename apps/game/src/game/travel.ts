@@ -89,6 +89,8 @@ export class Travel {
   onStep: (st: RouteStep) => number = () => 0;
   /** Why the party cannot set out on foot now (at sea on a voyage: game/voyages.ts), or null. */
   heldBy: () => string | null = () => null;
+  /** How the wanderer passes a deep river without stopping at its bank, if they do: flying (a bird's form, levitating) or swimming at ease (a swimming beast's form: game/shapes.ts). */
+  overRivers: () => 'fly' | 'swim' | null = () => null;
   /** How much of the usual sight the light and weather allow (game/weather.ts; 1 a clear day). */
   sightFactor: () => number = () => 1;
   steps: RouteStep[] = [];
@@ -332,6 +334,11 @@ export class Travel {
     }
     const g = this.game;
     // A deep river ahead: wait at the bank for the player's choice.
+    const over = this.steps[this.i].swim && !this.across ? this.overRivers() : null;
+    if (over) {
+      g.say(over === 'fly' ? 'A wide river lies across the way: you pass over it on the air.' : 'A wide river lies across the way: you slip into it and swim across with ease.');
+      this.across = true;
+    }
     if (this.steps[this.i].swim && !this.across) {
       this.running = false;
       if (!this.atRiver) g.say('A wide river bars the way, too deep to ford, and no bridge is near. Swim it, or build a raft to cross.');

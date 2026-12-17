@@ -6,6 +6,7 @@
  */
 import { background } from '../app/errors';
 import { crossRiver } from '../rules/crossing';
+import { Magic } from '../actors/components';
 import type { PlaySession, SessionHost, SessionWorld } from './session';
 
 export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHost): void {
@@ -13,6 +14,7 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
   const travel = s.travel;
   travel.requestSite = world.site;
   // At sea, the map can be looked at, and the way ashore planned, but not walked.
+  travel.overRivers = () => (s.shapes.flies() || !!s.player?.get(Magic)?.has('levitate', s.game.time) ? 'fly' : s.shapes.swims() ? 'swim' : null);
   travel.heldBy = () => (s.voyages.active ? 'You are at sea: the way can be planned, but not walked until the ship comes in.' : null);
   travel.onStep = (st) => {
     const extra = s.practice.travelStep(st, s.invSlow());

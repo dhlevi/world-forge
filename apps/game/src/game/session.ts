@@ -77,6 +77,8 @@ import { ArmsDrawn } from './arms-drawn';
 import { Boats } from './boats';
 import { Ferries } from './ferries';
 import { Voyages } from './voyages';
+import { Cargo } from './cargo';
+import { Diving } from './diving';
 import { swimChance, swimMods } from '../rules/crossing';
 import { Households } from './households';
 import { Renown } from './reputation';
@@ -191,6 +193,8 @@ export interface SessionWorld {
   markets?: WorkerClient['markets'];
   /** A ship's course on a sea lane (worker/markets.ts `seaRouteOf`; game/voyages.ts). */
   seaRoute?: WorkerClient['seaRoute'];
+  /** The ways by river from a town (worker/river-lanes.ts; game/voyages.ts). */
+  riverLanes?: WorkerClient['riverLanes'];
   /** The realms as the seed makes them (none: no wars begin or end, and the harvests are as the land's). */
   realms?: WorkerClient['realms'];
   /** Days of trade between the markets, reckoned in the worker (none: the game reckons them itself, on its own thread). */
@@ -329,6 +333,10 @@ export class PlaySession {
   readonly ferries = new Ferries(this);
   /** Voyages by sea from a port's docks (game/voyages.ts; water.md, W4). */
   readonly voyages = new Voyages(this);
+  /** A cargo of one's own, bought and sold by the lot at the docks (game/cargo.ts). */
+  readonly cargo = new Cargo(this);
+  /** Shellfish beds, pearls and coral (game/diving.ts). */
+  readonly diving = new Diving(this);
   /** Climbing trees and walls (game/climbing.ts). */
   readonly climbing = new Climbing(this);
   /** Shoving and leaping (game/feats.ts). */

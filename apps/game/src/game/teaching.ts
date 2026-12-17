@@ -23,7 +23,7 @@
  *   and beast's part. And brews (kept to be made again, and the effect learnt of each ingredient: two
  *   hours, three times the potion's worth, to one with a little Alchemy): the apothecary the common
  *   remedies, the guild those and the dearer potions, a true witch, to her pupil, sleep, visions,
- *   warding and poison. (Half price to the guild's members waits for guild memberships.)
+ *   warding and poison. The guild's members pay half.
  * - **Found spells:** a spell book found is filled when first opened (game/magic.ts); a spell in it
  *   whose parts are not known is decoded day by day, in twice their hours, with a roll of the mind
  *   each day; a day that goes wrong may loose a little of the spell on the reader.

@@ -147,6 +147,18 @@ console.log('\nat the bank');
   await walk(2);
   t.running = false;
   ok(called === 1 && t.i === 3 && !t.atRiver, 'and crosses it once chosen, all of its width at once');
+  // In a bird's form (or levitating) the river is flown over; in a swimming beast's, swum at ease (from play, 17 December 2026).
+  for (const how of ['fly', 'swim'] as const) {
+    t.steps = [step(1), step(2, true), step(3, true), step(4)];
+    t.i = 0;
+    called = 0;
+    t.overRivers = () => how;
+    t.running = true;
+    await walk(4);
+    t.running = false;
+    ok(called === 0 && t.i === 4 && !t.atRiver && new RegExp(how === 'fly' ? 'on the air' : 'swim across with ease').test(s.hud.log.slice(-3).map((l) => l.text).join(' ')), `${how === 'fly' ? 'flying' : 'in a swimming form'}, the party does not stop at the bank`);
+  }
+  t.overRivers = () => null;
   t.stop();
   s.dispose();
 }

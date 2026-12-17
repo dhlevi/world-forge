@@ -261,5 +261,101 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
   all of them; the reward (14 copper and 0.16 a km) makes it good. Sent on alone, they take the next
   ship (a day's wait and the voyage) rather than walking. Deeper, safe over the sea, they have word
   to be carried back home.
-- **Not yet:** a cargo of one's own to trade.
+- **Not yet:** (see W6, below) a ship of one's own and its crew; the deck as a place to walk.
+
+### From play, 17 December 2026 (the smaller water todos)
+
+- **Passage asked in talk** (game/conversation.ts `passage`): a sailor, mariner, boatswain, mate,
+  ship's master, harbour hand, dockhand or stevedore in a port, asked "What ships are sailing, and
+  where?", opens the docks' passages (the voyage window) where they stand; one who will not deal
+  with the wanderer says so.
+- **Riverboats** (worker/river-lanes.ts; game/voyages.ts, the vessel `river`): a town or city on a
+  river wide enough for a laden boat (half-width 17 m, the town within 6 km of the water) has
+  passages by riverboat to the other such towns on its river system, down its main stem and up its
+  navigable tributaries, up to 400 km. They are asked for at the same docks as the ships, and go as
+  a voyage does (the hours aboard, meals, sleep, the boat on the travel map), at 7 km an hour
+  downstream and 3.5 upstream, leaving at seven in the morning. The river's days are quiet: no
+  storms, pirates or sickness, but a sandbar now and then (one day in eight, half a day hauling off). In the world made for the tests, 1,073 of 1,906 river towns have lanes.
+- **A cargo of one's own** (game/cargo.ts): goods bought by the hundredweight lot at a port's docks
+  at a little over its market's price (×1.08), shipped with the wanderer on a passage (freight of
+  0.0002 copper a kg and a km, with the fare), and sold by the lot at the docks where it lands at a
+  little under that market's price (×0.92); bought and sold, it moves the markets' stocks as other
+  trade does. A storm may spoil a lot in the hold; pirates who have their way take half; a cargo
+  landed waits in that port's warehouse until it is sold or shipped on. Shown in the voyage window.
+- Tests: `voyage-test.ts` (by river; a cargo of one's own).
+
+## W6: a ship of one's own, a crew and a party (proposed 17 December 2026; not built)
+
+Decided with the user (17 December 2026): **free sailing anywhere** in a ship of one's own, with a
+crew to pay and feed, each hand given a post (cook, surgeon, helmsman and the rest); pirates to meet
+or to be; and the **deck as a place**, gone to at any time as going on foot is from the travel map,
+walked about, with the crew and passengers talked to, and a fight with pirates fought there. The
+crew grows into a **party**: companions who may come ashore with the wanderer, or a party brought
+aboard. Too much for one stage; split as below, each its own piece of work, in this order.
+
+### W6a: the party (land first)
+
+The base the rest stands on. Today only an escorted person (game/quests/escort.ts) or a summoned
+servant follows the wanderer.
+
+- **Companions:** a person hired (a guard, a guide, a porter, later a hand) or who joins for a
+  reason of their own, kept by id with their own sheet (skills, gear, wounds, needs in brief), saved.
+- **On the local map** they follow, fight beside the wanderer (game/fights.ts as allies), and can be
+  told to wait, follow or keep watch; on the travel map they go along at the slowest one's pace.
+- **Their keep:** a wage a day, paid from the purse (owed and resented if not), and their food
+  eaten from the pack or bought at an inn; unpaid or ill used, their regard falls and they leave.
+- **Talk:** the party's own talk window (orders, pay, dismissal, what they think).
+- **Escorts become one kind of companion**, so voyages, fares (`fareFor` × party) and the escort's
+  walking code are shared.
+
+### W6b: the deck
+
+- **A ship's deck as a local map** (a small fixed plan by the ship's size: a cog, a carrack, a
+  riverboat; masts, rails, hatches to the hold and cabins, the wheel or tiller), entered from the
+  voyage window as going on foot is from travel; time passes there as it does ashore.
+- **Aboard:** the crew at their posts and work (drawn, with routines), the passengers and the
+  party; talked to as townsfolk are (the crew's gossip, a passenger's story, sea-news).
+- **Pirates on deck:** a pirate attack, if fought, is fought there: the pirates' boat alongside,
+  boarders over the rail; the crew fight on the ship's side, the passengers keep below. The odds of
+  the present roll become the boarders' numbers; won, the ship sails on, and the pirates' boat may
+  be taken (W6e).
+- **The sea about:** water beyond the rails (falling in: drowning as W1), weather on deck.
+
+### W6c: a ship of one's own
+
+- **Bought** at a shipwright's in a port (new: shipwrights' yards at the larger ports) or taken
+  (W6e): a riverboat, a cog or a carrack, each with a hold (lots of cargo), berths, a crew wanted to
+  sail her, a speed and a seaworthiness; kept in repair (storm damage, a careening at a port).
+- **Sailing free:** a course plotted on the travel map to any sea point or port (the sea route of
+  core gen/sea-route.ts, its days by the ship's speed), with landing anywhere on a coast by boat;
+  the hours at sea as a voyage's are now, the wanderer the master.
+- **Moored** at a port (a harbour due a day) or at anchor off a coast; the ship and her hold saved.
+
+### W6d: the crew
+
+- **Hired** at the docks (seamen, and the posts: a mate, a helmsman, a cook, a surgeon, a
+  carpenter, a boatswain), each a companion (W6a) with a skill for the post; the crew the ship needs
+  or she sails slow and unsafe.
+- **Kept:** wages paid at each port, food and water for the days at sea (the hold's stores eaten
+  each day: short rations sour them, none starves them), a share of prizes.
+- **Posts that matter:** the helmsman for the ship's speed and storms, the cook for the food going
+  further and their humour, the surgeon for wounds and sickness aboard, the carpenter for damage,
+  the mate standing for the wanderer.
+- **Their humour:** pay, food, danger and success; low, they grumble, desert in port, and at worst
+  mutiny.
+- **Ashore with the wanderer:** any of them may be taken into the party on land (W6a), and a party
+  brought aboard.
+
+### W6e: pirates, hunted and as one is
+
+- **Hunted:** pirates met at sea (as now, by the lanes' danger) chase, board or are fought off from
+  one's own deck (W6b), or outrun; prizes taken or ships lost.
+- **Being one:** another ship hailed and boarded, its cargo and purse taken; the realms' navies and
+  the ports' watches then hunt the wanderer (a price on their head at sea; ports of that realm shut
+  to them); a pirates' haven (a lawless port) where prizes are sold and pirate crews hired.
+
+### Not in W6
+
+A swimming fish's form (magic: fish are not beasts of the world yet, only catches, so there is no
+fish form to learn), naval battles between fleets, and ships built by the wanderer's own hands.
 

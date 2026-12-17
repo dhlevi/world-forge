@@ -5,6 +5,7 @@
  * A resident's card tells more once they have been spoken to.
  */
 import { Epidemics } from './epidemics';
+import { drinkLooks, inDrink } from './tipplers';
 import { Body, beardText, hairText, type Tie } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { Health } from '../actors/health';
@@ -101,6 +102,9 @@ export function residentCard(r: Resident, pop: Population, t: number, drawn: { l
   const shown = new Set(r.figure.wear.map((w) => w.shape));
   const worn = (r.actor.get(Inventory)?.worn() ?? []).filter((i) => shown.has(defOf(i).figure ?? '')).map((i) => itemName(i));
   if (worn.length) looks.push(`Wearing ${worn.length > 1 ? `${worn.slice(0, -1).join(', ')} and ${worn[worn.length - 1]}` : worn[0]}.`);
+  // In drink of an evening (game/tipplers.ts): it shows.
+  const drink = drinkLooks(inDrink(r, t), p.female);
+  if (drink) looks.push(drink);
   // Sick (game/epidemics.ts): it shows.
   if (r.sick) looks.push(Epidemics.looks(r.sick.id, r.sick.stage));
   // Hurt: a lost limb, a fresh wound, a limp (actors/health.ts).

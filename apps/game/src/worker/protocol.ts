@@ -745,6 +745,8 @@ export type ToWorker =
   | { type: 'markets'; id: number }
   /** A ship's course between two ports on a sea lane, at the coast's detail (core gen/sea-route.ts; game/voyages.ts). */
   | { type: 'seaRoute'; id: number; from: string; to: string }
+  /** The ways by river from a town on a navigable river to the others on it (worker/river-lanes.ts; game/voyages.ts). */
+  | { type: 'riverLanes'; id: number; from: string }
   /** The realms of the land as the seed makes them (game/realms.ts). */
   | { type: 'realms'; id: number }
   /** Days of trade between the markets, from a snapshot of the game's (worker/trade.ts; game/markets.ts). */
@@ -781,6 +783,7 @@ export type FromWorker =
   | { type: 'towns'; id: number; towns: TownNode[] }
   | { type: 'markets'; id: number; markets: MarketNode[] }
   | { type: 'seaRoute'; id: number; route: { pts: [number, number][]; km: number } | null }
+  | { type: 'riverLanes'; id: number; lanes: { to: string; toName: string; pts: [number, number][]; km: number; downKm: number }[] }
   | { type: 'realms'; id: number; realms: RealmsInfo }
   | { type: 'trade'; id: number; deltas: [number, Float32Array][] }
   | { type: 'harvests'; id: number; list: [number, number, number][] }

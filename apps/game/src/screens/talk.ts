@@ -7,6 +7,7 @@
  * Tab), so the list stays short. Each shown option has a key: 1 to 9, then 0, then the letters
  * (from play, 28 November 2026: with ten or more options, the last could not be reached by key).
  */
+import { VoyageScreen } from './voyage';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { shownOptions, type Conversation, type ShownOption } from '../game/conversation';
@@ -51,6 +52,11 @@ export class TalkScreen extends Screen {
       // Across the water: the map of the deep, to say where (its crossing chosen at the landing).
       this.close();
       this.play.session.deep.open();
+      return;
+    }
+    if (r?.open === 'voyage' && r.port) {
+      // The passages from the port's docks (screens/voyage.ts), asked of the seafolk.
+      this.manager?.push(new VoyageScreen(this.play, r.port));
       return;
     }
     if (r?.open === 'brewing') {

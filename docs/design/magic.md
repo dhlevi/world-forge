@@ -1051,8 +1051,10 @@ resisted by Willpower.
 - **On another:** resisted as other spells of the mind (game/magic.ts `resists`), an assault. A
   beast becomes the other kind for the spell's time (world/fauna.ts `shaped`, not saved); a person
   is drawn as the beast, runs, cannot fight or talk, and is themself again when it ends (saved).
-- **Not yet:** flight in a bird's form, swimming in a fish's, a beast's senses beyond sight in the
-  dark, and a horse's form bearing a rider.
+- **Not yet** (as M8 left it): flight in a bird's form, swimming in a fish's, a beast's senses beyond
+  sight in the dark, and a horse's form bearing a rider. (Flight, a swimming beast's form and the
+  nose came in M10; the travel map's rivers in December 2026, below M10's as built; a fish's form
+  waits for fish as beasts of the world, water.md W6.)
 
 ## Stage M9: every combination does something (decided 13 December 2026)
 
@@ -1222,7 +1224,7 @@ combinations allowed to do nothing (a Bind on oneself, a spell with nothing of i
   (burning those in them, saved, put out by Unbind), a harming aura, the Storm, Magma, Steam and
   Shadowstep, a ward of water against fire, ice made on water, a lock eaten by acid, a burden
   lightened, a curse turned onto another, a witness made to forget, and the telling.
-- **Not yet:** a Storm striking the tallest; the haze's riders told apart in the telling; blinding
+- **Not yet:** a Storm striking the tallest (built in M10, below); the haze's riders told apart in the telling; blinding
   the wanderer (the riders that only hold or blind pass the wanderer by); and the lingering areas
   drawn as more than their tile's colour until the tileset has pictures for them.
 
@@ -1334,6 +1336,11 @@ Conditions were the placed spells' alone (Stage M4). Any spell may now carry one
   until struck, a veil until leaving; a Storm finding the guard, the haze told, the wanderer held and
   blinded, short spells saved; a crow over a hedge, a beaver swimming, a wolf smelling a boar behind
   a wall). `monster-test.ts` knows the constructs.
+
+- **From play, 17 December 2026:** on the travel map, a bird's form (or a levitating wanderer) passes
+  a deep river on the air and a swimming beast's form swims it at ease, without stopping at the bank
+  (game/travel.ts `overRivers`; `river-test.ts`). The sea is still not crossed by air: the travel
+  map's way keeps to land.
 
 ## Open questions
 
