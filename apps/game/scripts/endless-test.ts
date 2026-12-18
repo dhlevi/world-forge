@@ -1,6 +1,6 @@
 /**
  * The endless dungeons (D5, docs/design/dungeons.md; core dungeons/kinds.ts, local/chunk.ts;
- * game/endless.ts): one or two in a world, their stair near a city, laid as deep as asked and made
+ * game/below/endless.ts): one or two in a world, their stair near a city, laid as deep as asked and made
  * anew for each visit; and in play: a visit begun at the stair (the dungeon made anew first), the
  * levels laid following the wanderer down, the deepest reached remembered, the visit ended on the
  * surface, and the record and a visit under way kept in the save.
@@ -12,7 +12,7 @@ import { generateWorld } from '@worldforge/core/gen/world';
 import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { readSave } from '../src/game/save';
-import { Endless } from '../src/game/endless';
+import { Endless } from '../src/game/below/endless';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { ChunkData, EndlessSite, StartSite } from '../src/worker/protocol';
 import { CAMPS, failures, FX, FY, ok } from './harness';

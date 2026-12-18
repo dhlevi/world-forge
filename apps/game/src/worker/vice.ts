@@ -2,7 +2,7 @@
  * A town's seedier side (backlog N5; docs/design/npcs.md, The seedier side): where the dice are
  * thrown and company is to be had, worked out from the town's plan and its figures, the same every
  * time, whatever the game's content (the game shows it only where it includes the seedier side:
- * game/vice.ts). Nothing here changes the world or its plan.
+ * game/town/vice.ts). Nothing here changes the world or its plan.
  *
  * - **Back rooms and rooms upstairs:** some taverns keep dice in a back room, the more so where
  *   crime is high; fewer inns do. Some inns, and a few taverns, let rooms upstairs for company.

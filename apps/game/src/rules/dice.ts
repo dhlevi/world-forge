@@ -1,6 +1,6 @@
 /**
  * Three Bones, the dice game of the taverns and dens (backlog N5; docs/design/npcs.md, The seedier
- * side): pure rules, played at a table by game/dice-table.ts.
+ * side): pure rules, played at a table by game/town/dice-table.ts.
  *
  * Each player throws three dice under a cup. The best hand takes the pot:
  * - **three of a kind** (the higher the better; three sixes, "the king", best of all);

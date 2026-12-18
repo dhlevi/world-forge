@@ -1,5 +1,5 @@
 /**
- * The army's events (from 10 December 2026; game/events.ts, game/desertion.ts): in a realm at war,
+ * The army's events (from 10 December 2026; game/events.ts, game/law/desertion.ts): in a realm at war,
  * a patrol on the road and a camp by it. A deserter of that realm may be known and taken; to anyone
  * else the sergeant gives news of the war and work, and a camp takes them into service.
  */
@@ -7,13 +7,13 @@ import { Skills } from '../../actors/components';
 import { Inventory } from '../../actors/items/inventory';
 import type { Resident } from '../../world/population';
 import { TEMPLATE_BY_ID } from '../quests/templates';
-import { RATIONS } from '../desertion';
+import { RATIONS } from '../law/desertion';
 import { moneyWords, type QuestOption, type RoleRef } from '../quests';
 import type { EventData, EventPerson, Events } from '../events';
 import type { EventKindDef } from './kind';
 import { chebXY } from '../../util';
 
-/** A realm at war (game/realms.ts): its patrols on the roads, its camps by them (weights); a deserter known by a patrol's sergeant, and by a camp's soldiers (each hour near it). */
+/** A realm at war (game/economy/realms.ts): its patrols on the roads, its camps by them (weights); a deserter known by a patrol's sergeant, and by a camp's soldiers (each hour near it). */
 export const WAR_W = { patrol: 3, camp: 1.5 }, KNOWN_PATROL = 0.5, KNOWN_CAMP = 0.5;
 /** A month's service with the army, and its pay (copper). */
 export const ENLIST_D = 30, ENLIST_PAY = 60;
@@ -30,7 +30,7 @@ export function soldiers(ev: Events, e: EventData): Resident[] {
   return e.people.filter((x) => x.part === 'sergeant' || x.part === 'soldier').map((x) => ev.resident(x.p.id)).filter((r): r is Resident => !!r);
 }
 
-/** A deserter known: the soldiers come to take them (world/strife.ts; taken, game/desertion.ts). */
+/** A deserter known: the soldiers come to take them (world/strife.ts; taken, game/law/desertion.ts). */
 export function seize(ev: Events, e: EventData, by: Resident): void {
   const g = ev.s.game;
   e.done = 'seize';

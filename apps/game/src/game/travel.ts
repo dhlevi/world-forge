@@ -87,11 +87,11 @@ export function stepEvents(step: RouteStep, before: number, after: number, stopA
 export class Travel {
   /** Called on each step walked: extra seconds it took (skill checks, game/practice.ts). */
   onStep: (st: RouteStep) => number = () => 0;
-  /** Why the party cannot set out on foot now (at sea on a voyage: game/voyages.ts), or null. */
+  /** Why the party cannot set out on foot now (at sea on a voyage: game/water/voyages.ts), or null. */
   heldBy: () => string | null = () => null;
-  /** How the wanderer passes a deep river without stopping at its bank, if they do: flying (a bird's form, levitating) or swimming at ease (a swimming beast's form: game/shapes.ts). */
+  /** How the wanderer passes a deep river without stopping at its bank, if they do: flying (a bird's form, levitating) or swimming at ease (a swimming beast's form: game/magic/shapes.ts). */
   overRivers: () => 'fly' | 'swim' | null = () => null;
-  /** How much of the usual sight the light and weather allow (game/weather.ts; 1 a clear day). */
+  /** How much of the usual sight the light and weather allow (game/weather/weather.ts; 1 a clear day). */
   sightFactor: () => number = () => 1;
   steps: RouteStep[] = [];
   i = 0;
@@ -102,7 +102,7 @@ export class Travel {
   planning = false;
   speed = 1;
   stopAtDusk = true;
-  /** Looking for tracks as the party goes (from play, 18 December 2026; game/hunt.ts): slower, and signs of game found by any tracker. */
+  /** Looking for tracks as the party goes (from play, 18 December 2026; game/field/hunt.ts): slower, and signs of game found by any tracker. */
   tracking = false;
   /** How the route is chosen (backlog T2): the quickest, the most direct, or keeping to the roads; and whether to go round fords. */
   routeMode: 'fastest' | 'direct' | 'roads' = 'fastest';
@@ -402,7 +402,7 @@ export class Travel {
   }
 
   /**
-   * The party has lost its way (the Endless Maze: game/curses.ts): it is somewhere else, `dx`, `dy`
+   * The party has lost its way (the Endless Maze: game/below/curses.ts): it is somewhere else, `dx`, `dy`
    * chunks off, and the journey stops; going on plans the way again from where it now is.
    */
   astray(dx: number, dy: number): void {

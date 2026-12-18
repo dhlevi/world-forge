@@ -27,7 +27,7 @@ wanderer is known for in a place; a faction's standing is what that group thinks
 
 ## Stage F1 (built)
 
-`world/factions.ts` (the book of standings and memberships), `game/factions.ts`
+`world/factions.ts` (the book of standings and memberships), `game/law/factions.ts`
 (`session.factions`); the worker gives each resident their people's faith and the order whose house
 they live in (`PlacedPerson.faith`, `.order`), each order's house its key (`SitePlace.order`), and
 each realm its rebels (`RealmNode.rebels`); `factions-test.ts`.
@@ -52,7 +52,7 @@ each realm its rebels (`RealmNode.rebels`); `factions-test.ts`.
 - **Standing:** -100 to 100 with each, each deed fading by half in 180 days. In words: hated,
   disliked, mistrusted, neutral, well thought of, trusted, honoured.
 - **What a person thinks of the wanderer** adds 0.6 of their factions' view to their own regard and
-  the wanderer's reputation (game/reputation.ts, `attitude`). The view: their factions' standings,
+  the wanderer's reputation (game/law/reputation.ts, `attitude`). The view: their factions' standings,
   weighed by kind (a cult 1.5; an order, the thieves or the rebels 1.3; the watch and the outlaws 1.2;
   a guild, a faith or the beggars 1; a profession 0.6; social standing and the town 0.5; region and
   realm 0.4); 12 more for each faction they share with the wanderer (not region, realm or standing;
@@ -107,12 +107,12 @@ each realm its rebels (`RealmNode.rebels`); `factions-test.ts`.
 
 ## Stage F2 (built)
 
-In `game/factions.ts` and `world/factions.ts` (ranks), with the factions' work in
-`game/quests/templates.ts` (`faction`), the fence in a talk (game/conversation.ts), and stolen goods
+In `game/law/factions.ts` and `world/factions.ts` (ranks), with the factions' work in
+`game/quests/templates.ts` (`faction`), the fence in a talk (game/town/conversation.ts), and stolen goods
 known in their own town (screens/shop.ts, `Item.stolenAt`); `factions-test.ts`.
 
 - **Unrest moves** (`unrest`): a realm's rebels' unrest is what its history gave it, a fifth more in
-  a failed harvest (0.8 of a usual one or worse: game/realms.ts) and a tenth more in a war. A realm
+  a failed harvest (0.8 of a usual one or worse: game/economy/realms.ts) and a tenth more in a war. A realm
   with no rebels at the start gets them, "the Hungry" (for bread, and an end to the lords' taxes),
   when hunger and war raise its unrest to a quarter. The share of its poorer folk who are rebels
   follows the unrest.
@@ -201,7 +201,7 @@ forge (crafting.md) will want a smiths' guild to teach it and post its work.
      minerals; the smiths' fine tools).
    - *Master:* the guild's better-paid work (half again), and a master's mark on what the wanderer
      makes in the craft: sold at the hall for a tenth more.
-   - *Warden:* as a master; known for it (the wanderer's name in the craft: game/reputation.ts).
+   - *Warden:* as a master; known for it (the wanderer's name in the craft: game/law/reputation.ts).
 3. **No dues; gifts instead.** A member may make the guild a gift at its hall ("Make the guild a
    gift"): it counts as a piece of work toward the next rank, and the guild thinks the better of
    the giver (5). Gifts are dear, and dearer up the ranks (proposed: 150 copper as an apprentice, 600
@@ -227,7 +227,7 @@ forge (crafting.md) will want a smiths' guild to teach it and post its work.
 
 ### As built (14 December 2026)
 
-- **The halls** (`game/factions.ts`, `HALLS`): the smiths', masons', weavers', alchemists',
+- **The halls** (`game/law/factions.ts`, `HALLS`): the smiths', masons', weavers', alchemists',
   physicians', cartographers', warriors' and adventurers' halls, each with the trades of its fellows
   (a pattern), its terms' skills (20 in one), its benches, and the name a warden has (trader for the
   smiths, masons and weavers; academic for the alchemists, physicians and cartographers; warrior;

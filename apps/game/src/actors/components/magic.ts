@@ -2,7 +2,7 @@
  * What a person knows of magic and what magic lies on them (docs/design/magic.md, stage M1): the
  * parts learnt (elements, effects, emits), the spells memorised, and the spells at work on them
  * (wards, a light, the unseen veil, haste). The rules of magic are rules/magic.ts; casting is
- * game/magic.ts. This keeps only the state, saved with the actor.
+ * game/magic/magic.ts. This keeps only the state, saved with the actor.
  */
 import { Component } from '../actor';
 import type { WoundKind } from '../health';
@@ -37,7 +37,7 @@ export interface SpellData {
 /** How a curse laid by magic may be lifted, besides by magic (rules/cursing.ts). */
 export type CurseLift = 'moon' | 'gift' | 'blessing' | 'death' | 'magic';
 
-/** A curse lying on someone or something (game/cursing.ts). */
+/** A curse lying on someone or something (game/magic/cursing.ts). */
 export interface CurseOn {
   /** Its kind (core nature/curses.ts), and how it may be lifted. */
   type: string;
@@ -54,7 +54,7 @@ export interface CurseOn {
 export interface SpellState {
   /** What it does: a ward, a light, dark sight, the unseen veil, silence, haste, warmth, a slow healing. */
   kind: 'ward' | 'light' | 'darksight' | 'unseen' | 'silence' | 'haste' | 'warm' | 'regen' | 'mindward' | 'counter' | 'levitate' | 'featherfall'
-    // Stage M9 (game/spell-effects.ts): slowed by a spell, a ward against spells of some properties, a burden lightened, a harming aura.
+    // Stage M9 (game/magic/spell-effects.ts): slowed by a spell, a ward against spells of some properties, a burden lightened, a harming aura.
     | 'slowed' | 'spellward' | 'lighten' | 'aura'
     // Stage M10: held fast and blinded by a spell.
     | 'held' | 'blinded';
@@ -84,7 +84,7 @@ export interface MagicData {
   curses?: CurseOn[];
   /** The forms known, to be taken by magic (Stage M8): species ids. */
   forms?: string[];
-  /** The form the bearer is in (Stage M8; game/shapes.ts), if any. */
+  /** The form the bearer is in (Stage M8; game/magic/shapes.ts), if any. */
   shape?: ShapeOn;
 }
 
@@ -106,7 +106,7 @@ export interface ShapeOn {
 
 export class Magic extends Component {
   static readonly key = 'magic';
-  /** How much of a wound of a kind gets through the form the bearer is in (set by game/shapes.ts). */
+  /** How much of a wound of a kind gets through the form the bearer is in (set by game/magic/shapes.ts). */
   formShare?: (kind: WoundKind) => number;
   constructor(public d: MagicData) {
     super();
@@ -181,7 +181,7 @@ export class Magic extends Component {
   ward(kind: WoundKind, now: number): number {
     let share = 1;
     for (const s of this.active(now)) if (s.kind === 'ward' && s.wounds?.includes(kind)) share = Math.min(share, Math.max(0.2, 1 - s.power * 0.08));
-    // A form taken (Stage M8; game/shapes.ts sets the share it lets through by its bulk and gifts).
+    // A form taken (Stage M8; game/magic/shapes.ts sets the share it lets through by its bulk and gifts).
     if (this.d.shape) share *= this.formShare?.(kind) ?? 1;
     return share;
   }

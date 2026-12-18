@@ -1,6 +1,6 @@
-/** A person looked over, or one of the character's life: their card (game/person-card.ts), over what was on screen. */
+/** A person looked over, or one of the character's life: their card (game/town/person-card.ts), over what was on screen. */
 import { Screen } from '../engine/screens';
-import type { PersonCard } from '../game/person-card';
+import type { PersonCard } from '../game/town/person-card';
 import PersonView from './views/PersonView.vue';
 
 export class PersonScreen extends Screen {

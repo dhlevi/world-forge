@@ -1,5 +1,5 @@
 /**
- * Magic, stage M2 (docs/design/magic.md; rules/teaching.ts, game/teaching.ts): who may begin magic;
+ * Magic, stage M2 (docs/design/magic.md; rules/teaching.ts, game/magic/teaching.ts): who may begin magic;
  * the parts' hours and a college's ranks; the schools each kind of teacher knows; the world's view
  * of each school; a college joined and its parts taught by rank, with treatises for its members; a
  * tower's master and a true witch taking a pupil; the crafts' taught recipes, taught and worked out;

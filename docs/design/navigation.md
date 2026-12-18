@@ -94,7 +94,7 @@ world freely.
   weather turning back and forth) is moved to the end and counted ("The wind drops. ×2"), never a
   fight's lines (`Game.say`); the log folds to its newest line and back (L on the travel map, or
   its corner button anywhere), remembered in the browser.
-- **The party's marker** is the city view's pennant on the travel map too (`game/markers.ts`).
+- **The party's marker** is the city view's pennant on the travel map too (`game/draw/markers.ts`).
 
 ## Land and sea: caravans and voyages
 

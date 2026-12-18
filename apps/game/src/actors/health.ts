@@ -241,7 +241,7 @@ export class Health extends Component {
   private notes: HealthNote[] = [];
   private now = 0;
 
-  /** Wards laid on a body without a person to bear them (a beast, a servant: game/magic.ts, Stage M5); not saved. */
+  /** Wards laid on a body without a person to bear them (a beast, a servant: game/magic/magic.ts, Stage M5); not saved. */
   wards?: { wounds: WoundKind[]; power: number; until: number }[];
   /** Left open to wounds for a time by magic (Stage M9: armour eaten by acid, a mark of light): each wound worse by the share; not saved. */
   exposed?: { by: number; until: number }[];

@@ -197,7 +197,7 @@ or living among them may pass it on. Animals may fall sick and die of their own 
   working, slower.
 - **A healer** (stage 1) treats for three days as well as naming the illness.
 
-**The people about** (stage 3; `game/epidemics.ts`):
+**The people about** (stage 3; `game/sickness/epidemics.ts`):
 
 - Each person is sick or not in the share their town has of each illness, drawn for the person
   and the day (the same all day), at a stage (half mild, most of the rest serious, one in ten at
@@ -208,7 +208,7 @@ or living among them may pass it on. Animals may fall sick and die of their own 
 - **Passing it on:** the wanderer, sick with an illness of the breath or touch, may make the
   people about sick the same way; they stay sick some days, and each adds to their town's share.
 
-**The towns** (stage 4; `game/epidemics.ts`, `worker/towns.ts`):
+**The towns** (stage 4; `game/sickness/epidemics.ts`, `worker/towns.ts`):
 
 - **The towns and the roads between them** come from the worker once (about 8,700 in a test
   world, in some 40 ms): each town's people, its sanitation (worked out from the place itself:
@@ -231,7 +231,7 @@ or living among them may pass it on. Animals may fall sick and die of their own 
 - In a test world's year: some 200 towns with the flux at one time or another, 50 with the pox,
   and about 20 with many sick at once.
 
-**The sick keep to their beds; towns shut** (1 December 2026, from play; `game/epidemics.ts`,
+**The sick keep to their beds; towns shut** (1 December 2026, from play; `game/sickness/epidemics.ts`,
 `goalFor`, world/population.ts):
 
 - **Badly sick** (the serious stage), a person keeps to their home instead of their day's places;
@@ -252,7 +252,7 @@ or living among them may pass it on. Animals may fall sick and die of their own 
 
 ## Built: illnesses from animals (1 December 2026)
 
-`game/zoonoses.ts`; three new illnesses in `actors/illness.ts`.
+`game/sickness/zoonoses.ts`; three new illnesses in `actors/illness.ts`.
 
 | Illness | Deadliness | Carried by | Caught by |
 |---|---|---|---|
@@ -273,7 +273,7 @@ or living among them may pass it on. Animals may fall sick and die of their own 
 
 ## Built: stage 5, the plague (2 December 2026)
 
-`game/epidemics.ts`, `game/zoonoses.ts`, `game/quests/templates.ts` (`illness-test.ts`, the plague):
+`game/sickness/epidemics.ts`, `game/sickness/zoonoses.ts`, `game/quests/templates.ts` (`illness-test.ts`, the plague):
 
 - **When and where:** when no plague is abroad, one may begin on any day (about one chance in 700,
   so once in two years or so). It comes most often to a port, then a city, and to the filthiest
@@ -295,7 +295,7 @@ or living among them may pass it on. Animals may fall sick and die of their own 
 
 ## Built: the world's own illnesses (2 December 2026)
 
-`game/world-illnesses.ts` (`illness-test.ts`, the world's own illnesses):
+`game/sickness/world-illnesses.ts` (`illness-test.ts`, the world's own illnesses):
 
 - **Drawn from the seed:** two to four a world, the same each time it is played; the save keeps
   only their ids. Of 400 worlds' illnesses, about 47 in a hundred were mild, 27 serious, 17 grave
@@ -320,20 +320,20 @@ or living among them may pass it on. Animals may fall sick and die of their own 
 ## Built: hospitals (2 December 2026)
 
 Every city and town of 3,000 or more has a hospital, an infirmary or a temple's house of healing
-(backlog W12; `game/hospital.ts`): it looks the sick over (the illness named, and five days of
+(backlog W12; `game/town/hospital.ts`): it looks the sick over (the illness named, and five days of
 its care), dresses wounds, and gives a bed in its wards for the night (a draught in the night for
 the sick). A house kept by the faith asks nothing, and takes alms. Its sick lie in the wards,
 sick with what goes about the town (or the flux), and may pass it on.
 
 ## Built: the dead, the herds and the world's great sicknesses (7 December 2026; backlog H1)
 
-- **What the dead do to a town** (`game/epidemics.ts`, `losses`; `game/markets.ts`): an outbreak's
+- **What the dead do to a town** (`game/sickness/epidemics.ts`, `losses`; `game/economy/markets.ts`): an outbreak's
   dead (a share of the town) are remembered when it is forgotten, less and less over three years as
   the town fills again. While they are, hands are short: work costs more (three times the share dead,
   up to half again: a town that lost a tenth pays three tenths more for a day's work, economy.md E6),
   the staples are less wanted (fewer mouths), and the town's condition is down. The boards ask for
   hands at good wages. Kept in a save.
-- **Murrain** (`game/realms.ts`): a sickness of the herds comes to a realm now and then (about once
+- **Murrain** (`game/economy/realms.ts`): a sickness of the herds comes to a realm now and then (about once
   in 25 years, half as often again after a poor harvest), goes to the realms about (three in a
   hundred a month from each neighbour that has it), and passes after four to nine months. While it
   lasts, half the realm's herds about the wanderer are dead (cattle, sheep, goats, pigs:

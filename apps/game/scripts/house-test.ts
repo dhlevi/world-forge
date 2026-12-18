@@ -15,7 +15,7 @@ import '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { readSave } from '../src/game/save';
-import { keptIn } from '../src/game/households';
+import { keptIn } from '../src/game/town/households';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, StartSite } from '../src/worker/protocol';

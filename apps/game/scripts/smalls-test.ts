@@ -1,8 +1,8 @@
 /**
- * The smaller leftovers of 17 December 2026 (docs/backlog.md): townsfolk in drink (game/tipplers.ts);
+ * The smaller leftovers of 17 December 2026 (docs/backlog.md): townsfolk in drink (game/town/tipplers.ts);
  * the underworld's poisoned blades (world/belongings.ts); a worked-out stope's roof coming down
- * (game/mining.ts); quarrying bare rock (game/crafting.ts); the elves' mithril (game/mithril.ts); and
- * shellfish, pearls and coral (game/diving.ts).
+ * (game/field/mining.ts); quarrying bare rock (game/crafting.ts); the elves' mithril (game/economy/mithril.ts); and
+ * shellfish, pearls and coral (game/field/diving.ts).
  * npx tsx apps/game/scripts/smalls-test.ts (exits non-zero on a failure).
  */
 import { OBJECT_TILES, GROUND_TILES } from '@worldforge/core/local/tiles';
@@ -12,10 +12,10 @@ import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
 import { PlaySession } from '../src/game/session';
-import { drinkLooks, drinkMods, inDrink } from '../src/game/tipplers';
+import { drinkLooks, drinkMods, inDrink } from '../src/game/town/tipplers';
 import { belongingsOf } from '../src/world/belongings';
-import { elvenKeeper, mithrilWares } from '../src/game/mithril';
-import { Diving } from '../src/game/diving';
+import { elvenKeeper, mithrilWares } from '../src/game/economy/mithril';
+import { Diving } from '../src/game/field/diving';
 import type { PlacedPerson } from '../src/worker/protocol';
 import type { Resident } from '../src/world/population';
 import { failures, flatSession, FX, FY, ok } from './harness';

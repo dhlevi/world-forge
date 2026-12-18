@@ -59,7 +59,7 @@ export interface NeedsData {
   heat: number;
   /** The air about them when last told (°C). */
   airC: number;
-  /** How wet they are, 0 dry to 100 soaked through (from rain, snow, wading and swimming; game/weather.ts). */
+  /** How wet they are, 0 dry to 100 soaked through (from rain, snow, wading and swimming; game/weather/weather.ts). */
   wet?: number;
   /** What the cold felt like when last told, with wind and wet counted in (°C). */
   feltC?: number;

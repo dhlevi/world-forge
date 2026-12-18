@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/** A person's portrait (game/portrait.ts) on a canvas, shown in whole pixels at `scale` times its size. */
+/** A person's portrait (game/draw/portrait.ts) on a canvas, shown in whole pixels at `scale` times its size. */
 import { onMounted, ref, watch } from 'vue';
-import { PORTRAIT_PX, paintPortrait, type PortraitSpec } from '../game/portrait';
+import { PORTRAIT_PX, paintPortrait, type PortraitSpec } from '../game/draw/portrait';
 
 const props = withDefaults(defineProps<{ spec: PortraitSpec; scale?: number }>(), { scale: 2 });
 const el = ref<HTMLCanvasElement>();

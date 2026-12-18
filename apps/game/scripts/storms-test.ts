@@ -1,5 +1,5 @@
 /**
- * Harder weather (docs/design/weather-and-world.md, X5a; game/storms.ts): blizzards and hail read
+ * Harder weather (docs/design/weather-and-world.md, X5a; game/weather/storms.ts): blizzards and hail read
  * from the weather; lightning taking the tallest thing near (a tree blasted, or the wanderer, the more
  * surely in armour, with a long weapon or on the heights); hail on one out without a helm; sight in
  * a blizzard, and in fog over water; the way lost on a journey.
@@ -13,7 +13,7 @@ import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
 import { PlaySession } from '../src/game/session';
-import { BLIZZARD_SIGHT, isBlizzard, isHail } from '../src/game/storms';
+import { BLIZZARD_SIGHT, isBlizzard, isHail } from '../src/game/weather/storms';
 import type { RouteStep } from '../src/worker/protocol';
 import { failures, flatSession, FX, FY, ok } from './harness';
 

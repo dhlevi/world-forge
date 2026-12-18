@@ -1,5 +1,5 @@
 /**
- * A voyage by sea (docs/design/water.md, W4; game/voyages.ts): at a port's docks, the passages to
+ * A voyage by sea (docs/design/water.md, W4; game/water/voyages.ts): at a port's docks, the passages to
  * be had (a ferry or a ship to each port on its lanes, on deck, in a cabin, or as crew); then the
  * days at sea one after another, what happens on them answered; and ashore at the other port, its
  * city view opened at the docks.
@@ -7,7 +7,7 @@
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
-import type { Passage, SeaEvent, VoyageClass } from '../game/voyages';
+import type { Passage, SeaEvent, VoyageClass } from '../game/water/voyages';
 import VoyageView from './views/VoyageView.vue';
 import { moneyWords } from '../game/quests/words';
 
@@ -43,7 +43,7 @@ export class VoyageScreen extends Screen {
     return this.fromId ? this.voyages.allPassages(this.fromId) : [];
   }
 
-  /** A cargo of one's own (game/cargo.ts): a lot bought or sold here. */
+  /** A cargo of one's own (game/economy/cargo.ts): a lot bought or sold here. */
   buyLot(k: number): void {
     if (!this.fromId) return;
     this.state.message = this.play.session.cargo.buy(this.fromId, k) ?? '';

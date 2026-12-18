@@ -1,5 +1,5 @@
 /**
- * Magic, stage M8 (docs/design/magic.md; rules/shapes.ts, game/shapes.ts): forms known from a kill,
+ * Magic, stage M8 (docs/design/magic.md; rules/shapes.ts, game/magic/shapes.ts): forms known from a kill,
  * a carcass butchered or a beast tamed (a monster only once studied); the spell's rules (Life and
  * Spirit, the power, never the dead); the wanderer in a form (drawn as it, its pace, teeth and
  * claws, no hands or speech, what falls and what melds by the power, its bulk against wounds, a

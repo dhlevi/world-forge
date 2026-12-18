@@ -1,12 +1,12 @@
 /**
- * A table of Three Bones over the scene of the place (backlog N5; game/dice-table.ts): the stakes,
+ * A table of Three Bones over the scene of the place (backlog N5; game/town/dice-table.ts): the stakes,
  * the wanderer's dice and the moves, and what is said at the table. Keys: the stakes by 1 to 3 (and
  * Enter for the last one played), the moves by their letters (H hold, R raise, L trust to luck,
  * P palm a die, C call a cheat out, A answer a raise, F fold, N another round), Esc to leave.
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
-import { DiceTable, MOVE_KEYS, type TableMove } from '../game/dice-table';
+import { DiceTable, MOVE_KEYS, type TableMove } from '../game/town/dice-table';
 import type { PlaySession } from '../game/session';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import DiceView from './views/DiceView.vue';

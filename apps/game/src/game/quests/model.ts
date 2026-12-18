@@ -118,7 +118,7 @@ export interface QTask {
   near?: { lon: number; lat: number; m: number };
   byNight?: boolean;
   /**
-   * A place below or about (game/sites.ts, its id): Defeat there, to clear it of all that lives
+   * A place below or about (game/below/sites.ts, its id): Defeat there, to clear it of all that lives
    * there; Lift there, its dead laid to rest or its curse lifted; Retrieve from there, the thing
    * planted in it (game/quests/places.ts).
    */

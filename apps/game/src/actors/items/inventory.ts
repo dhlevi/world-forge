@@ -33,7 +33,7 @@ export interface InventoryData {
   items: Item[];
   /** Animals owned (a horse, a hound): led, not carried. */
   animals: string[];
-  /** Outfits: named sets of worn things, some of them disguises (game/outfits.ts; docs/design/reputation.md, R2). */
+  /** Outfits: named sets of worn things, some of them disguises (game/law/outfits.ts; docs/design/reputation.md, R2). */
   outfits?: Outfit[];
 }
 
@@ -65,7 +65,7 @@ const WORN_SHARE = 0.6;
 const isPack = (d: ItemDef) => !!d.container && !!d.back && d.container.litres >= 10;
 const layerRank = (l: Layer) => LAYERS.indexOf(l);
 
-/** The realms' coin as it is taken where one is (game/coinage.ts gives the wanderer's inventory its own). */
+/** The realms' coin as it is taken where one is (game/economy/coinage.ts gives the wanderer's inventory its own). */
 export interface Coinage {
   /** The mint of the place ('?': none known; coin of no realm is taken at its face). */
   here: () => string;
@@ -381,7 +381,7 @@ export class Inventory extends Component {
 
   /**
    * The realms' coin as it is taken where this inventory's owner is (the game gives the wanderer's
-   * its own: game/coinage.ts): the mint of the realm one is in ('?' where none is known), and what a
+   * its own: game/economy/coinage.ts): the mint of the realm one is in ('?' where none is known), and what a
    * copper of a mint is worth here, in its coin (1 for one's own; less for foreign coin, as a seller
    * takes it). Every coin at its face until then (the folk about keep coin of no realm named). Not
    * saved: it is the game's, not the purse's.

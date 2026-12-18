@@ -1,5 +1,5 @@
 /**
- * Traps (docs/design/fieldcraft.md, stage 3; world/traps.ts, game/trapping.ts): felling a tree for
+ * Traps (docs/design/fieldcraft.md, stage 3; world/traps.ts, game/field/trapping.ts): felling a tree for
  * poles, cutting stakes, digging, spiking and covering a pit; the wanderer stepping round their own
  * pitfall; a frightened deer steered along a drive fence into it and held there; a pit out of sight
  * catching by the hour; a person falling into a pitfall in a town (a crime); and a catch waiting in a

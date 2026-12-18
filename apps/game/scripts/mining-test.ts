@@ -1,6 +1,6 @@
 /**
  * Mining for alchemy's minerals (docs/design/alchemy.md, Stage A4c; core local/chunk.ts `minerals`,
- * game/mining.ts): the worker's outcrops on bare rock, scree, lava rock and salt, by the ground, the
+ * game/field/mining.ts): the worker's outcrops on bare rock, scree, lava rock and salt, by the ground, the
  * same each time, the tiles left as they were; in play, a vein's mineral by where it lies (a mine, a
  * deep mine, a cave, the deep), told by its look to one who knows; worked with a pick (or a hammer),
  * a fall of rock, spent after its workings; an outcrop noticed, shown and broken out once; and the save.
@@ -24,7 +24,7 @@ import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { INGREDIENT } from '../src/rules/alchemy';
 import { ITEM } from '../src/actors/items/defs';
-import { DEEP_MINE_LEVELS, DEEPEST_LEVELS, VEIN_OF } from '../src/game/mining';
+import { DEEP_MINE_LEVELS, DEEPEST_LEVELS, VEIN_OF } from '../src/game/field/mining';
 import { knows, make, plan, RECIPE, RECIPES } from '../src/rules/crafting';
 import { isTaught } from '../src/rules/teaching';
 import { STUFF, CRYSTAL_GEMS } from '../src/actors/items/stuff';

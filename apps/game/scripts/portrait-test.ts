@@ -1,5 +1,5 @@
 /**
- * Portraits (game/portrait.ts): the picture is the same for the same person, changes with their
+ * Portraits (game/draw/portrait.ts): the picture is the same for the same person, changes with their
  * looks and dress, and shows wounds, bandages, lost parts, pallor, dirt and blood.
  * npx tsx apps/game/scripts/portrait-test.ts (exits non-zero on a failure).
  */
@@ -9,7 +9,7 @@ import { Body, Identity } from '../src/actors/components';
 import { startingInventory } from '../src/actors/items/inventory';
 import { Needs } from '../src/actors/needs';
 import { Health } from '../src/actors/health';
-import { PORTRAIT_PX, paintPortrait, portraitOf, type PortraitSpec } from '../src/game/portrait';
+import { PORTRAIT_PX, paintPortrait, portraitOf, type PortraitSpec } from '../src/game/draw/portrait';
 import { failures, ok } from './harness';
 
 

@@ -41,23 +41,16 @@ import type { Item } from '../actors/items/item';
 import { morale, type Stance } from '../rules/combat';
 import { fightOf, planOf, type NaturalBlow } from '../rules/beasts';
 import { cheb, chebXY } from '../util';
+import { BeastFights, DIRS8, facingOf, MAX_STEPS, MEAL_H } from './beast-fights';
 
 /** Within this many tiles of the wanderer, animals act. */
 export const ANIMAL_ACTIVE = 40;
 /** How long a beast's last place is remembered, to put it back there (s). */
 const MEMORY_S = 6 * 3600;
-/** At most this many steps an animal takes per action (a long wait is acted in part). */
-const MAX_STEPS = 60;
 /** How long a fright lasts (seconds), and how far a flight takes them (tiles). */
 const FRIGHT_S = 45, FLIGHT = 14;
 /** Scent (from play): the downwind reach of a clean wanderer (a share; filthy, twice the old reach less), and the reach on every side at full dirt (a share of the beast's smell). */
 export const SCENT_CLEAN = 0.6, SCENT_ABOUT = 0.35;
-/** Tiles past its lair's bounds a beast that keeps to its lair will follow (a horror of the deep: U5). */
-const LAIR_LEASH = 20;
-/** Tiles past its lair's bounds a beast that keeps to its lair notices the wanderer and comes at them. */
-const LAIR_ROUSE = 3;
-/** Hours a predator goes between meals before it hunts again; steps it chases before giving up. */
-const MEAL_H = 8, CHASE = 25;
 
 /** What the animals need of the game. */
 export interface FaunaView {
@@ -79,7 +72,7 @@ export interface FaunaView {
 /** The wanderer as the animals sense them: sneaking (and how well), the light, the wind (whither it blows). */
 export interface Presence {
   sneaking: boolean;
-  /** Veiled by magic (game/magic.ts): a share of how far the wanderer is seen (1 plainly). */
+  /** Veiled by magic (game/magic/magic.ts): a share of how far the wanderer is seen (1 plainly). */
   veil?: number;
   /** Sneak skill (0 to 100). */
   sneak: number;
@@ -91,7 +84,7 @@ export interface Presence {
   wind: { x: number; y: number; strength: number };
   /** The season is winter (hungry predators are bolder). */
   winter: boolean;
-  /** The wanderer in a beast's form (game/shapes.ts): its species; its own kind pay it no mind. */
+  /** The wanderer in a beast's form (game/magic/shapes.ts): its species; its own kind pay it no mind. */
   kin?: string;
   /** Hurt or slow (a great cat's chance), helpless (asleep, senseless), in or at the water's edge. */
   weak?: boolean;
@@ -156,18 +149,18 @@ export interface Animal {
   /** A monster that mends its wounds: struck with its bane (silver, fire) lately, until this time they do not close. */
   baned?: number;
   /**
-   * A spell on it (docs/design/magic.md; game/magic.ts): held fast, asleep, slowed (it acts every
+   * A spell on it (docs/design/magic.md; game/magic/magic.ts): held fast, asleep, slowed (it acts every
    * other turn) or calmed (it will not fight), until a time. Not saved: a spell on a beast wears off.
    */
   spell?: { kind: 'held' | 'asleep' | 'slowed' | 'calmed'; until: number; skip?: boolean; ends?: 'struck' | 'dawn' | 'dusk' | 'leave'; since?: number };
   /**
-   * The wanderer's servant (docs/design/magic.md, Stage M5; game/servants.ts): raised from the dead
-   * or summoned. It is moved and fights by game/servants.ts, not by the herds' ways.
+   * The wanderer's servant (docs/design/magic.md, Stage M5; game/magic/servants.ts): raised from the dead
+   * or summoned. It is moved and fights by game/magic/servants.ts, not by the herds' ways.
    */
   servant?: string;
-  /** A curse laid on it (game/cursing.ts, Stage M5), by its kind: weakened, it acts every other turn. Not saved. */
+  /** A curse laid on it (game/magic/cursing.ts, Stage M5), by its kind: weakened, it acts every other turn. Not saved. */
   cursed?: string;
-  /** Changed into another beast by magic (game/shapes.ts): what it was, and until when. */
+  /** Changed into another beast by magic (game/magic/shapes.ts): what it was, and until when. */
   shaped?: { was: Species; until: number };
 }
 
@@ -187,29 +180,29 @@ export interface Herd {
 }
 
 const key = (x: number, y: number) => (x + 1048576) * 2097152 + (y + 1048576);
-const DIRS8: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]];
-const facingOf = (dx: number, dy: number): Facing => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy < 0 ? 'n' : 's');
 
 export class Fauna {
-  private herds = new Map<string, Herd>();
+  /** Beasts that fight: standing their ground, threatening, hunting and attacking (world/beast-fights.ts). */
+  readonly fights = new BeastFights(this);
+  herds = new Map<string, Herd>();
   private byTile = new Map<number, Animal>();
   private asked: { x: number; y: number; week: number; radius: number } | null = null;
   private busy = false;
   /** Animals killed or taken this game (by group and member), so that they do not come back that week. */
   readonly gone = new Set<string>();
-  /** The worker's groups as the game knows them now (the residents of the places below: game/residents.ts). */
+  /** The worker's groups as the game knows them now (the residents of the places below: game/below/residents.ts). */
   shape: (groups: AnimalGroup[]) => AnimalGroup[] = (groups) => groups;
-  /** A beast killed (or dead of its wounds), by its group's id (game/residents.ts). */
+  /** A beast killed (or dead of its wounds), by its group's id (game/below/residents.ts). */
   onKilled: (groupId: string) => void = () => {};
   /** Noises made (calls, growls), for the session to listen to (world/senses.ts). */
   noises: Noise[] = [];
   /** What is seen to happen (a fox catching a hen, a herd taking flight). */
   onSee: (text: string) => void = () => {};
-  /** A mad beast (game/zoonoses.ts, the biting madness): it sets on anyone near, without fear. */
+  /** A mad beast (game/sickness/zoonoses.ts, the biting madness): it sets on anyone near, without fear. */
   rabid: (a: Animal) => boolean = () => false;
   /** Whether a person stands on a tile (the animals keep off them). */
   personAt: (x: number, y: number) => boolean = () => false;
-  /** A beast has stepped onto a covered pit (world/traps.ts, game/trapping.ts). */
+  /** A beast has stepped onto a covered pit (world/traps.ts, game/field/trapping.ts). */
   onPit: (a: Animal, x: number, y: number) => void = () => {};
   /** The wanderer's traps near a place (snares and covered pits), for steering game along fences. */
   lures: (x: number, y: number, r: number) => { x: number; y: number; pit: boolean }[] = () => [];
@@ -226,7 +219,7 @@ export class Fauna {
   /** A beast dead of its wounds (or found so): its carcass is the session's to leave where it lies. */
   onDied: (species: Species, x: number, y: number, seen: boolean, lodged: Item[]) => void = () => {};
   /** Blows struck this update, per beast (a beast strikes at most twice for each of the wanderer's actions). */
-  private blows = new Map<Animal, number>();
+  blows = new Map<Animal, number>();
 
   constructor(
     private ask: (x: number, y: number, time: number, winter: boolean, z: number | null) => Promise<{ groups: AnimalGroup[]; radius: number }>,
@@ -293,7 +286,7 @@ export class Fauna {
 
   /** Takes the worker's groups: new ones placed (members out of sight only), the rest dropped out of sight. */
   /**
-   * Groups placed by the hunt (game/hunt.ts: game found by its signs on the travel map), kept
+   * Groups placed by the hunt (game/field/hunt.ts: game found by its signs on the travel map), kept
    * whatever the worker sends until they are gone (killed, or left far behind).
    */
   readonly pinned = new Map<string, AnimalGroup>();
@@ -408,16 +401,16 @@ export class Fauna {
       this.alarm(a, g);
       return;
     }
-    const cornered = this.cornered(a, g) || h.capacities().moving < 0.5;
+    const cornered = this.fights.cornered(a, g) || h.capacities().moving < 0.5;
     const fights = morale(h) >= f.breaks && (f.fights === 'back' || (f.fights === 'cornered' && cornered));
     // Those about who are not hunters themselves take fright at it too: the rest of the herd, and
     // the other herds and beasts that see or hear the struggle.
     this.alarm(a, g);
     if (fights) {
       const intent = f.fights === 'back' ? (a.s.diet === 'predator' && SIZE_RANK[a.s.size] >= 2 ? 'kill' : 'drive') : 'defend';
-      this.startFight(a, intent, g);
+      this.fights.startFight(a, intent, g);
       // A pack fights together; a herd runs.
-      if (a.s.herd && a.s.diet === 'predator') for (const m of a.g.members) if (m !== a && !m.fight && cheb(m, a.x, a.y) <= 14) this.startFight(m, intent, g);
+      if (a.s.herd && a.s.diet === 'predator') for (const m of a.g.members) if (m !== a && !m.fight && cheb(m, a.x, a.y) <= 14) this.fights.startFight(m, intent, g);
       else if (a.g.members.length > 1) this.frightenOthers(a, g);
     } else this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
   }
@@ -446,56 +439,7 @@ export class Fauna {
     }
   }
 
-  /** Hemmed in: fewer than two ways open to it that lead away from the wanderer. */
-  private cornered(a: Animal, g: FaunaView): boolean {
-    let ways = 0;
-    const d0 = Math.hypot(a.x - g.px, a.y - g.py);
-    for (const [dx, dy] of DIRS8) {
-      const x = a.x + dx, y = a.y + dy;
-      if (this.free(x, y, g, a) && this.canStand(a, x, y, g) && Math.hypot(x - g.px, y - g.py) > d0) ways++;
-    }
-    return ways < 2;
-  }
-
-  private startFight(a: Animal, intent: BeastFightState['intent'], g: FaunaView): void {
-    this.healthOf(a, g.time);
-    a.fight = { intent, since: g.time, hits: 0, stance: intent === 'kill' ? 'aggressive' : intent === 'defend' ? 'defensive' : 'balanced' };
-    a.state = 'attack';
-    a.to = null;
-    a.nextAt = Math.max(a.nextAt, g.time - 1);
-  }
-
   /** Ends a beast's fight: it breaks and runs (bleeding, perhaps), or backs off, having made its point. */
-  /**
-   * Whether a spot is beyond what a beast that keeps to its lair (a horror of the deep: U5) will
-   * leave it for: so far from its lair's middle it turns back.
-   */
-  private strayed(a: Animal, x: number, y: number, reach = LAIR_LEASH): boolean {
-    const h = a.g.home;
-    return !!a.s.lair && Math.hypot(x - h.x, y - h.y) > h.r + reach;
-  }
-
-  private endFight(a: Animal, g: FaunaView, broke: boolean, home = false): void {
-    a.fight = null;
-    const seen = g.isVisible(a.x, a.y);
-    if (home) {
-      // Lured too far from its lair: it turns back to it, and lets the wanderer be.
-      a.state = 'walk';
-      a.to = { x: a.g.home.x, y: a.g.home.y, z: this.lv };
-      if (a === a.g.members[0]) a.g.members[0].to = a.to;
-      if (seen) this.onSee(`The ${a.s.name} stops, and turns back into the dark toward its lair.`);
-      return;
-    }
-    if (broke) {
-      this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
-      if (seen) this.onSee(`The ${a.s.name} breaks off and runs${(a.health?.bleeding() ?? 0) > 40 ? ', bleeding' : ''}${(a.health?.capacities().moving ?? 1) < 0.7 ? ', limping' : ''}.`);
-    } else {
-      a.state = 'idle';
-      a.g.fearUntil = g.time + 20;
-      a.g.fearFrom = { x: g.px, y: g.py, z: this.lv };
-      if (seen) this.onSee(`The ${a.s.name} backs away from you.`);
-    }
-  }
 
   /** Something lands near (a missile that missed): those within a few tiles start, and the timid flee. */
   startle(x: number, y: number, g: FaunaView): void {
@@ -550,7 +494,7 @@ export class Fauna {
     this.byTile.set(key(x, y), a);
   }
 
-  /** Puts the wanderer's servant on the map (game/servants.ts), in a herd of its own. */
+  /** Puts the wanderer's servant on the map (game/magic/servants.ts), in a herd of its own. */
   adopt(a: Animal): void {
     if (this.byTile.get(key(a.x, a.y)) === a) return;
     const h: Herd = { id: `servant:${a.id}`, s: a.s, home: { x: a.x, y: a.y, r: 1 }, water: null, members: [a], fearUntil: 0, fearFrom: null, planAt: Number.MAX_SAFE_INTEGER, gone: false };
@@ -567,13 +511,13 @@ export class Fauna {
     if (!a.g.members.length) this.herds.delete(a.g.id);
   }
 
-  private free(x: number, y: number, g: FaunaView, me: Animal): boolean {
+  free(x: number, y: number, g: FaunaView, me: Animal): boolean {
     const o = this.byTile.get(key(x, y));
     return (!o || o === me) && !(x === g.px && y === g.py) && !this.personAt(x, y);
   }
 
   /** Whether an animal can stand on (or, flying, pass over) a tile. */
-  private canStand(a: Animal, x: number, y: number, g: FaunaView): boolean {
+  canStand(a: Animal, x: number, y: number, g: FaunaView): boolean {
     if (!g.map.loaded(x, y)) return false;
     if (a.alt > 0 && !a.perched) return true;
     const gd = GROUND_TILES[g.map.groundAt(x, y, this.lv)];
@@ -657,7 +601,7 @@ export class Fauna {
   }
 
   /** A step toward (or, `away`, from) a tile: the free neighbour that best closes (or opens) the distance. */
-  private step(a: Animal, to: Spot, g: FaunaView, away = false): boolean {
+  step(a: Animal, to: Spot, g: FaunaView, away = false): boolean {
     let best: [number, number] | null = null, bd = away ? -Infinity : Infinity;
     const jitter = (hashString(`${a.id}${Math.floor(g.time)}`) % 7) / 50;
     for (const [dx, dy] of DIRS8) {
@@ -719,13 +663,13 @@ export class Fauna {
   }
 
   /** A herd takes fright from something: they flee together (a flock rises all at once). */
-  /** Frightens a beast's herd from the wanderer (a spell of fear: game/magic.ts). */
+  /** Frightens a beast's herd from the wanderer (a spell of fear: game/magic/magic.ts). */
   scare(a: Animal, g: FaunaView): void {
     a.fight = null;
     this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
   }
 
-  private frighten(h: Herd, from: Spot, g: FaunaView): void {
+  frighten(h: Herd, from: Spot, g: FaunaView): void {
     const was = h.fearUntil > g.time;
     h.fearUntil = g.time + FRIGHT_S;
     h.fearFrom = from;
@@ -745,7 +689,7 @@ export class Fauna {
     }
   }
 
-  private noise(a: Animal, kind: Noise['kind'], loud: number, what: string): void {
+  noise(a: Animal, kind: Noise['kind'], loud: number, what: string): void {
     this.noises.push({ x: a.x, y: a.y, z: this.lv, loud, kind, by: `animal:${a.id}`, what });
     if (this.noises.length > 200) this.noises.splice(0, this.noises.length - 200);
   }
@@ -813,15 +757,15 @@ export class Fauna {
         return true;
       }
     }
-    // The wanderer's servant (game/servants.ts) is moved and fights by the session, not by the herds' ways.
+    // The wanderer's servant (game/magic/servants.ts) is moved and fights by the session, not by the herds' ways.
     if (a.servant) return false;
-    // Changed into another beast by magic (game/shapes.ts): its own again when the time is up.
+    // Changed into another beast by magic (game/magic/shapes.ts): its own again when the time is up.
     if (a.shaped && a.shaped.until <= g.time) {
       a.s = a.shaped.was;
       a.shaped = undefined;
     }
-    // A spell on it (game/magic.ts): held or asleep, it does nothing; slowed, it acts every other turn; calmed, it leaves off fighting.
-    // A curse that weakens (game/cursing.ts): it acts every other turn while it lies on it.
+    // A spell on it (game/magic/magic.ts): held or asleep, it does nothing; slowed, it acts every other turn; calmed, it leaves off fighting.
+    // A curse that weakens (game/magic/cursing.ts): it acts every other turn while it lies on it.
     if (a.cursed && !a.spell) a.spell = { kind: 'slowed', until: g.time + 3600 };
     if (a.spell) {
       if (a.spell.until <= g.time) a.spell = undefined;
@@ -832,7 +776,7 @@ export class Fauna {
         a.state = 'idle';
       }
     }
-    if (a.fight) return this.fightAct(a, g, who);
+    if (a.fight) return this.fights.fightAct(a, g, who);
     // Asleep, but the wanderer has come close: it wakes and takes fright (sneaking, only right beside it).
     if (a.state === 'sleep' && a.s.temper !== 'tame' && a.s.temper !== 'aggressive' && who.kin !== a.s.id) {
       const d = cheb(a, g.px, g.py);
@@ -855,15 +799,15 @@ export class Fauna {
       return false;
     }
     // Noticing the wanderer: fear, an attack, a threat, or (the tame) nothing much; one of its own
-    // kind (the wanderer in its form: game/shapes.ts) it pays no mind.
+    // kind (the wanderer in its form: game/magic/shapes.ts) it pays no mind.
     if (up && a.state !== 'flee' && who.kin !== a.s.id && this.senses(a, g, who)) {
       const before = a.noticed;
       a.noticed = g.time;
       const d = cheb(a, g.px, g.py);
-      if (this.decideAttack(a, g, who, d, before)) return true;
+      if (this.fights.decideAttack(a, g, who, d, before)) return true;
       const bold = a.s.temper === 'aggressive' || (a.s.diet === 'predator' && who.winter && h.members.length >= 3 && g.time - a.ate > MEAL_H * 3600);
       if (bold && SIZE_RANK[a.s.size] >= 1 && !a.s.fly) {
-        if (d <= 6 && g.time - a.threatAt > 30) this.threaten(a, g);
+        if (d <= 6 && g.time - a.threatAt > 30) this.fights.threaten(a, g);
       } else if (a.s.temper !== 'tame' || d <= 1) {
         if (d <= a.s.flee * (who.sneaking ? 0.6 : 1)) this.frighten(h, { x: g.px, y: g.py, z: this.lv }, g);
       }
@@ -906,7 +850,7 @@ export class Fauna {
       }
       // A predator hungry enough hunts.
       if (a.s.prey && g.time - a.ate > MEAL_H * 3600) {
-        if (this.hunt(a, g)) {
+        if (this.fights.hunt(a, g)) {
           moved = true;
           continue;
         }
@@ -982,176 +926,13 @@ export class Fauna {
   }
 
   /** Footprints in soft ground, for those near the wanderer. */
-  private tracked(a: Animal, g: FaunaView): void {
+  tracked(a: Animal, g: FaunaView): void {
     if (a.alt > 0 || cheb(a, g.px, g.py) > ANIMAL_ACTIVE) return;
     // Blood, on any ground, while it bleeds.
     const bleed = a.health?.bleeding() ?? 0;
     if (bleed > 30 && (hashString(`${a.id}${a.x},${a.y}`) % 100) < Math.min(90, bleed / 4)) this.tracks.add(a.x, a.y, null, { t: g.time, by: `animal:${a.id}`, kind: `animal:${a.s.id}`, dir: a.facing, blood: true });
     const gid = g.map.groundAt(a.x, a.y, this.lv);
     if (takesTracks(gid, true) && SIZE_RANK[a.s.size] >= 1) this.tracks.add(a.x, a.y, null, { t: g.time, by: `animal:${a.g.id}`, kind: `animal:${a.s.id}`, dir: a.facing });
-  }
-
-  /** A bold beast threatens the wanderer: a growl, a short charge, then it backs off. */
-  private threaten(a: Animal, g: FaunaView): void {
-    a.threatAt = g.time;
-    a.state = 'threaten';
-    for (let i = 0; i < 2; i++) this.step(a, { x: g.px, y: g.py, z: this.lv }, g);
-    this.noise(a, 'shout', 65, `${a.s.call ?? `a ${a.s.name}`}, close and angry`);
-    if (g.isVisible(a.x, a.y)) {
-      const words: Record<string, string> = {
-        predator: `The ${a.s.name} bares its teeth and lunges at you, then springs back.`,
-        omnivore: `The ${a.s.name} snorts and charges, then wheels away.`, grazer: `The ${a.s.name} lowers its head and stamps at you.`,
-      };
-      this.onSee(a.s.plan === 'serpent' ? `The ${a.s.name} rears and hisses at you.` : a.s.plan === 'bird' ? `The ${a.s.name} hisses and flaps at you.` : words[a.s.diet] ?? `The ${a.s.name} threatens you.`);
-    }
-    // Back off a little after the bluff.
-    for (let i = 0; i < 3; i++) this.step(a, { x: g.px, y: g.py, z: this.lv }, g, true);
-    a.nextAt = g.time + 10;
-  }
-
-  /**
-   * A predator hunts: it picks the nearest prey it can see (of the sizes it takes), stalks it, chases
-   * it when close, catches it when beside it, and gives up when it has run its chase out. Returns
-   * whether it moved.
-   */
-  private hunt(a: Animal, g: FaunaView): boolean {
-    let q = a.quarry;
-    if (!q || !q.g.members.includes(q)) {
-      q = null;
-      let bd = Infinity;
-      for (const h of this.herds.values()) {
-        if (h === a.g || !a.s.prey!.includes(h.s.size) || h.s.diet === 'predator' && h.s.size !== 'tiny') continue;
-        for (const m of h.members) {
-          const d = Math.hypot(m.x - a.x, m.y - a.y);
-          if (d < bd && d <= a.s.sight && m.alt === 0) {
-            bd = d;
-            q = m;
-          }
-        }
-      }
-      a.quarry = q;
-      a.chase = CHASE;
-      if (!q) return false;
-    }
-    const d = cheb(a, q.x, q.y);
-    if (d <= 1) {
-      // Caught.
-      this.remove(q);
-      a.quarry = null;
-      a.ate = g.time;
-      a.state = 'eat';
-      a.nextAt += 60;
-      if (g.isVisible(a.x, a.y)) this.onSee(`The ${a.s.name} catches ${q.s.size === 'tiny' ? 'a' : 'a'} ${q.s.name}.`);
-      return true;
-    }
-    // The prey sees it coming when it is near.
-    if (d <= Math.min(q.s.flee, q.s.sight) * 0.7 && q.g.fearUntil <= g.time) this.frighten(q.g, { x: a.x, y: a.y, z: this.lv }, g);
-    a.state = d <= 5 ? 'chase' : 'stalk';
-    const ok = this.step(a, { x: q.x, y: q.y, z: this.lv }, g);
-    a.nextAt += a.state === 'chase' ? a.s.step / 2 : a.s.step * 1.5;
-    if (a.state === 'chase' && --a.chase <= 0) {
-      a.quarry = null;
-      a.ate = g.time - (MEAL_H - 2) * 3600;
-      a.state = 'idle';
-    }
-    if (ok) this.tracked(a, g);
-    return ok;
-  }
-
-  /**
-   * A beast in a fight with the wanderer: it breaks off when its courage runs out (or, driving off,
-   * once it has made its point), closes in, and strikes when beside them, at most twice for each of
-   * the wanderer's actions (once, for the lesser monsters and small beasts).
-   */
-  private fightAct(a: Animal, g: FaunaView, who: Presence): boolean {
-    const f = a.fight!, body = this.healthOf(a, g.time), fight = fightOf(a.s);
-    let moved = false;
-    for (let n = 0; n < MAX_STEPS && a.nextAt <= g.time; n++) {
-      const d = cheb(a, g.px, g.py);
-      const broke = morale(body) < fight.breaks;
-      // (A beast that only means to drive the wanderer off, and is no hunter, breaks off once it has landed a blow: from play, 4 December 2026.)
-      const enough = fight.blows.some((b) => b.venom) || a.s.diet !== 'predator' ? 1 : 2;
-      const done = f.intent !== 'kill' && (f.hits >= enough || (d > 4 && g.time - f.since > 20) || who.helpless);
-      // One that keeps to its lair goes no farther from it than so far, and turns back.
-      if (!broke && !body.senseless() && (this.strayed(a, a.x, a.y) || this.strayed(a, g.px, g.py))) {
-        this.endFight(a, g, false, true);
-        return true;
-      }
-      if (broke || done || g.z !== this.lv || d > 25 || body.senseless()) {
-        this.endFight(a, g, broke || body.senseless());
-        return true;
-      }
-      a.state = 'attack';
-      if (d <= 1 && a.alt === 0) {
-        // (The lesser monsters, and small beasts, strike once for each of the wanderer's actions, the
-        // rest at most twice: from play, 9 December 2026, when a pair of kobolds outfought a spearman.)
-        const used = this.blows.get(a) ?? 0;
-        if (used >= ((a.s.monster?.tier ?? 3) <= 2 || a.s.size === 'small' || a.s.size === 'tiny' ? 1 : 2)) {
-          a.nextAt = g.time + 0.5;
-          break;
-        }
-        this.blows.set(a, used + 1);
-        const r = mulberry32(hashString(`${a.id}#blow#${Math.floor(g.time * 10)}`))();
-        const blow = fight.blows[Math.floor(r * fight.blows.length)];
-        a.facing = facingOf(g.px - a.x, g.py - a.y);
-        const before = a.fight;
-        this.onStrike(a, blow);
-        if (a.fight === before && a.fight) a.fight.hits++;
-        a.nextAt += blow.seconds / Math.max(0.4, Math.min(1, body.capacities().moving + 0.3));
-        continue;
-      }
-      // Close in: at a run, as fast as its legs let it.
-      const ok = this.step(a, { x: g.px, y: g.py, z: this.lv }, g);
-      a.nextAt += (a.s.step / 2) / Math.max(0.15, body.capacities().moving);
-      if (ok) {
-        moved = true;
-        this.tracked(a, g);
-      } else a.nextAt += a.s.step;
-    }
-    return moved;
-  }
-
-  /**
-   * Whether a beast that has just noticed the wanderer sets on them, by its way (world/beasts.ts,
-   * Attacks): realistic, so seldom. `before`: when it last noticed them (to know a surprise).
-   */
-  private decideAttack(a: Animal, g: FaunaView, who: Presence, d: number, before: number): boolean {
-    const f = fightOf(a.s);
-    // Mad with the biting madness: it comes for whoever is near, whatever it is.
-    if (a.alt === 0 && g.z === this.lv && d <= 10 && this.rabid(a)) {
-      this.startFight(a, 'kill', g);
-      if (g.isVisible(a.x, a.y)) this.onSee(`The ${a.s.name} comes at you, foaming at the mouth!`);
-      return true;
-    }
-    if (!f.attacks?.length || a.alt > 0 || g.z !== this.lv) return false;
-    // One that keeps to its lair is roused only by those who come into it (or harm it).
-    if (this.strayed(a, g.px, g.py, LAIR_ROUSE)) return false;
-    const roll = (hashString(`${a.id}#atk#${Math.floor(g.time / 600)}`) % 1000) / 1000;
-    const hungry = g.time - a.ate > MEAL_H * 3600;
-    const dark = who.light < 0.35;
-    for (const way of f.attacks) {
-      let go: BeastFightState['intent'] | null = null;
-      if (way === 'pack' && a.g.members.length >= 3 && hungry && (who.winter || dark) && d <= 12 && roll < 0.6) go = 'kill';
-      else if (way === 'surprised' && ((d <= 3 && g.time - before > 600 && roll < 0.6) || (a.g.members.length > 1 && d <= 6 && roll < 0.8))) go = 'drive';
-      else if (way === 'stalks' && (dark || who.helpless) && (who.weak || who.helpless) && d <= 14 && roll < 0.5) go = 'kill';
-      else if (way === 'water' && who.water && d <= 3 && roll < 0.7) go = 'kill';
-      else if (way === 'trodden' && d <= 1 && roll < 0.7) go = 'drive';
-      else if (way === 'pressed' && d <= Math.max(2, Math.round(a.s.flee * 0.4)) && roll < 0.25) go = 'drive';
-      else if (way === 'sight' && d <= 14) go = 'kill';
-      if (!go) continue;
-      this.startFight(a, go, g);
-      if (way === 'sight') for (const m of a.g.members) if (m !== a && !m.fight) this.startFight(m, go, g);
-      if (way === 'pack') for (const m of a.g.members) if (m !== a && !m.fight) this.startFight(m, go, g);
-      if (g.isVisible(a.x, a.y)) {
-        const words: Record<string, string> = {
-          pack: `The ${a.s.plural} close in on you.`, surprised: `The ${a.s.name} rears up and comes for you!`, stalks: `The ${a.s.name} springs at you out of the dark!`,
-          water: `The ${a.s.name} lunges from the water!`, trodden: `The ${a.s.name} strikes!`, pressed: `The ${a.s.name} lowers its head and charges!`,
-        };
-        this.onSee(words[way]);
-      }
-      return true;
-    }
-    return false;
   }
 
   /** Wounded beasts kept from before, near the wanderer again: found lying up, or dead of their wounds. */
@@ -1200,7 +981,7 @@ export class Fauna {
       return `The wounded ${a.s.name} starts up.`;
     }
     if (a.s.temper === 'aggressive') {
-      this.threaten(a, g);
+      this.fights.threaten(a, g);
       return `The ${a.s.name} will not give way.`;
     }
     this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
@@ -1243,7 +1024,7 @@ export function animalLines(a: Animal, now: number, sign?: string | null): strin
   const out = [`${/^[aeiou]/.test(s.name) ? 'An' : 'A'} ${s.name}, ${doing}.`];
   if (n > 1) out.push(`One of ${s.herd ? (s.fly ? 'a flock' : s.diet === 'predator' ? 'a pack' : 'a herd') : 'a group'} of ${n} ${s.plural}.`);
   if (s.home === 'kept') out.push('Someone\'s, by the look of it.');
-  // Sick (game/zoonoses.ts): it shows.
+  // Sick (game/sickness/zoonoses.ts): it shows.
   if (sign) out.push(sign);
   // Its wounds, as they can be seen.
   const h = a.health;

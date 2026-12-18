@@ -1,5 +1,5 @@
 /**
- * Attraction (backlog C6 and C7; rules/attraction.ts, game/attraction.ts): tastes rolled the same
+ * Attraction (backlog C6 and C7; rules/attraction.ts, game/town/attraction.ts): tastes rolled the same
  * every time; no one under 18 drawn or drawn to; none across a sex one is not drawn to, save that
  * disliked looks put one off a little; liked looks draw more; looks read from the body and what is
  * worn; first impressions given once, and shown where strong; the checks of talk moved; the game's
@@ -13,7 +13,7 @@ import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { Body } from '../src/actors/components';
 import { appeal, ADULT, looksOf, tastesOf, tastesWords, type Looks, type Tastes } from '../src/rules/attraction';
-import { LIKED, DISLIKED } from '../src/game/attraction';
+import { LIKED, DISLIKED } from '../src/game/town/attraction';
 import { contentOf, DEFAULT_CONTENT } from '../src/game/content';
 import { checkSave } from '../src/game/migrate';
 import { readSave } from '../src/game/save';

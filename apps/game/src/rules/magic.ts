@@ -1,7 +1,7 @@
 /**
  * The rules of magic (docs/design/magic.md, stage M1): the parts as data, and what a spell made of
  * them is: its properties, its school, its complexity, its cost, its chance, and whether it can be
- * cast. Casting and its effects in the world are game/magic.ts.
+ * cast. Casting and its effects in the world are game/magic/magic.ts.
  *
  * - **The parts** are data (`src/data/magic/parts.json`, described by `magic.schema.json`):
  *   sixteen elements with their properties (Water in three forms), eight effects, the emits, the

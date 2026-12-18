@@ -13,13 +13,13 @@ import { hideId } from '../../actors/items/defs';
 import type { Resident } from '../../world/population';
 import { cap } from '../../util';
 import type { QuestsCtx } from './engine';
-import type { Infestation } from '../pests';
+import type { Infestation } from '../sickness/pests';
 import { whoOf, type Quest, type RoleRef } from './model';
 import type { Template } from './template-types';
 import { dirTo, metres, offset } from './geo';
 import { fill, moneyWords, num, placeName } from './words';
 import { ALCH_EFFECT, INGREDIENT, plantIngredientId } from '../../rules/alchemy';
-import { inSeason } from '../alchemy';
+import { inSeason } from '../alchemy/alchemy';
 
 /** A week (s): notices and asking change weekly. */
 export const WEEK = 7 * 86400;
@@ -62,7 +62,7 @@ export interface Country {
      */
     caverns?: { id: string; name: string; kind: string; lon: number; lat: number; km: number; z: number; beasts: string[]; ruin?: 'beasts' | 'monsters'; horror?: string }[];
   };
-  /** A town of the land near a way down (game/deep-ties.ts): the way, and the nearest city of the deep beyond it. */
+  /** A town of the land near a way down (game/deep/deep-ties.ts): the way, and the nearest city of the deep beyond it. */
   below?: { mouth: string; city: { id: string; name: string; lon: number; lat: number; km: number }; people: string };
 }
 
@@ -97,7 +97,7 @@ export function speciesIn(c: Country | null, pred: (s: Species) => boolean): Spe
   return (c?.beasts ?? []).map((b) => SPECIES_BY_ID.get(b.id)).filter((s): s is Species => !!s && pred(s));
 }
 
-/** The rats at a giver's place: the place itself, or the store nearest where a keeper stands (game/pests.ts). */
+/** The rats at a giver's place: the place itself, or the store nearest where a keeper stands (game/sickness/pests.ts). */
 export function pestsOf(s: QuestsCtx, giver: RoleRef): Infestation | null {
   if (giver.lon === undefined || giver.lat === undefined) return null;
   return s.pests.near({ lon: giver.lon, lat: giver.lat }, giver.kind === 'place' ? 40 : 120);
@@ -114,12 +114,12 @@ export function holds(s: QuestsCtx, t: Template, giver: RoleRef, c: Country | nu
       case 'town.sewer': return (s.hereSite()?.waysDown ?? []).some((w) => w.kind === 'sewer');
       case 'giver.keepsBeasts': return giver.kind === 'person' && KEPT.some(([re]) => re.test(giver.name));
       case 'obligation': return !!ob;
-      // The plague in the town about (game/epidemics.ts); its gates not shut by quarantine.
+      // The plague in the town about (game/sickness/epidemics.ts); its gates not shut by quarantine.
       case 'town.plague': return !!s.epidemics.plagueIn(s.epidemics.hereIndex());
       case 'town.open': return !s.epidemics.isShut(s.justice.settlement()?.id);
       // A port with ships sailing to another (water.md, W5).
       case 'town.port': return (c?.ports?.length ?? 0) > 0;
-      // Vermin at the giver's place (game/pests.ts).
+      // Vermin at the giver's place (game/sickness/pests.ts).
       case 'giver.rats': return !!pestsOf(s, giver);
       case 'giver.fox': return pestsOf(s, giver)?.fox !== undefined && s.game.time >= (pestsOf(s, giver)?.fox ?? Infinity);
       // A city of the deep at war (U6), and one with friends to send word to.

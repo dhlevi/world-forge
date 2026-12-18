@@ -4,14 +4,14 @@
  *
  * - **Wardens** (a warden and two men; on a road, only where the realm is not at war, which has its
  *   army's patrols instead: game/events/army.ts): they stop the wanderer to look them over and ask
- *   their business. A notorious face (game/reputation.ts) they know half the time, and would take
+ *   their business. A notorious face (game/law/reputation.ts) they know half the time, and would take
  *   to the nearest court: yield and be fined on the road (the warden's fine), or fight them (an
  *   assault on the realm's men). To anyone else: how the road is (robbers, beasts, the realm's
  *   news), and work (a bounty, a place to clear), as the boards would give.
  * - **Pilgrims** (a priest or friar and three to five of the faithful, resting by the way): bound for
  *   a shrine in a town along the road. They give the news of the way they came, ask alms (a few
  *   coppers: thanks, and their faith thinks better of the wanderer), and the priest blesses one who
- *   asks: against a curse that a blessing lifts (game/cursing.ts), free to one who gave alms.
+ *   asks: against a curse that a blessing lifts (game/magic/cursing.ts), free to one who gave alms.
  *
  * Proposed numbers, to tune in play.
  */

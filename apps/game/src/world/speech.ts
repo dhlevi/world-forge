@@ -12,7 +12,7 @@
  * The words as said are the line translated into the language (core lang/translate.ts).
  *
  * **Chosen** (from play, 30 November 2026): a speaker uses the tongue the wanderer knows best
- * unless the wanderer has chosen to speak another of theirs with them (game/conversation.ts,
+ * unless the wanderer has chosen to speak another of theirs with them (game/town/conversation.ts,
  * "Speak in…"; kept for each person): to learn it by hearing it, or to please them.
  */
 import { CULTURES } from '@worldforge/core/names/cultures';
@@ -54,7 +54,7 @@ export function spokenTongue(r: Resident, sk: Skills | undefined, townCulture: n
 /**
  * How well the wanderer and a person understand each other (from play, 30 November 2026): the
  * wanderer's speaking of the best tongue they share (100 for the wanderer's native tongue), and
- * that tongue's name. Talk is gated by it (game/conversation.ts, `GRASP`).
+ * that tongue's name. Talk is gated by it (game/town/conversation.ts, `GRASP`).
  */
 export function grasp(r: Resident, sk: Skills | undefined, townCulture: number | null, chosen?: number | null): { level: number; tongue: string; culture: number } {
   const native = nativeOf(sk);

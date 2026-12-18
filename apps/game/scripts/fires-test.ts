@@ -1,5 +1,5 @@
 /**
- * Fire on the local map (docs/design/weather-and-world.md, X5b; game/fires.ts): what burns, dryness,
+ * Fire on the local map (docs/design/weather-and-world.md, X5b; game/weather/fires.ts): what burns, dryness,
  * the fire spreading by the wind and burning out to burnt ground and burnt trees (kept, and saved),
  * a house's roof falling in, rain putting it out, the wanderer burnt in it, flames beaten out and
  * doused, a fire set (and arson in a town), lightning setting a tree alight in dry weather.

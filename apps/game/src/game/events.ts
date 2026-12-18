@@ -79,7 +79,7 @@ export interface EventData {
   seed: number;
   /** The tie it is about (a rival, a feud). */
   tie?: string;
-  /** A caravan's load (E3: game/markets.ts `caravan`): where from and bound for, and its goods (units, and their price there). */
+  /** A caravan's load (E3: game/economy/markets.ts `caravan`): where from and bound for, and its goods (units, and their price there). */
   cargo?: { from: string; to: string; goods: { good: string; units: number; price: number }[] };
 }
 
@@ -170,7 +170,7 @@ export class Events {
       if (k === 'rival' && !this.rivalAway()) continue;
       if (k === 'feud' && !this.feudAway()) continue;
       if (k === 'messenger' && !this.s.life.ties().length) continue;
-      // Men of a house come to collect a debt overdue to it, in its town (game/vice.ts; N5).
+      // Men of a house come to collect a debt overdue to it, in its town (game/town/vice.ts; N5).
       if (k === 'collector' && !this.collectorDebt()) continue;
       if (k === 'wolfboy' && !(this.s.quests.countryOf(this.s.quests.hereKey().key)?.beasts ?? []).some((b) => /wolf|bear|lynx|fox|lion|hyena|wolverine/.test(b.id))) continue;
       out.push([k, w]);
@@ -194,13 +194,13 @@ export class Events {
     return out;
   }
 
-  /** The realm the wanderer is in, if it is at war (game/realms.ts). */
+  /** The realm the wanderer is in, if it is at war (game/economy/realms.ts). */
   warHere(): { id: string; name: string } | null {
     const r = this.s.desertion.here();
     return r && this.s.realms.atWar(this.s.desertion.realmNo(r.id)) ? r : null;
   }
 
-  /** A debt overdue to a house of this town (game/vice.ts), for its men to collect. */
+  /** A debt overdue to a house of this town (game/town/vice.ts), for its men to collect. */
   collectorDebt() {
     const town = this.s.justice.settlement();
     return town ? this.s.vice.overdueIn(town.id) : undefined;
@@ -251,7 +251,7 @@ export class Events {
 
   /**
    * On the road: an event due stops the journey, and the wanderer is set down on the local map for it
-   * (as for robbers: game/justice.ts).
+   * (as for robbers: game/law/justice.ts).
    */
   roadside(st: RouteStep): void {
     const now = this.g.time;

@@ -1,5 +1,5 @@
 /**
- * Trees across levels (core local/trees.ts, game/trees.ts): shapes by kind and age, the parts on
+ * Trees across levels (core local/trees.ts, game/draw/trees.ts): shapes by kind and age, the parts on
  * each level, wide trunks in the generator, and how a screen of trees is laid out for drawing.
  * npx tsx apps/game/scripts/trees-test.ts (exits non-zero on a failure).
  */
@@ -8,7 +8,7 @@ import { G, O, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { TREE_KINDS, treeKind, treePartAt, treeShape, widenTrunks } from '@worldforge/core/local/trees';
 import { GameMap } from '../src/game/map';
 import { DIAG_S, Game, SQUEEZE_S, STEP_S, type Hud } from '../src/game/game';
-import { TreeView, treeAt, treeWords } from '../src/game/trees';
+import { TreeView, treeAt, treeWords } from '../src/game/draw/trees';
 import type { ChunkData } from '../src/worker/protocol';
 import { fail, failures, ok } from './harness';
 

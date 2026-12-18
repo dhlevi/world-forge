@@ -1,6 +1,6 @@
 /**
  * The realms of the land as the seed makes them (docs/design/economy.md, E4), for the game's own
- * reckoning of their wars and peace and their harvests (game/realms.ts): each independent realm with
+ * reckoning of their wars and peace and their harvests (game/economy/realms.ts): each independent realm with
  * its name, seat and the climate there, its people and wealth, the realms it borders, its relations
  * (all but the neutral), the realms it has claims on, and the wars going on when the game begins.
  */
@@ -33,7 +33,7 @@ export function realmGraph(w: GeneratedWorld): RealmsInfo {
     };
   });
   const wars = L.wars.filter((x) => x.end === undefined).map((x) => ({ name: x.name, a: x.attackers, d: x.defenders, start: x.start }));
-  // Rebels (factions: game/factions.ts): where the ruling house took the throne by force within two
+  // Rebels (factions: game/law/factions.ts): where the ruling house took the throne by force within two
   // centuries (loyal to the line it put down), or the realm is at war or among the poorest.
   function rebelsOf(t: number): { rebels?: RealmNode['rebels'] } {
     const hs = L.pastHouses(t), cur = hs.at(-1), prev = hs.at(-2);

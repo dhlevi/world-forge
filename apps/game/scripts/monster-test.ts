@@ -25,7 +25,7 @@ import { Fauna, regrow, type Animal, type FaunaView, type Presence } from '../sr
 import { Tracks } from '../src/world/senses';
 import type { AnimalGroup, ChunkData } from '../src/worker/protocol';
 import { countOf, creatureOf, roomGroups } from '../src/worker/denizens';
-import { treasureOf } from '../src/game/treasure';
+import { treasureOf } from '../src/game/below/treasure';
 import { failures, ok } from './harness';
 
 
@@ -75,7 +75,7 @@ ok(!!ITEM.get('silver_sword')?.bane?.includes('silver') && !!ITEM.get('silver_da
   ok(worst(fightOf(boar)) <= 6 && boar.diet !== 'predator', 'a wild boar\'s tusks cut less deep, and it breaks off once it has driven one off with a blow');
 }
 
-// ---- Who lives in the rooms (worker/denizens.ts), and their treasure (game/treasure.ts) ----
+// ---- Who lives in the rooms (worker/denizens.ts), and their treasure (game/below/treasure.ts) ----
 console.log('\nlairs');
 ok(creatureOf('Three skeletons in rusted mail rise as the door opens.') === 'skeleton' && countOf('Three skeletons in rusted mail rise as the door opens.', 'skeleton') === 3, 'three skeletons are three of the restless dead');
 ok(creatureOf('A pack of hungry ghouls lead by a larger, scarred ghast fight over a fresh corpse.') === 'ghoul' && countOf('A pack of hungry ghouls lead by a larger, scarred ghast.', 'ghoul') === 4, 'a pack of ghouls is four');

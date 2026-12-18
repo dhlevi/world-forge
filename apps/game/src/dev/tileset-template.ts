@@ -11,8 +11,8 @@ import { figureLayers } from '@worldforge/core/local/figures';
 import { SPECIES } from '@worldforge/core/local/fauna';
 import { TREE_KINDS } from '@worldforge/core/local/trees';
 import { ROOF_MATERIALS, ROOF_PLANES } from '@worldforge/core/local/roofs';
-import { TILE_PX, TREE_FRAMES, Tileset, type Look } from '../game/tileset';
-import type { FrameLayer } from '../game/tileset-format';
+import { TILE_PX, TREE_FRAMES, Tileset, type Look } from '../game/draw/tileset';
+import type { FrameLayer } from '../game/draw/tileset-format';
 
 /** One row of the sheet: a tile (or part), its frames, and whether it is art yet. */
 interface Row {

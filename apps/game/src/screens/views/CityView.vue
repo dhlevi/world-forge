@@ -13,7 +13,7 @@ import type { CityScreen } from '../city';
 import { HALL_KIND_NAMES, KIND_NAMES, KIND_ORDER } from '../places';
 import type { SitePlace } from '../../worker/protocol';
 import { PACES } from '../stroll';
-import { drawPennant } from '../../game/markers';
+import { drawPennant } from '../../game/draw/markers';
 import CityFrame from '../../components/CityFrame.vue';
 import { armsImage } from '../../app/heraldry';
 import CityBanner from '../../components/CityBanner.vue';
@@ -61,7 +61,7 @@ function fit(): void {
 }
 
 /**
- * The party's marker (docs/backlog.md, I3; game/markers.ts, the same on the travel map): a pennant on
+ * The party's marker (docs/backlog.md, I3; game/draw/markers.ts, the same on the travel map): a pennant on
  * a pole over a gold token, drawn above the places and their names. Standing at a place, it stands
  * just beside the place's own mark.
  */

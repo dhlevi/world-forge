@@ -49,7 +49,7 @@ const FADED = 0.25;
 
 export class Opinions {
   private d = new Map<string, OpinionData>();
-  /** Causes left out of the opinion for now, kept all the same (attraction, where the game is set to leave it out: game/attraction.ts). */
+  /** Causes left out of the opinion for now, kept all the same (attraction, where the game is set to leave it out: game/town/attraction.ts). */
   muted: (why: string) => boolean = () => false;
 
   /**
@@ -108,7 +108,7 @@ export class Opinions {
   }
 
   /**
-   * Forgets the ill they think of the wanderer since a time (a spell of the mind: game/spell-effects.ts,
+   * Forgets the ill they think of the wanderer since a time (a spell of the mind: game/magic/spell-effects.ts,
    * Stage M9): the causes against them since then are let go. Returns how many.
    */
   forget(id: string, since: number): number {

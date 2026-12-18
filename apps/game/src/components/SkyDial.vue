@@ -3,10 +3,10 @@
  * The sky as a picture: the sun (by night the moon, in its phase) on its way across between rising
  * and setting, the cloud and what falls from it, fog and lightning, over ground in the season's
  * colour; beneath it the clock, the wind as an arrow and the air's temperature. The same in words
- * (game/weather.ts) is its tooltip.
+ * (game/weather/weather.ts) is its tooltip.
  */
 import { computed } from 'vue';
-import type { SkyPicture } from '../game/weather';
+import type { SkyPicture } from '../game/weather/weather';
 
 const props = defineProps<{ sky: SkyPicture; clock: string; words: { when: string; wind: string; air: string; sun: string } | null }>();
 

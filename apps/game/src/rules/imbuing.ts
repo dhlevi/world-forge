@@ -1,6 +1,6 @@
 /**
  * Imbuing (docs/design/magic.md, Stage M3): laying a spell into a thing, held by an anchor, to act
- * in one of four ways. The rules; the work in play is game/imbuing.ts.
+ * in one of four ways. The rules; the work in play is game/magic/imbuing.ts.
  *
  * - **The ways it acts:** constant (while worn or held), on strike (a weapon's blow, on the one
  *   struck), on use (charges, cast through the thing without the pools' cost), triggered (once,

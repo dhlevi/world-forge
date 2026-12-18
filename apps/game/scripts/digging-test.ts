@@ -1,5 +1,5 @@
 /**
- * Digging and water (docs/design/weather-and-world.md, X5d; game/digging.ts): a shaft sunk through
+ * Digging and water (docs/design/weather-and-world.md, X5d; game/weather/digging.ts): a shaft sunk through
  * earth (propped) or rock, a chamber at its foot or a break into what lies below, the ladder up and
  * down; tunnels, and a fall of earth unpropped; pit props; a ditch draining a small pool; a dam
  * raising the water behind it and broken by a flood; the dug ground kept and saved.

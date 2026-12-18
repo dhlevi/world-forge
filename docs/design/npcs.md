@@ -240,7 +240,7 @@ then varied per person and per day:
 
 ## Homes and households
 
-*Built (10 December 2026, from play; game/households.ts, `house-test.ts`).* A house is no longer
+*Built (10 December 2026, from play; game/town/households.ts, `house-test.ts`).* A house is no longer
 open to anyone who walks in. Proposed numbers, to tune in play.
 
 - **Whose house:** a building's roof carries the building's id (core local/roofs.ts), as do its
@@ -257,7 +257,7 @@ open to anyone who walks in. Proposed numbers, to tune in play.
 - **Barred doors:** an outer door of a private house is barred by night (22:00 to 06:00) nine
   times in ten; with no one awake at home, by the settlement (a city 85 in 100, a town 75, a village
   35); by day with someone in, one time in ten. Whether a house's door is barred holds through each
-  day and through each night. A barred door is a lock like any other (game/locks.ts): picked (it stays unbarred a day)
+  day and through each night. A barred door is a lock like any other (game/below/locks.ts): picked (it stays unbarred a day)
   or forced (a week, until it is mended), and burglary if seen. From inside, the bar is drawn back.
 - **Knocking** (the context menu, on an outer door, from outside): someone awake at home answers,
   or a sleeper wakes, half the time. Those with leave already, and by day one who likes the
@@ -352,7 +352,7 @@ Villainy, Trader, Academic) in each city, region, kingdom and the world, and dis
 ## Fear of the wanderer
 
 *Built (from play, 29 November 2026; `world/opinions.ts` FEAR, `world/population.ts` afraid,
-`world/strife.ts` keepAway, `game/justice.ts` heardKilling; `justice-test.ts`).*
+`world/strife.ts` keepAway, `game/law/justice.ts` heardKilling; `justice-test.ts`).*
 
 - **The frightened keep away.** One attacked or robbed by the wanderer, or who saw them kill
   (half a day), saw them strike someone (three hours), or heard a killing close by (two hours) is
@@ -370,7 +370,7 @@ Villainy, Trader, Academic) in each city, region, kingdom and the world, and dis
 
 ## Talking with people
 
-*Built (27 November 2026, from play; `game/conversation.ts`, `game/talking.ts`, `screens/talk.ts`, `talk-test.ts`).*
+*Built (27 November 2026, from play; `game/town/conversation.ts`, `game/town/talking.ts`, `screens/talk.ts`, `talk-test.ts`).*
 Talking to someone (E beside them) opens a conversation: their portrait, how they regard the
 wanderer, what has been said, and what can be asked or tried. The questions are shown first, with
 Farewell last; the social skills and coin are a second list ("Try another way", or Tab; Esc goes
@@ -423,12 +423,12 @@ back). Every option shown has a key: 1 to 9, then 0, then the letters (from revi
     best" again. Hearing a tongue teaches it, so this is the way to learn one by talking; and
     speaking a person's own tongue, when another would have done, warms them (5 more regard for
     the talk). What can be asked follows the tongue chosen.
-- **The skill menu on a person** (from play, 30 November 2026; `game/fieldcraft.ts`,
+- **The skill menu on a person** (from play, 30 November 2026; `game/field/fieldcraft.ts`,
   `whoActions`): right-clicking a person (or ; then a direction) offers, first, Talk to them, Look
   them over, Pick their pocket (Sleight of hand, the chance shown), and Strike them (an assault, if
   seen; "Fight" one already fighting the wanderer); one at the wanderer's mercy offers the mercy
   choices instead. A beast offers Fight it. The wanderer walks beside them first (but to look).
-- **Picking a pocket** (`game/justice.ts`, `pickPocket`): routine, easy on a sleeper, 20 harder
+- **Picking a pocket** (`game/law/justice.ts`, `pickPocket`): routine, easy on a sleeper, 20 harder
   when they face the wanderer, up to 15 easier in a crowd (5 for each other person within three
   tiles), 15 harder for the watch. Unfelt, a tenth to two fifths of their coin (or a small thing
   carried, if they have none); each other witness has 3 in 10 of seeing it, and then it is theft.
@@ -439,7 +439,7 @@ back). Every option shown has a key: 1 to 9, then 0, then the letters (from revi
 
 ## The seedier side
 
-*Built (8 December 2026; backlog N5; worker/vice.ts, game/vice.ts, game/dice-table.ts,
+*Built (8 December 2026; backlog N5; worker/vice.ts, game/town/vice.ts, game/town/dice-table.ts,
 rules/dice.ts, screens/dice.ts).* A content option (game/content.ts, `seedy`), off by default,
 chosen on the new-world screen and changeable in play from the keys screen. Left out, none of what
 follows shows: no houses, no dice, no credit and no collectors (debts already run up are kept).
@@ -505,13 +505,13 @@ brought up to date. Proposed numbers, to tune in play. Tested in `scripts/vice-t
 
 ## Help for the wanderer
 
-*Built (8 December 2026; game/rescue.ts).* A wanderer set on by a beast (a rabid dog in the street)
+*Built (8 December 2026; game/law/rescue.ts).* A wanderer set on by a beast (a rabid dog in the street)
 or by someone who means them harm (robbers, a drunk, men come about a debt), who did not set on them
 first, is helped by the people about, as one the wanderer sets on is: those awake and in sight within
 14 tiles see it. The watch among them come at the attacker; the bold (two at most, and it takes more
 nerve against a beast or a blade) rush to help; children run; the rest scatter crying for the watch.
 At the cry, the watch within a long street come running, and where none are about more are sent
-for, who come in a minute or two (game/justice.ts, `sendWatch`). Against a person, the helpers
+for, who come in a minute or two (game/law/justice.ts, `sendWatch`). Against a person, the helpers
 fight as people fight one another; against a beast, they close with it and strike it with what they
 hold, or fists and feet, until it is dead or gone. Each attacker is answered once; one the wanderer
 set on first (fighting back) gets no one's help against them, nor does a gladiator in a bout with
@@ -637,7 +637,7 @@ hall view of the delve. The cities of the deep peoples have their residents too 
    the player: `core local/figures.ts` lists the layers (bodies by kind and sex, hair, beards, 23
    garment shapes) and `game/figure.ts` makes a person's figure from their looks and what they
    wear (worn items name their `figure` shape and `colour`); the layers are put together and
-   tinted for drawing (`game/figure-art.ts`), with placeholders for every layer and shorter kinds
+   tinted for drawing (`game/draw/figure-art.ts`), with placeholders for every layer and shorter kinds
    squashed toward the feet; TILESET.md and the template list the layers.)*
 2. *Placed residents:* the bubble's population from the plans' residents, each placed by a first,
    simple day plan (asleep at night, at work by day, at home in the evening), standing still, each

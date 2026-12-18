@@ -5,7 +5,7 @@
  */
 import { computed } from 'vue';
 import { moneyText } from '../../actors/components';
-import { MOVE_KEYS } from '../../game/dice-table';
+import { MOVE_KEYS } from '../../game/town/dice-table';
 import type { DiceScreen } from '../dice';
 
 const props = defineProps<{ screen: DiceScreen }>();

@@ -1,6 +1,6 @@
 /**
  * Work of the sea lanes (docs/design/water.md, W5): jobs between ports joined by a lane
- * (worker/markets.ts; game/voyages.ts), posted at a port's docks and in its harbour taverns and
+ * (worker/markets.ts; game/water/voyages.ts), posted at a port's docks and in its harbour taverns and
  * asked by its seafolk and merchants. The port at the far end (`seaPort`) is one of the ports its
  * ships sail to, a voyage away: the work is done there and brought or told back.
  *
@@ -22,7 +22,7 @@ const SEA_ASKS = 'sailor|mariner|boatswain|ship|master|mate|dockhand|stevedore|h
 export const SEA_JOBS: Template[] = [
   {
     // A passenger to see over the sea (from play, 17 December 2026): they go along as the escort
-    // does, and the wanderer pays the fares of the party (game/voyages.ts), paid back in the reward.
+    // does, and the wanderer pays the fares of the party (game/water/voyages.ts), paid back in the reward.
     id: 'sea_escort', title: 'Passage to {dest}', text: 'I must get to {dest}, {km} km over the sea, {purpose}. I know nothing of ships and less of sailors: will you see me there safely? Pay my fare with yours, and I will make it good when we land, and more.',
     baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.3, turns: [{ flag: 'word', needs: ['home'] }],
     preconditions: ['town.port'], start: 'voyage', fairDays: 10,

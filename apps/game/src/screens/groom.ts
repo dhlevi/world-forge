@@ -7,7 +7,7 @@ import { Screen } from '../engine/screens';
 import type { Actor } from '../actors/actor';
 import { Inventory } from '../actors/items/inventory';
 import { groom, groomOptions, tidy, type GroomOption, type GroomResult, type GroomWhat } from '../game/grooming';
-import { portraitOf, type PortraitSpec } from '../game/portrait';
+import { portraitOf, type PortraitSpec } from '../game/draw/portrait';
 import type { PlayScreen } from './play';
 import GroomView from './views/GroomView.vue';
 

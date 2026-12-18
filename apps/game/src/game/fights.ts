@@ -2,11 +2,11 @@
  * The wanderer's fights (docs/design/combat.md, stages 2 to 4): blows struck at beasts and people
  * and taken from them, yielding, and shooting and throwing. The rules of a blow and a shot are
  * rules/combat.ts and rules/ranged.ts; what beasts and people do in a fight is world/fauna.ts and
- * world/strife.ts; what striking a person means before the law is game/justice.ts. Part of the
+ * world/strife.ts; what striking a person means before the law is game/law/justice.ts. Part of the
  * session (game/session.ts), which owns the state it works on.
  */
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
-import { residentLines } from './person-card';
+import { residentLines } from './town/person-card';
 import { Inventory } from '../actors/items/inventory';
 import { itemName, type Item } from '../actors/items/item';
 import { Health, type HealthWound } from '../actors/health';
@@ -42,7 +42,7 @@ export class Fights {
       const a = f.a;
       return {
         name: `the ${a.s.name}`, health: this.s.fauna.healthOf(a, this.s.game.time), fight: fightOf(a.s), size: a.s.size,
-        // Held or put to sleep by a spell, it is as helpless (game/magic.ts).
+        // Held or put to sleep by a spell, it is as helpless (game/magic/magic.ts).
         asleep: a.state === 'sleep' || (a.health?.senseless() ?? false) || (!!a.spell && a.spell.until > this.s.game.time && (a.spell.kind === 'held' || a.spell.kind === 'asleep')),
         unaware: !a.fight && this.s.game.time - a.noticed > 60,
         ...(a.s.monster ? { weak: a.s.monster.weak, warded: !!a.s.monster.warded } : {}),
@@ -88,7 +88,7 @@ export class Fights {
   private fightMods(as: 'strike' | 'defend' = 'strike'): Mod[] {
     const g = this.s.game, out: Mod[] = [];
     if (this.s.skyNow.light < 0.3 && !this.s.heldLight() && !this.s.indoors() && !this.s.shapes.darkSight()) out.push({ why: 'the dark', value: -15 });
-    // In a beast's form, its own way of fighting and dodging (game/shapes.ts).
+    // In a beast's form, its own way of fighting and dodging (game/magic/shapes.ts).
     const sp = this.s.shapes.species();
     if (sp) {
       const edge = this.s.shapes.fightEdge()[as === 'strike' ? 'attack' : 'dodge'];
@@ -111,7 +111,7 @@ export class Fights {
   armsReady(): { arms: Arms; drawn: string | null } | null {
     const inv = this.s.player?.get(Inventory);
     if (!inv) return null;
-    // In a beast's form, its teeth and claws (game/shapes.ts); nothing is drawn.
+    // In a beast's form, its teeth and claws (game/magic/shapes.ts); nothing is drawn.
     if (this.s.shapes.form()) return { arms: armsOf(inv), drawn: null };
     const copy = new Inventory(JSON.parse(JSON.stringify(inv.d)));
     const r = readyWeapon(copy);
@@ -220,12 +220,12 @@ export class Fights {
     g.say(ex.text, ex.tip, outcome.tone);
     // Striking someone who was not fighting you is a crime (and remembered), seen by those about.
     if (f.kind === 'person') this.s.justice.struckPerson(f.r);
-    // A spell laid in the weapon goes into the one struck (game/imbuing.ts).
+    // A spell laid in the weapon goes into the one struck (game/magic/imbuing.ts).
     if (ex.hit && !t.health.dead) {
       const magic = this.s.imbuing.onStrike(f);
       if (magic) g.say(magic);
     }
-    // An oil on the blade goes into the wound (game/oils.ts).
+    // An oil on the blade goes into the wound (game/alchemy/oils.ts).
     if (ex.hit && ex.wounds.length && !t.health.dead) {
       const oil = this.s.oils.onBlow(f, arms.weapon, ex.wounds, t.health);
       if (oil) g.say(oil);
@@ -261,7 +261,7 @@ export class Fights {
 
   /** A beast's blow at the wanderer (world/fauna.ts calls it). */
   beastBlow(a: Animal, blow: NaturalBlow): void {
-    // Up a tree or on a wall: a beast that cannot climb (or fly) cannot reach (game/climbing.ts).
+    // Up a tree or on a wall: a beast that cannot climb (or fly) cannot reach (game/field/climbing.ts).
     const up = this.s.game.aloft;
     if (up && !a.s.climbs && !a.s.fly) {
       const k = `reach:${a.id}`, t = this.s.game.time;
@@ -270,7 +270,7 @@ export class Fights {
       return;
     }
     const ex = this.takeBlow(`the ${a.s.name}`, fightOf(a.s), a.health ?? null, a.fight?.stance, blow);
-    // A wounding bite or claws: what the beast carries may come with it (game/zoonoses.ts).
+    // A wounding bite or claws: what the beast carries may come with it (game/sickness/zoonoses.ts).
     if (ex?.hit && ex.wounds.length) this.s.zoonoses.bitten(a);
   }
 
@@ -435,7 +435,7 @@ export class Fights {
         return true;
       }
     }
-    // A fire-pot or a grenade is lit as it is thrown (game/oils.ts).
+    // A fire-pot or a grenade is lit as it is thrown (game/alchemy/oils.ts).
     const unlit = m.how === 'throw' ? this.s.oils.whyNotThrow(m.item) : null;
     if (unlit) {
       g.say(unlit);
@@ -479,14 +479,14 @@ export class Fights {
     // Shooting at someone who was not fighting you is a crime, seen by those about.
     if (f.kind === 'person') this.s.justice.struckPerson(f.r);
     const sid = res.struck?.id;
-    // An oil on the missile goes into the wound (game/oils.ts).
+    // An oil on the missile goes into the wound (game/alchemy/oils.ts).
     const hitFoe: Foe | null = !sid ? null : sid.startsWith('p:') ? ((r) => (r ? { kind: 'person' as const, r } : null))([...this.s.people.all()].find((x) => `p:${x.p.id}` === sid)) : ((a) => (a ? { kind: 'beast' as const, a } : null))([...this.s.fauna.all()].find((x) => x.id === sid));
     if (hitFoe && res.struck?.wounds.length) {
       const th = hitFoe.kind === 'beast' ? this.s.fauna.healthOf(hitFoe.a, g.time) : healthOf(hitFoe.r, g.time);
       const oil = th.dead ? null : this.s.oils.onMissile(hitFoe, missile, res.struck.wounds, th);
       if (oil) g.say(oil);
     }
-    // A flask or a pot bursts where it ends (game/oils.ts): it is spent.
+    // A flask or a pot bursts where it ends (game/alchemy/oils.ts): it is spent.
     const bursts = this.s.oils.bursts(missile);
     if (res.landed && !bursts) g.ground.put(res.landed[0], res.landed[1], [missile]);
     if (sid?.startsWith('p:')) {
@@ -562,7 +562,7 @@ export class Fights {
     if (!h) return;
     const label = f.kind === 'beast' ? f.s.name : f.r.p.template === 'bandit' ? 'robbers' : isWatch(f.r) ? 'the watch' : f.r.p.template === 'guard' ? 'guards' : f.r.p.trade.toLowerCase() || 'people';
     h.d.kills = { ...(h.d.kills ?? {}), [label]: (h.d.kills?.[label] ?? 0) + 1 };
-    // A beast hunted down is a form known (game/shapes.ts; a monster only once its body is studied).
+    // A beast hunted down is a form known (game/magic/shapes.ts; a monster only once its body is studied).
     if (f.kind === 'beast') this.s.shapes.learn(f.s.id, 'killed');
     // A beast's life taken, as the faith judges it (docs/design/religion.md, R3).
     if (f.kind === 'beast') this.s.devotion.deed('killBeast');
@@ -572,10 +572,10 @@ export class Fights {
   carcass(s: Species, x: number, y: number, text: string | null, a?: Animal, lodged: Item[] = a?.lodged ?? []): void {
     // A bounty taken up counts each of its kind killed (or dead of wounds dealt).
     this.s.quests.onKill(s.id, x, y);
-    // Vermin at the stores (game/pests.ts): one fewer there.
+    // Vermin at the stores (game/sickness/pests.ts): one fewer there.
     this.s.pests.onKill(s.id, x, y);
     if (a) this.s.fauna.kill(a, this.s.game);
-    // A carrier's carcass carries it (game/zoonoses.ts).
+    // A carrier's carcass carries it (game/sickness/zoonoses.ts).
     const it = a ? this.s.zoonoses.markCarcass(carcassOf(s), s, a.id) : carcassOf(s);
     this.s.game.ground.put(x, y, [it, ...lodged.map((x2) => ({ ...x2, loc: undefined }))]);
     if (text) this.s.game.say(text);

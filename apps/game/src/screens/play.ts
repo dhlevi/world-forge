@@ -3,7 +3,7 @@
  * laid over it (the character sheet, the inventory, sleep, camp, a town's view).
  */
 import { BrewingScreen } from './brewing';
-import type { Renown } from '../game/reputation';
+import type { Renown } from '../game/law/reputation';
 import { PlaceScene } from './place-scene';
 import { SceneScreen } from './scene';
 import { background } from '../app/errors';
@@ -32,7 +32,7 @@ import { Skills } from '../actors/components';
 import type { LoreDoc, LoreKind } from '../worker/protocol';
 import { JournalScreen } from './journal';
 import { NoticesScreen } from './notices';
-import type { PersonCard } from '../game/person-card';
+import type { PersonCard } from '../game/town/person-card';
 import { Inventory } from '../actors/items/inventory';
 import { defOf } from '../actors/items/item';
 import { FightScreen } from './fight';
@@ -64,7 +64,7 @@ export class PlayScreen extends Screen {
     super();
     const w = app.worker;
     this.session = new PlaySession(
-      { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, flora: w.flora, endless: w.endless, deepAtlas: w.deepAtlas, deepWay: w.deepWay, deepWhere: w.deepWhere, deepLanding: w.deepLanding, game: w.game, towns: w.towns, markets: w.markets, seaRoute: w.seaRoute, riverLanes: w.riverLanes, faith: w.faith, faithOfLand: w.faithOfLand, hazards: w.hazards, realms: w.realms, trade: w.trade, harvests: w.harvests, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, starts: () => app.state.starts },
+      { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, flora: w.flora, endless: w.endless, deepAtlas: w.deepAtlas, deepWay: w.deepWay, deepWhere: w.deepWhere, deepLanding: w.deepLanding, game: w.game, towns: w.towns, markets: w.markets, seaRoute: w.seaRoute, riverLanes: w.riverLanes, faith: w.faith, faithOfLand: w.faithOfLand, hazards: w.hazards, realms: w.realms, trade: w.trade, harvests: w.harvests, request: w.request, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, starts: () => app.state.starts },
       { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), prayer: () => this.showPrayer(), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why) },
       o,
     );
@@ -104,7 +104,7 @@ export class PlayScreen extends Screen {
     }
     // A view taking every key (the travel map's list of places, being typed in).
     if (this.captures()) return this.onKey(e);
-    // In a beast's form (game/shapes.ts): no hands and no speech; Shift+A changes back.
+    // In a beast's form (game/magic/shapes.ts): no hands and no speech; Shift+A changes back.
     if (this.session.shapes.form() && this.session.hud.mode === 'play' && !e.ctrlKey && !e.metaKey) {
       if (e.code === 'KeyA' && e.shiftKey) {
         this.session.shapes.changeBack();
@@ -177,7 +177,7 @@ export class PlayScreen extends Screen {
       this.showCrafting();
       return true;
     }
-    // Shift+D: draw a weapon, or put away what is drawn (game/arms-drawn.ts).
+    // Shift+D: draw a weapon, or put away what is drawn (game/law/arms-drawn.ts).
     if (e.code === 'KeyD' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && this.session.state.mode === 'local') {
       this.session.armsDrawn.toggle();
       return true;
@@ -355,7 +355,7 @@ export class PlayScreen extends Screen {
   }
 
   /**
-   * Looks a person over (game/person-card.ts): the one on a tile (the wanderer's own: their sheet),
+   * Looks a person over (game/town/person-card.ts): the one on a tile (the wanderer's own: their sheet),
    * or, with none given, the nearest in sight. Returns whether there was someone to look at.
    */
   inspect(at?: [number, number]): boolean {
@@ -432,8 +432,8 @@ export class SheetScreen extends Screen {
   /** `openPerson`: shows the card of one of the people of their life. */
   /** `places`: the settlements' regard for the wanderer, and where they are wanted (world/law.ts). */
   /** `askLore`: what the world's lore says of a realm, a faith or a land (worker/lore.ts), for the lore window. */
-  /** `tastes`: the wanderer's tastes in words (game/attraction.ts), or null where the game leaves attraction out. */
-  /** `fame`: the wanderer's reputation by place and type (game/reputation.ts); `personas`: each disguise's. */
+  /** `tastes`: the wanderer's tastes in words (game/town/attraction.ts), or null where the game leaves attraction out. */
+  /** `fame`: the wanderer's reputation by place and type (game/law/reputation.ts); `personas`: each disguise's. */
   constructor(readonly actor: Actor, readonly now: () => number, readonly openPerson: (card: PersonCard) => void = () => {}, readonly places: () => ReturnType<Law['places']> = () => [], readonly askLore: (kind: LoreKind, of: string) => Promise<LoreDoc | null> = async () => null, readonly tastes: () => string | null = () => null, readonly fame: () => ReturnType<Renown['lines']> = () => [], readonly personas: () => ReturnType<Renown['personas']> = () => [], readonly memberships: () => { id: string; name: string; kind: string; secret: boolean; standing: string }[] = () => []) {
     super();
   }

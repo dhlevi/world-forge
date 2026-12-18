@@ -1,7 +1,7 @@
 /**
  * The events of a town (game/events.ts): a thief running from a stall, a brawl, a house on fire, a
  * festival; after dark, footpads at work and a drunk spoiling for a fight; and the men of a house
- * come to collect a debt overdue to it (game/vice.ts).
+ * come to collect a debt overdue to it (game/town/vice.ts).
  */
 import { check, DC } from '../../actors/checks';
 import { type Moodlet } from '../../actors/components';

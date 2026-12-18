@@ -1,5 +1,5 @@
 /**
- * The spellcrafting window (from the cast window; docs/design/magic.md, stage M1; game/magic.ts):
+ * The spellcrafting window (from the cast window; docs/design/magic.md, stage M1; game/magic/magic.ts):
  * a new spell put together from the parts the wanderer knows (an effect, one or two elements and
  * Water's form, an emit, a duration, the components, a power), with its school, complexity, chance
  * and cost worked out as it is made, a name proposed from its parts (which the player may change),
@@ -46,7 +46,7 @@ export class SpellcraftScreen extends Screen {
   }
 
   /** The parts to choose from: those known (and every duration and component). */
-  /** The forms known (Stage M8; game/shapes.ts), for a spell of form: each with the power it needs. */
+  /** The forms known (Stage M8; game/magic/shapes.ts), for a spell of form: each with the power it needs. */
   shapes(): { id: string; name: string; power: number }[] {
     return this.play.session.shapes.knownForms().map((id) => SPECIES_BY_ID.get(id)).filter((x) => !!x).map((x) => ({ id: x!.id, name: x!.name, power: formPower(x!) })).sort((a, b) => a.power - b.power || a.name.localeCompare(b.name));
   }

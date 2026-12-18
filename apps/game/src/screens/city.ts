@@ -58,7 +58,7 @@ export class CityScreen extends Screen {
   constructor(readonly play: PlayScreen, readonly site: SiteInfo, at: { lon: number; lat: number }, arrived = false) {
     super();
     this.frame = new LocalFrame(site.lon, site.lat);
-    // The places of the town, for telling where people live (game/whereabouts.ts).
+    // The places of the town, for telling where people live (game/town/whereabouts.ts).
     play.session.rememberSite(site);
     this.origin = { lon: at.lon, lat: at.lat };
     this.state.at = this.nearest(at.lon, at.lat)?.id ?? '';
@@ -107,7 +107,7 @@ export class CityScreen extends Screen {
     const rec = this.play.session.law.places(this.play.now()).find((p) => p.id === s.id);
     if (rec?.wanted) lines.push(`You are wanted here for ${rec.wanted}. The watch may know your face.`);
     else if (rec) lines.push(`Here you are ${rec.words}.`);
-    // What the wanderer is known for here (game/reputation.ts).
+    // What the wanderer is known for here (game/law/reputation.ts).
     const rep = this.play.session.reputation, known = rep.knownWords(rep.scopeOf(s.id.replace(/~halls$/, '')));
     if (known) lines.push(known);
     return lines;
@@ -219,7 +219,7 @@ export class CityScreen extends Screen {
     return this.allPlaces().find((p) => p.id === id);
   }
 
-  /** What is known of where people live here (game/whereabouts.ts). */
+  /** What is known of where people live here (game/town/whereabouts.ts). */
   known() {
     void this.state.known;
     return this.play.session.whereabouts.inSite(this.site.id);

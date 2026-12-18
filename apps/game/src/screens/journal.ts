@@ -58,7 +58,7 @@ export class JournalScreen extends Screen {
 
   // ---- Your name (docs/design/reputation.md; from review, 10 December 2026) ------------------------
 
-  /** What is known of the ingredients met (docs/design/alchemy.md, Stage A1; game/alchemy.ts). */
+  /** What is known of the ingredients met (docs/design/alchemy.md, Stage A1; game/alchemy/alchemy.ts). */
   get herbs() {
     void this.state.version;
     return this.play.session.alchemy.journal();
@@ -71,7 +71,7 @@ export class JournalScreen extends Screen {
     return { own: rep.lines(), personas: rep.personas(), wanted: s.law.wantedIn(), told: rep.toldOf(), onTheWay: rep.store.onTheWay('self'), here: rep.knownWords(), factions: s.factions.lines() };
   }
 
-  /** Answers an invitation to join a faction, or leaves one (game/factions.ts). */
+  /** Answers an invitation to join a faction, or leaves one (game/law/factions.ts). */
   accept(id: string): void {
     const t = this.play.session.factions.accept(id);
     if (t) this.play.say(t);

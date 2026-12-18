@@ -119,7 +119,7 @@ dungeons), so a change to them shows as a new fingerprint.
   deeps), and the mouths of sinkholes and lava tubes on the land. Taking one opens the travel map of
   the deep at that way, bound for the cavern it leads to. A deep cave's stair is a long way down
   (some four hours) to the cavern it names; the cavern is no longer laid out under the cave.
-- **The travel map of the deep** (game `game/deep.ts`, `components/DeepView.vue`): the caverns known
+- **The travel map of the deep** (game `game/deep/deep.ts`, `components/DeepView.vue`): the caverns known
   and the tunnels known between them, on the dark at three scales; the upper and the lower deep in
   their own colours, deep roads, tunnels and great shafts each drawn their own way. A place is
   chosen by clicking it or from the list (G); the quickest way along known tunnels is planned, and
@@ -244,7 +244,7 @@ dungeons), so a change to them shows as a new fingerprint.
 - **The sunless seas** (core `gen/deep-peoples.ts`, `sea`): a people living on a sea's shores (a
   city on it, or one tunnel from it) hires out boats there and, at most seas, runs a ferry; half
   the seas have an old boat drawn up at the landing. Its landing's key tells which.
-- **Crossing a sea** (game `game/deep.ts`): a journey that leaves a sea by another shore than the
+- **Crossing a sea** (game `game/deep/deep.ts`): a journey that leaves a sea by another shore than the
   one come to stops at the landing, and the wanderer chooses how to cross:
   - **The ferry:** 5 copper; it sails every six hours (a wait), at 7 km an hour.
   - **A hired boat and boatman:** 2 silver and half a copper a kilometre, at 8 km an hour.
@@ -271,7 +271,7 @@ the tunnels were laid on foot).
   - **A gnome:** the deep gnomes take gnomes for kin; the grey dwarves war on them.
   - **Others:** the shadow elves (seven realms in ten) and the grey dwarves (six in ten) take surface
     folk for slaves; the rest of them, and the deep gnomes, are wary; the fungus folk welcome all.
-- **At a city's gates** (game `game/deep.ts`):
+- **At a city's gates** (game `game/deep/deep.ts`):
   - **Welcome:** in as at any town.
   - **Wary:** the wardens let the wanderer in, but one follows them about, and strangers pay half as
     much again in its shops and markets.
@@ -279,7 +279,7 @@ the tunnels were laid on foot).
     wardens (5 silver at a hold or warren, 8 at a city), slip in unseen (a hard stealth check),
     fight through the gate (an assault on its wardens: the watch comes), give up, or turn back.
   - **Seized** (giving up, or caught slipping in): stripped of weapons and coin, two to four days in
-    chains on scraps and water, then out at the edge of the cavern (game `game/deep-politics.ts`).
+    chains on scraps and water, then out at the edge of the cavern (game `game/deep/deep-politics.ts`).
 - **The tunnels** (`tunnelStrife`): a tunnel between realms at war (or in a feud) is fought over;
   one between a realm and those it raids has its raiders; one of a single realm is patrolled.
   - **On the travel map:** on each stretch, a band may be met (one stretch in six on a tunnel at
@@ -325,7 +325,7 @@ the tunnels were laid on foot).
   20, grey dwarves and deep gnomes by 10, fungus folk by 5) and sight shorter (shadow elves by
   half, grey dwarves and deep gnomes by a quarter). The fungus folk dry out and tire instead. A
   hood, hat or cap worn halves it. No harm to health. The log says so when it begins.
-- **The surface's welcome** (game `game/deep-politics.ts`): surface towns are wary of all the
+- **The surface's welcome** (game `game/deep/deep-politics.ts`): surface towns are wary of all the
   peoples of the deep (traders ask a fifth more), and fear the shadow elves and the grey dwarves
   (half as much again, the watch's eye on them; about half the towns' and cities' gate watches turn
   them away, though on foot they may yet slip in unseen).
@@ -354,12 +354,12 @@ about eight creatures; oases in the deep and in the surface deserts.
   edible caps; crystal ore; a hermit's bedroll, fire and chest; ruined walls and a well; the tents,
   fires and chests of a camp). A hermit lives in a grotto, and slavers keep a camp (game
   `worker/deep-war.ts`).
-- **On the travel map** (game `game/deep.ts`, `components/DeepView.vue`): waypoints are drawn as
+- **On the travel map** (game `game/deep/deep.ts`, `components/DeepView.vue`): waypoints are drawn as
   diamonds on their tunnels, with their names. Stopping at one, the party drinks, fills its
   waterskins and gathers or is given food; at a cavern with water (a lake, a sea, a fungus
   cavern, a cavern, a hall, a chasm) and at a city the party drinks and fills its skins too. A camp
   gives nothing freely: its raiders are met instead (slavers, on a slaver realm's tunnel).
-- **Going to a waypoint** (game `game/deep.ts` `planStop`): a waypoint on a known tunnel can be
+- **Going to a waypoint** (game `game/deep/deep.ts` `planStop`): a waypoint on a known tunnel can be
   chosen as where to go (clicked on the map, or from the list of places, G): the way runs to the
   quicker end of its tunnel (across a sea first if need be) and along the tunnel to it, or straight
   along the tunnel from a stop of the same one. Arriving, the party is set down there.
@@ -417,7 +417,7 @@ The known limits of U3, U5 and U6 closed, and the deep made a place to live in a
   travel map of the deep opens to say where (the crossing chosen at the landing as before). The
   altars and shrines of the fallen cities' temples are on the local map too. (A sea with a city on
   it has no landing of its own: its boatmen are not placed.)
-- **The warden at the wanderer's heels** (game `game/deep-politics.ts`, `watch`): in a city that is
+- **The warden at the wanderer's heels** (game `game/deep/deep-politics.ts`, `watch`): in a city that is
   wary of the wanderer, one of its wardens falls in three to six steps behind on the local map and
   follows them about its streets, and turns back to the gate when they leave.
 - **The captive ransomed** (game `game/quests/templates.ts` war_ransom, `game/quests/escort.ts`):
@@ -442,7 +442,7 @@ The known limits of U3, U5 and U6 closed, and the deep made a place to live in a
   cities of the deep (their sold tags `deep:market`, `deep:tailor` and the like); the cities of the
   deep sell the land's tools, weapons and clothes but not its food and drink, and the wild caps and
   roots are sold in their markets.
-- **Ties to the surface** (game `game/deep-ties.ts`): in a town of the land within 60 km of a way
+- **Ties to the surface** (game `game/deep/deep-ties.ts`): in a town of the land within 60 km of a way
   down, traders from the nearest city of the deep stand at its market two days in three, selling
   the goods of the deep from their packs; its board carries word of the deep (lights and singing in
   the way down, the traders, the war of the realms below); and it offers work below: goods carried
@@ -453,7 +453,7 @@ The known limits of U3, U5 and U6 closed, and the deep made a place to live in a
   of the land's ruins above (from play: a priest in a grey dwarf hold sent the wanderer to a ruin
   of the land 10 km above).
 - **Ways down on the travel map of the land** (game `worker/game.worker.ts` area, `WorldView.vue`,
-  `TravelView.vue`, `game/deep.ts` `mouthKnown`/`knowMouth`, `game/deep-ties.ts` `hear`): the
+  `TravelView.vue`, `game/deep/deep.ts` `mouthKnown`/`knowMouth`, `game/deep/deep-ties.ts` `hear`): the
   sinkholes and lava tubes are drawn on the travel map from zoom 8 as a dark hole ringed with
   hatching (a lava tube in red), named closer in, and listed in G under "Ways down into the deep"
   with what they are and the cavern they lead to ("sinkhole, down toward the Glimmering Deep").
@@ -512,7 +512,7 @@ and none is made where a settlement of the land already stands about the hole. T
 the way in: "the Watch at the Nunanichu Swallow", "Pit of Chawbamba Post", "the War Camp at the
 Pit of Punipa". The atlas of the deep carries each way in's keeper (`DeepMouth.keep`).
 
-In play (game `game/deep.ts`, `atGate`): going down a way kept by a watch or a war camp, a friend
+In play (game `game/deep/deep.ts`, `atGate`): going down a way kept by a watch or a war camp, a friend
 of the realm below (by the welcome rules of U6) is waved through. One it mistrusts is stopped at the
 head of the way, on the travel map of the deep: pay the toll (10 copper, 20 at a war camp), talk
 their way past (Persuasion), or turn back. One it is hostile to finds the way barred: bribe the
@@ -563,7 +563,7 @@ inside a hamlet's hall, to the door of a maze. One coming by the travel map of t
 where the passage comes in (a maze's door, a hamlet's hall), or at a cavern's heart; the tests walk
 each kind back to the tunnel. The local map version is 25.
 
-On the travel map of the deep (game `game/deep.ts`, `components/DeepView.vue`): a branch is known
+On the travel map of the deep (game `game/deep/deep.ts`, `components/DeepView.vue`): a branch is known
 once seen (passing its stop, the side passage is seen: "Lamps glimmer down a side passage here:
 Glow Beds, a hamlet of shadow elf mushroom farmers, 1.3 km off the way"), or heard of (coming into a
 city, its folk speak of the hamlets on its tunnels). Known branches are drawn at the near and middle
@@ -636,7 +636,7 @@ the trails go through.
 The deep uses its levels.
 
 **Open air** (core `local/tiles.ts`, ground `air`): a tile of a level of the deep with nothing
-underfoot. It is never drawn itself: the renderer (game `game/renderer.ts`) draws the floor below
+underfoot. It is never drawn itself: the renderer (game `game/draw/renderer.ts`) draws the floor below
 it, as many as twelve levels down, darker the further down (`BELOW_SLICE` a level), or darkness if
 nothing is that near. It cannot be walked on (nothing finds its way onto it), but lets the eye
 through, so from a ledge the floor below is seen.
@@ -704,6 +704,6 @@ The open air over a terrace cavern adds up to three levels to each of its chunks
 
 - **Talk below.** The folk of the deep do not speak of the surface's weather or season. Below the
   upper deep (60 m down and more), a rumour's opening line is drawn from talk of the deep instead:
-  the lamps, the damp, the fungus crop, the tremors (`game/talking.ts`, `DEEP_TALK`).
+  the lamps, the damp, the fungus crop, the tremors (`game/town/talking.ts`, `DEEP_TALK`).
 - **Trades of the deep.** One born in a city of the deep begins in the deep's own trades: fungus
   farmer, grub rancher, lamplighter and the rest ([creation.md](creation.md#occupations)).

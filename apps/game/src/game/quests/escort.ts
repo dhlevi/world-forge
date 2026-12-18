@@ -238,7 +238,7 @@ export const escortTalk: Handover = {
   },
 };
 
-/** Those escorted going along with the wanderer now (following: on the travel map and aboard, they go along): the wanderer's party, for a ship's fares (game/voyages.ts). */
+/** Those escorted going along with the wanderer now (following: on the travel map and aboard, they go along): the wanderer's party, for a ship's fares (game/water/voyages.ts). */
 export function companionsOf(e: QuestEngine): PlacedPerson[] {
   return e.active().filter((q) => q.escort?.mode === 'follow' && escortTask(q)).map((q) => q.escort!.ward);
 }

@@ -98,7 +98,7 @@ export interface TaskSpec {
   /**
    * Defeat: where the kills must be made to count. With no `near`, anywhere (a bounty on wolves
    * taking from the flocks: any wolf will do). With it, only within `nearM` metres (300 if not
-   * given) of that role's place: 'place' the vermin's (game/pests.ts), 'giver' the giver's, or a
+   * given) of that role's place: 'place' the vermin's (game/sickness/pests.ts), 'giver' the giver's, or a
    * lair's role.
    */
   near?: string;
@@ -112,7 +112,7 @@ export interface TaskSpec {
    * graveyard, set back by a road, or (kindle) a fire lit at the place `at` with firewood carried.
    */
   by?: 'burn' | 'bury' | 'set' | 'kindle';
-  /** Done, it lifts the curse on the place `at` and its land (game/curses.ts). */
+  /** Done, it lifts the curse on the place `at` and its land (game/below/curses.ts). */
   lifts?: boolean;
   /** Survive: for how many hours. */
   hours?: number;
@@ -189,7 +189,7 @@ export interface Template {
   /** Pay: a base, so much for each of n, each km to the town, each by the prey's size; regard won. */
   reward: { base: number; perN?: number; perKm?: number; perPrey?: boolean; regard: number; ifFlag?: { flag: string; factor: number }; noPayOn?: string[] };
   /**
-   * Vermin at the giver's place (game/pests.ts): the rats there (as many as there are), or the fox
+   * Vermin at the giver's place (game/sickness/pests.ts): the rats there (as many as there are), or the fox
    * they have drawn; offered only where they are.
    */
   pests?: 'rats' | 'fox';

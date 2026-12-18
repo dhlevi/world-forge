@@ -21,12 +21,12 @@ import { Needs } from '../src/actors/needs';
 import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { Conversation } from '../src/game/conversation';
+import { Conversation } from '../src/game/town/conversation';
 import { Quests, type Country, type Quest, type RoleRef } from '../src/game/quests';
 import { O, objectId } from '@worldforge/core/local/tiles';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { generateWorld } from '@worldforge/core/gen/world';
-import { written } from '../src/game/writing';
+import { written } from '../src/game/town/writing';
 import type { SiteInfo as Site } from '../src/worker/protocol';
 import { plantsFor } from '../src/game/quests/places';
 import { checkTemplates, TEMPLATE_BY_ID, TEMPLATES, type Template } from '../src/game/quests/templates';
@@ -52,7 +52,7 @@ const person = (id: string, trade: string, dx: number, dy: number, o: Partial<Pl
   };
 };
 
-/** The numbered places the worker's stand-in tells of (game/below.ts), set by a test. */
+/** The numbered places the worker's stand-in tells of (game/below/below.ts), set by a test. */
 let roomsAbout: PlaceRoom[] = [];
 function world(people: PlacedPerson[]): SessionWorld {
   return {
@@ -466,7 +466,7 @@ async function main(): Promise<void> {
   ok(owed.state === 'done' && inv.d.copper === purse, `and Garth pays nothing for it (${Q.tell(owed).slice(-1)[0]})`);
   const peace = make('tie_mediate', asPerson(garth));
   ok(peace.roles.other?.id === wyn.p.id, `a feud gives a peace to make: ${peace.text}`);
-  // ---- Vermin at the stores (game/pests.ts; from play, 2 December 2026) ----
+  // ---- Vermin at the stores (game/sickness/pests.ts; from play, 2 December 2026) ----
   const granary = P('granary', 'shop', 'granary');
   const keepSite = s.hereSite.bind(s);
   s.hereSite = () => ({ ...townSite, places: [granary] }) as SiteInfo;
@@ -557,7 +557,7 @@ async function main(): Promise<void> {
   ok(!Q.make(TEMPLATE_BY_ID.get('contract_sewer')!, place('inn'), cm, 9200, { lon, lat }), 'a town with no sewers known has no sewer contract');
   texts.push(con!.text, night!.text);
 
-  // ---- A numbered place: told on stepping in, its treasure laid (game/below.ts) ----
+  // ---- A numbered place: told on stepping in, its treasure laid (game/below/below.ts) ----
   roomsAbout = [{ place: 'g1', kind: 'grove', title: 'Wyrmwood', z: null, n: 1, x: s.game.px - 2, y: s.game.py - 2, w: 5, h: 5, name: 'The standing stones', notes: [
     { label: 'Creature', text: 'A pair of wolves rests in the long grass, wary but not hostile.' },
     { label: 'Treasure', text: 'A leather pouch containing twelve silver groschen and a polished quartz pebble.' },

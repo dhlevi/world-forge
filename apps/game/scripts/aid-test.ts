@@ -14,7 +14,7 @@ import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { Resident } from '../src/world/population';
 import type { ChunkData, PlacedPerson, SitePlace, StartSite } from '../src/worker/protocol';
-import { localPrice, needsChange, needWords, servesFood, tavernDrink, TANKARD_L } from '../src/game/hospitality';
+import { localPrice, needsChange, needWords, servesFood, tavernDrink, TANKARD_L } from '../src/game/town/hospitality';
 import { CAMPS, failures, ok } from './harness';
 
 
@@ -104,7 +104,7 @@ console.log('\nthe people about come to help');
   ok(ada.plight === 'fleeing' && kit.plight === 'fleeing', 'the timid run, crying for the watch, and a child runs off');
   s.rescue.run();
   ok((s.hud.log.map((l) => l.text).join(' / ').match(/rushes to your aid/g) ?? []).length === 1, 'an attacker is answered once');
-  // A known villain (game/reputation.ts): the bold are slower to help; the watch still keep the peace.
+  // A known villain (game/law/reputation.ts): the bold are slower to help; the watch still keep the peace.
   const sv = await play([person('Rob', 1, 0, { template: 'bandit', trade: 'brigand' }), person('Smith', 3, 0, { trade: 'blacksmith', traits: ['Brave'] }), person('Wat', 0, 3, { trade: 'guard', template: 'guard' })]);
   for (let i = 0; i < 12; i++) sv.reputation.store.deed('self', 'villainy', 100, 4, sv.reputation.here(), sv.now());
   sv.strife.start(byId(sv, 'Rob'), 'rob', 'player', sv.now());

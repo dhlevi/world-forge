@@ -1,0 +1,276 @@
+/**
+ * The session's wiring (architecture review, 18 December 2026): the hooks by which the map
+ * (`Game`) asks the session's parts what it needs (what slows the wanderer, the water, the stairs,
+ * the doors, a step taken), and those that join the bubble's people, their fights and the beasts to
+ * the rest. The session builds its parts, then calls these (game/session.ts, the constructor); each
+ * hook is a closure, so the order among them does not matter.
+ */
+import { TILE_M } from '@worldforge/core/local/chunk';
+import { GROUND_TILES } from '@worldforge/core/local/tiles';
+import { figureOf } from '../actors/figure';
+import { residentLines, shownName } from './town/person-card';
+import { background } from '../app/errors';
+import { Body, Identity, Magic, Mood, Skills } from '../actors/components';
+import { CULTURES } from '@worldforge/core/names/cultures';
+import { DARK_SIGHT } from './game';
+import { speech } from '../world/speech';
+import { animalLines } from '../world/fauna';
+import { fresh } from '../world/traps';
+import { swimChance, swimMods } from '../rules/crossing';
+import { callName } from '../world/folk-fight';
+import { LOUD, readTracks, takesTracks } from '../world/senses';
+import { cap, chebXY } from '../util';
+import type { PlaySession } from './session';
+
+/** How far each light held reaches (tiles). */
+export const LIGHT_REACH: Record<string, number> = { torch: 7, lantern: 6, glowcap_lamp: 4, candle: 3 };
+
+/** A chance of keeping afloat (in a hundred) below which swimming out into deep water is warned of (water.md, W1). */
+const SWIM_SAFE = 60;
+
+/** The map's hooks: moving, the body, the water, doors, traps underfoot, a chunk come. */
+export function wireGame(ps: PlaySession): void {
+  const game = ps.game;
+    // The game's hooks: what slows the wanderer, what they carry for light, what happens as time passes.
+    game.crawling = () => !!ps.health()?.crawling();
+    game.loadSlow = () => ps.invSlow() * ps.train.slow() * (ps.needs()?.slow() ?? 1) * (ps.health()?.slow() ?? 1) * ps.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * ps.magic.haste() * ps.shapes.pace() * ps.alchemy.slow();
+    game.carriedLight = () => {
+      const it = ps.heldLight();
+      return Math.max(it ? LIGHT_REACH[it.def] ?? 3 : 0, ps.magic.light());
+    };
+    game.onTime = (t) => ps.tick(t);
+    game.climb = (metres, up, o) => ps.practice.climb(metres, up, ps.invSlow(), o);
+    // Craft on the water (game/water/boats.ts; water.md, W2).
+    game.craftAt = (x, y) => ps.boats.craftAt(x, y);
+    game.craftStep = (nx, ny) => ps.boats.step(nx, ny);
+    game.offCraft = (x, y) => ps.boats.steppedOff(x, y);
+    // Out into deep water with poor odds: the chance of keeping afloat, and what drags (docs/design/water.md, W1).
+    game.swimWarn = () => {
+      const a = ps.player, n = ps.needs();
+      if (!a || !n) return null;
+      const o = { load: ps.invSlow(), airC: n.d.airC };
+      const chance = swimChance(a, o);
+      if (chance >= SWIM_SAFE) return null;
+      const worst = swimMods(a, o).sort((x, y) => x.value - y.value)[0];
+      return `The water is deep here. ${worst && worst.value <= -10 ? `With ${worst.why} you` : 'You'} would keep afloat only ${chance < 35 ? 'with great difficulty' : 'with difficulty'} (${chance} in a hundred each stretch)${chance < 35 ? ', and could well drown' : ''}. Walk on again to swim out.`;
+    };
+    const plain = game.figure();
+    game.figure = () => (ps.player ? figureOf(ps.player) : plain);
+    // Thorns scratch the legs (actors/health.ts): a small cut that soon clots.
+    game.onScratch = () => {
+      ps.player?.get(Mood)?.add({ id: 'scratched', text: 'Scratched by thorns', value: -1, until: game.time + 2 * 3600 });
+      const h = ps.health();
+      h?.hurt({ kind: 'cut', sev: 0.5 + game.dice.random() * 1.2, region: ['legs', 'feet'], cause: 'thorns', now: game.time });
+    };
+    // Stairs: a stumble when lame, worn out, laden or in the dark.
+    game.onClimbed = (up) => ps.body.stairsStumble(up);
+    game.beforeWay = (x, y, up) => ps.endless.beforeWay(x, y, up);
+    ps.endless.load();
+    game.wetAt = (x, y) => ps.footing.wetTile(x, y);
+    game.onFooting = (w, running) => ps.footing.step(w, running);
+    game.iceAt = (x, y) => ps.footing.iceTile(x, y);
+    game.onIce = (x, y, cm, running) => ps.footing.onIce(x, y, cm, running);
+    game.onChange = () => ps.redraw();
+    // Locked and hidden doors, and traps underfoot (game/below/locks.ts, game/below/hidden.ts).
+    game.barred = (x, y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? ps.labyrinths.bump(x, y) ?? ps.locks.bump(x, y) : name === 'door' ? ps.households.bump(x, y) : null);
+    game.levitating = () => ps.magic.levitating();
+    // Held and blinded by magic; a bird's form flying, a swimming beast's swimming (Stage M10).
+    game.heldFast = () => !!ps.player?.get(Magic)?.has('held', game.time);
+    game.blinded = () => !!ps.player?.get(Magic)?.has('blinded', game.time);
+    game.flying = () => ps.shapes.flies();
+    game.swimmer = () => ps.shapes.swims();
+    game.onStep = (x, y, z) => {
+      // Floating above the floor, the wanderer sets off no trap or glyph underfoot.
+      if (!ps.magic.levitating()) {
+        ps.hidden.stepped(x, y, z);
+        ps.placed.stepped(x, y, z);
+      }
+      ps.train.stepped(x, y, z);
+      if (z === null) {
+        ps.wild.stepped(x, y);
+        ps.curses.stepped(x, y);
+      }
+    };
+    // A cursed land heals as its chunks come, once its curse is lifted (game/below/curses.ts).
+    ps.map.onAdd = (c) => {
+      void ps.curses.heal(c);
+      // Ash land and floods afar on the local map (game/weather/hazards.ts).
+      ps.hazards.onChunk(c);
+    };
+}
+
+/** The bubble: the people (seen, bumped, heard, tracked), their fights and the law, the beasts, and the marks on the map. */
+export function wireBubble(ps: PlaySession): void {
+  const game = ps.game;
+    // A way that leads to no level: a way into the deep, or nowhere.
+    game.onNowhere = (x, y, nowhere) => {
+      const ask = ps.world.deepWay;
+      if (!ask) {
+        game.say(nowhere);
+        return;
+      }
+      background(ask(x, y, game.z).then((w) => {
+        if (w) return ps.deep.take(w);
+        game.say(nowhere);
+        game.updateHud();
+      }), 'the deep');
+    };
+    // The people kept in the world beyond the worker's: those of events, and those escorted.
+    ps.people.extra = () => [...ps.events.people(), ...ps.quests.wards(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
+    ps.people.onChange = () => {
+      if (ps.state.mode === 'local') ps.redraw();
+    };
+    game.people = () => (ps.state.mode === 'local' ? [...ps.people.all()].filter((r) => !ps.shapes.hides(r)) : []);
+    game.shapeOf = () => ps.shapes.form()?.species ?? null;
+    game.personAt = (x, y, z) => {
+      const r = ps.state.mode === 'local' ? ps.people.at(x, y, z) : null;
+      return r ? { name: shownName(r, ps.people), lines: residentLines(r, ps.people, game.time) } : null;
+    };
+    // The senses (world/senses.ts): the wanderer's noises heard by those about, their tracks, and walking into people.
+    game.onBump = (x, y, z) => {
+      const r = ps.people.at(x, y, z);
+      if (!r) return null;
+      // A person fighting the wanderer is struck; one yielded, fallen or bound is at their mercy.
+      if (r.fight?.foe === 'player') {
+        ps.fights.attack({ kind: 'person', r });
+        return '';
+      }
+      if (r.plight === 'yielded' || r.plight === 'down' || r.plight === 'bound') {
+        ps.host.mercy?.(r);
+        return '';
+      }
+      return ps.people.bumped(game, r);
+    };
+    game.onNoise = (kind, x, y, z, dir) => {
+      const gid = game.map.groundAt(x, y, z), gd = GROUND_TILES[gid];
+      // Sneaking: much quieter (more so with skill).
+      const hush = (game.sneaking ? 10 + (ps.player?.get(Skills)?.effective('sneak') ?? 0) / 8 : 0) + ps.magic.hush() + ps.cursing.hushAt(game.px, game.py);
+      const loud = (kind === 'door' ? LOUD.door : gd?.water ? LOUD.stepWater : takesTracks(gid, true) ? LOUD.stepSoft : LOUD.stepHard) - hush;
+      const n = { x, y, z, loud, kind, what: kind === 'door' ? 'a door' : 'footsteps' };
+      if (ps.state.mode === 'local') {
+        // A house's door opened or shut: the household shuts it again behind the wanderer (game/town/households.ts).
+        if (kind === 'door' && z === null) ps.households.touched(x, y);
+        ps.people.hearPlayer(game, n);
+        if (z === ps.fauna.lv) ps.fauna.hearPlayer(game, n, ps.senses.presence());
+        if (kind === 'step') ps.senses.stepped(x, y, z);
+      }
+      if (kind === 'step' && takesTracks(gid, ps.people.wet)) ps.people.tracks.add(x, y, z, { t: game.time, by: 'player', kind: ps.player?.get(Body)?.d.kind ?? 'human', dir });
+      // Bleeding, the wanderer leaves a trail of blood on any ground.
+      const bleed = ps.health()?.bleeding() ?? 0;
+      if (kind === 'step' && bleed > 30 && game.dice.random() < Math.min(0.9, bleed / 400)) ps.people.tracks.add(x, y, z, { t: game.time, by: 'player', kind: ps.player?.get(Body)?.d.kind ?? 'human', dir, blood: true });
+    };
+    game.tracksText = (x, y, z) => readTracks(ps.people.tracks.at(x, y, z, game.time), game.time, ps.player?.get(Skills)?.effective('tracking') ?? 0);
+    // Prints are seen by all; the faint signs on firm ground (bent grass, a scuff) by a tracker of 25
+    // and over, near at hand (5 tiles, and a tile more for each 10 of Tracking).
+    game.tracksOn = (x, y, z) => {
+      const ts = ps.people.tracks.at(x, y, z, game.time).filter((t) => !t.blood);
+      const plain = ts.filter((t) => !t.faint).length;
+      if (plain || !ts.length) return plain;
+      const lv = ps.hunt.level();
+      return lv >= 25 && Math.hypot(x - game.px, y - game.py) <= 5 + lv / 10 ? -ts.length : 0;
+    };
+    ps.people.onSee = (text) => game.say(text);
+    ps.strife.onStrike = (r, blow) => ps.fights.personBlow(r, blow);
+    ps.strife.onSee = (text) => game.say(text);
+    ps.strife.onBeast = (r, g) => ps.rescue.beastFight(r, g);
+    ps.strife.onDied = (r) => ps.justice.personDied(r, game.isVisible(r.x, r.y) ? `${cap(callName(r, ps.people.opinions))} dies.` : null);
+    ps.strife.onRob = (r) => ps.justice.robbed(r);
+    // The law keeps a disguise's crimes apart, until it is seen through (game/law/outfits.ts).
+    ps.law.who = () => ps.reputation.persona;
+    ps.people.opinions.who = () => ps.reputation.persona;
+    ps.law.onCrime = (kind, witnesses) => {
+      ps.quests.onCrime();
+      ps.reputation.crime(kind, witnesses);
+    };
+    ps.strife.onArrest = (r) => ps.justice.arrest(r);
+    // The sick keep to their beds or go to a healer; a town shut keeps its people in (game/sickness/epidemics.ts).
+    ps.people.goalFor = (r, T, stop, goal) => ps.epidemics.goalFor(r, T, stop, goal);
+    ps.strife.onCallWatch = (r) => ps.justice.callWatch(r, 2);
+    ps.strife.onPickpocket = (r) => ps.justice.pickpocket(r);
+    // What people say is said in their language (world/speech.ts).
+    // A person is named in the telling once they have given their name (game/town/conversation.ts).
+    ps.people.voice = (r, line, name) => speech(r, line, ps.player?.get(Skills), ps.townCulture(), name === r.p.name ? cap(callName(r, ps.people.opinions)) : name, ps.spokenWith.get(r.p.id));
+    ps.fauna.personAt = (x, y) => !!ps.people.at(x, y, ps.fauna.lv);
+    ps.fauna.onSee = (text) => game.say(text);
+    ps.fauna.rabid = (a) => ps.zoonoses.rabid(a);
+    // The places below: who lives there now, and who has died (game/below/residents.ts).
+    // (A murrain on the herds of the realm thins them: H1, game/economy/realms.ts.)
+    ps.fauna.shape = (groups) => ps.realms.thinHerds(ps.residents.shape(groups));
+    ps.fauna.onKilled = (id) => ps.residents.killed(id);
+    ps.fauna.onChange = () => {
+      if (ps.state.mode === 'local') ps.redraw();
+    };
+    // The fauna holds the beasts of one level (world/fauna.ts, lv): the wanderer meets them when on it.
+    const beastAt = (x: number, y: number) => (ps.state.mode === 'local' && ps.fauna.lv === game.z ? ps.fauna.at(x, y) : null);
+    ps.people.animalAt = (x, y, z) => z === ps.fauna.lv && (ps.fauna.at(x, y)?.alt ?? 1) === 0;
+    ps.people.shoo = (x, y) => ps.fauna.shoo(x, y, game);
+    game.animals = () => [
+      ...(ps.state.mode === 'local' && ps.fauna.lv === game.z ? [...ps.fauna.all()].map((a) => ({ x: a.x, y: a.y, alt: a.alt, perched: a.perched, facing: a.facing, species: a.s.id, moving: a.state === 'walk' || a.state === 'flee' || a.state === 'chase' || a.state === 'stalk' || a.state === 'drink', sleeping: a.state === 'sleep' })) : []),
+      // The wanderer in a beast's form, and people changed into beasts (game/magic/shapes.ts).
+      ...(ps.state.mode === 'local' ? ps.shapes.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.species, moving: false, sleeping: false })) : []),
+      // The wanderer's own beasts and handcart (game/economy/train.ts).
+      ...ps.train.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.art, moving: false, sleeping: false })),
+    ];
+    // A herb patch noticed, in words (game/field/herbs.ts).
+    game.objectWords = (x, y) => ps.herbs.words(x, y) ?? ps.mining.words(x, y);
+    game.animalAt = (x, y) => {
+      // The wanderer's own beasts (game/economy/train.ts).
+      const own = ps.train.describe(x, y);
+      if (own) return own;
+      const a = beastAt(x, y);
+      return a ? animalLines(a, game.time, ps.zoonoses.sign(a)) : null;
+    };
+    game.onBumpAnimal = (x, y, quiet) => {
+      const a = beastAt(x, y);
+      if (!a || a.alt !== 0) return null;
+      // A beast fighting the wanderer: walking into it strikes it with the standing aim and blow.
+      if (a.fight) {
+        if (!quiet) ps.fights.attack({ kind: 'beast', a });
+        return true;
+      }
+      return ps.fauna.bumped(game, a);
+    };
+    // A beast's blow at the wanderer (game/combat.ts), and a beast dead of its wounds.
+    ps.fauna.onStrike = (a, blow) => {
+      ps.host.attacked?.(`The ${a.s.name} is on you!`);
+      ps.armsDrawn.onAttacked();
+      ps.fights.beastBlow(a, blow);
+    };
+    // Set upon by someone: back to the map at once, from any window (screens/play.ts).
+    ps.strife.onAttack = (r, intent) => {
+      if (ps.state.mode !== 'local') return;
+      ps.host.attacked?.(intent === 'arrest' ? 'The watch come for you!' : intent === 'rob' ? 'You are set upon by robbers!' : 'You are attacked!');
+      // (Not against the watch come to arrest: the blade stays put away.)
+      if (intent !== 'arrest') ps.armsDrawn.onAttacked();
+      void r;
+    };
+    ps.fauna.onDied = (s, x, y, seen, lodged) => {
+      ps.fights.carcass(s, x, y, seen ? `The ${s.name} sinks down and dies.` : null, undefined, lodged);
+      // A dangerous beast or a monster brought down near the wanderer, in sight of people: a name as a fighter (game/law/reputation.ts).
+      const size = s.monster ? 2 * (s.monster.tier ?? 1) + 1 : s.diet === 'predator' && (s.size === 'large' || s.size === 'huge') ? 2 : 0;
+      if (size && seen && chebXY(x, y, game.px, game.py) <= 3) ps.reputation.deed('warrior', size, ps.justice.seers(x, y, game.z).length, undefined, undefined, size >= 3 ? `killed a ${s.name}` : undefined);
+    };
+    game.bloodOn = (x, y, z) => ps.people.tracks.bloodAt(x, y, z, game.time);
+    game.trailAt = (x, y) => ps.hunt.onTrail(x, y);
+    ps.traps.install();
+    ps.fishing.install();
+    ps.shapes.install();
+    ps.devotion.install();
+    ps.fires.install();
+    // Dark sight by the wanderer's people (docs/design/underworld.md, U1).
+    let darkFor: [unknown, number] | null = null;
+    game.darkSight = () => {
+      const id = ps.player?.get(Identity);
+      if (!id) return 0;
+      if (darkFor?.[0] !== id) darkFor = [id, DARK_SIGHT[CULTURES[id.d.culture]?.id ?? ''] ?? 0];
+      return Math.max(darkFor[1], ps.magic.darkSight());
+    };
+    game.knownMarks = () => ps.whereabouts.list.map((k) => {
+      const [mx, my] = ps.travel.frame.fromLL(k.lon, k.lat);
+      return { x: Math.floor(mx / TILE_M), y: Math.floor(-my / TILE_M), r: k.fuzzM / TILE_M };
+    });
+    game.snareAt = (x, y) => {
+      const sn = ps.snares.at(x, y);
+      return sn ? (sn.caught ? 'caught' : fresh(sn.bait, game.time) ? 'baited' : 'set') : null;
+    };
+}

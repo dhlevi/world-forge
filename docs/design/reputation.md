@@ -28,7 +28,7 @@ proposals where they differ. Proposed numbers, to tune in play.
 
 ## Stage R1: reputation (built)
 
-`world/reputation.ts` (the store and its arithmetic) and `game/reputation.ts` (`session.reputation`:
+`world/reputation.ts` (the store and its arithmetic) and `game/law/reputation.ts` (`session.reputation`:
 where a deed is done, who saw it, and the effects).
 
 - **Where:** the worker gives each settlement its kingdom and region (`LocalSite.realm`,
@@ -72,10 +72,10 @@ where a deed is done, who saw it, and the effects).
     things; a known criminal pays up to a tenth more (merchants watch their goods); a feared villain
     is given up to a twentieth off. Trade goods are only ever made dearer by a name (never cheaper,
     nor sold dearer), so that a stall's price to buy stays above what it gives. The same buying factor
-    holds for an inn's and a tavern's meals, drink and rooms, baths and the barber (game/hospitality.ts,
+    holds for an inn's and a tavern's meals, drink and rooms, baths and the barber (game/town/hospitality.ts,
     `localPrice`), and for lessons. A quest's pay is up to a tenth more for one known for that kind of
     work where the giver lives. (The stakes at the gaming tables are the wanderer's own to choose.)
-  - *Help in a fight* (game/rescue.ts): the bold among onlookers are readier to help a known hero and
+  - *Help in a fight* (game/law/rescue.ts): the bold among onlookers are readier to help a known hero and
     slower to help a known villain (their nerve's bar is moved by a quarter of the Hero known, less
     three eighths of the Villainy); the watch come all the same. Unhelped, a villain is told so.
   - *The city view's account* of a town says what the wanderer is known for there ("You are renowned
@@ -94,7 +94,7 @@ where a deed is done, who saw it, and the effects).
 
 ## Stage R2: outfits and disguises (built)
 
-`game/outfits.ts` (`session.outfits`), with the persona's record kept apart by the law
+`game/law/outfits.ts` (`session.outfits`), with the persona's record kept apart by the law
 (`world/law.ts`, `who` and `merge`); the inventory screen's Outfits section (to be laid out again in
 R3); `reputation-test.ts`.
 

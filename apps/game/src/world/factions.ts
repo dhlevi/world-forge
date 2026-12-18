@@ -1,7 +1,7 @@
 /**
  * Factions (docs/design/factions.md, stage F1): the groups people belong to, and the wanderer's
  * standing with each and memberships in them. The factions themselves are worked out from the world
- * (game/factions.ts): social standing, professions and the guilds of the towns, the towns, regions
+ * (game/law/factions.ts): social standing, professions and the guilds of the towns, the towns, regions
  * and realms, the faiths, the orders (knights, hunters, assassins, thieves...), the rebels of a realm,
  * hidden cults, the beggars, the thieves, the watch and the outlaws.
  *

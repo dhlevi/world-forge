@@ -10,7 +10,7 @@
  * store or pawnshop most things), at a share of the value; things worn, or bags with things in
  * them, must be taken off or emptied first.
  *
- * **The market** (docs/design/economy.md, E1; game/markets.ts): prices follow the town's market,
+ * **The market** (docs/design/economy.md, E1; game/economy/markets.ts): prices follow the town's market,
  * by the good each thing is made of (bread by the staple food, a sword by tools and arms) and the work
  * in it. What is bought takes from the market's stock and what is sold adds to it, so prices move.
  * A thing of a good the market does not deal in is not sold there, and fetches little.
@@ -19,9 +19,9 @@
  * of alchemists buy ingredients and potions near their worth (as a trade good), and sell their own
  * potions of the day at twice theirs; a market or a store buys them at the usual share, fresh plants
  * at half that. Poison is bought only by an apothecary or the guild where the law allows it, at half;
- * else by a fence (game/factions.ts). A witch who trusts the wanderer sells a poison.
+ * else by a fence (game/law/factions.ts). A witch who trusts the wanderer sells a poison.
  */
-import { drinkMods, inDrink } from '../game/tipplers';
+import { drinkMods, inDrink } from '../game/town/tipplers';
 import { reactive } from 'vue';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { Screen } from '../engine/screens';
@@ -29,7 +29,7 @@ import type { PlayScreen } from './play';
 import type { MarketNode, SitePlace } from '../worker/protocol';
 import { ITEM, ITEMS, type Quality } from '../actors/items/defs';
 import { GOOD, TRADE_UNITS, tradeId } from '../actors/data/goods';
-import { BEAST_BY_ITEM, type Beast } from '../game/train';
+import { BEAST_BY_ITEM, type Beast } from '../game/economy/train';
 import { itemName, itemValue, makeItem, ownWeight, type Item } from '../actors/items/item';
 import { Inventory } from '../actors/items/inventory';
 import { moneyText } from '../actors/components';
@@ -37,17 +37,17 @@ import ShopView from './views/ShopView.vue';
 import { check, DC, type Grade } from '../actors/checks';
 import { defOf } from '../actors/items/item';
 import { wrongSize } from '../actors/items/fit';
-import { askPrice, isTradeGood, offerPrice, TRADE_BUY } from '../game/stall-prices';
-import { alchemyOffer, buysAlchemy, dealsInAlchemy, POTION_MARKUP, WITCH_TRUST } from '../game/alchemy-trade';
+import { askPrice, isTradeGood, offerPrice, TRADE_BUY } from '../game/economy/stall-prices';
+import { alchemyOffer, buysAlchemy, dealsInAlchemy, POTION_MARKUP, WITCH_TRUST } from '../game/alchemy/alchemy-trade';
 import { plantIngredientId } from '../rules/alchemy';
-import { RARE_MINERALS } from '../game/alchemy';
+import { RARE_MINERALS } from '../game/alchemy/alchemy';
 import { STUFF } from '../actors/items/stuff';
-import { jewellerBuys, jewellerWares } from '../game/jewellers';
-import { HALL_TAGS, hallBuys, hallWares } from '../game/hall-trade';
-import { elvenKeeper, keepsMithril, MITHRIL_DEAR, mithrilHint, mithrilWares, showsMithril } from '../game/mithril';
+import { jewellerBuys, jewellerWares } from '../game/economy/jewellers';
+import { HALL_TAGS, hallBuys, hallWares } from '../game/economy/hall-trade';
+import { elvenKeeper, keepsMithril, MITHRIL_DEAR, mithrilHint, mithrilWares, showsMithril } from '../game/economy/mithril';
 import type { Resident } from '../world/population';
 
-/** Copper dealt for each point of a name as a trader (game/reputation.ts). */
+/** Copper dealt for each point of a name as a trader (game/law/reputation.ts). */
 const TRADE_FAME = 200;
 const DEAL_WORDS: Record<Grade, string> = {
   fine: 'You strike a hard bargain; they give you their best prices.',
@@ -60,7 +60,7 @@ const DEAL_WORDS: Record<Grade, string> = {
 export interface Offer {
   item: Item;
   price: number;
-  /** Carried on a beast of the wanderer's train near by (game/train.ts), not on the person. */
+  /** Carried on a beast of the wanderer's train near by (game/economy/train.ts), not on the person. */
   beast?: Beast;
 }
 
@@ -94,7 +94,7 @@ export class ShopScreen extends Screen {
   private tags: Set<string>;
   /** Coin is scarce here (a village, the New World, the tribes): past a little a day, they pay in trade (E5). */
   readonly scarce: boolean;
-  /** What a stranger's or a war's prices are raised by here (game/deep-politics.ts). */
+  /** What a stranger's or a war's prices are raised by here (game/deep/deep-politics.ts). */
   private dear = 1;
   /** The same, for trade goods (raised by the wanderer's name, never lowered). */
   private dearTrade = 1;
@@ -108,7 +108,7 @@ export class ShopScreen extends Screen {
   /** A town of the small folk (halflings, deep gnomes): its clothes, armour, weapons and tools are made small. */
   readonly small: boolean;
 
-  /** The seller, where the shop was opened by talking to them (their looks and the wanderer's move the haggling: game/attraction.ts). */
+  /** The seller, where the shop was opened by talking to them (their looks and the wanderer's move the haggling: game/town/attraction.ts). */
   constructor(readonly play: PlayScreen, readonly place: SitePlace, readonly make: string | undefined, readonly keeper?: Resident) {
     super();
     this.small = play.session.townSmall();
@@ -123,17 +123,17 @@ export class ShopScreen extends Screen {
     // Its prices are seen, and kept in mind (E2: the trader's reckoning of where goods fetch more).
     if (this.market) play.session.markets.see(this.market);
     const dear = play.session.politics.priceFactor(play.session.game.hud.town?.id ?? play.session.game.hud.settlement?.id);
-    // (And the wanderer's name here: a known trader pays less, a known rogue more: game/reputation.ts.
+    // (And the wanderer's name here: a known trader pays less, a known rogue more: game/law/reputation.ts.
     // Trade goods only ever dearer, so that a stall's price to buy stays above what it gives.)
-    // (And the factions: a fellow of the keeper's guild pays less: game/factions.ts.)
+    // (And the factions: a fellow of the keeper's guild pays less: game/law/factions.ts.)
     const fellow = play.session.factions.priceFactor(keeper);
     this.dear = dear * play.session.reputation.buyFactor() * fellow;
     this.dearTrade = dear * Math.max(1, play.session.reputation.buyFactor() * fellow);
     this.dealText = `${DEAL_WORDS[this.deal]}${dear > 1 ? ` Prices here are ${dear >= 1.5 ? 'steep for a stranger' : 'high'}${play.session.politics.atWar(play.session.politics.place(play.session.politics.nodeOf(play.session.game.hud.town?.id))?.realmId) ? ', with the war' : ''}.` : ''}`;
     this.wares = this.stock();
-    // A dwarven smith who keeps mithril, and does not trust the wanderer with it, gives a hint (game/mithril.ts).
+    // A dwarven smith who keeps mithril, and does not trust the wanderer with it, gives a hint (game/economy/mithril.ts).
     if (keeper && keepsMithril(keeper) && !showsMithril(play.session, keeper)) this.state.message = mithrilHint(keeper);
-    // Face to face over the counter: a disguise is looked over (game/outfits.ts).
+    // Face to face over the counter: a disguise is looked over (game/law/outfits.ts).
     if (keeper) play.session.outfits.closeLook(keeper);
     else play.session.outfits.closeLookAt(place.id, 'The one who keeps the stall');
   }
@@ -167,18 +167,18 @@ export class ShopScreen extends Screen {
     const d = defOf(it);
     // A caravan's merchant sells its load; it does not buy.
     if (this.place.cargo) return false;
-    // Alchemy's goods (Stage A4b: game/alchemy-trade.ts): poison only where the law allows, to those who deal in it.
+    // Alchemy's goods (Stage A4b: game/alchemy/alchemy-trade.ts): poison only where the law allows, to those who deal in it.
     const alch = buysAlchemy(it, this.tags, this.play.session.justice.settlement()?.id);
     if (alch !== undefined) return alch;
     if (this.place.kind === 'market' || this.tags.has('store') || this.tags.has('pawnshop')) return d.value > 0;
-    // A jeweller (game/jewellers.ts): jewellery, stones, wire and chains, and the precious bars.
+    // A jeweller (game/economy/jewellers.ts): jewellery, stones, wire and chains, and the precious bars.
     if (this.tags.has('jeweller') && jewellerBuys(it)) return true;
-    // The merchants of the dwarves' halls (game/hall-trade.ts).
+    // The merchants of the dwarves' halls (game/economy/hall-trade.ts).
     for (const t of HALL_TAGS) if (this.tags.has(t) && hallBuys(t, it)) return true;
     return !!d.sold?.some((t) => this.tags.has(t));
   }
 
-  /** Stolen in this town: its merchants know it, and will not buy it (a fence will: game/factions.ts). */
+  /** Stolen in this town: its merchants know it, and will not buy it (a fence will: game/law/factions.ts). */
   known(it: Item): boolean {
     return !!it.stolenAt && it.stolenAt === this.play.session.justice.settlement()?.id;
   }
@@ -189,8 +189,8 @@ export class ShopScreen extends Screen {
     const alch = alchemyOffer(it, this.tags, this.deal, this.play.session.reputation.sellFactor());
     if (alch !== undefined) return alch;
     const m = this.play.session.markets.itemFactor(defOf(it), this.market);
-    // (A known trader is given more for used things: game/reputation.ts. Trade goods sell near the market's price.)
-    // (A master of a guild of this town sells their own work in its craft for a tenth more: game/factions.ts.
+    // (A known trader is given more for used things: game/law/reputation.ts. Trade goods sell near the market's price.)
+    // (A master of a guild of this town sells their own work in its craft for a tenth more: game/law/factions.ts.
     // Mithril, among elves and dwarves, for half again: crafting.md, The metals.)
     return offerPrice(itemValue(it), it.def, this.deal, m.factor * this.play.session.factions.markFactor(it) * this.treasured(it) * (isTradeGood(it.def) ? 1 : this.play.session.reputation.sellFactor()));
   }
@@ -250,7 +250,7 @@ export class ShopScreen extends Screen {
       b.credit += inKind;
     }
     inv.earn(coin);
-    // Dealing, seen by the one dealt with: a name as a trader (game/reputation.ts).
+    // Dealing, seen by the one dealt with: a name as a trader (game/law/reputation.ts).
     this.play.session.reputation.deed('trader', price / TRADE_FAME, 1);
     this.play.session.markets.trade(defOf(o.item), o.item.qty, this.market, true, ownWeight(o.item) / Math.max(1, o.item.qty));
     this.play.advance(60);
@@ -366,15 +366,15 @@ export class ShopScreen extends Screen {
       const trusted = where === 'witch' && !!this.keeper && this.play.session.people.opinions.of(this.keeper.p.id, this.play.now()) >= WITCH_TRUST;
       for (const item of al.potionWares(r, where, trusted)) out.push({ item, price: askPrice(itemValue(item), item.def, this.deal, 1, dear * POTION_MARKUP), left: 1 + Math.floor(r() * 3) });
     }
-    // A jeweller's wares of the day (game/jewellers.ts): wire, chains, stones (the sea's in a port) and pieces.
+    // A jeweller's wares of the day (game/economy/jewellers.ts): wire, chains, stones (the sea's in a port) and pieces.
     if (this.tags.has('jeweller')) {
       for (const w of jewellerWares(r, !!this.market?.port)) out.push({ item: w.item, price: askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear), left: w.left });
     }
-    // The wares of a merchant of the dwarves' halls (game/hall-trade.ts).
+    // The wares of a merchant of the dwarves' halls (game/economy/hall-trade.ts).
     for (const t of HALL_TAGS) {
       if (this.tags.has(t)) for (const w of hallWares(t, r)) out.push({ item: w.item, price: askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear), left: w.left });
     }
-    // A dwarven smith's or merchant's mithril, for a trusted friend (game/mithril.ts): dear.
+    // A dwarven smith's or merchant's mithril, for a trusted friend (game/economy/mithril.ts): dear.
     if (this.keeper && showsMithril(this.play.session, this.keeper)) {
       for (const w of mithrilWares(r, elvenKeeper(this.keeper))) out.push({ item: w.item, price: Math.round(askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear) * MITHRIL_DEAR), left: w.left });
     }

@@ -294,7 +294,7 @@ const OBJECT: Def[] = [
   o('fire_banked', '*', '#8a4a30', 'a banked fire', 'A ring of stones, the embers banked under ash: warm, and smoking a little (a camp left for a while).'),
   o('drying_rack', '#', '#8a6a42', 'a drying rack', 'Green sticks lashed into a rack, with strips of meat or split fish hung on it to dry in the wind.', { pass: true }),
   o('notice_board', '=', '#a07a4a', 'a notice board', 'A board on two posts under a little roof, with notices pinned to it, some fresh and some curling.'),
-  // The hidden things of the places below, once found (the game's: game/hidden.ts).
+  // The hidden things of the places below, once found (the game's: game/below/hidden.ts).
   o('trap_found', '^', '#c84a3a', 'a trap you have found', 'A trap found and marked: a pressure plate, a trip wire or a false flagstone, scratched round with a warning.', { pass: true }),
   o('trap_sprung', '^', '#7a6a5a', 'a sprung trap', 'A trap already set off: a dropped slab, spent darts, a pit open in the floor.', { pass: true }),
   o('cache', '=', '#8a7a5a', 'a hidden cache', 'A loose stone lifted, or a hollow behind a panel: a hiding place, found.'),
@@ -310,12 +310,12 @@ const OBJECT: Def[] = [
   o('dead_bush', '*', '#77705e', 'a dead bush', 'A grey, brittle bush of dead thorns.', { pass: true, slow: 1, hurt: 0.05, variants: 2 }),
   // The deep's crystal galleries and fields (docs/design/underworld.md, U10).
   o('crystal', '*', '#bfe6f2', 'crystals', 'A cluster of pale crystal points, waist high, that catch and hold any light.', { variants: 2 }),
-  // Made by magic for a time (apps/game docs/design/magic.md; game/magic.ts): kept at the end, so the ids before them stand.
+  // Made by magic for a time (apps/game docs/design/magic.md; game/magic/magic.ts): kept at the end, so the ids before them stand.
   o('ice_wall', '#', '#cfe8f4', 'a wall of ice', 'A wall of clear blue-white ice, rimed and dripping: it bars the way but can be seen through.', { join: 'mask4', group: 'ice_wall' }),
   o('earth_wall', '#', '#6e5a40', 'a wall of earth', 'A wall of packed earth and stone heaved up from the ground, roots and pebbles in it.', { opaque: true, join: 'mask4', group: 'earth_wall' }),
   o('mote', '*', '#fff2b0', 'a glowing mote', 'A small hanging point of warm light, like a star come down.', { pass: true }),
   o('glyph', '%', '#b8a8ff', 'a glyph you have found', 'A spell set on this spot and found: faint lines that glow when looked at sidelong (stage M4).', { pass: true }),
-  // Lingering areas left by spells (apps/game docs/design/magic.md, Stage M9; game/spell-effects.ts).
+  // Lingering areas left by spells (apps/game docs/design/magic.md, Stage M9; game/magic/spell-effects.ts).
   o('spell_flames', '^', '#f08a30', 'magical flames', 'Flames that burn on bare ground with nothing to feed them, low and bright.', { pass: true }),
   o('acid_pool', '~', '#a8c838', 'a pool of acid', 'A sour green pool that smokes where it touches stone.', { pass: true }),
   o('rime', '.', '#e2f2fa', 'rime', 'Ground glazed with thick white frost, slick underfoot.', { pass: true, slow: 1 }),
@@ -326,16 +326,16 @@ const OBJECT: Def[] = [
   o('radiance', '*', '#fff6c8', 'a radiance', 'A patch of air full of hard white light.', { pass: true }),
   o('spell_haze', '~', '#b8a8ff', 'a shimmering haze', 'A shimmer in the air where a spell lingers, like heat over a road.', { pass: true }),
   o('force_wall', '#', '#c8c0ff', 'a wall of force', 'An unseen wall: the air there is hard as glass, and only shimmers when touched.', { join: 'mask4', group: 'force_wall' }),
-  // Herb patches noticed (apps/game docs/design/fieldcraft.md, Stage 7; game/herbs.ts): the plants of the
+  // Herb patches noticed (apps/game docs/design/fieldcraft.md, Stage 7; game/field/herbs.ts): the plants of the
   // region's field guide, laid by the worker (local/chunk.ts, `plants`) and shown once noticed. Kept at the end.
   o('herb_patch', '"', '#7aa84a', 'a patch of herbs', 'A thick clump of one herb in leaf, its flower spikes standing up out of it: plainly a plant worth gathering.', { pass: true, variants: 3 }),
   o('shrub_patch', '*', '#5a8a3a', 'a useful shrub', 'A low shrub of one kind, hung with blossom or berries.', { pass: true, slow: 1.5, gap: true, variants: 2 }),
   o('fungus_patch', ',', '#b0805a', 'a cluster of fungi', 'A close cluster of caps of one kind, large and small, in the leaf litter.', { pass: true, variants: 2 }),
   o('water_patch', '"', '#5a9a6a', 'water plants', 'Broad leaves and pale flowers of one water plant among the reeds at the water\'s edge.', { pass: true, variants: 2 }),
   o('patch_bare', '.', '#8a7a52', 'a plant cut back', 'The cut stems and a few leaves of a plant picked over, or out of its season.', { pass: true, variants: 2 }),
-  // An outcrop of a mineral noticed on bare rock or salt (apps/game docs/design/alchemy.md, Stage A4c; game/mining.ts). Kept at the end.
+  // An outcrop of a mineral noticed on bare rock or salt (apps/game docs/design/alchemy.md, Stage A4c; game/field/mining.ts). Kept at the end.
   o('outcrop', '*', '#c8b878', 'an outcrop', 'A knob of different rock breaking through the ground, streaked and crusted with a mineral of its own colour.', { pass: true, variants: 2 }),
-  // Craft on the water, boarded and poled or rowed (apps/game docs/design/water.md, W2; game/boats.ts): never placed by the generator. Kept at the end.
+  // Craft on the water, boarded and poled or rowed (apps/game docs/design/water.md, W2; game/water/boats.ts): never placed by the generator. Kept at the end.
   o('raft', '=', '#9a7a4a', 'a raft', 'Logs lashed side by side with rope, riding low in the water: a raft to pole across.'),
   o('punt', '=', '#8a6440', 'a punt', 'A flat-bottomed boat of planks, square at both ends, for poling across still water and slow rivers.'),
   o('rowboat', 'u', '#7a5a3a', 'a rowing boat', 'A small hired boat with its oars shipped.'),  // A ferry over a river (water.md, W3): its flat boat moored by a landing, and the bell to call it.
@@ -423,7 +423,7 @@ export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 /**
  * A decoration: a small thing scattered over the ground (a tuft of grass, pebbles, fallen leaves)
  * that is drawn only. It is not part of the map, blocks nothing and is not saved: where one lies
- * is worked out from the position (apps/game/src/game/decor.ts), on tiles with no object.
+ * is worked out from the position (apps/game/src/game/draw/decor.ts), on tiles with no object.
  */
 export interface DecorDef {
   /** Stable name: the key a tileset uses for its frame (distinct from every tile's name). */
@@ -443,7 +443,7 @@ export interface DecorDef {
   variants?: number;
   /**
    * Left by the weather, not scattered (chance 0): where it lies is worked out from the position and
-   * the ground's state (apps/game/src/game/wet.ts, backlog W1).
+   * the ground's state (apps/game/src/game/weather/wet.ts, backlog W1).
    */
   weather?: 'puddle' | 'ice' | 'mud';
 }

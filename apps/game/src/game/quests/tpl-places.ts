@@ -79,7 +79,7 @@ function curseJob(id: string, curse: string, title: string, text: string, beats:
 }
 
 /**
- * Each kind of curse lifted in its own way (core nature/curses.ts, `lifting`; game/curses.ts): the
+ * Each kind of curse lifted in its own way (core nature/curses.ts, `lifting`; game/below/curses.ts): the
  * Long Winter by the summer fire kindled again at its heart; the Whispering by burning the thing that
  * whispers; the Wasting by burning the wax image; the Drowned Call by burying the drowned; the
  * Endless Maze by setting a boundary stone back by the road; the Beast Shape by breaking the
@@ -157,7 +157,7 @@ export const PLACE_JOBS: Template[] = [
 ];
 
 /**
- * The work of a town the plague has come to (docs/design/illness.md, stage 5; game/epidemics.ts):
+ * The work of a town the plague has come to (docs/design/illness.md, stage 5; game/sickness/epidemics.ts):
  * herbs for the physicians and the priests who tend the sick; the rats that bring it, killed; the
  * council's letter carried out to a town about, begging physicians and bread (its bearer let out
  * through the gates of a town shut); and the rich who would flee, seen safely away while the gates

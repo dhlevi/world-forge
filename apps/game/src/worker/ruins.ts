@@ -90,7 +90,7 @@ function band(w: GeneratedWorld, l: PlacedLevel, hall: PlacedRoom, place: string
  * The people of a sunless sea's landing (docs/design/underworld.md, U5): where a people of its
  * shores runs a ferry, its ferryman and a hand by the landing; where they hire out boats, two or
  * three boatmen by their boats. They sleep there and work there, the same people each time; in
- * talk they take the wanderer across (game/conversation.ts).
+ * talk they take the wanderer across (game/town/conversation.ts).
  */
 export function seaFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number): PlacedPerson[] {
   const u = w.raster.underworld;

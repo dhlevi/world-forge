@@ -31,7 +31,7 @@ export type Intent =
   | 'brawl'
   /** To fend off an attack and get away. */
   | 'defend'
-  /** A bout in the arena (D4: game/arena.ts): with weapons, until one yields or falls. */
+  /** A bout in the arena (D4: game/below/arena.ts): with weapons, until one yields or falls. */
   | 'bout';
 
 /** A person's fight: with the wanderer or another person, to what end, since when, and how it goes. */
@@ -52,7 +52,7 @@ export interface FolkFight {
   rescue?: string;
 }
 
-/** What the wanderer can do with a person at their mercy (game/justice.ts). */
+/** What the wanderer can do with a person at their mercy (game/law/justice.ts). */
 export type Mercy = 'spare' | 'rob' | 'bind' | 'tend' | 'kill' | 'hand';
 
 /** How a person stands now, out of the ordinary run of their day. */
@@ -71,7 +71,7 @@ export function folkSkills(r: Resident): { weapon: number; unarmed: number; dodg
   const young = age < 12 ? 0.25 : age < 16 ? 0.6 : age > 60 ? 0.6 : 1;
   const bandit = r.p.template === 'bandit';
   const base = bandit ? (LEADS.test(t) || /chief|leader/.test(t) ? 50 : 40) : LEADS.test(t) ? 55 : WATCH.test(t) ? 45 : HUNTS.test(t) ? 25 : HARD.test(t) ? 20 : 10;
-  // Under a curse that weakens (game/cursing.ts): the worse at everything.
+  // Under a curse that weakens (game/magic/cursing.ts): the worse at everything.
   const cursed = r.cursed === 'ill-luck' || r.cursed === 'wasting' || r.cursed === 'sleepless' ? 0.8 : 1;
   if (cursed < 1) {
     const s = folkSkills({ ...r, cursed: undefined });

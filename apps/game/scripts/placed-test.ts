@@ -1,5 +1,5 @@
 /**
- * Magic, stage M4 (docs/design/magic.md; rules/cursing.ts, game/placed.ts, game/cursing.ts): the
+ * Magic, stage M4 (docs/design/magic.md; rules/cursing.ts, game/magic/placed.ts, game/magic/cursing.ts): the
  * terms of placed spells and curses; glyphs set on the ground that go off for those who cross
  * them (and not for their maker), wards that throw back, alarms that ring for their maker, lasting
  * spells set with an anchor, a light at dusk, glyphs found by searching and undone by magic, a
@@ -20,7 +20,7 @@ import { Magic, Mood, Pools, Skills, Traits, type SpellData } from '../src/actor
 import { chanceFor } from '../src/actors/checks';
 import { complexity, nameFor, SCHOOLS, spellFault, whyNotCast } from '../src/rules/magic';
 import { folkSkills, healthOf } from '../src/world/folk-fight';
-import { Cursing } from '../src/game/cursing';
+import { Cursing } from '../src/game/magic/cursing';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { PlacedPerson, StartSite } from '../src/worker/protocol';

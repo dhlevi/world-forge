@@ -10,7 +10,7 @@ import { type DLevel, type DRoom, type DungeonSite, FLOOR, type PropKind, newLev
  *
  * - **The keeper's hall** at the foot of the stair from the gatehouse, below the first ring: the
  *   keeper's table and the book of those who came out. The gate from it into the maze is locked;
- *   the keeper opens it for the fee (the game: game/labyrinth.ts).
+ *   the keeper opens it for the fee (the game: game/below/labyrinth.ts).
  * - **The maze:** a maze grown from the way in, every passage reached; some of its dead ends opened
  *   on into loops, most left as they are. Some dead ends hold the bones of the lost, a little
  *   treasure, a trap, or a key; traps lie in the passages on the way through.

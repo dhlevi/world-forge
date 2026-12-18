@@ -32,7 +32,7 @@ const purse = computed(() => {
   void ui.version;
   return screen.inv?.money() ?? 0;
 });
-/** The market's goods and their prices here (game/markets.ts), cheapest first. */
+/** The market's goods and their prices here (game/economy/markets.ts), cheapest first. */
 const prices = computed(() => {
   void ui.version;
   return screen.prices();

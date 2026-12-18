@@ -1,0 +1,73 @@
+/**
+ * The world worker's plain requests (architecture review, 18 December 2026): each a kind, what it is
+ * asked with and what it answers, in one table. A new one is a row here and a handler in
+ * worker/game.worker.ts (`ANSWERS`); the game asks it by `WorkerClient.request` (a session part by
+ * `SessionWorld.request`), with no new message types or client method needed.
+ *
+ * The worker's other messages (making the world, starting a game, chunks, map tiles, routes, the
+ * people and animals about, a town's places and plan) stay in protocol.ts: they carry state,
+ * transfer images or need a chunk's care.
+ */
+import type { TradeSnapshot } from './trade';
+import type { FaithView } from './faith-view';
+import type { Hazards } from './hazards';
+import type { DeepAtlas, DeepWayHit, LocalPlant, LoreDoc, LoreKind, MarketNode, PlaceRoom, RealmsInfo, TownNode } from './protocol';
+
+/** The requests: what each is asked (`ask`) and answers (`answer`). */
+export interface Requests {
+  /** A lore document (worker/lore.ts). */
+  lore: { ask: { kind: LoreKind; of: string; near?: { lon: number; lat: number } }; answer: LoreDoc | null };
+  /** The plants of the region about a place (docs/design/alchemy.md, Stage A1): for gathering. */
+  flora: { ask: { lon: number; lat: number }; answer: LocalPlant[] };
+  /** The rooms of the buildings about a tile at a level. */
+  rooms: { ask: { x: number; y: number; z: number | null }; answer: PlaceRoom[] };
+  /** The Underworld as the travel map of the deep shows it (worker/deep.ts). */
+  deepAtlas: { ask: Record<string, never>; answer: DeepAtlas | null };
+  /** Where in the deep a tile at a level is (a cavern, or a tunnel's stop), for its travel map (core LocalWorld.deepWhere). */
+  deepWhere: { ask: { x: number; y: number; z: number | null }; answer: { v: string } | { t: number; k: number } | null };
+  /** The way into the deep at a tile, if any (a stair, a shaft, a mouth that leads to the travel map of the deep). */
+  deepWay: { ask: { x: number; y: number; z: number | null }; answer: DeepWayHit | null };
+  /** Where one coming by the travel map of the deep to a place of it is set down ("deep12", "deept3s2", "deepe5"). */
+  deepLanding: { ask: { place: string }; answer: { x: number; y: number; z: number | null } | null };
+  /** The wild game a place holds (worker/fauna.ts, gameAt). */
+  game: { ask: { lon: number; lat: number; winter: boolean }; answer: { id: string; density: number }[] };
+  /** The towns and cities of the world and the roads between them, for illness spreading (game/sickness/epidemics.ts). */
+  towns: { ask: Record<string, never>; answer: TownNode[] };
+  /** The markets of the world as the seed makes them (game/economy/markets.ts). */
+  markets: { ask: Record<string, never>; answer: MarketNode[] };
+  /** A ship's course between two ports on a sea lane, at the coast's detail (core gen/sea-route.ts; game/water/voyages.ts). */
+  seaRoute: { ask: { from: string; to: string }; answer: { pts: [number, number][]; km: number } | null };
+  /** The ways by river from a town on a navigable river to the others on it (worker/river-lanes.ts; game/water/voyages.ts). */
+  riverLanes: { ask: { from: string }; answer: { to: string; toName: string; pts: [number, number][]; km: number; downKm: number }[] };
+  /** A faith as the game shows it (worker/faith-view.ts). */
+  faith: { ask: { name: string }; answer: FaithView | null };
+  /** The faith of the land about a place (worker/faith-view.ts). */
+  faithOfLand: { ask: { lon: number; lat: number }; answer: string | null };
+  /** Floods, forest fires and ash about a place on a day (worker/hazards.ts). */
+  hazards: { ask: { seed: string; lon: number; lat: number; day: number }; answer: Hazards };
+  /** The realms of the land as the seed makes them (game/economy/realms.ts). */
+  realms: { ask: Record<string, never>; answer: RealmsInfo };
+  /** Days of trade between the markets, from a snapshot of the game's (worker/trade.ts; game/economy/markets.ts). */
+  trade: { ask: { snap: TradeSnapshot }; answer: [number, Float32Array][] };
+  /** Every realm's harvest as of a day (worker/trade.ts; game/economy/realms.ts). */
+  harvests: { ask: { seed: string; day: number; startDoy: number }; answer: [number, number, number][] };
+}
+
+export type RequestKind = keyof Requests;
+export type AskOf<K extends RequestKind> = Requests[K]['ask'];
+export type AnswerOf<K extends RequestKind> = Requests[K]['answer'];
+
+/** A request as sent to the worker. */
+export type RequestMessage = { [K in RequestKind]: { type: 'request'; id: number; kind: K; args: AskOf<K> } }[RequestKind];
+/** Its answer. */
+export interface AnswerMessage {
+  type: 'answer';
+  id: number;
+  value: unknown;
+}
+
+/** The worker's handlers, one per request. */
+export type Answers = { [K in RequestKind]: (args: AskOf<K>) => AnswerOf<K> };
+
+/** Asks a request of the world (`WorkerClient.request`; a stub in the tests). */
+export type Ask = <K extends RequestKind>(kind: K, args: AskOf<K>) => Promise<AnswerOf<K>>;

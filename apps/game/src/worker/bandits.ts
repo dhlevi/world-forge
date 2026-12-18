@@ -6,7 +6,7 @@
  * The country is cut into band cells (three chunks square); each week each cell may hold a band,
  * with a chance from its danger (banditry(); world/bands.ts). The same world, cell and week always give the same
  * band in the same camp. They are met on foot in the bubble (world/strife.ts: they see the
- * wanderer and come to rob them), and as ambushes on the road (game/justice.ts, from each route
+ * wanderer and come to rob them), and as ambushes on the road (game/law/justice.ts, from each route
  * step's danger).
  *
  * Proposed numbers, to tune in play.
@@ -93,7 +93,7 @@ export function banditsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
     if (p <= 0) continue;
     const { here, r } = bandRoll(seed, bx, by, week, p);
     if (!here) continue;
-    // Lying in wait for the wanderer on the road (game/justice.ts): they wait beside them, not at the camp.
+    // Lying in wait for the wanderer on the road (game/law/justice.ts): they wait beside them, not at the camp.
     const waiting = ambush && ambush[0] === bx && ambush[1] === by;
     const camp = waiting ? coverNear(local, x, y, r) : campIn(local, bx, by, r);
     if (!camp || (!waiting && chebXY(camp.x, camp.y, x, y) > radius + 16)) continue;

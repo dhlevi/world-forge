@@ -1,6 +1,6 @@
 /**
  * Shapeshifting (docs/design/magic.md, Stage M8): the rules of a form taken by magic. The play is
- * game/shapes.ts.
+ * game/magic/shapes.ts.
  *
  * - **The spell:** Alter with Life and Spirit, the focus form, and the form chosen (a species).
  * - **Which forms:** any species the caster knows, of a size the power allows (twice its size rank,

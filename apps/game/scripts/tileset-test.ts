@@ -1,16 +1,16 @@
 /**
- * The tileset's index (game/tileset-format.ts) and the decorations (game/decor.ts): every form a
+ * The tileset's index (game/draw/tileset-format.ts) and the decorations (game/draw/decor.ts): every form a
  * frame may be given in, animations, stand-ins, what is refused, and where decorations lie.
  * npx tsx apps/game/scripts/tileset-test.ts (exits non-zero on a failure).
  */
 import { figureFrameNames } from '@worldforge/core/local/figures';
 import { DECOR, G, GROUND_TILES, O, OBJECT_TILES, TERRAINS, joinsWith, standsTall } from '@worldforge/core/local/tiles';
-import { lookKeys, readTileset, type FrameLayer } from '../src/game/tileset-format';
-import { decorAt } from '../src/game/decor';
-import { TERRAIN_OF, blendsAt, edgeInside } from '../src/game/terrain';
+import { lookKeys, readTileset, type FrameLayer } from '../src/game/draw/tileset-format';
+import { decorAt } from '../src/game/draw/decor';
+import { TERRAIN_OF, blendsAt, edgeInside } from '../src/game/draw/terrain';
 import { TREE_KINDS } from '@worldforge/core/local/trees';
 import { ROOF_MATERIALS, ROOF_PLANES } from '@worldforge/core/local/roofs';
-import { TREE_FRAMES } from '../src/game/tileset';
+import { TREE_FRAMES } from '../src/game/draw/tileset';
 import { failures, ok } from './harness';
 
 

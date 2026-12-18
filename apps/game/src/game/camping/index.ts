@@ -20,7 +20,7 @@
  *   lists those about the camp.
  * - **The night's events** (placeholders until there are creatures and people about): animals at
  *   the food, a stranger, wolves. Keeping watch, a fire and a hidden site each turn them aside.
- *   Rain and snow are the real weather's (game/weather.ts): a tent or lean-to keeps them off, and
+ *   Rain and snow are the real weather's (game/weather/weather.ts): a tent or lean-to keeps them off, and
  *   heavy rain puts out an open fire.
  *
  * Proposed numbers, to tune in play.

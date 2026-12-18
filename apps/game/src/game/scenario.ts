@@ -15,7 +15,7 @@
  * - **An explorer:** on the road out (about 4 km), with an old map, a rope and bread, and the country
  *   about known farther (the travel map shows 20 km about).
  * - **A deserter** (a soldier last): on the road out (about 8 km), with a spear, bread and water,
- *   wanted for desertion in the realm (game/desertion.ts).
+ *   wanted for desertion in the realm (game/law/desertion.ts).
  */
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
@@ -144,7 +144,7 @@ export async function applyScenario(s: PlaySession): Promise<boolean> {
       g.say('Your first aim: find a contract, and learn what the beast fears.');
       return false;
     case 'deserter': {
-      // On the road, a day out of the camp run from (game/desertion.ts): wanted in the realm.
+      // On the road, a day out of the camp run from (game/law/desertion.ts): wanted in the realm.
       const { where } = await away(8, true);
       mood?.add({ id: 'deserted', text: 'On the run from the army', value: -3, until: now + 5 * 86400 });
       s.desertion.begin();

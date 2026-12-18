@@ -1,6 +1,6 @@
 /**
  * Floods and forest fires afar (docs/design/weather-and-world.md, X5c; worker/hazards.ts,
- * game/hazards.ts): worked out from the seed and the weather, the same each time; fires in dry
+ * game/weather/hazards.ts): worked out from the seed and the weather, the same each time; fires in dry
  * forest seasons, floods at river towns after heavy rain, ash land after; on the travel map, a
  * journey stopped by a fire or a river in flood, slowed by floodwater; on the local map, ash land
  * burnt and greening, floods over the low wet ground; the towns' markets touched; the talk of it.
@@ -14,7 +14,7 @@ import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { FLOOD_FOOD } from '../src/game/hazards';
+import { FLOOD_FOOD } from '../src/game/weather/hazards';
 import { GOOD } from '../src/actors/data/goods';
 import type { MarketNode, RouteStep, StartSite } from '../src/worker/protocol';
 import { CAMPS, failures, FX, FY, ok } from './harness';

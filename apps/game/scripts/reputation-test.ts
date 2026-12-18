@@ -210,7 +210,7 @@ console.log('\nfrom review: opinions, debts, the city view, prices, close looks'
   ok(!!rep.knownWords() === false, 'known for nothing yet: the city view says nothing of it');
   rep.deed('warrior', 30, 3);
   ok(/You are .* as a fighter here\./.test(rep.knownWords() ?? ''), `the city view: "${rep.knownWords()}"`);
-  const { localPrice } = await import('../src/game/hospitality');
+  const { localPrice } = await import('../src/game/town/hospitality');
   const before = localPrice(s, 100, 'service');
   rep.deed('criminal', 60, 4);
   ok(localPrice(s, 100, 'service') > before, `an inn charges a known rogue more (${before} to ${localPrice(s, 100, 'service')})`);

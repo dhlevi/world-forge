@@ -119,7 +119,7 @@ the world). Numbers below are proposed.
   answers all twelve, less surely; a domain of no sphere (a martyr) is fate; prophets, apostles and
   imams are wisdom.
 - **Piety** (actors/components/devotion.ts, by faith): begun at 15 and a third of Theology in the
-  faith. A day's prayer (Shift+P, or a temple's "Pray a while"; game/devotion.ts `pray`): anywhere
+  faith. A day's prayer (Shift+P, or a temple's "Pray a while"; game/faith/devotion.ts `pray`): anywhere
   a quarter of an hour for 2; in a temple of the faith (its town's faith the wanderer's) twenty
   minutes for 4; within 3 km of one of its holy places 8, once a week each, whatever else that day.
   Two days after the last prayer it wears a point a day.
@@ -146,7 +146,7 @@ the world). Numbers below are proposed.
 
 ## R3, as built (17 December 2026)
 
-- **The tenets** (rules/devotion.ts `TENET_DEEDS`; game/devotion.ts `deed`): what the wanderer does,
+- **The tenets** (rules/devotion.ts `TENET_DEEDS`; game/faith/devotion.ts `deed`): what the wanderer does,
   weighed by the faith's tenets, piety up or down, told the first time in a day:
   - every faith: murder −5;
   - Pacifism: murder −10 more, a robber killed −6, blood drawn from a person −2 (once a day);
@@ -159,7 +159,7 @@ the world). Numbers below are proposed.
   - Sacred Learning: study +2, Monastic Orders +1 (once a day);
   - Pilgrimage: the first prayer ever at each holy place +5.
   Drink and dirt are looked at once an hour. Where the deeds happen: a person struck or killed
-  (game/justice.ts), a beast struck down (game/fights.ts), a tree felled, a thing made, a book
+  (game/law/justice.ts), a beast struck down (game/fights.ts), a tree felled, a thing made, a book
   studied, alms at a house of healing or to pilgrims.
 - **Magic:** a spell cast costs piety where the wanderer's own faith fears its school (−2) or forbids
   it (−5), by the same stances as the towns' (rules/teaching.ts `stanceFor`): a faith of witchcraft
@@ -184,7 +184,7 @@ the world). Numbers below are proposed.
 
 ## R4, as built (17 December 2026)
 
-- **Prayers taught** (game/devotion.ts `teachable`, `teach`): in a temple of the faith (not at a
+- **Prayers taught** (game/faith/devotion.ts `teachable`, `teach`): in a temple of the faith (not at a
   wayside shrine, which has no priest), the priest teaches a prayer a day to one of piety 20 or
   more, for a gift of 15 copper to the temple and an hour: the prayer of any sphere the patron does
   not answer (asked of the patron thereafter, at 10 less than their own and at the usual cost,
@@ -213,12 +213,12 @@ the world). Numbers below are proposed.
 Decided with the user: another faith regards the wanderer's only once it is known; a faith may be
 kept hidden, and is, until the wanderer shows it.
 
-- **Known town by town** (game/devotion.ts `reveal`; `Devotion.known`): the wanderer's faith is
+- **Known town by town** (game/faith/devotion.ts `reveal`; `Devotion.known`): the wanderer's faith is
   known in a settlement once someone there sees them at prayer, calling on their gods or making an
   offering (or a priest of a temple, or the crowd they preach to), or once they speak of it (a talk
   option, "Speak of your faith"). Unseen, or out on the land, it stays hidden. The prayer window
   says whether it is known where they are.
-- **What folk think** (`regardOf`, in game/reputation.ts `attitude`): of a faith known, a fellow
+- **What folk think** (`regardOf`, in game/law/reputation.ts `attitude`): of a faith known, a fellow
   believer +5; one of another faith −8 for each point of their faith's zeal (0 to 2), half that where
   guests are sacred (Sacred Hospitality), half again more of its clergy; where the wanderer was
   known for a faith they have left, its folk −15.

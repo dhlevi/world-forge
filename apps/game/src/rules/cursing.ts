@@ -1,8 +1,8 @@
 /**
  * Curses laid by magic, and placed spells' conditions (docs/design/magic.md, Stage M4): the folk
  * curses a mage can lay (core nature/curses.ts), on whom or what, what each does here, how each
- * may be lifted, and what the conditions add to a spell's complexity. The play is game/cursing.ts
- * and game/placed.ts.
+ * may be lifted, and what the conditions add to a spell's complexity. The play is game/magic/cursing.ts
+ * and game/magic/placed.ts.
  *
  * - **What can be laid:** on a person, the Evil Eye (every check the worse), the Stolen Voice (no
  *   spoken spells; no crying out), the Grave-Rot (shunned), the Wasting (weary, and weaker), the

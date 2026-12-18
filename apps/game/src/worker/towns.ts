@@ -1,6 +1,6 @@
 /**
  * The towns and cities of the world, and the roads between them, as illness sees them
- * (game/epidemics.ts; docs/design/illness.md, People and the towns): each with its people, its
+ * (game/sickness/epidemics.ts; docs/design/illness.md, People and the towns): each with its people, its
  * sanitation (core people/town.ts) and its neighbours by road, with how busy each road is (a road
  * busier than a track, between larger places busier). Made once for a world, and kept. The
  * sanitation is worked out from the place itself (its size, climate, water, walls and roads), not

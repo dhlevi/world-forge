@@ -1,5 +1,5 @@
 /**
- * Magic, stage M1 (docs/design/magic.md; rules/magic.ts, game/magic.ts): the parts sound and every
+ * Magic, stage M1 (docs/design/magic.md; rules/magic.ts, game/magic/magic.ts): the parts sound and every
  * school's first spells its own; a mage's knowledge from their spellcraft; casting at a beast, a
  * person and oneself, with its cost, overcasting and miscasts; wards, a light, walls, sleep and
  * undoing, healing, haste, the veil and a step through space; spells running out; spellcraft

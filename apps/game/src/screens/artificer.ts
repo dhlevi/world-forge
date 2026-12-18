@@ -1,6 +1,6 @@
 /**
  * An artificer's workshop at a mages' tower or college (docs/design/magic.md, Stage M3;
- * game/imbuing.ts): imbued goods for sale (changing each week), renewing and recharging the
+ * game/magic/imbuing.ts): imbued goods for sale (changing each week), renewing and recharging the
  * wanderer's imbued things, laying a spell in one of them to order, and the bench let by the hour.
  */
 import { reactive } from 'vue';

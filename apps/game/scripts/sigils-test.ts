@@ -1,5 +1,5 @@
 /**
- * Magic, stage M7 (docs/design/magic.md; rules/sigils.ts, game/sigils.ts): figures from names and
+ * Magic, stage M7 (docs/design/magic.md; rules/sigils.ts, game/magic/sigils.ts): figures from names and
  * from spells; the peoples who hide their true names, and learning them; drawing a sigil (a writing
  * kit, the script read); scrying, cursing at a distance and calling through a sigil, and a false
  * sigil finding no one; found spell books in a people's script; and what is saved.

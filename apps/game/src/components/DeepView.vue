@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /**
- * The travel map of the deep (game/deep.ts; docs/design/underworld.md, U2): the caverns known and
+ * The travel map of the deep (game/deep/deep.ts; docs/design/underworld.md, U2): the caverns known and
  * the tunnels, deep roads and great shafts between them, drawn on the dark at three scales, with
  * the party and its route. Click a place or a waypoint (or choose it from the list, G) to plan the way there;
  * Space travels or stops; T sets the party down where it stands.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { DEEP_PACE, type CrossBy, type Deep, type LL } from '../game/deep';
+import { DEEP_PACE, type CrossBy, type Deep, type LL } from '../game/deep/deep';
 import { moneyWords } from '../game/quests/words';
 import { clockWords, distWords, moveIn } from '../game/travel-ui';
 import type { DeepPath, DeepPlace } from '../worker/protocol';

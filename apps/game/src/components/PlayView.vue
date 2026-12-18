@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The game screen: draws the game (game/session.ts): the local map (game/renderer.ts) with rain
+ * The game screen: draws the game (game/session.ts): the local map (game/draw/renderer.ts) with rain
  * and snow falling over it, or the travel map, with the log over its corner, a note of what is
  * under the pointer, and the side panel; and maps keys to what the wanderer does. Everything that
  * is the game itself is the session's.
@@ -9,9 +9,9 @@ import { background } from '../app/errors';
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { Inventory } from '../actors/items/inventory';
 import { carriesWater, journeyWords } from '../game/travel-ui';
-import { Renderer } from '../game/renderer';
-import { Tileset } from '../game/tileset';
-import { RainLayer } from '../game/rain';
+import { Renderer } from '../game/draw/renderer';
+import { Tileset } from '../game/draw/tileset';
+import { RainLayer } from '../game/draw/rain';
 import TravelView from './TravelView.vue';
 import DeepView from './DeepView.vue';
 import SkyDial from './SkyDial.vue';
@@ -19,8 +19,8 @@ import Portrait from './Portrait.vue';
 import MessageLog from './MessageLog.vue';
 import { ROOF_MODES, ROOF_WORDS } from '../game/roofs-mode';
 import type { PlayScreen } from '../screens/play';
-import { TALK_KEYS } from '../game/conversation';
-import type { TileAction } from '../game/fieldcraft';
+import { TALK_KEYS } from '../game/town/conversation';
+import type { TileAction } from '../game/field/fieldcraft';
 
 const props = defineProps<{ screen: PlayScreen }>();
 const screen = props.screen;
@@ -84,7 +84,7 @@ let ready = false;
 let pointer: [number, number] | null = null;
 /** The note of what is under the pointer (or the look cursor): where it hangs, and to which side. */
 const tip = reactive({ show: false, x: 0, y: 0, left: false, up: false });
-/** The skill menu (right-click on the local map; game/fieldcraft.ts): what can be done at a tile. */
+/** The skill menu (right-click on the local map; game/field/fieldcraft.ts): what can be done at a tile. */
 const menu = reactive({ show: false, x: 0, y: 0, tx: 0, ty: 0, left: false, up: false, pick: 0, all: false, items: [] as TileAction[] });
 /**
  * The skill menu's choices: those that can be done, each with a key (1 to 9, 0, then the letters),
@@ -111,7 +111,7 @@ function onContext(e: MouseEvent): void {
  */
 function openMenuAt(tx: number, ty: number): void {
   if (!el.value) return;
-  // In a beast's form (game/shapes.ts): no hands for the skill menu's work.
+  // In a beast's form (game/magic/shapes.ts): no hands for the skill menu's work.
   const no = session.shapes.handsWhy();
   if (no) {
     game.say(no);
@@ -425,7 +425,7 @@ function onKey(e: KeyboardEvent): void {
     hud.mode = 'menu';
     game.say('Do what, and where? (a direction, or ; or . for here)');
   } else if (e.code === 'KeyS' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
-    // Searching about for traps, hidden doors and caches (game/hidden.ts), as the skill menu's.
+    // Searching about for traps, hidden doors and caches (game/below/hidden.ts), as the skill menu's.
     background(session.field.act('search', game.px, game.py).then(() => redraw()), 'searching');
   } else if (e.code === 'KeyE' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
     // Eating something carried, the next ready to eat (game/body-care.ts).
@@ -502,7 +502,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="play">
     <div v-show="st.mode === 'local'" ref="el" class="map" @pointermove="onPointer" @pointerleave="onPointerOut" @contextmenu="onContext" @pointerdown="closeMenu($event)" />
-    <!-- A spell of work under way (game/fieldcraft.ts, work): what, and a way to stop it. -->
+    <!-- A spell of work under way (game/field/fieldcraft.ts, work): what, and a way to stop it. -->
     <div v-if="hud.task && st.mode === 'local'" class="task-banner">
       <span>{{ hud.task }}...</span>
       <button @click="session.field.cancelWalk()">Stop (any key)</button>

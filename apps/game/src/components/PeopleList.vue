@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The people of a character's life, each a small portrait and a line; a click opens their card. */
-import type { PersonCard } from '../game/person-card';
+import type { PersonCard } from '../game/town/person-card';
 import Portrait from './Portrait.vue';
 
 defineProps<{ cards: PersonCard[] }>();

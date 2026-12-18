@@ -60,7 +60,7 @@ religion, then weather and the world). Numbers below are proposed.
   High toxicity brings inebriation (the same state as strong drink: unsteady, slow, bold, sick),
   then vomiting and senselessness, and at its height it kills.
 - **Inebriation** is shared with ale, wine and spirits, which make the wanderer drunk (A2) and, of an
-  evening, some of the townsfolk too (game/tipplers.ts: from play, 17 December 2026).
+  evening, some of the townsfolk too (game/town/tipplers.ts: from play, 17 December 2026).
 - **Poisons are of types** (proposed: blood, nerve, gut, and the paralysing venoms), each with its own
   course: some act at once, some over hours as an illness does.
 - **Immunity to a poison** grows by taking it in small doses and surviving it, as immunity to an
@@ -133,7 +133,7 @@ religion, then weather and the world). Numbers below are proposed.
   90 senselessness, at 100 death; Constitution adds to what is borne. Potions and drink build on it
   in A2.
 - **Drying:** fresh ingredients hang on a camp's drying rack beside meat and fish, and dry in 12
-  hours of dry weather (game/preserving.ts).
+  hours of dry weather (game/field/preserving.ts).
 - **Tests:** `alchemy-test.ts`.
 
 ### Stage A1, as built (14 December 2026)
@@ -170,7 +170,7 @@ religion, then weather and the world). Numbers below are proposed.
 - **Toxicity** (`tox`, `tick`): falls by a fifth an hour; thresholds 30, 60, 90 and 100, each times
   (1 + 0.04 per point of Constitution over 10): the stomach turns (now and then sick), sickness and
   weakness, senselessness (half an hour lost), death.
-- **Drying** (game/preserving.ts): fresh herbs hang on the rack with meat and fish (the rack is
+- **Drying** (game/field/preserving.ts): fresh herbs hang on the rack with meat and fish (the rack is
   offered with herbs alone), and dry in 12 hours of dry weather.
 - **The apothecary** (screens/shop.ts, `Alchemist.wares`): an apothecary or a witch sells, each day,
   most of the minerals and some dried herbs of strong effect.
@@ -217,7 +217,7 @@ Decided: carried apparatus besides the alchemist's bench (the user, 14 December 
 - **Apparatus.** New items in `data/items/crafts.json`: the alembic, the retort, the calcinator, the empty vial (sold in tens) and the potion (`brew`). The mortar and pestle that already existed is the one piece a brew requires. The quality of each piece carried sets its factor (`APPARATUS_F` in `rules/brewing.ts`: poor 0.8, common 1, fine 1.15, masterwork 1.3); the best of each kind counts. The alembic, retort and calcinator count only with a fire beside the wanderer (a campfire, hearth, oven or brazier, or a lit camp fire).
 - **The alchemist's bench.** `BENCHES.alchemist` in `rules/crafting.ts`, hired at an apothecary or alchemist (`BENCH_TRADES`). It gives every piece at fine quality, a fire and water, and brewing there takes two thirds of the time. Asking for the bench in conversation opens the brewing window instead of the crafting window.
 - **The rules** (`rules/brewing.ts`): `drawOut` gathers each effect over the ingredients (dried at three quarters); an effect shared by n of them is their mean × (1 + 0.25·(n − 1)); one held by a single ingredient is a quarter of its strength and is dropped below 0.5. `brewFault` asks for two to four ingredients, each once, and a mortar. `brewDifficulty` is 20 + 5 per ingredient + 3 × the strongest effect. `brewPotion` applies the roll (fine ×1.2, near ×0.8, failure nothing), the calcinator (all effects and toxicity ×(1 + 0.15q)), the retort (good effects ×(1 + 0.25q)), the alembic (ill effects and toxicity ×(1 − 0.35q)) and the base: water ×0.9 with toxicity halved, spirits good effects ×1.2 with toxicity ×1.2 + 5 and 15 drink. Toxicity is 0.4 × the ingredients' toxicity. `potionName` gives "draught of warding", "strong tincture of mending"; `potionValue` prices it.
-- **Brewing in play** (`Alchemist` in `game/alchemy.ts`): `apparatus()`, `brewables()`, `whyNotBrew()`, `forecast()` (the effects known of every ingredient that has them, the number unknown, the chance), `brew()` (an hour, or forty minutes at the bench; the Alchemy check; one of each ingredient, a portion of water from a skin or of spirits, and the vial; a fumble cracks the vial and wastes all; a failure goes cloudy and keeps the vial), the effects drawn out learnt of each ingredient that has them, and the brew kept in `Alchemy.brews` to make again (`brews()`). `drinkPotion()` applies each effect at its strength with the A1 `apply`, adds the toxicity and the drink, and gives back the empty vial. `distil()` turns a full bottle of wine into a flask of spirits over an hour and a half, with an alembic and a fire.
+- **Brewing in play** (`Alchemist` in `game/alchemy/alchemy.ts`): `apparatus()`, `brewables()`, `whyNotBrew()`, `forecast()` (the effects known of every ingredient that has them, the number unknown, the chance), `brew()` (an hour, or forty minutes at the bench; the Alchemy check; one of each ingredient, a portion of water from a skin or of spirits, and the vial; a fumble cracks the vial and wastes all; a failure goes cloudy and keeps the vial), the effects drawn out learnt of each ingredient that has them, and the brew kept in `Alchemy.brews` to make again (`brews()`). `drinkPotion()` applies each effect at its strength with the A1 `apply`, adds the toxicity and the drink, and gives back the empty vial. `distil()` turns a full bottle of wine into a flask of spirits over an hour and a half, with an alembic and a fire.
 - **Potions as items.** `Item.potion` (`PotionData`: effects, base, toxicity, drink, name, plural, value) names the item, keeps like with like in a stack, and sets its value.
 - **Drink.** Ale, wine and spirits in `data/items/provisions.json`. Drinking one from the inventory (`drinkFrom`) is a draught: its food and water, and drink (`DRINK_OF`: ale 10, wine 9, spirits 16). A tankard at the inn adds a draught of ale; drinking one's fill, three. Drunkenness (`Alchemy.drunk`, 0 to 100) falls ten an hour. Its stages (`DRUNK`): tipsy at 20 (+2 social, −3 crafting, archery and sleight), drunk at 45 (−8, social −3, walking ×1.15), very drunk at 70 (−15 to all, walking ×1.4, now and then sick), senseless at 90 (asleep where they stand for three hours). The modifiers are in `bodyMods`; the walking pace in the session's `loadSlow`.
 - **Constitution and drink** (from play, 14 December 2026). The drink that goes to the head is scaled by `holdsDrink()`: 1 − 0.05 × (Constitution − 10), between one half and one and a half (Constitution 16 takes seven tenths, 5 takes a quarter more). The same factor speeds or slows sobering: ten an hour × (2 − the factor).
@@ -247,8 +247,8 @@ Decided: carried apparatus besides the alchemist's bench (the user, 14 December 
 
 - **The body** (`actors/health.ts`): the four poisons, each with its course, immunity built by
   surviving a dose and fading by a twentieth a week, and drawing poison (the antidote effect).
-  Drunk or eaten, a poison effect gives its type (game/alchemy.ts).
-- **Oils** (rules/oils.ts, game/oils.ts): lamp oil is the third base in the brewing window (O). An
+  Drunk or eaten, a poison effect gives its type (game/alchemy/alchemy.ts).
+- **Oils** (rules/oils.ts, game/alchemy/oils.ts): lamp oil is the third base in the brewing window (O). An
   oil is not drunk; in the inventory it offers **Coat your ... with it** for each edged weapon (an
   edge, or a point that is more than its blunt end) and each stack of arrows, bolts or throwing
   blades carried (ten of a stack, the rest kept apart), and **Rub it on** (its kind effects at four
@@ -272,7 +272,7 @@ Decided: carried apparatus besides the alchemist's bench (the user, 14 December 
   the face); a fire-pot from a clay pot, lamp oil and cloth (15, ten minutes); a grenade from a clay
   pot, black powder and cord (35, twenty minutes; a fumble flares over the hands).
 - **The law** (world/law.ts): two settlements in three forbid poison (`forbidsPoison`, the same
-  each time). The watch's search (game/reputation.ts) finds a potion or oil of poison, or a weapon
+  each time). The watch's search (game/law/reputation.ts) finds a potion or oil of poison, or a weapon
   coated with one, as it finds stolen goods: taken, and **carrying poison** on the record (a fine of
   25, by the law's harshness). **Poisoning**: a fine of 60 and six days in the cells, by the law's
   harshness; murder if they die.
@@ -342,7 +342,7 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   answer for every element adds a step of power to the casting (on top of a fine roll's two). With
   nothing offered for any element, the spell cannot be cast, and the wanderer is told what each
   element asks for ("Fire asks for something of warming or of courage").
-- **Casting** (`game/magic.ts`): `plan(sp, picks)` gives the reagent plan with the rest; `pay`
+- **Casting** (`game/magic/magic.ts`): `plan(sp, picks)` gives the reagent plan with the rest; `pay`
   takes the cost at the plan's share and uses up what it is cast over (`useReagents`): each
   ingredient once (one answering two elements once), the pouch once, whatever the roll. A guess
   (an ingredient whose answering effect is not known) that is right teaches that effect ("The
@@ -352,10 +352,10 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   (Shift+I for the second element) or a click: the best known, each ingredient known to answer, each
   whose effects are not all known (a guess), the pouch. With a guess the cost is shown as if it were
   wrong, so the window does not give it away.
-- **Imbuing** (`game/imbuing.ts`): always wants something to lay the spell over, as a spell cast
+- **Imbuing** (`game/magic/imbuing.ts`): always wants something to lay the spell over, as a spell cast
   with ingredients would (`need`), and uses it up; the window tells what ("worked over a handful of
   emberbloom"). The cost to the mind is cut only for a spell cast with ingredients, as before.
-- **The witch's gift** (`game/teaching.ts`): a pouch, else three handfuls of plants whose magic is
+- **The witch's gift** (`game/magic/teaching.ts`): a pouch, else three handfuls of plants whose magic is
   known (an affinity of strength 2 or more, known to the wanderer), else three of herbs.
 - **The pouch** is unchanged as an item and in mages' gear; it is now the lesser, general choice.
 - **Not yet:** the step of power for a strong match when power is already at its height (the doc's
@@ -378,11 +378,11 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   ill ones 5), times strength, with a strong potion (an effect of 4 or more) worth half again; the
   toxicity takes off a little (a tenth for each 10). Ingredients the same way, by their strongest
   effect and how rare the plant is (as now).
-- **Poisons** (a potion or oil whose harm is poison): bought only by a fence (game/factions.ts,
+- **Poisons** (a potion or oil whose harm is poison): bought only by a fence (game/law/factions.ts,
   `fences`), at its full worth, or by an apothecary where the law does not forbid poison
   (`forbidsPoison`), at half. Sold to the wanderer only by a fence, or a witch who trusts them.
 - **The guild:** a guild of alchemists (where a town has one) has a shop as above. Its bench is
-  free only to its members (as A2 said; built with the guild memberships: game/factions.ts
+  free only to its members (as A2 said; built with the guild memberships: game/law/factions.ts
   `freeBench`; to others it is hired as any other).
 - **Guild work:** the guild's request for simples (`guild_reagents`) asks for a named ingredient of
   the region in season (so many handfuls of yarrow, of fly agaric caps), and a new request asks for
@@ -396,7 +396,7 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   that, half again if any effect is 4 or more, and a tenth less for each 10 of its toxicity (at most
   half off). An ingredient's worth is by its rarity and its dearest effect by that measure; a
   mineral's 4 and three times its dearest.
-- **Who buys** (`game/alchemy-trade.ts`, used by the shop): the apothecary, a witch and the guild of
+- **Who buys** (`game/alchemy/alchemy-trade.ts`, used by the shop): the apothecary, a witch and the guild of
   alchemists buy ingredients, minerals and potions at about their worth (as a stall buys a trade
   good: 0.73 to 0.88 by the day's haggling); a market, store or pawnshop as it buys anything used
   (0.35 to 0.55), fresh plants at half that. **Poison** (a potion or oil with poison in it) is bought
@@ -411,7 +411,7 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   (`shopBrew`); never from a plant with poison in it, so no shop's remedy is a poison. A witch who
   thinks well of the wanderer (30 or more) has a poison besides. The guild of alchemists' hall has
   the shop (Look over the goods); a witch sells when talked to.
-- **The fence** (`game/factions.ts`): buys the poisons carried at their full worth along with the
+- **The fence** (`game/law/factions.ts`): buys the poisons carried at their full worth along with the
   stolen goods ("I have some things to sell. Quietly."), and sells a draught of poison of the day
   ("I need something that does not come back up.") at half again its worth. Both are a criminal's
   deed.
@@ -441,7 +441,7 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   from Mining 40), fine one more; failure nothing that hour; a fumble a fall of rock (a bruise, and
   in a worked-out stope a chance of a collapse that blocks the way).
 - **Veins run out:** each vein has three to six workings, kept with the place in the save (as the
-  places stocked are, game/below.ts), and is spent rock after.
+  places stocked are, game/below/below.ts), and is spent rock after.
 - **Outcrops:** on the surface, bare rock and scree in hills and mountains has now and then (one
   tile in two hundred) an outcrop of the region's minerals: a pouch or two, once.
 - **Not in A4:** iron ore for the smiths and smelting stay with crafting and the economy; the
@@ -449,7 +449,7 @@ order: spell ingredients, the trade and its prices, mining, teaching.
 
 ### Stage A4c, as built (14 December 2026)
 
-- **Veins** (`game/mining.ts`): the `ore` already laid in the mines' stopes and ore rooms, the smelters'
+- **Veins** (`game/field/mining.ts`): the `ore` already laid in the mines' stopes and ore rooms, the smelters'
   rooms and the deep's caverns. A vein's mineral is the same each time, by where it lies (`placeOf`:
   the deep; a mine, by its place's kind; else a cave) and how deep (`depth`, levels below the ground):
   a mine iron filings 4, copper green 2, alum 2, sulphur 1.5, saltpetre 1.5, and from three levels
@@ -471,7 +471,7 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   within three tiles, a try an hour, by Mining against 30 or Alchemy against 40, and shown (the
   `outcrop` tile, painted with the rest); broken out with a pick, hammer or crowbar in a quarter of an
   hour for one or two pouches (a fumble shatters it), once.
-- **A worked-out stope's roof** (from play, 17 December 2026; game/mining.ts `mayCollapse`): when a
+- **A worked-out stope's roof** (from play, 17 December 2026; game/field/mining.ts `mayCollapse`): when a
   vein is spent, a chance of 30 in 100 (less for the skilled: at least 8; Mining 40 near halves it)
   that the roof comes down behind the miner: a fall of rock (the `rockfall` tile, blocking and
   opaque) on the open floor beside them, and bruises. Dug through in two hours with a pick or shovel
@@ -500,7 +500,7 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   seen (looked over with Herbalism or Alchemy), tasted, brewed, cast (a right guess at a spell's
   ingredient), taught, read. The journal's Ingredients page marks those not seen ("staunching
   (taught)").
-- **Ingredients taught** (`game/teaching.ts`, in the lessons window of the place): half an hour, 5
+- **Ingredients taught** (`game/magic/teaching.ts`, in the lessons window of the place): half an hour, 5
   copper for each effect not yet known, twice for a rare plant or mineral (quicksilver, cinnabar,
   amber), by the wanderer's name. The apothecary teaches the region's plants whose virtues are
   remedies; a witch those with an ill or uncanny virtue of 2 or more (poison, sickening, numbing,
@@ -517,7 +517,7 @@ order: spell ingredients, the trade and its prices, mining, teaching.
   tells the two strongest virtues of each; a **book of alchemy** (new: 120 copper, the guild sells it;
   Alchemy to 30) tells every virtue of every mineral and salt, and sets out four brews (mending,
   staunching, cooling fever, warding: the same in every copy). A book read once says so (`Item.lore`).
-- **Members** of the guild of alchemists pay half for its lessons and brews (game/teaching.ts, by
+- **Members** of the guild of alchemists pay half for its lessons and brews (game/magic/teaching.ts, by
   `hallRank`; built with the guild memberships).
 - **Tests:** `scripts/alchemy-world-test.ts` (the A4d sections).
 

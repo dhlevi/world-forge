@@ -2,7 +2,7 @@
  * The game's rules for Phase 2: one wanderer on the local map, moving a tile at a time. Every
  * action takes time on the game clock; sight is worked out after each one (rot.js shadowcasting).
  */
-import { ICE_SHOWS, type Wet } from './wet';
+import { ICE_SHOWS, type Wet } from './weather/wet';
 import { FOV } from 'rot-js';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES, objectId, type Facing, type TileDef } from '@worldforge/core/local/tiles';
@@ -15,7 +15,7 @@ import { Discovery, FOOT_SIGHT_M } from './discovery';
 import type { LocalSite } from '../worker/protocol';
 import { bearing, cap, compassWord, Dice } from '../util';
 import { LEVEL_M, levelWords, overGround, stepBetween } from './levels';
-import { treeAt, treeWords } from './trees';
+import { treeAt, treeWords } from './draw/trees';
 import type { FigureSpec } from '@worldforge/core/local/figures';
 import { STAIRS_DOWN, STAIRS_UP } from '../world/paths';
 
@@ -31,7 +31,7 @@ export const SWIM_S = 4;
 export const STAIRS_S = 4;
 /** Seconds more to slip diagonally between two trees (or bushes, or boulders). */
 export const SQUEEZE_S = 2;
-/** Seconds more to cross a tile of mud, and a puddle (game/wet.ts). */
+/** Seconds more to cross a tile of mud, and a puddle (game/weather/wet.ts). */
 export const MUD_S = 0.8, PUDDLE_S = 0.2;
 /** Seconds more to go up a ramp (a level), and down one. */
 export const RAMP_UP_S = 1.5;
@@ -44,7 +44,7 @@ export interface Climb {
 }
 
 /**
- * Up a tree or on top of a wall (game/climbing.ts): what, how high (m), and its words. Aloft, the
+ * Up a tree or on top of a wall (game/field/climbing.ts): what, how high (m), and its words. Aloft, the
  * wanderer stands on its tile; they see over the ground and the treetops about; a step to the
  * ground is a climb down, and on a wall a step along it walks its top.
  */
@@ -93,7 +93,7 @@ export interface Hud {
   settlement?: { id: string; name: string; tier: string } | null;
   /** The place of note the wanderer is at on foot (a tavern, an inn, a market, a shop, a temple), to use as from the city view. */
   here?: { id: string; name: string; kind: string; lon: number; lat: number } | null;
-  /** A spell of work under way (game/fieldcraft.ts, `work`), in words, to show with a way to stop it. */
+  /** A spell of work under way (game/field/fieldcraft.ts, `work`), in words, to show with a way to stop it. */
   task?: string | null;
 }
 
@@ -137,7 +137,7 @@ export interface ShownAnimal {
 export type LogTone = 'hit' | 'hurt' | 'miss' | 'kill';
 
 /**
- * Effects over the map (game/renderer.ts): words rising over a tile (a hit, a miss; `row` lifts one
+ * Effects over the map (game/draw/renderer.ts): words rising over a tile (a hit, a miss; `row` lifts one
  * above another on the same tile), a missile in flight from one tile to another, a flash where a blow
  * lands, and the wanderer's lunge toward a foe.
  */
@@ -186,7 +186,7 @@ export class Game {
   readonly dice = new Dice(0);
   /** How much slower the wanderer's load (and state) makes moving (actors/items/inventory.ts, actors/needs.ts). */
   loadSlow: () => number = () => 1;
-  /** The species of a beast's form the wanderer is in (game/shapes.ts), drawn in place of their figure; null in their own. */
+  /** The species of a beast's form the wanderer is in (game/magic/shapes.ts), drawn in place of their figure; null in their own. */
   shapeOf: () => string | null = () => null;
   /** Whether the wanderer can only crawl (actors/health.ts): told now and then, and no running. */
   crawling: () => boolean = () => false;
@@ -198,7 +198,7 @@ export class Game {
   onTime: (time: number) => void = () => {};
   /** Climbs a rock face (or a tree, a wall) of so many metres, up or down (game/practice.ts); none: it cannot be climbed. */
   climb: ((metres: number, up: boolean, o?: { what?: string; kind?: 'face' | 'tree' | 'wall' }) => Climb) | null = null;
-  /** Up a tree or on a wall (game/climbing.ts), or null. */
+  /** Up a tree or on a wall (game/field/climbing.ts), or null. */
   aloft: Aloft | null = null;
   /** The wanderer's figure on the map (core local/figures.ts; set by the session from the character). */
   figure: () => FigureSpec = () => ({ kind: 'human', female: false, skin: '#d8b090', hair: { style: 'short', colour: '#5a3a20' }, beard: { style: 'none', colour: '#5a3a20' }, wear: [{ shape: 'trousers', colour: '#6a5a46' }, { shape: 'tunic', colour: '#5f6f86' }] });
@@ -216,7 +216,7 @@ export class Game {
   sneaking = false;
   /** An animal of the wanderer's level on a tile, in words (world/fauna.ts); none if none (or only a bird flying over). */
   animalAt: (x: number, y: number) => string[] | null = () => null;
-  /** What the object on a tile is, in words, where the game knows more of it than its tile says (a herb patch noticed: game/herbs.ts). */
+  /** What the object on a tile is, in words, where the game knows more of it than its tile says (a herb patch noticed: game/field/herbs.ts). */
   objectWords: (x: number, y: number) => string | null = () => null;
   /** The wanderer walks into an animal: what happens, in words (none: there is none there). */
   /** Walking into a beast (running: `quiet`): what happens in words, or true when the wanderer strikes it (or, running, stops). */
@@ -238,11 +238,11 @@ export class Game {
   lineAt: (x: number, y: number) => 'line' | 'net' | 'caught' | null = () => null;
   /** How far the wanderer sees in the dark (tiles; 0 for those who do not: the session sets it by their people). */
   darkSight: () => number = () => 0;
-  /** Where people known of live (game/whereabouts.ts): a tile, and a ring of doubt (tiles; 0 for the house itself). */
+  /** Where people known of live (game/town/whereabouts.ts): a tile, and a ring of doubt (tiles; 0 for the house itself). */
   knownMarks: () => { x: number; y: number; r: number }[] = () => [];
-  /** Fires on the local map, and their smoke (game/fires.ts), for the renderer. */
+  /** Fires on the local map, and their smoke (game/weather/fires.ts), for the renderer. */
   fireMarks: () => { burn: [number, number][]; smoke: [number, number, number][] } = () => ({ burn: [], smoke: [] });
-  /** On the trail read and marked (game/hunt.ts). */
+  /** On the trail read and marked (game/field/hunt.ts). */
   trailAt: (x: number, y: number) => boolean = () => false;
   /** The animals of the wanderer's level, to be drawn. */
   animals: () => Iterable<ShownAnimal> = () => [];
@@ -253,25 +253,25 @@ export class Game {
   /** Called after going up or down stairs or a ladder (a stumble, for the lame and the laden). */
   onClimbed: (up: boolean) => void = () => {};
   /**
-   * A way up or down that leads to no level of the map: a way into the deep (game/deep.ts), or
+   * A way up or down that leads to no level of the map: a way into the deep (game/deep/deep.ts), or
    * nowhere (`nowhere` says so).
    */
-  /** Before a way up or down is taken: whether it is held (an endless dungeon made anew first: game/endless.ts). */
+  /** Before a way up or down is taken: whether it is held (an endless dungeon made anew first: game/below/endless.ts). */
   beforeWay: (x: number, y: number, up: boolean) => boolean = () => false;
   onNowhere: (x: number, y: number, nowhere: string) => void = (_x, _y, nowhere) => this.say(nowhere);
-  /** The puddle, ice or mud on a tile out of doors (the session, game/wet.ts), and stepping onto it (`running`: in a run). */
+  /** The puddle, ice or mud on a tile out of doors (the session, game/weather/wet.ts), and stepping onto it (`running`: in a run). */
   wetAt: (x: number, y: number) => Wet | null = () => null;
   onFooting: (w: Wet, running: boolean) => void = () => {};
-  /** Ice on a tile of water (cm; the session, game/wet.ts), and stepping onto it: true if it gave way (backlog W3). */
+  /** Ice on a tile of water (cm; the session, game/weather/wet.ts), and stepping onto it: true if it gave way (backlog W3). */
   iceAt: (x: number, y: number) => number = () => 0;
   onIce: (x: number, y: number, cm: number, running: boolean) => boolean = () => false;
   /** Set by what happens on a step (a fall on the ice) to end a run. */
   stopRun = false;
-  /** Why a door cannot be opened (locked, or a hidden door taken for wall; game/locks.ts), or null. */
+  /** Why a door cannot be opened (locked, or a hidden door taken for wall; game/below/locks.ts), or null. */
   barred: (x: number, y: number, name: string) => string | null = (_x, _y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : null);
-  /** The wanderer has stepped onto a tile (a trap there may go off: game/hidden.ts). */
+  /** The wanderer has stepped onto a tile (a trap there may go off: game/below/hidden.ts). */
   onStep: (x: number, y: number, z: number | null) => void = () => {};
-  /** Whether the wanderer floats above the ground (game/magic.ts). */
+  /** Whether the wanderer floats above the ground (game/magic/magic.ts). */
   levitating: () => boolean = () => false;
   /** Held fast by magic (Stage M10): no step can be taken (other deeds can). */
   heldFast: () => boolean = () => false;
@@ -279,14 +279,14 @@ export class Game {
   blinded: () => boolean = () => false;
   /** In a bird's form (Stage M10): over hedges, fences and stakes, as over water. */
   flying: () => boolean = () => false;
-  /** Craft on the water (game/boats.ts; water.md, W2): the craft on a tile, a step aboard (null: an ordinary step), and a step off one. */
+  /** Craft on the water (game/water/boats.ts; water.md, W2): the craft on a tile, a step aboard (null: an ordinary step), and a step off one. */
   craftAt: (x: number, y: number) => string | null = () => null;
   craftStep: (nx: number, ny: number) => { moved: boolean; seconds: number; text?: string } | null = () => null;
   offCraft: (x: number, y: number) => void = () => {};
   /** A warning before swimming out into deep water with poor odds (game/session.ts; water.md, W1), or null; and the tile last warned of. */
   swimWarn: () => string | null = () => null;
   private swimAsk: { x: number; y: number } | null = null;
-  /** Whether a tile is alight (game/fires.ts): walking into it is warned of once (from play, 18 December 2026). */
+  /** Whether a tile is alight (game/weather/fires.ts): walking into it is warned of once (from play, 18 December 2026). */
   burningAt: (x: number, y: number) => boolean = () => false;
   private fireAsk: { x: number; y: number } | null = null;
   /** In a swimming beast's form (Stage M10): deep water swum at a walk, and without tiring. */
@@ -348,7 +348,7 @@ export class Game {
     return this.z ?? this.map.level(this.px, this.py);
   }
 
-  /** The light out of doors and how far it lets the wanderer see (tiles); set as the sky changes (game/weather.ts). */
+  /** The light out of doors and how far it lets the wanderer see (tiles); set as the sky changes (game/weather/weather.ts). */
   ambient = { light: 1, range: SIGHT };
   /** How far a light the wanderer carries reaches (tiles; 0 none). */
   carriedLight: () => number = () => 0;
@@ -517,7 +517,7 @@ export class Game {
 
   /** Whether the wanderer is in deep water now. */
   inDeep(): boolean {
-    // (Aboard a raft or a boat, not in the water: game/boats.ts.)
+    // (Aboard a raft or a boat, not in the water: game/water/boats.ts.)
     return this.z === null && this.waterAt(this.px, this.py) === 'deep' && !this.craftAt(this.px, this.py);
   }
 
@@ -568,7 +568,7 @@ export class Game {
       this.time += STEP_S;
       return true;
     }
-    // Aboard a raft, a punt or a boat (game/boats.ts; docs/design/water.md, W2): a step onto open water takes the craft along.
+    // Aboard a raft, a punt or a boat (game/water/boats.ts; docs/design/water.md, W2): a step onto open water takes the craft along.
     const craft = this.z === null ? this.craftStep(nx, ny) : null;
     if (craft) {
       if (craft.text && !quiet) this.say(craft.text);
@@ -583,7 +583,7 @@ export class Game {
       this.onStep(nx, ny, this.z);
       return true;
     }
-    // The wanderer's own pitfall (game/trapping.ts): they know it, and step round it.
+    // The wanderer's own pitfall (game/field/trapping.ts): they know it, and step round it.
     if (this.z === null && obj.name === 'pit_covered') {
       if (!quiet) this.say('That is your pitfall: you step round it.');
       return false;
@@ -673,18 +673,18 @@ export class Game {
     // Onto ice: it bears the wanderer, or gives way (the session says, and keeps the hole).
     const ice = this.z === null && g.water ? this.iceAt(nx, ny) : 0;
     let water = this.z === null ? (ice >= ICE_SHOWS ? undefined : g.water) : g.water;
-    // Stepping aboard a raft or a boat: dry (game/boats.ts); stepping off one leaves it moored.
+    // Stepping aboard a raft or a boat: dry (game/water/boats.ts); stepping off one leaves it moored.
     const boarding = this.z === null ? this.craftAt(nx, ny) : null;
     if (boarding) water = undefined;
     const leaving = this.z === null ? this.craftAt(this.from[0], this.from[1]) : null;
     if (leaving && !boarding) this.offCraft(this.from[0], this.from[1]);
     if (boarding && !quiet && !leaving) this.say(`You step aboard the ${boarding === 'rowboat' ? 'rowing boat' : boarding}.`);
-    // Floating above it by magic (game/magic.ts, Stage M5), the wanderer goes over water dry.
+    // Floating above it by magic (game/magic/magic.ts, Stage M5), the wanderer goes over water dry.
     if (water && this.levitating()) water = undefined;
     if (ice >= ICE_SHOWS && this.onIce(nx, ny, ice, quiet)) water = g.water;
     // Pushing through a bush or scrub takes longer, and thorns may scratch.
     const through = OBJECT_TILES[this.map.object(nx, ny)];
-    // Mud underfoot holds the feet; a puddle a little (game/wet.ts).
+    // Mud underfoot holds the feet; a puddle a little (game/weather/wet.ts).
     const wet = this.z === null && !g.water ? this.wetAt(nx, ny) : null;
     const footing = wet === 'mud_patch' ? MUD_S : wet === 'puddle' ? PUDDLE_S : 0;
     const swims = water === 'deep' && !this.swimmer();
@@ -708,7 +708,7 @@ export class Game {
     return true;
   }
 
-  /** Runs in a direction until something is worth stopping for (all at once: for the tests; play runs a step at a time, game/fieldcraft.ts). */
+  /** Runs in a direction until something is worth stopping for (all at once: for the tests; play runs a step at a time, game/field/fieldcraft.ts). */
   run(dx: number, dy: number): void {
     for (let n = 0; n < 60 && this.runStep(dx, dy, n); n++);
     this.refresh();
@@ -742,7 +742,7 @@ export class Game {
 
   /** Opens or closes a door (or gate) at a tile. */
   toggle(x: number, y: number, wantOpen: boolean | null, quiet = false): boolean {
-    // A locked door (its key carried unlocks it), or a hidden door not yet found (game/locks.ts, game/hidden.ts).
+    // A locked door (its key carried unlocks it), or a hidden door not yet found (game/below/locks.ts, game/below/hidden.ts).
     const shut = this.barred(x, y, OBJECT_TILES[this.map.object(x, y)]?.name ?? '');
     if (shut) {
       if (!quiet) this.say(shut);
@@ -867,7 +867,7 @@ export class Game {
     }
     if (to === undefined) {
       const nowhere = `${cap(WAY_WORDS[def.name] ?? 'the way')} lead${WAY_WORDS[def.name]?.endsWith('s') ? '' : 's'} nowhere yet.`;
-      // A way into the deep leads to its travel map (game/deep.ts), which the session finds.
+      // A way into the deep leads to its travel map (game/deep/deep.ts), which the session finds.
       if (this.map.loaded(x, y)) this.onNowhere(x, y, nowhere);
       else this.say('The way there is still taking shape.');
       return false;

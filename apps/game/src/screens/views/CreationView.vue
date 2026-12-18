@@ -14,8 +14,8 @@ import { TRAIT_GROUPS, TRAIT_INFO, SENSES, traitWord, type TraitId } from '../..
 import { skillWord, fluencyWord, KNOWLEDGE } from '../../actors/data/skills';
 import { moneyText, hairText, beardText } from '../../actors/components';
 import { itemName } from '../../actors/items/item';
-import { portraitOf } from '../../game/portrait';
-import { tieCards } from '../../game/person-card';
+import { portraitOf } from '../../game/draw/portrait';
+import { tieCards } from '../../game/town/person-card';
 import Portrait from '../../components/Portrait.vue';
 import PeopleList from '../../components/PeopleList.vue';
 

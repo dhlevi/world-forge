@@ -61,7 +61,7 @@ const CELL = 0.25, REACH_DEG = 4, WINDOW_D = 120, ASH_D = 5 * 365;
 const FORESTS = new Set<number>([Biome.BorealForest, Biome.TemperateForest, Biome.TemperateRainforest, Biome.TropicalDryForest, Biome.TropicalRainforest, Biome.MontaneForest, Biome.Shrubland, Biome.Savanna]);
 const RAINFORESTS = new Set<number>([Biome.TemperateRainforest, Biome.TropicalRainforest]);
 
-/** The game's day 0 is the 110th of the year (game/calendar.ts); the weather's clock. */
+/** The game's day 0 is the 110th of the year (game/weather/calendar.ts); the weather's clock. */
 const CLOCK = { startDoy: 110 };
 
 interface Cell {

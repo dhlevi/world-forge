@@ -2,7 +2,7 @@
  * The markets of the world as the seed makes them (docs/design/economy.md, E1 and E3): for every
  * town and city of the land, its realm, its condition, its ways to its neighbours, the goods it deals
  * in and what each costs there before anyone has bought or sold. The game keeps what has moved since
- * (game/markets.ts).
+ * (game/economy/markets.ts).
  *
  * - **What the land about makes.** A market's own country is its barony: what the barony's land
  *   grows, mines and makes (core lore/economy.ts, `production`, its metals those its realm mines),
@@ -22,7 +22,7 @@
  *   gold it always has, as they go about as coin; a town of 5,000 or more has the rest from afar); a
  *   city, or a town of 8,000 or more, everything the world makes. (The world's villages are laid on
  *   the local map, not here: a village's market is made in play from the nearest town's,
- *   game/markets.ts `villageOf`.)
+ *   game/economy/markets.ts `villageOf`.)
  */
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
 import { DMath } from '@worldforge/core/dmath';

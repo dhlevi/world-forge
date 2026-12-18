@@ -25,7 +25,7 @@ export function admit(pop: Population, p: PlacedPerson, g: PopulationView): Resi
 }
 
 /**
- * Someone come from beyond the bubble (the watch called from their post: game/justice.ts), set
+ * Someone come from beyond the bubble (the watch called from their post: game/law/justice.ts), set
  * down out of sight between `min` and `max` tiles from a spot. Returns them, or null if there was
  * nowhere to set them.
  */

@@ -5,9 +5,9 @@
  * on). Saved with the game. (The fantasy peoples are a setting of the world, chosen beside these.)
  */
 export interface ContentOptions {
-  /** Who is drawn to whom, and what it changes (game/attraction.ts). */
+  /** Who is drawn to whom, and what it changes (game/town/attraction.ts). */
   attraction: boolean;
-  /** Gaming dens, bawdy houses, and dice and company in the taverns (backlog N5: game/vice.ts). */
+  /** Gaming dens, bawdy houses, and dice and company in the taverns (backlog N5: game/town/vice.ts). */
   seedy: boolean;
   /** Harm can come to children (from play, 8 December 2026): off, no one can strike, shoot or fight a child, the wanderer or anyone else. */
   children: boolean;

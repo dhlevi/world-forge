@@ -1,6 +1,6 @@
 /**
  * The prayer window (Shift+P, or a temple's "Call on the gods"; docs/design/religion.md, R1 and R2;
- * game/devotion.ts): the wanderer's faith, their piety, their patron among its gods and saints, a
+ * game/faith/devotion.ts): the wanderer's faith, their piety, their patron among its gods and saints, a
  * prayer to keep the faith, and the calls they may make, each with its chance and cost.
  */
 import { reactive } from 'vue';

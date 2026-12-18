@@ -1,6 +1,6 @@
 /**
  * Food that spoils, and keeping it (docs/design/survival.md, Food; actors/items/spoil.ts,
- * game/preserving.ts): the stages by age and the warmth of the air; food carried ageing as time
+ * game/field/preserving.ts): the stages by age and the warmth of the air; food carried ageing as time
  * passes; stale food less nourishing and rotten food warned of and likely to sicken; age carried
  * through roasting; smoking at a fire, salting, and drying on a rack at a camp. And two fixes from
  * play: one snare system (a camp's old snares made ordinary snares on loading), and gathering sticks
@@ -21,7 +21,7 @@ import { ageFood, keepsDays, spoilStage } from '../src/actors/items/spoil';
 import { Needs } from '../src/actors/needs';
 import { Traits } from '../src/actors/components';
 import { eatPortion } from '../src/rules/tasks';
-import { dryRacks } from '../src/game/preserving';
+import { dryRacks } from '../src/game/field/preserving';
 import { CAMPS, failures, FX, FY, ok } from './harness';
 
 

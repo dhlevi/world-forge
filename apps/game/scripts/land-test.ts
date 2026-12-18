@@ -1,6 +1,6 @@
 /**
- * Special ground and cursed lands (backlog R1 and R2; core local/chunk.ts, game/wildground.ts,
- * game/curses.ts, worker/fauna.ts): lava fields, hot springs, glaciers, mushroom forests and
+ * Special ground and cursed lands (backlog R1 and R2; core local/chunk.ts, game/weather/wildground.ts,
+ * game/below/curses.ts, worker/fauna.ts): lava fields, hot springs, glaciers, mushroom forests and
  * canyons laid on the local map from the world's special ground; what they do underfoot; a cursed
  * land laid as its curse has made it, what the curse does, and the land healing from the heart
  * once the curse is lifted.
@@ -17,7 +17,7 @@ import '../src/actors/cast';
 import { Health } from '../src/actors/health';
 import { Skills, Traits } from '../src/actors/components';
 import { readSave } from '../src/game/save';
-import { geyserAt } from '../src/game/wildground';
+import { geyserAt } from '../src/game/weather/wildground';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { animalsIn } from '../src/worker/fauna';
 import type { ChunkData, RouteStep, StartSite } from '../src/worker/protocol';

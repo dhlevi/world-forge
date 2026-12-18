@@ -20,8 +20,8 @@ import type { Actor } from '../actors/actor';
 import { Inventory } from '../actors/items/inventory';
 import { swimChance, whyNoRaft } from '../rules/crossing';
 import { Needs } from '../actors/needs';
-import type { Hunting } from '../game/hunt';
-import type { Herbs } from '../game/herbs';
+import type { Hunting } from '../game/field/hunt';
+import type { Herbs } from '../game/field/herbs';
 import type { CampsAway } from '../game/camping/away';
 
 const props = defineProps<{
@@ -34,19 +34,19 @@ const props = defineProps<{
   requestPlan: (id: string, o: { mpp: number; radius: number; illustrated: boolean; lon?: number; lat?: number }) => Promise<PlanImage | null>;
   /** The wanderer (what they carry decides whether a raft can be built). */
   player?: Actor | null;
-  /** Hunting: signs of game found, Hunt, taking up a trail (game/hunt.ts). */
+  /** Hunting: signs of game found, Hunt, taking up a trail (game/field/hunt.ts). */
   hunt?: Hunting | null;
-  /** Herbs: an hour's search of the country about (game/herbs.ts; fieldcraft.md, Stage 7). */
+  /** Herbs: an hour's search of the country about (game/field/herbs.ts; fieldcraft.md, Stage 7). */
   herbs?: Herbs | null;
   /** The camps left standing (game/camping/away.ts). */
   camps?: CampsAway | null;
   /** The places of the work in hand (game/quests.ts, destinations), for the list of places. */
   destinations?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
-  /** Whether a way down into the deep is known without being seen (heard of, or known from the life led: game/deep.ts). */
+  /** Whether a way down into the deep is known without being seen (heard of, or known from the life led: game/deep/deep.ts). */
   knownWay?: (id: string) => boolean;
-  /** Whether the party is at sea on a voyage (game/voyages.ts). */
+  /** Whether the party is at sea on a voyage (game/water/voyages.ts). */
   atSea?: () => boolean;
-  /** Floods and forest fires afar (game/hazards.ts). */
+  /** Floods and forest fires afar (game/weather/hazards.ts). */
   hazards?: () => { fires: { lon: number; lat: number; km: number }[]; floods: { lon: number; lat: number; km: number }[]; ash: { lon: number; lat: number; km: number; green: number }[] };
 }>();
 /** The journey (game/travel.ts): the game's own object, driven from here, not data a parent view owns. */
@@ -87,7 +87,7 @@ const party = computed<LL>(() => (tick.value, journey.party()));
 const route = computed<LL[]>(() => (tick.value, journey.ahead()));
 /** At the bank of a deep river (backlog T3), and why a raft cannot be built there, if not. */
 const atRiver = computed(() => (tick.value, journey.atRiver));
-/** Signs of game marked, and the one chosen (game/hunt.ts). */
+/** Signs of game marked, and the one chosen (game/field/hunt.ts). */
 const traps = computed(() => (tick.value, props.hunt?.trapSites() ?? []));
 const campSites = computed(() => (tick.value, props.camps?.sites() ?? []));
 const signs = computed(() => (tick.value, [
@@ -158,7 +158,7 @@ const status = computed(() => {
 /** Water carried for the road. */
 const water = () => carriesWater(props.player?.get(Inventory)?.d.items ?? []);
 const running = computed(() => (tick.value, journey.running));
-/** At sea on a voyage (game/voyages.ts): the party drawn as a ship, the view following it. */
+/** At sea on a voyage (game/water/voyages.ts): the party drawn as a ship, the view following it. */
 const atSea = computed(() => (tick.value, !!props.atSea?.()));
 const hazardMarks = computed(() => (tick.value, props.hazards?.() ?? null));
 

@@ -1,6 +1,6 @@
 /**
  * What each property of a spell adds to what it does (docs/design/magic.md, Stage M9): one table,
- * read by the casting (game/spell-effects.ts) and by the spell's telling before it is cast
+ * read by the casting (game/magic/spell-effects.ts) and by the spell's telling before it is cast
  * (rules/spell-words.ts), so that the two say the same.
  *
  * - **Riders** (`HARM_RIDERS`): a harming spell's extras by property: burning, slowing, pushing and
@@ -10,7 +10,7 @@
  *   standing in it.
  * - **Cells** (`CELLS`): what an effect does with a property where its own work has nothing for it,
  *   on the caster, on another, or on a place. A cell's work is a list of riders or named deeds
- *   (`Deed`), done by game/spell-effects.ts.
+ *   (`Deed`), done by game/magic/spell-effects.ts.
  * - **Compounds of two** (`SIGNATURES`): each named pair's own work, told in words here.
  */
 import type { SpellData } from '../actors/components';
@@ -81,7 +81,7 @@ export const HARM_RIDERS: Record<string, Rider[]> = {
 export function ridersOf(sp: SpellData): Rider[] {
   const props = propsOf(sp), out: Rider[] = [];
   for (const p of props) for (const r of HARM_RIDERS[p] ?? []) {
-    // The mind alone frightens by its own work (game/magic.ts harm); water's soaking only matters with fire about.
+    // The mind alone frightens by its own work (game/magic/magic.ts harm); water's soaking only matters with fire about.
     if (r.do === 'fear' && props.length <= 1) continue;
     if (r.do === 'soak' && props.includes('hot')) continue;
     const i = out.findIndex((o) => o.do === r.do && (o.do !== 'dot' || (o as { cause: string }).cause === (r as { cause: string }).cause));
@@ -137,7 +137,7 @@ export function lingers(sp: SpellData): boolean {
     && !['instant', 'lasting'].includes(sp.duration);
 }
 
-/** A named deed of a cell (done by game/spell-effects.ts). */
+/** A named deed of a cell (done by game/magic/spell-effects.ts). */
 export type Deed =
   | 'warm' | 'waterwalk' | 'ice-bridge' | 'rime-armour' | 'fog' | 'unseen' | 'darkness' | 'mote' | 'dissolve' | 'forget'
   | 'mend' | 'curse-turn' | 'brambles' | 'dust' | 'feign' | 'silence' | 'noise' | 'draw-out' | 'shorten' | 'wash' | 'lighten'
@@ -157,7 +157,7 @@ export interface Cell {
 
 /**
  * The cells (docs/design/magic.md, Stage M9, Filling every cell). Unbind is by property in
- * game/spell-effects.ts (`unbindProp`), and Protect's wards are `PROTECTS`; their cells here say so.
+ * game/magic/spell-effects.ts (`unbindProp`), and Protect's wards are `PROTECTS`; their cells here say so.
  */
 export const CELLS: Record<string, Record<string, Cell>> = {
   shape: {
@@ -242,7 +242,7 @@ export const PROTECTS: Record<string, string[]> = {
   dead: ['dead', 'accursed'], sonic: ['sonic'], spatial: ['spatial'], spiritual: ['*'],
 };
 
-/** The compounds of two: each one's own work, in words (game/spell-effects.ts does it). */
+/** The compounds of two: each one's own work, in words (game/magic/spell-effects.ts does it). */
 export const SIGNATURES: Record<string, { effects: string[]; says: string }> = {
   magma: { effects: ['harm', 'create'], says: 'Leaves flames burning where it strikes.' },
   storm: { effects: ['harm'], says: 'Strikes the tallest within three paces of where it is sent, half as hard again at those in metal armour, and stuns.' },

@@ -8,7 +8,7 @@
  * - **Bridge:** a timber bridge across a broader one (up to 25 m), near a town or a city only;
  *   near a village, a broader river has a ferry instead.
  * - **Ferry:** a landing on each bank, a flat boat and a bell on a post to call the ferryman, across
- *   a wide river (up to 150 m; a village's up to 80 m). A fee to cross (game/ferries.ts).
+ *   a wide river (up to 150 m; a village's up to 80 m). A fee to cross (game/water/ferries.ts).
  * - **Fallen log:** a tree come down across a small river (up to 10 m), only far from any settlement.
  *
  * Crossings are found along each river's segments every half kilometre, each chance kept or not by

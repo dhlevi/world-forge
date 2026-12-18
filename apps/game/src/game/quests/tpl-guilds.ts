@@ -20,7 +20,7 @@ export const ARMY_JOBS: Template[] = [
  * The guilds' own work (quest depth, from 10 December 2026): posted at a guild's hall (the merchants'
  * guildhall, and the halls of the smiths, masons, weavers, alchemists, physicians, cartographers,
  * warriors and adventurers) for anyone, member or not; done for a guild, it counts as work for it
- * (game/factions.ts). Some hide a turn: a crate short of what was paid for, a thief among the guild's
+ * (game/law/factions.ts). Some hide a turn: a crate short of what was paid for, a thief among the guild's
  * own.
  */
 export const GUILD_JOBS: Template[] = [

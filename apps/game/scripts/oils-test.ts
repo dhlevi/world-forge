@@ -1,5 +1,5 @@
 /**
- * Alchemy, stage A3 (docs/design/alchemy.md; rules/oils.ts, game/oils.ts): what an oil coats and
+ * Alchemy, stage A3 (docs/design/alchemy.md; rules/oils.ts, game/alchemy/oils.ts): what an oil coats and
  * what a coated blow or missile delivers into a body by poison type; rubbing an oil on; a thrown
  * flask's splash, a fire-pot's flames and a grenade's blast; lighting what must be lit; making black
  * powder, fire-pots and grenades; and the poison law.
@@ -193,7 +193,7 @@ const give = (s: PlaySession, ...items: Item[]) => {
     const obj = s2.game.map.objectAt(r.x + 1, r.y, s2.game.z);
     const burns = h.d.wounds.filter((w) => w.kind === 'burn').reduce((a, w) => a + w.sev, 0);
     s2.game.time += 5;
-    // (One who stays in the flames: the grass alight now, they may have run from it: game/fires.ts.)
+    // (One who stays in the flames: the grass alight now, they may have run from it: game/weather/fires.ts.)
     Object.assign(r, { x: rx, y: ry });
     s2.oils.tick(s2.game.time);
     const after = h.d.wounds.filter((w) => w.kind === 'burn').reduce((a, w) => a + w.sev, 0);

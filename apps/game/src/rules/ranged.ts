@@ -233,7 +233,7 @@ export interface Shot {
   lodged: boolean;
   landed: [number, number] | null;
   broke: boolean;
-  /** Where it ended (struck, landed or broke), if it did not fly out of sight: a thrown pot bursts there (game/oils.ts). */
+  /** Where it ended (struck, landed or broke), if it did not fly out of sight: a thrown pot bursts there (game/alchemy/oils.ts). */
   at: [number, number] | null;
 }
 

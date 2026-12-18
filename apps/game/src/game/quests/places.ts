@@ -1,19 +1,19 @@
 /**
  * Work in the places below and about (from play, 30 November 2026; game/quests/templates.ts,
- * PLACE_JOBS): what is known of a place (game/sites.ts) decides when such work is done.
+ * PLACE_JOBS): what is known of a place (game/below/sites.ts) decides when such work is done.
  *
  * - **Defeat at a place** (clear it): every resident group the wanderer has found there dead, and
  *   at least one found; those not yet found (a level not yet gone down to) are not counted.
- * - **Lift at a place:** its dead laid to rest, or its curse lifted (game/residents.ts, the rites).
+ * - **Lift at a place:** its dead laid to rest, or its curse lifted (game/below/residents.ts, the rites).
  * - **Retrieve from a place:** the thing the quest names is put in the place's chest, urn or tomb
  *   (or on its floor) the first time a numbered place of it is stocked beyond its entrance
- *   (game/below.ts), marked as the quest's; found and carried back, it is handed to the one who
+ *   (game/below/below.ts), marked as the quest's; found and carried back, it is handed to the one who
  *   wants it.
  * - **Dispose of a thing** (the curses' own work: game/quests/templates.ts, CURSE_JOBS): the thing
  *   planted in a place, found and carried, then burnt in a fire (beside a lit fire, a hearth or a
  *   brazier), buried in a graveyard (standing on its ground), or set back by a road (standing on a
  *   road or track); or a fire kindled at the place itself with firewood carried (standing in it).
- *   From the skill menu, where the wanderer stands; done, the curse is lifted (game/curses.ts).
+ *   From the skill menu, where the wanderer stands; done, the curse is lifted (game/below/curses.ts).
  */
 import { makeItem, type Item } from '../../actors/items/item';
 import type { QuestEngine } from './engine';
@@ -43,7 +43,7 @@ export function lifts(e: QuestEngine, q: Quest, k: QTask): void {
   e.s.game.say(`${cap(k.label)}: that is done for "${q.title}".`);
 }
 
-/** The things quests want put in a place, made now (once each): for its stocking (game/below.ts). */
+/** The things quests want put in a place, made now (once each): for its stocking (game/below/below.ts). */
 export function plantsFor(e: QuestEngine, place: string): Item[] {
   const out: Item[] = [];
   for (const q of e.active()) for (const p of q.parts) for (const k of p.tasks) {

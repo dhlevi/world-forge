@@ -1,7 +1,7 @@
 /**
  * The economy (docs/design/economy.md): the world's markets as the seed makes them
  * (worker/markets.ts), their prices by what the land about makes, items priced by their goods, and
- * buying and selling moving a market, which then recovers (game/markets.ts), kept in a save.
+ * buying and selling moving a market, which then recovers (game/economy/markets.ts), kept in a save.
  * npx tsx apps/game/scripts/economy-test.ts (exits non-zero on a failure).
  */
 import { generateWorld } from '@worldforge/core/gen/world';
@@ -15,16 +15,16 @@ import { realmGraph } from '../src/worker/realms';
 import { GOOD, GOODS, itemGood } from '../src/actors/data/goods';
 import { GOOD_IDS } from '@worldforge/core/lore/economy';
 import { ITEM, ITEMS } from '../src/actors/items/defs';
-import { Markets, RELAX, priceWord, type MarketsCtx } from '../src/game/markets';
-import { askPrice, offerPrice, TRADE_BUY, TRADE_SELL } from '../src/game/stall-prices';
+import { Markets, RELAX, priceWord, type MarketsCtx } from '../src/game/economy/markets';
+import { askPrice, offerPrice, TRADE_BUY, TRADE_SELL } from '../src/game/economy/stall-prices';
 import { harvestsAt, tradeDays } from '../src/worker/trade';
 import { TRADE_UNITS, tradeId, wayCost } from '../src/actors/data/goods';
 import { mulberry32 } from '@worldforge/core/gen/rng';
-import { BEAST_BY_ITEM } from '../src/game/train';
+import { BEAST_BY_ITEM } from '../src/game/economy/train';
 import { makeItem } from '../src/actors/items/item';
 import { Inventory } from '../src/actors/items/inventory';
 import { moneyText, Skills } from '../src/actors/components';
-import { GRADE_PAY, jobFor, jobsAt, whyNot } from '../src/game/earning';
+import { GRADE_PAY, jobFor, jobsAt, whyNot } from '../src/game/economy/earning';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import type { ChunkData } from '../src/worker/protocol';
@@ -552,7 +552,7 @@ console.log('\ncoin in play');
   s.dispose();
 }
 
-// ---- The stall's prices (screens/shop.ts, game/stall-prices.ts) ----
+// ---- The stall's prices (screens/shop.ts, game/economy/stall-prices.ts) ----
 console.log('\nthe stall');
 {
   const grades = ['fine', 'success', 'near', 'fail', 'fumble'] as const;

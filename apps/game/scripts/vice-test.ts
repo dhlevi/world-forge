@@ -1,5 +1,5 @@
 /**
- * The seedier side (backlog N5; worker/vice.ts, game/vice.ts, game/dice-table.ts, rules/dice.ts):
+ * The seedier side (backlog N5; worker/vice.ts, game/town/vice.ts, game/town/dice-table.ts, rules/dice.ts):
  * the dice and their hands; luck tilting a die thrown again; where the houses stand; shown only where
  * the game includes them; a table of Three Bones that keeps its coin straight; palming a die and
  * being caught; a cheat seen and called out; credit, a debt growing late and told to the watch; men
@@ -17,11 +17,11 @@ import '../src/actors/cast';
 import { Mood, Skills, Traits } from '../src/actors/components';
 import { Inventory } from '../src/actors/items/inventory';
 import { bestFace, compareHands, handOf, luckyRethrow, strength, type Throw } from '../src/rules/dice';
-import { DiceTable } from '../src/game/dice-table';
+import { DiceTable } from '../src/game/town/dice-table';
 import { checkSave } from '../src/game/migrate';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { DUE_DAYS, TOLD_DAYS } from '../src/game/vice';
+import { DUE_DAYS, TOLD_DAYS } from '../src/game/town/vice';
 import { viceOf } from '../src/worker/vice';
 import type { ChunkData, SiteInfo, SitePlace, StartSite } from '../src/worker/protocol';
 import { CAMPS, failures, ok } from './harness';

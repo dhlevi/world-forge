@@ -1,7 +1,7 @@
 /**
  * The traders between the markets, day by day, and the realms' harvests (docs/design/economy.md, E3
  * and E4): pure reckonings, the same in the worker (where the game sends them, off the main thread)
- * and in the game (game/markets.ts, game/realms.ts: where there is no worker, as in the tests).
+ * and in the game (game/economy/markets.ts, game/economy/realms.ts: where there is no worker, as in the tests).
  *
  * - **A day's trade** (`carryDay`): where a good is dearer in one market than in its neighbour by
  *   more than the carrying, the toll and the bandits' risk, a share of it goes across, so a glut or a

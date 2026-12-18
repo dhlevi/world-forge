@@ -21,9 +21,9 @@ import { FIGURE_KINDS, WEAR_SHAPE as SHAPE, WEAR_SHAPES, WEAR_SLOTS as SLOTS, fi
 import { ITEMS } from '../src/actors/items/defs';
 const KINDS = new Set<string>(FIGURE_KINDS.map((k) => k.name));
 import { Body, BODY_TYPE, History, Identity, Skills, Traits, moneyText } from '../src/actors/components';
-import { tieCards } from '../src/game/person-card';
+import { tieCards } from '../src/game/town/person-card';
 import { Health } from '../src/actors/health';
-import { PORTRAIT_PX, paintPortrait, portraitOf } from '../src/game/portrait';
+import { PORTRAIT_PX, paintPortrait, portraitOf } from '../src/game/draw/portrait';
 import { Inventory } from '../src/actors/items/inventory';
 import { FOLK } from '../src/actors/data/folk';
 import { tracksFor } from '../src/actors/data/occupations';
@@ -102,14 +102,14 @@ for (const n of [0, 5, 17, 40, 90]) {
   console.log('Figure:', fig.kind, fig.female ? 'female' : 'male', fig.skin, `hair ${fig.hair.style} ${fig.hair.colour}, beard ${fig.beard.style};`, fig.wear.map((x) => `${x.shape} ${x.colour}`).join(', '));
   check(KINDS.has(fig.kind) && fig.wear.some((x) => x.shape === 'tunic' || x.shape === 'dress' || x.shape === 'robe') && fig.wear.some((x) => x.shape === 'boots' || x.shape === 'shoes' || x.shape === 'sandals'), `${id.full}: drawn as a ${fig.kind}, dressed and shod`);
   check(fig.wear.every((x, i) => i === 0 || SLOTS.indexOf(SHAPE.get(fig.wear[i - 1].shape)!.slot) < SLOTS.indexOf(SHAPE.get(x.shape)!.slot)), `${id.full}: one garment to a place on the figure, in drawing order`);
-  // Their body: its type, the parts of their sex, and their portrait (game/portrait.ts).
+  // Their body: its type, the parts of their sex, and their portrait (game/draw/portrait.ts).
   const body = back.need(Body), plan = back.need(Health).plan;
   console.log('Body:', body.type.name, `(${res.look.build})`);
   check(!!body.d.type && BODY_TYPE.has(body.d.type) && body.type.id === res.look.type.id, `${id.full}: has a body type`);
   check(plan.some((p) => p.sex === (id.female ? 'f' : 'm')) && !plan.some((p) => p.sex === (id.female ? 'm' : 'f')), `${id.full}: has the body of their sex`);
   const spec = portraitOf(back);
   check(paintPortrait(spec).length === PORTRAIT_PX * PORTRAIT_PX * 4 && spec.kind === fig.kind && spec.type === body.type.id && spec.grime === 0 && spec.blood === 0, `${id.full}: has a portrait, clean and whole`);
-  // The people of their life (game/person-card.ts): everyone named has a card and a portrait; the dead are faded.
+  // The people of their life (game/town/person-card.ts): everyone named has a card and a portrait; the dead are faded.
   const people = tieCards(back.need(History).d.ties, id.people);
   console.log('People:', people.cards.map((c) => `${c.name} (${c.lines.join(' ')})`).join('; '));
   check(people.cards.length > 0 && people.cards.every((c) => !!c.portrait && c.sections.length >= 2) && people.cards.some((c) => /father/.test(c.lines[0])), `${id.full}: the people of their life have portraits (${people.cards.length})`);

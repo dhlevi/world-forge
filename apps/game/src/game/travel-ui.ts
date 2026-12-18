@@ -3,7 +3,7 @@
  * The travel map): the list of places to go to (G), and what lies under the map's cursor (X), in
  * words. Kept apart from the view (components/TravelView.vue) so that it can be tested in Node.
  */
-import { FERRY_FARE } from './ferries';
+import { FERRY_FARE } from './water/ferries';
 import { dirTo, metres } from './quests/geo';
 import { DUSK_HOUR, type Outlook } from './travel';
 import { STEP_M } from '@worldforge/core/local/travel';

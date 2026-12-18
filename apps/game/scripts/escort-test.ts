@@ -15,7 +15,7 @@ import { Needs } from '../src/actors/needs';
 import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { Conversation } from '../src/game/conversation';
+import { Conversation } from '../src/game/town/conversation';
 import type { Quest, RoleRef } from '../src/game/quests';
 import { TEMPLATE_BY_ID } from '../src/game/quests/templates';
 import type { Resident } from '../src/world/population';

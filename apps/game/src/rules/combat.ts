@@ -39,7 +39,7 @@ export const STANCE_MODS: Record<Stance, { strike: number; defend: number }> = {
   aggressive: { strike: 10, defend: -15 }, balanced: { strike: 0, defend: 0 }, defensive: { strike: -15, defend: 15 },
 };
 
-/** A blow's kind; a form taken by magic (game/shapes.ts) strikes with its own (`natural:teeth`). */
+/** A blow's kind; a form taken by magic (game/magic/shapes.ts) strikes with its own (`natural:teeth`). */
 export type BlowId = 'cut' | 'thrust' | 'bash' | 'punch' | 'kick' | 'torch' | `natural:${string}`;
 
 /** One kind of blow the wanderer can make with what they hold. */
@@ -82,7 +82,7 @@ const burning = (i: Item) => i.def === 'torch' && (i.uses ?? 0) > 0;
 
 /**
  * Arms other than what is held, for one inventory: the wanderer in a form taken by magic fights
- * with its teeth and claws, holding nothing (game/shapes.ts sets it; null: as held).
+ * with its teeth and claws, holding nothing (game/magic/shapes.ts sets it; null: as held).
  */
 let armsInstead: ((inv: Inventory) => Arms | null) | null = null;
 export function setArmsInstead(fn: ((inv: Inventory) => Arms | null) | null): void {

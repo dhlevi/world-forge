@@ -1,5 +1,5 @@
 /**
- * Talking with someone (from play, 27 November 2026; game/conversation.ts): their portrait and
+ * Talking with someone (from play, 27 November 2026; game/town/conversation.ts): their portrait and
  * how they regard the wanderer, what has been said, and what can be asked or tried; a seller's
  * wares open over it.
  *
@@ -10,8 +10,8 @@
 import { VoyageScreen } from './voyage';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
-import { shownOptions, type Conversation, type ShownOption } from '../game/conversation';
-import { residentCard } from '../game/person-card';
+import { shownOptions, type Conversation, type ShownOption } from '../game/town/conversation';
+import { residentCard } from '../game/town/person-card';
 import type { PlayScreen } from './play';
 import { ShopScreen } from './shop';
 import TalkView from './views/TalkView.vue';

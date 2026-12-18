@@ -1,5 +1,5 @@
 /**
- * Puddles, mud and ice in places, and frozen water (docs/backlog.md, W1 and W3; game/wet.ts, core
+ * Puddles, mud and ice in places, and frozen water (docs/backlog.md, W1 and W3; game/weather/wet.ts, core
  * weather/weather.ts): the
  * weather fills the hollows in rain and they dry within days, sooner than the mud; frozen, they are
  * ice. Which tiles hold water follows the ground (ruts before turf) and shrinks back to the deepest
@@ -16,7 +16,7 @@ import '../src/actors/cast';
 import { Needs } from '../src/actors/needs';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
-import { ICE_SAFE, iceOn, wetAt, type GroundWet } from '../src/game/wet';
+import { ICE_SAFE, iceOn, wetAt, type GroundWet } from '../src/game/weather/wet';
 import type { ChunkData, StartSite } from '../src/worker/protocol';
 import { CAMPS, failures, ok } from './harness';
 

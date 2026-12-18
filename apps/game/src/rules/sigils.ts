@@ -1,7 +1,7 @@
 /**
  * Sigils (docs/design/magic.md, Stage M7): a figure made from a name, after the old way (the
  * name's letters as points on three rings, joined in order); which peoples keep a hidden true name,
- * and what it is; what a sigil lets a spell do. The play is game/sigils.ts.
+ * and what it is; what a sigil lets a spell do. The play is game/magic/sigils.ts.
  *
  * - **The figure:** each letter has its point on one of three rings, fixed for a seed (a people's
  *   script, or the caster's own), so names in one script share their points; repeats count once.

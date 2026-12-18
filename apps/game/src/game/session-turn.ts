@@ -8,12 +8,12 @@ import type { PlaySession } from './session';
 import { background } from '../app/errors';
 import { Body, Skills } from '../actors/components';
 import { SHELTERS } from './camp';
-import { isBlizzard } from './storms';
+import { isBlizzard } from './weather/storms';
 import { DEEP_Z } from '@worldforge/core/local/deep';
 import { Illness } from '../actors/illness';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { sunTimes } from '@worldforge/core/weather/weather';
-import { WeatherService } from './weather';
+import { WeatherService } from './weather/weather';
 
 /** The people and animals about the wanderer on the local map, the law, the quests, the places below, traps (game/turn.ts). */
 export function bubbleTurn(ps: PlaySession, t: number): void {
@@ -27,7 +27,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   ps.people.update(game);
   // People in fights, the fallen and the fleeing; the watch who know a wanted wanderer.
   const hh = ps.health();
-  // Those about come to the aid of a wanderer set on unprovoked (game/rescue.ts).
+  // Those about come to the aid of a wanderer set on unprovoked (game/law/rescue.ts).
   ps.rescue.run();
   if (ps.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || ps.state.bound, yielded: ps.state.yielded, struckAt: ps.justice.struckAt })) ps.redraw();
   ps.outfits.run();
@@ -44,10 +44,10 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   // The numbered places of caves, dungeons and groves about: told, and their treasure laid.
   ps.below.run();
   ps.labyrinths.run();
-  // Other people's houses: what is kept there, taken, and an intruder found (game/households.ts).
+  // Other people's houses: what is kept there, taken, and an intruder found (game/town/households.ts).
   ps.households.run();
   ps.armsDrawn.run();
-  // The factions: the wanderer's birth, and those at war with theirs (game/factions.ts).
+  // The factions: the wanderer's birth, and those at war with theirs (game/law/factions.ts).
   ps.factions.run();
   ps.desertion.run();
   ps.arenas.run();
@@ -58,9 +58,9 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   // The animals, and the snares set for them.
   ps.fauna.update(game, ps.senses.presence());
   ps.hunt.update();
-  // Herb patches near by noticed, and those noticed shown as they stand (game/herbs.ts).
+  // Herb patches near by noticed, and those noticed shown as they stand (game/field/herbs.ts).
   ps.herbs.run();
-  // Outcrops near by noticed (game/mining.ts).
+  // Outcrops near by noticed (game/field/mining.ts).
   ps.mining.run();
   const sk = ps.player?.get(Skills);
   for (const sn of ps.snares.run(ps.fauna, game, Math.max(sk?.effective('trapping') ?? 0, (sk?.effective('survival') ?? 0) * 0.6), (x, y) => ps.traps.fenceBoost(x, y))) {
@@ -133,7 +133,7 @@ export function bodyTurn(ps: PlaySession, t: number): void {
     travel.stop();
     game.say(isBlizzard(w) ? 'A blizzard: the snow drives sideways on the gale, and you cannot see your hand before you. You stop and take what shelter you can.' : w.kind === 'heavy snow' ? 'The snow is too thick to go on in; you stop.' : 'The storm is too fierce to travel in; you stop and take what shelter you can.');
   }
-  // Lightning and hail on one out in them (game/storms.ts).
+  // Lightning and hail on one out in them (game/weather/storms.ts).
   ps.storms.tick(t, dt, w);
   // A torch held by night, or below the land, burns down.
   const lamp = ps.heldLight();
@@ -171,7 +171,7 @@ export function bodyTurn(ps: PlaySession, t: number): void {
     }
     if (h.senseless() && !ps.body.collapsing) {
       ps.body.collapsing = true;
-      // Knocked senseless where people are: a disguise is given away (game/outfits.ts).
+      // Knocked senseless where people are: a disguise is given away (game/law/outfits.ts).
       if (ps.state.mode === 'local' && ps.reputation.seen()) ps.outfits.givenAway('One of those who come to look at you as you lie there');
       setTimeout(() => ps.body.faint(), 0);
     }

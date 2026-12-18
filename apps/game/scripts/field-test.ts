@@ -1,6 +1,6 @@
 import { OBJECT_TILES as OBJ_T, joinsWith } from '@worldforge/core/local/tiles';
 /**
- * Fieldcraft, stage 1 (docs/design/fieldcraft.md; game/fieldcraft.ts): the skill menu lists what can
+ * Fieldcraft, stage 1 (docs/design/fieldcraft.md; game/field/fieldcraft.ts): the skill menu lists what can
  * be done at a tile, with why not; a thing out of reach is walked to first, round what is in the
  * way; a fire is made anywhere on open ground with flint and wood carried or gathered about, as a
  * small camp; and raw meat and game are roasted at a fire, to carry.
@@ -172,7 +172,7 @@ console.log('\nroasting');
   console.log(`  (some burnt or lost in ${burnt} of 8)`);
 }
 
-// ---- Climbing trees and walls (game/climbing.ts) ----
+// ---- Climbing trees and walls (game/field/climbing.ts) ----
 console.log('\nclimbing');
 {
   const s = session();

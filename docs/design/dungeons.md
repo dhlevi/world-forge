@@ -59,9 +59,9 @@ design vision ([vision.md](vision.md)); the places below as they were before are
   ends at a secret door. Beyond it, an antechamber (robes on pegs, a basin, the cult's ledger in
   cipher), the temple (an altar of black stone between pillars and braziers), and two cells, the last
   kept locked. Its cultists are in the key's notes (`dungeons/key.ts`, `cultNotes`): a watch at the
-  door, five at their rites before the altar, two asleep. They are people (game/dwellers.ts:
+  door, five at their rites before the altar, two asleep. They are people (game/below/dwellers.ts:
   hostile, as the cultists of the lairs are). Cleared, a room people lived in is taken by people
-  again in time (smugglers, bandits or cultists; game/residents.ts), and a sewer's other rooms now
+  again in time (smugglers, bandits or cultists; game/below/residents.ts), and a sewer's other rooms now
   and then (eight in a hundred).
 - **The warrens' camps:** a warren chamber may be a camp of hide tents about a fire, peopled as a den
   or a nest is. The chief's hall (a fire, a seat of crates, a chest) is on the warrens' lowest level,
@@ -133,12 +133,12 @@ design vision ([vision.md](vision.md)); the places below as they were before are
   passages on the way through, two on the first ring and one more on each below. Through the walls
   between passages that lie far apart by the way round, the shortcuts: a locked door and a secret
   one on the first ring, two locked doors and a secret one on each below. The keys found in the maze
-  open the locked doors (game/locks.ts).
+  open the locked doors (game/below/locks.ts).
 - **The heart:** a hall of eight paces square in the middle of the last ring, pillars at its corners,
   entered by one passage from the cell beside it farthest from the way in. The guardian is there:
   a minotaur (`core/src/local/fauna.ts`, `rules/beasts.ts`; monsters.md). So is the prize, a gilded
   chest of gold crowns, jewels, and a good blade or a potion.
-- **In play** (game/labyrinth.ts):
+- **In play** (game/below/labyrinth.ts):
   - **The keeper.** On coming into his hall, the keeper tells the fee (30 copper), the city's
     purse (500 copper) and what his book holds: how many have come out from the heart since it was
     begun, how long ago the last of them did, and the quickest (all fixed for each labyrinth).
@@ -152,7 +152,7 @@ design vision ([vision.md](vision.md)); the places below as they were before are
   - **The record.** The times the wanderer came out from the heart are kept in the save
     (`places.labyrinths`).
   - **The notice.** In a city with a labyrinth, the keeper's notice is on the notice board most
-    weeks (game/gossip.ts).
+    weeks (game/town/gossip.ts).
 - **Versions:** generator version 12, local map version 31.
 - **Tests:**
   - under-test lays out a labyrinth of three rings and one of four: their halls and locked gates,
@@ -176,14 +176,14 @@ The keeper is now a real townsperson, and there are three of them, who keep the 
   (worker/people.ts), so one of them is there at any hour. The game knows them by `keeperOf` (the
   labyrinth's settlement and their watch).
 - **Talking to the keeper:** the fee is paid to the keeper in talk as well as at the gate
-  (game/conversation.ts asks `Labyrinths.talkOptions`): "I would go into the labyrinth" pays and opens
+  (game/town/conversation.ts asks `Labyrinths.talkOptions`): "I would go into the labyrinth" pays and opens
   the gate, and "Tell me of the book" tells its count, its quickest and the wanderer's own runs. A
   keeper off watch sends the wanderer to whoever is at the table.
 - **On watch** means at work by the plan, awake, unhurt and not fighting, in the hall or within six
   tiles of it: a keeper who steps away from the table for a moment still keeps the gate. When the
   wanderer comes down, the keeper on watch is already at the table (world/population.ts), not walked in
   from out of sight round the hall as other residents are.
-- **At the gate** (game/labyrinth.ts): only a keeper on watch in the hall (awake, unhurt, not
+- **At the gate** (game/below/labyrinth.ts): only a keeper on watch in the hall (awake, unhurt, not
   fighting) greets the wanderer by name and takes the fee. With none at the table, the gate cannot
   be paid for, and walking into it says so. Coming out from the heart with no keeper there, the book
   and the purse wait until one comes on watch. The keeper on watch locks the gate again once the
@@ -213,7 +213,7 @@ The keeper is now a real townsperson, and there are three of them, who keep the 
   hall of role `arena`, stands along one side; its scene is where the games are offered. On the
   local map the sand is sand and the stands are stone walls (`local/chunk.ts`). The city view draws
   both.
-- **The gladiators** (game/arena.ts):
+- **The gladiators** (game/below/arena.ts):
   - Twelve to an arena, each with a name and an epithet ("Harold the Wall", "Leofric
     Quick-Knife"). Each fights in a style: sword and shield, the spear, the axe, two blades, or net
     and spear.
@@ -257,9 +257,9 @@ The keeper is now a real townsperson, and there are three of them, who keep the 
   - **The other:** does not yield. If they fall, the attendants finish them at the master's sign.
   - **The wanderer:** yielding, they are spared if they fought well (the other badly hurt) or if
     the crowd is kind (about one time in three). Otherwise they must fight on.
-  - **The law:** the killing in such a bout is no murder (game/justice.ts).
+  - **The law:** the killing in such a bout is no murder (game/law/justice.ts).
 - **The notice:** in a city with an arena, the master of the games' notice is on the board in the
-  three days before the games (game/gossip.ts).
+  three days before the games (game/town/gossip.ts).
 - **The save:** each arena's roster and records, the wanderer's record there, and the bets laid
   are kept (`arena`). A bout broken off by saving is not taken up again.
 - **Versions:** generator version 13, local map version 32.
@@ -304,7 +304,7 @@ The keeper is now a real townsperson, and there are three of them, who keep the 
   - When the wanderer comes within three levels of the last one laid, or goes far enough up, the
     levels laid follow them. The worker makes the chunks about the stair again, and the game keeps
     the old ones until the new come, so the level stood on is never lost meanwhile.
-- **Made anew each visit** (game/endless.ts):
+- **Made anew each visit** (game/below/endless.ts):
   - **A visit:** it begins at the stair on the surface and ends on coming back up it.
   - **Before going down:** the dungeon is made with a new seed, the changes made in it and what was
     left on its levels are cleared, and the wanderer goes down when the new chunks have come.
@@ -323,7 +323,7 @@ The keeper is now a real townsperson, and there are three of them, who keep the 
     every fifth level, and on passing the city's record.
   - The city keeps a record of its own, the deepest any have gone and come back (9 to 22, fixed for
     the place). Its notice board tells of it, and names the wanderer once they have gone deeper
-    (game/gossip.ts).
+    (game/town/gossip.ts).
   - The save keeps each dungeon's visits and deepest level, and a visit under way, which is laid
     again as it was on loading.
 - **Versions:** generator version 14, local map version 33.

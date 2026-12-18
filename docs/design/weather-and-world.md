@@ -16,10 +16,10 @@ world). Numbers below are proposed.
   snow, wind (gales from the strongest), a change of temperature, and thunder from strong systems
   in warm weather; fog on still, damp mornings (`packages/core/src/weather/weather.ts`).
 - **The ground** worked out from the last fortnight's weather, not stored: snow lying and melting,
-  mud, puddles and their ice, and ice on still water (`game/weather.ts`, `game/wet.ts`).
+  mud, puddles and their ice, and ice on still water (`game/weather/weather.ts`, `game/weather/wet.ts`).
 - **Fire:** a fire lit anywhere is a small camp, burning its fuel; heavy rain puts out an open fire.
 - **Changing the land a little:** felling trees and cutting brush, digging pitfalls, setting stakes
-  and fences (`game/woodcraft.ts`, `game/trapping.ts`).
+  and fences (`game/field/woodcraft.ts`, `game/field/trapping.ts`).
 - **Mines and caves** below the land, with their own places, and the deep beneath.
 
 ## The vision (from the player, 11 December 2026)
@@ -100,7 +100,7 @@ world). Numbers below are proposed.
 
 ## X5a, as built (17 December 2026)
 
-Built in `apps/game/src/game/storms.ts`; tested in `storms-test.ts`. Read from the weather as it
+Built in `apps/game/src/game/weather/storms.ts`; tested in `storms-test.ts`. Read from the weather as it
 is (core weather/weather.ts), without changing it.
 
 - **Lightning** (a thunderstorm, out under the sky on the local map): two strikes an hour within
@@ -125,7 +125,7 @@ is (core weather/weather.ts), without changing it.
 
 ## X5b, as built (17 December 2026)
 
-Built in `apps/game/src/game/fires.ts`; tested in `fires-test.ts`.
+Built in `apps/game/src/game/weather/fires.ts`; tested in `fires-test.ts`.
 
 - **Ground changes kept** (game/map.ts `setGroundKept`, `removeRoof`; game/save.ts `kept`,
   `roofsGone`): a surface tile's ground changed and saved, put back over the worker's baseline as
@@ -145,14 +145,14 @@ Built in `apps/game/src/game/fires.ts`; tested in `fires-test.ts`.
   settlement (three or more about: a twentieth a minute, and told); beaten out (grass and brush: a
   minute, Athletics, easy; failing, a scorched hand); doused with a waterskin.
 - **Started:** "Set it alight" beside anything that burns, with a light in hand; lightning on a tree
-  when the dryness is 0.25 or more (game/storms.ts); a fire-pot's flames (game/oils.ts); sparks from
+  when the dryness is 0.25 or more (game/weather/storms.ts); a fire-pot's flames (game/alchemy/oils.ts); sparks from
   a camp's fire in dry (0.5), windy (6 m/s) weather, a chance an hour.
 - **Harm:** standing in the flames, a burn of 2 to 5 a minute; folk in them burnt and running, beasts
   burnt; in thick smoke (downwind of the fire), sight to 3 paces, weariness, coughing.
 - **Arson:** a fire set in a settlement where it is seen: "Fire-raiser!", the watch called (three),
   a crime (a fine of 150 and twenty days in the cells by the law's harshness, the rope where it is
   harsh), regard −40, a name for villainy.
-- **Drawn:** tongues of flame on the tiles alight, grey smoke downwind (game/renderer.ts).
+- **Drawn:** tongues of flame on the tiles alight, grey smoke downwind (game/draw/renderer.ts).
 - **Kept in a save:** the fires burning.
 - **Not yet:** smoke hiding what is behind it from sight (only the wanderer's own sight in it);
   beasts driven before a fire; burnt ground greening again (X5c, with the ashland); spell fire
@@ -161,7 +161,7 @@ Built in `apps/game/src/game/fires.ts`; tested in `fires-test.ts`.
 ## X5c, as built (17 December 2026)
 
 Worked out in `apps/game/src/worker/hazards.ts` (from the seed and the weather, the same function
-play's own weather is: the same each time, nothing kept); met in play in `game/hazards.ts`; tested
+play's own weather is: the same each time, nothing kept); met in play in `game/weather/hazards.ts`; tested
 in `hazards-test.ts`. Asked of the worker once a game day, within 4° of the wanderer.
 
 - **Forest fires:** the land in cells of a quarter degree; a cell with four ninths or more of forest
@@ -181,18 +181,18 @@ in `hazards-test.ts`. Asked of the worker once a game day, within 4° of the wan
   (grey). A journey stops at the edge of a fire; a river in flood cannot be forded or swum; the
   going through floodwater takes twice as long; each told once.
 - **On the local map:** within a fire's reach, once an hour, a front of flame 30 paces upwind (the
-  fire comes on the wind: game/fires.ts); in a flood, mud, marsh, lush grass, sand and gravel under
+  fire comes on the wind: game/weather/fires.ts); in a flood, mud, marsh, lush grass, sand and gravel under
   shallow water (as chunks come).
 - **The towns** (decided with the user: they touch the economy): a town within 20 km of a fire's or a
   flood's reach in the season (90 days) after it began: after a flood, food 1.25 times dearer; after
   a fire, timber 1.5 times and food 1.08; its market's condition 10 worse each; the cause named.
-  Talked of (game/talking.ts) within 150 km.
+  Talked of (game/town/talking.ts) within 150 km.
 - **Not yet:** relief work at the boards; journeys planned round a fire (they stop at it); the local
   map's flood or ash on chunks already loaded when it begins.
 
 ## X5d, as built (17 December 2026)
 
-Built in `apps/game/src/game/digging.ts`; tested in `digging-test.ts`.
+Built in `apps/game/src/game/weather/digging.ts`; tested in `digging-test.ts`.
 
 - **The levels below kept** (game/map.ts `setFloorGroundKept`; game/save.ts `dug`): a tile's ground
   on a level below, dug out, kept and saved; the level made in a chunk that had none, and put back
@@ -214,7 +214,7 @@ Built in `apps/game/src/game/digging.ts`; tested in `digging-test.ts`.
   hours, Masonry (a fumble washes it away): a new tile, `dam`, walked along. Within twelve paces, the
   banks beside the stream upstream (as high as the dam or a metre more) go under shallow water; the
   stream's deep channel below runs shallow, and a third of its shallows away from the deep dry to mud.
-  A flood there (game/hazards.ts) breaks it: its ground put back, the dam gone. Kept in the save.
+  A flood there (game/weather/hazards.ts) breaks it: its ground put back, the dam gone. Kept in the save.
 - **Not yet:** the water of a dam spreading by flow rather than by height and reach; tunnels in
   earth falling in later, not only as they are dug; seams of ore met while tunnelling (mining's veins
   are the worker's).

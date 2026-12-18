@@ -6,7 +6,7 @@
 import { computed } from 'vue';
 import { moneyText } from '../../actors/components';
 import { Inventory } from '../../actors/items/inventory';
-import { Arenas, STAKES } from '../../game/arena';
+import { Arenas, STAKES } from '../../game/below/arena';
 import type { ArenaScreen } from '../arena';
 
 const props = defineProps<{ screen: ArenaScreen }>();

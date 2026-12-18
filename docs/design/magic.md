@@ -461,7 +461,7 @@ and saving. The spells known, the states and the books are saved with the game.
 
 ## Stage M1, as built (12 December 2026)
 
-`rules/magic.ts` (the parts and a spell's rules), `game/magic.ts` (casting and its effects),
+`rules/magic.ts` (the parts and a spell's rules), `game/magic/magic.ts` (casting and its effects),
 `actors/components/magic.ts` (what a person knows and what lies on them), `screens/cast.ts` and
 `screens/spellcraft.ts`; the parts in `src/data/magic/parts.json` (open to mods: a mod file may
 carry `magic`); test `magic-test.ts`.
@@ -568,8 +568,8 @@ book teaches its unknown parts, slowly.
 - **What is learnt** (`actors/components/learnt.ts`, saved with the wanderer): the taught recipes,
   study under way (a found spell's decoding), and the places whose masters have taken the
   wanderer as a pupil. The parts themselves stay with the rest of a mage's magic.
-- **Teachers** (`game/teaching.ts`, `s.teaching`): a mages' guild, or a tower that is a college,
-  teaches as a college. It is joined at the place as a guild is (`game/factions.ts`, a faction
+- **Teachers** (`game/magic/teaching.ts`, `s.teaching`): a mages' guild, or a tower that is a college,
+  teaches as a college. It is joined at the place as a guild is (`game/law/factions.ts`, a faction
   `college:<place>`), on the threshold instead of a craft skill; its members pay half for lessons.
   The wanderer's rank is the higher of their rank in the faction and their best spellcraft over
   20 (an apprentice under 20, a warden at 60). A tower's master takes a pupil for 100 copper and
@@ -643,7 +643,7 @@ to order by artificers and found in treasure.
   grade, the charges, when it fades, who made it); it adds to the thing's worth.
 - **New things:** the wand (carved at Carpentry 10), the relic (in treasure, as a relic or
   reliquary) and the great beast's bone (from butchering a huge beast or a monster, or in treasure).
-- **By hand** (`game/imbuing.ts`, `screens/imbue.ts`; the Imbue button of the cast window): a spell
+- **By hand** (`game/magic/imbuing.ts`, `screens/imbue.ts`; the Imbue button of the cast window): a spell
   the wanderer knows by heart or carries written, a way, a thing carried and an anchor (or a rune
   in a thing of metal). It needs an artificer's bench hired when the work begins (from a mage, by
   talk, or at a tower or college), Artificing, a use of reagents and the spell's cost; an hour for
@@ -702,7 +702,7 @@ place's stance on the school, and harm to a person an assault wherever it is.
   the placed emit, the lasting duration, the conditions and the curses; Abjuration, Necromancy and
   Illusion teach the placed emit (a college from journeyman). Names: "Glyph of Fire", "Warding
   Glyph of Earth", "Glyph of Alarm"; a curse by its own name.
-- **Placed spells** (`game/placed.ts`): cast on the caster's tile or one beside it. A timed one
+- **Placed spells** (`game/magic/placed.ts`): cast on the caster's tile or one beside it. A timed one
   lasts its time (ten minutes at least); a lasting one spends the least anchor carried and holds
   until dispelled. They go off for the wanderer as they step (not their own "anyone but me"), for
   people and beasts on the tile (the wanderer's own spells only), when a door on the tile is opened
@@ -716,9 +716,9 @@ place's stance on the school, and harm to a person an assault wherever it is.
   a new map object, the glyph.
 - **The world's:** the outer doors of the mages' towers about the wanderer are set with a Glyph
   of Warding (fire, power 2) that burns one not let in (the house barred and the wanderer not
-  permitted, game/households.ts) and raises the house; one hoard in five below is set with a glyph
+  permitted, game/town/households.ts) and raises the house; one hoard in five below is set with a glyph
   of fire, frost, sleep or alarm that goes off when it is taken.
-- **Curses** (`game/cursing.ts`): Bind with Curse lays its curse on the wanderer or a person
+- **Curses** (`game/magic/cursing.ts`): Bind with Curse lays its curse on the wanderer or a person
   struck, else a thing lying on the tile, else the place (three tiles for each point of power). A
   person cursed thinks much the worse of the caster (-40), and it is an assault where seen.
   - On the wanderer and the things they carry: the Evil Eye (every check 8 the worse), the
@@ -730,7 +730,7 @@ place's stance on the school, and harm to a person an assault wherever it is.
     Grave-Rot (low spirits).
   - On people: the Evil Eye, the Wasting and the Sleepless Doom take a fifth off their fighting.
   - Lifting: Unbind with Curse lifts those no stronger than half its power (on oneself, it lifts
-    from the things carried too; at a cursed land's heart, the land's, by game/curses.ts); the
+    from the things carried too; at a cursed land's heart, the land's, by game/below/curses.ts); the
     full moon lifts those laid a day or more before; a priest's blessing at a temple (30 copper)
     those a blessing lifts; a gift of 20 copper to the one who laid it (talking to them) those a
     gift lifts; the death of the one who laid it those that end so. People cursed find their
@@ -776,11 +776,11 @@ and every missing spell proposed.
   in five, for ten minutes and a minute for each point of power); a Tempest that harms holds those
   it strikes six seconds and leaps on to two more within three paces (a point weaker); Permafrost
   walls last ten times as long, or for good when lasting (an anchor spent); a Plague gives the
-  people it strikes the plague (game/epidemics.ts), and starts it in the town; a Nightmare (Bind or
+  people it strikes the plague (game/sickness/epidemics.ts), and starts it in the town; a Nightmare (Bind or
   Alter) sends people and beasts fleeing in terror and lays a night's Sleepless Doom on people
   (one cast on oneself turns on the caster); a Rift reaches thirty paces, and through a wall
   within three.
-- **The raised dead and summoned beasts** (`game/servants.ts`; Bind with Death on a body lying on
+- **The raised dead and summoned beasts** (`game/magic/servants.ts`; Bind with Death on a body lying on
   the tile, or Bind with Life and Spirit on a beast in sight): a person's body rises as one of the
   risen dead, a beast's as itself; timed (ten minutes at least) or lasting with an anchor; one for
   each 30 of Necromancy, at most two, and one summoned beast at a time (a beast resists a spell
@@ -834,7 +834,7 @@ and the spells of the body that it opens.
   can be taken off so, and whether doing it is a crime where the law brands (the brand is the
   law's mark, world/law.ts). Weight 2.
 - **Disguise** (Alter with Light, or Illusion; focus face): a magical disguise in the disguise
-  system (game/outfits.ts): a persona of the caster's making, with a face of its own, for the
+  system (game/law/outfits.ts): a persona of the caster's making, with a face of its own, for the
   spell's time. Those who look close may doubt it as they doubt a disguise of clothes; Sense
   Magic shows it for what it is, and Undoing ends it. Weight 3.
 - **Limbs** (Create with Life; focus a limb, or an organ): a part severed or ruined regrows,
@@ -860,7 +860,7 @@ and the spells of the body that it opens.
   found spells teach them too). The spellcraft window offers the focuses known for the effect and
   elements chosen, and the way. Names: "Cleansing", "Hair Growth", "Shearing", "Fading of Scars",
   "A Borrowed Face", "Regrowing", "The Turning".
-- **The work** (`game/body-magic.ts`), on oneself or anyone struck (beasts are untouched): a
+- **The work** (`game/magic/body-magic.ts`), on oneself or anyone struck (beasts are untouched): a
   kindness (cleansing, growing, scars, lost parts) is welcome (the one helped thinks the better of
   the caster); the face, the sex and shedding are not (one may resist, and it is an assault where
   seen).
@@ -871,7 +871,7 @@ and the spells of the body that it opens.
     the crime of unbranding (a fine of 40 and five days, by the law's harshness, and the brand
     again): at once if seen in a settlement, else when the wanderer next stands before the
     magistrate of the place that branded them.
-  - A face: on the wanderer, a glamour (`game/outfits.ts`): a persona named for the spell, of
+  - A face: on the wanderer, a glamour (`game/law/outfits.ts`): a persona named for the spell, of
     quality 70 and three for each point of power (at most 95), for the spell's time (an hour at
     least). It comes before a disguise of clothes, holds whatever is worn, is tested and seen
     through as a disguise is (a mage looking close the more readily), and ends with its time or
@@ -902,7 +902,7 @@ window once the script is read at 45. M7 makes sigils part of magic.
   script at 45. Drawing it takes an hour, ink and a page (a writing kit), and gives an item, the
   sigil of that person. With it a curse can be laid at any distance (Bind with Curse and the
   sigil, in place of a target), and the one named resists it the less. A sigil of a false name (a
-  persona's, game/outfits.ts) fails, and its maker may not know why; one of a name half known (the
+  persona's, game/law/outfits.ts) fails, and its maker may not know why; one of a name half known (the
   given name only) is weaker.
 - **Scrying** (Sense with Mind or Spirit, and a sigil): where the one named is, how they are, and
   what they are doing, for a moment, at any distance.
@@ -926,7 +926,7 @@ window once the script is read at 45. M7 makes sigils part of magic.
 - **The named emit** ("through a sigil", weight 4; Divination, Necromancy and Enchantment teach it,
   a college to its masters): only for those three; cast at "the one named on your sigil" in the
   cast window.
-- **Names known** (`game/sigils.ts`): whoever has told the wanderer their name is remembered (their
+- **Names known** (`game/magic/sigils.ts`): whoever has told the wanderer their name is remembered (their
   full name, people and home). Among a people who hide their true names, the true one is told by
   the person (thinking of the wanderer 40 or more) or by one of their household (25 or more), in
   talk ("Will you tell me your true name?", "... the true names of your household?").
@@ -953,7 +953,7 @@ window once the script is read at 45. M7 makes sigils part of magic.
   touches it, in turn or as a slip; the pen may be lifted and set down where it stopped.
 - **A spell told (from play, 13 December 2026):** the cast window and the spellcraft window say
   what a spell will do before it is cast (`describeSpell` in rules/spell-words.ts, following the
-  branches of game/magic.ts): its work, the wounds of a harming spell (each kind and severity at
+  branches of game/magic/magic.ts): its work, the wounds of a harming spell (each kind and severity at
   the spell's power, in all and in words: a dagger thrust is about 5), where it falls, and how
   long it lasts.
 - **Glyphs:** a tower's glyph found bears the figure of the head of the house, told by name to one
@@ -1032,8 +1032,8 @@ resisted by Willpower.
   the dusk, the night and the deep), its arms (`formArms`: its natural blows at its own strength,
   no parrying), and the mind slipping (10 in 100, and 12 more for each day held, less 2 for each point of Willpower,
   for 2 hours and 2 more for each day). Spells of form are Transmutation's.
-- **Forms known** (game/shapes.ts `learn`): a beast killed (game/fights.ts `defeated`), any carcass
-  butchered (screens/inventory.ts), a beast summoned to serve (game/servants.ts); a monster only
+- **Forms known** (game/magic/shapes.ts `learn`): a beast killed (game/fights.ts `defeated`), any carcass
+  butchered (screens/inventory.ts), a beast summoned to serve (game/magic/servants.ts); a monster only
   from its carcass. Kept in the save, and given to the wanderer's magic (`forms`).
 - **In the form:** the form is kept on the Magic component (`shape`). The wanderer is drawn as the
   beast (game.ts `shapeOf`; the renderer hides their figure), walks at its pace, fights with its
@@ -1048,7 +1048,7 @@ resisted by Willpower.
 - **Changing back:** at the spell's end (not while the mind has slipped), at will with Shift+A (4
   seconds; a fumbled Transmutation keeps the form 4 hours), or undone by an Unbind of the Spirit on
   oneself. What fell lies where it fell.
-- **On another:** resisted as other spells of the mind (game/magic.ts `resists`), an assault. A
+- **On another:** resisted as other spells of the mind (game/magic/magic.ts `resists`), an assault. A
   beast becomes the other kind for the spell's time (world/fauna.ts `shaped`, not saved); a person
   is drawn as the beast, runs, cannot fight or talk, and is themself again when it ends (saved).
 - **Not yet** (as M8 left it): flight in a bird's form, swimming in a fish's, a beast's senses beyond
@@ -1070,7 +1070,7 @@ Decided: write it up and build it (13 December 2026).
 
 Effects stay as they are, each with its main work, and **each property adds a rider**: a small
 extra of its own, from one table (`rules/spell-effects.ts`) that both the casting
-(`game/spell-effects.ts`) and the spell's telling before it is cast (`rules/spell-words.ts`) read.
+(`game/magic/spell-effects.ts`) and the spell's telling before it is cast (`rules/spell-words.ts`) read.
 A spell of two or three elements takes the riders of all its properties, each once. The riders
 are few and shared:
 
@@ -1180,7 +1180,7 @@ combinations allowed to do nothing (a Bind on oneself, a spell with nothing of i
   wards against), and `SIGNATURES` (the compounds of two). The telling (`rules/spell-words.ts`)
   reads it: a cell's words where the effect's own work has none, an "Also" line of a harming
   spell's riders, a "Compound" line, and a "Lingers" line.
-- **The work** (`game/spell-effects.ts`, `SpellEffects`, held by `Spellcasting.fx`): the casting
+- **The work** (`game/magic/spell-effects.ts`, `SpellEffects`, held by `Spellcasting.fx`): the casting
   does the effect's own work (`Spellcasting.work`, the branches as before); where that comes to one
   of the old lines of nothing (`FELL_THROUGH`), the cells of the spell's properties are tried in its
   order, the first that comes to something done; then a compound of two's own work; then a
@@ -1247,7 +1247,7 @@ gaps left by M8 and M9, before alchemy.
 - **How long:** as raising the dead: timed (ten minutes at least), or lasting with an anchor spent,
   until destroyed. One golem for each 30 of Conjuration, at most two, besides the dead raised and
   the beast summoned.
-- **Serving:** as the other servants (game/servants.ts): it follows, waits or fights at the
+- **Serving:** as the other servants (game/magic/servants.ts): it follows, waits or fights at the
   wanderer's word, goes along on the travel map, and is saved with its wounds. A golem never
   breaks and runs. When its time ends, or it is destroyed, it falls back into what it was made of
   (rubble for stone, firewood for wood).
@@ -1294,17 +1294,17 @@ Conditions were the placed spells' alone (Stage M4). Any spell may now carry one
 
 ### Stage M10, as built (13 December 2026)
 
-- **Golems** (`game/servants.ts`, `animate`; core `local/fauna.ts`; `rules/beasts.ts`): three new
+- **Golems** (`game/magic/servants.ts`, `animate`; core `local/fauna.ts`; `rules/beasts.ts`): three new
   species of a new kind of monster, the construct (stone golem: large, 900 kg, warded against
   steel, slow; clay golem: a man's size; wood golem: a man's size, quick, afraid of fire), none in
   the wild and never a form to take. Bind with Earth or Force, cast at a place with no creature
-  struck (game/magic.ts, before the ordinary binding): a boulder, a statue, rubble, loose stones or
+  struck (game/magic/magic.ts, before the ordinary binding): a boulder, a statue, rubble, loose stones or
   scree rise as a stone golem (power 6), bare earth, grass, a road or mud under Earth as a clay golem
   (4), and a woodpile, firewood or a stump under Force as a wood golem (4). The stone or wood is used
   up; one golem for each 30 of Conjuration, at most two; timed (ten minutes at least) or lasting with
   an anchor. They serve as the other servants, never break, and fall back into rubble or firewood
   when they end or are released. Bind with Earth or Force may now be lasting.
-- **Conditions** (`rules/conditions.ts`, `game/conditions.ts`, `SpellConditions` held by
+- **Conditions** (`rules/conditions.ts`, `game/magic/conditions.ts`, `SpellConditions` held by
   `Spellcasting.cond`): `SpellData.trigger` (hurt, foe, dusk, dawn) and `SpellData.ends` (struck,
   dawn, dusk, leave), with their faults (no trigger on a placed or named spell or a curse; no ending
   on an instant one) and weights (a trigger two, a foe near three; until struck or until you leave

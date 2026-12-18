@@ -1,6 +1,6 @@
 /**
  * The world's alchemy, Stage A4 (docs/design/alchemy.md; rules/magic.ts `spellReagents`,
- * game/magic.ts, game/imbuing.ts, game/teaching.ts). A4a: real ingredients for spells: the
+ * game/magic/magic.ts, game/magic/imbuing.ts, game/magic/teaching.ts). A4a: real ingredients for spells: the
  * affinities of each element; what a spell is cast over (the best known match, the pouch, a guess);
  * the share of the cost and the step of power each gives; ingredients used up, a right guess
  * learnt and a wrong one wasted; one ingredient for two elements used once; imbuing over
@@ -22,10 +22,10 @@ import { Magic, Pools, Skills, Traits, type SpellData } from '../src/actors/comp
 import { AFFINITY, affinityOf, costOf, ELEMENTS, REAGENT_F, spellReagents, whyNotCast } from '../src/rules/magic';
 import { ALCH_EFFECT, effectPrice, INGREDIENT, plantIngredientId } from '../src/rules/alchemy';
 import { potionValue } from '../src/rules/brewing';
-import { alchemyOffer, buysAlchemy, POTION_MARKUP } from '../src/game/alchemy-trade';
+import { alchemyOffer, buysAlchemy, POTION_MARKUP } from '../src/game/alchemy/alchemy-trade';
 import { forbidsPoison } from '../src/world/law';
 import { poisonous } from '../src/rules/oils';
-import { offerPrice } from '../src/game/stall-prices';
+import { offerPrice } from '../src/game/economy/stall-prices';
 import { itemValue } from '../src/actors/items/item';
 import type { Resident } from '../src/world/population';
 import { trueWitch } from '../src/rules/teaching';

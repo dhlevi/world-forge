@@ -49,7 +49,7 @@ follow a general path, as the generator's winds would have them.
 - **Reading the sky:** the Survival skill gives a forecast (and Sailing at sea); the better the
   skill, the further ahead and the more reliable it is.
 
-*Built (a first pass; `packages/core/src/weather/weather.ts`, `apps/game/src/game/weather.ts`;
+*Built (a first pass; `packages/core/src/weather/weather.ts`, `apps/game/src/game/weather/weather.ts`;
 numbers proposed, tuned with `apps/game/scripts/weather-test.ts`):*
 
 - **Weather systems** are born on a lattice of 500 km and 12 hours, each by chance from the seed,
@@ -65,7 +65,7 @@ numbers proposed, tuned with `apps/game/scripts/weather-test.ts`):*
 - **The ground** is worked out from the last fortnight: snow falls and melts (by degree-hours, and
   rain on it), rain soaks in and dries; frozen ground is not muddy. Deep snow and mud slow walking
   and travel.
-- **Puddles, mud and ice in places** (backlog W1; `game/wet.ts`): the ground also keeps the water
+- **Puddles, mud and ice in places** (backlog W1; `game/weather/wet.ts`): the ground also keeps the water
   standing in the hollows, which fills in rain and with the thaw, and soaks away and dries in a day
   or two of sun and wind (sooner than the mud). Which tiles hold it follows the ground (the ruts of
   roads and tracks and trodden earth first, paving less, turf least) and how low each lies (a smooth
@@ -84,7 +84,7 @@ numbers proposed, tuned with `apps/game/scripts/weather-test.ts`):*
   (4 in 100), and too little to fill a waterskin. The puddle is then mud until more rain fills the
   hollows again (the water standing in them rises a tenth above what it was), or the ground dries.
   Which puddles have been drunk dry is not saved. A frozen puddle cannot be drunk from.
-- **Frozen water** (backlog W3; `game/wet.ts`, `iceOn`): the ground also keeps the ice on a still
+- **Frozen water** (backlog W3; `game/weather/wet.ts`, `iceOn`): the ground also keeps the ice on a still
   lake, grown by the frost's degree-days after Stefan's rule (about 2.7 cm for the square root of
   each degree-day; slower under snow) and melted in the thaw and by rain, from a start set by the
   climate in its winter. Each water tile freezes against that: the shallows 1.4 times as thick,
@@ -139,7 +139,7 @@ the dark, fog and rain shorten how far the land is seen, and the map dims at nig
 
 ## Body heat
 
-*Built (basic, `apps/game/src/actors/needs.ts`, `game/calendar.ts`):* the air's temperature from
+*Built (basic, `apps/game/src/actors/needs.ts`, `game/weather/calendar.ts`):* the air's temperature from
 the place's warmest and coldest months through the year (a game begins on the 110th day: late
 spring in the north) and through the day, milder indoors; the warmth of what is worn sets the
 range a person is comfortable in, effort warms; outside it the body drifts toward chilly,
@@ -323,7 +323,7 @@ cooked food is enough; more complex food gives more mood and nutrition.
   spiced and varied). Eating the same thing day after day loses its mood bonus.
 - **Spoilage** by food, temperature and preservation (smoked, salted, dried, pickled); spoiled food
   risks illness, which Smell and Taste can warn of. *Built (27 November 2026, from play; `actors/items/spoil.ts`,
-  `game/preserving.ts`, `spoil-test.ts`):*
+  `game/field/preserving.ts`, `spoil-test.ts`):*
   - **Keeping.** Each perishable food keeps so many days at a mild 15 °C: raw meat a day and a
     half, raw fish a day, roast meat four days, roast fish three, bread five, greens, berries and
     mushrooms three, apples and cheese a month, roots forty days, smoked fish and meat six weeks to
@@ -408,7 +408,7 @@ bandages, pallor or flush, and age. The same marks would show in how others desc
 **Decided (later): simple pixel art.** The character's portrait is a small pixel picture, in
 keeping with the tileset, painted fresh from their state: it shows wounds, dirt and blood.
 
-*Built (first pass, `apps/game/src/game/portrait.ts`, `components/Portrait.vue`):* a head and
+*Built (first pass, `apps/game/src/game/draw/portrait.ts`, `components/Portrait.vue`):* a head and
 shoulders 32 pixels square, painted by rule from the person's kind of people (a face of its own
 for each: an elf's ears, an orc's tusks, a lizard-folk's scales, a mushroom-folk's cap), sex, body
 type, skin, hair style and colour, beard, and what they wear at the shoulders, neck and head (in
@@ -422,7 +422,7 @@ and blood that gather with the Clean need and go when washed. It is shown in cha
 Hair and beards are painted at their length (stubble, a beard coming in, hair past the
 shoulders), with stray ends when unkempt. **Other people have portraits too**, painted the same
 way: the people of the character's life (see characters.md, People in your life) from the looks
-kept with each, and anyone looked over in play from their own (`game/person-card.ts`).
+kept with each, and anyone looked over in play from their own (`game/town/person-card.ts`).
 Not yet: wet hair and clothes, age beyond greying hair, a flush of heat or fever, and drawn
 (rather than painted by rule) art.
 

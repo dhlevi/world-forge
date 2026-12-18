@@ -1,5 +1,5 @@
 /**
- * Magic, stage M6 (docs/design/magic.md; rules/magic.ts focuses, game/body-magic.ts): the focus as
+ * Magic, stage M6 (docs/design/magic.md; rules/magic.ts focuses, game/magic/body-magic.ts): the focus as
  * a part (its faults, weight and learning); cleansing, hair and beard grown and shed, scars faded
  * and a brand taken off (and found out), a face of magic (a persona, undone by Undoing), lost parts
  * regrown, the body's sex changed and turned back; on others, welcome or not; and what is saved.

@@ -1,6 +1,6 @@
 /**
  * Quest depth (from 10 December 2026; docs/design/quests.md, Quest depth; game/quests.ts,
- * game/quests/templates.ts, game/desertion.ts): a bounty that turns into a victim's letter carried to
+ * game/quests/templates.ts, game/law/desertion.ts): a bounty that turns into a victim's letter carried to
  * their kin, who are found in the town and asked; a letter that turns into a plea; a guild's
  * interloper and runaway apprentice; trouble at home (a debt paid; a curse that grows the visit to an
  * Epic), its cost by the family's standing, and a letter asking the wanderer home to it; place work
@@ -462,7 +462,7 @@ async function main(): Promise<void> {
     refresh();
     ok((D.d?.state as string) === 'cleared' && D.d?.how === 'served' && s.game.time - t1 >= 44 * 86400, 'yielded to the patrol, the deserter is flogged, held in the stockade, and made to serve out the term');
   }
-  // A long sentence is lived through: water and bread enough (game/justice.ts).
+  // A long sentence is lived through: water and bread enough (game/law/justice.ts).
   calm();
   const lived = s.justice.jail(60);
   ok(lived && !s.state.dead, 'sixty days in the cells are lived through, on bread and water');

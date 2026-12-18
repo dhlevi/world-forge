@@ -24,7 +24,7 @@ import { itemName, stacksWith } from '../src/actors/items/item';
 import { keepsDays } from '../src/actors/items/spoil';
 import { Inventory } from '../src/actors/items/inventory';
 import { INGREDIENT, INGREDIENTS, plantIngredientId } from '../src/rules/alchemy';
-import { dryRacks } from '../src/game/preserving';
+import { dryRacks } from '../src/game/field/preserving';
 import { CAMPS, failures, FX, FY, ok } from './harness';
 
 

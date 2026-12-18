@@ -1,5 +1,5 @@
 /**
- * Voyages by sea (docs/design/water.md, W4; game/voyages.ts): the passages from a port's docks (a
+ * Voyages by sea (docs/design/water.md, W4; game/water/voyages.ts): the passages from a port's docks (a
  * ferry to the near ports, a ship to the far ones, none to a realm at war, nor along a road), their
  * fares and sailings; booking on deck, in a cabin or as crew; the wait, the days at sea with the
  * party moving along the lane, the ship's meals and the deck passenger's own; each happening at
@@ -16,9 +16,9 @@ import { Inventory } from '../src/actors/items/inventory';
 import { Needs } from '../src/actors/needs';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { CREW_PAY, fares, FERRY_HOURS, FERRY_KM, SHIP_HOUR, type Passage, type SeaEventKind } from '../src/game/voyages';
+import { CREW_PAY, fares, FERRY_HOURS, FERRY_KM, SHIP_HOUR, type Passage, type SeaEventKind } from '../src/game/water/voyages';
 import type { ChunkData, LocalSite, MarketNode, SiteInfo, SitePlace, StartSite, TownNode } from '../src/worker/protocol';
-import { seaNews } from '../src/game/sea-news';
+import { seaNews } from '../src/game/water/sea-news';
 import { GOODS } from '../src/actors/data/goods';
 import { checkTemplates, TEMPLATE_BY_ID } from '../src/game/quests/templates';
 import type { RoleRef } from '../src/game/quests/model';

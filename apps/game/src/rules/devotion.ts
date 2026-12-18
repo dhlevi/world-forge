@@ -148,7 +148,7 @@ export function callOdds(o: { piety: number; theology: number; place: 'none' | '
 
 // ---- R3: the tenets, and offerings -----------------------------------------------------------------
 
-/** What the wanderer does that a faith's tenets judge (game/devotion.ts `deed`, from where it happens). */
+/** What the wanderer does that a faith's tenets judge (game/faith/devotion.ts `deed`, from where it happens). */
 export type Deed = 'murder' | 'killFoe' | 'woundPerson' | 'killBeast' | 'fellTree' | 'alms' | 'drunk' | 'tipsy' | 'filthy' | 'fineWork' | 'masterwork' | 'read' | 'pilgrimage';
 
 /** Every faith: murder is a sin. */

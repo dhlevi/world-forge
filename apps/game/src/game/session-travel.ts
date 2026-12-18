@@ -7,7 +7,7 @@
 import { background } from '../app/errors';
 import { crossRiver } from '../rules/crossing';
 import { Magic } from '../actors/components';
-import { isBlizzard } from './storms';
+import { isBlizzard } from './weather/storms';
 import type { PlaySession, SessionHost, SessionWorld } from './session';
 
 export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHost): void {
@@ -38,7 +38,7 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
     return crossRiver(a, by, { now: game.time, load: s.invSlow(), biome: st.biome, airC: s.skyNow.w.tempC, random: () => game.dice.random() });
   };
   travel.onArrive = (site) => {
-    // A town shut by a quarantine (game/epidemics.ts): its gates barred; the party waits outside them.
+    // A town shut by a quarantine (game/sickness/epidemics.ts): its gates barred; the party waits outside them.
     if (site && s.epidemics.isShut(site.id)) {
       game.say(`The gates of ${site.name} are shut against the sickness within. The watch on the wall call down to you to keep away: no one comes in until it has passed.`);
       s.toLocal();

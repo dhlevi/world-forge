@@ -16,7 +16,7 @@ import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { engravable, make, plan, RECIPE, RECIPES, settable } from '../src/rules/crafting';
 import { questKey } from '../src/game/quests/checks';
-import { jewellerBuys, jewellerWares } from '../src/game/jewellers';
+import { jewellerBuys, jewellerWares } from '../src/game/economy/jewellers';
 import { anchorOf, takesRune } from '../src/rules/imbuing';
 import type { PlacedPerson, SiteInfo, StartSite } from '../src/worker/protocol';
 import { CAMPS, failures, FX, FY, ok } from './harness';

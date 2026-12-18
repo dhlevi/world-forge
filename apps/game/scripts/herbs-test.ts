@@ -1,6 +1,6 @@
 /**
  * Herbs in the wild (docs/design/fieldcraft.md, Stage 7; core local/chunk.ts `plants`,
- * game/herbs.ts): the worker's herb patches, from the region's field guide, where their kind grows,
+ * game/field/herbs.ts): the worker's herb patches, from the region's field guide, where their kind grows,
  * the same each time, the tiles left as they were; in play, a patch noticed (Herbalism) and shown,
  * recognised by name, told by the look, gathered, cut back until its season comes round, out of
  * season; a deep search finding a patch near by, or by luck a plant of the region; a place searched

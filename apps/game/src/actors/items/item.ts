@@ -78,7 +78,7 @@ export interface Item {
   skinned?: boolean;
   /** Food's age, in days at a mild 15 °C (actors/items/spoil.ts): how near it is to spoiling. */
   aged?: number;
-  /** Hung on a rack to dry: hours of drying so far (game/preserving.ts). */
+  /** Hung on a rack to dry: hours of drying so far (game/field/preserving.ts). */
   drying?: number;
   /** An ingredient of alchemy (docs/design/alchemy.md, Stage A1; rules/alchemy.ts): its id, its name ("willow bark"), and its worth (copper, each). */
   ing?: string;
@@ -93,13 +93,13 @@ export interface Item {
   coat?: CoatData;
   /** A quest's own thing (a letter carried, game/quests.ts): the quest's id. */
   quest?: string;
-  /** A key's place (game/locks.ts): the place below whose locks it opens. */
+  /** A key's place (game/below/locks.ts): the place below whose locks it opens. */
   opens?: string;
   /** Water carried that is foul (game/body-care.ts): the illness it may give, and the chance a drink of it does (actors/illness.ts). */
   foul?: { id: string; p: number };
   /** Clothes and armour fitted to a body (backlog C3; actors/items/fit.ts): its height and weight; `rough`: near enough, not close. */
   fit?: { h: number; kg: number; rough?: boolean };
-  /** Another's (game/households.ts): kept in a house, by the building's id. Taken up, it is theft. */
+  /** Another's (game/town/households.ts): kept in a house, by the building's id. Taken up, it is theft. */
   owner?: string;
   /** Taken from a household (its name): stolen goods. */
   stolen?: string;
@@ -121,11 +121,11 @@ export interface Item {
   maker?: string;
   /** A spell book's spells (docs/design/magic.md). */
   spells?: SpellData[];
-  /** A sigil's name (docs/design/magic.md, Stage M7; game/sigils.ts): whose, the name drawn, and whether it is their true one (its maker may not know). */
+  /** A sigil's name (docs/design/magic.md, Stage M7; game/magic/sigils.ts): whose, the name drawn, and whether it is their true one (its maker may not know). */
   named?: { pid: string; name: string; truthful: boolean; culture?: number };
   /** A spell book's script: the people (an index into CULTURES) whose letters it is written in (Stage M7). */
   script?: number;
-  /** A curse laid on it (docs/design/magic.md, Stage M4; game/cursing.ts): on whoever carries it. */
+  /** A curse laid on it (docs/design/magic.md, Stage M4; game/magic/cursing.ts): on whoever carries it. */
   curse?: CurseOn;
   /** A spell laid into it (docs/design/magic.md, Stage M3; rules/imbuing.ts). */
   imbued?: ImbuedData;

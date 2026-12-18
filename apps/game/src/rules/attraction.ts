@@ -1,6 +1,6 @@
 /**
  * Attraction (docs/design/characters.md, Attraction; backlog C6 and C7): who is drawn to whom, and
- * how much. Pure rules on actors; the game asks them (game/attraction.ts) where they matter.
+ * how much. Pure rules on actors; the game asks them (game/town/attraction.ts) where they matter.
  *
  * - **Tastes.** Each person (and the wanderer) is drawn to men, women, both or neither, rolled from
  *   who they are (the same every time); to someone near their own age (how near, their own); more or
@@ -12,7 +12,7 @@
  *   tastes; for one drawn to the other, a spark of its own between the two, by age and folk, and
  *   more for each thing liked, less for each disliked.
  *
- * Nothing here is shown as a number: the game speaks of it in hints (game/attraction.ts).
+ * Nothing here is shown as a number: the game speaks of it in hints (game/town/attraction.ts).
  * Proposed numbers, to tune in play.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';

@@ -1,12 +1,12 @@
 /**
- * The games at an arena over the scene of its school (D4: game/arena.ts): today's card, the odds and
+ * The games at an arena over the scene of its school (D4: game/below/arena.ts): today's card, the odds and
  * the bets, the bouts watched one by one, and the board of its gladiators. Keys: A and B choose a
  * side of the next bout, 1 to 3 stake on it, W watches it, Esc leaves.
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import type { PlaySession } from '../game/session';
-import { STAKES } from '../game/arena';
+import { STAKES } from '../game/below/arena';
 import type { SiteInfo } from '../worker/protocol';
 import ArenaView from './views/ArenaView.vue';
 

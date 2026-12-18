@@ -574,7 +574,7 @@ Every building has a roof (its shape and material from its climate and use, as t
 
 ## Decorations
 
-Small things scattered over open ground with no object on it, drawn only: they block nothing and are not saved. Where one lies is worked out from the position, so each lies on about the share of its ground given here; seasonal ones leave their tiles bare out of season. Puddles, frozen puddles and mud are left by the weather instead (rain fills the ruts and hollows, which dry in the sun or freeze; `apps/game/src/game/wet.ts`), over any other decoration; draw them most of a tile across. Transparent background; keep them small and low, so that the ground still reads.
+Small things scattered over open ground with no object on it, drawn only: they block nothing and are not saved. Where one lies is worked out from the position, so each lies on about the share of its ground given here; seasonal ones leave their tiles bare out of season. Puddles, frozen puddles and mud are left by the weather instead (rain fills the ruts and hollows, which dry in the sun or freeze; `apps/game/src/game/weather/wet.ts`), over any other decoration; draw them most of a tile across. Transparent background; keep them small and low, so that the ground still reads.
 
 | Decoration | Draw | Lies on | Share | Seasons | Frames | Placeholder |
 |---|---|---|---|---|---|---|

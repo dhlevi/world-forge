@@ -45,7 +45,7 @@ const ANSWER_S = 4;
 export class Strife {
   /** A person's blow at the wanderer (the session works it out: game/combat.ts). */
   onStrike: (r: Resident, blow: NaturalBlow) => void = () => {};
-  /** A person's fight with a beast (foe "b:" and its id): the session works it out (game/rescue.ts). */
+  /** A person's fight with a beast (foe "b:" and its id): the session works it out (game/law/rescue.ts). */
   onBeast: (r: Resident, g: PopulationView) => boolean = (r) => {
     this.pop.release(r);
     return true;
@@ -62,7 +62,7 @@ export class Strife {
   onArrest: (r: Resident) => void = () => {};
   /** Someone cries out for the watch (a victim, a witness): those of the watch near come. */
   onCallWatch: (r: Resident) => void = () => {};
-  /** A cutpurse beside the wanderer in a crowd tries for their purse (game/justice.ts works out what comes of it). */
+  /** A cutpurse beside the wanderer in a crowd tries for their purse (game/law/justice.ts works out what comes of it). */
   onPickpocket: (r: Resident) => void = () => {};
   /** When each cutpurse last tried (game seconds). */
   private tried = new Map<string, number>();
@@ -73,7 +73,7 @@ export class Strife {
   private robbedBy = new Map<string, number>();
   /** The last hour a tavern brawl was looked for. */
   private brawlHour = -1;
-  /** A band lying in wait on the road (game/justice.ts): when its people come, they rise about the wanderer. */
+  /** A band lying in wait on the road (game/law/justice.ts): when its people come, they rise about the wanderer. */
   ambush: { band: string; until: number } | null = null;
 
   constructor(readonly pop: Population) {
@@ -107,7 +107,7 @@ export class Strife {
     this.tavernBrawl(g);
   }
 
-  /** An ambush on the road (game/justice.ts sets it): once the band's people have come, they rise from cover about the wanderer. */
+  /** An ambush on the road (game/law/justice.ts sets it): once the band's people have come, they rise from cover about the wanderer. */
   private springAmbush(g: PopulationView): void {
     const am = this.ambush;
     if (!am) return;
@@ -238,7 +238,7 @@ export class Strife {
   }
 
   /**
-   * Those who saw the wanderer set on someone (game/justice.ts, a crime): the watch among them
+   * Those who saw the wanderer set on someone (game/law/justice.ts, a crime): the watch among them
    * come to arrest; the bold (and the victim's household, kin and friends, who need less courage)
    * come to their aid, two at most, with fists against fists and whatever they have against a
    * blade; the rest scatter, crying for the watch; children run. Returns how many cried out.
@@ -318,7 +318,7 @@ export class Strife {
       const f = r.fight;
       if (!f || f.foe !== 'player') continue;
       if (f.intent === 'bout') {
-        // (The arena says what comes of it: game/arena.ts.)
+        // (The arena says what comes of it: game/below/arena.ts.)
         r.fight = null;
         r.where = 'home';
       } else if (f.intent === 'brawl' || f.intent === 'defend') {
@@ -337,7 +337,7 @@ export class Strife {
     for (const r of [...this.pop.everyone()]) {
       if (!r.present || (!r.fight && !r.plight)) continue;
       if (r.nextAt < g.time - 60) r.nextAt = g.time - 60;
-      // Held or asleep by a spell (game/magic.ts): they do nothing until it ends (their wounds still go on, below, when it does).
+      // Held or asleep by a spell (game/magic/magic.ts): they do nothing until it ends (their wounds still go on, below, when it does).
       if (spellbound(r, g.time)) continue;
       const h = r.actor.get(Health) ? healthOf(r, g.time) : null;
       if (h) {

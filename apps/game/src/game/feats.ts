@@ -11,14 +11,14 @@
  *   four tiles off, in a straight line (Athletics, harder the wider the gap and the heavier the
  *   load). Fallen short, the wanderer goes into what was leapt (falls, or lands in the water).
  *
- * Part of the session (game/session.ts); the skill menu offers both (game/fieldcraft.ts).
+ * Part of the session (game/session.ts); the skill menu offers both (game/field/fieldcraft.ts).
  */
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { check, chanceFor, DC, type Mod } from '../actors/checks';
 import { Health } from '../actors/health';
 import { Needs } from '../actors/needs';
-import { FieldWork } from './fieldwork';
-import type { TileAction } from './fieldcraft';
+import { FieldWork } from './field/fieldwork';
+import type { TileAction } from './field/fieldcraft';
 import type { Foe } from './foes';
 import { LEVEL_M } from './levels';
 import { cap, chebXY } from '../util';

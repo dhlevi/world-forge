@@ -84,9 +84,9 @@ export function spellbound(r: Resident, now: number): boolean {
 
 export interface Resident {
   p: PlacedPerson;
-  /** A curse laid on them by magic (game/cursing.ts), by its kind: the Evil Eye, the Wasting and the Sleepless Doom weaken them in a fight. */
+  /** A curse laid on them by magic (game/magic/cursing.ts), by its kind: the Evil Eye, the Wasting and the Sleepless Doom weaken them in a fight. */
   cursed?: string;
-  /** Sick today, and how badly (game/epidemics.ts): the illness, and its stage (1 to 3). */
+  /** Sick today, and how badly (game/sickness/epidemics.ts): the illness, and its stage (1 to 3). */
   sick?: { id: string; stage: 1 | 2 | 3 };
   actor: Actor;
   /** On the map (false: away beyond the bubble, or yet to come in). */
@@ -123,11 +123,11 @@ export interface Resident {
   greetedAt?: number;
   /** Stood aside for the wanderer: they keep out of the way until then (game seconds), and do not walk back to their place at once. */
   asideUntil?: number;
-  /** Fighting a fire until then (game seconds: game/fires.ts moves them meanwhile). */
+  /** Fighting a fire until then (game seconds: game/weather/fires.ts moves them meanwhile). */
   firefight?: number;
   /** A cutpurse caught with a hand at the wanderer's purse (game seconds). */
   caughtAt?: number;
-  /** When the wanderer last tried their purse (game/justice.ts, `pickPocket`): they hold it close for a while. */
+  /** When the wanderer last tried their purse (game/law/justice.ts, `pickPocket`): they hold it close for a while. */
   pickedAt?: number;
   stirredAt?: number;
   /** The tile out of sight they walk to on leaving the bubble, or come in from. */
@@ -142,9 +142,9 @@ export interface Resident {
   fight?: FolkFight | null;
   plight?: Plight;
   plightAt?: number;
-  /** A spell on them (docs/design/magic.md; game/magic.ts): held fast or asleep until a time. Not saved. */
+  /** A spell on them (docs/design/magic.md; game/magic/magic.ts): held fast or asleep until a time. Not saved. */
   spellbound?: { kind: 'held' | 'asleep'; until: number; ends?: 'struck' | 'dawn' | 'dusk' | 'leave'; since?: number };
-  /** Their magic hushed by a spell until then (game seconds; game/spell-effects.ts, Stage M9): a hostile mage cannot cast. */
+  /** Their magic hushed by a spell until then (game seconds; game/magic/spell-effects.ts, Stage M9): a hostile mage cannot cast. */
   hushed?: number;
   harmedBy?: string;
   /**
@@ -188,7 +188,7 @@ export class Population {
   shoo: (x: number, y: number, z: number | null) => void = () => {};
   /** What is seen to happen among them, for the log (a greeting, a sleeper stirring). */
   onSee: (text: string) => void = () => {};
-  /** A person has stepped onto a tile (for the wanderer's pitfalls: game/trapping.ts). */
+  /** A person has stepped onto a tile (for the wanderer's pitfalls: game/field/trapping.ts). */
   onStep: (r: Resident, t: Spot) => void = () => {};
   /** Greetings between people, by pair, the day they last met. */
   greeted = new Map<string, number>();
@@ -202,7 +202,7 @@ export class Population {
   readonly dead = new Set<string>();
   /** Extra people the session places (bandits in their camps: world/strife.ts), by id, asked for with each new bubble. */
   extra: (g: PopulationView) => PlacedPerson[] = () => [];
-  /** A band cell where robbers lie in wait for the wanderer (game/justice.ts): asked for with the people, set beside them. */
+  /** A band cell where robbers lie in wait for the wanderer (game/law/justice.ts): asked for with the people, set beside them. */
   ambushAt: [number, number] | null = null;
   /** Asks again for the people at once (an ambush on the road). */
   reask(): void {
@@ -376,7 +376,7 @@ export class Population {
 
   // ---- For world/strife.ts: moving those out of their day, and the dead (world/people-moves.ts) ----
   /**
-   * Someone come from beyond the bubble (the watch called from their post: game/justice.ts), set
+   * Someone come from beyond the bubble (the watch called from their post: game/law/justice.ts), set
    * down out of sight between `min` and `max` tiles from a spot. Returns them, or null if there was
    * nowhere to set them.
    */
@@ -452,7 +452,7 @@ export class Population {
   }
 
   /**
-   * Where illness sends a person instead of their plan's place (game/epidemics.ts): home to bed, to
+   * Where illness sends a person instead of their plan's place (game/sickness/epidemics.ts): home to bed, to
    * a healer, or (null) away; undefined: the plan holds.
    */
   goalFor: (r: Resident, T: number, stop: PlanStop, goal: Spot | null) => Spot | null | undefined = () => undefined;
@@ -466,7 +466,7 @@ export class Population {
     const stop = blockAt(p.plan, hour) as PlanStop;
     let goal = stop.at;
     if (goal && this.raining && OUTDOOR.has(stop.place)) goal = p.home;
-    // Sick, or kept indoors by a quarantine (game/epidemics.ts): home, or to a healer.
+    // Sick, or kept indoors by a quarantine (game/sickness/epidemics.ts): home, or to a healer.
     const ill = this.goalFor(r, T, stop, goal);
     if (ill !== undefined) goal = ill;
     // Frightened of the wanderer: home behind a door, or away out of the bubble if they have none.
@@ -503,7 +503,7 @@ export class Population {
       }
       if (!goal || T < r.eta) return false;
       // A keeper of a labyrinth's gate on watch is at the table already when the wanderer comes down
-      // (game/labyrinth.ts): not walked in from out of sight, round the hall, as others are.
+      // (game/below/labyrinth.ts): not walked in from out of sight, round the hall, as others are.
       if (r.p.keeperOf && stop.act === 'work') {
         const at = this.free(g, goal) ? goal : this.freeNear(g, goal, r);
         if (at) {

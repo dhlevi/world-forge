@@ -9,8 +9,8 @@ import { Needs } from '../../actors/needs';
 import { itemName } from '../../actors/items/item';
 import { TRAIT_GROUPS, TRAIT_INFO, SENSES, traitWord } from '../../actors/data/traits';
 import { SKILLS, SKILL_GROUPS, KNOWLEDGE, skillWord, fluencyWord } from '../../actors/data/skills';
-import { portraitOf } from '../../game/portrait';
-import { tieCards } from '../../game/person-card';
+import { portraitOf } from '../../game/draw/portrait';
+import { tieCards } from '../../game/town/person-card';
 import Portrait from '../../components/Portrait.vue';
 import PeopleList from '../../components/PeopleList.vue';
 
@@ -40,7 +40,7 @@ const fame = screen.fame();
 const personas = screen.personas();
 const memberships = screen.memberships();
 const ui = screen.state;
-/** The wanderer's tastes (game/attraction.ts), while the game includes attraction. */
+/** The wanderer's tastes (game/town/attraction.ts), while the game includes attraction. */
 const tastes = computed(() => screen.tastes());
 const kills = computed(() => Object.entries(a.get(History)?.d.kills ?? {}).sort((x, y) => y[1] - x[1]));
 const killTotal = computed(() => kills.value.reduce((t, k) => t + k[1], 0));

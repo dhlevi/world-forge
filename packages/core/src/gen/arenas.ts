@@ -7,7 +7,7 @@ import type { NameBank } from '../names/names';
  * Arenas (D4, 9 December 2026: docs/design/dungeons.md): most great cities keep an arena, and the
  * peoples with a taste for it (a warlike outlook, or every free man bearing arms) keep them in their
  * lesser cities and larger towns as well. Fight days, bouts of gladiators, betting, and bouts for
- * the wanderer (the game: game/arena.ts). Chosen after everything else, on a random stream of their
+ * the wanderer (the game: game/below/arena.ts). Chosen after everything else, on a random stream of their
  * own (so nothing else moves).
  */
 /** People of a great city, and the chance it keeps an arena. */

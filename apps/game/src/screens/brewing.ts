@@ -1,5 +1,5 @@
 /**
- * The brewing window (docs/design/alchemy.md, Stage A2; game/alchemy.ts): two to four ingredients
+ * The brewing window (docs/design/alchemy.md, Stage A2; game/alchemy/alchemy.ts): two to four ingredients
  * carried, a base (water, spirits or lamp oil), the apparatus at hand, what the brew is known to draw out and
  * the chance, and the brews made before to make again; spirits distilled from wine. Opened from the
  * mortar in the inventory, or by hiring an alchemist's bench. Keys: 1 to 9 pick ingredients, W, S and
@@ -91,7 +91,7 @@ export class BrewingScreen extends Screen {
     this.state.version++;
   }
 
-  /** Black powder, fire-pots and grenades (Stage A3; game/oils.ts): what each wants, and why not. */
+  /** Black powder, fire-pots and grenades (Stage A3; game/alchemy/oils.ts): what each wants, and why not. */
   get makes() {
     void this.state.version;
     return this.play.session.oils.makes();

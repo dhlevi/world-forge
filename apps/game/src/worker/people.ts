@@ -201,7 +201,7 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
     const taverns = nearestOf(b, isTavern, 3), temple = nearestOf(b, isTemple)[0] ?? null;
     home.households.forEach((h, hi) => h.members.forEach((p0, mi) => {
       const id = tieOf(p0)?.key ?? `${b.bid}#${hi}#${mi}`;
-      // A keeper of a labyrinth's gate: born to it (the gatehouse's), or made one by the game when one died (game/labyrinth.ts).
+      // A keeper of a labyrinth's gate: born to it (the gatehouse's), or made one by the game when one died (game/below/labyrinth.ts).
       const ap = appointed[id];
       const keeper = ap ?? (b.f.properties.role === 'labyrinth' && /keeper of the labyrinth/.test(p0.trade) ? { site: b.site.id, slot: p0.watch ?? 0 } : undefined);
       const p = ap ? { ...p0, trade: 'keeper of the labyrinth', watch: ap.slot } : p0;
@@ -471,7 +471,7 @@ function outdoors(local: LocalWorld, b: PlanBuilding, r: () => number): Building
   return null;
 }
 
-/** A people's faith by its name, and the world's orders by key (for factions: game/factions.ts). */
+/** A people's faith by its name, and the world's orders by key (for factions: game/law/factions.ts). */
 const faiths = new Map<number, string | undefined>();
 let faithsFor: GeneratedWorld | null = null;
 let ordersFor: { w: GeneratedWorld; by: Map<string, Order> } | null = null;

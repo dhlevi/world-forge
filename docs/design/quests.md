@@ -610,7 +610,7 @@ Built in `apps/game/src/game/events.ts`; tested by `events-test.ts`.
 
 ### Gossip on the boards, as built (30 November 2026; backlog B4)
 
-Built in `apps/game/src/game/gossip.ts` and `screens/notices.ts`; tested in `talk-test.ts`. Below
+Built in `apps/game/src/game/town/gossip.ts` and `screens/notices.ts`; tested in `talk-test.ts`. Below
 the work, two to four notes pinned up each week (the same through the week), written in the town's
 language and read as the work is: banns of marriage, a pet lost, things for sale, and nonsense (a
 complaint about the washing, a dog that bites, a debt called out in public, a wager), with the
@@ -620,7 +620,7 @@ stranger"). They are read (with the keys after the work's), and have nothing to 
 
 ### Finding people (from play, 28 November 2026)
 
-Built in `apps/game/src/game/whereabouts.ts`; tested in `life-test.ts`.
+Built in `apps/game/src/game/town/whereabouts.ts`; tested in `life-test.ts`.
 
 - **Known from the start:** the family home (parents and siblings, under one roof) and the house of
   a love who waits.
@@ -735,7 +735,7 @@ view, "Read the notice board" is offered at the places within 80 m of one. Every
 settlement shows its notices.
 
 **Written in the town's language.** Each notice is written in the language of the settlement's
-people and drawn in its script (core `lang/script.ts`; `game/writing.ts`). The wanderer reads it by
+people and drawn in its script (core `lang/script.ts`; `game/town/writing.ts`). The wanderer reads it by
 how well they read that language (characters.md, Reading): 60 and over, or following nine words in
 ten, all of it as written; 25 to 59, the notice as written with the words not understood left in the
 language; 10 to 24, its letters sounded out; less, only the letters, and it cannot be taken up.
@@ -838,7 +838,7 @@ Four templates on the places below and about (`PLACE_JOBS`; monsters.md, Work in
 clearing a ruin or a tower (Defeat at a place), laying a crypt's dead to rest and lifting a curse
 at its heart (Lift, now built), and fetching an heirloom lost in a ruin (Retrieve from a place:
 the thing is planted in the place when it is first stocked). A task names the role whose place it
-is (`at`), and the checks read what the game knows of the place (`game/sites.ts`;
+is (`at`), and the checks read what the game knows of the place (`game/below/sites.ts`;
 `game/quests/places.ts`). The `nearLair` role can now ask for kinds of place (`kinds`) and for a
 cursed one (`cursed`), whose story fills `{ruinStory}`.
 
@@ -852,7 +852,7 @@ wanderer stands, and a task marked `lifts` lifts the curse on its land when done
 
 ## Vermin, and word home, as built (from play, 2 December 2026)
 
-- **Vermin at the stores** (`game/pests.ts`): a job to kill rats at a windmill found no rat in
+- **Vermin at the stores** (`game/sickness/pests.ts`): a job to kill rats at a windmill found no rat in
   days. Now rats get into the places that keep grain and food (mills, granaries, warehouses,
   bakeries, breweries, inns and taverns) about one fortnight in twelve (one in seven in autumn and
   winter), six to twelve of them, more each week they are left; near the place they are about it, a few at
@@ -931,7 +931,7 @@ the four; the broad scope.
 A shepherd child's bounty on the road (game/events.ts) stays a plain job: it must be done today.
 
 **The guilds' work** (posted at the merchants' guildhall and the halls of the guilds; done for a
-guild, it counts as work for it, game/factions.ts): stone for the masons' lodge, mushrooms for the
+guild, it counts as work for it, game/law/factions.ts): stone for the masons' lodge, mushrooms for the
 alchemists' stills, a crate for the trade's hall in a town about, an interloper selling without
 leave (persuaded to pay the dues, warned off, or bribed into silence), a runaway apprentice found
 in a town about (persuaded home, or let be), a stolen masterwork fetched from a ruin, and a survey of
@@ -959,7 +959,7 @@ is learnt there:
   and lifted there; at the land's heart, the curse lies on the whole land, and the visit home
   becomes an **Epic**, ended when it is lifted at the heart.
 
-**The deserter** (`game/desertion.ts`; the scenario `deserter`, offered only when the last career
+**The deserter** (`game/law/desertion.ts`; the scenario `deserter`, offered only when the last career
 chosen was a soldier's, and not in the deep): on the road some 8 km from home with a spear, bread
 and water, a day out of the camp run from.
 
@@ -968,7 +968,7 @@ and water, a day out of the camp run from.
   look, a quarter of the chance for a face seen at a crime). A disguise hides them. The sentence:
   twenty days in the cells by the law's harshness, or the rope where it is harsh (1.3 or more).
   Served, the name is cleared.
-- **Held** (from review, 10 December 2026; game/justice.ts, `jail`): in the cells two meals a day of
+- **Held** (from review, 10 December 2026; game/law/justice.ts, `jail`): in the cells two meals a day of
   bread (850 kcal each) and water enough (1.6 litres each), and a soldier's rations in the ranks
   (1,000 kcal); while held, the people, events and fights about the wanderer wait (before, a long
   sentence could starve, die of thirst, or be set on by the street's footpads).

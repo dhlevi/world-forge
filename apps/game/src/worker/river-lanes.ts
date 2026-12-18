@@ -1,7 +1,7 @@
 /**
  * Boats on the rivers (docs/design/water.md, river passage; from play, 17 December 2026): the towns
  * and cities that stand on a navigable river, and the ways along it between them, for a riverboat's
- * passage from their docks (game/voyages.ts). A river is navigable where it is wide enough for a
+ * passage from their docks (game/water/voyages.ts). A river is navigable where it is wide enough for a
  * laden boat (`NAV_WIDTH_M`); its system (core gen/rivers.ts, `rid`) is followed down its main stem
  * and up its navigable tributaries, so a boat goes from one town to another by the water between
  * them, downstream with the current, or upstream against it.

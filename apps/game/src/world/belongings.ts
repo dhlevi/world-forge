@@ -150,7 +150,7 @@ export function belongingsOf(p: PlacedPerson, seed: string): Inventory {
 }
 
 /**
- * A gladiator's arms (D4: game/arena.ts), by their style in their trade ("gladiator (spear)"): a
+ * A gladiator's arms (D4: game/below/arena.ts), by their style in their trade ("gladiator (spear)"): a
  * sword and a round shield, a spear, an axe, sword and dagger, or a spear and a net; a helm, greaves
  * or bracers, and a jerkin or a padded coat.
  */

@@ -21,8 +21,8 @@ import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { crossRiver, swimChance } from '../src/rules/crossing';
 import { make, plan, RECIPE } from '../src/rules/crafting';
-import { BOAT_FEE } from '../src/game/boats';
-import { FERRY_FARE } from '../src/game/ferries';
+import { BOAT_FEE } from '../src/game/water/boats';
+import { FERRY_FARE } from '../src/game/water/ferries';
 import type { ChunkData, LocalSite, PlacedPerson, StartSite } from '../src/worker/protocol';
 import { CAMPS, failures, FX, FY, ok } from './harness';
 

@@ -3,12 +3,12 @@
  * towns; backlog I5 and I8): its description and its deeds (a meal, a room or a bath at an inn, a
  * drink and the talk at a tavern, prayer, the goods of a market or shop, the bathhouse and its
  * barber, playing for coin, lessons, asking after people, the notice board, work to hand in; and
- * where the game includes the seedier side, dice, company and a house's gossip: game/vice.ts), and
+ * where the game includes the seedier side, dice, company and a house's gossip: game/town/vice.ts), and
  * what the deeds do. One scene serves the city view, where it opens over the plan, and the local
  * map, where it opens on foot in the place itself (screens/scene.ts shows it); the city view adds
  * walking in and leaving by a gate.
  */
-import { DRINK_OF } from '../game/alchemy';
+import { DRINK_OF } from '../game/alchemy/alchemy';
 import { moneyText, Skills, type Moodlet } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { Needs } from '../actors/needs';
@@ -17,23 +17,23 @@ import { defOf, itemName, type Item } from '../actors/items/item';
 import { languagesTaughtAt, taughtAt } from '../actors/learning';
 import type { Screen } from '../engine/screens';
 import { tidy } from '../game/grooming';
-import { BOWL, DRINK, FILL, localPrice, needsChange, needWords, servesFood, tavernDrink } from '../game/hospitality';
-import { Hospital, type HospitalAction } from '../game/hospital';
-import { jobsAt, whyNot as whyNotJob } from '../game/earning';
-import { signLine } from '../game/signs';
+import { BOWL, DRINK, FILL, localPrice, needsChange, needWords, servesFood, tavernDrink } from '../game/town/hospitality';
+import { Hospital, type HospitalAction } from '../game/town/hospital';
+import { jobsAt, whyNot as whyNotJob } from '../game/economy/earning';
+import { signLine } from '../game/draw/signs';
 import { fitAll, fitFee, toFit, type Fitter } from '../game/fitting';
 import { BOARD_KINDS, HANDOVER_KINDS } from '../game/quests';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import { LessonsScreen } from './lessons';
 import { ArtificerScreen } from './artificer';
 import { VoyageScreen } from './voyage';
-import { BLESSING_FEE } from '../game/cursing';
+import { BLESSING_FEE } from '../game/magic/cursing';
 import { NoticesScreen } from './notices';
 import type { PlayScreen } from './play';
 import { ShopScreen } from './shop';
 import { DiceScreen } from './dice';
 import { ArenaScreen } from './arena';
-import { HALLS } from '../game/factions';
+import { HALLS } from '../game/law/factions';
 import { BENCH_HOURS } from '../game/crafting';
 import { BENCHES } from '../rules/crafting';
 
@@ -78,7 +78,7 @@ export class PlaceScene {
 
   constructor(private readonly h: SceneHost, readonly place: SitePlace) {
     this.lines = this.describe(place);
-    // Served face to face (an inn, a tavern, a den): a disguise is looked over (game/outfits.ts).
+    // Served face to face (an inn, a tavern, a den): a disguise is looked over (game/law/outfits.ts).
     const keeper = KEEPERS[place.kind];
     if (keeper && this.play.session.outfits.closeLookAt(place.id, keeper)) this.lines.push(`${keeper} looks at you hard, and knows you for who you are.`);
   }
@@ -126,7 +126,7 @@ export class PlaceScene {
     return this.play.session.dealings.get(this.play.now(), p.id, what);
   }
 
-  /** What things cost here, by the town's market (game/hospitality.ts). */
+  /** What things cost here, by the town's market (game/town/hospitality.ts). */
   local(base: number, what: 'food' | 'service'): number {
     return localPrice(this.play.session, base, what);
   }
@@ -158,7 +158,7 @@ export class PlaceScene {
     const p = this.place;
     const broke = (c: number) => (this.copper() < c ? `You have ${moneyText(this.copper())}.` : undefined);
     const out: SceneAction[] = [];
-    // An innkeeper or a tapster will not serve a known villain (game/reputation.ts; from review, 10 December 2026).
+    // An innkeeper or a tapster will not serve a known villain (game/law/reputation.ts; from review, 10 December 2026).
     const rep = this.play.session.reputation, shunned = rep.shunned(rep.scopeOf(this.h.site.id));
     const turned = shunned ? `${p.kind === 'inn' ? 'The innkeeper' : 'The tapster'} will not serve ${shunned}.` : undefined;
     if (p.kind === 'inn') {
@@ -188,7 +188,7 @@ export class PlaceScene {
         out.push({ id: 'instruct', label: `Ask the priest to instruct you in ${ins.faith} (an hour)`, disabled: (shut ?? ins.why) ?? undefined });
         if (ins.ready) out.push({ id: 'convert', label: `Be received into ${ins.faith}, and turn from your own faith`, disabled: shut ?? undefined });
       }
-      // A blessing against a curse that a blessing lifts (game/cursing.ts).
+      // A blessing against a curse that a blessing lifts (game/magic/cursing.ts).
       if (this.play.session.cursing.blessable().length) out.push({ id: 'bless', label: `Ask the priest for a blessing against your curse (${moneyText(BLESSING_FEE)})`, disabled: (this.play.session.devotion.clergyRefuse() ?? shut) ?? undefined });
     } else if (p.kind === 'market' || p.kind === 'shop' || p.role === 'guild:alchemists') {
       // (The guild of alchemists sells its potions, ingredients and rare minerals: alchemy.md, Stage A4b.)
@@ -201,14 +201,14 @@ export class PlaceScene {
     } else if (p.role === 'hospital') {
       out.push(...new Hospital(this.play.session, p.name).actions());
     } else if (p.kind === 'dock') {
-      // Passage by sea to the ports on its lanes (water.md, W4: game/voyages.ts).
+      // Passage by sea to the ports on its lanes (water.md, W4: game/water/voyages.ts).
       out.push(this.play.session.voyages.dockOffer(this.h.site.id));
     } else if (p.role === 'bathhouse') {
       const bath = this.local(BATH, 'service'), barber = this.local(BARBER, 'service');
       out.push({ id: 'bath', label: `Bathe (${moneyText(bath)})`, disabled: broke(bath) });
       out.push({ id: 'barber', label: `See the barber: hair and beard (${moneyText(barber)})`, disabled: broke(barber) });
     }
-    // The seedier side, where the game includes it (N5: game/vice.ts).
+    // The seedier side, where the game includes it (N5: game/town/vice.ts).
     out.push(...this.viceActions(p, broke));
     // Clothes fitted at a tailor's, armour at an armourer's or a smith's (backlog C3).
     const fitter: Fitter | null = p.role === 'tailor' ? 'tailor' : p.role === 'smithy' ? 'armourer' : null;
@@ -221,13 +221,13 @@ export class PlaceScene {
       const ins = this.instrument();
       out.push({ id: 'busk', label: ins ? `Play your ${itemName(ins)} for coin (an hour)` : 'Play for coin (you have no instrument)', disabled: ins ? undefined : 'You carry no instrument.' });
     }
-    // A day's work here (E6: game/earning.ts).
+    // A day's work here (E6: game/economy/earning.ts).
     const earning = this.play.session.earning, me = this.play.player;
     if (me) for (const job of jobsAt(p.kind, p.role)) {
       const why = whyNotJob(me, job) ?? (earning.hasWorked(`${p.id}|${job.id}`) ? 'You have worked here today already.' : undefined);
       for (const h of [4, 8]) out.push({ id: `job:${job.id}:${h}`, label: earning.offerLabel(job, h), disabled: why });
     }
-    // The arena (D4: game/arena.ts): the games, and a bout on the sand.
+    // The arena (D4: game/below/arena.ts): the games, and a bout on the sand.
     if (p.role === 'arena') out.push(...this.arenaActions());
     // An artificer's workshop at a mages' tower or college (docs/design/magic.md, Stage M3).
     if (this.play.session.imbuing.artificerAt(p)) out.push({ id: 'artificer', label: 'Visit the artificer' });
@@ -244,7 +244,7 @@ export class PlaceScene {
     const quests = this.play.session.quests;
     if (this.boardAt(p)) out.push({ id: 'notices', label: 'Look at the notice board' });
     for (const o of quests.optionsFor({ placeId: p.id, siteId: this.h.site.id, handover: HANDOVER_KINDS.has(p.kind) })) out.push({ id: o.id, label: o.label, disabled: o.why ?? undefined });
-    // Joining what the place stands for: its guild, its order, the faith of its temple, the town (game/factions.ts).
+    // Joining what the place stands for: its guild, its order, the faith of its temple, the town (game/law/factions.ts).
     for (const j of this.play.session.factions.joinOptions(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
     // A guild hall (docs/design/factions.md, Stage F3): its benches (free to its members), and a gift toward a rank.
     const hall = this.play.session.factions.hallOf(p);
@@ -257,7 +257,7 @@ export class PlaceScene {
       const gift = this.play.session.factions.giftOption(p);
       if (gift) out.push({ id: 'guildgift', label: gift.label, disabled: gift.why ?? undefined });
     }
-    // A deserter's name cleared at a court of the realm (game/desertion.ts).
+    // A deserter's name cleared at a court of the realm (game/law/desertion.ts).
     for (const j of this.play.session.desertion.optionsAt(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
     out.push({ id: 'look', label: 'Look around' });
     if (this.h.walkIn) out.push({ id: 'walk', label: 'Walk in (the local map)' });
@@ -278,7 +278,7 @@ export class PlaceScene {
     return out;
   }
 
-  /** Dice, company, the house's gossip and a debt to it (N5: game/vice.ts). */
+  /** Dice, company, the house's gossip and a debt to it (N5: game/town/vice.ts). */
   private viceActions(p: SitePlace, broke: (c: number) => string | undefined): SceneAction[] {
     const vice = this.play.session.vice, offers = vice.offers(this.h.site, p), out: SceneAction[] = [];
     if (!offers.length) return out;
@@ -304,7 +304,7 @@ export class PlaceScene {
       this.lines = [...this.describe(p), t];
       this.play.say(t);
     };
-    // Joining the place's faction (game/factions.ts).
+    // Joining the place's faction (game/law/factions.ts).
     if (id.startsWith('join:')) {
       const t = this.play.session.factions.joinAt(p, id);
       if (t) say(t);
@@ -526,7 +526,7 @@ export class PlaceScene {
         say(this.play.session.cursing.bless());
         break;
       case 'pray': {
-        // A temple of the wanderer's own faith counts as one (game/devotion.ts); another's is a quiet place to kneel.
+        // A temple of the wanderer's own faith counts as one (game/faith/devotion.ts); another's is a quiet place to kneel.
         const dv = this.play.session.devotion, own = !!dv.faithName() && this.play.session.factions.townFaith() === dv.faithName();
         if (!dv.faithName()) {
           this.play.advance(20 * 60);

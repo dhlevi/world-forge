@@ -45,7 +45,7 @@ are free.
 | 3 | `rules/` | Pure rules that work on actors and items: a blow (`combat.ts`), a shot (`ranged.ts`), treating wounds, everyday tasks, the bestiary's fighters, where robber bands camp. No state of their own. | world, worker, game, screens |
 | 4 | `world/` | The simulated world about the wanderer: the people of the bubble and their days, paths, senses, opinions, talk, fights among people, the law's record, animals, hunting. | game, screens, components, app |
 | 4 | `worker/` | The worker thread and what it computes. | world, engine, game, screens |
-| 5 | `game/` | The game being played: the session and its parts, the map, travel, camps, weather, saving, drawing. | screens, components |
+| 5 | `game/` | The game being played: the session and its parts, the map, travel, camps, saving, the turn; by subject in its folders (`magic/`, `faith/`, `weather/`, `economy/`, `alchemy/`, `law/`, `field/`, `water/`, `deep/`, `below/`, `draw/`, `town/`, `sickness/`, `quests/`, `events/`, `camping/`). | screens, components |
 | 6 | `screens/`, `components/`, `app/` | Screens and their views, the play view, the app's start-up and wiring. | nothing (top) |
 
 When two modules on one layer both need something, it goes into a module of its own, lower down.
@@ -61,7 +61,7 @@ Its larger concerns are modules of their own that work on its state:
 
 - `game/fights.ts`: the wanderer's blows at beasts and people and those taken from them, yielding,
   and shooting and throwing.
-- `game/justice.ts`: people struck, dead and at the wanderer's mercy; crimes, witnesses, the watch,
+- `game/law/justice.ts`: people struck, dead and at the wanderer's mercy; crimes, witnesses, the watch,
   arrest and sentence; robbery; ambushes on the road.
 - `game/practice.ts`: skills put to use on the map and the road.
 - `game/camp.ts` and `game/camping/`: camps and the night.
@@ -71,72 +71,72 @@ Its larger concerns are modules of their own that work on its state:
   puddles, mud and ice, slipping, thin ice giving way.
 - `game/senses.ts` (`session.senses`): noises the wanderer hears of what they cannot see, how the
   animals sense the wanderer, sneaking, and a step taken (a snare's catch, Sneak practised).
-- `game/talking.ts` (`session.talking`): a talk begun with the one beside the wanderer (the
-  conversation itself is `game/conversation.ts`), the rumours people tell, a person looked over.
+- `game/town/talking.ts` (`session.talking`): a talk begun with the one beside the wanderer (the
+  conversation itself is `game/town/conversation.ts`), the rumours people tell, a person looked over.
 - `game/quests.ts` (`session.quests`), with `game/life.ts`, `game/events.ts` and
-  `game/whereabouts.ts`: the quests, the obligations of the character's life, the storyteller's
+  `game/town/whereabouts.ts`: the quests, the obligations of the character's life, the storyteller's
   events, and where people are to be found. Each kind of event is an entry of its own
   (`game/events/kind.ts`, `EventKindDef`: how it begins, goes on, and what can be said and done in
   it), by where it happens: `events/road.ts`, `events/town.ts`, `events/ties.ts` (the life's) and
   `events/army.ts` (patrols and camps); `events.ts` is the storyteller and the registry.
-- `game/deep.ts` (`session.deep`) and `game/deep-politics.ts` (`session.politics`): the travel
+- `game/deep/deep.ts` (`session.deep`) and `game/deep/deep-politics.ts` (`session.politics`): the travel
   map of the deep, its crossings, waypoints and caravans, and the realms of the deep as they meet
   the wanderer ([underworld.md](design/underworld.md)). Its crossings, caravans and journeys
-  planned are `game/deep-way.ts`, and the gates and bands met on the way `game/deep-meet.ts`.
+  planned are `game/deep/deep-way.ts`, and the gates and bands met on the way `game/deep/deep-meet.ts`.
 - `world/population.ts` (`session.people`): the people of the bubble and their days; those moved
   out of their day (summoned, brought, chasing, released, killed: `world/people-moves.ts`) and what
   they make heard (`world/people-voices.ts`) are modules of their own.
-- `game/epidemics.ts`, `game/zoonoses.ts` and `game/pests.ts`: outbreaks in the towns, sickness
+- `game/sickness/epidemics.ts`, `game/sickness/zoonoses.ts` and `game/sickness/pests.ts`: outbreaks in the towns, sickness
   from beasts, and vermin ([illness.md](design/illness.md)).
 - The economy ([economy.md](design/economy.md)):
-  - `game/markets.ts` (`session.markets`): the markets in play over the seed's (`worker/markets.ts`),
+  - `game/economy/markets.ts` (`session.markets`): the markets in play over the seed's (`worker/markets.ts`),
     what has moved them, the traders between them, prices elsewhere;
-  - `game/realms.ts` (`session.realms`): the realms of the land in play (wars and peace, harvests,
+  - `game/economy/realms.ts` (`session.realms`): the realms of the land in play (wars and peace, harvests,
     murrain, the fineness of their coin) over the seed's (`worker/realms.ts`);
-  - `game/coinage.ts` (`session.coins`): the coin of the place, what a coin is taken at, money
+  - `game/economy/coinage.ts` (`session.coins`): the coin of the place, what a coin is taken at, money
     changers and barter; the wanderer's inventory reckons its purse by it (`Inventory.coinage`, set
     for the wanderer's own; every other inventory takes coin at its face);
-  - `game/stall-prices.ts`: what a stall asks and gives, apart from the shop's screen so that it
+  - `game/economy/stall-prices.ts`: what a stall asks and gives, apart from the shop's screen so that it
     can be tested;
-  - `game/earning.ts` (`session.earning`): wages for a day's work;
-  - `game/train.ts` (`session.train`): the pack mule and the handcart.
-  - `game/dealings.ts` (`session.dealings`): the day's checks at each place (the haggling at a
+  - `game/economy/earning.ts` (`session.earning`): wages for a day's work;
+  - `game/economy/train.ts` (`session.train`): the pack mule and the handcart.
+  - `game/economy/dealings.ts` (`session.dealings`): the day's checks at each place (the haggling at a
     stall, persuasion at an inn), once a day and saved.
 - The places of challenge (docs/design/dungeons.md, D3 to D5), each a part with its own save
   section:
-  - `game/labyrinth.ts` (`session.labyrinths`; the maze in core `dungeons/labyrinth.ts`): the
+  - `game/below/labyrinth.ts` (`session.labyrinths`; the maze in core `dungeons/labyrinth.ts`): the
     keepers' watches, the fee, the run and the book (`places.labyrinths`);
-  - `game/arena.ts` (`session.arenas`; screens/arena.ts): the gladiators, the fight days, bets and
+  - `game/below/arena.ts` (`session.arenas`; screens/arena.ts): the gladiators, the fight days, bets and
     the wanderer's bouts (`arena`);
-  - `game/endless.ts` (`session.endless`; core `dungeons/kinds.ts`, `endlessLevels`, and
+  - `game/below/endless.ts` (`session.endless`; core `dungeons/kinds.ts`, `endlessLevels`, and
     `local/chunk.ts`, `setEndless`): the visits, the levels laid about the wanderer, the deepest
     reached (`endless`).
-- `game/rescue.ts` (`session.rescue`): the people about coming to the aid of a wanderer set on
+- `game/law/rescue.ts` (`session.rescue`): the people about coming to the aid of a wanderer set on
   unprovoked (fights whose foe is a beast are worked out here: world/strife.ts, `onBeast`).
-- `game/households.ts` (`session.households`): other people's houses: whose house a tile is in
+- `game/town/households.ts` (`session.households`): other people's houses: whose house a tile is in
   (the roof's building id against the residents' `homeId`), leave to be there, barred outer doors
   and knocking, the household's answer to an intruder, the furniture stocked by their means and
   taking it as theft (`places.households`).
-- `game/reputation.ts` (`session.reputation`; the store in `world/reputation.ts`): where a deed is
+- `game/law/reputation.ts` (`session.reputation`; the store in `world/reputation.ts`): where a deed is
   done (city, region, kingdom: `LocalSite.region`, `.realm`), who saw it, and what a reputation
   does (strangers' regard, the watch, prices, the work asked, knocking) (`reputation`).
-- `game/outfits.ts` (`session.outfits`): outfits kept with the belongings (`InventoryData.outfits`),
+- `game/law/outfits.ts` (`session.outfits`): outfits kept with the belongings (`InventoryData.outfits`),
   the disguise worn and its quality, the persona the wanderer is taken for (the law keeps a
   persona's record apart: world/law.ts, `who`), and its exposure (`reputation.disguise`).
-- `game/factions.ts` (`session.factions`; the book in `world/factions.ts`): who belongs to what (from
+- `game/law/factions.ts` (`session.factions`; the book in `world/factions.ts`): who belongs to what (from
   a resident's means, trade, town, faith, order and notes), rivalries and wars, a person's view of
   the wanderer by their factions, deeds for and against them, joining, secret signs and hostility
   (`factions`).
-- `game/desertion.ts` (`session.desertion`): a deserter's flight from the army of the realm they
+- `game/law/desertion.ts` (`session.desertion`): a deserter's flight from the army of the realm they
   served: the charge posted in its towns, the army's patrols and camps taking them, and the name
   cleared (`desertion`).
-- `game/hospitality.ts`: what inns and taverns give and charge, apart from the place's scene.
+- `game/town/hospitality.ts`: what inns and taverns give and charge, apart from the place's scene.
 - Content options (`game/content.ts`, `session.state.content`), chosen with a new world, saved and
   changeable in play:
-  - `game/attraction.ts` (`session.attraction`; rules in `rules/attraction.ts`): who is drawn to
+  - `game/town/attraction.ts` (`session.attraction`; rules in `rules/attraction.ts`): who is drawn to
     whom, in first impressions and talk (C6, C7);
-  - `game/vice.ts` (`session.vice`; houses placed by `worker/vice.ts`, the dice in
-    `rules/dice.ts` and `game/dice-table.ts`): the seedier side (N5), its places added to a town's
+  - `game/town/vice.ts` (`session.vice`; houses placed by `worker/vice.ts`, the dice in
+    `rules/dice.ts` and `game/town/dice-table.ts`): the seedier side (N5), its places added to a town's
     only while the game includes it (`vice.places`, `vice.view`).
 
 **What a part asks of the session.** A part takes the session, but declares the few things it uses
@@ -205,7 +205,7 @@ Everything runs in game seconds. After each of the wanderer's actions (and each 
 2. **The bubble** (`PlaySession.bubbleTurn`), on the local map only:
    1. the people of the bubble live their day (`world/population.ts`);
    2. those in fights act, at most twice per action of the wanderer (`world/strife.ts`);
-   3. the watch who know a wanted face, any watch sent for, and cutpurses felt (`game/justice.ts`);
+   3. the watch who know a wanted face, any watch sent for, and cutpurses felt (`game/law/justice.ts`);
    4. the quests' roles, clocks and checks (`game/quests.ts`), then the storyteller's events
       (`game/events.ts`);
    5. the places below, the animals and the snares (`world/fauna.ts`, `world/hunting.ts`), and
@@ -288,8 +288,9 @@ flat map of chosen ground, objects and heights with the wanderer placed. A new t
 
 1. Agree the design in `docs/design/` (decisions are marked Decided).
 2. Put pure rules in `rules/`, the world's behaviour in `world/`, what the worker computes in
-   `worker/` (with its messages in `protocol.ts`), and the wanderer's side in a module of `game/`
-   wired into the session.
+   `worker/` (a plain request as a row of `requests.ts` and its handler; only what carries state or
+   images in `protocol.ts`), and the wanderer's side in a module of `game/`, in its subject's
+   folder, wired into the session (its hooks in `session-wiring.ts`, its time in `turn.ts`).
 3. Put a screen in `screens/` with its view in `screens/views/`, and its key in the Keys screen.
 4. If the save changes, add a migration step and a fixture.
 5. Add a test script, and run `npm run typecheck`, `npx eslint .` and `npm test`.
@@ -320,9 +321,9 @@ layouts and the deep's tunnels). Exports used nowhere: nine (`airTemp`, `byGrade
 
 **What has grown.** `game/` is one flat folder of 134 modules (beside `quests/`, `events/` and
 `camping/`). `PlaySession` holds 91 parts; its constructor is 325 lines of wiring, and the file 1,617
-lines. `Game` takes 46 hooks set by the session. Over 1,000 lines: `game/magic.ts` (1,512),
-`world/fauna.ts` (1,260), `actors/health.ts` (1,111), `game/game.ts`, `game/renderer.ts`,
-`game/spell-effects.ts`; in the core, `local/chunk.ts` (1,709; `makeChunk` still one pass).
+lines. `Game` takes 46 hooks set by the session. Over 1,000 lines: `game/magic/magic.ts` (1,512),
+`world/fauna.ts` (1,260), `actors/health.ts` (1,111), `game/game.ts`, `game/draw/renderer.ts`,
+`game/magic/spell-effects.ts`; in the core, `local/chunk.ts` (1,709; `makeChunk` still one pass).
 
 **Debts found, in the order to pay them:**
 
@@ -343,7 +344,10 @@ lines. `Game` takes 46 hooks set by the session. Over 1,000 lines: `game/magic.t
    their own state, saved, and stay.)
 3. **A worker message is written four times** (`protocol.ts`, `game.worker.ts`,
    `app/worker-client.ts`, the `SessionWorld` field). One typed table of requests and their answers
-   would make it two: the table and the handler. (M.)
+   would make it two: the table and the handler. (M.) **Done** (18 December 2026):
+   `worker/requests.ts` (`Requests`), answered by `ANSWERS` in `game.worker.ts` and asked by
+   `WorkerClient.request` (`SessionWorld.request` in the session); the eighteen plain requests moved
+   onto it. Those that carry state, transfer images or answer chunks stay in `protocol.ts`.
 4. **`game/` by subject.** Folders for what already belongs together: faith (`devotion`, `teaching`
    and its shrines), magic (`magic`, `spell-effects`, `imbuing`, `placed`, `servants`, `body-magic`,
    `sigils`, `shapes`, `cursing`, `curses`), weather and fire (`weather`, `storms`, `fires`,
@@ -352,18 +356,28 @@ lines. `Game` takes 46 hooks set by the session. Over 1,000 lines: `game/magic.t
    `factions`, `desertion`, `rescue`), the field (`fieldcraft`, `fieldwork`, `hunt`, `trapping`,
    `fishing`, `woodcraft`, `mining`, `herbs`, `digging`, `diving`), the water (`boats`, `ferries`,
    `voyages`), the deep (`deep*`). Moved by a script with the imports and the doc comments' paths. (M,
-   mechanical; best done between stages.)
+   mechanical; best done between stages.) **Done** (18 December 2026): 102 modules into `magic/`,
+   `faith/`, `weather/`, `economy/`, `alchemy/`, `law/`, `field/`, `water/`, `deep/`, `below/`
+   (the places below, the labyrinths, the arenas, cursed lands), `draw/`, `town/` (talk, houses,
+   inns, vice) and `sickness/`; the session, the map, the save, the turn, travel and the fights stay
+   at the top. `game/` has 34 modules of its own now.
 5. **The session's wiring.** The constructor's hooks for the bubble, the map and the fights become
    `wire…` functions beside the parts they join (as `session-turn.ts` did for the turn), so the
-   session reads as a list of parts. (M.)
+   session reads as a list of parts. (M.) **Done** (18 December 2026): `game/session-wiring.ts`
+   (`wireGame`, the map's hooks; `wireBubble`, the people, fights, law and beasts); the session is
+   1,368 lines.
 6. **Small helpers written again.** `cap` 17 times (one in `util.ts`, one in the core's
    `lang/text.ts`), the Chebyshev distance 5 times besides `util.ts` and some 97 times inline,
    `clamp` 4 times. (S.) **Done** (18 December 2026): `cap` from `util.ts` in the game and
    `lang/text.ts` in the core; `chebXY` beside `cheb` in `util.ts`, for the five copies and 91 of
    the inline ones; the game's `clamp` from `util.ts` (the core's two stay, having no shared helper).
-7. **Large modules,** when next worked on: `game/magic.ts` (the spells known and cast apart from the
+7. **Large modules,** when next worked on: `game/magic/magic.ts` (the spells known and cast apart from the
    pools and the book), `world/fauna.ts` (senses and fear apart from movement and herds),
    `local/chunk.ts` (`makeChunk`'s phases as steps, checked by the local hash). (L, as they come.)
+   **Done in part** (18 December 2026): each effect's own work in `game/magic/spell-works.ts`
+   (`magic.ts` 1,034 lines); beasts' fighting in `world/beast-fights.ts` (`fauna.ts` 1,037); the
+   floors above and below in `local/chunk-floors.ts`, the local hash unchanged (`3efa4c0b` at
+   Onson, r 3). `makeChunk`'s other phases share many of its locals; they stay until worked on.
 8. The nine unused exports removed. (S.) **Done** (18 December 2026), with the calendar's unused
    air temperature.
 
@@ -385,7 +399,7 @@ harvests in the worker, the tests side by side).
   curse, the floors) could become steps over a shared chunk state, checked by the local hash.
   `towns/manager.ts` (1,410: `generateBlock` the largest). Elsewhere in the core, long tables of
   content rather than code (`lang/script.ts`, `lore/faiths.ts`, `lore/myths.ts`, `dungeons/kinds.ts`,
-  `keys/flavour.ts`). In the game, `game/session.ts` (1,440), `game/deep.ts` (960),
+  `keys/flavour.ts`). In the game, `game/session.ts` (1,440), `game/deep/deep.ts` (960),
   `world/population.ts` (870) and `game/quests.ts` (860). (Counted 11 December 2026.)
 - **Done 11 December 2026:** the economy's baseline under the determinism check; the deep's map on
   the one projection; the events as entries by kind; the deep, the people and the session split;

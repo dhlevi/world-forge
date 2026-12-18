@@ -1,6 +1,6 @@
 /**
  * The imbuing window (from the cast window, or an artificer's: docs/design/magic.md, Stage M3;
- * game/imbuing.ts): a spell, the way it is to act, the thing to lay it in and the anchor to hold it
+ * game/magic/imbuing.ts): a spell, the way it is to act, the thing to lay it in and the anchor to hold it
  * (a gemstone, a relic, or a rune cut in the thing), with the complexity against what the anchor
  * holds, the chance of cracking it, the roll, the hours and the cost. At an artificer's, their
  * spells are offered, and the work is theirs, for a fee.
@@ -12,7 +12,7 @@ import type { SpellData } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { itemName } from '../actors/items/item';
 import { anchorOf, anchorWords, MODES, modeWhy, takesRune, type ImbueMode } from '../rules/imbuing';
-import type { ImbueOrder, ImbuePlan } from '../game/imbuing';
+import type { ImbueOrder, ImbuePlan } from '../game/magic/imbuing';
 import type { SitePlace } from '../worker/protocol';
 import type { PlayScreen } from './play';
 import ImbueView from './views/ImbueView.vue';

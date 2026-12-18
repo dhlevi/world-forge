@@ -228,7 +228,7 @@ console.log('\nstage F2: unrest, ranks, fences, sides, quarrels, the factions\' 
 }
 {
   // Rival guilds come to blows, in time.
-  const { TRADES } = await import('../src/game/factions');
+  const { TRADES } = await import('../src/game/law/factions');
   const { hashString } = await import('@worldforge/core/gen/rng');
   const guilds = TRADES.filter((x) => x.guild);
   let pair: [string, string] | null = null;

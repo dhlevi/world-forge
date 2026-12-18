@@ -1,6 +1,6 @@
 /**
  * River crossings (docs/design/water.md, W3; core local/crossings.ts, local/chunk.ts, towns/city.ts,
- * local/travel.ts; game/ferries.ts): on a real world, makeshift crossings lie near settlements and
+ * local/travel.ts; game/water/ferries.ts): on a real world, makeshift crossings lie near settlements and
  * away from the roads, and only fallen logs over small rivers in the remote wild; the same world
  * always has the same ones; a bridge, footbridge or log is dry going from bank to bank on the local
  * map; a ferry has a landing and a bell on each bank; the travel map crosses by them (no swim); a
@@ -15,7 +15,7 @@ import { TravelGrid } from '@worldforge/core/local/travel';
 import { generateWorld } from '@worldforge/core/gen/world';
 import type { Settlement } from '@worldforge/core/gen/settlements';
 import { journeyWords } from '../src/game/travel-ui';
-import { FERRY_FARE } from '../src/game/ferries';
+import { FERRY_FARE } from '../src/game/water/ferries';
 import { failures, ok } from './harness';
 
 

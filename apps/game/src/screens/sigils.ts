@@ -1,5 +1,5 @@
 /**
- * The sigils window (from the cast window; docs/design/magic.md, Stage M7; game/sigils.ts): the
+ * The sigils window (from the cast window; docs/design/magic.md, Stage M7; game/magic/sigils.ts): the
  * names the wanderer knows, whether the true name is known where it is hidden, each name's figure,
  * drawing a sigil of one (an hour), and the sigils carried.
  */

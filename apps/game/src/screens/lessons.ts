@@ -5,7 +5,7 @@
  * spoken and written (actors/learning.ts, languagesTaughtAt): the town's own letters, and in a
  * city the tongues heard there.
  *
- * Where magic is taught (game/teaching.ts): the spell skills of the schools its teachers know, only
+ * Where magic is taught (game/magic/teaching.ts): the spell skills of the schools its teachers know, only
  * to one taken on as a pupil; the parts of magic and the crafts' taught recipes, and treatises for a
  * college's members; and asking a tower's master or a witch to take one on.
  */
@@ -19,7 +19,7 @@ import { SKILL, skillWord } from '../actors/data/skills';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { languageLesson, languagesTaughtAt, lesson, lessonLimit, lessonPrice, taughtAt, teacherLevel, type LanguageCourse } from '../actors/learning';
 import { background } from '../app/errors';
-import type { Teachable } from '../game/teaching';
+import type { Teachable } from '../game/magic/teaching';
 import LessonsView from './views/LessonsView.vue';
 
 export interface Course {
@@ -41,7 +41,7 @@ export class LessonsScreen extends Screen {
 
   constructor(readonly play: PlayScreen, readonly place: SitePlace, readonly site: SiteInfo) {
     super();
-    // An hour with a teacher at close quarters: a disguise is looked over (game/outfits.ts).
+    // An hour with a teacher at close quarters: a disguise is looked over (game/law/outfits.ts).
     play.session.outfits.closeLookAt(`${place.id}#lessons`, 'Your teacher');
     // Where magic is taught, the spell skills are those of the schools its teachers know.
     const magic = play.session.teaching.spellSkillsAt(place);
@@ -102,7 +102,7 @@ export class LessonsScreen extends Screen {
     return skillWord(c.teacher);
   }
 
-  /** A lesson's fee by the wanderer's name here (game/reputation.ts): a known trader pays less, a known rogue more. */
+  /** A lesson's fee by the wanderer's name here (game/law/reputation.ts): a known trader pays less, a known rogue more. */
   private fee(base: number): number {
     // Half to a member of the hall's guild (docs/design/factions.md, Stage F3).
     const half = this.play.session.factions.hallRank(this.place) >= 0 ? 0.5 : 1;
@@ -132,7 +132,7 @@ export class LessonsScreen extends Screen {
       const how = gained >= 1.5 ? 'and learn a good deal' : gained >= 0.5 ? 'and learn something' : 'but it is slow going today';
       this.play.say(`You spend ${done === 1 ? 'an hour' : `${done} hours`} at ${this.nameOf(c)} with a teacher, ${how}.`);
       for (const n of s.takeNotes()) this.play.say(n.text);
-      // Study of letters, tongues and lore (not arms or crafts), seen by the teacher: a name as a scholar (game/reputation.ts).
+      // Study of letters, tongues and lore (not arms or crafts), seen by the teacher: a name as a scholar (game/law/reputation.ts).
       const g = c.lang ? 'Knowledge' : SKILL.get(c.skill)?.group;
       if (g === 'Knowledge' || g === 'Magic') this.play.session.reputation.deed('academic', done * 0.5, 1);
     }

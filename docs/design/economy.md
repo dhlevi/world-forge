@@ -201,7 +201,7 @@ The economy is built in six stages, each tried in play before the next:
    difference in price pays for the carrying, with tolls and closures by relations and war; the
    caravans met on the road carrying real cargo.
 4. **E4. Events.** **Decided, all four:** harvests from the weather; the plague and the other
-   outbreaks from the epidemics (game/epidemics.ts); banditry on the roads; and new wars and peace
+   outbreaks from the epidemics (game/sickness/epidemics.ts); banditry on the roads; and new wars and peace
    between the realms of the land, from their rivalries, claims and wealth, told in rumours.
 5. **E5. Money.** **Decided:** the realms' own coins in the purse, not one value under local
    names: foreign coin taken at a discount, money changers for a fee, debasement in war, barter in
@@ -227,8 +227,8 @@ The economy is built in six stages, each tried in play before the next:
   salt fish costs half as much on the coast as inland.
 - **Villages** are laid on the local map, not by the world. A village's market is made in play from
   the nearest town's (within some 50 km): its staples, salt, timber, cloth and tools, and what the
-  country makes plenty of, at that town's prices, for 300 people (`game/markets.ts`, `villageOf`).
-- **In play** (`game/markets.ts`, `Markets`): each market's stock of each good is kept as a share
+  country makes plenty of, at that town's prices, for 300 people (`game/economy/markets.ts`, `villageOf`).
+- **In play** (`game/economy/markets.ts`, `Markets`): each market's stock of each good is kept as a share
   of its target (so many days of its people's use). A good's price there is its price before trade
   times `(stock)^-0.7`, from half to two and a half times. Day by day a stock goes a twentieth of the
   way back to its target, so a market drained or glutted is itself again in a few months. Only the
@@ -261,7 +261,7 @@ The economy is built in six stages, each tried in play before the next:
   the price and what is left move as one buys, and as one sells. A market buys trade goods near
   their price there (0.73 to 0.88 of it by the haggling, against a third to a half for things used; see the fixes below),
   so a good carried from where it is cheap to where it is dear pays.
-- **The pack mule and the handcart** (`game/train.ts`): bought at the stables or the market (320
+- **The pack mule and the handcart** (`game/economy/train.ts`): bought at the stables or the market (320
   and 70 copper), they join the wanderer's train. A mule carries 100 kg and 160 litres, a handcart
   200 kg and 300 litres, and what they carry weighs nothing on the wanderer. Led, a beast follows a
   step behind on the local map, each in the steps of the one before; where the wanderer goes that it
@@ -309,7 +309,7 @@ The economy is built in six stages, each tried in play before the next:
   market than in its neighbour by more than the carrying and the tolls, traders carry it, and the two
   prices come together, the smaller market's the more. After sixty rounds no way pays more than a few
   hundredths over its costs. The whole of it takes about half a second for a world, in the worker.
-- **In play** (`game/markets.ts`): a market moved off its balance (by the wanderer, and by the events
+- **In play** (`game/economy/markets.ts`): a market moved off its balance (by the wanderer, and by the events
   of E4) trades with its neighbours day by day: where a good is dearer in one than the other by more
   than the costs, a share of it is carried across, so a glut or a want spreads to the country about
   and eases sooner (`carry`).
@@ -328,7 +328,7 @@ The economy is built in six stages, each tried in play before the next:
 
 ## E4: Events, as built (7 December 2026)
 
-The realms of the land in play (`game/realms.ts`), from the seed's (`worker/realms.ts`: each
+The realms of the land in play (`game/economy/realms.ts`), from the seed's (`worker/realms.ts`: each
 independent realm, its seat and the climate there, its neighbours, its relations and claims, and the
 wars going on at the start).
 
@@ -351,13 +351,13 @@ wars going on at the start).
     or more), olive oil and wine half as much, and the condition (down to -20 for a failed harvest);
   - a war makes tools and arms, iron and horses 30% dearer, food 12% (25% on a border with the
     enemy), and the luxuries 10% cheaper, less wanted; the condition falls by 10, or 20 on the border;
-  - sickness in a town (game/epidemics.ts, `sickIn`) makes cloth and tools dearer as hands are short
+  - sickness in a town (game/sickness/epidemics.ts, `sickIn`) makes cloth and tools dearer as hands are short
     (up to half again), the luxuries less wanted, and the condition fall (up to 40 in a plague);
   - the toll on a way follows the realms' relation now, and a way between realms at war is shut;
   - bandits: each month a road's chance of bandits on it is 1.5%, twice where a town at either end is
     poor (condition under 35), three times where either realm is at war. A way with bandits costs 15%
     of a good's price more to carry along, and the robbers met on the road about it are two and a half
-    times as likely (game/justice.ts, `roadside`).
+    times as likely (game/law/justice.ts, `roadside`).
 - **The traders answer.** The markets the world's events move trade with their neighbours too, day
   by day (`carry`): grain goes into a hungry realm across its borders, where the ways are open. With
   a few thousand markets moved, a day of the world's markets takes some 50 ms; only the goods moved
@@ -374,7 +374,7 @@ wars going on at the start).
 
 ## E5: Money, as built (7 December 2026)
 
-- **The realms' coin** (`game/coinage.ts`): each independent realm of the land mints its own, named
+- **The realms' coin** (`game/economy/coinage.ts`): each independent realm of the land mints its own, named
   as the generator names it (crowns, dinars, iron teeth, leaves...), ten to one in every realm. A
   realm in the poorer two fifths by wealth mints only copper and silver, and its coin is told in those
   alone ("347 silver and 1 copper"). The cities of the deep have a coin of their own ("coin of the
@@ -390,7 +390,7 @@ wars going on at the start).
   a tenth off, and for the silver in it against the coin of the place; a money changer at a town's
   market pays 96 in a hundred of its worth, a city's 97 (the shop's **Coin** tab lists the purse by
   coinage, with what each is worth to a seller and what the changer gives).
-- **Debasement** (`game/realms.ts`): a realm at war thins its coin by 0.6% of its silver a month, to
+- **Debasement** (`game/economy/realms.ts`): a realm at war thins its coin by 0.6% of its silver a month, to
   no less than 0.6 of it, and makes it good again at peace at half that pace. It is told when its
   coin falls below nine parts in ten. At home its prices rise as `fineness^-0.8`; abroad its coin is
   taken for the silver it holds. The trade between markets reckons in silver, so a thinned coin moves
@@ -406,7 +406,7 @@ wars going on at the start).
 
 ## E6: Earning, as built (7 December 2026)
 
-- **A day's work** (`game/earning.ts`): the places of a town offer work, for half a day or a day:
+- **A day's work** (`game/economy/earning.ts`): the places of a town offer work, for half a day or a day:
   loading the ships at the docks (10 copper a day at the usual price of work), carrying for the
   stallholders (7) or writing letters (12, for one who can read and write) at the market, the
   bellows (6) or, for one who knows the anvil, the anvil (14) at a smithy, the foundry, the bakery
@@ -430,7 +430,7 @@ wars going on at the start).
 
 ## Fixes after the first review (7 December 2026)
 
-- **A stall lives on the difference** (`game/stall-prices.ts`): trade goods are bought at 0.93 to
+- **A stall lives on the difference** (`game/economy/stall-prices.ts`): trade goods are bought at 0.93 to
   1.12 of the market's price by the day's haggling (`TRADE_BUY`) and sold for 0.73 to 0.88 of it
   (`TRADE_SELL`), each always below the other, and the price asked is rounded up: a good bought and
   sold again at once at one stall always loses (before, a good haggle bought at 0.82 and sold at
@@ -450,7 +450,7 @@ wars going on at the start).
 - **A day's work is paid** at the wage and in the coin of the place where it was taken on.
 - **A damaged save** whose markets, realms, pack beasts or purse are not as the game writes them is
   refused with a plain message (`checkSave`).
-- **The day's dealings are saved** (`game/dealings.ts`, `Earning.export`, `MarketsData.barters`):
+- **The day's dealings are saved** (`game/economy/dealings.ts`, `Earning.export`, `MarketsData.barters`):
   the haggling at each stall and the persuasion at an inn, the work done at each place or for each
   person, and what a seller has paid out and owes in trade where coin is scarce. A reload rolls
   none of them again; each is fresh the next day.

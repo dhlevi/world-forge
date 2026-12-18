@@ -10,7 +10,7 @@
  */
 import { kindOf } from '../rules/oils';
 import { background } from '../app/errors';
-import { qualityWord } from '../game/outfits';
+import { qualityWord } from '../game/law/outfits';
 import type { Outfit } from '../actors/items/inventory';
 import { isGarment, soiled } from '../actors/items/soil';
 import { butcher, hasHideToTake, skin, speciesOfCarcass, whyNoSkin } from '../world/hunting';
@@ -24,7 +24,7 @@ import { defOf, itemName, itemValue, fitsSize, ownBulk, ownWeight, type Item } f
 import { FILTERS, TABS, type InvTab, type KindFilter, type SortBy } from './inventory-lists';
 export { FILTERS, SORTS, TABS, type InvTab, type KindFilter, type SortBy } from './inventory-lists';
 import { type Ground, storageAt } from '../game/ground';
-import { BEASTS, type Beast } from '../game/train';
+import { BEASTS, type Beast } from '../game/economy/train';
 import InventoryView from './views/InventoryView.vue';
 import { Needs } from '../actors/needs';
 import { cookPortion, eatPortion, mendNeeds, mendThing } from '../rules/tasks';
@@ -49,7 +49,7 @@ export interface Spot {
   label: string;
   /** Room in furniture (litres); none for open ground. */
   litres?: number;
-  /** A beast of the wanderer's train (game/train.ts): its load. */
+  /** A beast of the wanderer's train (game/economy/train.ts): its load. */
   beast?: boolean;
 }
 
@@ -77,7 +77,7 @@ export class InventoryScreen extends Screen {
     message: '',
     /** Bumped after every change to the wanderer (the items themselves are not reactive). */
     version: 0,
-    /** A new outfit being named (game/outfits.ts): its name, and for a disguise whom it makes the wanderer out to be and the trade claimed. */
+    /** A new outfit being named (game/law/outfits.ts): its name, and for a disguise whom it makes the wanderer out to be and the trade claimed. */
     outfit: { name: '', disguise: false, persona: '', claims: '' },
     /** The tab shown (docs/design/reputation.md, R3), what kinds are shown in a list and how it is sorted. */
     tab: 'body' as InvTab,
@@ -115,13 +115,13 @@ export class InventoryScreen extends Screen {
     const out: Spot[] = [{ x: g.px, y: g.py, label: 'On the ground here' }];
     for (const [dx, dy] of [[0, 0], ...DIRS]) {
       const st = storageAt(g.map, g.px + dx, g.py + dy);
-      // A locked chest keeps its things until it is opened (game/locks.ts).
+      // A locked chest keeps its things until it is opened (game/below/locks.ts).
       if (st && this.play.session.locks.shut(g.px + dx, g.py + dy, g.z)) continue;
       if (st) out.push({ x: g.px + dx, y: g.py + dy, label: st.look[0].toUpperCase() + st.look.slice(1), litres: st.litres });
     }
     // Open ground under furniture counts as the furniture.
     if (out.length > 1 && out[1].x === g.px && out[1].y === g.py) out.shift();
-    // The loads of the wanderer's beasts beside them (game/train.ts).
+    // The loads of the wanderer's beasts beside them (game/economy/train.ts).
     const train = this.play.session.train;
     for (const b of train.beside()) {
       const v = train.spotOf(b), l = train.load(b), d = BEASTS[b.kind];
@@ -139,7 +139,7 @@ export class InventoryScreen extends Screen {
 
   /**
    * The things lying about, on the ground and on the wanderer's beasts: a store and its tile for a
-   * place (a beast's load is kept at the tile 0, 0 of its own store: game/train.ts).
+   * place (a beast's load is kept at the tile 0, 0 of its own store: game/economy/train.ts).
    */
   private get gr(): Pick<Ground, 'at' | 'all' | 'inside' | 'put' | 'take' | 'bulk'> {
     const g = this.game.ground, train = this.play.session.train;
@@ -172,7 +172,7 @@ export class InventoryScreen extends Screen {
     this.play.session.redraw();
   }
 
-  /** The purse, mint by mint (E5: game/coinage.ts). */
+  /** The purse, mint by mint (E5: game/economy/coinage.ts). */
   purseLines(): string[] {
     return this.play.session.coins.purseLines(this.inv);
   }
@@ -306,7 +306,7 @@ export class InventoryScreen extends Screen {
     const n = this.actor.get(Needs);
     const food = it && defOf(it).food;
     if (!it || !n || !food || r.from !== 'inv') return;
-    // Ale, wine and spirits: a draught at a time, and the drink tells (Stage A2; game/alchemy.ts).
+    // Ale, wine and spirits: a draught at a time, and the drink tells (Stage A2; game/alchemy/alchemy.ts).
     const drank = this.play.session.alchemy.drinkFrom(it);
     if (drank) {
       this.done(drank);
@@ -333,7 +333,7 @@ export class InventoryScreen extends Screen {
         this.state.message = o.text;
         return;
       }
-      // Raw meat of a beast that carried an illness (game/zoonoses.ts).
+      // Raw meat of a beast that carried an illness (game/sickness/zoonoses.ts).
       if (foul) this.play.session.zoonoses.eaten({ ...it, foul });
       msg = o.text;
       if (o.mood) this.mood(o.mood, 6);
@@ -425,9 +425,9 @@ export class InventoryScreen extends Screen {
       this.state.message = 'You need a blade to butcher it.';
       return;
     }
-    // A carrier's blood on the hands; its meat carries it (game/zoonoses.ts).
+    // A carrier's blood on the hands; its meat carries it (game/sickness/zoonoses.ts).
     this.play.session.zoonoses.butchered(it, res.items);
-    // A beast's body studied: its form is known (game/shapes.ts).
+    // A beast's body studied: its form is known (game/magic/shapes.ts).
     const kind = speciesOfCarcass(it);
     if (kind) this.play.session.shapes.learn(kind.id, 'butchered');
     if (r.from === 'inv') this.inv.drop(it.uid);
@@ -546,7 +546,7 @@ export class InventoryScreen extends Screen {
     }
     // A brewed potion (Stage A2): drunk; and the mortar opens the brewing window.
     if (r.from === 'inv' && it.potion && it.potion.base !== 'oil') out.unshift({ label: 'Drink the potion', target: 'potion', why: null });
-    // An oil (Stage A3; game/oils.ts): its harm onto a weapon or missiles, or its good rubbed on.
+    // An oil (Stage A3; game/alchemy/oils.ts): its harm onto a weapon or missiles, or its good rubbed on.
     if (r.from === 'inv' && it.potion?.base === 'oil') {
       const oils = this.play.session.oils;
       out.unshift({ label: 'Rub it on (its good effects, without toxicity)', target: 'rub', why: kindOf(it.potion).length ? null : 'There is nothing in it to do you good.' });
@@ -574,9 +574,9 @@ export class InventoryScreen extends Screen {
       this.play.session.magic.fill(it);
       out.unshift({ label: `Open it: its spells (${it.spells?.length ?? 0}), in the cast window`, target: 'spells' });
     }
-    // A thing with charges of a spell laid in it (docs/design/magic.md, Stage M3; game/imbuing.ts).
+    // A thing with charges of a spell laid in it (docs/design/magic.md, Stage M3; game/magic/imbuing.ts).
     if (it.imbued?.charges !== undefined && r.from === 'inv') out.unshift({ label: `Recharge it (${it.imbued.charges} of ${it.imbued.max}): a charge`, target: 'recharge', why: this.play.session.imbuing.whyNotRecharge(it) });
-    // A treatise on a part of magic (docs/design/magic.md, Stage M2; game/teaching.ts).
+    // A treatise on a part of magic (docs/design/magic.md, Stage M2; game/magic/teaching.ts).
     if (it.part && r.from === 'inv') out.unshift({ label: 'Study it through', target: 'treatise', why: this.play.session.teaching.whyNotStudy(it) });
     if (it.def === 'feathers' && r.from === 'inv') {
       out.unshift({ label: 'Make arrows (in the crafting window)', target: 'fletch' });
@@ -869,7 +869,7 @@ export class InventoryScreen extends Screen {
     return out;
   }
 
-  // ---- Outfits and disguises (game/outfits.ts) ---------------------------------------------------
+  // ---- Outfits and disguises (game/law/outfits.ts) ---------------------------------------------------
 
   /** The outfits kept, each with what of it is missing or not worn, and whether it is the disguise worn. */
   outfits(): { o: Outfit; missing: number; off: number; worn: boolean }[] {

@@ -6,10 +6,10 @@
  * - **At hand:** what the wanderer carries, what lies on the ground beside them (a log where it fell),
  *   and what their handcart or mule holds beside them. What is used is taken from where it lies;
  *   what is made goes into the pack, or, too heavy or with no room, on the ground at their feet.
- * - **The work** is timed as felling is (game/fieldcraft.ts, `work`): stopped by danger or the
+ * - **The work** is timed as felling is (game/field/fieldcraft.ts, `work`): stopped by danger or the
  *   player, and kept to go on with.
  * - **Benches:** a craftsman of the trade lets the wanderer work at their bench for a fee by the hour
- *   (game/conversation.ts): a carpenter's bench, or a weaver's loom. It is theirs while they are in
+ *   (game/town/conversation.ts): a carpenter's bench, or a weaver's loom. It is theirs while they are in
  *   that town and the hours last.
  * - **Shearing** (Animal handling, with shears): a sheep in spring or summer, once a year. Sheep are
  *   someone's: shorn where anyone sees, it is theft.
@@ -30,8 +30,8 @@ import { BENCHES, knows, make, plan, RECIPE, RECIPES, settable, engravable, type
 import { canWorkOut, knowsRecipe, recipeHours, WORK_OUT_ABOVE } from '../rules/teaching';
 import { Learnt } from '../actors/components';
 import { openGround } from './camp';
-import type { TileAction } from './fieldcraft';
-import { FieldWork } from './fieldwork';
+import type { TileAction } from './field/fieldcraft';
+import { FieldWork } from './field/fieldwork';
 import { chebXY } from '../util';
 
 /** Fires to work beside (lit). */

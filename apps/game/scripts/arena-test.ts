@@ -1,5 +1,5 @@
 /**
- * The arenas (D4, docs/design/dungeons.md; game/arena.ts): an arena's gladiators and their ranks,
+ * The arenas (D4, docs/design/dungeons.md; game/below/arena.ts): an arena's gladiators and their ranks,
  * its fight days and grand games, a day's card, the odds, bets laid and paid, the games fought
  * while the wanderer is away, and the wanderer's own bouts on the sand: won, lost, and to the death
  * (no crime); the records kept in the save.
@@ -12,7 +12,7 @@ import '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { readSave } from '../src/game/save';
-import { Arenas, oddsFor, pWin, PRIZE } from '../src/game/arena';
+import { Arenas, oddsFor, pWin, PRIZE } from '../src/game/below/arena';
 import { folkFight, folkSkills } from '../src/world/folk-fight';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { ChunkData, SiteInfo, StartSite } from '../src/worker/protocol';

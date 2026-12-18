@@ -7,7 +7,7 @@
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
-import { TALK_KEYS } from '../game/conversation';
+import { TALK_KEYS } from '../game/town/conversation';
 import type { PlaceScene, SceneAction } from './place-scene';
 import SceneView from './views/SceneView.vue';
 import { scrollKeys, scroller } from './scroll-keys';

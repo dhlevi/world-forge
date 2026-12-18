@@ -1,5 +1,5 @@
 /**
- * Talking with people (from play, 27 November 2026; game/conversation.ts): a greeting gives a name
+ * Talking with people (from play, 27 November 2026; game/town/conversation.ts): a greeting gives a name
  * to the well disposed; questions answered by regard (who, about themselves, where, what is near,
  * news); persuasion, intimidation, deception and coin; a seller's wares; names and details hidden
  * until told. And fixes from play: running a step at a time, the town known for its city view.
@@ -7,9 +7,9 @@
  */
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { nativeOf } from '../src/world/speech';
-import { gossipFor, NONSENSE } from '../src/game/gossip';
-import { written } from '../src/game/writing';
-import { signLine, signOf } from '../src/game/signs';
+import { gossipFor, NONSENSE } from '../src/game/town/gossip';
+import { written } from '../src/game/town/writing';
+import { signLine, signOf } from '../src/game/draw/signs';
 import { Actor } from '../src/actors/actor';
 import { Skills as SkillsC } from '../src/actors/components';
 import { givenName } from '@worldforge/core/lore/names';
@@ -27,8 +27,8 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, StartSite } from '../src/worker/protocol';
 
-import { AGAIN_S, Conversation, shownOptions } from '../src/game/conversation';
-import { residentCard } from '../src/game/person-card';
+import { AGAIN_S, Conversation, shownOptions } from '../src/game/town/conversation';
+import { residentCard } from '../src/game/town/person-card';
 import { CAMPS, failures, FX, FY, ok } from './harness';
 
 

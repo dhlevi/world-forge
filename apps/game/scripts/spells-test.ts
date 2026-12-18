@@ -16,7 +16,7 @@ import { ELEMENTS } from '../src/rules/magic';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { PlacedPerson, StartSite } from '../src/worker/protocol';
-import { FELL_THROUGH } from '../src/game/magic';
+import { FELL_THROUGH } from '../src/game/magic/magic';
 import { healthOf } from '../src/world/folk-fight';
 import { describeText } from '../src/rules/spell-words';
 import { objectId as oid } from '@worldforge/core/local/tiles';

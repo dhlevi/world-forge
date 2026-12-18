@@ -19,7 +19,7 @@ import { History, type Tie } from '../src/actors/components/history';
 import { startHooks, tieKey } from '../src/actors/creation/hooks';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { Conversation } from '../src/game/conversation';
+import { Conversation } from '../src/game/town/conversation';
 import { placeTies } from '../src/worker/ties';
 import { rememberSites } from '../src/worker/sites';
 import { peopleIn } from '../src/worker/people';
@@ -72,7 +72,7 @@ async function play(people: PlacedPerson[], text = fixture): Promise<PlaySession
   const restore = readSave(text);
   const o: PlayOptions = { site, tile: [restore.player.x, restore.player.y], sites: [town], gameId: restore.id, settings: restore.settings, restore, character: null };
   const s = new PlaySession(world(people), host, o);
-  // The people of the life speak the wanderer's own tongue (talk needs one in common: game/conversation.ts).
+  // The people of the life speak the wanderer's own tongue (talk needs one in common: game/town/conversation.ts).
   s.player?.need(Skills).language('0', 'their own tongue', 100);
   const N = CHUNK * CHUNK;
   const [cx0, cy0] = [Math.floor(X / CHUNK), Math.floor(Y / CHUNK)];

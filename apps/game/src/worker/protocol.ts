@@ -6,7 +6,7 @@ import type { RouteOptions } from '@worldforge/core/local/travel';
 import type { Roof } from '@worldforge/core/local/roofs';
 import type { ChunkCurse, ChunkLayer, ChunkMineral, ChunkPlant } from '@worldforge/core/local/chunk';
 import type { WorldSettings } from '@worldforge/core/settings';
-import type { TradeSnapshot } from './trade';
+import type { AnswerMessage, RequestMessage } from './requests';
 
 export interface StartSite {
   id: string;
@@ -54,7 +54,7 @@ export interface PlanStop {
  * and where that plan has them at the hour asked.
  */
 /**
- * A town or city as illness sees it (game/epidemics.ts; docs/design/illness.md, People and the
+ * A town or city as illness sees it (game/sickness/epidemics.ts; docs/design/illness.md, People and the
  * towns): how many live there, how clean it is, and the towns its roads go to, with how busy each
  * road is (0 to 1).
  */
@@ -94,7 +94,7 @@ export interface MarketNode {
   food: number;
   /** A port (sea lanes reach it). */
   port?: boolean;
-  /** The metals its realm's mountains yield (core lore/economy.ts: copper, silver, gold, tin, gems), for the mines about (game/mining.ts). */
+  /** The metals its realm's mountains yield (core lore/economy.ts: copper, silver, gold, tin, gems), for the mines about (game/field/mining.ts). */
   metals?: string[];
   /**
    * The ways goods go to its neighbours (E3): the neighbour's index in the list, km along the way
@@ -104,7 +104,7 @@ export interface MarketNode {
   nb: [number, number, number, number][];
 }
 
-/** A realm of the land as the seed makes it (worker/realms.ts; game/realms.ts). */
+/** A realm of the land as the seed makes it (worker/realms.ts; game/economy/realms.ts). */
 export interface RealmNode {
   id: number;
   name: string;
@@ -126,7 +126,7 @@ export interface RealmNode {
   /** Coin is scarce there (the New World, the tribes): its markets barter. */
   scarce?: boolean;
   /**
-   * Its rebels (factions: game/factions.ts), where its history gives them cause: its ruling house
+   * Its rebels (factions: game/law/factions.ts), where its history gives them cause: its ruling house
    * took the throne by usurpation, conquest or rebellion within two centuries, or it is at war, or
    * poor. Their name, their cause, and how much unrest there is (0 to 1).
    */
@@ -151,11 +151,11 @@ export interface PlacedPerson {
   /** Their people (index into CULTURES) and its name ("the Varskish"). */
   culture: number;
   people: string;
-  /** A gladiator's skill at arms (D4: game/arena.ts), in place of their trade's. */
+  /** A gladiator's skill at arms (D4: game/below/arena.ts), in place of their trade's. */
   skill?: number;
   /** A gladiator fighting to the death (D4): they do not yield. */
   toDeath?: boolean;
-  /** A keeper of a labyrinth's gate (game/labyrinth.ts): which labyrinth (its settlement), and their watch of the three. */
+  /** A keeper of a labyrinth's gate (game/below/labyrinth.ts): which labyrinth (its settlement), and their watch of the three. */
   keeperOf?: { site: string; slot: number };
   trade: string;
   /** Their place in the household ("head", "wife", "apprentice"). */
@@ -167,10 +167,10 @@ export interface PlacedPerson {
   household: string;
   homeId: string;
   homeName?: string;
-  /** What their home is (core people/residents.ts, RKind: a home, an inn, a temple), and whether a home keeps a shop on its ground floor (game/households.ts). */
+  /** What their home is (core people/residents.ts, RKind: a home, an inn, a temple), and whether a home keeps a shop on its ground floor (game/town/households.ts). */
   homeKind?: string;
   shop?: boolean;
-  /** Their faith (their people's), and the order whose house they live in, if any (factions: game/factions.ts). */
+  /** Their faith (their people's), and the order whose house they live in, if any (factions: game/law/factions.ts). */
   faith?: string;
   order?: { key: string; name: string; kind: string; secret: boolean };
   /** Their ties to the neighbours (the household's head's; core people/residents.ts). */
@@ -269,9 +269,9 @@ export interface LoreDoc {
 /**
  * A numbered place of a cave, dungeon, grove or cavern about the wanderer, on the level asked
  * (null: the surface; core local/under.ts `PlacedRoom`), with the place it is part of: for the
- * game to tell, to stock with treasure, and to know a cavern of the Underworld by (game/below.ts).
+ * game to tell, to stock with treasure, and to know a cavern of the Underworld by (game/below/below.ts).
  */
-/** An endless dungeon (D5: game/endless.ts): its id, name, the tile of its way in, and the level of its first level. */
+/** An endless dungeon (D5: game/below/endless.ts): its id, name, the tile of its way in, and the level of its first level. */
 export interface EndlessSite {
   id: string;
   name: string;
@@ -309,7 +309,7 @@ export interface AnimalGroup {
   members: Spot[];
   home: { x: number; y: number; r: number };
   water: Spot | null;
-  /** A group the hunt placed (game/hunt.ts): its trail passes near here, where the hunter took it up. */
+  /** A group the hunt placed (game/field/hunt.ts): its trail passes near here, where the hunter took it up. */
   trailFrom?: Spot;
 }
 
@@ -416,11 +416,11 @@ export interface ChunkData {
   roofs: Roof[];
   /** Floors above and below the ground, by level (core local/chunk.ts). */
   layers: ChunkLayer[];
-  /** Its part of a cursed land, and the land as it is without the curse (core local/chunk.ts; game/curses.ts). */
+  /** Its part of a cursed land, and the land as it is without the curse (core local/chunk.ts; game/below/curses.ts). */
   curse?: ChunkCurse;
-  /** The herb patches on its land (core local/chunk.ts; game/herbs.ts; docs/design/fieldcraft.md, Stage 7). */
+  /** The herb patches on its land (core local/chunk.ts; game/field/herbs.ts; docs/design/fieldcraft.md, Stage 7). */
   plants?: ChunkPlant[];
-  /** The outcrops of minerals on its bare rock and salt (core local/chunk.ts; game/mining.ts; docs/design/alchemy.md, Stage A4c). */
+  /** The outcrops of minerals on its bare rock and salt (core local/chunk.ts; game/field/mining.ts; docs/design/alchemy.md, Stage A4c). */
   minerals?: ChunkMineral[];
   ms: number;
 }
@@ -504,7 +504,7 @@ export type ViceKind = 'dice' | 'company';
 
 /**
  * A town's seedier side (backlog N5; worker/vice.ts), worked out whatever the game's content and shown
- * only where the game includes it (game/vice.ts): the town's crime, wealth and watch, the taverns and
+ * only where the game includes it (game/town/vice.ts): the town's crime, wealth and watch, the taverns and
  * inns with a back room for dice or rooms upstairs for company, and the houses of their own.
  */
 export interface SiteVice {
@@ -530,7 +530,7 @@ export interface SitePlace {
   about: string;
   /** The building's part in the town (inn, smithy, guild:mages...). */
   role?: string;
-  /** An order's house: the order's key (lore/orders.ts; factions: game/factions.ts). */
+  /** An order's house: the order's key (lore/orders.ts; factions: game/law/factions.ts). */
   order?: string;
   /** Its level, for a place below the land (a hall of a delve or hold: the hall view, U4). */
   z?: number;
@@ -556,11 +556,11 @@ export interface SiteInfo {
   kindName?: string;
   /** Its places are halls cut in the rock (the hall view, U4): their civic halls are named as such. */
   halls?: boolean;
-  /** Its labyrinth (D3: game/labyrinth.ts), by name, if it keeps one. */
+  /** Its labyrinth (D3: game/below/labyrinth.ts), by name, if it keeps one. */
   labyrinth?: string;
-  /** The endless dungeon a few kilometres out from it (D5: game/endless.ts), by name, if there is one. */
+  /** The endless dungeon a few kilometres out from it (D5: game/below/endless.ts), by name, if there is one. */
   endless?: string;
-  /** Its arena (D4: game/arena.ts), by name, and the middle of its sand, if it keeps one. */
+  /** Its arena (D4: game/below/arena.ts), by name, and the middle of its sand, if it keeps one. */
   arena?: { name: string; lon: number; lat: number };
   /** Its people's name ("Varskish"): who makes what is sold there. */
   culture?: string;
@@ -589,7 +589,7 @@ export interface SiteInfo {
   account?: string[];
   /** Its coat of arms (worker/arms.ts), shown in a corner of the city view. */
   arms?: Arms;
-  /** Its seedier side (backlog N5): shown only where the game includes it (game/vice.ts). */
+  /** Its seedier side (backlog N5): shown only where the game includes it (game/town/vice.ts). */
   vice?: SiteVice;
 }
 
@@ -705,6 +705,8 @@ export interface DeepWayHit {
 }
 
 export type ToWorker =
+  /** A plain request (worker/requests.ts). */
+  | RequestMessage
   | { type: 'world'; settings: WorldSettings }
   | { type: 'start'; id: string }
   | { type: 'chunk'; cx: number; cy: number }
@@ -724,8 +726,6 @@ export type ToWorker =
   | { type: 'climate'; id: number; lon: number; lat: number }
   /** The settlements within so many metres of a point of the local frame (as the game began with: worker/game.worker.ts). */
   | { type: 'sites'; id: number; x: number; y: number; half: number }
-  /** The wild game a place holds (worker/fauna.ts, gameAt). */
-  | { type: 'game'; id: number; lon: number; lat: number; winter: boolean }
   | { type: 'ties'; id: number; ties: TieFolk[] }
   /** A settlement's plan as an image: metres per pixel, the radius drawn, and the style. */
   | { type: 'plan'; id: number; siteId: string; lon?: number; lat?: number; mpp: number; radius: number; illustrated: boolean }
@@ -733,39 +733,12 @@ export type ToWorker =
   | { type: 'people'; id: number; x: number; y: number; time: number; rise: number; set: number; ambush?: [number, number]; z?: number | null; appointed?: Record<string, { site: string; slot: number }> }
   /** The animals about a tile in the week of a time (worker/fauna.ts). */
   | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean; z?: number; lifted?: Record<string, number> }
-  | { type: 'rooms'; id: number; x: number; y: number; z: number | null }
   /** The endless dungeons (D5): where they are; and, with `set`, one made anew or laid deeper. */
   | { type: 'endless'; id: number; set?: { site: string; visit: number; from: number; to: number; x: number; y: number } }
-  | { type: 'lore'; id: number; kind: LoreKind; of: string; near?: { lon: number; lat: number } }
-  /** The plants of the region about a place (docs/design/alchemy.md, Stage A1): for gathering. */
-  | { type: 'flora'; id: number; lon: number; lat: number }
-  /** The towns and cities of the world and the roads between them, for illness spreading (game/epidemics.ts). */
-  | { type: 'towns'; id: number }
-  /** The markets of the world as the seed makes them (game/markets.ts). */
-  | { type: 'markets'; id: number }
-  /** A ship's course between two ports on a sea lane, at the coast's detail (core gen/sea-route.ts; game/voyages.ts). */
-  | { type: 'seaRoute'; id: number; from: string; to: string }
-  /** The ways by river from a town on a navigable river to the others on it (worker/river-lanes.ts; game/voyages.ts). */
-  | { type: 'riverLanes'; id: number; from: string }
-  | { type: 'faith'; id: number; name: string }
-  | { type: 'hazards'; id: number; seed: string; lon: number; lat: number; day: number }
-  | { type: 'faithOfLand'; id: number; lon: number; lat: number }
-  /** The realms of the land as the seed makes them (game/realms.ts). */
-  | { type: 'realms'; id: number }
-  /** Days of trade between the markets, from a snapshot of the game's (worker/trade.ts; game/markets.ts). */
-  | { type: 'trade'; id: number; snap: TradeSnapshot }
-  /** Every realm's harvest as of a day (worker/trade.ts; game/realms.ts). */
-  | { type: 'harvests'; id: number; seed: string; day: number; startDoy: number }
-  /** The Underworld as the travel map of the deep shows it (worker/deep.ts). */
-  | { type: 'deepAtlas'; id: number }
-  /** The way into the deep at a tile, if any (a stair, a shaft, a mouth that leads to the travel map of the deep). */
-  | { type: 'deepWay'; id: number; x: number; y: number; z: number | null }
-  /** Where in the deep a tile at a level is (a cavern, or a tunnel's stop), for its travel map (core LocalWorld.deepWhere). */
-  | { type: 'deepWhere'; id: number; x: number; y: number; z: number | null }
-  /** Where one coming by the travel map of the deep to a place of it is set down ("deep12", "deept3s2", "deepe5"). */
-  | { type: 'deepLanding'; id: number; place: string };
 
 export type FromWorker =
+  /** A plain request's answer (worker/requests.ts). */
+  | AnswerMessage
   | { type: 'progress'; stage: string; pct: number }
   | { type: 'world'; ms: number; starts: StartSite[]; summary: WorldSummary; cultures: CultureSet; deepStarts: StartSite[] }
   | { type: 'started'; site: StartSite; tile: [number, number]; sites: LocalSite[]; ms: number }
@@ -779,25 +752,7 @@ export type FromWorker =
   | { type: 'plan'; id: number; image: PlanImage | null }
   | { type: 'people'; id: number; people: PlacedPerson[]; radius: number }
   | { type: 'animals'; id: number; groups: AnimalGroup[]; radius: number }
-  | { type: 'rooms'; id: number; rooms: PlaceRoom[] }
   | { type: 'endless'; id: number; sites: EndlessSite[]; chunks: [number, number][] }
-  | { type: 'lore'; id: number; doc: LoreDoc | null }
-  | { type: 'flora'; id: number; plants: LocalPlant[] }
-  | { type: 'towns'; id: number; towns: TownNode[] }
-  | { type: 'markets'; id: number; markets: MarketNode[] }
-  | { type: 'seaRoute'; id: number; route: { pts: [number, number][]; km: number } | null }
-  | { type: 'faithOfLand'; id: number; name: string | null }
-  | { type: 'hazards'; id: number; hazards: import('./hazards').Hazards }
-  | { type: 'faith'; id: number; faith: import('./faith-view').FaithView | null }
-  | { type: 'riverLanes'; id: number; lanes: { to: string; toName: string; pts: [number, number][]; km: number; downKm: number }[] }
-  | { type: 'realms'; id: number; realms: RealmsInfo }
-  | { type: 'trade'; id: number; deltas: [number, Float32Array][] }
-  | { type: 'harvests'; id: number; list: [number, number, number][] }
-  | { type: 'deepAtlas'; id: number; atlas: DeepAtlas | null }
-  | { type: 'deepWay'; id: number; way: DeepWayHit | null }
-  | { type: 'deepWhere'; id: number; at: { v: string } | { t: number; k: number } | null }
-  | { type: 'deepLanding'; id: number; at: { x: number; y: number; z: number | null } | null }
-  | { type: 'game'; id: number; species: { id: string; density: number }[] }
   | { type: 'ties'; id: number; placed: TiePlaced[] }
   | { type: 'sites'; id: number; sites: LocalSite[] }
   | { type: 'climate'; id: number; warm: number; cold: number; precipSummer: number; precipWinter: number; windU: number; windV: number; curse?: { heart: number; type: string; km: number } }

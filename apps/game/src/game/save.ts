@@ -7,35 +7,35 @@
  * Saves are kept in the desktop app's data folder (saves/<id>.json) or, in a browser, in the
  * page's local storage; either can be exported to a file and imported again.
  */
-import type { VoyageData } from './voyages';
-import type { CargoData } from './cargo';
-import type { DivingData } from './diving';
-import type { FiresData } from './fires';
-import type { DiggingData } from './digging';
+import type { VoyageData } from './water/voyages';
+import type { CargoData } from './economy/cargo';
+import type { DivingData } from './field/diving';
+import type { FiresData } from './weather/fires';
+import type { DiggingData } from './weather/digging';
 import type { QuestsData } from './quests';
-import type { EndlessData } from './endless';
-import type { ArenaData } from './arena';
-import type { LabyrinthData } from './labyrinth';
-import type { HouseholdsData } from './households';
+import type { EndlessData } from './below/endless';
+import type { ArenaData } from './below/arena';
+import type { LabyrinthData } from './below/labyrinth';
+import type { HouseholdsData } from './town/households';
 import type { ReputationData } from '../world/reputation';
 import type { FactionsData } from '../world/factions';
-import type { DesertionData } from './desertion';
+import type { DesertionData } from './law/desertion';
 import type { EventsData } from './events';
-import type { SitesData } from './sites';
-import type { EpidemicsData } from './epidemics';
-import type { MarketsData } from './markets';
-import type { RealmsData } from './realms';
-import type { TrainData } from './train';
-import type { DealingsData } from './dealings';
+import type { SitesData } from './below/sites';
+import type { EpidemicsData } from './sickness/epidemics';
+import type { MarketsData } from './economy/markets';
+import type { RealmsData } from './economy/realms';
+import type { TrainData } from './economy/train';
+import type { DealingsData } from './economy/dealings';
 import type { ContentOptions } from './content';
-import type { ViceData } from './vice';
-import type { EarningData } from './earning';
+import type { ViceData } from './town/vice';
+import type { EarningData } from './economy/earning';
 import type { CraftingData } from './crafting';
-import type { MagicSaveData } from './magic';
-import type { BelowData } from './below';
-import type { DeepData } from './deep';
-import type { Infestation } from './pests';
-import type { Known } from './whereabouts';
+import type { MagicSaveData } from './magic/magic';
+import type { BelowData } from './below/below';
+import type { DeepData } from './deep/deep';
+import type { Infestation } from './sickness/pests';
+import type { Known } from './town/whereabouts';
 import type { CampData } from './camp';
 import type { WorldSettings } from '@worldforge/core/settings';
 import { GENERATOR_VERSION } from '@worldforge/core/version';
@@ -50,9 +50,9 @@ import type { Track } from '../world/senses';
 import type { Snare } from '../world/hunting';
 import type { Pit } from '../world/traps';
 import type { SetLine } from '../world/fishing';
-import type { HerbsData } from './herbs';
-import type { MiningData } from './mining';
-import type { BoatsData } from './boats';
+import type { HerbsData } from './field/herbs';
+import type { MiningData } from './field/mining';
+import type { BoatsData } from './water/boats';
 import type { WoundedBeast } from '../world/fauna';
 import type { LawData } from '../world/law';
 import type { Item } from '../actors/items/item';
@@ -73,39 +73,39 @@ export interface Dead {
  * under `people`: game/migrate.ts). Each part's module writes and reads its own (`export`/`import`).
  */
 export interface SaveParts {
-  /** The people of the bubble as they stand toward the wanderer, the dead, where people are to be found, the tongues spoken with, and the tracks about (world/opinions.ts, world/senses.ts, game/whereabouts.ts). */
+  /** The people of the bubble as they stand toward the wanderer, the dead, where people are to be found, the tongues spoken with, and the tracks about (world/opinions.ts, world/senses.ts, game/town/whereabouts.ts). */
   people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; dead?: string[]; whereabouts?: Known[]; tongues?: Record<string, number> };
-  /** The wanderer's snares, pits and set lines, and the beasts gone from the land or wounded (game/trapping.ts, game/fishing.ts, world/fauna.ts). */
+  /** The wanderer's snares, pits and set lines, and the beasts gone from the land or wounded (game/field/trapping.ts, game/field/fishing.ts, world/fauna.ts). */
   wild?: { snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; herbs?: HerbsData; mining?: MiningData; boats?: BoatsData; diving?: DivingData; fires?: FiresData; digging?: DiggingData };
   /** The law's record of the wanderer (world/law.ts). */
   law?: LawData;
   /** The quests and the storyteller's events (game/quests.ts, game/events.ts). */
   story?: { quests?: QuestsData; events?: EventsData };
-  /** The places below, the record of places cleared and searched, and the curses lifted (game/below.ts, game/sites.ts, game/curses.ts). */
+  /** The places below, the record of places cleared and searched, and the curses lifted (game/below/below.ts, game/below/sites.ts, game/below/curses.ts). */
   places?: { below?: BelowData; sites?: SitesData; curses?: [number, number][]; labyrinths?: LabyrinthData; households?: HouseholdsData };
-  /** What is known of the deep, and whether the game was saved on its travel map (game/deep.ts). */
+  /** What is known of the deep, and whether the game was saved on its travel map (game/deep/deep.ts). */
   deep?: DeepData;
-  /** Outbreaks in the towns and vermin (game/epidemics.ts, game/pests.ts). */
+  /** Outbreaks in the towns and vermin (game/sickness/epidemics.ts, game/sickness/pests.ts). */
   sickness?: { epidemics?: EpidemicsData; pests?: Infestation[] };
-  /** The markets moved, the realms in play, the pack beasts, the day's dealings and work, and the bench hired and sheep shorn (game/markets.ts, game/realms.ts, game/train.ts, game/dealings.ts, game/earning.ts, game/crafting.ts). */
+  /** The markets moved, the realms in play, the pack beasts, the day's dealings and work, and the bench hired and sheep shorn (game/economy/markets.ts, game/economy/realms.ts, game/economy/train.ts, game/economy/dealings.ts, game/economy/earning.ts, game/crafting.ts). */
   economy?: { markets?: MarketsData; realms?: RealmsData; train?: TrainData; dealings?: DealingsData; earning?: EarningData; crafting?: CraftingData };
-  /** The seedier side: debts to the houses, houses that have barred the wanderer, and luck's last reckoning (game/vice.ts). */
+  /** The seedier side: debts to the houses, houses that have barred the wanderer, and luck's last reckoning (game/town/vice.ts). */
   vice?: ViceData;
-  /** The arenas: their gladiators and records, and the wanderer's bets (game/arena.ts). */
+  /** The arenas: their gladiators and records, and the wanderer's bets (game/below/arena.ts). */
   arena?: ArenaData;
-  /** The endless dungeons: the visits, the deepest reached, a visit under way (game/endless.ts). */
+  /** The endless dungeons: the visits, the deepest reached, a visit under way (game/below/endless.ts). */
   endless?: EndlessData;
   /** The wanderer's reputation, and each disguise's, by place and type (world/reputation.ts; docs/design/reputation.md). */
   reputation?: ReputationData;
   /** The wanderer's standings with the factions, and their memberships (world/factions.ts; docs/design/factions.md). */
   factions?: FactionsData;
-  /** A deserter's flight from the army (game/desertion.ts). */
+  /** A deserter's flight from the army (game/law/desertion.ts). */
   desertion?: DesertionData;
-  /** A voyage by sea under way (game/voyages.ts; water.md, W4). */
+  /** A voyage by sea under way (game/water/voyages.ts; water.md, W4). */
   voyage?: VoyageData | null;
-  /** A cargo of one's own (game/cargo.ts). */
+  /** A cargo of one's own (game/economy/cargo.ts). */
   cargo?: CargoData;
-  /** Walls and motes made by magic for a time (game/magic.ts); the spells on the wanderer are saved with them. */
+  /** Walls and motes made by magic for a time (game/magic/magic.ts); the spells on the wanderer are saved with them. */
   magic?: MagicSaveData;
 }
 
@@ -117,7 +117,7 @@ export interface SaveFile extends SaveParts {
   localMap: number;
   /** One id per game, kept across its saves. */
   id: string;
-  /** The day of the year the game began on (game/calendar.ts; the 110th if none). */
+  /** The day of the year the game began on (game/weather/calendar.ts; the 110th if none). */
   startDoy?: number;
   /** A short title for the list: the place begun and the world. */
   title: string;
@@ -126,7 +126,7 @@ export interface SaveFile extends SaveParts {
   start: { siteId: string; siteName: string };
   /** Where the wanderer is now (for the list). */
   place: string;
-  /** Where the wanderer stands: the tile, and the floor (a level) if not on the ground; up a tree or on a wall (game/climbing.ts). */
+  /** Where the wanderer stands: the tile, and the floor (a level) if not on the ground; up a tree or on a wall (game/field/climbing.ts). */
   player: { x: number; y: number; z?: number; aloft?: Aloft };
   /** Game time, seconds. */
   time: number;
@@ -141,7 +141,7 @@ export interface SaveFile extends SaveParts {
   seen: Record<string, string>;
   log: { t: string; text: string }[];
   zoom?: number;
-  /** Roofs over buildings: never, always, or unless inside (game/renderer.ts). */
+  /** Roofs over buildings: never, always, or unless inside (game/draw/renderer.ts). */
   roofs?: 'off' | 'on' | 'auto';
   /** Discovered cells of the travel map (x0, y0, x1, y1, ...; game/discovery.ts). */
   discovered?: number[];

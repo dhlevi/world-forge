@@ -7,24 +7,22 @@
  *
  * Its larger concerns are modules of their own, working on its state and reached through it
  * (docs/architecture.md, The session): the wanderer's fights (game/fights.ts); the law and the
- * people at the wanderer's mercy (game/justice.ts); the body cared for and failing, sleep and
+ * people at the wanderer's mercy (game/law/justice.ts); the body cared for and failing, sleep and
  * washing (game/body-care.ts); the ground underfoot (game/footing.ts); what the wanderer hears and
- * how they are sensed (game/senses.ts); talking with the people about (game/talking.ts); and the
+ * how they are sensed (game/senses.ts); talking with the people about (game/town/talking.ts); and the
  * quests, the life, events and whereabouts (game/quests.ts, life.ts, events.ts, whereabouts.ts).
  *
  * It needs no browser to run: the world worker is reached through `SessionWorld`, and the
  * screens (the city view, the title) through `SessionHost`, so that scripts/session-test.ts can
  * play it in Node with stand-ins.
  */
-import { Hunting } from './hunt';
-import { Fieldcraft } from './fieldcraft';
-import type { GroundWet } from './wet';
+import { Hunting } from './field/hunt';
+import { Fieldcraft } from './field/fieldcraft';
+import type { GroundWet } from './weather/wet';
 import { reactive } from 'vue';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES, type Season } from '@worldforge/core/local/tiles';
-import { figureOf } from '../actors/figure';
-import { portraitOf, type PortraitSpec } from './portrait';
-import { residentLines, shownName } from './person-card';
+import { portraitOf, type PortraitSpec } from './draw/portrait';
 import { makeItem, itemName, type Item } from '../actors/items/item';
 import type { WorldSettings } from '@worldforge/core/settings';
 import type { Weather } from '@worldforge/core/weather/weather';
@@ -36,124 +34,123 @@ import { desktop } from '../desktop';
 import { Actor } from '../actors/actor';
 import { Cast } from '../actors/cast';
 import { check, DC } from '../actors/checks';
-import { Body, History, Identity, Knowledge, Magic, Mood, Skills, type Moodlet } from '../actors/components';
+import { Body, History, Identity, Knowledge, Magic, Skills, type Moodlet } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { Needs, type NeedId } from '../actors/needs';
 import { Health } from '../actors/health';
-import { airWord, seasonOf, seasonStartDoy, setStartDay, startDay, type PlaceClimate } from './calendar';
+import { airWord, seasonOf, seasonStartDoy, setStartDay, startDay, type PlaceClimate } from './weather/calendar';
 import { HOME_KNOWN_M } from './discovery';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { templateFolk } from '@worldforge/core/names/bundles/index';
 import { smallFolk } from '../actors/items/fit';
-import { DARK_SIGHT, Game, SIGHT, type Hud } from './game';
+import { Game, SIGHT, type Hud } from './game';
 import { GameMap } from './map';
 import { Practice } from './practice';
 import { applySave, exportSave, makeSave, writeSave, type Dead, type SaveFile } from './save';
-import { speech } from '../world/speech';
 import type { RouteOptions } from '@worldforge/core/local/travel';
 import { Travel } from './travel';
 import { Fights } from './fights';
-import { Justice } from './justice';
+import { Justice } from './law/justice';
 import { Quests } from './quests';
 import { Life } from './life';
 import { Events } from './events';
-import { Below } from './below';
-import { Deep } from './deep';
-import { DeepPolitics } from './deep-politics';
+import { Below } from './below/below';
+import { Deep } from './deep/deep';
+import { DeepPolitics } from './deep/deep-politics';
 import { glare, glareFrom, glareSpec, setGlare } from '../actors/daylight';
-import { Pests } from './pests';
-import { Whereabouts } from './whereabouts';
+import { Pests } from './sickness/pests';
+import { Whereabouts } from './town/whereabouts';
 import { Population } from '../world/population';
-import { Fauna, animalLines } from '../world/fauna';
+import { Fauna } from '../world/fauna';
 import { Snares } from '../world/hunting';
-import { fresh, Pits } from '../world/traps';
-import { Trapping } from './trapping';
-import { Climbing } from './climbing';
+import { Pits } from '../world/traps';
+import { Trapping } from './field/trapping';
+import { Climbing } from './field/climbing';
 import { Feats } from './feats';
 import type { Foe } from './foes';
-import { Sites } from './sites';
-import { Locks } from './locks';
-import { ArmsDrawn } from './arms-drawn';
-import { Boats } from './boats';
-import { Ferries } from './ferries';
-import { Voyages } from './voyages';
-import { Cargo } from './cargo';
-import { Diving } from './diving';
-import { Devotions } from './devotion';
-import { Storms } from './storms';
-import { Fires } from './fires';
-import { Hazards } from './hazards';
-import { Digging } from './digging';
-import { swimChance, swimMods } from '../rules/crossing';
-import { Households } from './households';
-import { Renown } from './reputation';
-import { Outfits } from './outfits';
-import { Factions } from './factions';
-import { Desertion } from './desertion';
-import { Labyrinths } from './labyrinth';
-import { Arenas } from './arena';
-import { Endless } from './endless';
-import { Hidden } from './hidden';
-import { Residents } from './residents';
-import { Curses } from './curses';
-import { Epidemics } from './epidemics';
-import { Markets } from './markets';
+import { Sites } from './below/sites';
+import { Locks } from './below/locks';
+import { ArmsDrawn } from './law/arms-drawn';
+import { Boats } from './water/boats';
+import { Ferries } from './water/ferries';
+import { Voyages } from './water/voyages';
+import { Cargo } from './economy/cargo';
+import { Diving } from './field/diving';
+import { Devotions } from './faith/devotion';
+import { Storms } from './weather/storms';
+import { Fires } from './weather/fires';
+import { Hazards } from './weather/hazards';
+import { Digging } from './weather/digging';
+import { Households } from './town/households';
+import { Renown } from './law/reputation';
+import { Outfits } from './law/outfits';
+import { Factions } from './law/factions';
+import { Desertion } from './law/desertion';
+import { Labyrinths } from './below/labyrinth';
+import { Arenas } from './below/arena';
+import { Endless } from './below/endless';
+import { Hidden } from './below/hidden';
+import { Residents } from './below/residents';
+import { Curses } from './below/curses';
+import { Epidemics } from './sickness/epidemics';
+import { Markets } from './economy/markets';
 import { Timetable, runWorld, type TimedPart } from './turn';
-import { Realms } from './realms';
-import { Coins } from './coinage';
-import { Earning } from './earning';
-import { Dealings } from './dealings';
-import { Attraction, LOOKS_CAUSES } from './attraction';
-import { Vice } from './vice';
-import { Rescue } from './rescue';
+import { Realms } from './economy/realms';
+import { Coins } from './economy/coinage';
+import { Earning } from './economy/earning';
+import { Dealings } from './economy/dealings';
+import { Attraction, LOOKS_CAUSES } from './town/attraction';
+import { Vice } from './town/vice';
+import { Rescue } from './law/rescue';
 import { CHILD_AGE, contentOf, type ContentOptions } from './content';
-import { Train } from './train';
-import { Zoonoses } from './zoonoses';
+import { Train } from './economy/train';
+import { Zoonoses } from './sickness/zoonoses';
 import { Illness } from '../actors/illness';
-import { WildGround } from './wildground';
-import { Dwellers } from './dwellers';
+import { WildGround } from './weather/wildground';
+import { Dwellers } from './below/dwellers';
 import { applyScenario } from './scenario';
 import { exportParts, importParts } from './session-parts';
 import { wireTravel } from './session-travel';
-import { Woodcraft } from './woodcraft';
-import { Herbs } from './herbs';
-import { Mining } from './mining';
-import { Fishing } from './fishing';
+import { LIGHT_REACH, wireBubble, wireGame } from './session-wiring';
+import { Woodcraft } from './field/woodcraft';
+import { Herbs } from './field/herbs';
+import { Mining } from './field/mining';
+import { Fishing } from './field/fishing';
 import { Lines } from '../world/fishing';
 import { CampsAway } from './camping/away';
-import { Conversation } from './conversation';
-import { dryRacks, Preserving } from './preserving';
+import { Conversation } from './town/conversation';
+import { dryRacks, Preserving } from './field/preserving';
 import { Crafting } from './crafting';
-import { Alchemist } from './alchemy';
-import { Spellcasting } from './magic';
-import { Teaching } from './teaching';
-import { Imbuing } from './imbuing';
-import { PlacedSpells } from './placed';
-import { Cursing } from './cursing';
-import { Servants } from './servants';
-import { BodyMagic } from './body-magic';
-import { Sigils } from './sigils';
-import { Shapes } from './shapes';
-import { Oils } from './oils';
+import { Alchemist } from './alchemy/alchemy';
+import { Spellcasting } from './magic/magic';
+import { Teaching } from './magic/teaching';
+import { Imbuing } from './magic/imbuing';
+import { PlacedSpells } from './magic/placed';
+import { Cursing } from './magic/cursing';
+import { Servants } from './magic/servants';
+import { BodyMagic } from './magic/body-magic';
+import { Sigils } from './magic/sigils';
+import { Shapes } from './magic/shapes';
+import { Oils } from './alchemy/oils';
 import { ageFood, spoilStage } from '../actors/items/spoil';
 import { type BlowId, type Stance } from '../rules/combat';
 import { callName } from '../world/folk-fight';
 import { Strife } from '../world/strife';
 import { Law } from '../world/law';
 import type { Resident } from '../world/population';
-import { LOUD, readTracks, takesTracks } from '../world/senses';
-import { WeatherService, type Sky, type SkyPicture } from './weather';
+import { WeatherService, type Sky, type SkyPicture } from './weather/weather';
 import type { RoofMode } from './roofs-mode';
-import { cap, cheb, chebXY, hash32 } from '../util';
+import { cap, cheb, hash32 } from '../util';
 import { BodyCare } from './body-care';
 import { Footing } from './footing';
 import { Senses } from './senses';
-import { Talking } from './talking';
-import { nameAfterTowns, registerWorldIllnesses } from './world-illnesses';
-import { signLine } from './signs';
-import { DeepTies } from './deep-ties';
+import { Talking } from './town/talking';
+import { nameAfterTowns, registerWorldIllnesses } from './sickness/world-illnesses';
+import { signLine } from './draw/signs';
+import { DeepTies } from './deep/deep-ties';
 import { bodyTurn, bubbleTurn } from './session-turn';
 import { cutBrush, snareHere, startCut } from './session-field';
+import type { Ask } from '../worker/requests';
 
 /** What a game is begun or carried on from. */
 export interface PlayOptions {
@@ -183,7 +180,7 @@ export interface SessionWorld {
   requestRooms?: WorkerClient['requestRooms'];
   /** The plants of the region about a place (alchemy, Stage A1; none: the generic healing herbs only). */
   flora?: WorkerClient['flora'];
-  /** The endless dungeons (D5: game/endless.ts; none: no endless dungeons). */
+  /** The endless dungeons (D5: game/below/endless.ts; none: no endless dungeons). */
   endless?: WorkerClient['endless'];
   /** The Underworld's travel map, its ways in, and where one is set down in it (none: no deep). */
   deepAtlas?: WorkerClient['deepAtlas'];
@@ -196,13 +193,15 @@ export interface SessionWorld {
   towns?: WorkerClient['towns'];
   /** The markets as the seed makes them (none: prices keep to the items' worth). */
   markets?: WorkerClient['markets'];
-  /** A ship's course on a sea lane (worker/markets.ts `seaRouteOf`; game/voyages.ts). */
+  /** A ship's course on a sea lane (worker/markets.ts `seaRouteOf`; game/water/voyages.ts). */
   seaRoute?: WorkerClient['seaRoute'];
-  /** The ways by river from a town (worker/river-lanes.ts; game/voyages.ts). */
+  /** The ways by river from a town (worker/river-lanes.ts; game/water/voyages.ts). */
   riverLanes?: WorkerClient['riverLanes'];
-  /** A faith's gods, tenets and holy places (worker/faith-view.ts; game/devotion.ts). */
+  /** A faith's gods, tenets and holy places (worker/faith-view.ts; game/faith/devotion.ts). */
   faith?: WorkerClient['faith'];
   faithOfLand?: WorkerClient['faithOfLand'];
+  /** Any plain request of the world (worker/requests.ts): a new one needs no field of its own here (none in the tests unless stubbed). */
+  request?: Ask;
   hazards?: WorkerClient['hazards'];
   /** The realms as the seed makes them (none: no wars begin or end, and the harvests are as the land's). */
   realms?: WorkerClient['realms'];
@@ -215,7 +214,7 @@ export interface SessionWorld {
   /** Names of a people (for the watch sent for from their post). */
   names?: WorkerClient['names'];
   site: WorkerClient['site'];
-  /** The roads, settlements and lairs of a box of the world (for rumours of the country about: game/conversation.ts). */
+  /** The roads, settlements and lairs of a box of the world (for rumours of the country about: game/town/conversation.ts). */
   requestArea?: WorkerClient['requestArea'];
   /** The settlements about a point (none: the ones the game began with are kept). */
   sitesNear?: WorkerClient['sitesNear'];
@@ -268,11 +267,6 @@ const PURSUIT = 30;
 /** Real minutes between autosaves (when something has happened). */
 const AUTOSAVE_MS = 3 * 60 * 1000;
 
-/** How far each light held reaches (tiles). */
-const LIGHT_REACH: Record<string, number> = { torch: 7, lantern: 6, glowcap_lamp: 4, candle: 3 };
-
-/** How long a hole broken in the ice stays open (s). */
-
 /** The ground in a few words for the weather panel: puddles, ice and mud (backlog W1). */
 function groundWords(s: Sky): string {
   const parts: string[] = [];
@@ -283,9 +277,6 @@ function groundWords(s: Sky): string {
   else if (s.frozen && s.mud === 0 && s.pool < 0.15) parts.push('the ground is frozen hard');
   return parts.length ? `; ${parts.join(', ')}` : '';
 }
-
-/** A chance of keeping afloat (in a hundred) below which swimming out into deep water is warned of (water.md, W1). */
-const SWIM_SAFE = 60;
 
 export class PlaySession {
   readonly cast: Cast;
@@ -307,131 +298,131 @@ export class PlaySession {
   readonly footing = new Footing(this);
   /** What the wanderer hears, and how the animals sense them (game/senses.ts). */
   readonly senses = new Senses(this);
-  /** Talking with and looking over the people about (game/talking.ts). */
+  /** Talking with and looking over the people about (game/town/talking.ts). */
   readonly talking = new Talking(this);
-  /** People struck and at the wanderer's mercy, and the law (game/justice.ts). */
+  /** People struck and at the wanderer's mercy, and the law (game/law/justice.ts). */
   readonly justice: Justice = new Justice(this);
   /** The town's troubles taken up, and the journal (game/quests.ts). */
   readonly quests: Quests = new Quests(this);
   /** The people of the character's life in the world, and the obligations it began with (game/life.ts). */
   readonly life = new Life(this);
-  /** Where people are to be found (game/whereabouts.ts). */
+  /** Where people are to be found (game/town/whereabouts.ts). */
   readonly whereabouts = new Whereabouts(this);
   /** Events and the storyteller who paces them (game/events.ts). */
   readonly events: Events;
-  /** The numbered places of caves, dungeons, groves and caverns: told, stocked (game/below.ts). */
+  /** The numbered places of caves, dungeons, groves and caverns: told, stocked (game/below/below.ts). */
   readonly below: Below;
-  /** The travel map of the deep (game/deep.ts). */
+  /** The travel map of the deep (game/deep/deep.ts). */
   readonly deep: Deep;
   /** The politics of the deep in play (U6): welcomes, wars, prices and the tunnels' strife. */
   readonly politics: DeepPolitics;
-  /** Fieldcraft on the local map: the skill menu, fires, roasting (game/fieldcraft.ts). */
+  /** Fieldcraft on the local map: the skill menu, fires, roasting (game/field/fieldcraft.ts). */
   readonly field = new Fieldcraft(this);
-  /** Hunting by tracking: signs of game on the travel map, trails on the local map (game/hunt.ts). */
+  /** Hunting by tracking: signs of game on the travel map, trails on the local map (game/field/hunt.ts). */
   readonly hunt = new Hunting(this);
-  /** The wanderer's pits, and trapping (world/traps.ts, game/trapping.ts; fieldcraft.md, stage 3). */
+  /** The wanderer's pits, and trapping (world/traps.ts, game/field/trapping.ts; fieldcraft.md, stage 3). */
   readonly pits = new Pits();
   readonly traps = new Trapping(this);
-  /** Felling and cutting wood (world/woodcraft.ts, game/woodcraft.ts). */
+  /** Felling and cutting wood (world/woodcraft.ts, game/field/woodcraft.ts). */
   readonly wood = new Woodcraft(this);
-  /** Herbs in the wild: patches noticed and gathered, searching for herbs (game/herbs.ts; fieldcraft.md, Stage 7). */
+  /** Herbs in the wild: patches noticed and gathered, searching for herbs (game/field/herbs.ts; fieldcraft.md, Stage 7). */
   readonly herbs = new Herbs(this);
-  /** Mining for alchemy's minerals: veins worked, outcrops noticed and broken out (game/mining.ts; alchemy.md, Stage A4c). */
+  /** Mining for alchemy's minerals: veins worked, outcrops noticed and broken out (game/field/mining.ts; alchemy.md, Stage A4c). */
   readonly mining = new Mining(this);
-  /** Rafts, punts and hired boats (game/boats.ts; docs/design/water.md, W2). */
+  /** Rafts, punts and hired boats (game/water/boats.ts; docs/design/water.md, W2). */
   readonly boats = new Boats(this);
-  /** Ferries over the rivers (game/ferries.ts; water.md, W3). */
+  /** Ferries over the rivers (game/water/ferries.ts; water.md, W3). */
   readonly ferries = new Ferries(this);
-  /** Voyages by sea from a port's docks (game/voyages.ts; water.md, W4). */
+  /** Voyages by sea from a port's docks (game/water/voyages.ts; water.md, W4). */
   readonly voyages = new Voyages(this);
-  /** A cargo of one's own, bought and sold by the lot at the docks (game/cargo.ts). */
+  /** A cargo of one's own, bought and sold by the lot at the docks (game/economy/cargo.ts). */
   readonly cargo = new Cargo(this);
-  /** Shellfish beds, pearls and coral (game/diving.ts). */
+  /** Shellfish beds, pearls and coral (game/field/diving.ts). */
   readonly diving = new Diving(this);
-  /** Piety, the favoured deity, prayer and calling on the gods (game/devotion.ts; docs/design/religion.md). */
+  /** Piety, the favoured deity, prayer and calling on the gods (game/faith/devotion.ts; docs/design/religion.md). */
   readonly devotion = new Devotions(this);
-  /** Lightning, hail, blizzards and fog over water (game/storms.ts; docs/design/weather-and-world.md, X5a). */
+  /** Lightning, hail, blizzards and fog over water (game/weather/storms.ts; docs/design/weather-and-world.md, X5a). */
   readonly storms = new Storms(this);
-  /** Fire on the local map: spreading, smoke, burnt ground (game/fires.ts; X5b). */
+  /** Fire on the local map: spreading, smoke, burnt ground (game/weather/fires.ts; X5b). */
   readonly fires = new Fires(this);
-  /** Floods and forest fires afar (game/hazards.ts; X5c). */
+  /** Floods and forest fires afar (game/weather/hazards.ts; X5c). */
   readonly hazards = new Hazards(this);
-  /** Shafts, tunnels, props, ditches and dams (game/digging.ts; X5d). */
+  /** Shafts, tunnels, props, ditches and dams (game/weather/digging.ts; X5d). */
   readonly digging = new Digging(this);
-  /** Climbing trees and walls (game/climbing.ts). */
+  /** Climbing trees and walls (game/field/climbing.ts). */
   readonly climbing = new Climbing(this);
   /** Shoving and leaping (game/feats.ts). */
   readonly feats = new Feats(this);
-  /** What is remembered of the places below: residents, traps, caches, chests opened (game/sites.ts). */
+  /** What is remembered of the places below: residents, traps, caches, chests opened (game/below/sites.ts). */
   readonly sites = new Sites();
-  /** Locked doors and chests (game/locks.ts). */
+  /** Locked doors and chests (game/below/locks.ts). */
   readonly locks = new Locks(this);
-  /** Other people's houses: leave, barred doors, knocking, what is kept there (game/households.ts). */
+  /** Other people's houses: leave, barred doors, knocking, what is kept there (game/town/households.ts). */
   readonly households = new Households(this);
-  /** Weapons drawn and put away, and the town's eye on a blade bare (game/arms-drawn.ts). */
+  /** Weapons drawn and put away, and the town's eye on a blade bare (game/law/arms-drawn.ts). */
   readonly armsDrawn = new ArmsDrawn(this);
-  /** The wanderer's reputation, by place and type: what it does, and the deeds that make it (game/reputation.ts). */
+  /** The wanderer's reputation, by place and type: what it does, and the deeds that make it (game/law/reputation.ts). */
   readonly reputation = new Renown(this);
-  /** The factions: who belongs to what, the wanderer's standings and memberships (game/factions.ts). */
+  /** The factions: who belongs to what, the wanderer's standings and memberships (game/law/factions.ts). */
   readonly factions = new Factions(this);
-  /** A deserter's flight from the army, and the clearing of their name (game/desertion.ts). */
+  /** A deserter's flight from the army, and the clearing of their name (game/law/desertion.ts). */
   readonly desertion: Desertion = new Desertion(this);
-  /** Outfits, and the disguise worn (game/outfits.ts). */
+  /** Outfits, and the disguise worn (game/law/outfits.ts). */
   readonly outfits = new Outfits(this);
-  /** The labyrinths of the great cities: their keepers, gates and books (game/labyrinth.ts, D3). */
+  /** The labyrinths of the great cities: their keepers, gates and books (game/below/labyrinth.ts, D3). */
   readonly labyrinths = new Labyrinths(this);
-  /** The arenas of the great cities: their gladiators, games, bets and bouts (game/arena.ts, D4). */
+  /** The arenas of the great cities: their gladiators, games, bets and bouts (game/below/arena.ts, D4). */
   readonly arenas = new Arenas(this);
-  /** The endless dungeons: their visits and the deepest reached (game/endless.ts, D5). */
+  /** The endless dungeons: their visits and the deepest reached (game/below/endless.ts, D5). */
   readonly endless = new Endless(this);
-  /** Traps, secret doors and hidden caches, and searching for them (game/hidden.ts). */
+  /** Traps, secret doors and hidden caches, and searching for them (game/below/hidden.ts). */
   readonly hidden = new Hidden(this);
-  /** Who lives in the places below now, and laying the dead to rest (game/residents.ts). */
+  /** Who lives in the places below now, and laying the dead to rest (game/below/residents.ts). */
   readonly residents = new Residents(this);
-  /** The cursed lands, what their curses do, and their healing once lifted (game/curses.ts). */
+  /** The cursed lands, what their curses do, and their healing once lifted (game/below/curses.ts). */
   readonly curses = new Curses(this);
-  /** Special ground underfoot: lava crust, hidden crevasses, geysers (game/wildground.ts). */
+  /** Special ground underfoot: lava crust, hidden crevasses, geysers (game/weather/wildground.ts). */
   readonly wild = new WildGround(this);
-  /** Illness among the people about and in the towns (game/epidemics.ts). */
+  /** Illness among the people about and in the towns (game/sickness/epidemics.ts). */
   readonly epidemics: Epidemics = new Epidemics(this);
-  /** The markets: their prices, and what has moved them (game/markets.ts). */
+  /** The markets: their prices, and what has moved them (game/economy/markets.ts). */
   readonly markets: Markets = new Markets(this);
-  /** The realms' wars and peace, and their harvests, in play (game/realms.ts). */
+  /** The realms' wars and peace, and their harvests, in play (game/economy/realms.ts). */
   readonly realms: Realms = new Realms(this);
-  /** The realms' coin: the purse's worth where one is, money changers, barter (game/coinage.ts). */
+  /** The realms' coin: the purse's worth where one is, money changers, barter (game/economy/coinage.ts). */
   readonly coins: Coins = new Coins(this);
-  /** Wages for a day's work, and fees for the skills (game/earning.ts). */
+  /** Wages for a day's work, and fees for the skills (game/economy/earning.ts). */
   readonly earning: Earning = new Earning(this);
-  /** The day's checks at each place (haggling, persuasion): once a day, saved (game/dealings.ts). */
+  /** The day's checks at each place (haggling, persuasion): once a day, saved (game/economy/dealings.ts). */
   readonly dealings = new Dealings();
-  /** Who is drawn to whom, and what it changes (game/attraction.ts; C6, C7). */
+  /** Who is drawn to whom, and what it changes (game/town/attraction.ts; C6, C7). */
   readonly attraction: Attraction = new Attraction(this);
-  /** The people about coming to the wanderer's aid (game/rescue.ts). */
+  /** The people about coming to the wanderer's aid (game/law/rescue.ts). */
   readonly rescue: Rescue = new Rescue(this);
-  /** The seedier side of the towns: dice, company, debts and raids (game/vice.ts; N5). */
+  /** The seedier side of the towns: dice, company, debts and raids (game/town/vice.ts; N5). */
   readonly vice: Vice = new Vice(this);
-  /** The wanderer's pack mule and handcart (game/train.ts). */
+  /** The wanderer's pack mule and handcart (game/economy/train.ts). */
   readonly train: Train = new Train(this);
-  /** Vermin at the stores of the towns (game/pests.ts). */
+  /** Vermin at the stores of the towns (game/sickness/pests.ts). */
   readonly pests = new Pests(this);
-  /** Illnesses caught from animals, and the marsh's insects (game/zoonoses.ts). */
+  /** Illnesses caught from animals, and the marsh's insects (game/sickness/zoonoses.ts). */
   readonly zoonoses = new Zoonoses(this);
-  /** The deep's ties to the land: traders from below, word of the deep, work below (game/deep-ties.ts). */
+  /** The deep's ties to the land: traders from below, word of the deep, work below (game/deep/deep-ties.ts). */
   readonly ties = new DeepTies(this);
-  /** The people who live in the places below and about (game/dwellers.ts). */
+  /** The people who live in the places below and about (game/below/dwellers.ts). */
   readonly dwellers = new Dwellers(this);
-  /** The tongue the wanderer has chosen to speak with each person (game/conversation.ts, "Speak in…"; world/speech.ts), by their id. */
+  /** The tongue the wanderer has chosen to speak with each person (game/town/conversation.ts, "Speak in…"; world/speech.ts), by their id. */
   readonly spokenWith = new Map<string, number>();
-  /** Lines and nets set, and fishing (world/fishing.ts, game/fishing.ts; fieldcraft.md, stage 4). */
+  /** Lines and nets set, and fishing (world/fishing.ts, game/field/fishing.ts; fieldcraft.md, stage 4). */
   readonly lines = new Lines();
   readonly fishing = new Fishing(this);
   /** The camps left standing (game/camping/away.ts; fieldcraft.md, stage 5). */
   readonly campsAway = new CampsAway(this);
-  /** Smoking, salting and drying food (game/preserving.ts). */
+  /** Smoking, salting and drying food (game/field/preserving.ts). */
   readonly preserve = new Preserving(this);
   /** Crafting: the work, the benches hired, shearing and nettles (game/crafting.ts; docs/design/crafting.md). */
   readonly crafting = new Crafting(this);
-  /** Magic: the spells known and carried, casting, and the spells at work (game/magic.ts; docs/design/magic.md). */
+  /** Magic: the spells known and carried, casting, and the spells at work (game/magic/magic.ts; docs/design/magic.md). */
   readonly magic = new Spellcasting(this);
   /** Alchemy's ingredients: gathering, knowing, eating raw, toxicity (docs/design/alchemy.md, Stage A1). */
   readonly alchemy = new Alchemist(this);
@@ -459,7 +450,7 @@ export class PlaySession {
   readonly hud = reactive<Hud>({ place: '', where: '', clock: '', log: [], look: [], mode: 'play', loading: 0 });
   /** What the panel shows otherwise (reactive). */
   readonly state = reactive({
-    /** On foot (the local map), travelling (the travel map), or travelling in the deep (its own travel map: game/deep.ts). */
+    /** On foot (the local map), travelling (the travel map), or travelling in the deep (its own travel map: game/deep/deep.ts). */
     mode: 'local' as 'local' | 'travel' | 'deep',
     /** What the game includes (game/content.ts): attraction, the seedier side. Saved; changeable in play (the Keys screen). */
     content: contentOf(undefined),
@@ -470,14 +461,14 @@ export class PlaySession {
     zoom: 2,
     /**
      * Levels looked up (more than 0) or down (less than 0) from the wanderer's own, with < and >:
-     * the map is then drawn as a slice at that level (game/renderer.ts). 0: the surface.
+     * the map is then drawn as a slice at that level (game/draw/renderer.ts). 0: the surface.
      */
     view: 0,
     /** Roofs over buildings: never, always, or unless the wanderer is inside (kept in the save). */
     roofs: 'auto' as RoofMode,
     name: '',
     line: '',
-    /** The wanderer's portrait as they are now (game/portrait.ts). */
+    /** The wanderer's portrait as they are now (game/draw/portrait.ts). */
     portrait: null as PortraitSpec | null,
     /** Health and the needs as bars and words (actors/health.ts, actors/needs.ts), and the air. */
     needs: [] as { id: NeedId | 'health'; label: string; word: string; bar: number }[],
@@ -493,11 +484,11 @@ export class PlaySession {
     yielded: false,
     bound: false,
     air: '',
-    /** The weather and the hour in words (game/weather.ts), and as the panel's picture of the sky. */
+    /** The weather and the hour in words (game/weather/weather.ts), and as the panel's picture of the sky. */
     weather: null as { when: string; wind: string; air: string; sun: string } | null,
     sky: null as SkyPicture | null,
   });
-  /** How the local map should look now: the sky's colour, snow lying, the season, the light (game/renderer.ts). */
+  /** How the local map should look now: the sky's colour, snow lying, the season, the light (game/draw/renderer.ts). */
   look: { sky: number; snowCm: number; season: Season; light: number; wet?: GroundWet | null } = { sky: 0xffffff, snowCm: 0, season: 'summer', light: 1 };
   /** Rain or snow falling where the wanderer can see it (null: none, or indoors). */
   falling: Weather | null = null;
@@ -531,21 +522,21 @@ export class PlaySession {
   private savedAt: number;
   private offs: (() => void)[] = [];
 
-  /** The towns known: the world's illnesses named after one of them take its name (game/world-illnesses.ts). */
+  /** The towns known: the world's illnesses named after one of them take its name (game/sickness/world-illnesses.ts). */
   nameIllnesses(towns: TownNode[]): void {
     nameAfterTowns(towns);
   }
 
   constructor(readonly world: SessionWorld, readonly host: SessionHost, readonly o: PlayOptions) {
     this.cast = new Cast(world.bus);
-    // The world's own illnesses (game/world-illnesses.ts), before anything is caught.
+    // The world's own illnesses (game/sickness/world-illnesses.ts), before anything is caught.
     registerWorldIllnesses(o.settings.seed);
     const data = o.restore?.character;
     const who = o.character ?? (data ? Actor.fromJSON(data) : null);
     if (who) this.cast.setPlayer(who);
-    // The game's day 0 in the year: as saved, or the season a new character chose (game/calendar.ts).
+    // The game's day 0 in the year: as saved, or the season a new character chose (game/weather/calendar.ts).
     setStartDay(o.restore ? (o.restore.startDoy ?? 110) : seasonStartDoy(who?.get(History)?.d.season, o.site.lat));
-    // The wanderer's purse reckons by the coin of the place (game/coinage.ts).
+    // The wanderer's purse reckons by the coin of the place (game/economy/coinage.ts).
     this.coins.attach();
     // Illness (actors/illness.ts), for a character made or saved before it.
     if (who && !who.get(Illness)) who.add(new Illness(Illness.fresh()));
@@ -578,76 +569,9 @@ export class PlaySession {
     this.practice = new Practice(() => this.player, world.bus, game);
     this.travel = new Travel(game, [o.site.lon, o.site.lat], (from, to, options) => world.requestRoute(from, to, options));
 
-    // The game's hooks: what slows the wanderer, what they carry for light, what happens as time passes.
-    game.crawling = () => !!this.health()?.crawling();
-    game.loadSlow = () => this.invSlow() * this.train.slow() * (this.needs()?.slow() ?? 1) * (this.health()?.slow() ?? 1) * this.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * this.magic.haste() * this.shapes.pace() * this.alchemy.slow();
-    game.carriedLight = () => {
-      const it = this.heldLight();
-      return Math.max(it ? LIGHT_REACH[it.def] ?? 3 : 0, this.magic.light());
-    };
-    game.onTime = (t) => this.tick(t);
-    game.climb = (metres, up, o) => this.practice.climb(metres, up, this.invSlow(), o);
-    // Craft on the water (game/boats.ts; water.md, W2).
-    game.craftAt = (x, y) => this.boats.craftAt(x, y);
-    game.craftStep = (nx, ny) => this.boats.step(nx, ny);
-    game.offCraft = (x, y) => this.boats.steppedOff(x, y);
-    // Out into deep water with poor odds: the chance of keeping afloat, and what drags (docs/design/water.md, W1).
-    game.swimWarn = () => {
-      const a = this.player, n = this.needs();
-      if (!a || !n) return null;
-      const o = { load: this.invSlow(), airC: n.d.airC };
-      const chance = swimChance(a, o);
-      if (chance >= SWIM_SAFE) return null;
-      const worst = swimMods(a, o).sort((x, y) => x.value - y.value)[0];
-      return `The water is deep here. ${worst && worst.value <= -10 ? `With ${worst.why} you` : 'You'} would keep afloat only ${chance < 35 ? 'with great difficulty' : 'with difficulty'} (${chance} in a hundred each stretch)${chance < 35 ? ', and could well drown' : ''}. Walk on again to swim out.`;
-    };
-    const plain = game.figure();
-    game.figure = () => (this.player ? figureOf(this.player) : plain);
-    // Thorns scratch the legs (actors/health.ts): a small cut that soon clots.
-    game.onScratch = () => {
-      this.player?.get(Mood)?.add({ id: 'scratched', text: 'Scratched by thorns', value: -1, until: game.time + 2 * 3600 });
-      const h = this.health();
-      h?.hurt({ kind: 'cut', sev: 0.5 + game.dice.random() * 1.2, region: ['legs', 'feet'], cause: 'thorns', now: game.time });
-    };
-    // Stairs: a stumble when lame, worn out, laden or in the dark.
-    game.onClimbed = (up) => this.body.stairsStumble(up);
-    game.beforeWay = (x, y, up) => this.endless.beforeWay(x, y, up);
-    this.endless.load();
-    game.wetAt = (x, y) => this.footing.wetTile(x, y);
-    game.onFooting = (w, running) => this.footing.step(w, running);
-    game.iceAt = (x, y) => this.footing.iceTile(x, y);
-    game.onIce = (x, y, cm, running) => this.footing.onIce(x, y, cm, running);
-    game.onChange = () => this.redraw();
-    // Locked and hidden doors, and traps underfoot (game/locks.ts, game/hidden.ts).
-    game.barred = (x, y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? this.labyrinths.bump(x, y) ?? this.locks.bump(x, y) : name === 'door' ? this.households.bump(x, y) : null);
-    game.levitating = () => this.magic.levitating();
-    // Held and blinded by magic; a bird's form flying, a swimming beast's swimming (Stage M10).
-    game.heldFast = () => !!this.player?.get(Magic)?.has('held', game.time);
-    game.blinded = () => !!this.player?.get(Magic)?.has('blinded', game.time);
-    game.flying = () => this.shapes.flies();
-    game.swimmer = () => this.shapes.swims();
-    game.onStep = (x, y, z) => {
-      // Floating above the floor, the wanderer sets off no trap or glyph underfoot.
-      if (!this.magic.levitating()) {
-        this.hidden.stepped(x, y, z);
-        this.placed.stepped(x, y, z);
-      }
-      this.train.stepped(x, y, z);
-      if (z === null) {
-        this.wild.stepped(x, y);
-        this.curses.stepped(x, y);
-      }
-    };
-    // A cursed land heals as its chunks come, once its curse is lifted (game/curses.ts).
-    this.map.onAdd = (c) => {
-      void this.curses.heal(c);
-      // Ash land and floods afar on the local map (game/hazards.ts).
-      this.hazards.onChunk(c);
-    };
-
     // The residents about the wanderer (world/population.ts), placed by their day plans.
     const ask = world.requestPeople;
-    // (Those made keepers of a labyrinth's gate are placed as such; and the keepers are seen to: game/labyrinth.ts.)
+    // (Those made keepers of a labyrinth's gate are placed as such; and the keepers are seen to: game/below/labyrinth.ts.)
     this.people = new Population(ask ? (x, y, t, rise, set, am) => ask(x, y, t, rise, set, am, game.z, this.labyrinths.appointed()).then((r) => {
       this.labyrinths.observe(r.people);
       return r;
@@ -656,182 +580,14 @@ export class PlaySession {
     this.below = new Below(this);
     this.deep = new Deep(this);
     this.politics = new DeepPolitics(this);
-    // A way that leads to no level: a way into the deep, or nowhere.
-    game.onNowhere = (x, y, nowhere) => {
-      const ask = this.world.deepWay;
-      if (!ask) {
-        game.say(nowhere);
-        return;
-      }
-      background(ask(x, y, game.z).then((w) => {
-        if (w) return this.deep.take(w);
-        game.say(nowhere);
-        game.updateHud();
-      }), 'the deep');
-    };
-    // The people kept in the world beyond the worker's: those of events, and those escorted.
-    this.people.extra = () => [...this.events.people(), ...this.quests.wards(), ...this.dwellers.people(), ...this.politics.people(), ...this.ties.people()];
-    this.people.onChange = () => {
-      if (this.state.mode === 'local') this.redraw();
-    };
-    game.people = () => (this.state.mode === 'local' ? [...this.people.all()].filter((r) => !this.shapes.hides(r)) : []);
-    game.shapeOf = () => this.shapes.form()?.species ?? null;
-    game.personAt = (x, y, z) => {
-      const r = this.state.mode === 'local' ? this.people.at(x, y, z) : null;
-      return r ? { name: shownName(r, this.people), lines: residentLines(r, this.people, game.time) } : null;
-    };
-    // The senses (world/senses.ts): the wanderer's noises heard by those about, their tracks, and walking into people.
-    game.onBump = (x, y, z) => {
-      const r = this.people.at(x, y, z);
-      if (!r) return null;
-      // A person fighting the wanderer is struck; one yielded, fallen or bound is at their mercy.
-      if (r.fight?.foe === 'player') {
-        this.fights.attack({ kind: 'person', r });
-        return '';
-      }
-      if (r.plight === 'yielded' || r.plight === 'down' || r.plight === 'bound') {
-        this.host.mercy?.(r);
-        return '';
-      }
-      return this.people.bumped(game, r);
-    };
-    game.onNoise = (kind, x, y, z, dir) => {
-      const gid = game.map.groundAt(x, y, z), gd = GROUND_TILES[gid];
-      // Sneaking: much quieter (more so with skill).
-      const hush = (game.sneaking ? 10 + (this.player?.get(Skills)?.effective('sneak') ?? 0) / 8 : 0) + this.magic.hush() + this.cursing.hushAt(game.px, game.py);
-      const loud = (kind === 'door' ? LOUD.door : gd?.water ? LOUD.stepWater : takesTracks(gid, true) ? LOUD.stepSoft : LOUD.stepHard) - hush;
-      const n = { x, y, z, loud, kind, what: kind === 'door' ? 'a door' : 'footsteps' };
-      if (this.state.mode === 'local') {
-        // A house's door opened or shut: the household shuts it again behind the wanderer (game/households.ts).
-        if (kind === 'door' && z === null) this.households.touched(x, y);
-        this.people.hearPlayer(game, n);
-        if (z === this.fauna.lv) this.fauna.hearPlayer(game, n, this.senses.presence());
-        if (kind === 'step') this.senses.stepped(x, y, z);
-      }
-      if (kind === 'step' && takesTracks(gid, this.people.wet)) this.people.tracks.add(x, y, z, { t: game.time, by: 'player', kind: this.player?.get(Body)?.d.kind ?? 'human', dir });
-      // Bleeding, the wanderer leaves a trail of blood on any ground.
-      const bleed = this.health()?.bleeding() ?? 0;
-      if (kind === 'step' && bleed > 30 && game.dice.random() < Math.min(0.9, bleed / 400)) this.people.tracks.add(x, y, z, { t: game.time, by: 'player', kind: this.player?.get(Body)?.d.kind ?? 'human', dir, blood: true });
-    };
-    game.tracksText = (x, y, z) => readTracks(this.people.tracks.at(x, y, z, game.time), game.time, this.player?.get(Skills)?.effective('tracking') ?? 0);
-    // Prints are seen by all; the faint signs on firm ground (bent grass, a scuff) by a tracker of 25
-    // and over, near at hand (5 tiles, and a tile more for each 10 of Tracking).
-    game.tracksOn = (x, y, z) => {
-      const ts = this.people.tracks.at(x, y, z, game.time).filter((t) => !t.blood);
-      const plain = ts.filter((t) => !t.faint).length;
-      if (plain || !ts.length) return plain;
-      const lv = this.hunt.level();
-      return lv >= 25 && Math.hypot(x - game.px, y - game.py) <= 5 + lv / 10 ? -ts.length : 0;
-    };
-    this.people.onSee = (text) => game.say(text);
     // People in fights (world/strife.ts): their blows, what is seen, the dead, robbers and the watch.
     this.strife = new Strife(this.people);
-    this.strife.onStrike = (r, blow) => this.fights.personBlow(r, blow);
-    this.strife.onSee = (text) => game.say(text);
-    this.strife.onBeast = (r, g) => this.rescue.beastFight(r, g);
-    this.strife.onDied = (r) => this.justice.personDied(r, game.isVisible(r.x, r.y) ? `${cap(callName(r, this.people.opinions))} dies.` : null);
-    this.strife.onRob = (r) => this.justice.robbed(r);
-    // The law keeps a disguise's crimes apart, until it is seen through (game/outfits.ts).
-    this.law.who = () => this.reputation.persona;
-    this.people.opinions.who = () => this.reputation.persona;
-    this.law.onCrime = (kind, witnesses) => {
-      this.quests.onCrime();
-      this.reputation.crime(kind, witnesses);
-    };
-    this.strife.onArrest = (r) => this.justice.arrest(r);
-    // The sick keep to their beds or go to a healer; a town shut keeps its people in (game/epidemics.ts).
-    this.people.goalFor = (r, T, stop, goal) => this.epidemics.goalFor(r, T, stop, goal);
-    this.strife.onCallWatch = (r) => this.justice.callWatch(r, 2);
-    this.strife.onPickpocket = (r) => this.justice.pickpocket(r);
-    // What people say is said in their language (world/speech.ts).
-    // A person is named in the telling once they have given their name (game/conversation.ts).
-    this.people.voice = (r, line, name) => speech(r, line, this.player?.get(Skills), this.townCulture(), name === r.p.name ? cap(callName(r, this.people.opinions)) : name, this.spokenWith.get(r.p.id));
     // The animals about (world/fauna.ts), their noises and tracks, and the wanderer's snares (world/hunting.ts).
     const askA = world.requestAnimals;
     this.fauna = new Fauna(askA ? (x, y, t, w, z) => askA(x, y, t, w, z, this.curses.lifted.size ? this.curses.liftedRecord() : undefined) : () => Promise.resolve({ groups: [], radius: 0 }), this.people.tracks);
-    this.fauna.personAt = (x, y) => !!this.people.at(x, y, this.fauna.lv);
-    this.fauna.onSee = (text) => game.say(text);
-    this.fauna.rabid = (a) => this.zoonoses.rabid(a);
-    // The places below: who lives there now, and who has died (game/residents.ts).
-    // (A murrain on the herds of the realm thins them: H1, game/realms.ts.)
-    this.fauna.shape = (groups) => this.realms.thinHerds(this.residents.shape(groups));
-    this.fauna.onKilled = (id) => this.residents.killed(id);
-    this.fauna.onChange = () => {
-      if (this.state.mode === 'local') this.redraw();
-    };
-    // The fauna holds the beasts of one level (world/fauna.ts, lv): the wanderer meets them when on it.
-    const beastAt = (x: number, y: number) => (this.state.mode === 'local' && this.fauna.lv === game.z ? this.fauna.at(x, y) : null);
-    this.people.animalAt = (x, y, z) => z === this.fauna.lv && (this.fauna.at(x, y)?.alt ?? 1) === 0;
-    this.people.shoo = (x, y) => this.fauna.shoo(x, y, game);
-    game.animals = () => [
-      ...(this.state.mode === 'local' && this.fauna.lv === game.z ? [...this.fauna.all()].map((a) => ({ x: a.x, y: a.y, alt: a.alt, perched: a.perched, facing: a.facing, species: a.s.id, moving: a.state === 'walk' || a.state === 'flee' || a.state === 'chase' || a.state === 'stalk' || a.state === 'drink', sleeping: a.state === 'sleep' })) : []),
-      // The wanderer in a beast's form, and people changed into beasts (game/shapes.ts).
-      ...(this.state.mode === 'local' ? this.shapes.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.species, moving: false, sleeping: false })) : []),
-      // The wanderer's own beasts and handcart (game/train.ts).
-      ...this.train.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.art, moving: false, sleeping: false })),
-    ];
-    // A herb patch noticed, in words (game/herbs.ts).
-    game.objectWords = (x, y) => this.herbs.words(x, y) ?? this.mining.words(x, y);
-    game.animalAt = (x, y) => {
-      // The wanderer's own beasts (game/train.ts).
-      const own = this.train.describe(x, y);
-      if (own) return own;
-      const a = beastAt(x, y);
-      return a ? animalLines(a, game.time, this.zoonoses.sign(a)) : null;
-    };
-    game.onBumpAnimal = (x, y, quiet) => {
-      const a = beastAt(x, y);
-      if (!a || a.alt !== 0) return null;
-      // A beast fighting the wanderer: walking into it strikes it with the standing aim and blow.
-      if (a.fight) {
-        if (!quiet) this.fights.attack({ kind: 'beast', a });
-        return true;
-      }
-      return this.fauna.bumped(game, a);
-    };
-    // A beast's blow at the wanderer (game/combat.ts), and a beast dead of its wounds.
-    this.fauna.onStrike = (a, blow) => {
-      this.host.attacked?.(`The ${a.s.name} is on you!`);
-      this.armsDrawn.onAttacked();
-      this.fights.beastBlow(a, blow);
-    };
-    // Set upon by someone: back to the map at once, from any window (screens/play.ts).
-    this.strife.onAttack = (r, intent) => {
-      if (this.state.mode !== 'local') return;
-      this.host.attacked?.(intent === 'arrest' ? 'The watch come for you!' : intent === 'rob' ? 'You are set upon by robbers!' : 'You are attacked!');
-      // (Not against the watch come to arrest: the blade stays put away.)
-      if (intent !== 'arrest') this.armsDrawn.onAttacked();
-      void r;
-    };
-    this.fauna.onDied = (s, x, y, seen, lodged) => {
-      this.fights.carcass(s, x, y, seen ? `The ${s.name} sinks down and dies.` : null, undefined, lodged);
-      // A dangerous beast or a monster brought down near the wanderer, in sight of people: a name as a fighter (game/reputation.ts).
-      const size = s.monster ? 2 * (s.monster.tier ?? 1) + 1 : s.diet === 'predator' && (s.size === 'large' || s.size === 'huge') ? 2 : 0;
-      if (size && seen && chebXY(x, y, game.px, game.py) <= 3) this.reputation.deed('warrior', size, this.justice.seers(x, y, game.z).length, undefined, undefined, size >= 3 ? `killed a ${s.name}` : undefined);
-    };
-    game.bloodOn = (x, y, z) => this.people.tracks.bloodAt(x, y, z, game.time);
-    game.trailAt = (x, y) => this.hunt.onTrail(x, y);
-    this.traps.install();
-    this.fishing.install();
-    this.shapes.install();
-    this.devotion.install();
-    this.fires.install();
-    // Dark sight by the wanderer's people (docs/design/underworld.md, U1).
-    let darkFor: [unknown, number] | null = null;
-    game.darkSight = () => {
-      const id = this.player?.get(Identity);
-      if (!id) return 0;
-      if (darkFor?.[0] !== id) darkFor = [id, DARK_SIGHT[CULTURES[id.d.culture]?.id ?? ''] ?? 0];
-      return Math.max(darkFor[1], this.magic.darkSight());
-    };
-    game.knownMarks = () => this.whereabouts.list.map((k) => {
-      const [mx, my] = this.travel.frame.fromLL(k.lon, k.lat);
-      return { x: Math.floor(mx / TILE_M), y: Math.floor(-my / TILE_M), r: k.fuzzM / TILE_M };
-    });
-    game.snareAt = (x, y) => {
-      const sn = this.snares.at(x, y);
-      return sn ? (sn.caught ? 'caught' : fresh(sn.bait, game.time) ? 'baited' : 'set') : null;
-    };
+    // The hooks of the game, the bubble's people, fights and beasts (game/session-wiring.ts).
+    wireGame(this);
+    wireBubble(this);
     this.state.content = contentOf(o.restore ? o.restore.content : o.content);
     // Opinions of the wanderer's looks are kept, but count for nothing while the game leaves attraction out.
     this.people.opinions.muted = (why) => !this.state.content.attraction && LOOKS_CAUSES.has(why);
@@ -912,7 +668,7 @@ export class PlaySession {
     return this.cast.player;
   }
 
-  /** The sky where the wanderer is now (game/weather.ts). */
+  /** The sky where the wanderer is now (game/weather/weather.ts). */
   get sky(): Sky {
     return this.skyNow;
   }
@@ -947,7 +703,7 @@ export class PlaySession {
 
   /** How the load carried slows the wanderer (1: not at all). */
   invSlow(): number {
-    // In a beast's form, what is not dropped is part of the form (game/shapes.ts).
+    // In a beast's form, what is not dropped is part of the form (game/magic/shapes.ts).
     if (this.shapes.form()) return 1;
     const slow = this.player?.get(Inventory)?.loadInfo().slow ?? 1;
     // A burden lightened by magic (Stage M9): most of the load's slowing gone.
@@ -1053,7 +809,7 @@ export class PlaySession {
       this.game.updateHud();
       return;
     }
-    // In the deep, its own travel map (game/deep.ts).
+    // In the deep, its own travel map (game/deep/deep.ts).
     if (this.deep.inDeep()) {
       this.deep.open();
       return;
@@ -1070,7 +826,7 @@ export class PlaySession {
       return;
     }
     // A town shut by a quarantine: the watch turn back those who would leave by its gates (over the
-    // wall, or out where there is none, one can still go: game/epidemics.ts).
+    // wall, or out where there is none, one can still go: game/sickness/epidemics.ts).
     const town = this.justice.settlement();
     // (The bearer of the council's letter is let out: game/quests/templates.ts, plague_letter.)
     const pass = this.player?.get(Inventory)?.d.items.some((i) => i.def === 'letter' && /^council's letter/.test(i.name ?? ''));
@@ -1113,7 +869,7 @@ export class PlaySession {
     return best;
   }
 
-  /** Onto the travel map of the deep (game/deep.ts), from a way into it or from a cavern or tunnel of it. */
+  /** Onto the travel map of the deep (game/deep/deep.ts), from a way into it or from a cavern or tunnel of it. */
   toDeep(): void {
     this.travel.stop();
     this.hud.mode = 'play';
@@ -1175,7 +931,7 @@ export class PlaySession {
   private updateClimate(): void {
     const [lon, lat] = this.travel.party();
     const at = this.climateAt;
-    // (A cursed land's Long Winter: game/curses.ts changes the climate it is told.)
+    // (A cursed land's Long Winter: game/below/curses.ts changes the climate it is told.)
     if (at && Math.abs(at[0] - lon) < 0.05 && Math.abs(at[1] - lat) < 0.05) return;
     this.climateAt = [lon, lat];
     background(
@@ -1195,11 +951,11 @@ export class PlaySession {
     runWorld(this);
     // A wary city of the deep's warden at the wanderer's heels (U6).
     this.politics.watch();
-    // A way down into the deep spoken of in a town of the land near one (game/deep-ties.ts).
+    // A way down into the deep spoken of in a town of the land near one (game/deep/deep-ties.ts).
     this.ties.hear();
     this.lookHere();
     this.ageFood(t);
-    // (Not while held in the cells or the ranks: game/justice.ts, `jail`.)
+    // (Not while held in the cells or the ranks: game/law/justice.ts, `jail`.)
     if (this.state.mode === 'local' && !this.travel.running && !this.justice.held) bubbleTurn(this, t);
     bodyTurn(this, t);
     // What runs after the body, each action or each hour, in its order (game/turn.ts, `TIMED_ORDER`).
@@ -1242,9 +998,9 @@ export class PlaySession {
     const inside = this.indoors();
     let range = s.light >= 0.9 ? SIGHT : Math.round(3 + 27 * Math.pow(s.light, 0.8));
     range = Math.round(range * (1 - w.fog * 0.75) * (w.rainMm > 3 ? 0.6 : w.kind.includes('snow') ? 0.7 : 1));
-    // A blizzard, and fog thicker over water and marsh (game/storms.ts).
+    // A blizzard, and fog thicker over water and marsh (game/weather/storms.ts).
     if (!inside) range = this.storms.sight(w, range);
-    // Thick smoke from a fire (game/fires.ts).
+    // Thick smoke from a fire (game/weather/fires.ts).
     if (!inside && this.fires.count() && this.fires.smokeAt(this.game.px, this.game.py) >= 1) range = Math.min(range, 3);
     // A people of the deep out in the daylight (U7): dazzled, and seeing less far (never in the deep,
     // even before the party is set down there).
@@ -1329,7 +1085,7 @@ export class PlaySession {
       g.say('There is nothing here worth gathering: stones lie on stony ground and in stream beds, sticks under trees (and, below the land, among the giant mushrooms).');
       return;
     }
-    // A quarter hour's work, the world going on, stopped by a key or by danger (game/fieldcraft.ts).
+    // A quarter hour's work, the world going on, stopped by a key or by danger (game/field/fieldcraft.ts).
     if (!(await this.field.work(15 * 60, 'Gathering sticks and stones')).done) return;
     const r = check(a, 'survival', { difficulty: DC.trivial + 5, now: g.time });
     const n = { fine: 6, success: 4, near: 3, fail: 2, fumble: 1 }[r.grade];
@@ -1376,7 +1132,7 @@ export class PlaySession {
     this.hereAt = key;
     const best = this.placeNear(g.px, g.py, 25, true);
     g.hud.here = best ? { id: best.id, name: best.name, kind: best.kind, lon: best.lon, lat: best.lat } : null;
-    // Coming to its door out of doors, its sign (backlog B3; game/signs.ts), once a day.
+    // Coming to its door out of doors, its sign (backlog B3; game/draw/signs.ts), once a day.
     if (best && g.z === null && !this.indoors() && this.placeNear(g.px, g.py, 14, true)?.id === best.id) {
       const day = Math.floor(g.time / 86400);
       if (this.signsSeen.get(best.id) !== day) {
@@ -1389,7 +1145,7 @@ export class PlaySession {
     }
   }
 
-  /** The signs read today, by place (game/signs.ts). */
+  /** The signs read today, by place (game/draw/signs.ts). */
   private readonly signsSeen = new Map<string, number>();
 
   /** The places of note of the settlement a point lies in (as the worker gave them; null if not yet asked). */
@@ -1409,7 +1165,7 @@ export class PlaySession {
 
   /** Remembers a settlement as the worker gave it (the city view's). */
   rememberSite(site: SiteInfo): void {
-    // As the worker gave it: without the houses the city view shows (game/vice.ts, `view`).
+    // As the worker gave it: without the houses the city view shows (game/town/vice.ts, `view`).
     this.siteCache.set(site.id, site.places.some((p) => p.kind === 'den') ? { ...site, places: site.places.filter((p) => p.kind !== 'den') } : site);
   }
 
@@ -1510,7 +1266,7 @@ export class PlaySession {
     const w = this.weather.sky(t).w, inv = this.player?.get(Inventory);
     const carried = inv ? ageFood(inv.d.items, hours, this.needs()?.d.airC ?? w.tempC) : false;
     ageFood(this.game.ground.everything(), hours, w.tempC);
-    // Meat and fish on a drying rack dry in dry weather (game/preserving.ts).
+    // Meat and fish on a drying rack dry in dry weather (game/field/preserving.ts).
     dryRacks(this.game.ground.everything(), hours, w.rainMm > 0.3);
     if (carried && inv) {
       const bad = inv.d.items.filter((i) => spoilStage(i.def, i.aged) === 'spoiling' || spoilStage(i.def, i.aged) === 'rotten');

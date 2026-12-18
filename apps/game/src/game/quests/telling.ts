@@ -72,7 +72,7 @@ export interface TellingContext {
   carried(k: QTask): number;
   /** How far and which way a place lies, in words. */
   distWords(p: { lon?: number; lat?: number }): string;
-  /** Where a person is known to live, if known (game/whereabouts.ts). */
+  /** Where a person is known to live, if known (game/town/whereabouts.ts). */
   home(personId: string): { siteName: string; fuzzM?: number } | null | undefined;
 }
 

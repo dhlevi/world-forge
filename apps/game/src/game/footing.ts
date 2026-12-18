@@ -1,10 +1,10 @@
 /**
  * The ground underfoot (docs/design/survival.md, The ground and Frozen water; backlog W1 and W3):
- * how deep snow and wet ground slow going, the puddles, mud and ice the weather leaves (game/wet.ts),
+ * how deep snow and wet ground slow going, the puddles, mud and ice the weather leaves (game/weather/wet.ts),
  * slipping on ice, and thin ice giving way. Reached through the session (`session.footing`); the
  * game's step hooks are wired to it in the session's constructor.
  */
-import { ICE_SAFE, iceOn, wetAt, type GroundWet, type Wet } from './wet';
+import { ICE_SAFE, iceOn, wetAt, type GroundWet, type Wet } from './weather/wet';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { check, DC } from '../actors/checks';
 import type { PlaySession } from './session';
@@ -32,7 +32,7 @@ export class Footing {
     this.drunk.set(`${x},${y}`, this.s.skyNow.pool);
   }
 
-  /** How the ground slows going: deep snow, and a little for wet ground everywhere (the mud underfoot is game/wet.ts, by the tile). */
+  /** How the ground slows going: deep snow, and a little for wet ground everywhere (the mud underfoot is game/weather/wet.ts, by the tile). */
   groundSlow(): number {
     const s = this.s.skyNow;
     return 1 + Math.min(1.2, Math.max(0, s.snowCm - 5) / 40) + s.mud * 0.08;
@@ -44,7 +44,7 @@ export class Footing {
     return this.s.belowLand() ? null : { pool: s.pool, mud: s.mud, frozen: s.frozen, snowCm: s.snowCm, iceCm: s.iceCm };
   }
 
-  /** The ice on a tile of water (cm), out of doors: by the weather and the water (game/wet.ts), none where it was broken lately. */
+  /** The ice on a tile of water (cm), out of doors: by the weather and the water (game/weather/wet.ts), none where it was broken lately. */
   iceTile(x: number, y: number): number {
     const w = this.wetNow();
     if (!w || w.iceCm <= 0) return 0;

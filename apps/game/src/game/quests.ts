@@ -41,7 +41,7 @@ import { cap, kmBetween } from '../util';
 import { LEVELS, levelAbove, partLevel, TYPE_MARKS, type Level, whoOf, type Fact, type Lead, type Mark, type Part, type QTask, type Quest, type QuestOption, type QuestsData, type QuestWho, type RoleRef } from './quests/model';
 import { TEMPLATE_BY_ID, TEMPLATES, turnsOf, type TaskSpec, type Template } from './quests/templates';
 import type { RepType } from '../world/reputation';
-import { NOTORIOUS } from './reputation';
+import { NOTORIOUS } from './law/reputation';
 import { carriedFor, countKill, HANDOVERS, TURN_CHECKS } from './quests/checks';
 import { dispose, disposals } from './quests/places';
 import { companionsOf, escortRobbed, releaseWard, wardsOf } from './quests/escort';
@@ -257,7 +257,7 @@ export class Quests implements QuestEngine {
     // help (a rogue may); a known hero is asked more often.
     const fame = this.s.reputation.knownAll(), rogue = isRogue(r), fv = this.s.factions.view(r);
     if (fame.villainy >= NOTORIOUS && !rogue) return null;
-    // Their factions' regard (game/factions.ts): one whose people mistrust the wanderer asks nothing; a fellow member is the readier to ask.
+    // Their factions' regard (game/law/factions.ts): one whose people mistrust the wanderer asks nothing; a fellow member is the readier to ask.
     if (fv.value <= -30) return null;
     // (A rogue always has something for one known as a criminal.)
     const underworld = rogue && fame.criminal >= Math.min(...TEMPLATES.filter((t) => t.rogue).map((t) => t.rogue!.criminal));
@@ -268,7 +268,7 @@ export class Quests implements QuestEngine {
     // feud needs the neighbour they feud with about, a letter a town near).
     // (Those the wanderer is known for first: fighting work for a warrior, carrying goods for a trader, ruins for a scholar.)
     // (The underworld's work only of a rogue, and only for one known well enough as a criminal; it comes first.)
-    // (A faction's own work only of a fellow of it the wanderer belongs to; it comes first: game/factions.ts.)
+    // (A faction's own work only of a fellow of it the wanderer belongs to; it comes first: game/law/factions.ts.)
     const fellowKinds = new Set(fv.fellow.map((f) => f.kind as string));
     const asked = (t: Template) => (t.faction ? t.faction.some((k) => fellowKinds.has(k)) : t.rogue ? rogue && fame.criminal >= t.rogue.criminal : !!t.asks && new RegExp(t.asks).test(trade));
     const choices = TEMPLATES.filter((t) => asked(t) && this.holds(t, giver, c)).map((t) => ({ t, k: rnd() - suited(t, fame) - (t.rogue ? 2 : 0) - (t.faction ? 2.5 : 0) })).sort((a, b) => a.k - b.k).map((x) => x.t);
@@ -569,7 +569,7 @@ export class Quests implements QuestEngine {
     // at all when it ended the way the template does not pay for (a peace refused, a debt not paid).
     const lastWay = q.parts.map((p) => p.outcome).filter(Boolean).pop();
     const cut = lastWay && t?.reward.noPayOn?.includes(lastWay) ? 0 : q.payFactor ?? 1;
-    // A name for this kind of work, where the giver lives, is paid a little more (up to a tenth: game/reputation.ts).
+    // A name for this kind of work, where the giver lives, is paid a little more (up to a tenth: game/law/reputation.ts).
     const known = this.s.reputation.known(questFame(q)[0][0], this.s.reputation.scopeOf(q.giver.siteId));
     // A master of the giver's guild hall is paid half again (docs/design/factions.md, Stage F3).
     const master = this.masterFactor(q);
@@ -579,7 +579,7 @@ export class Quests implements QuestEngine {
     if (q.giver.kind === 'place' && q.giver.siteId) this.s.law.deed({ id: q.giver.siteId, name: q.giver.siteName ?? '' }, `work done for ${q.giver.name}`, Math.round(q.reward.regard / 2), now);
     // The giver (and those about them) know it was done: a name for it in their town (docs/design/reputation.md).
     if (cut > 0) questFame(q).forEach(([type, size], i) => this.s.reputation.deed(type, size, 2, this.s.reputation.scopeOf(q.giver.siteId), undefined, i === 0 && size >= 3 && type !== 'criminal' ? `saw to ${q.title.charAt(0).toLowerCase()}${q.title.slice(1)}` : undefined));
-    // The giver's factions think the better of the wanderer, and it counts as work for them (game/factions.ts).
+    // The giver's factions think the better of the wanderer, and it counts as work for them (game/law/factions.ts).
     if (cut > 0) {
       const { who, place } = this.giverOf(q);
       if (who || place) this.s.factions.workFor(who, place, Math.max(5, q.reward.regard));
@@ -607,7 +607,7 @@ export class Quests implements QuestEngine {
     return wardsOf(this);
   }
 
-  /** Those escorted going along with the wanderer now (for a ship's fares: game/voyages.ts). */
+  /** Those escorted going along with the wanderer now (for a ship's fares: game/water/voyages.ts). */
   companions(): PlacedPerson[] {
     return companionsOf(this);
   }
@@ -624,7 +624,7 @@ export class Quests implements QuestEngine {
     return { who, place };
   }
 
-  /** Half again for a master of the giver's guild hall (game/factions.ts). */
+  /** Half again for a master of the giver's guild hall (game/law/factions.ts). */
   private masterFactor(q: Quest): number {
     const { who, place } = this.giverOf(q);
     return this.s.factions.payFactor(who, place);
@@ -720,7 +720,7 @@ export class Quests implements QuestEngine {
 
   /**
    * Settles the part under way from outside the engine, the way it went (a pardon bought, the border
-   * crossed: game/desertion.ts): its tasks done, and the next beat by that outcome.
+   * crossed: game/law/desertion.ts): its tasks done, and the next beat by that outcome.
    */
   resolve(q: Quest, outcome: string): void {
     const part = this.current(q);

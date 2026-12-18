@@ -44,6 +44,7 @@ import { siteArms } from './arms';
 import { deepTowns } from '@worldforge/core/towns/deep-towns';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
 import { viceOf } from './vice';
+import type { Answers } from './requests';
 
 let world: GeneratedWorld | null = null;
 let local: LocalWorld | null = null;
@@ -95,9 +96,46 @@ const startOf = (s: Settlement): StartSite => {
   };
 };
 
+/** The game wanting a world. */
+function needWorld(): GeneratedWorld {
+  if (!world) throw new Error('No world yet.');
+  return world;
+}
+/** The game wanting a game started. */
+function needLocal(): LocalWorld {
+  if (!local) throw new Error('No game started.');
+  return local;
+}
+
+/** The plain requests (worker/requests.ts), each answered from the world. */
+const ANSWERS: Answers = {
+  lore: (a) => loreDoc(needWorld(), a.kind, a.of, a.near),
+  flora: (a) => (world ? localFlora(world, a.lon, a.lat) : []),
+  rooms: (a) => (needWorld(), roomsAbout(needLocal(), a.x, a.y, a.z)),
+  deepAtlas: () => (world ? deepAtlas(world) : null),
+  deepWhere: (a) => needLocal().deepWhere(a.x, a.y, a.z),
+  deepWay: (a) => deepWayAt(needLocal(), a.x, a.y, a.z),
+  deepLanding: (a) => deepLanding(needWorld(), needLocal(), a.place),
+  game: (a) => (world && local ? gameAt(world, local, a.lon, a.lat, a.winter) : []),
+  towns: () => townGraph(needWorld()),
+  markets: () => marketGraph(needWorld()),
+  seaRoute: (a) => seaRouteOf(needWorld(), a.from, a.to),
+  riverLanes: (a) => riverLanesOf(needWorld(), a.from),
+  faith: (a) => faithViewOf(needWorld(), a.name),
+  faithOfLand: (a) => faithOfLand(needWorld(), a.lon, a.lat),
+  hazards: (a) => hazardsNear(needWorld(), a.seed, a.lon, a.lat, a.day),
+  realms: () => realmGraph(needWorld()),
+  trade: (a) => tradeDays(marketGraph(needWorld()), a.snap),
+  harvests: (a) => harvestsAt(a.seed, realmGraph(needWorld()).realms, a.day, a.startDoy),
+};
+
 self.onmessage = (e: MessageEvent<ToWorker>) => {
   const m = e.data;
   try {
+    if (m.type === 'request') {
+      post({ type: 'answer', id: m.id, value: (ANSWERS[m.kind] as (a: unknown) => unknown)(m.args) });
+      return;
+    }
     if (m.type === 'world') {
       const t0 = performance.now();
       local = null;
@@ -157,7 +195,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const CH = 64;
       const r = travel.routeToward(m.from[0], m.from[1], Math.floor(tx / CH), Math.floor(ty / CH), 600, m.options ?? {});
       let prev = m.from;
-      // A step through a cursed land: its curse, for the Endless Maze (game/curses.ts).
+      // A step through a cursed land: its curse, for the Endless Maze (game/below/curses.ts).
       const cursePart = (cx: number, cy: number) => {
         const [lon, lat] = local!.tileLL(cx * CH + CH / 2, cy * CH + CH / 2);
         const cu = curseAtLL(world!.raster, lon, lat);
@@ -223,29 +261,10 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       if (!world || !local) throw new Error('No game started.');
       const radius = bubbleAt(local, m.x, m.y);
       post({ type: 'animals', id: m.id, groups: m.z !== undefined ? monstersBelow(world, local, m.x, m.y, m.z, m.time) : animalsIn(world, local, m.x, m.y, radius, m.time, m.winter, m.lifted), radius });
-    } else if (m.type === 'lore') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'lore', id: m.id, doc: loreDoc(world, m.kind, m.of, m.near) });
-    } else if (m.type === 'flora') {
-      post({ type: 'flora', id: m.id, plants: world ? localFlora(world, m.lon, m.lat) : [] });
-    } else if (m.type === 'deepAtlas') {
-      post({ type: 'deepAtlas', id: m.id, atlas: world ? deepAtlas(world) : null });
-    } else if (m.type === 'deepWhere') {
-      if (!local) throw new Error('No game started.');
-      post({ type: 'deepWhere', id: m.id, at: local.deepWhere(m.x, m.y, m.z) });
-    } else if (m.type === 'deepWay') {
-      if (!local) throw new Error('No game started.');
-      post({ type: 'deepWay', id: m.id, way: deepWayAt(local, m.x, m.y, m.z) });
-    } else if (m.type === 'deepLanding') {
-      if (!world || !local) throw new Error('No game started.');
-      post({ type: 'deepLanding', id: m.id, at: deepLanding(world, local, m.place) });
     } else if (m.type === 'endless') {
       if (!local) throw new Error('No game started.');
       const chunks = m.set ? local.setEndless(m.set.site, { visit: m.set.visit, from: m.set.from, to: m.set.to }, m.set.x, m.set.y) : [];
       post({ type: 'endless', id: m.id, sites: local.endlessSites(), chunks });
-    } else if (m.type === 'rooms') {
-      if (!world || !local) throw new Error('No game started.');
-      post({ type: 'rooms', id: m.id, rooms: roomsAbout(local, m.x, m.y, m.z) });
     } else if (m.type === 'catalogue') {
       if (!world) throw new Error('No world yet.');
       post({ type: 'catalogue', id: m.id, catalogue: catalogue(world) });
@@ -288,8 +307,6 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       // The houses they live in are worked out again, with them in.
       forgetPeople();
       post({ type: 'ties', id: m.id, placed });
-    } else if (m.type === 'game') {
-      post({ type: 'game', id: m.id, species: world && local ? gameAt(world, local, m.lon, m.lat, m.winter) : [] });
     } else if (m.type === 'sites') {
       // The settlements about a point, for the location panel and the city view as the party travels.
       const sites: LocalSite[] = local ? local.sitesNear(m.x - m.half, m.y - m.half, m.x + m.half, m.y + m.half, 0).map((x) => localSite(world, local!, x)) : [];
@@ -307,36 +324,6 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         }
       }
       post({ type: 'sites', id: m.id, sites });
-    } else if (m.type === 'towns') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'towns', id: m.id, towns: townGraph(world) });
-    } else if (m.type === 'markets') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'markets', id: m.id, markets: marketGraph(world) });
-    } else if (m.type === 'seaRoute') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'seaRoute', id: m.id, route: seaRouteOf(world, m.from, m.to) });
-    } else if (m.type === 'faith') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'faith', id: m.id, faith: faithViewOf(world, m.name) });
-    } else if (m.type === 'hazards') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'hazards', id: m.id, hazards: hazardsNear(world, m.seed, m.lon, m.lat, m.day) });
-    } else if (m.type === 'faithOfLand') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'faithOfLand', id: m.id, name: faithOfLand(world, m.lon, m.lat) });
-    } else if (m.type === 'riverLanes') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'riverLanes', id: m.id, lanes: riverLanesOf(world, m.from) });
-    } else if (m.type === 'realms') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'realms', id: m.id, realms: realmGraph(world) });
-    } else if (m.type === 'trade') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'trade', id: m.id, deltas: tradeDays(marketGraph(world), m.snap) });
-    } else if (m.type === 'harvests') {
-      if (!world) throw new Error('No world yet.');
-      post({ type: 'harvests', id: m.id, list: harvestsAt(m.seed, realmGraph(world).realms, m.day, m.startDoy) });
     } else if (m.type === 'climate') {
       if (!world) throw new Error('No world yet.');
       const r = world.raster;

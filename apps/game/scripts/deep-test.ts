@@ -1,12 +1,12 @@
 /**
  * The travel map of the deep (docs/design/underworld.md, U2; core local/deep.ts, worker/deep.ts,
- * game/deep.ts), on a real world: the atlas whole; a delve's deep road, a sinkhole, a cavern and a
+ * game/deep/deep.ts), on a real world: the atlas whole; a delve's deep road, a sinkhole, a cavern and a
  * tunnel's stopping place laid out on the local map where the atlas puts them, each a way of the
  * deep found at its tile, and each landing on open floor; and a journey in: down the delve's deep
  * road to its cavern, on to the next along a known tunnel, and out by the cavern's way up.
  * npx tsx apps/game/scripts/deep-test.ts (exits non-zero on a failure).
  */
-import { provision } from '../src/game/deep-way';
+import { provision } from '../src/game/deep/deep-way';
 import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
@@ -18,8 +18,8 @@ import { delveFolkIn } from '../src/worker/delve';
 import { ruinFolkIn, seaFolkIn } from '../src/worker/ruins';
 import { roomGroups } from '../src/worker/denizens';
 import '../src/actors/cast';
-import { Deep } from '../src/game/deep';
-import { DeepPolitics } from '../src/game/deep-politics';
+import { Deep } from '../src/game/deep/deep';
+import { DeepPolitics } from '../src/game/deep/deep-politics';
 import { distWords as distWordsT } from '../src/game/travel-ui';
 import { deepKeeps } from '@worldforge/core/gen/deep-keeps';
 import { deepBranches } from '@worldforge/core/gen/deep-branches';

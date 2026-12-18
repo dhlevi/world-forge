@@ -5,11 +5,12 @@
  */
 import { setWorldCultures } from '@worldforge/core/names/world-cultures';
 import type { RouteOptions } from '@worldforge/core/local/travel';
-import type { PlaceClimate } from '../game/calendar';
+import type { PlaceClimate } from '../game/weather/calendar';
 import type { MessageDispatcher } from '../engine/messages';
 import type { WorldSettings } from '@worldforge/core/settings';
 import type { TownNode, MarketNode, RealmsInfo, AnimalGroup, DeepAtlas, DeepWayHit, LocalPlant, LoreDoc, LoreKind, PlaceRoom, EndlessSite, Catalogue, ChunkData, FromWorker, Gate, LocalSite, PersonName, PlacedPerson, PlanImage, RouteStep, SiteInfo, StartSite, TieFolk, TiePlaced, ToWorker, TravelArea, ViewLayer, WorldSummary } from '../worker/protocol';
 import type { TradeSnapshot } from '../worker/trade';
+import type { Ask } from '../worker/requests';
 
 /** How long a request may take before it is given up (ms): long enough for a city's illustrated plan. */
 export const ASK_TIMEOUT_MS = 120_000;
@@ -65,6 +66,9 @@ export class WorkerClient {
     });
   }
 
+  /** A plain request of the world (worker/requests.ts): its kind and what it is asked with. */
+  request: Ask = (kind, args) => this.ask((id) => ({ type: 'request', id, kind, args }) as ToWorker, (m) => (m.type === 'answer' ? m.value : null) as never);
+
   private receive(m: FromWorker): void {
     if ('id' in m && typeof m.id === 'number' && this.waits.has(m.id)) {
       const w = this.waits.get(m.id)!;
@@ -117,29 +121,29 @@ export class WorkerClient {
 
   /** What the lore says of a realm, a faith or a land (worker/lore.ts), for the lore window. */
   requestLore = (kind: LoreKind, of: string, near?: { lon: number; lat: number }): Promise<LoreDoc | null> =>
-    this.ask((id) => ({ type: 'lore', id, kind, of, ...(near ? { near } : {}) }), (m) => (m.type === 'lore' ? m.doc : null));
+    this.request('lore', { kind, of, ...(near ? { near } : {}) });
 
   /** The plants of the region about a place (worker/lore.ts, Stage A1 of alchemy), for gathering. */
-  flora = (lon: number, lat: number): Promise<LocalPlant[]> => this.ask((id) => ({ type: 'flora', id, lon, lat }), (m) => (m.type === 'flora' ? m.plants : []));
+  flora = (lon: number, lat: number): Promise<LocalPlant[]> => this.request('flora', { lon, lat });
 
   /** The numbered places of the caves, dungeons, groves and caverns about a tile, on a level (worker/fauna.ts). */
   requestRooms = (x: number, y: number, z: number | null): Promise<PlaceRoom[]> =>
-    this.ask((id) => ({ type: 'rooms', id, x, y, z }), (m) => (m.type === 'rooms' ? m.rooms : []));
+    this.request('rooms', { x, y, z });
 
   /** The endless dungeons (D5), and one made anew or laid deeper (the chunks made again with it). */
   endless = (set?: { site: string; visit: number; from: number; to: number; x: number; y: number }): Promise<{ sites: EndlessSite[]; chunks: [number, number][] }> =>
     this.ask((id) => ({ type: 'endless', id, ...(set ? { set } : {}) }), (m) => (m.type === 'endless' ? { sites: m.sites, chunks: m.chunks } : { sites: [], chunks: [] }));
 
   /** The Underworld as the travel map of the deep shows it (worker/deep.ts). */
-  deepAtlas = (): Promise<DeepAtlas | null> => this.ask((id) => ({ type: 'deepAtlas', id }), (m) => (m.type === 'deepAtlas' ? m.atlas : null));
+  deepAtlas = (): Promise<DeepAtlas | null> => this.request('deepAtlas', {});
 
   /** The way into the deep at a tile, if any. */
   deepWhere = (x: number, y: number, z: number | null): Promise<{ v: string } | { t: number; k: number } | null> =>
-    this.ask((id) => ({ type: 'deepWhere', id, x, y, z }), (m) => (m.type === 'deepWhere' ? m.at : null));
-  deepWay = (x: number, y: number, z: number | null): Promise<DeepWayHit | null> => this.ask((id) => ({ type: 'deepWay', id, x, y, z }), (m) => (m.type === 'deepWay' ? m.way : null));
+    this.request('deepWhere', { x, y, z });
+  deepWay = (x: number, y: number, z: number | null): Promise<DeepWayHit | null> => this.request('deepWay', { x, y, z });
 
   /** Where one coming to a place of the deep is set down. */
-  deepLanding = (place: string): Promise<{ x: number; y: number; z: number | null } | null> => this.ask((id) => ({ type: 'deepLanding', id, place }), (m) => (m.type === 'deepLanding' ? m.at : null));
+  deepLanding = (place: string): Promise<{ x: number; y: number; z: number | null } | null> => this.request('deepLanding', { place });
 
   requestArea = (box: Box, fine: boolean): Promise<TravelArea> =>
     this.ask((id) => ({ type: 'area', id, ...box, fine }), (m) => (m.type === 'area' ? m.area : { roads: [], places: [] }));
@@ -184,31 +188,31 @@ export class WorkerClient {
   ties = (ties: TieFolk[]): Promise<TiePlaced[]> =>
     this.ask((id) => ({ type: 'ties', id, ties }), (m) => (m.type === 'ties' ? m.placed : []));
 
-  /** The towns and the roads between them (game/epidemics.ts). */
-  towns = (): Promise<TownNode[]> => this.ask((id) => ({ type: 'towns', id }), (m) => (m.type === 'towns' ? m.towns : []));
+  /** The towns and the roads between them (game/sickness/epidemics.ts). */
+  towns = (): Promise<TownNode[]> => this.request('towns', {});
 
-  /** The markets of the world as the seed makes them (game/markets.ts). */
-  markets = (): Promise<MarketNode[]> => this.ask((id) => ({ type: 'markets', id }), (m) => (m.type === 'markets' ? m.markets : []));
+  /** The markets of the world as the seed makes them (game/economy/markets.ts). */
+  markets = (): Promise<MarketNode[]> => this.request('markets', {});
   /** A faith as play needs it (worker/faith-view.ts; docs/design/religion.md). */
-  faith = (name: string): Promise<import('../worker/faith-view').FaithView | null> => this.ask((id) => ({ type: 'faith', id, name }), (m) => (m.type === 'faith' ? m.faith : null));
+  faith = (name: string): Promise<import('../worker/faith-view').FaithView | null> => this.request('faith', { name });
   /** The faith of the land about a place (worker/faith-view.ts): a wayside shrine's. */
-  faithOfLand = (lon: number, lat: number): Promise<string | null> => this.ask((id) => ({ type: 'faithOfLand', id, lon, lat }), (m) => (m.type === 'faithOfLand' ? m.name : null));
+  faithOfLand = (lon: number, lat: number): Promise<string | null> => this.request('faithOfLand', { lon, lat });
   /** Floods and forest fires about a place on a game day (worker/hazards.ts; docs/design/weather-and-world.md, X5c). */
-  hazards = (seed: string, lon: number, lat: number, day: number): Promise<import('../worker/hazards').Hazards | null> => this.ask((id) => ({ type: 'hazards', id, seed, lon, lat, day }), (m) => (m.type === 'hazards' ? m.hazards : null));
-  riverLanes = (from: string): Promise<{ to: string; toName: string; pts: [number, number][]; km: number; downKm: number }[]> => this.ask((id) => ({ type: 'riverLanes', id, from }), (m) => (m.type === 'riverLanes' ? m.lanes : []));
-  seaRoute = (from: string, to: string): Promise<{ pts: [number, number][]; km: number } | null> => this.ask((id) => ({ type: 'seaRoute', id, from, to }), (m) => (m.type === 'seaRoute' ? m.route : null));
+  hazards = (seed: string, lon: number, lat: number, day: number): Promise<import('../worker/hazards').Hazards | null> => this.request('hazards', { seed, lon, lat, day });
+  riverLanes = (from: string): Promise<{ to: string; toName: string; pts: [number, number][]; km: number; downKm: number }[]> => this.request('riverLanes', { from });
+  seaRoute = (from: string, to: string): Promise<{ pts: [number, number][]; km: number } | null> => this.request('seaRoute', { from, to });
 
-  /** The realms of the land as the seed makes them (game/realms.ts). */
-  realms = (): Promise<RealmsInfo> => this.ask((id) => ({ type: 'realms', id }), (m) => (m.type === 'realms' ? m.realms : { year: 0, realms: [], wars: [] }));
+  /** The realms of the land as the seed makes them (game/economy/realms.ts). */
+  realms = (): Promise<RealmsInfo> => this.request('realms', {});
 
-  /** Days of trade between the markets, reckoned in the worker from a snapshot (game/markets.ts): how much each stock moved. */
-  trade = (snap: TradeSnapshot): Promise<[number, Float32Array][]> => this.ask((id) => ({ type: 'trade', id, snap }), (m) => (m.type === 'trade' ? m.deltas : []));
+  /** Days of trade between the markets, reckoned in the worker from a snapshot (game/economy/markets.ts): how much each stock moved. */
+  trade = (snap: TradeSnapshot): Promise<[number, Float32Array][]> => this.request('trade', { snap });
 
-  /** Every realm's harvest as of a day, reckoned in the worker (game/realms.ts): [realm, harvest day, how it went]. */
-  harvests = (seed: string, day: number, startDoy: number): Promise<[number, number, number][]> => this.ask((id) => ({ type: 'harvests', id, seed, day, startDoy }), (m) => (m.type === 'harvests' ? m.list : []));
+  /** Every realm's harvest as of a day, reckoned in the worker (game/economy/realms.ts): [realm, harvest day, how it went]. */
+  harvests = (seed: string, day: number, startDoy: number): Promise<[number, number, number][]> => this.request('harvests', { seed, day, startDoy });
 
   game = (lon: number, lat: number, winter: boolean): Promise<{ id: string; density: number }[]> =>
-    this.ask((id) => ({ type: 'game', id, lon, lat, winter }), (m) => (m.type === 'game' ? m.species : []));
+    this.request('game', { lon, lat, winter });
 
   /** Forgets kept plan images (a new world). */
   clearPlans(): void {

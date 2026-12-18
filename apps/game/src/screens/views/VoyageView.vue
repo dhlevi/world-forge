@@ -5,7 +5,7 @@ import type { VoyageScreen } from '../voyage';
 import { moneyWords } from '../../game/quests/words';
 import { clockWords } from '../../game/travel-ui';
 import { GOODS } from '../../actors/data/goods';
-import { LOT_KG } from '../../game/cargo';
+import { LOT_KG } from '../../game/economy/cargo';
 
 const props = defineProps<{ screen: VoyageScreen }>();
 const screen = props.screen;
@@ -16,7 +16,7 @@ const passages = computed(() => (void st.rev, screen.passages()));
 const atSea = computed(() => (void st.rev, screen.atSea));
 const v = computed(() => (void st.rev, screen.voyages.v));
 const crewWhy = computed(() => (void st.rev, screen.voyages.crewWhy()));
-/** A cargo of one's own (game/cargo.ts): what is to be had here by the lot, and what lies here of one's own. */
+/** A cargo of one's own (game/economy/cargo.ts): what is to be had here by the lot, and what lies here of one's own. */
 const cargoOpen = ref(false);
 const offers = computed(() => (void st.rev, screen.fromId ? s.cargo.offers(screen.fromId) : []));
 const mine = computed(() => (void st.rev, screen.fromId ? s.cargo.at(screen.fromId).map((l) => ({ ...l, name: GOODS[l.k].name, sell: s.cargo.price(screen.fromId!, l.k, false) })) : []));

@@ -1,5 +1,5 @@
 /**
- * Religion, R1 and R2 (docs/design/religion.md; game/devotion.ts, rules/devotion.ts): a deity's
+ * Religion, R1 and R2 (docs/design/religion.md; game/faith/devotion.ts, rules/devotion.ts): a deity's
  * domain read into spheres; piety begun from Theology, raised by a day's prayer (more at a temple,
  * more at a holy place, once a week), worn by neglect; the patron chosen; the calls of the patron's
  * spheres and of the faith's other gods, their odds and costs; answered calls and their help (a

@@ -115,7 +115,7 @@ export class Ground {
     return out;
   }
 
-  /** Clears what lies on the floors at or below a level within a box of tiles (an endless dungeon made anew: game/endless.ts). */
+  /** Clears what lies on the floors at or below a level within a box of tiles (an endless dungeon made anew: game/below/endless.ts). */
   clearBelow(x0: number, y0: number, x1: number, y1: number, zMax: number): void {
     for (const k of [...this.m.keys()]) {
       const p = k.split(',').map(Number);

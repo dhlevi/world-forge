@@ -215,7 +215,7 @@ refused, and every few steps a line says so (`Health.slow`, `crawling`; `game/ga
 character sheet and in the looks of anyone met: lost parts ("Missing the right hand", "A peg leg
 in place of the left leg", "Blind in the left eye"), the worst outward wounds ("The left arm in a
 splint", "A fresh cut on the face, bleeding"), and a limp or a crawl. A resident's card and a
-wounded traveller met on the road show the same (`game/person-card.ts`, `game/events.ts`).
+wounded traveller met on the road show the same (`game/town/person-card.ts`, `game/events.ts`).
 
 ## The two-bar pools
 
@@ -453,7 +453,7 @@ and pace when slowed. The exact numbers show on hover.
 
 ### Reading what is written, and learning languages (30 November 2026)
 
-**Reading a notice** (`game/writing.ts`; quests.md, notice boards) goes by how well its language
+**Reading a notice** (`game/town/writing.ts`; quests.md, notice boards) goes by how well its language
 is read. Anyone can look at a board.
 
 - **Under 10:** only the letters, in the script.
@@ -616,7 +616,7 @@ colouring and the old go grey. Character creation (the Family and Finish steps) 
 sheet list them as cards with a portrait; a card opens a short sheet of the person (who they
 are to the character, age and trade, looks, where they were last known), the dead shown faded.
 Characters from before this have the list without the portraits. **Anyone seen in play can be
-looked over** the same way (`game/person-card.ts`): Shift+I for the nearest person in sight,
+looked over** the same way (`game/town/person-card.ts`): Shift+I for the nearest person in sight,
 Enter on one while looking about (X), or a click on their tile. A stranger shows their portrait,
 looks and dress and what they are doing; once spoken to, their household, manner, ties and how
 they regard the wanderer as well.
@@ -629,7 +629,7 @@ ties living elsewhere, and their lives going on.
 
 ## Attraction
 
-*Built (7 December 2026; backlog C6 and C7; rules/attraction.ts, game/attraction.ts, game/content.ts).*
+*Built (7 December 2026; backlog C6 and C7; rules/attraction.ts, game/town/attraction.ts, game/content.ts).*
 Who is drawn to whom, and what it changes. Nothing of it is shown as a number: the game speaks of it
 in hints. The numbers below are proposed, to tune in play.
 

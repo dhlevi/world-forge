@@ -45,7 +45,7 @@ wanderer (a predator of middling size or more, or an aggressive beast) seen with
 person fighting them; bad bleeding or falling senseless; or weariness, cold, thirst or hunger past
 bearing. The camp screen's tasks and the night are worked out from their menus, as before.
 
-*Built (23 November 2026; `game/fieldcraft.ts`, `field-test.ts`).* The menu offers, as they apply:
+*Built (23 November 2026; `game/field/fieldcraft.ts`, `field-test.ts`).* The menu offers, as they apply:
 Walk here; Light a fire here (Survival), or at a fire-place Light the fire, Build up the fire and
 Tend the camp; Roast the raw meat and game you carry (Cooking), at any fire, hearth, oven or
 brazier; Gather sticks and stones (Survival); Read the tracks (Tracking); Set a snare here or Take
@@ -70,7 +70,7 @@ a failure, and all lost on a fumble.
 
 ### Stage 2: tracking and trails, skinning
 
-*Built (23 November 2026; `game/hunt.ts`, `world/senses.ts` `layTrail`, `world/fauna.ts` `pin`,
+*Built (23 November 2026; `game/field/hunt.ts`, `world/senses.ts` `layTrail`, `world/fauna.ts` `pin`,
 `worker/fauna.ts` `gameAt`, `world/hunting.ts` `skin`; `hunt-test.ts`).*
 
 - **Trails.** Every wild herd placed on the local map has the trail it left on its way there: 14
@@ -126,8 +126,8 @@ and people alike (a man-trap where people walk is a crime); frightened game is h
 fences into the trap in their gap; and a catch left waiting may be taken by a predator, by the
 hour.
 
-*Built (25 November 2026; woodcraft in `world/woodcraft.ts` and `game/woodcraft.ts`, being of use
-beyond traps; pits and fences in `world/traps.ts` and `game/trapping.ts`; `trap-test.ts`).* All
+*Built (25 November 2026; woodcraft in `world/woodcraft.ts` and `game/field/woodcraft.ts`, being of use
+beyond traps; pits and fences in `world/traps.ts` and `game/field/trapping.ts`; `trap-test.ts`).* All
 from the skill menu; the numbers are proposed, to tune in play.
 
 - **Felling** (Survival, with an axe, or a hatchet half as slow again): any tree standing on one
@@ -186,7 +186,7 @@ from the skill menu; the numbers are proposed, to tune in play.
   the snares within 60 m of one another are one site, a noose in a ring at their middle. A site
   clicked says how many and how many have caught; within 400 m **Go to your traps** puts the
   wanderer on the local map among them (pits and set lines and nets are counted with the snares), and further off the way there is planned
-  (`game/hunt.ts`, `trapSites`).
+  (`game/field/hunt.ts`, `trapSites`).
 
 ### Stage 4: fishing
 
@@ -195,7 +195,7 @@ gutted (a blade, Survival) before roasting, the guts kept for bait; worms dug, g
 and bread bait a hook; and a spell of fishing runs for a length chosen from the menu, stopping on
 trouble.
 
-*Built (27 November 2026; `actors/data/fish.ts`, `world/fishing.ts`, `game/fishing.ts`,
+*Built (27 November 2026; `actors/data/fish.ts`, `world/fishing.ts`, `game/field/fishing.ts`,
 `fish-test.ts`).* The numbers are proposed, to tune in play.
 
 - **The fish.** Twenty-three species, each with its waters (river, lake, or the sea's shore), its
@@ -266,7 +266,7 @@ travel map with the state of its fire, those unvisited a month falling into ruin
 
 ### Stage 6: climbing
 
-**Done (30 November 2026)** (`game/climbing.ts`, `game/practice.ts`).
+**Done (30 November 2026)** (`game/field/climbing.ts`, `game/practice.ts`).
 
 - **What can be climbed:** a tree (three to twelve metres, from its height; the great tree of a
   grove is twelve), a town wall (seven metres), a palisade (three) and a ruined wall (two and a
@@ -341,7 +341,7 @@ for herbs as two things.
   woods' edge; herbs and grasses in the open. Not trees (they stand as trees), not on water, made
   ground, by a door, in a cursed land, or under anything but low greenery. The tiles are left as they
   were (the local map's version is unchanged); about two to eight patches a chunk in open country.
-- **Noticing** (`game/herbs.ts`, `run`): each patch within three tiles in sight has a try an hour,
+- **Noticing** (`game/field/herbs.ts`, `run`): each patch within three tiles in sight has a try an hour,
   Herbalism against 15 (found everywhere), 25 (common), 40 (in places) or 55 (rare), 10 easier a step
   away; no practice is gained by it. Noticed, it is kept and shown as a tile of its kind
   (`herb_patch`, `shrub_patch`, `fungus_patch`, `water_patch`), or `patch_bare` when cut back or out

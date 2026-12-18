@@ -228,7 +228,7 @@ export const LIFE: Template[] = [
     ],
   },
   {
-    // The deserter's start (game/desertion.ts): settled from outside the engine, the way it went.
+    // The deserter's start (game/law/desertion.ts): settled from outside the engine, the way it went.
     id: 'tpl_deserter', title: 'Deserter', text: 'I was {rank} in the army of {realm}, and I ran. They hang deserters there, or worse. I must clear my name, or leave {realm} behind for good.',
     baseLevel: 'job', preconditions: ['obligation'], start: 'clear', reward: { base: 0, regard: 0 },
     binding: 'A deserter does not stop being one by forgetting it: the name is cleared, or the realm left behind.',

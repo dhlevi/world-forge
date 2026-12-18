@@ -1,4 +1,4 @@
-/** How roofs are shown (game/renderer.ts): never, always, or unless the wanderer is inside. */
+/** How roofs are shown (game/draw/renderer.ts): never, always, or unless the wanderer is inside. */
 export type RoofMode = 'off' | 'on' | 'auto';
 
 /** The settings in turn (Shift+R), and how each is told. */

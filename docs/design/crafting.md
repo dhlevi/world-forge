@@ -14,7 +14,7 @@ first, reviewed, then built and synced on its own.
 ## What exists
 
 - **Felling** a tree (Survival, with an axe or hatchet) gives poles and firewood or sticks;
-  **stakes** are cut from a pole (`game/woodcraft.ts`, `world/woodcraft.ts`).
+  **stakes** are cut from a pole (`game/field/woodcraft.ts`, `world/woodcraft.ts`).
 - **Gathering** sticks and stones about the wanderer (M), and herbs, roots and mushrooms.
 - **Skinning and butchery** give hides, furs, meat, antler, horn, tusk, teeth and claws.
 - **One made thing:** a peg leg carved from firewood (Carpentry, three hours;
@@ -318,7 +318,7 @@ rough stones cut into gemstones of their kind; platinum added, rare and deep.
 - **The realm's metals** (worker/markets.ts): each market carries the metals its realm's mountains
   yield (core lore/economy.ts, `metals`: copper, silver, gold, tin, gems); a mine's veins take those
   of the market about (`markets.here()`, within some 50 km).
-- **What a vein is of** (game/mining.ts; alchemy.md, Stage A4c): in a mine, iron ore (4) and coal
+- **What a vein is of** (game/field/mining.ts; alchemy.md, Stage A4c): in a mine, iron ore (4) and coal
   (3) always, alchemy's minerals besides (alum, sulphur, saltpetre, iron filings), and by the realm's
   metals copper ore (2.5, with copper green), tin ore (2), silver ore (1.5), gold ore (0.8), uncut
   gems (1; else 0.15); from three levels down quicksilver and cinnabar, from five down platinum ore
@@ -425,7 +425,7 @@ hired from a jeweller, goldsmith, silversmith or lapidary, or free to a member o
 - **Jewellers' shops** (core towns/naming.ts; generator version 16): a jeweller's shop in each city,
   one to each fifteen thousand or so, in the rich quarter or by the plaza, and one in a town of five
   thousand or more; kept by a jeweller (of the smiths' guild where there is its hall). A jeweller,
-  goldsmith, silversmith or lapidary met at work sells from their wares too (`game/jewellers.ts`).
+  goldsmith, silversmith or lapidary met at work sells from their wares too (`game/economy/jewellers.ts`).
   Their wares of the day: silver and copper wire always, bronze, pewter and gold mostly, platinum
   seldom; silver chains, and gold now and then; two to four stones for setting (the mines' gems,
   amber, and in a port two more, of the sea's); and four to seven pieces of the common and precious
@@ -453,7 +453,7 @@ hired from a jeweller, goldsmith, silversmith or lapidary, or free to a member o
 - **The smiths' hall** asks for rings of silver or gold, none poor, of the wanderer's making
   (`guild_rings`); work now asks for a piece by its metal (`questKey`: "ring|gold"; a bought piece is
   silver).
-- **Pearls and coral** (from play, 17 December 2026; game/diving.ts): shellfish beds lie on one
+- **Pearls and coral** (from play, 17 December 2026; game/field/diving.ts): shellfish beds lie on one
   shallow water tile in twenty-five (the same always), felt about for by wading at the bed's edge
   (half an hour, Survival against 20: two to five shellfish, two more on a fine roll, a new
   provision eaten raw), and picked bare for a week; one in twenty-five of the sea's oysters holds a
@@ -536,7 +536,7 @@ bronze, iron, steel and mithril; new armour and shields; every piece made of any
   jeweller only, Jewelsmith 50, as a master smith works it). A mithril wire is worth a twentieth of its
   billet (75); a mithril jewel 25 times one of silver ("a mithril ring", 750, above platinum's 540),
   and takes a stone. The iron wire is drawn from a billet of iron only.
-- **Mithril from the dwarves** (`game/mithril.ts`), the one way to buy it: a dwarven smith met at
+- **Mithril from the dwarves** (`game/economy/mithril.ts`), the one way to buy it: a dwarven smith met at
   work (a smith, armourer or founder of the dwarves, talked to) may keep a little: one in four of
   them, always the same ones. They show it only to one they count a close friend (their regard 60),
   or a good friend (40) whose standing with the town is 40 or more; to anyone else they glance at an
@@ -559,7 +559,7 @@ bronze, iron, steel and mithril; new armour and shields; every piece made of any
   metal (which strikes as that metal does) and keeps its staff's or pole's wood as its haft (`Item.haft`):
   "a steel-headed ash spear", "a mithril-headed ash halberd"; a bought head, of no metal told, is
   unsaid ("an oak spear", iron).
-- **The merchants of the dwarves' halls** (`game/hall-trade.ts`; a delve's or a grey dwarf hold's
+- **The merchants of the dwarves' halls** (`game/economy/hall-trade.ts`; a delve's or a grey dwarf hold's
   people, worker/delve.ts): an **ironmonger** in the market hall (billets of iron, steel and bronze,
   nails, arrowheads, coal, and tools and arms of iron and steel; buys metal, ore and metalwork), a **gem
   merchant** in the market hall or a great hall (cut and uncut stones, bars of silver and gold, and
@@ -567,7 +567,7 @@ bronze, iron, steel and mithril; new armour and shields; every piece made of any
   deep's own goods, and a little of the halls' best: steel billets, fine stones, a fine piece of steel;
   buys good metalwork and jewellery). Met at work and talked to, each sells from their own wares; each,
   a dwarf, may be one of the few who keep mithril, as a smith may.
-- **Elves** (from play, 17 December 2026; game/mithril.ts `elvenKeeper`): an elven smith, jeweller,
+- **Elves** (from play, 17 December 2026; game/economy/mithril.ts `elvenKeeper`): an elven smith, jeweller,
   armourer, merchant or trader may keep mithril (one in five of them), shown on the same terms as a
   dwarf's; they part more often with a finished piece (a ring, circlet, necklace, bracelet, brooch,
   dagger, sword or shirt of mail, fine or masterwork) than a billet.

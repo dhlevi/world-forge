@@ -209,7 +209,7 @@ export const SPECIES: Species[] = [
   S('risen_dead', 'risen dead', 'risen dead', 'biped', 'medium', 'aggressive', 'predator', [1, 3], 'night', 1.0, [8, 10, 0], 1, ['cursed'], 'wild', 0, [], '#b8b09a', 'Grave-dead risen from the earth of a cursed land, clay in their hair and roots through their ribs.', {
     bestiary: 'restless dead', monster: { kind: 'undead', weak: ['silver', 'fire'], signs: 'graves found open in the morning, and grave earth on the paths', lore: 'Where a curse will not let the dead lie, they rise from the earth on dark nights and walk to the places they knew. Silver and fire put them down; lifting the curse lets them rest.' },
   }),
-  // Golems animated by a mage (apps/game docs/design/magic.md, Stage M10; game/servants.ts): none in
+  // Golems animated by a mage (apps/game docs/design/magic.md, Stage M10; game/magic/servants.ts): none in
   // the wild's reckoning (density 0, no habitat); they stand only while the spell holds them.
   S('stone_golem', 'stone golem', 'stone golems', 'biped', 'large', 'aggressive', 'predator', [1, 1], 'any', 1.6, [8, 8, 0], 1, [], 'wild', 0, [], '#8c8680', 'A hulking figure of stone blocks, moss in its joints, slow and heavy.', {
     monster: { kind: 'construct', weak: [], warded: true, signs: 'deep square footprints, and stone dust', lore: 'Stone made to walk by a mage\'s binding. Steel turns on it; it does not tire, fear or bleed, and falls back to rubble when the binding ends.' },

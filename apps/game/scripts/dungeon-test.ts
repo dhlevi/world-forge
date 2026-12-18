@@ -6,7 +6,7 @@
  * filled again in time, and the dead of a crypt laid to rest; and the record saved and loaded.
  * npx tsx apps/game/scripts/dungeon-test.ts (exits non-zero on a failure).
  */
-import { Conversation } from '../src/game/conversation';
+import { Conversation } from '../src/game/town/conversation';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -16,7 +16,7 @@ import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
 import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
-import { folkOf } from '../src/game/dwellers';
+import { folkOf } from '../src/game/below/dwellers';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { AnimalGroup, ChunkData, PlaceRoom, PlacedPerson, StartSite } from '../src/worker/protocol';
 import { CAMPS, failures, ok } from './harness';

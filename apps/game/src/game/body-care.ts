@@ -3,7 +3,7 @@
  * sleeping and resting, drinking and washing (the body and the clothes), treating wounds and taking
  * remedies; and the body giving out: a stumble on the stairs, fainting, collapse, and death
  * (permadeath). Reached through the session (`session.body.sleep(...)`), working on its state, as
- * game/fights.ts and game/justice.ts do (docs/architecture.md, The session).
+ * game/fights.ts and game/law/justice.ts do (docs/architecture.md, The session).
  */
 import { isGarment, soiled, washGarment } from '../actors/items/soil';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
@@ -16,7 +16,7 @@ import { Identity, Mood, type Moodlet } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { Illness } from '../actors/illness';
 import { hashString } from '@worldforge/core/gen/rng';
-import { waterIllness } from './world-illnesses';
+import { waterIllness } from './sickness/world-illnesses';
 import { brewDraught, takeRemedy, treat, type Treat } from '../rules/treatment';
 import type { PlaySession, SleepOptions } from './session';
 
@@ -227,7 +227,7 @@ export class BodyCare {
    * water of a land under the Poisoned Spring; black water (the flux, likely); a still pool (the
    * flux, now and then). Running water, wells and fountains are good (for now: a filthy town's
    * wells come with the towns' illnesses). Where the world has an illness of its own spread by
-   * water (game/world-illnesses.ts), some pools and black waters carry it instead of the flux.
+   * water (game/sickness/world-illnesses.ts), some pools and black waters carry it instead of the flux.
    */
   foulWater(x: number, y: number): { id: string; p: number; from: string } | null {
     const game = this.s.game;

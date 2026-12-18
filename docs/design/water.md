@@ -69,7 +69,7 @@ five stages, decided with the user on 15 December 2026.
 ## W2: rafts, punts and hired boats (built 15 December 2026)
 
 - **Craft as things on the water** (core local/tiles.ts: `raft`, `punt`, `rowboat`, kept at the end
-  of the objects; painted in scripts/tileset-art/things.ts; game/boats.ts): each a thing on a water
+  of the objects; painted in scripts/tileset-art/things.ts; game/water/boats.ts): each a thing on a water
   tile of the local map, saved with the map's changes, never placed by the generator.
 - **Building** (data/recipes/wood.json, "Rafts and boats"; Carpentry): a raft of four logs (worked
   where they lie) and two ropes or cords, with an axe or a hatchet (against 15, two hours); a punt
@@ -80,7 +80,7 @@ five stages, decided with the user on 15 December 2026.
 - **Aboard:** walking onto it from the shore or the shallows boards it ("You step aboard the
   raft"), as does climbing on from the water. Aboard, the wanderer is not in the water: no swimming,
   no checks, the load kept dry, whatever it weighs, and no warning.
-- **Going:** a step onto open water takes the craft along (game/game.ts asks game/boats.ts): a raft
+- **Going:** a step onto open water takes the craft along (game/game.ts asks game/water/boats.ts): a raft
   four seconds a tile, a punt two and a half, a rowing boat two. A raft or a punt needs something to
   push with, carried (a pole, a staff, a spear or a halberd; "You have nothing to push the raft along
   with"); a rowing boat has its oars. In a river's current each stroke is tried (Athletics, against
@@ -89,7 +89,7 @@ five stages, decided with the user on 15 December 2026.
 - **Leaving it:** a step onto the shore or the shallows leaves it moored where it is. From the
   shore beside a raft or a punt: "Draw the raft up onto the shore" (an item again on the
   wanderer's tile).
-- **Hired boats** (game/conversation.ts): a fisher, boatman, ferryman, dockhand, waterman or
+- **Hired boats** (game/town/conversation.ts): a fisher, boatman, ferryman, dockhand, waterman or
   stevedore met at work in a settlement hires out a rowing boat for the day (12 copper), set on open
   water beside the wanderer (or "come down to the water's edge"); one at a time. Stepped off after
   the day is up, it is rowed away.
@@ -122,7 +122,7 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
   - **A ferry** on the local map: a landing of planks out from each bank, a bell on a post on the
     shore in line beyond it (new object `ferry_bell`), the flat ferry boat moored by one landing
     (new object `ferry_boat`). The banks by the river's own measure, the same from every chunk.
-- **Ringing the bell** (game/ferries.ts; beside it): from 05:00 to 21:00, the fare (3 copper), a
+- **Ringing the bell** (game/water/ferries.ts; beside it): from 05:00 to 21:00, the fare (3 copper), a
   wait of 5 to 25 minutes and the crossing at 40 m a minute; the wanderer is set down on the far
   landing (found across the water in line from the bell over the near landing). At night no one
   answers; without the fare, no crossing.
@@ -153,7 +153,7 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
 
 ## W4: docks and voyages (built 16 December 2026)
 
-- **At a port's docks** (screens/place-scene.ts, the docks of a town on the coast; game/voyages.ts,
+- **At a port's docks** (screens/place-scene.ts, the docks of a town on the coast; game/water/voyages.ts,
   screens/voyage.ts): "Ask at the docks for a passage by sea" lists a passage to each port on its sea
   lanes (worker/markets.ts: each port to its four nearest within 700 km), nearest first:
   - a **ferry** to a port within 100 km: four sailings a day (06:00, 10:00, 14:00, 18:00), at
@@ -201,7 +201,7 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
   hour, aboard (the cask) and waiting (a town's well), and the hungry eat from the pack while waiting;
   distances shown in whole kilometres; the list of passages scrolls within its window.
 - **The ship seen to sail** (from play, 16 December 2026): each day is sailed an hour at a time a
-  frame apart, the party drawn as a wooden ship under sail on the travel map (game/markers.ts
+  frame apart, the party drawn as a wooden ship under sail on the travel map (game/draw/markers.ts
   `drawShip`) moving along the lane, the view following it, and the sea and coasts within 8 km of
   her deck discovered on the way, so that the route can be mapped. At sea the voyage's window keeps
   to a corner of the map, which can be panned and zoomed and the way on from the port ahead planned;
@@ -240,12 +240,12 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
     aboard (Persuasion), handed to the watch (Intimidation), or let be.
   - **A debt in {port}:** a merchant who sailed without settling, found and made to pay
     (Intimidation or Persuasion), the purse carried back; or forgiven.
-- **News over the sea** (game/sea-news.ts): what the ships bring into a port from the ports on its
+- **News over the sea** (game/water/sea-news.ts): what the ships bring into a port from the ports on its
   lanes, in days: a sickness there (the plague above all) and a quarantine; its realm's war, a
   dearth; the stranger wanted there, once a ship has had the lane's days to bring the word; and what
-  sells well there. Talked of in a port (game/talking.ts: seafolk, traders and innkeepers tell it
-  all, others a line) and pinned up on its boards as "Word from the ships" (game/gossip.ts).
-- **Sickness by ship** (game/epidemics.ts; worker/towns.ts gives each port its lanes and their
+  sells well there. Talked of in a port (game/town/talking.ts: seafolk, traders and innkeepers tell it
+  all, others a line) and pinned up on its boards as "Word from the ships" (game/town/gossip.ts).
+- **Sickness by ship** (game/sickness/epidemics.ts; worker/towns.ts gives each port its lanes and their
   days): an outbreak in a port goes over the sea to the ports on its lanes more readily than down a
   road (a chance a day of 2 × the illness's spreading × the share sick, over the voyage's days);
   a port shut by a quarantine sends no ships and lets none in (no passages from or to it). A ship
@@ -256,7 +256,7 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
   merchant, scholar or one going to kin in a port asks to be seen over the sea to a port on its
   lanes. They go along as an escort does (game/quests/escort.ts: following on the local map, along on
   the travel map, aboard with the party), and are done when brought ashore there. The wanderer pays
-  the **fares of the party** (game/voyages.ts `fareFor`): a fare a head in the class taken (the
+  the **fares of the party** (game/water/voyages.ts `fareFor`): a fare a head in the class taken (the
   wanderer's none as a hand, a companion's then on deck), refused if the purse will not stretch to
   all of them; the reward (14 copper and 0.16 a km) makes it good. Sent on alone, they take the next
   ship (a day's wait and the voyage) rather than walking. Deeper, safe over the sea, they have word
@@ -265,18 +265,18 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
 
 ### From play, 17 December 2026 (the smaller water todos)
 
-- **Passage asked in talk** (game/conversation.ts `passage`): a sailor, mariner, boatswain, mate,
+- **Passage asked in talk** (game/town/conversation.ts `passage`): a sailor, mariner, boatswain, mate,
   ship's master, harbour hand, dockhand or stevedore in a port, asked "What ships are sailing, and
   where?", opens the docks' passages (the voyage window) where they stand; one who will not deal
   with the wanderer says so.
-- **Riverboats** (worker/river-lanes.ts; game/voyages.ts, the vessel `river`): a town or city on a
+- **Riverboats** (worker/river-lanes.ts; game/water/voyages.ts, the vessel `river`): a town or city on a
   river wide enough for a laden boat (half-width 17 m, the town within 6 km of the water) has
   passages by riverboat to the other such towns on its river system, down its main stem and up its
   navigable tributaries, up to 400 km. They are asked for at the same docks as the ships, and go as
   a voyage does (the hours aboard, meals, sleep, the boat on the travel map), at 7 km an hour
   downstream and 3.5 upstream, leaving at seven in the morning. The river's days are quiet: no
   storms, pirates or sickness, but a sandbar now and then (one day in eight, half a day hauling off). In the world made for the tests, 1,073 of 1,906 river towns have lanes.
-- **A cargo of one's own** (game/cargo.ts): goods bought by the hundredweight lot at a port's docks
+- **A cargo of one's own** (game/economy/cargo.ts): goods bought by the hundredweight lot at a port's docks
   at a little over its market's price (×1.08), shipped with the wanderer on a passage (freight of
   0.0002 copper a kg and a km, with the fare), and sold by the lot at the docks where it lands at a
   little under that market's price (×0.92); bought and sold, it moves the markets' stocks as other

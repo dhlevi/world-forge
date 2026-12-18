@@ -16,7 +16,7 @@ import type { TraitId } from '../actors/data/traits';
 import { TRAIT_SPREAD } from '../actors/data/traits';
 import CreationView from './views/CreationView.vue';
 import { PersonScreen } from './person';
-import type { PersonCard } from '../game/person-card';
+import type { PersonCard } from '../game/town/person-card';
 import { STEPS, type StepId } from './creation-steps';
 
 export type { StepId };

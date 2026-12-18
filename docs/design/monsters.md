@@ -48,7 +48,7 @@ several never do.
 Monsters of the wild come only where the region's bestiary names them, and they are rare: a few in
 a thousand chunks. Most are met where a contract names them. Monsters walk upright with a body like
 a person's (body plan `biped`, health plan `humanoid`) and are drawn with a placeholder figure in
-`game/animal-art.ts`.
+`game/draw/animal-art.ts`.
 
 ## Banes
 
@@ -164,9 +164,9 @@ cavern its notes: creatures, traps or hazards, and treasure. The game now uses t
   goblins, a cloaker) is only told. Besides the rooms' own, a few wander the level (one for every
   1,200 open tiles), by the place's kind: the dead most in crypts and catacombs, vermin in sewers
   and caves, beasts in the deep.
-- **Told** (`game/below.ts`): stepping into a numbered place for the first time tells its name and
+- **Told** (`game/below/below.ts`): stepping into a numbered place for the first time tells its name and
   its notes (not its treasure), once a game.
-- **Treasure** (`game/treasure.ts`): a treasure note is read for the things it names (coin by its
+- **Treasure** (`game/below/treasure.ts`): a treasure note is read for the things it names (coin by its
   count and metal, rings, necklaces, gems, potions, maps, books, blades, trinkets), made in the
   chest or pouch it names, and laid in the room's chest, urn or tomb, or on its floor, when the
   wanderer first comes within 40 tiles. Two new things: the gemstone (150 copper) and the trinket
@@ -180,19 +180,19 @@ Decided with the user: traps are found and disarmed with **Trapping**, and those
 need **Artificing** too; a few traps kill outright, but they are rare, and noticing and searching
 give the wanderer a fair chance; breaking into houses is **burglary**.
 
-- **Locked doors** (core `door_locked`, `game/locks.ts`): walking into one says it is locked, and
+- **Locked doors** (core `door_locked`, `game/below/locks.ts`): walking into one says it is locked, and
   its make (poor, common, fine or masterwork, by its tile). The skill menu offers:
   - **Pick the lock** (Lockpicking, with lockpicks; a fumble snaps a pick);
   - **Force it** (Athletics; a crowbar adds 15): loud, and the lock is broken for good;
   - **Unlock it** with a key from the place, which also opens it when walked into.
 - **Locked chests:** 55 in 100 of the chests in a place below, 35 in a house, 15 out of doors (by
   their tiles). A locked chest is left out of the inventory screen's places until it is opened;
-  forcing one may break a potion inside. A chest opened stays open (`game/sites.ts`).
+  forcing one may break a potion inside. A chest opened stays open (`game/below/sites.ts`).
 - **Keys:** a key in a place's treasure is that place's (`Item.opens`), named for it.
 - **New things:** the crowbar (15 copper, at the smithy and the store); lockpicks are now sold at
   the smithy.
 - **Secret doors** (core `door_secret`): taken for wall until found; found, they are doors.
-- **Traps** (`game/hidden.ts`): each trap a room's key tells of is laid in the room, on a floor
+- **Traps** (`game/below/hidden.ts`): each trap a room's key tells of is laid in the room, on a floor
   tile, or in the lock of its chest, tomb or door when its words say so (a needle in a latch, a
   weighted lid). Its words say what it does: darts, a pit, a blade, a fall of stone, gas, a
   poisoned needle, an alarm, a cage, a ward.
@@ -217,8 +217,8 @@ give the wanderer a fair chance; breaking into houses is **burglary**.
 - **Hidden caches:** a quarter of the treasure below the land is hidden in a cache against a wall
   instead of its chest or floor. Searching finds it (very hard), and it opens as a cache with the
   things in it.
-- **Burglary** (`world/law.ts`, `game/justice.ts`): a lock picked or forced in a house in a
-  settlement, or a window climbed in at (`game/climbing.ts`), is a crime when seen: those who saw
+- **Burglary** (`world/law.ts`, `game/law/justice.ts`): a lock picked or forced in a house in a
+  settlement, or a window climbed in at (`game/field/climbing.ts`), is a crime when seen: those who saw
   it think the worse of the wanderer and the watch is called. The fine is 50 copper (by the
   place's harshness), with days in the cells for a second. A house's outer door is now barred by
   night and when no one is in, and is picked or forced the same way (npcs.md, Homes and households,
@@ -227,7 +227,7 @@ give the wanderer a fair chance; breaking into houses is **burglary**.
 ## Lairs that change, as built (30 November 2026; backlog L2)
 
 The atlas's key gives each place its first residents; the game keeps who lives there now
-(`game/sites.ts`, saved with the game) and shapes the worker's groups by it (`game/residents.ts`).
+(`game/below/sites.ts`, saved with the game) and shapes the worker's groups by it (`game/below/residents.ts`).
 
 - **Killed for good:** a room's group keeps one id from week to week, so its dead stay dead; when
   the last dies the room is cleared.
@@ -246,24 +246,24 @@ The atlas's key gives each place its first residents; the game keeps who lives t
   may be taken by people instead of beasts: bandits (more likely the farther the place is from the
   towns, up to 30 in 100 more), deserters, smugglers, and cultists in towers and in crypts not laid
   to rest. A room people lived in is taken by people again.
-- **Talked of** (`game/talking.ts`, `placeNews`): people within 30 km of a place the wanderer has
+- **Talked of** (`game/town/talking.ts`, `placeNews`): people within 30 km of a place the wanderer has
   been in say who has moved in, that it was cleared out, that its dead rest, or that its curse is
   lifted, among their rumours.
-- **By the times** (7 December 2026; `game/residents.ts`, `times`): who takes an empty place follows
+- **By the times** (7 December 2026; `game/below/residents.ts`, `times`): who takes an empty place follows
   the country about (the realm of the market nearest the wanderer, economy.md E4). In a war,
   deserters are four times as likely, and folk fifteen in a hundred likelier to take a place at all
   (and one more of them); within two years of a war's end, deserters two and a half times, eight
   more in a hundred. Where the country is poor (its market's condition under 35) or hungry (its
   harvest under 0.75), bandits are twice (or one and a half times) as likely, and ten more in a
   hundred. By a border with a rival, an enemy or a realm lately at war, smugglers three times.
-- **Told on the boards:** the word of the places about was already pinned up (game/gossip.ts); the
+- **Told on the boards:** the word of the places about was already pinned up (game/town/gossip.ts); the
   boards now carry the realm's notices too: a call to arms in a war, the order of a murrain, the
   council's price of bread in a dearth, and hands wanted after a great sickness.
 
 ## People in the places, as built (30 November 2026; backlog L1)
 
 The keys of towers, ruins, camps, prisons, schools, commanderies and retreats name people as often
-as beasts. Those are placed in their rooms as people (`game/dwellers.ts`; world/population.ts,
+as beasts. Those are placed in their rooms as people (`game/below/dwellers.ts`; world/population.ts,
 `extra`), standing about the room:
 
 - **Read from the note:** the people it names and how many ("three bandits", "a band of
@@ -300,7 +300,7 @@ Four kinds of work on the boards and asked by people (`game/quests/templates.ts`
 ## Cursed lands, as built (1 December 2026; backlog R2)
 
 The world's cursed woods, mires and deserts (core `gen/special.ts`) are laid on the local map as
-their curse has made them, and the curse does to the wanderer what its kind does (`game/curses.ts`).
+their curse has made them, and the curse does to the wanderer what its kind does (`game/below/curses.ts`).
 
 - **Each land's curse is chosen with it** (generator version 4), by its kind of land, and its story
   is told from that curse's own causes: a wood withers, its dead walk, it whispers, it wastes, its

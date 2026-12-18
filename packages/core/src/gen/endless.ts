@@ -7,7 +7,7 @@ import { DMath } from '../dmath';
  * The endless dungeons (D5, 9 December 2026: docs/design/dungeons.md): one or two in a world (two
  * when it has sixty cities or more), each a few kilometres out from a city, far from each other and
  * from the caverns of the deep. A stair goes down into a dungeon made anew each time it is entered,
- * level by level, with no bottom (dungeons/kinds.ts, `endlessLevels`; the game: game/endless.ts).
+ * level by level, with no bottom (dungeons/kinds.ts, `endlessLevels`; the game: game/below/endless.ts).
  * Chosen after everything else, on a random stream of their own (so nothing else moves).
  */
 const APART_KM = 2500, DEEP_KM = 30;

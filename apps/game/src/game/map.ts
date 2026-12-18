@@ -64,7 +64,7 @@ export class GameMap {
   /** The roofs of the buildings on the map so far, by building (core local/roofs.ts). */
   readonly roofs = new Map<string, Roof>();
 
-  /** Called with each chunk as it comes, before it is kept (a cursed land healed: game/curses.ts). */
+  /** Called with each chunk as it comes, before it is kept (a cursed land healed: game/below/curses.ts). */
   onAdd: (c: ChunkData) => void = () => {};
 
   add(c: ChunkData): void {
@@ -255,7 +255,7 @@ export class GameMap {
     }
   }
 
-  /** Sets a surface tile's ground for a time (game/magic.ts: Stone to Mud), not kept with the map's changes; returns what it was (-1: not loaded). */
+  /** Sets a surface tile's ground for a time (game/magic/magic.ts: Stone to Mud), not kept with the map's changes; returns what it was (-1: not loaded). */
   setGroundAt(tx: number, ty: number, id: number): number {
     const a = this.at(tx, ty);
     if (!a) return -1;
@@ -400,7 +400,7 @@ export class GameMap {
 
   /** What has been seen, bit-packed per chunk and floor (for saving). */
   /**
-   * Asks for chunks again (an endless dungeon made anew or laid deeper: game/endless.ts): those here
+   * Asks for chunks again (an endless dungeon made anew or laid deeper: game/below/endless.ts): those here
    * are kept until the new ones come (`add` puts them in their place), so that the ground does not
    * go from under the wanderer meanwhile. With `below`, the changes, and what was explored, at or
    * under that level are forgotten too.

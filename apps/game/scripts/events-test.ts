@@ -17,7 +17,7 @@ import { tieKey } from '../src/actors/creation/hooks';
 import { Needs } from '../src/actors/needs';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { Conversation } from '../src/game/conversation';
+import { Conversation } from '../src/game/town/conversation';
 import { Events, type EventKind } from '../src/game/events';
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, RouteStep, StartSite, TieFolk, TiePlaced } from '../src/worker/protocol';

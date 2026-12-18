@@ -90,7 +90,7 @@ export const DEEP_JOBS: Template[] = [
 ];
 
 /**
- * Work below for a town of the land near a way down (game/deep-ties.ts, from 4 December 2026): goods
+ * Work below for a town of the land near a way down (game/deep/deep-ties.ts, from 4 December 2026): goods
  * carried down to the nearest city of the deep, and word of one who went down to trade and has not
  * come back.
  */

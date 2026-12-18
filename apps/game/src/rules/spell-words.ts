@@ -1,8 +1,8 @@
 /**
  * What a spell will do, said before it is cast (from play, 13 December 2026: the spell book and the
  * spellcraft table told a spell's parts, but not what would come of them). The lines follow the
- * branches of `Spellcasting.apply` (game/magic.ts), the magic of the body (game/body-magic.ts),
- * servants (game/servants.ts), curses (game/cursing.ts) and sigils (game/sigils.ts); a change to
+ * branches of `Spellcasting.apply` (game/magic/magic.ts), the magic of the body (game/magic/body-magic.ts),
+ * servants (game/magic/servants.ts), curses (game/magic/cursing.ts) and sigils (game/magic/sigils.ts); a change to
  * what a spell does there should be told here too.
  *
  * The numbers are those of the spell as written; a better casting may add to its power.
@@ -21,7 +21,7 @@ export interface SpellLine {
   text: string;
 }
 
-/** The wound severity a harming spell gives at a power, before resistances (game/magic.ts woundsFor). */
+/** The wound severity a harming spell gives at a power, before resistances (game/magic/magic.ts woundsFor). */
 export const harmSev = (power: number): number => 2 + power * 1.6;
 
 /** A wound's severity in words: a dagger's thrust is about 5. */
@@ -33,7 +33,7 @@ export function sevWords(sev: number): string {
   return 'a wound that may kill outright';
 }
 
-/** The wounds of a harming spell, by its properties: kind, severity and cause (as game/magic.ts gives them). */
+/** The wounds of a harming spell, by its properties: kind, severity and cause (as game/magic/magic.ts gives them). */
 export function harmWounds(sp: SpellData, power = sp.power): { kind: string; sev: number; cause: string; note?: string }[] {
   const props = new Set(propsOf(sp));
   const sev = harmSev(power);
@@ -83,7 +83,7 @@ function doesWords(sp: SpellData): string {
   return c ? `${c.cell.says.charAt(0).toUpperCase()}${c.cell.says.slice(1)}.` : own;
 }
 
-/** The effect's own work, in words (the branches of game/magic.ts `work`). */
+/** The effect's own work, in words (the branches of game/magic/magic.ts `work`). */
 function ownWords(sp: SpellData): string {
   const props = new Set(propsOf(sp)), has = (p: string) => props.has(p);
   const self = onSelf(sp), comp = compoundOf(sp)?.id;

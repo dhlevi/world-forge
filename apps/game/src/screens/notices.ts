@@ -1,20 +1,20 @@
 /**
  * A notice board (docs/design/quests.md; game/quests.ts): the town's own troubles posted for anyone
  * to take up, the same through a week, standing in the square by the well or fountain. Anyone can
- * look at it; each notice is written in the town's language and script (game/writing.ts), and what
+ * look at it; each notice is written in the town's language and script (game/town/writing.ts), and what
  * is made of it goes by how well that language is read: under 10, only the letters; 10 to 24, the
  * letters sounded out (with the words known from speaking it); 25 and over, read, with the words
  * understood in English among the rest; 60 and over, all of it. A notice is taken up once it is
  * read, or sounded out by one who speaks the language well enough to follow most of it.
  *
- * Below the work, the town's gossip and nonsense pinned up (game/gossip.ts), read the same way.
+ * Below the work, the town's gossip and nonsense pinned up (game/town/gossip.ts), read the same way.
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { Skills } from '../actors/components';
 import type { Quest } from '../game/quests';
-import { gossipFor, type Gossip } from '../game/gossip';
-import { readIn, written, type Written } from '../game/writing';
+import { gossipFor, type Gossip } from '../game/town/gossip';
+import { readIn, written, type Written } from '../game/town/writing';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import type { PlayScreen } from './play';
 import NoticesView from './views/NoticesView.vue';
@@ -23,7 +23,7 @@ import { scrollKeys, scroller } from './scroll-keys';
 /** Anything pinned to the board: a notice of work, or the town's gossip. */
 export type Note = { id: string; title: string; text: string; names?: string[]; roles?: Quest['roles'] };
 
-/** The names in a notice (its people and places), written as names (game/writing.ts, markNames). */
+/** The names in a notice (its people and places), written as names (game/town/writing.ts, markNames). */
 function namesIn(q: Note): string[] {
   if (q.names) return q.names;
   const out: string[] = [];
@@ -93,7 +93,7 @@ export class NoticesScreen extends Screen {
 
   /** Why a notice read cannot be taken up, if it cannot: too little of it was understood. */
   whyNotTake(q: Note): string | null {
-    // Those who post work will not deal with a known villain (game/reputation.ts).
+    // Those who post work will not deal with a known villain (game/law/reputation.ts).
     const shunned = this.play.session.reputation.shunned(this.play.session.reputation.scopeOf(this.site.id));
     if (shunned) return `Whoever posted it will have nothing to do with ${shunned}.`;
     const w = this.writing(q).text;

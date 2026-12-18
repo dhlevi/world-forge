@@ -6,7 +6,7 @@
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { background } from '../app/errors';
-import { drawPennant, drawShip } from '../game/markers';
+import { drawPennant, drawShip } from '../game/draw/markers';
 import { keepNote } from '../game/travel-ui';
 import type { DeepAtlas, PlaceLayout, StartSite, ViewLayer, TravelArea, PlanImage } from '../worker/protocol';
 
@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<{
   level?: number;
   /** The party is at sea (water.md, W4): drawn as a ship. */
   ship?: boolean;
-  /** Floods and forest fires afar, and ash land (game/hazards.ts; weather-and-world.md, X5c). */
+  /** Floods and forest fires afar, and ash land (game/weather/hazards.ts; weather-and-world.md, X5c). */
   hazards?: { fires: { lon: number; lat: number; km: number }[]; floods: { lon: number; lat: number; km: number }[]; ash: { lon: number; lat: number; km: number; green: number }[] } | null;
   /** Follow the party as it moves (while travelling). */
   follow?: boolean;
@@ -45,7 +45,7 @@ const props = withDefaults(defineProps<{
   knownWay?: ((id: string) => boolean) | null;
   /** Settlements' plans, drawn over the land (travel map, close in). */
   plans?: PlanImage[];
-  /** Signs of game found (travel map; game/hunt.ts), and the one chosen. */
+  /** Signs of game found (travel map; game/field/hunt.ts), and the one chosen. */
   signs?: { id: string; lon: number; lat: number; kind?: 'game' | 'trap' | 'camp'; state?: 'burning' | 'banked' | 'cold' }[];
   sign?: string;
   /** A cursor moved by the keys (travel map): drawn as cross-hairs, and kept in view. */
@@ -620,7 +620,7 @@ function drawParty(g: CanvasRenderingContext2D): void {
     g.lineTo(x - 6, y + 6);
     g.stroke();
   }
-  // The party: the pennant the city view draws too (game/markers.ts).
+  // The party: the pennant the city view draws too (game/draw/markers.ts).
   if (props.party) (props.ship ? drawShip : drawPennant)(g, ...toScreen(...merc(props.party[0], props.party[1])));
 }
 

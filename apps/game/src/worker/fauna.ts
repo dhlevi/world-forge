@@ -382,7 +382,7 @@ export function monstersBelow(w: GeneratedWorld, local: LocalWorld, x: number, y
   return out;
 }
 
-/** The numbered places about (x, y) on level z (null: the surface, a grove's), with their places (game/below.ts). */
+/** The numbered places about (x, y) on level z (null: the surface, a grove's), with their places (game/below/below.ts). */
 export function roomsAbout(local: LocalWorld, x: number, y: number, z: number | null): PlaceRoom[] {
   const plans = new Map<string, UnderPlan>();
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) plans.set(p.id, p);

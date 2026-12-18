@@ -4,8 +4,8 @@
  * in each settlement.
  *
  * - **Crimes:** assault (striking someone who was not fighting you, or binding them), burglary
- *   (picking or forcing a lock in a house, or climbing in at its window: game/locks.ts), theft
- *   (robbing the fallen or yielded, or taking what is kept in a house: game/households.ts),
+ *   (picking or forcing a lock in a house, or climbing in at its window: game/below/locks.ts), theft
+ *   (robbing the fallen or yielded, or taking what is kept in a house: game/town/households.ts),
  *   trespass (in a house uninvited, among a people whose law forbids it), murder, killing someone's
  *   beast, resisting arrest. A crime counts only if it was seen (or the victim lives to tell it):
  *   those who saw it think the worse of the wanderer and cry for the watch.
@@ -141,7 +141,7 @@ export class Law {
 
   /**
    * A charge laid against the wanderer's own name in a settlement, not a deed seen there (a deserter
-   * posted in the towns of the realm they ran from: game/desertion.ts). Once per kind.
+   * posted in the towns of the realm they ran from: game/law/desertion.ts). Once per kind.
    */
   charge(place: { id: string; name: string }, kind: CrimeKind, victim: string, t: number): void {
     const rec = this.recordOf(place, 'self');
@@ -230,16 +230,16 @@ export class Law {
           if ((rec.punished.theft ?? 0) + (count.theft ?? 0) >= 2) s.brand = true;
           break;
         case 'burglary':
-          // Breaking into a house (game/locks.ts): a fine, and days in the cells for a second.
+          // Breaking into a house (game/below/locks.ts): a fine, and days in the cells for a second.
           s.fine += Math.round(50 * harsh);
           if ((rec.punished.burglary ?? 0) + (count.burglary ?? 0) >= 2) s.days += Math.round(5 * harsh);
           break;
         case 'smuggling':
-          // Contraband found by the watch (game/reputation.ts): a fine, twice what was carried.
+          // Contraband found by the watch (game/law/reputation.ts): a fine, twice what was carried.
           s.fine += Math.round(Math.max(30, (c.value ?? 20) * 2) * harsh);
           break;
         case 'trespass':
-          // In a house uninvited, where the people's law forbids it (game/households.ts): a small fine, and a day in the cells for a third.
+          // In a house uninvited, where the people's law forbids it (game/town/households.ts): a small fine, and a day in the cells for a third.
           s.fine += Math.round(15 * harsh);
           if ((rec.punished.trespass ?? 0) + (count.trespass ?? 0) >= 3) s.days += 1;
           break;
@@ -250,7 +250,7 @@ export class Law {
           s.days += Math.round(3 * harsh);
           break;
         case 'desertion':
-          // A deserter (game/desertion.ts): weeks in the cells, and the rope where the law is harsh.
+          // A deserter (game/law/desertion.ts): weeks in the cells, and the rope where the law is harsh.
           if (harsh >= 1.3) s.hang = true;
           else s.days += Math.round(20 * harsh);
           break;
@@ -278,7 +278,7 @@ export class Law {
           s.days += Math.round(3 * harsh);
           break;
         case 'unbranding':
-          // The law's mark taken off by magic (game/body-magic.ts): a fine, days in the cells, and the brand again.
+          // The law's mark taken off by magic (game/magic/body-magic.ts): a fine, days in the cells, and the brand again.
           s.fine += Math.round(40 * harsh);
           s.days += Math.round(5 * harsh);
           s.brand = true;
@@ -289,7 +289,7 @@ export class Law {
           s.days += Math.round(6 * harsh);
           break;
         case 'poison_carried':
-          // Poison found on the wanderer where the place forbids it (game/reputation.ts): a fine.
+          // Poison found on the wanderer where the place forbids it (game/law/reputation.ts): a fine.
           s.fine += Math.round(25 * harsh);
           break;
         case 'debt':

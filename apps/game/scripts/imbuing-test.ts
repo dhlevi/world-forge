@@ -1,5 +1,5 @@
 /**
- * Magic, stage M3 (docs/design/magic.md; rules/imbuing.ts, game/imbuing.ts): the anchors and what
+ * Magic, stage M3 (docs/design/magic.md; rules/imbuing.ts, game/magic/imbuing.ts): the anchors and what
  * they hold, the ways a spell can act and what suits each; a spell laid in a thing by hand at an
  * artificer's bench; a constant ward worn, put off and faded; a wand used and recharged; a blade
  * that freezes the one it strikes; a ward that rises when its bearer is hurt; an artificer's goods,
@@ -17,7 +17,7 @@ import { Magic, Pools, Skills, Traits, type SpellData } from '../src/actors/comp
 import { Health } from '../src/actors/health';
 import { itemValue } from '../src/actors/items/item';
 import { capOf, constantStates, crackChance, imbuedOf, modeWhy, takesRune, vesselWhy } from '../src/rules/imbuing';
-import { treasureOf } from '../src/game/treasure';
+import { treasureOf } from '../src/game/below/treasure';
 import { belongingsOf } from '../src/world/belongings';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';

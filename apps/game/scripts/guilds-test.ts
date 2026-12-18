@@ -1,5 +1,5 @@
 /**
- * The guild halls (docs/design/factions.md, Stage F3; game/factions.ts): each hall a guild of its
+ * The guild halls (docs/design/factions.md, Stage F3; game/law/factions.ts): each hall a guild of its
  * own, joined on its craft's terms; the townsfolk of its craft its fellows; the hall's bench free to
  * members, lessons at half; the journeymen's teaching and stores; gifts toward a rank; a master's pay
  * and mark; members put out when the guild thinks too ill of them; and the halls' work, made by the
@@ -15,7 +15,7 @@ import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
-import { GUILD_GIFT } from '../src/game/factions';
+import { GUILD_GIFT } from '../src/game/law/factions';
 import { carriedFor } from '../src/game/quests/checks';
 import { BUILT_TYPES, type QTask } from '../src/game/quests/model';
 import type { Resident } from '../src/world/population';
@@ -178,7 +178,7 @@ console.log('\nthe make task');
 
 console.log('\nmithril from the dwarves, and the townsfolk\'s arms worn');
 {
-  const { keepsMithril, showsMithril, mithrilWares, MITHRIL_FRIEND, MITHRIL_GOOD } = await import('../src/game/mithril');
+  const { keepsMithril, showsMithril, mithrilWares, MITHRIL_FRIEND, MITHRIL_GOOD } = await import('../src/game/economy/mithril');
   const dwarf = (id: string) => person(id, 'blacksmith', 2, 1, { look: { kind: 'dwarf', skin: '#c8a080', hair: '#7a4a20', hairStyle: 'short', beard: 'full', cloth: ['#6a5a46', '#5a4a36', '#4e4a3e'] } as never });
   let n = 0;
   while (!keepsMithril({ p: { id: `D${n}`, trade: 'blacksmith', look: { kind: 'dwarf' } } } as never)) n++;
@@ -203,8 +203,8 @@ console.log('\nmithril from the dwarves, and the townsfolk\'s arms worn');
   const days = Array.from({ length: 40 }, () => mithrilWares(rnd));
   const billets = days.filter((d) => d.some((w) => w.item.def === 'billet')).length, pieces = days.filter((d) => d.some((w) => w.item.def !== 'billet')).length;
   ok(billets > 10 && billets < 30 && pieces < 15 && days.flat().every((w) => w.item.stuff === 'mithril'), `a billet on about half the days, seldom a piece (${billets} and ${pieces} in forty)`);
-  // The merchants of the dwarves' halls (game/hall-trade.ts).
-  const { hallWares, hallBuys } = await import('../src/game/hall-trade');
+  // The merchants of the dwarves' halls (game/economy/hall-trade.ts).
+  const { hallWares, hallBuys } = await import('../src/game/economy/hall-trade');
   const iron = hallWares('ironmonger', rnd), gems = hallWares('gems', rnd), factor = hallWares('hallfactor', rnd);
   ok(iron.some((w) => w.item.def === 'billet' && w.item.stuff === 'steel') && iron.some((w) => w.item.stuff === 'iron' && w.item.def !== 'billet') && gems.some((w) => w.item.def === 'rough_gem') && gems.some((w) => w.item.def === 'trade_silver') && factor.every((w) => w.item.stuff === 'steel' || w.item.def === 'gem'), `an ironmonger's billets and metalwork, a gem merchant's stones and bars, a hall trader's best (${iron.length}, ${gems.length}, ${factor.length})`);
   ok(hallBuys('ironmonger', makeItem('iron_ore')) && hallBuys('ironmonger', makeItem('sword')) && !hallBuys('ironmonger', makeItem('ring')) && hallBuys('gems', makeItem('ring')) && !hallBuys('gems', makeItem('sword')), 'each buys its own goods');

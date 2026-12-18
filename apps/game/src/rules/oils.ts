@@ -1,5 +1,5 @@
 /**
- * Oils and thrown things (docs/design/alchemy.md, Stage A3): the rules. The play is game/oils.ts.
+ * Oils and thrown things (docs/design/alchemy.md, Stage A3): the rules. The play is game/alchemy/oils.ts.
  *
  * - **Coating:** an oil's harmful effects go on an edged weapon (three wounding blows) or on a
  *   stack of up to ten arrows, bolts or throwing blades (one hit each).

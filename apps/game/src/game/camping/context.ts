@@ -19,9 +19,9 @@ export interface CampCtx {
   sleep(hours: number, quality: number, onHour: (h: number) => void): number;
   /** The wanderer's snares within some tiles of a place (world/hunting.ts), if the camp can see them. */
   snaresNear?(x: number, y: number, r: number): { x: number; y: number; caught?: string }[];
-  /** Why nothing can be foraged at a place, if nothing can (a blighted land: game/curses.ts). */
+  /** Why nothing can be foraged at a place, if nothing can (a blighted land: game/below/curses.ts). */
   noForage?(x: number, y: number): string | null;
-  /** The plants of the region an hour's foraging with Herbalism finds (game/alchemy.ts, Stage A1); none where the flora is not known. */
+  /** The plants of the region an hour's foraging with Herbalism finds (game/alchemy/alchemy.ts, Stage A1); none where the flora is not known. */
   herbs?(skill: number, season: string, grade: Grade, rnd: () => number): Item[];
 }
 

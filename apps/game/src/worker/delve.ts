@@ -47,7 +47,7 @@ const TRADES: { trade: string; at: string[]; weight: number; template: string }[
   { trade: 'smelter', at: ['smelter'], weight: 2, template: 'craft' },
   { trade: 'armourer', at: ['armoury'], weight: 1, template: 'craft' },
   { trade: 'merchant', at: ['market'], weight: 2, template: 'merchant' },
-  // The halls' own merchants (docs/design/crafting.md, The metals, as completed: game/hall-trade.ts).
+  // The halls' own merchants (docs/design/crafting.md, The metals, as completed: game/economy/hall-trade.ts).
   { trade: 'ironmonger', at: ['market'], weight: 1, template: 'merchant' },
   { trade: 'gem merchant', at: ['market', 'hall'], weight: 1, template: 'merchant' },
   { trade: 'hall trader', at: ['hall'], weight: 1, template: 'merchant' },

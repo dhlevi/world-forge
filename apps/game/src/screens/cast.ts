@@ -1,6 +1,6 @@
 /**
  * The cast window (Shift+A, "arcana"; or the fight screen's Cast; docs/design/magic.md, stage M1;
- * game/magic.ts): the spells the wanderer knows and carries, each with its school, complexity,
+ * game/magic/magic.ts): the spells the wanderer knows and carries, each with its school, complexity,
  * chance, cost and time, and why not where it cannot be cast; a target to cast at (oneself, a beast
  * or person in sight, the place under the look cursor, or the ground ahead); studying a book's spell
  * by heart; and the spellcrafting window. The target is marked on the map while the window is open.
@@ -13,14 +13,14 @@ import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import type { SpellData } from '../actors/components';
 import { foeXY, type Foe } from '../game/foes';
-import type { SpellTarget } from '../game/magic';
+import type { SpellTarget } from '../game/magic/magic';
 import { answers, castSeconds, element, emit, ingredientOfItem, partsWords, school, schoolOf, type ReagentPicks } from '../rules/magic';
 import { Inventory } from '../actors/items/inventory';
 import { ALCH_EFFECT } from '../rules/alchemy';
-import { strengthWord } from '../game/alchemy';
+import { strengthWord } from '../game/alchemy/alchemy';
 import { describeSpell, type SpellLine } from '../rules/spell-words';
 import { itemName, type Item } from '../actors/items/item';
-import { Cursing } from '../game/cursing';
+import { Cursing } from '../game/magic/cursing';
 import { SigilsScreen } from './sigils';
 import { spellArt, type SigilArt } from '../rules/sigils';
 import { Alchemy, Identity } from '../actors/components';
@@ -42,13 +42,13 @@ export interface CastRow {
   why: string | null;
   from: 'memory' | 'book' | 'item';
   emit: string;
-  /** A thing a spell is laid in (game/imbuing.ts): its uid and name. */
+  /** A thing a spell is laid in (game/magic/imbuing.ts): its uid and name. */
   item?: { uid: string; name: string };
   /** What each element will be cast over (a spell cast with ingredients; Stage A4a of alchemy). */
   reagents?: { element: string; label: string; choices: number }[];
   /** The cost shown is as if a guess were wrong. */
   guess?: boolean;
-  /** A book's spell whose parts are not all known: decoding it (game/teaching.ts), the hours done of the hours it takes, and why not. */
+  /** A book's spell whose parts are not all known: decoding it (game/magic/teaching.ts), the hours done of the hours it takes, and why not. */
   decode?: { done: number; total: number; chance: number; why: string | null };
 }
 
@@ -152,7 +152,7 @@ export class CastScreen extends Screen {
     // A place chosen on the map (a click, or P and the arrows); until one is, the ground three paces ahead.
     const pl = this.state.place ?? [g.px + dx * 3, g.py + dy * 3];
     out.push({ label: `A place you choose: ${this.placeWords(pl)} (click the map, or P and the arrows)`, t: { kind: 'tile', x: pl[0], y: pl[1] }, place: true });
-    // The ones named on the sigils carried (game/sigils.ts, Stage M7).
+    // The ones named on the sigils carried (game/magic/sigils.ts, Stage M7).
     for (const it of s.sigils.carried()) out.push({ label: `The one named on your ${it.name ?? 'sigil'}`, t: { kind: 'named', uid: it.uid } });
     return out;
   }
@@ -278,13 +278,13 @@ export class CastScreen extends Screen {
     background(s.teaching.decodeDay(sp).then(() => s.redraw()), 'decoding');
   }
 
-  /** The wanderer's servants (game/servants.ts), in words. */
+  /** The wanderer's servants (game/magic/servants.ts), in words. */
   servants(): string[] {
     void this.state.version;
     return this.play.session.servants.words();
   }
 
-  /** The curses on the wanderer and their things (game/cursing.ts), in words. */
+  /** The curses on the wanderer and their things (game/magic/cursing.ts), in words. */
   curses(): string[] {
     void this.state.version;
     return this.play.session.cursing.onWanderer().map((x) => `${x.item ? `On your ${itemName(x.item)}: ` : ''}${Cursing.words(x.c)}`);

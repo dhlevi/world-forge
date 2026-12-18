@@ -1,6 +1,6 @@
 /**
  * What the wanderer knows of alchemy's ingredients, and the toxicity their body bears
- * (docs/design/alchemy.md, Stage A1; rules/alchemy.ts, game/alchemy.ts).
+ * (docs/design/alchemy.md, Stage A1; rules/alchemy.ts, game/alchemy/alchemy.ts).
  */
 import { Component } from '../actor';
 

@@ -8,7 +8,7 @@ import { Inventory, startingInventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { ITEM } from '../src/actors/items/defs';
 import { groom, groomOptions } from '../src/game/grooming';
-import { paintPortrait, portraitOf, type PortraitSpec } from '../src/game/portrait';
+import { paintPortrait, portraitOf, type PortraitSpec } from '../src/game/draw/portrait';
 import { Needs } from '../src/actors/needs';
 import { Health } from '../src/actors/health';
 import { bodyMods } from '../src/actors/checks';

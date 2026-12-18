@@ -5,7 +5,7 @@
  * in its region, a quarter in its kingdom and a tenth in the world; a gain shrinks as a reputation
  * grows; each fades back toward nothing (by half in 120 days in a city, two years in the world).
  *
- * Pure: the session part (game/reputation.ts) says where a deed is done and who saw it.
+ * Pure: the session part (game/law/reputation.ts) says where a deed is done and who saw it.
  */
 export const REP_TYPES = ['warrior', 'hero', 'criminal', 'villainy', 'trader', 'academic', 'mage'] as const;
 export type RepType = (typeof REP_TYPES)[number];
@@ -62,11 +62,11 @@ interface Entry {
 export interface ReputationData {
   /** By persona, then by "<level>:<id>" ("global:world" for the world). */
   who: Record<string, Record<string, Entry>>;
-  /** The disguise worn, and where each persona has been seen through (game/outfits.ts). */
+  /** The disguise worn, and where each persona has been seen through (game/law/outfits.ts). */
   disguise?: { wearing?: { outfit: string; quality: number }; burnt?: Record<string, string[]> };
   /** Word of deeds on its way to the wider circles. */
   pending?: Pending[];
-  /** Deeds told of lately (game/reputation.ts): what people talk of. */
+  /** Deeds told of lately (game/law/reputation.ts): what people talk of. */
   told?: Told[];
 }
 

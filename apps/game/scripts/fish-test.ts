@@ -1,5 +1,5 @@
 /**
- * Fishing (docs/design/fieldcraft.md, stage 4; world/fishing.ts, game/fishing.ts): the skill menu at
+ * Fishing (docs/design/fieldcraft.md, stage 4; world/fishing.ts, game/field/fishing.ts): the skill menu at
  * a river, a lake and the sea's shore; fishing with a rod for a time and until a catch, the fish of
  * each water; a spear in the shallows only; stopping when a wolf comes near; a baited set line left
  * a day and lifted; gutting, roasting gutted and whole; digging for worms; fish as trap bait; and

@@ -14,8 +14,8 @@ import { bubbleAt, forgetPeople, peopleIn } from '../src/worker/people';
 import { belongingsOf } from '../src/world/belongings';
 import { Population } from '../src/world/population';
 import { GameMap } from '../src/game/map';
-import { residentCard } from '../src/game/person-card';
-import { PORTRAIT_PX, paintPortrait } from '../src/game/portrait';
+import { residentCard } from '../src/game/town/person-card';
+import { PORTRAIT_PX, paintPortrait } from '../src/game/draw/portrait';
 import { defOf } from '../src/actors/items/item';
 import { ITEM } from '../src/actors/items/defs';
 import type { PlacedPerson, Spot } from '../src/worker/protocol';
@@ -161,7 +161,7 @@ for (const tier of ['city', 'town'] as const) {
     ok(atMarket > 20, 'the market draws a crowd');
     timing(ok, total / n < 2, 'the queue keeps within its budget (under 2 ms a step on average)');
     ok(pop.failed < pop.searched * 0.1, 'nearly every path is found');
-    // A resident looked over (game/person-card.ts): a portrait, and more once they have been spoken to.
+    // A resident looked over (game/town/person-card.ts): a portrait, and more once they have been spoken to.
     const one = [...pop.all()].find((p) => p.p.age >= 16)!;
     const card = residentCard(one, pop, view.time);
     const label = (c: typeof card) => c.sections.map((x) => x.label).join(', ');
