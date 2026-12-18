@@ -24,6 +24,15 @@ export const DIRS8: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, 
 /** The way faced, moving by a step. */
 export const facingOf = (dx: number, dy: number): Facing => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy < 0 ? 'n' : 's');
 
+/**
+ * How soon a beast frightened or set to fight acts (from play, 18 December 2026): at once, whatever
+ * it was about (a hare at rest, its next move two minutes off, sat out blow after blow), so that it
+ * bolts as the blow lands; no sooner than a second ago (no running for time past). STARTLE_S is the
+ * reaction's delay after now.
+ */
+export const STARTLE_S = 0;
+export const startled = (nextAt: number, now: number): number => Math.min(Math.max(nextAt, now - 1), now + STARTLE_S);
+
 export class BeastFights {
   constructor(private readonly f: Fauna) {}
 
@@ -43,7 +52,7 @@ export class BeastFights {
     a.fight = { intent, since: g.time, hits: 0, stance: intent === 'kill' ? 'aggressive' : intent === 'defend' ? 'defensive' : 'balanced' };
     a.state = 'attack';
     a.to = null;
-    a.nextAt = Math.max(a.nextAt, g.time - 1);
+    a.nextAt = startled(a.nextAt, g.time);
   }
 
   /**

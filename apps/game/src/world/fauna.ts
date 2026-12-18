@@ -41,7 +41,7 @@ import type { Item } from '../actors/items/item';
 import { morale, type Stance } from '../rules/combat';
 import { fightOf, planOf, type NaturalBlow } from '../rules/beasts';
 import { cheb, chebXY } from '../util';
-import { BeastFights, DIRS8, facingOf, MAX_STEPS, MEAL_H } from './beast-fights';
+import { BeastFights, DIRS8, startled, facingOf, MAX_STEPS, MEAL_H } from './beast-fights';
 
 /** Within this many tiles of the wanderer, animals act. */
 export const ANIMAL_ACTIVE = 40;
@@ -435,7 +435,7 @@ export class Fauna {
     h.fearFrom = { x: g.px, y: g.py, z: this.lv };
     for (const m of h.members) if (m !== a && !m.fight) {
       m.state = 'flee';
-      m.nextAt = Math.max(m.nextAt, g.time - 1);
+      m.nextAt = startled(m.nextAt, g.time);
     }
   }
 
@@ -677,7 +677,7 @@ export class Fauna {
       m.state = 'flee';
       if (m.s.fly && m.alt === 0 && !this.grounded(m)) m.alt = 2;
       if (m.s.fly && m.perched) m.perched = false;
-      m.nextAt = Math.max(m.nextAt, g.time - 1);
+      m.nextAt = startled(m.nextAt, g.time);
     }
     if (!was && h.members.some((m) => g.isVisible(m.x, m.y))) {
       const last = this.told.get(h.id) ?? -1e9;

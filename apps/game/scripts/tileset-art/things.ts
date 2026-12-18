@@ -113,9 +113,21 @@ function tree(name: string, v: number): Sprite {
     case 'tree_dead':
       bare(s, rng, 8, 8, 7.5, '#7a6a55');
       break;
-    case 'tree_burnt':
+    case 'tree_burnt': {
       bare(s, rng, 8, 8, 6.5, '#2e2622');
+      // Ash on the limbs' lit sides and an ember or two, so that it shows against burnt ground.
+      const limbs: [number, number][] = [];
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (s.alpha(x, y)) limbs.push([x, y]);
+      for (const [x, y] of limbs) if (!s.alpha(x, y - 1) && !s.alpha(x - 1, y)) s.set(x, y, hex(rng.chance(0.5) ? '#a09a92' : '#7c766e'));
+      s.disc(8, 8, 2.4, hex('#1a1412'));
+      s.ring(8, 8, 1.6, 2.4, hex('#5e5852'));
+      s.set(7, 7, hex('#a09a92'));
+      for (let k = 0; k < 2; k++) {
+        const [x, y] = rng.pick(limbs);
+        s.set(x, y, hex('#e0601a'));
+      }
       break;
+    }
     case 'tree_mangrove': {
       const root = ramp('#5a4a34');
       for (let k = 0; k < 7; k++) {
@@ -658,22 +670,44 @@ function thing(name: string, v: number): Sprite | null {
     // A ferry (water.md, W3): the flat boat, and the bell on its post.
     // A fall of rock in a mine gallery (alchemy.md, A4c).
     case 'rockfall': {
-      const r = ramp('#6e665c');
-      s.ellipse(8, 11, 7, 4.5, r[1]);
-      s.ellipse(5, 8, 4, 3.5, r[2]);
-      s.ellipse(11, 7, 4.5, 4, r[3]);
-      s.ellipse(8, 4, 3, 2.5, r[2]);
-      s.line(2, 12, 13, 5, hex('#5a4630'));
+      // Wall to wall: broken blocks with dark gaps between them, a snapped prop lying in it.
+      const r = ramp('#7a7268'), beam = ramp('#7a5a38');
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.min(x, 15 - x) + Math.min(y, 15 - y) >= 2) s.set(x, y, hex('#38322c'));
+      for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 3; gx++) {
+        const w = 3 + rng.int(3), h = 2 + rng.int(2), x = gx * 5 + rng.int(3) + (gy % 2), y = gy * 4 + rng.int(2), c = tone(r[2], rng.range(-0.2, 0.2));
+        s.rect(x, y, w, h, c);
+        s.rect(x, y, w, 1, tone(c, 0.22));
+        s.rect(x, y + h - 1, w, 1, tone(c, -0.25));
+      }
+      const [bx, by, dx] = v % 2 ? [3, 12, 1] : [12, 11, -1];
+      for (let i = 0; i < 7; i++) {
+        s.set(bx + i * dx, by - i, beam[3]);
+        s.set(bx + i * dx, by - i + 1, beam[2]);
+        s.set(bx + i * dx, by - i + 2, beam[0]);
+      }
+      s.set(bx + 7 * dx, by - 7, hex('#d8b480'));
+      s.set(bx + 7 * dx, by - 6, hex('#d8b480'));
       return finish(s, 75);
     }
-    // A dam (weather-and-world.md, X5d): a row of stones bound with two logs across the water.
+    // A dam (weather-and-world.md, X5d): a ragged heap of stones and earth over the whole tile (the stream may run either way), logs stuck in it.
     case 'dam': {
       const st = ramp('#8a8070'), lg = ramp('#7a5a38');
-      s.rect(0, 4, 16, 2, lg[2]);
-      s.rect(0, 10, 16, 2, lg[1]);
-      for (let x = 1; x < 16; x += 3) {
-        s.ellipse(x, 8, 1.6, 1.8, st[(x % 2) + 2]);
-        s.set(x, 7, st[4]);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const edge = Math.min(x, 15 - x, y, 15 - y);
+        if (Math.min(x, 15 - x) + Math.min(y, 15 - y) >= 3 && (edge > 0 || rng.chance(0.65))) s.set(x, y, hex(rng.chance(0.3) ? '#4e4234' : '#5e5040'));
+      }
+      for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 4; gx++) {
+        const x = gx * 4 + 1 + rng.int(3), y = gy * 4 + 1 + rng.int(3), rad = rng.range(1.2, 2.3), c = st[1 + rng.int(3)];
+        s.disc(x + 0.5, y + 0.5, rad, c);
+        s.set(x - 1, y - 1, tone(c, 0.25));
+        s.set(x + 1, y + 1, tone(c, -0.25));
+      }
+      for (let k = 0; k < 3; k++) {
+        const x = 4 + rng.int(8), y = 3 + k * 4 + rng.int(2), a = rng.range(-0.5, 0.5) + (k % 2 ? Math.PI / 2 : 0), len = rng.range(2.5, 3.5);
+        const ex = Math.cos(a) * len, ey = Math.sin(a) * len;
+        s.line(x - ex, y - ey + 1, x + ex, y + ey + 1, lg[0]);
+        s.line(x - ex, y - ey, x + ex, y + ey, lg[3]);
+        s.set(x + ex, y + ey, hex('#d8b480'));
       }
       return finish(s, 70);
     }

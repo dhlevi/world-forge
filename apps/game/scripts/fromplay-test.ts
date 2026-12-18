@@ -92,6 +92,33 @@ console.log('a beast killed, as the faiths judge it');
   ok(deedPiety(['nature'], 'fellTree').value < 0 && deedPiety([], 'murder').value < 0, 'felling a tree still is to nature, and murder to every faith');
 }
 
+console.log('beasts startled at rest');
+{
+  // Two hares at rest beside the wanderer, their next moves two minutes off: struck at, both bolt at once.
+  const s = await play();
+  s.game.ambient = { light: 1, range: 30 };
+  s.game.sneaking = true;
+  s.fauna.pin({ id: 'h1', species: 'hare', members: [{ x: X + 1, y: Y, z: null }], home: { x: X + 1, y: Y, r: 6 }, water: null }, s.game);
+  s.fauna.pin({ id: 'h2', species: 'hare', members: [{ x: X + 3, y: Y + 1, z: null }], home: { x: X + 3, y: Y, r: 6 }, water: null }, s.game);
+  s.game.refresh();
+  const key = (x: number, y: number) => (x + 1048576) * 2097152 + (y + 1048576);
+  const byTile = (s.fauna as unknown as { byTile: Map<number, unknown> }).byTile;
+  const spots: Record<string, [number, number]> = { h1: [1, 0], h2: [2, 1] };
+  for (const a of [...s.fauna.all()]) {
+    byTile.delete(key(a.x, a.y));
+    [a.x, a.y] = [X + spots[a.g.id][0], Y + spots[a.g.id][1]];
+    byTile.set(key(a.x, a.y), a);
+    Object.assign(a, { state: 'idle', to: null, nextAt: s.game.time + 120 });
+    a.g.fearUntil = 0;
+  }
+  const near = s.fights.inReach().filter((f) => f.kind === 'beast');
+  ok(near.length >= 1, 'a hare at rest is in reach');
+  s.fights.attack(near[0], { blow: 'punch' });
+  const away = [...s.fauna.all()].filter((a) => Math.max(Math.abs(a.x - X), Math.abs(a.y - Y)) >= 2 && a.state === 'flee').length;
+  ok(away === [...s.fauna.all()].length && away >= 2, `struck at, the hare and the one beside it bolt at once, not after their rest (${away} away)`);
+  s.dispose();
+}
+
 console.log('the starting season');
 {
   ok(seasonStartDoy(undefined, 50) === 110 && seasonStartDoy('winter', 50) === 10 && seasonOf(0, 50) === 'spring', 'spring by default; winter begins on the 10th day in the north');
