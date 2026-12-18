@@ -6,8 +6,6 @@
  * sea answered; landing (crew paid off); a voyage kept in a save; and the same voyage the same.
  * npx tsx apps/game/scripts/voyage-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -25,14 +23,10 @@ import { GOODS } from '../src/actors/data/goods';
 import { checkTemplates, TEMPLATE_BY_ID } from '../src/game/quests/templates';
 import type { RoleRef } from '../src/game/quests/model';
 import { kmBetween } from '../src/util';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const [X, Y] = [start.player.x, start.player.y];
 

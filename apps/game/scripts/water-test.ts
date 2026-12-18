@@ -7,8 +7,6 @@
  * boat hired for the day and taken back.
  * npx tsx apps/game/scripts/water-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { G, O, objectId } from '@worldforge/core/local/tiles';
 import type { Roof } from '@worldforge/core/local/roofs';
@@ -26,16 +24,11 @@ import { make, plan, RECIPE } from '../src/rules/crafting';
 import { BOAT_FEE } from '../src/game/boats';
 import { FERRY_FARE } from '../src/game/ferries';
 import type { ChunkData, LocalSite, PlacedPerson, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 /** A lake east of the wanderer: deep water from two tiles off, thirty wide. */
 const LAKE = { x0: X + 2, x1: X + 32 };
 void O;

@@ -13,7 +13,7 @@ import type { Activity } from '../actors/components';
 import { itemName } from '../actors/items/item';
 import { Discovery, FOOT_SIGHT_M } from './discovery';
 import type { LocalSite } from '../worker/protocol';
-import { bearing, compassWord, Dice } from '../util';
+import { bearing, cap, compassWord, Dice } from '../util';
 import { LEVEL_M, levelWords, overGround, stepBetween } from './levels';
 import { treeAt, treeWords } from './trees';
 import type { FigureSpec } from '@worldforge/core/local/figures';
@@ -1056,6 +1056,3 @@ export class Game {
   }
 }
 
-function cap(s: string): string {
-  return s ? s[0].toUpperCase() + s.slice(1) : s;
-}

@@ -98,7 +98,7 @@ import { Residents } from './residents';
 import { Curses } from './curses';
 import { Epidemics } from './epidemics';
 import { Markets } from './markets';
-import { runWorld } from './turn';
+import { Timetable, runWorld, type TimedPart } from './turn';
 import { Realms } from './realms';
 import { Coins } from './coinage';
 import { Earning } from './earning';
@@ -144,7 +144,7 @@ import type { Resident } from '../world/population';
 import { LOUD, readTracks, takesTracks } from '../world/senses';
 import { WeatherService, type Sky, type SkyPicture } from './weather';
 import type { RoofMode } from './roofs-mode';
-import { cap, cheb, hash32 } from '../util';
+import { cap, cheb, chebXY, hash32 } from '../util';
 import { BodyCare } from './body-care';
 import { Footing } from './footing';
 import { Senses } from './senses';
@@ -807,7 +807,7 @@ export class PlaySession {
       this.fights.carcass(s, x, y, seen ? `The ${s.name} sinks down and dies.` : null, undefined, lodged);
       // A dangerous beast or a monster brought down near the wanderer, in sight of people: a name as a fighter (game/reputation.ts).
       const size = s.monster ? 2 * (s.monster.tier ?? 1) + 1 : s.diet === 'predator' && (s.size === 'large' || s.size === 'huge') ? 2 : 0;
-      if (size && seen && Math.max(Math.abs(x - game.px), Math.abs(y - game.py)) <= 3) this.reputation.deed('warrior', size, this.justice.seers(x, y, game.z).length, undefined, undefined, size >= 3 ? `killed a ${s.name}` : undefined);
+      if (size && seen && chebXY(x, y, game.px, game.py) <= 3) this.reputation.deed('warrior', size, this.justice.seers(x, y, game.z).length, undefined, undefined, size >= 3 ? `killed a ${s.name}` : undefined);
     };
     game.bloodOn = (x, y, z) => this.people.tracks.bloodAt(x, y, z, game.time);
     game.trailAt = (x, y) => this.hunt.onTrail(x, y);
@@ -1202,35 +1202,30 @@ export class PlaySession {
     // (Not while held in the cells or the ranks: game/justice.ts, `jail`.)
     if (this.state.mode === 'local' && !this.travel.running && !this.justice.held) bubbleTurn(this, t);
     bodyTurn(this, t);
-    // Spells running out, held ones draining the mind (game/magic.ts).
-    this.magic.tick(t, Math.max(0, t - this.magicAt));
-    // Toxicity falling, and its sickness while high (game/alchemy.ts).
-    this.alchemy.tick(t);
-    this.imbuing.tick(t);
-    this.placed.tick(t);
-    this.servants.tick(t);
-    this.bodyMagic.tick(t, Math.max(0, t - this.magicAt));
-    this.sigils.tick(t);
-    this.shapes.tick(t, Math.max(0, t - this.magicAt));
-    // Drink and dirt as the faith judges them, once an hour (game/devotion.ts; docs/design/religion.md, R3).
-    if (Math.floor(t / 3600) !== Math.floor(this.magicAt / 3600)) {
-      this.devotion.tick();
-      // Sparks from camp fires in dry, windy weather (game/fires.ts).
-      this.fires.sparks();
-      // Floods and forest fires afar (game/hazards.ts).
-      this.hazards.tick();
-      // A dam in a flood breaks (game/digging.ts).
-      this.digging.tick();
-    }
-    // Fires burning and spreading (game/fires.ts).
-    this.fires.tick(t);
-    // A fire-pot's flames (game/oils.ts).
-    this.oils.tick(t);
-    this.cursing.tick(t, Math.max(0, t - this.magicAt));
-    this.magicAt = t;
+    // What runs after the body, each action or each hour, in its order (game/turn.ts, `TIMED_ORDER`).
+    this.timetable.run(t, this.timed);
   }
-  /** When the spells at work were last looked to. */
-  private magicAt = 0;
+
+  /** When the parts after the body last ran (game/turn.ts). */
+  private readonly timetable = new Timetable();
+  /** The parts after the body, by their names in `TIMED_ORDER` (dt: game seconds since they last ran). */
+  private readonly timed: Record<TimedPart, (t: number, dt: number) => void> = {
+    magic: (t, dt) => this.magic.tick(t, dt),
+    alchemy: (t) => this.alchemy.tick(t),
+    imbuing: (t) => this.imbuing.tick(t),
+    placed: (t) => this.placed.tick(t),
+    servants: (t) => this.servants.tick(t),
+    bodyMagic: (t, dt) => this.bodyMagic.tick(t, dt),
+    sigils: (t) => this.sigils.tick(t),
+    shapes: (t, dt) => this.shapes.tick(t, dt),
+    devotion: () => this.devotion.tick(),
+    sparks: () => this.fires.sparks(),
+    hazards: () => this.hazards.tick(),
+    digging: () => this.digging.tick(),
+    fires: (t) => this.fires.tick(t),
+    oils: (t) => this.oils.tick(t),
+    cursing: (t, dt) => this.cursing.tick(t, dt),
+  };
 
   /** The sky's colour on the map by the hour. */
   private static skyTint(s: Sky): number {

@@ -6,8 +6,6 @@
  * are washed at water, and put back on wet.
  * npx tsx apps/game/scripts/clothes-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -26,12 +24,8 @@ import { fitMods, fitOf, fitTo, fitWords } from '../src/actors/items/fit';
 import { alterNeeds, alterToFit, fitAll, fitFee, toFit, tooSmall } from '../src/game/fitting';
 import { armourOn } from '../src/rules/combat';
 import { Skills } from '../src/actors/components';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 function person() {
   const cast = new Cast(new MessageDispatcher());
@@ -85,7 +79,7 @@ console.log('\nwhat they are worth');
 
 console.log('\nwashing them in play');
 {
-  const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+  const fixture = CAMPS;
   const restore = readSave(fixture);
   const [X, Y] = [restore.player.x, restore.player.y];
   const world: SessionWorld = {
@@ -171,7 +165,7 @@ console.log('\nhow they fit (backlog C3)');
 }
 {
   // An old save: the wanderer's own clothes fitted near enough.
-  const save = readSave(readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8'));
+  const save = readSave(CAMPS);
   const items = (save.character as unknown as { components: { inventory: { items: Item[] } } }).components.inventory.items;
   ok(items.some((i) => i.fit?.rough) && !items.some((i) => i.def === 'undershirt' && i.fit), 'an old save\'s clothes are fitted to the wanderer, near enough');
 }

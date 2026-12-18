@@ -29,12 +29,8 @@ import { foesOf, realmStance, tunnelStrife, welcomeOf } from '@worldforge/core/g
 import { deepWarFolkIn } from '../src/worker/deep-war';
 import { LocalFrame } from '@worldforge/core/towns/plan';
 import type { PlaySession } from '../src/game/session';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const w = generateWorld({ seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 512 } as never, () => {});
 const u = w.raster.underworld!;

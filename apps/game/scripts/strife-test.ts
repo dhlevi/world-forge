@@ -16,12 +16,8 @@ import { Law, harshness } from '../src/world/law';
 import type { ChunkData, PlacedPerson } from '../src/worker/protocol';
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import '../src/actors/cast';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const N = CHUNK * CHUNK;
 const map = new GameMap(() => {});

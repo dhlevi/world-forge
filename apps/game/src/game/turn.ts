@@ -13,6 +13,9 @@
  *    the wanderer, the law, the quests and the storyteller's events, the places below, traps.
  * 3. **The body** (`PlaySession.bodyTurn`): camps and fires, the air and the weather on the
  *    wanderer, the cast's clock (needs, health), the light carried, skills at work, and death.
+ * 4. **After the body** (`TIMED_ORDER`): the spells and workings at work, the faith's hour, the
+ *    fires and the floods, each action or once an hour (a part says which here, not by a clock of
+ *    its own).
  */
 
 /** A part of the world that runs once a turn. */
@@ -24,6 +27,34 @@ export interface Runs {
 export const WORLD_ORDER = ['curses', 'epidemics', 'realms', 'markets', 'coins', 'train', 'pests', 'zoonoses'] as const;
 
 export type WorldPart = (typeof WORLD_ORDER)[number];
+
+/** How often a part after the body runs: after every action (and travel step), or once each game hour. */
+export type Cadence = 'action' | 'hour';
+
+/**
+ * The parts after the body, in their order (architecture review, 18 December 2026): the spells and
+ * the body's magic before the fires (a fire-pot's flames from the oils after the fires spread).
+ */
+export const TIMED_ORDER = [
+  ['magic', 'action'], ['alchemy', 'action'], ['imbuing', 'action'], ['placed', 'action'], ['servants', 'action'],
+  ['bodyMagic', 'action'], ['sigils', 'action'], ['shapes', 'action'],
+  // Drink and dirt as the faith judges them; sparks from camp fires; floods and fires afar; a dam breaking.
+  ['devotion', 'hour'], ['sparks', 'hour'], ['hazards', 'hour'], ['digging', 'hour'],
+  ['fires', 'action'], ['oils', 'action'], ['cursing', 'action'],
+] as const satisfies readonly (readonly [string, Cadence])[];
+
+export type TimedPart = (typeof TIMED_ORDER)[number][0];
+
+/** Runs the parts after the body in their order, each when its cadence comes round; `dt` is the game seconds since the last run. */
+export class Timetable {
+  private last = 0;
+
+  run(t: number, parts: Record<TimedPart, (t: number, dt: number) => void>): void {
+    const dt = Math.max(0, t - this.last), hour = Math.floor(t / 3600) !== Math.floor(this.last / 3600);
+    for (const [k, every] of TIMED_ORDER) if (every === 'action' || hour) parts[k](t, dt);
+    this.last = t;
+  }
+}
 
 /** Runs the world's simulations in their order. */
 export function runWorld(parts: Record<WorldPart, Runs>): void {

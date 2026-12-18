@@ -11,12 +11,8 @@ import { pocketHouses, type PocketBuilding } from '@worldforge/core/local/pocket
 import { generateDwelling } from '@worldforge/core/interiors/dwelling';
 import { householdsOf } from '@worldforge/core/people/residents';
 import { layInterior, T_DOOR, T_DOORWAY, T_FLOOR, T_WALL, type InteriorInput, type InteriorOutput, type PlanPiece } from '@worldforge/core/local/interior';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 /**
  * A house of `w` × `h` tiles (walls included) in a box with a tile of ground round it; `split` puts

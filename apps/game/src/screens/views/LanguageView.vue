@@ -17,6 +17,7 @@ import { glyphSvg, glyphsSvg, scriptOf, sigilSvg, textSvg } from '@worldforge/co
 import { fluencyWord } from '../../actors/data/skills';
 import type { LanguageScreen } from '../lore';
 import { LANG_TABS } from '../lore-tabs';
+import { cap } from '../../util';
 
 const props = defineProps<{ screen: LanguageScreen }>();
 const screen = props.screen;
@@ -32,7 +33,6 @@ const sc = L ? scriptOf(L) : null;
  * better they speak (as world/speech.ts catches words in speech).
  */
 const knows = (sense: string) => S >= 95 || hashString(`${ci}#${sense}`) % 100 < S * 1.4;
-const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 /** What each part needs: speaking (S) or reading (R) so well. */
 const NEED = { endonym: ['S', 10], speech: ['S', 20], spelling: ['S', 20], changes: ['S', 60], pronouns: ['S', 25], grammar: ['S', 35], examples: ['S', 50], numbers: ['S', 15], counting: ['S', 30], numerals: ['R', 20], letters: ['R', 10], punct: ['R', 25], writtenEx: ['R', 30], sigils: ['R', 45], words: ['S', 10], translate: ['S', 10], script: ['R', 25] } as const;

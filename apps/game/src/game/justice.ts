@@ -19,7 +19,7 @@ import { armsOf } from '../rules/combat';
 import { callName, fullName, healthOf, isWatch, plunder, type Mercy } from '../world/folk-fight';
 import { CRIME_WORDS, Law, harshness, type CrimeKind } from '../world/law';
 import { spellbound, type Resident } from '../world/population';
-import { cap } from '../util';
+import { cap, chebXY } from '../util';
 import { WARDEN_FINE } from './events/wayfarers';
 import { moneyWords } from './quests/words';
 import { hashString } from '@worldforge/core/gen/rng';
@@ -212,7 +212,7 @@ export class Justice {
     const out: Resident[] = [];
     for (const w of this.s.people.all()) {
       if (w === r || w.z !== r.z || w.where === 'asleep' || w.plight === 'down' || w.plight === 'bound' || w.p.template === 'bandit') continue;
-      const d = Math.max(Math.abs(w.x - r.x), Math.abs(w.y - r.y));
+      const d = chebXY(w.x, w.y, r.x, r.y);
       if (d > 14) continue;
       if (this.clearLine(w, r, r.z)) out.push(w);
     }
@@ -226,7 +226,7 @@ export class Justice {
     const far = Math.max(2, Math.round(14 * this.s.magic.veil()));
     for (const w of this.s.people.all()) {
       if (w.z !== z || w.where === 'asleep' || w.plight === 'down' || w.plight === 'bound' || w.p.template === 'bandit' || spellbound(w, this.s.game.time)) continue;
-      if (Math.max(Math.abs(w.x - x), Math.abs(w.y - y)) > far) continue;
+      if (chebXY(w.x, w.y, x, y) > far) continue;
       if (this.clearLine(w, { x, y }, z)) out.push(w);
     }
     return out;
@@ -292,7 +292,7 @@ export class Justice {
 
   /** Whether nothing that blocks sight lies between two tiles on a floor. */
   private clearLine(a: { x: number; y: number }, b: { x: number; y: number }, z: number | null): boolean {
-    const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+    const n = chebXY(b.x, b.y, a.x, a.y);
     for (let i = 1; i < n; i++) {
       const x = Math.round(a.x + ((b.x - a.x) * i) / n), y = Math.round(a.y + ((b.y - a.y) * i) / n);
       if (!this.s.game.map.transparentAt(x, y, z)) return false;
@@ -305,7 +305,7 @@ export class Justice {
     let best: Resident | null = null, bd = Infinity;
     for (const w of this.s.people.all()) {
       if (!isWatch(w) || w.fight || w.plight || w.where === 'asleep' || w.z !== r.z) continue;
-      const dd = Math.max(Math.abs(w.x - r.x), Math.abs(w.y - r.y));
+      const dd = chebXY(w.x, w.y, r.x, r.y);
       if (dd <= d && dd < bd) {
         bd = dd;
         best = w;
@@ -352,7 +352,7 @@ export class Justice {
     let ran = 0;
     for (const w of this.s.people.all()) {
       if (w === victim || saw.has(w) || w.fight || w.plight || w.where === 'asleep' || w.p.template === 'bandit' || isWatch(w)) continue;
-      if (Math.max(Math.abs(w.x - victim.x), Math.abs(w.y - victim.y)) > 20) continue;
+      if (chebXY(w.x, w.y, victim.x, victim.y) > 20) continue;
       this.s.people.opinions.add(w.p.id, w.p.name, 'heard a killing', -5, g.time, 3, false);
       if (g.isVisible(w.x, w.y)) {
         this.s.strife.flee(w, g, false);
@@ -425,8 +425,8 @@ export class Justice {
     }
     const already = [...this.s.people.all()].filter((w) => isWatch(w) && w.fight?.foe === 'player').length;
     // Those of the watch about who hear the cry (within a long street's reach); the rest are sent for.
-    const watch = [...this.s.people.all()].filter((w) => isWatch(w) && !w.fight && !w.plight && w.where !== 'asleep' && w.z === g.z && Math.max(Math.abs(w.x - at.x), Math.abs(w.y - at.y)) <= 50);
-    watch.sort((a, b) => Math.max(Math.abs(a.x - at.x), Math.abs(a.y - at.y)) - Math.max(Math.abs(b.x - at.x), Math.abs(b.y - at.y)));
+    const watch = [...this.s.people.all()].filter((w) => isWatch(w) && !w.fight && !w.plight && w.where !== 'asleep' && w.z === g.z && chebXY(w.x, w.y, at.x, at.y) <= 50);
+    watch.sort((a, b) => chebXY(a.x, a.y, at.x, at.y) - chebXY(b.x, b.y, at.x, at.y));
     const go = watch.slice(0, Math.max(0, n - already));
     for (const w of go) this.s.strife.start(w, 'arrest', 'player', g.time);
     if (go.length && g.isVisible(go[0].x, go[0].y)) g.say(`${cap(callName(go[0], this.s.people.opinions))} shouts and comes running.`);
@@ -455,7 +455,7 @@ export class Justice {
     this.lastLook = slot;
     for (const w of this.s.people.all()) {
       if (!isWatch(w) || w.fight || w.plight || w.where === 'asleep' || w.z !== g.z) continue;
-      const d = Math.max(Math.abs(w.x - g.px), Math.abs(w.y - g.py));
+      const d = chebXY(w.x, w.y, g.px, g.py);
       if (d > 10 || !g.isVisible(w.x, w.y)) continue;
       const roll = (hashString(`${w.p.id}#know#${slot}`) % 100) / 100;
       // A notorious face (game/reputation.ts) is the sooner known; a deserter only from a description posted (game/desertion.ts).
@@ -663,7 +663,7 @@ export class Justice {
     const dx = Math.sign(g.px - r.x), dy = Math.sign(g.py - r.y);
     const faces = (r.facing === 'e' && dx > 0) || (r.facing === 'w' && dx < 0) || (r.facing === 's' && dy > 0) || (r.facing === 'n' && dy < 0);
     let crowd = 0;
-    for (const o of this.s.people.all()) if (o !== r && o.z === r.z && Math.max(Math.abs(o.x - r.x), Math.abs(o.y - r.y)) <= 3) crowd++;
+    for (const o of this.s.people.all()) if (o !== r && o.z === r.z && chebXY(o.x, o.y, r.x, r.y) <= 3) crowd++;
     return DC.routine + (faces ? 20 : 0) - Math.min(15, crowd * 5) + (isWatch(r) || r.p.template === 'guard' ? 15 : 0);
   }
 

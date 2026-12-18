@@ -21,12 +21,8 @@ import { ITEM } from '../src/actors/items/defs';
 import type { PlacedPerson, Spot } from '../src/worker/protocol';
 import '../src/actors/cast';
 import { timing } from './timing';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const seed = process.argv[2] ?? 'forge';
 const w = generateWorld({ seed, landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 512 } as never, () => {});

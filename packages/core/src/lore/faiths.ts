@@ -8,6 +8,7 @@ import type { Charge } from '../heraldry/arms';
 import type { Language } from '../lang/language';
 import { PROPER, nameCase, translate } from '../lang/translate';
 import { DMath } from '../dmath';
+import { cap } from '../lang/text';
 
 /**
  * The world's faiths, generated from familiar **archetypes** (a church, the faith of the
@@ -33,7 +34,6 @@ function weighted<T>(rnd: Rng, a: [T, number][]): T {
   for (const [v, w] of a) if ((r -= w) < 0) return v;
   return a[a.length - 1][0];
 }
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export type FaithFamily = 'church' | 'crescent' | 'pantheon' | 'oldgods' | 'druid' | 'stars' | 'ancestors' | 'sky' | 'heaven' | 'kami' | 'spirits' | 'sun' | 'serpent' | 'veiled' | 'mycelium';
 

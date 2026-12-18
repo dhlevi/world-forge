@@ -27,6 +27,7 @@ import { Skills } from '../actors/components';
 import { Health } from '../actors/health';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
+import { chebXY } from '../util';
 
 /** Hours to sink a shaft a level (earth, rock), to tunnel a tile (rock, earth), to dig a ditch, to build a dam; poles to prop a shaft in earth. */
 export const SHAFT_H = { earth: 6, rock: 16 }, TUNNEL_H = { rock: 3, earth: 1.5 }, DITCH_H = 1, DAM_H = 4, SHAFT_POLES = 4;
@@ -92,7 +93,7 @@ export class Digging extends FieldWork {
   actions(x: number, y: number): TileAction[] {
     const g = this.g, out: TileAction[] = [];
     if (this.s.state.mode !== 'local' || !g.map.loaded(x, y)) return out;
-    const here = x === g.px && y === g.py, near = Math.max(Math.abs(x - g.px), Math.abs(y - g.py)) <= 1;
+    const here = x === g.px && y === g.py, near = chebXY(x, y, g.px, g.py) <= 1;
     if (!near) return out;
     const t = this.tool(), z = g.z;
     // A shaft, where the wanderer stands.
@@ -315,7 +316,7 @@ export class Digging extends FieldWork {
       const [lon, lat] = this.s.travel.chunkLL(Math.floor(d.x / CHUNK), Math.floor(d.y / CHUNK));
       if (!this.s.hazards.floodAt(lon, lat)) continue;
       this.breach(d);
-      if (g.map.loaded(d.x, d.y) && Math.max(Math.abs(d.x - g.px), Math.abs(d.y - g.py)) < 60) this.s.say('With a roar the flood takes your dam: the stones tumble, the timber goes whirling downstream, and the water falls back.');
+      if (g.map.loaded(d.x, d.y) && chebXY(d.x, d.y, g.px, g.py) < 60) this.s.say('With a roar the flood takes your dam: the stones tumble, the timber goes whirling downstream, and the water falls back.');
     }
   }
 

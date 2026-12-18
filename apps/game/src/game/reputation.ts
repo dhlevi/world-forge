@@ -18,7 +18,7 @@ import { Inventory } from '../actors/items/inventory';
 import { itemName, itemValue, type Item } from '../actors/items/item';
 import type { PlaySession } from './session';
 import { Outfits } from './outfits';
-import { cap } from '../util';
+import { cap, chebXY } from '../util';
 
 /** Out in the country, a deed counts in the region of the nearest settlement within this far (m). */
 const COUNTRY_M = 10000;
@@ -231,7 +231,7 @@ export class Renown {
     if (!this.notorious() && !now) return;
     for (const w of this.s.people.all()) {
       if (!isWatch(w) || w.fight || w.plight || w.where === 'asleep' || w.z !== g.z) continue;
-      if (Math.max(Math.abs(w.x - g.px), Math.abs(w.y - g.py)) > 6 || !g.isVisible(w.x, w.y)) continue;
+      if (chebXY(w.x, w.y, g.px, g.py) > 6 || !g.isVisible(w.x, w.y)) continue;
       this.warned.set(place.id, day);
       this.question(w, place);
       return;

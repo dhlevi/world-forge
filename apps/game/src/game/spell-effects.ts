@@ -19,11 +19,10 @@ import { cellsOf, HAZE_RIDERS, lingers, PROTECTS, riderSeconds, ridersOf, signat
 import { harmSev } from '../rules/spell-words';
 import { callName, healthOf, isWatch } from '../world/folk-fight';
 import { spellbound, type Resident } from '../world/population';
-import { cap } from '../util';
+import { cap, chebXY } from '../util';
 import type { Made, Spellcasting, Struck } from './magic';
 import type { PlaySession } from './session';
 
-const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 /** How often a lingering area and a lingering wound act (game seconds). */
 const TICK_S = 3;
 /** The longest a lingering area lasts, whatever the spell's time (game seconds). */
@@ -506,8 +505,8 @@ export class SpellEffects {
   /** The creatures within some paces of a tile (not the wanderer), in sight. */
   private near(x: number, y: number, r: number): Struck[] {
     const g = this.g, out: Struck[] = [];
-    for (const p of this.s.people.all()) if (p.z === g.z && cheb(p.x, p.y, x, y) <= r && !(p.x === x && p.y === y) && g.isVisible(p.x, p.y)) out.push({ kind: 'person', r: p });
-    if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) if (!a.health?.dead && !a.servant && cheb(a.x, a.y, x, y) <= r && !(a.x === x && a.y === y) && g.isVisible(a.x, a.y)) out.push({ kind: 'beast', a });
+    for (const p of this.s.people.all()) if (p.z === g.z && chebXY(p.x, p.y, x, y) <= r && !(p.x === x && p.y === y) && g.isVisible(p.x, p.y)) out.push({ kind: 'person', r: p });
+    if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) if (!a.health?.dead && !a.servant && chebXY(a.x, a.y, x, y) <= r && !(a.x === x && a.y === y) && g.isVisible(a.x, a.y)) out.push({ kind: 'beast', a });
     return out;
   }
 
@@ -828,12 +827,12 @@ export class SpellEffects {
       case 'hear-far': {
         const r = 2 * (10 + power * 4);
         let beasts = 0, folk = 0;
-        for (const a of this.s.fauna.all()) if (!a.health?.dead && cheb(a.x, a.y, g.px, g.py) <= r) beasts++;
-        for (const p of this.s.people.all()) if (p.z === g.z && cheb(p.x, p.y, g.px, g.py) <= r) folk++;
+        for (const a of this.s.fauna.all()) if (!a.health?.dead && chebXY(a.x, a.y, g.px, g.py) <= r) beasts++;
+        for (const p of this.s.people.all()) if (p.z === g.z && chebXY(p.x, p.y, g.px, g.py) <= r) folk++;
         return beasts || folk ? `you hear ${folk ? `${folk} ${folk > 1 ? 'people' : 'person'}` : ''}${folk && beasts ? ' and ' : ''}${beasts ? `${beasts} beast${beasts > 1 ? 's' : ''}` : ''} within ${Math.round(r * 1.5)} m` : `you hear nothing alive within ${Math.round(r * 1.5)} m`;
       }
       case 'read-hostile': {
-        const foes = [...this.s.people.all()].filter((p) => p.z === g.z && cheb(p.x, p.y, g.px, g.py) <= 20 && (p.fight?.foe === 'player' || this.s.people.opinions.of(p.p.id, now) <= -12));
+        const foes = [...this.s.people.all()].filter((p) => p.z === g.z && chebXY(p.x, p.y, g.px, g.py) <= 20 && (p.fight?.foe === 'player' || this.s.people.opinions.of(p.p.id, now) <= -12));
         return foes.length ? `ill will toward you: ${foes.slice(0, 5).map((p) => callName(p, this.s.people.opinions)).join(', ')}` : 'no one about means you harm';
       }
       case 'refresh-body': {
@@ -881,7 +880,7 @@ export class SpellEffects {
     const g = this.g, now = g.time, mc = this.mc, props = mc.castProps, told: string[] = [];
     const of = (p?: string[]) => !!p?.some((x) => props.includes(x));
     const reach = new Set((tiles.length ? tiles : [at]).map(([x, y]) => `${x},${y}`));
-    const near = (x: number, y: number) => reach.has(`${x},${y}`) || cheb(x, y, at[0], at[1]) <= 1 + Math.floor(power / 4);
+    const near = (x: number, y: number) => reach.has(`${x},${y}`) || chebXY(x, y, at[0], at[1]) <= 1 + Math.floor(power / 4);
     // Things made and lingering areas of the property, there.
     let made = 0;
     for (const m of [...mc.made]) if (m.z === g.z && near(m.x, m.y) && (of(m.props) || this.madeOfOld(m))) {

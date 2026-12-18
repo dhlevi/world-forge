@@ -20,7 +20,6 @@ import { ALCH_EFFECT } from './alchemy';
 
 /** Wounding blows a coat on a blade lasts, and the most of a stack of missiles one oil coats. */
 export const COAT_BLOWS = 3;
-export const COAT_STACK = 10;
 
 /** Missiles that can take a coat: shot ones, and thrown blades. */
 const MISSILES = new Set(['arrows', 'bolts']);

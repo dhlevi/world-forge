@@ -5,8 +5,6 @@
  * items, named, stacked and drunk; the brews and their effects learnt; distilling spirits from wine;
  * ale, wine and spirits, drunkenness and its stages and how it wears off; saved.
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G, O } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -20,16 +18,11 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import type { PlacedPerson, StartSite } from '../src/worker/protocol';
 import { INGREDIENTS, type Ingredient } from '../src/rules/alchemy';
 import { brewDifficulty, brewFault, brewPotion, drawOut, type Apparatus } from '../src/rules/brewing';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 
 async function play(people: PlacedPerson[] = []): Promise<PlaySession> {
   const restore = readSave(fixture);

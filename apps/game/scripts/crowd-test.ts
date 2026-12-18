@@ -14,12 +14,8 @@ import { Population, type PopulationView } from '../src/world/population';
 import { peopleIn, bubbleAt, roomy, roomFor } from '../src/worker/people';
 import type { ChunkData, PlacedPerson } from '../src/worker/protocol';
 import '../src/actors/cast';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const N = CHUNK * CHUNK;
 const map = new GameMap(() => {});

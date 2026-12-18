@@ -34,6 +34,7 @@ import { canCarvePeg, PROSTHESES, strapOn, stumpFor } from '../rules/prosthesis'
 import { Skills, type Moodlet } from '../actors/components';
 import { readBook } from '../actors/learning';
 import { SKILL } from '../actors/data/skills';
+import { chebXY } from '../util';
 
 /** Things on the map to cook at. */
 const FIRES = ['hearth', 'campfire', 'oven', 'forge'];
@@ -217,7 +218,7 @@ export class InventoryScreen extends Screen {
     if (r.from === 'inv') return this.inv.why(it, t);
     // From the ground: only from the tile underfoot or beside.
     const g = this.game;
-    if (!this.beastOf(r) && Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) > 1) return 'It is out of reach.';
+    if (!this.beastOf(r) && chebXY(r.x, r.y, g.px, g.py) > 1) return 'It is out of reach.';
     // A thing inside another on the ground (a body's belongings, what is in a sack left down) can be
     // taken out of it directly (from play, 29 November 2026): judged as if it lay loose.
     const loose = it.loc?.at === 'in' || it.loc?.at === 'strap' ? { ...it, loc: undefined } : it;

@@ -13,12 +13,8 @@ import { Skills } from '../src/actors/components';
 import { speech, tongues } from '../src/world/speech';
 import type { Resident } from '../src/world/population';
 import '../src/actors/cast';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 generateWorld({ seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 256 } as never, () => {});
 const withLang = CULTURES.map((c, i) => [c, i] as const).filter(([c]) => c.language);

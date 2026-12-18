@@ -5,6 +5,7 @@
  */
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
 import { worldLore } from '@worldforge/core/lore/current';
+import { DMath } from '@worldforge/core/dmath';
 
 export interface FaithView {
   /** The faith's id (rules/teaching.ts `stanceFor`, how it regards magic). */
@@ -40,9 +41,10 @@ export function faithViewOf(w: GeneratedWorld, name: string): FaithView | null {
 /** The faith of the land about a place: that of the people of the nearest settlement (a wayside shrine's). */
 export function faithOfLand(w: GeneratedWorld, lon: number, lat: number): string | null {
   let best: { d: number; c: number } | null = null;
+  const k = DMath.cos((lat * Math.PI) / 180), k2 = k * k;
   for (const st of w.settlements) {
     if (st.culture === undefined || st.delve) continue;
-    const dl = ((((st.lon - lon) % 360) + 540) % 360) - 180, d = dl * dl * Math.cos((lat * Math.PI) / 180) ** 2 + (st.lat - lat) ** 2;
+    const dl = ((((st.lon - lon) % 360) + 540) % 360) - 180, dn = st.lat - lat, d = dl * dl * k2 + dn * dn;
     if (!best || d < best.d) best = { d, c: st.culture };
   }
   if (!best) return null;

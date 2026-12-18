@@ -6,8 +6,6 @@
  * once the curse is lifted.
  * npx tsx apps/game/scripts/land-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, LocalWorld, TILE_M, curseHealed, curseHealedKm, type ChunkCurse } from '@worldforge/core/local/chunk';
 import { G, GROUND_TILES, O, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
@@ -23,12 +21,8 @@ import { geyserAt } from '../src/game/wildground';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { animalsIn } from '../src/worker/fauna';
 import type { ChunkData, RouteStep, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 // ---- The land itself, from a world -----------------------------------------------------------------
 
@@ -129,7 +123,7 @@ console.log('\nthe creatures of a cursed land');
 
 // ---- In play: a session on grass with a cursed chunk and special ground ------------------------------
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const [X, Y] = [start.player.x, start.player.y];
 const world: SessionWorld = {

@@ -47,7 +47,7 @@ import { spellbound, type Resident } from '../world/population';
 import type { Animal } from '../world/fauna';
 import { LOUD } from '../world/senses';
 import { opinionWords } from '../world/opinions';
-import { cap } from '../util';
+import { cap, chebXY } from '../util';
 import { FieldWork } from './fieldwork';
 import { SpellEffects, type SpellEffectsSave } from './spell-effects';
 import { SpellConditions, type HeldReady } from './conditions';
@@ -107,7 +107,6 @@ export interface MagicSaveData {
 /** A creature a spell reaches (the wanderer, a beast, a person). */
 export type Struck = { kind: 'self' } | { kind: 'beast'; a: Animal } | { kind: 'person'; r: Resident };
 
-const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 
 /** The lines an effect's own work gives when nothing came of it for the spell's properties (Stage M9: the table's cell answers). */
 export const FELL_THROUGH = /nothing comes of it|no more comes of it|against nothing the world yet throws|touched by it, but no more|shows you nothing|nothing of that kind there to undo/;
@@ -289,7 +288,7 @@ export class Spellcasting extends FieldWork {
   reach(sp: SpellData, t: SpellTarget): { struck: Struck[]; tiles: [number, number][]; why: string | null } {
     const g = this.g, m = emitDef(sp.emit)!;
     const [tx, ty] = this.tileOf(t);
-    const d = cheb(tx, ty, g.px, g.py);
+    const d = chebXY(tx, ty, g.px, g.py);
     const creatures = (pred: (x: number, y: number) => boolean): Struck[] => {
       const out: Struck[] = [];
       for (const r of this.s.people.all()) if (r.z === g.z && pred(r.x, r.y) && g.isVisible(r.x, r.y)) out.push({ kind: 'person', r });
@@ -303,7 +302,7 @@ export class Spellcasting extends FieldWork {
         // The caster, and those about them within its area (Stage M9: an aura no longer strikes only its caster).
         const tiles: [number, number][] = [];
         for (let y = g.py - m.area; y <= g.py + m.area; y++) for (let x = g.px - m.area; x <= g.px + m.area; x++) tiles.push([x, y]);
-        return { struck: [{ kind: 'self' }, ...creatures((x, y) => cheb(x, y, g.px, g.py) <= m.area && !(x === g.px && y === g.py))], tiles, why: null };
+        return { struck: [{ kind: 'self' }, ...creatures((x, y) => chebXY(x, y, g.px, g.py) <= m.area && !(x === g.px && y === g.py))], tiles, why: null };
       }
       case 'named': {
         if (t.kind !== 'named') return { struck: [], tiles: [], why: 'Cast it at the one named on a sigil you carry.' };
@@ -347,7 +346,7 @@ export class Spellcasting extends FieldWork {
         return { struck: creatures(inCone), tiles, why: d ? null : 'Point it somewhere.' };
       }
       case 'burst': {
-        const near = (x: number, y: number) => cheb(x, y, g.px, g.py) <= m.area && !(x === g.px && y === g.py);
+        const near = (x: number, y: number) => chebXY(x, y, g.px, g.py) <= m.area && !(x === g.px && y === g.py);
         const tiles: [number, number][] = [];
         for (let y = g.py - m.area; y <= g.py + m.area; y++) for (let x = g.px - m.area; x <= g.px + m.area; x++) if (near(x, y)) tiles.push([x, y]);
         return { struck: creatures(near), tiles, why: null };
@@ -358,7 +357,7 @@ export class Spellcasting extends FieldWork {
         if (d > m.reach) return { struck: [], tiles: [], why: `It is beyond the spell's reach (${m.reach} paces).` };
         const tiles: [number, number][] = [];
         for (let y = ty - m.area; y <= ty + m.area; y++) for (let x = tx - m.area; x <= tx + m.area; x++) tiles.push([x, y]);
-        return { struck: creatures((x, y) => cheb(x, y, tx, ty) <= m.area), tiles, why: null };
+        return { struck: creatures((x, y) => chebXY(x, y, tx, ty) <= m.area), tiles, why: null };
       }
       case 'wall': {
         if (d > m.reach || !d) return { struck: [], tiles: [], why: d ? `It is beyond the spell's reach (${m.reach} paces).` : 'Raise it somewhere before you.' };
@@ -375,7 +374,7 @@ export class Spellcasting extends FieldWork {
         const chain: Struck[] = [this.struckOf(t.f)];
         let at = foeXY(t.f);
         for (let i = 1; i < m.area; i++) {
-          const next = creatures((x, y) => cheb(x, y, at.x, at.y) <= 3).filter((c) => !chain.some((k) => same(k, c)));
+          const next = creatures((x, y) => chebXY(x, y, at.x, at.y) <= 3).filter((c) => !chain.some((k) => same(k, c)));
           if (!next.length) break;
           chain.push(next[0]);
           const [nx, ny] = posOf(next[0], g.px, g.py);
@@ -650,8 +649,8 @@ export class Spellcasting extends FieldWork {
       const near: Struck[] = [];
       for (const s of others) {
         const [sx, sy] = posOf(s, g.px, g.py);
-        for (const r of this.s.people.all()) if (near.length < 2 && r.z === g.z && cheb(r.x, r.y, sx, sy) <= 3 && g.isVisible(r.x, r.y) && !others.some((o) => o.kind === 'person' && o.r === r) && !near.some((o) => o.kind === 'person' && o.r === r)) near.push({ kind: 'person', r });
-        if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) if (near.length < 2 && !a.health?.dead && cheb(a.x, a.y, sx, sy) <= 3 && g.isVisible(a.x, a.y) && !a.servant && !others.some((o) => o.kind === 'beast' && o.a === a) && !near.some((o) => o.kind === 'beast' && o.a === a)) near.push({ kind: 'beast', a });
+        for (const r of this.s.people.all()) if (near.length < 2 && r.z === g.z && chebXY(r.x, r.y, sx, sy) <= 3 && g.isVisible(r.x, r.y) && !others.some((o) => o.kind === 'person' && o.r === r) && !near.some((o) => o.kind === 'person' && o.r === r)) near.push({ kind: 'person', r });
+        if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) if (near.length < 2 && !a.health?.dead && chebXY(a.x, a.y, sx, sy) <= 3 && g.isVisible(a.x, a.y) && !a.servant && !others.some((o) => o.kind === 'beast' && o.a === a) && !near.some((o) => o.kind === 'beast' && o.a === a)) near.push({ kind: 'beast', a });
       }
       if (near.length) text += ` The lightning leaps on: ${this.harm(sp, Math.max(1, power - 1), near, props).replace(/^You cast [^:]+: ?/, '')}`;
       return `${text} Thunder stuns those it strikes.`;
@@ -850,7 +849,7 @@ export class Spellcasting extends FieldWork {
     }
     if (props.has('liquid') && !props.has('airy')) {
       let filled = 0;
-      if (self || cheb(at[0], at[1], g.px, g.py) <= 1) {
+      if (self || chebXY(at[0], at[1], g.px, g.py) <= 1) {
         for (const it of this.inv?.d.items ?? []) {
           const d = defOf(it);
           if (it.def === 'waterskin' && d.uses && (it.uses ?? 0) < d.uses) {
@@ -955,7 +954,7 @@ export class Spellcasting extends FieldWork {
     if (props.has('spatial')) {
       const [x, y] = at;
       if (x === g.px && y === g.py) return `You cast ${sp.name}, and stay where you are.`;
-      const rift = compoundOf(sp)?.id === 'rift' && cheb(x, y, g.px, g.py) <= 3;
+      const rift = compoundOf(sp)?.id === 'rift' && chebXY(x, y, g.px, g.py) <= 3;
       if (!g.map.passable(x, y) || this.foeAt(x, y) || (!g.isVisible(x, y) && !rift)) return `You cast ${sp.name}, but there is no room to step to there.`;
       const paces = Math.round(Math.hypot(x - g.px, y - g.py));
       g.px = x;
@@ -1034,8 +1033,8 @@ export class Spellcasting extends FieldWork {
     }
     if (props.has('living') || props.has('hot')) {
       const seen: string[] = [];
-      for (const a of this.s.fauna.all()) if (!a.health?.dead && cheb(a.x, a.y, g.px, g.py) <= r) seen.push(`${a.s.name} (${Math.round(Math.hypot(a.x - g.px, a.y - g.py) * 1.5)} m ${dirWord(a.x, a.y)})`);
-      for (const p of this.s.people.all()) if (p.z === g.z && cheb(p.x, p.y, g.px, g.py) <= r) seen.push(`a person (${Math.round(Math.hypot(p.x - g.px, p.y - g.py) * 1.5)} m ${dirWord(p.x, p.y)})`);
+      for (const a of this.s.fauna.all()) if (!a.health?.dead && chebXY(a.x, a.y, g.px, g.py) <= r) seen.push(`${a.s.name} (${Math.round(Math.hypot(a.x - g.px, a.y - g.py) * 1.5)} m ${dirWord(a.x, a.y)})`);
+      for (const p of this.s.people.all()) if (p.z === g.z && chebXY(p.x, p.y, g.px, g.py) <= r) seen.push(`a person (${Math.round(Math.hypot(p.x - g.px, p.y - g.py) * 1.5)} m ${dirWord(p.x, p.y)})`);
       return seen.length ? `You cast ${sp.name}, and feel the life about you: ${seen.slice(0, 8).join(', ')}${seen.length > 8 ? `, and ${seen.length - 8} more` : ''}.` : `You cast ${sp.name}, and feel no life near but your own.`;
     }
     if (props.has('solid') || props.has('spatial')) {

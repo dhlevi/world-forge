@@ -26,6 +26,7 @@ import { Inventory } from '../actors/items/inventory';
 import { defOf } from '../actors/items/item';
 import type { RouteStep } from '../worker/protocol';
 import type { PlaySession } from './session';
+import { chebXY } from '../util';
 
 /** A blizzard's wind (m/s); hail's least warmth (°C) and its share of the strongest storms' hours; lightning in sight, strikes an hour; the reach a strike takes the tallest from (tiles). */
 export const BLIZZARD_WIND = 12, HAIL_C = 4, HAIL_SHARE = 3, STRIKES_H = 2, STRIKE_REACH = 4;
@@ -159,7 +160,7 @@ export class Storms {
   /** A strike at a spot: it takes the tallest within reach (a tree, else the wanderer, the more surely the more they stand out). */
   strike(x: number, y: number, rod = this.lightningRod()): 'tree' | 'you' | 'ground' {
     const g = this.g;
-    const near = Math.max(Math.abs(x - g.px), Math.abs(y - g.py)) <= STRIKE_REACH;
+    const near = chebXY(x, y, g.px, g.py) <= STRIKE_REACH;
     const tree = this.treeWithin(x, y, STRIKE_REACH);
     if (near && (!tree || rod >= 3) && g.dice.random() < 0.15 * rod) {
       g.effect({ kind: 'flash', x: g.px, y: g.py, color: 0xf0f0ff });

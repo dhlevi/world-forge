@@ -14,12 +14,8 @@ import { applySave, makeSave, readSave } from '../src/game/save';
 import type { ChunkData } from '../src/worker/protocol';
 import { ITEM } from '../src/actors/items/defs';
 import '../src/actors/cast';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 // The ground at 30 m (level 10). The house: walls round x 4..10, y 4..10; the stairwell at (6, 6) up and (7, 6) down.
 const N = CHUNK * CHUNK, at = (x: number, y: number) => y * CHUNK + x;

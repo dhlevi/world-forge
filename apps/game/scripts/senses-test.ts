@@ -15,12 +15,8 @@ import { makeSave, readSave } from '../src/game/save';
 import type { ChunkData } from '../src/worker/protocol';
 import type { Resident } from '../src/world/population';
 import '../src/actors/cast';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 // A map: grass, a stone wall along x = 10 from y 0 to 20, a first floor (level 11) over x 30..40.
 const N = CHUNK * CHUNK, at = (x: number, y: number) => y * CHUNK + x;

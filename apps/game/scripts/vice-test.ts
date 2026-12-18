@@ -6,8 +6,6 @@
  * come to collect it; company, its wording by the wanderer's tastes; raids; and the save.
  * npx tsx apps/game/scripts/vice-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
@@ -26,12 +24,8 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import { DUE_DAYS, TOLD_DAYS } from '../src/game/vice';
 import { viceOf } from '../src/worker/vice';
 import type { ChunkData, SiteInfo, SitePlace, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 console.log('the dice');
 {
@@ -70,7 +64,7 @@ const fakeTown = (pop: number, crime?: number) => {
 }
 
 // ---- In play ------------------------------------------------------------------------------------------
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const [X, Y] = [start.player.x, start.player.y];
 function world(): SessionWorld {

@@ -14,12 +14,8 @@ import '../src/actors/cast';
 import { Identity, Skills } from '../src/actors/components';
 import { Inventory } from '../src/actors/items/inventory';
 import { Needs } from '../src/actors/needs';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 const refused = (text: string, what: string, says: RegExp) => {
   try {
     readSave(text);

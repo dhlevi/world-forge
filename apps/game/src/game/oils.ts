@@ -22,6 +22,7 @@ import { healthOf } from '../world/folk-fight';
 import type { Foe } from './foes';
 import type { Struck } from './magic';
 import { FieldWork } from './fieldwork';
+import { chebXY } from '../util';
 
 /** A tile aflame from a fire-pot: until when, and what object stood there (to put back). */
 interface Flame {
@@ -171,7 +172,7 @@ export class Oils extends FieldWork {
     if (it.def === 'fire_pot') {
       const told: string[] = [];
       for (const t of this.around(at, FIRE_POT.radius)) {
-        const [tx, ty] = this.posOf(t), d = Math.max(Math.abs(tx - at[0]), Math.abs(ty - at[1]));
+        const [tx, ty] = this.posOf(t), d = chebXY(tx, ty, at[0], at[1]);
         if (this.burn(t, d ? FIRE_POT.burst * 0.6 : FIRE_POT.burst, 'the flames of a fire-pot')) told.push(t.kind === 'self' ? 'you' : t.kind === 'beast' ? `the ${t.a.s.name}` : t.r.p.given);
       }
       for (let dy = -FIRE_POT.radius; dy <= FIRE_POT.radius; dy++) for (let dx = -FIRE_POT.radius; dx <= FIRE_POT.radius; dx++) this.kindle(at[0] + dx, at[1] + dy, z, g.time + FIRE_POT.seconds);
@@ -182,7 +183,7 @@ export class Oils extends FieldWork {
     if (it.def === 'grenade') {
       const told: string[] = [];
       for (const t of this.around(at, GRENADE.radius)) {
-        const [tx, ty] = this.posOf(t), d = Math.max(Math.abs(tx - at[0]), Math.abs(ty - at[1]));
+        const [tx, ty] = this.posOf(t), d = chebXY(tx, ty, at[0], at[1]);
         const h = this.healthOf(t);
         if (!h) continue;
         const made = blastAt(d).flatMap((w) => h.hurt({ ...w, now: g.time }));
@@ -194,7 +195,7 @@ export class Oils extends FieldWork {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) g.effect({ kind: 'flash', x: at[0] + dx, y: at[1] + dy, color: 0xffd080 });
       // Heard far off; beasts flee it; people look to it.
       this.s.people.hearPlayer(g, { x: at[0], y: at[1], z, loud: GRENADE.loud, kind: 'shout', what: 'a thunderclap' });
-      if (z === this.s.fauna.lv) for (const a of [...this.s.fauna.all()]) if (Math.max(Math.abs(a.x - at[0]), Math.abs(a.y - at[1])) <= GRENADE.scares && !a.health?.dead && !a.servant) this.s.fauna.scare(a, g);
+      if (z === this.s.fauna.lv) for (const a of [...this.s.fauna.all()]) if (chebXY(a.x, a.y, at[0], at[1]) <= GRENADE.scares && !a.health?.dead && !a.servant) this.s.fauna.scare(a, g);
       return `The grenade bursts with a roar and a flash${told.length ? `: the blast and its sherds catch ${told.join(', ')}` : ''}.`;
     }
     return '';
@@ -203,7 +204,7 @@ export class Oils extends FieldWork {
   /** Those about a tile within a distance (the wanderer, people, beasts on this level). */
   private around(at: [number, number], r: number): Struck[] {
     const g = this.g, out: Struck[] = [];
-    const near = (x: number, y: number) => Math.max(Math.abs(x - at[0]), Math.abs(y - at[1])) <= r;
+    const near = (x: number, y: number) => chebXY(x, y, at[0], at[1]) <= r;
     if (near(g.px, g.py)) out.push({ kind: 'self' });
     if (this.s.state.mode !== 'local') return out;
     for (const p of this.s.people.all()) if (p.z === g.z && near(p.x, p.y)) out.push({ kind: 'person', r: p });

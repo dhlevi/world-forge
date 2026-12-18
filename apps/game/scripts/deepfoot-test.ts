@@ -12,12 +12,8 @@ import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { DEEP_Z } from '@worldforge/core/local/deep';
 import { linePoint, nearestOn, stopTile } from '@worldforge/core/local/tunnels';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const w = generateWorld({ seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 512 } as never, () => {});
 const u = w.raster.underworld!;

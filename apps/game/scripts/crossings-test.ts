@@ -16,12 +16,8 @@ import { generateWorld } from '@worldforge/core/gen/world';
 import type { Settlement } from '@worldforge/core/gen/settlements';
 import { journeyWords } from '../src/game/travel-ui';
 import { FERRY_FARE } from '../src/game/ferries';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const w = generateWorld({ seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 512 } as never, () => {});
 const city = w.settlements.filter((s) => s.tier === 'city').sort((a, b) => b.population - a.population)[0];

@@ -98,9 +98,7 @@ export const SURFACE: Record<string, string> = { flags: 'floor_flags', boards: '
 
 export const ITEM_TILE: Record<string, string> = { well: 'well', logs: 'logs' };
 
-export function cap(s: string): string {
-  return s ? s[0].toUpperCase() + s.slice(1) : s;
-}
+export { cap } from '../lang/text';
 
 
 export function pointInPoly(xy: number[], px: number, py: number): boolean {

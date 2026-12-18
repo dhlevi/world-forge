@@ -5,63 +5,30 @@
  * of nature; and a game begins in the season chosen (and keeps it in its saves).
  * npx tsx apps/game/scripts/fromplay-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { CHUNK } from '@worldforge/core/local/chunk';
-import { G } from '@worldforge/core/local/tiles';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
-import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { Health } from '../src/actors/health';
 import { Needs } from '../src/actors/needs';
 import { Skills } from '../src/actors/components';
 import { readSave } from '../src/game/save';
-import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
+import { PlaySession } from '../src/game/session';
 import { dayOfYear, seasonOf, seasonStartDoy, setStartDay, startDay } from '../src/game/calendar';
 import { PASSIVE_TRACKING, trackingSlow } from '../src/game/hunt';
 import { deedPiety } from '../src/rules/devotion';
 import type { Presence } from '../src/world/fauna';
-import type { RouteStep, StartSite } from '../src/worker/protocol';
+import type { RouteStep } from '../src/worker/protocol';
+import { CAMPS, campsSave, failures, flatSession, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const [X, Y] = [start.player.x + 30, start.player.y];
 
+/** A session on open grass, east of the fixture's camp (begun on the day of the year given, if any). */
 async function play(startDoy?: number): Promise<PlaySession> {
-  const restore = readSave(fixture);
-  if (startDoy !== undefined) restore.startDoy = startDoy;
-  const world: SessionWorld = {
-    bus: new MessageDispatcher(),
-    requestChunk: () => {},
-    climate: async () => ({ warm: 18, cold: 2, precipSummer: 700, precipWinter: 700, windU: 0.6, windV: 0 }),
-    requestRoute: async () => ({ steps: null, partial: false }),
-    requestPeople: async () => ({ people: [], radius: 96 }),
-    site: async () => ({ site: null, gates: [] }),
-    starts: () => [],
-  };
-  const host = { openCity: async () => {}, toTitle() {}, mercy() {} } satisfies SessionHost;
-  const site = { id: 's12', name: 'Onson', tier: 'city', population: 40000, lon: 10, lat: 50 } as StartSite;
-  const o: PlayOptions = { site, tile: [restore.player.x, restore.player.y], sites: [], gameId: restore.id, settings: restore.settings, restore, character: null };
-  const s = new PlaySession(world, host, o);
-  const N = CHUNK * CHUNK;
-  const [cx0, cy0] = [Math.floor(X / CHUNK), Math.floor(Y / CHUNK)];
-  for (let cy = cy0 - 2; cy <= cy0 + 2; cy++) for (let cx = cx0 - 2; cx <= cx0 + 2; cx++) {
-    s.map.add({ cx, cy, ground: new Uint8Array(N).fill(G('grass')), object: new Uint8Array(N), area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(30), sites: [], roofs: [], layers: [] } as never);
-  }
-  s.game.z = null;
-  s.state.mode = 'local';
-  s.field.stepMs = 0;
-  s.game.px = X;
-  s.game.py = Y;
-  s.advance(1);
-  s.game.refresh();
-  return s;
+  const save = campsSave();
+  if (startDoy !== undefined) save.startDoy = startDoy;
+  return flatSession({ save, at: [X, Y] });
 }
 const log = (s: PlaySession) => s.hud.log.map((l) => l.text).join(' ');
 const burns = (s: PlaySession) => s.player!.need(Health).d.wounds.filter((w) => w.cause === 'the flames').length;

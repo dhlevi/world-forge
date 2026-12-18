@@ -19,8 +19,8 @@ import { HABITAT_LABEL, regionAt } from '@worldforge/core/nature/habitat';
 import { DANGER_WORD, bestiary } from '@worldforge/core/nature/bestiary';
 import { floraOf } from '@worldforge/core/nature/flora';
 import type { LocalPlant, LoreDoc, LoreKind, LoreSection } from './protocol';
+import { cap } from '../util';
 
-const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const yr = (y: number) => (y < 0 ? `${-y} before the reckoning` : `the year ${y}`);
 const GROUP_LABEL: Record<DoctrineGroup, string> = { head: 'Head of faith', clergy: 'Clergy', conversion: 'Conversion', others: 'Other faiths', death: 'The dead', marriage: 'Marriage' };
 

@@ -23,6 +23,7 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { DMath } from '@worldforge/core/dmath';
 import type { PlacedPerson, PlanStop, Spot } from './protocol';
 import { tieOf, withTies } from './ties';
+import { chebXY } from '../util';
 
 /** The bubble's reach (tiles) in open country, in a town and in a city (docs/design/npcs.md). */
 export const BUBBLE = { open: 128, town: 96, city: 64 };
@@ -253,7 +254,7 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
           }
           case 'warehouse': {
             // The nearest warehouse or store within a carter's round (else the market).
-            const wh = nearestOf(b, (o) => (o.kind === 'warehouse' || o.kind === 'store') && Math.max(Math.abs(o.b.x0 - b.x0), Math.abs(o.b.y0 - b.y0)) <= ROUND)[0];
+            const wh = nearestOf(b, (o) => (o.kind === 'warehouse' || o.kind === 'store') && chebXY(o.b.x0, o.b.y0, b.x0, b.y0) <= ROUND)[0];
             return wh ? [inside(wh.b, r), wh.b] : [marketNear(markets, b, r, marketMemo), null];
           }
           case 'gate': return [pickOf(nearest(gates, b, 3)) ?? marketNear(markets, b, r, marketMemo), null];
@@ -317,7 +318,7 @@ export function roomy(b: PlanBuilding): Set<string> {
   const open = (x: number, y: number, z: number | null) => keys.has(spotKey({ x, y, z }));
   const out = new Set<string>();
   for (const s of b.spots) {
-    if (s.z === b.ground && b.doors.some(([dx, dy]) => Math.max(Math.abs(dx - s.x), Math.abs(dy - s.y)) <= 1)) continue;
+    if (s.z === b.ground && b.doors.some(([dx, dy]) => chebXY(dx, dy, s.x, s.y) <= 1)) continue;
     const n = open(s.x, s.y - 1, s.z), so = open(s.x, s.y + 1, s.z), e = open(s.x + 1, s.y, s.z), w = open(s.x - 1, s.y, s.z);
     const passage = (n && so && !e && !w) || (e && w && !n && !so);
     if (passage && !s.obj) continue;
@@ -339,7 +340,7 @@ function freeBeside(local: LocalWorld, b: PlanBuilding | null, at: Spot, taken: 
     let best: BuildingSpot | null = null, bd = Infinity;
     for (const s of b.spots) {
       if (taken.has(spotKey(s)) || s.obj === 'bed' || (ways.size && !ways.has(spotKey(s)))) continue;
-      const d = Math.max(Math.abs(s.x - at.x), Math.abs(s.y - at.y)) + (s.z === at.z ? 0 : 1000);
+      const d = chebXY(s.x, s.y, at.x, at.y) + (s.z === at.z ? 0 : 1000);
       if (d < bd) {
         bd = d;
         best = s;

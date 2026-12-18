@@ -6,8 +6,6 @@ import { OBJECT_TILES as OBJ_T, joinsWith } from '@worldforge/core/local/tiles';
  * small camp; and raw meat and game are roasted at a fire, to carry.
  * npx tsx apps/game/scripts/field-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G, objectId } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -24,14 +22,10 @@ import { SCENARIOS } from '../src/actors/creation/scenarios';
 import { History } from '../src/actors/components/history';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { ChunkData, StartSite } from '../src/worker/protocol';
+import { CAMPS, fail, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const restore = readSave(fixture);
 const [X, Y] = [restore.player.x, restore.player.y];
 const world: SessionWorld = {
@@ -168,7 +162,7 @@ console.log('\nroasting');
     await s.field.act('roast', X + 1, Y - 5);
     if (k === 0) ok(s.game.time - t0 >= 30 * 60, `which takes a while (${Math.round((s.game.time - t0) / 60)} min)`);
     const left = inv.d.items.filter((i) => i.def === 'raw_meat' || i.def === 'rabbit').length;
-    if (left) failures++;
+    if (left) fail();
     const got = inv.d.items.filter((i) => i.def.startsWith('roast_'));
     if (got.length) roasted++;
     if (got.length < 2) burnt++;

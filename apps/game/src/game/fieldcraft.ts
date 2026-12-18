@@ -36,7 +36,7 @@ import { Trapping } from './trapping';
 import { Climbing } from './climbing';
 import { Feats } from './feats';
 import { shownName } from './person-card';
-import { cap } from '../util';
+import { cap, chebXY } from '../util';
 import { Locks } from './locks';
 import { Households } from './households';
 import { Labyrinths } from './labyrinth';
@@ -116,7 +116,7 @@ export class Fieldcraft {
 
   /** Steps from the wanderer to a tile (king's moves). */
   private dist(x: number, y: number): number {
-    return Math.max(Math.abs(x - this.g.px), Math.abs(y - this.g.py));
+    return chebXY(x, y, this.g.px, this.g.py);
   }
 
   private objName(x: number, y: number): string {
@@ -231,7 +231,7 @@ export class Fieldcraft {
     if (id === 'p:look') return s.host.lookAt?.(x, y);
     if (!(await this.reach(x, y, false))) return;
     // They may have moved while the wanderer came.
-    if (r.z !== g.z || Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) > 1) return g.say(`${cap(shownName(r, s.people))} has moved off.`);
+    if (r.z !== g.z || chebXY(r.x, r.y, g.px, g.py) > 1) return g.say(`${cap(shownName(r, s.people))} has moved off.`);
     if (id === 'p:talk') s.talking.to(r.x - g.px, r.y - g.py);
     else if (id === 'p:pick') s.justice.pickPocket(r);
     else if (id === 'p:mercy') s.host.mercy?.(r);
@@ -448,7 +448,7 @@ export class Fieldcraft {
    */
   danger(): string | null {
     const g = this.g, s = this.s;
-    if ([...s.people.all()].some((r) => r.fight?.foe === 'player' && Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) <= 12)) return 'You are set upon!';
+    if ([...s.people.all()].some((r) => r.fight?.foe === 'player' && chebXY(r.x, r.y, g.px, g.py) <= 12)) return 'You are set upon!';
     if (g.z === null) for (const b of s.fauna.all()) {
       const d = Math.hypot(b.x - g.px, b.y - g.py);
       if (b.fight || (d <= 10 && g.isVisible(b.x, b.y) && !b.health?.dead && (b.s.temper === 'aggressive' || (b.s.diet === 'predator' && b.s.size !== 'small' && b.s.size !== 'tiny')))) return `A ${b.s.name} is close by.`;
@@ -539,7 +539,7 @@ export class Fieldcraft {
     const town = townAt(g, x, y);
     if (town) return `No fires are made in the streets of ${town.name}: go beyond its walls.`;
     if (!campable(g, x, y)) return 'There is no room for a fire there: it needs open, dry ground off the road.';
-    if (g.camps.list.some((c) => (c.z ?? null) === g.z && Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) <= CAMP_R)) return 'You have a fire-place close by already.';
+    if (g.camps.list.some((c) => (c.z ?? null) === g.z && chebXY(c.x, c.y, x, y) <= CAMP_R)) return 'You have a fire-place close by already.';
     const kit = this.whyNoFireKit();
     if (kit) return kit;
     if (!this.fuelCarried() && rateSite(g, x, y).wood < 0.05) return 'There is nothing here to burn, and you carry no wood.';

@@ -11,12 +11,8 @@ import { MessageDispatcher } from '../src/engine/messages';
 import { Cast } from '../src/actors/cast';
 import { DC, GRADES, chanceOf, check, gradeOf, type Grade } from '../src/actors/checks';
 import { lesson, readBook, teacherLevel } from '../src/actors/learning';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 function person(o: { int?: number; levels?: Record<string, number>; name?: string } = {}): { a: Actor; cast: Cast; s: Skills } {
   const bus = new MessageDispatcher();

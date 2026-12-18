@@ -3,8 +3,6 @@
  * what it can reach whether or not the wanderer can see the fire itself, and walls stop its light.
  * npx tsx apps/game/scripts/light-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G, O } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -12,14 +10,10 @@ import '../src/actors/cast';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const restore = readSave(fixture);
 const [X, Y] = [restore.player.x, restore.player.y];
 const world: SessionWorld = {

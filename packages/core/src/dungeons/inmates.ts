@@ -7,6 +7,7 @@ import { type Ctx, realmDetails, type RealmDetails } from '../lore/realm';
 import type { Dungeon, DRoom, Inmate } from './core';
 import { isHeld } from './prison';
 import { DMath } from '../dmath';
+import { cap } from '../lang/text';
 
 /**
  * The notable inmates of a prison, one for each numbered cell (and the condemned cell and the
@@ -166,7 +167,6 @@ function make(s: Scene, room: DRoom, level: number, usedHooks: Set<number>, used
   return inmate;
 }
 
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function scene(d: Dungeon, c: Ctx | null, p: Politics | null, r: Rng): Scene {
   const { lon, lat } = d.site;

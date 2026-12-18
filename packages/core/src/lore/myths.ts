@@ -1,5 +1,6 @@
 import { hashString, mulberry32, type Rng } from '../gen/rng';
 import type { Deity, Faith, FaithFamily } from './faiths';
+import { cap } from '../lang/text';
 
 /**
  * A faith's myths and legends: how the world was made, a story for each of its gods (or saints,
@@ -27,7 +28,6 @@ export interface FaithMyths {
 }
 
 const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length)];
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const list = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 const MONO = new Set<FaithFamily>(['church', 'crescent']);
 

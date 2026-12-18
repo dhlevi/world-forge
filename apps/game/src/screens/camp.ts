@@ -14,6 +14,7 @@ import { findSites, townAt, type CampData, type ShelterKind, type SiteChoice } f
 import * as C from '../game/camping';
 import { beddingAt } from './sleep';
 import CampView from './views/CampView.vue';
+import { chebXY } from '../util';
 
 /** Tiles searched for a site: on foot, and from the travel map. */
 const SEARCH_FOOT = 40, SEARCH_TRAVEL = 80;
@@ -54,7 +55,7 @@ export class CampScreen extends Screen {
       // The season as the land shows it: deep snow is winter whatever the calendar says.
       season: () => (h.sky.snowCm >= 10 ? 'winter' : h.sky.season),
       sleep: (hours, quality, onHour) => h.body.sleep(hours, quality, { onHour }),
-      snaresNear: (x, y, r) => h.snares.list.filter((s) => Math.max(Math.abs(s.x - x), Math.abs(s.y - y)) <= r),
+      snaresNear: (x, y, r) => h.snares.list.filter((s) => chebXY(s.x, s.y, x, y) <= r),
       noForage: (x, y) => h.curses.noForage(x, y),
       // The plants of the region, by Herbalism (alchemy, Stage A1; fieldcraft.md, Stage 7).
       herbs: (skill, season, grade, rnd) => h.alchemy.gather(skill, season, grade, rnd),

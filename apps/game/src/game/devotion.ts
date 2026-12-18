@@ -30,7 +30,7 @@ import { Alchemy, DRUNK } from '../actors/components/alchemy';
 import { Inventory } from '../actors/items/inventory';
 import { defOf } from '../actors/items/item';
 import type { FaithView } from '../worker/faith-view';
-import { kmBetween } from '../util';
+import { chebXY, kmBetween } from '../util';
 import type { PlaySession } from './session';
 
 /** A holy place counts within this distance (km); prayer there counts again after so many days. */
@@ -787,7 +787,7 @@ export class Devotions {
   /** At a wayside shrine or an altar beside the wanderer: prayer, and the prayer window (offerings, calls). */
   actions(x: number, y: number): { id: string; label: string; why: string | null }[] {
     const g = this.g, o = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name;
-    if (this.s.state.mode !== 'local' || (o !== 'wayside_shrine' && o !== 'altar') || Math.max(Math.abs(x - g.px), Math.abs(y - g.py)) > 1) return [];
+    if (this.s.state.mode !== 'local' || (o !== 'wayside_shrine' && o !== 'altar') || chebXY(x, y, g.px, g.py) > 1) return [];
     const why = this.faithName() ? null : 'You keep no faith to pray in.';
     return [
       { id: 'shrine:pray', label: `Pray at the ${o === 'altar' ? 'altar' : 'shrine'}`, why },

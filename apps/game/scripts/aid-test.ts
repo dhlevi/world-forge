@@ -5,8 +5,6 @@
  * market; and a blow that lands without harm told as a hit.
  * npx tsx apps/game/scripts/aid-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -17,14 +15,10 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import type { Resident } from '../src/world/population';
 import type { ChunkData, PlacedPerson, SitePlace, StartSite } from '../src/worker/protocol';
 import { localPrice, needsChange, needWords, servesFood, tavernDrink, TANKARD_L } from '../src/game/hospitality';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const [X, Y] = [start.player.x, start.player.y];
 const person = (id: string, dx: number, dy: number, o: Partial<PlacedPerson> = {}): PlacedPerson => {

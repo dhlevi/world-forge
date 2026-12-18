@@ -15,12 +15,8 @@ import { cultureOf, tonguesNear } from '../src/worker/catalogue';
 import { languageLesson, languagesTaughtAt } from '../src/actors/learning';
 import { Skills } from '../src/actors/components';
 import '../src/actors/cast';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const w = generateWorld({ seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 256 } as never, () => {});
 const realm = w.politics.units.filter((u) => u.parent < 0).sort((a, b) => b.people - a.people)[0];

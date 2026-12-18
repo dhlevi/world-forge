@@ -57,6 +57,7 @@ import { WAYS_IN, type Game, type Fx } from './game';
 /** How long each effect shows (ms; a missile's flight is added to its own). */
 const FX_MS: Record<Fx['kind'], number> = { float: 2400, shot: 0, flash: 320, lunge: 220 };
 import { FigureArt } from './figure-art';
+import { chebXY } from '../util';
 
 const REMEMBERED = 0x6a6e82;
 /** How much of a roof shows over the inside of a building seen through a door or window. */
@@ -902,7 +903,7 @@ export class Renderer {
     // The wanderer, in front of the row it stands on and behind the rows below; a single step
     // since the last drawing is shown as a walk.
     const last = this.lastStep;
-    if (game.steps === last.steps + 1 && Math.max(Math.abs(game.px - last.x), Math.abs(game.py - last.y)) === 1) this.slide = { dx: game.px - last.x, dy: game.py - last.y, t0: performance.now() };
+    if (game.steps === last.steps + 1 && chebXY(game.px, game.py, last.x, last.y) === 1) this.slide = { dx: game.px - last.x, dy: game.py - last.y, t0: performance.now() };
     else if (game.steps !== last.steps) this.slide = null;
     this.lastStep = { steps: game.steps, x: game.px, y: game.py };
     this.drawPeople(game, light0, floor);

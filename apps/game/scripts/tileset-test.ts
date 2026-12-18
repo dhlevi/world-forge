@@ -11,12 +11,8 @@ import { TERRAIN_OF, blendsAt, edgeInside } from '../src/game/terrain';
 import { TREE_KINDS } from '@worldforge/core/local/trees';
 import { ROOF_MATERIALS, ROOF_PLANES } from '@worldforge/core/local/roofs';
 import { TREE_FRAMES } from '../src/game/tileset';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const layers = new Map<string, FrameLayer>([
   ...GROUND_TILES.map((d) => [d.name, 'ground'] as const),

@@ -10,12 +10,8 @@ import { GameMap } from '../src/game/map';
 import { DIAG_S, Game, SQUEEZE_S, STEP_S, type Hud } from '../src/game/game';
 import { TreeView, treeAt, treeWords } from '../src/game/trees';
 import type { ChunkData } from '../src/worker/protocol';
+import { fail, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 const kind = (name: string) => treeKind(`tree_${name}`)!;
 
 // ---- Shapes ---------------------------------------------------------------------------------------
@@ -29,7 +25,7 @@ for (let i = 0; i < 2000; i++) {
   ages[t.ageWord]++;
   tallest = Math.max(tallest, t.heightM);
   lowest = Math.min(lowest, t.heightM);
-  if (t.reach.length !== t.levels + 1) failures++;
+  if (t.reach.length !== t.levels + 1) fail();
 }
 console.log(`  broadleaf of 2000: ${ages.young} young, ${ages.grown} grown, ${ages.old} old; ${lowest} to ${tallest} m`);
 ok(ages.young > 300 && ages.old > 150 && ages.grown > 1000, 'young, grown and old trees');

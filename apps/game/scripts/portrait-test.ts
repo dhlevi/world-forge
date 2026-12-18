@@ -10,12 +10,8 @@ import { startingInventory } from '../src/actors/items/inventory';
 import { Needs } from '../src/actors/needs';
 import { Health } from '../src/actors/health';
 import { PORTRAIT_PX, paintPortrait, portraitOf, type PortraitSpec } from '../src/game/portrait';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const base: PortraitSpec = {
   kind: 'human', female: false, type: 'mesomorph', skin: '#d8b090', hair: { style: 'short', colour: '#5a3a20' }, beard: { style: 'none', colour: '#5a3a20' },

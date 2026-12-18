@@ -5,64 +5,27 @@
  * shellfish, pearls and coral (game/diving.ts).
  * npx tsx apps/game/scripts/smalls-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { CHUNK } from '@worldforge/core/local/chunk';
-import { G, O, OBJECT_TILES, GROUND_TILES } from '@worldforge/core/local/tiles';
+import { OBJECT_TILES, GROUND_TILES } from '@worldforge/core/local/tiles';
 import { mulberry32 } from '@worldforge/core/gen/rng';
-import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
-import { readSave } from '../src/game/save';
-import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
+import { PlaySession } from '../src/game/session';
 import { drinkLooks, drinkMods, inDrink } from '../src/game/tipplers';
 import { belongingsOf } from '../src/world/belongings';
 import { elvenKeeper, mithrilWares } from '../src/game/mithril';
 import { Diving } from '../src/game/diving';
-import type { PlacedPerson, StartSite } from '../src/worker/protocol';
+import type { PlacedPerson } from '../src/worker/protocol';
 import type { Resident } from '../src/world/population';
+import { failures, flatSession, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
-const local = (x: number, y: number) => (y - Math.floor(y / CHUNK) * CHUNK) * CHUNK + (x - Math.floor(x / CHUNK) * CHUNK);
+const [X, Y] = [FX, FY];
 
-/** A session on flat ground (by a function of the tile), with these objects laid. */
+/** A session on flat ground of the kind given (rock if none), with objects laid, in daylight, with no danger about. */
 async function play(ground: (x: number, y: number) => string = () => 'rock', objects: [number, number, string][] = [], elev = 30): Promise<PlaySession> {
-  const restore = readSave(fixture);
-  const world: SessionWorld = {
-    bus: new MessageDispatcher(),
-    requestChunk: () => {},
-    climate: async () => ({ warm: 18, cold: 2, precipSummer: 700, precipWinter: 700, windU: 0.6, windV: 0 }),
-    requestRoute: async () => ({ steps: null, partial: false }),
-    requestPeople: async () => ({ people: [], radius: 96 }),
-    site: async () => ({ site: null, gates: [] }),
-    starts: () => [],
-  };
-  const host = { openCity: async () => {}, toTitle() {}, mercy() {} } satisfies SessionHost;
-  const site = { id: 's12', name: 'Onson', tier: 'city', population: 40000, lon: 10, lat: 50 } as StartSite;
-  const o: PlayOptions = { site, tile: [restore.player.x, restore.player.y], sites: [], gameId: restore.id, settings: restore.settings, restore, character: null };
-  const s = new PlaySession(world, host, o);
-  const N = CHUNK * CHUNK;
-  const [cx0, cy0] = [Math.floor(X / CHUNK), Math.floor(Y / CHUNK)];
-  for (let cy = cy0 - 2; cy <= cy0 + 2; cy++) for (let cx = cx0 - 2; cx <= cx0 + 2; cx++) {
-    const gr = new Uint8Array(N), object = new Uint8Array(N);
-    for (let ly = 0; ly < CHUNK; ly++) for (let lx = 0; lx < CHUNK; lx++) gr[ly * CHUNK + lx] = G(ground(cx * CHUNK + lx, cy * CHUNK + ly));
-    for (const [x, y, nm] of objects) if (Math.floor(x / CHUNK) === cx && Math.floor(y / CHUNK) === cy) object[local(x, y)] = O(nm);
-    s.map.add({ cx, cy, ground: gr, object, area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(elev), sites: [], roofs: [], layers: [] } as never);
-  }
-  s.game.z = null;
-  s.state.mode = 'local';
-  s.field.stepMs = 0;
-  s.advance(1);
+  const s = await flatSession({ ground, objects, elev: () => elev });
   s.game.ambient = { light: 1, range: 30 };
   s.game.refresh();
   (s.field as unknown as { danger: () => string | null }).danger = () => null;

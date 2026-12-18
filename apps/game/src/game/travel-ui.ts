@@ -7,6 +7,7 @@ import { FERRY_FARE } from './ferries';
 import { dirTo, metres } from './quests/geo';
 import { DUSK_HOUR, type Outlook } from './travel';
 import { STEP_M } from '@worldforge/core/local/travel';
+import { cap } from '../util';
 
 type LL = [number, number];
 
@@ -89,7 +90,6 @@ export function cursorWords(party: LL, at: LL, place: { name: string; tier: stri
   return `${what}, ${where}.`;
 }
 
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** The next index in a list of `n`, moved by `by` and kept within it (the list's arrows, Page Up and Down). */
 export function moveIn(n: number, i: number, by: number): number {

@@ -9,6 +9,7 @@ import { Skills } from '../actors/components';
 import type { Actor } from '../actors/actor';
 import { readIn, written } from './writing';
 import type { SitePlace } from '../worker/protocol';
+import { cap } from '../util';
 
 interface SignDef {
   /** What is painted or hung (anyone can make it out). */
@@ -68,4 +69,3 @@ export function signLine(p: SitePlace, culture: number | null | undefined, reade
   }
 }
 
-const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);

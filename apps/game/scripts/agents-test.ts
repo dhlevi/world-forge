@@ -17,12 +17,8 @@ import type { ChunkData, PlacedPerson, PlanStop, Spot } from '../src/worker/prot
 import { Inventory } from '../src/actors/items/inventory';
 import '../src/actors/cast';
 import { timing } from './timing';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 // ---- The map: ground at level 10; the house (walls x 4..10, y 4..10, door at (7, 10), stair at (6, 6)
 // up to a first floor at level 11 with a bed at (8, 8)); the workshop (walls x 20..26, y 4..10, door at (23, 10)).

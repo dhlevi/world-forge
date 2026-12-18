@@ -12,12 +12,8 @@ import { placeLayout } from '../src/worker/place-layout';
 import { planCave, planDungeon, planGrove, planPass, type UnderLand, type UnderPlan } from '@worldforge/core/local/under';
 import { DEEP_Z, planDeep, planDeepEntrance, planDeepStop, tunnelParts } from '@worldforge/core/local/deep';
 import type { Underworld, DeepKind } from '@worldforge/core/gen/underworld';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const GROUND_LEVEL = 11;
 const land: UnderLand = { lowest: () => GROUND_LEVEL, heightAt: () => 33 };

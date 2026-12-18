@@ -13,6 +13,7 @@ import type { QuestEngine } from './engine';
 import type { QuestsCtx } from './engine';
 import { metres } from './geo';
 import type { QTask, Quest } from './model';
+import { chebXY } from '../../util';
 
 /** Within this (m) of the place, the beast is put there; it keeps this near it (tiles). */
 const NEAR_M = 260, HOME_R = 14;
@@ -61,7 +62,7 @@ export function placeBeasts(s: QuestsCtx, id: string, species: string, at: { lon
   let spot: Spot | null = null;
   for (let i = 0; i < 80 && !spot; i++) {
     const x = cx + Math.round((r() - 0.5) * 16), y = cy + Math.round((r() - 0.5) * 16);
-    if (open(x, y) && Math.max(Math.abs(x - g.px), Math.abs(y - g.py)) > 6) spot = { x, y, z };
+    if (open(x, y) && chebXY(x, y, g.px, g.py) > 6) spot = { x, y, z };
   }
   if (!spot) return false;
   const members: Spot[] = [spot];

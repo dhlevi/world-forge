@@ -195,7 +195,7 @@ The session has two seams, so that it can run in Node without a browser:
 ## Time and order
 
 Everything runs in game seconds. After each of the wanderer's actions (and each step of a journey),
-`Game` calls `session.tick(t)`, which brings the rest up to that time in three phases
+`Game` calls `session.tick(t)`, which brings the rest up to that time in four phases
 (`game/turn.ts`):
 
 1. **The world** (`WORLD_ORDER`), whether or not the wanderer is near: curses, epidemics, the
@@ -213,6 +213,10 @@ Everything runs in game seconds. After each of the wanderer's actions (and each 
 3. **The body** (`PlaySession.bodyTurn`): fires and the camps left standing, the air, the
    wanderer's needs and body, the weather in the log, torches, practice; then health: notes,
    fainting, collapse and death (`game/body-care.ts`).
+4. **After the body** (`TIMED_ORDER`, run by a `Timetable`): the spells and workings at work, the
+   faith's hour, sparks, floods and fires afar, a dam breaking, the fires burning, a fire-pot, a
+   curse laid. Each says there whether it runs after every action or once an hour; a new part is
+   added to the table and named in the session's `timed`.
 
 **Off the main thread.** The days of trade between the markets and the realms' harvests are
 reckoned in the worker (`worker/trade.ts`): the markets send a snapshot of what has moved
@@ -276,6 +280,10 @@ budget prints `SLOW`, and the runner counts them. `STRICT_TIMING=1` makes them f
 A part that asks only for what it uses (below, The session) can be built in a test from a few
 stubs, without a session (`economy-test.ts`, the markets).
 
+What the scripts share is in `scripts/harness.ts`: `ok`, `failures` and `finish`, the camps
+fixture (`CAMPS`, `campsSave`, `FX`, `FY`), a stub world and host, and `flatSession`, a session on a
+flat map of chosen ground, objects and heights with the wanderer placed. A new test starts from it.
+
 ## Adding a stage or feature
 
 1. Agree the design in `docs/design/` (decisions are marked Decided).
@@ -296,6 +304,70 @@ reference to the design document it carries out. Numbers still to be tuned in pl
 "Proposed numbers".
 
 ## Known debts
+
+### Review of 18 December 2026
+
+After religion (R1 to R5), the weather and the world (X5a to X5d) and the fixes from play.
+
+**What holds.** No import cycles in the core, the game or the atlas. The layers held but for one
+break, mended in this review: `actors/components/devotion.ts` used `rules/devotion.ts` (the boon and
+neglect now live in the component, and the rules re-export them). Two new worker modules
+(`worker/hazards.ts`, `worker/faith-view.ts`) were not under the determinism check: they are now, and
+the one engine-dependent line (a `Math.cos` and `**` in `faithOfLand`) uses `DMath`. Copied code in
+the sources is low: about 570 lines in 73 small clones out of some 146,000 (mostly the core's house
+layouts and the deep's tunnels). Exports used nowhere: nine (`airTemp`, `byGrade`, `GEAR_QTY`,
+`STANDING_ORDER`, `SeasonKey`, `HEATED`, `COAT_STACK`, `KIND_WORDS`, `baneOf`).
+
+**What has grown.** `game/` is one flat folder of 134 modules (beside `quests/`, `events/` and
+`camping/`). `PlaySession` holds 91 parts; its constructor is 325 lines of wiring, and the file 1,617
+lines. `Game` takes 46 hooks set by the session. Over 1,000 lines: `game/magic.ts` (1,512),
+`world/fauna.ts` (1,260), `actors/health.ts` (1,111), `game/game.ts`, `game/renderer.ts`,
+`game/spell-effects.ts`; in the core, `local/chunk.ts` (1,709; `makeChunk` still one pass).
+
+**Debts found, in the order to pay them:**
+
+1. **The test scripts copy their set-up.** 62 scripts load the camps fixture and build a session on
+   a flat map by hand, and 95 define their own `ok`; about 3,000 of the 3,650 copied lines found are
+   in the tests. A shared `scripts/harness.ts` (`ok`, the fixture, a stub world, a session on given
+   ground and objects, the wanderer moved clear of the camp) would let a new test start in a few lines. (S to M; no risk to the game.)
+   **Done** (18 December 2026): `scripts/harness.ts`; every script but two takes `ok` and the
+   count from it, the 62 that read the fixture take it from there, and the newer session tests
+   build their map with `flatSession`. Older tests keep their own set-up until next touched.
+2. **Time's hooks are spread.** The world's order is a table (`game/turn.ts`), but the tail of
+   `session.tick` has grown a list of parts ticked by hand, and the hourly ones run off the magic's
+   last time (`Math.floor(t / 3600) !== Math.floor(this.magicAt / 3600)`); storms, zoonoses and
+   curses keep hour counters of their own. Parts should say what they run on (each action, each
+   minute, each hour), registered once, with the order kept in `turn.ts`. (M.) **Done** (18
+   December 2026): `TIMED_ORDER` and `Timetable` in `game/turn.ts`, the fourth phase of a turn;
+   the session only names each part's tick. (The hour counters of storms, zoonoses and curses are
+   their own state, saved, and stay.)
+3. **A worker message is written four times** (`protocol.ts`, `game.worker.ts`,
+   `app/worker-client.ts`, the `SessionWorld` field). One typed table of requests and their answers
+   would make it two: the table and the handler. (M.)
+4. **`game/` by subject.** Folders for what already belongs together: faith (`devotion`, `teaching`
+   and its shrines), magic (`magic`, `spell-effects`, `imbuing`, `placed`, `servants`, `body-magic`,
+   `sigils`, `shapes`, `cursing`, `curses`), weather and fire (`weather`, `storms`, `fires`,
+   `hazards`, `rain`, `wet`), the economy (`markets`, `realms`, `coinage`, `dealings`, `earning`,
+   `cargo`, `stall-prices`, `alchemy-trade`, `hall-trade`), the law (`justice`, `reputation`,
+   `factions`, `desertion`, `rescue`), the field (`fieldcraft`, `fieldwork`, `hunt`, `trapping`,
+   `fishing`, `woodcraft`, `mining`, `herbs`, `digging`, `diving`), the water (`boats`, `ferries`,
+   `voyages`), the deep (`deep*`). Moved by a script with the imports and the doc comments' paths. (M,
+   mechanical; best done between stages.)
+5. **The session's wiring.** The constructor's hooks for the bubble, the map and the fights become
+   `wire…` functions beside the parts they join (as `session-turn.ts` did for the turn), so the
+   session reads as a list of parts. (M.)
+6. **Small helpers written again.** `cap` 17 times (one in `util.ts`, one in the core's
+   `lang/text.ts`), the Chebyshev distance 5 times besides `util.ts` and some 97 times inline,
+   `clamp` 4 times. (S.) **Done** (18 December 2026): `cap` from `util.ts` in the game and
+   `lang/text.ts` in the core; `chebXY` beside `cheb` in `util.ts`, for the five copies and 91 of
+   the inline ones; the game's `clamp` from `util.ts` (the core's two stay, having no shared helper).
+7. **Large modules,** when next worked on: `game/magic.ts` (the spells known and cast apart from the
+   pools and the book), `world/fauna.ts` (senses and fear apart from movement and herds),
+   `local/chunk.ts` (`makeChunk`'s phases as steps, checked by the local hash). (L, as they come.)
+8. The nine unused exports removed. (S.) **Done** (18 December 2026), with the calendar's unused
+   air temperature.
+
+### Earlier reviews
 
 Reviewed on 7 December 2026, after the economy (E1 to E6), and again on 10 and 11 December 2026;
 the first round of refactoring done on the 7th (the coin per inventory, one distance helper and an index of the markets, the save's

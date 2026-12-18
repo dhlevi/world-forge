@@ -20,7 +20,7 @@
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { TILE_M } from '@worldforge/core/local/chunk';
-import { bearing, cap, compassWord } from '../../util';
+import { bearing, cap, cheb, compassWord } from '../../util';
 import type { Resident } from '../../world/population';
 import type { PlacedPerson } from '../../worker/protocol';
 import type { Handover, TurnCheck } from './checks';
@@ -41,7 +41,6 @@ const ARRIVE_M: Record<string, number> = { hamlet: 400, village: 600, town: 1000
 /** Walking alone by the road: km an hour, and how much longer the road is than the straight way. */
 const WALK_KMH = 4, ROAD_WINDS = 1.3;
 
-const cheb = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 /** The person escorted on the map, if they are there. */
 function residentOf(e: QuestEngine, id: string): Resident | undefined {
@@ -116,11 +115,11 @@ function follow(e: QuestEngine, q: Quest, k: QTask, es: EscortState, ward: RoleR
   // Keeping up: about a step for each step's time since they last moved, while more than a tile off.
   if (!r.fight && !r.plight) {
     let steps = Math.min(8, Math.max(1, Math.round((now - (es.movedAt ?? now)) / 1.2)));
-    while (steps-- > 0 && cheb(r, me) > 1) if (!s.people.chase(r, g, me)) break;
+    while (steps-- > 0 && cheb(r, me.x, me.y) > 1) if (!s.people.chase(r, g, me)) break;
   }
   es.movedAt = now;
   es.ward.at = { x: r.x, y: r.y, z: r.z };
-  const d = cheb(r, me);
+  const d = cheb(r, me.x, me.y);
   if (d > LOST_TILES) {
     if (es.apart === undefined) {
       es.apart = now;
@@ -158,7 +157,7 @@ function waiting(e: QuestEngine, q: Quest, es: EscortState, ward: RoleRef, dest:
     g.say(`Word reaches you that ${whoOf(ward)}, tired of waiting, has set off alone for ${dest.name}.`);
     return;
   }
-  if (s.state.mode !== 'local' || cheb(es.wait, { x: g.px, y: g.py }) > WAIT_NEAR) return;
+  if (s.state.mode !== 'local' || cheb(es.wait, g.px, g.py) > WAIT_NEAR) return;
   const at = { x: es.wait.x, y: es.wait.y, z: es.wait.z };
   let r = residentOf(e, ward.id);
   if (!r?.present) r = s.people.bring({ ...es.ward, at }, g, at, 0, 1, () => g.dice.random()) ?? undefined;
@@ -251,7 +250,7 @@ export function wardsOf(e: QuestEngine): PlacedPerson[] {
     const es = q.escort;
     if (!es || !escortTask(q)) continue;
     if (es.mode === 'follow') out.push(es.ward);
-    else if (es.mode === 'wait' && es.wait && cheb(es.wait, { x: g.px, y: g.py }) <= WAIT_NEAR) out.push(es.ward);
+    else if (es.mode === 'wait' && es.wait && cheb(es.wait, g.px, g.py) <= WAIT_NEAR) out.push(es.ward);
   }
   return out;
 }

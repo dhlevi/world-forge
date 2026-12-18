@@ -19,6 +19,7 @@ import { defOf, ownBulk, ownWeight, type Item } from '../actors/items/item';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import type { Game } from './game';
 import type { Justice } from './justice';
+import { chebXY } from '../util';
 
 export type BeastKind = 'mule' | 'cart';
 
@@ -70,7 +71,6 @@ export interface TrainData {
   n?: number;
 }
 
-const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 const facingOf = (dx: number, dy: number): Beast['facing'] => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy < 0 ? 'n' : 's');
 
 /** What the train asks of the game (docs/architecture.md): the map and the wanderer on it, which map is shown, and whether the wanderer is in a settlement. */
@@ -137,14 +137,14 @@ export class Train {
   beside(): Beast[] {
     const g = this.g;
     if (this.s.state.mode !== 'local') return [];
-    return this.beasts.filter((b) => b.z === g.z && cheb(b.x, b.y, g.px, g.py) <= 1);
+    return this.beasts.filter((b) => b.z === g.z && chebXY(b.x, b.y, g.px, g.py) <= 1);
   }
 
   /** The beasts near the wanderer (at a market: their loads to buy into and sell from). */
   near(r = 4): Beast[] {
     const g = this.g;
     if (this.s.state.mode !== 'local') return [];
-    return this.beasts.filter((b) => b.z === g.z && cheb(b.x, b.y, g.px, g.py) <= r);
+    return this.beasts.filter((b) => b.z === g.z && chebXY(b.x, b.y, g.px, g.py) <= r);
   }
 
   /** A beast's place in the inventory (a virtual tile), and back. */
@@ -210,7 +210,7 @@ export class Train {
     let to = prev;
     for (const b of this.following()) {
       const from = { x: b.x, y: b.y, z: b.z };
-      const walked = to.z === z && b.z === to.z && cheb(prev.x, prev.y, x, y) <= 1 && cheb(b.x, b.y, to.x, to.y) <= 2;
+      const walked = to.z === z && b.z === to.z && chebXY(prev.x, prev.y, x, y) <= 1 && chebXY(b.x, b.y, to.x, to.y) <= 2;
       if (!walked || !this.standable(to.x, to.y, to.z)) {
         this.tie(b, `${this.the(b)[0].toUpperCase()}${this.the(b).slice(1)} cannot follow you there; it waits where it is.`);
         continue;
@@ -249,7 +249,7 @@ export class Train {
       const night = ((k % 24) + 24) % 24 < 6 || ((k % 24) + 24) % 24 >= 21;
       for (const b of [...this.beasts]) {
         if (!b.tied || g.time - b.since < THEFT_AFTER_H * 3600) continue;
-        const seen = this.s.state.mode === 'local' && b.z === g.z && cheb(b.x, b.y, g.px, g.py) <= 12 && g.isVisible(b.x, b.y);
+        const seen = this.s.state.mode === 'local' && b.z === g.z && chebXY(b.x, b.y, g.px, g.py) <= 12 && g.isVisible(b.x, b.y);
         if (seen) continue;
         const p = (b.town ? THEFT_TOWN : THEFT_WILD) * (night ? 2 : 1);
         if (g.dice.random() < p) {
@@ -263,7 +263,7 @@ export class Train {
   /** Coming back to where a beast was stolen from: found gone. */
   private tellLost(x: number, y: number, z: number | null): void {
     for (const l of [...this.lost]) {
-      if (l.z !== z || cheb(l.x, l.y, x, y) > 6) continue;
+      if (l.z !== z || chebXY(l.x, l.y, x, y) > 6) continue;
       this.lost.splice(this.lost.indexOf(l), 1);
       this.g.say(`The ${l.name} you left here is gone, and all it carried: only a cut rope and hoofprints in the mud.`.replace(' and hoofprints', l.name === 'handcart' ? ' and the marks of its wheels' : ' and hoofprints'));
     }

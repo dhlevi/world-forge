@@ -21,6 +21,7 @@ import { BAND_CELL, bandId, bandRoll } from '../rules/bands';
 import { cultureOf } from './catalogue';
 import { lookFor, openGround } from './people';
 import type { PlacedPerson, PlanStop, Spot } from './protocol';
+import { chebXY } from '../util';
 
 /** The chance of a band in a cell in a week, at the usual danger. */
 const BASE = 0.02;
@@ -95,7 +96,7 @@ export function banditsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
     // Lying in wait for the wanderer on the road (game/justice.ts): they wait beside them, not at the camp.
     const waiting = ambush && ambush[0] === bx && ambush[1] === by;
     const camp = waiting ? coverNear(local, x, y, r) : campIn(local, bx, by, r);
-    if (!camp || (!waiting && Math.max(Math.abs(camp.x - x), Math.abs(camp.y - y)) > radius + 16)) continue;
+    if (!camp || (!waiting && chebXY(camp.x, camp.y, x, y) > radius + 16)) continue;
     out.push(...band(w, local, bandId(bx, by, week), camp));
   }
   return out;

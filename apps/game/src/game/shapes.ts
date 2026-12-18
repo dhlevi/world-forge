@@ -31,7 +31,7 @@ import { isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
 import type { Struck } from './magic';
 import type { PlaySession } from './session';
-import { bearing, compassWord } from '../util';
+import { bearing, chebXY, compassWord } from '../util';
 
 /** A person changed into a beast: the form, and until when. */
 interface PersonShape {
@@ -287,12 +287,12 @@ export class Shapes {
       return `${m} m ${compassWord(bearing(dx, -dy))}`;
     };
     for (const a of this.s.fauna.all()) {
-      if (a.health?.dead || a.servant || Math.max(Math.abs(a.x - g.px), Math.abs(a.y - g.py)) > r) continue;
+      if (a.health?.dead || a.servant || chebXY(a.x, a.y, g.px, g.py) > r) continue;
       now.push(a.id);
       if (!g.isVisible(a.x, a.y) && !this.smelt.has(a.id)) told.push(`${a.s.name} (${at(a.x, a.y)})`);
     }
     for (const p of this.s.people.all()) {
-      if (p.z !== g.z || Math.max(Math.abs(p.x - g.px), Math.abs(p.y - g.py)) > r) continue;
+      if (p.z !== g.z || chebXY(p.x, p.y, g.px, g.py) > r) continue;
       now.push(`p:${p.p.id}`);
       if (!g.isVisible(p.x, p.y) && !this.smelt.has(`p:${p.p.id}`)) told.push(`a person (${at(p.x, p.y)})`);
     }
@@ -393,7 +393,7 @@ export class Shapes {
     if (this.s.state.mode !== 'local' || !this.s.justice.settlement()) return;
     for (const r of this.s.people.all()) {
       if (this.answered.has(r.p.id) || r.z !== g.z || r.plight || r.where === 'asleep' || !g.isVisible(r.x, r.y)) continue;
-      const d = Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py));
+      const d = chebXY(r.x, r.y, g.px, g.py);
       if (isWatch(r) && d <= 14) {
         this.answered.add(r.p.id);
         if (r.fight?.foe !== 'player') this.s.strife.start(r, 'kill', 'player', now);

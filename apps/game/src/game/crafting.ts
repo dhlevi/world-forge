@@ -32,6 +32,7 @@ import { Learnt } from '../actors/components';
 import { openGround } from './camp';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
+import { chebXY } from '../util';
 
 /** Fires to work beside (lit). */
 const FIRES = new Set(['campfire', 'hearth', 'oven', 'brazier']);
@@ -119,7 +120,7 @@ export class Crafting extends FieldWork {
     const g = this.g;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (FIRES.has(OBJECT_TILES[g.map.objectAt(g.px + dx, g.py + dy, g.z)]?.name ?? '')) return true;
     const camp = g.camps.at(g.px, g.py);
-    return !!camp?.fire.lit && Math.max(Math.abs(camp.x - g.px), Math.abs(camp.y - g.py)) <= 1;
+    return !!camp?.fire.lit && chebXY(camp.x, camp.y, g.px, g.py) <= 1;
   }
 
   /** What is at hand for the rules. */
@@ -309,7 +310,7 @@ export class Crafting extends FieldWork {
   actions(x: number, y: number): TileAction[] {
     const g = this.g, s = this.s, out: TileAction[] = [];
     if (s.state.mode !== 'local' || !this.inv) return out;
-    const d = Math.max(Math.abs(x - g.px), Math.abs(y - g.py));
+    const d = chebXY(x, y, g.px, g.py);
     // Work on what lies on the map: a log where it fell, lumber.
     const heavy = g.ground.at(x, y).some((i) => defOf(i).hands === 2 && RECIPES.some((r) => r.inputs.some((n) => n.item === i.def || n.any?.includes(i.def))));
     if (heavy) out.push({ id: 'craft', label: `Work the ${itemName(g.ground.at(x, y).find((i) => defOf(i).hands === 2)!)} (crafting)` });

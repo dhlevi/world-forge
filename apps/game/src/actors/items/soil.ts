@@ -12,8 +12,8 @@
 import { defOf, type Item } from './item';
 import type { Inventory } from './inventory';
 import type { Layer } from './defs';
+import { clamp } from '../../util';
 
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Dirt a garment can have and still need no wash. */
 const CLEAN_ENOUGH = 12;

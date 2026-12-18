@@ -12,8 +12,6 @@
  * lore, read once.
  * npx tsx apps/game/scripts/alchemy-world-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -34,16 +32,11 @@ import { trueWitch } from '../src/rules/teaching';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { PlacedPerson, SiteInfo, SitePlace, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 
 const person = (id: string, trade: string, dx: number, dy: number, o: Partial<PlacedPerson> = {}): PlacedPerson => {
   const at = { x: X + dx, y: Y + dy, z: null };

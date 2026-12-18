@@ -7,8 +7,6 @@
  * npx tsx apps/game/scripts/dungeon-test.ts (exits non-zero on a failure).
  */
 import { Conversation } from '../src/game/conversation';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -21,14 +19,10 @@ import { readSave } from '../src/game/save';
 import { folkOf } from '../src/game/dwellers';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { AnimalGroup, ChunkData, PlaceRoom, PlacedPerson, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const [X, Y] = (() => {
   const r = readSave(fixture);
   return [r.player.x, r.player.y];

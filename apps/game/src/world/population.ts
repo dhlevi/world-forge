@@ -37,7 +37,7 @@ import { findPath, OPENABLE, walkable, type PathMap, type Step } from './paths';
 import { LOUD, Tracks, takesTracks, type Noise } from './senses';
 import { Opinions } from './opinions';
 import type { FolkFight, Plight } from './folk-fight';
-import { cheb } from '../util';
+import { cheb, chebXY } from '../util';
 import { admit, afraid, bring, chase, kill, reachable, release, setNear, stepToward, summon } from './people-moves';
 import { bumped, greetings, hearPlayer, noise, workNoises } from './people-voices';
 import { DIRS8, tileKey } from './people-shared';
@@ -258,7 +258,7 @@ export class Population {
     if (this.run(g)) this.onChange();
     const day = Math.floor(g.time / 86400), a = this.asked;
     if (this.busy) return;
-    if (a && a.day === day && Math.max(Math.abs(g.px - a.x), Math.abs(g.py - a.y)) < Math.max(8, a.radius / 4)) return;
+    if (a && a.day === day && chebXY(g.px, g.py, a.x, a.y) < Math.max(8, a.radius / 4)) return;
     this.busy = true;
     const at = { x: g.px, y: g.py, day };
     this.ask(g.px, g.py, g.time, this.sun.rise, this.sun.set, this.ambushAt ?? undefined)
@@ -491,7 +491,7 @@ export class Population {
       const began = (stop.from >= 23.99 ? T : Math.floor(T / 86400) * 86400 + stop.from * 3600);
       r.nextAt = Math.max(r.nextAt, Math.min(T, began));
       // A move in one go lands when the walk would have: about a step a tile.
-      r.eta = T + (r.present && want ? Math.max(Math.abs(want.x - r.x), Math.abs(want.y - r.y)) * STEP_S + (want.z !== r.z ? 20 : 0) : 300);
+      r.eta = T + (r.present && want ? chebXY(want.x, want.y, r.x, r.y) * STEP_S + (want.z !== r.z ? 20 : 0) : 300);
     }
     r.stop = stop;
     const goal = r.goal;
@@ -743,7 +743,7 @@ export class Population {
 
   /** A tile of open ground on the way to a far place, about LEG tiles toward it (null if none near the line). */
   private waypoint(g: PopulationView, r: Resident, to: Spot): Spot | null {
-    const d = Math.max(Math.abs(to.x - r.x), Math.abs(to.y - r.y));
+    const d = chebXY(to.x, to.y, r.x, r.y);
     const px = Math.round(r.x + ((to.x - r.x) * LEG) / d), py = Math.round(r.y + ((to.y - r.y) * LEG) / d);
     for (let rr = 0; rr <= 6; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;

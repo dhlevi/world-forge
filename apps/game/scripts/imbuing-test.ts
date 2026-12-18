@@ -6,8 +6,6 @@
  * services and work to order; imbued things in treasure and on mages; and what is saved.
  * npx tsx apps/game/scripts/imbuing-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { mulberry32 } from '@worldforge/core/gen/rng';
@@ -24,16 +22,11 @@ import { belongingsOf } from '../src/world/belongings';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { PlacedPerson, SiteInfo, SitePlace, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 
 const person = (id: string, dx: number, dy: number): PlacedPerson => {
   const at = { x: X + dx, y: Y + dy, z: null };

@@ -21,7 +21,7 @@ import { FieldWork } from './fieldwork';
 import type { TileAction } from './fieldcraft';
 import type { Foe } from './foes';
 import { LEVEL_M } from './levels';
-import { cap } from '../util';
+import { cap, chebXY } from '../util';
 
 /** What lies at a tile for one thrown or leaping onto it. */
 export type Beyond =
@@ -113,7 +113,7 @@ export class Feats extends FieldWork {
     }
     const at = f.kind === 'beast' ? f.a : f.r;
     const dx = Math.sign(at.x - g.px), dy = Math.sign(at.y - g.py);
-    if (Math.max(Math.abs(at.x - g.px), Math.abs(at.y - g.py)) !== 1) {
+    if (chebXY(at.x, at.y, g.px, g.py) !== 1) {
       g.say('You must be beside it to shove it.');
       return false;
     }

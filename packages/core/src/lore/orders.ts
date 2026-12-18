@@ -9,6 +9,7 @@ import { fantasyRaces } from '../names/world-cultures';
 import { cultureFolk, personName } from './names';
 import { type Ctx, realmDetails } from './realm';
 import { DMath } from '../dmath';
+import { cap } from '../lang/text';
 
 /**
  * The world's organisations: monster-hunter schools, assassins' brotherhoods, knightly orders, a
@@ -107,7 +108,6 @@ const FOLK_ONE: Record<string, string> = {
   'Shadow elves': 'shadow elf', 'Deep gnomes': 'deep gnome', 'Fungus folk': 'fungus folk', 'Grey dwarves': 'grey dwarf',
 };
 const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length)];
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const the = (n: string) => (/^the /i.test(n) || !/ of /.test(n) ? n : `the ${n}`);
 const distKm = (a: number, b: number, c: number, d: number) => {
   const dl = ((((c - a) % 360) + 540) % 360) - 180;

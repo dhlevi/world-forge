@@ -9,8 +9,6 @@
  * deep's crystals broken off; ore smelted to bars at a forge, a stone cut to a gemstone of its kind.
  * npx tsx apps/game/scripts/mining-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, LocalWorld, TILE_M, type ChunkMineral } from '@worldforge/core/local/chunk';
 import { G, GROUND_TILES, O, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
@@ -33,12 +31,8 @@ import { STUFF, CRYSTAL_GEMS } from '../src/actors/items/stuff';
 import { itemName, itemValue, ownWeight } from '../src/actors/items/item';
 import type { StartSite } from '../src/worker/protocol';
 import { marketGraph } from '../src/worker/markets';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 // ---- The worker's outcrops ---------------------------------------------------------------------
 
@@ -90,9 +84,8 @@ const ok = (cond: boolean, what: string) => {
 
 // ---- In play -----------------------------------------------------------------------------------
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 const local = (x: number, y: number) => (y - Math.floor(y / CHUNK) * CHUNK) * CHUNK + (x - Math.floor(x / CHUNK) * CHUNK);
 
 /** A session on flat ground of rock, with these objects laid and these outcrops. */

@@ -25,12 +25,8 @@ import { ITEM } from '../src/actors/items/defs';
 import type { AnimalGroup, ChunkData } from '../src/worker/protocol';
 import '../src/actors/cast';
 import { timing } from './timing';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 // ---- The species --------------------------------------------------------------------------------------
 console.log('species');

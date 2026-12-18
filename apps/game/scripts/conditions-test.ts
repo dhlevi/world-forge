@@ -4,8 +4,6 @@
  * the tallest, the haze told apart, the wanderer held and blinded, short spells saved, and the beast
  * forms that fly, swim and smell.
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -18,14 +16,10 @@ import type { PlacedPerson, StartSite } from '../src/worker/protocol';
 import { healthOf } from '../src/world/folk-fight';
 import { describeText } from '../src/rules/spell-words';
 import { objectId as oid } from '@worldforge/core/local/tiles';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const [X, Y] = [start.player.x, start.player.y];
 

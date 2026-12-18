@@ -27,11 +27,6 @@ export interface Faction {
 export const WEIGHT: Record<FactionKind, number> = {
   status: 0.5, trade: 0.6, guild: 1, order: 1.3, town: 0.5, region: 0.4, realm: 0.4, rebels: 1.3, faith: 1, cult: 1.5, beggars: 1, thieves: 1.3, watch: 1.2, outlaws: 1.2,
 };
-/** The words for each kind (the character sheet, the journal). */
-export const KIND_WORDS: Record<FactionKind, string> = {
-  status: 'standing', trade: 'trade', guild: 'guild', order: 'order', town: 'town', region: 'region', realm: 'realm', rebels: 'rebels', faith: 'faith',
-  cult: 'cult', beggars: 'beggars', thieves: 'thieves', watch: 'the watch', outlaws: 'outlaws',
-};
 /** Days for a deed's weight with a faction to fade by half. */
 const HALF_D = 180;
 

@@ -14,6 +14,7 @@ import { baitWords, robbedWords } from '../world/traps';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { directionWords, heardLevel, hearingThreshold, type Noise } from '../world/senses';
 import type { PlaySession } from './session';
+import { chebXY } from '../util';
 
 export class Senses {
   constructor(private readonly s: PlaySession) {}
@@ -37,7 +38,7 @@ export class Senses {
       if (n.by === 'player' || (n.z === g.z && g.isVisible(n.x, n.y))) continue;
       const level = heardLevel(g.map, n, { x: g.px, y: g.py, z: g.z });
       // Footsteps only close by; the rest as far as they carry.
-      if (level < thr || (n.kind === 'step' && Math.max(Math.abs(n.x - g.px), Math.abs(n.y - g.py)) > 8)) continue;
+      if (level < thr || (n.kind === 'step' && chebXY(n.x, n.y, g.px, g.py) > 8)) continue;
       if (!best || level - thr > best.level - thr) best = { n, level };
     }
     if (!best) return;
@@ -45,7 +46,7 @@ export class Senses {
     const last = this.toldNoise.get(key);
     if (last !== undefined && g.time - last < (n.kind === 'work' ? 300 : 120)) return;
     this.toldNoise.set(key, g.time);
-    const where = directionWords({ x: g.px, y: g.py }, n), far = Math.max(Math.abs(n.x - g.px), Math.abs(n.y - g.py)) > 25 ? ' in the distance' : '';
+    const where = directionWords({ x: g.px, y: g.py }, n), far = chebXY(n.x, n.y, g.px, g.py) > 25 ? ' in the distance' : '';
     g.say(`You hear ${n.what}${far} ${where}.`);
   }
 
@@ -101,7 +102,7 @@ export class Senses {
     }
     if (g.sneaking && g.time - this.sneakAt > 60) {
       for (const a of this.s.fauna.all()) {
-        if (Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) > 12 || g.time - a.noticed < 120 || a.state === 'sleep') continue;
+        if (chebXY(a.x, a.y, x, y) > 12 || g.time - a.noticed < 120 || a.state === 'sleep') continue;
         this.sneakAt = g.time;
         this.s.player?.get(Skills)?.practise('sneak', 0.15, g.time);
         break;

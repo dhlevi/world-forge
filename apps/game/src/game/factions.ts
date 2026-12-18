@@ -45,7 +45,7 @@ import { poisonous } from '../rules/oils';
 import { plantIngredientId } from '../rules/alchemy';
 import type { SitePlace } from '../worker/protocol';
 import type { PlaySession } from './session';
-import { cap } from '../util';
+import { cap, chebXY } from '../util';
 import { whyNotBegin } from '../rules/teaching';
 import type { RepType } from '../world/reputation';
 
@@ -575,7 +575,7 @@ export class Factions {
     const g = this.g, day = Math.floor(g.time / 86400);
     for (const r of this.s.people.all()) {
       if (r.fight || r.plight || r.where === 'asleep' || r.z !== g.z || r.p.age < 16 || this.s.spared(r)) continue;
-      if (Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) > 8 || !g.isVisible(r.x, r.y)) continue;
+      if (chebXY(r.x, r.y, g.px, g.py) > 8 || !g.isVisible(r.x, r.y)) continue;
       const key = `${r.p.id}#${day}`;
       if (this.attacked.has(key)) continue;
       const v = this.view(r);
@@ -605,14 +605,14 @@ export class Factions {
     if (!town || hour === this.lastHour) return;
     this.lastHour = hour;
     const near = [...this.s.people.all()].filter((r) => !r.fight && !r.plight && r.where !== 'asleep' && r.z === g.z && r.p.age >= 16 && !this.s.spared(r)
-      && Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) <= INCIDENT_NEAR);
+      && chebXY(r.x, r.y, g.px, g.py) <= INCIDENT_NEAR);
     const roll = (k: string) => (hashString(`incident#${k}#${town.id}#${hour}`) % 1000) / 1000;
     // Rival guilds.
     if (roll('guild') < GUILD_BRAWL) {
       for (const a of near) {
         const ga = this.of(a).find((f) => f.kind === 'guild');
         if (!ga) continue;
-        const b = near.find((x) => x !== a && Math.max(Math.abs(x.x - a.x), Math.abs(x.y - a.y)) <= 10 && this.of(x).some((f) => f.kind === 'guild' && this.relation(ga, f) === 'rival'));
+        const b = near.find((x) => x !== a && chebXY(x.x, x.y, a.x, a.y) <= 10 && this.of(x).some((f) => f.kind === 'guild' && this.relation(ga, f) === 'rival'));
         if (!b) continue;
         const gb = this.of(b).find((f) => f.kind === 'guild')!;
         this.clash(a, b, near, `${cap(callName(a, this.s.people.opinions))} and ${callName(b, this.s.people.opinions)} fall to blows: an old quarrel between ${ga.name} and ${gb.name}.`);
@@ -624,7 +624,7 @@ export class Factions {
     if (u && roll('rebels') < REBEL_STRIKE * u.unrest) {
       const rebels = near.filter((r) => this.of(r).some((f) => f.kind === 'rebels'));
       for (const a of rebels) {
-        const b = near.find((x) => x !== a && (isWatch(x) || x.p.means === 'rich' || Factions.tradeOf(x.p.trade)?.id === 'soldiers') && Math.max(Math.abs(x.x - a.x), Math.abs(x.y - a.y)) <= 12);
+        const b = near.find((x) => x !== a && (isWatch(x) || x.p.means === 'rich' || Factions.tradeOf(x.p.trade)?.id === 'soldiers') && chebXY(x.x, x.y, a.x, a.y) <= 12);
         if (!b) continue;
         this.clash(a, b, near, `${cap(callName(a, this.s.people.opinions))} falls on ${callName(b, this.s.people.opinions)}, crying "For ${u.name}!"`);
         return;
@@ -646,7 +646,7 @@ export class Factions {
     this.s.strife.start(b, 'brawl', a.p.id, g.time);
     const fa = this.of(a).filter((f) => f.kind !== 'region' && f.kind !== 'realm' && f.kind !== 'status' && f.kind !== 'town' && f.kind !== 'faith');
     const fb = this.of(b).filter((f) => f.kind !== 'region' && f.kind !== 'realm' && f.kind !== 'status' && f.kind !== 'town' && f.kind !== 'faith');
-    const help = (side: Faction[], foe: Resident, not: Resident) => near.find((x) => x !== not && x !== foe && !x.fight && this.of(x).some((f) => side.some((y) => y.id === f.id)) && Math.max(Math.abs(x.x - not.x), Math.abs(x.y - not.y)) <= 8);
+    const help = (side: Faction[], foe: Resident, not: Resident) => near.find((x) => x !== not && x !== foe && !x.fight && this.of(x).some((f) => side.some((y) => y.id === f.id)) && chebXY(x.x, x.y, not.x, not.y) <= 8);
     const ha = help(fa, b, a), hb = help(fb, a, b);
     if (ha) this.s.strife.start(ha, 'brawl', b.p.id, g.time);
     if (hb) this.s.strife.start(hb, 'brawl', a.p.id, g.time);

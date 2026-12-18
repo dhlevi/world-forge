@@ -11,12 +11,8 @@ import type { RouteStep } from '../src/worker/protocol';
 import { along, lengthOf, WalkGrid } from '../src/game/streets';
 import { LocalFrame } from '@worldforge/core/towns/plan';
 import { Stroll } from '../src/screens/stroll';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 console.log('the list of places');
 {

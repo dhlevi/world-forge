@@ -7,8 +7,6 @@
  * a love who waits; a quiet start and a clean slate.
  * npx tsx apps/game/scripts/life-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M, LocalWorld } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
@@ -27,14 +25,10 @@ import { rememberSites } from '../src/worker/sites';
 import { peopleIn } from '../src/worker/people';
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, StartSite, TieFolk, TiePlaced } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const [X, Y] = [start.player.x, start.player.y];
 

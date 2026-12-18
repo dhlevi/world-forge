@@ -34,7 +34,7 @@ import type { ItemDef, ThrowDef } from '../actors/items/defs';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import type { AnimalSize } from '@worldforge/core/local/fauna';
 import { aimMod, type Target } from './combat';
-import { clamp } from '../util';
+import { chebXY, clamp } from '../util';
 
 /** One way of loosing a missile: a weapon and what it shoots, or a thing thrown. */
 export interface Missile {
@@ -169,7 +169,7 @@ export interface FireWorld {
 
 /** What lies on the line between the wanderer and a target: what may take the missile first, in words, and a person in the way. */
 export function inTheWay(w: FireWorld, from: [number, number], to: [number, number]): { cover: string[]; person: string | null; blocked: string | null; clear: number } {
-  const path = lineOfFire(from[0], from[1], to[0], to[1], Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1])));
+  const path = lineOfFire(from[0], from[1], to[0], to[1], chebXY(to[0], to[1], from[0], from[1]));
   const cover: string[] = [];
   let person: string | null = null, blocked: string | null = null;
   /** The chance the missile gets past all that is in the way (as fire() has it). */
@@ -244,7 +244,7 @@ export interface Shot {
  */
 export function fire(a: Actor, m: Missile, w: FireWorld, from: [number, number], to: [number, number], targetId: string, aim: string | null, now: number, extra: Mod[] = []): Shot {
   const rng = () => a.get(Skills)?.random() ?? Math.random();
-  const dist = Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1]));
+  const dist = chebXY(to[0], to[1], from[0], from[1]);
   const target = w.beastAt(to[0], to[1]);
   const path = lineOfFire(from[0], from[1], to[0], to[1], m.max);
   const what = m.how === 'shoot' ? (m.item.def === 'stone' ? 'the stone' : `the ${itemName({ ...m.item, qty: 1 })}`) : `the ${itemName({ ...m.item, qty: 1 })}`;

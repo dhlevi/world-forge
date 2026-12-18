@@ -6,8 +6,6 @@
  * own work; an aura strikes those about the caster, not the caster; cones and bursts make things on
  * their tiles; wards of a property ward; the cells' deeds work; the telling says so; and it is saved.
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -22,14 +20,10 @@ import { FELL_THROUGH } from '../src/game/magic';
 import { healthOf } from '../src/world/folk-fight';
 import { describeText } from '../src/rules/spell-words';
 import { objectId as oid } from '@worldforge/core/local/tiles';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const [X, Y] = [start.player.x, start.player.y];
 

@@ -13,6 +13,7 @@ import { personName } from '@worldforge/core/lore/names';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { lookFor } from './people';
 import type { PlacedPerson, PlanStop, Spot } from './protocol';
+import { chebXY } from '../util';
 
 /** The band's hall in a fallen city's key. */
 const HALL = /^The (survivors' hall|scavengers' camp)$/;
@@ -45,7 +46,7 @@ export function ruinFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y: n
       }
     }
   }
-  return out.filter((q) => q.at && Math.max(Math.abs(q.at.x - x), Math.abs(q.at.y - y)) <= radius + 16);
+  return out.filter((q) => q.at && chebXY(q.at.x, q.at.y, x, y) <= radius + 16);
 }
 
 /** A band of four to seven of a people of the deep in its hall: its head and the rest. */
@@ -110,7 +111,7 @@ export function seaFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
       }
     }
   }
-  return out.filter((q) => q.at && Math.max(Math.abs(q.at.x - x), Math.abs(q.at.y - y)) <= radius + 16);
+  return out.filter((q) => q.at && chebXY(q.at.x, q.at.y, x, y) <= radius + 16);
 }
 
 /** A landing's ferryman and hand, and its boatmen. */

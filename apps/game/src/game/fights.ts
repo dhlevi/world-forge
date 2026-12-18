@@ -24,7 +24,7 @@ import type { Animal } from '../world/fauna';
 import type { Mod } from '../actors/checks';
 import type { Species } from '@worldforge/core/local/fauna';
 import { LOUD } from '../world/senses';
-import { cap } from '../util';
+import { cap, chebXY } from '../util';
 import { deliver } from '../rules/oils';
 import type { PlaySession } from './session';
 
@@ -132,7 +132,7 @@ export class Fights {
   inReach(reach = 2): Foe[] {
     const g = this.s.game, out: Foe[] = [];
     if (this.s.state.mode !== 'local') return out;
-    const dist = (p: { x: number; y: number }) => Math.max(Math.abs(p.x - g.px), Math.abs(p.y - g.py));
+    const dist = (p: { x: number; y: number }) => chebXY(p.x, p.y, g.px, g.py);
     if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) {
       const d = dist(a);
       // Out of reach in the air or up a tree, or not seen.
@@ -161,7 +161,7 @@ export class Fights {
     const p = this.s.player, arms = this.armsReady()?.arms;
     if (!p || !arms) return [];
     const t = this.targetOf(f), g = this.s.game, at = foeXY(f);
-    const d = Math.max(Math.abs(at.x - g.px), Math.abs(at.y - g.py));
+    const d = chebXY(at.x, at.y, g.px, g.py);
     return arms.blows.map((b) => ({ blow: b, ...strikeChance(p, t, b, aim, stance, this.fightMods()), reach: d <= b.reach }));
   }
 
@@ -200,7 +200,7 @@ export class Fights {
     const arms = armsOf(inv);
     const blow = this.pickBlow(arms, o.blow);
     const at = foeXY(f);
-    const d = Math.max(Math.abs(at.x - g.px), Math.abs(at.y - g.py));
+    const d = chebXY(at.x, at.y, g.px, g.py);
     if (d > blow.reach) {
       g.say(`${cap(this.foeName(f))} is out of reach.`);
       return false;
@@ -363,7 +363,7 @@ export class Fights {
   shootable(max = 60): Foe[] {
     const g = this.s.game, out: Foe[] = [];
     if (this.s.state.mode !== 'local') return out;
-    const dist = (p: { x: number; y: number }) => Math.max(Math.abs(p.x - g.px), Math.abs(p.y - g.py));
+    const dist = (p: { x: number; y: number }) => chebXY(p.x, p.y, g.px, g.py);
     if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) {
       const d = dist(a);
       if (d >= 1 && d <= max && g.isVisible(a.x, a.y)) out.push({ kind: 'beast', a });
@@ -404,7 +404,7 @@ export class Fights {
   /** The chance of a missile at a foe now, and what lies in the way. */
   shotAt(f: Foe, m: Missile, aim: string | null): { chance: number; mods: Mod[]; dist: number; inRange: boolean; cover: string[]; person: string | null; blocked: string | null; clear: number } {
     const p = this.s.player, g = this.s.game, at = foeXY(f);
-    const dist = Math.max(Math.abs(at.x - g.px), Math.abs(at.y - g.py));
+    const dist = chebXY(at.x, at.y, g.px, g.py);
     const way = inTheWay(this.fireWorld(foeId(f)), [g.px, g.py], [at.x, at.y]);
     if (!p) return { chance: 0, mods: [], dist, inRange: false, ...way };
     const c = shotChance(p, m, this.targetOf(f), dist, aim, this.shotMods(f, m));

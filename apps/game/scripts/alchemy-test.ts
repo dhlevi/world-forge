@@ -4,8 +4,6 @@
  * named and stacked; knowing them by Herbalism and Alchemy and by tasting; eating raw; toxicity and
  * its sickness; gathering the local flora in season; drying on a rack; the apothecary's wares; saved.
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -27,17 +25,12 @@ import { keepsDays } from '../src/actors/items/spoil';
 import { Inventory } from '../src/actors/items/inventory';
 import { INGREDIENT, INGREDIENTS, plantIngredientId } from '../src/rules/alchemy';
 import { dryRacks } from '../src/game/preserving';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 
 async function play(people: PlacedPerson[] = []): Promise<PlaySession> {
   const restore = readSave(fixture);

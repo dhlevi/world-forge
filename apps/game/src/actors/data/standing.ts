@@ -79,4 +79,3 @@ export const STANDINGS: StandingDef[] = [
 ];
 
 export const STANDING = new Map(STANDINGS.map((s) => [s.id, s]));
-export const STANDING_ORDER: StandingId[] = STANDINGS.map((s) => s.id);

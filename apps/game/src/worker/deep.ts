@@ -13,6 +13,7 @@ import { branchesOf } from '@worldforge/core/gen/deep-branches';
 import type { UnderPlan } from '@worldforge/core/local/under';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import type { DeepAtlas, DeepWayHit } from './protocol';
+import { chebXY } from '../util';
 
 /** A people of the deep by name ("Khozen"). */
 const folkOf = (ci: number) => (CULTURES[ci]?.people ?? CULTURES[ci]?.name ?? 'deep folk').replace(/^the /i, '');
@@ -69,7 +70,7 @@ function plansAbout(local: LocalWorld, x: number, y: number, r = 1): UnderPlan[]
 export function deepWayAt(local: LocalWorld, x: number, y: number, z: number | null): DeepWayHit | null {
   for (const p of plansAbout(local, x, y)) {
     for (const w of p.deepWays ?? []) {
-      if (w.z !== z || Math.max(Math.abs(w.x - x), Math.abs(w.y - y)) > 1) continue;
+      if (w.z !== z || chebXY(w.x, w.y, x, y) > 1) continue;
       if (w.entrance !== undefined && w.entrance < 0) continue;
       const node = /^deep(\d+)$/.exec(p.id);
       return {

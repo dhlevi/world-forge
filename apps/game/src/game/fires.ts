@@ -26,6 +26,7 @@ import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { Needs } from '../actors/needs';
 import type { PlaySession } from './session';
+import { chebXY } from '../util';
 
 export type Fuel = 'grass' | 'brush' | 'wood' | 'tree' | 'boards';
 
@@ -223,19 +224,19 @@ export class Fires {
    */
   private fight(now: number): Set<string> {
     const g = this.g, beside = new Set<string>();
-    const near = [...this.s.people.all()].filter((r) => r.present && r.z === null && !r.fight && !r.plight && r.p.template !== 'bandit' && r.where !== 'asleep' && r.p.age >= 14 && r.p.age < 65 && Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) <= 30);
+    const near = [...this.s.people.all()].filter((r) => r.present && r.z === null && !r.fight && !r.plight && r.p.template !== 'bandit' && r.where !== 'asleep' && r.p.age >= 14 && r.p.age < 65 && chebXY(r.x, r.y, g.px, g.py) <= 30);
     let n = 0;
     for (const r of near) {
       let best: Burning | null = null, bd = 1e9;
       for (const b of this.burning.values()) {
-        const d = Math.max(Math.abs(b.x - r.x), Math.abs(b.y - r.y));
+        const d = chebXY(b.x, b.y, r.x, r.y);
         if (d < bd) { bd = d; best = b; }
       }
       if (!best || bd > 25) continue;
       if (++n > FIREFIGHTERS) break;
       r.firefight = now + 90;
       r.where = 'fighting the fire';
-      if (bd > 1) for (let i = 0; i < 8 && Math.max(Math.abs(best.x - r.x), Math.abs(best.y - r.y)) > 1; i++) if (!this.s.people.stepToward(r, g, best)) break;
+      if (bd > 1) for (let i = 0; i < 8 && chebXY(best.x, best.y, r.x, r.y) > 1; i++) if (!this.s.people.stepToward(r, g, best)) break;
       // Beside the flames: each burning tile next to them is beaten at.
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (this.isBurning(r.x + dx, r.y + dy)) beside.add(this.key(r.x + dx, r.y + dy));
     }
@@ -247,7 +248,7 @@ export class Fires {
     const g = this.g;
     if (!g.hud.town && !g.hud.settlement) return false;
     let n = 0;
-    for (const r of this.s.people.all()) if (r.p.template !== 'bandit' && !r.fight && Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) <= 25 && ++n >= 3) return true;
+    for (const r of this.s.people.all()) if (r.p.template !== 'bandit' && !r.fight && chebXY(r.x, r.y, g.px, g.py) <= 25 && ++n >= 3) return true;
     return false;
   }
 
@@ -330,7 +331,7 @@ export class Fires {
 
   actions(x: number, y: number): { id: string; label: string; why: string | null }[] {
     const g = this.g;
-    if (this.s.state.mode !== 'local' || g.z !== null || Math.max(Math.abs(x - g.px), Math.abs(y - g.py)) > 1) return [];
+    if (this.s.state.mode !== 'local' || g.z !== null || chebXY(x, y, g.px, g.py) > 1) return [];
     const out: { id: string; label: string; why: string | null }[] = [];
     if (this.isBurning(x, y)) {
       const b = this.burning.get(this.key(x, y))!;
@@ -397,7 +398,7 @@ export class Fires {
     const w = this.s.weather.weather(g.time / 3600), dry = this.dryness();
     if (dry < 0.5 || w.windMs < 6) return;
     for (const c of g.camps.list) {
-      if (!c.fire.lit || (c.z ?? null) !== null || Math.max(Math.abs(c.x - g.px), Math.abs(c.y - g.py)) > 40) continue;
+      if (!c.fire.lit || (c.z ?? null) !== null || chebXY(c.x, c.y, g.px, g.py) > 40) continue;
       if (g.dice.random() >= dry * (w.windMs / 15) * 0.15) continue;
       const wd = this.wind(g.time), x = Math.round(c.x + wd.dx * 2), y = Math.round(c.y + wd.dy * 2);
       if (this.ignite(x, y) && g.isVisible(x, y)) g.say('The wind blows sparks from the fire into the dry grass, and it catches!');

@@ -8,8 +8,6 @@
  */
 import { generateWorld } from '@worldforge/core/gen/world';
 import { hazardsNear } from '../src/worker/hazards';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G, GROUND_TILES, O, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -19,13 +17,9 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import { FLOOD_FOOD } from '../src/game/hazards';
 import { GOOD } from '../src/actors/data/goods';
 import type { MarketNode, RouteStep, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 {
   const w = generateWorld({ seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 512 } as never, () => {});
@@ -50,9 +44,8 @@ const ok = (cond: boolean, what: string) => {
   ok(JSON.stringify(again) === JSON.stringify(hazardsNear(w, 'forge', towns[0].lon, towns[0].lat, 200)), 'the same each time');
 }
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 
 async function play(): Promise<PlaySession> {
   const restore = readSave(fixture);

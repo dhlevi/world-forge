@@ -9,8 +9,6 @@
  * journal; and all of it kept in a save, with a quest of the old shape brought forward.
  * npx tsx apps/game/scripts/quest-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
@@ -36,14 +34,10 @@ import { CHECKED_TYPES } from '../src/game/quests/checks';
 import { BUILT_TYPES } from '../src/game/quests/model';
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlaceRoom, PlacedPerson, SiteInfo, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const [X, Y] = [start.player.x, start.player.y];
 

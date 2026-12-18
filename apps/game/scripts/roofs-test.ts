@@ -5,12 +5,8 @@
  */
 import { KOPPEN_CLASSES } from '@worldforge/core/gen/koppen';
 import { covers, roofKind, roofPlane, type Roof, type RoofInput } from '@worldforge/core/local/roofs';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 const kp = (code: string) => KOPPEN_CLASSES.findIndex((c) => c.code === code);
 const house = (id: string, more: Partial<RoofInput> = {}): RoofInput => ({ id, koppen: kp('Cfb'), storeys: 2, storeyH: 3, ctx: 'ward', tier: 'town', ...more });
 

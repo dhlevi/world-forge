@@ -10,6 +10,7 @@ import { figureOf } from '../actors/figure';
 import type { PlacedPerson } from '../worker/protocol';
 import { findPath, OPENABLE, walkable, type PathMap } from './paths';
 import { FEAR } from './opinions';
+import { chebXY } from '../util';
 
 /** A new person among them, not yet placed. */
 export function admit(pop: Population, p: PlacedPerson, g: PopulationView): Resident {
@@ -76,13 +77,13 @@ export function setNear(pop: Population, r: Resident, g: PopulationView, at: { x
  * has moved on); close by, or with no way found, straight at it. Returns whether they moved.
  */
 export function chase(pop: Population, r: Resident, g: PopulationView, to: { x: number; y: number; z: number | null }): boolean {
-  const d = Math.max(Math.abs(r.x - to.x), Math.abs(r.y - to.y));
+  const d = chebXY(r.x, r.y, to.x, to.y);
   if (r.z !== to.z) return stepToward(pop, r, g, to);
   // Close by, straight at them if the way is clear; else round, or through the crowd.
   if (d <= 2 && stepToward(pop, r, g, to)) return true;
   let p = r.path;
   const end = p?.[p.length - 1];
-  if (!p?.length || !end || end.z !== to.z || Math.max(Math.abs(end.x - to.x), Math.abs(end.y - to.y)) > 2 || Math.max(Math.abs(p[0].x - r.x), Math.abs(p[0].y - r.y)) > 1) {
+  if (!p?.length || !end || end.z !== to.z || chebXY(end.x, end.y, to.x, to.y) > 2 || Math.max(Math.abs(p[0].x - r.x), Math.abs(p[0].y - r.y)) > 1) {
     // Round those who will not stand aside (others in the fight, the fallen).
     const held = (x: number, y: number, z: number | null) => {
       const o = pop.byTile.get(tileKey(x, y, z));

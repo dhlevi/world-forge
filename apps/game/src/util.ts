@@ -64,6 +64,9 @@ export const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) :
 /** The distance between a tile and another in steps, diagonals counting as one (Chebyshev). */
 export const cheb = (a: { x: number; y: number }, x: number, y: number): number => Math.max(Math.abs(a.x - x), Math.abs(a.y - y));
 
+/** The same between two points given by their coordinates. */
+export const chebXY = (ax: number, ay: number, bx: number, by: number): number => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+
 /** One of a list, by a random number source. */
 export const pickOf = <T>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length];
 

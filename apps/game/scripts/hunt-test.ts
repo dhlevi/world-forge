@@ -6,8 +6,6 @@
  * the beasts are in sight; and a carcass is skinned (Hideworking) before it is butchered.
  * npx tsx apps/game/scripts/hunt-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
@@ -22,14 +20,10 @@ import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/se
 import { Tracks, layTrail } from '../src/world/senses';
 import { butcher, carcassOf, skin, whyNoSkin } from '../src/world/hunting';
 import type { ChunkData, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const restore = readSave(fixture);
 const [X, Y] = [restore.player.x, restore.player.y];
 const world: SessionWorld = {

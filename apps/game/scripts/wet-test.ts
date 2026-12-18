@@ -8,8 +8,6 @@
  * rivers last; thick ice bears the wanderer, and thin ice may give way.
  * npx tsx apps/game/scripts/wet-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { groundAt, type ClimatePoint } from '@worldforge/core/weather/weather';
@@ -20,12 +18,8 @@ import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import { ICE_SAFE, iceOn, wetAt, type GroundWet } from '../src/game/wet';
 import type { ChunkData, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 console.log('the weather on the ground');
 {
@@ -86,7 +80,7 @@ console.log('\nwhich water freezes');
 
 console.log('\nunderfoot');
 {
-  const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+  const fixture = CAMPS;
   const restore = readSave(fixture);
   const [X, Y] = [restore.player.x, restore.player.y];
   const world: SessionWorld = {

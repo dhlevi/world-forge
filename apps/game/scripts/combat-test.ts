@@ -25,12 +25,8 @@ import { Fauna, animalLines, type FaunaView, type Presence } from '../src/world/
 import { Tracks, readTracks } from '../src/world/senses';
 import { carcassOf, butcher } from '../src/world/hunting';
 import type { AnimalGroup, ChunkData } from '../src/worker/protocol';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 function person(seed: number, levels: Record<string, number>, gear: string[] = []) {
   const bus = new MessageDispatcher();

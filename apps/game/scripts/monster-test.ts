@@ -26,12 +26,8 @@ import { Tracks } from '../src/world/senses';
 import type { AnimalGroup, ChunkData } from '../src/worker/protocol';
 import { countOf, creatureOf, roomGroups } from '../src/worker/denizens';
 import { treasureOf } from '../src/game/treasure';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 function person(seed: number, levels: Record<string, number>, gear: string[] = []) {
   const cast = new Cast(new MessageDispatcher());

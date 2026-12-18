@@ -19,7 +19,7 @@ import { lookFor } from '../worker/people';
 import { background } from '../app/errors';
 import type { DeepMouth, DeepPlace, PlacedPerson } from '../worker/protocol';
 import type { PlaySession } from './session';
-import { kmBetween } from '../util';
+import { cap, kmBetween } from '../util';
 
 /** How near a way down a town is for the deep's ties (km); and its city of the deep at most this far beyond it. */
 const NEAR_KM = 60, CITY_KM = 400;
@@ -147,4 +147,3 @@ export class DeepTies {
   }
 }
 
-const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);

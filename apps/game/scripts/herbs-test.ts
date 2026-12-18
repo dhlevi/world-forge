@@ -8,8 +8,6 @@
  * what is saved.
  * npx tsx apps/game/scripts/herbs-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, LocalWorld, type ChunkPlant } from '@worldforge/core/local/chunk';
 import { G, GROUND_TILES, O, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
@@ -23,12 +21,8 @@ import { forage, searchHerbs } from '../src/game/camping/food';
 import type { CampData } from '../src/game/camp';
 import type { LocalPlant, StartSite } from '../src/worker/protocol';
 import { plantIngredientId } from '../src/rules/alchemy';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 // ---- The worker's patches ----------------------------------------------------------------------
 
@@ -73,9 +67,8 @@ const ok = (cond: boolean, what: string) => {
 
 // ---- In play -----------------------------------------------------------------------------------
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 const local = (x: number, y: number) => (y - Math.floor(y / CHUNK) * CHUNK) * CHUNK + (x - Math.floor(x / CHUNK) * CHUNK);
 const YARROW: LocalPlant = { name: 'yarrow', found: 'common', kind: 'herb' };
 const GARLIC: LocalPlant = { name: 'garlic', found: 'common', kind: 'herb', season: 'spring' };

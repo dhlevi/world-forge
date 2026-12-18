@@ -24,6 +24,7 @@ import { Needs } from './needs';
 import { Traits } from './components/traits';
 import type { Message } from '../engine/messages';
 import type { TimeCtx } from './components';
+import { cap } from '../util';
 
 export type Symptom = 'fever' | 'weakness' | 'dizziness' | 'vomiting' | 'cough' | 'delirium' | 'pain' | 'rash' | 'sleepiness';
 export type Deadliness = 'mild' | 'serious' | 'grave' | 'deadly';
@@ -340,4 +341,3 @@ export class Illness extends Component {
   }
 }
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

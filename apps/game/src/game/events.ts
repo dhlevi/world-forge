@@ -38,7 +38,7 @@ import { tieKey } from '../actors/creation/hooks';
 import type { Resident } from '../world/population';
 import type { PlacedPerson, RouteStep, Spot } from '../worker/protocol';
 import { lookFor } from '../worker/people';
-import { bearing, compassWord } from '../util';
+import { bearing, chebXY, compassWord } from '../util';
 import { type Quest, type QuestOption } from './quests';
 import type { PlaySession } from './session';
 import type { EventKindDef } from './events/kind';
@@ -343,7 +343,7 @@ export class Events {
       this.end(e);
       return;
     }
-    const near = (r: Resident | undefined) => !!r && r.present && Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) <= 1 && r.z === g.z;
+    const near = (r: Resident | undefined) => !!r && r.present && chebXY(r.x, r.y, g.px, g.py) <= 1 && r.z === g.z;
     KINDS[e.kind].tick?.(this, e, near);
   }
 

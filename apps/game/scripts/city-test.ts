@@ -4,8 +4,6 @@
  * figures; and a walk across the town goes a minute at a time, the marker on the line between.
  * npx tsx apps/game/scripts/city-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -21,12 +19,8 @@ import { LocalWorld, CHUNK } from '@worldforge/core/local/chunk';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { Stroll, perSecond } from '../src/screens/stroll';
 import type { LocalSite, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 console.log('the account of a town');
 {
@@ -55,7 +49,7 @@ console.log('\na walk across a town');
 
 console.log('\narriving from the travel map');
 {
-  const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+  const fixture = CAMPS;
   const restore = readSave(fixture);
   const [X, Y] = [restore.player.x, restore.player.y];
   const world: SessionWorld = {

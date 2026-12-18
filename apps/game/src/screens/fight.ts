@@ -9,6 +9,7 @@ import type { PlayScreen } from './play';
 import type { Foe } from '../game/foes';
 import { STANCES, type BlowId, type Stance } from '../rules/combat';
 import FightView from './views/FightView.vue';
+import { chebXY } from '../util';
 
 export class FightScreen extends Screen {
   readonly view = FightView;
@@ -71,7 +72,7 @@ export class FightScreen extends Screen {
     const b = this.beast, g = this.play.session.game;
     if (!b) return false;
     const at = b.kind === 'beast' ? b.a : b.r;
-    return Math.max(Math.abs(at.x - g.px), Math.abs(at.y - g.py)) === 1 && !this.play.session.feats.whyNoShove(b);
+    return chebXY(at.x, at.y, g.px, g.py) === 1 && !this.play.session.feats.whyNoShove(b);
   }
 
   shoveWhy(): string {

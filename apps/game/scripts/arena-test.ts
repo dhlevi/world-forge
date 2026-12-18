@@ -5,8 +5,6 @@
  * (no crime); the records kept in the save.
  * npx tsx apps/game/scripts/arena-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -18,16 +16,11 @@ import { Arenas, oddsFor, pWin, PRIZE } from '../src/game/arena';
 import { folkFight, folkSkills } from '../src/world/folk-fight';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { ChunkData, SiteInfo, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 const SITE = { id: 'c1', name: 'Onson', tier: 'city', population: 40000, lon: 10, lat: 50, coreM: 300, radiusM: 600, walls: true, quarters: [], places: [], cultureIndex: 0, arena: { name: 'the Arena of Onson', lon: 10, lat: 50 } } as SiteInfo;
 
 function session(): PlaySession {

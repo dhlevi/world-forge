@@ -40,7 +40,7 @@ import { Health, type HealthData } from '../actors/health';
 import type { Item } from '../actors/items/item';
 import { morale, type Stance } from '../rules/combat';
 import { fightOf, planOf, type NaturalBlow } from '../rules/beasts';
-import { cheb } from '../util';
+import { cheb, chebXY } from '../util';
 
 /** Within this many tiles of the wanderer, animals act. */
 export const ANIMAL_ACTIVE = 40;
@@ -276,7 +276,7 @@ export class Fauna {
     if (this.run(g, who)) this.onChange();
     const week = Math.floor(g.time / (7 * 86400)), a = this.asked;
     if (this.busy) return;
-    if (a && a.week === week && Math.max(Math.abs(g.px - a.x), Math.abs(g.py - a.y)) < Math.max(8, a.radius / 4)) return;
+    if (a && a.week === week && chebXY(g.px, g.py, a.x, a.y) < Math.max(8, a.radius / 4)) return;
     this.busy = true;
     const at = { x: g.px, y: g.py, week };
     this.ask(g.px, g.py, g.time, who.winter, this.lv)
@@ -1233,10 +1233,6 @@ export function regrow(a: Animal, dt: number, now: number): void {
   delete h.d.mortal;
 }
 
-/** The bane a monster has of a weapon (docs/design/monsters.md), if any. */
-export function baneOf(s: Species, banes: readonly string[]): string | null {
-  return s.monster?.weak.find((b) => banes.includes(b)) ?? null;
-}
 
 export function animalLines(a: Animal, now: number, sign?: string | null): string[] {
   const s = a.s, n = a.g.members.length;

@@ -6,6 +6,9 @@
  * Answers are felt rather than seen (religion.md, decided 17 December 2026): wounds close faster than
  * they should, a hand steadies, the wind comes round. Proposed numbers, to tune in play.
  */
+// The boon and neglect live with the actor's devotion (actors/ is below rules/: docs/architecture.md).
+export { NEGLECT_DAY, NEGLECT_DAYS, boonValue, type Boon } from '../actors/components/devotion';
+import type { Boon } from '../actors/components/devotion';
 
 export type Sphere = 'healing' | 'war' | 'sea' | 'hunt' | 'fields' | 'road' | 'hearth' | 'wisdom' | 'fate' | 'dead' | 'craft' | 'sky';
 export const SPHERES: Sphere[] = ['healing', 'war', 'sea', 'hunt', 'fields', 'road', 'hearth', 'wisdom', 'fate', 'dead', 'craft', 'sky'];
@@ -76,16 +79,6 @@ export const CALLS: CallDef[] = [
 ];
 export const CALL = new Map(CALLS.map((c) => [c.id, c]));
 
-/** A time-limited help from an answered call: checks of these skills or groups (or all) the better, until a time. */
-export interface Boon {
-  id: string;
-  label: string;
-  until: number;
-  value: number;
-  groups?: string[];
-  skills?: string[];
-  all?: boolean;
-}
 
 /** The boon (if any) a call leaves, from a time. */
 export function boonOf(id: string, now: number): Boon | null {
@@ -108,19 +101,11 @@ export function boonOf(id: string, now: number): Boon | null {
   }
 }
 
-/** What a boon gives a check of a skill (of a group). */
-export function boonValue(b: Boon, skill: string, group: string | undefined): number {
-  if (!b.value) return 0;
-  // Intimidation's extra with a steady heart.
-  if (b.id === 'dead' && skill === 'intimidation') return 10;
-  if (b.all || b.skills?.includes(skill) || (group && b.groups?.includes(group))) return b.value;
-  return 0;
-}
 
 /** Piety lost by an unanswered call; the hours a call counts as recent; recent calls that anger the deity; what anger costs. */
 export const MISS_COST = 3, RECENT_H = 72, ANGER_AT = 3, ANGER_COST = 10;
 /** Piety from a day's prayer: anywhere, at a temple of the faith, at one of its holy places (once a week each); the days of neglect before piety wears, and how fast. */
-export const PRAY_PIETY = { anywhere: 2, temple: 4, holy: 8 }, NEGLECT_DAYS = 2, NEGLECT_DAY = 1;
+export const PRAY_PIETY = { anywhere: 2, temple: 4, holy: 8 };
 /** Minutes a prayer takes: anywhere, and at a temple or holy place. */
 export const PRAY_MIN = { anywhere: 15, temple: 20 };
 

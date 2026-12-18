@@ -4,8 +4,6 @@
  * loading again, wounds, fainting and death, and leaving cleanly.
  * npx tsx apps/game/scripts/session-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { Needs } from '../src/actors/needs';
@@ -14,12 +12,8 @@ import { Health } from '../src/actors/health';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 /** The world worker's stand-in: no map comes, a mild climate, no roads, no towns. */
 function world(): SessionWorld {
@@ -35,7 +29,7 @@ function world(): SessionWorld {
 const host = { titles: 0, deaths: 0, openCity: async () => {}, toTitle() { this.titles++; }, onDeath() { this.deaths++; } } satisfies SessionHost & { titles: number; deaths: number };
 
 const site = { id: 's12', name: 'Onson', tier: 'city', population: 40000, lon: 10, lat: 50 } as StartSite;
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const optionsFrom = (text: string): PlayOptions => {
   const restore = readSave(text);
   return { site, tile: [restore.player.x, restore.player.y], sites: [], gameId: restore.id, settings: restore.settings, restore, character: null };

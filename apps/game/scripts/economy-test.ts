@@ -4,8 +4,6 @@
  * buying and selling moving a market, which then recovers (game/markets.ts), kept in a save.
  * npx tsx apps/game/scripts/economy-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
@@ -31,12 +29,8 @@ import { CHUNK } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import type { ChunkData } from '../src/worker/protocol';
 import { timing } from './timing';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 // ---- The goods ----
 console.log('the goods');
@@ -115,7 +109,7 @@ console.log('\ntrade between markets');
 
 // ---- In play ----
 console.log('\nin play');
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const world: SessionWorld = {
   bus: new MessageDispatcher(),

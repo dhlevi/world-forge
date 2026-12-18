@@ -202,7 +202,3 @@ export function check(a: Actor, skill: string, o: CheckOpts): CheckResult {
   return { skill, grade, ok, chance, roll, score, mods, gained };
 }
 
-/** Picks by grade (a table of outcomes). */
-export function byGrade<T>(g: Grade, t: Record<Grade, T>): T {
-  return t[g];
-}

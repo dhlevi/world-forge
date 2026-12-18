@@ -15,6 +15,7 @@ import { CULTURES } from '@worldforge/core/names/cultures';
 import { lookFor } from '../worker/people';
 import type { DeepAtlas, DeepPlace, DeepRealmInfo, PlacedPerson } from '../worker/protocol';
 import type { PlaySession } from './session';
+import { chebXY } from '../util';
 
 /** What prices are raised by: a wary city's (it charges strangers more), and a city at war's. */
 export const WARY_PRICE = 1.5, WAR_PRICE = 1.25;
@@ -228,7 +229,7 @@ export class DeepPolitics {
     // Keeping three to six steps behind: closer only when the wanderer gets more than six ahead.
     if (!res.fight && !res.plight) {
       let steps = Math.min(8, Math.max(1, Math.round((g.time - wt.movedAt) / 1.2)));
-      while (steps-- > 0 && Math.max(Math.abs(res.x - me.x), Math.abs(res.y - me.y)) > 4) if (!s.people.chase(res, g, me)) break;
+      while (steps-- > 0 && chebXY(res.x, res.y, me.x, me.y) > 4) if (!s.people.chase(res, g, me)) break;
     }
     wt.movedAt = g.time;
     wt.p.at = { x: res.x, y: res.y, z: res.z };

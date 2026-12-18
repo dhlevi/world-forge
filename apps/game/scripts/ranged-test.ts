@@ -21,12 +21,8 @@ import type { Target } from '../src/rules/combat';
 import { make, plan, RECIPE, type Stock } from '../src/rules/crafting';
 import { fire, inTheWay, lineOfFire, missilesOf, readyLauncher, shotChance, thrownOf, type FireWorld } from '../src/rules/ranged';
 import { fightOf, planOf } from '../src/rules/beasts';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 function person(seed: number, levels: Record<string, number>, gear: string[] = [], strength = 10) {
   const bus = new MessageDispatcher();

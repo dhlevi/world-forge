@@ -309,5 +309,3 @@ export const GEAR: Record<string, [number, number]> = {
   'mushroom bread': [0.5, 1], 'dried caps': [0.3, 1],
 };
 
-/** How many of a thing make a set ("arrows" come in twenties). */
-export const GEAR_QTY: Record<string, number> = { arrows: 20, bandages: 6, bread: 2 };

@@ -33,7 +33,7 @@ import { Skills } from '../actors/components';
 import { LOUD } from '../world/senses';
 import { callName } from '../world/folk-fight';
 import { FieldWork } from './fieldwork';
-import { cap, cheb } from '../util';
+import { cap, cheb, chebXY } from '../util';
 
 /** A spell set on a tile. */
 export interface Placed {
@@ -200,10 +200,10 @@ export class PlacedSpells extends FieldWork {
   /** Who is on a tile (or within a reach of it) to set a spell off: a person or a beast (the wanderer only where the spell is for them). */
   private whoAt(x: number, y: number, z: number | null, p: Placed, reach = 0): { kind: 'self' } | { kind: 'person'; r: import('../world/population').Resident } | { kind: 'beast'; a: import('../world/fauna').Animal } | null {
     const g = this.g;
-    if (Math.max(Math.abs(g.px - x), Math.abs(g.py - y)) <= reach && g.z === z && this.forPlayer(p) && p.spell.when !== 'cross') return { kind: 'self' };
+    if (chebXY(g.px, g.py, x, y) <= reach && g.z === z && this.forPlayer(p) && p.spell.when !== 'cross') return { kind: 'self' };
     if (p.owner !== 'player') return null;
-    for (const r of this.s.people.all()) if (r.z === z && Math.max(Math.abs(r.x - x), Math.abs(r.y - y)) <= reach && r.where !== 'asleep') return { kind: 'person', r };
-    if (z === this.s.fauna.lv) for (const a of this.s.fauna.all()) if (!a.health?.dead && Math.max(Math.abs(a.x - x), Math.abs(a.y - y)) <= reach) return { kind: 'beast', a };
+    for (const r of this.s.people.all()) if (r.z === z && chebXY(r.x, r.y, x, y) <= reach && r.where !== 'asleep') return { kind: 'person', r };
+    if (z === this.s.fauna.lv) for (const a of this.s.fauna.all()) if (!a.health?.dead && chebXY(a.x, a.y, x, y) <= reach) return { kind: 'beast', a };
     return null;
   }
 

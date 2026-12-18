@@ -14,6 +14,7 @@ import { MONTH_S, foesOf, tunnelStrife } from '@worldforge/core/gen/deep-politic
 import { waypoints } from '@worldforge/core/gen/deep-ways';
 import { lookFor } from './people';
 import type { PlacedPerson, Spot } from './protocol';
+import { chebXY } from '../util';
 
 /** Whether one can stand on a tile at a level (a floor, a cavern's floor, a street). */
 function standAt(local: LocalWorld, x: number, y: number, z: number): boolean {
@@ -56,7 +57,7 @@ export function deepWarFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y
   for (const s of local.towns.deepSites()) {
     if (s.deep?.z !== z) continue;
     const [tx, ty] = local.tileAt(s.lon, s.lat);
-    if (Math.max(Math.abs(tx - x), Math.abs(ty - y)) > radius + 64) continue;
+    if (chebXY(tx, ty, x, y) > radius + 64) continue;
     const node = u.nodes[s.deep.node], realm = node?.realm;
     if (realm === undefined || !foesOf(realms, realm, month).some((f) => f.stance === 'war')) continue;
     const r = mulberry32(hashString(`${seed}#warcity#${s.id}#${week}`)), ci = node.people ?? s.culture ?? 0, name = realms[realm].en ?? realms[realm].name;
@@ -102,5 +103,5 @@ export function deepWarFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y
         what === 'raiders' ? 'bandit' : 'guard', `a ${what} of ${rm.en ?? rm.name}`, `a ${what} of ${rm.en ?? rm.name}`, at, r)));
     }
   }
-  return out.filter((q) => q.at && Math.max(Math.abs(q.at.x - x), Math.abs(q.at.y - y)) <= radius + 24);
+  return out.filter((q) => q.at && chebXY(q.at.x, q.at.y, x, y) <= radius + 24);
 }

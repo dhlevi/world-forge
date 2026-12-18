@@ -17,12 +17,8 @@ import { GameMap } from '../src/game/map';
 import { Practice } from '../src/game/practice';
 import { levelOf, levelWords, overGround, stepBetween } from '../src/game/levels';
 import type { ChunkData } from '../src/worker/protocol';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 // ---- The rules ------------------------------------------------------------------------------------
 ok(levelOf(0) === 0 && levelOf(2.9) === 0 && levelOf(3) === 1 && levelOf(-1) === -1, 'a level is 3 m (and below the sea, negative)');

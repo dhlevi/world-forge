@@ -1,13 +1,35 @@
 /**
  * A person's devotion (docs/design/religion.md, R1 and R2): piety in each faith they have kept, the
  * deity they favour, when they last prayed, the gods' recent answers and what those answers still
- * give (rules/devotion.ts `Boon`). Neglect wears piety away, a point a day after two days without
+ * give (`Boon`, below). Neglect wears piety away, a point a day after two days without
  * prayer; boons pass at their time.
  */
 import { Component } from '../actor';
 import type { Message } from '../../engine/messages';
-import { NEGLECT_DAY, NEGLECT_DAYS, boonValue, type Boon } from '../../rules/devotion';
 import './time';
+
+/** A time-limited help from an answered call: checks of these skills or groups (or all) the better, until a time. */
+export interface Boon {
+  id: string;
+  label: string;
+  until: number;
+  value: number;
+  groups?: string[];
+  skills?: string[];
+  all?: boolean;
+}
+
+/** What a boon gives a check of a skill (of a group). */
+export function boonValue(b: Boon, skill: string, group: string | undefined): number {
+  if (!b.value) return 0;
+  // Intimidation's extra with a steady heart.
+  if (b.id === 'dead' && skill === 'intimidation') return 10;
+  if (b.all || b.skills?.includes(skill) || (group && b.groups?.includes(group))) return b.value;
+  return 0;
+}
+
+/** The days of neglect before piety wears, and how fast (a point a day). */
+export const NEGLECT_DAYS = 2, NEGLECT_DAY = 1;
 
 export interface DevotionData {
   /** Piety (0 to 100) by faith name. */

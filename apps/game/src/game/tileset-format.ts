@@ -71,7 +71,6 @@ export type LayerOf = (name: string) => FrameLayer | undefined;
  * "grass@snow"): used in place of the plain frame then, and not tinted for the season.
  */
 export const SEASON_KEYS = ['spring', 'summer', 'autumn', 'winter', 'snow'] as const;
-export type SeasonKey = (typeof SEASON_KEYS)[number];
 
 /** A frame's name: the tile, a season, a variant, a join ("leaves_broadleaf@autumn.1#5"). */
 const FRAME_NAME = /^([a-z0-9_]+)(?:@(spring|summer|autumn|winter|snow))?(?:\.(\d+))?(?:#(\d+))?$/;

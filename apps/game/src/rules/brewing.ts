@@ -27,8 +27,6 @@ export interface Apparatus {
 
 /** A quality's factor for apparatus (poor to masterwork). */
 export const APPARATUS_F: Record<string, number> = { poor: 0.8, common: 1, fine: 1.15, masterwork: 1.3 };
-/** The apparatus that wants a fire under it. */
-export const HEATED = ['alembic', 'retort', 'calcinator'] as const;
 /** The most an effect can be brewed to. */
 export const MOST = 7;
 

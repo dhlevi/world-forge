@@ -5,7 +5,6 @@
  * until told. And fixes from play: running a step at a time, the town known for its city view.
  * npx tsx apps/game/scripts/talk-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { nativeOf } from '../src/world/speech';
 import { gossipFor, NONSENSE } from '../src/game/gossip';
@@ -17,7 +16,6 @@ import { givenName } from '@worldforge/core/lore/names';
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import type { SiteInfo } from '../src/worker/protocol';
 import { generateWorld } from '@worldforge/core/gen/world';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { G, O } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -31,16 +29,11 @@ import type { ChunkData, LocalSite, PlacedPerson, StartSite } from '../src/worke
 
 import { AGAIN_S, Conversation, shownOptions } from '../src/game/conversation';
 import { residentCard } from '../src/game/person-card';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 
 /** People of the street about the wanderer (the worker's stand-in places them). */
 const person = (id: string, trade: string, dx: number, dy: number, o: Partial<PlacedPerson> = {}): PlacedPerson => {

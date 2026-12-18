@@ -18,9 +18,9 @@ import { baitKind, baitWords, coverPit, digSeconds, diggingTool, drawnBy, fenceB
 import { blade } from '../world/woodcraft';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
+import { cap } from '../util';
 
 const id = (name: string) => objectId(name)!;
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** Who know a covered pit when they see one. */
 const KEEN = /hunter|trapper|forester|woodcutter|poacher|gamekeeper/;
 /** Stakes for a length of fence of stakes, and for a brush fence. */

@@ -4,12 +4,8 @@
  * downwind. npx tsx apps/game/scripts/weather-test.ts
  */
 import { groundAt, lightAt, moonAt, sunAt, sunTimes, weatherAt, dayOfYear, type ClimatePoint } from '@worldforge/core/weather/weather';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 const clock = { startDoy: 110 };
 const seed = 12345;
 

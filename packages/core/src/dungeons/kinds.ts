@@ -8,6 +8,7 @@ import { prison } from './prison';
 import { labyrinth } from './labyrinth';
 import { stronghold } from './hold';
 import { DMath } from '../dmath';
+import { cap } from '../lang/text';
 
 /** Number of levels from the tags ("3 levels"), else the kind's default. */
 export function dungeonLevels(site: DungeonSite): number {
@@ -820,7 +821,6 @@ function delve(site: DungeonSite, rnd: Rng): DLevel[] {
   }
   return levels;
 }
-const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /**
  * The overview of a delve, not to scale: the great gate and its hall at the west, the great

@@ -6,8 +6,6 @@
  * it harder, and a raft needs an axe and wood and keeps the load dry.
  * npx tsx apps/game/scripts/river-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { TravelGrid } from '@worldforge/core/local/travel';
 import { generateWorld } from '@worldforge/core/gen/world';
@@ -22,12 +20,8 @@ import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import { crossRiver, whyNoRaft } from '../src/rules/crossing';
 import type { RouteStep, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 console.log('on a real world');
 {
@@ -70,7 +64,7 @@ console.log('on a real world');
   ok(dryOk, 'avoiding rivers never swims one');
 }
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const restore = readSave(fixture);
 const world: SessionWorld = {
   bus: new MessageDispatcher(),

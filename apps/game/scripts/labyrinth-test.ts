@@ -8,12 +8,8 @@
 import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { generateWorld } from '@worldforge/core/gen/world';
 import { peopleIn } from '../src/worker/people';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 const w = generateWorld({ seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 512 } as never, () => {});
 // The labyrinth's keepers (from play, 9 December 2026): three townsfolk of its gatehouse, a watch each,

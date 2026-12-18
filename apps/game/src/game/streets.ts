@@ -9,6 +9,7 @@
  * nothing stands in the way.
  */
 import { LocalFrame } from '@worldforge/core/towns/plan';
+import { chebXY } from '../util';
 
 type LL = [number, number];
 
@@ -76,7 +77,7 @@ export class WalkGrid {
   private clear(a: number, b: number): boolean {
     const { w, data } = this.g;
     const ac = a % w, ar = Math.floor(a / w), bc = b % w, br = Math.floor(b / w);
-    const n = Math.max(Math.abs(bc - ac), Math.abs(br - ar)) * 2;
+    const n = chebXY(bc, br, ac, ar) * 2;
     for (let t = 1; t < n; t++) {
       const c = Math.round(ac + ((bc - ac) * t) / n), r = Math.round(ar + ((br - ar) * t) / n);
       if (data[r * w + c] === 1) return false;

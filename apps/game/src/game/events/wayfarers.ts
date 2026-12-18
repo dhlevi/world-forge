@@ -21,6 +21,7 @@ import { TEMPLATE_BY_ID } from '../quests/templates';
 import { moneyWords, type QuestOption, type RoleRef } from '../quests';
 import type { EventData, EventPerson, Events } from '../events';
 import type { EventKindDef } from './kind';
+import { chebXY } from '../../util';
 
 /** How often (weights, on a road): wardens in a realm at peace, and pilgrims anywhere. */
 export const WAYFARER_W = { wardens: 2, pilgrims: 1.5 };
@@ -29,7 +30,7 @@ export const KNOWN_WARDEN = 0.5, WARDEN_FINE = 30, ALMS = 3;
 
 const near = (ev: Events, e: EventData, d = 2) => {
   const g = ev.s.game, r = ev.resident(e.people[0].p.id);
-  return r && r.z === g.z && Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) <= d ? r : null;
+  return r && r.z === g.z && chebXY(r.x, r.y, g.px, g.py) <= d ? r : null;
 };
 
 /** Sets down an event's leader, and the rest about them. */

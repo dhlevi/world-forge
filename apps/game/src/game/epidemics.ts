@@ -31,7 +31,7 @@ import { Illness, ILLNESSES, ILLNESS_BY_ID, stageOf } from '../actors/illness';
 import { Health } from '../actors/health';
 import { OUTDOOR, type Resident } from '../world/population';
 import { callName } from '../world/folk-fight';
-import { cap, kmBetween } from '../util';
+import { cap, chebXY, kmBetween } from '../util';
 import type { TownNode } from '../worker/protocol';
 import type { Actor } from '../actors/actor';
 import type { Population } from '../world/population';
@@ -447,7 +447,7 @@ export class Epidemics {
       r.sick = sk ?? undefined;
       // A bad cough is heard now and then.
       if (sk && sk.stage >= 2 && dtMin && ILLNESS_BY_ID.get(sk.id)?.stages[sk.stage - 1].includes('cough') && g.isVisible(r.x, r.y) && g.dice.random() < dtMin * 0.01) g.say(`${cap(callName(r, this.s.people.opinions))} coughs, a deep, wet cough.`);
-      const d = Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py));
+      const d = chebXY(r.x, r.y, g.px, g.py);
       if (!dtMin || d > BREATH_TILES) continue;
       // Catching it from them.
       if (sk) {

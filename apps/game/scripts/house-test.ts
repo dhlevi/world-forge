@@ -6,8 +6,6 @@
  * taking it theft, while what the wanderer puts down stays theirs.
  * npx tsx apps/game/scripts/house-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { G, O, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import type { Roof } from '@worldforge/core/local/roofs';
@@ -22,14 +20,10 @@ import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } fr
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, StartSite } from '../src/worker/protocol';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { CAMPS, failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
+const fixture = CAMPS;
 const start = readSave(fixture);
 const [X, Y] = [start.player.x, start.player.y];
 /** The house: a box east of the wanderer, its door on the west wall, a chest inside. */

@@ -18,12 +18,8 @@ import { treat, takeRemedy, unsuited } from '../src/rules/treatment';
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import { make, plan, RECIPE, type Stock } from '../src/rules/crafting';
 import { fittedOn, strapOn, stumpFor, unstrap } from '../src/rules/prosthesis';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
 function person(seed = 1, medicine = 30): { a: Actor; cast: Cast; h: Health; n: Needs; inv: Inventory } {
   const bus = new MessageDispatcher();

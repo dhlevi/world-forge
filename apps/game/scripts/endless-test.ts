@@ -6,8 +6,6 @@
  * surface, and the record and a visit under way kept in the save.
  * npx tsx apps/game/scripts/endless-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, LocalWorld, TILE_M } from '@worldforge/core/local/chunk';
 import { G, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
@@ -17,16 +15,11 @@ import { readSave } from '../src/game/save';
 import { Endless } from '../src/game/endless';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { ChunkData, EndlessSite, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 
 const calls: ({ site: string; visit: number; from: number; to: number } | null)[] = [];
 const SITE: EndlessSite = { id: 'e1', name: 'the Endless Deep', x: X + 3, y: Y, z0: 5, lon: 10, lat: 50 };

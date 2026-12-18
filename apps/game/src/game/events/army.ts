@@ -11,6 +11,7 @@ import { RATIONS } from '../desertion';
 import { moneyWords, type QuestOption, type RoleRef } from '../quests';
 import type { EventData, EventPerson, Events } from '../events';
 import type { EventKindDef } from './kind';
+import { chebXY } from '../../util';
 
 /** A realm at war (game/realms.ts): its patrols on the roads, its camps by them (weights); a deserter known by a patrol's sergeant, and by a camp's soldiers (each hour near it). */
 export const WAR_W = { patrol: 3, camp: 1.5 }, KNOWN_PATROL = 0.5, KNOWN_CAMP = 0.5;
@@ -122,7 +123,7 @@ export const PATROL: EventKindDef = {
       }
       if (!e.done) {
         for (const y of e.people) y.p.plan[0].at = { x: g.px, y: g.py, z: null };
-        if (Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) <= 2 && r.z === g.z) {
+        if (chebXY(r.x, r.y, g.px, g.py) <= 2 && r.z === g.z) {
           const realm = realmOf(ev, e);
           if (ev.s.desertion.d?.realm.id === realm.id && ev.s.desertion.knows(r, KNOWN_PATROL)) {
             seize(ev, e, r);
@@ -148,7 +149,7 @@ export const CAMP: EventKindDef = {
         if (soldiers(ev, e).every((y) => !y.fight)) ev.end(e);
         return;
       }
-      const hour = Math.floor(now / 3600), near = soldiers(ev, e).find((y) => y.z === g.z && Math.max(Math.abs(y.x - g.px), Math.abs(y.y - g.py)) <= 8 && g.isVisible(y.x, y.y));
+      const hour = Math.floor(now / 3600), near = soldiers(ev, e).find((y) => y.z === g.z && chebXY(y.x, y.y, g.px, g.py) <= 8 && g.isVisible(y.x, y.y));
       const realm = realmOf(ev, e);
       if (near && e.done !== `looked:${hour}` && ev.s.desertion.d?.realm.id === realm.id) {
         e.done = `looked:${hour}`;

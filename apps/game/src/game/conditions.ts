@@ -13,7 +13,7 @@ import { Magic, type SpellData, type SpellState } from '../actors/components';
 import { emit as emitDef } from '../rules/magic';
 import { FOE_NEAR, HELD_READY_MAX, HELD_READY_S, TRIGGER_WORDS } from '../rules/conditions';
 import { healthOf } from '../world/folk-fight';
-import { cap } from '../util';
+import { cap, chebXY } from '../util';
 import type { Spellcasting, SpellTarget, Struck } from './magic';
 import type { PlaySession } from './session';
 
@@ -24,7 +24,6 @@ export interface HeldReady {
   until: number;
 }
 
-const cheb = (ax: number, ay: number, bx: number, by: number) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 
 export class SpellConditions {
   held: HeldReady[] = [];
@@ -98,7 +97,7 @@ export class SpellConditions {
     for (const h of [...this.held]) {
       const t = h.sp.trigger;
       const foe = this.nearestFoe(t === 'foe' ? FOE_NEAR : 12);
-      const fire = (t === 'hurt' && hurt) || (t === 'foe' && !!foe && cheb(foe.x, foe.y, g.px, g.py) <= FOE_NEAR) || ((t === 'dusk' || t === 'dawn') && turned === t);
+      const fire = (t === 'hurt' && hurt) || (t === 'foe' && !!foe && chebXY(foe.x, foe.y, g.px, g.py) <= FOE_NEAR) || ((t === 'dusk' || t === 'dawn') && turned === t);
       if (!fire) continue;
       this.held = this.held.filter((x) => x !== h);
       this.s.say(this.fire(h, foe));
@@ -125,12 +124,12 @@ export class SpellConditions {
     let best: { x: number; y: number; t: SpellTarget } | null = null, bd = r + 1;
     for (const p of this.s.people.all()) {
       if (p.fight?.foe !== 'player' || p.plight || p.z !== g.z || !g.isVisible(p.x, p.y)) continue;
-      const d = cheb(p.x, p.y, g.px, g.py);
+      const d = chebXY(p.x, p.y, g.px, g.py);
       if (d < bd) [best, bd] = [{ x: p.x, y: p.y, t: { kind: 'foe', f: { kind: 'person', r: p } } }, d];
     }
     if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) {
       if (!a.fight || a.servant || a.health?.dead || !g.isVisible(a.x, a.y)) continue;
-      const d = cheb(a.x, a.y, g.px, g.py);
+      const d = chebXY(a.x, a.y, g.px, g.py);
       if (d < bd) [best, bd] = [{ x: a.x, y: a.y, t: { kind: 'foe', f: { kind: 'beast', a } } }, d];
     }
     return best;

@@ -5,8 +5,6 @@
  * will not ask a villain, and the character sheet's words.
  * npx tsx apps/game/scripts/reputation-test.ts (exits non-zero on a failure).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { G } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -20,12 +18,8 @@ import { Reputation, SELF, grow, repWord } from '../src/world/reputation';
 import type { Quest } from '../src/game/quests/model';
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, StartSite } from '../src/worker/protocol';
+import { CAMPS, failures, FX, FY, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 const DAY = 86400;
 
 console.log('the store');
@@ -65,9 +59,8 @@ console.log('what quests make the wanderer known for');
 }
 
 // ---- In play ------------------------------------------------------------------------------------
-const fixture = readFileSync(fileURLToPath(new URL('./fixtures/save-v1-camps.json', import.meta.url)), 'utf8');
-const start = readSave(fixture);
-const [X, Y] = [start.player.x, start.player.y];
+const fixture = CAMPS;
+const [X, Y] = [FX, FY];
 const person = (id: string, trade: string, dx: number, dy: number, o: Partial<PlacedPerson> = {}): PlacedPerson => {
   const at = { x: X + dx, y: Y + dy, z: null };
   return {

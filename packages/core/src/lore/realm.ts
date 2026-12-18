@@ -13,6 +13,7 @@ import { COURT, cultureFolk, cultureId, cultureLabel, epithet, familyFirst, give
 import { buildWorldLore, type Claim, type Relation, type War, type WorldLore } from './world';
 import { DMath } from '../dmath';
 import { thousands } from '../format';
+import { cap } from '../lang/text';
 
 /**
  * Everything the realm details window shows, for a unit of any tier: its rulers and their houses,
@@ -22,7 +23,6 @@ import { thousands } from '../format';
  */
 
 const pick = <T>(rnd: Rng, a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export interface Person {
   given: string;

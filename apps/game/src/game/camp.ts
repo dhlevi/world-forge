@@ -20,6 +20,7 @@ import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/til
 import { TILE_M } from '@worldforge/core/local/chunk';
 import type { Game } from './game';
 import type { Item } from '../actors/items/item';
+import { chebXY } from '../util';
 
 export type ShelterKind = 'tent' | 'lean_to' | 'windbreak';
 
@@ -236,7 +237,7 @@ export class Camps {
     const z = this.zNow();
     for (const c of this.list) {
       if ((c.z ?? null) !== z) continue;
-      const d = Math.max(Math.abs(c.x - x), Math.abs(c.y - y));
+      const d = chebXY(c.x, c.y, x, y);
       if (d <= CAMP_R && d < bd) {
         bd = d;
         best = c;
@@ -260,7 +261,7 @@ export class Camps {
     const taken = new Set([`${x},${y}`]);
     const free = freeAround(g, x, y, 3, taken);
     const pick = (minD: number): [number, number] => {
-      const i = free.findIndex(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) >= minD);
+      const i = free.findIndex(([a, b]) => chebXY(a, b, x, y) >= minD);
       const p = free.splice(i >= 0 ? i : 0, 1)[0] ?? [x + 1, y];
       return p;
     };
@@ -361,7 +362,7 @@ export class Camps {
     if (!c) return 0;
     let w = 0;
     if (c.fire.lit) {
-      const d = Math.max(Math.abs(c.x - x), Math.abs(c.y - y));
+      const d = chebXY(c.x, c.y, x, y);
       w += FIRE_WARMTH * (d <= 2 ? 1 : 0.5) * (0.6 + 0.4 * c.site.shelter) * (airC < -10 ? 0.6 : 1) * (c.fire.banked ? BANKED_WARMTH : 1);
     }
     if (c.shelter) w += SHELTERS[c.shelter.kind].warmth;

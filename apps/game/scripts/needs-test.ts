@@ -15,12 +15,8 @@ import { bodyMods } from '../src/actors/checks';
 import { MessageDispatcher } from '../src/engine/messages';
 import { Cast } from '../src/actors/cast';
 import { clearBrush, eatPortion } from '../src/rules/tasks';
+import { failures, ok } from './harness';
 
-let failures = 0;
-const ok = (cond: boolean, what: string) => {
-  console.log(`${cond ? 'ok  ' : 'FAIL'} ${what}`);
-  if (!cond) failures++;
-};
 /** How many pixels differ between two portraits. */
 const differ = (a: PortraitSpec, b: PortraitSpec) => {
   const p = paintPortrait(a), q = paintPortrait(b);

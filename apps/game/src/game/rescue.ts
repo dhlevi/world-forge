@@ -23,7 +23,7 @@ import { morale } from '../rules/combat';
 import { fightOf } from '../rules/beasts';
 import type { PopulationView, Resident } from '../world/population';
 import type { Animal } from '../world/fauna';
-import { cap } from '../util';
+import { cap, chebXY } from '../util';
 import type { PlaySession } from './session';
 
 /** How far onlookers are (tiles), and how far the watch hear a cry. */
@@ -47,7 +47,7 @@ export class Rescue {
     if (g.z === s.fauna.lv) for (const a of s.fauna.all()) {
       if (!a.fight || a.health?.dead) continue;
       const id = beastFoe(a);
-      if (this.answered.has(id) || Math.max(Math.abs(a.x - g.px), Math.abs(a.y - g.py)) > 3) continue;
+      if (this.answered.has(id) || chebXY(a.x, a.y, g.px, g.py) > 3) continue;
       this.answered.add(id);
       this.answer(id, a, `the ${a.s.name}`, true);
     }
@@ -56,7 +56,7 @@ export class Rescue {
       const f = r.fight;
       // Not the law, nor one the wanderer set on first, nor a bout in the arena (game/arena.ts: the crowd watches).
       if (!f || f.foe !== 'player' || f.rescue || f.intent === 'arrest' || f.intent === 'bout' || r.harmedBy === 'player' || isWatch(r)) continue;
-      if (this.answered.has(r.p.id) || Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) > 3) continue;
+      if (this.answered.has(r.p.id) || chebXY(r.x, r.y, g.px, g.py) > 3) continue;
       this.answered.add(r.p.id);
       this.answer(r.p.id, r, callName(r, s.people.opinions), f.intent === 'kill' || f.intent === 'rob' || f.intent === 'defend');
     }
@@ -67,8 +67,8 @@ export class Rescue {
   private answer(foe: string, at: { x: number; y: number }, name: string, armed: boolean): void {
     const s = this.s, g = s.game;
     const seen = [...s.people.all()].filter((w) => w.p.id !== foe && !w.fight && !w.plight && w.where !== 'asleep' && w.z === g.z
-      && Math.max(Math.abs(w.x - g.px), Math.abs(w.y - g.py)) <= SEEN && g.isVisible(w.x, w.y))
-      .sort((a, b) => Math.max(Math.abs(a.x - at.x), Math.abs(a.y - at.y)) - Math.max(Math.abs(b.x - at.x), Math.abs(b.y - at.y)));
+      && chebXY(w.x, w.y, g.px, g.py) <= SEEN && g.isVisible(w.x, w.y))
+      .sort((a, b) => chebXY(a.x, a.y, at.x, at.y) - chebXY(b.x, b.y, at.x, at.y));
     const told: string[] = [];
     let helpers = 0, criers = 0;
     // The wanderer's name here (game/reputation.ts): the folk are readier to help a known hero, and
@@ -102,7 +102,7 @@ export class Rescue {
     for (const t of told) g.say(t);
     // At the cry, the watch come: those about, or more sent for.
     if (criers || helpers) {
-      const watch = [...s.people.all()].filter((w) => isWatch(w) && !w.fight && !w.plight && w.where !== 'asleep' && w.z === g.z && Math.max(Math.abs(w.x - g.px), Math.abs(w.y - g.py)) <= CRY);
+      const watch = [...s.people.all()].filter((w) => isWatch(w) && !w.fight && !w.plight && w.where !== 'asleep' && w.z === g.z && chebXY(w.x, w.y, g.px, g.py) <= CRY);
       for (const w of watch.slice(0, 2)) this.join(w, foe);
       if (watch.length && !seen.includes(watch[0]) && g.isVisible(watch[0].x, watch[0].y)) g.say(`${cap(callName(watch[0], s.people.opinions))} shouts and comes running.`);
       if (!watch.length && criers) s.justice.sendWatch(2, foe);
@@ -137,7 +137,7 @@ export class Rescue {
     }
     let moved = false;
     for (let n = 0; n < 20 && r.nextAt <= g.time; n++) {
-      const d = Math.max(Math.abs(r.x - a.x), Math.abs(r.y - a.y));
+      const d = chebXY(r.x, r.y, a.x, a.y);
       const fight = folkFight(r, 'defend'), blow = fight.blows[0];
       if (d > (blow.reach ?? 1)) {
         if (s.people.chase(r, g, { x: a.x, y: a.y, z: r.z })) moved = true;
