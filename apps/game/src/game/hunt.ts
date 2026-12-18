@@ -41,8 +41,16 @@ export interface GameSign {
 
 /** How long a sign is marked (s). */
 const SIGN_S = 12 * 3600;
-/** The chance a step of travel brings a look for signs. */
-const PER_STEP = 0.05;
+/** The chance a step of travel brings a look for signs: in passing, and looking for tracks as the party goes. */
+const PER_STEP = 0.05, PER_STEP_TRACKING = 0.4;
+/**
+ * Tracking enough to notice signs of game in passing, without looking for them (from play, 18
+ * December 2026: tracking grew too fast from the travel map alone); below it, only looking for tracks
+ * as the party goes (`Travel.tracking`) or a Hunt finds them. A passing look teaches little.
+ */
+export const PASSIVE_TRACKING = 22, PASSIVE_LEARN = 0.25;
+/** Looking for tracks as the party goes slows it: three times the time unskilled, half again more at Tracking 60 and above. */
+export const trackingSlow = (level: number) => 3 - 1.5 * Math.min(1, Math.max(0, level) / 60);
 /** Near enough to a sign to take up its trail (m). */
 const NEAR_M = 400;
 /** How far a trail is read ahead, by the grade of the Tracking check (tiles); a skilled tracker reads further (`readAhead`). */
@@ -109,16 +117,22 @@ export class Hunting {
     return hit;
   }
 
-  /** A step of travel: now and then, a look about for signs of game. */
-  onTravelStep(_st: RouteStep): void {
-    if (this.g.dice.random() < PER_STEP) void this.lookForSigns('travel');
+  /** A step of travel: a look for signs now and then (looking for tracks, more often); the extra time it takes looking (s). */
+  onTravelStep(st: RouteStep): number {
+    const a = this.s.player, level = a?.get(Skills)?.effective('tracking') ?? 0;
+    if (this.s.travel.tracking) {
+      if (this.g.dice.random() < PER_STEP_TRACKING) void this.lookForSigns('travel', true);
+      return st.min * 60 * (trackingSlow(level) - 1);
+    }
+    if (level >= PASSIVE_TRACKING && this.g.dice.random() < PER_STEP) void this.lookForSigns('travel');
+    return 0;
   }
 
   /**
    * Looks about for signs of game (Tracking): on the road in passing, or searching (Hunt), which
    * finds more and further. Returns how many were found.
    */
-  async lookForSigns(how: 'travel' | 'search'): Promise<number> {
+  async lookForSigns(how: 'travel' | 'search', looking = how === 'search'): Promise<number> {
     const a = this.s.player;
     if (!a) return 0;
     const list = await this.gameHere();
@@ -131,7 +145,7 @@ export class Hunting {
     if (sky.light < 0.2) mods.push({ why: 'the dark', value: -20 });
     // Rich country has more to find.
     mods.push({ why: total >= 1 ? 'game is plentiful' : total < 0.3 ? 'game is scarce' : 'game', value: Math.round(Math.max(-15, Math.min(10, (total - 0.6) * 15))) });
-    const r = check(a, 'tracking', { difficulty: how === 'travel' ? DC.easy + 5 : DC.easy - 5, mods, now: g.time });
+    const r = check(a, 'tracking', { difficulty: how === 'travel' ? DC.easy + 5 : DC.easy - 5, mods, now: g.time, learn: looking ? 1 : PASSIVE_LEARN });
     const n = how === 'travel' ? (r.ok ? 1 : 0) : ({ fine: 2, success: 1, near: 0, fail: 0, fumble: 0 } as Record<Grade, number>)[r.grade];
     const found: GameSign[] = [];
     for (let i = 0; i < n; i++) {

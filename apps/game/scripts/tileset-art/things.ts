@@ -666,6 +666,17 @@ function thing(name: string, v: number): Sprite | null {
       s.line(2, 12, 13, 5, hex('#5a4630'));
       return finish(s, 75);
     }
+    // A dam (weather-and-world.md, X5d): a row of stones bound with two logs across the water.
+    case 'dam': {
+      const st = ramp('#8a8070'), lg = ramp('#7a5a38');
+      s.rect(0, 4, 16, 2, lg[2]);
+      s.rect(0, 10, 16, 2, lg[1]);
+      for (let x = 1; x < 16; x += 3) {
+        s.ellipse(x, 8, 1.6, 1.8, st[(x % 2) + 2]);
+        s.set(x, 7, st[4]);
+      }
+      return finish(s, 70);
+    }
     // A wayside shrine (religion.md, R3): a stone post, a roofed niche, offerings at its foot.
     case 'wayside_shrine': {
       const st = ramp('#a8a090'), roof = ramp('#7a4a32');

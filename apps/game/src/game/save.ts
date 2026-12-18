@@ -11,6 +11,7 @@ import type { VoyageData } from './voyages';
 import type { CargoData } from './cargo';
 import type { DivingData } from './diving';
 import type { FiresData } from './fires';
+import type { DiggingData } from './digging';
 import type { QuestsData } from './quests';
 import type { EndlessData } from './endless';
 import type { ArenaData } from './arena';
@@ -75,7 +76,7 @@ export interface SaveParts {
   /** The people of the bubble as they stand toward the wanderer, the dead, where people are to be found, the tongues spoken with, and the tracks about (world/opinions.ts, world/senses.ts, game/whereabouts.ts). */
   people?: { opinions: Record<string, OpinionData>; tracks: [number, number, number | null, Track[]][]; dead?: string[]; whereabouts?: Known[]; tongues?: Record<string, number> };
   /** The wanderer's snares, pits and set lines, and the beasts gone from the land or wounded (game/trapping.ts, game/fishing.ts, world/fauna.ts). */
-  wild?: { snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; herbs?: HerbsData; mining?: MiningData; boats?: BoatsData; diving?: DivingData; fires?: FiresData };
+  wild?: { snares?: Snare[]; pits?: Pit[]; lines?: SetLine[]; gone?: string[]; wounded?: WoundedBeast[]; herbs?: HerbsData; mining?: MiningData; boats?: BoatsData; diving?: DivingData; fires?: FiresData; digging?: DiggingData };
   /** The law's record of the wanderer (world/law.ts). */
   law?: LawData;
   /** The quests and the storyteller's events (game/quests.ts, game/events.ts). */
@@ -116,6 +117,8 @@ export interface SaveFile extends SaveParts {
   localMap: number;
   /** One id per game, kept across its saves. */
   id: string;
+  /** The day of the year the game began on (game/calendar.ts; the 110th if none). */
+  startDoy?: number;
   /** A short title for the list: the place begun and the world. */
   title: string;
   savedAt: string;
@@ -132,6 +135,8 @@ export interface SaveFile extends SaveParts {
   /** Ground changed and kept (burnt, dug: docs/design/weather-and-world.md, X5b): [tx, ty, ground id]; roofs gone (burnt), by id. */
   kept?: [number, number, number][];
   roofsGone?: string[];
+  /** Ground dug out on the levels below (X5d): [tx, ty, z, ground id]. */
+  dug?: [number, number, number, number][];
   /** Explored tiles per chunk ("cx,cy" on the ground, "cx,cy@z" on a floor), bit-packed and base64. */
   seen: Record<string, string>;
   log: { t: string; text: string }[];
@@ -184,7 +189,7 @@ export function unpackBits(b64: string, n: number): Uint8Array {
 }
 
 /** A save of the game as it stands. */
-export function makeSave(game: Game, meta: { id: string; settings: WorldSettings; siteId: string; siteName: string; zoom?: number; roofs?: 'off' | 'on' | 'auto'; character?: ActorData; parts?: SaveParts; content?: ContentOptions; dead?: Dead }): SaveFile {
+export function makeSave(game: Game, meta: { id: string; settings: WorldSettings; siteId: string; siteName: string; zoom?: number; roofs?: 'off' | 'on' | 'auto'; character?: ActorData; parts?: SaveParts; content?: ContentOptions; dead?: Dead; startDoy?: number }): SaveFile {
   return {
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
@@ -198,9 +203,11 @@ export function makeSave(game: Game, meta: { id: string; settings: WorldSettings
     place: game.hud.place || meta.siteName,
     player: { x: game.px, y: game.py, ...(game.z !== null ? { z: game.z } : {}), ...(game.aloft ? { aloft: { ...game.aloft } } : {}) },
     time: game.time,
+    ...(meta.startDoy !== undefined && meta.startDoy !== 110 ? { startDoy: meta.startDoy } : {}),
     changes: game.map.exportChanges().ground,
     ...(game.map.exportKept().kept.length ? { kept: game.map.exportKept().kept } : {}),
     ...(game.map.exportKept().roofsGone.length ? { roofsGone: game.map.exportKept().roofsGone } : {}),
+    ...(game.map.exportFloorsKept().length ? { dug: game.map.exportFloorsKept() } : {}),
     seen: game.map.exportSeen(),
     log: game.hud.log.slice(-40),
     zoom: meta.zoom,
@@ -237,6 +244,7 @@ export function applySave(game: Game, s: SaveFile): void {
   game.time = s.time;
   game.map.importChanges(s.changes, s.floors?.changes);
   game.map.importKept(s.kept ?? [], s.roofsGone ?? []);
+  game.map.importFloorsKept(s.dug ?? []);
   game.map.importSeen(s.seen);
   game.hud.log.splice(0, game.hud.log.length, ...s.log);
   if (s.discovered) game.discovery.import(s.discovered);

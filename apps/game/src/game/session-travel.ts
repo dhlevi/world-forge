@@ -21,9 +21,9 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
     const extra = s.practice.travelStep(st, s.invSlow());
     s.justice.roadside(st);
     s.events.roadside(st);
-    s.hunt.onTravelStep(st);
+    const tracking = s.hunt.onTravelStep(st);
     s.ferries.travelStep(st);
-    return extra + s.curses.travelStep(st) + s.storms.lostWay(st) + s.hazards.travelStep(st);
+    return extra + tracking + s.curses.travelStep(st) + s.storms.lostWay(st) + s.hazards.travelStep(st);
   };
   travel.sightFactor = () => {
     const sky = s.skyNow, w = sky.w;

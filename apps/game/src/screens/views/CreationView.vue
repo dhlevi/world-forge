@@ -23,6 +23,12 @@ const props = defineProps<{ screen: CreationScreen }>();
 const screen = props.screen;
 const ui = screen.state;
 
+const SEASONS: { id: 'spring' | 'summer' | 'autumn' | 'winter'; label: string; about: string }[] = [
+  { id: 'spring', label: 'Spring', about: 'Late spring: the roads drying and the days long.' },
+  { id: 'summer', label: 'Summer', about: 'High summer: warm nights, and fires in the dry woods.' },
+  { id: 'autumn', label: 'Autumn', about: 'Autumn: the harvest in, and the cold coming on.' },
+  { id: 'winter', label: 'Winter', about: 'Deep winter: short days, snow and hunger on the road.' },
+];
 const res = computed(() => {
   void ui.choices;
   void screen.names.value;
@@ -264,6 +270,12 @@ function onMother(e: Event): void {
           <div class="cc-starts">
             <button v-for="sc in res.scenarios" :key="sc.id" :class="{ on: res.scenario.id === sc.id }" :title="sc.about" @click="screen.setScenario(sc.id)">
               <b>{{ sc.label }}</b><span class="dim">{{ sc.about }}</span>
+            </button>
+          </div>
+          <h4>The season it begins in</h4>
+          <div class="cc-starts">
+            <button v-for="sn in SEASONS" :key="sn.id" :class="{ on: (res.season ?? 'spring') === sn.id }" :title="sn.about" @click="screen.setSeason(sn.id)">
+              <b>{{ sn.label }}</b><span class="dim">{{ sn.about }}</span>
             </button>
           </div>
           <div class="row"><button class="primary" @click="screen.begin()">Begin {{ res.scenario.id === 'arrive' ? 'in' : 'near' }} {{ res.home.name }}</button></div>

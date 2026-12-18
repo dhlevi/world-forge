@@ -36,11 +36,11 @@ import { desktop } from '../desktop';
 import { Actor } from '../actors/actor';
 import { Cast } from '../actors/cast';
 import { check, DC } from '../actors/checks';
-import { Body, Identity, Knowledge, Magic, Mood, Skills, type Moodlet } from '../actors/components';
+import { Body, History, Identity, Knowledge, Magic, Mood, Skills, type Moodlet } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { Needs, type NeedId } from '../actors/needs';
 import { Health } from '../actors/health';
-import { airWord, seasonOf, type PlaceClimate } from './calendar';
+import { airWord, seasonOf, seasonStartDoy, setStartDay, startDay, type PlaceClimate } from './calendar';
 import { HOME_KNOWN_M } from './discovery';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { templateFolk } from '@worldforge/core/names/bundles/index';
@@ -83,6 +83,7 @@ import { Devotions } from './devotion';
 import { Storms } from './storms';
 import { Fires } from './fires';
 import { Hazards } from './hazards';
+import { Digging } from './digging';
 import { swimChance, swimMods } from '../rules/crossing';
 import { Households } from './households';
 import { Renown } from './reputation';
@@ -355,6 +356,8 @@ export class PlaySession {
   readonly fires = new Fires(this);
   /** Floods and forest fires afar (game/hazards.ts; X5c). */
   readonly hazards = new Hazards(this);
+  /** Shafts, tunnels, props, ditches and dams (game/digging.ts; X5d). */
+  readonly digging = new Digging(this);
   /** Climbing trees and walls (game/climbing.ts). */
   readonly climbing = new Climbing(this);
   /** Shoving and leaping (game/feats.ts). */
@@ -540,6 +543,8 @@ export class PlaySession {
     const data = o.restore?.character;
     const who = o.character ?? (data ? Actor.fromJSON(data) : null);
     if (who) this.cast.setPlayer(who);
+    // The game's day 0 in the year: as saved, or the season a new character chose (game/calendar.ts).
+    setStartDay(o.restore ? (o.restore.startDoy ?? 110) : seasonStartDoy(who?.get(History)?.d.season, o.site.lat));
     // The wanderer's purse reckons by the coin of the place (game/coinage.ts).
     this.coins.attach();
     // Illness (actors/illness.ts), for a character made or saved before it.
@@ -1214,6 +1219,8 @@ export class PlaySession {
       this.fires.sparks();
       // Floods and forest fires afar (game/hazards.ts).
       this.hazards.tick();
+      // A dam in a flood breaks (game/digging.ts).
+      this.digging.tick();
     }
     // Fires burning and spreading (game/fires.ts).
     this.fires.tick(t);
@@ -1577,6 +1584,7 @@ export class PlaySession {
       id: o.gameId, settings: o.settings, siteId: o.site.id, siteName: o.site.name, zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
       parts: exportParts(this),
       content: { ...this.state.content },
+      startDoy: startDay(),
       ...(this.state.dead ? { dead: this.state.dead } : {}),
     });
   }

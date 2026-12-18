@@ -50,6 +50,8 @@ const MEMORY_S = 6 * 3600;
 const MAX_STEPS = 60;
 /** How long a fright lasts (seconds), and how far a flight takes them (tiles). */
 const FRIGHT_S = 45, FLIGHT = 14;
+/** Scent (from play): the downwind reach of a clean wanderer (a share; filthy, twice the old reach less), and the reach on every side at full dirt (a share of the beast's smell). */
+export const SCENT_CLEAN = 0.6, SCENT_ABOUT = 0.35;
 /** Tiles past its lair's bounds a beast that keeps to its lair will follow (a horror of the deep: U5). */
 const LAIR_LEASH = 20;
 /** Tiles past its lair's bounds a beast that keeps to its lair notices the wanderer and comes at them. */
@@ -81,6 +83,8 @@ export interface Presence {
   veil?: number;
   /** Sneak skill (0 to 100). */
   sneak: number;
+  /** How strongly the wanderer smells (0 fresh-washed to 1 filthy or bloodied): sneaking and veils do not hide it. */
+  scent?: number;
   /** Daylight, 0 (night) to 1. */
   light: number;
   /** The way the wind blows (a unit vector, x east, y south), and its strength (0 calm). */
@@ -399,7 +403,11 @@ export class Fauna {
     a.noticed = g.time;
     if (h.dead) return;
     if (a.state === 'sleep' || a.state === 'lying') a.state = 'idle';
-    if (a.fight) return;
+    // Every blow is heard: those about take fright again, even when this one is already fighting (from play).
+    if (a.fight) {
+      this.alarm(a, g);
+      return;
+    }
     const cornered = this.cornered(a, g) || h.capacities().moving < 0.5;
     const fights = morale(h) >= f.breaks && (f.fights === 'back' || (f.fights === 'cornered' && cornered));
     // Those about who are not hunters themselves take fright at it too: the rest of the herd, and
@@ -678,11 +686,14 @@ export class Fauna {
     const hide = (who.sneaking ? Math.max(0.25, 0.55 - who.sneak / 250) : 1) * (who.veil ?? 1);
     const see = a.s.sight * hide * (0.35 + 0.65 * who.light);
     if (d <= see && g.isVisible(a.x, a.y)) return true;
-    // Scent: the wind carries it from the wanderer to the animal.
+    // Scent: the wind carries it from the wanderer to the animal, the further the dirtier they are;
+    // and about them on every side close by, more so when dirty (from play: not hidden by sneaking or a veil).
+    const reek = SCENT_CLEAN + (1 - SCENT_CLEAN) * (who.scent ?? 0.5) * 2;
     if (who.wind.strength > 0.5 && d > 0) {
       const ux = (a.x - g.px) / d, uy = (a.y - g.py) / d;
-      if (ux * who.wind.x + uy * who.wind.y > 0.6 && d <= a.s.smell * Math.min(1.5, 0.5 + who.wind.strength / 6)) return true;
+      if (ux * who.wind.x + uy * who.wind.y > 0.6 && d <= a.s.smell * Math.min(1.5, 0.5 + who.wind.strength / 6) * reek) return true;
     }
+    if (d <= a.s.smell * SCENT_ABOUT * (who.scent ?? 0.5)) return true;
     return d <= 1.5;
   }
 

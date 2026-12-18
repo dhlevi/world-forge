@@ -47,6 +47,8 @@ export interface HistoryData {
   start?: StartHook;
   /** How the game began (a starting scenario id: actors/creation/scenarios.ts). */
   scenario?: string;
+  /** The season the game began in (game/calendar.ts `StartSeason`; spring if none). */
+  season?: 'spring' | 'summer' | 'autumn' | 'winter';
   /** Foes defeated in play, by kind (a beast's name, robbers, the watch...), for the character sheet (game/fights.ts, `defeated`). */
   kills?: Record<string, number>;
 }

@@ -123,6 +123,8 @@ export interface Resident {
   greetedAt?: number;
   /** Stood aside for the wanderer: they keep out of the way until then (game seconds), and do not walk back to their place at once. */
   asideUntil?: number;
+  /** Fighting a fire until then (game seconds: game/fires.ts moves them meanwhile). */
+  firefight?: number;
   /** A cutpurse caught with a hand at the wanderer's purse (game seconds). */
   caughtAt?: number;
   /** When the wanderer last tried their purse (game/justice.ts, `pickPocket`): they hold it close for a while. */
@@ -357,6 +359,10 @@ export class Population {
     for (const r of [...this.byId.values()]) {
       if (r.fight || r.plight || r.kept || spellbound(r, T)) continue;
       // Stood aside for the wanderer: they wait where they stepped to, until the wanderer has passed.
+      if (r.firefight !== undefined) {
+        if (T < r.firefight) continue;
+        r.firefight = undefined;
+      }
       if (r.asideUntil !== undefined) {
         if (T < r.asideUntil && cheb(r, g.px, g.py) <= 2) continue;
         r.asideUntil = undefined;

@@ -7,7 +7,7 @@
 import { isBlizzard } from './storms';
 import { hashString } from '@worldforge/core/gen/rng';
 import { dayOfYear, groundAt, lightAt, moonAt, seasonAt, sunAt, sunTimes, weatherAt, type ClimatePoint, type GroundState, type Moon, type Sun, type Weather } from '@worldforge/core/weather/weather';
-import { START_DAY_OF_YEAR, type PlaceClimate } from './calendar';
+import { startDay, type PlaceClimate } from './calendar';
 import type { Grade } from '../actors/checks';
 import { compassWord } from '../util';
 
@@ -66,7 +66,10 @@ export function windWord(ms: number): string {
 const windRank = (ms: number) => (ms < 8 ? 0 : ms < 13.9 ? 1 : ms < 17.2 ? 2 : 3);
 
 export class WeatherService {
-  readonly clock = { startDoy: START_DAY_OF_YEAR };
+  /** The weather's clock: day 0's day of the year, this game's (game/calendar.ts `startDay`). */
+  get clock(): { startDoy: number } {
+    return { startDoy: startDay() };
+  }
   readonly seed: number;
   private place: ClimatePoint;
   private wCache = new Map<number, Weather>();

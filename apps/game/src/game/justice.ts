@@ -415,8 +415,14 @@ export class Justice {
    * are too few, more are sent for from their post, and come in a few minutes (a village's men take
    * longer). Those already fighting the wanderer count.
    */
-  callWatch(at: Resident, n: number): void {
+  callWatch(at: Resident, n: number, delay = 0): void {
     const g = this.s.game;
+    // Sent for after a while (a fire to fight first: game/fires.ts, arson), not set on at once.
+    if (delay > 0) {
+      const place = this.settlement();
+      if (place && !this.watchComing) this.watchComing = { at: g.time + delay, n: Math.min(n, g.hud.settlement?.tier === 'village' ? 2 : 3), place };
+      return;
+    }
     const already = [...this.s.people.all()].filter((w) => isWatch(w) && w.fight?.foe === 'player').length;
     // Those of the watch about who hear the cry (within a long street's reach); the rest are sent for.
     const watch = [...this.s.people.all()].filter((w) => isWatch(w) && !w.fight && !w.plight && w.where !== 'asleep' && w.z === g.z && Math.max(Math.abs(w.x - at.x), Math.abs(w.y - at.y)) <= 50);

@@ -251,6 +251,12 @@ export class CreationScreen extends Screen {
     if (ch) this.state.choices = { ...ch, scenario: id };
   }
 
+  /** Chooses the season the game begins in. */
+  setSeason(id: 'spring' | 'summer' | 'autumn' | 'winter'): void {
+    const ch = this.state.choices;
+    if (ch) this.state.choices = { ...ch, season: id };
+  }
+
   begin(): void {
     const res = this.resolved();
     if (!res || !this.drawn) return;

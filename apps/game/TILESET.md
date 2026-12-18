@@ -252,6 +252,7 @@ Over the ground, transparent background. Trees fill most of the tile (a crown se
 | `ferry_bell` | A brass bell on a post at a ferry's landing: ring it to call the ferryman (water.md, W3). | blocks | 1 | `i` #b08a3a |
 | `rockfall` | A heap of broken rock and timber fallen from a mine gallery's roof, filling it: dug through to pass (alchemy.md, A4c). | blocks, opaque | 2 variants | `%` #6e665c |
 | `wayside_shrine` | A little roofed shrine on a stone post by a road, a carved image in its niche, offerings at its foot (religion.md, R3). | blocks | | `T` #a08a6a |
+| `dam` | Stones heaped across a stream, bound with logs and earth; the water deeper behind it (weather-and-world.md, X5d). | passable | | `=` #7a6a52 |
 | `tree_burnt` | A tree burnt by fire: blackened, leafless trunk and great limbs (weather-and-world.md, X5b). | blocks | | `Y` #2e2622 |
 
 ## Stones, earthworks and town things

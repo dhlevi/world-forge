@@ -102,6 +102,8 @@ export class Travel {
   planning = false;
   speed = 1;
   stopAtDusk = true;
+  /** Looking for tracks as the party goes (from play, 18 December 2026; game/hunt.ts): slower, and signs of game found by any tracker. */
+  tracking = false;
   /** How the route is chosen (backlog T2): the quickest, the most direct, or keeping to the roads; and whether to go round fords. */
   routeMode: 'fastest' | 'direct' | 'roads' = 'fastest';
   avoidFords = false;

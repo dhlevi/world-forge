@@ -172,7 +172,8 @@ export const ALL_FAITHS: Partial<Record<Deed, number>> = { murder: -5 };
 /** The tenets (core lore/faiths.ts `TENETS`) that judge deeds, and by how much piety. */
 export const TENET_DEEDS: Record<string, Partial<Record<Deed, number>>> = {
   pacifism: { murder: -10, killFoe: -6, woundPerson: -2 },
-  nature: { killBeast: -1, fellTree: -1 },
+  // (A beast killed is judged only by a tenet against hunting or meat, which no faith yet holds: from play, 18 December 2026.)
+  nature: { fellTree: -1 },
   sacredGroves: { fellTree: -4 },
   charity: { alms: 2 },
   mendicants: { alms: 1 },

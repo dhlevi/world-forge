@@ -6,7 +6,7 @@ alight, mines and tunnels dug, water dammed and drained. Read it with [survival.
 (the weather as built), [fieldcraft.md](fieldcraft.md) (fire, felling, digging pits),
 [navigation.md](navigation.md) (the travel map) and [underworld.md](underworld.md) (what lies below).
 
-**Status: designed in stages with the user (17 December 2026); X5a to X5c built.** Vision of 11 December 2026 from the player's notes. A step of its own, after religion
+**Status: designed in stages and built, X5a to X5d (17 December 2026).** Vision of 11 December 2026 from the player's notes. A step of its own, after religion
 (the order decided 11 December 2026: crafting, magic, alchemy, religion, then weather and the
 world). Numbers below are proposed.
 
@@ -189,6 +189,35 @@ in `hazards-test.ts`. Asked of the worker once a game day, within 4° of the wan
   Talked of (game/talking.ts) within 150 km.
 - **Not yet:** relief work at the boards; journeys planned round a fire (they stop at it); the local
   map's flood or ash on chunks already loaded when it begins.
+
+## X5d, as built (17 December 2026)
+
+Built in `apps/game/src/game/digging.ts`; tested in `digging-test.ts`.
+
+- **The levels below kept** (game/map.ts `setFloorGroundKept`; game/save.ts `dug`): a tile's ground
+  on a level below, dug out, kept and saved; the level made in a chunk that had none, and put back
+  as the chunk comes.
+- **A shaft** (decided with the user: anywhere): sunk where the wanderer stands, on the land or a
+  floor below, down a level: through soft ground with a spade, shovel or pick, six hours, four poles
+  to prop it; through rock (or below the first level) with a pick, sixteen; the hours by Mining (1.25
+  times at none, down to two thirds). A cave, mine, cellar or the deep there (a floor that is not
+  rock): broken into, a ladder let down. Else a chamber at its foot, its tile rock floor, solid rock
+  about it. A ladder down at its head, up at its foot.
+- **A tunnel** on a level below, through the rock or into the dark beside (not on a slant): a pick,
+  three hours; through the earth of the first level under soft land, a spade will do, an hour and a
+  half, and with no pit prop within three paces it falls in one time in four (a fall of earth to dig
+  through again, and a bruise). **A pit prop** set with a pole.
+- **A ditch** in soft ground, an hour with a spade, shovel or pick: where a run of four or more ditch
+  tiles touches a small still pool (shallow water or marsh, eighty tiles or fewer; no river, deep
+  water or sea) and its lowest tile lies below the pool, the pool drains to mud.
+- **A dam** across a stream's shallows (river ground near): eight stones and two logs or poles, four
+  hours, Masonry (a fumble washes it away): a new tile, `dam`, walked along. Within twelve paces, the
+  banks beside the stream upstream (as high as the dam or a metre more) go under shallow water; the
+  stream's deep channel below runs shallow, and a third of its shallows away from the deep dry to mud.
+  A flood there (game/hazards.ts) breaks it: its ground put back, the dam gone. Kept in the save.
+- **Not yet:** the water of a dam spreading by flow rather than by height and reach; tunnels in
+  earth falling in later, not only as they are dug; seams of ore met while tunnelling (mining's veins
+  are the worker's).
 
 ## Open questions
 

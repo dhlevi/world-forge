@@ -346,6 +346,8 @@ const OBJECT: Def[] = [
   // A wayside shrine by a road (docs/design/religion.md, R3): a little roofed niche on a post, offerings at its foot.
   // A tree a fire has burnt (weather-and-world.md, X5b): a blackened, leafless trunk.
   o('tree_burnt', 'Y', '#2e2622', 'a burnt tree', 'A tree burnt black, its leaves and twigs gone, its trunk and great limbs charred.', { opaque: false }),
+  // A dam across a stream (weather-and-world.md, X5d): stones and logs, the water held behind it; walked along.
+  o('dam', '=', '#7a6a52', 'a dam', 'Stones heaped across the stream and bound with logs and earth, the water standing deeper behind it.', { pass: true }),
   o('wayside_shrine', 'T', '#a08a6a', 'a wayside shrine', 'A little roofed shrine on a stone post by the road, a carved image in its niche and small offerings at its foot.'),
 ];
 

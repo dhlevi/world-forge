@@ -21,7 +21,7 @@
  * again from the weather, and are not saved.
  */
 import { hashString } from '@worldforge/core/gen/rng';
-import { START_DAY_OF_YEAR } from './calendar';
+import { startDay } from './calendar';
 import { cap } from '../util';
 import type { AnimalGroup, RealmNode, RealmsInfo } from '../worker/protocol';
 import { HARVEST_HI, HARVEST_LO, harvestDay, harvestOf } from '../worker/trade';
@@ -262,7 +262,7 @@ export class Realms {
 
   /** The game day of the harvest for a realm, the latest on or before a day. */
   private harvestDay(r: RealmNode, day: number): number {
-    return harvestDay(r, day, START_DAY_OF_YEAR);
+    return harvestDay(r, day, startDay());
   }
 
   /** The day for which the worker has been asked for the realms' harvests (-1: none asked). */
@@ -283,7 +283,7 @@ export class Realms {
     if (ask && this.info) {
       if (this.harvestsAsked !== today) {
         this.harvestsAsked = today;
-        void ask(this.s.o.settings.seed, today, START_DAY_OF_YEAR).then((list) => {
+        void ask(this.s.o.settings.seed, today, startDay()).then((list) => {
           for (const [rid, hd, h] of list) {
             const was = this.harvests.get(rid);
             if (!was || was.day <= hd) this.harvests.set(rid, { day: hd, h });
@@ -299,7 +299,7 @@ export class Realms {
 
   /** A harvest from the weather of its season, against the seasons about it. */
   harvestOf(r: RealmNode, day: number): number {
-    return harvestOf(this.s.o.settings.seed, r, day, START_DAY_OF_YEAR);
+    return harvestOf(this.s.o.settings.seed, r, day, startDay());
   }
 
   /** The harvest in words. */

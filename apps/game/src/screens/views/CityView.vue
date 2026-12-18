@@ -29,7 +29,9 @@ let W = 0, H = 0, dpr = 1;
 /** View: the image point at the centre, and screen pixels per image pixel. */
 let vx = 0, vy = 0, scale = 1;
 
-const groups = computed(() => (void ui.known, KIND_ORDER.map((k) => ({ kind: k, name: (site.halls ? HALL_KIND_NAMES[k] : undefined) ?? KIND_NAMES[k], list: screen.allPlaces().filter((p) => p.kind === k) })).filter((g) => g.list.length)));
+// Each kind's places nearest first, by the minutes on foot (from play, 18 December 2026); sorted again
+// on arriving somewhere or setting out, not on every step of the walk.
+const groups = computed(() => (void ui.known, void ui.at, void ui.walking, KIND_ORDER.map((k) => ({ kind: k, name: (site.halls ? HALL_KIND_NAMES[k] : undefined) ?? KIND_NAMES[k], list: screen.allPlaces().filter((p) => p.kind === k).map((p) => ({ p, m: screen.minutesExact(p) })).sort((a, b) => a.m - b.m).map((x) => x.p) })).filter((g) => g.list.length)));
 // The keys go through the list in the order it is shown.
 screen.listed = () => groups.value.flatMap((g) => g.list);
 const here = computed(() => screen.place(ui.at));

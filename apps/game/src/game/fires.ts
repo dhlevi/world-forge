@@ -29,6 +29,10 @@ import type { PlaySession } from './session';
 
 export type Fuel = 'grass' | 'brush' | 'wood' | 'tree' | 'boards';
 
+/** A burn on walking into the flames, and again every SCORCH_S seconds in them (severity, plus up to 2). */
+export const SCORCH_SEV = 3, SCORCH_S = 5;
+/** Townsfolk who come to a fire at most; the chance a minute one beside a burning tile beats it out; the watch's delay after arson (s, and up to as much again). */
+export const FIREFIGHTERS = 10, HELPER_PUTS = 0.3, WATCH_AFTER_S = 120;
 /** Minutes each fuel burns; its readiness to catch (a minute, from a burning neighbour, at full dryness and no wind). */
 export const BURN_MIN: Record<Fuel, number> = { grass: 3, brush: 8, wood: 25, tree: 40, boards: 20 };
 export const CATCH: Record<Fuel, number> = { grass: 0.25, brush: 0.3, wood: 0.18, tree: 0.1, boards: 0.22 };
@@ -61,6 +65,7 @@ export class Fires {
 
   install(): void {
     this.s.game.fireMarks = () => this.marks();
+    this.s.game.burningAt = (x, y) => this.isBurning(x, y);
   }
 
   private get g() {
@@ -156,6 +161,7 @@ export class Fires {
 
   /** The fire's minutes: spreading, burning out, put out by rain or townsfolk; the wanderer and those about harmed. */
   tick(t: number): void {
+    this.scorch(t);
     if (!this.burning.size) {
       this.at = t;
       return;
@@ -173,9 +179,10 @@ export class Fires {
       const dry = this.dryness(now), wd = this.wind(now), w = this.s.weather.weather(now / 3600);
       const out = w.rainMm > 3 ? 0.5 : w.rainMm > 1 ? 0.25 : 0;
       const town = this.townsfolk();
+      const helped = town ? this.fight(now) : new Set<string>();
       const fresh: Burning[] = [];
       for (const b of [...this.burning.values()]) {
-        if ((out && rnd() < out) || (town && rnd() < 0.05)) {
+        if ((out && rnd() < out) || (town && rnd() < 0.01) || (helped.has(this.key(b.x, b.y)) && rnd() < HELPER_PUTS)) {
           this.burning.delete(this.key(b.x, b.y));
           continue;
         }
@@ -209,6 +216,32 @@ export class Fires {
     g.refresh();
   }
 
+  /**
+   * Townsfolk fighting the fire (from play, 18 December 2026): up to FIREFIGHTERS of those near go
+   * to the flames nearest them, and each beside a burning tile beats it out a chance a minute; the
+   * old, the young and the frail keep back. Returns the keys of the tiles someone stands beside.
+   */
+  private fight(now: number): Set<string> {
+    const g = this.g, beside = new Set<string>();
+    const near = [...this.s.people.all()].filter((r) => r.present && r.z === null && !r.fight && !r.plight && r.p.template !== 'bandit' && r.where !== 'asleep' && r.p.age >= 14 && r.p.age < 65 && Math.max(Math.abs(r.x - g.px), Math.abs(r.y - g.py)) <= 30);
+    let n = 0;
+    for (const r of near) {
+      let best: Burning | null = null, bd = 1e9;
+      for (const b of this.burning.values()) {
+        const d = Math.max(Math.abs(b.x - r.x), Math.abs(b.y - r.y));
+        if (d < bd) { bd = d; best = b; }
+      }
+      if (!best || bd > 25) continue;
+      if (++n > FIREFIGHTERS) break;
+      r.firefight = now + 90;
+      r.where = 'fighting the fire';
+      if (bd > 1) for (let i = 0; i < 8 && Math.max(Math.abs(best.x - r.x), Math.abs(best.y - r.y)) > 1; i++) if (!this.s.people.stepToward(r, g, best)) break;
+      // Beside the flames: each burning tile next to them is beaten at.
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (this.isBurning(r.x + dx, r.y + dy)) beside.add(this.key(r.x + dx, r.y + dy));
+    }
+    return beside;
+  }
+
   /** Townsfolk about to fight a fire (in a settlement, three or more of its people near). */
   private townsfolk(): boolean {
     const g = this.g;
@@ -235,17 +268,43 @@ export class Fires {
     }
   }
 
+  /** When the wanderer was last burnt by the flames they stand in (null: not in them). */
+  private scorchedAt: number | null = null;
+
+  /**
+   * The wanderer in the flames (from play, 18 December 2026): burnt at once on walking in, and again
+   * every SCORCH_S seconds they stay, each burn worse than a minute's in the old reckoning.
+   */
+  private scorch(t: number): void {
+    const g = this.g, a = this.s.player, h = a?.get(Health);
+    if (!h || g.z !== null || this.s.state.mode !== 'local' || !this.isBurning(g.px, g.py)) {
+      this.scorchedAt = null;
+      return;
+    }
+    const burn = () => h.hurt({ kind: 'burn', sev: SCORCH_SEV + Math.round(g.dice.random() * 2), cause: 'the flames', now: t });
+    if (this.scorchedAt === null || t - this.scorchedAt > 120) {
+      this.scorchedAt = t;
+      burn();
+      g.say('You are in the flames, and they burn you!', undefined, 'hurt');
+      return;
+    }
+    const n = Math.min(10, Math.floor((t - this.scorchedAt) / SCORCH_S));
+    if (n < 1) return;
+    this.scorchedAt += n * SCORCH_S;
+    for (let i = 0; i < n; i++) burn();
+    if (t - this.told.flames > 20) {
+      this.told.flames = t;
+      g.say('The flames are about you, and you burn!', undefined, 'hurt');
+    }
+  }
+
   /** The wanderer, folk and beasts in the flames burnt; the wanderer in thick smoke choking. */
   private harm(now: number): void {
     const g = this.g, a = this.s.player;
     if (a && g.z === null) {
-      if (this.isBurning(g.px, g.py)) {
-        a.get(Health)?.hurt({ kind: 'burn', sev: 2 + Math.round(g.dice.random() * 3), cause: 'the flames', now });
-        if (now - this.told.flames > 120) {
-          this.told.flames = now;
-          g.say('The flames are about you, and you burn!', undefined, 'hurt');
-        }
-      } else if (this.smokeAt(g.px, g.py) >= 1) {
+      // (Burns in the flames themselves come by the second: scorch.)
+      if (this.isBurning(g.px, g.py)) void 0;
+      else if (this.smokeAt(g.px, g.py) >= 1) {
         const n = a.get(Needs);
         if (n) n.d.fatigue = Math.min(100, n.d.fatigue + 0.5);
         if (now - this.told.smoke > 600) {
@@ -325,7 +384,8 @@ export class Fires {
     if (!seen.length) return;
     this.s.say('"Fire! Fire-raiser!" someone cries. "Fetch the watch!"');
     for (const r of seen) this.s.people.opinions.add(r.p.id, r.p.name, 'saw you set a fire', -30, g.time, 60, false);
-    if (this.s.law.crime(place, 'arson', 'the town', seen.length, g.time)) this.s.justice.callWatch(seen[0], 3);
+    // The watch are sent for, but the fire comes first: they are some minutes coming (from play).
+    if (this.s.law.crime(place, 'arson', 'the town', seen.length, g.time)) this.s.justice.callWatch(seen[0], 3, WATCH_AFTER_S + g.dice.random() * WATCH_AFTER_S);
     void x;
     void y;
   }

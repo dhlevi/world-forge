@@ -71,6 +71,8 @@ export class GameMap {
     this.onAdd(c);
     // The ground changed and kept (burnt, dug: X5b), and roofs gone, over the worker's baseline.
     for (const [x, y, id] of this.keptIn.get(nkey(c.cx, c.cy)) ?? []) c.ground[(y - c.cy * CHUNK) * CHUNK + (x - c.cx * CHUNK)] = id;
+    // The ground dug out below (X5d): a level made where there was none, or its tiles over the worker's.
+    for (const [x, y, z, id] of this.keptFloorIn.get(nkey(c.cx, c.cy)) ?? []) this.floorTile(c, z)[(y - c.cy * CHUNK) * CHUNK + (x - c.cx * CHUNK)] = id;
     if (this.roofsGone.size && c.roofs) c.roofs = c.roofs.filter((r) => !this.roofsGone.has(r.id));
     const k = key(c.cx, c.cy);
     this.chunks.set(k, c);
@@ -184,6 +186,50 @@ export class GameMap {
     this.keptIn.set(ck, list);
     const a = this.at(tx, ty);
     if (a) a[0].ground[a[1]] = id;
+  }
+
+  /** The ground dug out on the levels below, by chunk (numeric key): [tx, ty, z, id] (docs/design/weather-and-world.md, X5d). */
+  private keptFloorIn = new Map<number, [number, number, number, number][]>();
+
+  /** A chunk's level z, made (empty) if it has none yet: its ground array. */
+  private floorTile(c: ChunkData, z: number): Uint8Array {
+    const N = CHUNK * CHUNK;
+    let l = (c.layers ?? []).find((x) => x.z === z);
+    if (!l) {
+      l = { z, ground: new Uint8Array(N), object: new Uint8Array(N), area: new Uint16Array(N) } as (typeof c.layers)[number];
+      (c as { layers: (typeof c.layers)[number][] }).layers = [...(c.layers ?? []), l];
+      const ls = this.layers.get(key(c.cx, c.cy));
+      if (ls) ls.set(z, l as unknown as Layer);
+      const fl = this.fastLayers.get(nkey(c.cx, c.cy));
+      if (fl) fl.set(z, l as unknown as Layer);
+    }
+    return l.ground;
+  }
+
+  /** Sets a tile's ground on a level below (dug out: a shaft's foot, a tunnel), kept and saved; the level made if there was none. */
+  setFloorGroundKept(tx: number, ty: number, z: number, id: number): void {
+    const ck = nkey(Math.floor(tx / CHUNK), Math.floor(ty / CHUNK));
+    const list = this.keptFloorIn.get(ck) ?? [];
+    const i = list.findIndex(([x, y, zz]) => x === tx && y === ty && zz === z);
+    if (i >= 0) list[i] = [tx, ty, z, id];
+    else list.push([tx, ty, z, id]);
+    this.keptFloorIn.set(ck, list);
+    const c = this.fast.get(ck);
+    if (c) this.floorTile(c, z)[(ty - Math.floor(ty / CHUNK) * CHUNK) * CHUNK + (tx - Math.floor(tx / CHUNK) * CHUNK)] = id;
+  }
+
+  exportFloorsKept(): [number, number, number, number][] {
+    return [...this.keptFloorIn.values()].flat();
+  }
+
+  importFloorsKept(kept: [number, number, number, number][]): void {
+    this.keptFloorIn.clear();
+    for (const [x, y, z, id] of kept) {
+      const ck = nkey(Math.floor(x / CHUNK), Math.floor(y / CHUNK));
+      const list = this.keptFloorIn.get(ck) ?? [];
+      list.push([x, y, z, id]);
+      this.keptFloorIn.set(ck, list);
+    }
   }
 
   /** A roof gone (burnt), and its house open to the sky. */

@@ -20,6 +20,7 @@ import { CHUNK } from '@worldforge/core/local/chunk';
 import type { AshLand, FireHazard, FloodHazard, Hazards as HazardData } from '../worker/hazards';
 import type { ChunkData, MarketNode, RouteStep } from '../worker/protocol';
 import { bearing, compassWord, kmBetween } from '../util';
+import { START_DAY_OF_YEAR, startDay } from './calendar';
 import type { PlaySession } from './session';
 
 const DAY = 86400;
@@ -40,8 +41,9 @@ export class Hazards {
     return this.s.game;
   }
 
+  /** The day as the worker reckons it: its clock begins on the 110th of the year, so this game's start (game/calendar.ts) is added in. */
   private day(t = this.g.time): number {
-    return Math.floor(t / DAY);
+    return Math.floor(t / DAY) + ((startDay() - START_DAY_OF_YEAR + 365) % 365);
   }
 
   /** Asks the worker for today's, where the wanderer is (again when the day turns or they go far). */

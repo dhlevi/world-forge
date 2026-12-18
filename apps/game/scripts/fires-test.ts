@@ -136,8 +136,10 @@ async function moved(...args: Parameters<typeof play>): Promise<PlaySession> {
   f.ignite(g.px, g.py);
   s.game.time += 60;
   f.tick(s.game.time);
-  ok(a.need(Health).d.wounds.some((w) => w.cause === 'the flames') && /you burn/.test(s.hud.log.map((l) => l.text).join(' ')), 'standing in the flames, the wanderer burns');
-  // Beaten out, doused.
+  ok(a.need(Health).d.wounds.some((w) => w.cause === 'the flames') && /burn you/.test(s.hud.log.map((l) => l.text).join(' ')), 'standing in the flames, the wanderer burns');
+  // Beaten out, doused (out of the flames, and whole again).
+  (f as unknown as { burning: Map<string, unknown> }).burning.clear();
+  a.need(Health).d.wounds = [];
   f.dryOverride = 0.2;
   f.ignite(g.px + 1, g.py);
   ok(f.actions(g.px + 1, g.py).some((x) => x.id === 'fire:beat'), 'grass alight may be beaten out');

@@ -381,6 +381,9 @@ function onKey(e: KeyboardEvent): void {
   } else if (e.code === 'KeyN' && plain) {
     journey.stopAtDusk = !journey.stopAtDusk;
     tick.value++;
+  } else if (e.code === 'KeyT' && plain) {
+    journey.tracking = !journey.tracking;
+    tick.value++;
   } else if (e.code === 'KeyA' && plain) {
     journey.avoidFords = !journey.avoidFords;
     replan();
@@ -512,6 +515,7 @@ onBeforeUnmount(() => journey.stop());
             </select>
             <kbd>R</kbd>
           </label>
+          <label class="check" title="Look for tracks as you go (T): much slower, the quicker the better you track; signs of game found even by a novice, and Tracking learnt by it"><input v-model="journey.tracking" type="checkbox" @change="tick++" /> Look for tracks <kbd>T</kbd></label>
           <label class="check" title="Stop for the night when the light fails (N)"><input v-model="journey.stopAtDusk" type="checkbox" @change="tick++" /> Stop at dusk <kbd>N</kbd></label>
           <label class="check" title="Go round rivers to be forded where there is a way, and never swim one (A)"><input v-model="journey.avoidFords" type="checkbox" @change="replan" /> Avoid rivers <kbd>A</kbd></label>
           <span class="sep" />

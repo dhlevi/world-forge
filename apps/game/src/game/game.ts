@@ -286,6 +286,9 @@ export class Game {
   /** A warning before swimming out into deep water with poor odds (game/session.ts; water.md, W1), or null; and the tile last warned of. */
   swimWarn: () => string | null = () => null;
   private swimAsk: { x: number; y: number } | null = null;
+  /** Whether a tile is alight (game/fires.ts): walking into it is warned of once (from play, 18 December 2026). */
+  burningAt: (x: number, y: number) => boolean = () => false;
+  private fireAsk: { x: number; y: number } | null = null;
   /** In a swimming beast's form (Stage M10): deep water swum at a walk, and without tiring. */
   swimmer: () => boolean = () => false;
   /**
@@ -651,6 +654,15 @@ export class Game {
       }
     }
     this.swimAsk = null;
+    // Into open flames: warned once, then a second step walks in.
+    if (!quiet && this.z === null && this.burningAt(nx, ny) && !this.burningAt(this.px, this.py)) {
+      if (!this.fireAsk || this.fireAsk.x !== nx || this.fireAsk.y !== ny) {
+        this.fireAsk = { x: nx, y: ny };
+        this.say('The ground ahead is alight: step again to walk into the flames.');
+        return false;
+      }
+    }
+    this.fireAsk = null;
     const area0 = this.areaAt(this.px, this.py);
     const wasWet = this.z === null ? this.waterAt(this.px, this.py) : undefined;
     this.from = [this.px, this.py];
