@@ -34,7 +34,19 @@ export interface Wanderer {
   yielded: boolean;
   /** When they last struck or shot at a person (game seconds). */
   struckAt?: number;
+  /** How far they are seen, as a share of the usual: sneaking, a veil of magic (1 if none). */
+  hide?: number;
 }
+
+/**
+ * Seeing the wanderer, and knowing where they are (from play, 19 December 2026). Those after the
+ * wanderer go by where they last saw them, or were told: in sight (SEE_R tiles, less as the wanderer
+ * hides, where the wanderer could see them) or beside them they know; they call out to the others
+ * after them within CALL_R; a bystander who sees the wanderer points them out to the watch (each
+ * REPORT_S or so). Out of sight, they go to where they last knew them to be, then search about it
+ * (SEARCH_R), and give the search up after GIVE_UP_S (the watch WATCH_GIVE_UP_S).
+ */
+export const SEE_R = 14, CALL_R = 18, SEARCH_R = 6, GIVE_UP_S = 180, WATCH_GIVE_UP_S = 600, REPORT_S = 10, REPORT_R = 12;
 
 
 /** Minutes the yielded kneel before getting up and going home, if the wanderer leaves them be. */
@@ -96,6 +108,7 @@ export class Strife {
    */
   private lookout(g: PopulationView, w: Wanderer): void {
     this.springAmbush(g);
+    this.report(g, w);
     for (const r of this.pop.all()) {
       if (r.fight || r.plight || (r.where === 'asleep' && cheb(r, g.px, g.py) > 2)) continue;
       if (r.p.template === 'bandit') this.bandSees(r, g);
@@ -411,8 +424,15 @@ export class Strife {
   private fightWanderer(r: Resident, g: PopulationView, w: Wanderer): boolean {
     const f = r.fight!, h = healthOf(r, g.time), fight = folkFight(r, f.intent);
     let moved = false;
+    // (Set on the wanderer, they knew where the wanderer was then.)
+    f.seen ??= { x: g.px, y: g.py, z: g.z, t: g.time };
     for (let n = 0; n < 60 && r.nextAt <= g.time; n++) {
       const d = cheb(r, g.px, g.py);
+      const sees = this.sees(r, g, w, d);
+      if (sees) {
+        f.seen = { x: g.px, y: g.py, z: g.z, t: g.time };
+        this.callOut(r, g);
+      }
       // Courage gone: the watch and the brave yield (when close), the rest flee.
       const m = morale(h);
       if (m < fight.breaks * (isWatch(r) ? 0.6 : 1)) {
@@ -436,9 +456,10 @@ export class Strife {
           break;
         }
       }
-      // The watch, called, come from farther off; the rest give up a foe gone out of reach.
-      if (g.z !== r.z || d > (f.intent === 'arrest' ? 80 : 30)) {
+      // Out of sight too long: the search given up (the watch keep at it longer).
+      if (!sees && g.time - f.seen.t > (isWatch(r) ? WATCH_GIVE_UP_S : GIVE_UP_S)) {
         this.pop.release(r);
+        if (g.isVisible(r.x, r.y)) this.onSee(`${cap(callName(r, this.pop.opinions))} gives up looking for you.`, r);
         return true;
       }
       // The wanderer has yielded or fallen: the robber robs, the watch arrests, the rest are done.
@@ -497,12 +518,64 @@ export class Strife {
         r.nextAt += blow.seconds / Math.max(0.4, Math.min(1, h.capacities().moving + 0.3));
         continue;
       }
-      if (this.pop.chase(r, g, { x: g.px, y: g.py, z: g.z })) moved = true;
+      // In sight, after them; out of it, to where they were last known to be, then searching about it.
+      const to = sees ? { x: g.px, y: g.py, z: g.z } : this.searchSpot(r, f.seen, g.time);
+      if (to.z === r.z && this.pop.chase(r, g, to)) moved = true;
       else r.nextAt += 0.6;
       r.nextAt += 0.9 / Math.max(0.2, h.capacities().moving);
     }
     return moved;
   }
+
+  /** Whether one after the wanderer sees them now: beside them, or in sight within SEE_R (less as they hide). */
+  private sees(r: Resident, g: PopulationView, w: Wanderer, d: number): boolean {
+    if (r.z !== g.z) return false;
+    if (d <= 1) return true;
+    return d <= SEE_R * (w.hide ?? 1) && g.isVisible(r.x, r.y);
+  }
+
+  /** Where one who has lost sight of the wanderer goes: where they last knew them, then about it (a spot a few seconds at a time). */
+  private searchSpot(r: Resident, seen: { x: number; y: number; z: number | null; t: number }, now: number): { x: number; y: number; z: number | null } {
+    if (cheb(r, seen.x, seen.y) > 1 && now - seen.t < 20) return seen;
+    const rr = mulberry32(hashString(`${r.p.id}#search#${Math.floor(now / 8)}`));
+    return { x: seen.x + Math.round((rr() * 2 - 1) * SEARCH_R), y: seen.y + Math.round((rr() * 2 - 1) * SEARCH_R), z: seen.z };
+  }
+
+  /** One who sees the wanderer calls out where they are to the others after them near (and they know it). */
+  private callOut(r: Resident, g: PopulationView): void {
+    const f = r.fight!;
+    if (g.time - (f.calledAt ?? -1e9) < 3) return;
+    f.calledAt = g.time;
+    for (const o of this.pop.everyone()) {
+      const of = o.fight;
+      if (o === r || !of || of.foe !== 'player' || o.z !== r.z || cheb(o, r.x, r.y) > CALL_R) continue;
+      if (!of.seen || of.seen.t < g.time) of.seen = { x: g.px, y: g.py, z: g.z, t: g.time };
+    }
+  }
+
+  /** A bystander who sees the wanderer while the watch are looking for them out of sight: points them out (the watch near know where). */
+  private report(g: PopulationView, w: Wanderer): void {
+    if (g.time - this.reportAt < REPORT_S) return;
+    this.reportAt = g.time;
+    const looking = [...this.pop.everyone()].filter((o) => o.fight?.foe === 'player' && o.fight.intent === 'arrest' && o.z === g.z && (o.fight.seen?.t ?? 0) < g.time - 5);
+    if (!looking.length) return;
+    for (const b of this.pop.all()) {
+      if (b.fight || b.plight || b.where === 'asleep' || isWatch(b) || b.p.template === 'bandit' || b.z !== g.z) continue;
+      if (cheb(b, g.px, g.py) > REPORT_R * (w.hide ?? 1) || !g.isVisible(b.x, b.y)) continue;
+      let told = false;
+      for (const o of looking) if (cheb(o, b.x, b.y) <= 40) {
+        o.fight!.seen = { x: g.px, y: g.py, z: g.z, t: g.time };
+        told = true;
+      }
+      if (told && g.time - this.reportToldAt > 60) {
+        this.reportToldAt = g.time;
+        this.onSee(`"There! Over there!" ${callName(b, this.pop.opinions)} cries, pointing you out to the watch.`, b);
+      }
+      return;
+    }
+  }
+  private reportAt = -1e9;
+  private reportToldAt = -1e9;
 
   /**
    * Starts a brawl between two people (a tavern quarrel): fists, until one yields or falls. Told if

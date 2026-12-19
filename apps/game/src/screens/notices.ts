@@ -7,13 +7,16 @@
  * understood in English among the rest; 60 and over, all of it. A notice is taken up once it is
  * read, or sounded out by one who speaks the language well enough to follow most of it.
  *
- * Below the work, the town's gossip and nonsense pinned up (game/town/gossip.ts), read the same way.
+ * Below the work, the town's gossip and nonsense pinned up (game/town/gossip.ts), read the same way;
+ * and its wanted posters (game/town/wanted.ts): a face anyone can see, and a price; the wanderer's
+ * own among them, where they are wanted.
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { Skills } from '../actors/components';
 import type { Quest } from '../game/quests';
 import { gossipFor, type Gossip } from '../game/town/gossip';
+import { postersFor, type Poster } from '../game/town/wanted';
 import { readIn, written, type Written } from '../game/town/writing';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import type { PlayScreen } from './play';
@@ -67,6 +70,13 @@ export class NoticesScreen extends Screen {
   }
   private gossip: Gossip[] | null = null;
 
+  /** The wanted posters up (the town's outlaws this week, and the wanderer, where they are wanted). */
+  get wanted(): Poster[] {
+    void this.state.version;
+    return (this.posters ??= postersFor(this.play.session, this.site));
+  }
+  private posters: Poster[] | null = null;
+
   /** Whether the board is still being read (the country about not yet known). */
   get reading(): boolean {
     void this.state.version;
@@ -112,6 +122,7 @@ export class NoticesScreen extends Screen {
     this.state.shown[q.id] = true;
     this.play.advance(60);
     readIn(this.skills, this.site.cultureIndex);
+    if ((q as Partial<Poster>).self) this.play.say('Your own face looks back at you from the board.');
   }
 
   take(q: Quest): void {
@@ -126,10 +137,10 @@ export class NoticesScreen extends Screen {
     if (e.code === 'Escape' || e.code === 'Enter') this.close();
     const n = /^Digit([1-9])$/.exec(e.code)?.[1];
     if (n) {
-      // After the work, the gossip: read only.
+      // After the work, the gossip, then the wanted posters: read only.
       const gi = Number(n) - 1 - this.notices.length;
       if (gi >= 0) {
-        const gp = this.pinned[gi];
+        const gp = gi < this.pinned.length ? this.pinned[gi] : this.wanted[gi - this.pinned.length];
         if (gp) this.read(gp);
         return true;
       }

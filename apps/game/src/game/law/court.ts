@@ -34,7 +34,7 @@ export const ROUGH_CARE = 0.3;
 const COURT_ROLES = ['townhall', 'keep', 'prison', 'barracks', 'hall'];
 
 /** Where the arrest stands, for the dialog. */
-export type CourtStage = 'taken' | 'court' | 'cell' | 'done';
+export type CourtStage = 'taken' | 'court' | 'cell' | 'cart' | 'done';
 
 export interface CourtView {
   stage: CourtStage;
@@ -51,7 +51,7 @@ export interface CourtView {
   options: { id: CourtChoice; label: string; why: string | null }[];
 }
 
-export type CourtChoice = 'quietly' | 'break' | 'fight' | 'pay' | 'hear' | 'dawn' | 'hour' | 'day' | 'week' | 'all' | 'close';
+export type CourtChoice = 'quietly' | 'break' | 'fight' | 'pay' | 'hear' | 'dawn' | 'hour' | 'day' | 'week' | 'all' | 'ride' | 'sleep' | 'slip' | 'arrive' | 'search' | 'bribe' | 'talk' | 'turnkey' | 'dig' | 'close';
 
 export class Court {
   /** The arrest under way (null: none). */

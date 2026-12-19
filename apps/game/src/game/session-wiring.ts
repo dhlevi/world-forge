@@ -72,7 +72,7 @@ export function wireGame(ps: PlaySession): void {
     game.onIce = (x, y, cm, running) => ps.footing.onIce(x, y, cm, running);
     game.onChange = () => ps.redraw();
     // Locked and hidden doors, and traps underfoot (game/below/locks.ts, game/below/hidden.ts).
-    game.barred = (x, y, name) => (ps.prison.lockedAt(x, y) ? (name.startsWith('bars') ? 'The barred gate is locked.' : 'The door is locked and barred from without.') : name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? ps.labyrinths.bump(x, y) ?? ps.locks.bump(x, y) : name === 'door' ? ps.households.bump(x, y) : null);
+    game.barred = (x, y, name) => (ps.prison.lockedAt(x, y) ? `${name.startsWith('bars') ? 'The barred gate is locked.' : 'The door is locked and barred from without.'} (Right-click it to pick or force the lock.)` : name === 'door_secret' ? 'A stone wall blocks the way.' : name === 'door_locked' ? ps.labyrinths.bump(x, y) ?? ps.locks.bump(x, y) : name === 'door' ? ps.households.bump(x, y) : null);
     game.levitating = () => ps.magic.levitating();
     // Held and blinded by magic; a bird's form flying, a swimming beast's swimming (Stage M10).
     // (Held under guard where they stand, with no lockup to put them in: game/law/prison.ts.)

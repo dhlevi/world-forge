@@ -139,3 +139,90 @@ standing) and dungeons.md (the prisons: keeps and forts, their three levels).
   escaped: resisting is put on the record, and what was taken stays with the prison (J4 makes the
   stores a place, and the escape a hunt).
 - **Saved** (`SaveParts.prison`). Tested in `court-test.ts`.
+
+## J3, as built (19 December 2026)
+
+- **When** (`Prison.commit`, `cartTo`): a term of more than five days (`LOCKUP_DAYS`) in a settlement
+  with no prison keep; five or fewer are served in the lockup. The condemned are not carted.
+- **Where to** (`worker/prison.ts`, the `nearestPrison` request): of the prison keeps (their
+  cities) and the prison forts of the realm the court sits in, the nearest; with none in the
+  realm, the nearest of all. Only where the road leaves a day at least of the term to serve in the
+  cell (else the lockup).
+- **The road:** searched and bound, the wanderer is on the travel map in the cart (the travel map's
+  journeys, the local map and the town's view refused: `heldWhy`). The cart goes 4 km an hour from
+  six in the morning to seven at night (52 km a day), on a straight line from the court to the
+  prison, the party's marker moving along it; fed and watered as in the cells. The days on the
+  road count toward the term.
+- **The cart's dialog** (`cartView`): by day, ride on to the night's halt; at the halt, sleep until
+  the morning, or try to slip the bonds; and always, ride on to the prison.
+- **Slipping the bonds** (`slip`): once a night, Sleight of Hand or Athletics (the better) against
+  50. Free, the wanderer is on the travel map where the cart halted, resisting is on the record,
+  and what was taken stays in the cart; failing, beaten and bound tighter, with no more trying that
+  night.
+- **At the prison** (`deliver`): off the cart onto the local map at the keep (its prison block
+  among its city's places) or the fort, and into a cell as in J2 (handed over at the gate, already
+  searched); with no cell to be had there, chained under guard.
+- **Saved:** the cart and the km left (`PrisonData.cart`); a game loaded in the cart or the cells
+  opens its dialog again. Tested in `court-test.ts`.
+
+## J4, as built (19 December 2026)
+
+- **The search hides things** (`Prison.search`): Sleight of Hand against 35 keeps lockpicks, a knife
+  or a key (palmed from the pack, at the belt after) and up to 40 copper hidden.
+- **The stores:** in a prison keep, what the search takes is laid at the galleries' guard post
+  (`worker/prison.ts`, `stores`), to be given back from there at the end, or fetched on the way out.
+  In the lockup and the cart it stays with the watch.
+- **The lock** (`game/below/locks.ts`): the cell's barred gate (a fine lock) and the lockup's door
+  (a common one) are locks to pick (Lockpicking, with picks) or force (Athletics, loud: half the
+  time the turnkeys come running, beat the prisoner and add 3 days).
+- **The cell searched** (the dialog, once a day: Survival against 55): a bent nail and a strip of
+  tin that do for picks.
+- **The turnkey** (at the meals, 8 and 18; "Wait for the turnkey's round" waits to the next):
+  bribed (30 copper by the law's harshness, from coin hidden) or talked round (Persuasion or
+  Deception, the better, against 60; a bribe eases it by 25), once a meal. Success leaves the gate
+  unlocked; a fumble is reported, and 2 days added.
+- **The wall** (in a prison keep's cell, with a knife, or better a pick or spade): a night's
+  scraping at a time, a fourteenth of the way with a knife, a quarter with a tool; caught one night
+  in twelve or so (the hole filled, 3 days added). Through, the old drain lets the wanderer out
+  beyond the walls.
+- **Loose** (off the cell's floor): not yet escaped. On the street the road is open to them
+  (`heldWhy`); out once 20 tiles from the gate, or on the travel map; missed at the turnkey's next
+  round while still within (the bell rung, and escaped all the same); taken by the watch while
+  loose, dragged back to the cell with 5 days added.
+- **Escaped** (`escaped`): a crime of its own (`escape`: the term left, and 10 days more by the
+  law's harshness), at the court that sentenced them; a fugitive of the realm (`Prison.fugitive`).
+  Slipping the cart's bonds (J3) counts the same.
+- **Known across the realm** (`Justice.recognise`): the watch of any town of the realm may know the
+  face, as they know a wanted one; taken there, the escape and the term left are answered for
+  there (and cleared where they were sentenced).
+- **Bounty hunters** (`game/events/wayfarers.ts`, `HUNTERS`): on the roads and in the wilds of the
+  realm, at most every four days, two riders with manacles who come straight for the fugitive and
+  set on them; yielded or beaten down, they cart them to the nearest prison (J3) for the term left
+  and the escape's days.
+- **Saved:** the held and the fugitive (`SaveParts.prison`; a J2 or J3 save, the held alone, still
+  loads). Tested in `escape-test.ts`.
+- **Not yet:** the half-dug tunnel in the pit as a way out of its own (the scraped wall stands for
+  it); J5, rescue.
+
+## Pursuit by what is known, and wanted posters (19 December 2026, from play)
+
+- **The watch know only what they see or are told** (`world/strife.ts`). Every pursuer keeps
+  `seen`, the last place and time the wanderer was known to be. A pursuer who can see them (within
+  14 tiles, in the light, through their sneaking and any veil: `Wanderer.hide`) updates it and calls
+  out to other watch within 18 tiles; one who can't goes to where they were last known and casts
+  about within 6 tiles. Out of sight too long (3 minutes; the watch, 10), they give up. The old
+  pursuit, which always knew where the wanderer was and let go at a distance, is gone.
+- **Told:** a crier calling the watch gives them the place of the crime; townsfolk who can see the
+  wanderer point them out to watch searching with stale knowledge ("There! Over there!"), at most
+  every 10 seconds, within 12 tiles of the townsman and 40 of the watch.
+- **The prison's turnkeys:** when the bell rings for a missed prisoner (`Prison.missed`), three
+  turnkeys come out of the gaol (`Justice.turnkeysOut`), knowing only the empty cell, and hunt by
+  the same rules.
+- **Wanted posters** (`game/town/wanted.ts`, on the notice board): the town's own outlaws (none or
+  one in a village, one or two in a town, two or three in a city, the same through a week), each a
+  name and byname, a crime, a drawn face and a price; and the wanderer's own, where they are wanted
+  there or have broken out of a gaol of the realm: their face as the town remembers it (clean, scars
+  kept), described, named only where they are notorious, the crimes and the price (20 + half the
+  fine + 4 a day of the term, +150 for the rope, +40 + 4 a day left for a gaol broken; at most 2000
+  copper). The face and the sum show to anyone; the words are read like any notice. Tested in
+  `escape-test.ts`.

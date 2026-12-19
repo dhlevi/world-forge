@@ -3,6 +3,8 @@
 import { computed } from 'vue';
 import type { NoticesScreen } from '../notices';
 import { whoOf } from '../../game/quests';
+import { moneyWords } from '../../game/quests/words';
+import Portrait from '../../components/Portrait.vue';
 
 const props = defineProps<{ screen: NoticesScreen }>();
 const screen = props.screen;
@@ -10,6 +12,7 @@ const ui = screen.state;
 const notices = computed(() => (void ui.version, screen.notices));
 const reading = computed(() => (void ui.version, screen.reading));
 const pinned = computed(() => (void ui.version, reading.value ? [] : screen.pinned));
+const wanted = computed(() => (void ui.version, reading.value ? [] : screen.wanted));
 const STATE: Record<string, string> = { active: 'You have taken this up.', done: 'You have done this.', failed: 'You gave this up.', expired: 'The time for this ran out.', overtaken: 'This is no more.', waived: 'This is settled.' };
 </script>
 
@@ -78,6 +81,31 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
         </div>
       </div>
     </template>
+    <template v-if="wanted.length">
+      <div class="dim">Wanted:</div>
+      <div v-for="(w, k) in wanted" :key="w.id" class="notice poster" :class="{ self: w.self }">
+        <div class="row face">
+          <Portrait :spec="w.portrait" :scale="3" />
+          <div class="written grow" :title="screen.writing(w).text.tongue ? `Written in ${screen.writing(w).text.tongue}` : ''">
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <div v-if="screen.writing(w).title.svg" class="script" v-html="screen.writing(w).title.svg" />
+            <!-- eslint-disable-next-line vue/no-v-html -->
+            <div v-if="screen.writing(w).text.svg" class="script" v-html="screen.writing(w).text.svg" />
+          </div>
+        </div>
+        <template v-if="ui.shown[w.id]">
+          <p v-if="screen.writing(w).text.reading === 'all'">{{ w.text }}</p>
+          <p v-else-if="screen.writing(w).text.reading === 'some'" class="mixed">{{ screen.writing(w).text.read }}</p>
+          <p v-else class="sounded">{{ screen.writing(w).text.read }}</p>
+          <div v-if="screen.writing(w).text.reading !== 'all'" class="dim">You make out a sum: {{ moneyWords(w.price) }}.</div>
+        </template>
+        <div v-else class="row">
+          <span v-if="screen.why(w)" class="dim">{{ screen.why(w) }} A face, and a sum: {{ moneyWords(w.price) }}.</span>
+          <span class="grow" />
+          <button :disabled="!!screen.why(w)" @click="screen.read(w)"><kbd v-if="notices.length + pinned.length + k < 9">{{ notices.length + pinned.length + k + 1 }}</kbd> {{ screen.writing(w).text.reading === 'letters' ? 'Sound it out' : 'Read it' }}</button>
+        </div>
+      </div>
+    </template>
     <p v-if="ui.said" class="said">{{ ui.said }}</p>
   </div>
 </template>
@@ -94,4 +122,6 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
 .sounded { font-style: italic; color: var(--dim); }
 .said { color: var(--accent); }
 .gossip { border-style: dashed; }
+.poster .face { gap: 8px; align-items: flex-start; }
+.poster.self { border-color: var(--bad, #a33); }
 </style>

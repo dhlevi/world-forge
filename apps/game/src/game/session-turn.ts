@@ -29,7 +29,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   const hh = ps.health();
   // Those about come to the aid of a wanderer set on unprovoked (game/law/rescue.ts).
   ps.rescue.run();
-  if (ps.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || ps.state.bound, yielded: ps.state.yielded, struckAt: ps.justice.struckAt })) ps.redraw();
+  if (ps.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || ps.state.bound, yielded: ps.state.yielded, struckAt: ps.justice.struckAt, hide: (game.sneaking ? 0.6 : 1) * ps.magic.veil() })) ps.redraw();
   ps.outfits.run();
   ps.justice.recognise();
   ps.reputation.watchLooks();

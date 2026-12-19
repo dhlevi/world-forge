@@ -17,7 +17,7 @@ import { careFor, treat, unsuited, type Treat } from '../../rules/treatment';
 import { bandCell, bandId, bandRoll } from '../../rules/bands';
 import { armsOf } from '../../rules/combat';
 import { callName, fullName, healthOf, isWatch, plunder, type Mercy } from '../../world/folk-fight';
-import { CRIME_WORDS, harshness, type CrimeKind } from '../../world/law';
+import { CRIME_WORDS, ESCAPE_DAYS, harshness, type CrimeKind } from '../../world/law';
 import { spellbound, type Resident } from '../../world/population';
 import { cap, chebXY } from '../../util';
 import { WARDEN_FINE } from '../events/wayfarers';
@@ -34,7 +34,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'prison' | 'devotion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'devotion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -332,7 +332,7 @@ export class Justice {
     const victimTells = !healthOf(victim, g.time).dead;
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you commit ${CRIME_WORDS[kind]}`, kind === 'murder' ? -50 : -25, g.time, 60, false);
     // The victim's factions know of it (they live to tell, or their own find them): game/law/factions.ts.
-    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5, unbranding: 3, poisoning: 20, poison_carried: 3, heresy: 5, arson: 30 }[kind] ?? 5), CRIME_WORDS[kind]);
+    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5, unbranding: 3, poisoning: 20, poison_carried: 3, heresy: 5, arson: 30, escape: 5 }[kind] ?? 5), CRIME_WORDS[kind]);
     // Those who saw it come to the victim's aid, or scatter crying for the watch (world/strife.ts).
     const inv = this.s.player?.get(Inventory);
     if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, !!(inv && armsOf(inv).weapon));
@@ -367,7 +367,7 @@ export class Justice {
 
   /** The watch sent for from their post, on their way (none: none sent for). */
   /** The watch sent for: when they come, how many, to where, and (to the wanderer's aid) against whom. */
-  private watchComing: { at: number; n: number; place: { id: string; name: string }; against?: string } | null = null;
+  private watchComing: { at: number; n: number; place: { id: string; name: string }; against?: string; told?: { x: number; y: number; z: number | null } } | null = null;
   private watchSent = 0;
 
   /**
@@ -402,7 +402,11 @@ export class Justice {
         const r = this.s.people.summon(p, g, { x: g.px, y: g.py, z: g.z }, 22, 40, () => g.dice.random());
         if (!r) continue;
         if (c.against) this.s.rescue.join(r, c.against);
-        else this.s.strife.start(r, 'arrest', 'player', g.time);
+        else {
+          this.s.strife.start(r, 'arrest', 'player', g.time);
+          // Sent to where the cry was raised, they look for the wanderer from there.
+          if (r.fight && c.told) r.fight.seen = { ...c.told, t: g.time };
+        }
         came++;
       }
       if (came) g.say(village ? 'Shouts nearby: the reeve and his men are coming.' : 'A whistle shrills, and boots ring on the stones: the watch are coming.');
@@ -410,6 +414,22 @@ export class Justice {
     const ask = this.s.world.names;
     if (ask) background(ask(like.culture, `${place.id}#watch#${this.watchSent}`, c.n).then((n) => go(n.male.map((x) => x.full))).catch(() => go([])), 'the watch');
     else go([]);
+  }
+
+  /**
+   * Turnkeys out looking for a prisoner missed from their cell (game/law/prison.ts): set down a few
+   * tiles from it, on its level, and sent to look from there (world/strife.ts, `seen`).
+   */
+  async turnkeysOut(at: { x: number; y: number; z: number | null }, n: number, prison: string): Promise<void> {
+    const g = this.s.game;
+    for (let i = 0; i < n; i++) {
+      const p = await this.s.events.folk('turnkey', i ? 'turnkey' : 'head turnkey', { rough: true, template: 'guard', female: false, id: `gaol:turnkey:${Math.floor(g.time)}:${i}` });
+      p.household = `the turnkeys of ${prison}`;
+      const r = this.s.people.bring(p, g, at, 2, 12, () => g.dice.random());
+      if (!r) continue;
+      this.s.strife.start(r, 'arrest', 'player', g.time);
+      if (r.fight) r.fight.seen = { ...at, t: g.time };
+    }
   }
 
   /**
@@ -422,7 +442,7 @@ export class Justice {
     // Sent for after a while (a fire to fight first: game/weather/fires.ts, arson), not set on at once.
     if (delay > 0) {
       const place = this.settlement();
-      if (place && !this.watchComing) this.watchComing = { at: g.time + delay, n: Math.min(n, g.hud.settlement?.tier === 'village' ? 2 : 3), place };
+      if (place && !this.watchComing) this.watchComing = { at: g.time + delay, n: Math.min(n, g.hud.settlement?.tier === 'village' ? 2 : 3), place, told: { x: at.x, y: at.y, z: at.z } };
       return;
     }
     const already = [...this.s.people.all()].filter((w) => isWatch(w) && w.fight?.foe === 'player').length;
@@ -430,13 +450,17 @@ export class Justice {
     const watch = [...this.s.people.all()].filter((w) => isWatch(w) && !w.fight && !w.plight && w.where !== 'asleep' && w.z === g.z && chebXY(w.x, w.y, at.x, at.y) <= 50);
     watch.sort((a, b) => chebXY(a.x, a.y, at.x, at.y) - chebXY(b.x, b.y, at.x, at.y));
     const go = watch.slice(0, Math.max(0, n - already));
-    for (const w of go) this.s.strife.start(w, 'arrest', 'player', g.time);
+    for (const w of go) {
+      this.s.strife.start(w, 'arrest', 'player', g.time);
+      // They go where the cry came from, not straight to the wanderer (world/strife.ts, `seen`).
+      if (w.fight) w.fight.seen = { x: at.x, y: at.y, z: at.z, t: g.time };
+    }
     if (go.length && g.isVisible(go[0].x, go[0].y)) g.say(`${cap(callName(go[0], this.s.people.opinions))} shouts and comes running.`);
     // More are sent for only when none of the watch is yet at the wanderer.
     const short = already ? 0 : n - go.length, place = this.settlement();
     if (short > 0 && place && !this.watchComing) {
       const village = g.hud.settlement?.tier === 'village';
-      this.watchComing = { at: g.time + (village ? 180 : 60) + g.dice.random() * (village ? 300 : 90), n: Math.min(short, village ? 2 : 3), place };
+      this.watchComing = { at: g.time + (village ? 180 : 60) + g.dice.random() * (village ? 300 : 90), n: Math.min(short, village ? 2 : 3), place, told: { x: at.x, y: at.y, z: at.z } };
     }
   }
 
@@ -451,7 +475,9 @@ export class Justice {
   /** The watch see a wanted wanderer: they may know them, and come to arrest them. */
   recognise(): void {
     const g = this.s.game, place = this.settlement();
-    if (!place || !this.s.law.wanted(place.id) || this.s.state.dead) return;
+    // (One broken out of gaol is wanted in every town of its realm: J4.)
+    const f = this.s.prison.fugitive, fled = !!f && (!f.realm || f.realm.id === this.s.desertion.here()?.id);
+    if (!place || !(this.s.law.wanted(place.id) || fled) || this.s.state.dead || this.s.prison.active) return;
     const slot = Math.floor(g.time / 30);
     if (slot === this.lastLook) return;
     this.lastLook = slot;
@@ -480,6 +506,12 @@ export class Justice {
   arrest(by: Resident): void {
     const g = this.s.game, p = this.s.player, place = this.settlement(), inv = p?.get(Inventory);
     if (!p || !inv || this.s.state.dead) return;
+    // Loose in the prison (J4): back to the cell.
+    if (this.s.prison.d?.loose) {
+      for (const r of this.s.people.everyone()) if (r.fight?.foe === 'player') this.s.people.release(r);
+      this.s.state.yielded = false;
+      return this.s.prison.recapture(cap(callName(by, this.s.people.opinions)));
+    }
     // Already in the law's hands: before the court, or in the cells.
     if (this.s.court.busy || this.s.prison.active) return;
     // (Harsher for a known rogue or villain, lighter for a known hero: game/law/reputation.ts.)
@@ -499,6 +531,16 @@ export class Justice {
       this.s.desertion.takenBy(by);
       return;
     }
+    // Taken by bounty hunters (J4: game/events/wayfarers.ts): carted to the nearest prison, for the term left and the escape.
+    const f = this.s.prison.fugitive;
+    if (/^ev:hunter:/.test(by.p.id) && f) {
+      g.say(`${cap(name)} claps the manacles on you. "There is a cart for the likes of you."`);
+      const days = f.days + Math.round(ESCAPE_DAYS * harsh);
+      this.s.law.served(f.place.id);
+      this.s.prison.caught();
+      background(this.s.prison.commit({ place: f.place, days, stocks: false, deserted: false, condemned: false, charge: `${f.charge}, and escaping from gaol` }), 'the bounty hunters');
+      return;
+    }
     // Taken by the wardens of the road (game/events/wayfarers.ts): the warden's fine, doubled for
     // the trouble, out of the purse there and then (what there is of it), and let go.
     if (roadside) {
@@ -514,6 +556,15 @@ export class Justice {
     }
     // A brand of theirs taken off by magic is found gone (game/magic/body-magic.ts).
     this.s.bodyMagic.foundUnbranded(place);
+    // Broken out of a gaol of this realm (J4): the escape (and the term left) answered for here.
+    const fled = this.s.prison.fugitive;
+    if (fled && (!fled.realm || fled.realm.id === this.s.desertion.here()?.id)) {
+      if (fled.place.id !== place.id) {
+        this.s.law.crime(place, 'escape', fled.prison, 1, g.time, fled.days);
+        this.s.law.served(fled.place.id);
+      }
+      this.s.prison.caught();
+    }
     // Taken, led to the court and sentenced, as the wanderer goes through it (game/law/court.ts).
     this.s.court.taken(by, place, harsh);
   }

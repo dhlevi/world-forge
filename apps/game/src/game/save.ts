@@ -9,7 +9,7 @@
  */
 import type { VoyageData } from './water/voyages';
 import type { CargoData } from './economy/cargo';
-import type { PrisonData } from './law/prison';
+import type { PrisonSave } from './law/prison';
 import type { DivingData } from './field/diving';
 import type { FiresData } from './weather/fires';
 import type { DiggingData } from './weather/digging';
@@ -107,7 +107,7 @@ export interface SaveParts {
   /** A cargo of one's own (game/economy/cargo.ts). */
   cargo?: CargoData;
   /** Held in the cells (game/law/prison.ts; justice.md, J2). */
-  prison?: PrisonData | null;
+  prison?: PrisonSave;
   /** Walls and motes made by magic for a time (game/magic/magic.ts); the spells on the wanderer are saved with them. */
   magic?: MagicSaveData;
 }

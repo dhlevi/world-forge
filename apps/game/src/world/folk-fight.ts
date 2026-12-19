@@ -50,6 +50,13 @@ export interface FolkFight {
   began?: boolean;
   /** Come to the aid of another (a resident's id): they mean only to stop the wanderer, and leave them to the watch. */
   rescue?: string;
+  /**
+   * Where they last saw the wanderer, or were told of them (world/strife.ts: from play, 19 December
+   * 2026, the watch knew where the wanderer was without seeing them), and when.
+   */
+  seen?: { x: number; y: number; z: number | null; t: number };
+  /** When they last called out where the wanderer is, to the others after them. */
+  calledAt?: number;
 }
 
 /** What the wanderer can do with a person at their mercy (game/law/justice.ts). */

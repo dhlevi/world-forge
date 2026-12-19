@@ -661,6 +661,8 @@ export class PlaySession {
     }
     this.applySky(this.skyNow);
     if (this.state.mode === 'local') this.people.update(game);
+    // Loaded in the cells or the prison cart: its dialog again (game/law/prison.ts).
+    if (this.prison.active) setTimeout(() => this.host.court?.(), 0);
     // Loaded at sea: the voyage goes on.
     if (this.voyages.active) setTimeout(() => this.host.voyage?.(), 0);
   }
@@ -899,6 +901,11 @@ export class PlaySession {
   }
 
   toLocal(): void {
+    // Not off the prison cart, until it comes to the prison (game/law/prison.ts).
+    if (this.prison.d?.kind === 'cart' && !this.prison.landing) {
+      this.game.say('You are bound in the prison cart.');
+      return;
+    }
     this.travel.stop();
     this.deep.stop();
     this.state.mode = 'local';
@@ -921,6 +928,9 @@ export class PlaySession {
   /** Why the wanderer cannot leave for the road or the town's view now (in a cell, chained, before the court), or null. */
   heldWhy(): string | null {
     const d = this.prison.d;
+    if (d?.kind === 'cart') return 'You are bound in the prison cart.';
+    // Loose in the prison (J4): out on the street, the road is the way out; within, not yet.
+    if (d?.loose) return this.game.z === null ? null : `You must find your way out of ${d.prison} first.`;
     if (d) return d.kind === 'guarded' ? 'You are chained under guard; you are going nowhere.' : d.kind === 'lockup' ? 'You are locked in the lockup; you are going nowhere until your time is served.' : 'You are locked in a cell; you are going nowhere until your time is served.';
     if (this.court.busy) return 'You are in the hands of the watch.';
     return null;
@@ -981,7 +991,7 @@ export class PlaySession {
     this.ageFood(t);
     // (Not while held in the cells or the ranks: game/law/justice.ts, `jail`.)
     // (Nor while in the cells: game/law/prison.ts; the street goes on without them.)
-    if (this.state.mode === 'local' && !this.travel.running && !this.justice.held && !this.prison.active) bubbleTurn(this, t);
+    if (this.state.mode === 'local' && !this.travel.running && !this.justice.held && !(this.prison.active && !this.prison.d?.loose)) bubbleTurn(this, t);
     bodyTurn(this, t);
     // What runs after the body, each action or each hour, in its order (game/turn.ts, `TIMED_ORDER`).
     this.timetable.run(t, this.timed);

@@ -11,7 +11,7 @@
 import type { TradeSnapshot } from './trade';
 import type { FaithView } from './faith-view';
 import type { Hazards } from './hazards';
-import type { PrisonCells } from './prison';
+import type { PrisonCells, PrisonPlace } from './prison';
 import type { DeepAtlas, DeepWayHit, LocalPlant, LoreDoc, LoreKind, MarketNode, PlaceRoom, RealmsInfo, TownNode } from './protocol';
 
 /** The requests: what each is asked (`ask`) and answers (`answer`). */
@@ -54,6 +54,8 @@ export interface Requests {
   harvests: { ask: { seed: string; day: number; startDoy: number }; answer: [number, number, number][] };
   /** A prison keep's cells about a tile (its prison block): the plain cells, the condemned cell, the gate (worker/prison.ts; justice.md, J2). */
   prisonCells: { ask: { x: number; y: number }; answer: PrisonCells | null };
+  /** The prison a court at a place sends its long terms to (worker/prison.ts; justice.md, J3). */
+  nearestPrison: { ask: { lon: number; lat: number }; answer: PrisonPlace | null };
 }
 
 export type RequestKind = keyof Requests;

@@ -41,6 +41,8 @@ export interface Lock {
   kind: 'door' | 'chest';
   quality: LockQuality;
   what: string;
+  /** The wanderer's own cell's (game/law/prison.ts): opened by the prison, which may hear it forced. */
+  prison?: boolean;
 }
 
 export class Locks extends FieldWork {
@@ -67,6 +69,11 @@ export class Locks extends FieldWork {
   /** The lock on a tile (the floor the wanderer is on), if it is locked. */
   lockAt(x: number, y: number): Lock | null {
     const z = this.g.z, o = this.objOn(x, y, z);
+    // The gate of the wanderer's own cell, or the lockup's door (game/law/prison.ts; justice.md, J4).
+    if (this.s.prison.lockedAt(x, y)) {
+      const cell = this.s.prison.d?.kind === 'cell';
+      return { kind: 'door', quality: cell ? 'fine' : 'common', what: cell ? "your cell's barred gate" : "the lockup's door", prison: true };
+    }
     if (o === 'door_locked') return { kind: 'door', quality: this.quality(x, y, z), what: 'the door' };
     // A house's outer door, barred (game/town/households.ts).
     if (o === 'door' && this.s.households.lockedDoor(x, y, z)) return { kind: 'door', quality: this.quality(x, y, z), what: 'the door' };
@@ -158,6 +165,10 @@ export class Locks extends FieldWork {
   /** A lock opened: the door unlocked (and opened, if picked or forced), the chest open; burglary, in a house. */
   private open(x: number, y: number, l: Lock, broken: boolean, forced = false): void {
     const g = this.g;
+    if (l.prison) {
+      if (this.s.prison.unlock(x, y, forced)) g.refresh();
+      return;
+    }
     if (l.kind === 'door') g.map.setObjectAt(x, y, g.z, objectId(broken ? 'door_open' : 'door')!);
     // A house's door stays unbarred until its lock is mended (game/town/households.ts).
     // (A household at home that heard it answers for itself, the burglary charged once.)

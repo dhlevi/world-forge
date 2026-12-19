@@ -134,7 +134,7 @@ console.log('a cell in the prison keep');
   ok(inv.d.items.length < things && inv.d.copper === 0 && s.prison.d!.gear.length > 0, `searched: the gear and the purse to the stores (${things} things, ${inv.d.items.length} kept)`);
   ok(s.player!.need(Health).d.wounds.filter((w) => w.cause === 'a blade').every((w) => w.bandaged !== undefined), 'the gaoler sees to the wound they came in with');
   ok(!g.toggle(cell.door[0], cell.door[1], true, true) && s.prison.lockedAt(cell.door[0], cell.door[1]), 'the barred gate will not open: it is locked');
-  ok(s.court.view()?.stage === 'cell' && s.court.view()!.options.map((o) => o.id).join() === 'hour,day,week,all,close', 'the cell\'s dialog: wait an hour, a day, a week, the rest of the term, or look about');
+  ok(s.court.view()?.stage === 'cell' && s.court.view()!.options.map((o) => o.id).join().endsWith('hour,day,week,all,close'), 'the cell\'s dialog: wait an hour, a day, a week, the rest of the term, or look about');
   s.toTravel();
   ok(s.state.mode === 'local' && s.prison.active && /going nowhere/.test(logText(s)), 'the road is not a way out of the cell');
   const t0 = g.time;
@@ -164,8 +164,61 @@ console.log('out of the cell before their time');
   // (A spell, a dug wall: they are elsewhere.)
   s.game.px += 6;
   s.advance(60);
-  ok(!s.prison.active && /out of/.test(logText(s)) && /resisting/.test(s.law.sentence('c1', 1).for), 'found out of their place: escaped, and on the record');
+  ok(!s.prison.active && !!s.prison.fugitive && /escaping from gaol/.test(s.law.sentence('c1', 1).for), 'found out of their place: escaped, and on the record');
   s.dispose();
+}
+
+console.log('the prison cart');
+{
+  // No prison in the town: the worker's nearest is a fort 100 km off (stood in for close by on the map, to be set down at).
+  const make = async (): Promise<PlaySession> => {
+    const cell = { x: X + 40, y: Y + 2, door: [X + 40, Y + 1] as [number, number], tiles: [[X + 40, Y + 2], [X + 41, Y + 2], [X + 40, Y + 3]] as [number, number][] };
+    const box: { s?: PlaySession } = {};
+    const s = await flatSession({
+      at: [X, Y], sites: [townAt(X, Y)], host,
+      world: { request: (async (kind: string) => {
+        const ll = box.s!.travel.frame.toLL([(X + 40.5) * 3, -(Y + 0.5) * 3]);
+        if (kind === 'nearestPrison') return { name: 'Gallows Rock', lon: ll[0], lat: ll[1], kind: 'fort', km: 100 };
+        if (kind === 'prisonCells') return { name: 'Gallows Rock', z: null, cells: [cell], condemned: null, gate: [X + 40, Y] };
+        return null;
+      }) as never },
+    });
+    box.s = s;
+    s.game.time = Math.floor(s.game.time / 86400) * 86400 + 8 * 3600;
+    return s;
+  };
+  const s = await make();
+  await s.prison.commit({ place, days: 30, stocks: false, deserted: false, condemned: false, charge: 'theft' });
+  ok(s.prison.d?.kind === 'cart' && s.state.mode === 'travel' && s.court.view()?.stage === 'cart', 'thirty days and no prison in the town: bound in the prison cart, on the travel map');
+  ok(/Gallows Rock/.test(s.court.view()!.lines.join(' ')) && /2 days on the road/.test(s.court.view()!.lines.join(' ')), `bound for the nearest prison, the days on the road told (${s.court.view()!.lines.join(' ').slice(0, 160)})`);
+  s.toLocal();
+  ok(s.state.mode === 'travel', 'not off the cart onto the map');
+  const at0 = s.travel.party();
+  s.court.choose('ride');
+  const hour = Math.round((s.game.time % 86400) / 3600);
+  ok(hour === 19 && s.travel.party()[0] !== at0[0], `on to the night's halt, the cart moving on the map (${hour}h)`);
+  ok(s.court.view()!.options.map((o) => o.id).join() === 'sleep,slip,arrive', 'at the halt: sleep, slip the bonds, or ride on to the prison');
+  s.player!.need(Skills).d100 = () => 100;
+  s.court.choose('slip');
+  ok(s.prison.active && !!s.court.view()!.options.find((o) => o.id === 'slip')?.why, 'failing to slip the bonds: beaten, and no more trying tonight');
+  s.court.choose('sleep');
+  ok(Math.round((s.game.time % 86400) / 3600) === 6 && !s.court.view()!.options.find((o) => o.id === 'slip'), 'slept to the morning, and on again');
+  s.court.choose('arrive');
+  await s.prison.delivered;
+  ok(s.prison.d?.kind === 'cell' && s.state.mode === 'local' && s.game.px === X + 40 && s.game.py === Y + 2, `at the prison, handed over and locked in a cell (${s.prison.d?.kind}, ${s.game.px - X},${s.game.py - Y})`);
+  ok(s.prison.d!.until - s.game.time < 29 * 86400, 'the days on the road counted toward the term');
+  s.dispose();
+  const s2 = await make();
+  await s2.prison.commit({ place, days: 30, stocks: false, deserted: false, condemned: false, charge: 'theft' });
+  s2.court.choose('ride');
+  s2.player!.need(Skills).d100 = () => 1;
+  s2.court.choose('slip');
+  ok(!s2.prison.active && s2.state.mode === 'travel' && /slip away/.test(logText(s2)), 'slipping the bonds at the halt: away into the night, on the travel map');
+  s2.dispose();
+  const s3 = await make();
+  await s3.prison.commit({ place, days: 3, stocks: false, deserted: false, condemned: false, charge: 'theft' });
+  ok(s3.prison.d?.kind !== 'cart', 'a short term is served in the town (the lockup, or under guard)');
+  s3.dispose();
 }
 
 console.log('saved');

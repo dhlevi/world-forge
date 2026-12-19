@@ -195,3 +195,40 @@ export const PILGRIMS: EventKindDef = {
     },
   },
 };
+
+/**
+ * Bounty hunters (docs/design/justice.md, J4): two of them, on the roads and in the wilds of a realm
+ * whose gaol the wanderer broke out of, with a warrant. They come straight for the wanderer, tell
+ * them so, and set on them to take them: yielded or beaten down, they cart them to the nearest
+ * prison (game/law/justice.ts, `arrest`) for the term left and more.
+ */
+export const HUNTERS: EventKindDef = {
+  async place(ev, e, say) {
+    const f = ev.s.prison.fugitive;
+    if (!f) return false;
+    e.tie = f.prison;
+    const lead = { part: 'hunter', p: await ev.folk('hunter', 'bounty hunter', { rough: true, template: 'guard', female: false }) };
+    const mate = { part: 'hunter', p: await ev.folk('hunter', 'bounty hunter', { rough: true, template: 'guard' }) };
+    if (!(await company(ev, e, lead, [mate], 14, 24, true))) return false;
+    const r = ev.resident(lead.p.id);
+    say(`Two riders come ${r ? ev.dir(r).replace('to the', 'from the') : ''} at a hard pace, hard-faced, with manacles at their saddles.`);
+    return true;
+  },
+  tick(ev, e) {
+    const g = ev.s.game;
+    if (e.done === 'seize') {
+      if (!ev.s.prison.fugitive || e.people.map((x) => ev.resident(x.p.id)).every((y) => !y?.fight)) ev.end(e);
+      return;
+    }
+    for (const y of e.people) y.p.plan[0].at = { x: g.px, y: g.py, z: null };
+    const r = near(ev, e, 4);
+    if (!r) return;
+    e.done = 'seize';
+    e.ends = g.time + 3600;
+    for (const y of e.people) {
+      const ry = ev.resident(y.p.id);
+      if (ry) ev.s.strife.start(ry, 'arrest', 'player', g.time);
+    }
+    g.say(`"That is the one broke out of ${e.tie || 'gaol'}," says ${r.p.given}. "There is a price on you. Come quietly, or come over a saddle." (Yield to go quietly.)`);
+  },
+};
