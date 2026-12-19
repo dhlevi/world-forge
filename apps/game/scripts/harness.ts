@@ -10,14 +10,14 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CHUNK } from '@worldforge/core/local/chunk';
+import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { G, O } from '@worldforge/core/local/tiles';
 import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { readSave, type SaveFile } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { Actor } from '../src/actors/actor';
-import type { ChunkData, StartSite } from '../src/worker/protocol';
+import type { ChunkData, LocalSite, PlacedPerson, StartSite } from '../src/worker/protocol';
 
 /** Checks failed so far (read it at the end; `fail` adds one without a message). */
 export let failures = 0;
@@ -88,6 +88,24 @@ export interface FlatOptions {
   chunk?: (cx: number, cy: number, c: ChunkData) => void;
   /** Seconds advanced once the map is laid (1 if none), so the turn has run. */
   settle?: number;
+  /** The settlements about (a town about the wanderer puts them in it: `townAt`). */
+  sites?: LocalSite[];
+  /** People about (the worker's stand-in places them; waited for). */
+  people?: PlacedPerson[];
+}
+
+/** A town of the local frame about a tile (radius in metres), for `sites`. */
+export const townAt = (x: number, y: number, o: Partial<LocalSite> = {}): LocalSite => ({ id: 'c1', name: 'Onson', tier: 'town', x: (x + 0.5) * TILE_M, y: -(y + 0.5) * TILE_M, radiusM: 400, ...o });
+
+/** A person of the street standing at a tile all day (the worker's stand-in places them). */
+export function person(id: string, trade: string, at: [number, number], o: Partial<PlacedPerson> = {}): PlacedPerson {
+  const spot = { x: at[0], y: at[1], z: null };
+  return {
+    id, name: `${id} Holt`, given: id, female: false, age: 30, culture: 0, people: 'the folk', trade, role: 'head', traits: [], means: 'middling',
+    household: `the household of ${id}`, homeId: `h-${id}`, ties: [], template: /guard/.test(trade) ? 'guard' : 'craft', day: 0,
+    plan: [{ from: 0, to: 24, act: 'work', place: 'out', at: spot }], home: spot, at: spot, facing: 's',
+    look: { kind: 'human', skin: '#d8b090', hair: '#5a3a20', hairStyle: 'short', beard: 'none', cloth: ['#7a6a50', '#6a5a46', '#4e5a3e'] }, ...o,
+  } as PlacedPerson;
 }
 
 /**
@@ -97,8 +115,9 @@ export interface FlatOptions {
 export async function flatSession(o: FlatOptions = {}): Promise<PlaySession> {
   const restore = o.save === undefined ? campsSave() : o.save;
   const [X, Y] = o.at ?? [FX, FY];
-  const opts: PlayOptions = { site: o.site ?? ONSON, tile: [restore?.player.x ?? X, restore?.player.y ?? Y], sites: [], gameId: restore?.id ?? 'test', settings: restore?.settings ?? campsSave().settings, restore, character: o.character ?? null };
-  const s = new PlaySession(stubWorld(o.world), o.host ?? stubHost(), opts);
+  const opts: PlayOptions = { site: o.site ?? ONSON, tile: [restore?.player.x ?? X, restore?.player.y ?? Y], sites: o.sites ?? [], gameId: restore?.id ?? 'test', settings: restore?.settings ?? campsSave().settings, restore, character: o.character ?? null };
+  const people = o.people;
+  const s = new PlaySession(stubWorld({ ...(people ? { requestPeople: async () => ({ people, radius: 96 }) } : {}), ...o.world }), o.host ?? stubHost(), opts);
   const N = CHUNK * CHUNK, R = o.around ?? 2;
   const [cx0, cy0] = [Math.floor(X / CHUNK), Math.floor(Y / CHUNK)];
   for (let cy = cy0 - R; cy <= cy0 + R; cy++) for (let cx = cx0 - R; cx <= cx0 + R; cx++) {
@@ -119,6 +138,11 @@ export async function flatSession(o: FlatOptions = {}): Promise<PlaySession> {
   s.game.px = X;
   s.game.py = Y;
   s.advance(o.settle ?? 1);
+  // The people come from the worker's stand-in: wait for them, then let them be placed.
+  if (people?.length) {
+    for (let i = 0; i < 40 && s.people.size < people.length; i++) await new Promise((r) => setTimeout(r, 5));
+    s.advance(1);
+  }
   s.game.refresh();
   return s;
 }

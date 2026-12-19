@@ -27,6 +27,7 @@ export function exportParts(s: PlaySession): SaveParts {
     desertion: s.desertion.export(),
     voyage: s.voyages.export(),
     cargo: s.cargo.export(),
+    prison: s.prison.export(),
   };
 }
 
@@ -54,6 +55,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   }
   s.voyages.import(r?.voyage);
   s.cargo.import(r?.cargo);
+  s.prison.import(r?.prison);
   if (r?.law) s.law.import(r.law);
   if (r?.story) {
     s.quests.import(r.story.quests);

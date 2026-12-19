@@ -228,6 +228,11 @@ export class Desertion {
    * Taken by the army's own (a patrol or a camp's soldiers: game/events.ts) out of reach of a town's
    * court: true if it was for desertion (and it is dealt with here).
    */
+  /** Whether one who has the wanderer is of the army they deserted (a patrol's soldier or sergeant). */
+  wants(by: Resident): boolean {
+    return !!this.wanted && /^ev:(soldier|sergeant)/.test(by.p.id);
+  }
+
   takenBy(by: Resident): boolean {
     if (!this.wanted || !/^ev:(soldier|sergeant)/.test(by.p.id)) return false;
     const g = this.g, d = this.d!;

@@ -151,6 +151,8 @@ import { DeepTies } from './deep/deep-ties';
 import { bodyTurn, bubbleTurn } from './session-turn';
 import { cutBrush, snareHere, startCut } from './session-field';
 import type { Ask } from '../worker/requests';
+import { Court } from './law/court';
+import { Prison } from './law/prison';
 
 /** What a game is begun or carried on from. */
 export interface PlayOptions {
@@ -250,6 +252,8 @@ export interface SessionHost {
   crafting?(): void;
   /** The fight screen, with a foe first among those in reach (the skill menu's "Fight"). */
   fight?(foe: Foe): void;
+  /** The arrest and the court as a dialog (screens/court.ts; game/law/court.ts). */
+  court?(): void;
 }
 
 export interface SleepOptions {
@@ -302,6 +306,10 @@ export class PlaySession {
   readonly talking = new Talking(this);
   /** People struck and at the wanderer's mercy, and the law (game/law/justice.ts). */
   readonly justice: Justice = new Justice(this);
+  /** The arrest and the court, as the wanderer goes through them (game/law/court.ts; docs/design/justice.md). */
+  readonly court = new Court(this);
+  /** Days in the cells, in a cell (game/law/prison.ts; docs/design/justice.md, J2). */
+  readonly prison = new Prison(this);
   /** The town's troubles taken up, and the journal (game/quests.ts). */
   readonly quests: Quests = new Quests(this);
   /** The people of the character's life in the world, and the obligations it began with (game/life.ts). */
@@ -801,6 +809,13 @@ export class PlaySession {
   // ---- The two maps ---------------------------------------------------------------------------
 
   toTravel(o: { quiet?: boolean } = {}): void {
+    // Not from the cells, nor in the law's hands (from play, 19 December 2026: taking to the road was a way out).
+    const held = this.heldWhy();
+    if (held) {
+      this.game.say(held);
+      this.game.updateHud();
+      return;
+    }
     // Not with those set on the wanderer close behind (from play, 10 December 2026): they must be
     // left far enough behind, or no longer a threat (down, bound, yielded, fled), first.
     const hunted = this.pursuer();
@@ -903,8 +918,17 @@ export class PlaySession {
     this.toLocal();
   }
 
+  /** Why the wanderer cannot leave for the road or the town's view now (in a cell, chained, before the court), or null. */
+  heldWhy(): string | null {
+    const d = this.prison.d;
+    if (d) return d.kind === 'guarded' ? 'You are chained under guard; you are going nowhere.' : d.kind === 'lockup' ? 'You are locked in the lockup; you are going nowhere until your time is served.' : 'You are locked in a cell; you are going nowhere until your time is served.';
+    if (this.court.busy) return 'You are in the hands of the watch.';
+    return null;
+  }
+
   /** Onto the travel map at a place (lon/lat). */
   toTravelAt(lon: number, lat: number, o: { quiet?: boolean } = {}): void {
+    if (this.heldWhy()) return this.toTravel(o);
     this.travel.placeAt(lon, lat);
     if (this.state.mode !== 'travel') this.toTravel(o);
   }
@@ -956,7 +980,8 @@ export class PlaySession {
     this.lookHere();
     this.ageFood(t);
     // (Not while held in the cells or the ranks: game/law/justice.ts, `jail`.)
-    if (this.state.mode === 'local' && !this.travel.running && !this.justice.held) bubbleTurn(this, t);
+    // (Nor while in the cells: game/law/prison.ts; the street goes on without them.)
+    if (this.state.mode === 'local' && !this.travel.running && !this.justice.held && !this.prison.active) bubbleTurn(this, t);
     bodyTurn(this, t);
     // What runs after the body, each action or each hour, in its order (game/turn.ts, `TIMED_ORDER`).
     this.timetable.run(t, this.timed);
@@ -981,6 +1006,7 @@ export class PlaySession {
     fires: (t) => this.fires.tick(t),
     oils: (t) => this.oils.tick(t),
     cursing: (t, dt) => this.cursing.tick(t, dt),
+    prison: (t) => this.prison.tick(t),
   };
 
   /** The sky's colour on the map by the hour. */

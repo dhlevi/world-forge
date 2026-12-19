@@ -47,6 +47,7 @@ import type { Dead } from '../game/save';
 import { PlaySession, type PlayOptions } from '../game/session';
 import type { ContentOptions } from '../game/content';
 import type { Law } from '../world/law';
+import { CourtScreen } from './court';
 
 export type { PlayOptions };
 
@@ -65,7 +66,7 @@ export class PlayScreen extends Screen {
     const w = app.worker;
     this.session = new PlaySession(
       { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, flora: w.flora, endless: w.endless, deepAtlas: w.deepAtlas, deepWay: w.deepWay, deepWhere: w.deepWhere, deepLanding: w.deepLanding, game: w.game, towns: w.towns, markets: w.markets, seaRoute: w.seaRoute, riverLanes: w.riverLanes, faith: w.faith, faithOfLand: w.faithOfLand, hazards: w.hazards, realms: w.realms, trade: w.trade, harvests: w.harvests, request: w.request, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, starts: () => app.state.starts },
-      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), prayer: () => this.showPrayer(), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why) },
+      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), prayer: () => this.showPrayer(), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why), court: () => this.showCourt() },
       o,
     );
   }
@@ -238,6 +239,12 @@ export class PlayScreen extends Screen {
    * stands); on arriving, with the account of the place (docs/backlog.md, I2).
    */
   async openCity(siteId: string, at?: { lon: number; lat: number }, arrived = false): Promise<void> {
+    // (Not from the cells: the town's view would walk them out of it.)
+    const held = this.session.heldWhy();
+    if (held) {
+      this.say(held);
+      return;
+    }
     const where = at ?? (() => {
       const p = this.session.party();
       return { lon: p[0], lat: p[1] };
@@ -248,6 +255,14 @@ export class PlayScreen extends Screen {
       return;
     }
     if (this.active) this.manager?.push(new CityScreen(this, this.session.vice.view(r.site), where ?? { lon: r.site.lon, lat: r.site.lat }, arrived));
+  }
+
+  /** The arrest and the court (screens/court.ts): every other window closed first, so that it is seen. */
+  showCourt(): void {
+    const m = this.manager;
+    if (!m) return;
+    while (m.top && m.top !== this && !m.top.docked) m.pop();
+    m.push(new CourtScreen(this));
   }
 
   /**
@@ -268,6 +283,8 @@ export class PlayScreen extends Screen {
   }
 
   showSleep(): void {
+    // In the cells, resting is waiting out the time (screens/court.ts, the cell's dialog).
+    if (this.session.prison.active) return this.showCourt();
     if (this.player) this.manager?.push(new SleepScreen(this, this.player));
   }
 

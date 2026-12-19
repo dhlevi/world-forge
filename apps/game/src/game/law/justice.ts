@@ -13,11 +13,11 @@ import { Body, Devotion, Mood, Skills, Traits } from '../../actors/components/in
 import { chanceFor, check, DC } from '../../actors/checks';
 import { Inventory } from '../../actors/items/inventory';
 import { Health } from '../../actors/health';
-import { treat, unsuited, type Treat } from '../../rules/treatment';
+import { careFor, treat, unsuited, type Treat } from '../../rules/treatment';
 import { bandCell, bandId, bandRoll } from '../../rules/bands';
 import { armsOf } from '../../rules/combat';
 import { callName, fullName, healthOf, isWatch, plunder, type Mercy } from '../../world/folk-fight';
-import { CRIME_WORDS, Law, harshness, type CrimeKind } from '../../world/law';
+import { CRIME_WORDS, harshness, type CrimeKind } from '../../world/law';
 import { spellbound, type Resident } from '../../world/population';
 import { cap, chebXY } from '../../util';
 import { WARDEN_FINE } from '../events/wayfarers';
@@ -25,6 +25,8 @@ import { moneyWords } from '../quests/words';
 import { hashString } from '@worldforge/core/gen/rng';
 import type { PlaySession } from '../session';
 
+/** How well the gaoler sees to a prisoner's wounds (0 to 1: rules/treatment.ts, careFor). */
+export const GAOL_CARE = 0.5;
 /** How much likelier robbers are on a road where bandits are about this month (E4). */
 const BANDITS_X = 2.5;
 
@@ -32,7 +34,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'desertion' | 'devotion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'prison' | 'devotion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -476,20 +478,30 @@ export class Justice {
    * the brand, or the rope.
    */
   arrest(by: Resident): void {
-    const g = this.s.game, p = this.s.player, place = this.settlement(), inv = p?.get(Inventory), n = this.s.needs(), h = this.s.health();
+    const g = this.s.game, p = this.s.player, place = this.settlement(), inv = p?.get(Inventory);
     if (!p || !inv || this.s.state.dead) return;
+    // Already in the law's hands: before the court, or in the cells.
+    if (this.s.court.busy || this.s.prison.active) return;
+    // (Harsher for a known rogue or villain, lighter for a known hero: game/law/reputation.ts.)
+    const harsh = this.harshness() * this.s.reputation.sentenceFactor() * this.s.factions.sentenceFactor();
+    // Where the law is harsh, one the court would hang may be cut down where they kneel (docs/design/justice.md, J1).
+    const roadside = /^ev:(warden|man):/.test(by.p.id);
+    if (place && !roadside && !this.s.desertion.wants(by) && this.s.court.cutDown(by, place, harsh)) return;
     // Every fight with the wanderer ends: they are in the hands of the law.
     for (const r of this.s.people.everyone()) if (r.fight?.foe === 'player') this.s.people.release(r);
     this.s.state.yielded = false;
     const name = callName(by, this.s.people.opinions);
-    g.say(`${cap(name)} takes you by the arm. You are under arrest.`);
     // A disguise does not survive the watch's hands (game/law/outfits.ts).
     this.s.outfits.givenAway(cap(name));
     // Taken by the army's own (a patrol, a camp): a deserter answers to them (game/law/desertion.ts).
-    if (this.s.desertion.takenBy(by)) return;
+    if (this.s.desertion.wants(by)) {
+      g.say(`${cap(name)} takes you by the arm. You are under arrest.`);
+      this.s.desertion.takenBy(by);
+      return;
+    }
     // Taken by the wardens of the road (game/events/wayfarers.ts): the warden's fine, doubled for
     // the trouble, out of the purse there and then (what there is of it), and let go.
-    if (/^ev:(warden|man):/.test(by.p.id)) {
+    if (roadside) {
       const fine = Math.min(inv.money(), 2 * WARDEN_FINE);
       if (fine) inv.pay(fine);
       p.changed();
@@ -497,53 +509,13 @@ export class Justice {
       return;
     }
     if (!place) {
-      g.say('There is no court here: you are let go with a warning.');
+      g.say(`${cap(name)} takes you by the arm, then lets you go: there is no court here, only a warning.`);
       return;
     }
-    // (Harsher for a known rogue or villain, lighter for a known hero: game/law/reputation.ts.)
-    const harsh = this.harshness() * this.s.reputation.sentenceFactor() * this.s.factions.sentenceFactor();
     // A brand of theirs taken off by magic is found gone (game/magic/body-magic.ts).
     this.s.bodyMagic.foundUnbranded(place);
-    const s = this.s.law.sentence(place.id, harsh);
-    const deserted = this.s.law.charged(place.id, 'desertion');
-    const lines: string[] = [];
-    if (!s.for) lines.push(`Before the magistrate of ${place.name}, there is nothing on the record against you: you are let go.`);
-    else lines.push(`You are brought before the magistrate of ${place.name}, charged with ${s.for}.`);
-    if (s.hang) {
-      g.say(lines[0]);
-      g.say('You are found guilty, and sentenced to hang. At dawn, it is done.');
-      g.time = Math.ceil(g.time / 86400) * 86400 + 6 * 3600;
-      h?.die(`hanged for ${s.for} in ${place.name}`);
-      g.updateHud();
-      return;
-    }
-    let days = s.days;
-    if (s.fine) {
-      const paid = Law.pay(s.fine, inv.money());
-      inv.pay(paid.paid);
-      days += paid.days;
-      lines.push(paid.days ? `You are fined ${s.fine} copper, and can pay only ${paid.paid}: ${paid.days} more day${paid.days === 1 ? '' : 's'} in the cells.` : `You are fined ${s.fine} copper, and pay it.`);
-    }
-    if (days) lines.push(`You are held ${days} day${days === 1 ? '' : 's'} in the cells, on bread and water.`);
-    if (s.stocks) lines.push('You are put in the stocks for a day, to be jeered at and pelted with filth.');
-    if (s.brand) lines.push('You are branded on the hand, a thief\'s mark for all to see.');
-    for (const l of lines) g.say(l);
-    // The days pass: fed on bread and water, rested on straw.
-    if (!this.jail(days + (s.stocks ? 1 : 0))) return;
-    if (s.stocks) {
-      this.s.player?.get(Mood)?.add({ id: 'stocks', text: 'Shamed in the stocks', value: -10, until: g.time + 5 * 86400 });
-      n?.stain(40);
-      this.s.law.deed(place, 'put in the stocks', -5, g.time);
-    }
-    if (s.brand) {
-      h?.hurt({ kind: 'burn', sev: 3, part: 'hand.r', cause: 'the branding iron', now: g.time });
-      p.get(Body)?.d.wounds.push({ part: 'hand', kind: 'burn', severity: 3, scar: `a thief's brand on the hand, from ${place.name}` });
-    }
-    this.s.law.served(place.id);
-    // A deserter's sentence served: the realm has had its due (game/law/desertion.ts).
-    if (deserted) this.s.desertion.clear('sentence');
-    g.say(days ? 'At last you are let out, and told to mind yourself.' : 'You are let go, and told to mind yourself.');
-    g.refresh();
+    // Taken, led to the court and sentenced, as the wanderer goes through it (game/law/court.ts).
+    this.s.court.taken(by, place, harsh);
   }
 
   /**
@@ -553,8 +525,11 @@ export class Justice {
    * to live on through a long sentence; it was 600, and a sentence of six weeks starved.)
    */
   jail(days: number, meal = 850): boolean {
-    const g = this.s.game, n = this.s.needs();
+    const g = this.s.game, n = this.s.needs(), a = this.s.player;
     this.s.travel.stop();
+    // The gaoler sees to the wounds the prisoner comes in with, so that they do not die of them in
+    // the cells (from play, 19 December 2026: one let out at once to bleed to death).
+    if (days > 0 && a) careFor(a, g.time, GAOL_CARE);
     // Held, the world about the wanderer (its people, events and fights) is not theirs to meet.
     this.held = true;
     try {
@@ -574,6 +549,8 @@ export class Justice {
         g.activity = hr < 9 ? 'sleep' : 'rest';
         // (Water enough to live on: a long sentence is not a death by thirst; from 10 December 2026.)
         if (hr === 8 || hr === 18) n?.eat(meal, 1.6);
+        // Water at need between the meals: no one in the cells dies of thirst.
+        if (n && n.bars().thirst < 0.6) n.drink(0.5);
         g.updateHud();
         if (this.s.state.dead) return false;
       }

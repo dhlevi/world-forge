@@ -11,6 +11,7 @@
 import type { TradeSnapshot } from './trade';
 import type { FaithView } from './faith-view';
 import type { Hazards } from './hazards';
+import type { PrisonCells } from './prison';
 import type { DeepAtlas, DeepWayHit, LocalPlant, LoreDoc, LoreKind, MarketNode, PlaceRoom, RealmsInfo, TownNode } from './protocol';
 
 /** The requests: what each is asked (`ask`) and answers (`answer`). */
@@ -51,6 +52,8 @@ export interface Requests {
   trade: { ask: { snap: TradeSnapshot }; answer: [number, Float32Array][] };
   /** Every realm's harvest as of a day (worker/trade.ts; game/economy/realms.ts). */
   harvests: { ask: { seed: string; day: number; startDoy: number }; answer: [number, number, number][] };
+  /** A prison keep's cells about a tile (its prison block): the plain cells, the condemned cell, the gate (worker/prison.ts; justice.md, J2). */
+  prisonCells: { ask: { x: number; y: number }; answer: PrisonCells | null };
 }
 
 export type RequestKind = keyof Requests;

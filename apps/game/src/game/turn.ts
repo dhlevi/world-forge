@@ -41,6 +41,8 @@ export const TIMED_ORDER = [
   // Drink and dirt as the faith judges them; sparks from camp fires; floods and fires afar; a dam breaking.
   ['devotion', 'hour'], ['sparks', 'hour'], ['hazards', 'hour'], ['digging', 'hour'],
   ['fires', 'action'], ['oils', 'action'], ['cursing', 'action'],
+  // The prisoner's day in the cells: meals, water, the gaoler, the end of the term (game/law/prison.ts).
+  ['prison', 'action'],
 ] as const satisfies readonly (readonly [string, Cadence])[];
 
 export type TimedPart = (typeof TIMED_ORDER)[number][0];

@@ -45,6 +45,7 @@ import { deepTowns } from '@worldforge/core/towns/deep-towns';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
 import { viceOf } from './vice';
 import type { Answers } from './requests';
+import { prisonCells } from './prison';
 
 let world: GeneratedWorld | null = null;
 let local: LocalWorld | null = null;
@@ -127,6 +128,7 @@ const ANSWERS: Answers = {
   realms: () => realmGraph(needWorld()),
   trade: (a) => tradeDays(marketGraph(needWorld()), a.snap),
   harvests: (a) => harvestsAt(a.seed, realmGraph(needWorld()).realms, a.day, a.startDoy),
+  prisonCells: (a) => prisonCells(needLocal(), a.x, a.y),
 };
 
 self.onmessage = (e: MessageEvent<ToWorker>) => {
