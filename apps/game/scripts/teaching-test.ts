@@ -8,6 +8,7 @@
  * npx tsx apps/game/scripts/teaching-test.ts (exits non-zero on a failure).
  */
 import { CHUNK } from '@worldforge/core/local/chunk';
+import { CODEX, GRIMOIRE, PRIMER, TOME } from '../src/rules/cantrips';
 import { G } from '@worldforge/core/local/tiles';
 import { hashString } from '@worldforge/core/gen/rng';
 import { MessageDispatcher } from '../src/engine/messages';
@@ -231,7 +232,8 @@ const lately = (s: PlaySession) => s.hud.log.slice(-8).map((l) => l.text).join('
   // (Its script read: Stage M7.)
   if (book.script !== undefined) a.need(Skills).language(String(book.script), 'its tongue', 60, 60);
   const n = book.spells?.length ?? 0;
-  ok(n >= 2 && n <= 5, `a found book holds ${n} spells`);
+  // (Or one of the named books: the primer, the grimoire, the tome: Stages M11 to M13.)
+  ok((n >= 2 && n <= 5) || [PRIMER, GRIMOIRE, TOME, CODEX].includes(book.name ?? ''), `a found book holds ${n} spells${book.name ? ` (${book.name})` : ''}`);
   const again = makeItem('spell_book');
   again.uid = book.uid;
   s.magic.fill(again);

@@ -696,6 +696,118 @@
       "about": "A step through the shadows."
     },
     {
+      "id": "vertigo",
+      "name": "Vertigo",
+      "of": [
+        "mind",
+        "wind"
+      ],
+      "props": [
+        "mental",
+        "airy"
+      ],
+      "w": 2,
+      "about": "The world tilts and spins: those struck stagger, and their blows go wide."
+    },
+    {
+      "id": "swarm",
+      "name": "Swarm",
+      "of": [
+        "life",
+        "wind"
+      ],
+      "props": [
+        "living",
+        "airy"
+      ],
+      "w": 2,
+      "about": "A cloud of biting, stinging mites."
+    },
+    {
+      "id": "venom",
+      "name": "Venom",
+      "of": [
+        "life",
+        "acid"
+      ],
+      "props": [
+        "living",
+        "corrosive"
+      ],
+      "w": 2,
+      "about": "A poison that burns into the blood."
+    },
+    {
+      "id": "thorns",
+      "name": "Thorns",
+      "of": [
+        "life",
+        "earth"
+      ],
+      "props": [
+        "living",
+        "solid"
+      ],
+      "w": 2,
+      "about": "Thorns that tear, and brambles where they fall."
+    },
+    {
+      "id": "fury",
+      "name": "Fury",
+      "of": [
+        "mind",
+        "fire"
+      ],
+      "props": [
+        "mental",
+        "hot"
+      ],
+      "w": 2,
+      "about": "A red rage that falls on whoever is nearest."
+    },
+    {
+      "id": "rapture",
+      "name": "Rapture",
+      "of": [
+        "mind",
+        "sound"
+      ],
+      "props": [
+        "mental",
+        "sonic"
+      ],
+      "w": 2,
+      "about": "A voice that holds those who hear it rapt."
+    },
+    {
+      "id": "flicker",
+      "name": "Flicker",
+      "of": [
+        "space",
+        "spirit"
+      ],
+      "props": [
+        "spatial",
+        "spiritual"
+      ],
+      "w": 3,
+      "about": "The body winks in and out of the world, a pace this way or that."
+    },
+    {
+      "id": "flight",
+      "name": "Flight",
+      "of": [
+        "telekinetic",
+        "wind"
+      ],
+      "props": [
+        "forceful",
+        "airy"
+      ],
+      "w": 2,
+      "about": "The air bears the body up, and it goes where it will."
+    },
+    {
       "id": "firestorm",
       "name": "Firestorm",
       "of": [
@@ -896,10 +1008,220 @@
       ],
       "elements": [
         "life",
-        "spirit"
+        "spirit",
+        "water"
       ],
       "w": 5,
-      "about": "The body takes the form of a beast the caster knows, for a time."
+      "about": "The body takes the form of a beast the caster knows (with Life and the Spirit), or of mist (with misted Water and the Spirit), for a time."
+    },
+    {
+      "id": "regard",
+      "name": "their regard",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "mind"
+      ],
+      "w": 2,
+      "about": "A person thinks well of the caster for a time; when it ends, they may know it was magic."
+    },
+    {
+      "id": "deed",
+      "name": "the next deed",
+      "effects": [
+        "sense"
+      ],
+      "elements": [
+        "time",
+        "spirit"
+      ],
+      "w": 1,
+      "about": "A glimpse of what is to come: the next thing tried within the time goes the better for it."
+    },
+    {
+      "id": "wear",
+      "name": "a thing's wear",
+      "effects": [
+        "shape"
+      ],
+      "elements": [
+        "time",
+        "earth"
+      ],
+      "w": 1,
+      "about": "A thing carried is mended: its wear turned back."
+    },
+    {
+      "id": "words",
+      "name": "words",
+      "effects": [
+        "create"
+      ],
+      "elements": [
+        "sound"
+      ],
+      "w": 1,
+      "about": "Words carried to one in sight, and their answer back, unheard by others."
+    },
+    {
+      "id": "voice",
+      "name": "the voice",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "sound"
+      ],
+      "w": 1,
+      "about": "The voice booms and carries: heard far off, and hard to gainsay."
+    },
+    {
+      "id": "tongues",
+      "name": "tongues",
+      "effects": [
+        "sense"
+      ],
+      "elements": [
+        "mind"
+      ],
+      "w": 2,
+      "about": "Every tongue understood and every script read, for a time."
+    },
+    {
+      "id": "lore",
+      "name": "a thing's lore",
+      "effects": [
+        "sense"
+      ],
+      "elements": [
+        "spirit"
+      ],
+      "w": 1,
+      "about": "What a thing carried is: the spell laid in it, a curse on it, a brew's or an ingredient's virtues."
+    },
+    {
+      "id": "food",
+      "name": "food",
+      "effects": [
+        "create"
+      ],
+      "elements": [
+        "life"
+      ],
+      "w": 2,
+      "about": "Plain bread, enough for a meal or more, that will not keep."
+    },
+    {
+      "id": "familiar",
+      "name": "a familiar",
+      "effects": [
+        "bind"
+      ],
+      "elements": [
+        "life",
+        "spirit"
+      ],
+      "w": 3,
+      "about": "A small beast, a spirit in its shape, that stays with the caster until dismissed."
+    },
+    {
+      "id": "bond",
+      "name": "a beast's senses",
+      "effects": [
+        "sense"
+      ],
+      "elements": [
+        "life",
+        "mind"
+      ],
+      "w": 2,
+      "about": "What a familiar or a beast that serves sees, seen through its eyes."
+    },
+    {
+      "id": "metal",
+      "name": "metal",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "fire"
+      ],
+      "w": 2,
+      "about": "The metal one wears or holds heats until it burns."
+    },
+    {
+      "id": "trait",
+      "name": "a trait",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "life"
+      ],
+      "w": 2,
+      "about": "One trait of the body or mind raised for a time."
+    },
+    {
+      "id": "size",
+      "name": "size",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "life",
+        "earth"
+      ],
+      "w": 3,
+      "dirs": [
+        "grow",
+        "shed"
+      ],
+      "about": "The body grown or shrunk for a time."
+    },
+    {
+      "id": "message",
+      "name": "a message",
+      "effects": [
+        "bind"
+      ],
+      "elements": [
+        "life",
+        "mind"
+      ],
+      "w": 2,
+      "about": "A beast bound to carry word to one of your people far off."
+    },
+    {
+      "id": "unseen",
+      "name": "being seen",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "light",
+        "dark"
+      ],
+      "w": 3,
+      "about": "The one touched passes unseen for a time."
+    },
+    {
+      "id": "sky",
+      "name": "the sky",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "water",
+        "wind",
+        "fire"
+      ],
+      "w": 6,
+      "dirs": [
+        "grow",
+        "shed"
+      ],
+      "about": "The weather turned for hours over the country about: rain (Water), wind (Wind) or warmth (Fire; frozen Water for cold), more (grown) or less (shed)."
     }
   ],
   "schools": [
@@ -1095,6 +1417,7 @@
         }
       ],
       "teaches": {
+        "focuses": ["familiar"],
         "elements": [
           "earth",
           "water",
@@ -1199,6 +1522,7 @@
         }
       ],
       "teaches": {
+        "focuses": ["deed", "tongues", "lore", "bond"],
         "elements": [
           "life",
           "earth",
@@ -1304,6 +1628,7 @@
         }
       ],
       "teaches": {
+        "focuses": ["words"],
         "elements": [
           "fire",
           "water",
@@ -1410,7 +1735,7 @@
         }
       ],
       "teaches": {
-        "focuses": ["face"],
+        "focuses": ["face", "voice", "unseen"],
         "elements": [
           "light",
           "sound",
@@ -1616,7 +1941,7 @@
         }
       ],
       "teaches": {
-        "focuses": ["hair", "beard", "sex", "form"],
+        "focuses": ["hair", "beard", "sex", "form", "sky", "wear", "metal", "trait", "size"],
         "elements": [
           "telekinetic",
           "time",
@@ -1722,6 +2047,7 @@
         }
       ],
       "teaches": {
+        "focuses": ["regard", "message"],
         "elements": [
           "mind",
           "life",
@@ -1824,7 +2150,7 @@
         }
       ],
       "teaches": {
-        "focuses": ["clean", "hair", "beard", "scars", "limb"],
+        "focuses": ["clean", "hair", "beard", "scars", "limb", "food", "trait", "size"],
         "elements": [
           "life",
           "water"

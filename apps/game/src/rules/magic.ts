@@ -27,9 +27,11 @@
  * Proposed numbers, to tune in play.
  */
 import { curseInfo, LIFTS, termsFault, termsWeight, WHEN_WORDS } from './cursing';
+import { TRAITS } from '../actors/data/traits';
+import { CANTRIPS } from './cantrips';
 import { conditionFault, conditionWeight, ENDS_WORDS, TRIGGER_WORDS } from './conditions';
 import { namedUse } from './sigils';
-import { formFault } from './shapes';
+import { formFault, MIST } from './shapes';
 import type { Actor } from '../actors/actor';
 import { chanceFor, type Mod } from '../actors/checks';
 import { Alchemy, Magic, Skills, Traits, type SpellData } from '../actors/components';
@@ -213,6 +215,20 @@ export function registerMagic(file: unknown, source: string): string[] {
 const faults = registerMagic(parts, 'parts.json');
 if (faults.length) throw new Error(`The magic data has faults:\n${faults.join('\n')}`);
 
+/**
+ * The cantrips among the schools' first spells (Stage M11: rules/cantrips.ts): each in the school its
+ * parts give it, at the rank its complexity asks (9 or less an apprentice's, 12 a journeyman's, more a
+ * master's), unless the school has a first spell of the same parts already (Light: the Mote of Light).
+ */
+for (const c of CANTRIPS) {
+  const bad = spellFault(c);
+  if (bad) throw new Error(`The cantrip ${c.name}: ${bad}`);
+  const sc = SCHOOLS.find((x) => x.id === schoolOf(c));
+  if (!sc || sc.spells.some((x) => x.name === c.name || (x.effect === c.effect && x.emit === c.emit && x.elements.join() === c.elements.join() && x.focus === c.focus))) continue;
+  const cx = complexity(c);
+  sc.spells.push({ ...c, elements: [...c.elements], components: [...c.components], rank: cx <= 9 ? 0 : cx <= 12 ? 1 : 2 });
+}
+
 // ---- A spell -------------------------------------------------------------------------------------
 
 /** What is wrong with a spell's parts (null: it is sound). */
@@ -237,6 +253,11 @@ export function spellFault(sp: SpellData): string | null {
     if (!fc.effects.includes(sp.effect) || !sp.elements.some((e) => fc.elements.includes(e))) return `${fc.name} is worked on by ${fc.effects.join(' or ')} with ${fc.elements.join(' or ')}`;
     if (fc.dirs ? !sp.dir || !fc.dirs.includes(sp.dir) : !!sp.dir) return fc.dirs ? `${fc.name} must be grown or shed` : `${fc.name} has no direction`;
   } else if (sp.dir) return 'only a focus has a direction';
+  // A trait raised (Stage M13): only with the focus a trait, and one of the traits.
+  if (sp.focus === 'trait' && sp.trait && !(TRAITS as readonly string[]).includes(sp.trait)) return `no trait "${sp.trait}"`;
+  if (sp.trait && sp.focus !== 'trait') return 'only the focus a trait raises a trait';
+  // Towards the caster (Stage M11): what pushes, pulls instead.
+  if (sp.toward && !(towardable(sp))) return 'only Harm or Shape that pushes (force or wind), or Bind with Life (vines), can draw towards you';
   // A form taken (Stage M8): Life and Spirit, a form known, the power for it.
   const form = formFault(sp);
   if (form) return form;
@@ -253,6 +274,15 @@ export function spellFault(sp: SpellData): string | null {
   if (!sp.components.length || !sp.components.every((c) => component(c))) return 'one component at least';
   if (!Number.isInteger(sp.power) || sp.power < 1 || sp.power > 10) return 'a power from 1 to 10';
   return null;
+}
+
+/** Whether a spell's pushing may be turned towards the caster (Stage M11): Harm or Shape with force or wind in it. */
+export function towardable(sp: Pick<SpellData, 'effect' | 'elements' | 'form'>): boolean {
+  const props = propsOf(sp as SpellData);
+  // Grasping Vines (Stage M14): Bind with Life drags the struck to the caster's side.
+  if (sp.effect === 'bind') return props.includes('living') && !props.includes('spiritual') && !props.includes('mental');
+  if (sp.effect !== 'harm' && sp.effect !== 'shape') return false;
+  return props.includes('forceful') || props.includes('airy');
 }
 
 /** The element's form a spell uses, if it has one. */
@@ -289,6 +319,8 @@ export function schoolOf(sp: SpellData): string {
   const comp = compoundOf(sp)?.id;
   // A form taken (Stage M8) is Transmutation's.
   if (sp.focus === 'form') return 'transmutation';
+  // A Swarm conjured (Stage M11: Infestation) is Conjuration's, though it lives.
+  if ((comp === 'swarm' || comp === 'thorns') && (fx === 'harm' || fx === 'create')) return 'conjuration';
   if (el.has('life') && ['create', 'alter', 'protect', 'unbind'].includes(fx) && !el.has('death')) return 'restoration';
   if (el.has('water') && sp.elements.length === 1 && fx === 'unbind') return 'restoration';
   if (fx === 'protect' || fx === 'unbind') return 'abjuration';
@@ -310,7 +342,7 @@ export const schoolSkill = (sp: SpellData): string => `spell.${schoolOf(sp)}`;
 export function complexity(sp: SpellData): number {
   const els = sp.elements.reduce((t, id) => t + (element(id)?.w ?? 0), 0);
   const two = sp.elements.length === 2 ? 2 + (compoundOf(sp)?.w ?? 0) : sp.elements.length === 3 ? 4 + (compoundOf(sp)?.w ?? 0) : 0;
-  return Math.max(1, (effect(sp.effect)?.w ?? 0) + els + two + (emit(sp.emit)?.w ?? 0) + (duration(sp.duration)?.w ?? 0) + sp.power + termsWeight(sp) + conditionWeight(sp) + (sp.focus ? focus(sp.focus)?.w ?? 0 : 0));
+  return Math.max(1, (effect(sp.effect)?.w ?? 0) + els + two + (emit(sp.emit)?.w ?? 0) + (duration(sp.duration)?.w ?? 0) + sp.power + termsWeight(sp) + conditionWeight(sp) + (sp.focus ? focus(sp.focus)?.w ?? 0 : 0) + (sp.toward ? 1 : 0));
 }
 
 /** The most complex spell a skill in its school can hold. */
@@ -358,7 +390,7 @@ export function whyNotCast(a: Actor, sp: SpellData, picks: ReagentPicks = {}): s
   if (!m?.knows('effects', sp.effect)) return `You do not know how to ${effect(sp.effect)?.name.toLowerCase()} by magic.`;
   if (!m.knows('emits', sp.emit)) return `You do not know how to cast ${emit(sp.emit)?.name}.`;
   if (sp.focus && !m.knows('focuses', sp.focus)) return `You do not know how to work on ${focus(sp.focus)?.name ?? sp.focus} by magic.`;
-  if (sp.shape && !(m.d.forms ?? []).includes(sp.shape)) return 'You do not know that form well enough to take it: hunt, butcher, tame or study one first.';
+  if (sp.shape && sp.shape !== MIST && !(m.d.forms ?? []).includes(sp.shape)) return 'You do not know that form well enough to take it: hunt, butcher, tame or study one first.';
   const skill = a.get(Skills)?.effective(schoolSkill(sp)) ?? 0;
   if (complexity(sp) > maxComplexity(skill)) return `It is beyond your ${school(schoolOf(sp))?.name} (complexity ${complexity(sp)}; you can hold ${maxComplexity(skill)}).`;
   const int = Math.max(0, ...sp.elements.map((id) => element(id)?.int ?? 0));
@@ -499,7 +531,7 @@ export function partsWords(sp: SpellData): string {
   });
   const comp = compoundOf(sp);
   const fc = sp.focus ? focus(sp.focus) : undefined;
-  const terms = [...(fc ? [`on ${fc.name}${sp.dir ? ` (${sp.dir})` : ''}${sp.shape ? ` (${SPECIES_BY_ID.get(sp.shape)?.name ?? sp.shape})` : ''}`] : []), ...(sp.when ? [`${WHEN_WORDS[sp.when]}${sp.who === 'others' ? ' (anyone but the caster)' : ''}`] : []), ...(sp.trigger ? [`held ready, going off ${TRIGGER_WORDS[sp.trigger]}`] : []), ...(sp.ends ? [ENDS_WORDS[sp.ends]] : []), ...(sp.curse ? [`laying ${curseInfo(sp.curse.type)?.name ?? sp.curse.type}, lifted ${LIFTS.find((l) => l.id === sp.curse!.lift)?.name ?? ''}`] : [])];
+  const terms = [...(fc ? [`on ${fc.name}${sp.dir ? ` (${sp.dir})` : ''}${sp.shape ? ` (${SPECIES_BY_ID.get(sp.shape)?.name ?? sp.shape})` : ''}`] : []), ...(sp.when ? [`${WHEN_WORDS[sp.when]}${sp.who === 'others' ? ' (anyone but the caster)' : ''}`] : []), ...(sp.trigger ? [`held ready, going off ${TRIGGER_WORDS[sp.trigger]}`] : []), ...(sp.ends ? [ENDS_WORDS[sp.ends]] : []), ...(sp.toward ? ['towards you'] : []), ...(sp.curse ? [`laying ${curseInfo(sp.curse.type)?.name ?? sp.curse.type}, lifted ${LIFTS.find((l) => l.id === sp.curse!.lift)?.name ?? ''}`] : [])];
   return `${effect(sp.effect)?.name ?? sp.effect}, ${els.join(' and ')}${comp ? ` (${comp.name})` : ''}, ${emit(sp.emit)?.name ?? sp.emit}, ${duration(sp.duration)?.name ?? sp.duration}, power ${sp.power}${terms.map((t) => `, ${t}`).join('')}`;
 }
 
@@ -516,7 +548,7 @@ export function nameFor(sp: SpellData): string {
   if (sp.focus) {
     const shape = sp.focus === 'form' && sp.shape ? SPECIES_BY_ID.get(sp.shape)?.name : undefined;
     if (shape) return `Shape of the ${shape.split(' ').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')}`;
-    const BY: Record<string, string> = { clean: 'Cleansing', hair: sp.dir === 'shed' ? 'Shearing' : 'Hair Growth', beard: sp.dir === 'shed' ? 'Smooth Chin' : 'Beard Growth', scars: 'Fading of Scars', face: 'A Borrowed Face', limb: 'Regrowing', sex: 'The Turning' };
+    const BY: Record<string, string> = { clean: 'Cleansing', hair: sp.dir === 'shed' ? 'Shearing' : 'Hair Growth', beard: sp.dir === 'shed' ? 'Smooth Chin' : 'Beard Growth', scars: 'Fading of Scars', face: 'A Borrowed Face', limb: 'Regrowing', sex: 'The Turning', regard: 'Friendliness', deed: 'Guidance', wear: 'Mending', words: 'Message', voice: 'Booming Voice', tongues: 'Comprehend Language', lore: 'Identify', food: 'Conjure Food', familiar: 'Find Familiar', bond: 'Beast Bond', metal: 'Heat Metal', trait: `Enhance ${cap(sp.trait ?? 'Ability')}`, size: sp.dir === 'shed' ? 'Reduce' : 'Enlarge', message: 'Animal Messenger' };
     if (BY[sp.focus]) return BY[sp.focus];
   }
   // A curse by its kind; a placed spell a glyph (Stage M4).

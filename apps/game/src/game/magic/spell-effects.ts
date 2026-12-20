@@ -15,7 +15,7 @@ import { Inventory } from '../../actors/items/inventory';
 import { itemName } from '../../actors/items/item';
 import { spoilStage } from '../../actors/items/spoil';
 import { emit } from '../../rules/magic';
-import { cellsOf, HAZE_RIDERS, lingers, PROTECTS, riderSeconds, ridersOf, signatureOf, zoneOf, ZONES, type Cell, type Deed, type Rider, type Work } from '../../rules/spell-effects';
+import { cellsOf, HAZE_RIDERS, lingers, ownWorkOf, PROTECTS, reelSeconds, riderSeconds, ridersOf, signatureOf, zoneOf, ZONES, type Cell, type Deed, type Rider, type Work } from '../../rules/spell-effects';
 import { harmSev } from '../../rules/spell-words';
 import { callName, healthOf, isWatch } from '../../world/folk-fight';
 import { spellbound, type Resident } from '../../world/population';
@@ -31,13 +31,22 @@ const ZONE_MAX_S = 1800;
 /** A wound that goes on eating a few turns more (burning, rot, withering). */
 interface Lingering {
   s: Struck;
-  wound: 'burn' | 'bruise' | 'frostbite';
+  wound: 'burn' | 'bruise' | 'frostbite' | 'bite';
   cause: string;
   sev: number;
   left: number;
   next: number;
   props: string[];
 }
+
+/** Arms of metal (Stage M13: Heat Metal), by their kind. */
+const METAL_ARMS = /sword|sabre|axe|knife|dagger|mace|spear|halberd|hammer|pick|falchion|scimitar|mail|plate|helm/;
+
+/** Venom's blood poison, a point of power (Stage M12; as an oil's dose: rules/oils.ts). */
+const VENOM_DOSE = 0.04;
+
+/** A creature's key among those staggering. */
+const reelKey = (s: Struck): string => (s.kind === 'person' ? `p:${s.r.p.id}` : s.kind === 'beast' ? `b:${s.a.id}` : 'self');
 
 /** Where a creature stands. */
 function posOf(s: Struck, px: number, py: number): [number, number] {
@@ -50,6 +59,8 @@ const emitKind = (sp: SpellData) => emit(sp.emit)?.kind ?? '';
 export class SpellEffects {
   private lingering: Lingering[] = [];
   private zoneAt = 0;
+  /** Those staggering under a Vertigo (Stage M11), until when: by "p:" a person's id, "b:" a beast's (not saved: short). */
+  private reeling = new Map<string, { s: Struck; until: number }>();
 
   constructor(private readonly s: PlaySession, private readonly mc: Spellcasting) {}
 
@@ -132,7 +143,7 @@ export class SpellEffects {
         return `${who} flees in fear`;
       }
       case 'push':
-        return s.kind !== 'self' && this.mc.push(s, r.n + Math.floor(power / 4)) ? `${who} is thrown back` : null;
+        return s.kind !== 'self' && this.mc.push(s, r.n + Math.floor(power / 4)) ? `${who} is ${this.mc.castToward ? 'drawn towards you' : 'thrown back'}` : null;
       case 'knockdown': {
         if (s.kind === 'self' || power < r.from) return null;
         if (s.kind === 'beast' && ['large', 'huge'].includes(s.a.s.size)) return null;
@@ -170,6 +181,17 @@ export class SpellEffects {
       }
       case 'dispel':
         return this.dispelOn(s) ? `the magic on ${who} comes apart` : null;
+      case 'trip': {
+        if (this.g.dice.random() >= r.p) return null;
+        if (s.kind === 'self') {
+          this.mc.state({ kind: 'held', until: now + 2, power, spell: 'fallen' });
+          return 'you slip and fall';
+        }
+        if (s.kind === 'beast' && ['large', 'huge'].includes(s.a.s.size)) return null;
+        if (s.kind === 'beast') s.a.spell = { kind: 'held', until: now + 3 };
+        else s.r.spellbound = { kind: 'held', until: now + 3 };
+        return `${who} slips and falls`;
+      }
       case 'soak': {
         const n = this.lingering.length;
         this.lingering = this.lingering.filter((l) => !(same(l.s, s) && l.cause === 'burning'));
@@ -247,6 +269,9 @@ export class SpellEffects {
     const props = this.mc.castProps, z = zoneOf(props);
     if (!z) return null;
     const g = this.g, lasts = this.mc.lasts(sp);
+    // A fire made on one place (Stage M11) is never made under the caster.
+    const one = ['target', 'touch'].includes(emit(sp.emit)?.kind ?? '');
+    if (one && at[0] === g.px && at[1] === g.py) return null;
     const until = g.time + Math.min(ZONE_MAX_S, lasts < 0 ? 600 : Math.max(30, lasts));
     // An aura: the caster bears it, and it strikes those beside them each turn.
     if (sp.emit === 'aura') {
@@ -258,6 +283,41 @@ export class SpellEffects {
     if (!n) return null;
     this.g.refresh();
     return `${cap(z.says)}.`;
+  }
+
+  /** Those grown or shrunk by magic (Stage M13), by "p:" a person's id, "b:" a beast's: the scale, and until when (not saved: short). */
+  private sized = new Map<string, { k: number; until: number }>();
+
+  /** Grows or shrinks a person or beast for a time. */
+  resize(s: Struck, k: number, until: number): void {
+    if (s.kind !== 'self') this.sized.set(reelKey(s), { k, until });
+  }
+
+  /** How a person or beast is scaled now (1: as they are). */
+  sizeOf(kind: 'person' | 'beast', id: string): number {
+    const r = this.sized.get(`${kind === 'person' ? 'p' : 'b'}:${id}`);
+    return r && r.until > this.g.time ? r.k : 1;
+  }
+
+  /** Whether one wears or holds metal (Stage M13: Heat Metal; the Storm's armour too). */
+  wearsMetal(s: Struck): boolean {
+    if (s.kind === 'beast') return false;
+    const inv = s.kind === 'self' ? this.s.player?.get(Inventory) : s.r.actor.get(Inventory);
+    const blade = (inv?.d.items ?? []).some((i) => (i.loc?.at === 'hand' || i.loc?.at === 'worn' || i.loc?.at === 'belt') && METAL_ARMS.test(i.def));
+    return this.metal(s) || blade;
+  }
+
+  /** Whether a tile lies in a silence laid by magic (Stage M13). */
+  hushedAt(x: number, y: number): boolean {
+    const g = this.g;
+    return this.mc.made.some((m) => m.zone?.id === 'hush' && m.x === x && m.y === y && m.z === g.z);
+  }
+
+  /** Lays a lingering area of a kind on tiles (Stage M12: slick ice, a fog made at once). Returns how many. */
+  lay(id: string, tiles: [number, number][], power: number, seconds: number): number {
+    let n = 0;
+    for (const [x, y] of tiles) n += this.zoneAbout(id, x, y, power, seconds, 0);
+    return n;
   }
 
   /** Lays a lingering area of a kind about a tile (a deed's: brambles, darkness, miasma, a warp). Returns how many tiles. */
@@ -293,6 +353,7 @@ export class SpellEffects {
     }
     if (now - this.zoneAt < TICK_S) return;
     this.zoneAt = now;
+    this.stagger(now);
     const told = new Set<string>();
     for (const m of this.mc.made) {
       if (!m.zone || m.z !== g.z) continue;
@@ -331,6 +392,11 @@ export class SpellEffects {
     if (!z) return null;
     const half = Math.max(1, Math.round(power / 2)), h = this.healthOf(s);
     if (!h || h.dead) return null;
+    // A silence (Stage M13): those in it make no sound, and cast no spoken spell.
+    if (z.id === 'hush') {
+      if (s.kind === 'person') s.r.hushed = Math.max(s.r.hushed ?? 0, this.g.time + 4);
+      return null;
+    }
     const share = this.wardShare(s, props);
     let hurt = false;
     if (z.wound && share > 0) {
@@ -344,9 +410,155 @@ export class SpellEffects {
       this.mc.aftermath(s, true);
     }
     const riders = z.id === 'haze' ? HAZE_RIDERS[props.find((p) => HAZE_RIDERS[p]) ?? ''] ?? [] : z.riders;
-    for (const r of riders) if (s.kind !== 'self' || ['slow', 'expose', 'hold', 'stun', 'blind'].includes(r.do)) this.ride(r, s, half, props);
+    let fell: string | null = null;
+    for (const r of riders) if (s.kind !== 'self' || ['slow', 'expose', 'hold', 'stun', 'blind', 'trip'].includes(r.do)) {
+      const t = this.ride(r, s, half, props);
+      if (r.do === 'trip' && t) fell = t;
+    }
     if (s.kind !== 'self') return null;
+    if (fell) return `${cap(fell)} on the ice.`;
     return hurt ? `${cap(z.wound!.cause)} ${z.wound!.cause.startsWith('acid') ? 'burns' : 'hurts'} you.` : null;
+  }
+
+  // ---- The compounds of two with work of their own (Stage M11) ------------------------------------
+
+  /** A compound's own work, in place of the parts' (Vertigo, Swarm); null if it has none for the spell. */
+  ownWork(sp: SpellData, power: number, struck: Struck[], tiles: [number, number][], at: [number, number]): string | null {
+    const c = ownWorkOf(sp);
+    if (!c) return null;
+    const g = this.g, now = g.time, others = struck.filter((s) => s.kind !== 'self'), told: string[] = [];
+    if (c === 'vertigo') {
+      const secs = reelSeconds(power, sp.effect === 'harm' ? 0 : this.mc.lasts(sp));
+      if (struck.some((s) => s.kind === 'self')) {
+        this.mc.state({ kind: 'slowed', until: now + Math.min(30, secs), power, spell: sp.name });
+        told.push('your own head spins');
+      }
+      for (const s of others) {
+        if (this.mc.resists(s, power)) {
+          told.push(`${this.mc.nameOf(s)} keeps ${s.kind === 'person' ? 'their' : 'its'} feet`);
+          continue;
+        }
+        this.reeling.set(reelKey(s), { s, until: now + secs });
+        this.mc.aftermath(s, s.kind === 'person');
+        told.push(`${this.mc.nameOf(s)} reels as the ground tilts`);
+      }
+      return told.length ? `You cast ${sp.name}: ${told.join('; ')}.` : `You cast ${sp.name}, but it strikes nothing.`;
+    }
+    // Fury (Stage M13): the struck set on whoever is nearest them; beasts bolt.
+    if (c === 'fury') {
+      for (const s of others) {
+        if (this.mc.resists(s, power)) {
+          told.push(`${this.mc.nameOf(s)} masters the rage`);
+          continue;
+        }
+        if (s.kind === 'beast') {
+          this.s.fauna.scare(s.a, g);
+          told.push(`the ${s.a.s.name} bolts, wild-eyed`);
+          continue;
+        }
+        const r = s.r;
+        const near = [...this.s.people.all()].filter((o) => o !== r && o.present && o.z === r.z && !o.plight && chebXY(o.x, o.y, r.x, r.y) <= 8).sort((a, b) => chebXY(a.x, a.y, r.x, r.y) - chebXY(b.x, b.y, r.x, r.y))[0];
+        if (near) {
+          this.s.strife.start(r, 'brawl', near.p.id, now);
+          this.s.strife.start(near, 'defend', r.p.id, now);
+          told.push(`${this.mc.nameOf(s)} turns on ${callName(near, this.s.people.opinions)} in a red rage`);
+        } else {
+          this.s.strife.start(r, 'brawl', 'player', now);
+          told.push(`${this.mc.nameOf(s)} flies at you in a red rage`);
+        }
+      }
+      return told.length ? `You cast ${sp.name}: ${told.join('; ')}.` : `You cast ${sp.name}, but there is no one there to madden.`;
+    }
+    // Rapture (Stage M13): rapt, seeing nothing else; not taken for an attack.
+    if (c === 'rapture') {
+      const lasts = this.mc.lasts(sp), until = now + Math.min(600, Math.max(30, lasts < 0 ? 600 : lasts));
+      for (const s of others) {
+        if (this.mc.resists(s, power)) {
+          told.push(`${this.mc.nameOf(s)} shakes off the spell`);
+          continue;
+        }
+        if (s.kind === 'beast') {
+          s.a.spell = { kind: 'calmed', until };
+          s.a.fight = null;
+        } else {
+          s.r.spellbound = { kind: 'held', until };
+          s.r.fight = null;
+        }
+        told.push(`${this.mc.nameOf(s)} stands rapt`);
+      }
+      return told.length ? `You cast ${sp.name}: ${told.join('; ')}.` : `You cast ${sp.name}, but there is no one there to hear it.`;
+    }
+    // Venom (Stage M12): a burn, and a blood poison.
+    if (c === 'venom') {
+      for (const s of struck) {
+        const h = this.healthOf(s);
+        if (!h || h.dead) continue;
+        const share = this.wardShare(s, this.mc.castProps);
+        h.hurt({ kind: 'burn', sev: harmSev(power) * 0.3 * share, cause: 'venom', now });
+        const took = h.poison('blood', VENOM_DOSE * power * share) > 0;
+        this.mc.aftermath(s, s.kind !== 'self');
+        told.push(`${this.mc.nameOf(s)} ${s.kind === 'self' ? 'are' : 'is'} splashed with venom${took ? ', and it gets into the blood' : ''}`);
+      }
+      return told.length ? `You cast ${sp.name}: ${told.join('; ')}.` : `You cast ${sp.name}, but it strikes nothing.`;
+    }
+    // Thorns (Stage M12): stabbing thorns, and brambles where the struck stand; made, a thicket.
+    if (c === 'thorns') {
+      const lasts = this.mc.lasts(sp), secs = lasts > 0 ? lasts : 30 + power * 15;
+      if (sp.effect === 'create') {
+        const where = (tiles.length ? tiles : [at]).filter(([x, y]) => x !== g.px || y !== g.py);
+        const n = this.lay('brambles', where, power, secs);
+        return n ? `You cast ${sp.name}: a thicket of thorns springs up.` : `You cast ${sp.name}, but there is no ground for the thorns.`;
+      }
+      for (const s of struck) {
+        const h = this.healthOf(s);
+        if (!h || h.dead) continue;
+        h.hurt({ kind: 'stab', sev: harmSev(power) * 0.8 * this.wardShare(s, this.mc.castProps), cause: 'thorns', now });
+        this.mc.aftermath(s, s.kind !== 'self');
+        if (s.kind !== 'self') {
+          const [x, y] = posOf(s, g.px, g.py);
+          this.zoneAbout('brambles', x, y, power, secs, 0);
+        }
+        told.push(`thorns tear into ${this.mc.nameOf(s)}`);
+      }
+      return told.length ? `You cast ${sp.name}: ${told.join('; ')}, and brambles spring up about ${others.length > 1 ? 'them' : others.length ? this.mc.nameOf(others[0]) : 'you'}.` : `You cast ${sp.name}, but it strikes nothing.`;
+    }
+    // A Swarm: mites on those struck (the caster too, if it falls on them), and a cloud where it is sent over an area or made.
+    for (const s of struck) {
+      const h = this.healthOf(s);
+      if (!h || h.dead) continue;
+      const share = this.wardShare(s, this.mc.castProps);
+      h.hurt({ kind: 'bite', sev: harmSev(power) * 0.4 * share, cause: 'stinging mites', now });
+      this.ride({ do: 'dot', wound: 'bite', cause: 'stinging', ticks: 3, share: 0.12 }, s, power, this.mc.castProps);
+      if (s.kind !== 'self' && !(s.kind === 'beast' && ['large', 'huge'].includes(s.a.s.size))) this.displace(s, 1);
+      this.mc.aftermath(s, s.kind !== 'self');
+      told.push(s.kind === 'self' ? 'the mites are on you too' : `${this.mc.nameOf(s)} is stung all over, and lurches aside`);
+    }
+    // Made (Create), it clings to the place for its time, even sent at one.
+    if (sp.effect === 'create' && !lingers(sp)) {
+      const lasts = this.mc.lasts(sp);
+      const [x, y] = at;
+      if (!(x === g.px && y === g.py) && this.zoneAbout('swarm', x, y, power, lasts > 0 ? lasts : 60, 0)) told.push('a cloud of mites hangs where you sent it');
+    }
+    void tiles;
+    return told.length ? `You cast ${sp.name}: ${told.join('; ')}.` : `You cast ${sp.name}: a cloud of mites rises, and finds no one to bite.`;
+  }
+
+  /** Whether one is staggering under a Vertigo now (game/fights.ts: their blows go wide). */
+  reels(kind: 'person' | 'beast', id: string): boolean {
+    const r = this.reeling.get(`${kind === 'person' ? 'p' : 'b'}:${id}`);
+    return !!r && r.until > this.g.time;
+  }
+
+  /** Those staggering stumble a pace astray now and then (each three seconds, one time in two). */
+  private stagger(now: number): void {
+    for (const [k, r] of [...this.reeling]) {
+      const h = this.healthOf(r.s);
+      if (r.until <= now || !h || h.dead) {
+        this.reeling.delete(k);
+        continue;
+      }
+      if (this.g.dice.random() < 0.5) this.displace(r.s, 1);
+    }
   }
 
   // ---- The compounds of two ----------------------------------------------------------------------
@@ -770,6 +982,8 @@ export class SpellEffects {
       }
       case 'spirit-sight': {
         mc.state({ kind: 'darksight', until, power, spell });
+        // And the unseen seen (Stage M14: See Invisibility).
+        mc.state({ kind: 'spiritsight', until, power, spell });
         const n = this.s.placed.reveal(4 + power * 2);
         return `your eyes open to spirits and the dark${n ? `, and ${n} spell${n > 1 ? 's' : ''} set about show themselves` : ''}`;
       }
@@ -1013,13 +1227,15 @@ export class SpellEffects {
   /** Forgets the lingering wounds (the local map left). */
   clear(): void {
     this.lingering = [];
+    this.reeling.clear();
+    this.sized.clear();
   }
 }
 
 /** What is saved of the short spells (Stage M10): on people (by id), the lingering wounds (on the wanderer and people), the wanderer's exposure. */
 export interface SpellEffectsSave {
   people?: Record<string, { spellbound?: Resident['spellbound']; hushed?: number; states?: SpellState[]; exposed?: { by: number; until: number }[] }>;
-  lingering?: { who: string; wound: 'burn' | 'bruise' | 'frostbite'; cause: string; sev: number; left: number; next: number; props: string[] }[];
+  lingering?: { who: string; wound: 'burn' | 'bruise' | 'frostbite' | 'bite'; cause: string; sev: number; left: number; next: number; props: string[] }[];
   exposed?: { by: number; until: number }[];
 }
 

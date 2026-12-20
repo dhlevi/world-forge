@@ -29,9 +29,13 @@ export interface SpellData {
   /** The form a spell of form takes (Stage M8): a species id. */
   shape?: string;
   /** A trigger (Stage M10; rules/conditions.ts): cast now, it goes off when this happens. */
-  trigger?: 'hurt' | 'foe' | 'dusk' | 'dawn';
+  trigger?: 'hurt' | 'foe' | 'dusk' | 'dawn' | 'strike';
   /** An ending (Stage M10): its work ends sooner, when this happens (and with it, it may last until then). */
   ends?: 'struck' | 'dawn' | 'dusk' | 'leave';
+  /** Its pushing draws towards the caster instead (Stage M11: Lightning Lure): Harm or Shape with force or wind. */
+  toward?: boolean;
+  /** The trait a spell raises (Stage M13: the focus a trait). */
+  trait?: string;
 }
 
 /** How a curse laid by magic may be lifted, besides by magic (rules/cursing.ts). */
@@ -57,7 +61,15 @@ export interface SpellState {
     // Stage M9 (game/magic/spell-effects.ts): slowed by a spell, a ward against spells of some properties, a burden lightened, a harming aura.
     | 'slowed' | 'spellward' | 'lighten' | 'aura'
     // Stage M10: held fast and blinded by a spell.
-    | 'held' | 'blinded';
+    | 'held' | 'blinded'
+    // Stage M11: lights made and held, that keep their places about the caster as they go; guidance for the next check.
+    | 'lights' | 'guided'
+    // Stage M12: a booming voice; every tongue understood; a beast's senses shared.
+    | 'voice' | 'tongues' | 'bond'
+    // Stage M13: a blur; a trait raised (`trait`); grown or shrunk (`dir`).
+    | 'blur' | 'trait' | 'size'
+    // Stage M14: a flicker (Blink), flight (Fly), daylight, the weather kept off, water breathed, a storm called (held), and the unseen seen.
+    | 'flicker' | 'flight' | 'daylight' | 'weatherward' | 'waterbreath' | 'calling' | 'spiritsight';
   /** When it ends (game seconds); -1 while held (the caster's concentration keeps it). */
   until: number;
   power: number;
@@ -70,6 +82,11 @@ export interface SpellState {
   /** Its ending (Stage M10), and when it was laid (for "until struck"). */
   ends?: SpellData['ends'];
   since?: number;
+  /** A bond (Stage M12: Beast Bond): the servant whose senses are shared (its record's id). */
+  beast?: string;
+  /** A trait raised (Stage M13: Enhance Ability), and the way a size went (Enlarge/Reduce). */
+  trait?: string;
+  dir?: 'grow' | 'shed';
 }
 
 export interface MagicData {

@@ -131,7 +131,16 @@ export class Tileset {
       cv.width = 3 * W;
       cv.height = H;
       const g = cv.getContext('2d')!;
-      if (s) for (let fr = 0; fr < 3; fr++) drawAnimal(g, fr * W + 4, 4, s, facing, fr, flying);
+      // A form of mist (docs/design/magic.md, Stage M14): a drifting grey cloud, its wisps shifting.
+      if (species === 'mist') for (let fr = 0; fr < 3; fr++) {
+        for (const [dx, dy, r, a] of [[8, 10, 6, 0.55], [13, 8, 5, 0.5], [5, 7, 4, 0.45], [11, 13, 4, 0.4]] as [number, number, number, number][]) {
+          g.fillStyle = `rgba(200, 206, 214, ${a})`;
+          g.beginPath();
+          g.arc(fr * W + 2 + dx + ((fr + dx) % 3) - 1, 2 + dy + ((fr + dy) % 2), r, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      else if (s) for (let fr = 0; fr < 3; fr++) drawAnimal(g, fr * W + 4, 4, s, facing, fr, flying);
       else if (species === 'handcart') for (let fr = 0; fr < 3; fr++) drawCart(g, fr * W + 4, 4, facing);
       const sheet = Texture.from(cv);
       sheet.source.scaleMode = 'nearest';

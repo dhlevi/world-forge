@@ -7,12 +7,13 @@
  *
  * The numbers are those of the spell as written; a better casting may add to its power.
  */
+import { isMistSpell, thirdAlsoWords, thirdWords } from './third-rank';
 import { CURSE_DOES, curseInfo, LIFTS, WHEN_WORDS } from './cursing';
 import { namedUse } from './sigils';
 import { compoundOf, duration, emit, focus, propsOf } from './magic';
 import { aForm, formGifts, formOf, meldOf } from './shapes';
 import { ENDS_WORDS, TRIGGER_WORDS } from './conditions';
-import { cellOf, HAZE_RIDERS, lingers, riderWords, ridersOf, signatureOf, zoneOf } from './spell-effects';
+import { cellOf, HAZE_RIDERS, lingers, OWN_WORK, ownWorkOf, riderWords, ridersOf, signatureOf, zoneOf } from './spell-effects';
 import type { SpellData } from '../actors/components';
 
 /** One line of a spell's telling: what it is about, and what it says. */
@@ -88,6 +89,13 @@ function ownWords(sp: SpellData): string {
   const props = new Set(propsOf(sp)), has = (p: string) => props.has(p);
   const self = onSelf(sp), comp = compoundOf(sp)?.id;
   const resist = 'A mind may resist it: a person by Willpower, a beast by its size, against the power.';
+  // The third rank's own works (Stage M14).
+  const t3 = thirdWords(sp);
+  if (t3) return t3;
+  if (isMistSpell(sp)) return 'You (or one struck, who may resist by Willpower) become a drifting mist for its time: through the cracks of doors, bars and grates; blows pass half through you and fire not at all; you go slowly, and have no hands, speech or spells. Change back at will with Shift+A; past a day, the mind may slip.';
+  // A compound of two's own work (Stage M11: Vertigo, Swarm).
+  const own2 = ownWorkOf(sp);
+  if (own2) return OWN_WORK[own2].says;
   // The compounds of three.
   if (comp === 'firestorm' && sp.effect === 'harm') return 'Burns and batters those it strikes, and cinders may set grass, scrub and heath alight where it falls.';
   if (comp === 'tempest' && sp.effect === 'harm') return 'Strikes with lightning and thunder: those struck are stunned for a few seconds, and the lightning leaps on to two more within three paces, a little weaker.';
@@ -115,6 +123,23 @@ function ownWords(sp: SpellData): string {
       face: 'Gives a face of your making: those who know you will not, until it runs out or a sharp eye sees through it (mages more easily).',
       limb: 'A part severed or ruined begins to regrow, slowly, over days.',
       sex: 'The body becomes a man\'s or a woman\'s, for good.',
+      // Stage M11: the cantrips.
+      regard: `A person struck thinks well of you, as a friend would, for ${lastsWords(sp, 60, '10 minutes')}. A mind may resist it by Willpower, and feels it reach for them. When it ends they may see that it was magic (Willpower against the power), and think the worse of you.`,
+      deed: `A glimpse of what is to come: the next thing you (or one you touch) try within ${lastsWords(sp, 60, 'as long as you hold it')} goes the better, by ${sp.power * 4}.`,
+      wear: `Mends a thing you carry, the most worn first unless you choose one: ${sp.power * 15} in 100 of its wear turned back.`,
+      words: 'Your words go to one in sight within its reach, and theirs come back to you, unheard by anyone else: you may talk with them as if you stood beside them.',
+      // Stage M12.
+      voice: `Your voice booms and carries, for ${lastsWords(sp, 60, 'as long as you hold it')}: ${sp.power * 4} better at Intimidation and Leadership, and heard far off.`,
+      tongues: `Every tongue spoken is understood, and every script read, for ${lastsWords(sp, 60, 'as long as you hold it')} (as one who knows it well; not as one born to it).`,
+      lore: 'Cast at a thing you carry: tells what it is, the spell laid in it and its charges, a curse on it and how it may be lifted, a brew\'s virtues, or an ingredient\'s (learnt for good).',
+      food: `Plain bread is made in your hands: ${sp.power} loaves, a meal each, that will be stale by tomorrow.`,
+      familiar: 'Calls a familiar: a small beast of the land, a spirit in its shape, that follows you and stays until you dismiss it (one at a time). It does not fight, and flees from harm.',
+      // Stage M13.
+      metal: `The metal those struck wear or hold heats until it burns them, every three seconds for ${lastsWords(sp, 12, '2 minutes')}; those who wear none are untouched.`,
+      trait: `Raises ${sp.trait ?? 'a trait'} by ${Math.min(6, sp.power)}, on you or one you touch, for ${lastsWords(sp, 60, 'as long as you hold it')}.`,
+      size: sp.dir === 'shed' ? `Shrinks you or the one struck to half their size, for ${lastsWords(sp, 60, 'as long as you hold it')}: weaker but quicker, harder to strike, and their blows the lighter. An unwilling one may resist.` : `Grows you or the one struck to half as big again, for ${lastsWords(sp, 60, 'as long as you hold it')}: stronger but clumsier, easier to strike, and their blows the heavier. An unwilling one may resist.`,
+      message: 'Cast towards one of your people far off (the cast window names them): your familiar, or a small beast near, carries your word to them, as fast as it can go. Word sent answers those who wait to hear from you.',
+      bond: `Cast at your familiar or a beast that serves you: you see what it sees, wherever it is on the map, for ${lastsWords(sp, 60, 'as long as you hold it')}.`,
     };
     return BY[sp.focus] ?? fc?.about ?? 'Works on the body.';
   }
@@ -136,7 +161,11 @@ function ownWords(sp: SpellData): string {
     }
     case 'create':
       if (has('living')) return `Closes wounds: up to ${sp.power * 4} points of wound severity, the worst first, binding them and easing infection.`;
-      if (has('bright')) return self ? `A light gathers about you, for ${lastsWords(sp, 60, 'as long as you hold it')}.` : `A point of light hangs where it is sent, for ${lastsWords(sp)}.`;
+      if (comp === 'illusion') return 'An image of your making takes shape where it is sent: a figure, a beast, a noise of feet.';
+      if (has('bright')) return self ? `A light gathers about you, for ${lastsWords(sp, 60, 'as long as you hold it')}.` : sp.duration === 'held' ? 'Points of light hang where they are sent, and keep their places about you as you go, as long as you hold it.' : `A point of light hangs where it is sent, for ${lastsWords(sp)}.`;
+      if (has('solid') && has('cold') && !has('hot') && sp.emit !== 'wall' && (emit(sp.emit)?.area ?? 0) > 0) return `Spreads slick ice over the ground it reaches${lingers(sp) ? '' : ', for a minute at least'}: it slows, bites, and may trip those on it.`;
+      if (has('liquid') && has('airy') && !has('hot') && !has('forceful')) return 'A mist gathers into a fog that hides all within and behind it.';
+      if (has('solid') && has('airy') && !has('hot')) return 'A whirl of dust and grit tears across, throwing back those it strikes.';
       if (has('solid') && !has('hot')) return `Raises a wall of ${has('cold') ? 'ice' : 'earth and stone'} where there is room, for ${lastsWords(sp, 60, '10 minutes')}.`;
       if (has('liquid') && !has('airy')) return 'Clear water wells up: waterskins carried are filled and made clean, and a fire there is put out.';
       if (has('hot')) return `Flames leap up: a fire laid there catches, and those struck are burnt at half the power (${sevWords(harmSev(Math.max(1, Math.round(sp.power / 2))))}).`;
@@ -147,8 +176,11 @@ function ownWords(sp: SpellData): string {
       if (has('forceful') && !has('solid') && self) return `You float a hand's breadth above the ground, over water, pits and traps, for ${lastsWords(sp, 30, 'as long as you hold it')} (ten minutes at most).`;
       if (has('solid') && !has('hot') && !has('airy') && !has('cold')) return 'Shapes the ground: rubble, stones or a boulder sink away, or bare earth draws back into a pit.';
       if (has('spatial')) return `You step through space to the place chosen, if there is room there${comp === 'rift' ? ' (a Rift reaches 30 paces, and through a wall close by)' : ' and you can see it'}.`;
-      if (has('liquid') || has('hot')) return `Bends ${has('liquid') ? 'water' : 'flame'}: a fire there is put out${has('hot') ? ', or a laid fire is lit' : ''}.`;
-      if (has('forceful') || has('airy')) return `Throws back those struck ${1 + Math.floor(sp.power / 3)} paces.`;
+      if (has('liquid') && has('airy') && !has('forceful') && !has('hot') && !self) return `You fold into mist and step out at the place chosen, up to ${3 + sp.power} paces off and in sight; the mist lingers where you were.`;
+      if ((has('liquid') && !has('corrosive')) || has('hot')) return `Bends ${has('liquid') ? 'water' : 'flame'}: a fire there is put out${has('hot') && !has('liquid') ? `, or a laid fire is lit; sent at a place with no fire, it draws the nearest fire within ${3 + sp.power} paces of it there` : has('hot') ? ', or a laid fire is lit' : ''}.`;
+      if (has('forceful') && !has('solid') && !has('airy') && !self && !['instant', 'lasting'].includes(sp.duration)) return `Lifts those struck helpless into the air, for ${lastsWords(sp, 10, '10 minutes')} (ten minutes at most). ${resist}`;
+      if (sp.elements.length === 1 && sp.elements[0] === 'wind' && !self) return `Throws back those struck ${1 + Math.floor(sp.power / 3)} paces; cast at an empty place, you leap there, up to ${2 + Math.ceil(sp.power / 2)} paces, over pits, water and whatever lies between.`;
+      if (has('forceful') || has('airy')) return `${sp.toward ? 'Draws those struck towards you' : 'Throws back those struck'} ${1 + Math.floor(sp.power / 3)} paces.`;
       return 'Takes, but nothing of this kind comes of it yet.';
     case 'protect': {
       const against = [...(has('hot') ? ['burns'] : []), ...(has('cold') ? ['frost'] : []), ...(has('corrosive') && !has('hot') ? ['acid'] : []), ...(has('solid') || has('forceful') ? ['blows, cuts and stabs'] : [])];
@@ -171,9 +203,10 @@ function ownWords(sp: SpellData): string {
       if (has('living')) return `Closes wounds: up to ${sp.power * 4} points of wound severity, the worst first.`;
       if (has('airy') && self && !has('liquid') && !has('solid')) return `You fall as lightly as a feather, taking no hurt from a fall, for ${lastsWords(sp, 60, 'as long as you hold it')}.`;
       if (has('solid') && !has('cold') && !has('hot') && !has('airy')) return 'Softens stone and hard earth to mud for a time, outdoors; those caught in it are held for a few seconds (beasts slowed for a minute).';
+      if (comp === 'illusion' && self) return `Your outline swims and doubles, for ${lastsWords(sp, 60, 'as long as you hold it')}: blows at you are ${10 + sp.power * 2} easier to turn.`;
       if (has('mental')) return `Puts those struck to sleep for ${lastsWords(sp, 60, '10 minutes')}; a blow wakes them. ${resist}`;
       if ((has('bright') || has('dark')) && self) return `Light slides off you: you are hard to see, for ${lastsWords(sp, 60, 'as long as you hold it')}.`;
-      if (has('sonic')) return self ? `A hush about you: your steps make no sound, for ${lastsWords(sp, 60, 'as long as you hold it')}.` : 'A voice calls out where it is sent: people turn to it, and beasts start.';
+      if (has('sonic')) return self ? `A hush about you: your steps make no sound, for ${lastsWords(sp, 60, 'as long as you hold it')}.` : (emit(sp.emit)?.area ?? 0) > 0 ? `A silence settles over the place, for ${lastsWords(sp, 30, '10 minutes')}: no cry, no spoken spell, and no sound of steps within it.` : `Takes the voice of the one struck, for ${lastsWords(sp, 30, '10 minutes')}: no cry for help, and no spoken spell. ${resist}`;
       if (has('temporal')) return self ? `You move quickly while the world slows, for ${lastsWords(sp, 60, 'as long as you hold it')}.` : `Slows those struck: beasts for ${lastsWords(sp, 60, '5 minutes')}, people held a third as long.`;
       if ((has('hot') || has('cold')) && self) return `Warmth or coolness about you: the weather troubles you less, for ${lastsWords(sp, 60, 'as long as you hold it')}.`;
       return 'Takes, but nothing of this kind comes of it yet.';
@@ -188,7 +221,7 @@ function ownWords(sp: SpellData): string {
       return 'Touches those struck, but binds nothing of this kind.';
     case 'unbind':
       if (has('living')) return 'Cleanses: helps the body beat an illness, draws venom, and cleans infected wounds, more with more power.';
-      if (has('liquid') && !has('spiritual')) return 'Makes the water you carry clean.';
+      if (has('liquid') && !has('spiritual')) return 'Makes the water you carry clean, and the food you carry sound and fresh again.';
       if (has('spiritual') && sp.duration !== 'instant' && self) return `Held ready, it undoes the next spell cast at you, for ${lastsWords(sp, 60, 'as long as you hold it')}.`;
       if (has('spiritual')) return 'Undoes magic: spells on those struck (or all of your own, cast on yourself, a borrowed face among them), things made by magic, and spells set on the spot.';
       if (has('accursed')) return 'Lifts a curse on those struck or the place, if the power is equal to it.';
@@ -228,7 +261,8 @@ export function describeSpell(sp: SpellData): SpellLine[] {
   const out: SpellLine[] = [];
   const does = doesWords(sp);
   if (does) out.push({ label: 'Does', text: does });
-  if (sp.effect === 'harm' && !sp.focus && !(compoundOf(sp)?.id === 'plague')) {
+  const own2 = !!ownWorkOf(sp);
+  if (sp.effect === 'harm' && !sp.focus && !own2 && !(compoundOf(sp)?.id === 'plague')) {
     const props = new Set(propsOf(sp));
     if (!(props.has('mental') && props.size <= 2)) {
       const w = harmWounds(sp);
@@ -237,12 +271,15 @@ export function describeSpell(sp: SpellData): SpellLine[] {
     }
   }
   // What its properties add (Stage M9): a harming spell's riders, a compound of two's own work, and a lingering area.
-  if (sp.effect === 'harm' && !sp.focus) {
+  if (sp.effect === 'harm' && !sp.focus && !own2) {
     const rs = ridersOf(sp);
-    if (rs.length) out.push({ label: 'Also', text: `${rs.map(riderWords).join('; ')}.`.replace(/^./, (c) => c.toUpperCase()) });
+    if (rs.length) out.push({ label: 'Also', text: `${rs.map((r) => (sp.toward && r.do === 'push' ? `draws them towards you ${r.n === 1 ? 'a pace' : `${r.n} paces`}` : riderWords(r))).join('; ')}.`.replace(/^./, (c) => c.toUpperCase()) });
   }
   const sig = signatureOf(sp);
   if (sig) out.push({ label: 'Compound', text: sig.says });
+  // What the third rank adds (Stage M14).
+  const also3 = thirdAlsoWords(sp);
+  if (also3) out.push({ label: 'Also', text: also3 });
   if (lingers(sp)) {
     const z = zoneOf(propsOf(sp));
     // The haze told by what it does (Stage M10).

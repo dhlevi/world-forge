@@ -110,8 +110,12 @@ export class WeatherService {
     }
     // An answered prayer for the weather to hold (docs/design/religion.md, R2: game/faith/devotion.ts): no rain, no storm.
     if (this.calmAt(h * 3600)) return { ...w, rainMm: 0, thunder: false, cloud: Math.min(w.cloud, 0.5), windMs: Math.min(w.windMs, 4), fog: 0 };
-    return w;
+    // The sky turned by a spell (docs/design/magic.md, Stage M14: game/magic/third-rank.ts).
+    return this.turn(h, w);
   }
+
+  /** The weather as spells have turned it (game/magic/third-rank.ts); as it is, by default. */
+  turn: (hour: number, w: Weather) => Weather = (_h, w) => w;
 
   /** Whether the weather is held off at a time (game/faith/devotion.ts). */
   calmAt: (t: number) => boolean = () => false;

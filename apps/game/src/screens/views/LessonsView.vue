@@ -53,12 +53,12 @@ const purse = computed(() => {
         </div>
         <div v-for="t in taught" :key="t.key" class="les">
           <span>{{ t.label }}</span>
-          <span class="dim">{{ t.kind === 'treatise' ? 'a treatise' : t.kind === 'part' ? 'magic' : t.kind === 'ingredient' ? 'an ingredient' : t.kind === 'brew' ? 'a brew' : 'a recipe' }}</span>
-          <span class="dim">{{ t.hours }} hours</span>
+          <span class="dim">{{ t.kind === 'primer' ? 'a spell book' : t.kind === 'treatise' ? 'a treatise' : t.kind === 'part' ? 'magic' : t.kind === 'ingredient' ? 'an ingredient' : t.kind === 'brew' ? 'a brew' : 'a recipe' }}</span>
+          <span class="dim">{{ t.hours ? `${t.hours} hours` : '' }}</span>
           <span />
           <span>{{ moneyText(t.price) }}</span>
           <span class="btns">
-            <button :disabled="!!t.why" :title="t.why ?? ''" @click="screen.teach(t)">{{ t.kind === 'treatise' ? 'Buy' : 'Learn' }}</button>
+            <button :disabled="!!t.why" :title="t.why ?? ''" @click="screen.teach(t)">{{ t.kind === 'treatise' || t.kind === 'primer' ? 'Buy' : 'Learn' }}</button>
           </span>
         </div>
       </template>

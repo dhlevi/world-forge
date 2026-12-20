@@ -15,6 +15,7 @@ import { FOE_NEAR, HELD_READY_MAX, HELD_READY_S, TRIGGER_WORDS } from '../../rul
 import { healthOf } from '../../world/folk-fight';
 import { cap, chebXY } from '../../util';
 import type { Spellcasting, SpellTarget, Struck } from './magic';
+import { foeXY, type Foe } from '../foes';
 import type { PlaySession } from '../session';
 
 /** A spell held ready: the spell, the power it was cast with, and until when it waits. */
@@ -102,6 +103,19 @@ export class SpellConditions {
       this.held = this.held.filter((x) => x !== h);
       this.s.say(this.fire(h, foe));
     }
+  }
+
+  /**
+   * The wanderer's blow or shot has landed on a foe (game/fights.ts; Stage M12): the spells held ready
+   * "when you strike" go off on them. Returns the telling, if any did.
+   */
+  onStrike(f: Foe): string | null {
+    const now = this.g.time;
+    const ready = this.held.filter((h) => h.sp.trigger === 'strike' && h.until > now);
+    if (!ready.length) return null;
+    this.held = this.held.filter((h) => !ready.includes(h));
+    const at = foeXY(f);
+    return ready.map((h) => this.fire(h, { x: at.x, y: at.y, t: { kind: 'foe', f } })).join(' ');
   }
 
   /** A spell held ready goes off. Returns the telling. */

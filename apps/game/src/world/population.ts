@@ -143,6 +143,9 @@ export interface Resident {
   plight?: Plight;
   plightAt?: number;
   /** A spell on them (docs/design/magic.md; game/magic/magic.ts): held fast or asleep until a time. Not saved. */
+  /** Unseen by magic until then (Stage M14; game/magic/third-rank.ts), and seeing phantoms until then. */
+  unseen?: number;
+  hallucinating?: number;
   spellbound?: { kind: 'held' | 'asleep'; until: number; ends?: 'struck' | 'dawn' | 'dusk' | 'leave'; since?: number };
   /** Their magic hushed by a spell until then (game seconds; game/magic/spell-effects.ts, Stage M9): a hostile mage cannot cast. */
   hushed?: number;

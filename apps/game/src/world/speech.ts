@@ -47,7 +47,7 @@ export function spokenTongue(r: Resident, sk: Skills | undefined, townCulture: n
   const native = nativeOf(sk);
   const langs = tongues(r, townCulture, native);
   if (chosen !== undefined && chosen !== null && langs.includes(chosen)) return chosen;
-  const level = (c: number) => (c === native ? 100 : sk?.d.languages[String(c)]?.speak ?? 0);
+  const level = (c: number) => (c === native ? 100 : sk?.speaks(c) ?? 0);
   return langs.reduce((a, b) => (level(b) > level(a) ? b : a), langs[0]);
 }
 
@@ -59,7 +59,7 @@ export function spokenTongue(r: Resident, sk: Skills | undefined, townCulture: n
 export function grasp(r: Resident, sk: Skills | undefined, townCulture: number | null, chosen?: number | null): { level: number; tongue: string; culture: number } {
   const native = nativeOf(sk);
   const c = spokenTongue(r, sk, townCulture, chosen);
-  const level = c === native ? 100 : sk?.d.languages[String(c)]?.speak ?? 0;
+  const level = c === native ? 100 : sk?.speaks(c) ?? 0;
   return { level: CULTURES[c]?.language ? level : 100, tongue: CULTURES[c]?.name ?? 'a strange tongue', culture: c };
 }
 
@@ -69,7 +69,7 @@ export function grasp(r: Resident, sk: Skills | undefined, townCulture: number |
  */
 export function speech(r: Resident, line: string, sk: Skills | undefined, townCulture: number | null, name = r.p.name, chosen?: number | null): string {
   const native = nativeOf(sk);
-  const level = (c: number) => sk?.d.languages[String(c)]?.speak ?? 0;
+  const level = (c: number) => sk?.speaks(c) ?? 0;
   const c = spokenTongue(r, sk, townCulture, chosen);
   const L = CULTURES[c]?.language;
   const known = level(c);

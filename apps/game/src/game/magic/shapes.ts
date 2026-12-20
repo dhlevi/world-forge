@@ -26,7 +26,7 @@ import { check } from '../../actors/checks';
 import { Inventory } from '../../actors/items/inventory';
 import type { Item } from '../../actors/items/item';
 import { setArmsInstead } from '../../rules/combat';
-import { aForm, formArms, formBulk, formDarkSight, formGifts, formOf, formPace, formSkill, meldOf, slipChance, slipHours, takeable } from '../../rules/shapes';
+import { aForm, formArms, formBulk, formDarkSight, formGifts, formOf, formPace, formSkill, isMist, meldOf, slipChance, slipHours, takeable } from '../../rules/shapes';
 import { isWatch } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
 import type { Struck } from './magic';
@@ -257,7 +257,13 @@ export class Shapes {
 
   /** Whether the form flies (a bird's: Stage M10): over water, traps, hedges and fences. */
   flies(): boolean {
-    return this.species()?.plan === 'bird';
+    // Or Flight (Stage M14: game/magic/third-rank.ts).
+    return this.species()?.plan === 'bird' || this.s.magic.third.flying();
+  }
+
+  /** Whether the form is of mist (Stage M14: Gaseous Form): it seeps through doors, bars and grates. */
+  seeps(): boolean {
+    return isMist(this.species());
   }
 
   /** Whether the form swims deep water at a walk (a beast that swims: Stage M10). */
@@ -317,6 +323,8 @@ export class Shapes {
   share(kind: WoundKind): number {
     const s = this.species();
     if (!s) return 1;
+    // A form of mist (Stage M14): blows pass half through, fire not at all.
+    if (isMist(s)) return kind === 'burn' ? 0 : 0.5;
     const gifts = formGifts(s);
     let k = formBulk(s);
     if (gifts.warded && kind !== 'burn') k *= 0.5;

@@ -12,6 +12,8 @@ export type Ending = NonNullable<SpellData['ends']>;
 /** The triggers, in words. */
 export const TRIGGER_WORDS: Record<Trigger, string> = {
   hurt: 'when you are wounded', foe: 'when a foe comes near (within three paces)', dusk: 'at dusk', dawn: 'at dawn',
+  // Stage M12 (Ensnaring Strike, Hail of Thorns): on the one struck.
+  strike: 'when your next blow or shot lands',
 };
 
 /** The endings, in words. */

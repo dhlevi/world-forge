@@ -18,7 +18,7 @@ import { compoundOf, emit, propsOf } from './magic';
 
 /** A rider: a small extra on a creature a spell reaches. Seconds are at power 5 (`riderSeconds`). */
 export type Rider =
-  | { do: 'dot'; wound: 'burn' | 'bruise' | 'frostbite'; cause: string; ticks: number; share: number }
+  | { do: 'dot'; wound: 'burn' | 'bruise' | 'frostbite' | 'bite'; cause: string; ticks: number; share: number }
   | { do: 'slow'; s: number }
   | { do: 'hold'; s: number }
   | { do: 'stun' }
@@ -31,7 +31,9 @@ export type Rider =
   | { do: 'drain'; pool: 'mind' | 'body' }
   | { do: 'leech' }
   | { do: 'dispel' }
-  | { do: 'soak' };
+  | { do: 'soak' }
+  // Stage M12: slipping on magical frost (a chance each time), knocked down.
+  | { do: 'trip'; p: number };
 
 /** How long a rider of so many seconds (at power 5) lasts at a power. */
 export const riderSeconds = (s: number, power: number): number => Math.round(s * (0.6 + power * 0.08));
@@ -53,6 +55,7 @@ export function riderWords(r: Rider): string {
     case 'leech': return 'gives a share of the life it takes to you';
     case 'dispel': return 'undoes spells on them';
     case 'soak': return 'puts out what burns on them';
+    case 'trip': return 'may trip them';
   }
 }
 
@@ -101,7 +104,7 @@ export interface ZoneDef {
   /** Done to each creature in it, every three seconds, at half the spell's power. */
   riders: Rider[];
   /** A wound each tick (at half the power's harm, by share), if it wounds. */
-  wound?: { kind: 'burn' | 'bruise' | 'frostbite'; share: number; cause: string };
+  wound?: { kind: 'burn' | 'bruise' | 'frostbite' | 'bite'; share: number; cause: string };
   says: string;
 }
 
@@ -109,11 +112,20 @@ export const ZONES: ZoneDef[] = [
   { id: 'steam', obj: 'spell_fog', props: ['hot+liquid'], riders: [], wound: { kind: 'burn', share: 0.2, cause: 'scalding steam' }, says: 'leaves scalding fog that hides and burns' },
   { id: 'flames', obj: 'spell_flames', props: ['hot'], riders: [], wound: { kind: 'burn', share: 0.3, cause: 'magical flames' }, says: 'leaves flames burning on the ground' },
   { id: 'acid', obj: 'acid_pool', props: ['corrosive'], riders: [{ do: 'expose', by: 0.15, s: 10 }], wound: { kind: 'burn', share: 0.2, cause: 'acid underfoot' }, says: 'leaves pools of acid that burn and eat armour' },
-  { id: 'rime', obj: 'rime', props: ['cold'], riders: [{ do: 'slow', s: 6 }], wound: { kind: 'frostbite', share: 0.1, cause: 'bitter rime' }, says: 'leaves rime that slows and bites' },
+  { id: 'rime', obj: 'rime', props: ['cold'], riders: [{ do: 'slow', s: 6 }, { do: 'trip', p: 0.3 }], wound: { kind: 'frostbite', share: 0.1, cause: 'bitter rime' }, says: 'leaves slick rime that slows, bites, and may trip those on it' },
   { id: 'fog', obj: 'spell_fog', props: ['liquid+airy'], riders: [], says: 'leaves a fog that hides all within and behind it' },
   { id: 'dark', obj: 'spell_dark', props: ['dark'], riders: [{ do: 'blind', s: 3 }], says: 'leaves a darkness that hides and blinds' },
   { id: 'miasma', obj: 'miasma', props: ['dead', 'accursed'], riders: [], wound: { kind: 'bruise', share: 0.15, cause: 'the miasma' }, says: 'leaves a miasma that withers those in it' },
+  // A silence (Stage M13: laid by Alter with Sound over an area, never by its properties): no sound made within.
+  { id: 'hush', obj: 'spell_haze', props: [], riders: [], says: 'leaves a silence in which no sound is made' },
+  // A Swarm's cloud (Stage M11), before the brambles of life alone.
+  { id: 'swarm', obj: 'spell_haze', props: ['living+airy'], riders: [{ do: 'displace', n: 1 }], wound: { kind: 'bite', share: 0.15, cause: 'stinging mites' }, says: 'leaves a cloud of biting mites that sting and drive those in it a pace aside' },
   { id: 'brambles', obj: 'spell_brambles', props: ['living'], riders: [{ do: 'hold', s: 3 }], says: 'leaves brambles that catch and hold' },
+  // Stage M14: webbing (Bind with a Swarm), walls of sand and of wind, and an overgrowth (Plant Growth): laid by their spells' own work, never by properties.
+  { id: 'web', obj: 'spell_web', props: [], riders: [{ do: 'hold', s: 4 }], says: 'leaves webbing that catches and holds (fire burns it away)' },
+  { id: 'sandwall', obj: 'spell_fog', props: [], riders: [{ do: 'blind', s: 4 }], wound: { kind: 'bruise', share: 0.05, cause: 'scouring sand' }, says: 'leaves a wall of whirling sand that hides what is behind it and blinds those in it' },
+  { id: 'windwall', obj: 'spell_haze', props: [], riders: [{ do: 'push', n: 1 }], says: 'leaves a wall of wind that turns missiles aside and pushes back those who walk in' },
+  { id: 'overgrowth', obj: 'spell_brambles', props: [], riders: [{ do: 'slow', s: 4 }], says: 'leaves a tangle of growth that slows those in it' },
   { id: 'radiance', obj: 'radiance', props: ['bright'], riders: [{ do: 'blind', s: 2 }], says: 'leaves a radiance that dazzles (and sears the undead)' },
   { id: 'haze', obj: 'spell_haze', props: ['sonic', 'temporal', 'spatial', 'forceful', 'airy', 'spiritual', 'mental', 'solid', 'liquid'], riders: [], says: 'leaves a shimmering haze where the spell lingers' },
 ];
@@ -133,8 +145,13 @@ export function zoneOf(props: string[]): ZoneDef | undefined {
 /** Whether a spell leaves a lingering area: harm or create, over an area, for a set time. */
 export function lingers(sp: SpellData): boolean {
   const k = emit(sp.emit)?.kind ?? '';
-  return (sp.effect === 'harm' || sp.effect === 'create') && ['burst', 'ball', 'cone', 'wall', 'ground', 'aerial', 'aura'].includes(k)
-    && !['instant', 'lasting'].includes(sp.duration);
+  if (['instant', 'lasting'].includes(sp.duration)) return false;
+  const props = propsOf(sp);
+  // Light made is motes to see by, not a radiance that dazzles (Stage M11: Dancing Lights).
+  if (sp.effect === 'create' && zoneOf(props)?.id === 'radiance') return false;
+  // A fire made on one place burns there for its time (Stage M11: Create Fire).
+  if (sp.effect === 'create' && (k === 'target' || k === 'touch') && zoneOf(props)?.id === 'flames') return true;
+  return (sp.effect === 'harm' || sp.effect === 'create') && ['burst', 'ball', 'cone', 'wall', 'ground', 'aerial', 'aura'].includes(k);
 }
 
 /** A named deed of a cell (done by game/magic/spell-effects.ts). */
@@ -247,7 +264,7 @@ export const SIGNATURES: Record<string, { effects: string[]; says: string }> = {
   magma: { effects: ['harm', 'create'], says: 'Leaves flames burning where it strikes.' },
   storm: { effects: ['harm'], says: 'Strikes the tallest within three paces of where it is sent, half as hard again at those in metal armour, and stuns.' },
   blizzard: { effects: ['harm', 'create', 'alter'], says: 'Rimes the ground it reaches, and blinds.' },
-  sandstorm: { effects: ['harm', 'alter'], says: 'Blinds, and scours (open to wounds).' },
+  sandstorm: { effects: ['harm', 'alter', 'create'], says: 'Blinds, and scours (open to wounds).' },
   illusion: { effects: ['create', 'alter'], says: 'Makes a phantom that draws foes to it.' },
   dread: { effects: ['harm', 'bind', 'alter'], says: 'People yield; beasts flee.' },
   rot: { effects: ['harm'], says: 'The rot spreads to one beside the struck.' },
@@ -257,6 +274,31 @@ export const SIGNATURES: Record<string, { effects: string[]; says: string }> = {
   blight: { effects: ['harm', 'alter'], says: 'Sickens a person struck, and withers the grass and crops it reaches.' },
   shadowstep: { effects: ['shape'], says: 'Steps to any shadowed place in sight, and leaves you unseen a while.' },
 };
+
+/**
+ * The compounds of two whose work is their own for some effects (Stage M11), in place of the parts':
+ * Vertigo staggers (Harm, Alter, Bind), a Swarm stings and drives aside (Harm, Create).
+ */
+export const OWN_WORK: Record<string, { effects: string[]; says: string }> = {
+  vertigo: { effects: ['harm', 'alter', 'bind'], says: 'Sets the world spinning for those struck: they stagger a pace astray now and then, and their blows go wide, for a while (a person by Willpower, a beast by its size, may resist it).' },
+  swarm: { effects: ['harm', 'create'], says: 'Conjures a cloud of biting mites on those struck: their stings wound and swell, and they lurch a pace aside to get out of it.' },
+  // Stage M12.
+  venom: { effects: ['harm'], says: 'Burns those struck with a venom that gets into the blood: a blood poison, more with more power (the body fights it off as any poison).' },
+  // Stage M13.
+  fury: { effects: ['bind', 'alter'], says: 'A red rage takes each person struck: they set on whoever is nearest them, friend or foe (you, if no one else), for a while. Beasts bolt. A person may resist it by Willpower.' },
+  rapture: { effects: ['bind', 'alter'], says: 'Those struck stand rapt, listening, and see and hear nothing else for its time: what is done near them goes unseen by them. A person may resist it by Willpower, a beast by its size.' },
+  thorns: { effects: ['harm', 'create'], says: 'Thorns tear into those struck (stabbing wounds), and brambles spring up where they stand, to catch and hold; made at a place, a thicket of thorns.' },
+};
+
+/** A compound's own work for a spell's effect (Stage M11), if it has one. */
+export function ownWorkOf(sp: SpellData): string | null {
+  if (sp.elements.length !== 2) return null;
+  const c = compoundOf(sp)?.id;
+  return c && OWN_WORK[c]?.effects.includes(sp.effect) ? c : null;
+}
+
+/** How long Vertigo's staggering lasts (seconds): a harm's moment, or an alteration's time. */
+export const reelSeconds = (power: number, lasts: number): number => Math.min(600, lasts > 0 ? Math.max(30, lasts) : 6 + power * 3);
 
 /** A compound of two's own work for this spell, if it has one. */
 export function signatureOf(sp: SpellData): { id: string; says: string } | null {

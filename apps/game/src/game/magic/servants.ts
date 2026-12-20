@@ -18,7 +18,7 @@
  * Proposed numbers, to tune in play.
  */
 import { Health, type HealthData } from '../../actors/health';
-import { Skills, type SpellData } from '../../actors/components/index';
+import { Magic, Skills, type SpellData } from '../../actors/components/index';
 import type { Item } from '../../actors/items/item';
 import { fightOf } from '../../rules/beasts';
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
@@ -36,13 +36,19 @@ export interface ServantRec {
   id: string;
   species: string;
   name: string;
-  kind: 'raised' | 'summoned' | 'golem';
+  kind: 'raised' | 'summoned' | 'golem' | 'familiar';
   /** A golem's stuff (Stage M10): what it falls back into when its binding ends. */
   stuff?: string;
   until: number;
   wait: [number, number, number | null] | null;
   health?: HealthData;
+  /** Away on an errand until then (Stage M13: a familiar carrying a message). */
+  away?: number;
 }
+
+/** The beasts a familiar may take the shape of (Stage M12): small, of any land; and how far it sees for one bonded to it (tiles). */
+const FAMILIARS = ['cat', 'owl', 'raven', 'rat', 'fox', 'hawk', 'crow'];
+export const BOND_SIGHT = 8;
 
 /** How near a servant goes at a foe (tiles), how far it may fall behind before it is brought up, how often it is regarded. */
 const FOE_NEAR = 8, CATCH_UP = 30, REGARD_S = 3600;
@@ -178,6 +184,69 @@ export class Servants {
     return `You cast ${sp.name}: the ${a.s.name} stills, then comes to your side.`;
   }
 
+  /**
+   * A familiar called (Stage M12: Bind with Life and the Spirit, the focus a familiar): a small beast
+   * struck becomes it, or one of the familiars' kinds comes to the caster's side; it stays until
+   * dismissed, follows, and does not fight. One at a time.
+   */
+  familiar(sp: SpellData, power: number, struck: { kind: string; a?: Animal }[]): string {
+    const g = this.g;
+    if (this.list.some((x) => x.kind === 'familiar')) return `You cast ${sp.name}, but you have a familiar already.`;
+    const a = struck.find((x) => x.kind === 'beast')?.a;
+    if (a && !a.servant && ['tiny', 'small'].includes(a.s.size) && !a.s.monster) {
+      const rec: ServantRec = { id: `sv${this.next++}#${g.time}`, species: a.s.id, name: `your ${a.s.name}`, kind: 'familiar', until: -1, wait: null };
+      this.s.fauna.remove(a, true);
+      a.fight = null;
+      a.spell = undefined;
+      a.servant = rec.id;
+      this.list.push(rec);
+      this.animals.set(rec.id, a);
+      this.s.fauna.adopt(a);
+      return `You cast ${sp.name}: something old looks out of the ${a.s.name}'s eyes, and it comes to you, your familiar.`;
+    }
+    if (a) return `You cast ${sp.name}, but the ${a.s.name} will not be a familiar.`;
+    const species = FAMILIARS[(Math.floor(g.time) + power) % FAMILIARS.length];
+    const s = SPECIES_BY_ID.get(species);
+    if (!s) return `You cast ${sp.name}, but nothing comes.`;
+    const rec: ServantRec = { id: `sv${this.next++}#${g.time}`, species, name: `your ${s.name}`, kind: 'familiar', until: -1, wait: null };
+    this.list.push(rec);
+    if (this.s.state.mode === 'local' && this.s.fauna.lv === g.z && !this.place(rec, g.px, g.py)) {
+      this.list = this.list.filter((x) => x !== rec);
+      return `You cast ${sp.name}, but there is no room for anything to come.`;
+    }
+    return `You cast ${sp.name}: ${s.name.startsWith('o') ? 'an' : 'a'} ${s.name} steps out of nowhere to your side, and looks up at you: your familiar.`;
+  }
+
+  /** The servants (a familiar first) a bond may be laid on. */
+  bondable(): ServantRec[] {
+    return [...this.list].sort((a, b) => (a.kind === 'familiar' ? -1 : 0) - (b.kind === 'familiar' ? -1 : 0));
+  }
+
+  /** Where the servant bonded to the wanderer stands (Stage M12: Beast Bond), to see from; null if none or not on this map. */
+  bondEyes(): [number, number] | null {
+    const st = this.s.player?.get(Magic)?.has('bond', this.g.time);
+    const rec = st?.beast ? this.list.find((x) => x.id === st.beast) : undefined;
+    const a = rec ? this.onMap(rec) : null;
+    return a && this.g.z === this.s.fauna.lv ? [a.x, a.y] : null;
+  }
+
+  /** Sends a servant away on an errand until a time (Stage M13: a message): off the map until then. */
+  sendAway(rec: ServantRec, until: number): void {
+    const a = this.onMap(rec);
+    if (a) this.s.fauna.remove(a, false);
+    rec.away = until;
+  }
+
+  /** The servant animal, if it is on the map now (for a message to be given it). */
+  animalOf(rec: ServantRec): Animal | null {
+    return this.onMap(rec);
+  }
+
+  /** A servant by its record's id, or the servant an animal is. */
+  recOf(a: Animal): ServantRec | undefined {
+    return this.list.find((x) => x.id === a.servant);
+  }
+
   /** Puts a servant on the map at a tile (or the nearest free one). */
   private place(rec: ServantRec, x: number, y: number): Animal | null {
     const g = this.g, s = SPECIES_BY_ID.get(rec.species);
@@ -239,6 +308,12 @@ export class Servants {
     }
     if (this.s.state.mode !== 'local' || this.s.fauna.lv !== g.z) return;
     for (const rec of this.list) {
+      // Away on an errand (Stage M13): off the map until it comes back to the wanderer's side.
+      if (rec.away !== undefined) {
+        if (rec.away > now) continue;
+        rec.away = undefined;
+        rec.wait = null;
+      }
       let a = this.onMap(rec);
       if (!a) {
         const [wx, wy, wz] = rec.wait ?? [g.px, g.py, g.z];
@@ -252,7 +327,8 @@ export class Servants {
       }
       if (a.health) rec.health = a.health.d;
       if (a.spell && a.spell.until > now && (a.spell.kind === 'held' || a.spell.kind === 'asleep')) continue;
-      const foe = this.foeNear(a);
+      // A familiar does not fight: it keeps by the wanderer, or where it was told to wait.
+      const foe = rec.kind === 'familiar' ? null : this.foeNear(a);
       if (foe && cheb(a, foe.x, foe.y) <= 1) this.fight(rec, a, foe);
       else if (foe) this.step(a, foe.x, foe.y);
       else if (rec.wait) {
@@ -370,7 +446,7 @@ export class Servants {
     } else if (id === 'serve-follow') {
       rec.wait = null;
       this.s.say(`${cap(rec.name)} comes after you.`);
-    } else if (id === 'serve-release') this.end(rec, rec.kind === 'raised' ? `You let ${rec.name} go: it sinks down, dead again.` : rec.kind === 'golem' ? `You loose the binding: ${rec.name} falls apart.` : `You let ${rec.name} go, and it lopes away.`);
+    } else if (id === 'serve-release') this.end(rec, rec.kind === 'raised' ? `You let ${rec.name} go: it sinks down, dead again.` : rec.kind === 'golem' ? `You loose the binding: ${rec.name} falls apart.` : rec.kind === 'familiar' ? `You let ${rec.name} go: it looks at you a moment longer, and is gone.` : `You let ${rec.name} go, and it lopes away.`);
   }
 
   /** Words for the servants, for the cast window. */

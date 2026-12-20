@@ -158,6 +158,8 @@ export interface Animal {
    * or summoned. It is moved and fights by game/magic/servants.ts, not by the herds' ways.
    */
   servant?: string;
+  /** Unseen by magic until then (Stage M14; game/magic/third-rank.ts). */
+  unseen?: number;
   /** A curse laid on it (game/magic/cursing.ts, Stage M5), by its kind: weakened, it acts every other turn. Not saved. */
   cursed?: string;
   /** Changed into another beast by magic (game/magic/shapes.ts): what it was, and until when. */

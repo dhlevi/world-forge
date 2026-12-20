@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TRAITS } from '../../actors/data/traits';
 /** The spellcrafting window: a new spell from the parts known, worked out and written in the spell book. */
 import { computed } from 'vue';
 import type { SpellcraftScreen } from '../spellcraft';
@@ -39,7 +40,7 @@ const terms = computed(() => {
   return screen.terms();
 });
 const sum = computed(() => {
-  void [st.when, st.who, st.curse, st.lift, st.focus, st.dir, st.shape, st.trigger, st.ends];
+  void [st.when, st.who, st.curse, st.lift, st.focus, st.dir, st.shape, st.trigger, st.ends, st.toward, st.trait];
   void [st.el3, st.effect, st.el1, st.el2, st.form, st.emit, st.duration, st.power, st.components.length, st.name];
   return screen.summary();
 });
@@ -89,6 +90,12 @@ const proposed = computed(() => {
       </label>
       <label v-if="terms.conditions">Ends
         <select v-model="st.ends"><option value="">as it runs out</option><option v-for="o in terms.endings" :key="o.id" :value="o.id">{{ o.name }}</option></select>
+      </label>
+      <label v-if="st.focus === 'trait'">Trait
+        <select v-model="st.trait"><option v-for="t in TRAITS" :key="t" :value="t">{{ t }}</option></select>
+      </label>
+      <label v-if="screen.canToward()">Pushes
+        <select v-model="st.toward"><option :value="false">away from you</option><option :value="true">towards you (one more)</option></select>
       </label>
       <label v-if="terms.placed">Goes off
         <select v-model="st.when"><option v-for="o in terms.whens" :key="o.id" :value="o.id">{{ o.name }}</option></select>

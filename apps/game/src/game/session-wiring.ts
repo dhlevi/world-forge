@@ -6,6 +6,7 @@
  * hook is a closure, so the order among them does not matter.
  */
 import { TILE_M } from '@worldforge/core/local/chunk';
+import { BOND_SIGHT } from './magic/servants';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { figureOf } from '../actors/figure';
 import { residentLines, shownName } from './town/person-card';
@@ -79,6 +80,9 @@ export function wireGame(ps: PlaySession): void {
     game.heldFast = () => !!ps.player?.get(Magic)?.has('held', game.time) || ps.prison.d?.kind === 'guarded';
     game.blinded = () => !!ps.player?.get(Magic)?.has('blinded', game.time);
     game.flying = () => ps.shapes.flies();
+    game.seeps = () => ps.shapes.seeps();
+    // The sky turned by a spell (Stage M14).
+    ps.weather.turn = (h, w) => ps.magic.third.turnWeather(h, w);
     game.swimmer = () => ps.shapes.swims();
     game.onStep = (x, y, z) => {
       // Floating above the floor, the wanderer sets off no trap or glyph underfoot.
@@ -121,7 +125,7 @@ export function wireBubble(ps: PlaySession): void {
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };
-    game.people = () => (ps.state.mode === 'local' ? [...ps.people.all()].filter((r) => !ps.shapes.hides(r)) : []);
+    game.people = () => (ps.state.mode === 'local' ? [...ps.people.all()].filter((r) => !ps.shapes.hides(r) && !ps.magic.third.unseen(r)) : []);
     game.shapeOf = () => ps.shapes.form()?.species ?? null;
     game.personAt = (x, y, z) => {
       const r = ps.state.mode === 'local' ? ps.people.at(x, y, z) : null;
@@ -206,7 +210,7 @@ export function wireBubble(ps: PlaySession): void {
     ps.people.animalAt = (x, y, z) => z === ps.fauna.lv && (ps.fauna.at(x, y)?.alt ?? 1) === 0;
     ps.people.shoo = (x, y) => ps.fauna.shoo(x, y, game);
     game.animals = () => [
-      ...(ps.state.mode === 'local' && ps.fauna.lv === game.z ? [...ps.fauna.all()].map((a) => ({ x: a.x, y: a.y, alt: a.alt, perched: a.perched, facing: a.facing, species: a.s.id, moving: a.state === 'walk' || a.state === 'flee' || a.state === 'chase' || a.state === 'stalk' || a.state === 'drink', sleeping: a.state === 'sleep' })) : []),
+      ...(ps.state.mode === 'local' && ps.fauna.lv === game.z ? [...ps.fauna.all()].filter((a) => !ps.magic.third.unseenBeast(a)).map((a) => ({ x: a.x, y: a.y, alt: a.alt, perched: a.perched, facing: a.facing, species: a.s.id, moving: a.state === 'walk' || a.state === 'flee' || a.state === 'chase' || a.state === 'stalk' || a.state === 'drink', sleeping: a.state === 'sleep' })) : []),
       // The wanderer in a beast's form, and people changed into beasts (game/magic/shapes.ts).
       ...(ps.state.mode === 'local' ? ps.shapes.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.species, moving: false, sleeping: false })) : []),
       // The wanderer's own beasts and handcart (game/economy/train.ts).
@@ -265,6 +269,11 @@ export function wireBubble(ps: PlaySession): void {
       if (!id) return 0;
       if (darkFor?.[0] !== id) darkFor = [id, DARK_SIGHT[CULTURES[id.d.culture]?.id ?? ''] ?? 0];
       return Math.max(darkFor[1], ps.magic.darkSight());
+    };
+    // Through a bonded beast's eyes (Stage M12: Beast Bond).
+    game.eyesElsewhere = () => {
+      const e = ps.servants.bondEyes();
+      return e ? { x: e[0], y: e[1], r: BOND_SIGHT } : null;
     };
     game.knownMarks = () => ps.whereabouts.list.map((k) => {
       const [mx, my] = ps.travel.frame.fromLL(k.lon, k.lat);

@@ -818,6 +818,8 @@ export class Health extends Component {
 
   /** Swallowing water, going under (to 1: drowned). */
   choke(amount: number): void {
+    // Water breathed as air (docs/design/magic.md, Stage M14: Water Breathing).
+    if (this.actor?.get(Magic)?.has('waterbreath', this.now)) return;
     this.d.cond.drowning = clamp((this.d.cond.drowning ?? 0) + amount, 0, 1);
     if ((this.d.cond.drowning ?? 0) >= 0.5) this.note('You are drowning.', true);
   }

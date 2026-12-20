@@ -5,6 +5,7 @@
  * world/strife.ts; what striking a person means before the law is game/law/justice.ts. Part of the
  * session (game/session.ts), which owns the state it works on.
  */
+import { UNSEEN_DEFEND, UNSEEN_STRIKE } from './magic/third-rank';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { residentLines } from './town/person-card';
 import { Inventory } from '../actors/items/inventory';
@@ -18,7 +19,7 @@ import { fightOf, type BeastFight, type NaturalBlow } from '../rules/beasts';
 import { foeId, foeXY, type Foe } from './foes';
 import { callName, folkFight, folkTarget, healthOf, isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
-import { History } from '../actors/components';
+import { History, Magic } from '../actors/components';
 import { fire, inTheWay, missilesOf, readyLauncher, shotChance, type FireWorld, type Missile } from '../rules/ranged';
 import type { Animal } from '../world/fauna';
 import type { Mod } from '../actors/checks';
@@ -27,6 +28,9 @@ import { LOUD } from '../world/senses';
 import { cap, chebXY } from '../util';
 import { deliver } from '../rules/oils';
 import type { PlaySession } from './session';
+
+/** A foe staggering under a Vertigo (Stage M11): so much easier to turn their blows. */
+export const REEL_DEFEND = 25;
 
 export class Fights {
   constructor(private readonly s: PlaySession) {}
@@ -38,6 +42,13 @@ export class Fights {
 
   /** A foe (a beast, or a person) as the blow sees it. */
   targetOf(f: Foe): Target {
+    const t = this.baseTarget(f);
+    // Grown or shrunk by magic (Stage M13): the bigger the easier to strike and the heavier; the smaller, the opposite.
+    const k = this.s.magic.fx.sizeOf(f.kind, f.kind === 'beast' ? f.a.id : f.r.p.id);
+    return k === 1 ? t : { ...t, fight: { ...t.fight, dodge: Math.max(0, t.fight.dodge + (k > 1 ? -15 : 15)), kg: t.fight.kg * k * k * k } };
+  }
+
+  private baseTarget(f: Foe): Target {
     if (f.kind === 'beast') {
       const a = f.a;
       return {
@@ -198,6 +209,11 @@ export class Fights {
       }
     }
     const arms = armsOf(inv);
+    // A form of mist (Stage M14) has nothing to strike with.
+    if (!arms.blows.length) {
+      g.say('You have nothing to strike with in this form: blows pass through you, and yours would pass through them.');
+      return false;
+    }
     const blow = this.pickBlow(arms, o.blow);
     const at = foeXY(f);
     const d = chebXY(at.x, at.y, g.px, g.py);
@@ -208,7 +224,7 @@ export class Fights {
     const aim = o.aim !== undefined ? o.aim : this.s.state.fight.aim;
     const stance = o.stance ?? this.s.state.fight.stance;
     const t = this.targetOf(f);
-    const ex = strikeBeast(p, t, blow, aim && t.health.partOf(aim) ? aim : null, stance, g.time, this.fightMods());
+    const ex = strikeBeast(p, t, blow, aim && t.health.partOf(aim) ? aim : null, stance, g.time, [...this.fightMods(), ...this.unseenMods(f)]);
     g.facing = at.x > g.px ? 'e' : at.x < g.px ? 'w' : at.y < g.py ? 'n' : 's';
     g.time += ex.seconds;
     g.activity = 'work';
@@ -224,6 +240,9 @@ export class Fights {
     if (ex.hit && !t.health.dead) {
       const magic = this.s.imbuing.onStrike(f);
       if (magic) g.say(magic);
+      // A spell held ready "when you strike" (Stage M12).
+      const ready = this.s.magic.cond.onStrike(f);
+      if (ready) g.say(ready);
     }
     // An oil on the blade goes into the wound (game/alchemy/oils.ts).
     if (ex.hit && ex.wounds.length && !t.health.dead) {
@@ -269,7 +288,9 @@ export class Fights {
       this.unreached.set(k, t);
       return;
     }
-    const ex = this.takeBlow(`the ${a.s.name}`, fightOf(a.s), a.health ?? null, a.fight?.stance, blow);
+    // Grown or shrunk by magic (Stage M13): its blows the heavier or the lighter.
+    const k = this.s.magic.fx.sizeOf('beast', a.id);
+    const ex = this.takeBlow(`the ${a.s.name}`, fightOf(a.s), a.health ?? null, a.fight?.stance, k === 1 ? blow : { ...blow, sev: blow.sev * k }, 'its', this.s.magic.fx.reels('beast', a.id), { beast: a });
     // A wounding bite or claws: what the beast carries may come with it (game/sickness/zoonoses.ts).
     if (ex?.hit && ex.wounds.length) this.s.zoonoses.bitten(a);
   }
@@ -277,7 +298,8 @@ export class Fights {
   /** A person's blow at the wanderer (world/strife.ts calls it). */
   personBlow(r: Resident, blow: NaturalBlow): void {
     const f = r.fight;
-    const ex = this.takeBlow(callName(r, this.s.people.opinions), folkFight(r, f?.intent ?? 'defend'), r.actor.get(Health) ?? null, f?.stance, blow, r.p.female ? 'her' : 'his');
+    const k = this.s.magic.fx.sizeOf('person', r.p.id);
+    const ex = this.takeBlow(callName(r, this.s.people.opinions), folkFight(r, f?.intent ?? 'defend'), r.actor.get(Health) ?? null, f?.stance, k === 1 ? blow : { ...blow, sev: blow.sev * k }, r.p.female ? 'her' : 'his', this.s.magic.fx.reels('person', r.p.id), { person: r });
     // Their weapon wears as the wanderer's does, landing or turned (crafting.md, The metals).
     const inv = r.actor.get(Inventory), w = inv ? armsOf(inv).weapon : null;
     if (ex && w && blow.name === itemName({ ...w, qty: 1 })) {
@@ -294,12 +316,25 @@ export class Fights {
   }
 
   /** A blow at the wanderer: their defence, the wound, waking them if asleep. */
-  private takeBlow(name: string, fight: BeastFight, health: Health | null, stance: Stance | undefined, blow: NaturalBlow, its = 'its'): { hit: boolean; wounds: unknown[] } | null {
+  private takeBlow(name: string, fight: BeastFight, health: Health | null, stance: Stance | undefined, blow: NaturalBlow, its = 'its', reeling = false, from: { person?: Resident; beast?: Animal } = {}): { hit: boolean; wounds: unknown[] } | null {
     const p = this.s.player, g = this.s.game, h = this.s.health();
     if (!p || !h || this.s.state.dead) return null;
+    // A blow gone to nothing (Stage M14): the wanderer flickers away, or the striker swings at a phantom.
+    const aside = g.activity === 'sleep' ? null : this.s.magic.third.blowAside(from.person ?? null);
+    if (aside) {
+      g.effect({ kind: 'float', x: g.px, y: g.py, text: 'Missed you', color: 0xc0c0c0 });
+      g.say(`${cap(name)} strikes, but ${aside}.`, undefined, 'miss');
+      return { hit: false, wounds: [] };
+    }
+    // Struck by one unseen (Stage M14): the harder to turn.
+    const hidden = from.person ? this.s.magic.third.unseen(from.person) : from.beast ? this.s.magic.third.unseenBeast(from.beast) : false;
     // Asleep, the first blow lands unopposed, and wakes them; senseless or bound, none is opposed.
     const asleep = g.activity === 'sleep' && !this.woken;
-    const ex = beastStrikes({ name, fight, health, stance, its }, p, blow, this.s.state.fight.stance, g.time, { helpless: asleep || h.senseless() || this.s.state.bound, extra: this.fightMods('defend') });
+    // One staggering under a Vertigo (Stage M11) strikes wide.
+    // Blurred by magic (Stage M13), and grown or shrunk: easier or harder to strike.
+    const mg = p.get(Magic), blur = mg?.has('blur', g.time), size = mg?.has('size', g.time);
+    const extra = [...this.fightMods('defend'), ...(hidden ? [{ why: 'a foe you cannot see', value: UNSEEN_DEFEND }] : []), ...(reeling ? [{ why: 'they reel', value: REEL_DEFEND }] : []), ...(blur ? [{ why: 'your outline blurred', value: 10 + blur.power * 2 }] : []), ...(size ? [{ why: size.dir === 'shed' ? 'made small' : 'made large', value: size.dir === 'shed' ? 10 : -5 }] : [])];
+    const ex = beastStrikes({ name, fight, health, stance, its }, p, blow, this.s.state.fight.stance, g.time, { helpless: asleep || h.senseless() || this.s.state.bound, extra });
     if (asleep) {
       this.woken = true;
       g.say('You wake to an attack!');
@@ -356,6 +391,8 @@ export class Fights {
         return a && (a.alt === 0 || a.id === targetId) ? { id: a.id, t: this.targetOf({ kind: 'beast', a }) } : null;
       },
       personAt: (x, y) => (personTarget(x, y) ? null : this.s.people.at(x, y, g.z)?.p.name ?? null),
+      // A wall of wind turns missiles aside (Stage M14).
+      windAt: (x, y) => this.s.magic.third.windAt(x, y),
     };
   }
 
@@ -377,8 +414,15 @@ export class Fights {
   }
 
   /** What makes a shot harder now: the dark, a cross wind, the target moving or flying. */
+  /** Striking at one unseen by magic (Stage M14): much the harder. */
+  private unseenMods(f: Foe): Mod[] {
+    const third = this.s.magic.third;
+    const hid = f.kind === 'person' ? third.unseen(f.r) : third.unseenBeast(f.a);
+    return hid ? [{ why: 'you cannot see them', value: UNSEEN_STRIKE }] : [];
+  }
+
   private shotMods(f: Foe, m: Missile): Mod[] {
-    const g = this.s.game, out = this.fightMods();
+    const g = this.s.game, out = [...this.fightMods(), ...this.unseenMods(f)];
     const w = this.s.skyNow.w, at = foeXY(f);
     if (!this.s.indoors() && w.windMs > 2 && m.sev > 0) {
       // The wind across the line of fire carries the missile off (a heavy one less).
@@ -483,6 +527,9 @@ export class Fights {
     const hitFoe: Foe | null = !sid ? null : sid.startsWith('p:') ? ((r) => (r ? { kind: 'person' as const, r } : null))([...this.s.people.all()].find((x) => `p:${x.p.id}` === sid)) : ((a) => (a ? { kind: 'beast' as const, a } : null))([...this.s.fauna.all()].find((x) => x.id === sid));
     if (hitFoe && res.struck?.wounds.length) {
       const th = hitFoe.kind === 'beast' ? this.s.fauna.healthOf(hitFoe.a, g.time) : healthOf(hitFoe.r, g.time);
+      // A spell held ready "when you strike" (Stage M12: Hail of Thorns).
+      const ready = th.dead ? null : this.s.magic.cond.onStrike(hitFoe);
+      if (ready) g.say(ready);
       const oil = th.dead ? null : this.s.oils.onMissile(hitFoe, missile, res.struck.wounds, th);
       if (oil) g.say(oil);
     }

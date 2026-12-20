@@ -158,6 +158,16 @@ export class Herbs extends FieldWork {
     this.g.map.setObjectAt(x, y, null, objectId(this.ready(x, y, p) ? PATCH_TILE[p.kind] : 'patch_bare')!);
   }
 
+  /** A patch renewed by magic (Stage M14: Plant Growth): ready again, whatever was picked. Returns whether one was there to renew. */
+  renew(x: number, y: number): boolean {
+    const p = this.patchAt(x, y), r = this.recs.get(`${x},${y}`);
+    if (!p || !r?.at) return false;
+    delete r.at;
+    delete r.season;
+    if (r.noticed) this.show(x, y, p);
+    return true;
+  }
+
   /** Notices a patch: kept, shown, and told. */
   notice(x: number, y: number, p: ChunkPlant, how = 'You notice'): void {
     const k = `${x},${y}`, r = this.recs.get(k) ?? { noticed: false };

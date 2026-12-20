@@ -291,9 +291,9 @@ export class PlacedSpells extends FieldWork {
   }
 
   /** Unbind of the Spirit on tiles: the spells set there are undone. Returns how many. */
-  dispel(tiles: [number, number][]): number {
+  dispel(tiles: [number, number][], beats: (power?: number) => boolean = () => true): number {
     const g = this.g, keys = new Set(tiles.map(([x, y]) => `${x},${y}`));
-    const gone = this.list.filter((p) => p.z === g.z && keys.has(`${p.x},${p.y}`));
+    const gone = this.list.filter((p) => p.z === g.z && keys.has(`${p.x},${p.y}`) && beats(p.power));
     if (!gone.length) return 0;
     this.list = this.list.filter((p) => !gone.includes(p));
     for (const p of gone) if (OBJECT_TILES[g.map.objectAt(p.x, p.y, p.z)]?.name === 'glyph') g.map.setObjectAt(p.x, p.y, p.z, 0);
@@ -304,7 +304,7 @@ export class PlacedSpells extends FieldWork {
   private makerWords(p: Placed): string {
     if (!p.bid) return '';
     const head = this.s.households.members(p.bid)[0];
-    const read = head ? this.s.player?.get(Skills)?.d.languages[String(head.p.culture)]?.read ?? 0 : 0;
+    const read = head ? this.s.player?.get(Skills)?.reads(head.p.culture) ?? 0 : 0;
     return head && read >= SIGIL_READING ? ` Worked into it is the figure of a name: ${head.p.name}.` : '';
   }
 

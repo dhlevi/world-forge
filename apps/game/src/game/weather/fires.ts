@@ -93,6 +93,16 @@ export class Fires {
     return null;
   }
 
+  /** Puts out the fire on a tile (magic: game/magic/magic.ts); whether there was one. */
+  quench(x: number, y: number): boolean {
+    return this.burning.delete(this.key(x, y));
+  }
+
+  /** The burning tiles within r of a tile. */
+  near(x: number, y: number, r: number): [number, number][] {
+    return [...this.burning.values()].filter((b) => Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) <= r).map((b) => [b.x, b.y]);
+  }
+
   isBurning(x: number, y: number): boolean {
     return this.burning.has(this.key(x, y));
   }
@@ -378,7 +388,7 @@ export class Fires {
   }
 
   /** A fire set in a settlement where it is seen: arson (decided 17 December 2026: a disaster and a crime). */
-  private arson(x: number, y: number): void {
+  arson(x: number, y: number): void {
     const g = this.g, place = this.s.justice.settlement();
     if (!place) return;
     const seen = this.s.justice.seers(g.px, g.py, g.z);

@@ -349,6 +349,8 @@ const OBJECT: Def[] = [
   // A dam across a stream (weather-and-world.md, X5d): stones and logs, the water held behind it; walked along.
   o('dam', '=', '#7a6a52', 'a dam', 'Stones heaped across the stream and bound with logs and earth, the water standing deeper behind it.', { pass: true }),
   o('wayside_shrine', 'T', '#a08a6a', 'a wayside shrine', 'A little roofed shrine on a stone post by the road, a carved image in its niche and small offerings at its foot.'),
+  // Stage M14 (apps/game docs/design/magic.md): webbing spun by magic, catching and holding; burnt away at a touch of fire.
+  o('spell_web', '#', '#d8d8d0', 'webbing', 'Sticky grey webbing strung across the way, catching all who pass.', { pass: true, slow: 1 }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

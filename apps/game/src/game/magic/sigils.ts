@@ -103,7 +103,7 @@ export class Sigils extends FieldWork {
 
   /** The wanderer's reading of a people's script. */
   private reading(culture: number | undefined): number {
-    return culture === undefined ? 0 : this.s.player?.get(Skills)?.d.languages[String(culture)]?.read ?? 0;
+    return culture === undefined ? 0 : this.s.player?.get(Skills)?.reads(culture) ?? 0;
   }
 
   whyNotDraw(rec: NameRec): string | null {

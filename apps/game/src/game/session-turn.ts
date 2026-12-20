@@ -6,7 +6,7 @@
  */
 import type { PlaySession } from './session';
 import { background } from '../app/errors';
-import { Body, Skills } from '../actors/components';
+import { Body, Magic, Skills } from '../actors/components';
 import { SHELTERS } from './camp';
 import { isBlizzard } from './weather/storms';
 import { DEEP_Z } from '@worldforge/core/local/deep';
@@ -113,8 +113,10 @@ export function bodyTurn(ps: PlaySession, t: number): void {
   const air = deepZ !== null ? (deepZ <= DEEP_Z[1] + 40 ? 27 : 18) : ps.belowLand() ? 11 + (w.tempC - 11) * 0.1 : inside ? w.tempC + (16 - w.tempC) * 0.6 : w.tempC;
   const resting = game.activity === 'sleep' || game.activity === 'rest';
   const shelter = camp?.shelter && resting ? SHELTERS[camp.shelter.kind] : null;
-  const cover = inside ? 1 : shelter?.rain ? 0.95 : 0;
-  const windCover = inside ? 1 : shelter ? (shelter.rain ? 0.9 : 0.6) : camp ? camp.site.shelter * 0.5 : 0;
+  // The weather kept off by a spell (docs/design/magic.md, Stage M14: Weather Ward).
+  const warded = !!ps.player?.get(Magic)?.has('weatherward', t);
+  const cover = inside || warded ? 1 : shelter?.rain ? 0.95 : 0;
+  const windCover = inside || warded ? 1 : shelter ? (shelter.rain ? 0.9 : 0.6) : camp ? camp.site.shelter * 0.5 : 0;
   const sun = !inside && s.sun.altitude > 0 ? (1 - w.cloud) * Math.min(1, s.sun.altitude / 40) : 0;
   const fireBy = !!camp?.fire.lit || (inside && !!game.besideObject(['hearth', 'forge', 'oven'], 2));
   ps.cast.clock(t, {

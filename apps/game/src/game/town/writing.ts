@@ -54,13 +54,13 @@ export function written(text: string, culture: number | null | undefined, sk: Sk
   const tokens = translateText(L, markNames(text, o.names));
   const said = joinTokens(tokens);
   const svg = textSvg(scriptOf(L), said, { size: o.size ?? 22, maxWidth: o.maxWidth ?? 520 });
-  const lang = sk?.d.languages[String(c)];
-  const level = lang?.read ?? 0;
+  const level = sk?.reads(c) ?? 0;
   const reading = level >= READ_FLUENT ? 'all' : level >= READ_SOME ? 'some' : level >= READ_LETTERS ? 'letters' : 'none';
   if (reading === 'all') return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read: text, understood: 1 };
   if (reading === 'none') return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read: null, understood: 0 };
   // Sounded out (letters): the words known from speech; read (some): those, or those come to by reading.
-  const known = reading === 'letters' ? lang?.speak ?? 0 : Math.max(level, lang?.speak ?? 0);
+  const spoken = sk?.speaks(c) ?? 0;
+  const known = reading === 'letters' ? spoken : Math.max(level, spoken);
   const mixed = mixedWords(tokens, c, known);
   if (reading === 'letters') return { tongue: CULTURES[c]?.name ?? null, said, svg, level, reading, read: mixed.text, understood: mixed.share };
   // Read: nearly all of it followed, the text itself; else the text with the words not understood left as written.

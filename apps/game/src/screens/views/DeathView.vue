@@ -11,12 +11,12 @@ const days = Math.floor(d.at / 86400) + 1;
 <template>
   <div class="death card">
     <h2>{{ d.name }} is dead</h2>
-    <p>Dead of {{ d.cause }}, on day {{ days }}, at {{ screen.place }}.</p>
+    <p>Died of {{ d.cause }}, on day {{ days }}, at {{ screen.place }}.</p>
     <p v-if="screen.scars.length" class="dim">They bore {{ screen.scars.join('; ') }}.</p>
-    <p class="dim">Death ends the game. The world goes on without them.</p>
+    <p class="dim">The world goes on without them.</p>
     <div class="acts">
       <button class="primary" @click="screen.toTitle()">Return to the title</button>
-      <button @click="screen.close()">Look at the map a last time</button>
+      <button @click="screen.close()">Look at the map one last time</button>
     </div>
   </div>
 </template>

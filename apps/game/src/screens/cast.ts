@@ -19,7 +19,7 @@ import { Inventory } from '../actors/items/inventory';
 import { ALCH_EFFECT } from '../rules/alchemy';
 import { strengthWord } from '../game/alchemy/alchemy';
 import { describeSpell, type SpellLine } from '../rules/spell-words';
-import { itemName, type Item } from '../actors/items/item';
+import { conditionWord, itemName, type Item } from '../actors/items/item';
 import { Cursing } from '../game/magic/cursing';
 import { SigilsScreen } from './sigils';
 import { spellArt, type SigilArt } from '../rules/sigils';
@@ -154,6 +154,13 @@ export class CastScreen extends Screen {
     out.push({ label: `A place you choose: ${this.placeWords(pl)} (click the map, or P and the arrows)`, t: { kind: 'tile', x: pl[0], y: pl[1] }, place: true });
     // The ones named on the sigils carried (game/magic/sigils.ts, Stage M7).
     for (const it of s.sigils.carried()) out.push({ label: `The one named on your ${it.name ?? 'sigil'}`, t: { kind: 'named', uid: it.uid } });
+    // A spell of mending (Stage M11): the things carried that are worn.
+    const fc = this.spells()[this.state.spell]?.focus;
+    if (fc === 'wear') for (const it of s.magic.cantrips.menders()) out.push({ label: `Your ${itemName({ ...it, qty: 1 })} (${conditionWord(it.condition)})`, t: { kind: 'item', uid: it.uid } });
+    // A spell of lore (Stage M12: Identify): the things carried with something to tell.
+    if (fc === 'lore') for (const it of s.magic.cantrips.knowable()) out.push({ label: `Your ${itemName({ ...it, qty: 1 })}`, t: { kind: 'item', uid: it.uid } });
+    // A message (Stage M13: Animal Messenger): the wanderer's people, far off.
+    if (fc === 'message') for (const p of s.life.people.values()) out.push({ label: `Word to ${p.given} (${p.trade}), in ${p.siteName}`, t: { kind: 'tie', key: p.key } });
     return out;
   }
 
@@ -180,7 +187,7 @@ export class CastScreen extends Screen {
   mark(): void {
     const g = this.play.session.game, a = this.aims()[this.state.aim];
     const t = a?.t;
-    g.cursor = !t || t.kind === 'self' || t.kind === 'named' ? null : t.kind === 'tile' ? [t.x, t.y] : [foeXY(t.f).x, foeXY(t.f).y];
+    g.cursor = !t || t.kind === 'self' || t.kind === 'named' || t.kind === 'item' || t.kind === 'tie' ? null : t.kind === 'tile' ? [t.x, t.y] : [foeXY(t.f).x, foeXY(t.f).y];
     g.aiming = true;
     g.targets = [];
     this.play.session.redraw();

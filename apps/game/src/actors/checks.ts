@@ -25,6 +25,11 @@ import { fitMods } from './items/fit';
 import type { Actor } from './actor';
 import { Body, Magic, Mood, Skills, Traits } from './components';
 import { SKILL } from './data/skills';
+
+/** Guidance (Stage M11): so much better at the next check, for each point of its power. */
+export const GUIDE_PER = 4;
+/** The skills a booming voice helps (Stage M12). */
+const VOICE_SKILLS = new Set(['intimidation', 'leadership']);
 import { Needs } from './needs';
 import { Health } from './health';
 import { Illness } from './illness';
@@ -189,6 +194,15 @@ export function chanceFor(a: Actor, skill: string, o: Omit<CheckOpts, 'now' | 'l
 /** Rolls a check, and learns from it. */
 export function check(a: Actor, skill: string, o: CheckOpts): CheckResult {
   const s = a.need(Skills);
+  // Guidance (docs/design/magic.md, Stage M11): the next check the better, and the glimpse spent.
+  const mg = a.get(Magic), guided = mg?.has('guided', o.now);
+  if (guided) {
+    o = { ...o, mods: [...(o.mods ?? []), { why: 'guidance', value: guided.power * GUIDE_PER }] };
+    mg!.end('guided');
+  }
+  // A booming voice (Stage M12): heard, and hard to gainsay.
+  const voice = mg?.has('voice', o.now);
+  if (voice && VOICE_SKILLS.has(skill)) o = { ...o, mods: [...(o.mods ?? []), { why: 'a booming voice', value: voice.power * GUIDE_PER }] };
   const { chance, score, mods } = chanceFor(a, skill, o);
   const roll = s.d100();
   const grade: Grade = chance <= 0 ? 'fail' : gradeOf(roll, chance);

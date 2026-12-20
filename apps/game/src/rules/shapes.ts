@@ -18,6 +18,17 @@ import { fightOf } from './beasts';
 import type { Arms } from './combat';
 import type { SpellData } from '../actors/components';
 
+/** The form of mist (Stage M14: Gaseous Form): not a beast, but taken as a beast's form is. */
+export const MIST = 'mist';
+export const MIST_FORM: Species = {
+  id: MIST, name: 'mist', plural: 'mists', plan: 'serpent', size: 'medium', temper: 'timid', diet: 'grazer', group: [1, 1], active: 'any', step: 2.4,
+  sight: 10, hearing: 10, smell: 4, flee: 0, habitats: [], home: 'wild', density: 0, yields: [], colour: '#b8c0c8', art: 'A drifting shape of grey mist.',
+} as Species;
+// Known by its id wherever a form is looked up (it never comes in the wild: no habitats, no density).
+if (!SPECIES_BY_ID.has(MIST)) SPECIES_BY_ID.set(MIST, MIST_FORM);
+/** Whether a form is the form of mist. */
+export const isMist = (s: Species | undefined): boolean => s?.id === MIST;
+
 /** The species a form spell takes, if it is one. */
 export const formOf = (sp: SpellData): Species | undefined => (sp.shape ? SPECIES_BY_ID.get(sp.shape) : undefined);
 
@@ -34,6 +45,12 @@ export const meldOf = (power: number): Meld => (power >= 9 ? 'all' : power >= 6 
 /** What is wrong with a form spell's parts (null: sound; not a form spell: null). */
 export function formFault(sp: SpellData): string | null {
   if (sp.focus !== 'form') return sp.shape ? 'only a spell of form takes a shape' : null;
+  // A form of mist (Stage M14): misted Water and the Spirit.
+  if (sp.shape === MIST) {
+    if (!sp.elements.includes('water') || sp.form !== 'mist' || !sp.elements.includes('spirit') || sp.elements.length !== 2) return 'a form of mist is taken with misted Water and the Spirit';
+    if (sp.duration === 'instant' || sp.duration === 'held') return 'a form is taken for a set time';
+    return null;
+  }
   if (!sp.elements.includes('life') || !sp.elements.includes('spirit')) return 'a form is taken with Life and Spirit together';
   const s = formOf(sp);
   if (!s) return 'choose the form it takes';
@@ -87,6 +104,8 @@ function natVerb(name: string): string {
  * wanderer's, which the blow would otherwise be scaled by (rules/combat.ts strikeBeast).
  */
 export function formArms(s: Species, strength: number): Arms {
+  // A form of mist (Stage M14) has nothing to strike with.
+  if (isMist(s)) return { weapon: null, shield: null, parrySkill: null, parry: 0, block: 0, blows: [] };
   const f = fightOf(s), k = Math.pow(Math.max(3, strength) / 10, 0.6);
   return {
     weapon: null, shield: null, parrySkill: null, parry: 0, block: 0,

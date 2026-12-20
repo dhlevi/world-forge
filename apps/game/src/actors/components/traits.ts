@@ -17,9 +17,13 @@ export class Traits extends Component {
   constructor(public d: TraitsData) {
     super();
   }
+  /** Raised or lowered for a time by magic (Stage M13: Enhance Ability, Enlarge/Reduce; set by game/magic/magic.ts, not saved). */
+  boost: Partial<Record<string, number>> = {};
   /** A trait or sense. */
   get(a: Attribute): number {
-    return (this.d.traits as Record<string, number>)[a] ?? (this.d.senses as Record<string, number>)[a] ?? 10;
+    const base = (this.d.traits as Record<string, number>)[a] ?? (this.d.senses as Record<string, number>)[a] ?? 10;
+    const b = this.boost[a];
+    return b ? Math.max(1, Math.min(20, base + b)) : base;
   }
   /** The mean of several traits and senses. */
   mean(as: Attribute[]): number {

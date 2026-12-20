@@ -165,6 +165,8 @@ export interface FireWorld {
   beastAt(x: number, y: number): { id: string; t: Target } | null;
   /** A person on a tile (the shot is not taken through them). */
   personAt(x: number, y: number): string | null;
+  /** A wall of wind on a tile (docs/design/magic.md, Stage M14): it turns a missile aside, three times in four. */
+  windAt?(x: number, y: number): boolean;
 }
 
 /** What lies on the line between the wanderer and a target: what may take the missile first, in words, and a person in the way. */
@@ -277,6 +279,8 @@ export function fire(a: Actor, m: Missile, w: FireWorld, from: [number, number],
         return done(o.slow ? `It is turned aside by ${o.look}.` : `It strikes ${o.look} in the way.`, o.slow ? [x, y] : last, 1.2);
       }
     }
+    // A wall of wind turns it aside (Stage M14).
+    if (w.windAt?.(x, y) && rng() < 0.75) return done('A wall of wind catches it and flings it aside.', [x, y]);
     if (i >= missLand) return done(i - 1 >= 0 && missLand <= path.length ? 'It misses, and flies on to land beyond.' : 'It misses.', [x, y]);
     if (!isTarget) {
       const b = w.beastAt(x, y);

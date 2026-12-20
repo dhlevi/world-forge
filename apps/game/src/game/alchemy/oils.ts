@@ -156,6 +156,8 @@ export class Oils extends FieldWork {
     if (it.def === 'brew' && it.potion) {
       const p = it.potion, told: string[] = [];
       for (const t of this.around(at, 1)) {
+        // Splashed, one unseen by magic shows for a while (docs/design/magic.md, Stage M14).
+        if (t.kind === 'person') this.s.magic.third.reveal(t.r.p.id, 120);
         const share = struck && same(t, struck) ? 1 : 0.5;
         const h = this.healthOf(t);
         if (!h || h.d.dead) continue;

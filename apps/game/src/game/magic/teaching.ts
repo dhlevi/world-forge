@@ -33,9 +33,10 @@
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { DECODE_READING } from '../../rules/sigils';
 import { check } from '../../actors/checks';
-import { Alchemy, Learnt, Magic, Skills, Traits, moneyText, type SpellData } from '../../actors/components/index';
+import { Alchemy, Identity, Learnt, Magic, Skills, Traits, moneyText, type SpellData } from '../../actors/components/index';
 import { lessonPrice, taughtAt, teacherLevel } from '../../actors/learning';
 import { makeItem, type Item } from '../../actors/items/item';
+import { CANTRIPS, CODEX, CODEX_PRICE, FIRST_RANK, GRIMOIRE, GRIMOIRE_PRICE, PRIMER, PRIMER_PRICE, primerBook, SECOND_RANK, THIRD_RANK, TOME, TOME_PRICE } from '../../rules/cantrips';
 import { RECIPES } from '../../rules/crafting';
 import { affinityOf, ELEMENTS, ingredientOfItem, SCHOOLS } from '../../rules/magic';
 import { ALCH_EFFECT, INGREDIENT, INGREDIENTS, plantIngredientId, type Ingredient } from '../../rules/alchemy';
@@ -53,7 +54,7 @@ import { cap } from '../../util';
 /** A thing a place teaches besides the skills: a part of magic, a taught recipe, a treatise for sale. */
 export interface Teachable {
   key: string;
-  kind: 'part' | 'recipe' | 'treatise' | 'ingredient' | 'brew';
+  kind: 'part' | 'recipe' | 'treatise' | 'ingredient' | 'brew' | 'primer';
   label: string;
   hours: number;
   price: number;
@@ -207,6 +208,18 @@ export class Teaching extends FieldWork {
           }
         }
       }
+      // The apprentice's primer (Stage M11: the cantrips written out), wherever magic is taught.
+      const price = this.fee(PRIMER_PRICE);
+      out.push({ key: 'primer', kind: 'primer', label: `${PRIMER}: a spell book of ${CANTRIPS.length} small spells`, hours: 0, price, why: (this.inv?.money() ?? 0) < price ? `It costs ${moneyText(price)}.` : null });
+      // And the journeyman's grimoire (Stage M12: the spells of the first rank).
+      const gp = this.fee(GRIMOIRE_PRICE);
+      out.push({ key: 'grimoire', kind: 'primer', label: `${GRIMOIRE}: a spell book of ${FIRST_RANK.length} spells of the first rank`, hours: 0, price: gp, why: (this.inv?.money() ?? 0) < gp ? `It costs ${moneyText(gp)}.` : null });
+      // And the adept's tome (Stage M13: the spells of the second rank).
+      const tp2 = this.fee(TOME_PRICE);
+      out.push({ key: 'tome', kind: 'primer', label: `${TOME}: a spell book of ${SECOND_RANK.length} spells of the second rank`, hours: 0, price: tp2, why: (this.inv?.money() ?? 0) < tp2 ? `It costs ${moneyText(tp2)}.` : null });
+      // And the master's codex (Stage M14: the spells of the third rank).
+      const cp = this.fee(CODEX_PRICE);
+      out.push({ key: 'codex', kind: 'primer', label: `${CODEX}: a spell book of ${THIRD_RANK.length} spells of the third rank`, hours: 0, price: cp, why: (this.inv?.money() ?? 0) < cp ? `It costs ${moneyText(cp)}.` : null });
     }
     // The crafts' taught recipes, where their craft is taught.
     const skills = new Set(taughtAt(p.kind, p.role));
@@ -294,6 +307,7 @@ export class Teaching extends FieldWork {
     if (!c || !a) return false;
     if (c.why) return void this.s.say(c.why), false;
     if (c.kind === 'treatise') return this.buyTreatise(c);
+    if (c.kind === 'primer') return this.buyPrimer(c);
     const lessonKey = `lesson:${key.slice(key.indexOf(':') + 1)}`;
     if (this.leftOf(lessonKey, c.hours) === c.hours && !this.inv?.pay(c.price)) return void this.s.say(`It costs ${moneyText(c.price)}.`), false;
     if (advance) {
@@ -323,6 +337,17 @@ export class Teaching extends FieldWork {
       this.s.say(`You learn ${c.label.charAt(0).toLowerCase()}${c.label.slice(1)}.`);
     }
     a.changed();
+    return true;
+  }
+
+  /** Buys the apprentice's primer (Stage M11): a spell book with the cantrips written in it. */
+  private buyPrimer(c: Teachable): boolean {
+    if (!this.inv?.pay(c.price)) return void this.s.say(`It costs ${moneyText(c.price)}.`), false;
+    const g = c.key === 'codex' ? 'codex' : c.key === 'tome' ? 'tome' : c.key === 'grimoire';
+    const book = primerBook(this.s.player?.get(Identity)?.d.culture, g);
+    this.stow([book]);
+    const name = book.name ?? PRIMER;
+    this.s.say(`You buy ${name.charAt(0).toLowerCase()}${name.slice(1)}: ${book.spells?.length ?? 0} spells, to learn by heart as you come to know their parts.`);
     return true;
   }
 
@@ -387,7 +412,7 @@ export class Teaching extends FieldWork {
     // Written in another people's script (Stage M7): it must be read.
     const book = this.inv?.d.items.find((i) => i.def === 'spell_book' && i.spells?.some((x) => x.name === sp.name));
     if (book?.script !== undefined) {
-      const read = a.get(Skills)?.d.languages[String(book.script)]?.read ?? 0;
+      const read = a.get(Skills)?.reads(book.script) ?? 0;
       if (read < DECODE_READING) return `It is written in ${CULTURES[book.script]?.name ?? 'a strange'} script, which you do not read well enough (Reading ${DECODE_READING}; you have ${Math.floor(read)}).`;
     }
     return whyNotBegin(a);

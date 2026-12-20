@@ -119,6 +119,15 @@ export class Opinions {
     return before - o.causes.length;
   }
 
+  /** Lets go of every cause of one kind (a charm's warmth, when it ends: game/magic/cantrips.ts). Returns how many. */
+  drop(id: string, why: string): number {
+    const o = this.d.get(this.key(id));
+    if (!o) return 0;
+    const before = o.causes.length;
+    o.causes = o.causes.filter((c) => c.why !== why);
+    return before - o.causes.length;
+  }
+
   /** The opinion now: the causes, each faded by its age (−100 to +100; 0 for strangers). */
   of(id: string, t: number): number {
     const o = this.d.get(this.key(id));

@@ -198,7 +198,7 @@ export class Conversation {
     const sk = this.s.player?.get(Skills), town = this.s.townCulture(), native = nativeOf(sk);
     const now = this.grasp().culture, out: TalkOption[] = [];
     for (const c of tongues(this.r, town, native)) {
-      const level = c === native ? 100 : sk?.d.languages[String(c)]?.speak ?? 0;
+      const level = c === native ? 100 : sk?.speaks(c) ?? 0;
       if (c === now || level <= 0 || !CULTURES[c]?.language) continue;
       out.push({ id: `tongue:${c}`, label: `Speak in ${CULTURES[c].name} (yours: ${fluencyWord(level)})`, group: 'ways' });
     }

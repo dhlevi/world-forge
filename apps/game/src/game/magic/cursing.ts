@@ -29,7 +29,7 @@ import { Inventory } from '../../actors/items/inventory';
 import { defOf, itemName, type Item } from '../../actors/items/item';
 import { Needs } from '../../actors/needs';
 import { curseInfo, CURSE_DOES, LAYABLE, LIFTS, type CurseOnKind } from '../../rules/cursing';
-import { callName } from '../../world/folk-fight';
+import { callName, healthOf } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
 import type { Animal } from '../../world/fauna';
 import type { PlaySession } from '../session';
@@ -70,6 +70,8 @@ export class Cursing {
   private tried = new Set<string>();
   /** When each hostile mage last cast at the wanderer. */
   private castAt = new Map<string, number>();
+  /** The mages who have veiled themselves (once each, Stage M14). */
+  private veiled = new Set<string>();
 
   constructor(private readonly s: PlaySession) {}
 
@@ -336,6 +338,12 @@ export class Cursing {
       // Their magic hushed by the wanderer's spell (Stage M9).
       if ((r.hushed ?? 0) > now) continue;
       if (cheb(r, g.px, g.py) > HOSTILE_NEAR || !g.isVisible(r.x, r.y)) continue;
+      // Hurt, a mage veils themself (Stage M14: Invisibility in others' hands), once in a fight.
+      if (!this.veiled.has(r.p.id) && healthOf(r, now).d.wounds.length && g.dice.random() < 0.5) {
+        this.veiled.add(r.p.id);
+        r.unseen = now + 60;
+        this.s.say(`${cap(callName(r, this.s.people.opinions))} speaks a word and fades from sight.`);
+      }
       // A spell cast at the wanderer, every twelve seconds or so (game/magic/magic.ts, `castAt`: a counterspell may answer it).
       if (now - (this.castAt.get(r.p.id) ?? -1e9) >= HOSTILE_CAST_S && g.dice.random() < 0.5) {
         this.castAt.set(r.p.id, now);

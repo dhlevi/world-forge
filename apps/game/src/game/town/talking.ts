@@ -182,6 +182,12 @@ export class Talking {
       g.say('There is nobody there.');
       return;
     }
+    this.speak(r, dx, dy);
+  }
+
+  /** Talks with a person: beside the wanderer, or (Stage M11: Message) across a distance by magic, the way to them (dx, dy) for their facing. */
+  speak(r: Resident, dx: number, dy: number): void {
+    const g = this.s.game;
     // A person changed into a beast by magic (game/magic/shapes.ts) cannot answer.
     const beast = this.s.shapes.personForm(r.p.id);
     if (beast) {

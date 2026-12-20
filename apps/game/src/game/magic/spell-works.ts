@@ -10,6 +10,8 @@ import { type WoundKind } from '../../actors/health';
 import { Illness } from '../../actors/illness';
 import { defOf, itemName } from '../../actors/items/item';
 import { compoundOf } from '../../rules/magic';
+import { lingers } from '../../rules/spell-effects';
+import { spoilStage } from '../../actors/items/spoil';
 import { callName } from '../../world/folk-fight';
 import { spellbound } from '../../world/population';
 import { opinionWords } from '../../world/opinions';
@@ -18,6 +20,12 @@ import { FieldWork } from '../field/fieldwork';
 import { Cursing } from './cursing';
 import type { Spellcasting, Struck } from './magic';
 import type { PlaySession } from '../session';
+
+/** Misty Step (Stage M13): so many paces, and one more a point of power. */
+export const MISTY_PACES = 3;
+
+/** Jump (Stage M12): so many paces, and one more for each two points of power. */
+export const JUMP_PACES = 2;
 
 /** Where a struck creature stands. */
 export function posOf(s: Struck, px: number, py: number): [number, number] {
@@ -95,19 +103,38 @@ export class SpellWorks extends FieldWork {
     const until = lasts < 0 ? now + 600 : now + lasts;
     const self = struck.some((s) => s.kind === 'self') || at[0] === g.px && at[1] === g.py;
     if (props.has('living')) return this.heal(sp, power, struck.length ? struck : [{ kind: 'self' }]);
+    // An Illusion made (Stage M12): an image, its phantom (the compound's own work), not a light.
+    if (compoundOf(sp)?.id === 'illusion') return `You cast ${sp.name}: an image of your making takes shape.`;
     if (props.has('bright')) {
       // About the caster, unless it was sent over an area (a burst or a ball of light: motes on its tiles).
       if (self && tiles.length <= 1) {
         this.mc.state({ kind: 'light', until: lasts < 0 ? -1 : until, power, spell: sp.name });
         return `You cast ${sp.name}: a soft light gathers about you.`;
       }
-      const n = (tiles.length ? tiles : [at]).filter(([x, y]) => this.mc.place(x, y, 'mote', until)).length;
-      return n ? `You cast ${sp.name}: a point of light hangs where you sent it.` : `You cast ${sp.name}, but the light finds nowhere to rest.`;
+      // Held (Stage M11: Dancing Lights), they keep their places about the caster as they go, until let go.
+      const held = lasts < 0;
+      if (held) this.mc.state({ kind: 'lights', until: -1, power, spell: sp.name });
+      const n = (tiles.length ? tiles : [at]).filter(([x, y]) => {
+        if (!this.mc.place(x, y, 'mote', held ? now + 86400 : until)) return false;
+        if (held) this.mc.made[this.mc.made.length - 1].dance = true;
+        return true;
+      }).length;
+      return n ? `You cast ${sp.name}: ${n > 1 ? `${n} points of light hang` : 'a point of light hangs'} where you sent ${n > 1 ? 'them' : 'it'}${held ? ', and will keep their places about you as you go while you hold the spell' : ''}.` : `You cast ${sp.name}, but the light finds nowhere to rest.`;
     }
-    if (props.has('solid') && !props.has('hot')) {
+    // Frozen water made over an area that is not a wall (Stage M12: Grease): slick ice on the ground, not walls.
+    if (props.has('solid') && props.has('cold') && !props.has('hot') && tiles.length > 1 && sp.emit !== 'wall') {
+      if (!lingers(sp)) this.mc.fx.lay('rime', tiles, power, Math.max(60, lasts));
+      return `You cast ${sp.name}: slick ice spreads over the ground.`;
+    }
+    if (props.has('solid') && !props.has('hot') && !props.has('airy')) {
       const obj = props.has('cold') ? 'ice_wall' : 'earth_wall';
       const n = (tiles.length ? tiles : [at]).filter(([x, y]) => this.mc.place(x, y, obj, until)).length;
       return n ? `You cast ${sp.name}: ${obj === 'ice_wall' ? 'ice' : 'earth and stone'} heave${obj === 'ice_wall' ? 's' : ''} up in a wall ${n} paces long.` : `You cast ${sp.name}, but there is no room for it there.`;
+    }
+    // Mist (Stage M12: Fog Cloud): a fog, not a gust.
+    if (props.has('liquid') && props.has('airy') && !props.has('hot') && !props.has('forceful')) {
+      if (!lingers(sp)) this.mc.fx.lay('fog', tiles.length ? tiles : [at], power, Math.max(60, lasts));
+      return `You cast ${sp.name}: a mist gathers into a fog.`;
     }
     if (props.has('liquid') && !props.has('airy')) {
       let filled = 0;
@@ -173,16 +200,63 @@ export class SpellWorks extends FieldWork {
       return `You cast ${sp.name}: the world folds, and you step out ${paces} paces away.`;
     }
     if (props.has('hot') || props.has('liquid')) {
-      if (props.has('liquid') && this.mc.douse(at[0], at[1])) return `You cast ${sp.name}: the water rises and drowns the fire.`;
+      if (props.has('liquid') && !props.has('corrosive') && this.mc.douse(at[0], at[1])) return `You cast ${sp.name}: the water rises and drowns the fire.`;
       if (props.has('hot') && this.mc.douse(at[0], at[1])) return `You cast ${sp.name}: the flames bend away and die.`;
       if (props.has('hot') && this.mc.kindle(at[0], at[1])) return `You cast ${sp.name}: the laid fire catches.`;
+      // Move Fire (Stage M11): the nearest fire within reach drawn to a place with none.
+      if (props.has('hot') && !props.has('liquid') && !(at[0] === g.px && at[1] === g.py)) {
+        const moved = this.mc.moveFire(sp, power, at);
+        if (moved) return moved;
+      }
+    }
+    // Misty Step (Stage M13): mist alone, at a place in sight within reach: a step through it, and fog left behind.
+    if (props.has('liquid') && props.has('airy') && !props.has('forceful') && !props.has('hot') && !(at[0] === g.px && at[1] === g.py) && !struck.some((s) => s.kind !== 'self')) {
+      const far = MISTY_PACES + power;
+      if (chebXY(at[0], at[1], g.px, g.py) > far) return `You cast ${sp.name}, but the mist will carry you only ${far} paces.`;
+      if (!g.map.passable(at[0], at[1]) || this.mc.foeAt(at[0], at[1]) || !g.isVisible(at[0], at[1])) return `You cast ${sp.name}, but there is nowhere to step out there.`;
+      const from: [number, number] = [g.px, g.py];
+      g.px = at[0];
+      g.py = at[1];
+      this.mc.fx.lay('fog', [from], power, 30);
+      g.refresh();
+      return `You cast ${sp.name}: you fold into a silver mist, and step out of it some paces off; the mist lingers where you were.`;
+    }
+    // Levitating another (Stage M13): force alone, for a set time, lifts them helpless into the air.
+    if (props.has('forceful') && !props.has('solid') && !props.has('airy') && !['instant', 'lasting'].includes(sp.duration) && struck.some((s) => s.kind !== 'self')) {
+      const secs = Math.min(600, Math.max(10, this.mc.lasts(sp) < 0 ? 600 : this.mc.lasts(sp)));
+      const told: string[] = [];
+      for (const s of struck) {
+        if (s.kind === 'self') continue;
+        if (this.mc.resists(s, power)) {
+          told.push(`${this.mc.nameOf(s)} keeps ${s.kind === 'person' ? 'their' : 'its'} feet`);
+          continue;
+        }
+        if (s.kind === 'beast') s.a.spell = { kind: 'held', until: g.time + secs };
+        else {
+          s.r.spellbound = { kind: 'held', until: g.time + secs };
+          s.r.fight = null;
+        }
+        this.mc.aftermath(s, true);
+        told.push(`${this.mc.nameOf(s)} is lifted off the ground, and hangs there helpless`);
+      }
+      return told.length ? `You cast ${sp.name}: ${told.join('; ')}.` : `You cast ${sp.name}, but there is nothing there to lift.`;
+    }
+    // Jump (Stage M12): Wind alone, cast at an empty place a few paces off: a leap there, over what lies between.
+    if (sp.elements.length === 1 && sp.elements[0] === 'wind' && !(at[0] === g.px && at[1] === g.py) && !struck.some((s) => s.kind !== 'self')) {
+      const far = JUMP_PACES + Math.ceil(power / 2), d = chebXY(at[0], at[1], g.px, g.py);
+      if (d > far) return `You cast ${sp.name}, but it will carry you only ${far} paces.`;
+      if (!g.map.passable(at[0], at[1]) || this.mc.foeAt(at[0], at[1]) || !g.isVisible(at[0], at[1])) return `You cast ${sp.name}, but there is nowhere to land there.`;
+      g.px = at[0];
+      g.py = at[1];
+      g.refresh();
+      return `You cast ${sp.name}: the wind takes you up, and you leap ${d} pace${d > 1 ? 's' : ''}, landing lightly.`;
     }
     if (props.has('forceful') || props.has('airy')) {
       const others = struck.filter((s) => s.kind !== 'self');
       // On oneself, the forces have nothing to throw (Stage M9: the table's cell answers).
       if (!others.length) return `You cast ${sp.name}; it takes, but nothing comes of it that you can see.`;
       const moved = others.filter((s) => this.mc.push(s, 1 + Math.floor(power / 3)));
-      return moved.length ? `You cast ${sp.name}: ${moved.map((s) => this.mc.nameOf(s)).join(' and ')} ${moved.length > 1 ? 'are' : 'is'} thrown back.` : `You cast ${sp.name}, but nothing moves.`;
+      return moved.length ? `You cast ${sp.name}: ${moved.map((s) => this.mc.nameOf(s)).join(' and ')} ${moved.length > 1 ? 'are' : 'is'} ${sp.toward ? 'drawn towards you' : 'thrown back'}.` : `You cast ${sp.name}, but nothing moves.`;
     }
     return `You cast ${sp.name}; it takes, but nothing comes of it that you can see.`;
   }
@@ -309,6 +383,11 @@ export class SpellWorks extends FieldWork {
       g.refresh();
       return n ? `You cast ${sp.name}: the ground softens to sucking mud${others.length ? `, and ${others.map((s) => this.mc.nameOf(s)).join(' and ')} ${others.length > 1 ? 'are' : 'is'} caught in it` : ''}.` : `You cast ${sp.name}, but there is no stone or hard earth there to soften.`;
     }
+    // Blur (Stage M13): an Illusion on oneself makes the caster hard to strike, not asleep.
+    if (compoundOf(sp)?.id === 'illusion' && self && !others.length) {
+      this.mc.state({ kind: 'blur', until, power, spell: sp.name });
+      return `You cast ${sp.name}: your outline swims and doubles, and blows at you will go astray.`;
+    }
     if (props.has('mental')) {
       if (!others.length) return `You cast ${sp.name}, but there is no mind there to touch.`;
       const told: string[] = [];
@@ -338,11 +417,28 @@ export class SpellWorks extends FieldWork {
       return `You cast ${sp.name}: the light slides off you, and you are hard to see.`;
     }
     if (props.has('sonic')) {
-      if (self) {
+      if (self && tiles.length <= 1) {
         this.mc.state({ kind: 'silence', until, power, spell: sp.name });
         return `You cast ${sp.name}: a hush falls about you, and your steps make no sound.`;
       }
-      return this.mc.noiseAt(sp, at);
+      // Silence (Stage M13): over an area, a zone where no sound is made; on another, their voice taken.
+      const secs = Math.max(30, lasts < 0 ? 600 : lasts);
+      if (tiles.length > 1) {
+        this.mc.fx.lay('hush', tiles, power, secs);
+        return `You cast ${sp.name}: a deep silence settles over the place.`;
+      }
+      const told: string[] = [];
+      for (const s of others) {
+        if (s.kind !== 'person') continue;
+        if (this.mc.resists(s, power)) {
+          told.push(`${this.mc.nameOf(s)} clears ${s.r.p.female ? 'her' : 'his'} throat, and the spell slides off`);
+          continue;
+        }
+        s.r.hushed = now + secs;
+        this.mc.aftermath(s, true);
+        told.push(`${this.mc.nameOf(s)}'s voice is gone: not a cry, not a word of power`);
+      }
+      return told.length ? `You cast ${sp.name}: ${told.join('; ')}.` : this.mc.noiseAt(sp, at);
     }
     if (props.has('temporal')) {
       if (self) {
@@ -408,12 +504,20 @@ export class SpellWorks extends FieldWork {
     const g = this.g, now = g.time;
     if (props.has('living')) return this.cleanse(sp, power, struck.length ? struck : [{ kind: 'self' }]);
     if (props.has('liquid') && !props.has('spiritual') && !props.has('corrosive')) {
-      let n = 0;
-      for (const it of this.inv?.d.items ?? []) if (it.foul) {
-        it.foul = undefined;
-        n++;
+      let n = 0, food = 0;
+      for (const it of this.inv?.d.items ?? []) {
+        if (it.foul) {
+          it.foul = undefined;
+          n++;
+        }
+        // The food carried made sound again (Stage M12: Purify Food and Drink).
+        if (spoilStage(it.def, it.aged) !== 'fresh') {
+          it.aged = 0;
+          food++;
+        }
       }
-      return n ? `You cast ${sp.name}: the water you carry runs clear and sweet.` : `You cast ${sp.name}, but the water you carry is clean already.`;
+      if (food) this.s.player?.changed();
+      return n || food ? `You cast ${sp.name}: ${[...(n ? ['the water you carry runs clear and sweet'] : []), ...(food ? ['the food you carry is sound and fresh again'] : [])].join(', and ')}.` : `You cast ${sp.name}, but the food and water you carry are clean already.`;
     }
     // A counterspell held ready (Stage M5): Unbind of the Spirit on oneself, lasting a while.
     if (props.has('spiritual') && sp.duration !== 'instant' && struck.length === 1 && struck[0].kind === 'self') {
@@ -422,10 +526,25 @@ export class SpellWorks extends FieldWork {
       return `You cast ${sp.name}, and hold it ready to unmake the next spell cast at you${lasts < 0 ? ' while you keep your mind on it' : ''}.`;
     }
     if (props.has('spiritual')) {
-      let n = 0;
+      let n = 0, held = 0;
+      // Power against power (Stage M14: Dispel Magic): a spell of no greater power comes undone; a
+      // stronger one only by chance (one in two, less a tenth for each point it is the stronger).
+      const beats = (p?: number) => {
+        const ok = p === undefined || p <= power || g.dice.random() < Math.max(0, 0.5 - 0.1 * (p - power));
+        if (!ok) held++;
+        return ok;
+      };
       for (const s of struck) {
         if (s.kind === 'self') {
-          n += this.mc.magic()?.end() ?? 0;
+          const m = this.mc.magic();
+          if (m) {
+            const before = m.d.states.length;
+            m.d.states = m.d.states.filter((st) => !beats(st.power));
+            if (m.d.states.length !== before) {
+              n += before - m.d.states.length;
+              this.s.player?.changed();
+            }
+          }
           // A beast's form (Stage M8) comes undone too.
           const back = this.s.shapes.revert('dispel');
           if (back) n++;
@@ -444,13 +563,14 @@ export class SpellWorks extends FieldWork {
         }
       }
       const at = new Set(tiles.map(([x, y]) => `${x},${y}`));
-      for (const m of [...this.mc.made]) if (at.has(`${m.x},${m.y}`)) {
+      for (const m of [...this.mc.made]) if (at.has(`${m.x},${m.y}`) && beats(m.zone?.power)) {
         this.mc.unmake(m);
         n++;
       }
       // Spells set on those tiles (game/magic/placed.ts).
-      n += this.s.placed.dispel(tiles);
-      return n ? `You cast ${sp.name}: the magic there comes apart.` : `You cast ${sp.name}, but there is no magic there to undo.`;
+      n += this.s.placed.dispel(tiles, beats);
+      const stood = held ? ` ${held > 1 ? `${held} spells stronger than yours hold` : 'A spell stronger than yours holds'}.` : '';
+      return n ? `You cast ${sp.name}: the magic there comes apart.${stood}` : `You cast ${sp.name}, but ${held ? 'the magic there is too strong for it' : 'there is no magic there to undo'}.`;
     }
     if (props.has('accursed')) {
       const t = this.s.cursing.lift(power, struck, tiles.length ? tiles : [[g.px, g.py]]);

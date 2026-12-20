@@ -292,7 +292,7 @@ console.log('\nnames on the boards, written as names');
   for (let ci = 0; ci < CULTURES.length; ci++) {
     if (!CULTURES[ci].language) continue;
     for (const read of [100, 40, 15]) {
-      const sk = { literate: () => true, d: { languages: { [String(ci)]: { speak: read, read } } } } as unknown as Skills;
+      const sk = { literate: () => true, reads: () => read, speaks: () => read, d: { languages: { [String(ci)]: { speak: read, read } } } } as unknown as Skills;
       for (let i = 0; i < 10; i++) {
         const a = givenName(ci, r() < 0.5, r), b = givenName(ci, r() < 0.5, r);
         const [, text] = NONSENSE[i % NONSENSE.length](a, b);

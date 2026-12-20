@@ -221,6 +221,18 @@ export class Skills extends Component {
     cur.level = Math.round(Math.min(cap, cur.level + amount * Math.max(0.1, 1 - cur.level / cap)) * 10) / 10;
     this.d.knowledge[k] = cur;
   }
+  /**
+   * Every tongue understood and read at least this well, while a spell of tongues lasts (Stage M12:
+   * Comprehend Language; set by game/magic/magic.ts, not saved).
+   */
+  tongues = 0;
+  /** How well a tongue (a culture's index) is spoken, and read: as learnt, or as a spell of tongues gives. */
+  speaks(c: number | string): number {
+    return Math.max(this.d.languages[String(c)]?.speak ?? 0, this.tongues);
+  }
+  reads(c: number | string): number {
+    return Math.max(this.d.languages[String(c)]?.read ?? 0, this.tongues);
+  }
   language(key: string, name: string, speak: number, read = 0): void {
     const cur = this.d.languages[key] ?? { name, speak: 0, read: 0 };
     cur.speak = clamp(Math.max(cur.speak, speak), 0, 100);

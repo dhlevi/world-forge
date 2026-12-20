@@ -439,6 +439,8 @@ export class Justice {
    */
   callWatch(at: Resident, n: number, delay = 0): void {
     const g = this.s.game;
+    // Their voice taken by magic, or in a silence laid on the place (Stage M13): no cry carries.
+    if ((at.hushed ?? 0) > g.time || this.s.magic.fx.hushedAt(at.x, at.y)) return;
     // Sent for after a while (a fire to fight first: game/weather/fires.ts, arson), not set on at once.
     if (delay > 0) {
       const place = this.settlement();

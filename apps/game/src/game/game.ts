@@ -148,6 +148,9 @@ export type FxSpec =
   | { kind: 'lunge'; dx: number; dy: number };
 export type Fx = FxSpec & { t0: number };
 
+/** What a form of mist seeps through (Stage M14). */
+const SEEPS = new Set(['door', 'door_locked', 'bars', 'grate', 'portcullis', 'gate']);
+
 export class Game {
   px: number;
   py: number;
@@ -238,6 +241,8 @@ export class Game {
   lineAt: (x: number, y: number) => 'line' | 'net' | 'caught' | null = () => null;
   /** How far the wanderer sees in the dark (tiles; 0 for those who do not: the session sets it by their people). */
   darkSight: () => number = () => 0;
+  /** Eyes elsewhere (Stage M12: Beast Bond): a tile the wanderer also sees from, and how far. */
+  eyesElsewhere: () => { x: number; y: number; r: number } | null = () => null;
   /** Where people known of live (game/town/whereabouts.ts): a tile, and a ring of doubt (tiles; 0 for the house itself). */
   knownMarks: () => { x: number; y: number; r: number }[] = () => [];
   /** Fires on the local map, and their smoke (game/weather/fires.ts), for the renderer. */
@@ -279,6 +284,8 @@ export class Game {
   blinded: () => boolean = () => false;
   /** In a bird's form (Stage M10): over hedges, fences and stakes, as over water. */
   flying: () => boolean = () => false;
+  /** A form of mist (Stage M14): through doors, bars, grates and portcullises as through air. */
+  seeps: () => boolean = () => false;
   /** Craft on the water (game/water/boats.ts; water.md, W2): the craft on a tile, a step aboard (null: an ordinary step), and a step off one. */
   craftAt: (x: number, y: number) => string | null = () => null;
   craftStep: (nx: number, ny: number) => { moved: boolean; seconds: number; text?: string } | null = () => null;
@@ -467,6 +474,18 @@ export class Game {
       this.map.markSeenAt(x, y, z !== null && !this.map.hasFloor(x, y, z) ? null : z);
       this.lit.set(vkey(x, y), fire > amb ? -fire : Math.max(amb, 0.05));
     }
+    // Through a bonded beast's eyes (Stage M12): what it sees in the light about it.
+    const eyes = this.eyesElsewhere();
+    if (eyes && !this.blinded()) {
+      this.fov.compute(eyes.x, eyes.y, eyes.r, (x: number, y: number) => {
+        if (!this.map.loaded(x, y) || Math.hypot(x - eyes.x, y - eyes.y) > eyes.r) return;
+        const k = vkey(x, y), fire = firelight.get(k) ?? 0, amb = dark ? 0 : this.ambient.light;
+        if (amb <= 0 && fire <= 0 && Math.hypot(x - eyes.x, y - eyes.y) > 1.5) return;
+        this.visible.add(k);
+        this.map.markSeenAt(x, y, z);
+        if (!this.lit.has(k)) this.lit.set(k, fire > amb ? -fire : Math.max(amb, 0.05));
+      });
+    }
   }
 
   /** How lit a visible tile is (0 to 1), and whether by firelight rather than the sky. */
@@ -527,7 +546,7 @@ export class Game {
   }
 
   private pass(x: number, y: number): boolean {
-    return this.map.passable(x, y) || this.swim(x, y) || (this.z === null && !!this.craftAt(x, y)) || (this.iced(x, y) && this.map.object(x, y) === 0) || (this.flying() && this.overFlown(x, y));
+    return this.map.passable(x, y) || this.swim(x, y) || (this.z === null && !!this.craftAt(x, y)) || (this.iced(x, y) && this.map.object(x, y) === 0) || (this.flying() && this.overFlown(x, y)) || (this.seeps() && SEEPS.has(OBJECT_TILES[this.map.object(x, y)]?.name ?? ''));
   }
 
   /** What a bird's form flies over (Stage M10): hedges, fences, stakes and cracks, on ground it could walk or swim. */
