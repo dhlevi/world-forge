@@ -16,11 +16,13 @@ import { TILE_M } from '@worldforge/core/local/chunk';
 import { Inventory } from '../../actors/items/inventory';
 import { defOf, makeItem, type Item } from '../../actors/items/item';
 import { careFor } from '../../rules/treatment';
-import type { PrisonPlace } from '../../worker/prison';
+import type { PrisonPit as PitPlan, PrisonPlace } from '../../worker/prison';
 import { Mood, Skills } from '../../actors/components/index';
 import { check } from '../../actors/checks';
 import { background } from '../../app/errors';
 import type { CourtView } from './court';
+import { PIT_DAYS, PrisonPit, type Cellmate } from './pit';
+import { Breakout, type RescueData } from './breakout';
 import type { PlaySession } from '../session';
 
 /** The gaoler's care of the wounds a prisoner comes in with, and each morning after (0 to 1: rules/treatment.ts). */
@@ -91,6 +93,16 @@ export interface PrisonData {
   searchedDay?: number;
   metAt?: number;
   dug?: number;
+  /** The prison's pit (J4: game/law/pit.ts), kept to throw them in; whether they are in it; the loose stone found, the tunnel dug (0 to 1), walled up; the cellmate. */
+  pit?: PitPlan;
+  inPit?: boolean;
+  stone?: boolean;
+  tunnel?: number;
+  walled?: boolean;
+  mate?: Cellmate;
+  /** Someone from the wanderer's life coming to break them out (J5: game/law/breakout.ts), once asked of the term. */
+  rescue?: RescueData;
+  rescueAsked?: boolean;
 }
 
 /** One broken out of gaol (J4): wanted across the realm, and hunted on its roads. */
@@ -127,8 +139,14 @@ export class Prison {
   fugitive: Fugitive | null = null;
   /** The cell's lines for the dialog (not saved). */
   private lines: string[] = [];
+  /** The pit and its tunnel (J4), and rescue (J5). */
+  readonly pit: PrisonPit;
+  readonly breakout: Breakout;
 
-  constructor(private readonly s: PlaySession) {}
+  constructor(private readonly s: PlaySession) {
+    this.pit = new PrisonPit(this, s);
+    this.breakout = new Breakout(this, s);
+  }
 
   private get g() {
     return this.s.game;
@@ -178,6 +196,7 @@ export class Prison {
   private arrived(): void {
     const p = this.s.player, g = this.g;
     if (p && careFor(p, g.time, CELL_CARE).done.length) this.tell(['The gaoler sees to your wounds.'], false);
+    this.breakout.plan();
     g.refresh();
     void this.s.loadAround(8);
     this.s.host.court?.();
@@ -216,6 +235,10 @@ export class Prison {
     }
     const bars = objectId('bars');
     if (bars !== undefined && OBJECT_TILES[g.map.objectAt(cell.door[0], cell.door[1], cells.z)]?.name === 'bars_open') g.map.setObjectAt(cell.door[0], cell.door[1], cells.z, bars);
+    if (cells.pit) this.d.pit = cells.pit;
+    // The longest terms are served in the pit (J4).
+    const long = !base.condemned && base.until - g.time >= PIT_DAYS * 86400;
+    if (long && this.pit.throwIn(`You are ${walk ? 'marched to' : 'handed over at the gate of'} ${cells.name}${searched ? '' : ' and searched'}. A term so long is not served in the galleries: ${this.daysWords()}.`)) return true;
     this.tell([base.condemned
       ? `You are taken down to the condemned cell of ${cells.name}, to wait for the dawn.`
       : `You are ${walk ? 'marched to' : 'handed over at the gate of'} ${cells.name}, ${searched ? '' : 'searched, '}and locked in a cell of its galleries: ${this.daysWords()}.`]);
@@ -337,7 +360,7 @@ export class Prison {
   }
 
   /** The time left, in words. */
-  private daysWords(): string {
+  daysWords(): string {
     const d = this.d;
     if (!d) return '';
     const h = Math.max(0, Math.ceil((d.until - this.g.time) / 3600));
@@ -444,6 +467,11 @@ export class Prison {
       d.hourAt = now;
       return;
     }
+    // In the pit: the stone found in passing, the cellmate in the cell.
+    if (d.inPit) {
+      this.pit.watch();
+      this.pit.ensureMate();
+    }
     // Out of the cell before their time (a lock picked, a turnkey talked round, magic): loose (J4).
     if (d.kind !== 'cart' && (g.z !== d.z || !this.within(g.px, g.py))) {
       if (d.kind === 'guarded') return this.escaped('out');
@@ -456,8 +484,18 @@ export class Prison {
     for (let h = d.hourAt + 1; h <= now; h++) {
       const hour = h % 24;
       if (MEAL_HOURS.includes(hour)) {
+        // Found in the pit's tunnel at the round (J4): it is walled up.
+        if (this.pit.atRound()) {
+          d.hourAt = h;
+          return;
+        }
         n?.eat(BREAD_KCAL, BREAD_WATER);
-        if (h === now) g.say('The turnkey pushes bread and a jug of water through the bars.');
+        if (h === now) g.say(`The turnkey pushes bread and a jug of water through the ${d.inPit ? 'slot in the door' : 'bars'}.`);
+        // Someone from the wanderer's life come to see them (J5).
+        if (this.breakout.hour(h)) {
+          d.hourAt = h;
+          return;
+        }
       }
       if (n && n.bars().thirst < THIRSTY) n.drink(SIP);
       if (hour === CARE_HOUR && p) careFor(p, h * 3600, CELL_CARE);
@@ -470,13 +508,14 @@ export class Prison {
   }
 
   private within(x: number, y: number): boolean {
-    return this.d!.tiles.some(([a, b]) => a === x && b === y);
+    return this.d!.tiles.some(([a, b]) => a === x && b === y) || this.pit.inTunnel(x, y);
   }
 
   /** The term served: the gear given back, out at the gate, the record clear. */
   private release(): void {
     const d = this.d!, g = this.g, p = this.s.player, n = this.s.needs();
     this.giveBack();
+    this.pit.dropMate();
     this.d = null;
     if (d.stocks && p) {
       p.get(Mood)?.add({ id: 'stocks', text: 'Shamed in the stocks', value: -10, until: g.time + 5 * 86400 });
@@ -519,7 +558,7 @@ export class Prison {
   }
 
   /** A walkable tile by the gate (on the street). */
-  private freeNear(x: number, y: number): [number, number] {
+  freeNear(x: number, y: number): [number, number] {
     const map = this.g.map;
     for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -542,8 +581,12 @@ export class Prison {
    * turnkey's round while still within (`missed`: the bell rung). Escaping is a crime of its own, the
    * term left with it; the realm's watch know their face; what was taken stays where it lies.
    */
-  private escaped(how: 'out' | 'missed' | 'slip' | 'dug'): void {
+  private escaped(how: 'out' | 'missed' | 'slip' | 'dug' | 'tunnel'): void {
     const d = this.d!, g = this.g;
+    // Who goes with them: the cellmate out of the pit, the one who came for them (J5).
+    const mate = how === 'tunnel' ? this.pit.parting() : '';
+    const helped = how === 'out' ? this.breakout.parting() : '';
+    if (how !== 'tunnel') this.pit.dropMate();
     this.d = null;
     const days = Math.max(1, Math.ceil((d.until - g.time) / 86400));
     this.s.law.crime(d.place, 'escape', d.prison, 1, g.time, days);
@@ -553,8 +596,9 @@ export class Prison {
     this.tell([
       how === 'missed' ? `The turnkey finds your cell empty, and the bell of ${d.prison} rings out: you are missed!${where}`
         : how === 'dug' ? `You break through into an old drain, and crawl along it until it lets you out beyond the walls of ${d.prison}.${where}`
+          : how === 'tunnel' ? `The last of the earth gives way into the old drain, and you crawl along it until it lets you out beyond the walls of ${d.prison}.${mate}${where}`
           : how === 'slip' ? 'You are away.'
-            : `You are out of ${d.prison} and away.${where}`,
+            : `You are out of ${d.prison} and away.${helped}${where}`,
       `Escaping from gaol is a crime of its own: the watch of every town of ${this.fugitive.realm?.name ?? 'the realm'} will know your face, and there will be a price on your head.`,
     ], how === 'slip' ? false : true);
     this.s.redraw();
@@ -584,9 +628,13 @@ export class Prison {
     d.missed = false;
     d.until += RECAPTURE_DAYS * 86400;
     d.hourAt = Math.floor(g.time / 3600);
-    g.setFloor(d.z);
-    [g.px, g.py] = d.tiles[0];
-    this.tell([`${by} drags you back to your cell and locks the gate on you. ${RECAPTURE_DAYS} days are added to your term.`]);
+    this.breakout.spoilt();
+    // Thrown in the pit, where there is one (J4).
+    if (!this.pit.throwIn(`${by} drags you back. ${RECAPTURE_DAYS} days are added to your term.`)) {
+      g.setFloor(d.z);
+      [g.px, g.py] = d.tiles[0];
+      this.tell([`${by} drags you back to your cell and locks the ${d.inPit ? 'door' : 'gate'} on you. ${RECAPTURE_DAYS} days are added to your term.`]);
+    }
     g.refresh();
     this.s.host.court?.();
   }
@@ -598,7 +646,7 @@ export class Prison {
     if (forced && g.dice.random() < 0.5) {
       d.until += CAUGHT_DAYS * 86400;
       this.s.health()?.hurt({ kind: 'bruise', sev: 3 + g.dice.random() * 3, cause: 'a beating by the turnkeys', now: g.time });
-      this.tell([`The turnkeys come running at the noise, and beat you for it. ${CAUGHT_DAYS} days are added to your term.`]);
+      if (!this.pit.throwIn(`The turnkeys come running at the noise, and beat you for it. ${CAUGHT_DAYS} days are added to your term.`)) this.tell([`The turnkeys come running at the noise, and beat you for it. ${CAUGHT_DAYS} days are added to your term.`]);
       this.s.host.court?.();
       return false;
     }
@@ -611,7 +659,7 @@ export class Prison {
   /** The cell searched for something to pick a lock with (once a day: Survival). */
   private searchCell(): void {
     const d = this.d!, g = this.g, a = this.s.player;
-    if (!a) return;
+    if (!a || this.pit.search()) return;
     d.searchedDay = Math.floor(g.time / 86400);
     const r = check(a, 'survival', { difficulty: FIND_DC, now: g.time });
     this.wait(1);
@@ -664,7 +712,7 @@ export class Prison {
     if (g.dice.random() < DIG_CAUGHT) {
       d.dug = 0;
       d.until += CAUGHT_DAYS * 86400;
-      this.tell([`A turnkey's lamp finds you at the wall. The hole is filled and you are beaten for it: ${CAUGHT_DAYS} days are added to your term.`]);
+      if (!this.pit.throwIn(`A turnkey's lamp finds you at the wall. The hole is filled and you are beaten for it: ${CAUGHT_DAYS} days are added to your term.`)) this.tell([`A turnkey's lamp finds you at the wall. The hole is filled and you are beaten for it: ${CAUGHT_DAYS} days are added to your term.`]);
       return;
     }
     d.dug = Math.min(1, (d.dug ?? 0) + (tool ? DIG_TOOL : DIG_KNIFE));
@@ -672,12 +720,17 @@ export class Prison {
       this.tell([`You scrape at the mortar through the night, and hide the hole under the straw by morning. (About ${Math.round(d.dug * 100)} in a hundred of the way through.)`]);
       return;
     }
-    // Through: out by the drain, beyond the walls.
+    this.breakOut('dug');
+  }
+
+  /** Through the wall or the pit's tunnel (J4): out by the old drain, beyond the walls. */
+  breakOut(how: 'dug' | 'tunnel'): void {
+    const d = this.d!, g = this.g;
     const [x, y] = this.freeNear(d.gate[0] + 6, d.gate[1] + 6);
     g.setFloor(null);
     g.px = x;
     g.py = y;
-    this.escaped('dug');
+    this.escaped(how);
     g.refresh();
   }
 
@@ -696,7 +749,7 @@ export class Prison {
 
   // ---- The dialog (screens/court.ts shows it when no arrest is under way) ---------------------------
 
-  private tell(lines: string[], fresh = true): void {
+  tell(lines: string[], fresh = true): void {
     if (fresh) this.lines = [];
     for (const l of lines) {
       this.lines.push(l);
@@ -726,12 +779,13 @@ export class Prison {
       ];
     return {
       stage: 'cell',
-      title: d.condemned ? 'The condemned cell' : `In ${d.kind === 'cell' ? `a cell of ${d.prison}` : d.prison}`,
+      title: d.condemned ? 'The condemned cell' : `In ${d.kind === 'cell' ? `${d.inPit ? 'the pit' : 'a cell'} of ${d.prison}` : d.prison}`,
       lines,
       charges: d.charge,
       fine: 0,
       purse: 0,
-      options: d.loose ? [{ id: 'close', label: 'Find your way out', why: null }] : [...this.ways(), ...waits],
+      // Someone from the wanderer's life at the door (J5): nothing else until that is settled.
+      options: d.loose ? [{ id: 'close', label: 'Find your way out', why: null }] : this.breakout.ways().length ? this.breakout.ways() : [...this.ways(), ...waits],
     };
   }
 
@@ -745,9 +799,11 @@ export class Prison {
       out.push({ id: 'bribe', label: `Bribe the turnkey (${bribe} copper)`, why: (inv?.money() ?? 0) < bribe ? 'You have not the coin about you.' : null });
       out.push({ id: 'talk', label: 'Talk the turnkey round (Persuasion or Deception)', why: null });
     } else out.push({ id: 'turnkey', label: "Wait for the turnkey's round", why: null });
-    out.push({ id: 'search', label: 'Search the cell for something to pick a lock with (Survival)', why: d.searchedDay === Math.floor(g.time / 86400) ? 'You have searched it today.' : null });
+    out.push(...this.pit.ways());
+    const stoneToFind = d.inPit && !d.stone && !d.walled;
+    out.push({ id: 'search', label: stoneToFind ? 'Search the cell (Survival)' : 'Search the cell for something to pick a lock with (Survival)', why: d.searchedDay === Math.floor(g.time / 86400) ? 'You have searched it today.' : null });
     const tool = inv?.d.items.some((it) => ['knife', 'pick', 'spade', 'shovel'].includes(it.def));
-    if (d.kind === 'cell') out.push({ id: 'dig', label: `Scrape at the wall through the night${d.dug ? ` (${Math.round(d.dug * 100)} in a hundred through)` : ''}`, why: tool ? null : 'You have nothing to dig with.' });
+    if (d.kind === 'cell' && !d.inPit) out.push({ id: 'dig', label: `Scrape at the wall through the night${d.dug ? ` (${Math.round(d.dug * 100)} in a hundred through)` : ''}`, why: tool ? null : 'You have nothing to dig with.' });
     return out;
   }
 
@@ -771,6 +827,10 @@ export class Prison {
     if (id === 'bribe' || id === 'talk') return this.turnkey(id);
     if (id === 'turnkey') return this.toMeal();
     if (id === 'dig') return this.dig();
+    if (id === 'mate') return this.pit.talk();
+    if (id === 'tunnel') return this.pit.dig();
+    if (id === 'go') return this.breakout.go();
+    if (id === 'stay') return this.breakout.stay();
     if (id === 'hour') this.wait(1);
     else if (id === 'day') this.wait(Math.min(24, left));
     else if (id === 'week') this.wait(Math.min(7 * 24, left));
@@ -783,10 +843,13 @@ export class Prison {
    * hour (meals, water, the gaoler), until the hours are up, the term is done, or death. (Not the
    * body's sleep, which wakes at a wound's alarm: in the cells there is nothing to wake for.)
    */
-  private wait(hours: number): void {
+  wait(hours: number): void {
     const g = this.g;
     this.s.travel.stop();
     for (let h = 0; h < hours && this.d && !this.s.state.dead; h++) {
+      // A visitor due (J5): the wait ends at their coming, for the prison's day to bring them in.
+      const r = this.d.rescue;
+      if (r && (r.state === 'here' || (r.state === 'coming' && g.time >= r.at))) break;
       const hour = Math.floor(g.time / 3600) % 24;
       g.activity = hour >= 21 || hour < 6 ? 'sleep' : 'rest';
       g.sleepQuality = 0.6;

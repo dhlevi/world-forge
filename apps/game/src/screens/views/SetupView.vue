@@ -52,10 +52,10 @@ async function loadFile(e: Event): Promise<void> {
     </section>
     <section class="card">
       <div class="cc-label">Content</div>
-      <label class="check"><input v-model="st.content.attraction" type="checkbox" /> Attraction: people are drawn to one another, and it shows in first impressions and in talk</label>
-      <label class="check"><input v-model="st.content.seedy" type="checkbox" /> The seedier side of the towns: gaming dens and bawdy houses</label>
+      <label class="check"><input v-model="st.content.attraction" type="checkbox" /> Attraction Effects</label>
+      <label class="check"><input v-model="st.content.seedy" type="checkbox" /> Mature content: gaming dens and bawdy houses</label>
       <label class="check"><input v-model="st.content.children" type="checkbox" /> Harm can come to children (off: no one can strike, shoot or fight a child)</label>
-      <label class="check"><input v-model="st.settings.races" type="checkbox" /> Elves, dwarves and other peoples (a setting of the world)</label>
+      <label class="check"><input v-model="st.settings.races" type="checkbox" /> Elves, dwarves and other fantasy peoples and elements</label>
       <p class="hint">Saved with the game, and changeable later from the keys screen (?), save the peoples, which the world is made with.</p>
     </section>
     <p v-if="st.error" class="error">{{ st.error }}</p>

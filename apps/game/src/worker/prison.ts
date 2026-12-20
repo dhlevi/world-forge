@@ -2,7 +2,8 @@
  * A prison's cells as the game wants them (docs/design/justice.md, J2): the prison keep about a
  * tile (core dungeons/prison.ts, laid below its prison block by local/under.ts), its galleries'
  * level, the plain cells there (a barred gate, three squares by three, no notable inmate), the
- * condemned cell, and the way out at its gate.
+ * condemned cell, and the way out at its gate; and its pit's cell with the old escape tunnel behind
+ * a loose stone (J4: where those caught trying to escape are thrown).
  */
 import { CHUNK, type LocalWorld } from '@worldforge/core/local/chunk';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
@@ -29,6 +30,17 @@ export interface PrisonCells {
   gate: [number, number];
   /** Where what the search takes is kept (the galleries' guard post: J4), on the galleries' level. */
   stores: [number, number] | null;
+  /** The pit's cell with the escape tunnel (J4), where there is one. */
+  pit: PrisonPit | null;
+}
+
+/** The pit's cell behind its locked door, the loose stone in its wall, and the tunnel behind (its tiles; the end that is still to dig). */
+export interface PrisonPit {
+  z: number;
+  cell: PrisonCell;
+  stone: [number, number];
+  tunnel: [number, number][];
+  end: [number, number];
 }
 
 /** How far about the tile (the prison block, as the town's places give it) its way in is looked for (chunks). */
@@ -80,7 +92,41 @@ export function prisonCells(local: LocalWorld, x: number, y: number): PrisonCell
     const k = (y - L.y0) * L.w + (x - L.x0);
     if (L.ground[k] && !blocks(L.object[k])) stores = [x, y];
   }
-  return { name, z: L.z, cells, condemned, gate: [entry.tx, entry.ty], stores };
+  const P = plan.levels.find((l) => l.areas.some((a) => /escape tunnel/.test(a)));
+  return { name, z: L.z, cells, condemned, gate: [entry.tx, entry.ty], stores, pit: P ? pitOf(P) : null };
+}
+
+/** The pit's tunnel, the loose stone at its mouth, and the cell it opens from (null: no such tunnel). */
+function pitOf(L: PlacedLevel): PrisonPit | null {
+  const ti = L.areas.findIndex((a) => /escape tunnel/.test(a));
+  const at = (i: number, j: number) => (i < 0 || j < 0 || i >= L.w || j >= L.h ? -1 : j * L.w + i);
+  const name = (i: number, j: number) => OBJECT_TILES[L.object[at(i, j)]]?.name ?? '';
+  const tunnel: [number, number][] = [];
+  for (let j = 0; j < L.h; j++) for (let i = 0; i < L.w; i++) if (L.area[j * L.w + i] === ti && L.ground[j * L.w + i]) tunnel.push([i, j]);
+  if (!tunnel.length) return null;
+  const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  // The stone: the secret door beside the tunnel; the cell is on its far side.
+  let stone: [number, number] | null = null, from: [number, number] | null = null;
+  for (const [i, j] of tunnel) for (const [dx, dy] of D4) {
+    if (stone || name(i + dx, j + dy) !== 'door_secret') continue;
+    stone = [i + dx, j + dy];
+    from = [i + 2 * dx, j + 2 * dy];
+  }
+  if (!stone || !from) return null;
+  const room = flood(L, from[0], from[1], new Set());
+  if (!room) return null;
+  let door: [number, number] | null = null;
+  for (const [i, j] of room) for (const [dx, dy] of D4) if (!door && /^door/.test(name(i + dx, j + dy)) && name(i + dx, j + dy) !== 'door_secret') door = [i + dx, j + dy];
+  if (!door) return null;
+  // The crawlway beyond the stone, and the end still to dig: its rubble, or its tile farthest along from the stone.
+  const way = tunnel.filter(([i, j]) => i !== stone![0] || j !== stone![1]);
+  const end = way.find(([i, j]) => name(i, j) === 'rubble') ?? way.reduce((b, t) => (Math.abs(t[0] - stone![0]) + Math.abs(t[1] - stone![1]) > Math.abs(b[0] - stone![0]) + Math.abs(b[1] - stone![1]) ? t : b), way[0]);
+  const abs = ([i, j]: [number, number]): [number, number] => [L.x0 + i, L.y0 + j];
+  return {
+    z: L.z,
+    cell: { x: L.x0 + room[0][0], y: L.y0 + room[0][1], door: abs(door), tiles: room.map(abs) },
+    stone: abs(stone), tunnel: way.map(abs), end: abs(end),
+  };
 }
 
 /** The small room behind a barred gate from a tile (null: open to more than a cell's floor, or nothing). */

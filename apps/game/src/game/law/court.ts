@@ -51,7 +51,7 @@ export interface CourtView {
   options: { id: CourtChoice; label: string; why: string | null }[];
 }
 
-export type CourtChoice = 'quietly' | 'break' | 'fight' | 'pay' | 'hear' | 'dawn' | 'hour' | 'day' | 'week' | 'all' | 'ride' | 'sleep' | 'slip' | 'arrive' | 'search' | 'bribe' | 'talk' | 'turnkey' | 'dig' | 'close';
+export type CourtChoice = 'quietly' | 'break' | 'fight' | 'pay' | 'hear' | 'dawn' | 'hour' | 'day' | 'week' | 'all' | 'ride' | 'sleep' | 'slip' | 'arrive' | 'search' | 'bribe' | 'talk' | 'turnkey' | 'dig' | 'mate' | 'tunnel' | 'go' | 'stay' | 'close';
 
 export class Court {
   /** The arrest under way (null: none). */

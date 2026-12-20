@@ -201,8 +201,7 @@ standing) and dungeons.md (the prisons: keeps and forts, their three levels).
   and the escape's days.
 - **Saved:** the held and the fugitive (`SaveParts.prison`; a J2 or J3 save, the held alone, still
   loads). Tested in `escape-test.ts`.
-- **Not yet:** the half-dug tunnel in the pit as a way out of its own (the scraped wall stands for
-  it); J5, rescue.
+- **The pit and J5:** see below.
 
 ## Pursuit by what is known, and wanted posters (19 December 2026, from play)
 
@@ -226,3 +225,42 @@ standing) and dungeons.md (the prisons: keeps and forts, their three levels).
   fine + 4 a day of the term, +150 for the rope, +40 + 4 a day left for a gaol broken; at most 2000
   copper). The face and the sum show to anyone; the words are read like any notice. Tested in
   `escape-test.ts`.
+
+## The pit, as built (20 December 2026)
+
+- **Who is thrown in it** (`game/law/pit.ts`, `throwIn`): in a prison keep with a pit (core
+  dungeons/prison.ts; `worker/prison.ts`, `pitOf`), one caught trying to escape (taken again while
+  loose, caught at the wall, heard forcing the lock), and one with a term of 120 days or more, from the
+  start. Its cell is the one the old tunnel opens from, behind a door with no window (a fine lock to
+  pick, as the gallery's gate).
+- **The cellmate:** another prisoner in the cell with them (a person on the map, kept there; saved,
+  and brought back after a load). Talked with once a day: Persuasion or Deception, the better,
+  against 50, 8 easier for each day shared; won round, they pull out the loose stone and show the
+  tunnel.
+- **The stone:** or found by searching the cell (Survival against 40), or seen in passing (the
+  secret door found, game/below/hidden.ts); either way the cellmate is in on it. The tunnel's tiles
+  count as the cell's.
+- **The tunnel:** about 60 in a hundred dug already. A night at its face: a twelfth of the way with
+  bare hands, an eighth with a knife, a quarter with a pick or spade; twice that with the cellmate
+  digging too. Found one night in about thirty, or by the turnkey finding the prisoner in it at a
+  round (8 and 18): walled up for good, a beating, 10 days added.
+- **Through:** out by the old drain beyond the walls, an escape like any other (J4); the cellmate
+  comes out with them, grateful (+40), and goes their own way.
+
+## J5, rescue, as built (20 December 2026)
+
+- **Who comes** (`game/law/breakout.ts`, `plan`): held in a cell or the lockup with 6 days or more
+  to serve, once a term: the one of the wanderer's living people (a parent, a brother or sister, a
+  love, an old friend, master or contact: game/life.ts) who thinks best of them, counted by kind (a
+  love most, a contact least), if they think well enough of them (25 or more). Whether they set out:
+  (regard − 15) / 70, between 15 and 80 in a hundred.
+- **When:** word goes home in a day and a day for each 60 km; they ride 35 km a day; they come at
+  the evening round of the day they arrive, if that is a day or more before the term ends. Waiting
+  stops at their coming.
+- **At the door:** they have paid the night turnkey. Go with it, or send them home: nothing else
+  until it is settled. Gone with, the cell (or lockup) is unlocked at two in the morning, a knife
+  slipped in if they had none; out, the rescuer waits beyond the walls, and they part (a lift in
+  mood for five days; the rescuer thinks better of them). It is an escape all the same (J4). Sent
+  home, they leave ten copper.
+- **The cellmate's break-out** (the other half of J5) is the pit's tunnel, above.
+- Tested in `pit-test.ts`.

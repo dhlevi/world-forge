@@ -72,7 +72,7 @@ export class Locks extends FieldWork {
     // The gate of the wanderer's own cell, or the lockup's door (game/law/prison.ts; justice.md, J4).
     if (this.s.prison.lockedAt(x, y)) {
       const cell = this.s.prison.d?.kind === 'cell';
-      return { kind: 'door', quality: cell ? 'fine' : 'common', what: cell ? "your cell's barred gate" : "the lockup's door", prison: true };
+      return { kind: 'door', quality: cell ? 'fine' : 'common', what: cell ? (this.s.prison.d?.inPit ? "your cell's iron-bound door" : "your cell's barred gate") : "the lockup's door", prison: true };
     }
     if (o === 'door_locked') return { kind: 'door', quality: this.quality(x, y, z), what: 'the door' };
     // A house's outer door, barred (game/town/households.ts).
