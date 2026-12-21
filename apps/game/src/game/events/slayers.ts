@@ -91,7 +91,10 @@ export const SLAYERS: EventKindDef = {
     const prey = preyHere(ev, e.where === 'town' ? 'town' : e.where === 'road' ? 'road' : 'wilds');
     if (!prey.length) return false;
     // One who bears the curse draws the were-hunters.
-    const p = ev.s.magic.lycan.cursed() && prey.includes('were') ? 'were' : prey[e.seed % prey.length];
+    // One named here for witchcraft or sorcery draws the witch-finders or mage-hunters (game/law/denounce.ts).
+    const place = ev.s.justice.settlement();
+    const named: Prey | undefined = place && ev.s.law.charged(place.id, 'witchcraft') && prey.includes('witch') ? 'witch' : place && ev.s.law.charged(place.id, 'sorcery') && prey.includes('mage') ? 'mage' : undefined;
+    const p = named ?? (ev.s.magic.lycan.cursed() && prey.includes('were') ? 'were' : prey[e.seed % prey.length]);
     e.tie = `${p}|`;
     const w = WORDS[p];
     const lead = { part: 'captain', p: await ev.folk('slayer', w.lead, { rough: true, template: 'guard' }) };

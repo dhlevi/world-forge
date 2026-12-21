@@ -365,5 +365,25 @@ on the boards or through a guild. Decided in review: the hunters, their work, an
   (a faction of the realm: one who can fight or track, at 20, and is not their prey).
 - **The boards:** the monster-hunter schools' houses (core lore/orders.ts) already post contracts.
 - **Tests:** `playfixes-test.ts`.
-- **Not yet:** hunters going after the weres of the world (they hunt the wanderer only); a witch
-  named to the witch-finders by the folk.
+- **Not yet:** hunters going after the weres of the world (they hunt the wanderer only). (Witches
+  named by the folk: J10.)
+
+## J10: witches and sorcerers denounced (decided 21 December 2026)
+
+Asked by the user: where witchcraft or magic is banned, some townsfolk report to the watch or the
+witch-finders. Decided in review: the wanderer and the folk too.
+
+## J10, as built (21 December 2026)
+
+- **Where:** a settlement whose people forbid witchcraft (necromancy, enchantment) or sorcery
+  (evocation, conjuration): game/law/denounce.ts, looked at once a day while the wanderer is there.
+- **The wanderer:** named by those who saw them work it (in the last month) or who know them for a
+  mage (a name of 15 or more): a fifth of a chance a day, a tenth more for each who saw (at most
+  seven in ten). The charge is laid (the rope where the faith is zealous), the wanderer sees the
+  whispering, and the witch-finders or mage-hunters are sent for (a company comes to the town:
+  game/events/slayers.ts, `Events.sendFor`), coming to take one charged.
+- **The folk:** fifteen in a hundred a day, one of the town is named: one of a wise woman's trades
+  (a herbalist, a midwife, an astrologer, a healer) seven times in ten, else anyone. The watch near
+  come to take them (game/law/folk-law.ts): the court, a fine and the cells; where the faith is
+  zealous and the law harsh, the fire (told as such: they are to be burned).
+- **Tests:** `roads-test.ts`.

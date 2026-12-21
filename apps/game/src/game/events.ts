@@ -321,6 +321,12 @@ export class Events {
   }
 
   /** Begins an event of a kind here: its people placed and the log told; false if it could not be. */
+  /** An event sent for (not the storyteller's choice: a company of witch-finders called for): begun now, if one of its kind is not on already. */
+  async sendFor(kind: EventKind, where: Where): Promise<boolean> {
+    if (this.list.some((e) => e.kind === kind && e.state === 'on')) return false;
+    return this.begin(kind, where);
+  }
+
   async begin(kind: EventKind, where: Where): Promise<boolean> {
     const g = this.g, now = g.time;
     const e: EventData = { id: `ev${hashString(`${kind}#${now}`).toString(36)}`, kind, where, began: now, ends: now + STAYS_H[kind] * 3600, state: 'pending', people: [], seed: hashString(`${this.s.o.settings.seed}#${kind}#${now}`) };

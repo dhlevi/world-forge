@@ -17,6 +17,15 @@
  *   (dive in, throw him a line, or leave him); a fellow passenger's word (what sells well at the
  *   port ahead). Landing at the other port's docks, where its city view opens.
  *
+ * - **Caravans by land** (docs/design/economy.md, E6; from play, 21 December 2026): from a town's
+ *   market, along its trade roads to the towns within 300 km, one leaving every other day at
+ *   seven by the way and the day. Walk with the wagons (bring your own food), ride in a wagon (the
+ *   caravan's meals), or be hired as a guard (fed, paid by the day, for one who can fight: a weapon
+ *   at 20). Each day on the road may bring good going, word from a merchant, a broken axle, mud, a
+ *   lord's toll, a sickness, and where the country is dangerous bandits and highwaymen (the more on
+ *   a road the robbers work) and beasts or monsters (its predators): those are fought on the local
+ *   map (game/economy/caravan-fight.ts), the drovers and the other guards beside the wanderer.
+ *
  * A voyage under way is kept in a save, and goes on when the game is loaded. Proposed numbers, to
  * tune in play.
  */
@@ -32,6 +41,8 @@ import { GOODS } from '../../actors/data/goods';
 import type { MarketNode } from '../../worker/protocol';
 import { moneyWords } from '../quests/words';
 import { kmBetween } from '../../util';
+import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
+import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import type { PlaySession } from '../session';
 
 /** A ferry's farthest crossing (km), its pace (km an hour) and its sailings (hours of the day). */
@@ -40,17 +51,21 @@ export const FERRY_KM = 100, FERRY_KMH = 12, FERRY_HOURS = [6, 10, 14, 18];
 export const SHIP_KM_DAY = 140, SHIP_EVERY = 3, SHIP_HOUR = 6;
 /** Crew's pay a day (copper), and the meals the ship serves (kcal each, at these hours). */
 export const CREW_PAY = 2, MEAL_KCAL = 800, MEAL_HOURS = [8, 13, 19];
-/** How far the sea and its coasts are seen from the deck (m), for the travel map's discovery. */
-export const SEA_SIGHT_M = 8000;
+/** How far the sea and its coasts are seen from the deck (m), for the travel map's discovery; and the land from the road. */
+export const SEA_SIGHT_M = 8000, ROAD_SIGHT_M = 3000;
 
 export type VoyageClass = 'deck' | 'cabin' | 'crew';
-/** A ferry, a merchant ship, or a riverboat (from play, 17 December 2026: worker/river-lanes.ts). */
-export type VesselKind = 'ferry' | 'ship' | 'river';
+/** A ferry, a merchant ship, a riverboat (from play, 17 December 2026: worker/river-lanes.ts), or a caravan by land (E6). */
+export type VesselKind = 'ferry' | 'ship' | 'river' | 'caravan';
 /** The vessel in words. */
-export const VESSEL: Record<VesselKind, string> = { ferry: 'ferry', ship: 'ship', river: 'riverboat' };
+export const VESSEL: Record<VesselKind, string> = { ferry: 'ferry', ship: 'ship', river: 'riverboat', caravan: 'caravan' };
+/** A caravan's way a day (km), how often one leaves on a road (one day in so many), its hour, its farthest way (km), a guard's pay a day (copper) and the skill asked of one. */
+export const CARAVAN_KM_DAY = 28, CARAVAN_EVERY = 2, CARAVAN_HOUR = 7, CARAVAN_MAX_KM = 300, GUARD_PAY = 4, GUARD_SKILL = 20;
+/** What a guard who stood and fought is given after (copper). */
+export const GUARD_BONUS = 12;
 /** A riverboat's pace (km an hour): down with the current, and up against it (rowed, poled and towed). */
 export const RIVER_DOWN_KMH = 7, RIVER_UP_KMH = 3.5, RIVER_HOUR = 7;
-export type SeaEventKind = 'fair' | 'calm' | 'storm' | 'pirates' | 'sickness' | 'overboard' | 'word' | 'port';
+export type SeaEventKind = 'fair' | 'calm' | 'storm' | 'pirates' | 'sickness' | 'overboard' | 'word' | 'port' | 'bandits' | 'beasts' | 'wheel' | 'mud' | 'toll';
 type LL = [number, number];
 /** A ship's course on a lane (worker/markets.ts `seaRouteOf`). */
 export interface Course { pts: LL[]; km: number }
@@ -113,10 +128,32 @@ export interface VoyageData {
   leaveAt?: string;
   event?: SeaEvent | null;
   seed: number;
+  /** A caravan's fight on the local map (game/economy/caravan-fight.ts), under way. */
+  battle?: CaravanBattle | null;
+}
+
+/** A caravan attacked, the fight on the local map: by whom, those set on it and those of the caravan (ids), its wagons laid, and where. */
+export interface CaravanBattle {
+  kind: 'bandits' | 'beasts';
+  foes: string[];
+  folk: string[];
+  wagons: [number, number, number][];
+  at: [number, number];
+  began: number;
+  /** Won (or over): the caravan rolls on at this time. */
+  over?: number;
+  /** Fought in by the wanderer (a blow struck): a guard's bonus. */
+  stood?: boolean;
+  /** Laid out on the local map yet. */
+  laid?: boolean;
 }
 
 /** The fares of a passage (copper): on deck, and a cabin. */
 export function fares(km: number, kind: VesselKind, hours: number): { deck: number; cabin: number } {
+  if (kind === 'caravan') {
+    const walk = Math.round(2 + km * 0.03);
+    return { deck: walk, cabin: walk * 2 + Math.ceil(hours / 24) * 4 };
+  }
   const deck = kind === 'ferry' ? Math.round(2 + km * 0.08) : kind === 'river' ? Math.round(2 + km * 0.05) : Math.round(4 + km * 0.06);
   return { deck, cabin: deck * 2 + Math.ceil(hours / 24) * 6 };
 }
@@ -125,7 +162,11 @@ export function fares(km: number, kind: VesselKind, hours: number): { deck: numb
 const DAY_ODDS: [SeaEventKind, number][] = [['fair', 40], ['calm', 8], ['storm', 14], ['pirates', 7], ['sickness', 6], ['overboard', 6], ['word', 19]];
 
 /** The skills a fight is fought with, the best of them used. */
-const ARMS = ['longblades', 'shortblades', 'axes', 'clubs', 'polearms', 'unarmed'];
+export const ARMS = ['longblades', 'shortblades', 'axes', 'clubs', 'polearms', 'unarmed'];
+/** A caravan's day on the road (E6): the chances, before the danger of the country is added. */
+const ROAD_ODDS: [SeaEventKind, number][] = [['fair', 34], ['word', 18], ['wheel', 9], ['mud', 6], ['toll', 6], ['sickness', 3]];
+/** Bandits and beasts a day: on a road the robbers work and where predators run, and elsewhere. */
+const BANDITS_W = { bad: 16, quiet: 3 }, BEASTS_W = { bad: 10, quiet: 2 };
 
 export class Voyages {
   v: VoyageData | null = null;
@@ -232,11 +273,63 @@ export class Voyages {
     return [...this.passages(fromId), ...this.riverPassages(fromId)];
   }
 
+  /**
+   * The caravans from a town's market (E6): one to each town on its trade roads within reach, by
+   * road (not a village's: they have none of their own), the nearest first.
+   */
+  caravans(fromId: string): Passage[] {
+    const m = this.node(fromId), nodes = this.s.markets.nodes;
+    if (!m || !nodes || m.tier === 'village') return [];
+    const now = this.s.game.time, out: Passage[] = [];
+    for (const [j, laneKm, sea, toll] of m.nb) {
+      const b = nodes[j];
+      if (sea === 1 || !b) continue;
+      const km = this.courses.get(`land:${m.id}>${b.id}`)?.km ?? laneKm;
+      if (km > CARAVAN_MAX_KM) continue;
+      const hours = Math.max(1, Math.ceil(km / CARAVAN_KM_DAY)) * 24, f = fares(km, 'caravan', hours);
+      const why = this.s.epidemics.isShut(m.id) ? 'The town is shut against the sickness: no caravan leaves while it lasts.' : toll < 0 ? `No caravan goes to ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no caravan will go there.` : undefined;
+      out.push({ to: b.id, toName: b.name, km: Math.ceil(km), kind: 'caravan', hours, sails: this.nextSailing(m.id, b.id, 'caravan', now), deck: f.deck, cabin: f.cabin, ...(why ? { why } : {}) });
+    }
+    return out.sort((x, y) => x.km - y.km);
+  }
+
+  /** The roads of a town's caravans charted (the worker's routes, by the chunks walked): their true ways and lengths. */
+  async chartRoads(fromId: string): Promise<void> {
+    const m = this.node(fromId), nodes = this.s.markets.nodes, ask = this.s.world.requestRoute;
+    if (!m || !nodes || !ask) return;
+    const fr = this.s.travel.frame;
+    await Promise.all(m.nb.filter((n) => n[2] !== 1 && nodes[n[0]] && n[1] <= CARAVAN_MAX_KM).map(async (n) => {
+      const b = nodes[n[0]], key = `land:${m.id}>${b.id}`;
+      if (this.courses.has(key)) return;
+      const r = await ask([m.lon, m.lat], [b.lon, b.lat]).catch(() => null);
+      const mid = (c: number) => (c * CHUNK + CHUNK / 2) * TILE_M;
+      const pts: LL[] = [[m.lon, m.lat], ...(r?.steps ?? []).map((st) => fr.toLL([mid(st.cx), -mid(st.cy)]) as LL), [b.lon, b.lat]];
+      let km = 0;
+      for (let k = 1; k < pts.length; k++) km += kmBetween(pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]);
+      this.courses.set(key, r?.steps?.length ? { pts, km } : { pts: [[m.lon, m.lat], [b.lon, b.lat]], km: n[1] });
+    }));
+  }
+
+  /** Whether a town's caravan roads are charted yet. */
+  roadsCharted(fromId: string): boolean {
+    const m = this.node(fromId), nodes = this.s.markets.nodes;
+    if (!m || !nodes || !this.s.world.requestRoute) return true;
+    return m.nb.every((n) => n[2] === 1 || !nodes[n[0]] || n[1] > CARAVAN_MAX_KM || this.courses.has(`land:${m.id}>${nodes[n[0]].id}`));
+  }
+
   /** When the next ferry or ship sails on a lane, from a time. */
   nextSailing(from: string, to: string, kind: VesselKind, now: number): number {
     const day = Math.floor(now / 86400);
     // A riverboat goes down and up the river each day, at seven in the morning.
     if (kind === 'river') return now <= day * 86400 + RIVER_HOUR * 3600 ? day * 86400 + RIVER_HOUR * 3600 : (day + 1) * 86400 + RIVER_HOUR * 3600;
+    // A caravan leaves at seven, one day in CARAVAN_EVERY on its road (by the road and the day).
+    if (kind === 'caravan') {
+      for (let d = day; d < day + 30; d++) {
+        const tt = d * 86400 + CARAVAN_HOUR * 3600;
+        if (tt >= now && hashString(`caravan|${from}>${to}#${d}`) % CARAVAN_EVERY === 0) return tt;
+      }
+      return (day + 1) * 86400 + CARAVAN_HOUR * 3600;
+    }
     if (kind === 'ferry') {
       for (let d = day; d < day + 2; d++) for (const h of FERRY_HOURS) if (d * 86400 + h * 3600 >= now) return d * 86400 + h * 3600;
     }
@@ -258,11 +351,15 @@ export class Voyages {
     return cls === 'crew' ? others * p.deck : (1 + others) * (cls === 'cabin' ? p.cabin : p.deck);
   }
 
-  /** Why one cannot work a passage as crew, or null. */
-  crewWhy(): string | null {
+  /** Why one cannot work a passage as crew (or be hired as a caravan's guard: `guard`), or null. */
+  crewWhy(guard = false): string | null {
     const h = this.s.player?.get(Health);
     const caps = h?.capacities();
-    if (caps && Math.min(caps.moving, caps.manipulation) < 0.7) return 'The mate will not take on a hand in your state.';
+    if (caps && Math.min(caps.moving, caps.manipulation) < 0.7) return guard ? 'The caravan master will not hire a guard in your state.' : 'The mate will not take on a hand in your state.';
+    if (guard) {
+      const sk = this.s.player?.get(Skills);
+      if (Math.max(0, ...ARMS.filter((k) => k !== 'unarmed').map((k) => sk?.effective(k) ?? 0)) < GUARD_SKILL) return 'The caravan master hires only those who can use a weapon.';
+    }
     return null;
   }
 
@@ -279,8 +376,9 @@ export class Voyages {
     // (from play, 17 December 2026: a passenger escorted over the sea), in the same class (a hand's
     // companions on deck).
     const fare = this.fareFor(p, cls);
+    const land = p.kind === 'caravan';
     if (cls === 'crew') {
-      const why = this.crewWhy();
+      const why = this.crewWhy(land);
       if (why) return why;
     }
     // The freight of one's own cargo lying here (game/economy/cargo.ts), paid with the fare.
@@ -295,11 +393,11 @@ export class Voyages {
     // The wait at the docks till it sails.
     const wait = Math.max(0, p.sails - s.game.time);
     if (wait > 0) {
-      s.say(`You wait at the docks for the ${VESSEL[p.kind]} to sail${wait >= 3600 ? ` (${wait < 86400 ? `${Math.round(wait / 3600)} hours` : `${Math.round(wait / 86400)} days`})` : ''}.`);
+      s.say(`You wait ${land ? 'at the market for the caravan to leave' : `at the docks for the ${VESSEL[p.kind]} to sail`}${wait >= 3600 ? ` (${wait < 86400 ? `${Math.round(wait / 3600)} hours` : `${Math.round(wait / 86400)} days`})` : ''}.`);
       this.pass(Math.ceil(wait / 3600), 'rest', false);
     }
     const river = p.kind === 'river' ? this.rivers.get(from.id)?.find((l) => l.to === to.id) : undefined;
-    const course = river ? { pts: river.pts, km: river.km } : this.courses.get(`${from.id}>${to.id}`) ?? { pts: [[from.lon, from.lat], [to.lon, to.lat]] as LL[], km: p.km };
+    const course = river ? { pts: river.pts, km: river.km } : this.courses.get(`${land ? 'land:' : ''}${from.id}>${to.id}`) ?? { pts: [[from.lon, from.lat], [to.lon, to.lat]] as LL[], km: p.km };
     const cum = [0];
     for (let k = 1; k < course.pts.length; k++) cum.push(cum[k - 1] + kmBetween(course.pts[k - 1][0], course.pts[k - 1][1], course.pts[k][0], course.pts[k][1]));
     this.v = {
@@ -307,12 +405,13 @@ export class Voyages {
       a: [from.lon, from.lat], b: [to.lon, to.lat], pay: 0, event: null, seed: hashString(`${s.o.settings.seed}#voyage#${from.id}>${to.id}#${Math.floor(s.game.time / 86400)}`),
       path: course.pts, cum, base: p.hours, moved: 0, hold: 0, stops: p.kind === 'ship' ? this.stopsOn(course.pts, cum, p.hours, from.id, to.id) : [],
     };
-    const how = cls === 'crew' ? 'signed on as a hand' : cls === 'cabin' ? 'in a cabin' : 'on deck';
+    const how = land ? (cls === 'crew' ? 'hired as a guard' : cls === 'cabin' ? 'riding in a wagon' : 'walking with the wagons') : cls === 'crew' ? 'signed on as a hand' : cls === 'cabin' ? 'in a cabin' : 'on deck';
     const party = this.company();
     if (party.length) this.v.party = party;
     const with_ = party.length ? ` with ${listOf(party)}` : '';
-    if (lots) s.say(`Your cargo goes into the hold (${lots === 1 ? 'a lot' : `${lots} lots`}, ${moneyWords(freight)} in freight).`);
-    s.say(`You go aboard the ${VESSEL[p.kind]} for ${to.name}${with_}, ${how}${fare > 0 ? `, for ${moneyWords(fare)}${party.length ? ' in fares' : ''}` : ''}. She casts off.`);
+    if (lots) s.say(land ? `Your cargo is loaded onto a wagon (${lots === 1 ? 'a lot' : `${lots} lots`}, ${moneyWords(freight)} in freight).` : `Your cargo goes into the hold (${lots === 1 ? 'a lot' : `${lots} lots`}, ${moneyWords(freight)} in freight).`);
+    const paidWords = fare > 0 ? `, for ${moneyWords(fare)}${party.length ? ' in fares' : ''}` : '';
+    s.say(land ? `You join the caravan for ${to.name}${with_}, ${how}${paidWords}. The wagons creak out of the town.` : `You go aboard the ${VESSEL[p.kind]} for ${to.name}${with_}, ${how}${paidWords}. She casts off.`);
     s.travel.stop();
     // (Out to sea on the travel map, without taking to any road.)
     s.toTravelAt(this.v.a[0], this.v.a[1], { quiet: true });
@@ -384,7 +483,8 @@ export class Voyages {
       g.time += 3600;
       const hour = Math.floor((g.time % 86400) / 3600);
       const asleep = hour >= 22 || hour < 6;
-      g.sleepQuality = cls === 'cabin' ? 0.85 : cls === 'crew' ? 0.6 : 0.45;
+      const caravan = this.v?.kind === 'caravan';
+      g.sleepQuality = caravan ? (cls === 'cabin' ? 0.7 : cls === 'crew' ? 0.5 : 0.45) : cls === 'cabin' ? 0.85 : cls === 'crew' ? 0.6 : 0.45;
       g.activity = asleep ? 'sleep' : by === 'work' && hour >= 8 && hour < 16 ? 'work' : 'rest';
       // Water as it is wanted, awake (the ship's cask; a town's well while waiting at the docks):
       // from play, 16 December 2026, a hand at the ropes died of thirst on a few cups a day.
@@ -402,7 +502,7 @@ export class Voyages {
         else v.moved = (v.moved ?? v.done - 1) + 1;
         // The ship along her lane on the travel map, and the sea and coasts seen from her deck mapped.
         this.s.travel.placeAt(...this.at());
-        g.discovery.reveal(g.px, g.py, SEA_SIGHT_M);
+        g.discovery.reveal(g.px, g.py, v.kind === 'caravan' ? ROAD_SIGHT_M : SEA_SIGHT_M);
         // A port on the way: she puts in.
         const st = this.stopDue();
         if (st && !v.event) {
@@ -460,6 +560,17 @@ export class Voyages {
     v.leg = 0;
     if (this.s.state.dead) return { text: '' };
     const parts: string[] = [];
+    if (v.kind === 'caravan') {
+      if (v.cls === 'crew') parts.push(this.guardDay());
+      const r0 = this.rnd(1);
+      const ev0 = this.happen(this.roadPick(r0), r0);
+      if (typeof ev0 === 'string') parts.push(ev0);
+      else {
+        v.event = ev0;
+        return { event: ev0, text: parts.filter(Boolean).join(' ') };
+      }
+      return { text: parts.filter(Boolean).join(' ') };
+    }
     if (v.cls === 'crew') parts.push(this.crewDay());
     // A ferry's crossing is quiet; a ship's day may bring anything.
     const r = this.rnd(1);
@@ -498,6 +609,41 @@ export class Voyages {
     return v ? this.s.epidemics.outbreaksIn(v.from).filter((id) => ILLNESS_BY_ID.has(id)) : [];
   }
 
+  /** A caravan's day on the road: by the odds, and the danger of the country about (bandits on the roads, predators). */
+  private roadPick(r: () => number): SeaEventKind {
+    const [lon, lat] = this.at(), mk = this.s.markets;
+    const bad = mk.banditsNear(lon, lat);
+    const beasts = this.predators().length > 0;
+    const odds: [SeaEventKind, number][] = [...ROAD_ODDS, ['bandits', bad ? BANDITS_W.bad : BANDITS_W.quiet], ['beasts', beasts ? BEASTS_W.bad : BEASTS_W.quiet]];
+    const total = odds.reduce((tt, [, w]) => tt + w, 0);
+    let x = r() * total;
+    for (const [k, w] of odds) if ((x -= w) < 0) return k;
+    return 'fair';
+  }
+
+  /** The predators and monsters of the country about (its beasts), that may come at a caravan. */
+  predators(): Species[] {
+    return (this.s.quests.countryOf(this.s.quests.hereKey().key)?.beasts ?? []).map((b) => SPECIES_BY_ID.get(b.id)).filter((sp): sp is Species => !!sp && (!!sp.monster || (sp.diet === 'predator' && (sp.size === 'medium' || sp.size === 'large' || sp.size === 'huge'))));
+  }
+
+  /** The beast a caravan meets: a predator of the country about (a pack, or one great one), or a monster; else wolves. */
+  beastFor(r: () => number): Species | undefined {
+    const list = this.predators();
+    return list.length ? list[Math.floor(r() * list.length) % list.length] : SPECIES_BY_ID.get('wolf');
+  }
+
+  /** A guard's day: the watches kept (Perception, else Survival), and the pay for it. */
+  private guardDay(): string {
+    const a = this.s.player!, v = this.v!;
+    // A day's pay for a day's guarding; only a watch slept through (a fumble) is docked.
+    const c = check(a, a.get(Skills)?.level('perception') ? 'perception' : 'survival', { difficulty: DC.easy, now: this.s.game.time });
+    if (c.grade !== 'fumble') {
+      v.pay++;
+      return c.ok ? 'You keep your watches along the wagons, and by night at the fire.' : 'A long day walking beside the wagons, eyes on the treeline.';
+    }
+    return 'You nod off on watch; the caravan master docks the day\'s pay.';
+  }
+
   /** A crew's day: the work done (Sailing, else Athletics), and the pay for it. */
   private crewDay(): string {
     const a = this.s.player!, v = this.v!;
@@ -515,6 +661,7 @@ export class Voyages {
     const v = this.v!;
     switch (kind) {
       case 'fair':
+        if (v.kind === 'caravan') return ['Good going: the road is dry and the oxen strong.', 'Fields and woods roll by; a shepherd waves from a hillside.', "A long dusty day on the road, and a fire and stew at the day's end."][Math.floor(r() * 3)];
         if (v.kind === 'river') return ['The banks go slowly by: fields, a mill, a ferry crossing.', 'Herons stand in the shallows; the boatmen sing at the oars.', 'A long quiet day on the river.'][Math.floor(r() * 3)];
         return v.kind === 'ferry' ? '' : ['A fair wind: the ship makes good way.', 'A long day of grey sea and gulls.', 'Land is sighted off the beam, and lost again by evening.'][Math.floor(r() * 3)];
       case 'calm':
@@ -533,6 +680,30 @@ export class Voyages {
         return { kind, text: 'A low ship with a dark sail has been closing on you since dawn: pirates. The master hands out what arms there are.', options: [{ id: 'fight', label: 'Stand and fight them off' }, { id: 'hide', label: 'Hide yourself and your purse below (Sneak)' }, { id: 'pay', label: 'Let the master buy them off: pay your share' }] };
       case 'sickness':
         return { kind, text: `A sickness is going through the ship: ${this.sicknessName()}. Two lie groaning below already.`, options: [{ id: 'nurse', label: 'Help nurse the sick (Medicine)' }, { id: 'away', label: 'Keep away from them, up on deck' }] };
+      case 'bandits':
+        return v.cls === 'crew'
+          ? { kind, text: 'Riders come out of the trees on both sides of the road, masks over their faces: highwaymen. The caravan master shouts for the guards.', options: [{ id: 'stand', label: 'Stand and fight with the guards' }, { id: 'desert', label: 'Run, and leave the caravan to them' }] }
+          : { kind, text: 'Riders come out of the trees on both sides of the road, masks over their faces: highwaymen. The drovers draw the wagons together.', options: [{ id: 'stand', label: 'Stand and fight beside the guards' }, { id: 'hide', label: 'Hide yourself and your purse in a wagon (Sneak)' }, { id: 'pay', label: 'Let the caravan master buy them off: pay your share' }] };
+      case 'beasts': {
+        const sp = this.beastFor(r);
+        const what = sp ? (sp.group[1] > 1 ? `a pack of ${sp.plural}` : `a ${sp.name}`) : 'beasts';
+        return v.cls === 'crew'
+          ? { kind, text: `The oxen bellow and pull at their traces: ${what} comes at the caravan out of the dusk.`, options: [{ id: 'stand', label: 'Stand and fight with the guards' }, { id: 'desert', label: 'Run, and leave the caravan to it' }] }
+          : { kind, text: `The oxen bellow and pull at their traces: ${what} comes at the caravan out of the dusk.`, options: [{ id: 'stand', label: 'Stand and fight beside the guards' }, { id: 'wagon', label: 'Climb into a wagon and keep out of it' }] };
+      }
+      case 'wheel':
+        return { kind, text: 'A wagon lurches and drops: its axle has cracked. The drovers swear and unload it.', options: [{ id: 'mend', label: 'Help mend it (Carpentry)' }, { id: 'wait', label: 'Wait while the drovers see to it' }] };
+      case 'mud':
+        v.hours += 12;
+        v.hold = (v.hold ?? 0) + 12;
+        return 'Rain in the night has turned the road to mud; the wagons sink to the axles, and half the day is spent dragging them out.';
+      case 'toll': {
+        if (v.cls === 'crew') return "A lord's men keep a toll gate on the road; the caravan master pays for the caravan, and its guards.";
+        const c = 2 + Math.floor(r() * 5), inv = this.s.player?.get(Inventory);
+        const paid = Math.min(c, inv?.money() ?? 0);
+        if (paid) inv?.pay(paid);
+        return `A lord's men keep a toll gate on the road; each who goes through pays${paid ? `: ${moneyWords(paid)} from your purse` : ', and you have nothing to pay; they wave you through with a curse'}.`;
+      }
       case 'overboard':
         return { kind, text: 'A cry of "Man overboard!": a young sailor has gone over the side, and is struggling in the swell.', options: [{ id: 'dive', label: 'Dive in after him (Swimming)' }, { id: 'line', label: 'Throw him a line (Athletics)' }, { id: 'leave', label: 'Leave it to the crew' }] };
     }
@@ -550,7 +721,16 @@ export class Voyages {
           best = k;
         }
       }
-      if (best >= 0) return `A merchant aboard tells you, over a cup, that ${GOODS[best].name} fetches a good price in ${v.toName}: better than in ${v.fromName} by half again or more.`;
+      if (best >= 0) return `A merchant ${v.kind === 'caravan' ? 'of the caravan' : 'aboard'} tells you, over a cup, that ${GOODS[best].name} fetches a good price in ${v.toName}: better than in ${v.fromName} by half again or more.`;
+    }
+    if (v.kind === 'caravan') {
+      const road = [
+        `A drover says the road beyond ${v.toName} is bad with robbers this year, and the guards are well paid for it.`,
+        'The caravan master grumbles that the tolls go up every year, and the roads are no better for it.',
+        `A pedlar riding with the wagons swears the inns of ${v.toName} water their ale.`,
+        'Around the fire at night the guards tell of a caravan that went into the hills and never came out.',
+      ];
+      return road[Math.floor(r() * road.length)];
     }
     const talk = [
       `A sailor tells of a sea-serpent seen off the coast beyond ${v.toName}, longer than the ship.`,
@@ -680,6 +860,52 @@ export class Voyages {
         }
         break;
       }
+      case 'bandits':
+      case 'beasts': {
+        if (id === 'stand') {
+          // Fought on the local map (game/economy/caravan-fight.ts): the window put away till it is over.
+          v.battle = { kind: ev.kind, foes: [], folk: [], wagons: [], at: [0, 0], began: now };
+          out = ev.kind === 'bandits' ? 'You take up your arms and go to stand with the guards by the wagons.' : 'You take up your arms and go out to meet it with the guards.';
+          break;
+        }
+        if (id === 'desert') {
+          // A guard who runs: the caravan goes on without them, and their pay with it.
+          const at = this.at();
+          this.v = null;
+          this.s.toTravelAt(at[0], at[1], { quiet: true });
+          out = 'You run, and do not stop till the shouting is far behind. The caravan, and your pay, are gone.';
+          break;
+        }
+        if (id === 'pay') {
+          const money = inv?.money() ?? 0, c = Math.min(money, Math.max(5, Math.round(money * 0.2)));
+          if (c > 0) inv?.pay(c);
+          out = c > 0 ? `The caravan master parleys, and the highwaymen take a share of every purse: you give up ${moneyWords(c)}. They ride off with a wagon's goods besides.` : "You have nothing to give; they take a wagon's goods, and ride off.";
+          out += this.plundered(r);
+          break;
+        }
+        if (id === 'hide') {
+          const c = check(a, 'sneak', { difficulty: DC.routine, now });
+          out = c.ok ? 'You lie hidden under the sacking in a wagon while they go through the caravan. They miss you, and your purse.' : `They drag the sacking off you, and take your purse: ${moneyWords(rob(0.5))}.${this.plundered(r)}`;
+          break;
+        }
+        // In a wagon, out of the beasts' way: the guards drive them off, a drover or an ox lost.
+        out = r() < 0.5 ? 'You keep in the wagon while the guards drive them off with fire and spears; an ox is lost.' : 'You keep in the wagon, listening to the screams, until the guards drive them off. A drover is badly mauled.';
+        break;
+      }
+      case 'wheel': {
+        if (id === 'mend') {
+          const c = check(a, 'carpentry', { difficulty: DC.routine, now });
+          if (c.ok) {
+            if (v.cls === 'crew') v.pay++;
+            out = 'You and a drover splint the axle with a sapling and rope; the wagon rolls again by noon. The caravan master nods to you.';
+            break;
+          }
+        }
+        v.hours += 12;
+        v.hold = (v.hold ?? 0) + 12;
+        out = 'The drovers cut and fit a new axle-tree; half the day is lost.';
+        break;
+      }
       case 'port': {
         const st = v.stops?.find((x) => !x.made && (v.moved ?? 0) >= x.at);
         if (st) st.made = true;
@@ -709,7 +935,7 @@ export class Voyages {
       const n = this.node(v.leaveAt);
       this.v = null;
       // (Her cargo of one's own goes ashore with one: game/economy/cargo.ts.)
-      if (this.s.cargo.land(v.leaveAt)) this.s.say('Your cargo is swung up out of the hold onto the quay, and into the warehouse.');
+      if (this.s.cargo.land(v.leaveAt)) this.s.say(v.kind === 'caravan' ? 'Your cargo is unloaded at the market, and into a warehouse.' : 'Your cargo is swung up out of the hold onto the quay, and into the warehouse.');
       if (v.cls === 'crew' && v.pay > 0) this.s.player?.get(Inventory)?.earn(v.pay * CREW_PAY);
       this.s.player?.changed();
       this.s.say(`You leave the ship at ${n?.name ?? 'the port'}${v.cls === 'crew' && v.pay ? `, paid off for your days: ${moneyWords(v.pay * CREW_PAY)}` : ''}.`);
@@ -717,13 +943,14 @@ export class Voyages {
     }
     if (v.done < v.hours) return null;
     this.v = null;
-    if (this.s.cargo.land(v.to)) this.s.say('Your cargo is swung up out of the hold onto the quay, and into the warehouse.');
+    const caravan = v.kind === 'caravan', pay = v.pay * (caravan ? GUARD_PAY : CREW_PAY);
+    if (this.s.cargo.land(v.to)) this.s.say(caravan ? 'Your cargo is unloaded at the market, and into a warehouse.' : 'Your cargo is swung up out of the hold onto the quay, and into the warehouse.');
     const inv = this.s.player?.get(Inventory);
     if (v.cls === 'crew' && v.pay > 0) {
-      inv?.earn(v.pay * CREW_PAY);
+      inv?.earn(pay);
       this.s.player?.changed();
     }
-    this.s.say(`The ${VESSEL[v.kind]} comes in to ${v.toName}, and you go ashore at the docks.${v.cls === 'crew' && v.pay ? ` The master pays you off: ${moneyWords(v.pay * CREW_PAY)}.` : ''}`);
+    this.s.say(caravan ? `The caravan rolls into ${v.toName}, and you leave it at the market.${v.cls === 'crew' && v.pay ? ` The caravan master pays you off: ${moneyWords(pay)}.` : ''}` : `The ${VESSEL[v.kind]} comes in to ${v.toName}, and you go ashore at the docks.${v.cls === 'crew' && v.pay ? ` The master pays you off: ${moneyWords(pay)}.` : ''}`);
     return { id: v.to, name: v.toName, lon: v.b[0], lat: v.b[1] };
   }
 

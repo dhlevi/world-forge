@@ -123,7 +123,7 @@ const load = computed(() => {
         <div class="cc-label">{{ g.name }}</div>
         <div v-for="(w, i) in g.list" :key="i" class="ware" :class="{ gone: w.left <= 0 }">
           <span class="nm">{{ itemName(w.item) }} <span class="dim">{{ QUALITY_WORD[w.item.quality] }}</span><span v-if="screen.sizeWords(w.item)" class="wrong-size">, {{ screen.sizeWords(w.item) }}</span></span>
-          <span class="dim">{{ Math.round(ownWeight(w.item) * 100) / 100 }} kg, {{ defOf(w.item).bulk * w.item.qty }} L<span v-if="defOf(w.item).container">; holds {{ defOf(w.item).container!.litres }} L</span></span>
+          <span class="dim">{{ Math.round(ownWeight(w.item) * 100) / 100 }} kg, {{ Math.round(defOf(w.item).bulk * w.item.qty * 100) / 100 }} L<span v-if="defOf(w.item).container">; holds {{ defOf(w.item).container!.litres }} L</span></span>
           <span class="price">{{ moneyText(w.price) }}</span>
           <button :disabled="w.left <= 0 || purse + credit < w.price" @click="screen.buy(w)">{{ w.left <= 0 ? 'Sold' : 'Buy' }}</button>
         </div>

@@ -243,6 +243,8 @@ export class Fights {
     g.say(ex.text, ex.tip, outcome.tone);
     // Striking someone who was not fighting you is a crime (and remembered), seen by those about.
     if (f.kind === 'person') this.s.justice.struckPerson(f.r);
+    // A guard's part in a caravan's fight (game/economy/caravan-fight.ts).
+    this.s.caravanFight.struck(f.kind === 'person' ? f.r.p.id : `b:${f.a.id}`);
     // A blow ends a time stopped (Stage M16).
     this.s.magic.top.breakStop();
     // Silver against a were (Stage M17).

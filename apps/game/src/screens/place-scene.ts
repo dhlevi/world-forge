@@ -193,6 +193,8 @@ export class PlaceScene {
     } else if (p.kind === 'market' || p.kind === 'shop' || p.role === 'guild:alchemists') {
       // (The guild of alchemists sells its potions, ingredients and rare minerals: alchemy.md, Stage A4b.)
       out.push({ id: 'trade', label: 'Look over the goods (buy)' });
+      // A caravan by road to the towns about (docs/design/economy.md, E6: game/water/voyages.ts).
+      if (p.kind === 'market' && this.h.site.tier !== 'village') out.push({ id: 'caravan', label: 'Ask after the caravans: travel with one, or hire on as a guard' });
     } else if (p.role === 'guild:smiths') {
       // The smiths' stores: fine tools and smithwork, for its journeymen (docs/design/factions.md, Stage F3).
       out.push({ id: 'trade', label: "Look over the guild's stores (fine tools)", disabled: this.play.session.factions.hallRank(p) < 1 ? 'Only the guild\'s journeymen may buy from its stores.' : undefined });
@@ -457,6 +459,9 @@ export class PlaceScene {
         break;
       case 'passage':
         this.h.push(new VoyageScreen(this.play, this.h.site.id));
+        break;
+      case 'caravan':
+        this.h.push(new VoyageScreen(this.play, this.h.site.id, true));
         break;
       case 'lessons':
         this.h.push(new LessonsScreen(this.play, p, this.h.site));

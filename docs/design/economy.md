@@ -458,3 +458,37 @@ wars going on at the start).
 ## Open questions
 
 - None for now.
+
+## E6: caravans by land (decided 21 December 2026)
+
+Asked by the user: caravans to sign up with at the markets, as the ships and riverboats; to be hired
+as a guard, dealing with monsters, bandits and highwaymen in dangerous country. Decided in review:
+as the ships (passage, a wagon, or a guard), and the attacks fought on the local map.
+
+## E6, as built (21 December 2026)
+
+- **Where:** a town's or city's market (screens/place-scene.ts: "Ask after the caravans"), to each
+  town on its trade roads within 300 km (game/water/voyages.ts, `caravans`; the roads charted by the
+  worker's routes, `chartRoads`), none to a realm at war or a town shut by a sickness. One leaves
+  every other day at seven, by the road and the day; 28 km a day.
+- **How:** walk with the wagons (2 copper, and 3 more each hundred km; your own food), ride in a wagon
+  (twice that and 4 a day; the caravan's meals), or be hired as a guard (fed; 4 copper a day, docked
+  only for a watch slept through; for one with a weapon at 20 or better). Your own cargo by the lot,
+  for freight, as by sea. Those escorted go with you.
+- **The days** (the voyage window, the party moving along the road on the travel map): good going,
+  word from a merchant or the guards, a broken axle (mend it: Carpentry; else half a day), mud (half a
+  day), a lord's toll, a sickness; and where the country is dangerous, highwaymen (16 in the odds on
+  a road the robbers work, else 3) and beasts or monsters (10 where predators run, else 2).
+- **Attacked:** a passenger may stand and fight, hide in a wagon (Sneak; else robbed) or pay a share
+  (highwaymen), or keep in a wagon (beasts); a guard stands, or runs (and loses the caravan and the
+  pay).
+- **The fight on the local map** (game/economy/caravan-fight.ts): the map laid out where the caravan
+  is; three wagons drawn up; three drovers and two sellswords of the caravan, armed; three to five
+  highwaymen (one in three at the wanderer, the rest at the caravan's people), or a pack or a great
+  beast of the country (else wolves). It is over when none of the attackers fights on: a guard who
+  struck a blow is given 12 copper, a minute to loot the fallen, and the caravan rolls on (the
+  window again). One who goes forty paces from the wagons is left behind. A game loaded mid-fight
+  finds it over.
+- **Tests:** `roads-test.ts`.
+- **Not yet:** the caravan's own goods robbed (the highwaymen take only the wanderer's cargo and
+  purse); hiring on as a guard with a caravan met on the road.

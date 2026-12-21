@@ -84,10 +84,10 @@ export class FolkLaw {
   }
 
   /** A crime of a person's, seen by so many (none: unknown to the law). */
-  crime(id: string, name: string, kind: CrimeKind, victim: string, witnesses: number): void {
+  crime(id: string, name: string, kind: CrimeKind, victim: string, witnesses: number, value?: number): void {
     if (witnesses <= 0) return;
     const rec = this.records.get(id) ?? { name, crimes: [], punished: {} };
-    rec.crimes.push({ kind, at: this.g.time, victim, witnesses });
+    rec.crimes.push({ kind, at: this.g.time, victim, witnesses, ...(value !== undefined ? { value } : {}) });
     this.records.set(id, rec);
   }
 
@@ -198,7 +198,8 @@ export class FolkLaw {
     if (sen.hang) {
       rec.hanged = g.time;
       pop.kill(r);
-      if (seen) g.say(`${told}. They are to hang.`);
+      // (Witchcraft and sorcery where the faith is zealous: the fire, not the rope.)
+      if (seen) g.say(`${told}. ${crimes.some((c) => c.kind === 'witchcraft' || c.kind === 'sorcery') ? 'They are to be burned.' : 'They are to hang.'}`);
       return;
     }
     if (days > 0) rec.away = g.time + days * 86400;

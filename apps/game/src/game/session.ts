@@ -72,6 +72,8 @@ import { Sites } from './below/sites';
 import { Locks } from './below/locks';
 import { ArmsDrawn } from './law/arms-drawn';
 import { Modesty } from './law/modesty';
+import { Denounce } from './law/denounce';
+import { CaravanFight } from './economy/caravan-fight';
 import { Boats } from './water/boats';
 import { Ferries } from './water/ferries';
 import { Voyages } from './water/voyages';
@@ -356,6 +358,8 @@ export class PlaySession {
   readonly ferries = new Ferries(this);
   /** Voyages by sea from a port's docks (game/water/voyages.ts; water.md, W4). */
   readonly voyages = new Voyages(this);
+  /** A caravan attacked, fought on the local map (game/economy/caravan-fight.ts). */
+  readonly caravanFight = new CaravanFight(this);
   /** A cargo of one's own, bought and sold by the lot at the docks (game/economy/cargo.ts). */
   readonly cargo = new Cargo(this);
   /** Shellfish beds, pearls and coral (game/field/diving.ts). */
@@ -384,6 +388,8 @@ export class PlaySession {
   readonly armsDrawn = new ArmsDrawn(this);
   /** Going without clothes, as the people here take it (game/law/modesty.ts). */
   readonly modesty = new Modesty(this);
+  /** Witches and sorcerers named to the watch where the people forbid it (game/law/denounce.ts). */
+  readonly denounce = new Denounce(this);
   /** The wanderer's reputation, by place and type: what it does, and the deeds that make it (game/law/reputation.ts). */
   readonly reputation = new Renown(this);
   /** The factions: who belongs to what, the wanderer's standings and memberships (game/law/factions.ts). */
@@ -685,7 +691,8 @@ export class PlaySession {
     // Loaded in the cells or the prison cart: its dialog again (game/law/prison.ts).
     if (this.prison.active) setTimeout(() => this.host.court?.(), 0);
     // Loaded at sea: the voyage goes on.
-    if (this.voyages.active) setTimeout(() => this.host.voyage?.(), 0);
+    if (this.voyages.v?.battle) this.caravanFight.resumed();
+    else if (this.voyages.active) setTimeout(() => this.host.voyage?.(), 0);
   }
 
   /** Ends play (the game is left): timers and listeners stopped, the cast dismissed. */

@@ -16,8 +16,8 @@ export class VoyageScreen extends Screen {
   popup = true;
   readonly state = reactive({ rev: 0, message: '', log: [] as string[], event: null as SeaEvent | null, landed: false });
 
-  /** From the docks of this port (none: a voyage under way, taken up again from a save). */
-  constructor(readonly play: PlayScreen, readonly fromId: string | null = null) {
+  /** From the docks of this port (none: a voyage under way, taken up again from a save); `market`: a caravan from its market (E6). */
+  constructor(readonly play: PlayScreen, readonly fromId: string | null = null, readonly market = false) {
     super();
     // At sea, kept to a corner, so that the ship is seen on the travel map as she sails.
     this.docked = !fromId && this.play.session.voyages.active;
@@ -40,7 +40,13 @@ export class VoyageScreen extends Screen {
 
   passages(): Passage[] {
     void this.state.rev;
-    return this.fromId ? this.voyages.allPassages(this.fromId) : [];
+    return this.fromId ? (this.market ? this.voyages.caravans(this.fromId) : this.voyages.allPassages(this.fromId)) : [];
+  }
+
+  /** By land (a caravan): the passages from a market, or a caravan under way. */
+  get byLand(): boolean {
+    void this.state.rev;
+    return this.market || this.voyages.v?.kind === 'caravan';
   }
 
   /** A cargo of one's own (game/economy/cargo.ts): a lot bought or sold here. */
@@ -60,7 +66,7 @@ export class VoyageScreen extends Screen {
   /** Whether the sea lanes are still being asked after (the markets not yet known, or the courses not yet charted). */
   asking(): boolean {
     void this.state.rev;
-    return !this.voyages.ready() || (!!this.fromId && !this.voyages.charted(this.fromId));
+    return !this.voyages.ready() || (!!this.fromId && !(this.market ? this.voyages.roadsCharted(this.fromId) : this.voyages.charted(this.fromId)));
   }
 
   /** The courses of the lanes charted (their true lengths), once the markets are known. */
@@ -68,7 +74,7 @@ export class VoyageScreen extends Screen {
   private chart(): void {
     if (!this.fromId || this.charting || !this.voyages.ready()) return;
     this.charting = true;
-    void this.voyages.chart(this.fromId).finally(() => this.state.rev++);
+    void (this.market ? this.voyages.chartRoads(this.fromId) : this.voyages.chart(this.fromId)).finally(() => this.state.rev++);
   }
 
   private poll = 0;
@@ -114,7 +120,7 @@ export class VoyageScreen extends Screen {
 
   /** The next day at sea: its hours sailed one by one, the ship moving along the lane, then what came of it. */
   async sailOn(): Promise<void> {
-    if (this.state.event || this.state.landed || this.sailing) return;
+    if (this.state.event || this.state.landed || this.sailing || this.voyages.v?.battle) return;
     this.sailing = true;
     this.state.rev++;
     try {
@@ -142,18 +148,31 @@ export class VoyageScreen extends Screen {
     if (out) this.state.log.push(out);
     this.state.event = null;
     const v = this.voyages.v;
+    // A caravan attacked, stood and fought: the window put away, the fight laid out on the local map
+    // (game/economy/caravan-fight.ts); it comes back when the caravan rolls on.
+    if (v?.battle && !v.battle.laid) {
+      this.close();
+      void this.play.session.caravanFight.begin();
+      return;
+    }
+    // A guard who ran: the caravan gone on without them.
+    if (!v) {
+      this.close();
+      return;
+    }
     // (Gone ashore at a port on the way, or come in.)
     if (v && (v.leaveAt || v.done >= v.hours)) this.state.landed = true;
     this.state.rev++;
   }
 
-  /** Ashore: the voyage over, and the port's city view opened at its docks. */
+  /** Ashore: the voyage over, and the port's city view opened at its docks (a caravan's town at its market). */
   async ashore(): Promise<void> {
+    const land = this.voyages.v?.kind === 'caravan';
     const port = this.voyages.land();
     this.close();
     if (!port) return;
     const play = this.play, r = await play.app.worker.site(port.id, { lon: port.lon, lat: port.lat });
-    const dock = r.site?.places.find((p) => p.kind === 'dock');
+    const dock = r.site?.places.find((p) => p.kind === (land ? 'market' : 'dock'));
     const at = dock ? { lon: dock.lon, lat: dock.lat } : { lon: port.lon, lat: port.lat };
     play.toLocalAt(at.lon, at.lat);
     await play.openCity(port.id, at, true);

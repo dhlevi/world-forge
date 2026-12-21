@@ -543,6 +543,7 @@ onBeforeUnmount(() => {
       :fire-marks="() => session.fires.travelMarks()"
       :known-way="(id: string) => session.deep.mouthKnown(id)"
       :at-sea="() => session.voyages.active"
+      :by-land="() => session.voyages.v?.kind === 'caravan'"
       :hazards="() => session.hazards.marks()"
       @zoom-in="session.toLocal()"
       @camp="screen.showCamp()"

@@ -50,6 +50,8 @@ const props = defineProps<{
   knownWay?: (id: string) => boolean;
   /** Whether the party is at sea on a voyage (game/water/voyages.ts). */
   atSea?: () => boolean;
+  /** With a caravan by land (not a ship): no ship drawn. */
+  byLand?: () => boolean;
   /** Floods and forest fires afar (game/weather/hazards.ts). */
   hazards?: () => { fires: { lon: number; lat: number; km: number }[]; floods: { lon: number; lat: number; km: number }[]; ash: { lon: number; lat: number; km: number; green: number }[] };
 }>();
@@ -166,6 +168,7 @@ const water = () => carriesWater(props.player?.get(Inventory)?.d.items ?? []);
 const running = computed(() => (tick.value, journey.running));
 /** At sea on a voyage (game/water/voyages.ts): the party drawn as a ship, the view following it. */
 const atSea = computed(() => (tick.value, !!props.atSea?.()));
+const byLand = computed(() => (tick.value, !!props.byLand?.()));
 const hazardMarks = computed(() => (tick.value, props.hazards?.() ?? null));
 
 /** Clouds over what has not been discovered; dimmed what is out of sight. */
@@ -433,7 +436,7 @@ onBeforeUnmount(() => journey.stop());
       :road-seen="roadSeen"
       :level="level"
       :follow="running || atSea"
-      :ship="atSea"
+      :ship="atSea && !byLand"
       :hazards="hazardMarks"
       :fog="fog"
       :known-way="props.knownWay ?? null"

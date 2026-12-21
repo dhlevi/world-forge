@@ -15,7 +15,7 @@ const s = screen.play.session;
 const passages = computed(() => (void st.rev, screen.passages()));
 const atSea = computed(() => (void st.rev, screen.atSea));
 const v = computed(() => (void st.rev, screen.voyages.v));
-const crewWhy = computed(() => (void st.rev, screen.voyages.crewWhy()));
+const crewWhy = computed(() => (void st.rev, screen.voyages.crewWhy(screen.byLand)));
 /** A cargo of one's own (game/economy/cargo.ts): what is to be had here by the lot, and what lies here of one's own. */
 const cargoOpen = ref(false);
 const offers = computed(() => (void st.rev, screen.fromId ? s.cargo.offers(screen.fromId) : []));
@@ -35,7 +35,7 @@ const days = computed(() => {
   const x = v.value;
   if (!x) return '';
   const left = Math.max(0, x.hours - x.done);
-  return left <= 0 ? 'in harbour' : `${length(left)} to go`;
+  return left <= 0 ? (x.kind === 'caravan' ? 'arrived' : 'in harbour') : `${length(left)} to go`;
 });
 const logEl = ref<HTMLElement | null>(null);
 watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top: logEl.value.scrollHeight })));
@@ -45,23 +45,28 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
   <div class="voyage card">
     <template v-if="!atSea">
       <header class="row">
-        <h2>Passage by sea</h2>
+        <h2>{{ screen.byLand ? 'With a caravan' : 'Passage by sea' }}</h2>
         <span class="grow" />
-        <button @click="screen.close()">Leave the docks (Esc)</button>
+        <button @click="screen.close()">{{ screen.byLand ? 'Leave the market' : 'Leave the docks' }} (Esc)</button>
       </header>
       <div class="list">
-      <p v-if="screen.asking()" class="dim">You ask along the quays which ships are sailing, and by what way...</p>
-      <p v-else-if="!passages.length" class="dim">No ship or boat sails from here for another town: only fishing boats work these waters.</p>
+      <p v-if="screen.asking()" class="dim">{{ screen.byLand ? 'You ask among the carters and merchants which caravans are leaving, and by what roads...' : 'You ask along the quays which ships are sailing, and by what way...' }}</p>
+      <p v-else-if="!passages.length" class="dim">{{ screen.byLand ? 'No caravan leaves from here: the carters come and go on their own.' : 'No ship or boat sails from here for another town: only fishing boats work these waters.' }}</p>
       <p v-if="company.length && !screen.asking() && passages.length" class="dim small">With you: {{ company.join(', ') }}. Their fares are paid with yours.</p>
       <div v-for="p in (screen.asking() ? [] : passages)" :key="p.to" class="passage">
         <div class="row">
           <b>{{ p.toName }}</b>
-          <span class="dim">&nbsp;{{ p.km }} km, {{ p.kind === 'ferry' ? 'by the ferry' : p.kind === 'river' ? `by riverboat, ${p.down ? 'down' : 'up'} the river` : 'by a merchant ship' }}, {{ length(p.hours) }}</span>
+          <span class="dim">&nbsp;{{ p.km }} km, {{ p.kind === 'caravan' ? 'with the wagons by road' : p.kind === 'ferry' ? 'by the ferry' : p.kind === 'river' ? `by riverboat, ${p.down ? 'down' : 'up'} the river` : 'by a merchant ship' }}, {{ length(p.hours) }}</span>
         </div>
         <p v-if="p.why" class="dim small">{{ p.why }}</p>
         <template v-else>
-          <p class="dim small">Sails {{ when(p.sails) }}.</p>
-          <div class="acts">
+          <p class="dim small">{{ p.kind === 'caravan' ? 'Leaves' : 'Sails' }} {{ when(p.sails) }}.</p>
+          <div v-if="p.kind === 'caravan'" class="acts">
+            <button @click="screen.book(p, 'deck')">Walk with the wagons ({{ moneyWords(screen.voyages.fareFor(p, 'deck')) }}{{ forWhom }}; bring your own food)</button>
+            <button @click="screen.book(p, 'cabin')">Ride in a wagon ({{ moneyWords(screen.voyages.fareFor(p, 'cabin')) }}{{ forWhom }}; the caravan's meals)</button>
+            <button :disabled="!!crewWhy" :title="crewWhy ?? ''" @click="screen.book(p, 'crew')">Be hired as a guard (fed, paid by the day; you must stand and fight{{ company.length ? `; ${moneyWords(screen.voyages.fareFor(p, 'crew'))} for ${company.length === 1 ? company[0] : 'the rest'}` : '' }})</button>
+          </div>
+          <div v-else class="acts">
             <button @click="screen.book(p, 'deck')">On deck ({{ moneyWords(screen.voyages.fareFor(p, 'deck')) }}{{ forWhom }}; bring your own food)</button>
             <button @click="screen.book(p, 'cabin')">A cabin ({{ moneyWords(screen.voyages.fareFor(p, 'cabin')) }}{{ forWhom }}; a bunk and meals)</button>
             <button :disabled="!!crewWhy" :title="crewWhy ?? ''" @click="screen.book(p, 'crew')">Work your passage as a hand (fed, a little pay{{ company.length ? `; ${moneyWords(screen.voyages.fareFor(p, 'crew'))} on deck for ${company.length === 1 ? company[0] : 'the rest'}` : '' }})</button>
@@ -72,7 +77,7 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
       <section class="cargo">
         <button class="link" @click="cargoOpen = !cargoOpen">{{ cargoOpen ? '▾' : '▸' }} A cargo of your own{{ mine.length ? ` (${mine.reduce((t, l) => t + l.n, 0)} lots lying here)` : '' }}</button>
         <template v-if="cargoOpen">
-          <p class="dim small">Goods by the lot ({{ LOT_KG }} kg), shipped with you for a freight charge on the passage you take, and sold at the docks where they land.</p>
+          <p class="dim small">Goods by the lot ({{ LOT_KG }} kg), {{ screen.byLand ? 'carried with you on a wagon for a freight charge, and sold at the market where the caravan stops' : 'shipped with you for a freight charge on the passage you take, and sold at the docks where they land' }}.</p>
           <div v-for="l in mine" :key="'m' + l.k" class="row small">
             <span class="grow">{{ l.n }} × {{ l.name }} (paid {{ moneyWords(Math.round(l.paid / l.n)) }} a lot)</span>
             <button :disabled="l.sell === null" @click="screen.sellLot(l.k)">{{ l.sell === null ? 'Not dealt in here' : `Sell a lot (${moneyWords(l.sell)})` }}</button>
@@ -87,9 +92,9 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
     </template>
     <template v-else>
       <header class="row">
-        <h2>At sea for {{ v?.toName }}</h2>
+        <h2>{{ v?.kind === 'caravan' ? 'On the road to' : 'At sea for' }} {{ v?.toName }}</h2>
         <span class="grow" />
-        <span class="dim">{{ v?.cls === 'crew' ? 'as a hand' : v?.cls === 'cabin' ? 'in a cabin' : 'on deck' }}, {{ days }}</span>
+        <span class="dim">{{ v?.kind === 'caravan' ? (v?.cls === 'crew' ? 'as a guard' : v?.cls === 'cabin' ? 'in a wagon' : 'on foot') : v?.cls === 'crew' ? 'as a hand' : v?.cls === 'cabin' ? 'in a cabin' : 'on deck' }}, {{ days }}</span>
       </header>
       <div ref="logEl" class="log">
         <p v-for="(l, i) in st.log" :key="i">{{ l }}</p>
@@ -98,8 +103,8 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
         <button v-for="(o, i) in st.event.options" :key="o.id" @click="screen.answer(o.id)">{{ i + 1 }}. {{ o.label }}</button>
       </div>
       <div v-else class="acts">
-        <button v-if="st.landed" @click="screen.ashore()">Go ashore{{ v?.leaveAt ? '' : ` at ${v?.toName}` }} <kbd>Enter</kbd></button>
-        <button v-else :disabled="screen.busy" @click="screen.sailOn()">{{ screen.busy ? 'Under sail...' : v?.kind === 'ferry' ? 'Cross' : v?.kind === 'river' ? 'On along the river a day' : 'Sail on a day' }} <kbd>Enter</kbd></button>
+        <button v-if="st.landed" @click="screen.ashore()">{{ v?.kind === 'caravan' ? `Leave the caravan at ${v?.toName}` : `Go ashore${v?.leaveAt ? '' : ` at ${v?.toName}`}` }} <kbd>Enter</kbd></button>
+        <button v-else :disabled="screen.busy" @click="screen.sailOn()">{{ screen.busy ? (v?.kind === 'caravan' ? 'On the road...' : 'Under sail...') : v?.kind === 'ferry' ? 'Cross' : v?.kind === 'river' ? 'On along the river a day' : v?.kind === 'caravan' ? 'On along the road a day' : 'Sail on a day' }} <kbd>Enter</kbd></button>
       </div>
     </template>
   </div>
