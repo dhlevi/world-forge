@@ -19,7 +19,7 @@ declare module '../engine/messages' {
   interface MessageTypes {
     'world.progress': { stage: string; pct: number };
     'world.ready': { starts: StartSite[]; summary: WorldSummary; deepStarts: StartSite[] };
-    'world.started': { site: StartSite; tile: [number, number]; sites: LocalSite[] };
+    'world.started': { site: StartSite; tile: [number, number]; sites: LocalSite[]; home?: StartSite };
     'world.chunk': ChunkData;
     'world.error': { message: string };
   }
@@ -87,7 +87,7 @@ export class WorkerClient {
       setWorldCultures(m.cultures);
       this.bus.send('world.ready', { starts: m.starts, summary: m.summary, deepStarts: m.deepStarts });
     }
-    else if (m.type === 'started') this.bus.send('world.started', { site: m.site, tile: m.tile, sites: m.sites });
+    else if (m.type === 'started') this.bus.send('world.started', { site: m.site, tile: m.tile, sites: m.sites, ...(m.home ? { home: m.home } : {}) });
     else if (m.type === 'chunk') this.bus.send('world.chunk', m.chunk);
     else if (m.type === 'error') this.bus.send('world.error', { message: m.message });
   }
@@ -96,8 +96,9 @@ export class WorkerClient {
     this.send({ type: 'world', settings: { ...settings } });
   }
 
-  start(siteId: string): void {
-    this.send({ type: 'start', id: siteId });
+  /** Lays out the local world about a start; `home`: set down at another settlement in that frame (a new life in an old world). */
+  start(siteId: string, home?: string): void {
+    this.send({ type: 'start', id: siteId, ...(home ? { home } : {}) });
   }
 
   requestChunk = (cx: number, cy: number): void => {

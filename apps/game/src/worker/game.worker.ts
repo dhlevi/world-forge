@@ -187,11 +187,13 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       travel = new TravelGrid(local);
       // A city of the deep: its cavern's landing (the game sets the wanderer down there, below), not the land above.
       const land = s.deep ? local.deepPlan(`deep${s.deep.node}`)?.landing : null;
-      const tile: [number, number] = land ? [land.x, land.y] : local.startTile();
+      // A new life in this world (an old game's frame): set down at its own home instead.
+      const home = m.home ? world.settlements.find((x) => x.id === m.home) : undefined;
+      const tile: [number, number] = home ? local.startTile(local.tileAt(home.lon, home.lat)) : land ? [land.x, land.y] : local.startTile();
       // Settlements within reach of a long walk, for the location panel.
       const half = 40000;
       const sites: LocalSite[] = local.sitesNear(-half, -half, half, half, 0).map((x) => localSite(world, local!, x));
-      post({ type: 'started', site: startOf(s), tile, sites, ms: performance.now() - t0 });
+      post({ type: 'started', site: startOf(s), tile, sites, ms: performance.now() - t0, ...(home ? { home: startOf(home) } : {}) });
     } else if (m.type === 'route') {
       if (!local || !travel) throw new Error('No game started.');
       const [tx, ty] = local.tileAt(m.to[0], m.to[1]);

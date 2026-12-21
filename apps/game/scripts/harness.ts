@@ -78,7 +78,7 @@ export interface FlatOptions {
   /** Where the wanderer stands (the fixture's place if none; moved there after the map is laid). */
   at?: [number, number];
   /** The save to carry on from (the camps fixture if none). */
-  save?: SaveFile;
+  save?: SaveFile | null;
   /** A new character in place of the fixture's (with `save: null` to begin a new game). */
   character?: Actor | null;
   world?: Partial<SessionWorld>;
@@ -92,6 +92,8 @@ export interface FlatOptions {
   sites?: LocalSite[];
   /** People about (the worker's stand-in places them; waited for). */
   people?: PlacedPerson[];
+  /** A new life in an old game's world (game/heritage.ts): with `save: null` and a character. */
+  heritage?: SaveFile;
 }
 
 /** A town of the local frame about a tile (radius in metres), for `sites`. */
@@ -115,7 +117,7 @@ export function person(id: string, trade: string, at: [number, number], o: Parti
 export async function flatSession(o: FlatOptions = {}): Promise<PlaySession> {
   const restore = o.save === undefined ? campsSave() : o.save;
   const [X, Y] = o.at ?? [FX, FY];
-  const opts: PlayOptions = { site: o.site ?? ONSON, tile: [restore?.player.x ?? X, restore?.player.y ?? Y], sites: o.sites ?? [], gameId: restore?.id ?? 'test', settings: restore?.settings ?? campsSave().settings, restore, character: o.character ?? null };
+  const opts: PlayOptions = { site: o.site ?? ONSON, tile: [restore?.player.x ?? X, restore?.player.y ?? Y], sites: o.sites ?? [], gameId: restore?.id ?? 'test', settings: restore?.settings ?? campsSave().settings, restore, character: o.character ?? null, ...(o.heritage ? { heritage: o.heritage } : {}) };
   const people = o.people;
   const s = new PlaySession(stubWorld({ ...(people ? { requestPeople: async () => ({ people, radius: 96 }) } : {}), ...o.world }), o.host ?? stubHost(), opts);
   const N = CHUNK * CHUNK, R = o.around ?? 2;

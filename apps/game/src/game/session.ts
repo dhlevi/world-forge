@@ -21,7 +21,7 @@ import { Fieldcraft } from './field/fieldcraft';
 import type { GroundWet } from './weather/wet';
 import { reactive } from 'vue';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
-import { GROUND_TILES, OBJECT_TILES, type Season } from '@worldforge/core/local/tiles';
+import { GROUND_TILES, OBJECT_TILES, objectId as objectIdOf, type Season } from '@worldforge/core/local/tiles';
 import { portraitOf, type PortraitSpec } from './draw/portrait';
 import { makeItem, itemName, type Item } from '../actors/items/item';
 import type { WorldSettings } from '@worldforge/core/settings';
@@ -71,6 +71,7 @@ import type { Foe } from './foes';
 import { Sites } from './below/sites';
 import { Locks } from './below/locks';
 import { ArmsDrawn } from './law/arms-drawn';
+import { Modesty } from './law/modesty';
 import { Boats } from './water/boats';
 import { Ferries } from './water/ferries';
 import { Voyages } from './water/voyages';
@@ -147,12 +148,14 @@ import { Senses } from './senses';
 import { Talking } from './town/talking';
 import { nameAfterTowns, registerWorldIllnesses } from './sickness/world-illnesses';
 import { signLine } from './draw/signs';
+import { readIn, written } from './town/writing';
 import { DeepTies } from './deep/deep-ties';
 import { bodyTurn, bubbleTurn } from './session-turn';
 import { cutBrush, snareHere, startCut } from './session-field';
 import type { Ask } from '../worker/requests';
 import { Court } from './law/court';
 import { FolkLaw } from './law/folk-law';
+import { heritageStart, inherit } from './heritage';
 import { Prison } from './law/prison';
 
 /** What a game is begun or carried on from. */
@@ -168,6 +171,13 @@ export interface PlayOptions {
   character: Actor | null;
   /** What a new game includes (game/content.ts); a saved game keeps its own. */
   content?: ContentOptions;
+  /**
+   * The settlement whose local frame the world is laid out in, when it is not `site` (a new life
+   * in an old game's world: its start; `site` is then the new character's home).
+   */
+  frame?: StartSite;
+  /** A new life in an old game's world (game/heritage.ts): that game, as it stood when its wanderer died. */
+  heritage?: SaveFile;
 }
 
 /** The world worker, as far as a game in play needs it (app/worker-client.ts). */
@@ -372,6 +382,8 @@ export class PlaySession {
   readonly households = new Households(this);
   /** Weapons drawn and put away, and the town's eye on a blade bare (game/law/arms-drawn.ts). */
   readonly armsDrawn = new ArmsDrawn(this);
+  /** Going without clothes, as the people here take it (game/law/modesty.ts). */
+  readonly modesty = new Modesty(this);
   /** The wanderer's reputation, by place and type: what it does, and the deeds that make it (game/law/reputation.ts). */
   readonly reputation = new Renown(this);
   /** The factions: who belongs to what, the wanderer's standings and memberships (game/law/factions.ts). */
@@ -546,16 +558,18 @@ export class PlaySession {
     const who = o.character ?? (data ? Actor.fromJSON(data) : null);
     if (who) this.cast.setPlayer(who);
     // The game's day 0 in the year: as saved, or the season a new character chose (game/weather/calendar.ts).
-    setStartDay(o.restore ? (o.restore.startDoy ?? 110) : seasonStartDoy(who?.get(History)?.d.season, o.site.lat));
+    // (A new life in an old world keeps its calendar: game/heritage.ts.)
+    setStartDay(o.restore ? (o.restore.startDoy ?? 110) : o.heritage ? (o.heritage.startDoy ?? 110) : seasonStartDoy(who?.get(History)?.d.season, o.site.lat));
     // The wanderer's purse reckons by the coin of the place (game/economy/coinage.ts).
     this.coins.attach();
     // Illness (actors/illness.ts), for a character made or saved before it.
     if (who && !who.get(Illness)) who.add(new Illness(Illness.fresh()));
-    this.cast.setClock(o.restore?.time ?? 8 * 3600);
+    this.cast.setClock(o.restore?.time ?? (o.heritage ? heritageStart(o.heritage) : 8 * 3600));
 
     this.map = new GameMap((cx, cy) => world.requestChunk(cx, cy));
     this.game = new Game(this.map, o.tile, o.sites, o.site.name, this.hud);
     const game = this.game;
+    if (!o.restore && o.heritage) game.time = heritageStart(o.heritage);
     // The game's own chance, from its id (a save carries on the stream where it was).
     game.dice.state = hash32(`dice|${o.gameId}`);
     if (!o.restore || !o.restore.discovered) {
@@ -578,7 +592,9 @@ export class PlaySession {
     this.weather = new WeatherService(o.settings.seed, o.site.lon, o.site.lat);
     this.skyNow = this.weather.sky(game.time);
     this.practice = new Practice(() => this.player, world.bus, game);
-    this.travel = new Travel(game, [o.site.lon, o.site.lat], (from, to, options) => world.requestRoute(from, to, options));
+    // (The frame of the world's local map: the start's, or the old game's in a new life there.)
+    const frame = o.frame ?? o.site;
+    this.travel = new Travel(game, [frame.lon, frame.lat], (from, to, options) => world.requestRoute(from, to, options));
 
     // The residents about the wanderer (world/population.ts), placed by their day plans.
     const ask = world.requestPeople;
@@ -610,6 +626,8 @@ export class PlaySession {
     };
     // The game's parts, each from its own section of the save (game/session-parts.ts).
     importParts(this, o.restore ?? undefined);
+    // A new life in an old world: what happened in it stays (game/heritage.ts).
+    if (!o.restore && o.heritage) inherit(this, o.heritage);
     // Old saves: snares of a camp's own become ordinary snares (one snare system).
     for (const c of game.camps.list) {
       for (const sn of c.snares ?? []) {
@@ -949,6 +967,10 @@ export class PlaySession {
 
   /** A chunk of the local map has come from the worker. */
   onChunk(c: ChunkData): void {
+    // The old tethered horses drawn in the horse lines give way to real horses there (worker/fauna.ts:
+    // from play, 21 December 2026).
+    const horse = objectIdOf('horse');
+    if (horse !== undefined) for (let i = 0; i < c.object.length; i++) if (c.object[i] === horse) c.object[i] = 0;
     this.map.add(c);
     if (this.needFooting && this.game.ensureFooting()) this.needFooting = false;
     if (this.state.mode === 'local') this.game.refresh();
@@ -1186,6 +1208,57 @@ export class PlaySession {
     }
   }
 
+  /**
+   * Reading what is written near (Shift+X; from play, 21 December 2026): a notice board within a few
+   * paces opened; else a signpost's arms (the settlements about, by the way and the distance, in the
+   * land's tongue and script, read as well as the wanderer reads it); else the sign over the nearest
+   * door. Nothing written near is said.
+   */
+  readNear(): void {
+    const g = this.game;
+    if (this.state.mode !== 'local') return;
+    const near = (name: string): [number, number] | null => {
+      let best: [number, number] | null = null, bd = 99;
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+        if (OBJECT_TILES[g.map.objectAt(g.px + dx, g.py + dy, g.z)]?.name !== name || !g.isVisible(g.px + dx, g.py + dy)) continue;
+        const d = Math.max(Math.abs(dx), Math.abs(dy));
+        if (d < bd) [best, bd] = [[g.px + dx, g.py + dy], d];
+      }
+      return best;
+    };
+    if (near('notice_board')) {
+      const site = this.settlementSite();
+      if (site) this.host.notices?.(site);
+      else g.say('You are still looking the notice board over. Try again in a moment.');
+      return;
+    }
+    const town = g.hud.town ?? g.hud.settlement, culture = town ? this.siteCache.get(town.id)?.cultureIndex : this.townCulture();
+    if (near('signpost')) {
+      const x = (g.px + 0.5) * TILE_M, y = -(g.py + 0.5) * TILE_M;
+      const ways = g.sites.filter((s) => s.z === undefined).map((s) => ({ s, d: Math.hypot(s.x - x, s.y - y) })).filter((w) => w.d > 300).sort((a, b) => a.d - b.d).slice(0, 3);
+      if (!ways.length) {
+        g.say('The signpost\'s arms are blank, or weathered past reading.');
+        return;
+      }
+      const sk = this.player?.get(Skills);
+      const arms = ways.map(({ s, d }) => {
+        const w = written(s.name, culture, sk), dir = compass(s.x - x, s.y - y), km = d < 1500 ? `${Math.round(d / 100) * 100} m` : `${Math.round(d / 1000)} km`;
+        const name = !w.tongue || w.reading === 'all' || w.reading === 'some' ? s.name : w.reading === 'letters' ? `"${w.said}"` : 'a name you cannot read';
+        return `${dir}, ${name} (${km})`;
+      });
+      readIn(sk, culture);
+      g.say(`The signpost's arms point ${arms.join('; ')}.`);
+      return;
+    }
+    const best = town && g.z === null ? this.placeNear(g.px, g.py, 14, true) : null;
+    const line = best && town ? signLine(best, culture, this.player) : null;
+    if (line) {
+      g.say(line);
+      return;
+    }
+    g.say('There is nothing written near enough to read.');
+  }
+
   /** The signs read today, by place (game/draw/signs.ts). */
   private readonly signsSeen = new Map<string, number>();
 
@@ -1373,7 +1446,7 @@ export class PlaySession {
   snapshot(): SaveFile {
     const o = this.o;
     return makeSave(this.game, {
-      id: o.gameId, settings: o.settings, siteId: o.site.id, siteName: o.site.name, zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
+      id: o.gameId, settings: o.settings, siteId: (o.frame ?? o.site).id, siteName: (o.frame ?? o.site).name, ...(o.frame ? { home: { siteId: o.site.id, siteName: o.site.name } } : {}), zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
       parts: exportParts(this),
       content: { ...this.state.content },
       startDoy: startDay(),
@@ -1406,4 +1479,11 @@ export class PlaySession {
     if (this.game.time !== this.savedAt) await this.save(true);
     this.host.toTitle();
   }
+}
+
+/** The way to a point, as a signpost's arm points (east and north positive). */
+function compass(dx: number, dy: number): string {
+  const a = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const names = ['east', 'north-east', 'north', 'north-west', 'west', 'south-west', 'south', 'south-east'];
+  return names[(Math.round(a / 45) + 8) % 8];
 }

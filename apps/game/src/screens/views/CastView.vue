@@ -32,7 +32,17 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
 </script>
 
 <template>
-  <div class="cast card">
+  <!-- Choosing a place (from play, 21 December 2026): the window is put away, so that any tile under it
+       may be clicked; a slim bar says how, and the place chosen. -->
+  <div v-if="st.picking" class="picking card">
+    <b>Choose a place for {{ chosen?.name ?? 'the spell' }}:</b>
+    <span>click a tile, or move with the arrows.</span>
+    <span class="dim">{{ aims[st.aim]?.label ?? '' }}</span>
+    <span class="grow" />
+    <button class="primary" :disabled="!!chosen?.why" @click="screen.cast()">Cast here (Enter)</button>
+    <button @click="screen.stopPicking()">Back (Esc)</button>
+  </div>
+  <div v-else class="cast card">
     <header class="row">
       <h2>Cast a spell</h2>
       <span class="grow" />
@@ -64,10 +74,10 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
           <div v-if="chosen.guess" class="dim">The cost is shown as if the guess is wrong; it will be less if it is right. What you cast over is used up either way.</div>
         </div>
         <div v-if="chosen.why" class="why small">{{ chosen.why }}</div>
-        <div class="cc-label">Cast at (Tab; P to choose a place with the arrows, or click it on the map)</div>
-        <div v-if="st.picking" class="small dim">Choosing a place: the arrows move it, Enter casts, P or Esc stops.</div>
+        <div class="cc-label">Cast at (Tab; P or the button to choose a place on the map)</div>
         <div class="aims">
           <button v-for="(a, i) in aims" :key="i" :class="{ on: st.aim === i }" @click="screen.aimAt(i)">{{ a.label }}</button>
+          <button @click="screen.startPicking()">Choose a place on the map (P)</button>
         </div>
         <div class="row acts">
           <button class="primary" :disabled="!!chosen.why" @click="screen.cast()">Cast (Enter)</button>
@@ -82,6 +92,7 @@ const chosen = computed(() => rows.value[st.spell] ?? null);
 </template>
 
 <style scoped>
+.picking { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); width: min(820px, 94vw); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; }
 .cast { width: min(820px, 94vw); max-height: 80vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
 .cast h2 { margin: 0; font-weight: 500; color: var(--accent); }
 .cols { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; }

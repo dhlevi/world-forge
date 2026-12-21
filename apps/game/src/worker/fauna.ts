@@ -24,6 +24,9 @@ import { wildEdge } from '@worldforge/core/local/deep-wild';
 import type { AnimalGroup, PlaceRoom, Spot } from './protocol';
 import { STALLS, openGround, tilesBeside } from './people';
 
+/** The horse lines' tiles (a tethered horse, as the local map draws them), where real horses are tied. */
+const HORSE_LINES = new Set(['horse']);
+
 /** How far (tiles) a group ranges from its home, by size (birds farther). */
 const RANGE = { tiny: 8, small: 12, medium: 20, large: 28, huge: 32 };
 /** How much of the wild there is in a settlement, and near one. */
@@ -192,6 +195,15 @@ export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
       if (r() < 0.1) add('dog', near(3), 14);
       if (r() < 0.12) add('cat', near(3), 12);
     }
+  }
+  // The horse lines of a market or an inn's yard (drawn as tethered horses once: from play, 21
+  // December 2026): real horses tied there, a string of them to each line.
+  const lines: Spot[] = [], rh = mulberry32(hashString(`${seed}#horselines#${Math.floor(x / CHUNK)},${Math.floor(y / CHUNK)}`));
+  for (const t of tilesBeside(local, x - R, y - R, x + R, y + R, HORSE_LINES)) {
+    if (lines.some((m) => Math.abs(m.x - t.x) < 6 && Math.abs(m.y - t.y) < 6)) continue;
+    lines.push(t);
+    const g = group(local, `k:horselines:${t.x},${t.y}`, SPECIES_BY_ID.get('horse')!, t, rh, 2);
+    if (g) out.push(g);
   }
   // Rats about the houses of a town, and pigeons at its markets.
   const town = buildings.filter((b) => b.site.tier !== 'village');

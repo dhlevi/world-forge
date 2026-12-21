@@ -21,12 +21,14 @@
  * Proposed numbers, to tune in play.
  */
 import { G, GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { TILE_M } from '@worldforge/core/local/chunk';
 import { check, DC } from '../../actors/checks';
 import { Health } from '../../actors/health';
 import { Inventory } from '../../actors/items/inventory';
 import { Needs } from '../../actors/needs';
 import type { PlaySession } from '../session';
-import { chebXY } from '../../util';
+import { cap, chebXY } from '../../util';
+import { callName, healthOf } from '../../world/folk-fight';
 
 export type Fuel = 'grass' | 'brush' | 'wood' | 'tree' | 'boards';
 
@@ -34,6 +36,10 @@ export type Fuel = 'grass' | 'brush' | 'wood' | 'tree' | 'boards';
 export const SCORCH_SEV = 3, SCORCH_S = 5;
 /** Townsfolk who come to a fire at most; the chance a minute one beside a burning tile beats it out; the watch's delay after arson (s, and up to as much again). */
 export const FIREFIGHTERS = 10, HELPER_PUTS = 0.3, WATCH_AFTER_S = 120;
+/** Folk and beasts run from flames within so many tiles (beasts two more). */
+export const FLEE_R = 3;
+/** The most minutes of a fire burnt through at once (coming back from the travel map). */
+export const CATCH_UP_MIN = 240;
 /** Minutes each fuel burns; its readiness to catch (a minute, from a burning neighbour, at full dryness and no wind). */
 export const BURN_MIN: Record<Fuel, number> = { grass: 3, brush: 8, wood: 25, tree: 40, boards: 20 };
 export const CATCH: Record<Fuel, number> = { grass: 0.25, brush: 0.3, wood: 0.18, tree: 0.1, boards: 0.22 };
@@ -58,7 +64,7 @@ export interface FiresData {
 export class Fires {
   private burning = new Map<string, Burning>();
   private at = 0;
-  private told = { smoke: 0, buckets: 0, flames: 0 };
+  private told: { smoke: number; buckets: number; flames: number; folk?: number } = { smoke: 0, buckets: 0, flames: 0 };
   /** For the tests: dryness fixed (null: from the weather). */
   dryOverride: number | null = null;
 
@@ -165,6 +171,27 @@ export class Fires {
     return s;
   }
 
+  /**
+   * For the travel map (from play, 21 December 2026): each fire burning, a mark at its middle (the
+   * burning tiles gathered by nearness), with how large it has grown.
+   */
+  travelMarks(): { id: string; name: string; note: string; lon: number; lat: number }[] {
+    if (!this.burning.size) return [];
+    const groups: { x: number; y: number; n: number }[] = [];
+    for (const b of this.burning.values()) {
+      const gr = groups.find((q) => Math.abs(q.x / q.n - b.x) < 60 && Math.abs(q.y / q.n - b.y) < 60);
+      if (gr) {
+        gr.x += b.x;
+        gr.y += b.y;
+        gr.n++;
+      } else groups.push({ x: b.x, y: b.y, n: 1 });
+    }
+    return groups.map((q, i) => {
+      const [lon, lat] = this.s.travel.frame.toLL([(q.x / q.n + 0.5) * TILE_M, -(q.y / q.n + 0.5) * TILE_M]);
+      return { id: `fire:${i}`, name: q.n > 200 ? 'A great fire' : q.n > 30 ? 'A fire, spreading' : 'A fire', note: `${q.n} tile${q.n > 1 ? 's' : ''} alight`, lon, lat };
+    });
+  }
+
   /** For the renderer: the tiles aflame, and the smoke about them. */
   marks(): { burn: [number, number][]; smoke: [number, number, number][] } {
     if (!this.burning.size) return { burn: [], smoke: [] };
@@ -185,11 +212,11 @@ export class Fires {
       this.at = t;
       return;
     }
-    if (this.s.state.mode !== 'local') {
-      this.at = t;
-      return;
-    }
-    const mins = Math.min(30, Math.floor((t - this.at) / 60));
+    // Away on the travel map, the fire goes on burning (from play, 21 December 2026: it seemed to go
+    // out): its minutes are kept and burnt through on coming back, CATCH_UP_MIN of them at most.
+    if (this.s.state.mode !== 'local') return;
+    if (t - this.at > CATCH_UP_MIN * 60) this.at = t - CATCH_UP_MIN * 60;
+    const mins = Math.min(CATCH_UP_MIN, Math.floor((t - this.at) / 60));
     if (mins < 1) return;
     this.at += mins * 60;
     const g = this.g, rnd = () => g.dice.random();
@@ -197,8 +224,10 @@ export class Fires {
       const now = this.at - (mins - 1 - m) * 60;
       const dry = this.dryness(now), wd = this.wind(now), w = this.s.weather.weather(now / 3600);
       const out = w.rainMm > 3 ? 0.5 : w.rainMm > 1 ? 0.25 : 0;
+      // Townsfolk come with buckets; out in the country, the farm folk and any near come with wet sacks
+      // (from play, 21 December 2026: a field burnt with no one minding it).
       const town = this.townsfolk();
-      const helped = town ? this.fight(now) : new Set<string>();
+      const helped = this.fight(now);
       const fresh: Burning[] = [];
       for (const b of [...this.burning.values()]) {
         if ((out && rnd() < out) || (town && rnd() < 0.01) || (helped.has(this.key(b.x, b.y)) && rnd() < HELPER_PUTS)) {
@@ -228,9 +257,9 @@ export class Fires {
       for (const f of fresh) if (!this.isBurning(f.x, f.y)) this.burning.set(this.key(f.x, f.y), f);
       this.harm(now);
     }
-    if (this.burning.size && this.townsfolk() && g.time - this.told.buckets > 1800) {
+    if (this.burning.size && this.fighters > 0 && g.time - this.told.buckets > 1800) {
       this.told.buckets = g.time;
-      g.say('The townsfolk come running with buckets and wet sacks, crying "Fire!", to fight the flames.');
+      g.say(this.townsfolk() ? 'The townsfolk come running with buckets and wet sacks, crying "Fire!", to fight the flames.' : 'Folk come running from the fields and farms with wet sacks and spades, crying "Fire!", to beat out the flames.');
     }
     g.refresh();
   }
@@ -242,16 +271,20 @@ export class Fires {
    */
   private fight(now: number): Set<string> {
     const g = this.g, beside = new Set<string>();
-    const near = [...this.s.people.all()].filter((r) => r.present && r.z === null && !r.fight && !r.plight && r.p.template !== 'bandit' && r.where !== 'asleep' && r.p.age >= 14 && r.p.age < 65 && chebXY(r.x, r.y, g.px, g.py) <= 30);
+    // Those who see it or smell its smoke: within thirty paces of the flames, awake, grown and able.
+    const near = [...this.s.people.all()].filter((r) => r.present && r.z === null && !r.fight && (!r.plight || r.plight === 'fleeing') && r.p.template !== 'bandit' && r.where !== 'asleep' && r.p.age >= 14 && r.p.age < 65 && !this.s.magic.lycan.folk.changed(r) && !!this.nearest(r.x, r.y, 30));
     let n = 0;
+    this.fighters = 0;
     for (const r of near) {
       let best: Burning | null = null, bd = 1e9;
       for (const b of this.burning.values()) {
         const d = chebXY(b.x, b.y, r.x, r.y);
         if (d < bd) { bd = d; best = b; }
       }
-      if (!best || bd > 25) continue;
+      if (!best || bd > 30) continue;
       if (++n > FIREFIGHTERS) break;
+      this.fighters++;
+      if (r.plight === 'fleeing') this.s.people.release(r);
       r.firefight = now + 90;
       r.where = 'fighting the fire';
       if (bd > 1) for (let i = 0; i < 8 && chebXY(best.x, best.y, r.x, r.y) > 1; i++) if (!this.s.people.stepToward(r, g, best)) break;
@@ -286,6 +319,9 @@ export class Fires {
       if (g.isVisible(b.x, b.y)) g.say('With a roar the roof falls in, and sparks fly up into the sky.');
     }
   }
+
+  /** How many came to fight the fire in the last minute. */
+  private fighters = 0;
 
   /** When the wanderer was last burnt by the flames they stand in (null: not in them). */
   private scorchedAt: number | null = null;
@@ -332,11 +368,60 @@ export class Fires {
         }
       }
     }
-    for (const r of this.s.people.all()) if (r.z === null && this.isBurning(r.x, r.y)) {
-      r.actor.get(Health)?.hurt({ kind: 'burn', sev: 3, cause: 'the flames', now });
-      if (!r.fight) this.s.strife.flee(r, g, false);
+    // Folk and beasts (from play, 21 December 2026: a herd of hares slept on as the grass burnt about
+    // them): those in the flames are burnt, and wake; those in them or close to them run from the
+    // nearest flames, if they can.
+    for (const r of this.s.people.all()) {
+      if (!r.present || r.z !== null) continue;
+      const fire = this.nearest(r.x, r.y, FLEE_R);
+      if (!fire) continue;
+      const h = healthOf(r, now), inIt = this.isBurning(r.x, r.y);
+      if (inIt && !h.dead) {
+        h.hurt({ kind: 'burn', sev: SCORCH_SEV + Math.round(g.dice.random() * 2), cause: 'the flames', now });
+        if (r.where === 'asleep') r.where = 'home';
+        if (h.dead) {
+          this.s.justice.personDied(r, g.isVisible(r.x, r.y) ? `${cap(callName(r, this.s.people.opinions))} burns to death.` : null);
+          continue;
+        }
+        if (g.isVisible(r.x, r.y) && now - (this.told.folk ?? 0) > 60) {
+          this.told.folk = now;
+          g.say(`${cap(callName(r, this.s.people.opinions))} cries out, caught in the flames!`, undefined, 'hurt');
+        }
+      }
+      // Running from the fire: not one held fast, fallen or bound, nor one already fighting it.
+      // (One fighting the fire stays by it, unless in the flames themselves.)
+      if (r.fight || (r.plight && r.plight !== 'fleeing') || ((r.firefight ?? 0) > now && !inIt) || (r.where === 'asleep' && !inIt) || h.senseless()) continue;
+      this.s.strife.flee(r, g, false, { x: fire[0], y: fire[1] });
     }
-    for (const b of this.s.fauna.all()) if (!b.health?.dead && this.isBurning(b.x, b.y)) b.health?.hurt({ kind: 'burn', sev: 3, cause: 'the flames', now });
+    const lv = this.s.fauna.lv;
+    if (lv !== null) return;
+    const scared = new Set<object>();
+    for (const b of this.s.fauna.all()) {
+      if (b.servant || b.alt > 0) continue;
+      const fire = this.nearest(b.x, b.y, FLEE_R + 2);
+      if (!fire) continue;
+      if (this.isBurning(b.x, b.y)) {
+        const h = this.s.fauna.healthOf(b, now);
+        if (!h.dead) h.hurt({ kind: 'burn', sev: SCORCH_SEV + Math.round(g.dice.random() * 2), cause: 'the flames', now });
+      }
+      // Its herd wakes and runs from the flames (a beast lying up, too), unless held fast by magic.
+      if (b.spell && (b.spell.kind === 'held' || b.spell.kind === 'asleep') && b.spell.until > now) continue;
+      if (scared.has(b.g)) continue;
+      scared.add(b.g);
+      if (b.fight) b.fight = null;
+      this.s.fauna.frighten(b.g, { x: fire[0], y: fire[1], z: null }, g);
+    }
+  }
+
+  /** The burning tile nearest a tile within r, or null. */
+  private nearest(x: number, y: number, r: number): [number, number] | null {
+    let best: [number, number] | null = null, bd = r + 1;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (!this.burning.has(this.key(x + dx, y + dy))) continue;
+      const d = Math.max(Math.abs(dx), Math.abs(dy));
+      if (d < bd) [best, bd] = [[x + dx, y + dy], d];
+    }
+    return best;
   }
 
   // ---- The wanderer's doing ---------------------------------------------------------------------
@@ -398,9 +483,14 @@ export class Fires {
   /** A fire set in a settlement where it is seen: arson (decided 17 December 2026: a disaster and a crime). */
   arson(x: number, y: number): void {
     const g = this.g, place = this.s.justice.settlement();
-    if (!place) return;
     const seen = this.s.justice.seers(g.px, g.py, g.z);
     if (!seen.length) return;
+    // Out in the country, no court hears of it; but those who saw it (a farmer whose field it is) cry out, and remember.
+    if (!place) {
+      this.s.say('"Fire!" someone cries. "Who set that?"');
+      for (const r of seen) this.s.people.opinions.add(r.p.id, r.p.name, 'saw you set a fire', -30, g.time, 60, false);
+      return;
+    }
     this.s.say('"Fire! Fire-raiser!" someone cries. "Fetch the watch!"');
     for (const r of seen) this.s.people.opinions.add(r.p.id, r.p.name, 'saw you set a fire', -30, g.time, 60, false);
     // The watch are sent for, but the fire comes first: they are some minutes coming (from play).

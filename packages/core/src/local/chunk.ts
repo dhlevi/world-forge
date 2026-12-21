@@ -1559,17 +1559,21 @@ export class LocalWorld {
    * Where a game starts: the open tile on a street or square nearest the settlement's centre
    * (the frame's origin), searched chunk by chunk outwards.
    */
-  startTile(): [number, number] {
+  startTile(near: [number, number] = [0, 0]): [number, number] {
     const good = new Set(['cobbles', 'flagstones', 'road', 'track', 'path', 'lawn', 'yard', 'grass', 'dirt']);
     let best: [number, number] | null = null, bestD = Infinity;
+    // About a tile (the start's middle, or another settlement's in the same frame: a new life in the
+    // same world, apps/game docs/design/combat.md, permadeath).
+    const ox = Math.floor(near[0] / CHUNK), oy = Math.floor(near[1] / CHUNK);
     for (let r = 0; r <= 3 && !best; r++) {
       for (let cy = -1 - r; cy <= r; cy++) for (let cx = -1 - r; cx <= r; cx++) {
         if (Math.max(Math.abs(cx + 0.5), Math.abs(cy + 0.5)) !== r + 0.5) continue;
-        const c = this.chunk(cx, cy);
+        const c = this.chunk(cx + ox, cy + oy);
         for (let k = 0; k < CHUNK * CHUNK; k++) {
           if (c.object[k] || !good.has(GROUND_TILES[c.ground[k]].name)) continue;
-          const tx = cx * CHUNK + (k % CHUNK), ty = cy * CHUNK + Math.floor(k / CHUNK);
-          const d = tx * tx + ty * ty + (GROUND_TILES[c.ground[k]].name === 'grass' ? 4e4 : 0);
+          const tx = (cx + ox) * CHUNK + (k % CHUNK), ty = (cy + oy) * CHUNK + Math.floor(k / CHUNK);
+          const dx = tx - near[0], dy = ty - near[1];
+          const d = dx * dx + dy * dy + (GROUND_TILES[c.ground[k]].name === 'grass' ? 4e4 : 0);
           if (d < bestD) {
             bestD = d;
             best = [tx, ty];
@@ -1577,7 +1581,7 @@ export class LocalWorld {
         }
       }
     }
-    return best ?? [0, 0];
+    return best ?? [near[0], near[1]];
   }
 }
 

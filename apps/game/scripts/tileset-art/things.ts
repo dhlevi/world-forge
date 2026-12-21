@@ -471,6 +471,13 @@ function stoneRing(s: Sprite, rng: Rng, r: number): void {
 }
 
 /** Animated things: their frames. */
+/** A colour from hue (0 to 1), saturation and lightness (for the wall of split light). */
+function hsl(h: number, sat: number, l: number): RGB {
+  const k = (n: number) => (n + h * 12) % 12, a = sat * Math.min(l, 1 - l);
+  const f = (n: number) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  return [f(0), f(8), f(4)];
+}
+
 export function animated(name: string): Sprite[] | null {
   const frames = (paint: (s: Sprite, rng: Rng, f: number) => void) =>
     [0, 1, 2].map((f) => {
@@ -490,6 +497,40 @@ export function animated(name: string): Sprite[] | null {
             for (let dx = -w; dx <= w; dx++) s.set(x + dx + (k === h - 1 ? lean : 0), y - k, FIRE[k === 0 ? 0 : k === h - 1 ? 3 : dx ? 1 : 2]);
           }
         });
+      });
+    case 'spell_blades': {
+      // Stage M15 (docs/design/magic.md): shards of stone and iron whirling about the tile's middle, a
+      // blur of their path about them; turning a fifth of a turn over the three frames.
+      const iron = ramp('#c8ccd4'), stone = ramp('#8a8070');
+      return frames((s, _rng, f) => {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          const d = Math.hypot(x + 0.5 - 8, y + 0.5 - 8);
+          if (d <= 7.2) s.set(x, y, iron[2], Math.round(36 + 60 * Math.max(0, 1 - Math.abs(d - 5) / 2.2)));
+        }
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 + (f / 3) * ((Math.PI * 2) / 5), ca = Math.cos(a), sa = Math.sin(a);
+          // The trail behind each shard.
+          for (let j = 1; j <= 3; j++) {
+            const b = a - j * 0.22;
+            s.line(8 + Math.cos(b) * 3, 8 + Math.sin(b) * 3, 8 + Math.cos(b) * 6.5, 8 + Math.sin(b) * 6.5, iron[3], 70 - j * 18);
+          }
+          const c = k % 2 ? stone : iron;
+          s.line(8 + ca * 2.5, 8 + sa * 2.5, 8 + ca * 6.8, 8 + sa * 6.8, c[1]);
+          s.line(8 + ca * 3 - sa * 0.8, 8 + sa * 3 + ca * 0.8, 8 + ca * 6.2 - sa * 0.6, 8 + sa * 6.2 + ca * 0.6, c[3]);
+          s.set(Math.round(8 + ca * 6.8), Math.round(8 + sa * 6.8), hex('#ffffff'));
+        }
+        s.disc(8, 8, 1.2, iron[4], 200);
+      });
+    }
+    case 'spell_prism':
+      // Stage M16: a sheet of light split into its colours, the bands running across the tile (and on
+      // from one tile of it to the next), shifting along over the three frames, with glints in it.
+      return frames((s, rng, f) => {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+          const h = (((x + y * 0.25) / 16 + f / 3) % 1 + 1) % 1, c = hsl(h, 0.7, 0.66 + 0.12 * Math.sin((y / 16) * Math.PI));
+          s.set(x, y, c, 215);
+        }
+        for (let k = 0; k < 4; k++) s.set(rng.int(16), rng.int(16), hex('#ffffff'), 235);
       });
     case 'campfire':
       return frames((s, rng, f) => {

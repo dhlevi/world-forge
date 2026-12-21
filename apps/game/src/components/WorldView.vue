@@ -46,7 +46,7 @@ const props = withDefaults(defineProps<{
   /** Settlements' plans, drawn over the land (travel map, close in). */
   plans?: PlanImage[];
   /** Signs of game found (travel map; game/field/hunt.ts), and the one chosen. */
-  signs?: { id: string; lon: number; lat: number; kind?: 'game' | 'trap' | 'camp' | 'magic'; state?: 'burning' | 'banked' | 'cold' }[];
+  signs?: { id: string; lon: number; lat: number; kind?: 'game' | 'trap' | 'camp' | 'magic' | 'fire'; state?: 'burning' | 'banked' | 'cold' }[];
   sign?: string;
   /** A cursor moved by the keys (travel map): drawn as cross-hairs, and kept in view. */
   cursor?: LL | null;
@@ -508,6 +508,23 @@ function drawSigns(g: CanvasRenderingContext2D): void {
       g.fill();
       g.fillStyle = '#5a3a1a';
       g.fillRect(x - 4, y + 3.5, 8, 1.6);
+      continue;
+    }
+    if (sg.kind === 'fire') {
+      // A fire burning (game/weather/fires.ts): tongues of flame over a smudge of smoke.
+      g.fillStyle = 'rgba(90, 86, 82, 0.55)';
+      g.beginPath();
+      g.arc(x + 2, y - 6, 4, 0, Math.PI * 2);
+      g.fill();
+      for (const [dx, h, c] of [[-3, 6, '#c8501a'], [3, 7, '#e0701e'], [0, 9, '#f0a030']] as [number, number, string][]) {
+        g.fillStyle = c;
+        g.beginPath();
+        g.moveTo(x + dx - 2.5, y + 3);
+        g.quadraticCurveTo(x + dx - 2, y + 3 - h * 0.6, x + dx, y + 3 - h);
+        g.quadraticCurveTo(x + dx + 2, y + 3 - h * 0.6, x + dx + 2.5, y + 3);
+        g.closePath();
+        g.fill();
+      }
       continue;
     }
     if (sg.kind === 'magic') {

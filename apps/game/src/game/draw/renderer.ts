@@ -129,6 +129,8 @@ export class Renderer {
   private folk: Sprite[] = [];
   /** The animals (world/fauna.ts): on the ground among the objects; birds aloft or perched over the trees, with their shadows. */
   private beasts: Sprite[] = [];
+  /** The flames of a fire (game/weather/fires.ts), as magic's flames are drawn. */
+  private fireSprites: Sprite[] = [];
   private aloft = new Container();
   private flyers: Sprite[] = [];
   private birdShadows = new Graphics();
@@ -974,14 +976,37 @@ export class Renderer {
         const x = (tx + this.ox) * TILE_PX, y = (ty + this.oy) * TILE_PX;
         this.marks.circle(x + TILE_PX / 2, y + TILE_PX / 2, TILE_PX * 0.75).fill({ color: 0x6a6662, alpha: 0.18 + 0.32 * k });
       }
+      // The flames drawn as magic's flames are (from play, 21 December 2026: one picture for all fire),
+      // or, without the tileset, as tongues of colour.
+      let nf = 0;
       for (const [tx, ty] of fm.burn) {
         if (!inView(tx, ty)) continue;
+        const look = this.tiles.get('object', 'spell_flames', tx, ty);
+        if (look) {
+          let sp = this.fireSprites[nf];
+          if (!sp) {
+            sp = this.fireSprites[nf] = new Sprite();
+            this.objects.addChild(sp);
+          }
+          nf++;
+          sp.texture = look.tex[0];
+          if (look.tex.length > 1) this.animated.push({ sprite: sp, look });
+          sp.x = (tx + this.ox) * TILE_PX + look.dx;
+          sp.y = (ty + this.oy) * TILE_PX + look.dy;
+          sp.zIndex = (ty + this.oy) * 2 + 1;
+          sp.visible = true;
+          continue;
+        }
         const x = (tx + this.ox) * TILE_PX, y = (ty + this.oy) * TILE_PX, h = ((tx * 7 + ty * 13) % 3) - 1;
         this.marks.poly([x + 2, y + 14, x + 5, y + 4 + h, x + 8, y + 14]).fill({ color: 0xe0601a, alpha: 0.9 });
         this.marks.poly([x + 7, y + 14, x + 10, y + 2 - h, x + 13, y + 14]).fill({ color: 0xf08a30, alpha: 0.9 });
         this.marks.poly([x + 5, y + 14, x + 8, y + 7, x + 11, y + 14]).fill({ color: 0xffd060, alpha: 0.95 });
       }
-    }
+      for (let i = nf; i < this.fireSprites.length; i++) {
+        this.fireSprites[i].visible = false;
+        this.fireSprites[i].texture = Texture.EMPTY;
+      }
+    } else for (const sp of this.fireSprites) sp.visible = false;
     // The wanderer's snares (world/hunting.ts): a noose on its peg, seen or remembered; a catch in it
     // shows as a red dot, bait in it as a brown one within the noose.
     if (!slice) for (let i = 0; i < this.cols * this.rows; i++) {

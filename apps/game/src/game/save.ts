@@ -130,6 +130,8 @@ export interface SaveFile extends SaveParts {
   savedAt: string;
   settings: WorldSettings;
   start: { siteId: string; siteName: string };
+  /** A new life in an old game's world: the wanderer's home, when it is not the start (whose frame the world is laid out in). */
+  home?: { siteId: string; siteName: string };
   /** Where the wanderer is now (for the list). */
   place: string;
   /** Where the wanderer stands: the tile, and the floor (a level) if not on the ground; up a tree or on a wall (game/field/climbing.ts). */
@@ -195,17 +197,18 @@ export function unpackBits(b64: string, n: number): Uint8Array {
 }
 
 /** A save of the game as it stands. */
-export function makeSave(game: Game, meta: { id: string; settings: WorldSettings; siteId: string; siteName: string; zoom?: number; roofs?: 'off' | 'on' | 'auto'; character?: ActorData; parts?: SaveParts; content?: ContentOptions; dead?: Dead; startDoy?: number }): SaveFile {
+export function makeSave(game: Game, meta: { id: string; settings: WorldSettings; siteId: string; siteName: string; home?: { siteId: string; siteName: string }; zoom?: number; roofs?: 'off' | 'on' | 'auto'; character?: ActorData; parts?: SaveParts; content?: ContentOptions; dead?: Dead; startDoy?: number }): SaveFile {
   return {
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
     generator: GENERATOR_VERSION,
     localMap: LOCAL_MAP_VERSION,
     id: meta.id,
-    title: meta.character ? `${(meta.character.components.identity as { full?: string })?.full ?? 'The wanderer'} of ${meta.siteName}, world "${meta.settings.seed}"` : `${meta.siteName}, world "${meta.settings.seed}"`,
+    title: meta.character ? `${(meta.character.components.identity as { full?: string })?.full ?? 'The wanderer'} of ${meta.home?.siteName ?? meta.siteName}, world "${meta.settings.seed}"` : `${meta.siteName}, world "${meta.settings.seed}"`,
     savedAt: new Date().toISOString(),
     settings: { ...meta.settings },
     start: { siteId: meta.siteId, siteName: meta.siteName },
+    ...(meta.home ? { home: { ...meta.home } } : {}),
     place: game.hud.place || meta.siteName,
     player: { x: game.px, y: game.py, ...(game.z !== null ? { z: game.z } : {}), ...(game.aloft ? { aloft: { ...game.aloft } } : {}) },
     time: game.time,

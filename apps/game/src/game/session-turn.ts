@@ -48,6 +48,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   // Other people's houses: what is kept there, taken, and an intruder found (game/town/households.ts).
   ps.households.run();
   ps.armsDrawn.run();
+  ps.modesty.run();
   // The factions: the wanderer's birth, and those at war with theirs (game/law/factions.ts).
   ps.factions.run();
   ps.desertion.run();

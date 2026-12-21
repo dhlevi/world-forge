@@ -323,3 +323,47 @@ take them goes back to the one robbed; the stocks are set up in a town's square 
   them (where they were taken, if the square is not known); kept in the save by the settlement's id,
   and laid again when the map is made afresh. The one sentenced stands on it, bound, for the day.
 - **Tests:** `folklaw-test.ts` (robbed, given back, the stocks set up and saved).
+
+## J8: going without clothes (decided 21 December 2026)
+
+Asked by the user: walking about without clothes causes a reaction, and is unlawful in some places;
+less so in hot lands and among tribal peoples whose faith is not strict. Decided in review: by the
+people's ways, their faith and the land's warmth.
+
+## J8, as built (21 December 2026)
+
+- **Naked and bare above** (game/law/modesty.ts): naked is nothing worn over the waist or legs; bare
+  above, nothing over the body. Excused in the water, at a bathhouse, and in a beast's shape.
+- **Strictness** (0 to 3): 1, and 1 more for a zealous faith, a half for Legalists, a half for a cold
+  land (or far north or south), 0.3 for a city; 1 less for a hot land (or near the equator), 1 less
+  among the tribes (a realm where coin is scarce), 0.3 less for a people open to strangers. Bare above
+  counts one less.
+- **What comes of it**, among those in sight within eight paces: under 0.5, nothing; up to 1.5,
+  stares and laughter, a little worse regard (once an hour each); 1.5 and over, gasps and worse
+  regard, and in a settlement the watch say to cover up, and a minute later it is indecency (a new
+  crime: a fine of 15 by the law's harshness, world/law.ts), the watch coming to take them.
+- **Tests:** `playfixes-test.ts`.
+
+## J9: hunters of what the people fear (decided 21 December 2026)
+
+Asked by the user: witch, mage, vampire and other hunters where these things are illegal, with work
+on the boards or through a guild. Decided in review: the hunters, their work, and an order to join.
+
+## J9, as built (21 December 2026)
+
+- **A company** (game/events/slayers.ts; an event, `slayers`): a captain and two, of four kinds:
+  witch-finders where witchcraft (necromancy, enchantment) is forbidden; mage-hunters where sorcery
+  (evocation, conjuration) is; vampire hunters (the Order of the Stake) where vampires, ghouls or
+  wights haunt the country; were-hunters (the Silver Hounds) on the roads and in the wilds where
+  wolves run, and always for one who bears the curse. In town, on the road and in the wilds, a
+  company of a kind once in five days at most.
+- **The wanderer:** witch-finders and mage-hunters take one charged here with that magic, or known for
+  a mage (to the court, as the watch do: yield, or fight them); were-hunters know one cursed by a
+  silver ring held to the skin (35 in 100 at meeting), and the beast in sight at once, and come to kill.
+- **Talk:** their lore (the were's cures among it); work for another hunter (a contract, as the boards
+  give: a lair cleared, a beast's bounty), which their order counts; and asking to join their order
+  (a faction of the realm: one who can fight or track, at 20, and is not their prey).
+- **The boards:** the monster-hunter schools' houses (core lore/orders.ts) already post contracts.
+- **Tests:** `playfixes-test.ts`.
+- **Not yet:** hunters going after the weres of the world (they hunt the wanderer only); a witch
+  named to the witch-finders by the folk.

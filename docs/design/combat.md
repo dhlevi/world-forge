@@ -343,3 +343,23 @@ the chance stayed the beginner's skill against an easy mark, about one in two. N
   no dodging and no guard, 25 to strike, the blow on the part aimed at, half as deep again.
 - The first blow wakes or warns them, so only it gains. The telling says so ("The bison lies
   helpless."; "never sees it coming"). A shot at a sleeping beast gains 25 (it was 10).
+
+## A new life in the same world (decided 21 December 2026)
+
+Asked by the user: after a character dies, a new character in the same world. Decided in review:
+the world's history stays.
+
+- **Begun** from the death window ("Begin a new life in this world") or a dead game in the list of
+  saves ("New life in this world"): the same world (made again if another is loaded), a start
+  chosen and a character made as for a new game.
+- **The frame:** the world is laid out in the old game's frame (its start: worker `start` with
+  `home`), and the new character set down at their own home (core local/chunk.ts, `startTile`
+  about a tile). The save keeps both: `start` (the frame) and `home`.
+- **What stays** (game/heritage.ts): the land (objects changed, burnt and dug ground, fallen roofs,
+  things left, fires, beasts gone or wounded, herbs gathered, veins worked); the dead; the people's
+  own records before the law; outbreaks and vermin; the markets and realms; the places below,
+  lifted curses, labyrinths and households; and the old wanderer's body where they fell, with all
+  they carried. The calendar goes on: the new life begins the morning after.
+- **What does not:** anything of the old character (fame, crimes, debts, ties, quests, magic,
+  beasts, camps, snares, what the people thought of them, what they knew of the map).
+- **Tests:** `playfixes-test.ts`.

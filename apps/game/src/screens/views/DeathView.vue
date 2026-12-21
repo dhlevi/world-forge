@@ -13,9 +13,10 @@ const days = Math.floor(d.at / 86400) + 1;
     <h2>{{ d.name }} is dead</h2>
     <p>Died of {{ d.cause }}, on day {{ days }}, at {{ screen.place }}.</p>
     <p v-if="screen.scars.length" class="dim">They bore {{ screen.scars.join('; ') }}.</p>
-    <p class="dim">The world goes on without them.</p>
+    <p class="dim">The world goes on without them. A new character may begin in it, where what happened stays: the dead stay dead, and {{ d.name }}'s body lies where they fell.</p>
     <div class="acts">
-      <button class="primary" @click="screen.toTitle()">Return to the title</button>
+      <button class="primary" @click="screen.newLife()">Begin a new life in this world</button>
+      <button @click="screen.toTitle()">Return to the title</button>
       <button @click="screen.close()">Look at the map one last time</button>
     </div>
   </div>

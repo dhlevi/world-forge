@@ -915,6 +915,9 @@ export class Spellcasting extends FieldWork {
     // A thing made already there (a mote, an older area) gives way; what lay under it is kept.
     const old = this.made.find((m) => m.x === x && m.y === y && m.z === g.z);
     if (old) this.made = this.made.filter((m) => m !== old);
+    // Magical flames set what will burn under them alight, and the fire spreads as any fire does
+    // (game/weather/fires.ts: from play, 21 December 2026).
+    if (obj === 'spell_flames' && g.z === null) this.s.fires.ignite(x, y, true);
     g.map.setObjectAt(x, y, g.z, id);
     this.made.push({ x, y, z: g.z, obj: id, was: old ? old.was : was, until, props: this.castProps, ...(o.zone ? { zone: o.zone } : {}) });
     return true;
@@ -937,17 +940,12 @@ export class Spellcasting extends FieldWork {
       g.camps.setFire(g, camp, false);
       return true;
     }
-    if (g.z === null && this.s.fires.quench(x, y)) {
-      g.refresh();
-      return true;
-    }
+    // A fire in the grass and magical flames on the same tile (the flames set it alight): both go.
+    const burnt = g.z === null && this.s.fires.quench(x, y);
     const flames = this.made.find((m) => m.x === x && m.y === y && m.z === g.z && m.zone?.id === 'flames');
-    if (flames) {
-      this.unmake(flames);
-      g.refresh();
-      return true;
-    }
-    return false;
+    if (flames) this.unmake(flames);
+    if (burnt || flames) g.refresh();
+    return burnt || !!flames;
   }
 
   /** Lights a camp's fire laid on a tile; whether it caught. */

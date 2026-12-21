@@ -56,6 +56,8 @@ export class GameApp {
   private catalogueP: Promise<Catalogue> | null = null;
   /** A saved game being loaded: the world is made from its settings, then it is restored. */
   private loading = shallowRef<SaveFile | null>(null);
+  /** A new life in an old game's world (game/heritage.ts): that game, until the new one begins. */
+  private heritage: SaveFile | null = null;
 
   constructor() {
     // Errors that escape show on the menus (the game's log shows them while playing).
@@ -111,6 +113,7 @@ export class GameApp {
   }
 
   newGame(): void {
+    this.heritage = null;
     this.state.error = '';
     this.state.note = '';
     this.state.viewCentre = null;
@@ -214,21 +217,51 @@ export class GameApp {
   /** Starts a game: the home town is laid out, then play begins with this character. */
   beginGame(character: Actor, homeId: string): void {
     const site = [...this.state.starts, ...this.state.deepStarts].find((s) => s.id === homeId);
+    // A new life in an old world: laid out in its frame, set down at the new home.
+    const h = this.heritage;
+    if (h) return this.launch(h.start.siteId, `Laying out ${site?.name ?? 'the town'}`, character, null, homeId, h);
     this.launch(homeId, `Laying out ${site?.name ?? 'the town'}`, character, null);
   }
 
-  private launch(siteId: string, stage: string, character: Actor | null, restore: SaveFile | null): void {
+  /**
+   * A new life in the world of a game whose wanderer has died (game/heritage.ts): the same world
+   * (made again if another is loaded), a start chosen and a character made, and what happened in
+   * it kept.
+   */
+  newLife(dead: SaveFile): void {
+    this.heritage = dead;
+    this.loading.value = null;
+    this.state.error = '';
+    this.state.note = `A new life in the world of ${dead.title.replace(/, world .*$/, '')}: choose where they begin.`;
+    const same = this.state.worldSettings && JSON.stringify(this.state.worldSettings) === JSON.stringify({ ...this.state.worldSettings, ...dead.settings });
+    this.state.settings = { ...this.state.settings, ...dead.settings };
+    if (same && this.state.starts.length) this.screens.switchTo(new StartScreen(this));
+    else this.makeWorld();
+  }
+
+  /** A new life from a dead wanderer's saved game in the list. */
+  async newLifeFrom(id: string): Promise<void> {
+    const s = await loadSave(id);
+    if (s?.dead) this.newLife(s);
+  }
+
+  private launch(siteId: string, stage: string, character: Actor | null, restore: SaveFile | null, home?: string, heritage?: SaveFile): void {
     this.screens.switchTo(new ProgressScreen(this, stage, 0.5));
     this.bus.once('world.started', (m) => {
       this.loading.value = null;
+      this.heritage = null;
+      // A game laid out in another's frame (a new life in an old world): its home, and the frame's start.
+      const homeSite = m.home ?? (restore?.home ? [...this.state.starts, ...this.state.deepStarts].find((s) => s.id === restore.home!.siteId) : undefined);
       const play = new PlayScreen(this, {
-        site: m.site, tile: m.tile, sites: m.sites, gameId: restore?.id ?? newGameId(),
+        site: homeSite ?? m.site, tile: m.tile, sites: m.sites, gameId: restore?.id ?? newGameId(),
         settings: { ...(this.state.worldSettings ?? this.state.settings) }, restore, character,
         content: { ...this.state.content },
+        ...(homeSite ? { frame: m.site } : {}),
+        ...(heritage ? { heritage } : {}),
       });
       this.screens.switchTo(play);
     });
-    this.worker.start(siteId);
+    this.worker.start(siteId, home);
   }
 
   // ---- Saved games ---------------------------------------------------------------------------

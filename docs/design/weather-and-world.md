@@ -227,3 +227,20 @@ Built in `apps/game/src/game/weather/digging.ts`; tested in `digging-test.ts`.
   joined to the worked-out fires.
 - Whether floods and fires change the economy of the towns about (harvests lost, prices).
 - How much stored change the save can bear, and how long changes are kept far from the wanderer.
+
+## Fire, from play (21 December 2026)
+
+- **One picture:** a fire's flames are drawn with the magical flames' picture (game/draw/renderer.ts).
+- **Magical flames** set what will burn under them alight (game/magic/magic.ts, `place`), and the fire
+  spreads as any fire does.
+- **Folk and beasts:** those in the flames are burnt and wake; those within three tiles (beasts five)
+  run from the nearest flames (`Resident.fleeFrom`; a herd frightened from it), unless held fast by
+  magic. Folk burnt to death die as any death.
+- **Fought anywhere:** grown, able folk within thirty paces of the flames come to fight them, in town
+  or country (the farm folk with wet sacks), ten at most; those fighting it stay by it, unless in
+  the flames. A fire set where it is seen out in the country: those who saw it think the worse.
+- **On the travel map:** each fire burning is marked (`Fires.travelMarks`), with how large it has
+  grown, among the places to go.
+- **While away:** the fire's minutes are kept and burnt through on coming back to the local map,
+  four hours at most at once (`CATCH_UP_MIN`).
+- **Tests:** `playfixes-test.ts`.

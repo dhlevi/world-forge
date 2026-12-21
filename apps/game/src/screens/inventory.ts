@@ -689,7 +689,11 @@ export class InventoryScreen extends Screen {
     for (const b of inv.backItems()) push(b);
     for (const i of inv.onBelt()) push(i);
     for (const c of inv.containers()) for (const i of [...inv.strapped(c.uid), ...inv.children(c.uid)]) push(i);
-    for (const s of this.spots()) for (const i of this.groundAt(s)) refs.push({ from: 'ground', x: s.x, y: s.y, uid: i.uid });
+    // What lies about, and what is in it (a body's gear, one thing at a time).
+    for (const s of this.spots()) for (const i of this.groundAt(s)) {
+      refs.push({ from: 'ground', x: s.x, y: s.y, uid: i.uid });
+      for (const j of this.groundInside(s, i.uid)) refs.push({ from: 'ground', x: s.x, y: s.y, uid: j.uid });
+    }
     return refs;
   }
 

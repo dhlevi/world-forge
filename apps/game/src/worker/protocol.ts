@@ -708,7 +708,8 @@ export type ToWorker =
   /** A plain request (worker/requests.ts). */
   | RequestMessage
   | { type: 'world'; settings: WorldSettings }
-  | { type: 'start'; id: string }
+  /** `home`: a new life in an old game's world (its frame `id`): set down at this settlement instead. */
+  | { type: 'start'; id: string; home?: string }
   | { type: 'chunk'; cx: number; cy: number }
   /** A 256 px map tile of the world (Web Mercator z/x/y), for the world view. */
   | { type: 'tile'; id: number; z: number; x: number; y: number; layer: ViewLayer }
@@ -741,7 +742,7 @@ export type FromWorker =
   | AnswerMessage
   | { type: 'progress'; stage: string; pct: number }
   | { type: 'world'; ms: number; starts: StartSite[]; summary: WorldSummary; cultures: CultureSet; deepStarts: StartSite[] }
-  | { type: 'started'; site: StartSite; tile: [number, number]; sites: LocalSite[]; ms: number }
+  | { type: 'started'; site: StartSite; tile: [number, number]; sites: LocalSite[]; ms: number; home?: StartSite }
   | { type: 'chunk'; chunk: ChunkData }
   | { type: 'tile'; id: number; bitmap: ImageBitmap | null }
   | { type: 'route'; id: number; steps: RouteStep[] | null; minutes: number; partial: boolean }

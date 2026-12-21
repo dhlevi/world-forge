@@ -55,6 +55,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
       ['Prayer', 'Shift+P: pray to keep your piety (more at a temple of your faith, more again at its holy places), choose a patron among its gods and saints, and call on them for help by what they answer: healing, courage, fair winds, a safe road and the like, each with its chance and cost in piety'],
       ['Crafting', 'Shift+M: what can be made from what you carry and what lies beside you (a log where it fell, your cart), at a bench hired from a craftsman; right-click a log to work it, a sheep to shear it, open ground to cut nettles'],
       ['Read the sky', 'Shift+W: what weather is coming (Survival)'],
+      ['Read', 'Shift+X: what is written near: a notice board within a few paces, a signpost\'s arms, or the sign over the nearest door (in the land\'s script, as well as you read it)'],
     ],
   },
   {

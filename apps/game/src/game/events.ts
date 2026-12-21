@@ -47,6 +47,7 @@ import { BRAWL, COLLECTOR, CRY, DRUNK, FESTIVAL, FIRE, THIEF, collectorsSetOn } 
 import { FEUD, MESSENGER, RIVAL } from './events/ties';
 import { CAMP, PATROL, WAR_W } from './events/army';
 import { HUNTERS, PILGRIMS, WARDENS, WAYFARER_W } from './events/wayfarers';
+import { preyHere, SLAYERS, SLAYERS_AGAIN_D, SLAYERS_W } from './events/slayers';
 
 /** Bounty hunters on a fugitive's trail (J4): how often (a weight beside the rest), and the days at least between them. */
 export const HUNTERS_W = 3, HUNTERS_AGAIN_D = 4;
@@ -55,10 +56,10 @@ export const HUNTERS_W = 3, HUNTERS_AGAIN_D = 4;
 const KINDS: Record<EventKind, EventKindDef> = {
   cart: CART, wounded: WOUNDED, wolfboy: WOLFBOY, pedlar: PEDLAR, caravan: CARAVAN, lost: LOST,
   thief: THIEF, brawl: BRAWL, fire: FIRE, festival: FESTIVAL, cry: CRY, drunk: DRUNK, collector: COLLECTOR,
-  rival: RIVAL, feud: FEUD, messenger: MESSENGER, patrol: PATROL, camp: CAMP, wardens: WARDENS, pilgrims: PILGRIMS, hunters: HUNTERS,
+  rival: RIVAL, feud: FEUD, messenger: MESSENGER, patrol: PATROL, camp: CAMP, wardens: WARDENS, pilgrims: PILGRIMS, hunters: HUNTERS, slayers: SLAYERS,
 };
 
-export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims' | 'hunters';
+export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims' | 'hunters' | 'slayers';
 type Where = 'road' | 'wilds' | 'town';
 
 /** A person of an event, by their part in it. */
@@ -103,7 +104,7 @@ const GAP_H = 20, QUIET_H = [24, 48], FIRST_H = 12;
 /** Days before the same kind happens again. */
 const AGAIN_D = 3;
 /** How long an event's people stay about (hours). */
-const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12, wardens: 2, pilgrims: 4, hunters: 3 };
+const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12, wardens: 2, pilgrims: 4, hunters: 3, slayers: 3 };
 /** What happens in a town only after dark (20:00 to 05:00), and only by day. */
 const NIGHT = new Set<EventKind>(['cry', 'drunk']), DAY = new Set<EventKind>(['thief', 'fire', 'festival']);
 /** Events that press on the wanderer (only one at a time). */
@@ -197,6 +198,8 @@ export class Events {
     // Bounty hunters, on the roads and in the wilds of the realm whose gaol the wanderer broke out of (J4).
     const f = this.s.prison.fugitive;
     if (f && where !== 'town' && (!f.realm || f.realm.id === this.s.desertion.here()?.id) && (this.last.hunters ?? -1e12) <= now - HUNTERS_AGAIN_D * 86400) out.push(['hunters', HUNTERS_W]);
+    // Hunters of what the people fear (J9: game/events/slayers.ts): where their prey is forbidden or haunts.
+    if ((this.last.slayers ?? -1e12) <= now - SLAYERS_AGAIN_D * 86400 && preyHere(this, where).length) out.push(['slayers', SLAYERS_W[where]]);
     return out;
   }
 

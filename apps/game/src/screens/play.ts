@@ -197,6 +197,12 @@ export class PlayScreen extends Screen {
       this.inspect(this.session.hud.mode === 'look' ? this.session.game.cursor ?? undefined : undefined);
       return true;
     }
+    // Shift+X: read what is written near (a notice board, a signpost, the sign over a door).
+    if (e.code === 'KeyX' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && this.session.state.mode === 'local') {
+      this.session.readNear();
+      this.session.redraw();
+      return true;
+    }
     if (e.code === 'KeyG' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player) {
       this.showGroom();
       return true;
@@ -422,6 +428,13 @@ export class DeathScreen extends Screen {
   toTitle(): void {
     this.close();
     this.play.app.toTitle();
+  }
+
+  /** A new character in this world, which keeps what happened in it (game/heritage.ts). */
+  newLife(): void {
+    const snap = this.play.session.snapshot();
+    this.close();
+    this.play.app.newLife(snap);
   }
   key(e: KeyboardEvent): boolean {
     if (e.code === 'Enter') this.toTitle();

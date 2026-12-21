@@ -234,8 +234,9 @@ function doAct(i: number): void {
               <div class="it row-it" draggable="true" :class="cls(refGround(s, i))" v-on="on(refGround(s, i))">
                 <span>{{ itemName(i) }}<span v-if="i.owner" class="theirs" title="Kept here by the household: taking it is theft."> (theirs)</span></span><span class="dim">{{ info(i) }}</span>
               </div>
-              <div v-for="j in screen.groundInside(s, i.uid)" :key="j.uid" class="it row-it inner">
-                <span>{{ itemName(j) }}</span>
+              <!-- What is in it (a body's gear, a chest's things): each may be chosen and taken on its own. -->
+              <div v-for="j in screen.groundInside(s, i.uid)" :key="j.uid" class="it row-it inner" draggable="true" :class="cls(refGround(s, j))" v-on="on(refGround(s, j))">
+                <span>{{ itemName(j) }}</span><span class="dim">{{ info(j) }}</span>
               </div>
             </template>
             <div v-if="!screen.shown(screen.groundAt(s)).length" class="empty">{{ screen.groundAt(s).length ? 'nothing of that kind' : 'nothing' }}</div>
@@ -351,7 +352,7 @@ function doAct(i: number): void {
 .it.on, .box-head.on { border-color: var(--accent); color: var(--accent); }
 .it.picked { background: #3a3220; border-color: #c9a24a; }
 .row-it { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
-.row-it.inner { margin-left: 16px; opacity: 0.8; cursor: default; }
+.row-it.inner { margin-left: 16px; opacity: 0.85; }
 .empty { color: var(--dim); font-size: 0.88em; font-style: italic; }
 .theirs { color: #d98a6a; font-size: 0.9em; }
 .list { display: flex; flex-direction: column; gap: 6px; }

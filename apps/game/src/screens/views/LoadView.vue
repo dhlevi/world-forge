@@ -53,6 +53,7 @@ async function importFile(e: Event): Promise<void> {
             <span class="btns">
               <button v-if="!s.dead" class="primary" @click="app.continueGame(s.id)">Continue</button>
               <button v-else-if="revive" title="Developer: carry on, the death undone" @click="app.continueGame(s.id, true)">Revive</button>
+              <button v-if="s.dead" class="primary" title="A new character in this world, which keeps what happened in it" @click="app.newLifeFrom(s.id)">New life in this world</button>
               <button @click="exportOne(s.id)">Export</button>
               <button @click="app.removeSave(s)">Delete</button>
             </span>

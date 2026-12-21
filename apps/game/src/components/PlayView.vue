@@ -540,6 +540,7 @@ onBeforeUnmount(() => {
       :camps="session.campsAway"
       :destinations="() => session.quests.destinations()"
       :magic-marks="() => session.magic.looseEnds.marks()"
+      :fire-marks="() => session.fires.travelMarks()"
       :known-way="(id: string) => session.deep.mouthKnown(id)"
       :at-sea="() => session.voyages.active"
       :hazards="() => session.hazards.marks()"

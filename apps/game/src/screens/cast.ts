@@ -86,8 +86,10 @@ export class CastScreen extends Screen {
   enter(): void {
     this.whileOpen(this.play.player!.watch(() => this.state.version++));
     // A click on the map chooses the place to cast at.
+    // While choosing (the window put away), the click chooses and brings the window back.
     this.play.mapPick = (x, y) => {
       this.pickPlace(x, y);
+      this.state.picking = false;
       return true;
     };
     const aims = this.aims();
@@ -324,6 +326,17 @@ export class CastScreen extends Screen {
     this.play.showImbue();
   }
 
+  /** Choosing a place on the map: the window put away until a tile is clicked, or Enter, Esc or P. */
+  startPicking(): void {
+    this.state.picking = true;
+    const a = this.aims().find((x) => x.place);
+    if (a && a.t.kind === 'tile') this.pickPlace(a.t.x, a.t.y);
+  }
+
+  stopPicking(): void {
+    this.state.picking = false;
+  }
+
   spellcraft(): void {
     this.close();
     this.play.showSpellcraft();
@@ -342,9 +355,7 @@ export class CastScreen extends Screen {
       return true;
     }
     if (e.code === 'KeyP') {
-      this.state.picking = true;
-      const a = this.aims().find((x) => x.place);
-      if (a && a.t.kind === 'tile') this.pickPlace(a.t.x, a.t.y);
+      this.startPicking();
       return true;
     }
     if (e.code === 'Escape' || (e.code === 'KeyA' && e.shiftKey)) this.close();
