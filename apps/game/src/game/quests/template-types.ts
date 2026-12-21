@@ -12,8 +12,8 @@ export type RoleSource =
   | 'giver' | 'regionPredator' | 'regionHide' | 'nearTown' | 'nearLair' | 'giverBeasts' | 'deepLair'
   | 'obligationParty' | 'obligationRecord' | 'obligationKin' | 'giverTie' | 'fixedSpecies' | 'regionMonster' | 'belowMonster'
   | 'warAlly' | 'warFoe' | 'warBand' | 'captive' | 'giverTown' | 'deepCavern' | 'deepPrey' | 'belowCity'
-  | 'later' | 'townFolk' | 'named' | 'struckSpot' | 'denNear' | 'seaPort';
-export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster', 'warAlly', 'warFoe', 'warBand', 'captive', 'giverTown', 'deepCavern', 'deepPrey', 'belowCity', 'later', 'townFolk', 'named', 'struckSpot', 'denNear', 'seaPort'];
+  | 'later' | 'townFolk' | 'named' | 'struckSpot' | 'denNear' | 'seaPort' | 'townCursed';
+export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster', 'warAlly', 'warFoe', 'warBand', 'captive', 'giverTown', 'deepCavern', 'deepPrey', 'belowCity', 'later', 'townFolk', 'named', 'struckSpot', 'denNear', 'seaPort', 'townCursed'];
 
 /** What to do if a role cannot be filled when the quest is made. */
 export type OnMissing = 'abort' | 'skip';
@@ -23,8 +23,8 @@ export const ON_MISSING: readonly OnMissing[] = ['abort', 'skip'];
 export const ON_INVALIDATED: readonly OnInvalidated[] = ['reassign', 'pivot', 'overtaken', 'waive', 'ignore', 'fail'];
 
 /** What must hold in the world for a template to be offered. */
-export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation' | 'town.plague' | 'town.open' | 'giver.rats' | 'giver.fox' | 'deep.war' | 'deep.ally' | 'deep.beasts' | 'deep.ruin' | 'deep.horror' | 'deep.city' | 'country.below' | 'town.port';
-export const PRECONDITIONS: readonly Precondition[] = ['giver.rats', 'giver.fox', 'country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation', 'town.plague', 'town.open', 'deep.war', 'deep.ally', 'deep.beasts', 'deep.ruin', 'deep.horror', 'deep.city', 'country.below', 'town.port'];
+export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation' | 'town.plague' | 'town.open' | 'giver.rats' | 'giver.fox' | 'deep.war' | 'deep.ally' | 'deep.beasts' | 'deep.ruin' | 'deep.horror' | 'deep.city' | 'country.below' | 'town.port' | 'town.vampire' | 'town.were';
+export const PRECONDITIONS: readonly Precondition[] = ['giver.rats', 'giver.fox', 'country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation', 'town.plague', 'town.open', 'deep.war', 'deep.ally', 'deep.beasts', 'deep.ruin', 'deep.horror', 'deep.city', 'country.below', 'town.port', 'town.vampire', 'town.were'];
 
 export type BeatKind = 'hook' | 'investigate' | 'complication' | 'confrontation' | 'aftermath';
 export const BEAT_KINDS: readonly BeatKind[] = ['hook', 'investigate', 'complication', 'confrontation', 'aftermath'];
@@ -45,6 +45,8 @@ export interface RoleSpec {
   curse?: string;
   /** belowMonster: the kind of place below whose monsters it takes (core local/fauna.ts `monstersOf`). */
   below?: 'sewer' | 'crypt' | 'cave';
+  /** townCursed: the kind of cursed one the town has seen (game/magic/sightings.ts). */
+  cursedKind?: 'vampire' | 'were';
   /** townFolk: the trades wanted (a pattern); later: the trades preferred. */
   trades?: string;
   /**
@@ -195,6 +197,8 @@ export interface Template {
   pests?: 'rats' | 'fox';
   /** Places that post it (their role or kind, a pattern), and trades that ask it. */
   posts?: string;
+  /** Posted before all else where it holds (the watch's bounty on a vampire or a were). */
+  urgent?: boolean;
   asks?: string;
   /** Days until something is due (a debt), from when it was taken (an obligation may set its own). */
   dueDays?: number;

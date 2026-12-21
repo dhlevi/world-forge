@@ -190,4 +190,23 @@ export const PLAGUE_JOBS: Template[] = [
     text: 'The plague is in the town, and I will not stay to die of it. I must get to {dest}, {km} km to the {dir}, before they shut the gates. Will you see me there safely?',
     asks: 'merchant|trader|banker|goldsmith|noble|lord|lady|steward|widow|scholar', wordsByTrade: [], reward: { base: 20, perKm: 1.5, regard: 12 },
   },
+  // The watch's bounty on the town's vampire or were (21 December 2026; game/magic/sightings.ts): posted first where one has been seen.
+  {
+    id: 'watch_vampire', title: 'By order of the watch: the vampire', text: 'One of the dead that walk is among the folk of {town}: it has been seen, and sleepers wake pale.{preyNamed} By order of the watch, {giver} will pay for it destroyed, within {days} days. Silver, fire, and the stake.',
+    baseLevel: 'job', preconditions: ['town.vampire'], roles: { giver: GIVER, prey: { source: 'townCursed', cursedKind: 'vampire', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 21, urgent: true,
+    reward: { base: 80, regard: 25 }, posts: '^(barracks|command|moot|moot hall|guildhall|inn|tavern|temple)$', asks: 'sergeant|watch|captain|reeve|bailiff|alderman',
+    beats: [
+      { id: 'hunt', kind: 'confrontation', title: 'The vampire', tasks: [{ type: 'defeat', role: 'prey', label: 'The vampire of {town} destroyed', count: 1 }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the vampire is destroyed' }], next: null },
+    ],
+  },
+  {
+    id: 'watch_were', title: 'By order of the watch: the were', text: 'A were runs among the folk of {town}: a beast under the moon, and one of us by day.{preyNamed} By order of the watch, {giver} will pay for it killed, within {days} days. Silver bites where steel does not.',
+    baseLevel: 'job', preconditions: ['town.were'], roles: { giver: GIVER, prey: { source: 'townCursed', cursedKind: 'were', onMissing: 'abort', onInvalidated: 'ignore' } }, start: 'hunt', days: 30, urgent: true,
+    reward: { base: 60, regard: 25 }, posts: '^(barracks|command|moot|moot hall|guildhall|inn|tavern|temple)$', asks: 'sergeant|watch|captain|reeve|bailiff|alderman',
+    beats: [
+      { id: 'hunt', kind: 'confrontation', title: 'The were', tasks: [{ type: 'defeat', role: 'prey', label: 'The were of {town} killed', count: 1 }], next: 'claim' },
+      { id: 'claim', kind: 'aftermath', title: 'Paid', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} the were is dead' }], next: null },
+    ],
+  },
 ];

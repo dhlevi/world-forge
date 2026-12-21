@@ -108,6 +108,10 @@ export class Talking {
     out.push(...sea.slice(0, seafolk ? 4 : 1));
     // Fires and floods about (game/weather/hazards.ts; X5c).
     out.push(...this.s.hazards.rumours().slice(0, 2));
+    // Pale sleepers: a vampire hidden in the town (Stage V2).
+    out.push(...this.s.magic.vamp.folk.rumours());
+    // Vampires and weres seen, here and in the towns about (game/magic/sightings.ts).
+    out.push(...this.s.magic.sightings.rumours());
     if (place && this.s.law.wanted(place.id)) out.push('The watch are asking after someone of your look. I would keep my head down, if I were them.');
     for (const tie of r.p.ties.filter((x) => /feud|rival|debt|owe|quarrel/.test(`${x.kind} ${x.text}`)).slice(0, 2)) {
       const t = `${tie.text.charAt(0).toLowerCase()}${tie.text.slice(1)}`;

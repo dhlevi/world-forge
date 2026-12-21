@@ -7,6 +7,7 @@
  *
  * `paintPortrait` is arithmetic on pixels, with no canvas, so that scripts can run it.
  */
+import { cursePallor } from '../../actors/daylight';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { WEAR_SHAPE, type BeardStyle, type FigureKind, type FigureSpec, type HairStyle } from '@worldforge/core/local/figures';
 import type { Actor } from '../../actors/actor';
@@ -654,7 +655,7 @@ export function portraitOf(a: Actor, figure: FigureSpec = figureOf(a)): Portrait
     hair: { ...f.hair, ...(body ? { cm: Math.round(body.hairCm) } : {}) },
     beard: { style: body?.beardShown() === 'stubble' ? 'stubble' : f.beard.style, colour: f.beard.colour, ...(body ? { cm: Math.round(body.beardCm) } : {}) },
     ...(kempt ? { unkempt: kempt === 'Ragged' ? 2 : 1 } : {}),
-    grime: (n?.grime ?? 0) / 100, blood: (n?.bloodied ?? 0) / 100, pallor: h ? clamp((0.92 - h.bloodShare()) / 0.4, 0, 1) : 0,
+    grime: (n?.grime ?? 0) / 100, blood: (n?.bloodied ?? 0) / 100, pallor: Math.max(h ? clamp((0.92 - h.bloodShare()) / 0.4, 0, 1) : 0, cursePallor(a)),
     ...(h?.dead ? { dead: true, shut: true } : h?.senseless() ? { shut: true } : {}),
     marks, lost: (h?.d.lost ?? []).filter((p) => /^(eye|ear)\.|^nose$/.test(p)),
     seed: hashString(a.get(Identity)?.name ?? 'someone'),

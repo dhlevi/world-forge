@@ -98,6 +98,12 @@ export function setFistsInstead(fn: ((b: Blow) => Blow | null) | null): void {
   fistsInstead = fn;
 }
 
+/** A blow more for one inventory's bearer: a vampire's fangs (game/magic/vampirism.ts sets it; null: none). */
+let blowMore: ((inv: Inventory) => Blow | null) | null = null;
+export function setBlowMore(fn: ((inv: Inventory) => Blow | null) | null): void {
+  blowMore = fn;
+}
+
 export function armsOf(inv: Inventory): Arms {
   const instead = armsInstead?.(inv);
   if (instead) return instead;
@@ -128,6 +134,8 @@ export function armsOf(inv: Inventory): Arms {
   blows.push({ id: 'kick', name: 'Kick', kind: 'bruise', sev: 2.5, seconds: 1.4, deep: 0.2, reach: 1, skill: 'unarmed', with: 'your foot' });
   const wm = weapon ? melee(weapon)! : null;
   if (fistsInstead) for (let i = 0; i < blows.length; i++) if (blows[i].skill === 'unarmed') blows[i] = fistsInstead(blows[i]) ?? blows[i];
+  const more = blowMore?.(inv);
+  if (more) blows.push(more);
   return { weapon, shield, blows, parrySkill: wm?.parry ? wm.skill : null, parry: wm?.parry ?? 0, block: shield ? (melee(shield)?.block ?? 0) * armsFactor(shield.stuff) * keen(shield) : 0 };
 }
 

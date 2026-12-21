@@ -227,11 +227,19 @@ export class Quests implements QuestEngine {
     const posting = (p: SitePlace) => TEMPLATES.filter((t) => t.posts && new RegExp(t.posts).test(p.role ?? p.kind));
     const posters = site.places.filter((p) => posting(p).length).map((p) => ({ p, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.p);
     const n = 3 + Math.floor(rnd() * 3), out: Quest[] = [];
+    // The watch's bounty on a vampire or a were seen in the town (game/magic/sightings.ts) goes up first, at the first place that posts it.
+    const giverOf = (p: SitePlace): RoleRef => ({ kind: 'place', id: p.id, placeId: p.id, name: placeName(p.name), siteId: site.id, siteName: site.name, lon: p.lon, lat: p.lat });
+    for (const t of TEMPLATES.filter((x) => x.urgent && x.posts)) {
+      const p = posters.find((x) => new RegExp(t.posts!).test(x.role ?? x.kind) && this.holds(t, giverOf(x), c));
+      if (!p) continue;
+      const q = this.make(t, giverOf(p), c, hashString(`${site.id}#${p.id}#${t.id}`), { lon: site.lon, lat: site.lat });
+      if (q) out.push(this.known(q));
+    }
     for (const p of posters) {
       if (out.length >= n) break;
-      const giver: RoleRef = { kind: 'place', id: p.id, placeId: p.id, name: placeName(p.name), siteId: site.id, siteName: site.name, lon: p.lon, lat: p.lat };
+      const giver = giverOf(p);
       const seed = hashString(`${site.id}#${p.id}#${week}`);
-      const choices = posting(p).filter((t) => this.holds(t, giver, c));
+      const choices = posting(p).filter((t) => !t.urgent && this.holds(t, giver, c));
       const t = choices[Math.floor(mulberry32(seed)() * choices.length)];
       if (!t || out.some((x) => x.giver.name === giver.name)) continue;
       const q = this.make(t, giver, c, seed, { lon: site.lon, lat: site.lat });

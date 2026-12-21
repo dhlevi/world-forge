@@ -88,6 +88,7 @@ design round); XL, several stages (a new system that others build on).
 | C5 | Being dirty, or wearing dirty clothes, makes social checks harder. **Done** (21 November 2026). | S |
 | N4 | Beggars, the homeless and brigands in the streets, by the town's figures. **Done** (21 November 2026). | M |
 | N3 | Streets feel more alive: more people about, some simply walking. **Done** (21 November 2026). | M |
+| N39 | Vampirism (21 December 2026; the user's design, decided in review): a curse from a vampire's bite; no food or drink, no ageing; silver; blood keeps one human, and the thirst makes one stronger, more monstrous and weaker to the sun; a craving; the end a katakan (the life over); the amulet; hard cures; drinking from the helpless and the willing; the drained rising; higher vampires in towers and cities, katakan in the wild. [vampirism.md](design/vampirism.md): **V1** the curse and the thirst; **V2** the vampires of the world (both built 21 December 2026); then the cursed seen and hunted (sightings, the watch's bounty, the hunters' search; built the same day). | XL |
 | N2 | People speak their own language, or one they share with the wanderer. **Done** (21 November 2026). | M |
 | T2 | Route choices on the travel map: fastest, direct, keep to roads, cross rivers or not. **Done** (21 November 2026). | M |
 | I1 | Arriving in a town or city from the travel map always opens the in-town view. **Done** (22 November 2026). | S |

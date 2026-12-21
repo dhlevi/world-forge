@@ -78,6 +78,8 @@ export const AT_FACE: Coinage = { here: () => '?', rate: () => 1 };
 
 export class Inventory extends Component {
   static readonly key = 'inventory';
+  /** Silver burns the bearer (a vampire, Stage V1; set by game/magic/vampirism.ts, not saved). */
+  silverBurns = false;
   constructor(public d: InventoryData) {
     super();
     d.items ??= [];
@@ -209,6 +211,8 @@ export class Inventory extends Component {
    */
   why(it: Item, dest: Dest, tree: Item[] = []): string | null {
     const d = defOf(it);
+    // A vampire cannot bear silver on the skin or in the hand (Stage V1: rules/vampirism.ts).
+    if (this.silverBurns && (dest.at === 'hand' || dest.at === 'worn') && (it.stuff === 'silver' || /silver/.test(it.def))) return `The silver burns your skin: you cannot bear to ${dest.at === 'hand' ? 'hold' : 'wear'} it.`;
     const mine = !!this.get(it.uid);
     const name = itemName(it);
     const kgOf = (x: Item) => (mine ? this.weightOf(x) : ownWeight(x) + tree.reduce((s, c) => s + ownWeight(c), 0));

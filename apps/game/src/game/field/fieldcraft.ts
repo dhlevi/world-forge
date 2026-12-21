@@ -15,6 +15,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import type { DrinkKind } from '../../rules/vampirism';
 import { Servants } from '../magic/servants';
 import { HighRank } from '../magic/high-rank';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
@@ -205,6 +206,18 @@ export class Fieldcraft {
       // A child is spared harm unless the game's content says otherwise (game/content.ts).
       const spare = s.spared(r) ? 'You will not raise a hand to a child.' : null;
       if (!mercy) out.push({ id: 'p:fight', label: r.fight?.foe === 'player' ? `Fight ${name}` : `Strike ${name} (an assault, if seen)`, why: spare });
+      // One of the cursed the wanderer knows for what they are: cried out to all about (game/magic/sightings.ts).
+      const ck = s.magic.sightings.kindOf(r);
+      if (ck && !s.magic.sightings.outed(r.p.id, ck) && (ck === 'vampire' ? s.magic.vamp.folk.known(r) : s.magic.lycan.folk.known(r)) && s.justice.settlement()) {
+        out.push({ id: 'p:cry', label: `Cry out that ${name} is ${ck === 'vampire' ? 'a vampire' : 'a were'}` });
+      }
+      // A vampire known for one, asleep: the stake (Stage V2).
+      if (!mercy && r.where === 'asleep' && s.magic.vamp.folk.known(r)) out.push({ id: 'p:stake', label: `Drive a stake through ${name}'s heart`, why: s.magic.vamp.folk.whyNoStake(r) });
+      // A vampire's drinking (Stage V1): of the sleeping, and asking the willing.
+      if (s.magic.vamp.vampire() && !mercy) {
+        if (r.where === 'asleep') for (const o of s.magic.vamp.options(r)) out.push({ id: `p:v-${o.act}`, label: `${o.label} as ${r.p.female ? 'she' : 'he'} sleeps`, why: o.why ?? spare });
+        else out.push({ id: 'p:v-ask', label: `Ask ${name} to let you drink`, why: s.magic.vamp.willing(r) ?? spare });
+      }
       // A shove (game/feats.ts): off a ledge, into the water, or only back a step.
       if (!spare && (!mercy || r.plight === 'down')) out.push({ id: 'p:shove', label: `Shove ${name}${r.fight?.foe === 'player' ? '' : ' (an assault, if seen)'} (Athletics: ${s.feats.shoveChance({ kind: 'person', r })} in 100)` });
       return out;
@@ -237,6 +250,13 @@ export class Fieldcraft {
     if (id === 'p:talk') s.talking.to(r.x - g.px, r.y - g.py);
     else if (id === 'p:pick') s.justice.pickPocket(r);
     else if (id === 'p:mercy') s.host.mercy?.(r);
+    else if (id === 'p:stake') g.say(s.magic.vamp.folk.stake(r));
+    else if (id === 'p:cry') {
+      const ck = s.magic.sightings.kindOf(r);
+      if (ck) s.magic.sightings.out(r, ck, `is named by you before all`);
+    }
+    else if (id === 'p:v-ask') g.say(s.magic.vamp.ask(r));
+    else if (id.startsWith('p:v-')) g.say(s.magic.vamp.drink(r, id.slice(4) as DrinkKind));
     else if (id === 'p:fight') s.host.fight?.({ kind: 'person', r });
     else if (id === 'p:shove') s.feats.shove({ kind: 'person', r });
   }

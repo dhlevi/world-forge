@@ -11,8 +11,9 @@ export interface IdentityData {
   family?: string;
   full: string;
   female: boolean;
-  /** Age in years when the game began. */
+  /** Age in years when the game began, and the time they stopped ageing (a vampire), if they have. */
   age: number;
+  agelessFrom?: number;
   /** The world's year when the game began. */
   year: number;
   folk: string;
@@ -37,7 +38,9 @@ export class Identity extends Component {
   }
   /** Age now, from the game clock (seconds since the start). */
   ageAt(time: number): number {
-    return this.d.age + Math.floor(time / (365 * 86400));
+    // The undying age no more from when the curse took them (Stage V1: vampirism).
+    const t = this.d.agelessFrom !== undefined ? Math.min(time, this.d.agelessFrom) : time;
+    return this.d.age + Math.floor(t / (365 * 86400));
   }
   toJSON(): IdentityData {
     return { ...this.d };

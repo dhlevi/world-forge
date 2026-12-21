@@ -86,10 +86,18 @@ export class Justice {
     g.ground.put(r.x, r.y, [body, ...things]);
     // (A gladiator killed in a bout to the death is no murder: D4.)
     // (Nor is one slain while out to kill or rob, nor a were in its frenzy: Stage L1.)
-    const by = r.harmedBy === 'player' && !this.s.arenas.sanctioned(r) && !this.attacker(r);
+    // (Nor one of the cursed the town knows for what it is: a vampire, a were.)
+    const cursed = this.s.magic.sightings.kindOf(r), outed = !!cursed && this.s.magic.sightings.outed(r.p.id, cursed);
+    const by = r.harmedBy === 'player' && !this.s.arenas.sanctioned(r) && !this.attacker(r) && !outed;
     this.s.people.kill(r);
+    // One of the cursed destroyed: their sightings end, and the watch's bounty counts it.
+    if (cursed) {
+      this.s.magic.sightings.slain(r.p.id);
+      if (r.harmedBy === 'player') this.s.quests.onKill(`cursed:${cursed}`, r.x, r.y);
+    }
     // The were that gave the wanderer the bite, slain (Stage L1).
     this.s.magic.lycan.slain(`p:${r.p.id}`);
+    this.s.magic.vamp.slain(`p:${r.p.id}`);
     if (text) g.say(text);
     if (by && r.p.template !== 'bandit') this.crime('murder', r);
     // Killed by another of the people: murder on their record, if it was seen (game/law/folk-law.ts).
@@ -122,6 +130,8 @@ export class Justice {
       { act: 'kill', label: 'Kill them', why: null },
     ];
     // A bound robber can be handed to the watch, if one is near.
+    // A vampire's drinking (Stage V1: game/magic/vampirism.ts).
+    for (const o of this.s.magic.vamp.options(r)) out.push({ act: o.act === 'full' ? 'drink' : o.act, label: o.label, why: o.why });
     if (r.plight === 'bound' && r.p.template === 'bandit') out.push({ act: 'hand', label: 'Hand them over to the watch', why: this.watchNear(r) ? null : 'There is none of the watch near.' });
     return out;
   }
@@ -184,6 +194,10 @@ export class Justice {
         if (res.ok) this.s.reputation.deed('hero', 1, this.witnesses(r).length + 1);
         break;
       }
+      case 'sip':
+      case 'drink':
+      case 'drain':
+        return this.s.magic.vamp.drink(r, act === 'drink' ? 'full' : act);
       case 'kill':
         healthOf(r, g.time).die(`killed by the wanderer as ${r.p.female ? 'she' : 'he'} lay helpless`);
         r.harmedBy = 'player';

@@ -61,7 +61,7 @@ export interface FolkFight {
 }
 
 /** What the wanderer can do with a person at their mercy (game/law/justice.ts). */
-export type Mercy = 'spare' | 'rob' | 'bind' | 'tend' | 'kill' | 'hand';
+export type Mercy = 'spare' | 'rob' | 'bind' | 'tend' | 'kill' | 'hand' | 'sip' | 'drink' | 'drain';
 
 /** How a person stands now, out of the ordinary run of their day. */
 export type Plight = 'yielded' | 'down' | 'bound' | 'fleeing';
@@ -134,6 +134,15 @@ export function setFolkForm(fn: ((id: string) => Species | undefined) | null): v
   formOfPerson = fn;
 }
 export const folkForm = (r: Resident): Species | undefined => formOfPerson?.(r.p.id);
+/**
+ * Whether a person is a higher vampire (Stage V2: game/magic/vampfolk.ts tells it): quicker and
+ * deadlier than they look, and their fangs pass the Red Thirst.
+ */
+let fangsOf: ((id: string) => boolean) | null = null;
+export function setFolkFangs(fn: ((id: string) => boolean) | null): void {
+  fangsOf = fn;
+}
+export const FANGS: NaturalBlow = { name: 'fangs', verb: 'bares long fangs and bites your {part}', kind: 'bite', sev: 7, seconds: 1.3, deep: 0.35, goes: ['arms', 'hands', 'head', 'torso'] };
 
 export function callName(r: Resident, opinions: Opinions): string {
   const form = folkForm(r);
@@ -197,7 +206,10 @@ export function folkFight(r: Resident, intent: Intent): BeastFight {
     blows.push({ name: 'foot', verb: 'kicks your {part}', kind: 'bruise', sev: 2.5 * Math.sqrt(kg / 70), seconds: 1.4, deep: 0.2, goes: ['legs', 'torso', 'waist'] });
   }
   const skill = blows[0]?.name === 'fist' ? s.unarmed : s.weapon;
-  return { kg, attack: skill, dodge: Math.max(s.dodge, arms?.parry ? Math.round(s.weapon * 0.5 + arms.parry * 10) : 0), hide: 0, blows, breaks: courage(r), fights: 'back' };
+  const dodge = Math.max(s.dodge, arms?.parry ? Math.round(s.weapon * 0.5 + arms.parry * 10) : 0);
+  // A higher vampire (Stage V2): its fangs, and the quickness of the dead; it does not break.
+  if (fangsOf?.(r.p.id) && !blunt) return { kg, attack: Math.max(skill, s.unarmed) + 20, dodge: dodge + 15, hide: 0, blows: [...blows, FANGS], breaks: 0, fights: 'back' };
+  return { kg, attack: skill, dodge, hide: 0, blows, breaks: courage(r), fights: 'back' };
 }
 
 /** A person as the wanderer's blow sees them. */

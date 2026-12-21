@@ -18,6 +18,21 @@ export const GLARE: Record<string, { skill: number; sight: number; tire: number;
 };
 
 const glareOf = new WeakMap<Actor, number>();
+/** The sun on one who is not of the deep but suffers it all the same (a vampire, Stage V1: game/magic/vampirism.ts). */
+const sunOf = new WeakMap<Actor, (typeof GLARE)[string]>();
+
+/** The pallor of the curse on a face (a vampire: the portrait, game/draw/portrait.ts), 0 to 1. */
+const pallorOf = new WeakMap<Actor, number>();
+export function setCursePallor(a: Actor, p: number): void {
+  if (p > 0) pallorOf.set(a, p);
+  else pallorOf.delete(a);
+}
+export const cursePallor = (a: Actor): number => pallorOf.get(a) ?? 0;
+
+export function setSunSpec(a: Actor, spec: (typeof GLARE)[string] | null): void {
+  if (spec) sunOf.set(a, spec);
+  else sunOf.delete(a);
+}
 
 /** A person's folk ("Shadow elves"), by their people. */
 export function folkOfActor(a: Actor): string {
@@ -27,7 +42,7 @@ export function folkOfActor(a: Actor): string {
 
 /** How the daylight takes a person's folk (null: it does not trouble them). */
 export function glareSpec(a: Actor): (typeof GLARE)[string] | null {
-  return GLARE[folkOfActor(a)] ?? null;
+  return sunOf.get(a) ?? GLARE[folkOfActor(a)] ?? null;
 }
 
 /** How hard the daylight is on a person now (0 none to 1 full), as the session last set it. */

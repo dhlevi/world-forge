@@ -354,6 +354,8 @@ export class CantripWorks {
         boost.agility = (boost.agility ?? 0) - g * SIZE_AGILITY;
       }
     }
+    // The thirst of a vampire (Stage V1: game/magic/vampirism.ts).
+    for (const [k, v] of Object.entries(this.mc.vamp.boost())) boost[k] = (boost[k] ?? 0) + v;
     t.boost = boost;
   }
 

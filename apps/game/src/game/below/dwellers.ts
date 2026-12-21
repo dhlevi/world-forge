@@ -160,6 +160,8 @@ export class Dwellers {
         for (const p of list) if (!s.people.dead.has(p.id)) out.push(p);
       }
     }
+    // A vampire's tower (Stage V2: game/magic/vampfolk.ts): its master and thralls in the topmost room.
+    out.push(...s.magic.vamp.folk.towerPeople());
     return out;
   }
 

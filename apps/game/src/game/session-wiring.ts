@@ -18,7 +18,7 @@ import { speech } from '../world/speech';
 import { animalLines } from '../world/fauna';
 import { fresh } from '../world/traps';
 import { swimChance, swimMods } from '../rules/crossing';
-import { callName, setFolkForm } from '../world/folk-fight';
+import { callName, setFolkFangs, setFolkForm } from '../world/folk-fight';
 import { LOUD, readTracks, takesTracks } from '../world/senses';
 import { cap, chebXY } from '../util';
 import type { PlaySession } from './session';
@@ -195,8 +195,10 @@ export function wireBubble(ps: PlaySession): void {
     ps.fauna.folkAt = (id) => ps.rescue.folkAt(id);
     ps.fauna.onStrikeFolk = (a, id, blow) => ps.rescue.beastBlow(a, id, blow);
     ps.fauna.onSetOnFolk = (a, id) => ps.rescue.beastSetOn(a, id);
-    ps.strife.fightsToDeath = (r) => ps.magic.lycan.folk.frenzied(r);
+    ps.strife.fightsToDeath = (r) => ps.magic.lycan.folk.frenzied(r) || ps.magic.vamp.folk.isVampire(r);
     setFolkForm((id) => ps.shapes.personForm(id));
+    // A higher vampire's fangs (Stage V2: game/magic/vampfolk.ts).
+    setFolkFangs((id) => ps.magic.vamp.folk.fangs(id));
     ps.strife.onDied = (r) => ps.justice.personDied(r, game.isVisible(r.x, r.y) ? `${cap(callName(r, ps.people.opinions))} dies.` : null);
     ps.strife.onRob = (r) => ps.justice.robbed(r);
     // The law keeps a disguise's crimes apart, until it is seen through (game/law/outfits.ts).

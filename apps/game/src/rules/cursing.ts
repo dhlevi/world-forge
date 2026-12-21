@@ -57,6 +57,8 @@ export const LIFTS: { id: CurseLift; name: string; w: number }[] = [
 /** A curse's name and severity (1 to 5). */
 export function curseInfo(type: string): { name: string; severity: number } | null {
   // Lycanthropy (Stage L1) is caught, not laid, but is a curse all the same.
+  // Vampirism (Stage V1) is the game's own: the world's maker does not lay it (docs/design/vampirism.md).
+  if (type === 'vampirism') return { name: 'The Red Thirst', severity: 5 };
   if (!LAYABLE[type] && type !== 'lycanthropy') return null;
   try {
     const c = curseType(type);

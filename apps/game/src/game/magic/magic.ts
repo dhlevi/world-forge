@@ -63,6 +63,8 @@ import { HighRank, type HighRankSave } from './high-rank';
 import { TopRank, type TopRankSave } from './top-rank';
 import { LooseEnds, type LooseEndsSave } from './loose-ends';
 import { Lycanthropy, type LycanSave } from './lycanthropy';
+import { Vampirism, type VampSave } from './vampirism';
+import { Sightings, type SightingsSave } from './sightings';
 import { scriesPlace } from '../../rules/loose-ends';
 import { bookFound, primerBook } from '../../rules/cantrips';
 
@@ -123,6 +125,8 @@ export interface MagicSaveData {
   loose?: LooseEndsSave;
   /** Lycanthropy (Stage L1). */
   lycan?: LycanSave;
+  vamp?: VampSave;
+  seen?: SightingsSave;
   /** The magic of the body under way (game/magic/body-magic.ts). */
   body?: BodyMagicSave;
   /** The names known (game/magic/sigils.ts). */
@@ -166,6 +170,10 @@ export class Spellcasting extends FieldWork {
   readonly looseEnds = new LooseEnds(this.s, this);
   /** Lycanthropy (Stage L1; game/magic/lycanthropy.ts): the wanderer's curse, and the weres of the world. */
   readonly lycan = new Lycanthropy(this.s, this);
+  /** Vampirism (Stage V1; game/magic/vampirism.ts): the wanderer's thirst. */
+  readonly vamp = new Vampirism(this.s);
+  /** The cursed seen, town by town (vampires and weres; the wanderer among them): game/magic/sightings.ts. */
+  readonly sightings = new Sightings(this.s);
   /** The compound of the spell being cast (Stage M15: Sunfire, Moonlight, Blades, Unmaking strike in their own ways). */
   castComp: string | undefined;
   softened: { x: number; y: number; was: number; until: number }[] = [];
@@ -1087,6 +1095,8 @@ export class Spellcasting extends FieldWork {
     this.top.tick(now);
     this.looseEnds.tick(now);
     this.lycan.tick(now);
+    this.vamp.tick(now);
+    this.sightings.tick(now);
     for (const x of [...this.made]) if (x.until <= now) this.unmake(x);
     this.dance(now);
     if (this.softened.some((x) => x.until <= now)) {
@@ -1138,7 +1148,7 @@ export class Spellcasting extends FieldWork {
   darkSight(): number {
     const st = this.s.player?.get(Magic)?.has('darksight', this.g.time);
     // A beast's form that sees in the dark (game/magic/shapes.ts).
-    return Math.max(st ? 4 + st.power : 0, this.s.shapes.darkSight());
+    return Math.max(st ? 4 + st.power : 0, this.s.shapes.darkSight(), this.vamp.darkSight());
   }
 
   /** How much quicker the wanderer moves (a share of the time each step takes). */
@@ -1159,7 +1169,7 @@ export class Spellcasting extends FieldWork {
   /** How hard the wanderer is to see (a share of how far others see them; 1 plainly seen). */
   veil(): number {
     const st = this.s.player?.get(Magic)?.has('unseen', this.g.time);
-    return st ? Math.max(0.15, 0.5 - st.power * 0.04) : 1;
+    return Math.min(st ? Math.max(0.15, 0.5 - st.power * 0.04) : 1, this.vamp.veil());
   }
 
   /**
@@ -1251,8 +1261,8 @@ export class Spellcasting extends FieldWork {
   // ---- Saving ------------------------------------------------------------------------------------
 
   export(): MagicSaveData {
-    const held = this.cond.export(), fx = this.fx.export(), charms = this.cantrips.export(), messages = this.cantrips.exportMessages(), third = this.third.export(), high = this.high.export(), top = this.top.export(), loose = this.looseEnds.export(), lycan = this.lycan.export();
-    return { ...(this.made.length ? { made: this.made.map((m) => ({ ...m })) } : {}), ...(held.length ? { held } : {}), ...(Object.keys(fx).length ? { fx } : {}), ...(charms.length ? { charms } : {}), ...(messages.length ? { messages } : {}), ...(Object.keys(third).length ? { third } : {}), ...(Object.keys(high).length ? { high } : {}), ...(Object.keys(top).length ? { top } : {}), ...(Object.keys(loose).length ? { loose } : {}), ...(Object.keys(lycan).length ? { lycan } : {}) };
+    const held = this.cond.export(), fx = this.fx.export(), charms = this.cantrips.export(), messages = this.cantrips.exportMessages(), third = this.third.export(), high = this.high.export(), top = this.top.export(), loose = this.looseEnds.export(), lycan = this.lycan.export(), vamp = this.vamp.export(), seen = this.sightings.export();
+    return { ...(this.made.length ? { made: this.made.map((m) => ({ ...m })) } : {}), ...(held.length ? { held } : {}), ...(Object.keys(fx).length ? { fx } : {}), ...(charms.length ? { charms } : {}), ...(messages.length ? { messages } : {}), ...(Object.keys(third).length ? { third } : {}), ...(Object.keys(high).length ? { high } : {}), ...(Object.keys(top).length ? { top } : {}), ...(Object.keys(loose).length ? { loose } : {}), ...(Object.keys(lycan).length ? { lycan } : {}), ...(Object.keys(vamp).length ? { vamp } : {}), ...(Object.keys(seen).length ? { seen } : {}) };
   }
 
   import(d: MagicSaveData | undefined): void {
@@ -1266,6 +1276,8 @@ export class Spellcasting extends FieldWork {
     this.top.import(d?.top);
     this.looseEnds.import(d?.loose);
     this.lycan.import(d?.lycan);
+    this.vamp.import(d?.vamp);
+    this.sightings.import(d?.seen);
   }
 
   /** The caster's name, for tests and the telling. */

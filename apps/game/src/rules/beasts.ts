@@ -113,6 +113,8 @@ export const BEASTS: Record<string, BeastFight> = {
   dog: { kg: 30, attack: 40, dodge: 40, hide: 0, blows: [B('teeth', 'bites your {part}', 'bite', 5, 1.1, 0.2, { goes: ['arms', 'hands', 'legs'] })], breaks: 0.5, fights: 'back' },
   cat: { kg: 4, attack: 35, dodge: 55, hide: 0, blows: [B('claws', 'scratches your {part}', 'cut', 1, 0.8, 0, { goes: ['hands', 'arms'] }), B('teeth', 'bites your {part}', 'bite', 1.2, 0.9, 0, { goes: ['hands'] })], breaks: 0.6, fights: 'cornered' },
   // ---- Monsters (docs/design/monsters.md): bold, hard to break, and set on what they see ----
+  // The katakan (Stage V1): quick, strong, its bite passes the Red Thirst (game/magic/vampirism.ts).
+  katakan: { kg: 70, attack: 55, dodge: 40, hide: 1, blows: [B('claws', 'rakes your {part} with its claws', 'cut', 8, 1.2, 0.2), B('fangs', 'sinks its fangs into your {part}', 'bite', 8, 1.4, 0.35, { goes: THROAT })], breaks: 0, fights: 'back', attacks: ['sight'] },
   ghoul: { kg: 50, attack: 38, dodge: 30, hide: 1, blows: [B('claws', 'rakes your {part} with its claws', 'cut', 6, 1.1, 0.15, { venom: 0.1 }), B('teeth', 'bites your {part}', 'bite', 6, 1.3, 0.3, { goes: ['arms', 'legs', 'torso'] })], breaks: 0.3, fights: 'back', attacks: ['sight'] },
   werewolf: { kg: 90, attack: 60, dodge: 40, hide: 2, blows: [B('claws', 'tears at your {part} with its claws', 'cut', 10, 1.0, 0.25), B('jaws', 'bites your {part}', 'bite', 12, 1.3, 0.5, { goes: THROAT })], breaks: 0.1, fights: 'back', attacks: ['sight'] },
   // Golems (Stage M10): they never break.

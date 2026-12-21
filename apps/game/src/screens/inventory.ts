@@ -58,7 +58,7 @@ export type Target = Dest | { at: 'ground'; x: number; y: number };
 
 export interface ItemAction {
   label: string;
-  target: Target | 'split' | 'consume' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'holyread' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing' | 'coat' | 'rub';
+  target: Target | 'split' | 'consume' | 'bleed' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'holyread' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing' | 'coat' | 'rub';
   why?: string | null;
   /** The other thing an action is done with (the weapon an oil coats). */
   with?: string;
@@ -306,6 +306,12 @@ export class InventoryScreen extends Screen {
     const n = this.actor.get(Needs);
     const food = it && defOf(it).food;
     if (!it || !n || !food || r.from !== 'inv') return;
+    // A vampire cannot eat (Stage V1).
+    const ash = this.play.session.magic.vamp.whyNoFood(it);
+    if (ash) {
+      this.done(ash);
+      return;
+    }
     // Ale, wine and spirits: a draught at a time, and the drink tells (Stage A2; game/alchemy/alchemy.ts).
     const drank = this.play.session.alchemy.drinkFrom(it);
     if (drank) {
@@ -564,6 +570,8 @@ export class InventoryScreen extends Screen {
       out.unshift({ label: `Read (${SKILL.get(d.teaches.skill)?.name ?? d.teaches.skill})`, target: 'read', why });
     }
     if (it.def === 'carcass') {
+      // A vampire drinks a fresh kill's blood (Stage V1: game/magic/vampirism.ts).
+      if (this.play.session.magic.vamp.vampire()) out.unshift({ label: 'Drink its blood', target: 'bleed', why: this.play.session.magic.vamp.whyNoBeast(it) });
       const blade = BRUSH_TOOLS.some(([id]) => this.inv.d.items.some((i) => i.def === id));
       out.unshift({ label: 'Butcher (Survival)', target: 'butcher', why: blade ? null : 'You need a blade: a knife, a machete, an axe or a sword.' });
       // Only a beast with a hide is offered for skinning (a bird is plucked by butchering it).
@@ -660,6 +668,10 @@ export class InventoryScreen extends Screen {
       this.play.session.redraw();
     }
     else if (a.target === 'butcher') this.butcher(r);
+    else if (a.target === 'bleed') {
+      const it = this.item(r);
+      if (it) this.done(this.play.session.magic.vamp.drinkBeast(it));
+    }
     else if (a.target === 'skin') this.skin(r);
     else if (a.target === 'wash' || a.target === 'washall') {
       const it = this.item(r);

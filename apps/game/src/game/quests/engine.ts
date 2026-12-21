@@ -11,7 +11,7 @@ import type { Fact, Quest } from './model';
  * What the quests use of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session the engine and its modules reach, by name.
  */
-export type QuestsCtx = Pick<PlaySession, 'alchemy' | 'below' | 'curses' | 'deep' | 'epidemics' | 'factions' | 'fauna' | 'field' | 'game' | 'hereSite' | 'justice' | 'law' | 'markets' | 'o' | 'people' | 'pests' | 'player' | 'politics' | 'redraw' | 'reputation' | 'senses' | 'sites' | 'sky' | 'state' | 'ties' | 'townCulture' | 'townPlacesFor' | 'travel' | 'voyages' | 'whereabouts' | 'world'>;
+export type QuestsCtx = Pick<PlaySession, 'alchemy' | 'below' | 'curses' | 'deep' | 'epidemics' | 'factions' | 'fauna' | 'field' | 'game' | 'hereSite' | 'justice' | 'law' | 'magic' | 'markets' | 'o' | 'people' | 'pests' | 'player' | 'politics' | 'redraw' | 'reputation' | 'senses' | 'sites' | 'sky' | 'state' | 'ties' | 'townCulture' | 'townPlacesFor' | 'travel' | 'voyages' | 'whereabouts' | 'world'>;
 
 export interface QuestEngine {
   readonly s: QuestsCtx;

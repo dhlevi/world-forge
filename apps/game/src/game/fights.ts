@@ -248,10 +248,12 @@ export class Fights {
     // A blow ends a time stopped (Stage M16).
     this.s.magic.top.breakStop();
     // Silver against a were (Stage M17).
-    const silver = ex.hit && f.kind === 'person' && !t.health.dead ? this.s.magic.lycan.folk.silver(f.r, arms.weapon) : null;
+    const silver = ex.hit && f.kind === 'person' && !t.health.dead ? this.s.magic.lycan.folk.silver(f.r, arms.weapon) ?? this.s.magic.vamp.folk.silver(f.r, arms.weapon) : null;
     if (silver) g.say(`${cap(silver)}.`);
     // The wanderer's bite in the beast's shape (Stage L1): the curse may pass.
     if (ex.hit && ex.wounds.length && !t.health.dead) this.s.magic.lycan.onBite(f);
+    // A vampire's fangs (the wanderer's): the curse may pass, as any vampire's bite passes it.
+    if (ex.hit && ex.wounds.length && !t.health.dead && f.kind === 'person' && blow.id === 'natural:fangs') this.s.magic.vamp.onBite(f.r);
     // A spell laid in the weapon goes into the one struck (game/magic/imbuing.ts).
     if (ex.hit && !t.health.dead) {
       const magic = this.s.imbuing.onStrike(f);
@@ -311,6 +313,8 @@ export class Fights {
     if (ex?.hit && ex.wounds.length) this.s.zoonoses.bitten(a);
     // And a were's curse (Stage L1: the werewolf of the wild).
     if (ex?.hit && ex.wounds.length) this.s.magic.lycan.onWounded({ beast: a }, null);
+    // And the Red Thirst (Stage V1: a katakan's bite).
+    if (ex?.hit && ex.wounds.length) this.s.magic.vamp.onWounded({ beast: a }, null);
   }
 
   /** A person's blow at the wanderer (world/strife.ts calls it). */
@@ -323,6 +327,8 @@ export class Fights {
     const inv = r.actor.get(Inventory), w = inv ? armsOf(inv).weapon : null;
     // A were's curse, and silver on the cursed (Stage L1).
     if (ex?.hit && ex.wounds.length) this.s.magic.lycan.onWounded({ person: r }, w && blow.name === itemName({ ...w, qty: 1 }) ? w : null);
+    // Silver on a vampire (Stage V1).
+    if (ex?.hit && ex.wounds.length) this.s.magic.vamp.onWounded({ person: r }, w && blow.name === itemName({ ...w, qty: 1 }) ? w : null);
     if (ex && w && blow.name === itemName({ ...w, qty: 1 })) {
       wearDown(w, ex.hit ? ARMS_WEAR.hit : ARMS_WEAR.parry);
       // An oiled blade (world/belongings.ts): its oil into the wound, a dose spent.
@@ -644,6 +650,8 @@ export class Fights {
   carcass(s: Species, x: number, y: number, text: string | null, a?: Animal, lodged: Item[] = a?.lodged ?? []): void {
     // The were that gave the wanderer the bite, slain (Stage L1).
     if (a) this.s.magic.lycan.slain(`b:${a.id}`);
+    // And the katakan that gave the Red Thirst (Stage V1).
+    if (a) this.s.magic.vamp.slain(`b:${a.id}`);
     // A bounty taken up counts each of its kind killed (or dead of wounds dealt).
     this.s.quests.onKill(s.id, x, y);
     // Vermin at the stores (game/sickness/pests.ts): one fewer there.

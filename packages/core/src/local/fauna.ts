@@ -168,6 +168,11 @@ export const SPECIES: Species[] = [
   S('werewolf', 'werewolf', 'werewolves', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'night', 0.7, [14, 18, 24], 1, ['forest', 'boreal', 'farmland', 'cursed'], 'wild', 0.002, [['hide', 1], ['claw', 4]], '#4a4038', 'A great grey wolf that runs on two legs as well as four, with a man\'s eyes.', {
     bestiary: 'werewolf', monster: { signs: 'tracks that are a wolf\'s, then a man\'s barefoot, and a sheep torn open and left', kind: 'cursed', weak: ['silver'], warded: true, regrows: true, lore: 'A werewolf\'s wounds close as fast as they are cut, and steel hardly harms it. Silver does, and its wounds from silver do not close.' },
   }),
+  // The katakan (Stage V1: vampirism): a vampire gone to the beast. Rare, at night, and only where the
+  // bestiary has vampires; a vampire's end leaves one more.
+  S('katakan', 'katakan', 'katakan', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'night', 0.6, [14, 16, 20], 1, ['forest', 'mountain', 'cursed', 'temperate'], 'wild', 0.0008, [['claw', 4], ['tooth', 2]], '#5a4650', 'A hairless grey thing in the shape of a man, long-armed and bat-faced, its fangs as long as fingers.', {
+    bestiary: 'vampire', monster: { kind: 'undead', signs: 'beasts and travellers found white and empty of blood, with two wounds at the throat', weak: ['silver', 'fire'], regrows: true, lore: 'A katakan is a vampire that has given itself wholly to the thirst. It heals as it is cut, and only silver and fire hurt it for good; the sun burns it, and it goes to ground by day.' },
+  }),
   S('troll', 'troll', 'trolls', 'biped', 'large', 'aggressive', 'omnivore', [1, 1], 'night', 1.0, [8, 12, 18], 1, ['mountain', 'forest', 'boreal'], 'wild', 0.002, [['tooth', 2]], '#6a7064', 'A grey, warty giant twice the height of a man, with arms to its knees.', {
     bestiary: 'troll', monster: { signs: 'footprints the length of an arm, and a tree pulled up by its roots', kind: 'giant', weak: ['fire'], regrows: true, below: ['cave', 'deep'], lore: 'A troll mends its wounds while you watch, unless they are burned. It keeps out of the sun.' },
   }),

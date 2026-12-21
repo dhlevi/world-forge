@@ -178,7 +178,11 @@ export class Lycanthropy {
     const seers = this.s.justice.seers(g.px, g.py, g.z);
     const seen = seers.length > 0;
     if (!seen) this.s.outfits.glamour = { name: `the ${WERE[me.kind].beast} of ${this.s.justice.settlement()?.name ?? 'the wild'}`, quality: 90, until: until + 600 };
-    else for (const r of seers) this.s.people.opinions.add(r.p.id, r.p.name, 'saw them become a beast', -40, g.time, 120);
+    else {
+      for (const r of seers) this.s.people.opinions.add(r.p.id, r.p.name, 'saw them become a beast', -40, g.time, 120);
+      // Known by face for a were in this town from now on (game/magic/sightings.ts).
+      this.s.magic.sightings.outWanderer('were', 'They saw you become the beast');
+    }
     const frenzy = g.dice.random() >= controlChance(me.mastery, a.get(Traits)?.get('willpower') ?? 10);
     me.changed = { until, frenzy, nextTry: g.time + CONTROL_TRY_S, seen };
     a.changed();
@@ -287,6 +291,8 @@ export class Lycanthropy {
     if (me.changed) {
       // The change over (dawn, or Moonlight called the wanderer back).
       if (!m.d.shape) return this.end();
+      // The beast seen about: a were, folk say; who, only if they saw the change.
+      if (this.s.justice.seers(g.px, g.py, g.z).length) this.s.magic.sightings.seen('were', me.changed.seen ? 'wanderer' : '', me.changed.seen);
       // The beast mends its wounds.
       const h = this.s.health();
       for (const w of h?.d.wounds ?? []) if (!w.ruin) w.sev = Math.max(0, w.sev - 0.2);
@@ -333,6 +339,8 @@ export class Lycanthropy {
     if (m) m.d.curses = (m.d.curses ?? []).filter((c) => c.type !== 'lycanthropy');
     const was = this.me;
     this.me = null;
+    // Cured: the towns' tales of the wanderer as a were are let go (game/magic/sightings.ts).
+    if (was) this.s.magic.sightings.forget('wanderer', 'were');
     this.stopFrenzy();
     if (was?.changed && m?.d.shape) this.s.shapes.revert('dispel');
     this.s.player?.changed();

@@ -116,6 +116,9 @@ export function holds(s: QuestsCtx, t: Template, giver: RoleRef, c: Country | nu
       case 'obligation': return !!ob;
       // The plague in the town about (game/sickness/epidemics.ts); its gates not shut by quarantine.
       case 'town.plague': return !!s.epidemics.plagueIn(s.epidemics.hereIndex());
+      // A vampire or a were seen in the town about, and not yet destroyed (game/magic/sightings.ts).
+      case 'town.vampire': return s.magic.sightings.haunted('vampire').length > 0;
+      case 'town.were': return s.magic.sightings.haunted('were').length > 0;
       case 'town.open': return !s.epidemics.isShut(s.justice.settlement()?.id);
       // A port with ships sailing to another (water.md, W5).
       case 'town.port': return (c?.ports?.length ?? 0) > 0;
@@ -395,6 +398,16 @@ export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country 
       case 'later':
         // Bound when a task done in a town binds it (quest depth: `bindLater`).
         break;
+      case 'townCursed': {
+        // The town's vampire or were (game/magic/sightings.ts): any of its kind destroyed counts (game/law/justice.ts, personDied).
+        const k = spec.cursedKind ?? 'vampire', seen = s.magic.sightings.haunted(k);
+        if (seen.length) {
+          const named = seen.find((x) => x.outed && x.name && x.who !== 'wanderer');
+          r = { kind: 'species', id: `cursed:${k}@${giver.siteId ?? 'here'}`, name: k === 'vampire' ? 'the vampire' : 'the were', species: k === 'were' ? 'cursed:were|werewolf' : 'cursed:vampire' };
+          words[`${key}Named`] = named?.name ? ` They name ${named.name}.` : '';
+        }
+        break;
+      }
       case 'townFolk': {
         // One of the people of the giver's town, of a trade wanted (an interloper, a runaway).
         const re = new RegExp(spec.trades ?? '.');

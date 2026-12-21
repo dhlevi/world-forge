@@ -31,6 +31,8 @@ export type KnownHow = 'seen' | 'tasted' | 'brewed' | 'cast' | 'taught' | 'read'
 /** The habit-forming substances: what the craving is called, and the thing craved (alcohol for now; drugs to come). */
 export const SUBSTANCES: Record<string, { crave: string; thing: string; want: string }> = {
   alcohol: { crave: 'Craving a drink', thing: 'drink', want: 'a drink' },
+  // The thirst of a vampire (Stage V1: game/magic/vampirism.ts).
+  blood: { crave: 'Craving blood', thing: 'blood', want: 'blood' },
 };
 
 /** The stages of dependence (0 to 100): cravings from 15, withdrawal from 50, severe withdrawal from 80. */

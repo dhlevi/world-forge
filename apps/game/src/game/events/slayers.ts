@@ -18,6 +18,8 @@
  *
  * Proposed numbers, to tune in play.
  */
+import type { Resident } from '../../world/population';
+import { HUNTERS_FIND } from '../../rules/vampirism';
 import { Skills } from '../../actors/components/index';
 import { PRACTICE } from '../../rules/teaching';
 import { TEMPLATE_BY_ID } from '../quests/templates';
@@ -73,8 +75,10 @@ export function preyHere(ev: Events, where: 'road' | 'wilds' | 'town'): Prey[] {
     else if (word === 'sorcery' && !out.includes('mage')) out.push('mage');
   }
   const beasts = s.quests.countryOf(s.quests.hereKey().key)?.beasts ?? [];
-  if (beasts.some((b) => /vampire|ghoul|wight|revenant/.test(b.id))) out.push('vampire');
-  if (where !== 'town' && (beasts.some((b) => /wolf/.test(b.id)) || s.magic.lycan.cursed())) out.push('were');
+  // The dead that walk about, a vampire hidden in the town (its pale sleepers), or one in the wanderer's own blood (Stage V2).
+  if (beasts.some((b) => /vampire|ghoul|wight|revenant/.test(b.id)) || s.magic.vamp.vampire() || (where === 'town' && (s.magic.vamp.folk.haunted() || s.magic.sightings.haunted('vampire').length > 0))) out.push('vampire');
+  // (In a town only where a were has been seen: game/magic/sightings.ts.)
+  if ((where !== 'town' && (beasts.some((b) => /wolf/.test(b.id)) || s.magic.lycan.cursed())) || (where === 'town' && s.magic.sightings.haunted('were').length > 0)) out.push('were');
   return out;
 }
 
@@ -94,7 +98,7 @@ export const SLAYERS: EventKindDef = {
     // One named here for witchcraft or sorcery draws the witch-finders or mage-hunters (game/law/denounce.ts).
     const place = ev.s.justice.settlement();
     const named: Prey | undefined = place && ev.s.law.charged(place.id, 'witchcraft') && prey.includes('witch') ? 'witch' : place && ev.s.law.charged(place.id, 'sorcery') && prey.includes('mage') ? 'mage' : undefined;
-    const p = named ?? (ev.s.magic.lycan.cursed() && prey.includes('were') ? 'were' : prey[e.seed % prey.length]);
+    const p = named ?? (ev.s.magic.lycan.cursed() && prey.includes('were') ? 'were' : ev.s.magic.vamp.vampire() && prey.includes('vampire') ? 'vampire' : prey[e.seed % prey.length]);
     e.tie = `${p}|`;
     const w = WORDS[p];
     const lead = { part: 'captain', p: await ev.folk('slayer', w.lead, { rough: true, template: 'guard' }) };
@@ -115,6 +119,23 @@ export const SLAYERS: EventKindDef = {
     const g = ev.s.game, s = ev.s, prey = preyOf(e);
     if (e.done === 'seize') {
       if (e.people.map((x) => ev.resident(x.p.id)).every((y) => !y?.fight)) ev.end(e);
+      return;
+    }
+    // In a town, they hunt its vampire or were: the known set on, a hidden one searched out (game/magic/sightings.ts).
+    if ((prey === 'vampire' || prey === 'were') && e.where === 'town' && e.done !== 'seize') {
+      const hs = e.people.map((y) => ev.resident(y.p.id)).filter((y): y is Resident => !!y);
+      s.magic.sightings.hunt(e.id, hs, prey);
+      if (hs.some((y) => y.fight && y.fight.foe !== 'player')) return;
+    }
+    // The wanderer known by face here for the very thing they hunt: no questions asked.
+    if ((prey === 'vampire' || prey === 'were') && s.magic.sightings.outed('wanderer', prey) && near(ev, e, 8)) {
+      e.done = 'seize';
+      e.ends = g.time + 3600;
+      for (const y of e.people) {
+        const ry = ev.resident(y.p.id);
+        if (ry) s.strife.start(ry, 'kill', 'player', g.time);
+      }
+      g.say(`"There! That is the ${prey}!" The hunters close on you with ${prey === 'vampire' ? 'stakes and silver' : 'silvered spears'}.`, undefined, 'hurt');
       return;
     }
     for (const y of e.people) if (!e.done) y.p.plan[0].at = { x: g.px, y: g.py, z: null };
@@ -148,6 +169,11 @@ export const SLAYERS: EventKindDef = {
     if (prey === 'were' && s.magic.lycan.cursed()) {
       if (beast || g.dice.random() < SILVER_FINDS) return seize('kill', beast ? `"There! The beast!" cries ${name}. The Silver Hounds level their spears and come for you.` : `${name} takes your wrist, friendly enough, and touches a silver ring to it. The skin smokes. "Bitten," the huntsman breathes, and the spears come down. "Better dead than a beast."`);
     }
+    // One of the dead that walk, met by the Order of the Stake (Stage V2): the thirst in the face, or a mirror and a silver coin.
+    if (prey === 'vampire' && s.magic.vamp.vampire()) {
+      const st = s.magic.vamp.stage();
+      if ((st && st.id !== 'sated') || g.dice.random() < HUNTERS_FIND) return seize('kill', st && st.id !== 'sated' ? `${name} takes one look at your face and draws a stake. "Dead and walking," the hunter says. "Take it!"` : `${name} offers you a hand, a silver ring on it; your skin smokes where it touches. "One of them," the hunter breathes. "Stakes!"`);
+    }
     g.say(`${name} raises a hand in greeting: hunters of ${prey === 'vampire' ? 'the dead that walk' : prey === 'were' ? 'weres' : 'what the faith forbids'}, passing through. (Talk to ${name}.)`);
   },
   options(ev, e, x): QuestOption[] {
@@ -161,7 +187,8 @@ export const SLAYERS: EventKindDef = {
   acts: {
     lore(ev, e) {
       const x = e.people[0], prey = preyOf(e);
-      return `${x.p.given} considers you. "${WORDS[prey].lore}"`;
+      const pale = prey === 'vampire' && ev.s.magic.vamp.folk.haunted() ? ' And there are pale sleepers in this town: one of them is here, among these people, smiling by day.' : '';
+      return `${x.p.given} considers you. "${WORDS[prey].lore}${pale}"`;
     },
     work(ev, e) {
       const x = e.people[0], prey = preyOf(e), f = orderOf(ev, prey);
@@ -193,6 +220,7 @@ function whyNot(ev: Events, prey: Prey): string | undefined {
   const s = ev.s, sk = s.player?.get(Skills);
   if ((prey === 'witch' || prey === 'mage') && s.reputation.known('mage') >= 15) return 'They know you for a worker of magic; they will not have you.';
   if (prey === 'were' && s.magic.lycan.cursed()) return 'You bear the very curse they hunt; you dare not let them look too closely.';
+  if (prey === 'vampire' && s.magic.vamp.cursed()) return 'You are the very thing they hunt; you dare not let them look too closely.';
   const best = Math.max(0, ...['longblades', 'shortblades', 'polearms', 'axes', 'archery', 'tracking'].map((k) => sk?.effective(k) ?? 0));
   if (best < JOIN_SKILL) return 'They take only those who can fight or track (a weapon, archery or Tracking).';
   return undefined;

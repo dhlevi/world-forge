@@ -47,6 +47,11 @@ export class Werefolk {
   private forced = new Map<string, number>();
   /** People bitten (by the wanderer, in the beast's shape): their kind. */
   private bitten = new Map<string, WereKind>();
+  /** Whether the wanderer knows a were for one (shown by True Seeing). */
+  known(r: Resident): boolean {
+    return this.shown.has(r.p.id) && this.isWere(r);
+  }
+
   /** Mastery of the beast, for those whose own is not the born's (bitten, or grown with the nights survived). */
   private mastery = new Map<string, number>();
   /** The weres changed this night: their minds. */
@@ -179,6 +184,8 @@ export class Werefolk {
         // The change: a try of Willpower against the beast.
         const frenzy = g.dice.random() >= controlChance(this.masteryOf(r), this.willOf(r));
         this.minds.set(r.p.id, { frenzy, nextTry: now + CONTROL_TRY_S });
+        // Seen by the folk changing: known by face for a were from now on.
+        if (this.s.justice.witnesses(r).length) this.s.magic.sightings.out(r, 'were', 'changes into a beast before their eyes');
         if (visible) g.say(`${cap(r.p.given)} throws back their head under the full moon, and becomes a ${this.beastOf(r)?.name ?? 'beast'}${frenzy ? ', wild-eyed and slavering' : ', and slinks away'}!`, undefined, frenzy ? 'hurt' : undefined);
         if (!frenzy) continue;
       } else if (!mind.frenzy) continue;
@@ -192,6 +199,8 @@ export class Werefolk {
           continue;
         }
       }
+      // The beast seen about: a were, folk say (not who).
+      if (this.s.justice.witnesses(r).length) this.s.magic.sightings.seen('were', this.s.magic.sightings.outed(r.p.id, 'were') ? r.p.id : '', false);
       this.hunt(r, this.minds.get(r.p.id)!, now, visible);
     }
   }
