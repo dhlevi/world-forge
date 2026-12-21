@@ -34,12 +34,20 @@ export class Senses {
     if (hearing <= 0.5) return;
     const thr = hearingThreshold(hearing);
     let best: { n: Noise; level: number } | null = null;
+    // A bonded beast's ears too (docs/design/magic.md, Stage M17: Beast Bond).
+    const bond = this.s.servants.bondEyes();
+    let through = false;
     for (const n of noises) {
       if (n.by === 'player' || (n.z === g.z && g.isVisible(n.x, n.y))) continue;
-      const level = heardLevel(g.map, n, { x: g.px, y: g.py, z: g.z });
+      const mine = heardLevel(g.map, n, { x: g.px, y: g.py, z: g.z });
+      const its = bond ? heardLevel(g.map, n, { x: bond[0], y: bond[1], z: g.z }) : -Infinity;
+      const level = Math.max(mine, its);
       // Footsteps only close by; the rest as far as they carry.
       if (level < thr || (n.kind === 'step' && chebXY(n.x, n.y, g.px, g.py) > 8)) continue;
-      if (!best || level - thr > best.level - thr) best = { n, level };
+      if (!best || level - thr > best.level - thr) {
+        best = { n, level };
+        through = its > mine;
+      }
     }
     if (!best) return;
     const n = best.n, key = `${n.kind}:${n.what}`;
@@ -47,7 +55,7 @@ export class Senses {
     if (last !== undefined && g.time - last < (n.kind === 'work' ? 300 : 120)) return;
     this.toldNoise.set(key, g.time);
     const where = directionWords({ x: g.px, y: g.py }, n), far = chebXY(n.x, n.y, g.px, g.py) > 25 ? ' in the distance' : '';
-    g.say(`You hear ${n.what}${far} ${where}.`);
+    g.say(`${through ? 'Through your bonded beast\'s ears, you hear' : 'You hear'} ${n.what}${far} ${where}.`);
   }
 
   /** The wanderer as the animals sense them: sneaking and how well, the light, the wind, the season, the day's light. */

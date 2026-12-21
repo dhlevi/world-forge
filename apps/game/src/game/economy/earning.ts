@@ -118,6 +118,8 @@ export interface EarningCtx {
   coins: Pick<Coins, 'scarce' | 'here'>;
   advance(seconds: number): void;
   needs(): Needs | undefined;
+  /** Fields grown by magic (Stage M17): farm work there pays more. */
+  readonly magic?: { looseEnds: { farmPay(marketId: string | undefined): number } };
 }
 
 /** The day's work as saved: the day, and where (or for whom) the wanderer worked on it. */
@@ -150,7 +152,8 @@ export class Earning {
   /** A day's wage for a job here, for so many hours, at the usual grade. */
   wage(job: Job, hours: number): number {
     const m = this.s.markets.here();
-    const lab = m ? this.s.markets.labour(m) : 1;
+    // Farm work where the fields were grown by magic pays the more (docs/design/magic.md, Stage M17).
+    const lab = (m ? this.s.markets.labour(m) : 1) * (job.id === 'farm' ? (this.s.magic?.looseEnds.farmPay(m?.id) ?? 1) : 1);
     return Math.max(1, Math.round((job.wage * hours * lab) / 8));
   }
 

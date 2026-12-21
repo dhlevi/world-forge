@@ -808,6 +808,105 @@
       "about": "The air bears the body up, and it goes where it will."
     },
     {
+      "id": "starfall",
+      "name": "Starfall",
+      "of": [
+        "light",
+        "earth"
+      ],
+      "props": [
+        "bright",
+        "solid",
+        "hot"
+      ],
+      "w": 3,
+      "about": "Burning stones from the sky: they burn, knock down, and leave the ground smouldering."
+    },
+    {
+      "id": "sunfire",
+      "name": "Sunfire",
+      "of": [
+        "fire",
+        "light"
+      ],
+      "props": [
+        "hot",
+        "bright"
+      ],
+      "w": 2,
+      "about": "Fire with the sun in it: it burns all, and the undead and the cursed twice over."
+    },
+    {
+      "id": "moonlight",
+      "name": "Moonlight",
+      "of": [
+        "light",
+        "spirit"
+      ],
+      "props": [
+        "bright",
+        "spiritual"
+      ],
+      "w": 2,
+      "about": "A pale light that sears spirits, shows the unseen, and calls the changed back to their own shape."
+    },
+    {
+      "id": "treeway",
+      "name": "Treeway",
+      "of": [
+        "space",
+        "life"
+      ],
+      "props": [
+        "spatial",
+        "living"
+      ],
+      "w": 3,
+      "about": "A step into one tree and out of another."
+    },
+    {
+      "id": "blades",
+      "name": "Blades",
+      "of": [
+        "telekinetic",
+        "earth"
+      ],
+      "props": [
+        "forceful",
+        "solid"
+      ],
+      "w": 2,
+      "about": "Whirling blades of stone and iron that cut whoever comes near."
+    },
+    {
+      "id": "unmaking",
+      "name": "Unmaking",
+      "of": [
+        "acid",
+        "space"
+      ],
+      "props": [
+        "corrosive",
+        "spatial"
+      ],
+      "w": 4,
+      "about": "What it strikes comes apart: the dead to dust, doors and walls to nothing."
+    },
+    {
+      "id": "wail",
+      "name": "Wail",
+      "of": [
+        "death",
+        "sound"
+      ],
+      "props": [
+        "dead",
+        "sonic"
+      ],
+      "w": 4,
+      "about": "A cry of the dead: hearts stop at it, and the deaf hear it in their bones."
+    },
+    {
       "id": "firestorm",
       "name": "Firestorm",
       "of": [
@@ -905,6 +1004,22 @@
       ],
       "w": 4,
       "about": "A step through a wall, or to any place in sight."
+    },
+    {
+      "id": "prism",
+      "name": "Prism",
+      "of": [
+        "light",
+        "fire",
+        "water"
+      ],
+      "props": [
+        "bright",
+        "hot",
+        "liquid"
+      ],
+      "w": 6,
+      "about": "Light split into its colours, each a harm of its own: a wall of it burns, chills, eats and blinds."
     }
   ],
   "focuses": [
@@ -1222,6 +1337,118 @@
         "shed"
       ],
       "about": "The weather turned for hours over the country about: rain (Water), wind (Wind) or warmth (Fire; frozen Water for cold), more (grown) or less (shed)."
+    },
+    {
+      "id": "calling",
+      "name": "a calling",
+      "effects": [
+        "bind"
+      ],
+      "elements": [
+        "life",
+        "spirit",
+        "fire",
+        "water",
+        "wind",
+        "earth"
+      ],
+      "w": 4,
+      "about": "A beast of a kind the caster knows (with Life and the Spirit), or an elemental of Fire, Water, Wind or Earth (with the Spirit), called from nowhere to serve for a time."
+    },
+    {
+      "id": "way",
+      "name": "the way",
+      "effects": [
+        "sense"
+      ],
+      "elements": [
+        "space",
+        "earth",
+        "spirit"
+      ],
+      "w": 3,
+      "about": "The way to a known place, shown on the travel map; the party does not lose it while the spell lasts."
+    },
+    {
+      "id": "stone",
+      "name": "stone",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "earth"
+      ],
+      "w": 6,
+      "dirs": [
+        "grow",
+        "shed"
+      ],
+      "about": "Flesh turned to stone (grown) or stone back to flesh (shed)."
+    },
+    {
+      "id": "circle",
+      "name": "a circle",
+      "effects": [
+        "create",
+        "shape"
+      ],
+      "elements": [
+        "space"
+      ],
+      "w": 5,
+      "about": "A circle of passage drawn at a place (Create), or a step to any circle the caster may use (Shape)."
+    },
+    {
+      "id": "clone",
+      "name": "a second body",
+      "effects": [
+        "create"
+      ],
+      "elements": [
+        "life"
+      ],
+      "w": 8,
+      "about": "A body like the caster's grown in secret over months: if the caster dies, they wake in it."
+    },
+    {
+      "id": "iron",
+      "name": "a body of iron",
+      "effects": [
+        "alter"
+      ],
+      "elements": [
+        "earth"
+      ],
+      "w": 6,
+      "about": "The caster's body turned to living iron for a time: blows and fire turned, no breath needed, slow."
+    },
+    {
+      "id": "wish",
+      "name": "a wish",
+      "effects": [
+        "create"
+      ],
+      "elements": [
+        "spirit"
+      ],
+      "w": 10,
+      "about": "A great boon, or any lesser spell, granted at a terrible cost to the one who wishes. Taught by no college."
+    },
+    {
+      "id": "flame",
+      "name": "a fire",
+      "effects": [
+        "shape"
+      ],
+      "elements": [
+        "fire"
+      ],
+      "w": 2,
+      "dirs": [
+        "grow",
+        "shed"
+      ],
+      "about": "A fire grown (spread to what burns beside it) or damped (burning the lower, and the sooner out)."
     }
   ],
   "schools": [
@@ -1417,7 +1644,11 @@
         }
       ],
       "teaches": {
-        "focuses": ["familiar"],
+        "focuses": [
+          "familiar",
+          "calling",
+          "circle"
+        ],
         "elements": [
           "earth",
           "water",
@@ -1522,7 +1753,13 @@
         }
       ],
       "teaches": {
-        "focuses": ["deed", "tongues", "lore", "bond"],
+        "focuses": [
+          "deed",
+          "tongues",
+          "lore",
+          "bond",
+          "way"
+        ],
         "elements": [
           "life",
           "earth",
@@ -1628,7 +1865,10 @@
         }
       ],
       "teaches": {
-        "focuses": ["words"],
+        "focuses": [
+          "words",
+          "flame"
+        ],
         "elements": [
           "fire",
           "water",
@@ -1735,7 +1975,11 @@
         }
       ],
       "teaches": {
-        "focuses": ["face", "voice", "unseen"],
+        "focuses": [
+          "face",
+          "voice",
+          "unseen"
+        ],
         "elements": [
           "light",
           "sound",
@@ -1856,6 +2100,9 @@
           "aura",
           "placed",
           "named"
+        ],
+        "focuses": [
+          "clone"
         ]
       }
     },
@@ -1941,7 +2188,19 @@
         }
       ],
       "teaches": {
-        "focuses": ["hair", "beard", "sex", "form", "sky", "wear", "metal", "trait", "size"],
+        "focuses": [
+          "hair",
+          "beard",
+          "sex",
+          "form",
+          "sky",
+          "wear",
+          "metal",
+          "trait",
+          "size",
+          "stone",
+          "iron"
+        ],
         "elements": [
           "telekinetic",
           "time",
@@ -2047,7 +2306,10 @@
         }
       ],
       "teaches": {
-        "focuses": ["regard", "message"],
+        "focuses": [
+          "regard",
+          "message"
+        ],
         "elements": [
           "mind",
           "life",
@@ -2150,7 +2412,16 @@
         }
       ],
       "teaches": {
-        "focuses": ["clean", "hair", "beard", "scars", "limb", "food", "trait", "size"],
+        "focuses": [
+          "clean",
+          "hair",
+          "beard",
+          "scars",
+          "limb",
+          "food",
+          "trait",
+          "size"
+        ],
         "elements": [
           "life",
           "water"

@@ -46,7 +46,7 @@ const props = withDefaults(defineProps<{
   /** Settlements' plans, drawn over the land (travel map, close in). */
   plans?: PlanImage[];
   /** Signs of game found (travel map; game/field/hunt.ts), and the one chosen. */
-  signs?: { id: string; lon: number; lat: number; kind?: 'game' | 'trap' | 'camp'; state?: 'burning' | 'banked' | 'cold' }[];
+  signs?: { id: string; lon: number; lat: number; kind?: 'game' | 'trap' | 'camp' | 'magic'; state?: 'burning' | 'banked' | 'cold' }[];
   sign?: string;
   /** A cursor moved by the keys (travel map): drawn as cross-hairs, and kept in view. */
   cursor?: LL | null;
@@ -508,6 +508,19 @@ function drawSigns(g: CanvasRenderingContext2D): void {
       g.fill();
       g.fillStyle = '#5a3a1a';
       g.fillRect(x - 4, y + 3.5, 8, 1.6);
+      continue;
+    }
+    if (sg.kind === 'magic') {
+      // The wanderer's magic (Stage M17): a five-pointed star.
+      g.fillStyle = '#5a3a8a';
+      g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 2.2 : 5.2, a = -Math.PI / 2 + (i * Math.PI) / 5;
+        if (i) g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        else g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      }
+      g.closePath();
+      g.fill();
       continue;
     }
     if (sg.kind === 'trap') {

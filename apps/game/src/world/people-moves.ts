@@ -89,7 +89,7 @@ export function chase(pop: Population, r: Resident, g: PopulationView, to: { x: 
       const o = pop.byTile.get(tileKey(x, y, z));
       return !!o && o !== r && !!(o.fight || o.plight) && !(x === to.x && y === to.y);
     };
-    const m = g.map;
+    const m = pop.mapOf(g, r);
     const round: PathMap = {
       loaded: (x, y) => m.loaded(x, y), hasFloor: (x, y, z) => m.hasFloor(x, y, z), level: (x, y) => m.level(x, y),
       passableAt: (x, y, z) => !held(x, y, z) && m.passableAt(x, y, z), objectAt: (x, y, z) => (held(x, y, z) ? 0 : m.objectAt(x, y, z)),
@@ -134,10 +134,11 @@ export function stepOnto(pop: Population, r: Resident, g: PopulationView, x: num
 /** A step toward a tile (or, `away`, from it): the free walkable neighbour that best closes (or opens) the distance. Returns whether they moved. */
 export function stepToward(pop: Population, r: Resident, g: PopulationView, to: { x: number; y: number }, away = false): boolean {
   let best: [number, number] | null = null, bd = away ? -Infinity : Infinity;
+  const m = pop.mapOf(g, r);
   for (const [dx, dy] of DIRS8) {
     const x = r.x + dx, y = r.y + dy, t = { x, y, z: r.z };
-    if (!g.map.loaded(x, y) || !pop.free(g, t, r) || !walkable(g.map, x, y, r.z).ok) continue;
-    if (dx && dy && !walkable(g.map, r.x + dx, r.y, r.z).ok && !walkable(g.map, r.x, r.y + dy, r.z).ok) continue;
+    if (!g.map.loaded(x, y) || !pop.free(g, t, r) || !walkable(m, x, y, r.z).ok) continue;
+    if (dx && dy && !walkable(m, r.x + dx, r.y, r.z).ok && !walkable(m, r.x, r.y + dy, r.z).ok) continue;
     const d = Math.hypot(to.x - x, to.y - y) + (dx && dy ? 0.05 : 0);
     if (away ? d > bd : d < bd) {
       bd = d;

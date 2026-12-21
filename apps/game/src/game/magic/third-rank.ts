@@ -87,6 +87,8 @@ export class ThirdRank {
   /** Places lit as by day. */
   private days: DayLight[] = [];
   private lastBolt = 0;
+  /** Where Call Lightning's bolts are sent (Stage M15: right-click a place), if anywhere. */
+  private aim: [number, number] | null = null;
   private lastDay = 0;
 
   constructor(private readonly s: PlaySession, private readonly mc: Spellcasting) {}
@@ -291,10 +293,14 @@ export class ThirdRank {
   private growth(sp: SpellData, power: number, tiles: [number, number][], lasts: number): string {
     if (sp.duration !== 'instant') {
       const n = this.s.magic.fx.lay('overgrowth', tiles, power, Math.max(60, lasts));
-      return `You cast ${sp.name}: growth bursts from the ground, thick and tangled, over ${n} paces.`;
+      // The crops of a field grown too (Stage M17).
+      const crops = this.s.magic.looseEnds.bless(sp, tiles);
+      return `You cast ${sp.name}: growth bursts from the ground, thick and tangled, over ${n} paces${crops ? `; ${crops}` : ''}.`;
     }
+    const crops = this.s.magic.looseEnds.bless(sp, tiles);
     let n = 0;
     for (const [x, y] of tiles) if (this.s.herbs.renew(x, y)) n++;
+    if (crops) return `You cast ${sp.name}: ${n ? `the plants about you leaf and flower again (${n}), and ` : ''}${crops}.`;
     return n ? `You cast ${sp.name}: the plants about you leaf and flower again, ready to gather (${n}).` : `You cast ${sp.name}: the green things about you stir and thicken, but none was picked over to renew.`;
   }
 
@@ -303,9 +309,15 @@ export class ThirdRank {
     const g = this.g;
     if (this.s.indoors() || g.z !== null) return `You cast ${sp.name}, but there is no sky here to call a storm from.`;
     this.mc.state({ kind: 'calling', until: -1, power, spell: sp.name, props: [...this.mc.castProps] });
+    this.aim = null;
     this.lastBolt = g.time;
     const first = this.bolt(power, struck.filter((x) => x.kind !== 'self'), at);
     return `You cast ${sp.name}: clouds boil overhead, and lightning answers your call.${first ? ` ${first}` : ''}`;
+  }
+
+  /** Sends Call Lightning's bolts at a place (Stage M15): the one standing there, if any, else the nearest foe. */
+  aimAt(x: number, y: number): void {
+    this.aim = [x, y];
   }
 
   /** A bolt called down: at those struck, else the nearest foe, else the place; harder in a thunderstorm. */
@@ -418,7 +430,7 @@ export class ThirdRank {
     }
     // A wave: flowing water over a wall or a cone.
     if (adds.has('wave')) {
-      const deep = tiles.some(([x, y]) => GROUND_TILES[this.g.map.ground(x, y)]?.name === 'deep');
+      const deep = tiles.some(([x, y]) => GROUND_TILES[this.g.map.ground(x, y)]?.water === 'deep');
       const n = deep ? 3 : 2;
       let thrown = 0;
       for (const t of others) {
@@ -475,7 +487,7 @@ export class ThirdRank {
       if (to === undefined) {
         // Thin ice on the water underfoot breaks.
         if (GROUND_TILES[g.map.ground(x, y)]?.name === 'ice_thin' && z === null) {
-          const deep = GROUND_TILES.findIndex((t) => t.name === 'deep');
+          const deep = GROUND_TILES.findIndex((t) => t.name === 'water_deep');
           if (deep >= 0 && g.map.setGroundAt(x, y, deep) >= 0) broken.push('thin ice');
         }
         continue;
@@ -597,7 +609,8 @@ export class ThirdRank {
         m!.end('calling');
         g.say('Under a roof, the storm you called cannot reach: it passes.');
       } else {
-        const t = this.bolt(call.power, [], [g.px, g.py]);
+        const there = this.aim ? this.mc.foeAt(this.aim[0], this.aim[1]) : null;
+        const t = this.bolt(call.power, there && there.kind !== 'self' ? [there] : [], [g.px, g.py]);
         if (t) g.say(t);
       }
     }
@@ -625,7 +638,8 @@ export class ThirdRank {
 
   /** Whether a missile passing a tile is turned aside by a wall of wind there. */
   windAt(x: number, y: number): boolean {
-    return this.mc.made.some((m) => m.zone?.id === 'windwall' && m.x === x && m.y === y && m.z === this.g.z);
+    // And a prismatic wall (Stage M16).
+    return this.mc.made.some((m) => (m.zone?.id === 'windwall' || m.zone?.id === 'prism') && m.x === x && m.y === y && m.z === this.g.z);
   }
 
   // ---- Saving -----------------------------------------------------------------------------------------

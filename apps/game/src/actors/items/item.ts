@@ -89,6 +89,8 @@ export interface Item {
   ingValue?: number;
   /** A brewed potion (Stage A2; rules/brewing.ts): its effects and strengths, base, toxicity, drink, and its name. */
   potion?: PotionData;
+  /** A person's body (Stage M16: Resurrection): who it was, when they died, and the person as the world placed them. */
+  dead?: { id: string; at: number; person?: unknown };
   /** An oil laid on it (Stage A3): a blade's, or each missile's. */
   coat?: CoatData;
   /** A quest's own thing (a letter carried, game/quests.ts): the quest's id. */

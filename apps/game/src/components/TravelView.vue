@@ -40,6 +40,8 @@ const props = defineProps<{
   herbs?: Herbs | null;
   /** The camps left standing (game/camping/away.ts). */
   camps?: CampsAway | null;
+  /** The marks of the wanderer's magic (docs/design/magic.md, Stage M17): circles, the second body, familiars on their way. */
+  magicMarks?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
   /** The places of the work in hand (game/quests.ts, destinations), for the list of places. */
   destinations?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
   /** Whether a way down into the deep is known without being seen (heard of, or known from the life led: game/deep/deep.ts). */
@@ -94,6 +96,7 @@ const signs = computed(() => (tick.value, [
   ...(props.hunt?.live().map((x) => ({ id: x.id, lon: x.lon, lat: x.lat, kind: 'game' as const })) ?? []),
   ...traps.value.map((t) => ({ id: t.id, lon: t.lon, lat: t.lat, kind: 'trap' as const })),
   ...campSites.value.map((c) => ({ id: c.id, lon: c.lon, lat: c.lat, kind: 'camp' as const, state: c.fire })),
+  ...(props.magicMarks?.() ?? []).map((m) => ({ id: m.id, lon: m.lon, lat: m.lat, kind: 'magic' as const })),
 ]));
 /** The camp chosen on the map, if any. */
 const campSite = computed(() => campSites.value.find((c) => c.id === signId.value) ?? null);
@@ -238,6 +241,7 @@ function marks(): GoMark[] {
   for (const d of props.destinations?.() ?? []) out.push({ id: d.id, kind: 'quest', name: d.name, note: d.note, lon: d.lon, lat: d.lat });
   for (const c of campSites.value) out.push({ id: c.id, kind: 'camp', name: props.camps ? cap(props.camps.words(c)) : 'Your camp', lon: c.lon, lat: c.lat, sign: c.id });
   for (const t of traps.value) out.push({ id: t.id, kind: 'trap', name: props.hunt ? cap(props.hunt.trapWords(t)) : 'Your traps', lon: t.lon, lat: t.lat, sign: t.id });
+  for (const m of props.magicMarks?.() ?? []) out.push({ id: m.id, kind: 'magic', name: m.name, note: m.note, lon: m.lon, lat: m.lat });
   for (const g of props.hunt?.live() ?? []) out.push({ id: g.id, kind: 'game', name: cap(props.hunt!.signWords(g)), lon: g.lon, lat: g.lat, sign: g.id });
   for (const x of props.starts) out.push({ id: x.id, kind: 'settlement', name: x.name, note: x.tier, lon: x.lon, lat: x.lat, site: { id: x.id, name: x.name, tier: x.tier, lon: x.lon, lat: x.lat } });
   for (const p of area.value?.places ?? []) {
@@ -303,7 +307,10 @@ function signWordsOf(id: string): string | null {
   const t = traps.value.find((x) => x.id === id);
   if (t) return props.hunt?.trapWords(t) ?? 'your traps';
   const g = props.hunt?.live().find((x) => x.id === id);
-  return g ? props.hunt!.signWords(g) : null;
+  if (g) return props.hunt!.signWords(g);
+  // A mark of the wanderer's magic (Stage M17).
+  const m = props.magicMarks?.().find((x) => x.id === id);
+  return m ? `${m.name} (${m.note})` : null;
 }
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad8: [0, -1], Numpad2: [0, 1], Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1] };
 function cursorKey(e: KeyboardEvent): boolean {

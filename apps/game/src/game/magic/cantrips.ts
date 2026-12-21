@@ -45,6 +45,10 @@ export interface Message {
   town: string;
   at: number;
   by: string;
+  /** Where and when it was sent, and where it goes (Stage M17: the journey shown on the travel map). */
+  from?: [number, number];
+  sent?: number;
+  to?: [number, number];
 }
 
 /** A charm on a person (saved): who, until when, and at what power. */
@@ -366,7 +370,7 @@ export class CantripWorks {
     const km = distKm(lon, lat, p.lon, p.lat);
     const at = g.time + 3600 + (km / MESSAGE_KMD) * 86400;
     const by = fam ? fam.name : `a ${wild!.s.name}`;
-    this.messages.push({ key: p.key, name: p.name, town: p.siteName, at, by });
+    this.messages.push({ key: p.key, name: p.name, town: p.siteName, at, by, from: [lon, lat], sent: g.time, to: [p.lon, p.lat] });
     if (fam) sv.sendAway(fam, at + (km / MESSAGE_KMD) * 86400);
     else this.s.fauna.remove(wild!, true);
     const days = (at - g.time) / 86400;

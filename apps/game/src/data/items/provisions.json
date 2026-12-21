@@ -69,6 +69,22 @@
       "sold": ["market", "bakery"]
     },
     {
+      "id": "flour",
+      "name": "pouch of flour",
+      "plural": "pouches of flour",
+      "kind": "food",
+      "weight": 0.5,
+      "bulk": 0.5,
+      "size": "small",
+      "value": 1,
+      "stack": 6,
+      "uses": 4,
+      "useWord": "handfuls",
+      "food": { "kcal": 150, "verb": "eat a mouthful of raw flour" },
+      "durable": false,
+      "sold": ["market", "bakery"]
+    },
+    {
       "id": "cheese",
       "name": "cheese",
       "kind": "food",

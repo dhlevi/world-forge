@@ -168,6 +168,16 @@ export class Herbs extends FieldWork {
     return true;
   }
 
+  /** A patch withered by magic (Stage M15: Mass Wilting): cut back as if picked now. Returns whether there was one. */
+  wither(x: number, y: number): boolean {
+    const p = this.patchAt(x, y);
+    if (!p) return false;
+    const r = this.recs.get(`${x},${y}`);
+    this.recs.set(`${x},${y}`, { noticed: !!r?.noticed, at: this.g.time, season: this.season() });
+    if (r?.noticed) this.show(x, y, p);
+    return true;
+  }
+
   /** Notices a patch: kept, shown, and told. */
   notice(x: number, y: number, p: ChunkPlant, how = 'You notice'): void {
     const k = `${x},${y}`, r = this.recs.get(k) ?? { noticed: false };

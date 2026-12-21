@@ -70,6 +70,8 @@ export class Justice {
     const g = this.s.game, inv = r.actor.get(Inventory);
     const body = makeItem('corpse', { name: `body of ${fullName(r)}` });
     body.kg = r.actor.get(Body)?.d.weightKg ?? 70;
+    // Who it was (Stage M16: Resurrection), so that they may be brought back.
+    body.dead = { id: r.p.id, at: g.time, person: r.p };
     const things: Item[] = [];
     for (const it of inv?.d.items ?? []) if (!it.loc || it.loc.at !== 'in') things.push({ ...it, loc: { at: 'in', parent: body.uid } });
     for (const it of inv?.d.items ?? []) if (it.loc?.at === 'in') things.push({ ...it });

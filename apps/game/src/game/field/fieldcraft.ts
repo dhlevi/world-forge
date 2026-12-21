@@ -16,6 +16,7 @@
  * Proposed numbers, to tune in play.
  */
 import { Servants } from '../magic/servants';
+import { HighRank } from '../magic/high-rank';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { check, DC, type Grade } from '../../actors/checks';
 import { Health } from '../../actors/health';
@@ -111,6 +112,7 @@ export class Fieldcraft {
       season: () => (this.s.sky.snowCm >= 10 ? 'winter' : this.s.sky.season),
       herbs: (skill, season, grade, rnd) => this.s.alchemy.gather(skill, season, grade, rnd),
       sleep: (hours, quality, onHour) => this.s.body.sleep(hours, quality, { onHour }),
+      familiarWatch: () => this.s.servants.watching(),
     };
   }
 
@@ -179,7 +181,7 @@ export class Fieldcraft {
       out.push({ id: 'wash', label: 'Wash' });
     } else if (outdoors && g.wetAt(x, y) === 'puddle') out.push({ id: 'drink', label: 'Drink from the puddle', why: d > 1 ? 'Go to the puddle first.' : null });
     // Felling and stakes (game/field/woodcraft.ts), pits and fences (game/field/trapping.ts; stage 3).
-    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.servants.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.herbs.actions(x, y), ...s.mining.actions(x, y), ...s.boats.actions(x, y), ...s.ferries.actions(x, y), ...s.diving.actions(x, y), ...s.devotion.actions(x, y), ...s.fires.actions(x, y), ...s.digging.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...s.crafting.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
+    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.servants.actions(x, y), ...s.magic.high.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.herbs.actions(x, y), ...s.mining.actions(x, y), ...s.boats.actions(x, y), ...s.ferries.actions(x, y), ...s.diving.actions(x, y), ...s.devotion.actions(x, y), ...s.fires.actions(x, y), ...s.digging.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...s.crafting.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
     return out;
   }
 
@@ -251,8 +253,9 @@ export class Fieldcraft {
     }
     // Onto the tile itself for a snare or a walk; beside it for the rest.
     const onto = id === 'walk' || id === 'snare' || id === 'stakes' || id === 'gut' || id === 'fishspear' || id === 'salt' || id === 'rack';
-    if (id !== 'tracks' && id !== 'follow' && id !== 'lookout' && id !== 'search' && id !== 'leap' && !Servants.IDS.has(id) && !(await this.reach(x, y, onto))) return;
+    if (id !== 'tracks' && id !== 'follow' && id !== 'lookout' && id !== 'search' && id !== 'leap' && !Servants.IDS.has(id) && !HighRank.IDS.has(id) && !(await this.reach(x, y, onto))) return;
     if (Servants.IDS.has(id)) await s.servants.act(id, x, y);
+    if (HighRank.IDS.has(id)) await s.magic.high.act(id, x, y);
     if (Climbing.IDS.has(id)) await s.climbing.act(id, x, y);
     if (Feats.IDS.has(id)) await s.feats.act(id, x, y);
     if (Locks.IDS.has(id)) await s.locks.act(id, x, y);

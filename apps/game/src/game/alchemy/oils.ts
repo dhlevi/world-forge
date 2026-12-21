@@ -23,6 +23,7 @@ import type { Foe } from '../foes';
 import type { Struck } from '../magic/magic';
 import { FieldWork } from '../field/fieldwork';
 import { chebXY } from '../../util';
+import { FLOUR_R, FLOUR_S } from '../../rules/loose-ends';
 
 /** A tile aflame from a fire-pot: until when, and what object stood there (to put back). */
 interface Flame {
@@ -144,7 +145,8 @@ export class Oils extends FieldWork {
 
   /** Whether a thrown thing bursts where it breaks. */
   bursts(it: Item): boolean {
-    return LIT.has(it.def) || (it.def === 'brew' && !!it.potion);
+    // And flour, a pinch of which shows the unseen (docs/design/magic.md, Stage M17).
+    return LIT.has(it.def) || (it.def === 'brew' && !!it.potion) || it.def === 'flour';
   }
 
   /**
@@ -153,6 +155,16 @@ export class Oils extends FieldWork {
    */
   burst(it: Item, at: [number, number], struck: Foe | null): string {
     const g = this.g, z = g.z;
+    // Flour (Stage M17): it hangs in the air and clings to the unseen.
+    if (it.def === 'flour') {
+      let n = 0;
+      for (const p of this.s.people.all()) if (p.z === z && chebXY(p.x, p.y, at[0], at[1]) <= FLOUR_R && this.s.magic.third.unseen(p)) {
+        this.s.magic.third.reveal(p.p.id, FLOUR_S);
+        n++;
+      }
+      g.effect({ kind: 'flash', x: at[0], y: at[1], color: 0xf0ece0 });
+      return n ? `The flour puffs into a cloud, and settles on ${n > 1 ? `${n} shapes` : 'a shape'} that had not been there to see.` : 'The flour puffs into a white cloud, and settles on nothing.';
+    }
     if (it.def === 'brew' && it.potion) {
       const p = it.potion, told: string[] = [];
       for (const t of this.around(at, 1)) {

@@ -36,7 +36,7 @@ import { check } from '../../actors/checks';
 import { Alchemy, Identity, Learnt, Magic, Skills, Traits, moneyText, type SpellData } from '../../actors/components/index';
 import { lessonPrice, taughtAt, teacherLevel } from '../../actors/learning';
 import { makeItem, type Item } from '../../actors/items/item';
-import { CANTRIPS, CODEX, CODEX_PRICE, FIRST_RANK, GRIMOIRE, GRIMOIRE_PRICE, PRIMER, PRIMER_PRICE, primerBook, SECOND_RANK, THIRD_RANK, TOME, TOME_PRICE } from '../../rules/cantrips';
+import { CANTRIPS, CODEX, CODEX_PRICE, EIGHTH_RANK, FIFTH_RANK, FIRST_RANK, FOLIO, FOLIO_PRICE, GRAND, GRAND_PRICE, SEAL, SEAL_PRICE, SEVENTH_RANK, FOURTH_RANK, GRIMOIRE, GRIMOIRE_PRICE, HIGHBOOK, HIGHBOOK_PRICE, LIBRAM, LIBRAM_PRICE, PRIMER, PRIMER_PRICE, primerBook, SECOND_RANK, SIXTH_RANK, THIRD_RANK, TOME, TOME_PRICE, type BookKind } from '../../rules/cantrips';
 import { RECIPES } from '../../rules/crafting';
 import { affinityOf, ELEMENTS, ingredientOfItem, SCHOOLS } from '../../rules/magic';
 import { ALCH_EFFECT, INGREDIENT, INGREDIENTS, plantIngredientId, type Ingredient } from '../../rules/alchemy';
@@ -220,6 +220,13 @@ export class Teaching extends FieldWork {
       // And the master's codex (Stage M14: the spells of the third rank).
       const cp = this.fee(CODEX_PRICE);
       out.push({ key: 'codex', kind: 'primer', label: `${CODEX}: a spell book of ${THIRD_RANK.length} spells of the third rank`, hours: 0, price: cp, why: (this.inv?.money() ?? 0) < cp ? `It costs ${moneyText(cp)}.` : null });
+      // And the books of the high ranks (Stage M15) and of the seventh and eighth (Stage M16); the ninth is only ever found.
+      for (const [key, name, price, list, rank] of [['folio', FOLIO, FOLIO_PRICE, FOURTH_RANK, 'fourth'], ['libram', LIBRAM, LIBRAM_PRICE, FIFTH_RANK, 'fifth'], ['highbook', HIGHBOOK, HIGHBOOK_PRICE, SIXTH_RANK, 'sixth'], ['grand', GRAND, GRAND_PRICE, SEVENTH_RANK, 'seventh'], ['seal', SEAL, SEAL_PRICE, EIGHTH_RANK, 'eighth']] as const) {
+        const bp = this.fee(price);
+        out.push({ key, kind: 'primer', label: `${name}: a spell book of ${list.length} spells of the ${rank} rank`, hours: 0, price: bp, why: (this.inv?.money() ?? 0) < bp ? `It costs ${moneyText(bp)}.` : null });
+      }
+      // A member taught at a college learns its circle of passage (Stage M15: Teleportation Circle).
+      if (t === 'college' && this.s.factions.book.isMember(Teaching.collegeId(p))) this.s.magic.high.far.knowCollege(p.id, `the circle of ${p.name} in ${site.name}`, p.lon, p.lat);
     }
     // The crafts' taught recipes, where their craft is taught.
     const skills = new Set(taughtAt(p.kind, p.role));
@@ -343,7 +350,7 @@ export class Teaching extends FieldWork {
   /** Buys the apprentice's primer (Stage M11): a spell book with the cantrips written in it. */
   private buyPrimer(c: Teachable): boolean {
     if (!this.inv?.pay(c.price)) return void this.s.say(`It costs ${moneyText(c.price)}.`), false;
-    const g = c.key === 'codex' ? 'codex' : c.key === 'tome' ? 'tome' : c.key === 'grimoire';
+    const g: BookKind = ['codex', 'tome', 'folio', 'libram', 'highbook', 'grand', 'seal', 'last'].includes(c.key) ? c.key as BookKind : c.key === 'grimoire';
     const book = primerBook(this.s.player?.get(Identity)?.d.culture, g);
     this.stow([book]);
     const name = book.name ?? PRIMER;

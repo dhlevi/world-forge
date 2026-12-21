@@ -1,0 +1,163 @@
+/**
+ * The loose ends of magic (docs/design/magic.md, Stage M17): Touch of Cold stopping healing, a fire
+ * grown and damped, flour showing the unseen, a fall when flight ends over a pit, an iron body's fists
+ * and its keeping off of poison, a phantasm and True Seeing, the travel map's marks, a place scried,
+ * a spell sent from an image, werefolk, a familiar's errands, Water Walk on another, and crops grown.
+ * npx tsx apps/game/scripts/looseends-test.ts (exits non-zero on a failure).
+ */
+import '../src/actors/cast';
+import { Magic, type SpellData } from '../src/actors/components';
+import { Health } from '../src/actors/health';
+import { Inventory } from '../src/actors/items/inventory';
+import { makeItem } from '../src/actors/items/item';
+import { armsOf } from '../src/rules/combat';
+import { spellFault } from '../src/rules/magic';
+import { describeText } from '../src/rules/spell-words';
+import { hashString } from '@worldforge/core/gen/rng';
+import { objectId } from '@worldforge/core/local/tiles';
+import { healthOf } from '../src/world/folk-fight';
+import type { PlaySession } from '../src/game/session';
+import type { Resident } from '../src/world/population';
+import type { PlacedPerson } from '../src/worker/protocol';
+import { FX, FY, finish, flatSession, logText, ok, person } from './harness';
+
+const [X, Y] = [FX + 20, FY];
+// A were: an id that falls one in two hundred.
+let wid = 0;
+while (hashString(`were|Wolf${wid}`) % 200 !== 0) wid++;
+const WERE = `Wolf${wid}`;
+const S = (o: Partial<SpellData>): SpellData => ({ name: 'Test', effect: 'harm', elements: ['fire'], emit: 'target', duration: 'instant', power: 4, components: ['signs'], ...o });
+const byId = (s: PlaySession, id: string) => [...s.people.everyone()].find((r) => r.p.id === id) as Resident;
+const dice = (s: PlaySession, v: number) => ((s.game.dice as unknown as { random: () => number }).random = () => v);
+const scried: PlacedPerson[] = [person('Far', 'cooper', [X + 500, Y])];
+async function play(o: { ground?: (x: number, y: number) => string } = {}): Promise<PlaySession> {
+  const s = await flatSession({ at: [X, Y], ground: o.ground, people: [person('Bo', 'farmer', [X + 5, Y]), person(WERE, 'charcoal burner', [X + 6, Y + 2])], world: { requestPeople: async (x: number) => ({ people: x > X + 100 ? scried : [person('Bo', 'farmer', [X + 5, Y]), person(WERE, 'charcoal burner', [X + 6, Y + 2])], radius: 96 }) } });
+  s.magic.ensure();
+  s.game.ambient = { light: 1, range: 30 };
+  s.game.refresh();
+  dice(s, 0.99);
+  return s;
+}
+function castAt(s: PlaySession, sp: SpellData, t: Parameters<PlaySession['magic']['reach']>[1], at: [number, number], power = sp.power): string {
+  const r = s.magic.reach(sp, t);
+  return r.why ?? s.magic.apply(sp, power, r.struck, r.tiles, at, 'success');
+}
+const at = (s: PlaySession, id: string) => ({ kind: 'foe' as const, f: { kind: 'person' as const, r: byId(s, id) } });
+const tile = (x: number, y: number) => ({ kind: 'tile' as const, x, y });
+const here = (s: PlaySession, id: string, x: number, y: number) => {
+  const r = byId(s, id);
+  s.people.place(r, { x, y, z: null });
+  r.path = null;
+};
+const pass = (s: PlaySession, seconds: number, step = 3) => {
+  for (let t = 0; t < seconds; t += step) {
+    s.game.time += step;
+    s.magic.tick(s.game.time, step);
+    s.servants.tick(s.game.time);
+  }
+};
+
+console.log('touch of cold, a fire, flour, a fall, an iron body');
+{
+  const s = await play();
+  here(s, 'Bo', X + 1, Y);
+  const hb = healthOf(byId(s, 'Bo'), s.game.time);
+  castAt(s, S({ name: 'Touch of Cold', elements: ['death'], emit: 'touch', power: 2 }), at(s, 'Bo'), [X + 1, Y]);
+  ok((hb.d.noMendUntil ?? 0) > s.game.time && /Also: .*not healed/.test(describeText(S({ elements: ['death'], emit: 'touch' }))), 'Touch of Cold: Bo cannot be healed a while');
+  ok(/cold to the healing/.test(castAt(s, S({ name: 'Cure', effect: 'create', elements: ['life'], emit: 'touch' }), at(s, 'Bo'), [X + 1, Y])), 'and healing will not take');
+  const grow = S({ name: 'Fan the Flames', effect: 'shape', elements: ['fire'], focus: 'flame', dir: 'grow', power: 4 });
+  ok(!spellFault(grow) && !spellFault({ ...grow, dir: 'shed' }), 'the focus a fire, grown or shed');
+  s.fires.ignite(X + 4, Y - 4, true);
+  castAt(s, grow, tile(X + 4, Y - 4), [X + 4, Y - 4]);
+  ok(s.fires.near(X + 4, Y - 4, 2).length > 1, `a fire grown spreads (${s.fires.near(X + 4, Y - 4, 2).length} burning)`);
+  ok(/sink low/.test(castAt(s, { ...grow, dir: 'shed' }, tile(X + 4, Y - 4), [X + 4, Y - 4])), 'and damped, sinks low');
+  const bo = byId(s, 'Bo');
+  bo.unseen = s.game.time + 600;
+  ok(s.magic.third.unseen(bo), 'Bo is unseen');
+  s.oils.burst(makeItem('flour'), [bo.x, bo.y], null);
+  ok(!s.magic.third.unseen(bo), 'flour thrown shows him');
+  // A fall into a pit as flight ends.
+  const mg = s.player!.need(Magic), h = s.player!.need(Health);
+  mg.add({ kind: 'levitate', until: s.game.time + 6, power: 3, spell: 'Levitate' });
+  pass(s, 3);
+  s.game.map.setObjectAt(X, Y, null, objectId('pit')!);
+  const w0 = h.d.wounds.length;
+  pass(s, 9);
+  ok(h.d.wounds.length > w0, 'when flight ends over a pit, the wanderer falls in');
+  s.game.map.setObjectAt(X, Y, null, 0);
+  mg.add({ kind: 'ironbody', until: s.game.time + 600, power: 8, spell: 'Iron Body' });
+  const punch = armsOf(s.player!.need(Inventory)).blows.find((b) => b.id === 'punch');
+  ok(punch?.kind === 'crush' && punch.sev >= 6, `Iron Body: the fist strikes as a mace (${punch?.kind} ${punch?.sev})`);
+  ok(h.poison('blood', 0.5) === 0, 'and takes no poison');
+  s.dispose();
+}
+
+console.log('a phantasm, true seeing, marks, scrying, an image');
+{
+  const s = await play();
+  const mg = s.player!.need(Magic);
+  castAt(s, S({ name: 'Phantasm', effect: 'alter', elements: ['light', 'mind'], emit: 'target', power: 4 }), { kind: 'self' }, [X, Y]);
+  dice(s, 0.1);
+  ok(!!mg.has('phantasm', s.game.time) && s.magic.looseEnds.phantasmMiss(), 'a phantasm on the wanderer: blows go wide');
+  mg.add({ kind: 'truesight', until: s.game.time + 600, power: 6, spell: 'True Seeing' });
+  ok(!s.magic.looseEnds.phantasmMiss(), 'True Seeing is not fooled');
+  dice(s, 0.99);
+  s.player!.need(Inventory).d.items.push(makeItem('gem', { quality: 'fine' }));
+  castAt(s, S({ name: 'Teleportation Circle', effect: 'create', elements: ['space'], emit: 'self', duration: 'day', focus: 'circle' }), { kind: 'self' }, [X, Y]);
+  const marks = s.magic.looseEnds.marks();
+  ok(marks.some((m) => /circle/.test(m.name)), 'the travel map marks a circle');
+  // Scrying a circle far off: the people there seen.
+  const c = s.magic.high.far.circles[0];
+  c.lon += 0.05;
+  s.magic.high.dest = `scry:${c.id}`;
+  castAt(s, S({ name: 'Scry', effect: 'sense', elements: ['mind'], emit: 'self' }), { kind: 'self' }, [X, Y]);
+  await new Promise((r) => setTimeout(r, 20));
+  ok(/In the vision of/.test(logText(s)), `Scrying a place: the vision of it (${logText(s).slice(-90)})`);
+  // A spell sent from an image.
+  mg.add({ kind: 'image', until: -1, power: 7, spell: 'Project Image', at: { x: X + 10, y: Y, z: null } });
+  const from = (s.magic as unknown as { imageOrigin: (sp: SpellData, t: unknown) => [number, number] | null }).imageOrigin(S({}), tile(X + 12, Y));
+  ok(from?.[0] === X + 10, 'a spell at a place nearer the image is sent from it');
+  s.dispose();
+}
+
+console.log('werefolk, a familiar, water walk, crops');
+{
+  const s = await play({ ground: (x) => (x === X - 3 ? 'water_deep' : x === X - 6 ? 'field' : 'grass') });
+  const w = byId(s, WERE);
+  ok(s.magic.looseEnds.were.isWere(w) && !s.magic.looseEnds.were.isWere(byId(s, 'Bo')), 'one in two hundred of the wild is a were');
+  let t = s.game.time;
+  for (let i = 0; i < 24 * 40 && !s.magic.looseEnds.were.moonNight(t); i++) t += 3600;
+  s.game.time = t;
+  ok(s.magic.looseEnds.were.changed(w) && s.shapes.personForm(w.p.id)?.id !== undefined, `on a moonlit night the were is a beast (${s.shapes.personForm(w.p.id)?.name})`);
+  here(s, WERE, X + 3, Y);
+  pass(s, 3);
+  ok(w.fight?.foe === 'player', 'and comes at the wanderer');
+  ok(/silver/.test(s.magic.looseEnds.were.silver(w, makeItem('dagger', { stuff: 'silver' })) ?? ''), 'silver burns it');
+  s.shapes.restorePerson(w.p.id);
+  ok(!s.magic.looseEnds.were.changed(w), 'Moonlight calls it back to its own shape');
+  // A familiar: fetching, scouting, keeping watch.
+  s.servants.familiar(S({ name: 'Find Familiar', effect: 'bind', elements: ['life', 'spirit'], emit: 'self', focus: 'familiar' }), 3, []);
+  const ring = makeItem('ring');
+  s.game.ground.put(X + 4, Y + 1, [ring]);
+  ok(s.servants.actions(X + 4, Y + 1).some((a) => a.id === 'fam-fetch'), 'a familiar may be sent to fetch a small thing');
+  await s.servants.act('fam-fetch', X + 4, Y + 1);
+  pass(s, 60);
+  ok(s.player!.need(Inventory).d.items.some((i) => i.uid === ring.uid), 'and brings it');
+  await s.servants.act('fam-scout', X + 12, Y);
+  pass(s, 90);
+  ok(/comes back from scouting/.test(logText(s)), 'scouting, it tells what it saw');
+  const fam = s.servants.list.find((r) => r.kind === 'familiar')!;
+  const fa = s.servants.animalOf(fam)!;
+  await s.servants.act('fam-watch', fa.x, fa.y);
+  ok(s.servants.watching(), 'and it keeps watch');
+  // Water Walk on Bo.
+  here(s, 'Bo', X - 1, Y);
+  const bo = byId(s, 'Bo');
+  castAt(s, S({ name: 'Water Walk', effect: 'shape', elements: ['water'], form: 'flowing', emit: 'touch', duration: 'minutes' }), at(s, 'Bo'), [X - 1, Y]);
+  ok(s.magic.looseEnds.walksWater(bo) && s.people.mapOf(s.game, bo).passableAt(X - 3, Y, null) && !s.game.map.passableAt(X - 3, Y, null), 'Water Walk on Bo: the water is ground to him');
+  const grown = castAt(s, { name: 'Plant Growth', effect: 'create', elements: ['life'], emit: 'ground', duration: 'instant', power: 4, components: ['signs'] }, tile(X - 6, Y), [X - 6, Y]);
+  ok(/crops/.test(grown), `Plant Growth over a field: the crops bettered (${grown})`);
+  s.dispose();
+}
+
+finish('loose ends');

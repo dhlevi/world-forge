@@ -317,6 +317,8 @@ export class Conversation {
 
   options(): TalkOption[] {
     if (this.over) return [{ id: 'bye', label: 'Leave them be' }];
+    // A mind broken by magic (Stage M16: Feeblemind): there is no talking with them.
+    if (this.s.magic.top.feebleminded(this.r)) return [{ id: 'bye', label: 'Leave them be (they stare, and mumble nonsense)' }];
     const v = this.regard(), cold = v <= -12;
     const out: TalkOption[] = [];
     // What their tongue allows: the simplest questions, and talk (`GRASP`).
@@ -385,6 +387,9 @@ export class Conversation {
       const care = careFor(a, this.s.game.time, dq, true), dfee = healerFee(this.r.p.trade) === 0 ? 0 : care.fee;
       if (care.done.length) out.push({ id: 'dress', label: `Will you dress my wounds?${dfee ? ` (${moneyText(dfee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((a.get(Inventory)?.money() ?? 0) < dfee ? 'You have not the coin.' : null) });
     }
+    // A priest who will bring the dead back, for a fee (Stage M16: Resurrection at a temple).
+    const raise = this.s.magic.top.templeOffer(this.r);
+    if (raise) out.push({ id: 'raise', label: raise.label, why: cold ? 'They will not deal with you.' : raise.why });
     if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.money() ?? 0) < fee ? 'You have not the coin.' : null) });
     // A keeper of a labyrinth's gate (game/below/labyrinth.ts): the fee paid to them, and their book.
     for (const o of this.s.labyrinths.talkOptions(this.r)) out.push({ ...o, why: o.why ?? simple });
@@ -455,6 +460,9 @@ export class Conversation {
         break;
       case 'heal':
         this.heal();
+        break;
+      case 'raise':
+        this.say(this.s.magic.top.templeRaise());
         break;
       case 'dress':
         this.dress();

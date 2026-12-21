@@ -53,10 +53,10 @@ export const COLLEGE_RANKS = ['apprentice', 'journeyman', 'master', 'warden'] as
 
 /** What each rank opens, besides what the ranks below it open. */
 const RANK_OPENS: Record<PartKind, string[]>[] = [
-  { elements: ['fire', 'water', 'wind', 'earth', 'light', 'dark', 'life', 'sound'], effects: ['harm', 'create', 'protect', 'sense'], emits: ['self', 'touch', 'target', 'ray', 'wall'], focuses: ['clean', 'hair', 'beard', 'words', 'wear', 'deed', 'voice', 'lore', 'food'] },
-  { elements: ['telekinetic', 'acid', 'mind', 'spirit'], effects: ['shape', 'alter'], emits: ['cone', 'burst', 'ball', 'ground', 'placed'], focuses: ['scars', 'face', 'regard', 'tongues', 'familiar', 'bond', 'metal', 'trait', 'size', 'message', 'unseen'] },
-  { elements: ['curse'], effects: ['bind', 'unbind'], emits: ['chain', 'aura', 'aerial', 'named'], focuses: ['limb', 'sex', 'form'] },
-  { elements: ['time', 'death', 'space'], effects: [], emits: [], focuses: ['sky'] },
+  { elements: ['fire', 'water', 'wind', 'earth', 'light', 'dark', 'life', 'sound'], effects: ['harm', 'create', 'protect', 'sense'], emits: ['self', 'touch', 'target', 'ray', 'wall'], focuses: ['clean', 'hair', 'beard', 'words', 'wear', 'deed', 'voice', 'lore', 'food', 'flame'] },
+  { elements: ['telekinetic', 'acid', 'mind', 'spirit'], effects: ['shape', 'alter'], emits: ['cone', 'burst', 'ball', 'ground', 'placed'], focuses: ['scars', 'face', 'regard', 'tongues', 'familiar', 'bond', 'metal', 'trait', 'size', 'message', 'unseen', 'way'] },
+  { elements: ['curse'], effects: ['bind', 'unbind'], emits: ['chain', 'aura', 'aerial', 'named'], focuses: ['limb', 'sex', 'form', 'calling'] },
+  { elements: ['time', 'death', 'space'], effects: [], emits: [], focuses: ['sky', 'stone', 'circle', 'clone', 'iron'] },
 ];
 
 /** The lowest rank (0 apprentice to 3 warden) at which a college teaches a part. */

@@ -224,6 +224,13 @@ export class Fights {
     const aim = o.aim !== undefined ? o.aim : this.s.state.fight.aim;
     const stance = o.stance ?? this.s.state.fight.stance;
     const t = this.targetOf(f);
+    // A phantasm on the wanderer (Stage M17): the blow goes at a thing that is not there.
+    if (this.s.magic.looseEnds.phantasmMiss()) {
+      g.time += blow.seconds;
+      g.activity = 'work';
+      g.say(`You strike at ${this.foeName(f)}, but it is a phantom, and your blow meets nothing.`, undefined, 'miss');
+      return true;
+    }
     const ex = strikeBeast(p, t, blow, aim && t.health.partOf(aim) ? aim : null, stance, g.time, [...this.fightMods(), ...this.unseenMods(f)]);
     g.facing = at.x > g.px ? 'e' : at.x < g.px ? 'w' : at.y < g.py ? 'n' : 's';
     g.time += ex.seconds;
@@ -236,6 +243,11 @@ export class Fights {
     g.say(ex.text, ex.tip, outcome.tone);
     // Striking someone who was not fighting you is a crime (and remembered), seen by those about.
     if (f.kind === 'person') this.s.justice.struckPerson(f.r);
+    // A blow ends a time stopped (Stage M16).
+    this.s.magic.top.breakStop();
+    // Silver against a were (Stage M17).
+    const silver = ex.hit && f.kind === 'person' && !t.health.dead ? this.s.magic.looseEnds.were.silver(f.r, arms.weapon) : null;
+    if (silver) g.say(`${cap(silver)}.`);
     // A spell laid in the weapon goes into the one struck (game/magic/imbuing.ts).
     if (ex.hit && !t.health.dead) {
       const magic = this.s.imbuing.onStrike(f);
@@ -289,7 +301,7 @@ export class Fights {
       return;
     }
     // Grown or shrunk by magic (Stage M13): its blows the heavier or the lighter.
-    const k = this.s.magic.fx.sizeOf('beast', a.id);
+    const k = this.s.magic.fx.sizeOf('beast', a.id) * this.s.magic.high.weakness('beast', a.id);
     const ex = this.takeBlow(`the ${a.s.name}`, fightOf(a.s), a.health ?? null, a.fight?.stance, k === 1 ? blow : { ...blow, sev: blow.sev * k }, 'its', this.s.magic.fx.reels('beast', a.id), { beast: a });
     // A wounding bite or claws: what the beast carries may come with it (game/sickness/zoonoses.ts).
     if (ex?.hit && ex.wounds.length) this.s.zoonoses.bitten(a);
@@ -298,7 +310,8 @@ export class Fights {
   /** A person's blow at the wanderer (world/strife.ts calls it). */
   personBlow(r: Resident, blow: NaturalBlow): void {
     const f = r.fight;
-    const k = this.s.magic.fx.sizeOf('person', r.p.id);
+    // Worn out by a Wave of Exhaustion (Stage M15), the blow lands the lighter.
+    const k = this.s.magic.fx.sizeOf('person', r.p.id) * this.s.magic.high.weakness('person', r.p.id);
     const ex = this.takeBlow(callName(r, this.s.people.opinions), folkFight(r, f?.intent ?? 'defend'), r.actor.get(Health) ?? null, f?.stance, k === 1 ? blow : { ...blow, sev: blow.sev * k }, r.p.female ? 'her' : 'his', this.s.magic.fx.reels('person', r.p.id), { person: r });
     // Their weapon wears as the wanderer's does, landing or turned (crafting.md, The metals).
     const inv = r.actor.get(Inventory), w = inv ? armsOf(inv).weapon : null;
@@ -343,6 +356,9 @@ export class Fights {
     g.effect({ kind: 'float', x: g.px, y: g.py, text: ex.hit && ex.wounds.length ? `${o.text.replace(/^Hit: /, '')}!` : ex.hit ? 'Blocked' : 'Missed you', color: ex.hit && ex.wounds.length ? 0xff5040 : 0xc0c0c0 });
     if (ex.hit && ex.wounds.length) g.effect({ kind: 'flash', x: g.px, y: g.py, color: 0xff3020 });
     g.say(ex.text, ex.tip, ex.hit && ex.wounds.length ? 'hurt' : 'miss');
+    // Armour that bites back (Stage M15: Elemental Armour): a blow that lands costs the striker.
+    const bite = ex.hit && !h.dead ? this.s.magic.high.biteBack(from) : null;
+    if (bite) g.say(`${cap(bite)}.`);
     this.s.raiseAlarm();
     this.s.travel.stop();
     this.s.practice.flush();
@@ -522,6 +538,7 @@ export class Fights {
     g.say(res.text, res.tip, tone);
     // Shooting at someone who was not fighting you is a crime, seen by those about.
     if (f.kind === 'person') this.s.justice.struckPerson(f.r);
+    this.s.magic.top.breakStop();
     const sid = res.struck?.id;
     // An oil on the missile goes into the wound (game/alchemy/oils.ts).
     const hitFoe: Foe | null = !sid ? null : sid.startsWith('p:') ? ((r) => (r ? { kind: 'person' as const, r } : null))([...this.s.people.all()].find((x) => `p:${x.p.id}` === sid)) : ((a) => (a ? { kind: 'beast' as const, a } : null))([...this.s.fauna.all()].find((x) => x.id === sid));

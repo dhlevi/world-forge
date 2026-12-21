@@ -81,7 +81,7 @@ export function termsFault(sp: SpellData, placed: boolean, lastingOk = placed): 
     if (!LIFTS.some((l) => l.id === sp.curse!.lift)) return `no lifting "${sp.curse.lift}"`;
     if (sp.power < c.severity * 2) return `${c.name} needs a power of ${c.severity * 2}`;
   } else if (sp.curse) return 'only Bind with Curse lays a curse';
-  if (sp.duration === 'lasting' && !lastingOk) return 'only a placed spell, Permafrost, the raised dead, a golem and a spell with an ending are lasting (a curse lasts until it is lifted)';
+  if (sp.duration === 'lasting' && !lastingOk) return 'only a placed spell, Permafrost, the raised dead, a golem, a spell with an ending, a calling, a circle, stone, a grove and earth moved are lasting (a curse lasts until it is lifted)';
   return null;
 }
 

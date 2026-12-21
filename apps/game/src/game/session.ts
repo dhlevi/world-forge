@@ -991,7 +991,8 @@ export class PlaySession {
     this.ageFood(t);
     // (Not while held in the cells or the ranks: game/law/justice.ts, `jail`.)
     // (Nor while in the cells: game/law/prison.ts; the street goes on without them.)
-    if (this.state.mode === 'local' && !this.travel.running && !this.justice.held && !(this.prison.active && !this.prison.d?.loose)) bubbleTurn(this, t);
+    // Time stopped (Stage M16): the people and beasts about stand still.
+    if (this.state.mode === 'local' && !this.travel.running && !this.justice.held && !(this.prison.active && !this.prison.d?.loose) && !this.magic.top.stopped()) bubbleTurn(this, t);
     bodyTurn(this, t);
     // What runs after the body, each action or each hour, in its order (game/turn.ts, `TIMED_ORDER`).
     this.timetable.run(t, this.timed);

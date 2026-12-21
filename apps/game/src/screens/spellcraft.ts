@@ -10,7 +10,7 @@ import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import { Identity, Magic, type CurseLift, type SpellData } from '../actors/components';
 import { CURSE_DOES, curseInfo, LAYABLE, LIFTS, WHEN_WORDS } from '../rules/cursing';
-import { ENDS_WORDS, TRIGGER_WORDS } from '../rules/conditions';
+import { ENDS_WORDS, ONLY_KINDS, TRIGGER_WORDS } from '../rules/conditions';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { formPower, MIST } from '../rules/shapes';
 import { spellArt, spellFigure, type SigilArt } from '../rules/sigils';
@@ -30,6 +30,10 @@ export class SpellcraftScreen extends Screen {
     /** Its pushing drawn towards the caster (Stage M11); the trait a spell of the focus a trait raises (Stage M13). */
     toward: false,
     trait: 'strength',
+    /** Whom a spell over an area reaches (Stage M15): '' for all within it. */
+    only: '' as SpellData['only'] | '',
+    /** How long a spell that goes off after a while waits (Stage M16), in seconds. */
+    wait: 12,
     when: 'cross' as NonNullable<SpellData['when']>, who: 'all' as NonNullable<SpellData['who']>, curse: 'ill-luck', lift: 'gift' as CurseLift, focus: '', dir: 'grow' as 'grow' | 'shed', shape: '',
     trace: { key: '', next: 0, misses: 0, on: false, last: -1, drawn: [] as [number, number][] },
     /** The window's page: the spell's parts, or tracing its figure (from play, 13 December 2026). */
@@ -70,7 +74,7 @@ export class SpellcraftScreen extends Screen {
   }
 
   /** A placed spell's conditions, and a curse's kinds and liftings (Stage M4). */
-  terms(): { placed: boolean; curse: boolean; whens: { id: string; name: string }[]; curses: { id: string; name: string }[]; lifts: { id: string; name: string }[]; triggers: { id: string; name: string }[]; endings: { id: string; name: string }[]; conditions: boolean } {
+  terms(): { placed: boolean; only: boolean; curse: boolean; whens: { id: string; name: string }[]; curses: { id: string; name: string }[]; lifts: { id: string; name: string }[]; triggers: { id: string; name: string }[]; endings: { id: string; name: string }[]; conditions: boolean } {
     const s = this.state;
     return {
       // Conditions on an ordinary spell (Stage M10): not on a placed or named one.
@@ -78,6 +82,8 @@ export class SpellcraftScreen extends Screen {
       triggers: Object.entries(TRIGGER_WORDS).map(([id, name]) => ({ id, name })),
       endings: Object.entries(ENDS_WORDS).map(([id, name]) => ({ id, name })),
       placed: s.emit === 'placed',
+      // Whom a spell over an area reaches (Stage M15: the mass spells).
+      only: ONLY_KINDS.has(EMITS.find((e) => e.id === s.emit)?.kind ?? ''),
       curse: s.effect === 'bind' && (s.el1 === 'curse' || s.el2 === 'curse'),
       whens: Object.entries(WHEN_WORDS).map(([id, name]) => ({ id, name })),
       curses: Object.keys(LAYABLE).map((id) => ({ id, i: curseInfo(id) })).filter((x) => x.i).map((x) => ({ id: x.id, name: `${x.i!.name} (${CURSE_DOES[x.id]}; on ${LAYABLE[x.id].join(' or ')}; power ${x.i!.severity * 2})` })),
@@ -106,7 +112,7 @@ export class SpellcraftScreen extends Screen {
     const sp: SpellData = {
       name: '', effect: s.effect, elements, ...(water ? { form: s.form } : {}), emit: s.emit, duration: s.duration, power: Math.max(1, Math.min(10, Math.round(s.power))), components: [...s.components],
       ...(t.placed ? { when: s.when, who: s.who } : {}), ...(t.curse ? { curse: { type: s.curse, lift: s.lift } } : {}),
-      ...(t.conditions && s.trigger ? { trigger: s.trigger } : {}), ...(t.conditions && s.ends ? { ends: s.ends } : {}),
+      ...(t.conditions && s.trigger ? { trigger: s.trigger } : {}), ...(t.conditions && s.trigger === 'delay' ? { wait: s.wait } : {}), ...(t.only && s.only ? { only: s.only } : {}), ...(t.conditions && s.ends ? { ends: s.ends } : {}),
       ...(s.toward && towardable({ effect: s.effect, elements, form: water ? s.form : undefined }) ? { toward: true } : {}),
       ...(this.focuses().list.some((f) => f.id === s.focus) ? { focus: s.focus, ...(this.focuses().dirs.length ? { dir: s.dir } : {}), ...(s.focus === 'form' && s.shape ? { shape: s.shape } : {}), ...(s.focus === 'trait' ? { trait: s.trait } : {}) } : {}),
     };

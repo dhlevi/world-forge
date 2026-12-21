@@ -8,11 +8,14 @@
  * The numbers are those of the spell as written; a better casting may add to its power.
  */
 import { isMistSpell, thirdAlsoWords, thirdWords } from './third-rank';
+import { highAlsoWords, highWords } from './high-rank';
+import { topAlsoWords, topWords } from './top-rank';
+import { flameWords, looseAlsoWords } from './loose-ends';
 import { CURSE_DOES, curseInfo, LIFTS, WHEN_WORDS } from './cursing';
 import { namedUse } from './sigils';
 import { compoundOf, duration, emit, focus, propsOf } from './magic';
 import { aForm, formGifts, formOf, meldOf } from './shapes';
-import { ENDS_WORDS, TRIGGER_WORDS } from './conditions';
+import { ENDS_WORDS, ONLY_WORDS, TRIGGER_WORDS } from './conditions';
 import { cellOf, HAZE_RIDERS, lingers, OWN_WORK, ownWorkOf, riderWords, ridersOf, signatureOf, zoneOf } from './spell-effects';
 import type { SpellData } from '../actors/components';
 
@@ -89,7 +92,13 @@ function ownWords(sp: SpellData): string {
   const props = new Set(propsOf(sp)), has = (p: string) => props.has(p);
   const self = onSelf(sp), comp = compoundOf(sp)?.id;
   const resist = 'A mind may resist it: a person by Willpower, a beast by its size, against the power.';
-  // The third rank's own works (Stage M14).
+  // The high ranks' own works (Stage M15), then the third rank's (Stage M14).
+  const flame = flameWords(sp);
+  if (flame) return flame;
+  const top = topWords(sp);
+  if (top) return top;
+  const hi = highWords(sp);
+  if (hi) return hi;
   const t3 = thirdWords(sp);
   if (t3) return t3;
   if (isMistSpell(sp)) return 'You (or one struck, who may resist by Willpower) become a drifting mist for its time: through the cracks of doors, bars and grates; blows pass half through you and fire not at all; you go slowly, and have no hands, speech or spells. Change back at will with Shift+A; past a day, the mind may slip.';
@@ -280,6 +289,13 @@ export function describeSpell(sp: SpellData): SpellLine[] {
   // What the third rank adds (Stage M14).
   const also3 = thirdAlsoWords(sp);
   if (also3) out.push({ label: 'Also', text: also3 });
+  // And what the high ranks add (Stage M15).
+  const alsoHi = highAlsoWords(sp);
+  if (alsoHi) out.push({ label: 'Also', text: alsoHi });
+  const alsoTop = topAlsoWords(sp);
+  if (alsoTop) out.push({ label: 'Also', text: alsoTop });
+  const alsoLoose = looseAlsoWords(sp);
+  if (alsoLoose) out.push({ label: 'Also', text: alsoLoose });
   if (lingers(sp)) {
     const z = zoneOf(propsOf(sp));
     // The haze told by what it does (Stage M10).
@@ -288,7 +304,9 @@ export function describeSpell(sp: SpellData): SpellLine[] {
     if (z) out.push({ label: 'Lingers', text: `${sp.emit === 'aura' ? 'Clings about you, striking those beside you each turn' : `${says.charAt(0).toUpperCase()}${says.slice(1)} on each open tile it reached`}, for ${lastsWords(sp, 30, '10 minutes')} (half an hour at most): every three seconds, those in it take its work at half the power.` });
   }
   // Its conditions (Stage M10).
-  if (sp.trigger) out.push({ label: 'Held ready', text: `Cast now and paid for now, it waits on you for a day at most, and goes off ${TRIGGER_WORDS[sp.trigger]}, on you or the nearest foe in reach. Two at most may be held ready.` });
+  if (sp.trigger === 'delay') out.push({ label: 'Waits', text: `A bead of it waits ${sp.wait ?? 12} seconds where it was sent, then goes off, the stronger for waiting (one more for every six seconds, two at most).` });
+  else if (sp.trigger) out.push({ label: 'Held ready', text: `Cast now and paid for now, it waits on you for a day at most, and goes off ${TRIGGER_WORDS[sp.trigger]}, on you or the nearest foe in reach. Two at most may be held ready.` });
+  if (sp.only) out.push({ label: 'Reaches', text: `${ONLY_WORDS[sp.only].replace(/^./, (c) => c.toUpperCase())}.` });
   if (sp.ends) out.push({ label: 'Ends', text: `Its work ends ${ENDS_WORDS[sp.ends]}${sp.duration === 'lasting' ? ', and lasts until then' : ', if it has not run out first'}.` });
   const r = reachWords(sp);
   if (r) out.push({ label: 'Falls', text: r });

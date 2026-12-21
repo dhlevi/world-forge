@@ -59,14 +59,20 @@ import type { ShapesSave } from './shapes';
 import { posOf, SpellWorks } from './spell-works';
 import { CANTRIP_FOCUSES, CantripWorks, type Charm, type Message } from './cantrips';
 import { ThirdRank, type ThirdRankSave } from './third-rank';
-import { CODEX_FOUND, GRIMOIRE_FOUND, PRIMER_FOUND, primerBook, TOME_FOUND } from '../../rules/cantrips';
+import { HighRank, type HighRankSave } from './high-rank';
+import { TopRank, type TopRankSave } from './top-rank';
+import { LooseEnds, type LooseEndsSave } from './loose-ends';
+import { scriesPlace } from '../../rules/loose-ends';
+import { bookFound, primerBook } from '../../rules/cantrips';
 
 /** What a spell is cast at: the caster, a beast or person, or a place. */
 export type SpellTarget = { kind: 'self' } | { kind: 'foe'; f: Foe } | { kind: 'tile'; x: number; y: number } | { kind: 'named'; uid: string }
   // A thing carried (Stage M11: a spell of mending).
   | { kind: 'item'; uid: string }
   // One of the wanderer's people far off (Stage M13: a message), by their tie's key.
-  | { kind: 'tie'; key: string };
+  | { kind: 'tie'; key: string }
+  // A place far off (Stage M15: a circle stepped to, the way found), by its key.
+  | { kind: 'dest'; key: string };
 
 /** A spell the wanderer can reach: from memory, or from a book carried. */
 export interface KnownSpell {
@@ -89,6 +95,8 @@ export interface Made {
   zone?: { id: string; power: number; props: string[] };
   /** A mote of held lights (Stage M11): it keeps its place about the caster as they go, and goes out when the spell is let go. */
   dance?: boolean;
+  /** A passage opened through a wall (Stage M15: Passwall): those in it are pushed out as it closes. */
+  passage?: boolean;
 }
 
 export interface MagicSaveData {
@@ -106,6 +114,12 @@ export interface MagicSaveData {
   fx?: SpellEffectsSave;
   /** The third rank's (Stage M14): the sky turned, people made unseen, places lit as by day. */
   third?: ThirdRankSave;
+  /** The high ranks (Stage M15). */
+  high?: HighRankSave;
+  /** The top ranks (Stage M16). */
+  top?: TopRankSave;
+  /** The loose ends (Stage M17). */
+  loose?: LooseEndsSave;
   /** The magic of the body under way (game/magic/body-magic.ts). */
   body?: BodyMagicSave;
   /** The names known (game/magic/sigils.ts). */
@@ -141,6 +155,14 @@ export class Spellcasting extends FieldWork {
   readonly cantrips = new CantripWorks(this.s, this);
   /** The spells of the third rank (Stage M14; game/magic/third-rank.ts). */
   readonly third = new ThirdRank(this.s, this);
+  /** The spells of the fourth, fifth and sixth ranks (Stage M15; game/magic/high-rank.ts). */
+  readonly high = new HighRank(this.s, this);
+  /** The spells of the seventh, eighth and ninth ranks (Stage M16; game/magic/top-rank.ts). */
+  readonly top = new TopRank(this.s, this);
+  /** The loose ends of magic (Stage M17; game/magic/loose-ends.ts). */
+  readonly looseEnds = new LooseEnds(this.s, this);
+  /** The compound of the spell being cast (Stage M15: Sunfire, Moonlight, Blades, Unmaking strike in their own ways). */
+  castComp: string | undefined;
   softened: { x: number; y: number; was: number; until: number }[] = [];
 
   // ---- What is known ------------------------------------------------------------------------------
@@ -200,12 +222,10 @@ export class Spellcasting extends FieldWork {
   fill(book: Item): void {
     if (book.spells) return;
     const r = mulberry32(hashString(`${book.uid}|spells`));
-    // One in so many is an apprentice's primer (Stage M11: the cantrips), and one in so many a journeyman's grimoire (Stage M12).
-    // And one in so many an adept's tome (Stage M13).
-    const roll = r();
-    // And one in so many a master's codex (Stage M14).
-    if (roll < 1 / PRIMER_FOUND + 1 / GRIMOIRE_FOUND + 1 / TOME_FOUND + 1 / CODEX_FOUND) {
-      const kind = roll < 1 / PRIMER_FOUND ? false : roll < 1 / PRIMER_FOUND + 1 / GRIMOIRE_FOUND ? true : roll < 1 / PRIMER_FOUND + 1 / GRIMOIRE_FOUND + 1 / TOME_FOUND ? 'tome' : 'codex';
+    // One in so many is an apprentice's primer (Stage M11), a journeyman's grimoire (M12), an adept's tome (M13), a master's
+    // codex (M14), and a book of the fourth, fifth or sixth rank (M15: rules/cantrips.ts, `bookFound`).
+    const kind = bookFound(r());
+    if (kind !== null) {
       const p = primerBook(undefined, kind);
       book.spells = p.spells;
       book.name = p.name;
@@ -299,7 +319,7 @@ export class Spellcasting extends FieldWork {
   /** The tile a target stands for. */
   private tileOf(t: SpellTarget): [number, number] {
     const g = this.g;
-    if (t.kind === 'self' || t.kind === 'named' || t.kind === 'item' || t.kind === 'tie') return [g.px, g.py];
+    if (t.kind === 'self' || t.kind === 'named' || t.kind === 'item' || t.kind === 'tie' || t.kind === 'dest') return [g.px, g.py];
     if (t.kind === 'tile') return [t.x, t.y];
     const p = foeXY(t.f);
     return [p.x, p.y];
@@ -318,6 +338,30 @@ export class Spellcasting extends FieldWork {
     return out;
   }
 
+  /**
+   * Where a spell is sent from, if not from the caster (Stage M17): a projected image, for a spell at
+   * a creature or a place nearer the image than the caster (not one on oneself, placed, named, or a
+   * shaping, which moves the caster).
+   */
+  private imageOrigin(sp: SpellData, t: SpellTarget): [number, number] | null {
+    const img = this.top.imageAt(), k = emitDef(sp.emit)?.kind ?? 'self', g = this.g;
+    if (!img || ['self', 'aura', 'placed', 'named'].includes(k) || sp.effect === 'shape' || (t.kind !== 'foe' && t.kind !== 'tile')) return null;
+    const [tx, ty] = this.tileOf(t);
+    return chebXY(tx, ty, img[0], img[1]) < chebXY(tx, ty, g.px, g.py) ? img : null;
+  }
+
+  /** Does a thing as if the caster stood elsewhere (a projected image), then puts them back. */
+  private fromImage<T>(from: [number, number] | null, fn: () => T): T {
+    if (!from) return fn();
+    const g = this.g, [ox, oy] = [g.px, g.py];
+    [g.px, g.py] = from;
+    try {
+      return fn();
+    } finally {
+      [g.px, g.py] = [ox, oy];
+    }
+  }
+
   /** Who and where a spell reaches, by its emit, cast at a target (or why it cannot reach). */
   reach(sp: SpellData, t: SpellTarget): { struck: Struck[]; tiles: [number, number][]; why: string | null } {
     const g = this.g, m = emitDef(sp.emit)!;
@@ -325,6 +369,8 @@ export class Spellcasting extends FieldWork {
     if (t.kind === 'item') return (sp.focus === 'wear' || sp.focus === 'lore') && (m.kind === 'self' || m.kind === 'touch') ? { struck: [{ kind: 'self' }], tiles: [[g.px, g.py]], why: null } : { struck: [], tiles: [], why: 'Only a spell of mending or of lore, cast on yourself or by touch, works on a thing you carry.' };
     // One of the wanderer's people far off (Stage M13): a message, carried by a beast near.
     if (t.kind === 'tie') return sp.focus === 'message' ? { struck: [{ kind: 'self' }], tiles: [[g.px, g.py]], why: null } : { struck: [], tiles: [], why: 'Only a message goes to one far off.' };
+    // A place far off (Stage M15): a circle stepped to, or the way found.
+    if (t.kind === 'dest') return sp.focus === 'circle' || sp.focus === 'way' || sp.focus === 'wish' || scriesPlace(sp) ? { struck: [{ kind: 'self' }], tiles: [[g.px, g.py]], why: null } : { struck: [], tiles: [], why: 'Only a circle or the way reaches a place far off.' };
     const [tx, ty] = this.tileOf(t);
     const d = chebXY(tx, ty, g.px, g.py);
     const creatures = (pred: (x: number, y: number) => boolean): Struck[] => {
@@ -358,7 +404,8 @@ export class Spellcasting extends FieldWork {
       case 'target': {
         // A Rift (Stage M5) reaches any place in sight, and through a wall close by.
         const rift = compoundOf(sp)?.id === 'rift';
-        const far = rift ? 30 : m.reach;
+        // Tree Stride (Stage M15): to a tree in sight, ten paces a point of power.
+        const far = rift ? 30 : compoundOf(sp)?.id === 'treeway' ? 10 * sp.power : m.reach;
         if (d > far) return { struck: [], tiles: [], why: `It is beyond the spell's reach (${far} paces).` };
         if (t.kind !== 'self' && !g.isVisible(tx, ty) && !(rift && d <= 3)) return { struck: [], tiles: [], why: 'You cannot see it.' };
         const s = t.kind === 'foe' ? this.struckOf(t.f) : this.foeAt(tx, ty);
@@ -467,10 +514,13 @@ export class Spellcasting extends FieldWork {
     if (!a || this.s.state.dead) return false;
     const p = this.plan(sp, picks);
     if (p.why) return void this.s.say(p.why), false;
-    const r = this.reach(sp, t);
+    // Sent from a projected image (Stage M17), when the place is nearer it than the caster.
+    const from = this.imageOrigin(sp, t);
+    const r = this.fromImage(from, () => this.reach(sp, t));
     if (r.why) return void this.s.say(r.why), false;
     this.cantrips.item = t.kind === 'item' ? t.uid : null;
     this.cantrips.to = t.kind === 'tie' ? t.key : null;
+    this.high.dest = t.kind === 'dest' ? t.key : null;
     g.time += p.seconds;
     g.activity = 'work';
     const strain = this.pay(sp, p.reagents);
@@ -488,9 +538,16 @@ export class Spellcasting extends FieldWork {
     else if (emitDef(sp.emit)?.kind === 'placed') {
       const [px, py] = this.tileOf(t);
       text = this.s.placed.set(sp, pw + (res.grade === 'fine' ? 2 : 0), px, py, this.lasts(sp, 600));
-    } else if (sp.trigger) text = this.cond.hold(sp, pw + (res.grade === 'fine' ? 2 : 0));
-    else text = this.apply(sp, pw + (res.grade === 'fine' ? 2 : 0), r.struck, r.tiles, this.tileOf(t), res.grade);
+    } else if (sp.trigger === 'delay') text = this.top.delay(sp, pw + (res.grade === 'fine' ? 2 : 0), t, this.tileOf(t));
+    else if (sp.trigger) text = this.cond.hold(sp, pw + (res.grade === 'fine' ? 2 : 0));
+    else text = this.fromImage(from, () => this.apply(sp, pw + (res.grade === 'fine' ? 2 : 0), r.struck, r.tiles, this.tileOf(t), res.grade));
+    if (from && !/^You cast [^,]+, but|slips from you|half forms/.test(text)) text = `${text} (sent from your image)`;
     this.s.say(`${text}${strain}`);
+    // A spell granted by a wish (Stage M16) is gone once cast.
+    if (sp.wished) {
+      const m = this.magic();
+      if (m) m.d.spells = m.d.spells.filter((x) => x !== sp && !(x.wished && x.name === sp.name));
+    }
     this.cantrips.afterCast();
     this.regard(sp);
     // As the wanderer's own faith regards the working (docs/design/religion.md, R3).
@@ -612,11 +669,35 @@ export class Spellcasting extends FieldWork {
     const props = new Set(propsOf(sp));
     this.castProps = [...props];
     this.castToward = !!sp.toward;
+    this.castComp = compoundOf(sp)?.id;
     void grade;
+    try {
+      return this.applyParts(sp, power, struck, tiles, at, props);
+    } finally {
+      this.castComp = undefined;
+    }
+  }
+
+  private applyParts(sp: SpellData, power: number, struck: Struck[], tiles: [number, number][], at: [number, number], props: Set<string>): string {
     // An aura's harm and binding fall on those about the caster, never the caster (Stage M9).
     if (emitDef(sp.emit)?.kind === 'aura' && (sp.effect === 'harm' || sp.effect === 'bind')) struck = struck.filter((s) => s.kind !== 'self');
     // A Storm strikes the tallest near where it is sent (Stage M10).
     struck = this.fx.stormTarget(sp, struck, at);
+    // Whom it reaches, as it is bidden (Stage M15: only allies, or only foes).
+    struck = this.high.only(sp, struck);
+    // The loose ends (Stage M17), the spells of the top ranks (Stage M16; game/magic/top-rank.ts), then of the high ranks (Stage M15): their own work first.
+    const loose = this.looseEnds.work(sp, power, struck, tiles, at);
+    if (loose) return loose;
+    const top = this.top.work(sp, power, struck, tiles, at, props);
+    if (top) {
+      this.cond.mark(sp, struck);
+      return top;
+    }
+    const high = this.high.work(sp, power, struck, tiles, at, props);
+    if (high) {
+      this.cond.mark(sp, struck);
+      return high;
+    }
     // A compound of three (Stage M5): its own work first.
     const comp = sp.elements.length === 3 ? compoundOf(sp)?.id : undefined;
     if (comp) {
@@ -652,7 +733,7 @@ export class Spellcasting extends FieldWork {
     if (more.length) text = `${text.replace(/\.$/, '')}; ${more.join('; ')}.`;
     const stays = this.fx.linger(sp, power, tiles, at);
     // What the third rank adds (Stage M14): a wave, a shatter, Wither and Bloom, the weather kept off, webs burnt.
-    const added = this.third.after(sp, power, struck, tiles, at, props);
+    const added = [...this.third.after(sp, power, struck, tiles, at, props), ...this.high.after(sp, power, struck, tiles, at, props), ...this.top.after(sp, power, struck, tiles, at, props), ...this.looseEnds.after(sp, power, struck, tiles, at)];
     if (added.length) text = `${text.replace(/\.$/, '')}; ${added.join('; ')}.`;
     // An ending (Stage M10): the work just laid knows when it ends.
     this.cond.mark(sp, struck);
@@ -763,6 +844,12 @@ export class Spellcasting extends FieldWork {
     if (props.has('temporal') && !out.length) out.push({ kind: 'bruise', sev: sev * 0.8, cause: 'years laid on in a moment' });
     if (props.has('spatial') && !out.length) out.push({ kind: 'cut', sev, cause: 'space torn' });
     if (props.has('spiritual') && !out.length && s.kind === 'beast' && s.a.s.monster) out.push({ kind: 'burn', sev, cause: 'spirit fire' });
+    // The compounds of Stage M15: Blades and Unmaking cut; Sunfire burns the undead and the cursed, and Moonlight the undead and spirits, twice over.
+    const comp = this.castComp, mon = s.kind === 'beast' ? s.a.s.monster : undefined;
+    if (comp === 'blades') out.push({ kind: 'cut', sev: sev * 0.8, cause: 'whirling blades' });
+    if (comp === 'unmaking') out.push({ kind: 'cut', sev: sev * 0.8, cause: 'the unmaking' });
+    const twice = (comp === 'sunfire' && (mon?.kind === 'undead' || mon?.kind === 'cursed')) || (comp === 'moonlight' && (mon?.kind === 'undead' || /wight|wraith|ghost|spirit/.test(s.kind === 'beast' ? s.a.s.id : '')));
+    if (twice) for (const w of out) w.sev *= 2;
     return out;
   }
 
@@ -780,6 +867,8 @@ export class Spellcasting extends FieldWork {
   /** What comes after a creature is struck by a spell: a crime, a fight, a death. */
   aftermath(s: Struck, hostile: boolean): void {
     const g = this.g;
+    // Harming another ends a time stopped (Stage M16).
+    if (hostile && s.kind !== 'self') this.top.breakStop();
     if (s.kind === 'beast') {
       if (s.a.spell?.kind === 'asleep' && hostile) s.a.spell = undefined;
       const h = this.s.fauna.healthOf(s.a, g.time);
@@ -991,6 +1080,9 @@ export class Spellcasting extends FieldWork {
     this.cantrips.refreshBody(now);
     this.cantrips.deliver(now);
     this.third.tick(now);
+    this.high.tick(now);
+    this.top.tick(now);
+    this.looseEnds.tick(now);
     for (const x of [...this.made]) if (x.until <= now) this.unmake(x);
     this.dance(now);
     if (this.softened.some((x) => x.until <= now)) {
@@ -1034,7 +1126,8 @@ export class Spellcasting extends FieldWork {
   light(): number {
     const st = this.s.player?.get(Magic)?.has('light', this.g.time);
     // Daylight about the caster, or a place lit as by day (Stage M14).
-    return Math.max(st ? 3 + Math.round(st.power / 2) : 0, this.third.daylightReach(), this.third.placeLight());
+    // And a lantern of moonlight (Stage M15).
+    return Math.max(st ? 3 + Math.round(st.power / 2) : 0, this.third.daylightReach(), this.third.placeLight(), this.high.lanternReach());
   }
 
   /** How far the wanderer sees in the dark by magic (tiles), if at all. */
@@ -1154,8 +1247,8 @@ export class Spellcasting extends FieldWork {
   // ---- Saving ------------------------------------------------------------------------------------
 
   export(): MagicSaveData {
-    const held = this.cond.export(), fx = this.fx.export(), charms = this.cantrips.export(), messages = this.cantrips.exportMessages(), third = this.third.export();
-    return { ...(this.made.length ? { made: this.made.map((m) => ({ ...m })) } : {}), ...(held.length ? { held } : {}), ...(Object.keys(fx).length ? { fx } : {}), ...(charms.length ? { charms } : {}), ...(messages.length ? { messages } : {}), ...(Object.keys(third).length ? { third } : {}) };
+    const held = this.cond.export(), fx = this.fx.export(), charms = this.cantrips.export(), messages = this.cantrips.exportMessages(), third = this.third.export(), high = this.high.export(), top = this.top.export(), loose = this.looseEnds.export();
+    return { ...(this.made.length ? { made: this.made.map((m) => ({ ...m })) } : {}), ...(held.length ? { held } : {}), ...(Object.keys(fx).length ? { fx } : {}), ...(charms.length ? { charms } : {}), ...(messages.length ? { messages } : {}), ...(Object.keys(third).length ? { third } : {}), ...(Object.keys(high).length ? { high } : {}), ...(Object.keys(top).length ? { top } : {}), ...(Object.keys(loose).length ? { loose } : {}) };
   }
 
   import(d: MagicSaveData | undefined): void {
@@ -1165,6 +1258,9 @@ export class Spellcasting extends FieldWork {
     this.cantrips.import(d?.charms);
     this.cantrips.importMessages(d?.messages);
     this.third.import(d?.third);
+    this.high.import(d?.high);
+    this.top.import(d?.top);
+    this.looseEnds.import(d?.loose);
   }
 
   /** The caster's name, for tests and the telling. */

@@ -143,6 +143,21 @@ export class Law {
   }
 
   /**
+   * A witness forgets (Stage M15: Modify Memory): the crimes in a settlement since a time, not yet
+   * answered for, have one witness fewer; one no one saw any longer is gone. Returns how many went.
+   */
+  unsee(id: string, since: number): number {
+    const rec = this.records.get(this.key(id));
+    if (!rec) return 0;
+    for (const c of rec.crimes) if (!c.served && c.at >= since && c.kind !== 'debt') c.witnesses -= 1;
+    const before = rec.crimes.length;
+    rec.crimes = rec.crimes.filter((c) => c.witnesses > 0);
+    const gone = before - rec.crimes.length;
+    rec.wanted = rec.crimes.some((c) => !c.served);
+    return gone;
+  }
+
+  /**
    * A charge laid against the wanderer's own name in a settlement, not a deed seen there (a deserter
    * posted in the towns of the realm they ran from: game/law/desertion.ts). Once per kind.
    */

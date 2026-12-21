@@ -351,6 +351,10 @@ const OBJECT: Def[] = [
   o('wayside_shrine', 'T', '#a08a6a', 'a wayside shrine', 'A little roofed shrine on a stone post by the road, a carved image in its niche and small offerings at its foot.'),
   // Stage M14 (apps/game docs/design/magic.md): webbing spun by magic, catching and holding; burnt away at a touch of fire.
   o('spell_web', '#', '#d8d8d0', 'webbing', 'Sticky grey webbing strung across the way, catching all who pass.', { pass: true, slow: 1 }),
+  // Stage M15: a barrier of whirling blades raised by magic, cutting all who pass through.
+  o('spell_blades', '%', '#c8ccd4', 'whirling blades', 'A blur of whirling blades of stone and iron, glinting as they turn in the air.', { pass: true }),
+  // Stage M16: a prismatic wall, light split into its colours: it hides what is behind it.
+  o('spell_prism', '#', '#e0c0ff', 'a wall of split light', 'A sheet of light in bands of every colour, too bright to see through.', { pass: true, opaque: true }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

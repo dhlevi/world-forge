@@ -84,7 +84,10 @@ export function spendNight(c: CampCtx, camp: CampData, plan: NightPlan, bedQuali
     at = Math.floor(rnd() * hours);
   }
   const happen = (onWatch: boolean) => {
-    if (event) nightEvent(c, camp, event, onWatch);
+    // A familiar on watch wakes the wanderer to it (Stage M17).
+    const fam = !onWatch && !!c.familiarWatch?.();
+    if (event && fam) c.say('Your familiar wakes you: something comes in the night.');
+    if (event) nightEvent(c, camp, event, onWatch || fam);
     event = null;
   };
   if (watch) {

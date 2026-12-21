@@ -125,7 +125,7 @@ export function wireBubble(ps: PlaySession): void {
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };
-    game.people = () => (ps.state.mode === 'local' ? [...ps.people.all()].filter((r) => !ps.shapes.hides(r) && !ps.magic.third.unseen(r)) : []);
+    game.people = () => (ps.state.mode === 'local' ? [...ps.people.all()].filter((r) => !ps.shapes.hides(r) && !ps.magic.third.unseen(r) && !ps.magic.high.far.isStone(r)) : []);
     game.shapeOf = () => ps.shapes.form()?.species ?? null;
     game.personAt = (x, y, z) => {
       const r = ps.state.mode === 'local' ? ps.people.at(x, y, z) : null;
@@ -260,6 +260,9 @@ export function wireBubble(ps: PlaySession): void {
     ps.traps.install();
     ps.fishing.install();
     ps.shapes.install();
+    ps.magic.looseEnds.install();
+    // Those who walk on water by magic find their way over it (Stage M17).
+    ps.people.walksWater = (r) => ps.magic.looseEnds.walksWater(r);
     ps.devotion.install();
     ps.fires.install();
     // Dark sight by the wanderer's people (docs/design/underworld.md, U1).
@@ -272,7 +275,8 @@ export function wireBubble(ps: PlaySession): void {
     };
     // Through a bonded beast's eyes (Stage M12: Beast Bond).
     game.eyesElsewhere = () => {
-      const e = ps.servants.bondEyes();
+      // Or an image of the wanderer (Stage M16: Project Image).
+      const e = ps.magic.top.imageAt() ?? ps.servants.bondEyes();
       return e ? { x: e[0], y: e[1], r: BOND_SIGHT } : null;
     };
     game.knownMarks = () => ps.whereabouts.list.map((k) => {

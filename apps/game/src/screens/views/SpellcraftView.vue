@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { TRAITS } from '../../actors/data/traits';
+import { WAITS } from '../../rules/conditions';
 /** The spellcrafting window: a new spell from the parts known, worked out and written in the spell book. */
 import { computed } from 'vue';
 import type { SpellcraftScreen } from '../spellcraft';
@@ -40,7 +41,7 @@ const terms = computed(() => {
   return screen.terms();
 });
 const sum = computed(() => {
-  void [st.when, st.who, st.curse, st.lift, st.focus, st.dir, st.shape, st.trigger, st.ends, st.toward, st.trait];
+  void [st.when, st.who, st.curse, st.lift, st.focus, st.dir, st.shape, st.trigger, st.ends, st.toward, st.trait, st.only, st.wait];
   void [st.el3, st.effect, st.el1, st.el2, st.form, st.emit, st.duration, st.power, st.components.length, st.name];
   return screen.summary();
 });
@@ -88,8 +89,14 @@ const proposed = computed(() => {
       <label v-if="terms.conditions">Held ready
         <select v-model="st.trigger"><option value="">no: cast at once</option><option v-for="o in terms.triggers" :key="o.id" :value="o.id">{{ o.name }}</option></select>
       </label>
+      <label v-if="terms.conditions && st.trigger === 'delay'">Waits
+        <select v-model.number="st.wait"><option v-for="w in WAITS" :key="w" :value="w">{{ w }} seconds</option></select>
+      </label>
       <label v-if="terms.conditions">Ends
         <select v-model="st.ends"><option value="">as it runs out</option><option v-for="o in terms.endings" :key="o.id" :value="o.id">{{ o.name }}</option></select>
+      </label>
+      <label v-if="terms.only">Reaches
+        <select v-model="st.only"><option value="">all within it</option><option value="allies">only your allies (one more)</option><option value="foes">only your foes (one more)</option></select>
       </label>
       <label v-if="st.focus === 'trait'">Trait
         <select v-model="st.trait"><option v-for="t in TRAITS" :key="t" :value="t">{{ t }}</option></select>

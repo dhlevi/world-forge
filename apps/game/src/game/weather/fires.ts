@@ -98,6 +98,14 @@ export class Fires {
     return this.burning.delete(this.key(x, y));
   }
 
+  /** A fire damped by magic (Stage M17): it burns for so much less of what it had left. Returns whether one was. */
+  damp(x: number, y: number, share: number): boolean {
+    const b = this.burning.get(this.key(x, y));
+    if (!b) return false;
+    b.until = this.g.time + Math.max(10, (b.until - this.g.time) * (1 - share));
+    return true;
+  }
+
   /** The burning tiles within r of a tile. */
   near(x: number, y: number, r: number): [number, number][] {
     return [...this.burning.values()].filter((b) => Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) <= r).map((b) => [b.x, b.y]);

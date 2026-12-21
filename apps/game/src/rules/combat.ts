@@ -89,6 +89,15 @@ export function setArmsInstead(fn: ((inv: Inventory) => Arms | null) | null): vo
   armsInstead = fn;
 }
 
+/**
+ * An unarmed blow as something else (docs/design/magic.md, Stage M17: an iron body's fists strike as
+ * maces; game/magic/loose-ends.ts sets it; null: as it is).
+ */
+let fistsInstead: ((b: Blow) => Blow | null) | null = null;
+export function setFistsInstead(fn: ((b: Blow) => Blow | null) | null): void {
+  fistsInstead = fn;
+}
+
 export function armsOf(inv: Inventory): Arms {
   const instead = armsInstead?.(inv);
   if (instead) return instead;
@@ -118,6 +127,7 @@ export function armsOf(inv: Inventory): Arms {
   if (torch) blows.push({ id: 'torch', name: `Thrust your burning ${itemName(torch)} at it`, kind: 'burn', sev: 2, seconds: 1.2, deep: 0.05, reach: 1, skill: 'clubs', with: `your burning ${itemName(torch)}`, bane: ['fire'] });
   blows.push({ id: 'kick', name: 'Kick', kind: 'bruise', sev: 2.5, seconds: 1.4, deep: 0.2, reach: 1, skill: 'unarmed', with: 'your foot' });
   const wm = weapon ? melee(weapon)! : null;
+  if (fistsInstead) for (let i = 0; i < blows.length; i++) if (blows[i].skill === 'unarmed') blows[i] = fistsInstead(blows[i]) ?? blows[i];
   return { weapon, shield, blows, parrySkill: wm?.parry ? wm.skill : null, parry: wm?.parry ?? 0, block: shield ? (melee(shield)?.block ?? 0) * armsFactor(shield.stuff) * keen(shield) : 0 };
 }
 

@@ -140,6 +140,16 @@ export class Tileset {
           g.fill();
         }
       }
+      // An elemental (Stage M15): a swirling shape of its element, in its colour.
+      else if (s?.monster?.kind === 'elemental') for (let fr = 0; fr < 3; fr++) {
+        const [r, gg, b] = [1, 3, 5].map((i) => parseInt(s.colour.slice(i, i + 2), 16));
+        for (const [dx, dy, rad, a] of [[10, 12, 6, 0.85], [9, 6, 4, 0.75], [6, 15, 3, 0.6], [14, 15, 3, 0.6], [11, 2, 2, 0.5]] as [number, number, number, number][]) {
+          g.fillStyle = `rgba(${r}, ${gg}, ${b}, ${a})`;
+          g.beginPath();
+          g.arc(fr * W + 2 + dx + ((fr + dy) % 3) - 1, dy + ((fr + dx) % 2), rad, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
       else if (s) for (let fr = 0; fr < 3; fr++) drawAnimal(g, fr * W + 4, 4, s, facing, fr, flying);
       else if (species === 'handcart') for (let fr = 0; fr < 3; fr++) drawCart(g, fr * W + 4, 4, facing);
       const sheet = Texture.from(cv);

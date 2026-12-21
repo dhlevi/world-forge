@@ -266,7 +266,10 @@ export function spellFault(sp: SpellData): string | null {
   // Lasting: a placed spell, ice that does not melt, a servant raised from the dead.
   const comp = compoundOf(sp)?.id;
   // A golem (Stage M10: Bind with Earth or Force), and any spell with an ending (it lasts until its ending comes).
-  const lastingOk = m.kind === 'placed' || (sp.effect === 'create' && comp === 'permafrost') || (sp.effect === 'bind' && sp.elements.some((e) => e === 'death' || e === 'earth' || e === 'telekinetic')) || sp.focus === 'sex' || sp.focus === 'limb' || sp.focus === 'form' || !!sp.ends;
+  // Stage M15: a calling, a circle and stone (by their focus), a grove (Protect with Life over an area) and earth moved (Shape with Earth over an area).
+  const area = ['ground', 'ball', 'burst', 'aura', 'aerial'].includes(m.kind);
+  const lastingOk = m.kind === 'placed' || (sp.effect === 'create' && comp === 'permafrost') || (sp.effect === 'bind' && sp.elements.some((e) => e === 'death' || e === 'earth' || e === 'telekinetic')) || sp.focus === 'sex' || sp.focus === 'limb' || sp.focus === 'form' || !!sp.ends
+    || sp.focus === 'calling' || sp.focus === 'circle' || sp.focus === 'stone' || sp.focus === 'clone' || (area && sp.elements.length === 1 && ((sp.effect === 'protect' && sp.elements[0] === 'life') || (sp.effect === 'shape' && sp.elements[0] === 'earth')));
   const cond = conditionFault(sp, m.kind);
   if (cond) return cond;
   const terms = termsFault(sp, m.kind === 'placed', lastingOk);
@@ -370,6 +373,8 @@ export function castMods(a: Actor, sp: SpellData): Mod[] {
   else if (has('ingredients')) out.push({ why: 'ingredients', value: 5 });
   if (!has('verbal')) out.push({ why: 'cast without words', value: -10 });
   if (!has('signs')) out.push({ why: 'cast without signs', value: -10 });
+  // The week of weakness after a wish (Stage M16).
+  if (a.get(Magic)?.d.states.some((s) => s.kind === 'wishstrain')) out.push({ why: 'worn by a wish', value: -20 });
   const inv = a.get(Inventory);
   if (has('signs') && inv?.worn().some((i) => /gloves|gauntlets|mittens/.test(i.def))) out.push({ why: 'gloved hands', value: -10 });
   return out;
@@ -385,6 +390,8 @@ export function castChance(a: Actor, sp: SpellData): { chance: number; mods: Mod
 export function whyNotCast(a: Actor, sp: SpellData, picks: ReagentPicks = {}): string | null {
   const fault = spellFault(sp);
   if (fault) return `The spell is not sound: ${fault}.`;
+  // A spell granted by a wish (Stage M16) is cast whatever its parts and difficulty.
+  if (sp.wished) return null;
   const m = a.get(Magic);
   for (const id of sp.elements) if (!m?.knows('elements', id)) return `You do not know the element of ${element(id)?.name ?? id}.`;
   if (!m?.knows('effects', sp.effect)) return `You do not know how to ${effect(sp.effect)?.name.toLowerCase()} by magic.`;

@@ -307,6 +307,17 @@ export class Population {
     return t.z === g.z && g.isVisible(t.x, t.y);
   }
 
+  /** Whether a person walks on water now (docs/design/magic.md, Stage M17: Water Walk; the session sets it). */
+  walksWater: (r: Resident) => boolean = () => false;
+
+  /** The map as a person finds their way on it: water as ground for one who walks on it. */
+  mapOf(g: PopulationView, r: Resident): PopulationView['map'] {
+    if (!this.walksWater(r)) return g.map;
+    const m = g.map;
+    const wet = (x: number, y: number, z: number | null) => z === null && !!GROUND_TILES[m.groundAt(x, y, z)]?.water && m.objectAt(x, y, z) === 0;
+    return Object.assign(Object.create(m) as PopulationView['map'], { passableAt: (x: number, y: number, z: number | null) => m.passableAt(x, y, z) || wet(x, y, z) });
+  }
+
   free(g: PopulationView, t: Spot, me?: Resident): boolean {
     const o = this.byTile.get(tileKey(t.x, t.y, t.z));
     return (!o || o === me) && !(t.x === g.px && t.y === g.py && t.z === g.z) && !this.animalAt(t.x, t.y, t.z);
@@ -583,7 +594,7 @@ export class Population {
         // A long way is walked a leg at a time: to a tile of open ground some way toward the place.
         const far = cheb(r, to.x, to.y) > LEG;
         const leg = far ? this.waypoint(g, r, to) : null;
-        r.path = findPath(g.map, r, leg ?? to, PATH_LIMIT);
+        r.path = findPath(this.mapOf(g, r), r, leg ?? to, PATH_LIMIT);
         this.searched++;
         if (!r.path) {
           // No way there (yet, or not one short enough to look for): wait a while; out of sight, take the place in one go.
@@ -786,9 +797,10 @@ export class Population {
 
   /** A way round someone in the way (or the same way again, if there is none). */
   private goRound(g: PopulationView, r: Resident, to: Spot, blocked: Spot): Step[] | null {
+    const own = this.mapOf(g, r);
     const map: PathMap = {
       loaded: (x, y) => g.map.loaded(x, y),
-      passableAt: (x, y, z) => !(x === blocked.x && y === blocked.y && z === blocked.z) && g.map.passableAt(x, y, z),
+      passableAt: (x, y, z) => !(x === blocked.x && y === blocked.y && z === blocked.z) && own.passableAt(x, y, z),
       objectAt: (x, y, z) => g.map.objectAt(x, y, z),
       hasFloor: (x, y, z) => g.map.hasFloor(x, y, z),
       level: (x, y) => g.map.level(x, y),

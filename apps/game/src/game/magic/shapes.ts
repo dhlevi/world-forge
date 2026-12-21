@@ -189,7 +189,16 @@ export class Shapes {
   /** The form a person has been changed into, if any. */
   personForm(id: string): Species | undefined {
     const p = this.people.get(id);
-    return p && (p.until > this.g.time) ? SPECIES_BY_ID.get(p.species) : undefined;
+    // Or a were in the beast's shape (Stage M17: game/magic/werefolk.ts).
+    return p && (p.until > this.g.time) ? SPECIES_BY_ID.get(p.species) : this.s.magic.looseEnds.were.formOf(id);
+  }
+
+  /** A person changed into a beast is called back to their own shape (Stage M15: Moonlight). */
+  restorePerson(id: string): void {
+    const p = this.people.get(id);
+    if (p) p.until = this.g.time;
+    // A were, called back until the night is over (Stage M17).
+    else this.s.magic.looseEnds.were.forceBack(id);
   }
 
   // ---- Changing back ---------------------------------------------------------------------------------
@@ -282,29 +291,39 @@ export class Shapes {
 
   /** A keen nose (Stage M10): beasts and people unseen within its reach, told as each comes into it. */
   private sniff(): void {
-    const g = this.g, r = this.scentReach();
+    const g = this.g, own = this.scentReach();
+    // Or through a bonded beast's nose (Stage M17: Beast Bond).
+    const bond = this.bondNose();
+    const r = Math.max(own, bond?.r ?? 0);
     if (!r || this.s.state.mode !== 'local') {
       this.smelt.clear();
       return;
     }
+    const from = own >= (bond?.r ?? 0) ? { x: g.px, y: g.py } : { x: bond!.x, y: bond!.y };
     const now: string[] = [], told: string[] = [];
     const at = (x: number, y: number) => {
       const dx = x - g.px, dy = y - g.py, m = Math.round(Math.hypot(dx, dy) * 1.5);
       return `${m} m ${compassWord(bearing(dx, -dy))}`;
     };
     for (const a of this.s.fauna.all()) {
-      if (a.health?.dead || a.servant || chebXY(a.x, a.y, g.px, g.py) > r) continue;
+      if (a.health?.dead || a.servant || chebXY(a.x, a.y, from.x, from.y) > r) continue;
       now.push(a.id);
       if (!g.isVisible(a.x, a.y) && !this.smelt.has(a.id)) told.push(`${a.s.name} (${at(a.x, a.y)})`);
     }
     for (const p of this.s.people.all()) {
-      if (p.z !== g.z || chebXY(p.x, p.y, g.px, g.py) > r) continue;
+      if (p.z !== g.z || chebXY(p.x, p.y, from.x, from.y) > r) continue;
       now.push(`p:${p.p.id}`);
       if (!g.isVisible(p.x, p.y) && !this.smelt.has(`p:${p.p.id}`)) told.push(`a person (${at(p.x, p.y)})`);
     }
     this.smelt = new Set(now);
-    if (told.length) g.say(`You smell ${told.slice(0, 3).join(', ')}${told.length > 3 ? `, and ${told.length - 3} more` : ''}.`);
+    if (told.length) g.say(`${own >= (bond?.r ?? 0) ? 'You' : 'Through your bonded beast, you'} smell ${told.slice(0, 3).join(', ')}${told.length > 3 ? `, and ${told.length - 3} more` : ''}.`);
   }
+  /** The nose of a bonded beast (Stage M17: Beast Bond), if it is keen: where it is, and its reach. */
+  private bondNose(): { x: number; y: number; r: number } | null {
+    const e = this.s.servants.bondEyes(), sp = this.s.servants.bondSpecies();
+    return e && sp && sp.smell >= KEEN_NOSE ? { x: e[0], y: e[1], r: Math.round(sp.smell) } : null;
+  }
+
 
   /** How far the form sees in the dark (tiles; 0 if not). */
   darkSight(): number {
@@ -340,6 +359,12 @@ export class Shapes {
     for (const p of this.people.values()) {
       const r = this.s.people.person(p.id);
       if (r && r.present && r.z === g.z && p.until > g.time) out.push({ x: r.x, y: r.y, species: p.species, facing: r.facing });
+    }
+    // Werefolk in the beast's shape (Stage M17).
+    for (const r of this.s.people.all()) {
+      if (this.people.has(r.p.id) || !r.present || r.z !== g.z) continue;
+      const w = this.s.magic.looseEnds.were.formOf(r.p.id);
+      if (w) out.push({ x: r.x, y: r.y, species: w.id, facing: r.facing });
     }
     return out;
   }
@@ -383,6 +408,8 @@ export class Shapes {
         this.sniff();
       }
     }
+    // A bonded beast's nose, out of any form (Stage M17).
+    if (!f) this.sniff();
     // People changed: they keep from fights; their time up, they are themselves again.
     for (const p of [...this.people.values()]) {
       const r = this.s.people.person(p.id);

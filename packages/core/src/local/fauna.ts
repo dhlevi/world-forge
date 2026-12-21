@@ -33,8 +33,8 @@ export type Below = 'sewer' | 'crypt' | 'cave' | 'deep';
  * with its bane), where it lives below, and what the learned and the hunters say of it.
  */
 export interface Monster {
-  /** A construct: a golem animated by a mage (apps/game docs/design/magic.md, Stage M10); none in the wild. */
-  kind: 'undead' | 'cursed' | 'giant' | 'beast' | 'vermin' | 'construct';
+  /** A construct: a golem animated by a mage (apps/game docs/design/magic.md, Stage M10); none in the wild. An elemental: called by a mage (Stage M15); none in the wild. */
+  kind: 'undead' | 'cursed' | 'giant' | 'beast' | 'vermin' | 'construct' | 'elemental';
   weak: Bane[];
   warded?: boolean;
   regrows?: boolean;

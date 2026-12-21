@@ -585,6 +585,11 @@ export class SpellWorks extends FieldWork {
     for (const s of struck) {
       const h = this.mc.healthOf(s);
       if (!h) continue;
+      // A touch of cold (Stage M17): no healing for a while.
+      if ((h.d.noMendUntil ?? 0) > this.g.time) {
+        told.push(`${this.mc.nameOf(s)} ${s.kind === 'self' ? 'are' : 'is'} cold to the healing, and it will not take`);
+        continue;
+      }
       let left = power * 4;
       const wounds = [...h.d.wounds].sort((a, b) => b.sev - a.sev);
       for (const w of wounds) {

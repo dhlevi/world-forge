@@ -63,6 +63,8 @@ export class BodyCare {
   /** The wanderer has died: the game ends, saved as dead (combat.md, permadeath). */
   die(): void {
     if (this.s.state.dead) return;
+    // A second body grown (Stage M16: Clone): the wanderer wakes in it.
+    if (this.s.magic.top.wake()) return;
     const game = this.s.game, h = this.s.health();
     const id = this.s.player?.get(Identity);
     this.s.travel.stop();
@@ -168,7 +170,8 @@ export class BodyCare {
     const n = this.s.needs(), game = this.s.game;
     this.s.travel.stop();
     this.alarm = false;
-    this.s.fights.woken = false;
+    // A familiar keeping watch (Stage M17): a foe in the night is met awake.
+    this.s.fights.woken = this.s.servants.watching();
     game.say(o.awake ? 'You sit and rest.' : 'You lie down to sleep.');
     // Sleeping rough, Survival makes a better or worse bed of it.
     if (!o.awake && quality < 1) quality = this.s.practice.roughSleep(quality);

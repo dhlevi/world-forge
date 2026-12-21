@@ -19,7 +19,8 @@
  */
 import { Health, type HealthData } from '../../actors/health';
 import { Magic, Skills, type SpellData } from '../../actors/components/index';
-import type { Item } from '../../actors/items/item';
+import { defOf, itemName, type Item } from '../../actors/items/item';
+import { Inventory } from '../../actors/items/inventory';
 import { fightOf } from '../../rules/beasts';
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
 import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
@@ -30,13 +31,17 @@ import type { Resident } from '../../world/population';
 import type { TileAction } from '../field/fieldcraft';
 import type { PlaySession } from '../session';
 import { cap, cheb } from '../../util';
+// The elementals are known by id (Stage M15), as a servant is looked up when the game is loaded.
+import '../../rules/elementals';
 
 /** A servant as kept: what it is, how it came, until when it serves (-1 until destroyed), where it waits, and its body. */
 export interface ServantRec {
   id: string;
   species: string;
   name: string;
-  kind: 'raised' | 'summoned' | 'golem' | 'familiar';
+  kind: 'raised' | 'summoned' | 'golem' | 'familiar' | 'called' | 'snake';
+  /** A serpent's wood (Stage M15: Sticks to Snakes): the thing it was, laid down again when it ends. */
+  back?: Item;
   /** A golem's stuff (Stage M10): what it falls back into when its binding ends. */
   stuff?: string;
   until: number;
@@ -44,12 +49,17 @@ export interface ServantRec {
   health?: HealthData;
   /** Away on an errand until then (Stage M13: a familiar carrying a message). */
   away?: number;
+  /** A familiar's errand (Stage M17): to scout a place or fetch a thing there; and whether it keeps watch. */
+  errand?: { kind: 'scout' | 'fetch'; x: number; y: number; z: number | null; uid?: string };
+  watch?: boolean;
 }
 
 /** The beasts a familiar may take the shape of (Stage M12): small, of any land; and how far it sees for one bonded to it (tiles). */
 const FAMILIARS = ['cat', 'owl', 'raven', 'rat', 'fox', 'hawk', 'crow'];
 export const BOND_SIGHT = 8;
 
+/** A familiar's errands (Stage M17): the most it carries (kg), how far it looks about a place scouted, and seconds a pace each way. */
+const FETCH_KG = 1, SCOUT_R = 8, ERRAND_S = 1.5;
 /** How near a servant goes at a foe (tiles), how far it may fall behind before it is brought up, how often it is regarded. */
 const FOE_NEAR = 8, CATCH_UP = 30, REGARD_S = 3600;
 /** Its blows that land, and the blows of those it fights that land on it. */
@@ -70,7 +80,7 @@ const GOLEM_EARTH = /dirt|earth|mud|clay|soil|field|track|path|grass|meadow|road
 const RAISING: SpellData = { name: 'Raising the Dead', effect: 'bind', elements: ['death'], emit: 'touch', duration: 'lasting', power: 3, components: ['signs'] };
 
 export class Servants {
-  static readonly IDS = new Set(['serve-wait', 'serve-follow', 'serve-release']);
+  static readonly IDS = new Set(['serve-wait', 'serve-follow', 'serve-release', 'fam-scout', 'fam-fetch', 'fam-watch']);
   list: ServantRec[] = [];
   /** The animals on the map for them, by id. */
   private animals = new Map<string, Animal>();
@@ -217,6 +227,24 @@ export class Servants {
     return `You cast ${sp.name}: ${s.name.startsWith('o') ? 'an' : 'a'} ${s.name} steps out of nowhere to your side, and looks up at you: your familiar.`;
   }
 
+  /**
+   * A servant come out of nowhere (Stage M15; game/magic/high-rank.ts): a beast or an elemental
+   * called, or a serpent that was wood. Returns whether there was room for it beside the place.
+   */
+  call(species: string, name: string, kind: 'called' | 'snake', until: number, x: number, y: number, back?: Item): boolean {
+    const g = this.g;
+    const rec: ServantRec = { id: `sv${this.next++}#${g.time}`, species, name, kind, until, wait: null, ...(back ? { back } : {}) };
+    this.list.push(rec);
+    if (this.s.state.mode === 'local' && this.s.fauna.lv === g.z && this.place(rec, x, y)) return true;
+    this.list = this.list.filter((r) => r !== rec);
+    return false;
+  }
+
+  /** How many servants of a kind the wanderer holds. */
+  count(kind: ServantRec['kind']): number {
+    return this.list.filter((r) => r.kind === kind).length;
+  }
+
   /** The servants (a familiar first) a bond may be laid on. */
   bondable(): ServantRec[] {
     return [...this.list].sort((a, b) => (a.kind === 'familiar' ? -1 : 0) - (b.kind === 'familiar' ? -1 : 0));
@@ -228,6 +256,13 @@ export class Servants {
     const rec = st?.beast ? this.list.find((x) => x.id === st.beast) : undefined;
     const a = rec ? this.onMap(rec) : null;
     return a && this.g.z === this.s.fauna.lv ? [a.x, a.y] : null;
+  }
+
+  /** The species of the servant bonded to the wanderer (Stage M17: its nose and ears), if any. */
+  bondSpecies(): Species | undefined {
+    const st = this.s.player?.get(Magic)?.has('bond', this.g.time);
+    const rec = st?.beast ? this.list.find((x) => x.id === st.beast) : undefined;
+    return rec ? SPECIES_BY_ID.get(rec.species) : undefined;
   }
 
   /** Sends a servant away on an errand until a time (Stage M13: a message): off the map until then. */
@@ -279,9 +314,11 @@ export class Servants {
     return null;
   }
 
-  private free(x: number, y: number): boolean {
+  private free(x: number, y: number, a?: Animal): boolean {
     const g = this.g;
-    return g.map.loaded(x, y) && g.map.passableAt(x, y, g.z) && !this.s.fauna.at(x, y) && !this.s.people.at(x, y, g.z) && !(x === g.px && y === g.py);
+    // A servant walking on water by magic (Stage M17) steps onto it too.
+    const wet = !!a && (a.waterwalk ?? 0) > g.time && g.z === null && !!GROUND_TILES[g.map.groundAt(x, y, g.z)]?.water;
+    return g.map.loaded(x, y) && (g.map.passableAt(x, y, g.z) || wet) && !this.s.fauna.at(x, y) && !this.s.people.at(x, y, g.z) && !(x === g.px && y === g.py);
   }
 
   // ---- Serving ----------------------------------------------------------------------------------
@@ -302,7 +339,7 @@ export class Servants {
     const g = this.g;
     for (const rec of [...this.list]) {
       if (rec.until >= 0 && rec.until <= now) {
-        this.end(rec, rec.kind === 'raised' ? `${cap(rec.name)} sinks down, dead again.` : rec.kind === 'golem' ? `The binding runs out: ${rec.name} falls apart.` : `${cap(rec.name)} shakes itself, and goes its own way.`);
+        this.end(rec, rec.kind === 'raised' ? `${cap(rec.name)} sinks down, dead again.` : rec.kind === 'golem' ? `The binding runs out: ${rec.name} falls apart.` : rec.kind === 'snake' ? `${cap(rec.name)} stiffens, and is wood again.` : rec.kind === 'called' ? `The calling runs out: ${rec.name} is gone as if it had never been.` : `${cap(rec.name)} shakes itself, and goes its own way.`);
         continue;
       }
     }
@@ -313,6 +350,12 @@ export class Servants {
         if (rec.away > now) continue;
         rec.away = undefined;
         rec.wait = null;
+        // Back from an errand (Stage M17): what it saw, or what it brought.
+        if (rec.errand) {
+          const t = this.errandDone(rec, rec.errand);
+          rec.errand = undefined;
+          if (t) this.s.say(t);
+        }
       }
       let a = this.onMap(rec);
       if (!a) {
@@ -363,7 +406,7 @@ export class Servants {
     let best: [number, number] | null = null, bd = cheb(a, x, y);
     for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]) {
       const nx = a.x + dx, ny = a.y + dy, d = cheb({ x: nx, y: ny }, x, y);
-      if (d < bd && this.free(nx, ny)) [best, bd] = [[nx, ny], d];
+      if (d < bd && this.free(nx, ny, a)) [best, bd] = [[nx, ny], d];
     }
     if (!best) return;
     a.facing = best[0] > a.x ? 'e' : best[0] < a.x ? 'w' : best[1] < a.y ? 'n' : 's';
@@ -414,6 +457,9 @@ export class Servants {
       const id = objectId(rec.stuff);
       if (id !== undefined) g.map.setObjectAt(a.x, a.y, g.z, id);
     }
+    // A serpent becomes the wood it was again (Stage M15), where it lies.
+    const there = a && this.s.fauna.at(a.x, a.y) === a ? a : null;
+    if (rec.back) g.ground.put(there ? there.x : g.px, there ? there.y : g.py, [rec.back]);
     if (a && this.s.fauna.at(a.x, a.y) === a) this.s.fauna.remove(a, true);
     this.animals.delete(rec.id);
     this.list = this.list.filter((x) => x !== rec);
@@ -430,23 +476,85 @@ export class Servants {
 
   actions(x: number, y: number): TileAction[] {
     const rec = this.at(x, y);
-    if (!rec) return [];
+    if (!rec) return this.errands(x, y);
     return [
+      ...(rec.kind === 'familiar' ? [{ id: 'fam-watch', label: rec.watch ? `Tell ${rec.name} to stop keeping watch` : `Tell ${rec.name} to keep watch while you sleep` }] : []),
       rec.wait ? { id: 'serve-follow', label: `Tell ${rec.name} to follow you` } : { id: 'serve-wait', label: `Tell ${rec.name} to wait here` },
       { id: 'serve-release', label: `Release ${rec.name}` },
     ];
   }
 
   async act(id: string, x: number, y: number): Promise<void> {
+    if (id === 'fam-scout' || id === 'fam-fetch') return void this.sendOn(id === 'fam-scout' ? 'scout' : 'fetch', x, y);
     const rec = this.at(x, y), g = this.g;
     if (!rec) return;
+    if (id === 'fam-watch') {
+      rec.watch = !rec.watch;
+      this.s.say(rec.watch ? `${cap(rec.name)} settles where it can see all about: it will wake you if anything comes while you sleep.` : `${cap(rec.name)} leaves off its watch.`);
+      return;
+    }
     if (id === 'serve-wait') {
       rec.wait = [x, y, g.z];
       this.s.say(`${cap(rec.name)} stands where it is, waiting.`);
     } else if (id === 'serve-follow') {
       rec.wait = null;
       this.s.say(`${cap(rec.name)} comes after you.`);
-    } else if (id === 'serve-release') this.end(rec, rec.kind === 'raised' ? `You let ${rec.name} go: it sinks down, dead again.` : rec.kind === 'golem' ? `You loose the binding: ${rec.name} falls apart.` : rec.kind === 'familiar' ? `You let ${rec.name} go: it looks at you a moment longer, and is gone.` : `You let ${rec.name} go, and it lopes away.`);
+    } else if (id === 'serve-release') this.end(rec, rec.kind === 'raised' ? `You let ${rec.name} go: it sinks down, dead again.` : rec.kind === 'golem' ? `You loose the binding: ${rec.name} falls apart.` : rec.kind === 'familiar' ? `You let ${rec.name} go: it looks at you a moment longer, and is gone.` : rec.kind === 'snake' ? `You let ${rec.name} go: it stiffens, and is wood again.` : rec.kind === 'called' ? `You let ${rec.name} go, and it is gone.` : `You let ${rec.name} go, and it lopes away.`);
+  }
+
+  // ---- A familiar's errands (Stage M17) ------------------------------------------------------------
+
+  /** The familiar, if it is on the map and not away. */
+  private familiarHere(): { rec: ServantRec; a: Animal } | null {
+    const rec = this.list.find((r) => r.kind === 'familiar' && r.away === undefined);
+    const a = rec ? this.onMap(rec) : null;
+    return rec && a ? { rec, a } : null;
+  }
+
+  /** Whether a familiar keeps watch over the wanderer's sleep. */
+  watching(): boolean {
+    return this.list.some((r) => r.kind === 'familiar' && r.watch && r.away === undefined);
+  }
+
+  /** The errands a familiar may be sent on to a tile: to scout it, or to fetch a small thing lying there. */
+  private errands(x: number, y: number): TileAction[] {
+    const f = this.familiarHere(), g = this.g;
+    if (!f || (x === g.px && y === g.py) || !g.map.loaded(x, y)) return [];
+    const out: TileAction[] = [];
+    if (cheb({ x, y }, g.px, g.py) >= 4) out.push({ id: 'fam-scout', label: `Send ${f.rec.name} to scout there` });
+    const small = g.isVisible(x, y) ? g.ground.at(x, y).find((i) => defOf(i).weight * i.qty <= FETCH_KG) : undefined;
+    if (small) out.push({ id: 'fam-fetch', label: `Send ${f.rec.name} to fetch the ${itemName(small)}` });
+    return out;
+  }
+
+  /** Sends the familiar off on an errand: there and back, a couple of seconds a pace. */
+  private sendOn(kind: 'scout' | 'fetch', x: number, y: number): void {
+    const f = this.familiarHere(), g = this.g;
+    if (!f) return;
+    const it = kind === 'fetch' ? g.ground.at(x, y).find((i) => defOf(i).weight * i.qty <= FETCH_KG) : undefined;
+    f.rec.errand = { kind, x, y, z: g.z, ...(it ? { uid: it.uid } : {}) };
+    this.sendAway(f.rec, g.time + 20 + cheb({ x, y }, g.px, g.py) * ERRAND_S * 2);
+    this.s.say(`${cap(f.rec.name)} ${kind === 'scout' ? 'goes off to see what is there' : 'goes to fetch it'}.`);
+  }
+
+  /** What a familiar back from an errand tells or brings. */
+  private errandDone(rec: ServantRec, e: NonNullable<ServantRec['errand']>): string | null {
+    const g = this.g;
+    if (e.z !== g.z) return `${cap(rec.name)} comes back, but could not find its way.`;
+    if (e.kind === 'fetch') {
+      const it = e.uid ? g.ground.at(e.x, e.y).find((i) => i.uid === e.uid) : undefined;
+      if (!it) return `${cap(rec.name)} comes back with nothing: what it went for was gone.`;
+      const tree = g.ground.take(e.x, e.y, it.uid);
+      const inv = this.s.player?.get(Inventory);
+      if (!inv || inv.stow(tree[0], tree.slice(1))) g.ground.put(g.px, g.py, tree);
+      g.refresh();
+      return `${cap(rec.name)} comes back with the ${itemName(it)}.`;
+    }
+    const seen: string[] = [];
+    for (const r of this.s.people.all()) if (r.z === g.z && cheb(r, e.x, e.y) <= SCOUT_R) seen.push(`${r.p.given}${r.fight?.foe === 'player' ? ' (who means you harm)' : ''}, ${r.p.trade}`);
+    if (g.z === this.s.fauna.lv) for (const a of this.s.fauna.all()) if (!a.servant && !a.health?.dead && cheb(a, e.x, e.y) <= SCOUT_R) seen.push(`a ${a.s.name}`);
+    const things = [...new Set([...Array(SCOUT_R * 2 + 1).keys()].flatMap((dy) => [...Array(SCOUT_R * 2 + 1).keys()].flatMap((dx) => g.ground.at(e.x + dx - SCOUT_R, e.y + dy - SCOUT_R).map((i) => itemName(i)))))];
+    return `${cap(rec.name)} comes back from scouting, and you know what it saw: ${seen.length ? seen.slice(0, 6).join('; ') : 'no one about'}${seen.length > 6 ? `, and ${seen.length - 6} more` : ''}${things.length ? `; lying there, ${things.slice(0, 4).join(', ')}${things.length > 4 ? ' and more' : ''}` : ''}.`;
   }
 
   /** Words for the servants, for the cast window. */

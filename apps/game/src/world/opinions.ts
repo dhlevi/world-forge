@@ -119,6 +119,11 @@ export class Opinions {
     return before - o.causes.length;
   }
 
+  /** Forgets the wanderer altogether (Stage M15: Modify Memory): as if they had never met. Returns whether there was anything to forget. */
+  unmeet(id: string): boolean {
+    return this.d.delete(this.key(id));
+  }
+
   /** Lets go of every cause of one kind (a charm's warmth, when it ends: game/magic/cantrips.ts). Returns how many. */
   drop(id: string, why: string): number {
     const o = this.d.get(this.key(id));

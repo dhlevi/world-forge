@@ -24,6 +24,7 @@ import { Cursing } from '../game/magic/cursing';
 import { SigilsScreen } from './sigils';
 import { spellArt, type SigilArt } from '../rules/sigils';
 import { Alchemy, Identity } from '../actors/components';
+import { scriesPlace } from '../rules/loose-ends';
 import type { PlayScreen } from './play';
 import CastView from './views/CastView.vue';
 
@@ -161,6 +162,14 @@ export class CastScreen extends Screen {
     if (fc === 'lore') for (const it of s.magic.cantrips.knowable()) out.push({ label: `Your ${itemName({ ...it, qty: 1 })}`, t: { kind: 'item', uid: it.uid } });
     // A message (Stage M13: Animal Messenger): the wanderer's people, far off.
     if (fc === 'message') for (const p of s.life.people.values()) out.push({ label: `Word to ${p.given} (${p.trade}), in ${p.siteName}`, t: { kind: 'tie', key: p.key } });
+    // A circle stepped to, and the way found (Stage M15): the places far off.
+    const sp = this.spells()[this.state.spell];
+    if (fc === 'circle' && sp?.effect === 'shape') for (const c of s.magic.high.far.live()) out.push({ label: `Step to ${c.name}`, t: { kind: 'dest', key: c.id } });
+    if (fc === 'way') for (const t of s.magic.high.far.knownTowns()) out.push({ label: `The way to ${t.name} (${t.tier})`, t: { kind: 'dest', key: t.id } });
+    // A place scried (Stage M17): the circles and the towns known.
+    if (sp && scriesPlace(sp)) for (const c of [...s.magic.high.far.live(), ...s.magic.high.far.knownTowns()]) out.push({ label: `Look on ${c.name}`, t: { kind: 'dest', key: `scry:${c.id}` } });
+    // A wish (Stage M16): the boons and the spells it may grant.
+    if (fc === 'wish') for (const w of s.magic.top.wishes()) out.push({ label: w.label, t: { kind: 'dest', key: w.key } });
     return out;
   }
 
@@ -187,7 +196,7 @@ export class CastScreen extends Screen {
   mark(): void {
     const g = this.play.session.game, a = this.aims()[this.state.aim];
     const t = a?.t;
-    g.cursor = !t || t.kind === 'self' || t.kind === 'named' || t.kind === 'item' || t.kind === 'tie' ? null : t.kind === 'tile' ? [t.x, t.y] : [foeXY(t.f).x, foeXY(t.f).y];
+    g.cursor = !t || t.kind === 'self' || t.kind === 'named' || t.kind === 'item' || t.kind === 'tie' || t.kind === 'dest' ? null : t.kind === 'tile' ? [t.x, t.y] : [foeXY(t.f).x, foeXY(t.f).y];
     g.aiming = true;
     g.targets = [];
     this.play.session.redraw();

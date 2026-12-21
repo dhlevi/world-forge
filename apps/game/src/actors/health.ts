@@ -99,6 +99,8 @@ export interface Lasting {
 export interface HealthData {
   /** An answered prayer for healing (docs/design/religion.md, R2): until then wounds mend twice as fast, and festering is fought off the better. */
   graceUntil?: number;
+  /** No healing until then, by magic or by time (docs/design/magic.md, Stage M17: Touch of Cold). */
+  noMendUntil?: number;
   /** The body's plan (a person's, a beast's: actors/components/body.ts), and a beast's weight (kg); a person's comes from their Body. */
   plan?: PlanId;
   kg?: number;
@@ -256,7 +258,8 @@ export class Health extends Component {
   /** What a ward laid on a beast's body lets through of a wound (1: all). */
   private beastWard(kind: WoundKind, now: number): number {
     const w = this.wards?.filter((x) => x.until < 0 || x.until > now).filter((x) => x.wounds.includes(kind)).sort((a, b) => b.power - a.power)[0];
-    return w ? Math.max(0.2, 1 - w.power * 0.08) : 1;
+    // Of power 8 or more, it keeps the wound off wholly (Stage M15: Elemental Immunity).
+    return w ? (w.power >= 8 ? 0 : Math.max(0.2, 1 - w.power * 0.08)) : 1;
   }
 
   constructor(public d: HealthData) {
@@ -663,6 +666,8 @@ export class Health extends Component {
     const made: HealthWound[] = [];
     // A ward laid by magic lessens wounds of its kinds (docs/design/magic.md; actors/components/magic.ts).
     let sev = h.sev * (this.actor?.get(Magic)?.ward(h.kind, h.now ?? this.now) ?? this.beastWard(h.kind, h.now ?? this.now)) * this.exposure(h.now ?? this.now);
+    // Warded wholly (Stage M15: Elemental Immunity), no wound at all.
+    if (sev <= 0) return made;
     // A deep blow: part of it goes on inside (a stab into the chest, a blow through the skull). A
     // beast's body is narrow to a point: a stab (an arrow, a spear) goes on inside more often.
     const beast = !!this.d.plan && this.d.plan !== 'humanoid';
@@ -785,6 +790,8 @@ export class Health extends Component {
    * and paralysing venom at once.
    */
   poison(type: PoisonType, amount: number): number {
+    // A body of iron (docs/design/magic.md, Stage M17) takes no poison.
+    if (this.actor?.get(Magic)?.has('ironbody', this.now)) return 0;
     const kg = this.d.kg ?? this.actor?.get(Body)?.d.weightKg ?? 70;
     const dose = amount * clamp(Math.pow(70 / kg, 0.5), 0.5, 4) * (1 - (this.d.immune?.[type] ?? 0));
     if (dose <= 0 || this.d.dead) return 0;
@@ -819,7 +826,7 @@ export class Health extends Component {
   /** Swallowing water, going under (to 1: drowned). */
   choke(amount: number): void {
     // Water breathed as air (docs/design/magic.md, Stage M14: Water Breathing).
-    if (this.actor?.get(Magic)?.has('waterbreath', this.now)) return;
+    if (this.actor?.get(Magic)?.has('waterbreath', this.now) || this.actor?.get(Magic)?.has('ironbody', this.now)) return;
     this.d.cond.drowning = clamp((this.d.cond.drowning ?? 0) + amount, 0, 1);
     if ((this.d.cond.drowning ?? 0) >= 0.5) this.note('You are drowning.', true);
   }
@@ -967,6 +974,8 @@ export class Health extends Component {
         } else if (w.infection >= 1) return this.die('an infected wound');
         continue;
       }
+      // Healing stopped by a touch of cold (Stage M17).
+      if ((d.noMendUntil ?? 0) > this.now) continue;
       let rate = HEAL[w.kind] * rest * food * body;
       if (w.stitched !== undefined && (w.kind === 'cut' || w.kind === 'stab' || w.kind === 'bite')) rate *= 1.3 + w.stitched * 0.4;
       if (w.bandaged !== undefined) rate *= 1.15;

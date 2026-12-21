@@ -104,7 +104,7 @@ export interface ZoneDef {
   /** Done to each creature in it, every three seconds, at half the spell's power. */
   riders: Rider[];
   /** A wound each tick (at half the power's harm, by share), if it wounds. */
-  wound?: { kind: 'burn' | 'bruise' | 'frostbite' | 'bite'; share: number; cause: string };
+  wound?: { kind: 'burn' | 'bruise' | 'frostbite' | 'bite' | 'cut'; share: number; cause: string };
   says: string;
 }
 
@@ -126,6 +126,10 @@ export const ZONES: ZoneDef[] = [
   { id: 'sandwall', obj: 'spell_fog', props: [], riders: [{ do: 'blind', s: 4 }], wound: { kind: 'bruise', share: 0.05, cause: 'scouring sand' }, says: 'leaves a wall of whirling sand that hides what is behind it and blinds those in it' },
   { id: 'windwall', obj: 'spell_haze', props: [], riders: [{ do: 'push', n: 1 }], says: 'leaves a wall of wind that turns missiles aside and pushes back those who walk in' },
   { id: 'overgrowth', obj: 'spell_brambles', props: [], riders: [{ do: 'slow', s: 4 }], says: 'leaves a tangle of growth that slows those in it' },
+  // Stage M15: a barrier of blades (Create with Blades), laid by its spell's own work.
+  { id: 'blades', obj: 'spell_blades', props: [], riders: [], wound: { kind: 'cut', share: 0.3, cause: 'whirling blades' }, says: 'leaves a barrier of whirling blades that cuts those in it' },
+  // Stage M16: a prismatic wall (Create with a Prism), laid by its spell's own work.
+  { id: 'prism', obj: 'spell_prism', props: [], riders: [{ do: 'blind', s: 6 }, { do: 'slow', s: 4 }, { do: 'expose', by: 0.2, s: 20 }], wound: { kind: 'burn', share: 0.4, cause: 'the split light' }, says: 'leaves a wall of split light that hides, burns, chills, eats armour and blinds' },
   { id: 'radiance', obj: 'radiance', props: ['bright'], riders: [{ do: 'blind', s: 2 }], says: 'leaves a radiance that dazzles (and sears the undead)' },
   { id: 'haze', obj: 'spell_haze', props: ['sonic', 'temporal', 'spatial', 'forceful', 'airy', 'spiritual', 'mental', 'solid', 'liquid'], riders: [], says: 'leaves a shimmering haze where the spell lingers' },
 ];

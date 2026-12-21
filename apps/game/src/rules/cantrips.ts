@@ -137,6 +137,100 @@ export const THIRD_RANK: SpellData[] = [
   C('Veil Another', 'alter', ['light'], 'touch', 'hour', 3, { focus: 'unseen' }),
 ];
 
+/** The spells of the fourth rank (Stage M15): D&D's fourth-level spells as the user listed them, written in a warden's folio. */
+export const FOURTH_RANK: SpellData[] = [
+  C('Ice Storm', 'harm', ['wind', 'water'], 'aerial', 'instant', 6, { form: 'frozen' }),
+  C('Starfall', 'harm', ['light', 'earth'], 'aerial', 'instant', 6),
+  C('Sticks to Snakes', 'alter', ['life'], 'target', 'minutes', 4),
+  C('Summon Beast', 'bind', ['life', 'spirit'], 'target', 'minutes', 6, { focus: 'calling' }),
+  C('Summon Fire Elemental', 'bind', ['fire', 'spirit'], 'target', 'minutes', 6, { focus: 'calling' }),
+  C('Summon Water Elemental', 'bind', ['water', 'spirit'], 'target', 'minutes', 6, { form: 'flowing', focus: 'calling' }),
+  C('Summon Air Elemental', 'bind', ['wind', 'spirit'], 'target', 'minutes', 6, { focus: 'calling' }),
+  C('Summon Earth Elemental', 'bind', ['earth', 'spirit'], 'target', 'minutes', 6, { focus: 'calling' }),
+  C('Contagion', 'harm', ['life', 'death', 'curse'], 'touch', 'instant', 5),
+];
+
+/** The spells of the fifth rank (Stage M15), written in an archmage's libram. The mass spells reach only allies. */
+export const FIFTH_RANK: SpellData[] = [
+  C('Flame Strike', 'harm', ['fire', 'light'], 'aerial', 'instant', 6),
+  C('Hold Person', 'bind', ['telekinetic'], 'target', 'minute', 5),
+  C('Insect Plague', 'create', ['life', 'wind'], 'aerial', 'minutes', 5),
+  C('Legend Lore', 'sense', ['spirit'], 'target', 'instant', 5, { focus: 'lore' }),
+  C('Maelstrom', 'shape', ['water'], 'ground', 'minute', 5, { form: 'flowing' }),
+  C('Mass Cure Wounds', 'create', ['life'], 'aura', 'instant', 5, { only: 'allies' }),
+  C('Mass Ward', 'protect', ['earth'], 'aura', 'minutes', 5, { only: 'allies' }),
+  C('Mass Enhance Ability', 'alter', ['life'], 'aura', 'minutes', 5, { focus: 'trait', trait: 'strength', only: 'allies' }),
+  C('Modify Memory', 'shape', ['mind'], 'target', 'instant', 5),
+  C('Passwall', 'shape', ['earth'], 'touch', 'minutes', 5),
+  C('Scrying', 'sense', ['mind'], 'named', 'instant', 5),
+  C('Spirit Lantern', 'create', ['light', 'spirit'], 'aura', 'hour', 5),
+  C('Teleportation Circle', 'create', ['space'], 'self', 'day', 6, { focus: 'circle' }),
+  C('Step Through the Circle', 'shape', ['space'], 'self', 'instant', 6, { focus: 'circle' }),
+  C('Tree Stride', 'shape', ['space', 'life'], 'target', 'instant', 5),
+  C('Wave of Exhaustion', 'alter', ['death'], 'cone', 'minute', 5),
+  C('Blade Barrier', 'create', ['telekinetic', 'earth'], 'wall', 'minute', 6),
+];
+
+/** The spells of the sixth rank (Stage M15), written in the book of the high circle. */
+export const SIXTH_RANK: SpellData[] = [
+  C('Chain Lightning', 'harm', ['light', 'wind'], 'chain', 'instant', 6),
+  C('Circle of Death', 'harm', ['death'], 'ball', 'instant', 7),
+  C('Combustion', 'alter', ['fire'], 'target', 'instant', 6),
+  C('Disintegrate', 'harm', ['acid', 'space'], 'ray', 'instant', 7),
+  C('Druid Grove', 'protect', ['life'], 'ground', 'day', 6),
+  C('Eyebite', 'bind', ['mind', 'dark', 'sound'], 'target', 'held', 6),
+  C('Find the Path', 'sense', ['space'], 'self', 'hours', 6, { focus: 'way' }),
+  C('Flesh to Stone', 'alter', ['earth'], 'target', 'minutes', 7, { focus: 'stone', dir: 'grow' }),
+  C('Stone to Flesh', 'alter', ['earth'], 'touch', 'instant', 6, { focus: 'stone', dir: 'shed' }),
+  C('Elemental Immunity', 'protect', ['fire'], 'self', 'hour', 8),
+  C('Elemental Armour', 'protect', ['water'], 'self', 'minutes', 6, { form: 'frozen' }),
+  C('Move Earth', 'shape', ['earth'], 'ground', 'hours', 6),
+  C('Mental Prison', 'bind', ['light', 'mind'], 'target', 'minute', 6),
+  C('Moonbeam', 'harm', ['light', 'spirit'], 'aerial', 'held', 6),
+  C('Sunbeam', 'harm', ['fire', 'light'], 'ray', 'held', 6),
+  C('True Seeing', 'alter', ['spirit'], 'self', 'hour', 6),
+];
+
+/** The spells of the seventh rank (Stage M16), written in a grand grimoire. */
+export const SEVENTH_RANK: SpellData[] = [
+  C('Delayed Blast Fireball', 'harm', ['fire'], 'ball', 'instant', 7, { trigger: 'delay', wait: 12 }),
+  C('Fire Storm', 'harm', ['fire', 'wind', 'earth'], 'aerial', 'instant', 7),
+  C('Finger of Death', 'harm', ['death'], 'target', 'instant', 7),
+  C('Project Image', 'create', ['light', 'mind'], 'target', 'held', 7),
+  C('Regenerate', 'create', ['life'], 'touch', 'hours', 7),
+  C('Resurrection', 'unbind', ['death'], 'touch', 'instant', 7),
+  C('Mass Wilting', 'harm', ['life', 'death'], 'ball', 'instant', 7),
+  C('Clone', 'create', ['life'], 'self', 'lasting', 8, { focus: 'clone' }),
+  C('Control Weather', 'alter', ['wind'], 'self', 'hours', 8, { focus: 'sky', dir: 'grow' }),
+];
+
+/** The spells of the eighth rank (Stage M16), written in the book of the eighth seal. */
+export const EIGHTH_RANK: SpellData[] = [
+  C('Feeblemind', 'alter', ['mind'], 'target', 'instant', 8),
+  C('Incendiary Cloud', 'create', ['fire', 'wind', 'earth'], 'aerial', 'minute', 8),
+  C('Iron Body', 'alter', ['earth'], 'self', 'hour', 8, { focus: 'iron' }),
+];
+
+/** The spells of the ninth rank (Stage M16), written in the last book. A wish is taught by no college: only this book holds it. */
+export const NINTH_RANK: SpellData[] = [
+  C('Invulnerability', 'protect', ['spirit'], 'self', 'held', 9),
+  C('Prismatic Wall', 'create', ['light', 'fire', 'water'], 'wall', 'hour', 9),
+  C('Time Stop', 'alter', ['time'], 'self', 'instant', 9),
+  C('Wail of the Banshee', 'harm', ['death', 'sound'], 'burst', 'instant', 9),
+  C('Weird', 'bind', ['mind', 'dark', 'sound'], 'ball', 'held', 9),
+  C('Wish', 'create', ['spirit'], 'self', 'instant', 9, { focus: 'wish' }),
+];
+
+/** The books of the top ranks (Stage M16): their names, prices where magic is taught (copper), and one spell book found in so many. The last is never sold. */
+export const GRAND = 'The Grand Grimoire', GRAND_PRICE = 25000, GRAND_FOUND = 150;
+export const SEAL = 'The Book of the Eighth Seal', SEAL_PRICE = 50000, SEAL_FOUND = 250;
+export const LAST = 'The Last Book', LAST_FOUND = 400;
+
+/** The books of the high ranks (Stage M15): their names, prices where magic is taught (copper), and one spell book found in so many. */
+export const FOLIO = "A Warden's Folio", FOLIO_PRICE = 3000, FOLIO_FOUND = 40;
+export const LIBRAM = "An Archmage's Libram", LIBRAM_PRICE = 6000, LIBRAM_FOUND = 60;
+export const HIGHBOOK = 'The Book of the High Circle', HIGHBOOK_PRICE = 12000, HIGHBOOK_FOUND = 90;
+
 /** The codex's name, its price where magic is taught (copper), and one spell book found in so many. */
 export const CODEX = "A Master's Codex";
 export const CODEX_PRICE = 1500;
@@ -160,9 +254,29 @@ export const PRIMER_PRICE = 80;
 export const PRIMER_FOUND = 6;
 
 /** A primer (or, `grimoire`, the grimoire): a spell book named so, with its spells written in it (in a people's script, where given). */
-export function primerBook(script?: number, grimoire: boolean | 'tome' | 'codex' = false): Item {
-  const it = makeItem('spell_book', { name: grimoire === 'codex' ? CODEX : grimoire === 'tome' ? TOME : grimoire ? GRIMOIRE : PRIMER });
-  it.spells = (grimoire === 'codex' ? THIRD_RANK : grimoire === 'tome' ? SECOND_RANK : grimoire ? FIRST_RANK : CANTRIPS).map((sp) => ({ ...sp, elements: [...sp.elements], components: [...sp.components] }));
+/** A spell book of a rank: false the primer, true the grimoire, then the tome, the codex, and the books of the high ranks. */
+export type BookKind = boolean | 'tome' | 'codex' | 'folio' | 'libram' | 'highbook' | 'grand' | 'seal' | 'last';
+const BOOKS: Record<string, { name: string; spells: SpellData[] }> = {
+  false: { name: PRIMER, spells: CANTRIPS }, true: { name: GRIMOIRE, spells: FIRST_RANK }, tome: { name: TOME, spells: SECOND_RANK }, codex: { name: CODEX, spells: THIRD_RANK },
+  folio: { name: FOLIO, spells: FOURTH_RANK }, libram: { name: LIBRAM, spells: FIFTH_RANK }, highbook: { name: HIGHBOOK, spells: SIXTH_RANK },
+  grand: { name: GRAND, spells: SEVENTH_RANK }, seal: { name: SEAL, spells: EIGHTH_RANK }, last: { name: LAST, spells: NINTH_RANK },
+};
+
+/** A primer (or, `grimoire`, a book of a higher rank): a spell book named so, with its spells written in it (in a people's script, where given). */
+export function primerBook(script?: number, grimoire: BookKind = false): Item {
+  const b = BOOKS[String(grimoire)];
+  const it = makeItem('spell_book', { name: b.name });
+  it.spells = b.spells.map((sp) => ({ ...sp, elements: [...sp.elements], components: [...sp.components] }));
   if (script !== undefined) it.script = script;
   return it;
+}
+
+/** Which book of a rank a found spell book is, by a roll from 0 to 1 (null: a mage's own few spells). */
+export function bookFound(roll: number): BookKind | null {
+  let at = 0;
+  for (const [kind, n] of [[false, PRIMER_FOUND], [true, GRIMOIRE_FOUND], ['tome', TOME_FOUND], ['codex', CODEX_FOUND], ['folio', FOLIO_FOUND], ['libram', LIBRAM_FOUND], ['highbook', HIGHBOOK_FOUND], ['grand', GRAND_FOUND], ['seal', SEAL_FOUND], ['last', LAST_FOUND]] as [BookKind, number][]) {
+    at += 1 / n;
+    if (roll < at) return kind;
+  }
+  return null;
 }

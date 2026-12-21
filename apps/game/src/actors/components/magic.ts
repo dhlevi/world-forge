@@ -7,6 +7,9 @@
 import { Component } from '../actor';
 import type { WoundKind } from '../health';
 
+/** A ward of this power keeps its wounds off wholly (Stage M15: Elemental Immunity). */
+export const IMMUNE_POWER = 8;
+
 /** A spell as written and remembered: its parts and its power (rules/magic.ts works out the rest). */
 export interface SpellData {
   name: string;
@@ -29,13 +32,19 @@ export interface SpellData {
   /** The form a spell of form takes (Stage M8): a species id. */
   shape?: string;
   /** A trigger (Stage M10; rules/conditions.ts): cast now, it goes off when this happens. */
-  trigger?: 'hurt' | 'foe' | 'dusk' | 'dawn' | 'strike';
+  trigger?: 'hurt' | 'foe' | 'dusk' | 'dawn' | 'strike' | 'delay';
+  /** How long a spell set to go off after a while waits (seconds; Stage M16: Delayed Blast Fireball). */
+  wait?: number;
+  /** A spell granted by a wish (Stage M16): cast once, whatever its parts and difficulty, then gone. */
+  wished?: boolean;
   /** An ending (Stage M10): its work ends sooner, when this happens (and with it, it may last until then). */
   ends?: 'struck' | 'dawn' | 'dusk' | 'leave';
   /** Its pushing draws towards the caster instead (Stage M11: Lightning Lure): Harm or Shape with force or wind. */
   toward?: boolean;
   /** The trait a spell raises (Stage M13: the focus a trait). */
   trait?: string;
+  /** Whom a spell over an area reaches (Stage M15: the mass spells): only the caster's allies, or only their foes. */
+  only?: 'allies' | 'foes';
 }
 
 /** How a curse laid by magic may be lifted, besides by magic (rules/cursing.ts). */
@@ -69,7 +78,13 @@ export interface SpellState {
     // Stage M13: a blur; a trait raised (`trait`); grown or shrunk (`dir`).
     | 'blur' | 'trait' | 'size'
     // Stage M14: a flicker (Blink), flight (Fly), daylight, the weather kept off, water breathed, a storm called (held), and the unseen seen.
-    | 'flicker' | 'flight' | 'daylight' | 'weatherward' | 'waterbreath' | 'calling' | 'spiritsight';
+    | 'flicker' | 'flight' | 'daylight' | 'weatherward' | 'waterbreath' | 'calling' | 'spiritsight'
+    // Stage M15: a harming spell held (it strikes again), a gaze held (Eyebite), a lantern of moonlight, true seeing, armour that bites back, the way found.
+    | 'beam' | 'eyebite' | 'lantern' | 'truesight' | 'armour' | 'pathfound'
+    // Stage M16: time stopped, an image projected, invulnerable, a body of iron, the strain of a wish, a Weird held.
+    | 'timestop' | 'image' | 'invulnerable' | 'ironbody' | 'wishstrain' | 'weird'
+    // Stage M17: a phantasm laid on the bearer by a hostile mage.
+    | 'phantasm';
   /** When it ends (game seconds); -1 while held (the caster's concentration keeps it). */
   until: number;
   power: number;
@@ -87,6 +102,11 @@ export interface SpellState {
   /** A trait raised (Stage M13: Enhance Ability), and the way a size went (Enlarge/Reduce). */
   trait?: string;
   dir?: 'grow' | 'shed';
+  /** A harming spell held (Stage M15): the spell, and where it strikes (a place, or the one it follows). */
+  beam?: { sp: SpellData; x: number; y: number; z: number | null; foe?: string };
+  /** Where an image stands (Stage M16: Project Image); those a Weird holds (by key). */
+  at?: { x: number; y: number; z: number | null };
+  held?: string[];
 }
 
 export interface MagicData {
@@ -102,6 +122,8 @@ export interface MagicData {
   /** The forms known, to be taken by magic (Stage M8): species ids. */
   forms?: string[];
   /** The form the bearer is in (Stage M8; game/magic/shapes.ts), if any. */
+  /** The power to wish lost (Stage M16): it never comes back. */
+  wishLost?: boolean;
   shape?: ShapeOn;
 }
 
@@ -197,7 +219,12 @@ export class Magic extends Component {
   /** How much of a wound of a kind gets through a ward (1: all of it), at a time. */
   ward(kind: WoundKind, now: number): number {
     let share = 1;
-    for (const s of this.active(now)) if (s.kind === 'ward' && s.wounds?.includes(kind)) share = Math.min(share, Math.max(0.2, 1 - s.power * 0.08));
+    // Invulnerable (Stage M16): nothing lands at all.
+    if (this.has('invulnerable', now)) return 0;
+    // A body of iron (Stage M16) turns blows and fire.
+    for (const s of this.active(now)) if (s.kind === 'ironbody' && ['bruise', 'cut', 'stab', 'crush', 'burn'].includes(kind)) share = Math.min(share, 0.25);
+    // A ward of power 8 or more keeps the wound off wholly (Stage M15: Elemental Immunity).
+    for (const s of this.active(now)) if (s.kind === 'ward' && s.wounds?.includes(kind)) share = Math.min(share, s.power >= IMMUNE_POWER ? 0 : Math.max(0.2, 1 - s.power * 0.08));
     // A form taken (Stage M8; game/magic/shapes.ts sets the share it lets through by its bulk and gifts).
     if (this.d.shape) share *= this.formShare?.(kind) ?? 1;
     return share;
