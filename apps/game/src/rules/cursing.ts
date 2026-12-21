@@ -56,7 +56,8 @@ export const LIFTS: { id: CurseLift; name: string; w: number }[] = [
 
 /** A curse's name and severity (1 to 5). */
 export function curseInfo(type: string): { name: string; severity: number } | null {
-  if (!LAYABLE[type]) return null;
+  // Lycanthropy (Stage L1) is caught, not laid, but is a curse all the same.
+  if (!LAYABLE[type] && type !== 'lycanthropy') return null;
   try {
     const c = curseType(type);
     return c ? { name: c.name, severity: c.severity } : null;

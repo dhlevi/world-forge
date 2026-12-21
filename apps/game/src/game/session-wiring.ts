@@ -18,7 +18,7 @@ import { speech } from '../world/speech';
 import { animalLines } from '../world/fauna';
 import { fresh } from '../world/traps';
 import { swimChance, swimMods } from '../rules/crossing';
-import { callName } from '../world/folk-fight';
+import { callName, setFolkForm } from '../world/folk-fight';
 import { LOUD, readTracks, takesTracks } from '../world/senses';
 import { cap, chebXY } from '../util';
 import type { PlaySession } from './session';
@@ -178,6 +178,25 @@ export function wireBubble(ps: PlaySession): void {
     ps.strife.onStrike = (r, blow) => ps.fights.personBlow(r, blow);
     ps.strife.onSee = (text) => game.say(text);
     ps.strife.onBeast = (r, g) => ps.rescue.beastFight(r, g);
+    // A were's bite at another (Stage L1), and a person in a beast's shape fighting with its claws and teeth.
+    ps.strife.onFolkBlow = (r, o) => ps.magic.lycan.folk.struck(r, o);
+    // A person set on by another (a were, a robber): the watch come against the attacker.
+    ps.strife.onSetUpon = (victim, by) => {
+      ps.folkLaw.setUpon(victim, by);
+      ps.justice.callWatchOn(victim, by);
+    };
+    // The watch take one who set on another, yielded or fallen, to the court (game/law/folk-law.ts); those in the cells are away.
+    ps.strife.onTaken = (w, r) => ps.folkLaw.taken(w, r);
+    // A robber robs one who yielded or fell, as the wanderer is robbed (J7).
+    ps.strife.onRobFolk = (r, victim) => ps.folkLaw.robbed(r, victim);
+    ps.people.isAway = (id, t) => ps.folkLaw.isAway(id, t);
+    // Beasts set on the people as on the wanderer (Stage J6): those about answer it (game/law/rescue.ts).
+    ps.fauna.folkNear = (a, reach) => ps.rescue.folkNear(a, reach);
+    ps.fauna.folkAt = (id) => ps.rescue.folkAt(id);
+    ps.fauna.onStrikeFolk = (a, id, blow) => ps.rescue.beastBlow(a, id, blow);
+    ps.fauna.onSetOnFolk = (a, id) => ps.rescue.beastSetOn(a, id);
+    ps.strife.fightsToDeath = (r) => ps.magic.lycan.folk.frenzied(r);
+    setFolkForm((id) => ps.shapes.personForm(id));
     ps.strife.onDied = (r) => ps.justice.personDied(r, game.isVisible(r.x, r.y) ? `${cap(callName(r, ps.people.opinions))} dies.` : null);
     ps.strife.onRob = (r) => ps.justice.robbed(r);
     // The law keeps a disguise's crimes apart, until it is seen through (game/law/outfits.ts).

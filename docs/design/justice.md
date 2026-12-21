@@ -264,3 +264,62 @@ standing) and dungeons.md (the prisons: keeps and forts, their three levels).
   home, they leave ten copper.
 - **The cellmate's break-out** (the other half of J5) is the pit's tunnel, above.
 - Tested in `pit-test.ts`.
+
+## J6: the law and the beasts for the people as for the wanderer (decided 20 December 2026)
+
+Asked by the user: the people meet the same law and the same beasts as the wanderer. Decided in
+review: the full court for the people; a beast that kills to eat feeds by the body; beasts set on the
+people anywhere on the local map.
+
+## J6, as built (20 December 2026)
+
+- **One set on** (another person out to kill or rob, or a beast): answered as the wanderer is
+  (game/law/rescue.ts, `setUpon`). The victim fights back if they have the nerve, else runs from the
+  attacker crying for the watch (`Resident.fleeFrom`); those about who see it help (two at most), or
+  run crying for the watch; children run; the watch near come, or more are sent for and come while
+  the fight goes on (`Justice.sendWatch`, `upon`). Against a were in its frenzy the watch come to kill
+  it (lycanthropy, magic.md Stage L1); against one who can yield, to take them for the law.
+- **The record** (game/law/folk-law.ts, `FolkLaw`): an assault for setting on another (the victim
+  tells it); murder for one dead of another's wounds, if it was seen (`Resident.harmedBy` holds who).
+  A were in its frenzy has none.
+- **Taken:** the watch keep after one they would take until they yield, fall, or leave off fighting,
+  then take them (world/strife.ts, `onTaken`). With no court here, or nothing seen against them, they
+  are let go with a warning.
+- **The court:** the place's law, as for the wanderer (world/law.ts, `sentenceFor`, shared with
+  `Law.sentence`): the fine from their purse, days in the cells for what cannot be paid; days in the
+  cells, out of the world until then (`Population.isAway`); the stocks, a day, after any days in the
+  cells, standing bound in the square (or where they were taken) and shown as such; the brand, which
+  shows when they are looked at; and the rope where murder hangs, cut down where they kneel where the
+  law is harsh. Saved (`SaveParts.folkLaw`).
+- **Wanted:** one with a crime not yet answered for, seen by the watch within ten paces, is taken.
+- **Beasts on the people** (world/fauna.ts, world/beast-fights.ts): any person on the local map is
+  noticed by a beast within fourteen paces and set on by the same ways as the wanderer (a pack at night
+  or in winter, a surprise close, stalking the weak or helpless, from the water, trodden on, pressed,
+  monsters on sight, the biting madness). The beast's blow: the person's dodging and armour, the wound,
+  a fall, or death (the body left as any death). A person who strikes a beast is answered by it as the
+  wanderer is (`Fauna.provoke`, `by`). A hunter whose prey dies stands over the kill and feeds.
+- **Tests:** `folklaw-test.ts`.
+- **Not yet:** a gaol the wanderer can visit them in. (Robbery in earnest and the stocks: J7.)
+
+## J7: robbers who rob, and the stocks (decided 20 December 2026)
+
+Asked by the user: NPC robbers take things from those they rob, and the stocks are seen. Decided in
+review: a robber takes what a robber takes from the wanderer; what is still on them when the watch
+take them goes back to the one robbed; the stocks are set up in a town's square when first needed.
+
+## J7, as built (20 December 2026)
+
+- **Robbed:** a robber (a fight to rob) over one who has yielded or fallen comes close, takes their
+  purse, their jewellery and the weapon in their hand (as `Justice.robbed` does the wanderer's), and
+  makes off, running from them (world/strife.ts, `onRobFolk`; game/law/folk-law.ts, `robbed`). Theft
+  goes on the robber's record with its worth (copper and the things' worth), so the court fines three
+  times that, and a second theft brings the brand. The watch, already called, keep after them.
+- **Given back:** when the watch take the robber, what they still carry of it (the copper, as far as
+  their purse goes, and the things) goes back to the one robbed, before the fine; for the dead, or one
+  not about, the court keeps it.
+- **The stocks:** a new object tile, `stocks` (packages/core local/tiles.ts; painted in
+  scripts/tileset-art/things.ts: two posts and a hinged board with holes for the neck and wrists, refuse
+  about). Set up on a free tile in the square the first time the court of a place sends someone to
+  them (where they were taken, if the square is not known); kept in the save by the settlement's id,
+  and laid again when the map is made afresh. The one sentenced stands on it, bound, for the day.
+- **Tests:** `folklaw-test.ts` (robbed, given back, the stocks set up and saved).

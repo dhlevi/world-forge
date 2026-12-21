@@ -15,7 +15,7 @@
  * - **Crops grown** (Plant Growth): a field's crops bettered, farm work about there paying more, food
  *   in the market cheaper, this season.
  * - **The travel map:** a familiar on its way with a message, the second body, and the circles.
- * - **Werefolk** (game/magic/werefolk.ts, `LooseEnds.were`).
+ * - (Werefolk, first here, are lycanthropy's now: game/magic/lycanthropy.ts.)
  *
  * Proposed numbers, to tune in play.
  */
@@ -29,14 +29,12 @@ import { TILE_M } from '@worldforge/core/local/chunk';
 import { chebXY } from '../../util';
 import type { Resident } from '../../world/population';
 import type { Animal } from '../../world/fauna';
-import { Werefolk, type WerefolkSave } from './werefolk';
 import type { Spellcasting, Struck } from './magic';
 import type { PlaySession } from '../session';
 
 export interface LooseEndsSave {
   /** Fields grown by magic: the market's id, and until when (the season's end). */
   fields?: [string, number][];
-  were?: WerefolkSave;
 }
 
 /** A hostile mage's phantasm on the wanderer: one blow in so many goes at nothing. */
@@ -48,7 +46,6 @@ const SEASON_S = 91 * 86400;
 const PITS = new Set(['pit', 'pit_dug', 'pit_sprung']);
 
 export class LooseEnds {
-  readonly were: Werefolk;
   /** Fields grown, by their market's id: until when. */
   private fields = new Map<string, number>();
   /** Those walking water (persons by id, beasts by id): until when. */
@@ -56,7 +53,6 @@ export class LooseEnds {
   private flew = false;
 
   constructor(private readonly s: PlaySession, private readonly mc: Spellcasting) {
-    this.were = new Werefolk(s, mc);
   }
 
   private get g() {
@@ -212,7 +208,6 @@ export class LooseEnds {
 
   tick(now: number): void {
     const g = this.g;
-    this.were.tick(now);
     for (const [k, t] of [...this.walkers]) if (t <= now) this.walkers.delete(k);
     for (const [k, t] of [...this.fields]) if (t <= now) this.fields.delete(k);
     // Flight ended over a pit or deep water: down the wanderer goes.
@@ -230,13 +225,11 @@ export class LooseEnds {
   // ---- Saving -----------------------------------------------------------------------------------
 
   export(): LooseEndsSave {
-    const were = this.were.export();
-    return { ...(this.fields.size ? { fields: [...this.fields] } : {}), ...(Object.keys(were).length ? { were } : {}) };
+    return this.fields.size ? { fields: [...this.fields] } : {};
   }
 
   import(d: LooseEndsSave | undefined): void {
     this.fields = new Map(d?.fields ?? []);
     this.walkers.clear();
-    this.were.import(d?.were);
   }
 }

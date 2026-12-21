@@ -572,6 +572,25 @@ function thing(name: string, v: number): Sprite | null {
       s.rect(1, 7, 14, 1, wood[3]);
       s.rect(8, 9, 1, 2, hex('#c8b890'));
       return finish(s, 70);
+    case 'stocks': {
+      // The town's stocks (justice.md, J7): two posts, a hinged board with holes for the neck and wrists, refuse about.
+      const oak = ramp('#7a5a3a');
+      for (const [x, y] of [[3, 12], [12, 13], [6, 14], [10, 11], [2, 9]]) s.set(x, y, hex(rng.chance(0.5) ? '#8a7a2a' : '#6a4a3a'), 200);
+      s.rect(2, 3, 2, 11, oak[1]);
+      s.rect(12, 3, 2, 11, oak[1]);
+      s.rect(2, 3, 1, 11, oak[2]);
+      s.rect(12, 3, 1, 11, oak[2]);
+      s.rect(1, 6, 14, 4, oak[2]);
+      s.rect(1, 6, 14, 1, oak[3]);
+      s.rect(1, 9, 14, 1, oak[0]);
+      s.rect(1, 8, 14, 1, oak[1]);
+      s.disc(8, 8, 1.4, hex('#1e1a16'));
+      s.disc(4.5, 8, 0.9, hex('#1e1a16'));
+      s.disc(11.5, 8, 0.9, hex('#1e1a16'));
+      s.set(8, 2, hex('#5a5a5a'));
+      s.rect(7, 3, 3, 1, hex('#6a6a6a'));
+      return finish(s, 70);
+    }
     case 'fountain': {
       s.disc(8, 8, 7, grey[3]);
       s.disc(8, 8, 5.6, hex('#5a8aa8'));

@@ -15,7 +15,8 @@ import { Body, Identity } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { defOf, itemName, type Item } from '../actors/items/item';
 import { armourOn, armsOf, readyWeapon, type Target } from '../rules/combat';
-import type { BeastFight, NaturalBlow } from '../rules/beasts';
+import { fightOf, type BeastFight, type NaturalBlow } from '../rules/beasts';
+import type { Species } from '@worldforge/core/local/fauna';
 import type { Resident } from './population';
 import type { Opinions } from './opinions';
 
@@ -123,7 +124,20 @@ export function healthOf(r: Resident, now: number): Health {
  * What a person is called in the telling: by name once they have given it (from play, 27 November
  * 2026: names are told, not known at sight), else by what they seem (the guard, an old woman).
  */
+/**
+ * The beast a person's body is now, if any (a were on the full moon's night, one changed by a spell):
+ * the session tells it (game/magic/shapes.ts, `personForm`). In that shape they fight with the beast's
+ * claws and teeth, and are called by the beast's name (Stage L1: lycanthropy).
+ */
+let formOfPerson: ((id: string) => Species | undefined) | null = null;
+export function setFolkForm(fn: ((id: string) => Species | undefined) | null): void {
+  formOfPerson = fn;
+}
+export const folkForm = (r: Resident): Species | undefined => formOfPerson?.(r.p.id);
+
 export function callName(r: Resident, opinions: Opinions): string {
+  const form = folkForm(r);
+  if (form) return `the ${form.name}`;
   if (opinions.has(r.p.id, 'name')) return r.p.given;
   return seemName(r);
 }
@@ -157,6 +171,12 @@ function verbOf(kind: 'cut' | 'stab' | 'bruise', weapon: string | null): string 
  */
 export function folkFight(r: Resident, intent: Intent): BeastFight {
   const s = folkSkills(r), inv = r.actor.get(Inventory);
+  // In a beast's shape: the beast's claws and teeth, its hide, and the better of its skill and theirs.
+  const form = folkForm(r);
+  if (form) {
+    const bf = fightOf(form);
+    return { ...bf, attack: Math.max(bf.attack, s.unarmed), dodge: Math.max(bf.dodge, s.dodge) };
+  }
   const arms = inv ? armsOf(inv) : null;
   const kg = r.actor.get(Body)?.d.weightKg ?? 70;
   const blows: NaturalBlow[] = [];

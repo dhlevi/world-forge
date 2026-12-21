@@ -2008,9 +2008,89 @@ Ceremony and the calling of monsters stay out (decided before).
 - **Mended too:** Tidal Wave and Shatter looked for deep water by a wrong name (Stage M14): they now find
   it.
 - **Tests:** `looseends-test.ts`.
-- **Not yet:** the user's design of lycanthropy (it will replace the plain werefolk); werefolk's own
-  blows (they fight with a person's); a one raised from the dead checked against their plan by a test of
-  its own.
+- **Not yet:** werefolk's own blows (they fight with a person's); a one raised from the dead checked
+  against their plan by a test of its own. (The plain werefolk above gave way to Stage L1: lycanthropy.
+  Weres now change on the nights of the full moon only, and are of five kinds.)
+
+## Stage L1: lycanthropy (decided 20 December 2026)
+
+The user's design: lycanthropy is a curse, caught from the wounds of one who bears it. Decided in review:
+five kinds; the game drives the beast's frenzy in real time; four cures; the change on the nights of the
+full moon.
+
+- **Caught:** a wounding blow of a were in the beast's shape (or the werewolf of the wild) may pass the
+  curse on; Constitution resists it.
+- **Kinds:** werewolf, werebear, wereboar, wererat and weretiger, each its own beast.
+- **The change:** at night, on the full moon only, until dawn. All that is carried falls, and worn
+  clothes are torn to rags.
+- **Silver and healing:** silver burns the cursed, in either shape; the beast heals its wounds as it
+  goes.
+- **No control at first:** the beast is hostile to all, attacks of itself, and eats beasts and people.
+  Willpower, and the changes survived, slowly give control.
+- **Unseen, a disguise:** a change no one sees makes the beast a stranger.
+- **A curse:** it is borne and lifted as one.
+- **Cures:** Remove Curse (Unbind with Curse) at power 9; slaying the were that gave the bite; a wolfsbane
+  draught (a risky potion); a great temple's rite.
+- **Held off:** a magic amulet with curse warding may hold the change off.
+
+### Stage L1, as built (20 December 2026)
+
+- **Code:** `rules/lycanthropy.ts` (kinds and numbers); `game/magic/lycanthropy.ts` (`Spellcasting.lycan`:
+  the wanderer's curse, the change, the frenzy, the cures); `game/magic/werefolk.ts` (`Lycanthropy.folk`:
+  the weres of the world, rewritten from Stage M17's plain werefolk, which `LooseEnds` no longer holds).
+- **The curse:** "The Wolf's Bite" (core `nature/curses.ts`, `lycanthropy`), laid by `woundedBy` with
+  the kind, who gave it and when. A were's wounding blow passes it four times in ten, before
+  Constitution's resisting (game/fights.ts calls `onWounded` and `onBite`).
+- **Weres of the world:** one person in two hundred is born a were (never the watch); in a town most are
+  rats, in the wild wolves most, tigers only in warm lands. A person the wanderer wounds in the beast's
+  shape may be bitten and become one, and so may a person a were of the world wounds. Moonlight calls one
+  back until the night is over; True Seeing shows them.
+- **Their change and frenzy** (the user's follow-up, 20 December 2026): at the change each were tries its
+  Willpower as the wanderer does (`controlChance`, by its own mastery: the born have some, from none to
+  most; the bitten none). Failing, the beast goes at the nearest living thing within sixteen paces (a
+  person, a beast or the wanderer), does not break, goes on at one fallen or yielded, is not pulled apart
+  by the watch, and eats what it kills (two minutes a meal). The one set on fights for their life. A try
+  at mastery each minute; mastered, the beast keeps to itself. Each night survived adds mastery (saved).
+- **Claws and teeth:** a person in a beast's shape (a were, or one changed by a spell) fights with the
+  beast's blows, hide and skill (the better of the beast's and their own), and is called by the beast's
+  name (world/folk-fight.ts, `setFolkForm`; the shape from game/magic/shapes.ts, `personForm`). A fight
+  between two people, one out to kill, is with what each has (world/strife.ts), not fists alone.
+- **The watch** (the user's follow-up, 20 December 2026): any person of the place set on by another, out
+  to kill or rob (a were in its frenzy, a robber), cries out for the watch (world/strife.ts,
+  `onSetUpon`; game/law/justice.ts, `callWatchOn`). Two of the watch within fifty paces come against the
+  attacker; too few near, more are sent for, and come while the fight goes on. Against one who can
+  yield they come to hold them for the law; against a were in its frenzy they come to kill it.
+- **A fight to the death:** a were in its frenzy cannot yield nor flee (`Strife.fightsToDeath`): hurt to
+  breaking it fights on, come round from a fall it hunts again, and struck by the wanderer it turns on
+  them to kill. Striking or slaying it, or one setting on another to kill or rob, is no crime.
+- **The full moon:** a phase of 0.47 to 0.53, about two nights a month.
+- **The change:** carried things fall, worn clothes are torn to rags, and the shape holds until dawn.
+  Unseen, the beast wears a glamour (a stranger); seen, those who saw it think worse of the wanderer
+  (forty points).
+- **The frenzy:** while the beast is its own master, it acts every 450 milliseconds of real time: it eats
+  what lies dead beside it, goes at the nearest person or beast within sixteen paces, or steps toward
+  one. The wanderer's keys do nothing (screens/play.ts), and sleep breaks when the beast stirs.
+- **Mastery:** every minute of a change, a try at control, by `controlChance` (mastery times 0.6, and
+  0.02 a point of Willpower over 10, at most 0.95); each change survived adds 0.06 mastery.
+- **Silver:** a silver blade's wound on the cursed is a burn of 5 more, in the beast's shape too (the
+  form's share of wounds set aside for it); on a were of the world, the deeper wound.
+- **Healing:** the beast heals its wounds as it goes; out of the beast's shape, wounds still heal twice as
+  fast.
+- **The amulet:** an amulet worn with Protect and Curse laid in it holds the change off, a tenth a point
+  of power, once a night.
+- **Cures:**
+  - Unbind with Curse lifts it at power 9 (`cursing.lift` asks `liftsAt`).
+  - Slaying the were that gave the bite, before the third full moon (`justice.personDied` and
+    `fights.carcass` call `slain`).
+  - A wolfsbane draught (wolfsbane, spirits, a silver ring and a vial; difficulty 65): a poison to the
+    body; it cures eight times in ten before the first change, and only about one in three after.
+  - A great temple's rite: an offering of 5000 copper, piety of 40, and three days of prayer
+    (the 'rite' option in conversation).
+- **Saved:** the curse, the weres bitten and those forced back (`Spellcasting` export and import).
+- **Tests:** `lycan-test.ts`.
+- **Not yet:** a hunter of weres among the guilds. (One the watch take is now brought before the court,
+  and beasts of the wild set on the people too: justice.md, J6.)
+  All numbers are proposed, to tune in play.
 
 ## Open questions
 

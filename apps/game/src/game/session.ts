@@ -152,6 +152,7 @@ import { bodyTurn, bubbleTurn } from './session-turn';
 import { cutBrush, snareHere, startCut } from './session-field';
 import type { Ask } from '../worker/requests';
 import { Court } from './law/court';
+import { FolkLaw } from './law/folk-law';
 import { Prison } from './law/prison';
 
 /** What a game is begun or carried on from. */
@@ -308,6 +309,8 @@ export class PlaySession {
   readonly justice: Justice = new Justice(this);
   /** The arrest and the court, as the wanderer goes through them (game/law/court.ts; docs/design/justice.md). */
   readonly court = new Court(this);
+  /** The law for the people as for the wanderer (game/law/folk-law.ts). */
+  readonly folkLaw = new FolkLaw(this);
   /** Days in the cells, in a cell (game/law/prison.ts; docs/design/justice.md, J2). */
   readonly prison = new Prison(this);
   /** The town's troubles taken up, and the journal (game/quests.ts). */
@@ -670,6 +673,7 @@ export class PlaySession {
   /** Ends play (the game is left): timers and listeners stopped, the cast dismissed. */
   dispose(): void {
     for (const off of this.offs.splice(0)) off();
+    this.magic.lycan.stopFrenzy();
     this.travel.stop();
     this.cast.dispose();
   }

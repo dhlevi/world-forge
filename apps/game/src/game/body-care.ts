@@ -202,6 +202,11 @@ export class BodyCare {
         break;
       }
       if (o.untilRested && n && n.d.fatigue <= 2 && n.d.debt < 0.5) break;
+      // The full moon rising on one who bears the beast's curse (Stage L1): no sleeping through it.
+      if (this.s.magic.lycan.stirs()) {
+        game.say('You wake with the full moon in your blood.', undefined, 'hurt');
+        break;
+      }
       if (n?.collapse || this.s.state.dead || this.collapsing) break;
       // Woken by the body: bleeding, a wound festering, the cold biting.
       if (this.alarm) {

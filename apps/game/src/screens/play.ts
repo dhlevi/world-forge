@@ -105,6 +105,11 @@ export class PlayScreen extends Screen {
     }
     // A view taking every key (the travel map's list of places, being typed in).
     if (this.captures()) return this.onKey(e);
+    // The beast has the wanderer (Stage L1: lycanthropy): it acts on its own; only looking keys are heeded.
+    if (this.session.magic.lycan.frenzied() && !(e.key === '?' || e.key === '@' || e.code === 'Escape' || (e.code === 'KeyQ' && e.shiftKey) || ((e.ctrlKey || e.metaKey) && e.code === 'KeyS'))) {
+      this.session.magic.lycan.refuse();
+      return true;
+    }
     // In a beast's form (game/magic/shapes.ts): no hands and no speech; Shift+A changes back.
     if (this.session.shapes.form() && this.session.hud.mode === 'play' && !e.ctrlKey && !e.metaKey) {
       if (e.code === 'KeyA' && e.shiftKey) {

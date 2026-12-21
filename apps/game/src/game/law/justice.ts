@@ -34,7 +34,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'devotion' | 'factions' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -57,12 +57,18 @@ export class Justice {
     this.s.factions.tookSide(r);
     // A cutpurse caught at it, within the hour, may be struck without it being a crime.
     const caught = r.caughtAt !== undefined && g.time - r.caughtAt < 3600;
-    const theirs = caught || (r.fight?.foe === 'player' && (r.fight.intent !== 'brawl' || !!r.fight.began));
+    // Nor is it one setting on another to kill or rob, nor a were in its frenzy (Stage L1).
+    const theirs = caught || (r.fight?.foe === 'player' && (r.fight.intent !== 'brawl' || !!r.fight.began)) || this.attacker(r);
     if (r.p.template !== 'bandit' && !theirs && r.harmedBy !== 'player') {
       this.s.people.opinions.add(r.p.id, r.p.name, 'attacked me', -60, g.time, 60, false);
       this.crime('assault', r);
     }
     r.harmedBy = 'player';
+  }
+
+  /** One setting on another to kill or rob, or a were in its frenzy: no crime to strike or slay. */
+  private attacker(r: Resident): boolean {
+    return (!!r.fight && !isWatch(r) && r.fight.foe !== 'player' && (r.fight.intent === 'kill' || r.fight.intent === 'rob')) || this.s.magic.lycan.folk.frenzied(r);
   }
 
   /** A person has died (by the wanderer's hand, or of their wounds): their body where they fell, with what they carried; murder, if it was the wanderer's doing. */
@@ -79,10 +85,15 @@ export class Justice {
     if (inv?.d.copper) things.push({ ...makeItem('coins', { qty: inv.d.copper }), loc: { at: 'in', parent: body.uid } });
     g.ground.put(r.x, r.y, [body, ...things]);
     // (A gladiator killed in a bout to the death is no murder: D4.)
-    const by = r.harmedBy === 'player' && !this.s.arenas.sanctioned(r);
+    // (Nor is one slain while out to kill or rob, nor a were in its frenzy: Stage L1.)
+    const by = r.harmedBy === 'player' && !this.s.arenas.sanctioned(r) && !this.attacker(r);
     this.s.people.kill(r);
+    // The were that gave the wanderer the bite, slain (Stage L1).
+    this.s.magic.lycan.slain(`p:${r.p.id}`);
     if (text) g.say(text);
     if (by && r.p.template !== 'bandit') this.crime('murder', r);
+    // Killed by another of the people: murder on their record, if it was seen (game/law/folk-law.ts).
+    else this.s.folkLaw.died(r);
     // A life taken, as the faith judges it (docs/design/religion.md, R3): murder a sin, a robber killed a foe struck down.
     if (by) this.s.devotion.deed(r.p.template === 'bandit' ? 'killFoe' : 'murder');
     if (by && r.p.template === 'bandit') {
@@ -369,7 +380,7 @@ export class Justice {
 
   /** The watch sent for from their post, on their way (none: none sent for). */
   /** The watch sent for: when they come, how many, to where, and (to the wanderer's aid) against whom. */
-  private watchComing: { at: number; n: number; place: { id: string; name: string }; against?: string; told?: { x: number; y: number; z: number | null } } | null = null;
+  private watchComing: { at: number; n: number; place: { id: string; name: string }; against?: string; upon?: string; told?: { x: number; y: number; z: number | null } } | null = null;
   private watchSent = 0;
 
   /**
@@ -383,7 +394,11 @@ export class Justice {
     this.watchComing = null;
     const place = this.settlement();
     if (!place || place.id !== c.place.id || this.s.state.dead) return;
-    if (!c.against && !this.s.law.wanted(place.id)) return;
+    // Sent against one who set on a person (another person, or a beast: Stage J6): only while that fight goes on.
+    const upon = c.upon && !c.upon.startsWith('b:') ? this.s.people.person(c.upon) : undefined;
+    const beast = c.upon?.startsWith('b:') ? [...this.s.fauna.all()].find((a) => `b:${a.id}` === c.upon) : undefined;
+    if (c.upon && !(upon?.present && upon.fight) && !(beast && !beast.health?.dead && beast.fight)) return;
+    if (!c.against && !c.upon && !this.s.law.wanted(place.id)) return;
     const locals = [...this.s.people.all()].filter((r) => r.p.template !== 'bandit');
     const like = locals[Math.floor(g.dice.random() * locals.length)]?.p;
     if (!like) return;
@@ -403,7 +418,8 @@ export class Justice {
         };
         const r = this.s.people.summon(p, g, { x: g.px, y: g.py, z: g.z }, 22, 40, () => g.dice.random());
         if (!r) continue;
-        if (c.against) this.s.rescue.join(r, c.against);
+        if (c.upon) this.s.rescue.join(r, c.upon, 'folk');
+        else if (c.against) this.s.rescue.join(r, c.against);
         else {
           this.s.strife.start(r, 'arrest', 'player', g.time);
           // Sent to where the cry was raised, they look for the wanderer from there.
@@ -468,12 +484,25 @@ export class Justice {
     }
   }
 
-  /** More of the watch sent for, to the wanderer's aid against an attacker (game/law/rescue.ts): they come in a minute or two. */
-  sendWatch(n: number, against: string): void {
+  /**
+   * A person set on by another, out to kill or rob (world/strife.ts, `onSetUpon`): answered as the
+   * wanderer is (game/law/rescue.ts, `setUpon`). A were in its frenzy cannot yield: the watch fight it
+   * to the death (Stage L1).
+   */
+  callWatchOn(victim: Resident, by: Resident): void {
+    const armed = !!(by.actor.get(Inventory) && armsOf(by.actor.get(Inventory)!).weapon) || this.s.magic.lycan.folk.changed(by);
+    this.s.rescue.setUpon(victim, by.p.id, { x: by.x, y: by.y }, callName(by, this.s.people.opinions), armed);
+  }
+
+  /**
+   * More of the watch sent for, against an attacker (game/law/rescue.ts): to the wanderer's aid
+   * (`against`), or a person's (`upon`: Stage J6); they come in a minute or two.
+   */
+  sendWatch(n: number, foe: string, kind: 'against' | 'upon' = 'against'): void {
     const g = this.s.game, place = this.settlement();
     if (!place || this.watchComing) return;
     const village = g.hud.settlement?.tier === 'village';
-    this.watchComing = { at: g.time + (village ? 120 : 45) + g.dice.random() * (village ? 180 : 60), n: Math.min(n, village ? 2 : 3), place, against };
+    this.watchComing = { at: g.time + (village ? 120 : 45) + g.dice.random() * (village ? 180 : 60), n: Math.min(n, village ? 2 : 3), place, ...(kind === 'upon' ? { upon: foe } : { against: foe }) };
   }
 
   /** The watch see a wanted wanderer: they may know them, and come to arrest them. */

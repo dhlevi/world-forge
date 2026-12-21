@@ -150,6 +150,10 @@ export interface Resident {
   /** Their magic hushed by a spell until then (game seconds; game/magic/spell-effects.ts, Stage M9): a hostile mage cannot cast. */
   hushed?: number;
   harmedBy?: string;
+  /** Running from here (a beast, one who set on them), not from the wanderer (world/strife.ts, `flee`). */
+  fleeFrom?: { x: number; y: number };
+  /** Standing in the stocks (game/law/folk-law.ts): bound, and jeered at. */
+  stocks?: boolean;
   /**
    * Kept by a quest out of the run of their day (docs/design/quests.md, Escort): following the
    * wanderer, or waiting where they were asked to. The quest moves them (game/quests/escort.ts); the
@@ -189,6 +193,8 @@ export class Population {
   /** Whether an animal stands on a tile (world/fauna.ts), and shooing it off. */
   animalAt: (x: number, y: number, z: number | null) => boolean = () => false;
   shoo: (x: number, y: number, z: number | null) => void = () => {};
+  /** Away from the world until a time (in the cells: game/law/folk-law.ts): not brought into the bubble meanwhile. */
+  isAway: (id: string, t: number) => boolean = () => false;
   /** What is seen to happen among them, for the log (a greeting, a sleeper stirring). */
   onSee: (text: string) => void = () => {};
   /** A person has stepped onto a tile (for the wanderer's pitfalls: game/field/trapping.ts). */
@@ -280,7 +286,7 @@ export class Population {
   take(list: PlacedPerson[], g: PopulationView): void {
     const seen = new Set<string>();
     for (const p of [...list, ...this.extra(g)]) {
-      if (this.dead.has(p.id)) continue;
+      if (this.dead.has(p.id) || (!this.byId.has(p.id) && this.isAway(p.id, g.time))) continue;
       seen.add(p.id);
       const r = this.byId.get(p.id);
       if (r) {
@@ -878,10 +884,10 @@ export function dressFor(f: FigureSpec, where: 'asleep' | 'home' | 'out'): Figur
 export function doingWords(r: Resident): string | null {
   const st = r.stop;
   // Out of the run of their day (world/strife.ts).
-  if (r.fight) return r.fight.foe === 'player' ? ({ kill: 'Fighting you, to kill.', rob: 'Out to rob you.', arrest: 'Out to arrest you.', brawl: 'Squaring up to you.', defend: 'Fighting you off.', bout: 'Fighting you on the sand.' } as const)[r.fight.intent] : 'Brawling.';
+  if (r.fight) return r.fight.foe === 'player' ? ({ kill: 'Fighting you, to kill.', rob: 'Out to rob you.', arrest: 'Out to arrest you.', brawl: 'Squaring up to you.', defend: 'Fighting you off.', bout: 'Fighting you on the sand.' } as const)[r.fight.intent] : r.fight.foe.startsWith('b:') ? 'Fighting a beast.' : ({ kill: 'Fighting, to kill.', rob: 'Out to rob someone.', arrest: 'Making an arrest.', defend: 'Fighting for their life.' } as Partial<Record<string, string>>)[r.fight.intent] ?? 'Brawling.';
   if (r.plight === 'yielded') return 'On their knees, begging for mercy.';
   if (r.plight === 'down') return 'Lying senseless.';
-  if (r.plight === 'bound') return 'Bound hand and foot.';
+  if (r.plight === 'bound') return r.stocks ? 'Standing in the stocks, jeered at.' : 'Bound hand and foot.';
   if (r.plight === 'fleeing') return 'Running.';
   if (r.where === 'walking') {
     if (!r.goal) return 'On their way out of the quarter.';

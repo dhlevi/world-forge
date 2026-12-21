@@ -260,7 +260,10 @@ export class Talking {
   inspect(x: number, y: number): PersonCard | null {
     const g = this.s.game;
     const r = this.s.state.mode === 'local' && g.isVisible(x, y) ? this.s.people.at(x, y, g.z) : null;
-    return r ? residentCard(r, this.s.people, g.time, this.s.attraction.cardLines(r, this.s.people.opinions.knows(r.p.id, 'self'))) : null;
+    if (!r) return null;
+    // The law's brand on them, if they bear one (game/law/folk-law.ts).
+    const drawn = this.s.attraction.cardLines(r, this.s.people.opinions.knows(r.p.id, 'self')), brand = this.s.folkLaw.brandLooks(r.p.id);
+    return residentCard(r, this.s.people, g.time, brand ? { ...drawn, looks: [brand, ...drawn.looks] } : drawn);
   }
 
   /** The tile of the person nearest the wanderer in sight, if anyone is. */

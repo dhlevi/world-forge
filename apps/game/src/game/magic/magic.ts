@@ -62,6 +62,7 @@ import { ThirdRank, type ThirdRankSave } from './third-rank';
 import { HighRank, type HighRankSave } from './high-rank';
 import { TopRank, type TopRankSave } from './top-rank';
 import { LooseEnds, type LooseEndsSave } from './loose-ends';
+import { Lycanthropy, type LycanSave } from './lycanthropy';
 import { scriesPlace } from '../../rules/loose-ends';
 import { bookFound, primerBook } from '../../rules/cantrips';
 
@@ -120,6 +121,8 @@ export interface MagicSaveData {
   top?: TopRankSave;
   /** The loose ends (Stage M17). */
   loose?: LooseEndsSave;
+  /** Lycanthropy (Stage L1). */
+  lycan?: LycanSave;
   /** The magic of the body under way (game/magic/body-magic.ts). */
   body?: BodyMagicSave;
   /** The names known (game/magic/sigils.ts). */
@@ -161,6 +164,8 @@ export class Spellcasting extends FieldWork {
   readonly top = new TopRank(this.s, this);
   /** The loose ends of magic (Stage M17; game/magic/loose-ends.ts). */
   readonly looseEnds = new LooseEnds(this.s, this);
+  /** Lycanthropy (Stage L1; game/magic/lycanthropy.ts): the wanderer's curse, and the weres of the world. */
+  readonly lycan = new Lycanthropy(this.s, this);
   /** The compound of the spell being cast (Stage M15: Sunfire, Moonlight, Blades, Unmaking strike in their own ways). */
   castComp: string | undefined;
   softened: { x: number; y: number; was: number; until: number }[] = [];
@@ -1083,6 +1088,7 @@ export class Spellcasting extends FieldWork {
     this.high.tick(now);
     this.top.tick(now);
     this.looseEnds.tick(now);
+    this.lycan.tick(now);
     for (const x of [...this.made]) if (x.until <= now) this.unmake(x);
     this.dance(now);
     if (this.softened.some((x) => x.until <= now)) {
@@ -1247,8 +1253,8 @@ export class Spellcasting extends FieldWork {
   // ---- Saving ------------------------------------------------------------------------------------
 
   export(): MagicSaveData {
-    const held = this.cond.export(), fx = this.fx.export(), charms = this.cantrips.export(), messages = this.cantrips.exportMessages(), third = this.third.export(), high = this.high.export(), top = this.top.export(), loose = this.looseEnds.export();
-    return { ...(this.made.length ? { made: this.made.map((m) => ({ ...m })) } : {}), ...(held.length ? { held } : {}), ...(Object.keys(fx).length ? { fx } : {}), ...(charms.length ? { charms } : {}), ...(messages.length ? { messages } : {}), ...(Object.keys(third).length ? { third } : {}), ...(Object.keys(high).length ? { high } : {}), ...(Object.keys(top).length ? { top } : {}), ...(Object.keys(loose).length ? { loose } : {}) };
+    const held = this.cond.export(), fx = this.fx.export(), charms = this.cantrips.export(), messages = this.cantrips.exportMessages(), third = this.third.export(), high = this.high.export(), top = this.top.export(), loose = this.looseEnds.export(), lycan = this.lycan.export();
+    return { ...(this.made.length ? { made: this.made.map((m) => ({ ...m })) } : {}), ...(held.length ? { held } : {}), ...(Object.keys(fx).length ? { fx } : {}), ...(charms.length ? { charms } : {}), ...(messages.length ? { messages } : {}), ...(Object.keys(third).length ? { third } : {}), ...(Object.keys(high).length ? { high } : {}), ...(Object.keys(top).length ? { top } : {}), ...(Object.keys(loose).length ? { loose } : {}), ...(Object.keys(lycan).length ? { lycan } : {}) };
   }
 
   import(d: MagicSaveData | undefined): void {
@@ -1261,6 +1267,7 @@ export class Spellcasting extends FieldWork {
     this.high.import(d?.high);
     this.top.import(d?.top);
     this.looseEnds.import(d?.loose);
+    this.lycan.import(d?.lycan);
   }
 
   /** The caster's name, for tests and the telling. */

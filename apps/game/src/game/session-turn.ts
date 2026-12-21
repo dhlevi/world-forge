@@ -34,6 +34,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   ps.justice.recognise();
   ps.reputation.watchLooks();
   ps.justice.watchArrives();
+  ps.folkLaw.tick(t);
   ps.justice.purseNotice();
   // Work taken up: places reached, time run out, givers dead; and the country about asked after.
   ps.quests.run();

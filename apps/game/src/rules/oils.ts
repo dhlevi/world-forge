@@ -125,6 +125,8 @@ export function blastAt(d: number): { kind: WoundKind; sev: number; cause: strin
 /** What goes into one of the things made in the brewing window: an item def, or an ingredient id. */
 export interface MakeIn {
   def?: string;
+  /** What it must be made of (a silver ring). */
+  stuff?: string;
   ing?: string;
   name: string;
 }
@@ -140,7 +142,12 @@ export interface MakeDef {
   minutes: number;
   /** On a fumble: the burn and where, and the words. */
   flare?: { sev: number; region: 'head' | 'hands'; text: string };
+  /** What it is, if it is a brew (Stage L1: the wolfsbane draught). */
+  potion?: PotionData;
 }
+
+/** The wolfsbane draught's name (docs/design/magic.md, Stage L1): drunk, it may cure the curse of the beast, and it is a poison. */
+export const WOLFSBANE_DRAUGHT = 'wolfsbane draught';
 
 export const MAKES: MakeDef[] = [
   {
@@ -158,4 +165,11 @@ export const MAKES: MakeDef[] = [
     flare: { sev: 3, region: 'hands', text: 'The powder spills and catches on the lamp: it flares over your hands.' },
   },
 ];
+// The wolfsbane draught (Stage L1): wolfsbane steeped in spirits, with silver filed into it. A cure, perhaps, and a poison surely.
+MAKES.push({
+  id: 'wolfsbane_draught', name: 'Wolfsbane draught', makes: 'brew', mortar: true, difficulty: 65, minutes: 120,
+  ins: [{ ing: 'plant:wolfsbane', name: 'wolfsbane' }, { def: 'spirits', name: 'a flask of spirits' }, { def: 'ring', stuff: 'silver', name: 'a silver ring to file into it' }, { def: 'vial', name: 'a vial' }],
+  flare: { sev: 2, region: 'hands', text: 'The wolfsbane juice gets into a cut on your hand: your fingers go numb and burn.' },
+  potion: { name: WOLFSBANE_DRAUGHT, plural: 'wolfsbane draughts', base: 'spirits', effects: [{ id: 'toxin', str: 4 }], poison: 'nerve', tox: 40, drink: 1, value: 200 },
+});
 export const MAKE = new Map(MAKES.map((m) => [m.id, m]));

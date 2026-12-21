@@ -293,7 +293,7 @@ export class Oils extends FieldWork {
   /** What goes into a thing made, found among what is carried (null for each not carried). */
   private found(m: MakeDef): (Item | null)[] {
     const items = this.inv?.d.items ?? [];
-    return m.ins.map((x) => items.find((i) => (x.ing ? this.s.alchemy.ingredientOf(i)?.id === x.ing : i.def === x.def)) ?? null);
+    return m.ins.map((x) => items.find((i) => (x.ing ? this.s.alchemy.ingredientOf(i)?.id === x.ing : i.def === x.def && (!x.stuff || i.stuff === x.stuff))) ?? null);
   }
 
   /** The things that can be made, with what is lacking and why not. */
@@ -338,6 +338,7 @@ export class Oils extends FieldWork {
     }
     for (const it of ins) if (it) this.takeOne(it);
     const made = makeItem(m.makes);
+    if (m.potion) made.potion = { ...m.potion, effects: m.potion.effects.map((e) => ({ ...e })) };
     this.stow([made]);
     return `You make ${itemName(made, true)}. ${roll}`;
   }

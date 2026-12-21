@@ -190,7 +190,7 @@ export class Shapes {
   personForm(id: string): Species | undefined {
     const p = this.people.get(id);
     // Or a were in the beast's shape (Stage M17: game/magic/werefolk.ts).
-    return p && (p.until > this.g.time) ? SPECIES_BY_ID.get(p.species) : this.s.magic.looseEnds.were.formOf(id);
+    return p && (p.until > this.g.time) ? SPECIES_BY_ID.get(p.species) : this.s.magic.lycan.folk.formOf(id);
   }
 
   /** A person changed into a beast is called back to their own shape (Stage M15: Moonlight). */
@@ -198,7 +198,7 @@ export class Shapes {
     const p = this.people.get(id);
     if (p) p.until = this.g.time;
     // A were, called back until the night is over (Stage M17).
-    else this.s.magic.looseEnds.were.forceBack(id);
+    else this.s.magic.lycan.folk.forceBack(id);
   }
 
   // ---- Changing back ---------------------------------------------------------------------------------
@@ -363,7 +363,7 @@ export class Shapes {
     // Werefolk in the beast's shape (Stage M17).
     for (const r of this.s.people.all()) {
       if (this.people.has(r.p.id) || !r.present || r.z !== g.z) continue;
-      const w = this.s.magic.looseEnds.were.formOf(r.p.id);
+      const w = this.s.magic.lycan.folk.formOf(r.p.id);
       if (w) out.push({ x: r.x, y: r.y, species: w.id, facing: r.facing });
     }
     return out;

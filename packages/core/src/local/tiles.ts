@@ -355,6 +355,8 @@ const OBJECT: Def[] = [
   o('spell_blades', '%', '#c8ccd4', 'whirling blades', 'A blur of whirling blades of stone and iron, glinting as they turn in the air.', { pass: true }),
   // Stage M16: a prismatic wall, light split into its colours: it hides what is behind it.
   o('spell_prism', '#', '#e0c0ff', 'a wall of split light', 'A sheet of light in bands of every colour, too bright to see through.', { pass: true, opaque: true }),
+  // The town's stocks (apps/game docs/design/justice.md, J7): set up in the square when the court first sends someone to them.
+  o('stocks', 'H', '#8a6a48', 'the stocks', 'A heavy hinged board of oak between two posts, with holes for the neck and wrists; the ground about it is littered with rotten fruit.', { pass: true }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

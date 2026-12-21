@@ -22,6 +22,7 @@ import { Illness } from '../../actors/illness';
 import { makeItem, type Item, type PotionData } from '../../actors/items/item';
 import { Needs } from '../../actors/needs';
 import { ALCH_EFFECT, DRIED_SHARE, effectsKnownAt, INGREDIENT, INGREDIENT_OF_DEF, INGREDIENTS, plantIngredientId, type Ingredient } from '../../rules/alchemy';
+import { WOLFSBANE_DRAUGHT } from '../../rules/oils';
 import type { LocalPlant } from '../../worker/protocol';
 import { cap } from '../../util';
 import { hashString } from '@worldforge/core/gen/rng';
@@ -579,7 +580,9 @@ export class Alchemist extends FieldWork {
     const tox = this.addTox(p.tox);
     const drunk = p.drink ? this.addDrink(p.drink) : '';
     a.changed();
-    return `You drink the ${p.name}. ${[...new Set(felt)].map(cap).join(' ')}${tox ? ` ${tox}` : ''}${drunk ? ` ${drunk}` : ''}`;
+    // A wolfsbane draught (Stage L1): a cure of the beast's curse, perhaps.
+    const cure = p.name === WOLFSBANE_DRAUGHT ? ` ${this.s.magic.lycan.draught()}` : '';
+    return `You drink the ${p.name}. ${[...new Set(felt)].map(cap).join(' ')}${tox ? ` ${tox}` : ''}${drunk ? ` ${drunk}` : ''}${cure}`;
   }
 
   /** Spirits distilled from wine (an alembic over a fire, or the bench): a bottle of wine to a flask of spirits. Returns the telling. */

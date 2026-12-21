@@ -30,7 +30,7 @@ export function admit(pop: Population, p: PlacedPerson, g: PopulationView): Resi
  * nowhere to set them.
  */
 export function summon(pop: Population, p: PlacedPerson, g: PopulationView, at: { x: number; y: number; z: number | null }, min: number, max: number, roll: () => number): Resident | null {
-  if (pop.byId.has(p.id) || pop.dead.has(p.id)) return null;
+  if (pop.byId.has(p.id) || pop.dead.has(p.id) || pop.isAway(p.id, g.time)) return null;
   const r = admit(pop, p, g);
   // Somewhere with a way to the spot (not shut in among the stalls, or in a yard).
   for (let i = 0; i < 8; i++) {
@@ -51,7 +51,7 @@ export function summon(pop: Population, p: PlacedPerson, g: PopulationView, at: 
  * nowhere to set them (or they are dead).
  */
 export function bring(pop: Population, p: PlacedPerson, g: PopulationView, at: { x: number; y: number; z: number | null }, min: number, max: number, roll: () => number): Resident | null {
-  if (pop.dead.has(p.id)) return null;
+  if (pop.dead.has(p.id) || (!pop.byId.has(p.id) && pop.isAway(p.id, g.time))) return null;
   const r = pop.byId.get(p.id) ?? admit(pop, p, g);
   if (setNear(pop, r, g, at, min, max, roll)) return r;
   if (!r.present) pop.drop(r);

@@ -17,7 +17,7 @@ import { carcassOf } from '../world/hunting';
 import { aimables, ARMS_WEAR, armsOf, beastStrikes, readyWeapon, strikeBeast, strikeChance, wearDown, type Arms, type Blow, type BlowId, type Stance, type Target } from '../rules/combat';
 import { fightOf, type BeastFight, type NaturalBlow } from '../rules/beasts';
 import { foeId, foeXY, type Foe } from './foes';
-import { callName, folkFight, folkTarget, healthOf, isWatch } from '../world/folk-fight';
+import { callName, folkFight, folkForm, folkTarget, healthOf, isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
 import { History, Magic } from '../actors/components';
 import { fire, inTheWay, missilesOf, readyLauncher, shotChance, type FireWorld, type Missile } from '../rules/ranged';
@@ -246,8 +246,10 @@ export class Fights {
     // A blow ends a time stopped (Stage M16).
     this.s.magic.top.breakStop();
     // Silver against a were (Stage M17).
-    const silver = ex.hit && f.kind === 'person' && !t.health.dead ? this.s.magic.looseEnds.were.silver(f.r, arms.weapon) : null;
+    const silver = ex.hit && f.kind === 'person' && !t.health.dead ? this.s.magic.lycan.folk.silver(f.r, arms.weapon) : null;
     if (silver) g.say(`${cap(silver)}.`);
+    // The wanderer's bite in the beast's shape (Stage L1): the curse may pass.
+    if (ex.hit && ex.wounds.length && !t.health.dead) this.s.magic.lycan.onBite(f);
     // A spell laid in the weapon goes into the one struck (game/magic/imbuing.ts).
     if (ex.hit && !t.health.dead) {
       const magic = this.s.imbuing.onStrike(f);
@@ -305,6 +307,8 @@ export class Fights {
     const ex = this.takeBlow(`the ${a.s.name}`, fightOf(a.s), a.health ?? null, a.fight?.stance, k === 1 ? blow : { ...blow, sev: blow.sev * k }, 'its', this.s.magic.fx.reels('beast', a.id), { beast: a });
     // A wounding bite or claws: what the beast carries may come with it (game/sickness/zoonoses.ts).
     if (ex?.hit && ex.wounds.length) this.s.zoonoses.bitten(a);
+    // And a were's curse (Stage L1: the werewolf of the wild).
+    if (ex?.hit && ex.wounds.length) this.s.magic.lycan.onWounded({ beast: a }, null);
   }
 
   /** A person's blow at the wanderer (world/strife.ts calls it). */
@@ -312,9 +316,11 @@ export class Fights {
     const f = r.fight;
     // Worn out by a Wave of Exhaustion (Stage M15), the blow lands the lighter.
     const k = this.s.magic.fx.sizeOf('person', r.p.id) * this.s.magic.high.weakness('person', r.p.id);
-    const ex = this.takeBlow(callName(r, this.s.people.opinions), folkFight(r, f?.intent ?? 'defend'), r.actor.get(Health) ?? null, f?.stance, k === 1 ? blow : { ...blow, sev: blow.sev * k }, r.p.female ? 'her' : 'his', this.s.magic.fx.reels('person', r.p.id), { person: r });
+    const ex = this.takeBlow(callName(r, this.s.people.opinions), folkFight(r, f?.intent ?? 'defend'), r.actor.get(Health) ?? null, f?.stance, k === 1 ? blow : { ...blow, sev: blow.sev * k }, folkForm(r) ? 'its' : r.p.female ? 'her' : 'his', this.s.magic.fx.reels('person', r.p.id), { person: r });
     // Their weapon wears as the wanderer's does, landing or turned (crafting.md, The metals).
     const inv = r.actor.get(Inventory), w = inv ? armsOf(inv).weapon : null;
+    // A were's curse, and silver on the cursed (Stage L1).
+    if (ex?.hit && ex.wounds.length) this.s.magic.lycan.onWounded({ person: r }, w && blow.name === itemName({ ...w, qty: 1 }) ? w : null);
     if (ex && w && blow.name === itemName({ ...w, qty: 1 })) {
       wearDown(w, ex.hit ? ARMS_WEAR.hit : ARMS_WEAR.parry);
       // An oiled blade (world/belongings.ts): its oil into the wound, a dose spent.
@@ -634,6 +640,8 @@ export class Fights {
   }
 
   carcass(s: Species, x: number, y: number, text: string | null, a?: Animal, lodged: Item[] = a?.lodged ?? []): void {
+    // The were that gave the wanderer the bite, slain (Stage L1).
+    if (a) this.s.magic.lycan.slain(`b:${a.id}`);
     // A bounty taken up counts each of its kind killed (or dead of wounds dealt).
     this.s.quests.onKill(s.id, x, y);
     // Vermin at the stores (game/sickness/pests.ts): one fewer there.

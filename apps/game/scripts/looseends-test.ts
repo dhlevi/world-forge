@@ -124,17 +124,20 @@ console.log('werefolk, a familiar, water walk, crops');
 {
   const s = await play({ ground: (x) => (x === X - 3 ? 'water_deep' : x === X - 6 ? 'field' : 'grass') });
   const w = byId(s, WERE);
-  ok(s.magic.looseEnds.were.isWere(w) && !s.magic.looseEnds.were.isWere(byId(s, 'Bo')), 'one in two hundred of the wild is a were');
+  ok(s.magic.lycan.folk.isWere(w) && !s.magic.lycan.folk.isWere(byId(s, 'Bo')), 'one in two hundred of the wild is a were');
   let t = s.game.time;
-  for (let i = 0; i < 24 * 40 && !s.magic.looseEnds.were.moonNight(t); i++) t += 3600;
+  for (let i = 0; i < 24 * 40 && !s.magic.lycan.folk.moonNight(t); i++) t += 3600;
   s.game.time = t;
-  ok(s.magic.looseEnds.were.changed(w) && s.shapes.personForm(w.p.id)?.id !== undefined, `on a moonlit night the were is a beast (${s.shapes.personForm(w.p.id)?.name})`);
+  ok(s.magic.lycan.folk.changed(w) && s.shapes.personForm(w.p.id)?.id !== undefined, `on a moonlit night the were is a beast (${s.shapes.personForm(w.p.id)?.name})`);
   here(s, WERE, X + 3, Y);
+  // Its Willpower check failed (Stage L1): the beast in a frenzy, at the nearest living thing (Bo kept off).
+  here(s, 'Bo', X + 30, Y + 10);
+  dice(s, 0.99);
   pass(s, 3);
-  ok(w.fight?.foe === 'player', 'and comes at the wanderer');
-  ok(/silver/.test(s.magic.looseEnds.were.silver(w, makeItem('dagger', { stuff: 'silver' })) ?? ''), 'silver burns it');
+  ok(w.fight?.foe === 'player', 'and, in a frenzy, comes at the wanderer');
+  ok(/silver/.test(s.magic.lycan.folk.silver(w, makeItem('dagger', { stuff: 'silver' })) ?? ''), 'silver burns it');
   s.shapes.restorePerson(w.p.id);
-  ok(!s.magic.looseEnds.were.changed(w), 'Moonlight calls it back to its own shape');
+  ok(!s.magic.lycan.folk.changed(w), 'Moonlight calls it back to its own shape');
   // A familiar: fetching, scouting, keeping watch.
   s.servants.familiar(S({ name: 'Find Familiar', effect: 'bind', elements: ['life', 'spirit'], emit: 'self', focus: 'familiar' }), 3, []);
   const ring = makeItem('ring');

@@ -1,21 +1,29 @@
 /**
- * Werefolk (docs/design/magic.md, Stage M17): a first, plain form of them, to stand until the
- * lycanthropy the user is designing takes its place.
+ * Werefolk among the people (docs/design/magic.md, Stage L1: lycanthropy, the user's design): the
+ * weres of the world, born so (one in two hundred, never the watch) or bitten, held by
+ * `Spellcasting.lycan.folk` (the wanderer's own curse is game/magic/lycanthropy.ts).
  *
- * - **Who:** one person in so many of the wild lands (not in a settlement; never the watch), by their
- *   id, is a were: a wolf or, one in three, a bear.
- * - **When:** on a night of a near-full moon (lit four fifths or more) they are in the beast's shape
- *   (drawn as it: game/magic/shapes.ts asks), and go at the wanderer when they see them.
- * - **Against them:** Moonlight calls them back to their own shape until dawn (game/magic/high-rank.ts);
- *   True Seeing shows a were for what they are, by day or night; a silver blade wounds them the more
- *   (game/fights.ts asks).
- *
- * Proposed numbers, to tune in play.
+ * - **Kinds:** a werewolf, werebear, wereboar, wererat or weretiger (rules/lycanthropy.ts): in a town
+ *   most are rats; in the wild, wolves most, tigers only in warm lands.
+ * - **The change:** on a night of the full moon a were is the beast (drawn as it: game/magic/shapes.ts
+ *   asks), and fights with its claws and teeth (world/folk-fight.ts, `setFolkForm`).
+ * - **The frenzy:** at the change a were tries its Willpower, as the wanderer does
+ *   (`controlChance`, by its mastery): failing, the beast is its own master, and goes at the nearest
+ *   living thing within sixteen paces (a person, a beast or the wanderer), and eats what it kills. A
+ *   try at mastering it each minute; each night survived adds mastery. Mastered, it keeps to itself.
+ * - **The bite:** a were's wounding blow (a person in the beast's shape, or the werewolf of the wild)
+ *   may pass the curse to the wanderer (game/magic/lycanthropy.ts); the wanderer's, in the beast's shape,
+ *   to a person, who is a were from then on.
+ * - **Against them:** Moonlight calls one back to their own shape until the night is over; True Seeing
+ *   shows a were for what they are; a silver blade burns them.
  */
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
 import { hashString } from '@worldforge/core/gen/rng';
-import { Magic } from '../../actors/components/index';
+import { Magic, Traits } from '../../actors/components/index';
+import { Health } from '../../actors/health';
+import { callName } from '../../world/folk-fight';
 import type { Item } from '../../actors/items/item';
+import { CONTROL_TRY_S, controlChance, FRENZY_R, fullMoon, INFECT, kindFor, MASTERY_STEP, SILVER_SEV, WERE, WERE_ONE, type WereKind } from '../../rules/lycanthropy';
 import { cap, chebXY } from '../../util';
 import type { Resident } from '../../world/population';
 import type { Spellcasting } from './magic';
@@ -23,16 +31,27 @@ import type { PlaySession } from '../session';
 
 export interface WerefolkSave {
   forced?: [string, number][];
+  bitten?: [string, WereKind][];
+  mastery?: [string, number][];
 }
 
-/** One person of the wild lands in so many is a were; the moon lit so much makes them change; a silver blade's wound more. */
-export const WERE_ONE = 200, WERE_MOON = 0.85, SILVER_MORE = 0.6;
+/** A were's mind this night: the beast its own master or not, the next try at mastering it, and feeding until. */
+interface WereMind {
+  frenzy: boolean;
+  nextTry: number;
+  feeding?: number;
+}
 
 export class Werefolk {
   /** Called back to their own shape (by Moonlight), until then. */
   private forced = new Map<string, number>();
-  /** Those who have gone at the wanderer this night, and those True Seeing has shown. */
-  private roused = new Set<string>();
+  /** People bitten (by the wanderer, in the beast's shape): their kind. */
+  private bitten = new Map<string, WereKind>();
+  /** Mastery of the beast, for those whose own is not the born's (bitten, or grown with the nights survived). */
+  private mastery = new Map<string, number>();
+  /** The weres changed this night: their minds. */
+  private minds = new Map<string, WereMind>();
+  /** Those True Seeing has shown. */
   private shown = new Set<string>();
   private night = -1;
 
@@ -42,21 +61,29 @@ export class Werefolk {
     return this.s.game;
   }
 
-  /** Whether a person is a were (one in so many of the wild lands). */
+  /** The kind of were a person is, if they are one: bitten, or born so. */
+  kindOf(r: Resident): WereKind | null {
+    const b = this.bitten.get(r.p.id);
+    if (b) return b;
+    if (r.p.template === 'guard' || hashString(`were|${r.p.id}`) % WERE_ONE !== 0) return null;
+    const [, lat] = this.s.party();
+    return kindFor((hashString(`were-kind|${r.p.id}`) % 1000) / 1000, !!this.s.justice.settlement(), Math.abs(lat) < 30);
+  }
+
   isWere(r: Resident): boolean {
-    if (r.p.template === 'guard' || this.s.justice.settlement()) return false;
-    return hashString(`were|${r.p.id}`) % WERE_ONE === 0;
+    return this.kindOf(r) !== null;
   }
 
   /** The beast a were becomes. */
   beastOf(r: Resident): Species | undefined {
-    return SPECIES_BY_ID.get(hashString(`were-kind|${r.p.id}`) % 3 === 0 ? 'brown_bear' : 'wolf');
+    const k = this.kindOf(r);
+    return k ? SPECIES_BY_ID.get(WERE[k].species) : undefined;
   }
 
-  /** Whether it is a night of the near-full moon. */
+  /** Whether it is a night of the full moon. */
   moonNight(now = this.g.time): boolean {
     const sky = this.s.weather.sky(now);
-    return sky.sun.phase === 'night' && sky.moon.lit >= WERE_MOON;
+    return sky.sun.phase === 'night' && fullMoon(sky.moon.phase);
   }
 
   /** Whether a were is in the beast's shape now. */
@@ -82,41 +109,149 @@ export class Werefolk {
   /** A silver blade's blow at a were (game/fights.ts): their wound the deeper. Returns the words, or null. */
   silver(r: Resident, weapon: Item | null): string | null {
     if (!weapon || weapon.stuff !== 'silver' || !this.isWere(r)) return null;
-    this.mc.healthOf({ kind: 'person', r })?.hurt({ kind: 'burn', sev: 2 + SILVER_MORE * 5, cause: 'silver', now: this.g.time });
+    this.mc.healthOf({ kind: 'person', r })?.hurt({ kind: 'burn', sev: SILVER_SEV, cause: 'silver', now: this.g.time });
     return `the silver burns ${r.p.given} like fire`;
+  }
+
+  /** A person wounded by the wanderer in the beast's shape: the curse may pass to them (Constitution). Returns whether it did. */
+  bite(r: Resident, kind: WereKind): boolean {
+    if (this.isWere(r)) return false;
+    const con = r.actor.get(Traits)?.get('constitution') ?? 10;
+    if (this.g.dice.random() >= INFECT * Math.max(0.2, 1 - (con - 10) * 0.04)) return false;
+    this.bitten.set(r.p.id, kind);
+    return true;
+  }
+
+  /** A were's mastery of the beast: the born have lived with it (none to most), the bitten begin with none. */
+  masteryOf(r: Resident): number {
+    return this.mastery.get(r.p.id) ?? (this.bitten.has(r.p.id) ? 0 : (hashString(`were-mastery|${r.p.id}`) % 900) / 1000);
+  }
+
+  /** Whether a were is in the beast's shape and the beast its own master now. */
+  frenzied(r: Resident): boolean {
+    return this.changed(r) && !!this.minds.get(r.p.id)?.frenzy;
+  }
+
+  /** One person's wounding blow at another (world/strife.ts): a were's, in the beast's shape, may pass the curse. */
+  struck(r: Resident, o: Resident): void {
+    const k = this.kindOf(r);
+    if (k && this.changed(r)) this.bite(o, k);
+  }
+
+  private willOf(r: Resident): number {
+    return r.actor.get(Traits)?.get('willpower') ?? 10;
   }
 
   tick(now: number): void {
     const g = this.g;
     const day = Math.floor((now + 12 * 3600) / 86400);
     if (day !== this.night) {
+      // A night survived in the beast's shape: a little more mastery, the more for Willpower.
+      if (this.night >= 0) for (const id of this.minds.keys()) {
+        const r = this.s.people.person(id);
+        if (r) this.mastery.set(id, Math.min(1, this.masteryOf(r) + MASTERY_STEP + Math.max(0, (this.willOf(r) - 10) * 0.01)));
+      }
       this.night = day;
-      this.roused.clear();
+      this.minds.clear();
     }
     for (const [id, t] of [...this.forced]) if (t <= now) this.forced.delete(id);
     if (this.s.state.mode !== 'local') return;
     const sees = !!this.s.player?.get(Magic)?.has('truesight', now);
     for (const r of this.s.people.all()) {
-      if (!r.present || r.z !== g.z || !this.isWere(r) || !g.isVisible(r.x, r.y)) continue;
-      if (sees && !this.shown.has(r.p.id)) {
+      if (!r.present || r.z !== g.z) continue;
+      const k = this.kindOf(r);
+      if (!k) continue;
+      const visible = g.isVisible(r.x, r.y);
+      if (sees && visible && !this.shown.has(r.p.id)) {
         this.shown.add(r.p.id);
-        g.say(`Your true sight shows the beast inside ${r.p.given}: a were${this.beastOf(r)?.id === 'wolf' ? 'wolf' : '-bear'}.`);
+        g.say(`Your true sight shows the beast inside ${r.p.given}: a ${WERE[k].name}.`);
       }
-      if (this.changed(r) && !this.roused.has(r.p.id) && chebXY(r.x, r.y, g.px, g.py) <= 12) {
-        this.roused.add(r.p.id);
-        this.s.strife.start(r, 'kill', 'player', now);
-        g.say(`${cap(r.p.given)} throws back their head under the moon, and it is a ${this.beastOf(r)?.name ?? 'beast'} that comes at you!`, undefined, 'hurt');
+      const mind = this.minds.get(r.p.id);
+      if (!this.changed(r)) {
+        // Dawn, or Moonlight: the hunt is over.
+        if (mind?.frenzy) {
+          mind.frenzy = false;
+          if (r.fight?.intent === 'kill') this.s.people.release(r);
+        }
+        continue;
       }
+      if (!mind) {
+        // The change: a try of Willpower against the beast.
+        const frenzy = g.dice.random() >= controlChance(this.masteryOf(r), this.willOf(r));
+        this.minds.set(r.p.id, { frenzy, nextTry: now + CONTROL_TRY_S });
+        if (visible) g.say(`${cap(r.p.given)} throws back their head under the full moon, and becomes a ${this.beastOf(r)?.name ?? 'beast'}${frenzy ? ', wild-eyed and slavering' : ', and slinks away'}!`, undefined, frenzy ? 'hurt' : undefined);
+        if (!frenzy) continue;
+      } else if (!mind.frenzy) continue;
+      else if (now >= mind.nextTry) {
+        // A try at mastering the beast.
+        mind.nextTry = now + CONTROL_TRY_S;
+        if (g.dice.random() < controlChance(this.masteryOf(r), this.willOf(r))) {
+          mind.frenzy = false;
+          if (r.fight?.intent === 'kill') this.s.people.release(r);
+          if (visible) g.say(`The ${this.beastOf(r)?.name ?? 'beast'} shudders, and its eyes clear: it turns away from the hunt.`);
+          continue;
+        }
+      }
+      this.hunt(r, this.minds.get(r.p.id)!, now, visible);
     }
   }
 
+  /** A were in its frenzy: feeding, or after the nearest living thing, or eating what lies dead beside it. */
+  private hunt(r: Resident, mind: WereMind, now: number, visible: boolean): void {
+    const g = this.g, s = this.s;
+    // The beast cannot yield nor flee: come round, or broken, it hunts on (Stage L1: a fight to the death).
+    if (r.plight === 'yielded' || r.plight === 'fleeing') this.s.people.release(r);
+    if (r.plight || r.fight || (mind.feeding ?? 0) > now) return;
+    const name = this.beastOf(r)?.name ?? 'beast';
+    // What lies dead at hand: eaten.
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = r.x + dx, y = r.y + dy, body = g.ground.at(x, y).find((i) => i.def === 'carcass' || i.def === 'corpse');
+      if (!body) continue;
+      const [top, ...inner] = g.ground.take(x, y, body.uid);
+      for (const c of inner) if (c.loc && 'parent' in c.loc && c.loc.parent === top.uid) g.ground.put(x, y, [c]);
+      mind.feeding = now + 120;
+      r.nextAt = Math.max(r.nextAt, now + 120);
+      if (visible) g.say(`The ${name} tears into the ${top.def === 'corpse' ? 'body' : 'carcass'} and feeds.`, undefined, 'hurt');
+      g.refresh();
+      return;
+    }
+    // The nearest living thing: a person, a beast, or the wanderer.
+    let best: { foe: string; o?: Resident; d: number } | null = null;
+    if (!s.state.dead && g.z === r.z) {
+      const d = chebXY(r.x, r.y, g.px, g.py);
+      if (d <= FRENZY_R) best = { foe: 'player', d };
+    }
+    for (const o of s.people.all()) {
+      if (o === r || !o.present || o.z !== r.z || this.changed(o) || s.strife.spared(o.p.id) || o.actor.get(Health)?.dead) continue;
+      const d = chebXY(r.x, r.y, o.x, o.y);
+      if (d <= FRENZY_R && (!best || d < best.d)) best = { foe: o.p.id, o, d };
+    }
+    if (r.z === s.fauna.lv) for (const a of s.fauna.all()) {
+      if (a.health?.dead) continue;
+      const d = chebXY(r.x, r.y, a.x, a.y);
+      if (d <= FRENZY_R && (!best || d < best.d)) best = { foe: `b:${a.id}`, d };
+    }
+    if (!best) return;
+    s.strife.start(r, 'kill', best.foe, now);
+    if (!r.fight) return;
+    if (best.foe === 'player') {
+      if (visible) g.say(`The ${name} catches your scent, and comes at you!`, undefined, 'hurt');
+      return;
+    }
+    // The one set on, and those about, answer it as for the wanderer (game/law/rescue.ts, `setUpon`).
+    const o = best.o;
+    if (visible || (o && g.isVisible(o.x, o.y))) g.say(`The ${name} springs at ${o ? callName(o, s.people.opinions) : 'a beast'}!`, undefined, 'hurt');
+  }
+
   export(): WerefolkSave {
-    return this.forced.size ? { forced: [...this.forced] } : {};
+    return { ...(this.forced.size ? { forced: [...this.forced] } : {}), ...(this.bitten.size ? { bitten: [...this.bitten] } : {}), ...(this.mastery.size ? { mastery: [...this.mastery] } : {}) };
   }
 
   import(d: WerefolkSave | undefined): void {
     this.forced = new Map(d?.forced ?? []);
-    this.roused.clear();
+    this.bitten = new Map(d?.bitten ?? []);
+    this.mastery = new Map(d?.mastery ?? []);
+    this.minds.clear();
     this.shown.clear();
   }
 }

@@ -64,6 +64,8 @@ export class Strife {
   };
   /** Spared any fight (a child, where the game's content spares them): by their id. */
   spared: (id: string) => boolean = () => false;
+  /** One person's wounding blow at another, not the wanderer (a were's bite may pass the curse: Stage L1). */
+  onFolkBlow: (r: Resident, o: Resident) => void = () => {};
   /** What is seen or heard to happen, for the log. */
   onSee: (text: string, at: Resident) => void = () => {};
   /** A person died (of their wounds, in a brawl): the session leaves the body and sees to the law. */
@@ -72,6 +74,20 @@ export class Strife {
   onRob: (r: Resident) => void = () => {};
   /** One of the watch stands over the wanderer, who has yielded or fallen: an arrest. */
   onArrest: (r: Resident) => void = () => {};
+  /**
+   * A person set on by another, out to kill or rob (a were in its frenzy, a robber): the cry goes up,
+   * and the watch come against the attacker (game/law/justice.ts, `callWatchOn`).
+   */
+  onSetUpon: (victim: Resident, by: Resident) => void = () => {};
+  /** A robber stands over a person who has yielded or fallen: they take what they want (game/law/folk-law.ts, `robbed`). */
+  onRobFolk: (r: Resident, victim: Resident) => void = () => {};
+  /** One of the watch holds one who set on another, yielded or fallen: they are taken to the court (game/law/folk-law.ts). */
+  onTaken: (watch: Resident, r: Resident) => void = (w, r) => {
+    this.pop.release(w);
+    this.pop.release(r);
+  };
+  /** One who cannot yield nor flee, and fights to the death (a were in its frenzy: Stage L1). */
+  fightsToDeath: (r: Resident) => boolean = () => false;
   /** Someone cries out for the watch (a victim, a witness): those of the watch near come. */
   onCallWatch: (r: Resident) => void = () => {};
   /** A cutpurse beside the wanderer in a crowd tries for their purse (game/law/justice.ts works out what comes of it). */
@@ -222,6 +238,11 @@ export class Strife {
     // One coming at the wanderer anew: the session is told at once (from play, 13 December 2026: a
     // robbery in an inn's menu went unseen until the blood showed).
     if (foe === 'player' && was?.foe !== 'player' && intent !== 'defend') this.onAttack(r, intent);
+    // One set on by another, out to kill or rob (not by the watch themselves): a cry for the watch.
+    if ((intent === 'kill' || intent === 'rob') && foe !== 'player' && !foe.startsWith('b:') && was?.foe !== foe && !isWatch(r)) {
+      const victim = this.pop.person(foe);
+      if (victim) this.onSetUpon(victim, r);
+    }
     r.fight = { intent, foe, since: now, hits: was?.hits ?? 0, said: was?.said ?? -1e9, stance: intent === 'kill' || intent === 'rob' ? 'aggressive' : intent === 'defend' ? 'defensive' : 'balanced', warned: was?.warned };
     r.plight = undefined;
     r.where = 'fighting';
@@ -239,6 +260,11 @@ export class Strife {
     r.harmedBy = 'player';
     if (h.dead || r.plight === 'down' || r.plight === 'bound') return;
     if (r.fight?.foe === 'player') return;
+    // A beast in its frenzy turns on the one who struck it.
+    if (this.fightsToDeath(r)) {
+      this.start(r, 'kill', 'player', g.time);
+      return;
+    }
     if (r.where === 'asleep') r.where = 'home';
     const brave = courage(r) < 0.5 || r.p.traits.includes('Wrathful');
     if (isWatch(r)) this.start(r, 'arrest', 'player', g.time);
@@ -307,7 +333,8 @@ export class Strife {
   }
 
   /** Runs from the wanderer (and, out of sight, goes home); `cry`: told, crying for the watch if they would (not when let go). */
-  flee(r: Resident, g: PopulationView, cry = true): void {
+  flee(r: Resident, g: PopulationView, cry = true, from?: { x: number; y: number }): void {
+    r.fleeFrom = from ? { x: from.x, y: from.y } : undefined;
     r.fight = null;
     r.plight = 'fleeing';
     r.plightAt = g.time;
@@ -389,11 +416,13 @@ export class Strife {
       case 'fleeing': {
         let moved = false;
         for (let n = 0; n < 40 && r.nextAt <= g.time; n++) {
-          if (cheb(r, g.px, g.py) > 25 || (!g.isVisible(r.x, r.y) && since > 20)) {
+          // Away from the wanderer, or from what they run from (a beast, one who set on them).
+          const from = r.fleeFrom ?? { x: g.px, y: g.py };
+          if (cheb(r, from.x, from.y) > 25 || (!g.isVisible(r.x, r.y) && since > 20)) {
             this.pop.release(r);
             return true;
           }
-          if (this.pop.stepToward(r, g, { x: g.px, y: g.py }, true)) moved = true;
+          if (this.pop.stepToward(r, g, from, true)) moved = true;
           r.nextAt += 0.8 / Math.max(0.2, h?.capacities().moving ?? 1);
         }
         return moved;
@@ -435,7 +464,7 @@ export class Strife {
       }
       // Courage gone: the watch and the brave yield (when close), the rest flee.
       const m = morale(h);
-      if (m < fight.breaks * (isWatch(r) ? 0.6 : 1)) {
+      if (m < fight.breaks * (isWatch(r) ? 0.6 : 1) && !this.fightsToDeath(r)) {
         if ((isWatch(r) || d <= 1 || f.intent === 'bout') && r.p.template !== 'bandit') this.yieldUp(r, g);
         else this.flee(r, g);
         return true;
@@ -587,17 +616,35 @@ export class Strife {
     if (g.isVisible(a.x, a.y) || g.isVisible(b.x, b.y)) this.onSee(`${cap(callName(a, this.pop.opinions))} and ${callName(b, this.pop.opinions)} come to blows!`, a);
   }
 
-  /** A person fighting another: fists, in time order; the one whose courage fails yields. */
+  /**
+   * A person fighting another: fists, in time order; the one whose courage fails yields. One out to
+   * kill (a were in its frenzy: Stage L1) fights with what it has (claws and teeth, or a weapon), goes
+   * on at one fallen or yielded, is not pulled apart by the watch, and does not break. One of the
+   * watch holding one for the law (`arrest`) keeps after them until they yield or fall, then takes
+   * them (`onTaken`); one who has left off fighting gives up when the watch reach them.
+   */
   private fightOther(r: Resident, g: PopulationView): boolean {
     const f = r.fight!;
     if (f.foe.startsWith('b:')) return this.onBeast(r, g);
     const o = [...this.pop.everyone()].find((x) => x.p.id === f.foe);
-    if (!o || !o.present || !o.fight || o.plight) {
+    const kill = f.intent === 'kill', arrest = f.intent === 'arrest';
+    // A robber over one who has yielded or fallen: closer, then robs them and makes off (as the wanderer is robbed: J7).
+    if (f.intent === 'rob' && o && o.present && (o.plight === 'yielded' || o.plight === 'down' || o.plight === 'bound')) {
+      if (cheb(r, o.x, o.y) > 1) {
+        const moved = this.pop.chase(r, g, o);
+        r.nextAt = Math.max(r.nextAt, g.time) + 1.2;
+        return moved;
+      }
+      this.onRobFolk(r, o);
+      this.flee(r, g, false, { x: o.x, y: o.y });
+      return true;
+    }
+    if (!o || !o.present || o.actor.get(Health)?.dead || (!kill && !arrest && (!o.fight || o.plight))) {
       this.pop.release(r);
       return true;
     }
-    // The watch near breaks it up (not a fight to the wanderer's aid: the watch join that).
-    if (!f.rescue) for (const w of this.pop.all()) {
+    // The watch near breaks it up (not a fight to the wanderer's aid: the watch join that; nor a beast's killing).
+    if (!f.rescue && !kill && o.fight?.intent !== 'kill') for (const w of this.pop.all()) {
       if (w !== r && w !== o && isWatch(w) && !w.fight && cheb(w, r.x, r.y) <= 3 && w.where !== 'asleep') {
         this.pop.release(r);
         this.pop.release(o);
@@ -606,20 +653,57 @@ export class Strife {
       }
     }
     const h = healthOf(r, g.time), ho = healthOf(o, g.time);
+    // Fighting for their life, or the watch holding one for the law: with what they have, not fists alone.
+    const armed = f.intent !== 'brawl';
     let moved = false;
     for (let n = 0; n < 20 && r.nextAt <= g.time; n++) {
-      if (morale(h) < courage(r)) {
-        this.yieldUp(r, g);
-        this.pop.release(o);
+      if (ho.dead) {
+        this.pop.release(r);
         return true;
       }
-      if (cheb(r, o.x, o.y) > 1) {
+      if (!kill && morale(h) < courage(r)) {
+        this.yieldUp(r, g);
+        // One who yields to a killer, or to the watch, is not let be.
+        if (o.fight?.intent !== 'kill' && o.fight?.intent !== 'arrest') this.pop.release(o);
+        return true;
+      }
+      // The watch, after one who has yielded, fallen, run or left off fighting: closer, to take them.
+      if (arrest && (o.plight || !o.fight)) {
+        if (this.pop.chase(r, g, o)) moved = true;
+        r.nextAt += 1.2;
+        if (cheb(r, o.x, o.y) <= 1) {
+          this.onTaken(r, o);
+          return true;
+        }
+        continue;
+      }
+      const fight = armed ? folkFight(r, f.intent) : null;
+      const reach = fight ? Math.max(...fight.blows.map((b) => b.reach ?? 1)) : 1;
+      if (cheb(r, o.x, o.y) > reach) {
         if (this.pop.chase(r, g, o)) moved = true;
         r.nextAt += 1.2;
         continue;
       }
-      // A punch: skill against their dodging; a bruise where it lands.
       const rr = mulberry32(hashString(`${r.p.id}#brawl#${Math.floor(g.time * 10)}`));
+      if (fight) {
+        // A blow of what they have: skill against the other's dodging (none, fallen); the wound where it lands.
+        const of = folkFight(o, o.fight?.intent ?? 'defend');
+        const blow = fight.blows[Math.floor(rr() * fight.blows.length)] ?? fight.blows[0];
+        const chance = o.plight === 'down' ? 95 : clamp(50 + 1.5 * (fight.attack - of.dodge * 0.7), 10, 90);
+        if (rr() * 100 < chance) {
+          const sev = Math.max(0, blow.sev * (0.7 + rr() * 0.6) - of.hide * (blow.kind === 'cut' ? 1 : blow.kind === 'stab' ? 0.35 : 0.5) * (0.5 + rr() * 0.5));
+          if (sev > 0.3) {
+            ho.hurt({ kind: blow.kind, sev, cause: `${r.p.name}'s ${blow.name}`, deep: blow.deep, now: g.time });
+            // Who hurt them, for the law (murder, if they die of it).
+            if (!isWatch(r)) o.harmedBy = r.p.id;
+            this.onFolkBlow(r, o);
+            if (g.isVisible(r.x, r.y) && rr() < 0.5) this.onSee(`${cap(callName(r, this.pop.opinions))} ${blow.verb.replace('your {part}', callName(o, this.pop.opinions))}.`, r);
+          }
+        }
+        r.nextAt += blow.seconds;
+        continue;
+      }
+      // A punch: skill against their dodging; a bruise where it lands.
       const s = folkSkills(r), so = folkSkills(o);
       const chance = clamp(50 + 1.5 * (s.unarmed - so.dodge * 0.7), 10, 90);
       if (rr() * 100 < chance) {

@@ -390,6 +390,9 @@ export class Conversation {
     // A priest who will bring the dead back, for a fee (Stage M16: Resurrection at a temple).
     const raise = this.s.magic.top.templeOffer(this.r);
     if (raise) out.push({ id: 'raise', label: raise.label, why: cold ? 'They will not deal with you.' : raise.why });
+    // A great temple's rite against the curse of the beast (Stage L1).
+    const rite = this.s.magic.lycan.riteOffer(this.r);
+    if (rite) out.push({ id: 'rite', label: rite.label, why: cold ? 'They will not deal with you.' : rite.why });
     if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.money() ?? 0) < fee ? 'You have not the coin.' : null) });
     // A keeper of a labyrinth's gate (game/below/labyrinth.ts): the fee paid to them, and their book.
     for (const o of this.s.labyrinths.talkOptions(this.r)) out.push({ ...o, why: o.why ?? simple });
@@ -463,6 +466,9 @@ export class Conversation {
         break;
       case 'raise':
         this.say(this.s.magic.top.templeRaise());
+        break;
+      case 'rite':
+        this.say(this.s.magic.lycan.rite());
         break;
       case 'dress':
         this.dress();

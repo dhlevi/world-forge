@@ -160,7 +160,8 @@ export class Cursing {
   /** Unbind with Curse at a power: the curses it reaches that are no stronger than half of it are lifted. Returns the telling, or ''. */
   lift(power: number, struck: { kind: string; r?: Resident }[], tiles: [number, number][]): string {
     const g = this.g, out: string[] = [];
-    const weak = (c: CurseOn) => (curseInfo(c.type)?.severity ?? 1) * 2 <= power;
+    // Lycanthropy (Stage L1) is lifted only at power 9.
+    const weak = (c: CurseOn) => (c.type === 'lycanthropy' ? this.s.magic.lycan.liftsAt(power) : (curseInfo(c.type)?.severity ?? 1) * 2 <= power);
     const strong: string[] = [];
     for (const s of struck) {
       if (s.kind === 'self') {

@@ -74,7 +74,7 @@ export interface LawData {
 /** Days for a deed's weight in a settlement's regard to fade by half. */
 const DEED_HALF = 45;
 /** Copper a day in the cells is worth against a fine. */
-const DAY_COPPER = 20;
+export const DAY_COPPER = 20;
 
 /** How harsh a people's law is (1 the usual), from its traditions. */
 /** Days added to the term left for escaping from gaol (by the law's harshness). */
@@ -90,6 +90,113 @@ export function harshness(culture: number | undefined): number {
   if (t.includes('xenophile')) h -= 0.15;
   if (t.includes('merchantPrinces')) h -= 0.05;
   return Math.max(0.6, Math.min(1.7, h));
+}
+
+
+/**
+ * The sentence for crimes not yet answered for, by what has been punished before and the place's
+ * harshness (1 the usual): the wanderer's (`Law.sentence`), or one of the people's (game/law/folk-law.ts).
+ */
+export function sentenceFor(crimes: Crime[], punished: Partial<Record<CrimeKind, number>>, harsh: number): Sentence {
+  const rec = { punished };
+  const s: Sentence = { fine: 0, days: 0, stocks: false, brand: false, hang: false, for: '' };
+  if (!crimes.length) return s;
+  const count: Partial<Record<CrimeKind, number>> = {};
+  for (const c of crimes) {
+    count[c.kind] = (count[c.kind] ?? 0) + 1;
+    switch (c.kind) {
+      case 'murder':
+        if (harsh >= 0.9) s.hang = true;
+        else {
+          s.days += 60;
+          s.brand = true;
+        }
+        break;
+      case 'assault':
+        s.fine += Math.round(40 * harsh);
+        break;
+      case 'theft':
+        s.fine += Math.round(Math.max(30, (c.value ?? 10) * 3) * harsh);
+        if ((rec.punished.theft ?? 0) + (count.theft ?? 0) >= 2) s.brand = true;
+        break;
+      case 'burglary':
+        // Breaking into a house (game/below/locks.ts): a fine, and days in the cells for a second.
+        s.fine += Math.round(50 * harsh);
+        if ((rec.punished.burglary ?? 0) + (count.burglary ?? 0) >= 2) s.days += Math.round(5 * harsh);
+        break;
+      case 'smuggling':
+        // Contraband found by the watch (game/law/reputation.ts): a fine, twice what was carried.
+        s.fine += Math.round(Math.max(30, (c.value ?? 20) * 2) * harsh);
+        break;
+      case 'trespass':
+        // In a house uninvited, where the people's law forbids it (game/town/households.ts): a small fine, and a day in the cells for a third.
+        s.fine += Math.round(15 * harsh);
+        if ((rec.punished.trespass ?? 0) + (count.trespass ?? 0) >= 3) s.days += 1;
+        break;
+      case 'livestock':
+        s.fine += Math.round(Math.max(40, (c.value ?? 30) * 2) * harsh);
+        break;
+      case 'resisting':
+        s.days += Math.round(3 * harsh);
+        break;
+      case 'desertion':
+        // A deserter (game/law/desertion.ts): weeks in the cells, and the rope where the law is harsh.
+        if (harsh >= 1.3) s.hang = true;
+        else s.days += Math.round(20 * harsh);
+        break;
+      case 'witchcraft':
+      case 'sorcery':
+        // Magic the place forbids (docs/design/magic.md, Stage M2): a fine and days in the cells; the
+        // rope only where the law is harsh and the faith zealous (`value` 1 marks a zealous faith).
+        if (harsh >= 1.3 && c.value === 1) s.hang = true;
+        else {
+          s.fine += Math.round(60 * harsh);
+          s.days += Math.round(5 * harsh);
+        }
+        break;
+      case 'arson':
+        // A fire set in a town (docs/design/weather-and-world.md, X5b): a great fine and weeks in the cells, the rope where the law is harsh.
+        if (harsh >= 1.3) s.hang = true;
+        else {
+          s.fine += Math.round(150 * harsh);
+          s.days += Math.round(20 * harsh);
+        }
+        break;
+      case 'escape':
+        // Broken out of a gaol (docs/design/justice.md, J4): the term left (its value, in days) to serve
+        // again, and more for the escape.
+        s.days += (c.value ?? 0) + Math.round(ESCAPE_DAYS * harsh);
+        break;
+      case 'heresy':
+        // Preaching a foreign faith where the people's own is zealous (docs/design/religion.md, R5): a fine and days in the cells.
+        s.fine += Math.round(30 * harsh);
+        s.days += Math.round(3 * harsh);
+        break;
+      case 'unbranding':
+        // The law's mark taken off by magic (game/magic/body-magic.ts): a fine, days in the cells, and the brand again.
+        s.fine += Math.round(40 * harsh);
+        s.days += Math.round(5 * harsh);
+        s.brand = true;
+        break;
+      case 'poisoning':
+        // A person poisoned, seen (docs/design/alchemy.md, Stage A3): a fine and days in the cells (harshness doubles both where the law is harsh).
+        s.fine += Math.round(60 * harsh);
+        s.days += Math.round(6 * harsh);
+        break;
+      case 'poison_carried':
+        // Poison found on the wanderer where the place forbids it (game/law/reputation.ts): a fine.
+        s.fine += Math.round(25 * harsh);
+        break;
+      case 'debt':
+        // The debt itself, and a fifth more for the court's trouble.
+        s.fine += Math.round((c.value ?? 50) * 1.2);
+        break;
+    }
+  }
+  // A brawler who will not learn: a day in the stocks.
+  if ((rec.punished.assault ?? 0) + (count.assault ?? 0) >= 3) s.stocks = true;
+  s.for = (Object.entries(count) as [CrimeKind, number][]).map(([k, n]) => (n > 1 ? `${n} counts of ${CRIME_WORDS[k]}` : CRIME_WORDS[k])).join(', ');
+  return s;
 }
 
 export class Law {
@@ -226,105 +333,7 @@ export class Law {
   /** The sentence for the crimes not yet answered for, by the place's harshness (1 the usual). */
   sentence(id: string, harsh: number): Sentence {
     const rec = this.records.get(this.key(id));
-    const crimes = this.unserved(id);
-    const s: Sentence = { fine: 0, days: 0, stocks: false, brand: false, hang: false, for: '' };
-    if (!rec || !crimes.length) return s;
-    const count: Partial<Record<CrimeKind, number>> = {};
-    for (const c of crimes) {
-      count[c.kind] = (count[c.kind] ?? 0) + 1;
-      switch (c.kind) {
-        case 'murder':
-          if (harsh >= 0.9) s.hang = true;
-          else {
-            s.days += 60;
-            s.brand = true;
-          }
-          break;
-        case 'assault':
-          s.fine += Math.round(40 * harsh);
-          break;
-        case 'theft':
-          s.fine += Math.round(Math.max(30, (c.value ?? 10) * 3) * harsh);
-          if ((rec.punished.theft ?? 0) + (count.theft ?? 0) >= 2) s.brand = true;
-          break;
-        case 'burglary':
-          // Breaking into a house (game/below/locks.ts): a fine, and days in the cells for a second.
-          s.fine += Math.round(50 * harsh);
-          if ((rec.punished.burglary ?? 0) + (count.burglary ?? 0) >= 2) s.days += Math.round(5 * harsh);
-          break;
-        case 'smuggling':
-          // Contraband found by the watch (game/law/reputation.ts): a fine, twice what was carried.
-          s.fine += Math.round(Math.max(30, (c.value ?? 20) * 2) * harsh);
-          break;
-        case 'trespass':
-          // In a house uninvited, where the people's law forbids it (game/town/households.ts): a small fine, and a day in the cells for a third.
-          s.fine += Math.round(15 * harsh);
-          if ((rec.punished.trespass ?? 0) + (count.trespass ?? 0) >= 3) s.days += 1;
-          break;
-        case 'livestock':
-          s.fine += Math.round(Math.max(40, (c.value ?? 30) * 2) * harsh);
-          break;
-        case 'resisting':
-          s.days += Math.round(3 * harsh);
-          break;
-        case 'desertion':
-          // A deserter (game/law/desertion.ts): weeks in the cells, and the rope where the law is harsh.
-          if (harsh >= 1.3) s.hang = true;
-          else s.days += Math.round(20 * harsh);
-          break;
-        case 'witchcraft':
-        case 'sorcery':
-          // Magic the place forbids (docs/design/magic.md, Stage M2): a fine and days in the cells; the
-          // rope only where the law is harsh and the faith zealous (`value` 1 marks a zealous faith).
-          if (harsh >= 1.3 && c.value === 1) s.hang = true;
-          else {
-            s.fine += Math.round(60 * harsh);
-            s.days += Math.round(5 * harsh);
-          }
-          break;
-        case 'arson':
-          // A fire set in a town (docs/design/weather-and-world.md, X5b): a great fine and weeks in the cells, the rope where the law is harsh.
-          if (harsh >= 1.3) s.hang = true;
-          else {
-            s.fine += Math.round(150 * harsh);
-            s.days += Math.round(20 * harsh);
-          }
-          break;
-        case 'escape':
-          // Broken out of a gaol (docs/design/justice.md, J4): the term left (its value, in days) to serve
-          // again, and more for the escape.
-          s.days += (c.value ?? 0) + Math.round(ESCAPE_DAYS * harsh);
-          break;
-        case 'heresy':
-          // Preaching a foreign faith where the people's own is zealous (docs/design/religion.md, R5): a fine and days in the cells.
-          s.fine += Math.round(30 * harsh);
-          s.days += Math.round(3 * harsh);
-          break;
-        case 'unbranding':
-          // The law's mark taken off by magic (game/magic/body-magic.ts): a fine, days in the cells, and the brand again.
-          s.fine += Math.round(40 * harsh);
-          s.days += Math.round(5 * harsh);
-          s.brand = true;
-          break;
-        case 'poisoning':
-          // A person poisoned, seen (docs/design/alchemy.md, Stage A3): a fine and days in the cells (harshness doubles both where the law is harsh).
-          s.fine += Math.round(60 * harsh);
-          s.days += Math.round(6 * harsh);
-          break;
-        case 'poison_carried':
-          // Poison found on the wanderer where the place forbids it (game/law/reputation.ts): a fine.
-          s.fine += Math.round(25 * harsh);
-          break;
-        case 'debt':
-          // The debt itself, and a fifth more for the court's trouble.
-          s.fine += Math.round((c.value ?? 50) * 1.2);
-          break;
-      }
-    }
-    // A brawler who will not learn: a day in the stocks.
-    if ((rec.punished.assault ?? 0) + (count.assault ?? 0) >= 3) s.stocks = true;
-    s.for = (Object.entries(count) as [CrimeKind, number][]).map(([k, n]) => (n > 1 ? `${n} counts of ${CRIME_WORDS[k]}` : CRIME_WORDS[k])).join(', ');
-    return s;
+    return sentenceFor(this.unserved(id), rec?.punished ?? {}, harsh);
   }
 
   /** The fine paid as far as the purse goes; the rest in days in the cells. Returns the copper paid and the days added. */

@@ -96,9 +96,13 @@ export interface Presence {
 
 type State = 'idle' | 'walk' | 'sleep' | 'flee' | 'stalk' | 'chase' | 'threaten' | 'eat' | 'drink' | 'attack' | 'lying';
 
-/** A beast's fight with the wanderer: what it wants (to kill, to drive off, to defend itself), since when, how many blows it has landed. */
+/**
+ * A beast's fight with the wanderer, or with a person (`foe`, their id: Stage J6): what it wants (to
+ * kill, to drive off, to defend itself), since when, how many blows it has landed.
+ */
 export interface BeastFightState {
   intent: 'kill' | 'drive' | 'defend';
+  foe?: string;
   since: number;
   hits: number;
   stance: Stance;
@@ -118,6 +122,20 @@ export interface WoundedBeast {
   z?: number;
 }
 
+/**
+ * A person about a beast, as it senses them (Stage J6: beasts set on the people as on the wanderer):
+ * where, what they are called in the telling, and whether they are helpless, hurt or slow, or at the water.
+ */
+export interface FolkNear {
+  id: string;
+  x: number;
+  y: number;
+  name: string;
+  helpless: boolean;
+  weak: boolean;
+  water: boolean;
+}
+
 export interface Animal {
   id: string;
   s: Species;
@@ -135,6 +153,8 @@ export interface Animal {
   /** For a predator: when it last ate; whom it hunts, and how many steps of the chase are left. */
   ate: number;
   quarry: Animal | null;
+  /** When it last noticed each person about (Stage J6), for a surprise. Not saved. */
+  metFolk?: Map<string, number>;
   chase: number;
   /** When it last called, last threatened the wanderer. */
   calledAt: number;
@@ -220,6 +240,14 @@ export class Fauna {
   wounded: WoundedBeast[] = [];
   /** A beast's blow at the wanderer: the session works it out (game/combat.ts). */
   onStrike: (a: Animal, blow: NaturalBlow) => void = () => {};
+  /**
+   * The people about a beast within a reach, and one by id (the session's: game/law/rescue.ts); a
+   * beast's blow at one; and one set on (Stage J6: beasts set on the people as on the wanderer).
+   */
+  folkNear: (a: Animal, reach: number) => FolkNear[] = () => [];
+  folkAt: (id: string) => FolkNear | 'dead' | null = () => null;
+  onStrikeFolk: (a: Animal, id: string, blow: NaturalBlow) => void = () => {};
+  onSetOnFolk: (a: Animal, id: string) => void = () => {};
   /** A beast dead of its wounds (or found so): its carcass is the session's to leave where it lies. */
   onDied: (species: Species, x: number, y: number, seen: boolean, lodged: Item[]) => void = () => {};
   /** Blows struck this update, per beast (a beast strikes at most twice for each of the wanderer's actions). */
@@ -394,8 +422,11 @@ export class Fauna {
     return a.health;
   }
 
-  /** The wanderer struck a beast: it fights back, stands at bay, or flees, by its kind; its pack joins in. */
-  provoke(a: Animal, g: FaunaView): void {
+  /**
+   * The wanderer struck a beast (or a person did: `by`, Stage J6): it fights back, stands at bay, or
+   * flees, by its kind; its pack joins in.
+   */
+  provoke(a: Animal, g: FaunaView, by?: FolkNear): void {
     const f = fightOf(a.s), h = this.healthOf(a, g.time);
     a.noticed = g.time;
     if (h.dead) return;
@@ -412,11 +443,11 @@ export class Fauna {
     this.alarm(a, g);
     if (fights) {
       const intent = f.fights === 'back' ? (a.s.diet === 'predator' && SIZE_RANK[a.s.size] >= 2 ? 'kill' : 'drive') : 'defend';
-      this.fights.startFight(a, intent, g);
+      this.fights.startFight(a, intent, g, by?.id);
       // A pack fights together; a herd runs.
-      if (a.s.herd && a.s.diet === 'predator') for (const m of a.g.members) if (m !== a && !m.fight && cheb(m, a.x, a.y) <= 14) this.fights.startFight(m, intent, g);
+      if (a.s.herd && a.s.diet === 'predator') for (const m of a.g.members) if (m !== a && !m.fight && cheb(m, a.x, a.y) <= 14) this.fights.startFight(m, intent, g, by?.id);
       else if (a.g.members.length > 1) this.frightenOthers(a, g);
-    } else this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
+    } else this.frighten(a.g, { x: by?.x ?? g.px, y: by?.y ?? g.py, z: this.lv }, g);
   }
 
   /**
@@ -444,6 +475,21 @@ export class Fauna {
   }
 
   /** Ends a beast's fight: it breaks and runs (bleeding, perhaps), or backs off, having made its point. */
+
+  /** The people about a beast: whether it sets on one, by the ways it sets on the wanderer (world/beast-fights.ts, `decideAttack`). */
+  private noticeFolk(a: Animal, g: FaunaView, who: Presence): boolean {
+    if (a.alt > 0 || g.z !== this.lv) return false;
+    const near = this.folkNear(a, 14);
+    if (!near.length) return false;
+    const met = (a.metFolk ??= new Map());
+    for (const p of near) {
+      const before = met.get(p.id) ?? -1e9;
+      met.set(p.id, g.time);
+      if (this.fights.decideAttack(a, g, { ...who, sneaking: false, helpless: p.helpless, weak: p.weak, water: p.water }, cheb(a, p.x, p.y), before, p)) return true;
+    }
+    if (met.size > 64) met.clear();
+    return false;
+  }
 
   /** Something lands near (a missile that missed): those within a few tiles start, and the timid flee. */
   startle(x: number, y: number, g: FaunaView): void {
@@ -817,6 +863,8 @@ export class Fauna {
         if (d <= a.s.flee * (who.sneaking ? 0.6 : 1)) this.frighten(h, { x: g.px, y: g.py, z: this.lv }, g);
       }
     }
+    // Noticing the people about (Stage J6): an attack, by its ways, as on the wanderer.
+    if (up && a.state !== 'flee' && h.fearUntil <= g.time && this.noticeFolk(a, g, who)) return true;
     const lame = a.health ? Math.max(0.15, a.health.capacities().moving) : 1;
     for (let n = 0; n < MAX_STEPS && a.nextAt <= g.time; n++) {
       const pace = a.s.step / lame;
