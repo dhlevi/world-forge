@@ -17,7 +17,7 @@ import { defOf, itemName, type Item } from '../actors/items/item';
 import { languagesTaughtAt, taughtAt } from '../actors/learning';
 import type { Screen } from '../engine/screens';
 import { tidy } from '../game/grooming';
-import { BOWL, DRINK, FILL, localPrice, needsChange, needWords, servesFood, tavernDrink } from '../game/town/hospitality';
+import { BOWL, buyProvisions, DRINK, FILL, localPrice, needsChange, needWords, PROVISION_DAYS, provisionsPrice, servesFood, tavernDrink } from '../game/town/hospitality';
 import { Hospital, type HospitalAction } from '../game/town/hospital';
 import { jobsAt, whyNot as whyNotJob } from '../game/economy/earning';
 import { signLine } from '../game/draw/signs';
@@ -112,6 +112,14 @@ export class PlaceScene {
     return this.play.player?.get(Inventory)?.money() ?? 0;
   }
 
+  /** Provisions for the road, for a day, three or five (game/town/hospitality.ts). */
+  private provisionActions(turned: string | undefined, broke: (c: number) => string | undefined): SceneAction[] {
+    return PROVISION_DAYS.map((d) => {
+      const c = provisionsPrice(this.play.session, d);
+      return { id: `provisions-${d}`, label: `Buy provisions for the road: ${d === 1 ? 'a day' : `${d} days`} (${moneyText(c)})`, disabled: turned ?? broke(c) };
+    });
+  }
+
   private pay(c: number): boolean {
     return this.play.player?.get(Inventory)?.pay(c) ?? false;
   }
@@ -166,6 +174,8 @@ export class PlaceScene {
       out.push({ id: 'meal', label: `Take a hot meal (${moneyText(meal)})`, disabled: turned ?? broke(meal) });
       out.push({ id: 'room', label: `Take a room for the night (${moneyText(room)})`, disabled: turned ?? broke(room) });
       out.push({ id: 'bath', label: `Have a bath drawn (${moneyText(bath)})`, disabled: turned ?? broke(bath) });
+      // Provisions for the road (from play, 21 December 2026: game/town/hospitality.ts).
+      out.push(...this.provisionActions(turned, broke));
       if (!this.dealing(p, 'persuasion')) out.push({ id: 'haggle', label: 'Ask for a better price' });
       out.push({ id: 'news', label: 'Ask the travellers for news' });
       out.push({ id: 'tale', label: 'Tell a tale by the fire' });
@@ -174,6 +184,7 @@ export class PlaceScene {
       out.push({ id: 'drink', label: `Buy a tankard of ale (${moneyText(drink)})`, disabled: turned ?? broke(drink) });
       out.push({ id: 'drink-fill', label: `Drink your fill: ale, small beer and water (${moneyText(fill)})`, disabled: turned ?? broke(fill) });
       if (this.servesFood(p)) out.push({ id: 'bowl', label: `A bowl of pottage and bread (${moneyText(bowl)})`, disabled: turned ?? broke(bowl) });
+      if (this.servesFood(p)) out.push(...this.provisionActions(turned, broke));
       out.push({ id: 'news', label: 'Listen to the talk' });
       out.push({ id: 'tale', label: 'Tell a tale' });
     } else if (p.kind === 'temple') {
@@ -335,6 +346,11 @@ export class PlaceScene {
       const job = jobsAt(p.kind, p.role).find((j) => j.id === jid);
       const r = job && this.play.session.earning.work(job, Number(hours), `${p.id}|${job.id}`);
       if (r) say(r.text);
+      return;
+    }
+    if (id.startsWith('provisions-')) {
+      say(buyProvisions(this.play.session, Number(id.slice('provisions-'.length))));
+      this.play.advance(5 * 60);
       return;
     }
     switch (id) {

@@ -492,3 +492,14 @@ as the ships (passage, a wagon, or a guard), and the attacks fought on the local
 - **Tests:** `roads-test.ts`.
 - **Not yet:** the caravan's own goods robbed (the highwaymen take only the wanderer's cargo and
   purse); hiring on as a guard with a caravan met on the road.
+
+## Provisions for the road (21 December 2026, from play)
+
+- **Where:** an inn, or a tavern that serves food (screens/place-scene.ts): "Buy provisions for the
+  road", for a day, three or five (game/town/hospitality.ts, `buyProvisions`). Useful in a village,
+  where there is little to buy at market.
+- **What:** a loaf of bread and a strip of dried meat a day, and a cheese every other day (about 2,250
+  kcal a day, more over several), packed into the pack; what there is no room for is not bought.
+- **The price:** what it is worth at market, a fifth over, by the town's food prices (6 copper for a
+  day at the usual prices). An innkeeper who will not serve a known villain will not sell it either.
+- **Tests:** `roads-test.ts`.

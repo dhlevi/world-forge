@@ -18,6 +18,7 @@ import type { Resident } from '../src/world/population';
 import type { PlaySession } from '../src/game/session';
 import type { MarketNode } from '../src/worker/protocol';
 import { CARAVAN_HOUR, GUARD_BONUS, GUARD_PAY } from '../src/game/water/voyages';
+import { buyProvisions, provisions, provisionsPrice } from '../src/game/town/hospitality';
 import { FX, FY, finish, flatSession, logText, ok, person, townAt } from './harness';
 
 const [X, Y] = [FX + 30, FY];
@@ -165,6 +166,25 @@ async function road(): Promise<PlaySession> {
   const pay = v.pay, money0 = s.player!.get(Inventory)!.money();
   const port = s.voyages.land();
   ok(port?.name === 'Lowton' && pay > 0 && s.player!.get(Inventory)!.money() === money0 + pay * GUARD_PAY, `days on the road to Lowton, and paid off (${pay} days, ${pay * GUARD_PAY} copper): ${logText(s).slice(-120)}`);
+  s.dispose();
+}
+
+console.log('provisions for the road');
+{
+  const s = await flatSession({ at: [X, Y] });
+  const inv = s.player!.get(Inventory)!;
+  const kcal = (days: number) => provisions(days).reduce((t, i) => t + (i.def === 'bread' ? 1200 : i.def === 'cheese' ? 2000 : 1050) * i.qty, 0);
+  ok(kcal(1) >= 2000 && kcal(3) / 3 >= 2000, `a day's provisions feed a day (${kcal(1)} kcal; ${Math.round(kcal(3) / 3)} a day for three)`);
+  const p1 = provisionsPrice(s, 1), p5 = provisionsPrice(s, 5);
+  ok(p1 > 0 && p5 > p1 * 3, `priced by the day (${p1} for one, ${p5} for five)`);
+  inv.d.copper = 0;
+  inv.d.purse = {};
+  ok(/have not got it/.test(buyProvisions(s, 3)), 'not without the coin');
+  inv.d.copper = 500;
+  const bread0 = inv.d.items.filter((i) => i.def === 'bread').reduce((t, i) => t + i.qty, 0);
+  const said = buyProvisions(s, 3);
+  const bread = inv.d.items.filter((i) => i.def === 'bread').reduce((t, i) => t + i.qty, 0);
+  ok(bread === bread0 + 3 && inv.money() === 500 - provisionsPrice(s, 3) && /Provisions for the road/.test(said), `three days bought and packed: ${said}`);
   s.dispose();
 }
 
