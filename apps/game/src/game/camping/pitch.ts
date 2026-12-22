@@ -15,7 +15,7 @@ export function makeCamp(c: CampCtx, s: SiteChoice): CampData {
   const camp = g.camps.make(g, s.x, s.y, s.rating);
   g.px = camp.bedAt[0];
   g.py = camp.bedAt[1];
-  if (has(c, 'blanket')) g.camps.place(g, camp, camp.bedAt[0], camp.bedAt[1], 'bedroll');
+  if (has(c, 'blanket') || has(c, 'fur_blanket')) g.camps.place(g, camp, camp.bedAt[0], camp.bedAt[1], 'bedroll');
   stackFirewood(c, camp);
   g.updateHud();
   c.say(`You make camp${s.m > 10 ? ` ${s.why === 'where you stand' ? 'here' : `${s.m} m off`}` : ''}.`);

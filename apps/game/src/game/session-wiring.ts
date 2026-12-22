@@ -121,7 +121,7 @@ export function wireBubble(ps: PlaySession): void {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
+    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.hands.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };
@@ -189,6 +189,7 @@ export function wireBubble(ps: PlaySession): void {
     ps.strife.onTaken = (w, r) => ps.folkLaw.taken(w, r);
     // A robber robs one who yielded or fell, as the wanderer is robbed (J7).
     ps.strife.onRobFolk = (r, victim) => ps.folkLaw.robbed(r, victim);
+    ps.people.hiredAway = (id) => ps.hands.has(id);
     ps.people.isAway = (id, t) => ps.folkLaw.isAway(id, t);
     // Beasts set on the people as on the wanderer (Stage J6): those about answer it (game/law/rescue.ts).
     ps.fauna.folkNear = (a, reach) => ps.rescue.folkNear(a, reach);

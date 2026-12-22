@@ -24,6 +24,11 @@ const SMOKE_H = 6, BATCH = 10;
 export const DRY_H = 36;
 /** Hours of dry weather that dry fresh herbs on a rack (alchemy, Stage A1). */
 export const HERB_DRY_H = 12;
+/** Hours of dry weather that cure a hide in the tan into leather, and a fur (docs/design/homestead.md, H1). */
+export const TAN_H = { tanning_leather: 40, tanning_fur: 48 } as Record<string, number>;
+/** Hours of dry weather that dry a mud brick laid out in the open (docs/design/homestead.md, H3). */
+export const BRICK_H = 48;
+const CURED: Record<string, string> = { tanning_leather: 'leather', tanning_fur: 'fur' };
 
 /** What each raw food becomes, smoked, salted or dried (null: it cannot be). */
 export function preserved(def: string, how: 'smoke' | 'salt' | 'dry'): string | null {
@@ -42,7 +47,12 @@ const SMOKED: Record<Grade, { quality: Item['quality']; keep: number; text: stri
 };
 
 export class Preserving extends FieldWork {
-  static readonly IDS = new Set(['smoke', 'salt', 'rack']);
+  static readonly IDS = new Set(['smoke', 'salt', 'rack', 'frame']);
+
+  /** The hides and furs in the tan carried (docs/design/homestead.md, H1), to be stretched on a frame. */
+  private tanning(): Item[] {
+    return (this.inv?.d.items ?? []).filter((i) => CURED[i.def]);
+  }
 
   /** The raw meat and fish carried that can be preserved. */
   private raw(): Item[] {
@@ -70,10 +80,15 @@ export class Preserving extends FieldWork {
     const raw = this.raw();
     const on = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '';
     if (FIRES.has(on) && raw.length) out.push({ id: 'smoke', label: `Smoke the meat and fish you carry over the fire (Cooking, ${SMOKE_H} hours)` });
+    // Hides and furs in the tan stretched on a frame to cure (docs/design/homestead.md, H1): a rack, at a camp.
+    if (x === g.px && y === g.py && this.tanning().length) {
+      const camp = g.z === null || inTheDeep(g) ? g.camps.at(x, y) : undefined, home = this.s.homesteads.at(x, y);
+      out.push({ id: 'frame', label: 'Stretch the hides and furs in the tan on a frame here, to cure in the wind (Hideworking)', why: !camp && !home ? 'Frames are put up at a camp or a homestead.' : on !== 'none' && on !== 'drying_rack' ? 'There is no room for a frame here.' : !inv.d.items.some((i) => i.def === 'stick' || i.def === 'pole' || i.def === 'cord') && (camp?.site.wood ?? 0) < 0.05 ? 'You need sticks to make a frame.' : null });
+    }
     if (x === g.px && y === g.py && (raw.length || this.herbs().length)) {
       if (raw.length) out.push({ id: 'salt', label: 'Salt the meat and fish you carry', why: inv.d.items.some((i) => i.def === 'salt') ? null : 'You have no salt.' });
-      const camp = g.z === null || inTheDeep(g) ? g.camps.at(x, y) : undefined;
-      out.push({ id: 'rack', label: 'Hang the meat, fish and fresh herbs you carry to dry on a rack here (Survival)', why: !camp ? 'Racks are put up at a camp.' : on !== 'none' && on !== 'drying_rack' ? 'There is no room for a rack here.' : !inv.d.items.some((i) => i.def === 'stick' || i.def === 'pole') && camp.site.wood < 0.05 ? 'You need sticks to make a rack.' : null });
+      const camp = g.z === null || inTheDeep(g) ? g.camps.at(x, y) : undefined, home = this.s.homesteads.at(x, y);
+      out.push({ id: 'rack', label: 'Hang the meat, fish and fresh herbs you carry to dry on a rack here (Survival)', why: !camp && !home ? 'Racks are put up at a camp or a homestead.' : on !== 'none' && on !== 'drying_rack' ? 'There is no room for a rack here.' : !inv.d.items.some((i) => i.def === 'stick' || i.def === 'pole') && (camp?.site.wood ?? 0) < 0.05 ? 'You need sticks to make a rack.' : null });
     }
     return out;
   }
@@ -121,6 +136,30 @@ export class Preserving extends FieldWork {
         this.s.say(`You pack ${n === 1 ? 'it' : `${n} of them`} in salt${left ? `; you have no salt left for the other ${left === 1 ? 'one' : left}` : ''}.`);
         break;
       }
+      case 'frame': {
+        if (!(await this.spend(45 * 60, 'Stretching hides on a frame'))) return;
+        const r = check(a, 'hideworking', { difficulty: DC.easy, now: g.time });
+        if (OBJECT_TILES[g.map.objectAt(x, y, null)]?.name !== 'drying_rack') {
+          const camp = g.camps.at(x, y);
+          if (camp) g.camps.place(g, camp, x, y, 'drying_rack');
+          else g.map.setObject(x, y, objectId('drying_rack')!);
+        }
+        const hung = this.tanning();
+        let torn = 0;
+        for (const it of hung) {
+          inv.drop(it.uid);
+          it.loc = undefined;
+          // Laced tight and even, it cures sooner; a clumsy job tears one, and it comes out the worse.
+          it.drying = r.grade === 'fine' ? 8 : r.grade === 'fumble' ? -12 : 0;
+          if (r.grade === 'fumble' && it.quality !== 'poor') {
+            it.quality = 'poor';
+            torn++;
+          }
+          g.ground.put(x, y, [it]);
+        }
+        this.s.say(`You lace ${hung.length === 1 ? 'it' : 'them'} taut on a frame of poles${torn ? ', tearing the edge of one in your haste' : ''}, to cure in the wind: two days of dry weather or so will see ${hung.length === 1 ? 'it' : 'them'} done. Rain only slows it. Animals may come to ${hung.length === 1 ? 'it' : 'them'} while you are away.`);
+        break;
+      }
       case 'rack': {
         if (!(await this.spend(30 * 60, 'Putting up a drying rack'))) return;
         const r = check(a, 'survival', { difficulty: DC.easy, now: g.time });
@@ -166,6 +205,22 @@ export function dryRacks(items: Iterable<Item>, hours: number, wet: boolean): nu
     if (it.drying === undefined) continue;
     if (!wet) it.drying += hours;
     // Fresh herbs (alchemy, Stage A1) dry sooner, and keep their name.
+    // A mud brick laid out to dry (game/field/earthwork.ts).
+    if (it.def === 'wet_brick') {
+      if (it.drying < BRICK_H) continue;
+      it.def = 'mud_brick';
+      it.drying = undefined;
+      done++;
+      continue;
+    }
+    // A hide or a fur in the tan, cured on its frame (docs/design/homestead.md, H1).
+    if (CURED[it.def]) {
+      if (it.drying < TAN_H[it.def]) continue;
+      it.def = CURED[it.def];
+      it.drying = undefined;
+      done++;
+      continue;
+    }
     if (it.def === 'ingredient' && it.drying >= HERB_DRY_H) {
       it.drying = undefined;
       it.def = 'dried_ingredient';

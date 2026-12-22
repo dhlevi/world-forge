@@ -1,0 +1,258 @@
+# Homesteading: a home of one's own in the wild
+
+The user's design (21 December 2026), after UnReal World's cabins: hides tanned into furs and
+leather; the tools of the work; a cabin, a stone hut or a mud-brick hut planned, the materials
+brought and the work done; fields, gardens and animals; the works of a household (an oven, a kiln,
+a dairy, brewing); and the homestead in the world: taxes, visitors, and neighbours who come to
+settle, the first steps of a settlement.
+
+## The user's list (21 December 2026)
+
+- **Hideworking:** tanning hides needs bark or animal fat, a knife, water, and a tanning or drying
+  rack. A hide becomes a fur or leather, then is used in other recipes.
+- **Wilderness homesteading:**
+  - **Building:** fell trees into logs for a cabin; carve boulders into stones for a stone hut;
+    collect mud and reeds for adobe bricks for a hut.
+  - **Planning:** plan the cabin or home, bring the materials to it, and spend the construction
+    time. Proper tools reduce the time, and companions or helpers reduce the effort.
+- **Tools and furniture:** recipes for hoes, shovels, hammers, saws, chisels, picks and the other
+  tools needed; basic furniture (wooden, stone, clay, brick).
+- **Fire and stone:**
+  - Stone crafted into millstones for grinding flour.
+  - A basic clay oven for hardened bricks, and from those, furnaces able to smelt (metalworking at
+    home).
+- **Fields and gardens:**
+  - Till the soil and plant crops. Seeds for basic crops (wheat, oats, barley and others) and for
+    vegetables (cabbages, beets and others).
+  - The crops of the new and old worlds are found in another world only where trading colonies are
+    established.
+  - Spice plants for cooking and trade; plants for alchemy in garden beds.
+- **Animals:**
+  - Fences, and animal husbandry: goats, sheep, cows, chickens and ducks; shearing, making wool.
+  - Beekeeping.
+- **The household's works:** equipment for advanced cooking and resources: dairy work, incubating
+  eggs, brewing beer, a winery, wool, cotton, syrup taps and the like.
+- **The homestead in the world:**
+  - **Taxes:** a homestead near a city, once its whereabouts are well known, may be required to pay
+    taxes to the local government. Refusing is illegal; one may also try to talk one's way out of
+    it.
+  - **Visitors** may stumble upon it, depending on how remote it is.
+  - **Neighbours:** in time it may draw others to settle nearby: the first steps of a settlement,
+    and settlement management.
+
+## What exists to build on
+
+- **Skills:** Agriculture, Animal handling, Hideworking, Carpentry, Masonry, Survival
+  (`actors/data/skills.ts`).
+- **Crafting engine and recipes** (crafting.md):
+  - The wood chain: logs felled and hauled, planks and boards, the carpenter's bench.
+  - The stone chain: boulders broken, dressed and carved stone, the mason's banker.
+  - Fibre, thread and cloth, with shearing and wool.
+  - Hides: tanning with bark (or lime), pelts dressed into fur, leather goods.
+  - The forge: metals and the smith's work.
+- **Items:** hoe, shovel, spade, sickle, saw, hammer, chisel, pick, clay, clay pot, flour and
+  cheese exist, bought rather than made. Fur is made but used in nothing yet.
+- **Map objects:**
+  - Building and furniture: crops, fence, stake fence, brush fence, oven, furnace, kiln, hearth,
+    millstone, drying rack, workbench, sawbench, bed, table, chair, bench, chest, barrel and doors.
+  - Built by the wanderer: earth and rock walls (magic), and the camp's windbreak and lean-to.
+- **Persistence:** changes to objects on the map are kept in the save (`game/map.ts`,
+  `exportChanges`), so felled trees stay felled. Camps stand while away and fall into ruin after a
+  month unvisited (fieldcraft.md, Stage 5).
+- **Livestock:** cattle, sheep and goats as species of the tame kind.
+- **Crops by people:** cultures name their foods and goods (`goods.maize`, rice and tea, cacao:
+  core `names/bundle.ts`). Realms may be colonies ruled from overseas (core `lore/realm.ts`), the
+  hook for crops crossing between the worlds.
+- **The law and the realm:** crimes, the watch, fines and courts (justice.md).
+- **Shelter:** survival.md already foresaw "a sod or log hut (days of work, the start of a
+  homestead)".
+
+## Stages (proposed)
+
+1. **H1, hides.**
+   - **Tanning on a frame** (the drying rack, set up at a camp or a homestead), beside water, with a
+     knife. Either bark or animal fat (fat comes from butchering) is the tanning stuff; the work
+     takes days on the frame.
+   - **Leather or fur:** a hide is tanned as leather (the hair scraped off) or as a fur (the hair
+     kept: a bear's, a wolf's, a deer's winter coat).
+   - **Fur used:** a fur cloak, hat, mittens and fur-lined boots, a fur blanket or bedroll, warmth
+     by the cold rules. Leather shoes and a jerkin added.
+2. **H2, tools and the claim.**
+   - **Recipes for the tools:** wooden spade and shovel, hoe, stone and iron hammers, saw, chisels,
+     picks and axes, with the heads from the forge.
+   - **Staking a homestead:** a place in the wild, not within a town's bounds.
+   - **Planning a building** on the map (a footprint: walls, a door, a hearth), the materials
+     brought to the site, and the work done in hours. The right tools make it shorter; helpers
+     (companions, hired hands) share the work.
+3. **H3, building.**
+   - **Kinds:** a log cabin (logs notched; Carpentry), a stone hut (dressed stone; Masonry), and a
+     mud-brick hut (mud and reeds or straw moulded and sun-dried into bricks; Masonry).
+   - **Rules:** doors, a roof, and a hearth. Indoor warmth by survival.md's rules, a bed's sleep,
+     and things kept safe inside.
+   - **Furniture** made in wood, stone or clay.
+4. **H4, fields and gardens.**
+   - **Fields:** ground cleared and tilled with a hoe or spade; seeds sown in season, grown by the
+     weather and the soil, weeded, harvested with a sickle, threshed.
+   - **Grain to bread:** a quern or millstone for flour, and bread at the oven.
+   - **Crops:**
+     - **Grains:** wheat, oats, barley and rye.
+     - **Vegetables:** cabbages, beets, turnips, onions, peas and beans.
+     - **Gardens:** spice plants, and alchemy's plants in garden beds.
+   - **The other world's crops:** maize, potatoes, squash and chillies are the new world's crops,
+     bought only where the realm is a colony of, or trades with, the land they come from.
+5. **H5, animals.**
+   - **Keeping them:** fences and pens; goats, sheep, cows, chickens and ducks bought and kept, fed
+     and watered, bred.
+   - **What they give:** milk, eggs, wool (shearing), meat. Eggs can be incubated.
+   - **Beekeeping:** a skep or hive, honey and wax.
+6. **H6, the household's works.**
+   - **Fire:** a clay oven; a kiln for fired bricks and pots; a furnace of fired brick for smelting
+     at home (the forge's work at one's own hearth).
+   - **Food and drink:** dairy (butter, cheese), brewing ale, a winery, syrup taps.
+   - **Fibre:** spinning wool and cotton (the fibre chain).
+7. **H7, the homestead in the world.**
+   - **Known:** a homestead becomes known as people pass. Visitors come by, more often the nearer
+     the roads and towns: travellers, traders, beggars, bandits, a tax-collector.
+   - **Taxes:** once it is known and near a city, the realm's collector comes. Pay; refuse (a crime,
+     and the realm's men in time); or talk your way out of it (Persuasion, a bribe).
+   - **Neighbours:** in time, settlers build nearby: a hamlet, the start of a settlement and its
+     management.
+
+## Decided (21 December 2026)
+
+- **Order:** H1 (hides) first, then H2 (tools and the claim), then the rest in order.
+- **Building:** plan, haul, build. A footprint is laid out on the map, the materials are hauled to
+  the site, then the work goes on for hours or days, as in UnReal World.
+- **Crops:** true seasons. Sow in spring, harvest in late summer or autumn; a winter grain is sown in
+  autumn; one or two harvests a year.
+- **Neighbours:** hamlets, but only near settled lands. A remote homestead stays secluded unless the
+  wanderer brings people to settle there themselves (by notices in the towns, or the like). Full
+  settlement management is not planned for now.
+
+## Stage H1, as built (21 December 2026)
+
+- **Code and test:** recipes in `apps/game/src/data/recipes/hides.json`; new items (fat, a hide in the
+  tan, a fur in the tan, a fur hat, a fur blanket); the frame in `game/field/preserving.ts`
+  (`frame`, `TAN_H`); fat in `world/hunting.ts` (`butcher`). Test: `apps/game/scripts/hides-test.ts`.
+- **Fat:** butchering a beast gives fat: 1 lump for a medium beast, 2 for a large, 4 for a huge, and
+  one more on a fine job. A monster or a fumbled butchering gives none.
+- **Tanning,** beside water (or a full waterskin) with a knife (Hideworking):
+  - **For leather,** the hair scraped off, with 3 strips of bark or 2 lumps of fat (3 hours), or with
+    lime and 2 strips of bark (2 hours, easier, from Hideworking 10). It gives a hide in the tan for
+    each 1.5 kg of hide.
+  - **As fur,** the hair kept, from a hide or a pelt, with 3 strips of bark or 2 lumps of fat
+    (3 hours, harder). It gives a fur in the tan for each 3 kg of skin.
+  - **A small pelt** is still dressed with salt alone into a fur at once, with no frame. Bark no
+    longer does for that.
+- **The frame:**
+  - Hides and furs in the tan are stretched on a frame (the drying rack) at a camp: "Stretch the
+    hides and furs in the tan on a frame here" (Hideworking, 45 minutes, sticks or the camp's
+    wood).
+  - They cure in dry weather: 40 hours for leather, 48 for a fur. Rain stops the curing but does not
+    spoil it.
+  - A fine job is quicker. A fumble tears them, so they come out poor.
+  - They lie at the camp, as racked meat does.
+- **Goods** (Hideworking, with an awl or a makeshift knife):
+  - From leather: sandals (with cord), shoes, gloves (5), boots (10) and a leather jerkin (20).
+  - From fur: fur mittens, a fur hat, a fur blanket (5) and a fur cloak (15).
+  - What one makes to wear is cut to one's own body, near enough. This holds for all crafted
+    clothes and armour, the forge's included.
+- **Furs as bedding:** a fur blanket is the best bedding carried (sleep 0.85, against a wool
+  blanket's 0.8), and makes a bed at camp as a blanket does.
+- **Changed:** tanning no longer gives leather at once (`crafting-test.ts` updated).
+
+## Stage H2, as built (21 December 2026)
+
+- **Code and test:** `apps/game/src/game/homestead.ts` (`PlaySession.homesteads`, saved in its own
+  section, `homestead`); numbers in `rules/homestead.ts`. Test: `apps/game/scripts/homestead-test.ts`.
+- **Tools** (new items and recipes):
+  - **Knapping (Survival):** a stone hammer (a stone, a stick, cord or sinew) and a stone axe (two
+    stones, a stick, cord or sinew; from 5).
+  - **Carpentry:** a wooden spade (a plank or a block) and a wooden hoe (a pole).
+  - **Hideworking:** an awl of antler.
+  - **The forge:** an adze (10), an auger (15) and a scythe (15), of any metal.
+  - **The stone hammer** does for a hammer, makeshift, wherever a recipe wants one, the forge's
+    included, so the first iron hammer can be made with it. It also breaks boulders and outcrops,
+    slowly.
+  - **The stone axe** fells trees at 2.5 times the time.
+  - **The wooden spade** digs as a spade does.
+- **Staking a homestead** (the skill menu, on the wanderer's own tile):
+  - **Where:** in the wild, on the surface, out of any town's bounds, and 1.5 km from another of the
+    wanderer's.
+  - **Its ground:** 24 tiles about its heart.
+  - **What it gives:** a drying rack or a tanning frame may be put up there as at a camp, and it is
+    marked on the travel map (as a camp is, for now), with what is built and when last visited, and
+    gone to as a camp is.
+- **Planning** (the skill menu, on its ground): "Plan a log cabin here, 5 by 5, the door toward you".
+  - **The footprint** is laid out about the tile chosen, its door on the side facing the wanderer. It
+    must be on the homestead's ground, dry and open, and not on another building. Trees must be
+    felled first; stumps, bushes, ferns and stones are cleared as it is laid out (20 minutes, and 10
+    more for each).
+  - **The ground** is marked bare earth.
+- **Hauling:** materials count when they lie on the footprint or the ring of tiles about it. A log
+  cabin wants 12 logs for the walls, then 6 poles and 12 strips of bark for the roof. Logs are felled
+  and carried in both arms. "Look over the plan" tells what is used, what is at the site and what is
+  wanted.
+- **Building:** "Work on the log cabin" goes on for up to 4 hours at a time, with a Carpentry check
+  (DC 25) each time.
+  - **The tools:** an axe, a hatchet (1.3 times as long) or a stone axe (1.8) does the work. An adze
+    (0.85), an auger (0.9) and a saw (0.9) each speed it.
+  - **Pace:** 60 hours alone with an axe at middling skill, from 0.7 times as fast with no skill to
+    1.5 at a hundred. Each helper (one following the wanderer, nearby) adds 0.75 again, up to three.
+  - **The check:** a fine job goes a fifth faster; a failure loses two fifths of the time; a fumble
+    loses more, and bruises an arm.
+  - **The walls** rise length by length round from the doorway as the logs are used. The doorway is
+    left open, and one standing where a wall goes steps inside.
+  - **Materials short:** the work stops where they run out, and says what to bring.
+  - **Finished:** the door is hung, an earth floor laid inside (under cover: the indoor rules) and a
+    shingle roof put on. The roof is put back whenever the map is loaded.
+- **Not yet (H3):** stone huts and mud-brick huts, other sizes, furniture, a hearth inside, and hired
+  hands.
+
+## Stage H3, as built (21 December 2026)
+
+- **Code and tests:** kinds and numbers in `apps/game/src/rules/homestead.ts` (`BUILDINGS`, `PIECES`,
+  `HAND_TRADES`); building in `game/homestead.ts`; furniture and hearths in `game/home-pieces.ts`;
+  hired hands in `game/hands.ts`; mud, reeds and bricks in `game/field/earthwork.ts`; the window in
+  `screens/homestead.ts`. All saved in the `homestead` section. Test: `apps/game/scripts/homehouse-test.ts`.
+- **Mud, reeds and bricks:**
+  - **Mud** is dug from mud, marsh, or soft ground at the water's edge: half an hour for 10 lumps with
+    a spade, 5 by hand. 35 times in 100 it brings 1 to 3 lumps of clay.
+  - **Reeds and dry grass** are cut from reed beds (3 bundles) and tall grass (2), one more with a
+    blade. They do not grow back.
+  - **Mud bricks** are a recipe (Masonry): 4 mud and a bundle make 6 wet bricks, 8 on a fine job. Laid
+    out in the open they dry in 48 hours of dry weather; rain only holds them back.
+- **Buildings,** chosen in a window ("Plan a building here"), each in three sizes: small (4 by 4),
+  middling (5 by 5) and large (7 by 5). Materials and hours go by the length of the walls (about 0.73,
+  1 and 1.27). At the middling size:
+
+  | Kind | Skill (DC) | Hours | Walls | Roof | Tools |
+  |---|---|---|---|---|---|
+  | Log cabin | Carpentry (25) | 60 | 12 logs | 6 poles, 12 bark | as in H2 |
+  | Stone hut | Masonry (30) | 90 | 20 blocks, 10 mud | 6 poles, 12 reeds or dry grass | hammer, pick (1.3) or stone hammer (1.5); a chisel and wedges speed it |
+  | Mud-brick hut | Masonry (15) | 45 | 60 bricks, 10 mud | 6 poles, 12 reeds or dry grass | shovel, spade, wooden spade (1.1) or bare hands (1.4) |
+
+- **Furniture** ("Make something for the house here", on a bare floor tile of a house built), of what
+  is carried, lies in the house or lies close by: a bed, a mud-brick sleeping bench, a stool, a chair,
+  a bench, a table, a shelf, a chest, a stone table and a stone bench.
+  - A poor job takes half as long again; a fumble spoils a third of the first material.
+  - The doorway is kept clear. A piece can be broken up for half its materials.
+  - Beds are slept in; chests (120 litres) and shelves (40) hold things.
+- **Benches of one's own:** a workbench (carpentry) and a mason's banker (masonry). Beside one, the
+  recipes it helps go easier and quicker, as at a hired bench, but one's own tools are needed.
+- **The hearth,** of 24 stones, or of 12 mud bricks and 2 mud. It is laid with firewood (3 hours an
+  armful, 5 armfuls at most; blocks of wood if there is no firewood) and lit with a flint. It cooks,
+  and it warms the whole house.
+- **Warmth:** with no fire a house keeps out part of the cold or heat, against a mild 12 degrees: logs
+  0.4, stone 0.35, mud brick 0.5. A lit hearth brings it most of the way to 20.
+- **Hired hands** (in talk, in a settlement, once a homestead is staked within 60 km): labourers and the
+  like (12 copper a day), carpenters and masons (18), by the town's wages; for 3, 7 or 14 days, paid at
+  once; three at most.
+  - They follow the wanderer, on the travel map too, and add 0.75 each to the work, or 1.1 at their
+    own craft.
+  - Told to stay, they work 8 hours a day by themselves, near or far, on the first building not done
+    there, as far as the materials at its site go. What they did is told on coming back.
+  - They can be paid to stay on, or sent home. While hired they are gone from their town.
+- **Fixed from H2:** a roof that fell in a fire no longer comes back by itself.
+- **Not yet:** board floors, windows, more than one room, buildings joined, doors that lock, hands that
+  haul or fell trees, and what a hired hand eats.

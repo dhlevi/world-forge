@@ -39,6 +39,7 @@ import { FightScreen } from './fight';
 import { ShootScreen } from './shoot';
 import { VoyageScreen } from './voyage';
 import { MercyScreen } from './mercy';
+import { HomesteadScreen } from './homestead';
 import { foeId, type Foe } from '../game/foes';
 import type { Resident } from '../world/population';
 import DeathView from './views/DeathView.vue';
@@ -66,7 +67,7 @@ export class PlayScreen extends Screen {
     const w = app.worker;
     this.session = new PlaySession(
       { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, flora: w.flora, endless: w.endless, deepAtlas: w.deepAtlas, deepWay: w.deepWay, deepWhere: w.deepWhere, deepLanding: w.deepLanding, game: w.game, towns: w.towns, markets: w.markets, seaRoute: w.seaRoute, riverLanes: w.riverLanes, faith: w.faith, faithOfLand: w.faithOfLand, hazards: w.hazards, realms: w.realms, trade: w.trade, harvests: w.harvests, request: w.request, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, starts: () => app.state.starts },
-      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), prayer: () => this.showPrayer(), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why), court: () => this.showCourt() },
+      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), prayer: () => this.showPrayer(), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why), court: () => this.showCourt(), homestead: (x, y, what) => { if (this.active) this.manager?.push(new HomesteadScreen(this, x, y, what)); } },
       o,
     );
   }

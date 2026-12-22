@@ -62,7 +62,7 @@ export function takeDownShelter(c: CampCtx, camp: CampData, quiet = false): void
   if (!s) return;
   c.game.camps.unplace(c.game, camp, s.x, s.y);
   if (s.tent) give(c, camp, s.tent);
-  if (s.x === camp.bedAt[0] && s.y === camp.bedAt[1] && has(c, 'blanket')) c.game.camps.place(c.game, camp, s.x, s.y, 'bedroll');
+  if (s.x === camp.bedAt[0] && s.y === camp.bedAt[1] && (has(c, 'blanket') || has(c, 'fur_blanket'))) c.game.camps.place(c.game, camp, s.x, s.y, 'bedroll');
   camp.shelter = undefined;
   if (!quiet) c.say(s.tent ? 'You strike the tent and pack it.' : 'You pull down the shelter.');
 }

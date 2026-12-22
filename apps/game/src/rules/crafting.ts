@@ -132,6 +132,8 @@ export interface Stock {
   items(): Item[];
   /** Benches at hand (hired, here). */
   benches: string[];
+  /** Benches of one's own beside (a homestead's: game/home-pieces.ts): the place for the work, but no tools with them. */
+  own?: string[];
   water: boolean;
   fire: boolean;
 }
@@ -332,8 +334,9 @@ export function plan(a: Actor, r: Recipe, stock: Stock, target?: Item): Plan {
   // A stone more for a piece already set: of the same kind (crafting.md, Jewellery).
   const ins = inputsFor(r.setting && target?.set ? { ...r, inputs: r.inputs.map((n) => ({ ...n, stuff: [target.set!.stuff] })) } : r, items);
   const tl = toolsFor(r, items, stock.benches);
-  const benchHere = r.bench ? stock.benches.includes(r.bench) : false;
-  const help = (r.helps ?? []).find((b) => stock.benches.includes(b)) ?? (benchHere ? r.bench! : null);
+  const places = [...stock.benches, ...(stock.own ?? [])];
+  const benchHere = r.bench ? places.includes(r.bench) : false;
+  const help = (r.helps ?? []).find((b) => places.includes(b)) ?? (benchHere ? r.bench! : null);
   const makeshift = tl.tools.some((t) => t.makeshift);
   const mods: Mod[] = [];
   if (makeshift) mods.push({ why: 'makeshift tools', value: -10 });

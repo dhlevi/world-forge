@@ -924,6 +924,9 @@
         {
           "any": [
             "hammer"
+          ],
+          "makeshift": [
+            "stone_hammer"
           ]
         }
       ],
@@ -934,6 +937,75 @@
       "outputs": [
         {
           "item": "punt"
+        }
+      ]
+    },
+    {
+      "id": "make_wooden_spade",
+      "name": "Make a wooden spade",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "any": [
+            "plank",
+            "wood_block"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "axe",
+            "hatchet",
+            "drawknife"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_axe",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "One piece of wood split and shaped: a spade for soft earth (docs/design/homestead.md, H2).",
+      "outputs": [
+        {
+          "item": "wooden_spade"
+        }
+      ]
+    },
+    {
+      "id": "make_wooden_hoe",
+      "name": "Make a wooden hoe",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 15,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "pole"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "axe",
+            "hatchet",
+            "drawknife"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_axe",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "A crooked branch trimmed and its blade hardened in the fire: a hoe for light soil.",
+      "outputs": [
+        {
+          "item": "wooden_hoe"
         }
       ]
     }

@@ -283,6 +283,24 @@
       "about": "Rolled, it can be strapped to a pack."
     },
     {
+      "id": "fur_blanket",
+      "name": "fur blanket",
+      "kind": "tool",
+      "weight": 4,
+      "bulk": 9,
+      "size": "medium",
+      "value": 40,
+      "strap": true,
+      "mend": {
+        "skill": "hideworking",
+        "kit": "awl"
+      },
+      "sold": [
+        "market"
+      ],
+      "about": "Furs sewn together, hair inward: the warmest of bedding. Rolled, it can be strapped to a pack."
+    },
+    {
       "id": "tent",
       "name": "tent",
       "kind": "tool",
@@ -372,6 +390,111 @@
       "mend": { "skill": "smithing", "at": ["forge", "anvil"] },
       "sold": ["smithy", "market"],
       "about": "A flat iron-shod blade on a long handle, for cutting turf and digging."
+    },
+    {
+      "id": "wooden_spade",
+      "name": "wooden spade",
+      "kind": "tool",
+      "weight": 1.4,
+      "bulk": 3,
+      "size": "huge",
+      "value": 3,
+      "strap": true,
+      "mend": {
+        "skill": "carpentry",
+        "kit": "tool_roll"
+      },
+      "about": "A spade whittled from one piece of wood: it digs soft earth well enough, and splits on stones (docs/design/homestead.md, H2)."
+    },
+    {
+      "id": "wooden_hoe",
+      "name": "wooden hoe",
+      "kind": "tool",
+      "weight": 1.2,
+      "bulk": 3,
+      "size": "huge",
+      "value": 3,
+      "strap": true,
+      "mend": {
+        "skill": "carpentry",
+        "kit": "tool_roll"
+      },
+      "about": "A crooked branch with its blade hardened in the fire: a hoe for light soil."
+    },
+    {
+      "id": "adze",
+      "name": "adze",
+      "plural": "adzes",
+      "kind": "tool",
+      "weight": 1.6,
+      "bulk": 1.5,
+      "size": "large",
+      "value": 14,
+      "strap": true,
+      "mend": {
+        "skill": "smithing",
+        "at": [
+          "forge",
+          "anvil"
+        ]
+      },
+      "sold": [
+        "smithy",
+        "store"
+      ],
+      "about": "A blade set across the haft like a hoe's: for hewing logs flat and squaring timbers."
+    },
+    {
+      "id": "auger",
+      "name": "auger",
+      "plural": "augers",
+      "kind": "tool",
+      "weight": 1,
+      "bulk": 1,
+      "size": "medium",
+      "value": 12,
+      "mend": {
+        "skill": "smithing",
+        "at": [
+          "forge",
+          "anvil"
+        ]
+      },
+      "sold": [
+        "smithy",
+        "store"
+      ],
+      "about": "A twisted iron bit on a cross-handle: it bores the holes for pegs and trenails."
+    },
+    {
+      "id": "scythe",
+      "name": "scythe",
+      "plural": "scythes",
+      "kind": "tool",
+      "weight": 2.5,
+      "bulk": 4,
+      "size": "huge",
+      "value": 16,
+      "strap": true,
+      "melee": {
+        "skill": "polearms",
+        "reach": 2,
+        "seconds": 2.2,
+        "cut": 6,
+        "hands": 2
+      },
+      "mend": {
+        "skill": "smithing",
+        "at": [
+          "forge",
+          "anvil"
+        ]
+      },
+      "sold": [
+        "smithy",
+        "market"
+      ],
+      "about": "A long curved blade on a crooked snath: for mowing hay and reaping grain."
     },
     {
       "id": "shovel",

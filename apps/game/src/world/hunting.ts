@@ -227,6 +227,9 @@ export function butcher(a: Actor, inv: Inventory, it: Item, now: number): { item
   // The sinew of a beast of some size (docs/design/crafting.md, stage 3): for bowstrings and lashing.
   const sinew = ({ medium: 1, large: 2, huge: 3 } as Record<string, number>)[s.size] ?? 0;
   if (sinew && grade !== 'fumble' && s.yields.some(([id]) => id === 'hide')) items.push(makeItem('sinew', { qty: sinew }));
+  // Fat cut from a beast of some size (docs/design/homestead.md, H1): for tanning soft, and tallow.
+  const fat = ({ medium: 1, large: 2, huge: 4 } as Record<string, number>)[s.size] ?? 0;
+  if (fat && grade !== 'fumble' && !s.monster && ITEM.has('fat')) items.push(makeItem('fat', { qty: grade === 'fine' ? fat + 1 : fat }));
   // A beast of great size, or a monster: a bone an artificer can anchor a spell in for good (docs/design/magic.md, Stage M3).
   if (grade !== 'fumble' && (s.size === 'huge' || s.monster) && ITEM.has('great_bone')) items.push(makeItem('great_bone'));
   const words: Record<Grade, string> = {

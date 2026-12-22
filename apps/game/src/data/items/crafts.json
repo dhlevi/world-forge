@@ -498,6 +498,43 @@
       "about": "A blade knapped from stone, sharper than it looks and quicker to blunt than iron: it cuts, carves and skins at need."
     },
     {
+      "id": "stone_hammer",
+      "name": "stone hammer",
+      "plural": "stone hammers",
+      "kind": "tool",
+      "weight": 1.4,
+      "bulk": 1,
+      "size": "medium",
+      "value": 2,
+      "belt": true,
+      "melee": {
+        "skill": "clubs",
+        "reach": 1,
+        "seconds": 1.5,
+        "bash": 4
+      },
+      "about": "A hard river stone lashed into a split haft: it drives wedges and breaks stone at need, and the first iron was worked with no better (docs/design/homestead.md, H2)."
+    },
+    {
+      "id": "stone_axe",
+      "name": "stone axe",
+      "plural": "stone axes",
+      "kind": "tool",
+      "weight": 1.6,
+      "bulk": 1.5,
+      "size": "large",
+      "value": 3,
+      "strap": true,
+      "melee": {
+        "skill": "axes",
+        "reach": 1,
+        "seconds": 1.8,
+        "cut": 5,
+        "bash": 2
+      },
+      "about": "A ground stone head lashed to a haft: it fells a tree, slowly, and blunts on every knot."
+    },
+    {
       "id": "stone_spear",
       "name": "stone-tipped spear",
       "plural": "stone-tipped spears",
@@ -640,6 +677,45 @@
       "stack": 10,
       "durable": false,
       "about": "A pelt dressed soft and supple, the fur kept on: for linings, hats and cloaks."
+    },
+    {
+      "id": "fat",
+      "name": "lump of animal fat",
+      "plural": "lumps of animal fat",
+      "kind": "goods",
+      "weight": 0.4,
+      "bulk": 0.5,
+      "size": "small",
+      "value": 2,
+      "stack": 10,
+      "durable": false,
+      "about": "Cut from a butchered beast: worked into a hide it tans it soft and supple (a brain-and-fat tan); rendered, it is tallow for candles and soap."
+    },
+    {
+      "id": "tanning_leather",
+      "name": "hide in the tan",
+      "plural": "hides in the tan",
+      "kind": "goods",
+      "weight": 1.4,
+      "bulk": 2.5,
+      "size": "medium",
+      "value": 3,
+      "stack": 10,
+      "durable": false,
+      "about": "A hide scraped of its hair and worked with bark liquor or fat, wet and stinking: stretched on a frame to cure in the wind, it becomes leather."
+    },
+    {
+      "id": "tanning_fur",
+      "name": "fur in the tan",
+      "plural": "furs in the tan",
+      "kind": "goods",
+      "weight": 1.2,
+      "bulk": 2.5,
+      "size": "medium",
+      "value": 4,
+      "stack": 10,
+      "durable": false,
+      "about": "A skin scraped on the flesh side and worked with bark liquor or fat, the hair kept: stretched on a frame to cure in the wind, it becomes a dressed fur."
     },
     {
       "id": "sinew",
@@ -1046,6 +1122,71 @@
       "durable": false,
       "sold": ["market", "store"],
       "about": "Potter's clay, wet and wrapped: to be modelled into beads and bangles and fired in the embers."
+    },
+    {
+      "id": "mud",
+      "name": "lump of mud",
+      "plural": "lumps of mud",
+      "kind": "goods",
+      "weight": 2,
+      "bulk": 1.2,
+      "size": "small",
+      "value": 0,
+      "stack": 10,
+      "durable": false,
+      "about": "Heavy wet earth from a bank or a marsh: with reeds or dry grass worked in, it makes bricks, and it beds the stones of a wall."
+    },
+    {
+      "id": "reeds",
+      "name": "bundle of reeds",
+      "plural": "bundles of reeds",
+      "kind": "goods",
+      "weight": 1,
+      "bulk": 4,
+      "size": "large",
+      "value": 0,
+      "stack": 10,
+      "durable": false,
+      "about": "Cut reeds, tied in a bundle: for thatch, for bedding, and to bind mud bricks."
+    },
+    {
+      "id": "straw",
+      "name": "bundle of dry grass",
+      "plural": "bundles of dry grass",
+      "kind": "goods",
+      "weight": 0.8,
+      "bulk": 4,
+      "size": "large",
+      "value": 0,
+      "stack": 10,
+      "durable": false,
+      "about": "Long grass cut and tied: for thatch, for bedding, and to bind mud bricks."
+    },
+    {
+      "id": "wet_brick",
+      "name": "wet mud brick",
+      "plural": "wet mud bricks",
+      "kind": "goods",
+      "weight": 4,
+      "bulk": 1.5,
+      "size": "medium",
+      "value": 0,
+      "stack": 10,
+      "durable": false,
+      "about": "A brick of mud and reeds fresh from the mould. Laid out in the open it dries hard in two or three dry days; until then it only slumps."
+    },
+    {
+      "id": "mud_brick",
+      "name": "mud brick",
+      "plural": "mud bricks",
+      "kind": "goods",
+      "weight": 3,
+      "bulk": 1.5,
+      "size": "medium",
+      "value": 0,
+      "stack": 10,
+      "durable": false,
+      "about": "A sun-dried brick of mud and reeds: light to lay, cool in summer and warm in winter."
     },
     {
       "id": "bronze_bar",

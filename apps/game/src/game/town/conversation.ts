@@ -394,6 +394,8 @@ export class Conversation {
     const rite = this.s.magic.lycan.riteOffer(this.r);
     if (rite) out.push({ id: 'rite', label: rite.label, why: cold ? 'They will not deal with you.' : rite.why });
     if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.money() ?? 0) < fee ? 'You have not the coin.' : null) });
+    // Work on the wanderer's homestead: hired for some days, or a hand already hired told what to do (game/hands.ts).
+    for (const o of this.s.hands.options(this.r)) out.push({ ...o, why: cold ? 'They will not work for you.' : o.why ?? simple });
     // A keeper of a labyrinth's gate (game/below/labyrinth.ts): the fee paid to them, and their book.
     for (const o of this.s.labyrinths.talkOptions(this.r)) out.push({ ...o, why: o.why ?? simple });
     // The keeper of the place the wanderer stands in: what it offers, as its scene (screens/scene.ts).
@@ -575,7 +577,8 @@ export class Conversation {
             this.say(r.said);
             if (r.knew) this.note('Marked on the plan of the town (V), and on the map when near.');
           }
-        } else if (id.startsWith('ev:')) {
+        } else if (id.startsWith('hand:')) this.say(this.s.hands.choose(this.r, id));
+        else if (id.startsWith('ev:')) {
           const said = this.s.events.choose(id);
           if (said) this.note(said);
         } else if (id.startsWith('q:')) {

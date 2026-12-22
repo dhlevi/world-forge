@@ -298,7 +298,8 @@ console.log('stage 3: hides and leather, bows and arrows, cord and camp gear, ch
   give(s, 'waterskin');
   await s.crafting.make('tan_hide');
   const want = Math.max(1, Math.round(ITEM.get(hideId)!.weight / 1.5));
-  ok(total(s, 'leather') === want && !has(s, hideId), `${ITEM.get(hideId)!.name} tanned into ${total(s, 'leather')} pieces of leather`);
+  // (Since homesteading's H1, a hide in the tan, to cure on a frame: hides-test.ts.)
+  ok(total(s, 'tanning_leather') === want && !has(s, hideId), `${ITEM.get(hideId)!.name} tanned into ${total(s, 'tanning_leather')} hides in the tan`);
   const pelt = ITEMS.find((d) => /^pelt_/.test(d.id))!.id;
   give(s, pelt);
   give(s, 'salt');

@@ -20,6 +20,7 @@
  *
  * Proposed numbers, to tune in play.
  */
+import { cut, fitTo } from '../actors/items/fit';
 import { G, GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { Health } from '../actors/health';
 import { stoneOf, stuffWord } from '../actors/items/stuff';
@@ -129,7 +130,7 @@ export class Crafting extends FieldWork {
     const water = this.s.body.waterBeside() || all.some((i) => i.def === 'waterskin' && (i.uses ?? 0) > 0);
     // At a hired bench, a fire and water are to hand in the workshop.
     const benches = this.benches();
-    return { items: () => all, benches, water: water || benches.length > 0, fire: this.fireBeside() || benches.length > 0 };
+    return { items: () => all, benches, own: this.s.homesteads.pieces.benchesBeside(), water: water || benches.length > 0, fire: this.fireBeside() || benches.length > 0 };
   }
 
   /** The recipes the wanderer knows, as the window shows them (decoration once for each thing that can be carved). */
@@ -253,6 +254,9 @@ export class Crafting extends FieldWork {
           this.putAway([one]);
         } else if (set) target.set = set;
       }
+      // Clothes and armour of one's own making are cut to one's own body, near enough (actors/items/fit.ts).
+      const me = this.s.player;
+      if (me) for (const it of m.items) if (cut(it)) fitTo(it, me, true);
       const left = this.putAway(m.items);
       this.s.say(`${m.text}${left.length ? ` You set ${left.length > 1 ? 'them' : 'it'} down beside you.` : ''}`);
       this.g.ground.version++;
@@ -337,6 +341,8 @@ export class Crafting extends FieldWork {
     if (c('hammer') && c('wedges')) return { words: 'hammer and wedges', makeshift: false, why: null };
     if (c('crowbar')) return { words: 'a crowbar', makeshift: true, why: null };
     if (c('hammer')) return { words: 'your hammer alone', makeshift: true, why: null };
+    // A stone hammer (docs/design/homestead.md, H2), with wedges or without: slow work.
+    if (c('stone_hammer')) return { words: c('wedges') ? 'your stone hammer and wedges' : 'your stone hammer alone', makeshift: true, why: null };
     return { words: '', makeshift: false, why: 'You need a pick, or a hammer and wedges (a crowbar or a hammer alone will do, slowly).' };
   }
 

@@ -231,7 +231,7 @@ export class PrisonPit {
   /** A night at the tunnel's end: nearer the drain; found now and then; through, out beyond the walls, the cellmate with them. */
   dig(): void {
     const d = this.prison.d!, g = this.g, inv = this.s.player?.get(Inventory), m = d.mate;
-    const tool = inv?.d.items.some((it) => it.def === 'pick' || it.def === 'spade' || it.def === 'shovel');
+    const tool = inv?.d.items.some((it) => it.def === 'pick' || it.def === 'spade' || it.def === 'shovel' || it.def === 'wooden_spade');
     const knife = inv?.d.items.some((it) => it.def === 'knife');
     const hour = Math.floor(g.time / 3600) % 24;
     // To the night (after the evening round), then the night's work, back before the morning's.

@@ -68,7 +68,7 @@ export class Digging extends FieldWork {
 
   /** The digging tool carried: a pick (anything), or a spade or shovel (earth only). */
   private tool(): { pick: boolean; spade: boolean } {
-    return { pick: this.count('pick') > 0, spade: this.count('spade') + this.count('shovel') > 0 };
+    return { pick: this.count('pick') > 0, spade: this.count('spade') + this.count('shovel') + this.count('wooden_spade') > 0 };
   }
 
   /** How long a job of so many hours takes this one (Mining shortens it, to two thirds). */

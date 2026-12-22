@@ -92,7 +92,7 @@ export const KNOW_MINING = 20, KNOW_ALCHEMY = 30;
 const VEIN_MIN = 60, OUTCROP_MIN = 15;
 /** How hard an outcrop is to notice (Mining; Alchemy 10 harder); tiles about within which, and seconds between tries. */
 const OUTCROP_DC = 30, NOTICE_R = 3, NOTICE_EVERY = 3600;
-const PICKS = ['pick'], MAKESHIFT = ['hammer', 'crowbar'];
+const PICKS = ['pick'], MAKESHIFT = ['hammer', 'crowbar', 'stone_hammer'];
 
 export class Mining extends FieldWork {
   static readonly IDS = new Set(['mine:vein', 'mine:outcrop', 'mine:crystal', 'mine:clear']);
@@ -284,7 +284,7 @@ export class Mining extends FieldWork {
     if (this.s.state.mode !== 'local' || !this.g.map.loaded(x, y)) return out;
     const tool = this.tool();
     // A fall of rock: dug through with a pick or a shovel (a hammer or crowbar at a pinch).
-    if (this.objName(x, y) === 'rockfall') out.push({ id: 'mine:clear', label: `Dig through the fallen rock (${tool?.makeshift ? `with your ${tool.name}, ` : ''}two hours)`, why: tool || this.count('shovel') || this.count('spade') ? null : 'You need a pick or a shovel to dig through it.' });
+    if (this.objName(x, y) === 'rockfall') out.push({ id: 'mine:clear', label: `Dig through the fallen rock (${tool?.makeshift ? `with your ${tool.name}, ` : ''}two hours)`, why: tool || this.count('shovel') || this.count('spade') || this.count('wooden_spade') ? null : 'You need a pick or a shovel to dig through it.' });
     const noTool = 'You need a pick (or, at a pinch, a hammer or a crowbar).';
     if (this.isVein(x, y)) out.push({ id: 'mine:vein', label: `Work the vein${this.knows() ? ` of ${this.yieldWord(this.veinOf(x, y))}` : ''} (Mining${tool?.makeshift ? `, with your ${tool.name}` : ''})`, why: tool ? null : noTool });
     if (this.isCrystal(x, y)) out.push({ id: 'mine:crystal', label: `Break off crystals (Mining${tool?.makeshift ? `, with your ${tool.name}` : ''})`, why: tool ? null : noTool });

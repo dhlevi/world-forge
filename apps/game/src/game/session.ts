@@ -84,6 +84,9 @@ import { Storms } from './weather/storms';
 import { Fires } from './weather/fires';
 import { Hazards } from './weather/hazards';
 import { Digging } from './weather/digging';
+import { Homesteads } from './homestead';
+import { Hands } from './hands';
+import { Earthwork } from './field/earthwork';
 import { Households } from './town/households';
 import { Renown } from './law/reputation';
 import { Outfits } from './law/outfits';
@@ -267,6 +270,8 @@ export interface SessionHost {
   fight?(foe: Foe): void;
   /** The arrest and the court as a dialog (screens/court.ts; game/law/court.ts). */
   court?(): void;
+  /** What can be built (or made for the house) at a tile of the homestead (screens/homestead.ts). */
+  homestead?(x: number, y: number, what: 'build' | 'furnish'): void;
 }
 
 export interface SleepOptions {
@@ -449,6 +454,12 @@ export class PlaySession {
   readonly campsAway = new CampsAway(this);
   /** Smoking, salting and drying food (game/field/preserving.ts). */
   readonly preserve = new Preserving(this);
+  /** Homesteads, and the buildings planned and built on them (game/homestead.ts; docs/design/homestead.md, H2). */
+  readonly homesteads = new Homesteads(this);
+  /** Hands hired to work on them (game/hands.ts; H3). */
+  readonly hands = new Hands(this);
+  /** Mud, reeds and dry grass gathered, and bricks laid out to dry (game/field/earthwork.ts; H3). */
+  readonly earthwork = new Earthwork(this);
   /** Crafting: the work, the benches hired, shearing and nettles (game/crafting.ts; docs/design/crafting.md). */
   readonly crafting = new Crafting(this);
   /** Magic: the spells known and carried, casting, and the spells at work (game/magic/magic.ts; docs/design/magic.md). */
@@ -1047,6 +1058,8 @@ export class PlaySession {
     sparks: () => this.fires.sparks(),
     hazards: () => this.hazards.tick(),
     digging: () => this.digging.tick(),
+    homesteads: (t) => this.homesteads.tick(t),
+    hands: (t) => this.hands.tick(t),
     fires: (t) => this.fires.tick(t),
     oils: (t) => this.oils.tick(t),
     cursing: (t, dt) => this.cursing.tick(t, dt),

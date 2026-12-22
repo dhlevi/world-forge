@@ -43,6 +43,10 @@ export const TIMED_ORDER = [
   ['fires', 'action'], ['oils', 'action'], ['cursing', 'action'],
   // The prisoner's day in the cells: meals, water, the gaoler, the end of the term (game/law/prison.ts).
   ['prison', 'action'],
+  // A homestead's roofs put back on the map, and its last visit (game/homestead.ts).
+  ['homesteads', 'action'],
+  // Hands hired for the homestead: following, at work there, or their time up (game/hands.ts).
+  ['hands', 'action'],
 ] as const satisfies readonly (readonly [string, Cadence])[];
 
 export type TimedPart = (typeof TIMED_ORDER)[number][0];

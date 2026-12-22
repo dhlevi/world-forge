@@ -415,6 +415,35 @@
       "sold": ["market", "tailor"]
     },
     {
+      "id": "fur_hat",
+      "name": "fur hat",
+      "figure": "cap",
+      "colour": "#7a6048",
+      "kind": "clothing",
+      "weight": 0.4,
+      "bulk": 2,
+      "size": "small",
+      "value": 16,
+      "wear": {
+        "regions": [
+          "head"
+        ],
+        "layer": "main",
+        "seconds": 5,
+        "warmth": 3,
+        "rain": 0.2,
+        "wind": 0.6,
+        "wool": true
+      },
+      "mend": {
+        "skill": "hideworking",
+        "kit": "awl"
+      },
+      "sold": [
+        "market"
+      ]
+    },
+    {
       "id": "veil",
       "name": "veil",
       "figure": "veil",

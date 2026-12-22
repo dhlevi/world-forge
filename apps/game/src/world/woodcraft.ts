@@ -19,7 +19,7 @@ import { woodOf } from '../actors/items/stuff';
 import { BRUSH_TOOLS } from '../rules/tasks';
 
 /** The axes, best first, and how much longer each takes to fell. */
-export const FELLING: [string, number][] = [['axe', 1], ['hatchet', 1.6]];
+export const FELLING: [string, number][] = [['axe', 1], ['hatchet', 1.6], ['stone_axe', 2.5]];
 /** Stakes cut from a pole, and the minutes each pole takes; from a stout stick, one in five minutes. */
 export const STAKES_PER_POLE = 4, POLE_MIN = 15, STICK_MIN = 5;
 

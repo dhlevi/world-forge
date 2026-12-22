@@ -7,6 +7,8 @@
  * Saves are kept in the desktop app's data folder (saves/<id>.json) or, in a browser, in the
  * page's local storage; either can be exported to a file and imported again.
  */
+import type { HomesteadSave } from './homestead';
+import type { HandsSave } from './hands';
 import type { VoyageData } from './water/voyages';
 import type { CargoData } from './economy/cargo';
 import type { PrisonSave } from './law/prison';
@@ -111,6 +113,8 @@ export interface SaveParts {
   prison?: PrisonSave;
   /** The people's records before the law: their crimes, the cells and the stocks (game/law/folk-law.ts). */
   folkLaw?: FolkLawSave;
+  /** The wanderer's homesteads and their buildings (game/homestead.ts). */
+  homestead?: HomesteadSave & HandsSave;
   /** Walls and motes made by magic for a time (game/magic/magic.ts); the spells on the wanderer are saved with them. */
   magic?: MagicSaveData;
 }

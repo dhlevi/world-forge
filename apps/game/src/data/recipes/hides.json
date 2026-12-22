@@ -1,14 +1,14 @@
 {
   "$schema": "./recipe.schema.json",
-  "about": "Hides and leather (docs/design/crafting.md, stage 3): tanning, furs, leather goods and sinew.",
+  "about": "Hides and leather (docs/design/crafting.md, stage 3; docs/design/homestead.md, H1): tanning on a frame into leather or fur, leather and fur goods, and sinew.",
   "recipes": [
     {
       "id": "tan_hide",
-      "name": "Tan a hide with bark",
+      "name": "Tan a hide for leather, with bark",
       "craft": "hides",
       "skill": "hideworking",
       "dc": 20,
-      "minutes": 480,
+      "minutes": 180,
       "inputs": [
         {
           "match": "^(hide|hide_.+)$",
@@ -34,21 +34,62 @@
         }
       ],
       "place": "water",
-      "about": "Scraped, soaked and laid down in a pit of bark liquor: slow, wet and stinking work. A big hide gives more leather.",
+      "about": "Fleshed and scraped of its hair, soaked, and worked in bark liquor beside water: wet and stinking work. Then it must be stretched on a frame to cure (a day and a half to two days of dry weather). A big hide gives more leather.",
       "outputs": [
         {
-          "item": "leather",
+          "item": "tanning_leather",
+          "perKg": 1.5
+        }
+      ]
+    },
+    {
+      "id": "tan_hide_fat",
+      "name": "Tan a hide for leather, with fat",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 20,
+      "minutes": 180,
+      "inputs": [
+        {
+          "match": "^(hide|hide_.+)$",
+          "name": "a hide",
+          "plural": "hides"
+        },
+        {
+          "item": "fat",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "place": "water",
+      "about": "Fleshed and scraped of its hair, soaked, then worked soft with fat beside water. Then it must be stretched on a frame to cure. A big hide gives more leather.",
+      "outputs": [
+        {
+          "item": "tanning_leather",
           "perKg": 1.5
         }
       ]
     },
     {
       "id": "tan_hide_lime",
-      "name": "Tan a hide with lime and bark",
+      "name": "Tan a hide for leather, with lime and bark",
       "craft": "hides",
       "skill": "hideworking",
+      "level": 10,
       "dc": 15,
-      "minutes": 300,
+      "minutes": 120,
       "inputs": [
         {
           "match": "^(hide|hide_.+)$",
@@ -77,33 +118,30 @@
         }
       ],
       "place": "water",
-      "level": 10,
-      "about": "Lime loosens the hair at once, and the tanning goes quicker and surer.",
+      "about": "Limed, the hair slips off at a touch: quicker and easier, then worked in bark liquor and stretched on a frame to cure.",
       "outputs": [
         {
-          "item": "leather",
+          "item": "tanning_leather",
           "perKg": 1.5
         }
       ]
     },
     {
-      "id": "dress_pelt",
-      "name": "Dress a pelt",
+      "id": "tan_fur",
+      "name": "Tan a skin as fur, with bark",
       "craft": "hides",
       "skill": "hideworking",
-      "dc": 20,
-      "minutes": 240,
+      "dc": 25,
+      "minutes": 180,
       "inputs": [
         {
-          "match": "^pelt_.+$",
-          "name": "a pelt",
-          "plural": "pelts"
+          "match": "^(hide|hide_.+|pelt_.+)$",
+          "name": "a hide or pelt",
+          "plural": "hides and pelts"
         },
         {
-          "any": [
-            "salt",
-            "bark"
-          ]
+          "item": "bark",
+          "qty": 3
         }
       ],
       "tools": [
@@ -119,7 +157,86 @@
           ]
         }
       ],
-      "about": "Fleshed, salted and worked soft by hand, the fur kept on.",
+      "place": "water",
+      "about": "The flesh side scraped clean and worked with bark liquor, the hair kept, beside water. Then it must be stretched on a frame to cure. A big skin gives more fur.",
+      "outputs": [
+        {
+          "item": "tanning_fur",
+          "perKg": 3
+        }
+      ]
+    },
+    {
+      "id": "tan_fur_fat",
+      "name": "Tan a skin as fur, with fat",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 25,
+      "minutes": 180,
+      "inputs": [
+        {
+          "match": "^(hide|hide_.+|pelt_.+)$",
+          "name": "a hide or pelt",
+          "plural": "hides and pelts"
+        },
+        {
+          "item": "fat",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "place": "water",
+      "about": "The flesh side scraped clean and worked soft with fat, the hair kept, beside water. Then it must be stretched on a frame to cure. A big skin gives more fur.",
+      "outputs": [
+        {
+          "item": "tanning_fur",
+          "perKg": 3
+        }
+      ]
+    },
+    {
+      "id": "dress_pelt",
+      "name": "Dress a small pelt with salt",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 20,
+      "minutes": 240,
+      "inputs": [
+        {
+          "match": "^pelt_.+$",
+          "name": "a pelt",
+          "plural": "pelts"
+        },
+        {
+          "item": "salt"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "about": "A small pelt rubbed with salt and left to dry: quick, and needs no frame, but only for the small ones (a big pelt is tanned on a frame).",
       "outputs": [
         {
           "item": "fur"
@@ -329,6 +446,318 @@
       ]
     },
     {
+      "id": "make_sandals",
+      "name": "Make sandals",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 10,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "leather"
+        },
+        {
+          "item": "cord"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife",
+            "machete",
+            "hatchet"
+          ]
+        }
+      ],
+      "about": "Soles cut from leather and laced on with cord.",
+      "outputs": [
+        {
+          "item": "sandals"
+        }
+      ]
+    },
+    {
+      "id": "make_shoes",
+      "name": "Make shoes",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 15,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "leather"
+        },
+        {
+          "item": "thread"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Turned shoes, sewn inside out and turned.",
+      "outputs": [
+        {
+          "item": "shoes"
+        }
+      ]
+    },
+    {
+      "id": "make_gloves",
+      "name": "Make leather gloves",
+      "craft": "hides",
+      "skill": "hideworking",
+      "level": 5,
+      "dc": 20,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "leather"
+        },
+        {
+          "item": "thread"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Fiddly work about the fingers.",
+      "outputs": [
+        {
+          "item": "gloves"
+        }
+      ]
+    },
+    {
+      "id": "make_boots",
+      "name": "Make boots",
+      "craft": "hides",
+      "skill": "hideworking",
+      "level": 10,
+      "dc": 25,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "leather",
+          "qty": 2
+        },
+        {
+          "item": "thread",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Stout boots to the calf, soled double.",
+      "outputs": [
+        {
+          "item": "boots"
+        }
+      ]
+    },
+    {
+      "id": "make_jerkin",
+      "name": "Make a leather jerkin",
+      "craft": "hides",
+      "skill": "hideworking",
+      "level": 20,
+      "dc": 30,
+      "minutes": 480,
+      "inputs": [
+        {
+          "item": "leather",
+          "qty": 4
+        },
+        {
+          "item": "thread",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Thick leather, boiled hard and sewn: armour of a kind.",
+      "outputs": [
+        {
+          "item": "leather_jerkin"
+        }
+      ]
+    },
+    {
+      "id": "make_mittens",
+      "name": "Make fur mittens",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 10,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "fur"
+        },
+        {
+          "item": "thread"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Fur outward, against the worst cold.",
+      "outputs": [
+        {
+          "item": "mittens"
+        }
+      ]
+    },
+    {
+      "id": "make_fur_hat",
+      "name": "Make a fur hat",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 15,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "fur"
+        },
+        {
+          "item": "thread"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "A round hat of fur, flaps over the ears.",
+      "outputs": [
+        {
+          "item": "fur_hat"
+        }
+      ]
+    },
+    {
+      "id": "make_fur_cloak",
+      "name": "Make a fur cloak",
+      "craft": "hides",
+      "skill": "hideworking",
+      "level": 15,
+      "dc": 25,
+      "minutes": 360,
+      "inputs": [
+        {
+          "item": "fur",
+          "qty": 4
+        },
+        {
+          "item": "thread",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Four furs matched and sewn: heavy, and warm as a fire.",
+      "outputs": [
+        {
+          "item": "fur_cloak"
+        }
+      ]
+    },
+    {
+      "id": "make_fur_blanket",
+      "name": "Make a fur blanket",
+      "craft": "hides",
+      "skill": "hideworking",
+      "level": 5,
+      "dc": 15,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "fur",
+          "qty": 4
+        },
+        {
+          "item": "thread",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "awl"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "Furs sewn together, hair inward: the warmest of bedding.",
+      "outputs": [
+        {
+          "item": "fur_blanket"
+        }
+      ]
+    },
+    {
       "id": "sinew_bowstring",
       "name": "Twist a bowstring of sinew",
       "craft": "hides",
@@ -363,6 +792,36 @@
       "outputs": [
         {
           "item": "bowstring"
+        }
+      ]
+    },
+    {
+      "id": "make_awl",
+      "name": "Make an awl of antler",
+      "craft": "hides",
+      "skill": "hideworking",
+      "dc": 15,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "antler"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "dagger"
+          ],
+          "makeshift": [
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "A tine of antler ground to a point, with a hank of waxed thread to it: the awl that sews leather (docs/design/homestead.md, H2).",
+      "outputs": [
+        {
+          "item": "awl"
         }
       ]
     }

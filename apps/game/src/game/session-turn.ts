@@ -114,7 +114,9 @@ export function bodyTurn(ps: PlaySession, t: number): void {
   // The deep is warmer, by the heat of the earth (docs/design/underworld.md): about 18°C in the
   // upper deep, 27°C in the lower.
   const deepZ = ps.state.mode === 'deep' ? DEEP_Z[0] : game.z !== null && game.z <= DEEP_Z[0] + 40 ? game.z : null;
-  const air = deepZ !== null ? (deepZ <= DEEP_Z[1] + 40 ? 27 : 18) : ps.belowLand() ? 11 + (w.tempC - 11) * 0.1 : inside ? w.tempC + (16 - w.tempC) * 0.6 : w.tempC;
+  // In a house of the wanderer's own, by its walls and its hearth (game/home-pieces.ts).
+  const home = inside ? ps.homesteads.pieces.airC(w.tempC) : null;
+  const air = deepZ !== null ? (deepZ <= DEEP_Z[1] + 40 ? 27 : 18) : ps.belowLand() ? 11 + (w.tempC - 11) * 0.1 : home !== null ? home : inside ? w.tempC + (16 - w.tempC) * 0.6 : w.tempC;
   const resting = game.activity === 'sleep' || game.activity === 'rest';
   const shelter = camp?.shelter && resting ? SHELTERS[camp.shelter.kind] : null;
   // The weather kept off by a spell (docs/design/magic.md, Stage M14: Weather Ward).

@@ -182,7 +182,7 @@ export class Fishing extends FieldWork {
       case 'worms': {
         const gd = GROUND_TILES[g.map.groundAt(x, y, null)];
         const sky = this.s.skyNow;
-        const tool = inv.d.items.some((i) => i.def === 'spade' || i.def === 'shovel');
+        const tool = inv.d.items.some((i) => i.def === 'spade' || i.def === 'shovel' || i.def === 'wooden_spade');
         if (!(await this.spend(30 * 60, 'Digging for worms'))) return;
         const n = wormsIn(gd?.name ?? '', sky.frozen, sky.mud > 0.15 || sky.w.rainMm > 0.3, tool);
         if (n) this.stow([makeItem('worms', { qty: n })]);

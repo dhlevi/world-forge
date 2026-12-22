@@ -27,6 +27,8 @@ export interface CampSite {
   shelter: string | null;
   /** Days since the wanderer was last there. */
   days: number;
+  /** A homestead (game/homestead.ts), not a camp: its buildings built. */
+  home?: { built: number; planned: number };
 }
 
 export class CampsAway {
@@ -112,10 +114,17 @@ export class CampsAway {
   sites(): CampSite[] {
     const g = this.g;
     // (The camps of the deep are not on the land's travel map.)
-    return g.camps.list.filter((c) => (c.z ?? null) === null).map((c) => {
+    const camps: CampSite[] = g.camps.list.filter((c) => (c.z ?? null) === null).map((c) => {
       const [lon, lat] = this.s.travel.frame.toLL([(c.x + 0.5) * TILE_M, -(c.y + 0.5) * TILE_M]);
       return { id: `camp:${c.id}`, x: c.x, y: c.y, lon, lat, fire: g.camps.fireWord(c), shelter: c.shelter ? c.shelter.kind.replace('_', '-') : null, days: Math.floor((g.time - (c.visited ?? c.made)) / 86400) };
     });
+    // The wanderer's homesteads (game/homestead.ts; docs/design/homestead.md, H2), marked as camps are.
+    const homes: CampSite[] = this.s.homesteads.list.map((h) => {
+      const [lon, lat] = this.s.travel.frame.toLL([(h.x + 0.5) * TILE_M, -(h.y + 0.5) * TILE_M]);
+      const mine = this.s.homesteads.plans.filter((p) => p.home === h.id);
+      return { id: `home:${h.id}`, x: h.x, y: h.y, lon, lat, fire: 'cold' as const, shelter: null, days: Math.floor((g.time - (h.visited ?? h.founded)) / 86400), home: { built: mine.filter((p) => p.done).length, planned: mine.filter((p) => !p.done).length } };
+    });
+    return [...camps, ...homes];
   }
 
   metresTo(t: { x: number; y: number }): number {
@@ -124,6 +133,11 @@ export class CampsAway {
 
   /** A camp in words, for the travel map. */
   words(t: CampSite): string {
+    if (t.home) {
+      const when = t.days < 1 ? 'there today' : t.days === 1 ? 'last there yesterday' : `last there ${t.days} days ago`;
+      const what = [t.home.built ? `${t.home.built} built` : '', t.home.planned ? `${t.home.planned} being built` : ''].filter(Boolean).join(', ');
+      return `Your homestead${what ? ` (${what})` : ''}, ${when}`;
+    }
     const fire = t.fire === 'burning' ? 'its fire burning' : t.fire === 'banked' ? 'its fire banked' : 'its fire cold';
     const when = t.days < 1 ? 'left today' : t.days === 1 ? 'left yesterday' : `left ${t.days} days ago`;
     return `Your camp${t.shelter ? `, with a ${t.shelter}` : ''}, ${fire}, ${when}`;
@@ -131,6 +145,15 @@ export class CampsAway {
 
   /** Goes to a camp: onto the local map at its fire when near enough, else the way there is planned. */
   goTo(t: CampSite): void {
+    if (t.home) {
+      if (this.metresTo(t) > NEAR_M) {
+        void this.s.travel.setDest([t.lon, t.lat], 'your homestead');
+        return;
+      }
+      this.s.toLocalAt(t.lon, t.lat);
+      this.s.say('You come back to your homestead.');
+      return;
+    }
     const c = this.g.camps.list.find((x) => `camp:${x.id}` === t.id);
     if (!c) return;
     if (this.metresTo(t) > NEAR_M) {

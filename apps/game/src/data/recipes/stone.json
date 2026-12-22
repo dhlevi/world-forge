@@ -22,7 +22,8 @@
           ],
           "makeshift": [
             "crowbar",
-            "axe"
+            "axe",
+            "stone_hammer"
           ]
         }
       ],
@@ -63,7 +64,8 @@
           ],
           "makeshift": [
             "pick",
-            "stone"
+            "stone",
+            "stone_hammer"
           ]
         }
       ],
@@ -103,7 +105,8 @@
           ],
           "makeshift": [
             "pick",
-            "stone"
+            "stone",
+            "stone_hammer"
           ]
         }
       ],
@@ -143,7 +146,8 @@
           ],
           "makeshift": [
             "pick",
-            "stone"
+            "stone",
+            "stone_hammer"
           ]
         }
       ],
@@ -182,7 +186,8 @@
           ],
           "makeshift": [
             "pick",
-            "stone"
+            "stone",
+            "stone_hammer"
           ]
         }
       ],
@@ -220,7 +225,8 @@
           ],
           "makeshift": [
             "pick",
-            "stone"
+            "stone",
+            "stone_hammer"
           ]
         }
       ],
@@ -259,7 +265,8 @@
           ],
           "makeshift": [
             "pick",
-            "stone"
+            "stone",
+            "stone_hammer"
           ]
         }
       ],
@@ -347,6 +354,114 @@
       "outputs": [
         {
           "item": "stone_spear"
+        }
+      ]
+    },
+    {
+      "id": "make_stone_hammer",
+      "name": "Make a stone hammer",
+      "craft": "knapping",
+      "skill": "survival",
+      "dc": 15,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "stone"
+        },
+        {
+          "any": [
+            "stick",
+            "staff"
+          ]
+        },
+        {
+          "any": [
+            "cord",
+            "sinew"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "A hard stone pecked to a waist and lashed into a split haft. It does for a hammer at need, at the mason's work and even the forge's (docs/design/homestead.md, H2).",
+      "outputs": [
+        {
+          "item": "stone_hammer"
+        }
+      ]
+    },
+    {
+      "id": "make_stone_axe",
+      "name": "Make a stone axe",
+      "craft": "knapping",
+      "skill": "survival",
+      "dc": 25,
+      "level": 5,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "stone",
+          "qty": 2
+        },
+        {
+          "any": [
+            "stick",
+            "staff"
+          ]
+        },
+        {
+          "any": [
+            "cord",
+            "sinew"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "knife",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "A head knapped and ground to an edge on a second stone, then lashed to a haft. It fells a tree in time.",
+      "outputs": [
+        {
+          "item": "stone_axe"
+        }
+      ]
+    },
+    {
+      "id": "mould_bricks",
+      "name": "Mould mud bricks",
+      "craft": "stone",
+      "skill": "masonry",
+      "dc": 5,
+      "minutes": 40,
+      "inputs": [
+        {
+          "item": "mud",
+          "qty": 4
+        },
+        {
+          "any": [
+            "reeds",
+            "straw"
+          ]
+        }
+      ],
+      "about": "Mud trodden with chopped reeds or dry grass and pressed in a frame. Lay the bricks out under the open sky to dry (docs/design/homestead.md, H3).",
+      "outputs": [
+        {
+          "item": "wet_brick",
+          "qty": 6,
+          "fine": 8
         }
       ]
     }

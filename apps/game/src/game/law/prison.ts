@@ -703,7 +703,7 @@ export class Prison {
   private dig(): void {
     const d = this.d!, g = this.g, inv = this.s.player?.get(Inventory);
     if (!inv) return;
-    const tool = inv.d.items.some((it) => it.def === 'pick' || it.def === 'spade' || it.def === 'shovel');
+    const tool = inv.d.items.some((it) => it.def === 'pick' || it.def === 'spade' || it.def === 'shovel' || it.def === 'wooden_spade');
     // To the night, then the night's work.
     const hour = Math.floor(g.time / 3600) % 24;
     this.wait(hour >= 22 ? 0 : hour < 2 ? 0 : 22 - hour);
@@ -802,7 +802,7 @@ export class Prison {
     out.push(...this.pit.ways());
     const stoneToFind = d.inPit && !d.stone && !d.walled;
     out.push({ id: 'search', label: stoneToFind ? 'Search the cell (Survival)' : 'Search the cell for something to pick a lock with (Survival)', why: d.searchedDay === Math.floor(g.time / 86400) ? 'You have searched it today.' : null });
-    const tool = inv?.d.items.some((it) => ['knife', 'pick', 'spade', 'shovel'].includes(it.def));
+    const tool = inv?.d.items.some((it) => ['knife', 'pick', 'spade', 'shovel', 'wooden_spade'].includes(it.def));
     if (d.kind === 'cell' && !d.inPit) out.push({ id: 'dig', label: `Scrape at the wall through the night${d.dug ? ` (${Math.round(d.dug * 100)} in a hundred through)` : ''}`, why: tool ? null : 'You have nothing to dig with.' });
     return out;
   }

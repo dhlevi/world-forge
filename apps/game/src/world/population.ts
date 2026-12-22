@@ -195,6 +195,8 @@ export class Population {
   shoo: (x: number, y: number, z: number | null) => void = () => {};
   /** Away from the world until a time (in the cells: game/law/folk-law.ts): not brought into the bubble meanwhile. */
   isAway: (id: string, t: number) => boolean = () => false;
+  /** Those hired away by the wanderer (game/hands.ts): the town they come from is without them; they are brought in by `extra`. */
+  hiredAway: (id: string) => boolean = () => false;
   /** What is seen to happen among them, for the log (a greeting, a sleeper stirring). */
   onSee: (text: string) => void = () => {};
   /** A person has stepped onto a tile (for the wanderer's pitfalls: game/field/trapping.ts). */
@@ -285,7 +287,7 @@ export class Population {
   /** Takes the worker's people: new ones placed (out of sight), known ones given their new plans, the rest sent off. */
   take(list: PlacedPerson[], g: PopulationView): void {
     const seen = new Set<string>();
-    for (const p of [...list, ...this.extra(g)]) {
+    for (const p of [...list.filter((x) => !this.hiredAway(x.id)), ...this.extra(g)]) {
       if (this.dead.has(p.id) || (!this.byId.has(p.id) && this.isAway(p.id, g.time))) continue;
       seen.add(p.id);
       const r = this.byId.get(p.id);
