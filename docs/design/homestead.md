@@ -299,5 +299,88 @@ settle, the first steps of a settlement.
   cities of the Old World.
 - **Hired hands** with nothing to build hoe the weeds and bring in what is ripe (not the herbs).
 - **Plant Growth** cast on one's own crops brings them on by a third.
-- **Not yet:** beasts and birds at the crops, and fences against them (H5); dung for the soil (H5); rice, vines
-  and orchards; an oven, and spices in the cooking (H6).
+- **Not yet:** rice and orchards.
+
+## Stage H5, as built (22 December 2026)
+
+`actors/data/livestock.ts` (the kinds and their items), `rules/husbandry.ts`, `game/livestock.ts`,
+`game/home-works.ts` (mangers, troughs, henhouses, hives), `game/field/stockcraft.ts` (the work, fences and hay);
+test `livestock-test.ts`. Numbers are proposed, to tune in play.
+
+- **Fences:** mark a post, then run the fence to another tile, straight or round one corner (30 paces at
+  most; 12 minutes a pace), and on from there. A pole does two paces; with an axe a log splits into four
+  poles. Trees and walls in the line are made part of it. A gate takes 2 poles or planks.
+- **Pens** are found from the map, not declared: the ground a beast can reach before something stops it. If
+  that runs off the homestead's ground, it is open. An open gate or door joins what is on both sides.
+- **The kinds:** cattle, sheep, goats, pigs, hens and ducks, sold in the markets (a cow 240 copper, a ewe 40,
+  a hen 4). The four-footed are led, six at most, on the road too. Poultry are carried, tied.
+- **Feed:** some fifty paces of good grass keep a cow in summer; a sheep or goat needs a quarter or a
+  fifth of that. When the grass stops growing they eat hay lying anywhere out of doors on the homestead
+  (a bundle a day for a cow). Pigs and poultry find part of their feed, and want a manger for the rest: roots
+  and grain for pigs, grain for poultry.
+- **Hay** is mown from the homestead's own grass with a scythe or sickle: some 6 bundles from nine paces, again
+  after 40 days, not in winter or rain.
+- **Water:** a stream, pond or well in the pen, or a trough (filled by hand or by rain). Without it they
+  die in about a week; without feed in about two weeks.
+- **A byre** (a new building, three sizes; or any house with its door open to the pen) keeps the tender from
+  hard frost, and helps against wolves.
+- **What they give:** milk after a birth (a cow 4 jugs a day, a goat 1.5, a ewe 0.6), into a bucket, pot or jug;
+  eggs by the length of the day; wool (sheared as before, and no theft from one's own); meat and hides.
+  Closed pens make dung, dug into fields for 0.12 of soil a pace.
+- **Young:** with a male in the same pen and all in good flesh. Sheep and goats breed in autumn. Cattle carry
+  280 days, sheep and goats 150, pigs 115. A clutch of up to ten eggs left in a henhouse hatches in 21
+  days (ducks 28) if there was a cock.
+- **Losses:** foxes take poultry with no henhouse (0.7 in 100 a night); wolves now and then, mostly from open
+  pens; beasts in open ground stray, and more than half come back.
+- **At the crops:** one's own beasts eat any field they can reach. Deer and hares now and then come to a field
+  that is not fenced.
+- **Bees:** a skep is bought with its bees (45 copper), or coiled from straw and set out empty for a swarm
+  in early summer. A good summer fills it (10 pots of honey, 3 cakes of wax). Taking some leaves the bees
+  their winter's store; taking all ends them. A torch carried, for its smoke, saves stings. Bees better the
+  vegetables, spices and herbs by an eighth. Candles are dipped from wax or fat.
+- **Hired hands** left at the homestead keep the troughs filled.
+- **Sold** to the drovers in any town with a market, by age and condition.
+- **Not yet:** geese and horses, riding and ploughing with oxen, names for beasts, sickness in one's own
+  herd as such, thieves (H7), and butter and cheese (H6).
+
+## Stage H6, as built (22 December 2026)
+
+`game/home-works.ts` (the works), `rules/household.ts` (brewing, sap), recipes in `cooking.json`, `stone.json`,
+`fibre.json` and `wood.json`; test `household-test.ts`. Numbers are proposed, to tune in play. The works are
+chosen in the "Build something here" window. They are benches of one's own: beside one, its recipes
+are in the crafting window.
+
+- **From mud to metal:**
+  1. **A clay oven:** 8 clay and 10 stones or mud bricks. It burns 8 mud bricks into 6 hard ones, for 3
+     firewood.
+  2. **A kiln** (20 mud bricks, 6 clay): 24 bricks at a firing, cooking pots, small pots, jugs, bowls, and
+     charcoal and lime for less wood.
+  3. **A smelting furnace** (24 fired bricks, 6 clay): iron, copper, tin, silver, gold, platinum, bronze and
+     steel. Mithril still wants a forge.
+  4. **A forge** (16 fired bricks, 4 clay, 2 blocks of stone, one the anvil): all a smith's work, with one's
+     own hammer.
+  - Clay is dug at the water's edge, where mud is: 5 to 7 lumps an hour with a spade.
+  - One's own oven or forge is cold between firings, so it is no fire to roast or warm oneself at.
+- **The oven's baking:** 6 flour make 8 loaves (on the hearthstones, 2 make 2); meat pies; honey cakes. A pie,
+  a cake or a spiced stew eaten fresh lifts the spirits. Spices have a use in the stew.
+- **Dairy:** 4 jugs of milk churn into butter, or make a fresh cheese. Laid on a shelf of one's own house, a
+  fresh cheese ripens in three weeks into one that keeps.
+- **The vat** (5 planks, 2 cords; indoors or out), with a bucket and water near:
+
+| Brew | Of | Days in the warm | Gives |
+|---|---|---|---|
+| Ale | 6 malt, 2 firewood | 8 | 6 jugs; sours after 60 days |
+| Mead | 5 honey, 1 firewood | 25 | 6 jugs; betters with half a year |
+| Cider | 30 apples | 14 | 6 jugs; sours after 150 days |
+| Wine | 16 bunches of grapes | 30 | 5 bottles; betters with half a year |
+
+  - Malt is barley wetted and dried. A vat works from 10 degrees, slowly from 3, and not in the cold. In
+    a house it never falls below 10.
+- **Vines:** cuttings from the markets of the Old World. They bear after a summer or more in a warm country,
+  later in a cool one and never in a cold one, and each summer after. Grapes left into the frost are lost.
+- **Syrup:** a broadleaf tree or a birch is tapped with a stick and a bucket. The sap runs from late January
+  to April on days of thaw after a night of frost; ten jugs boil down to a pot.
+- **Fibre:** flax and cotton are grown (cotton only where it is hot). A spinning wheel and a loom are made for
+  one's own house; the wheel needs no spindle.
+- **Not yet:** an orchard for apples, hops, a still, dyes, fulling and felt, glazes, and hired hands who bake
+  or brew.

@@ -385,9 +385,13 @@ export class Game {
   besideObject(names: string[], r = 1): TileDef | null {
     return this.nearby(r, (x, y) => {
       const o = OBJECT_TILES[this.map.object(x, y)];
-      return o && names.includes(o.name) ? o : null;
+      // (An oven or a forge of the wanderer's own is cold between its firings: no fire to cook or warm at.)
+      return o && names.includes(o.name) && !(names.includes('hearth') && this.coldAt(x, y)) ? o : null;
     });
   }
+
+  /** Whether a fireplace on the map is one of the wanderer's own works, standing cold (game/home-works.ts). */
+  coldAt: (x: number, y: number) => boolean = () => false;
 
   isVisible(x: number, y: number): boolean {
     return this.visible.has(vkey(x, y));

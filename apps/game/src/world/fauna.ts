@@ -178,6 +178,9 @@ export interface Animal {
    * or summoned. It is moved and fights by game/magic/servants.ts, not by the herds' ways.
    */
   servant?: string;
+  /** The wanderer's own, of their homestead (game/livestock.ts), by its id there; and led by them: it goes where they go. */
+  own?: string;
+  led?: boolean;
   /** Unseen by magic until then (Stage M14; game/magic/third-rank.ts). */
   unseen?: number;
   /** Walking on water by magic until then (Stage M17: Water Walk). */
@@ -276,6 +279,7 @@ export class Fauna {
   clear(now = this.lastTime): void {
     // Where each beast was is remembered, to put it back there on coming back (within hours).
     for (const h of this.herds.values()) for (const a of h.members) {
+      if (a.own) continue;
       if (this.keepWounded(a)) this.gone.add(a.id);
       else this.remember(a, now);
     }
@@ -359,7 +363,7 @@ export class Fauna {
         this.trailOf(h, g, this.pinned.get(gr.id)?.trailFrom ?? undefined);
       }
     }
-    for (const [id, h] of this.herds) if (!seen.has(id)) {
+    for (const [id, h] of this.herds) if (!seen.has(id) && !id.startsWith('own:')) {
       h.gone = true;
       this.dropUnseen(h, g);
     }
@@ -551,6 +555,21 @@ export class Fauna {
     a.g = h;
     this.herds.set(h.id, h);
     this.byTile.set(key(a.x, a.y), a);
+  }
+
+  /**
+   * Puts a beast of the wanderer's own on the map (game/livestock.ts), in the herd of its pen: it goes about
+   * there by the herds' ways, and is not dropped or forgotten with the worker's groups.
+   */
+  keep(own: string, s: Species, at: { x: number; y: number }, herd: { id: string; x: number; y: number; r: number }, now: number): Animal {
+    const home = { x: herd.x, y: herd.y, r: herd.r };
+    let h = this.herds.get(herd.id);
+    if (!h) this.herds.set(herd.id, (h = { id: herd.id, s, home, water: null, members: [], fearUntil: 0, fearFrom: null, planAt: now, gone: false }));
+    h.home = home;
+    const a: Animal = { id: `own:${own}`, s, g: h, x: at.x, y: at.y, alt: 0, perched: false, facing: 's', state: 'idle', to: null, nextAt: now, ate: now, quarry: null, chase: 0, calledAt: now, threatAt: 0, noticed: -1, own };
+    h.members.push(a);
+    this.byTile.set(key(at.x, at.y), a);
+    return a;
   }
 
   /** Takes a beast off the map: gone for the week (`gone`, killed or taken), or only out of the bubble. */
@@ -809,7 +828,7 @@ export class Fauna {
       }
     }
     // The wanderer's servant (game/magic/servants.ts) is moved and fights by the session, not by the herds' ways.
-    if (a.servant) return false;
+    if (a.servant || a.led) return false;
     // Changed into another beast by magic (game/magic/shapes.ts): its own again when the time is up.
     if (a.shaped && a.shaped.until <= g.time) {
       a.s = a.shaped.was;
@@ -859,7 +878,7 @@ export class Fauna {
       const bold = a.s.temper === 'aggressive' || (a.s.diet === 'predator' && who.winter && h.members.length >= 3 && g.time - a.ate > MEAL_H * 3600);
       if (bold && SIZE_RANK[a.s.size] >= 1 && !a.s.fly) {
         if (d <= 6 && g.time - a.threatAt > 30) this.fights.threaten(a, g);
-      } else if (a.s.temper !== 'tame' || d <= 1) {
+      } else if (!a.own && (a.s.temper !== 'tame' || d <= 1)) {
         if (d <= a.s.flee * (who.sneaking ? 0.6 : 1)) this.frighten(h, { x: g.px, y: g.py, z: this.lv }, g);
       }
     }
@@ -1019,7 +1038,7 @@ export class Fauna {
   /** The wounded kept, for saving (with those in the bubble now). */
   exportWounded(): WoundedBeast[] {
     const out = [...this.wounded];
-    for (const a of this.all()) if (a.health && !a.health.dead && a.health.d.wounds.length) out.push({ id: a.id, species: a.s.id, x: a.x, y: a.y, health: a.health.toJSON(), t: a.health.time, ...(a.lodged?.length ? { lodged: a.lodged } : {}) });
+    for (const a of this.all()) if (!a.own && a.health && !a.health.dead && a.health.d.wounds.length) out.push({ id: a.id, species: a.s.id, x: a.x, y: a.y, health: a.health.toJSON(), t: a.health.time, ...(a.lodged?.length ? { lodged: a.lodged } : {}) });
     return out;
   }
 
@@ -1036,6 +1055,11 @@ export class Fauna {
     if (a.s.temper === 'aggressive') {
       this.fights.threaten(a, g);
       return `The ${a.s.name} will not give way.`;
+    }
+    // One's own, on its halter: they change places; loose, it only moves over.
+    if (a.own) {
+      this.step(a, { x: g.px, y: g.py, z: this.lv }, g, true);
+      return `The ${a.s.name} moves over.`;
     }
     this.frighten(a.g, { x: g.px, y: g.py, z: this.lv }, g);
     for (let i = 0; i < 2; i++) this.step(a, { x: g.px, y: g.py, z: this.lv }, g, true);
@@ -1075,8 +1099,8 @@ export function animalLines(a: Animal, now: number, sign?: string | null): strin
     : a.state === 'attack' ? (a.fight?.intent === 'kill' ? 'attacking you' : 'fighting you') : a.state === 'lying' ? 'lying up'
     : a.perched ? 'perched in a tree' : a.alt > 0 ? 'flying' : a.state === 'drink' ? 'drinking' : now - a.noticed < 60 ? 'watching you' : s.diet === 'grazer' ? 'grazing' : s.diet === 'browser' ? 'browsing' : s.diet === 'seeds' ? 'pecking about' : 'nosing about';
   const out = [`${/^[aeiou]/.test(s.name) ? 'An' : 'A'} ${s.name}, ${doing}.`];
-  if (n > 1) out.push(`One of ${s.herd ? (s.fly ? 'a flock' : s.diet === 'predator' ? 'a pack' : 'a herd') : 'a group'} of ${n} ${s.plural}.`);
-  if (s.home === 'kept') out.push('Someone\'s, by the look of it.');
+  if (n > 1 && !a.own) out.push(`One of ${s.herd ? (s.fly ? 'a flock' : s.diet === 'predator' ? 'a pack' : 'a herd') : 'a group'} of ${n} ${s.plural}.`);
+  if (s.home === 'kept' && !a.own) out.push('Someone\'s, by the look of it.');
   // Sick (game/sickness/zoonoses.ts): it shows.
   if (sign) out.push(sign);
   // Its wounds, as they can be seen.

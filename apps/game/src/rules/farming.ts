@@ -25,7 +25,7 @@ export interface Plot {
   /** How it has fared (0 to 1), the days it has stood ripe, and what killed it. */
   health?: number;
   over?: number;
-  dead?: 'frost' | 'drought' | 'rot';
+  dead?: 'frost' | 'drought' | 'rot' | 'eaten';
   /** Sown by a good hand or a poor one. */
   hand?: number;
 }
@@ -45,7 +45,8 @@ export const SOIL: Readonly<Record<string, number>> = {
   grass_dry: 0.6, dry_earth: 0.45, tundra: 0.35, burnt_ground: 0.8, field: 0.8, garden_bed: 0.9, sand: 0.2, spoil: 0.25, path: 0.6, track: 0.6,
 };
 /** The least and the best soil; what a crop takes out of it, what peas and beans put back, and what lying fallow does in a year. */
-const SOIL_LEAST = 0.25, SOIL_MOST = 1.1, TIRES = 0.1, FEEDS = 0.08, FALLOW = 0.25;
+export const SOIL_LEAST = 0.25, SOIL_MOST = 1.1;
+const TIRES = 0.1, FEEDS = 0.08, FALLOW = 0.25;
 
 /** Seconds of work a tile: by the tool, best first (tilling a field, digging a bed; weeding; reaping grain). */
 export const TILL: [string, number][] = [['hoe', 480], ['spade', 540], ['shovel', 720], ['wooden_hoe', 660], ['wooden_spade', 780]];
@@ -65,7 +66,7 @@ export const REAPED: Record<string, number> = { fine: 1.1, success: 1, near: 0.9
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** An herb of alchemy grown in a bed: hardy, and it grows again when it is cut. */
-export const herbCrop = (id: string, name: string): CropDef => ({ id, name, kind: 'herb', world: 'old', seed: 'ingredient', gives: 'ingredient', n: 4, base: 4, best: 17, days: 60, frost: -40 });
+export const herbCrop = (id: string, name: string): CropDef => ({ id, name, kind: 'herb', world: 'old', seed: 'ingredient', gives: 'ingredient', n: 4, base: 4, best: 17, days: 60, frost: -40, perennial: true });
 
 /** A plot's crop. */
 export function cropOf(p: Pick<Plot, 'crop'>, herbName: (id: string) => string = (id) => id): CropDef | undefined {
@@ -77,7 +78,7 @@ export function cropOf(p: Pick<Plot, 'crop'>, herbName: (id: string) => string =
 export const dayGrowth = (c: CropDef, mean: number, light: number): number => (clamp((mean - c.base) / (c.best - c.base), 0, 1.05) * clamp(light / 13, 0.4, 1)) / c.days;
 
 /** The cold that kills it now: half grown or more, it is tenderer than a seedling under the snow. */
-export const killsAt = (c: CropDef, grow: number): number => (c.kind === 'herb' ? c.frost : grow > 0.5 && c.frost < -2 ? Math.max(c.frost, -6) : c.frost);
+export const killsAt = (c: CropDef, grow: number): number => (c.perennial ? c.frost : grow > 0.5 && c.frost < -2 ? Math.max(c.frost, -6) : c.frost);
 
 /** Hours of daylight on a day of the year at a latitude. */
 export function daylight(lat: number, doy: number): number {
@@ -91,10 +92,18 @@ export function usualC(clim: { warm: number; cold: number; lat: number }, doy: n
   return (clim.warm + clim.cold) / 2 - ((clim.warm - clim.cold) / 2) * Math.cos((2 * Math.PI * (d - 20)) / 365);
 }
 
+/** How far on a vine is, of its first growth, once its grapes are taken: the rest is a summer's. */
+export const VINE_AGAIN = 0.55;
+
 /** What will come of sowing a crop on a day of the year, as the seasons usually go: the days till it is ripe, or what stops it. */
 export function forecast(c: CropDef, clim: { warm: number; cold: number; lat: number }, doy: number): { days: number } | { why: 'cold' | 'frost' | 'never' } {
   if (usualC(clim, doy) <= c.base + 0.5) return { why: 'cold' };
   let grow = 0;
+  // Vines: a share of their growth each year, or a country too cool for them.
+  if (c.kind === 'fruit') {
+    for (let i = 0; i < 365; i++) grow += dayGrowth(c, usualC(clim, i), daylight(clim.lat, i));
+    return grow < 0.3 ? { why: 'never' } : { days: Math.round(Math.max(1, Math.ceil(1 / grow) - 0.6) * 365) };
+  }
   for (let i = 0; i < 400; i++) {
     const t = usualC(clim, (doy + i) % 365);
     // (The nights, and the cold snaps, go some six degrees below a day's usual mean.)
@@ -119,7 +128,12 @@ export function passDay(p: Plot, d: FieldDay, c: CropDef | undefined): void {
   if (grow >= 1) {
     p.over = (p.over ?? 0) + 1;
     // Left standing: grain sheds, and the rest runs to seed or rots; an herb only waits.
-    if (c.kind !== 'herb' && p.over > 28) p.health = Math.max(0, (p.health ?? 1) - 0.025);
+    // (A vine's grapes left into the frost are lost, and the vine sleeps till spring.)
+    if (c.kind === 'fruit' && (d.low < -2 || p.over > 45)) {
+      p.grow = VINE_AGAIN;
+      p.over = 0;
+    }
+    if (!c.perennial && p.over > 28) p.health = Math.max(0, (p.health ?? 1) - 0.025);
     if (c.kind !== 'grain' && d.low < killsAt(c, 1)) p.dead = 'frost';
     else if (p.health !== undefined && p.health <= 0) p.dead = 'rot';
     return;
@@ -138,13 +152,13 @@ export function passDay(p: Plot, d: FieldDay, c: CropDef | undefined): void {
 
 /** How a plot will bear, against good soil well kept (1). */
 export function bearing(p: Plot, c: CropDef, today: number): number {
-  return p.soil * (p.bed ? BED : 1) * (1 - 0.55 * p.weeds) * (p.health ?? 1) * (p.last === p.crop && c.kind !== 'herb' ? AGAIN : 1) * (c.kind === 'grain' && today - (p.sown ?? today) > 200 ? WINTERED : 1) * (p.hand ?? 1);
+  return p.soil * (p.bed ? BED : 1) * (1 - 0.55 * p.weeds) * (p.health ?? 1) * (p.last === p.crop && !c.perennial ? AGAIN : 1) * (c.kind === 'grain' && today - (p.sown ?? today) > 200 ? WINTERED : 1) * (p.hand ?? 1);
 }
 
 /** A plot after its crop is taken: bare again, the ground the poorer (or the richer); an herb grows again from the root. */
 export function cleared(p: Plot, c: CropDef): void {
-  if (c.kind === 'herb' && !p.dead) {
-    p.grow = 0.35;
+  if (c.perennial && !p.dead) {
+    p.grow = c.kind === 'fruit' ? VINE_AGAIN : 0.35;
     p.over = 0;
     p.soil = Math.max(SOIL_LEAST, p.soil - TIRES / 4);
     return;
@@ -159,7 +173,7 @@ export function cleared(p: Plot, c: CropDef): void {
 /** A crop's stage, in words. */
 export function stageWord(p: Plot, c: CropDef): string {
   const g = p.grow ?? 0;
-  if (p.dead) return { frost: 'killed by the frost', drought: 'withered for want of water', rot: 'gone over and spoilt' }[p.dead];
+  if (p.dead) return { frost: 'killed by the frost', drought: 'withered for want of water', rot: 'gone over and spoilt', eaten: 'eaten down to the ground' }[p.dead];
   if (g >= 1) return (p.over ?? 0) > 28 ? 'ripe, and going over' : c.kind === 'herb' ? 'full grown, ready to cut' : 'ripe';
   return g < 0.06 ? 'sown, not yet showing' : g < 0.25 ? 'in seedling' : g < 0.55 ? 'coming on' : g < 0.85 ? 'well grown' : 'nearly ripe';
 }

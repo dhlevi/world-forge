@@ -21,7 +21,7 @@ const KEEPS: Readonly<Record<string, number>> = {
   ingredient: 4, dried_ingredient: 180,
   dried_meat: 180, smoked_meat: 60, salt_meat: 300,
   // What a garden gives (docs/design/homestead.md, H4).
-  ...CROP_KEEPS,
+  ...CROP_KEEPS, milk: 2, egg: 25, fried_eggs: 1.5, butter: 25, fresh_cheese: 40, meat_pie: 4, honey_cake: 12, stew: 2, sap: 6,
   smoked_fish: 45, dried_fish: 180, salt_fish: 300,
 };
 

@@ -255,6 +255,64 @@
           "qty": 4
         }
       ]
+    },
+    {
+      "id": "coil_skep",
+      "name": "Coil a straw skep",
+      "craft": "fibre",
+      "skill": "survival",
+      "dc": 15,
+      "minutes": 180,
+      "inputs": [
+        {
+          "any": [
+            "straw",
+            "reeds"
+          ],
+          "qty": 4
+        },
+        {
+          "item": "cord",
+          "qty": 2
+        }
+      ],
+      "about": "Straw coiled and stitched into a dome: a house for bees (docs/design/homestead.md, H5).",
+      "outputs": [
+        {
+          "item": "skep"
+        }
+      ]
+    },
+    {
+      "id": "dip_candles",
+      "name": "Dip candles",
+      "craft": "gear",
+      "skill": "survival",
+      "dc": 10,
+      "minutes": 60,
+      "inputs": [
+        {
+          "any": [
+            "beeswax",
+            "fat"
+          ]
+        },
+        {
+          "any": [
+            "cord",
+            "thread"
+          ]
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "A wick dipped in melted wax or tallow, again and again.",
+      "outputs": [
+        {
+          "item": "candle",
+          "qty": 4
+        }
+      ]
     }
   ]
 }

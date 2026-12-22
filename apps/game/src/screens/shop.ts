@@ -29,6 +29,7 @@ import type { PlayScreen } from './play';
 import type { MarketNode, SitePlace } from '../worker/protocol';
 import { ITEM, ITEMS, type Quality } from '../actors/items/defs';
 import { GOOD, TRADE_UNITS, tradeId } from '../actors/data/goods';
+import { STOCK, STOCK_BY_ITEM } from '../rules/husbandry';
 import { CROP_WORLD } from '../actors/data/crops';
 import { BEAST_BY_ITEM, type Beast } from '../game/economy/train';
 import { itemName, itemValue, makeItem, ownWeight, type Item } from '../actors/items/item';
@@ -436,6 +437,23 @@ export class ShopScreen extends Screen {
       const b = train.add(beast);
       this.play.advance(600);
       const msg = `You buy ${itemName(w.item, true)} for ${moneyText(w.price)}. It waits beside you${b.kind === 'mule' ? ', flicking its ears' : ''}; what it carries you reach from beside it (the inventory).`;
+      this.state.message = msg;
+      this.play.say(msg);
+      return;
+    }
+    // A beast for the homestead (docs/design/homestead.md, H5): led off on its halter (poultry are carried).
+    const stock = STOCK_BY_ITEM.get(w.item.def);
+    if (stock && !STOCK[stock.kind].carried) {
+      const herd = this.play.session.stock;
+      if (herd.full) {
+        this.state.message = 'You have as many beasts on the halter as you can manage.';
+        return;
+      }
+      w.left--;
+      this.payFor(w.price);
+      const b = herd.buy(stock.kind, stock.female);
+      this.play.advance(600);
+      const msg = `You buy ${itemName(w.item, true)} for ${moneyText(w.price)}. ${b.female ? 'She' : 'He'} follows you on a halter: lead ${b.female ? 'her' : 'him'} to your homestead.`;
       this.state.message = msg;
       this.play.say(msg);
       return;

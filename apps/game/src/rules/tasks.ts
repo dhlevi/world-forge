@@ -95,7 +95,7 @@ export function eatPortion(a: Actor, inv: Inventory, it: Item): Outcome {
   const meat = it.def === 'rabbit';
   return {
     text: `${food.raw ? `You ${food.verb}, raw.` : `You ${food.verb}.`}${bad.text}`,
-    mood: bad.mood ?? (food.raw ? { id: 'ate-raw', text: meat ? 'Ate raw meat' : 'Ate it raw', value: meat ? -3 : -1 } : undefined),
+    mood: bad.mood ?? (food.raw ? { id: 'ate-raw', text: meat ? 'Ate raw meat' : 'Ate it raw', value: meat ? -3 : -1 } : food.mood && stage === 'fresh' ? { id: 'good-food', ...food.mood } : undefined),
     seconds: 5 * 60,
     ok: true,
   };

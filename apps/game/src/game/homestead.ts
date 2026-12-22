@@ -480,7 +480,7 @@ export class Homesteads {
       }
     } else if (h) {
       const small = Object.values(BUILDINGS).map((k) => this.whyNoPlan(k.id, x, y));
-      out.push({ id: 'home:build', label: 'Plan a building here (a cabin, a hut)', why: small.every(Boolean) ? small.find((w, i) => Object.values(BUILDINGS)[i].w === 4) ?? small[0] : null });
+      out.push({ id: 'home:build', label: 'Build something here (a cabin, a hut, a byre; an oven, a kiln, a vat; a manger, a hive)', why: small.every(Boolean) && !this.s.homeWorks.fits(x, y) ? small.find((w, i) => Object.values(BUILDINGS)[i].w === 4) ?? small[0] : null });
     }
     return out;
   }
@@ -505,7 +505,9 @@ export class Homesteads {
 
   /** Every building that could be planned at a tile, for the window (screens/homestead.ts). */
   offers(x: number, y: number): { id: string; name: string; needs: string; work: string; about: string; why: string | null }[] {
-    return Object.values(BUILDINGS).map((k) => ({ id: `home:plan:${k.id}`, name: cap(k.name), needs: needWords(needsOf(k)), work: `${k.w} paces by ${k.h}; ${skillWord(k.skill)}, about ${k.hours} hours alone; ${k.bare ? `${toolWords(k.tools)}, or bare hands` : toolWords(k.tools)}`, about: k.about, why: this.whyNoPlan(k.id, x, y) }));
+    // Within a house: what may stand in one (game/home-works.ts).
+    if (this.houseAt(x, y)) return this.s.homeWorks.offers(x, y);
+    return Object.values(BUILDINGS).map((k) => ({ id: `home:plan:${k.id}`, name: cap(k.name), needs: needWords(needsOf(k)), work: `${k.w} paces by ${k.h}; ${skillWord(k.skill)}, about ${k.hours} hours alone; ${k.bare ? `${toolWords(k.tools)}, or bare hands` : toolWords(k.tools)}`, about: k.about, why: this.whyNoPlan(k.id, x, y) })).concat(this.s.homeWorks.offers(x, y));
   }
 
   // ---- As time passes ---------------------------------------------------------------------------

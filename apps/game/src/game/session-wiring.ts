@@ -92,6 +92,7 @@ export function wireGame(ps: PlaySession): void {
         ps.placed.stepped(x, y, z);
       }
       ps.train.stepped(x, y, z);
+      ps.stock.stepped(x, y, z);
       ps.hauling.stepped(x, y, z);
       if (z === null) {
         ps.wild.stepped(x, y);
@@ -240,12 +241,16 @@ export function wireBubble(ps: PlaySession): void {
       // The wanderer's own beasts and handcart (game/economy/train.ts).
       ...ps.train.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.art, moving: false, sleeping: false })),
     ];
+    game.coldAt = (x, y) => !!ps.homeWorks.at(x, y);
     // A herb patch noticed, in words (game/field/herbs.ts).
-    game.objectWords = (x, y) => (game.z === null ? ps.farms.words(x, y) : null) ?? ps.herbs.words(x, y) ?? ps.mining.words(x, y);
+    game.objectWords = (x, y) => (game.z === null ? ps.farms.words(x, y) ?? ps.homeWorks.words(x, y) ?? ps.homesteads.pieces.words(x, y) : null) ?? ps.herbs.words(x, y) ?? ps.mining.words(x, y);
     game.animalAt = (x, y) => {
       // The wanderer's own beasts (game/economy/train.ts).
       const own = ps.train.describe(x, y);
       if (own) return own;
+      // Their livestock (game/livestock.ts).
+      const mine = ps.stock.at(x, y);
+      if (mine) return ps.stockcraft.look(mine);
       const a = beastAt(x, y);
       return a ? animalLines(a, game.time, ps.zoonoses.sign(a)) : null;
     };
@@ -256,6 +261,11 @@ export function wireBubble(ps: PlaySession): void {
       if (a.fight) {
         if (!quiet) ps.fights.attack({ kind: 'beast', a });
         return true;
+      }
+      // One led by the wanderer changes places with them (game/livestock.ts).
+      if (a.led) {
+        ps.fauna.shoved(a, game.px, game.py);
+        return null;
       }
       return ps.fauna.bumped(game, a);
     };

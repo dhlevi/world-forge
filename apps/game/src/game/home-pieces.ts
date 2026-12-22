@@ -52,6 +52,12 @@ export class HomePieces {
     return this.g.z === null ? this.list.find((p) => p.x === x && p.y === y) : undefined;
   }
 
+  /** A piece's name at a tile, for the look of it (game/session-wiring.ts); null if there is none, or it is plainly what it is. */
+  words(x: number, y: number): string | null {
+    const p = this.at(x, y), k = p && PIECES[p.kind];
+    return k?.bench ? `your ${k.name}` : null;
+  }
+
   /** A piece hauled to another tile (game/field/hauling.ts). */
   moved(x: number, y: number, tx: number, ty: number): void {
     const p = this.at(x, y);
@@ -233,7 +239,7 @@ export class HomePieces {
         } else out.push({ id: 'home:feed', label: 'Lay the hearth, and light it', why: why ?? (inv?.d.items.some((i) => i.def === 'flint') ? null : 'You have nothing to light a fire with.') });
       }
       if (!isHearth(p) || this.left(p) <= 0) out.push({ id: 'home:break', label: `Break up the ${k.name} (half its materials saved)`, why: this.g.ground.at(x, y).length ? 'Empty it first.' : null });
-    } else if (this.homes.houseAt(x, y) && this.obj(x, y) === 'none') out.push({ id: 'home:furnish', label: 'Make something for the house here (furniture, a hearth)' });
+    } else if (this.homes.houseAt(x, y) && this.obj(x, y) === 'none') out.push(...(this.s.homeWorks.fits(x, y) ? [{ id: 'home:build', label: 'Set up a work of the household here (an oven, a forge, a vat)' }] : []), { id: 'home:furnish', label: 'Make something for the house here (furniture, a hearth)' });
     return out;
   }
 

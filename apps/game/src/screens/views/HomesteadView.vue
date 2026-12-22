@@ -10,11 +10,11 @@ const offers = screen.offers();
 <template>
   <div class="homestead card">
     <header class="row">
-      <h2>{{ screen.what === 'build' ? 'Plan a building here' : 'Make something for the house' }}</h2>
+      <h2>{{ screen.what === 'build' ? 'Build something here' : 'Make something for the house' }}</h2>
       <span class="grow" />
       <button @click="screen.close()">Close (Esc)</button>
     </header>
-    <p class="dim small">{{ screen.what === 'build' ? 'The door will face you. Once it is staked out, bring the materials and set them down on the ground of it, or beside it.' : 'Of what you carry, and what lies in the house or beside you.' }}</p>
+    <p class="dim small">{{ screen.what === 'build' ? 'A building is staked out first, its door toward you; then bring its materials and set them down on its ground or beside it. The smaller things are made of what you carry or have beside you.' : 'Of what you carry, and what lies in the house or beside you.' }}</p>
     <ul>
       <li v-for="o in offers" :key="o.id">
         <button :disabled="!!o.why" @click="screen.choose(o.id)">{{ o.name }}</button>

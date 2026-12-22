@@ -81,6 +81,17 @@ const KINDS: Omit<BuildingKind, 'w' | 'h'>[] = [
     mishap: 'A course of bricks slumps onto your arm.',
     about: 'Sun-dried bricks laid in mud, under thatch: the easiest to build, once the bricks are dry.',
   },
+  {
+    id: 'byre', name: 'byre', skill: 'carpentry', dc: 20, hours: 32, wall: 'wall_log', floor: 'floor_earth', roof: 'thatch', keeps: 0.25,
+    phases: [
+      { upTo: 0.6, needs: { log: 8 }, what: 'the walls, logs set with gaps between' },
+      { upTo: 1, needs: { pole: 6, 'reeds|straw': 8 }, what: 'the roof, poles and thatch' },
+    ],
+    tools: [['axe', 1], ['hatchet', 1.3], ['stone_axe', 1.8]],
+    speed: [['adze', 0.85], ['saw', 0.9]],
+    mishap: 'A log slips and catches your arm.',
+    about: 'A rough shed of logs under thatch, for beasts: leave its door open to their pen, and they come in out of the frost.',
+  },
 ];
 
 /** The sizes a building may have: paces by paces, and its materials and hours against the middling size (by the length of its walls). */
@@ -133,6 +144,8 @@ export const PIECES: Record<string, PieceKind> = Object.fromEntries([
   W('stone_bench', 'stone bench', 'bench', 15, 3, { stone_block: 2 }, 'A block squared for a seat.', { skill: 'masonry', tools: STONEWORK }),
   W('workbench', 'workbench', 'workbench', 20, 6, { plank: 5, wood_block: 2 }, 'A carpenter\'s bench of one\'s own: carpentry goes easier and quicker at it (bring your own tools).', { bench: 'carpenter' }),
   W('banker', 'mason\'s banker', 'workbench', 15, 4, { stone_block: 2, plank: 2 }, 'A bench to dress stone on: masonry goes easier and quicker at it (bring your own tools).', { skill: 'masonry', tools: STONEWORK, bench: 'mason' }),
+  W('loom', 'loom', 'rack', 30, 14, { pole: 4, plank: 3, cord: 4 }, 'A standing loom: cloth is woven at it, as at a weaver\'s.', { bench: 'loom' }),
+  W('wheel', 'spinning wheel', 'sawbench', 35, 10, { plank: 2, wood_block: 2, cord: 2 }, 'A great wheel turned by hand: wool, flax and cotton are spun at it, quicker than with a spindle, and it needs none.', { bench: 'wheel' }),
   W('mill', 'pair of millstones', 'millstone', 25, 6, { millstone: 2, pole: 2 }, 'Two dressed stones, one turned on the other by a pole: grain is ground at it, and quicker than at a quern.', { skill: 'masonry', tools: STONEWORK, bench: 'mill' }),
 ].map((p) => [p.id, p]));
 

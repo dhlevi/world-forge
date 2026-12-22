@@ -58,6 +58,8 @@ import { Preserving } from './preserving';
 import { Earthwork } from './earthwork';
 import { Hauling } from './hauling';
 import { Farming } from './farming';
+import { Stockcraft } from './stockcraft';
+import { HomeWorks } from '../home-works';
 import { Crafting } from '../crafting';
 
 /** A thing that can be done at a tile, and why not, if it cannot. */
@@ -132,7 +134,7 @@ export class Fieldcraft {
   /** A lit fire at a tile or beside the wanderer. */
   private fireBeside(): [number, number] | null {
     const g = this.g;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (FIRES.has(this.objName(g.px + dx, g.py + dy))) return [g.px + dx, g.py + dy];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (FIRES.has(this.objName(g.px + dx, g.py + dy)) && !this.s.homeWorks.at(g.px + dx, g.py + dy)) return [g.px + dx, g.py + dy];
     return null;
   }
 
@@ -167,7 +169,7 @@ export class Fieldcraft {
       out.push({ id: 'fire', label: 'Light a fire here (Survival)', why: this.whyNoNewFire(x, y) });
     }
     // Roasting beside a fire.
-    if (FIRES.has(on) || (camp && camp.x === x && camp.y === y && camp.fire.lit)) {
+    if ((FIRES.has(on) && !s.homeWorks.at(x, y)) || (camp && camp.x === x && camp.y === y && camp.fire.lit)) {
       const n = this.roastable().length;
       out.push({ id: 'roast', label: 'Roast the raw meat and game you carry (Cooking)', why: n ? null : 'You carry nothing raw to roast.' });
     }
@@ -185,7 +187,7 @@ export class Fieldcraft {
       out.push({ id: 'wash', label: 'Wash' });
     } else if (outdoors && g.wetAt(x, y) === 'puddle') out.push({ id: 'drink', label: 'Drink from the puddle', why: d > 1 ? 'Go to the puddle first.' : null });
     // Felling and stakes (game/field/woodcraft.ts), pits and fences (game/field/trapping.ts; stage 3).
-    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.servants.actions(x, y), ...s.magic.high.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.herbs.actions(x, y), ...s.mining.actions(x, y), ...s.boats.actions(x, y), ...s.ferries.actions(x, y), ...s.diving.actions(x, y), ...s.devotion.actions(x, y), ...s.fires.actions(x, y), ...s.digging.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...s.homesteads.actions(x, y), ...s.earthwork.actions(x, y), ...s.farms.actions(x, y), ...s.hauling.actions(x, y), ...s.crafting.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
+    out.push(...s.climbing.actions(x, y), ...s.feats.actions(x, y), ...s.locks.actions(x, y), ...s.households.actions(x, y), ...s.labyrinths.actions(x, y), ...s.hidden.actions(x, y), ...s.servants.actions(x, y), ...s.magic.high.actions(x, y), ...s.residents.actions(x, y), ...s.wood.actions(x, y), ...s.herbs.actions(x, y), ...s.mining.actions(x, y), ...s.boats.actions(x, y), ...s.ferries.actions(x, y), ...s.diving.actions(x, y), ...s.devotion.actions(x, y), ...s.fires.actions(x, y), ...s.digging.actions(x, y), ...s.traps.actions(x, y), ...s.fishing.actions(x, y), ...s.preserve.actions(x, y), ...s.homesteads.actions(x, y), ...s.earthwork.actions(x, y), ...s.stockcraft.actions(x, y), ...s.homeWorks.actions(x, y), ...s.farms.actions(x, y), ...s.hauling.actions(x, y), ...s.crafting.actions(x, y), ...(x === s.game.px && y === s.game.py ? s.quests.fieldActions() : []));
     return out;
   }
 
@@ -299,6 +301,8 @@ export class Fieldcraft {
     if (Fishing.IDS.has(id)) await s.fishing.act(id, x, y);
     if (Preserving.IDS.has(id)) await s.preserve.act(id, x, y);
     if (id.startsWith('home:')) await s.homesteads.act(id, x, y);
+    if (Stockcraft.PREFIXES.test(id)) await s.stockcraft.act(id, x, y);
+    if (id.startsWith(HomeWorks.PREFIX)) await s.homeWorks.act(id, x, y);
     if (id.startsWith(Farming.PREFIX)) await s.farms.act(id, x, y);
     if (Hauling.IDS.has(id)) await s.hauling.act(id, x, y);
     if (Earthwork.IDS.has(id)) await s.earthwork.act(id, x, y);

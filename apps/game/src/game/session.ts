@@ -89,6 +89,9 @@ import { Hands } from './hands';
 import { Earthwork } from './field/earthwork';
 import { Hauling } from './field/hauling';
 import { Farming } from './field/farming';
+import { Livestock } from './livestock';
+import { HomeWorks } from './home-works';
+import { Stockcraft } from './field/stockcraft';
 import { Households } from './town/households';
 import { Renown } from './law/reputation';
 import { Outfits } from './law/outfits';
@@ -462,6 +465,10 @@ export class PlaySession {
   readonly hands = new Hands(this);
   /** The fields and gardens of the wanderer's homesteads (game/field/farming.ts). */
   readonly farms = new Farming(this);
+  /** Their livestock (game/livestock.ts), its mangers and henhouses and the hives (game/home-works.ts), and the work with them and their fences (game/field/stockcraft.ts). */
+  readonly stock = new Livestock(this);
+  readonly homeWorks = new HomeWorks(this);
+  readonly stockcraft = new Stockcraft(this);
   /** Heavy things dragged and pushed along the ground (game/field/hauling.ts). */
   readonly hauling = new Hauling(this);
   /** Mud, reeds and dry grass gathered, and bricks laid out to dry (game/field/earthwork.ts; H3). */
@@ -959,6 +966,7 @@ export class PlaySession {
     this.game.refresh();
     if (this.game.ensureFooting()) this.needFooting = false;
     this.train.arrived();
+    this.stock.arrived();
     this.applySky(this.skyNow);
     this.people.update(this.game);
     this.redraw();
@@ -1066,6 +1074,7 @@ export class PlaySession {
     digging: () => this.digging.tick(),
     homesteads: (t) => this.homesteads.tick(t),
     farms: (t) => this.farms.tick(t),
+    stock: (t) => this.stock.tick(t),
     hands: (t) => this.hands.tick(t),
     fires: (t) => this.fires.tick(t),
     oils: (t) => this.oils.tick(t),

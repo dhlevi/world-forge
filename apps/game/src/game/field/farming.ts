@@ -27,7 +27,8 @@ import { Skills } from '../../actors/components/index';
 import { CROPS, type CropDef } from '../../actors/data/crops';
 import { itemDef } from '../../actors/items/defs';
 import { makeItem, type Item } from '../../actors/items/item';
-import { bearing, cleared, cropOf, daylight, forecast, herbCrop, LIFT, passDay, PLANT, REAP, REAP_BARE, REAPED, SOIL, SOW, stageWord, TILL, BED_TIMES, WATER, WATER_IN, WATER_R, WEED, WEED_BARE, type FieldDay, type Plot } from '../../rules/farming';
+import { DUNG_SOIL, DUNG_TILE } from '../../rules/husbandry';
+import { bearing, cleared, cropOf, daylight, forecast, herbCrop, LIFT, passDay, PLANT, REAP, REAP_BARE, REAPED, SOIL, SOIL_MOST, SOW, stageWord, TILL, BED_TIMES, WATER, WATER_IN, WATER_R, WEED, WEED_BARE, type FieldDay, type Plot } from '../../rules/farming';
 import { INGREDIENT } from '../../rules/alchemy';
 import { HELPER, HELPERS_MOST, HOME_R, skillPace } from '../../rules/homestead';
 import { cap, chebXY } from '../../util';
@@ -170,6 +171,7 @@ export class Farming extends FieldWork {
     const { clim, doy } = this.season(), f = forecast(c, clim, doy);
     if ('why' in f) return { when: '', why: f.why === 'cold' ? 'The ground is too cold for it yet: wait for warmer days.' : f.why === 'frost' ? 'It is too late in the year: the frost would have it before it was ripe.' : 'It would never ripen in this country.' };
     const m = MONTHS[Math.floor((((doy + f.days) % 365) / 365) * 12)];
+    if (c.kind === 'fruit') return { why: null, when: `first grapes in some ${Math.max(2, Math.round(f.days / 365))} years, and each summer after` };
     return { why: null, when: f.days > 60 ? `ripe about ${m}, in some ${Math.round(f.days / 30)} months` : `ripe in some ${Math.round(f.days / 7)} weeks` };
   }
 
@@ -189,7 +191,7 @@ export class Farming extends FieldWork {
     else this.use(seed.c.seed, done.length);
     this.show();
     const w = this.ripeWords(seed.c);
-    return `You ${herb ? 'set out' : 'sow'} ${done.length} paces of ${seed.c.name}${hand > 1 ? ', even and well covered' : hand < 0.9 ? ', none too evenly' : ''}. ${w.when ? `If the weather is kind it should be ${w.when.replace(/^ripe/, herb ? 'full grown' : 'ripe')}.` : ''}`.trim();
+    return `You ${herb ? 'set out' : 'sow'} ${done.length} paces of ${seed.c.name}${hand > 1 ? ', even and well covered' : hand < 0.9 ? ', none too evenly' : ''}. ${w.when ? (seed.c.kind === 'fruit' ? `Look for ${w.when.replace(/^first/, 'the first')}.` : `If the weather is kind it should be ${w.when.replace(/^ripe/, herb ? 'full grown' : 'ripe')}.`) : ''}`.trim();
   }
 
   /** Uses up fresh handfuls of an ingredient. */
@@ -215,7 +217,7 @@ export class Farming extends FieldWork {
   }
 
   /** How far off fresh water is (tiles), up to WATER_R; null if none. */
-  private waterOff(x: number, y: number): number | null {
+  waterOff(x: number, y: number): number | null {
     const g = this.g;
     for (let r = 1; r <= WATER_R; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {
       const gr = GROUND_TILES[g.map.ground(x + dx, y + dy)];
@@ -224,7 +226,7 @@ export class Farming extends FieldWork {
     return null;
   }
 
-  private whyNoWater(x: number, y: number): string | null {
+  whyNoWater(x: number, y: number): string | null {
     if (!WATER_IN.some((id) => this.count(id))) return 'You have nothing to carry water in: a bucket would do it.';
     return this.waterOff(x, y) === null ? 'There is no water near enough to carry.' : null;
   }
@@ -245,7 +247,9 @@ export class Farming extends FieldWork {
   /** What some plots of one crop give, by how well it is brought in, and the ground after it. */
   private bring(plots: Plot[], share: number): Item[] {
     const c = this.crop(plots[0])!, today = this.today(), dice = this.g.dice;
-    const sum = plots.reduce((t, p) => t + bearing(p, c, today), 0) * c.n * share;
+    // (Bees kept on the homestead set the fruit and the pulse the better: game/home-works.ts.)
+    const h = this.homeOf(plots[0].x, plots[0].y), bees = c.kind !== 'grain' && !!h && this.s.homeWorks.flown(h.id) ? 1.12 : 1;
+    const sum = plots.reduce((t, p) => t + bearing(p, c, today), 0) * c.n * share * bees;
     const n = Math.max(share >= 1 ? 1 : 0, Math.floor(sum) + (dice.random() < sum % 1 ? 1 : 0));
     const out: Item[] = [];
     const some = (def: string, q: number) => {
@@ -311,13 +315,15 @@ export class Farming extends FieldWork {
     out.push({ id: 'farm:look', label: `Look over the ${c ? c.name : p.bed ? 'garden bed' : 'field'}` });
     if (this.ripe(p)) out.push({ id: 'farm:reap', label: `${c!.kind === 'grain' ? 'Reap' : c!.kind === 'herb' ? 'Cut' : 'Gather in'} the ${c!.name} (${c!.kind === 'herb' ? 'Herbalism' : 'Agriculture'})` });
     if (p.weeds > 0.05) out.push({ id: 'farm:weed', label: `Weed about here${this.tool(WEED) ? '' : ' (by hand; a hoe is quicker)'}` });
+    const h = this.homeOf(x, y)!, heap = this.s.stock.dung[h.id] ?? 0;
+    if (heap >= DUNG_TILE && p.soil < SOIL_MOST - 0.02) out.push({ id: 'farm:dung', label: `Dig in dung from the heap (enough for ${Math.floor(heap / DUNG_TILE)} paces)`, why: this.tool(TILL) === null ? 'You need a spade or a hoe.' : null });
     if (c && !p.dead && p.wet < 0.5) out.push({ id: 'farm:water', label: 'Water the rows here', why: this.whyNoWater(x, y) });
     if (c && !this.ripe(p)) out.push({ id: 'farm:clear', label: p.dead ? `Clear away the dead ${c.name}` : `Dig in the ${c.name}, and clear the ground` });
     if (!c) {
       const seeds = this.seeds(p);
       for (const q of seeds) {
         const w = this.ripeWords(q.c);
-        out.push({ id: `farm:sow:${q.id}`, label: `${q.c.kind === 'herb' ? 'Plant' : 'Sow'} ${q.c.name}${w.when ? ` (${w.when})` : ''}`, why: this.s.skyNow.frozen || this.s.skyNow.snowCm >= 3 ? 'The ground is frozen hard.' : w.why });
+        out.push({ id: `farm:sow:${q.id}`, label: `${q.c.perennial ? 'Plant' : 'Sow'} ${q.c.name}${w.when ? ` (${w.when})` : ''}`, why: this.s.skyNow.frozen || this.s.skyNow.snowCm >= 3 ? 'The ground is frozen hard.' : w.why });
       }
       if (!seeds.length) out.push({ id: 'farm:sow', label: 'Sow here', why: `You have no seed: the markets sell it${p.bed ? ', and a fresh herb with its root can be planted' : ''}.` });
       out.push({ id: 'farm:leave', label: 'Let this ground go back to grass' });
@@ -336,6 +342,7 @@ export class Farming extends FieldWork {
     else if (id.startsWith('farm:sow:')) said = await this.sow(x, y, id.slice(9));
     else if (id === 'farm:weed') said = await this.weed(x, y);
     else if (id === 'farm:water') said = await this.water(x, y);
+    else if (id === 'farm:dung') said = await this.spread(x, y);
     else if (id === 'farm:reap') said = await this.reap(x, y);
     else if (id === 'farm:clear') {
       const crop = p.crop, dead = !!p.dead;
@@ -359,6 +366,36 @@ export class Farming extends FieldWork {
     this.show();
     this.g.refresh();
     if (said) this.s.say(said);
+  }
+
+  // ---- Beasts among the crops, and dung from them ------------------------------------------------------
+
+  /** Beasts in the crops (game/livestock.ts): so many tiles of those given eaten down, so hard (0 to 1). The crop they were at, or null. */
+  eaten(tiles: string[], n: number, hard: number, dice: () => number): string | null {
+    const up = tiles.map((k) => this.at.get(k)).filter((p): p is Plot => !!p?.crop && !p.dead && (p.grow ?? 0) > 0.1);
+    let what: string | null = null;
+    for (; n > 0 && up.length; n--) {
+      const p = up.splice(Math.floor(dice() * up.length), 1)[0], c = this.crop(p);
+      if (!c) continue;
+      what ??= c.name;
+      p.health = Math.max(0, (p.health ?? 1) - hard);
+      p.grow = Math.max(0.1, (p.grow ?? 0) - hard * 0.6);
+      if (p.health <= 0) p.dead = 'eaten';
+    }
+    return what;
+  }
+
+  /** Dung from the homestead's pens dug in about a tile. */
+  private async spread(x: number, y: number): Promise<string> {
+    const h = this.homeOf(x, y)!, heap = this.s.stock.dung[h.id] ?? 0;
+    const tiles = this.patch(x, y, (a, b) => (this.plotAt(a, b)?.soil ?? 9) < SOIL_MOST - 0.02).slice(0, Math.floor(heap / DUNG_TILE));
+    const done = await this.over(tiles, 240, 'Dunging the ground');
+    for (const [a, b] of done) {
+      const p = this.plotAt(a, b)!;
+      p.soil = Math.min(SOIL_MOST, p.soil + DUNG_SOIL);
+    }
+    this.s.stock.dung[h.id] = heap - done.length * DUNG_TILE;
+    return done.length ? `You cart dung from the heap and dig it into ${done.length} paces of ground.` : '';
   }
 
   // ---- Magic, and hired hands -----------------------------------------------------------------------
@@ -406,6 +443,10 @@ export class Farming extends FieldWork {
   // ---- As time passes -------------------------------------------------------------------------------
 
   /** A day's weather at a homestead: its own, wherever the wanderer is. */
+  dayAt(homeId: string, day: number): FieldDay {
+    return this.weather(this.clim[homeId] ?? this.s.weather.point, day);
+  }
+
   private weather(c: ClimatePoint, day: number): FieldDay {
     const w = this.s.weather, at = HOURS.map((h) => weatherAt(w.seed, c, w.clock, day * 24 + h)), t = at.map((q) => q.tempC);
     return { mean: t.reduce((a, b) => a + b, 0) / t.length, low: Math.min(...t), rainMm: (at.reduce((n, q) => n + q.rainMm, 0) * 24) / HOURS.length, light: daylight(c.lat, dayOfYear(day * DAY)) };
@@ -413,12 +454,12 @@ export class Farming extends FieldWork {
 
   tick(_now: number): void {
     const today = this.today();
+    const near = this.s.state.mode === 'local' ? this.homeOf(this.g.px, this.g.py) : undefined;
+    if (near) this.clim[near.id] = this.s.weather.point;
     if (!this.plots.length) {
       this.day = today;
       return;
     }
-    const near = this.s.state.mode === 'local' ? this.homeOf(this.g.px, this.g.py) : undefined;
-    if (near) this.clim[near.id] = this.s.weather.point;
     if (this.day < 0) this.day = today;
     const from = Math.max(this.day, today - DAYS_MOST);
     if (from < today) {
@@ -450,6 +491,7 @@ export class Farming extends FieldWork {
     if (!c || g < 0.12) return 0;
     if (p.dead) return objectId('patch_bare') ?? 0;
     if (c.kind === 'grain' || c.id === 'maize') return g < 0.3 ? 0 : objectId('crops') ?? 0;
+    if (c.kind === 'fruit') return objectId(g < 0.2 ? 'patch_bare' : 'vines') ?? 0;
     return objectId(c.kind === 'herb' && g < 0.4 ? 'patch_bare' : g < 0.35 ? 'ferns' : 'herb_patch') ?? 0;
   }
 
@@ -461,7 +503,9 @@ export class Farming extends FieldWork {
     for (const p of this.plots) {
       if (!g.map.loaded(p.x, p.y)) continue;
       const want = this.tile(p), on = g.map.objectAt(p.x, p.y, null);
-      if (on === want || (on && !/^(crops|herb_patch|ferns|patch_bare)$/.test(OBJECT_TILES[on]?.name ?? ''))) continue;
+      if (on === want || (on && !/^(crops|herb_patch|ferns|patch_bare|vines)$/.test(OBJECT_TILES[on]?.name ?? ''))) continue;
+      // (Nothing solid grows up under anyone's feet.)
+      if (!OBJECT_TILES[want]?.pass && ((g.px === p.x && g.py === p.y) || g.personAt(p.x, p.y, null) || this.s.fauna.at(p.x, p.y))) continue;
       g.map.setObjectAt(p.x, p.y, null, want);
       n++;
     }
@@ -471,7 +515,7 @@ export class Farming extends FieldWork {
   // ---- Saving ---------------------------------------------------------------------------------------
 
   export(): FarmSave {
-    return this.plots.length ? { farms: { day: this.day, plots: this.plots.map((p) => ({ ...p })), clim: { ...this.clim } } } : {};
+    return this.plots.length || Object.keys(this.clim).length ? { farms: { day: this.day, plots: this.plots.map((p) => ({ ...p })), clim: { ...this.clim } } } : {};
   }
 
   import(d: FarmSave | undefined): void {

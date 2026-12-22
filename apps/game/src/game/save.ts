@@ -8,6 +8,7 @@
  * page's local storage; either can be exported to a file and imported again.
  */
 import type { HomesteadSave } from './homestead';
+import type { StockSave } from './livestock';
 import type { FarmSave } from './field/farming';
 import type { HandsSave } from './hands';
 import type { VoyageData } from './water/voyages';
@@ -115,7 +116,7 @@ export interface SaveParts {
   /** The people's records before the law: their crimes, the cells and the stocks (game/law/folk-law.ts). */
   folkLaw?: FolkLawSave;
   /** The wanderer's homesteads and their buildings (game/homestead.ts). */
-  homestead?: HomesteadSave & HandsSave & FarmSave;
+  homestead?: HomesteadSave & HandsSave & FarmSave & StockSave;
   /** Walls and motes made by magic for a time (game/magic/magic.ts); the spells on the wanderer are saved with them. */
   magic?: MagicSaveData;
 }

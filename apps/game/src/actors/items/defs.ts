@@ -21,6 +21,7 @@ import tools from '../../data/items/tools.json';
 import provisions from '../../data/items/provisions.json';
 import { tradeItems } from '../data/goods';
 import { cropItems } from '../data/crops';
+import { stockItems } from '../data/livestock';
 import goods from '../../data/items/goods.json';
 import crafts from '../../data/items/crafts.json';
 import gear from '../../data/items/gear.json';
@@ -172,7 +173,7 @@ export interface ItemDef {
   uses?: number;
   useWord?: string;
   /** Food and drink: what one use or portion gives (kcal 0 for a drink), and the words for it. */
-  food?: { kcal: number; water?: number; verb: string; raw?: boolean };
+  food?: { kcal: number; water?: number; verb: string; raw?: boolean; mood?: { text: string; value: number } };
   /** Books: reading teaches a skill, up to a level (actors/learning.ts). */
   teaches?: { skill: string; upTo: number };
   /** Mending when worn: the skill, and a kit that must be carried or things on the map to work beside (screens/inventory.ts). */
@@ -299,6 +300,7 @@ export function checkItem(o: unknown): string[] {
       num('food.kcal', f.kcal);
       if (f.water !== undefined) num('food.water', f.water);
       if (typeof f.verb !== 'string') bad.push('food.verb is needed ("eat a piece of the bread")');
+      if (f.mood !== undefined && (typeof f.mood !== 'object' || f.mood === null || typeof (f.mood as { text?: unknown }).text !== 'string' || typeof (f.mood as { value?: unknown }).value !== 'number')) bad.push('food.mood must be { text, value }');
       if (f.raw !== undefined && typeof f.raw !== 'boolean') bad.push('food.raw must be true or false');
       if (r.uses === undefined && r.stack === undefined) bad.push('food needs uses or a stack to eat from');
     }
@@ -438,6 +440,6 @@ function fishItems(): unknown[] {
   });
 }
 
-const faults = [...BUILT_IN.flatMap(([f, file]) => registerItems(file.items, f)), ...registerItems(beastHides(), 'the beasts\' hides'), ...registerItems(fishItems(), 'the fish'), ...registerItems(cropItems(), 'the crops'), ...registerItems(tradeItems(), 'the trade goods')];
+const faults = [...BUILT_IN.flatMap(([f, file]) => registerItems(file.items, f)), ...registerItems(beastHides(), 'the beasts\' hides'), ...registerItems(fishItems(), 'the fish'), ...registerItems(cropItems(), 'the crops'), ...registerItems(stockItems(), 'the livestock'), ...registerItems(tradeItems(), 'the trade goods')];
 faults.push(...registerGear(gear, 'gear.json'), ...checkReferences());
 if (faults.length) throw new Error(`The item data has faults:\n${faults.join('\n')}`);

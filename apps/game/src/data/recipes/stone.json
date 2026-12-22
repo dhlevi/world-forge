@@ -551,6 +551,233 @@
           "item": "millstone"
         }
       ]
+    },
+    {
+      "id": "oven_bricks",
+      "name": "Harden bricks in an oven",
+      "craft": "pottery",
+      "skill": "masonry",
+      "dc": 10,
+      "minutes": 300,
+      "inputs": [
+        {
+          "item": "mud_brick",
+          "qty": 8
+        },
+        {
+          "item": "firewood",
+          "qty": 3
+        }
+      ],
+      "bench": "oven",
+      "simple": true,
+      "about": "A few mud bricks at a time, burnt in a clay oven stoked as hot as it will bear: enough of them build a furnace.",
+      "outputs": [
+        {
+          "item": "fired_brick",
+          "qty": 6,
+          "fine": 8
+        }
+      ]
+    },
+    {
+      "id": "kiln_bricks",
+      "name": "Fire bricks in a kiln",
+      "craft": "pottery",
+      "skill": "masonry",
+      "dc": 15,
+      "minutes": 600,
+      "inputs": [
+        {
+          "item": "mud_brick",
+          "qty": 24
+        },
+        {
+          "item": "firewood",
+          "qty": 5
+        }
+      ],
+      "bench": "kiln",
+      "simple": true,
+      "about": "A kiln stacked full, and fed through a day.",
+      "outputs": [
+        {
+          "item": "fired_brick",
+          "qty": 22,
+          "fine": 24
+        }
+      ]
+    },
+    {
+      "id": "fire_cooking_pot",
+      "name": "Make a cooking pot",
+      "craft": "pottery",
+      "skill": "artistry",
+      "dc": 15,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "clay",
+          "qty": 3
+        },
+        {
+          "item": "firewood"
+        }
+      ],
+      "bench": "kiln",
+      "or": [
+        "oven"
+      ],
+      "simple": true,
+      "about": "Clay coiled, smoothed, dried and fired.",
+      "outputs": [
+        {
+          "item": "cooking_pot"
+        }
+      ]
+    },
+    {
+      "id": "fire_clay_pots",
+      "name": "Make small clay pots",
+      "craft": "pottery",
+      "skill": "artistry",
+      "dc": 10,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "clay",
+          "qty": 2
+        },
+        {
+          "item": "firewood"
+        }
+      ],
+      "bench": "kiln",
+      "or": [
+        "oven"
+      ],
+      "simple": true,
+      "about": "Little stoppered pots, for oil and salve.",
+      "outputs": [
+        {
+          "item": "clay_pot",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "id": "fire_jug",
+      "name": "Make a clay jug",
+      "craft": "pottery",
+      "skill": "artistry",
+      "dc": 20,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "clay",
+          "qty": 2
+        },
+        {
+          "item": "firewood"
+        }
+      ],
+      "bench": "kiln",
+      "or": [
+        "oven"
+      ],
+      "simple": true,
+      "about": "A jug with a pulled lip and a strap handle.",
+      "outputs": [
+        {
+          "item": "jug",
+          "stuff": "clay"
+        }
+      ]
+    },
+    {
+      "id": "fire_bowls",
+      "name": "Make clay bowls",
+      "craft": "pottery",
+      "skill": "artistry",
+      "dc": 10,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "clay",
+          "qty": 2
+        },
+        {
+          "item": "firewood"
+        }
+      ],
+      "bench": "kiln",
+      "or": [
+        "oven"
+      ],
+      "simple": true,
+      "about": "Plain bowls for the table.",
+      "outputs": [
+        {
+          "item": "bowl",
+          "qty": 3,
+          "stuff": "clay"
+        }
+      ]
+    },
+    {
+      "id": "kiln_charcoal",
+      "name": "Burn charcoal in a kiln",
+      "craft": "burning",
+      "skill": "survival",
+      "dc": 10,
+      "minutes": 480,
+      "inputs": [
+        {
+          "item": "firewood",
+          "qty": 12
+        }
+      ],
+      "bench": "kiln",
+      "simple": true,
+      "about": "Wood shut in a kiln with hardly any air: more charcoal from it than from a heap under earth.",
+      "outputs": [
+        {
+          "item": "charcoal",
+          "qty": 6,
+          "fine": 7
+        }
+      ]
+    },
+    {
+      "id": "kiln_lime",
+      "name": "Burn lime in a kiln",
+      "craft": "burning",
+      "skill": "masonry",
+      "dc": 10,
+      "minutes": 600,
+      "inputs": [
+        {
+          "item": "stone_block",
+          "qty": 2,
+          "stuff": [
+            "limestone",
+            "marble"
+          ]
+        },
+        {
+          "item": "firewood",
+          "qty": 5
+        }
+      ],
+      "bench": "kiln",
+      "simple": true,
+      "about": "Limestone burnt white and slaked.",
+      "outputs": [
+        {
+          "item": "lime",
+          "qty": 10
+        }
+      ]
     }
   ]
 }

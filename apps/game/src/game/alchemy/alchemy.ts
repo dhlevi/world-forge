@@ -49,7 +49,7 @@ const DEP_GAIN = 0.12;
 const DEP_FALL = 1;
 const DEP_FALL_DRY = 2.5;
 /** The drink in a draught of ale, a cup of wine, a swallow of spirits (Stage A2); a tavern's tankard is a draught of ale. */
-export const DRINK_OF: Record<string, number> = { ale: 10, wine: 9, spirits: 16 };
+export const DRINK_OF: Record<string, number> = { ale: 10, wine: 9, spirits: 16, mead: 12, cider: 9 };
 /** Toxicity at which the stomach turns, sickness comes, the senses go, and the body dies (before Constitution). */
 export const TOX = { turns: 30, sick: 60, senseless: 90, dies: 100 } as const;
 

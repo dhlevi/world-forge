@@ -10,7 +10,7 @@ import { background } from '../app/errors';
 import type { Actor } from '../actors/actor';
 import { itemName } from '../actors/items/item';
 import { ITEM } from '../actors/items/defs';
-import { CRAFT_NAMES, inputWords, outputWords, skillName, BENCHES } from '../rules/crafting';
+import { CRAFT_NAMES, inputWords, outputWords, skillName, BENCHES, OWN_ONLY } from '../rules/crafting';
 import type { CraftOption } from '../game/crafting';
 import type { PlayScreen } from './play';
 import CraftingView from './views/CraftingView.vue';
@@ -92,7 +92,8 @@ export class CraftingScreen extends Screen {
 
   /** The benches there are, for the help line. */
   benchNames(): string {
-    return Object.values(BENCHES).map((b) => b.name).join(' and ');
+    // (An oven or a kiln is no craftsman's to hire: those are built at a homestead.)
+    return Object.entries(BENCHES).filter(([id]) => !OWN_ONLY.has(id)).map(([, b]) => b.name).join(' and ');
   }
 
   /** Makes a thing so many times: the window closes while the work goes on, and opens again after. */

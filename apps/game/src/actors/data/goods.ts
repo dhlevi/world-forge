@@ -157,6 +157,14 @@ const BY_ID: [RegExp, string, number][] = [
   // A homestead's crops (actors/data/crops.ts).
   [/^(grain|sheaf)_/, 'grain', 0.9],
   [/^maize$/, 'maize', 0.9],
+  // Its beasts, and what they and the bees give (rules/husbandry.ts).
+  [/^(butter|fresh_cheese)$/, 'cattle', 0.7],
+  [/^(malt|cider)$/, 'grain', 0.5],
+  [/^(mead|syrup)$/, 'honey', 0.5],
+  [/^raw_cotton$/, 'cotton', 0.8],
+  [/^fired_brick$/, 'stone', 0.4],
+  [/^(stock_|milk$|egg$)/, 'cattle', 0.6],
+  [/^(honey|beeswax|bee_skep)$/, 'honey', 0.8],
   [/^spice_/, 'spices', 0.7],
   [/^salt$/, 'salt', 0.9],
   [/^(firewood|pole|stake)$/, 'timber', 0.9],

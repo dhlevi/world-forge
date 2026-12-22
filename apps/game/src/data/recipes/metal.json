@@ -31,6 +31,9 @@
           "item": "trade_iron",
           "plain": true
         }
+      ],
+      "or": [
+        "furnace"
       ]
     },
     {
@@ -62,6 +65,9 @@
           "item": "trade_copper",
           "plain": true
         }
+      ],
+      "or": [
+        "furnace"
       ]
     },
     {
@@ -93,6 +99,9 @@
           "item": "trade_tin",
           "plain": true
         }
+      ],
+      "or": [
+        "furnace"
       ]
     },
     {
@@ -125,7 +134,10 @@
           "plain": true
         }
       ],
-      "level": 10
+      "level": 10,
+      "or": [
+        "furnace"
+      ]
     },
     {
       "id": "smelt_gold",
@@ -157,7 +169,10 @@
           "plain": true
         }
       ],
-      "level": 10
+      "level": 10,
+      "or": [
+        "furnace"
+      ]
     },
     {
       "id": "alloy_bronze",
@@ -191,6 +206,9 @@
           "item": "bronze_bar",
           "qty": 5
         }
+      ],
+      "or": [
+        "furnace"
       ]
     },
     {
@@ -223,7 +241,10 @@
           "plain": true
         }
       ],
-      "level": 20
+      "level": 20,
+      "or": [
+        "furnace"
+      ]
     },
     {
       "id": "cut_gem",
@@ -270,6 +291,9 @@
           "item": "steel_bar",
           "qty": 2
         }
+      ],
+      "or": [
+        "furnace"
       ]
     },
     {

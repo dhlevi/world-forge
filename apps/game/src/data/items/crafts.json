@@ -1290,6 +1290,110 @@
       "hands": 2,
       "durable": false,
       "about": "A round stone dressed and grooved, one of the two of a mill (docs/design/homestead.md, H4)."
+    },
+    {
+      "id": "hay",
+      "name": "bundle of hay",
+      "plural": "bundles of hay",
+      "kind": "goods",
+      "weight": 0.8,
+      "bulk": 4,
+      "size": "large",
+      "value": 0,
+      "stack": 20,
+      "durable": false,
+      "about": "Grass mown and dried in the sun: feed for the winter. The beasts of a homestead find it where it lies on its ground."
+    },
+    {
+      "id": "beeswax",
+      "name": "cake of beeswax",
+      "plural": "cakes of beeswax",
+      "kind": "goods",
+      "weight": 0.2,
+      "bulk": 0.2,
+      "size": "tiny",
+      "value": 4,
+      "stack": 10,
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "Clean yellow wax, pressed from the comb: for candles, and for thread."
+    },
+    {
+      "id": "skep",
+      "name": "straw skep",
+      "plural": "straw skeps",
+      "kind": "goods",
+      "weight": 2,
+      "bulk": 30,
+      "size": "medium",
+      "value": 3,
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "A dome of coiled straw for bees to live in. Set out on a homestead, it may draw a swarm in early summer."
+    },
+    {
+      "id": "bee_skep",
+      "name": "skep of bees",
+      "plural": "skeps of bees",
+      "kind": "goods",
+      "weight": 6,
+      "bulk": 30,
+      "size": "medium",
+      "value": 45,
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "A straw skep with a swarm in it, a cloth tied over the mouth. Set it down on your homestead, and stand back."
+    },
+    {
+      "id": "fired_brick",
+      "name": "fired brick",
+      "plural": "fired bricks",
+      "kind": "goods",
+      "weight": 2.5,
+      "bulk": 1.2,
+      "size": "medium",
+      "value": 1,
+      "stack": 12,
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "A brick burnt hard and red: it stands the heat of a furnace, as a mud brick does not."
+    },
+    {
+      "id": "malt",
+      "name": "measure of malt",
+      "plural": "measures of malt",
+      "kind": "goods",
+      "weight": 0.25,
+      "bulk": 0.4,
+      "size": "tiny",
+      "value": 1,
+      "stack": 40,
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "Barley wetted, sprouted and dried again: sweet to chew, and what ale is made of."
+    },
+    {
+      "id": "raw_cotton",
+      "name": "bundle of raw cotton",
+      "plural": "bundles of raw cotton",
+      "kind": "goods",
+      "weight": 0.5,
+      "bulk": 4,
+      "size": "medium",
+      "value": 3,
+      "stack": 6,
+      "durable": false,
+      "about": "Cotton picked from the boll, its seed combed out: to be spun."
     }
   ]
 }

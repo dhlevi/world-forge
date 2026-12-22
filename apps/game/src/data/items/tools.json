@@ -607,6 +607,21 @@
         "market"
       ],
       "about": "A small stone turned by hand on another: it grinds a loaf's worth of grain in half an hour."
+    },
+    {
+      "id": "churn",
+      "name": "butter churn",
+      "plural": "butter churns",
+      "kind": "tool",
+      "weight": 3,
+      "bulk": 12,
+      "size": "medium",
+      "value": 8,
+      "sold": [
+        "market",
+        "store"
+      ],
+      "about": "A tall tub with a lid and a plunger: cream goes in, and in an hour, butter comes out."
     }
   ]
 }

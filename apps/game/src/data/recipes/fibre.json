@@ -54,7 +54,8 @@
         }
       ],
       "helps": [
-        "loom"
+        "loom",
+        "wheel"
       ],
       "outputs": [
         {
@@ -83,7 +84,8 @@
         }
       ],
       "helps": [
-        "loom"
+        "loom",
+        "wheel"
       ],
       "level": 5,
       "outputs": [
@@ -139,7 +141,8 @@
         }
       ],
       "helps": [
-        "loom"
+        "loom",
+        "wheel"
       ],
       "outputs": [
         {
@@ -271,6 +274,60 @@
       "outputs": [
         {
           "item": "bag"
+        }
+      ]
+    },
+    {
+      "id": "spin_cotton",
+      "name": "Spin cotton into thread",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 20,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "raw_cotton"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "spindle"
+          ]
+        }
+      ],
+      "helps": [
+        "loom",
+        "wheel"
+      ],
+      "about": "Soft white thread, fine enough for shirts.",
+      "outputs": [
+        {
+          "item": "thread",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "id": "weave_wide",
+      "name": "Weave wool cloth at a run",
+      "craft": "fibre",
+      "skill": "tailoring",
+      "dc": 35,
+      "minutes": 420,
+      "inputs": [
+        {
+          "item": "yarn",
+          "qty": 8
+        }
+      ],
+      "bench": "loom",
+      "level": 25,
+      "about": "A long warp set up once and woven off: less yarn wasted, and less time.",
+      "outputs": [
+        {
+          "item": "cloth",
+          "qty": 3
         }
       ]
     }

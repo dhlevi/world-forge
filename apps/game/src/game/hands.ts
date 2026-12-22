@@ -239,6 +239,7 @@ export class Hands {
       if (said) this.news.push(said);
       // Nothing left to build: they see to the fields (game/field/farming.ts).
       if (!this.s.homesteads.plans.some((p) => p.home === id && !p.done)) {
+        this.s.stockcraft.handsTend(id);
         const tended = this.s.farms.handsTend(id, ((until - from) / 3600) * (HAND_HOURS / 24) * hs.length);
         if (tended) this.news.push(tended);
       }

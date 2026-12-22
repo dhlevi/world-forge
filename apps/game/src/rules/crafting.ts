@@ -92,6 +92,8 @@ export interface Recipe {
   tools?: ToolNeed[];
   /** A bench it can only be done at. */
   bench?: string;
+  /** Other benches it can as well be done at (a furnace for a forge). */
+  or?: string[];
   /** Benches that help with it (quicker and better). */
   helps?: string[];
   /** Done beside water, or a fire. */
@@ -127,11 +129,18 @@ export const BENCHES: Record<string, BenchDef> = {
   // The alchemist's bench (docs/design/alchemy.md, Stage A2): all the apparatus, fine; brewing at it is the brewing window's.
   // Millstones of one's own (docs/design/homestead.md, H4).
   mill: { name: 'the millstones', tools: ['quern'] },
+  // The household's works (docs/design/homestead.md, H6), and its wheel.
+  oven: { name: 'an oven', tools: [] },
+  kiln: { name: 'a kiln', tools: [] },
+  furnace: { name: 'a furnace', tools: [] },
+  wheel: { name: 'a spinning wheel', tools: ['spindle'] },
   alchemist: { name: "an alchemist's bench", tools: ['mortar', 'alembic', 'retort', 'calcinator'] },
 };
 
 /** Benches of one's own whose tools are part of them (millstones): the rest are bare benches. */
-const BUILT_IN = new Set(['mill']);
+const BUILT_IN = new Set(['mill', 'wheel']);
+/** Benches that are nobody's to hire: only of one's own. */
+export const OWN_ONLY = new Set(['mill', 'wheel', 'oven', 'kiln', 'furnace']);
 
 /** What is at hand for the work. */
 export interface Stock {
@@ -150,7 +159,7 @@ export interface Stock {
 export const RECIPES: Recipe[] = [];
 export const RECIPE = new Map<string, Recipe>();
 
-const FIELDS = new Set(['id', 'name', 'craft', 'skill', 'dc', 'minutes', 'inputs', 'tools', 'bench', 'helps', 'place', 'outputs', 'level', 'simple', 'decorate', 'setting', 'engrave', 'about']);
+const FIELDS = new Set(['id', 'name', 'craft', 'skill', 'dc', 'minutes', 'inputs', 'tools', 'bench', 'or', 'helps', 'place', 'outputs', 'level', 'simple', 'decorate', 'setting', 'engrave', 'about']);
 
 /** What is wrong with one recipe as read from a file (empty when it is sound). Items must be registered first. */
 export function checkRecipe(o: unknown): string[] {
@@ -196,6 +205,7 @@ export function checkRecipe(o: unknown): string[] {
     });
   }
   if (r.bench !== undefined && !(String(r.bench) in BENCHES)) bad.push(`bench must be one of ${Object.keys(BENCHES).join(', ')}`);
+  if (r.or !== undefined && (!Array.isArray(r.or) || !r.or.every((b) => String(b) in BENCHES))) bad.push(`or must list benches (${Object.keys(BENCHES).join(', ')})`);
   if (r.helps !== undefined && (!Array.isArray(r.helps) || !r.helps.every((b) => String(b) in BENCHES))) bad.push(`helps must list benches (${Object.keys(BENCHES).join(', ')})`);
   if (r.place !== undefined && r.place !== 'water' && r.place !== 'fire') bad.push('place must be water or fire');
   if (!Array.isArray(r.outputs) || (!r.outputs.length && !r.decorate && !r.setting)) bad.push('outputs must list what it gives');
@@ -342,8 +352,8 @@ export function plan(a: Actor, r: Recipe, stock: Stock, target?: Item): Plan {
   const ins = inputsFor(r.setting && target?.set ? { ...r, inputs: r.inputs.map((n) => ({ ...n, stuff: [target.set!.stuff] })) } : r, items);
   const tl = toolsFor(r, items, [...stock.benches, ...(stock.own ?? []).filter((b) => BUILT_IN.has(b))]);
   const places = [...stock.benches, ...(stock.own ?? [])];
-  const benchHere = r.bench ? places.includes(r.bench) : false;
-  const help = (r.helps ?? []).find((b) => places.includes(b)) ?? (benchHere ? r.bench! : null);
+  const bench = r.bench ? [r.bench, ...(r.or ?? [])].find((b) => places.includes(b)) : undefined, benchHere = !!bench;
+  const help = (r.helps ?? []).find((b) => places.includes(b)) ?? (bench ?? null);
   const makeshift = tl.tools.some((t) => t.makeshift);
   const mods: Mod[] = [];
   if (makeshift) mods.push({ why: 'makeshift tools', value: -10 });
@@ -360,7 +370,7 @@ export function plan(a: Actor, r: Recipe, stock: Stock, target?: Item): Plan {
     ?? (r.setting && !target ? 'Choose a piece of jewellery to set the stone in.' : null)
     ?? (r.setting && target && !settable(target) ? `The ${itemName(target)} cannot take ${target.set ? 'another' : 'a'} stone.` : null)
     ?? (r.engrave && target && !engravable(target) ? `The ${itemName(target)} cannot be engraved.` : null)
-    ?? (r.bench && !benchHere ? `It is done at ${BENCHES[r.bench].name}: hire one at a workshop.` : null)
+    ?? (r.bench && !benchHere ? `It is done at ${[r.bench, ...(r.or ?? [])].map((b) => BENCHES[b].name).join(' or ')}: ${OWN_ONLY.has(r.bench) ? 'build one at a homestead of your own' : 'hire one at a workshop, or build your own at a homestead'}.` : null)
     ?? ins.why ?? lacks ?? tl.why
     ?? (r.place === 'water' && !stock.water ? 'It needs water: work beside a stream, a well or a lake, or carry a full waterskin.' : null)
     ?? (r.place === 'fire' && !stock.fire ? 'It needs a fire beside you.' : null);
@@ -497,7 +507,7 @@ export function engravable(it: Item): boolean {
 export const CRAFT_NAMES: Record<string, string> = {
   wood: 'Woodwork', bows: 'Bows and arrows', stone: 'Stonework', knapping: 'Knapping', hides: 'Hides and leather', fibre: 'Fibre and cloth',
   gear: 'Cord and camp gear', boats: 'Rafts and boats', burning: 'Charcoal and lime', decoration: 'Decoration', metal: 'Smelting', forge: 'Forging', bronze: 'Bronze casting', jewellery: 'Jewellery',
-  cooking: 'Threshing, milling and cooking',
+  pottery: 'Bricks and pottery', cooking: 'Threshing, milling and cooking',
 };
 
 /** The skill's name, for the window. */

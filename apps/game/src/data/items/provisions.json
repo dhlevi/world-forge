@@ -549,6 +549,274 @@
       },
       "durable": false,
       "about": "What the garden gives, boiled down thick with a handful of grain."
+    },
+    {
+      "id": "milk",
+      "name": "jug of milk",
+      "plural": "jugs of milk",
+      "kind": "food",
+      "weight": 0.6,
+      "bulk": 0.6,
+      "size": "small",
+      "value": 1,
+      "stack": 6,
+      "food": {
+        "kcal": 320,
+        "water": 0.45,
+        "verb": "drink a jug of milk"
+      },
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "Warm from the beast: it sours in a couple of days."
+    },
+    {
+      "id": "egg",
+      "name": "egg",
+      "plural": "eggs",
+      "kind": "food",
+      "weight": 0.06,
+      "bulk": 0.08,
+      "size": "tiny",
+      "value": 1,
+      "stack": 24,
+      "food": {
+        "kcal": 75,
+        "verb": "suck an egg raw"
+      },
+      "durable": false,
+      "sold": [
+        "market"
+      ]
+    },
+    {
+      "id": "fried_eggs",
+      "name": "dish of fried eggs",
+      "plural": "dishes of fried eggs",
+      "kind": "food",
+      "weight": 0.2,
+      "bulk": 0.3,
+      "size": "small",
+      "value": 2,
+      "stack": 4,
+      "food": {
+        "kcal": 330,
+        "verb": "eat a dish of fried eggs"
+      },
+      "durable": false
+    },
+    {
+      "id": "honey",
+      "name": "pot of honey",
+      "plural": "pots of honey",
+      "kind": "food",
+      "weight": 0.5,
+      "bulk": 0.4,
+      "size": "small",
+      "value": 4,
+      "stack": 6,
+      "uses": 4,
+      "useWord": "spoonfuls",
+      "food": {
+        "kcal": 380,
+        "verb": "eat a spoonful of honey"
+      },
+      "durable": false,
+      "sold": [
+        "market"
+      ],
+      "about": "Honey run from the comb: it keeps for ever."
+    },
+    {
+      "id": "butter",
+      "name": "pat of butter",
+      "plural": "pats of butter",
+      "kind": "food",
+      "weight": 0.25,
+      "bulk": 0.3,
+      "size": "small",
+      "value": 3,
+      "stack": 6,
+      "uses": 4,
+      "useWord": "portions",
+      "food": {
+        "kcal": 450,
+        "verb": "eat some butter"
+      },
+      "durable": false,
+      "about": "Cream churned till it comes: it keeps some weeks in the cool.",
+      "sold": [
+        "market"
+      ]
+    },
+    {
+      "id": "fresh_cheese",
+      "name": "fresh cheese",
+      "plural": "fresh cheeses",
+      "kind": "food",
+      "weight": 0.5,
+      "bulk": 0.6,
+      "size": "small",
+      "value": 2,
+      "stack": 4,
+      "uses": 5,
+      "useWord": "portions",
+      "food": {
+        "kcal": 330,
+        "verb": "eat some of the soft fresh cheese"
+      },
+      "durable": false,
+      "about": "Curds pressed in a cloth: good now, and better left to ripen three weeks on a shelf of your house."
+    },
+    {
+      "id": "meat_pie",
+      "name": "meat pie",
+      "plural": "meat pies",
+      "kind": "food",
+      "weight": 0.5,
+      "bulk": 0.6,
+      "size": "small",
+      "value": 5,
+      "stack": 4,
+      "uses": 2,
+      "useWord": "portions",
+      "food": {
+        "kcal": 620,
+        "verb": "eat a meat pie",
+        "mood": {
+          "text": "A good meat pie",
+          "value": 2
+        }
+      },
+      "durable": false,
+      "about": "Meat and onions under a crust, baked in an oven."
+    },
+    {
+      "id": "honey_cake",
+      "name": "honey cake",
+      "plural": "honey cakes",
+      "kind": "food",
+      "weight": 0.3,
+      "bulk": 0.4,
+      "size": "small",
+      "value": 4,
+      "stack": 6,
+      "uses": 2,
+      "useWord": "portions",
+      "food": {
+        "kcal": 420,
+        "verb": "eat a honey cake",
+        "mood": {
+          "text": "A honey cake",
+          "value": 3
+        }
+      },
+      "durable": false,
+      "about": "Flour, eggs and honey, baked in an oven: for feast days, or any day."
+    },
+    {
+      "id": "stew",
+      "name": "bowl of spiced stew",
+      "plural": "bowls of spiced stew",
+      "kind": "food",
+      "weight": 0.6,
+      "bulk": 0.7,
+      "size": "small",
+      "value": 4,
+      "stack": 4,
+      "food": {
+        "kcal": 520,
+        "water": 0.35,
+        "verb": "eat a bowl of spiced stew",
+        "mood": {
+          "text": "A rich spiced stew",
+          "value": 3
+        }
+      },
+      "durable": false,
+      "about": "Meat and roots cooked long together, with spice to lift them."
+    },
+    {
+      "id": "syrup",
+      "name": "pot of syrup",
+      "plural": "pots of syrup",
+      "kind": "food",
+      "weight": 0.5,
+      "bulk": 0.6,
+      "size": "small",
+      "value": 6,
+      "stack": 6,
+      "uses": 4,
+      "useWord": "spoonfuls",
+      "food": {
+        "kcal": 350,
+        "verb": "eat a spoonful of syrup"
+      },
+      "durable": false,
+      "about": "The sap of a tree boiled down, dark and sweet: it keeps for ever."
+    },
+    {
+      "id": "sap",
+      "name": "jug of sap",
+      "plural": "jugs of sap",
+      "kind": "food",
+      "weight": 1,
+      "bulk": 1.2,
+      "size": "small",
+      "value": 0,
+      "stack": 12,
+      "food": {
+        "kcal": 25,
+        "water": 0.5,
+        "verb": "drink a jug of sweet watery sap"
+      },
+      "durable": false,
+      "about": "Sap from a tapped tree, thin and hardly sweet: ten jugs boil down to one pot of syrup."
+    },
+    {
+      "id": "mead",
+      "name": "jug of mead",
+      "plural": "jugs of mead",
+      "kind": "drink",
+      "weight": 1.3,
+      "bulk": 1.5,
+      "size": "small",
+      "value": 8,
+      "uses": 3,
+      "useWord": "draughts",
+      "food": {
+        "kcal": 170,
+        "water": 0.25,
+        "verb": "drink a draught of mead"
+      },
+      "durable": false,
+      "sold": [
+        "tavern"
+      ],
+      "about": "Honey and water, long in the vat: sweet, strong, and kept for guests."
+    },
+    {
+      "id": "cider",
+      "name": "jug of cider",
+      "plural": "jugs of cider",
+      "kind": "drink",
+      "weight": 1.3,
+      "bulk": 1.5,
+      "size": "small",
+      "value": 3,
+      "uses": 3,
+      "useWord": "draughts",
+      "food": {
+        "kcal": 110,
+        "water": 0.3,
+        "verb": "drink a draught of cider"
+      },
+      "durable": false,
+      "sold": [
+        "tavern"
+      ],
+      "about": "Apples pressed and left to work: sharp and clear."
     }
   ]
 }

@@ -179,21 +179,13 @@
           }
         },
         "bench": {
-          "enum": [
-            "carpenter",
-            "loom",
-            "mason"
-          ],
-          "description": "Only done at this bench."
+          "description": "Only done at this bench.",
+          "type": "string"
         },
         "helps": {
           "type": "array",
           "items": {
-            "enum": [
-              "carpenter",
-              "loom",
-              "mason"
-            ]
+            "type": "string"
           }
         },
         "place": {
@@ -229,6 +221,13 @@
         "engrave": {
           "type": "boolean",
           "description": "With decorate: engraves a piece of metal jewellery or a smith's weapon or armour instead of carving wood or stone."
+        },
+        "or": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Other benches it can as well be done at."
         }
       }
     }

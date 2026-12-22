@@ -159,7 +159,10 @@ export class Hauling extends FieldWork {
       g.map.setObjectAt(x, y, h.z, id);
       for (const t of trees) g.ground.put(x, y, t);
       if (h.obj === 'chest') this.s.sites.opened.add(tileKey(x, y, h.z));
-      if (h.z === null) this.s.homesteads.pieces.moved(h.x, h.y, x, y);
+      if (h.z === null) {
+        this.s.homesteads.pieces.moved(h.x, h.y, x, y);
+        this.s.homeWorks.moved(h.x, h.y, x, y);
+      }
     } else g.ground.put(x, y, g.ground.take(h.x, h.y, h.uid!));
     [h.x, h.y] = [x, y];
     g.ground.version++;

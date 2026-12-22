@@ -28,6 +28,8 @@ export const HERB_DRY_H = 12;
 export const TAN_H = { tanning_leather: 40, tanning_fur: 48 } as Record<string, number>;
 /** Hours of dry weather that dry a mud brick laid out in the open (docs/design/homestead.md, H3). */
 export const BRICK_H = 48;
+/** Days a fresh cheese ripens on a shelf (docs/design/homestead.md, H6). */
+export const RIPE_H = 21 * 24;
 const CURED: Record<string, string> = { tanning_leather: 'leather', tanning_fur: 'fur' };
 
 /** What each raw food becomes, smoked, salted or dried (null: it cannot be). */
@@ -69,7 +71,7 @@ export class Preserving extends FieldWork {
     const g = this.g;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const x = g.px + dx, y = g.py + dy;
-      if (FIRES.has(OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '')) return true;
+      if (FIRES.has(OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '') && !this.s.homeWorks.at(x, y)) return true;
     }
     return false;
   }
@@ -79,7 +81,7 @@ export class Preserving extends FieldWork {
     if (!inv || this.s.state.mode !== 'local') return out;
     const raw = this.raw();
     const on = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '';
-    if (FIRES.has(on) && raw.length) out.push({ id: 'smoke', label: `Smoke the meat and fish you carry over the fire (Cooking, ${SMOKE_H} hours)` });
+    if (FIRES.has(on) && !this.s.homeWorks.at(x, y) && raw.length) out.push({ id: 'smoke', label: `Smoke the meat and fish you carry over the fire (Cooking, ${SMOKE_H} hours)` });
     // Hides and furs in the tan stretched on a frame to cure (docs/design/homestead.md, H1): a rack, at a camp.
     if (x === g.px && y === g.py && this.tanning().length) {
       const camp = g.z === null || inTheDeep(g) ? g.camps.at(x, y) : undefined, home = this.s.homesteads.at(x, y);
@@ -203,6 +205,16 @@ export function dryRacks(items: Iterable<Item>, hours: number, wet: boolean): nu
   let done = 0;
   for (const it of items) {
     if (it.drying === undefined) continue;
+    // A cheese ripening on its shelf, under a roof.
+    if (it.def === 'fresh_cheese') {
+      it.drying += hours;
+      if (it.drying < RIPE_H) continue;
+      it.def = 'cheese';
+      it.drying = undefined;
+      it.aged = undefined;
+      done++;
+      continue;
+    }
     if (!wet) it.drying += hours;
     // Fresh herbs (alchemy, Stage A1) dry sooner, and keep their name.
     // A mud brick laid out to dry (game/field/earthwork.ts).

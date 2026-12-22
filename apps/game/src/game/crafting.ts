@@ -120,7 +120,7 @@ export class Crafting extends FieldWork {
 
   private fireBeside(): boolean {
     const g = this.g;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (FIRES.has(OBJECT_TILES[g.map.objectAt(g.px + dx, g.py + dy, g.z)]?.name ?? '')) return true;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (FIRES.has(OBJECT_TILES[g.map.objectAt(g.px + dx, g.py + dy, g.z)]?.name ?? '') && !this.s.homeWorks.at(g.px + dx, g.py + dy)) return true;
     const camp = g.camps.at(g.px, g.py);
     return !!camp?.fire.lit && chebXY(camp.x, camp.y, g.px, g.py) <= 1;
   }
@@ -131,7 +131,7 @@ export class Crafting extends FieldWork {
     const water = this.s.body.waterBeside() || all.some((i) => i.def === 'waterskin' && (i.uses ?? 0) > 0);
     // At a hired bench, a fire and water are to hand in the workshop.
     const benches = this.benches();
-    return { items: () => all, benches, own: this.s.homesteads.pieces.benchesBeside(), water: water || benches.length > 0, fire: this.fireBeside() || benches.length > 0 };
+    return { items: () => all, benches, own: [...this.s.homesteads.pieces.benchesBeside(), ...this.s.homeWorks.benchesBeside()], water: water || benches.length > 0, fire: this.fireBeside() || benches.length > 0 };
   }
 
   /** The recipes the wanderer knows, as the window shows them (decoration once for each thing that can be carved). */
@@ -389,8 +389,8 @@ export class Crafting extends FieldWork {
       const fleece = makeItem('raw_wool', { quality: r.grade === 'fine' ? 'fine' : r.grade === 'near' ? 'poor' : 'common' });
       const left = this.stow([fleece]);
       this.s.say(`You shear the sheep${r.grade === 'near' ? ', raggedly,' : ''} and roll up its fleece${left.length ? ', and set it down at your feet' : ''}.`);
-      // Sheep are someone's: the shepherd's loss, if anyone sees.
-      this.s.justice.theftFrom('a shepherd', 6, 'a sheep\'s fleece', []);
+      // Sheep are someone's: the shepherd's loss, if anyone sees (but for the wanderer's own: game/livestock.ts).
+      if (!beast.own) this.s.justice.theftFrom('a shepherd', 6, 'a sheep\'s fleece', []);
       return;
     }
     if (what === 'quarry') {

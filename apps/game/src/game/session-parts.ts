@@ -29,7 +29,7 @@ export function exportParts(s: PlaySession): SaveParts {
     cargo: s.cargo.export(),
     prison: s.prison.export(),
     folkLaw: s.folkLaw.export(),
-    homestead: { ...s.homesteads.export(), ...s.hands.export(), ...s.farms.export() },
+    homestead: { ...s.homesteads.export(), ...s.hands.export(), ...s.farms.export(), ...s.stock.export() },
   };
 }
 
@@ -62,6 +62,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.homesteads.import(r?.homestead);
   s.hands.import(r?.homestead);
   s.farms.import(r?.homestead);
+  s.stock.import(r?.homestead);
   if (r?.law) s.law.import(r.law);
   if (r?.story) {
     s.quests.import(r.story.quests);

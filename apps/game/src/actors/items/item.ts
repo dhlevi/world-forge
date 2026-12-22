@@ -63,6 +63,8 @@ export interface Item {
   condition: number;
   /** Uses or portions left, for things that have them. */
   uses?: number;
+  /** Fodder begun on: how much of one of them the beasts have eaten (game/livestock.ts). */
+  eaten?: number;
   /** A name of its own ("patron's letter"). */
   name?: string;
   /** Its cloth's colour ("#rrggbb"), where it differs from the kind's (a resident's dyed tunic). */

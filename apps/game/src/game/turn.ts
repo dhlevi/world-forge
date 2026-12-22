@@ -47,6 +47,8 @@ export const TIMED_ORDER = [
   ['homesteads', 'action'],
   // Its fields, each day's weather passing over them (game/field/farming.ts).
   ['farms', 'hour'],
+  // Its beasts: on the map about the wanderer, each day passing over them (game/livestock.ts).
+  ['stock', 'action'],
   // Hands hired for the homestead: following, at work there, or their time up (game/hands.ts).
   ['hands', 'action'],
 ] as const satisfies readonly (readonly [string, Cadence])[];

@@ -19,6 +19,7 @@ import { Health } from '../actors/health';
 import { ITEM } from '../actors/items/defs';
 import { SMALL_SHARE } from '../actors/items/item';
 import { smallFolk } from '../actors/items/fit';
+import { BEASTS } from './economy/train';
 
 /** The version saves are written at. Raise it with each new upgrade step. */
 export const SAVE_VERSION = 7;
@@ -227,7 +228,7 @@ export function checkSave(s: Json): string[] {
     need(!isObj(mk) || mk.barters === undefined || (isObj(mk.barters) && Object.values(mk.barters).every((b) => isObj(b) && isNum(b.paid) && isNum(b.credit))), "the day's barter is damaged");
     const tr = pp.train;
     need(tr === undefined || (isObj(tr) && Array.isArray(tr.beasts)
-      && tr.beasts.every((b) => isObj(b) && (b.kind === 'mule' || b.kind === 'cart') && isNum(b.x) && isNum(b.y) && Array.isArray(b.cargo) && b.cargo.every((i) => isObj(i) && typeof i.uid === 'string' && typeof i.def === 'string'))), 'the pack beasts are damaged');
+      && tr.beasts.every((b) => isObj(b) && typeof b.kind === 'string' && Object.hasOwn(BEASTS, b.kind) && isNum(b.x) && isNum(b.y) && Array.isArray(b.cargo) && b.cargo.every((i) => isObj(i) && typeof i.uid === 'string' && typeof i.def === 'string'))), 'the pack beasts are damaged');
   }
   return bad;
 }

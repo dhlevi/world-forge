@@ -85,7 +85,7 @@ console.log('mud, reeds and bricks');
 
 console.log('the buildings');
 {
-  ok(Object.keys(BUILDINGS).length === 9 && BUILDINGS.log_cabin.w === 5 && needsOf(BUILDINGS.log_cabin).log === 12, 'log, stone and mud brick, in three sizes; the log cabin as it was');
+  ok(Object.keys(BUILDINGS).length === 12 && BUILDINGS.log_cabin.w === 5 && needsOf(BUILDINGS.log_cabin).log === 12, 'log, stone, mud brick and byre, in three sizes; the log cabin as it was');
   ok(needsOf(BUILDINGS.stone_hut_small).stone_block < 20 && needsOf(BUILDINGS.stone_hut_large).stone_block > 20, 'a smaller takes less, a larger more');
   const s = await play();
   const none = await built(s, 'stone_hut');
@@ -99,7 +99,7 @@ console.log('the buildings');
   const s2 = await play();
   const p = await built(s2, 'mud_hut_large');
   ok(!!p.done && obj(s2, p.x0 + 6, p.y0) === 'wall_adobe' && s2.game.map.roofs.get(`hs:${p.id}`)!.w === 7, 'a large mud-brick hut, with bare hands');
-  ok(s2.homesteads.offers(X + 10, Y).length === 9 && s2.homesteads.offers(X + 10, Y).every((o) => !o.why), 'every kind and size offered in the window');
+  ok(s2.homesteads.offers(X + 10, Y).filter((o) => o.id.startsWith('home:plan:')).length === 12 && s2.homesteads.offers(X + 10, Y).every((o) => !o.why || o.id.startsWith('works:')), 'every kind and size offered in the window');
   const s3 = await play();
   const q = await built(s3, 'mud_hut_small');
   ok(!!q.done && ground(s3, q.x0 + 1, q.y0 + 1) === 'floor_earth' && ground(s3, q.x0, q.y0 + 3) !== 'floor_earth', 'a small one, two paces by two within');

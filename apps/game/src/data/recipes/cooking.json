@@ -59,7 +59,7 @@
       ],
       "place": "fire",
       "simple": true,
-      "about": "Flour and water worked to a dough, and baked in the embers under an upturned pot or on a hot stone.",
+      "about": "Flour and water worked to a dough, and baked in the embers under an upturned pot or on a hot stone. An oven of your own bakes more from less.",
       "outputs": [
         {
           "item": "bread",
@@ -166,6 +166,328 @@
         {
           "item": "pottage",
           "qty": 3
+        }
+      ]
+    },
+    {
+      "id": "fry_eggs",
+      "name": "Fry eggs",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 5,
+      "minutes": 10,
+      "inputs": [
+        {
+          "item": "egg",
+          "qty": 4
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "On a hot stone, or in the pan if there is one.",
+      "outputs": [
+        {
+          "item": "fried_eggs"
+        }
+      ]
+    },
+    {
+      "id": "oven_bread",
+      "name": "Bake a batch of bread",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 10,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "flour",
+          "qty": 6
+        },
+        {
+          "item": "firewood"
+        }
+      ],
+      "bench": "oven",
+      "simple": true,
+      "about": "The oven fired, raked out and swept, and the loaves set on its floor: more bread for the flour, and better.",
+      "outputs": [
+        {
+          "item": "bread",
+          "qty": 8,
+          "fine": 9
+        }
+      ]
+    },
+    {
+      "id": "oven_pie",
+      "name": "Bake meat pies",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 20,
+      "minutes": 100,
+      "inputs": [
+        {
+          "item": "flour",
+          "qty": 2
+        },
+        {
+          "any": [
+            "raw_meat",
+            "rabbit"
+          ],
+          "qty": 2
+        },
+        {
+          "any": [
+            "onion",
+            "leek",
+            "carrot",
+            "turnip"
+          ],
+          "qty": 2
+        },
+        {
+          "item": "firewood"
+        }
+      ],
+      "bench": "oven",
+      "simple": true,
+      "about": "Meat and onions under a crust.",
+      "outputs": [
+        {
+          "item": "meat_pie",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "id": "oven_cake",
+      "name": "Bake honey cakes",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 25,
+      "minutes": 80,
+      "inputs": [
+        {
+          "item": "flour",
+          "qty": 2
+        },
+        {
+          "item": "egg",
+          "qty": 3
+        },
+        {
+          "any": [
+            "honey",
+            "syrup"
+          ]
+        },
+        {
+          "item": "firewood"
+        }
+      ],
+      "bench": "oven",
+      "simple": true,
+      "about": "Sweet cakes, brushed with honey as they come from the oven.",
+      "outputs": [
+        {
+          "item": "honey_cake",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "id": "boil_stew",
+      "name": "Cook a spiced stew",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 20,
+      "minutes": 90,
+      "inputs": [
+        {
+          "any": [
+            "raw_meat",
+            "rabbit"
+          ]
+        },
+        {
+          "any": [
+            "maize",
+            "cabbage",
+            "beet",
+            "turnip",
+            "carrot",
+            "onion",
+            "leek",
+            "peas",
+            "beans",
+            "kidney_beans",
+            "potato",
+            "squash",
+            "tomato",
+            "roots"
+          ],
+          "qty": 2
+        },
+        {
+          "any": [
+            "spice_mustard",
+            "spice_coriander",
+            "spice_cumin",
+            "spice_caraway",
+            "spice_saffron",
+            "spice_pepper",
+            "spice_chilli"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "cooking_pot"
+          ],
+          "makeshift": [
+            "bowl",
+            "clay_pot"
+          ]
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "Meat and roots cooked long, with a pinch of spice.",
+      "outputs": [
+        {
+          "item": "stew",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": "churn_butter",
+      "name": "Churn butter",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 10,
+      "minutes": 60,
+      "inputs": [
+        {
+          "item": "milk",
+          "qty": 4
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "churn"
+          ],
+          "makeshift": [
+            "jug",
+            "cooking_pot"
+          ]
+        }
+      ],
+      "simple": true,
+      "about": "The cream skimmed off and beaten till it comes.",
+      "outputs": [
+        {
+          "item": "butter",
+          "qty": 1,
+          "fine": 2
+        }
+      ]
+    },
+    {
+      "id": "press_cheese",
+      "name": "Press a fresh cheese",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 15,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "milk",
+          "qty": 4
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "cooking_pot"
+          ],
+          "makeshift": [
+            "bowl",
+            "clay_pot"
+          ]
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "Milk warmed and turned, the curds cut, drained and pressed. Ripened on a shelf of your own house for three weeks, it is a cheese that keeps.",
+      "outputs": [
+        {
+          "item": "fresh_cheese",
+          "qty": 1,
+          "fine": 2
+        }
+      ]
+    },
+    {
+      "id": "make_malt",
+      "name": "Malt barley",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 10,
+      "minutes": 90,
+      "inputs": [
+        {
+          "item": "grain_barley",
+          "qty": 6
+        }
+      ],
+      "place": "water",
+      "simple": true,
+      "about": "Barley steeped till it sprouts, then dried and rubbed clean.",
+      "outputs": [
+        {
+          "item": "malt",
+          "qty": 6
+        }
+      ]
+    },
+    {
+      "id": "boil_syrup",
+      "name": "Boil sap for syrup",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 10,
+      "minutes": 150,
+      "inputs": [
+        {
+          "item": "sap",
+          "qty": 10
+        },
+        {
+          "item": "firewood",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "cooking_pot"
+          ],
+          "makeshift": [
+            "bowl",
+            "clay_pot"
+          ]
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "Ten jugs of sap, boiled down to one pot.",
+      "outputs": [
+        {
+          "item": "syrup"
         }
       ]
     }

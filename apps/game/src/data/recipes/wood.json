@@ -1142,6 +1142,49 @@
           "item": "bucket"
         }
       ]
+    },
+    {
+      "id": "make_churn",
+      "name": "Make a butter churn",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 20,
+      "minutes": 180,
+      "inputs": [
+        {
+          "item": "plank",
+          "qty": 2
+        },
+        {
+          "item": "pole"
+        },
+        {
+          "item": "cord"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "axe",
+            "hatchet",
+            "drawknife"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_axe",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "about": "Staves bound into a tall tub, with a lid and a plunger.",
+      "outputs": [
+        {
+          "item": "churn"
+        }
+      ]
     }
   ]
 }
