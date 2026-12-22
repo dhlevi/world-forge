@@ -334,7 +334,7 @@ function onKey(e: KeyboardEvent): void {
   }
   // Looking up and down the levels (a slice of the map); moving, or Esc, comes back.
   if (hud.mode === 'play' && (e.key === '<' || e.key === '>')) {
-    st.view = Math.max(-4, Math.min(4, st.view + (e.key === '<' ? 1 : -1)));
+    st.view = Math.max(-4, Math.min(game.lookUpMost(), st.view + (e.key === '<' ? 1 : -1)));
     e.preventDefault();
     redraw();
     return;

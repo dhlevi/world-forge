@@ -434,6 +434,19 @@ for (const [seed, tags] of [[71, ['medium']], [3003, ['large', 'snow']], [512, [
     if (p.levels.length) {
       hollows++;
       check(`grove ${seed}'s hollow tree`, () => planGrove(g, [10, 10], land));
+      // The way in can be walked to: in by a gap in the trunk, straight on (never slantwise), from the clearing.
+      const by = new Map(p.surface.map((e) => [`${e.x},${e.y}`, e])), on = (x: number, y: number) => OBJECT_TILES[by.get(`${x},${y}`)?.object ?? 0].name;
+      const rope = p.surface.find((e) => e.object !== undefined && OBJECT_TILES[e.object].name === 'ladder_down')!;
+      const seen = new Set([`${rope.x},${rope.y}`]), todo: [number, number][] = [[rope.x, rope.y]];
+      for (const [x, y] of todo) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = `${x + dx},${y + dy}`, e = by.get(k);
+        if (seen.has(k) || !e || (e.object && !OBJECT_TILES[e.object].pass)) continue;
+        seen.add(k);
+        todo.push([x + dx, y + dy]);
+      }
+      let bark = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (on(rope.x + dx, rope.y + dy) === 'great_trunk') bark++;
+      ok(seen.size > 100 && bark >= 5, `grove ${seed}'s hollow tree: a rope inside a trunk (${bark} of 8 sides bark), reached from the clearing (${seen.size} tiles)`);
     }
   }
   ok(hollows >= 1, `some groves have a hollow tree to go down into (${hollows} of 6)`);

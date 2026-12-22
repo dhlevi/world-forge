@@ -43,7 +43,7 @@ import { Application, Container, Graphics, Sprite, Text, Texture, type Ticker } 
 // Pixi builds its shaders without eval with this; the desktop app's page allows no eval.
 import 'pixi.js/unsafe-eval';
 import { GROUND_TILES, OBJECT_TILES, joinsWith, objectId, standsTall, type Facing, type Season, type TileDef } from '@worldforge/core/local/tiles';
-import { TREE_KINDS, TRUNK_PART } from '@worldforge/core/local/trees';
+import { GREAT_TRUNK, TREE_KINDS, TRUNK_PART } from '@worldforge/core/local/trees';
 import { PART_NAMES, TreeView, treeAt, treeKindOf } from './trees';
 import { TILE_PX, Tileset, N, E, S, W, type Look } from './tileset';
 import { ICE_DECOR, ICE_SAFE, WET_DECOR, wetAt, type GroundWet } from '../weather/wet';
@@ -483,7 +483,7 @@ export class Renderer {
       }
       const k = TREE_KINDS[trees.partKind[i]].name;
       const tx = (i % this.cols) - this.ox, ty = Math.floor(i / this.cols) - this.oy;
-      const look = PART_NAMES[p] === 'trunk'
+      const look = trees.great[i] ? this.tiles.get('object', GREAT_TRUNK, tx, ty, trees.mask(i), seasons) : PART_NAMES[p] === 'trunk'
         ? trees.quarter[i] ? this.tiles.get('tree', `trunk2_${k}`, tx, ty, trees.quarter[i], seasons) : this.tiles.get('tree', `trunk_${k}`, tx, ty, -1, seasons)
         : this.tiles.get('tree', `${PART_NAMES[p]}_${k}`, tx, ty, trees.mask(i), seasons);
       this.show(sp, look, i, PART_NAMES[p] === 'leaves' && SEASON_KINDS.has(k) && treeTint !== 0xffffff && !look?.seasonal ? mul(light0[i], treeTint) : light0[i]);

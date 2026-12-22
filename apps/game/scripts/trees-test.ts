@@ -8,7 +8,7 @@ import { G, O, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { TREE_KINDS, treeKind, treePartAt, treeShape, widenTrunks } from '@worldforge/core/local/trees';
 import { GameMap } from '../src/game/map';
 import { DIAG_S, Game, SQUEEZE_S, STEP_S, type Hud } from '../src/game/game';
-import { TreeView, treeAt, treeWords } from '../src/game/draw/trees';
+import { greatTreeAt, greatWords, TreeView, treeAt, treeWords } from '../src/game/draw/trees';
 import type { ChunkData } from '../src/worker/protocol';
 import { fail, failures, ok } from './harness';
 
@@ -101,6 +101,36 @@ ok(/^An old broadleaf tree, about \d+ m tall/.test(g.describe(wx, wy)[0]), `look
 g.px = wx + 2;
 g.refresh();
 ok(/^The trunk of an old broadleaf tree/.test(g.describe(wx + 1, wy)[0]), `and at the rest of its trunk: "${g.describe(wx + 1, wy)[0]}"`);
+
+// ---- Great trees ------------------------------------------------------------------------------------
+{
+  const N = CHUNK * CHUNK, C = 16;
+  const plant = (r: number, other: string) => {
+    const m = new GameMap(() => {}), object = new Uint8Array(N);
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= (r + 0.45) ** 2) object[(C + dy) * CHUNK + C + dx] = O('great_trunk');
+    // Hollow, with a gap to the south; and other trees of the wood.
+    for (let k = 0; k <= r; k++) object[(C + k) * CHUNK + C] = 0;
+    for (const [x, y] of [[8, 8], [24, 9], [9, 24], [25, 22]]) object[y * CHUNK + x] = O(other);
+    m.add({ cx: 0, cy: 0, ground: new Uint8Array(N).fill(G('grass')), object, area: new Uint16Array(N), areas: [''], elev: new Int16Array(N).fill(30), sites: [], roofs: [], layers: [], ms: 0 });
+    return m;
+  };
+  const m = plant(1, 'tree_broadleaf'), t = greatTreeAt(m, C - 1, C)!;
+  ok(t.tiles.length === 7 && t.cx === C && t.cy === C, 'a hollow great trunk is one tree, about its middle');
+  ok(t.shape.heightM >= 36 && t.shape.heightM <= 60 && t.shape.levels >= 12, `tall: ${greatWords(t)}`);
+  const at = (level: number | null) => new TreeView(m, 0, 0, CHUNK, CHUNK, level), mid = C * CHUNK + C, count = (v: TreeView, p: number) => v.part.reduce((n, q) => n + (q === p ? 1 : 0), 0);
+  const one = at(11), high = at(10 + Math.round(t.shape.levels * 0.6)), top = at(10 + t.shape.levels);
+  ok(one.great.reduce((n, q) => n + q, 0) === 9 && one.great[mid] === 1 && one.mask(mid) === 15, 'a level up, the whole trunk, closed over the hollow and joined');
+  ok(count(high, 2) > 5 && count(high, 1) > 40 && high.great[mid] === 1, `higher, boughs and leaves about it (${count(high, 2)} of bough, ${count(high, 1)} of leaves)`);
+  ok(top.part[mid] === 1 && count(at(11 + t.shape.levels), 3) === 0, 'leaves at the top, and nothing over it');
+  ok(at(null).shade[mid + 4] === 1, 'and shade under it');
+  const hud3: Hud = { place: '', where: '', clock: '', log: [], look: [], mode: 'play', loading: 0 };
+  const w = new Game(m, [C, C + 3], [], 'the test', hud3);
+  w.refresh();
+  ok(w.lookUpMost() >= t.shape.levels, `one can look up to its top (${w.lookUpMost()} levels)`);
+  ok(w.describe(C - 1, C + 1).some((l) => /^A great tree, about \d+ m tall/.test(l)), 'told in words');
+  const dead2 = plant(2, 'tree_dead'), d = greatTreeAt(dead2, C - 2, C)!, bare = new TreeView(dead2, 0, 0, CHUNK, CHUNK, 10 + Math.round(d.shape.levels * 0.6));
+  ok(d.shape.crown === 'bare' && count(bare, 1) === 0 && count(bare, 2) > 5, 'in a dead wood, bare boughs');
+}
 
 // ---- Getting through the woods ---------------------------------------------------------------------
 {

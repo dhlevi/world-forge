@@ -330,7 +330,7 @@ function specialCover(sp: number, base: Cover): Cover {
 }
 
 /** Living trees, which a curse kills (the dead stand, some as gallows trees). */
-const LIVING_TREES = new Set(['tree_broadleaf', 'tree_conifer', 'tree_palm', 'tree_jungle', 'tree_mangrove', 'tree_birch', 'great_trunk']);
+const LIVING_TREES = new Set(['tree_broadleaf', 'tree_conifer', 'tree_palm', 'tree_jungle', 'tree_mangrove', 'tree_birch']);
 /** Green growth, which a curse turns to dead thorns or nothing. */
 const GREEN = new Set(['bush', 'ferns', 'flowers', 'tall_grass', 'vines', 'hedge']);
 /** Green ground, which a curse greys. */

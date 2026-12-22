@@ -15,7 +15,7 @@ import { Discovery, FOOT_SIGHT_M } from './discovery';
 import type { LocalSite } from '../worker/protocol';
 import { bearing, cap, compassWord, Dice } from '../util';
 import { LEVEL_M, levelWords, overGround, stepBetween } from './levels';
-import { treeAt, treeWords } from './draw/trees';
+import { greatTreeAt, greatWords, treeAt, treetops, treeWords } from './draw/trees';
 import type { FigureSpec } from '@worldforge/core/local/figures';
 import { STAIRS_DOWN, STAIRS_UP } from '../world/paths';
 
@@ -55,6 +55,8 @@ export interface Aloft {
   what: string;
 }
 
+/** Levels one can look up with nothing tall about (a house's floors and roof). */
+const LOOK_UP = 4;
 /** Tree tiles (seen over from up a tree), and walls that can be walked along on top. */
 export const TREE_OBJECTS = new Set(['tree_broadleaf', 'tree_conifer', 'tree_palm', 'tree_jungle', 'tree_dead', 'tree_mangrove', 'tree_birch', 'great_trunk']);
 export const WALL_TOPS = new Set(['town_wall', 'palisade', 'ruin_wall']);
@@ -1064,6 +1066,12 @@ export class Game {
     this.onTime(this.time);
   }
 
+  /** How many levels up there is anything to look at from here: to the tops of the trees about, and LOOK_UP at the least. */
+  lookUpMost(): number {
+    const top = treetops(this.map, this.px, this.py);
+    return Math.max(LOOK_UP, top === null ? 0 : top - this.level);
+  }
+
   /** What can be told of a tile. */
   describe(x: number, y: number): string[] {
     // From a floor, past its edge: the open air, and the ground below.
@@ -1085,8 +1093,9 @@ export class Game {
     const beast = seen ? this.animalAt(x, y) : null;
     if (beast) out.push(...beast);
     const o = OBJECT_TILES[t.object];
-    const tree = t.object ? treeAt(this.map, x, y) : null;
+    const tree = t.object ? treeAt(this.map, x, y) : null, great = t.object ? greatTreeAt(this.map, x, y) : null;
     if (tree) out.push(`${cap(o.name === 'tree_trunk' ? `the trunk of ${treeWords(tree)}` : treeWords(tree))}.`);
+    else if (great) out.push(`${cap(greatWords(great))}.`);
     else if (t.object) out.push(cap(this.objectWords(x, y) ?? o.look) + '.');
     out.push(`${cap(GROUND_TILES[t.ground].look)}.`);
     const mark = this.z === null ? this.markWords(x, y) : null;

@@ -24,7 +24,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
     keys: [
       ['Look', 'x, then move the cursor; or point at a tile'],
       ['Look someone over', 'Shift+I: the nearest person in sight (or, while looking, the one under the cursor; Enter does the same); or click on them. Their portrait, and what you know of them'],
-      ['Levels', '< and > elsewhere look up and down'],
+      ['Levels', '< and > elsewhere look up and down, a level (3 m) at a time: up to the tops of the trees about'],
       ['Zoom', '+ and -'],
       ['Roofs', 'Shift+R: shown unless you are inside, always, or never'],
       ['Town view', 'V, in a town or city; Shift+V uses the place you stand in (a tavern, an inn, a market, a shop, a temple) as from the town view'],

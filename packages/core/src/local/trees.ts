@@ -146,6 +146,58 @@ export function treePartAt(s: TreeShape, tx: number, ty: number, wide: boolean, 
   return s.kind.shape === 'bare' ? null : 'leaves';
 }
 
+/** The object tile of a great tree's trunk, several tiles across (tree towns, groves). */
+export const GREAT_TRUNK = 'great_trunk';
+
+/** What a great tree bears: a broad crown, bare boughs (in a dead or cursed wood), or nothing (a mushroom's stalk). */
+export type GreatCrown = 'leaves' | 'bare' | 'none';
+
+export interface GreatShape {
+  heightM: number;
+  levels: number;
+  /** Its trunk's half-width (tiles, from its middle to the outer side of its last tile, less a half). */
+  half: number;
+  /** The trunk's and the crown's reach from its middle on each level above the ground (0: none). */
+  trunk: number[];
+  reach: number[];
+  crown: GreatCrown;
+}
+
+/** The shape of a great tree whose trunk is centred at (cx, cy) (halves allowed), `half` tiles from its middle to its outermost tiles. */
+export function greatShape(cx: number, cy: number, half: number, crown: GreatCrown): GreatShape {
+  const X = Math.round(cx * 2), Y = Math.round(cy * 2);
+  const heightM = Math.round(36 + 14 * rnd(X, Y, 51) + Math.min(3, half) * 3), levels = Math.round(heightM / 3);
+  const R = Math.min(11, 4.5 + half + 2.5 * rnd(X, Y, 52)), from = Math.round(levels * 0.3);
+  const trunk = [half + 0.45], reach = [0];
+  for (let k = 1; k <= levels; k++) {
+    // The trunk keeps its girth to the first boughs, then narrows to a single tile near the top.
+    const t = k / levels;
+    trunk.push(k >= levels ? 0 : t <= 0.3 ? half + 0.45 : Math.max(0.5, (half + 0.45) * (1 - (t - 0.3) * 1.25)));
+    const c = 2 * ((k - from) / (levels - from) - 0.42);
+    reach.push(crown === 'none' || k < from ? 0 : Math.round(R * Math.sqrt(Math.max(0.1, 1 - c * c)) * 10) / 10);
+  }
+  return { heightM, levels, half, trunk, reach, crown };
+}
+
+/** A great tree's part on the tile at (dx, dy) from its middle, `level` levels above its ground, or null. */
+export function greatPartAt(s: GreatShape, cx: number, cy: number, level: number, dx: number, dy: number): TreePart | null {
+  if (level < 1 || level > s.levels) return null;
+  const d = Math.sqrt(dx * dx + dy * dy), X = Math.round(cx * 2), Y = Math.round(cy * 2);
+  if (level < s.levels && d <= Math.max(s.trunk[level], s.half % 1 ? 0.75 : 0.5)) return 'trunk';
+  const r = s.reach[level];
+  if (!r) return null;
+  if (d > r + (rnd(Math.round(cx + dx), Math.round(cy + dy), 60 + level) - 0.5) * 1.2) return null;
+  // Boughs: three to five from each level, the lower the longer, running out along the eight directions.
+  if (d <= r - 0.6) {
+    const n = 3 + Math.floor(rnd(X, Y, 70 + level) * 3), turn = Math.floor(rnd(X, Y, 90 + level) * 8);
+    for (let i = 0; i < n; i++) {
+      const [ux, uy] = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]][(turn + Math.round((i * 8) / n)) % 8];
+      if (dx * ux + dy * uy > 0 && Math.abs(dx * uy - dy * ux) <= 0.71) return 'branch';
+    }
+  }
+  return s.crown === 'bare' ? null : 'leaves';
+}
+
 /**
  * Old trees of the wide kinds take a trunk two tiles across, where there is room: the tree's tile
  * becomes the north-west of the four, and the other three `TRUNK_PART`. `free(k)` says whether a

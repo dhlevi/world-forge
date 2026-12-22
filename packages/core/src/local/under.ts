@@ -1062,20 +1062,23 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
     put(m.camp.fire, 'campfire', true);
     for (const t of m.camp.tents) put(t.p, 'tent', true);
   }
+  let trunk: { x: number; y: number; r: number } | null = null;
   if (m.bigTree) {
     const [cx, cy] = at(m.bigTree.p), r = Math.max(1, Math.round((m.bigTree.r * 0.35) / TILE));
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) set(cx + dx, cy + dy, { object: O('great_trunk') });
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= (r + 0.45) ** 2) set(cx + dx, cy + dy, { object: O('great_trunk') });
+    trunk = { x: cx, y: cy, r };
   }
   // The numbered places on the surface: a few paces about each.
   for (const r of m.rooms) {
     const [x, y] = at(r.p);
     out.surfaceRooms!.push({ n: r.n, x: x - 2, y: y - 2, w: 5, h: 5, name: r.name, notes: r.notes ?? [] });
   }
-  // The hollow among the roots: a level below the great tree, entered by a rope from beside it.
+  // The hollow among the roots: a level below the great tree, entered by a rope inside its trunk,
+  // through a gap in the bark on a side that opens on the clearing.
   const down = m.links.find((l) => l.dir === 'down');
   const inside = m.levels[1];
   if (down && inside) {
-    const [sx, sy] = at(down.p);
+    const [sx, sy] = trunk ? [trunk.x, trunk.y] : at(down.p);
     const iw = Math.ceil(inside.W / TILE) + 2, ih = Math.ceil(inside.H / TILE) + 2, N = iw * ih;
     const ground = new Uint8Array(N), object = new Uint8Array(N), area = new Int16Array(N).fill(-1);
     const floor = G('floor_earth'), wall = O('rock_wall');
@@ -1103,8 +1106,19 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
     const lvl: PlacedLevel = { z, x0, y0, w: iw, h: ih, ground, object, area, areas: [`${title}, ${lower(inside.levelName ?? 'the hollow')}`], rooms };
     putWay(lvl, sx, sy, 'ladder_up', floor);
     out.levels.push(lvl);
-    // The rope down, beside the trunk.
-    set(sx, sy, { object: O('ladder_down'), ground: grass });
+    // The rope down, within the trunk, and the gap leading in to it.
+    set(sx, sy, { object: O('ladder_down'), ground: floor });
+    if (trunk) {
+      const r = trunk.r, open = (x: number, y: number) => {
+        const e = edits.get(`${x},${y}`);
+        return !!e && (e.ground === grass || e.ground === path) && !e.object;
+      };
+      const sides: [number, number][] = [[0, 1], [1, 0], [-1, 0], [0, -1]];
+      const [dx, dy] = sides.find(([a, b]) => open(sx + a * (r + 1), sy + b * (r + 1)) && open(sx + a * (r + 2), sy + b * (r + 2))) ?? sides.find(([a, b]) => open(sx + a * (r + 1), sy + b * (r + 1))) ?? sides[0];
+      for (let k = 1; k <= r; k++) set(sx + dx * k, sy + dy * k, { object: 0, ground: floor });
+      // (Whatever stood before the gap is cleared from it.)
+      if (!open(sx + dx * (r + 1), sy + dy * (r + 1))) set(sx + dx * (r + 1), sy + dy * (r + 1), { object: 0, ground: grass });
+    }
   }
   out.surface = [...edits.values()];
   return out;
