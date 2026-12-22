@@ -2,13 +2,20 @@
  * Things left on the local map: on the ground, or put away in a chest, barrel, crate, wardrobe
  * or on a shelf, by tile. A container left on the ground keeps what is in it. Saved with the game.
  */
-import { OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { OBJECT_TILES, type TileDef } from '@worldforge/core/local/tiles';
 import type { Item } from '../actors/items/item';
 import { defOf, isInside } from '../actors/items/item';
 import type { GameMap } from './map';
 
 /** Furniture that things can be put away in: its room (litres). */
 export const STORAGE: Record<string, number> = { chest: 120, barrel: 60, crate: 60, wardrobe: 150, shelf: 40, bin: 100, tomb: 200, cache: 30 };
+
+/**
+ * Whether what lies on a tile with this object is in plain view: on what one can walk over or through (an
+ * open doorway, a crop, stairs, a drying rack), but not put away in furniture, down a covered pit, or in
+ * a fog or a darkness.
+ */
+export const inView = (d: TileDef): boolean => d.pass && !d.opaque && !(d.name in STORAGE) && d.name !== 'pit_covered';
 
 /** A tile's key: on the ground "x,y", on a floor above or below it "x,y,z". */
 const keyOf = (x: number, y: number, z: number | null) => (z === null ? `${x},${y}` : `${x},${y},${z}`);
@@ -57,6 +64,12 @@ export class Ground {
   /** Whether anything lies at a tile of a given floor (null: the ground). */
   hasAt(x: number, y: number, z: number | null): boolean {
     return (this.m.get(keyOf(x, y, z)) ?? []).some((i) => !isInside(i.loc));
+  }
+
+  /** The top thing at a tile of a given floor (the last laid there), and how many lie beneath it; null if none. */
+  topAt(x: number, y: number, z: number | null): { top: Item; beneath: number } | null {
+    const list = (this.m.get(keyOf(x, y, z)) ?? []).filter((i) => !isInside(i.loc));
+    return list.length ? { top: list[list.length - 1], beneath: list.length - 1 } : null;
   }
 
   /** Room used at a tile (litres), for storage furniture. */

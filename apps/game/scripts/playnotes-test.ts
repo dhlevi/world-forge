@@ -6,6 +6,7 @@
  * npx tsx apps/game/scripts/playnotes-test.ts (exits non-zero on a failure).
  */
 import '../src/actors/cast';
+import { objectId } from '@worldforge/core/local/tiles';
 import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components';
@@ -190,6 +191,19 @@ console.log('the region by name');
   g.discovery.reveal(Math.floor(g.sites[g.sites.length - 1].x / 1.5), Y, 100);
   g.updateHud();
   ok(s.regions.known.has('r7'), 'or known once one of its settlements has been seen');
+  s.dispose();
+}
+
+console.log('what lies in a doorway or a crop, in the look');
+{
+  const s = await flatSession(), g = s.game, look = (o: string) => {
+    g.map.setObject(g.px + 1, g.py, objectId(o)!);
+    g.refresh();
+    return g.describe(g.px + 1, g.py).join(' ');
+  };
+  lay(s, g.px + 1, g.py, 'bread');
+  ok(['door_open', 'crops'].every((o) => /Lying here: .*bread/.test(look(o))), `a loaf in a doorway or a crop lies there ("${look('crops')}")`);
+  ok(/In it: .*bread/.test(look('chest')), 'one in a chest is in it');
   s.dispose();
 }
 

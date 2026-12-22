@@ -1,7 +1,7 @@
 /**
  * Paints the game's tileset in a top-down pixel-art style (after RimWorld and Dwarf Fortress
  * tilesets): every frame the tile registry asks for (TILESET.md), into public/tileset/tileset.png
- * (the animals into animals.png beside it) and tileset.json. Deterministic, so running it again
+ * (the animals into animals.png beside it, things on the ground into items.png) and tileset.json. Deterministic, so running it again
  * gives the same sheets.
  *
  *   npm run tileset:art            (add -- --preview for zoomed pages of the sheet in /tmp)
@@ -19,6 +19,9 @@ import { paintGround } from './tileset-art/ground';
 import { roof, structure } from './tileset-art/structures';
 import { animated, paintDecor, paintObject, paintTreePart } from './tileset-art/things';
 import { paintFigure } from './tileset-art/figures';
+import { MORE_FRAME, itemFrameNames } from '../src/game/draw/item-looks';
+import { ITEM } from '../src/actors/items/defs';
+import { paintItem, paintKind, paintMore } from './tileset-art/items';
 import { animalCells, animalLies, paintAnimal } from './tileset-art/animals';
 
 const COLS = 16;
@@ -166,10 +169,26 @@ const AH = ar * 16, animals = new Uint8ClampedArray(W * AH * 4);
 for (const { sp, x, y } of beasts) for (let j = 0; j < sp.h; j++) animals.set(sp.px.subarray(j * sp.w * 4, (j + 1) * sp.w * 4), ((y + j) * W + x) * 4);
 writeFileSync(dir + 'animals.png', encodePng(animals, W, AH));
 
+// ---- Things on the ground: a sheet of their own, in the order they are listed ------------------------
+
+const things = itemFrameNames().flatMap((name) => {
+  const id = name.slice('item_'.length), many = !ITEM.has(id) && id.endsWith('_many');
+  const sp = name === MORE_FRAME ? paintMore() : id.startsWith('kind_') ? paintKind(id.slice('kind_'.length)) : paintItem(many ? id.slice(0, -'_many'.length) : id, many);
+  if (!sp) missing.push(name);
+  return sp ? [{ name, sp }] : [];
+});
+const ICOLS = 32, IW = ICOLS * 16, IH = Math.ceil(things.length / ICOLS) * 16, items = new Uint8ClampedArray(IW * IH * 4);
+things.forEach(({ name, sp }, i) => {
+  const c = i % ICOLS, q = Math.floor(i / ICOLS);
+  for (let y = 0; y < 16; y++) items.set(sp.px.subarray(y * 64, y * 64 + 64), ((q * 16 + y) * IW + c * 16) * 4);
+  lines.push(`    "${name}": { "sheet": "items", "at": [${c}, ${q}] }`);
+});
+writeFileSync(dir + 'items.png', encodePng(items, IW, IH));
+
 writeFileSync(dir + 'tileset.json', `{
   "tileSize": 16,
   "image": "tileset.png",
-  "sheets": { "animals": "animals.png" },
+  "sheets": { "animals": "animals.png", "items": "items.png" },
   "about": "Painted by npm run tileset:art (apps/game/scripts/tileset-art.ts): do not edit by hand.",
   "tiles": {
 ${lines.join(',\n')}
@@ -177,7 +196,7 @@ ${lines.join(',\n')}
 }
 `);
 
-console.log(`tileset.png ${W} × ${H}: ${sheet.length} frames in ${r} rows; animals.png ${W} × ${AH}: ${beasts.length} pictures`);
+console.log(`tileset.png ${W} × ${H}: ${sheet.length} frames in ${r} rows; animals.png ${W} × ${AH}: ${beasts.length} pictures; items.png ${IW} × ${IH}: ${things.length} pictures`);
 if (missing.length) console.log(`not painted (left to the game's placeholders): ${missing.join(', ')}`);
 
 if (process.argv.includes('--preview')) {

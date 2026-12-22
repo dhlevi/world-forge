@@ -45,6 +45,8 @@ import 'pixi.js/unsafe-eval';
 import { GROUND_TILES, OBJECT_TILES, joinsWith, objectId, standsTall, type Facing, type Season, type TileDef } from '@worldforge/core/local/tiles';
 import { GREAT_TRUNK, TREE_KINDS, TRUNK_PART } from '@worldforge/core/local/trees';
 import { PART_NAMES, TreeView, treeAt, treeKindOf } from './trees';
+import { inView } from '../ground';
+import { MORE_FRAME, itemFrames, itemTint } from './item-looks';
 import { TILE_PX, Tileset, N, E, S, W, type Look } from './tileset';
 import { ICE_DECOR, ICE_SAFE, WET_DECOR, wetAt, type GroundWet } from '../weather/wet';
 import { decorAt } from './decor';
@@ -366,7 +368,41 @@ export class Renderer {
     if (look.tex.length > 1) this.animated.push({ sprite: sp, look });
   }
 
-  /** A glyph as a texture (things lying on the ground). */
+  /**
+   * What lies on a tile: the top thing in its own picture, with a mark in the corner where more lies
+   * beneath. On open ground it takes the tile's own object sprite; on an object that things lie in plain
+   * view on (a doorway, a crop: game/ground.ts, inView) it is drawn over it, and what is put away in
+   * furniture is not drawn. Returns whether the object sprite was used.
+   */
+  private showThing(o: Sprite, game: Game, tx: number, ty: number, z: number | null, i: number, light: number, on = 0): boolean {
+    if (on && !inView(OBJECT_TILES[on])) return false;
+    const lies = game.ground.topAt(tx, ty, z);
+    if (!lies) return false;
+    const sp = on ? this.extra(o, i, 0.25) : o;
+    const name = itemFrames(lies.top).find((n) => this.tiles.drawn.has(n)), tint = itemTint(lies.top);
+    this.show(sp, name ? this.tiles.get('item', name, tx, ty) : this.itemLook, i, name && tint !== 0xffffff ? mul(light, tint) : light);
+    if (lies.beneath && this.tiles.drawn.has(MORE_FRAME)) this.show(this.extra(sp, i, 0.5), this.tiles.get('item', MORE_FRAME, tx, ty), i, light);
+    return !on;
+  }
+
+  /** One more sprite on a tile, over another there (`up`: how far before its row's objects, under the figures at 1). */
+  private extra(over: Sprite, i: number, up: number): Sprite {
+    let e = this.extras[this.extrasUsed];
+    if (!e) {
+      e = { sprite: new Sprite(), over };
+      this.extras.push(e);
+      this.objects.addChild(e.sprite);
+    }
+    this.extrasUsed++;
+    e.over = over;
+    e.sprite.zIndex = Math.floor(i / this.cols) * 2 + up;
+    return e.sprite;
+  }
+  /** Things on objects, and marks of more beneath: each with the sprite it is over (null: hidden), and how many this drawing uses. */
+  private extras: { sprite: Sprite; over: Sprite | null }[] = [];
+  private extrasUsed = 0;
+
+  /** A glyph as a texture (a thing on the ground, where the tileset has no picture for it). */
   private glyphTexture(ch: string, colour: string): Texture {
     const c = document.createElement('canvas');
     c.width = c.height = TILE_PX;
@@ -416,6 +452,7 @@ export class Renderer {
     this.cs = [];
     this.rs = [];
     this.objects.addChild(this.player);
+    for (const e of this.extras) this.objects.addChild(e.sprite);
     for (const f of this.folk) this.objects.addChild(f);
     for (const b of this.beasts) this.objects.addChild(b);
     this.gs = [];
@@ -561,6 +598,7 @@ export class Renderer {
             g.y = Math.floor(i / cols) * TILE_PX;
             g.tint = UNEXPLORED;
             this.ds[i].visible = false;
+            for (const e of this.extras) if (e.over === this.os[i]) e.over = null;
             if (tallHere) this.os[i].tint = light0[i];
             else this.os[i].visible = false;
             continue;
@@ -648,8 +686,7 @@ export class Renderer {
     const gd = GROUND_TILES[game.map.groundAt(tx, ty, z)];
     this.show(g, this.tiles.get('ground', gd.name, tx, ty, this.mask(gd, tx, ty, game, 'ground', z), seasons), i, light);
     if (oid) this.show(o, this.tiles.get('object', od.name, tx, ty, this.mask(od, tx, ty, game, 'object', z), seasons), i, light);
-    else if (game.ground.hasAt(tx, ty, z)) this.show(o, this.itemLook, i, light);
-    else o.visible = false;
+    if (!this.showThing(o, game, tx, ty, z, i, light, oid) && !oid) o.visible = false;
   }
 
   /**
@@ -857,6 +894,7 @@ export class Renderer {
     const solid = new Uint8Array(this.cols * this.rows);
     const vis = new Uint8Array(this.cols * this.rows);
     this.animated = [];
+    this.extrasUsed = 0;
     this.figures.drawing();
     const look = this.look;
     const snowA = look.snowCm >= 2 ? Math.min(0.8, 0.35 + look.snowCm / 40) : 0;
@@ -956,14 +994,14 @@ export class Renderer {
         const od = OBJECT_TILES[oid];
         const ol = this.tiles.get('object', od.name, tx, ty, this.mask(od, tx, ty, game, 'object'), seasons);
         this.show(o, ol, i, SEASON_TREES.has(od.name) && treeTint !== 0xffffff && !ol?.seasonal ? mul(light, treeTint) : light);
-      } else if (game.ground.hasAt(tx, ty, null)) {
-        // Things lying on the ground (not those put away in furniture, which stands over them).
-        this.show(o, this.itemLook, i, light);
-      } else o.visible = false;
+        this.showThing(o, game, tx, ty, null, i, light, oid);
+      } else if (!this.showThing(o, game, tx, ty, null, i, light)) o.visible = false;
     }
     this.drawCanopy(trees, levels, solid, light0, treeTint, snowA > 0 ? withSnow : inSeason);
     this.drawBlends(terr, gnd, gTint, levels, snowy, this.ox, this.oy, withSnow, inSeason);
     this.drawRoofs(game, levels, solid, vis, light0, me, at, slice, snowA > 0 ? withSnow : inSeason);
+    // (What a roof hides, hides what is over it too: a thing before its mark.)
+    this.extras.forEach((e, k) => (e.sprite.visible = k < this.extrasUsed && !!e.over?.visible));
     this.drawShadows(tall, levels);
     this.drawEdges(levels, solid, vis);
     // The wanderer, in front of the row it stands on and behind the rows below; a single step

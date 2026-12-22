@@ -11,6 +11,11 @@ import { TERRAIN_OF, blendsAt, edgeInside } from '../src/game/draw/terrain';
 import { TREE_KINDS } from '@worldforge/core/local/trees';
 import { ROOF_MATERIALS, ROOF_PLANES } from '@worldforge/core/local/roofs';
 import { TREE_FRAMES } from '../src/game/draw/tileset';
+import { readFileSync } from 'node:fs';
+import { itemFrameNames, itemFrames, itemTint } from '../src/game/draw/item-looks';
+import { ITEM } from '../src/actors/items/defs';
+import { makeItem } from '../src/actors/items/item';
+import { Ground, inView } from '../src/game/ground';
 import { failures, ok } from './harness';
 
 
@@ -22,14 +27,34 @@ const layers = new Map<string, FrameLayer>([
   ...TREE_KINDS.flatMap((k) => TREE_FRAMES.map((f) => [`${f}_${k.name}`, 'tree'] as const)),
   ...figureFrameNames().map((n) => [n, 'figure'] as const),
   ...Object.keys(ROOF_MATERIALS).flatMap((m) => ROOF_PLANES.map((pl) => [`roof_${m}_${pl}`, 'roof'] as const)),
+  ...itemFrameNames().map((n) => [n, 'item'] as const),
 ]);
 const read = (json: unknown) => readTileset(json, (n) => layers.get(n));
 
 // ---- The registry -------------------------------------------------------------------------------
 const names = [...GROUND_TILES, ...OBJECT_TILES].map((d) => d.name);
-ok(layers.size === names.length + DECOR.length + TERRAINS.length + TREE_KINDS.length * TREE_FRAMES.length + figureFrameNames().length + Object.keys(ROOF_MATERIALS).length * ROOF_PLANES.length, 'every tile, decoration, terrain edge, tree part, figure frame and roof plane has a name of its own (one layer each)');
+ok(layers.size === names.length + DECOR.length + TERRAINS.length + TREE_KINDS.length * TREE_FRAMES.length + figureFrameNames().length + Object.keys(ROOF_MATERIALS).length * ROOF_PLANES.length + itemFrameNames().length, 'every tile, decoration, terrain edge, tree part, figure frame, roof plane and thing has a name of its own (one layer each)');
 const walk = read({ tiles: { body_human_f_walk_e: { at: [0, 8], frames: 4, ms: 90 }, body_human_f_e: [0, 9] } });
 ok(walk.frames.find((f) => f.key === 'figure:body_human_f_walk_e')?.pictures.length === 4 && walk.warnings.length === 0, 'a figure\'s walk is an animation like any other');
+
+// ---- Things on the ground (backlog N41) ------------------------------------------------------------
+const sheet = JSON.parse(readFileSync(new URL('../public/tileset/tileset.json', import.meta.url), 'utf8')) as { tiles: Record<string, unknown> };
+const bare = itemFrameNames().filter((n) => !sheet.tiles[n]);
+ok(ITEM.size > 500 && bare.length === 0, `every thing has a picture in the tileset${bare.length ? ` (run npm run tileset:art: none for ${bare.slice(0, 8).join(', ')})` : ''}`);
+ok(itemFrames(makeItem('apple', { qty: 5 })).join() === 'item_apple_many,item_apple,item_kind_food' && itemFrames(makeItem('apple'))[0] === 'item_apple', 'several apples are drawn as several, one as one; else as food');
+ok(itemTint(makeItem('tunic', { colour: '#204080' })) === 0x204080 && itemTint(makeItem('log')) === 0xffffff, 'a tunic is drawn in its dye, a log as painted');
+ok(itemTint(makeItem('gem', { stuff: 'ruby' })) !== itemTint(makeItem('gem', { stuff: 'emerald' })) && itemTint(makeItem('ring', { stuff: 'silver' })) !== itemTint(makeItem('ring', { stuff: 'gold' })), 'a ruby and an emerald, a silver ring and a gold one, are told apart');
+const lying = new Ground();
+ok(lying.topAt(1, 1, null) === null, 'nothing lies on bare ground');
+const bag = makeItem('sack'), inBag = makeItem('bread');
+inBag.loc = { at: 'in', parent: bag.uid };
+lying.put(1, 1, [makeItem('log')]);
+lying.put(1, 1, [bag, inBag]);
+ok(lying.topAt(1, 1, null)?.top.def === 'sack' && lying.topAt(1, 1, null)?.beneath === 1 && lying.topAt(1, 1, 2) === null, 'the last thing laid is the one seen, with a log beneath it; what is in the sack is not counted, nor another floor');
+
+const seenOn = (n: string) => inView(OBJECT_TILES[O(n)]);
+ok(['door_open', 'gate_open', 'crops', 'tall_grass', 'stairs_down', 'rug', 'drying_rack', 'snare', 'trap_sprung', 'fire_out'].every(seenOn), 'what lies in an open doorway, a crop, long grass, on stairs, a rug or a rack is in view');
+ok(!['chest', 'barrel', 'wardrobe', 'shelf', 'cache', 'door', 'pit_covered', 'spell_dark', 'spell_fog'].some(seenOn), 'but not what is put away, behind a shut door, down a covered pit or in a darkness');
 
 // ---- The first format: one sheet, [column, row] --------------------------------------------------
 const old = read({ tileSize: 16, image: 'tileset.png', tiles: { grass: [0, 0], 'grass.1': [1, 0], 'wall_stone#5': [2, 3], bedroll: [4, 4] } });

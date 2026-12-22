@@ -115,6 +115,10 @@ Fills the whole tile. Variants are picked at random per position, so they should
 | `mycelium` | Pale threads of fungus matting the earth, with spore dust in drifts. | walk | 3 variants | #a89e90 |
 | `sandstone` | Red and orange sandstone in level bands (canyon walls and ledges). | walk | 4 variants | #b4643e |
 | `blighted` | Grey dead grass and bare earth with patches of grey mould. | walk | 4 variants | #7c776a |
+| `air` | Nothing: a drop to whatever lies below (never drawn; the floor below is drawn through it). | blocks | 1 | #000000 |
+| `footbridge` | Rough planks over trestles, gaps between them and river water glinting through. | walk | 2 variants | #a08058 |
+| `log_bridge` | The trunk of a fallen tree lying over the water: grey-brown bark, moss, a broken branch stub. | walk | 2 variants | #6e5236 |
+| `burnt_ground` | Blackened earth under grey ash, charred stems and a few embers still glowing. | walk | 3 variants | #3e3732 |
 
 ## Ground: water
 
@@ -128,10 +132,6 @@ Water joins other water (mask4): draw the 16 frames with a shore edge on each si
 | `river_deep` | A deep river channel with current lines. | blocks, deep water | join (16), group water | #3a6f95 |
 | `hot_spring` | Steaming turquoise water over pale mineral, rimmed with orange and yellow. | walk, shallow water | join (16), group water | #6fb3b0 |
 | `black_water` | Still black water with an oily sheen and dead reeds. | walk, shallow water | join (16), group water | #2c3532 |
-| `air` | Open air on a level of the deep: never drawn itself; the floor below is drawn through it, darker (U11). | blocks | none | #000000 |
-| `footbridge` | Rough planks over trestles across a river, water glinting through the gaps (water.md, W3). | walk | 2 variants | #a08058 |
-| `log_bridge` | A fallen tree lying over a river: bark, moss, a branch stub (water.md, W3). | walk | 2 variants | #6e5236 |
-| `burnt_ground` | Ground a fire has passed over: blackened earth under grey ash, charred stems, an ember or two (weather-and-world.md, X5b). | | 3 variants | #3e3732 |
 
 ## Ground: made outdoors
 
@@ -239,21 +239,7 @@ Over the ground, transparent background. Trees fill most of the tile (a crown se
 | `vines` | A row of vines on stakes. | blocks | 2 variants | `%` #6a8a3a |
 | `hedge` | Clipped hedge. | blocks, hides | join (16), group hedge | `%` #3f6a30 |
 | `tree_trunk` | The rest of a trunk two tiles across (drawn with its tree's trunk frames, trunk2_<kind>). | blocks, hides | 1 | `O` #6a4c30 |
-| `herb_patch` | A thick clump of one herb in leaf, its flower spikes standing up out of it: plainly a plant worth gathering (fieldcraft.md, Stage 7). | walk | 3 variants | `"` #7aa84a |
-| `shrub_patch` | A low shrub of one kind, hung with blossom or berries. | walk | 2 variants | `*` #5a8a3a |
-| `fungus_patch` | A close cluster of caps of one kind, large and small, in the leaf litter. | walk | 2 variants | `,` #b0805a |
-| `water_patch` | Broad leaves and pale flowers of one water plant among the reeds at the water's edge. | walk | 2 variants | `"` #5a9a6a |
-| `patch_bare` | The cut stems and a few leaves of a plant picked over, or out of its season. | walk | 2 variants | `.` #8a7a52 |
-| `outcrop` | A knob of different rock breaking through the ground, streaked and crusted with a mineral of its own colour (alchemy.md, Stage A4c). | walk | 2 variants | `*` #c8b878 |
-| `raft` | Logs lashed side by side with rope, riding low in the water: a raft to pole across (water.md, W2). | blocks (boarded) | 1 | `=` #9a7a4a |
-| `punt` | A flat-bottomed boat of planks, square at both ends, for poling across still water and slow rivers (water.md, W2). | blocks (boarded) | 1 | `=` #8a6440 |
-| `rowboat` | A small hired boat with its oars shipped (water.md, W2). | blocks (boarded) | 1 | `u` #7a5a3a |
-| `ferry_boat` | A broad flat ferry boat of planks, railed, moored at a ferry's landing (water.md, W3). | blocks | 1 | `=` #7d6040 |
-| `ferry_bell` | A brass bell on a post at a ferry's landing: ring it to call the ferryman (water.md, W3). | blocks | 1 | `i` #b08a3a |
-| `rockfall` | A heap of broken rock and timber fallen from a mine gallery's roof, filling it: dug through to pass (alchemy.md, A4c). | blocks, opaque | 2 variants | `%` #6e665c |
-| `wayside_shrine` | A little roofed shrine on a stone post by a road, a carved image in its niche, offerings at its foot (religion.md, R3). | blocks | | `T` #a08a6a |
-| `dam` | Stones heaped across a stream, bound with logs and earth; the water deeper behind it (weather-and-world.md, X5d). | passable | | `=` #7a6a52 |
-| `tree_burnt` | A tree burnt by fire: blackened, leafless trunk and great limbs (weather-and-world.md, X5b). | blocks | | `Y` #2e2622 |
+| `tree_burnt` | A tree burnt black, its leaves and twigs gone, its trunk and great limbs charred. | blocks | 1 | `Y` #2e2622 |
 
 ## Stones, earthworks and town things
 
@@ -331,7 +317,7 @@ From the floor plans. Over the floor, transparent background, seen from straight
 | `windbreak` | A low wall of woven branches against the wind. | blocks | 1 | `#` #7a6a45 |
 | `lean_to` | A slope of branches and bark to lie under. | walk | 1 | `^` #7a6a45 |
 | `snare` | A wire noose set on an animal run. | walk | 1 | `,` #b0a080 |
-| `rock_wall` | The natural rock face round a cave or a mine gallery, rough and uneven. | blocks, hides | join (16), group rock | `#` #4a443c |
+| `rock_wall` | The natural rock face round a cave or a mine gallery, rough and uneven (and the walls of houses cut in the rock below, so that their doors and windows lie the way the wall runs). | blocks, hides | join (16), group rock | `#` #4a443c |
 | `grate` | An iron grate in the street over a ladder down to the sewers (a way down). | walk | 1 | `#` #5a5a5a |
 | `pillar` | A round stone pillar. | blocks, hides | 1 | `O` #9a948a |
 | `statue` | A stone statue on a plinth, seen from above. | blocks | 1 | `&` #b0aca0 |
@@ -363,7 +349,39 @@ From the floor plans. Over the floor, transparent background, seen from straight
 | `glowcap` | Clusters of small caps that glow a soft blue-green in the dark. | walk | 2 variants | `,` #7fd8c0 |
 | `gallows_tree` | A twisted, leafless black tree, its branches hooked; it creaks with no wind. | blocks | 2 variants | `T` #5e5650 |
 | `dead_bush` | A grey, brittle bush of dead thorns. | walk | 2 variants | `*` #77705e |
-| `crystal` | A cluster of pale crystal points, waist high, that catch and hold any light (the deep's crystal galleries and fields). | blocks | 2 variants | `*` #bfe6f2 |
+| `crystal` | A cluster of pale crystal points, waist high, that catch and hold any light. | blocks | 2 variants | `*` #bfe6f2 |
+| `ice_wall` | A wall of clear blue-white ice, rimed and dripping: it bars the way but can be seen through. | blocks | join (16), group ice_wall | `#` #cfe8f4 |
+| `earth_wall` | A wall of packed earth and stone heaved up from the ground, roots and pebbles in it. | blocks, hides | join (16), group earth_wall | `#` #6e5a40 |
+| `mote` | A small hanging point of warm light, like a star come down. | walk | 1 | `*` #fff2b0 |
+| `glyph` | A spell set on this spot and found: faint lines that glow when looked at sidelong (stage M4). | walk | 1 | `%` #b8a8ff |
+| `spell_flames` | Flames that burn on bare ground with nothing to feed them, low and bright. | walk | 1 | `^` #f08a30 |
+| `acid_pool` | A sour green pool that smokes where it touches stone. | walk | 1 | `~` #a8c838 |
+| `rime` | Ground glazed with thick white frost, slick underfoot. | walk | 1 | `.` #e2f2fa |
+| `spell_fog` | A bank of white fog that hides all within and behind it. | walk, hides | 1 | `~` #c8ccd0 |
+| `spell_dark` | A darkness no light gets into: those inside see nothing, and are not seen. | walk, hides | 1 | `#` #141018 |
+| `miasma` | A low, sickly haze that smells of graves; things wither in it. | walk | 1 | `~` #7a8a5a |
+| `spell_brambles` | Thorny brambles risen from the ground in moments, catching at all who pass. | walk | 1 | `%` #4e6a2e |
+| `radiance` | A patch of air full of hard white light. | walk | 1 | `*` #fff6c8 |
+| `spell_haze` | A shimmer in the air where a spell lingers, like heat over a road. | walk | 1 | `~` #b8a8ff |
+| `force_wall` | An unseen wall: the air there is hard as glass, and only shimmers when touched. | blocks | join (16), group force_wall | `#` #c8c0ff |
+| `herb_patch` | A thick clump of one herb in leaf, its flower spikes standing up out of it: plainly a plant worth gathering. | walk | 3 variants | `"` #7aa84a |
+| `shrub_patch` | A low shrub of one kind, hung with blossom or berries. | walk | 2 variants | `*` #5a8a3a |
+| `fungus_patch` | A close cluster of caps of one kind, large and small, in the leaf litter. | walk | 2 variants | `,` #b0805a |
+| `water_patch` | Broad leaves and pale flowers of one water plant among the reeds at the water's edge. | walk | 2 variants | `"` #5a9a6a |
+| `patch_bare` | The cut stems and a few leaves of a plant picked over, or out of its season. | walk | 2 variants | `.` #8a7a52 |
+| `outcrop` | A knob of different rock breaking through the ground, streaked and crusted with a mineral of its own colour. | walk | 2 variants | `*` #c8b878 |
+| `raft` | Logs lashed side by side with rope, riding low in the water: a raft to pole across. | blocks | 1 | `=` #9a7a4a |
+| `punt` | A flat-bottomed boat of planks, square at both ends, for poling across still water and slow rivers. | blocks | 1 | `=` #8a6440 |
+| `rowboat` | A small hired boat with its oars shipped. | blocks | 1 | `u` #7a5a3a |
+| `ferry_boat` | A broad flat ferry boat of planks with a rail along each side, moored at the landing. | blocks | 1 | `=` #7d6040 |
+| `ferry_bell` | A brass bell hanging from a post at the landing, its rope tied off: ring it to call the ferryman. | blocks | 1 | `i` #b08a3a |
+| `rockfall` | A heap of broken rock and timber fallen from the roof, filling the gallery: it must be dug through. | blocks, hides | 2 variants | `%` #6e665c |
+| `dam` | Stones heaped across the stream and bound with logs and earth, the water standing deeper behind it. | walk | 1 | `=` #7a6a52 |
+| `wayside_shrine` | A little roofed shrine on a stone post by the road, a carved image in its niche and small offerings at its foot. | blocks | 1 | `T` #a08a6a |
+| `spell_web` | Sticky grey webbing strung across the way, catching all who pass. | walk | 1 | `#` #d8d8d0 |
+| `spell_blades` | A blur of whirling blades of stone and iron, glinting as they turn in the air. | walk | 1 | `%` #c8ccd4 |
+| `spell_prism` | A sheet of light in bands of every colour, too bright to see through. | walk, hides | 1 | `#` #e0c0ff |
+| `stocks` | A heavy hinged board of oak between two posts, with holes for the neck and wrists; the ground about it is littered with rotten fruit. | walk | 1 | `H` #8a6a48 |
 
 ## Ground edges
 
@@ -529,23 +547,32 @@ A species drawn facing east only is turned about for west. A species with no art
 | pig (`pig`) | `animal_pig_<facing>`, `_walk_` | quad, medium | A pink or spotted pig, snout to the ground. |
 | hen (`hen`) | `animal_hen_<facing>`, `_walk_` | bird, small | A brown hen pecking; a cockerel with a red comb. |
 | goose (`goose`) | `animal_goose_<facing>`, `_walk_` | bird, medium | A white goose with an orange bill, neck out. |
+| duck (`farm_duck`) | `animal_farm_duck_<facing>`, `_walk_` | bird, small | A white farmyard duck with an orange bill, waddling. |
 | horse (`horse`) | `animal_horse_<facing>`, `_walk_` | quad, large | A bay, black or grey horse, saddled or not. |
 | donkey (`donkey`) | `animal_donkey_<facing>`, `_walk_` | quad, medium | A grey donkey with long ears and a dark cross on its back. |
 | ghoul (`ghoul`) | `animal_ghoul_<facing>`, `_walk_` | biped, medium | A grey, stooped eater of the dead, long-clawed, its jaw hanging loose. |
 | werewolf (`werewolf`) | `animal_werewolf_<facing>`, `_walk_` | biped, medium | A great grey wolf that runs on two legs as well as four, with a man's eyes. |
+| katakan (`katakan`) | `animal_katakan_<facing>`, `_walk_` | biped, medium | A hairless grey thing in the shape of a man, long-armed and bat-faced, its fangs as long as fingers. |
 | troll (`troll`) | `animal_troll_<facing>`, `_walk_` | biped, large | A grey, warty giant twice the height of a man, with arms to its knees. |
 | giant spider (`giant_spider`) | `animal_giant_spider_<facing>`, `_walk_` | quad, large | A black spider the size of a pony, its legs bristling, its fangs wet. |
 | striga (`striga`) | `animal_striga_<facing>`, `_walk_` | biped, medium | A hairless, long-fanged thing in the shape of a woman, grey as ash, hunched and quick. |
 | barrow-wight (`barrow_wight`) | `animal_barrow_wight_<facing>`, `_walk_` | biped, medium | A dead chieftain in rotten mail, cold light in his eyes, a sword in his bony hand. |
 | giant rat (`giant_rat`) | `animal_giant_rat_<facing>`, `_walk_` | small, small | A rat the size of a dog, scabbed and yellow-toothed. |
+| kobold (`kobold`) | `animal_kobold_<facing>`, `_walk_` | biped, small | A small scaly creature with a dog's face, in a scrap of hide, a sharpened stick in its claws. |
+| goblin (`goblin`) | `animal_goblin_<facing>`, `_walk_` | biped, small | A wiry grey-green creature with a long nose and long ears, a notched knife in its fist. |
+| minotaur (`minotaur`) | `animal_minotaur_<facing>`, `_walk_` | biped, large | A bull-headed giant taller than a door, in rags of old mail, a notched axe in its fists. |
 | sewer leech (`sewer_leech`) | `animal_sewer_leech_<facing>`, `_walk_` | serpent, small | A black leech as long as an arm, swimming in the filth. |
 | drowned dead (`drowned_dead`) | `animal_drowned_dead_<facing>`, `_walk_` | biped, medium | A bloated, weed-hung corpse that walks up out of the black water. |
 | restless dead (`skeleton`) | `animal_skeleton_<facing>`, `_walk_` | biped, medium | Bones in rotten grave-clothes and rusted mail, held together by nothing you can see. |
 | risen dead (`risen_dead`) | `animal_risen_dead_<facing>`, `_walk_` | biped, medium | Grave-dead risen from the earth of a cursed land, clay in their hair and roots through their ribs. |
+| stone golem (`stone_golem`) | `animal_stone_golem_<facing>`, `_walk_` | biped, large | A hulking figure of stone blocks, moss in its joints, slow and heavy. |
+| clay golem (`clay_golem`) | `animal_clay_golem_<facing>`, `_walk_` | biped, medium | A rough figure of packed earth and clay, roots and pebbles in it. |
+| wood golem (`wood_golem`) | `animal_wood_golem_<facing>`, `_walk_` | biped, medium | A creaking figure of split logs and branches bound together by no rope you can see. |
 | wraith (`wraith`) | `animal_wraith_<facing>`, `_walk_` | biped, medium | A pale shape in the form of the one it was, cold light where its eyes should be. |
 | giant centipede (`giant_centipede`) | `animal_giant_centipede_<facing>`, `_walk_` | serpent, small | A many-legged red-brown thing as long as a man, its feelers busy. |
 | blind cave lizard (`cave_lizard`) | `animal_cave_lizard_<facing>`, `_walk_` | quad, large | A white, eyeless lizard the size of an ox, grazing the fungus. |
-| cave bat (`cave_bat`) | `animal_cave_bat_<facing>`, `_walk_`, `_fly_` | bird, small | A leathery bat as wide as a cloak, its ears huge, its eyes small and milky; flying, wings out. |
+| horror of the deep (`deep_horror`) | `animal_deep_horror_<facing>`, `_walk_` | quad, huge | A shape too large for the dark to hold: limbs, mouths and pale eyes, never all seen at once. |
+| cave bat (`cave_bat`) | `animal_cave_bat_<facing>`, `_walk_`, `_fly_` | bird, small | A leathery bat as wide as a cloak, its ears huge, its eyes small and milky. |
 | deep hound (`deep_hound`) | `animal_deep_hound_<facing>`, `_walk_` | quad, medium | A lean, eyeless hound, grey as ash, its long head forever turned to the scent. |
 | rock lurker (`rock_lurker`) | `animal_rock_lurker_<facing>`, `_walk_` | quad, large | A hump of grey stone that is not stone: a squat, plated thing with a mouth across its whole front. |
 | fungal shambler (`fungal_shambler`) | `animal_fungal_shambler_<facing>`, `_walk_` | biped, large | A heap of fungus the height of a man that walks, slow and lurching, trailing spores. |
@@ -553,7 +580,6 @@ A species drawn facing east only is turned about for west. A species with no art
 | umber burrower (`umber_burrower`) | `animal_umber_burrower_<facing>`, `_walk_` | quad, huge | A beetle-backed digger as big as a cart, with mandibles like scythes and claws that tunnel through rock. |
 | fire salamander (`fire_salamander`) | `animal_fire_salamander_<facing>`, `_walk_` | serpent, medium | A long lizard glowing like a coal, smoke rising from its back as it moves. |
 | glow beetle (`glow_beetle`) | `animal_glow_beetle_<facing>`, `_walk_` | small, tiny | A beetle the size of a fist whose back glows a soft green. |
-| horror of the deep (`deep_horror`) | `animal_deep_horror_<facing>`, `_walk_` | quad, huge | A shape too large for the dark to hold: limbs, mouths and pale eyes, never all seen at once (the game draws a placeholder in its colours until there is art). |
 | dog (`dog`) | `animal_dog_<facing>`, `_walk_` | quad, medium | A dog: a brown mongrel, a hound, a mastiff. |
 | cat (`cat`) | `animal_cat_<facing>`, `_walk_` | small, small | A cat: tabby, black or ginger, tail up. |
 | rat (`rat`) | `animal_rat_<facing>`, `_walk_` | small, tiny | A brown rat, long tail behind. |
@@ -571,6 +597,17 @@ Every building has a roof (its shape and material from its climate and use, as t
 | `thatch` | `roof_thatch_n`, `roof_thatch_e`, `roof_thatch_s`, `roof_thatch_w`, `roof_thatch_ridge_ew`, `roof_thatch_ridge_ns`, `roof_thatch_flat`, `roof_thatch_peak` | #bba070 |
 | `flat` | `roof_flat_n`, `roof_flat_e`, `roof_flat_s`, `roof_flat_w`, `roof_flat_ridge_ew`, `roof_flat_ridge_ns`, `roof_flat_flat`, `roof_flat_peak` | #d9c7a0 |
 | `turf` | `roof_turf_n`, `roof_turf_e`, `roof_turf_s`, `roof_turf_w`, `roof_turf_ridge_ew`, `roof_turf_ridge_ns`, `roof_turf_flat`, `roof_turf_peak` | #7f8f5a |
+
+## Things on the ground
+
+What lies about: a picture for every kind of thing (`apps/game/src/data/items/`; the names are `itemFrameNames()` in `apps/game/src/game/draw/item-looks.ts`), drawn over its tile, the top thing where several lie. Transparent background; 16 × 16, long things from the lower left to the upper right, small things small.
+
+- `item_<id>`: one of it (`item_log`, `item_sword`);
+- `item_<id>_many`: several, for what comes in stacks (left out, the one is used);
+- `item_kind_<kind>`: what a thing of that kind is drawn as where it has no picture of its own (`item_kind_tool`);
+- `item_more`: a small mark in the lower right corner, laid over a thing with more beneath it.
+
+Draw clothing, jewellery, gems, wire, chain, nails, billets, spearheads and arrowheads in **light greys**: the game dyes them the colour of their cloth, or of what they are made of. Draw the rest in their own colours (arms and tools of bronze or mithril are given a cast of it). A thing with neither its own picture nor its kind's is drawn as a `*`.
 
 ## Decorations
 
@@ -597,4 +634,4 @@ Small things scattered over open ground with no object on it, drawn only: they b
 
 ## Totals
 
-55 ground tiles, 148 objects and 16 decorations: 1406 frames in all with every variant and join drawn.
+59 ground tiles, 182 objects and 16 decorations: 1502 frames in all with every variant and join drawn.

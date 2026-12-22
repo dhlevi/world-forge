@@ -9,6 +9,7 @@ import { DECOR, GROUND_TILES, OBJECT_TILES, TERRAINS, type DecorDef, type Facing
 import { figureFrameNames } from '@worldforge/core/local/figures';
 import { SPECIES_BY_ID, animalFrameNames } from '@worldforge/core/local/fauna';
 import { drawAnimal, drawCart, drawSledge } from './animal-art';
+import { itemFrameNames } from './item-looks';
 import { drawLayer } from '../../actors/figure';
 import { edgeInside } from './terrain';
 import { TREE_KINDS, type TreeKind } from '@worldforge/core/local/trees';
@@ -58,6 +59,7 @@ const LAYERS = new Map<string, FrameLayer>([
   ...figureFrameNames().map((n) => [n, 'figure'] as const),
   ...animalFrameNames().map((n) => [n, 'animal'] as const),
   ...(Object.keys(ROOF_MATERIALS) as RoofMaterial[]).flatMap((m) => ROOF_PLANES.map((pl) => [`roof_${m}_${pl}`, 'roof'] as const)),
+  ...itemFrameNames().map((n) => [n, 'item'] as const),
 ]);
 
 /** Variants of each edge frame made from a tile's art. */

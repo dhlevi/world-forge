@@ -7,7 +7,7 @@ import { FOV } from 'rot-js';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES, objectId, type Facing, type TileDef } from '@worldforge/core/local/tiles';
 import { GameMap } from './map';
-import { Ground } from './ground';
+import { Ground, inView } from './ground';
 import { Camps } from './camp';
 import type { Activity } from '../actors/components';
 import { itemName } from '../actors/items/item';
@@ -1108,7 +1108,7 @@ export class Game {
     const tracks = seen ? this.tracksText(x, y, this.z) : null;
     if (tracks) out.push(tracks);
     const things = this.ground.at(x, y);
-    if (things.length && seen) out.push(`${t.object ? 'In it' : 'Lying here'}: ${things.slice(0, 4).map((i) => itemName(i, true)).join(', ')}${things.length > 4 ? ', and more' : ''}.`);
+    if (things.length && seen) out.push(`${t.object && !inView(o) ? 'In it' : 'Lying here'}: ${things.slice(0, 4).map((i) => itemName(i, true)).join(', ')}${things.length > 4 ? ', and more' : ''}.`);
     const d = Math.hypot(x - this.px, y - this.py) * TILE_M;
     out.push(seen ? `${d < 1 ? 'Here' : `${Math.round(d)} m away`}.` : 'As you remember it.');
     return out;

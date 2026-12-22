@@ -11,6 +11,7 @@ import { figureLayers } from '@worldforge/core/local/figures';
 import { SPECIES } from '@worldforge/core/local/fauna';
 import { TREE_KINDS } from '@worldforge/core/local/trees';
 import { ROOF_MATERIALS, ROOF_PLANES } from '@worldforge/core/local/roofs';
+import { itemFrameNames } from '../game/draw/item-looks';
 import { TILE_PX, TREE_FRAMES, Tileset, type Look } from '../game/draw/tileset';
 import type { FrameLayer } from '../game/draw/tileset-format';
 
@@ -99,6 +100,8 @@ function rowsOf(ts: Tileset): Entry[] {
   }
   out.push({ title: 'Decorations' });
   for (const d of DECOR) out.push({ label: d.name, art: art(d.name), frames: Array.from({ length: d.variants ?? 1 }, (_, v) => ({ name: v ? `${d.name}.${v}` : d.name, look: look('decor', d.name, -1, v) })) });
+  out.push({ title: 'Things on the ground' });
+  for (const n of itemFrameNames()) out.push({ label: n, art: art(n), frames: [{ name: n, look: look('item', n) }] });
   return out;
 }
 
