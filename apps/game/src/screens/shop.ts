@@ -29,6 +29,7 @@ import type { PlayScreen } from './play';
 import type { MarketNode, SitePlace } from '../worker/protocol';
 import { ITEM, ITEMS, type Quality } from '../actors/items/defs';
 import { GOOD, TRADE_UNITS, tradeId } from '../actors/data/goods';
+import { CROP_WORLD } from '../actors/data/crops';
 import { BEAST_BY_ITEM, type Beast } from '../game/economy/train';
 import { itemName, itemValue, makeItem, ownWeight, type Item } from '../actors/items/item';
 import { Inventory } from '../actors/items/inventory';
@@ -342,6 +343,9 @@ export class ShopScreen extends Screen {
       if (!d.sold?.some((t) => tags.has(t))) continue;
       // Below the land, no bread, cheese or apples of the land: the deep's own food and drink.
       if (this.deep && (d.kind === 'food' || d.kind === 'drink') && !d.sold.some((t) => t.startsWith('deep:')) && d.id !== 'waterskin') continue;
+      // The crops of the New World, or of the Old in the New, only where there is trade between them (H4).
+      const world = CROP_WORLD.get(d.id);
+      if (world && (this.deep || !this.play.session.markets.growsHere(world, this.market))) continue;
       if (this.place.kind === 'market' && r() < 0.25) continue;
       // What the market does not deal in is not sold here (no silk where there is none to be had).
       const mf = this.play.session.markets.itemFactor(d, this.market);

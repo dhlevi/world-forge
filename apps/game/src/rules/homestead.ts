@@ -133,6 +133,7 @@ export const PIECES: Record<string, PieceKind> = Object.fromEntries([
   W('stone_bench', 'stone bench', 'bench', 15, 3, { stone_block: 2 }, 'A block squared for a seat.', { skill: 'masonry', tools: STONEWORK }),
   W('workbench', 'workbench', 'workbench', 20, 6, { plank: 5, wood_block: 2 }, 'A carpenter\'s bench of one\'s own: carpentry goes easier and quicker at it (bring your own tools).', { bench: 'carpenter' }),
   W('banker', 'mason\'s banker', 'workbench', 15, 4, { stone_block: 2, plank: 2 }, 'A bench to dress stone on: masonry goes easier and quicker at it (bring your own tools).', { skill: 'masonry', tools: STONEWORK, bench: 'mason' }),
+  W('mill', 'pair of millstones', 'millstone', 25, 6, { millstone: 2, pole: 2 }, 'Two dressed stones, one turned on the other by a pole: grain is ground at it, and quicker than at a quern.', { skill: 'masonry', tools: STONEWORK, bench: 'mill' }),
 ].map((p) => [p.id, p]));
 
 /** A hearth: the hours an armful of firewood burns, the most armfuls laid on at once, and what else burns in it (in armfuls). */
@@ -149,6 +150,8 @@ export const HAND_TRADES: [RegExp, { wage: number; skill: string | null }][] = [
   [/mason|bricklayer|stonecutter|quarr/i, { wage: 18, skill: 'masonry' }],
   [/labourer|farm ?hand|porter|woodcutter|lumber|thatcher|digger|dockhand|drover|servant|ploughman/i, { wage: 12, skill: null }],
 ];
+/** What a hired hand fetches to a building's site in an hour, of what lies about the homestead (kg). */
+export const HAND_HAUL = 120;
 /** Days they hire for; the most at once; the farthest homestead they will walk to (km); the hours a day they work left to themselves. */
 export const HIRE_DAYS = [3, 7, 14], HANDS_MOST = 3, HAND_KM = 60, HAND_HOURS = 8;
 /** What a hand adds at the wanderer's side: a craftsman at their own craft more than another. */

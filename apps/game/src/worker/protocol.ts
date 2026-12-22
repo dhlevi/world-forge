@@ -94,6 +94,9 @@ export interface MarketNode {
   food: number;
   /** A port (sea lanes reach it). */
   port?: boolean;
+  /** In the New World; and a colony of the Old there (what seed its market has: game/economy/markets.ts, `growsHere`). */
+  nw?: boolean;
+  colony?: boolean;
   /** The metals its realm's mountains yield (core lore/economy.ts: copper, silver, gold, tin, gems), for the mines about (game/field/mining.ts). */
   metals?: string[];
   /**

@@ -464,6 +464,93 @@
           "fine": 8
         }
       ]
+    },
+    {
+      "id": "make_quern",
+      "name": "Make a hand quern",
+      "craft": "stone",
+      "skill": "masonry",
+      "dc": 25,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "stone_block"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ],
+          "makeshift": [
+            "hammer",
+            "pick"
+          ]
+        },
+        {
+          "any": [
+            "hammer"
+          ],
+          "makeshift": [
+            "pick",
+            "stone_hammer",
+            "stone"
+          ]
+        }
+      ],
+      "helps": [
+        "mason"
+      ],
+      "about": "A block split and dressed into two small stones, one to turn on the other.",
+      "outputs": [
+        {
+          "item": "quern"
+        }
+      ]
+    },
+    {
+      "id": "make_millstone",
+      "name": "Dress a millstone",
+      "craft": "stone",
+      "skill": "masonry",
+      "dc": 30,
+      "minutes": 420,
+      "inputs": [
+        {
+          "item": "stone_block",
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "chisel"
+          ],
+          "makeshift": [
+            "hammer",
+            "pick"
+          ]
+        },
+        {
+          "any": [
+            "hammer"
+          ],
+          "makeshift": [
+            "pick",
+            "stone_hammer",
+            "stone"
+          ]
+        }
+      ],
+      "helps": [
+        "mason"
+      ],
+      "about": "A round stone, cut and grooved: two of them make a mill for a house of your own.",
+      "outputs": [
+        {
+          "item": "millstone"
+        }
+      ]
     }
   ]
 }

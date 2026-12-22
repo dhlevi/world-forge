@@ -152,6 +152,9 @@ export class LooseEnds {
       return gr === 'field' || gr === 'vineyard' || gr === 'garden_bed' || ob === 'crops';
     }).length;
     if (!crops) return null;
+    // The wanderer's own (docs/design/homestead.md, H4): theirs to reap, and no market's.
+    const own = this.s.farms.bless(tiles);
+    if (own) return `the crops of your own field${own > 1 ? 's' : ''} spring up, green and heavy`;
     const m = this.s.markets.here() ?? this.s.markets.near();
     if (!m) return 'the crops there stand taller and heavier';
     const fresh = (this.fields.get(m.id) ?? 0) <= g.time;

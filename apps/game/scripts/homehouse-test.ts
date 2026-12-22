@@ -191,9 +191,15 @@ console.log('hired hands');
   s.hands.choose(byId(s, 'Mab'), 'hand:stay');
   ok(byId(s, 'Hal').kept === 'wait' && s.hands.list.every((h) => h.mode === 'stay'), 'told to stay');
   // Left to it: eight hours a day, of 45.
+  // The straw and half the bricks left lying across the homestead: they haul them over first.
+  const away: [number, number] = [X + 10, Y + 6], k = BUILDINGS[p.kind];
+  for (let y = p.y0 - 1; y <= p.y0 + k.h; y++) for (let x = p.x0 - 1; x <= p.x0 + k.w; x++) for (const it of [...g.ground.at(x, y)]) g.ground.put(away[0], away[1], g.ground.take(x, y, it.uid));
+  g.ground.put(away[0], away[1], [{ ...makeItem('mud_brick', { qty: 5 }), owner: 'h9' }, makeItem('bark')]);
   g.time += 86400;
   s.hands.tick(g.time);
   const day = p.progress;
+  const left = g.ground.at(away[0], away[1]).map((i) => i.def);
+  ok(day > 0 && left.includes('bark') && left.filter((d) => d === 'mud_brick').length >= 1, `what lies about the homestead they fetch to the site, and leave what is not wanted, or not the wanderer's (${left.length} left)`);
   ok(day > 0.25 && day < 0.45, `a day's work of two hands, by themselves (${Math.round(day * 100)} in 100)`);
   const saved = JSON.parse(JSON.stringify(s.hands.export()));
   s.hands.import(saved);

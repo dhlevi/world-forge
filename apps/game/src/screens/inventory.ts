@@ -208,6 +208,10 @@ export class InventoryScreen extends Screen {
       }
       const beast = this.beastOf(t);
       if (beast) return this.play.session.train.whyNot(beast, it, r.from === 'inv' ? this.inv.descendants(it.uid) : this.gr.inside(r.x, r.y, r.uid));
+      if (r.from === 'ground' && !this.beastOf(r)) {
+        const li = this.inv.loadInfo(), kg = [it, ...this.gr.inside(r.x, r.y, r.uid)].reduce((n, i) => n + ownWeight(i), 0);
+        if (li.kg + kg > li.max) return `The ${itemName(it)} is too heavy to lift: take hold of it and drag it (the skill menu, on it).`;
+      }
       const st = storageAt(this.game.map, t.x, t.y);
       if (st) {
         if (!fitsSize(it, 'large')) return `The ${itemName(it)} will not go in the ${st.look}.`;

@@ -245,7 +245,7 @@ The engine, the wood chain and the fibre chain (`rules/crafting.ts`, `game/craft
   and why not where it cannot be done.
 
 Not yet: sinew (with the hides stage), sewing clothes (with cloth and clothing), a shepherd's leave
-to shear, guild members using benches free, and dragging a log too heavy to lift.
+to shear, and guild members using benches free.
 
 ## Stage 2, as built (11 December 2026)
 
@@ -573,6 +573,38 @@ bronze, iron, steel and mithril; new armour and shields; every piece made of any
   dagger, sword or shirt of mail, fine or masterwork) than a billet.
 - **Tests:** `scripts/jewellery-test.ts`, `scripts/mining-test.ts` and `scripts/guilds-test.ts` (the
   later sections).
+
+## Hauling (built 22 December 2026)
+
+Decided on 11 December (logs dragged by one strong enough) and built from play: `rules/hauling.ts`,
+`game/field/hauling.ts`; test `hauling-test.ts`.
+
+- **Taking hold:** anything loose on the ground of 15 kg or more, from the skill menu on it.
+- **How much can be moved:** body weight times (0.5 + 0.08 for each point of Strength), and up to a
+  quarter more for Athletics. At 70 kg and Strength 10 that is about 91 kg on grass, where one can lift
+  some 45.
+  - A rope adds a quarter. Each one following the wanderer or hired, close by, adds three quarters of
+    the wanderer's own. A mule beside, with a rope, adds 200 kg.
+  - Ice and snow make it easier (1.4), roads and floors a little (1.1); mud, marsh and rock harder (0.7).
+- **The try of Strength:** up to half of that comes with no trouble. Past it the chance falls, to none
+  at a quarter over the whole. A failure costs a minute, and at worst strains the back.
+- **Moving it:** walk, and it is pulled behind; walk into it, and it is pushed ahead. Walking is about
+  twice as slow at half of what one can move, and over three times at the whole.
+- **Letting go:** from the skill menu; at the site of a building being built; where it bogs down; or
+  when it is left behind.
+- **In the inventory,** a thing too heavy to lift is no longer shifted from tile to tile by hand; it can
+  still be loaded onto a handcart or a mule.
+- **What stands on the map** is moved the same way: furniture, barrels and crates (with what they hold)
+  and boulders. Barrels and boulders roll, and are felt at 0.4 and 0.35 of their weight (a boulder is 260 kg).
+  - Walked at while held, it is shoved ahead if there is open ground behind it. It goes through an
+    open door, and is never left standing in one.
+  - Not moved: what is another's (in a town or a lived-in house), a locked chest, a table or bed of
+    more than one tile, and what is fixed (hearths, altars, anvils).
+- **The sledge** (Carpentry: 2 poles, 3 planks, 2 cords; about 4 hours) joins the wanderer's train as a
+  handcart does: 350 kg and 550 litres. It slows walking by 1.6 on bare ground and 1.1 on snow or ice
+  (1.3 on the road), and half as much with a mule along.
+- **Loading:** a log too heavy to lift is rolled onto a sledge or handcart beside, by the same try of
+  Strength; the whole load is set down again at one stroke.
 
 ## Open questions
 

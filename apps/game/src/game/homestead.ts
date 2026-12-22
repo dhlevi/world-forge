@@ -28,8 +28,8 @@ import { check } from '../actors/checks';
 import { Skills } from '../actors/components/index';
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
-import type { Item } from '../actors/items/item';
-import { altsOf, BUILDINGS, CLEAR_MIN, HAND_HOURS, HELPER, HELPERS_MOST, HOME_APART_M, HOME_R, LAYOUT_MIN, needsOf, reachable, SESSION_H, skillPace, usedBy, type BuildingKind } from '../rules/homestead';
+import { ownWeight, type Item } from '../actors/items/item';
+import { altsOf, BUILDINGS, CLEAR_MIN, HAND_HAUL, HAND_HOURS, HELPER, HELPERS_MOST, HOME_APART_M, HOME_R, LAYOUT_MIN, needsOf, reachable, SESSION_H, skillPace, usedBy, type BuildingKind } from '../rules/homestead';
 import { cap, chebXY } from '../util';
 import type { Resident } from '../world/population';
 import { townAt } from './camp';
@@ -103,6 +103,12 @@ export class Homesteads {
       const k = BUILDINGS[p.kind];
       return k && x >= p.x0 - 1 && x <= p.x0 + k.w && y >= p.y0 - 1 && y <= p.y0 + k.h;
     });
+  }
+
+  /** The name of the building being built whose site a tile is at (its footprint, or the ring about it), if any. */
+  siteName(x: number, y: number): string | null {
+    const p = this.planAt(x, y);
+    return p && !p.done ? BUILDINGS[p.kind].name : null;
   }
 
   /** The built house whose floor a tile is (its walls and doorway left out), if any. */
@@ -354,15 +360,43 @@ export class Homesteads {
    * each day, with their own tools, on the first building there not done, as far as the materials
    * at its site allow. `shares`: what each adds, by the skill of the work. Returns what they did, if it is worth telling.
    */
-  handsWork(homeId: string, hours: number, shares: (skill: string) => number): string | null {
+  handsWork(homeId: string, hours: number, shares: (skill: string) => number, hands = 1): string | null {
     const p = this.plans.find((x) => x.home === homeId && !x.done);
     if (!p) return null;
-    const k = BUILDINGS[p.kind], most = reachable(k, this.has(p)), gain = Math.min(most - p.progress, ((hours * HAND_HOURS) / 24) * (shares(k.skill) / k.hours));
+    // First they fetch what lies about the homestead that the building still wants (from play, 22 December 2026).
+    const fetched = this.fetch(p, (hours * HAND_HOURS) / 24, hands);
+    const k = BUILDINGS[p.kind], most = reachable(k, this.has(p)), gain = Math.min(most - p.progress, ((hours * HAND_HOURS) / 24 - fetched) * (shares(k.skill) / k.hours));
     if (gain <= 1e-9) return null;
     const short = most < 1 && p.progress + gain >= most - 1e-9;
     if (this.advance(p, gain)) return `The ${k.name} is built: your hired hands have hung the door and closed the roof.`;
     this.g.refresh();
     return short ? `Your hired hands have used what there was for the ${k.name}. ${this.wanting(p, this.has(p))}` : null;
+  }
+
+  /**
+   * Hired hands bring to a building's site what lies loose on the homestead's ground that it still
+   * wants (not what is kept in a house, drying, or another's), the nearest first. The hours it took them.
+   */
+  private fetch(p: BuildPlan, hours: number, hands: number): number {
+    const g = this.g, k = BUILDINGS[p.kind], h = this.list.find((x) => x.id === p.home);
+    if (!h || hours <= 0) return 0;
+    const need = needsOf(k), has = this.has(p), rate = HAND_HAUL * hands;
+    const inSite = (x: number, y: number) => x >= p.x0 - 1 && x <= p.x0 + k.w && y >= p.y0 - 1 && y <= p.y0 + k.h;
+    const housed = (x: number, y: number) => this.plans.some((o) => o.done && x >= o.x0 && y >= o.y0 && x < o.x0 + BUILDINGS[o.kind].w && y < o.y0 + BUILDINGS[o.kind].h);
+    const cx = p.x0 + Math.floor(k.w / 2), cy = p.y0 + Math.floor(k.h / 2), tiles: [number, number][] = [];
+    for (let y = h.y - HOME_R; y <= h.y + HOME_R; y++) for (let x = h.x - HOME_R; x <= h.x + HOME_R; x++) if (!inSite(x, y) && !housed(x, y) && g.ground.at(x, y).length) tiles.push([x, y]);
+    tiles.sort((a, b) => chebXY(a[0], a[1], cx, cy) - chebXY(b[0], b[1], cx, cy));
+    let left = hours;
+    for (const [x, y] of tiles) for (const it of [...g.ground.at(x, y)]) {
+      if (left <= 0) return hours;
+      const key = it.loc || it.owner || it.quest || it.drying !== undefined ? undefined : Object.keys(need).find((q) => altsOf(q).includes(it.def));
+      if (!key || (has[key] ?? 0) >= need[key]) continue;
+      // (A stack is brought whole: what is over lies at the site for the next.)
+      left -= ownWeight(it) / rate;
+      has[key] = (has[key] ?? 0) + it.qty;
+      g.ground.put(p.door[0], p.door[1], g.ground.take(x, y, it.uid));
+    }
+    return hours - Math.max(0, left);
   }
 
   /** Takes from the site what the work done so far has used. */

@@ -154,6 +154,10 @@ const BY_ID: [RegExp, string, number][] = [
   // (A fish gutted or roasted is still fish: meat and rabbit are matched above.)
   [/^(gutted|roast)_/, 'fish', 0.75],
   [/^(apple|nuts)$/, 'food', 0.5],
+  // A homestead's crops (actors/data/crops.ts).
+  [/^(grain|sheaf)_/, 'grain', 0.9],
+  [/^maize$/, 'maize', 0.9],
+  [/^spice_/, 'spices', 0.7],
   [/^salt$/, 'salt', 0.9],
   [/^(firewood|pole|stake)$/, 'timber', 0.9],
   // The crafts (docs/design/crafting.md): wood, its made things, and the fibres.

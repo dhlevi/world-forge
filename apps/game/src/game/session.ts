@@ -87,6 +87,8 @@ import { Digging } from './weather/digging';
 import { Homesteads } from './homestead';
 import { Hands } from './hands';
 import { Earthwork } from './field/earthwork';
+import { Hauling } from './field/hauling';
+import { Farming } from './field/farming';
 import { Households } from './town/households';
 import { Renown } from './law/reputation';
 import { Outfits } from './law/outfits';
@@ -458,6 +460,10 @@ export class PlaySession {
   readonly homesteads = new Homesteads(this);
   /** Hands hired to work on them (game/hands.ts; H3). */
   readonly hands = new Hands(this);
+  /** The fields and gardens of the wanderer's homesteads (game/field/farming.ts). */
+  readonly farms = new Farming(this);
+  /** Heavy things dragged and pushed along the ground (game/field/hauling.ts). */
+  readonly hauling = new Hauling(this);
   /** Mud, reeds and dry grass gathered, and bricks laid out to dry (game/field/earthwork.ts; H3). */
   readonly earthwork = new Earthwork(this);
   /** Crafting: the work, the benches hired, shearing and nettles (game/crafting.ts; docs/design/crafting.md). */
@@ -1059,6 +1065,7 @@ export class PlaySession {
     hazards: () => this.hazards.tick(),
     digging: () => this.digging.tick(),
     homesteads: (t) => this.homesteads.tick(t),
+    farms: (t) => this.farms.tick(t),
     hands: (t) => this.hands.tick(t),
     fires: (t) => this.fires.tick(t),
     oils: (t) => this.oils.tick(t),

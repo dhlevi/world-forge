@@ -78,6 +78,8 @@ export class Locks extends FieldWork {
     // A house's outer door, barred (game/town/households.ts).
     if (o === 'door' && this.s.households.lockedDoor(x, y, z)) return { kind: 'door', quality: this.quality(x, y, z), what: 'the door' };
     if (o !== 'chest' || this.s.sites.opened.has(tileKey(x, y, z))) return null;
+    // (One the wanderer made for their own house has no lock: game/home-pieces.ts.)
+    if (this.s.homesteads.pieces.at(x, y)) return null;
     const below = !!this.s.below.roomAt(x, y, z) || (z !== null && z < this.g.map.level(x, y));
     const pct = below ? CHEST_LOCKED.below : this.inHouse(x, y, z) ? CHEST_LOCKED.house : CHEST_LOCKED.out;
     return hashString(`chest#${tileKey(x, y, z)}`) % 100 < pct ? { kind: 'chest', quality: this.quality(x, y, z), what: 'the chest' } : null;

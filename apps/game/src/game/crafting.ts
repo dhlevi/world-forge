@@ -26,6 +26,7 @@ import { Health } from '../actors/health';
 import { stoneOf, stuffWord } from '../actors/items/stuff';
 import { check, type Grade } from '../actors/checks';
 import { defOf, itemName, makeItem, ownWeight, type Item } from '../actors/items/item';
+import { BEAST_BY_ITEM } from './economy/train';
 import { QUALITIES } from '../actors/items/defs';
 import { BENCHES, knows, make, plan, RECIPE, RECIPES, settable, engravable, type Plan, type Stock } from '../rules/crafting';
 import { canWorkOut, knowsRecipe, recipeHours, WORK_OUT_ABOVE } from '../rules/teaching';
@@ -257,7 +258,10 @@ export class Crafting extends FieldWork {
       // Clothes and armour of one's own making are cut to one's own body, near enough (actors/items/fit.ts).
       const me = this.s.player;
       if (me) for (const it of m.items) if (cut(it)) fitTo(it, me, true);
-      const left = this.putAway(m.items);
+      // A sledge joins the wanderer's train, beside them (game/economy/train.ts).
+      const drawn = m.items.filter((it) => BEAST_BY_ITEM.has(it.def));
+      for (const it of drawn) this.s.train.add(BEAST_BY_ITEM.get(it.def)!);
+      const left = this.putAway(m.items.filter((it) => !drawn.includes(it)));
       this.s.say(`${m.text}${left.length ? ` You set ${left.length > 1 ? 'them' : 'it'} down beside you.` : ''}`);
       this.g.ground.version++;
       done++;

@@ -1,0 +1,173 @@
+{
+  "$schema": "./recipe.schema.json",
+  "about": "From the threshing floor to the pot (docs/design/homestead.md, H4): grinding, and the plain cooking of a hearth. Threshing is made from the crops (actors/data/crops.ts).",
+  "recipes": [
+    {
+      "id": "grind_flour",
+      "name": "Grind grain for flour",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 5,
+      "minutes": 30,
+      "inputs": [
+        {
+          "any": [
+            "grain_wheat",
+            "grain_rye",
+            "grain_barley",
+            "grain_oats",
+            "grain_millet",
+            "maize"
+          ],
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "quern"
+          ],
+          "makeshift": [
+            "mortar",
+            "stone"
+          ]
+        }
+      ],
+      "helps": [
+        "mill"
+      ],
+      "simple": true,
+      "about": "Grain ground between stones: at a quern, or quicker at millstones of your own.",
+      "outputs": [
+        {
+          "item": "flour"
+        }
+      ]
+    },
+    {
+      "id": "bake_bread",
+      "name": "Bake bread on the hearthstones",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 15,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "flour",
+          "qty": 2
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "Flour and water worked to a dough, and baked in the embers under an upturned pot or on a hot stone.",
+      "outputs": [
+        {
+          "item": "bread",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "boil_porridge",
+      "name": "Boil porridge",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 5,
+      "minutes": 25,
+      "inputs": [
+        {
+          "any": [
+            "grain_wheat",
+            "grain_rye",
+            "grain_barley",
+            "grain_oats",
+            "grain_millet"
+          ],
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "cooking_pot"
+          ],
+          "makeshift": [
+            "bowl",
+            "clay_pot"
+          ]
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "The quickest way to make a meal of grain.",
+      "outputs": [
+        {
+          "item": "porridge",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": "boil_pottage",
+      "name": "Boil a pottage",
+      "craft": "cooking",
+      "skill": "cooking",
+      "dc": 10,
+      "minutes": 40,
+      "inputs": [
+        {
+          "any": [
+            "maize",
+            "cabbage",
+            "beet",
+            "turnip",
+            "carrot",
+            "onion",
+            "leek",
+            "peas",
+            "beans",
+            "kidney_beans",
+            "potato",
+            "squash",
+            "tomato",
+            "roots"
+          ],
+          "qty": 3
+        },
+        {
+          "any": [
+            "grain_wheat",
+            "grain_rye",
+            "grain_barley",
+            "grain_oats",
+            "grain_millet",
+            "peas",
+            "beans",
+            "kidney_beans"
+          ],
+          "qty": 1
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "cooking_pot"
+          ],
+          "makeshift": [
+            "bowl",
+            "clay_pot"
+          ]
+        }
+      ],
+      "place": "fire",
+      "simple": true,
+      "about": "Whatever the garden gives, with grain or beans to thicken it.",
+      "outputs": [
+        {
+          "item": "pottage",
+          "qty": 3
+        }
+      ]
+    }
+  ]
+}

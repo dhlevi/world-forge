@@ -34,7 +34,7 @@ export function wireGame(ps: PlaySession): void {
   const game = ps.game;
     // The game's hooks: what slows the wanderer, what they carry for light, what happens as time passes.
     game.crawling = () => !!ps.health()?.crawling();
-    game.loadSlow = () => ps.invSlow() * ps.train.slow() * (ps.needs()?.slow() ?? 1) * (ps.health()?.slow() ?? 1) * ps.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * ps.magic.haste() * ps.shapes.pace() * ps.alchemy.slow();
+    game.loadSlow = () => ps.invSlow() * ps.train.slow() * ps.hauling.slow() * (ps.needs()?.slow() ?? 1) * (ps.health()?.slow() ?? 1) * ps.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * ps.magic.haste() * ps.shapes.pace() * ps.alchemy.slow();
     game.carriedLight = () => {
       const it = ps.heldLight();
       return Math.max(it ? LIGHT_REACH[it.def] ?? 3 : 0, ps.magic.light());
@@ -84,6 +84,7 @@ export function wireGame(ps: PlaySession): void {
     // The sky turned by a spell (Stage M14).
     ps.weather.turn = (h, w) => ps.magic.third.turnWeather(h, w);
     game.swimmer = () => ps.shapes.swims();
+    game.onShove = (x, y) => ps.hauling.shove(x, y);
     game.onStep = (x, y, z) => {
       // Floating above the floor, the wanderer sets off no trap or glyph underfoot.
       if (!ps.magic.levitating()) {
@@ -91,6 +92,7 @@ export function wireGame(ps: PlaySession): void {
         ps.placed.stepped(x, y, z);
       }
       ps.train.stepped(x, y, z);
+      ps.hauling.stepped(x, y, z);
       if (z === null) {
         ps.wild.stepped(x, y);
         ps.curses.stepped(x, y);
@@ -239,7 +241,7 @@ export function wireBubble(ps: PlaySession): void {
       ...ps.train.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.art, moving: false, sleeping: false })),
     ];
     // A herb patch noticed, in words (game/field/herbs.ts).
-    game.objectWords = (x, y) => ps.herbs.words(x, y) ?? ps.mining.words(x, y);
+    game.objectWords = (x, y) => (game.z === null ? ps.farms.words(x, y) : null) ?? ps.herbs.words(x, y) ?? ps.mining.words(x, y);
     game.animalAt = (x, y) => {
       // The wanderer's own beasts (game/economy/train.ts).
       const own = ps.train.describe(x, y);

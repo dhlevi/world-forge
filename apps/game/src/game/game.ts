@@ -276,6 +276,8 @@ export class Game {
   barred: (x: number, y: number, name: string) => string | null = (_x, _y, name) => (name === 'door_secret' ? 'A stone wall blocks the way.' : null);
   /** The wanderer has stepped onto a tile (a trap there may go off: game/below/hidden.ts). */
   onStep: (x: number, y: number, z: number | null) => void = () => {};
+  /** A heavy thing held is shoved out of the way of a step (game/field/hauling.ts): the words, if it will not go. */
+  onShove: (x: number, y: number) => string | null = () => null;
   /** Whether the wanderer floats above the ground (game/magic/magic.ts). */
   levitating: () => boolean = () => false;
   /** Held fast by magic (Stage M10): no step can be taken (other deeds can). */
@@ -568,6 +570,12 @@ export class Game {
     // Held fast by a spell (Stage M10).
     if (this.heldFast()) {
       if (!quiet) this.say('A spell holds you fast: you cannot take a step.');
+      return false;
+    }
+    // A heavy thing held, walked at: it is pushed ahead (game/field/hauling.ts).
+    const jam = quiet ? null : this.onShove(nx, ny);
+    if (jam) {
+      this.say(jam);
       return false;
     }
     const obj = OBJECT_TILES[this.map.object(nx, ny)];

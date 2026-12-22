@@ -11,6 +11,9 @@
  * - **Its load.** Each holds so much (a mule 100 kg and 160 litres, a handcart 200 kg and 300 litres),
  *   reached when it is beside the wanderer: it shows in the inventory as a place to put things, as a
  *   chest beside would (screens/inventory.ts). What it carries is no weight to the wanderer.
+ * - **A sledge** (from play, 22 December 2026; made, not bought: data/recipes/wood.json) carries the most, 350 kg
+ *   and 550 litres, and heavy things are rolled onto it without lifting (game/field/hauling.ts). It drags on
+ *   bare ground, runs light over snow, and drags half as much with a mule to draw it.
  * - **Left untended,** tied up out of the wanderer's sight, a beast and all it carries may be stolen:
  *   more readily in a town than in the wild, and at night. The wanderer finds it gone on coming back.
  */
@@ -21,7 +24,7 @@ import type { Game } from '../game';
 import type { Justice } from '../law/justice';
 import { chebXY } from '../../util';
 
-export type BeastKind = 'mule' | 'cart';
+export type BeastKind = 'mule' | 'cart' | 'sledge';
 
 export interface BeastDef {
   name: string;
@@ -38,11 +41,14 @@ export interface BeastDef {
 export const BEASTS: Record<BeastKind, BeastDef> = {
   mule: { name: 'pack mule', item: 'pack_mule', kg: 100, litres: 160, art: 'donkey', hold: 'packs' },
   cart: { name: 'handcart', item: 'handcart', kg: 200, litres: 300, art: 'handcart', hold: 'bed' },
+  sledge: { name: 'sledge', item: 'sledge', kg: 350, litres: 550, art: 'sledge', hold: 'bed' },
 };
 export const BEAST_BY_ITEM = new Map(Object.entries(BEASTS).map(([k, d]) => [d.item, k as BeastKind]));
 
 /** How a handcart pushed slows the wanderer, on foot and on the road. */
 export const CART_SLOW = 1.25, CART_ROAD_SLOW = 1.1;
+/** A sledge drawn, on bare ground and over snow or ice, on foot and on the road; with a mule along to draw it, half the drag. */
+export const SLEDGE_SLOW = 1.6, SLEDGE_SNOW = 1.1, SLEDGE_ROAD_SLOW = 1.3, SLEDGE_MULE = 0.5;
 /** Each hour a beast is left untended out of sight: the chance it is stolen, in a town and in the wild (twice at night). */
 export const THEFT_TOWN = 0.01, THEFT_WILD = 0.003;
 /** The hours a beast may be left before thieves notice it. */
@@ -78,6 +84,7 @@ export interface TrainCtx {
   game: Game;
   state: { mode: string };
   justice: Pick<Justice, 'settlement'>;
+  readonly skyNow: { snowCm: number };
 }
 
 export class Train {
@@ -181,7 +188,7 @@ export class Train {
   /** Leads a beast on (it follows), or leaves it tied where it stands. */
   lead(b: Beast): void {
     b.tied = false;
-    this.g.say(`You take ${this.the(b)}'s lead.`);
+    this.g.say(b.kind === 'mule' ? `You take ${this.the(b)}'s lead.` : `You take up ${this.the(b)}.`);
   }
 
   tie(b: Beast, why?: string): void {
@@ -189,13 +196,22 @@ export class Train {
     b.tied = true;
     b.since = this.g.time;
     b.town = !!this.s.justice.settlement();
-    this.g.say(why ?? `You leave ${this.the(b)} here, tied.`);
+    this.g.say(why ?? `You leave ${this.the(b)} here${b.kind === 'mule' ? ', tied' : ''}.`);
   }
 
-  /** Slower for a handcart pushed: on foot, and less on the road. */
+  /** Slower for a handcart pushed or a sledge drawn: on foot, and less on the road. */
   slow(): number {
-    if (!this.following().some((b) => b.kind === 'cart')) return 1;
-    return this.s.state.mode === 'local' ? CART_SLOW : CART_ROAD_SLOW;
+    const kinds = new Set(this.following().map((b) => b.kind)), local = this.s.state.mode === 'local';
+    const cart = kinds.has('cart') ? (local ? CART_SLOW : CART_ROAD_SLOW) : 1;
+    const sledge = kinds.has('sledge') ? 1 + ((this.snowy() ? SLEDGE_SNOW : local ? SLEDGE_SLOW : SLEDGE_ROAD_SLOW) - 1) * (kinds.has('mule') ? SLEDGE_MULE : 1) : 1;
+    return cart * sledge;
+  }
+
+  /** Whether the ground about is snow or ice, for a sledge to run on. */
+  private snowy(): boolean {
+    const g = this.g;
+    if (g.z !== null) return false;
+    return this.s.skyNow.snowCm >= 3 || (this.s.state.mode === 'local' && /^(snow|ice)$/.test(GROUND_TILES[g.map.groundAt(g.px, g.py, null)]?.name ?? ''));
   }
 
   /**
@@ -265,7 +281,7 @@ export class Train {
     for (const l of [...this.lost]) {
       if (l.z !== z || chebXY(l.x, l.y, x, y) > 6) continue;
       this.lost.splice(this.lost.indexOf(l), 1);
-      this.g.say(`The ${l.name} you left here is gone, and all it carried: only a cut rope and hoofprints in the mud.`.replace(' and hoofprints', l.name === 'handcart' ? ' and the marks of its wheels' : ' and hoofprints'));
+      this.g.say(`The ${l.name} you left here is gone, and all it carried: only a cut rope and hoofprints in the mud.`.replace(' and hoofprints', l.name === 'handcart' ? ' and the marks of its wheels' : l.name === 'sledge' ? ' and the marks of its runners' : ' and hoofprints'));
     }
   }
 
@@ -274,7 +290,7 @@ export class Train {
     const b = this.s.state.mode === 'local' ? this.beasts.find((q) => q.x === x && q.y === y && q.z === this.g.z) : undefined;
     if (!b) return null;
     const l = this.load(b), d = BEASTS[b.kind];
-    return [`Your ${d.name}${b.tied ? ', tied here' : ', following you'}.`, `It carries ${Math.round(l.kg)} of ${d.kg} kg.`];
+    return [`Your ${d.name}${b.tied ? (b.kind === 'mule' ? ', tied here' : ', left here') : ', following you'}.`, `It carries ${Math.round(l.kg)} of ${d.kg} kg.`];
   }
 
   /** The beasts to draw (on the wanderer's level, on the local map). */

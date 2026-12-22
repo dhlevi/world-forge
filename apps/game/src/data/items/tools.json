@@ -548,6 +548,65 @@
       "strap": true,
       "melee": { "skill": "polearms", "reach": 2, "seconds": 2, "thrust": 5, "parry": 0.3, "hands": 2 },
       "about": "A pole split and sharpened at one end into prongs, for taking fish in the shallows."
+    },
+    {
+      "id": "flail",
+      "name": "threshing flail",
+      "plural": "threshing flails",
+      "kind": "tool",
+      "weight": 1.2,
+      "bulk": 3,
+      "size": "huge",
+      "value": 3,
+      "strap": true,
+      "sold": [
+        "market",
+        "store"
+      ],
+      "about": "Two staves joined by a thong, to beat the grain from the ear."
+    },
+    {
+      "id": "bucket",
+      "name": "bucket",
+      "kind": "tool",
+      "weight": 1.5,
+      "bulk": 10,
+      "size": "medium",
+      "value": 4,
+      "sold": [
+        "market",
+        "store"
+      ],
+      "about": "A wooden bucket on a rope handle, to carry water to the garden."
+    },
+    {
+      "id": "cooking_pot",
+      "name": "cooking pot",
+      "plural": "cooking pots",
+      "kind": "tool",
+      "weight": 2,
+      "bulk": 5,
+      "size": "medium",
+      "value": 5,
+      "sold": [
+        "market",
+        "store"
+      ],
+      "about": "A round-bellied earthen pot to stand in the embers: for porridge, and for pottage."
+    },
+    {
+      "id": "quern",
+      "name": "hand quern",
+      "plural": "hand querns",
+      "kind": "tool",
+      "weight": 9,
+      "bulk": 6,
+      "size": "medium",
+      "value": 12,
+      "sold": [
+        "market"
+      ],
+      "about": "A small stone turned by hand on another: it grinds a loaf's worth of grain in half an hour."
     }
   ]
 }

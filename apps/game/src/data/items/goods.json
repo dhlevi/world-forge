@@ -575,6 +575,18 @@
       "about": "A two-wheeled cart pushed by its handles: it carries 200 kg, but it slows the one pushing it, and goes only where a cart can go."
     },
     {
+      "id": "sledge",
+      "name": "sledge",
+      "plural": "sledges",
+      "kind": "goods",
+      "weight": 35,
+      "bulk": 400,
+      "size": "huge",
+      "value": 30,
+      "durable": false,
+      "about": "Boards pegged across two runners, with a rope to draw it by: it carries 350 kg, logs and stone among it, dragging on bare ground and running light over snow."
+    },
+    {
       "id": "ingredient",
       "name": "handful",
       "plural": "handfuls",

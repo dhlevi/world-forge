@@ -1277,6 +1277,19 @@
       "value": 45,
       "durable": false,
       "about": "A flat-bottomed boat of planks: launched beside you (right-click the water), boarded, and poled across faster and surer than a raft."
+    },
+    {
+      "id": "millstone",
+      "name": "millstone",
+      "plural": "millstones",
+      "kind": "goods",
+      "weight": 55,
+      "bulk": 25,
+      "size": "huge",
+      "value": 25,
+      "hands": 2,
+      "durable": false,
+      "about": "A round stone dressed and grooved, one of the two of a mill (docs/design/homestead.md, H4)."
     }
   ]
 }

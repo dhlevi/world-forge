@@ -1008,6 +1008,140 @@
           "item": "wooden_hoe"
         }
       ]
+    },
+    {
+      "id": "build_sledge",
+      "name": "Build a sledge",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 20,
+      "minutes": 240,
+      "inputs": [
+        {
+          "item": "pole",
+          "qty": 2
+        },
+        {
+          "any": [
+            "plank",
+            "lumber"
+          ],
+          "qty": 3
+        },
+        {
+          "any": [
+            "cord",
+            "rope"
+          ],
+          "qty": 2
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "axe",
+            "hatchet",
+            "drawknife"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_axe",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "about": "Two runners, boards across them and a rope to draw it by: it carries logs and stone, dragging on bare ground and running light over snow (docs/design/crafting.md, Hauling).",
+      "outputs": [
+        {
+          "item": "sledge"
+        }
+      ]
+    },
+    {
+      "id": "make_flail",
+      "name": "Make a threshing flail",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 10,
+      "minutes": 45,
+      "inputs": [
+        {
+          "item": "pole"
+        },
+        {
+          "item": "stick"
+        },
+        {
+          "any": [
+            "cord",
+            "sinew",
+            "plant_fibre"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "axe",
+            "hatchet",
+            "drawknife"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_axe",
+            "stone_knife"
+          ]
+        }
+      ],
+      "about": "A staff and a swingle joined with a thong, to thresh grain.",
+      "outputs": [
+        {
+          "item": "flail"
+        }
+      ]
+    },
+    {
+      "id": "make_bucket",
+      "name": "Make a bucket",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 20,
+      "minutes": 120,
+      "inputs": [
+        {
+          "item": "plank",
+          "qty": 2
+        },
+        {
+          "item": "cord"
+        }
+      ],
+      "tools": [
+        {
+          "any": [
+            "axe",
+            "hatchet",
+            "drawknife"
+          ],
+          "makeshift": [
+            "knife",
+            "stone_axe",
+            "stone_knife"
+          ]
+        }
+      ],
+      "helps": [
+        "carpenter"
+      ],
+      "about": "Staves shaped, set round a bottom and bound: to carry water.",
+      "outputs": [
+        {
+          "item": "bucket"
+        }
+      ]
     }
   ]
 }

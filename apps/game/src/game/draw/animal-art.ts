@@ -105,6 +105,33 @@ export function drawAnimal(g: CanvasRenderingContext2D, x: number, y: number, s:
   }
 }
 
+/** The wanderer's sledge (game/economy/train.ts): boards across two runners, a rope to draw it by. */
+export function drawSledge(g: CanvasRenderingContext2D, x: number, y: number, d: Facing): void {
+  const wood = '#8a6a42', dark = '#5a4228', rope = '#b8a070';
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  g.fillRect(x + 2, y + 13, 12, 1);
+  if (d === 'e' || d === 'w') {
+    g.fillStyle = wood;
+    g.fillRect(x + 2, y + 8, 11, 2);
+    g.fillStyle = dark;
+    // The posts, and a runner turned up at the front.
+    g.fillRect(x + 4, y + 10, 1, 2);
+    g.fillRect(x + 11, y + 10, 1, 2);
+    g.fillRect(x + 1, y + 12, 14, 1);
+    g.fillRect(d === 'e' ? x + 14 : x + 1, y + 10, 1, 2);
+    g.fillStyle = rope;
+    g.fillRect(d === 'e' ? x + 14 : x, y + 8, 2, 1);
+  } else {
+    g.fillStyle = dark;
+    g.fillRect(x + 3, y + 3, 1, 11);
+    g.fillRect(x + 12, y + 3, 1, 11);
+    g.fillStyle = wood;
+    for (const k of [4, 7, 10]) g.fillRect(x + 4, y + k, 8, 2);
+    g.fillStyle = rope;
+    g.fillRect(x + 7, d === 's' ? y + 13 : y + 1, 2, 2);
+  }
+}
+
 /**
  * A handcart (game/economy/train.ts, the wanderer's train): a plank bed on two wheels with its two handles,
  * seen from the side (east or west) or end on.

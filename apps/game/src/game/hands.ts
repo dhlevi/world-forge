@@ -7,7 +7,9 @@
  * - **On the way** they follow the wanderer, on the local map and the travel map alike.
  * - **At the homestead** they help at the wanderer's side (a craftsman the more at their own craft), or,
  *   told to stay, work on alone while the wanderer is about or away: eight hours a day, on the first
- *   building not done, with what materials lie at its site.
+ *   building not done, with the materials at its site and what else it wants that lies about the
+ *   homestead, which they haul there. With nothing to build, they weed the fields and bring in the
+ *   harvest (game/field/farming.ts).
  * - **Their time up,** they go home; they can be paid to stay on, or let go sooner.
  *
  * Proposed numbers, to tune in play (rules/homestead.ts).
@@ -15,7 +17,7 @@
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { Inventory } from '../actors/items/inventory';
 import { moneyText } from '../actors/components/index';
-import { HAND_CRAFT, HAND_KM, HAND_TRADES, HANDS_MOST, HELPER, HIRE_DAYS } from '../rules/homestead';
+import { HAND_CRAFT, HAND_HOURS, HAND_KM, HAND_TRADES, HANDS_MOST, HELPER, HIRE_DAYS } from '../rules/homestead';
 import { cap, cheb } from '../util';
 import { callName, healthOf } from '../world/folk-fight';
 import type { Resident } from '../world/population';
@@ -233,8 +235,13 @@ export class Hands {
       }
       if (until - from < 1800) continue;
       for (const h of hs) h.at = now;
-      const said = this.s.homesteads.handsWork(id, (until - from) / 3600, (skill) => hs.reduce((t, h) => t + (this.share(h.p.id, skill) ?? 0), 0));
+      const said = this.s.homesteads.handsWork(id, (until - from) / 3600, (skill) => hs.reduce((t, h) => t + (this.share(h.p.id, skill) ?? 0), 0), hs.length);
       if (said) this.news.push(said);
+      // Nothing left to build: they see to the fields (game/field/farming.ts).
+      if (!this.s.homesteads.plans.some((p) => p.home === id && !p.done)) {
+        const tended = this.s.farms.handsTend(id, ((until - from) / 3600) * (HAND_HOURS / 24) * hs.length);
+        if (tended) this.news.push(tended);
+      }
     }
   }
 

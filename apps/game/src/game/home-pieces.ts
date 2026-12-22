@@ -52,6 +52,12 @@ export class HomePieces {
     return this.g.z === null ? this.list.find((p) => p.x === x && p.y === y) : undefined;
   }
 
+  /** A piece hauled to another tile (game/field/hauling.ts). */
+  moved(x: number, y: number, tx: number, ty: number): void {
+    const p = this.at(x, y);
+    if (p) [p.x, p.y] = [tx, ty];
+  }
+
   // ---- Making ---------------------------------------------------------------------------------
 
   /** Everything at hand for a piece: carried, lying in the house, or beside the wanderer or the tile. */

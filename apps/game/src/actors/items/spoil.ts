@@ -8,6 +8,8 @@
  * Proposed numbers, to tune in play.
  */
 
+import { CROP_KEEPS } from '../data/crops';
+
 export type SpoilStage = 'fresh' | 'stale' | 'spoiling' | 'rotten';
 
 /** Days each food keeps at 15 °C (before it is spoiling); none: it does not spoil. */
@@ -18,6 +20,8 @@ const KEEPS: Readonly<Record<string, number>> = {
   // Ingredients of alchemy (Stage A1): fresh, a few days; dried, half a year.
   ingredient: 4, dried_ingredient: 180,
   dried_meat: 180, smoked_meat: 60, salt_meat: 300,
+  // What a garden gives (docs/design/homestead.md, H4).
+  ...CROP_KEEPS,
   smoked_fish: 45, dried_fish: 180, salt_fish: 300,
 };
 

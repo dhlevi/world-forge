@@ -20,6 +20,7 @@ import weapons from '../../data/items/weapons.json';
 import tools from '../../data/items/tools.json';
 import provisions from '../../data/items/provisions.json';
 import { tradeItems } from '../data/goods';
+import { cropItems } from '../data/crops';
 import goods from '../../data/items/goods.json';
 import crafts from '../../data/items/crafts.json';
 import gear from '../../data/items/gear.json';
@@ -437,6 +438,6 @@ function fishItems(): unknown[] {
   });
 }
 
-const faults = [...BUILT_IN.flatMap(([f, file]) => registerItems(file.items, f)), ...registerItems(beastHides(), 'the beasts\' hides'), ...registerItems(fishItems(), 'the fish'), ...registerItems(tradeItems(), 'the trade goods')];
+const faults = [...BUILT_IN.flatMap(([f, file]) => registerItems(file.items, f)), ...registerItems(beastHides(), 'the beasts\' hides'), ...registerItems(fishItems(), 'the fish'), ...registerItems(cropItems(), 'the crops'), ...registerItems(tradeItems(), 'the trade goods')];
 faults.push(...registerGear(gear, 'gear.json'), ...checkReferences());
 if (faults.length) throw new Error(`The item data has faults:\n${faults.join('\n')}`);

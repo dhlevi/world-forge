@@ -45,6 +45,8 @@ export const TIMED_ORDER = [
   ['prison', 'action'],
   // A homestead's roofs put back on the map, and its last visit (game/homestead.ts).
   ['homesteads', 'action'],
+  // Its fields, each day's weather passing over them (game/field/farming.ts).
+  ['farms', 'hour'],
   // Hands hired for the homestead: following, at work there, or their time up (game/hands.ts).
   ['hands', 'action'],
 ] as const satisfies readonly (readonly [string, Cadence])[];

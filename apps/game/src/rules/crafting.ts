@@ -34,6 +34,8 @@ import gear from '../data/recipes/gear.json';
 import metal from '../data/recipes/metal.json';
 import forge from '../data/recipes/forge.json';
 import jewellery from '../data/recipes/jewellery.json';
+import cooking from '../data/recipes/cooking.json';
+import { cropRecipes } from '../actors/data/crops';
 
 /** An input: an item of a kind, or any of several, and how many. */
 export interface Need {
@@ -123,8 +125,13 @@ export const BENCHES: Record<string, BenchDef> = {
   forge: { name: "a smith's forge", tools: ['hammer'] },
   jeweller: { name: "a jeweller's bench", tools: [] },
   // The alchemist's bench (docs/design/alchemy.md, Stage A2): all the apparatus, fine; brewing at it is the brewing window's.
+  // Millstones of one's own (docs/design/homestead.md, H4).
+  mill: { name: 'the millstones', tools: ['quern'] },
   alchemist: { name: "an alchemist's bench", tools: ['mortar', 'alembic', 'retort', 'calcinator'] },
 };
+
+/** Benches of one's own whose tools are part of them (millstones): the rest are bare benches. */
+const BUILT_IN = new Set(['mill']);
 
 /** What is at hand for the work. */
 export interface Stock {
@@ -221,7 +228,7 @@ export function registerRecipes(list: unknown, source: string): string[] {
   return errors;
 }
 
-const faults = [...registerRecipes(wood.recipes, 'wood.json'), ...registerRecipes(fibre.recipes, 'fibre.json'), ...registerRecipes(stone.recipes, 'stone.json'), ...registerRecipes(hides.recipes, 'hides.json'), ...registerRecipes(gear.recipes, 'gear.json'), ...registerRecipes(metal.recipes, 'metal.json'), ...registerRecipes(forge.recipes, 'forge.json'), ...registerRecipes(jewellery.recipes, 'jewellery.json')];
+const faults = [...registerRecipes(wood.recipes, 'wood.json'), ...registerRecipes(fibre.recipes, 'fibre.json'), ...registerRecipes(stone.recipes, 'stone.json'), ...registerRecipes(hides.recipes, 'hides.json'), ...registerRecipes(gear.recipes, 'gear.json'), ...registerRecipes(metal.recipes, 'metal.json'), ...registerRecipes(forge.recipes, 'forge.json'), ...registerRecipes(jewellery.recipes, 'jewellery.json'), ...registerRecipes(cropRecipes(), 'the crops'), ...registerRecipes(cooking.recipes, 'cooking.json')];
 if (faults.length) throw new Error(`The recipe data has faults:\n${faults.join('\n')}`);
 
 // ---- At hand -------------------------------------------------------------------------------------
@@ -333,7 +340,7 @@ export function plan(a: Actor, r: Recipe, stock: Stock, target?: Item): Plan {
   const items = stock.items();
   // A stone more for a piece already set: of the same kind (crafting.md, Jewellery).
   const ins = inputsFor(r.setting && target?.set ? { ...r, inputs: r.inputs.map((n) => ({ ...n, stuff: [target.set!.stuff] })) } : r, items);
-  const tl = toolsFor(r, items, stock.benches);
+  const tl = toolsFor(r, items, [...stock.benches, ...(stock.own ?? []).filter((b) => BUILT_IN.has(b))]);
   const places = [...stock.benches, ...(stock.own ?? [])];
   const benchHere = r.bench ? places.includes(r.bench) : false;
   const help = (r.helps ?? []).find((b) => places.includes(b)) ?? (benchHere ? r.bench! : null);
@@ -490,6 +497,7 @@ export function engravable(it: Item): boolean {
 export const CRAFT_NAMES: Record<string, string> = {
   wood: 'Woodwork', bows: 'Bows and arrows', stone: 'Stonework', knapping: 'Knapping', hides: 'Hides and leather', fibre: 'Fibre and cloth',
   gear: 'Cord and camp gear', boats: 'Rafts and boats', burning: 'Charcoal and lime', decoration: 'Decoration', metal: 'Smelting', forge: 'Forging', bronze: 'Bronze casting', jewellery: 'Jewellery',
+  cooking: 'Threshing, milling and cooking',
 };
 
 /** The skill's name, for the window. */

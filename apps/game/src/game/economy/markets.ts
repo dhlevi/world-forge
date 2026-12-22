@@ -187,6 +187,19 @@ export class Markets {
     return v;
   }
 
+  /**
+   * Whether a market has the crops (their seed and what they give) of the Old World or the New
+   * (docs/design/homestead.md, H4): its own always; the other's only where trader colonies stand between
+   * them: in the colonies and the towns that trade with one; and, once there are colonies, in the
+   * ports and cities of the Old World.
+   */
+  growsHere(world: 'old' | 'new', m: MarketNode | undefined): boolean {
+    if (!m) return world === 'old';
+    if ((world === 'new') === !!m.nw) return true;
+    if (m.nw) return !!m.colony || (this.nodes ?? []).some((c) => c.colony && c.nb.some(([i]) => this.nodes?.[i]?.id === m.id)) || m.nb.some(([i]) => this.nodes?.[i]?.colony);
+    return (!!m.port || m.tier === 'city') && (this.nodes ?? []).some((c) => c.colony);
+  }
+
   /** A good's stock there, against its target. */
   stock(m: MarketNode, k: number): number {
     return this.moved.get(m.id)?.[k] ?? 1;

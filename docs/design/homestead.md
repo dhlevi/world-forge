@@ -189,7 +189,8 @@ settle, the first steps of a settlement.
     felled first; stumps, bushes, ferns and stones are cleared as it is laid out (20 minutes, and 10
     more for each).
   - **The ground** is marked bare earth.
-- **Hauling:** materials count when they lie on the footprint or the ring of tiles about it. A log
+- **Hauling:** materials count when they lie on the footprint or the ring of tiles about it (heavy ones may be
+  dragged there: crafting.md, Hauling). A log
   cabin wants 12 logs for the walls, then 6 poles and 12 strips of bark for the roof. Logs are felled
   and carried in both arms. "Look over the plan" tells what is used, what is at the site and what is
   wanted.
@@ -255,4 +256,48 @@ settle, the first steps of a settlement.
   - They can be paid to stay on, or sent home. While hired they are gone from their town.
 - **Fixed from H2:** a roof that fell in a fire no longer comes back by itself.
 - **Not yet:** board floors, windows, more than one room, buildings joined, doors that lock, hands that
-  haul or fell trees, and what a hired hand eats.
+  fell trees, and what a hired hand eats.
+- **Added 22 December 2026:** hands told to stay first fetch to the site what it still wants of what lies
+  loose on the homestead (120 kg an hour each), leaving what is in houses, drying or another's.
+- **Fixed 22 December 2026:** a chest made for one's own house could turn out to be locked.
+
+## Stage H4, as built (22 December 2026)
+
+`actors/data/crops.ts` (the crops, their items and threshing), `rules/farming.ts`, `game/field/farming.ts`,
+`data/recipes/cooking.json`; test `farming-test.ts`. Numbers are proposed, to tune in play.
+
+- **Breaking ground,** on the homestead's own ground, three paces by three from the skill menu, with a hoe
+  or a spade: a field (about 8 minutes a pace), or garden beds (half as long again, and a fifth better).
+  Spices and herbs grow only in beds. Soil goes by the ground: volcanic earth and lush grass best, sand
+  hardly at all. Not where trees or stumps stand, beside a building, or in frozen ground.
+- **The crops** (one seed to a pace):
+  - **Grains:** wheat, rye, barley, oats, millet; the grain is its own seed.
+  - **Vegetables:** cabbage, beet, turnip, carrot, onion, leek, garlic, peas, broad beans.
+  - **Spices:** mustard, coriander, cumin, caraway, saffron, pepper (hot countries only).
+  - **The New World's:** maize, potatoes, squash, kidney beans, tomatoes, chillies.
+  - **Herbs of alchemy:** a fresh handful is planted in a bed. Herbs, shrubs, vines and grasses take;
+    trees, fungi and water plants do not. They grow again after cutting.
+- **True seasons** come of the climate, not of fixed dates. A crop grows by each day's warmth and light
+  between its own limits, and the menu says when it should be ripe or why it is no use to sow it (too
+  cold yet, too late, never here).
+  - In a country like England, April wheat is ripe in August, and October wheat in June.
+  - In a Mediterranean one, spring wheat withers in the drought, and grain is sown in autumn.
+  - In the tropics anything not needing cold is sown at any time.
+- **Each day's own weather there** passes over the fields, near or far. Dry ground stops growth and in
+  the end kills; frost kills the tender; weeds come up and can cost half the crop. Weeding is quicker
+  with a hoe; watering needs a bucket (or a pot, waterskin or jug) and water within 30 paces.
+- **Reaping:** scythe, sickle, knife or bare hands for grain; the rest is lifted. Left a month past ripe, it
+  starts to go. Nine paces of well-kept wheat give some 15 to 20 sheaves. Vegetables and spices give
+  their seed back.
+- **The ground tires:** each crop takes a tenth, peas and beans put 0.08 back, a fallow year 0.25. The same
+  crop twice running bears a fifth less.
+- **Sheaf to loaf:** 4 sheaves thresh to 8 measures of grain and 2 of straw (a flail); 2 measures grind to
+  a pouch of flour at a hand quern (a mortar, badly); flour, porridge and pottage are cooked at a fire.
+  Two dressed millstones make a mill for one's own house, which is quicker.
+- **Seed is sold in the markets,** as are the vegetables. Each world has its own. The other's are sold only
+  once there are colonies: in the colonies and the towns trading with them, and in the ports and
+  cities of the Old World.
+- **Hired hands** with nothing to build hoe the weeds and bring in what is ripe (not the herbs).
+- **Plant Growth** cast on one's own crops brings them on by a third.
+- **Not yet:** beasts and birds at the crops, and fences against them (H5); dung for the soil (H5); rice, vines
+  and orchards; an oven, and spices in the cooking (H6).

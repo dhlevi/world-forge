@@ -86,6 +86,11 @@ export class WeatherService {
     return { warm: this.place.warm, cold: this.place.cold };
   }
 
+  /** The place and its climate, to reckon its weather by when the wanderer has gone from it (game/field/farming.ts). */
+  get point(): ClimatePoint {
+    return { ...this.place };
+  }
+
   get lat(): number {
     return this.place.lat;
   }

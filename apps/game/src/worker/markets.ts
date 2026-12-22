@@ -115,7 +115,7 @@ export function marketGraph(w: GeneratedWorld): MarketNode[] {
       const deals = big || (s.tier === 'town' ? g.kind !== 'luxury' || ownPlenty >= TOWN_LUX || s.population >= LUX_TOWN || COIN_METALS.includes(g.id) : EVERYWHERE.includes(g.id) || p >= VILLAGE_MAKES);
       if (deals) f[k] = Math.round(plentyFactor(p) * 1000) / 1000;
     });
-    list.push({ id: s.id, name: s.name ?? s.id, tier: s.tier, pop: s.population, lon: s.lon, lat: s.lat, realm: top, cond: Math.round(cond), f, food: 1, nb: [], ...(s.coastal ? { port: true } : {}), ...(econ?.metals.length ? { metals: [...econ.metals] } : {}) });
+    list.push({ id: s.id, name: s.name ?? s.id, tier: s.tier, pop: s.population, lon: s.lon, lat: s.lat, realm: top, cond: Math.round(cond), f, food: 1, nb: [], ...(s.coastal ? { port: true } : {}), ...(s.newWorld || R.newWorld?.[c] === 1 ? { nw: true } : {}), ...(s.colony ? { colony: true } : {}), ...(econ?.metals.length ? { metals: [...econ.metals] } : {}) });
   }
   tradeWays(w, list, (a, b) => (a < 0 || b < 0 || a === b ? undefined : L.relation(a, b)?.kind));
   settle(list);

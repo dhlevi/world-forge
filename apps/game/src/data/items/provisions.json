@@ -513,6 +513,42 @@
         "market"
       ],
       "about": "Oysters, mussels or clams, gathered from a bed in the shallows, eaten raw from the shell. Now and then one holds a pearl."
+    },
+    {
+      "id": "porridge",
+      "name": "bowl of porridge",
+      "plural": "bowls of porridge",
+      "kind": "food",
+      "weight": 0.5,
+      "bulk": 0.5,
+      "size": "small",
+      "value": 1,
+      "stack": 4,
+      "food": {
+        "kcal": 450,
+        "water": 0.3,
+        "verb": "eat a bowl of porridge"
+      },
+      "durable": false,
+      "about": "Grain boiled soft in water: plain, and it stays with you."
+    },
+    {
+      "id": "pottage",
+      "name": "bowl of pottage",
+      "plural": "bowls of pottage",
+      "kind": "food",
+      "weight": 0.6,
+      "bulk": 0.6,
+      "size": "small",
+      "value": 2,
+      "stack": 4,
+      "food": {
+        "kcal": 380,
+        "water": 0.4,
+        "verb": "eat a bowl of thick pottage"
+      },
+      "durable": false,
+      "about": "What the garden gives, boiled down thick with a handful of grain."
     }
   ]
 }
