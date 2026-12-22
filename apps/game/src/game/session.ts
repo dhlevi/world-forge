@@ -165,6 +165,8 @@ import { cutBrush, snareHere, startCut } from './session-field';
 import type { Ask } from '../worker/requests';
 import { Court } from './law/court';
 import { FolkLaw } from './law/folk-law';
+import { Burnables } from './field/burnables';
+import { Regions } from './regions';
 import { heritageStart, inherit } from './heritage';
 import { Prison } from './law/prison';
 
@@ -276,7 +278,7 @@ export interface SessionHost {
   /** The arrest and the court as a dialog (screens/court.ts; game/law/court.ts). */
   court?(): void;
   /** What can be built (or made for the house) at a tile of the homestead (screens/homestead.ts). */
-  homestead?(x: number, y: number, what: 'build' | 'furnish'): void;
+  homestead?(x: number, y: number, what: 'build' | 'furnish' | 'manage'): void;
 }
 
 export interface SleepOptions {
@@ -459,6 +461,10 @@ export class PlaySession {
   readonly campsAway = new CampsAway(this);
   /** Smoking, salting and drying food (game/field/preserving.ts). */
   readonly preserve = new Preserving(this);
+  /** What is put on a fire burns (game/field/burnables.ts). */
+  readonly burnables = new Burnables(this);
+  /** The regions whose names the wanderer knows (game/regions.ts). */
+  readonly regions = new Regions(this);
   /** Homesteads, and the buildings planned and built on them (game/homestead.ts; docs/design/homestead.md, H2). */
   readonly homesteads = new Homesteads(this);
   /** Hands hired to work on them (game/hands.ts; H3). */
@@ -1076,6 +1082,7 @@ export class PlaySession {
     farms: (t) => this.farms.tick(t),
     stock: (t) => this.stock.tick(t),
     hands: (t) => this.hands.tick(t),
+    burnables: (t) => this.burnables.tick(t),
     fires: (t) => this.fires.tick(t),
     oils: (t) => this.oils.tick(t),
     cursing: (t, dt) => this.cursing.tick(t, dt),
@@ -1283,6 +1290,11 @@ export class PlaySession {
         return `${dir}, ${name} (${km})`;
       });
       readIn(sk, culture);
+      // (One name read on it is enough to know the country by.)
+      if (arms.some((a) => !/"|cannot read/.test(a))) {
+        this.regions.learn();
+        g.updateHud();
+      }
       g.say(`The signpost's arms point ${arms.join('; ')}.`);
       return;
     }

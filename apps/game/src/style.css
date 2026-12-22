@@ -140,6 +140,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .travelview { position: relative; grid-row: 1; grid-column: 1; min-width: 0; min-height: 0; }
 .travelview .travel-map { position: absolute; inset: 0; }
 .travelview .night { position: absolute; inset: 0; background: #0a1030; pointer-events: none; transition: opacity 1.5s; }
+.region-banner { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; }
 .travel-dock { position: absolute; left: 12px; right: 60px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
 .travel-bar {
   align-self: stretch; pointer-events: auto; background: rgba(21, 25, 34, 0.92); border: 1px solid var(--line);

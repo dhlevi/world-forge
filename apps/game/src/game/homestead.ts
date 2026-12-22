@@ -30,7 +30,7 @@ import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { ownWeight, type Item } from '../actors/items/item';
 import { altsOf, BUILDINGS, CLEAR_MIN, HAND_HAUL, HAND_HOURS, HELPER, HELPERS_MOST, HOME_APART_M, HOME_R, LAYOUT_MIN, needsOf, reachable, SESSION_H, skillPace, usedBy, type BuildingKind } from '../rules/homestead';
-import { cap, chebXY } from '../util';
+import { bearing, cap, chebXY, compassWord } from '../util';
 import type { Resident } from '../world/population';
 import { townAt } from './camp';
 import type { TileAction } from './field/fieldcraft';
@@ -68,6 +68,9 @@ export interface HomesteadSave {
 
 /** What may be cleared from a footprint as it is laid out. */
 const CLEARABLE = new Set(['none', 'tall_grass', 'flowers', 'stones', 'stump', 'bush', 'scrub', 'ferns', 'fire_out', 'twigs', 'pebbles']);
+
+/** The skill menu tells the way to a homestead within so many km. */
+const WHERE_KM = 5;
 
 export class Homesteads {
   static readonly IDS_PREFIX = 'home:';
@@ -147,8 +150,76 @@ export class Homesteads {
     const g = this.g;
     const h: Homestead = { id: `h${Math.floor(g.time).toString(36)}${this.list.length}`, name: 'your homestead', x, y, founded: g.time, visited: g.time };
     this.list.push(h);
+    // What still stands here of a homestead given up is this one's.
+    for (const p of [...this.plans, ...this.s.homeWorks.list]) {
+      const [px, py] = 'x0' in p ? [p.x0, p.y0] : [p.x, p.y];
+      if (!this.list.some((o) => o.id === p.home) && chebXY(px, py, x, y) <= HOME_R) p.home = h.id;
+    }
     g.time += 15 * 60;
-    return `You pace out the ground and cut your mark on a tree: here is your homestead, ${HOME_R} paces about. Plan what you will build on it (the skill menu, on its ground), and bring the materials.`;
+    g.refresh();
+    return `You pace out the ground and drive in a post with a rag tied to it: here is your homestead, ${HOME_R} paces about. Plan what you will build on it (the skill menu, anywhere on its ground), and bring the materials.`;
+  }
+
+  /** Why a homestead cannot be given up, or null. */
+  whyNoGiveUp(h: Homestead): string | null {
+    return this.s.stock.list.some((b) => b.home === h.id) ? 'You keep beasts here: lead them away or sell them first.' : null;
+  }
+
+  /** Gives up a homestead: its mark taken up, its unbuilt plans let go, its hired hands sent home. What is built stands. */
+  giveUp(h: Homestead): string {
+    const why = this.whyNoGiveUp(h);
+    if (why) return why;
+    this.list = this.list.filter((o) => o !== h);
+    this.plans = this.plans.filter((p) => p.home !== h.id || p.done);
+    this.s.hands.released(h.id);
+    this.g.refresh();
+    return 'You pull up the post: this is your homestead no longer. What you built here stands.';
+  }
+
+  /** Gives up a building planned or begun. */
+  giveUpPlan(p: BuildPlan): string {
+    this.plans = this.plans.filter((o) => o !== p);
+    this.g.refresh();
+    return `You give up the ${BUILDINGS[p.kind].name}${p.progress > 0 ? '. What you built of it stands' : ', and pull up its pegs'}.`;
+  }
+
+  // ---- What is seen of it on the map --------------------------------------------------------------
+
+  /** The posts of the homesteads, and the sites pegged out and not yet built (game/draw/renderer.ts draws them). */
+  marks(): { posts: [number, number][]; sites: { x0: number; y0: number; w: number; h: number; door: [number, number] }[] } {
+    return {
+      posts: this.list.map((h) => [h.x, h.y]),
+      sites: this.plans.filter((p) => !p.done).map((p) => ({ x0: p.x0, y0: p.y0, w: BUILDINGS[p.kind].w, h: BUILDINGS[p.kind].h, door: p.door })),
+    };
+  }
+
+  /** What those marks are, in words, for looking at a tile. */
+  markWords(x: number, y: number): string | null {
+    if (this.list.some((h) => h.x === x && h.y === y)) return 'The post that marks your homestead.';
+    const p = this.plans.find((o) => !o.done && x >= o.x0 && y >= o.y0 && x < o.x0 + BUILDINGS[o.kind].w && y < o.y0 + BUILDINGS[o.kind].h);
+    return p ? `Pegged out for your ${BUILDINGS[p.kind].name}${p.door[0] === x && p.door[1] === y ? ': the door will be here' : ''}.` : null;
+  }
+
+  /** The way from the wanderer to a tile: "7 paces north-east". */
+  private way(x: number, y: number): string {
+    const dx = x - this.g.px, dy = y - this.g.py, n = chebXY(x, y, this.g.px, this.g.py);
+    return n ? `${n} pace${n === 1 ? '' : 's'} ${compassWord(bearing(dx, -dy), true)}` : 'where you stand';
+  }
+
+  /** The nearest tile to one where a building could be laid out as the ground is now, if there is any. */
+  nearestFit(kind: string, x: number, y: number): { x: number; y: number; way: string } | null {
+    const h = this.at(x, y);
+    if (!h) return null;
+    const all: [number, number, number][] = [];
+    for (let ty = h.y - HOME_R; ty <= h.y + HOME_R; ty++) for (let tx = h.x - HOME_R; tx <= h.x + HOME_R; tx++) all.push([tx, ty, Math.hypot(tx - x, ty - y)]);
+    all.sort((a, b) => a[2] - b[2]);
+    const hit = all.find(([tx, ty]) => !this.whyNoPlan(kind, tx, ty));
+    return hit ? { x: hit[0], y: hit[1], way: this.way(hit[0], hit[1]) } : null;
+  }
+
+  /** A homestead's buildings, for its window (screens/homestead.ts). */
+  overview(h: Homestead): { p: BuildPlan; name: string; about: string; way: string; done: boolean }[] {
+    return this.plans.filter((p) => p.home === h.id).map((p) => ({ p, name: cap(BUILDINGS[p.kind].name), about: this.look(p), way: this.way(p.x0 + Math.floor(BUILDINGS[p.kind].w / 2), p.y0 + Math.floor(BUILDINGS[p.kind].h / 2)), done: !!p.done }));
   }
 
   // ---- Planning -----------------------------------------------------------------------------------
@@ -470,6 +541,11 @@ export class Homesteads {
     if (this.s.state.mode !== 'local' || g.z !== null) return out;
     const h = this.at(x, y), p = this.planAt(x, y);
     if (!h && x === g.px && y === g.py) out.push({ id: 'home:stake', label: 'Stake out a homestead here', why: this.whyNoStake(x, y) });
+    if (!h && x === g.px && y === g.py) {
+      const near = this.nearest();
+      if (near) out.push({ id: 'home:where', label: 'Which way is your homestead?' });
+    }
+    if (h) out.push({ id: 'home:manage', label: 'Your homestead: its buildings and plans' });
     if (p) {
       const k = BUILDINGS[p.kind];
       out.push(...this.pieces.actions(x, y));
@@ -478,17 +554,28 @@ export class Homesteads {
         out.push({ id: 'home:work', label: `Work on the ${k.name} (${skillWord(k.skill)}, up to ${SESSION_H} hours)`, why: this.whyNoWork(p) });
         out.push({ id: 'home:abandon', label: `Give up the ${k.name} (what is built stands)` });
       }
-    } else if (h) {
-      const small = Object.values(BUILDINGS).map((k) => this.whyNoPlan(k.id, x, y));
-      out.push({ id: 'home:build', label: 'Build something here (a cabin, a hut, a byre; an oven, a kiln, a vat; a manger, a hive)', why: small.every(Boolean) && !this.s.homeWorks.fits(x, y) ? small.find((w, i) => Object.values(BUILDINGS)[i].w === 4) ?? small[0] : null });
     }
+    // (Always to be chosen on the homestead's ground: the window says what bars each, and the nearest place it would fit.)
+    const on = p && x >= p.x0 && y >= p.y0 && x < p.x0 + BUILDINGS[p.kind].w && y < p.y0 + BUILDINGS[p.kind].h;
+    if (h && !on) out.push({ id: 'home:build', label: 'Plan or build something here (a cabin, a hut, a byre; an oven, a kiln, a vat; a manger, a hive)' });
     return out;
+  }
+
+  /** The nearest homestead of the wanderer's within WHERE_KM, if any. */
+  private nearest(): Homestead | undefined {
+    const g = this.g, d = (h: Homestead) => (Math.hypot(h.x - g.px, h.y - g.py) * TILE_M) / 1000;
+    return this.list.filter((h) => d(h) <= WHERE_KM).sort((a, b) => d(a) - d(b))[0];
   }
 
   async act(id: string, x: number, y: number): Promise<void> {
     const g = this.g, p = this.planAt(x, y);
     if (id === 'home:stake') return g.say(this.stake(x, y));
     if (id.startsWith('home:plan:')) return g.say(await this.plan(id.slice(10), x, y));
+    if (id === 'home:manage') return this.s.host.homestead?.(x, y, 'manage');
+    if (id === 'home:where') {
+      const h = this.nearest();
+      return g.say(h ? `Your homestead's post stands ${this.way(h.x, h.y)}.` : 'You have no homestead near.');
+    }
     if (id === 'home:build') return this.s.host.homestead?.(x, y, 'build');
     if (/^home:(furnish|make:|feed|douse|break)/.test(id)) {
       const said = await this.pieces.act(id, x, y);
@@ -497,17 +584,15 @@ export class Homesteads {
     if (!p) return;
     if (id === 'home:look') return g.say(this.look(p));
     if (id === 'home:work') return g.say(await this.work(p));
-    if (id === 'home:abandon') {
-      this.plans = this.plans.filter((x2) => x2 !== p);
-      return g.say(`You give up the ${BUILDINGS[p.kind].name}. What you built of it stands.`);
-    }
+    if (id === 'home:abandon') return g.say(this.giveUpPlan(p));
   }
 
   /** Every building that could be planned at a tile, for the window (screens/homestead.ts). */
-  offers(x: number, y: number): { id: string; name: string; needs: string; work: string; about: string; why: string | null }[] {
+  offers(x: number, y: number): { id: string; name: string; needs: string; work: string; about: string; why: string | null; near?: { x: number; y: number; way: string } | null }[] {
     // Within a house: what may stand in one (game/home-works.ts).
     if (this.houseAt(x, y)) return this.s.homeWorks.offers(x, y);
-    return Object.values(BUILDINGS).map((k) => ({ id: `home:plan:${k.id}`, name: cap(k.name), needs: needWords(needsOf(k)), work: `${k.w} paces by ${k.h}; ${skillWord(k.skill)}, about ${k.hours} hours alone; ${k.bare ? `${toolWords(k.tools)}, or bare hands` : toolWords(k.tools)}`, about: k.about, why: this.whyNoPlan(k.id, x, y) })).concat(this.s.homeWorks.offers(x, y));
+    return Object.values(BUILDINGS).map((k) => ({ id: `home:plan:${k.id}`, name: cap(k.name), needs: needWords(needsOf(k)), work: `${k.w} paces by ${k.h}; ${skillWord(k.skill)}, about ${k.hours} hours alone; ${k.bare ? `${toolWords(k.tools)}, or bare hands` : toolWords(k.tools)}`, about: k.about, why: this.whyNoPlan(k.id, x, y) }))
+      .map((o) => (o.why ? { ...o, near: this.nearestFit(o.id.slice(10), x, y) } : o)).concat(this.s.homeWorks.offers(x, y));
   }
 
   // ---- As time passes ---------------------------------------------------------------------------

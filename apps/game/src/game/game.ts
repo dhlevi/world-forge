@@ -78,6 +78,8 @@ export const SAY_MERGE_LINES = 4, SAY_MERGE_S = 600;
 
 export interface Hud {
   place: string;
+  /** The region about the wanderer, where they know its name (game/regions.ts). */
+  region?: string | null;
   where: string;
   clock: string;
   /** The log: each line's clock, words, numbers behind it and tone; how many times it was said (merged), and when last (game seconds). */
@@ -118,6 +120,8 @@ export interface ShownPerson {
   z: number | null;
   facing: Facing;
   where: string;
+  /** In talk with the wanderer: standing still. */
+  talking?: boolean;
   figure: FigureSpec;
 }
 
@@ -142,6 +146,8 @@ export type LogTone = 'hit' | 'hurt' | 'miss' | 'kill';
  * lands, and the wanderer's lunge toward a foe.
  */
 export type FxSpec =
+  /** Words said, in a bubble over the one who says them (`who`: followed as they move), for `ms`. */
+  | { kind: 'bubble'; who: { x: number; y: number; z: number | null }; text: string; ms: number }
   | { kind: 'float'; x: number; y: number; text: string; color: number; row?: number }
   | { kind: 'shot'; from: [number, number]; to: [number, number]; ms: number; color?: number }
   | { kind: 'flash'; x: number; y: number; color?: number }
@@ -219,6 +225,11 @@ export class Game {
   sneaking = false;
   /** An animal of the wanderer's level on a tile, in words (world/fauna.ts); none if none (or only a bird flying over). */
   animalAt: (x: number, y: number) => string[] | null = () => null;
+  /** The name of the region about the wanderer, if they know it (game/regions.ts). */
+  regionName: () => string | null = () => null;
+  /** The posts and pegs of the wanderer's homesteads (game/homestead.ts), for drawing; and what they are, in words. */
+  homeMarks: () => { posts: [number, number][]; sites: { x0: number; y0: number; w: number; h: number; door: [number, number] }[] } | null = () => null;
+  markWords: (x: number, y: number) => string | null = () => null;
   /** What the object on a tile is, in words, where the game knows more of it than its tile says (a herb patch noticed: game/field/herbs.ts). */
   objectWords: (x: number, y: number) => string | null = () => null;
   /** The wanderer walks into an animal: what happens, in words (none: there is none there). */
@@ -231,6 +242,8 @@ export class Game {
 
   /** Shows something happening: words over a tile, a missile's flight, a flash, a lunge. */
   effect(e: FxSpec): void {
+    // (One bubble to a person: a new one takes the last one's place.)
+    if (e.kind === 'bubble') this.fx = this.fx.filter((f) => f.kind !== 'bubble' || f.who !== e.who);
     this.fx.push({ ...e, t0: typeof performance !== 'undefined' ? performance.now() : 0 } as Fx);
     if (this.fx.length > 40) this.fx.splice(0, this.fx.length - 40);
   }
@@ -1015,13 +1028,17 @@ export class Game {
         nearest = s;
       }
     }
-    this.hud.place = t?.area ? cap(t.area) : inside ? `${inside.name}` : 'The wilds';
+    this.hud.place = t?.area ? cap(t.area) : inside ? `${inside.name}` : '';
+    this.hud.region = null;
     // The town or city about the wanderer (its city view), whatever smaller place lies within it,
     // with a little room past its bounds for the houses at its edge (from play, 27 November 2026).
     let town: LocalSite | null = null;
     for (const s of here) if ((s.tier === 'town' || s.tier === 'city') && Math.hypot(s.x - mx, s.y - my) < s.radiusM * 1.15 && (!town || s.radiusM < town.radiusM)) town = s;
     this.hud.town = town ? { id: town.id, name: town.name, tier: town.tier } : null;
     this.hud.settlement = inside ? { id: inside.id, name: inside.name, tier: inside.tier } : null;
+    // (Asked once the settlement is known: it has a region of its own.)
+    this.hud.region = this.regionName();
+    if (!this.hud.place) this.hud.place = this.hud.region ? `The wilds of ${this.hud.region}` : 'The wilds';
     // Below the land in a delve's halls (they lie within a kilometre or so of its gate), or in a grey
     // dwarf hold of the deep: the hall view (docs/design/underworld.md, U4).
     let halls: LocalSite | null = null;
@@ -1072,6 +1089,8 @@ export class Game {
     if (tree) out.push(`${cap(o.name === 'tree_trunk' ? `the trunk of ${treeWords(tree)}` : treeWords(tree))}.`);
     else if (t.object) out.push(cap(this.objectWords(x, y) ?? o.look) + '.');
     out.push(`${cap(GROUND_TILES[t.ground].look)}.`);
+    const mark = this.z === null ? this.markWords(x, y) : null;
+    if (mark) out.push(mark);
     if (t.area) out.push(cap(t.area) + '.');
     if (this.z === null) {
       const dl = this.map.level(x, y) - this.map.level(this.px, this.py);

@@ -55,7 +55,7 @@ import { TERRAIN_OF, blendsAt } from './terrain';
 import { WAYS_IN, type Game, type Fx } from '../game';
 
 /** How long each effect shows (ms; a missile's flight is added to its own). */
-const FX_MS: Record<Fx['kind'], number> = { float: 2400, shot: 0, flash: 320, lunge: 220 };
+const FX_MS: Record<Fx['kind'], number> = { float: 2400, shot: 0, flash: 320, lunge: 220, bubble: 0 };
 import { FigureArt } from './figure-art';
 import { chebXY } from '../../util';
 
@@ -143,6 +143,9 @@ export class Renderer {
   private cursor = new Graphics();
   /** Rings round the ways in from the land (cave mouths, dungeons' steps) seen, so they stand out. */
   private marks = new Graphics();
+  private bubbleLayer = new Container();
+  private bubbleG = new Graphics();
+  private bubbleTexts: Text[] = [];
   /**
    * What happens shown over the map (game/game.ts, Fx): words rising over a tile (a hit, a miss), a
    * missile in flight, a flash where a blow lands; the wanderer's lunge is in the place of the
@@ -185,6 +188,8 @@ export class Renderer {
     this.app.stage.addChild(this.ground, this.blends, this.decor, this.snow, this.shadows, this.birdShadows, this.edges, this.objects, this.canopy, this.aloft, this.marks, this.cursor, this.fxLayer);
     this.fxLayer.addChild(this.fxG);
     this.solidTex = this.solidTexture();
+    this.bubbleLayer.addChild(this.bubbleG);
+    this.fxLayer.addChild(this.bubbleLayer);
     this.objects.addChild(this.player);
     this.app.ticker.add(this.animate);
     this.itemLook = { tex: [this.glyphTexture('*', '#f3d27a')], ms: 0, dx: 0, dy: 0, tint: 0xffffff };
@@ -268,7 +273,7 @@ export class Renderer {
         }
         n++;
         // Walking: the stride's frames, turned over by the ticker.
-        const look = this.figures.look(p.figure, p.facing, p.where === 'walking');
+        const look = this.figures.look(p.figure, p.facing, p.where === 'walking' && !p.talking);
         sp.texture = look.tex[0];
         if (look.tex.length > 1) this.animated.push({ sprite: sp, look });
         sp.tint = light0[sy * this.cols + sx] || 0xffffff;
@@ -714,6 +719,28 @@ export class Renderer {
     }
   }
 
+  /** The post of a homestead (a rag tied to it), and pegs and cord about each building planned there and not yet built, its doorway left open (game/homestead.ts). */
+  private drawHomeMarks(game: Game): void {
+    const m = game.homeMarks(), T = TILE_PX, G = this.marks;
+    if (!m) return;
+    const at = (x: number, y: number): [number, number] => [(x + this.ox) * T, (y + this.oy) * T];
+    const off = (x0: number, y0: number, w: number, h: number): boolean => x0 + w + this.ox < 0 || y0 + h + this.oy < 0 || x0 + this.ox > this.cols || y0 + this.oy > this.rows;
+    for (const s of m.sites) {
+      if (off(s.x0, s.y0, s.w, s.h)) continue;
+      const [x, y] = at(s.x0, s.y0), w = s.w * T, h = s.h * T, [dx, dy] = at(s.door[0], s.door[1]);
+      const cord = { color: 0xf0e2b8, width: 1, alpha: 0.9 };
+      G.rect(x + 1.5, y + 1.5, w - 3, h - 3).fill({ color: 0xf0e2b8, alpha: 0.1 }).stroke({ color: 0x2a1e12, width: 2, alpha: 0.45 }).rect(x + 1.5, y + 1.5, w - 3, h - 3).stroke(cord);
+      G.rect(dx + 2, dy + 2, T - 4, T - 4).fill({ color: 0xc98a3a, alpha: 0.55 }).stroke({ color: 0x3a2408, width: 0.8, alpha: 0.9 });
+      for (const [px, py] of [[x + 1.5, y + 1.5], [x + w - 1.5, y + 1.5], [x + 1.5, y + h - 1.5], [x + w - 1.5, y + h - 1.5]]) G.circle(px, py, 2).fill({ color: 0x7a5228 }).stroke({ color: 0x1a1408, width: 0.7 });
+    }
+    for (const [hx, hy] of m.posts) {
+      if (off(hx, hy, 1, 1)) continue;
+      const [x, y] = at(hx, hy);
+      G.rect(x + 6.6, y - 5, 2.4, 19).fill({ color: 0x7a5228 }).stroke({ color: 0x1a1408, width: 0.7 });
+      G.poly([x + 9, y - 4.5, x + 17, y - 2, x + 9, y + 1.5]).fill({ color: 0xb8382a }).stroke({ color: 0x1a1408, width: 0.7 });
+    }
+  }
+
   /** Tile to the effects layer's own pixels (the middle of the tile). */
   private fxAt(tx: number, ty: number): [number, number] {
     return [(tx + this.ox) * TILE_PX + TILE_PX / 2, (ty + this.oy) * TILE_PX + TILE_PX / 2];
@@ -725,7 +752,8 @@ export class Renderer {
     fx.clear();
     let n = 0;
     if (!g) return;
-    g.fx = g.fx.filter((e) => now - e.t0 < FX_MS[e.kind] + (e.kind === 'shot' ? e.ms : 0));
+    g.fx = g.fx.filter((e) => now - e.t0 < FX_MS[e.kind] + (e.kind === 'shot' || e.kind === 'bubble' ? e.ms : 0));
+    this.drawBubbles(g, now);
     for (const e of g.fx) {
       const age = now - e.t0;
       if (e.kind === 'float') {
@@ -760,6 +788,42 @@ export class Renderer {
       }
     }
     for (let i = n; i < this.fxTexts.length; i++) this.fxTexts[i].visible = false;
+  }
+
+  /** What people say, in bubbles over their heads (from play, 22 December 2026): following them, set above one another where they would overlap. */
+  private drawBubbles(g: Game, now: number): void {
+    const G = this.bubbleG;
+    G.clear();
+    let n = 0;
+    const set: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    for (const e of g.fx) {
+      if (e.kind !== 'bubble' || this.view !== 0 || e.who.z !== g.z || !g.isVisible(e.who.x, e.who.y)) continue;
+      let t = this.bubbleTexts[n];
+      if (!t) {
+        t = new Text({ text: '', style: { fontFamily: 'Georgia, serif', fontSize: 7, lineHeight: 8.5, fill: 0x2b2420, wordWrap: true, wordWrapWidth: 92, align: 'center' }, resolution: 4 });
+        t.anchor.set(0.5, 1);
+        this.bubbleTexts.push(t);
+        this.bubbleLayer.addChild(t);
+      }
+      n++;
+      if (t.text !== e.text) t.text = e.text;
+      const left = e.ms - (now - e.t0), alpha = Math.min(1, left / 400);
+      const [x, y] = this.fxAt(e.who.x, e.who.y), w = t.width + 8, h = t.height + 5;
+      let foot = y - TILE_PX * 1.35;
+      for (let k = 0; k < 6; k++) {
+        const hit = set.find((b) => x - w / 2 < b.x1 && x + w / 2 > b.x0 && foot - h < b.y1 && foot > b.y0);
+        if (!hit) break;
+        foot = hit.y0 - 2;
+      }
+      set.push({ x0: x - w / 2, y0: foot - h, x1: x + w / 2, y1: foot });
+      G.roundRect(x - w / 2, foot - h, w, h, 3.5).fill({ color: 0xf6efdc, alpha: 0.94 * alpha }).stroke({ color: 0x3f3126, width: 0.8, alpha });
+      G.poly([x - 2.5, foot - 0.4, x + 2.5, foot - 0.4, x, foot + 3.5]).fill({ color: 0xf6efdc, alpha: 0.94 * alpha });
+      t.visible = true;
+      t.alpha = alpha;
+      t.x = x;
+      t.y = foot - 2.5;
+    }
+    for (let i = n; i < this.bubbleTexts.length; i++) this.bubbleTexts[i].visible = false;
   }
 
   draw(game: Game): void {
@@ -1037,6 +1101,7 @@ export class Renderer {
       }
       if (ln === 'caught') this.marks.circle(x, y, 1.4).fill({ color: top, alpha: al });
     }
+    if (!slice) this.drawHomeMarks(game);
     // The trail read by Tracking (game/field/hunt.ts): small amber marks along it.
     if (!slice) for (let i = 0; i < this.cols * this.rows; i++) {
       if (Number.isNaN(levels[i])) continue;

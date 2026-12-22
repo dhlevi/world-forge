@@ -123,6 +123,8 @@ export interface Resident {
   greetedAt?: number;
   /** Stood aside for the wanderer: they keep out of the way until then (game seconds), and do not walk back to their place at once. */
   asideUntil?: number;
+  /** In talk with the wanderer (game/town/talking.ts): they stand still until it is done. Not saved. */
+  talking?: boolean;
   /** Fighting a fire until then (game seconds: game/weather/fires.ts moves them meanwhile). */
   firefight?: number;
   /** A cutpurse caught with a hand at the wanderer's purse (game seconds). */
@@ -199,6 +201,8 @@ export class Population {
   hiredAway: (id: string) => boolean = () => false;
   /** What is seen to happen among them, for the log (a greeting, a sleeper stirring). */
   onSee: (text: string) => void = () => {};
+  /** Words (or a gesture) over a person's head for a moment, for those who can see them. */
+  onBubble: (r: Resident, text: string) => void = () => {};
   /** A person has stepped onto a tile (for the wanderer's pitfalls: game/field/trapping.ts). */
   onStep: (r: Resident, t: Spot) => void = () => {};
   /** Greetings between people, by pair, the day they last met. */
@@ -379,7 +383,7 @@ export class Population {
     let changed = false;
     // Those in a fight, yielded, down, bound or fleeing are world/strife.ts's to move.
     for (const r of [...this.byId.values()]) {
-      if (r.fight || r.plight || r.kept || spellbound(r, T)) continue;
+      if (r.fight || r.plight || r.kept || r.talking || spellbound(r, T)) continue;
       // Stood aside for the wanderer: they wait where they stepped to, until the wanderer has passed.
       if (r.firefight !== undefined) {
         if (T < r.firefight) continue;

@@ -339,6 +339,7 @@ export class Strife {
     r.plight = 'fleeing';
     r.plightAt = g.time;
     r.where = 'walking';
+    if (cry && r.p.age >= 14 && r.p.template !== 'bandit') this.pop.onBubble(r, 'Watch! Watch!');
     if (cry && g.isVisible(r.x, r.y)) this.onSee(`${cap(callName(r, this.pop.opinions))} runs${r.p.age >= 14 && r.p.template !== 'bandit' ? ', crying for the watch' : ''}.`, r);
   }
 
@@ -349,6 +350,7 @@ export class Strife {
     r.plightAt = g.time;
     r.where = 'yielded';
     if (g.isVisible(r.x, r.y)) this.onSee(`${cap(callName(r, this.pop.opinions))} throws up ${r.p.female ? 'her' : 'his'} hands and begs for mercy.`, r);
+    this.pop.onBubble(r, 'Mercy!');
   }
 
   /** The wanderer yields: robbers take what they want, the watch makes the arrest, a brawl ends. */
@@ -598,6 +600,7 @@ export class Strife {
       }
       if (told && g.time - this.reportToldAt > 60) {
         this.reportToldAt = g.time;
+        this.pop.onBubble(b, 'There! Over there!');
         this.onSee(`"There! Over there!" ${callName(b, this.pop.opinions)} cries, pointing you out to the watch.`, b);
       }
       return;

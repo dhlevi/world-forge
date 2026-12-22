@@ -117,6 +117,9 @@ settle, the first steps of a settlement.
      and the realm's men in time); or talk your way out of it (Persuasion, a bribe).
    - **Neighbours:** in time, settlers build nearby: a hamlet, the start of a settlement and its
      management.
+   - **Others' homesteads** (from play, 22 December 2026): built as the wanderer's are, of the same cabins
+     and huts, works, fences, fields and beasts, from a farmstead template the worker lays; the
+     neighbours' as they settle, and some already standing in the wild, to be come upon.
 
 ## Decided (21 December 2026)
 
@@ -384,3 +387,17 @@ are in the crafting window.
   one's own house; the wheel needs no spindle.
 - **Not yet:** an orchard for apples, hops, a still, dyes, fulling and felt, glazes, and hired hands who bake
   or brew.
+
+## From play (22 December 2026)
+
+Tests in `playnotes-test.ts`.
+
+- **Seen on the map:** a post with a red rag where the homestead was staked out. Each building planned and not
+  yet built has pegs and cord about it, its doorway marked. They are drawn over the map, so they bar
+  nothing, and older games have them too.
+- **Never stuck:** "Plan or build something here" can be chosen anywhere on the homestead's ground. Where a
+  building does not fit, the window says why, and offers to lay it out at the nearest place it does.
+- **Your homestead** (the skill menu, anywhere on its ground): its buildings and plans, how far each has come and
+  which way it lies. A plan can be given up there, or the whole homestead (not while beasts are kept on
+  it). What is built stands, and belongs to the next homestead staked over it.
+- Within 5 km of a homestead, the skill menu on one's own tile tells the way to it.

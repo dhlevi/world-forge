@@ -25,6 +25,12 @@ export function workNoises(pop: Population, g: PopulationView, near: [number, Re
   }
 }
 
+/** What two who pass say, or do, over their heads (the log tells it too). */
+const SAID: Record<string, [string, string]> = {
+  friend: ['Well met!', 'And you, friend!'], kin: ['Good day, kinsman.', 'Good day.'], sweetheart: ['*smiles*', '*smiles*'], partner: ['A word about business?', 'Of course.'],
+  rival: ['*cold look*', '*cold look*'], feud: ['*scowls*', '*scowls*'], owes: ['*eyes down*', '...'], owed: ['*pointed look*', '...'],
+};
+
 /**
  * Greetings among those in sight: friends, kin and sweethearts who pass close greet one another
  * (once a day); rivals and feuding neighbours pass in silence; those who think well of the wanderer
@@ -51,6 +57,11 @@ export function greetings(pop: Population, g: PopulationView, near: [number, Res
       };
       if (words[tie.kind]) {
         pop.onSee(words[tie.kind]);
+        const said = SAID[tie.kind];
+        if (said) {
+          pop.onBubble(r, said[0]);
+          pop.onBubble(o, said[1]);
+        }
         if (tie.kind !== 'feud' && tie.kind !== 'rival' && tie.kind !== 'owes') noise(pop, r, r, 'speech', LOUD.speech, 'voices');
         any = true;
       }
@@ -59,6 +70,7 @@ export function greetings(pop: Population, g: PopulationView, near: [number, Res
     if (!r.fight && !r.plight && cheb(r, g.px, g.py) <= 2 && r.z === g.z && pop.opinions.of(r.p.id, g.time) >= 12 && (r.greetedAt === undefined || g.time - r.greetedAt > 4 * 3600)) {
       r.greetedAt = g.time;
       pop.onSee(`${r.p.given} nods to you.`);
+      pop.onBubble(r, '*nods*');
       any = true;
     }
   }

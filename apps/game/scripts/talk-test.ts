@@ -92,7 +92,7 @@ const said = (c: Conversation) => c.lines.map((l) => l.text).join(' / ');
 
 console.log('names and greetings');
 {
-  const s = await play([person('Cob', 'cooper', 1, 0), person('Ada', 'baker', -1, 0, { traits: ['Kind'] })]);
+  const s = await play([person('Cob', 'cooper', 1, 0), person('Ada', 'baker', -1, 0, { traits: ['Gregarious'] })]);
   const cob = byId(s, 'Cob');
   ok(!/Cob/.test(residentCard(cob, s.people, s.now()).name), `before a word, a stranger is known by sight ("${residentCard(cob, s.people, s.now()).name}")`);
   const c = talkTo(s, cob);

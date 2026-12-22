@@ -232,6 +232,8 @@ export class Talking {
     // A conversation (game/town/conversation.ts): the greeting, then what the wanderer asks, on its screen;
     // with no screen to show it (the tests), the greeting and a line in the log, as before.
     const conv = new Conversation(this.s, r);
+    // They stop for it, and stand till it is done (screens/talk.ts ends it).
+    if (this.s.host.converse) r.talking = true;
     conv.begin(said);
     if (this.s.host.converse) {
       if (conv.lines[0]) g.say(conv.lines[0].text);

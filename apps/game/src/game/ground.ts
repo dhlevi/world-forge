@@ -75,6 +75,14 @@ export class Ground {
     this.version++;
   }
 
+  /** The tiles of a floor (null: the ground) where anything lies. */
+  *tiles(z: number | null): Iterable<[number, number]> {
+    for (const k of this.m.keys()) {
+      const p = k.split(',').map(Number);
+      if ((p.length === 3 ? p[2] : null) === z) yield [p[0], p[1]];
+    }
+  }
+
   /** Everything on every tile and floor (for ageing food: actors/items/spoil.ts). */
   *everything(): Iterable<Item> {
     for (const list of this.m.values()) yield* list;

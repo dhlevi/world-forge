@@ -28,6 +28,8 @@ export const LIGHT_REACH: Record<string, number> = { torch: 7, lantern: 6, glowc
 
 /** A chance of keeping afloat (in a hundred) below which swimming out into deep water is warned of (water.md, W1). */
 const SWIM_SAFE = 60;
+/** The most letters shown in a bubble over someone speaking (the log has all of it). */
+const BUBBLE_MOST = 90;
 
 /** The map's hooks: moving, the body, the water, doors, traps underfoot, a chunk come. */
 export function wireGame(ps: PlaySession): void {
@@ -219,7 +221,21 @@ export function wireBubble(ps: PlaySession): void {
     ps.strife.onPickpocket = (r) => ps.justice.pickpocket(r);
     // What people say is said in their language (world/speech.ts).
     // A person is named in the telling once they have given their name (game/town/conversation.ts).
-    ps.people.voice = (r, line, name) => speech(r, line, ps.player?.get(Skills), ps.townCulture(), name === r.p.name ? cap(callName(r, ps.people.opinions)) : name, ps.spokenWith.get(r.p.id));
+    ps.people.voice = (r, line, name) => {
+      const said = speech(r, line, ps.player?.get(Skills), ps.townCulture(), name === r.p.name ? cap(callName(r, ps.people.opinions)) : name, ps.spokenWith.get(r.p.id));
+      // And seen, in a bubble over them (from play, 22 December 2026), but in a talk, whose window shows it.
+      if (!r.talking) ps.people.onBubble(r, /"([^"]+)"/.exec(said)?.[1] ?? '');
+      return said;
+    };
+    ps.people.onBubble = (r, text) => {
+      if (!text || ps.state.mode !== 'local' || !r.present || r.z !== game.z || !game.isVisible(r.x, r.y)) return;
+      const t = text.length > BUBBLE_MOST ? `${text.slice(0, BUBBLE_MOST).replace(/\s+\S*$/, '')}...` : text;
+      game.effect({ kind: 'bubble', who: r, text: t, ms: Math.min(8000, 2200 + t.length * 55) });
+    };
+    // The region about them, by name if they know it (game/regions.ts), and the marks of their homesteads.
+    game.regionName = () => ps.regions.name();
+    game.homeMarks = () => (ps.homesteads.list.length || ps.homesteads.plans.length ? ps.homesteads.marks() : null);
+    game.markWords = (x, y) => ps.homesteads.markWords(x, y);
     ps.fauna.personAt = (x, y) => !!ps.people.at(x, y, ps.fauna.lv);
     ps.fauna.onSee = (text) => game.say(text);
     ps.fauna.rabid = (a) => ps.zoonoses.rabid(a);

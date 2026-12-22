@@ -127,6 +127,11 @@ export class InventoryScreen extends Screen {
       const v = train.spotOf(b), l = train.load(b), d = BEASTS[b.kind];
       out.push({ x: v.x, y: v.y, label: `The ${d.name}'s ${d.hold} (${Math.round(l.kg)} of ${d.kg} kg${b.tied ? '; tied' : ''})`, litres: d.litres, beast: true });
     }
+    // A fire burning beside: what is put there burns (game/field/burnables.ts).
+    for (const [dx, dy] of DIRS) {
+      const x = g.px + dx, y = g.py + dy;
+      if (this.play.session.burnables.fireAt(x, y)) out.push({ x, y, label: `On the fire to the ${SIDE[`${dx},${dy}`] ?? 'side'} (what burns, burns)` });
+    }
     // Things lying on the open ground beside (from play, 29 November 2026): a body fallen a step
     // away, what was dropped next to the wanderer, taken up without stepping onto it.
     for (const [dx, dy] of DIRS) {
@@ -251,7 +256,7 @@ export class InventoryScreen extends Screen {
         this.gr.put(t.x, t.y, tree);
       }
       const onto = this.beastOf(t);
-      said = onto ? `You load the ${itemName(it)} onto the ${BEASTS[onto.kind].name}.` : st ? `You put the ${itemName(it)} in the ${st.look}.` : `You put down the ${itemName(it)}.`;
+      said = onto ? `You load the ${itemName(it)} onto the ${BEASTS[onto.kind].name}.` : st ? `You put the ${itemName(it)} in the ${st.look}.` : this.play.session.burnables.fireAt(t.x, t.y) ? `You put the ${itemName(it)} on the fire.` : `You put down the ${itemName(it)}.`;
     } else if (r.from === 'inv') {
       secs = this.inv.seconds(it, t);
       const wasWorn = it.loc?.at === 'worn';

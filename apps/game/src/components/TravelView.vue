@@ -12,6 +12,7 @@ import { background } from '../app/errors';
 import { cap } from '../util';
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
 import WorldView from './WorldView.vue';
+import CityBanner from './CityBanner.vue';
 import { SPEEDS, type LL, type Travel } from '../game/travel';
 import { carriesWater, cursorWords, distWords, GO_KIND_WORDS, goList, journeyWords, keepNote, moveIn, type GoEntry, type GoMark } from '../game/travel-ui';
 import { TILE_M } from '@worldforge/core/local/chunk';
@@ -27,6 +28,8 @@ import type { CampsAway } from '../game/camping/away';
 const props = defineProps<{
   travel: Travel;
   starts: StartSite[];
+  /** The region the party is in, where its name is known (game/regions.ts): the map's title. */
+  region?: string | null;
   /** How dark it is (0 day to 1 night), to dim the map. */
   dark?: number;
   requestTile: (z: number, x: number, y: number, layer: ViewLayer) => Promise<ImageBitmap | null>;
@@ -471,6 +474,7 @@ onBeforeUnmount(() => journey.stop());
       </div>
       <p class="dim keys">Arrows to choose, Enter to go there, letters to filter, Esc to close.</p>
     </div>
+    <CityBanner v-if="region && !goOpen" class="region-banner" :name="cap(region.replace(/^the /i, ''))" small />
     <div class="night" :style="{ opacity: Math.max(0, Math.min(0.7, ((dark ?? 0) - 0.35) * 1.1)) }" />
     <div class="travel-dock">
       <!-- What sits above the bar (the log). -->

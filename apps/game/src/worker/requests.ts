@@ -44,6 +44,8 @@ export interface Requests {
   faith: { ask: { name: string }; answer: FaithView | null };
   /** The faith of the land about a place (worker/faith-view.ts). */
   faithOfLand: { ask: { lon: number; lat: number }; answer: string | null };
+  /** The kingdom and the region (duchy or county) a place lies in (game/regions.ts). */
+  polity: { ask: { lon: number; lat: number }; answer: { realm?: { id: string; name: string }; region?: { id: string; name: string } } };
   /** Floods, forest fires and ash about a place on a day (worker/hazards.ts). */
   hazards: { ask: { seed: string; lon: number; lat: number; day: number }; answer: Hazards };
   /** The realms of the land as the seed makes them (game/economy/realms.ts). */

@@ -87,8 +87,8 @@ export interface SaveParts {
   law?: LawData;
   /** The quests and the storyteller's events (game/quests.ts, game/events.ts). */
   story?: { quests?: QuestsData; events?: EventsData };
-  /** The places below, the record of places cleared and searched, and the curses lifted (game/below/below.ts, game/below/sites.ts, game/below/curses.ts). */
-  places?: { below?: BelowData; sites?: SitesData; curses?: [number, number][]; labyrinths?: LabyrinthData; households?: HouseholdsData };
+  /** The places below, the record of places cleared and searched, and the curses lifted (game/below/below.ts, game/below/sites.ts, game/below/curses.ts); the regions known by name (game/regions.ts). */
+  places?: { below?: BelowData; sites?: SitesData; curses?: [number, number][]; labyrinths?: LabyrinthData; households?: HouseholdsData; regions?: string[] };
   /** What is known of the deep, and whether the game was saved on its travel map (game/deep/deep.ts). */
   deep?: DeepData;
   /** Outbreaks in the towns and vermin (game/sickness/epidemics.ts, game/sickness/pests.ts). */

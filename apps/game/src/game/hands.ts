@@ -181,6 +181,11 @@ export class Hands {
     return 'Good luck with it, then.';
   }
 
+  /** Their homestead given up: those left at it go home. */
+  released(home: string): void {
+    for (const h of this.list.filter((o) => o.home === home)) this.leave(h);
+  }
+
   /** A hand goes home. */
   private leave(h: Hand): void {
     this.list = this.list.filter((x) => x !== h);

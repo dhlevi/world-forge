@@ -64,6 +64,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
       ['Character', '@'],
       ['Journal', 'Shift+Q: the work you have taken up, and what is left to do'],
       ['Health', 'D: your wounds, blood and pain, and first aid (bandage, clean, stitch, splint, poultice)'],
+      ['Pick up', ', (comma): the top thing on the ground under you, at once'],
       ['Inventory', 'I (G to pick up; eat and drink from it)'],
       ['Save', 'Ctrl+S (also saved every few minutes and on leaving)'],
       ['These keys', '?'],

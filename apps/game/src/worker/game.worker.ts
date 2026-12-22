@@ -124,6 +124,7 @@ const ANSWERS: Answers = {
   riverLanes: (a) => riverLanesOf(needWorld(), a.from),
   faith: (a) => faithViewOf(needWorld(), a.name),
   faithOfLand: (a) => faithOfLand(needWorld(), a.lon, a.lat),
+  polity: (a) => polityAt(needWorld(), a.lon, a.lat),
   hazards: (a) => hazardsNear(needWorld(), a.seed, a.lon, a.lat, a.day),
   realms: () => realmGraph(needWorld()),
   trade: (a) => tradeDays(marketGraph(needWorld()), a.snap),

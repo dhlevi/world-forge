@@ -21,6 +21,7 @@ import { ROOF_MODES, ROOF_WORDS } from '../game/roofs-mode';
 import type { PlayScreen } from '../screens/play';
 import { TALK_KEYS } from '../game/town/conversation';
 import type { TileAction } from '../game/field/fieldcraft';
+import { pickUpHere } from '../game/field/pickup';
 
 const props = defineProps<{ screen: PlayScreen }>();
 const screen = props.screen;
@@ -418,6 +419,9 @@ function onKey(e: KeyboardEvent): void {
   } else if (e.code === 'Period' || e.code === 'Numpad5' || e.code === 'Clear') {
     game.wait();
     game.refresh();
+  } else if (e.code === 'Comma' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    // Taking up the top thing underfoot (game/field/pickup.ts).
+    pickUpHere(session);
   } else if (e.code === 'KeyA' && !e.shiftKey) {
     session.startCut();
   } else if (e.code === 'Semicolon' && !e.ctrlKey && !e.metaKey) {
@@ -550,6 +554,7 @@ onBeforeUnmount(() => {
       @change="journeyTick++"
       @fold-log="foldLog"
       :dark="st.darkness"
+      :region="hud.region"
     >
       <MessageLog :log="hud.log" :folded="logFolded" @fold="foldLog" />
     </TravelView>

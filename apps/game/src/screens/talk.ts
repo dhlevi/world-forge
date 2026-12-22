@@ -25,6 +25,11 @@ export class TalkScreen extends Screen {
     super();
   }
 
+  /** The talk done, however it was closed: they go on about their day. */
+  leave(): void {
+    this.talk.end();
+  }
+
   get card() {
     void this.state.version;
     return residentCard(this.talk.r, this.play.session.people, this.play.now());

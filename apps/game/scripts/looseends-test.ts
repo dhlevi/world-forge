@@ -85,6 +85,8 @@ console.log('touch of cold, a fire, flour, a fall, an iron body');
   pass(s, 9);
   ok(h.d.wounds.length > w0, 'when flight ends over a pit, the wanderer falls in');
   s.game.map.setObjectAt(X, Y, null, 0);
+  // (Bo, set on, had the wanderer draw a knife: put away, for bare fists.)
+  if (s.armsDrawn.drawn().length) s.armsDrawn.toggle();
   mg.add({ kind: 'ironbody', until: s.game.time + 600, power: 8, spell: 'Iron Body' });
   const punch = armsOf(s.player!.need(Inventory)).blows.find((b) => b.id === 'punch');
   ok(punch?.kind === 'crush' && punch.sev >= 6, `Iron Body: the fist strikes as a mace (${punch?.kind} ${punch?.sev})`);

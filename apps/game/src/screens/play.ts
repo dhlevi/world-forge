@@ -118,7 +118,7 @@ export class PlayScreen extends Screen {
         this.session.redraw();
         return true;
       }
-      const shifted = ['KeyW', 'KeyC', 'KeyM', 'KeyI', 'KeyG', 'KeyE', 'KeyV'], plain = ['KeyR', 'KeyM', 'KeyF', 'KeyI', 'KeyG', 'KeyA', 'KeyE', 'KeyO', 'KeyC', 'KeyV', 'Semicolon', 'Enter', 'NumpadEnter'];
+      const shifted = ['KeyW', 'KeyC', 'KeyM', 'KeyI', 'KeyG', 'KeyE', 'KeyV'], plain = ['Comma', 'KeyR', 'KeyM', 'KeyF', 'KeyI', 'KeyG', 'KeyA', 'KeyE', 'KeyO', 'KeyC', 'KeyV', 'Semicolon', 'Enter', 'NumpadEnter'];
       if ((e.shiftKey ? shifted : plain).includes(e.code)) {
         this.say(this.session.shapes.handsWhy() ?? '');
         return true;
@@ -423,7 +423,7 @@ export class DeathScreen extends Screen {
   readonly scars: string[];
   constructor(readonly play: PlayScreen, readonly dead: Dead) {
     super();
-    this.place = play.session.hud.place || 'the wilds';
+    this.place = (play.session.hud.place || 'the wilds').replace(/^The wilds/, 'the wilds');
     this.scars = play.player?.get(Body)?.scars ?? [];
   }
   toTitle(): void {

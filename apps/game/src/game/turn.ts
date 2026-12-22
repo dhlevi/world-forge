@@ -40,6 +40,8 @@ export const TIMED_ORDER = [
   ['bodyMagic', 'action'], ['sigils', 'action'], ['shapes', 'action'],
   // Drink and dirt as the faith judges them; sparks from camp fires; floods and fires afar; a dam breaking.
   ['devotion', 'hour'], ['sparks', 'hour'], ['hazards', 'hour'], ['digging', 'hour'],
+  // What is thrown or laid on a burning fire is burnt (game/field/burnables.ts).
+  ['burnables', 'action'],
   ['fires', 'action'], ['oils', 'action'], ['cursing', 'action'],
   // The prisoner's day in the cells: meals, water, the gaoler, the end of the term (game/law/prison.ts).
   ['prison', 'action'],

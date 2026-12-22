@@ -57,8 +57,10 @@ import { fluencyWord } from '../../actors/data/skills';
 import type { Resident } from '../../world/population';
 import { greeting } from '../../world/talk';
 import type { SitePlace } from '../../worker/protocol';
-import { bearing, cap, compassWord } from '../../util';
+import { bearing, cap, compassWord, pickOf } from '../../util';
+import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { shownName } from './person-card';
+import { isGuarded, NAME_REFUSED, TRADE_REFUSED } from '../../world/guarded';
 import type { Quest } from '../quests';
 import type { PlaySession } from '../session';
 
@@ -144,6 +146,8 @@ export class Conversation {
   readonly tried = new Set<string>();
   /** The talk is over (they turned away, or were found out). */
   over = false;
+  /** A guarded one brought round (won over, or paid): they will say who they are. */
+  private opened = false;
   /** Rumours told this talk (so as not to repeat). */
   private heard = new Set<string>();
   /** Work they have offered this talk (game/quests.ts). */
@@ -246,7 +250,23 @@ export class Conversation {
       return;
     }
     if (gr.level < GRASP.talk) this.note(`You know only a little ${gr.tongue}: enough for the simplest questions.`);
-    if (v > -12 && !this.s.people.opinions.has(this.r.p.id, 'name') && said === 0) this.introduce();
+    if (v > -12 && !this.s.people.opinions.has(this.r.p.id, 'name') && said === 0 && !this.guarded()) this.introduce();
+  }
+
+  /** The talk is done: they go on from here and now (not making up the minutes they stood talking). */
+  end(): void {
+    this.r.talking = undefined;
+    this.r.nextAt = Math.max(this.r.nextAt, this.g.time);
+  }
+
+  /** One who keeps their name and trade to themselves (world/guarded.ts), and has not been won over or paid this talk. */
+  private guarded(): boolean {
+    return !this.opened && isGuarded(this.r.p);
+  }
+
+  /** A line of a few, always the same for a person on a day. */
+  private oneOf(lines: string[]): string {
+    return pickOf(mulberry32(hashString(`${this.r.p.id}#${lines[0]}#${Math.floor(this.g.time / 86400)}`)), lines);
   }
 
   private introduce(): void {
@@ -439,6 +459,7 @@ export class Conversation {
     switch (id) {
       case 'who':
         if (v <= -12) this.say('That is my business, not yours.');
+        else if (this.guarded()) this.refuseName();
         else this.introduce();
         break;
       case 'self':
@@ -612,6 +633,18 @@ export class Conversation {
     this.say(q.text);
   }
 
+  private refuseName(): void {
+    this.say(this.oneOf(NAME_REFUSED));
+    this.noteGuarded();
+  }
+
+  /** Told once a talk: what might bring them round. */
+  private noteGuarded(): void {
+    if (this.tried.has('guarded')) return;
+    this.tried.add('guarded');
+    this.note(`${this.r.p.female ? 'She' : 'He'} is not one to talk of ${this.r.p.female ? 'herself' : 'himself'}. You might win ${this.r.p.female ? 'her' : 'him'} over, or pay.`);
+  }
+
   private insult(): string {
     const lines = ['I have nothing to say to you.', 'Get away from me.', 'Find someone else to pester.', 'You have some nerve, speaking to me.'];
     return lines[Math.floor(this.g.dice.random() * lines.length)];
@@ -621,6 +654,11 @@ export class Conversation {
     const p = this.r.p;
     if (v <= -12) {
       this.say('Nothing you need to know.');
+      return;
+    }
+    if (this.guarded() && !this.s.people.opinions.has(p.id, 'trade')) {
+      this.say(this.oneOf(TRADE_REFUSED));
+      this.noteGuarded();
       return;
     }
     if (!this.s.people.opinions.has(p.id, 'name')) this.introduce();
@@ -648,12 +686,15 @@ export class Conversation {
     const near = this.s.placeNear(g.px, g.py);
     if (!place) {
       const n = this.nearestSites(1)[0];
-      this.say(n ? `The open country. ${n.name} lies ${n.dist} to the ${n.dir}.` : 'Out in the wilds, a long way from anywhere.');
+      // Told, the wanderer knows the country by name (game/regions.ts).
+      const land = this.s.regions.learn();
+      g.updateHud();
+      this.say(n ? `${land ? `This is ${land}: open country` : 'The open country'}. ${n.name} lies ${n.dist} to the ${n.dir}.` : `Out in the wilds${land ? ` of ${land}` : ''}, a long way from anywhere.`);
       return;
     }
     const bits = [`This is ${place.name}`];
     if (v > -12 && near?.quarter) bits.push(`, ${near.quarter}`);
-    if (v > -12 && here && here !== place.name && here !== 'The wilds') bits.push(`; you stand in ${here.charAt(0).toLowerCase()}${here.slice(1)}`);
+    if (v > -12 && here && here !== place.name && !here.startsWith('The wilds')) bits.push(`; you stand in ${here.charAt(0).toLowerCase()}${here.slice(1)}`);
     this.say(`${bits.join('')}.`);
   }
 
@@ -701,6 +742,7 @@ export class Conversation {
     if (kind === 'persuade') {
       const r = check(a, 'persuasion', { difficulty: base, now: t, mods: [...this.s.attraction.mods(this.r, 'persuasion'), ...drinkMods(inDrink(this.r, t), 'persuasion')] });
       if (r.ok) {
+        this.opened = true;
         this.lift += 20 + (r.grade === 'fine' ? 10 : 0);
         ops.add(p.id, p.name, 'talked me round', 2, t, 5);
         this.say(r.grade === 'fine' ? 'Well, put like that... ask what you like.' : 'All right. What is it you want to know?');
@@ -717,6 +759,7 @@ export class Conversation {
       const r = check(a, 'intimidation', { difficulty: base + (bold ? 15 : timid ? -10 : 0), now: t });
       ops.add(p.id, p.name, 'threatened me', bold ? -15 : -8, t, 10);
       if (r.ok && !(bold && r.grade !== 'fine')) {
+        this.opened = true;
         this.lift += 30;
         this.say(timid ? 'All right, all right! What do you want?' : 'Fine. Ask, and then get out of my sight.');
       } else {
@@ -728,6 +771,7 @@ export class Conversation {
     }
     const r = check(a, 'deception', { difficulty: base + (isWatch(this.r) ? 10 : 0), now: t, mods: [...this.s.attraction.mods(this.r, 'deception'), ...drinkMods(inDrink(this.r, t), 'deception')] });
     if (r.ok) {
+      this.opened = true;
       this.lift += 25;
       this.say('Oh, I see. In that case, ask away.');
     } else {
@@ -749,6 +793,7 @@ export class Conversation {
       return;
     }
     inv.pay(copper);
+    this.opened = true;
     const poor = p.means === 'destitute' || p.means === 'poor' ? 2 : p.means === 'rich' ? 0.4 : 1;
     this.lift += Math.round(copper * 3 * poor);
     ops.add(p.id, p.name, 'paid me', Math.min(6, copper * poor * 0.5), t, 7);

@@ -26,7 +26,7 @@ import { Needs } from '../../actors/needs';
 import { Traits } from '../../actors/components/index';
 import { defOf, itemName, makeItem, type Item } from '../../actors/items/item';
 import { findPath } from '../../world/paths';
-import { CAMP_R, campable, inTheDeep, openGround, rateSite, townAt, type CampData } from '../camp';
+import { ARMFUL_KG, CAMP_R, campable, inTheDeep, openGround, rateSite, townAt, type CampData } from '../camp';
 import { bankFire, feedFire, lightFire, rakeFire } from '../camping/fire';
 import { stackFirewood } from '../camping/pitch';
 import type { CampCtx } from '../camping/context';
@@ -278,7 +278,7 @@ export class Fieldcraft {
     }
     // Onto the tile itself for a snare or a walk; beside it for the rest.
     const onto = id === 'walk' || id === 'snare' || id === 'stakes' || id === 'gut' || id === 'fishspear' || id === 'salt' || id === 'rack';
-    if (id !== 'tracks' && id !== 'follow' && id !== 'lookout' && id !== 'search' && id !== 'leap' && !Servants.IDS.has(id) && !HighRank.IDS.has(id) && !(await this.reach(x, y, onto))) return;
+    if (id !== 'tracks' && id !== 'follow' && id !== 'lookout' && id !== 'search' && id !== 'home:manage' && id !== 'home:build' && id !== 'home:where' && id !== 'leap' && !Servants.IDS.has(id) && !HighRank.IDS.has(id) && !(await this.reach(x, y, onto))) return;
     if (Servants.IDS.has(id)) await s.servants.act(id, x, y);
     if (HighRank.IDS.has(id)) await s.magic.high.act(id, x, y);
     if (Climbing.IDS.has(id)) await s.climbing.act(id, x, y);
@@ -324,6 +324,7 @@ export class Fieldcraft {
         if (!c || !camp) return;
         stackFirewood(c, camp);
         this.burnSticks(camp);
+        if (id === 'relight') this.layWood(camp);
         s.say((id === 'feed' ? feedFire(c, camp) : lightFire(c, camp)).text);
         break;
       }
@@ -576,7 +577,7 @@ export class Fieldcraft {
     if (g.camps.list.some((c) => (c.z ?? null) === g.z && chebXY(c.x, c.y, x, y) <= CAMP_R)) return 'You have a fire-place close by already.';
     const kit = this.whyNoFireKit();
     if (kit) return kit;
-    if (!this.fuelCarried() && rateSite(g, x, y).wood < 0.05) return 'There is nothing here to burn, and you carry no wood.';
+    if (!this.fuelCarried() && !this.s.burnables.woodAt(x, y) && rateSite(g, x, y).wood < 0.05) return 'There is nothing here to burn, and you carry no wood.';
     return null;
   }
 
@@ -591,6 +592,12 @@ export class Fieldcraft {
     this.g.camps.showWood(this.g, camp);
   }
 
+  /** Wood already lying where the fire is laid goes to making it (the rest of the heap burns once it is lit: game/field/burnables.ts). */
+  private layWood(camp: CampData): void {
+    if (camp.wood < ARMFUL_KG) camp.wood += this.s.burnables.takeWood(camp.x, camp.y, ARMFUL_KG - camp.wood);
+    this.g.camps.showWood(this.g, camp);
+  }
+
   /** Makes a fire at a tile: a small camp, with the wood carried or gathered about, and lights it. */
   private async newFire(x: number, y: number): Promise<void> {
     const why = this.whyNoNewFire(x, y), c = this.ctx();
@@ -601,12 +608,13 @@ export class Fieldcraft {
     const g = this.g;
     const site = rateSite(g, x, y);
     // Kindling and deadwood from about the place, first, if too little is carried.
-    const carried = (this.inv?.d.items ?? []).reduce((kg, i) => kg + (i.def === 'firewood' ? 3 * i.qty : i.def === 'stick' ? STICK_KG * i.qty : 0), 0);
+    const carried = (this.inv?.d.items ?? []).reduce((kg, i) => kg + (i.def === 'firewood' ? 3 * i.qty : i.def === 'stick' ? STICK_KG * i.qty : 0), 0) + this.s.burnables.woodAt(x, y);
     const gather = carried < 2 && site.wood >= 0.05;
     if (gather && !(await this.work(15 * 60, 'Gathering kindling and deadwood')).done) return;
     const camp = g.camps.make(g, x, y, site);
     stackFirewood(c, camp);
     this.burnSticks(camp);
+    this.layWood(camp);
     if (gather) {
       const r = check(c.actor, 'survival', { difficulty: DC.trivial + Math.round((1 - site.wood) * 20), now: g.time });
       const kg = Math.round(({ fine: 4, success: 3, near: 2, fail: 1.2, fumble: 0.6 } as Record<Grade, number>)[r.grade] * (0.4 + 0.6 * site.wood) * 10) / 10;

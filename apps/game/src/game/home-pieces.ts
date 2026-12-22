@@ -13,6 +13,7 @@
  *
  * Proposed numbers, to tune in play (rules/homestead.ts).
  */
+import { ARMFUL_KG } from './camp';
 import { OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { check } from '../actors/checks';
 import { Inventory } from '../actors/items/inventory';
@@ -181,6 +182,18 @@ export class HomePieces {
   /** Hours left in a hearth's fire. */
   private left(p: Piece): number {
     return p.fire ? Math.max(0, p.fire.h - (this.g.time - p.fire.at) / 3600) : 0;
+  }
+
+  /** A lit hearth of the wanderer's own at a tile, for what is thrown on it (game/field/burnables.ts): the hours it has room for, and wood added (kg). */
+  fireAt(x: number, y: number): { room(): number; add(kg: number): void } | null {
+    const p = this.g.z === null ? this.at(x, y) : undefined;
+    if (!p || this.left(p) <= 0) return null;
+    return {
+      room: () => HEARTH_H * HEARTH_MOST - this.left(p),
+      add: (kg) => {
+        p.fire = { h: Math.min(HEARTH_H * HEARTH_MOST, this.left(p) + (kg / ARMFUL_KG) * HEARTH_H), at: this.g.time };
+      },
+    };
   }
 
   /** What there is to burn: firewood, or with none of it, blocks of wood. */
