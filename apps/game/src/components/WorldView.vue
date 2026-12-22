@@ -315,7 +315,7 @@ function draw(): void {
     g.textAlign = 'center';
     g.textBaseline = 'bottom';
     for (const p of props.area.places) {
-      if (p.tier !== 'village' && p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass') continue;
+      if (p.tier !== 'village' && p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.tier !== 'stead') continue;
       if (props.fog && props.fog(p.lon, p.lat) === 0) continue;
       const [x, y] = toScreen(...merc(p.lon, p.lat));
       if (x < -40 || y < -20 || x > W + 40 || y > H + 20) continue;
@@ -329,6 +329,14 @@ function draw(): void {
           g.moveTo(x + 4, y - 2);
           g.arc(x, y - 2, 4, 0, Math.PI * 2);
           g.rect(x - 1, y + 2, 2, 3);
+        } else if (p.tier === 'stead') {
+          // A house under its roof.
+          g.moveTo(x - 4, y + 3);
+          g.lineTo(x - 4, y - 0.5);
+          g.lineTo(x, y - 4);
+          g.lineTo(x + 4, y - 0.5);
+          g.lineTo(x + 4, y + 3);
+          g.closePath();
         } else if (p.tier === 'pass') {
           // A saddle between two peaks.
           g.moveTo(x - 6, y + 3);
@@ -338,7 +346,7 @@ function draw(): void {
           g.lineTo(x + 6, y + 3);
           g.closePath();
         } else g.arc(x, y, 3, 0, Math.PI * 2);
-        g.fillStyle = p.tier === 'lair' ? '#4a4038' : p.tier === 'grove' ? '#3f6a34' : p.tier === 'pass' ? '#7a6a58' : '#5a4630';
+        g.fillStyle = p.tier === 'lair' ? '#4a4038' : p.tier === 'grove' ? '#3f6a34' : p.tier === 'pass' ? '#7a6a58' : p.tier === 'stead' ? '#8a5a34' : '#5a4630';
         g.fill();
         g.lineWidth = 1;
         g.strokeStyle = '#f3ead2';
@@ -780,7 +788,7 @@ function drawGrove(g: CanvasRenderingContext2D, lon: number, lat: number, s: Pla
 
 function nearest(px: number, py: number): StartSite | null {
   let best: StartSite | null = null, bd = 14 * 14;
-  const lesser = props.area && zoom >= 8 ? props.area.places.filter((p) => (zoom >= 9 && (p.tier === 'village' || p.tier === 'lair' || p.tier === 'grove' || p.tier === 'pass')) || (p.tier === 'way' && p.kind !== 'deep road')).map((p) => ({ ...p, population: 0 }) as StartSite) : [];
+  const lesser = props.area && zoom >= 8 ? props.area.places.filter((p) => (zoom >= 9 && (p.tier === 'village' || p.tier === 'lair' || p.tier === 'grove' || p.tier === 'pass' || p.tier === 'stead')) || (p.tier === 'way' && p.kind !== 'deep road')).map((p) => ({ ...p, population: 0 }) as StartSite) : [];
   for (const s of [...props.starts, ...lesser]) {
     if (props.fog && props.fog(s.lon, s.lat) === 0 && !(s.tier === 'way' && props.knownWay?.(s.id))) continue;
     if (s.tier !== 'city' && zoom < 3.5) continue;
@@ -965,7 +973,7 @@ defineExpose({ zoomIn: () => zoomAt(1), zoomOut: () => zoomAt(-1), centreOnParty
   <div ref="box" class="worldview">
     <canvas ref="cv" @pointerdown="down" @pointermove="move" @pointerup="up" @wheel="wheel" />
     <div v-if="hover" class="tip">
-      <b>{{ hover.name }}</b>, {{ hover.tier === 'lair' ? 'a place of ill repute' : hover.tier === 'grove' ? 'a grove in the woods' : hover.tier === 'pass' ? 'a pass over the mountains' : hover.tier === 'way' ? 'a way down into the deep' : keepNote(hover.id, (hover as { kind?: string }).kind) ?? `a ${hover.tier}` }}<template v-if="hover.population"> of {{ hover.population.toLocaleString() }}</template>
+      <b>{{ hover.name }}</b>, {{ hover.tier === 'lair' ? 'a place of ill repute' : hover.tier === 'grove' ? 'a grove in the woods' : hover.tier === 'pass' ? 'a pass over the mountains' : hover.tier === 'stead' ? 'a homestead' : hover.tier === 'way' ? 'a way down into the deep' : keepNote(hover.id, (hover as { kind?: string }).kind) ?? `a ${hover.tier}` }}<template v-if="hover.population"> of {{ hover.population.toLocaleString() }}</template>
       <span v-if="hover.realm"><br />{{ hover.realm }}</span>
     </div>
     <div class="zoom">

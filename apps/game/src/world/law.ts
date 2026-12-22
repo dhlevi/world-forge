@@ -24,11 +24,11 @@
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { hashString } from '@worldforge/core/gen/rng';
 
-export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass' | 'smuggling' | 'desertion' | 'witchcraft' | 'sorcery' | 'unbranding' | 'poisoning' | 'poison_carried' | 'heresy' | 'arson' | 'escape' | 'indecency';
+export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass' | 'smuggling' | 'desertion' | 'witchcraft' | 'sorcery' | 'unbranding' | 'poisoning' | 'poison_carried' | 'heresy' | 'arson' | 'escape' | 'indecency' | 'evasion';
 /** Whether a settlement forbids poison (Stage A3; two in three do, the same each time): carrying it is a crime there. */
 export const forbidsPoison = (placeId: string): boolean => hashString(`poison-law|${placeId}`) % 3 !== 0;
 
-export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass', smuggling: 'smuggling', desertion: 'desertion from the army', witchcraft: 'witchcraft', sorcery: 'sorcery', unbranding: 'a brand taken off by magic', poisoning: 'poisoning', poison_carried: 'carrying poison', heresy: 'preaching a false faith', arson: 'fire-raising', escape: 'escaping from gaol', indecency: 'going naked in the streets' };
+export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass', smuggling: 'smuggling', desertion: 'desertion from the army', witchcraft: 'witchcraft', sorcery: 'sorcery', unbranding: 'a brand taken off by magic', poisoning: 'poisoning', poison_carried: 'carrying poison', heresy: 'preaching a false faith', arson: 'fire-raising', escape: 'escaping from gaol', indecency: 'going naked in the streets', evasion: 'refusing the realm its tax' };
 
 export interface Crime {
   kind: CrimeKind;
@@ -187,6 +187,10 @@ export function sentenceFor(crimes: Crime[], punished: Partial<Record<CrimeKind,
         // Poison found on the wanderer where the place forbids it (game/law/reputation.ts): a fine.
         s.fine += Math.round(25 * harsh);
         break;
+      case 'evasion':
+        // The tax on a homestead refused (game/home-world.ts): twice what was owed.
+        s.fine += Math.round(Math.max(20, (c.value ?? 20) * 2) * harsh);
+        break;
       case 'indecency':
         // Naked in the streets where the people are strict (game/law/modesty.ts): a fine.
         s.fine += Math.round(15 * harsh);
@@ -249,7 +253,7 @@ export class Law {
     const rec = this.recordOf(place, who);
     rec.crimes.push({ kind, at: t, victim, witnesses, ...(value ? { value } : {}) });
     rec.wanted = true;
-    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6, smuggling: -8, desertion: -10, witchcraft: -12, sorcery: -12, unbranding: -10, poisoning: -25, poison_carried: -6, heresy: -10, arson: -40, escape: -15, indecency: -5 }[kind], t, who);
+    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6, smuggling: -8, desertion: -10, witchcraft: -12, sorcery: -12, unbranding: -10, poisoning: -25, poison_carried: -6, heresy: -10, arson: -40, escape: -15, indecency: -5, evasion: -8 }[kind], t, who);
     return true;
   }
 
@@ -272,10 +276,10 @@ export class Law {
    * A charge laid against the wanderer's own name in a settlement, not a deed seen there (a deserter
    * posted in the towns of the realm they ran from: game/law/desertion.ts). Once per kind.
    */
-  charge(place: { id: string; name: string }, kind: CrimeKind, victim: string, t: number): void {
+  charge(place: { id: string; name: string }, kind: CrimeKind, victim: string, t: number, value?: number): void {
     const rec = this.recordOf(place, 'self');
     if (rec.crimes.some((c) => c.kind === kind && !c.served)) return;
-    rec.crimes.push({ kind, at: t, victim, witnesses: 1 });
+    rec.crimes.push({ kind, at: t, victim, witnesses: 1, ...(value ? { value } : {}) });
     rec.wanted = true;
   }
 

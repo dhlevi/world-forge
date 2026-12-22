@@ -18,6 +18,8 @@ import { catalogue, cultureOf, regionAt, resetCatalogue, tonguesNear } from './c
 import { faithZealous, magicStances } from './magic-view';
 import { bubbleAt, forgetPeople, peopleIn } from './people';
 import { banditry, banditsIn } from './bandits';
+import { steadCulture, steadFolkIn, steadHousehold, steadName } from './stead-folk';
+import { STEAD_CELL } from '@worldforge/core/local/steads';
 import { delveFolkIn } from './delve';
 import { ruinFolkIn, seaFolkIn } from './ruins';
 import { deepWarFolkIn } from './deep-war';
@@ -44,7 +46,7 @@ import { siteArms } from './arms';
 import { deepTowns } from '@worldforge/core/towns/deep-towns';
 import { boardsOf, findSite, forgetSites, gatesOf, planImage, planOf, rememberSites, siteInfo, townAccount, walkGridOf, waysDownOf } from './sites';
 import { viceOf } from './vice';
-import type { Answers } from './requests';
+import type { Answers, Homeland } from './requests';
 import { nearestPrison, prisonCells } from './prison';
 
 let world: GeneratedWorld | null = null;
@@ -78,6 +80,20 @@ function polityAt(w: GeneratedWorld, lon: number, lat: number): { realm?: { id: 
   return { realm: { id: `k${top.id}`, name: top.name }, region: { id: `r${reg.id}`, name: reg.name } };
 }
 
+/** The country about a homestead of the wanderer's (game/home-world.ts): how near folk and roads are, and whose land it is. */
+function homeland(w: GeneratedWorld, l: LocalWorld, x: number, y: number): Homeland {
+  const [mx, my] = l.tileCentre(x, y), [lon, lat] = l.tileLL(x, y);
+  let near: Homeland['near'] = null, town: Homeland['town'] = null;
+  for (const s of l.sitesNear(mx, my, mx, my, 40000)) {
+    if (s.deep || s.abandoned) continue;
+    const c = l.frame.fromLL(s.lon, s.lat), km = Math.max(0, (Math.hypot(c[0] - mx, c[1] - my) - s.radiusM) / 1000), it = { id: s.id, name: s.name ?? s.id, km };
+    if (!near || km < near.km) near = it;
+    if (s.tier !== 'village' && (!town || km < town.km)) town = it;
+  }
+  const roadKm = [0.2, 0.5, 1, 2, 4].find((km) => l.roadNear(lon, lat, km * 1000)) ?? null;
+  return { near, town, roadKm, ...polityAt(w, lon, lat), culture: cultureOf(w, { lon, lat }) ?? 0 };
+}
+
 /** A settlement about the wanderer, as the game gets it. */
 function localSite(w: GeneratedWorld | null, l: LocalWorld, x: Settlement): LocalSite {
   const p = l.frame.fromLL(x.lon, x.lat);
@@ -108,6 +124,9 @@ function needLocal(): LocalWorld {
   return local;
 }
 
+/** The most cells of the country (core local/steads.ts) looked over for homesteads in one view of the travel map. */
+const STEADS_SHOWN = 300;
+
 /** The plain requests (worker/requests.ts), each answered from the world. */
 const ANSWERS: Answers = {
   lore: (a) => loreDoc(needWorld(), a.kind, a.of, a.near),
@@ -124,6 +143,8 @@ const ANSWERS: Answers = {
   riverLanes: (a) => riverLanesOf(needWorld(), a.from),
   faith: (a) => faithViewOf(needWorld(), a.name),
   faithOfLand: (a) => faithOfLand(needWorld(), a.lon, a.lat),
+  steadsAvoid: (a) => (needLocal().steadsBegin(a.at), true),
+  homeland: (a) => homeland(needWorld(), needLocal(), a.x, a.y),
   polity: (a) => polityAt(needWorld(), a.lon, a.lat),
   hazards: (a) => hazardsNear(needWorld(), a.seed, a.lon, a.lat, a.day),
   realms: () => realmGraph(needWorld()),
@@ -252,6 +273,17 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
           for (const d of blk.dungeons) if (!d.town && inBox(d.lon, d.lat)) places.push({ id: d.id, name: d.en ?? d.name, tier: 'lair', lon: d.lon, lat: d.lat, kind: d.kind, ...(d.tags.includes('cursed') ? { ...curseTags(d.tags), ...(d.story ? { story: d.story } : {}) } : {}) });
         }
       }
+      // Homesteads in the wild (core local/steads.ts), in a view close enough to show them.
+      if (m.fine) {
+        const [ax, ay] = local.tileAt(m.west, m.north), [bx, by] = local.tileAt(m.east, m.south);
+        const x0 = Math.floor(ax / STEAD_CELL), x1 = Math.floor(bx / STEAD_CELL), y0 = Math.floor(ay / STEAD_CELL), y1 = Math.floor(by / STEAD_CELL);
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) <= STEADS_SHOWN) for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+          const s = local.steads.siteIn(cx, cy), plan = s ? local.steads.near(s.x, s.y, s.x, s.y).find((p) => p.site.id === s.id) : undefined;
+          if (!s || !plan) continue;
+          const [lon, lat] = local.tileLL(s.x, s.y);
+          if (inBox(lon, lat)) places.push({ id: s.id, name: steadName(plan, steadHousehold(plan, steadCulture(world!, local, plan))[0].name), tier: 'stead', lon, lat, kind: s.kind, radiusM: 0 });
+        }
+      }
       post({ type: 'area', id: m.id, area: { roads, places } });
     } else if (m.type === 'people') {
       if (!world || !local) throw new Error('No game started.');
@@ -261,7 +293,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const grid = travel;
       const bands = deep ? [] : banditsIn(world, local, m.x, m.y, radius, m.time, (cx, cy) => grid?.cell(cx, cy).way, m.ambush);
       const halls = [...delveFolkIn(world, local, m.x, m.y, radius, m.time), ...(deep ? [...ruinFolkIn(world, local, m.x, m.y, radius), ...seaFolkIn(world, local, m.x, m.y, radius), ...deepWarFolkIn(world, local, m.x, m.y, m.z!, radius, m.time)] : [])];
-      const streets = deep ? [] : streetFolkIn(world, local, m.x, m.y, radius, m.time);
+      const streets = deep ? [] : [...streetFolkIn(world, local, m.x, m.y, radius, m.time), ...steadFolkIn(world, local, m.x, m.y, radius, m.time)];
       post({ type: 'people', id: m.id, people: [...peopleIn(world, local, m.x, m.y, radius, m.time, m.rise, m.set, deep ? m.z! : null, m.appointed), ...bands, ...halls, ...streets], radius });
     } else if (m.type === 'animals') {
       if (!world || !local) throw new Error('No game started.');

@@ -20,6 +20,7 @@ import { callName, fullName, healthOf, isWatch, plunder, type Mercy } from '../.
 import { CRIME_WORDS, ESCAPE_DAYS, harshness, type CrimeKind } from '../../world/law';
 import { spellbound, type Resident } from '../../world/population';
 import { cap, chebXY } from '../../util';
+import { takenByBailiffs } from '../events/homestead';
 import { WARDEN_FINE } from '../events/wayfarers';
 import { moneyWords } from '../quests/words';
 import { hashString } from '@worldforge/core/gen/rng';
@@ -359,7 +360,7 @@ export class Justice {
     const victimTells = !healthOf(victim, g.time).dead;
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you commit ${CRIME_WORDS[kind]}`, kind === 'murder' ? -50 : -25, g.time, 60, false);
     // The victim's factions know of it (they live to tell, or their own find them): game/law/factions.ts.
-    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5, unbranding: 3, poisoning: 20, poison_carried: 3, heresy: 5, arson: 30, escape: 5, indecency: 2 }[kind] ?? 5), CRIME_WORDS[kind]);
+    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5, unbranding: 3, poisoning: 20, poison_carried: 3, heresy: 5, arson: 30, escape: 5, indecency: 2, evasion: 0 }[kind] ?? 5), CRIME_WORDS[kind]);
     // Those who saw it come to the victim's aid, or scatter crying for the watch (world/strife.ts).
     const inv = this.s.player?.get(Inventory);
     if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, !!(inv && armsOf(inv).weapon));
@@ -595,6 +596,11 @@ export class Justice {
       if (fine) inv.pay(fine);
       p.changed();
       g.say(`The wardens bind your hands and go through your purse: ${fine ? `${moneyWords(fine)} for the fine and the trouble you gave` : 'there is nothing in it worth the taking'}. They let you go with a cuff and a warning to keep off their road.`);
+      return;
+    }
+    // Taken by the realm's bailiffs, for a homestead's tax refused (H7: game/events/homestead.ts).
+    if (/^ev:bailiff:/.test(by.p.id)) {
+      g.say(takenByBailiffs(this.s.events));
       return;
     }
     if (!place) {

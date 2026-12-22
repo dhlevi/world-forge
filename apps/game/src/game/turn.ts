@@ -51,6 +51,8 @@ export const TIMED_ORDER = [
   ['farms', 'hour'],
   // Its beasts: on the map about the wanderer, each day passing over them (game/livestock.ts).
   ['stock', 'action'],
+  // The world that comes to it: how known it is, callers, thieves, the tax (game/home-world.ts); and the neighbours' houses (game/neighbours.ts).
+  ['homeWorld', 'hour'], ['neighbours', 'action'],
   // Hands hired for the homestead: following, at work there, or their time up (game/hands.ts).
   ['hands', 'action'],
 ] as const satisfies readonly (readonly [string, Cadence])[];

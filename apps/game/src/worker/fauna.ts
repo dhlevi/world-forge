@@ -160,6 +160,15 @@ export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) if (p.kind === 'grove' || p.kind === 'pass') groves.set(p.id, p);
   for (const p of groves.values()) out.push(...roomGroups(p.id, null, p.surfaceRooms ?? [], week, (tx, ty) => openGround(local, tx, ty)).filter((g) => g.members.every(inBox)));
 
+  // ---- The beasts of the homesteads in the wild (core local/steads.ts): the herd in its pen, hens and a dog about the yard.
+  for (const st of local.steads.near(x - radius, y - radius, x + radius, y + radius)) for (const sid of st.beasts) {
+    const s = SPECIES_BY_ID.get(sid), r = mulberry32(hashString(`${seed}#kept#${st.site.id}#${sid}`));
+    const herd = /cattle|sheep|goat/.test(sid), about = herd && st.pen ? st.pen : st.yard[Math.floor(r() * st.yard.length)] ?? st.house.door;
+    const at = s ? groundNear(local, about[0], about[1], r, false, 30, herd ? 2 : 3) : null, g = s && at && inBox(at) ? group(local, `k:${st.site.id}:${sid}`, s, at, r, herd ? 3 : 7) : null;
+    // (A family's few, not a village's flock; those in the pen within its fence.)
+    if (g) out.push({ ...g, members: g.members.filter((m) => !herd || !st.pen || (Math.abs(m.x - st.pen[0]) <= 4 && Math.abs(m.y - st.pen[1]) <= 3)).slice(0, herd ? 4 : sid === 'dog' ? 1 : 5) });
+  }
+
   // ---- Kept and street animals, by the buildings of the plans.
   const R = radius;
   const buildings = local.buildingsIn(x - R, y - R, x + R, y + R);

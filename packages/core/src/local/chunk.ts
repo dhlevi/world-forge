@@ -36,6 +36,7 @@ import { type TunnelLine } from './tunnels';
 import { type UnderPlan } from './under';
 import { rasterise } from './chunk-raster';
 import { UnderWorld } from './chunk-under';
+import { Steads, type SteadWalls } from './steads';
 import { layFloors } from './chunk-floors';
 import { B_DOOR, B_DOORWAY, B_FLOOR, B_OUT, B_WALL, B_WINDOW, CHUNK, ckey, FORD_HALF_M, GAP_EVERY, GAP_M, LEVEL_M, pick, pointInPoly, ROAD_W, segCross, segDist2, squared, TILE_M, TREE_THINNING, WAY_HW, type LocalItem, type LocalPlan, type Seg, type BuildingRaster } from './chunk-shared';
 export { CHUNK, LEVEL_M, TILE_M };
@@ -393,6 +394,37 @@ export class LocalWorld {
       }
     }
     return false;
+  }
+
+  /** The homesteads out in the wild (local/steads.ts). */
+  readonly steads = new Steads(this);
+
+  /** The wanderer's own homesteads, as a game is loaded: none of the wild's stand by them (chunks made before are made again). */
+  steadsBegin(at: [number, number][]): void {
+    this.steads.setAvoid(at);
+    this.cache.clear();
+  }
+
+  /** A stream of chance of the local world's own, by name. */
+  seedOf(name: string): number {
+    return hashString(`${this.world.raster.seed}#local#${name}`);
+  }
+
+  /** What folk build of in a place, by its land and height (m), and a roll; null where nobody would settle (ice, sand, bog, cursed land). */
+  steadWalls(lon: number, lat: number, h: number, roll: number): SteadWalls | null {
+    const r = this.world.raster;
+    if (curseAtLL(r, lon, lat)) return null;
+    const i = ((Math.floor(((lon + 180) / 360) * r.W) % r.W) + r.W) % r.W, j = Math.min(r.H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * r.H)));
+    if (r.special[j * r.W + i]) return null;
+    switch (r.biome[j * r.W + i]) {
+      case Biome.BorealForest: case Biome.TemperateForest: case Biome.TemperateRainforest: case Biome.MontaneForest: case Biome.TropicalRainforest: return 'log';
+      case Biome.Riparian: case Biome.TropicalDryForest: return roll < 0.5 ? 'log' : 'adobe';
+      case Biome.Grassland: return h > 700 || roll < 0.45 ? 'stone' : 'log';
+      case Biome.Shrubland: return roll < 0.5 ? 'stone' : 'adobe';
+      case Biome.Savanna: case Biome.ColdDesert: return 'adobe';
+      case Biome.Alpine: case Biome.Tundra: return 'stone';
+      default: return null;
+    }
   }
 
   /** Local metres (x east, y north) at a tile's centre. */
@@ -1340,6 +1372,19 @@ export class LocalWorld {
       built[k] = 1;
     }
 
+    // ---- Homesteads out in the country (local/steads.ts).
+    const steads = this.steads.near(tx0, ty0, tx0 + CHUNK - 1, ty0 + CHUNK - 1);
+    for (const st of steads) for (const e of st.edits) {
+      const x = e.x - tx0, y = e.y - ty0;
+      if (x < 0 || y < 0 || x >= CHUNK || y >= CHUNK) continue;
+      const k = y * CHUNK + x;
+      if (e.ground !== undefined) ground[k] = e.ground;
+      if (e.object !== undefined) object[k] = e.object;
+      if (e.elevM !== undefined) elev[k] = e.elevM;
+      if (e.area) area[k] = areaOf(e.area);
+      built[k] = 1;
+    }
+
     // ---- Wild plants on unmade ground.
     for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
       const k = y * CHUNK + x;
@@ -1497,7 +1542,7 @@ export class LocalWorld {
     // ---- The floors above and below the ground (local/chunk-floors.ts).
     const layers = layFloors(this, { cx, cy, tx0, ty0, N, areaOf, brs, unders, each });
 
-    const roofs = [...brs.map((br) => br.roof), ...unders.map((u) => u.roof)].filter((r): r is Roof => !!r && r.x0 < tx0 + CHUNK && r.y0 < ty0 + CHUNK && r.x0 + r.w > tx0 && r.y0 + r.h > ty0);
+    const roofs = [...brs.map((br) => br.roof), ...unders.map((u) => u.roof), ...steads.flatMap((s) => s.roofs)].filter((r): r is Roof => !!r && r.x0 < tx0 + CHUNK && r.y0 < ty0 + CHUNK && r.x0 + r.w > tx0 && r.y0 + r.h > ty0);
     return { cx, cy, ground, object, area, areas, elev, sites, roofs, layers, ...(curse ? { curse } : {}), ...(plants.length ? { plants } : {}), ...(minerals.length ? { minerals } : {}), ms: performance.now() - t0 };
   }
 

@@ -244,6 +244,11 @@ export class Farming extends FieldWork {
     return !!p?.crop && !p.dead && (p.grow ?? 0) >= 1;
   }
 
+  /** How many tiles are tilled within `r` of a place (the tax on a homestead: game/home-world.ts). */
+  plotsNear(x: number, y: number, r: number): number {
+    return this.plots.filter((p) => Math.abs(p.x - x) <= r && Math.abs(p.y - y) <= r).length;
+  }
+
   /** What some plots of one crop give, by how well it is brought in, and the ground after it. */
   private bring(plots: Plot[], share: number): Item[] {
     const c = this.crop(plots[0])!, today = this.today(), dice = this.g.dice;

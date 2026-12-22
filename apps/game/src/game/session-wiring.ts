@@ -126,7 +126,7 @@ export function wireBubble(ps: PlaySession): void {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.hands.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
+    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.hands.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };
@@ -241,7 +241,7 @@ export function wireBubble(ps: PlaySession): void {
     ps.fauna.rabid = (a) => ps.zoonoses.rabid(a);
     // The places below: who lives there now, and who has died (game/below/residents.ts).
     // (A murrain on the herds of the realm thins them: H1, game/economy/realms.ts.)
-    ps.fauna.shape = (groups) => ps.realms.thinHerds(ps.residents.shape(groups));
+    ps.fauna.shape = (groups) => ps.realms.thinHerds(ps.residents.shape(groups.some((g) => g.id.startsWith('k:stead:n')) ? groups : [...groups, ...ps.neighbours.groups()]));
     ps.fauna.onKilled = (id) => ps.residents.killed(id);
     ps.fauna.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();

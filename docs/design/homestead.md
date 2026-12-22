@@ -401,3 +401,43 @@ Tests in `playnotes-test.ts`.
   which way it lies. A plan can be given up there, or the whole homestead (not while beasts are kept on
   it). What is built stands, and belongs to the next homestead staked over it.
 - Within 5 km of a homestead, the skill menu on one's own tile tells the way to it.
+
+## Stage H7, as built (22 December 2026)
+
+Numbers in `rules/home-world.ts`; tests in `homeworld-test.ts`.
+
+- **Homesteads in the wild** (core `local/steads.ts`, `worker/stead-folk.ts`): built as the wanderer's are, of the
+  same cabins and huts (four paces by four, five by five, seven by five; log, stone or mud brick, by the land).
+  - **A farm** near the settled lands: a house, a byre and a fenced pen, a field, a garden, a well, an oven. **A
+    croft** farther out: a house, a garden and a small field. **A lodge** beyond: a hunter's or hermit's hut.
+  - **How many:** one to every ten or twenty square kilometres near villages and towns, few past 15 km, now and
+    then one in the deep wild. On level, dry ground, clear of roads, tracks, lairs and cursed land.
+  - **Who:** a family of the land's people, at work by day and abed by night, with a herd in the pen, hens and
+    a dog. The rules of any private house hold (knocking, trespass, theft).
+  - They are marked on the travel map once their country has been seen, and listed under G as Homesteads.
+  - None is laid within 40 tiles of a homestead of the wanderer's, and none may be staked on another's ground.
+- **Becoming known** (`game/home-world.ts`): by how near a settlement and a road are, what stands there, who
+  calls and who lives by it. By a road near a village it is talked of in a month or two. Far from everyone it
+  stays a secret for good. "Your homestead" (the skill menu) says how known it is.
+- **Callers,** when the wanderer is at home (`game/events/homestead.ts`): every few days at a well-known place,
+  every week or two at an obscure one.
+  - **A traveller** asks a bed for the night, brings news, and leaves a few coppers in the morning.
+  - **A beggar** asks for food or a coin. **A pedlar** brings wares.
+  - **Robbers** come where it is worth it, no more than once in twelve days.
+- **Thieves,** while the wanderer is away: the best of what lies out of doors, or a beast. What is inside a
+  house is safe. Each neighbour halves the chance, and a hired hand left there does more.
+- **The realm's tax,** twice a year, from a place well enough known within 30 km of a town of a realm: 12 copper
+  for the ground, 10 a building, 3 a beast (not poultry), 4 a work, and a half for each tilled tile.
+  - Pay it; pay part, and the rest in a month; argue it down (Persuasion); or bribe the collector, who takes it
+    three times in five.
+  - Away when he calls, it is owed with a quarter more. Three calls in vain count as a refusal.
+  - Refused, it is a crime in the town, and in one to two weeks four bailiffs come for twice the sum. Taken by
+    them, it comes out of the purse, then the pens, then days in the town's cells.
+- **Neighbours** (`game/neighbours.ts`): within 12 km of a settlement, once the place is known, a household
+  comes about every six weeks and asks leave. Farther out, none come unless a notice is put up at a town's
+  notice board (5 copper). Four households at the most.
+  - They camp at first. Their house stands after two weeks, and a farm's byre and field after six.
+  - They sell bread, eggs and cheese, and one who thinks well of the wanderer lends a day's work every ten days.
+  - Three households make a hamlet, called after the wanderer.
+- **Not yet:** the hamlet's own management (a well, a mill, its own trades), callers who come while the
+  wanderer sleeps, neighbours' quarrels, and tax paid in kind.

@@ -37,6 +37,7 @@ import type { TileAction } from './field/fieldcraft';
 import { HomePieces, type Piece } from './home-pieces';
 import { materialName, needWords, skillWord, toolWords } from './homestead-words';
 import type { PlaySession } from './session';
+import { NOTICE_COST } from '../rules/home-world';
 
 export interface Homestead {
   id: string;
@@ -123,6 +124,11 @@ export class Homesteads {
     });
   }
 
+  /** Whether a tile lies within the walls of a building of the wanderer's. */
+  within(x: number, y: number): boolean {
+    return this.plans.some((p) => p.done && x >= p.x0 && y >= p.y0 && x < p.x0 + BUILDINGS[p.kind].w && y < p.y0 + BUILDINGS[p.kind].h);
+  }
+
   /** The wanderer steps off a tile of a house where something is set up, onto its nearest bare floor. */
   stepInside(p: BuildPlan, x: number, y: number): void {
     const g = this.g, k = BUILDINGS[p.kind];
@@ -141,6 +147,7 @@ export class Homesteads {
     const gr = GROUND_TILES[g.map.ground(x, y)];
     if (!gr || gr.water || !g.map.passable(x, y)) return 'Not here.';
     if (this.list.some((h) => Math.hypot(h.x - x, h.y - y) * TILE_M < HOME_APART_M)) return 'You have a homestead near enough already.';
+    if (this.s.neighbours.byAnother(x, y)) return 'Another\'s homestead stands close by: this is their ground.';
     return null;
   }
 
@@ -155,6 +162,8 @@ export class Homesteads {
       const [px, py] = 'x0' in p ? [p.x0, p.y0] : [p.x, p.y];
       if (!this.list.some((o) => o.id === p.home) && chebXY(px, py, x, y) <= HOME_R) p.home = h.id;
     }
+    // And those who came to live by it are its neighbours.
+    for (const n of this.s.neighbours.list) if (!this.list.some((o) => o.id === n.home) && chebXY(n.site.x, n.site.y, x, y) <= HOME_R * 5) n.home = h.id;
     g.time += 15 * 60;
     g.refresh();
     return `You pace out the ground and drive in a post with a rag tied to it: here is your homestead, ${HOME_R} paces about. Plan what you will build on it (the skill menu, anywhere on its ground), and bring the materials.`;
@@ -215,6 +224,11 @@ export class Homesteads {
     all.sort((a, b) => a[2] - b[2]);
     const hit = all.find(([tx, ty]) => !this.whyNoPlan(kind, tx, ty));
     return hit ? { x: hit[0], y: hit[1], way: this.way(hit[0], hit[1]) } : null;
+  }
+
+  /** How a homestead stands in the world, and who lives by it (game/home-world.ts, game/neighbours.ts), for its window. */
+  standing(h: Homestead): { lines: string[]; neighbours: string[]; hamlet: string | null } {
+    return { lines: this.s.homeWorld.lines(h), neighbours: this.s.neighbours.lines(h, (x, y) => this.way(x, y)), hamlet: this.s.neighbours.hamlet(h.id) };
   }
 
   /** A homestead's buildings, for its window (screens/homestead.ts). */
@@ -539,6 +553,8 @@ export class Homesteads {
   actions(x: number, y: number): TileAction[] {
     const g = this.g, out: TileAction[] = [];
     if (this.s.state.mode !== 'local' || g.z !== null) return out;
+    // A town's board: a notice for settlers to come and live by the homestead (game/home-world.ts).
+    if (this.list.length && this.obj(x, y) === 'notice_board') out.push({ id: 'home:notice', label: `Put up a notice: land for settlers by your homestead (${NOTICE_COST} copper)`, why: this.s.homeWorld.whyNoNotice() });
     const h = this.at(x, y), p = this.planAt(x, y);
     if (!h && x === g.px && y === g.py) out.push({ id: 'home:stake', label: 'Stake out a homestead here', why: this.whyNoStake(x, y) });
     if (!h && x === g.px && y === g.py) {
@@ -572,6 +588,7 @@ export class Homesteads {
     if (id === 'home:stake') return g.say(this.stake(x, y));
     if (id.startsWith('home:plan:')) return g.say(await this.plan(id.slice(10), x, y));
     if (id === 'home:manage') return this.s.host.homestead?.(x, y, 'manage');
+    if (id === 'home:notice') return g.say(this.s.homeWorld.postNotice());
     if (id === 'home:where') {
       const h = this.nearest();
       return g.say(h ? `Your homestead's post stands ${this.way(h.x, h.y)}.` : 'You have no homestead near.');

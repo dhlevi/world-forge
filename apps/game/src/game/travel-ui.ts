@@ -12,10 +12,10 @@ import { cap } from '../util';
 type LL = [number, number];
 
 /** What kind of place an entry of the list is, in the order they are listed. */
-export type GoKind = 'quest' | 'fire' | 'camp' | 'trap' | 'game' | 'magic' | 'settlement' | 'pass' | 'grove' | 'lair' | 'way';
-const ORDER: GoKind[] = ['quest', 'fire', 'camp', 'trap', 'game', 'magic', 'settlement', 'pass', 'grove', 'lair', 'way'];
+export type GoKind = 'quest' | 'fire' | 'camp' | 'trap' | 'game' | 'magic' | 'settlement' | 'stead' | 'pass' | 'grove' | 'lair' | 'way';
+const ORDER: GoKind[] = ['quest', 'fire', 'camp', 'trap', 'game', 'magic', 'settlement', 'stead', 'pass', 'grove', 'lair', 'way'];
 /** The kinds in words, for the list. */
-export const GO_KIND_WORDS: Record<GoKind, string> = { quest: 'For your work', fire: 'Fires burning', camp: 'Your camps', trap: 'Your traps', game: 'Signs of game', magic: 'Your magic', settlement: 'Settlements', pass: 'Passes', grove: 'Groves', lair: 'Places of ill repute', way: 'Ways down into the deep' };
+export const GO_KIND_WORDS: Record<GoKind, string> = { quest: 'For your work', fire: 'Fires burning', camp: 'Your camps', trap: 'Your traps', game: 'Signs of game', magic: 'Your magic', settlement: 'Settlements', stead: 'Homesteads', pass: 'Passes', grove: 'Groves', lair: 'Places of ill repute', way: 'Ways down into the deep' };
 
 /** What a keeper of a way down is (U8: core gen/deep-keeps.ts), by its site id and village kind; else undefined. */
 export function keepNote(id: string, kind?: string): string | undefined {
@@ -67,7 +67,7 @@ export function goList(party: LL, marks: GoMark[], known: (lon: number, lat: num
     if (m.kind !== 'quest' && m.kind !== 'fire' && m.kind !== 'camp' && m.kind !== 'trap' && m.kind !== 'magic' && !m.known && !known(m.lon, m.lat)) continue;
     if (f && !`${m.name} ${m.note ?? ''}`.toLowerCase().includes(f)) continue;
     const km = metres(here, m) / 1000;
-    if (km < 0.15 && (m.kind === 'settlement' || m.kind === 'lair' || m.kind === 'grove' || m.kind === 'pass' || m.kind === 'way')) continue;
+    if (km < 0.15 && (m.kind === 'settlement' || m.kind === 'lair' || m.kind === 'grove' || m.kind === 'pass' || m.kind === 'stead' || m.kind === 'way')) continue;
     out.push({ ...m, km, dir: km < 0.05 ? 'here' : dirTo(here, m) });
   }
   out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.km - b.km);
@@ -86,7 +86,7 @@ export function distWords(km: number): string {
 export function cursorWords(party: LL, at: LL, place: { name: string; tier: string } | null, sign: string | null, fog: number): string {
   const km = metres({ lon: party[0], lat: party[1] }, { lon: at[0], lat: at[1] }) / 1000;
   const where = km < 0.05 ? 'where the party stands' : `${distWords(km)} to the ${dirTo({ lon: party[0], lat: party[1] }, { lon: at[0], lat: at[1] })}`;
-  const what = sign ? cap(sign) : place ? `${place.name}, ${place.tier === 'lair' ? 'a place of ill repute' : place.tier === 'grove' ? 'a grove in the woods' : place.tier === 'pass' ? 'a pass over the mountains' : `a ${place.tier}`}` : fog === 0 ? 'Unknown country' : 'Open country';
+  const what = sign ? cap(sign) : place ? `${place.name}, ${place.tier === 'lair' ? 'a place of ill repute' : place.tier === 'grove' ? 'a grove in the woods' : place.tier === 'pass' ? 'a pass over the mountains' : place.tier === 'stead' ? 'a homestead' : `a ${place.tier}`}` : fog === 0 ? 'Unknown country' : 'Open country';
   return `${what}, ${where}.`;
 }
 

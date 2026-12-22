@@ -14,6 +14,16 @@ import type { Hazards } from './hazards';
 import type { PrisonCells, PrisonPlace } from './prison';
 import type { DeepAtlas, DeepWayHit, LocalPlant, LoreDoc, LoreKind, MarketNode, PlaceRoom, RealmsInfo, TownNode } from './protocol';
 
+/** The country about a homestead (game/home-world.ts): the nearest settlement, and town or city, how near a road is (km; null: none within 4), whose land it is, and its people. */
+export interface Homeland {
+  near: { id: string; name: string; km: number } | null;
+  town: { id: string; name: string; km: number } | null;
+  roadKm: number | null;
+  realm?: { id: string; name: string };
+  region?: { id: string; name: string };
+  culture: number;
+}
+
 /** The requests: what each is asked (`ask`) and answers (`answer`). */
 export interface Requests {
   /** A lore document (worker/lore.ts). */
@@ -44,6 +54,10 @@ export interface Requests {
   faith: { ask: { name: string }; answer: FaithView | null };
   /** The faith of the land about a place (worker/faith-view.ts). */
   faithOfLand: { ask: { lon: number; lat: number }; answer: string | null };
+  /** The wanderer's homesteads, told as a game is loaded: no homestead of the wild is laid on them (core local/steads.ts). */
+  steadsAvoid: { ask: { at: [number, number][] }; answer: boolean };
+  /** The country about a homestead of the wanderer's. */
+  homeland: { ask: { x: number; y: number }; answer: Homeland };
   /** The kingdom and the region (duchy or county) a place lies in (game/regions.ts). */
   polity: { ask: { lon: number; lat: number }; answer: { realm?: { id: string; name: string }; region?: { id: string; name: string } } };
   /** Floods, forest fires and ash about a place on a day (worker/hazards.ts). */

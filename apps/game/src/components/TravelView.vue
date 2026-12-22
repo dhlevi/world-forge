@@ -223,7 +223,7 @@ function pick(at: LL): void {
     background(journey.setDest(ll, delve.name, { id: delve.id, name: delve.name, tier: delve.tier, lon: delve.lon, lat: delve.lat }), 'the travel map');
     return;
   }
-  const site = s ? { id: s.id, name: s.name, tier: s.tier, lon: s.lon, lat: s.lat } : p && p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.tier !== 'way' ? { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } : undefined;
+  const site = s ? { id: s.id, name: s.name, tier: s.tier, lon: s.lon, lat: s.lat } : p && p.tier !== 'lair' && p.tier !== 'grove' && p.tier !== 'pass' && p.tier !== 'stead' && p.tier !== 'way' ? { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } : undefined;
   background(journey.setDest(ll, s?.name ?? p?.name ?? '', site), 'the travel map');
 }
 
@@ -257,6 +257,7 @@ function marks(): GoMark[] {
   for (const p of area.value?.places ?? []) {
     if (p.tier === 'lair') out.push({ id: p.id, kind: 'lair', name: p.name, note: p.kind ?? 'lair', lon: p.lon, lat: p.lat });
     else if (p.tier === 'pass') out.push({ id: p.id, kind: 'pass', name: p.name, note: p.kind ?? 'pass', lon: p.lon, lat: p.lat });
+    else if (p.tier === 'stead') out.push({ id: p.id, kind: 'stead', name: p.name, note: p.kind ?? 'homestead', lon: p.lon, lat: p.lat });
     else if (p.tier === 'grove') out.push({ id: p.id, kind: 'grove', name: p.name, note: p.kind ?? 'grove', lon: p.lon, lat: p.lat });
     else if (p.tier === 'way') out.push({ id: p.id, kind: 'way', name: cap(p.name), note: `${p.kind ?? 'a way down'}, down toward ${p.to ?? 'the deep'}`, lon: p.lon, lat: p.lat, ...(props.knownWay?.(p.id) ? { known: true } : {}) });
     else out.push({ id: p.id, kind: 'settlement', name: cap(p.name), note: keepNote(p.id, p.kind) ?? p.tier, lon: p.lon, lat: p.lat, site: { id: p.id, name: p.name, tier: p.tier, lon: p.lon, lat: p.lat } });

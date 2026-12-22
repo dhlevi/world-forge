@@ -7,6 +7,7 @@ const props = defineProps<{ screen: HomesteadScreen }>();
 const screen = props.screen;
 const offers = screen.what === 'manage' ? [] : screen.offers();
 const built = screen.what === 'manage' ? screen.overview() : [];
+const standing = screen.what === 'manage' ? screen.standing() : null;
 const noGiveUp = screen.what === 'manage' ? screen.whyNoGiveUp() : null;
 /** What is asked to be given up, until it is said again. */
 const sure = ref('');
@@ -24,6 +25,13 @@ function giveUp(key: string, what: Parameters<HomesteadScreen['giveUp']>[0]): vo
       <button @click="screen.close()">Close (Esc)</button>
     </header>
     <template v-if="screen.what === 'manage'">
+      <p v-if="standing?.hamlet"><b>{{ standing.hamlet }}</b>, a hamlet that has grown up about you.</p>
+      <p v-for="(l, i) in standing?.lines ?? []" :key="i" class="small">{{ l }}</p>
+      <template v-if="standing?.neighbours.length">
+        <h3>Your neighbours</h3>
+        <p v-for="(l, i) in standing.neighbours" :key="`n${i}`" class="small">{{ l }}.</p>
+      </template>
+      <h3>Your buildings</h3>
       <p v-if="!built.length" class="dim">Nothing is built or planned here yet.</p>
       <ul>
         <li v-for="b in built" :key="b.p.id">
@@ -63,6 +71,7 @@ function giveUp(key: string, what: Parameters<HomesteadScreen['giveUp']>[0]): vo
 ul { list-style: none; margin: 8px 0 0; padding: 0; }
 li { display: grid; grid-template-columns: 170px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line, #0002); align-items: start; }
 li button { text-align: left; }
+.homestead h3 { margin: 10px 0 2px; font-weight: 500; font-size: 1em; }
 .foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 10px; }
 li p { margin: 0 0 2px; }
 .small { font-size: 0.85em; }

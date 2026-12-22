@@ -167,6 +167,8 @@ import { Court } from './law/court';
 import { FolkLaw } from './law/folk-law';
 import { Burnables } from './field/burnables';
 import { Regions } from './regions';
+import { HomeWorld } from './home-world';
+import { Neighbours } from './neighbours';
 import { heritageStart, inherit } from './heritage';
 import { Prison } from './law/prison';
 
@@ -467,6 +469,9 @@ export class PlaySession {
   readonly regions = new Regions(this);
   /** Homesteads, and the buildings planned and built on them (game/homestead.ts; docs/design/homestead.md, H2). */
   readonly homesteads = new Homesteads(this);
+  /** How they stand in the world: known, called at, taxed (game/home-world.ts; H7); and those who come to live by them (game/neighbours.ts). */
+  readonly homeWorld = new HomeWorld(this);
+  readonly neighbours = new Neighbours(this);
   /** Hands hired to work on them (game/hands.ts; H3). */
   readonly hands = new Hands(this);
   /** The fields and gardens of the wanderer's homesteads (game/field/farming.ts). */
@@ -588,6 +593,9 @@ export class PlaySession {
 
   constructor(readonly world: SessionWorld, readonly host: SessionHost, readonly o: PlayOptions) {
     this.cast = new Cast(world.bus);
+    // (Before the first of the map is asked for: no homestead of the wild is laid on one of the wanderer's: core local/steads.ts.)
+    const homes = o.restore?.homestead?.homes;
+    if (homes?.length) background(world.request?.('steadsAvoid', { at: homes.map((h) => [h.x, h.y] as [number, number]) }) ?? Promise.resolve(), 'the homestead');
     // The world's own illnesses (game/sickness/world-illnesses.ts), before anything is caught.
     registerWorldIllnesses(o.settings.seed);
     const data = o.restore?.character;
@@ -1081,6 +1089,8 @@ export class PlaySession {
     homesteads: (t) => this.homesteads.tick(t),
     farms: (t) => this.farms.tick(t),
     stock: (t) => this.stock.tick(t),
+    homeWorld: (t) => this.homeWorld.tick(t),
+    neighbours: (t) => this.neighbours.tick(t),
     hands: (t) => this.hands.tick(t),
     burnables: (t) => this.burnables.tick(t),
     fires: (t) => this.fires.tick(t),

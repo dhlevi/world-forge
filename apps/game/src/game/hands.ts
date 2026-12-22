@@ -37,6 +37,8 @@ export interface Hand {
   /** Left at the homestead: which, and when their work was last reckoned. */
   home?: string;
   at?: number;
+  /** A neighbour's day lent, not hired: the homestead they live by. */
+  lent?: string;
   /** Following: when they last moved, and whether they come onto the map with the wanderer. */
   movedAt?: number;
   travelling?: boolean;
@@ -119,7 +121,7 @@ export class Hands {
       const left = Math.max(1, Math.ceil((h.until - this.g.time) / DAY)), here = this.s.homesteads.at(r.x, r.y);
       if (h.mode === 'follow') out.push({ id: 'hand:stay', label: 'Stay here at the homestead, and get on with the building.', why: here ? null : 'Not till you are at your homestead.' });
       else out.push({ id: 'hand:follow', label: 'Leave that, and come with me.', why: null });
-      for (const d of HIRE_DAYS.slice(0, 2)) out.push({ id: `hand:more:${d}`, label: `Stay on ${d} days more. (${moneyText(d * h.wage)}; ${left} day${left > 1 ? 's' : ''} left)`, why: this.money() < d * h.wage ? 'You have not the coin.' : null });
+      if (!h.lent) for (const d of HIRE_DAYS.slice(0, 2)) out.push({ id: `hand:more:${d}`, label: `Stay on ${d} days more. (${moneyText(d * h.wage)}; ${left} day${left > 1 ? 's' : ''} left)`, why: this.money() < d * h.wage ? 'You have not the coin.' : null });
       out.push({ id: 'hand:go', label: 'That is all I need of you. Go home.', why: null });
       return out;
     }
@@ -179,6 +181,14 @@ export class Hands {
     }
     this.leave(h);
     return 'Good luck with it, then.';
+  }
+
+  /** A neighbour lends a day's work (game/neighbours.ts): at the homestead's work till this time tomorrow, for nothing. */
+  lend(r: Resident, home: string): void {
+    const g = this.g;
+    this.list.push({ p: JSON.parse(JSON.stringify(r.p)) as PlacedPerson, until: g.time + DAY, wage: 0, mode: 'follow', movedAt: g.time, lent: home });
+    r.kept = 'follow';
+    r.path = null;
   }
 
   /** Their homestead given up: those left at it go home. */

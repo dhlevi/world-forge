@@ -38,6 +38,9 @@ export class HomesteadScreen extends Screen {
   overview() {
     return this.home ? this.play.session.homesteads.overview(this.home) : [];
   }
+  standing() {
+    return this.home ? this.play.session.homesteads.standing(this.home) : null;
+  }
   whyNoGiveUp(): string | null {
     return this.home ? this.play.session.homesteads.whyNoGiveUp(this.home) : null;
   }
