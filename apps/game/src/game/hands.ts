@@ -22,14 +22,14 @@ import { cap, cheb } from '../util';
 import { callName, healthOf } from '../world/folk-fight';
 import type { Resident } from '../world/population';
 import type { PlacedPerson } from '../worker/protocol';
+import { keepUp, type Follower } from './following';
 import type { PlaySession } from './session';
 
 const DAY = 86400;
 /** Within so many tiles of the homestead, those left at it are set down there. */
 const NEAR = 120;
 
-export interface Hand {
-  p: PlacedPerson;
+export interface Hand extends Follower {
   /** Paid until then, at so much a day. */
   until: number;
   wage: number;
@@ -39,9 +39,6 @@ export interface Hand {
   at?: number;
   /** A neighbour's day lent, not hired: the homestead they live by. */
   lent?: string;
-  /** Following: when they last moved, and whether they come onto the map with the wanderer. */
-  movedAt?: number;
-  travelling?: boolean;
 }
 
 export interface HandsSave {
@@ -225,7 +222,7 @@ export class Hands {
       }
       if (h.mode === 'stay') this.stay(h, local);
       else if (!local) h.travelling = true;
-      else this.follow(h, now);
+      else keepUp(s, h);
     }
     if (this.news.length && local && g.z === null && s.homesteads.at(g.px, g.py)) {
       for (const n of [...new Set(this.news)]) g.say(n);
@@ -268,25 +265,6 @@ export class Hands {
     let r = this.resident(h.p.id);
     if (!r?.present) r = this.s.people.bring(h.p, g, at, 0, 4, () => g.dice.random()) ?? undefined;
     if (r && !r.fight && !r.plight) r.kept = 'wait';
-  }
-
-  private follow(h: Hand, now: number): void {
-    const g = this.g, me = { x: g.px, y: g.py, z: g.z };
-    let r = this.resident(h.p.id);
-    // Come onto the map with the wanderer, or fallen far behind: beside them again.
-    if (h.travelling || !r?.present || (!r.fight && !r.plight && (r.z !== me.z || cheb(r, me.x, me.y) > 30))) {
-      r = this.s.people.bring(h.p, g, me, 1, 3, () => g.dice.random()) ?? undefined;
-      if (!r) return;
-      h.travelling = false;
-      h.movedAt = now;
-    }
-    r.kept = 'follow';
-    if (!r.fight && !r.plight) {
-      let steps = Math.min(8, Math.max(1, Math.round((now - (h.movedAt ?? now)) / 1.2)));
-      while (steps-- > 0 && cheb(r, me.x, me.y) > 1) if (!this.s.people.chase(r, g, me)) break;
-    }
-    h.movedAt = now;
-    h.p.at = { x: r.x, y: r.y, z: r.z };
   }
 
   // ---- Saving ---------------------------------------------------------------------------------------

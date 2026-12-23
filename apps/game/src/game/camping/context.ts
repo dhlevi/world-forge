@@ -19,6 +19,8 @@ export interface CampCtx {
   sleep(hours: number, quality: number, onHour: (h: number) => void): number;
   /** A familiar keeping watch while the wanderer sleeps (docs/design/magic.md, Stage M17): what comes in the night is met awake. */
   familiarWatch?(): boolean;
+  /** The company at the camp (game/party-keep.ts): how many hands, their share in the watch, and a supper for them. */
+  company?: { hands(): number; watched(): boolean; words(): string | null; supper(): boolean; fireside(n: number): string[]; camped(fire: boolean): void };
   /** The wanderer's snares within some tiles of a place (world/hunting.ts), if the camp can see them. */
   snaresNear?(x: number, y: number, r: number): { x: number; y: number; caught?: string }[];
   /** Why nothing can be foraged at a place, if nothing can (a blighted land: game/below/curses.ts). */

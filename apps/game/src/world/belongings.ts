@@ -195,6 +195,7 @@ function banditArms(inv: Inventory, p: PlacedPerson, r: () => number, make: stri
   if (!chief && r() < 0.35) {
     const bow = makeItem('short_bow', { quality: 'poor', make });
     if (inv.put(bow, { at: 'worn' })) inv.stow(bow);
+    inv.put(makeItem('pack_small', { quality: 'poor', make }), { at: 'back' });
     inv.stow(makeItem('arrows', { make, qty: 8 + Math.floor(r() * 10) }));
   }
   inv.d.copper += Math.floor(r() * (chief ? 120 : 40));

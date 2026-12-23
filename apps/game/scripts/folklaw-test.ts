@@ -159,7 +159,8 @@ console.log('beasts on the people');
   ok(hurt() || s.people.dead.has('Bo'), 'its claws and teeth wound Bo');
   run(s, 900, () => s.people.dead.has('Bo') || !!a.health?.dead || !a.fight);
   const dead = s.people.dead.has('Bo');
-  ok(dead ? a.state === 'eat' || !!a.health?.dead : true, `Bo ${dead ? 'killed: the beast feeds by the body' : 'lives'}${a.health?.dead ? ', and the beast is slain' : ''}`);
+  if (dead) run(s, 5, () => a.state === 'eat');
+  ok(dead ? a.state === 'eat' || !!a.health?.dead || (!!a.fight && a.fight.foe !== 'Bo') : true, `Bo ${dead ? 'killed: the beast feeds by the body, or turns on the next at it' : 'lives'}${a.health?.dead ? ', and the beast is slain' : ''}`);
   if (dead) ok(s.game.ground.at(bo.x, bo.y).some((i) => i.def === 'corpse'), 'the body lies where they fell');
   // A hunter whose prey dies: it stands over the kill, and feeds.
   if (!dead && !a.health?.dead) {

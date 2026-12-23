@@ -80,6 +80,8 @@ export class Inventory extends Component {
   static readonly key = 'inventory';
   /** Silver burns the bearer (a vampire, Stage V1; set by game/magic/vampirism.ts, not saved). */
   silverBurns = false;
+  /** Load taken off the bearer by those who travel with them (kg; set by game/party.ts, not saved). */
+  helped = 0;
   constructor(public d: InventoryData) {
     super();
     d.items ??= [];
@@ -195,8 +197,8 @@ export class Inventory extends Component {
   loadInfo(): LoadInfo {
     const str = this.actor?.get(Traits)?.get('strength') ?? 10;
     const body = this.actor?.get(Body)?.d.weightKg ?? 70;
-    const comfortable = Math.round(body * (0.15 + str * 0.01) * 10) / 10;
-    const max = Math.round(comfortable * 2.6 * 10) / 10;
+    const own = Math.round(body * (0.15 + str * 0.01) * 10) / 10, comfortable = own + this.helped;
+    const max = Math.round((own * 2.6 + this.helped) * 10) / 10;
     const kg = this.carried();
     const load: Load = kg <= comfortable ? 'light' : kg <= comfortable * 1.5 ? 'burdened' : kg <= comfortable * 2 ? 'heavy' : 'overloaded';
     const slow = { light: 1, burdened: 1.15, heavy: 1.4, overloaded: 2 }[load];

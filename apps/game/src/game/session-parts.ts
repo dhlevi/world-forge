@@ -27,6 +27,7 @@ export function exportParts(s: PlaySession): SaveParts {
     desertion: s.desertion.export(),
     voyage: s.voyages.export(),
     cargo: s.cargo.export(),
+    party: s.company.export(),
     prison: s.prison.export(),
     folkLaw: s.folkLaw.export(),
     homestead: { ...s.homesteads.export(), ...s.hands.export(), ...s.farms.export(), ...s.stock.export(), ...s.homeWorld.export(), ...s.neighbours.export() },
@@ -61,6 +62,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.folkLaw.import(r?.folkLaw);
   s.homesteads.import(r?.homestead);
   s.hands.import(r?.homestead);
+  s.company.import(r?.party);
   s.farms.import(r?.homestead);
   s.stock.import(r?.homestead);
   s.homeWorld.import(r?.homestead);

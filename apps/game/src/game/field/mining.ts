@@ -95,6 +95,7 @@ const OUTCROP_DC = 30, NOTICE_R = 3, NOTICE_EVERY = 3600;
 const PICKS = ['pick'], MAKESHIFT = ['hammer', 'crowbar', 'stone_hammer'];
 
 export class Mining extends FieldWork {
+  protected override shared = true;
   static readonly IDS = new Set(['mine:vein', 'mine:outcrop', 'mine:crystal', 'mine:clear']);
   /** The good workings had of each vein, by `x,y,z`. */
   private worked = new Map<string, number>();

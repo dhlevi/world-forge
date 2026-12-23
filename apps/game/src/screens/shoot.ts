@@ -8,7 +8,7 @@ import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
 import type { Foe } from '../game/foes';
-import { foeXY } from '../game/foes';
+import { nextFoe, foeXY } from '../game/foes';
 import type { Missile } from '../rules/ranged';
 import ShootView from './views/ShootView.vue';
 
@@ -25,6 +25,9 @@ export class ShootScreen extends Screen {
     // The best way to shoot first: a bow with arrows before a thrown stone.
     this.state.missile = Math.max(0, this.missiles.findIndex((m) => m.how === 'shoot'));
   }
+
+  /** The one of the wanderer's own last asked about. */
+  private sure = -1;
 
   get beast(): Foe | null {
     return this.targets[this.state.target] ?? null;
@@ -72,9 +75,19 @@ export class ShootScreen extends Screen {
     return b && m ? this.play.session.fights.shotAt(b, m, this.state.aim) : null;
   }
 
+  own(t: Foe): boolean {
+    return this.play.session.fights.own(t);
+  }
+
   fire(): void {
     const b = this.beast, m = this.missile;
     if (!b || !m) return;
+    // One of the wanderer's own: asked once whether it is meant.
+    if (this.own(b) && this.sure !== this.state.target) {
+      this.sure = this.state.target;
+      this.play.session.say(`${this.play.session.fights.foeName(b).replace(/^./, (x) => x.toUpperCase())} is one of your own. Once more, if you mean it.`);
+      return;
+    }
     this.close();
     this.play.session.fights.shoot(b, m, this.state.aim);
   }
@@ -88,7 +101,8 @@ export class ShootScreen extends Screen {
       this.state.aim = null;
       this.mark();
     } else if (e.code === 'Tab') {
-      this.state.target = step(this.state.target, e.shiftKey ? -1 : 1, this.targets.length);
+      // (Tab goes round the foes, and past the wanderer's own.)
+      this.state.target = nextFoe(this.targets, this.state.target, (t) => this.own(t), e.shiftKey ? -1 : 1);
       this.state.aim = null;
       this.mark();
     } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') this.state.missile = step(this.state.missile, e.code === 'ArrowLeft' ? -1 : 1, this.missiles.length);

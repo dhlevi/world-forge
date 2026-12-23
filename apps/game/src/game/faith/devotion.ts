@@ -195,6 +195,7 @@ export class Devotions {
     if (gain) d.d.prayedDay = day;
     const got = gain ? d.addPiety(f, gain) : 0;
     const kept = this.keep(pl);
+    this.s.company.mind.saw('prayer');
     this.reveal('at prayer', pl.at === 'temple' && !!this.atTemple);
     a.get(Mood)?.add({ id: 'prayed', text: 'Prayed', value: pl.at === 'none' ? 1 : 2, until: now + DAY });
     a.changed();
@@ -382,6 +383,9 @@ export class Devotions {
    * faith): piety up or down, some once a day only; the wanderer told, the first time a day.
    */
   deed(dd: Deed): number {
+    // The company see it too, whatever the wanderer's faith makes of it (game/party-mind.ts).
+    const seen = ({ alms: 'alms', fellTree: 'felling', read: 'learning', fineWork: 'finework', masterwork: 'finework', drunk: 'drunk', tipsy: 'drunk', pilgrimage: 'prayer' } as const)[dd as 'alms'];
+    if (seen) this.s.company.mind.saw(seen);
     const f = this.faithName(), d = this.comp(), v = this.view();
     if (!f || !d) return 0;
     const { value, by } = deedPiety(v?.tenets ?? [], dd);

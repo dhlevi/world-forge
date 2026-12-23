@@ -5,6 +5,8 @@
  * the rest. The session builds its parts, then calls these (game/session.ts, the constructor); each
  * hook is a closure, so the order among them does not matter.
  */
+import { dares } from '../rules/threat';
+import { setHelp } from '../actors/checks';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { BOND_SIGHT } from './magic/servants';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
@@ -18,7 +20,7 @@ import { speech } from '../world/speech';
 import { animalLines } from '../world/fauna';
 import { fresh } from '../world/traps';
 import { swimChance, swimMods } from '../rules/crossing';
-import { callName, setFolkFangs, setFolkForm } from '../world/folk-fight';
+import { folkSkills, callName, setFolkFangs, setFolkForm } from '../world/folk-fight';
 import { LOUD, readTracks, takesTracks } from '../world/senses';
 import { cap, chebXY } from '../util';
 import type { PlaySession } from './session';
@@ -126,7 +128,7 @@ export function wireBubble(ps: PlaySession): void {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.hands.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
+    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.hands.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };
@@ -141,7 +143,7 @@ export function wireBubble(ps: PlaySession): void {
       const r = ps.people.at(x, y, z);
       if (!r) return null;
       // A person fighting the wanderer is struck; one yielded, fallen or bound is at their mercy.
-      if (r.fight?.foe === 'player') {
+      if (r.fight && (r.fight.foe === 'player' || (ps.company.has(r.fight.foe) && r.fight.intent !== 'arrest'))) {
         ps.fights.attack({ kind: 'person', r });
         return '';
       }
@@ -169,7 +171,7 @@ export function wireBubble(ps: PlaySession): void {
       const bleed = ps.health()?.bleeding() ?? 0;
       if (kind === 'step' && bleed > 30 && game.dice.random() < Math.min(0.9, bleed / 400)) ps.people.tracks.add(x, y, z, { t: game.time, by: 'player', kind: ps.player?.get(Body)?.d.kind ?? 'human', dir, blood: true });
     };
-    game.tracksText = (x, y, z) => readTracks(ps.people.tracks.at(x, y, z, game.time), game.time, ps.player?.get(Skills)?.effective('tracking') ?? 0);
+    game.tracksText = (x, y, z) => readTracks(ps.people.tracks.at(x, y, z, game.time), game.time, ps.company.keep.eyes('tracking', ps.player?.get(Skills)?.effective('tracking') ?? 0));
     // Prints are seen by all; the faint signs on firm ground (bent grass, a scuff) by a tracker of 25
     // and over, near at hand (5 tiles, and a tile more for each 10 of Tracking).
     game.tracksOn = (x, y, z) => {
@@ -187,6 +189,8 @@ export function wireBubble(ps: PlaySession): void {
     ps.strife.onFolkBlow = (r, o) => ps.magic.lycan.folk.struck(r, o);
     // A person set on by another (a were, a robber): the watch come against the attacker.
     ps.strife.onSetUpon = (victim, by) => {
+      // (One of the company answers for themselves: game/party-fight.ts.)
+      if (ps.company.has(victim.p.id)) return;
       ps.folkLaw.setUpon(victim, by);
       ps.justice.callWatchOn(victim, by);
     };
@@ -194,7 +198,20 @@ export function wireBubble(ps: PlaySession): void {
     ps.strife.onTaken = (w, r) => ps.folkLaw.taken(w, r);
     // A robber robs one who yielded or fell, as the wanderer is robbed (J7).
     ps.strife.onRobFolk = (r, victim) => ps.folkLaw.robbed(r, victim);
-    ps.people.hiredAway = (id) => ps.hands.has(id);
+    // Whom each goes for, blows and arrows gone astray, and the company among them (docs/design/party.md, P2).
+    ps.strife.onDone = (r) => ps.threats.next(r);
+    ps.strife.onBreak = (r) => ps.company.fight.breaks(r);
+    ps.strife.forgives = (r) => ps.company.mishap(r);
+    ps.strife.onShoot = (r, foe) => ps.mishaps.shoot(r, foe);
+    ps.strife.onHit = (whom, by) => ps.threats.hit(whom, by);
+    ps.strife.onWide = (r, o, blow) => ps.mishaps.wide(r.p.id, r, o, blow, folkSkills(r).weapon);
+    ps.strife.wary = (band) => ps.company.following().length > 0 && !dares(band, ps.threats.company());
+    ps.fauna.onNextFoe = (a) => ps.threats.nextOf(a);
+    // A companion's hand or eye in the wanderer's own work (game/party-keep.ts).
+    setHelp((a, skill) => (a === ps.player ? ps.company.keep.help(skill) : null));
+    game.onSwap = (x, y, z) => ps.company.swap(x, y, z);
+    ps.people.hiredAway = (id) => ps.hands.has(id) || ps.company.has(id);
+    ps.people.keptActor = (id) => ps.company.actor(id);
     ps.people.isAway = (id, t) => ps.folkLaw.isAway(id, t);
     // Beasts set on the people as on the wanderer (Stage J6): those about answer it (game/law/rescue.ts).
     ps.fauna.folkNear = (a, reach) => ps.rescue.folkNear(a, reach);
@@ -213,6 +230,8 @@ export function wireBubble(ps: PlaySession): void {
     ps.law.onCrime = (kind, witnesses) => {
       ps.quests.onCrime();
       ps.reputation.crime(kind, witnesses);
+      // The company see it, whoever else does (game/party-mind.ts).
+      ps.company.mind.saw(kind === 'murder' ? 'murder' : kind === 'theft' || kind === 'burglary' || kind === 'livestock' ? 'theft' : kind === 'arson' ? 'arson' : kind === 'heresy' ? 'heresy' : kind === 'witchcraft' || kind === 'sorcery' ? 'sorcery' : 'crime');
     };
     ps.strife.onArrest = (r) => ps.justice.arrest(r);
     // The sick keep to their beds or go to a healer; a town shut keeps its people in (game/sickness/epidemics.ts).

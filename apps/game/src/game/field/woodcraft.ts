@@ -15,6 +15,7 @@ import { FieldWork } from './fieldwork';
 const AROUND = [[1, 0], [0, 1], [1, 1], [-1, 0], [0, -1], [-1, -1], [1, -1], [-1, 1]];
 
 export class Woodcraft extends FieldWork {
+  protected override shared = true;
   /** The ids this module does. */
   static readonly IDS = new Set(['fell', 'stakes']);
 

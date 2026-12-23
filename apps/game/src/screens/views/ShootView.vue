@@ -44,7 +44,7 @@ const view = computed(() => {
     </header>
     <div v-if="view" class="body">
       <div class="row targets">
-        <button v-for="(t, i) in screen.targets.slice(0, 9)" :key="foeId(t)" :class="{ on: st.target === i }" @click="screen.choose(i)">{{ i + 1 }}. {{ screen.play.session.fights.foeName(t) }}</button>
+        <button v-for="(t, i) in screen.targets.slice(0, 9)" :key="foeId(t)" :class="{ on: st.target === i, own: screen.own(t) }" @click="screen.choose(i)">{{ i + 1 }}. {{ screen.play.session.fights.foeName(t) }}<template v-if="screen.own(t)"> (your own)</template></button>
         <span v-if="screen.targets.length > 1" class="dim">(Tab, or 1 to 9: numbered on the map)</span>
       </div>
       <p class="dim">{{ view.lines.join(' ') }} {{ view.dist }} tiles off.</p>
@@ -92,6 +92,7 @@ const view = computed(() => {
 .list { display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow-y: auto; }
 .list button { text-align: left; }
 .on { outline: 1px solid var(--accent); }
+.own { opacity: 0.6; }
 .targets { gap: 4px; flex-wrap: wrap; }
 .warn { color: #c0392b; }
 .note { color: var(--accent); }

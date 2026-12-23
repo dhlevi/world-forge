@@ -251,6 +251,8 @@ export class Fauna {
   folkAt: (id: string) => FolkNear | 'dead' | null = () => null;
   onStrikeFolk: (a: Animal, id: string, blow: NaturalBlow) => void = () => {};
   onSetOnFolk: (a: Animal, id: string) => void = () => {};
+  /** The person it fought is gone or dead: whether it turns on another (game/threats.ts). */
+  onNextFoe: (a: Animal) => boolean = () => false;
   /** A beast dead of its wounds (or found so): its carcass is the session's to leave where it lies. */
   onDied: (species: Species, x: number, y: number, seen: boolean, lodged: Item[]) => void = () => {};
   /** Blows struck this update, per beast (a beast strikes at most twice for each of the wanderer's actions). */

@@ -3,6 +3,7 @@ import { check, DC, type Grade } from '../../actors/checks';
 import { Skills } from '../../actors/components';
 import { itemName, makeItem } from '../../actors/items/item';
 import { DEEP_BELOW, type CampData } from '../camp';
+import { sharedWork } from '../../rules/party-keep';
 import { done, give, pass, type CampCtx, type Result } from './context';
 
 // ---- Food from the land -----------------------------------------------------------------------------
@@ -34,7 +35,7 @@ export function forage(c: CampCtx, camp: CampData): Result {
   const r = check(c.actor, skill, { difficulty: DC.easy + (season === 'winter' ? 20 : 0), now: c.game.time + 3600 });
   pass(c, 3600);
   const base = ({ fine: 5, success: 3, near: 2, fail: 1, fumble: 0 } as Record<Grade, number>)[r.grade];
-  const n = Math.round(base * (SEASON_FOOD[season] ?? 0.6) * (0.25 + 0.75 * camp.site.wood) * (0.7 + 0.6 * (s?.random() ?? 0.5)));
+  const n = Math.round(base * sharedWork(c.company?.hands() ?? 0) * (SEASON_FOOD[season] ?? 0.6) * (0.25 + 0.75 * camp.site.wood) * (0.7 + 0.6 * (s?.random() ?? 0.5)));
   const got = new Map<string, number>();
   const table = FINDS[season] ?? FINDS.summer;
   const total = table.reduce((t, [, w]) => t + w, 0);

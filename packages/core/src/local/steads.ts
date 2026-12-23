@@ -108,7 +108,8 @@ export function planStead(site: SteadSite, floorM: number): SteadPlan {
   for (let y = -L.half[1]; y <= L.half[1]; y++) for (let x = -L.half[0]; x <= L.half[0]; x++) {
     const edge = Math.max(Math.abs(x) / L.half[0], Math.abs(y) / L.half[1]) > 0.85;
     // (Corners rounded off.)
-    if ((x / L.half[0]) ** 2 + (y / L.half[1]) ** 2 > 1.62) continue;
+    const ex = x / L.half[0], ey = y / L.half[1];
+    if (ex * ex + ey * ey > 1.62) continue;
     set(x, y, { object: edge && r() < 0.07 ? O('stump') : 0, elevM: floorM });
   }
   each(L.yard, (x, y) => set(x, y, { ground: G('yard') }));

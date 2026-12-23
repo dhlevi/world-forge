@@ -179,7 +179,10 @@ export function checkSave(s: Json): string[] {
       need(!isObj(inv) || inv.purse === undefined || (isObj(inv.purse) && Object.values(inv.purse).every(isNum)), "the character's purse is damaged");
     }
   }
-  need(s.content === undefined || (isObj(s.content) && Object.values(s.content).every((x) => typeof x === 'boolean')), 'what the game includes is damaged');
+  need(s.content === undefined || (isObj(s.content) && Object.values(s.content).every((x) => typeof x === 'boolean' || isNum(x))), 'what the game includes is damaged');
+  // The party (game/party.ts): each companion a person of their own, with their terms.
+  const pt = s.party;
+  need(pt === undefined || (isObj(pt) && Array.isArray(pt.list) && pt.list.every((c) => isObj(c) && isObj(c.p) && typeof c.p.id === 'string' && isObj(c.actor) && isObj(c.actor.components) && isNum(c.wage) && isNum(c.paidTo) && isNum(c.payAt) && (c.mode === 'follow' || c.mode === 'wait'))), 'the party is damaged');
   // The game's parts (game/save.ts, `SaveParts`): each a section of its own, of the right shape.
   for (const k of ['wild', 'story', 'places', 'sickness']) need(s[k] === undefined || isObj(s[k]), `its ${k} section is damaged`);
   const pe = s.people;
@@ -263,8 +266,8 @@ export function pruneUnknown(s: Json, known: (id: string) => boolean): string[] 
     }
     return items.filter((it) => !dropped.has(String(it.uid)));
   };
-  const ch = s.character;
-  if (isObj(ch) && isObj(ch.components) && isObj(ch.components.inventory) && Array.isArray(ch.components.inventory.items)) {
+  const party = isObj(s.party) && Array.isArray(s.party.list) ? (s.party.list as Json[]).map((c) => c.actor) : [];
+  for (const ch of [s.character, ...party]) if (isObj(ch) && isObj(ch.components) && isObj(ch.components.inventory) && Array.isArray(ch.components.inventory.items)) {
     ch.components.inventory.items = keep(ch.components.inventory.items as Json[]);
   }
   if (Array.isArray(s.ground)) {

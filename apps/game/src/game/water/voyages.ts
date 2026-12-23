@@ -342,7 +342,7 @@ export class Voyages {
 
   /** Those going with the wanderer (the people escorted, following), by name. */
   company(): string[] {
-    return this.s.quests.companions().map((p) => p.given || p.name);
+    return [...this.s.quests.companions(), ...this.s.company.following().map((c) => c.p)].map((p) => p.given || p.name);
   }
 
   /** The fares of the party for a passage and class (copper): one a head (the wanderer none as a hand, their companions then on deck). */

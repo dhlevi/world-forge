@@ -26,6 +26,7 @@ const SPADES = ['shovel', 'spade', 'wooden_spade'], BLADES = ['sickle', 'scythe'
 const SOFT = /^(grass|grass_lush|grass_dry|dirt|dry_earth|moss|forest_floor|field|ditch)$/;
 
 export class Earthwork extends FieldWork {
+  protected override shared = true;
   static readonly IDS = new Set(['mud:dig', 'mud:clay', 'mud:cut', 'mud:dry']);
 
   /** Whether a tile's ground gives mud. */

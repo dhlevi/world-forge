@@ -290,15 +290,8 @@ export class Epidemics {
 
   /** What a person is sick with today, if anything: made sick, or drawn by their town's share. */
   sickOf(r: Resident): { id: string; stage: 1 | 2 | 3 } | null {
-    const own = this.sick.get(r.p.id);
     const day = Math.floor(this.g.time / 86400);
-    if (own) {
-      // Sick for some days, worst in the middle, then well (and kept from it after).
-      const d = (this.g.time - own.since) / 86400, len = (TOWN_COURSE[own.id]?.days ?? 7) * 1.2;
-      if (d > len) return null;
-      const grave = /grave|deadly/.test(ILLNESS_BY_ID.get(own.id)?.deadliness ?? '');
-      return { id: own.id, stage: d < 1 ? 1 : d < len * 0.3 ? 2 : d < len * 0.6 ? (grave ? 3 : 2) : 1 };
-    }
+    if (this.sick.has(r.p.id)) return this.course(r.p.id);
     const here = this.hereIndex();
     // The sick in a hospital's wards (backlog W12): sick with what goes about the town, or the flux.
     if (r.p.trade === 'patient') {
@@ -312,6 +305,16 @@ export class Epidemics {
       if ((h % 100000) / 100000 < share) return { id, stage: (h >>> 17) % 10 < 5 ? 1 : (h >>> 17) % 10 < 9 ? 2 : 3 };
     }
     return null;
+  }
+
+  /** The course of a sickness one has caught: sick for some days, worst in the middle, then well (and kept from it after). */
+  course(id: string): { id: string; stage: 1 | 2 | 3 } | null {
+    const own = this.sick.get(id);
+    if (!own) return null;
+    const d = (this.g.time - own.since) / 86400, len = (TOWN_COURSE[own.id]?.days ?? 7) * 1.2;
+    if (d > len) return null;
+    const grave = /grave|deadly/.test(ILLNESS_BY_ID.get(own.id)?.deadliness ?? '');
+    return { id: own.id, stage: d < 1 ? 1 : d < len * 0.3 ? 2 : d < len * 0.6 ? (grave ? 3 : 2) : 1 };
   }
 
   /** The town the wanderer is in, or the nearest (its index; -1: none known). */

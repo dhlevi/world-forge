@@ -166,6 +166,8 @@ export class BeastFights {
     // Set on a person (Stage J6): after them; gone or dead, a hunter that killed feeds by the body.
     const at = f.foe ? this.f.folkAt(f.foe) : null, p = at === 'dead' ? null : at;
     if (f.foe && !p) {
+      // Another at hand who is hostile: at them (game/threats.ts).
+      if (this.f.onNextFoe(a)) return true;
       const fed = at === 'dead' && f.intent === 'kill' && a.s.diet === 'predator' && !body.senseless();
       a.fight = null;
       if (fed) {

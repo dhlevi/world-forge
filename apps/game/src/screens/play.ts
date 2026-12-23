@@ -21,6 +21,7 @@ import PlayView from '../components/PlayView.vue';
 import SheetView from './views/SheetView.vue';
 import KeysView from './views/KeysView.vue';
 import { CityScreen } from './city';
+import { PartyScreen } from './party';
 import { SleepScreen } from './sleep';
 import { CampScreen } from './camp';
 import { InventoryScreen } from './inventory';
@@ -204,6 +205,11 @@ export class PlayScreen extends Screen {
       this.session.redraw();
       return true;
     }
+    // The party (docs/design/party.md): Shift+O.
+    if (e.code === 'KeyO' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player) {
+      this.showParty();
+      return true;
+    }
     if (e.code === 'KeyG' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player) {
       this.showGroom();
       return true;
@@ -304,6 +310,10 @@ export class PlayScreen extends Screen {
     if (this.player) this.manager?.push(new CampScreen(this, this.player));
   }
 
+  showParty(): void {
+    if (this.player && !this.session.state.dead) this.manager?.push(new PartyScreen(this));
+  }
+
   showInventory(): void {
     if (this.player) this.manager?.push(new InventoryScreen(this, this.player));
   }
@@ -345,8 +355,8 @@ export class PlayScreen extends Screen {
   showShoot(): void {
     const s = this.session;
     const targets = s.fights.shootable(Math.max(4, ...s.fights.missiles().map((m) => m.max)));
-    if (!targets.length) {
-      s.say('There is no beast in sight to shoot at.');
+    if (!targets.length || targets.every((t) => s.fights.own(t))) {
+      s.say(targets.length ? 'There is nobody in sight to shoot at but your own people.' : 'There is no beast in sight to shoot at.');
       return;
     }
     this.manager?.push(new ShootScreen(this, targets));
@@ -362,6 +372,11 @@ export class PlayScreen extends Screen {
     if (first) {
       const i = targets.findIndex((t) => foeId(t) === foeId(first));
       if (i > 0) targets.unshift(...targets.splice(i, 1));
+    }
+    // Nobody but the wanderer's own (and none of them asked for by name): there is nothing to strike.
+    if (!first && targets.length && targets.every((t) => s.fights.own(t))) {
+      s.say(`There is nobody to strike here but ${targets.length > 1 ? 'your own people' : s.fights.foeName(targets[0])}. (Right-click on one, if you mean it.)`);
+      return;
     }
     if (!targets.length) {
       s.say(reach > 1 ? 'There is no beast within reach of your weapon.' : 'There is no beast beside you to strike.');

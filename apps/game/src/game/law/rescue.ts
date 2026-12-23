@@ -95,7 +95,7 @@ export class Rescue {
   /** Those about who see one set on (the wanderer, or a person: `victim`) answer it. `cried`: the victim's own cry. */
   private answerFor(victim: Resident | null, foe: string, at: { x: number; y: number }, name: string, armed: boolean, cried = 0): void {
     const s = this.s, g = s.game, mid = victim ?? { x: g.px, y: g.py, z: g.z };
-    const seen = [...s.people.all()].filter((w) => w.p.id !== foe && w !== victim && !w.fight && !w.plight && w.where !== 'asleep' && w.z === mid.z
+    const seen = [...s.people.all()].filter((w) => w.p.id !== foe && w !== victim && !this.s.company.has(w.p.id) && !w.fight && !w.plight && w.where !== 'asleep' && w.z === mid.z
       && chebXY(w.x, w.y, mid.x, mid.y) <= SEEN && (victim ? !this.s.magic.lycan.folk.changed(w) : g.isVisible(w.x, w.y)))
       .sort((a, b) => chebXY(a.x, a.y, at.x, at.y) - chebXY(b.x, b.y, at.x, at.y));
     const told: string[] = [];
@@ -165,11 +165,13 @@ export class Rescue {
     const s = this.s, f = r.fight!, gm = s.game;
     const a = [...s.fauna.all()].find((x) => beastFoe(x) === f.foe);
     if (!a || a.health?.dead || r.z !== s.fauna.lv) {
+      if (s.threats.next(r)) return true;
       s.people.release(r);
       return true;
     }
     const h = healthOf(r, g.time);
     // (A were in its frenzy does not break: Stage L1.)
+    if (morale(h) < courage(r) * 0.8 && s.company.fight.breaks(r)) return true;
     if (f.intent !== 'kill' && morale(h) < courage(r) * 0.8) {
       s.strife.flee(r, g, false);
       return true;
@@ -178,7 +180,18 @@ export class Rescue {
     for (let n = 0; n < 20 && r.nextAt <= g.time; n++) {
       const d = chebXY(r.x, r.y, a.x, a.y);
       const fight = folkFight(r, 'defend'), blow = fight.blows[0];
+      const shot = s.mishaps.shoot(r, { id: f.foe, x: a.x, y: a.y });
+      if (shot !== null) {
+        r.nextAt += shot;
+        moved = true;
+        if (a.health?.dead) break;
+        continue;
+      }
       if (d > (blow.reach ?? 1)) {
+        if (f.still) {
+          r.nextAt += 1;
+          continue;
+        }
         if (s.people.chase(r, g, { x: a.x, y: a.y, z: r.z })) moved = true;
         else r.nextAt += 0.6;
         r.nextAt += 0.9 / Math.max(0.2, h.capacities().moving);
@@ -191,11 +204,13 @@ export class Rescue {
       const nm = cap(callName(r, s.people.opinions));
       if (roll > chance) {
         if (gm.isVisible(r.x, r.y) && gm.dice.random() < 0.4) gm.say(`${nm} strikes at the ${a.s.name}, and misses.`);
+        s.mishaps.wide(r.p.id, r, a, blow, fight.attack);
         continue;
       }
       const ah = s.fauna.healthOf(a, g.time);
       const sev = Math.max(0, blow.sev * (0.7 + gm.dice.random() * 0.6) - bf.hide * (blow.kind === 'cut' ? 1 : blow.kind === 'stab' ? 0.35 : 0.5) * (0.5 + gm.dice.random() * 0.5));
       if (sev > 0.3) ah.hurt({ kind: blow.kind, sev, cause: `${nm}'s ${blow.name}`, deep: blow.deep, now: g.time });
+      s.threats.hit(f.foe, r.p.id);
       // Struck, it fights back, stands at bay or runs, as from the wanderer (Stage J6).
       if (!a.fight && !ah.dead) s.fauna.provoke(a, gm, this.folkView(r));
       if (gm.isVisible(r.x, r.y)) gm.say(sev > 0.3 ? `${nm} ${blow.name === 'fist' || blow.name === 'foot' ? 'strikes' : `strikes with the ${blow.name} at`} the ${a.s.name}.` : `${nm} hits the ${a.s.name}, to no harm.`);
@@ -257,6 +272,7 @@ export class Rescue {
     if (r.where === 'asleep') r.where = 'home';
     if (g.dice.random() * 100 > (helpless ? 95 : chanceOf(bf.attack, folkFight(r, r.fight?.intent ?? 'defend').dodge))) {
       if (shown && g.dice.random() < 0.3) g.say(`The ${a.s.name} goes at ${them}, and misses.`);
+      s.mishaps.wide(`b:${a.id}`, a, r, blow, bf.attack);
       return;
     }
     const goes = blow.goes ?? ['torso'], region = goes[Math.floor(g.dice.random() * goes.length)];
@@ -268,6 +284,7 @@ export class Rescue {
     }
     h.hurt({ kind: blow.kind, sev, cause: `a ${a.s.name}'s ${blow.name}`, deep: blow.deep, now: g.time });
     r.harmedBy = undefined;
+    s.threats.hit(id, `b:${a.id}`);
     // The werewolf of the wild: its bite may pass the curse (Stage L1).
     if (a.s.id === 'werewolf') s.magic.lycan.folk.bite(r, 'wolf');
     if (shown && g.dice.random() < 0.6) g.say(`The ${a.s.name} ${blow.verb.replace('your {part}', them)}.`, undefined, 'hurt');

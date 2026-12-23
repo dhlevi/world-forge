@@ -119,6 +119,7 @@ export class Fieldcraft {
       herbs: (skill, season, grade, rnd) => this.s.alchemy.gather(skill, season, grade, rnd),
       sleep: (hours, quality, onHour) => this.s.body.sleep(hours, quality, { onHour }),
       familiarWatch: () => this.s.servants.watching(),
+      company: { hands: () => this.s.company.keep.hands(), watched: () => this.s.company.keep.watched(), words: () => this.s.company.keep.watchWords(), supper: () => this.s.company.keep.supper(), fireside: (n) => this.s.company.mind.fireside(n), camped: (fire) => this.s.company.mind.saw(fire ? 'fireside' : 'coldcamp', fire ? 0.5 : 1) },
     };
   }
 
@@ -223,6 +224,10 @@ export class Fieldcraft {
         if (r.where === 'asleep') for (const o of s.magic.vamp.options(r)) out.push({ id: `p:v-${o.act}`, label: `${o.label} as ${r.p.female ? 'she' : 'he'} sleeps`, why: o.why ?? spare });
         else out.push({ id: 'p:v-ask', label: `Ask ${name} to let you drink`, why: s.magic.vamp.willing(r) ?? spare });
       }
+      // One of the company (game/party.ts), hurt: tended; a foe: the company set on them.
+      if (s.company.has(r.p.id) && r.actor.get(Health)?.d.wounds.length && !mercy) out.push({ id: 'p:tend', label: `Tend ${name}'s wounds (Medicine)` });
+      if (s.company.following().some((c) => c.p.id !== r.p.id) && (s.company.has(r.p.id) || s.quests.companions().some((p) => p.id === r.p.id))) out.push({ id: 'p:guard', label: `Have your company guard ${name}` });
+      if (s.company.following().length && !s.company.has(r.p.id) && !mercy) out.push({ id: 'p:seton', label: `Set your company on ${name}`, why: s.company.fight.whyNot(r.p.id) });
       // A shove (game/feats.ts): off a ledge, into the water, or only back a step.
       if (!spare && (!mercy || r.plight === 'down')) out.push({ id: 'p:shove', label: `Shove ${name}${r.fight?.foe === 'player' ? '' : ' (an assault, if seen)'} (Athletics: ${s.feats.shoveChance({ kind: 'person', r })} in 100)` });
       return out;
@@ -231,6 +236,7 @@ export class Fieldcraft {
     if (a && !a.health?.dead && g.isVisible(x, y)) {
       if (g.z === null) out.push({ id: 'b:fight', label: `Fight the ${a.s.name}` });
       const f = { kind: 'beast' as const, a };
+      if (s.company.following().length) out.push({ id: 'b:seton', label: `Set your company on the ${a.s.name}` });
       out.push({ id: 'b:shove', label: `Shove the ${a.s.name} (Athletics: ${s.feats.shoveChance(f)} in 100)`, why: s.feats.whyNoShove(f) });
     }
     return out;
@@ -239,6 +245,19 @@ export class Fieldcraft {
   /** Does one of `whoActions`, walking beside them first (but to look them over). */
   private async whoAct(id: string, x: number, y: number): Promise<void> {
     const s = this.s, g = this.g;
+    if (id === 'p:guard') {
+      const r = s.people.at(x, y, g.z);
+      if (r) s.company.fight.give('defend', undefined, r.p.id);
+      g.refresh();
+      return;
+    }
+    if (id === 'b:seton' || id === 'p:seton') {
+      const a = id === 'b:seton' ? s.fauna.at(x, y) : null, o = a ? null : s.people.at(x, y, g.z), who = a ? `b:${a.id}` : o?.p.id;
+      if (!who) return g.say('There is nothing there now.');
+      s.company.fight.give('attack', undefined, who);
+      g.refresh();
+      return;
+    }
     if (id === 'b:fight' || id === 'b:shove') {
       const a = s.fauna.at(x, y);
       if (!a || !(await this.reach(x, y, false))) return;
@@ -255,6 +274,10 @@ export class Fieldcraft {
     if (id === 'p:talk') s.talking.to(r.x - g.px, r.y - g.py);
     else if (id === 'p:pick') s.justice.pickPocket(r);
     else if (id === 'p:mercy') s.host.mercy?.(r);
+    else if (id === 'p:tend') {
+      g.say(s.justice.mercy(r, 'tend'));
+      g.refresh();
+    }
     else if (id === 'p:stake') g.say(s.magic.vamp.folk.stake(r));
     else if (id === 'p:cry') {
       const ck = s.magic.sightings.kindOf(r);

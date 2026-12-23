@@ -56,6 +56,11 @@ export interface FolkFight {
    * 2026, the watch knew where the wanderer was without seeing them), and when.
    */
   seen?: { x: number; y: number; z: number | null; t: number };
+  /** Whom the watch came for, when one who set on them has drawn them off (game/threats.ts). */
+  first?: string;
+  /** One of the wanderer's company (game/party-fight.ts): goes on at a foe who has not turned on them; holds their ground. */
+  press?: boolean;
+  still?: boolean;
   /** When they last called out where the wanderer is, to the others after them. */
   calledAt?: number;
 }
@@ -73,16 +78,21 @@ const HUNTS = /hunter|trapper|forester/;
 
 /** A person's skills at fighting, by their trade and age (0 to 100). */
 export function folkSkills(r: Resident): { weapon: number; unarmed: number; dodge: number; archery: number } {
+  const k = soundSkills(r), w = r.weary ?? ((r.sick?.stage ?? 0) >= 2 ? 0.8 : 1);
+  // (The less for sickness, or hunger: game/party-keep.ts.)
+  return w === 1 ? k : { weapon: Math.round(k.weapon * w), unarmed: Math.round(k.unarmed * w), dodge: Math.round(k.dodge * w), archery: Math.round(k.archery * w) };
+}
+function soundSkills(r: Resident): { weapon: number; unarmed: number; dodge: number; archery: number } {
   const t = r.p.trade.toLowerCase(), age = r.p.age;
   // A gladiator (D4): as good as their record says.
-  if (r.p.skill !== undefined) return { weapon: r.p.skill, unarmed: Math.round(r.p.skill * 0.7), dodge: Math.round(r.p.skill * 0.75), archery: 10 };
+  if (r.p.skill !== undefined) return { weapon: r.p.skill, unarmed: Math.round(r.p.skill * 0.7), dodge: Math.round(r.p.skill * 0.75), archery: /archer/.test(t) ? r.p.skill : 10 };
   const young = age < 12 ? 0.25 : age < 16 ? 0.6 : age > 60 ? 0.6 : 1;
   const bandit = r.p.template === 'bandit';
   const base = bandit ? (LEADS.test(t) || /chief|leader/.test(t) ? 50 : 40) : LEADS.test(t) ? 55 : WATCH.test(t) ? 45 : HUNTS.test(t) ? 25 : HARD.test(t) ? 20 : 10;
   // Under a curse that weakens (game/magic/cursing.ts): the worse at everything.
   const cursed = r.cursed === 'ill-luck' || r.cursed === 'wasting' || r.cursed === 'sleepless' ? 0.8 : 1;
   if (cursed < 1) {
-    const s = folkSkills({ ...r, cursed: undefined });
+    const s = soundSkills({ ...r, cursed: undefined });
     return { weapon: Math.round(s.weapon * cursed), unarmed: Math.round(s.unarmed * cursed), dodge: Math.round(s.dodge * cursed), archery: Math.round(s.archery * cursed) };
   }
   return {
@@ -96,7 +106,7 @@ export function folkSkills(r: Resident): { weapon: number; unarmed: number; dodg
 /** A person's courage: the share of their strength they fight on to (0.2 brave, 0.8 quick to give up). */
 export function courage(r: Resident): number {
   const t = r.p.trade.toLowerCase(), tr = r.p.traits;
-  let c = r.p.template === 'bandit' ? 0.35 : WATCH.test(t) ? 0.3 : /gladiator/.test(t) ? 0.35 : /keeper of the labyrinth/.test(t) ? 0.3 : HARD.test(t) ? 0.5 : 0.6;
+  let c = r.p.template === 'bandit' ? 0.35 : WATCH.test(t) ? 0.3 : /gladiator/.test(t) ? 0.35 : /keeper of the labyrinth/.test(t) ? 0.3 : /sellsword|for hire/.test(t) ? 0.4 : HARD.test(t) ? 0.5 : 0.6;
   // One fighting to the death does not give up (D4).
   if (r.fight?.intent === 'bout' && r.p.toDeath) c = 0.02;
   if (r.p.age < 14) c = 0.85;

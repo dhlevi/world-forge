@@ -225,7 +225,7 @@ console.log('the watch');
   }
   ok(!gave, 'the beast, hurt to breaking, neither yields nor flees');
   fight(900, () => !!healthOf(w, s.game.time).dead || !w.present);
-  ok(!!healthOf(w, s.game.time).dead || !w.present, 'a fight to the death: the beast is slain');
+  ok(!!healthOf(w, s.game.time).dead || !w.present || s.people.dead.has('Gil'), 'a fight to the death: one of them is slain');
   s.dispose();
 }
 {

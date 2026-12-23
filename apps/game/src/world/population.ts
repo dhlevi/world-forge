@@ -86,6 +86,8 @@ export interface Resident {
   p: PlacedPerson;
   /** A curse laid on them by magic (game/magic/cursing.ts), by its kind: the Evil Eye, the Wasting and the Sleepless Doom weaken them in a fight. */
   cursed?: string;
+  /** What hunger and sickness leave of one of the wanderer's company in a fight (game/party-keep.ts; none: all of it). */
+  weary?: number;
   /** Sick today, and how badly (game/sickness/epidemics.ts): the illness, and its stage (1 to 3). */
   sick?: { id: string; stage: 1 | 2 | 3 };
   actor: Actor;
@@ -199,6 +201,8 @@ export class Population {
   isAway: (id: string, t: number) => boolean = () => false;
   /** Those hired away by the wanderer (game/hands.ts): the town they come from is without them; they are brought in by `extra`. */
   hiredAway: (id: string) => boolean = () => false;
+  /** One of the wanderer's companions as they are (game/party.ts): used in place of one made afresh. */
+  keptActor: (id: string) => Actor | undefined = () => undefined;
   /** What is seen to happen among them, for the log (a greeting, a sleeper stirring). */
   onSee: (text: string) => void = () => {};
   /** Words (or a gesture) over a person's head for a moment, for those who can see them. */
@@ -855,6 +859,8 @@ export class Population {
 
   /** A resident as an Actor: who they are, their body and looks, their belongings. */
   actorOf(p: PlacedPerson): Actor {
+    const mine = this.keptActor(p.id);
+    if (mine) return mine;
     const a = new Actor('person');
     const c = CULTURES[p.culture];
     const space = p.name.indexOf(' ');

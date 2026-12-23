@@ -294,7 +294,7 @@ export class Hunting {
 
   /** The wanderer's Tracking. */
   level(): number {
-    return this.s.player?.get(Skills)?.effective('tracking') ?? 0;
+    return this.s.company.keep.eyes('tracking', this.s.player?.get(Skills)?.effective('tracking') ?? 0);
   }
 
   /** Marks the trail a maker left within `r` tiles of a place, newer than `after`, for an hour. */

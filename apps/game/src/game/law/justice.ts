@@ -35,7 +35,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Pick<PlaySession, 'arenas' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Pick<PlaySession, 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -51,6 +51,9 @@ export class Justice {
    */
   struckPerson(r: Resident): void {
     const g = this.s.game;
+    this.s.threats.hit(r.p.id, 'player');
+    // One of the wanderer's own (game/party.ts): between them, and no matter for the law.
+    if (this.s.company.has(r.p.id)) return;
     this.struckAt = g.time;
     // Blood shed, as the faith's tenets judge it (docs/design/religion.md, R3).
     this.s.devotion.deed('woundPerson');
@@ -112,14 +115,16 @@ export class Justice {
       if (town) this.s.factions.forFaction({ id: `watch:${town.id}`, kind: 'watch', name: `the watch of ${town.name}` }, 5, 'killed a robber');
       this.s.reputation.deed('warrior', 4, this.witnesses(r).length, undefined, undefined, 'killed a robber');
     }
-    // A warrior of a realm of the deep, struck down in its bands (U6): counted toward work against that realm.
-    const band = by ? /^deepband:(\d+):|^band:.*:r(\d+)$/.exec(r.p.homeId) : null;
+    // A warrior of a realm of the deep, struck down in its bands (U6) by the wanderer or their company: counted toward work against that realm.
+    const band = by || this.s.company.has(r.harmedBy ?? '') ? /^deepband:(\d+):|^band:.*:r(\d+)$/.exec(r.p.homeId) : null;
     if (band) this.s.quests.onKill(`foe:${band[1] ?? band[2]}`, r.x, r.y);
     this.s.redraw();
   }
 
   /** What the wanderer can do with a person yielded, fallen or bound (Shift+F on them, or walking into them). */
   mercyOptions(r: Resident): { act: Mercy; label: string; why: string | null }[] {
+    // One of the wanderer's own, down: only care.
+    if (this.s.company.has(r.p.id)) return [{ act: 'tend', label: 'Tend their wounds (Medicine)', why: r.actor.get(Health)?.d.wounds.length ? null : 'They have no wounds to tend.' }];
     const inv = this.s.player?.get(Inventory);
     const rope = inv?.d.items.some((i) => i.def === 'rope');
     const h = r.actor.get(Health);
@@ -148,6 +153,7 @@ export class Justice {
         this.s.people.opinions.add(r.p.id, r.p.name, 'spared me', 15, g.time, 30, false);
         this.s.strife.flee(r, g, false);
         this.s.reputation.deed('hero', 1, this.witnesses(r).length);
+        this.s.company.mind.saw('mercy');
         text = `You let ${name} go, and ${r.p.female ? 'she' : 'he'} makes off.`;
         break;
       case 'rob': {
@@ -202,6 +208,7 @@ export class Justice {
       case 'kill':
         healthOf(r, g.time).die(`killed by the wanderer as ${r.p.female ? 'she' : 'he'} lay helpless`);
         r.harmedBy = 'player';
+        this.s.company.mind.saw('cruelty');
         g.time += 5;
         this.personDied(r, `You kill ${name} where ${r.p.female ? 'she' : 'he'} lies.`);
         if (r.p.template === 'bandit' && this.witnesses(r).length) this.s.law.deed(this.settlement(), 'killed a prisoner', -8, g.time);
@@ -832,7 +839,8 @@ export class Justice {
     this.bandsPassed.add(id);
     if (this.bandsPassed.size > 400) this.bandsPassed.clear();
     if (!bandRoll(this.s.o.settings.seed, bx, by, week, p).here) return;
-    const meet = st.way === 'road' ? 0.15 : st.way === 'track' ? 0.1 : 0.06;
+    // (Fewer dare a company: game/threats.ts.)
+    const meet = (st.way === 'road' ? 0.15 : st.way === 'track' ? 0.1 : 0.06) / (0.6 + 0.4 * this.s.threats.company());
     if (g.dice.random() >= meet) return;
     // Seen first (backlog W9): Tracking reads their signs, Survival the lie of the land. The
     // journey stops short of them, and the wanderer can go round (the band is not met again this week).

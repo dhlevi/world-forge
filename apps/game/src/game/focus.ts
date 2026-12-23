@@ -237,7 +237,7 @@ export class Focus {
       if (a.alt === 0) sniff(a.x, a.y, { reach: beastReach(sp.size), what: known ? sp.name : sp.home === 'kept' ? 'livestock' : 'a beast', tone: 'beast' });
     }
     const best = (k: Sign['kind']) => signs.filter((x) => x.kind === k).sort((a, b) => b.strength - a.strength).slice(0, MOST);
-    const tracking = this.s.player?.get(Skills)?.effective('tracking') ?? 0, near = tracksPicked(tracking), reach = pickedOut(this.sense('eyesight'));
+    const tracking = this.s.company.keep.eyes('tracking', this.s.player?.get(Skills)?.effective('tracking') ?? 0), near = tracksPicked(tracking), reach = pickedOut(this.sense('eyesight'));
     this.view = {
       signs: [...best('sound'), ...best('smell')], reach, wind,
       notable: (x, y) => {

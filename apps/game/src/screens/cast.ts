@@ -150,7 +150,7 @@ export class CastScreen extends Screen {
   /** The targets: oneself, those in sight, a place chosen on the map (at first the ground ahead), the ones named on sigils. */
   aims(): CastAim[] {
     const s = this.play.session, g = s.game, out: CastAim[] = [{ label: 'Yourself', t: { kind: 'self' } }];
-    for (const f of s.fights.shootable(20)) out.push({ label: s.fights.foeName(f), t: { kind: 'foe', f } });
+    for (const f of s.fights.shootable(20)) out.push({ label: `${s.fights.foeName(f)}${s.fights.own(f) ? ' (your own)' : ''}`, t: { kind: 'foe', f } });
     const [dx, dy] = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[g.facing] ?? [0, 1];
     // A place chosen on the map (a click, or P and the arrows); until one is, the ground three paces ahead.
     const pl = this.state.place ?? [g.px + dx * 3, g.py + dy * 3];

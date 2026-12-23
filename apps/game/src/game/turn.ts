@@ -55,6 +55,8 @@ export const TIMED_ORDER = [
   ['homeWorld', 'hour'], ['neighbours', 'action'],
   // Hands hired for the homestead: following, at work there, or their time up (game/hands.ts).
   ['hands', 'action'],
+  // The party: following, coming to the wanderer's aid, their pay and their leaving (game/party.ts).
+  ['party', 'action'],
 ] as const satisfies readonly (readonly [string, Cadence])[];
 
 export type TimedPart = (typeof TIMED_ORDER)[number][0];

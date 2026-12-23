@@ -218,6 +218,8 @@ export class Game {
   personAt: (x: number, y: number, z: number | null) => { name: string; lines: string[] } | null = () => null;
   /** The wanderer walks into someone (world/population.ts): what happens, in words (none: they are in the way). */
   onBump: (x: number, y: number, z: number | null) => string | null = () => null;
+  /** One of the wanderer's own on a tile: they change places, and the way is clear (game/party.ts). */
+  onSwap: (x: number, y: number, z: number | null) => boolean = () => false;
   /** The wanderer makes a noise (a step, a door), for those about to hear and the ground to take their tracks. */
   onNoise: (kind: 'step' | 'door', x: number, y: number, z: number | null, dir: Facing) => void = () => {};
   /** The tracks on a tile, as the wanderer reads them (none: none seen), and how many there are (for drawing). */
@@ -602,7 +604,7 @@ export class Game {
       return false;
     }
     const obj = OBJECT_TILES[this.map.object(nx, ny)];
-    const who = this.personAt(nx, ny, this.z);
+    const who = this.onSwap(nx, ny, this.z) ? null : this.personAt(nx, ny, this.z);
     if (who) {
       // Walking into someone: they step aside (or say so), or, in a fight, are struck (the session says what happens, and the time it takes).
       const said = quiet ? null : this.onBump(nx, ny, this.z);

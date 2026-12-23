@@ -103,6 +103,8 @@ export class FolkLaw {
     if (!by || by === 'player') return;
     const killer = this.s.people.person(by);
     if (killer && this.s.magic.lycan.folk.frenzied(killer)) return;
+    // (A robber killed, or one slain at their own murder or robbery, is no murder.)
+    if (r.p.template === 'bandit' || r.fight?.intent === 'kill' || r.fight?.intent === 'rob') return;
     const seen = this.s.justice.witnesses(r).filter((w) => w.p.id !== by).length;
     this.crime(by, killer?.p.name ?? this.records.get(by)?.name ?? 'someone', 'murder', r.p.name, seen);
   }

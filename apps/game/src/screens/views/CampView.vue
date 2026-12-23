@@ -88,7 +88,7 @@ const away = computed(() => {
               <option :value="4">four hours</option>
             </select>
           </label>
-          <p class="dim small">You sleep until morning. A watch, a fire, a shelter and a hidden site each help against what the night may bring.</p>
+          <p class="dim small">You sleep until morning. A watch, a fire, a shelter and a hidden site each help against what the night may bring.<template v-if="screen.ctx.company?.words()"> {{ screen.ctx.company.words() }}</template></p>
           <button class="primary" :disabled="!!early" :title="early ?? ''" @click="screen.night()">Settle for the night</button>
           <p v-if="early" class="dim small">{{ early }}</p>
         </div>

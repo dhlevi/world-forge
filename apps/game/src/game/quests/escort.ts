@@ -26,6 +26,7 @@ import type { PlacedPerson } from '../../worker/protocol';
 import type { Handover, TurnCheck } from './checks';
 import type { QuestEngine } from './engine';
 import { metres } from './geo';
+import { stepsAfter } from '../following';
 import { whoOf, type EscortState, type QTask, type Quest, type RoleRef } from './model';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { lookFor } from '../../worker/people';
@@ -113,10 +114,7 @@ function follow(e: QuestEngine, q: Quest, k: QTask, es: EscortState, ward: RoleR
   }
   r.kept = 'follow';
   // Keeping up: about a step for each step's time since they last moved, while more than a tile off.
-  if (!r.fight && !r.plight) {
-    let steps = Math.min(8, Math.max(1, Math.round((now - (es.movedAt ?? now)) / 1.2)));
-    while (steps-- > 0 && cheb(r, me.x, me.y) > 1) if (!s.people.chase(r, g, me)) break;
-  }
+  stepsAfter(s, r, es.movedAt);
   es.movedAt = now;
   es.ward.at = { x: r.x, y: r.y, z: r.z };
   const d = cheb(r, me.x, me.y);

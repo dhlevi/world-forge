@@ -101,6 +101,7 @@ export class Renown {
    * the wanderer is (or at a settlement named). A new word for the reputation in its city is told.
    */
   deed(type: RepType, size: number, witnesses = this.seen(), scope: RepScope = this.here(), as?: string, what?: string): void {
+    if (type === 'mage') this.s.company.mind.saw('sorcery');
     // A crime seen in a disguise may give it away first (game/law/outfits.ts): then it is the wanderer's own.
     if (!as && (type === 'criminal' || type === 'villainy') && this.persona !== SELF) this.s.outfits.witnessed(witnesses);
     const t = this.g.time, p = as ?? this.persona;

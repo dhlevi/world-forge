@@ -56,6 +56,7 @@ export class CampScreen extends Screen {
       season: () => (h.sky.snowCm >= 10 ? 'winter' : h.sky.season),
       sleep: (hours, quality, onHour) => h.body.sleep(hours, quality, { onHour }),
       snaresNear: (x, y, r) => h.snares.list.filter((s) => chebXY(s.x, s.y, x, y) <= r),
+      company: { hands: () => h.company.keep.hands(), watched: () => h.company.keep.watched(), words: () => h.company.keep.watchWords(), supper: () => h.company.keep.supper(), fireside: (n) => h.company.mind.fireside(n), camped: (fire) => h.company.mind.saw(fire ? 'fireside' : 'coldcamp', fire ? 0.5 : 1) },
       noForage: (x, y) => h.curses.noForage(x, y),
       // The plants of the region, by Herbalism (alchemy, Stage A1; fieldcraft.md, Stage 7).
       herbs: (skill, season, grade, rnd) => h.alchemy.gather(skill, season, grade, rnd),
@@ -162,6 +163,7 @@ export class CampScreen extends Screen {
     if (c.shelter) out.push({ id: 'unshelter', label: c.shelter.kind === 'tent' ? 'Strike the tent' : 'Pull down the shelter' });
     out.push({ id: 'forage', label: 'Forage for food (an hour)', why: c.site.wood < 0.05 && ctx.season() === 'winter' ? 'Nothing grows here.' : null });
     out.push({ id: 'herbs', label: 'Search for herbs (an hour, Herbalism)', why: c.site.wood < 0.05 && ctx.season() === 'winter' ? 'Nothing grows here.' : null });
+    if (ctx.company?.hands()) out.push({ id: 'sit', label: 'Sit with your company by the fire (an hour)', why: c.fire.lit && !c.fire.banked ? null : 'The fire is out.' });
     if (this.tooEarly()) out.push({ id: 'evening', label: 'Wait until evening' });
     out.push({ id: 'strike', label: 'Strike camp' });
     return out;
@@ -182,6 +184,12 @@ export class CampScreen extends Screen {
     else if (id === 'unshelter') C.takeDownShelter(ctx, c);
     else if (id === 'forage') r = C.forage(ctx, c);
     else if (id === 'herbs') r = C.searchHerbs(ctx, c);
+    else if (id === 'sit') {
+      C.pass(ctx, 3600);
+      const said = this.play.session.company.mind.sit();
+      for (const t of said) this.play.session.say(t);
+      this.state.message = said.join(' ') || 'You sit together, and nobody needs to say anything.';
+    }
     else if (id === 'evening') {
       const g = this.game, day = 86400, at = Math.floor(g.time / day) * day + EVENING * 3600;
       const hours = Math.ceil((at - g.time) / 3600);

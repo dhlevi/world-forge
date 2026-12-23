@@ -13,6 +13,7 @@ import type { HomesteadSave } from './homestead';
 import type { StockSave } from './livestock';
 import type { FarmSave } from './field/farming';
 import type { HandsSave } from './hands';
+import type { PartySave } from './party';
 import type { VoyageData } from './water/voyages';
 import type { CargoData } from './economy/cargo';
 import type { PrisonSave } from './law/prison';
@@ -117,6 +118,8 @@ export interface SaveParts {
   prison?: PrisonSave;
   /** The people's records before the law: their crimes, the cells and the stocks (game/law/folk-law.ts). */
   folkLaw?: FolkLawSave;
+  /** The companions who travel with the wanderer (game/party.ts). */
+  party?: PartySave;
   /** The wanderer's homesteads and their buildings (game/homestead.ts). */
   homestead?: HomesteadSave & HandsSave & FarmSave & StockSave & HomeWorldSave & NeighboursSave;
   /** Walls and motes made by magic for a time (game/magic/magic.ts); the spells on the wanderer are saved with them. */

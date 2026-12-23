@@ -55,6 +55,7 @@ async function loadFile(e: Event): Promise<void> {
       <label class="check"><input v-model="st.content.attraction" type="checkbox" /> Attraction Effects</label>
       <label class="check"><input v-model="st.content.seedy" type="checkbox" /> Mature content: gaming dens and bawdy houses</label>
       <label class="check"><input v-model="st.content.children" type="checkbox" /> Harm can come to children (off: no one can strike, shoot or fight a child)</label>
+      <label class="check"><input v-model.number="st.content.companions" type="number" min="0" max="8" style="width: 3.5em" /> Companions at most (none to eight; how many you can really lead goes by Leadership)</label>
       <label class="check"><input v-model="st.settings.races" type="checkbox" /> Elves, dwarves and other fantasy peoples and elements</label>
       <p class="hint">Saved with the game, and changeable later from the keys screen (?), save the peoples, which the world is made with.</p>
     </section>

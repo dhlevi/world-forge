@@ -2,6 +2,7 @@
  * What the skill menu's kinds of work share (game/field/woodcraft.ts, game/field/trapping.ts): the things
  * carried, counted, used up and stowed, and the time the work takes.
  */
+import { sharedWork } from '../../rules/party-keep';
 import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { Inventory } from '../../actors/items/inventory';
 import type { Item } from '../../actors/items/item';
@@ -52,11 +53,15 @@ export abstract class FieldWork {
     return left;
   }
 
+  /** Work that the company beside the wanderer shares (digging, felling, mining: rules/party-keep.ts). */
+  protected shared = false;
+
   /**
    * Time spent at work, a minute at a time with the world going on (game/field/fieldcraft.ts, `work`):
    * whether it was done, or stopped by the player or by danger (and with a `key`, kept to go on with).
    */
   protected async spend(seconds: number, label = 'Working', key?: string): Promise<boolean> {
+    if (this.shared) seconds = Math.max(30, Math.round(seconds / sharedWork(this.s.company.keep.hands())));
     return (await this.s.field.work(seconds, label, { key })).done;
   }
 }

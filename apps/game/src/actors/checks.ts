@@ -180,11 +180,18 @@ export function traitBonus(a: Actor, skill: string): number {
   return def && t ? Math.round((t.mean(def.traits) - 10) * 1.5) : 0;
 }
 
+/** What one beside a person adds to their check (the wanderer's companions: game/party-keep.ts), or null. */
+let helpOf: ((a: Actor, skill: string) => Mod | null) | null = null;
+export function setHelp(fn: ((a: Actor, skill: string) => Mod | null) | null): void {
+  helpOf = fn;
+}
+
 /** The chance a person has at a task now, without rolling (for menus and the sheet). */
 export function chanceFor(a: Actor, skill: string, o: Omit<CheckOpts, 'now' | 'learn'>): { chance: number; score: number; mods: Mod[] } {
   const s = a.get(Skills);
   const def = SKILL.get(skill);
-  const mods = [...(o.mods ?? []), ...(o.noBody ? [] : bodyMods(a, skill))].filter((m) => m.value);
+  const help = helpOf?.(a, skill);
+  const mods = [...(o.mods ?? []), ...(help ? [help] : []), ...(o.noBody ? [] : bodyMods(a, skill))].filter((m) => m.value);
   const level = s?.effective(skill) ?? 0;
   if (def?.trained && level <= 0) return { chance: 0, score: 0, mods };
   const score = level + traitBonus(a, skill) + mods.reduce((t, m) => t + m.value, 0);

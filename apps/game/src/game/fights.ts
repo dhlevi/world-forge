@@ -10,6 +10,7 @@ import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { residentLines } from './town/person-card';
 import { Inventory } from '../actors/items/inventory';
 import { itemName, type Item } from '../actors/items/item';
+import { Skills } from '../actors/components/index';
 import { Health, type HealthWound } from '../actors/health';
 import type { LogTone } from './game';
 import { animalLines } from '../world/fauna';
@@ -20,7 +21,7 @@ import { foeId, foeXY, type Foe } from './foes';
 import { callName, folkFight, folkForm, folkTarget, healthOf, isWatch } from '../world/folk-fight';
 import type { Resident } from '../world/population';
 import { History, Magic } from '../actors/components';
-import { fire, inTheWay, missilesOf, readyLauncher, shotChance, type FireWorld, type Missile } from '../rules/ranged';
+import { lineOfFire, fire, inTheWay, missilesOf, readyLauncher, shotChance, type FireWorld, type Missile } from '../rules/ranged';
 import type { Animal } from '../world/fauna';
 import type { Mod } from '../actors/checks';
 import type { Species } from '@worldforge/core/local/fauna';
@@ -156,9 +157,16 @@ export class Fights {
       if (r.z !== g.z || d < 1 || d > reach || !g.isVisible(r.x, r.y) || !this.reachable(r.x, r.y, d)) continue;
       out.push({ kind: 'person', r });
     }
-    // Those fighting the wanderer first, then the nearest.
-    const fighting = (f: Foe) => (f.kind === 'beast' ? !!f.a.fight : f.r.fight?.foe === 'player');
-    return out.sort((p, q) => Number(fighting(q)) - Number(fighting(p)) || dist(foeXY(p)) - dist(foeXY(q)));
+    // Those fighting the wanderer first, then the nearest; the wanderer's own last of all.
+    const fighting = (f: Foe) => (f.kind === 'beast' ? !!f.a.fight : f.r.fight?.foe === 'player' || (!!f.r.fight && this.s.company.has(f.r.fight.foe)));
+    return out.sort((p, q) => Number(this.own(p)) - Number(this.own(q)) || Number(fighting(q)) - Number(fighting(p)) || dist(foeXY(p)) - dist(foeXY(q)));
+  }
+
+  /** One of the wanderer's own (from play, 22 December 2026): a companion, a hand hired, or one escorted. Last in every list of whom to strike, and struck only if it is meant. */
+  own(f: Foe): boolean {
+    if (f.kind !== 'person') return false;
+    const id = f.r.p.id;
+    return f.r.fight?.foe !== 'player' && (this.s.company.has(id) || this.s.hands.has(id) || this.s.quests.companions().some((p) => p.id === id));
   }
 
   /** The blow to use: the one asked for, the standing one, or the weapon's first (its best). */
@@ -243,6 +251,10 @@ export class Fights {
     g.say(ex.text, ex.tip, outcome.tone);
     // Striking someone who was not fighting you is a crime (and remembered), seen by those about.
     if (f.kind === 'person') this.s.justice.struckPerson(f.r);
+    // Who struck whom (game/threats.ts); one of the wanderer's own, struck on purpose, is so no more; and a blow gone wide.
+    this.s.threats.hit(f.kind === 'person' ? f.r.p.id : `b:${f.a.id}`, 'player');
+    if (f.kind === 'person' && this.s.company.has(f.r.p.id)) this.s.company.betrayed(f.r);
+    if (!ex.hit) this.s.mishaps.wide('player', { x: g.px, y: g.py }, at, { name: blow.name, kind: blow.kind, sev: blow.sev, deep: blow.deep }, p.get(Skills)?.effective(blow.skill) ?? 20);
     // A guard's part in a caravan's fight (game/economy/caravan-fight.ts).
     this.s.caravanFight.struck(f.kind === 'person' ? f.r.p.id : `b:${f.a.id}`);
     // A blow ends a time stopped (Stage M16).
@@ -308,7 +320,9 @@ export class Fights {
     }
     // Grown or shrunk by magic (Stage M13): its blows the heavier or the lighter.
     const k = this.s.magic.fx.sizeOf('beast', a.id) * this.s.magic.high.weakness('beast', a.id);
+    this.s.threats.hit('player', `b:${a.id}`);
     const ex = this.takeBlow(`the ${a.s.name}`, fightOf(a.s), a.health ?? null, a.fight?.stance, k === 1 ? blow : { ...blow, sev: blow.sev * k }, 'its', this.s.magic.fx.reels('beast', a.id), { beast: a });
+    if (!ex?.hit) this.s.mishaps.wide(`b:${a.id}`, a, { x: this.s.game.px, y: this.s.game.py }, blow, fightOf(a.s).attack);
     // A wounding bite or claws: what the beast carries may come with it (game/sickness/zoonoses.ts).
     if (ex?.hit && ex.wounds.length) this.s.zoonoses.bitten(a);
     // And a were's curse (Stage L1: the werewolf of the wild).
@@ -322,8 +336,10 @@ export class Fights {
     const f = r.fight;
     // Worn out by a Wave of Exhaustion (Stage M15), the blow lands the lighter.
     const k = this.s.magic.fx.sizeOf('person', r.p.id) * this.s.magic.high.weakness('person', r.p.id);
+    this.s.threats.hit('player', r.p.id);
     const ex = this.takeBlow(callName(r, this.s.people.opinions), folkFight(r, f?.intent ?? 'defend'), r.actor.get(Health) ?? null, f?.stance, k === 1 ? blow : { ...blow, sev: blow.sev * k }, folkForm(r) ? 'its' : r.p.female ? 'her' : 'his', this.s.magic.fx.reels('person', r.p.id), { person: r });
     // Their weapon wears as the wanderer's does, landing or turned (crafting.md, The metals).
+    if (!ex?.hit) this.s.mishaps.wide(r.p.id, r, { x: this.s.game.px, y: this.s.game.py }, blow, folkFight(r, f?.intent ?? 'defend').attack);
     const inv = r.actor.get(Inventory), w = inv ? armsOf(inv).weapon : null;
     // A were's curse, and silver on the cursed (Stage L1).
     if (ex?.hit && ex.wounds.length) this.s.magic.lycan.onWounded({ person: r }, w && blow.name === itemName({ ...w, qty: 1 }) ? w : null);
@@ -407,9 +423,10 @@ export class Fights {
   /** The line of fire's view of the map, the beasts (a bird in flight only if it is the target) and the people (only the one aimed at is a target; the rest stop the shot). */
   private fireWorld(targetId: string | null): FireWorld {
     const g = this.s.game;
+    // (Anyone on the line may be struck, whoever they are: docs/design/party.md, P2. A child spared is not.)
     const personTarget = (x: number, y: number) => {
       const r = this.s.people.at(x, y, g.z);
-      return r && `p:${r.p.id}` === targetId ? r : null;
+      return r && !this.s.spared(r) ? r : null;
     };
     return {
       objectAt: (x, y) => g.map.objectAt(x, y, g.z),
@@ -426,6 +443,19 @@ export class Fights {
     };
   }
 
+  /** The last shot held back for one in the way, and when. */
+  private risked: { id: string; t: number } | null = null;
+
+  /** One who stands on the line to a foe, short of them (not the foe, nor one fighting the wanderer). */
+  between(f: Foe): Resident | null {
+    const g = this.s.game, at = foeXY(f), d = chebXY(at.x, at.y, g.px, g.py);
+    for (const [x, y] of lineOfFire(g.px, g.py, at.x, at.y, d).slice(0, -1)) {
+      const r = this.s.people.at(x, y, g.z);
+      if (r && r.fight?.foe !== 'player' && !(r.fight && this.s.company.has(r.fight.foe))) return r;
+    }
+    return null;
+  }
+
   /** Beasts and people the wanderer can see to shoot at, nearest first, within a missile's reach (beasts on the ground, perched, or flying). */
   shootable(max = 60): Foe[] {
     const g = this.s.game, out: Foe[] = [];
@@ -439,8 +469,8 @@ export class Fights {
       const d = dist(r);
       if (r.z === g.z && d >= 1 && d <= max && g.isVisible(r.x, r.y) && !this.s.spared(r)) out.push({ kind: 'person', r });
     }
-    const fighting = (f: Foe) => (f.kind === 'beast' ? !!f.a.fight : f.r.fight?.foe === 'player');
-    return out.sort((p, q) => Number(fighting(q)) - Number(fighting(p)) || dist(foeXY(p)) - dist(foeXY(q)));
+    const fighting = (f: Foe) => (f.kind === 'beast' ? !!f.a.fight : f.r.fight?.foe === 'player' || (!!f.r.fight && this.s.company.has(f.r.fight.foe)));
+    return out.sort((p, q) => Number(this.own(p)) - Number(this.own(q)) || Number(fighting(q)) - Number(fighting(p)) || dist(foeXY(p)) - dist(foeXY(q)));
   }
 
   /** What makes a shot harder now: the dark, a cross wind, the target moving or flying. */
@@ -524,6 +554,14 @@ export class Fights {
       g.say(`${shot.person} is in the way.`);
       return false;
     }
+    // Someone else on the line: a word of warning first; loosed again at once, the shot is taken all the same.
+    const between = this.between(f);
+    if (between && !(this.risked?.id === foeId(f) && g.time - this.risked.t < 10)) {
+      this.risked = { id: foeId(f), t: g.time };
+      g.say(`${cap(callName(between, this.s.people.opinions))} is in the way, and may be struck. (Loose again to risk it.)`);
+      return false;
+    }
+    this.risked = null;
     // The missile leaves the pack: one arrow from the stack, or the thing thrown.
     let missile: Item;
     if (m.item.qty > 1) missile = inv.split(m.item.uid, 1) ?? m.item;
@@ -552,6 +590,8 @@ export class Fights {
     g.say(res.text, res.tip, tone);
     // Shooting at someone who was not fighting you is a crime, seen by those about.
     if (f.kind === 'person') this.s.justice.struckPerson(f.r);
+    this.s.threats.hit(f.kind === 'person' ? f.r.p.id : `b:${f.a.id}`, 'player');
+    if (f.kind === 'person' && this.s.company.has(f.r.p.id)) this.s.company.betrayed(f.r);
     this.s.magic.top.breakStop();
     const sid = res.struck?.id;
     // An oil on the missile goes into the wound (game/alchemy/oils.ts).
@@ -570,6 +610,8 @@ export class Fights {
     if (sid?.startsWith('p:')) {
       const r = [...this.s.people.all()].find((x) => `p:${x.p.id}` === sid);
       if (r) {
+        // (Another than the one shot at: reckless, and as much a crime, but for one of the wanderer's own.)
+        if (r.p.id !== (f.kind === 'person' ? f.r.p.id : '')) this.s.justice.struckPerson(r);
         if (res.lodged && r.actor.get(Inventory)?.stow(missile)) g.ground.put(r.x, r.y, [missile]);
         if (healthOf(r, g.time).dead) {
           this.defeated({ kind: 'person', r });

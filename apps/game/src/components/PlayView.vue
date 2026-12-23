@@ -599,6 +599,13 @@ onBeforeUnmount(() => {
           <span class="nw">{{ n.word }}</span>
         </div>
       </div>
+      <div v-if="st.party.length" class="needs">
+        <div v-for="c in st.party" :key="c.id" class="need link" :class="{ bad: c.bar < 0.35, warn: c.bar < 0.6 }" :title="`${c.name}: ${c.word}${c.waits ? ', waiting' : ''} (Shift+O)`" @click="screen.showParty()">
+          <span class="nl">{{ c.name }}</span>
+          <span class="nb"><span :style="{ width: `${Math.round(c.bar * 100)}%` }" /></span>
+          <span class="nw">{{ c.waits ? 'waiting' : c.doing || c.word }}</span>
+        </div>
+      </div>
       <div class="place">{{ hud.place }}</div>
       <div v-if="st.mode === 'deep'" class="where">{{ deepHere }}</div>
       <div v-else-if="!journey" class="where">{{ hud.where }}</div>

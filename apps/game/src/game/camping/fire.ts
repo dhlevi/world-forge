@@ -2,13 +2,14 @@
 import { check, DC, type Grade } from '../../actors/checks';
 import { ARMFUL_KG, BANKED_MAX_H, BURN_KG_H, type CampData } from '../camp';
 import { done, has, inv, pass, type CampCtx, type Result } from './context';
+import { sharedWork } from '../../rules/party-keep';
 
 // ---- Wood and fire -------------------------------------------------------------------------------
 
 export function gatherWood(c: CampCtx, camp: CampData): Result {
   const r = check(c.actor, 'survival', { difficulty: DC.easy - 5 + Math.round((1 - camp.site.wood) * 25), now: c.game.time + 3600 });
   const axe = inv(c).d.items.some((i) => i.def === 'axe' || i.def === 'hatchet');
-  const kg = Math.round(({ fine: 9, success: 6, near: 4, fail: 2, fumble: 1 } as Record<Grade, number>)[r.grade] * (0.3 + 0.7 * camp.site.wood) * (axe ? 1.4 : 1) * 10) / 10;
+  const kg = Math.round(({ fine: 9, success: 6, near: 4, fail: 2, fumble: 1 } as Record<Grade, number>)[r.grade] * (0.3 + 0.7 * camp.site.wood) * (axe ? 1.4 : 1) * sharedWork(c.company?.hands() ?? 0) * 10) / 10;
   pass(c, 3600);
   camp.wood += kg;
   c.game.camps.showWood(c.game, camp);

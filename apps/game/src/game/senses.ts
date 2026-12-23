@@ -72,10 +72,16 @@ export class Senses {
       helpless: g.activity === 'sleep' || (!!h && h.senseless()),
       water: g.z === null && (wet(g.px, g.py) || !!g.nearby(1, (x, y) => (wet(x, y) ? 'w' : null))),
       scent: this.s.needs() ? 1 - this.s.needs()!.bars().clean : 0.5,
-      sneaking: this.s.game.sneaking, sneak: this.s.player?.get(Skills)?.effective('sneak') ?? 0, light: sky.light, veil: this.s.magic.veil(),
+      ...this.hidden(), light: sky.light, veil: this.s.magic.veil(),
       wind: { x: Math.sin(toward), y: -Math.cos(toward), strength: w.windMs }, winter: sky.season === 'winter', rise: this.s.people.sun.rise, set: this.s.people.sun.set,
       kin: this.s.shapes.form()?.species,
     };
+  }
+
+  /** Whether the wanderer goes hidden, and how well: held back by the company about them (game/party-keep.ts). */
+  private hidden(): { sneaking: boolean; sneak: number } {
+    const own = this.s.player?.get(Skills)?.effective('sneak') ?? 0, k = this.s.game.sneaking ? this.s.company.keep.sneak(own) : own;
+    return { sneaking: this.s.game.sneaking && k !== null, sneak: k ?? 0 };
   }
 
   /** Sneaking, or not (Shift+S). */
@@ -83,6 +89,7 @@ export class Senses {
     const g = this.s.game;
     g.sneaking = !g.sneaking;
     g.say(g.sneaking ? 'You move quietly, keeping low.' : 'You stop sneaking.');
+    this.s.company.fight.sneaking(g.sneaking);
   }
 
   /**

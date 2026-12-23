@@ -198,7 +198,7 @@ export class Opinions {
 export function opinionWords(v: number): string {
   if (v >= 40) return 'warmly disposed toward you';
   if (v >= 12) return 'well disposed toward you';
-  if (v > -12) return 'neither warm nor cold toward you';
+  if (v > -12) return 'indifferent toward you';
   if (v > -40) return 'cool toward you';
   return 'hostile toward you';
 }

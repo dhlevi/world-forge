@@ -86,6 +86,9 @@ import { Hazards } from './weather/hazards';
 import { Digging } from './weather/digging';
 import { Homesteads } from './homestead';
 import { Hands } from './hands';
+import { Party } from './party';
+import { Mishaps } from './mishaps';
+import { Threats } from './threats';
 import { Earthwork } from './field/earthwork';
 import { Hauling } from './field/hauling';
 import { Farming } from './field/farming';
@@ -477,6 +480,11 @@ export class PlaySession {
   readonly neighbours = new Neighbours(this);
   /** Hands hired to work on them (game/hands.ts; H3). */
   readonly hands = new Hands(this);
+  /** The companions who travel with the wanderer (docs/design/party.md; game/party.ts). */
+  readonly company = new Party(this);
+  /** Who is hostile to whom, and whom each goes for (game/threats.ts); harm gone astray, and the people's shots (game/mishaps.ts). */
+  readonly threats = new Threats(this);
+  readonly mishaps = new Mishaps(this);
   /** The fields and gardens of the wanderer's homesteads (game/field/farming.ts). */
   readonly farms = new Farming(this);
   /** Their livestock (game/livestock.ts), its mangers and henhouses and the hives (game/home-works.ts), and the work with them and their fences (game/field/stockcraft.ts). */
@@ -533,6 +541,8 @@ export class PlaySession {
     view: 0,
     /** Roofs over buildings: never, always, or unless the wanderer is inside (kept in the save). */
     roofs: 'auto' as RoofMode,
+    /** The party, for the side of the map (game/party.ts). */
+    party: [] as { id: string; name: string; word: string; bar: number; waits: boolean; doing: string }[],
     /** Attending with focused senses (game/focus.ts). */
     focused: false,
     name: '',
@@ -946,7 +956,7 @@ export class PlaySession {
     let best: string | null = null, bd = Infinity;
     for (const r of this.people.all()) {
       const f = r.fight;
-      if (!r.present || !f || f.foe !== 'player' || f.intent === 'defend' || r.plight || r.where === 'asleep' || r.z !== g.z) continue;
+      if (!r.present || !f || (f.foe !== 'player' && !this.company.has(f.foe)) || f.intent === 'defend' || r.plight || r.where === 'asleep' || r.z !== g.z) continue;
       const d = cheb(r, g.px, g.py);
       if (d <= PURSUIT && d < bd) [best, bd] = [callName(r, this.people.opinions), d];
     }
@@ -1097,6 +1107,7 @@ export class PlaySession {
     homeWorld: (t) => this.homeWorld.tick(t),
     neighbours: (t) => this.neighbours.tick(t),
     hands: (t) => this.hands.tick(t),
+    party: (t) => this.company.tick(t),
     burnables: (t) => this.burnables.tick(t),
     fires: (t) => this.fires.tick(t),
     oils: (t) => this.oils.tick(t),
@@ -1511,7 +1522,7 @@ export class PlaySession {
     return makeSave(this.game, {
       id: o.gameId, settings: o.settings, siteId: (o.frame ?? o.site).id, siteName: (o.frame ?? o.site).name, ...(o.frame ? { home: { siteId: o.site.id, siteName: o.site.name } } : {}), zoom: this.state.zoom, roofs: this.state.roofs, character: this.player?.toJSON(),
       parts: exportParts(this),
-      content: { ...this.state.content },
+      content: contentOf(this.state.content),
       startDoy: startDay(),
       ...(this.state.dead ? { dead: this.state.dead } : {}),
     });

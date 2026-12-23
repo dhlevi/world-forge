@@ -11,15 +11,19 @@ export interface ContentOptions {
   seedy: boolean;
   /** Harm can come to children (from play, 8 December 2026): off, no one can strike, shoot or fight a child, the wanderer or anyone else. */
   children: boolean;
+  /** The most who may travel with the wanderer (docs/design/party.md): none to eight; how many one can lead is less, by Leadership. */
+  companions: number;
 }
+
+export const COMPANIONS_MOST = 8;
 
 /** Under this age, a child (spared harm unless the game's content says otherwise). */
 export const CHILD_AGE = 16;
 
 /** A new game's content, and an older save's. */
-export const DEFAULT_CONTENT: ContentOptions = { attraction: true, seedy: false, children: false };
+export const DEFAULT_CONTENT: ContentOptions = { attraction: true, seedy: false, children: false, companions: 5 };
 
 /** Content as saved (or not), made whole. */
 export function contentOf(d: Partial<ContentOptions> | undefined): ContentOptions {
-  return { attraction: d?.attraction ?? DEFAULT_CONTENT.attraction, seedy: d?.seedy ?? DEFAULT_CONTENT.seedy, children: d?.children ?? DEFAULT_CONTENT.children };
+  return { attraction: d?.attraction ?? DEFAULT_CONTENT.attraction, seedy: d?.seedy ?? DEFAULT_CONTENT.seedy, children: d?.children ?? DEFAULT_CONTENT.children, companions: Math.max(0, Math.min(COMPANIONS_MOST, Math.round(Number(d?.companions ?? DEFAULT_CONTENT.companions)) || 0)) };
 }

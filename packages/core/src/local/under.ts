@@ -1065,7 +1065,7 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
   let trunk: { x: number; y: number; r: number } | null = null;
   if (m.bigTree) {
     const [cx, cy] = at(m.bigTree.p), r = Math.max(1, Math.round((m.bigTree.r * 0.35) / TILE));
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= (r + 0.45) ** 2) set(cx + dx, cy + dy, { object: O('great_trunk') });
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= (r + 0.45) * (r + 0.45)) set(cx + dx, cy + dy, { object: O('great_trunk') });
     trunk = { x: cx, y: cy, r };
   }
   // The numbered places on the surface: a few paces about each.

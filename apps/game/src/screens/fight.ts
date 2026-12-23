@@ -6,7 +6,7 @@
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
-import type { Foe } from '../game/foes';
+import { nextFoe, type Foe } from '../game/foes';
 import { STANCES, type BlowId, type Stance } from '../rules/combat';
 import FightView from './views/FightView.vue';
 import { chebXY } from '../util';
@@ -22,6 +22,8 @@ export class FightScreen extends Screen {
     stance: 'balanced' as Stance,
     message: '',
     rev: 0,
+    /** One of the wanderer's own chosen: asked once whether it is meant. */
+    sure: false,
   });
 
   constructor(readonly play: PlayScreen, readonly targets: Foe[]) {
@@ -60,9 +62,29 @@ export class FightScreen extends Screen {
     this.play.session.fights.yieldUp();
   }
 
+  /** Whether one of the foes is the wanderer's own (game/fights.ts). */
+  own(t: Foe): boolean {
+    return this.play.session.fights.own(t);
+  }
+
+  choose(i: number): void {
+    this.state.target = i;
+    this.state.aim = null;
+    this.state.sure = false;
+    this.state.message = '';
+  }
+
+  /** Whether it is meant, for one of the wanderer's own: asked the first time. */
+  private meant(b: Foe): boolean {
+    if (!this.own(b) || this.state.sure) return true;
+    this.state.sure = true;
+    this.state.message = `${this.play.session.fights.foeName(b).replace(/^./, (x) => x.toUpperCase())} is one of your own. Once more, if you mean it.`;
+    return false;
+  }
+
   strike(): void {
     const b = this.beast;
-    if (!b) return;
+    if (!b || !this.meant(b)) return;
     this.close();
     this.play.session.fights.attack(b, { blow: this.blowId(), aim: this.state.aim, stance: this.state.stance });
   }
@@ -87,7 +109,7 @@ export class FightScreen extends Screen {
 
   shove(): void {
     const b = this.beast;
-    if (!b || !this.shoveable()) return;
+    if (!b || !this.shoveable() || !this.meant(b)) return;
     this.close();
     this.play.session.feats.shove(b);
   }
@@ -130,8 +152,8 @@ export class FightScreen extends Screen {
     else if (e.code === 'ArrowRight') this.moveBlow(1);
     else if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') this.state.stance = STANCES[Number(e.code.slice(5)) - 1];
     else if (e.code === 'Tab') {
-      this.state.target = (this.state.target + 1) % Math.max(1, this.targets.length);
-      this.state.aim = null;
+      // (Tab goes round the foes, and past the wanderer's own.)
+      this.choose(nextFoe(this.targets, this.state.target, (t) => this.own(t)));
     } else if (e.code === 'KeyK') this.keep();
     else if (e.code === 'KeyY') this.yieldUp();
     else if (e.code === 'KeyP') this.shove();

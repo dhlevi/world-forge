@@ -40,7 +40,10 @@ const word = (c: number) => (c >= 80 ? 'very likely' : c >= 60 ? 'a good chance'
     </header>
     <div v-if="view" class="body">
       <div v-if="screen.targets.length > 1" class="row targets">
-        <button v-for="(t, i) in screen.targets" :key="foeId(t)" :class="{ on: st.target === i }" @click="st.target = i; st.aim = null">{{ screen.play.session.fights.foeName(t) }}</button>
+        <template v-for="(t, i) in screen.targets" :key="foeId(t)">
+          <span v-if="screen.own(t) && (i === 0 || !screen.own(screen.targets[i - 1]))" class="dim apart">Your own:</span>
+          <button :class="{ on: st.target === i, own: screen.own(t) }" @click="screen.choose(i)">{{ screen.play.session.fights.foeName(t) }}</button>
+        </template>
         <span class="dim">(Tab)</span>
       </div>
       <p class="dim">{{ view.lines.join(' ') }}</p>
@@ -90,6 +93,8 @@ const word = (c: number) => (c >= 80 ? 'very likely' : c >= 60 ? 'a good chance'
 .list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
 .list button { text-align: left; }
 .on { outline: 1px solid var(--accent); }
+.apart { margin-left: 14px; }
+.own { opacity: 0.6; }
 .targets { gap: 4px; flex-wrap: wrap; }
 .chance { margin: 8px 0 4px; }
 .acts { gap: 8px; }

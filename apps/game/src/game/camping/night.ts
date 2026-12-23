@@ -65,6 +65,12 @@ export function spendNight(c: CampCtx, camp: CampData, plan: NightPlan, bedQuali
       c.say(o.text);
     }
   }
+  if (plan.cook && camp.fire.lit && c.company?.supper()) pass(c, 1200);
+  // Talk, before they lie down (game/party-mind.ts).
+  if (c.company?.hands()) {
+    if (camp.fire.lit) for (const t of c.company.fireside(2)) c.say(t);
+    c.company.camped(camp.fire.lit);
+  }
   notes(c);
   camp.fire.tend = plan.tend && camp.fire.lit;
   // The night's event, if any: when, and what.
@@ -87,7 +93,9 @@ export function spendNight(c: CampCtx, camp: CampData, plan: NightPlan, bedQuali
     // A familiar on watch wakes the wanderer to it (Stage M17).
     const fam = !onWatch && !!c.familiarWatch?.();
     if (event && fam) c.say('Your familiar wakes you: something comes in the night.');
-    if (event) nightEvent(c, camp, event, onWatch || fam);
+    // One of the company on watch: it is met awake, and the wanderer sleeps on.
+    const kept = !onWatch && !fam && !!c.company?.watched();
+    if (event) nightEvent(c, camp, event, onWatch || fam || kept);
     event = null;
   };
   if (watch) {
@@ -99,7 +107,10 @@ export function spendNight(c: CampCtx, camp: CampData, plan: NightPlan, bedQuali
       if (h === at) happen(true);
     }
   }
-  const q = Math.max(0.2, Math.min(0.98, bedQuality + g.camps.sleepBonus(g.px, g.py) - (camp.fire.tend ? 0.05 : 0)));
+  // (With others to watch, one sleeps the sounder.)
+  const words = c.company?.words();
+  if (words) c.say(words);
+  const q = Math.max(0.2, Math.min(0.98, bedQuality + g.camps.sleepBonus(g.px, g.py) - (camp.fire.tend && !words ? 0.05 : 0) + (words ? 0.04 : 0)));
   c.sleep(hours - watch, q, (h) => {
     if (watch + h === at) happen(false);
   });

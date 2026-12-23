@@ -33,6 +33,8 @@ import type { PlayScreen } from './play';
 import { ShopScreen } from './shop';
 import { DiceScreen } from './dice';
 import { ArenaScreen } from './arena';
+import { HireScreen } from './party';
+import { hiresAt } from '../rules/party';
 import { HALLS } from '../game/law/factions';
 import { BENCH_HOURS } from '../game/crafting';
 import { BENCHES } from '../rules/crafting';
@@ -145,6 +147,15 @@ export class PlaceScene {
     return Math.max(1, Math.round(this.local(base, what) * (g ? INN_FACTOR[g] : 1)));
   }
 
+  /** How many sleep at an inn: the wanderer, and those who travel with them. */
+  private heads(): number {
+    return 1 + this.play.session.company.following().length + this.play.session.quests.companions().length;
+  }
+  /** A room, and a bed in the common room (six in ten of its price) for each of the company. */
+  private beds(p: SitePlace): number {
+    return this.innPrice(p, 10) + (this.heads() - 1) * this.innPrice(p, 6);
+  }
+
   servesFood(p: SitePlace): boolean {
     return servesFood(p);
   }
@@ -170,9 +181,11 @@ export class PlaceScene {
     const rep = this.play.session.reputation, shunned = rep.shunned(rep.scopeOf(this.h.site.id));
     const turned = shunned ? `${p.kind === 'inn' ? 'The innkeeper' : 'The tapster'} will not serve ${shunned}.` : undefined;
     if (p.kind === 'inn') {
-      const meal = this.innPrice(p, 4, 'food'), room = this.innPrice(p, 10), bath = this.innPrice(p, INN_BATH);
+      const meal = this.innPrice(p, 4, 'food'), room = this.beds(p), bath = this.innPrice(p, INN_BATH);
       out.push({ id: 'meal', label: `Take a hot meal (${moneyText(meal)})`, disabled: turned ?? broke(meal) });
-      out.push({ id: 'room', label: `Take a room for the night (${moneyText(room)})`, disabled: turned ?? broke(room) });
+      const co = this.play.session.company.following().length;
+      if (co) out.push({ id: 'treat', label: `Stand your company a hot meal, and eat with them (${moneyText(meal * (co + 1))})`, disabled: turned ?? broke(meal * (co + 1)) });
+      out.push({ id: 'room', label: `Take a room for the night${this.heads() > 1 ? `, and beds for ${this.heads() - 1} more` : ''} (${moneyText(room)})`, disabled: turned ?? broke(room) });
       out.push({ id: 'bath', label: `Have a bath drawn (${moneyText(bath)})`, disabled: turned ?? broke(bath) });
       // Provisions for the road (from play, 21 December 2026: game/town/hospitality.ts).
       out.push(...this.provisionActions(turned, broke));
@@ -272,6 +285,8 @@ export class PlaceScene {
     }
     // A deserter's name cleared at a court of the realm (game/law/desertion.ts).
     for (const j of this.play.session.desertion.optionsAt(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
+    // Swords and porters for hire (game/party.ts).
+    if (hiresAt(p) && this.play.session.state.content.companions) out.push({ id: 'hire', label: 'Ask who is looking for work, to travel with you' });
     out.push({ id: 'look', label: 'Look around' });
     if (this.h.walkIn) out.push({ id: 'walk', label: 'Walk in (the local map)' });
     return out;
@@ -354,6 +369,9 @@ export class PlaceScene {
       return;
     }
     switch (id) {
+      case 'hire':
+        this.h.push(new HireScreen(this.play, this.h.site, p));
+        break;
       case 'meal': {
         if (!this.pay(this.innPrice(p, 4, 'food'))) return;
         const before = this.needWords();
@@ -361,6 +379,17 @@ export class PlaceScene {
         this.play.advance(45 * 60);
         this.mood({ id: 'hot-meal', text: 'Had a hot meal', value: 2, until: now + 6 * 3600 });
         say(`A bowl of stew, bread and small beer, eaten by the fire.${this.needsChange(before)}`);
+        break;
+      }
+      case 'treat': {
+        const co = this.play.session.company;
+        if (!this.pay(this.innPrice(p, 4, 'food') * (co.following().length + 1))) return;
+        const before = this.needWords();
+        this.play.player?.get(Needs)?.eat(800, 0.6);
+        co.keep.treat();
+        this.play.advance(75 * 60);
+        this.mood({ id: 'hot-meal', text: 'A hot meal in good company', value: 3, until: now + 8 * 3600 });
+        say(`You take a table together, and stew and small beer go round until the bowls are wiped clean.${this.needsChange(before)}`);
         break;
       }
       case 'bowl': {
@@ -372,7 +401,7 @@ export class PlaceScene {
         break;
       }
       case 'room': {
-        if (!this.pay(this.innPrice(p, 10))) return;
+        if (!this.pay(this.beds(p))) return;
         // Sleep in a bed until seven in the morning (at least six hours).
         const day = 86400, seven = 7 * 3600;
         let wake = Math.floor(now / day) * day + seven;

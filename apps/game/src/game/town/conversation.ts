@@ -416,6 +416,8 @@ export class Conversation {
     if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.money() ?? 0) < fee ? 'You have not the coin.' : null) });
     // Work on the wanderer's homestead: hired for some days, or a hand already hired told what to do (game/hands.ts).
     for (const o of this.s.hands.options(this.r)) out.push({ ...o, why: cold ? 'They will not work for you.' : o.why ?? simple });
+    // Asked to come along; or a companion, told to wait, paid, or parted with (game/party.ts).
+    for (const o of this.s.company.options(this.r, this.regard())) out.push({ ...o, why: cold ? 'They will have nothing to do with you.' : o.why ?? simple });
     // A neighbour of the wanderer's homestead (game/neighbours.ts).
     for (const o of this.s.neighbours.options(this.r)) out.push({ ...o, why: cold ? 'They will not deal with you.' : o.why ?? simple });
     // A keeper of a labyrinth's gate (game/below/labyrinth.ts): the fee paid to them, and their book.
@@ -601,6 +603,7 @@ export class Conversation {
             if (r.knew) this.note('Marked on the plan of the town (V), and on the map when near.');
           }
         } else if (id.startsWith('nb:')) this.say(this.s.neighbours.choose(this.r, id));
+        else if (id.startsWith('party:')) this.say(this.s.company.choose(this.r, id, this.regard()));
         else if (id.startsWith('hand:')) this.say(this.s.hands.choose(this.r, id));
         else if (id.startsWith('ev:')) {
           const said = this.s.events.choose(id);

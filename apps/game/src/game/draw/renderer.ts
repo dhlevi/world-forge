@@ -51,6 +51,7 @@ import { MORE_FRAME, itemFrames, itemTint } from './item-looks';
 import { TILE_PX, Tileset, N, E, S, W, type Look } from './tileset';
 import { ICE_DECOR, ICE_SAFE, WET_DECOR, wetAt, type GroundWet } from '../weather/wet';
 import { decorAt } from './decor';
+import { Glides } from './glide';
 import { levelOf, stepBetween } from '../levels';
 import { covers, roofPlane, type Roof } from '@worldforge/core/local/roofs';
 import type { RoofMode } from '../roofs-mode';
@@ -137,6 +138,9 @@ export class Renderer {
   private aloft = new Container();
   private flyers: Sprite[] = [];
   private birdShadows = new Graphics();
+  /** People and beasts on their way from tile to tile (game/draw/glide.ts), and their sprites as last drawn: over which tile, and for a person how they look standing and walking. */
+  private glides = new Glides(STEP_MS);
+  private gliders: { who: object; sprite: Sprite; x: number; y: number; stand?: Look; walk?: Look }[] = [];
   /** The step being shown: the way it went, and when it began (the map slides behind the wanderer). */
   private slide: { dx: number; dy: number; t0: number } | null = null;
   /** The game's step count and place at the last drawing (to tell a single step from a jump). */
@@ -253,6 +257,16 @@ export class Renderer {
       c.x = (ox - T) * z;
       c.y = (oy - T) * z;
     }
+    // The people and the beasts, by what is left of theirs.
+    for (const w of this.gliders) {
+      const [gx, gy] = this.glides.left(w.who, now), l = gx || gy ? w.walk : w.stand;
+      if (l) {
+        const tx = l.tex.length > 1 ? l.tex[Math.floor(now / l.ms) % l.tex.length] : l.tex[0];
+        if (w.sprite.texture !== tx) w.sprite.texture = tx;
+      }
+      w.sprite.x = w.x + (l?.dx ?? 0) - gx * T;
+      w.sprite.y = w.y + (l?.dy ?? 0) - gy * T;
+    }
     const me = this.me, look = this.slide && me.walking ? me.walking : me.standing;
     if (!look) return;
     const tex = look.tex.length > 1 ? look.tex[Math.floor(now / look.ms) % look.tex.length] : look.tex[0];
@@ -272,6 +286,7 @@ export class Renderer {
    */
   private drawPeople(game: Game, light0: Uint32Array, floor: number | null): void {
     let n = 0;
+    const now = performance.now();
     if (this.view === 0) {
       for (const p of game.people()) {
         if (p.z !== floor || !game.isVisible(p.x, p.y)) continue;
@@ -285,9 +300,12 @@ export class Renderer {
         }
         n++;
         // Walking: the stride's frames, turned over by the ticker.
-        const look = this.figures.look(p.figure, p.facing, p.where === 'walking' && !p.talking);
+        const strides = p.where === 'walking' && !p.talking, look = this.figures.look(p.figure, p.facing, strides);
         sp.texture = look.tex[0];
-        if (look.tex.length > 1) this.animated.push({ sprite: sp, look });
+        this.glides.at(p, p.x, p.y, now, this.slide?.t0 ?? null);
+        // (Shown on their way from the tile they were on: placed, and their stride turned over, in `place`.)
+        if (p.where !== 'asleep') this.gliders.push({ who: p, sprite: sp, x: sx * TILE_PX, y: sy * TILE_PX, stand: look, walk: strides ? look : this.figures.look(p.figure, p.facing, true) });
+        else if (look.tex.length > 1) this.animated.push({ sprite: sp, look });
         sp.tint = light0[sy * this.cols + sx] || 0xffffff;
         sp.zIndex = sy * 2 + 1;
         if (p.where === 'asleep') {
@@ -354,6 +372,8 @@ export class Renderer {
         const lift = up ? Math.round(a.alt * TILE_PX * 0.6) : 0;
         sp.x = sx * TILE_PX + look.dx + (flip ? sp.texture.frame.width : 0);
         sp.y = sy * TILE_PX + look.dy - lift + (a.sleeping ? 2 : 0);
+        this.glides.at(a, a.x, a.y, performance.now(), this.slide?.t0 ?? null);
+        this.gliders.push({ who: a, sprite: sp, x: sp.x, y: sp.y });
         sp.tint = light0[sy * this.cols + sx] || 0xffffff;
         sp.alpha = a.sleeping ? 0.85 : 1;
         if (!up) sp.zIndex = sy * 2 + 1;
@@ -927,6 +947,7 @@ export class Renderer {
     const solid = new Uint8Array(this.cols * this.rows);
     const vis = new Uint8Array(this.cols * this.rows);
     this.animated = [];
+    this.gliders = [];
     this.extrasUsed = 0;
     this.lit = [];
     this.figures.drawing();

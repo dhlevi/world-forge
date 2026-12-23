@@ -171,7 +171,7 @@ export class BodyCare {
     this.s.travel.stop();
     this.alarm = false;
     // A familiar keeping watch (Stage M17): a foe in the night is met awake.
-    this.s.fights.woken = this.s.servants.watching();
+    this.s.fights.woken = this.s.servants.watching() || (!o.awake && this.s.company.keep.watched());
     game.say(o.awake ? 'You sit and rest.' : 'You lie down to sleep.');
     // Sleeping rough, Survival makes a better or worse bed of it.
     if (!o.awake && quality < 1) quality = this.s.practice.roughSleep(quality);

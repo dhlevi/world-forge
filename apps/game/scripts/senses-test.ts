@@ -76,7 +76,7 @@ ops.add('b', 'Brena', 'saved my life', 80, 0, 60);
 const back = new Opinions();
 back.import(JSON.parse(JSON.stringify(ops.export())));
 ok(Math.abs(back.of('b', 10 * D) - ops.of('b', 10 * D)) < 1e-9 && back.knows('a'), 'opinions are kept in a save');
-ok(opinionWords(50) === 'warmly disposed toward you' && opinionWords(-50) === 'hostile toward you' && opinionWords(0).startsWith('neither'), 'opinions in words');
+ok(opinionWords(50) === 'warmly disposed toward you' && opinionWords(-50) === 'hostile toward you' && opinionWords(0).startsWith('indifferent'), 'opinions in words');
 
 // The save carries both.
 {
