@@ -208,6 +208,8 @@ export class Game {
   sleepQuality = 0.6;
   /** Called whenever the clock may have moved (after every action and travel step). */
   onTime: (time: number) => void = () => {};
+  /** Walking into a fence (game/feats.ts, `bump`): gone over, or told of; null if it is none. */
+  onFence: (x: number, y: number) => boolean | null = () => null;
   /** Climbs a rock face (or a tree, a wall) of so many metres, up or down (game/practice.ts); none: it cannot be climbed. */
   climb: ((metres: number, up: boolean, o?: { what?: string; kind?: 'face' | 'tree' | 'wall' }) => Climb) | null = null;
   /** Up a tree or on a wall (game/field/climbing.ts), or null. */
@@ -651,6 +653,8 @@ export class Game {
     }
     if (!this.pass(nx, ny)) {
       if (obj.toggle) return this.toggle(nx, ny, true, quiet);
+      const over = quiet ? null : this.onFence(nx, ny);
+      if (over !== null) return over;
       if (!quiet) {
         const g = GROUND_TILES[this.map.ground(nx, ny)];
         // Off the edge of a floor: the earth below the land, the open air above it.

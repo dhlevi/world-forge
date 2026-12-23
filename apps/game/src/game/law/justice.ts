@@ -368,7 +368,7 @@ export class Justice {
     const victimTells = !healthOf(victim, g.time).dead;
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you commit ${CRIME_WORDS[kind]}`, kind === 'murder' ? -50 : -25, g.time, 60, false);
     // The victim's factions know of it (they live to tell, or their own find them): game/law/factions.ts.
-    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5, unbranding: 3, poisoning: 20, poison_carried: 3, heresy: 5, arson: 30, escape: 5, indecency: 2, evasion: 0 }[kind] ?? 5), CRIME_WORDS[kind]);
+    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5, unbranding: 3, poisoning: 20, poison_carried: 3, heresy: 5, arson: 30, escape: 5, indecency: 2, evasion: 0, piracy: 25 }[kind] ?? 5), CRIME_WORDS[kind]);
     // Those who saw it come to the victim's aid, or scatter crying for the watch (world/strife.ts).
     const inv = this.s.player?.get(Inventory);
     if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, !!(inv && armsOf(inv).weapon));
@@ -543,7 +543,7 @@ export class Justice {
       if (d > 10 || !g.isVisible(w.x, w.y)) continue;
       const roll = (hashString(`${w.p.id}#know#${slot}`) % 100) / 100;
       // A notorious face (game/law/reputation.ts) is the sooner known; a deserter only from a description posted (game/law/desertion.ts).
-      const posted = this.s.law.unserved(place.id).every((c) => c.kind === 'desertion');
+      const posted = this.s.law.unserved(place.id).every((c) => c.kind === 'desertion' || c.kind === 'piracy');
       if (roll < (this.s.reputation.notorious() ? 0.5 : posted ? 0.08 : 0.25)) {
         g.say(`"That is the one!" ${callName(w, this.s.people.opinions)} cries, and comes for you.`);
         this.callWatch(w, 3);

@@ -44,6 +44,7 @@ export function wireGame(ps: PlaySession): void {
       return Math.max(it ? LIGHT_REACH[it.def] ?? 3 : 0, ps.magic.light());
     };
     game.onTime = (t) => ps.tick(t);
+    game.onFence = (x, y) => ps.feats.bump(x, y);
     game.climb = (metres, up, o) => ps.practice.climb(metres, up, ps.invSlow(), o);
     // Craft on the water (game/water/boats.ts; water.md, W2).
     game.craftAt = (x, y) => ps.boats.craftAt(x, y);

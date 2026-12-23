@@ -303,6 +303,14 @@ travel map with the state of its fire, those unvisited a month falling into ruin
   traps and hidden things).
 - *Not yet:* roofs cannot be stood on.
 
+### Over a fence, and out of a pit (23 December 2026, from play)
+
+- **A fence** (a picket fence, a brush fence, a windbreak, a fence of stakes, a hedge) walked into, and walked into again, is gone over to open ground on its far side:
+  Athletics or Climbing, the better of them, a load a hindrance; four seconds, or a fall for the very clumsy. In the skill menu too, with its chance.
+- **A rock face** can be worked up or down slowly from the skill menu, ledge by ledge: eight minutes a metre, tiring, and never a fall.
+- **The travel map** is for one who can walk away: shut in by rock faces, or walls with no gate, within 48 tiles, it is not to be had till one has climbed out (`game/ways-out.ts`). Doors, gates, water
+  and fences do not count as shutting in.
+
 ### Leaping (4 December 2026, from play)
 
 **Done** (`game/feats.ts`). Standing two to four tiles from firm ground across a gap (a crevasse, a

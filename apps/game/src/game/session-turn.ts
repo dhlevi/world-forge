@@ -60,6 +60,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   // The factions: the wanderer's birth, and those at war with theirs (game/law/factions.ts).
   ps.factions.run();
   ps.desertion.run();
+  ps.piracy.run();
   ps.arenas.run();
   ps.endless.run();
   ps.hidden.run();

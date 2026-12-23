@@ -68,7 +68,7 @@ export const CARAVAN_KM_DAY = 28, CARAVAN_EVERY = 2, CARAVAN_HOUR = 7, CARAVAN_M
 export const GUARD_BONUS = 12;
 /** A riverboat's pace (km an hour): down with the current, and up against it (rowed, poled and towed). */
 export const RIVER_DOWN_KMH = 7, RIVER_UP_KMH = 3.5, RIVER_HOUR = 7;
-export type SeaEventKind = 'fair' | 'calm' | 'storm' | 'pirates' | 'sickness' | 'overboard' | 'word' | 'port' | 'bandits' | 'beasts' | 'wheel' | 'mud' | 'toll' | 'mutiny';
+export type SeaEventKind = 'fair' | 'calm' | 'storm' | 'pirates' | 'sickness' | 'overboard' | 'word' | 'port' | 'bandits' | 'beasts' | 'wheel' | 'mud' | 'toll' | 'mutiny' | 'sail';
 type LL = [number, number];
 /** A ship's course on a lane (worker/markets.ts `seaRouteOf`). */
 export interface Course { pts: LL[]; km: number }
@@ -651,6 +651,12 @@ export class Voyages {
       parts.push('The boat runs onto a sandbar, and the crew are half a day poling and hauling her off.');
       return { text: parts.join(' ') };
     }
+    // (Aboard one's own, other ships are met with: game/water/piracy.ts.)
+    const sail = this.s.piracy.sight(this.rnd(5));
+    if (sail) {
+      v.event = sail;
+      return { event: sail, text: parts.filter(Boolean).join(' ') };
+    }
     const kind = v.kind !== 'ship' ? (roll < 0.3 ? 'word' : 'fair') : this.pick(r, this.sickAboard().length > 0);
     const ev = this.happen(kind, r);
     if (typeof ev === 'string') parts.push(ev);
@@ -745,12 +751,14 @@ export class Voyages {
         return this.word(r);
       case 'port':
       case 'mutiny':
+      case 'sail':
         return '';
       case 'storm':
         return v.cls === 'crew'
           ? { kind, text: 'A storm comes up out of the west. All hands are called to shorten sail.', options: [{ id: 'help', label: 'Go up to the yards with the crew' }] }
           : { kind, text: 'A storm comes up out of the west; the ship heels and pitches, and the crew run to shorten sail.', options: [{ id: 'help', label: 'Help work the ship (Sailing)' }, { id: 'below', label: 'Stay below and ride it out' }] };
       case 'pirates':
+        if (v.own) return this.s.piracy.hunted('pirate', r);
         return { kind, text: 'A low ship with a dark sail has been closing on you since dawn: pirates. The master hands out what arms there are.', options: [{ id: 'fight', label: 'Stand and fight them off' }, { id: 'hide', label: 'Hide yourself and your purse below (Sneak)' }, { id: 'pay', label: 'Let the master buy them off: pay your share' }] };
       case 'sickness':
         return { kind, text: `A sickness is going through the ship: ${this.sicknessName()}. Two lie groaning below already.`, options: [{ id: 'nurse', label: 'Help nurse the sick (Medicine)' }, { id: 'away', label: 'Keep away from them, up on deck' }] };
@@ -848,6 +856,11 @@ export class Voyages {
     const own = this.s.ships.aboard(), crew = this.s.ships.crew;
     if (ev.kind === 'mutiny') {
       const said = crew.answer(id);
+      a.changed();
+      return said;
+    }
+    if (ev.kind === 'sail') {
+      const said = this.s.piracy.answer(id);
       a.changed();
       return said;
     }

@@ -58,9 +58,9 @@ export class VoyageScreen extends Screen {
     this.state.rev++;
   }
 
-  sellLot(k: number): void {
+  sellLot(k: number, hot = false): void {
     if (!this.fromId) return;
-    const r = this.play.session.cargo.sell(this.fromId, k);
+    const r = this.play.session.cargo.sell(this.fromId, k, hot);
     this.state.message = 'why' in r ? r.why : `Sold for ${moneyWords(r.got)}.`;
     this.state.rev++;
   }
@@ -255,6 +255,19 @@ export class VoyageScreen extends Screen {
     const v = this.voyages.v;
     // (Words have failed: it is put to them again. game/water/crew.ts)
     this.state.event = v?.event ?? null;
+    const s = this.play.session;
+    // Over the rail, to look at a prize; or given up to a ship of war (game/water/piracy.ts).
+    if (id === 'sail:look') {
+      this.close();
+      if (v && !v.board) v.board = s.piracy.alongside();
+      if (!v?.board?.laid) void s.deck.board();
+      return;
+    }
+    if (s.piracy.arrested !== null) {
+      this.close();
+      void s.piracy.carried().then(() => s.redraw());
+      return;
+    }
     if (this.state.event) {
       this.state.rev++;
       return;

@@ -29,6 +29,7 @@ export function exportParts(s: PlaySession): SaveParts {
     scene: s.scene.export(),
     cargo: s.cargo.export(),
     ships: s.ships.export(),
+    piracy: s.piracy.export(),
     party: s.company.export(),
     prison: s.prison.export(),
     folkLaw: s.folkLaw.export(),
@@ -61,6 +62,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.voyages.import(r?.voyage);
   s.cargo.import(r?.cargo);
   s.ships.import(r?.ships);
+  s.piracy.import(r?.piracy);
   s.prison.import(r?.prison);
   s.folkLaw.import(r?.folkLaw);
   s.homesteads.import(r?.homestead);

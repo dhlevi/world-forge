@@ -19,6 +19,7 @@ import { Inventory } from '../../actors/items/inventory';
 import type { MarketNode } from '../../worker/protocol';
 import { moneyWords } from '../quests/words';
 import { HULLS } from '../../rules/own-ship';
+import { FENCE } from '../../rules/piracy';
 import type { OwnShip } from '../water/ships';
 import type { PlaySession } from '../session';
 
@@ -34,6 +35,8 @@ export interface CargoLot {
   paid: number;
   /** The town whose warehouse holds it, or 'aboard'. */
   at: string;
+  /** Another's mark on it (taken at sea: game/water/piracy.ts): to be sold only where nobody asks. */
+  hot?: boolean;
 }
 
 export interface CargoData {
@@ -79,7 +82,7 @@ export class Cargo {
     if (!inv || !m || price === null) return 'It is not to be had here.';
     if (inv.money() < price) return `A lot of ${GOODS[k].name} costs ${moneyWords(price)}, and you have not got it.`;
     inv.pay(price);
-    const have = this.lots.find((l) => l.at === id && l.k === k);
+    const have = this.lots.find((l) => l.at === id && l.k === k && !l.hot);
     if (have) {
       have.n++;
       have.paid += price;
@@ -89,12 +92,23 @@ export class Cargo {
     return null;
   }
 
+  /** What a lot lying there would fetch (marked ones only in a haven, and for less), or null. */
+  fetches(id: string, l: { k: number; hot?: boolean }): number | null {
+    const p = this.price(id, l.k, false);
+    return p === null || !l.hot ? p : this.s.piracy.haven(id) ? Math.max(1, Math.round(p * FENCE)) : null;
+  }
+  /** Goods taken at sea, into the hold. */
+  take(k: number, n: number, hot: boolean): void {
+    this.lots.push({ k, n, paid: 0, at: 'aboard', ...(hot ? { hot } : {}) });
+    this.merge();
+  }
+
   /** Sells a lot of a good lying at a town's docks; returns what it fetched, or why not. */
-  sell(id: string, k: number): { got: number } | { why: string } {
-    const inv = this.s.player?.get(Inventory), m = this.market(id), lot = this.lots.find((l) => l.at === id && l.k === k && l.n > 0);
+  sell(id: string, k: number, hot = false): { got: number } | { why: string } {
+    const inv = this.s.player?.get(Inventory), m = this.market(id), lot = this.lots.find((l) => l.at === id && l.k === k && l.n > 0 && !!l.hot === hot);
     if (!inv || !m || !lot) return { why: 'You have none of it here.' };
-    const price = this.price(id, k, false);
-    if (price === null) return { why: `No one here deals in ${GOODS[k].name}.` };
+    const price = this.fetches(id, lot);
+    if (price === null) return { why: hot && !this.s.piracy.haven(id) ? 'The factor turns a bale over, finds the mark, and turns it back again. "No," he says, very quietly.' : `No one here deals in ${GOODS[k].name}.` };
     const cost = lot.paid / lot.n;
     lot.n--;
     lot.paid -= cost;
@@ -143,7 +157,7 @@ export class Cargo {
         const paid = Math.round((l.paid / l.n) * k);
         l.n -= k;
         l.paid -= paid;
-        this.lots.push({ k: l.k, n: k, paid, at: to });
+        this.lots.push({ k: l.k, n: k, paid, at: to, ...(l.hot ? { hot: true } : {}) });
       } else l.at = to;
       n += k;
     }
@@ -177,7 +191,7 @@ export class Cargo {
   private merge(): void {
     const out: CargoLot[] = [];
     for (const l of this.lots) {
-      const o = out.find((x) => x.at === l.at && x.k === l.k);
+      const o = out.find((x) => x.at === l.at && x.k === l.k && !!x.hot === !!l.hot);
       if (o) {
         o.n += l.n;
         o.paid += l.paid;
@@ -188,7 +202,7 @@ export class Cargo {
 
   /** The lots, in words ("3 lots of salt fish"). */
   words(lots: CargoLot[]): string {
-    return lots.map((l) => `${l.n === 1 ? 'a lot' : `${l.n} lots`} of ${GOODS[l.k].name}`).join(', ');
+    return lots.map((l) => `${l.n === 1 ? 'a lot' : `${l.n} lots`} of ${GOODS[l.k].name}${l.hot ? ' (marked)' : ''}`).join(', ');
   }
 
   export(): CargoData | undefined {

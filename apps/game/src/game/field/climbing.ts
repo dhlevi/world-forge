@@ -12,6 +12,8 @@
  * - **A building's wall** (from play, 30 November 2026): from outside, up the wall to a window on a
  *   floor above, and in through it; from inside an upper floor, out of a window and down the wall
  *   to the ground. A level is 3 m (game/levels.ts), so a first-floor window is a 3 m climb.
+ * - **A rock face** of the land, two levels or more, is climbed by walking into it (game/game.ts); or worked up or down slowly,
+ *   ledge by ledge, which takes a long time and always gets there (from play, 23 December 2026).
  * - **Tools** (game/practice.ts): climbing spikes help on trees, rock and walls; a grappling hook
  *   with a rope on walls and rock faces; a rope going down, and it softens a fall.
  */
@@ -19,7 +21,8 @@ import { treeKind, treeShape } from '@worldforge/core/local/trees';
 import type { Aloft } from '../game';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
-import { LEVEL_M } from '../levels';
+import { Skills } from '../../actors/components/index';
+import { LEVEL_M, stepBetween } from '../levels';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { cheb } from '../../util';
 import { DEEP_BELOW, inTheDeep } from '../camp';
@@ -42,9 +45,11 @@ const WALLS: Record<string, { m: number; what: string }> = {
 };
 /** How far one sees over the land from up a tree, and from a wall (m; game/discovery.ts). */
 const LOOKOUT_M = { tree: 2500, wall: 1500 };
+/** Seconds a metre of rock takes, worked up ledge by ledge, and how it tires. */
+const SLOWLY_S = 480, SLOWLY_TIRES = 0.8;
 
 export class Climbing extends FieldWork {
-  static readonly IDS = new Set(['climb', 'lookout', 'climb_in', 'climb_out', 'climb_thru']);
+  static readonly IDS = new Set(['climb', 'lookout', 'climb_in', 'climb_out', 'climb_thru', 'climb_slow']);
 
   /**
    * The level the wanderer walks the streets on: the ground (null) on the land; in the deep, the
@@ -173,11 +178,21 @@ export class Climbing extends FieldWork {
       if (x === g.px && y === g.py) out.push({ id: 'lookout', label: g.aloft.kind === 'tree' ? 'Look out over the land' : 'Look out from the wall' });
       return out;
     }
+    const rock = this.faceAt(x, y);
+    if (rock) out.push({ id: 'climb_slow', label: `Work your way ${rock.up ? 'up' : 'down'} the rock face slowly, ${rock.m} m (about ${Math.round((rock.m * SLOWLY_S) / 60)} minutes; sure, but tiring)`, why: this.s.people.at(x, y, null) ? 'Someone is in the way.' : null });
     const w = this.outside() ? this.windowAbove(x, y) : null;
     if (w) out.push({ id: 'climb_in', label: `Climb the wall to the window above, ${w.m} m (Climbing: ${chance(w.m, true)} in 100)`, why: this.s.people.at(w.x, w.y, w.z) ? 'Someone is at the window.' : null });
     const c = this.climbable(x, y);
     if (c && !(x === g.px && y === g.py)) out.push({ id: 'climb', label: `Climb ${c.what}, ${c.m} m (Climbing: ${Math.round(this.s.practice.climbChance(c.m, true, this.s.invSlow(), c.kind))} in 100)`, why: this.s.people.at(x, y, null) ? 'Someone is in the way.' : null });
     return out;
+  }
+
+  /** A rock face of the land between the wanderer and a tile beside them: how high, and which way. */
+  private faceAt(x: number, y: number): { m: number; up: boolean } | null {
+    const g = this.g, map = g.map;
+    if (g.z !== null || cheb({ x, y }, g.px, g.py) !== 1 || !map.passableAt(x, y, null) || stepBetween(map.level(g.px, g.py), map.level(x, y)) !== 'cliff') return null;
+    const d = map.elev(x, y) - map.elev(g.px, g.py);
+    return { m: Math.abs(d), up: d > 0 };
   }
 
   /** Climbs up from beside the tile (walked to by the skill menu), or looks out from where one is. */
@@ -186,6 +201,7 @@ export class Climbing extends FieldWork {
     if (what === 'lookout') return this.lookout();
     if (what === 'climb_in' || what === 'climb_out') return this.throughWindow(what === 'climb_in', x, y);
     if (what === 'climb_thru') return this.overSill(x, y);
+    if (what === 'climb_slow') return this.slowly(x, y);
     const c = this.climbable(x, y);
     if (!c || g.aloft || cheb({ x, y }, g.px, g.py) > 1) return;
     const r = g.climb?.(c.m, true, { what: c.what, kind: c.kind }) ?? { ok: true, seconds: 30 };
@@ -197,6 +213,22 @@ export class Climbing extends FieldWork {
       g.aloft = c;
       g.say(c.kind === 'tree' ? `From up ${c.what} you see over the land about. Step off to climb down; look out to see further.` : `You stand on top of ${c.what}. Walk along it, or step off either side to climb down.`);
     }
+    this.s.advance(0);
+  }
+
+  /** Ledge by ledge: a long time, and no fall. */
+  private slowly(x: number, y: number): void {
+    const g = this.g, f = this.faceAt(x, y), n = this.s.needs();
+    if (!f || this.s.people.at(x, y, null)) return;
+    g.activity = 'work';
+    this.s.advance(f.m * SLOWLY_S);
+    if (this.s.state.dead || g.z !== null) return;
+    if (n) n.d.fatigue = Math.min(140, n.d.fatigue + f.m * SLOWLY_TIRES);
+    this.s.player?.get(Skills)?.practise('climbing', 0.5, g.time);
+    g.px = x;
+    g.py = y;
+    g.say(f.up ? 'You go up it a ledge at a time, and rest on every one. It is not how a goat would do it. You are up.' : 'You let yourself down it a ledge at a time, face to the rock. You are down.');
+    g.refresh();
     this.s.advance(0);
   }
 

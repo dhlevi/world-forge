@@ -51,6 +51,8 @@ export interface Hand {
   ashore?: boolean;
   /** Leaves at the next port, whatever is done. */
   quits?: boolean;
+  /** Signed on in a haven, or out of a pirate: has no quarrel with what is done at sea. */
+  rogue?: boolean;
   /** Has been in the company: kept as they are. */
   been?: boolean;
   actor?: ActorData;
@@ -165,13 +167,14 @@ export class Crew {
     const s = this.s, m = s.markets.at(portId), key = this.key(portId);
     if (!m || this.offers.has(key)) return this.forHire(portId);
     const seed = s.o.settings.seed, r = mulberry32(hashString(`${seed}#crew#${key}`)), city = m.tier === 'city', small = m.tier === 'village', posts: Post[] = [];
-    for (const p of POST_ORDER) if (p !== 'hand' && !small) for (let i = 0; i < (city ? 2 : 1); i++) if (r() < (city ? 0.55 : 0.4) && (m.port || p === 'helm' || p === 'cook')) posts.push(p);
-    const n = small ? 1 + Math.floor(r() * 2) : city ? 8 + Math.floor(r() * 6) : 4 + Math.floor(r() * 4);
+    for (const p of POST_ORDER) if (p !== 'hand' && (!small || s.piracy.isHaven(m))) for (let i = 0; i < (city ? 2 : 1); i++) if (r() < (city ? 0.55 : 0.4) && (m.port || p === 'helm' || p === 'cook')) posts.push(p);
+    const den = s.piracy.isHaven(m), n = den ? 9 + Math.floor(r() * 6) : small ? 1 + Math.floor(r() * 2) : city ? 8 + Math.floor(r() * 6) : 4 + Math.floor(r() * 4);
     for (let i = 0; i < n; i++) posts.push('hand');
     const { culture, names } = await s.deck.names(`crew#${key}`, posts.length, r, 0.3, portId), f = s.markets.labour(m);
     this.offers.set(key, posts.map((post, i): Hand => {
       const k = post === 'hand' ? 12 + Math.floor(r() * 28) : 24 + Math.floor((r() + r()) * 24);
-      return this.made(`crew:${key}:${i}`, post, k, wageFor(post, k, f), { culture, names: names[i] }, r, !m.port);
+      const h = this.made(`crew:${key}:${i}`, post, k, wageFor(post, k, f * (den ? 1.4 : 1)), { culture, names: names[i] }, r, !m.port);
+      return den ? this.rough(h, r) : h;
     }));
     return this.forHire(portId);
   }
@@ -179,6 +182,42 @@ export class Crew {
     const p = this.s.deck.folk(id, post === 'hand' && river ? 'boatman' : POSTS[post].trade, r, { ...who, rough: post !== 'mate' && post !== 'surgeon', skill: 14 + Math.floor(r() * 18) });
     p.traits = [NATURES[hashString(`${id}#nature`) % NATURES.length]];
     return { p, post, n, wage, paidTo: this.g.time, mood: MOOD_START, since: this.g.time };
+  }
+
+  /** One who has done this before. */
+  private rough(h: Hand, r: () => number): Hand {
+    h.rogue = true;
+    h.p.skill = 28 + Math.floor(r() * 20);
+    return h;
+  }
+  /** Some of a prize's people come across (game/water/piracy.ts). Returns their names. */
+  press(ship: OwnShip, n: number, key: string, rogue: boolean): string[] {
+    const r = mulberry32(hashString(`press#${key}`)), out: string[] = [], culture = ship.crew?.list[0]?.p.culture ?? 0;
+    for (let i = 0; i < n; i++) {
+      const female = r() < 0.2, full = (female ? ['Una', 'Brid', 'Hild', 'Maud', 'Sefa'] : ['Arn', 'Tam', 'Odo', 'Wat', 'Kell', 'Joss', 'Perrin', 'Ned'])[Math.floor(r() * (female ? 5 : 8))], k = 15 + Math.floor(r() * 25);
+      const h = this.made(`crew:press:${key}:${i}`, 'hand', k, wageFor('hand', k), { culture, names: { female, full } }, r);
+      if (rogue) this.rough(h, r);
+      h.mood = 48;
+      (ship.crew ??= { list: [], day: this.g.time }).list.push(h);
+      out.push(h.p.given);
+    }
+    return out;
+  }
+  bunksLeft(ship: OwnShip): number {
+    return Math.max(0, BUNKS[ship.hull] - this.list(ship).length);
+  }
+  /** Some of them put aboard another. */
+  send(from: OwnShip, to: OwnShip, who: Hand[], day: number): void {
+    if (!from.crew) return;
+    from.crew.list = from.crew.list.filter((h) => !who.includes(h));
+    to.crew = { list: who, day };
+    const d = this.s.voyages.v?.deck;
+    for (const h of who) {
+      if (d) d.folk = d.folk.filter((p) => p.id !== h.p.id);
+      const r = this.s.deck.on ? this.s.people.person(h.p.id) : undefined;
+      if (r) this.s.people.drop(r);
+    }
+    if (!from.crew.list.length) from.crew = undefined;
   }
 
   /** The port she lies at, where hands are taken on and paid off. */
@@ -355,6 +394,10 @@ export class Crew {
   /** Something that touches them all. */
   all(ship: OwnShip, by: number): void {
     for (const h of this.aboard(ship)) this.move(h, by);
+  }
+  /** Something that touches one of them. */
+  stir(h: Hand, by: number): void {
+    this.move(h, by);
   }
   private move(h: Hand, by: number): void {
     // (Some take things harder than others.)

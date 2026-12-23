@@ -5,9 +5,9 @@
  * apps/game rules/homestead.ts: four paces by four, five by five, seven by five; of logs, of stone or of
  * mud brick, on an earth floor).
  *
- * - **Where:** the country is cut into cells of STEAD_CELL tiles, and each may hold one: many within a
- *   morning's walk of a village or a town, fewer farther out, and now and then a lodge in the deep
- *   wild. On level, dry ground, clear of settlements, roads, tracks, lairs and cursed land.
+ * - **Where:** the country is cut into cells of STEAD_CELL tiles, and each may hold one: some hard by a
+ *   village or a town, few a morning's walk from it, and hardly ever a lodge in the deep wild (`steadOdds`;
+ *   thinned from play, 23 December 2026: they had been everywhere). On level, dry ground, clear of settlements, roads, tracks, lairs and cursed land.
  * - **What:** a farm near the settled lands, a croft farther out, a hunter's or hermit's lodge beyond.
  *
  * `planStead` is pure: the map generator lays the homesteads it finds (local/chunk.ts), and the game lays
@@ -24,6 +24,14 @@ import type { SurfaceEdit } from './under';
 export const STEAD_CELL = 1400;
 /** A homestead's ground reaches so far from its middle (tiles). */
 export const STEAD_R = 15;
+/** The chance that a cell of the country (some two kilometres across) holds one, by how far it is from any settlement's bounds (km). */
+export const steadOdds = (km: number): number => (km < 2.5 ? 0.24 : km < 6 ? 0.09 : km < 14 ? 0.035 : km < 30 ? 0.012 : 0.005);
+/**
+ * The land about a homestead comes down (or up) to it at a walk: from the edge of its ground outward, no tile stands higher above its
+ * floor, or lower below it, than so much a tile (m), as far as APRON tiles (from play, 23 December 2026: in rough country one
+ * could lie in a pit of rock faces).
+ */
+export const APRON = 40, APRON_M = 1;
 /** Closer to a homestead of the wanderer's than this (tiles), none is laid. */
 export const STEAD_AVOID = 40;
 
@@ -44,6 +52,8 @@ type XY = [number, number];
 
 export interface SteadPlan {
   site: SteadSite;
+  /** The height its house and yard stand at (m). */
+  floorM: number;
   edits: SurfaceEdit[];
   /** The tiles ("x,y") of the byre, the pen and the field: what a household builds last. */
   later: Set<string>;
@@ -175,7 +185,7 @@ export function planStead(site: SteadSite, floorM: number): SteadPlan {
   each(L.yard, (x, y) => {
     if (!edits.get(at(x, y).join())?.object) yard.push(at(x, y));
   });
-  return { site, edits: [...edits.values()], later, roofs, house: { ...box(hx, hy, I.w, I.h), door }, beds, seats, yard, field, pen, beasts };
+  return { site, floorM, edits: [...edits.values()], later, roofs, house: { ...box(hx, hy, I.w, I.h), door }, beds, seats, yard, field, pen, beasts };
 }
 
 /** The homesteads of the world's country, found cell by cell and laid out once each. */
@@ -207,7 +217,7 @@ export class Steads {
   private find(cx: number, cy: number): SteadSite | null {
     const lw = this.lw, seed = (lw.seedOf('steads') ^ Math.imul(cx, 0x27d4eb2d) ^ Math.imul(cy, 0x165667b1)) >>> 0, r = mulberry32(seed);
     const roll = r();
-    if (roll >= 0.42) return null;
+    if (roll >= steadOdds(0)) return null;
     for (let n = 0; n < 7; n++) {
       const x = Math.floor((cx + 0.05 + 0.9 * r()) * STEAD_CELL), y = Math.floor((cy + 0.05 + 0.9 * r()) * STEAD_CELL);
       const [mx, my] = lw.tileCentre(x, y);
@@ -218,7 +228,7 @@ export class Steads {
         const c = lw.frame.fromLL(s.lon, s.lat);
         km = Math.min(km, (DMath.hypot2(c[0] - mx, c[1] - my) - s.radiusM) / 1000);
       }
-      if (km < 0.4 || roll >= (km < 6 ? 0.42 : km < 14 ? 0.2 : km < 30 ? 0.07 : 0.03)) continue;
+      if (km < 0.4 || roll >= steadOdds(km)) continue;
       if (this.avoid.some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) < STEAD_AVOID)) continue;
       const walls = this.ground(x, y, r());
       if (!walls) continue;
@@ -258,9 +268,9 @@ export class Steads {
     return lw.steadWalls(lon, lat, hi, pick);
   }
 
-  /** The homesteads within reach of a box of tiles, laid out. */
-  near(x0: number, y0: number, x1: number, y1: number): SteadPlan[] {
-    const out: SteadPlan[] = [], R = STEAD_R + 1;
+  /** The homesteads within reach of a box of tiles (their ground, and `over` tiles about it), laid out. */
+  near(x0: number, y0: number, x1: number, y1: number, over = 1): SteadPlan[] {
+    const out: SteadPlan[] = [], R = STEAD_R + over;
     for (let cy = Math.floor((y0 - R) / STEAD_CELL); cy <= Math.floor((y1 + R) / STEAD_CELL); cy++) for (let cx = Math.floor((x0 - R) / STEAD_CELL); cx <= Math.floor((x1 + R) / STEAD_CELL); cx++) {
       const s = this.siteIn(cx, cy);
       if (!s || s.x + R < x0 || s.x - R > x1 || s.y + R < y0 || s.y - R > y1) continue;

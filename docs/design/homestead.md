@@ -410,8 +410,9 @@ Numbers in `rules/home-world.ts`; tests in `homeworld-test.ts`.
   same cabins and huts (four paces by four, five by five, seven by five; log, stone or mud brick, by the land).
   - **A farm** near the settled lands: a house, a byre and a fenced pen, a field, a garden, a well, an oven. **A
     croft** farther out: a house, a garden and a small field. **A lodge** beyond: a hunter's or hermit's hut.
-  - **How many:** one to every ten or twenty square kilometres near villages and towns, few past 15 km, now and
-    then one in the deep wild. On level, dry ground, clear of roads, tracks, lairs and cursed land.
+  - **How many:** some one to every fifty square kilometres about the towns, most of them hard by a settlement, few past
+    6 km, hardly any in the deep wild (thinned from play, 23 December 2026). On level, dry ground, clear of roads, tracks, lairs
+    and cursed land; the land about each graded to it for 40 tiles, so that none lies in a pit of cliffs.
   - **Who:** a family of the land's people, at work by day and abed by night, with a herd in the pen, hens and
     a dog. The rules of any private house hold (knocking, trespass, theft).
   - They are marked on the travel map once their country has been seen, and listed under G as Homesteads.

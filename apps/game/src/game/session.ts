@@ -75,7 +75,9 @@ import { Modesty } from './law/modesty';
 import { Denounce } from './law/denounce';
 import { CaravanFight } from './economy/caravan-fight';
 import { Scene } from './scene';
+import { Piracy } from './water/piracy';
 import { Ships } from './water/ships';
+import { shutIn } from './ways-out';
 import { Deck } from './water/deck';
 import { Boats } from './water/boats';
 import { Ferries } from './water/ferries';
@@ -389,6 +391,8 @@ export class PlaySession {
   readonly deck = new Deck(this);
   /** Ships of the wanderer's own (game/water/ships.ts; water.md, W6c). */
   readonly ships = new Ships(this);
+  /** Ships met with at sea, taken, and the price of it (game/water/piracy.ts; water.md, W6e). */
+  readonly piracy = new Piracy(this);
   /** What is going on about the wanderer, kept in a save (game/scene.ts). */
   readonly scene = new Scene(this);
   /** A cargo of one's own, bought and sold by the lot at the docks (game/economy/cargo.ts). */
@@ -949,6 +953,12 @@ export class PlaySession {
     }
     if (this.game.z !== null) {
       this.game.say('You must go down to the ground first.');
+      this.game.updateHud();
+      return;
+    }
+    // Shut in by rock faces (from play, 23 December 2026): the road begins where one can walk away (game/ways-out.ts).
+    if (!o.quiet && this.state.mode === 'local' && !this.shapes.flies() && !this.game.levitating() && shutIn(this.map, this.game.px, this.game.py)) {
+      this.game.say('There is no way out of here on foot: rock, or a wall, on every side. (Walk into a rock face, and again, to climb it; or right-click it to work your way up slowly.)');
       this.game.updateHud();
       return;
     }

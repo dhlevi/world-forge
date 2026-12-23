@@ -15,6 +15,7 @@ const view = computed(() => {
   const port = screen.port;
   return {
     money: s.player?.get(Inventory)?.money() ?? 0,
+    wanted: s.piracy.wanted(), havens: s.piracy.known().map((m) => m.name),
     yard: port && st.ready ? ships.yard(port).map((h) => ({ h, d: HULLS[h], why: ships.whyNotBuy(h) })) : [],
     list: ships.own.map((x) => ({
       x, d: HULLS[x.hull], here: !!port && x.at.port === port, held: ships.held(x), dues: ships.dues(x), wages: ships.crew.wages(x), hands: ships.crew.list(x).length, mood: moodWord(ships.crew.mood(x)), days: Math.floor(ships.crew.days(x)), why: ships.whyNotBoard(x, port ?? undefined), mend: mendCost(x.hull, x.sound), worth: ships.worth(x),
@@ -37,9 +38,9 @@ const view = computed(() => {
       <div class="row">
         <input v-if="st.name === v.x.id" class="name" :value="v.x.name" maxlength="32" @keydown.enter="screen.rename(v.x, ($event.target as HTMLInputElement).value)" @vue:mounted="({ el }: any) => el.select()" />
         <template v-else><b>{{ cap(v.x.name) }}</b> <button class="link small" title="Give her another name" @click="st.name = v.x.id">rename</button></template>
-        <span class="dim">{{ v.d.name }}; {{ soundWords(v.x.sound) }}; {{ v.held }} of {{ v.d.hold }} lots</span>
+        <span class="dim">{{ v.d.name }}; {{ soundWords(v.x.sound) }}{{ v.x.stolen ? '; not honestly come by' : '' }}; {{ v.held }} of {{ v.d.hold }} lots</span>
         <span class="grow" />
-        <span class="dim">{{ v.aboard ? 'you are aboard' : v.x.at.port ? `at ${v.x.at.name}` : `at anchor by ${v.x.at.name}` }}</span>
+        <span class="dim">{{ v.aboard ? 'you are aboard' : v.x.due ? `on her way in to ${v.x.at.name}` : v.x.at.port ? `at ${v.x.at.name}` : `at anchor by ${v.x.at.name}` }}</span>
       </div>
       <p v-if="v.words" class="dim small">In her hold: {{ v.words }}.</p>
       <p class="dim small">{{ v.hands ? `A crew of ${v.hands}, ${v.mood}` : 'No crew' }}; stores for {{ v.days }} days.</p>
@@ -56,6 +57,8 @@ const view = computed(() => {
         <span v-if="v.why" class="dim small">{{ v.why }}</span>
       </div>
     </section>
+    <p v-for="w in view.wanted" :key="w.realm" class="small wanted">Wanted for piracy in {{ w.name }}: {{ moneyText(w.price) }} on your head. Its ports are shut to you.</p>
+    <p v-if="view.havens.length" class="dim small">Havens you know of: {{ view.havens.join(', ') }}.</p>
     <template v-if="screen.port">
       <h3>The yard</h3>
       <p v-if="!st.ready" class="dim">You walk along the slips, asking for the shipwright...</p>
@@ -81,5 +84,6 @@ const view = computed(() => {
 .acts button { padding: 3px 9px; font-size: 0.9em; }
 .link { background: none; border: none; padding: 0 4px; color: var(--accent); cursor: pointer; }
 .name { width: 16em; }
+.wanted { color: #e09a78; }
 .msg { color: var(--accent); min-height: 1.3em; margin-top: 6px; }
 </style>

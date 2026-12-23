@@ -341,12 +341,17 @@ export class Conversation {
     a.changed();
   }
 
+  private atMercy(): boolean {
+    return this.r.plight === 'yielded' || this.r.plight === 'down' || this.r.plight === 'bound';
+  }
   options(): TalkOption[] {
     if (this.over) return [{ id: 'bye', label: 'Leave them be' }];
     // A mind broken by magic (Stage M16: Feeblemind): there is no talking with them.
     if (this.s.magic.top.feebleminded(this.r)) return [{ id: 'bye', label: 'Leave them be (they stare, and mumble nonsense)' }];
     const v = this.regard(), cold = v <= -12;
     const out: TalkOption[] = [];
+    // One yielded, fallen or bound: what becomes of them, first (from play, 23 December 2026; screens/mercy.ts).
+    if (this.atMercy()) out.push({ id: 'mercy', label: `Deal with ${this.r.p.female ? 'her' : 'him'}: ${this.r.p.female ? 'she' : 'he'} is at your mercy` });
     // What their tongue allows: the simplest questions, and talk (`GRASP`).
     const simple = this.tongueBars(GRASP.simple), talk = this.tongueBars(GRASP.talk);
     if (!this.s.people.opinions.has(this.r.p.id, 'name')) out.push({ id: 'who', label: 'Who are you?', why: simple });
@@ -457,7 +462,7 @@ export class Conversation {
   }
 
   /** Asks or does a thing; returns what to open (a shop, or the place's scene), if anything. */
-  ask(id: string): { open?: 'shop' | 'scene' | 'deep' | 'crafting' | 'brewing' | 'voyage'; place?: SitePlace; keeper?: Resident; port?: string } | void {
+  ask(id: string): { open?: 'shop' | 'scene' | 'deep' | 'crafting' | 'brewing' | 'voyage' | 'mercy'; place?: SitePlace; keeper?: Resident; port?: string } | void {
     const o = this.options().find((x) => x.id === id);
     if (!o || o.why) return;
     this.lines.push({ who: 'you', text: o.label });
@@ -561,6 +566,8 @@ export class Conversation {
           : `${moneyText(HIRE_BASE)}, and half a copper a kilometre. Say where across, and I will row you there.`);
         return { open: 'deep' };
       }
+      case 'mercy':
+        return { open: 'mercy' };
       case 'place':
         this.say('Here is what we have.');
         return { open: 'scene' };

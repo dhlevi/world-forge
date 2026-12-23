@@ -14,15 +14,18 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { moneyText } from '../../actors/components/index';
 import { Inventory } from '../../actors/items/inventory';
 import { COURSE_KM, HULLS, MEND_DAYS, mendCost, RESALE, ROW_KM, ROW_S, ROW_S_KM, soundWords, STORM, WEAR_DAY, wayOf, type Hull } from '../../rules/own-ship';
+import { FENCE_SHIP } from '../../rules/piracy';
 import { shipName } from '../../rules/ship';
 import { cap, kmBetween } from '../../util';
 import type { MarketNode } from '../../worker/protocol';
 import type { PlaySession } from '../session';
-import { Crew, type CrewData } from './crew';
+import { Crew, type CrewData, type Hand } from './crew';
 import type { DeckData } from './deck';
 import { RIVER_DOWN_KMH, RIVER_UP_KMH, type VoyageData } from './voyages';
 
 const DAY = 86400;
+/** How far off a haven known of is still worth a course (km). */
+const HAVEN_KM = 3000;
 type LL = [number, number];
 
 export interface OwnShip {
@@ -37,6 +40,9 @@ export interface OwnShip {
   /** Her crew (game/water/crew.ts), and her stores (days of one's food and water). */
   crew?: CrewData;
   food?: number;
+  /** On her way in under a prize crew: till when; and whether she was another's (game/water/piracy.ts). */
+  due?: number;
+  stolen?: boolean;
   /** What her harbour holds her for besides its dues (wages of those who have left her). */
   debt?: number;
   /** Her deck as it was left: who is aboard, and what lies about. */
@@ -122,10 +128,20 @@ export class Ships {
     if (v?.own === ship.id && v.deck) v.deck.name = t;
   }
   worth(ship: OwnShip): number {
-    return Math.round(HULLS[ship.hull].price * RESALE * (0.3 + 0.7 * ship.sound));
+    return Math.round(HULLS[ship.hull].price * RESALE * (0.3 + 0.7 * ship.sound) * (ship.stolen ? FENCE_SHIP : 1));
+  }
+  /** One taken at sea, sent in with some of the crew (game/water/piracy.ts). */
+  prize(x: { name: string; hull: Hull; sound: number; lots: [number, number][]; stolen: boolean; to: MarketNode; days: number }, hands: Hand[], from: OwnShip): OwnShip {
+    const now = this.g.time, due = now + x.days * DAY, ship: OwnShip = { id: `own${++this.bought}`, name: x.name, hull: x.hull, sound: x.sound, at: { lon: x.to.lon, lat: x.to.lat, port: x.to.id, name: x.to.name }, since: due, due, food: 0, ...(x.stolen ? { stolen: true } : {}) };
+    this.own.push(ship);
+    this.crew.send(from, ship, hands, due);
+    for (const [k, n] of x.lots) if (n > 0) this.s.cargo.lots.push({ k, n, paid: 0, at: `ship:${ship.id}`, ...(x.stolen ? { hot: true } : {}) });
+    return ship;
   }
   sell(ship: OwnShip): string {
     if (!ship.at.port || ship === this.aboard()) return 'She must lie at a port.';
+    if (ship.due !== undefined) return 'She has not come in yet.';
+    if (ship.stolen && !this.s.piracy.haven(ship.at.port)) return 'The shipwright walks round her twice, and asks where you had her from. You find that you have somewhere to be.';
     if (this.cargoIn(ship)) return 'There is cargo of yours in her hold.';
     if (this.crew.aboard(ship).length) return 'She has a crew aboard: pay them off first.';
     const due = this.dues(ship), got = this.worth(ship) - due;
@@ -151,7 +167,7 @@ export class Ships {
   // ---- What is owed ---------------------------------------------------------------------------------
 
   dues(ship: OwnShip): number {
-    return (ship.debt ?? 0) + (ship.at.port && ship !== this.aboard() ? Math.floor((this.g.time - ship.since) / DAY) * HULLS[ship.hull].due : 0);
+    return (ship.debt ?? 0) + (ship.at.port && ship !== this.aboard() ? Math.max(0, Math.floor((this.g.time - ship.since) / DAY)) * HULLS[ship.hull].due : 0);
   }
   /** One of them no longer the wanderer's: sold, sunk or taken. */
   lose(ship: OwnShip): void {
@@ -171,6 +187,7 @@ export class Ships {
     const s = this.s;
     if (s.voyages.active) return 'You are aboard another.';
     if (s.state.dead || s.heldWhy() || s.pursuer()) return 'Not now.';
+    if (ship.due !== undefined) return `She is on her way in to ${ship.at.name}: ${Math.max(1, Math.ceil((ship.due - this.g.time) / DAY))} days yet.`;
     if (ship.at.port) return ship.at.port !== port ? `She lies at ${ship.at.name}: go to the docks there.` : this.dues(ship) > (this.inv?.money() ?? 0) ? `The harbourmaster will not let her go till he has his ${moneyText(this.dues(ship))}.` : null;
     if (s.state.mode === 'deep' || s.belowLand()) return 'Not down here.';
     if (s.state.mode === 'local' && (this.g.z !== null || this.g.aloft)) return 'Come down to the shore first.';
@@ -261,7 +278,7 @@ export class Ships {
         return m ? [{ id: m.id, name: m.name, lon: m.lon, lat: m.lat }] : [];
       });
     }
-    return (s.markets.nodes ?? []).filter((m) => m.port && m.id !== v.to).map((m) => ({ id: m.id, name: m.name, lon: m.lon, lat: m.lat, km: kmBetween(lon, lat, m.lon, m.lat) })).filter((m) => m.km <= COURSE_KM).sort((a, b) => a.km - b.km).slice(0, 10).map(({ id, name, lon: x, lat: y }) => ({ id, name, lon: x, lat: y }));
+    return (s.markets.nodes ?? []).filter((m) => m.port && m.id !== v.to).map((m) => ({ id: m.id, name: m.name, lon: m.lon, lat: m.lat, km: kmBetween(lon, lat, m.lon, m.lat) })).filter((m) => m.km <= COURSE_KM).sort((a, b) => a.km - b.km).slice(0, 10).map(({ id, name, lon: x, lat: y }) => ({ id, name, lon: x, lat: y })).filter((m) => !s.piracy.shut(m.id) && !s.piracy.d.havens.includes(m.id)).concat(s.piracy.known().filter((m) => m.id !== v.to && kmBetween(lon, lat, m.lon, m.lat) <= HAVEN_KM).map((m) => ({ id: m.id, name: `${m.name} (a haven)`, lon: m.lon, lat: m.lat })));
   }
   /** The place chosen on the travel map, if there is one to make for. */
   chosen(): Dest | null {
@@ -275,7 +292,8 @@ export class Ships {
   async plot(to: Dest): Promise<Course | string> {
     const s = this.s, ship = this.aboard(), v = s.voyages.v;
     if (!ship || !v) return 'You are not aboard.';
-    const h = HULLS[ship.hull], from = s.voyages.at();
+    const h = HULLS[ship.hull], from = s.voyages.at(), shut = s.piracy.shut(to.id);
+    if (shut) return shut;
     if (to.id && s.epidemics.isShut(to.id)) return `${to.name} is shut against a sickness: no ship will put in there.`;
     if (h.river) {
       const l = (await s.voyages.riverWay(v.to)).find((x) => x.to === to.id);
@@ -310,7 +328,7 @@ export class Ships {
     const s = this.s, v = s.voyages.v, ship = this.aboard();
     if (!v || !ship || v.lying) return;
     const there = v.done >= v.hours, [lon, lat] = there ? v.b : s.voyages.at();
-    const d: Dest = there ? { name: v.toName, lon, lat, ...(v.to ? { id: v.to } : {}) } : { name: `the way to ${v.toName}`, lon, lat };
+    const shut = there && s.piracy.shut(v.to), d: Dest = there ? { name: shut ? `${v.toName}, out of reach of the harbour` : v.toName, lon, lat, ...(v.to && !shut ? { id: v.to } : {}) } : { name: `the way to ${v.toName}`, lon, lat };
     // (A riverboat between towns makes on for the next: there is nowhere to lie.)
     if (!there && HULLS[ship.hull].river) return;
     const deck = v.deck;

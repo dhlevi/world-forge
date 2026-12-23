@@ -36,7 +36,7 @@ import { type TunnelLine } from './tunnels';
 import { type UnderPlan } from './under';
 import { rasterise } from './chunk-raster';
 import { UnderWorld } from './chunk-under';
-import { Steads, type SteadWalls } from './steads';
+import { APRON, APRON_M, STEAD_R, Steads, type SteadWalls } from './steads';
 import { layFloors } from './chunk-floors';
 import { B_DOOR, B_DOORWAY, B_FLOOR, B_OUT, B_WALL, B_WINDOW, CHUNK, ckey, FORD_HALF_M, GAP_EVERY, GAP_M, LEVEL_M, pick, pointInPoly, ROAD_W, segCross, segDist2, squared, TILE_M, TREE_THINNING, WAY_HW, type LocalItem, type LocalPlan, type Seg, type BuildingRaster } from './chunk-shared';
 export { CHUNK, LEVEL_M, TILE_M };
@@ -1372,7 +1372,13 @@ export class LocalWorld {
       built[k] = 1;
     }
 
-    // ---- Homesteads out in the country (local/steads.ts).
+    // ---- Homesteads out in the country (local/steads.ts): the land about each graded to it first, so that it can be walked up to.
+    for (const st of this.steads.near(tx0, ty0, tx0 + CHUNK - 1, ty0 + CHUNK - 1, APRON)) for (let y = 0; y < CHUNK; y++) for (let x = 0; x < CHUNK; x++) {
+      const k = y * CHUNK + x, ax = tx0 + x - st.site.x, ay = ty0 + y - st.site.y, d = Math.sqrt(ax * ax + ay * ay) - STEAD_R;
+      if (d > APRON || built[k] || isWaterTile(k)) continue;
+      const most = Math.round(Math.max(0, d) * APRON_M);
+      elev[k] = Math.max(st.floorM - most, Math.min(st.floorM + most, elev[k]));
+    }
     const steads = this.steads.near(tx0, ty0, tx0 + CHUNK - 1, ty0 + CHUNK - 1);
     for (const st of steads) for (const e of st.edits) {
       const x = e.x - tx0, y = e.y - ty0;

@@ -410,7 +410,7 @@ servant follows the wanderer.
 - **What happens at sea** happens to them: the one overboard is one of them, a sickness lays some up, a storm may hurt one, and the dead are missed.
 - **Ashore:** any of them content enough comes along as one of the company (sort `crew`, on the ship's wages), and goes back to their post when the wanderer goes aboard. The rest stay with her: in harbour on
   their wages, drifting off when three weeks unpaid; at anchor on her stores, till they have had enough and take her in to the nearest port.
-- **Not yet:** a share of prizes (W6e); a hand raised to a post; talk among them.
+- **Not yet:** a hand raised to a post; talk among them.
 
 ### W6e: pirates, hunted and as one is
 
@@ -419,6 +419,28 @@ servant follows the wanderer.
 - **Being one:** another ship hailed and boarded, its cargo and purse taken; the realms' navies and
   the ports' watches then hunt the wanderer (a price on their head at sea; ports of that realm shut
   to them); a pirates' haven (a lawless port) where prizes are sold and pirate crews hired.
+
+#### W6e, as built (23 December 2026)
+
+`rules/piracy.ts` (the sorts of ship, a chase, prices), `game/water/piracy.ts` (what is met with, and what comes of it), `game/water/boarding.ts` (two ships rail to rail). All of
+it aboard a ship of one's own; a passenger's voyage is as it was.
+
+- **A sail** on about one day in six: a coaster, a merchantman, or now and then a pirate. Let by, hailed (news, and a gladder crew), or chased. Pirates come after one as they always have, and so,
+  near the ports of a realm that wants the wanderer, do its ships of war (7 to 25 days in a hundred, by the price on their head).
+- **A chase** goes turn by turn: by the two ships' way (hull, soundness, hands, helmsman), Sailing, and the wind. Run from, a third of the cargo can go over the side for speed; pirates can be bought off (a
+  fifth of the purse, a quarter of the cargo); one may turn and fight. Run after, a friendly flag may do it at once (Deception).
+- **Come up with,** she may strike when called on (Intimidation, and the hands at each rail), or is boarded. The two ships lie rail to rail, hers laid out whole beside one's own, with her hatch and what is
+  below it, and the crews fight from deck to deck. Honest sailors give up with a third of them left; pirates with a fifth; marines not at all.
+- **A prize** stays alongside till one is done with her: her chest (half to the hands, or all of it kept, and they remember that), as much of her cargo as there is room for, a few of her people who will sign,
+  a look round her on foot, a prize crew to sail her in; then let go, or burnt. A pirate's go to any honest port; anyone else's only to a haven.
+- **Piracy** (any but a pirate taken) puts a price on the wanderer's head in the realm whose ship she was: 250 to 1,500 copper, 150 for each of her dead, a part of what was taken, and 400 for burning her. That realm's
+  ports are shut to one's ships, ships of one's own lying there are seized within the week, and the charge is posted in its towns (`piracy`, world/law.ts: from 900 the rope, unless the law is mild; under it, a fine and
+  weeks in the cells). It fades by 1.5 a day; a pardon is had at a keep or town hall for half as much again. Honest hands take it ill, and may leave; greedy and cruel ones like it.
+- **Taken** by a ship of war (given up, or beaten): the ship is lost, and the wanderer is carried in irons to the realm's nearest port, tried, and put in its cells, or the condemned one.
+- **Pirates** taken: 45 copper a head from any honest harbourmaster, and a name for it.
+- **Havens:** about one in nine of the smaller ports asks no questions. Learnt of from a pirate's crew, or by going there. Marked cargo sells there (three quarters of the price) and nowhere else, and so do stolen
+  ships; nobody is posted or seized; nine to fourteen rough hands are for hire, who mind nothing.
+- **Not yet:** a letter of marque; pirates met twice by name; one's own ship attacked while the wanderer is ashore.
 
 ### Not in W6
 

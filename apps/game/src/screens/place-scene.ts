@@ -289,6 +289,8 @@ export class PlaceScene {
     }
     // A deserter's name cleared at a court of the realm (game/law/desertion.ts).
     for (const j of this.play.session.desertion.optionsAt(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
+    // The bounty on pirates taken, and a pardon for one's own piracy (game/water/piracy.ts).
+    for (const j of this.play.session.piracy.optionsAt(p, this.h.site.id)) out.push({ id: j.id, label: j.label, disabled: j.why });
     // Swords and porters for hire (game/party.ts).
     if (hiresAt(p) && this.play.session.state.content.companions) out.push({ id: 'hire', label: 'Ask who is looking for work, to travel with you' });
     out.push({ id: 'look', label: 'Look around' });
@@ -352,6 +354,11 @@ export class PlaceScene {
     }
     if (id === 'guildgift') {
       const t = this.play.session.factions.gift(p);
+      if (t) say(t);
+      return;
+    }
+    if (id.startsWith('pirate:')) {
+      const t = this.play.session.piracy.act(id, this.h.site.id);
       if (t) say(t);
       return;
     }

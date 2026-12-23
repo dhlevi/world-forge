@@ -96,21 +96,21 @@ export const KNOWLEDGE: Record<KnowledgeKind, { name: string; traits: Attribute[
 /** How a level reads in words. */
 export function skillWord(v: number): string {
   if (v <= 0) return 'untrained';
-  if (v < 10) return 'a smattering';
-  if (v < 20) return 'novice';
-  if (v < 35) return 'beginner';
+  if (v < 10) return 'beginner';
+  if (v < 20) return 'apprentice';
+  if (v < 35) return 'novice';
   if (v < 50) return 'competent';
   if (v < 65) return 'journeyman';
   if (v < 75) return 'expert';
   if (v < 90) return 'master';
-  return 'among the best';
+  return 'legendary';
 }
 
 /** Fluency in a language, in words. */
 export function fluencyWord(v: number): string {
   if (v <= 0) return 'none';
   if (v < 20) return 'a few words';
-  if (v < 50) return 'broken';
+  if (v < 50) return 'conversational';
   if (v < 90) return 'fluent';
   return 'native';
 }

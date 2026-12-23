@@ -22,7 +22,7 @@ const crewWhy = computed(() => (void st.rev, screen.voyages.crewWhy(screen.byLan
 /** A cargo of one's own (game/economy/cargo.ts): what is to be had here by the lot, and what lies here of one's own. */
 const cargoOpen = ref(false);
 const offers = computed(() => (void st.rev, screen.fromId ? s.cargo.offers(screen.fromId) : []));
-const mine = computed(() => (void st.rev, screen.fromId ? s.cargo.at(screen.fromId).map((l) => ({ ...l, name: GOODS[l.k].name, sell: s.cargo.price(screen.fromId!, l.k, false) })) : []));
+const mine = computed(() => (void st.rev, screen.fromId ? s.cargo.at(screen.fromId).map((l) => ({ ...l, name: GOODS[l.k].name, sell: s.cargo.fetches(screen.fromId!, l) })) : []));
 /** Those going with the wanderer (the people escorted), whose fares are paid with theirs. */
 const company = computed(() => (void st.rev, screen.voyages.company()));
 const forWhom = computed(() => (company.value.length ? `, for you and ${company.value.length === 1 ? company.value[0] : `${company.value.length} more`}` : ''));
@@ -98,9 +98,9 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
         <button class="link" @click="cargoOpen = !cargoOpen">{{ cargoOpen ? '▾' : '▸' }} A cargo of your own{{ mine.length ? ` (${mine.reduce((t, l) => t + l.n, 0)} lots lying here)` : '' }}</button>
         <template v-if="cargoOpen">
           <p class="dim small">Goods by the lot ({{ LOT_KG }} kg), {{ screen.byLand ? 'carried with you on a wagon for a freight charge, and sold at the market where the caravan stops' : 'shipped with you for a freight charge on the passage you take, and sold at the docks where they land' }}.</p>
-          <div v-for="l in mine" :key="'m' + l.k" class="row small">
-            <span class="grow">{{ l.n }} × {{ l.name }} (paid {{ moneyWords(Math.round(l.paid / l.n)) }} a lot)</span>
-            <button :disabled="l.sell === null" @click="screen.sellLot(l.k)">{{ l.sell === null ? 'Not dealt in here' : `Sell a lot (${moneyWords(l.sell)})` }}</button>
+          <div v-for="l in mine" :key="'m' + l.k + (l.hot ? 'h' : '')" class="row small">
+            <span class="grow">{{ l.n }} × {{ l.name }}{{ l.hot ? ', marked' : '' }} (paid {{ moneyWords(Math.round(l.paid / l.n)) }} a lot)</span>
+            <button :disabled="l.sell === null" @click="screen.sellLot(l.k, l.hot)">{{ l.sell === null ? (l.hot ? 'Nobody honest will touch it' : 'Not dealt in here') : `Sell a lot (${moneyWords(l.sell)})` }}</button>
           </div>
           <div v-for="o in offers" :key="'o' + o.k" class="row small">
             <span class="grow">{{ o.name }}</span>

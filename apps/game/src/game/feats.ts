@@ -10,11 +10,14 @@
  * - **Leap:** across a gap (open air, a crevasse, a pit, water, molten lava) to firm ground two to
  *   four tiles off, in a straight line (Athletics, harder the wider the gap and the heavier the
  *   load). Fallen short, the wanderer goes into what was leapt (falls, or lands in the water).
+ * - **Over a fence:** walked into, and again: jumped, or scrambled over, to open ground on its far side (Athletics or Climbing,
+ *   the better of them; from play, 23 December 2026). A hedge is thicker and stakes are higher; a load is a hindrance to all of it.
  *
- * Part of the session (game/session.ts); the skill menu offers both (game/field/fieldcraft.ts).
+ * Part of the session (game/session.ts); the skill menu offers them (game/field/fieldcraft.ts).
  */
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { check, chanceFor, DC, type Mod } from '../actors/checks';
+import { Skills } from '../actors/components/index';
 import { Health } from '../actors/health';
 import { Needs } from '../actors/needs';
 import { FieldWork } from './field/fieldwork';
@@ -35,11 +38,15 @@ export type Beyond =
 const SIZE_DC: Record<string, number> = { tiny: -15, small: -8, medium: 0, large: 15, huge: 60 };
 /** How deep a crevasse and a pit are to fall into (m). */
 const GAP_M: Record<string, number> = { crevasse: 12, pit: 3, pit_dug: 2.5, pit_sprung: 2.5 };
+/** What can be got over, and how much harder than a picket fence. */
+const FENCES: Record<string, number> = { fence: 0, brush_fence: 5, windbreak: 5, stake_fence: 12, hedge: 15 };
+/** Seconds to go over a fence; and tries at one, held off while it is only bumped into. */
+const VAULT_S = 4;
 /** Seconds a shove takes, and a leap. */
 const SHOVE_S = 3, LEAP_S = 4;
 
 export class Feats extends FieldWork {
-  static readonly IDS = new Set(['leap']);
+  static readonly IDS = new Set(['leap', 'vault']);
 
   /** The open air of a level of the deep (core local/tiles.ts, U11). */
   private get air(): number {
@@ -256,8 +263,69 @@ export class Feats extends FieldWork {
     return Math.max(0, Math.min(100, Math.round(chanceFor(a, 'athletics', { difficulty: dc, mods }).chance)));
   }
 
+  // ---- Over a fence --------------------------------------------------------------------------------
+
+  /** A fence on a tile beside the wanderer that can be gone over: what it is, where one lands, and why not. Null if it is none. */
+  fenceAt(x: number, y: number): { what: string; x: number; y: number; hard: number; why: string | null } | null {
+    const g = this.g, dx = x - g.px, dy = y - g.py, o = OBJECT_TILES[g.map.objectAt(x, y, g.z)];
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1 || !o || FENCES[o.name] === undefined || g.aloft) return null;
+    const lx = x + dx, ly = y + dy, land = this.beyond(lx, ly, g.z, g.level), z = g.z;
+    const why = !g.map.loaded(lx, ly) || land.kind === 'wall' ? 'There is no room to come down on the other side.' : land.kind === 'drop' || land.kind === 'gap' ? 'There is a drop on the other side.' : z === null && g.map.level(lx, ly) > g.level + 1 ? 'The ground is too high beyond it.' : this.s.people.at(lx, ly, z) ?? this.s.fauna.at(lx, ly) ? 'Something is in the way on the other side.' : null;
+    return { what: o.look, x: lx, y: ly, hard: FENCES[o.name], why };
+  }
+  private vaultDc(hard: number): { skill: string; dc: number; mods: Mod[] } {
+    const load = this.s.invSlow(), sk = this.s.player?.get(Skills);
+    return { skill: (sk?.effective('climbing') ?? 0) > (sk?.effective('athletics') ?? 0) ? 'climbing' : 'athletics', dc: DC.trivial - 12 + hard, mods: load > 1.02 ? [{ why: 'your load', value: -Math.round((load - 1) * 40) }] : [] };
+  }
+  vaultChance(hard: number): number {
+    const a = this.s.player, v = this.vaultDc(hard);
+    return a ? Math.max(0, Math.min(100, Math.round(chanceFor(a, v.skill, { difficulty: v.dc, mods: v.mods }).chance))) : 0;
+  }
+  private asked: { x: number; y: number; t: number } | null = null;
+  /** Walked into (game/game.ts): the first time, told; the second, gone over. Null if it is no fence; else whether time passed. */
+  bump(x: number, y: number): boolean | null {
+    const f = this.fenceAt(x, y), g = this.g;
+    if (!f || this.s.shapes.form()) return null;
+    if (!f.why && this.asked?.x === x && this.asked.y === y && g.time - this.asked.t < 120) {
+      this.asked = null;
+      return this.vault(x, y);
+    }
+    this.asked = f.why ? null : { x, y, t: g.time };
+    g.say(`${cap(f.what)} blocks the way. ${f.why ?? 'Walk into it again to go over it.'}`);
+    return false;
+  }
+  /** Over it, if it goes well. */
+  vault(x: number, y: number): boolean {
+    const s = this.s, g = this.g, a = s.player, f = this.fenceAt(x, y);
+    if (!a || !f || s.state.dead) return false;
+    if (f.why) {
+      g.say(f.why);
+      return false;
+    }
+    const v = this.vaultDc(f.hard), r = check(a, v.skill, { difficulty: v.dc, mods: v.mods, now: g.time }), sx = Math.sign(x - g.px), sy = Math.sign(y - g.py), n = a.get(Needs);
+    g.time += r.ok ? VAULT_S : VAULT_S * 2;
+    g.activity = 'work';
+    g.facing = sx > 0 ? 'e' : sx < 0 ? 'w' : sy < 0 ? 'n' : 's';
+    if (n) n.d.fatigue = Math.min(140, n.d.fatigue + 0.5);
+    if (r.grade === 'fail') g.say(`You get a leg over ${f.what}, think better of it, and drop back.`);
+    else {
+      g.px = f.x;
+      g.py = f.y;
+      g.steps++;
+      if (r.grade === 'fumble') s.health()?.hurt({ kind: 'bruise', sev: 1.5, region: 'legs', cause: `coming off ${f.what}`, now: g.time });
+      g.say(r.grade === 'fumble' ? `You go over ${f.what} head first, and come down on the far side in a heap.` : r.grade === 'near' ? `You scramble over ${f.what}, and leave some skin on it.` : r.grade === 'fine' ? `You put a hand on ${f.what}, and are over it.` : `You climb over ${f.what}.`);
+      g.onNoise('step', f.x, f.y, g.z, g.facing);
+    }
+    s.practice.flush();
+    g.updateHud();
+    g.refresh();
+    return true;
+  }
+
   actions(x: number, y: number): TileAction[] {
     if (this.s.state.mode !== 'local' || this.g.aloft) return [];
+    const f = this.fenceAt(x, y);
+    if (f) return [{ id: 'vault', label: `Go over ${f.what} (Athletics or Climbing: ${this.vaultChance(f.hard)} in 100)`, why: f.why }];
     const l = this.leapTo(x, y);
     if (!l) return [];
     return [{ id: 'leap', label: `Leap across ${l.over}, ${(l.gap * 1.5).toFixed(1)} m (Athletics: ${this.leapChance(l.gap)} in 100)`, why: l.why }];
@@ -265,6 +333,7 @@ export class Feats extends FieldWork {
 
   async act(what: string, x: number, y: number): Promise<void> {
     if (what === 'leap') this.leap(x, y);
+    if (what === 'vault') this.vault(x, y);
   }
 
   /** Leaps to a tile across a gap; fallen short, into it. */

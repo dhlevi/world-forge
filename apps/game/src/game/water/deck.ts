@@ -427,7 +427,7 @@ export class Deck {
       this.hourAt = now;
       if (this.called || g.activity === 'sleep') return;
       this.called = true;
-      if (v.event) g.say(v.event.text, undefined, v.event.kind === 'pirates' ? 'hurt' : undefined);
+      if (v.event) g.say(v.event.text, undefined, v.event.kind === 'pirates' || v.event.kind === 'mutiny' ? 'hurt' : undefined);
       else g.say(`${v.toName} at last: the ship comes in.`);
       setTimeout(() => {
         if (this.on && !s.state.dead) s.host.voyage?.();
