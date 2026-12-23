@@ -313,8 +313,8 @@ console.log('\nwhat happens at sea');
     ok(paid >= 5 && /pirates take/.test(out), `pirates bought off: a share of the purse (${paid})`);
   }
   {
-    const { s, out, before } = await ev('pirates', 'fight', (x) => void (x.player!.need(Skills).d.levels.longblades = 100));
-    ok(/thrown back/.test(out) ? s.player!.need(Inventory).money() > before.money : /cut/.test(out), `pirates fought: beaten off and rewarded, or a cut and the purse taken ("${out.slice(0, 60)}...")`);
+    const { s, out } = await ev('pirates', 'fight');
+    ok(!!s.voyages.v!.board && !s.voyages.v!.board.laid && /up on deck/.test(out), 'pirates stood up to: to be fought on deck (scripts/deck-test.ts)');
   }
   {
     const { out } = await ev('overboard', 'line', (x) => void (x.player!.need(Skills).d.levels.athletics = 100));

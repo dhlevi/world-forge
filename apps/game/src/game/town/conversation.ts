@@ -424,6 +424,8 @@ export class Conversation {
     for (const o of this.s.hands.options(this.r)) out.push({ ...o, why: cold ? 'They will not work for you.' : o.why ?? simple });
     // Asked to come along; or a companion, told to wait, paid, or parted with (game/party.ts).
     for (const o of this.s.company.options(this.r, this.regard())) out.push({ ...o, why: cold ? 'They will have nothing to do with you.' : o.why ?? simple });
+    // Those of the ship one sails in (game/water/deck.ts).
+    for (const o of this.s.deck.options(this.r)) out.push({ ...o, why: cold ? 'They will have nothing to do with you.' : o.why ?? simple });
     // A neighbour of the wanderer's homestead (game/neighbours.ts).
     for (const o of this.s.neighbours.options(this.r)) out.push({ ...o, why: cold ? 'They will not deal with you.' : o.why ?? simple });
     // A keeper of a labyrinth's gate (game/below/labyrinth.ts): the fee paid to them, and their book.
@@ -610,6 +612,7 @@ export class Conversation {
           }
         } else if (id.startsWith('nb:')) this.say(this.s.neighbours.choose(this.r, id));
         else if (id.startsWith('party:')) this.say(this.s.company.choose(this.r, id, this.regard()));
+        else if (id.startsWith('deck:')) this.say(this.s.deck.choose(this.r, id));
         else if (id.startsWith('hand:')) this.say(this.s.hands.choose(this.r, id));
         else if (id.startsWith('ev:')) {
           const said = this.s.events.choose(id);

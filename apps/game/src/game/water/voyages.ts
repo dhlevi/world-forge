@@ -43,6 +43,8 @@ import { moneyWords } from '../quests/words';
 import { kmBetween } from '../../util';
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
+import type { BoardData } from './boarding';
+import type { DeckData } from './deck';
 import type { PlaySession } from '../session';
 
 /** A ferry's farthest crossing (km), its pace (km an hour) and its sailings (hours of the day). */
@@ -128,6 +130,9 @@ export interface VoyageData {
   leaveAt?: string;
   event?: SeaEvent | null;
   seed: number;
+  /** The ship as a place, once she has been walked (game/water/deck.ts), and pirates fought on her deck (game/water/boarding.ts). */
+  deck?: DeckData;
+  board?: BoardData;
   /** A caravan's fight on the local map (game/economy/caravan-fight.ts), under way. */
   battle?: CaravanBattle | null;
 }
@@ -477,7 +482,7 @@ export class Voyages {
    * crew's watches.
    */
   private pass(hours: number, by: 'rest' | 'work', aboard = true): void {
-    const g = this.s.game, n = this.s.needs(), cls = this.v?.cls;
+    const g = this.s.game, cls = this.v?.cls;
     const fed = aboard && (cls === 'cabin' || cls === 'crew');
     for (let h = 0; h < hours; h++) {
       g.time += 3600;
@@ -488,34 +493,68 @@ export class Voyages {
       g.activity = asleep ? 'sleep' : by === 'work' && hour >= 8 && hour < 16 ? 'work' : 'rest';
       // Water as it is wanted, awake (the ship's cask; a town's well while waiting at the docks):
       // from play, 16 December 2026, a hand at the ropes died of thirst on a few cups a day.
-      if (n && !asleep) n.drink(Math.min(0.4, n.room().litres));
-      if (n && MEAL_HOURS.includes(hour)) {
-        if (fed) n.eat(MEAL_KCAL, 0.2);
-        else if (n.bars().hunger < 0.6 && this.hasFood()) this.s.body.eatSomething();
-      }
+      this.table(hour, asleep, fed);
       if (aboard && this.v) {
         const v = this.v;
-        v.done++;
-        v.leg = (v.leg ?? 0) + 1;
-        // Lying still (becalmed, driven off course, in port), or making way along her course.
-        if ((v.hold ?? 0) > 0) v.hold = (v.hold ?? 0) - 1;
-        else v.moved = (v.moved ?? v.done - 1) + 1;
+        this.makeWay(v);
         // The ship along her lane on the travel map, and the sea and coasts seen from her deck mapped.
         this.s.travel.placeAt(...this.at());
         g.discovery.reveal(g.px, g.py, v.kind === 'caravan' ? ROAD_SIGHT_M : SEA_SIGHT_M);
-        // A port on the way: she puts in.
-        const st = this.stopDue();
-        if (st && !v.event) {
-          v.event = {
-            kind: 'port', text: `The ship puts in at ${st.name} for water and stores, to sail again on the next morning's tide.`,
-            options: [{ id: 'stay', label: 'Stay aboard: she sails on in the morning' }, { id: 'ashore', label: `Go ashore at ${st.name}, and leave the voyage here` }],
-          };
-          return;
-        }
+        if (this.putsIn(v)) return;
       }
       g.updateHud();
       if (this.s.state.dead) return;
     }
+  }
+
+  /** The water cask, and a meal at its hour: the ship's, for those she feeds (the wanderer's company with them, in a cabin), or one's own. */
+  private table(hour: number, asleep: boolean, fed: boolean): boolean {
+    const n = this.s.needs();
+    if (n && !asleep) n.drink(Math.min(0.4, n.room().litres));
+    if (!n || !MEAL_HOURS.includes(hour)) return false;
+    if (fed) {
+      n.eat(MEAL_KCAL, 0.2);
+      if (this.v?.cls === 'cabin') for (const c of this.s.company.following()) c.hunger = 0;
+      return true;
+    }
+    if (n.bars().hunger < 0.6 && this.hasFood()) this.s.body.eatSomething();
+    return false;
+  }
+
+  /** An hour of the voyage: lying still (becalmed, driven off course, in port), or making way along her course. */
+  private makeWay(v: VoyageData): void {
+    v.done++;
+    v.leg = (v.leg ?? 0) + 1;
+    if ((v.hold ?? 0) > 0) v.hold = (v.hold ?? 0) - 1;
+    else v.moved = (v.moved ?? v.done - 1) + 1;
+  }
+
+  /** A port on the way: she puts in. */
+  private putsIn(v: VoyageData): boolean {
+    const st = this.stopDue();
+    if (!st || v.event) return false;
+    v.event = {
+      kind: 'port', text: `The ship puts in at ${st.name} for water and stores, to sail again on the next morning's tide.`,
+      options: [{ id: 'stay', label: 'Stay aboard: she sails on in the morning' }, { id: 'ashore', label: `Go ashore at ${st.name}, and leave the voyage here` }],
+    };
+    return true;
+  }
+
+  /** An hour gone by with the wanderer on deck (game/water/deck.ts): the ship makes way, meals come round, and the day's end brings what it brings. Returns what is to be said. */
+  hourAboard(t: number): string {
+    const v = this.v, hour = Math.floor((t % 86400) / 3600), said: string[] = [];
+    if (!v || v.event || v.done >= v.hours) return '';
+    if (this.table(hour, this.s.game.activity === 'sleep', v.cls !== 'deck')) said.push(hour < 11 ? 'The bell goes for breakfast: biscuit, and something hot.' : hour < 16 ? 'The bell goes for dinner.' : 'The bell goes for supper.');
+    this.makeWay(v);
+    const p = this.s.travel.frame.fromLL(...this.at());
+    this.s.game.discovery.reveal(Math.floor(p[0] / TILE_M), Math.floor(-p[1] / TILE_M), SEA_SIGHT_M);
+    if (!this.putsIn(v) && this.hoursLeftToday() <= 0) said.push(this.endDay().text ?? '');
+    return said.filter(Boolean).join(' ');
+  }
+
+  /** What is said among those aboard (the deck's talk). */
+  gossip(r: () => number): string {
+    return this.word(r);
   }
 
   private hasFood(): boolean {
@@ -814,17 +853,9 @@ export class Voyages {
           else out = `They find you behind the bales, and take your purse: ${moneyWords(rob(0.5))}.${this.plundered(r)}`;
           break;
         }
-        const sk = a.get(Skills), skill = ARMS.reduce((best, x) => ((sk?.level(x) ?? 0) > (sk?.level(best) ?? 0) ? x : best), ARMS[0]);
-        const c = check(a, skill, { difficulty: DC.hard, now });
-        if (c.ok) {
-          const reward = 8 + Math.floor(r() * 8);
-          inv?.earn(reward);
-          out = `You fight at the rail with the crew, and the pirates are thrown back into their boat. The master gives you ${moneyWords(reward)} for it.`;
-        } else {
-          // (The ship's master binds up the wounded after.)
-          for (const w of h?.hurt({ kind: 'cut', sev: c.grade === 'fumble' ? 6 + r() * 3 : 3 + r() * 3, cause: 'a pirate\'s cutlass', now }) ?? []) w.bandaged = 0.7;
-          out = `The pirates come over the rail; you are cut, and they take your purse: ${moneyWords(rob(0.3))}. The master binds up your wound when they have gone.${this.plundered(r)}`;
-        }
+        // Fought on deck, where they come over the rail (game/water/boarding.ts).
+        v.board = { foes: [], began: now, crew: 0 };
+        out = 'You take up your arms, and go up on deck with the crew.';
         break;
       }
       case 'sickness': {

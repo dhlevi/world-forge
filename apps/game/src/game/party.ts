@@ -330,6 +330,7 @@ export class Party {
     const now = this.g.time, kin = r.p.tie === 'parent' || r.p.tie === 'sibling';
     this.reckon(false);
     const debt = id === 'party:debt' ? this.cause.owes(r) : null, cause = id === 'party:cause' ? this.cause.causeOf(r)?.id : undefined;
+    this.mind.forget(r.p.id);
     this.join({ p: JSON.parse(JSON.stringify(r.p)) as PlacedPerson, sort: debt ? 'debt' : cause ? 'cause' : kin ? 'kin' : 'friend', ...(debt ? { until: now + DEBT_DAYS * DAY } : {}), ...(cause ? { cause } : {}), terms: 'own', wage: 0, paidTo: now, payAt: now + PAY_DAYS * DAY, since: now, mode: 'follow', movedAt: now }, r.actor);
     r.kept = 'follow';
     r.path = null;
@@ -512,7 +513,7 @@ export class Party {
   private leave(c: Companion, why: string, at?: { x: number; y: number }): void {
     this.cause.gone(c);
     this.gear.returnAll(c, at);
-    c.from ??= this.s.hereSite() ? { id: this.s.hereSite()!.id, name: this.s.hereSite()!.name } : undefined;
+    if (c.sort in SORTS) c.from ??= this.s.hereSite() ? { id: this.s.hereSite()!.id, name: this.s.hereSite()!.name } : undefined;
     this.mind.parted(c, why, this.actors.get(c.p.id)?.toJSON(), at);
     this.list = this.list.filter((x) => x !== c);
     const r = this.s.people.person(c.p.id);

@@ -86,8 +86,8 @@ export interface FlatOptions {
   site?: StartSite;
   /** Other layers or roofs, per chunk. */
   chunk?: (cx: number, cy: number, c: ChunkData) => void;
-  /** Seconds advanced once the map is laid (1 if none), so the turn has run. */
-  settle?: number;
+  /** Seconds advanced once the map is laid (1 if none), so the turn has run; null: none at all, everything as it was loaded. */
+  settle?: number | null;
   /** The settlements about (a town about the wanderer puts them in it: `townAt`). */
   sites?: LocalSite[];
   /** People about (the worker's stand-in places them; waited for). */
@@ -132,13 +132,15 @@ export async function flatSession(o: FlatOptions = {}): Promise<PlaySession> {
     for (const [x, y, nm] of o.objects ?? []) if (Math.floor(x / CHUNK) === cx && Math.floor(y / CHUNK) === cy) object[(y - cy * CHUNK) * CHUNK + (x - cx * CHUNK)] = O(nm);
     const c = { cx, cy, ground, object, area: new Uint16Array(N), areas: [''], elev, sites: [], roofs: [], layers: [], ms: 0 } as unknown as ChunkData;
     o.chunk?.(cx, cy, c);
-    s.map.add(c);
+    // (A game saved on a ship's deck has its own patch of water: game/water/deck.ts.)
+    if (!s.deck.holds(cx, cy)) s.map.add(c);
   }
   s.game.z = null;
   s.state.mode = 'local';
   s.field.stepMs = 0;
   s.game.px = X;
   s.game.py = Y;
+  if (o.settle === null) return s;
   s.advance(o.settle ?? 1);
   // The people come from the worker's stand-in: wait for them, then let them be placed.
   if (people?.length) {

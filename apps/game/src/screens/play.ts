@@ -308,6 +308,11 @@ export class PlayScreen extends Screen {
   }
 
   showCamp(): void {
+    if (this.session.deck.on) {
+      this.session.say('Not on a ship: they would throw you over the side, and your fire after you.');
+      this.session.redraw();
+      return;
+    }
     if (this.player) this.manager?.push(new CampScreen(this, this.player));
   }
 

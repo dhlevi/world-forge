@@ -321,6 +321,31 @@ function fence(mask: number): Sprite {
   return s;
 }
 
+/** A ship's bulwark (water.md, W6b): a broad plank rail, a pale cap along it, pegged. */
+function shipRail(mask: number): Sprite {
+  const wood = ramp('#8a6844'), tar = ramp('#4a3826');
+  const s = arms(mask, (sp, x0, y0, x1, y1) => {
+    const horiz = y0 === y1, x = Math.min(x0, x1), y = Math.min(y0, y1), n = Math.abs(horiz ? x1 - x0 : y1 - y0) + 1;
+    if (horiz) {
+      sp.rect(x, 5, n, 6, tar[2]);
+      sp.rect(x, 6, n, 4, wood[2]);
+      sp.rect(x, 6, n, 1, wood[4]);
+    } else {
+      sp.rect(5, y, 6, n, tar[2]);
+      sp.rect(6, y, 4, n, wood[2]);
+      sp.rect(6, y, 1, n, wood[4]);
+    }
+    for (let k = 3; k < n; k += 4) sp.set(horiz ? x + k : 8, horiz ? 8 : y + k, wood[0]);
+  }, (sp) => {
+    sp.rect(5, 5, 6, 6, tar[1]);
+    sp.rect(6, 6, 4, 4, wood[3]);
+    sp.set(6, 6, wood[4]);
+  });
+  s.outline(-0.35);
+  s.shadow(70);
+  return s;
+}
+
 function stakeFence(mask: number): Sprite {
   const p = ramp('#8a6a42');
   const stake = (s: Sprite, x: number, y: number) => {
@@ -544,7 +569,7 @@ function torch(mask: number): Sprite {
 }
 
 const JOINED: Record<string, (mask: number) => Sprite> = {
-  hedge, great_trunk: greatTrunk, pyramid, palisade, fence, tower, stake_fence: stakeFence, brush_fence: brushFence, crevasse, force_wall: forceWall,
+  ship_rail: shipRail, hedge, great_trunk: greatTrunk, pyramid, palisade, fence, tower, stake_fence: stakeFence, brush_fence: brushFence, crevasse, force_wall: forceWall,
 };
 
 const DOORS = new Set(['door', 'door_open', 'door_locked', 'door_secret', 'window', 'gate', 'gate_open', 'portcullis', 'portcullis_up', 'bars', 'bars_open', 'wall_torch']);

@@ -5,7 +5,8 @@
  * nearest temple within reach of the priests' art, and the wanderer wakes there some days later, weak, the poorer by the
  * fee, and told what it cost. Each time the thread is thinner. If they do not, that is the end of it.
  *
- * Not for one the law has put to death, nor at sea, nor where no body is left.
+ * At sea there is nowhere to run: they and the crew hold the deck, or the ship is lost; and it is from the port she was
+ * bound for that the wanderer is carried on. Not for one the law has put to death, nor with a caravan, nor where no body is left.
  */
 import { Identity, Magic, type Moodlet } from '../actors/components/index';
 import { Health } from '../actors/health';
@@ -47,8 +48,10 @@ export class PartyFate {
   fallen(cause: string): boolean {
     this.after = [];
     const s = this.s, mates = this.mates();
-    if (!mates.length || NO_BODY.test(cause) || s.prison.active || s.court.busy || s.voyages.active) return false;
-    const foes = this.foes(), o = playOut(foes.map((f) => f.might), mates.map((m) => m.mate), () => this.g.dice.random());
+    if (!mates.length || NO_BODY.test(cause) || s.prison.active || s.court.busy || s.voyages.v?.kind === 'caravan') return false;
+    // (The crew take their share of them.)
+    const sea = s.voyages.active, hands = sea ? s.deck.aboard('master', 'mate', 'helm', 'cook', 'hand').length : 0;
+    const foes = this.foes().slice(sea ? Math.floor(hands / 2) : 0), o = playOut(foes.map((f) => f.might), mates.map((m) => m.mate), () => this.g.dice.random());
     const story = this.tell(o, mates.map((m) => m.c), foes.length);
     this.settleFates(o, mates.map((m) => m.c), foes.map((f) => f.id));
     if (o.end === 'lost') {
@@ -106,7 +109,7 @@ export class PartyFate {
     const of = (e: End) => mates.filter((c) => o.mates[c.p.id] === e).map((c) => c.p.given), out: string[] = [], rear = mates.find((c) => c.p.id === o.rear);
     if (!foes) out.push(`${listAnd(mates.map((c) => c.p.given))} ${mates.length > 1 ? 'were' : 'was'} beside you when you died.`);
     else if (o.end === 'held') out.push('They closed over you where you fell, and held.');
-    else if (o.end === 'fled') out.push('They could not hold. They took you up between them, and ran.');
+    else if (o.end === 'fled') out.push(this.s.voyages.active ? 'They got you below between them, and held the hatch until it was over.' : 'They could not hold. They took you up between them, and ran.');
     else out.push('They fought over you where you fell, and it was not enough.');
     if (rear) out.push(o.mates[rear.p.id] === 'dead' ? `${rear.p.given} stayed at the narrow place to hold the way, and did not come after.` : `${rear.p.given} held the way until the rest were gone, and came in after dark, bleeding.`);
     const dead = of('dead').filter((n) => n !== rear?.p.given), ran = of('ran'), hurt = of('hurt').filter((n) => n !== rear?.p.given);
@@ -118,18 +121,23 @@ export class PartyFate {
 
   /** To the nearest temple with the body; and there, if the priests can call them back, the wanderer wakes. */
   private async carry(o: Outcome, story: string[]): Promise<void> {
-    const s = this.s, g = this.g, a = s.player, [lon, lat] = s.travel.party(), below = s.belowLand() ? 20 : 0;
+    const s = this.s, g = this.g, a = s.player, sea = s.voyages.v, below = s.belowLand() ? 20 : 0, [lon, lat] = sea ? sea.b : s.travel.party(), sailing = sea ? Math.max(1, Math.ceil((sea.hours - sea.done) / 24)) : 0;
     const t = await this.temple(lon, lat).catch(() => null), who = this.party.following().map((c) => c.p.given);
-    const km = t ? kmBetween(lon, lat, t.site.lon, t.site.lat) + below : 0, days = carryDays(km);
+    const km = t ? kmBetween(lon, lat, t.site.lon, t.site.lat) + below : 0, days = sailing + (sea && km < 1 ? 0 : carryDays(km));
     const ends = (line: string): void => {
       this.after = [...story, line];
       s.body.die(true);
     };
     if (!a || !who.length) return ends('Nobody was left to carry you away.');
-    if (!t || days > RAISE_DAYS) return ends(`${listAnd(who)} carried you as long as there was any use in it; but there was no temple near enough, and they buried you by the road.`);
+    if (!t || days > RAISE_DAYS) return ends(`${listAnd(who)} carried you as long as there was any use in it; but there was no temple near enough, and they ${sea ? 'gave you to the sea' : 'buried you by the road'}.`);
     // The road there, the world going on.
     const x = g.px, y = g.py, z = g.z;
-    if (o.end === 'fled') this.drop(x, y, z);
+    if (o.end === 'fled' && !sea) this.drop(x, y, z);
+    if (sea) {
+      s.deck.gone(true);
+      s.voyages.v = null;
+      s.cargo.land(sea.to);
+    }
     if (z !== null) g.setFloor(null);
     if (s.state.mode === 'local') s.train.departed();
     s.people.clear();

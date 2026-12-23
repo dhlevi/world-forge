@@ -68,6 +68,9 @@ function dataPath(name: unknown): string {
   return path.join(dataDir(), ...name.split('/'));
 }
 
+/** Files being written now: a game saved as its window is closed. */
+const writing = new Set<Promise<void>>();
+
 function registerIpc(): void {
   ipcMain.handle('wf:info', () => ({
     version: app.getVersion(),
@@ -104,10 +107,14 @@ function registerIpc(): void {
     if (typeof text !== 'string') throw new Error('Data files hold text.');
     const file = dataPath(name);
     await fs.mkdir(path.dirname(file), { recursive: true });
-    // Write beside and rename, so a crash never leaves half a file.
-    const tmp = `${file}.tmp`;
-    await fs.writeFile(tmp, text, 'utf8');
-    await fs.rename(tmp, file);
+    // Write beside and rename, so a crash never leaves half a file. (The app waits for it before it quits.)
+    const tmp = `${file}.tmp`, work = fs.writeFile(tmp, text, 'utf8').then(() => fs.rename(tmp, file));
+    writing.add(work);
+    try {
+      await work;
+    } finally {
+      writing.delete(work);
+    }
     return true;
   });
 
@@ -249,6 +256,12 @@ else {
       dialog.showErrorBox('World Forge Wanderer could not start', e instanceof Error ? e.message : String(e));
       app.quit();
     });
+  // A game saved as its window closes is written before the app goes.
+  app.on('will-quit', (e) => {
+    if (!writing.size) return;
+    e.preventDefault();
+    void Promise.allSettled([...writing]).then(() => app.quit());
+  });
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
   });

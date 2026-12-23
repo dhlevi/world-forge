@@ -105,6 +105,7 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
       <div v-else class="acts">
         <button v-if="st.landed" @click="screen.ashore()">{{ v?.kind === 'caravan' ? `Leave the caravan at ${v?.toName}` : `Go ashore${v?.leaveAt ? '' : ` at ${v?.toName}`}` }} <kbd>Enter</kbd></button>
         <button v-else :disabled="screen.busy" @click="screen.sailOn()">{{ screen.busy ? (v?.kind === 'caravan' ? 'On the road...' : 'Under sail...') : v?.kind === 'ferry' ? 'Cross' : v?.kind === 'river' ? 'On along the river a day' : v?.kind === 'caravan' ? 'On along the road a day' : 'Sail on a day' }} <kbd>Enter</kbd></button>
+        <button v-if="!st.landed && screen.hasDeck" :disabled="screen.busy" @click="screen.deck()">{{ screen.onDeck ? 'Back to the deck' : 'Go up on deck' }} <kbd>G</kbd></button>
       </div>
     </template>
   </div>

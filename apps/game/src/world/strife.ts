@@ -118,6 +118,12 @@ export class Strife {
   /** A band lying in wait on the road (game/law/justice.ts): when its people come, they rise about the wanderer. */
   ambush: { band: string; until: number } | null = null;
 
+  /** The bands that have robbed the wanderer lately, for a save; or, given, as it had them. */
+  robberies(d?: [string, number][]): [string, number][] {
+    if (d) this.robbedBy = new Map(d);
+    return [...this.robbedBy];
+  }
+
   constructor(readonly pop: Population) {
     pop.onTemper = (r, g) => this.temper(r, g);
   }

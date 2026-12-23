@@ -126,6 +126,8 @@ interface Fight {
 export interface ArenaData {
   arenas?: Record<string, ArenaState>;
   bets?: Bet[];
+  /** A bout the wanderer was fighting. */
+  fight?: Fight;
 }
 
 /** The chance the first of two wins, by their ratings. */
@@ -581,13 +583,13 @@ export class Arenas {
   }
 
   export(): ArenaData {
-    return { arenas: Object.fromEntries(this.states), bets: this.bets };
+    return { arenas: Object.fromEntries(this.states), bets: this.bets, ...(this.fight && this.s.state.mode === 'local' ? { fight: { ...this.fight } } : {}) };
   }
 
   import(d: ArenaData | undefined): void {
     this.states = new Map(Object.entries(d?.arenas ?? {}));
     this.bets = d?.bets ?? [];
-    // (A bout broken off by saving is not taken up again.)
-    this.fight = null;
+    // (A bout is taken up where it was, the gladiator on the sand: game/scene.ts.)
+    this.fight = d?.fight ?? null;
   }
 }

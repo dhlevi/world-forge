@@ -356,6 +356,15 @@ export class Population {
     if (moved) this.onStep(r, t);
   }
 
+  /** Stands one where they were (a game loaded: game/scene.ts), with no step taken. */
+  stand(r: Resident, t: Spot): void {
+    r.present = true;
+    r.x = t.x;
+    r.y = t.y;
+    r.z = t.z;
+    this.byTile.set(tileKey(t.x, t.y, t.z), r);
+  }
+
   drop(r: Resident): void {
     if (r.present) this.byTile.delete(tileKey(r.x, r.y, r.z));
     this.byId.delete(r.p.id);

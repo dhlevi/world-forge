@@ -41,8 +41,10 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   // Work taken up: places reached, time run out, givers dead; and the country about asked after.
   ps.quests.run();
   // What happens about the wanderer, as the storyteller paces it.
-  ps.events.run();
-  const asking = ps.quests.prepareHere();
+  // (At sea on a ship's deck there is only the ship: game/water/deck.ts.)
+  const aboard = ps.deck.on;
+  if (!aboard) ps.events.run();
+  const asking = aboard ? null : ps.quests.prepareHere();
   if (asking) background(asking, 'the game');
   // The numbered places of caves, dungeons and groves about: told, and their treasure laid.
   ps.below.run();
@@ -53,6 +55,8 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   ps.modesty.run();
   ps.denounce.tick(t);
   ps.caravanFight.tick(t);
+  ps.deck.tick(t);
+  ps.scene.run();
   // The factions: the wanderer's birth, and those at war with theirs (game/law/factions.ts).
   ps.factions.run();
   ps.desertion.run();
@@ -60,9 +64,9 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   ps.endless.run();
   ps.hidden.run();
   ps.dwellers.run();
-  ps.wild.run();
+  if (!aboard) ps.wild.run();
   // The animals, and the snares set for them.
-  ps.fauna.update(game, ps.senses.presence());
+  if (!aboard) ps.fauna.update(game, ps.senses.presence());
   ps.hunt.update();
   // Herb patches near by noticed, and those noticed shown as they stand (game/field/herbs.ts).
   ps.herbs.run();

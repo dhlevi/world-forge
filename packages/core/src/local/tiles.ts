@@ -357,6 +357,10 @@ const OBJECT: Def[] = [
   o('spell_prism', '#', '#e0c0ff', 'a wall of split light', 'A sheet of light in bands of every colour, too bright to see through.', { pass: true, opaque: true }),
   // The town's stocks (apps/game docs/design/justice.md, J7): set up in the square when the court first sends someone to them.
   o('stocks', 'H', '#8a6a48', 'the stocks', 'A heavy hinged board of oak between two posts, with holes for the neck and wrists; the ground about it is littered with rotten fruit.', { pass: true }),
+  // A ship's deck (apps/game docs/design/water.md, W6b; rules/ship.ts): never placed by the generator.
+  o('ship_rail', '=', '#8a6844', 'the ship\'s rail', 'A ship\'s bulwark from above: a broad dark plank rail with a paler cap and pegs, tarred on the outer edge.', { group: 'ship_rail', join: 'mask4' }),
+  o('mast', 'O', '#a8855a', 'a mast', 'The foot of a tall mast from above: a thick round spar with iron hoops, coils of rope about it, and stays running out.', {}),
+  o('tiller', '-', '#8a6844', 'the tiller', 'A ship\'s long wooden tiller on its post, worn pale at the grip.', {}),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

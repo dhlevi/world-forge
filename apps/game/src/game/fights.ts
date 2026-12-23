@@ -256,6 +256,7 @@ export class Fights {
     if (f.kind === 'person' && this.s.company.has(f.r.p.id)) this.s.company.betrayed(f.r);
     if (!ex.hit) this.s.mishaps.wide('player', { x: g.px, y: g.py }, at, { name: blow.name, kind: blow.kind, sev: blow.sev, deep: blow.deep }, p.get(Skills)?.effective(blow.skill) ?? 20);
     // A guard's part in a caravan's fight (game/economy/caravan-fight.ts).
+    if (f.kind === 'person') this.s.deck.boarding.struck(f.r.p.id);
     this.s.caravanFight.struck(f.kind === 'person' ? f.r.p.id : `b:${f.a.id}`);
     // A blow ends a time stopped (Stage M16).
     this.s.magic.top.breakStop();

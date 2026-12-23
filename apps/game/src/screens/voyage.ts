@@ -93,6 +93,7 @@ export class VoyageScreen extends Screen {
     const v = this.voyages.v;
     if (v) {
       this.state.event = v.event ?? null;
+      if (!v.event && (v.done >= v.hours || v.leaveAt)) this.state.landed = true;
       this.state.log = [`Aboard for ${v.toName}.`];
     }
   }
@@ -118,9 +119,27 @@ export class VoyageScreen extends Screen {
   static readonly HOUR_MS = 70;
   private sailing = false;
 
+  /** Whether the wanderer is up on deck (game/water/deck.ts), this window over it; and whether there is a deck to go to now. */
+  get onDeck(): boolean {
+    void this.state.rev;
+    return this.play.session.deck.on;
+  }
+  get hasDeck(): boolean {
+    void this.state.rev;
+    return !this.play.session.deck.whyNot();
+  }
+  /** Up on deck, or back to it. */
+  async deck(): Promise<void> {
+    if (this.sailing || this.state.event) return;
+    const d = this.play.session.deck;
+    if (d.on || (await d.enter())) this.close();
+  }
+
   /** The next day at sea: its hours sailed one by one, the ship moving along the lane, then what came of it. */
   async sailOn(): Promise<void> {
     if (this.state.event || this.state.landed || this.sailing || this.voyages.v?.battle) return;
+    // (Off the deck, if on it: the days go by faster from below.)
+    if (this.onDeck && this.play.session.deck.leave(true)) return;
     this.sailing = true;
     this.state.rev++;
     try {
@@ -155,6 +174,12 @@ export class VoyageScreen extends Screen {
       void this.play.session.caravanFight.begin();
       return;
     }
+    // Pirates stood up to: fought on deck (game/water/boarding.ts).
+    if (v?.board && !v.board.laid) {
+      this.close();
+      void this.play.session.deck.board();
+      return;
+    }
     // A guard who ran: the caravan gone on without them.
     if (!v) {
       this.close();
@@ -168,6 +193,7 @@ export class VoyageScreen extends Screen {
   /** Ashore: the voyage over, and the port's city view opened at its docks (a caravan's town at its market). */
   async ashore(): Promise<void> {
     const land = this.voyages.v?.kind === 'caravan';
+    if (this.onDeck && this.play.session.deck.leave(true)) return;
     const port = this.voyages.land();
     this.close();
     if (!port) return;
@@ -180,6 +206,7 @@ export class VoyageScreen extends Screen {
 
   key(e: KeyboardEvent): boolean {
     if (e.code === 'Escape' && !this.atSea) this.close();
+    else if ((e.code === 'Escape' && this.onDeck && !this.state.landed) || (e.code === 'KeyG' && this.atSea && this.hasDeck)) void this.deck();
     else if ((e.code === 'Enter' || e.code === 'Space') && this.atSea) {
       if (this.state.landed) void this.ashore();
       else void this.sailOn();

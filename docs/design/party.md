@@ -304,7 +304,9 @@ Numbers to tune in play.
   - **The cost:** the temple's fee (3000 copper) from the purse, then from what is loose in the packs, sold at half its worth; what is still wanting is
     forgiven. If they had to run, about a third of what was loose in hand and pack is left where the wanderer fell, and can be gone back for.
   - **The thread wears thin:** the first time is sure; then 85, 65, 40, 20 and 10 in 100.
-  - Not for one the law put to death, nor in prison, nor at sea, nor where nothing is left of the body. A second body grown (Clone) comes first.
+  - Not for one the law put to death, nor in prison, nor with a caravan, nor where nothing is left of the body. A second body grown (Clone) comes first.
+  - **At sea** (W6b) there is nowhere to run: the company and the crew hold the deck or the ship is lost; if they hold it, the wanderer is carried
+    on from the port she was bound for.
   - If they do not come through, or there is no temple near enough, that is the end, and the last page says what became of them.
 - **Healers, scouts, hedge mages:** one at most in a week at an adventurers' hall (every other week), a warriors' hall (a healer or a scout, one week in four)
   or an inn (one in eight); healers at temples too (three in ten). 35 to 45 copper a day.
@@ -318,7 +320,8 @@ Numbers to tune in play.
   quest like any other (`game/quests/tpl-company.ts`): to see a town again, a dead friend's letter, a ring dropped in a ruin, a reckoning with the beasts that took a
   brother, the monster that took a captain. Done, they are sworn to the wanderer: no more wages, and slow to sour. A word given and broken
   is not forgotten.
-- **Not yet:** friends and family go home at once when let go, not by the road.
+- **Friends and family** let go walk home too (asked for in play, 22 December 2026): 28 km a day, a day's rest first, or no time at all if they live
+  hard by. Their town is without them till they arrive, and they come home as they left, wounds and belongings. They do not settle elsewhere.
 
 ## From play (22 December 2026)
 

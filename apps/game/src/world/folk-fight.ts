@@ -163,7 +163,7 @@ export function callName(r: Resident, opinions: Opinions): string {
 
 /** What a person seems, by sight, with "the": the robber, the guard, the girl, the old man, the woman. */
 export function seemName(r: Resident): string {
-  if (r.p.template === 'bandit') return 'the robber';
+  if (r.p.template === 'bandit') return r.p.trade === 'pirate' ? 'the pirate' : 'the robber';
   if (r.p.keeperOf) return 'the keeper';
   if (isWatch(r)) return /soldier|man-at-arms|woman-at-arms/.test(r.p.trade) ? 'the soldier' : 'the guard';
   if (r.p.age < 13) return r.p.female ? 'the girl' : 'the boy';

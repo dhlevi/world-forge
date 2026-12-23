@@ -74,6 +74,8 @@ import { ArmsDrawn } from './law/arms-drawn';
 import { Modesty } from './law/modesty';
 import { Denounce } from './law/denounce';
 import { CaravanFight } from './economy/caravan-fight';
+import { Scene } from './scene';
+import { Deck } from './water/deck';
 import { Boats } from './water/boats';
 import { Ferries } from './water/ferries';
 import { Voyages } from './water/voyages';
@@ -382,6 +384,10 @@ export class PlaySession {
   readonly voyages = new Voyages(this);
   /** A caravan attacked, fought on the local map (game/economy/caravan-fight.ts). */
   readonly caravanFight = new CaravanFight(this);
+  /** The deck of the ship one sails in (game/water/deck.ts; water.md, W6b). */
+  readonly deck = new Deck(this);
+  /** What is going on about the wanderer, kept in a save (game/scene.ts). */
+  readonly scene = new Scene(this);
   /** A cargo of one's own, bought and sold by the lot at the docks (game/economy/cargo.ts). */
   readonly cargo = new Cargo(this);
   /** Shellfish beds, pearls and coral (game/field/diving.ts). */
@@ -713,6 +719,15 @@ export class PlaySession {
       if (game.time !== this.savedAt) background(this.save(true), 'the game');
     }, AUTOSAVE_MS);
     this.offs.push(() => clearInterval(autosave));
+    // Saved as a fight goes on (game/scene.ts), and when the window is closed on the game.
+    this.scene.saving = true;
+    if (typeof window !== 'undefined') {
+      const closing = () => {
+        if (game.time !== this.savedAt) background(this.save(true), 'the game');
+      };
+      window.addEventListener('beforeunload', closing);
+      this.offs.push(() => window.removeEventListener('beforeunload', closing));
+    }
     const offMenu = desktop?.onMenu((what) => {
       if (what === 'save') background(this.save(), 'the game');
     });
@@ -746,8 +761,9 @@ export class PlaySession {
     // Loaded in the cells or the prison cart: its dialog again (game/law/prison.ts).
     if (this.prison.active) setTimeout(() => this.host.court?.(), 0);
     // Loaded at sea: the voyage goes on.
+    this.deck.resumed();
     if (this.voyages.v?.battle) this.caravanFight.resumed();
-    else if (this.voyages.active) setTimeout(() => this.host.voyage?.(), 0);
+    else if (this.voyages.active && !this.deck.on) setTimeout(() => this.host.voyage?.(), 0);
   }
 
   /** Ends play (the game is left): timers and listeners stopped, the cast dismissed. */
@@ -816,6 +832,8 @@ export class PlaySession {
     const g = this.game;
     // (On the travel map of the deep, the party is in it.)
     if (this.state.mode === 'deep') return true;
+    // (Below decks is not below the land.)
+    if (this.deck.on) return false;
     return g.z !== null && g.z < g.map.level(g.px, g.py);
   }
 
@@ -895,6 +913,11 @@ export class PlaySession {
   // ---- The two maps ---------------------------------------------------------------------------
 
   toTravel(o: { quiet?: boolean } = {}): void {
+    // Off the deck of a ship at sea: back to her voyage (game/water/deck.ts).
+    if (this.deck.on) {
+      this.deck.leave(o.quiet);
+      return;
+    }
     // Not from the cells, nor in the law's hands (from play, 19 December 2026: taking to the road was a way out).
     const held = this.heldWhy();
     if (held) {
@@ -1005,6 +1028,7 @@ export class PlaySession {
 
   /** Onto the local map at a place (lon/lat), at its level if it has one (a hall below the land, U4). */
   toLocalAt(lon: number, lat: number, z?: number): void {
+    this.deck.gone();
     if (z !== undefined) this.game.setFloor(z);
     this.travel.placeAt(lon, lat);
     this.toLocal();
@@ -1030,6 +1054,7 @@ export class PlaySession {
 
   /** A chunk of the local map has come from the worker. */
   onChunk(c: ChunkData): void {
+    if (this.deck.holds(c.cx, c.cy)) return;
     // The old tethered horses drawn in the horse lines give way to real horses there (worker/fauna.ts:
     // from play, 21 December 2026).
     const horse = objectIdOf('horse');

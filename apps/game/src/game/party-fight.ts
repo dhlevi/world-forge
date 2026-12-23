@@ -88,7 +88,7 @@ export class PartyFight {
   enemies(all?: Fighter[]): Fighter[] {
     const s = this.s, g = this.g;
     return (all ?? s.threats.about()).filter((e) => {
-      if (e.side === 'party' || !e.foe || e.helpless || (e.foe !== 'player' && !this.party.has(e.foe)) || cheb(e, g.px, g.py) > ATTACK_R) return false;
+      if (e.side === 'party' || !e.foe || e.helpless || (e.foe !== 'player' && !this.party.has(e.foe) && !s.deck.boarding.ours(e.foe)) || cheb(e, g.px, g.py) > ATTACK_R) return false;
       const f = e.r?.fight;
       if (!f) return true;
       if (f.rescue || f.intent === 'arrest' || f.intent === 'bout' || f.intent === 'brawl') return false;

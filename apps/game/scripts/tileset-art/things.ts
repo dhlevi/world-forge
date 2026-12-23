@@ -796,6 +796,26 @@ function thing(name: string, v: number): Sprite | null {
       s.rect(13, 1, 1, 14, w[0]);
       return finish(s, 60);
     }
+    case 'mast': {
+      const w = ramp('#a8855a'), rope = ramp('#c8b48a');
+      for (const [x, y] of [[0, 0], [15, 0], [0, 15], [15, 15]]) s.line(8, 8, x, y, rope[1]);
+      s.ring(8, 8, 5, 6.2, rope[2]);
+      s.ring(8, 8, 5.4, 5.8, rope[3]);
+      s.disc(8, 8, 4.4, w[2]);
+      s.ring(8, 8, 3.4, 4.4, ramp('#5c5f66')[2]);
+      s.disc(7.4, 7.4, 2.2, w[4]);
+      s.dome(8, 8, 4.4, 0.3);
+      return finish(s, 90);
+    }
+    case 'tiller': {
+      const w = ramp('#8a6844');
+      s.rect(0, 7, 3, 3, w[1]);
+      s.rect(2, 7, 11, 2, w[3]);
+      s.rect(2, 7, 11, 1, w[4]);
+      s.rect(12, 6, 3, 4, w[4]);
+      s.rect(4, 5, 2, 6, w[1]);
+      return finish(s, 60);
+    }
     case 'ferry_bell': {
       const post = ramp('#6a4a2a'), brass = ramp('#b08a3a');
       s.rect(7, 3, 2, 12, post[2]);

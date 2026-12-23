@@ -12,11 +12,11 @@
  * - **Those who part** go back to where they were hired, and can be found and hired again, as they are, with what they remember.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
-import type { ActorData } from '../actors/actor';
+import { Actor, type ActorData } from '../actors/actor';
 import { check, DC } from '../actors/checks';
 import { Skills } from '../actors/components/index';
 import { Health } from '../actors/health';
-import { hiresAt, seeksAt, type Hires, homeDays, SETTLE_KM, settlesChance, SORTS, type HireSort, type Sort, type Terms } from '../rules/party';
+import { friendDays, hiresAt, seeksAt, type Hires, homeDays, SETTLE_KM, settlesChance, SORTS, type HireSort, type Sort, type Terms } from '../rules/party';
 import { FAMISHED, HUNGRY } from '../rules/party-keep';
 import {
   bondWords, CARES, COLD, CROWD, firstLiking, FRIENDS, GRIEF_HALF, GRUDGE, HALE, HATRED, LEANS, moodOf, QUARRELS, SEEN_WORDS, SOUR_LEAVES, SOUR_SAYS, TALES, THINKS, TRADE_LEANS, WARM,
@@ -52,11 +52,11 @@ export interface Former {
   t: number;
   days: number;
   why: string;
-  /** Where they are to be found (none: gone home). */
+  /** Where they are to be found: the hall of one hired, the home of a friend or kin. */
   site?: Base;
   /** When they are there: a day after parting, and the road (rules/party.ts, `homeDays`). */
   back?: number;
-  /** As they were, for one hired: their wounds, and what they carry. */
+  /** As they were: their wounds, and what they carry. */
   actor?: ActorData;
   cares?: string[];
   told?: number;
@@ -384,12 +384,46 @@ export class PartyMind {
   /** One has gone their own way: kept in mind, and to be found where they were hired. */
   parted(c: Companion, why: string, actor?: ActorData, at?: { x: number; y: number }): void {
     const now = this.g.time, hired = c.sort in SORTS;
-    const f: Former = { p: c.p, sort: c.sort, terms: c.terms, t: now, days: Math.max(1, Math.round((now - c.since) / DAY)), why, ...(hired && c.from ? { site: c.from } : {}), ...(hired && actor ? { actor } : {}), ...(c.cares ? { cares: c.cares } : {}) };
+    const f: Former = { p: c.p, sort: c.sort, terms: c.terms, t: now, days: Math.max(1, Math.round((now - c.since) / DAY)), why, ...(hired ? (c.from ? { site: c.from } : {}) : { site: this.homeOf(c.p) }), ...(actor ? { actor } : {}), ...(c.cares ? { cares: c.cares } : {}) };
     this.former = [f, ...this.former.filter((x) => x.p.id !== c.p.id)].slice(0, KEPT);
-    if (f.site) this.goesHome(f, at);
+    this.asWere.delete(c.p.id);
+    if (hired && f.site) this.goesHome(f, at);
+    else if (!hired) this.walksHome(f, at);
     for (const o of this.party.list) if (o !== c && this.bond(o, c) >= FRIENDS) this.s.people.opinions.add(o.p.id, o.p.name, `let ${c.p.given} go`, -5, now, 14);
     this.clean(c.p.id);
   }
+
+  /** Where a friend or kin lives: their home on the map, by its settlement's name if it is known. */
+  private homeOf(p: PlacedPerson): Base {
+    const [lon, lat] = this.s.travel.frame.toLL([(p.home.x + 0.5) * TILE_M, -(p.home.y + 0.5) * TILE_M]), x = (p.home.x + 0.5) * TILE_M, y = -(p.home.y + 0.5) * TILE_M;
+    const town = this.g.sites.filter((t) => t.z === undefined && Math.hypot(t.x - x, t.y - y) <= t.radiusM * 1.2).sort((a, b) => a.radiusM - b.radiusM)[0];
+    return { id: town?.id ?? `home:${p.homeId}`, name: town?.name ?? p.homeName ?? 'home', lon, lat };
+  }
+
+  /** A friend or kin sets out for home on foot, and is not to be found there until they arrive (from play, 22 December 2026). */
+  private walksHome(f: Former, at?: { x: number; y: number }): void {
+    const s = this.s, [lon, lat] = at ? s.travel.frame.toLL([(at.x + 0.5) * TILE_M, -(at.y + 0.5) * TILE_M]) : s.travel.party(), days = friendDays(kmBetween(lon, lat, f.site!.lon!, f.site!.lat!));
+    f.back = f.t + days * DAY;
+    if (days) this.g.say(`${f.p.given} sets out for home${f.site!.name === 'home' ? '' : `, in ${f.site!.name}`}: some ${Math.max(1, Math.round(days))} days on the road.`);
+  }
+
+  /** Whether a friend or kin is still on the road home: their town is without them (world/population.ts, `hiredAway`). */
+  away(id: string): boolean {
+    const f = this.former.find((x) => x.p.id === id);
+    return !!f && !(f.sort in SORTS) && !this.home(f);
+  }
+  /** One home again after travelling with the wanderer, as they were when they parted, their wounds mended by the days since (world/population.ts, `keptActor`). */
+  actor(id: string): Actor | undefined {
+    const had = this.asWere.get(id);
+    if (had) return had;
+    const f = this.former.find((x) => x.p.id === id && !(x.sort in SORTS));
+    if (!f?.actor) return undefined;
+    const a = Actor.fromJSON(f.actor), h = a.get(Health), now = this.g.time;
+    if (h && now > h.time) h.advance(Math.min(60 * DAY, now - h.time), {}, now);
+    this.asWere.set(id, a);
+    return a;
+  }
+  private asWere = new Map<string, Actor>();
 
   /**
    * One hired sets out for the hall they were hired at, as long on the road as it is far; or, a long way from it, may look for
@@ -466,7 +500,7 @@ export class PartyMind {
 
   /** Those who once travelled with the wanderer, now looking for work at a place. */
   back(siteId: string, placeId: string, at: Hires): Former[] {
-    return this.former.filter((f) => f.site?.id === siteId && !!f.actor && (f.site.place ? f.site.place === placeId : seeksAt(at, f.sort)) && this.home(f) && this.free(f) && !this.s.people.dead.has(f.p.id));
+    return this.former.filter((f) => f.site?.id === siteId && f.sort in SORTS && !!f.actor && (f.site.place ? f.site.place === placeId : seeksAt(at, f.sort)) && this.home(f) && this.free(f) && !this.s.people.dead.has(f.p.id));
   }
   /** Whether one who has parted is free this week, or away at other work: three weeks in five, and more for one who hopes to see the wanderer again. */
   free(f: Former): boolean {
@@ -483,18 +517,19 @@ export class PartyMind {
   private wordOf(now: number): void {
     const here = this.s.hereSite();
     if (!here) return;
-    const f = this.former.find((x) => x.site?.id === here.id && x.actor && this.home(x) && this.free(x) && now - x.t > 3 * DAY && now - (x.told ?? -1e9) > 10 * DAY && this.s.people.opinions.of(x.p.id, now) >= 8 && !this.s.people.dead.has(x.p.id));
+    const f = this.former.find((x) => x.site?.id === here.id && x.sort in SORTS && x.actor && this.home(x) && this.free(x) && now - x.t > 3 * DAY && now - (x.told ?? -1e9) > 10 * DAY && this.s.people.opinions.of(x.p.id, now) >= 8 && !this.s.people.dead.has(x.p.id));
     if (!f) return;
     f.told = now;
     this.g.say(`Word reaches you that ${f.p.name}, who travelled with you, is in ${here.name} and looking for work${f.site?.placeName ? `, at ${f.site.placeName}` : ''}.`);
   }
 
   export(): MindSave {
-    return { ...(this.bonds.size ? { bonds: Object.fromEntries([...this.bonds].map(([k, v]) => [k, Math.round(v * 10) / 10])) } : {}), ...(this.former.length ? { former: this.former } : {}), ...(this.fallen.length ? { fallen: this.fallen } : {}) };
+    return { ...(this.bonds.size ? { bonds: Object.fromEntries([...this.bonds].map(([k, v]) => [k, Math.round(v * 10) / 10])) } : {}), ...(this.former.length ? { former: this.former.map((f) => (this.asWere.has(f.p.id) ? { ...f, actor: this.asWere.get(f.p.id)!.toJSON() } : f)) } : {}), ...(this.fallen.length ? { fallen: this.fallen } : {}) };
   }
   import(d: MindSave | undefined): void {
     this.bonds = new Map(Object.entries(d?.bonds ?? {}).filter(([, v]) => typeof v === 'number'));
     this.former = [...(d?.former ?? [])];
+    this.asWere.clear();
     this.fallen = [...(d?.fallen ?? [])];
     this.day = -1;
     this.fought = false;

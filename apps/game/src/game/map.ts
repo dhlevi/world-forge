@@ -426,6 +426,33 @@ export class GameMap {
     }
   }
 
+  /** The keys of the changes within some chunks. */
+  changesIn(chunks: [number, number][]): string[] {
+    const inside = new Set(chunks.map(([cx, cy]) => key(cx, cy)));
+    return [...this.changes.keys()].filter((k) => {
+      const p = k.split(',').map(Number);
+      return inside.has(key(Math.floor(p[0] / CHUNK), Math.floor(p[1] / CHUNK)));
+    });
+  }
+
+  /** Lets go of chunks laid by the game itself (a ship's deck: game/water/deck.ts): what was changed and seen on them with them, but for the changes to `keep`. */
+  drop(chunks: [number, number][], keep: Set<string>): void {
+    for (const k of this.changesIn(chunks)) {
+      if (keep.has(k)) continue;
+      this.changes.delete(k);
+      const p = k.split(',').map(Number);
+      this.count(p[0], p[1], -1);
+    }
+    for (const [cx, cy] of chunks) {
+      const k = key(cx, cy), n = nkey(cx, cy);
+      this.chunks.delete(k);
+      this.layers.delete(k);
+      this.fast.delete(n);
+      this.fastLayers.delete(n);
+      for (const s of [...this.seen.keys()]) if (s === k || s.startsWith(`${k}@`)) this.seen.delete(s);
+    }
+  }
+
   exportSeen(): Record<string, string> {
     const out: Record<string, string> = {};
     for (const [k, v] of this.seen) out[k] = packBits(v);

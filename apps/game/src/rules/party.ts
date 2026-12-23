@@ -127,6 +127,8 @@ export const heeds = (leadership: number, regard: number, hurt: number, roll: nu
 export const HOME_KM_DAY = 28, ROAD_WINDS = 1.25;
 /** Days until one who has parted is at their hall again: a day to rest, and the road there. */
 export const homeDays = (km: number): number => 1 + (km * ROAD_WINDS) / HOME_KM_DAY;
+/** Days a friend or kin is on the road home: none if they live hard by where they part. */
+export const friendDays = (km: number): number => (km < 5 ? 0 : homeDays(km));
 /** The chance that one so far from their hall looks for work nearer by instead: none within three days' walk, three in four at a month's; the more for one who hopes to be found again. */
 export const settlesChance = (km: number, fond: boolean): number => (km < 70 ? 0 : Math.min(0.75, (km - 70) / 700 + 0.15) + (fond ? 0.1 : 0));
 /** Km about in which they look for a hall to settle at. */

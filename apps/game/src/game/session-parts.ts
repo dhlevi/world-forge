@@ -26,6 +26,7 @@ export function exportParts(s: PlaySession): SaveParts {
     factions: s.factions.export(),
     desertion: s.desertion.export(),
     voyage: s.voyages.export(),
+    scene: s.scene.export(),
     cargo: s.cargo.export(),
     party: s.company.export(),
     prison: s.prison.export(),
@@ -111,4 +112,9 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.bodyMagic.import(r?.magic?.body);
   s.sigils.import(r?.magic?.sigils);
   s.shapes.import(r?.magic?.shapes);
+  // The ship under one's feet, and then whatever was going on (game/scene.ts), as it stood.
+  s.deck.resume();
+  s.scene.import(r?.scene);
+  s.deck.boarding.resume(r?.scene?.folk.map((f) => f.p) ?? []);
+  s.caravanFight.restore(r?.scene?.folk.map((f) => f.p) ?? []);
 }

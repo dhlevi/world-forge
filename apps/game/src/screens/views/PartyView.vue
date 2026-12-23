@@ -97,7 +97,7 @@ const orders = Object.entries(ORDERS) as [Order, (typeof ORDERS)[Order]][];
     </section>
     <details v-if="view.former.length || view.fallen.length" class="small dim">
       <summary>Those who have travelled with you</summary>
-      <div v-for="x in view.former" :key="x.f.p.id">{{ x.f.p.name }}, {{ x.what }}: {{ x.f.days }} day{{ x.f.days === 1 ? '' : 's' }} with you; {{ x.f.why }}, {{ x.ago ? `${x.ago} day${x.ago === 1 ? '' : 's'} ago` : 'today' }}. {{ x.f.site ? `${x.road ? `On the road (${x.road} day${x.road === 1 ? '' : 's'} yet), to be found` : 'To be found'} ${x.f.site.placeName ? `at ${x.f.site.placeName}, ` : ''}in ${x.f.site.name}${x.free || x.road ? '' : ' (away at other work this week)'}.` : 'Gone home.' }}</div>
+      <div v-for="x in view.former" :key="x.f.p.id">{{ x.f.p.name }}, {{ x.what }}: {{ x.f.days }} day{{ x.f.days === 1 ? '' : 's' }} with you; {{ x.f.why }}, {{ x.ago ? `${x.ago} day${x.ago === 1 ? '' : 's'} ago` : 'today' }}. {{ x.f.site && !(x.f.sort in SORTS) ? (x.road ? `On the road home${x.f.site.name === 'home' ? '' : ` to ${x.f.site.name}`}, ${x.road} day${x.road === 1 ? '' : 's'} yet.` : x.f.site.name === 'home' ? 'At home.' : `At home in ${x.f.site.name}.`) : x.f.site ? `${x.road ? `On the road (${x.road} day${x.road === 1 ? '' : 's'} yet), to be found` : 'To be found'} ${x.f.site.placeName ? `at ${x.f.site.placeName}, ` : ''}in ${x.f.site.name}${x.free || x.road ? '' : ' (away at other work this week)'}.` : 'Gone home.' }}</div>
       <div v-for="x in view.fallen" :key="x.name + x.t">{{ x.name }} fell {{ x.where }}.</div>
     </details>
     <footer class="msg">{{ st.message }}</footer>

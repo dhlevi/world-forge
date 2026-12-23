@@ -42,10 +42,19 @@ export class Rescue {
 
   constructor(private readonly s: PlaySession) {}
 
+  /** Those answered already, for a save (game/scene.ts): nobody cries out twice at one attacker. */
+  export(): string[] {
+    return [...this.answered];
+  }
+  import(d: string[] | undefined): void {
+    this.answered = new Set(d ?? []);
+  }
+
   /** Each turn on the local map: those setting on the wanderer unprovoked are answered by those about. */
   run(): void {
     const s = this.s, g = s.game;
-    if (s.state.mode !== 'local' || s.state.dead) return;
+    // (Pirates on a ship's deck: all hands are at them already, game/water/boarding.ts.)
+    if (s.state.mode !== 'local' || s.state.dead || s.deck.boarding.fighting) return;
     // Beasts on the wanderer.
     if (g.z === s.fauna.lv) for (const a of s.fauna.all()) {
       if (!a.fight || a.health?.dead) continue;
@@ -66,6 +75,11 @@ export class Rescue {
     if (this.answered.size > 200) this.answered.clear();
   }
 
+  /** Whom people cry out for: there is no watch at sea. */
+  private whom(): string {
+    return this.s.deck.on ? 'the master' : 'the watch';
+  }
+
   /** Those about see the wanderer set on: the watch and the bold come to help, children run, the rest cry for the watch. */
   private answer(foe: string, at: { x: number; y: number }, name: string, armed: boolean): void {
     this.answerFor(null, foe, at, name, armed);
@@ -80,6 +94,7 @@ export class Rescue {
    */
   setUpon(victim: Resident, foe: string, at: { x: number; y: number }, name: string, armed: boolean): void {
     const s = this.s, g = s.game;
+    if (s.deck.boarding.fighting) return;
     // The victim: fights back, or runs crying for the watch (a hushed voice carries no cry).
     const hushed = (victim.hushed ?? 0) > g.time || s.magic.fx.hushedAt(victim.x, victim.y);
     if (!victim.fight && !victim.plight && victim.where !== 'asleep') {
@@ -88,7 +103,7 @@ export class Rescue {
       if (brave) s.strife.start(victim, 'defend', foe, g.time);
       else s.strife.flee(victim, g, false, at);
     }
-    if (!hushed && g.isVisible(victim.x, victim.y)) g.say(`${cap(callName(victim, s.people.opinions))} cries out for the watch!`, undefined, 'hurt');
+    if (!hushed && g.isVisible(victim.x, victim.y)) g.say(`${cap(callName(victim, s.people.opinions))} cries out for ${this.whom()}!`, undefined, 'hurt');
     this.answerFor(victim, foe, at, name, armed, hushed ? 0 : 1);
   }
 
@@ -126,9 +141,9 @@ export class Rescue {
       }
       s.strife.flee(w, g, false, victim ? at : undefined);
       criers++;
-      if (criers === 1 + cried && told.length < 3 && shown) told.push(`${who} runs, crying for the watch.`);
+      if (criers === 1 + cried && told.length < 3 && shown) told.push(`${who} runs, crying for ${this.whom()}.`);
     }
-    if (criers - cried > 1 && (!victim || g.isVisible(mid.x, mid.y))) told.push(criers - cried > 3 ? 'People scatter on every side, crying for the watch.' : 'Others scatter, crying for the watch.');
+    if (criers - cried > 1 && (!victim || g.isVisible(mid.x, mid.y))) told.push(criers - cried > 3 ? `People scatter on every side, crying for ${this.whom()}.` : `Others scatter, crying for ${this.whom()}.`);
     if (!victim && !helpers && criers && k.villainy >= NOTORIOUS && k.villainy > k.hero) told.push('No one is in a hurry to help one with your name.');
     for (const t of told) g.say(t);
     // At the cry, the watch come: those about, or more sent for.

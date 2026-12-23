@@ -176,6 +176,25 @@ ok(bondWords(70, 'Ana') !== '' && bondWords(0, 'Ana') === '' && /abide/.test(bon
   s.dispose();
 }
 
+// Friends and family walk home too.
+{
+  const { s, m } = await base([['weaver', []], ['smith', []]], { town: true });
+  const [a, b] = [s.company.of('p0')!, s.company.of('p1')!];
+  a.p.home = { x: FX + 40000, y: FY, z: null };
+  s.company.actor('p0')!.get(Inventory)!.earn(77);
+  s.company.order(a, 'part');
+  s.company.order(b, 'part');
+  const f = m.former.find((x) => x.p.id === 'p0')!, days = ((f.back ?? 0) - f.t) / DAY;
+  ok(days > 1.5 && days < 4 && m.away('p0') && s.people.hiredAway('p0') && /p0 sets out for home/.test(logText(s)), `a friend from 40 km off is ${days.toFixed(1)} days on the road, and their town without them`);
+  ok(!m.away('p1') && !s.people.hiredAway('p1'), 'one who lives hard by is home already');
+  const parts = JSON.parse(JSON.stringify(exportParts(s)));
+  importParts(s, parts);
+  ok(m.away('p0'), 'kept in the save');
+  s.game.time += days * DAY + 60;
+  ok(!m.away('p0') && s.people.keptActor('p0')?.get(Inventory)!.money() === s.company.mind.actor('p0')!.get(Inventory)!.money() && s.people.keptActor('p0')!.get(Inventory)!.money() >= 77, 'then home again, with what they carried');
+  s.dispose();
+}
+
 // The road home: as long as it is far; or a hall nearer by.
 {
   ok(homeDays(0) === 1 && homeDays(280) > homeDays(100) && homeDays(280) > 10 && settlesChance(30, true) === 0 && settlesChance(1500, false) === 0.75 && settlesChance(300, true) > settlesChance(300, false), 'the farther, the longer the road, and the likelier to settle nearer by');

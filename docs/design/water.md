@@ -323,6 +323,29 @@ servant follows the wanderer.
   be taken (W6e).
 - **The sea about:** water beyond the rails (falling in: drowning as W1), weather on deck.
 
+#### W6b, as built (23 December 2026)
+
+`rules/ship.ts` (the plans, who is aboard, what they say), `game/water/deck.ts` (the place), `game/water/boarding.ts` (pirates).
+
+- **Going there:** "Go up on deck" (G) in the voyage's window, at any time under way; T goes back. The ship is laid out on the local map where
+  she is, in a patch of water of its own (3 by 3 chunks in place of the worker's), and taken up again after. What is left lying aboard is kept with her
+  till she lands. A game saved on deck is taken up on it, everyone where they stood, and pirates still
+  aboard if they were (`game/scene.ts`).
+- **Three plans:** a merchant ship (29 by 9: the master's cabin, a mast, the tiller; below, the passengers' berths, the hold with the galley, the
+  forecastle), a riverboat (22 by 6, with a cuddy, between its banks) and a ferry (18 by 6, benches). Each ship has a name.
+- **The voyage goes on** by the world's clock. Each hour she makes way; the bell goes for meals (the wanderer's company fed with them, in a cabin); and what
+  happens at a day's end opens the window over the deck, the ship waiting on the answer.
+- **Aboard:** nine crew (master, mate, helmsman, cook, boatswain, four sailors) in two watches, and two to five passengers, the same all the voyage. Asked, the crew
+  tell how she goes and the talk aboard; passengers, why they travel. The cook sells a bowl (2 copper; nothing to those the ship feeds). An hour at the
+  ropes, once a day, teaches Sailing and is remembered.
+- **Pirates** fought are fought on deck: six to ten, over a broken rail from a boat alongside. The crew arm and fight with the wanderer and their company; the
+  passengers go below; the hurt are dragged clear. Left to the crew alone the ship is held about three times in four. Held: 8 to 15 copper from the
+  master to one who struck a blow, four minutes to search the fallen, and their boat cut loose. Lost (yielded, or robbed, or nobody left standing): half the cargo.
+  They are answered as before if not fought (hidden from, or paid).
+- **Overboard,** the crew throw a line. No camp or fire is made aboard.
+- **Not yet:** the weather's motion on deck (a storm is still answered in the window), fishing over the side, their boat taken (W6e), and caravans walked with in
+  the same way.
+
 ### W6c: a ship of one's own
 
 - **Bought** at a shipwright's in a port (new: shipwrights' yards at the larger ports) or taken

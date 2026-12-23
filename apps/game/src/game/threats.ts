@@ -51,6 +51,14 @@ export class Threats {
     return this.struck.get(whom);
   }
 
+  /** The blows of the last minute, for a save (game/scene.ts). */
+  export(): [string, { by: string; t: number }][] {
+    return [...this.struck].filter(([, v]) => this.s.game.time - v.t < 60);
+  }
+  import(d: [string, { by: string; t: number }][] | undefined): void {
+    this.struck = new Map(d ?? []);
+  }
+
   side(id: string): string {
     const s = this.s;
     if (id === 'player' || s.company.has(id)) return 'party';
@@ -62,7 +70,7 @@ export class Threats {
     return r ? this.sideOf(r) : id;
   }
   private sideOf(r: Resident): string {
-    if (this.s.company.has(r.p.id)) return 'party';
+    if (this.s.company.has(r.p.id) || this.s.deck.boarding.ours(r.p.id)) return 'party';
     if (r.p.template === 'bandit') return `band:${r.p.homeId}`;
     if (isWatch(r)) return 'watch';
     const f = r.fight?.rescue;

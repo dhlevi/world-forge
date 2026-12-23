@@ -180,6 +180,9 @@ export function checkSave(s: Json): string[] {
     }
   }
   need(s.content === undefined || (isObj(s.content) && Object.values(s.content).every((x) => typeof x === 'boolean' || isNum(x))), 'what the game includes is damaged');
+  // What was going on about the wanderer (game/scene.ts).
+  const sc = s.scene;
+  need(sc === undefined || (isObj(sc) && Array.isArray(sc.folk) && sc.folk.every((f) => isObj(f) && isObj(f.p) && typeof f.p.id === 'string' && isNum(f.x) && isNum(f.y)) && Array.isArray(sc.herds) && sc.herds.every((h) => isObj(h) && typeof h.id === 'string' && Array.isArray(h.members))), 'what was going on is damaged');
   // The party (game/party.ts): each companion a person of their own, with their terms.
   const pt = s.party;
   need(pt === undefined || (isObj(pt) && Array.isArray(pt.list) && pt.list.every((c) => isObj(c) && isObj(c.p) && typeof c.p.id === 'string' && isObj(c.actor) && isObj(c.actor.components) && isNum(c.wage) && isNum(c.paidTo) && isNum(c.payAt) && (c.mode === 'follow' || c.mode === 'wait'))), 'the party is damaged');

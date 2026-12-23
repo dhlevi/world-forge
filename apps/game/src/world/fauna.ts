@@ -365,7 +365,8 @@ export class Fauna {
         this.trailOf(h, g, this.pinned.get(gr.id)?.trailFrom ?? undefined);
       }
     }
-    for (const [id, h] of this.herds) if (!seen.has(id) && !id.startsWith('own:')) {
+    // (One in a fight stays while the wanderer is about.)
+    for (const [id, h] of this.herds) if (!seen.has(id) && !id.startsWith('own:') && !h.members.some((a) => a.fight && !a.health?.dead)) {
       h.gone = true;
       this.dropUnseen(h, g);
     }
@@ -548,6 +549,19 @@ export class Fauna {
     a.y = y;
     a.to = null;
     this.byTile.set(key(x, y), a);
+  }
+
+  /** A herd as it stood when the game was saved (game/scene.ts): its beasts with their wounds and their fights. */
+  stand(h: Herd, members: (Pick<Animal, 'id' | 'x' | 'y' | 'alt' | 'perched' | 'facing' | 'state' | 'noticed' | 'ate'> & Partial<Animal>)[], now: number): void {
+    for (const m of members) {
+      const a: Animal = { to: null, quarry: null, chase: 0, calledAt: now - 600, threatAt: 0, ...m, s: h.s, g: h, nextAt: now };
+      h.members.push(a);
+      this.byTile.set(key(a.x, a.y), a);
+    }
+    // (Not to be found lying up as well.)
+    const here = new Set(members.map((m) => m.id));
+    this.wounded = this.wounded.filter((w) => !here.has(w.id));
+    if (h.members.length) this.herds.set(h.id, h);
   }
 
   /** Puts the wanderer's servant on the map (game/magic/servants.ts), in a herd of its own. */

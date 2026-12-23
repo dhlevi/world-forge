@@ -265,6 +265,11 @@ them back, and `checkSave` checks each section's shape, so a damaged one is refu
 than failing in the game. A new part adds a section, its check and, if older saves held it
 elsewhere, a migration step.
 
+**The scene** (`game/scene.ts`, from play, 23 December 2026): a game saved in the middle of a fight is taken up in the middle of it. The people
+fighting, beaten, bound or hurt, all aboard a ship's deck or a caravan attacked, the company's places, and herds with a beast fighting or hurt are kept as they stand
+(place, wounds, belongings, whom they are at), as is an arena bout; everyone else is placed by their day, as before. The game is saved as a fight begins, every fifteen seconds
+while it lasts, as it ends, and when the window is closed; the desktop app waits for files being written before it quits.
+
 ## Tests
 
 Each system has a script in `apps/game/scripts/` (`*-test.ts`), named in `test:serial` of

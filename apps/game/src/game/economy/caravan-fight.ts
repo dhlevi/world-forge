@@ -187,13 +187,19 @@ export class CaravanFight {
     this.rollOn();
   }
 
+  /** A game loaded in the middle of a caravan's fight: its people and attackers, set out again as they stood (game/scene.ts). */
+  restore(folk: PlacedPerson[]): void {
+    const b = this.battle;
+    if (b) this.folk = folk.filter((p) => b.folk.includes(p.id) || b.foes.includes(p.id));
+  }
+
   /**
-   * A game loaded in the middle of a caravan's fight (its people are not kept in a save): the fight
-   * is over, the caravan formed up again, and on along the road.
+   * The same, from an older save, which did not keep them: the fight is over, the caravan formed up
+   * again, and on along the road.
    */
   resumed(): void {
     const v = this.s.voyages.v;
-    if (!v?.battle) return;
+    if (!v?.battle || (v.battle.laid && this.folk.length)) return;
     if (!v.battle.laid) {
       v.battle = null;
       return;

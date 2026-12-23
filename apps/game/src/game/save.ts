@@ -14,6 +14,7 @@ import type { StockSave } from './livestock';
 import type { FarmSave } from './field/farming';
 import type { HandsSave } from './hands';
 import type { PartySave } from './party';
+import type { SceneData } from './scene';
 import type { VoyageData } from './water/voyages';
 import type { CargoData } from './economy/cargo';
 import type { PrisonSave } from './law/prison';
@@ -114,6 +115,8 @@ export interface SaveParts {
   desertion?: DesertionData;
   /** A voyage by sea under way (game/water/voyages.ts; water.md, W4). */
   voyage?: VoyageData | null;
+  /** What was going on about the wanderer: fights, the beaten and the hurt, and all aboard a ship (game/scene.ts). */
+  scene?: SceneData;
   /** A cargo of one's own (game/economy/cargo.ts). */
   cargo?: CargoData;
   /** Held in the cells (game/law/prison.ts; justice.md, J2). */
