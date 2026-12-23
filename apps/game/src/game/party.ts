@@ -194,7 +194,7 @@ export class Party {
     const o = this.s.state.content.companions, l = this.leadership();
     return { most: mostFor(o, l), well: Math.min(o, leads(l)) };
   }
-  private full(): string | null {
+  full(): string | null {
     const { most } = this.most();
     return this.list.length < most ? null : most === 0 ? 'You travel alone.' : `You can lead no more than ${most} as you are (Leadership).`;
   }
@@ -295,6 +295,28 @@ export class Party {
     }
   }
 
+  /** One of the wanderer's own ship comes along, on her wages (game/water/crew.ts); and goes back to her, as they are now. */
+  enlist(p: PlacedPerson, a: Actor): void {
+    const now = this.g.time;
+    this.reckon(false);
+    // (Off the ship there is no post for them, but at the wanderer's side.)
+    const mine: PlacedPerson = { ...(JSON.parse(JSON.stringify(p)) as PlacedPerson), day: 0, at: null, home: { x: this.g.px, y: this.g.py, z: null }, plan: [{ from: 0, to: 24, act: 'work', place: 'out', at: null }] };
+    this.join({ p: mine, sort: 'crew', terms: 'own', wage: 0, paidTo: now, payAt: now + PAY_DAYS * DAY, since: now, mode: 'follow', travelling: true }, a);
+  }
+  release(id: string): Actor | undefined {
+    const c = this.of(id), a = this.actors.get(id), r = this.s.people.person(id);
+    if (!c) return undefined;
+    this.gear.returnAll(c);
+    this.list = this.list.filter((x) => x !== c);
+    this.actors.delete(id);
+    if (r) {
+      r.kept = undefined;
+      if (!this.s.deck.on) r.gone = true;
+    }
+    this.shown();
+    return a;
+  }
+
   private join(c: Companion, a: Actor): void {
     this.actors.set(c.p.id, a);
     this.list.push(c);
@@ -350,7 +372,8 @@ export class Party {
     if (c.until !== undefined && c.sort in SORTS) for (const d of CONTRACT_DAYS) out.push({ id: `more:${d}`, label: `Stay on ${d} days more.`, why: c.notice ? 'They have made up their mind to go.' : c.until - now > 60 * DAY ? 'They are bound long enough already.' : null });
     if (c.quarrel) out.push({ id: 'settle', label: `Settle it between you and ${c.quarrel.name}. (Leadership)`, why: now - (c.asked ?? -1e9) < 12 * 3600 ? 'You have tried that; let it cool.' : this.has(c.quarrel.id) && local && near ? null : 'They are not both by.' });
     if (c.notice === 'sour' || c.sour?.told) out.push({ id: 'stay', label: 'Stay. I will do better by you.', why: now - (c.pleaded ?? -1e9) < 3 * DAY ? 'You have said it already. Show it.' : null });
-    out.push({ id: 'part', label: c.terms === 'own' ? 'Go home now; you have done enough.' : 'We part here.', why: c.mode === 'wait' && !near ? 'They are not by.' : this.danger() });
+    if (c.sort === 'crew') out.push({ id: 'aboard', label: 'Back to the ship with you.', why: this.s.ships.crew.whyNotBack(c.p.id) });
+    out.push({ id: 'part', label: c.sort === 'crew' ? 'We part here, you and I and the ship.' : c.terms === 'own' ? 'Go home now; you have done enough.' : 'We part here.', why: c.mode === 'wait' && !near ? 'They are not by.' : this.danger() });
     return out;
   }
 
@@ -378,6 +401,11 @@ export class Party {
       if (r) r.kept = 'follow';
       this.shown();
       return 'Right behind you.';
+    }
+    if (id === 'aboard') {
+      const f = this.s.ships.crew.find(c.p.id);
+      if (f) this.s.ships.crew.back(f.ship, c.p.id);
+      return 'I will tell them you are still alive.';
     }
     if (id === 'settle') return this.mind.settle(c);
     if (id === 'stay') return this.mind.plead(c);

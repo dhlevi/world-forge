@@ -15,6 +15,7 @@ import type { FarmSave } from './field/farming';
 import type { HandsSave } from './hands';
 import type { PartySave } from './party';
 import type { SceneData } from './scene';
+import type { ShipsData } from './water/ships';
 import type { VoyageData } from './water/voyages';
 import type { CargoData } from './economy/cargo';
 import type { PrisonSave } from './law/prison';
@@ -119,6 +120,8 @@ export interface SaveParts {
   scene?: SceneData;
   /** A cargo of one's own (game/economy/cargo.ts). */
   cargo?: CargoData;
+  /** Ships of the wanderer's own (game/water/ships.ts). */
+  ships?: ShipsData;
   /** Held in the cells (game/law/prison.ts; justice.md, J2). */
   prison?: PrisonSave;
   /** The people's records before the law: their crimes, the cells and the stocks (game/law/folk-law.ts). */

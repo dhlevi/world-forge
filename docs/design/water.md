@@ -356,6 +356,25 @@ servant follows the wanderer.
   the hours at sea as a voyage's are now, the wanderer the master.
 - **Moored** at a port (a harbour due a day) or at anchor off a coast; the ship and her hold saved.
 
+#### W6c, as built (23 December 2026)
+
+`rules/own-ship.ts` (the ships and their numbers), `game/water/ships.ts` (owning and sailing them), `screens/ship.ts` (the yard, and where each lies).
+
+- **Bought** from the shipwright at a port's docks: a cog at a town or city (12,000 copper; 30 lots; 140 km a day), a carrack at a city (36,000; 80 lots;
+  170 km a day), a riverboat at a town on a navigable river (3,500; 8 lots; between the towns of her river). Renamed at will; sold back for half, less as she is worn.
+- **The crew:** W6d, below.
+- **Sailing** is a voyage like another (`VoyageData.own`), the wanderer her master: the same days, chances, answers and deck, with no fare or pay. She lies
+  (`lying`) till told where to go. A course is laid in the voyage's window to one of the ports about, or to any place clicked on the travel map
+  (`seaCourse` of the worker: up to 4,000 km), told in km and time before the anchor is raised. She may be hove to anywhere at sea, and sent elsewhere.
+- **Ashore:** at a port, to its docks; anywhere else rowed to the nearest land within 12 km (`landfall`), the ship at anchor and her crew aboard. Shift+B, within
+  12 km of her, rows back. Moored, she owes the harbour 2, 6 or 14 copper a day, and is kept till it is paid.
+- **Wear:** a little each day at sea, and more in a storm (much more in one badly met). Strained, she is slower, by up to half; mended at any port in some days.
+  At the end of it she founders: ship and cargo gone, the wanderer and company ashore from the boat.
+- **Her deck:** the cog has the merchant ship's, the riverboat her own, the carrack one of her own (35 by 11, three masts, and a great hold below). What is left lying on it stays aboard.
+- **Her hold** takes cargo loaded at a port's docks, free of freight, and landed at another's.
+- **Not yet:** a ship at anchor seen from the shore, or troubled while
+  the wanderer is away; a ship taken (W6e).
+
 ### W6d: the crew
 
 - **Hired** at the docks (seamen, and the posts: a mate, a helmsman, a cook, a surgeon, a
@@ -370,6 +389,28 @@ servant follows the wanderer.
   mutiny.
 - **Ashore with the wanderer:** any of them may be taken into the party on land (W6a), and a party
   brought aboard.
+
+#### W6d, as built (23 December 2026)
+
+`rules/crew.ts` (posts, wages, stores, humour), `game/water/crew.ts` (the crew), `screens/crew.ts` (its window: C aboard, or "Crew and stores" at the docks).
+
+- **For hire** on a port's quay, the same faces all the week: 8 to 13 sailors in a city and 4 to 7 in a town, and now and then someone for a post. Each has a name, a
+  skill and a wage (3 copper a day for a sailor, 4 to 8 for a post, more for skill, and by the port's price of labour). They are the same people on her deck, voyage after voyage.
+- **Hands:** a riverboat wants 3, a cog 7, a carrack 12, the wanderer's company counted; she sails with four in ten of them, slower (down to half) and worse off in storms.
+- **Posts:** the *mate* keeps them in heart, and may bring her through a storm while the wanderer is below; the *helmsman* makes her faster and storms less; the *cook* makes
+  stores last up to three tenths longer, and cheers them; the *surgeon* has the hurt and sick up in half the time, and sees to the wanderer's wounds; the *carpenter*
+  mends her a little each day, up to nine tenths sound; the *boatswain* steadies them, and drills them for a fight. One of the company who knows the craft stands in.
+- **Pay** at every port, from the purse. **Stores** bought at a port take room in the hold (a lot to 30 days of one's food): eaten each day at sea, half at anchor, none in
+  port. Under three days' left, half rations; none, hunger, and after a week of it they begin to die.
+- **Humour** (0 to 100, each their own): moved daily by food, pay, too few hands, a cook or none, more than 25 days at sea, the wanderer's Leadership, the mate; and by storms,
+  pirates beaten or not, a death, one saved from the sea, a night ashore stood them (4 copper a head), a purse shared out (a week's pay). Low, they grumble, and say why; lower,
+  they leave at the next port; and at sea, when most of them are past it, they **mutiny**.
+- **Mutiny:** talked down (Leadership), bought off (what is owed, and a fortnight over), let go at the next port, given the ship, or fought on deck: those who like the wanderer (and the
+  mate, mostly) stand by them; it is capstan bars, not knives, and stops when one side has plainly lost. Lost, the wanderer is put in the boat, and the ship is gone.
+- **What happens at sea** happens to them: the one overboard is one of them, a sickness lays some up, a storm may hurt one, and the dead are missed.
+- **Ashore:** any of them content enough comes along as one of the company (sort `crew`, on the ship's wages), and goes back to their post when the wanderer goes aboard. The rest stay with her: in harbour on
+  their wages, drifting off when three weeks unpaid; at anchor on her stores, till they have had enough and take her in to the nearest port.
+- **Not yet:** a share of prizes (W6e); a hand raised to a post; talk among them.
 
 ### W6e: pirates, hunted and as one is
 

@@ -7,7 +7,7 @@
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { G, O } from '@worldforge/core/local/tiles';
 import { Inventory } from '../../actors/items/inventory';
-import { makeItem } from '../../actors/items/item';
+import { defOf, makeItem } from '../../actors/items/item';
 import { BOARDERS, CAST_OFF_S, PIRATE_SKILL, RAIL_PAY } from '../../rules/ship';
 import type { PlacedPerson } from '../../worker/protocol';
 import { healthOf } from '../../world/folk-fight';
@@ -30,17 +30,20 @@ export interface BoardData {
   dragged?: boolean;
   /** The crew when it began. */
   crew: number;
+  /** Not pirates, but one's own crew, or as many of them as have had enough (game/water/crew.ts). */
+  mutiny?: boolean;
 }
 
 /** Their boat, made fast along the ship's rail (its corner this far from the ship's), and the gap in the rail they come by. */
 const BOAT = ['===========', '=.........=', '=.........=', '===....===='], AT = [8, -4] as const, GAP = [11, 12, 13, 14];
 
 /** A weapon in hand, what was there put by. */
-function arm(r: Resident, def: string): void {
+function arm(r: Resident, def: string, name?: string): void {
   const inv = r.actor.get(Inventory), had = inv?.held('right');
   if (!inv) return;
   if (had) inv.drop(had.uid);
-  if (inv.put(makeItem(def), { at: 'hand', hand: 'right' })) inv.stow(makeItem(def));
+  const it = makeItem(def, name ? { name } : {});
+  if (inv.put(it, { at: 'hand', hand: defOf(it).hands === 2 ? 'both' : 'right' })) inv.stow(it);
   if (had) inv.stow(had);
 }
 
@@ -59,7 +62,14 @@ export class Boarding {
   }
   /** Whether one is of the crew, the wanderer's side while pirates are on deck (game/threats.ts, game/party-fight.ts). */
   ours(id: string): boolean {
-    return this.fighting && (this.deck.data?.roles[id] ?? 'passenger') !== 'passenger';
+    return this.fighting && !this.against(id) && (this.deck.data?.roles[id] ?? 'passenger') !== 'passenger';
+  }
+  /** Whether one is against the wanderer in it: no crime to strike them (game/law/justice.ts). */
+  against(id: string): boolean {
+    return this.fighting && this.b!.foes.includes(id);
+  }
+  private crew(): PlacedPerson[] {
+    return this.deck.aboard('master', 'mate', 'helm', 'cook', 'hand').filter((p) => !this.b?.mutiny || !this.b.foes.includes(p.id));
   }
   /** The wanderer robbed of their purse (game/law/justice.ts). */
   robbed(): void {
@@ -88,7 +98,7 @@ export class Boarding {
   /** A game loaded with pirates on deck: their boat, and they, as it was. */
   resume(folk: PlacedPerson[]): void {
     const b = this.b, on = this.deck.data?.on;
-    if (!b?.laid || !on) return;
+    if (!b?.laid || !on || b.mutiny) return;
     this.alongside(on);
     this.folk = folk.filter((p) => b.foes.includes(p.id));
   }
@@ -96,10 +106,11 @@ export class Boarding {
   async begin(): Promise<void> {
     const s = this.s, g = s.game, v = s.voyages.v, b = this.b, on = this.deck.data?.on;
     if (!v || !b || b.laid || !on) return;
+    if (b.mutiny) return this.rise();
     const r = mulberry32(v.seed ^ hashString(`board#${b.began}`)), n = BOARDERS[0] + Math.floor(r() * (BOARDERS[1] + 1)), { culture, names } = await this.deck.names(`pirates#${v.seed}#${b.began}`, n, r, 0.2);
     if (s.voyages.v !== v || this.deck.data?.on !== on || b.laid) return;
     this.alongside(on);
-    const crew = this.deck.aboard('master', 'mate', 'helm', 'cook', 'hand');
+    const crew = this.crew();
     b.crew = crew.length;
     // The passengers below, out of it.
     const low = this.deck.plan.below ? { x: on.ox + 5, y: on.oy + 3, z: 0 } : null;
@@ -142,8 +153,34 @@ export class Boarding {
     s.redraw();
   }
 
+  /** One's own crew against the wanderer, and whoever will stand by them. */
+  private rise(): void {
+    const s = this.s, g = s.game, b = this.b!, on = this.deck.data!.on!, r = mulberry32(hashString(`mutiny#${b.began}`)), loyal: Resident[] = [], foes: Resident[] = [], [sx, sy] = this.deck.plan.start;
+    for (const p of this.deck.aboard()) {
+      const foe = b.foes.includes(p.id), x = s.people.bring(p, g, { x: on.ox + (foe ? sx + 5 : sx), y: on.oy + sy, z: null }, 0, 5, r);
+      if (!x) continue;
+      (foe ? foes : loyal).push(x);
+      if (foe) arm(x, 'staff', 'capstan bar');
+    }
+    b.foes = foes.map((x) => x.p.id);
+    b.crew = loyal.length;
+    b.laid = true;
+    // (Two for the wanderer, and the rest at whoever stands by them.)
+    foes.forEach((x, i) => this.blow(x, i < 2 || !loyal.length ? 'player' : loyal[Math.floor(r() * loyal.length)].p.id));
+    if (foes.length) for (const x of loyal) this.blow(x, foes[Math.floor(r() * foes.length)].p.id);
+    g.say(`${foes.length === 1 ? `${foes[0].p.given} comes` : `${foes.length} of them come`} at you along the deck.${loyal.length ? ` ${loyal.length === 1 ? `${loyal[0].p.given} steps` : `${loyal.length} step`} up beside you.` : ' Nobody steps up beside you.'}`, undefined, 'hurt');
+    g.refresh();
+    s.redraw();
+  }
+  /** (They want the ship, and not to hang for her: it is fists and belaying pins among themselves.) */
+  private blow(r: Resident, foe: string): void {
+    this.s.strife.start(r, foe === 'player' ? 'rob' : 'brawl', foe, this.s.game.time);
+    if (r.fight) r.fight.press = true;
+  }
+
   /** One goes for another, to have them off the ship. */
   private at(r: Resident, foe: string): void {
+    if (this.b?.mutiny) return this.blow(r, foe);
     this.s.strife.start(r, 'kill', foe, this.s.game.time);
     if (r.fight) r.fight.press = true;
   }
@@ -156,7 +193,7 @@ export class Boarding {
   /** The fallen of both sides dragged clear of the feet of the rest, along the deck. */
   private clear(now: number): void {
     const s = this.s, g = s.game, b = this.b!, on = this.deck.data!.on!;
-    for (const id of [...b.foes, ...this.deck.aboard('master', 'mate', 'helm', 'cook', 'hand').map((p) => p.id)]) {
+    for (const id of [...b.foes, ...this.crew().map((p) => p.id)]) {
       const r = s.people.person(id);
       if (!r?.present || r.z !== null || !r.plight || r.plight === 'fleeing' || now - (r.plightAt ?? now) < 12 || cheb(r, on.ox + 12, on.oy + 2) > 6) continue;
       if (!s.people.setNear(r, g, { x: on.ox + 21, y: on.oy + 4, z: null }, 0, 4, () => g.dice.random())) continue;
@@ -178,9 +215,13 @@ export class Boarding {
       if (now >= b.over) this.end();
       return false;
     }
-    const left = this.up(b.foes), crew = this.deck.aboard('master', 'mate', 'helm', 'cook', 'hand'), standing = this.up([...crew.map((p) => p.id), ...s.company.following().map((c) => c.p.id)]);
-    const out = b.lost || s.state.yielded || (!standing.length && !!s.health()?.senseless());
-    if (left.length && !out) {
+    const left = this.up(b.foes), crew = this.crew(), standing = this.up([...crew.map((p) => p.id), ...s.company.following().map((c) => c.p.id)]);
+    // (Mutineers want the wanderer down, not dead: they leave off when it is plain they have won.)
+    const beat = !!b.mutiny && (s.health()?.summary().bar ?? 1) < 0.4;
+    const out = b.lost || beat || s.state.yielded || (!standing.length && !!s.health()?.senseless());
+    // (Mutineers who see it is lost throw down what they have.)
+    const cowed = !!b.mutiny && left.length <= Math.floor(b.foes.length / 3);
+    if (left.length && !out && !cowed) {
       const some = <T>(l: T[]): T => l[Math.floor(g.dice.random() * l.length) % l.length];
       for (const r of standing) if (r.z === null && !r.fight && this.ours(r.p.id)) this.at(r, some(left).p.id);
       // (A pirate whose man is down goes for another; the wanderer, when there is nobody else.)
@@ -192,25 +233,50 @@ export class Boarding {
       this.clear(now);
       return true;
     }
+    if (b.mutiny) {
+      this.quelled(!out, left);
+      return false;
+    }
     b.over = now + CAST_OFF_S;
-    const lost = b.crew - crew.length, beaten = left.length > 0, dead = lost ? ` ${lost === 1 ? 'One of the crew lies dead' : `${lost} of the crew lie dead`}.` : '';
+    const own = s.ships.aboard(), lost = b.crew - crew.length, beaten = left.length > 0, dead = lost ? ` ${lost === 1 ? 'One of the crew lies dead' : `${lost} of the crew lie dead`}.` : '';
     if (beaten) {
       const r = mulberry32(v.seed ^ b.began), took = s.cargo.lose(0.5, r);
       b.over = now;
       s.state.yielded = false;
+      if (own) s.ships.crew.fought(own, false);
       g.say(`They have the ship. They go through her from stem to stern, laughing, and are gone over the side with what they fancied${took ? `, ${took} of your cargo among it` : ''}.${dead}`, undefined, 'hurt');
       this.end();
       return false;
     }
     let pay = '';
-    if (b.stood) {
+    if (b.stood && !v.own) {
       const c = RAIL_PAY[0] + (v.seed % RAIL_PAY[1]);
       s.player?.get(Inventory)?.earn(c);
       pay = ` The master presses ${moneyWords(c)} into your hand, and cannot find anything to say.`;
     }
     g.say(`The last of the pirates is down, or gone over the side.${dead}${pay} Take what you will from the fallen: their boat will be cut loose in a few minutes.`);
+    if (own) s.ships.crew.fought(own, true);
     for (const p of crew) s.people.opinions.add(p.id, p.name, 'stood with us against pirates', b.stood ? 20 : 3, now, 60);
     return false;
+  }
+
+  /** A mutiny over: put down, those left of it back at work; or not, and the wanderer in the boat. */
+  private quelled(won: boolean, left: Resident[]): void {
+    const s = this.s, g = s.game, v = s.voyages.v!, b = this.b!, ship = s.ships.aboard();
+    v.board = undefined;
+    s.state.yielded = false;
+    for (const p of [...this.deck.aboard(), ...s.company.following().map((c) => c.p)]) {
+      const r = s.people.person(p.id);
+      if (r?.fight) s.people.release(r);
+      if (r?.plight === 'yielded' || r?.plight === 'fleeing') r.plight = undefined;
+    }
+    if (won) {
+      const dead = b.foes.filter((id) => s.people.dead.has(id)).length;
+      g.say(`${left.length ? 'The last of them let fall what they are holding.' : 'There is nobody left standing against you.'}${dead ? ` ${dead === 1 ? 'One is dead' : `${dead} are dead`}.` : ''} The rest go back to the ropes, one by one, and do not meet your eye. It is very quiet.`);
+    } else g.say('They have you down on your own planks. "That is enough," somebody says. "Get the boat."', undefined, 'hurt');
+    if (won) this.deck.backToWork();
+    if (ship) s.ships.crew.settled(ship, won);
+    g.refresh();
   }
 
   /** All of it let go, unsaid (the map under it is gone: game/party-fate.ts, game/water/deck.ts). */

@@ -134,9 +134,14 @@ export class PartyFate {
     const x = g.px, y = g.py, z = g.z;
     if (o.end === 'fled' && !sea) this.drop(x, y, z);
     if (sea) {
-      s.deck.gone(true);
+      const m = s.markets.at(sea.to), at = { lon: sea.b[0], lat: sea.b[1], name: sea.toName, ...(m ? { port: m.id } : {}) };
+      const ship = s.ships.aboard(sea), risen = !!sea.board?.mutiny;
+      s.deck.gone(true, at);
+      s.ships.release(at);
       s.voyages.v = null;
-      s.cargo.land(sea.to);
+      // (Struck down by one's own crew: she is theirs.)
+      if (ship && risen) s.ships.lose(ship);
+      if (!sea.own) s.cargo.land(sea.to);
     }
     if (z !== null) g.setFloor(null);
     if (s.state.mode === 'local') s.train.departed();

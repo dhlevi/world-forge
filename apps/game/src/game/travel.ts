@@ -89,6 +89,8 @@ export class Travel {
   onStep: (st: RouteStep) => number = () => 0;
   /** Why the party cannot set out on foot now (at sea on a voyage: game/water/voyages.ts), or null. */
   heldBy: () => string | null = () => null;
+  /** Whether they are master of a ship (game/water/ships.ts): a place chosen is then one to sail to, and no way on foot is looked for. */
+  sails: () => boolean = () => false;
   /** How the wanderer passes a deep river without stopping at its bank, if they do: flying (a bird's form, levitating) or swimming at ease (a swimming beast's form: game/magic/shapes.ts). */
   overRivers: () => 'fly' | 'swim' | null = () => null;
   /** How much of the usual sight the light and weather allow (game/weather/weather.ts; 1 a clear day). */
@@ -205,6 +207,7 @@ export class Travel {
     this.destName = name;
     this.destSite = site ? { ...site } : null;
     this.goal = null;
+    if (this.sails()) return this.onChange();
     if (site && this.requestSite) {
       // Make for the way in nearest the party.
       const r = await this.requestSite(site.id, site);
@@ -228,7 +231,7 @@ export class Travel {
 
   /** The route found again (the route's choices changed): from where the party stands now. */
   async replan(): Promise<void> {
-    if (!this.dest) return;
+    if (!this.dest || this.sails()) return;
     const was = this.running;
     this.stop();
     await this.plan();

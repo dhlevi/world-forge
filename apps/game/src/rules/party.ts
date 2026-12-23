@@ -9,8 +9,8 @@ import type { PlacedPerson } from '../worker/protocol';
 const DAY = 86400;
 
 export type HireSort = 'porter' | 'guide' | 'spear' | 'archer' | 'sellsword' | 'healer' | 'scout' | 'mage';
-/** `debt`: come to pay what they owe the wanderer; `cause`: to see something done that they asked for (game/party-cause.ts). */
-export type Sort = HireSort | 'friend' | 'kin' | 'debt' | 'cause';
+/** `debt`: come to pay what they owe the wanderer; `cause`: to see something done that they asked for (game/party-cause.ts); `crew`: of the wanderer's own ship, and on her wages (game/water/crew.ts). */
+export type Sort = HireSort | 'friend' | 'kin' | 'debt' | 'cause' | 'crew';
 /** What they come for: a wage, an equal share of what the company makes, half a wage and a share; or for reasons of their own. */
 export type Terms = 'wage' | 'share' | 'both' | 'own';
 

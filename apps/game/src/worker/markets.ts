@@ -224,11 +224,7 @@ let courseSampler: DetailSampler | null = null;
  * headlands and islands as the travel map draws them. Null if there is no such lane, or no way.
  */
 export function seaRouteOf(w: GeneratedWorld, from: string, to: string): SeaRoute | null {
-  if (coursesFor !== w) {
-    courses.clear();
-    coursesFor = w;
-    courseSampler = new DetailSampler(w.raster);
-  }
+  samplerOf(w);
   const key = `${from}>${to}`;
   if (courses.has(key)) return courses.get(key)!;
   const nodes = marketGraph(w), a = nodes.find((n) => n.id === from), b = nodes.find((n) => n.id === to);
@@ -243,4 +239,41 @@ export function seaRouteOf(w: GeneratedWorld, from: string, to: string): SeaRout
   courses.set(key, route);
   courses.set(`${to}>${from}`, route ? { pts: [...route.pts].reverse(), km: route.km } : null);
   return route;
+}
+
+/** The sampler of the coast's detail for a world. */
+function samplerOf(w: GeneratedWorld): DetailSampler {
+  if (coursesFor !== w) {
+    courses.clear();
+    coursesFor = w;
+    courseSampler = new DetailSampler(w.raster);
+  }
+  return courseSampler!;
+}
+
+/** How far a ship of one's own may be sent at once (km by water). */
+const OWN_MAX_KM = 4000;
+/**
+ * A course by water from anywhere to anywhere (water.md, W6c), as a lane's is found: null if there is no way, or no water
+ * within some 20 km of where she is sent.
+ */
+export function seaCourseOf(w: GeneratedWorld, from: [number, number], to: [number, number]): SeaRoute | null {
+  const sp = samplerOf(w), coarse = coarseSeaRoute(w.raster, from, to, OWN_MAX_KM);
+  if (!coarse) return null;
+  const long = coarse.km > 1200;
+  const fine = fineSeaRoute(sp, coarse, { cellKm: long ? 4 : coarse.km > 400 ? 2 : coarse.km > 40 ? 1.2 : 0.6, corridorKm: 45 }) ?? fineSeaRoute(sp, coarse, { cellKm: long ? 6 : 2.5, corridorKm: 140 });
+  return fine;
+}
+
+/** The nearest dry land to a place at sea, looked for in widening rings. */
+export function landfallOf(w: GeneratedWorld, lon: number, lat: number, km: number): { lon: number; lat: number; km: number; name: string } | null {
+  const sp = samplerOf(w), kx = 111.32 * Math.max(0.05, DMath.cos((lat * Math.PI) / 180)), ky = 110.57;
+  for (let r = 0.2; r <= km; r += Math.max(0.25, r * 0.04)) {
+    const n = Math.max(12, Math.min(96, Math.round((r * 2 * Math.PI) / 0.4)));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 2 * Math.PI, x = lon + (DMath.cos(a) * r) / kx, y = lat + (DMath.sin(a) * r) / ky, h = sp.height(x, y);
+      if (h > 1 && !sp.isWater(x, y, h)) return { lon: x, lat: y, km: r, name: '' };
+    }
+  }
+  return null;
 }

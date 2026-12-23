@@ -43,6 +43,7 @@ import { moneyWords } from '../quests/words';
 import { kmBetween } from '../../util';
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
+import type { ShipKind } from '../../rules/ship';
 import type { BoardData } from './boarding';
 import type { DeckData } from './deck';
 import type { PlaySession } from '../session';
@@ -67,7 +68,7 @@ export const CARAVAN_KM_DAY = 28, CARAVAN_EVERY = 2, CARAVAN_HOUR = 7, CARAVAN_M
 export const GUARD_BONUS = 12;
 /** A riverboat's pace (km an hour): down with the current, and up against it (rowed, poled and towed). */
 export const RIVER_DOWN_KMH = 7, RIVER_UP_KMH = 3.5, RIVER_HOUR = 7;
-export type SeaEventKind = 'fair' | 'calm' | 'storm' | 'pirates' | 'sickness' | 'overboard' | 'word' | 'port' | 'bandits' | 'beasts' | 'wheel' | 'mud' | 'toll';
+export type SeaEventKind = 'fair' | 'calm' | 'storm' | 'pirates' | 'sickness' | 'overboard' | 'word' | 'port' | 'bandits' | 'beasts' | 'wheel' | 'mud' | 'toll' | 'mutiny';
 type LL = [number, number];
 /** A ship's course on a lane (worker/markets.ts `seaRouteOf`). */
 export interface Course { pts: LL[]; km: number }
@@ -97,6 +98,8 @@ export interface SeaEvent {
   kind: SeaEventKind;
   text: string;
   options: { id: string; label: string }[];
+  /** Whom it befalls: one of one's own crew (game/water/crew.ts). */
+  who?: string;
 }
 
 export interface VoyageData {
@@ -133,6 +136,10 @@ export interface VoyageData {
   /** The ship as a place, once she has been walked (game/water/deck.ts), and pirates fought on her deck (game/water/boarding.ts). */
   deck?: DeckData;
   board?: BoardData;
+  /** A ship of the wanderer's own (its id: game/water/ships.ts), the plan of her deck, and whether she lies at anchor or in port. */
+  own?: string;
+  hull?: ShipKind;
+  lying?: boolean;
   /** A caravan's fight on the local map (game/economy/caravan-fight.ts), under way. */
   battle?: CaravanBattle | null;
 }
@@ -225,6 +232,22 @@ export class Voyages {
       if (this.courses.has(key)) return;
       this.courses.set(key, await ask(m.id, nodes[n[0]].id).catch(() => null));
     }));
+  }
+
+  /** A town's ways by river, as charted. */
+  async riverWay(fromId: string): Promise<{ to: string; toName: string; pts: LL[]; km: number; downKm: number }[]> {
+    await this.chart(fromId);
+    return this.rivers.get(fromId) ?? [];
+  }
+  /** Hours gone by at no voyage: waiting on a yard, or at the oars of a ship's boat. */
+  bide(hours: number): void {
+    if (hours < 1) this.s.advance(hours * 3600);
+    else this.pass(Math.round(hours), 'rest', false);
+    this.s.ships.crew.tick(this.s.game.time);
+  }
+  /** Aboard a ship of one's own there is no master but the wanderer: it is the mate who does and says as he would. */
+  private mine(text: string): string {
+    return this.v?.own ? text.replace(/\bThe (ship's )?master\b/g, 'The mate').replace(/\bthe (ship's )?master\b/g, 'the mate').replace('Let the mate buy them off: pay your share', 'Buy them off') : text;
   }
 
   /** Whether a port's lanes are charted yet. */
@@ -483,7 +506,7 @@ export class Voyages {
    */
   private pass(hours: number, by: 'rest' | 'work', aboard = true): void {
     const g = this.s.game, cls = this.v?.cls;
-    const fed = aboard && (cls === 'cabin' || cls === 'crew');
+    const fed = (aboard || !!this.v?.lying) && (cls === 'cabin' || cls === 'crew');
     for (let h = 0; h < hours; h++) {
       g.time += 3600;
       const hour = Math.floor((g.time % 86400) / 3600);
@@ -512,7 +535,9 @@ export class Voyages {
     const n = this.s.needs();
     if (n && !asleep) n.drink(Math.min(0.4, n.room().litres));
     if (!n || !MEAL_HOURS.includes(hour)) return false;
-    if (fed) {
+    // (Of one's own, from her stores: game/water/crew.ts.)
+    const own = this.s.ships.aboard(), pot = !own || (own.food ?? 0) > 0 || !!this.s.ships.port();
+    if (fed && pot) {
       n.eat(MEAL_KCAL, 0.2);
       if (this.v?.cls === 'cabin') for (const c of this.s.company.following()) c.hunger = 0;
       return true;
@@ -543,8 +568,9 @@ export class Voyages {
   /** An hour gone by with the wanderer on deck (game/water/deck.ts): the ship makes way, meals come round, and the day's end brings what it brings. Returns what is to be said. */
   hourAboard(t: number): string {
     const v = this.v, hour = Math.floor((t % 86400) / 3600), said: string[] = [];
-    if (!v || v.event || v.done >= v.hours) return '';
+    if (!v || v.event || (!v.lying && v.done >= v.hours)) return '';
     if (this.table(hour, this.s.game.activity === 'sleep', v.cls !== 'deck')) said.push(hour < 11 ? 'The bell goes for breakfast: biscuit, and something hot.' : hour < 16 ? 'The bell goes for dinner.' : 'The bell goes for supper.');
+    if (v.lying) return said.join(' ');
     this.makeWay(v);
     const p = this.s.travel.frame.fromLL(...this.at());
     this.s.game.discovery.reveal(Math.floor(p[0] / TILE_M), Math.floor(-p[1] / TILE_M), SEA_SIGHT_M);
@@ -577,7 +603,7 @@ export class Voyages {
   /** Hours still to sail of the day under way (0: none; its happening is due). */
   hoursLeftToday(): number {
     const v = this.v;
-    if (!v || v.event) return 0;
+    if (!v || v.event || v.lying) return 0;
     const day = Math.min(24, v.hours - v.done + (v.leg ?? 0));
     return Math.max(0, day - (v.leg ?? 0));
   }
@@ -597,7 +623,11 @@ export class Voyages {
     if (this.hoursLeftToday() > 0) return {};
     if (!v.leg) return v.hours - v.done <= 0 ? { landed: true } : {};
     v.leg = 0;
+    this.s.ships.day();
     if (this.s.state.dead) return { text: '' };
+    // (One's own crew have had enough: game/water/crew.ts.)
+    const risen = (v as VoyageData).event;
+    if (risen) return { event: risen, text: '' };
     const parts: string[] = [];
     if (v.kind === 'caravan') {
       if (v.cls === 'crew') parts.push(this.guardDay());
@@ -697,6 +727,10 @@ export class Voyages {
 
   /** What happens: words, or an event to be answered. */
   private happen(kind: SeaEventKind, r: () => number): string | SeaEvent {
+    const x = this.happening(kind, r);
+    return typeof x === 'string' ? this.mine(x) : { ...x, text: this.mine(x.text), options: x.options.map((o) => ({ ...o, label: this.mine(o.label) })) };
+  }
+  private happening(kind: SeaEventKind, r: () => number): string | SeaEvent {
     const v = this.v!;
     switch (kind) {
       case 'fair':
@@ -710,6 +744,7 @@ export class Voyages {
       case 'word':
         return this.word(r);
       case 'port':
+      case 'mutiny':
         return '';
       case 'storm':
         return v.cls === 'crew'
@@ -743,8 +778,12 @@ export class Voyages {
         if (paid) inv?.pay(paid);
         return `A lord's men keep a toll gate on the road; each who goes through pays${paid ? `: ${moneyWords(paid)} from your purse` : ', and you have nothing to pay; they wave you through with a curse'}.`;
       }
-      case 'overboard':
-        return { kind, text: 'A cry of "Man overboard!": a young sailor has gone over the side, and is struggling in the swell.', options: [{ id: 'dive', label: 'Dive in after him (Swimming)' }, { id: 'line', label: 'Throw him a line (Athletics)' }, { id: 'leave', label: 'Leave it to the crew' }] };
+      case 'overboard': {
+        // (Of one's own crew, it is one of them.)
+        const own = this.s.ships.aboard(), who = own ? this.s.ships.crew.overboard(own, r) : undefined;
+        if (own && !who) return 'A long day of grey sea and gulls.';
+        return { kind, ...(who ? { who: who.p.id } : {}), text: `A cry of "Man overboard!": ${who?.p.given ?? 'a young sailor'} has gone over the side, and is struggling in the swell.`, options: [{ id: 'dive', label: 'Dive in after him (Swimming)' }, { id: 'line', label: 'Throw him a line (Athletics)' }, { id: 'leave', label: 'Leave it to the crew' }] };
+      }
     }
   }
 
@@ -771,7 +810,7 @@ export class Voyages {
       ];
       return road[Math.floor(r() * road.length)];
     }
-    const talk = [
+    const talk = v.own ? [`A sailor tells of a sea-serpent seen off the coast beyond ${v.toName}, longer than the ship.`, `The harbour master of ${v.toName} can be bought, they say, if one knows how.`, 'Somebody has seen a light under the water, two nights running. Nobody else has, and nobody has told him so.'] : [
       `A sailor tells of a sea-serpent seen off the coast beyond ${v.toName}, longer than the ship.`,
       `An old passenger says the harbour master of ${v.toName} can be bought, if one knows how.`,
       'The cook says the master is behind with the crew\'s pay, and there is grumbling below.',
@@ -806,6 +845,12 @@ export class Voyages {
     const ev = v.event, now = this.s.game.time, inv = a.get(Inventory), h = a.get(Health), n = a.get(Needs);
     const r = this.rnd(2);
     v.event = null;
+    const own = this.s.ships.aboard(), crew = this.s.ships.crew;
+    if (ev.kind === 'mutiny') {
+      const said = crew.answer(id);
+      a.changed();
+      return said;
+    }
     let out = '';
     const rob = (share: number) => {
       const c = Math.round((inv?.money() ?? 0) * share);
@@ -824,7 +869,7 @@ export class Voyages {
             n.d.stomachL = 0;
           }
           out = 'You wedge yourself in below among the cargo, and are sick, and sick again, until it blows itself out.';
-          out += this.spoiled(r);
+          out += this.spoiled(r) + this.s.ships.storm(false, r);
           break;
         }
         const skill = a.get(Skills)?.level('sailing') ? 'sailing' : 'athletics';
@@ -838,6 +883,7 @@ export class Voyages {
         }
         out += v.hours > v.done + 24 ? ' The storm has driven the ship off her course: a day lost.' : '';
         if (!c.ok) out += this.spoiled(r);
+        out += this.s.ships.storm(c.ok, r);
         break;
       }
       case 'pirates': {
@@ -868,23 +914,31 @@ export class Voyages {
           const caught = ill?.expose(what, 0.15, 'the ship', now, r());
           out = 'You keep to the deck, away from the sick.' + (caught ? ` It does not help: by evening you feel ${this.sicknessName()} coming on you too.` : '');
         }
+        if (own) out += crew.sick(own, id === 'nurse', r);
         break;
       }
       case 'overboard': {
+        const fate = (saved: boolean) => {
+          if (own && ev.who) crew.fished(own, ev.who, saved);
+        };
         if (id === 'leave') {
-          out = r() < 0.5 ? 'The crew get a boat down and pull him out, half drowned.' : 'The crew are too slow. He goes under, and does not come up.';
+          const saved = r() < 0.5;
+          fate(saved);
+          out = saved ? 'The crew get a boat down and pull him out, half drowned.' : 'The crew are too slow. He goes under, and does not come up.';
           break;
         }
         if (id === 'line') {
           const c = check(a, 'athletics', { difficulty: DC.easy, now });
+          fate(c.ok);
           out = c.ok ? 'Your line falls across him; he clings to it, and you haul him in. The crew slap your back.' : 'Your line falls short, and short again; by the time the boat is down he is gone.';
           break;
         }
         const c = check(a, 'swimming', { difficulty: DC.hard, now });
+        fate(c.ok);
         if (c.ok) {
           const reward = 10;
-          inv?.earn(reward);
-          out = `You go over the side and bring him back to the ship's boat. The master gives you ${moneyWords(reward)}, and the crew will not let you buy a drink for the rest of the voyage.`;
+          if (!v.own) inv?.earn(reward);
+          out = `You go over the side and bring him back to the ship's boat. ${v.own ? 'It is not what masters do,' : `The master gives you ${moneyWords(reward)},`} and the crew will not let you buy a drink for the rest of the voyage.`;
         } else {
           h?.choke(c.grade === 'fumble' ? 0.45 : 0.25);
           out = c.grade === 'fumble' ? 'The swell takes you both; they haul you out with a boathook, half drowned. He is lost.' : 'You reach him, but cannot hold him; you are hauled out, coughing up the sea.';
@@ -954,7 +1008,7 @@ export class Voyages {
         break;
     }
     a.changed();
-    return out;
+    return this.mine(out);
   }
 
   /** The ship comes in: the voyage over (crew paid off). Returns the port, or null. */

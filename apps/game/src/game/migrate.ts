@@ -180,6 +180,8 @@ export function checkSave(s: Json): string[] {
     }
   }
   need(s.content === undefined || (isObj(s.content) && Object.values(s.content).every((x) => typeof x === 'boolean' || isNum(x))), 'what the game includes is damaged');
+  const sh = s.ships;
+  need(sh === undefined || (isObj(sh) && Array.isArray(sh.own) && sh.own.every((x) => isObj(x) && typeof x.id === 'string' && isNum(x.sound) && isNum(x.since) && isObj(x.at) && isNum(x.at.lon) && isNum(x.at.lat))), 'your ships are damaged');
   // What was going on about the wanderer (game/scene.ts).
   const sc = s.scene;
   need(sc === undefined || (isObj(sc) && Array.isArray(sc.folk) && sc.folk.every((f) => isObj(f) && isObj(f.p) && typeof f.p.id === 'string' && isNum(f.x) && isNum(f.y)) && Array.isArray(sc.herds) && sc.herds.every((h) => isObj(h) && typeof h.id === 'string' && Array.isArray(h.members))), 'what was going on is damaged');

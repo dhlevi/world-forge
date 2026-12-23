@@ -72,6 +72,7 @@ export class Justice {
 
   /** One setting on another to kill or rob, or a were in its frenzy: no crime to strike or slay. */
   private attacker(r: Resident): boolean {
+    if (this.s.deck.boarding.against(r.p.id)) return true;
     return (!!r.fight && !isWatch(r) && r.fight.foe !== 'player' && (r.fight.intent === 'kill' || r.fight.intent === 'rob')) || this.s.magic.lycan.folk.frenzied(r);
   }
 

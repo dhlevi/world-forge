@@ -22,6 +22,7 @@ import SheetView from './views/SheetView.vue';
 import KeysView from './views/KeysView.vue';
 import { CityScreen } from './city';
 import { FateScreen } from './fate';
+import { ShipScreen } from './ship';
 import { PartyScreen } from './party';
 import { SleepScreen } from './sleep';
 import { CampScreen } from './camp';
@@ -209,6 +210,11 @@ export class PlayScreen extends Screen {
     // The party (docs/design/party.md): Shift+O.
     if (e.code === 'KeyO' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player) {
       this.showParty();
+      return true;
+    }
+    // One's own ships (docs/design/water.md, W6c): Shift+B.
+    if (e.code === 'KeyB' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && !this.session.state.dead) {
+      this.manager?.push(new ShipScreen(this));
       return true;
     }
     if (e.code === 'KeyG' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player) {

@@ -30,7 +30,7 @@ import { localFlora, loreDoc } from './lore';
 import { placeLayout } from './place-layout';
 import { seaOf } from './water';
 import { townGraph } from './towns';
-import { marketGraph, seaRouteOf } from './markets';
+import { landfallOf, marketGraph, seaCourseOf, seaRouteOf } from './markets';
 import { riverLanesOf } from './river-lanes';
 import { faithOfLand, faithViewOf } from './faith-view';
 import { hazardsNear } from './hazards';
@@ -140,6 +140,8 @@ const ANSWERS: Answers = {
   towns: () => townGraph(needWorld()),
   markets: () => marketGraph(needWorld()),
   seaRoute: (a) => seaRouteOf(needWorld(), a.from, a.to),
+  seaCourse: (a) => seaCourseOf(needWorld(), a.from, a.to),
+  landfall: (a) => landfallOf(needWorld(), a.lon, a.lat, a.km),
   riverLanes: (a) => riverLanesOf(needWorld(), a.from),
   faith: (a) => faithViewOf(needWorld(), a.name),
   faithOfLand: (a) => faithOfLand(needWorld(), a.lon, a.lat),

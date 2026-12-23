@@ -75,6 +75,7 @@ import { Modesty } from './law/modesty';
 import { Denounce } from './law/denounce';
 import { CaravanFight } from './economy/caravan-fight';
 import { Scene } from './scene';
+import { Ships } from './water/ships';
 import { Deck } from './water/deck';
 import { Boats } from './water/boats';
 import { Ferries } from './water/ferries';
@@ -386,6 +387,8 @@ export class PlaySession {
   readonly caravanFight = new CaravanFight(this);
   /** The deck of the ship one sails in (game/water/deck.ts; water.md, W6b). */
   readonly deck = new Deck(this);
+  /** Ships of the wanderer's own (game/water/ships.ts; water.md, W6c). */
+  readonly ships = new Ships(this);
   /** What is going on about the wanderer, kept in a save (game/scene.ts). */
   readonly scene = new Scene(this);
   /** A cargo of one's own, bought and sold by the lot at the docks (game/economy/cargo.ts). */
@@ -1134,7 +1137,10 @@ export class PlaySession {
     homeWorld: (t) => this.homeWorld.tick(t),
     neighbours: (t) => this.neighbours.tick(t),
     hands: (t) => this.hands.tick(t),
-    party: (t) => this.company.tick(t),
+    party: (t) => {
+      this.company.tick(t);
+      this.ships.crew.tick(t);
+    },
     burnables: (t) => this.burnables.tick(t),
     fires: (t) => this.fires.tick(t),
     oils: (t) => this.oils.tick(t),

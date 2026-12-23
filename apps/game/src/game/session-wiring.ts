@@ -211,7 +211,7 @@ export function wireBubble(ps: PlaySession): void {
     setHelp((a, skill) => (a === ps.player ? ps.company.keep.help(skill) : null));
     game.onSwap = (x, y, z) => ps.company.swap(x, y, z);
     ps.people.hiredAway = (id) => ps.hands.has(id) || ps.company.has(id) || ps.company.mind.away(id) || ps.deck.on;
-    ps.people.keptActor = (id) => ps.company.actor(id) ?? ps.company.mind.actor(id);
+    ps.people.keptActor = (id) => ps.company.actor(id) ?? ps.ships.crew.actor(id) ?? ps.company.mind.actor(id);
     ps.people.isAway = (id, t) => ps.folkLaw.isAway(id, t);
     // Beasts set on the people as on the wanderer (Stage J6): those about answer it (game/law/rescue.ts).
     ps.fauna.folkNear = (a, reach) => ps.rescue.folkNear(a, reach);

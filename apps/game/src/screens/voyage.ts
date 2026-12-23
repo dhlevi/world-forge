@@ -6,15 +6,17 @@
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
+import { CrewScreen } from './crew';
 import type { PlayScreen } from './play';
 import type { Passage, SeaEvent, VoyageClass } from '../game/water/voyages';
+import type { Course, Dest } from '../game/water/ships';
 import VoyageView from './views/VoyageView.vue';
 import { moneyWords } from '../game/quests/words';
 
 export class VoyageScreen extends Screen {
   readonly view = VoyageView;
   popup = true;
-  readonly state = reactive({ rev: 0, message: '', log: [] as string[], event: null as SeaEvent | null, landed: false });
+  readonly state = reactive({ rev: 0, message: '', log: [] as string[], event: null as SeaEvent | null, landed: false, places: [] as Dest[], course: null as Course | null });
 
   /** From the docks of this port (none: a voyage under way, taken up again from a save); `market`: a caravan from its market (E6). */
   constructor(readonly play: PlayScreen, readonly fromId: string | null = null, readonly market = false) {
@@ -93,8 +95,9 @@ export class VoyageScreen extends Screen {
     const v = this.voyages.v;
     if (v) {
       this.state.event = v.event ?? null;
-      if (!v.event && (v.done >= v.hours || v.leaveAt)) this.state.landed = true;
-      this.state.log = [`Aboard for ${v.toName}.`];
+      if (!v.own && !v.event && (v.done >= v.hours || v.leaveAt)) this.state.landed = true;
+      this.state.log = [v.lying ? `She lies ${this.play.session.ships.port() ? 'at' : 'at anchor by'} ${v.toName}.` : `Aboard for ${v.toName}.`];
+      this.look();
     }
   }
 
@@ -119,6 +122,81 @@ export class VoyageScreen extends Screen {
   static readonly HOUR_MS = 70;
   private sailing = false;
 
+  /** A ship of one's own, and whether she lies waiting to be told where to go (game/water/ships.ts). */
+  get own() {
+    void this.state.rev;
+    return this.play.session.ships.aboard();
+  }
+  get lying(): boolean {
+    void this.state.rev;
+    return !!this.voyages.v?.lying;
+  }
+  /** Where she might go: asked for as she comes to lie; and the course plotted to one of them. */
+  private looked = '';
+  look(): void {
+    const v = this.voyages.v, key = v?.lying ? `${v.own}@${v.a.join()}` : '';
+    if (!key || key === this.looked) return;
+    this.looked = key;
+    void this.play.session.ships.places().then((l) => (this.state.places = l));
+  }
+  async plot(to: Dest): Promise<void> {
+    this.state.course = null;
+    this.state.message = `You bend over the chart, and lay off a course for ${to.name}...`;
+    const c = await this.play.session.ships.plot(to);
+    this.state.course = typeof c === 'string' ? null : c;
+    this.state.message = typeof c === 'string' ? c : '';
+    this.state.rev++;
+  }
+  /** Her crew and stores (screens/crew.ts): a course laid is reckoned again after, since they change her way. */
+  crew(): void {
+    if (!this.own || this.sailing || this.state.event) return;
+    this.manager?.push(new CrewScreen(this.play, this.own, () => {
+      this.state.rev++;
+      if (this.state.course) void this.plot(this.state.course.to);
+    }));
+  }
+  sail(): void {
+    const c = this.state.course, why = c ? this.play.session.ships.sail(c) : 'No course is laid.';
+    this.state.message = why ?? '';
+    if (!why) {
+      this.state.course = null;
+      this.state.log.push(`Anchor up, for ${c!.to.name}.`);
+    }
+    this.state.rev++;
+  }
+  /** Brought to, wherever she is. */
+  heave(): void {
+    if (this.sailing || this.state.event) return;
+    this.play.session.ships.heave();
+    this.state.log.push('She lies to.');
+    this.look();
+    this.state.rev++;
+  }
+  /** A day at anchor. */
+  bide(): void {
+    this.voyages.bide(24);
+    this.state.log.push('A day goes by at anchor.');
+    this.state.event = this.voyages.v?.event ?? null;
+    if (this.state.event) this.state.log.push(this.state.event.text);
+    this.state.rev++;
+  }
+  /** Ashore from one's own: at her port's docks, or in the boat to the nearest land. */
+  async land(): Promise<void> {
+    const s = this.play.session, port = s.ships.port();
+    if (this.onDeck && s.deck.leave(true)) return;
+    if (port) {
+      const m = s.ships.moor();
+      this.close();
+      if (m) await this.dockAt(m, 'dock');
+      return;
+    }
+    const why = await s.ships.ashore();
+    if (why) {
+      this.state.message = why;
+      this.state.rev++;
+    } else this.close();
+  }
+
   /** Whether the wanderer is up on deck (game/water/deck.ts), this window over it; and whether there is a deck to go to now. */
   get onDeck(): boolean {
     void this.state.rev;
@@ -137,7 +215,7 @@ export class VoyageScreen extends Screen {
 
   /** The next day at sea: its hours sailed one by one, the ship moving along the lane, then what came of it. */
   async sailOn(): Promise<void> {
-    if (this.state.event || this.state.landed || this.sailing || this.voyages.v?.battle) return;
+    if (this.state.event || this.state.landed || this.sailing || this.lying || this.voyages.v?.battle) return;
     // (Off the deck, if on it: the days go by faster from below.)
     if (this.onDeck && this.play.session.deck.leave(true)) return;
     this.sailing = true;
@@ -156,17 +234,42 @@ export class VoyageScreen extends Screen {
       this.state.event = r.event;
       this.state.log.push(r.event.text);
     }
-    if (r.landed) this.state.landed = true;
-    else if (!r.event && this.voyages.v && this.voyages.v.done >= this.voyages.v.hours) this.state.landed = true;
+    const over = r.landed || (!r.event && !!this.voyages.v && this.voyages.v.done >= this.voyages.v.hours);
+    if (over && this.voyages.v?.own) this.arrive();
+    else if (over) this.state.landed = true;
     if (this.play.session.state.dead) this.close();
     this.state.rev++;
+  }
+
+  /** One's own come to where she was going. */
+  private arrive(): void {
+    const s = this.play.session;
+    s.ships.heave();
+    this.state.log.push(s.ships.port() ? `She comes in to ${this.voyages.v!.toName}, and lies at the quay.` : `She comes to anchor by ${this.voyages.v!.toName}.`);
+    this.look();
   }
 
   answer(id: string): void {
     const out = this.voyages.answer(id);
     if (out) this.state.log.push(out);
-    this.state.event = null;
     const v = this.voyages.v;
+    // (Words have failed: it is put to them again. game/water/crew.ts)
+    this.state.event = v?.event ?? null;
+    if (this.state.event) {
+      this.state.rev++;
+      return;
+    }
+    // Past saving: she goes down (game/water/ships.ts).
+    if (this.play.session.ships.sinking) {
+      this.close();
+      void this.play.session.ships.founder().then(() => this.play.session.redraw());
+      return;
+    }
+    if (v?.own && !v.board && v.done >= v.hours && !v.lying) {
+      this.arrive();
+      this.state.rev++;
+      return;
+    }
     // A caravan attacked, stood and fought: the window put away, the fight laid out on the local map
     // (game/economy/caravan-fight.ts); it comes back when the caravan rolls on.
     if (v?.battle && !v.battle.laid) {
@@ -196,9 +299,11 @@ export class VoyageScreen extends Screen {
     if (this.onDeck && this.play.session.deck.leave(true)) return;
     const port = this.voyages.land();
     this.close();
-    if (!port) return;
+    if (port) await this.dockAt(port, land ? 'market' : 'dock');
+  }
+  private async dockAt(port: { id: string; lon: number; lat: number }, kind: 'market' | 'dock'): Promise<void> {
     const play = this.play, r = await play.app.worker.site(port.id, { lon: port.lon, lat: port.lat });
-    const dock = r.site?.places.find((p) => p.kind === (land ? 'market' : 'dock'));
+    const dock = r.site?.places.find((p) => p.kind === kind);
     const at = dock ? { lon: dock.lon, lat: dock.lat } : { lon: port.lon, lat: port.lat };
     play.toLocalAt(at.lon, at.lat);
     await play.openCity(port.id, at, true);
@@ -207,10 +312,12 @@ export class VoyageScreen extends Screen {
   key(e: KeyboardEvent): boolean {
     if (e.code === 'Escape' && !this.atSea) this.close();
     else if ((e.code === 'Escape' && this.onDeck && !this.state.landed) || (e.code === 'KeyG' && this.atSea && this.hasDeck)) void this.deck();
+    else if (e.code === 'KeyC' && this.own) this.crew();
     else if ((e.code === 'Enter' || e.code === 'Space') && this.atSea) {
       if (this.state.landed) void this.ashore();
+      else if (this.lying) this.sail();
       else void this.sailOn();
-    } else if (/^Digit[1-4]$/.test(e.code) && this.state.event) {
+    } else if (/^Digit[1-9]$/.test(e.code) && this.state.event) {
       const o = this.state.event.options[Number(e.code.slice(5)) - 1];
       if (o) this.answer(o.id);
     } else return true;

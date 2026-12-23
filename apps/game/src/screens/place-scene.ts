@@ -26,6 +26,7 @@ import { BOARD_KINDS, HANDOVER_KINDS } from '../game/quests';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import { LessonsScreen } from './lessons';
 import { ArtificerScreen } from './artificer';
+import { ShipScreen } from './ship';
 import { VoyageScreen } from './voyage';
 import { BLESSING_FEE } from '../game/magic/cursing';
 import { NoticesScreen } from './notices';
@@ -229,6 +230,9 @@ export class PlaceScene {
     } else if (p.kind === 'dock') {
       // Passage by sea to the ports on its lanes (water.md, W4: game/water/voyages.ts).
       out.push(this.play.session.voyages.dockOffer(this.h.site.id));
+      // A ship of one's own (W6c: game/water/ships.ts).
+      const lying = this.play.session.ships.at(this.h.site.id);
+      out.push({ id: 'ships', label: lying.length ? `Go down to ${lying.map((x) => x.name).join(' and ')}, or see the shipwright` : 'See the shipwright about a ship of your own' });
     } else if (p.role === 'bathhouse') {
       const bath = this.local(BATH, 'service'), barber = this.local(BARBER, 'service');
       out.push({ id: 'bath', label: `Bathe (${moneyText(bath)})`, disabled: broke(bath) });
@@ -504,6 +508,9 @@ export class PlaceScene {
         break;
       case 'passage':
         this.h.push(new VoyageScreen(this.play, this.h.site.id));
+        break;
+      case 'ships':
+        this.h.push(new ShipScreen(this.play, this.h.site.id, this.h.site.name));
         break;
       case 'caravan':
         this.h.push(new VoyageScreen(this.play, this.h.site.id, true));

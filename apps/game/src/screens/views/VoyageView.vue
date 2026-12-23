@@ -1,6 +1,9 @@
 <script setup lang="ts">
 /** A voyage by sea: the passages from the docks, then the days at sea. */
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
+import { moodWord, WANTS } from '../../rules/crew';
+import { HULLS, soundWords } from '../../rules/own-ship';
+import { cap } from '../../util';
 import type { VoyageScreen } from '../voyage';
 import { moneyWords } from '../../game/quests/words';
 import { clockWords } from '../../game/travel-ui';
@@ -37,6 +40,23 @@ const days = computed(() => {
   const left = Math.max(0, x.hours - x.done);
   return left <= 0 ? (x.kind === 'caravan' ? 'arrived' : 'in harbour') : `${length(left)} to go`;
 });
+/** A ship of one's own (game/water/ships.ts). */
+const own = computed(() => (void st.rev, screen.own));
+const port = computed(() => (void st.rev, s.ships.port()));
+const crew = computed(() => {
+  void st.rev;
+  const x = own.value, c = s.ships.crew;
+  return x ? { n: c.list(x).length, hands: c.hands(x), of: WANTS[x.hull], mood: moodWord(c.mood(x)), owed: c.wages(x), days: Math.floor(c.days(x)) } : null;
+});
+/** Whether her stores would last the course laid. */
+const scant = computed(() => !!st.course && !!crew.value && crew.value.days * 24 < st.course.hours + 24);
+const held = computed(() => (void st.rev, own.value ? s.ships.held(own.value) : 0));
+const sailWhy = computed(() => (void st.rev, own.value ? s.ships.whyNotSail(own.value) : null));
+/** (The map beneath is clicked while this window stands in its corner.) */
+const pulse = ref(0);
+const beat = setInterval(() => pulse.value++, 500);
+onUnmounted(() => clearInterval(beat));
+const chosen = computed(() => (void st.rev, void pulse.value, s.ships.chosen()));
 const logEl = ref<HTMLElement | null>(null);
 watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top: logEl.value.scrollHeight })));
 </script>
@@ -92,9 +112,11 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
     </template>
     <template v-else>
       <header class="row">
-        <h2>{{ v?.kind === 'caravan' ? 'On the road to' : 'At sea for' }} {{ v?.toName }}</h2>
+        <h2 v-if="own">{{ cap(own.name) }}, {{ screen.lying ? (port ? 'at' : 'at anchor by') : 'for' }} {{ v?.toName }}</h2>
+        <h2 v-else>{{ v?.kind === 'caravan' ? 'On the road to' : 'At sea for' }} {{ v?.toName }}</h2>
         <span class="grow" />
-        <span class="dim">{{ v?.kind === 'caravan' ? (v?.cls === 'crew' ? 'as a guard' : v?.cls === 'cabin' ? 'in a wagon' : 'on foot') : v?.cls === 'crew' ? 'as a hand' : v?.cls === 'cabin' ? 'in a cabin' : 'on deck' }}, {{ days }}</span>
+        <span v-if="own" class="dim">{{ soundWords(own.sound) }}{{ screen.lying ? '' : `, ${days}` }}</span>
+        <span v-else class="dim">{{ v?.kind === 'caravan' ? (v?.cls === 'crew' ? 'as a guard' : v?.cls === 'cabin' ? 'in a wagon' : 'on foot') : v?.cls === 'crew' ? 'as a hand' : v?.cls === 'cabin' ? 'in a cabin' : 'on deck' }}, {{ days }}</span>
       </header>
       <div ref="logEl" class="log">
         <p v-for="(l, i) in st.log" :key="i">{{ l }}</p>
@@ -102,11 +124,30 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
       <div v-if="st.event" class="acts">
         <button v-for="(o, i) in st.event.options" :key="o.id" @click="screen.answer(o.id)">{{ i + 1 }}. {{ o.label }}</button>
       </div>
+      <div v-else-if="own && screen.lying" class="acts">
+        <p v-if="crew" class="dim small">{{ crew.n ? `A crew of ${crew.n}, ${crew.mood}${crew.owed ? ` (${moneyWords(crew.owed)} owed)` : ''}` : 'No crew' }}{{ crew.hands < crew.of ? `; she wants ${crew.of} to work her, and has ${crew.hands}` : '' }}; stores for {{ crew.days }} days; {{ held }} of {{ HULLS[own.hull].hold }} lots in the hold.</p>
+        <button @click="screen.crew()">Crew and stores <kbd>C</kbd></button>
+        <span v-if="st.course && sailWhy" class="msg small">{{ sailWhy }}</span>
+        <span v-else-if="scant" class="msg small">Her stores will not last so far, with a day in hand.</span>
+        <button v-if="st.course" class="primary" :disabled="!!sailWhy" :title="sailWhy ?? ''" @click="screen.sail()">Anchor up for {{ st.course.to.name }}: {{ Math.round(st.course.km) }} km, {{ length(st.course.hours) }} <kbd>Enter</kbd></button>
+        <template v-if="!HULLS[own.hull].river">
+          <button v-if="chosen" @click="screen.plot(chosen)">Lay a course for {{ chosen.name }}</button>
+          <span v-else class="dim small">Click a place on the map to make for it, or choose a port:</span>
+        </template>
+        <div class="ports"><button v-for="p in st.places" :key="p.id" :class="{ on: st.course?.to.id === p.id }" @click="screen.plot(p)">{{ p.name }}</button></div>
+        <button @click="screen.land()">{{ port ? `Go ashore at ${port.name}` : 'Row ashore' }}</button>
+        <button v-if="screen.hasDeck" @click="screen.deck()">{{ screen.onDeck ? 'Back to the deck' : 'Go up on deck' }} <kbd>G</kbd></button>
+        <button v-if="!screen.onDeck" @click="screen.bide()">Lie here a day</button>
+      </div>
       <div v-else class="acts">
+        <p v-if="own && crew" class="dim small">A crew of {{ crew.n }}, {{ crew.mood }}; stores for {{ crew.days }} days.</p>
+        <button v-if="own" :disabled="screen.busy" @click="screen.crew()">Crew and stores <kbd>C</kbd></button>
+        <button v-if="own && !HULLS[own.hull].river" :disabled="screen.busy" @click="screen.heave()">Heave to, and lie here</button>
         <button v-if="st.landed" @click="screen.ashore()">{{ v?.kind === 'caravan' ? `Leave the caravan at ${v?.toName}` : `Go ashore${v?.leaveAt ? '' : ` at ${v?.toName}`}` }} <kbd>Enter</kbd></button>
         <button v-else :disabled="screen.busy" @click="screen.sailOn()">{{ screen.busy ? (v?.kind === 'caravan' ? 'On the road...' : 'Under sail...') : v?.kind === 'ferry' ? 'Cross' : v?.kind === 'river' ? 'On along the river a day' : v?.kind === 'caravan' ? 'On along the road a day' : 'Sail on a day' }} <kbd>Enter</kbd></button>
         <button v-if="!st.landed && screen.hasDeck" :disabled="screen.busy" @click="screen.deck()">{{ screen.onDeck ? 'Back to the deck' : 'Go up on deck' }} <kbd>G</kbd></button>
       </div>
+      <p v-if="st.message" class="msg">{{ st.message }}</p>
     </template>
   </div>
 </template>
@@ -119,6 +160,8 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
 .passage { margin: 8px 0; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .acts { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .acts button { text-align: left; }
+.ports { display: flex; flex-wrap: wrap; gap: 4px; }
+.ports .on { border-color: var(--accent); }
 .log { overflow-y: auto; min-height: 0; flex: 1 1 auto; margin: 8px 0; }
 .log p { margin: 4px 0; }
 .msg { margin: 6px 0; }

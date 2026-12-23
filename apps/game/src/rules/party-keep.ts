@@ -40,7 +40,7 @@ const TRADES: [RegExp, Record<string, number>][] = [
   [/cook|innkeeper|baker|tapster|brewer/, { cooking: 45 }],
   [/merchant|trader|pedlar|shopkeeper|chapman/, { trading: 45 }],
   [/shepherd|drover|groom|farmer|ostler/, { animals: 40, survival: 25 }],
-  [/fisher|sailor|boatman|ferryman/, { fishing: 42, sailing: 35 }],
+  [/fisher|sailor|boatman|ferryman|ship's mate|helmsman|boatswain/, { fishing: 42, sailing: 35 }],
   [/smith/, { smithing: 45 }], [/carpenter|joiner|cooper|wright/, { carpentry: 45 }], [/mason/, { masonry: 45 }], [/tailor|weaver|seamstress/, { tailoring: 45 }], [/tanner|leather|furrier/, { hideworking: 45 }],
   [/labourer|ploughman|ploughwoman|porter|miner|quarry|woodcutter/, { athletics: 38, survival: 20 }],
 ];

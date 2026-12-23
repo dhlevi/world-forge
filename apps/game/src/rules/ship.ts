@@ -5,7 +5,7 @@
  */
 import { mulberry32 } from '@worldforge/core/gen/rng';
 
-export type ShipKind = 'ship' | 'river' | 'ferry';
+export type ShipKind = 'ship' | 'river' | 'ferry' | 'carrack';
 
 /**
  * A plan, bow to the east: "=" the rail, "." the deck, "," the boards of a cabin or below, "#" a wall, "+" a door, "M" a mast,
@@ -69,17 +69,45 @@ export const PLANS: Record<ShipKind, ShipPlan> = {
     start: [6, 2],
     rooms: [],
   },
+  // (Of one's own: rules/own-ship.ts.)
+  carrack: {
+    deck: [
+      ' ==============================',
+      '==............................===',
+      '=..######...b.........c......b..==',
+      '=..#B,,C#.....................b..==',
+      '=..#,,,,+.....H...............c...=',
+      '=T.#,,t,#...M.n...M.......M.......=',
+      '=..#,,,,#.....................c...=',
+      '=..#B,,,#.....................b..==',
+      '=..######...b.........c......b..==',
+      '==............................===',
+      ' ==============================',
+    ],
+    below: [
+      '',
+      '  #############################',
+      '  #B,B,B#cc,s,cc,s,cc,b#B,B,B,#',
+      '  #,,,,,#,,,,,,,,,,,,,,#,,,,,,#',
+      '  #,,l,,+,,,,,U,,,,l,,,+,,l,,,#',
+      '  #,,,,,#,,l,,,,,,,,,,,#,,,,,,#',
+      '  #B,B,C#Gt,b,s,cc,cc,s#B,B,B,#',
+      '  #############################',
+    ],
+    start: [10, 5],
+    rooms: [[false, 3, 2, 8, 8, 'the master\'s cabin'], [true, 2, 1, 8, 7, 'the passengers\' berths'], [true, 23, 1, 30, 7, 'the forecastle'], [true, 9, 1, 22, 7, 'the hold']],
+  },
 };
 export const OBJ: Record<string, string> = { '=': 'ship_rail', '#': 'wall_timber', '+': 'door', M: 'mast', T: 'tiller', H: 'ladder_down', U: 'ladder_up', B: 'bed', G: 'hearth', t: 'table', n: 'bench', C: 'chest', b: 'barrel', c: 'crate', s: 'sack', l: 'candle' };
 
 export type Role = 'master' | 'mate' | 'helm' | 'cook' | 'hand' | 'passenger';
-export const CREW: Record<ShipKind, [Role, string][]> = {
+export const CREW: Record<Exclude<ShipKind, 'carrack'>, [Role, string][]> = {
   ship: [['master', 'ship\'s master'], ['mate', 'ship\'s mate'], ['helm', 'helmsman'], ['cook', 'ship\'s cook'], ['hand', 'boatswain'], ['hand', 'sailor'], ['hand', 'sailor'], ['hand', 'sailor'], ['hand', 'sailor']],
   river: [['master', 'boat master'], ['helm', 'boatman'], ['hand', 'boatman'], ['hand', 'boatman']],
   ferry: [['master', 'ferry master'], ['helm', 'ferryman'], ['hand', 'ferryman']],
 };
 /** How many take passage besides the wanderer. */
-export const PASSENGERS: Record<ShipKind, [number, number]> = { ship: [2, 5], river: [1, 3], ferry: [2, 5] };
+export const PASSENGERS: Record<Exclude<ShipKind, 'carrack'>, [number, number]> = { ship: [2, 5], river: [1, 3], ferry: [2, 5] };
 
 const FIRST = ['Grey', 'White', 'Red', 'Patient', 'Merry', 'Lucky', 'Old', 'Northern', 'Silver', 'Black', 'Good', 'Weary', 'Bright', 'Salt'];
 const SECOND = ['Gull', 'Heron', 'Mare', 'Widow', 'Lantern', 'Oyster', 'Sister', 'Swallow', 'Otter', 'Herring', 'Bell', 'Maid', 'Bargain', 'Tern'];

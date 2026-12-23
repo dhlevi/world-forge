@@ -18,6 +18,8 @@ import { GOODS } from '../../actors/data/goods';
 import { Inventory } from '../../actors/items/inventory';
 import type { MarketNode } from '../../worker/protocol';
 import { moneyWords } from '../quests/words';
+import { HULLS } from '../../rules/own-ship';
+import type { OwnShip } from '../water/ships';
 import type { PlaySession } from '../session';
 
 /** A lot's weight (kg), what a buyer pays over the market's price and a seller gets under it, and the freight (copper a kg and a km). */
@@ -129,6 +131,29 @@ export class Cargo {
     }
     this.merge();
     return n;
+  }
+
+  /** Lots moved from one place to another (a ship of one's own put to sea, or come in: game/water/ships.ts), as many as there is room for. */
+  move(from: string, to: string, room = Infinity): number {
+    let n = 0;
+    for (const l of [...this.lots]) {
+      if (l.at !== from || n >= room) continue;
+      const k = Math.min(l.n, room - n);
+      if (k < l.n) {
+        const paid = Math.round((l.paid / l.n) * k);
+        l.n -= k;
+        l.paid -= paid;
+        this.lots.push({ k: l.k, n: k, paid, at: to });
+      } else l.at = to;
+      n += k;
+    }
+    this.merge();
+    return n;
+  }
+  /** One's cargo at a port into the hold of a ship lying there, or out of it. */
+  stow(port: string, ship: OwnShip, load: boolean): string {
+    const n = load ? this.move(port, `ship:${ship.id}`, HULLS[ship.hull].hold - this.s.ships.held(ship)) : this.move(`ship:${ship.id}`, port);
+    return !n ? 'There is nothing to move, or no room for it.' : load ? `${n === 1 ? 'A lot is' : `${n} lots are`} swung aboard, and stowed.` : `${n === 1 ? 'A lot is' : `${n} lots are`} swung out onto the quay, and into the warehouse: to be sold at the docks.`;
   }
 
   /** Lots aboard lost (a share of each, rounded; at least one if any): what was lost, in words. */

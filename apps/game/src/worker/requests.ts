@@ -48,6 +48,10 @@ export interface Requests {
   markets: { ask: Record<string, never>; answer: MarketNode[] };
   /** A ship's course between two ports on a sea lane, at the coast's detail (core gen/sea-route.ts; game/water/voyages.ts). */
   seaRoute: { ask: { from: string; to: string }; answer: { pts: [number, number][]; km: number } | null };
+  /** A ship's course from anywhere to anywhere by water (a ship of one's own: game/water/ships.ts), or null. */
+  seaCourse: { ask: { from: [number, number]; to: [number, number] }; answer: { pts: [number, number][]; km: number } | null };
+  /** The nearest dry land to a place at sea, within so many km. */
+  landfall: { ask: { lon: number; lat: number; km: number }; answer: { lon: number; lat: number; km: number; name: string } | null };
   /** The ways by river from a town on a navigable river to the others on it (worker/river-lanes.ts; game/water/voyages.ts). */
   riverLanes: { ask: { from: string }; answer: { to: string; toName: string; pts: [number, number][]; km: number; downKm: number }[] };
   /** A faith as the game shows it (worker/faith-view.ts). */

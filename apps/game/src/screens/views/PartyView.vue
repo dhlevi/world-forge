@@ -26,8 +26,8 @@ const view = computed(() => {
       mood: party.mind.mood(c), why: party.mind.reasons(c).slice(0, 5), bonds: party.mind.bondsOf(c), cares: party.mind.known(c).map((id) => CARES[id].name),
       knows: party.keep.knows(c).slice(0, 4).map((k) => `${SKILL.get(k.id)?.name ?? k.id} ${k.n}`).join(', '), gear: st.gear === c.p.id ? party.gear.of(c) : [],
       wish: party.cause.trusts(c) ? 'There is something they would ask of you: talk to them.' : c.wish?.state === 'asked' ? `You have given your word: ${s.quests.list.find((q) => q.id === c.wish!.id)?.title ?? 'what they asked'}.` : '',
-      what: c.sort in SORTS ? SORTS[c.sort as HireSort].name : c.sort === 'kin' ? (c.p.tie ?? 'kin') : c.sort === 'debt' ? 'paying a debt' : c.sort === 'cause' ? 'here for a cause' : 'friend',
-      terms: c.sworn ? `sworn to you${c.terms === 'own' ? '' : ', for an equal share'}` : c.sort === 'debt' ? 'with you till the debt is paid' : c.sort === 'cause' ? 'with you till it is done' : c.terms === 'own' ? 'with you for reasons of their own' : `${c.wage ? `${moneyText(c.wage)} a day` : ''}${c.terms === 'both' ? ' and ' : ''}${c.terms !== 'wage' ? 'an equal share' : ''}`,
+      what: c.sort in SORTS ? SORTS[c.sort as HireSort].name : c.sort === 'kin' ? (c.p.tie ?? 'kin') : c.sort === 'debt' ? 'paying a debt' : c.sort === 'cause' ? 'here for a cause' : c.sort === 'crew' ? `your ship's ${c.p.trade.replace(/^ship's /, '')}` : 'friend',
+      terms: c.sworn ? `sworn to you${c.terms === 'own' ? '' : ', for an equal share'}` : c.sort === 'debt' ? 'with you till the debt is paid' : c.sort === 'cause' ? 'with you till it is done' : c.sort === 'crew' ? 'on the ship\'s wages' : c.terms === 'own' ? 'with you for reasons of their own' : `${c.wage ? `${moneyText(c.wage)} a day` : ''}${c.terms === 'both' ? ' and ' : ''}${c.terms !== 'wage' ? 'an equal share' : ''}`,
     })),
   };
 });

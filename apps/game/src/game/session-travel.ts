@@ -16,6 +16,7 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
   travel.requestSite = world.site;
   // At sea, the map can be looked at, and the way ashore planned, but not walked.
   travel.overRivers = () => (s.shapes.flies() || !!s.player?.get(Magic)?.has('levitate', s.game.time) ? 'fly' : s.shapes.swims() ? 'swim' : null);
+  travel.sails = () => !!s.voyages.v?.own;
   travel.heldBy = () => (s.voyages.active ? (s.voyages.v?.kind === 'caravan' ? 'You are with a caravan: the way can be planned, but not walked until it comes in.' : 'You are at sea: the way can be planned, but not walked until the ship comes in.') : s.heldWhy());
   travel.onStep = (st) => {
     const extra = s.practice.travelStep(st, s.invSlow());

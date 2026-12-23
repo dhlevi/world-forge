@@ -23,6 +23,7 @@ import { Inventory } from '../../actors/items/inventory';
 import type { Item } from '../../actors/items/item';
 import { Needs } from '../../actors/needs';
 import { background } from '../../app/errors';
+import { POSTS } from '../../rules/crew';
 import { BOWL, BOWL_KCAL, CREW, GOSSIP, HAUL_S, LINE_S, OBJ, PASSENGERS, PLANS, shipName, TRAVELLERS, type Role, type ShipKind, type ShipPlan } from '../../rules/ship';
 import { lookFor } from '../../worker/people';
 import type { ChunkData, PlacedPerson, PlanStop, Spot } from '../../worker/protocol';
@@ -30,6 +31,7 @@ import type { Resident } from '../../world/population';
 import { cap } from '../../util';
 import type { PlaySession } from '../session';
 import { Boarding } from './boarding';
+import type { OwnShip } from './ships';
 
 /** The deck's height, and the hold's level under it. (The water is laid as high as the deck, or its own side would hide it from those at the rail.) */
 const DECK_M = 3, BELOW = 0;
@@ -71,11 +73,12 @@ export class Deck {
   get on(): boolean {
     return !!this.data?.on;
   }
-  get kind(): ShipKind {
-    return this.s.voyages.v!.kind as ShipKind;
+  get kind(): 'ship' | 'river' | 'ferry' {
+    return this.s.voyages.v!.kind as 'ship' | 'river' | 'ferry';
   }
   get plan(): ShipPlan {
-    return PLANS[this.kind];
+    const h: ShipKind = this.s.voyages.v!.hull ?? this.kind;
+    return PLANS[h];
   }
 
   // ---- Who is aboard --------------------------------------------------------------------------------
@@ -100,8 +103,8 @@ export class Deck {
     };
   }
   /** So many names of the port's people. */
-  async names(key: string, n: number, r: () => number, female = 0.4): Promise<{ culture: number; names: { female: boolean; full: string }[] }> {
-    const s = this.s, v = s.voyages.v!, site = await s.world.site(v.from).catch(() => null), culture = site?.site?.cultureIndex ?? 0;
+  async names(key: string, n: number, r: () => number, female = 0.4, from = this.s.voyages.v?.from ?? ''): Promise<{ culture: number; names: { female: boolean; full: string }[] }> {
+    const s = this.s, site = await s.world.site(from).catch(() => null), culture = site?.site?.cultureIndex ?? 0;
     const got = s.world.names ? await s.world.names(culture, `${s.o.settings.seed}#${key}`, n).catch(() => null) : null;
     return { culture, names: Array.from({ length: n }, (_, i) => {
       const f = r() < female;
@@ -111,7 +114,12 @@ export class Deck {
 
   /** The ship's name, crew and passengers, made the first time one goes on deck. */
   private async fitOut(): Promise<DeckData> {
-    const v = this.s.voyages.v!, k = this.kind, r = mulberry32(v.seed ^ 0x3d3c), crew = CREW[k], [lo, hi] = PASSENGERS[k], n = lo + Math.floor(r() * (hi - lo + 1));
+    const v = this.s.voyages.v!, own = this.s.ships.aboard(), k = this.kind, r = mulberry32(v.seed ^ 0x3d3c), crew = CREW[k], [lo, hi] = PASSENGERS[k], n = lo + Math.floor(r() * (hi - lo + 1));
+    // (Of one's own: her crew, and nobody else. game/water/crew.ts)
+    if (own) {
+      const c = this.s.ships.crew, hands = c.aboard(own), drill = Math.round((c.best(own, 'boatswain')?.n ?? 0) / 5);
+      return { ...(v.deck?.left ? { left: v.deck.left } : {}), ...(v.deck?.helped !== undefined ? { helped: v.deck.helped } : {}), name: own.name, folk: hands.map((h) => ({ ...h.p, skill: (h.p.skill ?? 15) + drill })), roles: Object.fromEntries(hands.map((h) => [h.p.id, POSTS[h.post].role])), why: {} };
+    }
     const { culture, names } = await this.names(`ship#${v.seed}`, crew.length + n, r), d: DeckData = { name: shipName(hashString(`${v.kind}#${v.from}>${v.to}#${v.seed % 5}`)), folk: [], roles: {}, why: {} };
     const who = [...TRAVELLERS].map((t) => ({ t, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.t);
     for (let i = 0; i < crew.length + n; i++) {
@@ -129,8 +137,12 @@ export class Deck {
     const d = this.data!, pl = this.plan, spots = (rows: string[] | undefined, z: number | null, re: RegExp, x0 = 0, x1 = 99): Spot[] =>
       (rows ?? []).flatMap((row, y) => [...row].flatMap((ch, x) => (re.test(ch) && x >= x0 && x <= x1 ? [{ x: ox + x, y: oy + y, z }] : [])));
     const free = spots(pl.deck, null, /\./).filter((t) => t.x > ox + 2), sit = spots(pl.deck, null, /n/), below = !!pl.below;
-    const guest = below ? spots(pl.below, BELOW, /B/, 0, 8) : [...spots(pl.deck, null, /B/), ...sit, ...free], fore = below ? spots(pl.below, BELOW, /B/, 18) : [...spots(pl.deck, null, /B/), ...free];
-    const berths = below ? spots(pl.below, BELOW, /,/, 3, 7) : free, hold = below ? spots(pl.below, BELOW, /,/, 9, 16) : free, galley = below ? spots(pl.below, BELOW, /,/, 8, 10).filter((t) => t.y === oy + 4) : free, helm: Spot = { x: ox + 1, y: oy + (below ? 3 : 3), z: null };
+    const room = (re: RegExp, what: RegExp): Spot[] => {
+      const q = pl.rooms.find((x) => what.test(x[5]));
+      return q ? spots(q[0] ? pl.below : pl.deck, q[0] ? BELOW : null, re, q[1], q[3]) : [];
+    };
+    const bunks = spots(pl.deck, null, /B/), guest = below ? room(/B/, /berths/) : [...bunks, ...sit, ...free], fore = below ? room(/B/, /forecastle/) : [...bunks, ...free];
+    const berths = below ? room(/,/, /berths/) : free, hold = below ? room(/,/, /hold/) : free, fire = spots(pl.below, BELOW, /G/)[0], galley = fire ? hold.filter((t) => Math.max(Math.abs(t.x - fire.x), Math.abs(t.y - fire.y)) === 1) : free, till = spots(pl.deck, null, /T/)[0], helm: Spot = { x: till.x, y: till.y + (pl.deck[till.y - oy - 1]?.[till.x - ox] === '.' ? -1 : 1), z: null };
     let hand = 0, guests = 0;
     for (const p of d.folk) {
       const r = mulberry32(hashString(`${p.id}#day`)), pick = (l: Spot[]): Spot => l[Math.floor(r() * l.length) % l.length], role = d.roles[p.id], stops: PlanStop[] = [];
@@ -237,7 +249,7 @@ export class Deck {
   whyNot(): string | null {
     const v = this.s.voyages.v;
     if (!v || v.kind === 'caravan') return 'You are not aboard a ship.';
-    if (v.done >= v.hours || v.leaveAt) return 'She is in harbour.';
+    if (!v.own && (v.done >= v.hours || v.leaveAt)) return 'She is in harbour.';
     return this.s.state.dead ? 'You are past that.' : null;
   }
 
@@ -247,7 +259,7 @@ export class Deck {
     if (this.on || this.coming || !v || this.whyNot()) return false;
     this.coming = true;
     try {
-      v.deck ??= await this.fitOut();
+      if (!v.deck || v.own) v.deck = await this.fitOut();
     } finally {
       this.coming = false;
     }
@@ -339,7 +351,8 @@ export class Deck {
   }
   /** The ship off the map and nobody on her deck, whatever comes next. */
   private off(): void {
-    const s = this.s, g = this.g;
+    const s = this.s, g = this.g, own = s.ships.aboard();
+    if (own) s.ships.crew.look(own);
     if (s.state.mode === 'local') s.train.departed();
     for (const c of s.company.list) if (c.mode === 'wait' && c.wait && this.holds(Math.floor(c.wait.x / CHUNK), Math.floor(c.wait.y / CHUNK))) {
       c.mode = 'follow';
@@ -355,10 +368,12 @@ export class Deck {
   }
 
   /** Carried off the deck by other means (a spell, a second body): the ship sails on without the wanderer. */
-  gone(quiet = false): void {
+  gone(quiet = false, at?: OwnShip['at']): void {
     if (!this.on) return;
     this.boarding.forget();
     this.off();
+    // (One's own lies where she is.)
+    this.s.ships.release(at);
     this.s.voyages.v = null;
     if (!quiet) this.g.say('The ship sails on without you.');
   }
@@ -395,12 +410,20 @@ export class Deck {
       return;
     }
     this.data!.on!.hourAt = this.hourAt;
-    while (now - this.hourAt >= 3600 && !v.event && v.done < v.hours) {
+    while (now - this.hourAt >= 3600 && !v.event && (v.lying || v.done < v.hours)) {
       this.hourAt += 3600;
       const said = s.voyages.hourAboard(this.hourAt);
       if (said) g.say(said);
     }
-    if (v.event || v.done >= v.hours) {
+    // One's own come to where she was going: she lies there, and wants telling where next.
+    if (v.own && !v.lying && !v.event && v.done >= v.hours) {
+      s.ships.heave();
+      setTimeout(() => {
+        if (this.on && !s.state.dead) s.host.voyage?.();
+      }, 0);
+      return;
+    }
+    if (v.event || (!v.lying && v.done >= v.hours)) {
       this.hourAt = now;
       if (this.called || g.activity === 'sleep') return;
       this.called = true;
@@ -444,6 +467,7 @@ export class Deck {
   options(r: Resident): { id: string; label: string; why: string | null }[] {
     const role = this.roleOf(r), s = this.s, v = s.voyages.v, day = Math.floor(this.g.time / 86400);
     if (!role || !v || this.boarding.fighting) return [];
+    if (v.own) return this.crewOptions(r);
     if (role === 'passenger') return [{ id: 'deck:why', label: `What takes you to ${v.toName}?`, why: null }];
     const out: { id: string; label: string; why: string | null }[] = [{ id: 'deck:way', label: 'How do we go?', why: null }, { id: 'deck:talk', label: 'What is the talk aboard?', why: null }];
     if (role === 'cook') out.push({ id: 'deck:bowl', label: v.cls === 'deck' ? `Is there a bowl of something? (${BOWL} copper)` : 'Is there a bowl of something?', why: v.cls === 'deck' && (s.player?.get(Inventory)?.money() ?? 0) < BOWL ? 'You have not the coin.' : (s.needs()?.room().kcal ?? 1000) < 200 ? 'You could not eat another mouthful.' : null });
@@ -451,17 +475,31 @@ export class Deck {
     return out;
   }
 
+  /** What is asked of one's own crew (game/water/crew.ts). */
+  private crewOptions(r: Resident): { id: string; label: string; why: string | null }[] {
+    const c = this.s.ships.crew, f = c.find(r.p.id), day = Math.floor(this.g.time / 86400);
+    if (!f) return [];
+    return [
+      { id: 'deck:way', label: 'How do we go?', why: null }, { id: 'deck:fare', label: 'How is it with you?', why: null }, { id: 'deck:talk', label: 'What is the talk aboard?', why: null },
+      ...(f.h.post === 'cook' ? [{ id: 'deck:bowl', label: 'Is there a bowl of something?', why: (f.ship.food ?? 0) < 1 && !this.s.ships.port() ? 'The pot is empty.' : (this.s.needs()?.room().kcal ?? 1000) < 200 ? 'You could not eat another mouthful.' : null }] : [{ id: 'deck:hand', label: 'Give me that rope. (an hour; Sailing)', why: this.data!.helped === day ? 'You have done your share today.' : null }]),
+      { id: 'deck:ashore', label: 'Come ashore with me.', why: c.whyNotTake(f.ship, f.h) },
+    ];
+  }
+
   choose(r: Resident, id: string): string {
     const o = this.options(r).find((x) => x.id === id), s = this.s, g = this.g, v = s.voyages.v, d = this.data;
     if (!o || o.why || !v || !d) return o?.why ?? 'Not now.';
     const roll = mulberry32(hashString(`${r.p.id}#says#${Math.floor(g.time / 7200)}`));
     if (id === 'deck:why') return d.why[r.p.id];
+    if (id === 'deck:fare') return s.ships.crew.tells(r.p.id);
+    if (id === 'deck:ashore') return s.ships.crew.take(s.ships.aboard()!, r.p.id);
     if (id === 'deck:way') {
+      if (v.lying) return `We do not. We are at anchor, by ${v.toName}. It is for you to say.`;
       const left = v.hours - v.done, next = v.stops?.find((x) => !x.made && x.at > (v.moved ?? 0));
       const when = left <= 1 ? 'You could spit on it.' : left < 24 ? `${left} hours, if the wind holds.` : `${Math.round(left / 24)} days, if the wind holds.`;
       return `${(v.hold ?? 0) > 0 ? 'We do not, just now: look at the sails. ' : ''}${v.toName}? ${when}${next ? ` We put in at ${next.name} on the way, for water.` : ''}`;
     }
-    if (id === 'deck:talk') return roll() < 0.4 ? s.voyages.gossip(roll) : GOSSIP[Math.floor(roll() * GOSSIP.length)].replaceAll('{from}', v.fromName);
+    if (id === 'deck:talk') return roll() < 0.4 ? s.voyages.gossip(roll) : pickOf(v.own ? GOSSIP.filter((x) => !/master|passenger/i.test(x)) : GOSSIP, roll).replaceAll('{from}', v.fromName);
     if (id === 'deck:bowl') {
       if (v.cls === 'deck') s.player?.get(Inventory)?.pay(BOWL);
       s.player?.get(Needs)?.eat(BOWL_KCAL, 0.3);
@@ -474,6 +512,7 @@ export class Deck {
     s.advance(3600);
     s.player?.get(Skills)?.practise('sailing', 1, g.time);
     for (const p of this.aboard('master', 'mate', 'helm', 'hand')) s.people.opinions.add(p.id, p.name, 'pulled a rope with us', p.id === r.p.id ? 5 : 2, g.time, 30);
+    if (v.own) s.ships.crew.all(s.ships.aboard()!, 1);
     return roll() < 0.5 ? 'That is the way. You will have hands like ours by {to}, and I am sorry for it.'.replace('{to}', v.toName) : 'Not bad. The knot is wrong, but it is wrong in a way I have not seen before.';
   }
 
@@ -498,3 +537,4 @@ export class Deck {
     background(this.enter(), 'the ship');
   }
 }
+const pickOf = <T>(l: T[], r: () => number): T => l[Math.floor(r() * l.length) % l.length];

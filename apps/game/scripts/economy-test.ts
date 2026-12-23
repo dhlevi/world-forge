@@ -10,7 +10,7 @@ import '../src/actors/cast';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import type { MarketNode, StartSite } from '../src/worker/protocol';
-import { marketGraph, plentyFactor } from '../src/worker/markets';
+import { landfallOf, marketGraph, plentyFactor, seaCourseOf } from '../src/worker/markets';
 import { realmGraph } from '../src/worker/realms';
 import { GOOD, GOODS, itemGood } from '../src/actors/data/goods';
 import { GOOD_IDS } from '@worldforge/core/lore/economy';
@@ -70,6 +70,15 @@ ok(markets.every((m) => m.cond >= 0 && m.cond <= 100), 'each has its condition')
   ok(cities.length > 0 && cities.every((m) => m.f[k('spices')] > 0), 'spices are had in every city, dear or not');
   const towns = markets.filter((m) => m.tier === 'town'), lux = towns.filter((m) => m.f[k('silk')] > 0).length;
   ok(lux < towns.length * 0.5, `not every town deals in silk (${lux} of ${towns.length})`);
+}
+
+{
+  // A ship of one's own (docs/design/water.md, W6c): a course to anywhere by water, and the land nearest to a place at sea.
+  const ports = markets.filter((m) => m.port).slice(0, 12), out = ports.map((p) => seaCourseOf(w, [p.lon, p.lat], [p.lon + 0.12, p.lat]));
+  ok(out.filter((c) => c && c.km > 3 && c.km < 80).length >= 10, `short courses are found from the ports (${out.filter(Boolean).length} of ${ports.length})`);
+  const c = out.find((x) => x)!, at = c.pts[Math.floor(c.pts.length / 2)], land = landfallOf(w, at[0], at[1], 40);
+  ok(!!land && land.km <= 40 && !!seaCourseOf(w, at, c.pts[0]), `and from the open water, where land lies ${land?.km.toFixed(1)} km off`);
+  ok(landfallOf(w, at[0], at[1], 0.1) === null, 'no land where there is none near');
 }
 
 // ---- The markets on their own (docs/architecture.md: a part asks only for what it uses) ----
