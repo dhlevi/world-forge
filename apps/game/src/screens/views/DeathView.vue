@@ -12,6 +12,7 @@ const days = Math.floor(d.at / 86400) + 1;
   <div class="death card">
     <h2>{{ d.name }} is dead</h2>
     <p>Died of {{ d.cause }}, on day {{ days }}, at {{ screen.place }}.</p>
+    <p v-if="screen.company.length">{{ screen.company.join(' ') }}</p>
     <p v-if="screen.scars.length" class="dim">They bore {{ screen.scars.join('; ') }}.</p>
     <p class="dim">The world goes on without them. A new character may begin in it, where what happened stays: the dead stay dead, and {{ d.name }}'s body lies where they fell.</p>
     <div class="acts">

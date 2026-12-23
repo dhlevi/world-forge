@@ -294,6 +294,32 @@ Numbers to tune in play.
   thinks well of the wanderer, on coming to their town. Friends and kin go home.
 - **Not yet:** a friend standing by the wanderer against the law; word taken to the kin of the dead; quests of their own (P5).
 
+## Stage P5, as built (22 December 2026)
+
+- **The wanderer fallen** (`rules/fate.ts`, `game/party-fate.ts`). With any of the company by and on their feet, a death is not told at once.
+  What becomes of them is played through unseen, by the strength of those set on them and their own: they hold the field, get away with the
+  body (one may stay to hold the way), or are beaten. Some die, some are hurt, and those who care little for the wanderer run.
+  - If they come through, they carry the wanderer to the nearest temple in a town within 180 km, 24 km a day. The priests can do nothing after ten
+    days. The wanderer wakes there weak, tended and in low spirits.
+  - **The cost:** the temple's fee (3000 copper) from the purse, then from what is loose in the packs, sold at half its worth; what is still wanting is
+    forgiven. If they had to run, about a third of what was loose in hand and pack is left where the wanderer fell, and can be gone back for.
+  - **The thread wears thin:** the first time is sure; then 85, 65, 40, 20 and 10 in 100.
+  - Not for one the law put to death, nor in prison, nor at sea, nor where nothing is left of the body. A second body grown (Clone) comes first.
+  - If they do not come through, or there is no temple near enough, that is the end, and the last page says what became of them.
+- **Healers, scouts, hedge mages:** one at most in a week at an adventurers' hall (every other week), a warriors' hall (a healer or a scout, one week in four)
+  or an inn (one in eight); healers at temples too (three in ten). 35 to 45 copper a day.
+  - A **healer** binds wounds while the fight goes on, better than others do, and nurses the sick; keeps away from blades.
+  - A **scout** has Lockpicking and Trapping to lend, their own picks, and the softest foot of the company; a short bow.
+  - A **hedge mage** casts from behind the others: a dart of fire, or a word that holds a foe beside the wanderer; every eight seconds, and one in
+    twenty-five goes wrong on whoever is nearest. Those who care for plain dealing like them the less for it.
+- **A debt:** one the wanderer raised, tended, spared, woke from stone or saved on the road may be asked for two weeks of their company, unpaid, though no
+  friend. **A cause:** one whose quest is in hand may come to see it done. Either, if they have grown fond of the wanderer by the end, stays as a friend.
+- **A wish:** after five days together, one who thinks well of the wanderer lets it show that there is something they would ask. Asked, they tell it, and it is a
+  quest like any other (`game/quests/tpl-company.ts`): to see a town again, a dead friend's letter, a ring dropped in a ruin, a reckoning with the beasts that took a
+  brother, the monster that took a captain. Done, they are sworn to the wanderer: no more wages, and slow to sour. A word given and broken
+  is not forgotten.
+- **Not yet:** friends and family go home at once when let go, not by the road.
+
 ## From play (22 December 2026)
 
 - **A companion flickered** at each step the wanderer took: the map slides under the wanderer for the time of a step, and everyone else

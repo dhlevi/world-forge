@@ -45,7 +45,7 @@ export const LEANS: Record<string, string[]> = {
   Cruel: ['glory'], Cynical: ['coin'], Paranoid: ['plain'], Patient: ['learning'], Calm: ['wild'], Trusting: ['mercy'], Shy: ['wild'], Wrathful: ['glory'], Craven: ['hearth'],
 };
 export const TRADE_LEANS: [RegExp, string[]][] = [
-  [/hunter|trapper|forester|guide|shepherd|archer/, ['wild']], [/priest|monk|nun|friar/, ['gods', 'mercy']], [/physician|healer|midwife|herbalist/, ['mercy', 'learning']], [/smith|carpenter|mason|joiner|weaver|tailor|potter|cooper/, ['craft']],
+  [/hunter|trapper|forester|guide|shepherd|archer|scout/, ['wild']], [/mage/, ['learning']], [/priest|monk|nun|friar/, ['gods', 'mercy']], [/physician|healer|midwife|herbalist/, ['mercy', 'learning']], [/smith|carpenter|mason|joiner|weaver|tailor|potter|cooper/, ['craft']],
   [/scholar|scribe|librarian|apothecary/, ['learning']], [/merchant|trader|pedlar|sellsword/, ['coin']], [/cook|baker|innkeeper|porter|labourer/, ['hearth']], [/minstrel|player|tapster|brewer/, ['cheer']], [/spear for hire|soldier|guard/, ['law']],
 ];
 /** The natures one for hire may have, besides their boldness. */
@@ -87,6 +87,8 @@ export const TALES: [RegExp, string[]][] = [
   [/spear/, ['"You learn the wall first. Shoulder to shoulder. After that, everything else is only walking."', '"My mother wanted me a cooper. There are days I think of barrels."']],
   [/archer|hunter/, ['"There was a white hart I followed for three days. I had it at forty paces, and could not loose."', '"Wind first, then the ground, then the beast. My father said it so often I say it in my sleep."']],
   [/guide/, ['"There is a valley north of here on no map. I will not tell you where, either."', '"The fog came down on us for two days once. We walked in a circle about our own fire."']],
+  [/scout/, ['"Everyone looks at the lock. Look at the hinges. Nobody ever oils the thing they mean you not to open."', '"I lay in a hedge for two days once, counting carts. There were eleven. I was paid for ten."']],
+  [/mage/, ['"They would not have me at the college. I asked what fire was for, and they told me what fire was."', '"The first time it worked I burnt off my eyebrows, and laughed until I cried."']],
   [/porter|labourer/, ['"I carried a statue of a saint over a pass once. It was the lightest load I had: it never once complained."', '"A pack sits well or it sits ill. People are the same."']],
   [/physician|healer|midwife|herbalist/, ['"I have brought forty into the world. I remember the names of the ones I could not."', '"Half of healing is keeping other people away from the bed."']],
   [/smith|carpenter|mason|weaver|tailor/, ['"There is a thing I made in a house back home that will outlast me. I think about that more than I ought."', '"You want to know a town? Look at its hinges."']],

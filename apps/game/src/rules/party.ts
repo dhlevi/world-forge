@@ -8,8 +8,9 @@ import type { PlacedPerson } from '../worker/protocol';
 
 const DAY = 86400;
 
-export type HireSort = 'porter' | 'guide' | 'spear' | 'archer' | 'sellsword';
-export type Sort = HireSort | 'friend' | 'kin';
+export type HireSort = 'porter' | 'guide' | 'spear' | 'archer' | 'sellsword' | 'healer' | 'scout' | 'mage';
+/** `debt`: come to pay what they owe the wanderer; `cause`: to see something done that they asked for (game/party-cause.ts). */
+export type Sort = HireSort | 'friend' | 'kin' | 'debt' | 'cause';
 /** What they come for: a wage, an equal share of what the company makes, half a wage and a share; or for reasons of their own. */
 export type Terms = 'wage' | 'share' | 'both' | 'own';
 
@@ -33,14 +34,26 @@ export const SORTS: Record<HireSort, SortDef> = {
   spear: { name: 'spear for hire', trade: 'spear for hire', wage: 18, skill: [32, 44], arms: ['spear', 'round_shield', 'padded_coat', 'coif'], carries: 5, gambles: false, about: 'steady, with spear and shield' },
   archer: { name: 'archer', trade: 'archer for hire', wage: 22, skill: [36, 54], arms: ['hunting_bow', 'hatchet', 'arrows', 'leather_jerkin'], carries: 5, gambles: false, about: 'a bow and two dozen arrows' },
   sellsword: { name: 'sellsword', trade: 'sellsword', wage: 28, skill: [44, 62], arms: ['sword', 'heater_shield', 'mail_shirt', 'helm'], carries: 5, gambles: true, about: 'well armed, and has seen blood' },
+  // The rarer sort (P5).
+  healer: { name: 'healer', trade: 'healer', wage: 35, skill: [8, 18], arms: ['staff'], carries: 5, gambles: false, about: 'binds wounds while the fight is on, and nurses the sick; keeps out of the way of blades' },
+  scout: { name: 'scout', trade: 'scout for hire', wage: 36, skill: [34, 48], arms: ['short_bow', 'dagger', 'arrows', 'leather_jerkin'], carries: 5, gambles: true, about: 'light of foot; opens locks, and sees the trap before you step in it' },
+  mage: { name: 'hedge mage', trade: 'hedge mage', wage: 45, skill: [24, 46], arms: ['staff'], carries: 3, gambles: true, about: 'a dart of fire, a word that holds a foe; now and then it goes wrong' },
 };
 
-/** What a place has for hire, by its role or kind: the sorts, and how many (the least and the most) in a week. */
-export function hiresAt(p: { kind: string; role?: string }): { sorts: HireSort[]; n: [number, number] } | null {
-  if (p.role === 'guild:adventurers') return { sorts: ['sellsword', 'spear', 'archer', 'guide', 'sellsword', 'porter'], n: [2, 5] };
-  if (p.role === 'guild:warriors') return { sorts: ['spear', 'sellsword', 'archer', 'spear'], n: [2, 5] };
+/** What a place has for hire, by its role or kind: the sorts, and how many (the least and the most) in a week; and the rarer sort, one at most, by so much of a chance. */
+export interface Hires {
+  sorts: HireSort[];
+  n: [number, number];
+  rare?: { sorts: HireSort[]; chance: number };
+}
+/** Whether one of a sort would look for work there. */
+export const seeksAt = (at: Hires | null, sort: Sort): boolean => !!at && ((at.sorts as Sort[]).includes(sort) || !!(at.rare?.sorts as Sort[] | undefined)?.includes(sort));
+export function hiresAt(p: { kind: string; role?: string }): Hires | null {
+  if (p.role === 'guild:adventurers') return { sorts: ['sellsword', 'spear', 'archer', 'guide', 'sellsword', 'porter'], n: [2, 5], rare: { sorts: ['healer', 'scout', 'mage', 'scout'], chance: 0.5 } };
+  if (p.role === 'guild:warriors') return { sorts: ['spear', 'sellsword', 'archer', 'spear'], n: [2, 5], rare: { sorts: ['healer', 'scout'], chance: 0.25 } };
   if (p.kind === 'market') return { sorts: ['porter'], n: [1, 3] };
-  if (p.kind === 'inn') return { sorts: ['spear', 'porter', 'archer', 'guide', 'sellsword'], n: [0, 2] };
+  if (p.kind === 'inn') return { sorts: ['spear', 'porter', 'archer', 'guide', 'sellsword'], n: [0, 2], rare: { sorts: ['scout', 'mage', 'healer'], chance: 0.12 } };
+  if (p.kind === 'temple') return { sorts: [], n: [0, 0], rare: { sorts: ['healer'], chance: 0.3 } };
   return null;
 }
 
@@ -80,6 +93,18 @@ export const owedBy = (now: number, paidTo: number, perDay: number): number => M
 export const GOODS_SHARE = 0.5;
 /** Arrows an archer sets out with, and buys up to in a settlement. */
 export const QUIVER = 24;
+
+// ---- A debt, a cause, a wish (P5) -----------------------------------------------------------------
+
+/** Days one gives to pay what they owe. */
+export const DEBT_DAYS = 14;
+/** What the wanderer has done for someone (a cause of their opinion) that they would pay with their own two feet, and how they say it. */
+export const DEBTS: Record<string, string> = {
+  'brought them back from death': 'I was dead, and you would not have it.', 'saved me from footpads': 'They would have cut my throat on that road.', 'caught the thief who robbed me': 'You got me back what I had thought was gone.', 'tended my wounds': 'You bound me up when you might have walked on.',
+  'spared me': 'You had me on my knees, and let me up.', 'woke them from the stone': 'I was stone, and you woke me.', 'broke out of the pit with me': 'We came up out of that pit together.',
+};
+/** Days beside the wanderer, and what they must think of them, before one says there is something they would ask. */
+export const WISH_DAYS = 5, WISH_REGARD = 35;
 
 // ---- Orders (P2) ----------------------------------------------------------------------------------
 

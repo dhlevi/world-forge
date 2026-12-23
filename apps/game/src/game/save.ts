@@ -75,6 +75,8 @@ export interface Dead {
   cause: string;
   at: number;
   name: string;
+  /** Being carried to a temple by the company, and not yet told dead (game/party-fate.ts). */
+  carried?: boolean;
 }
 
 /**

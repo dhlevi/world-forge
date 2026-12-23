@@ -20,7 +20,7 @@ import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { defOf, itemName, itemValue, makeItem, type Item } from '../actors/items/item';
 import {
-  askable, CONTRACT_DAYS, GOODS_SHARE, hiresAt, IN_HAND, LATE_GRUMBLE, LATE_LEAVE, leads, mostFor, owedBy, PAY_DAYS, QUIVER, shares, SORTS, WAIT_DAYS, wageBase, wageOn, whyNotCome,
+  askable, CONTRACT_DAYS, DEBT_DAYS, GOODS_SHARE, hiresAt, IN_HAND, LATE_GRUMBLE, LATE_LEAVE, leads, mostFor, owedBy, PAY_DAYS, QUIVER, shares, SORTS, WAIT_DAYS, wageBase, wageOn, whyNotCome,
   type HireSort, type Order, type Sort, type Terms,
 } from '../rules/party';
 import { cap, cheb } from '../util';
@@ -28,6 +28,9 @@ import { lookFor } from '../worker/people';
 import type { PlacedPerson, SiteInfo, SitePlace } from '../worker/protocol';
 import type { Resident } from '../world/population';
 import { keepUp, type Follower } from './following';
+import { PartyArts } from './party-arts';
+import { PartyCause } from './party-cause';
+import { PartyFate } from './party-fate';
 import { PartyFight } from './party-fight';
 import { PartyGear } from './party-gear';
 import { PartyKeep } from './party-keep';
@@ -82,6 +85,12 @@ export interface Companion extends Follower {
   asked?: number;
   pleaded?: number;
   tales?: string[];
+  /** What they have asked of the wanderer, and how it stands; sworn to them for it; the quest they came to see done; when last they cast (P5). */
+  wish?: { id: string; state: 'asked' | 'refused' | 'done' | 'failed'; t: number };
+  hinted?: boolean;
+  sworn?: boolean;
+  cause?: string;
+  castAt?: number;
   /** What is lent them (their uids), and what of their own is put by for it (game/party-gear.ts). */
   lent?: string[];
   spare?: Item[];
@@ -102,6 +111,9 @@ export interface PartySave {
   taken?: string[];
   /** How they get on, those who have parted, and the fallen (game/party-mind.ts). */
   mind?: MindSave;
+  /** How often the wanderer has been called back from the dead; and those who have paid their debt (P5). */
+  raised?: number;
+  paid?: string[];
 }
 
 /** One for hire. */
@@ -127,6 +139,11 @@ export class Party {
   readonly gear: PartyGear;
   /** What they feel, care for, and think of one another; and those who have gone. */
   readonly mind: PartyMind;
+  /** Those with a debt, a cause or a wish; the hedge mage's spells; and what becomes of them all when the wanderer falls (P5). */
+  readonly cause: PartyCause;
+  readonly arts: PartyArts;
+  readonly fate: PartyFate;
+  readonly paidUp = new Set<string>();
   private taken = new Set<string>();
   private halls = new Map<string, Recruit[]>();
   private lastHour = 0;
@@ -136,6 +153,9 @@ export class Party {
     this.keep = new PartyKeep(s, this);
     this.gear = new PartyGear(s, this);
     this.mind = new PartyMind(s, this);
+    this.cause = new PartyCause(s, this);
+    this.arts = new PartyArts(s, this);
+    this.fate = new PartyFate(s, this);
   }
 
   private get g() {
@@ -195,15 +215,17 @@ export class Party {
     if (!list) {
       const seed = this.s.o.settings.seed, r = mulberry32(hashString(`${seed}#hire#${key}`)), ci = site.cultureIndex ?? 0;
       const n = at.n[0] + Math.floor(r() * (at.n[1] - at.n[0] + 1));
-      const names = n && this.s.world.names ? await this.s.world.names(ci, `${seed}#hire#${key}`, n).catch(() => null) : null;
-      list = Array.from({ length: n }, (_, i): Recruit => {
-        const sort = at.sorts[Math.floor(r() * at.sorts.length)], d = SORTS[sort], skill = Math.round(d.skill[0] + r() * (d.skill[1] - d.skill[0]));
+      // (One of the rarer sort besides, some weeks.)
+      const odd = mulberry32(hashString(`${seed}#rare#${key}`)), rare = at.rare && odd() < at.rare.chance ? at.rare.sorts[Math.floor(odd() * at.rare.sorts.length)] : undefined, all = n + (rare ? 1 : 0);
+      const names = all && this.s.world.names ? await this.s.world.names(ci, `${seed}#hire#${key}`, all).catch(() => null) : null;
+      list = Array.from({ length: all }, (_, i): Recruit => {
+        const sort = i === n ? rare! : at.sorts[Math.floor(r() * at.sorts.length)], d = SORTS[sort], skill = Math.round(d.skill[0] + r() * (d.skill[1] - d.skill[0]));
         const female = r() < 0.35, age = 18 + Math.floor(r() * 30), id = `hire:${key}:${i}`;
         const name = (female ? names?.female[i]?.full : names?.male[i]?.full) ?? (female ? ['Una', 'Brid', 'Hild', 'Maud', 'Sefa'] : ['Arn', 'Tam', 'Odo', 'Wat', 'Kell'])[i % 5];
         const here = { x: this.g.px, y: this.g.py, z: null };
         const p: PlacedPerson = {
           id, name, given: name.split(' ')[0], female, age, culture: ci, people: CULTURES[ci]?.people ?? 'the folk', trade: d.trade, role: 'head', traits: [...(sort === 'sellsword' || r() < 0.3 ? ['Brave'] : []), NATURES[hashString(`${id}#nature`) % NATURES.length]], skill,
-          means: sort === 'sellsword' ? 'middling' : 'poor', household: `the household of ${name}`, homeId: id, homeName: site.name, ties: [], template: 'craft', day: 0,
+          means: sort === 'sellsword' || i === n ? 'middling' : 'poor', household: `the household of ${name}`, homeId: id, homeName: site.name, ties: [], template: 'craft', day: 0,
           plan: [{ from: 0, to: 24, act: 'work', place: 'out', at: null }], home: here, at: null, facing: 's',
           look: lookFor(seed, ci, { female, age }, 'rough', mulberry32(hashString(`${seed}#looks#${id}`))),
         };
@@ -214,7 +236,7 @@ export class Party {
     const m = this.s.markets.here(), f = m ? this.s.markets.labour(m) : 1;
     const asks = (sort: HireSort, skill: number, k = 1) => Math.max(1, Math.round(wageBase(sort, skill) * f * k));
     // Those who have travelled with the wanderer before, first: for a little less, if it was a good road.
-    const back = this.mind.back(site.id, place.id, at.sorts).map((o): Recruit => ({ p: o.p, sort: o.sort as HireSort, skill: o.p.skill ?? 20, known: o, wage: asks(o.sort as HireSort, o.p.skill ?? 20, this.s.people.opinions.of(o.p.id, this.g.time) >= 25 ? 0.85 : 1) }));
+    const back = this.mind.back(site.id, place.id, at).map((o): Recruit => ({ p: o.p, sort: o.sort as HireSort, skill: o.p.skill ?? 20, known: o, wage: asks(o.sort as HireSort, o.p.skill ?? 20, this.s.people.opinions.of(o.p.id, this.g.time) >= 25 ? 0.85 : 1) }));
     return [...back, ...list.filter((x) => !this.taken.has(x.p.id) && !this.s.people.dead.has(x.p.id)).map((x) => ({ ...x, wage: asks(x.sort, x.skill) }))];
   }
 
@@ -286,8 +308,14 @@ export class Party {
   /** What can be asked of one in talk (game/town/conversation.ts). */
   options(r: Resident, regard: number): { id: string; label: string; why: string | null }[] {
     const c = this.of(r.p.id);
-    if (c) return [{ id: 'party:mind', label: 'How is it with you?', why: null }, { id: 'party:cares', label: 'What matters to you?', why: null }, ...this.orders(c).map((o) => ({ ...o, id: `party:${o.id}` }))];
-    if (!this.s.state.content.companions || this.s.hands.has(r.p.id) || r.kept || !askable(r.p, regard)) return [];
+    if (c) return [{ id: 'party:mind', label: 'How is it with you?', why: null }, { id: 'party:cares', label: 'What matters to you?', why: null }, ...this.cause.options(c), ...this.orders(c).map((o) => ({ ...o, id: `party:${o.id}` }))];
+    if (!this.s.state.content.companions || this.s.hands.has(r.p.id) || r.kept || r.p.template === 'bandit') return [];
+    // One who owes the wanderer, or has asked something of them, may come for a time for that alone.
+    if (whyNotCome(r.p, regard) && r.p.age >= 16 && !whyNotCome(r.p, 100)) {
+      if (this.cause.owes(r)) return [{ id: 'party:debt', label: 'You owe me something. Walk with me a while, and we are even.', why: this.full() }];
+      if (this.cause.causeOf(r)) return [{ id: 'party:cause', label: 'Come and see it done with your own eyes.', why: this.full() }];
+    }
+    if (!askable(r.p, regard)) return [];
     return [{ id: 'party:ask', label: 'Come with me on the road.', why: whyNotCome(r.p, regard) ?? this.full() }];
   }
 
@@ -297,12 +325,16 @@ export class Party {
     if (!o || o.why) return 'Not now.';
     if (id === 'party:mind') return this.mind.tells(this.of(r.p.id)!);
     if (id === 'party:cares') return this.mind.confides(this.of(r.p.id)!);
-    if (id !== 'party:ask') return this.order(this.of(r.p.id)!, id.slice('party:'.length));
+    if (/^party:(wish|vow|novow)$/.test(id)) return this.cause.choose(this.of(r.p.id)!, id);
+    if (!/^party:(ask|debt|cause)$/.test(id)) return this.order(this.of(r.p.id)!, id.slice('party:'.length));
     const now = this.g.time, kin = r.p.tie === 'parent' || r.p.tie === 'sibling';
     this.reckon(false);
-    this.join({ p: JSON.parse(JSON.stringify(r.p)) as PlacedPerson, sort: kin ? 'kin' : 'friend', terms: 'own', wage: 0, paidTo: now, payAt: now + PAY_DAYS * DAY, since: now, mode: 'follow', movedAt: now }, r.actor);
+    const debt = id === 'party:debt' ? this.cause.owes(r) : null, cause = id === 'party:cause' ? this.cause.causeOf(r)?.id : undefined;
+    this.join({ p: JSON.parse(JSON.stringify(r.p)) as PlacedPerson, sort: debt ? 'debt' : cause ? 'cause' : kin ? 'kin' : 'friend', ...(debt ? { until: now + DEBT_DAYS * DAY } : {}), ...(cause ? { cause } : {}), terms: 'own', wage: 0, paidTo: now, payAt: now + PAY_DAYS * DAY, since: now, mode: 'follow', movedAt: now }, r.actor);
     r.kept = 'follow';
     r.path = null;
+    if (debt) return `${debt} ${DEBT_DAYS / 7} weeks, then. After that I owe you nothing.`;
+    if (cause) return 'I would sooner see it than hear it told. Until it is done, then.';
     return kin ? 'Somebody has to look after you. Let me get my things.' : 'I have been thinking the same these many weeks. Lead on.';
   }
 
@@ -314,7 +346,7 @@ export class Party {
     else out.push({ id: 'come', label: 'Come with me again.', why: near ? null : 'They are not by.' });
     const owed = this.owes(c);
     if (owed > 0) out.push({ id: 'pay', label: `Here is what I owe you. (${moneyText(owed)})`, why: money < 1 ? 'You have no coin.' : null });
-    if (c.until !== undefined) for (const d of CONTRACT_DAYS) out.push({ id: `more:${d}`, label: `Stay on ${d} days more.`, why: c.notice ? 'They have made up their mind to go.' : c.until - now > 60 * DAY ? 'They are bound long enough already.' : null });
+    if (c.until !== undefined && c.sort in SORTS) for (const d of CONTRACT_DAYS) out.push({ id: `more:${d}`, label: `Stay on ${d} days more.`, why: c.notice ? 'They have made up their mind to go.' : c.until - now > 60 * DAY ? 'They are bound long enough already.' : null });
     if (c.quarrel) out.push({ id: 'settle', label: `Settle it between you and ${c.quarrel.name}. (Leadership)`, why: now - (c.asked ?? -1e9) < 12 * 3600 ? 'You have tried that; let it cool.' : this.has(c.quarrel.id) && local && near ? null : 'They are not both by.' });
     if (c.notice === 'sour' || c.sour?.told) out.push({ id: 'stay', label: 'Stay. I will do better by you.', why: now - (c.pleaded ?? -1e9) < 3 * DAY ? 'You have said it already. Show it.' : null });
     out.push({ id: 'part', label: c.terms === 'own' ? 'Go home now; you have done enough.' : 'We part here.', why: c.mode === 'wait' && !near ? 'They are not by.' : this.danger() });
@@ -478,6 +510,7 @@ export class Party {
 
   /** One goes their own way, and is of the world again. */
   private leave(c: Companion, why: string, at?: { x: number; y: number }): void {
+    this.cause.gone(c);
     this.gear.returnAll(c, at);
     c.from ??= this.s.hereSite() ? { id: this.s.hereSite()!.id, name: this.s.hereSite()!.name } : undefined;
     this.mind.parted(c, why, this.actors.get(c.p.id)?.toJSON(), at);
@@ -534,6 +567,7 @@ export class Party {
       if (this.following().length) s.player?.get(Skills)?.practise('leadership', 0.04 * h * Math.min(3, this.following().length), now);
       this.keep.hour(h, now);
       this.mind.hour(now);
+      this.cause.hour(now);
       this.dues(now);
     }
     this.shown();
@@ -565,7 +599,7 @@ export class Party {
         this.s.people.opinions.add(c.p.id, c.p.name, 'was slow to pay me', -6, now, 30);
         g.say(`${c.p.given}: "My pay is late. I have not forgotten it."`);
       }
-      if (c.until !== undefined && !c.warned && c.until - now < 2 * DAY) {
+      if (c.until !== undefined && c.sort in SORTS && !c.warned && c.until - now < 2 * DAY) {
         c.warned = true;
         g.say(`${c.p.given}'s time with you is nearly up. (Talk, or Shift+O, to keep ${c.p.female ? 'her' : 'him'} on.)`);
       }
@@ -575,6 +609,14 @@ export class Party {
         if (theirs && have < QUIVER / 2) theirs.stow(makeItem('arrows', { qty: QUIVER - have }));
       }
       const over = c.until !== undefined && now >= c.until;
+      // (Come for a debt or a cause, and grown fond of the road: they stay, a friend.)
+      if (over && !c.notice && !(c.sort in SORTS) && this.s.people.opinions.of(c.p.id, now) >= 40) {
+        if (c.sort === 'debt') this.paidUp.add(c.p.id);
+        c.sort = 'friend';
+        c.until = c.cause = undefined;
+        g.say(`${c.p.given}: "I said I would go home after this. I find I do not want to. I will stay, if you will have me."`);
+        continue;
+      }
       if ((over || c.notice) && c.mode === 'follow' && !this.danger()) {
         if (shares(c.terms)) this.reckon(false, c);
         const all = this.pay(c);
@@ -660,12 +702,22 @@ export class Party {
     this.shown();
   }
 
-  private died(c: Companion): void {
+  /** One who ran when the wanderer fell, or died there (game/party-fate.ts, which tells of it). */
+  ranOff(c: Companion): void {
+    this.leave(c, 'ran when you fell');
+  }
+  fell(c: Companion): void {
+    this.died(c, true);
+  }
+
+  private died(c: Companion, quiet = false): void {
+    if (!this.list.includes(c)) return;
     this.list = this.list.filter((x) => x !== c);
+    this.cause.gone(c);
     this.mind.lost(c);
     this.s.people.dead.add(c.p.id);
     this.actors.delete(c.p.id);
-    this.g.say(`${c.p.name} is dead. ${c.p.female ? 'She' : 'He'} was with you ${Math.max(1, Math.round((this.g.time - c.since) / DAY))} days.`, undefined, 'hurt');
+    if (!quiet) this.g.say(`${c.p.name} is dead. ${c.p.female ? 'She' : 'He'} was with you ${Math.max(1, Math.round((this.g.time - c.since) / DAY))} days.`, undefined, 'hurt');
     this.shown();
   }
 
@@ -679,10 +731,10 @@ export class Party {
 
   export(): PartySave | undefined {
     const mind = this.mind.export();
-    if (!this.list.length && !this.taken.size && !Object.keys(mind).length) return undefined;
+    if (!this.list.length && !this.taken.size && !Object.keys(mind).length && !this.fate.raised && !this.paidUp.size) return undefined;
     return {
       list: this.list.map((c) => ({ ...c, p: { ...c.p }, actor: this.actors.get(c.p.id)!.toJSON() })),
-      ...(Object.keys(mind).length ? { mind } : {}), ...(this.keep.share ? {} : { unshared: true }), ...(this.mark !== null ? { held: Math.round(this.mark) } : {}), ...(this.taken.size ? { taken: [...this.taken].slice(-60) } : {}),
+      ...(Object.keys(mind).length ? { mind } : {}), ...(this.keep.share ? {} : { unshared: true }), ...(this.mark !== null ? { held: Math.round(this.mark) } : {}), ...(this.fate.raised ? { raised: this.fate.raised } : {}), ...(this.paidUp.size ? { paid: [...this.paidUp].slice(-60) } : {}), ...(this.taken.size ? { taken: [...this.taken].slice(-60) } : {}),
     };
   }
 
@@ -696,6 +748,9 @@ export class Party {
     this.keep.share = !d?.unshared;
     this.mark = d?.held ?? null;
     this.taken = new Set(d?.taken ?? []);
+    this.fate.raised = d?.raised ?? 0;
+    this.paidUp.clear();
+    for (const id of d?.paid ?? []) this.paidUp.add(id);
     this.shown();
   }
 }

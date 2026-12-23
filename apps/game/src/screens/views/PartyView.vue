@@ -25,8 +25,9 @@ const view = computed(() => {
       late: (c.wage > 0 && s.game.time - c.paidTo > 8 * 86400) || (!!c.due && s.game.time - (c.dueAt ?? 0) > 86400),
       mood: party.mind.mood(c), why: party.mind.reasons(c).slice(0, 5), bonds: party.mind.bondsOf(c), cares: party.mind.known(c).map((id) => CARES[id].name),
       knows: party.keep.knows(c).slice(0, 4).map((k) => `${SKILL.get(k.id)?.name ?? k.id} ${k.n}`).join(', '), gear: st.gear === c.p.id ? party.gear.of(c) : [],
-      what: c.sort in SORTS ? SORTS[c.sort as HireSort].name : c.sort === 'kin' ? (c.p.tie ?? 'kin') : 'friend',
-      terms: c.terms === 'own' ? 'with you for reasons of their own' : `${c.wage ? `${moneyText(c.wage)} a day` : ''}${c.terms === 'both' ? ' and ' : ''}${c.terms !== 'wage' ? 'an equal share' : ''}`,
+      wish: party.cause.trusts(c) ? 'There is something they would ask of you: talk to them.' : c.wish?.state === 'asked' ? `You have given your word: ${s.quests.list.find((q) => q.id === c.wish!.id)?.title ?? 'what they asked'}.` : '',
+      what: c.sort in SORTS ? SORTS[c.sort as HireSort].name : c.sort === 'kin' ? (c.p.tie ?? 'kin') : c.sort === 'debt' ? 'paying a debt' : c.sort === 'cause' ? 'here for a cause' : 'friend',
+      terms: c.sworn ? `sworn to you${c.terms === 'own' ? '' : ', for an equal share'}` : c.sort === 'debt' ? 'with you till the debt is paid' : c.sort === 'cause' ? 'with you till it is done' : c.terms === 'own' ? 'with you for reasons of their own' : `${c.wage ? `${moneyText(c.wage)} a day` : ''}${c.terms === 'both' ? ' and ' : ''}${c.terms !== 'wage' ? 'an equal share' : ''}`,
     })),
   };
 });
@@ -41,7 +42,7 @@ const orders = Object.entries(ORDERS) as [Order, (typeof ORDERS)[Order]][];
       <span class="grow" />
       <button @click="screen.close()">Close (Esc)</button>
     </header>
-    <p v-if="!view.list.length" class="dim">You travel alone. Swords are for hire at an adventurers' or a warriors' hall, and now and then at an inn; porters at a market. Friends and kin may come if you ask them.</p>
+    <p v-if="!view.list.length" class="dim">You travel alone. Swords are for hire at an adventurers' or a warriors' hall, and now and then at an inn; porters at a market; healers, scouts and hedge mages are rarer. Friends and kin may come if you ask them, and so may one who owes you.</p>
     <div v-if="view.list.length && s.state.mode === 'local'" class="acts orders">
       <button v-for="[id, o] in orders" :key="id" :title="o.about" @click="screen.give(id)">{{ o.label }} ({{ o.key.toUpperCase() }})</button>
       <span class="dim small">to {{ st.pick ? view.list.find((v) => v.c.p.id === st.pick)?.c.p.given : 'all' }}<template v-if="view.list.length > 1"> (1 to {{ view.list.length }} picks one)</template></span>
@@ -63,6 +64,7 @@ const orders = Object.entries(ORDERS) as [Order, (typeof ORDERS)[Order]][];
         Toward you: {{ v.thinks.replace(' toward you', '') }}.
         <template v-if="v.cares.length">Cares for {{ v.cares.join(', ') }}. </template>
         <template v-if="v.bonds.length">{{ v.bonds.join('; ').replace(/^./, (x) => x.toUpperCase()) }}. </template>
+        <span v-if="v.wish">{{ v.wish }} </span>
         <span v-if="v.c.notice" class="owed">Means to leave you at the next settlement.</span>
       </p>
       <p v-if="v.why.length" class="small whys"><span v-for="w in v.why" :key="w.why" :class="w.value > 0 ? 'up' : 'down'">{{ w.value > 0 ? '+' : '−' }} {{ w.why }}</span></p>

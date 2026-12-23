@@ -18,11 +18,12 @@ import { CREDITOR, LIFE } from './tpl-life';
 import { CONTRACTS, PLACE_JOBS, PLAGUE_JOBS } from './tpl-places';
 import { BELOW_JOBS, DEEP_JOBS, WAR_JOBS } from './tpl-deep';
 import { ARMY_JOBS, GUILD_JOBS } from './tpl-guilds';
+import { COMPANY_JOBS } from './tpl-company';
 import { SEA_JOBS } from './tpl-sea';
 
 export * from './template-types';
 
-export const TEMPLATES: readonly Template[] = [...GUILD_JOBS, ...ARMY_JOBS, ...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE, ...PLAGUE_JOBS, ...WAR_JOBS, ...DEEP_JOBS, ...BELOW_JOBS, ...SEA_JOBS];
+export const TEMPLATES: readonly Template[] = [...GUILD_JOBS, ...ARMY_JOBS, ...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE, ...PLAGUE_JOBS, ...WAR_JOBS, ...DEEP_JOBS, ...BELOW_JOBS, ...SEA_JOBS, ...COMPANY_JOBS];
 export const TEMPLATE_BY_ID: ReadonlyMap<string, Template> = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 /**

@@ -38,7 +38,8 @@ ok(!!whyNotCome(person('kid', 'child', [0, 0], { age: 12 }), 90) && !!whyNotCome
   const s = await flatSession({ sites: [townAt(FX, FY)] }), g = s.game;
   lead(s, 45);
   const list = await s.company.recruits(site, place('guild', 'guild:adventurers')), again = await s.company.recruits(site, place('guild', 'guild:adventurers'));
-  ok(list.length >= 2 && list.length <= 5 && JSON.stringify(list) === JSON.stringify(again), `two to five at the hall, the same when asked again (${list.map((x) => x.sort).join(', ')})`);
+  const usual = list.filter((x) => !['healer', 'scout', 'mage'].includes(x.sort)).length;
+  ok(usual >= 2 && usual <= 5 && list.length - usual <= 1 && JSON.stringify(list) === JSON.stringify(again), `two to five at the hall, and one of the rarer sort at most, the same when asked again (${list.map((x) => x.sort).join(', ')})`);
   ok((await s.company.recruits(site, place('smith'))).length === 0, 'none at a smithy');
   const x = list.find((y) => y.sort === 'sellsword') ?? list[0];
   inv(s).loseAll();

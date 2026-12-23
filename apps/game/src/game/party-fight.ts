@@ -141,7 +141,7 @@ export class PartyFight {
         // Nothing left to go at: with the wanderer again.
         if (!list.length) c.order = 'follow';
       }
-      const bow = this.bow(r);
+      const bow = this.bow(r) || c.sort === 'mage';
       list = list.filter((e) => {
         if (order === 'attack') return true;
         if (order === 'hold') return cheb(r, e.x, e.y) <= (bow ? 20 : 2);
@@ -156,6 +156,14 @@ export class PartyFight {
         if (r.fight) this.breakOff(r);
         continue;
       }
+      // The healer has other work, and the mage casts from behind the rest: neither goes to meet a blade.
+      if ((c.sort === 'healer' || c.sort === 'mage') && !(c.target && order === 'attack' && c.sort === 'mage' && cheb(r, e.x, e.y) <= 1)) {
+        this.party.arts.cast(c, r, e, now);
+        if (cheb(r, e.x, e.y) > 1 || e.foe !== c.p.id) {
+          if (r.fight) this.breakOff(r);
+          continue;
+        }
+      }
       if (r.fight?.foe !== e.id) {
         const fresh = !r.fight;
         s.rescue.join(r, e.id);
@@ -169,7 +177,8 @@ export class PartyFight {
         r.fight.still = order === 'hold';
       }
     }
-    if (!foes.length) this.bind(mine, now);
+    // (A healer does not wait for the end of it.)
+    this.bind(mine, now, foes.length > 0);
   }
 
   private bow(r: Resident): boolean {
@@ -243,11 +252,12 @@ export class PartyFight {
   }
 
   /** The fight over: whoever is free binds the worst bleeding among them, the wanderer's too. */
-  private bind(mine: { c: Companion; r: Resident }[], now: number): void {
+  private bind(mine: { c: Companion; r: Resident }[], now: number, fighting: boolean): void {
     const s = this.s, g = this.g;
     const hurt = [...mine.map(({ c, r }) => ({ name: c.p.given, x: r.x, y: r.y, h: r.actor.get(Health), id: c.p.id })), { name: 'you', x: g.px, y: g.py, h: s.health(), id: 'player' }]
       .filter((x) => x.h && !x.h.dead && x.h.bleeding() > BLEEDS && x.h.d.wounds.some((w) => w.bandaged === undefined && x.h!.bleedOf(w) > 5)).sort((a, b) => b.h!.bleeding() - a.h!.bleeding());
-    const free = mine.filter(({ c, r }) => !r.plight && !r.fight && (c.busy ?? 0) <= now && c.mode === 'follow');
+    const free = mine.filter(({ c, r }) => !r.plight && !r.fight && (c.busy ?? 0) <= now && c.mode === 'follow' && (!fighting || c.sort === 'healer'));
+    if (!free.length) return;
     for (const p of hurt) {
       const by = free.filter(({ c }) => c.p.id !== p.id || p.h!.capacities().consciousness > 0.6).sort((a, b) => cheb(a.r, p.x, p.y) - cheb(b.r, p.x, p.y))[0];
       if (!by) break;
@@ -258,8 +268,8 @@ export class PartyFight {
       }
       const w = [...p.h!.d.wounds].filter((x) => x.bandaged === undefined).sort((a, b) => p.h!.bleedOf(b) - p.h!.bleedOf(a))[0];
       if (!w) continue;
-      w.bandaged = by.c.p.id === p.id ? 0.4 : 0.55;
-      by.c.busy = now + BIND_S;
+      w.bandaged = by.c.sort === 'healer' ? 0.85 : by.c.p.id === p.id ? 0.4 : 0.55;
+      by.c.busy = now + (by.c.sort === 'healer' ? BIND_S / 2 : BIND_S);
       if (g.isVisible(p.x, p.y)) g.say(by.c.p.id === p.id ? `${by.c.p.given} ties a strip of cloth about the wound.` : `${by.c.p.given} binds ${p.id === 'player' ? 'your wound' : `${p.name}'s wound`}.`);
     }
   }

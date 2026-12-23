@@ -292,9 +292,15 @@ export class Conversation {
     return { id: `stall:${this.r.p.id}`, kind: role === 'market' ? 'market' : 'shop', name: `${this.r.p.given}'s wares`, lon, lat, quarter: '', about: '', role };
   }
 
+  /** What they ask to tend the wanderer (null: no healer); one of the company, nothing. */
+  private fee(): number | null {
+    const f = healerFee(this.r.p.trade);
+    return f && this.s.company.has(this.r.p.id) ? 0 : f;
+  }
+
   /** Looked over by a healer (actors/illness.ts): the fee paid, the illness named, and care given. */
   private heal(): void {
-    const fee = healerFee(this.r.p.trade) ?? 0, a = this.s.player, inv = a?.get(Inventory), ill = a?.get(Illness);
+    const fee = this.fee() ?? 0, a = this.s.player, inv = a?.get(Inventory), ill = a?.get(Illness);
     this.tried.add('heal');
     if (!a || !inv || !inv.pay(fee)) return;
     const who = cap(callName(this.r, this.s.people.opinions));
@@ -325,7 +331,7 @@ export class Conversation {
     const q = dresserSkill(this.r.p.trade) ?? 0.6, a = this.s.player, inv = a?.get(Inventory);
     this.tried.add('dress');
     if (!a || !inv) return;
-    const free = healerFee(this.r.p.trade) === 0;
+    const free = this.fee() === 0;
     const fee = free ? 0 : careFor(a, this.s.game.time, q, true).fee;
     if (!inv.pay(fee)) return;
     const done = careFor(a, this.s.game.time, q).done;
@@ -378,7 +384,7 @@ export class Conversation {
       out.push({ id: 'poison', label: `I need something that does not come back up.${o ? ` (${moneyText(o.price)})` : ''}`, why: cold ? 'They will not deal with you.' : !o ? 'They have nothing of that kind today.' : (this.s.player?.get(Inventory)?.money() ?? 0) < o.price ? 'You have not the coin.' : null });
     }
     // A healer, a physician or a priest looks the wanderer over (actors/illness.ts): the illness named.
-    const fee = healerFee(this.r.p.trade);
+    const fee = this.fee();
     // At a sunless sea's landing, its ferry and boatmen (docs/design/underworld.md, U5): across, on the map of the deep.
     if (/^(ferry(man|woman| hand)|boat(man|woman))$/.test(this.r.p.trade) && this.s.game.z !== null) out.push({ id: 'cross', label: 'Will you take me across the water?', why: cold ? 'They will not deal with you.' : simple });
     // On the land's waterside, a rowing boat hired for the day (game/water/boats.ts; docs/design/water.md, W2).
@@ -404,7 +410,7 @@ export class Conversation {
     }
     const dq = dresserSkill(this.r.p.trade), a = this.s.player;
     if (dq !== null && a && !this.tried.has('dress')) {
-      const care = careFor(a, this.s.game.time, dq, true), dfee = healerFee(this.r.p.trade) === 0 ? 0 : care.fee;
+      const care = careFor(a, this.s.game.time, dq, true), dfee = this.fee() === 0 ? 0 : care.fee;
       if (care.done.length) out.push({ id: 'dress', label: `Will you dress my wounds?${dfee ? ` (${moneyText(dfee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((a.get(Inventory)?.money() ?? 0) < dfee ? 'You have not the coin.' : null) });
     }
     // A priest who will bring the dead back, for a fee (Stage M16: Resurrection at a temple).

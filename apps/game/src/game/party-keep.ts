@@ -15,7 +15,7 @@ import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { defOf, itemName, type Item } from '../actors/items/item';
 import { spoilStage } from '../actors/items/spoil';
-import { DAY_KCAL, EATS_AT, FAMISHED, HUNGRY, hungerWord, KEEP_COPPER, KEPT_KCAL, KNOWS, lends, LENDS, LENT_EYES, MOST_HUNGER, OWN_KCAL, quietly, tradeKnows, weary } from '../rules/party-keep';
+import { DAY_KCAL, EATS_AT, FAMISHED, HUNGRY, hungerWord, KEEP_COPPER, KEPT_KCAL, KNOWS, lends, LENDS, LENT_EYES, MOST_HUNGER, OWN_KCAL, quietly, SOFTLY, tradeKnows, weary } from '../rules/party-keep';
 import { SORTS, type HireSort } from '../rules/party';
 import { unsuited } from '../rules/treatment';
 import { hashString } from '@worldforge/core/gen/rng';
@@ -58,13 +58,13 @@ export class PartyKeep {
   }
 
   /** Those with the wanderer now, on their feet: beside them on the local map, or on the road together. */
-  by(): Companion[] {
+  by(within = BESIDE, fighting = false): Companion[] {
     const s = this.s, g = this.g, local = s.state.mode === 'local';
     return this.party.following().filter((c) => {
       if (this.party.actor(c.p.id)?.get(Health)?.senseless()) return false;
       if (!local) return true;
       const r = s.people.person(c.p.id);
-      return !!r?.present && r.z === g.z && !r.plight && !r.fight && cheb(r, g.px, g.py) <= BESIDE;
+      return !!r?.present && r.z === g.z && !r.plight && (fighting || !r.fight) && cheb(r, g.px, g.py) <= within;
     });
   }
   best(id: string): { c: Companion; n: number } | null {
@@ -102,7 +102,7 @@ export class PartyKeep {
     return quietly(mine, near.filter((c) => c.order === 'quiet').map((c) => {
       // (Mail and plate ring; the light of foot do better.)
       const heavy = this.party.actor(c.p.id)?.get(Inventory)?.worn().some((i) => /mail|plate|chain/.test(i.def));
-      return (c.sort === 'guide' || c.sort === 'archer' ? 40 : 20) - (heavy ? 15 : 0);
+      return (SOFTLY[c.sort] ?? 20) - (heavy ? 15 : 0);
     }));
   }
 

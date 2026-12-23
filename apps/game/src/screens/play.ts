@@ -21,6 +21,7 @@ import PlayView from '../components/PlayView.vue';
 import SheetView from './views/SheetView.vue';
 import KeysView from './views/KeysView.vue';
 import { CityScreen } from './city';
+import { FateScreen } from './fate';
 import { PartyScreen } from './party';
 import { SleepScreen } from './sleep';
 import { CampScreen } from './camp';
@@ -68,7 +69,7 @@ export class PlayScreen extends Screen {
     const w = app.worker;
     this.session = new PlaySession(
       { bus: app.bus, requestChunk: (cx, cy) => w.requestChunk(cx, cy), climate: w.climate, requestRoute: w.requestRoute, requestPeople: w.requestPeople, requestAnimals: w.requestAnimals, requestRooms: w.requestRooms, flora: w.flora, endless: w.endless, deepAtlas: w.deepAtlas, deepWay: w.deepWay, deepWhere: w.deepWhere, deepLanding: w.deepLanding, game: w.game, towns: w.towns, markets: w.markets, seaRoute: w.seaRoute, riverLanes: w.riverLanes, faith: w.faith, faithOfLand: w.faithOfLand, hazards: w.hazards, realms: w.realms, trade: w.trade, harvests: w.harvests, request: w.request, ties: w.ties, names: (c, s, n) => w.names(c, s, n), site: w.site, sitesNear: w.sitesNear, requestArea: w.requestArea, starts: () => app.state.starts },
-      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), prayer: () => this.showPrayer(), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why), court: () => this.showCourt(), homestead: (x, y, what) => { if (this.active) this.manager?.push(new HomesteadScreen(this, x, y, what)); } },
+      { openCity: (id, at, arrived) => this.openCity(id, at, arrived), toTitle: () => app.toTitle(), onDeath: () => this.showDeath(), raised: (story) => { if (this.active) this.manager?.push(new FateScreen(story)); }, mercy: (r) => this.showMercy(r), showCamp: () => this.showCamp(), crafting: () => this.showCrafting(), converse: (c) => this.manager?.push(new TalkScreen(this, c)), notices: (site) => this.manager?.push(new NoticesScreen(this, site)), voyage: () => this.manager?.push(new VoyageScreen(this)), prayer: () => this.showPrayer(), lookAt: (x, y) => void this.inspect([x, y]), fight: (foe) => this.showFight(foe), attacked: (why) => this.underAttack(why), court: () => this.showCourt(), homestead: (x, y, what) => { if (this.active) this.manager?.push(new HomesteadScreen(this, x, y, what)); } },
       o,
     );
   }
@@ -417,7 +418,7 @@ export class PlayScreen extends Screen {
 
   showDeath(): void {
     const d = this.session.state.dead;
-    if (d && this.active) this.manager?.push(new DeathScreen(this, d));
+    if (d && !d.carried && this.active) this.manager?.push(new DeathScreen(this, d));
   }
 
   showSheet(): void {
@@ -436,9 +437,12 @@ export class DeathScreen extends Screen {
   popup = true;
   readonly place: string;
   readonly scars: string[];
+  /** What became of the company (game/party-fate.ts). */
+  readonly company: string[];
   constructor(readonly play: PlayScreen, readonly dead: Dead) {
     super();
     this.place = (play.session.hud.place || 'the wilds').replace(/^The wilds/, 'the wilds');
+    this.company = play.session.company.fate.after;
     this.scars = play.player?.get(Body)?.scars ?? [];
   }
   toTitle(): void {

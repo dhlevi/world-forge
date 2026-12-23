@@ -105,6 +105,10 @@ export class Locks extends FieldWork {
     return !!g.hud.settlement && !this.s.below.placeNear(x, y, g.z) && this.inHouse(x, y, g.z);
   }
 
+  /** Lockpicks carried; or a scout beside the wanderer, who has their own (game/party.ts). */
+  private picks(): boolean {
+    return this.count('lockpicks') > 0 || this.s.company.keep.by().some((c) => c.sort === 'scout');
+  }
   private forceMods(): Mod[] {
     return this.count('crowbar') ? [{ why: 'your crowbar', value: 15 }] : [];
   }
@@ -115,7 +119,7 @@ export class Locks extends FieldWork {
     if (!l || !a) return out;
     if (this.keyFor(x, y)) out.push({ id: 'unlock', label: `Unlock ${l.what} with your key` });
     const pick = Math.round(chanceFor(a, 'lockpicking', { difficulty: PICK_DC[l.quality] }).chance);
-    out.push({ id: 'pick', label: `Pick the lock of ${l.what}, a ${l.quality} lock (Lockpicking: ${pick} in 100)`, why: this.count('lockpicks') ? null : 'You have no lockpicks.' });
+    out.push({ id: 'pick', label: `Pick the lock of ${l.what}, a ${l.quality} lock (Lockpicking: ${pick} in 100)`, why: this.picks() ? null : 'You have no lockpicks.' });
     const force = Math.round(chanceFor(a, 'athletics', { difficulty: FORCE_DC[l.quality] - (l.kind === 'chest' ? 10 : 0), mods: this.forceMods() }).chance);
     out.push({ id: 'force', label: `Force ${l.what}${this.count('crowbar') ? ' with your crowbar' : ''}, loudly (Athletics: ${force} in 100)` });
     return out;
@@ -135,7 +139,7 @@ export class Locks extends FieldWork {
     }
     const trap = this.s.hidden.lockTrap(x, y, z);
     if (id === 'pick') {
-      if (!this.count('lockpicks')) return g.say('You have no lockpicks.');
+      if (!this.picks()) return g.say('You have no lockpicks.');
       if (!(await this.spend(PICK_S, 'Picking the lock'))) return;
       const r = check(a, 'lockpicking', { difficulty: PICK_DC[l.quality], now: g.time });
       if (trap && r.grade !== 'fine') this.s.hidden.spring(trap, false);
@@ -143,8 +147,8 @@ export class Locks extends FieldWork {
         this.open(x, y, l, true);
         g.say(`${r.grade === 'near' ? 'At last the' : 'The'} lock of ${l.what} gives with a click.`);
       } else if (r.grade === 'fumble') {
-        this.use('lockpicks', 1);
-        g.say(`A pick snaps in the lock of ${l.what}.${this.count('lockpicks') ? '' : ' You have no more.'}`);
+        if (this.count('lockpicks')) this.use('lockpicks', 1);
+        g.say(`A pick snaps in the lock of ${l.what}.${this.picks() ? '' : ' You have no more.'}`);
       } else g.say(`The lock of ${l.what} defeats you, for now.`);
     } else {
       if (!(await this.spend(FORCE_S, 'Forcing the lock'))) return;

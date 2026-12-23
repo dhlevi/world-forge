@@ -16,7 +16,7 @@ import type { ActorData } from '../actors/actor';
 import { check, DC } from '../actors/checks';
 import { Skills } from '../actors/components/index';
 import { Health } from '../actors/health';
-import { hiresAt, homeDays, SETTLE_KM, settlesChance, SORTS, type HireSort, type Sort, type Terms } from '../rules/party';
+import { hiresAt, seeksAt, type Hires, homeDays, SETTLE_KM, settlesChance, SORTS, type HireSort, type Sort, type Terms } from '../rules/party';
 import { FAMISHED, HUNGRY } from '../rules/party-keep';
 import {
   bondWords, CARES, COLD, CROWD, firstLiking, FRIENDS, GRIEF_HALF, GRUDGE, HALE, HATRED, LEANS, moodOf, QUARRELS, SEEN_WORDS, SOUR_LEAVES, SOUR_SAYS, TALES, THINKS, TRADE_LEANS, WARM,
@@ -68,7 +68,7 @@ export interface MindSave {
 }
 
 /** Where in a town one of a sort would look for work: a hall first, then an inn or a market. */
-const placeFor = (town: SiteInfo, sort: HireSort): SitePlace | undefined => town.places.filter((p) => hiresAt(p)?.sorts.includes(sort)).sort((a, b) => Number(!!b.role?.startsWith('guild:')) - Number(!!a.role?.startsWith('guild:')))[0];
+const placeFor = (town: SiteInfo, sort: HireSort): SitePlace | undefined => town.places.filter((p) => seeksAt(hiresAt(p), sort)).sort((a, b) => Number(!!b.role?.startsWith('guild:')) - Number(!!a.role?.startsWith('guild:')))[0];
 
 const pair = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
@@ -178,6 +178,8 @@ export class PartyMind {
       const v = c.grief.v * Math.pow(0.5, (now - c.grief.t) / (GRIEF_HALF * DAY));
       if (v <= -1) out.push({ why: `grieving for ${c.grief.who}`, value: v });
     }
+    if (c.sworn) out.push({ why: 'sworn to you', value: 15 });
+    if (c.wish?.state === 'failed') out.push({ why: 'what they asked of you was never done', value: -8 });
     if (c.quarrel) out.push({ why: `a quarrel with ${c.quarrel.name}`, value: -10 });
     let warm = 0;
     for (const o of this.party.list) {
@@ -429,9 +431,9 @@ export class PartyMind {
   }
 
   /** The towns within reach of a place, the nearest first (asked of the worker). */
-  private async nearby(lon: number, lat: number): Promise<SiteInfo[]> {
-    const s = this.s, [x, y] = s.travel.frame.fromLL(lon, lat), near = (await s.world.sitesNear?.(x, y, SETTLE_KM * 1000)) ?? [], out: SiteInfo[] = [];
-    const towns = near.filter((t) => t.tier === 'town' || t.tier === 'city').sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, 4);
+  async nearby(lon: number, lat: number, within = SETTLE_KM, most = 4): Promise<SiteInfo[]> {
+    const s = this.s, [x, y] = s.travel.frame.fromLL(lon, lat), near = (await s.world.sitesNear?.(x, y, within * 1000)) ?? [], out: SiteInfo[] = [];
+    const towns = near.filter((t) => t.tier === 'town' || t.tier === 'city').sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, most);
     for (const t of towns) {
       const site = (await s.world.site(t.id)).site;
       if (site) out.push(site);
@@ -463,8 +465,8 @@ export class PartyMind {
   }
 
   /** Those who once travelled with the wanderer, now looking for work at a place. */
-  back(siteId: string, placeId: string, sorts: HireSort[]): Former[] {
-    return this.former.filter((f) => f.site?.id === siteId && !!f.actor && (f.site.place ? f.site.place === placeId : sorts.includes(f.sort as HireSort)) && this.home(f) && this.free(f) && !this.s.people.dead.has(f.p.id));
+  back(siteId: string, placeId: string, at: Hires): Former[] {
+    return this.former.filter((f) => f.site?.id === siteId && !!f.actor && (f.site.place ? f.site.place === placeId : seeksAt(at, f.sort)) && this.home(f) && this.free(f) && !this.s.people.dead.has(f.p.id));
   }
   /** Whether one who has parted is free this week, or away at other work: three weeks in five, and more for one who hopes to see the wanderer again. */
   free(f: Former): boolean {

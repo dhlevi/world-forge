@@ -263,6 +263,8 @@ export interface SessionHost {
   toTitle(): void;
   /** The wanderer has died: the screen that says so (screens/play.ts). */
   onDeath?(): void;
+  /** The wanderer called back from the dead by a temple's priests, and what became of the company (screens/fate.ts). */
+  raised?(story: string[]): void;
   /** A person at the wanderer's mercy (yielded, fallen, bound): the choices (screens/mercy.ts). */
   mercy?(r: Resident): void;
   /** The camp screen (screens/camp.ts). */
@@ -1524,7 +1526,8 @@ export class PlaySession {
       parts: exportParts(this),
       content: contentOf(this.state.content),
       startDoy: startDay(),
-      ...(this.state.dead ? { dead: this.state.dead } : {}),
+      // (Being carried to a temple is not dead yet: read back, they fall again. game/party-fate.ts)
+      ...(this.state.dead && !this.state.dead.carried ? { dead: this.state.dead } : {}),
     });
   }
 

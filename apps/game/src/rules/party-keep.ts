@@ -25,7 +25,12 @@ export const KNOWS: Record<HireSort, Record<string, number>> = {
   archer: { tracking: 30, survival: 28, trapping: 25 },
   sellsword: { athletics: 30, intimidation: 35 },
   guide: { tracking: 52, survival: 55, trapping: 38, climbing: 42, herbalism: 26, cooking: 28, cartography: 34 },
+  healer: { medicine: 58, herbalism: 46, cooking: 24 },
+  scout: { lockpicking: 52, trapping: 48, climbing: 46, tracking: 44, survival: 38 },
+  mage: { herbalism: 34, cartography: 30, cooking: 12 },
 };
+/** How quietly each sort goes, going quietly; anyone else, 20. */
+export const SOFTLY: Partial<Record<string, number>> = { scout: 58, guide: 40, archer: 40 };
 /** What a trade teaches, for friends and kin. */
 const TRADES: [RegExp, Record<string, number>][] = [
   [/hunter|trapper|forester|ranger/, { tracking: 48, survival: 45, trapping: 45 }],
@@ -42,7 +47,7 @@ const TRADES: [RegExp, Record<string, number>][] = [
 export const tradeKnows = (trade: string): Record<string, number> => Object.assign({ cooking: 15 }, ...TRADES.filter(([re]) => re.test(trade.toLowerCase())).map(([, k]) => k));
 
 /** The skills in which one beside the wanderer can lend a hand or an eye. */
-export const LENDS = new Set(['tracking', 'survival', 'trapping', 'medicine', 'herbalism', 'cooking', 'trading', 'animals', 'fishing', 'sailing', 'smithing', 'carpentry', 'masonry', 'tailoring', 'hideworking', 'cartography', 'climbing']);
+export const LENDS = new Set(['tracking', 'survival', 'trapping', 'medicine', 'herbalism', 'cooking', 'trading', 'animals', 'fishing', 'sailing', 'smithing', 'carpentry', 'masonry', 'tailoring', 'hideworking', 'cartography', 'climbing', 'lockpicking']);
 /** What it adds to a check, by their skill and the wanderer's own: a little from any who know the work, more from one who knows it better. */
 export const lends = (theirs: number, mine: number): number => (theirs < 20 ? 0 : Math.min(25, 3 + Math.round(Math.max(0, theirs - mine) * 0.5)));
 /** Of their own eyes or knowledge, what serves the wanderer. */
