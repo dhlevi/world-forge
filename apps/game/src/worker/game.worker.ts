@@ -13,7 +13,7 @@ import { baronyAt } from '@worldforge/core/export/gamedata';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { personName } from '@worldforge/core/lore/names';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
-import type { FromWorker, StartSite, ToWorker, LocalSite, TravelArea } from './protocol';
+import type { RouteStep, FromWorker, StartSite, ToWorker, LocalSite, TravelArea } from './protocol';
 import { catalogue, cultureOf, regionAt, resetCatalogue, tonguesNear } from './catalogue';
 import { faithZealous, magicStances } from './magic-view';
 import { bubbleAt, forgetPeople, peopleIn } from './people';
@@ -127,8 +127,41 @@ function needLocal(): LocalWorld {
 /** The most cells of the country (core local/steads.ts) looked over for homesteads in one view of the travel map. */
 const STEADS_SHOWN = 300;
 
+/** The steps of a route on the travel map, cell by cell from one: what each is like and how long it takes. */
+function stepsOf(from: [number, number], cells: [number, number][]): RouteStep[] {
+  const CH = 64;
+  let prev = from;
+  // A step through a cursed land: its curse, for the Endless Maze (game/below/curses.ts).
+  const cursePart = (cx: number, cy: number) => {
+    const [lon, lat] = local!.tileLL(cx * CH + CH / 2, cy * CH + CH / 2);
+    const cu = curseAtLL(world!.raster, lon, lat);
+    return cu ? { curse: cu } : {};
+  };
+  return cells.map(([cx, cy]) => {
+    const c = travel!.cell(cx, cy);
+    const a = travel!.cell(prev[0], prev[1]);
+    const run = STEP_M * (prev[0] !== cx && prev[1] !== cy ? Math.SQRT2 : 1);
+    const slope = Math.round((Math.abs(c.elev - a.elev) / run) * 1000) / 1000;
+    // The same river over two steps is waded, or ferried over, once (in the first).
+    const st = { cx, cy, min: travel!.stepMinutes(prev[0], prev[1], cx, cy), way: c.way, ford: c.ford && !a.ford, swim: c.swim, ...(c.crossing && c.crossing !== a.crossing ? { crossing: c.crossing } : {}), biome: c.biome, sight: travel!.sightM(cx, cy), slope, banditry: banditry(world!, local!, ...bandCell(cx, cy), c.way), ...(wildness(c) ? { wild: wildness(c) } : {}), ...(c.special ? { special: c.special } : {}), ...(c.special === SP.cursed ? cursePart(cx, cy) : {}) };
+    prev = [cx, cy];
+    return st;
+  });
+}
+
 /** The plain requests (worker/requests.ts), each answered from the world. */
 const ANSWERS: Answers = {
+  ways: (a) => needLocal().ways.here(a.lon, a.lat),
+  followWay: (a) => {
+    const f = needLocal().ways.follow(a.way, a.dir, a.from), r = f && travel ? travel.along(a.cell[0], a.cell[1], f.pts) : null;
+    if (!f || !r) return null;
+    const steps = stepsOf(a.cell, r.cells);
+    for (const p of f.passed) {
+      const k = r.km.findIndex((km) => km >= p.km);
+      if (k >= 0) steps[k].note = steps[k].note ? `${steps[k].note} ${p.text}` : p.text;
+    }
+    return { steps, at: f.pts[f.pts.length - 1], end: f.end, last: f.last };
+  },
   lore: (a) => loreDoc(needWorld(), a.kind, a.of, a.near),
   flora: (a) => (world ? localFlora(world, a.lon, a.lat) : []),
   rooms: (a) => (needWorld(), roomsAbout(needLocal(), a.x, a.y, a.z)),
@@ -223,23 +256,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const [tx, ty] = local.tileAt(m.to[0], m.to[1]);
       const CH = 64;
       const r = travel.routeToward(m.from[0], m.from[1], Math.floor(tx / CH), Math.floor(ty / CH), 600, m.options ?? {});
-      let prev = m.from;
-      // A step through a cursed land: its curse, for the Endless Maze (game/below/curses.ts).
-      const cursePart = (cx: number, cy: number) => {
-        const [lon, lat] = local!.tileLL(cx * CH + CH / 2, cy * CH + CH / 2);
-        const cu = curseAtLL(world!.raster, lon, lat);
-        return cu ? { curse: cu } : {};
-      };
-      const steps = r ? r.cells.map(([cx, cy]) => {
-        const c = travel!.cell(cx, cy);
-        const a = travel!.cell(prev[0], prev[1]);
-        const run = STEP_M * (prev[0] !== cx && prev[1] !== cy ? Math.SQRT2 : 1);
-        const slope = Math.round((Math.abs(c.elev - a.elev) / run) * 1000) / 1000;
-        // The same river over two steps is waded, or ferried over, once (in the first).
-        const st = { cx, cy, min: travel!.stepMinutes(prev[0], prev[1], cx, cy), way: c.way, ford: c.ford && !a.ford, swim: c.swim, ...(c.crossing && c.crossing !== a.crossing ? { crossing: c.crossing } : {}), biome: c.biome, sight: travel!.sightM(cx, cy), slope, banditry: banditry(world!, local!, ...bandCell(cx, cy), c.way), ...(wildness(c) ? { wild: wildness(c) } : {}), ...(c.special ? { special: c.special } : {}), ...(c.special === SP.cursed ? cursePart(cx, cy) : {}) };
-        prev = [cx, cy];
-        return st;
-      }) : null;
+      const steps = r ? stepsOf(m.from, r.cells) : null;
       post({ type: 'route', id: m.id, steps, minutes: r?.minutes ?? 0, partial: r?.partial ?? false });
     } else if (m.type === 'area') {
       if (!world || !local) throw new Error('No game started.');

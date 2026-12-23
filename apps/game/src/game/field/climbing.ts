@@ -13,7 +13,7 @@
  *   floor above, and in through it; from inside an upper floor, out of a window and down the wall
  *   to the ground. A level is 3 m (game/levels.ts), so a first-floor window is a 3 m climb.
  * - **A rock face** of the land, two levels or more, is climbed by walking into it (game/game.ts); or worked up or down slowly,
- *   ledge by ledge, which takes a long time and always gets there (from play, 23 December 2026).
+ *   ledge by ledge, which takes a long time and is a good deal surer, though never sure (from play, 23 December 2026).
  * - **Tools** (game/practice.ts): climbing spikes help on trees, rock and walls; a grappling hook
  *   with a rope on walls and rock faces; a rope going down, and it softens a fall.
  */
@@ -21,7 +21,7 @@ import { treeKind, treeShape } from '@worldforge/core/local/trees';
 import type { Aloft } from '../game';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
-import { Skills } from '../../actors/components/index';
+import { SLOWLY_S } from '../practice';
 import { LEVEL_M, stepBetween } from '../levels';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { cheb } from '../../util';
@@ -45,8 +45,6 @@ const WALLS: Record<string, { m: number; what: string }> = {
 };
 /** How far one sees over the land from up a tree, and from a wall (m; game/discovery.ts). */
 const LOOKOUT_M = { tree: 2500, wall: 1500 };
-/** Seconds a metre of rock takes, worked up ledge by ledge, and how it tires. */
-const SLOWLY_S = 480, SLOWLY_TIRES = 0.8;
 
 export class Climbing extends FieldWork {
   static readonly IDS = new Set(['climb', 'lookout', 'climb_in', 'climb_out', 'climb_thru', 'climb_slow']);
@@ -179,7 +177,8 @@ export class Climbing extends FieldWork {
       return out;
     }
     const rock = this.faceAt(x, y);
-    if (rock) out.push({ id: 'climb_slow', label: `Work your way ${rock.up ? 'up' : 'down'} the rock face slowly, ${rock.m} m (about ${Math.round((rock.m * SLOWLY_S) / 60)} minutes; sure, but tiring)`, why: this.s.people.at(x, y, null) ? 'Someone is in the way.' : null });
+    const slow = rock && this.s.practice.climbOdds(rock.m, rock.up, this.s.invSlow(), 'face', true), fast = rock && this.s.practice.climbOdds(rock.m, rock.up, this.s.invSlow());
+    if (rock) out.push({ id: 'climb_slow', label: `Work your way ${rock.up ? 'up' : 'down'} the rock face slowly, ${rock.m} m (Climbing: ${slow!.there} in 100, a fall ${slow!.fall}; in haste ${fast!.there}, a fall ${fast!.fall}; about ${Math.round((rock.m * SLOWLY_S * this.s.invSlow()) / 60)} minutes, and tiring)`, why: this.s.people.at(x, y, null) ? 'Someone is in the way.' : null });
     const w = this.outside() ? this.windowAbove(x, y) : null;
     if (w) out.push({ id: 'climb_in', label: `Climb the wall to the window above, ${w.m} m (Climbing: ${chance(w.m, true)} in 100)`, why: this.s.people.at(w.x, w.y, w.z) ? 'Someone is at the window.' : null });
     const c = this.climbable(x, y);
@@ -216,18 +215,19 @@ export class Climbing extends FieldWork {
     this.s.advance(0);
   }
 
-  /** Ledge by ledge: a long time, and no fall. */
+  /** Ledge by ledge: a long time, and a better chance; but a hold can always give (game/practice.ts, climb). */
   private slowly(x: number, y: number): void {
-    const g = this.g, f = this.faceAt(x, y), n = this.s.needs();
+    const g = this.g, f = this.faceAt(x, y);
     if (!f || this.s.people.at(x, y, null)) return;
     g.activity = 'work';
-    this.s.advance(f.m * SLOWLY_S);
+    g.say(f.up ? 'You go up it a ledge at a time, and rest on every one.' : 'You let yourself down it a ledge at a time, face to the rock.');
+    const r = this.s.practice.climb(f.m, f.up, this.s.invSlow(), { slow: true });
+    this.s.advance(r.seconds);
     if (this.s.state.dead || g.z !== null) return;
-    if (n) n.d.fatigue = Math.min(140, n.d.fatigue + f.m * SLOWLY_TIRES);
-    this.s.player?.get(Skills)?.practise('climbing', 0.5, g.time);
-    g.px = x;
-    g.py = y;
-    g.say(f.up ? 'You go up it a ledge at a time, and rest on every one. It is not how a goat would do it. You are up.' : 'You let yourself down it a ledge at a time, face to the rock. You are down.');
+    if (r.ok) {
+      g.px = x;
+      g.py = y;
+    }
     g.refresh();
     this.s.advance(0);
   }

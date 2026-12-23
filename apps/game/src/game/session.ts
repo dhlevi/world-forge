@@ -77,7 +77,9 @@ import { CaravanFight } from './economy/caravan-fight';
 import { Scene } from './scene';
 import { Piracy } from './water/piracy';
 import { Ships } from './water/ships';
-import { shutIn } from './ways-out';
+import { Fingerposts } from './fingerposts';
+import { Wayfaring } from './wayfaring';
+import { OUT_R, RIM_R, rimOf, shutIn } from './ways-out';
 import { Deck } from './water/deck';
 import { Boats } from './water/boats';
 import { Ferries } from './water/ferries';
@@ -167,7 +169,6 @@ import { Focus } from './focus';
 import { Talking } from './town/talking';
 import { nameAfterTowns, registerWorldIllnesses } from './sickness/world-illnesses';
 import { signLine } from './draw/signs';
-import { readIn, written } from './town/writing';
 import { DeepTies } from './deep/deep-ties';
 import { bodyTurn, bubbleTurn } from './session-turn';
 import { cutBrush, snareHere, startCut } from './session-field';
@@ -383,6 +384,9 @@ export class PlaySession {
   readonly boats = new Boats(this);
   /** Ferries over the rivers (game/water/ferries.ts; water.md, W3). */
   readonly ferries = new Ferries(this);
+  /** Fingerposts at the forks and the edges of settlements (game/fingerposts.ts), and following a road on the travel map (game/wayfaring.ts). */
+  readonly fingerposts = new Fingerposts(this);
+  readonly wayfaring = new Wayfaring(this);
   /** Voyages by sea from a port's docks (game/water/voyages.ts; water.md, W4). */
   readonly voyages = new Voyages(this);
   /** A caravan attacked, fought on the local map (game/economy/caravan-fight.ts). */
@@ -612,6 +616,8 @@ export class PlaySession {
   }
   /** After travelling, the wanderer is set on open ground once the chunks there have come. */
   private needFooting = false;
+  /** Set down on foot from the travel map here, not yet known to be a place one can walk away from (game/ways-out.ts). */
+  private setDown: { x: number; y: number } | null = null;
   /** Game time at the last save (-1: never), to know whether there is anything new to save. */
   private savedAt: number;
   private offs: (() => void)[] = [];
@@ -958,7 +964,7 @@ export class PlaySession {
     }
     // Shut in by rock faces (from play, 23 December 2026): the road begins where one can walk away (game/ways-out.ts).
     if (!o.quiet && this.state.mode === 'local' && !this.shapes.flies() && !this.game.levitating() && shutIn(this.map, this.game.px, this.game.py)) {
-      this.game.say('There is no way out of here on foot: rock, or a wall, on every side. (Walk into a rock face, and again, to climb it; or right-click it to work your way up slowly.)');
+      this.game.say('There is no way out of here on foot: rock, or a wall, on every side. (Walk into a rock face, and again, to climb it; or right-click it to work your way up slowly, which is surer. A load makes it harder: put down what you can spare.)');
       this.game.updateHud();
       return;
     }
@@ -1026,6 +1032,7 @@ export class PlaySession {
       this.game.say('You are bound in the prison cart.');
       return;
     }
+    const byRoad = this.state.mode === 'travel' && this.game.z === null;
     this.travel.stop();
     this.deep.stop();
     this.state.mode = 'local';
@@ -1034,9 +1041,38 @@ export class PlaySession {
     if (this.game.ensureFooting()) this.needFooting = false;
     this.train.arrived();
     this.stock.arrived();
+    if (byRoad) {
+      this.setDown = { x: this.game.px, y: this.game.py };
+      this.offThePit();
+    }
     this.applySky(this.skyNow);
     this.people.update(this.game);
     this.redraw();
+  }
+
+  /**
+   * One who came by the road is not set down in the bottom of a pit (from play, 23 December 2026): nobody walks into one, so they
+   * stop on its edge. Waits for the land about to be made; let go if they have moved off already.
+   */
+  private offThePit(): void {
+    const g = this.game, at = this.setDown;
+    if (!at || this.needFooting) return;
+    if (this.state.mode !== 'local' || g.z !== null || g.aloft || cheb({ x: at.x, y: at.y }, g.px, g.py) > RIM_R) {
+      this.setDown = null;
+      return;
+    }
+    const R = OUT_R + 8;
+    if (![-R, 0, R].every((dy) => [-R, 0, R].every((dx) => this.map.loaded(g.px + dx, g.py + dy)))) {
+      this.map.want(g.px - R, g.py - R, g.px + R, g.py + R);
+      return;
+    }
+    this.setDown = null;
+    if (this.shapes.flies() || g.levitating() || !shutIn(this.map, g.px, g.py)) return;
+    const to = rimOf(this.map, g.px, g.py, (x, y) => g.outdoors(x, y));
+    if (!to) return;
+    [g.px, g.py] = to;
+    g.say('There is no way down into it on foot: rock on every side. You stop at the edge.');
+    this.train.arrived();
   }
 
   /** Onto the local map at a place (lon/lat), at its level if it has one (a hall below the land, U4). */
@@ -1074,6 +1110,7 @@ export class PlaySession {
     if (horse !== undefined) for (let i = 0; i < c.object.length; i++) if (c.object[i] === horse) c.object[i] = 0;
     this.map.add(c);
     if (this.needFooting && this.game.ensureFooting()) this.needFooting = false;
+    if (this.setDown) this.offThePit();
     if (this.state.mode === 'local') this.game.refresh();
   }
 
@@ -1322,8 +1359,7 @@ export class PlaySession {
 
   /**
    * Reading what is written near (Shift+X; from play, 21 December 2026): a notice board within a few
-   * paces opened; else a signpost's arms (the settlements about, by the way and the distance, in the
-   * land's tongue and script, read as well as the wanderer reads it); else the sign over the nearest
+   * paces opened; else a signpost's arms (game/fingerposts.ts); else the sign over the nearest
    * door. Nothing written near is said.
    */
   readNear(): void {
@@ -1345,26 +1381,10 @@ export class PlaySession {
       return;
     }
     const town = g.hud.town ?? g.hud.settlement, culture = town ? this.siteCache.get(town.id)?.cultureIndex : this.townCulture();
-    if (near('signpost')) {
-      const x = (g.px + 0.5) * TILE_M, y = -(g.py + 0.5) * TILE_M;
-      const ways = g.sites.filter((s) => s.z === undefined).map((s) => ({ s, d: Math.hypot(s.x - x, s.y - y) })).filter((w) => w.d > 300).sort((a, b) => a.d - b.d).slice(0, 3);
-      if (!ways.length) {
-        g.say('The signpost\'s arms are blank, or weathered past reading.');
-        return;
-      }
-      const sk = this.player?.get(Skills);
-      const arms = ways.map(({ s, d }) => {
-        const w = written(s.name, culture, sk), dir = compass(s.x - x, s.y - y), km = d < 1500 ? `${Math.round(d / 100) * 100} m` : `${Math.round(d / 1000)} km`;
-        const name = !w.tongue || w.reading === 'all' || w.reading === 'some' ? s.name : w.reading === 'letters' ? `"${w.said}"` : 'a name you cannot read';
-        return `${dir}, ${name} (${km})`;
-      });
-      readIn(sk, culture);
-      // (One name read on it is enough to know the country by.)
-      if (arms.some((a) => !/"|cannot read/.test(a))) {
-        this.regions.learn();
-        g.updateHud();
-      }
-      g.say(`The signpost's arms point ${arms.join('; ')}.`);
+    const sign = near('signpost'), post = sign && this.fingerposts.at(sign[0], sign[1]);
+    if (sign) {
+      if (post) this.fingerposts.read(post);
+      else g.say('The signpost\'s arms are blank, or weathered past reading.');
       return;
     }
     const best = town && g.z === null ? this.placeNear(g.px, g.py, 14, true) : null;
@@ -1597,11 +1617,4 @@ export class PlaySession {
     if (this.game.time !== this.savedAt) await this.save(true);
     this.host.toTitle();
   }
-}
-
-/** The way to a point, as a signpost's arm points (east and north positive). */
-function compass(dx: number, dy: number): string {
-  const a = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const names = ['east', 'north-east', 'north', 'north-west', 'west', 'south-west', 'south', 'south-east'];
-  return names[(Math.round(a / 45) + 8) % 8];
 }

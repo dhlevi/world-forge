@@ -14,7 +14,10 @@ import type { GameMap } from './map';
 export const OUT_R = 48;
 const WALL = /^(wall_|town_wall|palisade|tower|rock_wall|earth_wall|ice_wall|force_wall|window)/;
 
-export function shutIn(map: Pick<GameMap, 'loaded' | 'level' | 'objectAt' | 'groundAt'>, px: number, py: number): boolean {
+type Land = Pick<GameMap, 'loaded' | 'level' | 'objectAt' | 'groundAt'>;
+
+/** Whether nobody could walk away from a tile; `also` is given every tile that shares its plight ("x,y"). */
+export function shutIn(map: Land, px: number, py: number, also?: Set<string>): boolean {
   const seen = new Set<number>(), W = 2 * OUT_R + 3, key = (x: number, y: number) => (y - py + OUT_R + 1) * W + (x - px + OUT_R + 1), at: [number, number][] = [[px, py]];
   seen.add(key(px, py));
   while (at.length) {
@@ -30,7 +33,28 @@ export function shutIn(map: Pick<GameMap, 'loaded' | 'level' | 'objectAt' | 'gro
       if (barred || (stepBetween(lv, map.level(nx, ny)) === 'cliff' && !GROUND_TILES[map.groundAt(nx, ny, null)]?.water)) continue;
       seen.add(k);
       at.push([nx, ny]);
+      also?.add(`${nx},${ny}`);
     }
   }
+  also?.add(`${px},${py}`);
   return true;
+}
+
+/** How far off (tiles) open ground is looked for, for one set down where there is no way out. */
+export const RIM_R = 64;
+
+/**
+ * The nearest tile to a place that is `open` to stand on and can be walked away from, or null if none is within RIM_R: where one
+ * coming by the road is set down instead of in the bottom of a pit.
+ */
+export function rimOf(map: Land, px: number, py: number, open: (x: number, y: number) => boolean): [number, number] | null {
+  const shut = new Set<string>();
+  shutIn(map, px, py, shut);
+  for (let r = 1; r <= RIM_R; r++) {
+    const ring: [number, number][] = [];
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) ring.push([px + dx, py + dy]);
+    ring.sort((a, b) => (a[0] - px) ** 2 + (a[1] - py) ** 2 - (b[0] - px) ** 2 - (b[1] - py) ** 2);
+    for (const [x, y] of ring) if (!shut.has(`${x},${y}`) && map.loaded(x, y) && open(x, y) && !shutIn(map, x, y, shut)) return [x, y];
+  }
+  return null;
 }

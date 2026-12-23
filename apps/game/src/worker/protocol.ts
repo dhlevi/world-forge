@@ -1,4 +1,5 @@
 /** Messages between the game and its worker (worker/game.worker.ts), which holds the world. */
+import type { SignPost } from '@worldforge/core/local/way-net';
 import type { CultureSet } from '@worldforge/core/names/world-cultures';
 import type { Stance } from '@worldforge/core/gen/deep-peoples';
 import type { Arms } from '@worldforge/core/heraldry/arms';
@@ -425,6 +426,8 @@ export interface ChunkData {
   plants?: ChunkPlant[];
   /** The outcrops of minerals on its bare rock and salt (core local/chunk.ts; game/field/mining.ts; docs/design/alchemy.md, Stage A4c). */
   minerals?: ChunkMineral[];
+  /** The fingerposts on its land, and what they say (core local/way-net.ts; game/fingerposts.ts). */
+  posts?: SignPost[];
   ms: number;
 }
 
@@ -461,6 +464,8 @@ export interface RouteStep {
   special?: number;
   /** The cursed land it crosses, if any (core local/chunk.ts, `curseAtLL`). */
   curse?: { heart: number; type: string; km: number };
+  /** Something passed there, to be told of (a track leaving the road one follows: game/wayfaring.ts). */
+  note?: string;
 }
 
 /** What the travel map draws over the tiles: ways and places in an area. */

@@ -307,9 +307,14 @@ travel map with the state of its fire, those unvisited a month falling into ruin
 
 - **A fence** (a picket fence, a brush fence, a windbreak, a fence of stakes, a hedge) walked into, and walked into again, is gone over to open ground on its far side:
   Athletics or Climbing, the better of them, a load a hindrance; four seconds, or a fall for the very clumsy. In the skill menu too, with its chance.
-- **A rock face** can be worked up or down slowly from the skill menu, ledge by ledge: eight minutes a metre, tiring, and never a fall.
+- **A rock face** can be worked up or down slowly from the skill menu, ledge by ledge: eight minutes a metre, tiring, and a good deal
+  surer than going straight at it (25 on the check), though never sure. The worst of the failures of any climb are falls, with the wounds
+  that come of them: one in seven when taking one's time, one in four in haste, and more with a load.
+- **A load** tells hard on a climb: burdened 10 off the check, heavily laden 26, overloaded 65; the climb takes the longer by it, a failure is
+  the likelier to be a fall, and the fall is the worse. The odds of getting there and of falling are told before either way is tried.
+  (From play the same day: the slow way had been certain.)
 - **The travel map** is for one who can walk away: shut in by rock faces, or walls with no gate, within 48 tiles, it is not to be had till one has climbed out (`game/ways-out.ts`). Doors, gates, water
-  and fences do not count as shutting in.
+  and fences do not count as shutting in. Nor does the road set anyone down in such a place: they are stopped at its edge.
 
 ### Leaping (4 December 2026, from play)
 

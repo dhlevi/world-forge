@@ -79,6 +79,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
     keys: [
       ['Travel or stop', 'Space or Enter (Esc stops)'],
       ['Go to...', 'G: a list of places (your work, camps, traps, signs of game, settlements); type to filter, arrows and Enter to go'],
+      ['Follow the road', 'W: along the road or track the party is on, to the next fork, settlement or end; there it asks which way (arrows and Enter, or a number)'],
       ['Point on the map', 'X, or an arrow: a cursor (Shift moves it farther) that names what is under it; Enter goes there, Esc puts it away'],
       ['A sign chosen', 'Enter does what its panel offers first (take up the trail, go to the camp); Esc closes it'],
       ['Find the party', 'F'],

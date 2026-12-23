@@ -553,6 +553,7 @@ onBeforeUnmount(() => {
       :player="session.player"
       :hunt="session.hunt"
       :herbs="session.herbs"
+      :wayfaring="session.wayfaring"
       :camps="session.campsAway"
       :destinations="() => session.quests.destinations()"
       :magic-marks="() => session.magic.looseEnds.marks()"

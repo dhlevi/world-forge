@@ -55,12 +55,39 @@ console.log('\nshut in');
   s.toTravel();
   ok(s.state.mode === 'local' && /no way out of here on foot/.test(logText(s)), 'is no place to take to the road from');
   g.px = FX + 6;
+  skill(s, 20);
   const t = g.time, o = s.climbing.actions(FX + 7, FY).find((a) => a.id === 'climb_slow');
   ok(!!o && !o.why && /up the rock face slowly, 9 m/.test(o.label), `"${o?.label}"`);
-  await s.field.act('climb_slow', FX + 7, FY);
-  ok(g.px === FX + 7 && g.time - t >= 9 * 480 && !s.health()!.d.wounds.length, 'worked up, ledge by ledge, unhurt');
+  const p = s.practice, odds = [1, 1.15, 1.4, 2].map((l) => Math.round(p.climbChance(9, true, l, 'face', true)));
+  ok(odds[0] > p.climbChance(9, true, 1, 'face') + 10 && odds[0] < 99, `surer than at a run (${odds[0]} in 100, against ${Math.round(p.climbChance(9, true, 1, 'face'))}), but not sure`);
+  ok(odds.every((n, i) => !i || n < odds[i - 1]), `and harder the more is carried: ${odds.join(', ')}`);
+  // Many climbs: some fall, and are hurt by it; the laden fall more often, and worse.
+  const many = (load: number) => {
+    let falls = 0, up = 0, bad = 0;
+    for (let i = 0; i < 300; i++) {
+      const h = s.health()!, was = structuredClone(h.d);
+      s.needs()!.d.fatigue = 0;
+      if (p.climb(9, true, load, { slow: true }).ok) up++;
+      if (h.d.wounds.length > was.wounds.length) {
+        falls++;
+        bad += h.d.wounds.slice(was.wounds.length).reduce((n, w) => n + w.sev, 0);
+      }
+      Object.assign(h.d, was);
+    }
+    return { falls, up, bad: bad / Math.max(1, falls) };
+  };
+  const light = many(1), laden = many(1.4);
+  ok(light.falls > 0 && laden.falls > light.falls && laden.up < light.up, `of 300, ${light.up} got up and ${light.falls} fell and were hurt; laden, ${laden.up} and ${laden.falls}`);
+  s.needs()!.d.fatigue = 0;
+  skill(s, 90);
+  for (let i = 0; i < 8 && g.px !== FX + 7; i++) await s.field.act('climb_slow', FX + 7, FY);
+  ok(g.px === FX + 7 && g.time - t >= 9 * 480 * 0.79, 'worked up, ledge by ledge');
   s.toTravel();
   ok((s.state.mode as string) === 'travel', 'and away');
+  // And by the road, not back into it.
+  g.px = FX;
+  s.toLocal();
+  ok(!shutIn(s.map, g.px, g.py) && Math.max(Math.abs(g.px - FX), Math.abs(g.py - FY)) === 7 && /stop at the edge/.test(logText(s)), 'coming by the road to the middle of it: set down on the edge');
   s.dispose();
 }
 {

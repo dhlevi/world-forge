@@ -184,6 +184,23 @@ occupation set what the character knows of the world at the start.
   uncovered.
 - **The quick start** draws the same from its random background.
 
+## Following a road (23 December 2026, from play)
+
+**Done** (backlog N44; core `local/way-net.ts`, `game/wayfaring.ts`, `game/fingerposts.ts`; `scripts/wayfaring-test.ts`).
+
+- **W on the travel map** asks which way, of the roads and tracks where the party is: each by its direction, with the nearest
+  place along it, the nearest town beyond and the nearest city beyond that, and how far. Chosen (arrows and Enter, or a number),
+  the party goes on by itself until the road forks, comes to a settlement or ends, and is asked again, the way it came last.
+- The tracks that leave a road for the villages do not stop it: each is told of as it is passed. Along a track, the road it joins is a fork.
+- At a settlement the first choice is to go into it; the rest are the roads out of it.
+- What stops any journey stops this one (dusk, travellers, a river too deep); Space goes on.
+- **Fingerposts** stand beside every fork, and beside each way where it leaves a settlement, with an arm for each way naming the
+  same places and distances. One come by within three paces is read in the log; Shift+X or looking reads it again. The names are
+  in the land's script, made out as well as the wanderer reads it, and one name read tells the country's name. In a land cursed with wandering
+  roads they say something else each time.
+- Villages are named within 30 km by road; towns and cities within 500 km. Some of the world's roads end at water: there the way ends.
+- A village's track that ran into the next 1° block used to stop at its edge, on both maps; it now runs on.
+
 ## Events on the road
 
 **Decided.** Travel can trigger events that force a zoom in (other travellers, and so on).

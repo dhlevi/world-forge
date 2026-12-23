@@ -212,6 +212,8 @@ export class Game {
   onFence: (x: number, y: number) => boolean | null = () => null;
   /** Climbs a rock face (or a tree, a wall) of so many metres, up or down (game/practice.ts); none: it cannot be climbed. */
   climb: ((metres: number, up: boolean, o?: { what?: string; kind?: 'face' | 'tree' | 'wall' }) => Climb) | null = null;
+  /** A climb's odds: getting there, and falling (in 100). */
+  climbOdds?: (metres: number, up: boolean) => { there: number; fall: number };
   /** Up a tree or on a wall (game/field/climbing.ts), or null. */
   aloft: Aloft | null = null;
   /** The wanderer's figure on the map (core local/figures.ts; set by the session from the character). */
@@ -687,7 +689,7 @@ export class Game {
       }
       if (!this.face || this.face.x !== nx || this.face.y !== ny) {
         this.face = { x: nx, y: ny };
-        this.say(up ? `A rock face rises ${m} m above you. Walk into it again to climb it.` : `The ground drops away ${m} m below you. Walk on again to climb down.`);
+        this.say(up ? `A rock face rises ${m} m above you. Walk into it again to climb it${this.odds(m, true)}.` : `The ground drops away ${m} m below you. Walk on again to climb down${this.odds(m, false)}.`);
         return false;
       }
       this.face = null;
@@ -865,7 +867,7 @@ export class Game {
     }
     if (!this.face || this.face.x !== x || this.face.y !== y) {
       this.face = { x, y };
-      this.say(l.up ? `A rock face rises ${l.m} m above you, a ledge at its top. Walk into it again to climb it.` : `The floor ends at a drop of ${l.m} m. Walk on again to climb down.`);
+      this.say(l.up ? `A rock face rises ${l.m} m above you, a ledge at its top. Walk into it again to climb it${this.odds(l.m, true)}.` : `The floor ends at a drop of ${l.m} m. Walk on again to climb down${this.odds(l.m, false)}.`);
       return false;
     }
     this.face = null;
@@ -966,8 +968,14 @@ export class Game {
    * (after travelling, the travel map puts them at a chunk's middle). False until the chunks there
    * have come.
    */
+  /** A climb's odds in words, told before it is tried. */
+  private odds(m: number, up: boolean): string {
+    const o = this.climbOdds?.(m, up);
+    return o ? ` (${o.there} in 100; a fall, ${o.fall})` : '';
+  }
+
   /** Open ground: walkable and out of doors (not a building's floor). */
-  private outdoors(x: number, y: number): boolean {
+  outdoors(x: number, y: number): boolean {
     return this.map.passable(x, y) && !GROUND_TILES[this.map.ground(x, y)].name.startsWith('floor_');
   }
 

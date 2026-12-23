@@ -39,6 +39,14 @@ const QUALITY_WEAR: Record<string, number> = { poor: 1.5, common: 1, fine: 0.7, 
 /** Steps at least this steep (rise over run) call for climbing. */
 export const STEEP = 0.2;
 
+/** Rock worked up ledge by ledge: seconds a metre, how it tires, and how much surer it is. */
+export const SLOWLY_S = 480;
+const SLOWLY_TIRES = 0.8, SLOWLY_HELPS = 25;
+/** How much a load tells against a climb: burdened (1.15) 10, heavy (1.4) 26, overloaded (2) 65. */
+const LOAD_CLIMBS = 65;
+/** The share of failed climbs that end in a fall. */
+const fallShare = (load: number, slow: boolean): number => Math.min(0.8, (slow ? 0.15 : 0.25) + Math.max(0, load - 1) * 0.35);
+
 export class Practice {
   private swimS = 0;
   private hardS = 0;
@@ -212,29 +220,33 @@ export class Practice {
   /**
    * Climbing a rock face of `metres`, up or down (Climbing, harder for a higher face and a load).
    * A fine or plain success gets there; a near miss gets there slowly; a failure finds no way
-   * and comes back; a fumble is a fall: back to the foot of the face going up, or the rest of the
+   * and comes back; the worst of the failures are falls (`fallShare`): back to the foot of the face going up, or the rest of the
    * way down going down.
    */
-  climb(metres: number, up: boolean, load: number, o: { what?: string; kind?: 'face' | 'tree' | 'wall' } = {}): Climb {
+  climb(metres: number, up: boolean, load: number, o: { what?: string; kind?: 'face' | 'tree' | 'wall'; slow?: boolean } = {}): Climb {
     const a = this.actor, n = a?.get(Needs);
-    const s = Math.max(1, metres) * (up ? 20 : 15);
+    // Laden, one climbs slower, and tires by it.
+    const s = Math.max(1, metres) * (o.slow ? SLOWLY_S : up ? 20 : 15) * Math.max(1, load);
+    if (o.slow && n) n.d.fatigue = Math.min(140, n.d.fatigue + metres * SLOWLY_TIRES * Math.max(1, load));
     if (!a || !n) return { ok: false, seconds: 0 };
     const kind = o.kind ?? 'face', what = o.what ?? 'the rock face';
     // A tree has branches to climb by; a wall of dressed stone has few holds.
     const easier = kind === 'tree' ? 10 : kind === 'wall' ? -5 : 0;
     const tools = this.climbTools(kind, up);
-    const r = check(a, 'climbing', { difficulty: DC.easy + Math.round(metres * 3) - easier, mods: [...this.loadMods(load), ...tools.mods], now: this.game.time });
+    const r = check(a, 'climbing', { difficulty: DC.easy + Math.round(metres * 3) - easier, mods: [...this.climbMods(load, !!o.slow), ...tools.mods], now: this.game.time });
     const P = n.pools();
+    // The worst of the failures are falls: the more so in haste, and with a load to pull one off the rock.
+    const falls = !r.ok && (r.grade === 'fumble' || r.roll > 100 - fallShare(load, !!o.slow) * (100 - r.chance));
     if (r.grade === 'fine' || r.grade === 'success') {
       this.say(up ? `You climb ${what}, ${metres} m.` : `You climb down ${what}, ${metres} m.`);
       return { ok: true, seconds: Math.round(s * (r.grade === 'fine' ? 0.8 : 1)) };
     }
-    if (r.grade === 'near') {
+    if (r.grade === 'near' && !falls) {
       n.d.fatigue = Math.min(140, n.d.fatigue + 2);
       this.say(up ? `You struggle up ${what}, and haul yourself onto it.` : `You work your way down ${what}, hold by hold.`);
-      return { ok: true, seconds: Math.round(s * 1.6) };
+      return { ok: true, seconds: Math.round(s * (o.slow ? 1.2 : 1.6)) };
     }
-    if (r.grade === 'fail') {
+    if (!falls) {
       n.d.fatigue = Math.min(140, n.d.fatigue + 2);
       if (P) P.physBurst.value = Math.max(0, P.physBurst.value - 10);
       this.say(up ? `You find no way up ${what}, and climb back down.` : 'You find no safe way down, and climb back up.');
@@ -247,18 +259,29 @@ export class Practice {
     const torn = this.tear();
     this.say(up ? `Your hold gives way, and you fall back to the foot of ${what}${torn ? `, tearing your ${torn}` : ''}.` : `You slip, and fall the rest of the way down${tools.rope ? ', the rope burning through your hands' : ''}${torn ? `, tearing your ${torn}` : ''}.`);
     // How far: going up, from part of the way; going down, the rest of it (actors/health.ts); a
-    // rope in hand going down breaks the fall to half.
-    const drop = Math.max(1, metres * (0.3 + this.game.dice.random() * 0.6) * (tools.rope ? 0.5 : 1));
+    // rope in hand going down breaks the fall to half, and a load on the back makes it worse.
+    const drop = Math.max(1, metres * (0.3 + this.game.dice.random() * 0.6) * (tools.rope ? 0.5 : 1) * (1 + Math.max(0, load - 1) * 0.6));
     a.get(Health)?.fall(drop, `a fall from ${what}, ${metres} m`, this.game.time);
     return { ok: !up, seconds: Math.round(s * 0.5) };
   }
 
   /** The chance (0 to 100) of a climb going well, with the tools carried (for the skill menu and the tests). */
-  climbChance(metres: number, up: boolean, load: number, kind: 'face' | 'tree' | 'wall'): number {
+  climbChance(metres: number, up: boolean, load: number, kind: 'face' | 'tree' | 'wall', slow = false): number {
     const a = this.actor;
     if (!a) return 0;
     const easier = kind === 'tree' ? 10 : kind === 'wall' ? -5 : 0;
-    return chanceFor(a, 'climbing', { difficulty: DC.easy + Math.round(metres * 3) - easier, mods: [...this.loadMods(load), ...this.climbTools(kind, up).mods] }).chance;
+    return chanceFor(a, 'climbing', { difficulty: DC.easy + Math.round(metres * 3) - easier, mods: [...this.climbMods(load, slow), ...this.climbTools(kind, up).mods] }).chance;
+  }
+
+  /** A climb's odds, for telling before it is tried: getting there, and falling (in 100). */
+  climbOdds(metres: number, up: boolean, load: number, kind: 'face' | 'tree' | 'wall' = 'face', slow = false): { there: number; fall: number } {
+    const c = this.climbChance(metres, up, load, kind, slow);
+    return { there: Math.round(c), fall: Math.max(1, Math.round(fallShare(load, slow) * (100 - c))) };
+  }
+
+  /** A load weighs more on a rock face than on the road (from play, 23 December 2026); and it is easier for one who takes their time. */
+  private climbMods(load: number, slow: boolean): Mod[] {
+    return [...(load > 1.02 ? [{ why: 'your load', value: -Math.round((load - 1) * LOAD_CLIMBS) }] : []), ...(slow ? [{ why: 'taking your time', value: SLOWLY_HELPS }] : [])];
   }
 
   /**

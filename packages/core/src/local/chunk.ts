@@ -15,6 +15,7 @@ import { LocalFrame, type PlanFeature } from '../towns/plan';
 import { TownManager, type TownWorld } from '../towns/manager';
 import { pocketHouses } from './pockets';
 import { Crossings, FERRY_HALF_M } from './crossings';
+import { WayNet, type SignPost } from './way-net';
 import type { Settlement, RoadFeature } from '../gen/settlements';
 import { Biome } from '../gen/biomes';
 import { SP, type CurseHeart } from '../gen/special';
@@ -38,7 +39,7 @@ import { rasterise } from './chunk-raster';
 import { UnderWorld } from './chunk-under';
 import { APRON, APRON_M, STEAD_R, Steads, type SteadWalls } from './steads';
 import { layFloors } from './chunk-floors';
-import { B_DOOR, B_DOORWAY, B_FLOOR, B_OUT, B_WALL, B_WINDOW, CHUNK, ckey, FORD_HALF_M, GAP_EVERY, GAP_M, LEVEL_M, pick, pointInPoly, ROAD_W, segCross, segDist2, squared, TILE_M, TREE_THINNING, WAY_HW, type LocalItem, type LocalPlan, type Seg, type BuildingRaster } from './chunk-shared';
+import { B_DOOR, B_DOORWAY, B_FLOOR, B_OUT, B_WALL, B_WINDOW, CHUNK, ckey, FORD_HALF_M, GAP_EVERY, GAP_M, LEVEL_M, pick, pointInPoly, ROAD_W, segCross, segDist2, squared, TILE_M, TRACK_DEG, TREE_THINNING, WAY_HW, type LocalItem, type LocalPlan, type Seg, type BuildingRaster } from './chunk-shared';
 export { CHUNK, LEVEL_M, TILE_M };
 
 
@@ -102,6 +103,8 @@ export interface Chunk {
   plants?: ChunkPlant[];
   /** The outcrops of minerals on its bare rock and salt (apps/game docs/design/alchemy.md, Stage A4c): left out where there are none. */
   minerals?: ChunkMineral[];
+  /** The fingerposts at its forks and the edges of its settlements, and what they say (local/way-net.ts): left out where there are none. */
+  posts?: SignPost[];
   /** Milliseconds it took. */
   ms: number;
 }
@@ -259,6 +262,15 @@ function vnoise(seed: number, x: number, y: number, scale: number, salt: number)
   return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
 }
 
+/** A value of the world's cells (how rugged, how much of a special ground) at a point, blended over the four nearest, so that relief does not jump where they meet. */
+function blended(raster: { W: number; H: number }, lon: number, lat: number, r: (c: number) => number): number {
+  const { W, H } = raster;
+  const fx = ((lon + 180) / 360) * W - 0.5, fy = Math.min(H - 1.001, Math.max(0, ((90 - lat) / 180) * H - 0.5));
+  const i0 = Math.floor(fx), j0 = Math.floor(fy), ax = fx - i0, ay = fy - j0;
+  const ia = ((i0 % W) + W) % W, ib = (ia + 1) % W, ja = j0 * W, jb = Math.min(H - 1, j0 + 1) * W;
+  return (r(ja + ia) * (1 - ax) + r(ja + ib) * ax) * (1 - ay) + (r(jb + ia) * (1 - ax) + r(jb + ib) * ax) * ay;
+}
+
 const smooth = (e0: number, e1: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
@@ -341,6 +353,8 @@ const GREEN_GROUND = new Set(['grass', 'grass_lush', 'grass_dry', 'forest_floor'
  * How rugged each biome's land is (0 to 1): how much local relief (scarps, outcrops, banks) it
  * may have where its country is rough. Above about a half, its steps are cliffs.
  */
+/** Relief stronger than this may stand in rock faces (its risers too narrow to walk). */
+const CRAGGY = 0.4;
 const RUGGED: Record<number, number> = {
   [Biome.IceSheet]: 0.2, [Biome.Tundra]: 0.35, [Biome.BorealForest]: 0.35, [Biome.ColdDesert]: 0.55,
   [Biome.Grassland]: 0.2, [Biome.Shrubland]: 0.4, [Biome.TemperateForest]: 0.35, [Biome.TemperateRainforest]: 0.45,
@@ -383,6 +397,20 @@ export class LocalWorld {
     return this.crossingsIdx;
   }
 
+  /** The 1° blocks whose villages' tracks may reach a place: its own, and those near beside it (from play, 23 December 2026: a track stopped dead at the edge of its village's block). */
+  trackBlocks(lon: number, lat: number, deg = TRACK_DEG): [number, number][] {
+    const wide = Math.min(1, deg / Math.max(0.1, DMath.cos((lat * Math.PI) / 180))), out: [number, number][] = [];
+    for (let by = Math.max(-90, Math.floor(lat - deg)); by <= Math.min(89, Math.floor(lat + deg)); by++) for (let bx = Math.floor(lon - wide); bx <= Math.floor(lon + wide); bx++) out.push([bx, by]);
+    return out;
+  }
+
+  private net: WayNet | null = null;
+
+  /** The roads and tracks as ways to follow, and what their fingerposts say (local/way-net.ts). */
+  get ways(): WayNet {
+    return (this.net ??= new WayNet(this));
+  }
+
   /** Whether a road (not a track) passes within `m` metres of a point. */
   roadNear(lon: number, lat: number, m: number): boolean {
     const idx = this.roads(), mLon = 111320 * DMath.cos((lat * Math.PI) / 180), mLat = 110540;
@@ -408,6 +436,17 @@ export class LocalWorld {
   /** A stream of chance of the local world's own, by name. */
   seedOf(name: string): number {
     return hashString(`${this.world.raster.seed}#local#${name}`);
+  }
+
+  /**
+   * Whether the land at a tile may break into rock faces (the relief of `chunk`, at its most: as steep, and as far from water and
+   * towns, as could be): for finding a way that surely has none, without making the chunks.
+   */
+  craggy(tx: number, ty: number, ll = this.tileLL(tx, ty)): boolean {
+    const r = this.world.raster, sw = r.special ? blended(r, ll[0], ll[1], (c) => (r.special[c] === SP.canyon || r.special[c] === SP.cliff ? 1 : 0)) : 0;
+    if (sw > 0.2) return true;
+    const rug = Math.max(blended(r, ll[0], ll[1], (c) => RUGGED[r.biome[c]] ?? 0), sw);
+    return rug * Math.max(smooth(0.42, 0.62, vnoise(this.seed, tx, ty, 180, 51)), sw) > CRAGGY;
   }
 
   /** What folk build of in a place, by its land and height (m), and a roll; null where nobody would settle (ice, sand, bog, cursed land). */
@@ -782,25 +821,8 @@ export class LocalWorld {
       if (v < acc) return jb + ia;
       return jb + ib;
     };
-    /** How much of a kind of special ground there is about a point (0 to 1), blended over the cells as the relief is. */
-    const specialW = (lon: number, lat: number, sp: number) => {
-      if (!raster.special) return 0;
-      const fx = ((lon + 180) / 360) * W - 0.5, fy = Math.min(H - 1.001, Math.max(0, ((90 - lat) / 180) * H - 0.5));
-      const i0 = Math.floor(fx), j0 = Math.floor(fy), ax = fx - i0, ay = fy - j0;
-      const ia = ((i0 % W) + W) % W, ib = (ia + 1) % W, ja = j0 * W, jb = Math.min(H - 1, j0 + 1) * W;
-      const r = (c: number) => (raster.special[c] === sp ? 1 : 0);
-      return (r(ja + ia) * (1 - ax) + r(ja + ib) * ax) * (1 - ay) + (r(jb + ia) * (1 - ax) + r(jb + ib) * ax) * ay;
-    };
-
-    // How rugged the land is, blended smoothly over the world's cells (unlike the biome, which
-    // each tile takes from one cell), so that relief does not jump where biomes meet.
-    const ruggedAt = (lon: number, lat: number) => {
-      const fx = ((lon + 180) / 360) * W - 0.5, fy = Math.min(H - 1.001, Math.max(0, ((90 - lat) / 180) * H - 0.5));
-      const i0 = Math.floor(fx), j0 = Math.floor(fy), ax = fx - i0, ay = fy - j0;
-      const ia = ((i0 % W) + W) % W, ib = (ia + 1) % W, ja = j0 * W, jb = Math.min(H - 1, j0 + 1) * W;
-      const r = (c: number) => RUGGED[raster.biome[c]] ?? 0;
-      return (r(ja + ia) * (1 - ax) + r(ja + ib) * ax) * (1 - ay) + (r(jb + ia) * (1 - ax) + r(jb + ib) * ax) * ay;
-    };
+    const specialW = (lon: number, lat: number, sp: number) => (raster.special ? blended(raster, lon, lat, (c) => (raster.special[c] === sp ? 1 : 0)) : 0);
+    const ruggedAt = (lon: number, lat: number) => blended(raster, lon, lat, (c) => RUGGED[raster.biome[c]] ?? 0);
 
     const covers: Cover[] = new Array(N);
     const biomes = new Uint8Array(N);
@@ -872,10 +894,11 @@ export class LocalWorld {
     }
     const blocks: [number, number][] = [];
     for (let by = Math.floor(llA[1] - 0.02); by <= Math.floor(llB[1] + 0.02); by++) for (let bx = Math.floor(llA[0] - 0.02); bx <= Math.floor(llB[0] + 0.02); bx++) blocks.push([bx, by]);
-    for (const [bx, by] of blocks) {
+    const lon0 = Math.min(llA[0], llB[0]), lon1 = Math.max(llA[0], llB[0]), lat0 = Math.min(llA[1], llB[1]), lat1 = Math.max(llA[1], llB[1]);
+    for (const [bx, by] of this.trackBlocks((lon0 + lon1) / 2, (lat0 + lat1) / 2)) {
       for (const f of this.towns.blockAt(bx, by).tracks) {
         const c = f.geometry.coordinates;
-        for (let i = 0; i + 1 < c.length; i++) segs.push({ ax: c[i][0], ay: c[i][1], bx: c[i + 1][0], by: c[i + 1][1], hw: (ROAD_W[f.properties.cls] ?? 3.5) / 2, ground: f.properties.cls === 'track' ? 'track' : 'road' });
+        for (let i = 0; i + 1 < c.length; i++) if (Math.max(c[i][0], c[i + 1][0]) >= lon0 && Math.min(c[i][0], c[i + 1][0]) <= lon1 && Math.max(c[i][1], c[i + 1][1]) >= lat0 && Math.min(c[i][1], c[i + 1][1]) <= lat1) segs.push({ ax: c[i][0], ay: c[i][1], bx: c[i + 1][0], by: c[i + 1][1], hw: (ROAD_W[f.properties.cls] ?? 3.5) / 2, ground: f.properties.cls === 'track' ? 'track' : 'road' });
       }
     }
     const isWaterTile = (k: number) => GROUND_TILES[ground[k]].water !== undefined;
@@ -1495,6 +1518,21 @@ export class LocalWorld {
       minerals.push({ k, id: (table.find(([, w]) => (r -= w) < 0) ?? table[0])[0] });
     }
 
+    // ---- Fingerposts (from play, 23 December 2026; local/way-net.ts): beside the ways at forks and where they leave a settlement,
+    // on the nearest open ground to the spot, off the ways and clear of buildings and water.
+    const posts: SignPost[] = [];
+    for (const p of this.ways.postsIn(tx0, ty0, tx0 + CHUNK - 1, ty0 + CHUNK - 1)) {
+      let at = -1, bd = 26;
+      for (let y = Math.max(0, p.y - ty0 - 5); y <= Math.min(CHUNK - 1, p.y - ty0 + 5); y++) for (let x = Math.max(0, p.x - tx0 - 5); x <= Math.min(CHUNK - 1, p.x - tx0 + 5); x++) {
+        const k = y * CHUNK + x, d = (x + tx0 - p.x) * (x + tx0 - p.x) + (y + ty0 - p.y) * (y + ty0 - p.y), gd = GROUND_TILES[ground[k]];
+        if (d >= bd || built[k] || step[k] || gd.water || !gd.pass || nearWay(k, 0) || (object[k] && !OBJECT_TILES[object[k]].pass && !/^tree_/.test(OBJECT_TILES[object[k]].name))) continue;
+        [at, bd] = [k, d];
+      }
+      if (at < 0) continue;
+      object[at] = O('signpost');
+      posts.push({ ...p, x: tx0 + (at % CHUNK), y: ty0 + Math.floor(at / CHUNK) });
+    }
+
     // ---- A cursed land (backlog R2): the land laid as it was, kept, then blighted by its curse.
     let curse: ChunkCurse | undefined;
     if (raster.curses?.length && spc.some((v, k) => v === SP.cursed && !built[k])) {
@@ -1549,7 +1587,7 @@ export class LocalWorld {
     const layers = layFloors(this, { cx, cy, tx0, ty0, N, areaOf, brs, unders, each });
 
     const roofs = [...brs.map((br) => br.roof), ...unders.map((u) => u.roof), ...steads.flatMap((s) => s.roofs)].filter((r): r is Roof => !!r && r.x0 < tx0 + CHUNK && r.y0 < ty0 + CHUNK && r.x0 + r.w > tx0 && r.y0 + r.h > ty0);
-    return { cx, cy, ground, object, area, areas, elev, sites, roofs, layers, ...(curse ? { curse } : {}), ...(plants.length ? { plants } : {}), ...(minerals.length ? { minerals } : {}), ms: performance.now() - t0 };
+    return { cx, cy, ground, object, area, areas, elev, sites, roofs, layers, ...(curse ? { curse } : {}), ...(plants.length ? { plants } : {}), ...(minerals.length ? { minerals } : {}), ...(posts.length ? { posts } : {}), ms: performance.now() - t0 };
   }
 
   /**

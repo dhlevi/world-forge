@@ -46,6 +46,7 @@ export function wireGame(ps: PlaySession): void {
     game.onTime = (t) => ps.tick(t);
     game.onFence = (x, y) => ps.feats.bump(x, y);
     game.climb = (metres, up, o) => ps.practice.climb(metres, up, ps.invSlow(), o);
+    game.climbOdds = (metres, up) => ps.practice.climbOdds(metres, up, ps.invSlow());
     // Craft on the water (game/water/boats.ts; water.md, W2).
     game.craftAt = (x, y) => ps.boats.craftAt(x, y);
     game.craftStep = (nx, ny) => ps.boats.step(nx, ny);
@@ -101,6 +102,7 @@ export function wireGame(ps: PlaySession): void {
       ps.hauling.stepped(x, y, z);
       if (z === null) {
         ps.wild.stepped(x, y);
+        ps.fingerposts.stepped(x, y);
         ps.curses.stepped(x, y);
       }
     };
@@ -279,7 +281,7 @@ export function wireBubble(ps: PlaySession): void {
     ];
     game.coldAt = (x, y) => !!ps.homeWorks.at(x, y);
     // A herb patch noticed, in words (game/field/herbs.ts).
-    game.objectWords = (x, y) => (game.z === null ? ps.farms.words(x, y) ?? ps.homeWorks.words(x, y) ?? ps.homesteads.pieces.words(x, y) : null) ?? ps.herbs.words(x, y) ?? ps.mining.words(x, y);
+    game.objectWords = (x, y) => (game.z === null ? ps.farms.words(x, y) ?? ps.homeWorks.words(x, y) ?? ps.homesteads.pieces.words(x, y) ?? ps.fingerposts.words(x, y) : null) ?? ps.herbs.words(x, y) ?? ps.mining.words(x, y);
     game.animalAt = (x, y) => {
       // The wanderer's own beasts (game/economy/train.ts).
       const own = ps.train.describe(x, y);

@@ -201,8 +201,24 @@ export class Travel {
     return [way, land].filter(Boolean).join(', ');
   }
 
+  /** What to do at the end of a road followed (game/wayfaring.ts), instead of arriving at a place. */
+  private atEnd: (() => void) | null = null;
+
+  /** Sets out along a road followed: its steps, where they end, and what to do there. */
+  follow(steps: RouteStep[], to: LL, name: string, atEnd: () => void): void {
+    this.clear();
+    this.steps = steps;
+    this.dest = to;
+    this.destName = name;
+    this.partial = false;
+    this.atEnd = atEnd;
+    this.onChange();
+    this.start();
+  }
+
   async setDest(ll: LL, name = '', site?: DestSite): Promise<void> {
     this.stop();
+    this.atEnd = null;
     this.dest = ll;
     this.destName = name;
     this.destSite = site ? { ...site } : null;
@@ -231,7 +247,8 @@ export class Travel {
 
   /** The route found again (the route's choices changed): from where the party stands now. */
   async replan(): Promise<void> {
-    if (!this.dest || this.sails()) return;
+    // (A road followed is followed, however routes are chosen.)
+    if (!this.dest || this.atEnd || this.sails()) return;
     const was = this.running;
     this.stop();
     await this.plan();
@@ -306,6 +323,7 @@ export class Travel {
 
   clear(): void {
     this.stop();
+    this.atEnd = null;
     this.atRiver = false;
     this.across = false;
     this.steps = [];
@@ -360,6 +378,7 @@ export class Travel {
     g.activity = 'travel';
     // Fords, steep ground and the like (game/practice.ts) may take longer.
     g.time += this.onStep(st);
+    if (st.note) g.say(st.note);
     this.sightM = (st.sight ?? TRAVEL_SIGHT_M) * this.sightFactor();
     g.discovery.reveal(g.px, g.py, this.sightM);
     for (const ev of stepEvents(st, before, g.time, this.stopAtDusk, () => g.dice.random())) {
@@ -376,6 +395,13 @@ export class Travel {
 
   private arrive(): void {
     this.running = false;
+    if (this.atEnd && this.dest) {
+      const at = this.dest, then = this.atEnd;
+      this.clear();
+      this.placeAt(at[0], at[1]);
+      then();
+      return;
+    }
     const site = this.destSite;
     if (site?.gate) {
       // Stand at the gate itself, not the middle of its chunk.

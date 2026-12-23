@@ -10,7 +10,7 @@
  */
 import { background } from '../app/errors';
 import { cap } from '../util';
-import { computed, onBeforeUnmount, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import WorldView from './WorldView.vue';
 import CityBanner from './CityBanner.vue';
 import { SPEEDS, type LL, type Travel } from '../game/travel';
@@ -24,6 +24,7 @@ import { Needs } from '../actors/needs';
 import type { Hunting } from '../game/field/hunt';
 import type { Herbs } from '../game/field/herbs';
 import type { CampsAway } from '../game/camping/away';
+import type { Wayfaring } from '../game/wayfaring';
 
 const props = defineProps<{
   travel: Travel;
@@ -43,6 +44,8 @@ const props = defineProps<{
   herbs?: Herbs | null;
   /** The camps left standing (game/camping/away.ts). */
   camps?: CampsAway | null;
+  /** Following a road (W: game/wayfaring.ts). */
+  wayfaring?: Wayfaring | null;
   /** The marks of the wanderer's magic (docs/design/magic.md, Stage M17): circles, the second body, familiars on their way. */
   magicMarks?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
   /** Fires burning (game/weather/fires.ts: from play, 21 December 2026). */
@@ -159,7 +162,7 @@ const status = computed(() => {
   void tick.value;
   const t = journey;
   if (t.planning) return 'Finding the way...';
-  if (!t.dest) return 'Choose where to go: G for a list of places, X to point on the map, or click it.';
+  if (!t.dest) return 'Choose where to go: W to follow the road, G for a list of places, X to point on the map, or click it.';
   if (!t.steps.length) return 'No way found.';
   const o = t.outlook();
   if (!o) return `${t.destName || 'Destination'}: you are there.`;
@@ -212,6 +215,7 @@ async function onView(box: { west: number; south: number; east: number; north: n
 }
 
 function pick(at: LL): void {
+  props.wayfaring?.close();
   // A plain pair: the cursor's point is a reactive array, which cannot be sent to the worker.
   const ll: LL = [at[0], at[1]];
   const s = props.starts.find((x) => Math.abs(x.lon - ll[0]) < 1e-9 && Math.abs(x.lat - ll[1]) < 1e-9);
@@ -266,6 +270,7 @@ function marks(): GoMark[] {
 }
 const goEntries = computed<GoEntry[]>(() => (tick.value, goOpen.value ? goList(party.value, marks(), (lon, lat) => fog(lon, lat) > 0, goFilter.value) : []));
 function openGo(): void {
+  props.wayfaring?.close();
   cursor.value = null;
   goOpen.value = true;
   goFilter.value = '';
@@ -296,6 +301,33 @@ function goKey(e: KeyboardEvent): void {
     goFilter.value += e.key;
     goIndex.value = 0;
   }
+}
+
+// ---- Following a road (W) -----------------------------------------------------------------------
+
+const wayIndex = ref(0);
+/** The ways to choose among, copied as they change (the game's own list is not reactive). */
+const wayChoices = computed(() => (tick.value, props.wayfaring?.choices ? [...props.wayfaring.choices] : null));
+const wayTitle = computed(() => (tick.value, props.wayfaring?.title ?? ''));
+function followRoad(): void {
+  if (!props.wayfaring) return;
+  cursor.value = null;
+  background(props.wayfaring.open(), 'the travel map');
+}
+function chooseWay(i: number): void {
+  if (!props.wayfaring || !props.wayfaring.choices?.[i]) return;
+  mapRef.value?.centreOnParty();
+  background(props.wayfaring.choose(i), 'the travel map');
+}
+watch(wayChoices, (now, was) => {
+  if (now && !was) wayIndex.value = 0;
+});
+function wayKey(e: KeyboardEvent): void {
+  const n = wayChoices.value?.length ?? 0;
+  if (e.code === 'Escape' || e.code === 'KeyW') props.wayfaring?.close();
+  else if (e.code === 'ArrowDown' || e.code === 'ArrowUp') wayIndex.value = moveIn(n, wayIndex.value, e.code === 'ArrowDown' ? 1 : -1);
+  else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') chooseWay(wayIndex.value);
+  else if (/^Digit[1-9]$/.test(e.code)) chooseWay(Number(e.code.slice(5)) - 1);
 }
 
 // ---- The cursor (X) ---------------------------------------------------------------------------
@@ -363,13 +395,18 @@ function signKey(e: KeyboardEvent): boolean {
 
 /** Whether the view takes every key (the list of places is open), so that typing filters it. */
 function capturing(): boolean {
-  return goOpen.value;
+  return goOpen.value || !!wayChoices.value;
 }
 
 function onKey(e: KeyboardEvent): void {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
   if (goOpen.value) {
     goKey(e);
+    e.preventDefault();
+    return;
+  }
+  if (wayChoices.value) {
+    wayKey(e);
     e.preventDefault();
     return;
   }
@@ -381,6 +418,7 @@ function onKey(e: KeyboardEvent): void {
   if (e.code === 'Space' || e.code === 'Enter') go();
   else if (e.code === 'Escape') journey.stop();
   else if (e.code === 'KeyG' && plain && !e.shiftKey) openGo();
+  else if (e.code === 'KeyW' && plain && !e.shiftKey) followRoad();
   else if (e.code === 'KeyX' && plain) cursor.value = party.value;
   else if (e.code === 'KeyF' && plain) mapRef.value?.centreOnParty();
   else if (e.code === 'KeyZ' && plain && !e.shiftKey) {
@@ -421,7 +459,10 @@ function onKey(e: KeyboardEvent): void {
 
 // Keys come from the play screen (engine/screens.ts sends them to the top screen only).
 defineExpose({ key: onKey, capturing });
-onBeforeUnmount(() => journey.stop());
+onBeforeUnmount(() => {
+  journey.stop();
+  props.wayfaring?.close();
+});
 </script>
 
 <template>
@@ -454,7 +495,23 @@ onBeforeUnmount(() => journey.stop());
       @view="onView"
       @level="(i: number) => (level = i)"
     />
- <div v-if="goOpen" class="golist card" @click.self="goOpen = false">
+    <div v-if="wayChoices && !goOpen" class="golist card">
+      <header class="row">
+        <b>{{ wayTitle }}</b>
+        <span class="grow" />
+        <button @click="wayfaring?.close()">Close <kbd>Esc</kbd></button>
+      </header>
+      <div class="entries">
+        <button v-for="(c, i) in wayChoices" :key="i" :class="{ on: i === wayIndex }" @mouseenter="wayIndex = i" @click="chooseWay(i)">
+          <kbd>{{ i + 1 }}</kbd>
+          <span class="nm">{{ c.label }}</span>
+          <span class="grow" />
+          <span class="dim">{{ c.note }}</span>
+        </button>
+      </div>
+      <p class="dim keys">Arrows to choose, Enter or a number to go. The party goes on to the next fork, settlement or end.</p>
+    </div>
+    <div v-if="goOpen" class="golist card" @click.self="goOpen = false">
       <header class="row">
         <b>Go to...</b>
         <span class="filter">{{ goFilter || 'Type to filter' }}<span class="caret">|</span></span>
@@ -491,6 +548,7 @@ onBeforeUnmount(() => journey.stop());
             <kbd>M</kbd>
           </span>
           <span class="grow" />
+          <button v-if="wayfaring" title="Along the road or track the party is on, to the next fork, settlement or end" @click="followRoad">Follow the road <kbd>W</kbd></button>
           <button title="A list of places to go to" @click="openGo">Go to... <kbd>G</kbd></button>
           <button :class="{ on: !!cursor }" title="Point at a place on the map with the arrow keys" @click="cursor ? (cursor = null) : (cursor = party)">Point <kbd>X</kbd></button>
         </div>

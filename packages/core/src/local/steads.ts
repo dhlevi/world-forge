@@ -32,6 +32,8 @@ export const steadOdds = (km: number): number => (km < 2.5 ? 0.24 : km < 6 ? 0.0
  * could lie in a pit of rock faces).
  */
 export const APRON = 40, APRON_M = 1;
+/** And beyond that there must be a dry way on, clear of rock faces, as far as this (tiles), or nobody would have settled there: looked for on a grid of WAY_STEP. */
+const WAY_R = 160, WAY_STEP = 8;
 /** Closer to a homestead of the wanderer's than this (tiles), none is laid. */
 export const STEAD_AVOID = 40;
 
@@ -231,10 +233,33 @@ export class Steads {
       if (km < 0.4 || roll >= steadOdds(km)) continue;
       if (this.avoid.some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) < STEAD_AVOID)) continue;
       const walls = this.ground(x, y, r());
-      if (!walls) continue;
+      if (!walls || !this.wayOut(x, y)) continue;
       return { id: `stead:${cx}:${cy}`, x, y, seed, kind: km < 8 ? (r() < 0.6 ? 'farm' : 'croft') : km < 20 ? (r() < 0.75 ? 'croft' : 'lodge') : 'lodge', walls };
     }
     return null;
+  }
+
+  /** Whether one can walk away from a spot: over dry ground with no rock faces about it, WAY_R tiles off (from play, 23 December 2026). */
+  private wayOut(x: number, y: number): boolean {
+    const lw = this.lw, sp = lw.towns.sampler, n = Math.ceil(WAY_R / WAY_STEP), W = 2 * n + 1, seen = new Uint8Array(W * W), at: XY[] = [[0, 0]];
+    seen[n * W + n] = 1;
+    while (at.length) {
+      const [i, j] = at.pop()!;
+      if (Math.max(Math.abs(i), Math.abs(j)) === n) return true;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const a = i + di, b = j + dj, k = (b + n) * W + a + n;
+        if (seen[k]) continue;
+        seen[k] = 1;
+        const tx = x + a * WAY_STEP, ty = y + b * WAY_STEP, ll = lw.tileLL(tx, ty);
+        // (The land graded to it, `APRON`, has no rock faces.)
+        if (DMath.hypot2(tx - x, ty - y) > STEAD_R + APRON - 4 && lw.craggy(tx, ty, ll)) continue;
+        if (sp.isWater(ll[0], ll[1], sp.height(ll[0], ll[1], 0.004))) continue;
+        const rb = sp.riverBank(ll[0], ll[1], 40);
+        if (rb && rb.bankM < 7) continue;
+        at.push([a, b]);
+      }
+    }
+    return false;
   }
 
   /** What a house would be built of on a spot, or null where none can stand: wet, steep, barren, on a road or by a lair. */

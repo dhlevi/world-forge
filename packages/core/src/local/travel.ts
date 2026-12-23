@@ -7,7 +7,7 @@
  * Cells are the local map's chunk grid (local/chunk.ts): cell (cx, cy) is chunk (cx, cy).
  */
 import { CHUNK, TILE_M, type LocalWorld } from './chunk';
-import { FORD_HALF_M } from './chunk-shared';
+import { FORD_HALF_M, TRACK_DEG } from './chunk-shared';
 import { Biome } from '../gen/biomes';
 import { SP } from '../gen/special';
 import { MinHeap } from '../gen/heap';
@@ -138,7 +138,16 @@ export class TravelGrid {
   /** Tracks of the villages' blocks are added as the blocks are reached. */
   private blocksDone = new Set<number>();
   private ensureBlock(lon: number, lat: number): void {
-    const bx = Math.floor(lon), by = Math.floor(lat), k = (bx + 400) * 1000 + by + 200;
+    const near = Math.floor(lon * 20) * 100000 + Math.floor(lat * 20);
+    if (this.nearDone.has(near)) return;
+    this.nearDone.add(near);
+    for (const [bx, by] of this.lw.trackBlocks(lon, lat, TRACK_DEG + 0.05)) this.addBlock(bx, by);
+  }
+  /** The 0.05° squares whose tracks (of every block that may reach them) are in. */
+  private nearDone = new Set<number>();
+
+  private addBlock(bx: number, by: number): void {
+    const k = (bx + 400) * 1000 + by + 200;
     if (this.blocksDone.has(k)) return;
     this.blocksDone.add(k);
     const idx = this.roads();
@@ -277,6 +286,44 @@ export class TravelGrid {
       if (r >= 2) r += 3;
     }
     return null;
+  }
+
+  /**
+   * The cells along a line of road or track (lon/lat: local/way-net.ts, `follow`) from cell a, in order (without a), and how far along
+   * the line each lies (km); the ground between a and the line's start walked by a route. Where the line cannot be kept to (a ford
+   * too deep, a shore), the way round. Null if there is none.
+   */
+  along(ax: number, ay: number, pts: [number, number][]): { cells: [number, number][]; km: number[] } | null {
+    const cells: [number, number][] = [], km: number[] = [];
+    let at: [number, number] = [ax, ay], far = 0;
+    const raw: { c: [number, number]; km: number }[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = this.lw.frame.fromLL(pts[i][0], pts[i][1]), q = i ? this.lw.frame.fromLL(pts[i - 1][0], pts[i - 1][1]) : p;
+      const d = DMath.hypot2(p[0] - q[0], p[1] - q[1]), n = Math.max(1, Math.ceil(d / (STEP_M / 3)));
+      for (let k = 1; k <= n; k++) {
+        const x = q[0] + ((p[0] - q[0]) * k) / n, y = q[1] + ((p[1] - q[1]) * k) / n, c: [number, number] = [Math.floor(x / STEP_M), Math.floor(-y / STEP_M)];
+        if (!raw.length || raw[raw.length - 1].c[0] !== c[0] || raw[raw.length - 1].c[1] !== c[1]) raw.push({ c, km: (far + (d * k) / n) / 1000 });
+      }
+      far += d;
+    }
+    // Corners cut: a cell whose neighbours before and after touch is left out.
+    const line: typeof raw = [];
+    raw.forEach((r, i) => {
+      const a = line[line.length - 1], b = raw[i + 1];
+      if (!(a && b && Math.max(Math.abs(a.c[0] - b.c[0]), Math.abs(a.c[1] - b.c[1])) <= 1)) line.push(r);
+    });
+    for (const r of line) {
+      const d = Math.max(Math.abs(r.c[0] - at[0]), Math.abs(r.c[1] - at[1]));
+      if (!d || this.cell(r.c[0], r.c[1]).blocked) continue;
+      const by = d === 1 && this.stepMinutes(at[0], at[1], r.c[0], r.c[1]) < Infinity ? [r.c] : this.route(at[0], at[1], r.c[0], r.c[1], 60000, { mode: 'roads' })?.cells;
+      if (!by) return cells.length ? { cells, km } : null;
+      for (const c of by) {
+        cells.push(c);
+        km.push(r.km);
+      }
+      at = r.c;
+    }
+    return { cells, km };
   }
 
   /**

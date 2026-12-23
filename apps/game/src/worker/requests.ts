@@ -12,6 +12,8 @@ import type { TradeSnapshot } from './trade';
 import type { FaithView } from './faith-view';
 import type { Hazards } from './hazards';
 import type { PrisonCells, PrisonPlace } from './prison';
+import type { Followed, WaysHere } from '@worldforge/core/local/way-net';
+import type { RouteStep } from './protocol';
 import type { DeepAtlas, DeepWayHit, LocalPlant, LoreDoc, LoreKind, MarketNode, PlaceRoom, RealmsInfo, TownNode } from './protocol';
 
 /** The country about a homestead (game/home-world.ts): the nearest settlement, and town or city, how near a road is (km; null: none within 4), whose land it is, and its people. */
@@ -22,6 +24,14 @@ export interface Homeland {
   realm?: { id: string; name: string };
   region?: { id: string; name: string };
   culture: number;
+}
+
+/** A road or track followed (game/wayfaring.ts): the steps of it, where they end, and what they come to. */
+export interface FollowedWay {
+  steps: RouteStep[];
+  at: [number, number];
+  end: Followed['end'];
+  last: Followed['last'];
 }
 
 /** The requests: what each is asked (`ask`) and answers (`answer`). */
@@ -60,6 +70,10 @@ export interface Requests {
   faithOfLand: { ask: { lon: number; lat: number }; answer: string | null };
   /** The wanderer's homesteads, told as a game is loaded: no homestead of the wild is laid on them (core local/steads.ts). */
   steadsAvoid: { ask: { at: [number, number][] }; answer: boolean };
+  /** The roads and tracks one can follow from a place (core local/way-net.ts), or null. */
+  ways: { ask: { lon: number; lat: number }; answer: WaysHere | null };
+  /** One of them followed from a travel cell to the next fork or settlement, or its end. */
+  followWay: { ask: { cell: [number, number]; way: string; dir: 1 | -1; from: number }; answer: FollowedWay | null };
   /** The country about a homestead of the wanderer's. */
   homeland: { ask: { x: number; y: number }; answer: Homeland };
   /** The kingdom and the region (duchy or county) a place lies in (game/regions.ts). */

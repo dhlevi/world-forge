@@ -51,9 +51,9 @@ console.log('a body\'s gear');
 console.log('reading');
 {
   const s = await flatSession({ at: [X, Y], objects: [[X + 2, Y, 'signpost']] });
-  s.game.sites.splice(0, s.game.sites.length, { id: 'c9', name: 'Varsk', tier: 'town', x: (X + 300) * 2, y: -(Y) * 2, radiusM: 300 } as never);
+  s.map.cellOf(X + 2, Y)![0].posts = [{ x: X + 2, y: Y, arms: [{ ex: 1, ny: 0, places: [{ id: 'c9', name: 'Varsk', tier: 'town', km: 4.2 }] }] }];
   s.readNear();
-  ok(/signpost's arms point/.test(logText(s)), `a signpost read: ${logText(s).slice(-140)}`);
+  ok(/A signpost\. Its arms point east to .+ 4\.2 km/.test(logText(s)), `a signpost read: ${logText(s).slice(-140)}`);
   s.dispose();
 }
 {
