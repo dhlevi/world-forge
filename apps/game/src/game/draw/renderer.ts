@@ -46,6 +46,7 @@ import { GROUND_TILES, OBJECT_TILES, joinsWith, objectId, standsTall, type Facin
 import { GREAT_TRUNK, TREE_KINDS, TRUNK_PART } from '@worldforge/core/local/trees';
 import { PART_NAMES, TreeView, treeAt, treeKindOf } from './trees';
 import { inView } from '../ground';
+import { FocusLayer, type Lit } from './focus';
 import { MORE_FRAME, itemFrames, itemTint } from './item-looks';
 import { TILE_PX, Tileset, N, E, S, W, type Look } from './tileset';
 import { ICE_DECOR, ICE_SAFE, WET_DECOR, wetAt, type GroundWet } from '../weather/wet';
@@ -145,6 +146,10 @@ export class Renderer {
   private cursor = new Graphics();
   /** Rings round the ways in from the land (cave mouths, dungeons' steps) seen, so they stand out. */
   private marks = new Graphics();
+  /** What the wanderer makes out while attending (game/focus.ts), over the darkened map. */
+  private focus = new FocusLayer();
+  /** What is in sight to be picked out then, as drawn. */
+  private lit: Lit[] = [];
   private bubbleLayer = new Container();
   private bubbleG = new Graphics();
   private bubbleTexts: Text[] = [];
@@ -187,7 +192,7 @@ export class Renderer {
   async init(el: HTMLElement): Promise<void> {
     await this.app.init({ resizeTo: el, background: '#07080b', antialias: false, autoDensity: true, resolution: window.devicePixelRatio || 1 });
     el.appendChild(this.app.canvas);
-    this.app.stage.addChild(this.ground, this.blends, this.decor, this.snow, this.shadows, this.birdShadows, this.edges, this.objects, this.canopy, this.aloft, this.marks, this.cursor, this.fxLayer);
+    this.app.stage.addChild(this.ground, this.blends, this.decor, this.snow, this.shadows, this.birdShadows, this.edges, this.objects, this.canopy, this.aloft, this.marks, this.focus.layer, this.cursor, this.fxLayer);
     this.fxLayer.addChild(this.fxG);
     this.solidTex = this.solidTexture();
     this.bubbleLayer.addChild(this.bubbleG);
@@ -227,6 +232,11 @@ export class Renderer {
       if (sprite.texture !== tex) sprite.texture = tex;
     }
     this.place(now);
+    // Attending (game/focus.ts): all but what is made out darkens, and lightens again.
+    if (this.focus.animate(now)) {
+      const tint = this.focus.tint();
+      for (const c of [this.ground, this.blends, this.decor, this.snow, this.shadows, this.edges, this.objects, this.canopy, this.aloft, this.marks]) c.tint = tint;
+    }
   };
 
   /** The layers' place for the step being shown, and the wanderer walking (or standing) in it. */
@@ -239,7 +249,7 @@ export class Renderer {
     }
     // Behind by what is left of the step: the map seems to move under the wanderer.
     const left = this.slide ? 1 - t : 0, ox = (this.slide?.dx ?? 0) * left * T, oy = (this.slide?.dy ?? 0) * left * T;
-    for (const c of [this.ground, this.blends, this.decor, this.snow, this.shadows, this.birdShadows, this.edges, this.objects, this.canopy, this.aloft, this.marks, this.cursor, this.fxLayer]) {
+    for (const c of [this.ground, this.blends, this.decor, this.snow, this.shadows, this.birdShadows, this.edges, this.objects, this.canopy, this.aloft, this.marks, this.focus.layer, this.cursor, this.fxLayer]) {
       c.x = (ox - T) * z;
       c.y = (oy - T) * z;
     }
@@ -294,6 +304,7 @@ export class Renderer {
           sp.y = sy * TILE_PX + look.dy;
         }
         sp.visible = true;
+        this.pick(sp, 'person', sx, sy);
       }
     }
     // Those not shown now let go of their pictures (which may be destroyed once let go of).
@@ -347,6 +358,7 @@ export class Renderer {
         sp.alpha = a.sleeping ? 0.85 : 1;
         if (!up) sp.zIndex = sy * 2 + 1;
         sp.visible = true;
+        this.pick(sp, 'beast', sx, sy);
         if (flying) this.birdShadows.ellipse(sx * TILE_PX + TILE_PX / 2, sy * TILE_PX + TILE_PX - 3, 2.5, 1).fill({ color: 0x000000, alpha: 0.25 });
       }
     }
@@ -379,10 +391,31 @@ export class Renderer {
     const lies = game.ground.topAt(tx, ty, z);
     if (!lies) return false;
     const sp = on ? this.extra(o, i, 0.25) : o;
+    this.pick(sp, 'thing', i % this.cols, Math.floor(i / this.cols));
     const name = itemFrames(lies.top).find((n) => this.tiles.drawn.has(n)), tint = itemTint(lies.top);
     this.show(sp, name ? this.tiles.get('item', name, tx, ty) : this.itemLook, i, name && tint !== 0xffffff ? mul(light, tint) : light);
-    if (lies.beneath && this.tiles.drawn.has(MORE_FRAME)) this.show(this.extra(sp, i, 0.5), this.tiles.get('item', MORE_FRAME, tx, ty), i, light);
+    if (lies.beneath && this.tiles.drawn.has(MORE_FRAME)) {
+      const more = this.extra(sp, i, 0.5);
+      this.show(more, this.tiles.get('item', MORE_FRAME, tx, ty), i, light);
+      this.pick(more, 'plain', i % this.cols, Math.floor(i / this.cols));
+    }
     return !on;
+  }
+
+  /** Notes something in sight that attending picks out, by the sprite it is drawn with. */
+  private pick(sprite: Sprite, kind: Lit['kind'], sx: number, sy: number): void {
+    if (this.shown?.focus()) this.lit.push({ sprite, kind, sx, sy });
+  }
+
+  /** Focused senses (game/focus.ts): what is easily overlooked, things, the living, tracks, sounds and smells. */
+  private drawFocus(game: Game, vis: Uint8Array): void {
+    const f = this.view === 0 ? game.focus() : null;
+    if (f) for (let i = 0; i < vis.length; i++) {
+      const sx = i % this.cols, sy = Math.floor(i / this.cols), kind = vis[i] ? f.notable(sx - this.ox, sy - this.oy) : null;
+      if (kind) this.pick(this.os[i], kind, sx, sy);
+    }
+    if (f && this.player.visible) this.pick(this.player, 'plain', game.px + this.ox, game.py + this.oy);
+    this.focus.draw(game, this.lit.filter((l) => vis[l.sy * this.cols + l.sx]), vis, { cols: this.cols, ox: this.ox, oy: this.oy, zoom: this.zoom, width: this.app.screen.width, height: this.app.screen.height });
   }
 
   /** One more sprite on a tile, over another there (`up`: how far before its row's objects, under the figures at 1). */
@@ -882,7 +915,7 @@ export class Renderer {
     this.app.resize();
     this.layout();
     const z = this.zoom;
-    for (const c of [this.ground, this.blends, this.decor, this.snow, this.shadows, this.birdShadows, this.edges, this.objects, this.canopy, this.aloft, this.marks, this.cursor, this.fxLayer]) c.scale.set(z);
+    for (const c of [this.ground, this.blends, this.decor, this.snow, this.shadows, this.birdShadows, this.edges, this.objects, this.canopy, this.aloft, this.marks, this.focus.layer, this.cursor, this.fxLayer]) c.scale.set(z);
     /** Each screen tile: 1 if what stands on it casts a shadow, 2 if it is ground that can take one. */
     const tall = new Uint8Array(this.cols * this.rows);
     /** Each screen tile's terrain (-2 where not drawn as ground), ground and tint, for the edges between kinds of ground. */
@@ -895,6 +928,7 @@ export class Renderer {
     const vis = new Uint8Array(this.cols * this.rows);
     this.animated = [];
     this.extrasUsed = 0;
+    this.lit = [];
     this.figures.drawing();
     const look = this.look;
     const snowA = look.snowCm >= 2 ? Math.min(0.8, 0.35 + look.snowCm / 40) : 0;
@@ -1148,6 +1182,7 @@ export class Renderer {
       const x = (i % this.cols) * TILE_PX + TILE_PX / 2, y = Math.floor(i / this.cols) * TILE_PX + TILE_PX / 2;
       this.marks.poly([x, y - 3, x + 3, y, x, y + 3, x - 3, y]).fill({ color: 0xffb030, alpha: vis[i] ? 0.85 : 0.5 }).stroke({ color: 0x3a2408, width: 0.6, alpha: 0.7 });
     }
+    this.drawFocus(game, vis);
     this.cursor.clear();
     // The others that could be aimed at, numbered (the shoot menu: 1 to 9 choose).
     let nl = 0;

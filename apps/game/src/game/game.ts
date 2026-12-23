@@ -8,6 +8,7 @@ import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES, objectId, type Facing, type TileDef } from '@worldforge/core/local/tiles';
 import { GameMap } from './map';
 import { Ground, inView } from './ground';
+import type { FocusView } from './focus';
 import { Camps } from './camp';
 import type { Activity } from '../actors/components';
 import { itemName } from '../actors/items/item';
@@ -262,6 +263,9 @@ export class Game {
   knownMarks: () => { x: number; y: number; r: number }[] = () => [];
   /** Fires on the local map, and their smoke (game/weather/fires.ts), for the renderer. */
   fireMarks: () => { burn: [number, number][]; smoke: [number, number, number][] } = () => ({ burn: [], smoke: [] });
+  /** What the wanderer makes out while attending (game/focus.ts), for the renderer; null when not. And what seems to come from a tile, in words. */
+  focus: () => FocusView | null = () => null;
+  sensed: (x: number, y: number) => string | null = () => null;
   /** On the trail read and marked (game/field/hunt.ts). */
   trailAt: (x: number, y: number) => boolean = () => false;
   /** The animals of the wanderer's level, to be drawn. */
@@ -1083,9 +1087,10 @@ export class Game {
       return ['Open air.', `Below, ${levelWords(-dl).replace(' below you', ' down')}: ${o && o.name !== 'none' ? `${o.look} on ` : ''}${GROUND_TILES[below.ground].look}.`];
     }
     const t = this.map.tile(x, y);
+    const sensed = this.sensed(x, y);
     if (!t) return ['Unknown land.'];
     const seen = this.isVisible(x, y);
-    if (!seen && !this.map.wasSeen(x, y)) return ['You have not seen that.'];
+    if (!seen && !this.map.wasSeen(x, y)) return ['You have not seen that.', ...(sensed ? [sensed] : [])];
     const out: string[] = [];
     if (x === this.px && y === this.py) out.push('You.');
     const who = seen ? this.personAt(x, y, this.z) : null;
@@ -1109,6 +1114,7 @@ export class Game {
     if (tracks) out.push(tracks);
     const things = this.ground.at(x, y);
     if (things.length && seen) out.push(`${t.object && !inView(o) ? 'In it' : 'Lying here'}: ${things.slice(0, 4).map((i) => itemName(i, true)).join(', ')}${things.length > 4 ? ', and more' : ''}.`);
+    if (sensed) out.push(sensed);
     const d = Math.hypot(x - this.px, y - this.py) * TILE_M;
     out.push(seen ? `${d < 1 ? 'Here' : `${Math.round(d)} m away`}.` : 'As you remember it.');
     return out;

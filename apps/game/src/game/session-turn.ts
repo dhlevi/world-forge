@@ -78,6 +78,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   ps.traps.run();
   ps.fishing.run();
   ps.senses.listen();
+  ps.focus.run();
   // Rain and falling snow wash out (or cover) the older tracks; the rest fade in time.
   if (Math.floor(t / 600) !== Math.floor(ps.lastTracksAt / 600)) {
     ps.lastTracksAt = t;

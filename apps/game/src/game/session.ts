@@ -155,6 +155,7 @@ import { cap, cheb, hash32 } from '../util';
 import { BodyCare } from './body-care';
 import { Footing } from './footing';
 import { Senses } from './senses';
+import { Focus } from './focus';
 import { Talking } from './town/talking';
 import { nameAfterTowns, registerWorldIllnesses } from './sickness/world-illnesses';
 import { signLine } from './draw/signs';
@@ -329,6 +330,8 @@ export class PlaySession {
   readonly footing = new Footing(this);
   /** What the wanderer hears, and how the animals sense them (game/senses.ts). */
   readonly senses = new Senses(this);
+  /** Focused senses (Z; game/focus.ts). */
+  readonly focus = new Focus(this);
   /** Talking with and looking over the people about (game/town/talking.ts). */
   readonly talking = new Talking(this);
   /** People struck and at the wanderer's mercy, and the law (game/law/justice.ts). */
@@ -530,6 +533,8 @@ export class PlaySession {
     view: 0,
     /** Roofs over buildings: never, always, or unless the wanderer is inside (kept in the save). */
     roofs: 'auto' as RoofMode,
+    /** Attending with focused senses (game/focus.ts). */
+    focused: false,
     name: '',
     line: '',
     /** The wanderer's portrait as they are now (game/draw/portrait.ts). */

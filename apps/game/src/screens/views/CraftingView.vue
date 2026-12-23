@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** The crafting window: the recipes known, by craft, with what each needs and gives, and the work. */
 import { computed } from 'vue';
+import ItemIcon from '../../components/ItemIcon.vue';
 import type { CraftingScreen, CraftRow } from '../crafting';
 import { CRAFT_NAMES } from '../../rules/crafting';
 
@@ -53,6 +54,7 @@ const time = (m: number) => (m >= 90 ? `${Math.round(m / 30) / 2} hours` : `${m}
     <section v-for="g in groups" :key="g.craft">
       <div class="cc-label">{{ g.name }}</div>
       <div v-for="r in g.rows" :key="r.key" class="recipe" :class="{ off: !!r.why }">
+        <ItemIcon v-if="r.icon" :item="r.icon" :size="32" />
         <div class="what">
           <div><b>{{ r.name }}</b> <span class="dim">({{ r.skill }}, {{ r.chance }} in 100, {{ time(r.minutes) }})</span></div>
           <div class="small">Uses {{ r.uses }}; gives {{ r.gives }}.<template v-if="r.tools !== 'none'"> Tools: {{ r.tools }}.</template></div>

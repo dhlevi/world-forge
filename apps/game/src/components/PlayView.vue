@@ -71,6 +71,10 @@ const deepHere = computed(() => {
   const h = st.mode === 'deep' ? session.deep.here() : '';
   return h ? h.charAt(0).toUpperCase() + h.slice(1) : '';
 });
+/** That the wanderer is attending (game/focus.ts), and how to go on or stop. */
+const focusLine = computed(() => {
+  return st.mode === 'local' && st.focused ? 'Senses gathered (. to go on listening; X to look; Z or a step to stop)' : '';
+});
 const tilesetNote = ref('');
 
 const tiles = new Tileset();
@@ -347,6 +351,14 @@ function onKey(e: KeyboardEvent): void {
       return;
     }
   }
+  // Focused senses (Z; game/focus.ts): hold still and attend, or stop; Esc stops too.
+  if (hud.mode === 'play' && !e.shiftKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyZ' || (e.code === 'Escape' && session.focus.on))) {
+    st.view = 0;
+    session.focus.toggle();
+    e.preventDefault();
+    redraw();
+    return;
+  }
   if (hud.mode === 'look' && e.code === 'Semicolon' && game.cursor) {
     const [cx, cy] = game.cursor;
     hud.mode = 'play';
@@ -600,6 +612,7 @@ onBeforeUnmount(() => {
         <div v-else class="dim">No journey planned: G for a list of places, X to point on the map.</div>
       </div>
       <div v-if="st.view" class="clock">Looking {{ Math.abs(st.view) === 1 ? 'a level' : `${Math.abs(st.view)} levels` }} {{ st.view > 0 ? 'up' : 'down' }} (&lt; and &gt;; Esc to come back)</div>
+      <div v-if="focusLine" class="clock">{{ focusLine }}</div>
       <div v-if="hud.loading" class="clock">Making {{ hud.loading }} chunk{{ hud.loading === 1 ? '' : 's' }} of the map</div>
       <div v-if="st.dead" class="actions">
         <div class="dead">{{ st.dead.name }} is dead, of {{ st.dead.cause }}.</div>

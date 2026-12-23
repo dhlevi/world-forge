@@ -287,6 +287,7 @@ export function wireBubble(ps: PlaySession): void {
     };
     // A beast's blow at the wanderer (game/combat.ts), and a beast dead of its wounds.
     ps.fauna.onStrike = (a, blow) => {
+      ps.focus.end();
       ps.host.attacked?.(`The ${a.s.name} is on you!`);
       ps.armsDrawn.onAttacked();
       ps.fights.beastBlow(a, blow);
@@ -294,6 +295,7 @@ export function wireBubble(ps: PlaySession): void {
     // Set upon by someone: back to the map at once, from any window (screens/play.ts).
     ps.strife.onAttack = (r, intent) => {
       if (ps.state.mode !== 'local') return;
+      ps.focus.end();
       ps.host.attacked?.(intent === 'arrest' ? 'The watch come for you!' : intent === 'rob' ? 'You are set upon by robbers!' : 'You are attacked!');
       // (Not against the watch come to arrest: the blade stays put away.)
       if (intent !== 'arrest') ps.armsDrawn.onAttacked();
@@ -306,6 +308,8 @@ export function wireBubble(ps: PlaySession): void {
       if (size && seen && chebXY(x, y, game.px, game.py) <= 3) ps.reputation.deed('warrior', size, ps.justice.seers(x, y, game.z).length, undefined, undefined, size >= 3 ? `killed a ${s.name}` : undefined);
     };
     game.bloodOn = (x, y, z) => ps.people.tracks.bloodAt(x, y, z, game.time);
+    game.focus = () => ps.focus.shown();
+    game.sensed = (x, y) => ps.focus.sensedAt(x, y);
     game.trailAt = (x, y) => ps.hunt.onTrail(x, y);
     ps.traps.install();
     ps.fishing.install();

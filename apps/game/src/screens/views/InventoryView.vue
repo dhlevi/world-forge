@@ -16,6 +16,7 @@ import { REGION_NAMES, JEWEL_SLOTS, JEWEL_NAMES, LAYERS, type JewelSlot, type Re
 import { defOf, itemName, conditionWord, itemValue, QUALITY_WORD, ownWeight, type Item } from '../../actors/items/item';
 import { SIZE_WORD } from '../../actors/items/inventory';
 import { moneyText } from '../../actors/components';
+import ItemIcon from '../../components/ItemIcon.vue';
 
 const props = defineProps<{ screen: InventoryScreen }>();
 const screen = props.screen;
@@ -143,41 +144,41 @@ function doAct(i: number): void {
               <template v-if="hands.both">
                 <div class="slot" @dragover.prevent @drop="drop($event, { at: 'hand', hand: 'both' })">
                   <span class="sl">Both hands</span>
-                  <div class="it" draggable="true" :class="cls(refInv(hands.both))" v-on="on(refInv(hands.both))">{{ itemName(hands.both) }}</div>
+                  <div class="it" draggable="true" :class="cls(refInv(hands.both))" v-on="on(refInv(hands.both))"><ItemIcon :item="hands.both" />{{ itemName(hands.both) }}</div>
                 </div>
               </template>
               <div v-else class="slot" @dragover.prevent @drop="drop($event, { at: 'hand', hand: 'right' })">
                 <span class="sl">Right hand</span>
-                <div v-if="hands.right" class="it" draggable="true" :class="cls(refInv(hands.right))" v-on="on(refInv(hands.right))">{{ itemName(hands.right) }}</div>
+                <div v-if="hands.right" class="it" draggable="true" :class="cls(refInv(hands.right))" v-on="on(refInv(hands.right))"><ItemIcon :item="hands.right" />{{ itemName(hands.right) }}</div>
                 <span v-else class="empty">empty</span>
               </div>
               <div v-for="r in SIDE" :key="r" class="slot" @dragover.prevent @drop="drop($event, { at: 'worn' })">
                 <span class="sl">{{ REGION_NAMES[r] }}</span>
-                <div v-for="i in wornAt(r)" :key="i.uid" class="it" draggable="true" :class="cls(refInv(i))" :title="defOf(i).wear?.layer" v-on="on(refInv(i))">{{ itemName(i) }}</div>
+                <div v-for="i in wornAt(r)" :key="i.uid" class="it" draggable="true" :class="cls(refInv(i))" :title="defOf(i).wear?.layer" v-on="on(refInv(i))"><ItemIcon :item="i" />{{ itemName(i) }}</div>
                 <span v-if="!wornAt(r).length" class="empty">bare</span>
               </div>
             </div>
             <div class="col middle">
               <div v-for="r in MIDDLE" :key="r" class="slot" @dragover.prevent @drop="drop($event, { at: 'worn' })">
                 <span class="sl">{{ REGION_NAMES[r] }}</span>
-                <div v-for="i in wornAt(r)" :key="i.uid" class="it" draggable="true" :class="cls(refInv(i))" :title="defOf(i).wear?.layer" v-on="on(refInv(i))">{{ itemName(i) }}</div>
+                <div v-for="i in wornAt(r)" :key="i.uid" class="it" draggable="true" :class="cls(refInv(i))" :title="defOf(i).wear?.layer" v-on="on(refInv(i))"><ItemIcon :item="i" />{{ itemName(i) }}</div>
                 <span v-if="!wornAt(r).length" class="empty">bare</span>
               </div>
             </div>
             <div class="col side">
               <div v-if="!hands.both" class="slot" @dragover.prevent @drop="drop($event, { at: 'hand', hand: 'left' })">
                 <span class="sl">Left hand</span>
-                <div v-if="hands.left" class="it" draggable="true" :class="cls(refInv(hands.left))" v-on="on(refInv(hands.left))">{{ itemName(hands.left) }}</div>
+                <div v-if="hands.left" class="it" draggable="true" :class="cls(refInv(hands.left))" v-on="on(refInv(hands.left))"><ItemIcon :item="hands.left" />{{ itemName(hands.left) }}</div>
                 <span v-else class="empty">empty</span>
               </div>
               <div class="slot" @dragover.prevent @drop="drop($event, { at: 'back' })">
                 <span class="sl">Back</span>
-                <div v-for="b in backs" :key="b.uid" class="it" draggable="true" :class="cls(refInv(b))" v-on="on(refInv(b))">{{ itemName(b) }}</div>
+                <div v-for="b in backs" :key="b.uid" class="it" draggable="true" :class="cls(refInv(b))" v-on="on(refInv(b))"><ItemIcon :item="b" />{{ itemName(b) }}</div>
                 <span v-if="!backs.length" class="empty">nothing</span>
               </div>
               <div class="slot" @dragover.prevent @drop="drop($event, { at: 'belt' })">
                 <span class="sl">Belt <span v-if="belt" class="dim">({{ beltItems.length }}/{{ defOf(belt).loops }})</span></span>
-                <div v-for="i in beltItems" :key="i.uid" class="it" draggable="true" :class="cls(refInv(i))" v-on="on(refInv(i))">{{ itemName(i) }}</div>
+                <div v-for="i in beltItems" :key="i.uid" class="it" draggable="true" :class="cls(refInv(i))" v-on="on(refInv(i))"><ItemIcon :item="i" />{{ itemName(i) }}</div>
                 <span v-if="!belt" class="empty">no belt worn</span>
                 <span v-else-if="!beltItems.length" class="empty">nothing</span>
               </div>
@@ -186,7 +187,7 @@ function doAct(i: number): void {
           <div class="jewels" @dragover.prevent @drop="drop($event, { at: 'worn' })">
             <span class="sl">Jewellery</span>
             <template v-for="(n, j) in JEWEL_SLOTS" :key="j">
-              <div v-for="i in jewels(j)" :key="i.uid" class="it" draggable="true" :class="cls(refInv(i))" :title="`${JEWEL_NAMES[j]} (${jewels(j).length}/${n})`" v-on="on(refInv(i))">{{ itemName(i) }}</div>
+              <div v-for="i in jewels(j)" :key="i.uid" class="it" draggable="true" :class="cls(refInv(i))" :title="`${JEWEL_NAMES[j]} (${jewels(j).length}/${n})`" v-on="on(refInv(i))"><ItemIcon :item="i" />{{ itemName(i) }}</div>
             </template>
             <span v-if="!worn.some((i) => defOf(i).wear?.jewel)" class="empty">none</span>
           </div>
@@ -197,7 +198,7 @@ function doAct(i: number): void {
         <div v-else-if="ui.tab === 'bags'" class="list">
           <div v-for="c in containers" :key="c.uid" class="box" @dragover.prevent @drop.stop="drop($event, { at: 'in', parent: c.uid })">
             <div class="box-head" :class="cls(refInv(c))" @click="screen.click(refInv(c), $event.ctrlKey || $event.shiftKey)" @contextmenu.prevent="screen.openMenu(refInv(c), $event.clientX, $event.clientY)">
-              <b>{{ itemName(c) }}</b> <span class="dim">{{ inv.where(c.loc) }}</span>
+              <ItemIcon :item="c" /><b>{{ itemName(c) }}</b> <span class="dim">{{ inv.where(c.loc) }}</span>
               <span class="grow" />
               <button class="mini" :disabled="!inv.children(c.uid).length" @click.stop="screen.emptyOut(c.uid)">Empty it out</button>
             </div>
@@ -209,12 +210,12 @@ function doAct(i: number): void {
             <div v-if="defOf(c).container!.straps" class="straps" @dragover.prevent @drop.stop="drop($event, { at: 'strap', parent: c.uid })">
               <span class="sl">Strapped outside ({{ inv.strapped(c.uid).length }}/{{ defOf(c).container!.straps }})</span>
               <div class="its">
-                <div v-for="i in inv.strapped(c.uid)" :key="i.uid" class="it" draggable="true" :class="cls(refInv(i))" v-on="on(refInv(i))">{{ itemName(i) }}</div>
+                <div v-for="i in inv.strapped(c.uid)" :key="i.uid" class="it" draggable="true" :class="cls(refInv(i))" v-on="on(refInv(i))"><ItemIcon :item="i" />{{ itemName(i) }}</div>
                 <span v-if="!inv.strapped(c.uid).length" class="empty">drop here to strap on</span>
               </div>
             </div>
             <div v-for="i in screen.shown(inv.children(c.uid))" :key="i.uid" class="it row-it" draggable="true" :class="cls(refInv(i))" v-on="on(refInv(i))">
-              <span>{{ itemName(i) }}</span><span class="dim">{{ info(i) }}</span>
+              <span><ItemIcon :item="i" />{{ itemName(i) }}</span><span class="dim">{{ info(i) }}</span>
             </div>
             <div v-if="!screen.shown(inv.children(c.uid)).length" class="empty">{{ inv.children(c.uid).length ? 'nothing of that kind' : 'empty' }}</div>
           </div>
@@ -232,11 +233,11 @@ function doAct(i: number): void {
             </div>
             <template v-for="i in screen.shown(screen.groundAt(s))" :key="i.uid">
               <div class="it row-it" draggable="true" :class="cls(refGround(s, i))" v-on="on(refGround(s, i))">
-                <span>{{ itemName(i) }}<span v-if="i.owner" class="theirs" title="Kept here by the household: taking it is theft."> (theirs)</span></span><span class="dim">{{ info(i) }}</span>
+                <span><ItemIcon :item="i" />{{ itemName(i) }}<span v-if="i.owner" class="theirs" title="Kept here by the household: taking it is theft."> (theirs)</span></span><span class="dim">{{ info(i) }}</span>
               </div>
               <!-- What is in it (a body's gear, a chest's things): each may be chosen and taken on its own. -->
               <div v-for="j in screen.groundInside(s, i.uid)" :key="j.uid" class="it row-it inner" draggable="true" :class="cls(refGround(s, j))" v-on="on(refGround(s, j))">
-                <span>{{ itemName(j) }}</span><span class="dim">{{ info(j) }}</span>
+                <span><ItemIcon :item="j" />{{ itemName(j) }}</span><span class="dim">{{ info(j) }}</span>
               </div>
             </template>
             <div v-if="!screen.shown(screen.groundAt(s)).length" class="empty">{{ screen.groundAt(s).length ? 'nothing of that kind' : 'nothing' }}</div>
@@ -279,7 +280,7 @@ function doAct(i: number): void {
         </template>
         <template v-if="chosen">
           <div class="cc-label">Chosen</div>
-          <p><b>{{ itemName(chosen) }}</b><span class="dim"> ({{ ui.selected?.from === 'ground' ? 'nearby' : inv.where(chosen.loc) }})</span></p>
+          <p><ItemIcon :item="chosen" :size="48" /><b>{{ itemName(chosen) }}</b><span class="dim"> ({{ ui.selected?.from === 'ground' ? 'nearby' : inv.where(chosen.loc) }})</span></p>
           <p v-if="chosen.owner" class="theirs">It is not yours: the household keeps it here, and taking it is theft.</p>
           <p v-else-if="chosen.stolen" class="dim">Stolen from {{ chosen.stolen }}.</p>
           <p class="dim">

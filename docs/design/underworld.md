@@ -255,8 +255,7 @@ dungeons), so a change to them shows as a new fingerprint.
   Rowed or ferried, the party rests its legs.
 - **Coming to them:** the first sight of a sea tells its ways across; of a fallen city, who holds it.
 - **Known limits:** the deep peoples on the boats and ferries are not yet placed as people on the
-  local map (they are met only on the travel map of the deep); the horrors have no pictures of their
-  own yet (the game draws a placeholder in their colours); the local map version is now 21 (22 since
+  local map (they are met only on the travel map of the deep); the local map version is now 21 (22 since
 the tunnels were laid on foot).
 
 ## U6: Deep politics in play (built 2 December 2026)
@@ -471,10 +470,7 @@ The known limits of U3, U5 and U6 closed, and the deep made a place to live in a
 Gathered from the known limits above (4 December 2026; the deep cities' names, the boatmen, the
 warden and the captive were done that day):
 
-- The horrors have no pictures of their own; the game draws a placeholder in their colours (U5).
 - A sea with a city on it has no landing of its own on the local map, so its boatmen are not placed.
-- The new deep fish, the glowcap lamp and the spider-silk cloak have no pictures of their own; nor
-  have the crystals of the deep's galleries and fields (U10).
 
 ## Next: the deep as a country (planned 4 December 2026)
 

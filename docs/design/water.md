@@ -295,6 +295,8 @@ aboard. Too much for one stage; split as below, each its own piece of work, in t
 
 ### W6a: the party (land first)
 
+*Now designed on its own, in stages P1 to P5: [party.md](party.md) (proposed 22 December 2026).*
+
 The base the rest stands on. Today only an escorted person (game/quests/escort.ts) or a summoned
 servant follows the wanderer.
 

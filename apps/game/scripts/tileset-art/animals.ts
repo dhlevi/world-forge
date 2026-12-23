@@ -506,6 +506,7 @@ const BIRDS: Record<string, Bird> = {
   raven: { body: [7, 4], leg: 2, head: [-1, 2, 3, 3], beak: [2, '#44444e'], tail: [3, 1], span: 6, c: '#24242c', wing: '#1c1c24' },
   pheasant: { body: [6, 4], leg: 2, head: [0, 2, 2, 2], beak: [1, '#dccc94'], tail: [6, 1], span: 4, c: '#a8562c', wing: '#8a4424', face: '#2a6a4a', tailC: '#b89058', extra: ['collar', 'bars', 'speckle'] },
   duck: { body: [7, 4], leg: 1, head: [-1, 2, 3, 3], beak: [2, '#dcb440'], tail: [1, -1], span: 5, c: '#9a8a74', wing: '#6e5e4c', pale: '#d0c8b8', face: '#2a6a44', legs: '#d08030', extra: ['collar'] },
+  farm_duck: { body: [7, 4], leg: 1, head: [-1, 3, 3, 3], beak: [2, '#f09a28'], tail: [2, -1], span: 5, c: '#f2efe4', wing: '#dcd6c4', pale: '#faf8f0', legs: '#e88a24' },
   heron: { body: [6, 4], leg: 5, head: [1, 5, 2, 2], neck: true, beak: [3, '#dcbc4c'], tail: [2, 1], span: 6, c: '#9a9aa4', wing: '#787886', face: '#e4e4e8', legs: '#8a8460', extra: ['crest'] },
   gull: { body: [7, 4], leg: 2, head: [-1, 2, 3, 3], beak: [2, '#e4b430'], tail: [2, 0], span: 6, c: '#ecece8', wing: '#a0a4ac', legs: '#d09040', tip: '#2a2a30' },
   owl: { body: [5, 6], leg: 1, wide: 5, head: [-5, 3, 5, 4], beak: [0, '#dcb464'], tail: [1, 2], span: 6, c: '#8a7a62', wing: '#6e604c', pale: '#dcd0b4', extra: ['disc', 'speckle'] },
@@ -847,7 +848,7 @@ function spider(A: Art, d: View, fr: number): void {
 
 // ---- Those that go on two legs: the dead, the cursed and the troll --------------------------------
 
-type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless' | 'spear' | 'knife' | 'longears' | 'longnose' | 'bull' | 'axe' | 'rings' | 'construct' | 'blocks' | 'pebbles' | 'grain' | 'twigs';
+type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless' | 'spear' | 'knife' | 'longears' | 'longnose' | 'bull' | 'axe' | 'rings' | 'construct' | 'blocks' | 'pebbles' | 'grain' | 'twigs' | 'bat';
 
 interface Biped {
   /** How tall its legs, trunk and head are, and how wide the trunk and the head from in front (even numbers). */
@@ -875,6 +876,8 @@ const BIPEDS: Record<string, Biped> = {
   werewolf: { legs: 4, trunk: 6, head: 5, wide: 8, headW: 6, arm: 8, stoop: 1, c: '#6a625a', eye: '#f0b840', extra: ['wolf', 'fur', 'claws'] },
   troll: { legs: 8, trunk: 11, head: 7, wide: 12, headW: 8, arm: 14, limb: 4, gap: 2, stoop: 1, c: '#6a7064', cloth: '#5a4630', extra: ['warts', 'nose', 'loin'] },
   striga: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 7, stoop: 2, c: '#b0a898', eye: '#d42a2a', extra: ['claws', 'fangs'] },
+  // A vampire given over to the thirst: hairless and grey, long in the arm, great bat's ears, fangs past its chin.
+  katakan: { legs: 4, trunk: 5, head: 5, wide: 6, headW: 6, arm: 9, stoop: 2, c: '#8c7c86', cloth: '#3c2c38', eye: '#ff4030', extra: ['bat', 'claws', 'loin'] },
   barrow_wight: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 5, c: '#c0c6c4', cloth: '#5a6270', eye: '#8ce6ff', extra: ['mail', 'crown', 'sword'] },
   drowned_dead: { legs: 3, trunk: 5, head: 5, wide: 8, headW: 6, arm: 5, stoop: 1, c: '#6a7a6a', cloth: '#3c4a44', eye: '#dce4cc', extra: ['weed', 'rags', 'reach'] },
   skeleton: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 5, limb: 1, gap: 2, c: '#d8d0b8', cloth: '#6e5a48', extra: ['bones', 'sockets', 'loin', 'sash'] },
@@ -1021,6 +1024,11 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
   }
   const eyeY = ht + (b.head >> 1), eyeX = hx0 + (big ? 2 : 1);
   if (X.has('longears')) A.part(both([[hx0 - 1, eyeY - 1], [hx0 - 2, eyeY - 2]]), skin);
+  if (X.has('bat')) {
+    // Ears as tall as its head, dark within.
+    A.part(both([[hx0 - 1, ht + 2], [hx0 - 1, ht + 1], [hx0 - 2, ht + 1], [hx0 - 2, ht], [hx0 - 2, ht - 1], [hx0 - 1, ht], [hx0 - 2, ht - 2]]), skin);
+    if (!back) A.dot(both([[hx0 - 1, ht + 1], [hx0 - 2, ht]]), tone(MAW, 0.25), 1);
+  }
   if (back || X.has('faceless')) return;
 
   if (X.has('bull')) {
@@ -1029,6 +1037,10 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
   } else if (X.has('wolf')) {
     A.part(box(mid - 1, eyeY + 1, mid, hb), tone(skin, 0.3), 0);
     A.dot(row(hb, mid - 1, mid), INK, 1);
+  } else if (X.has('bat')) {
+    A.dot([[mid - 1, eyeY + 1], [mid, eyeY + 1]], MAW, 1);
+    A.dot(row(hb, hx0 + 1, hx1 - 1), MAW, 1);
+    A.dot(both([[hx0 + 1, hb], [hx0 + 1, hb + 1]]), FANG, 0);
   } else if (X.has('nose')) {
     A.dot(row(hb - 1, hx0 + 2, hx1 - 2), MAW, 1);
     A.dot([[hx0 + 2, hb - 2], [hx1 - 2, hb - 2]], BONE, 0);
@@ -1131,6 +1143,12 @@ function bipedSide(A: Art, b: Biped, fr: number): void {
   } else if (X.has('longnose')) {
     A.part([[hx1 + 1, eyeY], [hx1 + 1, eyeY + 1], [hx1 + 2, eyeY + 1]], tone(skin, 0.2));
     A.dot([[hx1 - 1, hb], [hx1, hb]], MAW, 1);
+  } else if (X.has('bat')) {
+    A.part([[hx0 + 1, ht - 1], [hx0, ht - 1], [hx0, ht - 2], [hx0 - 1, ht - 2], [hx0 - 1, ht - 3], [hx0 + 1, ht]], skin);
+    A.dot([[hx0, ht - 1]], tone(MAW, 0.25), 1);
+    A.part([[hx1 + 1, eyeY + 1]], skin, 2);
+    A.dot(row(hb, hx1 - 2, hx1), MAW, 1);
+    A.dot([[hx1, hb], [hx1, hb + 1]], FANG, 0);
   } else if (X.has('construct')) {
     A.shift(row(eyeY - 1, hx1 - 2, hx1), 1);
   } else {

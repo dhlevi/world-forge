@@ -1588,6 +1588,18 @@ function spell(name: string): Sprite | null {
       for (let k = 0; k < 5; k++) puff(rng.int(16), rng.int(16), 3 + rng.int(2), 1, hex('#b0b874'), 0.4);
       for (let k = 0; k < 6; k++) s.blend(rng.int(16), rng.int(16), hex('#46502e'), 0.5);
       return s;
+    case 'spell_web': {
+      // Spokes from the tile's corner and three sagging threads between them, open enough to see the ground through; tile by tile, one great scalloped sheet.
+      const c = hex('#ecece6'), ends = [[15, 0], [15, 6], [15, 15], [6, 15], [0, 15]], turn = ends.map(([x, y]) => Math.atan2(y, x));
+      for (const [x, y] of ends) s.line(0, 0, x, y, c, x && y ? 165 : 75);
+      for (const d of [5, 9.5, 14]) for (let k = 0; k + 1 < turn.length; k++) {
+        const p = (a: number, r: number): [number, number] => [Math.cos(a) * r, Math.sin(a) * r], m = p((turn[k] + turn[k + 1]) / 2, d * 0.84);
+        s.line(...p(turn[k], d), ...m, c, 225);
+        s.line(...m, ...p(turn[k + 1], d), c, 225);
+      }
+      for (const [x, y] of [[4, 4], [9, 4], [10, 10]]) s.set(x, y, [255, 255, 255], 255);
+      return s;
+    }
     case 'spell_brambles': {
       // Canes running off every side of the tile, so that a patch of it is one thicket.
       const p = ramp('#4e6a2e'), cane = [p[1], p[2], hex('#5a4a2a'), p[2]];

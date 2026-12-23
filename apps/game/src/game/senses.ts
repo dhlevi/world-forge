@@ -32,14 +32,17 @@ export class Senses {
     const g = this.s.game, noises = [...this.s.people.noises.splice(0), ...this.s.fauna.noises.splice(0)];
     const hearing = (this.s.player?.get(Traits)?.get('hearing') ?? 10) * (this.s.health()?.capacities().hearing ?? 1);
     if (hearing <= 0.5) return;
-    const thr = hearingThreshold(hearing);
+    // (Attending, fainter sounds are caught: game/focus.ts.)
+    const thr = hearingThreshold(hearing) - this.s.focus.attending();
     let best: { n: Noise; level: number } | null = null;
     // A bonded beast's ears too (docs/design/magic.md, Stage M17: Beast Bond).
     const bond = this.s.servants.bondEyes();
     let through = false;
     for (const n of noises) {
-      if (n.by === 'player' || (n.z === g.z && g.isVisible(n.x, n.y))) continue;
+      if (n.by === 'player') continue;
       const mine = heardLevel(g.map, n, { x: g.px, y: g.py, z: g.z });
+      if (mine >= thr) this.s.focus.heard(n, mine - thr);
+      if (n.z === g.z && g.isVisible(n.x, n.y)) continue;
       const its = bond ? heardLevel(g.map, n, { x: bond[0], y: bond[1], z: g.z }) : -Infinity;
       const level = Math.max(mine, its);
       // Footsteps only close by; the rest as far as they carry.

@@ -3,6 +3,7 @@
 import { soilWords } from '../../actors/items/soil';
 import { computed } from 'vue';
 import type { ShopScreen, Ware } from '../shop';
+import ItemIcon from '../../components/ItemIcon.vue';
 import { conditionWord, defOf, itemName, ownWeight, QUALITY_WORD } from '../../actors/items/item';
 import { moneyText } from '../../actors/components';
 
@@ -111,7 +112,7 @@ const load = computed(() => {
     <div v-else-if="ui.tab === 'sell'" class="shop-list">
       <p v-if="!offers.length" class="dim">You carry nothing they would buy.</p>
       <div v-for="o in offers" :key="o.item.uid" class="ware" :class="{ gone: !!o.why }">
-        <span class="nm">{{ itemName(o.item) }} <span class="dim">{{ QUALITY_WORD[o.item.quality] }}, {{ conditionWord(o.item.condition) }}<template v-if="soilWords(o.item)">, {{ soilWords(o.item) }}</template></span></span>
+        <span class="nm"><ItemIcon :item="o.item" />{{ itemName(o.item) }} <span class="dim">{{ QUALITY_WORD[o.item.quality] }}, {{ conditionWord(o.item.condition) }}<template v-if="soilWords(o.item)">, {{ soilWords(o.item) }}</template></span></span>
         <span class="dim">{{ o.why ?? screen.whereOffer(o) }}</span>
         <span class="price">{{ o.price > 0 ? moneyText(o.price) : '' }}</span>
         <button :disabled="!!o.why" @click="screen.sell(o)">Sell</button>
@@ -122,7 +123,7 @@ const load = computed(() => {
       <div v-for="g in groups" :key="g.name">
         <div class="cc-label">{{ g.name }}</div>
         <div v-for="(w, i) in g.list" :key="i" class="ware" :class="{ gone: w.left <= 0 }">
-          <span class="nm">{{ itemName(w.item) }} <span class="dim">{{ QUALITY_WORD[w.item.quality] }}</span><span v-if="screen.sizeWords(w.item)" class="wrong-size">, {{ screen.sizeWords(w.item) }}</span></span>
+          <span class="nm"><ItemIcon :item="w.item" />{{ itemName(w.item) }} <span class="dim">{{ QUALITY_WORD[w.item.quality] }}</span><span v-if="screen.sizeWords(w.item)" class="wrong-size">, {{ screen.sizeWords(w.item) }}</span></span>
           <span class="dim">{{ Math.round(ownWeight(w.item) * 100) / 100 }} kg, {{ Math.round(defOf(w.item).bulk * w.item.qty * 100) / 100 }} L<span v-if="defOf(w.item).container">; holds {{ defOf(w.item).container!.litres }} L</span></span>
           <span class="price">{{ moneyText(w.price) }}</span>
           <button :disabled="w.left <= 0 || purse + credit < w.price" @click="screen.buy(w)">{{ w.left <= 0 ? 'Sold' : 'Buy' }}</button>

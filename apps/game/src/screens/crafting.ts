@@ -4,6 +4,7 @@
  * times. The work is done on the map with the clock running (the window closes for it, and opens
  * again when it is done).
  */
+import type { Pictured } from './item-icons';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
@@ -22,6 +23,8 @@ export interface CraftRow {
   craft: string;
   uses: string;
   gives: string;
+  /** What it makes (or works on), to be pictured. */
+  icon: Pictured | null;
   tools: string;
   skill: string;
   chance: number;
@@ -71,6 +74,7 @@ export class CraftingScreen extends Screen {
         craft: r.craft,
         uses: r.setting ? `${inputWords(r)}${p.target ? `, and the ${itemName(p.target)}` : ''}` : p.target ? itemName(p.target) : inputWords(r) || 'nothing',
         gives: r.setting ? (p.target ? `the ${itemName(p.target)}, set with the stone` : 'a piece set with the stone') : outputWords(r),
+        icon: p.target ?? (r.outputs?.length ? { def: r.outputs[0].item, qty: r.outputs[0].qty ?? 1 } : null),
         tools: tools || 'none',
         skill: skillName(r.skill),
         chance: p.chance,

@@ -201,6 +201,25 @@ then varied per person and per day:
   six days, and go with the thaw or under fresh snow.
 - **Smell** (Stage 2, for animals): the wind carries scent; animals with keen noses notice the
   player downwind.
+- **Focused senses** (backlog N42, *built 22 December 2026*: `rules/focus.ts`, `game/focus.ts`,
+  `game/draw/focus.ts`, `focus-test.ts`). Z: the wanderer holds still for six seconds and attends. The map
+  darkens but for what they make out:
+  - *In sight* (as far as Eyesight picks things out, some 24 tiles for the common run): things on the
+    ground, people and beasts, fires, and what is easily overlooked (herb patches and outcrops already
+    noticed, traps already found, snares, bones, ways in).
+  - *Tracks and blood* by Tracking: amber a beast's, blue a person's, grey their own, red blood, paler with
+    age; which way from 30 (or in snow), and the faint signs on firm ground from 15 (25 in passing).
+  - *Sounds* by Hearing, some fainter than are caught in passing: voices, doors, work, footsteps, beasts
+    moving, running water, a mill, a fire. Passing ones are kept in mind for 25 seconds.
+  - *Smells* by Smell (a beast's form has its own nose): smoke, ovens, privies, the dead, rot, food, hides
+    tanning, herbs in leaf, beasts, people very near. The wind carries them nearly twice as far down it and
+    hardly at all against it; walls hold them back.
+  - What is heard or smelt but not seen lies somewhere in a ring of doubt, smaller the nearer and plainer it is
+    and the keener the sense. From the same spot it is always put in the same place; from another, elsewhere,
+    so that moving and attending again narrows it down.
+  - Waiting goes on listening; a step, a blow, sleep or work ends it. **What is hidden stays hidden** (traps,
+    secret doors, caches): that is what searching (S) is for.
+  - *Not yet:* a vampire's nose for blood, and a bonded beast's senses shown with one's own.
 
 ## Figures
 
