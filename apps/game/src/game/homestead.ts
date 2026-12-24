@@ -29,7 +29,7 @@ import { Skills } from '../actors/components/index';
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { ownWeight, type Item } from '../actors/items/item';
-import { altsOf, BUILDINGS, CLEAR_MIN, HAND_HAUL, HAND_HOURS, HELPER, HELPERS_MOST, HOME_APART_M, HOME_R, LAYOUT_MIN, needsOf, reachable, SESSION_H, skillPace, usedBy, type BuildingKind } from '../rules/homestead';
+import { altsOf, BUILDINGS, CLEAR_MIN, DOORWAY_H, DOORWAY_TOOLS, HAND_HAUL, HAND_HOURS, HELPER, HELPERS_MOST, HOME_APART_M, HOME_R, LAYOUT_MIN, needsOf, reachable, SESSION_H, skillPace, usedBy, type BuildingKind } from '../rules/homestead';
 import { bearing, cap, chebXY, compassWord } from '../util';
 import type { Resident } from '../world/population';
 import { townAt } from './camp';
@@ -135,6 +135,61 @@ export class Homesteads {
     const free = this.tiles(k, p.x0, p.y0).filter(([a, b]) => a > p.x0 && a < p.x0 + k.w - 1 && b > p.y0 && b < p.y0 + k.h - 1 && (a !== x || b !== y) && g.map.passable(a, b) && !this.s.people.at(a, b, null));
     const to = free.sort((a, b) => chebXY(a[0], a[1], x, y) - chebXY(b[0], b[1], x, y))[0] ?? p.door;
     [g.px, g.py] = to;
+  }
+
+  // ---- A doorway cut through ------------------------------------------------------------------------
+
+  /** Where a doorway could go through a finished house's wall at a tile; and the wall of the house built against it, to be cut too, if there is one. */
+  private through(x: number, y: number): { p: BuildPlan; out: [number, number]; also?: [number, number] } | null {
+    const within = (p: BuildPlan, a: number, b: number) => a >= p.x0 && b >= p.y0 && a < p.x0 + BUILDINGS[p.kind].w && b < p.y0 + BUILDINGS[p.kind].h;
+    const p = this.plans.find((o) => o.done && within(o, x, y));
+    if (!p || !this.obj(x, y).startsWith('wall_') || this.pieces.at(x, y)) return null;
+    const { w, h } = BUILDINGS[p.kind], ex = x === p.x0 ? -1 : x === p.x0 + w - 1 ? 1 : 0, ey = y === p.y0 ? -1 : y === p.y0 + h - 1 ? 1 : 0;
+    // (Not at a corner.)
+    if (!!ex === !!ey) return null;
+    const out: [number, number] = [x + ex, y + ey], q = this.plans.find((o) => o !== p && o.done && within(o, out[0], out[1]));
+    if (!q) return { p, out };
+    return this.obj(out[0], out[1]).startsWith('wall_') && this.houseAt(out[0] + ex, out[1] + ey) === q ? { p, out: [out[0] + ex, out[1] + ey], also: out } : null;
+  }
+  private doorTool(): number | null {
+    const have = new Set((this.s.player?.get(Inventory)?.d.items ?? []).map((i) => i.def));
+    return DOORWAY_TOOLS.find(([id]) => have.has(id))?.[1] ?? null;
+  }
+  private whyNoDoorway(x: number, y: number): string | null {
+    const t = this.through(x, y), g = this.g;
+    if (!t) return 'Not here.';
+    if (!this.doorTool()) return `You need ${toolWords(DOORWAY_TOOLS)}.`;
+    if ((this.s.player?.get(Inventory)?.d.items ?? []).reduce((n, i) => n + (i.def === 'plank' ? i.qty : 0), 0) < 2) return 'It wants two planks for the door, carried.';
+    const step = t.also ? 2 : 1, dx = (t.out[0] - x) / step, dy = (t.out[1] - y) / step;
+    return g.map.passableAt(x - dx, y - dy, null) && g.map.passableAt(t.out[0], t.out[1], null) ? null : 'There is something standing against the wall there.';
+  }
+  private async doorway(x: number, y: number): Promise<string> {
+    const why = this.whyNoDoorway(x, y);
+    if (why) return why;
+    const g = this.g, k = BUILDINGS[this.through(x, y)!.p.kind], pace = skillPace(this.s.player?.get(Skills)?.effective(k.skill) ?? 0);
+    const r = await this.s.field.work(Math.round((DOORWAY_H * 3600 * this.doorTool()!) / pace), 'Cutting a doorway', { key: `doorway:${x},${y}` });
+    if (!r.done) return '';
+    const late = this.whyNoDoorway(x, y), t = this.through(x, y);
+    if (late || !t) return late ?? '';
+    const inv = this.s.player!.need(Inventory);
+    let n = 2;
+    for (const it of inv.d.items.filter((i) => i.def === 'plank')) {
+      const take = Math.min(n, it.qty);
+      if (!take) break;
+      n -= take;
+      if (take >= it.qty) inv.drop(it.uid);
+      else it.qty -= take;
+    }
+    g.map.setObject(x, y, objectId('door')!);
+    g.map.setGroundKept(x, y, G(k.floor));
+    if (t.also) {
+      g.map.setObject(t.also[0], t.also[1], 0);
+      g.map.setGroundKept(t.also[0], t.also[1], G(k.floor));
+    }
+    this.s.stock.dirty = true;
+    this.s.player!.changed();
+    g.refresh();
+    return `You cut through ${t.also ? 'both walls' : 'the wall'}, square the opening, and hang a door in it${t.also ? ': the two houses are one' : ''}.`;
   }
 
   // ---- Staking ------------------------------------------------------------------------------------
@@ -566,6 +621,8 @@ export class Homesteads {
       const k = BUILDINGS[p.kind];
       out.push(...this.pieces.actions(x, y));
       out.push({ id: 'home:look', label: p.done ? `Look over your ${k.name}` : `Look over the plan for the ${k.name}` });
+      const cut = this.through(x, y);
+      if (cut) out.push({ id: 'home:doorway', label: `Cut a doorway here, ${cut.also ? 'into the house built against it' : 'out through the wall'} (two planks, about ${DOORWAY_H} hours)`, why: this.whyNoDoorway(x, y) });
       if (!p.done) {
         out.push({ id: 'home:work', label: `Work on the ${k.name} (${skillWord(k.skill)}, up to ${SESSION_H} hours)`, why: this.whyNoWork(p) });
         out.push({ id: 'home:abandon', label: `Give up the ${k.name} (what is built stands)` });
@@ -599,6 +656,10 @@ export class Homesteads {
       return said ? g.say(said) : undefined;
     }
     if (!p) return;
+    if (id === 'home:doorway') {
+      const said = await this.doorway(x, y);
+      return said ? g.say(said) : undefined;
+    }
     if (id === 'home:look') return g.say(this.look(p));
     if (id === 'home:work') return g.say(await this.work(p));
     if (id === 'home:abandon') return g.say(this.giveUpPlan(p));

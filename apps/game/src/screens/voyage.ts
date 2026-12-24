@@ -172,10 +172,11 @@ export class VoyageScreen extends Screen {
     this.look();
     this.state.rev++;
   }
-  /** A day at anchor. */
-  bide(): void {
+  /** A day at anchor; or one with everyone at the lines (game/water/crew.ts). */
+  bide(lines = false): void {
+    const ship = this.own;
     this.voyages.bide(24);
-    this.state.log.push('A day goes by at anchor.');
+    this.state.log.push(lines && ship ? this.play.session.ships.crew.lines(ship) : 'A day goes by at anchor.');
     this.state.event = this.voyages.v?.event ?? null;
     if (this.state.event) this.state.log.push(this.state.event.text);
     this.state.rev++;

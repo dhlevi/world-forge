@@ -21,7 +21,7 @@ const view = computed(() => {
   const port = crew.portOf(ship), list = crew.list(ship), by = (a: Hand, b: Hand) => POST_ORDER.indexOf(a.post) - POST_ORDER.indexOf(b.post) || b.n - a.n;
   return {
     port, money: s.player?.get(Inventory)?.money() ?? 0, list: [...list].sort(by).map(row), n: crew.hands(ship), of: list.length,
-    empty: POST_ORDER.filter((p) => p !== 'hand' && !list.some((h) => h.post === p) && !(HULLS[ship.hull].river && p !== 'helm' && p !== 'cook')).map((p) => ({ p, d: POSTS[p], by: crew.best(ship, p) })),
+    empty: POST_ORDER.filter((p) => p !== 'hand' && !list.some((h) => h.post === p) && !(HULLS[ship.hull].river && p !== 'helm' && p !== 'cook')).map((p) => ({ p, d: POSTS[p], by: crew.best(ship, p), raise: crew.likely(ship, p)[0], why: crew.whyNotRaise(ship, p) })), fish: crew.carried(), here: s.ships.aboard() === ship,
     mood: list.length ? moodWord(crew.mood(ship)) : '', owed: crew.wages(ship), perDay: crew.perDay(ship),
     hire: port ? crew.forHire(port).sort(by).map((h) => ({ h, post: POSTS[h.post], word: skillWord(h.n), why: crew.whyNotHire(ship, h) })) : [],
     days: Math.floor(crew.days(ship)), lots: crew.lots(ship), stores: [7, 21, 60].map((d) => ({ d, ...crew.storesFor(ship, d) })),
@@ -53,7 +53,7 @@ const view = computed(() => {
         </tr>
       </tbody>
     </table>
-    <div v-if="view.empty.length"><p v-for="e in view.empty" :key="e.p" class="dim small">{{ cap(e.d.name) }}: {{ e.by ? `${e.by.who} stands in (${skillWord(e.by.n)})` : 'nobody' }}. <i>{{ cap(e.d.about) }}.</i></p></div>
+    <div v-if="view.empty.length"><p v-for="e in view.empty" :key="e.p" class="dim small">{{ cap(e.d.name) }}: {{ e.by ? `${e.by.who} stands in (${skillWord(e.by.n)})` : 'nobody' }}. <i>{{ cap(e.d.about) }}.</i>{{ ' ' }}<button v-if="e.raise" class="tiny" :disabled="!!e.why" :title="e.why ?? `A sailor given the post and its pay: ${skillWord(e.raise.n)} at it now, and learning`" @click="screen.raise(e.p)">Raise {{ e.raise.h.p.given }} ({{ skillWord(e.raise.n) }})</button></p></div>
     <div v-if="view.of" class="acts">
       <button v-if="view.port" :disabled="!!view.drink" :title="view.drink ?? ''" @click="screen.said(crew.drink(ship))">Stand them a night ashore ({{ moneyText(view.drinkCost) }})</button>
       <button :disabled="!!view.purse" :title="view.purse ?? ''" @click="screen.said(crew.purse(ship))">Share out a week's pay over their wages ({{ moneyText(view.purseCost) }})</button>
@@ -61,6 +61,7 @@ const view = computed(() => {
 
     <h3>Stores</h3>
     <p class="small">{{ view.lots ? `For ${view.days} days under way, all aboard; they take up ${view.lots} lots of the hold.` : 'None. In harbour they eat ashore; at sea they will not eat at all.' }}</p>
+    <div v-if="view.here && view.fish" class="acts"><button @click="screen.said(crew.toPot(ship))">Give the fish you carry to the stores ({{ view.fish.toFixed(1) }} days of one's food)</button></div>
     <div v-if="view.port" class="acts">
       <button v-for="x in view.stores" :key="x.d" :disabled="!x.n || x.cost > view.money" @click="screen.said(crew.buyStores(ship, x.d))">{{ x.d }} days more ({{ moneyText(x.cost) }})</button>
     </div>
@@ -97,6 +98,7 @@ td { padding: 3px 8px 3px 0; border-top: 1px solid var(--line); }
 td .acts { justify-content: flex-end; margin: 0; }
 .right { text-align: right; }
 td button, .acts button { padding: 3px 9px; font-size: 0.9em; }
+.tiny { padding: 1px 7px; font-size: 0.9em; }
 .bad { color: #e09a78; }
 .msg { color: var(--accent); min-height: 1.3em; margin-top: 6px; position: sticky; bottom: 0; background: var(--panel); }
 </style>

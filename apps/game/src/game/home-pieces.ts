@@ -103,6 +103,7 @@ export class HomePieces {
     if (this.obj(x, y) !== 'none') return 'Something stands there already.';
     const solid = !OBJECT_TILES[objectId(k.object)!]?.pass || k.object === 'fire_out';
     if (solid && chebXY(x, y, h.door[0], h.door[1]) <= 1 && (x === h.door[0] || y === h.door[1])) return 'It would block the doorway.';
+    if (k.room === 'door' && ![[1, 0], [0, 1]].some(([dx, dy]) => /^wall_/.test(this.obj(x + dx, y + dy)) && /^wall_/.test(this.obj(x - dx, y - dy)))) return 'A door goes between two lengths of wall: build those first.';
     if (g.ground.at(x, y).length && k.object !== 'chest' && k.object !== 'shelf') return 'There are things lying there: clear them away first.';
     return null;
   }
@@ -288,7 +289,7 @@ export class HomePieces {
       if (!g.map.loaded(p.x, p.y)) continue;
       const on = this.obj(p.x, p.y), k = PIECES[p.kind];
       // Gone from the map (burnt, broken): no longer the wanderer's.
-      if (on !== k?.object && !(isHearth(p) && on === 'hearth')) {
+      if (on !== k?.object && !(isHearth(p) && on === 'hearth') && !(k?.room === 'door' && /^door/.test(on))) {
         this.list = this.list.filter((o) => o !== p);
         continue;
       }

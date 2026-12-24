@@ -343,7 +343,7 @@ servant follows the wanderer.
   master to one who struck a blow, four minutes to search the fallen, and their boat cut loose. Lost (yielded, or robbed, or nobody left standing): half the cargo.
   They are answered as before if not fought (hidden from, or paid).
 - **Overboard,** the crew throw a line. No camp or fire is made aboard.
-- **Not yet:** the weather's motion on deck (a storm is still answered in the window), fishing over the side, their boat taken (W6e), and caravans walked with in
+- **Not yet:** the weather's motion on deck (a storm is still answered in the window), their boat taken (W6e), and caravans walked with in
   the same way.
 
 ### W6c: a ship of one's own
@@ -410,7 +410,7 @@ servant follows the wanderer.
 - **What happens at sea** happens to them: the one overboard is one of them, a sickness lays some up, a storm may hurt one, and the dead are missed.
 - **Ashore:** any of them content enough comes along as one of the company (sort `crew`, on the ship's wages), and goes back to their post when the wanderer goes aboard. The rest stay with her: in harbour on
   their wages, drifting off when three weeks unpaid; at anchor on her stores, till they have had enough and take her in to the nearest port.
-- **Not yet:** a hand raised to a post; talk among them.
+- **Not yet:** talk among them. (A hand raised to a post: W8.)
 
 ### W6e: pirates, hunted and as one is
 
@@ -461,6 +461,19 @@ it aboard a ship of one's own; a passenger's voyage is as it was.
   - Within rowing distance the wanderer hears the horn, and has three hours to row out (Shift+B) and meet them at the rail.
   - Else her crew settle it, by their number and skill: they hold her; or half her hold and stores go; or she is taken. A full crew lose her about one time in four.
   - A ship taken is not sunk. Word of it comes in days, by the distance; and if it was a captain with a name, they sail her till she is taken back from them.
+
+## W8: what was left of the sea (built 23 December 2026; backlog N48)
+
+- **Fishing over the side** (`game/field/fishing.ts`), from the rail of any ship, one's own or not: with a rod, or one of the
+  ship's hand-lines, baited with the cook's leavings. The open sea has cod, haddock, herring, mackerel and sardines, and five
+  fish of its own: ling, halibut, bonito, dorado and tunny. From a riverboat, the river's fish.
+- **Her stores:** fish the wanderer carries may be given to the cook (the crew's window). At anchor or hove to, "Fish here a
+  day, for the stores" puts all hands at the lines: a day like the last or a better or worse one, and on the whole a little
+  more than they eat, so that a ship short of food can last.
+- **Raised to a post** (the crew's window): a sailor for a post nobody holds, the likeliest of them, at its pay. They begin with
+  part of what they know of ropes, better for a mate or a helmsman than for a cook or a surgeon, and learn as they go, up to 60.
+- **Her boat** lies at the water's edge where the wanderer was rowed ashore. It says which way she lies and how far, takes
+  them back aboard, and may be rowed about in meanwhile.
 
 ### Not in W6
 

@@ -57,8 +57,16 @@ export const RATIONS_LOT = 30, RATION_COPPER = 1.2;
 export const cookSaves = (n: number): number => 1 - 0.3 * Math.min(1, n / 60), ANCHOR_EATS = 0.5;
 /** Rations are cut to half with less than so many days left. */
 export const SHORT_DAYS = 3;
+/** What a hand takes in a day at the lines (kg, the least and as much again), and how many days of one's food a kilogram of fish is. */
+export const LINES_KG: [number, number] = [0.8, 1.4], FISH_DAYS = 0.7;
 /** Days with nothing to eat before they begin to die of it, and the chance of it each day after. */
 export const STARVES = 7, STARVE_CHANCE = 0.25;
+
+// ---- Raised to a post --------------------------------------------------------------------------------
+
+/** A sailor raised to a post begins with a part of what they know of ropes, and a turn of their own for it; and learns it, day by day, so far. */
+export const RAISED_MOST = 60, RAISED_DAY = 0.25, RAISED_MOOD = 45;
+export const raisedTo = (post: Post, n: number, turn: number): number => Math.round(POSTS[post].skill === 'sailing' ? n * 0.75 + turn * 8 : 6 + turn * 26);
 
 // ---- Humour ---------------------------------------------------------------------------------------
 

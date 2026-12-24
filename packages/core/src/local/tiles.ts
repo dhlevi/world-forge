@@ -380,6 +380,8 @@ const OBJECT: Def[] = [
   o('still_pool', '~', '#8ad0e0', 'a still, clear pool', 'Very still, clear water with a faint silver light in it.', { pass: true }),
   o('stale_air', '.', '#5a5a50', 'a hollow of bad air', 'A shallow hollow of the floor where a heavy, dirty haze lies.', { pass: true, variants: 2 }),
   o('hot_stone', '%', '#c05a30', 'scorching stone', 'Cracked dark stone with a dull red glow in the cracks and the air shaking over it.', { pass: true, variants: 2 }),
+  // An orchard tree of a homestead (docs/design/homestead.md, H8).
+  o('apple_tree', 'T', '#5a8a3a', 'an apple tree', 'A low round fruit tree with a pale leaf and red apples among it.', { gap: true, variants: 3 }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

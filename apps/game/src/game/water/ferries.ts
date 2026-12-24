@@ -31,7 +31,7 @@ export class Ferries extends FieldWork {
 
   actions(x: number, y: number): TileAction[] {
     const g = this.g;
-    if (this.s.state.mode !== 'local' || g.z !== null || cheb({ x, y }, g.px, g.py) > 1 || this.objName(x, y) !== 'ferry_bell') return [];
+    if (this.s.state.mode !== 'local' || g.z !== null || cheb({ x, y }, g.px, g.py) > 1 || this.objName(x, y) !== 'ferry_bell' || this.s.hamlet.at(x, y)) return [];
     return [{ id: 'ferry:ring', label: `Ring the bell for the ferry (${moneyWords(FERRY_FARE)})` }];
   }
 

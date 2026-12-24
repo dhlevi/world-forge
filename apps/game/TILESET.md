@@ -403,6 +403,7 @@ From the floor plans. Over the floor, transparent background, seen from straight
 | `still_pool` | Very still, clear water with a faint silver light in it. | walk | 1 | `~` #8ad0e0 |
 | `stale_air` | A shallow hollow of the floor where a heavy, dirty haze lies. | walk | 2 variants | `.` #5a5a50 |
 | `hot_stone` | Cracked dark stone with a dull red glow in the cracks and the air shaking over it. | walk | 2 variants | `%` #c05a30 |
+| `apple_tree` | A low round fruit tree with a pale leaf and red apples among it. | blocks | 3 variants | `T` #5a8a3a |
 
 ## Ground edges
 
@@ -655,4 +656,4 @@ Small things scattered over open ground with no object on it, drawn only: they b
 
 ## Totals
 
-59 ground tiles, 203 objects and 16 decorations: 1551 frames in all with every variant and join drawn.
+59 ground tiles, 204 objects and 16 decorations: 1554 frames in all with every variant and join drawn.

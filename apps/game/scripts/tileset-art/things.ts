@@ -869,6 +869,16 @@ function thing(name: string, v: number): Sprite | null {
       s.rect(4, 5, 2, 6, w[1]);
       return finish(s, 60);
     }
+    case 'apple_tree': {
+      const rng = new Rng(hashStr(name) + v * 101);
+      trunkFoot(s, '#6e5a44');
+      crown(s, rng, 8 + rng.range(-0.4, 0.4), 7.5, 5.6 + rng.range(-0.3, 0.4), ['#5f8f3c', '#689640', '#5a8a42'][v % 3], 0.9);
+      for (let k = 0; k < 7; k++) {
+        const a = rng.range(0, 6.28), r = rng.range(1, 4.4), x = Math.round(8 + Math.cos(a) * r), y = Math.round(7 + Math.sin(a) * r);
+        if (s.alpha(x, y)) s.set(x, y, hex(k % 3 ? '#c8382a' : '#e0803a'));
+      }
+      return finish(s, 70);
+    }
     case 'ferry_bell': {
       const post = ramp('#6a4a2a'), brass = ramp('#b08a3a');
       s.rect(7, 3, 2, 12, post[2]);

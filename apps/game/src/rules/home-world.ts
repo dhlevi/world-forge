@@ -36,9 +36,22 @@ export const taxOf = (n: { buildings: number; beasts: number; plots: number; wor
 export const MEN_D = [8, 15], MEN_AGAIN_D = 25;
 
 /** Thieves while the wanderer is away: the chance in a day at a place known to all and open to all; how much each neighbour, and a hired hand left there, lowers it. */
-export const THIEF_DAY = 0.09, THIEF_GUARD = 0.5;
+export const THIEF_DAY = 0.09, THIEF_GUARD = 0.5, THIEF_GEESE = 0.6, THIEF_BELL = 0.3;
 
 /** Settlers: near settled lands (km), once this well known, one household in so many days; by a notice, wherever it is, sooner. The most households, and how many make a hamlet. */
 export const SETTLE_KM = 12, SETTLE_FAME = 40, SETTLE_DAYS = 45, NOTICE_DAYS = 9, NOTICE_FOR = 40, NOTICE_COST = 5, NEIGHBOURS_MOST = 4, HAMLET = 3;
+
+/**
+ * What a hamlet makes in common, at the wanderer's cost (copper) and by its own hands (days): a well (and with it room for more
+ * households), a mill, and a bell to call them together. And what each household puts in the box for the place, each month (the more
+ * with a mill), and the most it holds.
+ */
+export type CommonId = 'well' | 'mill' | 'bell';
+export const COMMONS: Record<CommonId, { id: CommonId; name: string; object: string; cost: number; days: number; about: string }> = {
+  well: { id: 'well', name: 'well', object: 'well', cost: 90, days: 9, about: 'Sweet water for every house, and for the gardens and beasts near it. With a well, the place has room for more households.' },
+  mill: { id: 'mill', name: 'hand mill', object: 'millstone', cost: 120, days: 7, about: 'A pair of dressed stones for all to grind at, you among them. Each house puts more in the box for it.' },
+  bell: { id: 'bell', name: 'watch bell', object: 'ferry_bell', cost: 70, days: 4, about: 'A bell on a post, for whoever sees trouble first. Thieves and robbers think twice about a place that wakes all at once.' },
+};
+export const NEIGHBOURS_WELL = 7, DUES = 6, DUES_MILL = 1.5, DUES_EVERY_D = 30, BOX_MOST = 400;
 /** Days a new household camps on its ground before its house stands, and before its byre and field do. */
 export const HOUSE_D = 12, LAND_D = 45;

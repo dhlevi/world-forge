@@ -11,12 +11,13 @@
  * - **Her hold** carries so many lots of cargo, with no freight to pay (game/economy/cargo.ts).
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { GROUND_TILES, objectId } from '@worldforge/core/local/tiles';
 import { moneyText } from '../../actors/components/index';
 import { Inventory } from '../../actors/items/inventory';
 import { COURSE_KM, HULLS, MEND_DAYS, mendCost, RESALE, ROW_KM, ROW_S, ROW_S_KM, soundWords, STORM, WEAR_DAY, wayOf, type Hull } from '../../rules/own-ship';
 import { FENCE_SHIP } from '../../rules/piracy';
 import { shipName } from '../../rules/ship';
-import { cap, kmBetween } from '../../util';
+import { bearing, cap, compassWord, kmBetween } from '../../util';
 import type { MarketNode } from '../../worker/protocol';
 import type { PlaySession } from '../session';
 import { Crew, type CrewData, type Hand } from './crew';
@@ -47,6 +48,8 @@ export interface OwnShip {
   debt?: number;
   /** What has happened to her while the wanderer was away, told as they come aboard (game/water/raids.ts). */
   news?: string[];
+  /** Her boat, where the wanderer left it on the shore (or to be put there, once the shore is on the map). */
+  boat?: { x: number; y: number } | 'due';
   /** Her deck as it was left: who is aboard, and what lies about. */
   deck?: DeckData;
 }
@@ -200,6 +203,7 @@ export class Ships {
     const why = this.whyNotBoard(ship, port), s = this.s, g = this.g;
     if (why) return why;
     const due = this.dues(ship), row = ship.at.port ? 0 : this.off(ship);
+    this.unbeach(ship);
     if (due) this.inv?.pay(due);
     ship.debt = undefined;
     s.raids.rowing(ship);
@@ -251,8 +255,55 @@ export class Ships {
     this.release({ lon, lat, name: to.name || v.toName });
     s.voyages.bide((ROW_S + ROW_S_KM * to.km) / 3600);
     s.toLocalAt(to.lon, to.lat);
-    this.g.say(`You row ashore, ${to.km < 1 ? 'a few hundred metres' : `${Math.round(to.km)} km`}, and draw the boat up. ${cap(ship.name)} rides at her anchor behind you. (Shift+B, by the shore: back aboard.)${s.raids.warns(ship)}`);
+    ship.boat = 'due';
+    this.g.say(`You row ashore, ${to.km < 1 ? 'a few hundred metres' : `${Math.round(to.km)} km`}, and leave the boat at the water's edge. ${cap(ship.name)} rides at her anchor behind you. (Her boat takes you back; or Shift+B, by the shore.)${s.raids.warns(ship)}`);
     return null;
+  }
+
+  // ---- Her boat on the shore ------------------------------------------------------------------------
+
+  /** Her boat put at the water's edge by the wanderer, when they have just rowed ashore and the place is on the map. */
+  beach(): void {
+    const ship = this.own.find((x) => x.boat === 'due'), g = this.g;
+    if (!ship) return;
+    if (this.s.state.mode !== 'local' || g.z !== null) return void (ship.boat = undefined);
+    const R = 40;
+    if (![[-R, -R], [R, -R], [-R, R], [R, R]].every(([dx, dy]) => g.map.loaded(g.px + dx, g.py + dy))) return;
+    ship.boat = undefined;
+    let far = Infinity;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      const x = g.px + dx, y = g.py + dy, d = Math.hypot(dx, dy);
+      if (d >= far || !(dx || dy) || !GROUND_TILES[g.map.groundAt(x, y, null)]?.water || g.map.objectAt(x, y, null)) continue;
+      // (Where it can be stepped into from dry ground.)
+      if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !GROUND_TILES[g.map.groundAt(x + a, y + b, null)]?.water && g.map.passableAt(x + a, y + b, null))) continue;
+      [ship.boat, far] = [{ x, y }, d];
+    }
+    const at = ship.boat as { x: number; y: number } | undefined;
+    if (at) g.map.setObjectAt(at.x, at.y, null, objectId('rowboat')!);
+    g.refresh();
+  }
+  private unbeach(ship: OwnShip): void {
+    const b = ship.boat, m = this.g.map;
+    ship.boat = undefined;
+    if (b && b !== 'due' && (!m.loaded(b.x, b.y) || m.objectAt(b.x, b.y, null) === objectId('rowboat'))) m.setObjectAt(b.x, b.y, null, 0);
+  }
+  /** The ship whose boat lies at a tile. */
+  boatOf(x: number, y: number): OwnShip | undefined {
+    return this.g.z === null ? this.own.find((p) => p.boat && p.boat !== 'due' && p.boat.x === x && p.boat.y === y) : undefined;
+  }
+  boatWords(x: number, y: number): string | null {
+    const p = this.boatOf(x, y);
+    return p ? `${p.name}'s boat` : null;
+  }
+  /** Rowed to another tile (game/water/boats.ts). */
+  boatMoved(x: number, y: number, tx: number, ty: number): void {
+    const p = this.boatOf(x, y);
+    if (p) p.boat = { x: tx, y: ty };
+  }
+  /** Which way she lies from the wanderer, and how far. */
+  whereOff(ship: OwnShip): string {
+    const [lon, lat] = this.s.travel.party(), km = this.off(ship), dx = (ship.at.lon - lon) * Math.cos((lat * Math.PI) / 180);
+    return `${km < 1 ? 'close in' : `${Math.round(km)} km off`}, ${compassWord(bearing(dx, ship.at.lat - lat))}`;
   }
 
   /** The wanderer aboard no more, however it came about: she lies where it is said, or where she is, her hold and deck with her. */

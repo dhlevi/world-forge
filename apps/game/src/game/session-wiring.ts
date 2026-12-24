@@ -285,7 +285,7 @@ export function wireBubble(ps: PlaySession): void {
     ];
     game.coldAt = (x, y) => !!ps.homeWorks.at(x, y);
     // A herb patch noticed, in words (game/field/herbs.ts).
-    game.objectWords = (x, y) => (game.z === null ? ps.farms.words(x, y) ?? ps.homeWorks.words(x, y) ?? ps.homesteads.pieces.words(x, y) ?? ps.fingerposts.words(x, y) : null) ?? ps.herbs.words(x, y) ?? ps.mining.words(x, y);
+    game.objectWords = (x, y) => (game.z === null ? ps.farms.words(x, y) ?? ps.homeWorks.words(x, y) ?? ps.hamlet.words(x, y) ?? ps.ships.boatWords(x, y) ?? ps.homesteads.pieces.words(x, y) ?? ps.fingerposts.words(x, y) : null) ?? ps.herbs.words(x, y) ?? ps.mining.words(x, y);
     game.animalAt = (x, y) => {
       // The wanderer's own beasts (game/economy/train.ts).
       const own = ps.train.describe(x, y);

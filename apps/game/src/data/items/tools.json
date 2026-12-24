@@ -422,6 +422,18 @@
       "about": "A crooked branch with its blade hardened in the fire: a hoe for light soil."
     },
     {
+      "id": "plough",
+      "name": "plough",
+      "kind": "tool",
+      "weight": 16,
+      "bulk": 40,
+      "size": "huge",
+      "value": 45,
+      "mend": { "skill": "carpentry", "kit": "tool_roll" },
+      "sold": ["smithy", "market"],
+      "about": "A crooked beam with a hard share and two handles. With a cow, a bull or a horse on its halter beside you, it turns over five paces by five of your homestead's ground in less time than a hoe takes over nine."
+    },
+    {
       "id": "adze",
       "name": "adze",
       "plural": "adzes",

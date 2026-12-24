@@ -18,12 +18,16 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { Actor, type ActorData } from '../../actors/actor';
 import { check, DC } from '../../actors/checks';
 import { moneyText, Skills } from '../../actors/components/index';
+import { skillWord } from '../../actors/data/skills';
+import { FISH } from '../../actors/data/fish';
 import { Health } from '../../actors/health';
+import { fishIds } from '../../actors/items/defs';
+import { ownWeight } from '../../actors/items/item';
 import { Inventory } from '../../actors/items/inventory';
 import { background } from '../../app/errors';
 import {
-  ANCHOR_EATS, ANGRY, BUNKS, cookSaves, crewWay, DAY_MOOD, DEMANDS, DESERT_CHANCE, DESERTS, DRIFTS, DRINK, DRINK_EVERY, GRIPES, GRUMBLES, HAPPENS, healsBy, leastFor, LONG_DAYS, mateHolds, MOOD_START, MUTINY, MUTINY_CHANCE, patchDay, PATCH_TO, POST_ORDER, POSTS,
-  PRAISE, PURSE_DAYS, PURSE_EVERY, RATION_COPPER, RATIONS_LOT, SHORT_DAYS, STANDS_IN, STARVE_CHANCE, STARVES, stormHarm, TRUCE, wageFor, WANTS, type Cause, type Post,
+  ANCHOR_EATS, ANGRY, BUNKS, cookSaves, crewWay, DAY_MOOD, DEMANDS, DESERT_CHANCE, DESERTS, DRIFTS, DRINK, DRINK_EVERY, GRIPES, GRUMBLES, FISH_DAYS, HAPPENS, healsBy, leastFor, LINES_KG, LONG_DAYS, mateHolds, MOOD_START, MUTINY, MUTINY_CHANCE, patchDay, PATCH_TO, POST_ORDER, POSTS,
+  PRAISE, PURSE_DAYS, PURSE_EVERY, RAISED_DAY, RAISED_MOOD, RAISED_MOST, raisedTo, RATION_COPPER, RATIONS_LOT, SHORT_DAYS, STANDS_IN, STARVE_CHANCE, STARVES, stormHarm, TRUCE, wageFor, WANTS, type Cause, type Post,
 } from '../../rules/crew';
 import { HULLS, ROW_KM } from '../../rules/own-ship';
 import { NATURES } from '../../rules/party-mind';
@@ -35,6 +39,8 @@ import type { OwnShip, Ships } from './ships';
 import type { SeaEvent } from './voyages';
 
 const DAY = 86400;
+/** Fish as caught, or cleaned (not guts, nor a spear). */
+const FISHES = new RegExp(`^(${FISH.flatMap((f) => [fishIds(f.id).raw, fishIds(f.id).gutted]).join('|')})$`);
 
 export interface Hand {
   p: PlacedPerson;
@@ -53,6 +59,8 @@ export interface Hand {
   quits?: boolean;
   /** Signed on in a haven, or out of a pirate: has no quarrel with what is done at sea. */
   rogue?: boolean;
+  /** Raised from before the mast to the post they hold, and learning it. */
+  raised?: boolean;
   /** Has been in the company: kept as they are. */
   been?: boolean;
   actor?: ActorData;
@@ -240,6 +248,32 @@ export class Crew {
     this.s.people.opinions.learn(id, h.p.name, ['name', 'trade'], this.g.time);
     return `${h.p.given} spits in ${h.p.female ? 'her' : 'his'} palm, and you shake on it: ${POSTS[h.post].name}, at ${moneyText(h.wage)} a day.`;
   }
+  /** The hands who might be raised to a post nobody holds, the likeliest first. */
+  likely(ship: OwnShip, post: Post): { h: Hand; n: number }[] {
+    if (post === 'hand' || this.list(ship).some((x) => x.post === post)) return [];
+    return this.aboard(ship).filter((h) => h.post === 'hand').map((h) => ({ h, n: raisedTo(post, h.n, (hashString(`${h.p.id}#${post}`) % 100) / 100) })).sort((a, b) => b.n - a.n);
+  }
+  whyNotRaise(ship: OwnShip, post: Post): string | null {
+    const l = this.likely(ship, post);
+    if (!l.length) return 'There is nobody to raise.';
+    if (this.aboard(ship).length < 3) return 'She has not hands enough to spare one from the ropes.';
+    return l.some((x) => x.h.mood >= RAISED_MOOD && (x.h.hurt ?? 0) <= this.g.time && !x.h.quits) ? null : 'Nobody who could do it will do it for you as things are.';
+  }
+  /** The likeliest of them given a post, and its pay. */
+  raise(ship: OwnShip, post: Post): string {
+    const why = this.whyNotRaise(ship, post), x = this.likely(ship, post).find((q) => q.h.mood >= RAISED_MOOD && (q.h.hurt ?? 0) <= this.g.time && !q.h.quits);
+    if (why || !x) return why ?? 'Not now.';
+    const h = x.h, was = h.wage;
+    h.post = post;
+    h.n = x.n;
+    h.raised = true;
+    h.p.trade = POSTS[post].trade;
+    h.wage = Math.max(was + 1, wageFor(post, x.n));
+    this.move(h, 10);
+    const d = this.here(ship) ? this.s.voyages.v?.deck : undefined;
+    if (d) d.roles[h.p.id] = POSTS[post].role;
+    return `You call ${h.p.given} aft, and say it before them all: ${POSTS[post].name}, at ${moneyText(h.wage)} a day. ${h.p.given} looks behind ${h.p.female ? 'her' : 'him'}, to see who you mean. (${cap(skillWord(x.n))} at it, and will learn.)`;
+  }
   /** Sailors taken on till she has all the hands she wants, the best first. */
   async makeUp(ship: OwnShip): Promise<string> {
     const port = this.portOf(ship);
@@ -391,6 +425,35 @@ export class Crew {
 
   // ---- Humour ---------------------------------------------------------------------------------------
 
+  /** A day at anchor with the lines over the side, everyone at them: into her stores. What came of it. */
+  lines(ship: OwnShip): string {
+    const r = mulberry32(hashString(`lines#${ship.id}#${Math.floor(this.g.time / DAY)}`)), n = this.fit(ship).length + this.company.length, me = this.s.player, c = me ? check(me, 'fishing', { difficulty: DC.easy, now: this.g.time }) : null;
+    let kg = c ? { fine: 6, success: 3.5, near: 2, fail: 1, fumble: 0 }[c.grade] : 0;
+    for (let i = 0; i < n; i++) kg += LINES_KG[0] + r() * LINES_KG[1];
+    // (Some days they are not there.)
+    const luck = 0.4 + r() * 1.1;
+    kg *= luck;
+    const days = (kg * FISH_DAYS) / Math.max(1, this.mouths(ship));
+    ship.food = (ship.food ?? 0) + kg * FISH_DAYS;
+    this.all(ship, luck > 1 ? 2 : 0);
+    me?.changed();
+    return `${luck > 1.1 ? 'The lines come up heavy all day, and the deck is slippery with it' : luck > 0.7 ? 'A fair day at the lines' : 'A long day at the lines, for not very much'}: some ${Math.round(kg)} kg of fish, split and salted for the stores, or ${days < 0.75 ? 'half a day' : days < 1.25 ? 'a day' : days < 1.75 ? 'a day and a half' : `${Math.round(days)} days`} for all aboard.`;
+  }
+  /** The fish the wanderer carries (raw or cleaned), as days of one's food. */
+  carried(): number {
+    return (this.inv?.d.items ?? []).reduce((t, i) => (FISHES.test(i.def) ? t + ownWeight(i) * FISH_DAYS : t), 0);
+  }
+  /** Given to the cook. */
+  toPot(ship: OwnShip): string {
+    const d = this.carried(), inv = this.inv;
+    if (!inv || !d) return 'You have no fish to give.';
+    for (const i of [...inv.d.items]) if (FISHES.test(i.def)) inv.drop(i.uid);
+    ship.food = (ship.food ?? 0) + d;
+    this.all(ship, 1);
+    this.s.player?.changed();
+    return `${this.best(ship, 'cook')?.who ?? 'Whoever has the pot'} takes the fish from you, and looks at it a long time, and then at you, and very nearly smiles.`;
+  }
+
   /** Something that touches them all. */
   all(ship: OwnShip, by: number): void {
     for (const h of this.aboard(ship)) this.move(h, by);
@@ -452,6 +515,7 @@ export class Crew {
     const half = port ? this.ashoreDay(c) : this.seaDay(ship, c, t, !v || !!v.lying, r, say);
     if (!ship.crew) return;
     this.crafts(ship, t, here, say);
+    for (const h of this.aboard(ship)) if (h.raised && h.n < RAISED_MOST) h.n = Math.min(RAISED_MOST, h.n + RAISED_DAY * (1.2 - h.n / RAISED_MOST));
     // Their humour.
     const cook = this.n(ship, 'cook'), lead = here ? s.player?.get(Skills)?.effective('leadership') ?? 0 : 20, long = c.sea !== undefined && (t - c.sea) / DAY > LONG_DAYS;
     let by = port ? DAY_MOOD.port : cook ? Math.min(1.5, cook / 40) : HULLS[ship.hull].river ? 0 : DAY_MOOD.noCook;

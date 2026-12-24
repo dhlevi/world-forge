@@ -7,7 +7,7 @@ import { Body, History, Identity, Mood, Pools, Skills, Traits, moneyText, hairTe
 import { Inventory } from '../../actors/items/inventory';
 import { Needs } from '../../actors/needs';
 import { itemName } from '../../actors/items/item';
-import { TRAIT_GROUPS, TRAIT_INFO, SENSES, traitWord } from '../../actors/data/traits';
+import { TRAIT_GROUPS, TRAIT_INFO, SENSES, traitWord, type Attribute } from '../../actors/data/traits';
 import { SKILLS, SKILL_GROUPS, KNOWLEDGE, skillWord, fluencyWord } from '../../actors/data/skills';
 import { portraitOf } from '../../game/draw/portrait';
 import { tieCards } from '../../game/town/person-card';
@@ -26,6 +26,11 @@ const kempt = a.get(Body)?.kempt().toLowerCase() ?? '';
 const shows = a.get(Health)?.shows(8) ?? [];
 const portrait = portraitOf(a);
 const traits = a.get(Traits);
+/** What use has made of a trait, once it is enough to feel. */
+const grownWord = (t: Attribute): string => {
+  const g = traits?.grown(t) ?? 0;
+  return Math.abs(g) < 0.1 ? '' : `, ${g > 0 ? '+' : ''}${g.toFixed(1)} by ${g > 0 ? 'use' : 'disuse'}`;
+};
 const skills = a.get(Skills);
 const hist = a.get(History)?.d;
 /** The people of their life, a card each, and the ties to no one by name. */
@@ -163,7 +168,7 @@ const bySkillGroup = computed(() => SKILL_GROUPS.map((g) => ({ g, list: SKILLS.f
       <div>
         <div v-for="g in TRAIT_GROUPS" :key="g.name">
           <div class="cc-label">{{ g.name }}</div>
-          <div v-for="t in g.traits" :key="t" class="trait" :title="TRAIT_INFO[t].about"><span>{{ TRAIT_INFO[t].name }}</span><span class="num">{{ traits?.get(t) }}</span><span class="dim">{{ traitWord(traits?.get(t) ?? 10) }}</span></div>
+          <div v-for="t in g.traits" :key="t" class="trait" :title="TRAIT_INFO[t].about"><span>{{ TRAIT_INFO[t].name }}</span><span class="num">{{ Math.round(traits?.get(t) ?? 10) }}</span><span class="dim">{{ traitWord(Math.round(traits?.get(t) ?? 10)) }}{{ grownWord(t) }}</span></div>
         </div>
         <div class="cc-label">Senses</div>
         <div v-for="s in SENSES" :key="s" class="trait" :title="TRAIT_INFO[s].about"><span>{{ TRAIT_INFO[s].name }}</span><span class="num">{{ traits?.get(s) }}</span><span class="dim">{{ traitWord(traits?.get(s) ?? 10) }}</span></div>

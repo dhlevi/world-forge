@@ -208,6 +208,22 @@ const T: Record<string, Paint> = {
     for (let a = -2.9; a < 0.9; a += 0.06) s.disc(9 + Math.cos(a) * 4.4, 7 + Math.sin(a) * 4.4, 1.1 - (a + 2.9) * 0.1, ramp(STEEL)[a < -1 ? 4 : 2]);
     rod(s, 3.6, 13.6, 5, 9, 2, WOOD);
   },
+  plough: (s) => {
+    rod(s, 1, 9, 13, 8, 1.8, WOOD);
+    rod(s, 9, 9, 14, 2, 1.4, WOOD);
+    rod(s, 11, 9, 15, 4, 1.2, WOOD);
+    rod(s, 8, 9, 5, 14, 2, PALE);
+    s.line(5, 14, 2, 15, ramp(IRON)[3]);
+    s.line(5, 13, 2, 14, ramp(IRON)[4]);
+  },
+  seed_apple: (s) => {
+    rod(s, 8, 12, 8, 3, 1.2, '#6e5a44');
+    rod(s, 8, 7, 11, 4, 1, '#6e5a44');
+    rod(s, 8, 8, 5, 5, 1, '#6e5a44');
+    for (const [x, y] of [[8, 2], [11, 3], [12, 5], [5, 4], [4, 6], [9, 5]]) s.disc(x, y, 1.3, hex('#5f8f3c'));
+    s.disc(8, 13, 2.8, ramp('#a8946a')[3]);
+    s.line(6, 11, 10, 11, hex('#5a4a30'));
+  },
   scythe: (s) => {
     rod(s, 3, 15, 12, 3, 1.5, WOOD);
     for (let t = 0; t <= 1; t += 0.03) s.disc(12.5 - t * 11, 3 - Math.sin(t * Math.PI) * 1.2 + t * 4, 1.2 - t * 0.5, ramp(STEEL)[t < 0.5 ? 3 : 4]);
@@ -752,6 +768,7 @@ const T: Record<string, Paint> = {
 const FISH: Record<string, [C, C, FishShape?, number?]> = {
   trout: ['#6a7a4a', '#e0c0a0'], grayling: ['#7a7e90', '#c8ccd4', 'fish', 0.9], salmon: ['#6a7a90', '#f0a890', 'fish', 1.12], char: ['#4a5a5a', '#e07a4a'], pike: ['#5a7a3a', '#d8d8a0', 'fish', 1.15], perch: ['#7a8a3a', '#e8b060', 'fish', 0.88], roach: ['#7a8a94', '#ece4dc', 'fish', 0.82],
   bream: ['#8a7a4a', '#d8c890'], tench: ['#4a5a2a', '#a8a050'], carp: ['#8a6a2a', '#e0c070', 'fish', 1.08], barbel: ['#8a7446', '#e8dcb8', 'fish', 1.02], eel: ['#3e4632', '#a8a070', 'eel'], catfish: ['#4a4a4e', '#c0b8a8', 'fish', 1.14], tilapia: ['#7a8894', '#c8d0d4', 'fish', 0.92], cod: ['#7a7050', '#ece8d8', 'fish', 1.12], haddock: ['#5e6470', '#e8eaec'],
+  ling: ['#6a5e40', '#d8d0b8', 'eel'], halibut: ['#54503e', '#e8e4d8', 'flat'], bonito: ['#2e4a72', '#dfe8ee', 'fish', 1.06], dorado: ['#2a8a5a', '#f0d850', 'fish', 1.12], tunny: ['#2a3a5a', '#c8d4dc', 'fish', 1.2],
   herring: ['#3a5a8a', '#e4ecf4', 'fish', 0.8], mackerel: ['#2a6a7a', '#e8f0f0', 'fish', 0.94], plaice: ['#7a6440', '#e0803a', 'flat'], bass: ['#5e6e7a', '#f0f4f4', 'fish', 1.06], mullet: ['#8a8e98', '#e0e0e4', 'fish', 0.96], sea_bream: ['#b87a7a', '#f4dcd4', 'fish', 0.94], sardine: ['#34648a', '#f4f8fa', 'fish', 0.7],
   cavefish: ['#d8c8cc', '#f4ecec', 'fish', 0.78], pale_eel: ['#d0c4c4', '#f4eeee', 'eel'], cave_crayfish: ['#d8b8b0', '#f0dcd4', 'crayfish'], ghost_pike: ['#b8c4cc', '#eef4f6', 'fish', 1.15],
 };
@@ -762,7 +779,7 @@ const TRADE: Record<string, [C, ('heap' | 'bars' | 'rolls' | 'jars' | 'lumps')?]
   grain: ['#dcb050'], rice: ['#f4f0e0'], maize: ['#e8c040', 'lumps'], fish: ['#8aa0b0', 'bars'], salt: ['#ffffff'], timber: ['#b8884e', 'bars'], wool: ['#efe8d8', 'lumps'], furs: ['#7a5a3c', 'rolls'], iron: ['#7a828a', 'bars'], stone: ['#8f8c86', 'lumps'], marble: ['#f0ecec', 'bars'], wine: ['#7a1a30', 'jars'], olives: ['#6a7a2a', 'lumps'], spices: ['#d8621e'], sugar: ['#f8f0dc', 'lumps'], cotton: ['#fbf8f0', 'rolls'], dates: ['#6a3a1c', 'lumps'],
   incense: ['#a8743a', 'lumps'], ivory: ['#f4ead0', 'bars'], tea: ['#4a5a2a'], silk: ['#c83a78', 'rolls'], pearls: ['#f0f0f8', 'jars'], amber: ['#e8941e', 'lumps'], whale: ['#d8c890', 'jars'], honey: ['#e8a828', 'jars'], dyes: ['#3a4ab8', 'jars'], cacao: ['#5a2e16'], silver: ['#dce4ec', 'bars'], gold: ['#f0c030', 'bars'], copper: ['#d0703a', 'bars'], tin: ['#b0b8bc', 'bars'], gems: ['#3ab0a0', 'lumps'], cloth: ['#4a78a8', 'rolls'], tools: ['#6a5a4a', 'bars'],
 };
-const STOCK: Record<string, [C, C, number]> = { cow: ['#8a4e2e', '#e8dccc', 1.1], sheep: ['#ece6d8', '#c8beaa', 0.9], goat: ['#a89478', '#e8e0d0', 0.85], pig: ['#e0a494', '#f0c8bc', 0.95] };
+const STOCK: Record<string, [C, C, number]> = { cow: ['#8a4e2e', '#e8dccc', 1.1], sheep: ['#ece6d8', '#c8beaa', 0.9], goat: ['#a89478', '#e8e0d0', 0.85], pig: ['#e0a494', '#f0c8bc', 0.95], horse: ['#7a5232', '#3a2a1e', 1.12] };
 const MARKS: Record<string, 'stripes' | 'spots' | 'scales'> = { tiger: 'stripes', badger: 'stripes', hyena: 'spots', lynx: 'spots', crocodile: 'scales', cave_lizard: 'scales', fire_salamander: 'spots', rock_lurker: 'scales' };
 const SKIN_SIZE: Record<string, number> = { tiny: 0.5, small: 0.62, medium: 0.8, large: 0.98, huge: 1.1 };
 const toHex = (c: number[]): C => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
@@ -788,13 +805,14 @@ function family(id: string): Paint | null {
   if (of === 'stock') {
     const kind = what.slice(0, -2), male = what.endsWith('_m');
     if (kind === 'hen') return bird(male ? '#8a3a1e' : '#c08a50', '#e8c090', '#e8a030', male ? '#e02a20' : undefined);
+    if (kind === 'goose') return bird('#f0eee6', male ? '#d0cabc' : '#fbfaf4', '#f08a28');
     if (kind === 'duck') return bird(male ? '#3a7a5a' : '#a88a64', '#e8e4d8', '#f0a030');
     const f = STOCK[kind];
     if (!f) return null;
     // The male has horns (the boar his tusks).
     return and(beast(f[0], f[1], f[2], true), (s, r) => {
       if (kind === 'sheep') speck(s, r, '#ffffff', 14);
-      if (male) dots(kind === 'pig' ? '#ffffff' : '#f4ecd8', kind === 'pig' ? [[2, 8], [1, 8]] : [[2, 4], [1, 3], [4, 4], [5, 3]])(s, r);
+      if (male && kind !== 'horse') dots(kind === 'pig' ? '#ffffff' : '#f4ecd8', kind === 'pig' ? [[2, 8], [1, 8]] : [[2, 4], [1, 3], [4, 4], [5, 3]])(s, r);
     });
   }
   return null;

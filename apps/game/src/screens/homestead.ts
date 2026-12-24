@@ -7,6 +7,7 @@
 import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import type { BuildPlan } from '../game/homestead';
+import type { CommonId } from '../rules/home-world';
 import type { PlayScreen } from './play';
 import HomesteadView from './views/HomesteadView.vue';
 
@@ -40,6 +41,18 @@ export class HomesteadScreen extends Screen {
   }
   standing() {
     return this.home ? this.play.session.homesteads.standing(this.home) : null;
+  }
+  /** Its hamlet, if there is one: what it has in common, and its box. */
+  hamlet() {
+    return this.home ? this.play.session.hamlet.view(this.home) : null;
+  }
+  common(id: CommonId | 'box'): void {
+    const s = this.play.session, h = this.home;
+    if (!h) return;
+    const text = id === 'box' ? s.hamlet.empty(h) : s.hamlet.order(h, id, this.x, this.y);
+    this.close();
+    s.say(text);
+    s.redraw();
   }
   whyNoGiveUp(): string | null {
     return this.home ? this.play.session.homesteads.whyNoGiveUp(this.home) : null;

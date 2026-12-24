@@ -182,6 +182,7 @@ import { Court } from './law/court';
 import { FolkLaw } from './law/folk-law';
 import { Burnables } from './field/burnables';
 import { Regions } from './regions';
+import { Hamlet } from './hamlet';
 import { HomeWorld } from './home-world';
 import { Neighbours } from './neighbours';
 import { heritageStart, inherit } from './heritage';
@@ -509,6 +510,8 @@ export class PlaySession {
   readonly homesteads = new Homesteads(this);
   /** How they stand in the world: known, called at, taxed (game/home-world.ts; H7); and those who come to live by them (game/neighbours.ts). */
   readonly homeWorld = new HomeWorld(this);
+  /** What a hamlet by a homestead has in common (game/hamlet.ts). */
+  readonly hamlet = new Hamlet(this);
   readonly neighbours = new Neighbours(this);
   /** Hands hired to work on them (game/hands.ts; H3). */
   readonly hands = new Hands(this);
@@ -1194,12 +1197,16 @@ export class PlaySession {
     homesteads: (t) => this.homesteads.tick(t),
     farms: (t) => this.farms.tick(t),
     stock: (t) => this.stock.tick(t),
-    homeWorld: (t) => this.homeWorld.tick(t),
+    homeWorld: (t) => {
+      this.homeWorld.tick(t);
+      this.hamlet.tick(t);
+    },
     neighbours: (t) => this.neighbours.tick(t),
     hands: (t) => this.hands.tick(t),
     party: (t) => {
       this.company.tick(t);
       this.ships.crew.tick(t);
+      this.ships.beach();
     },
     burnables: (t) => this.burnables.tick(t),
     fires: (t) => this.fires.tick(t),

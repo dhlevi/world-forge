@@ -99,6 +99,7 @@ const SIZES: { tag: string; word: string; w: number; h: number; by: number }[] =
   { tag: '_small', word: 'small ', w: 4, h: 4, by: 11 / 15 },
   { tag: '', word: '', w: 5, h: 5, by: 1 },
   { tag: '_large', word: 'large ', w: 7, h: 5, by: 19 / 15 },
+  { tag: '_great', word: 'great ', w: 9, h: 7, by: 27 / 15 },
 ];
 
 export const BUILDINGS: Record<string, BuildingKind> = Object.fromEntries(KINDS.flatMap((k) => SIZES.map((z) => {
@@ -122,8 +123,13 @@ export interface PieceKind {
   bare?: number;
   /** The bench it serves as (rules/crafting.ts, BENCHES), for the recipes done or helped there. */
   bench?: string;
+  /** A part of a wall between rooms. */
+  room?: 'wall' | 'door';
   about: string;
 }
+
+/** Cutting a doorway through the wall of a finished house (into the open, or into one built against it): hours, and the tools. */
+export const DOORWAY_H = 3, DOORWAY_TOOLS: [string, number][] = [['axe', 1], ['pick', 1], ['saw', 1], ['hammer', 1.3], ['hatchet', 1.3], ['stone_axe', 1.8], ['stone_hammer', 1.8]];
 
 const WOODWORK: [string, number][] = [['saw', 1], ['axe', 1.2], ['hatchet', 1.4], ['stone_axe', 2]];
 const STONEWORK: [string, number][] = [['chisel', 1], ['hammer', 1.3], ['pick', 1.5], ['stone_hammer', 1.7]];
@@ -134,6 +140,8 @@ export const PIECES: Record<string, PieceKind> = Object.fromEntries([
   W('brick_hearth', 'mud-brick hearth', 'fire_out', 10, 3, { mud_brick: 12, mud: 2 }, 'A low hearth of mud bricks: it warms the house, and cooks.', { skill: 'masonry', tools: [], bare: 1 }),
   W('bed', 'bed', 'bed', 20, 5, { plank: 4, 'reeds|straw': 3 }, 'A bed of planks with a mattress of reeds: the best sleep there is.'),
   W('brick_bed', 'mud-brick sleeping bench', 'bed', 10, 4, { mud_brick: 12, 'reeds|straw': 4 }, 'A bench of bricks spread deep with reeds: as good as a bed, with no carpentry.', { skill: 'masonry', tools: [], bare: 1 }),
+  W('partition', 'length of inner wall', 'wall_plank', 10, 2, { plank: 2, pole: 1 }, 'A pace of boarded wall within the house, to part one room from another.', { room: 'wall' }),
+  W('inner_door', 'inner door', 'door', 15, 3, { plank: 2, cord: 1 }, 'A door in an inner wall: it goes between two lengths of wall.', { room: 'door' }),
   W('stool', 'stool', 'stool', 10, 1.5, { wood_block: 1, stick: 3 }, 'Three legs and a seat.'),
   W('chair', 'chair', 'chair', 20, 3, { plank: 2 }, 'A chair with a back to it.'),
   W('bench', 'bench', 'bench', 10, 2, { plank: 2 }, 'A plain bench.'),

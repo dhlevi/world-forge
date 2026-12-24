@@ -31,6 +31,8 @@ export interface CropDef {
   feeds?: boolean;
   /** Its seed is saved from the crop as it is taken up (one for each tile), where the seed is not the crop itself. */
   saves?: boolean;
+  /** A tree: set one at a time, not in rows; what its sapling and its fruit are called, and what is said of it. */
+  tree?: { sapling: [string, string]; fruit: string; about: string };
   /** Stands from year to year, and bears again when what it gives is taken (herbs, and vines). */
   perennial?: boolean;
 }
@@ -57,6 +59,10 @@ export const CROPS: CropDef[] = [
   { id: 'flax', name: 'flax', kind: 'fibre', world: 'old', seed: 'seed_flax', gives: 'flax', n: 2, base: 3, best: 17, days: 80, frost: -4, saves: true },
   { id: 'cotton', name: 'cotton', kind: 'fibre', world: 'old', seed: 'seed_cotton', gives: 'raw_cotton', n: 2, base: 14, best: 27, days: 120, frost: 1, saves: true },
   { id: 'grape', name: 'vines', kind: 'fruit', world: 'old', seed: 'seed_grape', gives: 'grape', n: 5, base: 8, best: 22, days: 230, frost: -20, perennial: true },
+  {
+    id: 'apple', name: 'apple trees', kind: 'fruit', world: 'old', seed: 'seed_apple', gives: 'apple', n: 30, base: 3, best: 16, days: 330, frost: -34, perennial: true,
+    tree: { sapling: ['apple sapling', 'apple saplings'], fruit: 'apples', about: 'A young apple tree, grafted, its roots balled in wet sacking: planted out on its own pace of ground, it bears in its third or fourth autumn, and every autumn after, in countries too cold for vines.' },
+  },
   spice('chilli', 'chillies', 'new', 4, 12, 26, 100, 0),
 ];
 export const CROP = new Map(CROPS.map((c) => [c.id, c]));
@@ -89,6 +95,11 @@ export function cropItems(): unknown[] {
     if (c.kind === 'grain') {
       out.push({ id: c.seed, name: `measure of ${c.name}`, plural: `measures of ${c.name}`, kind: 'goods', weight: 0.25, bulk: 0.35, size: 'tiny', value: 1, stack: 40, durable: false, sold: ['market'], about: `${cap(c.name)}, threshed and clean: to sow, a measure to each pace of ground, or to grind for flour.` });
       out.push({ id: c.gives, name: `sheaf of ${c.name}`, plural: `sheaves of ${c.name}`, kind: 'goods', weight: 1, bulk: 5, size: 'large', value: 1, stack: 12, durable: false, about: `${cap(c.name)} cut and bound, the ears still on the straw: to be threshed.` });
+      continue;
+    }
+    if (c.tree) {
+      // (Its fruit is an item of its own already: data/items/provisions.json.)
+      out.push({ id: c.seed, name: c.tree.sapling[0], plural: c.tree.sapling[1], kind: 'goods', weight: 2, bulk: 6, size: 'large', value: 12, stack: 6, durable: false, sold: ['market'], about: c.tree.about });
       continue;
     }
     if (c.kind === 'fruit') out.push({ id: c.seed, name: 'vine cutting', plural: 'vine cuttings', kind: 'goods', weight: 0.1, bulk: 0.2, size: 'small', value: 3, stack: 20, durable: false, sold: ['market'], about: 'A cutting of a vine, its foot in wet moss: planted out, it bears in its second or third summer, and every summer after, where the summers are warm.' });

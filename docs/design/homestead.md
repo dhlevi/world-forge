@@ -258,7 +258,7 @@ settle, the first steps of a settlement.
     there, as far as the materials at its site go. What they did is told on coming back.
   - They can be paid to stay on, or sent home. While hired they are gone from their town.
 - **Fixed from H2:** a roof that fell in a fire no longer comes back by itself.
-- **Not yet:** board floors, windows, more than one room, buildings joined, doors that lock, hands that
+- **Not yet:** board floors, windows, doors that lock, hands that
   fell trees, and what a hired hand eats.
 - **Added 22 December 2026:** hands told to stay first fetch to the site what it still wants of what lies
   loose on the homestead (120 kg an hour each), leaving what is in houses, drying or another's.
@@ -302,7 +302,7 @@ settle, the first steps of a settlement.
   cities of the Old World.
 - **Hired hands** with nothing to build hoe the weeds and bring in what is ripe (not the herbs).
 - **Plant Growth** cast on one's own crops brings them on by a third.
-- **Not yet:** rice and orchards.
+- **Not yet:** rice. (Orchards: H8, below.)
 
 ## Stage H5, as built (22 December 2026)
 
@@ -343,7 +343,7 @@ test `livestock-test.ts`. Numbers are proposed, to tune in play.
   vegetables, spices and herbs by an eighth. Candles are dipped from wax or fat.
 - **Hired hands** left at the homestead keep the troughs filled.
 - **Sold** to the drovers in any town with a market, by age and condition.
-- **Not yet:** geese and horses, riding and ploughing with oxen, names for beasts, sickness in one's own
+- **Not yet:** riding, names for beasts, sickness in one's own
   herd as such, thieves (H7), and butter and cheese (H6).
 
 ## Stage H6, as built (22 December 2026)
@@ -385,7 +385,7 @@ are in the crafting window.
   to April on days of thaw after a night of frost; ten jugs boil down to a pot.
 - **Fibre:** flax and cotton are grown (cotton only where it is hot). A spinning wheel and a loom are made for
   one's own house; the wheel needs no spindle.
-- **Not yet:** an orchard for apples, hops, a still, dyes, fulling and felt, glazes, and hired hands who bake
+- **Not yet:** hops, a still, dyes, fulling and felt, glazes, and hired hands who bake
   or brew.
 
 ## From play (22 December 2026)
@@ -441,5 +441,24 @@ Numbers in `rules/home-world.ts`; tests in `homeworld-test.ts`.
   - They camp at first. Their house stands after two weeks, and a farm's byre and field after six.
   - They sell bread, eggs and cheese, and one who thinks well of the wanderer lends a day's work every ten days.
   - Three households make a hamlet, called after the wanderer.
-- **Not yet:** the hamlet's own management (a well, a mill, its own trades), callers who come while the
-  wanderer sleeps, neighbours' quarrels, and tax paid in kind.
+- **Not yet:** a hamlet's own trades, callers who come while the wanderer sleeps, neighbours' quarrels, and tax
+  paid in kind.
+
+## Stage H8, as built (23 December 2026; backlog N48)
+
+- **Apple trees:** a sapling from a market (12 copper), planted on a pace of tilled ground by itself. It bears in two to
+  four years by the country, about thirty apples a year, in lands too cold for vines, and is hurt by no common frost.
+- **The plough** (made of poles, planks and cord, or bought): with a grown cow, bull or horse on its halter beside the
+  wanderer, it turns five paces by five in about an hour, new ground and bare field alike. It tires the beast a little.
+- **Geese** graze, lay a few eggs, and cry out at strangers: thieves come four times in ten less. **Horses** are dear, eat
+  nearly what a cow does, and plough half as fast again. They are not ridden yet.
+- **A great size** of every building, nine paces by seven.
+- **Rooms:** lengths of inner wall and an inner door, made as furniture is.
+- **Doorways** cut through a finished house's wall (two planks, some three hours): out into the open, or through into a
+  house built wall to wall with it, so that the two are one.
+- **The hamlet, in common** (`game/hamlet.ts`; "Your homestead" in the skill menu), once there are three households. Each
+  is paid for by the wanderer, made by the households in some days, and stands on the ground near where it was asked for.
+  - **A well** (90 copper): water for gardens and pens near it, and room for seven households instead of four.
+  - **A hand mill** (120 copper): grain is ground at it, and the households pay half as much again into the box.
+  - **A watch bell** (70 copper): thieves come a third as often, and robbers half as often.
+  - **The box:** each household puts in 6 copper a month, for the wanderer to take.

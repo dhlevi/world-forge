@@ -386,11 +386,18 @@ Cooking (cooking food at a hearth, fire or oven before eating it); and the craft
 things (Tailoring with a sewing kit, Hideworking with an awl, Carpentry with a tool roll, Smithing
 at a forge or anvil; `mend` in the item data). Boots and shoes wear with the distance walked.
 
-**Proposed, not yet built: traits that grow with use.** Hard physical work slowly raises Strength
-and Constitution, long practice of fine work Agility, and study Intelligence, by a fraction of a
-point over months and only toward a limit set by the person's starting value and age (a point or
-two above where they began, less with age). Disuse and long illness let them fall back as slowly.
-Traits move far more slowly than skills, so that a season's labour shows, a week's does not.
+**Built (23 December 2026, backlog N48): traits that grow with use** (`actors/data/growth.ts`, `game/growth.ts`).
+
+- **Strength and Constitution** grow by labour, the road (the more under a load) and swimming; **Agility and
+  Intelligence** by practising the skills that lean on them. A full day is some five hours of labour, or three hours'
+  study.
+- Each day moves a trait a small part of the way toward its limit: 2 points above where the person began up to the
+  age of 25, 1 at 45, a half from 60, and less for one who began with more than 12. A week of labour gives about a
+  fifth of a point, a season about one and a half.
+- The body grows only on food. Idle, it goes back at less than half the pace. Starving or badly ill, it wastes faster,
+  to a point and a half below where it began.
+- Each half point either way is told in the log. The character sheet shows it beside the trait ("+0.8 by use").
+- It is the wanderer's only: companions do not change yet. Proposed numbers, to tune in play.
 
 ## Languages
 

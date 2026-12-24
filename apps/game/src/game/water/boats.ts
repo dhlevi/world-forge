@@ -45,7 +45,7 @@ export interface BoatsData {
 }
 
 export class Boats extends FieldWork {
-  static readonly IDS = new Set(['boat:launch', 'boat:draw']);
+  static readonly IDS = new Set(['boat:launch', 'boat:draw', 'boat:ship']);
   /** The boat hired, where it lies (kept as it moves), and until when. */
   private hire: { x: number; y: number; until: number } | null = null;
 
@@ -94,6 +94,7 @@ export class Boats extends FieldWork {
     const id = objectId(kind)!;
     g.map.setObjectAt(g.px, g.py, null, 0);
     g.map.setObjectAt(nx, ny, null, id);
+    this.s.ships.boatMoved(g.px, g.py, nx, ny);
     if (this.hire && this.hire.x === g.px && this.hire.y === g.py) this.hire = { ...this.hire, x: nx, y: ny };
     return { moved: true, seconds: c.s };
   }
@@ -150,6 +151,8 @@ export class Boats extends FieldWork {
     if (this.s.state.mode !== 'local' || g.z !== null || cheb({ x, y }, g.px, g.py) > 1) return out;
     const item = this.craftItem();
     if (item && this.open(x, y)) out.push({ id: 'boat:launch', label: `Launch your ${item.it.def} here` });
+    const ship = this.s.ships.boatOf(x, y);
+    if (ship) out.push({ id: 'boat:ship', label: `Row out to ${ship.name} (she lies ${this.s.ships.whereOff(ship)})`, why: this.s.ships.whyNotBoard(ship) });
     const k = this.craftAt(x, y);
     if (k && CRAFT[k].item && !this.aboard() && !GROUND_TILES[g.map.groundAt(g.px, g.py, null)]?.water) out.push({ id: 'boat:draw', label: `Draw the ${CRAFT[k].name} up onto the shore` });
     return out;
@@ -157,7 +160,11 @@ export class Boats extends FieldWork {
 
   async act(id: string, x: number, y: number): Promise<void> {
     const g = this.g;
-    if (id === 'boat:launch') {
+    if (id === 'boat:ship') {
+      const ship = this.s.ships.boatOf(x, y), why = ship && this.s.ships.board(ship);
+      if (why) g.say(why);
+      else if (ship) this.s.host.voyage?.();
+    } else if (id === 'boat:launch') {
       const item = this.craftItem();
       if (!item || !this.open(x, y)) return;
       if (item.x !== undefined) g.ground.take(item.x, item.y!, item.it.uid);

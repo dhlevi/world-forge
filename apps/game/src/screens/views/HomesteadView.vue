@@ -8,6 +8,7 @@ const screen = props.screen;
 const offers = screen.what === 'manage' ? [] : screen.offers();
 const built = screen.what === 'manage' ? screen.overview() : [];
 const standing = screen.what === 'manage' ? screen.standing() : null;
+const hamlet = screen.what === 'manage' ? screen.hamlet() : null;
 const noGiveUp = screen.what === 'manage' ? screen.whyNoGiveUp() : null;
 /** What is asked to be given up, until it is said again. */
 const sure = ref('');
@@ -30,6 +31,21 @@ function giveUp(key: string, what: Parameters<HomesteadScreen['giveUp']>[0]): vo
       <template v-if="standing?.neighbours.length">
         <h3>Your neighbours</h3>
         <p v-for="(l, i) in standing.neighbours" :key="`n${i}`" class="small">{{ l }}.</p>
+      </template>
+      <template v-if="hamlet">
+        <h3>The hamlet, in common</h3>
+        <p class="small">Room for {{ hamlet.room }} households. {{ hamlet.box ? `The box they put into for the place holds ${hamlet.box}.` : 'The box they put into for the place is empty.' }} <button v-if="hamlet.box" @click="screen.common('box')">Empty the box</button></p>
+        <ul>
+          <li v-for="w in hamlet.works" :key="w.id">
+            <b v-if="w.up">{{ w.name }}</b>
+            <button v-else :disabled="!!w.why" @click="screen.common(w.id)">{{ w.name }}</button>
+            <div>
+              <p>{{ w.about }}</p>
+              <p v-if="!w.up" class="dim small">{{ w.cost }}, and some {{ w.days }} days of their work. It goes near where you opened this.</p>
+              <p v-if="!w.up && w.why" class="why small">{{ w.why }}</p>
+            </div>
+          </li>
+        </ul>
       </template>
       <h3>Your buildings</h3>
       <p v-if="!built.length" class="dim">Nothing is built or planned here yet.</p>

@@ -5,6 +5,7 @@ import { KNOWLEDGE, SKILL, SKILLS, skillWord, type KnowledgeKind } from '../data
 import { clamp, diceStep, hash32 } from '../../util';
 import { Identity } from './identity';
 import { Traits } from './traits';
+import { GROWS, PRACTICE } from '../data/growth';
 import './time';
 
 // ---- Skills, languages and knowledge -------------------------------------------------------------
@@ -150,6 +151,8 @@ export class Skills extends Component {
     (this.d.used ??= {})[id] = now;
     const xp = Math.max(0, raw) * this.pace() * this.freshness(id, now);
     this.spendToday(id, Math.max(0, raw), now);
+    // (And tells, a little, on the traits it leans on: actors/data/growth.ts.)
+    for (const t of GROWS) if (SKILL.get(id)!.traits.includes(t)) this.traits()?.used(t, Math.max(0, raw) * PRACTICE[t]);
     const r = this.rust(id);
     if (r > 0) {
       // Rust comes off at the full rate however much was practised today.

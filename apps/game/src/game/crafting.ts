@@ -131,7 +131,7 @@ export class Crafting extends FieldWork {
     const water = this.s.body.waterBeside() || all.some((i) => i.def === 'waterskin' && (i.uses ?? 0) > 0);
     // At a hired bench, a fire and water are to hand in the workshop.
     const benches = this.benches();
-    return { items: () => all, benches, own: [...this.s.homesteads.pieces.benchesBeside(), ...this.s.homeWorks.benchesBeside()], water: water || benches.length > 0, fire: this.fireBeside() || benches.length > 0 };
+    return { items: () => all, benches, own: [...this.s.homesteads.pieces.benchesBeside(), ...this.s.homeWorks.benchesBeside(), ...this.s.hamlet.benchesBeside()], water: water || benches.length > 0, fire: this.fireBeside() || benches.length > 0 };
   }
 
   /** The recipes the wanderer knows, as the window shows them (decoration once for each thing that can be carved). */

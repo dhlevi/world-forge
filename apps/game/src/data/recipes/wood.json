@@ -1010,6 +1010,18 @@
       ]
     },
     {
+      "id": "make_plough",
+      "name": "Make a plough",
+      "craft": "wood",
+      "skill": "carpentry",
+      "dc": 30,
+      "minutes": 420,
+      "inputs": [{ "item": "pole", "qty": 2 }, { "item": "plank", "qty": 2 }, { "item": "wood_block", "qty": 1 }, { "item": "cord", "qty": 1 }],
+      "tools": [{ "any": ["axe", "hatchet", "adze"], "makeshift": ["stone_axe"] }],
+      "about": "A beam, two handles, and a share of the hardest wood there is, its point burnt in the fire: it wants a beast to draw it.",
+      "outputs": [{ "item": "plough" }]
+    },
+    {
       "id": "build_sledge",
       "name": "Build a sledge",
       "craft": "wood",

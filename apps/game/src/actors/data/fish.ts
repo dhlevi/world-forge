@@ -4,7 +4,8 @@
  * (actors/items/defs.ts), weighed by its size.
  */
 
-export type FishWater = 'river' | 'lake' | 'shore';
+/** (The open sea, from a ship's deck: 'sea'.) */
+export type FishWater = 'river' | 'lake' | 'shore' | 'sea';
 /** (The deep: the waters below the land, warm and dark the year round.) */
 export type FishClimate = 'cold' | 'temperate' | 'warm' | 'deep';
 
@@ -46,15 +47,21 @@ export const FISH: readonly Fish[] = [
   F('catfish', 'catfish', 'catfish', ['river', 'lake'], ['warm'], [1, 15], 2, { night: true, hunter: true }),
   F('tilapia', 'tilapia', 'tilapia', ['lake', 'river'], ['warm'], [0.3, 1.5], 5, { shallows: true }),
   // The sea's shore.
-  F('cod', 'cod', 'cod', ['shore'], ['cold', 'temperate'], [1, 8], 4, { hunter: true }),
-  F('haddock', 'haddock', 'haddock', ['shore'], ['cold', 'temperate'], [0.5, 2], 3),
-  F('herring', 'herring', 'herring', ['shore'], ['cold', 'temperate'], [0.1, 0.4], 5),
-  F('mackerel', 'mackerel', 'mackerel', ['shore'], ['temperate', 'warm'], [0.2, 1], 5, { hunter: true }),
+  F('cod', 'cod', 'cod', ['shore', 'sea'], ['cold', 'temperate'], [1, 8], 4, { hunter: true }),
+  F('haddock', 'haddock', 'haddock', ['shore', 'sea'], ['cold', 'temperate'], [0.5, 2], 3),
+  F('herring', 'herring', 'herring', ['shore', 'sea'], ['cold', 'temperate'], [0.1, 0.4], 5),
+  F('mackerel', 'mackerel', 'mackerel', ['shore', 'sea'], ['temperate', 'warm'], [0.2, 1], 5, { hunter: true }),
   F('plaice', 'plaice', 'plaice', ['shore'], ['cold', 'temperate'], [0.3, 2], 4, { shallows: true }),
   F('bass', 'sea bass', 'sea bass', ['shore'], ['temperate', 'warm'], [0.5, 4], 3, { hunter: true }),
   F('mullet', 'grey mullet', 'grey mullet', ['shore'], ['temperate', 'warm'], [0.5, 3], 3, { shallows: true }),
   F('sea_bream', 'sea bream', 'sea bream', ['shore'], ['warm'], [0.3, 2], 4),
-  F('sardine', 'sardine', 'sardines', ['shore'], ['warm'], [0.05, 0.15], 5),
+  F('sardine', 'sardine', 'sardines', ['shore', 'sea'], ['warm'], [0.05, 0.15], 5),
+  // The open sea, fished from a ship.
+  F('ling', 'ling', 'ling', ['sea'], ['cold', 'temperate'], [2, 12], 2, { hunter: true }),
+  F('halibut', 'halibut', 'halibut', ['sea'], ['cold'], [4, 30], 1, { hunter: true }),
+  F('bonito', 'bonito', 'bonito', ['sea'], ['temperate', 'warm'], [1, 6], 4, { hunter: true }),
+  F('dorado', 'dorado', 'dorado', ['sea'], ['warm'], [2, 14], 3, { hunter: true }),
+  F('tunny', 'tunny', 'tunny', ['sea'], ['temperate', 'warm'], [8, 45], 1, { hunter: true }),
   // The waters of the deep (from 4 December 2026: living off the deep): blind and pale, in its lakes,
   // streams and sunless seas.
   F('cavefish', 'blind cavefish', 'blind cavefish', ['lake', 'river', 'shore'], ['deep'], [0.1, 0.6], 6, { shallows: true }),

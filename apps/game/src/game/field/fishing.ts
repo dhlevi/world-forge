@@ -6,7 +6,7 @@
 import { inTheDeep } from '../camp';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
-import { GROUND_TILES } from '@worldforge/core/local/tiles';
+import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { FISH_BY_ID, type Fish } from '../../actors/data/fish';
 import { Health } from '../../actors/health';
 import { itemName, makeItem, type Item } from '../../actors/items/item';
@@ -33,6 +33,8 @@ export class Fishing extends FieldWork {
   water(x: number, y: number): FishingWater | null {
     const g = this.g;
     if (!g.map.loaded(x, y)) return null;
+    // Over a ship's rail (game/water/deck.ts): the sea she is on, or the river.
+    if (this.s.deck.on) return this.rail(x, y) ? (this.s.voyages.v?.kind === 'river' ? { water: 'river', deep: true, plenty: 1 } : { water: 'sea', deep: true, plenty: 1 }) : null;
     // On the land, or (from 4 December 2026) the waters of the deep at the wanderer's level.
     const z = inTheDeep(g) ? g.z : null;
     const gd = GROUND_TILES[g.map.groundAt(x, y, z)];
@@ -42,10 +44,15 @@ export class Fishing extends FieldWork {
     return fishingWater(gd.name, gd.water, g.map.waterAt(x, y) === 'salt', near);
   }
 
+  /** Whether a tile is the rail of the ship the wanderer is on. */
+  private rail(x: number, y: number): boolean {
+    return this.g.z === null && OBJECT_TILES[this.g.map.objectAt(x, y, null)]?.name === 'ship_rail';
+  }
+
   /** Whether still water is frozen over (rivers run too fast to freeze but at their edges). */
   private frozen(w: FishingWater): boolean {
     if (inTheDeep(this.g)) return false;
-    return w.water !== 'shore' && this.s.skyNow.iceCm >= 3 && (w.water === 'lake' || this.s.skyNow.iceCm >= 15);
+    return w.water !== 'shore' && w.water !== 'sea' && this.s.skyNow.iceCm >= 3 && (w.water === 'lake' || this.s.skyNow.iceCm >= 15);
   }
 
   /** The odds of a bite at a water now (or at a time), with this gear and bait. */
@@ -87,8 +94,12 @@ export class Fishing extends FieldWork {
     const here = x === g.px && y === g.py;
     const w = this.water(x, y);
     const has = (d: string) => inv.d.items.some((i) => i.def === d);
-    const line = this.lines.at(x, y);
-    if (w) {
+    const line = this.lines.at(x, y), aboard = this.s.deck.on;
+    // (There are hand-lines aboard any ship, for whoever will use one, and the cook's leavings to bait them.)
+    if (w && aboard) {
+      const how = has('fishing_rod') ? 'with your rod' : 'with one of the ship\'s hand-lines';
+      out.push({ id: 'fishhour', label: `Fish over the side here for an hour, ${how} (Fishing)` }, { id: 'fishtwo', label: 'Fish over the side here for two hours' }, { id: 'fishone', label: 'Fish over the side here until you catch one' });
+    } else if (w) {
       const ice = this.frozen(w);
       const cut = ice && !(fellingTool(inv) || has('fish_spear') || has('spear')) ? 'The water is frozen over, and you have nothing to cut a hole with.' : null;
       if (has('fishing_rod')) {
@@ -237,7 +248,7 @@ export class Fishing extends FieldWork {
         if (q <= quarters) return;
         quarters = q;
         const b = gear === 'rod' ? hookBait(inv) : null;
-        const { o, list } = this.odds(w, gear, b?.kind ?? null);
+        const { o, list } = this.odds(w, gear, b?.kind ?? (this.s.deck.on ? 'flesh' : null));
         const r = mulberry32(hashString(`fish#${x},${y}#${g.time}`));
         if (r() >= biteChance(o)) return;
         const f = whichFish(list, o, r);
@@ -255,7 +266,7 @@ export class Fishing extends FieldWork {
           if (span === 'one') return false;
         } else {
           lost++;
-          this.s.say(grade === 'fumble' && gear === 'rod' ? 'Something big takes the hook and snaps the line; you tie on another.' : gear === 'spear' ? 'Your spear glances off a fish, and it is gone.' : 'A fish takes the bait and slips off the hook at the bank.');
+          this.s.say(grade === 'fumble' && gear === 'rod' ? 'Something big takes the hook and snaps the line; you tie on another.' : gear === 'spear' ? 'Your spear glances off a fish, and it is gone.' : this.s.deck.on ? 'A fish takes the bait, and is off the hook again at the ship\'s side.' : 'A fish takes the bait and slips off the hook at the bank.');
         }
       },
     });

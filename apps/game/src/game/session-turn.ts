@@ -8,6 +8,7 @@ import type { PlaySession } from './session';
 import { background } from '../app/errors';
 import { Body, Magic, Skills } from '../actors/components';
 import { SHELTERS } from './camp';
+import { growthTick } from './growth';
 import { isBlizzard } from './weather/storms';
 import { DEEP_Z } from '@worldforge/core/local/deep';
 import { Illness } from '../actors/illness';
@@ -165,6 +166,7 @@ export function bodyTurn(ps: PlaySession, t: number): void {
   }
   // Skills at work: swimming, hard going, wear on the feet (game/practice.ts).
   ps.practice.time(dt, game.activity, ps.invSlow());
+  growthTick(ps, dt, game.activity, ps.invSlow());
   ps.practice.flush();
   game.activity = 'rest';
   ps.describe(t);

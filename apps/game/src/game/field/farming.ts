@@ -27,8 +27,8 @@ import { Skills } from '../../actors/components/index';
 import { CROPS, type CropDef } from '../../actors/data/crops';
 import { itemDef } from '../../actors/items/defs';
 import { makeItem, type Item } from '../../actors/items/item';
-import { DUNG_SOIL, DUNG_TILE } from '../../rules/husbandry';
-import { bearing, cleared, cropOf, daylight, forecast, herbCrop, LIFT, passDay, PLANT, REAP, REAP_BARE, REAPED, SOIL, SOIL_MOST, SOW, stageWord, TILL, BED_TIMES, WATER, WATER_IN, WATER_R, WEED, WEED_BARE, type FieldDay, type Plot } from '../../rules/farming';
+import { DUNG_SOIL, DUNG_TILE, STOCK, type Beast } from '../../rules/husbandry';
+import { bearing, cleared, cropOf, daylight, forecast, herbCrop, LIFT, passDay, PLANT, PLOUGH_NEAR, PLOUGH_R, PLOUGH_S, REAP, REAP_BARE, REAPED, SOIL, SOIL_MOST, SOW, stageWord, TILL, TREE, BED_TIMES, WATER, WATER_IN, WATER_R, WEED, WEED_BARE, type FieldDay, type Plot } from '../../rules/farming';
 import { INGREDIENT } from '../../rules/alchemy';
 import { HELPER, HELPERS_MOST, HOME_R, skillPace } from '../../rules/homestead';
 import { cap, chebXY } from '../../util';
@@ -120,10 +120,15 @@ export class Farming extends FieldWork {
   }
 
   private async till(x: number, y: number, bed: boolean): Promise<string> {
-    const g = this.g, each = this.tool(TILL)!;
+    const each = this.tool(TILL)!;
     const tiles = this.patch(x, y, (a, b) => !this.plotAt(a, b) && !this.whyNoTill(a, b));
     const done = await this.over(tiles, each * (bed ? BED_TIMES : 1), bed ? 'Digging garden beds' : 'Breaking the ground');
-    if (!done.length) return '';
+    return done.length ? `You ${bed ? 'dig over' : 'break'} ${done.length} paces of ground: ${this.broken(done, bed)}.` : '';
+  }
+
+  /** Tiles broken for the first time. What soil it is, in words. */
+  private broken(done: [number, number][], bed: boolean): string {
+    const g = this.g;
     let soil = 0;
     for (const [a, b] of done) {
       const s = SOIL[GROUND_TILES[g.map.ground(a, b)].name];
@@ -132,10 +137,49 @@ export class Farming extends FieldWork {
       if (g.map.objectAt(a, b, null)) g.map.setObject(a, b, 0);
       g.map.setGroundKept(a, b, G(bed ? 'garden_bed' : 'field'));
     }
-    const h = this.homeOf(x, y);
+    const h = done.length ? this.homeOf(done[0][0], done[0][1]) : undefined;
     if (h) this.clim[h.id] = this.s.weather.point;
     if (this.day < 0) this.day = this.today();
-    return `You ${bed ? 'dig over' : 'break'} ${done.length} paces of ground: ${soil > 0.95 ? 'deep dark soil, as good as any' : soil > 0.75 ? 'good soil' : soil > 0.5 ? 'middling soil' : 'thin, poor soil'}.`;
+    return soil > 0.95 ? 'deep dark soil, as good as any' : soil > 0.75 ? 'good soil' : soil > 0.5 ? 'middling soil' : 'thin, poor soil';
+  }
+
+  // ---- The plough -----------------------------------------------------------------------------------
+
+  /** The beast on the halter that would draw a plough: the strongest of them there. */
+  private drawer(): Beast | undefined {
+    const g = this.g;
+    return this.s.stock.led().filter((b) => (STOCK[b.kind].draws ?? 0) > 0 && this.s.stock.grown(b) && chebXY(b.x, b.y, g.px, g.py) <= PLOUGH_NEAR).sort((a, b) => STOCK[b.kind].draws! * b.cond - STOCK[a.kind].draws! * a.cond)[0];
+  }
+  private furrows(x: number, y: number): [number, number][] {
+    const out: [number, number][] = [];
+    for (let dy = -PLOUGH_R; dy <= PLOUGH_R; dy++) for (let dx = -PLOUGH_R; dx <= PLOUGH_R; dx++) {
+      const p = this.plotAt(x + dx, y + dy);
+      if (p ? !p.crop && !p.bed && p.weeds > 0.02 : !this.whyNoTill(x + dx, y + dy)) out.push([x + dx, y + dy]);
+    }
+    return out;
+  }
+  whyNoPlough(x: number, y: number): string | null {
+    const b = this.drawer();
+    if (!b) return 'It wants a beast to draw it: a cow, a bull or a horse, full grown, on its halter beside you.';
+    if (b.cond < 0.35) return `The ${this.s.stock.name(b)} has not the strength for it: feed ${b.female ? 'her' : 'him'} up first.`;
+    if (this.s.skyNow.frozen || this.s.skyNow.snowCm >= 3) return 'The ground is frozen hard.';
+    return this.furrows(x, y).length ? null : 'There is nothing here to plough.';
+  }
+  /** Five paces by five, new ground and bare field alike, turned over behind a beast. */
+  private async plough(x: number, y: number): Promise<string> {
+    const b = this.drawer(), all = this.furrows(x, y);
+    if (!b || !all.length) return '';
+    const done = await this.over(all, PLOUGH_S / (STOCK[b.kind].draws! * (0.5 + 0.5 * b.cond)), 'Ploughing');
+    if (!done.length) return '';
+    const fresh = done.filter(([a, c]) => !this.plotAt(a, c));
+    for (const [a, c] of done) {
+      const p = this.plotAt(a, c);
+      if (p) p.weeds = 0;
+    }
+    const soil = this.broken(fresh, false);
+    b.cond = Math.max(0.1, b.cond - 0.004 * done.length);
+    check(this.s.player!, 'agriculture', { difficulty: 15, now: this.g.time });
+    return `Up and back behind the ${this.s.stock.name(b)}, and ${done.length} paces of ground lie turned over in long furrows${fresh.length ? `: ${soil}` : ', the weeds under them'}.`;
   }
 
   private add(p: Plot): void {
@@ -171,7 +215,7 @@ export class Farming extends FieldWork {
     const { clim, doy } = this.season(), f = forecast(c, clim, doy);
     if ('why' in f) return { when: '', why: f.why === 'cold' ? 'The ground is too cold for it yet: wait for warmer days.' : f.why === 'frost' ? 'It is too late in the year: the frost would have it before it was ripe.' : 'It would never ripen in this country.' };
     const m = MONTHS[Math.floor((((doy + f.days) % 365) / 365) * 12)];
-    if (c.kind === 'fruit') return { why: null, when: `first grapes in some ${Math.max(2, Math.round(f.days / 365))} years, and each summer after` };
+    if (c.kind === 'fruit') return { why: null, when: `first ${c.tree?.fruit ?? 'grapes'} in some ${Math.max(2, Math.round(f.days / 365))} years, and each summer after` };
     return { why: null, when: f.days > 60 ? `ripe about ${m}, in some ${Math.round(f.days / 30)} months` : `ripe in some ${Math.round(f.days / 7)} weeks` };
   }
 
@@ -179,10 +223,12 @@ export class Farming extends FieldWork {
     const p0 = this.plotAt(x, y)!, seed = this.seeds(p0).find((q) => q.id === id);
     if (!seed) return '';
     const herb = seed.c.kind === 'herb', all = this.patch(x, y, (a, b) => {
+      // (A tree is set by itself, where it is pointed out.)
+      if (seed.c.tree && (a !== x || b !== y)) return false;
       const p = this.plotAt(a, b);
       return !!p && !p.crop && (!!p.bed || (!herb && seed.c.kind !== 'spice'));
     }).sort((a, b) => chebXY(a[0], a[1], x, y) - chebXY(b[0], b[1], x, y)).slice(0, seed.n);
-    const done = await this.over(all, herb ? PLANT : SOW, `${herb ? 'Planting' : 'Sowing'} ${seed.c.name}`);
+    const done = await this.over(all, seed.c.tree ? TREE : herb ? PLANT : SOW, `${herb || seed.c.tree ? 'Planting' : 'Sowing'} ${seed.c.name}`);
     if (!done.length) return '';
     const a = this.s.player!, r = check(a, herb ? 'herbalism' : 'agriculture', { difficulty: 15, now: this.g.time });
     const hand = { fine: 1.08, success: 1, near: 0.93, fail: 0.82, fumble: 0.65 }[r.grade];
@@ -191,6 +237,7 @@ export class Farming extends FieldWork {
     else this.use(seed.c.seed, done.length);
     this.show();
     const w = this.ripeWords(seed.c);
+    if (seed.c.tree) return `You dig the hole wide, spread the roots in it, and tread the earth down about the ${itemDef(seed.c.seed).name}.${hand > 1 ? ' It stands as if it had grown there.' : hand < 0.9 ? ' It leans a little.' : ''}${w.when ? ` Look for ${w.when.replace(/^first/, 'the first')}.` : ''}`;
     return `You ${herb ? 'set out' : 'sow'} ${done.length} paces of ${seed.c.name}${hand > 1 ? ', even and well covered' : hand < 0.9 ? ', none too evenly' : ''}. ${w.when ? (seed.c.kind === 'fruit' ? `Look for ${w.when.replace(/^first/, 'the first')}.` : `If the weather is kind it should be ${w.when.replace(/^ripe/, herb ? 'full grown' : 'ripe')}.`) : ''}`.trim();
   }
 
@@ -274,14 +321,14 @@ export class Farming extends FieldWork {
   private async reap(x: number, y: number): Promise<string> {
     const p0 = this.plotAt(x, y)!, c = this.crop(p0)!, cut = c.kind === 'grain';
     const same = this.patch(x, y, (a, b) => this.ripe(this.plotAt(a, b)) && this.plotAt(a, b)!.crop === p0.crop);
-    const done = await this.over(same, cut ? this.tool(REAP, REAP_BARE)! : LIFT, cut ? `Reaping the ${c.name}` : `Gathering the ${c.name}`);
+    const done = await this.over(same, cut ? this.tool(REAP, REAP_BARE)! : c.tree ? LIFT * 4 : LIFT, cut ? `Reaping the ${c.name}` : `Gathering the ${c.name}`);
     if (!done.length) return '';
     const r = check(this.s.player!, c.kind === 'herb' ? 'herbalism' : 'agriculture', { difficulty: 10, now: this.g.time });
     const got = this.bring(done.map(([a, b]) => this.plotAt(a, b)!), REAPED[r.grade]);
     const words = got.map((it) => `${it.qty} ${it.qty === 1 ? itemDef(it.def).name : itemDef(it.def).plural ?? `${itemDef(it.def).name}s`}${it.ingName ? ` of ${c.name}` : ''}`);
     const left = this.stow(got);
     this.show();
-    return `You ${cut ? 'reap and bind' : c.kind === 'herb' ? 'cut' : 'take up'} ${words.length ? [...new Set(words)].join(', ') : 'next to nothing'}${r.grade === 'fail' || r.grade === 'fumble' ? ' (a good part of it spoilt in the taking)' : ''}.${left.length ? ' What you cannot carry lies at your feet.' : ''}`;
+    return `You ${cut ? 'reap and bind' : c.kind === 'herb' ? 'cut' : c.tree ? 'pick' : 'take up'} ${words.length ? [...new Set(words)].join(', ') : 'next to nothing'}${r.grade === 'fail' || r.grade === 'fumble' ? ' (a good part of it spoilt in the taking)' : ''}.${left.length ? ' What you cannot carry lies at your feet.' : ''}`;
   }
 
   // ---- The skill menu -------------------------------------------------------------------------------
@@ -308,6 +355,7 @@ export class Farming extends FieldWork {
     const g = this.g, out: TileAction[] = [];
     if (this.s.state.mode !== 'local' || g.z !== null || !this.homeOf(x, y)) return out;
     const p = this.plotAt(x, y);
+    if (this.count('plough') && !p?.crop && !p?.bed && !this.s.homesteads.planAt(x, y)) out.push({ id: 'farm:plough', label: 'Plough the ground here (Agriculture, five paces by five)', why: this.whyNoPlough(x, y) });
     if (!p) {
       const gr = GROUND_TILES[g.map.ground(x, y)]?.name ?? '';
       if (!(gr in SOIL) || this.s.homesteads.planAt(x, y)) return out;
@@ -323,7 +371,7 @@ export class Farming extends FieldWork {
     const h = this.homeOf(x, y)!, heap = this.s.stock.dung[h.id] ?? 0;
     if (heap >= DUNG_TILE && p.soil < SOIL_MOST - 0.02) out.push({ id: 'farm:dung', label: `Dig in dung from the heap (enough for ${Math.floor(heap / DUNG_TILE)} paces)`, why: this.tool(TILL) === null ? 'You need a spade or a hoe.' : null });
     if (c && !p.dead && p.wet < 0.5) out.push({ id: 'farm:water', label: 'Water the rows here', why: this.whyNoWater(x, y) });
-    if (c && !this.ripe(p)) out.push({ id: 'farm:clear', label: p.dead ? `Clear away the dead ${c.name}` : `Dig in the ${c.name}, and clear the ground` });
+    if (c && !this.ripe(p)) out.push({ id: 'farm:clear', label: p.dead ? `Clear away the dead ${c.name}` : `${c.tree ? 'Grub up' : 'Dig in'} the ${c.name}, and clear the ground` });
     if (!c) {
       const seeds = this.seeds(p);
       for (const q of seeds) {
@@ -342,6 +390,7 @@ export class Farming extends FieldWork {
     if (a.why) return this.s.say(a.why);
     let said = '';
     if (id === 'farm:till' || id === 'farm:bed') said = await this.till(x, y, id === 'farm:bed');
+    else if (id === 'farm:plough') said = await this.plough(x, y);
     else if (!p) return;
     else if (id === 'farm:look') said = this.look(p);
     else if (id.startsWith('farm:sow:')) said = await this.sow(x, y, id.slice(9));
@@ -496,6 +545,7 @@ export class Farming extends FieldWork {
     if (!c || g < 0.12) return 0;
     if (p.dead) return objectId('patch_bare') ?? 0;
     if (c.kind === 'grain' || c.id === 'maize') return g < 0.3 ? 0 : objectId('crops') ?? 0;
+    if (c.tree) return objectId(g < 0.3 ? 'patch_bare' : 'apple_tree') ?? 0;
     if (c.kind === 'fruit') return objectId(g < 0.2 ? 'patch_bare' : 'vines') ?? 0;
     return objectId(c.kind === 'herb' && g < 0.4 ? 'patch_bare' : g < 0.35 ? 'ferns' : 'herb_patch') ?? 0;
   }
@@ -508,7 +558,7 @@ export class Farming extends FieldWork {
     for (const p of this.plots) {
       if (!g.map.loaded(p.x, p.y)) continue;
       const want = this.tile(p), on = g.map.objectAt(p.x, p.y, null);
-      if (on === want || (on && !/^(crops|herb_patch|ferns|patch_bare|vines)$/.test(OBJECT_TILES[on]?.name ?? ''))) continue;
+      if (on === want || (on && !/^(crops|herb_patch|ferns|patch_bare|vines|apple_tree)$/.test(OBJECT_TILES[on]?.name ?? ''))) continue;
       // (Nothing solid grows up under anyone's feet.)
       if (!OBJECT_TILES[want]?.pass && ((g.px === p.x && g.py === p.y) || g.personAt(p.x, p.y, null) || this.s.fauna.at(p.x, p.y))) continue;
       g.map.setObjectAt(p.x, p.y, null, want);

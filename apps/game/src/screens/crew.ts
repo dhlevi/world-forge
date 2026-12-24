@@ -5,6 +5,7 @@
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
+import type { Post } from '../rules/crew';
 import type { OwnShip } from '../game/water/ships';
 import type { PlayScreen } from './play';
 import CrewView from './views/CrewView.vue';
@@ -39,6 +40,9 @@ export class CrewScreen extends Screen {
   }
   async makeUp(): Promise<void> {
     this.said(await this.crew.makeUp(this.ship));
+  }
+  raise(post: Post): void {
+    this.said(this.crew.raise(this.ship, post));
   }
   /** Asked twice. */
   dismiss(id: string): void {

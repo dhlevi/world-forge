@@ -138,6 +138,7 @@ watch(() => st.log.length, () => void nextTick(() => logEl.value?.scrollTo({ top
         <button @click="screen.land()">{{ port ? `Go ashore at ${port.name}` : 'Row ashore' }}</button>
         <button v-if="screen.hasDeck" @click="screen.deck()">{{ screen.onDeck ? 'Back to the deck' : 'Go up on deck' }} <kbd>G</kbd></button>
         <button v-if="!screen.onDeck" @click="screen.bide()">Lie here a day</button>
+        <button v-if="!screen.onDeck && !port" title="All hands at the lines: fish for the stores" @click="screen.bide(true)">Fish here a day, for the stores</button>
       </div>
       <div v-else class="acts">
         <p v-if="own && crew" class="dim small">A crew of {{ crew.n }}, {{ crew.mood }}; stores for {{ crew.days }} days.</p>

@@ -54,6 +54,8 @@ export const WEED: [string, number][] = [['hoe', 120], ['wooden_hoe', 160], ['si
 export const WEED_BARE = 300;
 export const REAP: [string, number][] = [['scythe', 80], ['sickle', 180], ['knife', 420], ['stone_knife', 480]];
 export const REAP_BARE = 720, LIFT = 150, SOW = 70, PLANT = 180, WATER = 60, BED_TIMES = 1.5;
+/** Setting a tree. Ploughing: tiles about, seconds a tile behind a cow in good heart, and how near the beast must stand. */
+export const TREE = 1500, PLOUGH_R = 2, PLOUGH_S = 110, PLOUGH_NEAR = 3;
 /** What carries water to a bed. */
 export const WATER_IN = ['bucket', 'cooking_pot', 'waterskin', 'jug'];
 /** Tiles off that water may be fetched from. */
@@ -94,6 +96,9 @@ export function usualC(clim: { warm: number; cold: number; lat: number }, doy: n
 
 /** How far on a vine is, of its first growth, once its grapes are taken: the rest is a summer's. */
 export const VINE_AGAIN = 0.55;
+/** (A tree has the less to grow, and the shorter summers will do for it.) */
+const TREE_AGAIN = 0.75;
+const again = (c: CropDef): number => (c.tree ? TREE_AGAIN : VINE_AGAIN);
 
 /** What will come of sowing a crop on a day of the year, as the seasons usually go: the days till it is ripe, or what stops it. */
 export function forecast(c: CropDef, clim: { warm: number; cold: number; lat: number }, doy: number): { days: number } | { why: 'cold' | 'frost' | 'never' } {
@@ -102,7 +107,7 @@ export function forecast(c: CropDef, clim: { warm: number; cold: number; lat: nu
   // Vines: a share of their growth each year, or a country too cool for them.
   if (c.kind === 'fruit') {
     for (let i = 0; i < 365; i++) grow += dayGrowth(c, usualC(clim, i), daylight(clim.lat, i));
-    return grow < 0.3 ? { why: 'never' } : { days: Math.round(Math.max(1, Math.ceil(1 / grow) - 0.6) * 365) };
+    return grow < (c.tree ? 0.22 : 0.3) ? { why: 'never' } : { days: Math.round(Math.max(1, Math.ceil(1 / grow) - 0.6) * 365) };
   }
   for (let i = 0; i < 400; i++) {
     const t = usualC(clim, (doy + i) % 365);
@@ -130,7 +135,7 @@ export function passDay(p: Plot, d: FieldDay, c: CropDef | undefined): void {
     // Left standing: grain sheds, and the rest runs to seed or rots; an herb only waits.
     // (A vine's grapes left into the frost are lost, and the vine sleeps till spring.)
     if (c.kind === 'fruit' && (d.low < -2 || p.over > 45)) {
-      p.grow = VINE_AGAIN;
+      p.grow = again(c);
       p.over = 0;
     }
     if (!c.perennial && p.over > 28) p.health = Math.max(0, (p.health ?? 1) - 0.025);
@@ -158,7 +163,7 @@ export function bearing(p: Plot, c: CropDef, today: number): number {
 /** A plot after its crop is taken: bare again, the ground the poorer (or the richer); an herb grows again from the root. */
 export function cleared(p: Plot, c: CropDef): void {
   if (c.perennial && !p.dead) {
-    p.grow = c.kind === 'fruit' ? VINE_AGAIN : 0.35;
+    p.grow = c.kind === 'fruit' ? again(c) : 0.35;
     p.over = 0;
     p.soil = Math.max(SOIL_LEAST, p.soil - TIRES / 4);
     return;
