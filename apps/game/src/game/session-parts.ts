@@ -31,6 +31,7 @@ export function exportParts(s: PlaySession): SaveParts {
     ships: s.ships.export(),
     piracy: s.piracy.export(),
     rovers: s.rovers.export(),
+    rivals: s.rivals.export(),
     marque: s.marque.export(),
     raids: s.raids.export(),
     party: s.company.export(),
@@ -67,6 +68,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.ships.import(r?.ships);
   s.piracy.import(r?.piracy);
   s.rovers.import(r?.rovers);
+  s.rivals.import(r?.rivals);
   s.marque.import(r?.marque);
   s.raids.import(r?.raids);
   s.prison.import(r?.prison);

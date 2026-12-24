@@ -16,6 +16,7 @@ import type { HandsSave } from './hands';
 import type { PartySave } from './party';
 import type { SceneData } from './scene';
 import type { PiracyData } from './water/piracy';
+import type { RivalsData } from './rivals';
 import type { RoversData } from './water/rovers';
 import type { Letter } from './water/marque';
 import type { RaidsData } from './water/raids';
@@ -132,6 +133,8 @@ export interface SaveParts {
   piracy?: PiracyData;
   /** What has passed with the pirates who have a name; a letter of marque held; and ships come after at anchor (game/water/rovers.ts, marque.ts, raids.ts). */
   rovers?: RoversData;
+  /** Others in the trade (game/rivals.ts). */
+  rivals?: RivalsData;
   marque?: Letter;
   raids?: RaidsData;
   /** Held in the cells (game/law/prison.ts; justice.md, J2). */

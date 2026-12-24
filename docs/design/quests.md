@@ -547,6 +547,30 @@ draws attention and competition; the player can eliminate the competition, or jo
   rising in the east while a trade war chokes the west); one close at hand keeps the player from
   facing several clocks of doom at once.
 
+### Rivals, as built (23 December 2026; backlog N49)
+
+**Decided (23 December 2026):** rivals are reckoned with on paper, not walked about the world. Each has a name, a skill, a job in
+hand, a place they have gone to and a memory of the wanderer. They become people only where the wanderer meets them. Nothing of a
+fight out of sight could be seen but how it ended, and a roll by skill and danger gives that.
+
+Built in `rules/rivals.ts`, `game/rivals.ts` and `game/events/rivals.ts`; tested by `rivals-test.ts`. The player is told of them as
+"others in the trade" (a rival, in this game, is also an enemy from one's own life).
+
+- **Who:** three to a city and two to a town, up to six about any place. Each is a fighter, a hunter, a delver or a courier; fair,
+  proud, greedy or grim; alone, or with one or two others.
+- **The same boards.** Of the notices that suit them, half are taken by someone during the week, and two in five of the rest are
+  **open to all comers**: they pay a quarter more, to whoever is first. No more than half of a board is ever taken. A notice that is
+  not open belongs to the wanderer once taken. What has become of each is scrawled under it.
+- **How it ends for them:** done; back without it (it can be had again, and they mend for eight days); or not back at all.
+- **Not back:** they lie hurt where they went for five days. The place is on the travel map once heard of. Tended in time, they get
+  home and do not forget it. After that there are bones, their gear and a last page. In time someone else takes their place.
+- **Met** on the road, in a town, or already at the place the wanderer has come to. Of a job both are after: a wager (20 copper), going
+  in together for half the pay, paying them half its worth to stand aside, a false trail (Deception; it costs them four days, and
+  they may find out), or a warning (Intimidation). One with nothing in hand may be hired for a week.
+- **They remember.** Beaten, lied to or attacked, some bear a grudge, and come to settle it.
+- **The journal** has a page of them (Shift+Q, Others in the trade). They are talked of in the towns.
+- **Not yet:** rivals after a Big Bad, contracts the wanderer posts for them to take, and finding one at home in their own town.
+
 ## The storyteller
 
 **Proposed.** As in RimWorld, a storyteller paces what reaches the player:
@@ -750,7 +774,7 @@ found. The journal (Shift+Q) shows the work in hand and behind, its level, the p
 what is left to do in it, the leads and what was found at them, the marks it was done with, and
 what has happened, told in the first person from the facts.
 
-**Not yet built:** Big Bads and their clocks, rivals, contracts the player posts, the checks of the
+**Not yet built:** Big Bads and their clocks, contracts the player posts, the checks of the
 eight task types still named only (Make, Perform, Work, Protect, Sabotage, Rescue, Lift, Dispose), the Secret mark, templates 3 and 4, and a grammar of telling chosen by the character's
 traits (the facts are kept apart from the telling, in `game/quests/telling.ts`, so it can come
 later). The storyteller's pacing came with stage Q4 (see "Events and the storyteller, as built").

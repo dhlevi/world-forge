@@ -48,6 +48,7 @@ import { FEUD, MESSENGER, RIVAL } from './events/ties';
 import { CAMP, PATROL, WAR_W } from './events/army';
 import { HUNTERS, PILGRIMS, WARDENS, WAYFARER_W } from './events/wayfarers';
 import { BAILIFFS, BEGGAR, GUEST, HAWKER, RAIDERS, SETTLERS, TAXMAN } from './events/homestead';
+import { ADVENTURER, COMRADE } from './events/rivals';
 import { preyHere, SLAYERS, SLAYERS_AGAIN_D, SLAYERS_W } from './events/slayers';
 
 /** Bounty hunters on a fugitive's trail (J4): how often (a weight beside the rest), and the days at least between them. */
@@ -57,12 +58,12 @@ export const HUNTERS_W = 3, HUNTERS_AGAIN_D = 4;
 const KINDS: Record<EventKind, EventKindDef> = {
   cart: CART, wounded: WOUNDED, wolfboy: WOLFBOY, pedlar: PEDLAR, caravan: CARAVAN, lost: LOST,
   thief: THIEF, brawl: BRAWL, fire: FIRE, festival: FESTIVAL, cry: CRY, drunk: DRUNK, collector: COLLECTOR,
-  rival: RIVAL, feud: FEUD, messenger: MESSENGER, patrol: PATROL, camp: CAMP, wardens: WARDENS, pilgrims: PILGRIMS, hunters: HUNTERS, slayers: SLAYERS,
+  rival: RIVAL, feud: FEUD, messenger: MESSENGER, patrol: PATROL, camp: CAMP, wardens: WARDENS, pilgrims: PILGRIMS, hunters: HUNTERS, slayers: SLAYERS, adventurer: ADVENTURER, comrade: COMRADE,
   // Those who come to the wanderer's homestead (H7), sent by game/home-world.ts, not by the storyteller.
   guest: GUEST, beggar: BEGGAR, hawker: HAWKER, raiders: RAIDERS, taxman: TAXMAN, bailiffs: BAILIFFS, settlers: SETTLERS,
 };
 
-export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims' | 'hunters' | 'slayers' | 'guest' | 'beggar' | 'hawker' | 'raiders' | 'taxman' | 'bailiffs' | 'settlers';
+export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims' | 'hunters' | 'slayers' | 'guest' | 'beggar' | 'hawker' | 'raiders' | 'taxman' | 'bailiffs' | 'settlers' | 'adventurer' | 'comrade';
 type Where = 'road' | 'wilds' | 'town';
 
 /** A person of an event, by their part in it. */
@@ -98,16 +99,16 @@ export interface EventsData {
 
 /** What can happen where, and how often (weights), before the storyteller's adjustments. */
 const WEIGHTS: Record<Where, Partial<Record<EventKind, number>>> = {
-  road: { cart: 3, wounded: 2, wolfboy: 2, pedlar: 2, rival: 2, feud: 1, messenger: 2, caravan: 2, lost: 1 },
-  wilds: { wounded: 2, wolfboy: 2, rival: 1, feud: 1, messenger: 1, lost: 2 },
-  town: { thief: 3, brawl: 2, fire: 1, festival: 1, messenger: 2, rival: 2, cry: 3, drunk: 3, collector: 8 },
+  road: { cart: 3, wounded: 2, wolfboy: 2, pedlar: 2, rival: 2, feud: 1, messenger: 2, caravan: 2, lost: 1, adventurer: 2 },
+  wilds: { wounded: 2, wolfboy: 2, rival: 1, feud: 1, messenger: 1, lost: 2, adventurer: 1 },
+  town: { thief: 3, brawl: 2, fire: 1, festival: 1, messenger: 2, rival: 2, cry: 3, drunk: 3, collector: 8, adventurer: 3 },
 };
 /** Hours between events (most of a day), and the quiet after one (a day or two); the first not before half a day. */
 const GAP_H = 20, QUIET_H = [24, 48], FIRST_H = 12;
 /** Days before the same kind happens again. */
 const AGAIN_D = 3;
 /** How long an event's people stay about (hours). */
-const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12, wardens: 2, pilgrims: 4, hunters: 3, slayers: 3, guest: 4, beggar: 3, hawker: 4, raiders: 2, taxman: 4, bailiffs: 3, settlers: 5 };
+const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12, wardens: 2, pilgrims: 4, hunters: 3, slayers: 3, guest: 4, beggar: 3, hawker: 4, raiders: 2, taxman: 4, bailiffs: 3, settlers: 5, adventurer: 3, comrade: 12 };
 /** What happens in a town only after dark (20:00 to 05:00), and only by day. */
 const NIGHT = new Set<EventKind>(['cry', 'drunk']), DAY = new Set<EventKind>(['thief', 'fire', 'festival']);
 /** Events that press on the wanderer (only one at a time). */
@@ -176,6 +177,8 @@ export class Events {
       if (poor && (k === 'cart' || k === 'wolfboy' || k === 'fire')) w *= 2;
       if (k === 'rival' && !this.rivalAway()) continue;
       if (k === 'feud' && !this.feudAway()) continue;
+      // Others in the trade, where there are any about (game/rivals.ts).
+      if (k === 'adventurer' && !this.s.rivals.meetable().length) continue;
       if (k === 'messenger' && !this.s.life.ties().length) continue;
       // Men of a house come to collect a debt overdue to it, in its town (game/town/vice.ts; N5).
       if (k === 'collector' && !this.collectorDebt()) continue;

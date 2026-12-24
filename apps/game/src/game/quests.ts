@@ -245,6 +245,8 @@ export class Quests implements QuestEngine {
       const q = this.make(t, giver, c, seed, { lon: site.lon, lat: site.lat });
       if (q && !out.some((x) => x.title === q.title)) out.push(this.known(q));
     }
+    // Others in the trade have read them too (game/rivals.ts).
+    this.s.rivals.post(site, out);
     return out;
   }
 
@@ -307,6 +309,9 @@ export class Quests implements QuestEngine {
     if (this.list.some((x) => x.id === q.id && x.state !== 'offered')) return 'You have that work in hand already.';
     const t = TEMPLATE_BY_ID.get(q.template);
     if (!t) return 'That work is no longer to be had.';
+    const theirs = this.s.rivals.whyNot(q);
+    if (theirs) return theirs;
+    this.s.rivals.took(q);
     const now = this.g.time;
     q.state = 'active';
     q.took = now;

@@ -57,6 +57,8 @@ export const TIMED_ORDER = [
   ['hands', 'action'],
   // The party: following, coming to the wanderer's aid, their pay and their leaving (game/party.ts).
   ['party', 'action'],
+  // Others in the trade, and what they are at (game/rivals.ts).
+  ['rivals', 'hour'],
 ] as const satisfies readonly (readonly [string, Cadence])[];
 
 export type TimedPart = (typeof TIMED_ORDER)[number][0];

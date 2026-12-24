@@ -54,6 +54,7 @@ import { Justice } from './law/justice';
 import { Quests } from './quests';
 import { Life } from './life';
 import { Events } from './events';
+import { Rivals } from './rivals';
 import { Below } from './below/below';
 import { Deep } from './deep/deep';
 import { DeepPolitics } from './deep/deep-politics';
@@ -367,6 +368,8 @@ export class PlaySession {
   readonly whereabouts = new Whereabouts(this);
   /** Events and the storyteller who paces them (game/events.ts). */
   readonly events: Events;
+  /** Others in the trade, after the same work (game/rivals.ts). */
+  readonly rivals = new Rivals(this);
   /** The numbered places of caves, dungeons, groves and caverns: told, stocked (game/below/below.ts). */
   readonly below: Below;
   /** The travel map of the deep (game/deep/deep.ts). */
@@ -1208,6 +1211,7 @@ export class PlaySession {
       this.ships.crew.tick(t);
       this.ships.beach();
     },
+    rivals: (t) => this.rivals.tick(t),
     burnables: (t) => this.burnables.tick(t),
     fires: (t) => this.fires.tick(t),
     oils: (t) => this.oils.tick(t),

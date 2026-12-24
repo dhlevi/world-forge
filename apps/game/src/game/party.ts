@@ -296,6 +296,15 @@ export class Party {
     }
   }
 
+  /** Another in the trade goes in with the wanderer on a job, till it is done (game/events/rivals.ts). */
+  ally(r: Resident, quest: string): void {
+    const now = this.g.time;
+    this.reckon(false);
+    this.join({ p: JSON.parse(JSON.stringify(r.p)) as PlacedPerson, sort: 'cause', cause: quest, terms: 'own', wage: 0, paidTo: now, payAt: now + PAY_DAYS * DAY, since: now, mode: 'follow', movedAt: now }, r.actor);
+    r.kept = 'follow';
+    r.path = null;
+  }
+
   /** One of the wanderer's own ship comes along, on her wages (game/water/crew.ts); and goes back to her, as they are now. */
   enlist(p: PlacedPerson, a: Actor): void {
     const now = this.g.time;

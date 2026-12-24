@@ -94,6 +94,12 @@ export class NoticesScreen extends Screen {
     return w;
   }
 
+  /** What is scrawled under a notice by now, by others in the trade (game/rivals.ts). */
+  trade(q: Quest): string | null {
+    void this.state.version;
+    return this.play.session.rivals.board(q)?.line ?? null;
+  }
+
   /** Why a notice cannot be read (or sounded out), if it cannot. */
   why(q: Note): string | null {
     const w = this.writing(q).text;
@@ -106,6 +112,8 @@ export class NoticesScreen extends Screen {
     // Those who post work will not deal with a known villain (game/law/reputation.ts).
     const shunned = this.play.session.reputation.shunned(this.play.session.reputation.scopeOf(this.site.id));
     if (shunned) return `Whoever posted it will have nothing to do with ${shunned}.`;
+    const theirs = this.play.session.rivals.whyNot(q as Quest);
+    if (theirs) return theirs;
     const w = this.writing(q).text;
     if (w.reading === 'all' || w.reading === 'some') return null;
     return w.reading === 'letters' && w.understood >= 0.6 ? null : 'You can sound out its letters, but not follow what it says.';

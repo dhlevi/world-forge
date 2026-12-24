@@ -56,6 +56,18 @@ export class JournalScreen extends Screen {
     return this.play.session.quests.bindingOf(q);
   }
 
+  /** Others in the trade: those heard of or met (game/rivals.ts). */
+  get rivals() {
+    void this.state.version;
+    return this.play.session.rivals.known();
+  }
+
+  /** Who else is after a quest in hand, if it is open to all (game/rivals.ts). */
+  race(q: Quest): string | null {
+    void this.state.version;
+    return this.play.session.rivals.race(q);
+  }
+
   // ---- Your name (docs/design/reputation.md; from review, 10 December 2026) ------------------------
 
   /** What is known of the ingredients met (docs/design/alchemy.md, Stage A1; game/alchemy/alchemy.ts). */

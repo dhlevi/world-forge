@@ -14,6 +14,9 @@ const q = computed(() => (void ui.version, void ui.selected, screen.chosen));
 const NAME = '#name';
 /** The page of ingredients known (screens/journal.ts, HERBS). */
 const HERBS = '#herbs';
+/** The page of others in the trade. */
+const TRADE = '#trade';
+const rivals = computed(() => (void ui.version, screen.rivals));
 const herbs = computed(() => (void ui.version, screen.herbs));
 const name = computed(() => (void ui.version, screen.name));
 /** Every quest state (game/quests/model.ts, QuestState), so none shows without a word. */
@@ -36,6 +39,7 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
       <div class="list">
         <button :class="{ on: ui.selected === NAME }" @click="ui.selected = NAME">Your name</button>
         <button :class="{ on: ui.selected === HERBS }" @click="ui.selected = HERBS">Ingredients</button>
+        <button :class="{ on: ui.selected === TRADE }" @click="ui.selected = TRADE">Others in the trade</button>
         <h3>In hand</h3>
         <p v-if="!active.length" class="dim">Nothing. Notice boards and the people you meet may have work.</p>
         <button v-for="x in active" :key="x.id" :class="{ on: x.id === ui.selected }" @click="ui.selected = x.id">{{ x.title }}</button>
@@ -47,6 +51,11 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
         <p class="dim">What you know of the plants, minerals and beasts' parts you have met: Herbalism tells a plant's effects, Alchemy a mineral's, and tasting one tells what it does; brewing, a teacher and a book teach more. What was not learnt by looking it over is marked with how it was learnt.</p>
         <p v-if="!herbs.length" class="dim">Nothing yet. Forage with Herbalism, or buy from an apothecary.</p>
         <p v-for="h in herbs" :key="h.name"><b>{{ h.name }}</b>: {{ h.effects.length ? h.effects.join(', ') : 'nothing known' }}<span v-if="h.effects.length < h.of" class="dim"> ({{ h.of - h.effects.length }} more not yet known)</span></p>
+      </div>
+      <div v-else-if="ui.selected === TRADE" class="body">
+        <div class="title">Others in the trade</div>
+        <p v-if="!rivals.length" class="dim">None that you know of yet. They read the same notice boards as you, and are talked of in the towns.</p>
+        <p v-for="x in rivals" :key="x.key"><b>{{ x.name }}</b> <span class="dim">({{ x.who }})</span><br>{{ x.doing }} {{ x.word }}</p>
       </div>
       <div v-else-if="ui.selected === NAME" class="body">
         <div class="title">Your name</div>
@@ -89,6 +98,7 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
         <div class="title">{{ q.title }} <span class="dim">({{ stateWord(q) }})</span></div>
         <p>{{ q.text }}</p>
         <p class="dim">{{ q.reward.copper || q.giver.kind !== 'person' ? 'For' : 'With' }} {{ q.giver.kind === 'place' ? `${q.giver.name}, in ${q.giver.siteName}` : q.giver.kind === 'person' ? `${q.giver.given}, the ${q.giver.name}, of ${q.giver.siteName ?? 'the country'}` : q.giver.name }}<template v-if="q.reward.copper">; {{ q.reward.copper }} copper</template>. It is {{ LEVEL[q.level] }}.<template v-if="q.state === 'active' && q.deadline"> Wanted by {{ day(q.deadline) }}.</template></p>
+        <p v-if="screen.race(q)" class="race">{{ screen.race(q) }}</p>
         <p v-if="q.marks?.length" class="dim">Done {{ q.marks.map((m) => MARK[m]).join(', ') }}.</p>
         <template v-if="q.state === 'active'">
           <h3>{{ q.parts[q.parts.length - 1]?.title ?? 'To do' }}</h3>
@@ -110,6 +120,7 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
 </template>
 
 <style scoped>
+.race { color: var(--accent); }
 .journal { width: min(820px, 96vw); max-height: 88vh; display: flex; flex-direction: column; gap: 8px; }
 .name { font-size: 1.3em; color: var(--accent); }
 .cols { display: flex; gap: 12px; min-height: 0; overflow: auto; flex-wrap: wrap; }

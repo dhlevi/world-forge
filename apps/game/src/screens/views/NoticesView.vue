@@ -47,6 +47,7 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
           <p class="sounded">{{ screen.writing(q).text.read }}</p>
           <div class="dim">You sound out the letters{{ screen.writing(q).text.understood > 0 ? `, and know ${Math.round(screen.writing(q).text.understood * 10)} words in 10 of it from hearing them spoken` : '' }}; you make out a sum: {{ q.reward.copper }} copper.</div>
         </template>
+        <p v-if="screen.trade(q)" class="trade">{{ screen.trade(q) }}</p>
       </template>
       <div class="row">
         <span v-if="screen.why(q)" class="dim">{{ screen.why(q) }}</span>
@@ -121,6 +122,7 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
 .mixed { font-style: italic; }
 .sounded { font-style: italic; color: var(--dim); }
 .said { color: var(--accent); }
+.trade { font-style: italic; color: var(--accent); }
 .gossip { border-style: dashed; }
 .poster .face { gap: 8px; align-items: flex-start; }
 .poster.self { border-color: var(--bad, #a33); }

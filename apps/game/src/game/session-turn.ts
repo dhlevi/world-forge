@@ -44,7 +44,10 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   // What happens about the wanderer, as the storyteller paces it.
   // (At sea on a ship's deck there is only the ship: game/water/deck.ts.)
   const aboard = ps.deck.on;
-  if (!aboard) ps.events.run();
+  if (!aboard) {
+    ps.rivals.turn();
+    ps.events.run();
+  }
   const asking = aboard ? null : ps.quests.prepareHere();
   if (asking) background(asking, 'the game');
   // The numbered places of caves, dungeons and groves about: told, and their treasure laid.

@@ -188,6 +188,8 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
     const said = t.replace(/^They say /, '').replace(/, they say\./, '.').replace(/ I would not go near it\.| Somebody saw to it\.| It will not stay empty long, mark me\.| The birds have come back, folk say\./, '');
     add(/moved into/.test(t) ? 'Beware' : 'Good news', `${said.charAt(0).toUpperCase()}${said.slice(1)}`, 'a well-wisher');
   }
+  // One gone after the board's own work, and not come back (game/rivals.ts).
+  for (const line of s.rivals.news(site.lon, site.lat).filter((t) => /should have been back/.test(t)).slice(0, 1)) add('Not come back', line, 'a friend');
   // Word from the ships, in a port (game/water/sea-news.ts; water.md, W5).
   for (const line of seaNews(s, site.id).slice(0, 2)) add('Word from the ships', line, 'the harbour master');
   // The pirates of these waters (game/water/rovers.ts).
