@@ -30,3 +30,6 @@ export function fill(text: string, words: Record<string, string>, firstPerson = 
     return k !== lower ? cap(w) : w;
   });
 }
+
+/** An hour of the day in words. */
+export const hourWords = (h: number): string => (h === 0 || h === 24 ? 'midnight' : h === 12 ? 'noon' : h < 12 ? `${h} in the morning` : h < 18 ? `${h - 12} in the afternoon` : `${h - 12} in the evening`);

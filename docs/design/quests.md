@@ -726,8 +726,8 @@ place reached, or leads followed), Investigate (clues found by a check, every ha
 place, until enough), Defeat (so many of a kind killed once the part has begun, dying of wounds
 dealt counting too), Talk (with a person, or at a place, with options that branch), Survive (so
 long lived through), and Escort (a person seen safely to a place: see "Escort, as built", below).
-The others in the table (Make, Perform, Work, Protect, Sabotage, Rescue, Lift, Dispose) are named
-but not yet checked, so no template can use them yet.
+Make, Lift and Dispose came later, and Perform, Work, Protect, Sabotage and Rescue last (see "Holding, freeing,
+spoiling, performing and labouring, as built", below): every type in the table is now checked.
 
 **In the code** (docs/architecture.md, The quest engine): every type's check is in
 `game/quests/checks.ts`, one entry per type: run each turn (Explore, Investigate, Survive), on a kill
@@ -796,10 +796,35 @@ found. The journal (Shift+Q) shows the work in hand and behind, its level, the p
 what is left to do in it, the leads and what was found at them, the marks it was done with, and
 what has happened, told in the first person from the facts.
 
-**Not yet built:** Big Bads and their clocks, the checks of the
-eight task types still named only (Make, Perform, Work, Protect, Sabotage, Rescue, Lift, Dispose), the Secret mark, templates 3 and 4, and a grammar of telling chosen by the character's
+**Not yet built:** Big Bads and their clocks, templates 3 and 4, and a grammar of telling chosen by the character's
 traits (the facts are kept apart from the telling, in `game/quests/telling.ts`, so it can come
 later). The storyteller's pacing came with stage Q4 (see "Events and the storyteller, as built").
+
+## Holding, freeing, spoiling, performing and labouring, as built (23 December 2026; backlog N49)
+
+The last five task types. Built in `game/quests/deeds.ts` (protect, rescue, sabotage) and `game/quests/labour.ts` (perform, work), with
+their work in `game/quests/tpl-deeds.ts`; tested by `deeds-test.ts`. All of it is work of the land above, not of the deep.
+
+**Spots.** Protect, sabotage and some rescues happen at a spot out in the country: a broken wagon, a sheepfold, a camp of outlaws. What
+lies there is laid on the map once, on the best open ground near the spot, as the wanderer comes near, and its people stand there until
+they are beaten, dead or gone.
+
+| Type | How it goes |
+|---|---|
+| Protect | A spot kept for so many hours, from when the wanderer comes there (after dark, for a night's watch). Two to four robbers, or beasts of the country, come once or twice from out of sight and make for it; work, waiting and sleep stop when they do. Left at it four minutes (beasts ten), they have what they came for, and so too if the wanderer is not there within a quarter of an hour. One coming lost of two: half the pay. All of them: it has failed |
+| Rescue | Someone bound in an outlaws' camp, or lying hurt in a ruin beyond its first room. They are cut loose (a minute), or patched up (Medicine, twenty minutes, tried again if it fails), and then go home with the wanderer as one escorted does. Dead, it has failed |
+| Sabotage | The stores of a camp, each spoilt quietly (five minutes) or burnt (half a minute, but the blaze rouses the camp); or, for the underworld, a stolen ring left at someone's house (Sleight of hand, if anyone is looking) |
+| Perform | An evening's music, tale or dance at an inn, words at a graveside, the music for a wedding: at its hours, by whichever skill the wanderer chooses |
+| Work | So many days of a labour, one a day, at its hours: a shop minded, the harvest, the night watch on a wall |
+
+- **Camps by night.** From ten to five all but one of the outlaws sleep.
+- **Creeping up on robbers.** Any robber now notices the wanderer from less far off when they sneak (14 tiles plainly; about half that
+  unskilled, less with skill), and one awake at a quest's camp by night from two thirds as far. Before, sneaking made no difference.
+- **Secret** is a mark now, for sabotage: none of the camp fought, nothing burnt, nobody looking on. It raises the pay a quarter.
+- **Performing and working** are always done; how well sets the pay (a third of it to a fifth over, the mean of the days), and all of it
+  done well is Thorough.
+- **A turn** (three in ten): a wagon's carter knows where the robbers came from, and their stores can be spoilt too.
+- **Rivals** take rescues and the spoiling of stores, as they take clearing. Contracts cannot hand any of these on.
 
 ## Escort, as built (28 November 2026)
 

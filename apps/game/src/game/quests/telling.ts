@@ -7,7 +7,7 @@
  */
 import type { Fact, Lead, Mark, Part, QTask, Quest } from './model';
 import { whoOf } from './model';
-import { moneyWords, num } from './words';
+import { hourWords, moneyWords, num } from './words';
 
 /** How a quest ended, by the way its last talk went. */
 const OUTCOME_WORDS: Record<string, string> = {
@@ -57,6 +57,16 @@ export function tellFact(f: Fact): string {
     case 'set-out': return `I set out for ${f.where} with ${f.who}.`;
     case 'waits': return `${f.who} waits for me where I left them.`;
     case 'hired': return `${f.who} saw to it for you, for money: ${(f.what ?? 'the work').replace(/^[A-Z]/, (c) => c.toLowerCase())}.`;
+    case 'holding': return `I took up my watch at ${f.where}.`;
+    case 'held': return `They came for ${f.where}, and were beaten off.`;
+    case 'half-lost': return `They got something of what they came for from ${f.where}.`;
+    case 'kept': return `My watch at ${f.where} was over, and it stood.`;
+    case 'freed': return `I freed ${f.who}.`;
+    case 'noticed': return `I was seen at ${f.where}.`;
+    case 'planted': return `I left it at ${f.where}, and nobody saw.`;
+    case 'spoilt': return `I left nothing worth having at ${f.where}.`;
+    case 'performed': return f.why === 'poor' ? 'I did what I was asked, though not well.' : 'I did what I was asked, and it went well.';
+    case 'worked': return `I did the work${(f.n ?? 1) > 1 ? `, ${num(f.n!)} days of it` : ''}${f.why === 'poor' ? ', though not all of it well' : ', and did it well'}.`;
     case 'alone': return `${f.who} went on alone for ${f.where}.`;
     case 'arrived-alone': return `${f.who} came to ${f.where} alone${f.why === 'robbed' ? ', robbed on the way' : ''}.`;
     case 'escorted': return `I brought ${f.who} safely to ${f.where}.`;
@@ -111,6 +121,15 @@ export function todoLines(q: Quest, part: Part | undefined, c: TellingContext): 
       case 'deliver': return k.siteId ? `${k.label}, and leave it at an inn, tavern, market or hall there.` : `${k.label}.`;
       case 'survive': return `${k.label}: ${Math.max(0, Math.ceil(((k.since ?? 0) + (k.seconds ?? 0) - c.now) / 86400))} days more.`;
       case 'explore': return k.leads ? `${k.label}: follow the leads.` : `${k.label.replace(/ seen$/, '')}: go and see it, ${c.distWords(k)}.`;
+      case 'protect': {
+        if (k.since === undefined) return `${k.label}: go there${k.between ? ', and be there after dark' : ''}, ${c.distWords(k.spot ?? {})}.`;
+        const left = Math.max(0, Math.ceil((k.since + (k.seconds ?? 0) - c.now) / 3600));
+        return `${k.label}: ${left ? `${num(left)} hour${left === 1 ? '' : 's'} more` : 'until they are beaten off'}.`;
+      }
+      case 'rescue': return `${k.label}: ${k.spot?.name ?? k.at?.name ?? 'the place'}, ${c.distWords(k.spot ?? k.at ?? {})}.${k.held?.how === 'bound' ? ' (By night, all but one of them sleep.)' : ' (Beyond the first of its rooms.)'}`;
+      case 'sabotage': return k.spot ? `${k.label}, ${c.distWords(k.spot)}${k.spot.stores && k.got ? `: ${num(k.spot.stores.length)} left` : ''}. (By night, all but one of them sleep.)` : `${k.label}, by the skill menu, close by the house${k.role && c.home(q.roles[k.role]?.id ?? '') ? ' (marked on the town\'s plan)' : ''}.`;
+      case 'perform':
+      case 'work': return `${k.label}, for ${toWhom(q, k.role)}${k.between ? `, between ${hourWords(k.between[0])} and ${hourWords(k.between[1])}` : ''}${(k.count ?? 1) > 1 ? `: ${k.got ? num(k.got) : 'none'} of the ${num(k.count!)} days done` : ''}.`;
       case 'investigate': return `${k.label}: search there.`;
       case 'escort': {
         const es = q.escort;

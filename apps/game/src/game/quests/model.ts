@@ -20,7 +20,7 @@ export type TaskType =
   | 'defeat' | 'protect' | 'sabotage' | 'rescue' | 'survive' | 'investigate' | 'lift' | 'dispose';
 export const TASK_TYPES: readonly TaskType[] = ['collect', 'retrieve', 'make', 'deliver', 'escort', 'explore', 'talk', 'perform', 'work', 'defeat', 'protect', 'sabotage', 'rescue', 'survive', 'investigate', 'lift', 'dispose'];
 /** The types the engine can check so far; a template using another fails the load-time check. */
-export const BUILT_TYPES: ReadonlySet<TaskType> = new Set<TaskType>(['collect', 'make', 'retrieve', 'deliver', 'escort', 'explore', 'talk', 'defeat', 'survive', 'investigate', 'lift', 'dispose']);
+export const BUILT_TYPES: ReadonlySet<TaskType> = new Set<TaskType>(['collect', 'make', 'retrieve', 'deliver', 'escort', 'explore', 'talk', 'defeat', 'survive', 'investigate', 'lift', 'dispose', 'protect', 'rescue', 'sabotage', 'perform', 'work']);
 
 /** The four marks of how a task was done (quests.md, Rewards). */
 export type Mark = 'fast' | 'clean' | 'thorough' | 'secret';
@@ -130,9 +130,36 @@ export interface QTask {
   by?: 'burn' | 'bury' | 'set' | 'kindle';
   lifts?: boolean;
   heart?: number;
-  /** Survive: how long, from when. */
+  /** Survive or protect: how long, from when. */
   seconds?: number;
   since?: number;
+  /**
+   * Protect, rescue or sabotage (game/quests/deeds.ts): the spot out in the country, what lies there
+   * (`set`), whose it is (`keeper`, a trade), where it was laid on the map, and the stores left.
+   */
+  spot?: { lon: number; lat: number; name: string; set: string; keeper?: string; laid?: { x: number; y: number }; stores?: [number, number][] };
+  /** Those who hold it, or come for it: how many (at each coming, `waves` of them), of a species if beasts. */
+  foes?: { n: number; waves?: number; species?: string };
+  /** The people of it now, and the one whose place it is. */
+  folk?: PlacedPerson[];
+  keeper?: PlacedPerson;
+  /** Protect: each coming (when, come, last looked at, seconds at what they came for, how it ended), and when last looked. */
+  waves?: { at: number; came?: boolean; saw?: number; warned?: boolean; harm?: number; end?: 'held' | 'lost' }[];
+  looked?: number;
+  told?: boolean;
+  /** Rescue: the ruin they are in. */
+  at?: { lon: number; lat: number; name: string };
+  /** Rescue: how they are held, who they are, once on the map, and whether they have been seen. */
+  held?: { how: 'bound' | 'hurt'; p?: PlacedPerson; seen?: boolean };
+  /** Perform or work (game/quests/labour.ts): the skills it takes, how hard, the hours it is done in and how many it takes; the last day done, and whether any of it was poor. */
+  skills?: string[];
+  dc?: number;
+  between?: [number, number];
+  shift?: number;
+  said?: string;
+  as?: Record<string, string>;
+  lastDay?: number;
+  poor?: boolean;
   /** A type it becomes if its role stops being valid (Pivot), and the words then. */
   pivot?: { type: TaskType; label: string };
   /** Done in a town, one of its people takes up a role bound later (quest depth). */
@@ -253,4 +280,9 @@ export interface EscortState {
 
 export interface QuestsData {
   list: Quest[];
+}
+
+/** Whether a role is this person or this place. */
+export function isRole(r: RoleRef | null | undefined, who: QuestWho): boolean {
+  return !!r && ((r.kind === 'person' && r.id === who.personId) || (r.kind === 'place' && !!who.placeId && r.placeId === who.placeId));
 }

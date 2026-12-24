@@ -168,6 +168,7 @@ export class Rivals {
   static workOf(q: Quest): Work | null {
     const t = TEMPLATE_BY_ID.get(q.template), k = t?.beats.find((b) => b.id === t.start)?.tasks[0];
     if (!t || !k || t.urgent || t.faction || t.rogue) return null;
+    if (k.type === 'rescue' || (k.type === 'sabotage' && k.spot)) return 'clear';
     if (k.type === 'defeat') return k.at || k.waitsAt ? 'clear' : 'hunt';
     if (k.type === 'explore' || k.type === 'investigate') return 'look';
     return k.type === 'deliver' && !/^sea_/.test(t.id) ? 'carry' : null;

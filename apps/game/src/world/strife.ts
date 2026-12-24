@@ -100,6 +100,8 @@ export class Strife {
   onWide: (r: Resident, o: Resident, blow: NaturalBlow) => void = () => {};
   /** Whether a band thinks the wanderer's company too strong to go for (rules/threat.ts). */
   wary: (band: number) => boolean = () => false;
+  /** How near (tiles) a robber must be to notice the wanderer: less of one who creeps, or in the dark about a camp (game/quests/deeds.ts, `noticeAt`). */
+  noticeAt: (r: Resident) => number = () => 14;
   /** One who cannot yield nor flee, and fights to the death (a were in its frenzy: Stage L1). */
   fightsToDeath: (r: Resident) => boolean = () => false;
   /** Someone cries out for the watch (a victim, a witness): those of the watch near come. */
@@ -183,7 +185,7 @@ export class Strife {
     const band = r.p.homeId;
     const was = this.robbedBy.get(band);
     if (was !== undefined && g.time - was < 86400) return;
-    if (cheb(r, g.px, g.py) > 14 || g.z !== r.z || !g.isVisible(r.x, r.y)) return;
+    if (cheb(r, g.px, g.py) > this.noticeAt(r) || g.z !== r.z || !g.isVisible(r.x, r.y)) return;
     // Brigands in a town's streets (worker/streets.ts) strike only at one alone: no watch in sight
     // of the wanderer, and no more than one other about.
     if (band.startsWith('brigands:')) {

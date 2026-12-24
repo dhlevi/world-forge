@@ -837,6 +837,13 @@ export class PlaySession {
     this.game.say(text);
   }
 
+  /** Something the wanderer must know of at once: work and waiting stop for it, and sleep. */
+  rouse(why: string): void {
+    this.placed.ring(why);
+    this.body.alarm = true;
+    this.field.cancelWalk();
+  }
+
   /** The party's place (lon/lat). */
   party(): [number, number] {
     return this.travel.party();

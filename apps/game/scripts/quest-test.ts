@@ -142,7 +142,7 @@ async function main(): Promise<void> {
   broken.beats[0].tasks.push({ type: 'defeat', role: 'obstacle', nearM: 500, label: 'x' } as never);
   const faults = checkTemplates([broken]);
   ok(faults.some((f) => /a distance for kills, but no place to measure it from/.test(f)), 'a distance for kills with no place is caught');
-  ok(faults.some((f) => /unknown task type "explor"/.test(f)) && faults.some((f) => /"nowhere" that does not exist/.test(f)) && faults.some((f) => /beat lost cannot be reached/.test(f)) && faults.some((f) => /lost: the quest ends here, but it is not an aftermath/.test(f)) && faults.some((f) => /optional, so it must be skipped/.test(f)) && faults.some((f) => /"rescue" is not checked by the engine yet/.test(f)), `a broken template is caught (${faults.length} faults)`);
+  ok(faults.some((f) => /unknown task type "explor"/.test(f)) && faults.some((f) => /"nowhere" that does not exist/.test(f)) && faults.some((f) => /beat lost cannot be reached/.test(f)) && faults.some((f) => /lost: the quest ends here, but it is not an aftermath/.test(f)) && faults.some((f) => /optional, so it must be skipped/.test(f)) && faults.some((f) => /a rescue needs one bound at a spot with foes/.test(f)), `a broken template is caught (${faults.length} faults)`);
 
   // Every type the templates may use has a check, and every check is for a type they may use.
   const unchecked = [...BUILT_TYPES].filter((t) => !CHECKED_TYPES.has(t)), unlisted = [...CHECKED_TYPES].filter((t) => !BUILT_TYPES.has(t));

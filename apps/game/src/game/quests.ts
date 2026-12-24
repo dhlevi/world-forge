@@ -44,6 +44,7 @@ import type { RepType } from '../world/reputation';
 import { NOTORIOUS } from './law/reputation';
 import { carriedFor, countKill, HANDOVERS, TURN_CHECKS } from './quests/checks';
 import { dispose, disposals } from './quests/places';
+import { captiveTask, deedActs, deedFolk, doDeed, freed } from './quests/deeds';
 import { companionsOf, escortRobbed, releaseWard, wardsOf } from './quests/escort';
 import type { QuestEngine, QuestsCtx } from './quests/engine';
 import { bearingOf, dirTo, metres, offset } from './quests/geo';
@@ -417,6 +418,7 @@ export class Quests implements QuestEngine {
     if (k.at) {
       const at = q.roles[k.at];
       if (at?.placeId) out.place = at.placeId;
+      if (at?.lon !== undefined && k.type === 'rescue') out.at = { lon: at.lon, lat: at.lat!, name: whoOf(at) };
       if (k.lifts && at?.heart !== undefined) out.heart = at.heart;
     }
     if (k.plant) out.plant = { def: k.plant.def, name: fill(k.plant.name, w) };
@@ -449,8 +451,19 @@ export class Quests implements QuestEngine {
     if (k.pivot) out.pivot = { type: k.pivot.type, label: cap(fill(k.pivot.label, w)) };
     if (k.hours) {
       out.seconds = k.hours * 3600;
-      out.since = this.g.time;
+      // (A watch at a place begins when the wanderer comes there: game/quests/deeds.ts.)
+      if (k.type !== 'protect') out.since = this.g.time;
     }
+    const spot = k.spot ? q.roles[k.spot] : null;
+    if (spot?.lon !== undefined && k.set) out.spot = { lon: spot.lon, lat: spot.lat!, name: whoOf(spot), set: k.set, ...(k.keeper ? { keeper: k.keeper } : {}) };
+    if (k.foes) {
+      const sp = r?.kind === 'species' && k.type === 'protect' ? SPECIES_BY_ID.get(r.species!.split(',')[0]) : undefined;
+      const n = k.foes[0] + (hashString(`${q.seed}#${id}#foes`) % (k.foes[1] - k.foes[0] + 1));
+      out.foes = { n: sp ? Math.min(n, sp.group[1]) : n, ...(k.waves ? { waves: k.waves } : {}), ...(sp ? { species: sp.id } : {}) };
+    }
+    if (k.held) out.held = { how: k.held };
+    if (k.skills) Object.assign(out, { skills: k.skills, ...(k.dc ? { dc: k.dc } : {}), ...(k.shift ? { shift: k.shift } : {}), ...(k.said ? { said: fill(k.said, w) } : {}), ...(k.as ? { as: Object.fromEntries(Object.entries(k.as).map(([s, x]) => [s, fill(x, w)])) } : {}) });
+    if (k.between) out.between = k.between;
     if (k.binds && (!k.binds.ifFlag || q.flags.some((f) => new RegExp(`^(${k.binds!.ifFlag})$`).test(f)))) out.binds = { role: k.binds.role, ...(k.binds.trades ? { trades: k.binds.trades } : {}) };
     if (k.flagOnDone) out.clue = { ...(out.clue ?? { skills: [], dc: 0 }), flag: k.flagOnDone };
     if (r && (k.type === 'explore' || k.type === 'investigate') && r.lon !== undefined && r.lat !== undefined) {
@@ -463,8 +476,10 @@ export class Quests implements QuestEngine {
         out.radiusM = 150;
       }
     }
-    if (k.type === 'deliver' && r) {
-      out.siteId = r.kind === 'site' ? r.id : undefined;
+    // Whose house a thing is to be left at: told where it is.
+    if (k.type === 'sabotage' && k.item && r?.kind === 'person' && r.siteId && r.lon !== undefined) this.s.whereabouts.know({ id: r.id, name: r.given ?? r.name, given: r.given ?? r.name, siteId: r.siteId, siteName: r.siteName ?? '', lon: r.lon, lat: r.lat!, fuzzM: 0, how: 'told', note: `told you for "${q.title}"`, t: this.g.time });
+    if ((k.type === 'deliver' || k.type === 'sabotage') && r) {
+      if (k.type === 'deliver') out.siteId = r.kind === 'site' ? r.id : undefined;
       if (k.item) {
         const it = makeItem(k.item.def, { name: fill(k.item.name, q.words) });
         it.quest = q.id;
@@ -575,6 +590,10 @@ export class Quests implements QuestEngine {
     if (counts.has('clean') && !q.spoilt.includes('clean')) met.push('clean');
     const optional = q.parts.flatMap((p) => p.tasks.filter((k) => k.optional || k.clue?.need));
     if (counts.has('thorough') && optional.length && optional.every((k) => k.done)) met.push('thorough');
+    // Work and performances all done well are thorough; and what was to be done unseen, was.
+    const deeds = q.parts.flatMap((p) => p.tasks.filter((k) => k.done && (k.type === 'perform' || k.type === 'work')));
+    if (!met.includes('thorough') && !optional.length && deeds.length && deeds.every((k) => !k.poor)) met.push('thorough');
+    if (types.has('sabotage') && !q.spoilt.includes('secret')) met.push('secret');
     q.marks = met;
     const factor = t?.reward.ifFlag && q.flags.includes(t.reward.ifFlag.flag) ? t.reward.ifFlag.factor : 1;
     const cap_ = q.giver.kind === 'person' ? MEANS_CAP[q.giver.means ?? 'middling'] ?? 0.5 : 0.75;
@@ -617,7 +636,23 @@ export class Quests implements QuestEngine {
 
   /** The people escorted (game/quests/escort.ts), kept in the world by the population while they go with the wanderer or wait. */
   wards(): PlacedPerson[] {
-    return wardsOf(this);
+    return [...wardsOf(this), ...deedFolk(this)];
+  }
+
+  /** Whether a person is one a quest in hand is to free (game/quests/deeds.ts). */
+  holding(id: string): boolean {
+    return !!captiveTask(this, id);
+  }
+
+  /** Frees them (from the menu of what to do with one bound). */
+  free(id: string): string {
+    const c = captiveTask(this, id);
+    if (!c) return '';
+    const text = freed(this, c.q, c.k);
+    this.g.time += 60;
+    this.g.say(text);
+    this.g.refresh();
+    return text;
   }
 
   /** Those escorted going along with the wanderer now (for a ship's fares: game/water/voyages.ts). */
@@ -801,11 +836,17 @@ export class Quests implements QuestEngine {
   fieldActions(): { id: string; label: string; why?: string | null }[] {
     return [
       ...this.nearPrize().map(({ q, r }) => ({ id: `quest:${q.id}`, label: `Round up ${whoOf(r)} and drive them along (Animal handling, half an hour)` })),
+      ...deedActs(this).map((d) => ({ id: `quest:deed:${d.what}:${d.q.id}:${d.k.id}`, label: d.label, why: d.why })),
       ...disposals(this).map(({ q, k, label, why }) => ({ id: `quest:dispose:${q.id}:${k.id}`, label, why })),
     ];
   }
 
   async fieldAct(id: string): Promise<void> {
+    if (id.startsWith('quest:deed:')) {
+      const d = deedActs(this).find((x) => `quest:deed:${x.what}:${x.q.id}:${x.k.id}` === id);
+      if (d && !d.why) await doDeed(this, d);
+      return;
+    }
     if (id.startsWith('quest:dispose:')) {
       const hit = disposals(this).find((x) => `quest:dispose:${x.q.id}:${x.k.id}` === id);
       if (hit && !hit.why) await dispose(this, hit.q, hit.k);
@@ -855,6 +896,8 @@ export class Quests implements QuestEngine {
         // Where a beast waits, and where it comes by night (a monster contract).
         if (k.type === 'defeat' && k.lair && k.lair.z === undefined) add(`${q.id}:${k.id}:lair`, k.byNight ? `${k.lair.name ?? 'Where it comes'}, by night` : k.lair.name ?? 'Its lair', q, k.lair);
         if (k.type === 'defeat' && k.ambush) add(`${q.id}:${k.id}:ambush`, `${k.ambush.name ?? 'Where it struck'}, by night`, q, k.ambush);
+        if (k.spot) add(`${q.id}:${k.id}:spot`, k.spot.name, q, k.spot);
+        if (k.type === 'rescue' && k.at) add(`${q.id}:${k.id}:place`, k.at.name, q, k.at);
         for (const key of [k.role, k.deliverTo]) {
           const r = key ? q.roles[key] : null;
           if (!r) continue;
@@ -922,6 +965,7 @@ export function questFame(q: Quest): [RepType, number][] {
   // A faction's own work: the order's charge as a fighter, alms as a friend to the folk; a cult's or the rebels' as a rogue (not told of).
   if (tpl?.faction?.includes('cult') || tpl?.faction?.includes('rebels')) return [['criminal', big]];
   if (tpl?.faction?.includes('faith')) return [['hero', 2 * big]];
+  if (types.has('rescue') || types.has('protect')) return [['hero', 4 * big], ['warrior', 2 * big]];
   if (types.has('defeat') || /bounty|contract|monster|beast|hunt|clear/.test(q.template)) return [['warrior', 4 * big], ['hero', 2 * big]];
   if (/supplies|goods|cargo|trade|merchant/.test(q.template)) return [['trader', 3 * big]];
   if (types.has('explore') || /scout|ruin|lore|book|omen|scholar/.test(q.template)) return [['academic', 3 * big], ['hero', big]];

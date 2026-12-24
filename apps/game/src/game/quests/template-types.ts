@@ -23,8 +23,8 @@ export const ON_MISSING: readonly OnMissing[] = ['abort', 'skip'];
 export const ON_INVALIDATED: readonly OnInvalidated[] = ['reassign', 'pivot', 'overtaken', 'waive', 'ignore', 'fail'];
 
 /** What must hold in the world for a template to be offered. */
-export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation' | 'town.plague' | 'town.open' | 'giver.rats' | 'giver.fox' | 'deep.war' | 'deep.ally' | 'deep.beasts' | 'deep.ruin' | 'deep.horror' | 'deep.city' | 'country.below' | 'town.port' | 'town.vampire' | 'town.were';
-export const PRECONDITIONS: readonly Precondition[] = ['giver.rats', 'giver.fox', 'country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation', 'town.plague', 'town.open', 'deep.war', 'deep.ally', 'deep.beasts', 'deep.ruin', 'deep.horror', 'deep.city', 'country.below', 'town.port', 'town.vampire', 'town.were'];
+export type Precondition = 'country.predator' | 'country.hide' | 'country.town' | 'country.lair' | 'country.monster' | 'town.sewer' | 'giver.keepsBeasts' | 'obligation' | 'town.plague' | 'town.open' | 'giver.rats' | 'giver.fox' | 'deep.war' | 'deep.ally' | 'deep.beasts' | 'deep.ruin' | 'deep.horror' | 'deep.city' | 'country.below' | 'country.land' | 'season.harvest' | 'town.port' | 'town.vampire' | 'town.were';
+export const PRECONDITIONS: readonly Precondition[] = ['giver.rats', 'giver.fox', 'country.predator', 'country.hide', 'country.town', 'country.lair', 'country.monster', 'town.sewer', 'giver.keepsBeasts', 'obligation', 'town.plague', 'town.open', 'deep.war', 'deep.ally', 'deep.beasts', 'deep.ruin', 'deep.horror', 'deep.city', 'country.below', 'country.land', 'season.harvest', 'town.port', 'town.vampire', 'town.were'];
 
 export type BeatKind = 'hook' | 'investigate' | 'complication' | 'confrontation' | 'aftermath';
 export const BEAT_KINDS: readonly BeatKind[] = ['hook', 'investigate', 'complication', 'confrontation', 'aftermath'];
@@ -47,6 +47,7 @@ export interface RoleSpec {
   below?: 'sewer' | 'crypt' | 'cave';
   /** townCursed: the kind of cursed one the town has seen (game/magic/sightings.ts). */
   cursedKind?: 'vampire' | 'were';
+  /** struckSpot: 'wagon', 'fold', 'camp', 'store' are spots held, or held by others (game/quests/deeds.ts). */
   /** townFolk: the trades wanted (a pattern); later: the trades preferred. */
   trades?: string;
   /**
@@ -116,8 +117,24 @@ export interface TaskSpec {
   by?: 'burn' | 'bury' | 'set' | 'kindle';
   /** Done, it lifts the curse on the place `at` and its land (game/below/curses.ts). */
   lifts?: boolean;
-  /** Survive: for how many hours. */
+  /** Survive or protect: for how many hours. */
   hours?: number;
+  /** Protect, rescue or sabotage: the role whose spot it is (a struckSpot), what lies there, and whose it is (a trade). */
+  spot?: string;
+  set?: 'wagon' | 'fold' | 'camp' | 'store';
+  keeper?: string;
+  /** Protect: how many come at a time, and how often (a role's beasts, if `role` is a species); rescue, sabotage: how many hold it. */
+  foes?: [number, number];
+  waves?: number;
+  /** Rescue: how the one in `role` is held: bound at the `spot`, or hurt in the place `at`. */
+  held?: 'bound' | 'hurt';
+  /** Perform, work: the skills (any one), how hard (DC.easy if not given), the hours of the day it is done in, how long a time, what is told of it, and what each skill is offered as. `count`: the shifts. */
+  skills?: string[];
+  dc?: number;
+  between?: [number, number];
+  shift?: number;
+  said?: string;
+  as?: Record<string, string>;
   /** A flag set when done, if the quest has a deeper cause. */
   flagOnDone?: string;
   /**

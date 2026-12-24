@@ -20,10 +20,11 @@ import { BELOW_JOBS, DEEP_JOBS, WAR_JOBS } from './tpl-deep';
 import { ARMY_JOBS, GUILD_JOBS } from './tpl-guilds';
 import { COMPANY_JOBS } from './tpl-company';
 import { SEA_JOBS } from './tpl-sea';
+import { DEED_JOBS } from './tpl-deeds';
 
 export * from './template-types';
 
-export const TEMPLATES: readonly Template[] = [...GUILD_JOBS, ...ARMY_JOBS, ...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE, ...PLAGUE_JOBS, ...WAR_JOBS, ...DEEP_JOBS, ...BELOW_JOBS, ...SEA_JOBS, ...COMPANY_JOBS];
+export const TEMPLATES: readonly Template[] = [...GUILD_JOBS, ...ARMY_JOBS, ...JOBS, ...TRADE_JOBS, ...TIE_JOBS, ...CONTRACTS, ...PLACE_JOBS, ESCORT, MISSING_HERD, CREDITOR, ...LIFE, ...PLAGUE_JOBS, ...WAR_JOBS, ...DEEP_JOBS, ...BELOW_JOBS, ...SEA_JOBS, ...COMPANY_JOBS, ...DEED_JOBS];
 export const TEMPLATE_BY_ID: ReadonlyMap<string, Template> = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 /**
@@ -84,6 +85,13 @@ export function checkTemplates(list: readonly Template[] = TEMPLATES): string[] 
         if (k.pivot && !BUILT_TYPES.has(k.pivot.type)) at(`beat ${b.id}: pivots to "${k.pivot.type}", which is not checked yet`);
         if (k.options && k.type !== 'talk') at(`beat ${b.id}: only a talk has options`);
         role(`beat ${b.id} alsoAt`, k.alsoAt);
+        // A spot held, or held by others: one of the country about, with what lies there; and what each type needs.
+        role(`beat ${b.id} spot`, k.spot);
+        if (k.spot && t.roles[k.spot] && (t.roles[k.spot].source !== 'struckSpot' || !k.set)) at(`beat ${b.id}: a spot at ${k.spot}, which is no spot of the country (struckSpot), or with nothing there (no \`set\`)`);
+        if (k.type === 'protect' && !(k.spot && k.foes && k.hours)) at(`beat ${b.id}: a protect needs a spot, foes and hours`);
+        if (k.type === 'rescue' && !(k.held === 'bound' ? k.spot && k.foes : k.held === 'hurt' && k.at)) at(`beat ${b.id}: a rescue needs one bound at a spot with foes, or hurt at a place`);
+        if (k.type === 'sabotage' && !(k.spot ? k.foes && k.set === 'store' : k.item && k.role)) at(`beat ${b.id}: a sabotage needs a store with foes, or a thing to leave at someone's`);
+        if ((k.type === 'perform' || k.type === 'work') && !k.skills?.length) at(`beat ${b.id}: a ${k.type} needs its skills`);
         role(`beat ${b.id} from`, k.from);
         if (k.leads === 'track' && !k.from) at(`beat ${b.id}: tracks, but from nowhere (no \`from\`)`);
         if (k.alsoAt && k.type !== 'defeat') at(`beat ${b.id}: only a defeat is waited for by night elsewhere`);

@@ -30,8 +30,13 @@ const KEPT: [RegExp, string[]][] = [[/shepherd/, ['sheep']], [/goatherd/, ['goat
 /** Who holds a fallen city of the deep, by kind (core lairs/deep.ts): those a bounty is paid on. */
 const RUIN_HOLDERS: Record<'beasts' | 'monsters', string> = { beasts: 'giant_spider,giant_centipede,cave_lizard,giant_rat', monsters: 'troll,ghoul,risen_dead,skeleton,wraith' };
 /** Where a beast last struck, by the kind of contract (a monster's: struckSpot). */
-const STRUCK: Record<'night' | 'lair', string[]> = {
+const STRUCK: Record<string, string[]> = {
   night: ['the sheepfold where it took the ewes', 'the byre where it took a cow', 'the lane where a carter was killed', 'the mill-race where it was seen', 'the cottage it broke into', 'the orchard where a boy was taken'],
+  // Spots held, or held by others (game/quests/deeds.ts).
+  wagon: ['the wagon with the broken axle', 'the wagon mired by the old road', 'the wagon that lost its wheel'],
+  fold: ['the high fold', 'the fold by the stream', 'the far fold'],
+  camp: ['the camp in the thickets', 'the camp under the bank', 'the camp in the hollow'],
+  store: ['the old charcoal pits', 'the hollow in the woods', 'the clearing by the stream'],
   lair: ['the road where travellers were killed', 'the charcoal burners\' camp it fell upon', 'the woodcutters\' clearing where it struck', 'the shepherd\'s hut it tore open', 'the ford where it took a drover'],
 };
 /** How far (km) from where it struck a beast's lair is looked for among the country's ruins and caves. */
@@ -134,6 +139,9 @@ export function holds(s: QuestsCtx, t: Template, giver: RoleRef, c: Country | nu
       case 'deep.horror': return !!c?.deep?.caverns?.some((x) => x.horror);
       case 'deep.city': return !!c?.deep;
       case 'country.below': return !!c?.below;
+      // The land above, not a city of the deep; and its harvest.
+      case 'country.land': return !!c && !c.deep;
+      case 'season.harvest': return s.sky.season === 'summer' || s.sky.season === 'autumn';
     }
     return false;
   });
@@ -291,9 +299,12 @@ export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country 
       case 'captive': {
         // One of the giver's people held by the enemy (U6, a ransom): named now, met when freed.
         const node = s.politics.nodeOf(giver.siteId ?? undefined), realm = s.politics.realm(s.politics.place(node)?.realmId);
-        const ci = realm?.culture ?? 0, cr = mulberry32(hashString(`captive#${seed}`)), female = cr() < 0.45, nm = personName(ci, female, cr);
+        const ci = realm?.culture ?? s.townCulture() ?? 0, cr = mulberry32(hashString(`captive#${seed}`)), female = cr() < 0.45, nm = personName(ci, female, cr);
         r = { kind: 'person', id: `captive:${seed}`, name: 'captive', given: nm.given, siteId: giver.siteId ?? null, siteName: giver.siteName, lon: at.lon, lat: at.lat };
         words[key] = nm.given;
+        words[`${key}He`] = female ? 'she' : 'he';
+        words[`${key}Him`] = female ? 'her' : 'him';
+        words[`${key}His`] = female ? 'her' : 'his';
         words.captiveCulture = String(ci);
         words.captiveFemale = female ? '1' : '';
         break;
@@ -369,8 +380,8 @@ export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country 
       case 'struckSpot': {
         // Where a beast last struck (a monster contract): a fold, a byre, a lane, some way out from the giver.
         const from = { lon: giver.lon ?? at.lon, lat: giver.lat ?? at.lat };
-        const spot = offset(from, rnd() * 360, 600 + rnd() * 1600);
-        const names = STRUCK[spec.kinds === 'lair' ? 'lair' : 'night'];
+        const spot = offset(from, rnd() * 360, spec.kinds === 'camp' || spec.kinds === 'store' ? 1800 + rnd() * 2200 : 600 + rnd() * 1600);
+        const names = STRUCK[spec.kinds ?? 'night'] ?? STRUCK.night;
         const nm = names[Math.floor(rnd() * names.length)];
         r = { kind: 'lair', id: `struck:${seed}:${key}`, name: nm, ...spot };
         words[`${key}Km`] = String(Math.max(1, Math.round(metres(at, spot) / 1000)));

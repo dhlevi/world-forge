@@ -5,6 +5,7 @@
  * the rest. The session builds its parts, then calls these (game/session.ts, the constructor); each
  * hook is a closure, so the order among them does not matter.
  */
+import { noticeAt } from './quests/deeds';
 import { dares } from '../rules/threat';
 import { setHelp } from '../actors/checks';
 import { TILE_M } from '@worldforge/core/local/chunk';
@@ -195,6 +196,7 @@ export function wireBubble(ps: PlaySession): void {
     // A were's bite at another (Stage L1), and a person in a beast's shape fighting with its claws and teeth.
     ps.strife.onFolkBlow = (r, o) => ps.magic.lycan.folk.struck(r, o);
     // A person set on by another (a were, a robber): the watch come against the attacker.
+    ps.strife.noticeAt = (r) => noticeAt(ps.senses.presence(), r.p.homeId.startsWith('raid:'));
     ps.strife.onSetUpon = (victim, by) => {
       // (One of the company answers for themselves: game/party-fight.ts.)
       if (ps.company.has(victim.p.id)) return;

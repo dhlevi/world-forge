@@ -17,6 +17,10 @@
  * | retrieve from a place | the thing planted there, found and handed over (HANDOVERS; game/quests/places.ts) |
  * | dispose | by the skill menu, where the wanderer stands (game/quests/places.ts, `dispose`); nothing to check each turn |
  * | escort | each turn: the person follows, waits, goes on alone, or arrives (TURN_CHECKS); asked in a talk to wait, come, or go alone (HANDOVERS); game/quests/escort.ts |
+ * | protect | each turn: a spot held for so long against those who come for it (TURN_CHECKS; game/quests/deeds.ts) |
+ * | rescue | one held at a spot or in a ruin, freed by the skill menu; their captors placed each turn (game/quests/deeds.ts) |
+ * | sabotage | stores spoilt, or a thing left at a house, by the skill menu; those who watch them each turn (game/quests/deeds.ts) |
+ * | perform, work | with the person or at the place it is for, at its hours (HANDOVERS; game/quests/labour.ts) |
  *
  * `CHECKED_TYPES` is every type with a check; the tests hold it equal to `BUILT_TYPES`.
  */
@@ -29,9 +33,11 @@ import { cap } from '../../util';
 import type { QuestEngine } from './engine';
 import { lurk } from './contract';
 import { carriedPlant, clears, lifts } from './places';
+import { protect, rescue, sabotage } from './deeds';
 import { escort, escortTalk } from './escort';
+import { labour } from './labour';
 import { metres } from './geo';
-import { whoOf, type QTask, type Quest, type QuestOption, type QuestWho, type RoleRef, type TaskType } from './model';
+import { isRole, whoOf, type QTask, type Quest, type QuestOption, type QuestWho, type TaskType } from './model';
 import { moneyWords, num } from './words';
 
 /** A check run each turn on a task not yet done, with where the wanderer is. */
@@ -62,7 +68,7 @@ const survive: TurnCheck = (e, q, k) => {
 
 /** The checks run each turn, by type. */
 export const TURN_CHECKS: Partial<Record<TaskType, TurnCheck>> = {
-  explore, investigate, survive, escort,
+  explore, investigate, survive, escort, protect, rescue, sabotage,
   // At a place (game/quests/places.ts): cleared of all that lives there; or a beast waiting at its lair (a contract).
   defeat: (e, q, k, here) => (k.place ? clears(e, q, k) : lurk(e, q, k, here)),
   lift: (e, q, k) => lifts(e, q, k),
@@ -92,10 +98,6 @@ export interface Handover {
   act(e: QuestEngine, q: Quest, k: QTask, opt?: string): string | null;
 }
 
-/** Whether a role is this person or this place. */
-export function isRole(r: RoleRef | null | undefined, who: QuestWho): boolean {
-  return !!r && ((r.kind === 'person' && r.id === who.personId) || (r.kind === 'place' && !!who.placeId && r.placeId === who.placeId));
-}
 
 /**
  * What a collect task's pattern is tried against: an item's kind, and for alchemy's goods what they
@@ -261,7 +263,7 @@ const deliver: Handover = {
 };
 
 /** The tasks done by handing over or saying a thing, by type. */
-export const HANDOVERS: Partial<Record<TaskType, Handover>> = { talk, collect, make: collect, retrieve, deliver, escort: escortTalk };
+export const HANDOVERS: Partial<Record<TaskType, Handover>> = { talk, collect, make: collect, retrieve, deliver, escort: escortTalk, perform: labour, work: labour };
 
 /** Every task type with a check of some kind (held equal to `BUILT_TYPES` by the tests). */
 export const CHECKED_TYPES: ReadonlySet<TaskType> = new Set<TaskType>([...Object.keys(TURN_CHECKS), ...Object.keys(HANDOVERS), 'defeat'] as TaskType[]);

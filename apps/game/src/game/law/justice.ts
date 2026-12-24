@@ -127,6 +127,8 @@ export class Justice {
   mercyOptions(r: Resident): { act: Mercy; label: string; why: string | null }[] {
     // One of the wanderer's own, down: only care.
     if (this.s.company.has(r.p.id)) return [{ act: 'tend', label: 'Tend their wounds (Medicine)', why: r.actor.get(Health)?.d.wounds.length ? null : 'They have no wounds to tend.' }];
+    // One a quest is to free (game/quests/deeds.ts): cut loose, and nothing else.
+    if (this.s.quests.holding(r.p.id)) return [{ act: 'spare', label: 'Cut them loose', why: null }];
     const inv = this.s.player?.get(Inventory);
     const rope = inv?.d.items.some((i) => i.def === 'rope');
     const h = r.actor.get(Health);
@@ -148,6 +150,7 @@ export class Justice {
   mercy(r: Resident, act: Mercy): string {
     const g = this.s.game, p = this.s.player, inv = p?.get(Inventory);
     if (!p || !inv) return '';
+    if (act === 'spare' && this.s.quests.holding(r.p.id)) return this.s.quests.free(r.p.id);
     const name = callName(r, this.s.people.opinions);
     let text = '';
     switch (act) {

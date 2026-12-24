@@ -153,6 +153,10 @@ export class PlacedSpells extends FieldWork {
   }
 
   /** An alarm that has rung for the wanderer, once (game/field/fieldcraft.ts stops work and sleep for it). */
+  ring(why: string): void {
+    this.alarm = why;
+  }
+
   takeAlarm(): string | null {
     const a = this.alarm;
     this.alarm = null;
