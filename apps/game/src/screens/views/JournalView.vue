@@ -16,8 +16,10 @@ const NAME = '#name';
 const HERBS = '#herbs';
 /** The page of others in the trade. */
 const TRADE = '#trade';
+const FOES = '#foes';
 const posted = computed(() => (void ui.version, screen.posted));
 const rivals = computed(() => (void ui.version, screen.rivals));
+const foes = computed(() => (void ui.version, screen.foes));
 const herbs = computed(() => (void ui.version, screen.herbs));
 const name = computed(() => (void ui.version, screen.name));
 /** Every quest state (game/quests/model.ts, QuestState), so none shows without a word. */
@@ -41,6 +43,7 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
         <button :class="{ on: ui.selected === NAME }" @click="ui.selected = NAME">Your name</button>
         <button :class="{ on: ui.selected === HERBS }" @click="ui.selected = HERBS">Ingredients</button>
         <button :class="{ on: ui.selected === TRADE }" @click="ui.selected = TRADE">Others in the trade</button>
+        <button v-if="foes.length" :class="{ on: ui.selected === FOES }" @click="ui.selected = FOES">Great foes</button>
         <h3>In hand</h3>
         <p v-if="!active.length" class="dim">Nothing. Notice boards and the people you meet may have work.</p>
         <button v-for="x in active" :key="x.id" :class="{ on: x.id === ui.selected }" @click="ui.selected = x.id">{{ x.title }}</button>
@@ -61,6 +64,13 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
         <div class="title">Others in the trade</div>
         <p v-if="!rivals.length" class="dim">None that you know of yet. They read the same notice boards as you, and are talked of in the towns.</p>
         <p v-for="x in rivals" :key="x.key"><b>{{ x.name }}</b> <span class="dim">({{ x.who }})</span><br>{{ x.doing }} {{ x.word }}</p>
+      </div>
+      <div v-else-if="ui.selected === FOES" class="body">
+        <div class="title">Great foes</div>
+        <template v-for="m in foes" :key="m.id">
+          <p><b>{{ m.name }}</b> <span class="dim">({{ m.who }})</span><br>{{ m.word }}</p>
+          <p v-for="l in m.lines" :key="l">{{ l }}</p>
+        </template>
       </div>
       <div v-else-if="ui.selected === NAME" class="body">
         <div class="title">Your name</div>

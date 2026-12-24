@@ -136,7 +136,7 @@ export function wireBubble(ps: PlaySession): void {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
+    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };
@@ -199,7 +199,8 @@ export function wireBubble(ps: PlaySession): void {
     ps.strife.noticeAt = (r) => noticeAt(ps.senses.presence(), r.p.homeId.startsWith('raid:'));
     ps.strife.onSetUpon = (victim, by) => {
       // (One of the company answers for themselves: game/party-fight.ts.)
-      if (ps.company.has(victim.p.id)) return;
+      // (Nobody cries out for a robber.)
+      if (ps.company.has(victim.p.id) || victim.p.template === 'bandit') return;
       ps.folkLaw.setUpon(victim, by);
       ps.justice.callWatchOn(victim, by);
     };
@@ -219,7 +220,7 @@ export function wireBubble(ps: PlaySession): void {
     // A companion's hand or eye in the wanderer's own work (game/party-keep.ts).
     setHelp((a, skill) => (a === ps.player ? ps.company.keep.help(skill) : null));
     game.onSwap = (x, y, z) => ps.company.swap(x, y, z);
-    ps.people.hiredAway = (id) => ps.hands.has(id) || ps.company.has(id) || ps.company.mind.away(id) || ps.deck.on;
+    ps.people.hiredAway = (id) => ps.hands.has(id) || ps.company.has(id) || ps.company.mind.away(id) || ps.menaces.fled(id) || ps.deck.on;
     ps.people.keptActor = (id) => ps.company.actor(id) ?? ps.ships.crew.actor(id) ?? ps.company.mind.actor(id);
     ps.people.isAway = (id, t) => ps.folkLaw.isAway(id, t);
     // Beasts set on the people as on the wanderer (Stage J6): those about answer it (game/law/rescue.ts).

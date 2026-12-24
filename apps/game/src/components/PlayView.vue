@@ -555,7 +555,7 @@ onBeforeUnmount(() => {
       :herbs="session.herbs"
       :wayfaring="session.wayfaring"
       :camps="session.campsAway"
-      :destinations="() => [...session.quests.destinations(), ...session.rivals.destinations()]"
+      :destinations="() => [...session.quests.destinations(), ...session.rivals.destinations(), ...session.menaces.destinations()]"
       :magic-marks="() => session.magic.looseEnds.marks()"
       :fire-marks="() => session.fires.travelMarks()"
       :known-way="(id: string) => session.deep.mouthKnown(id)"

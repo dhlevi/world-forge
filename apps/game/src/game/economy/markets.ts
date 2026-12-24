@@ -106,6 +106,8 @@ export interface MarketsCtx {
   realms: Pick<Realms, 'info' | 'harvest' | 'murrainIn' | 'atWar' | 'enemies' | 'fineOf' | 'worthOf' | 'kind'>;
   epidemics: Pick<Epidemics, 'sickTowns'>;
   o: { settings: { seed: string } };
+  /** A great foe at work about (game/menaces.ts): what it does to a market, and whose roads are beset; none in tests that leave it out. */
+  menaces?: { marketHit(m: MarketNode): { food: number; arms: number; cond: number; why: string } | null; besets(m: MarketNode): boolean };
   /** Fire and flood about the towns (game/weather/hazards.ts; X5c); none in tests that leave it out. */
   hazards?: { marketHit(m: MarketNode): { flood: boolean; fire: boolean } };
 }
@@ -306,14 +308,20 @@ export class Markets {
     const sick = this.sickToday.get(m.id);
     const sickNow = !!sick && (sick.i > 0.002 || sick.d > 0.002);
     // Fire and flood about the town in the last season (game/weather/hazards.ts; X5c).
-    const hz = this.s.hazards?.marketHit(m) ?? { flood: false, fire: false };
-    if (!border && !sickNow && !hz.flood && !hz.fire) {
+    const hz = this.s.hazards?.marketHit(m) ?? { flood: false, fire: false }, foe = this.s.menaces?.marketHit(m) ?? null;
+    if (!border && !sickNow && !hz.flood && !hz.fire && !foe) {
       this.modCache.set(m.id, r.whole);
       return r.whole;
     }
     const f = new Float32Array(r.f);
     let cond = r.cond, wages = 1;
     const why = r.why.map((x) => (x === 'the war' && border ? 'the war on the border' : x));
+    if (foe) {
+      for (const id of FOOD) f[GOOD.get(id)!] *= foe.food;
+      for (const id of ['tools', 'iron', 'horses']) f[GOOD.get(id)!] *= foe.arms;
+      cond += foe.cond;
+      why.push(foe.why);
+    }
     if (hz.flood) {
       for (const id of FOOD) f[GOOD.get(id)!] *= FLOOD_FOOD;
       cond += HAZARD_COND;
@@ -359,6 +367,7 @@ export class Markets {
   bandits(i: number, j: number): boolean {
     const a = this.nodes?.[i], b = this.nodes?.[j];
     if (!a || !b) return false;
+    if (this.s.menaces?.besets(a) || this.s.menaces?.besets(b)) return true;
     const mo = Math.floor(this.s.game.time / (30 * 86400));
     const poor = a.cond + this.mods(a).cond < BANDIT_POOR || b.cond + this.mods(b).cond < BANDIT_POOR;
     return banditsOn(this.s.o.settings.seed, i, j, mo, poor, this.s.realms.atWar(a.realm) || this.s.realms.atWar(b.realm));
@@ -378,6 +387,11 @@ export class Markets {
     if (c === null) return null;
     const i = this.index.get(a.id) ?? -1;
     return c + (!nb[2] && i >= 0 && this.bandits(i, nb[0]) ? BANDIT_COST : 0);
+  }
+
+  /** Something has changed that the prices should show at once, not on the morrow. */
+  stir(): void {
+    this.modDay = -1;
   }
 
   /** Bandits on the ways of the market about a place (for the robbers met on the road: game/law/justice.ts). */
@@ -810,6 +824,7 @@ export class Markets {
         if (!realmMods.has(m.realm)) realmMods.set(m.realm, [m.realm, md.f, md.price, md.any]);
       } else marketMods.push([i, md.f, md.price, md.any]);
     });
+    const beset = nodes.flatMap((m, i) => (this.s.menaces?.besets(m) ? [i] : []));
     const atWar = realms.info ? realms.info.realms.filter((r) => realms.atWar(r.id)).map((r) => r.id) : [];
     const kinds: [number, number, string][] = [];
     if (realms.info) {
@@ -818,7 +833,7 @@ export class Markets {
         kinds.push([a, b, realms.kind(a, b)]);
       }
     }
-    return { seed: this.s.o.settings.seed, month: Math.floor(this.s.game.time / (30 * 86400)), days, moved, realmMods: [...realmMods.values()], marketMods, cond, atWar, kinds, seedTolls: !realms.info };
+    return { seed: this.s.o.settings.seed, month: Math.floor(this.s.game.time / (30 * 86400)), days, moved, realmMods: [...realmMods.values()], marketMods, cond, beset, atWar, kinds, seedTolls: !realms.info };
   }
 
   /** The pairs of realms (a < b) that a way joins: those whose relation sets a toll. */

@@ -30,7 +30,7 @@ const beside = (ev: Events, e: EventData, d = 2) => {
   return r && r.present && r.z === g.z && chebXY(r.x, r.y, g.px, g.py) <= d ? r : null;
 };
 /** Food carried that could be shared: ready to eat, and not turned. */
-const sharable = (inv: Inventory | undefined): Item | undefined => inv?.d.items.find((i) => (defOf(i).food?.kcal ?? 0) > 0 && !defOf(i).food?.raw && spoilStage(i.def, i.aged) !== 'rotten');
+export const sharable = (inv: Inventory | undefined): Item | undefined => inv?.d.items.find((i) => (defOf(i).food?.kcal ?? 0) > 0 && !defOf(i).food?.raw && spoilStage(i.def, i.aged) !== 'rotten');
 const money = (ev: Events): number => ev.s.player?.get(Inventory)?.money() ?? 0;
 
 /** One comes to the wanderer, with others about them. */

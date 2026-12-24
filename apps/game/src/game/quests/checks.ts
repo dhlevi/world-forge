@@ -66,11 +66,18 @@ const survive: TurnCheck = (e, q, k) => {
   e.s.game.say(`${cap(k.label)}: you have.`);
 };
 
+/** A great foe, or one of theirs, brought down, by whoever it was (game/menaces.ts). */
+const foeDown = (e: QuestEngine, q: Quest, k: QTask): void => {
+  if (!e.s.menaces.down(k.foe!.id, k.foe!.camp)) return;
+  k.done = true;
+  e.fact(q, { act: 'brought-down', what: e.s.menaces.nameOf(k.foe!.id, k.foe!.camp) });
+};
+
 /** The checks run each turn, by type. */
 export const TURN_CHECKS: Partial<Record<TaskType, TurnCheck>> = {
   explore, investigate, survive, escort, protect, rescue, sabotage,
   // At a place (game/quests/places.ts): cleared of all that lives there; or a beast waiting at its lair (a contract).
-  defeat: (e, q, k, here) => (k.place ? clears(e, q, k) : lurk(e, q, k, here)),
+  defeat: (e, q, k, here) => (k.foe ? foeDown(e, q, k) : k.place ? clears(e, q, k) : lurk(e, q, k, here)),
   lift: (e, q, k) => lifts(e, q, k),
   dispose: () => {},
 };

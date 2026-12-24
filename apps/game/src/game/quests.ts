@@ -227,7 +227,8 @@ export class Quests implements QuestEngine {
     const rnd = mulberry32(hashString(`${this.s.o.settings.seed}#notices#${site.id}#${week}`));
     const posting = (p: SitePlace) => TEMPLATES.filter((t) => t.posts && new RegExp(t.posts).test(p.role ?? p.kind));
     const posters = site.places.filter((p) => posting(p).length).map((p) => ({ p, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.p);
-    const n = 3 + Math.floor(rnd() * 3), out: Quest[] = [];
+    // A great foe at work about: that comes first (game/menaces.ts).
+    const out: Quest[] = this.s.menaces.notices(site).map((q) => this.known(q)), n = 3 + Math.floor(rnd() * 3) + out.length;
     // The watch's bounty on a vampire or a were seen in the town (game/magic/sightings.ts) goes up first, at the first place that posts it.
     const giverOf = (p: SitePlace): RoleRef => ({ kind: 'place', id: p.id, placeId: p.id, name: placeName(p.name), siteId: site.id, siteName: site.name, lon: p.lon, lat: p.lat });
     for (const t of TEMPLATES.filter((x) => x.urgent && x.posts)) {
@@ -378,17 +379,17 @@ export class Quests implements QuestEngine {
     const b = t.beats.find((x) => x.id === id);
     if (!b || depth > 8) return this.end(q);
     if ((b.needs ?? []).some((k) => !this.valid(q, k))) {
-      this.fact(q, { act: 'skipped', what: b.title });
+      this.fact(q, { act: 'skipped', what: fill(b.title, q.words) });
       return b.fallback ? this.enter(q, b.fallback, depth + 1) : this.end(q);
     }
     q.beat = b.id;
-    const part: Part = { beat: b.id, level: b.level ?? partLevel(q.level), title: b.title, tasks: [], state: 'active', began: this.g.time };
+    const part: Part = { beat: b.id, level: b.level ?? partLevel(q.level), title: fill(b.title, q.words), tasks: [], state: 'active', began: this.g.time };
     b.tasks.forEach((k, i) => {
       if (k.when && !this.valid(q, k.when)) return;
       part.tasks.push(this.task(q, k, `${b.id}.${i}`));
     });
     q.parts.push(part);
-    if (q.parts.length > 1) this.fact(q, { act: 'part', what: b.title });
+    if (q.parts.length > 1) this.fact(q, { act: 'part', what: part.title });
     // What is found or learnt as the beat begins (quest depth).
     if (b.found) {
       const what = fill(b.found, q.words);
@@ -435,6 +436,11 @@ export class Quests implements QuestEngine {
       const near = k.near ? q.roles[k.near] : null;
       if (near?.lon !== undefined && near.lat !== undefined) out.near = { lon: near.lon, lat: near.lat, m: k.nearM ?? 300 };
       if (k.byNight) out.byNight = true;
+      // A great foe, or one of theirs: where they are is known from now (game/menaces.ts).
+      if (k.foe && w.menace) {
+        out.foe = { id: w.menace, camp: k.foe };
+        this.s.menaces.reveal(w.menace, k.foe);
+      }
     }
     // A cost of the template's own, or the obligation's amount (trouble at home, by the family's standing).
     const costOf = (c: number | 'amount') => (c === 'amount' ? Number(w.amountN ?? 0) : c);
@@ -461,6 +467,7 @@ export class Quests implements QuestEngine {
       const n = k.foes[0] + (hashString(`${q.seed}#${id}#foes`) % (k.foes[1] - k.foes[0] + 1));
       out.foes = { n: sp ? Math.min(n, sp.group[1]) : n, ...(k.waves ? { waves: k.waves } : {}), ...(sp ? { species: sp.id } : {}) };
     }
+    if (k.allies) out.allies = k.allies;
     if (k.held) out.held = { how: k.held };
     if (k.skills) Object.assign(out, { skills: k.skills, ...(k.dc ? { dc: k.dc } : {}), ...(k.shift ? { shift: k.shift } : {}), ...(k.said ? { said: fill(k.said, w) } : {}), ...(k.as ? { as: Object.fromEntries(Object.entries(k.as).map(([s, x]) => [s, fill(x, w)])) } : {}) });
     if (k.between) out.between = k.between;
@@ -616,6 +623,7 @@ export class Quests implements QuestEngine {
       const { who, place } = this.giverOf(q);
       if (who || place) this.s.factions.workFor(who, place, Math.max(5, q.reward.regard));
     }
+    if (q.words.menace && cut > 0) this.s.menaces.helped(q.words.menace, q.template);
     this.dropItems(q);
     const outcome = q.parts.map((p) => p.outcome).filter(Boolean).pop();
     this.fact(q, { act: 'done', pay, what: met.join(','), why: outcome });
@@ -927,6 +935,7 @@ export class Quests implements QuestEngine {
       now: this.g.time,
       carried: (k) => this.carried(k).n,
       distWords: (p) => this.distWords(p),
+      foe: (f) => this.s.menaces.where(f.id, f.camp),
       home: (id) => this.s.whereabouts.of(id),
     };
   }
@@ -959,6 +968,7 @@ export const questItem = (it: Item): boolean => !!it.quest;
 export function questFame(q: Quest): [RepType, number][] {
   const types = new Set(q.parts.flatMap((p) => p.tasks.map((k) => k.type)));
   const big = q.level === 'task' || q.level === 'job' ? 1 : q.level === 'chapter' ? 2 : 3;
+  if (q.template === 'bb_campaign') return [['hero', 12], ['warrior', 10]];
   if (q.template.startsWith('tpl_')) return [['hero', big]];
   const tpl = TEMPLATE_BY_ID.get(q.template);
   if (tpl?.rogue) return [['criminal', 3 * big]];

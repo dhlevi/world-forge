@@ -121,7 +121,11 @@ export interface TaskSpec {
   hours?: number;
   /** Protect, rescue or sabotage: the role whose spot it is (a struckSpot), what lies there, and whose it is (a trade). */
   spot?: string;
-  set?: 'wagon' | 'fold' | 'camp' | 'store';
+  set?: 'wagon' | 'fold' | 'camp' | 'store' | 'bar';
+  /** Protect: how many hold it with the wanderer. */
+  allies?: number;
+  /** Defeat: the great foe the quest is about (words.menace): at their hold, or one of their lieutenants (game/menaces.ts). */
+  foe?: 'seat' | 'c0' | 'c1';
   keeper?: string;
   /** Protect: how many come at a time, and how often (a role's beasts, if `role` is a species); rescue, sabotage: how many hold it. */
   foes?: [number, number];
@@ -216,6 +220,8 @@ export interface Template {
   posts?: string;
   /** Posted before all else where it holds (the watch's bounty on a vampire or a were). */
   urgent?: boolean;
+  /** Posted only for a great foe at work about (game/menaces.ts), from which step of theirs, and until which. */
+  menace?: [number, number];
   asks?: string;
   /** Days until something is due (a debt), from when it was taken (an obligation may set its own). */
   dueDays?: number;

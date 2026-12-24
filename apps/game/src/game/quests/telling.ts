@@ -57,6 +57,7 @@ export function tellFact(f: Fact): string {
     case 'set-out': return `I set out for ${f.where} with ${f.who}.`;
     case 'waits': return `${f.who} waits for me where I left them.`;
     case 'hired': return `${f.who} saw to it for you, for money: ${(f.what ?? 'the work').replace(/^[A-Z]/, (c) => c.toLowerCase())}.`;
+    case 'brought-down': return `${f.what} was brought down.`;
     case 'holding': return `I took up my watch at ${f.where}.`;
     case 'held': return `They came for ${f.where}, and were beaten off.`;
     case 'half-lost': return `They got something of what they came for from ${f.where}.`;
@@ -81,6 +82,8 @@ export interface TellingContext {
   now: number;
   /** How many of what a collect task wants are carried. */
   carried(k: QTask): number;
+  /** Where a great foe, or one of theirs, is to be found (game/menaces.ts). */
+  foe?(f: NonNullable<QTask['foe']>): string;
   /** How far and which way a place lies, in words. */
   distWords(p: { lon?: number; lat?: number }): string;
   /** Where a person is known to live, if known (game/town/whereabouts.ts). */
@@ -109,6 +112,7 @@ export function todoLines(q: Quest, part: Part | undefined, c: TellingContext): 
       case 'collect':
       case 'make': return `${k.label}, to ${toWhom(q, k.deliverTo)}${opt}: you carry ${Math.min(c.carried(k), k.count ?? 1)}.`;
       case 'defeat': {
+        if (k.foe) return `${k.label}${opt}: ${c.foe?.(k.foe) ?? 'where, nobody can say'}.`;
         // Where to find it (from review, 11 December 2026): where it lairs, and where it comes by night.
         const where = k.lair ? (k.byNight ? ` It comes by night to ${k.lair.name ?? 'the place'}, ${c.distWords(k.lair)}: wait for it there after dark.` : ` It lairs at ${k.lair.name ?? 'its place'}, ${c.distWords(k.lair)}: hunt it there.`) : '';
         const also = k.ambush ? ` Or wait for it after dark at ${k.ambush.name ?? 'where it struck'}, ${c.distWords(k.ambush)}.` : '';

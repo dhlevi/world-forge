@@ -36,6 +36,8 @@ const STRUCK: Record<string, string[]> = {
   wagon: ['the wagon with the broken axle', 'the wagon mired by the old road', 'the wagon that lost its wheel'],
   fold: ['the high fold', 'the fold by the stream', 'the far fold'],
   camp: ['the camp in the thickets', 'the camp under the bank', 'the camp in the hollow'],
+  bar: ['a barricade of carts', 'a barricade of carts and doors'],
+  gate: ['the barricade'],
   store: ['the old charcoal pits', 'the hollow in the woods', 'the clearing by the stream'],
   lair: ['the road where travellers were killed', 'the charcoal burners\' camp it fell upon', 'the woodcutters\' clearing where it struck', 'the shepherd\'s hut it tore open', 'the ford where it took a drover'],
 };
@@ -380,7 +382,7 @@ export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country 
       case 'struckSpot': {
         // Where a beast last struck (a monster contract): a fold, a byre, a lane, some way out from the giver.
         const from = { lon: giver.lon ?? at.lon, lat: giver.lat ?? at.lat };
-        const spot = offset(from, rnd() * 360, spec.kinds === 'camp' || spec.kinds === 'store' ? 1800 + rnd() * 2200 : 600 + rnd() * 1600);
+        const spot = offset(from, rnd() * 360, spec.kinds === 'gate' ? 500 + rnd() * 200 : spec.kinds === 'camp' || spec.kinds === 'store' ? 1800 + rnd() * 2200 : 600 + rnd() * 1600);
         const names = STRUCK[spec.kinds ?? 'night'] ?? STRUCK.night;
         const nm = names[Math.floor(rnd() * names.length)];
         r = { kind: 'lair', id: `struck:${seed}:${key}`, name: nm, ...spot };

@@ -25,6 +25,8 @@ import { GROUND_TILES, objectId, OBJECT_TILES } from '@worldforge/core/local/til
 import { personName } from '@worldforge/core/lore/names';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { check, DC } from '../../actors/checks';
+import { Inventory } from '../../actors/items/inventory';
+import { makeItem } from '../../actors/items/item';
 import { bearing, cap, cheb, compassWord } from '../../util';
 import { lookFor } from '../../worker/people';
 import type { PlacedPerson, Spot } from '../../worker/protocol';
@@ -37,11 +39,23 @@ import { metres } from './geo';
 import { whoOf, type QTask, type Quest } from './model';
 import { num } from './words';
 
+/** What the placing of a camp needs of the game, and a camp: a task's spot and its people, or a great foe's own (game/menaces.ts). */
+type E = Pick<QuestEngine, 's'>;
+export type Camped = Pick<QTask, 'spot' | 'foes' | 'folk' | 'count'>;
+
+/** A palisade about a hold, with its gate to the south and a gap at the back where a stake has rotted. */
+const RING: [number, number, string][] = [];
+for (let x = -9; x <= 9; x++) RING.push([x, -8, 'palisade'], ...(Math.abs(x) <= 1 ? [] : ([[x, 8, 'palisade']] as [number, number, string][])));
+for (let y = -7; y <= 7; y++) RING.push([9, y, 'palisade'], ...(y === -4 ? [] : ([[-9, y, 'palisade']] as [number, number, string][])));
+
 /** What lies at each kind of spot, about its middle: [dx, dy, object]. */
 const SETS: Record<string, [number, number, string][]> = {
   wagon: [[0, 0, 'wagon'], [1, 0, 'crate'], [-1, 1, 'sack'], [1, 1, 'barrel'], [-2, -1, 'campfire']],
   fold: [[-2, -2, 'fence'], [-1, -2, 'fence'], [0, -2, 'fence'], [1, -2, 'fence'], [2, -2, 'fence'], [-2, -1, 'fence'], [2, -1, 'fence'], [-2, 0, 'fence'], [2, 0, 'fence'], [0, -1, 'sack'], [3, 2, 'campfire']],
   camp: [[0, 0, 'campfire'], [-2, 0, 'bedroll'], [2, 0, 'bedroll'], [0, -2, 'bedroll'], [3, 2, 'crate'], [-3, 2, 'barrel']],
+  hold: [...RING, [0, 0, 'campfire'], [-4, -5, 'tent'], [0, -6, 'tent'], [4, -5, 'tent'], [-3, 2, 'bedroll'], [3, 2, 'bedroll'], [-6, 5, 'crate'], [-7, 5, 'barrel'], [6, 5, 'crate'], [7, 4, 'sack']],
+  toll: [[0, 0, 'campfire'], [-2, 0, 'bedroll'], [2, 0, 'bedroll'], [-4, 3, 'fence'], [-3, 3, 'fence'], [-2, 3, 'fence'], [3, 3, 'wagon'], [4, -2, 'crate']],
+  bar: [[-3, 0, 'fence'], [-2, 0, 'wagon'], [-1, 0, 'crate'], [2, 0, 'barrel'], [3, 0, 'wagon'], [4, 0, 'fence'], [0, 3, 'campfire']],
   // (The stores at the edge of the camp, where one who creeps can come at them.)
   store: [[0, 0, 'campfire'], [-2, 0, 'bedroll'], [2, 0, 'bedroll'], [-6, 4, 'crate'], [0, 7, 'barrel'], [6, 5, 'crate'], [6, -6, 'wagon']],
 };
@@ -56,25 +70,25 @@ const CUT_S = 60, PATCH_S = 1200, BURN_S = 30, SPOIL_S = 300, PLANT_S = 60;
 /** Within this (m) of someone's home, a thing can be left there. */
 const HOUSE_M = 15;
 
-const residentOf = (e: QuestEngine, id: string): Resident | undefined => [...e.s.people.everyone()].find((r) => r.p.id === id);
+export const residentOf = (e: E, id: string): Resident | undefined => [...e.s.people.everyone()].find((r) => r.p.id === id);
 const beaten = (r: Resident): boolean => !!r.plight;
 const awake = (r: Resident): boolean => r.present && !r.plight && r.where !== 'asleep';
 /** A spot's tile. */
-function tileOf(e: QuestEngine, p: { lon: number; lat: number }): { x: number; y: number } {
+export function tileOf(e: E, p: { lon: number; lat: number }): { x: number; y: number } {
   const [mx, my] = e.s.travel.frame.fromLL(p.lon, p.lat);
   return { x: Math.floor(mx / TILE_M), y: Math.floor(-my / TILE_M) };
 }
-const local = (e: QuestEngine): boolean => e.s.state.mode === 'local';
+const local = (e: E): boolean => e.s.state.mode === 'local';
 const from = (e: QuestEngine, p: { x: number; y: number }): string => compassWord(bearing(p.x - e.s.game.px, e.s.game.py - p.y));
 
 /** Open, dry and empty ground. */
-function open(e: QuestEngine, x: number, y: number): boolean {
+export function open(e: E, x: number, y: number): boolean {
   const m = e.s.game.map, gd = m.loaded(x, y) ? GROUND_TILES[m.groundAt(x, y, null)] : undefined;
   return !!gd && !gd.water && m.passableAt(x, y, null) && m.objectAt(x, y, null) === 0;
 }
 
 /** Lays the camp out on the open ground nearest the spot, once; null while it is not near. */
-function lay(e: QuestEngine, k: QTask): { x: number; y: number } | null {
+export function lay(e: E, k: Camped): { x: number; y: number } | null {
   const g = e.s.game, sp = k.spot;
   if (!sp || !local(e)) return null;
   if (sp.laid) return sp.laid;
@@ -116,26 +130,26 @@ export function noticeAt(p: Pick<Presence, 'sneaking' | 'sneak' | 'light' | 'vei
 }
 
 /** One of a spot's people: outlaws, or those who are there honestly. */
-function someone(e: QuestEngine, q: Quest, k: QTask, part: string, i: number, trade: string, at: Spot, o: { outlaw?: boolean; sleeps?: boolean } = {}): PlacedPerson {
-  const id = `qp:${q.id}:${k.id}:${part}:${i}`, seed = e.s.o.settings.seed, r = mulberry32(hashString(`${seed}#${id}`)), ci = e.s.townCulture() ?? 0;
+export function someone(e: E, key: string, part: string, i: number, trade: string, at: Spot, o: { outlaw?: boolean; sleeps?: boolean } = {}): PlacedPerson {
+  const id = `qp:${key}:${part}:${i}`, seed = e.s.o.settings.seed, r = mulberry32(hashString(`${seed}#${id}`)), ci = e.s.townCulture() ?? 0;
   const female = r() < (o.outlaw ? 0.2 : 0.35), nm = personName(ci, female, r), age = 19 + Math.floor(r() * 30);
   return {
     id, name: nm.full, given: nm.given, female, age, culture: ci, people: CULTURES[ci]?.people ?? 'the folk', trade, role: i ? 'member' : 'head', traits: [],
-    means: 'poor', household: o.outlaw ? 'a band of outlaws' : `the household of ${nm.full}`, homeId: o.outlaw ? `raid:${q.id}:${k.id}` : id, ties: [], template: o.outlaw ? 'bandit' : 'craft', day: 0,
+    means: 'poor', household: o.outlaw ? 'a band of outlaws' : `the household of ${nm.full}`, homeId: o.outlaw ? `raid:${key}` : id, ties: [], template: o.outlaw ? 'bandit' : 'craft', day: 0,
     plan: o.sleeps ? [{ from: 0, to: 5, act: 'sleep', place: 'out', at }, { from: 5, to: 22, act: 'work', place: 'out', at }, { from: 22, to: 24, act: 'sleep', place: 'out', at }] : [{ from: 0, to: 24, act: 'work', place: 'out', at }],
     home: at, at, facing: 's', look: lookFor(seed, ci, { female, age }, o.outlaw ? 'rough' : 'plain', mulberry32(hashString(`${seed}#looks#${id}`))),
   };
 }
 
-/** Those who hold a camp: made once, about its fire (all but the first asleep by night). */
-function garrison(e: QuestEngine, q: Quest, k: QTask, at: { x: number; y: number }): void {
+/** Those who hold a camp: made once, about its fire (all but the first asleep by night, or by `up`); its chief someone in particular, if so given. */
+export function garrison(e: E, key: string, k: Camped, at: { x: number; y: number }, chief: Partial<PlacedPerson> = {}, up: (i: number) => boolean = (i) => i === 0): void {
   if (k.folk) return;
-  const spots = [[1, 1], [-2, 1], [2, -1], [-1, -2], [1, -2]];
-  k.folk = Array.from({ length: Math.min(5, k.foes?.n ?? 2) }, (_, i) => someone(e, q, k, 'foe', i, i ? 'outlaw' : 'outlaw chief', { x: at.x + spots[i][0], y: at.y + spots[i][1], z: null }, { outlaw: true, sleeps: i > 0 }));
+  const spots = [[1, 1], [-2, 1], [2, -1], [-1, -2], [1, -2], [3, 3], [-3, 3], [4, -2], [-4, -2]];
+  k.folk = Array.from({ length: Math.min(spots.length, k.foes?.n ?? 2) }, (_, i) => ({ ...someone(e, key, 'foe', i, i ? 'outlaw' : 'outlaw chief', { x: at.x + spots[i][0], y: at.y + spots[i][1], z: null }, { outlaw: true, sleeps: !up(i) }), ...(i ? {} : chief) }));
 }
 
 /** A spot's people stood where they belong while the wanderer is near; those beaten or dead are of it no more. */
-function stand(e: QuestEngine, k: QTask, at: { x: number; y: number }): Resident[] {
+export function stand(e: E, k: Camped, at: { x: number; y: number }): Resident[] {
   const g = e.s.game, out: Resident[] = [];
   if (!local(e) || g.z !== null || cheb(at, g.px, g.py) > NEAR) return out;
   k.folk = (k.folk ?? []).filter((p) => {
@@ -156,6 +170,7 @@ export function deedFolk(e: QuestEngine): PlacedPerson[] {
   for (const q of e.active()) for (const k of q.parts[q.parts.length - 1]?.tasks ?? []) {
     if (k.folk && !k.done && k.spot?.laid && cheb(k.spot.laid, g.px, g.py) <= NEAR) out.push(...k.folk);
     if (k.keeper && !k.done && k.spot?.laid && cheb(k.spot.laid, g.px, g.py) <= NEAR) out.push(k.keeper);
+    if (k.mates && !k.done && k.spot?.laid && cheb(k.spot.laid, g.px, g.py) <= NEAR) out.push(...k.mates);
     if (k.held?.p && !k.done && k.held.p.at && k.held.p.at.z === g.z && cheb(k.held.p.at, g.px, g.py) <= NEAR) out.push(k.held.p);
   }
   return out;
@@ -176,7 +191,7 @@ export const protect: TurnCheck = (e, q, k) => {
   if (!at || !k.foes) return;
   const here = local(e) && g.z === null && cheb(at, g.px, g.py) <= HOLD, name = k.spot!.name;
   // The one whose place it is, there already.
-  if (!k.keeper && k.spot!.keeper) k.keeper = someone(e, q, k, 'keeper', 0, k.spot!.keeper, { x: at.x + 1, y: at.y + 2, z: null });
+  if (!k.keeper && k.spot!.keeper) k.keeper = someone(e, `${q.id}:${k.id}`, 'keeper', 0, k.spot!.keeper, { x: at.x + 1, y: at.y + 2, z: null });
   if (k.keeper && here) {
     const r = residentOf(e, k.keeper.id);
     if (!r?.present && !e.s.people.dead.has(k.keeper.id)) e.s.people.bring(k.keeper, g, k.keeper.at!, 0, 3, () => g.dice.random());
@@ -193,6 +208,13 @@ export const protect: TurnCheck = (e, q, k) => {
     k.waves = Array.from({ length: n }, (_, i) => ({ at: now + (len * (i + 0.25 + r() * 0.5)) / n }));
     e.fact(q, { act: 'holding', where: name });
     g.say(`You take up your watch at ${name}. It must be kept for ${num(Math.round(len / 3600))} hours.`);
+  }
+  // Those who hold it with the wanderer.
+  if (k.allies && !k.mates) k.mates = Array.from({ length: k.allies }, (_, i) => ({ ...someone(e, `${q.id}:${k.id}`, 'mate', i, 'townsman with a spear', { x: at.x - 1 + 2 * i, y: at.y + 2, z: null }), skill: 32 }));
+  if (here) for (const p of k.mates ?? []) {
+    if (e.s.people.dead.has(p.id) || residentOf(e, p.id)?.present) continue;
+    const inv = e.s.people.bring(p, g, p.at!, 0, 2, () => g.dice.random())?.actor.get(Inventory);
+    if (inv && !inv.held('right')) inv.put(makeItem('spear', { quality: 'common' }), { at: 'hand', hand: 'right' });
   }
   const waves = k.waves ?? [], dt = Math.min(120, now - (k.looked ?? now));
   k.looked = now;
@@ -238,7 +260,7 @@ function come(e: QuestEngine, q: Quest, k: QTask, w: NonNullable<QTask['waves']>
     const sp = SPECIES_BY_ID.get(foes.species);
     text = foes.n > 1 ? `Eyes in the dark: ${num(foes.n)} ${sp?.plural ?? 'beasts'}, close by.` : `Something moves in the dark, close by: a ${sp?.name ?? 'beast'}.`;
   } else {
-    const list = Array.from({ length: foes.n }, (_, j) => someone(e, q, k, `raider${i}`, j, 'outlaw', { x: at.x + (j % 3) - 1, y: at.y + 1 + (j % 2), z: null }, { outlaw: true }));
+    const list = Array.from({ length: foes.n }, (_, j) => someone(e, `${q.id}:${k.id}`, `raider${i}`, j, 'outlaw', { x: at.x + (j % 3) - 1, y: at.y + 1 + (j % 2), z: null }, { outlaw: true }));
     const got: Resident[] = [];
     for (const p of list) {
       const r = e.s.people.summon(p, g, { ...at, z: null }, 22, 32, roll) ?? e.s.people.bring(p, g, { ...at, z: null }, 24, 34, roll);
@@ -246,6 +268,13 @@ function come(e: QuestEngine, q: Quest, k: QTask, w: NonNullable<QTask['waves']>
     }
     if (!got.length) return;
     k.folk = got.map((r) => r.p);
+    // Those who stand with the wanderer go for them, one each.
+    (k.mates ?? []).map((p) => residentOf(e, p.id)).forEach((r, j) => {
+      if (!r?.present || r.plight) return;
+      const foe = got[j % got.length];
+      e.s.strife.start(r, 'kill', foe.p.id, g.time);
+      if (!foe.fight) e.s.strife.start(foe, 'kill', r.p.id, g.time);
+    });
     text = `Figures are coming from the ${from(e, got[0])}, ${num(got.length)} of them, and they are not travellers.`;
   }
   w.came = true;
@@ -293,7 +322,7 @@ export const rescue: TurnCheck = (e, q, k) => {
   if (h.how === 'bound') {
     const at = lay(e, k);
     if (!at) return;
-    garrison(e, q, k, at);
+    garrison(e, `${q.id}:${k.id}`, k, at);
     h.p ??= captive(e, q, k, { x: at.x - 4, y: at.y - 1, z: null });
     stand(e, k, at);
   } else if (!h.p) {
@@ -325,7 +354,7 @@ export const rescue: TurnCheck = (e, q, k) => {
 
 /** The one to be freed: of the giver's people. */
 function captive(e: QuestEngine, q: Quest, k: QTask, at: Spot): PlacedPerson {
-  const who = q.roles[k.role!]!, p = someone(e, q, k, 'captive', 0, 'traveller', at), female = !!q.words.captiveFemale;
+  const who = q.roles[k.role!]!, p = someone(e, `${q.id}:${k.id}`, 'captive', 0, 'traveller', at), female = !!q.words.captiveFemale;
   const ci = Number(q.words.captiveCulture ?? p.culture), seed = e.s.o.settings.seed;
   return { ...p, id: who.id, name: who.given ?? p.given, given: who.given ?? p.given, female, culture: ci, people: CULTURES[ci]?.people ?? p.people, homeId: who.id, household: `one of ${q.giver.siteName ?? 'the country'}'s people`, look: lookFor(seed, ci, { female, age: p.age }, 'rough', mulberry32(hashString(`${seed}#looks#${who.id}`))) };
 }
@@ -355,7 +384,7 @@ export const sabotage: TurnCheck = (e, q, k) => {
   if (!k.spot) return;
   const at = lay(e, k);
   if (!at) return;
-  garrison(e, q, k, at);
+  garrison(e, `${q.id}:${k.id}`, k, at);
   const about = stand(e, k, at);
   // Seen at it, or fought: not done in secret.
   if (about.some((r) => r.fight?.foe === 'player') && !q.spoilt.includes('secret')) {

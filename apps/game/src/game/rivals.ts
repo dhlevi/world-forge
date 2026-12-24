@@ -55,6 +55,8 @@ export interface Job {
   /** Work of the wanderer's own posting (game/contracts.ts); and whether they mean to keep what they were given to carry. */
   hired?: boolean;
   keeps?: boolean;
+  /** After a great foe (game/menaces.ts). */
+  menace?: string;
   /** Come on at the place itself, by the wanderer. */
   seen?: boolean;
 }
@@ -167,7 +169,7 @@ export class Rivals {
   /** What a notice's work is to them, if it is any of theirs. */
   static workOf(q: Quest): Work | null {
     const t = TEMPLATE_BY_ID.get(q.template), k = t?.beats.find((b) => b.id === t.start)?.tasks[0];
-    if (!t || !k || t.urgent || t.faction || t.rogue) return null;
+    if (!t || !k || t.urgent || t.menace || t.faction || t.rogue) return null;
     if (k.type === 'rescue' || (k.type === 'sabotage' && k.spot)) return 'clear';
     if (k.type === 'defeat') return k.at || k.waitsAt ? 'clear' : 'hunt';
     if (k.type === 'explore' || k.type === 'investigate') return 'look';
@@ -224,7 +226,7 @@ export class Rivals {
       return n < 1 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
     };
     x.heard = true;
-    const open = j.open ? 'Open to all comers: it pays a quarter more, to whoever brings it in first. ' : '';
+    const open = j.menace ? 'Anyone may go after it. ' : j.open ? 'Open to all comers: it pays a quarter more, to whoever brings it in first. ' : '';
     if (j.state === 'set') return j.open ? { line: `${open}${cap(who)}, means to try for it.`, gone: false } : null;
     if (j.state === 'on') return { line: `${open}${j.open ? `${cap(who)}, set out after it ${ago(j.start)}.` : `Taken up ${ago(j.start)}, by ${who}.`}`, gone: !j.open };
     if (j.how === 'done') return { line: `Struck through: ${who}, has seen to it.`, gone: true };
@@ -237,7 +239,7 @@ export class Rivals {
   /** Who else is after work in hand, as far as the wanderer knows. */
   race(q: Quest): string | null {
     const j = this.job(q.id);
-    return j?.mine && q.state === 'active' ? `Open to all comers: ${this.called(j.who)}, is after it too${j.wager ? `, and there is ${moneyText(j.wager)} on it between you` : ''}. Whoever brings it in first is paid.` : null;
+    return j?.mine && q.state === 'active' ? `${j.menace ? 'Anyone may go after it' : 'Open to all comers'}: ${this.called(j.who)}, is after it too${j.wager ? `, and there is ${moneyText(j.wager)} on it between you` : ''}. Whoever brings it in first is paid.` : null;
   }
   whyNot(q: Quest): string | null {
     const b = this.board(q);
@@ -300,6 +302,8 @@ export class Rivals {
     this.tale(j, j.who, j.keeps ? 'failed' : j.how, j.end);
     // (A place cleared is cleared, whoever did it.)
     if (j.how === 'done' && j.work === 'clear' && j.at.id && !j.hired) this.s.sites.sweep(j.at.id, j.end);
+    // (After a great foe: game/menaces.ts.)
+    if (j.menace) this.s.menaces.tried(j.menace, j.who, j.how);
     if (j.how === 'failed') x.until = j.end + MENDS_D * DAY;
     if (j.how === 'lost') x.lost = { ...j.at, t: j.end, dies: j.end + LIES_D * DAY, title: j.title };
     if (j.hired) {

@@ -46,6 +46,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   const aboard = ps.deck.on;
   if (!aboard) {
     ps.rivals.turn();
+    ps.menaces.turn();
     ps.events.run();
   }
   const asking = aboard ? null : ps.quests.prepareHere();

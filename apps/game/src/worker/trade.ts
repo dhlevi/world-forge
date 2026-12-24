@@ -124,6 +124,8 @@ export interface TradeSnapshot {
   realmMods: [number, Float32Array, number, boolean][];
   marketMods: [number, Float32Array, number, boolean][];
   cond: Float32Array;
+  /** The markets whose roads a great foe's men sit on (game/menaces.ts). */
+  beset?: number[];
   atWar: number[];
   kinds: [number, number, string][];
   /** The realms not yet known to the game: the tolls are the seed's, on the ways. */
@@ -139,7 +141,7 @@ export function tradeDays(nodes: MarketNode[], s: TradeSnapshot): [number, Float
   const byRealm = new Map(s.realmMods.map(([r, f, price, any]) => [r, { f, price, any }]));
   const byMarket = new Map(s.marketMods.map(([i, f, price, any]) => [i, { f, price, any }]));
   const mods = (i: number): TradeMods => byMarket.get(i) ?? byRealm.get(nodes[i]?.realm ?? -1) ?? plain;
-  const war = new Set(s.atWar);
+  const war = new Set(s.atWar), beset = new Set(s.beset);
   const kinds = new Map(s.kinds.map(([a, b, k]) => [`${Math.min(a, b)}|${Math.max(a, b)}`, k]));
   const busy = new Set<number>(stock.keys());
   nodes.forEach((_, i) => {
@@ -160,7 +162,7 @@ export function tradeDays(nodes: MarketNode[], s: TradeSnapshot): [number, Float
       const toll = s.seedTolls ? nb[3] : a.realm === b.realm ? 0 : a.realm < 0 || b.realm < 0 ? tollOf('neutral') : tollOf(kinds.get(`${Math.min(a.realm, b.realm)}|${Math.max(a.realm, b.realm)}`) ?? 'neutral');
       if (toll < 0) return null;
       const poor = s.cond[i] < BANDIT_POOR || s.cond[nb[0]] < BANDIT_POOR;
-      return toll / 100 + (!nb[2] && banditsOn(s.seed, i, nb[0], s.month, poor, war.has(a.realm) || war.has(b.realm)) ? BANDIT_COST : 0);
+      return toll / 100 + (!nb[2] && (beset.has(i) || beset.has(nb[0]) || banditsOn(s.seed, i, nb[0], s.month, poor, war.has(a.realm) || war.has(b.realm))) ? BANDIT_COST : 0);
     },
   };
   for (let d = 0; d < s.days; d++) carryDay(ctx);

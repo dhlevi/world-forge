@@ -48,6 +48,7 @@ import { FEUD, MESSENGER, RIVAL } from './events/ties';
 import { CAMP, PATROL, WAR_W } from './events/army';
 import { HUNTERS, PILGRIMS, WARDENS, WAYFARER_W } from './events/wayfarers';
 import { BAILIFFS, BEGGAR, GUEST, HAWKER, RAIDERS, SETTLERS, TAXMAN } from './events/homestead';
+import { REFUGEES, REFUGEES_W } from './events/refugees';
 import { ADVENTURER, COMRADE } from './events/rivals';
 import { preyHere, SLAYERS, SLAYERS_AGAIN_D, SLAYERS_W } from './events/slayers';
 
@@ -58,12 +59,12 @@ export const HUNTERS_W = 3, HUNTERS_AGAIN_D = 4;
 const KINDS: Record<EventKind, EventKindDef> = {
   cart: CART, wounded: WOUNDED, wolfboy: WOLFBOY, pedlar: PEDLAR, caravan: CARAVAN, lost: LOST,
   thief: THIEF, brawl: BRAWL, fire: FIRE, festival: FESTIVAL, cry: CRY, drunk: DRUNK, collector: COLLECTOR,
-  rival: RIVAL, feud: FEUD, messenger: MESSENGER, patrol: PATROL, camp: CAMP, wardens: WARDENS, pilgrims: PILGRIMS, hunters: HUNTERS, slayers: SLAYERS, adventurer: ADVENTURER, comrade: COMRADE,
+  rival: RIVAL, feud: FEUD, messenger: MESSENGER, patrol: PATROL, camp: CAMP, wardens: WARDENS, pilgrims: PILGRIMS, hunters: HUNTERS, slayers: SLAYERS, adventurer: ADVENTURER, comrade: COMRADE, refugees: REFUGEES,
   // Those who come to the wanderer's homestead (H7), sent by game/home-world.ts, not by the storyteller.
   guest: GUEST, beggar: BEGGAR, hawker: HAWKER, raiders: RAIDERS, taxman: TAXMAN, bailiffs: BAILIFFS, settlers: SETTLERS,
 };
 
-export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims' | 'hunters' | 'slayers' | 'guest' | 'beggar' | 'hawker' | 'raiders' | 'taxman' | 'bailiffs' | 'settlers' | 'adventurer' | 'comrade';
+export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims' | 'hunters' | 'slayers' | 'guest' | 'beggar' | 'hawker' | 'raiders' | 'taxman' | 'bailiffs' | 'settlers' | 'adventurer' | 'comrade' | 'refugees';
 type Where = 'road' | 'wilds' | 'town';
 
 /** A person of an event, by their part in it. */
@@ -108,7 +109,7 @@ const GAP_H = 20, QUIET_H = [24, 48], FIRST_H = 12;
 /** Days before the same kind happens again. */
 const AGAIN_D = 3;
 /** How long an event's people stay about (hours). */
-const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12, wardens: 2, pilgrims: 4, hunters: 3, slayers: 3, guest: 4, beggar: 3, hawker: 4, raiders: 2, taxman: 4, bailiffs: 3, settlers: 5, adventurer: 3, comrade: 12 };
+const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12, wardens: 2, pilgrims: 4, hunters: 3, slayers: 3, guest: 4, beggar: 3, hawker: 4, raiders: 2, taxman: 4, bailiffs: 3, settlers: 5, adventurer: 3, comrade: 12, refugees: 5 };
 /** What happens in a town only after dark (20:00 to 05:00), and only by day. */
 const NIGHT = new Set<EventKind>(['cry', 'drunk']), DAY = new Set<EventKind>(['thief', 'fire', 'festival']);
 /** Events that press on the wanderer (only one at a time). */
@@ -201,6 +202,8 @@ export class Events {
       if (k === 'wardens' && (war || !this.s.desertion.here())) continue;
       out.push([k, WAYFARER_W[k]]);
     }
+    // Those a great foe has burnt out of their homes (game/menaces.ts).
+    if (where === 'road' && this.s.menaces.flight() && (this.last.refugees ?? -1e12) <= now - AGAIN_D * 86400) out.push(['refugees', REFUGEES_W]);
     // Bounty hunters, on the roads and in the wilds of the realm whose gaol the wanderer broke out of (J4).
     const f = this.s.prison.fugitive;
     if (f && where !== 'town' && (!f.realm || f.realm.id === this.s.desertion.here()?.id) && (this.last.hunters ?? -1e12) <= now - HUNTERS_AGAIN_D * 86400) out.push(['hunters', HUNTERS_W]);

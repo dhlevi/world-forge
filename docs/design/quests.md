@@ -547,6 +547,50 @@ draws attention and competition; the player can eliminate the competition, or jo
   rising in the east while a trade war chokes the west); one close at hand keeps the player from
   facing several clocks of doom at once.
 
+### The warlord, as built (24 December 2026; backlog N49)
+
+The first Big Bad. Built in `rules/menace.ts` (its kinds, steps and numbers), `game/menaces.ts` and `game/events/refugees.ts`, with its
+work in `game/quests/tpl-menace.ts`; tested by `menaces-test.ts`. In the code a Big Bad is a "menace"; the player is told of "great foes".
+Like the rivals it is reckoned with on paper, and stands on the map only where the wanderer goes.
+
+**His clock.** Each step changes the country about one town, and less so the towns near it.
+
+| Step | Days | What it does |
+|---|---|---|
+| 1. Gathering men | 9 | Talk only |
+| 2. Taking toll of the roads | 11 | Robbers on every road out of the town; trade costs more; work is posted against him |
+| 3. Burning villages | 12 | A village within 35 km burnt every five to ten days: its ground black, nearly half its people gone for forty days, some of them on the road; food and iron dear |
+| 4. Holding the country about | 12 | The roads of the towns near by too; people taken |
+| 5. Marching on the town | 10 | The defence of the gates is called |
+| Then | 90 | With strength enough he takes it (a city's walls or the realm may stop him), and is its master until his own men end him |
+
+- **Strength** (0 to 100) grows with each step. It sets how many keep his camps, whether he can take the town, and whether another in the
+  trade can bring him down. Everything done against him takes from it and sets his clock back. With none left, he is finished.
+- **His places** are there from the first, work taken or not: a hold with a palisade (three to nine men; a gate to the south, and a gap at the back), and the
+  camps of two captains. Kill a captain, or make them yield or run, and the camp breaks up; a letter there tells of another place.
+  The same done to him ends it.
+- **A raid** on a village the wanderer is in is a real one: beat them, and it stands.
+- **The work:** the campaign (a Story: hear a witness, his captains, the hold, the telling) is always posted within 70 km, and pays more the
+  later he is stopped. Besides it, one job a week: his stores, someone taken, a barricade held with two farm folk; and at the last step the
+  defence of the town, with four.
+- **Others after him:** from his third step, one of the trade sets out for his head every week or two. They can be raced, joined or misled as for any
+  other job, and may be found where they fell.
+- **How it ends:** by the wanderer, by another in the trade, by the realm, by his having no men left, or by his having his way.
+- **How often:** not before the fourteenth day of a life; then about one a month near the wanderer, with sixty days' peace after each. One
+  more may be at work far off.
+- **Told of** in talk, on the boards, and in the journal (Great foes).
+
+**Kinds to come.** A new kind is an entry in `KINDS` with its steps, and what its places and its work are. Ideas so far (Dylan, 23 December
+2026, and ours):
+
+- **The world's end:** a wizard, lich or vampire who would conquer the world or unmake it, or wake a sleeping god or something older. The longest:
+  minions with places of their own, ruins that hold the keys to its defeat (a name, a weapon, a seal), a rite with a date.
+- **The lord of the city's thieves:** a ring dealing in drugs, or in people, inside one city. Fought by evidence, informers, the watch (some of them
+  bought) and safe houses, more than by the sword.
+- **A noble plot** against the ruler of a realm: letters, a marriage, a poisoning, a choice of sides; it ends in a new ruler or a war.
+- **A dragon:** raids that spread, tribute, a hoard. **A plague-bringer:** a sickness that is someone's work. **A witch-finder general:** the law itself
+  become the foe. **A company** that buys up the grain. **A prophet** whose faithful march.
+
 ### Rivals, as built (23 December 2026; backlog N49)
 
 **Decided (23 December 2026):** rivals are reckoned with on paper, not walked about the world. Each has a name, a skill, a job in
@@ -569,7 +613,7 @@ Built in `rules/rivals.ts`, `game/rivals.ts` and `game/events/rivals.ts`; tested
   they may find out), or a warning (Intimidation). One with nothing in hand may be hired for a week.
 - **They remember.** Beaten, lied to or attacked, some bear a grudge, and come to settle it.
 - **The journal** has a page of them (Shift+Q, Others in the trade). They are talked of in the towns.
-- **Not yet:** rivals after a Big Bad, and finding one at home in their own town.
+- **Not yet:** finding one at home in their own town. (They go after a Big Bad: below.)
 
 ### Contracts, as built (23 December 2026; backlog N49)
 
@@ -796,7 +840,7 @@ found. The journal (Shift+Q) shows the work in hand and behind, its level, the p
 what is left to do in it, the leads and what was found at them, the marks it was done with, and
 what has happened, told in the first person from the facts.
 
-**Not yet built:** Big Bads and their clocks, templates 3 and 4, and a grammar of telling chosen by the character's
+**Not yet built:** Big Bads other than the warlord, template 3, and a grammar of telling chosen by the character's
 traits (the facts are kept apart from the telling, in `game/quests/telling.ts`, so it can come
 later). The storyteller's pacing came with stage Q4 (see "Events and the storyteller, as built").
 

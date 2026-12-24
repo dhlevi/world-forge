@@ -62,6 +62,12 @@ export class JournalScreen extends Screen {
     return this.play.session.rivals.known();
   }
 
+  /** The great foes at work, as far as is known, and those past (game/menaces.ts). */
+  get foes() {
+    void this.state.version;
+    return this.play.session.menaces.known();
+  }
+
   /** The wanderer's own notices, wherever they are up (game/contracts.ts). */
   get posted(): { id: string; title: string; line: string }[] {
     void this.state.version;

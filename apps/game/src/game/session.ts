@@ -54,6 +54,7 @@ import { Justice } from './law/justice';
 import { Quests } from './quests';
 import { Life } from './life';
 import { Events } from './events';
+import { Menaces } from './menaces';
 import { Rivals } from './rivals';
 import { Contracts } from './contracts';
 import { Below } from './below/below';
@@ -371,6 +372,8 @@ export class PlaySession {
   readonly events: Events;
   /** Others in the trade, after the same work (game/rivals.ts). */
   readonly rivals = new Rivals(this);
+  /** The great foes at work in the world (game/menaces.ts). */
+  readonly menaces = new Menaces(this);
   /** Work the wanderer has put up for them (game/contracts.ts). */
   readonly contracts = new Contracts(this);
   /** The numbered places of caves, dungeons, groves and caverns: told, stocked (game/below/below.ts). */
@@ -1225,6 +1228,7 @@ export class PlaySession {
       this.rivals.tick(t);
       this.contracts.tick(t);
     },
+    menaces: (t) => this.menaces.tick(t),
     burnables: (t) => this.burnables.tick(t),
     fires: (t) => this.fires.tick(t),
     oils: (t) => this.oils.tick(t),
