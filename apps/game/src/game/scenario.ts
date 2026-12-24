@@ -19,6 +19,7 @@
  */
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
+import { isCoin } from '../actors/items/coin';
 import { makeItem, type Item } from '../actors/items/item';
 import { isSmall } from '../actors/items/fit';
 import { Mood } from '../actors/components';
@@ -71,7 +72,7 @@ export async function applyScenario(s: PlaySession): Promise<boolean> {
   // What is lost: all but the clothes worn, and the purse (or most of it).
   const left = STRIPPED[id];
   if (inv && left !== undefined) {
-    for (const it of [...inv.d.items]) if (it.loc?.at !== 'worn') inv.drop(it.uid);
+    for (const it of [...inv.d.items]) if (it.loc?.at !== 'worn' && !isCoin(it)) inv.drop(it.uid);
     inv.lose(inv.money() - Math.floor(inv.money() * left));
   }
   for (const [def, n] of GEAR[id] ?? []) {

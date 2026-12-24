@@ -45,6 +45,7 @@ import { TILE_M } from '@worldforge/core/local/chunk';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { check, DC, type Mod } from '../../actors/checks';
 import { Inventory } from '../../actors/items/inventory';
+import { coinsOf } from '../../actors/items/coin';
 import { defOf, itemName, makeItem, type Item } from '../../actors/items/item';
 import { callName, isWatch } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
@@ -536,7 +537,7 @@ export function keptIn(furniture: string, means: string, r: () => number, litres
   }
   if (furniture === 'chest') {
     const [pct, lo, hi] = COIN[rung];
-    if (r() * 100 < pct) out.push(makeItem('coins', { qty: lo + Math.floor(r() * (hi - lo + 1)) }));
+    if (r() * 100 < pct) out.push(...coinsOf(lo + Math.floor(r() * (hi - lo + 1)), { how: 'purse' }));
   }
   return out;
 }

@@ -5,6 +5,7 @@
  * and they are made, in what holds them (a chest, a pouch) if it names one. What it names that the
  * game has no thing for is left as words.
  */
+import { coin, coinsOf } from '../../actors/items/coin';
 import { makeItem, type Item } from '../../actors/items/item';
 import { partName, treatisePart } from '../../rules/teaching';
 import { Imbuing } from '../magic/imbuing';
@@ -40,10 +41,13 @@ export function treasureOf(text: string, rnd: () => number): Item[] {
   const found: Item[] = [];
   // Coin, by its count and metal ("80 gold pieces", "twelve silver groschen"), or a purse's worth.
   let copper = 0;
+  const counts = [0, 0, 0];
   for (const m of t.matchAll(/\b(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|hundred|few|handful|dozen)\s+(?:of\s+)?(gold|silver|copper)\s+(?:pieces?|coins?|crowns?|groschen|marks?|penn(?:y|ies)|florins?|ducats?|nobles?|shillings?|sovereigns?|thalers?|talents?|bits)\b/g)) {
     const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUM[m[1]] ?? 1;
     copper += n * METAL[m[2]];
+    counts[['copper', 'silver', 'gold'].indexOf(m[2])] += n;
   }
+  const told = copper > 0;
   if (!copper && /\bcoins?\b|purse|hoard|treasury|silver pieces|gold pieces/.test(t)) copper = 20 + Math.floor(rnd() * 100);
   const things = THINGS.filter(([re]) => re.test(t)).map(([, id]) => id).filter((id, i, a) => a.indexOf(id) === i && (ITEM.has(id) || id === 'imbued'));
   for (const id of things) {
@@ -64,7 +68,9 @@ export function treasureOf(text: string, rnd: () => number): Item[] {
     }
     found.push(it);
   }
-  if (copper) found.push(makeItem('coins', { qty: copper }));
+  // In the metals the words name; a purse whose count is not said, as purses are.
+  if (told) counts.forEach((n, k) => n && found.push(coin(k, n)));
+  else if (copper) found.push(...coinsOf(copper, { how: 'purse' }));
   // What holds them: a chest or a pouch, if the words name one.
   const holder = /\bchest|coffer|strongbox|casket|box\b/.test(t) ? 'sea_chest' : /pouch|purse|bag\b|satchel/.test(t) ? 'pouch' : null;
   if (holder && found.length && ITEM.has(holder)) {

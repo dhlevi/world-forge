@@ -47,13 +47,13 @@
       "name": "gemstone",
       "plural": "gemstones",
       "kind": "goods",
-      "weight": 0.01,
+      "weight": 0.002,
       "bulk": 0.005,
       "size": "tiny",
-      "value": 150,
+      "value": 240,
       "stack": 50,
       "durable": false,
-      "about": "A cut stone of some worth: a jeweller or a moneylender will buy it."
+      "about": "A cut stone, light to carry for what it is worth: a jeweller, a gem merchant or a counting house buys it near its full price."
     },
     {
       "id": "trinket",
@@ -433,6 +433,58 @@
       "about": "A straight length of seasoned wood: a club at need, a throwing stick, or an arrow's shaft for the fletcher."
     },
     {
+      "id": "coin_copper",
+      "name": "copper coin",
+      "plural": "copper coins",
+      "kind": "goods",
+      "weight": 0.01,
+      "bulk": 0.001,
+      "size": "tiny",
+      "value": 1,
+      "stack": 100000,
+      "durable": false,
+      "about": "The coin of bread and ale: ten to a silver, and a weight on the belt long before it is a fortune."
+    },
+    {
+      "id": "coin_silver",
+      "name": "silver coin",
+      "plural": "silver coins",
+      "kind": "goods",
+      "weight": 0.005,
+      "bulk": 0.001,
+      "size": "tiny",
+      "value": 10,
+      "stack": 100000,
+      "durable": false,
+      "about": "Ten copper, in a tenth of the bother. Wages and wares are mostly paid in it."
+    },
+    {
+      "id": "coin_gold",
+      "name": "gold coin",
+      "plural": "gold coins",
+      "kind": "goods",
+      "weight": 0.008,
+      "bulk": 0.001,
+      "size": "tiny",
+      "value": 100,
+      "stack": 100000,
+      "durable": false,
+      "about": "Ten silver. A trader looks at it twice, and bites it."
+    },
+    {
+      "id": "coin_platinum",
+      "name": "platinum coin",
+      "plural": "platinum coins",
+      "kind": "goods",
+      "weight": 0.01,
+      "bulk": 0.001,
+      "size": "tiny",
+      "value": 1000,
+      "stack": 100000,
+      "durable": false,
+      "about": "Ten gold: a coin for great sums, which most folk have never held."
+    },
+    {
       "id": "coins",
       "name": "copper coin",
       "plural": "copper coins",
@@ -443,7 +495,7 @@
       "value": 1,
       "stack": 100000,
       "durable": false,
-      "about": "Coin, dropped or taken: picked up, it goes into your purse."
+      "about": "A heap of mixed coin, not yet counted."
     },
     {
       "id": "corpse",

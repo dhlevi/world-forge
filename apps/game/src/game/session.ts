@@ -118,6 +118,7 @@ import { Markets } from './economy/markets';
 import { Timetable, runWorld, type TimedPart } from './turn';
 import { Realms } from './economy/realms';
 import { Coins } from './economy/coinage';
+import { Bank } from './economy/bank';
 import { Earning } from './economy/earning';
 import { Dealings } from './economy/dealings';
 import { Attraction, LOOKS_CAUSES } from './town/attraction';
@@ -459,6 +460,8 @@ export class PlaySession {
   readonly realms: Realms = new Realms(this);
   /** The realms' coin: the purse's worth where one is, money changers, barter (game/economy/coinage.ts). */
   readonly coins: Coins = new Coins(this);
+  /** The counting houses: coin left on account, and drawn again (game/economy/bank.ts). */
+  readonly bank: Bank = new Bank(this);
   /** Wages for a day's work, and fees for the skills (game/economy/earning.ts). */
   readonly earning: Earning = new Earning(this);
   /** The day's checks at each place (haggling, persuasion): once a day, saved (game/economy/dealings.ts). */

@@ -15,6 +15,7 @@ import { FILTERS, SORTS, TABS } from '../inventory-lists';
 import { REGION_NAMES, JEWEL_SLOTS, JEWEL_NAMES, LAYERS, type JewelSlot, type Region } from '../../actors/items/defs';
 import { defOf, itemName, conditionWord, itemValue, QUALITY_WORD, ownWeight, type Item } from '../../actors/items/item';
 import { SIZE_WORD } from '../../actors/items/inventory';
+import { coinWeight, isCoin } from '../../actors/items/coin';
 import { moneyText } from '../../actors/components';
 import ItemIcon from '../../components/ItemIcon.vue';
 
@@ -41,6 +42,7 @@ const worn = v(() => screen.inv.worn());
 const wornAt = (r: Region) => worn.value.filter((i) => defOf(i).wear?.regions?.includes(r)).sort((a, b) => LAYERS.indexOf(defOf(b).wear!.layer!) - LAYERS.indexOf(defOf(a).wear!.layer!));
 const jewels = (j: JewelSlot) => worn.value.filter((i) => defOf(i).wear?.jewel === j);
 const containers = v(() => screen.inv.containers());
+const about = v(() => screen.inv.about());
 const spots = v(() => screen.spots());
 const chosen = v(() => screen.item(ui.selected));
 const actions = v(() => screen.actions());
@@ -76,6 +78,7 @@ function info(i: Item): string {
   const fit = fitWords(i, screen.actor);
   if (fit) bits.push(fit);
   if (i.quality !== 'common') bits.push(QUALITY_WORD[i.quality]);
+  if (isCoin(i)) bits.push(`${screen.play.session.coins.struck(i.mint ?? '?')}, ${coinWeight(ownWeight(i))}`);
   return bits.join(', ');
 }
 
@@ -219,6 +222,12 @@ function doAct(i: number): void {
             </div>
             <div v-if="!screen.shown(inv.children(c.uid)).length" class="empty">{{ inv.children(c.uid).length ? 'nothing of that kind' : 'empty' }}</div>
           </div>
+          <div v-if="about.length" class="box" @dragover.prevent @drop.stop="drop($event, { at: 'about' })">
+            <div class="box-head"><b>Tucked in your clothes</b> <span class="dim">coin and keys with no pouch to go in</span></div>
+            <div v-for="i in about" :key="i.uid" class="it row-it" draggable="true" :class="cls(refInv(i))" v-on="on(refInv(i))">
+              <span><ItemIcon :item="i" />{{ itemName(i) }}</span><span class="dim">{{ info(i) }}</span>
+            </div>
+          </div>
           <p v-if="!containers.length" class="dim">You carry no bag or pack: only what your hands and belt can hold.</p>
         </div>
 
@@ -284,7 +293,7 @@ function doAct(i: number): void {
           <p v-if="chosen.owner" class="theirs">It is not yours: the household keeps it here, and taking it is theft.</p>
           <p v-else-if="chosen.stolen" class="dim">Stolen from {{ chosen.stolen }}.</p>
           <p class="dim">
-            {{ QUALITY_WORD[chosen.quality] }} {{ defOf(chosen).kind }}<span v-if="chosen.make">, {{ chosen.make }} make</span>;
+            {{ QUALITY_WORD[chosen.quality] }} {{ defOf(chosen).kind }}<span v-if="chosen.make">, {{ chosen.make }} make</span><span v-if="isCoin(chosen)">, {{ screen.play.session.coins.struck(chosen.mint ?? '?') }}</span>;
             {{ ownWeight(chosen).toFixed(2) }} kg, {{ (defOf(chosen).bulk * chosen.qty).toFixed(1) }} L, {{ SIZE_WORD(defOf(chosen).size) }}<span v-if="defOf(chosen).durable !== false">; {{ conditionWord(chosen.condition) }}</span><span v-if="soilWords(chosen)">; {{ soilWords(chosen) }}</span><span v-if="fitWords(chosen, screen.actor)">; {{ fitWords(chosen, screen.actor) }}</span><span v-if="defOf(chosen).uses">; {{ chosen.uses }} of {{ defOf(chosen).uses }} {{ defOf(chosen).useWord }} left</span>; worth about {{ moneyText(itemValue(chosen)) }}.
           </p>
           <p v-for="(l, k) in screen.stats(chosen)" :key="'s' + k" class="stat">{{ l }}</p>
@@ -296,10 +305,11 @@ function doAct(i: number): void {
             <button v-for="(a, k) in actions" :key="k" :disabled="!!a.why" :title="a.why ?? ''" @click="screen.act(a)">{{ a.label }}</button>
           </div>
           <div v-if="chosen.qty > 1 && ui.selected?.from === 'inv'" class="split">
-            <span class="dim">Take out</span>
+            <span class="dim">Some of them:</span>
             <input v-model.number="ui.splitN" type="number" min="1" :max="chosen.qty - 1" />
             <span class="dim">of {{ chosen.qty }}</span>
-            <button class="mini" @click="screen.splitSome(ui.selected!, ui.splitN)">Take them out</button>
+            <button v-if="!isCoin(chosen)" class="mini" @click="screen.splitSome(ui.selected!, ui.splitN)">Take them out</button>
+            <button class="mini" @click="screen.dropSome(ui.selected!, ui.splitN)">Put them down</button>
           </div>
         </template>
         <p v-else-if="!many.length" class="dim">Choose a thing to see it here. Ctrl or Shift and a click chooses many; a right-click shows what can be done.</p>

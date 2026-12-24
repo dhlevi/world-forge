@@ -90,11 +90,11 @@ ok(creatureOf('A hermit druid lives here and does not want to be found.') === nu
 {
   const r = mulberry32(9);
   const pouch = treasureOf('A leather pouch containing twelve silver groschen and a polished quartz pebble.', r);
-  ok(pouch[0]?.def === 'pouch' && pouch.some((i) => i.def === 'coins' && i.qty === 120 && i.loc?.at === 'in'), `twelve silver in a pouch (${pouch.map((i) => `${i.qty} ${i.def}`).join(', ')})`);
+  ok(pouch[0]?.def === 'pouch' && pouch.some((i) => i.def === 'coin_silver' && i.qty === 12 && i.loc?.at === 'in'), `twelve silver in a pouch (${pouch.map((i) => `${i.qty} ${i.def}`).join(', ')})`);
   const ring = treasureOf('A silver ring set with a moonstone.', r);
   ok(ring.length === 1 && ring[0].def === 'ring' && ring[0].name === 'silver ring set with a moonstone' && ring[0].quality === 'fine', `a ring, named as it is told ("${ring[0]?.name}")`);
   const chest = treasureOf('A small chest with 80 gold pieces and a deed to a farm no one remembers.', r);
-  ok(chest[0]?.def === 'sea_chest' && chest.some((i) => i.def === 'coins' && i.qty === 8000), 'eighty gold in a chest');
+  ok(chest[0]?.def === 'sea_chest' && chest.some((i) => i.def === 'coin_gold' && i.qty === 80), 'eighty gold in a chest');
   const gems = treasureOf('A small velvet bag holding three cut garnets and a tarnished silver needle.', r);
   ok(gems.some((i) => i.def === 'gem' && i.qty === 3), 'three garnets');
   ok(treasureOf('A potion of healing in a stoppered clay flask.', r).some((i) => i.def === 'potion') && treasureOf('A map, half burnt, showing a site not far from here.', r).some((i) => i.def === 'old_map'), 'a potion, a map');

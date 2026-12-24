@@ -431,7 +431,7 @@ export class Prison {
     const a = this.s.player;
     let hid = 0;
     const small = inv.d.items.filter((it) => !kept.has(it.uid) && HIDEABLE.has(it.def));
-    if (a && (small.length || inv.d.copper > 0)) {
+    if (a && (small.length || inv.money() > 0)) {
       const r = check(a, 'sleight', { difficulty: HIDE_DC, now: this.g.time });
       if (r.ok) {
         // (Palmed from the pack, they are kept about the person: at the belt.)
@@ -439,19 +439,20 @@ export class Prison {
           kept.add(it.uid);
           if (it.loc?.at === 'in' || it.loc?.at === 'strap') it.loc = { at: 'belt' };
         }
-        hid = Math.min(inv.d.copper, HIDE_COPPER);
+        hid = inv.lose(Math.min(inv.money(), HIDE_COPPER));
         const what = [...new Set(small.map((it) => defOf(it).name))];
         if (what.length || hid) this.tell([`You keep ${[...what, ...(hid ? [`${hid} copper`] : [])].join(' and ')} hidden from the search (Sleight of Hand: ${r.grade}).`], false);
       }
     }
     d.gear = inv.d.items.filter((it) => !kept.has(it.uid));
     inv.d.items = inv.d.items.filter((it) => kept.has(it.uid));
-    d.copper = inv.d.copper - hid;
-    inv.d.copper = hid;
+    d.copper = inv.d.copper;
+    inv.d.copper = 0;
     if (inv.d.purse) {
       d.purse = { ...inv.d.purse };
       inv.d.purse = {};
     }
+    inv.earn(hid, undefined, 'small');
     this.s.player?.changed();
   }
 

@@ -17,6 +17,7 @@ import { CHUNK } from '@worldforge/core/local/chunk';
 import { STORAGE } from '../ground';
 import { treasureOf } from './treasure';
 import { plantsFor } from '../quests/places';
+import { isCoin } from '../../actors/items/coin';
 import { itemName } from '../../actors/items/item';
 import { background } from '../../app/errors';
 import type { PlaceRoom } from '../../worker/protocol';
@@ -158,7 +159,7 @@ export class Below {
     const seen = r.notes.map((n, i) => ({ n, i })).filter(({ n }) => n.label !== 'Treasure').map(({ n, i }) => (n.label === 'Creature' || n.label === 'Who is here' ? this.s.residents.told(`r:${r.place}:${r.z ?? 'g'}:${r.n}:${i}`, n.text) : n.text));
     g.say(`${r.title}: ${r.name.charAt(0).toLowerCase()}${r.name.slice(1)}.${seen.length ? ` ${seen.join(' ')}` : ''}`);
     // A hint of what lies about, if it was laid where the eye falls.
-    const glint = [...g.ground.at(g.px, g.py)].find((i) => i.def === 'coins' || i.def === 'gem');
+    const glint = [...g.ground.at(g.px, g.py)].find((i) => i.def === 'coins' || isCoin(i) || i.def === 'gem');
     if (glint) g.say(`Something glints at your feet: ${itemName(glint)}.`);
   }
 

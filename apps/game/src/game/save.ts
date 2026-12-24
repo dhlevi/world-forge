@@ -41,6 +41,7 @@ import type { TrainData } from './economy/train';
 import type { DealingsData } from './economy/dealings';
 import type { ContentOptions } from './content';
 import type { ViceData } from './town/vice';
+import type { BankData } from './economy/bank';
 import type { EarningData } from './economy/earning';
 import type { CraftingData } from './crafting';
 import type { MagicSaveData } from './magic/magic';
@@ -102,7 +103,7 @@ export interface SaveParts {
   /** Outbreaks in the towns and vermin (game/sickness/epidemics.ts, game/sickness/pests.ts). */
   sickness?: { epidemics?: EpidemicsData; pests?: Infestation[] };
   /** The markets moved, the realms in play, the pack beasts, the day's dealings and work, and the bench hired and sheep shorn (game/economy/markets.ts, game/economy/realms.ts, game/economy/train.ts, game/economy/dealings.ts, game/economy/earning.ts, game/crafting.ts). */
-  economy?: { markets?: MarketsData; realms?: RealmsData; train?: TrainData; dealings?: DealingsData; earning?: EarningData; crafting?: CraftingData };
+  economy?: { markets?: MarketsData; realms?: RealmsData; train?: TrainData; dealings?: DealingsData; earning?: EarningData; bank?: BankData; crafting?: CraftingData };
   /** The seedier side: debts to the houses, houses that have barred the wanderer, and luck's last reckoning (game/town/vice.ts). */
   vice?: ViceData;
   /** The arenas: their gladiators and records, and the wanderer's bets (game/below/arena.ts). */

@@ -17,7 +17,7 @@ export function exportParts(s: PlaySession): SaveParts {
     places: { below: s.below.export(), sites: s.sites.export(), curses: s.curses.export(), labyrinths: s.labyrinths.export(), households: s.households.export(), regions: s.regions.export() },
     deep: { ...s.deep.export(), ...(s.state.mode === 'deep' ? { onMap: true } : {}) },
     sickness: { epidemics: s.epidemics.export(), pests: s.pests.export() },
-    economy: { markets: s.markets.export(), realms: s.realms.export(), train: s.train.export(), dealings: s.dealings.export(), earning: s.earning.export(), crafting: s.crafting.export() },
+    economy: { markets: s.markets.export(), realms: s.realms.export(), train: s.train.export(), dealings: s.dealings.export(), earning: s.earning.export(), bank: s.bank.export(), crafting: s.crafting.export() },
     magic: { ...s.magic.export(), ...s.imbuing.export(), placed: s.placed.export(), cursing: s.cursing.export(), servants: s.servants.export(), body: s.bodyMagic.export(), sigils: s.sigils.export(), shapes: s.shapes.export() },
     vice: s.vice.export(),
     arena: s.arenas.export(),
@@ -106,6 +106,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
     s.train.import(r.economy.train);
     s.dealings.import(r.economy.dealings);
     s.earning.import(r.economy.earning);
+    s.bank.import(r.economy.bank);
   }
   s.crafting.import(r?.economy?.crafting);
   s.magic.import(r?.magic);

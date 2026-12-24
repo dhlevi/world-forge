@@ -4,7 +4,7 @@
  * 10 silver to a gold, 10 gold to a platinum). A poor realm mints only copper and silver: its coin is
  * told in those alone.
  *
- * - **The wanderer's purse** holds the coin of each realm as it was taken in (actors/items/inventory.ts):
+ * - **The wanderer's purse** holds the coin of each realm as it was taken in, in the metals it was taken in (actors/items/inventory.ts, coin.ts):
  *   what they earn is the coin of the realm they are in; what they had before the realm was known
  *   (an older save, a new character) is the coin of the first realm they are in.
  * - **Coin is worth its silver.** In its own realm a coin goes at its face. Abroad, a seller takes it
@@ -16,6 +16,7 @@
  *
  * Coin of no realm named (the folk about keep their money so) goes at its face anywhere.
  */
+import { ALL_METALS, POOR_METALS, type Mix } from '../../actors/items/coin';
 import { Inventory, type Coinage } from '../../actors/items/inventory';
 import { moneyText } from '../../actors/components/index';
 import type { Actor } from '../../actors/actor';
@@ -71,6 +72,16 @@ export class Coins implements Coinage {
     return r >= 0 ? this.s.realms.fineOf(r) : 1;
   }
 
+  /** The wanderer's coin is counted out in coins once the realms, and so its mint, are known. */
+  get counted(): boolean {
+    return !!this.s.realms.info;
+  }
+
+  /** The dearest metal a mint strikes (actors/items/coin.ts). */
+  most(mint: string): number {
+    return this.poor(mint) ? POOR_METALS : ALL_METALS;
+  }
+
   /** What a copper of a mint is worth here, as a seller takes it. */
   rate(mint: string): number {
     const here = this.here();
@@ -101,6 +112,12 @@ export class Coins implements Coinage {
     return r ? `${r.coin} of ${r.name}` : 'foreign coin';
   }
 
+  /** Whose coin a mint's is, for a coin of any metal ("struck in the Kingdom of Varn"). */
+  struck(mint: string): string {
+    const r = this.s.realms.realm(Coins.realmOf(mint));
+    return r ? `struck in ${/^(kingdom|duchy|free city|caliphate|empire|republic|sultanate|principality|county|league|confederation|khanate|emirate)\b/i.test(r.name) ? 'the ' : ''}${r.name}` : mint === 'deep' ? 'struck in the deep' : 'of no realm you know';
+  }
+
   /** An amount of a mint's coin in words, in the metals it mints. */
   amount(mint: string, n: number): string {
     return moneyText(n, this.poor(mint) ? 2 : 4);
@@ -119,13 +136,11 @@ export class Coins implements Coinage {
     return m.tier === 'village' || (m.realm >= 0 && !!this.s.realms.realm(m.realm)?.scarce);
   }
 
-  /** Changes all of a mint's coin into the coin of the place, at a money changer here; returns what it came to. */
-  change(inv: Inventory, mint: string): number {
-    const rate = this.changeRate(mint), n = inv.d.purse?.[mint] ?? 0;
-    if (!rate || n <= 0) return 0;
-    delete inv.d.purse![mint];
-    const got = Math.floor(n * rate);
-    inv.earn(got, this.here());
+  /** Changes all of a mint's coin into the coin of the place, at a money changer here (or at the rate given); returns what it came to. */
+  change(inv: Inventory, mint: string, rate = this.changeRate(mint), how: Mix = 'large'): number {
+    if (!rate || !inv.coins().some((c) => c.mint === mint && c.n > 0)) return 0;
+    const got = Math.floor(inv.takeMint(mint) * rate);
+    inv.earn(got, this.here(), how);
     return got;
   }
 

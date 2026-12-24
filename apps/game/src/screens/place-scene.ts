@@ -25,6 +25,7 @@ import { fitAll, fitFee, toFit, type Fitter } from '../game/fitting';
 import { BOARD_KINDS, HANDOVER_KINDS } from '../game/quests';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import { LessonsScreen } from './lessons';
+import { BankScreen } from './bank';
 import { ArtificerScreen } from './artificer';
 import { ShipScreen } from './ship';
 import { VoyageScreen } from './voyage';
@@ -88,6 +89,11 @@ export class PlaceScene {
 
   private get play(): PlayScreen {
     return this.h.play;
+  }
+
+  private bankAction(what: string): SceneAction {
+    const held = this.play.session.bank.total();
+    return { id: 'bank', label: `${what}: leave coin, draw it, or change it${held ? ` (you have ${moneyText(held)} on account)` : ''}` };
   }
 
   /** Whether a notice board stands at a place (within 80 m of it); by its kind if the plan gave none. */
@@ -218,6 +224,8 @@ export class PlaceScene {
     } else if (p.kind === 'market' || p.kind === 'shop' || p.role === 'guild:alchemists') {
       // (The guild of alchemists sells its potions, ingredients and rare minerals: alchemy.md, Stage A4b.)
       out.push({ id: 'trade', label: 'Look over the goods (buy)' });
+      // The counting houses' own table, in a city that has none of its own (docs/design/economy.md, Coin carried).
+      if (p.kind === 'market' && this.h.site.tier === 'city' && !this.h.site.places.some((x) => x.role === 'countinghouse')) out.push(this.bankAction('Go to the counting houses\' table under the arcade'));
       // A caravan by road to the towns about (docs/design/economy.md, E6: game/water/voyages.ts).
       if (p.kind === 'market' && this.h.site.tier !== 'village') out.push({ id: 'caravan', label: 'Ask after the caravans: travel with one, or hire on as a guard' });
     } else if (p.role === 'guild:smiths') {
@@ -233,6 +241,8 @@ export class PlaceScene {
       // A ship of one's own (W6c: game/water/ships.ts).
       const lying = this.play.session.ships.at(this.h.site.id);
       out.push({ id: 'ships', label: lying.length ? `Go down to ${lying.map((x) => x.name).join(' and ')}, or see the shipwright` : 'See the shipwright about a ship of your own' });
+    } else if (p.role === 'countinghouse') {
+      out.push(this.bankAction('See the clerks'));
     } else if (p.role === 'bathhouse') {
       const bath = this.local(BATH, 'service'), barber = this.local(BARBER, 'service');
       out.push({ id: 'bath', label: `Bathe (${moneyText(bath)})`, disabled: broke(bath) });
@@ -510,6 +520,9 @@ export class PlaceScene {
         say(`${how}${coin ? `: ${moneyText(coin)} in your hat.` : '.'}`);
         break;
       }
+      case 'bank':
+        this.h.push(new BankScreen(this.play, p.role === 'countinghouse' ? p.name : 'the counting houses\' table'));
+        break;
       case 'artificer':
         this.h.push(new ArtificerScreen(this.play, p));
         break;

@@ -17,6 +17,35 @@
       "about": "A small leather pouch for coins, rings and keys."
     },
     {
+      "id": "money_pouch",
+      "name": "money pouch",
+      "plural": "money pouches",
+      "kind": "container",
+      "weight": 0.1,
+      "bulk": 0.3,
+      "size": "tiny",
+      "value": 6,
+      "belt": true,
+      "container": { "litres": 0.8, "maxKg": 5, "maxSize": "tiny", "only": ["coin_copper", "coin_silver", "coin_gold", "coin_platinum", "gem", "rough_gem"] },
+      "mend": { "skill": "hideworking", "kit": "awl" },
+      "sold": ["market", "store"],
+      "about": "A stout purse of doubled leather with a drawstring, for coin and cut stones: hung at the belt, or put away in a pack."
+    },
+    {
+      "id": "keyring",
+      "name": "keyring",
+      "kind": "container",
+      "weight": 0.05,
+      "bulk": 0.05,
+      "size": "tiny",
+      "value": 3,
+      "belt": true,
+      "container": { "litres": 1, "maxKg": 3, "maxSize": "tiny", "only": ["key"] },
+      "durable": false,
+      "sold": ["market", "store", "smithy"],
+      "about": "An iron ring to thread keys on, so that they are all in one place."
+    },
+    {
       "id": "satchel",
       "name": "satchel",
       "kind": "container",

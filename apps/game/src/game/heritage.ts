@@ -17,6 +17,7 @@
  */
 import { Actor } from '../actors/actor';
 import { Inventory } from '../actors/items/inventory';
+import { coinsOf } from '../actors/items/coin';
 import { makeItem, type Item } from '../actors/items/item';
 import { Body, Identity } from '../actors/components/index';
 import type { SaveFile } from './save';
@@ -85,6 +86,6 @@ function deadBody(h: SaveFile): Item[] {
   body.kg = a.get(Body)?.d.weightKg ?? 70;
   const things: Item[] = [];
   for (const it of inv?.d.items ?? []) things.push({ ...it, loc: it.loc && it.loc.at === 'in' ? it.loc : { at: 'in', parent: body.uid } });
-  if (inv?.d.copper) things.push({ ...makeItem('coins', { qty: inv.d.copper }), loc: { at: 'in', parent: body.uid } });
+  for (const c of coinsOf(inv?.d.copper ?? 0)) things.push({ ...c, loc: { at: 'in', parent: body.uid } });
   return [body, ...things];
 }

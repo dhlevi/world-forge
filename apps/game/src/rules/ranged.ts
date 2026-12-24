@@ -81,7 +81,7 @@ const FRAGILE = new Set(['potion', 'lantern', 'candle', 'brew', 'vial', 'clay_po
 /** How a thing flies thrown: as made for it, or by its weight and edge (null: too heavy, or not a thing to throw). */
 export function thrownOf(d: ItemDef): ThrowDef | null {
   if (d.throw) return d.throw;
-  if (d.weight > 8 || d.container || d.wear || d.id === 'coins') return null;
+  if (d.weight > 8 || d.container || d.wear || d.id === 'coins' || d.id.startsWith('coin_')) return null;
   const m = d.melee;
   if (m) {
     // A weapon not made for throwing tumbles: some of its harm, and not far.

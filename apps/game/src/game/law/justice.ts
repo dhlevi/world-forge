@@ -6,6 +6,7 @@
  * works on.
  */
 import { usePortion } from '../../rules/tasks';
+import { coinsOf } from '../../actors/items/coin';
 import { makeItem, defOf, itemName, type Item } from '../../actors/items/item';
 import type { PlacedPerson, RouteStep } from '../../worker/protocol';
 import { background } from '../../app/errors';
@@ -86,8 +87,8 @@ export class Justice {
     const things: Item[] = [];
     for (const it of inv?.d.items ?? []) if (!it.loc || it.loc.at !== 'in') things.push({ ...it, loc: { at: 'in', parent: body.uid } });
     for (const it of inv?.d.items ?? []) if (it.loc?.at === 'in') things.push({ ...it });
-    // Their coin, as coins on the body (taken up, they are counted into the purse).
-    if (inv?.d.copper) things.push({ ...makeItem('coins', { qty: inv.d.copper }), loc: { at: 'in', parent: body.uid } });
+    // Their coin, as coins on the body.
+    for (const c of coinsOf(inv?.d.copper ?? 0, { how: 'purse' })) things.push({ ...c, loc: { at: 'in', parent: body.uid } });
     g.ground.put(r.x, r.y, [body, ...things]);
     // (A gladiator killed in a bout to the death is no murder: D4.)
     // (Nor is one slain while out to kill or rob, nor a were in its frenzy: Stage L1.)
@@ -169,7 +170,7 @@ export class Justice {
             left++;
           }
         }
-        inv.earn(got.copper);
+        inv.earn(got.copper, undefined, 'purse');
         theirs.d.copper = 0;
         g.time += 60;
         text = `You go through ${name}'s things, and take ${got.items.length ? `${got.items.length} thing${got.items.length === 1 ? '' : 's'}` : 'nothing much'}${got.copper ? ` and ${got.copper} copper` : ''}${left ? ' (what you cannot carry you leave on the ground)' : ''}.`;
@@ -782,7 +783,7 @@ export class Justice {
       if (copper > 0) {
         value = Math.max(1, Math.round(copper * (0.1 + g.dice.random() * 0.3)));
         theirs!.d.copper -= value;
-        inv.earn(value);
+        inv.earn(value, undefined, 'purse');
         took = `${value} copper`;
       } else {
         const small = theirs?.d.items.find((i) => !i.loc || i.loc.at === 'in');

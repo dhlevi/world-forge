@@ -9,6 +9,7 @@
  *   of haggling. Haggling moves a trader's price less than a shopkeeper's (a margin of a few in a
  *   hundred on goods sold by the sack), and a good bought and sold again at once at one stall always
  *   loses. What pays is carrying it to where it is dear.
+ * - **Cut gemstones**, at a jeweller's or a gem merchant's, are dealt in as trade goods are (`near`): wealth light to carry.
  * - **A caravan's load** (E3) is bought at a tenth over its price where it came from, by the ordinary
  *   haggling.
  */
@@ -28,14 +29,14 @@ export const isTradeGood = (def: string): boolean => def.startsWith('trade_');
  * What a stall asks for a thing: its worth (an item's, with its quality and condition) times the
  * market's factor for it, the day's haggling and a stranger's or a war's dearness. At least a copper.
  */
-export function askPrice(worth: number, def: string, grade: Grade, marketFactor: number, dear = 1): number {
+export function askPrice(worth: number, def: string, grade: Grade, marketFactor: number, dear = 1, near = isTradeGood(def)): number {
   // (A trade good's price is rounded up, so that what a stall gives, rounded down, is always less.)
-  if (isTradeGood(def)) return Math.max(1, Math.ceil(worth * TRADE_BUY[grade] * dear * marketFactor - 1e-9));
+  if (near) return Math.max(1, Math.ceil(worth * TRADE_BUY[grade] * dear * marketFactor - 1e-9));
   return Math.max(1, Math.round(worth * BUY_FACTOR[grade] * dear * marketFactor));
 }
 
 /** What a stall gives for a thing: its worth times the market's factor and the share for its kind (0: nothing). */
-export function offerPrice(worth: number, def: string, grade: Grade, marketFactor: number): number {
-  const g = isTradeGood(def) ? TRADE_SELL[grade] : SELL_FACTOR[grade];
+export function offerPrice(worth: number, def: string, grade: Grade, marketFactor: number, near = isTradeGood(def)): number {
+  const g = near ? TRADE_SELL[grade] : SELL_FACTOR[grade];
   return Math.max(0, Math.floor(worth * g * marketFactor));
 }

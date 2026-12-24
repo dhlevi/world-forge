@@ -24,7 +24,7 @@ export function pickUpHere(s: PlaySession): boolean {
   const name = itemName(it), tree = g.ground.take(g.px, g.py, it.uid);
   let said = `You pick up the ${name}.`;
   if (it.def === 'coins') {
-    inv.earn(it.qty);
+    inv.earn(it.qty, undefined, 'purse');
     said = `You pick up ${it.qty} copper.`;
   } else {
     const why = inv.stow(tree[0], tree.slice(1));

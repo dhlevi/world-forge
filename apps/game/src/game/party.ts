@@ -17,6 +17,7 @@ import { CULTURES } from '@worldforge/core/names/cultures';
 import { Actor, type ActorData } from '../actors/actor';
 import { moneyText, Skills } from '../actors/components/index';
 import { Health } from '../actors/health';
+import { isCoin } from '../actors/items/coin';
 import { Inventory } from '../actors/items/inventory';
 import { defOf, itemName, itemValue, makeItem, type Item } from '../actors/items/item';
 import {
@@ -461,7 +462,7 @@ export class Party {
   goods(): { item: Item; name: string; worth: number }[] {
     const inv = this.inv;
     if (!inv) return [];
-    return inv.d.items.filter((i) => i.loc?.at !== 'worn' && !(i.loc?.at === 'hand' && (defOf(i).melee || defOf(i).ranged || defOf(i).id === 'torch')) && !inv.children(i.uid).length && !inv.strapped(i.uid).length && i.def !== 'key')
+    return inv.d.items.filter((i) => i.loc?.at !== 'worn' && !(i.loc?.at === 'hand' && (defOf(i).melee || defOf(i).ranged || defOf(i).id === 'torch')) && !inv.children(i.uid).length && !inv.strapped(i.uid).length && i.def !== 'key' && !isCoin(i))
       .map((item) => ({ item, name: itemName(item), worth: Math.floor(itemValue(item) * GOODS_SHARE) })).filter((x) => x.worth >= 5).sort((a, b) => b.worth - a.worth).slice(0, 12);
   }
 
@@ -488,7 +489,7 @@ export class Party {
   private net(): number {
     const inv = this.inv;
     if (!inv) return 0;
-    const goods = [...inv.d.items, ...this.s.train.beasts.flatMap((b) => b.store.all(0, 0))].reduce((t, i) => t + itemValue(i), 0) + this.gear.worth();
+    const goods = [...inv.d.items, ...this.s.train.beasts.flatMap((b) => b.store.all(0, 0))].reduce((t, i) => t + (isCoin(i) ? 0 : itemValue(i)), 0) + this.gear.worth();
     return inv.money() + goods * GOODS_SHARE - this.list.reduce((t, c) => t + (c.due ?? 0), 0);
   }
 

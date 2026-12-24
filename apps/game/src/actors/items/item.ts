@@ -17,6 +17,8 @@ export type Loc =
   | { at: 'hand'; hand: 'left' | 'right' | 'both' }
   | { at: 'back' }
   | { at: 'belt' }
+  /** Tucked in the clothes: coin and keys with no pouch to go in. */
+  | { at: 'about' }
   | { at: 'in'; parent: string }
   /** Strapped to the outside of a pack (a shield, a bow, a staff, a bedroll). */
   | { at: 'strap'; parent: string };
@@ -113,6 +115,8 @@ export interface Item {
   contraband?: boolean;
   /** Made for the small folk (halflings, deep gnomes): smaller and lighter, and fitting only them (actors/items/fit.ts). */
   small?: boolean;
+  /** A coin's realm (its mint, "r12": game/economy/coinage.ts); none: not told. */
+  mint?: string;
   /** What it is made of (docs/design/crafting.md; actors/items/stuff.ts): the wood ("oak") or, later, the stone. */
   stuff?: string;
   /** Carved with decoration (crafting.md, Decoration): 1 roughly, 2 carved, 3 finely. */
@@ -274,5 +278,5 @@ export const fitsSize = (it: Item, max: Size): boolean => sizeRank(sizeOf(it)) <
 /** Whether two stacks can be one (the same kind, quality and state). */
 export function stacksWith(a: Item, b: Item): boolean {
   const d = defOf(a);
-  return !!d.stack && a.def === b.def && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && a.ing === b.ing && JSON.stringify(a.potion ?? null) === JSON.stringify(b.potion ?? null) && JSON.stringify(a.coat ?? null) === JSON.stringify(b.coat ?? null) && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && a.haft === b.haft && JSON.stringify(a.set ?? null) === JSON.stringify(b.set ?? null) && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
+  return !!d.stack && a.def === b.def && a.mint === b.mint && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && a.ing === b.ing && JSON.stringify(a.potion ?? null) === JSON.stringify(b.potion ?? null) && JSON.stringify(a.coat ?? null) === JSON.stringify(b.coat ?? null) && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && a.haft === b.haft && JSON.stringify(a.set ?? null) === JSON.stringify(b.set ?? null) && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
 }

@@ -24,6 +24,13 @@ const SKEP: Paint = (s) => {
   s.dome(7.4, 8, 6.4, 0.35);
 };
 
+/** A coin, struck with a head no one can make out at this size. */
+const coinOf = (c: C) => (s: Sprite): void => {
+  s.disc(8, 8, 3.6, ramp(c)[1]);
+  s.disc(7.7, 7.7, 2.9, ramp(c)[3]);
+  s.disc(7.4, 7.4, 1.3, ramp(c)[4]);
+};
+
 const T: Record<string, Paint> = {
   // ---- Bags and boxes ----
   pouch: sack(LEATHER, { r: 3.4 }), satchel: satchel(LEATHER, GOLD), herb_satchel: and(satchel('#6a7a48', '#c8d8a0'), dots('#8ac850', [[5, 5], [6, 4], [9, 5], [10, 4], [11, 5]])), bag: sack('#b8a888', { r: 4.2, tie: '#7a3a34' }), sack: sack('#c0a878'), basket: basket(),
@@ -586,6 +593,16 @@ const T: Record<string, Paint> = {
     for (const [x, y, c] of [[8, 6, SILVER], [11.5, 8, COPPER], [5, 9.5, COPPER], [9.5, 11.5, GOLD]] as [number, number, C][]) {
       s.disc(x, y, 2.4, ramp(c)[2]);
       s.disc(x - 0.3, y - 0.3, 1.5, ramp(c)[4]);
+    }
+  },
+  // One coin of each metal (a stack of them: the heap of three).
+  coin_copper: coinOf(COPPER), coin_silver: coinOf(SILVER), coin_gold: coinOf(GOLD), coin_platinum: coinOf('#dfe8ec'),
+  money_pouch: and(sack('#7a4a2a', { r: 3.4, tie: GOLD }), (s) => s.disc(8, 10, 1.3, ramp(GOLD)[4])),
+  keyring: (s) => {
+    s.ring(8, 5.5, 2.2, 3.4, ramp(PEWTER)[2]);
+    for (const [x, y] of [[5, 13], [8, 14], [11, 13]] as [number, number][]) {
+      s.thick(8 + (x - 8) * 0.4, 8.5, x, y, 1.1, ramp(PEWTER)[3]);
+      s.set(x + 1, y, ramp(PEWTER)[4]);
     }
   },
   clay_pot: pot(CLAY, { r: 4.2 }), lamp_oil: bottle('#8a7a50', '#d8b040', 'flask', '#5a3a20'), black_powder: sack('#4a4440', { r: 3.4, tie: RED }), fire_pot: and(pot('#8a4a34', { lid: true, r: 4.2 }), (s) => {

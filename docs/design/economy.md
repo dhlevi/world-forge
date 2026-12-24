@@ -404,6 +404,29 @@ wars going on at the start).
 - **Not yet:** the deep's coin is one for all its cities; a village's barter is in credit at the
   stall, not in goods chosen by the seller.
 
+## Coin carried (23 December 2026, from play)
+
+**Done** (backlog N45; `actors/items/coin.ts`, `actors/items/inventory.ts`, `game/economy/bank.ts`, `screens/bank.ts`; `scripts/coin-test.ts`).
+The wanderer's money was a sum; it is now coins, each a thing of a metal and a mint.
+
+- **Coins** are carried in stacks by metal and by the realm that struck them: copper (10 g), silver (5 g), gold (8 g) and platinum (10 g),
+  worth 1, 10, 100 and 1000. Five hundred coppers are five kilograms; the same in gold, forty grams. A poor realm strikes no gold, so a fortune there is heavy.
+- **Nothing changes by being carried.** Coin found is in the metals it was found in: a treasure's as its words say, a dead man's or a
+  thief's takings with their coppers. Folk pay in silver and copper, and in gold for a sum of 500 copper and over.
+- **Paying** counts out the smallest coin first, the place's own before foreign; the last coin may be too much, and change is given in silver and copper.
+- **Where it goes:** a **money pouch** first (new; at the belt or in a pack; 5 kg, coin and stones only), then a pouch at the belt, then any bag, as much as
+  each holds, and the rest tucked in the clothes. Coin earned is never turned away for its weight. It is moved, put down (some or all)
+  and taken up in the inventory like anything else; what is left in a chest or on a mule is not in the purse.
+- **A keyring** (new) takes keys of itself. New characters have both; a market sells them. A belt has a loop more than it had.
+- **The money changer** at a town's or city's market (the shop's Coin tab) gives large coin for small for two in a hundred, breaks gold for nothing, and changes foreign coin as before.
+- **Counting houses,** in the merchant towns, and at a table in the market of any other city: coin **left on account** and drawn at any
+  other of them, in large coin or small; abroad for the silver in it, less two in a hundred. They change small coin for large for one in a hundred, and for nothing to those
+  with an account; foreign coin for two in a hundred.
+- **Gemstones** are worth more (240 copper for a common stone, was 150; uncut 40, was 25) and weigh less (2 g), and a jeweller or gem merchant deals in cut stones
+  near their price, buying a little under what they sell for.
+- The folk about keep their money as a sum, as before; it becomes coins when it changes hands. An older save's purse is counted out on loading, worth the same.
+- *Not yet:* a pickpocket takes from the whole purse, wherever it is carried; companions' money is theirs, uncounted; the deep has no counting houses.
+
 ## E6: Earning, as built (7 December 2026)
 
 - **A day's work** (`game/economy/earning.ts`): the places of a town offer work, for half a day or a day:

@@ -209,7 +209,7 @@ const BY_KIND: Record<string, [string, number]> = {
 
 /** What an item is made of (null: work alone, or not dealt in by the markets). */
 export function itemGood(d: ItemDef): ItemGood | null {
-  if (d.value <= 0 || d.id === 'coins') return null;
+  if (d.value <= 0 || d.id === 'coins' || d.id.startsWith('coin_')) return null;
   if (d.id.startsWith('trade_')) return { good: d.id.slice(6), share: 1 };
   for (const [re, good, share] of BY_ID) if (re.test(d.id)) return { good, share };
   const k = BY_KIND[d.kind];

@@ -6,6 +6,7 @@ import type { ShopScreen, Ware } from '../shop';
 import ItemIcon from '../../components/ItemIcon.vue';
 import { conditionWord, defOf, itemName, ownWeight, QUALITY_WORD } from '../../actors/items/item';
 import { moneyText } from '../../actors/components';
+import { coinWeight, coinWords } from '../../actors/items/coin';
 
 const props = defineProps<{ screen: ShopScreen }>();
 const screen = props.screen;
@@ -80,17 +81,21 @@ const load = computed(() => {
       <button :class="{ on: ui.tab === 'buy' }" @click="ui.tab = 'buy'">Buy</button>
       <button :class="{ on: ui.tab === 'sell' }" @click="ui.tab = 'sell'">Sell</button>
       <button v-if="screen.market" :class="{ on: ui.tab === 'prices' }" @click="ui.tab = 'prices'">The market</button>
-      <button v-if="coins.length > 1 || changer" :class="{ on: ui.tab === 'coin' }" @click="ui.tab = 'coin'">Coin</button>
+      <button v-if="coins.length > 1 || (changer && coins.length)" :class="{ on: ui.tab === 'coin' }" @click="ui.tab = 'coin'">Coin</button>
       <span class="dim deal">{{ screen.dealText }}</span>
     </div>
     <div v-if="screen.marketText" class="dim deal">{{ screen.marketText }}</div>
     <div v-if="screen.scarce" class="dim deal">Coin is scarce here: past a little a day, they pay for what they buy in trade at their stall.<span v-if="credit"> You have {{ moneyText(credit) }} in trade with them.</span></div>
     <div v-if="ui.tab === 'coin'" class="shop-list">
-      <p class="dim">Your coin, by the realm that minted it, and what it is worth here. A seller takes foreign coin at a tenth off, and for the silver in it{{ changer ? '; the money changer here takes less' : '' }}.</p>
+      <p class="dim">Your coin, by the realm that minted it, and what it is worth here. A seller takes foreign coin at a tenth off, and for the silver in it{{ changer ? '; the money changer here takes less, and for two in a hundred gives you large coin for small. A counting house does it cheaper' : '' }}.</p>
       <div v-for="c in coins" :key="c.mint" class="ware good">
-        <span class="nm">{{ c.amount }} <span class="dim">in {{ c.name }}</span></span>
+        <span class="nm">{{ coinWords(c.of) || c.amount }} <span class="dim">in {{ c.name }}, {{ coinWeight(c.kg) }}</span></span>
         <span class="dim">{{ c.own ? 'the coin of the place' : `worth ${moneyText(c.worth)} to a seller` }}</span>
-        <button v-if="!c.own && c.change > 0" @click="screen.changeCoin(c.mint)">Change ({{ moneyText(c.change) }})</button>
+        <span v-if="changer" class="acts">
+          <button v-if="!c.own && c.change > 0" @click="screen.changeCoin(c.mint)">Into the coin of the place ({{ moneyText(c.change) }})</button>
+          <button v-if="c.own && c.fewer && c.large > 0" :title="`He keeps two in a hundred: ${c.amount} becomes ${moneyText(c.large)}`" @click="screen.recoin(c.mint, true)">Into larger coin ({{ moneyText(c.large) }})</button>
+          <button v-if="c.own && (c.of[2] || c.of[3])" @click="screen.recoin(c.mint, false)">Break the gold</button>
+        </span>
         <span v-else />
       </div>
     </div>
@@ -148,6 +153,7 @@ const load = computed(() => {
 .tabs button.on { border-color: var(--accent); color: var(--accent); }
 .deal { font-size: 0.9em; margin-left: 8px; }
 .ware.good { grid-template-columns: 1.3fr 1fr 1fr; }
+.acts { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
 .cheap { color: #8fc07a; }
 .dear { color: #d08a5a; }
 .msg { color: var(--accent); min-height: 1.2em; font-size: 0.92em; }

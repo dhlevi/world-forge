@@ -32,6 +32,8 @@ import { GOOD, TRADE_UNITS, tradeId } from '../actors/data/goods';
 import { STOCK, STOCK_BY_ITEM } from '../rules/husbandry';
 import { CROP_WORLD } from '../actors/data/crops';
 import { BEAST_BY_ITEM, type Beast } from '../game/economy/train';
+import { ALL_METALS, isCoin, POOR_METALS } from '../actors/items/coin';
+import { couldBeFewer, recoin, RECOIN_MARKET } from '../game/economy/bank';
 import { itemName, itemValue, makeItem, ownWeight, type Item } from '../actors/items/item';
 import { Inventory } from '../actors/items/inventory';
 import { moneyText } from '../actors/components';
@@ -58,6 +60,22 @@ const DEAL_WORDS: Record<Grade, string> = {
   fail: 'They see you coming, and ask a little over the odds.',
   fumble: 'You put their backs up; the prices go up.',
 };
+
+/** The wanderer's coin of one mint, at a money changer's board. */
+export interface CoinRow {
+  mint: string;
+  name: string;
+  amount: string;
+  worth: number;
+  change: number;
+  own: boolean;
+  /** How many of each metal, and what they weigh. */
+  of: readonly number[];
+  kg: number;
+  /** What it would come to in the largest metals, and whether that would be fewer coins. */
+  large: number;
+  fewer: boolean;
+}
 
 export interface Offer {
   item: Item;
@@ -167,6 +185,7 @@ export class ShopScreen extends Screen {
   /** Whether this place buys a kind of thing. */
   deals(it: Item): boolean {
     const d = defOf(it);
+    if (isCoin(it)) return false;
     // A caravan's merchant sells its load; it does not buy.
     if (this.place.cargo) return false;
     // Alchemy's goods (Stage A4b: game/alchemy/alchemy-trade.ts): poison only where the law allows, to those who deal in it.
@@ -191,10 +210,17 @@ export class ShopScreen extends Screen {
     const alch = alchemyOffer(it, this.tags, this.deal, this.play.session.reputation.sellFactor());
     if (alch !== undefined) return alch;
     const m = this.play.session.markets.itemFactor(defOf(it), this.market);
+    // Cut stones, to those who live by them: near their price, as a trade good is (from play, 23 December 2026: wealth light to carry).
+    if (it.def === 'gem' && this.stones()) return offerPrice(itemValue(it), it.def, this.deal, m.factor, true);
     // (A known trader is given more for used things: game/law/reputation.ts. Trade goods sell near the market's price.)
     // (A master of a guild of this town sells their own work in its craft for a tenth more: game/law/factions.ts.
     // Mithril, among elves and dwarves, for half again: crafting.md, The metals.)
     return offerPrice(itemValue(it), it.def, this.deal, m.factor * this.play.session.factions.markFactor(it) * this.treasured(it) * (isTradeGood(it.def) ? 1 : this.play.session.reputation.sellFactor()));
+  }
+
+  /** Whether this place deals in cut stones as its own trade (a jeweller, a gem merchant). */
+  private stones(): boolean {
+    return this.tags.has('jeweller') || this.tags.has('gems');
   }
 
   /** Half again for a thing of a metal the folk here treasure (mithril among elves and dwarves): most of the townsfolk about of those kinds. */
@@ -281,16 +307,28 @@ export class ShopScreen extends Screen {
   }
 
   /** The wanderer's coin by its mint, with what it is worth here, and what a money changer here gives for it (0: none here). */
-  coinRows(): { mint: string; name: string; amount: string; worth: number; change: number; own: boolean }[] {
+  coinRows(): CoinRow[] {
     const inv = this.inv, coins = this.play.session.coins;
     if (!inv) return [];
     const here = coins.here();
-    return inv.coins().map((c) => ({ mint: c.mint, name: coins.name(c.mint), amount: coins.amount(c.mint, c.n), worth: c.worth, change: Math.floor(c.n * coins.changeRate(c.mint)), own: c.mint === here || c.mint === '?' }));
+    return inv.coins().map((c) => ({ mint: c.mint, name: coins.name(c.mint), amount: coins.amount(c.mint, c.n), worth: c.worth, change: Math.floor(c.n * coins.changeRate(c.mint)), own: c.mint === here || c.mint === '?', of: c.of, kg: c.kg, large: Math.min(c.n - 1, Math.floor(c.n * RECOIN_MARKET)), fewer: couldBeFewer(c.of, c.n, coins.poor(c.mint) ? POOR_METALS : ALL_METALS) }));
   }
 
-  /** Whether there is a money changer here (a town's or a city's market) and foreign coin to change. */
+  /** Whether there is a money changer here (a town's or a city's market). */
   changer(): boolean {
-    return this.place.kind === 'market' && !this.place.cargo && this.coinRows().some((r) => !r.own && r.change > 0);
+    return this.place.kind === 'market' && !this.place.cargo && !!this.market && this.market.tier !== 'village';
+  }
+
+  /** One's coin of a mint in the largest metals (for a fee), or in silver and copper (for nothing), at the money changer. */
+  recoin(mint: string, large: boolean): void {
+    const inv = this.inv, coins = this.play.session.coins;
+    if (!inv || !this.changer()) return;
+    const got = recoin(inv, mint, large ? 'large' : 'small', large ? RECOIN_MARKET : 1, coins.poor(mint) ? POOR_METALS : ALL_METALS);
+    this.play.advance(300);
+    this.play.player?.changed();
+    const msg = large ? `The money changer counts your coppers and your silver twice, keeps his share, and pushes ${coins.amount(mint, got)} across the board.` : 'The money changer breaks your large coin into silver and copper.';
+    this.state.message = msg;
+    this.play.say(msg);
   }
 
   /** Changes all of a mint's coin into the coin of the place, at the money changer. */
@@ -373,11 +411,11 @@ export class ShopScreen extends Screen {
     }
     // A jeweller's wares of the day (game/economy/jewellers.ts): wire, chains, stones (the sea's in a port) and pieces.
     if (this.tags.has('jeweller')) {
-      for (const w of jewellerWares(r, !!this.market?.port)) out.push({ item: w.item, price: askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear), left: w.left });
+      for (const w of jewellerWares(r, !!this.market?.port)) out.push({ item: w.item, price: this.stonePrice(w.item, dear), left: w.left });
     }
     // The wares of a merchant of the dwarves' halls (game/economy/hall-trade.ts).
     for (const t of HALL_TAGS) {
-      if (this.tags.has(t)) for (const w of hallWares(t, r)) out.push({ item: w.item, price: askPrice(itemValue(w.item), w.item.def, this.deal, 1, dear), left: w.left });
+      if (this.tags.has(t)) for (const w of hallWares(t, r)) out.push({ item: w.item, price: this.stonePrice(w.item, dear), left: w.left });
     }
     // A dwarven smith's or merchant's mithril, for a trusted friend (game/economy/mithril.ts): dear.
     if (this.keeper && showsMithril(this.play.session, this.keeper)) {
@@ -402,6 +440,12 @@ export class ShopScreen extends Screen {
       }
     }
     return out;
+  }
+
+  /** What a jeweller asks: for a cut stone, near its price (and never less than would be given for it back). */
+  private stonePrice(it: Item, dear: number): number {
+    const f = this.play.session.markets.itemFactor(defOf(it), this.market).factor;
+    return it.def === 'gem' && this.stones() ? askPrice(itemValue(it), it.def, this.deal, f, this.dearTrade, true) : askPrice(itemValue(it), it.def, this.deal, 1, dear);
   }
 
   /** How many units of a good the market can spare (kg each). */

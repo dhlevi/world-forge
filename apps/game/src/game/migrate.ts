@@ -235,6 +235,8 @@ export function checkSave(s: Json): string[] {
     need(dl === undefined || (isObj(dl) && isNum(dl.day) && isObj(dl.grades) && Object.values(dl.grades).every((g) => typeof g === 'string')), "the day's dealings are damaged");
     const ea = pp.earning;
     need(ea === undefined || (isObj(ea) && isNum(ea.day) && Array.isArray(ea.worked) && ea.worked.every((k) => typeof k === 'string')), "the day's work is damaged");
+    const bk = pp.bank;
+    need(bk === undefined || (isObj(bk) && isObj(bk.held) && Object.values(bk.held).every(isNum)), "the counting houses' ledgers are damaged");
     need(!isObj(mk) || mk.barters === undefined || (isObj(mk.barters) && Object.values(mk.barters).every((b) => isObj(b) && isNum(b.paid) && isNum(b.credit))), "the day's barter is damaged");
     const tr = pp.train;
     need(tr === undefined || (isObj(tr) && Array.isArray(tr.beasts)

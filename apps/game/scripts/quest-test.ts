@@ -579,7 +579,7 @@ async function main(): Promise<void> {
     pouch = s.game.ground.at(x, y).find((i) => i.def === 'pouch');
     if (pouch) inPouch = s.game.ground.inside(x, y, pouch.uid);
   }
-  ok(!!pouch && inPouch.some((i) => i.def === 'coins' && i.qty === 120), `its treasure is laid there, as the key says: a pouch with ${inPouch.map((i) => `${i.qty} ${i.def}`).join(', ')}`);
+  ok(!!pouch && inPouch.some((i) => i.def === 'coin_silver' && i.qty === 12), `its treasure is laid there, as the key says: a pouch with ${inPouch.map((i) => `${i.qty} ${i.def}`).join(', ')}`);
   ok(heard.some((t) => /^Wyrmwood: the standing stones\. A pair of wolves/.test(t)), `stepping in, it is told (${heard.find((t) => /Wyrmwood/.test(t))})`);
   const n0 = heard.filter((t) => /Wyrmwood/.test(t)).length;
   s.game.say = (t, tip, tone) => {

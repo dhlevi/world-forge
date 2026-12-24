@@ -19,6 +19,7 @@ import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
 import type { Actor } from '../actors/actor';
+import { isCoin } from '../actors/items/coin';
 import { Inventory, type Dest } from '../actors/items/inventory';
 import { defOf, itemName, itemValue, fitsSize, ownBulk, ownWeight, type Item } from '../actors/items/item';
 import { FILTERS, TABS, type InvTab, type KindFilter, type SortBy } from './inventory-lists';
@@ -58,7 +59,7 @@ export type Target = Dest | { at: 'ground'; x: number; y: number };
 
 export interface ItemAction {
   label: string;
-  target: Target | 'split' | 'consume' | 'bleed' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'holyread' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing' | 'coat' | 'rub';
+  target: Target | 'split' | 'consume' | 'bleed' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'holyread' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing' | 'coat' | 'rub' | 'gather';
   why?: string | null;
   /** The other thing an action is done with (the weapon an oil coats). */
   with?: string;
@@ -265,7 +266,8 @@ export class InventoryScreen extends Screen {
     } else {
       const tree = this.gr.take(r.x, r.y, r.uid);
       const [top, ...rest] = tree;
-      const err = this.inv.put(top, t, rest);
+      const coin = isCoin(top);
+      const err = coin ? this.inv.stow(top) : this.inv.put(top, t, rest);
       if (err) {
         this.gr.put(r.x, r.y, tree);
         this.state.message = err;
@@ -273,10 +275,20 @@ export class InventoryScreen extends Screen {
       }
       secs = t.at === 'worn' ? defOf(top).wear?.seconds ?? 5 : 3;
       said = t.at === 'worn' ? `You pick up the ${itemName(top)} and put it on.` : `You pick up the ${itemName(top)}.`;
-      // Coins picked up go into the purse.
+      // Coin goes where there is room for it, pouch before pack.
+      if (coin) {
+        this.play.session.coins.run();
+        this.state.selected = null;
+        this.play.advance(secs);
+        this.state.message = said;
+        this.play.say(said);
+        this.play.session.redraw();
+        return true;
+      }
+      // A heap of coin not yet counted (an older save's) is counted out.
       if (top.def === 'coins') {
         this.inv.drop(top.uid);
-        this.inv.earn(top.qty);
+        this.inv.earn(top.qty, undefined, 'purse');
         said = `You pick up ${top.qty} copper.`;
         this.state.selected = null;
         this.play.advance(secs);
@@ -548,7 +560,9 @@ export class InventoryScreen extends Screen {
       // (Only the ground underfoot is plain Drop; the ground beside says which side: from play, 10 December 2026.)
       add(b ? `Load onto the ${BEASTS[b.kind].name}` : s.litres ? `Put in the ${s.label.toLowerCase()}` : s.x === here.x && s.y === here.y && !s.beast ? 'Drop' : `Put down ${s.label.replace(/^On the ground /, '')}`, { at: 'ground', x: s.x, y: s.y });
     }
-    if (it.qty > 1 && r.from === 'inv') out.push({ label: 'Take out one', target: 'split', why: null });
+    if (it.qty > 1 && r.from === 'inv' && !isCoin(it)) out.push({ label: 'Take out one', target: 'split', why: null });
+    if ((isCoin(it) || it.def === 'key') && it.loc?.at !== 'about') add('Tuck in your clothes', { at: 'about' });
+    if (r.from === 'inv' && (it.def === 'money_pouch' || it.def === 'keyring')) out.unshift({ label: it.def === 'keyring' ? 'Thread your keys on it' : 'Gather your coin and stones into it', target: 'gather', why: null });
     const food = defOf(it).food;
     if (food && r.from === 'inv') {
       const n = this.actor.get(Needs);
@@ -627,6 +641,7 @@ export class InventoryScreen extends Screen {
     const r = this.state.selected;
     if (!r) return;
     if (a.target === 'split') this.splitOne(r);
+    else if (a.target === 'gather') this.gather(r.uid);
     else if (a.target === 'consume') this.consume(r);
     else if (a.target === 'cook') this.cook(r);
     else if (a.target === 'potion') {
@@ -838,6 +853,34 @@ export class InventoryScreen extends Screen {
     }
     this.actor.changed();
     this.state.message = `You take out ${n} ${n === 1 ? defOf(part).name : defOf(part).plural ?? `${defOf(part).name}s`}.`;
+  }
+
+  /** Puts down some of a stack on the ground here (coin, above all: a stack taken out of a pouch goes back into it). */
+  dropSome(r: Ref, n: number): void {
+    const it = this.item(r), g = this.game;
+    n = Math.floor(n);
+    if (!it || r.from !== 'inv' || n < 1) return;
+    const part = n >= it.qty ? null : this.inv.split(it.uid, n);
+    if (!part) {
+      this.move(r, { at: 'ground', x: g.px, y: g.py });
+      return;
+    }
+    this.gr.put(g.px, g.py, [part]);
+    this.actor.changed();
+    this.play.advance(2);
+    this.state.message = `You put down ${itemName(part)}.`;
+    this.play.say(this.state.message);
+    this.play.session.redraw();
+  }
+
+  /** Gathers all the coin, or all the keys, carried into the pouch or onto the ring made for them. */
+  gather(uid: string): void {
+    const c = this.inv.get(uid);
+    if (!c) return;
+    const n = this.inv.gatherInto(uid);
+    this.play.advance(10);
+    this.actor.changed();
+    this.state.message = n ? `You gather them into your ${itemName(c)}.` : 'There is nothing more to gather.';
   }
 
   /** A thing's own figures for the details: what it gives worn, held or carried. */

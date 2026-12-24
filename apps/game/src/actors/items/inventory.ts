@@ -18,6 +18,7 @@
 import { Component } from '../actor';
 import { Body, Traits } from '../components';
 import { GEAR_ANIMALS, GEAR_ITEMS, ITEM, JEWEL_SLOTS, LAYERS, REGION_NAMES, sizeRank, type ItemDef, type Layer, type Quality } from './defs';
+import { ALL_METALS, coinsOf, faceOf, isCoin, type Mix } from './coin';
 import { wrongSize } from './fit';
 import { cloneItem, defOf, fitsSize, isInside, itemName, makeItem, ownBulk, ownWeight, stacksWith, type Item, type Loc } from './item';
 
@@ -71,10 +72,21 @@ export interface Coinage {
   here: () => string;
   /** What a copper of a mint is worth here, in the place's coin. */
   rate: (mint: string) => number;
+  /** Whether its owner's coin is counted out in coins (the wanderer's, once the realms are known: actors/items/coin.ts), or only as a sum (the folk about). */
+  counted?: boolean;
+  /** The dearest metal a mint strikes (an index of COIN_IDS). */
+  most?: (mint: string) => number;
 }
 
 /** Every coin at its face, the place's mint unknown: an inventory's coinage until it is given another. */
 export const AT_FACE: Coinage = { here: () => '?', rate: () => 1 };
+
+/** The kinds a container is kept for, in words. */
+function onlyWords(ids: string[]): string {
+  const names = [...new Set(ids.map((id) => (id.startsWith('coin_') ? 'coin' : ITEM.get(id)?.plural ?? `${ITEM.get(id)?.name ?? id}s`)))];
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+}
+const sameLoc = (a?: Loc, b?: Loc): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 export class Inventory extends Component {
   static readonly key = 'inventory';
@@ -129,6 +141,11 @@ export class Inventory extends Component {
     return this.d.items.filter((i) => i.loc?.at === 'back');
   }
 
+  /** Coin and keys tucked in the clothes. */
+  about(): Item[] {
+    return this.d.items.filter((i) => i.loc?.at === 'about');
+  }
+
   onBelt(): Item[] {
     return this.d.items.filter((i) => i.loc?.at === 'belt');
   }
@@ -156,6 +173,7 @@ export class Inventory extends Component {
     if (loc.at === 'hand') return loc.hand === 'both' ? 'in both hands' : `in your ${loc.hand} hand`;
     if (loc.at === 'back') return 'on your back';
     if (loc.at === 'belt') return 'on your belt';
+    if (loc.at === 'about') return 'tucked in your clothes';
     const p = this.get(loc.parent);
     if (!p) return 'nowhere';
     return loc.at === 'strap' ? `strapped to your ${itemName(p)}` : `in your ${itemName(p)}`;
@@ -273,7 +291,7 @@ export class Inventory extends Component {
         if (!p) return 'There is no such container.';
         const pc = defOf(p).container;
         if (!pc) return `The ${itemName(p)} holds nothing.`;
-        if (pc.only && !pc.only.includes(it.def)) return `Only ${pc.only.join(' and ')} go in the ${itemName(p)}.`;
+        if (pc.only && !pc.only.includes(it.def)) return `Only ${onlyWords(pc.only)} go in the ${itemName(p)}.`;
         if (!fitsSize(it, pc.maxSize)) return `The ${name} is too big for the ${itemName(p)}.`;
         const merge = this.children(p.uid).find((c) => c.uid !== it.uid && stacksWith(c, it) && c.qty + it.qty <= (d.stack ?? 1));
         const roomNow = this.contentsBulk(p.uid) - (mine && it.loc?.at === 'in' && it.loc.parent === p.uid ? this.bulkOf(it) : 0);
@@ -283,6 +301,8 @@ export class Inventory extends Component {
         if (kgNow + kgOf(it) > pc.maxKg + 1e-6) return `The ${itemName(p)} would not bear the weight of the ${name}.`;
         return null;
       }
+      case 'about':
+        return isCoin(it) || it.def === 'key' ? null : `The ${name} is not a thing to tuck in your clothes.`;
       case 'worn':
         return this.whyNotWear(it);
     }
@@ -347,6 +367,15 @@ export class Inventory extends Component {
     const d = defOf(it);
     let place: Loc = dest;
     if (dest.at === 'hand' && d.hands === 2) place = { at: 'hand', hand: 'both' };
+    if (dest.at === 'about') {
+      const like = this.about().find((c) => c.uid !== it.uid && stacksWith(c, it));
+      if (like) {
+        like.qty += it.qty;
+        this.drop(it.uid);
+        this.touched();
+        return null;
+      }
+    }
     if (dest.at === 'in') {
       const merge = this.children(dest.parent).find((c) => c.uid !== it.uid && stacksWith(c, it) && c.qty + it.qty <= (d.stack ?? 1));
       if (merge) {
@@ -398,19 +427,54 @@ export class Inventory extends Component {
   money(): number {
     let v = this.d.copper;
     for (const [m, n] of Object.entries(this.d.purse ?? {})) v += n * this.coinage.rate(m);
+    for (const it of this.d.items) if (isCoin(it)) v += faceOf(it) * it.qty * this.coinage.rate(it.mint ?? '?');
     return Math.floor(v + 1e-6);
   }
 
-  /** One's coin by its mint (copper of each, and what it is worth here). */
-  coins(): { mint: string; n: number; worth: number }[] {
-    const out = this.d.copper ? [{ mint: '?', n: this.d.copper, worth: this.d.copper }] : [];
-    for (const [m, n] of Object.entries(this.d.purse ?? {})) if (n > 0) out.push({ mint: m, n, worth: Math.floor(n * this.coinage.rate(m)) });
-    return out;
+  /** One's coin by its mint: copper of each, what it is worth here, and how many of each metal (none: a sum not counted out). */
+  coins(): { mint: string; n: number; worth: number; of: [number, number, number, number]; kg: number }[] {
+    const by = new Map<string, { n: number; of: [number, number, number, number]; kg: number }>();
+    const at = (m: string) => {
+      let e = by.get(m);
+      if (!e) by.set(m, (e = { n: 0, of: [0, 0, 0, 0], kg: 0 }));
+      return e;
+    };
+    if (this.d.copper) at('?').n += this.d.copper;
+    for (const [m, n] of Object.entries(this.d.purse ?? {})) if (n > 0) at(m).n += n;
+    for (const it of this.d.items) if (isCoin(it)) {
+      const e = at(it.mint ?? '?'), v = faceOf(it);
+      e.n += v * it.qty;
+      e.of[Math.round(Math.log10(v))] += it.qty;
+      e.kg += ownWeight(it);
+    }
+    return [...by].map(([mint, e]) => ({ mint, ...e, worth: Math.floor(e.n * this.coinage.rate(mint)) }));
   }
 
-  /** Coin of no realm named is the coin of the realm one is in, once it is known. */
+  /**
+   * Coin of no realm named is the coin of the realm one is in, once it is known; and a sum not yet counted out (a new character's, an
+   * older save's) is counted out in coins.
+   */
   mintLoose(): void {
     const here = this.coinage.here();
+    if (this.coinage.counted) {
+      const p = this.d.purse ?? {};
+      const sums: [string, number][] = [[here, this.d.copper], ...Object.entries(p)];
+      if (sums.some(([, n]) => n > 0)) {
+        this.d.copper = 0;
+        this.d.purse = {};
+        for (const [m, n] of sums) this.putCoins(coinsOf(n, { mint: m, most: this.most(m) }));
+        this.touched();
+      }
+      if (here !== '?') for (const it of this.d.items.filter((x) => isCoin(x) && !x.mint)) {
+        // (Joined to the coin of the same realm it lies by.)
+        it.mint = here;
+        const like = this.d.items.find((x) => x !== it && stacksWith(x, it) && sameLoc(x.loc, it.loc));
+        if (!like) continue;
+        like.qty += it.qty;
+        this.drop(it.uid);
+      }
+      return;
+    }
     if (here === '?' || this.d.copper <= 0) return;
     const p = (this.d.purse ??= {});
     p[here] = (p[here] ?? 0) + this.d.copper;
@@ -418,9 +482,68 @@ export class Inventory extends Component {
     this.touched();
   }
 
+  private most(mint: string): number {
+    return this.coinage.most?.(mint) ?? ALL_METALS;
+  }
+
+  /**
+   * Puts coins away: in what is made for them first (a money pouch), then a pouch at the belt, then any bag, as many as each holds;
+   * the rest tucked in the clothes. Money earned is never turned away for its weight (it is felt soon enough).
+   */
+  putCoins(list: Item[]): void {
+    const bags = this.containers().sort((a, b) => this.fitFor(b, 'coin_copper') - this.fitFor(a, 'coin_copper'));
+    // (The dearest first: what a pouch will not hold is the coppers.)
+    for (const it of [...list].sort((a, b) => faceOf(b) - faceOf(a))) {
+      const d = defOf(it);
+      let left = it.qty;
+      for (const b of bags) {
+        const c = defOf(b).container!;
+        if (left <= 0) break;
+        if ((c.only && !c.only.includes(it.def)) || !fitsSize(it, c.maxSize)) continue;
+        const room = Math.min(left, Math.floor((c.maxKg - this.contentsWeight(b.uid)) / d.weight + 1e-6), Math.floor((c.litres - this.contentsBulk(b.uid)) / d.bulk + 1e-6));
+        if (room <= 0) continue;
+        this.layCoins(it, room, { at: 'in', parent: b.uid });
+        left -= room;
+      }
+      if (left > 0) this.layCoins(it, left, { at: 'about' });
+    }
+    this.touched();
+  }
+
+  private layCoins(it: Item, n: number, loc: Loc): void {
+    const like = this.d.items.find((x) => sameLoc(x.loc, loc) && stacksWith(x, it));
+    if (like) like.qty += n;
+    else this.d.items.push({ ...makeItem(it.def, { qty: n }), ...(it.mint ? { mint: it.mint } : {}), loc });
+  }
+
+  /** Gathers what a container is made for (coin into a money pouch, keys onto a ring) into it, from wherever it is carried. Returns how many things were. */
+  gatherInto(uid: string): number {
+    const c = this.get(uid), only = c && defOf(c).container?.only;
+    if (!only) return 0;
+    let n = 0;
+    // (All the coin together, what is in it too: so that the gold goes in before the coppers.)
+    const coin = only.some((id) => id.startsWith('coin_')) ? this.d.items.filter(isCoin) : [];
+    if (coin.some((it) => !(it.loc?.at === 'in' && it.loc.parent === uid))) {
+      n += coin.length;
+      this.d.items = this.d.items.filter((it) => !isCoin(it));
+      this.putCoins(coin);
+    }
+    for (const it of [...this.d.items]) {
+      if (isCoin(it) || !only.includes(it.def) || (it.loc?.at === 'in' && it.loc.parent === uid)) continue;
+      if (!this.put(it, { at: 'in', parent: uid })) n++;
+    }
+    return n;
+  }
+
+  /** How well a container suits a kind of thing: 2 made for it, 1 at the belt, 0 any other. */
+  private fitFor(c: Item, def: string): number {
+    return defOf(c).container?.only?.includes(def) ? 2 : c.loc?.at === 'belt' ? 1 : 0;
+  }
+
   /**
    * Pays `c` copper of the place's coin if there is enough (the coin of no realm and the place's own
-   * first, then foreign coin at what it is taken for here); returns whether it was paid.
+   * first, then foreign coin at what it is taken for here); returns whether it was paid. Coin counted out is paid with the smallest
+   * first, and what is over given back as change.
    */
   pay(c: number): boolean {
     if (c < 0 || this.money() < c) return false;
@@ -445,18 +568,53 @@ export class Inventory extends Component {
       left -= n * rate;
       if (p[m] <= 0) delete p[m];
     }
+    if (left > 1e-6) left = this.spendCoins(left);
     return c - Math.max(0, left);
   }
 
-  /** Takes in `c` copper (a sale, a wage, coins in a hat): of the place's coin, or a mint named. */
-  earn(c: number, mint = this.coinage.here()): void {
+  /** Counts out coins to a sum, the place's own before foreign, small before large; the last of them may be too much, and change is given. */
+  private spendCoins(sum: number): number {
+    const own = (m?: string) => !m || m === this.coinage.here();
+    const all = this.d.items.filter(isCoin).map((it) => ({ it, rate: this.coinage.rate(it.mint ?? '?') })).filter((x) => x.rate > 0)
+      .sort((a, b) => Number(own(b.it.mint)) - Number(own(a.it.mint)) || b.rate - a.rate || faceOf(a.it) - faceOf(b.it));
+    let left = sum;
+    const gone = new Set<Item>();
+    for (const { it, rate } of all) {
+      if (left <= 1e-6) break;
+      const v = faceOf(it) * rate, whole = Math.min(it.qty, Math.floor(left / v + 1e-9));
+      it.qty -= whole;
+      left -= whole * v;
+      if (left > 1e-6 && it.qty > 0) {
+        it.qty--;
+        left -= v;
+      }
+      if (it.qty <= 0) gone.add(it);
+    }
+    if (gone.size) this.d.items = this.d.items.filter((it) => !gone.has(it));
+    if (left < -1 + 1e-6) this.putCoins(coinsOf(Math.floor(-left + 1e-6), { how: 'small', mint: this.coinage.here(), most: this.most(this.coinage.here()) }));
+    return Math.max(0, left);
+  }
+
+  /** Takes in `c` copper (a sale, a wage, coins in a hat): of the place's coin, or a mint named; counted out as folk pay, if not said. */
+  earn(c: number, mint = this.coinage.here(), how: Mix = 'trade'): void {
     if (c <= 0) return;
-    if (mint === '?') this.d.copper += c;
+    if (this.coinage.counted) this.putCoins(coinsOf(c, { how, mint, most: this.most(mint) }));
+    else if (mint === '?') this.d.copper += c;
     else {
       const p = (this.d.purse ??= {});
       p[mint] = (p[mint] ?? 0) + c;
     }
     this.touched();
+  }
+
+  /** Takes away all of a mint's coin; returns how much there was (its own copper). */
+  takeMint(mint: string): number {
+    const n = this.coins().find((c) => c.mint === mint)?.n ?? 0;
+    if (mint === '?') this.d.copper = 0;
+    else if (this.d.purse) delete this.d.purse[mint];
+    this.d.items = this.d.items.filter((it) => !(isCoin(it) && (it.mint ?? '?') === mint));
+    this.touched();
+    return n;
   }
 
   /** Loses up to `c` copper's worth (theft, a fine); returns how much went. */
@@ -473,6 +631,7 @@ export class Inventory extends Component {
     const v = this.money();
     this.d.copper = 0;
     this.d.purse = {};
+    this.d.items = this.d.items.filter((it) => !isCoin(it));
     this.touched();
     return v;
   }
@@ -481,17 +640,27 @@ export class Inventory extends Component {
   bestPlace(it: Item, tree: Item[] = []): Dest | null {
     const d = defOf(it);
     const tries: Dest[] = [];
+    // What a pouch or a ring is made to hold goes in it before anywhere else (a money pouch, a keyring, a quiver).
+    for (const c of this.containers()) if (defOf(c).container!.only?.includes(it.def)) tries.push({ at: 'in', parent: c.uid });
     if (d.belt && !d.container) tries.push({ at: 'belt' });
     if (d.back) tries.push({ at: 'back' });
     for (const c of this.containers()) tries.push({ at: 'in', parent: c.uid });
     if (d.strap) for (const c of this.containers()) if (defOf(c).container?.straps) tries.push({ at: 'strap', parent: c.uid });
     if (d.belt) tries.push({ at: 'belt' });
+    if (isCoin(it) || it.def === 'key') tries.push({ at: 'about' });
     tries.push({ at: 'hand', hand: 'right' }, { at: 'hand', hand: 'left' });
     return tries.find((t) => !this.why(it, t, tree)) ?? null;
   }
 
   /** Puts a new thing wherever it best goes; returns why not, or null. */
   stow(it: Item, tree: Item[] = []): string | null {
+    // Coin is shared out among what holds it.
+    if (isCoin(it) && !tree.length) {
+      const li = this.loadInfo();
+      if (li.kg + ownWeight(it) > li.max) return `You cannot carry any more: the ${itemName(it)} would be too much to bear.`;
+      this.putCoins([it]);
+      return null;
+    }
     const p = this.bestPlace(it, tree);
     if (!p) {
       const li = this.loadInfo();
@@ -562,6 +731,9 @@ export function startingInventory(gear: string[], copper: number, o: StartOpts):
   wear(gear.includes('sword') ? 'sword_belt' : 'belt');
   wear('cloak');
   inv.put(mk('pouch'), { at: 'belt' });
+  inv.put(makeItem('money_pouch', { make: o.make }), { at: 'belt' });
+  const hangs = inv.onBelt().find((i) => i.def === 'pouch');
+  if (hangs) inv.put(makeItem('keyring'), { at: 'in', parent: hangs.uid });
   inv.put(mk('knife'), { at: 'belt' });
   inv.put(mk(gear.includes('pack') ? 'pack' : 'pack_small'), { at: 'back' });
   // Every traveller carries needle and thread, and a couple of torches for the dark.
