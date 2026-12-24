@@ -5,7 +5,7 @@
  * - **Higher vampires** look as other folk do, only pale; they fight with the quickness of the dead
  *   and their fangs (world/folk-fight.ts, `setFolkFangs`), never yield, mend any wound but a burn,
  *   and are burned by silver. Their wounding bite passes the Red Thirst; slain within the month, the
- *   one that gave it lifts it (game/law/justice.ts, personDied). True Seeing shows them.
+ *   one that gave it lifts it (game/law/justice.ts, personDied). Clear Sight shows them.
  * - **Masters of towers:** one tower in four is kept by a vampire, in its topmost room, with two
  *   thralls. The master sleeps by day (helpless: the stake, or the knife) and wakes at dusk; by night it
  *   comes at any stranger in the tower, and its thralls with it.
@@ -78,7 +78,7 @@ export class Vampfolk {
   pale: Pale[] = [];
   private fedNight = -1;
   private wandererNight = -1;
-  /** Those True Seeing has shown; those who have greeted the wanderer as kin; the last tick (not saved). */
+  /** Those Clear Sight has shown; those who have greeted the wanderer as kin; the last tick (not saved). */
   private shown = new Set<string>();
   private kin = new Set<string>();
   private lastAt = -1;
@@ -105,7 +105,7 @@ export class Vampfolk {
     return this.turned.has(r.p.id) || r.p.trade === MASTER_TRADE || this.hidden(r);
   }
 
-  /** Whether the wanderer knows a person for a vampire: a tower's master, one risen, shown by True Seeing, or met as kin. */
+  /** Whether the wanderer knows a person for a vampire: a tower's master, one risen, shown by Clear Sight, or met as kin. */
   known(r: Resident): boolean {
     return this.isVampire(r) && (r.p.trade === MASTER_TRADE || this.turned.has(r.p.id) || this.shown.has(r.p.id) || this.kin.has(r.p.id));
   }

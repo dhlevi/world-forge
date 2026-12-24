@@ -480,3 +480,9 @@ it aboard a ship of one's own; a passenger's voyage is as it was.
 A swimming fish's form (magic: fish are not beasts of the world yet, only catches, so there is no
 fish form to learn), naval battles between fleets, and ships built by the wanderer's own hands.
 
+## Pirates by the waters, as built (24 December 2026; backlog N50)
+
+`waters` in `game/water/rovers.ts`: what the odds of pirates at sea, of a pirate among the sails met, and of a raid on a ship at anchor are multiplied by.
+Off a colony 1.8, and among the ports of a sea power (a thalassocracy) 1.5, less the further off to 900 km; the Old World's seas 1; over 1,500 km from
+any port 0.4; off the wild New World 0.15. No captain sails from, and no haven lies in, the wild New World (one already known stays). Ports say what
+their waters are like when they have no captain to talk of.

@@ -80,11 +80,15 @@ const plans = shallowRef<PlanImage[]>([]);
 const asked = new Set<string>();
 
 function loadPlans(a: TravelArea): void {
+  // Those of settlements no longer about are let go (asked for again if the wanderer comes back).
+  const here = new Set(a.places.map((p) => p.id));
+  for (const id of asked) if (!here.has(id)) asked.delete(id);
+  if (plans.value.some((p) => !here.has(p.id))) plans.value = plans.value.filter((p) => here.has(p.id));
   for (const p of a.places) {
     if (!p.radiusM || p.tier === 'lair' || asked.has(p.id) || fog(p.lon, p.lat) === 0) continue;
     asked.add(p.id);
     background(props.requestPlan(p.id, { mpp: p.tier === 'village' ? 2 : 4, radius: p.radiusM * 1.05, illustrated: false, lon: p.lon, lat: p.lat }).then((img) => {
-      if (img) plans.value = [...plans.value, img];
+      if (img && asked.has(p.id)) plans.value = [...plans.value.filter((x) => x.id !== img.id), img];
     }), 'the travel map');
   }
 }

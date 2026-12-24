@@ -1,7 +1,7 @@
 /**
  * The spells of the second rank (docs/design/magic.md, Stage M13): every one sound; a silence over a
- * place and on a person; Blur; Dust Devil without walls; a foe lifted; Misty Step; Madness and
- * Enthrall; Heat Metal; Enhance Ability; Enlarge and Reduce; Animal Messenger answering a love who
+ * place and on a person; Shimmer; Dust Devil without walls; a foe lifted; Short Step; Madness and
+ * Hold the Crowd; Searing Metal; Heighten; Enlarge and Reduce; Winged Messenger answering a love who
  * waits; and the tome.
  */
 import '../src/actors/cast';
@@ -74,20 +74,20 @@ console.log('silence, blur, dust, a lift, a misty step');
   mg.learn('effects', 'harm');
   mg.learn('emits', 'ball');
   s.player!.need(Skills).d.levels['spell.evocation'] = 100;
-  ok(/silence/.test(s.magic.plan(C('Shatter')).why ?? ''), `within it, no spoken spell can be cast (${s.magic.plan(C('Shatter')).why})`);
+  ok(/silence/.test(s.magic.plan(C('Breaking Note')).why ?? ''), `within it, no spoken spell can be cast (${s.magic.plan(C('Breaking Note')).why})`);
   s.game.px = X;
   s.game.py = Y;
   castAt(s, { ...C('Silence'), emit: 'target' }, at(s, 'Ida'), [X + 6, Y + 1]);
   ok((byId(s, 'Ida').hushed ?? 0) > s.game.time + 30, 'on a person, their voice is taken');
-  castAt(s, C('Blur'), { kind: 'self' }, [X, Y]);
-  ok(!!s.player!.need(Magic).has('blur', s.game.time) && !s.player!.need(Magic).has('silence', s.game.time), 'Blur: the caster blurs, and does not sleep');
+  castAt(s, C('Shimmer'), { kind: 'self' }, [X, Y]);
+  ok(!!s.player!.need(Magic).has('blur', s.game.time) && !s.player!.need(Magic).has('silence', s.game.time), 'Shimmer: the caster blurs, and does not sleep');
   castAt(s, C('Dust Devil'), { kind: 'tile', x: X - 2, y: Y + 4 }, [X - 2, Y + 4]);
   ok(!s.magic.made.some((m) => m.zone === undefined && !m.dance && s.game.map.objectAt(m.x, m.y, null) === m.obj && /wall/.test(String(m.obj))), 'Dust Devil: no walls raised');
   here(s, 'Ida', X + 6, Y + 1);
   castAt(s, C('Levitate'), at(s, 'Ida'), [X + 6, Y + 1]);
   ok(!!byId(s, 'Ida').spellbound && byId(s, 'Ida').spellbound!.until > s.game.time + 60, 'Levitate on another: lifted helpless for its time');
-  castAt(s, C('Misty Step'), { kind: 'tile', x: X + 2, y: Y - 3 }, [X + 2, Y - 3]);
-  ok(s.game.px === X + 2 && s.game.py === Y - 3 && s.magic.made.some((m) => m.zone?.id === 'fog' && m.x === X && m.y === Y), 'Misty Step: a step through the mist, and fog where you stood');
+  castAt(s, C('Short Step'), { kind: 'tile', x: X + 2, y: Y - 3 }, [X + 2, Y - 3]);
+  ok(s.game.px === X + 2 && s.game.py === Y - 3 && s.magic.made.some((m) => m.zone?.id === 'fog' && m.x === X && m.y === Y), 'Short Step: a step through the mist, and fog where you stood');
   s.dispose();
 }
 
@@ -99,17 +99,17 @@ console.log('madness, enthralment, heat metal');
   ok(bo.fight?.foe === 'Ida' && byId(s, 'Ida').fight?.foe === 'Bo', 'Madness: Bo turns on Ida, the nearest');
   s.people.release(bo);
   s.people.release(byId(s, 'Ida'));
-  castAt(s, { ...C('Enthrall'), emit: 'target' }, at(s, 'Bo'), [bo.x, bo.y]);
-  ok(!!bo.spellbound && !bo.fight && !s.justice.seers(X, Y, null).includes(bo), 'Enthrall: Bo stands rapt, and sees nothing done near');
-  // Heat Metal: a guard's armour burns; a farmer has none.
+  castAt(s, { ...C('Hold the Crowd'), emit: 'target' }, at(s, 'Bo'), [bo.x, bo.y]);
+  ok(!!bo.spellbound && !bo.fight && !s.justice.seers(X, Y, null).includes(bo), 'Hold the Crowd: Bo stands rapt, and sees nothing done near');
+  // Searing Metal: a guard's armour burns; a farmer has none.
   const gar = byId(s, 'Gar'), hG = healthOf(gar, s.game.time);
   const w0 = hG.d.wounds.length;
-  castAt(s, C('Heat Metal'), at(s, 'Gar'), [gar.x, gar.y]);
+  castAt(s, C('Searing Metal'), at(s, 'Gar'), [gar.x, gar.y]);
   pass(s, 12);
-  ok(hG.d.wounds.length > w0, 'Heat Metal: the guard\'s armour burns him');
+  ok(hG.d.wounds.length > w0, 'Searing Metal: the guard\'s armour burns him');
   const bi = bo.actor.get(Inventory);
   if (bi) bi.d.items = [];
-  ok(/no metal/.test(castAt(s, C('Heat Metal'), at(s, 'Bo'), [bo.x, bo.y])), 'one with no metal on them is untouched');
+  ok(/no metal/.test(castAt(s, C('Searing Metal'), at(s, 'Bo'), [bo.x, bo.y])), 'one with no metal on them is untouched');
   s.dispose();
 }
 
@@ -118,9 +118,9 @@ console.log('enhance, enlarge, reduce');
   const s = await play();
   const t = s.player!.need(Traits);
   const str = t.get('strength'), agi = t.get('agility');
-  castAt(s, C('Enhance Ability'), { kind: 'self' }, [X, Y]);
-  ok(t.get('strength') === Math.min(20, str + 3), 'Enhance Ability: strength the higher by the power');
-  castAt(s, C('Enlarge'), { kind: 'self' }, [X, Y]);
+  castAt(s, C('Heighten'), { kind: 'self' }, [X, Y]);
+  ok(t.get('strength') === Math.min(20, str + 3), 'Heighten: strength the higher by the power');
+  castAt(s, C('Grow'), { kind: 'self' }, [X, Y]);
   ok(t.get('strength') === Math.min(20, str + 3 + 3) && t.get('agility') === Math.max(1, agi - 2), 'Enlarge on yourself: stronger, clumsier');
   pass(s, 3700, 60);
   ok(t.get('strength') === str && t.get('agility') === agi, 'until both run out');
@@ -128,7 +128,7 @@ console.log('enhance, enlarge, reduce');
   here(s, 'Bo', X + 1, Y);
   const dodge = s.fights.targetOf({ kind: 'person', r: bo }).fight.dodge;
   dice(s, 0.99);
-  castAt(s, C('Reduce'), at(s, 'Bo'), [bo.x, bo.y]);
+  castAt(s, C('Shrink'), at(s, 'Bo'), [bo.x, bo.y]);
   ok(s.magic.fx.sizeOf('person', 'Bo') < 1 && s.fights.targetOf({ kind: 'person', r: bo }).fight.dodge > dodge, 'Reduce on Bo: small, and harder to strike');
   s.dispose();
 }
@@ -143,12 +143,12 @@ console.log('a message');
   s.life.people.set(key, { key, name: 'Mira Holt', given: 'Mira', trade: 'weaver', siteId: 'c2', siteName: 'Brack', household: 'the Holts', lon: lon + 0.6, lat });
   const quest = s.quests.fromObligation({ id: `ob:${key}`, template: 'tpl_love_waits', party: s.life.role(tie)!, amount: 0, what: 'word for a love', words: { town: 'Brack', why: '' } });
   ok(!!quest && quest.state === 'active', 'a love waits for word (a quest)');
-  ok(/no beast near/.test(castAt(s, C('Animal Messenger'), { kind: 'tie', key }, [X, Y])), 'no beast near: no message');
-  castAt(s, C('Find Familiar'), { kind: 'self' }, [X, Y]);
+  ok(/no beast near/.test(castAt(s, C('Winged Messenger'), { kind: 'tie', key }, [X, Y])), 'no beast near: no message');
+  castAt(s, C('Call a Familiar'), { kind: 'self' }, [X, Y]);
   const fam = s.servants.list.find((r) => r.kind === 'familiar')!;
   s.magic.cantrips.to = key;
-  const said = castAt(s, C('Animal Messenger'), { kind: 'tie', key }, [X, Y]);
-  ok(/towards Brack/.test(said) && s.magic.cantrips.messages.length === 1 && fam.away !== undefined, `Animal Messenger: the familiar is off with word for Mira (${said.replace(/^.*: /, '')})`);
+  const said = castAt(s, C('Winged Messenger'), { kind: 'tie', key }, [X, Y]);
+  ok(/towards Brack/.test(said) && s.magic.cantrips.messages.length === 1 && fam.away !== undefined, `Winged Messenger: the familiar is off with word for Mira (${said.replace(/^.*: /, '')})`);
   const s2 = await flatSession({ at: [X, Y], save: s.snapshot() });
   ok(s2.magic.cantrips.messages.length === 1, 'saved, the message on its way');
   s2.dispose();

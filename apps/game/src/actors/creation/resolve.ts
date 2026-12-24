@@ -315,6 +315,25 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
   skills.know('theology', faith, 8 + (standing.id === 'clergy' ? 12 : 0) + (culture.ethos === 'spiritual' ? 5 : 0));
   skills.know('nature', region, 12 + (standing.id === 'peasant' ? 5 : 0));
 
+  // ---- Tongues picked up (from play, 24 December 2026) ----------------------------------------
+  // Of the peoples of the towns and cities about: growing up among them in a city or a port, or by a life that travels, trades or studies.
+  const heard = tonguesHeard(home, w.starts), tg = rngOf(ch.seed, 'tongues');
+  const tongues: string[] = [];
+  /** One of those heard, spoken well enough to talk in, and read by the learned; or one had already, the better. */
+  const pickUp = (r: () => number, far: boolean, reads: boolean): string | null => {
+    const pool = heard.filter((x) => far || x.near), had = tongues.length >= TONGUES_MOST ? pool.filter((x) => tongues.includes(String(x.c))) : pool;
+    if (!had.length) return null;
+    // (The nearest the likeliest.)
+    const { c } = had[Math.floor(r() * r() * had.length)], key = String(c), name = w.catalogue.cultures.find((x) => x.index === c)?.name;
+    if (!name) return null;
+    const cur = skills.d.languages[key], speak = cur ? Math.min(60, cur.speak + 10) : 24 + Math.round(r() * 16 + T.d.traits.intelligence / 4);
+    skills.language(key, name, speak, reads && skills.literate() ? Math.max(cur?.read ?? 0, 20 + Math.round(r() * 15)) : 0);
+    if (!tongues.includes(key)) tongues.push(key);
+    return name;
+  };
+  const near = heard.filter((x) => x.near).length;
+  const streets = near && tg() < (home.tier === 'city' ? 0.25 + 0.1 * Math.min(3, near) : home.tier === 'town' ? 0.12 : 0) + (home.coastal ? 0.1 : 0) + (standing.id === 'merchant' ? 0.15 : 0) ? pickUp(tg, false, false) : null;
+
   // ---- The terms ----------------------------------------------------------------------------
   const ar = rngOf(ch.seed, 'age');
   const firstAge = folk.adult + Math.floor(ar() * 3);
@@ -385,6 +404,13 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
         const kind = s.id.slice(5) as 'history' | 'law' | 'theology' | 'nature';
         skills.know(kind, kind === 'theology' ? faith : kind === 'nature' ? region : realmName, amt);
       } else skills.gain(s.id, amt);
+    }
+
+    // A tongue picked up on the road, at the counter or out of books.
+    const lr = rngOf(ch.seed, `tongue${i}:${plan.track}`);
+    if ((t.id !== 'civil' || rank >= 2) && lr() < (TONGUE_ODDS[t.id] ?? 0.03) * (0.7 + T.d.traits.intelligence / 35)) {
+      const name = pickUp(lr, FAR_TRACKS.has(t.id), t.id === 'academia' || t.id === 'religion' || t.id === 'civil' || t.id === 'magic');
+      if (name) res.text.push(`You learnt to get by in ${name}${t.id === 'academia' && skills.literate() ? ', and to read it' : ''}.`);
     }
 
     // Training, and ageing past one's prime.
@@ -602,6 +628,7 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
     text: `Born in ${year - age}, in ${home.name}, ${a(home.tier)} of ${realmName}, to ${FAMILY_WORDS[standing.id]} of ${culture.people}${fallen ? ', fallen on hard times' : ''}: ${parentsText}.`,
   });
   if (siblings.length) bio.push({ age: 0, text: `You grew up with ${siblings.length === 1 ? 'one' : siblings.length} ${siblings.length === 1 ? (siblings[0].female ? 'sister' : 'brother') : 'brothers and sisters'}.` });
+  if (streets) bio.push({ age: 7, text: `There was as much ${streets} as ${culture.name} in the streets you played in, and you have some of it still.` });
   if (literate) bio.push({ age: 8, text: `You were taught to read ${culture.name}.` });
   let lastTrack = '', lastChoice: string | undefined;
   for (const t of terms) {
@@ -635,6 +662,22 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
     scenario: scenariosFor(!!home.coastal, !!home.deep, lastTrack === 'military').find((x) => x.id === ch.scenario) ?? SCENARIOS[0],
     ...(ch.season ? { season: ch.season } : {}),
   };
+}
+
+/** How likely a term of a life is to teach a tongue; and the lives that hear them from far off. */
+const TONGUE_ODDS: Partial<Record<TrackId, number>> = { trades: 0.35, seafaring: 0.45, adventuring: 0.35, academia: 0.45, performance: 0.25, civil: 0.2, religion: 0.2, magic: 0.2, military: 0.12, healing: 0.1, outlaw: 0.08, thief: 0.08 };
+const FAR_TRACKS = new Set<TrackId>(['seafaring', 'academia', 'adventuring', 'trades']);
+const TONGUES_MOST = 3;
+
+/** The tongues of the peoples of the towns and cities about a home, the nearest first; near (some 600 km), or further off. */
+function tonguesHeard(home: StartSite, starts: StartSite[]): { c: number; near: boolean }[] {
+  const by = new Map<number, number>();
+  for (const s of starts) {
+    if (s.cultureIndex === undefined || s.cultureIndex === home.cultureIndex || s.tier === 'village' || !!s.deep !== !!home.deep) continue;
+    const km = kmApart(home, s);
+    if (km < 1600 && km < (by.get(s.cultureIndex) ?? Infinity)) by.set(s.cultureIndex, km);
+  }
+  return [...by].sort((p, q) => p[1] - q[1]).slice(0, 8).map(([c, km]) => ({ c, near: km < 600 }));
 }
 
 /**

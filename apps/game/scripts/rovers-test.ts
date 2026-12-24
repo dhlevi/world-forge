@@ -70,6 +70,21 @@ const strikes = (x: Awaited<ReturnType<typeof sea>>): Sail => {
   ok(JSON.stringify(captainOf('x', 'h1', 0)) === JSON.stringify(l[1]) && captainOf('x', 'h1', 1).name !== l[1].name, 'the same each time, and another after them');
   ok(holds(0, 300) === 0 && holds(300, 300) > 0.5 && holds(80, 400) < 0.25, 'a full crew may hold a ship; a few hands seldom');
 }
+// How thick they are, by the waters.
+{
+  const { s, lon, lat } = await start(), all = s.markets.nodes!, put = (o: Partial<MarketNode>) => (s.markets.nodes = [{ ...all[0], ...o }] as never);
+  put({});
+  ok(s.rovers.waters(lon, lat) === 1 && s.rovers.waters(lon + 40, lat) < 0.5, 'as ever off the Old World, and few far out');
+  put({ nw: true });
+  ok(s.rovers.waters(lon, lat) < 0.2 && /Who would they rob/.test(s.rovers.news('A')[0]), 'hardly any off the wild New World');
+  put({ nw: true, colony: true });
+  const colony = s.rovers.waters(lon, lat);
+  ok(colony > 1.6 && s.rovers.waters(lon + 5, lat) < colony && /in company/.test(s.rovers.news('A')[0]), `most off a colony (${colony}), the less the further off`);
+  put({ sea: true });
+  ok(s.rovers.waters(lon, lat) === 1.5, 'and among the islands of a sea power');
+  s.markets.nodes = all.map((m) => ({ ...m, nw: true })) as never;
+  ok(!s.rovers.ports().length, 'no captain sails out of the wild New World');
+}
 // Met, and met again.
 {
   const x = await sea(), { s, p, v } = x, c = s.rovers.captain(H);

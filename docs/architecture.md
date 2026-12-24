@@ -410,3 +410,17 @@ harvests in the worker, the tests side by side).
   the one projection; the events as entries by kind; the deep, the people and the session split;
   the core's local map and town manager split.
 - The README describes features in long paragraphs; the code's layout is here.
+
+## Memory (24 December 2026; backlog N50)
+
+What is made from the world and can be made again is kept only up to a limit, the longest unused let go first:
+
+| Kept | Where | Limit |
+|---|---|---|
+| Laid-out plans of settlements | `core/local/chunk.ts`, `worker/sites.ts` | 45,000 pieces each |
+| Drawings of settlements | `app/worker-client.ts` | 16 million pixels |
+| The world map's tiles | `components/WorldView.vue` | 300 |
+| Chunks of the local map | `game/map.ts`, `trim` | back to 180 past 260, never those near |
+
+Changes to the ground are the session's, not the chunk's, so nothing is lost with a chunk. The world's roads are held in packed arrays. Never let go of a cache whose making
+adds to something else (the blocks of the local map add to `exits`).

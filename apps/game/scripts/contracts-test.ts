@@ -9,6 +9,7 @@ import { Skills } from '../src/actors/components/index';
 import { Needs } from '../src/actors/needs';
 import { checkSave } from '../src/game/migrate';
 import type { Contract, Offer } from '../src/game/contracts';
+import { lettered } from '../src/game/town/lettered';
 import type { Quest, RoleRef } from '../src/game/quests';
 import { TEMPLATE_BY_ID } from '../src/game/quests/templates';
 import type { PlaySession } from '../src/game/session';
@@ -36,6 +37,7 @@ const start = async (save?: unknown) => {
   s.markets.at = ((id: string) => s.markets.nodes!.find((n) => n.id === id)) as never;
   s.markets.here = () => undefined;
   s.events.nextAt = 1e15;
+  s.player!.need(Skills).language('0', 'Theirs', 100, 90); // (Notices are written by those who can.)
   await s.quests.prepareHere();
   await s.quests.prepare('c1', lon, lat);
   const site = { id: 'c1', name: 'Onson', lon, lat, cultureIndex: 0, places: ['inn', 'barracks', 'temple', 'countinghouse', 'market'].map((k, i) => ({ id: `p${i}`, kind: k, role: k, name: `the ${k}`, lon, lat })) } as never;
@@ -97,6 +99,31 @@ console.log('put up, and taken');
   k.collect(bad);
   k.d.list = [];
   ok(k.whyNot(o, 0) !== null && k.whyNot(null, 5) !== null, 'not for nothing, nor for nobody knows what');
+}
+
+console.log('who writes it');
+{
+  const sk = s.player!.need(Skills), was = sk.d.languages, o = k.fetch(site, 'log', 4, 'here')!, there = { ...(site as object), cultureIndex: 0 } as never, m = inv(s).money();
+  sk.d.languages = {};
+  ok(/cannot write/.test(k.whyNot(o, o.fair, there) ?? '') && /cannot write/.test(k.post(there, o, o.fair)) && !k.d.list.length && inv(s).money() === m, `one without letters pins nothing up: ${k.whyNot(o, o.fair, there)}`);
+  sk.language('1', 'Another', 100, 90);
+  ok(!!k.whyNotWrite(there), 'nor one who writes another tongue');
+  sk.language('0', 'Theirs', 40, 30);
+  ok(!k.whyNotWrite(there) && k.writer(there) === 'self', 'one who reads it can');
+  sk.d.languages = {};
+  const f = s.company.following.bind(s.company), scribe = person('Wat', 'scribe', [FX, FY]), hand = { ...person('Hob', 'labourer', [FX, FY]), means: 'poor' as const };
+  ok(lettered(scribe) && !lettered({ ...scribe, age: 6 }), 'a scribe has letters, a small child none');
+  const share = (means: 'rich' | 'poor') => Array.from({ length: 300 }, (_, i) => lettered({ ...hand, id: `q${i}`, means })).filter(Boolean).length / 300;
+  ok(share('rich') > 0.8 && share('poor') < 0.15, 'of the rest, by their means');
+  s.company.following = (() => [{ p: scribe }]) as never;
+  const said = k.post(there, o, o.fair);
+  ok(/Wat writes it out for you/.test(said) && k.d.list.length === 1, said);
+  s.company.following = (() => [{ p: { ...scribe, culture: 5 } }]) as never;
+  ok(!!k.whyNotWrite(there), 'but not one of another people, in a tongue not their own');
+  s.company.following = f;
+  k.takeDown(k.d.list[0]);
+  k.d.list = [];
+  sk.d.languages = was;
 }
 
 console.log('goods');

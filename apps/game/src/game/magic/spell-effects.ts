@@ -39,7 +39,7 @@ interface Lingering {
   props: string[];
 }
 
-/** Arms of metal (Stage M13: Heat Metal), by their kind. */
+/** Arms of metal (Stage M13: Searing Metal), by their kind. */
 const METAL_ARMS = /sword|sabre|axe|knife|dagger|mace|spear|halberd|hammer|pick|falchion|scimitar|mail|plate|helm/;
 
 /** Venom's blood poison, a point of power (Stage M12; as an oil's dose: rules/oils.ts). */
@@ -299,7 +299,7 @@ export class SpellEffects {
     return r && r.until > this.g.time ? r.k : 1;
   }
 
-  /** Whether one wears or holds metal (Stage M13: Heat Metal; the Storm's armour too). */
+  /** Whether one wears or holds metal (Stage M13: Searing Metal; the Storm's armour too). */
   wearsMetal(s: Struck): boolean {
     if (s.kind === 'beast') return false;
     const inv = s.kind === 'self' ? this.s.player?.get(Inventory) : s.r.actor.get(Inventory);
@@ -982,7 +982,7 @@ export class SpellEffects {
       }
       case 'spirit-sight': {
         mc.state({ kind: 'darksight', until, power, spell });
-        // And the unseen seen (Stage M14: See Invisibility).
+        // And the unseen seen (Stage M14: See the Unseen).
         mc.state({ kind: 'spiritsight', until, power, spell });
         const n = this.s.placed.reveal(4 + power * 2);
         return `your eyes open to spirits and the dark${n ? `, and ${n} spell${n > 1 ? 's' : ''} set about show themselves` : ''}`;

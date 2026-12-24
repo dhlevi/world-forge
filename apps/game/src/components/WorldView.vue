@@ -65,6 +65,8 @@ const maxZ = () => (props.levels.length ? 14 : 9);
 let cx = 0.5, cy = 0.5, zoom = 2;
 let W = 0, H = 0, dpr = 1;
 const cache = new Map<string, ImageBitmap | 'pending'>();
+/** Tiles kept (a quarter of a megabyte each): several screens of them. */
+const TILES_KEPT = 300;
 let queue: { key: string; z: number; x: number; y: number; layer: ViewLayer }[] = [];
 let inFlight = 0;
 let frame = 0;
@@ -92,7 +94,16 @@ function pump(): void {
     const done = props.requestTile(t.z, t.x, t.y, t.layer)
       .then(
         (bm) => {
-          if (bm) cache.set(t.key, bm);
+          if (bm) {
+            cache.set(t.key, bm);
+            // The tiles longest out of sight are let go: a journey passes thousands.
+            for (const [k, v] of cache) {
+              if (cache.size <= TILES_KEPT) break;
+              if (v === 'pending') continue;
+              v.close();
+              cache.delete(k);
+            }
+          }
           else cache.delete(t.key);
         },
         () => cache.delete(t.key),
@@ -109,7 +120,11 @@ function pump(): void {
 function tileAt(z: number, x: number, y: number): ImageBitmap | null {
   const key = `${props.layer}/${z}/${x}/${y}`;
   const hit = cache.get(key);
-  if (hit && hit !== 'pending') return hit;
+  if (hit && hit !== 'pending') {
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit;
+  }
   if (!hit) {
     cache.set(key, 'pending');
     queue.push({ key, z, x, y, layer: props.layer });

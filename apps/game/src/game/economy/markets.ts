@@ -90,7 +90,7 @@ const WORTH = 1.35;
 
 /** How a price stands against the usual, in words. */
 export function priceWord(f: number): string {
-  return f < 0.6 ? 'very cheap' : f < 0.85 ? 'cheap' : f <= 1.18 ? 'at the usual price' : f <= 1.7 ? 'dear' : 'very dear';
+  return f < 0.6 ? 'very cheap' : f < 0.85 ? 'cheap' : f <= 1.18 ? 'at the usual price' : f <= 1.7 ? 'costly' : 'very constly';
 }
 
 /**

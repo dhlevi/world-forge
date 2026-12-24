@@ -37,7 +37,7 @@ export function highWorkOf(sp: SpellData, power = sp.power): HighWork | null {
   if (sp.focus === 'lore' && power >= LORE_POWER) return 'lore';
   if (sp.focus) return null;
   if (sp.effect === 'alter' && one === 'life' && !self) return 'snakes';
-  // By touch (Contagion); a Plague sent further is the Plague of Stage M5 (game/magic/magic.ts).
+  // By touch (Plague Touch); a Plague sent further is the Plague of Stage M5 (game/magic/magic.ts).
   if (sp.effect === 'harm' && comp === 'plague' && kind === 'touch') return 'contagion';
   if (sp.effect === 'shape' && one === 'water' && (sp.form ?? 'flowing') === 'flowing' && area && timed) return 'whirlpool';
   if (sp.effect === 'shape' && one === 'mind' && !self && power >= MEMORY_POWER) return 'memory';
@@ -48,11 +48,11 @@ export function highWorkOf(sp: SpellData, power = sp.power): HighWork | null {
   if (sp.effect === 'alter' && one === 'death' && (kind === 'cone' || kind === 'burst' || kind === 'ball')) return 'weary';
   if (sp.effect === 'create' && comp === 'blades' && area && timed) return 'blades';
   if (sp.effect === 'protect' && one === 'life' && (kind === 'ground' || kind === 'ball' || kind === 'burst' || kind === 'aerial') && timed) return 'grove';
-  // At one (a Weird over an area is the ninth rank's: rules/top-rank.ts).
+  // At one (a Waking Nightmare over an area is the ninth rank's: rules/top-rank.ts).
   if (sp.effect === 'bind' && comp === 'nightmare' && sp.duration === 'held' && (kind === 'target' || kind === 'touch')) return 'eyebite';
   if (sp.effect === 'bind' && comp === 'illusion' && !self) return 'prison';
   if (sp.effect === 'alter' && one === 'spirit' && kind === 'self' && power >= TRUE_POWER) return 'truesight';
-  // A harming spell held strikes again every few seconds (Call Lightning has its own: rules/third-rank.ts).
+  // A harming spell held strikes again every few seconds (Lightning from the Sky has its own: rules/third-rank.ts).
   if (sp.effect === 'harm' && sp.duration === 'held' && comp !== 'lightning' && comp !== 'storm' && !props.has('mental')) return 'beam';
   return null;
 }

@@ -14,6 +14,8 @@ import type { Ask } from '../worker/requests';
 
 /** How long a request may take before it is given up (ms): long enough for a city's illustrated plan. */
 export const ASK_TIMEOUT_MS = 120_000;
+/** The settlements' drawings kept: so many pixels between them (some 60 MB). */
+const PLANS_PX = 16_000_000;
 
 declare module '../engine/messages' {
   interface MessageTypes {
@@ -93,6 +95,7 @@ export class WorkerClient {
   }
 
   makeWorld(settings: WorldSettings): void {
+    this.clearPlans();
     this.send({ type: 'world', settings: { ...settings } });
   }
 
@@ -162,15 +165,35 @@ export class WorkerClient {
 
   private plans = new Map<string, Promise<PlanImage | null>>();
 
-  /** A settlement's plan as an image (kept once drawn). */
+  /** What the plans kept take, in pixels, each (four bytes to one); the latest used last. */
+  private planPx = new Map<string, number>();
+
+  /** A settlement's plan as an image (kept once drawn, while there is room: a city's is some six million pixels). */
   plan = (siteId: string, o: { mpp: number; radius: number; illustrated: boolean; lon?: number; lat?: number }): Promise<PlanImage | null> => {
     const key = `${siteId}|${o.mpp}|${Math.round(o.radius)}|${o.illustrated}`;
     let p = this.plans.get(key);
     if (!p) {
       p = this.ask((id) => ({ type: 'plan', id, siteId, lon: o.lon, lat: o.lat, mpp: o.mpp, radius: o.radius, illustrated: o.illustrated }), (m) => (m.type === 'plan' ? m.image : null));
       this.plans.set(key, p);
+      void p.then((im) => {
+        if (!this.plans.has(key)) return;
+        this.planPx.set(key, im ? im.bitmap.width * im.bitmap.height : 0);
+        let px = 0;
+        for (const n of this.planPx.values()) px += n;
+        // (Let go, not closed: one may be on the screen still.)
+        for (const [k, n] of this.planPx) {
+          if (px <= PLANS_PX || this.planPx.size <= 1) break;
+          this.planPx.delete(k);
+          this.plans.delete(k);
+          px -= n;
+        }
+      }, () => {});
       // A failure is not kept: the next asking tries again.
       p.catch(() => this.plans.delete(key));
+    } else if (this.planPx.has(key)) {
+      const n = this.planPx.get(key)!;
+      this.planPx.delete(key);
+      this.planPx.set(key, n);
     }
     return p;
   };
@@ -218,6 +241,7 @@ export class WorkerClient {
   /** Forgets kept plan images (a new world). */
   clearPlans(): void {
     this.plans.clear();
+    this.planPx.clear();
   }
 
   names(culture: number, seed: string, count = 24): Promise<{ male: PersonName[]; female: PersonName[] }> {

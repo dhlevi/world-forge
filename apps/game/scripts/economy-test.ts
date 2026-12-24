@@ -171,7 +171,7 @@ const town = (id: string, o: Partial<MarketNode> = {}): MarketNode => ({ id, nam
   const v = mk.villageOf('vill1', 0.1, 0.1, 'Hob');
   ok(!!v && v.tier === 'village' && v.pop < 1000 && v.f[k('salt')] > 0 && v.f[k('silk')] === 0 && mk.villageOf('vill1', 0.1, 0.1) === v, 'a village keeps a small market of its own: salt, but no silk');
   ok(mk.villageOf('far', 40, 40) === undefined, 'none far from any town');
-  ok(priceWord(0.5) === 'very cheap' && priceWord(1) === 'at the usual price' && priceWord(2) === 'very dear', 'prices in words');
+  ok(priceWord(0.5) === 'very cheap' && priceWord(1) === 'at the usual price' && priceWord(2) === 'very costly', 'prices in words');
   ok(/grain is cheap/i.test(mk.summary(rich)), `told: "${mk.summary(rich)}"`);
   // Days pass: the market goes back to what it was.
   s.game.time = Math.floor(s.game.time / 86400) * 86400 + 3600;

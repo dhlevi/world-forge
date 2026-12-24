@@ -323,7 +323,7 @@ export class Population {
     return t.z === g.z && g.isVisible(t.x, t.y);
   }
 
-  /** Whether a person walks on water now (docs/design/magic.md, Stage M17: Water Walk; the session sets it). */
+  /** Whether a person walks on water now (docs/design/magic.md, Stage M17: Walk on Water; the session sets it). */
   walksWater: (r: Resident) => boolean = () => false;
 
   /** The map as a person finds their way on it: water as ground for one who walks on it. */

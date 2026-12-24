@@ -306,7 +306,7 @@ for example), and some embrace it.
 - **Realms and lords** may differ from the faith: a king who keeps a court mage in a land whose
   priests preach against them is a source of stories.
 
-## What is missing: the strange spells of D&D
+## What is missing: the strange spells of other games
 
 **The open question:** what the system above cannot do yet. Checking the well-known kinds of
 spell against it:
@@ -1344,27 +1344,27 @@ Conditions were the placed spells' alone (Stage M4). Any spell may now carry one
 
 ## Stage M11: the cantrips (decided 20 December 2026)
 
-The user's list of small spells after D&D's cantrips, each crafted from the parts and checked
-against what the world does with it. Decided: the schools stay as the parts give them (Acid Splash
+The user's list of small everyday spells, each crafted from the parts and checked
+against what the world does with it. Decided: the schools stay as the parts give them (Acid Spatter
 and Create Fire are Evocation's, Message Evocation's); costs stay as they are (the plainest forms
 already fit an apprentice); a charm's ending is noticed or not by a Willpower check; and the
 cantrips are found ready-written, in an apprentice's primer and among a mage's first spells.
 
 | Cantrip | Made of | Now | M11 |
 |---|---|---|---|
-| Acid Splash | Harm · Acid · Ball | Works | |
+| Acid Spatter | Harm · Acid · Ball | Works | |
 | Arcane Pulse | Harm · Telekinetic · Ray | Works | |
-| Blade Ward | Protect · Telekinetic · Self | Works | |
+| Turn Blades | Protect · Telekinetic · Self | Works | |
 | Light | Create · Light · Self | Works | |
 | Touch of Cold | Harm · Death · Touch | Works | |
 | Create Fire | Create · Fire · Target, timed | Lights a laid fire only | A burning tile for its time |
-| Dancing Lights | Create · Light · Ball, held | Motes stay; the radiance dazzles | Motes of a held spell follow the look cursor; Create's light does not dazzle |
+| Wisp Lights | Create · Light · Ball, held | Motes stay; the radiance dazzles | Motes of a held spell follow the look cursor; Create's light does not dazzle |
 | Disorient | Alter · Mind + Wind | Sleep | **Vertigo** (Mind + Wind): the struck stagger, and their blows go wide |
-| Lightning Lure | Harm · Lightning · Ray, towards you | Throws back | **Towards you:** a way for Harm and Shape that pulls instead of pushing |
+| Lightning Lash | Harm · Lightning · Ray, towards you | Throws back | **Towards you:** a way for Harm and Shape that pulls instead of pushing |
 | Move Fire | Shape · Fire | Puts out or lights | A fire drawn from the nearest within reach to the place, or grown or damped |
 | Friendliness | Alter · Mind, focus **regard** | Sleep | They think well of you for its time; when it ends, Willpower against the power to notice and resent it |
 | Guidance | Sense · Spirit (or Time), focus **the next deed** | Who passed | The next skill check within its time is better by the power |
-| Infestation | Harm · **Swarm** (Life + Wind) | Nothing | Stinging mites: a small poison, and a lurch a pace aside; over an area, a biting cloud. Conjuration's |
+| Crawling Vermin | Harm · **Swarm** (Life + Wind) | Nothing | Stinging mites: a small poison, and a lurch a pace aside; over an area, a biting cloud. Conjuration's |
 | Mending | Shape · Earth (or Time), focus **wear** | The last wound undone | A thing carried mended: its wear turned back by the power |
 | Message | Create · Sound, focus **words** | A thrown voice | Talk with one in sight within its reach, unheard by others |
 
@@ -1380,12 +1380,12 @@ cantrips are found ready-written, in an apprentice's primer and among a mage's f
   Shape with Earth or Time), and Vertigo is Mind + Wind.
 - **The cantrips** (`rules/cantrips.ts`): the fifteen, checked sound at start, and added to their
   schools' first spells at the rank their complexity asks (9 or less an apprentice's, 12 a
-  journeyman's, more a master's; Light is the Mote of Light already). Complexities: Blade Ward 6;
+  journeyman's, more a master's; Light is the Mote of Light already). Complexities: Turn Blades 6;
   Create Fire, Move Fire, Guidance, Light, Mending, Message 7; Arcane Pulse, Touch of Cold 8;
-  Dancing Lights 9; Acid Splash 10; Friendliness 11; Infestation 12; Lightning Lure 13; Disorient 14.
+  Wisp Lights 9; Acid Spatter 10; Friendliness 11; Crawling Vermin 12; Lightning Lash 13; Disorient 14.
 - **Create Fire:** Create with Fire sent at one place (target or touch) for a set time leaves
   magical flames there for it (never under the caster).
-- **Dancing Lights:** light made over an area is motes only (no dazzling radiance); held (a new
+- **Wisp Lights:** light made over an area is motes only (no dazzling radiance); held (a new
   `lights` state), the motes keep their places about the caster as they go, and go out when the
   spell is let go.
 - **Move Fire** (`Spellcasting.moveFire`): Shape with Fire at a place with no fire draws the nearest
@@ -1395,7 +1395,7 @@ cantrips are found ready-written, in an apprentice's primer and among a mage's f
   grass and thatch and magical flames too.
 - **Towards you** (`SpellData.toward`; the spellcraft window's "Pushes"): Harm or Shape with force or
   wind, one more to its complexity; its pushing draws the struck towards the caster, stopping beside
-  them (Lightning Lure).
+  them (Lightning Lash).
 - **Vertigo** (Mind + Wind, weight 2; its own work for Harm, Alter and Bind: `SpellEffects.ownWork`):
   those who do not resist reel (a harm's moment, 6 seconds and 3 a point of power; an alteration's
   time, at most ten minutes): every three seconds, one time in two, a pace astray; their blows at
@@ -1420,37 +1420,37 @@ cantrips are found ready-written, in an apprentice's primer and among a mage's f
 - **The primer** (`primerBook`): *An Apprentice's Primer*, a spell book of the fifteen; sold for 80
   copper (by the teacher's fee) wherever magic is taught, and one spell book found in six (Stage M13's odds).
 - **Tests:** `cantrips-test.ts`; `spells-test.ts` (every combination) still finds none doing nothing.
-- **Not yet:** Touch of Cold's stopping of healing (D&D's), and growing or damping a fire with Move
+- **Not yet:** Touch of Cold's stopping of healing, and growing or damping a fire with Move
   Fire (it moves or puts out).
 
 ## Stage M12: the spells of the first rank (decided 20 December 2026)
 
-The user's second list, after D&D's first-level spells, each crafted from the parts. Decided: the
+The user's second list, each crafted from the parts. Decided: the
 schools stay as the parts give them; Ceremony is left out (rites stay the priests'); all magical
-frost may trip those on it; a familiar of its own, with senses shared through Beast Bond; and a second
+frost may trip those on it; a familiar of its own, with senses shared through A Beast's Eyes; and a second
 book, a journeyman's grimoire (not among the first spells).
 
-- **Craftable already:** Illusion and Silent Image (Create · Illusion), Resistance (Protect · Spirit
-  or Mind), Shocking Grasp (Harm · Lightning · Touch), Staunch Bleeding (Create · Life · Touch),
+- **Craftable already:** Illusion and Mirage (Create · Illusion), Resistance (Protect · Spirit
+  or Mind), Lightning Touch (Harm · Lightning · Touch), Staunch Bleeding (Create · Life · Touch),
   Phantom Sound (Create · Sound), Mockery (Harm · Mind + Sound), Alarm (Create · Sound · Placed),
-  Animal Friendship (Bind · Life + Mind), Catapult (Harm · Telekinetic), Chains of Ice (Bind · frozen
-  Water), Charm (Friendliness, longer), Disguise Self (Alter · Light, the face), Earth Tremor (Harm ·
-  Earth · Burst), Entangle (Bind · Life · Ground), Speed and Feather Fall (Alter · Time or Wind, self),
-  Fog Cloud (Create · mist), Freezing Trap (Harm · frozen Water · Placed), Hex (Alter · Curse),
-  Heroism (Protect · Mind), Ice Knife (Harm · frozen Water · Ball), Inflict Wounds (Harm · Death ·
-  Touch), Mage Armour and Shield (Protect · Telekinetic; Shield held ready "when wounded"), Sickness
-  (Harm · Blight · Ray), True Strike (Guidance: the next check, a blow among them).
+  Gentle Beasts (Bind · Life + Mind), Hurl (Harm · Telekinetic), Chains of Ice (Bind · frozen
+  Water), Charm (Friendliness, longer), Borrowed Face (Alter · Light, the face), Shake the Ground (Harm ·
+  Earth · Burst), Clutching Roots (Bind · Life · Ground), Speed and Soft Landing (Alter · Time or Wind, self),
+  Raise Fog (Create · mist), Frost Snare (Harm · frozen Water · Placed), Ill Wish (Alter · Curse),
+  Stout Heart (Protect · Mind), Ice Shard (Harm · frozen Water · Ball), Open Wounds (Harm · Death ·
+  Touch), Unseen Mail and Shield (Protect · Telekinetic; Shield held ready "when wounded"), Sickness
+  (Harm · Blight · Ray), Sure Aim (Guidance: the next check, a blow among them).
 - **Mended:** Shape · Acid's telling (it eats through a lock, rubble or a web); mist made makes fog,
   not a gust; Unbind · Water cleans the food carried as well as the water; magical frost (rime) may
   trip those on it; frozen Water made over an area (not a wall) is slick ice, not walls (Grease).
-- **New:** a trigger **when you strike** (your blow lands: Ensnaring Strike, Hail of Thorns); the
+- **New:** a trigger **when you strike** (your blow lands: Snaring Blow, Burst of Thorns); the
   compounds **Venom** (Life + Acid: poison, by the poisons of alchemy) and **Thorns** (Life + Earth:
   stabbing thorns, and brambles where they fall); **Jump** (Shape · Wind cast at a place a few paces
   off: a leap over what lies between); the focuses **voice** (Alter with Sound: Booming Voice),
-  **tongues** (Sense with Mind: Comprehend Language), **lore** (Sense with the Spirit, at a thing
-  carried: Identify), **food** (Create with Life: Conjure Food), **a familiar** (Bind with Life and the
+  **tongues** (Sense with Mind: Gift of Tongues), **lore** (Sense with the Spirit, at a thing
+  carried: Read a Thing), **food** (Create with Life: Conjure Food), **a familiar** (Bind with Life and the
   Spirit: a small beast that stays until dismissed) and **a bond** (Sense with Life and Mind, on a
-  familiar or a tamed beast: what it sees, seen: Beast Bond).
+  familiar or a tamed beast: what it sees, seen: A Beast's Eyes).
 - **The grimoire:** *A Journeyman's Grimoire*, a spell book of these, sold where magic is taught and
   found among spell books.
 
@@ -1459,7 +1459,7 @@ book, a journeyman's grimoire (not among the first spells).
 - **The forty** (`rules/cantrips.ts`, `FIRST_RANK`): checked sound at start in the tests; in
   *A Journeyman's Grimoire* (`primerBook(script, true)`), sold for 240 copper (by the teacher's fee)
   wherever magic is taught, and one spell book found in ten (Stage M13's odds). Complexities run from 5 (Purify Food and
-  Drink) to 18 (Silent Image); most lie between 7 and 14.
+  Drink) to 18 (Mirage); most lie between 7 and 14.
 - **Mended:** Shape · Acid told as it works (it eats a lock, rubble or a web); Create with mist makes
   a fog (laid at once where it does not linger), not a gust; an Illusion made is an image and its
   phantom, not a point of light; Unbind · Water makes the food carried fresh again (its age set
@@ -1468,7 +1468,7 @@ book, a journeyman's grimoire (not among the first spells).
   that is not a wall is slick rime, not walls of ice (Grease).
 - **When you strike** (`SpellData.trigger: 'strike'`; `SpellConditions.onStrike`, called by
   game/fights.ts when a blow or a shot lands and the foe lives): the spells held ready on it go off on
-  the one struck. Hail of Thorns is sent as a ball, so that it bursts about them.
+  the one struck. Burst of Thorns is sent as a ball, so that it bursts about them.
 - **Venom** (Life + Acid, weight 2; its own work for Harm): a small burn and a blood poison (0.04 a
   point of power, as an oil's dose). **Thorns** (Life + Earth, weight 2; Conjuration's): Harm tears
   (a stab wound, 0.8 of a harm's) and brambles spring up under each struck (30 seconds and 15 a point
@@ -1496,24 +1496,24 @@ book, a journeyman's grimoire (not among the first spells).
 
 ## Stage M13: the spells of the second rank (decided 20 December 2026)
 
-The user's third list, after D&D's second-level spells. Decided: Animal Messenger carries word to
+The user's third list. Decided: Winged Messenger carries word to
 one of the wanderer's people or another they know, answering the quests that want word sent; a
 change of size may be laid on the wanderer, people and beasts; and a third book, an adept's tome.
 
-- **Craftable already:** Barkskin and Stoneskin (Protect · Life + Earth, or Earth), Blindness (Alter
-  · Dark at another), Deafness (Shape · Sound), Calm Emotions (Bind · Life + Mind over a burst;
-  Unbind · Mind ends fear), Darkness (Create · Dark), Death and Decay (Create · Death · Ground), Sense
-  Traps (Sense · Earth), Hold Person (Bind · Telekinetic), Invisibility (Alter · Light, self),
-  Restoration (Unbind · Life), See Invisibility (Alter · Spirit, self), Shatter (Harm · Sound · Ball),
+- **Craftable already:** Skin of Bark and Skin of Stone (Protect · Life + Earth, or Earth), Blindness (Alter
+  · Dark at another), Deafness (Shape · Sound), Still Tempers (Bind · Life + Mind over a burst;
+  Unbind · Mind ends fear), Darkness (Create · Dark), Ground of Rot (Create · Death · Ground), Sense
+  Traps (Sense · Earth), Hold Fast (Bind · Telekinetic), Invisibility (Alter · Light, self),
+  Restoration (Unbind · Life), See the Unseen (Alter · Spirit, self), Breaking Note (Harm · Sound · Ball),
   Web (Bind · Life · Ground).
 - **Mended:** Alter · Sound over an area is a zone of silence (no cry, no spoken spell, no sound of
   steps within); Alter · Illusion on oneself is a blur (blows the easier to turn), not sleep; Create ·
   Sandstorm is a whirl of dust, not walls; Shape · Telekinetic for a set time at another lifts them.
-- **New:** Misty Step (Shape · mist at a place in sight: a step through the mist); the compounds
+- **New:** Short Step (Shape · mist at a place in sight: a step through the mist); the compounds
   **Fury** (Mind + Fire: the struck set on whoever is nearest) and **Rapture** (Mind + Sound, for Bind
   and Alter: the struck stand rapt, seeing nothing else); the focuses **metal** (Alter with Fire: Heat
-  Metal), **a trait** (Alter with Life: Enhance Ability), **size** (Alter with Life or Earth, grown or
-  shrunk: Enlarge/Reduce) and **a message** (Bind with Life and Mind: Animal Messenger).
+  Metal), **a trait** (Alter with Life: Heighten), **size** (Alter with Life or Earth, grown or
+  shrunk: Enlarge/Reduce) and **a message** (Bind with Life and Mind: Winged Messenger).
 - **The tome:** *An Adept's Tome*, a spell book of these.
 
 ### Stage M13, as built (20 December 2026)
@@ -1521,25 +1521,25 @@ change of size may be laid on the wanderer, people and beasts; and a third book,
 - **The twenty-six** (`rules/cantrips.ts`, `SECOND_RANK`; Enlarge and Reduce apart): in *An Adept's
   Tome*, sold for 600 copper (by the teacher's fee) wherever magic is taught. Of spell books found,
   one in six is a primer, one in ten a grimoire and one in sixteen a tome. Complexities run from 6
-  (Sense Traps) to 18 (Enthrall).
+  (Sense Traps) to 18 (Hold the Crowd).
 - **Silence** (Alter · Sound): over an area, a lingering `hush` (on the haze's tile: it hides
   nothing) where the wanderer's steps are not heard, no spoken spell can be cast ("No sound comes in
   the silence"), and people make no sound (`Resident.hushed`) and cry for no watch
   (`Justice.callWatch`); on a person, their voice is taken for its time (resisted by Willpower).
-- **Blur** (Alter · Illusion on oneself): a `blur` state, blows at the wanderer 10 and 2 a point of
+- **Shimmer** (Alter · Illusion on oneself): a `blur` state, blows at the wanderer 10 and 2 a point of
   power easier to turn (its phantom still drawn). **Dust Devil** (Create · Sandstorm): a gust, the
   Sandstorm's blinding and scouring on those struck (its signature now for Create too), and a haze;
   no walls. **Levitate** (Shape · Telekinetic at another, for a set time): held in the air for it,
-  ten minutes at most. **Misty Step** (Shape · mist at an empty place in sight within 3 + power
+  ten minutes at most. **Short Step** (Shape · mist at an empty place in sight within 3 + power
   paces): a step there, and fog for 30 seconds where the caster stood.
 - **Fury** (Mind + Fire, weight 2; its own work for Bind and Alter): a person who does not resist
   brawls with the nearest other person within eight paces (who defends), or flies at the wanderer if
   none; beasts bolt. **Rapture** (Mind + Sound, weight 2; Bind and Alter; Mockery's Harm unchanged):
   people stand rapt (held, not fighting, for its time, 30 seconds to ten minutes), and so see nothing
   done near them (`Justice.seers` passes over the held); beasts are calmed.
-- **Heat Metal** (Alter with Fire, the focus metal): one who wears metal armour or carries arms of
+- **Searing Metal** (Alter with Fire, the focus metal): one who wears metal armour or carries arms of
   metal burns every three seconds for its time (a lingering burn); others are untouched.
-- **Enhance Ability** (Alter with Life, the focus a trait, the trait chosen in the spellcraft window):
+- **Heighten** (Alter with Life, the focus a trait, the trait chosen in the spellcraft window):
   the trait raised by the power (six at most) on the wanderer (`Traits.boost`, set each turn), or a
   `trait` state on a person.
 - **Enlarge/Reduce** (Alter with Life or Earth, the focus size, grown or shed): on the wanderer,
@@ -1547,7 +1547,7 @@ change of size may be laid on the wanderer, people and beasts; and a third book,
   turn; on a person or beast (resisted), scaled half as big again or to 0.6 for its time (half an
   hour at most): their blows the heavier or lighter by that much, their bulk by its cube, and their
   dodging 15 the worse or better (`Fights.targetOf`).
-- **Animal Messenger** (Bind with Life and Mind, the focus a message; cast at one of the wanderer's
+- **Winged Messenger** (Bind with Life and Mind, the focus a message; cast at one of the wanderer's
   people, whom the cast window lists): carried by the familiar (away for the journey there and back)
   or a small beast in sight within twelve paces, at 80 km a day and an hour; on coming, they think
   the warmer of the wanderer (8), and the quests that wait on word (a love waiting, family at home)
@@ -1555,39 +1555,39 @@ change of size may be laid on the wanderer, people and beasts; and a third book,
 - **Taught:** a college's journeymen learn metal, a trait, size and a message; Restoration teaches a
   trait and size too (an Alter with Life is Restoration's).
 - **Tests:** `secondrank-test.ts`; `teaching-test.ts` allows a found book to be one of the named three.
-- **Not yet:** a familiar's journey seen on the travel map. (Webbing of its own, Shatter breaking
+- **Not yet:** a familiar's journey seen on the travel map. (Webbing of its own, Breaking Note breaking
   things, and Invisibility on another and in others' hands came with Stage M14.)
 
 ## Stage M14: the spells of the third rank (decided 20 December 2026)
 
-Decided in review: Weather Control in full, a warden's part; Gaseous Form a form of mist (Stage M8's
-rules); Invisibility in the hands of mages and thieves; and Shatter breaking brittle things on the map,
+Decided in review: Weather Control in full, a warden's part; Body of Mist a form of mist (Stage M8's
+rules); Invisibility in the hands of mages and thieves; and Breaking Note breaking brittle things on the map,
 statues and locks from power 6, fragile things carried, and golems doubly. The rest as proposed.
 
-The user's fourth list, after D&D's third-level spells, each checked against the parts
+The user's fourth list, each checked against the parts
 and what the world does with them now (as M11 to M13 were); and the three gaps M13 left: Invisibility
-on another and in others' hands, Shatter breaking things, and Web drawn as its own.
+on another and in others' hands, Breaking Note breaking things, and Web drawn as its own.
 
 | Spell | Made of | Now | Proposed |
 |---|---|---|---|
-| Wither and Bloom | Harm · Blight (Life + Death) · Burst | Sickens and withers crops; no healing | Blight's signature for Harm on an area: the caster's allies within it heal a little of what the struck lose (**Life Transference**'s reckoning, shared out) |
-| Blink | Protect · Space + Spirit (new compound **Flicker**) · Self, timed | Space on oneself wards against being displaced | **Flicker:** while it lasts, a blow at the caster misses one time in three as they wink out, set down a pace or two away |
-| Call Lightning | Harm · Lightning (or Storm) · Aerial, held | One strike, and a leap | **Held, a bolt each six seconds** at a foe or the place under the cursor while the caster keeps it; outdoors only; half as hard again in a thunderstorm (game/weather/storms.ts), the tallest within reach taken first |
+| Life for Life | Harm · Blight (Life + Death) · Burst | Sickens and withers crops; no healing | Blight's signature for Harm on an area: the caster's allies within it heal a little of what the struck lose (**Give of Life**'s reckoning, shared out) |
+| Flicker | Protect · Space + Spirit (new compound **Flicker**) · Self, timed | Space on oneself wards against being displaced | **Flicker:** while it lasts, a blow at the caster misses one time in three as they wink out, set down a pace or two away |
+| Lightning from the Sky | Harm · Lightning (or Storm) · Aerial, held | One strike, and a leap | **Held, a bolt each six seconds** at a foe or the place under the cursor while the caster keeps it; outdoors only; half as hard again in a thunderstorm (game/weather/storms.ts), the tallest within reach taken first |
 | Chilling Fog | Create · Blizzard · Ground, timed | Rime and blinding | Craftable already (rime trips, blinds); its lingering tile drawn as fog with rime |
 | Daylight | Create · Light · Aura or Burst, timed | Motes (M11) | **Daylight** at power 5 and more: a light of day about the caster or the place (8 paces and 1 a point of power), putting out unnatural darkness in it; night-loving monsters (trolls, ghouls, wights) shun it and are burned in it as by searing light |
-| Dispel Magic | Unbind · Spirit | Undoes every spell there, whatever its power | **Power against power:** each spell undone if the dispelling's power is at least its own, else a chance (one in two less a tenth for each point between) |
-| Feign Death | Shape or Alter · Death · Self (or Touch) | Seem dead (self); a cold sleep (another) | Craftable already; on a willing one touched (a companion, a servant), seeming dead rather than the cold sleep |
+| Unravel Magic | Unbind · Spirit | Undoes every spell there, whatever its power | **Power against power:** each spell undone if the dispelling's power is at least its own, else a chance (one in two less a tenth for each point between) |
+| Seeming Death | Shape or Alter · Death · Self (or Touch) | Seem dead (self); a cold sleep (another) | Craftable already; on a willing one touched (a companion, a servant), seeming dead rather than the cold sleep |
 | Fly | Shape · Telekinetic + Wind (new compound **Flight**) · Self, timed | Levitate: a hand's breadth over the ground | **Flight:** as a bird's form flies (over hedges, fences, low walls, water, pits and traps; rivers on the travel map at a walk), ten minutes and five a point of power at most; falling when it ends over what cannot be stood on |
-| Life Transference | Create · Blight · Touch | Nothing of its own | **Blight's signature for Create:** the caster takes a wound of their own (by the power) and the one touched is healed twice as much |
-| Gaseous Form | Alter · mist Water + Spirit (the focus **form**, the form **mist**) · Self | Veiled in mist | **A form of mist:** through the cracks of doors, bars and grates, blows passing through (half of each wound, none from fire), slow (twice as long a step); no hands, speech or spells; changing back as any form (M8) |
-| Plant Growth | Create · Life · Ground | Brambles (Bind), a healing (Create) | **Overgrowth** for a set time: brambles and tall growth over the area that slow those in it; **instant, at a field or a picked patch:** the herbs and forage there renewed at once, and a field's harvest better by a share for its season |
+| Give of Life | Create · Blight · Touch | Nothing of its own | **Blight's signature for Create:** the caster takes a wound of their own (by the power) and the one touched is healed twice as much |
+| Body of Mist | Alter · mist Water + Spirit (the focus **form**, the form **mist**) · Self | Veiled in mist | **A form of mist:** through the cracks of doors, bars and grates, blows passing through (half of each wound, none from fire), slow (twice as long a step); no hands, speech or spells; changing back as any form (M8) |
+| Green Growth | Create · Life · Ground | Brambles (Bind), a healing (Create) | **Overgrowth** for a set time: brambles and tall growth over the area that slow those in it; **instant, at a field or a picked patch:** the herbs and forage there renewed at once, and a field's harvest better by a share for its season |
 | Rain of Fire | Harm · Fire · Aerial, timed | Flames lingering where it falls | Craftable already |
 | Weather Control | Alter · the focus **the sky** (new): Water for rain or clear, Wind for wind or calm, Fire or frozen Water for warmth or cold; grown or shed for more or less · Aerial, hours | Nothing | **The sky:** for its time, over a few kilometres about where it was cast, the weather is turned by the power (rain begun or stopped, the wind raised or calmed, two degrees a point of power warmer or colder), from the next hour; a warden's part (see the questions) |
-| Bestow / Remove Curse | Bind · Curse (with terms) / Unbind · Curse | Works (Stage M4) | Craftable already |
-| Tidal Wave | Harm · flowing Water · Wall or Cone | A blast of water (bruise) | **A wave:** water over a wall or cone drives the struck back two paces, knocks them down from power 4, soaks them and puts out fires; half as hard again cast at deep water |
+| Bestow / Lift a Curse | Bind · Curse (with terms) / Unbind · Curse | Works (Stage M4) | Craftable already |
+| Great Wave | Harm · flowing Water · Wall or Cone | A blast of water (bruise) | **A wave:** water over a wall or cone drives the struck back two paces, knocks them down from power 4, soaks them and puts out fires; half as hard again cast at deep water |
 | Weather Ward | Protect · Water or Wind · Self | Wards against fire | Protect with Water or Wind also **keeps the weather off:** no wetting, no wind's chill, for its time (game/weather/wet.ts) |
-| Water Walk | Shape · flowing Water · Self | Works | Craftable already; on another touched too |
-| Water Breathing | Protect · flowing Water · Self or Touch | Wards against fire | Protect with flowing Water also lets the warded **breathe water:** no drowning, and dives as long as they please (game/field/diving.ts) |
+| Walk on Water | Shape · flowing Water · Self | Works | Craftable already; on another touched too |
+| Breathe Water | Protect · flowing Water · Self or Touch | Wards against fire | Protect with flowing Water also lets the warded **breathe water:** no drowning, and dives as long as they please (game/field/diving.ts) |
 | Walls of sand, ice, fire, stone, wind | Create · Sandstorm, frozen Water, Fire, Earth, Wind · Wall | Ice, earth (stone) and fire walls work; a sand wall is a whirl of dust; wind a gust | **Sand:** a wall of whirling sand that blocks sight and blinds those who go in; **wind:** a wall of wind that turns missiles aside (a shot through it misses three times in four) and pushes back those who walk in |
 | Blight | Harm · Death (or Blight) · Target | Works | Craftable already |
 | Grasping Vines | Bind · Life · Target, towards you | Brambles hold | **Towards you** offered for Bind with Life: the vines drag the struck to the caster's side, then hold them |
@@ -1601,9 +1601,9 @@ on another and in others' hands, Shatter breaking things, and Web drawn as its o
   Light at another without the focus still marks them. **In others' hands:** hostile mages veil
   themselves when a fight goes against them, and thieves of a guild may carry a charm of it (an
   imbued ring); an unseen foe is not drawn, is struck at 30 the harder, and strikes at 15 the easier,
-  until See Invisibility (the spirit sight, `spirit-sight`), a Sense of the Spirit, a dust of flour or
+  until See the Unseen (the spirit sight, `spirit-sight`), a Sense of the Spirit, a dust of flour or
   a splash (a flask thrown) shows them.
-- **Shatter breaking things:** Harm · Sound over an area breaks what is brittle on its tiles: windows
+- **Breaking Note breaking things:** Harm · Sound over an area breaks what is brittle on its tiles: windows
   (a way through), urns, crates and barrels (what was in them spilled on the ground), ice walls, snow
   bridges and thin ice, crystal, and from power 6 a statue (to rubble) and a locked door's lock
   (sprung); fragile things carried by those struck may break (vials, brews, lanterns: one in three);
@@ -1630,31 +1630,31 @@ on another and in others' hands, Shatter breaking things, and Web drawn as its o
   overgrowth (on the brambles': slows).
 - **The spells** (`THIRD_RANK`, 28, sound; *A Master's Codex*, 1500 copper by the teacher's fee
   wherever magic is taught, one spell book found in twenty-four):
-  - **Blink** (Protect · Flicker · self): a `flicker` state; a blow at the wanderer, from a beast or a
+  - **Flicker** (Protect · Flicker · self): a `flicker` state; a blow at the wanderer, from a beast or a
     person, goes to nothing one time in three, and they are set down a pace or two away.
   - **Fly** (Shape · Flight · self): a `flight` state (ten minutes and five a point of power at most):
     the wanderer flies as a bird's form does (`Shapes.flies`): levitating, over hedges and fences, and
     over rivers on the travel map.
-  - **Gaseous Form** (Alter · misted Water + Spirit, the focus form, the form **mist**): a form (Stage
+  - **Body of Mist** (Alter · misted Water + Spirit, the focus form, the form **mist**): a form (Stage
     M8) of no beast (`MIST_FORM`, never in the wild), drawn as a drifting cloud; it seeps through
     doors (locked or not), bars, grates, portcullises and gates (`Game.seeps`), takes half of a blow's
     wound and nothing from fire, goes twice as slowly, and has nothing to strike with. Changing back
     and the mind slipping as any form; what is worn and carried falls or melds by the power, as any form.
-  - **Life Transference** (Create · Blight · touch): the caster takes a bruise of 1.5 a point of
+  - **Give of Life** (Create · Blight · touch): the caster takes a bruise of 1.5 a point of
     power, and the one touched is healed of twice that, the worst wounds first.
   - **Daylight** (Create · Light, power 5 or more, timed, as an aura or over an area): about the
     caster (a `daylight` state: light of 8 and 1 a point of power) or at a place (eight paces, saved):
     unnatural darkness within it is put out, and every three seconds the undead, the cursed and
     trolls in it are seared (a burn of 1 and 0.4 a point of power) and flee. Light on oneself is still
     Light.
-  - **Dispel Magic** (Unbind · Spirit): power against power: a spell, a lingering area or a placed
+  - **Unravel Magic** (Unbind · Spirit): power against power: a spell, a lingering area or a placed
     spell of no greater power comes undone; a stronger one by chance only (one in two, less a tenth
     for each point it is the stronger); the telling says when one held. Spells with no power kept (a
     beast's, a person's held spell) come undone as before.
-  - **Feign Death** on another: a servant of the wanderer's lies as dead (held, its foes leaving off).
-  - **Plant Growth** (Create · Life over an area): timed, an overgrowth that slows; instant, the herb
+  - **Seeming Death** on another: a servant of the wanderer's lies as dead (held, its foes leaving off).
+  - **Green Growth** (Create · Life over an area): timed, an overgrowth that slows; instant, the herb
     patches on the tiles renewed, ready to gather (`Herbs.renew`).
-  - **Call Lightning** (Harm · Lightning or Storm, held): outdoors only; a `calling` state held (it
+  - **Lightning from the Sky** (Harm · Lightning or Storm, held): outdoors only; a `calling` state held (it
     drains the mind as held spells do); a bolt now at the one struck, and every six seconds at the
     nearest foe in sight within fifteen paces, half as hard again in a thunderstorm; thunder heard.
     Under a roof it passes.
@@ -1663,10 +1663,10 @@ on another and in others' hands, Shatter breaking things, and Web drawn as its o
     of power; thunder from power 8) or stopped (the clouds parted), the wind raised (6 m/s and 1.5 a
     point of power) or calmed, and two degrees a point of power warmer or colder (frozen Water colder)
     (`WeatherService.turn`).
-  - **Tidal Wave** (Harm · flowing Water over a wall or a cone): those on its tiles thrown back two
+  - **Great Wave** (Harm · flowing Water over a wall or a cone): those on its tiles thrown back two
     paces (three from deep water), knocked down from power 4, soaked; the fires there drowned.
   - **Weather Ward** (Protect · Water or Wind): a `weatherward` state, no wetting and no wind's chill
-    (`bodyTurn`: covered as indoors); with flowing Water, **Water Breathing** too (`waterbreath`: no
+    (`bodyTurn`: covered as indoors); with flowing Water, **Breathe Water** too (`waterbreath`: no
     choking, `Health.choke`).
   - **Walls:** a wall of sand (Create · Sandstorm · wall) and a wall of wind (Create · Wind · wall):
     a missile shot through a wall of wind is flung aside three times in four (`FireWorld.windAt`). Walls
@@ -1677,74 +1677,74 @@ on another and in others' hands, Shatter breaking things, and Web drawn as its o
     time (30 seconds to ten minutes): half their blows at the wanderer go to nothing; a beast bolts.
   - **Web** (Bind · Swarm over an area; the tome's Web too): webbing that holds those in it; a spell
     of fire reaching it burns it away.
-  - **Wither and Bloom** (Harm · Blight · ball): the caster's worst wound and their servants' within it
+  - **Life for Life** (Harm · Blight · ball): the caster's worst wound and their servants' within it
     healed by 0.6 a point of power for each struck (four at most).
 - **Unseen:** a person made unseen (`Resident.unseen`, saved by id) or a beast (`Animal.unseen`) is not
   drawn, is struck at 30 the harder and strikes at the wanderer 15 the easier, until the spirit sight
-  (See Invisibility and Alter · Spirit on oneself now lay `spiritsight`), a Sense of the Spirit (shows
+  (See the Unseen and Alter · Spirit on oneself now lay `spiritsight`), a Sense of the Spirit (shows
   those within 10 and 2 a point of power, for a while) or a flask splashed on them (two minutes) shows
   them. **In others' hands:** a hostile mage, once hurt, veils themself once in a fight (half the
   turns, for a minute); one cutpurse in four carries a **ring of the unseen** (imbued, two charges of
   three, cast for a charge as any wand) and is unseen while about their work, shown when they fight
   or are caught.
-- **Shatter** (Harm · Sound over an area): windows, urns, crates, barrels, ice walls, snow bridges and
+- **Breaking Note** (Harm · Sound over an area): windows, urns, crates, barrels, ice walls, snow bridges and
   crystal break (what was stored in a crate or a barrel stays on the ground), thin ice gives way to
   deep water; from power 6 a statue to rubble and a locked door's lock sprung (the door left shut);
   vials, brews, potions, lanterns and candles carried by people struck break one time in three; a
   golem takes the sound's wound doubly, a wight or a wraith half. In a settlement, seen, it is theft
   of their worth.
 - **Tests:** `thirdrank-test.ts`.
-- **Not yet:** Water Walk on another (people do not walk water); a field's harvest bettered (the
+- **Not yet:** Walk on Water on another (people do not walk water); a field's harvest bettered (the
   fields do not yet yield); falling when Flight ends over open air (there is none to fall from yet);
-  and the dust of flour. (Call Lightning sent at a chosen place came with Stage M15: right-click a
+  and the dust of flour. (Lightning from the Sky sent at a chosen place came with Stage M15: right-click a
   place while it is held.)
 
 ## Stage M15: the spells of the fourth, fifth and sixth ranks (decided 20 December 2026)
 
 Decided in review: a calling brings beasts and elementals (no monsters); whom a spell over an area
-reaches is chosen by a condition the caster adds (all, only allies, or only foes); Flesh to Stone lasts
-until undone, and some statues in ruins are travellers turned to stone long ago; Teleportation Circle
+reaches is chosen by a condition the caster adds (all, only allies, or only foes); Turn to Stone lasts
+until undone, and some statues in ruins are travellers turned to stone long ago; Draw a Waygate
 reaches the caster's own circles and the circles of the colleges of which they are a member. The rest as
 proposed.
 
-The user's fifth list, after D&D's fourth-, fifth- and sixth-level spells, each checked against the
+The user's fifth list, each checked against the
 parts and what the world does with them (as M11 to M14 were).
 
 | Spell | Made of | Before | Proposed |
 |---|---|---|---|
-| Ice Storm | Harm · Blizzard · Aerial | Cold, slowing, blinding, rime | Craftable already |
+| Storm of Hail | Harm · Blizzard · Aerial | Cold, slowing, blinding, rime | Craftable already |
 | Starfall | Harm · Light + Earth · Aerial | Blinds, knocks down | New compound **Starfall**: burning stones; craters smoulder |
 | Sticks to Snakes | Alter · Life · at wood | Nothing | Each piece a serpent that serves for its time (one for two points of power, at most four), wood again after |
 | Summon Beast, Elemental | Bind · Life + Spirit, or an element + Spirit | Only a beast in sight | New focus **a calling**: from nowhere |
-| Contagion | Harm · Plague · Touch | A sickness that spreads | One of the world's real illnesses laid |
-| Flame Strike | Harm · Fire + Light · Aerial | Burn and blind | New compound **Sunfire**: the undead and the cursed twice |
+| Plague Touch | Harm · Plague · Touch | A sickness that spreads | One of the world's real illnesses laid |
+| Pillar of Fire | Harm · Fire + Light · Aerial | Burn and blind | New compound **Sunfire**: the undead and the cursed twice |
 | Hold | Bind · Telekinetic | Holds | Craftable already |
-| Insect Plague | Create · Swarm · Aerial | Biting mites | Craftable already |
+| Cloud of Locusts | Create · Swarm · Aerial | Biting mites | Craftable already |
 | Lore | Sense · lore | A thing carried | From power 5, of people and places |
 | Maelstrom | Shape · flowing Water · Area | A current | A **whirlpool** that draws to its heart, where they choke |
 | Mass spells | a helping spell over an area | Foes helped too | **Whom it reaches**: only allies, or only foes |
-| Modify Memory | Shape · Mind | The last hour | From power 5, the last day, and perhaps the caster altogether, and a crime seen |
-| Passwall | Shape · Earth · Touch | A pit | A passage through a wall, for any, closing at its time |
+| Unwrite Memory | Shape · Mind | The last hour | From power 5, the last day, and perhaps the caster altogether, and a crime seen |
+| Door in the Wall | Shape · Earth · Touch | A pit | A passage through a wall, for any, closing at its time |
 | Scry | Sense · Mind · Named | Works | Craftable already |
 | Spirit Lantern | Create · Light + Spirit · Aura | Nothing | New compound **Moonlight**: a lantern that shows the unseen, the undead keeping off |
-| Teleportation Circle | Create, Shape · Space | Nothing | New focus **a circle** |
-| Tree Stride | Shape · Space + Life | Nothing | New compound **Treeway** |
+| Draw a Waygate | Create, Shape · Space | Nothing | New focus **a circle** |
+| Walk Through Trees | Shape · Space + Life | Nothing | New compound **Treeway** |
 | Wave of Exhaustion | Alter · Death · Cone | A cold sleep | **Weary**: slowed, blows the weaker |
-| Blade Barrier | Create · Telekinetic + Earth · Wall | Pushes | New compound **Blades**: a barrier that cuts |
-| Chain Lightning | Harm · Lightning · Chain | Works | Craftable already |
-| Circle of Death | Harm · Death · Ball | Works | Craftable already |
+| Wall of Blades | Create · Telekinetic + Earth · Wall | Pushes | New compound **Blades**: a barrier that cuts |
+| Leaping Lightning | Harm · Lightning · Chain | Works | Craftable already |
+| Ring of Death | Harm · Death · Ball | Works | Craftable already |
 | Combustion | Alter · Fire · Target | Sets burning | What blazes on them (fire-pots, grenades, black powder) goes off |
-| Disintegrate | Harm · Acid + Space · Ray | Nothing of its own | New compound **Unmaking**: the dead to dust; doors and made walls, stone from power 6, unmade |
-| Druid Grove | Protect · Life · Area | One person warded | **A grove**: foes caught, the caster and theirs healed |
-| Eyebite | Bind · Nightmare · Held | Fear | A gaze held: a foe asleep each six seconds |
-| Find the Path | Sense · Space | Nothing | New focus **the way** |
-| Flesh to Stone, Stone to Flesh | Alter · Earth | Nothing | New focus **stone** (grown or shed) |
+| Unmake | Harm · Acid + Space · Ray | Nothing of its own | New compound **Unmaking**: the dead to dust; doors and made walls, stone from power 6, unmade |
+| Guarded Grove | Protect · Life · Area | One person warded | **A grove**: foes caught, the caster and theirs healed |
+| Evil Eye | Bind · Nightmare · Held | Fear | A gaze held: a foe asleep each six seconds |
+| Know the Way | Sense · Space | Nothing | New focus **the way** |
+| Turn to Stone, Turn from Stone | Alter · Earth | Nothing | New focus **stone** (grown or shed) |
 | Elemental Immunity | Protect · an element | Lessens | From power 8, wholly |
 | Elemental Armour | Protect · an element · Self | Rime armour | Armour that bites whoever strikes |
-| Move Earth | Shape · Earth · Area | A pit | A ditch dug, a bank heaped |
-| Mental Prison | Bind · Illusion | Terror | Held; fighting free costs a wound of the mind |
-| Moonbeam, Sunbeam | Harm · Moonlight, Sunfire · held | Nothing | **Held harm strikes again** each six seconds |
-| True Seeing | Alter · Spirit · Self | Spirit sight | From power 6, the hidden found as well |
+| Heave Earth | Shape · Earth · Area | A pit | A ditch dug, a bank heaped |
+| Prison of the Mind | Bind · Illusion | Terror | Held; fighting free costs a wound of the mind |
+| Shaft of Moonlight, Shaft of Sunlight | Harm · Moonlight, Sunfire · held | Nothing | **Held harm strikes again** each six seconds |
+| Clear Sight | Alter · Spirit · Self | Spirit sight | From power 6, the hidden found as well |
 
 ### Stage M15, as built (20 December 2026)
 
@@ -1777,39 +1777,39 @@ parts and what the world does with them (as M11 to M14 were).
     beasts about; it steps out of nowhere and serves for its time (lasting with an anchor); one at a time.
   - **Sticks to Snakes** (Alter · Life at a place): staves, poles, sticks, arrows and firewood lying
     there become vipers that serve (one for two points of power, at most four), and wood again after.
-  - **Contagion** (Harm · Plague, touched): a cold, the flux (power 4), the pox (6) or the plague (8),
+  - **Plague Touch** (Harm · Plague, touched): a cold, the flux (power 4), the pox (6) or the plague (8),
     resisted by Constitution; the one touched is sick as the town's sick are (`Epidemics.sick`), and the
     illness is seeded to spread; a beast is hurt. A Plague sent further is Stage M5's, as before.
   - **A whirlpool** (Shape · flowing Water over water, timed): every three seconds those in it are drawn
     a pace to its heart, and choke there.
-  - **Modify Memory** (Shape · Mind, power 5 or more): the last day forgotten (`Opinions.forget`), and
+  - **Unwrite Memory** (Shape · Mind, power 5 or more): the last day forgotten (`Opinions.forget`), and
     one time in so many (the power in twelve) the caster altogether (`Opinions.unmeet`); a crime of the
     caster's in the town since then loses a witness (`Law.unsee`).
-  - **Passwall** (Shape · Earth or Rift, touched at a wall): a passage a pace deep and one more for three
+  - **Door in the Wall** (Shape · Earth or Rift, touched at a wall): a passage a pace deep and one more for three
     points of power, closing at its time and pushing out whoever is in it.
-  - **Move Earth** (Shape · Earth over an area, power 5 or more): its heart dug into a ditch, its edge
+  - **Heave Earth** (Shape · Earth over an area, power 5 or more): its heart dug into a ditch, its edge
     heaped into a bank of earth; lasting, it stays.
   - **A lantern of moonlight** (Create · Moonlight about the caster): light of 6 and half the power; the
     unseen within it shown; the undead flee it.
   - **Circles:** Create with the focus, under the open sky, draws one (lasting with an anchor); Shape
     with it steps the caster (and their servants after them) to one chosen in the cast window. A college's
     circle is learnt by a member taught there.
-  - **Tree Stride** (Shape · Treeway): from beside a tree to beside another in sight, ten paces a point
+  - **Walk Through Trees** (Shape · Treeway): from beside a tree to beside another in sight, ten paces a point
     of power.
   - **Wave of Exhaustion** (Alter · Death over an area): slowed, and their blows at the wanderer at 0.6.
-  - **Blade Barrier** (Create · Blades over an area): a barrier of blades that cuts.
+  - **Wall of Blades** (Create · Blades over an area): a barrier of blades that cuts.
   - **A grove** (Protect · Life over an area, timed or lasting): every three seconds the caster's foes in
     it are caught by brambles, and the caster and their servants heal a little.
-  - **Eyebite** (Bind · Nightmare, held): now and each six seconds a foe in sight falls asleep.
-  - **Mental Prison** (Bind · Illusion at another): held for its time; each six seconds they try to fight
+  - **Evil Eye** (Bind · Nightmare, held): now and each six seconds a foe in sight falls asleep.
+  - **Prison of the Mind** (Bind · Illusion at another): held for its time; each six seconds they try to fight
     free, and doing so costs them a wound of the mind.
-  - **True Seeing** (Alter · the Spirit on oneself, power 6 or more): the spirit sight, and every three
+  - **Clear Sight** (Alter · the Spirit on oneself, power 6 or more): the spirit sight, and every three
     seconds the hidden traps, doors and caches within six paces found (`Hidden.reveal`).
-  - **Held harm** (any Harm held but Call Lightning's): it strikes again each six seconds at the one it
-    was sent at, or the place; right-click a place to send it there (Call Lightning too: what M14 left).
+  - **Held harm** (any Harm held but Lightning from the Sky's): it strikes again each six seconds at the one it
+    was sent at, or the place; right-click a place to send it there (Lightning from the Sky too: what M14 left).
   - **Combustion** (Alter or Harm with Fire, at others): fire-pots, grenades and black powder carried by
     those struck, or lying there, go off (by Alter always, by Harm one time in three).
-  - **Disintegrate** (Harm · Unmaking): cuts as well as burns; the dead it kills crumble to dust, their
+  - **Unmake** (Harm · Unmaking): cuts as well as burns; the dead it kills crumble to dust, their
     gear falling; doors, gates, bars and windows on its line unmade, and from power 6 walls to rubble.
   - **Sunfire and Moonlight:** Sunfire harms the undead and the cursed twice over; Moonlight the undead
     and spirits, and those in another's shape on its tiles are called back to their own.
@@ -1826,35 +1826,35 @@ parts and what the world does with them (as M11 to M14 were).
 - **Tests:** `highrank-test.ts`.
 - **Not yet:** monsters called (by decision); a restored beast stands dazed (it has no herd to go back
   to); the travellers in statues are not drawn as people; shapechangers other than the wanderer and those
-  the wanderer changed; illusions and disguises seen through by True Seeing.
+  the wanderer changed; illusions and disguises seen through by Clear Sight.
 
 ## Stage M16: the spells of the seventh, eighth and ninth ranks (decided 20 December 2026)
 
 Decided in review: a wish grants both a boon and a spell of the eighth rank or lower, at its cost;
-Resurrection and Clone both, and temples raise the dead for a fee; Time Stop makes the world stand
-still; Finger of Death and the Wail of the Banshee kill on a failed resisting. The rest as proposed.
+Resurrection and Second Body both, and temples raise the dead for a fee; Stop Time makes the world stand
+still; Pointing Death and the The Keening kill on a failed resisting. The rest as proposed.
 
-The user's last list, after D&D's seventh-, eighth- and ninth-level spells.
+The user's last list.
 
 | Spell | Made of | Before | Proposed |
 |---|---|---|---|
-| Delayed Blast Fireball | Harm · Fire · Ball | Bursts at once | A trigger, **after a while**: it waits where sent, stronger for waiting |
+| Waiting Fire | Harm · Fire · Ball | Bursts at once | A trigger, **after a while**: it waits where sent, stronger for waiting |
 | Firestorm | Harm · Firestorm · Aerial | Works | Craftable already |
-| Finger of Death | Harm · Death · Target | Withering | From power 7: death on a failed resisting; a person killed rises to serve |
-| Project Image | Create · Illusion · Target, held | A phantom | An image of the caster to see through, that draws foes |
-| Regenerate | Create · Life · Touch, timed | Healing | From power 7, the lost parts grow back |
+| Pointing Death | Harm · Death · Target | Withering | From power 7: death on a failed resisting; a person killed rises to serve |
+| Send a Likeness | Create · Illusion · Target, held | A phantom | An image of the caster to see through, that draws foes |
+| Grow Anew | Create · Life · Touch, timed | Healing | From power 7, the lost parts grow back |
 | Resurrection | Unbind · Death · Touch | Nothing | Life given back, for a gem of quality; a priest for a fee |
-| Mass Wilting | Harm · Blight · Ball | Withering | The plants wither too |
-| Clone | Create · Life, the focus a second body | Nothing | A body grown over months, woken in at death |
-| Control Weather | Alter · the sky | Works | Craftable already |
-| Feeblemind | Alter · Mind · Target | Forgetting | From power 8, the mind broken |
-| Incendiary Cloud | Create · Firestorm · Aerial, timed | A lingering fire | The cloud drifts away from the caster |
-| Iron Body | Alter · Earth, the focus a body of iron | Nothing | A body of iron |
+| Great Withering | Harm · Blight · Ball | Withering | The plants wither too |
+| Second Body | Create · Life, the focus a second body | Nothing | A body grown over months, woken in at death |
+| Command the Weather | Alter · the sky | Works | Craftable already |
+| Empty the Mind | Alter · Mind · Target | Forgetting | From power 8, the mind broken |
+| Burning Cloud | Create · Firestorm · Aerial, timed | A lingering fire | The cloud drifts away from the caster |
+| Body of Iron | Alter · Earth, the focus a body of iron | Nothing | A body of iron |
 | Invulnerability | Protect · Spirit · Self, held | Little | From power 9, nothing lands |
-| Prismatic Wall | Create · Light + Fire + Water · Wall | Not allowed | A compound of three, **Prism** |
-| Time Stop | Alter · Time · Self | Haste | From power 9, the world stands still |
-| Wail of the Banshee | Harm · Death + Sound · Burst | No compound | A new compound, **Wail** |
-| Weird | Bind · Nightmare · Ball, held | Fear | Terror and a wound of the mind each six seconds |
+| Wall of Seven Colours | Create · Light + Fire + Water · Wall | Not allowed | A compound of three, **Prism** |
+| Stop Time | Alter · Time · Self | Haste | From power 9, the world stands still |
+| The Keening | Harm · Death + Sound · Burst | No compound | A new compound, **Wail** |
+| Waking Nightmare | Bind · Nightmare · Ball, held | Fear | Terror and a wound of the mind each six seconds |
 | Wish | Create · Spirit, the focus a wish | Nothing | A boon or a lesser spell, at a terrible cost |
 
 ### Stage M16, as built (20 December 2026)
@@ -1872,38 +1872,38 @@ The user's last list, after D&D's seventh-, eighth- and ninth-level spells.
 - **The spells** (`SEVENTH_RANK` 9, `EIGHTH_RANK` 3, `NINTH_RANK` 6, sound; *The Grand Grimoire*,
   25000 copper, one spell book found in 150; *The Book of the Eighth Seal*, 50000, one in 250; *The Last
   Book*, never sold, one in 400):
-  - **Delayed Blast Fireball:** cast with the trigger, a bead (a mote) hangs where it was sent for the
+  - **Waiting Fire:** cast with the trigger, a bead (a mote) hangs where it was sent for the
     wait, then the spell goes off there, one point stronger for every six seconds waited (two at most).
-  - **Finger of Death** (Harm · Death at one, power 7 or more) and the **Wail of the Banshee** (Harm ·
+  - **Pointing Death** (Harm · Death at one, power 7 or more) and the **The Keening** (Harm ·
     Wail, power 9): each struck resists by Constitution (a beast by its size) or dies outright; resisting,
-    a grievous withering. A person Finger of Death kills rises as one of the risen dead and serves for a
+    a grievous withering. A person Pointing Death kills rises as one of the risen dead and serves for a
     day (as the raising does, within its limit). The Wail is heard far off.
-  - **Project Image** (Create · Illusion, held): an image (a mote) at the place; every six seconds foes
+  - **Send a Likeness** (Create · Illusion, held): an image (a mote) at the place; every six seconds foes
     within ten paces of it go still or leave off; the wanderer sees from it (`Game.eyesElsewhere`).
-  - **Regenerate** (Create · Life by touch or on oneself, timed, power 7 or more): healing over time, and
+  - **Grow Anew** (Create · Life by touch or on oneself, timed, power 7 or more): healing over time, and
     the lost parts grown back when it ends (another's at once).
   - **Resurrection** (Unbind · Death by touch, power 7 or more): a person's body (bodies now know who
     they were: `Item.dead`) beside the caster or carried, dead ten days at most, comes back to life; it
     spends a gem of fine quality or better; what was on the body is laid beside them; they think the
     world of the caster. **A priest** (a priest, abbot, abbess or bishop) does it for 3000 copper.
-  - **Clone** (the focus, lasting, an anchor spent, under the open sky): a second body grows for sixty
+  - **Second Body** (the focus, lasting, an anchor spent, under the open sky): a second body grows for sixty
     days; once grown, when the wanderer dies they wake in it, whole, with nothing (what they had falls
     where they died), wherever it lay. One at a time.
-  - **Mass Wilting** (Harm · Blight over an area): the trees there die (`tree_dead`), and the herbs are
+  - **Great Withering** (Harm · Blight over an area): the trees there die (`tree_dead`), and the herbs are
     spent (`Herbs.wither`).
-  - **Feeblemind** (Alter · Mind at another, power 8 or more): no spells, and no talking with them; a
+  - **Empty the Mind** (Alter · Mind at another, power 8 or more): no spells, and no talking with them; a
     Willpower check each week, and a month at most; Unbind with the Mind mends it.
-  - **Incendiary Cloud** (Create · Firestorm over an area, timed): the fire drifts a pace away from the
+  - **Burning Cloud** (Create · Firestorm over an area, timed): the fire drifts a pace away from the
     caster every six seconds.
-  - **Iron Body** (the focus): blows (bruises, cuts, stabs, crushing) and burns let through at a quarter,
+  - **Body of Iron** (the focus): blows (bruises, cuts, stabs, crushing) and burns let through at a quarter,
     no choking or drowning, and slowed, for its time.
   - **Invulnerability** (Protect · Spirit on oneself, held, power 9): no wound lands while it is held.
-  - **Prismatic Wall** (Create · Prism, a wall): it hides what is behind it, turns three missiles in four,
+  - **Wall of Seven Colours** (Create · Prism, a wall): it hides what is behind it, turns three missiles in four,
     and burns, slows, eats armour and blinds whoever is in it.
-  - **Time Stop** (Alter · Time on oneself, power 9): for six seconds and two more a point of power of
+  - **Stop Time** (Alter · Time on oneself, power 9): for six seconds and two more a point of power of
     the wanderer's own doing, the people and beasts about do nothing (`bubbleTurn` is held back); a blow,
     a shot or a harming spell at another ends it.
-  - **Weird** (Bind · Nightmare over an area, held): every six seconds each one it took who has not yet
+  - **Waking Nightmare** (Bind · Nightmare over an area, held): every six seconds each one it took who has not yet
     shaken it off (Willpower) flees in terror with a wound of the mind.
   - **A wish** (the focus; choose the wish in the cast window): every wound and illness healed; every
     curse on the wanderer and what they carry lifted; every lost part restored; a thousand copper; to
@@ -1919,7 +1919,7 @@ The user's last list, after D&D's seventh-, eighth- and ninth-level spells.
 ## Stage M17: the loose ends (decided 20 December 2026)
 
 Decided in review: everything left open by Stages M11 to M16 is built, with werefolk added to the world,
-a familiar's three errands, Water Walk on anyone, and Plant Growth on any plant, others' crops among them.
+a familiar's three errands, Walk on Water on anyone, and Green Growth on any plant, others' crops among them.
 Ceremony and the calling of monsters stay out (decided before).
 
 **Small:**
@@ -1930,32 +1930,32 @@ Ceremony and the calling of monsters stay out (decided before).
 - **The dust of flour** (M14): a pinch of flour thrown at a place shows the unseen within a pace or two of
   it, for two minutes.
 - **Falling when Flight ends** (M14): over a pit, down it, with a wound; over deep water, into it.
-- **Iron Body** (M16): blows unarmed strike as maces; poison and gas do nothing; in deep water the body
+- **Body of Iron** (M16): blows unarmed strike as maces; poison and gas do nothing; in deep water the body
   sinks and walks the bottom, needing no breath.
 - **A beast restored from stone** (M15): it wakes, and goes back to the wild, as its kind does.
 - **One raised from the dead** (M16): back to their life's plan (to be checked; it may already be so).
 
 **Medium:**
 
-- **Beast Bond** (M12): the bonded beast's hearing (noises heard from where it stands) and scent (the trails
+- **A Beast's Eyes** (M12): the bonded beast's hearing (noises heard from where it stands) and scent (the trails
   its nose finds) shared as well as its sight.
 - **On the travel map** (M13, M15, M16): a familiar on its way with a message, the second body, and the circles.
 - **Travellers from statues** (M15): drawn as people a while, who thank the wanderer, and walk away.
 - **Scrying a place** (M15): Sense with the Mind or the Spirit at one of the wanderer's circles or a known
   town: the people there seen for a moment, without a sigil.
 - **Spells from an image** (M16): while an image is held, a spell may be sent from where it stands.
-- **True Seeing** (M15): phantoms and hallucinations do not fool the seer, and one disguised shows their face.
+- **Clear Sight** (M15): phantoms and hallucinations do not fool the seer, and one disguised shows their face.
 
 **Larger:**
 
 - **Werefolk:** a few people of the wild lands (one in two hundred, by proposal) become wolves or bears on
-  moonlit nights; Moonlight forces them back, True Seeing shows them, and silver wounds them the more.
+  moonlit nights; Moonlight forces them back, Clear Sight shows them, and silver wounds them the more.
 - **A familiar's errands** (M12): scouting a place chosen and coming back to tell who and what it saw;
   fetching a small thing lying in sight; keeping watch while the wanderer sleeps, and waking them when a
   foe comes near.
-- **Water Walk on anyone** (M14): a person or a beast it is laid on walks on water as the wanderer does
+- **Walk on Water on anyone** (M14): a person or a beast it is laid on walks on water as the wanderer does
   (their ways found over it), servants and companions among them.
-- **Plant Growth on any plant** (M14): herbs, trees, and crops, others' fields among them; a farm's fields
+- **Green Growth on any plant** (M14): herbs, trees, and crops, others' fields among them; a farm's fields
   grown this way bear the better: farm work there pays more this season, and the staples are a little
   cheaper in its market.
 
@@ -1973,10 +1973,10 @@ Ceremony and the calling of monsters stay out (decided before).
   within two paces for two minutes.
 - **Falling:** when the wanderer stops flying or floating over a pit, they fall in (a wound); over deep
   water, they plunge in.
-- **Iron Body:** punches and kicks crush, four times as hard (`setFistsInstead` in rules/combat.ts); no
+- **Body of Iron:** punches and kicks crush, four times as hard (`setFistsInstead` in rules/combat.ts); no
   poison is taken (`Health.poison`); no choking or drowning, as before.
 - **A beast restored from stone** goes back to the wild (its herd plans again, about where it stood).
-- **Beast Bond:** noises are heard from where the bonded beast is as well (game/senses.ts), and a keen
+- **A Beast's Eyes:** noises are heard from where the bonded beast is as well (game/senses.ts), and a keen
   nose (12 or more) smells beasts and people about it unseen (game/magic/shapes.ts).
 - **The travel map:** a star marks each circle, the second body (growing or grown), and a beast on its
   way with a message (where it has got to); they are listed under "Your magic".
@@ -1987,25 +1987,25 @@ Ceremony and the calling of monsters stay out (decided before).
 - **Spells from an image:** while an image is held, a spell sent at a creature or a place nearer the
   image than the caster goes from where the image stands (not a spell on oneself, placed, named, or a
   shaping).
-- **Phantasms and True Seeing:** Alter with an Illusion cast at the wanderer (a hostile mage's, or
+- **Phantasms and Clear Sight:** Alter with an Illusion cast at the wanderer (a hostile mage's, or
   another's) lays a phantasm: half their blows go at nothing, for 30 seconds and 10 a point of power.
-  True Seeing is not fooled by one, and none is laid on one who has it.
+  Clear Sight is not fooled by one, and none is laid on one who has it.
 - **Werefolk** (a first, plain form, until the user's design of lycanthropy): one in two hundred of the
   people about the wanderer outside a settlement (never the watch) is a were, a wolf or, one in three, a
   brown bear; on a night of a moon lit four fifths or more they are drawn as the beast, and go at the
   wanderer once they are within twelve paces; Moonlight calls them back to their own shape until the
-  night is over; True Seeing tells of a were seen, by day or night; a silver blade burns them the more.
+  night is over; Clear Sight tells of a were seen, by day or night; a silver blade burns them the more.
 - **A familiar's errands** (right-click a place or a thing): scouting a place four paces off or more (it
   is gone a while, and tells who and what was within eight paces of it); fetching a small thing (a
   kilogram at most) lying in sight; keeping watch (right-click the familiar): what comes in the night at
   camp is met awake, and a foe's first blow in sleep is fought.
-- **Water Walk on another** (Shape with flowing Water, by touch or at one): a person finds their way over
+- **Walk on Water on another** (Shape with flowing Water, by touch or at one): a person finds their way over
   water for its time (`Population.mapOf`), a beast stands on it (`Fauna.canStand`), and a servant follows
   over it.
-- **Crops grown** (Plant Growth over a field, a vineyard, a garden bed or crops): farm work about there
+- **Crops grown** (Green Growth over a field, a vineyard, a garden bed or crops): farm work about there
   pays half as much again for a season (game/economy/earning.ts), and the food in its market is the more
   plentiful (`Markets.shift`).
-- **Mended too:** Tidal Wave and Shatter looked for deep water by a wrong name (Stage M14): they now find
+- **Mended too:** Great Wave and Breaking Note looked for deep water by a wrong name (Stage M14): they now find
   it.
 - **Tests:** `looseends-test.ts`.
 - **Not yet:** werefolk's own blows (they fight with a person's); a one raised from the dead checked
@@ -2029,7 +2029,7 @@ full moon.
   Willpower, and the changes survived, slowly give control.
 - **Unseen, a disguise:** a change no one sees makes the beast a stranger.
 - **A curse:** it is borne and lifted as one.
-- **Cures:** Remove Curse (Unbind with Curse) at power 9; slaying the were that gave the bite; a wolfsbane
+- **Cures:** Lift a Curse (Unbind with Curse) at power 9; slaying the were that gave the bite; a wolfsbane
   draught (a risky potion); a great temple's rite.
 - **Held off:** a magic amulet with curse warding may hold the change off.
 
@@ -2044,7 +2044,7 @@ full moon.
 - **Weres of the world:** one person in two hundred is born a were (never the watch); in a town most are
   rats, in the wild wolves most, tigers only in warm lands. A person the wanderer wounds in the beast's
   shape may be bitten and become one, and so may a person a were of the world wounds. Moonlight calls one
-  back until the night is over; True Seeing shows them.
+  back until the night is over; Clear Sight shows them.
 - **Their change and frenzy** (the user's follow-up, 20 December 2026): at the change each were tries its
   Willpower as the wanderer does (`controlChance`, by its own mastery: the born have some, from none to
   most; the bitten none). Failing, the beast goes at the nearest living thing within sixteen paces (a
@@ -2096,3 +2096,8 @@ full moon.
 
 - The final list of elements and effects, to be completed when magic is built.
 - How many of the village witches practise real magic (one in five is proposed).
+
+## Spells renamed (24 December 2026; backlog N50)
+
+The spells whose names were another game's have names of this one's own (`rules/spell-names.ts`); plain ones (Light, Charm, Wall of Fire) are kept. A
+save's are renamed as it is loaded (version 8). What each was: Acid Splash is Acid Spatter; Blade Ward is Turn Blades; Dancing Lights is Wisp Lights; Infestation is Crawling Vermin; Lightning Lure is Lightning Lash; Poison Spray is Breath of Poison; Shocking Grasp is Lightning Touch; True Strike is Sure Aim; Animal Friendship is Gentle Beasts; Beast Bond is A Beast's Eyes; Find Familiar is Call a Familiar; Catapult is Hurl; Comprehend Language is Gift of Tongues; Disguise Self is Borrowed Face; Earth Tremor is Shake the Ground; Ensnaring Strike is Snaring Blow; Entangle is Clutching Roots; Feather Fall is Soft Landing; Fog Cloud is Raise Fog; Freezing Trap is Frost Snare; Grease is Slick Ground; Hail of Thorns is Burst of Thorns; Hex is Ill Wish; Heroism is Stout Heart; Ice Knife is Ice Shard; Identify is Read a Thing; Inflict Wounds is Open Wounds; Jump is Great Leap; Mage Armour is Unseen Mail; Purify Food and Drink is Cleanse Food and Drink; Shield is Sudden Shield; Silent Image is Mirage; Animal Messenger is Winged Messenger; Barkskin is Skin of Bark; Stoneskin is Skin of Stone; Blur is Shimmer; Calm Emotions is Still Tempers; Death and Decay is Ground of Rot; Enhance Ability is Heighten; Enlarge is Grow; Reduce is Shrink; Enthrall is Hold the Crowd; Heat Metal is Searing Metal; Hold Person is Hold Fast; Restoration is Make Whole; Misty Step is Short Step; See Invisibility is See the Unseen; Shatter is Breaking Note; Web is Spin a Web; Wither and Bloom is Life for Life; Blink is Flicker; Call Lightning is Lightning from the Sky; Dispel Magic is Unravel Magic; Feign Death is Seeming Death; Life Transference is Give of Life; Gaseous Form is Body of Mist; Plant Growth is Green Growth; Bestow Curse is Lay a Curse; Remove Curse is Lift a Curse; Tidal Wave is Great Wave; Water Walk is Walk on Water; Water Breathing is Breathe Water; Blight is Withering Touch; Ice Storm is Storm of Hail; Summon Fire Elemental is Call a Fire Spirit; Summon Water Elemental is Call a Water Spirit; Summon Air Elemental is Call an Air Spirit; Summon Earth Elemental is Call an Earth Spirit; Contagion is Plague Touch; Flame Strike is Pillar of Fire; Insect Plague is Cloud of Locusts; Legend Lore is Old Tales; Mass Cure Wounds is Heal the Company; Mass Ward is Ward the Company; Mass Enhance Ability is Heighten the Company; Modify Memory is Unwrite Memory; Passwall is Door in the Wall; Teleportation Circle is Draw a Waygate; Step Through the Circle is Step Through the Waygate; Tree Stride is Walk Through Trees; Blade Barrier is Wall of Blades; Chain Lightning is Leaping Lightning; Circle of Death is Ring of Death; Disintegrate is Unmake; Druid Grove is Guarded Grove; Eyebite is Evil Eye; Find the Path is Know the Way; Flesh to Stone is Turn to Stone; Stone to Flesh is Turn from Stone; Move Earth is Heave Earth; Mental Prison is Prison of the Mind; Moonbeam is Shaft of Moonlight; Sunbeam is Shaft of Sunlight; True Seeing is Clear Sight; Delayed Blast Fireball is Waiting Fire; Fire Storm is Storm of Fire; Finger of Death is Pointing Death; Project Image is Send a Likeness; Regenerate is Grow Anew; Mass Wilting is Great Withering; Clone is Second Body; Control Weather is Command the Weather; Feeblemind is Empty the Mind; Incendiary Cloud is Burning Cloud; Iron Body is Body of Iron; Prismatic Wall is Wall of Seven Colours; Time Stop is Stop Time; Wail of the Banshee is The Keening; Weird is Waking Nightmare.

@@ -33,13 +33,13 @@ export interface SpellData {
   shape?: string;
   /** A trigger (Stage M10; rules/conditions.ts): cast now, it goes off when this happens. */
   trigger?: 'hurt' | 'foe' | 'dusk' | 'dawn' | 'strike' | 'delay';
-  /** How long a spell set to go off after a while waits (seconds; Stage M16: Delayed Blast Fireball). */
+  /** How long a spell set to go off after a while waits (seconds; Stage M16: Waiting Fire). */
   wait?: number;
   /** A spell granted by a wish (Stage M16): cast once, whatever its parts and difficulty, then gone. */
   wished?: boolean;
   /** An ending (Stage M10): its work ends sooner, when this happens (and with it, it may last until then). */
   ends?: 'struck' | 'dawn' | 'dusk' | 'leave';
-  /** Its pushing draws towards the caster instead (Stage M11: Lightning Lure): Harm or Shape with force or wind. */
+  /** Its pushing draws towards the caster instead (Stage M11: Lightning Lash): Harm or Shape with force or wind. */
   toward?: boolean;
   /** The trait a spell raises (Stage M13: the focus a trait). */
   trait?: string;
@@ -77,11 +77,11 @@ export interface SpellState {
     | 'voice' | 'tongues' | 'bond'
     // Stage M13: a blur; a trait raised (`trait`); grown or shrunk (`dir`).
     | 'blur' | 'trait' | 'size'
-    // Stage M14: a flicker (Blink), flight (Fly), daylight, the weather kept off, water breathed, a storm called (held), and the unseen seen.
+    // Stage M14: a flicker (Flicker), flight (Fly), daylight, the weather kept off, water breathed, a storm called (held), and the unseen seen.
     | 'flicker' | 'flight' | 'daylight' | 'weatherward' | 'waterbreath' | 'calling' | 'spiritsight'
-    // Stage M15: a harming spell held (it strikes again), a gaze held (Eyebite), a lantern of moonlight, true seeing, armour that bites back, the way found.
+    // Stage M15: a harming spell held (it strikes again), a gaze held (Evil Eye), a lantern of moonlight, true seeing, armour that bites back, the way found.
     | 'beam' | 'eyebite' | 'lantern' | 'truesight' | 'armour' | 'pathfound'
-    // Stage M16: time stopped, an image projected, invulnerable, a body of iron, the strain of a wish, a Weird held.
+    // Stage M16: time stopped, an image projected, invulnerable, a body of iron, the strain of a wish, a Waking Nightmare held.
     | 'timestop' | 'image' | 'invulnerable' | 'ironbody' | 'wishstrain' | 'weird'
     // Stage M17: a phantasm laid on the bearer by a hostile mage.
     | 'phantasm';
@@ -97,14 +97,14 @@ export interface SpellState {
   /** Its ending (Stage M10), and when it was laid (for "until struck"). */
   ends?: SpellData['ends'];
   since?: number;
-  /** A bond (Stage M12: Beast Bond): the servant whose senses are shared (its record's id). */
+  /** A bond (Stage M12: A Beast's Eyes): the servant whose senses are shared (its record's id). */
   beast?: string;
-  /** A trait raised (Stage M13: Enhance Ability), and the way a size went (Enlarge/Reduce). */
+  /** A trait raised (Stage M13: Heighten), and the way a size went (Enlarge/Reduce). */
   trait?: string;
   dir?: 'grow' | 'shed';
   /** A harming spell held (Stage M15): the spell, and where it strikes (a place, or the one it follows). */
   beam?: { sp: SpellData; x: number; y: number; z: number | null; foe?: string };
-  /** Where an image stands (Stage M16: Project Image); those a Weird holds (by key). */
+  /** Where an image stands (Stage M16: Send a Likeness); those a Waking Nightmare holds (by key). */
   at?: { x: number; y: number; z: number | null };
   held?: string[];
 }

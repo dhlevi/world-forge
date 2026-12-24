@@ -44,6 +44,7 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
       <span class="grow" />
       <button @click="screen.close()">Close (Esc)</button>
     </header>
+    <p v-if="screen.reader && notices.some((q) => screen.helped(q))" class="dim">{{ screen.reader }} reads it out for you, a finger under each line.</p>
     <p v-if="reading" class="dim">You look over the notices...</p>
     <p v-else-if="!notices.length" class="dim">Nothing is posted but old, torn notices.</p>
     <div v-for="(q, i) in notices" :key="q.id" class="notice">
@@ -156,6 +157,7 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
         </template>
         <div class="row">
           <span v-if="noPost" class="dim">{{ noPost }}</span>
+          <span v-else-if="screen.scribe" class="dim">{{ screen.scribe }} will write it for you.</span>
           <span class="grow" />
           <button @click="draft.on = false">Leave it</button>
           <button :disabled="!!noPost" @click="screen.post()">Pin it up</button>

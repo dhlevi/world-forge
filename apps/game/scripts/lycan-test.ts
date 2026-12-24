@@ -2,7 +2,7 @@
  * Lycanthropy (docs/design/magic.md, Stage L1): caught from a were's wound, a curse; the change on a
  * full moon's night (gear falling, clothes torn, a stranger when unseen); the frenzy driving the beast
  * (it attacks, it eats), mastery won, and dawn; an amulet holding it off; the wanderer's bite passing
- * it on; silver; and the cures (Remove Curse at power 9, slaying the one who bit, a wolfsbane draught,
+ * it on; silver; and the cures (Lift a Curse at power 9, slaying the one who bit, a wolfsbane draught,
  * a great temple's rite); the weres of the world (a Willpower check at the change, the frenzy at the
  * nearest living thing, claws and teeth, their bite, feeding, and mastery won); the watch called to
  * any person set on, and a fight to the death with a were in its frenzy; and saving.
@@ -52,7 +52,7 @@ const bitten = (s: PlaySession) => {
   s.magic.lycan.onWounded({ person: byId(s, WERE) }, null);
 };
 const curse = (s: PlaySession) => s.player!.need(Magic).d.curses?.find((c) => c.type === 'lycanthropy');
-const removeCurse = (power: number): SpellData => ({ name: 'Remove Curse', effect: 'unbind', elements: ['curse'], emit: 'self', duration: 'instant', power, components: ['signs'] });
+const removeCurse = (power: number): SpellData => ({ name: 'Lift a Curse', effect: 'unbind', elements: ['curse'], emit: 'self', duration: 'instant', power, components: ['signs'] });
 
 console.log('caught, and the change');
 {
@@ -256,7 +256,7 @@ console.log('the cures');
   const s = await play();
   bitten(s);
   const t = s.magic.apply(removeCurse(8), 8, [{ kind: 'self' }], [[X, Y]], [X, Y], 'success');
-  ok(s.magic.lycan.cursed() && /too strong/.test(t), 'Remove Curse at power 8 does not lift it');
+  ok(s.magic.lycan.cursed() && /too strong/.test(t), 'Lift a Curse at power 8 does not lift it');
   s.magic.apply(removeCurse(9), 9, [{ kind: 'self' }], [[X, Y]], [X, Y], 'success');
   s.magic.lycan.tick(s.game.time);
   ok(!s.magic.lycan.cursed() && !curse(s), 'at power 9 it does');

@@ -40,11 +40,11 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
     </header>
     <div class="cols">
       <div class="list">
-        <button :class="{ on: ui.selected === NAME }" @click="ui.selected = NAME">Your name</button>
-        <button :class="{ on: ui.selected === HERBS }" @click="ui.selected = HERBS">Ingredients</button>
-        <button :class="{ on: ui.selected === TRADE }" @click="ui.selected = TRADE">Others in the trade</button>
+        <button :class="{ on: ui.selected === NAME }" @click="ui.selected = NAME">Reputation and Factions</button>
+        <button :class="{ on: ui.selected === TRADE }" @click="ui.selected = TRADE">Adventurers and Rivals</button>
         <button v-if="foes.length" :class="{ on: ui.selected === FOES }" @click="ui.selected = FOES">Great foes</button>
-        <h3>In hand</h3>
+        <button :class="{ on: ui.selected === HERBS }" @click="ui.selected = HERBS">Ingredients</button>
+        <h3>Tasks, Jobs, and Quests</h3>
         <p v-if="!active.length" class="dim">Nothing. Notice boards and the people you meet may have work.</p>
         <button v-for="x in active" :key="x.id" :class="{ on: x.id === ui.selected }" @click="ui.selected = x.id">{{ x.title }}</button>
         <h3 v-if="past.length">Behind you</h3>

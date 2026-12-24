@@ -12,7 +12,7 @@ export type TopWork = 'finger' | 'image' | 'regenerate' | 'resurrect' | 'clone' 
 /** What the top ranks add after the parts' work. */
 export type TopAfter = 'wilt' | 'drift';
 
-/** The power each asks: Finger of Death, Regenerate and Resurrection 7; Feeblemind 8; Invulnerability, Time Stop and the Wail 9. */
+/** The power each asks: Pointing Death, Grow Anew and Resurrection 7; Empty the Mind 8; Invulnerability, Stop Time and the Wail 9. */
 export const FINGER_POWER = 7, REGROW_POWER = 7, RAISE_POWER = 7, FEEBLE_POWER = 8, TOP_POWER = 9;
 /** How long one dead may lie and still be brought back (seconds), and the temple's fee for it (copper). */
 export const RAISE_DAYS = 10, TEMPLE_FEE = 3000;

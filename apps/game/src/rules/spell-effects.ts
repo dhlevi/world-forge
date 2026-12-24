@@ -121,7 +121,7 @@ export const ZONES: ZoneDef[] = [
   // A Swarm's cloud (Stage M11), before the brambles of life alone.
   { id: 'swarm', obj: 'spell_haze', props: ['living+airy'], riders: [{ do: 'displace', n: 1 }], wound: { kind: 'bite', share: 0.15, cause: 'stinging mites' }, says: 'leaves a cloud of biting mites that sting and drive those in it a pace aside' },
   { id: 'brambles', obj: 'spell_brambles', props: ['living'], riders: [{ do: 'hold', s: 3 }], says: 'leaves brambles that catch and hold' },
-  // Stage M14: webbing (Bind with a Swarm), walls of sand and of wind, and an overgrowth (Plant Growth): laid by their spells' own work, never by properties.
+  // Stage M14: webbing (Bind with a Swarm), walls of sand and of wind, and an overgrowth (Green Growth): laid by their spells' own work, never by properties.
   { id: 'web', obj: 'spell_web', props: [], riders: [{ do: 'hold', s: 4 }], says: 'leaves webbing that catches and holds (fire burns it away)' },
   { id: 'sandwall', obj: 'spell_fog', props: [], riders: [{ do: 'blind', s: 4 }], wound: { kind: 'bruise', share: 0.05, cause: 'scouring sand' }, says: 'leaves a wall of whirling sand that hides what is behind it and blinds those in it' },
   { id: 'windwall', obj: 'spell_haze', props: [], riders: [{ do: 'push', n: 1 }], says: 'leaves a wall of wind that turns missiles aside and pushes back those who walk in' },
@@ -151,7 +151,7 @@ export function lingers(sp: SpellData): boolean {
   const k = emit(sp.emit)?.kind ?? '';
   if (['instant', 'lasting'].includes(sp.duration)) return false;
   const props = propsOf(sp);
-  // Light made is motes to see by, not a radiance that dazzles (Stage M11: Dancing Lights).
+  // Light made is motes to see by, not a radiance that dazzles (Stage M11: Wisp Lights).
   if (sp.effect === 'create' && zoneOf(props)?.id === 'radiance') return false;
   // A fire made on one place burns there for its time (Stage M11: Create Fire).
   if (sp.effect === 'create' && (k === 'target' || k === 'touch') && zoneOf(props)?.id === 'flames') return true;

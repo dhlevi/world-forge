@@ -617,6 +617,10 @@ Built in `rules/rivals.ts`, `game/rivals.ts` and `game/events/rivals.ts`; tested
 
 ### Contracts, as built (23 December 2026; backlog N49)
 
+**Who writes it** (from play, 24 December 2026; N50). The clerk takes the money and pins it up; the writing is the wanderer's. It takes reading
+the town's tongue at 25 or better, or someone in the company of that people who has letters, by trade (a scribe, a priest, a merchant) or
+means (`game/town/lettered.ts`). The same companion reads a board out to one who cannot read it, or not all of it.
+
 The wanderer may put up notices of their own on any town's board, for the others in the trade to take. Built in
 `rules/contracts.ts` and `game/contracts.ts`; tested by `contracts-test.ts`.
 

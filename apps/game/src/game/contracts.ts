@@ -14,7 +14,8 @@
  * What was brought, what was sent back, and money not earned (less a tenth for the clerk) wait at the board where it was put up.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
-import { moneyText } from '../actors/components/index';
+import { CULTURES } from '@worldforge/core/names/cultures';
+import { moneyText, Skills } from '../actors/components/index';
 import { isCoin } from '../actors/items/coin';
 import { itemDef } from '../actors/items/defs';
 import { Inventory } from '../actors/items/inventory';
@@ -25,6 +26,7 @@ import { bearing, cap, chebXY, compassWord, kmBetween, listAnd } from '../util';
 import type { PlacedPerson, SiteInfo } from '../worker/protocol';
 import { whoOf, type QTask, type Quest } from './quests/model';
 import type { PlaySession } from './session';
+import { readerWith, writes } from './town/lettered';
 
 const DAY = 86400;
 type LL = { lon: number; lat: number };
@@ -160,7 +162,19 @@ export class Contracts {
 
   // ---- Putting one up ---------------------------------------------------------------------------------
 
-  whyNot(o: Offer | null, pay: number): string | null {
+  /** Who writes a notice for the wanderer in a town's tongue: themselves, one of their company who can, or nobody (from play, 24 December 2026). */
+  writer(site: SiteInfo): 'self' | PlacedPerson | null {
+    return writes(this.s.player?.get(Skills), site.cultureIndex) ? 'self' : readerWith(this.s, site.cultureIndex);
+  }
+  /** Why nothing can be written on a town's board, if it cannot. */
+  whyNotWrite(site: SiteInfo): string | null {
+    if (this.writer(site)) return null;
+    const tongue = site.cultureIndex !== undefined ? CULTURES[site.cultureIndex]?.name : undefined;
+    return `You cannot write ${tongue ?? 'a word'}${tongue ? ' well enough' : ''}, and the clerk only takes the money. Someone with you who can would do it for you.`;
+  }
+  whyNot(o: Offer | null, pay: number, site?: SiteInfo): string | null {
+    const mute = site && this.whyNotWrite(site);
+    if (mute) return mute;
     if (!o) return 'Say what you want first.';
     if (o.why) return o.why;
     if (this.d.list.filter((c) => c.state === 'up' || c.state === 'out').length >= MOST) return `You have ${MOST} up already, and the clerk is looking at you.`;
@@ -170,7 +184,7 @@ export class Contracts {
 
   /** The notice put up, its pay laid down, and what is to be carried given over. */
   post(site: SiteInfo, o: Offer | null, pay0: number, uids: string[] = []): string {
-    const why = this.whyNot(o, pay0), inv = this.inv, pay = Math.round(pay0);
+    const why = this.whyNot(o, pay0, site), by = this.writer(site), inv = this.inv, pay = Math.round(pay0);
     if (why || !o || !inv) return why ?? 'Not now.';
     if (o.kind === 'carry' && !this.loose().some((i) => uids.includes(i.uid))) return 'You have nothing to send.';
     if (!inv.pay(pay + CLERK)) return 'You have not the coin.';
@@ -187,7 +201,7 @@ export class Contracts {
     if (o.kind === 'carry') c.goods = this.giveOver(uids);
     this.d.list.push(c);
     this.s.player?.changed();
-    return `The clerk writes it out, reads it back, blots it, and pins it up: "${c.title}", for ${moneyText(pay)}. Come back here for word of it.`;
+    return `${by && by !== 'self' ? `${by.given} writes it out for you, and reads it back. The clerk` : 'You write it out. The clerk reads it through,'} blots it, and pins it up: "${c.title}", for ${moneyText(pay)}. Come back here for word of it.`;
   }
   private giveOver(uids: string[]): Item[] {
     const inv = this.inv!, out: Item[] = [];

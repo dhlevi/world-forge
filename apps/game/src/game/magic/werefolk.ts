@@ -14,7 +14,7 @@
  * - **The bite:** a were's wounding blow (a person in the beast's shape, or the werewolf of the wild)
  *   may pass the curse to the wanderer (game/magic/lycanthropy.ts); the wanderer's, in the beast's shape,
  *   to a person, who is a were from then on.
- * - **Against them:** Moonlight calls one back to their own shape until the night is over; True Seeing
+ * - **Against them:** Moonlight calls one back to their own shape until the night is over; Clear Sight
  *   shows a were for what they are; a silver blade burns them.
  */
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
@@ -47,7 +47,7 @@ export class Werefolk {
   private forced = new Map<string, number>();
   /** People bitten (by the wanderer, in the beast's shape): their kind. */
   private bitten = new Map<string, WereKind>();
-  /** Whether the wanderer knows a were for one (shown by True Seeing). */
+  /** Whether the wanderer knows a were for one (shown by Clear Sight). */
   known(r: Resident): boolean {
     return this.shown.has(r.p.id) && this.isWere(r);
   }
@@ -56,7 +56,7 @@ export class Werefolk {
   private mastery = new Map<string, number>();
   /** The weres changed this night: their minds. */
   private minds = new Map<string, WereMind>();
-  /** Those True Seeing has shown. */
+  /** Those Clear Sight has shown. */
   private shown = new Set<string>();
   private night = -1;
 

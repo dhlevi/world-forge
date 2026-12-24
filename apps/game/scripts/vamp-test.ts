@@ -3,7 +3,7 @@
  * dawn; no hunger or thirst, food refused, no ageing; silver cannot be worn or held, and burns; the
  * thirst's stages (strength, sight in the dark, healing, the sun, being known, the watch); drinking of
  * the helpless (sip, full, drain), the willing, and a fresh kill; the craving; the end (a katakan); an
- * amulet slowing the thirst; the cures (Remove Curse at power 10, slaying the one that bit); saving.
+ * amulet slowing the thirst; the cures (Lift a Curse at power 10, slaying the one that bit); saving.
  * npx tsx apps/game/scripts/vamp-test.ts (exits non-zero on a failure).
  */
 import '../src/actors/cast';
@@ -46,7 +46,7 @@ const turned = (s: PlaySession) => {
   s.magic.tick(s.game.time, 60);
 };
 const curse = (s: PlaySession) => s.player!.need(Magic).d.curses?.find((c) => c.type === 'vampirism');
-const removeCurse = (power: number): SpellData => ({ name: 'Remove Curse', effect: 'unbind', elements: ['curse'], emit: 'self', duration: 'instant', power, components: ['signs'] });
+const removeCurse = (power: number): SpellData => ({ name: 'Lift a Curse', effect: 'unbind', elements: ['curse'], emit: 'self', duration: 'instant', power, components: ['signs'] });
 const days = (s: PlaySession, n: number) => {
   for (let i = 0; i < n * 24; i++) {
     s.game.time += 3600;
@@ -184,7 +184,7 @@ console.log('the amulet, and the cures');
   days(s, 4);
   ok(Math.abs(s.magic.vamp.me!.thirst - 2) < 0.1, `an amulet of power 10: the thirst at half pace (${s.magic.vamp.me!.thirst.toFixed(2)})`);
   const t = s.magic.apply(removeCurse(9), 9, [{ kind: 'self' }], [[X, Y]], [X, Y], 'success');
-  ok(s.magic.vamp.cursed() && /too strong/.test(t), 'Remove Curse at power 9 does not lift it');
+  ok(s.magic.vamp.cursed() && /too strong/.test(t), 'Lift a Curse at power 9 does not lift it');
   s.magic.apply(removeCurse(10), 10, [{ kind: 'self' }], [[X, Y]], [X, Y], 'success');
   s.magic.vamp.tick(s.game.time);
   ok(!s.magic.vamp.cursed() && !curse(s) && !inv.silverBurns && s.player!.need(Identity).d.agelessFrom === undefined, 'at power 10 it does: the body is mortal again');

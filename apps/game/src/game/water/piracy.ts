@@ -140,7 +140,7 @@ export class Piracy {
 
   /** Whether a port asks no questions. */
   isHaven(m: MarketNode | undefined): boolean {
-    return !!m?.port && m.tier !== 'city' && havenHash(this.s.o.settings.seed, m.id);
+    return !!m?.port && m.tier !== 'city' && (!m.nw || !!m.colony || this.d.havens.includes(m.id)) && havenHash(this.s.o.settings.seed, m.id);
   }
   haven(id: string | null | undefined): boolean {
     return !!id && this.isHaven(this.s.markets.at(id));
@@ -198,8 +198,10 @@ export class Piracy {
     const [lon, lat] = this.s.voyages.at(), near = (this.s.markets.nodes ?? []).filter((m) => m.port).sort((a, b) => kmBetween(lon, lat, a.lon, a.lat) - kmBetween(lon, lat, b.lon, b.lat))[0];
     if (near && r() < navyChance(this.price(near.realm))) return this.hunted('navy', r, near.realm);
     if (r() >= SIGHT) return null;
-    let k = r() * SIGHT_ODDS.reduce((t, [, w]) => t + w, 0);
-    const kind = SIGHT_ODDS.find(([, w]) => (k -= w) < 0)?.[0] ?? 'trader', x = (this.d.sail = this.made(kind, r)), c = x.rover ? this.s.rovers.captain(x.rover) : null;
+    // (A pirate among them by the waters: game/water/rovers.ts.)
+    const waters = this.s.rovers.waters(lon, lat), odds = SIGHT_ODDS.map(([k, w]) => [k, k === 'pirate' ? w * waters : w] as const);
+    let k = r() * odds.reduce((t, [, w]) => t + w, 0);
+    const kind = odds.find(([, w]) => (k -= w) < 0)?.[0] ?? 'trader', x = (this.d.sail = this.made(kind, r)), c = x.rover ? this.s.rovers.captain(x.rover) : null;
     if (c) return this.event(this.s.rovers.forgives(c) ? `${cap(c.look)}. It is ${c.name}, whom you let go once with a whole skin. ${cap(x.name)} dips her sail to you, gravely, and stands off. That is that paid.` : `${this.s.rovers.meets(c)} She is in no hurry to come nearer.`);
     // (With a letter of marque, the flag is the first thing looked for.)
     const flag = this.s.marque.d && !this.s.marque.d.over && x.realm !== undefined ? ` Through the glass, she flies the colours${this.flag(x)}${this.s.marque.lawful(x.realm) ? ': an enemy, and a lawful prize' : ', and is none of your business'}.` : '';

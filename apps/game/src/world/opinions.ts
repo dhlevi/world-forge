@@ -119,7 +119,7 @@ export class Opinions {
     return before - o.causes.length;
   }
 
-  /** Forgets the wanderer altogether (Stage M15: Modify Memory): as if they had never met. Returns whether there was anything to forget. */
+  /** Forgets the wanderer altogether (Stage M15: Unwrite Memory): as if they had never met. Returns whether there was anything to forget. */
   unmeet(id: string): boolean {
     return this.d.delete(this.key(id));
   }

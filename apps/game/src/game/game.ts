@@ -263,7 +263,7 @@ export class Game {
   lineAt: (x: number, y: number) => 'line' | 'net' | 'caught' | null = () => null;
   /** How far the wanderer sees in the dark (tiles; 0 for those who do not: the session sets it by their people). */
   darkSight: () => number = () => 0;
-  /** Eyes elsewhere (Stage M12: Beast Bond): a tile the wanderer also sees from, and how far. */
+  /** Eyes elsewhere (Stage M12: A Beast's Eyes): a tile the wanderer also sees from, and how far. */
   eyesElsewhere: () => { x: number; y: number; r: number } | null = () => null;
   /** Where people known of live (game/town/whereabouts.ts): a tile, and a ring of doubt (tiles; 0 for the house itself). */
   knownMarks: () => { x: number; y: number; r: number }[] = () => [];

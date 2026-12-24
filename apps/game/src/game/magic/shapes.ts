@@ -270,7 +270,7 @@ export class Shapes {
     return this.species()?.plan === 'bird' || this.s.magic.third.flying();
   }
 
-  /** Whether the form is of mist (Stage M14: Gaseous Form): it seeps through doors, bars and grates. */
+  /** Whether the form is of mist (Stage M14: Body of Mist): it seeps through doors, bars and grates. */
   seeps(): boolean {
     return isMist(this.species());
   }
@@ -292,7 +292,7 @@ export class Shapes {
   /** A keen nose (Stage M10): beasts and people unseen within its reach, told as each comes into it. */
   private sniff(): void {
     const g = this.g, own = this.scentReach();
-    // Or through a bonded beast's nose (Stage M17: Beast Bond).
+    // Or through a bonded beast's nose (Stage M17: A Beast's Eyes).
     const bond = this.bondNose();
     const r = Math.max(own, bond?.r ?? 0);
     if (!r || this.s.state.mode !== 'local') {
@@ -318,7 +318,7 @@ export class Shapes {
     this.smelt = new Set(now);
     if (told.length) g.say(`${own >= (bond?.r ?? 0) ? 'You' : 'Through your bonded beast, you'} smell ${told.slice(0, 3).join(', ')}${told.length > 3 ? `, and ${told.length - 3} more` : ''}.`);
   }
-  /** The nose of a bonded beast (Stage M17: Beast Bond), if it is keen: where it is, and its reach. */
+  /** The nose of a bonded beast (Stage M17: A Beast's Eyes), if it is keen: where it is, and its reach. */
   private bondNose(): { x: number; y: number; r: number } | null {
     const e = this.s.servants.bondEyes(), sp = this.s.servants.bondSpecies();
     return e && sp && sp.smell >= KEEN_NOSE ? { x: e[0], y: e[1], r: Math.round(sp.smell) } : null;

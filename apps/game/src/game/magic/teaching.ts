@@ -225,7 +225,7 @@ export class Teaching extends FieldWork {
         const bp = this.fee(price);
         out.push({ key, kind: 'primer', label: `${name}: a spell book of ${list.length} spells of the ${rank} rank`, hours: 0, price: bp, why: (this.inv?.money() ?? 0) < bp ? `It costs ${moneyText(bp)}.` : null });
       }
-      // A member taught at a college learns its circle of passage (Stage M15: Teleportation Circle).
+      // A member taught at a college learns its circle of passage (Stage M15: Draw a Waygate).
       if (t === 'college' && this.s.factions.book.isMember(Teaching.collegeId(p))) this.s.magic.high.far.knowCollege(p.id, `the circle of ${p.name} in ${site.name}`, p.lon, p.lat);
     }
     // The crafts' taught recipes, where their craft is taught.

@@ -3,11 +3,11 @@
  * have, held by the casting (game/magic/magic.ts, `Spellcasting.third`).
  *
  * - **Before the parts' work** (`work`): being unseen (the focus), the sky turned (the focus), a
- *   Flicker (Blink), Flight (Fly), Life Transference (Create with Blight), Daylight, Plant Growth,
- *   Call Lightning (held), Grasping Vines (Bind with Life, towards you), Hallucinations (Alter with
+ *   Flicker (Flicker), Flight (Fly), Give of Life (Create with Blight), Daylight, Green Growth,
+ *   Lightning from the Sky (held), Grasping Vines (Bind with Life, towards you), Hallucinations (Alter with
  *   the Illusion at another), Web (Bind with a Swarm over an area), walls of sand and of wind, and a
  *   servant laid seeming dead.
- * - **After it** (`after`): Wither and Bloom, a wave (Tidal Wave), Shatter breaking what is brittle,
+ * - **After it** (`after`): Life for Life, a wave (Great Wave), Breaking Note breaking what is brittle,
  *   the weather kept off and water breathed (Protect with Water or Wind), and fire burning webbing.
  * - **Hooks** for the rest of the game: unseen people and beasts (drawn, struck at, striking), the
  *   wanderer's flicker and the hallucinating's blows (game/fights.ts), the sky turned
@@ -62,17 +62,17 @@ export interface ThirdRankSave {
 export const SKY_KM = 6, SKY_DEG = 2;
 /** A flicker turns a blow aside so often; Flight lasts at most so long (seconds), and so much more a point of power. */
 export const FLICKER = 1 / 3, FLIGHT_S = 600, FLIGHT_PER = 300;
-/** Daylight's reach (tiles) and the power it wants; Call Lightning's bolt every so many seconds, and in a thunderstorm half as hard again. */
+/** Daylight's reach (tiles) and the power it wants; Lightning from the Sky's bolt every so many seconds, and in a thunderstorm half as hard again. */
 export const DAY_R = 8, BOLT_S = 6, STORM_K = 1.5;
 /** An unseen foe is struck at so much the harder, and strikes so much the easier. */
 export const UNSEEN_STRIKE = -30, UNSEEN_DEFEND = -15;
 /** A hallucinating one's blow goes to nothing so often; a missile through a wall of wind is turned aside so often. */
 export const HALLUCINATE = 0.5, WIND_TURNS = 0.75;
-/** What a Shatter breaks, and what it leaves (null: nothing); a statue and a lock want this power. */
+/** What a Breaking Note breaks, and what it leaves (null: nothing); a statue and a lock want this power. */
 const BRITTLE: Record<string, string | null> = { window: null, urn: null, crate: null, barrel: null, ice_wall: null, snow_bridge: null, crystal: null };
 const STRONG: Record<string, string> = { statue: 'rubble', door_locked: 'door' };
 export const SHATTER_STRONG = 6;
-/** Fragile things a Shatter may break in the packs of those struck (one in three). */
+/** Fragile things a Breaking Note may break in the packs of those struck (one in three). */
 const FRAGILE = new Set(['vial', 'brew', 'potion', 'lantern', 'candle']);
 /** Monsters that keep from daylight, and are burned in it. */
 const NIGHT_KINDS = new Set(['undead', 'cursed']);
@@ -87,7 +87,7 @@ export class ThirdRank {
   /** Places lit as by day. */
   private days: DayLight[] = [];
   private lastBolt = 0;
-  /** Where Call Lightning's bolts are sent (Stage M15: right-click a place), if anywhere. */
+  /** Where Lightning from the Sky's bolts are sent (Stage M15: right-click a place), if anywhere. */
   private aim: [number, number] | null = null;
   private lastDay = 0;
 
@@ -132,7 +132,7 @@ export class ThirdRank {
       case 'sandwall': return this.wall(sp, power, area, lasts, 'sandwall', 'a wall of whirling sand rises, hiding all behind it');
       case 'windwall': return this.wall(sp, power, area, lasts, 'windwall', 'a wall of roaring wind rises across the way');
     }
-    // A willing servant laid seeming dead (Feign Death on another).
+    // A willing servant laid seeming dead (Seeming Death on another).
     if ((sp.effect === 'shape' || sp.effect === 'alter') && sp.elements.length === 1 && props.has('dead') && others.length && others.every((x) => x.kind === 'beast' && x.a.servant)) {
       for (const x of others) if (x.kind === 'beast') {
         x.a.spell = { kind: 'held', until: this.g.time + Math.max(60, lasts) };
@@ -224,7 +224,7 @@ export class ThirdRank {
     return !!this.magic()?.has('flight', this.g.time);
   }
 
-  /** Life Transference: the caster takes a wound, the one touched is healed twice as much. */
+  /** Give of Life: the caster takes a wound, the one touched is healed twice as much. */
   private transfer(sp: SpellData, power: number, others: Struck[]): string {
     const g = this.g, me = this.s.health();
     const sev = power * 1.5;
@@ -289,7 +289,7 @@ export class ThirdRank {
     return st ? DAY_R + st.power : 0;
   }
 
-  /** Plant Growth: over an area for a time, an overgrowth that slows; at once, the herbs there renewed. */
+  /** Green Growth: over an area for a time, an overgrowth that slows; at once, the herbs there renewed. */
   private growth(sp: SpellData, power: number, tiles: [number, number][], lasts: number): string {
     if (sp.duration !== 'instant') {
       const n = this.s.magic.fx.lay('overgrowth', tiles, power, Math.max(60, lasts));
@@ -304,7 +304,7 @@ export class ThirdRank {
     return n ? `You cast ${sp.name}: the plants about you leaf and flower again, ready to gather (${n}).` : `You cast ${sp.name}: the green things about you stir and thicken, but none was picked over to renew.`;
   }
 
-  /** Call Lightning: a bolt now, and each few seconds while it is held. */
+  /** Lightning from the Sky: a bolt now, and each few seconds while it is held. */
   private callLightning(sp: SpellData, power: number, struck: Struck[], at: [number, number]): string {
     const g = this.g;
     if (this.s.indoors() || g.z !== null) return `You cast ${sp.name}, but there is no sky here to call a storm from.`;
@@ -315,7 +315,7 @@ export class ThirdRank {
     return `You cast ${sp.name}: clouds boil overhead, and lightning answers your call.${first ? ` ${first}` : ''}`;
   }
 
-  /** Sends Call Lightning's bolts at a place (Stage M15): the one standing there, if any, else the nearest foe. */
+  /** Sends Lightning from the Sky's bolts at a place (Stage M15): the one standing there, if any, else the nearest foe. */
   aimAt(x: number, y: number): void {
     this.aim = [x, y];
   }
@@ -414,7 +414,7 @@ export class ThirdRank {
     let others: Struck[] = struck.filter((x) => x.kind !== 'self');
     if (!others.length && tiles.length) others = tiles.map(([x, y]) => this.mc.foeAt(x, y)).filter((x): x is Struck => !!x && x.kind !== 'self');
     void props;
-    // Wither and Bloom: what the struck lose heals the caster and their servants within it.
+    // Life for Life: what the struck lose heals the caster and their servants within it.
     if (adds.has('bloom') && others.length) {
       const k = Math.min(others.length, 4) * power * 0.6;
       const mine: Struck[] = [{ kind: 'self' }, ...[...this.s.fauna.all()].filter((a) => a.servant && tiles.some(([x, y]) => chebXY(a.x, a.y, x, y) <= 1)).map((a) => ({ kind: 'beast' as const, a }))];
@@ -442,7 +442,7 @@ export class ThirdRank {
       for (const [x, y] of tiles) if (this.mc.douse(x, y)) doused++;
       out.push(`a wave${deep ? ', drawn up from the deep water,' : ''} rolls over them${thrown ? `, and throws ${thrown > 1 ? `${thrown} of them` : 'one'} back` : ''}${doused ? ', drowning the fires' : ''}`);
     }
-    // Shatter: what is brittle on its tiles, and what fragile is carried by those struck.
+    // Breaking Note: what is brittle on its tiles, and what fragile is carried by those struck.
     if (adds.has('shatter')) {
       const broke = this.shatter(tiles.length ? tiles : [at], power, others);
       if (broke) out.push(broke);
@@ -533,7 +533,7 @@ export class ThirdRank {
 
   // ---- Unseen people and beasts -------------------------------------------------------------------------
 
-  /** Whether the wanderer sees the unseen (See Invisibility: the spirit sight). */
+  /** Whether the wanderer sees the unseen (See the Unseen: the spirit sight). */
   seesUnseen(): boolean {
     return !!this.magic()?.has('spiritsight', this.g.time);
   }
@@ -601,7 +601,7 @@ export class ThirdRank {
     for (const [id, t] of [...this.unseenPeople]) if (t <= now) this.unseenPeople.delete(id);
     for (const [id, t] of [...this.shown]) if (t <= now) this.shown.delete(id);
     if (this.s.state.mode === 'local') this.ringThieves();
-    // Call Lightning: a bolt each few seconds while it is held (outdoors).
+    // Lightning from the Sky: a bolt each few seconds while it is held (outdoors).
     const call = m?.has('calling', now);
     if (call && now - this.lastBolt >= BOLT_S) {
       this.lastBolt = now;

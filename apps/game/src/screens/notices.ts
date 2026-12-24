@@ -17,6 +17,7 @@ import { Skills } from '../actors/components';
 import type { Contract, Offer } from '../game/contracts';
 import type { Kind } from '../rules/contracts';
 import type { Quest } from '../game/quests';
+import { readerWith } from '../game/town/lettered';
 import { gossipFor, type Gossip } from '../game/town/gossip';
 import { postersFor, type Poster } from '../game/town/wanted';
 import { readIn, written, type Written } from '../game/town/writing';
@@ -48,11 +49,15 @@ export class NoticesScreen extends Screen {
 
   constructor(readonly play: PlayScreen, readonly site: SiteInfo, readonly place?: SitePlace) {
     super();
+    this.reader = readerWith(play.session, site.cultureIndex)?.given ?? null;
   }
 
   private get skills(): Skills | undefined {
     return this.play.player?.get(Skills);
   }
+
+  /** One of the company who can read this board out, by name. */
+  readonly reader: string | null;
 
   /** Whether the wanderer can read at all. */
   get literate(): boolean {
@@ -85,12 +90,20 @@ export class NoticesScreen extends Screen {
     return !this.play.session.quests.countryOf(this.site.id);
   }
 
+  /** Whether a notice is one the wanderer could not have read all of alone. */
+  helped(q: Note): boolean {
+    return !!this.reader && written(q.text, this.site.cultureIndex, this.skills, { names: namesIn(q) }).reading !== 'all';
+  }
+
   /** A notice as written, and what the wanderer makes of it. */
   writing(q: Note): { text: Written; title: Written } {
     let w = this.cache.get(q.id);
     if (!w) {
       const names = namesIn(q);
       w = { text: written(q.text, this.site.cultureIndex, this.skills, { names }), title: written(q.title, this.site.cultureIndex, this.skills, { size: 26, names }) };
+      // One of the company who reads the town's tongue reads it out, to one who cannot (game/town/lettered.ts).
+      const by = w.text.reading !== 'all' ? this.reader : null;
+      if (by) w = { text: { ...w.text, reading: 'all', read: q.text, understood: 1 }, title: { ...w.title, reading: 'all', read: q.title, understood: 1 } };
       this.cache.set(q.id, w);
     }
     return w;
@@ -131,7 +144,7 @@ export class NoticesScreen extends Screen {
     if (this.why(q) || this.state.shown[q.id]) return;
     this.state.shown[q.id] = true;
     this.play.advance(60);
-    readIn(this.skills, this.site.cultureIndex);
+    if (written(q.text, this.site.cultureIndex, this.skills).reading !== 'none') readIn(this.skills, this.site.cultureIndex);
     if ((q as Partial<Poster>).self) this.play.say('Your own face looks back at you from the board.');
   }
 
@@ -179,8 +192,13 @@ export class NoticesScreen extends Screen {
     void this.state.version;
     return d.kind === 'fetch' ? k.fetch(this.site, d.def, d.n, d.to) : d.kind === 'carry' ? k.carry(this.site, d.uids, d.to) : this.asked.find((o) => o.id === d.offer) ?? null;
   }
+  /** One of the company who writes it for the wanderer, by name. */
+  get scribe(): string | null {
+    const w = this.play.session.contracts.writer(this.site);
+    return w && w !== 'self' ? w.given : null;
+  }
   whyNotPost(): string | null {
-    return this.play.session.contracts.whyNot(this.offer, this.draft.pay);
+    return this.play.session.contracts.whyNot(this.offer, this.draft.pay, this.site);
   }
   post(): void {
     this.state.said = this.play.session.contracts.post(this.site, this.offer, this.draft.pay, [...this.draft.uids]);

@@ -83,9 +83,9 @@ console.log('named by the wanderer, and the hunters');
 {
   const s = await play();
   const v = byId(s, V);
-  // Shown by True Seeing: the wanderer may cry it out.
+  // Shown by Clear Sight: the wanderer may cry it out.
   (s.magic.vamp.folk as unknown as { shown: Set<string> }).shown.add(V);
-  ok(s.magic.vamp.folk.known(v), 'True Seeing shows it to the wanderer');
+  ok(s.magic.vamp.folk.known(v), 'Clear Sight shows it to the wanderer');
   sg(s).out(v, 'vampire', 'is named by you before all');
   ok(sg(s).outed(V), 'cried out: outed');
   // The hunters search out a hidden one.

@@ -160,9 +160,9 @@ export class CastScreen extends Screen {
     // A spell of mending (Stage M11): the things carried that are worn.
     const fc = this.spells()[this.state.spell]?.focus;
     if (fc === 'wear') for (const it of s.magic.cantrips.menders()) out.push({ label: `Your ${itemName({ ...it, qty: 1 })} (${conditionWord(it.condition)})`, t: { kind: 'item', uid: it.uid } });
-    // A spell of lore (Stage M12: Identify): the things carried with something to tell.
+    // A spell of lore (Stage M12: Read a Thing): the things carried with something to tell.
     if (fc === 'lore') for (const it of s.magic.cantrips.knowable()) out.push({ label: `Your ${itemName({ ...it, qty: 1 })}`, t: { kind: 'item', uid: it.uid } });
-    // A message (Stage M13: Animal Messenger): the wanderer's people, far off.
+    // A message (Stage M13: Winged Messenger): the wanderer's people, far off.
     if (fc === 'message') for (const p of s.life.people.values()) out.push({ label: `Word to ${p.given} (${p.trade}), in ${p.siteName}`, t: { kind: 'tie', key: p.key } });
     // A circle stepped to, and the way found (Stage M15): the places far off.
     const sp = this.spells()[this.state.spell];

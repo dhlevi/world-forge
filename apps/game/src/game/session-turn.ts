@@ -57,6 +57,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   // Other people's houses: what is kept there, taken, and an intruder found (game/town/households.ts).
   ps.households.run();
   ps.armsDrawn.run();
+  ps.concern.run();
   ps.modesty.run();
   ps.denounce.tick(t);
   ps.caravanFight.tick(t);

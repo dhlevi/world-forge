@@ -67,7 +67,8 @@ function abandonStory(cause: AbandonCause, n: string, ago: string, r: () => numb
 
 /** Lon/lat point bins for radius queries in km (wraps east-west). */
 class PointIndex<T> {
-  private bins = new Map<number, { lon: number; lat: number; v: T }[]>();
+  /** Each bin's points, one after another: longitude, latitude; and what is at each, where anything is (the roads' points, some eight hundred thousand, are only points). */
+  private bins = new Map<number, { at: number[]; v: T[] | null }>();
   private nX: number;
 
   constructor(private cellDeg: number) {
@@ -82,8 +83,10 @@ class PointIndex<T> {
     lon = wrapLon(lon);
     const k = this.key(Math.floor((lon + 180) / this.cellDeg), Math.floor((lat + 90) / this.cellDeg));
     const b = this.bins.get(k);
-    if (b) b.push({ lon, lat, v });
-    else this.bins.set(k, [{ lon, lat, v }]);
+    if (b) {
+      b.at.push(lon, lat);
+      b.v?.push(v);
+    } else this.bins.set(k, { at: [lon, lat], v: v === null ? null : [v] });
   }
 
   forEach(lon: number, lat: number, km: number, cb: (v: T, d: number, lon: number, lat: number) => void): void {
@@ -95,9 +98,11 @@ class PointIndex<T> {
     const ix0 = Math.floor((lonW - dLon + 180) / this.cellDeg), ix1 = Math.min(ix0 + this.nX - 1, Math.floor((lonW + dLon + 180) / this.cellDeg));
     for (let iy = iy0; iy <= iy1; iy++) {
       for (let ix = ix0; ix <= ix1; ix++) {
-        for (const e of this.bins.get(this.key(ix, iy)) ?? []) {
-          const d = distKm(lon, lat, e.lon, e.lat);
-          if (d <= km) cb(e.v, d, e.lon, e.lat);
+        const b = this.bins.get(this.key(ix, iy));
+        if (!b) continue;
+        for (let i = 0; i < b.at.length; i += 2) {
+          const d = distKm(lon, lat, b.at[i], b.at[i + 1]);
+          if (d <= km) cb(b.v ? b.v[i / 2] : (null as T), d, b.at[i], b.at[i + 1]);
         }
       }
     }
@@ -332,6 +337,11 @@ export class TownManager {
   illustratedPlan(s: Settlement, plan?: PlanFeature[]): PlanFeature[] {
     this.planSite.set(s.id, s);
     return this.illustration(s.id, plan ?? this.planOf(s));
+  }
+
+  /** Lets go of a settlement's illustrated faces (made again when wanted). */
+  forgetIllustration(id: string): void {
+    this.illus.delete(id);
   }
 
   /** A plan's illustrated faces (see towns/illustrate.ts), drawn from the finished plan. */

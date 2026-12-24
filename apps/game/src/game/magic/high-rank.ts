@@ -4,10 +4,10 @@
  * far works (circles, the way, stone, lore) in game/magic/far-works.ts.
  *
  * - **Before the parts' work** (`work`): a calling (beasts and elementals from nowhere), Sticks to
- *   Snakes, Contagion, a whirlpool (Maelstrom), Modify Memory, Passwall, Move Earth, a lantern of
- *   moonlight, Tree Stride, Wave of Exhaustion, Blade Barrier, a grove, Eyebite, Mental Prison, True
- *   Seeing, and a harming spell held (Moonbeam, Sunbeam: it strikes again).
- * - **After it** (`after`): what burns catching fire (Combustion), the unmaking (Disintegrate),
+ *   Snakes, Plague Touch, a whirlpool (Maelstrom), Unwrite Memory, Door in the Wall, Heave Earth, a lantern of
+ *   moonlight, Walk Through Trees, Wave of Exhaustion, Wall of Blades, a grove, Evil Eye, Prison of the Mind, True
+ *   Seeing, and a harming spell held (Shaft of Moonlight, Shaft of Sunlight: it strikes again).
+ * - **After it** (`after`): what burns catching fire (Combustion), the unmaking (Unmake),
  *   craters smouldering (Starfall), armour that bites back, and those in another's shape called back.
  * - **Hooks:** whom a mass spell reaches (`only`), a weary one's blows, the armour's bite, the
  *   lantern's light, a held spell sent elsewhere (right-click).
@@ -60,7 +60,7 @@ export interface HighRankSave {
 /** Wood that turns to serpents (Sticks to Snakes), and the serpent it becomes. */
 const STICKS = new Set(['staff', 'pole', 'pole_staff', 'stick', 'arrows', 'firewood']);
 const SNAKE = 'viper';
-/** A held spell strikes again every so many seconds; a gaze (Eyebite) and a prison are tried as often. */
+/** A held spell strikes again every so many seconds; a gaze (Evil Eye) and a prison are tried as often. */
 export const BEAM_S = 6;
 /** A weary one's blows (the share of their wound that lands). */
 export const WEARY = 0.6;
@@ -87,7 +87,7 @@ export class HighRank {
   private groves: Grove[] = [];
   /** Those worn out (Wave of Exhaustion), by key, until when. */
   private weary = new Map<string, number>();
-  /** Minds shut in a prison (Mental Prison), by key: until when, and the power. */
+  /** Minds shut in a prison (Prison of the Mind), by key: until when, and the power. */
   private prisons = new Map<string, { until: number; power: number }>();
   private last3 = 0;
   private last6 = 0;
@@ -228,7 +228,7 @@ export class HighRank {
     return `You cast ${sp.name}: ${n > 1 ? `${n} pieces of wood writhe and become serpents` : 'the wood writhes and becomes a serpent'}, ready to strike at your word.`;
   }
 
-  /** Contagion: a real sickness laid on those touched. */
+  /** Plague Touch: a real sickness laid on those touched. */
   private contagion(sp: SpellData, power: number, others: Struck[]): string {
     const g = this.g, ill = power >= 8 ? 'plague' : power >= 6 ? 'pox' : power >= 4 ? 'flux' : 'cold';
     const told: string[] = [];
@@ -263,7 +263,7 @@ export class HighRank {
     return `You cast ${sp.name}: the water begins to turn, faster and faster, into a whirlpool ${r * 2 + 1} paces across.`;
   }
 
-  /** Modify Memory: the last day forgotten, and the wanderer perhaps altogether. */
+  /** Unwrite Memory: the last day forgotten, and the wanderer perhaps altogether. */
   private memory(sp: SpellData, power: number, others: Struck[]): string {
     const g = this.g, now = g.time, told: string[] = [];
     const town = this.s.justice.settlement();
@@ -291,7 +291,7 @@ export class HighRank {
     return `You cast ${sp.name}: ${told.join('; ')}.`;
   }
 
-  /** Passwall: a passage opened through the wall touched. Null if it is no wall. */
+  /** Door in the Wall: a passage opened through the wall touched. Null if it is no wall. */
   private passwall(sp: SpellData, power: number, at: [number, number], lasts: number): string | null {
     const g = this.g, [tx, ty] = at;
     const isWall = (x: number, y: number) => {
@@ -314,7 +314,7 @@ export class HighRank {
     return `You cast ${sp.name}: the wall softens and draws back from your hand, opening a passage ${n} pace${n > 1 ? 's' : ''} deep.`;
   }
 
-  /** Move Earth: a ditch dug at the heart of the area, a bank of earth heaped at its edge. */
+  /** Heave Earth: a ditch dug at the heart of the area, a bank of earth heaped at its edge. */
   private moveEarth(sp: SpellData, tiles: [number, number][], at: [number, number], lasts: number): string {
     const g = this.g, z = g.z, lasting = sp.duration === 'lasting';
     const r = Math.max(1, ...tiles.map(([x, y]) => chebXY(x, y, at[0], at[1])));
@@ -343,7 +343,7 @@ export class HighRank {
     return `You cast ${sp.name}: the ground heaves; ${dug ? `a ditch opens over ${dug} paces` : 'the heart of it will not give'}${heaped ? `, and the earth heaps into a bank about it (${heaped} paces)` : ''}${lasting ? '. It will stay so.' : '.'}`;
   }
 
-  /** Tree Stride: into a tree beside the caster, and out of another. */
+  /** Walk Through Trees: into a tree beside the caster, and out of another. */
   private treeway(sp: SpellData, at: [number, number]): string {
     const g = this.g, tree = (x: number, y: number) => (OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '').startsWith('tree');
     let near = false;
@@ -401,7 +401,7 @@ export class HighRank {
     return `You cast ${sp.name}: green things stir over ${r * 2 + 1} paces about, and the place knows you as its warden.${anchor}`;
   }
 
-  /** Eyebite: a gaze held; a foe falls asleep now and each few seconds. */
+  /** Evil Eye: a gaze held; a foe falls asleep now and each few seconds. */
   private eyebite(sp: SpellData, power: number, others: Struck[]): string {
     this.mc.state({ kind: 'eyebite', until: -1, power, spell: sp.name });
     this.last6 = this.g.time;
@@ -409,7 +409,7 @@ export class HighRank {
     return `You cast ${sp.name}: your eyes darken, and a curse looks out of them.${first ? ` ${first}` : ''}`;
   }
 
-  /** One gaze of Eyebite. */
+  /** One gaze of Evil Eye. */
   private gaze(power: number, t: Struck | null): string {
     if (!t || t.kind === 'self') return '';
     const g = this.g, until = g.time + 60 + power * 10;
@@ -442,7 +442,7 @@ export class HighRank {
     return best;
   }
 
-  /** Mental Prison: held in a cell of the mind; each fight free of it costs a wound of the mind. */
+  /** Prison of the Mind: held in a cell of the mind; each fight free of it costs a wound of the mind. */
   private prison(sp: SpellData, power: number, others: Struck[], lasts: number): string {
     const g = this.g, until = g.time + Math.max(30, Math.min(1800, lasts < 0 ? 120 : lasts)), told: string[] = [];
     for (const t of others) {
@@ -519,7 +519,7 @@ export class HighRank {
     return told.length ? told.join(' ') : null;
   }
 
-  /** Disintegrate: the dead struck to dust, their gear falling; doors, barricades and made walls (stone from power 6) unmade. */
+  /** Unmake: the dead struck to dust, their gear falling; doors, barricades and made walls (stone from power 6) unmade. */
   private unmake(power: number, others: Struck[], tiles: [number, number][]): string | null {
     const g = this.g, z = g.z, bits: string[] = [];
     let dust = 0, worth = 0;

@@ -365,13 +365,58 @@ const RUGGED: Record<number, number> = {
 /** Biomes cold enough for gravel rather than reeds along rivers. */
 const COLD = new Set<number>([Biome.IceSheet, Biome.Tundra, Biome.Alpine, Biome.ColdDesert]);
 
+/** The plans kept laid out: while they hold no more than so many items between them (a great city's is some thirty thousand), and always the last few; and the buildings' floors kept. */
+const PLAN_ITEMS = 45_000, PLANS_LEAST = 2, BUILDINGS_KEPT = 5000;
+
+/**
+ * The world's roads by quarter-degree bin: which stretch of which road, two numbers to each (there are some eight hundred thousand),
+ * and the stretches themselves made for a bin when it is asked for.
+ */
+class RoadBins {
+  private readonly bins = new Map<number, number[]>();
+  private readonly made = new Map<number, Seg[]>();
+
+  constructor(private readonly roads: readonly RoadFeature[]) {
+    roads.forEach((f, r) => {
+      const c = f.geometry.coordinates;
+      for (let i = 0; i + 1 < c.length; i++) {
+        const k0x = Math.floor(Math.min(c[i][0], c[i + 1][0]) * 4), k1x = Math.floor(Math.max(c[i][0], c[i + 1][0]) * 4);
+        const k0y = Math.floor(Math.min(c[i][1], c[i + 1][1]) * 4), k1y = Math.floor(Math.max(c[i][1], c[i + 1][1]) * 4);
+        if (k1x - k0x > 8) continue; // wraps the date line
+        for (let ky = k0y; ky <= k1y; ky++) for (let kx = k0x; kx <= k1x; kx++) {
+          const key = (kx + 1000) * 2000 + (ky + 1000), l = this.bins.get(key);
+          if (l) l.push(r, i);
+          else this.bins.set(key, [r, i]);
+        }
+      }
+    });
+  }
+
+  get(key: number): readonly Seg[] | undefined {
+    const had = this.made.get(key);
+    if (had) return had;
+    const b = this.bins.get(key);
+    if (!b) return undefined;
+    const out: Seg[] = [];
+    for (let k = 0; k < b.length; k += 2) {
+      const f = this.roads[b[k]], c = f.geometry.coordinates, i = b[k + 1];
+      out.push({ ax: c[i][0], ay: c[i][1], bx: c[i + 1][0], by: c[i + 1][1], hw: (ROAD_W[f.properties.cls] ?? 3.5) / 2, ground: f.properties.cls === 'track' ? 'track' : 'road', k: b[k] * 65536 + i });
+    }
+    if (this.made.size >= 200) this.made.clear();
+    this.made.set(key, out);
+    return out;
+  }
+}
+
 export class LocalWorld {
   readonly frame: LocalFrame;
   readonly towns: TownManager;
   private seed: number;
-  private plans = new Map<string, LocalPlan | null>();
+  private plans = new Map<string, LocalPlan>();
+  /** The items in the plans kept. */
+  private held = 0;
   private buildings = new Map<string, BuildingRaster | null>();
-  private roadIndex: Map<number, Seg[]> | null = null;
+  private roadIndex: RoadBins | null = null;
   /** The field guide of each region (half a degree; nature/flora.ts), for the herb patches. */
   private floras = new Map<string, RegionPlant[]>();
 
@@ -535,7 +580,13 @@ export class LocalWorld {
 
   /** A settlement's plan in local metres, bucketed by chunk. */
   planOf(s: Settlement): LocalPlan | null {
-    if (this.plans.has(s.id)) return this.plans.get(s.id)!;
+    const had = this.plans.get(s.id);
+    if (had) {
+      // (The latest used last, so that the first is the one to let go.)
+      this.plans.delete(s.id);
+      this.plans.set(s.id, had);
+      return had;
+    }
     const feats = this.towns.planOf(s);
     let items: LocalItem[] = [];
     const byChunk = new Map<number, number[]>();
@@ -590,6 +641,13 @@ export class LocalWorld {
     }
     const lp: LocalPlan = { site: s, items, byChunk, closed };
     this.plans.set(s.id, lp);
+    this.held += items.length;
+    // Plans long unused are let go (they are laid the same again when wanted): a city's is tens of megabytes.
+    for (const [id, p] of this.plans) {
+      if (this.held <= PLAN_ITEMS || this.plans.size <= PLANS_LEAST) break;
+      this.plans.delete(id);
+      this.held -= p.items.length;
+    }
     return lp;
   }
 
@@ -599,38 +657,18 @@ export class LocalWorld {
   }
 
   /** World roads (major and minor) by 0.25° bucket, in lon/lat (converted per chunk). */
-  private roads(): Map<number, Seg[]> {
-    if (this.roadIndex) return this.roadIndex;
-    const idx = new Map<number, Seg[]>();
-    for (const f of this.world.roads.features) this.indexRoad(idx, f);
-    this.roadIndex = idx;
-    return idx;
-  }
-
-  private indexRoad(idx: Map<number, Seg[]>, f: RoadFeature): void {
-    const c = f.geometry.coordinates;
-    const hw = (ROAD_W[f.properties.cls] ?? 3.5) / 2;
-    const ground = f.properties.cls === 'track' ? 'track' : 'road';
-    for (let i = 0; i + 1 < c.length; i++) {
-      const s: Seg = { ax: c[i][0], ay: c[i][1], bx: c[i + 1][0], by: c[i + 1][1], hw, ground };
-      const k0x = Math.floor(Math.min(s.ax, s.bx) * 4), k1x = Math.floor(Math.max(s.ax, s.bx) * 4);
-      const k0y = Math.floor(Math.min(s.ay, s.by) * 4), k1y = Math.floor(Math.max(s.ay, s.by) * 4);
-      if (k1x - k0x > 8) continue; // wraps the date line
-      for (let ky = k0y; ky <= k1y; ky++) for (let kx = k0x; kx <= k1x; kx++) {
-        const key = (kx + 1000) * 2000 + (ky + 1000);
-        let l = idx.get(key);
-        if (!l) idx.set(key, (l = []));
-        l.push(s);
-      }
-    }
+  private roads(): RoadBins {
+    return (this.roadIndex ??= new RoadBins(this.world.roads.features));
   }
 
   /** A building's ground floor on the tile grid (cached). */
   buildingRaster(f: PlanFeature, order: string, lp: LocalPlan): BuildingRaster | null {
     const bid = String(f.properties.bid);
-    if (this.buildings.has(bid)) return this.buildings.get(bid)!;
+    const had = this.buildings.get(bid);
+    if (had !== undefined) return had;
     const r = rasterise(this, f, order, lp);
     this.buildings.set(bid, r);
+    if (this.buildings.size > BUILDINGS_KEPT) this.buildings.delete(this.buildings.keys().next().value!);
     return r;
   }
 
@@ -885,10 +923,10 @@ export class LocalWorld {
     const segs: Seg[] = [];
     const llA = this.frame.toLL([mx0 - 20, my0 - 20]), llB = this.frame.toLL([mx1 + 20, my1 + 20]);
     const roadIdx = this.roads();
-    const seen = new Set<Seg>();
+    const seen = new Set<number>();
     for (let ky = Math.floor(llA[1] * 4); ky <= Math.floor(llB[1] * 4); ky++) for (let kx = Math.floor(llA[0] * 4); kx <= Math.floor(llB[0] * 4); kx++) {
-      for (const s of roadIdx.get((kx + 1000) * 2000 + (ky + 1000)) ?? []) if (!seen.has(s)) {
-        seen.add(s);
+      for (const s of roadIdx.get((kx + 1000) * 2000 + (ky + 1000)) ?? []) if (!seen.has(s.k!)) {
+        seen.add(s.k!);
         segs.push(s);
       }
     }

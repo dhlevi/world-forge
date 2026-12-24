@@ -222,3 +222,16 @@ The choice is kept with the character (`History.scenario`). *Not yet:* a kidnapp
 - Whether Civil keeps Peasant and Labourer alongside Farming.
 - How many points each term gives, and the length of a term.
 - The cards: a deck of the game's own, how many cards, and how strongly each position decides.
+
+## Tongues picked up in a life, as built (24 December 2026; backlog N50)
+
+A character may begin with other tongues than their own, enough to talk in (`tonguesHeard` in `actors/creation/resolve.ts`). They are those of
+the peoples of the towns and cities about home, the nearest the likeliest:
+
+- **Growing up** in a city with other peoples near (35 to 55 in 100 by how many), less in a town; more in a port, or in a merchant's family.
+- **A term of a life** that travels, trades or studies: seafaring and academia 45 in 100, trades and adventuring 35, performance 25, the
+  clergy, the clerks and magic 20, soldiers 12, others 3 to 10; more for the clever. Sailors, scholars, traders and adventurers may learn one from further off
+  (1,600 km, not 600).
+- Spoken at 26 to 45; a tongue met again is spoken 10 better, to 60. The learned also read it. Three at most. The biography says where each came from.
+
+Of characters born in cities who served three terms, 74 in 100 traders had one, 62 scholars and 21 farmers.

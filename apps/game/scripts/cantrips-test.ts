@@ -46,7 +46,7 @@ console.log('the fifteen');
 {
   ok(CANTRIPS.length === 15 && CANTRIPS.every((c) => !spellFault(c)), 'fifteen cantrips, every one sound');
   const school = (n: string) => schoolOf(C(n));
-  ok(school('Acid Splash') === 'evocation' && school('Blade Ward') === 'abjuration' && school('Infestation') === 'conjuration' && school('Guidance') === 'divination' && school('Friendliness') === 'enchantment' && school('Disorient') === 'enchantment' && school('Touch of Cold') === 'necromancy' && school('Mending') === 'transmutation' && school('Move Fire') === 'transmutation', 'each in the school its parts give it (a Swarm is Conjuration\'s)');
+  ok(school('Acid Spatter') === 'evocation' && school('Turn Blades') === 'abjuration' && school('Crawling Vermin') === 'conjuration' && school('Guidance') === 'divination' && school('Friendliness') === 'enchantment' && school('Disorient') === 'enchantment' && school('Touch of Cold') === 'necromancy' && school('Mending') === 'transmutation' && school('Move Fire') === 'transmutation', 'each in the school its parts give it (a Swarm is Conjuration\'s)');
   const first = SCHOOLS.flatMap((sc) => sc.spells.map((sp) => sp.name));
   ok(CANTRIPS.filter((c) => c.name !== 'Light').every((c) => first.includes(c.name)) && !first.includes('Light') && SCHOOLS.find((x) => x.id === 'evocation')!.spells.find((x) => x.name === 'Arcane Pulse')?.rank === 0, 'among the first spells of their schools (Light is the Mote of Light already)');
   ok(CANTRIPS.every((c) => !/nothing of this kind|nothing the world yet/.test(describeText(c))), 'each told as doing something');
@@ -68,10 +68,10 @@ console.log('fire and light');
   castAt(s, C('Move Fire'), { kind: 'tile', x: X + 6, y: Y + 4 }, [X + 6, Y + 4]);
   ok(!s.fires.isBurning(X + 4, Y + 4) && s.fires.isBurning(X + 6, Y + 4), 'a fire in the grass moved, and catching where it lands');
   ok(!/far beyond/.test(castAt(s, C('Move Fire'), { kind: 'tile', x: X - 8, y: Y - 8 }, [X - 8, Y - 8])), 'with no fire near, nothing is moved');
-  // Dancing Lights: motes over a spot, no dazzling radiance; held, they go with the caster.
-  castAt(s, C('Dancing Lights'), { kind: 'tile', x: X + 3, y: Y - 3 }, [X + 3, Y - 3]);
+  // Wisp Lights: motes over a spot, no dazzling radiance; held, they go with the caster.
+  castAt(s, C('Wisp Lights'), { kind: 'tile', x: X + 3, y: Y - 3 }, [X + 3, Y - 3]);
   const motes = () => s.magic.made.filter((m) => m.dance);
-  ok(motes().length >= 5 && !s.magic.made.some((m) => m.zone?.id === 'radiance') && !!s.player!.need(Magic).has('lights', s.game.time), `Dancing Lights: ${motes().length} points of light, held, and no radiance to dazzle`);
+  ok(motes().length >= 5 && !s.magic.made.some((m) => m.zone?.id === 'radiance') && !!s.player!.need(Magic).has('lights', s.game.time), `Wisp Lights: ${motes().length} points of light, held, and no radiance to dazzle`);
   const xs = motes().map((m) => m.x).sort().join();
   pass(s, 3);
   s.game.px += 2;
@@ -87,9 +87,9 @@ console.log('a lure, Vertigo, the Swarm');
 {
   const s = await play();
   const bo = byId(s, 'Bo');
-  castAt(s, C('Lightning Lure'), atBo(s), [bo.x, bo.y]);
-  ok(bo.x < X + 5 && bo.x > X, `Lightning Lure: Bo is drawn towards the caster (5 paces to ${bo.x - X})`);
-  ok(/draws them towards you/.test(describeText(C('Lightning Lure'))), 'and it says so');
+  castAt(s, C('Lightning Lash'), atBo(s), [bo.x, bo.y]);
+  ok(bo.x < X + 5 && bo.x > X, `Lightning Lash: Bo is drawn towards the caster (5 paces to ${bo.x - X})`);
+  ok(/draws them towards you/.test(describeText(C('Lightning Lash'))), 'and it says so');
   ok(spellFault({ ...C('Touch of Cold'), toward: true }) !== null, 'only what pushes can pull');
   // Disorient (Vertigo): a person who fails to resist staggers, and their blows go wide.
   let reels = false;
@@ -107,12 +107,12 @@ console.log('a lure, Vertigo, the Swarm');
   ok(moved, 'and staggers a pace astray');
   pass(s, 120);
   ok(!s.magic.fx.reels('person', bo.p.id), 'until it passes');
-  // Infestation (a Swarm): stung, and lurching aside; made over a place, a cloud.
+  // Crawling Vermin (a Swarm): stung, and lurching aside; made over a place, a cloud.
   const before = bo.actor.need(Health).d.wounds.length;
   const tile = `${bo.x},${bo.y}`;
-  castAt(s, C('Infestation'), atBo(s), [bo.x, bo.y]);
-  ok(bo.actor.need(Health).d.wounds.length > before && bo.actor.need(Health).d.wounds.some((w) => w.kind === 'bite') && `${bo.x},${bo.y}` !== tile, 'Infestation: Bo is stung, and lurches aside');
-  castAt(s, { ...C('Infestation'), effect: 'create', duration: 'minute' }, { kind: 'tile', x: X - 2, y: Y - 2 }, [X - 2, Y - 2]);
+  castAt(s, C('Crawling Vermin'), atBo(s), [bo.x, bo.y]);
+  ok(bo.actor.need(Health).d.wounds.length > before && bo.actor.need(Health).d.wounds.some((w) => w.kind === 'bite') && `${bo.x},${bo.y}` !== tile, 'Crawling Vermin: Bo is stung, and lurches aside');
+  castAt(s, { ...C('Crawling Vermin'), effect: 'create', duration: 'minute' }, { kind: 'tile', x: X - 2, y: Y - 2 }, [X - 2, Y - 2]);
   ok(s.magic.made.some((m) => m.zone?.id === 'swarm' && m.x === X - 2 && m.y === Y - 2), 'a Swarm made at a place hangs there as a biting cloud');
   s.dispose();
 }

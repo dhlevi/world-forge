@@ -226,6 +226,27 @@ check(got.join(', ') === 'changed 1, changed 2, changed 3' && bus.pending === 0,
   check(!bodyMods(human, 'archery').some((m) => /daylight/.test(m.why)), 'the surface peoples are not troubled by the daylight');
 }
 
+// Tongues picked up in a life: in a city of many peoples, and by one that trades, travels or studies.
+{
+  const world = { catalogue: cat, starts, names: null }, cities = starts.filter((x) => x.tier === 'city' && cat.cultures.some((c) => c.index === x.cultureIndex));
+  const life = (track: string, n: number) => {
+    let got = 0, most = 0, good = true, told = true;
+    for (let i = 0; i < n; i++) {
+      const home = cities[i % cities.length], ch = { ...quickStart(`tongue${i}`, home.cultureIndex!, home.id, world), terms: [0, 1, 2].map(() => ({ track: track as never })) };
+      const res = resolve(ch, world), l = Object.entries(buildActor(res).need(Skills).d.languages).filter(([k]) => k !== String(home.cultureIndex));
+      if (l.length) got++;
+      most = Math.max(most, l.length);
+      good &&= l.every(([, x]) => x.speak >= 20 && x.speak <= 60);
+      told &&= l.every(([, x]) => res.biography.some((b) => b.text.includes(x.name)));
+      if (i < 5) check(sameBut(resolve(ch, world), res), `${track}: the same life, the same tongues`);
+    }
+    check(good && told && most <= 3, `${track}: enough to talk in, told of in the life, and three at most (${most})`);
+    return got / n;
+  };
+  const trader = life('trades', 90), scholar = life('academia', 90), farmer = life('farming', 90);
+  check(trader > farmer + 0.1 && scholar > farmer + 0.1 && farmer > 0.05 && farmer < 0.75, `another tongue: ${Math.round(trader * 100)} in 100 traders, ${Math.round(scholar * 100)} scholars, ${Math.round(farmer * 100)} of those who farmed, all born in cities`);
+}
+
 // Every worn garment is drawn on the figure as a shape (or deliberately not: underclothes, jewellery).
 const HIDDEN = new Set(['undershirt', 'braies', 'socks', 'bracers', 'vambraces', 'greaves']);
 const undrawn = ITEMS.filter((d) => d.wear?.regions && !d.figure && !HIDDEN.has(d.id)).map((d) => d.id);

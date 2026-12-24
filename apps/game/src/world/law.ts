@@ -267,7 +267,7 @@ export class Law {
   }
 
   /**
-   * A witness forgets (Stage M15: Modify Memory): the crimes in a settlement since a time, not yet
+   * A witness forgets (Stage M15: Unwrite Memory): the crimes in a settlement since a time, not yet
    * answered for, have one witness fewer; one no one saw any longer is gone. Returns how many went.
    */
   unsee(id: string, since: number): number {

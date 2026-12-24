@@ -2,12 +2,12 @@
  * The spells of the seventh, eighth and ninth ranks (docs/design/magic.md, Stage M16), held by the
  * casting (game/magic/magic.ts, `Spellcasting.top`).
  *
- * - **Before the parts' work** (`work`): Finger of Death, Project Image, Regenerate, Resurrection,
- *   a second body (Clone), Feeblemind, a body of iron, Invulnerability, a prismatic wall, Time Stop,
- *   the Wail of the Banshee, a Weird, and a wish.
- * - **After it** (`after`): plants withering (Mass Wilting), and a burning cloud that drifts
- *   (Incendiary Cloud).
- * - **Delayed Blast Fireball:** a spell set to go off after a while (`delay`), stronger for waiting.
+ * - **Before the parts' work** (`work`): Pointing Death, Send a Likeness, Grow Anew, Resurrection,
+ *   a second body (Second Body), Empty the Mind, a body of iron, Invulnerability, a prismatic wall, Stop Time,
+ *   the The Keening, a Waking Nightmare, and a wish.
+ * - **After it** (`after`): plants withering (Great Withering), and a burning cloud that drifts
+ *   (Burning Cloud).
+ * - **Waiting Fire:** a spell set to go off after a while (`delay`), stronger for waiting.
  * - **Hooks:** the wanderer waking in their second body when they die (game/body-care.ts), the world
  *   standing still (game/session.ts), the image's eyes (game/session-wiring.ts), the feebleminded who
  *   cannot talk (game/town/conversation.ts), a priest who raises the dead for a fee.
@@ -38,7 +38,7 @@ interface Clone {
   ready: number;
 }
 
-/** A spell waiting to go off (Delayed Blast Fireball). */
+/** A spell waiting to go off (Waiting Fire). */
 interface Waiting {
   sp: SpellData;
   power: number;
@@ -63,7 +63,7 @@ export class TopRank {
   clone: Clone | null = null;
   /** The feebleminded (by a person's id): until when, and when they next try to throw it off. */
   private feeble = new Map<string, { until: number; next: number }>();
-  /** When the wanderer's lost parts grow back (Regenerate), if they will. */
+  /** When the wanderer's lost parts grow back (Grow Anew), if they will. */
   private regrow = -1;
   private waiting: Waiting[] = [];
   /** A drifting cloud: the made things of its fire, and when it next drifts. */
@@ -115,7 +115,7 @@ export class TopRank {
     return null;
   }
 
-  /** Death outright on a failed resisting (Constitution), a grievous withering else; Finger of Death raises a person it kills. */
+  /** Death outright on a failed resisting (Constitution), a grievous withering else; Pointing Death raises a person it kills. */
   private deathOn(sp: SpellData, power: number, others: Struck[], raise: boolean): string {
     const g = this.g, told: string[] = [];
     if (!raise) this.s.people.hearPlayer(g, { x: g.px, y: g.py, z: g.z, loud: 120, kind: 'shout', what: 'a wail that stops the heart' });
@@ -131,7 +131,7 @@ export class TopRank {
       }
       const [x, y] = t.kind === 'person' ? [t.r.x, t.r.y] : t.kind === 'beast' ? [t.a.x, t.a.y] : [g.px, g.py];
       this.mc.aftermath(t, true);
-      // Finger of Death: a person it kills rises to serve, for a day.
+      // Pointing Death: a person it kills rises to serve, for a day.
       if (raise && h.dead && t.kind === 'person') {
         const r = this.s.servants.raise({ name: sp.name, effect: 'bind', elements: ['death'], emit: 'touch', duration: 'day', power, components: ['signs'] }, power, [x, y], 86400);
         if (/rises to serve/.test(r)) told.push('and rises again to serve you');
@@ -148,7 +148,7 @@ export class TopRank {
     return this.g.dice.random() < Math.max(0.05, Math.min(0.9, (con * 5 - power * 4) / 100 + 0.2));
   }
 
-  /** Project Image: an image of the wanderer at a place, held. */
+  /** Send a Likeness: an image of the wanderer at a place, held. */
   private image(sp: SpellData, power: number, at: [number, number]): string {
     const g = this.g;
     if (!g.map.passable(at[0], at[1])) return `You cast ${sp.name}, but there is no room there for your image.`;
@@ -180,7 +180,7 @@ export class TopRank {
     return st?.at && st.at.z === this.g.z ? [st.at.x, st.at.y] : null;
   }
 
-  /** Regenerate: healing fast for its time, and the lost parts grown back by its end. */
+  /** Grow Anew: healing fast for its time, and the lost parts grown back by its end. */
   private regenerate(sp: SpellData, power: number, on: Struck[], lasts: number): string {
     const g = this.g, until = g.time + Math.max(600, lasts < 0 ? 3600 : lasts), told: string[] = [];
     for (const t of on) {
@@ -271,7 +271,7 @@ export class TopRank {
     return this.resurrect(null, [this.g.px, this.g.py], true);
   }
 
-  /** Clone: a second body begun where the wanderer stands. */
+  /** Second Body: a second body begun where the wanderer stands. */
   private growClone(sp: SpellData): string {
     const g = this.g;
     if (g.z !== null) return `You cast ${sp.name}, but a second body will not grow below the ground.`;
@@ -349,7 +349,7 @@ export class TopRank {
     return n;
   }
 
-  // ---- A Weird ---------------------------------------------------------------------------------------
+  // ---- A Waking Nightmare ---------------------------------------------------------------------------------------
 
   private weird(sp: SpellData, power: number, others: Struck[]): string {
     const keys = others.map((t) => (t.kind === 'person' ? `p:${t.r.p.id}` : t.kind === 'beast' ? t.a.id : '')).filter(Boolean);
@@ -359,7 +359,7 @@ export class TopRank {
     return `You cast ${sp.name}: shapes of terror rise before those about the place${n ? `, and ${n} of them cr${n > 1 ? 'y' : 'ies'} out` : ''}.`;
   }
 
-  /** The Weird at work: each held either shakes it off, or is terrified and wounded in mind. Returns how many it took. */
+  /** The Waking Nightmare at work: each held either shakes it off, or is terrified and wounded in mind. Returns how many it took. */
   private fears(power: number, keys: string[]): number {
     const g = this.g, st = this.magic()?.has('weird', g.time);
     let n = 0;
@@ -456,7 +456,7 @@ export class TopRank {
     return `You cast ${sp.name}: ${got}. It costs you: you feel ${years > 1 ? `${years} years` : 'a year'} older, and worn to the bone.${lost}`;
   }
 
-  // ---- Delayed Blast Fireball ------------------------------------------------------------------------
+  // ---- Waiting Fire ------------------------------------------------------------------------
 
   /** A spell set to go off after a while, at the place it was sent. Returns the telling. */
   delay(sp: SpellData, power: number, t: SpellTarget, at: [number, number]): string {
@@ -472,7 +472,7 @@ export class TopRank {
   after(sp: SpellData, power: number, struck: Struck[], tiles: [number, number][], at: [number, number], props: Set<string>): string[] {
     const out: string[] = [];
     const adds = new Set(topAfterOf(sp));
-    // Unbind with the Mind mends a mind broken by Feeblemind.
+    // Unbind with the Mind mends a mind broken by Empty the Mind.
     if (sp.effect === 'unbind' && props.has('mental') && this.mend(struck)) out.push('a broken mind mends');
     void power;
     if (adds.has('wilt')) {

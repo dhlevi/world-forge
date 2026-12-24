@@ -249,6 +249,12 @@ export class Conversation {
       this.note(`You share no language with ${who}, who speaks ${gr.tongue}: you can make yourself understood only by signs.`);
       return;
     }
+    // One who is hurt is asked of it before anything else (game/town/concern.ts), and told where to have it seen to.
+    const hurt = this.s.concern.line(this.r);
+    if (hurt) {
+      const at = v > -12 && this.r.p.age >= 13 && this.fee() === null ? this.s.concern.where() : null;
+      this.say(at ? `${hurt} There is ${at}.` : hurt);
+    }
     if (gr.level < GRASP.talk) this.note(`You know only a little ${gr.tongue}: enough for the simplest questions.`);
     if (v > -12 && !this.s.people.opinions.has(this.r.p.id, 'name') && said === 0 && !this.guarded()) this.introduce();
   }
@@ -346,7 +352,7 @@ export class Conversation {
   }
   options(): TalkOption[] {
     if (this.over) return [{ id: 'bye', label: 'Leave them be' }];
-    // A mind broken by magic (Stage M16: Feeblemind): there is no talking with them.
+    // A mind broken by magic (Stage M16: Empty the Mind): there is no talking with them.
     if (this.s.magic.top.feebleminded(this.r)) return [{ id: 'bye', label: 'Leave them be (they stare, and mumble nonsense)' }];
     const v = this.regard(), cold = v <= -12;
     const out: TalkOption[] = [];

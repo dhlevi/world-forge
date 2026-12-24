@@ -158,7 +158,7 @@ export class Herbs extends FieldWork {
     this.g.map.setObjectAt(x, y, null, objectId(this.ready(x, y, p) ? PATCH_TILE[p.kind] : 'patch_bare')!);
   }
 
-  /** A patch renewed by magic (Stage M14: Plant Growth): ready again, whatever was picked. Returns whether one was there to renew. */
+  /** A patch renewed by magic (Stage M14: Green Growth): ready again, whatever was picked. Returns whether one was there to renew. */
   renew(x: number, y: number): boolean {
     const p = this.patchAt(x, y), r = this.recs.get(`${x},${y}`);
     if (!p || !r?.at) return false;
@@ -168,7 +168,7 @@ export class Herbs extends FieldWork {
     return true;
   }
 
-  /** A patch withered by magic (Stage M15: Mass Wilting): cut back as if picked now. Returns whether there was one. */
+  /** A patch withered by magic (Stage M15: Great Withering): cut back as if picked now. Returns whether there was one. */
   wither(x: number, y: number): boolean {
     const p = this.patchAt(x, y);
     if (!p) return false;

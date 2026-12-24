@@ -18,6 +18,10 @@ import type { MarketNode } from '../../worker/protocol';
 import type { PlaySession } from '../session';
 
 const DAY = 86400;
+/** Pirates off the colonies, and among a sea power's islands, against the Old World's seas (1); off the wild New World, and far from any port. */
+const COLONY = 1.8, NAVAL = 1.5, WILD = 0.15, OPEN = 0.4;
+/** How far the trade of a colony or a sea power draws them, and how far from any port is far (km). */
+const RICH_KM = 900, FAR_KM = 1500;
 
 /** What has passed between a port's captain and the wanderer. */
 export interface Rover {
@@ -58,7 +62,7 @@ export class Rovers {
     const nodes = this.s.markets.nodes;
     if (!this.homes || this.from !== nodes) {
       this.from = nodes;
-      this.homes = (nodes ?? []).filter((m) => m.port && (this.s.piracy.haven(m.id) || (m.crime ?? 0) >= LAWLESS));
+      this.homes = (nodes ?? []).filter((m) => m.port && (!m.nw || m.colony || this.s.piracy.d.havens.includes(m.id)) && (this.s.piracy.haven(m.id) || (m.crime ?? 0) >= LAWLESS));
     }
     return this.homes;
   }
@@ -89,7 +93,23 @@ export class Rovers {
   /** How much more likely pirates are in these waters than in any (a voyage's day: game/water/voyages.ts). */
   danger(lon: number, lat: number): number {
     const n = this.about(lon, lat, RANGE_KM / 2)[0];
-    return this.ports().length ? (n ? 1 + 0.8 * (1 - n.km / (RANGE_KM / 2)) : 0.7) : 1;
+    return this.waters(lon, lat) * (this.ports().length ? (n ? 1 + 0.8 * (1 - n.km / (RANGE_KM / 2)) : 0.7) : 1);
+  }
+  /**
+   * How thick pirates are in the waters of a place, for what goes by there to be robbed (from play, 24 December 2026): most off the colonies
+   * and among the islands of a sea power; as ever in the Old World; and hardly any off the wild shores of the New, or far from any port.
+   */
+  waters(lon: number, lat: number): number {
+    const ports = (this.s.markets.nodes ?? []).filter((m) => m.port);
+    if (!ports.length) return 1;
+    let near = Infinity, wild = false, k = 0;
+    for (const m of ports) {
+      const km = kmBetween(lon, lat, m.lon, m.lat);
+      if (km < near) [near, wild] = [km, !!m.nw && !m.colony];
+      const rich = m.colony ? COLONY : m.sea ? NAVAL : 0;
+      if (rich && km < RICH_KM) k = Math.max(k, 1 + (rich - 1) * (1 - 0.5 * (km / RICH_KM)));
+    }
+    return k || (wild ? WILD : near > FAR_KM ? OPEN : 1);
   }
 
   // ---- What passes between them ---------------------------------------------------------------------
@@ -138,6 +158,13 @@ export class Rovers {
   news(siteId: string | null | undefined): string[] {
     const m = siteId ? this.s.markets.at(siteId) : undefined, week = Math.floor(this.now / (7 * DAY));
     if (!m?.port) return [];
+    const said = this.told(m, week), w = this.waters(m.lon, m.lat);
+    // (What the waters are like, where nobody is spoken of by name.)
+    if (!said.length && w >= 1.25) return [m.colony ? 'Half of what leaves here for home goes in company, for the pirates. The other half ought to.' : 'With this many islands, there is always one with a pirate behind it. Ask who else is sailing your way.'];
+    if (!said.length && w <= WILD) return ['Pirates? Here? Who would they rob?'];
+    return said;
+  }
+  private told(m: MarketNode, week: number): string[] {
     return this.about(m.lon, m.lat).filter((x) => x.at.id !== m.id || !this.s.piracy.haven(m.id)).slice(0, 2).map(({ c, at }) => {
       const x = this.rec(c.home), k = hashString(`${this.seed}#rovernews#${m.id}#${c.home}#${week}`) % 5;
       x.heard = true;

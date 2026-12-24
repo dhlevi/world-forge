@@ -20,7 +20,7 @@ import type { PlaySession } from '../session';
 
 /** The focuses worked here. */
 export const CANTRIP_FOCUSES = new Set(['regard', 'deed', 'wear', 'words', 'voice', 'tongues', 'lore', 'food', 'familiar', 'bond', 'metal', 'trait', 'size', 'message']);
-/** A trait raised (Stage M13: Enhance Ability): by the power, at most this much. */
+/** A trait raised (Stage M13: Heighten): by the power, at most this much. */
 export const TRAIT_MOST = 6;
 /** Grown or shrunk (Stage M13): strength and agility moved so; a person or beast's blows and bulk scaled so. */
 export const SIZE_STRENGTH = 3, SIZE_AGILITY = 2, GROWN = 1.5, SHRUNK = 0.6;
@@ -212,7 +212,7 @@ export class CantripWorks {
     if (t) this.s.talking.speak(t.r, t.dx, t.dy);
   }
 
-  // ---- Stage M12: Booming Voice, Comprehend Language, Identify, Conjure Food -------------------------
+  // ---- Stage M12: Booming Voice, Gift of Tongues, Read a Thing, Conjure Food -------------------------
 
   private voice(sp: SpellData, power: number, struck: Struck[]): string {
     const lasts = this.mc.lasts(sp, 60), until = lasts < 0 ? -1 : this.g.time + lasts;
@@ -234,7 +234,7 @@ export class CantripWorks {
     if (sk) sk.tongues = a?.get(Magic)?.has('tongues', now) ? TONGUES_LEVEL : 0;
   }
 
-  /** The things that may be known by magic (Identify): carried things with a spell, a curse, a brew or an ingredient's virtues. */
+  /** The things that may be known by magic (Read a Thing): carried things with a spell, a curse, a brew or an ingredient's virtues. */
   knowable(): Item[] {
     const inv = this.s.player?.get(Inventory);
     return (inv?.d.items ?? []).filter((it) => !!it.imbued || !!it.curse || !!it.potion || !!ingredientOfItem(it));
@@ -264,7 +264,7 @@ export class CantripWorks {
     return `You cast ${sp.name} on your ${name}: ${told.join('; ')}.`;
   }
 
-  /** Beast Bond: the senses of a familiar or a servant beast shared (the one struck, or the familiar). */
+  /** A Beast's Eyes: the senses of a familiar or a servant beast shared (the one struck, or the familiar). */
   private bond(sp: SpellData, power: number, struck: Struck[]): string {
     const sv = this.s.servants, b = struck.find((x) => x.kind === 'beast');
     const rec = b && b.kind === 'beast' ? sv.recOf(b.a) : sv.bondable()[0];
@@ -288,7 +288,7 @@ export class CantripWorks {
     return `You cast ${sp.name}: ${n > 1 ? `${n} loaves of plain bread` : 'a loaf of plain bread'}, warm as if from the oven, ${n > 1 ? 'are' : 'is'} in your hands. It will not keep long.`;
   }
 
-  // ---- Stage M13: Heat Metal, Enhance Ability, Enlarge/Reduce, Animal Messenger ----------------------
+  // ---- Stage M13: Searing Metal, Heighten, Enlarge/Reduce, Winged Messenger ----------------------
 
   private metal(sp: SpellData, power: number, struck: Struck[]): string {
     const lasts = this.mc.lasts(sp), secs = Math.min(600, Math.max(12, lasts < 0 ? 120 : lasts)), told: string[] = [];
@@ -359,7 +359,7 @@ export class CantripWorks {
     t.boost = boost;
   }
 
-  /** Animal Messenger: word to one of the wanderer's people, carried by the familiar or a small beast near. */
+  /** Winged Messenger: word to one of the wanderer's people, carried by the familiar or a small beast near. */
   private message(sp: SpellData): string {
     const g = this.g, key = this.to;
     this.to = null;

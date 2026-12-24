@@ -250,7 +250,7 @@ export class Servants {
     return [...this.list].sort((a, b) => (a.kind === 'familiar' ? -1 : 0) - (b.kind === 'familiar' ? -1 : 0));
   }
 
-  /** Where the servant bonded to the wanderer stands (Stage M12: Beast Bond), to see from; null if none or not on this map. */
+  /** Where the servant bonded to the wanderer stands (Stage M12: A Beast's Eyes), to see from; null if none or not on this map. */
   bondEyes(): [number, number] | null {
     const st = this.s.player?.get(Magic)?.has('bond', this.g.time);
     const rec = st?.beast ? this.list.find((x) => x.id === st.beast) : undefined;

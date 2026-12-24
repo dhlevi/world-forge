@@ -42,6 +42,9 @@ interface Layer {
   area: Uint16Array;
 }
 
+/** Chunks kept: when there are more than so many, those farther than so many chunks off are let go until so many are left (never the latest few to come). */
+const CHUNKS_MOST = 260, CHUNKS_KEPT = 180, CHUNKS_NEAR = 6, CHUNKS_LATEST = 60;
+
 export class GameMap {
   private chunks = new Map<string, ChunkData>();
   /** The same chunks and their floors by numeric key, for fast lookups. */
@@ -82,6 +85,33 @@ export class GameMap {
     this.fastLayers.set(nkey(c.cx, c.cy), ls);
     this.pending.delete(k);
     for (const r of c.roofs ?? []) if (!this.roofs.has(r.id)) this.roofs.set(r.id, r);
+  }
+
+  /**
+   * Lets go of the chunks far from a place, once there are many (asked for again when the wanderer comes back; what was changed there and what
+   * was seen of it are kept apart). Not the last to come, which may be wanted somewhere the wanderer is about to be; nor those `keep` holds to.
+   */
+  trim(tx: number, ty: number, keep: (cx: number, cy: number) => boolean = () => false): void {
+    if (this.chunks.size <= CHUNKS_MOST) return;
+    const cx0 = Math.floor(tx / CHUNK), cy0 = Math.floor(ty / CHUNK), all = [...this.chunks.values()], far = (c: ChunkData) => Math.max(Math.abs(c.cx - cx0), Math.abs(c.cy - cy0));
+    const go = all.slice(0, -CHUNKS_LATEST).filter((c) => far(c) > CHUNKS_NEAR && !keep(c.cx, c.cy)).sort((a, b) => far(b) - far(a)).slice(0, all.length - CHUNKS_KEPT);
+    if (!go.length) return;
+    for (const c of go) {
+      const k = key(c.cx, c.cy), n = nkey(c.cx, c.cy);
+      this.chunks.delete(k);
+      this.layers.delete(k);
+      this.fast.delete(n);
+      this.fastLayers.delete(n);
+    }
+    // The roofs of the houses gone with them.
+    const still = new Set<string>();
+    for (const c of this.chunks.values()) for (const r of c.roofs ?? []) still.add(r.id);
+    for (const c of go) for (const r of c.roofs ?? []) if (!still.has(r.id)) this.roofs.delete(r.id);
+  }
+
+  /** The chunks here now. */
+  get size(): number {
+    return this.chunks.size;
   }
 
   /** The roofs over any part of a box of tiles. */

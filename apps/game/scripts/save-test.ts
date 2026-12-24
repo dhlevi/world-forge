@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readSave, versionNote, type SaveFile } from '../src/game/save';
+import { Magic } from '../src/actors/components/magic';
 import { checkSave, SAVE_VERSION } from '../src/game/migrate';
 import { Actor } from '../src/actors/actor';
 import '../src/actors/cast';
@@ -70,6 +71,11 @@ if (camps?.character) {
   const a = Actor.fromJSON(camps.character);
   ok(a.need(Needs).d.wet === 35 && a.need(Skills).d.dice === 12345, 'camps: wetness and the dice are kept as they were');
   ok(camps.ground.length === 1 && camps.ground[0][2][0].def === 'bread' && camps.camps.length === 1 && camps.camps[0].wood === 6, 'camps: things on the ground and the camp are kept');
+}
+const spells = loaded.get('save-v7-before-spell-names.json');
+if (spells?.character) {
+  const m = Actor.fromJSON(spells.character).need(Magic);
+  ok(m.d.spells.map((x) => x.name).join() === 'Unseen Mail,Short Step,My Own' && m.d.states[0].spell === 'Unseen Mail', `spell names: those known and at work have their new names, and one's own is kept (${m.d.spells.map((x) => x.name).join(', ')})`);
 }
 const halfling = loaded.get('save-v5-before-sizes.json');
 if (halfling?.character) {

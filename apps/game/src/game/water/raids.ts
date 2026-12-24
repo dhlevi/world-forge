@@ -36,7 +36,7 @@ export class Raids {
   /** The chance that a ship lying where she does is come after in a day; and by whom. */
   chance(ship: OwnShip): { p: number; home?: string } {
     if (ship.at.port || ship.due !== undefined || HULLS[ship.hull].river || ship === this.s.ships.aboard()) return { p: 0 };
-    let p = RAID_DAY, home: string | undefined, most = 0;
+    let p = RAID_DAY * this.s.rovers.waters(ship.at.lon, ship.at.lat), home: string | undefined, most = 0;
     for (const x of this.s.rovers.about(ship.at.lon, ship.at.lat).slice(0, 3)) {
       const w = RAID_ROVER * (1 - x.km / RANGE_KM) * (this.s.rovers.d.by[x.c.home]?.grudge ? 2 : 1);
       p += w;

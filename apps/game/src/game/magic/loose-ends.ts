@@ -6,13 +6,13 @@
  * - **A fire grown or damped** (the focus a fire).
  * - **Flour** thrown shows the unseen (game/alchemy/oils.ts asks).
  * - **Falling** when flight ends over a pit or deep water.
- * - **Iron Body:** unarmed blows as maces (rules/combat.ts), poison kept off (actors/health.ts).
- * - **Phantasms** a hostile mage lays on the wanderer (their blows go wide), and True Seeing, which
+ * - **Body of Iron:** unarmed blows as maces (rules/combat.ts), poison kept off (actors/health.ts).
+ * - **Phantasms** a hostile mage lays on the wanderer (their blows go wide), and Clear Sight, which
  *   is not fooled by them.
  * - **Scrying a place:** Sense with the Mind or the Spirit at a circle or a known town.
- * - **Water Walk on another**, person or beast: their ways found over water (world/population.ts,
+ * - **Walk on Water on another**, person or beast: their ways found over water (world/population.ts,
  *   world/fauna.ts ask).
- * - **Crops grown** (Plant Growth): a field's crops bettered, farm work about there paying more, food
+ * - **Crops grown** (Green Growth): a field's crops bettered, farm work about there paying more, food
  *   in the market cheaper, this season.
  * - **The travel map:** a familiar on its way with a message, the second body, and the circles.
  * - (Werefolk, first here, are lycanthropy's now: game/magic/lycanthropy.ts.)
@@ -143,7 +143,7 @@ export class LooseEnds {
     return out;
   }
 
-  /** Plant Growth over fields (rules/loose-ends.ts, `growsPlants`; game/magic/third-rank.ts calls it): the crops bettered. */
+  /** Green Growth over fields (rules/loose-ends.ts, `growsPlants`; game/magic/third-rank.ts calls it): the crops bettered. */
   bless(sp: SpellData, tiles: [number, number][]): string | null {
     if (!growsPlants(sp)) return null;
     const g = this.g;

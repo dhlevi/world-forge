@@ -1,6 +1,6 @@
 /**
  * The far works of the high ranks (docs/design/magic.md, Stage M15), held by `HighRank.far`: circles
- * of passage (Teleportation Circle) and the colleges' circles, the way found (Find the Path), flesh
+ * of passage (Draw a Waygate) and the colleges' circles, the way found (Know the Way), flesh
  * turned to stone and back (the focus stone), and a lore of people and places.
  *
  * - **Circles:** Create with Space, the focus a circle, where the wanderer stands under the open sky:

@@ -63,7 +63,7 @@ export class BodyCare {
   /** The wanderer has died: the game ends, saved as dead (combat.md, permadeath). */
   die(beyondHelp = false): void {
     if (this.s.state.dead && !beyondHelp) return;
-    // A second body grown (Stage M16: Clone): the wanderer wakes in it.
+    // A second body grown (Stage M16: Second Body): the wanderer wakes in it.
     if (!beyondHelp && this.s.magic.top.wake()) return;
     const game = this.s.game, h = this.s.health();
     // The company by: they may bring the wanderer away (docs/design/party.md, P5).

@@ -174,6 +174,7 @@ import { BodyCare } from './body-care';
 import { Footing } from './footing';
 import { Senses } from './senses';
 import { Focus } from './focus';
+import { Concern } from './town/concern';
 import { Talking } from './town/talking';
 import { nameAfterTowns, registerWorldIllnesses } from './sickness/world-illnesses';
 import { signLine } from './draw/signs';
@@ -354,6 +355,8 @@ export class PlaySession {
   readonly focus = new Focus(this);
   /** Talking with and looking over the people about (game/town/talking.ts). */
   readonly talking = new Talking(this);
+  /** What people make of a wanderer who is hurt (game/town/concern.ts). */
+  readonly concern = new Concern(this);
   /** People struck and at the wanderer's mercy, and the law (game/law/justice.ts). */
   readonly justice: Justice = new Justice(this);
   /** The arrest and the court, as the wanderer goes through them (game/law/court.ts; docs/design/justice.md). */
@@ -1141,6 +1144,7 @@ export class PlaySession {
     const horse = objectIdOf('horse');
     if (horse !== undefined) for (let i = 0; i < c.object.length; i++) if (c.object[i] === horse) c.object[i] = 0;
     this.map.add(c);
+    this.map.trim(this.game.px, this.game.py, (cx, cy) => this.deck.holds(cx, cy));
     if (this.needFooting && this.game.ensureFooting()) this.needFooting = false;
     if (this.setDown) this.offThePit();
     if (this.state.mode === 'local') this.game.refresh();

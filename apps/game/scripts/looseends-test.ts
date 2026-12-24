@@ -1,8 +1,8 @@
 /**
  * The loose ends of magic (docs/design/magic.md, Stage M17): Touch of Cold stopping healing, a fire
  * grown and damped, flour showing the unseen, a fall when flight ends over a pit, an iron body's fists
- * and its keeping off of poison, a phantasm and True Seeing, the travel map's marks, a place scried,
- * a spell sent from an image, werefolk, a familiar's errands, Water Walk on another, and crops grown.
+ * and its keeping off of poison, a phantasm and Clear Sight, the travel map's marks, a place scried,
+ * a spell sent from an image, werefolk, a familiar's errands, Walk on Water on another, and crops grown.
  * npx tsx apps/game/scripts/looseends-test.ts (exits non-zero on a failure).
  */
 import '../src/actors/cast';
@@ -87,9 +87,9 @@ console.log('touch of cold, a fire, flour, a fall, an iron body');
   s.game.map.setObjectAt(X, Y, null, 0);
   // (Bo, set on, had the wanderer draw a knife: put away, for bare fists.)
   if (s.armsDrawn.drawn().length) s.armsDrawn.toggle();
-  mg.add({ kind: 'ironbody', until: s.game.time + 600, power: 8, spell: 'Iron Body' });
+  mg.add({ kind: 'ironbody', until: s.game.time + 600, power: 8, spell: 'Body of Iron' });
   const punch = armsOf(s.player!.need(Inventory)).blows.find((b) => b.id === 'punch');
-  ok(punch?.kind === 'crush' && punch.sev >= 6, `Iron Body: the fist strikes as a mace (${punch?.kind} ${punch?.sev})`);
+  ok(punch?.kind === 'crush' && punch.sev >= 6, `Body of Iron: the fist strikes as a mace (${punch?.kind} ${punch?.sev})`);
   ok(h.poison('blood', 0.5) === 0, 'and takes no poison');
   s.dispose();
 }
@@ -101,11 +101,11 @@ console.log('a phantasm, true seeing, marks, scrying, an image');
   castAt(s, S({ name: 'Phantasm', effect: 'alter', elements: ['light', 'mind'], emit: 'target', power: 4 }), { kind: 'self' }, [X, Y]);
   dice(s, 0.1);
   ok(!!mg.has('phantasm', s.game.time) && s.magic.looseEnds.phantasmMiss(), 'a phantasm on the wanderer: blows go wide');
-  mg.add({ kind: 'truesight', until: s.game.time + 600, power: 6, spell: 'True Seeing' });
-  ok(!s.magic.looseEnds.phantasmMiss(), 'True Seeing is not fooled');
+  mg.add({ kind: 'truesight', until: s.game.time + 600, power: 6, spell: 'Clear Sight' });
+  ok(!s.magic.looseEnds.phantasmMiss(), 'Clear Sight is not fooled');
   dice(s, 0.99);
   s.player!.need(Inventory).d.items.push(makeItem('gem', { quality: 'fine' }));
-  castAt(s, S({ name: 'Teleportation Circle', effect: 'create', elements: ['space'], emit: 'self', duration: 'day', focus: 'circle' }), { kind: 'self' }, [X, Y]);
+  castAt(s, S({ name: 'Draw a Waygate', effect: 'create', elements: ['space'], emit: 'self', duration: 'day', focus: 'circle' }), { kind: 'self' }, [X, Y]);
   const marks = s.magic.looseEnds.marks();
   ok(marks.some((m) => /circle/.test(m.name)), 'the travel map marks a circle');
   // Scrying a circle far off: the people there seen.
@@ -116,7 +116,7 @@ console.log('a phantasm, true seeing, marks, scrying, an image');
   await new Promise((r) => setTimeout(r, 20));
   ok(/In the vision of/.test(logText(s)), `Scrying a place: the vision of it (${logText(s).slice(-90)})`);
   // A spell sent from an image.
-  mg.add({ kind: 'image', until: -1, power: 7, spell: 'Project Image', at: { x: X + 10, y: Y, z: null } });
+  mg.add({ kind: 'image', until: -1, power: 7, spell: 'Send a Likeness', at: { x: X + 10, y: Y, z: null } });
   const from = (s.magic as unknown as { imageOrigin: (sp: SpellData, t: unknown) => [number, number] | null }).imageOrigin(S({}), tile(X + 12, Y));
   ok(from?.[0] === X + 10, 'a spell at a place nearer the image is sent from it');
   s.dispose();
@@ -141,7 +141,7 @@ console.log('werefolk, a familiar, water walk, crops');
   s.shapes.restorePerson(w.p.id);
   ok(!s.magic.lycan.folk.changed(w), 'Moonlight calls it back to its own shape');
   // A familiar: fetching, scouting, keeping watch.
-  s.servants.familiar(S({ name: 'Find Familiar', effect: 'bind', elements: ['life', 'spirit'], emit: 'self', focus: 'familiar' }), 3, []);
+  s.servants.familiar(S({ name: 'Call a Familiar', effect: 'bind', elements: ['life', 'spirit'], emit: 'self', focus: 'familiar' }), 3, []);
   const ring = makeItem('ring');
   s.game.ground.put(X + 4, Y + 1, [ring]);
   ok(s.servants.actions(X + 4, Y + 1).some((a) => a.id === 'fam-fetch'), 'a familiar may be sent to fetch a small thing');
@@ -155,13 +155,13 @@ console.log('werefolk, a familiar, water walk, crops');
   const fa = s.servants.animalOf(fam)!;
   await s.servants.act('fam-watch', fa.x, fa.y);
   ok(s.servants.watching(), 'and it keeps watch');
-  // Water Walk on Bo.
+  // Walk on Water on Bo.
   here(s, 'Bo', X - 1, Y);
   const bo = byId(s, 'Bo');
-  castAt(s, S({ name: 'Water Walk', effect: 'shape', elements: ['water'], form: 'flowing', emit: 'touch', duration: 'minutes' }), at(s, 'Bo'), [X - 1, Y]);
-  ok(s.magic.looseEnds.walksWater(bo) && s.people.mapOf(s.game, bo).passableAt(X - 3, Y, null) && !s.game.map.passableAt(X - 3, Y, null), 'Water Walk on Bo: the water is ground to him');
-  const grown = castAt(s, { name: 'Plant Growth', effect: 'create', elements: ['life'], emit: 'ground', duration: 'instant', power: 4, components: ['signs'] }, tile(X - 6, Y), [X - 6, Y]);
-  ok(/crops/.test(grown), `Plant Growth over a field: the crops bettered (${grown})`);
+  castAt(s, S({ name: 'Walk on Water', effect: 'shape', elements: ['water'], form: 'flowing', emit: 'touch', duration: 'minutes' }), at(s, 'Bo'), [X - 1, Y]);
+  ok(s.magic.looseEnds.walksWater(bo) && s.people.mapOf(s.game, bo).passableAt(X - 3, Y, null) && !s.game.map.passableAt(X - 3, Y, null), 'Walk on Water on Bo: the water is ground to him');
+  const grown = castAt(s, { name: 'Green Growth', effect: 'create', elements: ['life'], emit: 'ground', duration: 'instant', power: 4, components: ['signs'] }, tile(X - 6, Y), [X - 6, Y]);
+  ok(/crops/.test(grown), `Green Growth over a field: the crops bettered (${grown})`);
   s.dispose();
 }
 

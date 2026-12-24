@@ -183,7 +183,7 @@ export interface Animal {
   led?: boolean;
   /** Unseen by magic until then (Stage M14; game/magic/third-rank.ts). */
   unseen?: number;
-  /** Walking on water by magic until then (Stage M17: Water Walk). */
+  /** Walking on water by magic until then (Stage M17: Walk on Water). */
   waterwalk?: number;
   /** A curse laid on it (game/magic/cursing.ts, Stage M5), by its kind: weakened, it acts every other turn. Not saved. */
   cursed?: string;
@@ -607,7 +607,7 @@ export class Fauna {
     if (a.alt > 0 && !a.perched) return true;
     const gd = GROUND_TILES[g.map.groundAt(x, y, this.lv)];
     if (!gd) return false;
-    // Or one that walks on water by magic (docs/design/magic.md, Stage M17: Water Walk).
+    // Or one that walks on water by magic (docs/design/magic.md, Stage M17: Walk on Water).
     if (gd.water) return !!a.s.swims || (gd.water === 'shallow' && SIZE_RANK[a.s.size] >= 2) || (a.waterwalk ?? 0) > g.time;
     if (gd.name.startsWith('floor_') && a.s.home === 'wild') return false;
     return g.map.passableAt(x, y, this.lv);

@@ -104,7 +104,9 @@ export interface RouteOptions {
 
 export class TravelGrid {
   private cells = new Map<number, TravelCell>();
-  private roadIdx: Map<number, Seg[]> | null = null;
+  private roadIdx: Map<number, number[]> | null = null;
+  /** The villages' tracks in lon/lat, by 0.05° bucket. */
+  private tracks = new Map<number, Seg[]>();
 
   constructor(readonly lw: LocalWorld) {}
 
@@ -112,25 +114,23 @@ export class TravelGrid {
     return (cx + 1048576) * 2097152 + (cy + 1048576);
   }
 
-  /** Roads and tracks in lon/lat, by 0.05° bucket. */
-  private roads(): Map<number, Seg[]> {
+  /** The world's roads by 0.05° bucket: which stretch of which, two numbers to each (there are some eight hundred thousand). */
+  private roads(): Map<number, number[]> {
     if (this.roadIdx) return this.roadIdx;
-    const idx = new Map<number, Seg[]>();
-    const add = (c: number[][], cls: 'road' | 'track') => {
+    const idx = new Map<number, number[]>();
+    this.lw.world.roads.features.forEach((f, r) => {
+      const c = f.geometry.coordinates;
       for (let i = 0; i + 1 < c.length; i++) {
-        const s: Seg = { ax: c[i][0], ay: c[i][1], bx: c[i + 1][0], by: c[i + 1][1], cls };
-        if (Math.abs(s.ax - s.bx) > 2) continue;
-        for (let ky = Math.floor(Math.min(s.ay, s.by) * 20); ky <= Math.floor(Math.max(s.ay, s.by) * 20); ky++) {
-          for (let kx = Math.floor(Math.min(s.ax, s.bx) * 20); kx <= Math.floor(Math.max(s.ax, s.bx) * 20); kx++) {
-            const k = (kx + 4000) * 8000 + (ky + 2000);
-            let l = idx.get(k);
-            if (!l) idx.set(k, (l = []));
-            l.push(s);
+        if (Math.abs(c[i][0] - c[i + 1][0]) > 2) continue;
+        for (let ky = Math.floor(Math.min(c[i][1], c[i + 1][1]) * 20); ky <= Math.floor(Math.max(c[i][1], c[i + 1][1]) * 20); ky++) {
+          for (let kx = Math.floor(Math.min(c[i][0], c[i + 1][0]) * 20); kx <= Math.floor(Math.max(c[i][0], c[i + 1][0]) * 20); kx++) {
+            const k = (kx + 4000) * 8000 + (ky + 2000), l = idx.get(k);
+            if (l) l.push(r, i);
+            else idx.set(k, [r, i]);
           }
         }
       }
-    };
-    for (const f of this.lw.world.roads.features) add(f.geometry.coordinates, f.properties.cls === 'track' ? 'track' : 'road');
+    });
     this.roadIdx = idx;
     return idx;
   }
@@ -150,7 +150,7 @@ export class TravelGrid {
     const k = (bx + 400) * 1000 + by + 200;
     if (this.blocksDone.has(k)) return;
     this.blocksDone.add(k);
-    const idx = this.roads();
+    const idx = this.tracks;
     for (const f of this.lw.towns.blockAt(bx, by).tracks) {
       const c = f.geometry.coordinates;
       for (let i = 0; i + 1 < c.length; i++) {
@@ -166,21 +166,25 @@ export class TravelGrid {
   /** The best way within reach of a point (lon/lat), if any. */
   private wayAt(lon: number, lat: number): 'road' | 'track' | '' {
     this.ensureBlock(lon, lat);
-    const idx = this.roads();
+    const roads = this.roads(), feats = this.lw.world.roads.features;
     const mLon = 111320 * DMath.cos(lat * DEG), mLat = 110540;
     const reach = STEP_M * 0.6;
+    /** Whether a stretch passes within reach of the point. */
+    const reaches = (lon0: number, lat0: number, lon1: number, lat1: number): boolean => {
+      const ax = (lon0 - lon) * mLon, ay = (lat0 - lat) * mLat, vx = (lon1 - lon) * mLon - ax, vy = (lat1 - lat) * mLat - ay, l2 = vx * vx + vy * vy;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, -(ax * vx + ay * vy) / l2)) : 0, ex = ax + vx * t, ey = ay + vy * t;
+      return ex * ex + ey * ey <= reach * reach;
+    };
     let best: 'road' | 'track' | '' = '';
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      for (const s of idx.get((Math.floor(lon * 20) + dx + 4000) * 8000 + (Math.floor(lat * 20) + dy + 2000)) ?? []) {
-        // Distance from the point to the segment, in metres.
-        const ax = (s.ax - lon) * mLon, ay = (s.ay - lat) * mLat, bx = (s.bx - lon) * mLon, by = (s.by - lat) * mLat;
-        const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy;
-        const t = l2 > 0 ? Math.max(0, Math.min(1, -(ax * vx + ay * vy) / l2)) : 0;
-        const ex = ax + vx * t, ey = ay + vy * t;
-        if (ex * ex + ey * ey > reach * reach) continue;
-        if (s.cls === 'road') return 'road';
+      const k = (Math.floor(lon * 20) + dx + 4000) * 8000 + (Math.floor(lat * 20) + dy + 2000), r = roads.get(k);
+      for (let j = 0; r && j < r.length; j += 2) {
+        const f = feats[r[j]], a = f.geometry.coordinates[r[j + 1]], b = f.geometry.coordinates[r[j + 1] + 1];
+        if (!reaches(a[0], a[1], b[0], b[1])) continue;
+        if (f.properties.cls !== 'track') return 'road';
         best = 'track';
       }
+      for (const s of this.tracks.get(k) ?? []) if (reaches(s.ax, s.ay, s.bx, s.by)) best = 'track';
     }
     return best;
   }

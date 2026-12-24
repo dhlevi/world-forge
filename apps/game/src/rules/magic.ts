@@ -322,7 +322,7 @@ export function schoolOf(sp: SpellData): string {
   const comp = compoundOf(sp)?.id;
   // A form taken (Stage M8) is Transmutation's.
   if (sp.focus === 'form') return 'transmutation';
-  // A Swarm conjured (Stage M11: Infestation) is Conjuration's, though it lives.
+  // A Swarm conjured (Stage M11: Crawling Vermin) is Conjuration's, though it lives.
   if ((comp === 'swarm' || comp === 'thorns') && (fx === 'harm' || fx === 'create')) return 'conjuration';
   if (el.has('life') && ['create', 'alter', 'protect', 'unbind'].includes(fx) && !el.has('death')) return 'restoration';
   if (el.has('water') && sp.elements.length === 1 && fx === 'unbind') return 'restoration';
@@ -555,7 +555,7 @@ export function nameFor(sp: SpellData): string {
   if (sp.focus) {
     const shape = sp.focus === 'form' && sp.shape ? SPECIES_BY_ID.get(sp.shape)?.name : undefined;
     if (shape) return `Shape of the ${shape.split(' ').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')}`;
-    const BY: Record<string, string> = { clean: 'Cleansing', hair: sp.dir === 'shed' ? 'Shearing' : 'Hair Growth', beard: sp.dir === 'shed' ? 'Smooth Chin' : 'Beard Growth', scars: 'Fading of Scars', face: 'A Borrowed Face', limb: 'Regrowing', sex: 'The Turning', regard: 'Friendliness', deed: 'Guidance', wear: 'Mending', words: 'Message', voice: 'Booming Voice', tongues: 'Comprehend Language', lore: 'Identify', food: 'Conjure Food', familiar: 'Find Familiar', bond: 'Beast Bond', metal: 'Heat Metal', trait: `Enhance ${cap(sp.trait ?? 'Ability')}`, size: sp.dir === 'shed' ? 'Reduce' : 'Enlarge', message: 'Animal Messenger' };
+    const BY: Record<string, string> = { clean: 'Cleansing', hair: sp.dir === 'shed' ? 'Shearing' : 'Hair Growth', beard: sp.dir === 'shed' ? 'Smooth Chin' : 'Beard Growth', scars: 'Fading of Scars', face: 'A Borrowed Face', limb: 'Regrowing', sex: 'The Turning', regard: 'Friendliness', deed: 'Guidance', wear: 'Mending', words: 'Message', voice: 'Booming Voice', tongues: 'Gift of Tongues', lore: 'Read a Thing', food: 'Conjure Food', familiar: 'Call a Familiar', bond: "A Beast's Eyes", metal: 'Searing Metal', trait: `Enhance ${cap(sp.trait ?? 'Ability')}`, size: sp.dir === 'shed' ? 'Shrink' : 'Grow', message: 'Winged Messenger' };
     if (BY[sp.focus]) return BY[sp.focus];
   }
   // A curse by its kind; a placed spell a glyph (Stage M4).

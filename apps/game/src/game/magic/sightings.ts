@@ -6,7 +6,7 @@
  * - **A sighting** is kept by the town: of a vampire or a were, who it was (a person's id, the
  *   wanderer, or '' for one not known), whether they were known by face ("outed"), and when.
  *   - **Outed**: one of the folk seen fighting with fangs or feeding, or changing under the moon, or
- *     named by the wanderer (who knows them for one: True Seeing, a tower's master, kin, one risen);
+ *     named by the wanderer (who knows them for one: Clear Sight, a tower's master, kin, one risen);
  *     the wanderer seen drinking, seen changing, or known by face by one who has met them.
  *   - **Not known by face**: the wanderer's monstrous face from Starved on (a disguise: "the vampire of
  *     the town"), the beast unseen at its change; a vampire's pale sleepers.

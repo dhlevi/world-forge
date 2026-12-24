@@ -356,9 +356,9 @@ export function wireBubble(ps: PlaySession): void {
       if (darkFor?.[0] !== id) darkFor = [id, DARK_SIGHT[CULTURES[id.d.culture]?.id ?? ''] ?? 0];
       return Math.max(darkFor[1], ps.magic.darkSight());
     };
-    // Through a bonded beast's eyes (Stage M12: Beast Bond).
+    // Through a bonded beast's eyes (Stage M12: A Beast's Eyes).
     game.eyesElsewhere = () => {
-      // Or an image of the wanderer (Stage M16: Project Image).
+      // Or an image of the wanderer (Stage M16: Send a Likeness).
       const e = ps.magic.top.imageAt() ?? ps.servants.bondEyes();
       return e ? { x: e[0], y: e[1], r: BOND_SIGHT } : null;
     };

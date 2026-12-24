@@ -18,7 +18,7 @@ import { fightOf } from './beasts';
 import type { Arms } from './combat';
 import type { SpellData } from '../actors/components';
 
-/** The form of mist (Stage M14: Gaseous Form): not a beast, but taken as a beast's form is. */
+/** The form of mist (Stage M14: Body of Mist): not a beast, but taken as a beast's form is. */
 export const MIST = 'mist';
 export const MIST_FORM: Species = {
   id: MIST, name: 'mist', plural: 'mists', plan: 'serpent', size: 'medium', temper: 'timid', diet: 'grazer', group: [1, 1], active: 'any', step: 2.4,

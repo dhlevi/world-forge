@@ -52,6 +52,8 @@ export function forgetSites(): void {
 
 /** Plans made lately (a city's takes a moment to make), the most recent last. */
 const plans = new Map<string, PlanFeature[]>();
+/** What the plans kept may hold between them. */
+const PLAN_FEATURES = 45_000;
 
 /** A settlement's plan, kept for a while. */
 /** A settlement's plan, as the local map lays it where the game has one (without the houses left out to open its yards: core local/pockets.ts). */
@@ -64,7 +66,14 @@ export function planOf(towns: TownManager, s: Settlement, local?: { planFeatures
   }
   f = local ? local.planFeatures(s) : towns.planOf(s);
   plans.set(s.id, f);
-  if (plans.size > 24) plans.delete(plans.keys().next().value!);
+  // (By what they hold: a city's is as much as a hundred villages'.)
+  let held = 0;
+  for (const x of plans.values()) held += x.length;
+  for (const [id, x] of plans) {
+    if (held <= PLAN_FEATURES || plans.size <= 2) break;
+    plans.delete(id);
+    held -= x.length;
+  }
   return f;
 }
 
@@ -390,6 +399,8 @@ export interface DrawOpts {
 export function planImage(s: Settlement, towns: TownManager, o: DrawOpts, local?: { planFeatures(s: Settlement): PlanFeature[] } | null): PlanImage {
   const feats = planOf(towns, s, local);
   const ill = o.illustrated ? towns.illustratedPlan(s, feats) : [];
+  // (Drawn once, here: the picture is kept, not its shapes.)
+  towns.forgetIllustration(s.id);
   const fr = new LocalFrame(s.lon, s.lat);
   const size = Math.min(4096, Math.ceil((2 * o.radius) / o.mpp));
   const mpp = (2 * o.radius) / size;

@@ -454,7 +454,7 @@ export class Farming extends FieldWork {
 
   // ---- Magic, and hired hands -----------------------------------------------------------------------
 
-  /** Plant Growth over the wanderer's own crops (game/magic/loose-ends.ts): a third of their growth at a stroke, and in good heart. How many. */
+  /** Green Growth over the wanderer's own crops (game/magic/loose-ends.ts): a third of their growth at a stroke, and in good heart. How many. */
   bless(tiles: [number, number][]): number {
     let n = 0;
     for (const [x, y] of tiles) {

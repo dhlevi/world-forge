@@ -37,6 +37,8 @@ export interface Seg {
   /** Half-width, m. */
   hw: number;
   ground: string;
+  /** Which stretch of the world's roads it is (none: a track's). */
+  k?: number;
 }
 
 /** Road widths (m) by class, as the illustrated plans draw them. */

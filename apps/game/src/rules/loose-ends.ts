@@ -17,7 +17,7 @@ export const PIT_FALL = 6;
 /** Whether a spell stops the healing of those it strikes (Touch of Cold). */
 export const stopsHealing = (sp: SpellData): boolean => sp.effect === 'harm' && sp.elements.length === 1 && sp.elements[0] === 'death' && emit(sp.emit)?.kind === 'touch';
 
-/** Whether a spell lays Water Walk on another (Shape with flowing Water, at one). */
+/** Whether a spell lays Walk on Water on another (Shape with flowing Water, at one). */
 export function waterWalkOther(sp: SpellData): boolean {
   const k = emit(sp.emit)?.kind;
   return sp.effect === 'shape' && sp.elements.length === 1 && sp.elements[0] === 'water' && (sp.form ?? 'flowing') === 'flowing' && (k === 'touch' || k === 'target');

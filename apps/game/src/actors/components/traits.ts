@@ -22,7 +22,7 @@ export class Traits extends Component {
   constructor(public d: TraitsData) {
     super();
   }
-  /** Raised or lowered for a time by magic (Stage M13: Enhance Ability, Enlarge/Reduce; set by game/magic/magic.ts, not saved). */
+  /** Raised or lowered for a time by magic (Stage M13: Heighten, Enlarge/Reduce; set by game/magic/magic.ts, not saved). */
   boost: Partial<Record<string, number>> = {};
   /** A trait or sense. */
   get(a: Attribute): number {

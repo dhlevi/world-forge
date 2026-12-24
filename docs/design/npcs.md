@@ -782,3 +782,10 @@ its own design (combat.md).
 
 - The cap for the out-of-doors crowd, once measured in play.
 - How fast opinions and reputations drift back to neutral, and how far news of a deed travels.
+
+## People and the wanderer's wounds, as built (24 December 2026; backlog N50)
+
+`game/town/concern.ts`; tested in `hurt-test.ts`. A wanderer looks **hurt** when bleeding (200 ml an hour), pale or in plain pain, and **badly hurt** at three
+times that bleeding, a quarter of their blood gone, or in great pain. Then someone who sees it from within five tiles says so, no more than one in 45
+seconds and the same person every four hours: a healer, the watch, a child, one who dislikes the wanderer, and anyone else, each in their own way.
+Spoken to, they speak of it after the greeting, and say where it can be seen to and which way that lies.

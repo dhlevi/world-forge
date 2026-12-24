@@ -13,6 +13,7 @@
  * Components keep their own small defaults for fields that are filled in lazily (the dice, when a
  * skill was last used); those are not upgrades, and stay with the components.
  */
+import { renameSpells } from '../rules/spell-names';
 import { startingInventory } from '../actors/items/inventory';
 import { Needs } from '../actors/needs';
 import { Health } from '../actors/health';
@@ -22,7 +23,7 @@ import { smallFolk } from '../actors/items/fit';
 import { BEASTS } from './economy/train';
 
 /** The version saves are written at. Raise it with each new upgrade step. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -128,6 +129,8 @@ const STEPS: Record<number, (s: Json) => void> = {
     if (p.deep !== undefined) s.deep = p.deep;
     s.people = { opinions: p.opinions ?? {}, tracks: p.tracks ?? [], ...take(['dead', 'whereabouts', 'tongues']) };
   },
+  /** 7 to 8: spells renamed (rules/spell-names.ts): those known, written in books, laid in things and at work. */
+  7: (s) => renameSpells(s),
 };
 
 /** Brings a save (plain JSON) up to SAVE_VERSION; returns it, changed in place. */

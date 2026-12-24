@@ -188,9 +188,9 @@ console.log('a garden');
     inv(s).d.items.push({ ...s.alchemy.make(oak.id, 2)!, loc: { at: 'pack' } } as never);
     ok(!menu(s, `farm:sow:herb:${oak.id}`), 'an oak will not grow in a bed');
   }
-  // Plant Growth.
+  // Green Growth.
   set(s, 'carrot', { grow: 0.3 });
-  ok(s.farms.bless([[X + 4, Y], [X + 5, Y]]) === 2 && s.farms.plotAt(X + 4, Y)!.grow! > 0.6, 'Plant Growth brings one\'s own crops on');
+  ok(s.farms.bless([[X + 4, Y], [X + 5, Y]]) === 2 && s.farms.plotAt(X + 4, Y)!.grow! > 0.6, 'Green Growth brings one\'s own crops on');
 }
 
 console.log('winter');

@@ -599,7 +599,7 @@ export class Fights {
     const hitFoe: Foe | null = !sid ? null : sid.startsWith('p:') ? ((r) => (r ? { kind: 'person' as const, r } : null))([...this.s.people.all()].find((x) => `p:${x.p.id}` === sid)) : ((a) => (a ? { kind: 'beast' as const, a } : null))([...this.s.fauna.all()].find((x) => x.id === sid));
     if (hitFoe && res.struck?.wounds.length) {
       const th = hitFoe.kind === 'beast' ? this.s.fauna.healthOf(hitFoe.a, g.time) : healthOf(hitFoe.r, g.time);
-      // A spell held ready "when you strike" (Stage M12: Hail of Thorns).
+      // A spell held ready "when you strike" (Stage M12: Burst of Thorns).
       const ready = th.dead ? null : this.s.magic.cond.onStrike(hitFoe);
       if (ready) g.say(ready);
       const oil = th.dead ? null : this.s.oils.onMissile(hitFoe, missile, res.struck.wounds, th);

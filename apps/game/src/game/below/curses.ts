@@ -181,7 +181,7 @@ export class Curses {
       this.mazeWarned = g.time;
       g.say('The way ahead runs into land under a curse, where the paths are said to twist back on themselves.');
     }
-    // The way found by magic (Stage M15: Find the Path) is not lost.
+    // The way found by magic (Stage M15: Know the Way) is not lost.
     if (g.dice.random() > MAZE_TRAVEL || this.s.magic.high.far.pathFound()) return 0;
     const r = check(a, 'survival', { difficulty: DC.hard, now: g.time });
     if (r.ok) return 0;

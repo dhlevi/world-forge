@@ -21,7 +21,7 @@ import { Cursing } from './cursing';
 import type { Spellcasting, Struck } from './magic';
 import type { PlaySession } from '../session';
 
-/** Misty Step (Stage M13): so many paces, and one more a point of power. */
+/** Short Step (Stage M13): so many paces, and one more a point of power. */
 export const MISTY_PACES = 3;
 
 /** Jump (Stage M12): so many paces, and one more for each two points of power. */
@@ -111,7 +111,7 @@ export class SpellWorks extends FieldWork {
         this.mc.state({ kind: 'light', until: lasts < 0 ? -1 : until, power, spell: sp.name });
         return `You cast ${sp.name}: a soft light gathers about you.`;
       }
-      // Held (Stage M11: Dancing Lights), they keep their places about the caster as they go, until let go.
+      // Held (Stage M11: Wisp Lights), they keep their places about the caster as they go, until let go.
       const held = lasts < 0;
       if (held) this.mc.state({ kind: 'lights', until: -1, power, spell: sp.name });
       const n = (tiles.length ? tiles : [at]).filter(([x, y]) => {
@@ -131,7 +131,7 @@ export class SpellWorks extends FieldWork {
       const n = (tiles.length ? tiles : [at]).filter(([x, y]) => this.mc.place(x, y, obj, until)).length;
       return n ? `You cast ${sp.name}: ${obj === 'ice_wall' ? 'ice' : 'earth and stone'} heave${obj === 'ice_wall' ? 's' : ''} up in a wall ${n} paces long.` : `You cast ${sp.name}, but there is no room for it there.`;
     }
-    // Mist (Stage M12: Fog Cloud): a fog, not a gust.
+    // Mist (Stage M12: Raise Fog): a fog, not a gust.
     if (props.has('liquid') && props.has('airy') && !props.has('hot') && !props.has('forceful')) {
       if (!lingers(sp)) this.mc.fx.lay('fog', tiles.length ? tiles : [at], power, Math.max(60, lasts));
       return `You cast ${sp.name}: a mist gathers into a fog.`;
@@ -209,7 +209,7 @@ export class SpellWorks extends FieldWork {
         if (moved) return moved;
       }
     }
-    // Misty Step (Stage M13): mist alone, at a place in sight within reach: a step through it, and fog left behind.
+    // Short Step (Stage M13): mist alone, at a place in sight within reach: a step through it, and fog left behind.
     if (props.has('liquid') && props.has('airy') && !props.has('forceful') && !props.has('hot') && !(at[0] === g.px && at[1] === g.py) && !struck.some((s) => s.kind !== 'self')) {
       const far = MISTY_PACES + power;
       if (chebXY(at[0], at[1], g.px, g.py) > far) return `You cast ${sp.name}, but the mist will carry you only ${far} paces.`;
@@ -383,7 +383,7 @@ export class SpellWorks extends FieldWork {
       g.refresh();
       return n ? `You cast ${sp.name}: the ground softens to sucking mud${others.length ? `, and ${others.map((s) => this.mc.nameOf(s)).join(' and ')} ${others.length > 1 ? 'are' : 'is'} caught in it` : ''}.` : `You cast ${sp.name}, but there is no stone or hard earth there to soften.`;
     }
-    // Blur (Stage M13): an Illusion on oneself makes the caster hard to strike, not asleep.
+    // Shimmer (Stage M13): an Illusion on oneself makes the caster hard to strike, not asleep.
     if (compoundOf(sp)?.id === 'illusion' && self && !others.length) {
       this.mc.state({ kind: 'blur', until, power, spell: sp.name });
       return `You cast ${sp.name}: your outline swims and doubles, and blows at you will go astray.`;
@@ -510,7 +510,7 @@ export class SpellWorks extends FieldWork {
           it.foul = undefined;
           n++;
         }
-        // The food carried made sound again (Stage M12: Purify Food and Drink).
+        // The food carried made sound again (Stage M12: Cleanse Food and Drink).
         if (spoilStage(it.def, it.aged) !== 'fresh') {
           it.aged = 0;
           food++;
@@ -527,7 +527,7 @@ export class SpellWorks extends FieldWork {
     }
     if (props.has('spiritual')) {
       let n = 0, held = 0;
-      // Power against power (Stage M14: Dispel Magic): a spell of no greater power comes undone; a
+      // Power against power (Stage M14: Unravel Magic): a spell of no greater power comes undone; a
       // stronger one only by chance (one in two, less a tenth for each point it is the stronger).
       const beats = (p?: number) => {
         const ok = p === undefined || p <= power || g.dice.random() < Math.max(0, 0.5 - 0.1 * (p - power));

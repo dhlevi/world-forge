@@ -35,7 +35,7 @@ export class Senses {
     // (Attending, fainter sounds are caught: game/focus.ts.)
     const thr = hearingThreshold(hearing) - this.s.focus.attending();
     let best: { n: Noise; level: number } | null = null;
-    // A bonded beast's ears too (docs/design/magic.md, Stage M17: Beast Bond).
+    // A bonded beast's ears too (docs/design/magic.md, Stage M17: A Beast's Eyes).
     const bond = this.s.servants.bondEyes();
     let through = false;
     for (const n of noises) {

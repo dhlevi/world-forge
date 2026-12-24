@@ -12,9 +12,9 @@ export type Ending = NonNullable<SpellData['ends']>;
 /** The triggers, in words. */
 export const TRIGGER_WORDS: Record<Trigger, string> = {
   hurt: 'when you are wounded', foe: 'when a foe comes near (within three paces)', dusk: 'at dusk', dawn: 'at dawn',
-  // Stage M12 (Ensnaring Strike, Hail of Thorns): on the one struck.
+  // Stage M12 (Snaring Blow, Burst of Thorns): on the one struck.
   strike: 'when your next blow or shot lands',
-  // Stage M16 (Delayed Blast Fireball): a bead waits where it was sent, growing, and bursts.
+  // Stage M16 (Waiting Fire): a bead waits where it was sent, growing, and bursts.
   delay: 'after a while, where it was sent (the stronger for waiting: one more for every six seconds, two at most)',
 };
 /** How long a spell set to go off after a while may wait (seconds), and the waits offered. */

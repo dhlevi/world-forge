@@ -98,7 +98,7 @@ export interface Made {
   zone?: { id: string; power: number; props: string[] };
   /** A mote of held lights (Stage M11): it keeps its place about the caster as they go, and goes out when the spell is let go. */
   dance?: boolean;
-  /** A passage opened through a wall (Stage M15: Passwall): those in it are pushed out as it closes. */
+  /** A passage opened through a wall (Stage M15: Door in the Wall): those in it are pushed out as it closes. */
   passage?: boolean;
 }
 
@@ -417,7 +417,7 @@ export class Spellcasting extends FieldWork {
       case 'target': {
         // A Rift (Stage M5) reaches any place in sight, and through a wall close by.
         const rift = compoundOf(sp)?.id === 'rift';
-        // Tree Stride (Stage M15): to a tree in sight, ten paces a point of power.
+        // Walk Through Trees (Stage M15): to a tree in sight, ten paces a point of power.
         const far = rift ? 30 : compoundOf(sp)?.id === 'treeway' ? 10 * sp.power : m.reach;
         if (d > far) return { struck: [], tiles: [], why: `It is beyond the spell's reach (${far} paces).` };
         if (t.kind !== 'self' && !g.isVisible(tx, ty) && !(rift && d <= 3)) return { struck: [], tiles: [], why: 'You cannot see it.' };
@@ -745,7 +745,7 @@ export class Spellcasting extends FieldWork {
     const more = this.fx.signature(sp, power, struck, tiles, at);
     if (more.length) text = `${text.replace(/\.$/, '')}; ${more.join('; ')}.`;
     const stays = this.fx.linger(sp, power, tiles, at);
-    // What the third rank adds (Stage M14): a wave, a shatter, Wither and Bloom, the weather kept off, webs burnt.
+    // What the third rank adds (Stage M14): a wave, a shatter, Life for Life, the weather kept off, webs burnt.
     const added = [...this.third.after(sp, power, struck, tiles, at, props), ...this.high.after(sp, power, struck, tiles, at, props), ...this.top.after(sp, power, struck, tiles, at, props), ...this.looseEnds.after(sp, power, struck, tiles, at)];
     if (added.length) text = `${text.replace(/\.$/, '')}; ${added.join('; ')}.`;
     // An ending (Stage M10): the work just laid knows when it ends.
@@ -846,7 +846,7 @@ export class Spellcasting extends FieldWork {
     if (props.has('forceful') && !out.length) out.push({ kind: sev > 10 ? 'crush' : 'bruise', sev, cause: 'a blow of force' });
     if (props.has('liquid') && !out.length) out.push({ kind: 'bruise', sev: sev * 0.6, cause: 'a blast of water' });
     if (props.has('sonic')) {
-      // Sound shatters the brittle (Stage M14: Shatter): a construct takes double, a wight or a wraith half.
+      // Sound shatters the brittle (Stage M14: Breaking Note): a construct takes double, a wight or a wraith half.
       const mon = s.kind === 'beast' ? s.a.s.monster : undefined;
       const k = mon?.kind === 'construct' ? 2 : /wight|wraith/.test(s.kind === 'beast' ? s.a.s.id : '') ? 0.5 : 1;
       out.push({ kind: 'bruise', sev: sev * 0.5 * k, cause: 'a deafening crack' });
@@ -1034,7 +1034,7 @@ export class Spellcasting extends FieldWork {
     const g = this.g;
     if (s.kind === 'self') return false;
     const [x0, y0] = posOf(s, g.px, g.py);
-    // Towards the caster (Stage M11: Lightning Lure), stopping beside them.
+    // Towards the caster (Stage M11: Lightning Lash), stopping beside them.
     const toward = this.castToward;
     const dx = Math.sign(x0 - g.px) * (toward ? -1 : 1), dy = Math.sign(y0 - g.py) * (toward ? -1 : 1);
     let x = x0, y = y0;

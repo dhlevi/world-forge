@@ -1,9 +1,9 @@
 /**
- * The spells of the third rank (docs/design/magic.md, Stage M14): every one sound and told; Blink,
- * Fly, Daylight, Dispel Magic by power, Life Transference, Gaseous Form, Plant Growth, Call
- * Lightning, the sky turned, a Tidal Wave, Weather Ward and Water Breathing, walls of wind and sand,
+ * The spells of the third rank (docs/design/magic.md, Stage M14): every one sound and told; Flicker,
+ * Fly, Daylight, Unravel Magic by power, Give of Life, Body of Mist, Green Growth, Call
+ * Lightning, the sky turned, a Great Wave, Weather Ward and Breathe Water, walls of wind and sand,
  * Grasping Vines, Hallucinations, Web (and fire burning it), another made unseen and seen again,
- * Shatter breaking what is brittle, Wither and Bloom, and what is saved.
+ * Breaking Note breaking what is brittle, Life for Life, and what is saved.
  * npx tsx apps/game/scripts/thirdrank-test.ts (exits non-zero on a failure).
  */
 import '../src/actors/cast';
@@ -62,8 +62,8 @@ console.log('the spells of the third rank');
 console.log('blink, fly, gaseous form');
 {
   const s = await play();
-  castAt(s, C('Blink'), { kind: 'self' }, [X, Y]);
-  ok(s.magic.third.flickers(), 'Blink: the caster flickers');
+  castAt(s, C('Flicker'), { kind: 'self' }, [X, Y]);
+  ok(s.magic.third.flickers(), 'Flicker: the caster flickers');
   dice(s, 0);
   ok(/flicker out/.test(s.magic.third.blowAside(null) ?? ''), 'and a blow at them goes to nothing');
   dice(s, 0.5);
@@ -71,8 +71,8 @@ console.log('blink, fly, gaseous form');
   ok(s.shapes.flies() && s.game.flying() && s.magic.levitating(), 'Fly: the caster flies');
   pass(s, 600 + 300 * 4 + 30, 30);
   ok(!s.shapes.flies(), 'until its time is up');
-  castAt(s, C('Gaseous Form'), { kind: 'self' }, [X, Y]);
-  ok(s.shapes.species()?.id === 'mist' && s.shapes.seeps() && s.game.seeps(), `Gaseous Form: a form of mist that seeps through doors (${s.shapes.species()?.id})`);
+  castAt(s, C('Body of Mist'), { kind: 'self' }, [X, Y]);
+  ok(s.shapes.species()?.id === 'mist' && s.shapes.seeps() && s.game.seeps(), `Body of Mist: a form of mist that seeps through doors (${s.shapes.species()?.id})`);
   ok(s.shapes.share('burn') === 0 && s.shapes.share('cut') === 0.5, 'fire does nothing to it, and blows half');
   ok(armsOf(s.player!.need(Inventory)).blows.length === 0, 'it has nothing to strike with');
   s.dispose();
@@ -90,31 +90,31 @@ console.log('daylight, dispel magic, life transference');
   const mg = s.player!.need(Magic);
   mg.add({ kind: 'ward', until: s.game.time + 3600, power: 8, spell: 'Strong Ward', wounds: ['cut'] });
   dice(s, 0.99);
-  const weak = castAt(s, C('Dispel Magic'), { kind: 'self' }, [X, Y], 3);
-  ok(!!mg.has('ward', s.game.time) && /stronger than yours|too strong/.test(weak), `Dispel Magic of power 3 does not undo a ward of 8 (${weak})`);
-  castAt(s, C('Dispel Magic'), { kind: 'self' }, [X, Y], 9);
+  const weak = castAt(s, C('Unravel Magic'), { kind: 'self' }, [X, Y], 3);
+  ok(!!mg.has('ward', s.game.time) && /stronger than yours|too strong/.test(weak), `Unravel Magic of power 3 does not undo a ward of 8 (${weak})`);
+  castAt(s, C('Unravel Magic'), { kind: 'self' }, [X, Y], 9);
   ok(!mg.has('ward', s.game.time), 'one of power 9 does');
   dice(s, 0.5);
-  // Life Transference on Bo, wounded beside the caster.
+  // Give of Life on Bo, wounded beside the caster.
   here(s, 'Bo', X + 1, Y);
   const hb = healthOf(byId(s, 'Bo'), s.game.time), me = s.player!.need(Health);
   hb.hurt({ kind: 'cut', sev: 10, part: 'torso', cause: 'test', now: s.game.time });
   const b0 = sev(hb), m0 = sev(me);
-  castAt(s, C('Life Transference'), at(s, 'Bo'), [X + 1, Y]);
-  ok(sev(hb) < b0 && sev(me) > m0 && b0 - sev(hb) >= (sev(me) - m0) * 1.5, `Life Transference: Bo healed (${b0.toFixed(1)} to ${sev(hb).toFixed(1)}), the caster wounded (${(sev(me) - m0).toFixed(1)})`);
+  castAt(s, C('Give of Life'), at(s, 'Bo'), [X + 1, Y]);
+  ok(sev(hb) < b0 && sev(me) > m0 && b0 - sev(hb) >= (sev(me) - m0) * 1.5, `Give of Life: Bo healed (${b0.toFixed(1)} to ${sev(hb).toFixed(1)}), the caster wounded (${(sev(me) - m0).toFixed(1)})`);
   s.dispose();
 }
 
 console.log('plant growth, call lightning, the sky turned');
 {
   const s = await play();
-  castAt(s, C('Plant Growth'), { kind: 'tile', x: X + 3, y: Y + 3 }, [X + 3, Y + 3]);
-  ok(s.magic.made.some((m) => m.zone?.id === 'overgrowth'), 'Plant Growth: an overgrowth over the place');
+  castAt(s, C('Green Growth'), { kind: 'tile', x: X + 3, y: Y + 3 }, [X + 3, Y + 3]);
+  ok(s.magic.made.some((m) => m.zone?.id === 'overgrowth'), 'Green Growth: an overgrowth over the place');
   const bo = byId(s, 'Bo'), hb = healthOf(bo, s.game.time);
   s.strife.start(bo, 'kill', 'player', s.game.time);
   const w0 = hb.d.wounds.length;
-  const t = castAt(s, C('Call Lightning'), at(s, 'Bo'), [bo.x, bo.y]);
-  ok(hb.d.wounds.length > w0 && /lightning/.test(t), `Call Lightning: a bolt at Bo (${t})`);
+  const t = castAt(s, C('Lightning from the Sky'), at(s, 'Bo'), [bo.x, bo.y]);
+  ok(hb.d.wounds.length > w0 && /lightning/.test(t), `Lightning from the Sky: a bolt at Bo (${t})`);
   const w1 = hb.d.wounds.length;
   if (!hb.dead) {
     s.game.time += 7;
@@ -141,12 +141,12 @@ console.log('a wave, weather ward, walls, vines, hallucinations, web');
   here(s, 'Bo', X + 3, Y);
   const bo = byId(s, 'Bo');
   dice(s, 0.99);
-  castAt(s, C('Tidal Wave'), at(s, 'Bo'), [bo.x, bo.y]);
-  ok(bo.x > X + 3, `Tidal Wave: Bo is thrown back (to ${bo.x - X} paces)`);
-  castAt(s, C('Water Breathing'), { kind: 'self' }, [X, Y]);
+  castAt(s, C('Great Wave'), at(s, 'Bo'), [bo.x, bo.y]);
+  ok(bo.x > X + 3, `Great Wave: Bo is thrown back (to ${bo.x - X} paces)`);
+  castAt(s, C('Breathe Water'), { kind: 'self' }, [X, Y]);
   const mg = s.player!.need(Magic), h = s.player!.need(Health);
   h.choke(0.6);
-  ok(!!mg.has('weatherward', s.game.time) && !!mg.has('waterbreath', s.game.time) && !(h.d.cond.drowning ?? 0), 'Water Breathing: no drowning, and the weather kept off');
+  ok(!!mg.has('weatherward', s.game.time) && !!mg.has('waterbreath', s.game.time) && !(h.d.cond.drowning ?? 0), 'Breathe Water: no drowning, and the weather kept off');
   castAt(s, C('Wall of Wind'), { kind: 'tile', x: X, y: Y - 4 }, [X, Y - 4]);
   const ww = s.magic.made.find((m) => m.zone?.id === 'windwall');
   ok(!!ww && s.magic.third.windAt(ww.x, ww.y), 'Wall of Wind: a wall that turns missiles');
@@ -161,7 +161,7 @@ console.log('a wave, weather ward, walls, vines, hallucinations, web');
   dice(s, 0.1);
   ok(/phantom/.test(s.magic.third.blowAside(bo) ?? ''), 'and his blows go to nothing');
   dice(s, 0.99);
-  castAt(s, C('Web'), { kind: 'tile', x: X + 2, y: Y - 2 }, [X + 2, Y - 2]);
+  castAt(s, C('Spin a Web'), { kind: 'tile', x: X + 2, y: Y - 2 }, [X + 2, Y - 2]);
   const webs = () => s.magic.made.filter((m) => m.zone?.id === 'web').length;
   ok(webs() > 0 && s.game.map.objectAt(X + 2, Y - 2, null) === objectId('spell_web'), 'Web: webbing of its own');
   castAt(s, { name: 'Fire', effect: 'harm', elements: ['fire'], emit: 'ball', duration: 'instant', power: 3, components: ['signs'] }, { kind: 'tile', x: X + 2, y: Y - 2 }, [X + 2, Y - 2]);
@@ -177,24 +177,24 @@ console.log('unseen, shatter, wither and bloom');
   dice(s, 0.99);
   castAt(s, C('Veil Another'), at(s, 'Bo'), [bo.x, bo.y]);
   ok(s.magic.third.unseen(bo) && ![...s.game.people()].includes(bo), 'Veil Another: Bo is unseen, and not drawn');
-  castAt(s, C('See Invisibility'), { kind: 'self' }, [X, Y]);
-  ok(!s.magic.third.unseen(bo) && [...s.game.people()].includes(bo), 'See Invisibility shows him');
-  // Shatter: a crate, a barrel and a statue about a place; at power 3 the statue stands.
+  castAt(s, C('See the Unseen'), { kind: 'self' }, [X, Y]);
+  ok(!s.magic.third.unseen(bo) && [...s.game.people()].includes(bo), 'See the Unseen shows him');
+  // Breaking Note: a crate, a barrel and a statue about a place; at power 3 the statue stands.
   const g = s.game, tx = X - 3, ty = Y + 3;
   for (const [dx, dy, o] of [[0, 0, 'crate'], [1, 0, 'barrel'], [0, 1, 'statue']] as [number, number, string][]) g.map.setObjectAt(tx + dx, ty + dy, null, objectId(o)!);
-  castAt(s, C('Shatter'), { kind: 'tile', x: tx, y: ty }, [tx, ty]);
+  castAt(s, C('Breaking Note'), { kind: 'tile', x: tx, y: ty }, [tx, ty]);
   const name = (x: number, y: number) => OBJECT_TILES[g.map.objectAt(x, y, null)]?.name;
-  ok(name(tx, ty) !== 'crate' && name(tx + 1, ty) !== 'barrel' && name(tx, ty + 1) === 'statue', `Shatter: the crate and the barrel break; the statue stands (${name(tx, ty)}, ${name(tx + 1, ty)}, ${name(tx, ty + 1)})`);
-  castAt(s, C('Shatter'), { kind: 'tile', x: tx, y: ty }, [tx, ty], 6);
+  ok(name(tx, ty) !== 'crate' && name(tx + 1, ty) !== 'barrel' && name(tx, ty + 1) === 'statue', `Breaking Note: the crate and the barrel break; the statue stands (${name(tx, ty)}, ${name(tx + 1, ty)}, ${name(tx, ty + 1)})`);
+  castAt(s, C('Breaking Note'), { kind: 'tile', x: tx, y: ty }, [tx, ty], 6);
   ok(name(tx, ty + 1) === 'rubble', 'at power 6, the statue cracks to rubble');
-  // Wither and Bloom: the caster wounded, Bo and Ida struck.
+  // Life for Life: the caster wounded, Bo and Ida struck.
   const me = s.player!.need(Health);
   me.hurt({ kind: 'cut', sev: 8, part: 'torso', cause: 'test', now: g.time });
   const m0 = sev(me);
   here(s, 'Bo', X + 4, Y);
   here(s, 'Ida', X + 4, Y + 1);
-  castAt(s, C('Wither and Bloom'), { kind: 'tile', x: X + 4, y: Y }, [X + 4, Y]);
-  ok(sev(me) < m0, `Wither and Bloom: what withers in them heals the caster (${m0.toFixed(1)} to ${sev(me).toFixed(1)})`);
+  castAt(s, C('Life for Life'), { kind: 'tile', x: X + 4, y: Y }, [X + 4, Y]);
+  ok(sev(me) < m0, `Life for Life: what withers in them heals the caster (${m0.toFixed(1)} to ${sev(me).toFixed(1)})`);
   s.dispose();
 }
 
