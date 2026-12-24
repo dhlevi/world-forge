@@ -16,7 +16,7 @@ import { objectId } from '@worldforge/core/local/tiles';
 import { background } from '../app/errors';
 import { moneyText } from '../actors/components/index';
 import { Inventory } from '../actors/items/inventory';
-import { makeItem } from '../actors/items/item';
+import { makeItem, type Item } from '../actors/items/item';
 import { ABOUT_KM, ABOUT_LEAST, ABOUT_MOST, BENTS, EMPTY_D, endOf, FAR_KM, FOUND_M, LIES_D, MANNERS, MENDS_D, OPEN, OPEN_PAYS, rivalOf, SEATS, TAKEN, TAKES_D, WAGER, type End, type Rival, type Work } from '../rules/rivals';
 import { bearing, cap, compassWord, kmBetween } from '../util';
 import { lookFor } from '../worker/people';
@@ -28,6 +28,7 @@ import type { PlaySession } from './session';
 const DAY = 86400, WEEK = 7 * DAY;
 
 interface Place {
+  id?: string;
   lon: number;
   lat: number;
   name: string;
@@ -38,7 +39,7 @@ export interface Job {
   title: string;
   work: Work;
   pay: number;
-  site: Place & { id: string };
+  site: Omit<Place, 'id'> & { id: string };
   at: Place;
   who: string;
   /** Open to all comers; the wanderer is after it too; and what is staked on it between them (copper). */
@@ -51,6 +52,9 @@ export interface Job {
   state: 'set' | 'on' | 'over';
   /** Sent off on a false trail by the wanderer: whether they have found it out. */
   misled?: boolean;
+  /** Work of the wanderer's own posting (game/contracts.ts); and whether they mean to keep what they were given to carry. */
+  hired?: boolean;
+  keeps?: boolean;
   /** Come on at the place itself, by the wanderer. */
   seen?: boolean;
 }
@@ -65,6 +69,8 @@ export interface Known {
   /** Gone and not come back: where they lie, since when, and till when they live. */
   lost?: Place & { t: number; dies: number; title: string; told?: boolean };
   grudge?: boolean;
+  /** The worth of what they went off with, that was the wanderer's (copper). */
+  owes?: number;
   /** Jobs they have brought in before the wanderer, and the wanderer before them. */
   won?: number;
   beaten?: number;
@@ -170,7 +176,7 @@ export class Rivals {
   /** Where a job takes one: the lair it is about, or the town it is bound for; else some way off along the road to the next town. */
   private placeOf(q: Quest, site: Place, r: () => number): Place {
     const l = Object.values(q.roles).find((x) => (x?.kind === 'lair' || x?.kind === 'site') && x.lon !== undefined && x.lat !== undefined && x.z === undefined && x.id !== site.name);
-    if (l && kmBetween(site.lon, site.lat, l.lon!, l.lat!) > 0.5) return { lon: l.lon!, lat: l.lat!, name: l.name };
+    if (l && kmBetween(site.lon, site.lat, l.lon!, l.lat!) > 0.5) return { lon: l.lon!, lat: l.lat!, name: l.name, ...(l.kind === 'lair' ? { id: l.placeId ?? l.id } : {}) };
     const to = this.s.quests.countryOf((site as Job['site']).id)?.towns[0], f = to ? Math.min(0.4, (2 + r() * 3) / Math.max(5, to.km)) : 0;
     return to ? { lon: site.lon + (to.lon - site.lon) * f, lat: site.lat + (to.lat - site.lat) * f, name: `the country toward ${to.name}` } : { lon: site.lon, lat: site.lat + 0.03, name: `the country north of ${site.name}` };
   }
@@ -290,9 +296,15 @@ export class Rivals {
   private ends(j: Job): void {
     const x = this.rec(j.who);
     j.state = 'over';
-    this.tale(j, j.who, j.how, j.end);
+    this.tale(j, j.who, j.keeps ? 'failed' : j.how, j.end);
+    // (A place cleared is cleared, whoever did it.)
+    if (j.how === 'done' && j.work === 'clear' && j.at.id && !j.hired) this.s.sites.sweep(j.at.id, j.end);
     if (j.how === 'failed') x.until = j.end + MENDS_D * DAY;
     if (j.how === 'lost') x.lost = { ...j.at, t: j.end, dies: j.end + LIES_D * DAY, title: j.title };
+    if (j.hired) {
+      this.drop(j);
+      this.s.contracts.ended(j.q, j.how, !!j.keeps && j.how === 'done');
+    }
     if (j.misled) {
       j.misled = undefined;
       this.thinks(j.who, 'sent me the wrong way', -25);
@@ -340,7 +352,7 @@ export class Rivals {
   }
   meetable(): { key: string; w: number }[] {
     const [lon, lat] = this.s.travel.party();
-    return this.about(lon, lat).filter((x) => x.km <= ABOUT_KM && this.able(x.key)).map(({ key }) => ({ key, w: (this.rec(key).grudge ? 3 : 1) * (this.jobOf(key)?.mine ? 3 : 1) }));
+    return this.about(lon, lat).filter((x) => x.km <= ABOUT_KM && this.able(x.key) && !this.s.contracts.d.list.some((c) => c.kind === 'guard' && c.who === x.key)).map(({ key }) => ({ key, w: (this.rec(key).grudge ? 3 : 1) * (this.jobOf(key)?.mine ? 3 : 1) }));
   }
   /** Each turn on the land: whether someone lost lies near, or someone is here before the wanderer. */
   turn(): void {
@@ -374,14 +386,13 @@ export class Rivals {
   }
   /** What is left of one who died where they went: their bones, their things, and what they wrote. Whether there was room for it. */
   remains(key: string): boolean {
-    const g = this.s.game, x = this.rec(key), one = this.one(key), l = x.lost;
+    const g = this.s.game, x = this.rec(key), l = x.lost;
     if (!l) return false;
     for (let r = 5; r <= 14; r++) for (let k = 0; k < 24; k++) {
       const a = (((k * 7 + r) % 24) / 24) * Math.PI * 2, tx = g.px + Math.round(Math.cos(a) * r), ty = g.py + Math.round(Math.sin(a) * r);
       if (!g.map.loaded(tx, ty) || !g.map.passableAt(tx, ty, null) || g.map.objectAt(tx, ty, null)) continue;
       g.map.setObjectAt(tx, ty, null, objectId('bones')!);
-      const purse = makeItem('pouch', { name: `purse of ${one.name}` });
-      g.ground.put(tx, ty, [...BENTS[one.bent].gear.map((d) => makeItem(d, { quality: 'common' })), purse, makeItem('letter', { name: `last page of ${one.name}: "${this.lastWords(one, l.title)}"` })]);
+      g.ground.put(tx, ty, this.effects(key));
       const way = compassWord(bearing(tx - g.px, g.py - ty));
       g.say(`Something is lying to the ${way}. It is what is left of ${this.called(key)}, who came here after "${l.title}".`);
       x.lost = undefined;
@@ -391,18 +402,23 @@ export class Rivals {
     }
     return false;
   }
+  /** What one who did not come back had with them. */
+  effects(key: string): Item[] {
+    const one = this.one(key), l = this.rec(key).lost;
+    return [...BENTS[one.bent].gear.map((d) => makeItem(d, { quality: 'common' })), makeItem('pouch', { name: `purse of ${one.name}` }), makeItem('letter', { name: `last page of ${one.name}: "${this.lastWords(one, l?.title ?? '')}"` })];
+  }
   private lastWords(x: Rival, title: string): string {
     const l = ['It was not what they said it was. Do not come alone', 'If you find this, the pay was not worth it', 'I can hear it. It has been patient', `Tell them at home I had nearly done it`, 'My leg is gone. It is a fine clear night, though'];
     return l[hashString(`${x.id}#${title}`) % l.length];
   }
   /** Found alive, and seen to: they get home, and do not forget it. */
-  saved(key: string): void {
+  saved(key: string, why = 'came and found me', v = 45): void {
     const x = this.rec(key), l = x.lost;
     if (!l) return;
     x.lost = undefined;
     x.grudge = undefined;
     x.until = this.now + MENDS_D * DAY;
-    this.thinks(key, 'came and found me', 45);
+    this.thinks(key, why, v);
     this.tale({ site: l, title: l.title }, key, 'saved');
   }
 
@@ -441,7 +457,7 @@ export class Rivals {
       const doing = mate ? 'With you.' : x.lost ? (x.lost.told ? `Went to ${x.lost.name}, ${this.way(lon, lat, x.lost)}, and has not come back.` : 'Out on a job.') : (x.until ?? 0) > this.now ? (x.met || x.heard ? 'Laid up.' : '') : j && j.state === 'on' ? `Out after "${j.title}".` : j?.open ? `Means to try for "${j.title}".` : 'Between jobs, as far as anyone knows.';
       return {
         key, name: `${one.name}, called ${one.by}`, who: `${BENTS[one.bent].word}, of ${home}${one.band > 1 ? `, with ${one.band === 2 ? 'one other' : 'two others'}` : ''}; ${MANNERS[one.manner]}`,
-        word: `${x.grudge ? 'Has a score to settle with you.' : v >= 40 ? 'Would put a hand in the fire for you.' : v >= 12 ? 'Thinks well of you.' : v <= -12 ? 'Does not care for you.' : x.met ? 'Knows you by sight.' : 'Known to you only by name.'}${x.won || x.beaten ? ` Before you to it, ${x.won ?? 0}; you before ${one.female ? 'her' : 'him'}, ${x.beaten ?? 0}.` : ''}`, doing,
+        word: `${x.owes ? 'Went off with what was yours. ' : ''}${x.grudge ? 'Has a score to settle with you.' : v >= 40 ? 'Would put a hand in the fire for you.' : v >= 12 ? 'Thinks well of you.' : v <= -12 ? 'Does not care for you.' : x.met ? 'Knows you by sight.' : 'Known to you only by name.'}${x.won || x.beaten ? ` Before you to it, ${x.won ?? 0}; you before ${one.female ? 'her' : 'him'}, ${x.beaten ?? 0}.` : ''}`, doing,
       };
     });
   }

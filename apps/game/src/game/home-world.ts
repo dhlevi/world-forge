@@ -19,6 +19,7 @@ import { Inventory } from '../actors/items/inventory';
 import { moneyText } from '../actors/components/index';
 import { defOf, itemName } from '../actors/items/item';
 import { CALL_FAME, callGap, fameDay, fameMost, fameWord, MEN_AGAIN_D, MEN_D, NOTICE_COST, NOTICE_DAYS, NOTICE_FOR, openness, RAID_AGAIN_D, RAID_FAME, SETTLE_DAYS, SETTLE_FAME, SETTLE_KM, TAX_EVERY_D, TAX_FAME, TAX_KM, TAX_LATE, TAX_MISSES, TAX_WAIT_D, taxOf, THIEF_BELL, THIEF_DAY, THIEF_GEESE, THIEF_GUARD } from '../rules/home-world';
+import { GUARDED } from '../rules/contracts';
 import { HOME_R } from '../rules/homestead';
 import { chebXY } from '../util';
 import type { Homeland } from '../worker/requests';
@@ -147,7 +148,7 @@ export class HomeWorld {
     if (this.away(h) && now > h.founded + DAY) {
       const hands = s.hands.list.some((x) => x.home === h.id && x.mode === 'stay') ? 1 : 0;
       const r = this.rnd(h, 'thieves', day);
-      if (r() < THIEF_DAY * (st.fame / 100) * (0.3 + open) * THIEF_GUARD ** (near + 2 * hands) * (s.stock.list.some((b) => b.home === h.id && STOCK[b.kind].watches) ? THIEF_GEESE : 1) * (s.hamlet.has(h.id, 'bell') ? THIEF_BELL : 1)) this.thieved(h, st, r);
+      if (r() < THIEF_DAY * (st.fame / 100) * (0.3 + open) * THIEF_GUARD ** (near + 2 * hands) * (s.stock.list.some((b) => b.home === h.id && STOCK[b.kind].watches) ? THIEF_GEESE : 1) * (s.hamlet.has(h.id, 'bell') ? THIEF_BELL : 1) * (s.contracts.guarding(h.id) ? GUARDED : 1)) this.thieved(h, st, r);
     }
     // Settlers set out: near settled lands of themselves, or having read the wanderer's notice.
     if (st.notice !== undefined && st.notice < now) st.notice = undefined;
@@ -278,7 +279,7 @@ export class HomeWorld {
     if (st.callAt === undefined || now - st.callAt > 5 * DAY) st.callAt = now + gap * (0.3 + 0.7 * s.game.dice.random());
     if (now < st.callAt || st.fame < CALL_FAME) return;
     const raid = st.fame >= RAID_FAME && (st.raided === undefined || now - st.raided > RAID_AGAIN_D * DAY) && s.homesteads.plans.some((p) => p.home === h.id && p.done) && !((s.health()?.pain() ?? 0) > 0.3);
-    const kinds: [EventKind, number][] = day ? [['guest', 3], ['beggar', 2], ['hawker', 2.5], ...(raid ? [['raiders', s.hamlet.has(h.id, 'bell') ? 0.35 : 0.7] as [EventKind, number]] : [])] : raid && (hour >= 20 || hour < 4) ? [['raiders', 0.5], ['guest', 1.5]] : hour < 21 && hour >= 18 ? [['guest', 3]] : [];
+    const kinds: [EventKind, number][] = day ? [['guest', 3], ['beggar', 2], ['hawker', 2.5], ...(raid ? [['raiders', (s.hamlet.has(h.id, 'bell') ? 0.35 : 0.7) * (s.contracts.guarding(h.id) ? GUARDED : 1)] as [EventKind, number]] : [])] : raid && (hour >= 20 || hour < 4) ? [['raiders', 0.5], ['guest', 1.5]] : hour < 21 && hour >= 18 ? [['guest', 3]] : [];
     if (!kinds.length) return;
     st.callAt = now + gap * (0.6 + 0.8 * s.game.dice.random());
     let roll = s.game.dice.random() * kinds.reduce((n, [, w]) => n + w, 0);

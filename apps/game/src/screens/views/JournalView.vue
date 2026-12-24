@@ -16,6 +16,7 @@ const NAME = '#name';
 const HERBS = '#herbs';
 /** The page of others in the trade. */
 const TRADE = '#trade';
+const posted = computed(() => (void ui.version, screen.posted));
 const rivals = computed(() => (void ui.version, screen.rivals));
 const herbs = computed(() => (void ui.version, screen.herbs));
 const name = computed(() => (void ui.version, screen.name));
@@ -53,6 +54,10 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
         <p v-for="h in herbs" :key="h.name"><b>{{ h.name }}</b>: {{ h.effects.length ? h.effects.join(', ') : 'nothing known' }}<span v-if="h.effects.length < h.of" class="dim"> ({{ h.of - h.effects.length }} more not yet known)</span></p>
       </div>
       <div v-else-if="ui.selected === TRADE" class="body">
+        <template v-if="posted.length">
+          <div class="title">Notices of your own</div>
+          <p v-for="c in posted" :key="c.id"><b>{{ c.title }}</b><br>{{ c.line }}</p>
+        </template>
         <div class="title">Others in the trade</div>
         <p v-if="!rivals.length" class="dim">None that you know of yet. They read the same notice boards as you, and are talked of in the towns.</p>
         <p v-for="x in rivals" :key="x.key"><b>{{ x.name }}</b> <span class="dim">({{ x.who }})</span><br>{{ x.doing }} {{ x.word }}</p>

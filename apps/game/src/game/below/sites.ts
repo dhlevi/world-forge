@@ -42,6 +42,8 @@ export interface PlaceRecord {
   cursed?: boolean;
   /** Its curse lifted, or its dead laid to rest: the restless dead do not come back. */
   cleansed?: boolean;
+  /** Cleared out by others, and what was in it carried off (game seconds; game/rivals.ts, game/contracts.ts). */
+  swept?: number;
 }
 
 export interface SitesData {
@@ -75,6 +77,18 @@ export class Sites {
   /** Lifts a place's curse (or lays its dead to rest): its restless dead do not return. */
   cleanse(id: string, now: number): void {
     this.visit(id, now).cleansed = true;
+  }
+
+  /** A place cleared out by others: whoever lived there dead, and its treasure gone with them. In time it fills again, as any does. */
+  sweep(id: string, now: number): void {
+    const p = this.places.get(id) ?? { first: now, last: now };
+    p.swept = now;
+    this.places.set(id, p);
+    for (const [k, d] of this.rooms) if (k.split(':')[1] === id && d.clearedAt === undefined) Object.assign(d, { dead: d.n, clearedAt: now });
+  }
+  /** When a room's place was cleared out by others, if it has been. */
+  sweptAt(room: string): number | undefined {
+    return this.places.get(room.split(':')[1])?.swept;
   }
 
   export(): SitesData {

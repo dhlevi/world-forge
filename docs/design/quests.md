@@ -569,7 +569,29 @@ Built in `rules/rivals.ts`, `game/rivals.ts` and `game/events/rivals.ts`; tested
   they may find out), or a warning (Intimidation). One with nothing in hand may be hired for a week.
 - **They remember.** Beaten, lied to or attacked, some bear a grudge, and come to settle it.
 - **The journal** has a page of them (Shift+Q, Others in the trade). They are talked of in the towns.
-- **Not yet:** rivals after a Big Bad, contracts the wanderer posts for them to take, and finding one at home in their own town.
+- **Not yet:** rivals after a Big Bad, and finding one at home in their own town.
+
+### Contracts, as built (23 December 2026; backlog N49)
+
+The wanderer may put up notices of their own on any town's board, for the others in the trade to take. Built in
+`rules/contracts.ts` and `game/contracts.ts`; tested by `contracts-test.ts`.
+
+- **What may be asked:**
+  - **Goods** by the load (logs, planks, bricks, hay and the like, up to 400 kg), brought to the clerk's yard or to a homestead.
+  - **Something carried** out of the wanderer's pack, to another town's clerk or to a homestead.
+  - **A place cleared.** It is empty when the wanderer comes, and so are its chests: whoever clears it keeps what they find.
+  - **Someone found** who has not come back: brought home alive, or their things.
+  - **A homestead kept** for one, two or four weeks. Thieves and robbers come a tenth as often, and the keeper is there to be seen.
+  - **Work in hand passed on:** the step the wanderer is at, if it is a thing to carry, a person to see somewhere, a place to look at
+    or clear, or beasts to hunt. The wanderer still claims the pay, and answers for it if what was entrusted is lost.
+- **The pay** is laid down with the clerk, with 2 copper for ink. The board says what such work commonly pays, by its days and danger.
+  Three notices at a time, for two weeks.
+- **Who takes it:** one about, of the right bent, who would have it for the money. The greedy want a quarter more, and friends less. At a
+  fair price it goes in a day or two. One met may be asked to their face.
+- **How it ends:** as their own work does. Money not earned waits at the board, less a tenth. Goods wait there too.
+- **Keeping it:** a greedy one who does not think well of the wanderer sometimes goes off with what they were given to carry. It is noted in
+  the journal, and may be had back out of them.
+- **A place cleared by a rival for someone else** is likewise found empty.
 
 ## The storyteller
 
@@ -774,7 +796,7 @@ found. The journal (Shift+Q) shows the work in hand and behind, its level, the p
 what is left to do in it, the leads and what was found at them, the marks it was done with, and
 what has happened, told in the first person from the facts.
 
-**Not yet built:** Big Bads and their clocks, contracts the player posts, the checks of the
+**Not yet built:** Big Bads and their clocks, the checks of the
 eight task types still named only (Make, Perform, Work, Protect, Sabotage, Rescue, Lift, Dispose), the Secret mark, templates 3 and 4, and a grammar of telling chosen by the character's
 traits (the facts are kept apart from the telling, in `game/quests/telling.ts`, so it can come
 later). The storyteller's pacing came with stage Q4 (see "Events and the storyteller, as built").

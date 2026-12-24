@@ -62,6 +62,13 @@ export class JournalScreen extends Screen {
     return this.play.session.rivals.known();
   }
 
+  /** The wanderer's own notices, wherever they are up (game/contracts.ts). */
+  get posted(): { id: string; title: string; line: string }[] {
+    void this.state.version;
+    const c = this.play.session.contracts;
+    return c.at().map((x) => ({ id: x.id, title: x.title, line: c.line(x) }));
+  }
+
   /** Who else is after a quest in hand, if it is open to all (game/rivals.ts). */
   race(q: Quest): string | null {
     void this.state.version;

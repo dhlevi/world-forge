@@ -16,6 +16,7 @@ import type { HandsSave } from './hands';
 import type { PartySave } from './party';
 import type { SceneData } from './scene';
 import type { PiracyData } from './water/piracy';
+import type { ContractsData } from './contracts';
 import type { RivalsData } from './rivals';
 import type { RoversData } from './water/rovers';
 import type { Letter } from './water/marque';
@@ -135,6 +136,8 @@ export interface SaveParts {
   rovers?: RoversData;
   /** Others in the trade (game/rivals.ts). */
   rivals?: RivalsData;
+  /** Work the wanderer has put up for them (game/contracts.ts). */
+  contracts?: ContractsData;
   marque?: Letter;
   raids?: RaidsData;
   /** Held in the cells (game/law/prison.ts; justice.md, J2). */

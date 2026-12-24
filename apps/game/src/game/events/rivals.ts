@@ -116,7 +116,12 @@ export const ADVENTURER: EventKindDef = {
       out.push({ id: id('aside'), label: `Take ${moneyText(cost)}, and leave this one to me.`, why: money < cost ? 'You have not the coin.' : one.manner === 'proud' ? 'It is not for sale, by the look of them.' : null });
       if (!j.misled) out.push({ id: id('mislead'), label: 'They have moved off. I had it from a shepherd. (Deception)', why: turned });
       out.push({ id: id('warn'), label: 'Go home. This one is mine. (Intimidation)', why: turned });
-    } else if (!rv.jobOf(key)) out.push({ id: id('hire'), label: `I could use you for a week. (${moneyText(dayWage(one))} a day)`, why: v < HIRES ? 'Not with you.' : s.company.full() ?? (money < dayWage(one) * 3 ? 'You have not the coin for the first days.' : null) });
+    } else if (!rv.jobOf(key)) {
+      const c = s.contracts.forOne(key);
+      if (c) out.push({ id: id('mine'), label: `There is a notice of mine up, "${c.title}", for ${moneyText(c.pay)}. Will you take it?`, why: turned });
+    }
+    if (rv.rec(key).owes) out.push({ id: id('owes'), label: 'You have something of mine. (Intimidation)', why: turned });
+    if (!j && !rv.jobOf(key)) out.push({ id: id('hire'), label: `I could use you for a week. (${moneyText(dayWage(one))} a day)`, why: v < HIRES ? 'Not with you.' : s.company.full() ?? (money < dayWage(one) * 3 ? 'You have not the coin for the first days.' : null) });
     return out;
   },
   acts: {
@@ -182,6 +187,38 @@ export const ADVENTURER: EventKindDef = {
         return `"Yours," says ${one.given}, and puts down ${one.female ? 'her' : 'his'} pack. "Come and show me."`;
       }
       return `${one.given} laughs, not very kindly. "I have been told to go home by better than you. One of them was my mother."`;
+    },
+    mine(ev, e) {
+      const s = ev.s, key = keyOf(e), c = s.contracts.forOne(key), one = s.rivals.one(key), want = c ? s.contracts.wants(c, key) : null;
+      if (!c || want === null) return 'Not now.';
+      if (c.pay < want) {
+        e.done = 'no:mine';
+        return `"For ${moneyText(c.pay)}?" ${one.given} looks to see if you are joking. "${moneyText(want)}, and I will think about it."`;
+      }
+      if (!s.contracts.take(c, key)) return 'There is nothing in it any more.';
+      ev.leave(e);
+      return `"That will do." ${one.given} has you say it all twice, and goes off to do it.`;
+    },
+    owes(ev, e, a) {
+      const s = ev.s, rv = s.rivals, key = keyOf(e), k = rv.rec(key), one = rv.one(key), res = ev.resident(e.people[0].p.id);
+      if (!k.owes) return 'Not now.';
+      e.done = 'no:owes';
+      const r = check(a, 'intimidation', { difficulty: 20 + Math.round(one.skill / 2), now: s.game.time });
+      if (r.ok) {
+        const sum = k.owes;
+        k.owes = undefined;
+        s.player?.get(Inventory)?.earn(sum);
+        s.player?.changed();
+        rv.thinks(key, 'had it back out of me', -6);
+        return `${one.given} looks at the ground, and then for ${one.female ? 'her' : 'his'} purse. "I sold it. This is what I got. Nearly." (${moneyText(sum)})`;
+      }
+      if (res && one.band > 1) {
+        s.strife.start(res, 'brawl', 'player', s.game.time);
+        if (res.fight) res.fight.began = true;
+        e.done = 'fight';
+        return `"I do not think I have," says ${one.given}, and looks round to see who is standing where.`;
+      }
+      return `"Prove it," says ${one.given}, pleasantly.`;
     },
     hire(ev, e) {
       const s = ev.s, key = keyOf(e), one = s.rivals.one(key), r = ev.resident(e.people[0].p.id);

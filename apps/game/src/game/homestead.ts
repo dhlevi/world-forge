@@ -101,6 +101,12 @@ export class Homesteads {
     return this.list.find((h) => chebXY(h.x, h.y, x, y) <= HOME_R);
   }
 
+  /** Where a homestead is in the world. */
+  lonLat(h: Pick<Homestead, 'x' | 'y'>): [number, number] {
+    const [lon, lat] = this.s.travel.frame.toLL([(h.x + 0.5) * TILE_M, -(h.y + 0.5) * TILE_M]);
+    return [lon, lat];
+  }
+
   /** The plan whose footprint (or the ring about it) a tile is on. */
   planAt(x: number, y: number): BuildPlan | undefined {
     return this.plans.find((p) => {

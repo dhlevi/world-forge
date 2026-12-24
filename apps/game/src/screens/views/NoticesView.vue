@@ -1,6 +1,10 @@
 <script setup lang="ts">
 /** A notice board (screens/notices.ts): the notices as written, what is read of them, and taking one up. */
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
+import { itemDef } from '../../actors/items/defs';
+import { itemName } from '../../actors/items/item';
+import { moneyText } from '../../actors/components/index';
+import { payWord, WANTED, type Kind } from '../../rules/contracts';
 import type { NoticesScreen } from '../notices';
 import { whoOf } from '../../game/quests';
 import { moneyWords } from '../../game/quests/words';
@@ -13,6 +17,23 @@ const notices = computed(() => (void ui.version, screen.notices));
 const reading = computed(() => (void ui.version, screen.reading));
 const pinned = computed(() => (void ui.version, reading.value ? [] : screen.pinned));
 const wanted = computed(() => (void ui.version, reading.value ? [] : screen.wanted));
+/** Notices of the wanderer's own (game/contracts.ts). */
+const own = computed(() => (void ui.version, screen.own));
+const draft = screen.draft;
+const KINDS: Record<Kind, string> = { fetch: 'Goods wanted', carry: 'Something to be carried', clear: 'A place to be cleared', pass: 'Work you have in hand', find: 'Someone to be found', guard: 'A homestead to be kept' };
+const kinds = computed(() => (draft.on ? screen.kinds : []));
+const offer = computed(() => (void ui.version, draft.on ? screen.offer : null));
+const asked = computed(() => (draft.on ? screen.asked.filter((o) => o.kind === draft.kind) : []));
+const most = computed(() => WANTED.find((w) => w.def === draft.def)!);
+const noPost = computed(() => (void ui.version, void draft.pay, offer.value, draft.on ? screen.whyNotPost() : null));
+// The usual pay is written in as the notice changes; the wanderer may write another.
+watch(() => offer.value?.fair, (f) => { if (f) draft.pay = f; });
+watch(() => draft.def, () => { draft.n = Math.min(draft.n, most.value.most) || most.value.step; });
+const words = (id: string): string => itemDef(id).plural ?? `${itemDef(id).name}s`;
+function begin(): void {
+  draft.on = true;
+  screen.pick('fetch');
+}
 const STATE: Record<string, string> = { active: 'You have taken this up.', done: 'You have done this.', failed: 'You gave this up.', expired: 'The time for this ran out.', overtaken: 'This is no more.', waived: 'This is settled.' };
 </script>
 
@@ -107,6 +128,40 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
         </div>
       </div>
     </template>
+    <template v-if="!reading">
+      <div class="dim">Of your own:</div>
+      <div v-for="{ c, line } in own" :key="c.id" class="notice own">
+        <div class="title">{{ c.title }}</div>
+        <p>{{ line }}</p>
+        <div class="row">
+          <span class="grow" />
+          <button v-if="c.state !== 'out'" @click="screen.settle(c)">{{ c.state === 'up' ? 'Take it down' : c.coin || c.goods?.length ? 'Collect what is waiting' : 'Strike it off' }}</button>
+        </div>
+      </div>
+      <button v-if="!draft.on" @click="begin()">Put up a notice of your own...</button>
+      <div v-else class="notice draft">
+        <div class="kinds"><button v-for="k in kinds" :key="k" :class="{ on: draft.kind === k }" @click="screen.pick(k)">{{ KINDS[k] }}</button></div>
+        <template v-if="draft.kind === 'fetch'">
+          <label>Wanted: <input v-model.number="draft.n" type="number" min="1" :max="most.most" :step="most.step"> <select v-model="draft.def"><option v-for="w in WANTED" :key="w.def" :value="w.def">{{ words(w.def) }}</option></select></label>
+          <label>Brought to <select v-model="draft.to"><option v-for="p in screen.places(false)" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
+        </template>
+        <template v-else-if="draft.kind === 'carry'">
+          <label>To <select v-model="draft.to"><option v-for="p in screen.places(true)" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
+          <div class="things"><label v-for="i in screen.loose()" :key="i.uid"><input v-model="draft.uids" type="checkbox" :value="i.uid"> <span>{{ itemName(i) }}</span></label></div>
+        </template>
+        <div v-else class="things"><label v-for="o in asked" :key="o.id" :title="o.why ?? ''"><input v-model="draft.offer" type="radio" name="offer" :value="o.id" :disabled="!!o.why"> <span class="grow">{{ o.title }}. <span class="dim">{{ o.about }}</span></span></label></div>
+        <template v-if="offer">
+          <label>Pay <input v-model.number="draft.pay" type="number" min="1"> copper <span class="dim">({{ moneyText(Math.max(0, Math.round(draft.pay || 0))) }}; such work pays about {{ moneyText(offer.fair) }}, and takes some {{ Math.max(1, Math.round(offer.days)) }} day{{ Math.round(offer.days) > 1 ? 's' : '' }} once taken)</span></label>
+          <p class="dim">{{ payWord(draft.pay || 0, offer.fair) }} The pay is laid down with the clerk now.</p>
+        </template>
+        <div class="row">
+          <span v-if="noPost" class="dim">{{ noPost }}</span>
+          <span class="grow" />
+          <button @click="draft.on = false">Leave it</button>
+          <button :disabled="!!noPost" @click="screen.post()">Pin it up</button>
+        </div>
+      </div>
+    </template>
     <p v-if="ui.said" class="said">{{ ui.said }}</p>
   </div>
 </template>
@@ -123,6 +178,16 @@ const STATE: Record<string, string> = { active: 'You have taken this up.', done:
 .sounded { font-style: italic; color: var(--dim); }
 .said { color: var(--accent); }
 .trade { font-style: italic; color: var(--accent); }
+.own { border-color: var(--accent); }
+.draft { display: flex; flex-direction: column; gap: 6px; }
+.draft input[type='number'] { width: 80px; }
+.draft label { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; color: inherit; }
+.draft .things label { flex-wrap: nowrap; align-items: baseline; }
+.draft select { width: auto; }
+.draft input[type='checkbox'], .draft input[type='radio'] { width: auto; flex: none; margin: 0; }
+.kinds { display: flex; flex-wrap: wrap; gap: 4px; }
+.kinds .on { border-color: var(--accent); }
+.things { display: flex; flex-direction: column; gap: 3px; max-height: 180px; overflow-y: auto; }
 .gossip { border-style: dashed; }
 .poster .face { gap: 8px; align-items: flex-start; }
 .poster.self { border-color: var(--bad, #a33); }

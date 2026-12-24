@@ -103,7 +103,11 @@ export class Residents extends FieldWork {
   /** The record of a room's residents, made from the worker's group the first time. */
   private record(room: string, gr: AnimalGroup): Dwellers {
     let d = this.s.sites.rooms.get(room);
-    if (!d) this.s.sites.rooms.set(room, (d = { species: gr.species, n: gr.members.length, dead: 0, since: 0 }));
+    if (!d) {
+      // (Cleared out by others before the wanderer ever came: game/below/sites.ts, `sweep`.)
+      const swept = this.s.sites.sweptAt(room), n = gr.members.length;
+      this.s.sites.rooms.set(room, (d = { species: gr.species, n, dead: swept === undefined ? 0 : n, since: 0, ...(swept === undefined ? {} : { clearedAt: swept }) }));
+    }
     return d;
   }
 

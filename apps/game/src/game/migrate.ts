@@ -184,6 +184,7 @@ export function checkSave(s: Json): string[] {
   need(sh === undefined || (isObj(sh) && Array.isArray(sh.own) && sh.own.every((x) => isObj(x) && typeof x.id === 'string' && isNum(x.sound) && isNum(x.since) && isObj(x.at) && isNum(x.at.lon) && isNum(x.at.lat))), 'your ships are damaged');
   const pc = s.piracy;
   need(pc === undefined || (isObj(pc) && isObj(pc.heads) && Array.isArray(pc.havens) && (pc.sail === undefined || (isObj(pc.sail) && Array.isArray(pc.sail.lots) && isNum(pc.sail.gap)))), 'the piracy is damaged');
+  need(s.contracts === undefined || (isObj(s.contracts) && Array.isArray(s.contracts.list)), 'the notices of your own are damaged');
   need(s.rivals === undefined || (isObj(s.rivals) && isObj(s.rivals.by)), 'the others in the trade are damaged');
   need((s.rovers === undefined || (isObj(s.rovers) && isObj(s.rovers.by))) && (s.marque === undefined || (isObj(s.marque) && isNum(s.marque.realm) && isNum(s.marque.owed))) && (s.raids === undefined || (isObj(s.raids) && isNum(s.raids.day))), 'the pirates are damaged');
   // What was going on about the wanderer (game/scene.ts).

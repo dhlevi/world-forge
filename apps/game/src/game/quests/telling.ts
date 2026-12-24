@@ -56,6 +56,7 @@ export function tellFact(f: Fact): string {
     case 'failed': return `${f.why}, and the work has failed.`;
     case 'set-out': return `I set out for ${f.where} with ${f.who}.`;
     case 'waits': return `${f.who} waits for me where I left them.`;
+    case 'hired': return `${f.who} saw to it for you, for money: ${(f.what ?? 'the work').replace(/^[A-Z]/, (c) => c.toLowerCase())}.`;
     case 'alone': return `${f.who} went on alone for ${f.where}.`;
     case 'arrived-alone': return `${f.who} came to ${f.where} alone${f.why === 'robbed' ? ', robbed on the way' : ''}.`;
     case 'escorted': return `I brought ${f.who} safely to ${f.where}.`;

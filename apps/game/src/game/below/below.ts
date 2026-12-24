@@ -126,6 +126,8 @@ export class Below {
         g.ground.put(t.x, t.y, wanted);
       }
     }
+    // (Cleared out by others, who took what they found: game/below/sites.ts, `sweep`.)
+    if (this.s.sites.places.get(r.place)?.swept !== undefined) return;
     for (const n of r.notes) {
       if (n.label !== 'Treasure') continue;
       const things = treasureOf(n.text, rnd);

@@ -142,6 +142,8 @@ export class Dwellers {
         if (!d) {
           if (!named) continue;
           s.sites.rooms.set(key, (d = { species: `folk:${named.folk.id}`, n: named.n, dead: 0, since: 0 }));
+          const swept = s.sites.sweptAt(key);
+          if (swept !== undefined) Object.assign(d, { dead: d.n, clearedAt: swept });
         }
         if (d.clearedAt !== undefined) {
           const next = s.residents.refill(key, d, r.kind);

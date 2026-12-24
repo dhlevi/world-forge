@@ -14,6 +14,8 @@
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { Skills } from '../actors/components';
+import type { Contract, Offer } from '../game/contracts';
+import type { Kind } from '../rules/contracts';
 import type { Quest } from '../game/quests';
 import { gossipFor, type Gossip } from '../game/town/gossip';
 import { postersFor, type Poster } from '../game/town/wanted';
@@ -140,7 +142,66 @@ export class NoticesScreen extends Screen {
     this.state.version++;
   }
 
+  // ---- Notices of the wanderer's own (game/contracts.ts) ------------------------------------------------
+
+  /** Whether the wanderer is writing one; and what is in it. */
+  readonly draft = reactive({ on: false, kind: 'fetch' as Kind, def: 'log', n: 4, to: '', offer: '', uids: [] as string[], pay: 0, asked: '' });
+
+  get own(): { c: Contract; line: string }[] {
+    void this.state.version;
+    const k = this.play.session.contracts;
+    return k.at(this.site.id).map((c) => ({ c, line: k.line(c) }));
+  }
+  /** What can be asked of each kind: the kinds there is anything for. */
+  get kinds(): Kind[] {
+    void this.state.version;
+    const l = new Set(this.asked.map((o) => o.kind));
+    return (['fetch', 'carry', 'clear', 'pass', 'find', 'guard'] as Kind[]).filter((k) => k === 'fetch' || (k === 'carry' ? this.places(true).length > 0 : l.has(k)));
+  }
+  get asked(): Offer[] {
+    void this.state.version;
+    return this.play.session.contracts.offers(this.site);
+  }
+  places(sending: boolean) {
+    void this.state.version;
+    return this.play.session.contracts.places(this.site, sending);
+  }
+  loose() {
+    void this.state.version;
+    return this.play.session.contracts.loose();
+  }
+  pick(kind: Kind): void {
+    Object.assign(this.draft, { kind, offer: this.asked.find((o) => o.kind === kind && !o.why)?.id ?? '', to: kind === 'fetch' || kind === 'carry' ? this.places(kind === 'carry')[0]?.id ?? '' : '', uids: [], asked: '' });
+  }
+  /** What is written so far, as an offer; the pay set to what is usual when it changes. */
+  get offer(): Offer | null {
+    const d = this.draft, k = this.play.session.contracts;
+    void this.state.version;
+    return d.kind === 'fetch' ? k.fetch(this.site, d.def, d.n, d.to) : d.kind === 'carry' ? k.carry(this.site, d.uids, d.to) : this.asked.find((o) => o.id === d.offer) ?? null;
+  }
+  whyNotPost(): string | null {
+    return this.play.session.contracts.whyNot(this.offer, this.draft.pay);
+  }
+  post(): void {
+    this.state.said = this.play.session.contracts.post(this.site, this.offer, this.draft.pay, [...this.draft.uids]);
+    this.draft.on = false;
+    this.play.advance(10 * 60);
+    this.play.say(this.state.said);
+    this.state.version++;
+  }
+  settle(c: Contract): void {
+    const k = this.play.session.contracts;
+    this.state.said = c.state === 'up' ? k.takeDown(c) : k.collect(c);
+    this.play.say(this.state.said);
+    this.state.version++;
+  }
+
   key(e: KeyboardEvent): boolean {
+    // (Writing: the keys are the pen's.)
+    if (this.draft.on) {
+      if (e.code === 'Escape') this.draft.on = false;
+      return e.code === 'Escape';
+    }
     if (scrollKeys(e, scroller('.notices'))) return true;
     if (e.code === 'Escape' || e.code === 'Enter') this.close();
     const n = /^Digit([1-9])$/.exec(e.code)?.[1];
