@@ -2,7 +2,7 @@
  * The counting houses (from play, 23 December 2026; docs/design/economy.md, Coin carried): in the towns and cities that have one, coin
  * is left on account and drawn again, in the metal asked for, there or at any other counting house of the land, for they honour
  * one another's letters. What is left is kept by the realm whose coin it was. In its own realm it is drawn at its face; abroad, in
- * the coin of the place for the silver in it, less two in a hundred for the letter.
+ * the coin of the place for what it is worth there, less two in a hundred for the letter.
  *
  * Coin is changed there too: small for large and large for small, free to those who keep an account, and foreign coin at a better
  * rate than the market's money changers give.
@@ -11,7 +11,7 @@ import type { Inventory } from '../../actors/items/inventory';
 import { ALL_METALS, coinsOf, mixOf, POOR_METALS, weightOfMix, type Mix } from '../../actors/items/coin';
 import type { Coins } from './coinage';
 
-/** What a counting house gives for foreign coin (of the silver in it), and for a letter drawn abroad. */
+/** What a counting house gives for foreign coin (of what it is worth), and for a letter drawn abroad. */
 export const BANK_FOREIGN = 0.98, LETTER = 0.98;
 /** What changing coppers for silver and gold costs at a market's money changer, and at a counting house with no account there (of the sum). */
 export const RECOIN_MARKET = 0.98, RECOIN_BANK = 0.99;
@@ -35,7 +35,7 @@ export class Bank {
   /** What an account is worth drawn here, in the coin of the place. */
   drawn(mint: string, n: number): number {
     const c = this.s.coins, here = c.here();
-    return mint === here || mint === '?' || here === '?' ? Math.floor(n) : Math.floor(((n * c.fine(mint)) / c.fine(here)) * LETTER);
+    return mint === here || mint === '?' || here === '?' ? Math.floor(n) : Math.floor(((n * c.worth(mint)) / c.worth(here)) * LETTER);
   }
 
   /** The accounts: whose coin, how much, and what it comes to here. */

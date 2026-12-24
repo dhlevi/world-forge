@@ -5,6 +5,7 @@ import { moneyText } from '../../actors/components';
 import { coinWeight, coinWords } from '../../actors/items/coin';
 import { cap } from '../../util';
 import type { BankScreen } from '../bank';
+import CoinBoard from './CoinBoard.vue';
 
 const props = defineProps<{ screen: BankScreen }>();
 const screen = props.screen, st = screen.state;
@@ -12,7 +13,7 @@ const view = computed(() => {
   void st.rev;
   void st.sum;
   void st.large;
-  return { purse: screen.purse(), held: screen.accounts(), total: screen.bank.total(), weight: screen.weight() };
+  return { purse: screen.purse(), held: screen.accounts(), total: screen.bank.total(), weight: screen.weight(), board: screen.board(), own: screen.own() };
 });
 </script>
 
@@ -46,7 +47,8 @@ const view = computed(() => {
           <button v-if="c.change > 0" @click="screen.change(c.mint)">Into the coin of the place ({{ moneyText(c.change) }})</button>
         </span>
       </div>
-      <p class="dim small">Changing small coin for large costs one in a hundred, and nothing to those with coin on account.</p>
+      <CoinBoard :rows="view.board" :own="view.own" @buy="(m, n) => screen.buy(m, n)" />
+      <p class="dim small">Foreign coin costs two in a hundred to change, either way; small coin for large, one in a hundred, and nothing to those with coin on account.</p>
     </section>
     <footer class="msg">{{ st.message }}</footer>
   </div>

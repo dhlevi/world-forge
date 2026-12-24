@@ -33,6 +33,7 @@ import { STOCK, STOCK_BY_ITEM } from '../rules/husbandry';
 import { CROP_WORLD } from '../actors/data/crops';
 import { BEAST_BY_ITEM, type Beast } from '../game/economy/train';
 import { ALL_METALS, isCoin, POOR_METALS } from '../actors/items/coin';
+import { CHANGER_CITY, CHANGER_TOWN } from '../game/economy/coinage';
 import { couldBeFewer, recoin, RECOIN_MARKET } from '../game/economy/bank';
 import { itemName, itemValue, makeItem, ownWeight, type Item } from '../actors/items/item';
 import { Inventory } from '../actors/items/inventory';
@@ -339,6 +340,28 @@ export class ShopScreen extends Screen {
     if (!got) return;
     this.play.advance(300);
     const msg = `The money changer weighs your ${name}, bites a coin or two, and gives you ${moneyText(got)} in the coin of the place.`;
+    this.state.message = msg;
+    this.play.say(msg);
+  }
+
+  /** The changers' board of the realms' coin. */
+  board() {
+    return this.changer() ? this.play.session.coins.board(this.inv) : [];
+  }
+
+  /** How much of the coin of the place is in the purse. */
+  ownCoin(): number {
+    return this.inv?.coins().find((x) => x.mint === this.play.session.coins.here())?.n ?? 0;
+  }
+
+  /** Buys coin of another realm with coin of the place, for the road. */
+  buyCoin(mint: string, sum: number): void {
+    const inv = this.inv, c = this.play.session.coins;
+    const got = inv && this.changer() ? c.buy(inv, mint, sum, this.market?.tier === 'city' ? CHANGER_CITY : CHANGER_TOWN) : 0;
+    if (!got) return;
+    this.play.advance(300);
+    this.play.player?.changed();
+    const msg = `The money changer gives you ${c.amount(mint, got)} in ${c.name(mint)}, for ${moneyText(sum)}.`;
     this.state.message = msg;
     this.play.say(msg);
   }

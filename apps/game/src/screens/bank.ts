@@ -38,7 +38,7 @@ export class BankScreen extends Screen {
       const own = x.mint === here || x.mint === '?' || here === '?';
       return {
         mint: x.mint, name: c.name(x.mint), of: x.of, kg: x.kg, amount: c.amount(x.mint, x.n), own,
-        change: own ? 0 : Math.floor(((x.n * c.fine(x.mint)) / c.fine(here)) * BANK_FOREIGN),
+        change: own ? 0 : Math.floor(((x.n * c.worth(x.mint)) / c.worth(here)) * BANK_FOREIGN),
         large: keep >= 1 ? x.n : Math.min(x.n - 1, Math.floor(x.n * keep)), fewer: couldBeFewer(x.of, x.n, c.poor(x.mint) ? POOR_METALS : ALL_METALS),
       };
     });
@@ -90,7 +90,23 @@ export class BankScreen extends Screen {
   change(mint: string): void {
     const inv = this.inv, c = this.coins;
     if (!inv) return;
-    const name = c.name(mint), got = c.change(inv, mint, (BANK_FOREIGN * c.fine(mint)) / c.fine(c.here()));
+    const name = c.name(mint), got = c.change(inv, mint, (BANK_FOREIGN * c.worth(mint)) / c.worth(c.here()));
     if (got) this.done(`Your ${name} are weighed and written down, and you are given ${moneyText(got)} in the coin of the place.`);
+  }
+
+  /** The board of the realms' coin. */
+  board() {
+    return this.coins.board(this.inv);
+  }
+
+  /** Buys coin of another realm, for the road. */
+  buy(mint: string, sum: number): void {
+    const inv = this.inv, c = this.coins, got = inv ? c.buy(inv, mint, sum, BANK_FOREIGN) : 0;
+    if (got) this.done(`You are given ${c.amount(mint, got)} in ${c.name(mint)}, for ${moneyText(sum)} in the coin of the place.`);
+  }
+
+  /** How much of the coin of the place is in the purse. */
+  own(): number {
+    return this.inv?.coins().find((x) => x.mint === this.coins.here())?.n ?? 0;
   }
 }

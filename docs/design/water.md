@@ -440,7 +440,27 @@ it aboard a ship of one's own; a passenger's voyage is as it was.
 - **Pirates** taken: 45 copper a head from any honest harbourmaster, and a name for it.
 - **Havens:** about one in nine of the smaller ports asks no questions. Learnt of from a pirate's crew, or by going there. Marked cargo sells there (three quarters of the price) and nowhere else, and so do stolen
   ships; nobody is posted or seized; nine to fourteen rough hands are for hire, who mind nothing.
-- **Not yet:** a letter of marque; pirates met twice by name; one's own ship attacked while the wanderer is ashore.
+- **Then not yet:** a letter of marque; pirates met twice by name; one's own ship attacked while the wanderer is ashore. All three are W7.
+
+## W7: the sea again (built 23 December 2026; backlog N47)
+
+`rules/rovers.ts` (who the captains are, and the numbers), `game/water/rovers.ts` (what has passed with them), `game/water/marque.ts`, `game/water/raids.ts`;
+`scripts/rovers-test.ts`.
+
+- **Pirates with a name.** Every haven, and every port with a crime of 50 or more, has a captain who sails out of it: some 35 to 45 in a world. Each has a name and what they are called, a ship known from far
+  off, a temper, their own skill at arms, and a price of 300 to 1,300 copper. Within 900 km of home they are talked of in the ports and warned of on the boards, and six pirates in ten met there are one of them.
+  Pirates are met with nearly twice as often close to such a port, and a third less where there is none.
+- **By temper** they are bought off: the courtly for less of the purse and none of the cargo, the greedy for more of both, the cruel not at all.
+- **They remember.** Paid once, they ask less. Let go with their lives, they let the wanderer by, once. Their ship burnt or taken for a prize, they come back in another after 50 days with a grudge: they are three times as
+  likely to be the one met, and will not be paid. Beating the wanderer settles it.
+- **An end to them.** The captain is on deck with the rest. Dead, or put in irons, their price is added to the bounty any harbourmaster pays. After 70 to 140 days somebody else sails out of the same port.
+- **Letters of marque.** A hall of a realm at war gives one for a bond of 1,200, to whoever has a ship, no price on their head there and no quarrel with the town's watch. The enemy's ships are then lawful prizes: cargo unmarked, the ship
+  sold at an honest yard, and the hands content. A fifth of the worth is the crown's, paid at its harbours within 60 days; else the letter goes and the realm wants the wanderer. The enemy still puts a price on them, at half, and never as much as
+  hangs. Any other ship taken is piracy as before, and ends the letter and the bond. The peace ends it too, and the bond is had back.
+- **Left at anchor,** a ship may be come after: about one day in 120 anywhere, up to four in a hundred close to a captain's home, more with a grudge. In a harbour, never. Going ashore, the wanderer is told whose waters they are.
+  - Within rowing distance the wanderer hears the horn, and has three hours to row out (Shift+B) and meet them at the rail.
+  - Else her crew settle it, by their number and skill: they hold her; or half her hold and stores go; or she is taken. A full crew lose her about one time in four.
+  - A ship taken is not sunk. Word of it comes in days, by the distance; and if it was a captain with a name, they sail her till she is taken back from them.
 
 ### Not in W6
 

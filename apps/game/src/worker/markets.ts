@@ -100,10 +100,10 @@ export function marketGraph(w: GeneratedWorld): MarketNode[] {
     const plenty = GOODS.map((_, k) => (wpc[k] > 0 ? ((1 - reach[k]) * (LOCAL * own[k] + REALM * realmPc[k]) + reach[k] * wpc[k]) / wpc[k] : 0));
     const c = Math.min(R.H - 1, Math.max(0, Math.floor(((90 - s.lat) / 180) * R.H))) * R.W + ((Math.floor(((s.lon + 180) / 360) * R.W) % R.W) + R.W) % R.W;
     const atWar = top >= 0 && L.wars.some((x) => x.end === undefined && (x.attackers.includes(top) || x.defenders.includes(top)));
-    const cond = townStats({
+    const stats = townStats({
       seed: R.seed, id: s.id, name: s.name ?? '', tier: s.tier, kind: s.kind, population: s.population, coastal: s.coastal, river: s.river, walls: s.walls,
       culture: s.culture ?? R.culture[c], minorities: [], atWar, gov: top >= 0 ? units[top].gov : 'none', capital: top >= 0 && units[top].seat === s.id, koppen: R.koppen[c], roads: roads.get(s.id) ?? 0, university: s.university,
-    }).prosperity.value;
+    }), cond = stats.prosperity.value;
     const f = new Array<number>(NG).fill(0);
     GOODS.forEach((g, k) => {
       if (wpc[k] <= 0) return;
@@ -115,7 +115,7 @@ export function marketGraph(w: GeneratedWorld): MarketNode[] {
       const deals = big || (s.tier === 'town' ? g.kind !== 'luxury' || ownPlenty >= TOWN_LUX || s.population >= LUX_TOWN || COIN_METALS.includes(g.id) : EVERYWHERE.includes(g.id) || p >= VILLAGE_MAKES);
       if (deals) f[k] = Math.round(plentyFactor(p) * 1000) / 1000;
     });
-    list.push({ id: s.id, name: s.name ?? s.id, tier: s.tier, pop: s.population, lon: s.lon, lat: s.lat, realm: top, cond: Math.round(cond), f, food: 1, nb: [], ...(s.coastal ? { port: true } : {}), ...(s.newWorld || R.newWorld?.[c] === 1 ? { nw: true } : {}), ...(s.colony ? { colony: true } : {}), ...(econ?.metals.length ? { metals: [...econ.metals] } : {}) });
+    list.push({ id: s.id, name: s.name ?? s.id, tier: s.tier, pop: s.population, lon: s.lon, lat: s.lat, realm: top, cond: Math.round(cond), f, food: 1, nb: [], ...(s.coastal ? { port: true, crime: Math.round(stats.crime.value) } : {}), ...(s.newWorld || R.newWorld?.[c] === 1 ? { nw: true } : {}), ...(s.colony ? { colony: true } : {}), ...(econ?.metals.length ? { metals: [...econ.metals] } : {}) });
   }
   tradeWays(w, list, (a, b) => (a < 0 || b < 0 || a === b ? undefined : L.relation(a, b)?.kind));
   settle(list);

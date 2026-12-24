@@ -153,7 +153,7 @@ console.log('\nchanged, and left');
   inv.earn(1000, other);
   bank.leave(inv, other);
   const abroad = bank.accounts().find((a) => a.mint === other)!;
-  ok(abroad.n === 1000 && abroad.here < 1000 && abroad.here > 900, `foreign coin on account, drawn here for the silver in it (${abroad.here})`);
+  ok(abroad.n === 1000 && Math.abs(abroad.here - (980 * s.coins.worth(other)) / s.coins.worth(mint)) <= 1, `foreign coin on account, drawn here for what it is worth (${abroad.here})`);
   const all = bank.total();
   ok(bank.draw(inv, 1e9, 'large') === all && bank.total() === 0 && inv.money() === 300 + all, 'all of it drawn, and no more');
   bank.leave(inv, mint, 500);
@@ -162,6 +162,36 @@ console.log('\nchanged, and left');
   ok(bank.total() === 0, '');
   bank.import(d);
   ok(bank.total() === 500, 'and the ledger kept in a save');
+  s.dispose();
+}
+
+console.log('\neach realm\'s coin');
+{
+  const { s, inv, mint } = await inTown(), R = s.realms, here = Number(mint.slice(1)), all = info.realms;
+  const peace = all.filter((r) => !R.atWar(r.id) && !R.murrainIn(r.id));
+  const rich = [...peace].sort((a, b) => a.wealth - b.wealth), top = rich.slice(0, 20), low = rich.slice(-20), avg = (l: typeof all) => l.reduce((t, r) => t + R.worthOf(r.id), 0) / l.length;
+  ok(avg(top) > avg(low) + 0.15 && all.every((r) => R.standing(r.id).x > 0.6 && R.standing(r.id).x < 1.25), `the rich realms' coin stands higher than the poor ones' (${avg(top).toFixed(2)} against ${avg(low).toFixed(2)})`);
+  const a = all.find((r) => r.id !== here && R.kind(r.id, here) !== 'war' && !R.atWar(r.id))!, am = `r${a.id}`;
+  const was = s.coins.against(am).at, harvest = R.harvest.bind(R);
+  (R as { harvest: unknown }).harvest = (id: number) => (id === a.id ? 0.5 : harvest(id));
+  s.game.time += 86400;
+  const bad = s.coins.against(am);
+  ok(bad.at < was && /bad harvest/.test(bad.why), `a failed harvest brings it down (${was} to ${bad.at}: ${bad.why})`);
+  const taken = s.coins.rate(am), given = s.coins.changeRate(am);
+  R.wars.push({ id: 'wt', name: 'a test war', a: [a.id], d: [here], since: s.game.time });
+  ok(s.coins.rate(am) < taken * 0.7 && s.coins.against(am).why.includes('at war') && s.coins.changeRate(am) > s.coins.rate(am) * 1.8, `an enemy's coin: ${Math.round(s.coins.rate(am) * 100)} in a hundred to a seller, ${Math.round(s.coins.changeRate(am) * 100)} from a changer`);
+  void given;
+  R.wars.pop();
+  const kinds = new Map<string, number>();
+  for (const r of all) if (r.id !== here) kinds.set(R.kind(r.id, here), s.coins.rate(`r${r.id}`) / (s.coins.worth(`r${r.id}`) / s.coins.worth(mint)));
+  ok((kinds.get('neutral') ?? 0) < 0.86 && [...kinds.values()].every((x) => x < 0.96), `sellers by how the realms stand: ${[...kinds].map(([k, x]) => `${k} ${x.toFixed(2)}`).join(', ')}`);
+  // Bought for the road, and brought back: never a gain.
+  inv.earn(2000);
+  const got = s.coins.buy(inv, am, 1000, 0.97);
+  ok(got > 0 && inv.coins().find((c) => c.mint === mint)?.n === 1000 && inv.coins().find((c) => c.mint === am)?.n === got, `another realm's coin bought for the road (${got} for 1000)`);
+  ok(s.coins.change(inv, am) < 1000 && s.coins.buy(inv, am, 1e6, 0.97) === 0, 'and changed back at a loss; nor more than one has');
+  const bd = s.coins.board(inv);
+  ok(bd.length > 0 && bd.every((r) => r.at > 40 && r.at < 220 && r.mint !== mint), `the changers' board: ${bd.slice(0, 3).map((r) => `${r.name} ${r.at}${r.why ? ` (${r.why})` : ''}`).join('; ')}`);
   s.dispose();
 }
 

@@ -386,7 +386,7 @@ wars going on at the start).
   place. `money()` is what the purse is worth here; `pay` spends the coin of the place first, then
   foreign coin for what it is taken at; `earn`, `lose` and `loseAll` take in and lose it. Every price,
   fee, fine and theft in the game is now paid this way.
-- **Coin is worth its silver.** In its own realm a coin goes at its face. Abroad, a seller takes it at
+- **Coin is worth its silver** (and, since 23 December 2026, how its realm fares: Coin carried, below). In its own realm a coin goes at its face. Abroad, a seller takes it at
   a tenth off, and for the silver in it against the coin of the place; a money changer at a town's
   market pays 96 in a hundred of its worth, a city's 97 (the shop's **Coin** tab lists the purse by
   coinage, with what each is worth to a seller and what the changer gives).
@@ -425,6 +425,12 @@ The wanderer's money was a sum; it is now coins, each a thing of a metal and a m
 - **Gemstones** are worth more (240 copper for a common stone, was 150; uncut 40, was 25) and weigh less (2 g), and a jeweller or gem merchant deals in cut stones
   near their price, buying a little under what they sell for.
 - The folk about keep their money as a sum, as before; it becomes coins when it changes hands. An older save's purse is counted out on loading, worth the same.
+- **Each realm's coin has its own worth** (`Realms.worthOf`): the silver in it (thinned in war, as before) times how the realm stands: its wealth
+  (12 in a hundred up for the richest, down for the poorest), its last harvest (down as much as 12, up as much as 5), war (8 down) and murrain (3 down).
+  At home it goes at its face, and prices answer: a strong coin buys more there, a weak one less. Folk tell of a neighbour's coin that has gone far from one's own.
+- **Sellers take foreign coin by how the realms stand:** an ally's at 95 in a hundred of its worth, a friend's 92, a neighbour's 85, a truce's 80, a rival's 75, an enemy's 50; a
+  distant realm's, or in a village, a little less. A money changer gives 96 or 97, a counting house 98, for any. So it pays to change at the border, and an enemy's coin above all.
+- **The changers' board** (the Coin tab, and at a counting house): what a hundred of each neighbour's coin is worth here, and why; and that coin sold, for the road.
 - *Not yet:* a pickpocket takes from the whole purse, wherever it is carried; companions' money is theirs, uncounted; the deep has no counting houses.
 
 ## E6: Earning, as built (7 December 2026)

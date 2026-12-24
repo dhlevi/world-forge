@@ -40,7 +40,7 @@ const OBJECTS: Record<string, Smell> = {
 export const BLAZE: Smell = { reach: 45, what: 'burning', tone: 'smoke' };
 
 /** Objects seen that are easily overlooked, picked out with the rest (never what is still hidden). */
-export const NOTABLE = new Set(['herb_patch', 'shrub_patch', 'fungus_patch', 'water_patch', 'outcrop', 'trap_found', 'trap_sprung', 'snare', 'grate', 'bones', 'mine_entrance', 'cave_mouth', 'dungeon_entrance', 'fire_out', 'ladder_up', 'ladder_down']);
+export const NOTABLE = new Set(['herb_patch', 'shrub_patch', 'fungus_patch', 'water_patch', 'outcrop', 'trap_found', 'trap_sprung', 'web', 'numb_brambles', 'snare_vines', 'dancing_ring', 'sleep_blossoms', 'russet_mold', 'blind_fungus', 'dream_spores', 'quagmire', 'loose_scree', 'slick_stones', 'sleep_vent', 'sharp_crystals', 'humming_stone', 'ward_stone', 'still_pool', 'stale_air', 'hot_stone', 'snare', 'grate', 'bones', 'mine_entrance', 'cave_mouth', 'dungeon_entrance', 'fire_out', 'ladder_up', 'ladder_down']);
 
 /** Objects that burn. */
 export const ALIGHT = new Set(['campfire', 'hearth', 'forge', 'furnace', 'oven', 'spell_flames']);

@@ -25,7 +25,7 @@ import { planDeep, planDeepEntrance, planDeepStop, planDeepBranch, branchEntry, 
 import { branchById, deepBranches } from '../gen/deep-branches';
 import { type WildCave, wildCaves, wildEdge, wildReachM } from './deep-wild';
 import { type TunnelLine, lineThrough, nearestOn, stopTile, tunnelLines } from './tunnels';
-import { endlessTop, planCave, planDungeon, planGrove, planPass, reachOf, type UnderLand, type UnderPlan } from './under';
+import { endlessTop, planCave, planDungeon, planGrove, planPass, placeHazards, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
 import { CHUNK, ckey, LEVEL_M, pointInPoly, ROAD_W, segDist2, TILE_M, type BuildingRaster } from './chunk-shared';
 
@@ -52,6 +52,12 @@ export class UnderWorld {
     heightAt: (x, y) => {
       const ll = this.lw.tileLL(x + 0.5, y + 0.5);
       return this.lw.towns.sampler.height(ll[0], ll[1], 0.004);
+    },
+    toRiver: (x, y, max) => {
+      const ll = this.lw.tileLL(x + 0.5, y + 0.5), sp = this.lw.towns.sampler;
+      if (sp.isWater(ll[0], ll[1])) return 0;
+      const b = sp.riverBank(ll[0], ll[1], max * TILE_M);
+      return b ? Math.max(0, b.bankM / TILE_M) : null;
     },
   };
 
@@ -110,7 +116,11 @@ export class UnderWorld {
   }
 
   underPlan(id: string, make: () => UnderPlan | null): UnderPlan | null {
-    if (!this.unders.has(id)) this.unders.set(id, make());
+    if (!this.unders.has(id)) {
+      const p = make();
+      if (p) placeHazards(p);
+      this.unders.set(id, p);
+    }
     return this.unders.get(id)!;
   }
 

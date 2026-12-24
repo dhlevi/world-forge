@@ -160,12 +160,14 @@ cavern its notes: creatures, traps or hazards, and treasure. The game now uses t
 - **Creatures** (`worker/denizens.ts`): a creature note is read for what it names and how many
   ("three skeletons", "a pack of ghouls", "giant spiders"), and that group is placed in its room.
   Ghosts, spectres and shades are wraiths; the shambling dead are the restless dead; bears,
-  wolves, boar and the rest are the common beasts. What the game has no creature for (a hermit,
-  goblins, a cloaker) is only told. Besides the rooms' own, a few wander the level (one for every
+  wolves, boar and the rest are the common beasts. Notes that name people are the people of the
+  place (`game/below/dwellers.ts`). Since 23 December 2026 every note names one or the other: those that
+  told of what the game has not (a cloaker, a dryad, a gelatinous cube) were written anew. Besides the rooms' own, a few wander the level (one for every
   1,200 open tiles), by the place's kind: the dead most in crypts and catacombs, vermin in sewers
   and caves, beasts in the deep.
-- **Told** (`game/below/below.ts`): stepping into a numbered place for the first time tells its name and
-  its notes (not its treasure), once a game.
+- **Told** (`game/below/below.ts`): stepping into a numbered place for the first time tells its name,
+  who is there and what hazards lie on its ground, once a game; not its treasure, nor its traps,
+  which are hidden.
 - **Treasure** (`game/below/treasure.ts`): a treasure note is read for the things it names (coin by its
   count and metal, rings, necklaces, gems, potions, maps, books, blades, trinkets), made in the
   chest or pouch it names, and laid in the room's chest, urn or tomb, or on its floor, when the
@@ -223,6 +225,37 @@ give the wanderer a fair chance; breaking into houses is **burglary**.
   place's harshness), with days in the cells for a second. A house's outer door is now barred by
   night and when no one is in, and is picked or forced the same way (npcs.md, Homes and households,
   10 December 2026).
+
+## Hazards underfoot, as built (23 December 2026; backlog N46)
+
+From play: a place that spoke of brambles with a numbing sap had no brambles in it. What a key
+tells of is now there, and does what it says.
+
+- **Seen or hidden:** a key's note of danger is a **Hazard** if it lies in plain sight and a **Trap**
+  if it does not (core `keys/hazards.ts`, `HAZARDS`; `keys/flavour.ts`). Traps are laid, noticed and
+  sprung as above, and no longer told of on entering. Notes that could not be honoured were written anew.
+- **Laid** (`placeHazards`, core `local/under.ts`): a patch of the hazard's own tiles on the floor of
+  its place, the same each time, never against a stair or a door, nor on a path. One there is no room
+  for is not told of.
+- **Stepping on one** (`game/below/ground-hazards.ts`): the first step says what is there and stops, a
+  second goes in; a run stops short.
+  - *Held:* webs and hanging vines and bogs, until struggled out of (Athletics; easier each try, a
+    blade helps with webs and vines, a load hinders). Vines let go from a height.
+  - *Numbed:* thorn-brambles scratch, and the sap may take the use of the limbs for a minute or more:
+    no step, no blow, no guard. Acrobatics picks a way between the thorns.
+  - *Asleep:* sleep-blossoms and vapour vents, an hour to three (constitution).
+  - *Other:* puffballs blind, dream spores show what is not there, mold and bad air choke, scree and slick
+    stones throw, crystals cut, hot stone burns (worse in mail); a mushroom ring dances its guest till
+    they tear free, or till dawn.
+  - *Stones:* one hums, and sickens whoever stands beside it; a druids' ward weighs on iron within four tiles.
+  - *The still pool:* drunk of, it takes some hours and leaves the drinker light of heart.
+- **Cut away:** webs, brambles and vines, with a blade, two minutes a tile. Being held is kept in the save.
+- People and beasts are not caught by them.
+- Tests: `scripts/underfoot-test.ts`.
+
+**A grove's stream** (core `local/grove-stream.ts`) runs on beyond the grove: up the land to a spring among
+rocks, and down it to a river, a lake or the sea within some ninety tiles, or else to a pond among reeds or
+a cleft where it goes under the ground. Roads and houses stand clear of it.
 
 ## Lairs that change, as built (30 November 2026; backlog L2)
 

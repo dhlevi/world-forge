@@ -135,6 +135,8 @@ export interface VoyageData {
   seed: number;
   /** The ship as a place, once she has been walked (game/water/deck.ts), and pirates fought on her deck (game/water/boarding.ts). */
   deck?: DeckData;
+/** The captain of the pirates closing on her, while it is put to the wanderer what to do (game/water/rovers.ts). */
+  comers?: BoardData['captain'];
   board?: BoardData;
   /** A ship of the wanderer's own (its id: game/water/ships.ts), the plan of her deck, and whether she lies at anchor or in port. */
   own?: string;
@@ -671,7 +673,9 @@ export class Voyages {
   private pick(r: () => number, sick = false): SeaEventKind {
     // Fair winds prayed for and granted (docs/design/religion.md, R2: game/faith/devotion.ts): a kindly day.
     if (this.s.player?.get(Devotion)?.has('winds', this.s.game.time)) return r() < 0.7 ? 'fair' : 'word';
-    const odds = DAY_ODDS.map(([k, w]) => [k, k === 'sickness' && sick ? w + 24 : w] as const);
+    // (The likelier in the waters of a captain with a name: game/water/rovers.ts.)
+    const near = this.s.rovers.danger(...this.at());
+    const odds = DAY_ODDS.map(([k, w]) => [k, k === 'sickness' && sick ? w + 24 : k === 'pirates' ? w * near : w] as const);
     const total = odds.reduce((t, [, w]) => t + w, 0);
     let x = r() * total;
     for (const [k, w] of odds) if ((x -= w) < 0) return k;
@@ -757,9 +761,12 @@ export class Voyages {
         return v.cls === 'crew'
           ? { kind, text: 'A storm comes up out of the west. All hands are called to shorten sail.', options: [{ id: 'help', label: 'Go up to the yards with the crew' }] }
           : { kind, text: 'A storm comes up out of the west; the ship heels and pitches, and the crew run to shorten sail.', options: [{ id: 'help', label: 'Help work the ship (Sailing)' }, { id: 'below', label: 'Stay below and ride it out' }] };
-      case 'pirates':
+      case 'pirates': {
         if (v.own) return this.s.piracy.hunted('pirate', r);
-        return { kind, text: 'A low ship with a dark sail has been closing on you since dawn: pirates. The master hands out what arms there are.', options: [{ id: 'fight', label: 'Stand and fight them off' }, { id: 'hide', label: 'Hide yourself and your purse below (Sneak)' }, { id: 'pay', label: 'Let the master buy them off: pay your share' }] };
+        const by = this.s.piracy.comers(r);
+        v.comers = by.captain;
+        return { kind, text: `A low ship with a dark sail has been closing on you since dawn: pirates.${by.text} The master hands out what arms there are.`, options: [{ id: 'fight', label: 'Stand and fight them off' }, { id: 'hide', label: 'Hide yourself and your purse below (Sneak)' }, { id: 'pay', label: 'Let the master buy them off: pay your share' }] };
+      }
       case 'sickness':
         return { kind, text: `A sickness is going through the ship: ${this.sicknessName()}. Two lie groaning below already.`, options: [{ id: 'nurse', label: 'Help nurse the sick (Medicine)' }, { id: 'away', label: 'Keep away from them, up on deck' }] };
       case 'bandits':
@@ -913,7 +920,8 @@ export class Voyages {
           break;
         }
         // Fought on deck, where they come over the rail (game/water/boarding.ts).
-        v.board = { foes: [], began: now, crew: 0 };
+        v.board = { foes: [], began: now, crew: 0, ...(v.comers ? { captain: v.comers } : {}) };
+        v.comers = undefined;
         out = 'You take up your arms, and go up on deck with the crew.';
         break;
       }

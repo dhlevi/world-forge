@@ -1388,6 +1388,8 @@ export class LocalWorld {
       const x = e.x - tx0, y = e.y - ty0;
       if (x < 0 || y < 0 || x >= CHUNK || y >= CHUNK) continue;
       const k = y * CHUNK + x;
+      // (A grove's stream, beyond the grove, runs under the roads and round what is built.)
+      if (e.wild && (built[k] || isWaterTile(k))) continue;
       if (e.ground !== undefined) ground[k] = e.ground;
       if (e.object !== undefined) object[k] = e.object;
       if (e.elevM !== undefined) elev[k] = e.elevM;

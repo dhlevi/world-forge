@@ -105,7 +105,7 @@ export class Talking {
     // In a port, the news the ships bring from the ports on its lanes (game/water/sea-news.ts; water.md,
     // W5): seafolk and traders hear all of it, others a little.
     const sea = seaNews(this.s, place?.id), seafolk = /sailor|mariner|boatswain|ship|dockhand|stevedore|fisher|net-mender|harbour|merchant|trader|factor|chandler|innkeeper|tapster/i.test(r.p.trade);
-    out.push(...sea.slice(0, seafolk ? 4 : 1));
+    out.push(...sea.slice(0, seafolk ? 4 : 1), ...this.s.rovers.news(place?.id).slice(0, seafolk ? 2 : 1));
     // Fires and floods about (game/weather/hazards.ts; X5c).
     out.push(...this.s.hazards.rumours().slice(0, 2));
     // Pale sleepers: a vampire hidden in the town (Stage V2).

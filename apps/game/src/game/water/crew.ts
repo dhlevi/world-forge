@@ -612,6 +612,22 @@ export class Crew {
     this.buried(ship);
     this.all(ship, won ? HAPPENS.held : HAPPENS.lost);
   }
+  /** A fight the wanderer was not at (game/water/raids.ts): each of them dead of it or not, or laid up. */
+  bled(ship: OwnShip, risk: number, r: () => number): { dead: number; hurt: number } {
+    let dead = 0, hurt = 0;
+    for (const h of this.aboard(ship)) {
+      const x = r();
+      if (x < risk) {
+        this.s.people.dead.add(h.p.id);
+        dead++;
+      } else if (x < risk * 4) {
+        this.lay(h, 4 + r() * 14);
+        hurt++;
+      }
+    }
+    this.buried(ship);
+    return { dead, hurt };
+  }
   /** Those on deck as they are now: kept, and the badly hurt laid up. */
   look(ship: OwnShip): void {
     if (!this.s.deck.on || !this.here(ship)) return;

@@ -53,6 +53,13 @@ export const FOLK: [RegExp, Folk][] = [
   [/turnkey|guard|gaoler|warden/, F('turnkeys', 'turnkey', 'turnkeys', 'turnkey', 'idle', false, 'rough')],
   [/prisoner|trusty|informer|serf/, F('prisoners', 'prisoner', 'prisoners', 'prisoner', 'idle', false, 'rough')],
   [/hunters?\b|trainee/, F('hunters', 'hunter', 'hunters', 'monster hunter', 'idle', false, 'rough')],
+  [/necromancer|cult follower/, F('cultists', 'cultist', 'cultists', 'cultist', 'bandit', true, 'rough')],
+  [/thieves|\bthief\b|assassin/, F('bandits', 'bandit', 'bandits', 'outlaw', 'bandit', true, 'rough')],
+  [/deserting/, F('deserters', 'deserter', 'deserters', 'deserter', 'bandit', true, 'rough')],
+  [/miners?\b|prospector|overseer|masons?\b/, F('miners', 'miner', 'miners', 'miner', 'craft', false, 'rough')],
+  [/rangers?\b|wood-cutter/, F('rangers', 'forester', 'foresters', 'forester', 'idle', false, 'rough')],
+  [/hedge-(mage|wizard)|druid|alchemical outcast/, F('hedgemages', 'hedge mage', 'hedge mages', 'hedge mage', 'craft', false, 'rough')],
+  [/merchant|loremaster|delegation|tunnel-scavenger|refugee|peasant|relic-monger|catacomb-guide|rat-catcher|sewer worker|adventurer|bond-servant|goat-herder|traveller/, F('folk', 'traveller', 'travellers', 'traveller', 'idle', false)],
   [/farmer|banker|camp follower|farrier|lord of the house/, F('folk', 'traveller', 'travellers', 'traveller', 'idle', false)],
 ];
 export const FOLK_BY_ID = new Map(FOLK.map(([, f]) => [f.id, f]));

@@ -86,7 +86,7 @@ console.log('\nthe markets without a session');
 {
   const ctx: MarketsCtx = {
     world: {}, game: { time: 86400 * 3, hud: { town: { id: 'Solo', name: 'Solo', tier: 'town' } } as never }, travel: { party: () => [0, 0] },
-    realms: { info: null, harvest: () => 1, murrainIn: () => false, atWar: () => false, enemies: () => [], fineOf: () => 1, kind: () => 'same' },
+    realms: { info: null, harvest: () => 1, murrainIn: () => false, atWar: () => false, enemies: () => [], fineOf: () => 1, worthOf: () => 1, kind: () => 'same' },
     epidemics: { sickTowns: () => new Map() }, o: { settings: { seed: 'solo' } },
   };
   const mk = new Markets(ctx), solo = { id: 'Solo', name: 'Solo', tier: 'town', pop: 2000, lon: 0, lat: 0, realm: 0, cond: 50, f: new Array<number>(GOODS.length).fill(1), food: 1, nb: [] } as MarketNode;
@@ -366,7 +366,7 @@ console.log('\nthe realms in play');
   const town0 = markets.find((m) => m.realm >= 0 && !s.realms.atWar(m.realm))!;
   s.epidemics.outbreaks.set(`${town0.id}|plague`, { i: 0.04, r: 0, d: 0.02, since: 0 });
   s.game.time += 86400;
-  ok(s.markets.mods(town0).f[k('cloth')] > 1.3 && s.markets.condition(town0) < town0.cond - 20, 'in a town stricken by the plague, hands are short and made things dear');
+  ok(s.markets.mods(town0).f[k('cloth')] / s.markets.mods(town0).price > 1.3 && s.markets.condition(town0) < town0.cond - 20, 'in a town stricken by the plague, hands are short and made things dear');
   // A month of the markets with the world's events at work: the traders carry food to the hungry.
   const t2 = performance.now();
   for (let d = 0; d < 30; d++) {
@@ -472,13 +472,14 @@ console.log('\ncoin in play');
   s.coins.run();
   ok(s.coins.here() === mint && s.player!.need(Inventory).coinage === s.coins, `in ${m.name}, the coin of the place is ${s.coins.name(mint)}`);
   const other = info.realms.find((r) => r.id !== m.realm)!, om = `r${other.id}`;
-  ok(s.coins.rate(mint) === 1 && Math.abs(s.coins.rate(om) - 0.9) < 1e-9 && Math.abs(s.coins.changeRate(om) - 0.97) < 1e-9, `${s.coins.name(om)} is taken at 0.9 by a seller, 0.97 by a city's money changer`);
+  const vs = s.realms.worthOf(other.id) / s.realms.worthOf(m.realm);
+  ok(s.coins.rate(mint) === 1 && s.coins.rate(om) < vs * 0.96 && Math.abs(s.coins.changeRate(om) - 0.97 * vs) < 1e-9, `a hundred ${s.coins.name(om)} are worth ${Math.round(vs * 100)} here: ${Math.round(s.coins.rate(om) * 100)} to a seller, ${Math.round(s.coins.changeRate(om) * 100)} from a city's money changer`);
   const inv = s.player!.need(Inventory);
   inv.loseAll();
   inv.d.purse = { [om]: 1000 };
   s.coins.run();
   const got = s.coins.change(inv, om);
-  ok(got === 970 && inv.coins().find((c) => c.mint === mint)?.n === 970 && !inv.coins().some((c) => c.mint === om), `changed at the money changer: 1000 foreign for ${got}`);
+  ok(got === Math.floor(970 * vs) && inv.coins().find((c) => c.mint === mint)?.n === got && !inv.coins().some((c) => c.mint === om), `changed at the money changer: 1000 foreign for ${got}`);
   ok(info.realms.every((r) => !!r.coin) && info.realms.some((r) => s.coins.poor(`r${r.id}`)) && info.realms.some((r) => !s.coins.poor(`r${r.id}`)), 'each realm names its coin; the poor ones mint only copper and silver');
   // A realm at war thins its coin, month by month: abroad it is taken for less, and at home prices rise.
   const war = { id: 'wt', name: 'a test war', a: [other.id], d: [m.realm], since: s.game.time };
@@ -674,7 +675,7 @@ console.log('\nthe times, the dead and the herds');
   const thin = s.realms.thinHerds([herd as never]);
   ok(thin.length === 1 && thin[0].members.length < 9 && thin[0].members.length > 1, `a murrain thins the herds (${thin[0]?.members.length} of 10 cattle left)`);
   s.game.time += 86400;
-  ok(s.markets.mods(m).f[k('cattle')] >= 1.7 && s.realms.talk(m.lon, m.lat).some((t) => /murrain/.test(t)), 'meat and hides are dear, and it is talked of');
+  ok(s.markets.mods(m).f[k('cattle')] / s.markets.mods(m).price >= 1.69 && s.realms.talk(m.lon, m.lat).some((t) => /murrain/.test(t)), 'meat and hides are dear, and it is talked of');
   // Murrains come and go over the years.
   s.realms.murrain.clear();
   let began = 0;

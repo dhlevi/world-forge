@@ -84,6 +84,9 @@ export function wireGame(ps: PlaySession): void {
     // Held and blinded by magic; a bird's form flying, a swimming beast's swimming (Stage M10).
     // (Held under guard where they stand, with no lockup to put them in: game/law/prison.ts.)
     game.heldFast = () => !!ps.player?.get(Magic)?.has('held', game.time) || ps.prison.d?.kind === 'guarded';
+    game.snared = () => ps.footholds.holding();
+    game.struggle = () => ps.footholds.struggle();
+    game.wary = (x, y, z, quiet) => ps.footholds.warn(x, y, z, quiet);
     game.blinded = () => !!ps.player?.get(Magic)?.has('blinded', game.time);
     game.flying = () => ps.shapes.flies();
     game.seeps = () => ps.shapes.seeps();
@@ -96,6 +99,7 @@ export function wireGame(ps: PlaySession): void {
       if (!ps.magic.levitating()) {
         ps.hidden.stepped(x, y, z);
         ps.placed.stepped(x, y, z);
+        ps.footholds.stepped(x, y, z);
       }
       ps.train.stepped(x, y, z);
       ps.stock.stepped(x, y, z);

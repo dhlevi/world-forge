@@ -31,7 +31,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   ps.rescue.run();
   // Those in a fight think again whom they are at (game/threats.ts).
   ps.threats.run();
-  if (ps.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || ps.state.bound, yielded: ps.state.yielded, struckAt: ps.justice.struckAt, hide: (game.sneaking ? 0.6 : 1) * ps.magic.veil() })) ps.redraw();
+  if (ps.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || ps.state.bound || ps.footholds.numb(), yielded: ps.state.yielded, struckAt: ps.justice.struckAt, hide: (game.sneaking ? 0.6 : 1) * ps.magic.veil() })) ps.redraw();
   ps.outfits.run();
   ps.justice.recognise();
   ps.reputation.watchLooks();
@@ -61,6 +61,8 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   ps.factions.run();
   ps.desertion.run();
   ps.piracy.run();
+  ps.marque.run();
+  ps.raids.run();
   ps.arenas.run();
   ps.endless.run();
   ps.hidden.run();

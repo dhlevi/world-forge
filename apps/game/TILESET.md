@@ -382,6 +382,27 @@ From the floor plans. Over the floor, transparent background, seen from straight
 | `spell_blades` | A blur of whirling blades of stone and iron, glinting as they turn in the air. | walk | 1 | `%` #c8ccd4 |
 | `spell_prism` | A sheet of light in bands of every colour, too bright to see through. | walk, hides | 1 | `#` #e0c0ff |
 | `stocks` | A heavy hinged board of oak between two posts, with holes for the neck and wrists; the ground about it is littered with rotten fruit. | walk | 1 | `H` #8a6a48 |
+| `ship_rail` | A ship's bulwark from above: a broad dark plank rail with a paler cap and pegs, tarred on the outer edge. | blocks | join (16), group ship_rail | `=` #8a6844 |
+| `mast` | The foot of a tall mast from above: a thick round spar with iron hoops, coils of rope about it, and stays running out. | blocks | 1 | `O` #a8855a |
+| `tiller` | A ship's long wooden tiller on its post, worn pale at the grip. | blocks | 1 | `-` #8a6844 |
+| `web` | Old grey webs hung thick across the way, dusty, with husks caught in them. | walk | 2 variants | `#` #c8c8c0 |
+| `numb_brambles` | Dark tangled brambles, their long thorns beaded with milky violet sap. | walk | 2 variants | `#` #6a4a6a |
+| `snare_vines` | Thick green vines hanging in loops, their ends curled like fingers. | walk | 2 variants | `&` #3e6a2a |
+| `dancing_ring` | A ring of pale mushrooms on trodden grass, a faint light within it. | walk | 1 | `o` #e8d8b0 |
+| `sleep_blossoms` | Drooping lilac blossoms under a haze of golden pollen. | walk | 2 variants | `*` #b8a0e0 |
+| `russet_mold` | A furred patch of rust-red mold over the stone. | walk | 2 variants | `%` #a0502a |
+| `blind_fungus` | Fat yellow-green puffballs, glowing faintly, ripe to burst. | walk | 2 variants | `,` #d8f070 |
+| `dream_spores` | Tall thin violet fungi in a drifting haze of bright spores. | walk | 2 variants | `*` #c080d0 |
+| `quagmire` | Dark wet mud with a skin of green scum and slow bubbles. | walk | 2 variants | `~` #4a4a2a |
+| `loose_scree` | A fan of loose broken stones, ready to slide. | walk | 2 variants | `:` #a89c8a |
+| `slick_stones` | Flat stones with a wet, glassy shine. | walk | 2 variants | `:` #6a8a7a |
+| `sleep_vent` | A crack in the floor with a thin pale vapour curling from it. | walk | 1 | `^` #b0b8c0 |
+| `sharp_crystals` | A bed of short clear crystals, points upward, edges like knives. | walk | 2 variants | `^` #b0e0e8 |
+| `humming_stone` | A tall dark standing stone, the air about it shivering. | blocks | 1 | `I` #7a7a90 |
+| `ward_stone` | A mossy standing stone cut with a spiral ward that glows a dull green. | blocks | 1 | `I` #7a8a6a |
+| `still_pool` | Very still, clear water with a faint silver light in it. | walk | 1 | `~` #8ad0e0 |
+| `stale_air` | A shallow hollow of the floor where a heavy, dirty haze lies. | walk | 2 variants | `.` #5a5a50 |
+| `hot_stone` | Cracked dark stone with a dull red glow in the cracks and the air shaking over it. | walk | 2 variants | `%` #c05a30 |
 
 ## Ground edges
 
@@ -634,4 +655,4 @@ Small things scattered over open ground with no object on it, drawn only: they b
 
 ## Totals
 
-59 ground tiles, 182 objects and 16 decorations: 1502 frames in all with every variant and join drawn.
+59 ground tiles, 203 objects and 16 decorations: 1551 frames in all with every variant and join drawn.

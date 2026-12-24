@@ -4,8 +4,9 @@
  * brought into play. Part of the session (game/session.ts).
  *
  * - **Told:** stepping into a numbered place for the first time tells its name and what the key
- *   says is there to be seen: its creatures, its hazards and traps (the creatures the game has are
- *   there too, placed by the worker; worker/denizens.ts).
+ *   says is there to be seen: its creatures (there too, placed by the worker; worker/denizens.ts) and
+ *   the hazards laid on its ground (game/below/ground-hazards.ts). Of its traps nothing: they are
+ *   hidden, until noticed or sprung (game/below/hidden.ts).
  * - **Stocked:** its treasure is laid there (game/below/treasure.ts) the first time the wanderer comes
  *   near, in the chest, urn or tomb of the room if it has one, else on its floor; once a game. Now
  *   and then it is hidden in a cache instead (game/below/hidden.ts), and a key in it opens the place's
@@ -156,7 +157,7 @@ export class Below {
   private tell(r: PlaceRoom, k: string): void {
     this.told.add(k);
     const g = this.s.game;
-    const seen = r.notes.map((n, i) => ({ n, i })).filter(({ n }) => n.label !== 'Treasure').map(({ n, i }) => (n.label === 'Creature' || n.label === 'Who is here' ? this.s.residents.told(`r:${r.place}:${r.z ?? 'g'}:${r.n}:${i}`, n.text) : n.text));
+    const seen = r.notes.map((n, i) => ({ n, i })).filter(({ n }) => n.label !== 'Treasure' && n.label !== 'Trap' && n.text).map(({ n, i }) => (n.label === 'Creature' || n.label === 'Who is here' ? this.s.residents.told(`r:${r.place}:${r.z ?? 'g'}:${r.n}:${i}`, n.text) : n.text));
     g.say(`${r.title}: ${r.name.charAt(0).toLowerCase()}${r.name.slice(1)}.${seen.length ? ` ${seen.join(' ')}` : ''}`);
     // A hint of what lies about, if it was laid where the eye falls.
     const glint = [...g.ground.at(g.px, g.py)].find((i) => i.def === 'coins' || isCoin(i) || i.def === 'gem');

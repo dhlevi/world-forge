@@ -45,6 +45,8 @@ export interface OwnShip {
   stolen?: boolean;
   /** What her harbour holds her for besides its dues (wages of those who have left her). */
   debt?: number;
+  /** What has happened to her while the wanderer was away, told as they come aboard (game/water/raids.ts). */
+  news?: string[];
   /** Her deck as it was left: who is aboard, and what lies about. */
   deck?: DeckData;
 }
@@ -200,6 +202,7 @@ export class Ships {
     const due = this.dues(ship), row = ship.at.port ? 0 : this.off(ship);
     if (due) this.inv?.pay(due);
     ship.debt = undefined;
+    s.raids.rowing(ship);
     if (!ship.at.port) s.voyages.bide((ROW_S + ROW_S_KM * row) / 3600);
     g.say(ship.at.port ? `You go aboard ${ship.name}${due ? `, the harbour's ${moneyText(due)} paid` : ''}.` : `You row out to ${ship.name}, and hands reach down to you over the side.`);
     // (Those of her crew who have been ashore with the wanderer, to their posts.)
@@ -210,6 +213,9 @@ export class Ships {
     s.travel.stop();
     s.toTravelAt(ship.at.lon, ship.at.lat, { quiet: true });
     if (ship.at.port) this.crew.inPort(ship);
+    for (const t of ship.news ?? []) g.say(t);
+    ship.news = undefined;
+    s.raids.met(ship);
     s.player?.changed();
     return null;
   }
@@ -245,7 +251,7 @@ export class Ships {
     this.release({ lon, lat, name: to.name || v.toName });
     s.voyages.bide((ROW_S + ROW_S_KM * to.km) / 3600);
     s.toLocalAt(to.lon, to.lat);
-    this.g.say(`You row ashore, ${to.km < 1 ? 'a few hundred metres' : `${Math.round(to.km)} km`}, and draw the boat up. ${cap(ship.name)} rides at her anchor behind you. (Shift+B, by the shore: back aboard.)`);
+    this.g.say(`You row ashore, ${to.km < 1 ? 'a few hundred metres' : `${Math.round(to.km)} km`}, and draw the boat up. ${cap(ship.name)} rides at her anchor behind you. (Shift+B, by the shore: back aboard.)${s.raids.warns(ship)}`);
     return null;
   }
 

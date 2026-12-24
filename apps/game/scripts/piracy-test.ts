@@ -33,6 +33,8 @@ const start = async (save?: unknown) => {
   s.markets.at = ((id: string) => (s.markets.nodes as MarketNode[]).find((n) => n.id === id)) as never;
   s.realms.realm = ((id: number) => ({ id, name: ['', 'Orlan', 'Vess'][id] })) as never;
   s.needs()!.onMessage = () => false;
+  // (Pirates of no name: those who have one are in rovers-test.ts.)
+  s.rovers.pick = () => null;
   skill(s, 60);
   return { s, sh: s.ships, p: s.piracy, lon, lat };
 };

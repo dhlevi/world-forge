@@ -34,7 +34,7 @@ import { FieldWork } from '../field/fieldwork';
 import { tileKey } from './sites';
 import { cheb } from '../../util';
 
-export type TrapKind = 'darts' | 'pit' | 'blade' | 'fall' | 'gas' | 'needle' | 'alarm' | 'cage' | 'ward';
+export type TrapKind = 'darts' | 'pit' | 'blade' | 'fall' | 'gas' | 'needle' | 'alarm' | 'cage' | 'ward' | 'swarm';
 
 /** A trap laid in a place: where, what it does, and how it is set. */
 export interface Trap {
@@ -55,7 +55,8 @@ export interface Trap {
 
 /** What a trap does, read from its words (first match wins). */
 const KINDS: [RegExp, TrapKind][] = [
-  [/bell|alarm|nightingale|rings? |singing|rous/, 'alarm'],
+  [/bell|alarm|nightingale|\brings? |singing|rous/, 'alarm'],
+  [/hornets/, 'swarm'],
   [/needle|numbs|sleeping draught/, 'needle'],
   [/dart|bolt|arrow|crossbow|spray of|caustic|lead .*weights/, 'darts'],
   [/blade|scyth|pendulum|spike|swing|jaw-trap|bear-trap|man-trap|snare/, 'blade'],
@@ -63,7 +64,7 @@ const KINDS: [RegExp, TrapKind][] = [
   [/portcullis|grate|grille|seal|shut|door bar|locks it|cage/, 'cage'],
   [/glyph|rune|curse|mirror|whisper|scorching|paralysis|brazier/, 'ward'],
   [/pit|drop|falls? (in|away)|false (step|flagstone)|gives way|slab tips|winze|chute|collapse|tips|well|cellar|cistern|duckweed/, 'pit'],
-  [/rock|stone|slab|ceiling|roof|gargoyle|chandelier|log|bucket|lid|keystone|wall|weights|cart|timber|beam|tiles/, 'fall'],
+  [/rock|stone|slab|ceiling|roof|gargoyle|chandelier|log|cornice|bucket|lid|keystone|wall|weights|cart|timber|beam|tiles/, 'fall'],
 ];
 /** Words of a trap in a lock or a lid rather than on the floor. */
 const IN_LOCK = /needle|latch|\block\b|drawer|\blid\b|coffin|sarcophag|urn\b|ring from|vault door is forced|treasury door/;
@@ -344,15 +345,25 @@ export class Hidden extends FieldWork {
         break;
       case 'blade':
         h.hurt({ kind: 'cut', sev: quick ? 3 + rnd() * 3 : 7 + rnd() * 8, cause, region: ['legs', 'arms', 'torso'], deep: quick ? 0 : 0.3, now });
-        g.say(quick ? 'A blade sweeps out, and you twist away with a shallow cut.' : 'A blade sweeps out of the wall and bites deep.');
+        if (/jaw|bear-trap|man-trap|snare/.test(t.text)) g.say(quick ? 'Iron jaws snap shut, and graze your leg as you snatch it back.' : 'Iron jaws snap shut on you and bite deep.');
+        else g.say(quick ? 'A blade sweeps out, and you twist away with a shallow cut.' : 'A blade sweeps out of the wall and bites deep.');
         break;
       case 'fall':
         h.hurt({ kind: quick ? 'bruise' : 'crush', sev: quick ? 3 + rnd() * 3 : 6 + rnd() * 7, cause, region: quick ? 'arms' : ['torso', 'arms', 'head'], deep: quick ? 0 : 0.3, now });
-        g.say(quick ? 'Stone comes down; you leap clear, but it clips your arm.' : 'Stone comes crashing down on you.');
+        {
+          const what = /cornice/.test(t.text) ? 'Snow' : /log|branch/.test(t.text) ? 'Timber' : 'Stone';
+          g.say(quick ? `${what} comes down; you leap clear, but it clips your arm.` : `${what} comes crashing down on you.`);
+        }
         break;
       case 'gas':
         h.choke(quick ? 0.1 : 0.3);
         g.say(quick ? 'A foul gas billows out; you hold your breath and stagger clear.' : 'A choking gas billows out around you.');
+        break;
+      case 'swarm':
+        for (let i = 0; i < (quick ? 2 : 6); i++) h.hurt({ kind: 'stab', sev: 0.4 + rnd() * 0.5, cause: 'hornets', now });
+        if (!quick) h.envenom(0.12);
+        g.time += quick ? 10 : 60;
+        g.say(quick ? 'A hornets\' nest comes down and bursts; you run, stung twice.' : 'A hornets\' nest comes down on your head and bursts, and you run blind through a cloud of stings.');
         break;
       case 'needle':
         if (t.deadly && !quick) {

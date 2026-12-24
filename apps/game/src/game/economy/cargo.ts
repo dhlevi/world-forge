@@ -171,8 +171,8 @@ export class Cargo {
   }
 
   /** Lots aboard lost (a share of each, rounded; at least one if any): what was lost, in words. */
-  lose(share: number, r: () => number): string {
-    const aboard = this.lots.filter((l) => l.at === 'aboard' && l.n > 0);
+  lose(share: number, r: () => number, at = 'aboard'): string {
+    const aboard = this.lots.filter((l) => l.at === at && l.n > 0);
     if (!aboard.length) return '';
     const lost: string[] = [];
     for (const l of aboard) {
@@ -185,6 +185,11 @@ export class Cargo {
     }
     this.lots = this.lots.filter((l) => l.n > 0);
     return lost.length ? lost.join(' and ') : '';
+  }
+
+  /** All that lay in a place gone with it. */
+  drop(at: string): void {
+    this.lots = this.lots.filter((l) => l.at !== at);
   }
 
   /** Lots of the same good in the same place kept as one. */

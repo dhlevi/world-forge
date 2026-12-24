@@ -2,7 +2,8 @@
  * Who lives in a place's numbered rooms (docs/design/monsters.md, Lairs, as built; backlog L1): the
  * creatures the key's notes name (core keys/flavour.ts), as the beasts and monsters of the game.
  * A note is read for the creature it names and how many ("three skeletons", "a pack of ghouls");
- * notes that name nothing the game has (a hermit, a cloaker, goblins) are only told, on entering.
+ * those that name people are the people of the place (game/below/dwellers.ts). Every note of the keys
+ * names one or the other (scripts/underfoot-test.ts): nothing is told of that is not there.
  */
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import type { PlacedRoom } from '@worldforge/core/local/under';
@@ -11,6 +12,7 @@ import type { AnimalGroup, Spot } from './protocol';
 /** The creatures the notes' words name, first match wins (more particular words before the general). */
 const CREATURE_WORDS: [RegExp, string][] = [
   [/horror of the deep/, 'deep_horror'],
+  [/deep hound/, 'deep_hound'],
   [/werewolf|wolfman/, 'werewolf'],
   [/striga/, 'striga'],
   [/wererat|\brats?\b(?!-catcher)|rat-king|rat-hydra|mole-rat/, 'giant_rat'],
@@ -25,6 +27,8 @@ const CREATURE_WORDS: [RegExp, string][] = [
   [/kobold/, 'kobold'],
   [/spider|arachas/, 'giant_spider'],
   [/leech/, 'sewer_leech'],
+  [/glow beetle/, 'glow_beetle'],
+  [/fire salamander/, 'fire_salamander'],
   [/centipede|beetle|scarab|crawler|grub|maggot|cricket|flesh-flies|stirge/, 'giant_centipede'],
   [/blind,? white lizard|cave lizard|salamander/, 'cave_lizard'],
   [/\bbears?\b/, 'brown_bear'],
@@ -36,6 +40,21 @@ const CREATURE_WORDS: [RegExp, string][] = [
   [/badgers?/, 'badger'],
   [/\bstag\b/, 'red_deer'],
   [/\bowl\b/, 'owl'],
+  [/katakan/, 'katakan'],
+  [/cave bats?/, 'cave_bat'],
+  [/stone golem/, 'stone_golem'],
+  [/clay golem/, 'clay_golem'],
+  [/wood golem/, 'wood_golem'],
+  [/rock lurker/, 'rock_lurker'],
+  [/fungal shambler/, 'fungal_shambler'],
+  [/cave crab/, 'cave_crab'],
+  [/umber burrower/, 'umber_burrower'],
+  [/mountain lion/, 'mountain_lion'],
+  [/\blynx\b/, 'lynx'],
+  [/\bravens?\b/, 'raven'],
+  [/\bcrows\b/, 'crow'],
+  [/\bherons?\b/, 'heron'],
+  [/\bhawks?\b/, 'hawk'],
 ];
 
 const WORD_N: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, pair: 2, three: 3, four: 4, five: 5, six: 6, family: 3, pack: 4, swarm: 5, nest: 3, colony: 5, band: 4, herd: 4, group: 3 };

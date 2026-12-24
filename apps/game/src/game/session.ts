@@ -76,6 +76,9 @@ import { Denounce } from './law/denounce';
 import { CaravanFight } from './economy/caravan-fight';
 import { Scene } from './scene';
 import { Piracy } from './water/piracy';
+import { Rovers } from './water/rovers';
+import { Marque } from './water/marque';
+import { Raids } from './water/raids';
 import { Ships } from './water/ships';
 import { Fingerposts } from './fingerposts';
 import { Wayfaring } from './wayfaring';
@@ -111,6 +114,7 @@ import { Labyrinths } from './below/labyrinth';
 import { Arenas } from './below/arena';
 import { Endless } from './below/endless';
 import { Hidden } from './below/hidden';
+import { GroundHazards } from './below/ground-hazards';
 import { Residents } from './below/residents';
 import { Curses } from './below/curses';
 import { Epidemics } from './sickness/epidemics';
@@ -398,6 +402,10 @@ export class PlaySession {
   readonly ships = new Ships(this);
   /** Ships met with at sea, taken, and the price of it (game/water/piracy.ts; water.md, W6e). */
   readonly piracy = new Piracy(this);
+  /** Pirates with a name (game/water/rovers.ts), letters of marque (game/water/marque.ts), and ships set on at anchor (game/water/raids.ts; water.md, W7). */
+  readonly rovers = new Rovers(this);
+  readonly marque = new Marque(this);
+  readonly raids = new Raids(this);
   /** What is going on about the wanderer, kept in a save (game/scene.ts). */
   readonly scene = new Scene(this);
   /** A cargo of one's own, bought and sold by the lot at the docks (game/economy/cargo.ts). */
@@ -446,6 +454,8 @@ export class PlaySession {
   readonly endless = new Endless(this);
   /** Traps, secret doors and hidden caches, and searching for them (game/below/hidden.ts). */
   readonly hidden = new Hidden(this);
+  /** Webs, brambles, bogs and the like underfoot (game/below/ground-hazards.ts). */
+  readonly footholds = new GroundHazards(this);
   /** Who lives in the places below now, and laying the dead to rest (game/below/residents.ts). */
   readonly residents = new Residents(this);
   /** The cursed lands, what their curses do, and their healing once lifted (game/below/curses.ts). */

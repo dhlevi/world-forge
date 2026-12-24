@@ -11,6 +11,8 @@
  *   there are seized, its watch know the face, and its ships of war come looking. Taken, they stand trial for it. It fades
  *   slowly; a pardon can be bought.
  * - **Pirates** taken are the other way about: a bounty from any harbourmaster.
+ * - **Some have a name** (game/water/rovers.ts): dead or in irons, they are worth more than their crews. Under a **letter of marque**
+ *   (game/water/marque.ts) an enemy's ship is a lawful prize.
  * - **Havens:** some small ports ask no questions. Marked cargo and stolen ships are sold there, and rough hands signed.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
@@ -19,14 +21,15 @@ import { moneyText, Skills } from '../../actors/components/index';
 import { GOODS } from '../../actors/data/goods';
 import { Inventory } from '../../actors/items/inventory';
 import { leastFor } from '../../rules/crew';
-import { HULLS, wayOf, type Hull } from '../../rules/own-ship';
+import { HULLS, RESALE, wayOf, type Hull } from '../../rules/own-ship';
 import {
-  BOUNTY, FADES, GAP, gains, gapWords, HANDS_SHARE, havenHash, hullOf, LIGHTEN, LIGHTENS, LIKES, LIKES_IT, LOST, MEAN, MINDS, MINDS_IT, navyChance, PARDON_OVER, PRICE, PRICE_BURNT, PRICE_DEAD, PRICE_TAKEN, PRICE_TRIED, SAILS, SIGHT, SIGHT_ODDS,
+  BOUNTY, FADES, HANGS, GAP, gains, gapWords, HANDS_SHARE, havenHash, hullOf, LIGHTEN, LIGHTENS, LIKES, LIKES_IT, LOST, MEAN, MINDS, MINDS_IT, navyChance, PARDON_OVER, PRICE, PRICE_BURNT, PRICE_DEAD, PRICE_TAKEN, PRICE_TRIED, SAILS, SIGHT, SIGHT_ODDS,
   TRIBUTE, TRIBUTE_CARGO, WORD_DAYS, type SailKind,
 } from '../../rules/piracy';
 import { shipName } from '../../rules/ship';
 import { careFor } from '../../rules/treatment';
 import { harshness, Law } from '../../world/law';
+import { PRIVATEER, plainName, TAKES } from '../../rules/rovers';
 import { cap, kmBetween, listAnd } from '../../util';
 import type { MarketNode, SitePlace } from '../../worker/protocol';
 import type { PlaySession } from '../session';
@@ -59,7 +62,14 @@ export interface Sail {
   /** Done already, of what can be done with a prize. */
   did?: string[];
   dead?: number;
+  /** Whose she is, if it is a captain with a name (the port they sail from), and that they are dead or in irons. */
+  rover?: string;
+  ended?: boolean;
+  /** A lawful prize (game/water/marque.ts). */
+  lawful?: boolean;
 }
+/** Whether nobody will ask where she was had from. */
+const clean = (x: Sail): boolean => x.kind === 'pirate' || !!x.lawful;
 export interface Head {
   name: string;
   price: number;
@@ -110,6 +120,15 @@ export class Piracy {
     this.d.heads[realm] = { name, price: was + Math.round(sum), t: this.g.time };
     this.g.say(was ? `${cap(name)} will have raised the price on your head: ${moneyText(this.price(realm))}, as you reckon it.` : `Word will reach ${name} in a few days, and there will be a price on your head there: ${moneyText(this.price(realm))}, as you reckon it. Its ports are no place for you now, nor for any ship of yours.`, undefined, 'hurt');
   }
+  /** Taken in the way of war: thought of as a pirate by half, and never to be hanged for it. */
+  private privateer(realm: number, sum: number): void {
+    const was = this.price(realm), by = Math.min(sum * PRIVATEER, Math.max(0, HANGS - 1 - was));
+    this.add(realm, by);
+  }
+  /** The crown's part of a privateer's prizes, kept back (game/water/marque.ts). */
+  owes(realm: number, sum: number): void {
+    this.add(realm, sum * 1.5);
+  }
   clear(realm: number): void {
     delete this.d.heads[realm];
     const gone = (this.d.posted ?? []).filter((id) => this.s.markets.at(id)?.realm === realm);
@@ -144,7 +163,7 @@ export class Piracy {
 
   // ---- Met with -------------------------------------------------------------------------------------
 
-  private made(kind: SailKind, r: () => number, realm?: number): Sail {
+  private made(kind: SailKind, r: () => number, realm?: number, home?: string): Sail {
     const d = SAILS[kind], v = this.s.voyages.v!, [lon, lat] = this.s.voyages.at(), hull = hullOf(kind, r()), k = hull === 'carrack' ? 2 : 1, between = (x: readonly [number, number]) => x[0] + Math.floor(r() * (x[1] - x[0] + 1));
     const near = (this.s.markets.nodes ?? []).filter((m) => m.port && m.realm >= 0 && !this.isHaven(m)).sort((a, b) => kmBetween(lon, lat, a.lon, a.lat) - kmBetween(lon, lat, b.lon, b.lat)).slice(0, 5);
     const lots: [number, number][] = [];
@@ -155,6 +174,9 @@ export class Piracy {
       left -= n;
     }
     const seed = hashString(`${v.seed}#sail#${Math.floor(this.g.time / 3600)}`);
+    // (One with a name, in their own waters.)
+    const c = kind !== 'pirate' ? null : home !== undefined ? (home ? this.s.rovers.captain(home) : null) : this.s.rovers.pick(lon, lat, r), has = c ? this.s.rovers.rec(c.home).has : undefined;
+    if (c) return { kind, name: c.ship, hull: c.hull, hands: c.hands, lots: has ? has.lots.map((l): [number, number] => [...l]) : lots, chest: Math.round(between(d.chest) * 1.4), sound: has?.sound ?? 0.7 + r() * 0.3, seed, hunts: false, gap: GAP, state: 'sighted', rover: c.home };
     return {
       kind, name: shipName(seed), hull, hands: between(d.hands) + (k - 1) * 3, lots, chest: between(d.chest) * k, sound: 0.55 + r() * 0.4, seed, hunts: false, gap: GAP, state: 'sighted',
       ...(kind === 'pirate' ? {} : { realm: realm ?? near[Math.floor(r() * near.length)]?.realm }),
@@ -166,7 +188,7 @@ export class Piracy {
   }
   /** What she is, in words ("a merchantman of Orlan, the Weary Gull"). */
   words(x: Sail): string {
-    return `${SAILS[x.kind].near}${this.flag(x)}, ${x.name}`;
+    return x.rover ? `${x.name}, and ${this.s.rovers.captain(x.rover).name}` : `${SAILS[x.kind].near}${this.flag(x)}, ${x.name}`;
   }
 
   /** The end of a day at sea aboard one's own: a sail, perhaps, or one that has come looking. */
@@ -177,15 +199,29 @@ export class Piracy {
     if (near && r() < navyChance(this.price(near.realm))) return this.hunted('navy', r, near.realm);
     if (r() >= SIGHT) return null;
     let k = r() * SIGHT_ODDS.reduce((t, [, w]) => t + w, 0);
-    const kind = SIGHT_ODDS.find(([, w]) => (k -= w) < 0)?.[0] ?? 'trader', x = (this.d.sail = this.made(kind, r));
-    return this.event(`${cap(SAILS[kind].far)}, off the ${['port', 'starboard'][Math.floor(r() * 2)]} bow. She has seen you too, by the way she holds on.${x.kind === 'pirate' ? ' She is in no hurry to come nearer.' : ''}`);
+    const kind = SIGHT_ODDS.find(([, w]) => (k -= w) < 0)?.[0] ?? 'trader', x = (this.d.sail = this.made(kind, r)), c = x.rover ? this.s.rovers.captain(x.rover) : null;
+    if (c) return this.event(this.s.rovers.forgives(c) ? `${cap(c.look)}. It is ${c.name}, whom you let go once with a whole skin. ${cap(x.name)} dips her sail to you, gravely, and stands off. That is that paid.` : `${this.s.rovers.meets(c)} She is in no hurry to come nearer.`);
+    // (With a letter of marque, the flag is the first thing looked for.)
+    const flag = this.s.marque.d && !this.s.marque.d.over && x.realm !== undefined ? ` Through the glass, she flies the colours${this.flag(x)}${this.s.marque.lawful(x.realm) ? ': an enemy, and a lawful prize' : ', and is none of your business'}.` : '';
+    return this.event(`${cap(SAILS[kind].far)}, off the ${['port', 'starboard'][Math.floor(r() * 2)]} bow. She has seen you too, by the way she holds on.${x.kind === 'pirate' ? ' She is in no hurry to come nearer.' : ''}${flag}`);
   }
   /** One that gives chase to the wanderer. */
   hunted(kind: 'pirate' | 'navy', r: () => number, realm?: number): SeaEvent {
-    const x = (this.d.sail = this.made(kind, r, realm));
+    const x = (this.d.sail = this.made(kind, r, realm)), c = x.rover ? this.s.rovers.captain(x.rover) : null;
+    if (c && this.s.rovers.forgives(c)) return this.event(`A sail has been closing on you since dawn: ${c.look}. It is ${c.name}, whom you let go once with a whole skin. ${cap(x.name)} comes near enough for you to be looked at, and bears away. That is that paid.`);
     x.hunts = true;
     x.state = 'chase';
+    if (c) return this.event(`A sail has been closing on you since dawn. ${this.s.rovers.meets(c)}`);
     return this.event(kind === 'pirate' ? 'A low ship with a dark sail has been closing on you since dawn: pirates.' : `A tall ship has altered her course to match yours, and then altered it again. She breaks out a pennant: a ship of war${this.flag(x)}. Somebody aboard her has your description.`);
+  }
+
+  /** Come at where she lay, the wanderer rowed out to her in time (game/water/raids.ts). */
+  raided(home: string | undefined, r: () => number): SeaEvent {
+    const x = (this.d.sail = this.made('pirate', r, undefined, home ?? ''));
+    x.hunts = true;
+    x.state = 'chase';
+    x.gap = 0.7;
+    return this.event(`You come up over the side with the first of their boats a bowshot off. ${x.rover ? this.s.rovers.meets(this.s.rovers.captain(x.rover)) : 'Nobody aboard knows who they are.'} There might be time to cut the cable.`);
   }
 
   private mine(ship: OwnShip): number {
@@ -204,7 +240,9 @@ export class Piracy {
         out.push(o('run', 'Crowd on sail, and run (Sailing)'));
         if (this.s.cargo.at('aboard').length) out.push(o('lighten', 'Heave a third of the cargo over the side, and run'));
         out.push(o('stand', 'Come about, and meet her'));
-        out.push(x.kind === 'pirate' ? o('pay', `Heave to, and buy them off (${moneyText(this.tribute())}, and what they fancy of the cargo)`) : o('strike', 'Heave to, and give yourself up'));
+        const deal = this.deals(x);
+        if (x.kind !== 'pirate') out.push(o('strike', 'Heave to, and give yourself up'));
+        else if (deal) out.push(o('pay', `Heave to, and buy them off (${moneyText(this.tribute(deal[0]))}${deal[1] ? ', and what they fancy of the cargo' : ''})`));
       } else out.push(o('press', 'Crowd on sail after her (Sailing)'), ...(x.kind === 'pirate' ? [] : [o('false', 'Run up a friendly flag, and wave (Deception)')]), o('leave', 'Give it up'));
     } else if (x.state === 'alongside') {
       if (!x.defied) out.push(o('call', `Call on ${who} to strike (Intimidation)`));
@@ -212,9 +250,15 @@ export class Piracy {
     } else out.push(...this.spoils(x));
     return { kind: 'sail', text, options: out };
   }
-  private tribute(): number {
+  /** What they would take to sheer off, of the purse and of the cargo; or null: there is no dealing with them. */
+  private deals(x: Sail): [number, number] | null {
+    if (!x.rover) return [TRIBUTE, TRIBUTE_CARGO];
+    const q = this.s.rovers.rec(x.rover), t = TAKES[this.s.rovers.captain(x.rover).temper];
+    return !t || q.grudge || q.has ? null : [t[0] * (q.paid ? 0.7 : 1), t[1]];
+  }
+  private tribute(share = TRIBUTE): number {
     const m = this.inv?.money() ?? 0;
-    return Math.min(m, Math.max(5, Math.round(m * TRIBUTE)));
+    return Math.min(m, Math.max(5, Math.round(m * share)));
   }
 
   // ---- Answered -------------------------------------------------------------------------------------
@@ -252,10 +296,11 @@ export class Piracy {
       case 'board':
         return this.fight(x, x.kind === 'navy' ? 'You lay your ship against a ship of war. It is a thing people will tell.' : 'The two hulls come together, and grind. Grapnels go over.');
       case 'pay': {
-        const c = this.tribute(), lost = this.s.cargo.lose(TRIBUTE_CARGO, r);
+        const [share, of] = this.deals(x) ?? [TRIBUTE, TRIBUTE_CARGO], c = this.tribute(share), lost = of ? this.s.cargo.lose(of, r) : '', was = x.rover ? this.s.rovers.rec(x.rover).paid : 0;
+        if (x.rover) this.s.rovers.paid(x.rover);
         if (c) this.inv?.pay(c);
         this.d.sail = undefined;
-        return `They come alongside, all courtesy, and take ${c ? moneyText(c) : 'nothing, for you have nothing'}${lost ? `, and ${lost}` : ''}. Their master wishes you a pleasant voyage. He seems to mean it.`;
+        return `They come alongside, all courtesy, and take ${c ? moneyText(c) : 'nothing, for you have nothing'}${lost ? `, and ${lost}` : ''}. ${x.rover ? `${cap(plainName(this.s.rovers.captain(x.rover)))} ${was ? 'asks after your health, like a creditor' : 'wishes you a pleasant voyage, and will know you again'}.` : 'Their master wishes you a pleasant voyage. He seems to mean it.'}`;
       }
       case 'strike':
         this.d.sail = undefined;
@@ -315,7 +360,13 @@ export class Piracy {
   /** She has struck, and is gone over: laid alongside as she is. */
   alongside(): BoardData | undefined {
     const x = this.d.sail;
-    return x && { foes: [], began: this.g.time, crew: 0, sail: { name: x.name, hull: HULLS[x.hull].plan, kind: x.kind, hands: x.hands, hunts: false, seed: x.seed } };
+    if (!x) return undefined;
+    const c = x.rover && !x.ended ? this.s.rovers.captain(x.rover) : null;
+    return { foes: [], began: this.g.time, crew: 0, sail: { name: x.name, hull: HULLS[x.hull].plan, kind: x.kind, hands: x.hands, hunts: false, seed: x.seed, ...(c ? { captain: { id: this.captainId(x), name: plainName(c), female: c.female, culture: c.culture, skill: c.skill } } : {}) } };
+  }
+
+  private captainId(x: Sail): string {
+    return `rover:${x.rover}:${this.s.rovers.rec(x.rover!).gen}`;
   }
 
   /** Given up to a realm's ship: carried in to stand trial (told once the window is put away: `carried`). */
@@ -328,6 +379,7 @@ export class Piracy {
     const x = this.d.sail, v = this.s.voyages.v;
     if (!x || !v) return;
     x.dead = dead;
+    if (x.rover && this.s.people.dead.has(this.captainId(x))) this.end(x);
     this.took(x, 'She is yours.', (t) => {
       v.event = this.event(t);
       return t;
@@ -339,24 +391,53 @@ export class Piracy {
     this.d.sail = undefined;
     if (!x) return;
     if (x.kind === 'navy') this.arrested = x.realm ?? -1;
-    else if (x.kind !== 'pirate') this.add(x.realm, PRICE_TRIED);
+    else if (x.kind !== 'pirate' && !this.s.marque.lawful(x.realm)) this.add(x.realm, PRICE_TRIED);
+    // (They have had what they wanted, and think no worse of the wanderer for it.)
+    if (x.rover) this.s.rovers.rec(x.rover).grudge = undefined;
+  }
+  /** One killed on another's deck, where they came aboard (game/water/boarding.ts). */
+  slew(home: string): void {
+    this.end({ rover: home } as Sail);
+  }
+  /** Who comes over the rail of a ship the wanderer is only a passenger of. */
+  comers(r: () => number): { text: string; captain?: BoardData['captain'] } {
+    const c = this.s.rovers.pick(...this.s.voyages.at(), r), x: Pick<Sail, 'rover'> = { rover: c?.home };
+    return c ? { text: ` ${this.s.rovers.meets(c)}`, captain: { id: this.captainId(x as Sail), home: c.home, name: plainName(c), female: c.female, culture: c.culture, skill: c.skill } } : { text: '' };
+  }
+  /** A captain with a name, dead or in irons: what is offered for them is owed. */
+  private end(x: Sail): void {
+    if (!x.rover || x.ended) return;
+    x.ended = true;
+    const c = this.s.rovers.captain(x.rover);
+    this.d.bounty = (this.d.bounty ?? 0) + this.s.rovers.ended(x.rover);
+    this.s.reputation.deed('hero', 8, 6, {}, undefined, `rid the sea of ${c.name}`);
+    this.g.say(`${cap(c.name)}, is done with the sea. There is ${moneyText(c.worth)} on that head, of any harbourmaster.`);
   }
   private took(x: Sail, text: string, next: (t: string) => string): string {
     x.state = 'taken';
     x.did = [];
     this.d.taken = { ...this.d.taken, [x.kind]: (this.d.taken?.[x.kind] ?? 0) + 1 };
     const ship = this.ship, rep = this.s.reputation;
+    let law = '';
     if (x.kind === 'pirate') {
       this.d.bounty = (this.d.bounty ?? 0) + x.hands * BOUNTY;
       rep.deed('warrior', 5, 5, {}, undefined, 'took a pirate ship at sea');
+    } else if (this.s.marque.lawful(x.realm)) {
+      const value = x.lots.reduce((t, [g, n]) => t + GOODS[g].base * 100 * n, 0) + x.chest;
+      x.lawful = true;
+      law = this.s.marque.prize(value);
+      rep.deed('warrior', x.kind === 'navy' ? 9 : 4, 4, {}, undefined, 'took enemy ships at sea');
+      if (x.realm !== undefined) this.privateer(x.realm, PRICE[x.kind] + value * PRICE_TAKEN);
+      if (ship) this.s.ships.crew.all(ship, 3);
     } else {
+      this.s.marque.broken();
       rep.deed('villainy', x.kind === 'navy' ? 9 : 6, 4, {}, undefined, 'took ships at sea');
       const value = x.lots.reduce((t, [g, n]) => t + GOODS[g].base * 100 * n, 0) + x.chest;
       this.add(x.realm, PRICE[x.kind] + PRICE_DEAD * (x.dead ?? 0) + value * PRICE_TAKEN);
       // (Some of the hands did not sign for this; and some have been waiting for it.)
       if (ship) for (const h of this.s.ships.crew.aboard(ship)) if (!h.rogue) this.s.ships.crew.stir(h, MINDS_IT.test(h.p.traits.join(' ')) ? MINDS : LIKES_IT.test(h.p.traits.join(' ')) ? LIKES : -3);
     }
-    return next(`${text} ${cap(this.words(x))}: ${x.lots.length ? `${this.s.cargo.words(x.lots.map(([k, n]) => ({ k, n, paid: 0, at: '' })))} in the hold` : 'nothing in the hold but ballast'}, and a chest in the master's cabin.`);
+    return next(`${text} ${cap(x.rover ? x.name : this.words(x))}: ${x.lots.length ? `${this.s.cargo.words(x.lots.map(([k, n]) => ({ k, n, paid: 0, at: '' })))} in the hold` : 'nothing in the hold but ballast'}, and a chest in the master's cabin.${law}${x.rover && !x.ended ? ` ${cap(plainName(this.s.rovers.captain(x.rover)))} is among those left standing, and looks at you with interest.` : ''}`);
   }
 
   // ---- The prize ------------------------------------------------------------------------------------
@@ -372,7 +453,7 @@ export class Piracy {
   }
   /** Where a prize can be taken: a pirate's to any honest port; anyone else's to a haven. */
   private harbour(x: Sail): MarketNode | null {
-    const [lon, lat] = this.s.voyages.at(), l = x.kind === 'pirate' ? (this.s.markets.nodes ?? []).filter((m) => m.port && !this.shut(m.id)) : this.known();
+    const [lon, lat] = this.s.voyages.at(), l = clean(x) ? (this.s.markets.nodes ?? []).filter((m) => m.port && !this.shut(m.id)) : this.known();
     return [...l].sort((a, b) => kmBetween(lon, lat, a.lon, a.lat) - kmBetween(lon, lat, b.lon, b.lat))[0] ?? null;
   }
   private spoils(x: Sail): SeaEvent['options'] {
@@ -382,12 +463,13 @@ export class Piracy {
       o('keep', 'Break open her chest, and keep it');
     }
     if (lots && room > 0) o('hold', `Shift her cargo across (${Math.min(lots, room)} of ${lots} lots)`);
+    if (x.rover && !x.ended) o('irons', `Put ${plainName(this.s.rovers.captain(x.rover))} in irons, for the ${moneyText(this.s.rovers.captain(x.rover).worth)} offered`);
     if (!did.has('sign') && x.kind !== 'navy') o('sign', 'Ask which of them will sail with you');
     if (!did.has('ask') && x.kind === 'pirate') o('ask', 'Ask them where they were bound');
     const to = this.harbour(x);
     if (to && this.spare(x, ship)) o('prize', `Put ${leastFor(x.hull)} hands aboard her, to take her in to ${to.name}`);
     if (!did.has('look')) o('look', 'Go aboard, and look her over yourself');
-    o('go', x.kind === 'pirate' ? 'Take their arms and sails, and leave them to the sea' : 'Cast off, and let her go');
+    o('go', x.kind === 'pirate' ? `Take their arms and sails, and leave them to the sea${x.rover && !x.ended ? ' (and their captain owing you a life)' : ''}` : 'Cast off, and let her go');
     if (x.kind !== 'navy') o('burn', 'Put them in their boats, and burn her');
     return out;
   }
@@ -408,13 +490,18 @@ export class Piracy {
       for (const l of x.lots) {
         const k = Math.min(l[1], room);
         if (!k) continue;
-        this.s.cargo.take(l[0], k, x.kind !== 'pirate');
+        this.s.cargo.take(l[0], k, !clean(x));
         l[1] -= k;
         room -= k;
         n += k;
       }
       x.lots = x.lots.filter((l) => l[1] > 0);
-      return next(`${n} lots come across, slung from the yard, till ${x.lots.length ? 'there is no room for another bale' : 'her hold is empty'}.${x.kind === 'pirate' ? '' : ' They have her owner\'s mark on them: no honest factor will touch them.'}`);
+      return next(`${n} lots come across, slung from the yard, till ${x.lots.length ? 'there is no room for another bale' : 'her hold is empty'}.${clean(x) ? '' : ' They have her owner\'s mark on them: no honest factor will touch them.'}`);
+    }
+    if (id === 'irons') {
+      const c = x.rover ? this.s.rovers.captain(x.rover) : null;
+      this.end(x);
+      return next(c ? `${cap(plainName(c))} ${{ courtly: 'holds out both wrists, and asks only that it should be done quickly, and by somebody clean', greedy: 'offers you a third of everything, and then half, and is still offering when the hatch goes down', cruel: 'says nothing at all, and has to be carried' }[c.temper]}.` : '');
     }
     if (id === 'sign') {
       const n = Math.min(crew.bunksLeft(ship), Math.floor(r() * (x.kind === 'pirate' ? 4 : 3)) + (x.struck ? 1 : 0)), names = crew.press(ship, n, `${x.seed}`, x.kind === 'pirate');
@@ -426,7 +513,8 @@ export class Piracy {
     }
     if (id === 'look') return next('You go over the rail. (On deck: her hold is down her own hatch. T, when you have seen enough: back to this.)');
     // And done with her.
-    const land = (text: string): string => {
+    const land = (text: string, spared = false): string => {
+      if (x.rover && !x.ended) this.s.rovers.lost(x.rover, spared);
       this.d.sail = undefined;
       if (this.s.deck.on) this.s.deck.boarding.end();
       else if (this.s.voyages.v) this.s.voyages.v.board = undefined;
@@ -436,14 +524,15 @@ export class Piracy {
       const to = this.harbour(x), hands = this.spare(x, ship);
       if (!to || !hands) return next('There are not the hands for it.');
       const [lon, lat] = this.s.voyages.at(), days = Math.max(1, (kmBetween(lon, lat, to.lon, to.lat) * 1.4) / (HULLS[x.hull].kmDay * 0.8));
-      this.s.ships.prize({ name: x.name, hull: x.hull, sound: x.sound, lots: x.lots, stolen: x.kind !== 'pirate', to, days }, hands, ship);
+      this.s.ships.prize({ name: x.name, hull: x.hull, sound: x.sound, lots: x.lots, stolen: !clean(x), to, days }, hands, ship);
+      if (x.lawful) this.s.marque.prize(HULLS[x.hull].price * RESALE * x.sound);
       return land(`${listAnd(hands.map((h) => h.p.given))} go across, and her people go into the boats. She falls off, and gathers way for ${to.name}: ${Math.ceil(days)} days, if nothing eats her.`);
     }
     if (id === 'burn') {
-      if (x.kind !== 'pirate') this.add(x.realm, PRICE_BURNT);
+      if (!clean(x)) this.add(x.realm, PRICE_BURNT);
       return land(`They pull away in their boats, and stop, and watch. She burns to the water in an hour. ${x.kind === 'pirate' ? 'The hands cheer, the first few minutes.' : 'Nobody cheers.'}`);
     }
-    return land(x.kind === 'pirate' ? 'You leave them their lives, a barrel of water, and no way of doing it again this month.' : 'You cast off. She lies where she is a long while, as if she did not believe it.');
+    return land(x.kind === 'pirate' ? `You leave them their lives, a barrel of water, and no way of doing it again this month.${x.rover && !x.ended ? ` ${cap(plainName(this.s.rovers.captain(x.rover)))} takes off a hat to you, and does not smile.` : ''}` : 'You cast off. She lies where she is a long while, as if she did not believe it.', true);
   }
 
   // ---- What comes of it -----------------------------------------------------------------------------

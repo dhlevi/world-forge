@@ -3,6 +3,7 @@
 import { soilWords } from '../../actors/items/soil';
 import { computed } from 'vue';
 import type { ShopScreen, Ware } from '../shop';
+import CoinBoard from './CoinBoard.vue';
 import ItemIcon from '../../components/ItemIcon.vue';
 import { conditionWord, defOf, itemName, ownWeight, QUALITY_WORD } from '../../actors/items/item';
 import { moneyText } from '../../actors/components';
@@ -47,6 +48,8 @@ const changer = computed(() => {
   void ui.version;
   return screen.changer();
 });
+const board = computed(() => (void ui.version, ui.tab === 'coin' ? screen.board() : []));
+const ownCoin = computed(() => (void ui.version, screen.ownCoin()));
 const credit = computed(() => {
   void ui.version;
   return screen.credit();
@@ -87,7 +90,7 @@ const load = computed(() => {
     <div v-if="screen.marketText" class="dim deal">{{ screen.marketText }}</div>
     <div v-if="screen.scarce" class="dim deal">Coin is scarce here: past a little a day, they pay for what they buy in trade at their stall.<span v-if="credit"> You have {{ moneyText(credit) }} in trade with them.</span></div>
     <div v-if="ui.tab === 'coin'" class="shop-list">
-      <p class="dim">Your coin, by the realm that minted it, and what it is worth here. A seller takes foreign coin at a tenth off, and for the silver in it{{ changer ? '; the money changer here takes less, and for two in a hundred gives you large coin for small. A counting house does it cheaper' : '' }}.</p>
+      <p class="dim">Your coin, by the realm that minted it, and what it is worth here. Foreign coin is worth the silver in it and how its realm fares; a seller takes it for less, an enemy's for half{{ changer ? '; the money changer here takes less, and for two in a hundred gives you large coin for small. A counting house does it cheaper' : '' }}.</p>
       <div v-for="c in coins" :key="c.mint" class="ware good">
         <span class="nm">{{ coinWords(c.of) || c.amount }} <span class="dim">in {{ c.name }}, {{ coinWeight(c.kg) }}</span></span>
         <span class="dim">{{ c.own ? 'the coin of the place' : `worth ${moneyText(c.worth)} to a seller` }}</span>
@@ -98,6 +101,7 @@ const load = computed(() => {
         </span>
         <span v-else />
       </div>
+      <CoinBoard :rows="board" :own="ownCoin" @buy="(m, n) => screen.buyCoin(m, n)" />
     </div>
     <div v-else-if="ui.tab === 'prices'" class="shop-list">
       <p class="dim">What the goods of the market fetch here, against their usual price the world over.</p>

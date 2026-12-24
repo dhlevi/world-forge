@@ -326,6 +326,8 @@ export class BodyCare {
     const n = this.s.needs(), game = this.s.game;
     const inv = this.s.player?.get(Inventory);
     if (!n) return;
+    // An enchanted pool (game/below/ground-hazards.ts).
+    if (this.s.footholds.drinks()) return;
     // A well or fountain, or fresh water, beside (the sea is salt: W4).
     let at: [number, number] | null = null;
     const found = game.nearby(1, (x, y) => {

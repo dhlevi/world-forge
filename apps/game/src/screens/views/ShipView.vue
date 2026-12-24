@@ -16,6 +16,7 @@ const view = computed(() => {
   return {
     money: s.player?.get(Inventory)?.money() ?? 0,
     wanted: s.piracy.wanted(), havens: s.piracy.known().map((m) => m.name),
+    marque: s.marque.d, rovers: s.rovers.known(), alarm: s.raids.alarm(), silent: (s.raids.d.word ?? []).map((w) => w.ship),
     yard: port && st.ready ? ships.yard(port).map((h) => ({ h, d: HULLS[h], why: ships.whyNotBuy(h) })) : [],
     list: ships.own.map((x) => ({
       x, d: HULLS[x.hull], here: !!port && x.at.port === port, held: ships.held(x), dues: ships.dues(x), wages: ships.crew.wages(x), hands: ships.crew.list(x).length, mood: moodWord(ships.crew.mood(x)), days: Math.floor(ships.crew.days(x)), why: ships.whyNotBoard(x, port ?? undefined), mend: mendCost(x.hull, x.sound), worth: ships.worth(x),
@@ -33,7 +34,9 @@ const view = computed(() => {
       <span class="dim">You have {{ moneyText(view.money) }}</span>
       <button @click="screen.close()">Close (Esc)</button>
     </header>
-    <p v-if="!view.list.length && !screen.port" class="dim">You have no ship. There are yards at the ports, and at the towns on the greater rivers: ask at the docks.</p>
+    <p v-if="view.alarm" class="wanted">{{ cap(view.alarm.ship.name) }} is being set on where she lies! Her crew can hold for {{ view.alarm.mins > 90 ? 'some hours' : 'an hour or so' }} yet: row out to her now, or leave it to them.</p>
+    <p v-for="n in view.silent" :key="n" class="dim small">You have had no word of {{ n }} for some time.</p>
+    <p v-if="!view.list.length && !view.silent.length && !screen.port" class="dim">You have no ship. There are yards at the ports, and at the towns on the greater rivers: ask at the docks.</p>
     <section v-for="v in view.list" :key="v.x.id" class="one">
       <div class="row">
         <input v-if="st.name === v.x.id" class="name" :value="v.x.name" maxlength="32" @keydown.enter="screen.rename(v.x, ($event.target as HTMLInputElement).value)" @vue:mounted="({ el }: any) => el.select()" />
@@ -58,6 +61,8 @@ const view = computed(() => {
       </div>
     </section>
     <p v-for="w in view.wanted" :key="w.realm" class="small wanted">Wanted for piracy in {{ w.name }}: {{ moneyText(w.price) }} on your head. Its ports are shut to you.</p>
+    <p v-if="view.marque" class="small">You carry a letter of marque from {{ view.marque.name }}{{ view.marque.over ? ', which is at peace: it gives you leave for nothing now' : '' }}. Ships taken under it: {{ view.marque.taken }}. Owed to the crown: {{ view.marque.owed ? moneyText(view.marque.owed) : 'nothing' }}.</p>
+    <p v-if="view.rovers.length" class="dim small">Pirates you know of: <span v-for="(c, i) in view.rovers" :key="c.home">{{ i ? '; ' : '' }}{{ c.name }}, in {{ c.ship }}, out of {{ c.home }} ({{ c.word }}; {{ moneyText(c.worth) }} offered)</span>.</p>
     <p v-if="view.havens.length" class="dim small">Havens you know of: {{ view.havens.join(', ') }}.</p>
     <template v-if="screen.port">
       <h3>The yard</h3>

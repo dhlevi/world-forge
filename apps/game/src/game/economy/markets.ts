@@ -103,7 +103,7 @@ export interface MarketsCtx {
   world: Pick<SessionWorld, 'markets' | 'trade'>;
   game: Pick<Game, 'time' | 'hud'>;
   travel: Pick<Travel, 'party'>;
-  realms: Pick<Realms, 'info' | 'harvest' | 'murrainIn' | 'atWar' | 'enemies' | 'fineOf' | 'kind'>;
+  realms: Pick<Realms, 'info' | 'harvest' | 'murrainIn' | 'atWar' | 'enemies' | 'fineOf' | 'worthOf' | 'kind'>;
   epidemics: Pick<Epidemics, 'sickTowns'>;
   o: { settings: { seed: string } };
   /** Fire and flood about the towns (game/weather/hazards.ts; X5c); none in tests that leave it out. */
@@ -274,10 +274,11 @@ export class Markets {
       }
     }
     // A realm's coin thinned to pay for its war buys less (E5: game/economy/realms.ts).
-    const fine = realm >= 0 ? realms.fineOf(realm) : 1, price = fine < 1 ? Math.pow(fine, -DEBASED_K) : 1;
+    // And what a coin is worth abroad, prices at home answer: a strong realm's coin buys more there, a weak one's less (`worthOf`).
+    const fine = realm >= 0 ? realms.fineOf(realm) : 1, worth = realm >= 0 && realms.info ? realms.worthOf(realm) : 1, price = worth !== 1 ? Math.pow(worth, -DEBASED_K) : 1;
     const fp = new Float32Array(f);
     if (price !== 1) for (let k = 0; k < NG; k++) fp[k] *= price;
-    const whole: Mods = { f: fp, cond, why: price !== 1 ? [...why, 'its thinned coin'] : [...why], any: why.length > 0, price, wages: 1 };
+    const whole: Mods = { f: fp, cond, why: fine < 1 ? [...why, 'its thinned coin'] : [...why], any: why.length > 0, price, wages: 1 };
     const out = { f, cond, why, price, foes, whole };
     this.realmCache.set(realm, out);
     return out;

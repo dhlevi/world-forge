@@ -16,6 +16,9 @@ import type { HandsSave } from './hands';
 import type { PartySave } from './party';
 import type { SceneData } from './scene';
 import type { PiracyData } from './water/piracy';
+import type { RoversData } from './water/rovers';
+import type { Letter } from './water/marque';
+import type { RaidsData } from './water/raids';
 import type { ShipsData } from './water/ships';
 import type { VoyageData } from './water/voyages';
 import type { CargoData } from './economy/cargo';
@@ -46,6 +49,7 @@ import type { EarningData } from './economy/earning';
 import type { CraftingData } from './crafting';
 import type { MagicSaveData } from './magic/magic';
 import type { BelowData } from './below/below';
+import type { HeldBy } from './below/ground-hazards';
 import type { DeepData } from './deep/deep';
 import type { Infestation } from './sickness/pests';
 import type { Known } from './town/whereabouts';
@@ -97,7 +101,7 @@ export interface SaveParts {
   /** The quests and the storyteller's events (game/quests.ts, game/events.ts). */
   story?: { quests?: QuestsData; events?: EventsData };
   /** The places below, the record of places cleared and searched, and the curses lifted (game/below/below.ts, game/below/sites.ts, game/below/curses.ts); the regions known by name (game/regions.ts). */
-  places?: { below?: BelowData; sites?: SitesData; curses?: [number, number][]; labyrinths?: LabyrinthData; households?: HouseholdsData; regions?: string[] };
+  places?: { below?: BelowData; sites?: SitesData; curses?: [number, number][]; labyrinths?: LabyrinthData; households?: HouseholdsData; regions?: string[]; held?: HeldBy };
   /** What is known of the deep, and whether the game was saved on its travel map (game/deep/deep.ts). */
   deep?: DeepData;
   /** Outbreaks in the towns and vermin (game/sickness/epidemics.ts, game/sickness/pests.ts). */
@@ -126,6 +130,10 @@ export interface SaveParts {
   ships?: ShipsData;
   /** The price on the wanderer's head at sea, and what they have met with there (game/water/piracy.ts). */
   piracy?: PiracyData;
+  /** What has passed with the pirates who have a name; a letter of marque held; and ships come after at anchor (game/water/rovers.ts, marque.ts, raids.ts). */
+  rovers?: RoversData;
+  marque?: Letter;
+  raids?: RaidsData;
   /** Held in the cells (game/law/prison.ts; justice.md, J2). */
   prison?: PrisonSave;
   /** The people's records before the law: their crimes, the cells and the stocks (game/law/folk-law.ts). */

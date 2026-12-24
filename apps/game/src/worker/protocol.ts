@@ -93,8 +93,9 @@ export interface MarketNode {
   cond: number;
   f: number[];
   food: number;
-  /** A port (sea lanes reach it). */
+  /** A port (sea lanes reach it), and how lawless it is (0 to 100: game/water/rovers.ts). */
   port?: boolean;
+  crime?: number;
   /** In the New World; and a colony of the Old there (what seed its market has: game/economy/markets.ts, `growsHere`). */
   nw?: boolean;
   colony?: boolean;

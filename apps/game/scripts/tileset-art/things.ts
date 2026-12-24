@@ -329,6 +329,59 @@ function plant(name: string, v: number): Sprite {
       for (let k = 0; k < 8; k++) s.set(4 + rng.int(9), 4 + rng.int(9), hex('#e8e0b0'));
       return finish(s, 80);
     }
+    case 'dancing_ring': {
+      s.disc(8, 8, 5.4, hex('#f4ecb0'), 34);
+      const cap = ramp('#e8d8b0');
+      for (let k = 0; k < 13; k++) {
+        const a = (k / 13) * Math.PI * 2, x = 8 + Math.cos(a) * 6, y = 8 + Math.sin(a) * 6;
+        s.disc(x, y, 1.3, cap[2]);
+        s.set(x - 0.5, y - 0.5, hex('#fff6da'));
+      }
+      for (const [x, y] of [[8, 5], [6, 9], [10, 9]]) s.set(x, y, hex('#fffbe0'), 190);
+      return finish(s, 50);
+    }
+    case 'sleep_blossoms': {
+      const leaf = ramp('#4a7a4a'), pet = ramp('#b8a0e0');
+      for (let k = 0; k < 9; k++) s.line(rng.int(16), rng.int(16), rng.int(16), rng.int(16), leaf[1 + rng.int(3)], 150, true);
+      for (let k = 0; k < 6; k++) {
+        const x = 2 + rng.int(12), y = 2 + rng.int(12);
+        s.disc(x + 0.5, y + 0.5, 1.7, pet[2]);
+        s.set(x, y, pet[4]);
+        s.set(x + 1, y + 1, pet[1]);
+      }
+      for (let k = 0; k < 12; k++) s.set(rng.int(16), rng.int(16), hex('#f0d870'), 190);
+      return s;
+    }
+    case 'russet_mold': {
+      const p = ramp('#a0502a');
+      for (let k = 0; k < 9; k++) s.disc(2 + rng.int(12), 2 + rng.int(12), rng.range(1.6, 3), p[1 + rng.int(3)], 225);
+      for (let k = 0; k < 22; k++) {
+        const x = rng.int(16), y = rng.int(16);
+        if (s.alpha(x, y)) s.set(x, y, p[rng.chance(0.6) ? 4 : 0]);
+      }
+      return s;
+    }
+    case 'blind_fungus': {
+      for (let k = 0; k < 4 + v; k++) {
+        const x = 3 + rng.int(10), y = 3 + rng.int(10), r = rng.range(1.8, 2.8);
+        s.disc(x + 0.5, y + 0.5, r + 1.4, hex('#d8f070'), 46);
+        s.disc(x + 0.5, y + 0.5, r, hex('#94a838'));
+        s.disc(x + 0.2, y + 0.2, r - 0.7, hex('#c8e060'));
+        s.set(x, y - 1, hex('#fbffd0'));
+      }
+      return s;
+    }
+    case 'dream_spores': {
+      const p = ramp('#8a4a9a');
+      for (let k = 0; k < 6; k++) {
+        const x = 2 + rng.int(12), y = 5 + rng.int(9), t = 2 + rng.int(3);
+        s.line(x, y, x, y - t, hex('#d8c8d8'));
+        s.rect(x - 1, y - t - 1, 3, 1, p[3]);
+        s.set(x, y - t - 2, p[4]);
+      }
+      for (let k = 0; k < 14; k++) s.set(rng.int(16), rng.int(16), hex(rng.chance(0.5) ? '#f0b8ff' : '#b8e8ff'), 170);
+      return s;
+    }
     case 'mushrooms': {
       const cap = ramp('#c8b8a0');
       for (let k = 0; k < 8; k++) {
@@ -1214,6 +1267,13 @@ function wild(name: string, v: number): Sprite | null {
     }
     s.dome(8, 8, 8, 0.35);
   };
+  const puff = (cx: number, cy: number, rx: number, ry: number, c: RGB, t: number) => {
+    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / (rx + 0.5)) ** 2 + (y / (ry + 0.5)) ** 2 <= 1) s.blend(cx + x, cy + y, c, t, true);
+  };
+  const star = (x: number, y: number, c: RGB, a: number) => {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) s.wset(x + dx, y + dy, c, a);
+    s.wset(x, y, [255, 255, 255], 245);
+  };
   const steam = (pts: [number, number, number][]) => {
     for (const [x, y, a] of pts) s.blend(x, y, [255, 255, 255], a);
   };
@@ -1362,6 +1422,124 @@ function wild(name: string, v: number): Sprite | null {
         s.set(cx + Math.cos(a) * d, cy + Math.sin(a) * d, tone(hex(cap), 0.5));
       }
       return finish(s, 80);
+    }
+    case 'web': {
+      const c = hex('#b8b8b0'), cx = 6 + rng.int(5), cy = 6 + rng.int(5), n = 7;
+      const end = (k: number, r: number): [number, number] => [cx + Math.cos((k / n) * Math.PI * 2 + 0.3) * r, cy + Math.sin((k / n) * Math.PI * 2 + 0.3) * r];
+      for (let k = 0; k < n; k++) s.line(cx, cy, ...end(k, 13), c, 200);
+      for (const r of [3, 5.5, 8]) for (let k = 0; k < n; k++) s.line(...end(k, r), ...end(k + 1, r), c, 170);
+      for (let k = 0; k < 2; k++) {
+        const [x, y] = end(rng.int(n), 4);
+        s.rect(Math.round(x), Math.round(y), 2, 3, hex('#5a544a'));
+        s.set(Math.round(x), Math.round(y), hex('#d8d4c8'));
+      }
+      return s;
+    }
+    case 'numb_brambles': {
+      const p = ramp('#4a3a48'), cane = [p[1], p[2], hex('#3e4a2a'), p[3]];
+      for (let k = 0; k < 11; k++) {
+        const x = rng.int(16), y = rng.int(16), a = rng.next() * Math.PI * 2, len = rng.range(7, 13);
+        s.line(x, y, x + Math.cos(a) * len, y + Math.sin(a) * len, cane[k % 4], 255, true);
+      }
+      for (let k = 0; k < 13; k++) s.wset(rng.int(16), rng.int(16), hex(k % 3 ? '#c8a0f0' : '#efe0ff'));
+      return s;
+    }
+    case 'snare_vines': {
+      const p = ramp('#3e6a2a');
+      for (let k = 0; k < 5; k++) {
+        const x = 1 + k * 3 + rng.int(2), len = 8 + rng.int(6), sway = rng.chance(0.5) ? 1 : -1;
+        for (let y = 0; y < len; y++) {
+          const xx = x + Math.round(Math.sin(y * 0.5 + k) * 1.1);
+          s.set(xx, y, p[3]);
+          s.set(xx + 1, y, p[1]);
+          if (y % 4 === 2) s.set(xx - sway, y, p[4]);
+        }
+        s.ring(x + sway, len, 0.8, 1.9, p[2]);
+      }
+      return finish(s, 60);
+    }
+    case 'quagmire': {
+      veil(s, rng, hex('#3e3a22'), 215, 240);
+      for (let k = 0; k < 5; k++) puff(rng.int(16), rng.int(16), 3 + rng.int(2), 1, hex('#6a7a3a'), 0.45);
+      for (let k = 0; k < 4; k++) {
+        const x = 2 + rng.int(12), y = 2 + rng.int(12);
+        s.ring(x, y, 0.7, 1.7, hex('#8a8a5a'));
+        s.set(x - 1, y - 1, hex('#d0d0a0'));
+      }
+      return s;
+    }
+    case 'loose_scree': {
+      const p = ramp('#a89c8a');
+      for (let k = 0; k < 18; k++) {
+        const x = rng.int(15), y = rng.int(15), w = 1 + rng.int(3);
+        s.rect(x, y + 1, w, 1, hex('#4a4238'), 230);
+        s.rect(x, y, w, 1, p[2 + rng.int(3)]);
+      }
+      return s;
+    }
+    case 'slick_stones': {
+      const p = ramp('#6a8a7a');
+      for (const [x, y, w, h] of [[1, 1, 6, 4], [9, 2, 6, 5], [2, 7, 5, 6], [9, 9, 6, 5]]) {
+        const dx = rng.int(2);
+        s.rect(x + dx, y, w - 1, h, p[2]);
+        s.rect(x + dx, y + h - 1, w - 1, 1, p[0]);
+        s.line(x + dx + 1, y + 2, x + dx + 3, y, hex('#e0f4ec'), 220);
+      }
+      return finish(s, 40);
+    }
+    case 'sleep_vent': {
+      for (let k = 0, x = 3, y = 12; k < 10; k++, x++) {
+        s.set(x, y, hex('#1a1c20'));
+        s.set(x, y + 1, hex('#1a1c20'));
+        s.set(x, y - 1, hex('#8a8e96'));
+        if (k % 3 === 1) y--;
+      }
+      steam([[6, 9, 0.7], [7, 7, 0.65], [6, 5, 0.55], [7, 3, 0.4], [10, 8, 0.7], [11, 6, 0.6], [10, 4, 0.45]]);
+      return s;
+    }
+    case 'sharp_crystals': {
+      const p = ramp('#b0e0e8');
+      for (let k = 0; k < 9; k++) {
+        const x = 1 + rng.int(13), y = 5 + rng.int(10), t = 3 + rng.int(3), lean = rng.int(3) - 1;
+        s.line(x, y, x + lean, y - t, p[3]);
+        s.line(x + 1, y, x + lean, y - t, p[1]);
+        s.set(x + lean, y - t, [255, 255, 255]);
+      }
+      return finish(s, 60);
+    }
+    case 'humming_stone':
+    case 'ward_stone': {
+      const ward = name === 'ward_stone', p = ramp(ward ? '#7a8a6a' : '#6e6e88');
+      s.rect(5, 2, 6, 12, p[2]);
+      s.rect(5, 2, 1, 12, p[4]);
+      s.rect(10, 3, 1, 11, p[0]);
+      s.rect(6, 1, 4, 1, p[3]);
+      if (ward) {
+        for (const [x, y] of [[8, 7], [9, 7], [9, 8], [8, 9], [7, 9], [6, 8], [6, 7], [6, 6], [7, 5], [8, 5], [9, 5]]) s.set(x, y, hex('#a8f0a0'));
+        s.rect(4, 12, 8, 2, hex('#5a7a3e'));
+      } else for (const x of [2, 13]) for (let y = 3; y < 13; y++) s.set(x + (y % 4 < 2 ? 0 : x < 8 ? -1 : 1), y, hex('#c8c8f0'), 120);
+      return finish(s, 80);
+    }
+    case 'still_pool':
+      s.disc(8, 8, 7.2, hex('#8ad0e0'), 90);
+      s.disc(8, 8, 4.6, hex('#c8f0f4'), 90);
+      for (const [x, y] of [[8, 4], [5, 7], [11, 9], [7, 11]]) star(x, y, hex('#ffffff'), 200);
+      return s;
+    case 'stale_air':
+      for (let k = 0; k < 6; k++) puff(rng.int(16), rng.int(16), 4 + rng.int(2), 2, hex('#8a8c4e'), 0.5);
+      for (let k = 0; k < 6; k++) s.blend(rng.int(16), rng.int(16), hex('#2e2e20'), 0.5);
+      return s;
+    case 'hot_stone': {
+      veil(s, rng, hex('#3a2a26'), 200, 235);
+      for (let k = 0; k < 4; k++) {
+        let x = rng.int(16), y = rng.int(16);
+        for (let i = 0; i < 7; i++) {
+          s.wset(x, y, hex(i % 3 ? '#e06a28' : '#ffb850'));
+          x += rng.pick([1, 1, 0]);
+          y += rng.pick([-1, 0, 1]);
+        }
+      }
+      return s;
     }
     case 'glowcap': {
       const caps: [number, number, number][] = [];
@@ -1856,7 +2034,7 @@ export function paintObject(name: string, variant: number, mask?: number): Sprit
 }
 
 function plantOrNull(name: string, v: number): Sprite | null {
-  return ['bush', 'scrub', 'tall_grass', 'ferns', 'reeds', 'flowers', 'cactus', 'mushrooms', 'crops', 'vines', 'herb_patch', 'shrub_patch', 'fungus_patch', 'water_patch', 'patch_bare', 'outcrop'].includes(name) ? plant(name, v) : null;
+  return ['dancing_ring', 'sleep_blossoms', 'russet_mold', 'blind_fungus', 'dream_spores', 'bush', 'scrub', 'tall_grass', 'ferns', 'reeds', 'flowers', 'cactus', 'mushrooms', 'crops', 'vines', 'herb_patch', 'shrub_patch', 'fungus_patch', 'water_patch', 'patch_bare', 'outcrop'].includes(name) ? plant(name, v) : null;
 }
 
 export { decor as paintDecor, treePart as paintTreePart };

@@ -199,7 +199,7 @@ export class Fights {
   attack(f: Foe, o: { blow?: BlowId | null; aim?: string | null; stance?: Stance } = {}): boolean {
     const p = this.s.player, g = this.s.game, inv = p?.get(Inventory), h = this.s.health();
     if (!p || !inv || !h || this.s.state.dead) return false;
-    if (h.senseless()) return false;
+    if (h.senseless() || this.s.footholds.numb()) return false;
     // No harm to a child, where the game's content spares them.
     if (f.kind === 'person' && this.s.spared(f.r)) {
       g.say('You will not raise a hand to a child.');

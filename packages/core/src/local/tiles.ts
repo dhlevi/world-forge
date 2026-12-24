@@ -361,6 +361,25 @@ const OBJECT: Def[] = [
   o('ship_rail', '=', '#8a6844', 'the ship\'s rail', 'A ship\'s bulwark from above: a broad dark plank rail with a paler cap and pegs, tarred on the outer edge.', { group: 'ship_rail', join: 'mask4' }),
   o('mast', 'O', '#a8855a', 'a mast', 'The foot of a tall mast from above: a thick round spar with iron hoops, coils of rope about it, and stays running out.', {}),
   o('tiller', '-', '#8a6844', 'the tiller', 'A ship\'s long wooden tiller on its post, worn pale at the grip.', {}),
+  // The hazards of groves, caves, passes and the deep, that the numbered places tell of (keys/hazards.ts; the game's game/below/ground-hazards.ts).
+  o('web', '#', '#c8c8c0', 'thick webs', 'Old grey webs hung thick across the way, dusty, with husks caught in them.', { pass: true, slow: 1, variants: 2 }),
+  o('numb_brambles', '#', '#6a4a6a', 'thorn-brambles wet with sap', 'Dark tangled brambles, their long thorns beaded with milky violet sap.', { pass: true, slow: 2, variants: 2 }),
+  o('snare_vines', '&', '#3e6a2a', 'hanging vines', 'Thick green vines hanging in loops, their ends curled like fingers.', { pass: true, variants: 2 }),
+  o('dancing_ring', 'o', '#e8d8b0', 'a ring of mushrooms', 'A ring of pale mushrooms on trodden grass, a faint light within it.', { pass: true }),
+  o('sleep_blossoms', '*', '#b8a0e0', 'pale, heavy-headed blossoms', 'Drooping lilac blossoms under a haze of golden pollen.', { pass: true, variants: 2 }),
+  o('russet_mold', '%', '#a0502a', 'russet mold', 'A furred patch of rust-red mold over the stone.', { pass: true, variants: 2 }),
+  o('blind_fungus', ',', '#d8f070', 'fat glowing puffballs', 'Fat yellow-green puffballs, glowing faintly, ripe to burst.', { pass: true, variants: 2 }),
+  o('dream_spores', '*', '#c080d0', 'fungi in a drift of spores', 'Tall thin violet fungi in a drifting haze of bright spores.', { pass: true, variants: 2 }),
+  o('quagmire', '~', '#4a4a2a', 'a quaking bog', 'Dark wet mud with a skin of green scum and slow bubbles.', { pass: true, slow: 2, variants: 2 }),
+  o('loose_scree', ':', '#a89c8a', 'loose scree', 'A fan of loose broken stones, ready to slide.', { pass: true, slow: 1, variants: 2 }),
+  o('slick_stones', ':', '#6a8a7a', 'slick stones', 'Flat stones with a wet, glassy shine.', { pass: true, variants: 2 }),
+  o('sleep_vent', '^', '#b0b8c0', 'a crack breathing vapour', 'A crack in the floor with a thin pale vapour curling from it.', { pass: true }),
+  o('sharp_crystals', '^', '#b0e0e8', 'a bed of sharp crystals', 'A bed of short clear crystals, points upward, edges like knives.', { pass: true, slow: 1, variants: 2 }),
+  o('humming_stone', 'I', '#7a7a90', 'a standing stone that hums', 'A tall dark standing stone, the air about it shivering.'),
+  o('ward_stone', 'I', '#7a8a6a', 'a stone carved with a ward', 'A mossy standing stone cut with a spiral ward that glows a dull green.'),
+  o('still_pool', '~', '#8ad0e0', 'a still, clear pool', 'Very still, clear water with a faint silver light in it.', { pass: true }),
+  o('stale_air', '.', '#5a5a50', 'a hollow of bad air', 'A shallow hollow of the floor where a heavy, dirty haze lies.', { pass: true, variants: 2 }),
+  o('hot_stone', '%', '#c05a30', 'scorching stone', 'Cracked dark stone with a dull red glow in the cracks and the air shaking over it.', { pass: true, variants: 2 }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

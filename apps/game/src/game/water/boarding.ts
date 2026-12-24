@@ -36,7 +36,17 @@ export interface BoardData {
   /** Not pirates, but one's own crew, or as many of them as have had enough (game/water/crew.ts). */
   mutiny?: boolean;
   /** A ship met with by one's own (game/water/piracy.ts), laid alongside whole: hers the deck beyond the rail. */
-  sail?: { name: string; hull: ShipKind; kind: SailKind; hands: number; hunts: boolean; seed: number };
+  sail?: { name: string; hull: ShipKind; kind: SailKind; hands: number; hunts: boolean; seed: number; captain?: Leader };
+  /** The captain of those come over the rail, if it is one with a name (game/water/rovers.ts), and the port they sail from. */
+  captain?: Leader & { home: string };
+}
+/** A captain with a name, on their feet among the rest. */
+export interface Leader {
+  id: string;
+  name: string;
+  female: boolean;
+  culture: number;
+  skill: number;
 }
 
 /** Their boat, made fast along the ship's rail (its corner this far from the ship's), and the gap in the rail they come by. */
@@ -157,7 +167,7 @@ export class Boarding {
     });
     this.folk = [];
     for (let i = 0; i < n; i++) {
-      const p = this.deck.folk(`pirate:${v.seed}:${b.began}:${i}`, 'pirate', r, { culture, names: names[i], rough: true, template: 'bandit', home: `pirates:${v.seed}:${b.began}`, skill: PIRATE_SKILL[0] + Math.floor(r() * (PIRATE_SKILL[1] - PIRATE_SKILL[0])) }), at = { x: on.ox + GAP[i % GAP.length], y: on.oy - 1, z: null };
+      const c = i ? undefined : b.captain, p = this.deck.folk(c?.id ?? `pirate:${v.seed}:${b.began}:${i}`, 'pirate', r, { culture: c?.culture ?? culture, names: c ? { female: c.female, full: c.name } : names[i], rough: true, template: 'bandit', home: `pirates:${v.seed}:${b.began}`, skill: c?.skill ?? PIRATE_SKILL[0] + Math.floor(r() * (PIRATE_SKILL[1] - PIRATE_SKILL[0])) }), at = { x: on.ox + GAP[i % GAP.length], y: on.oy - 1, z: null };
       p.plan = [{ from: 0, to: 24, act: 'work', place: 'out', at }];
       p.day = Math.floor(g.time / 86400);
       p.home = at;
@@ -197,7 +207,7 @@ export class Boarding {
     });
     this.folk = [];
     for (let i = 0; i < x.hands; i++) {
-      const p = this.deck.folk(`sail:${x.seed}:${i}`, d.trade, r, { culture, names: names[i], rough: true, ...(x.kind === 'pirate' ? { template: 'bandit' } : {}), home: `sail:${x.seed}`, skill: d.skill[0] + Math.floor(r() * (d.skill[1] - d.skill[0])) }), at = { x: on.ox + 13, y: on.oy - (x.hunts ? 2 : 4), z: null };
+      const c = i ? undefined : x.captain, p = this.deck.folk(c?.id ?? `sail:${x.seed}:${i}`, d.trade, r, { culture: c?.culture ?? culture, names: c ? { female: c.female, full: c.name } : names[i], rough: true, ...(x.kind === 'pirate' ? { template: 'bandit' } : {}), home: `sail:${x.seed}`, skill: c?.skill ?? d.skill[0] + Math.floor(r() * (d.skill[1] - d.skill[0])) }), at = { x: on.ox + 13, y: on.oy - (x.hunts ? 2 : 4), z: null };
       p.plan = [{ from: 0, to: 24, act: 'work', place: 'out', at }];
       p.day = Math.floor(g.time / 86400);
       p.home = at;
@@ -339,6 +349,7 @@ export class Boarding {
       this.end();
       return false;
     }
+    if (b.captain && s.people.dead.has(b.captain.id)) s.piracy.slew(b.captain.home);
     let pay = '';
     if (b.stood && !v.own) {
       const c = RAIL_PAY[0] + (v.seed % RAIL_PAY[1]);

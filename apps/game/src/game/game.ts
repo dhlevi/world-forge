@@ -307,6 +307,10 @@ export class Game {
   levitating: () => boolean = () => false;
   /** Held fast by magic (Stage M10): no step can be taken (other deeds can). */
   heldFast: () => boolean = () => false;
+  /** Held by something on the ground, the try at winning free, and what is said of a hazard before the first step into it (game/below/ground-hazards.ts). */
+  snared: () => boolean = () => false;
+  struggle: () => void = () => {};
+  wary: (x: number, y: number, z: number | null, quiet: boolean) => string | null = () => null;
   /** Blinded by magic (Stage M10): only what is beside the wanderer is seen. */
   blinded: () => boolean = () => false;
   /** In a bird's form (Stage M10): over hedges, fences and stakes, as over water. */
@@ -597,6 +601,13 @@ export class Game {
     }
     if (this.aloft) return quiet ? false : this.moveAloft(nx, ny);
     // Held fast by a spell (Stage M10).
+    // Held by webs, a bog, vines (game/below/ground-hazards.ts): the step is a struggle to win free.
+    if (this.snared()) {
+      if (quiet) return false;
+      this.struggle();
+      this.activity = 'work';
+      return true;
+    }
     if (this.heldFast()) {
       if (!quiet) this.say('A spell holds you fast: you cannot take a step.');
       return false;
@@ -721,6 +732,12 @@ export class Game {
       }
     }
     this.fireAsk = null;
+    // Into webs, brambles, a bog: the same.
+    const wary = this.wary(nx, ny, this.z, quiet);
+    if (wary !== null) {
+      if (wary) this.say(wary);
+      return false;
+    }
     const area0 = this.areaAt(this.px, this.py);
     const wasWet = this.z === null ? this.waterAt(this.px, this.py) : undefined;
     this.from = [this.px, this.py];

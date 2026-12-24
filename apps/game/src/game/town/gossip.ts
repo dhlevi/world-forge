@@ -190,6 +190,8 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
   }
   // Word from the ships, in a port (game/water/sea-news.ts; water.md, W5).
   for (const line of seaNews(s, site.id).slice(0, 2)) add('Word from the ships', line, 'the harbour master');
+  // The pirates of these waters (game/water/rovers.ts).
+  for (const line of s.rovers.news(site.id).slice(0, 1)) add('Take warning', line, 'the harbour master');
   // Word of the deep, near a way down (game/deep/deep-ties.ts).
   for (const [title, text, by] of s.ties.gossip(site.lon, site.lat, site.id).slice(0, 2)) add(title, text, by);
   // The plague (game/sickness/epidemics.ts): the dead, and those who would profit by it.

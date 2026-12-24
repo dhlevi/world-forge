@@ -28,6 +28,8 @@ import { lairMap } from '../lairs/lair';
 import { inLoops, type LairSite, type LairMap } from '../lairs/base';
 import type { Roof } from './roofs';
 import type { KeyNote } from '../keys/flavour';
+import { isWay, layHazards, openFloor } from '../keys/hazards';
+import { STREAM_REACH, streamBeyond } from './grove-stream';
 import { G, GROUND_TILES, O, OBJECT_TILES } from './tiles';
 import { DMath } from '../dmath';
 
@@ -76,6 +78,8 @@ export interface SurfaceEdit {
   /** The tile's height (m): a tower stands on a level floor. */
   elevM?: number;
   area?: string;
+  /** Laid on wild ground only: not on a road, a field or a house (a grove's stream, beyond the grove). */
+  wild?: boolean;
 }
 
 export interface UnderPlan {
@@ -129,6 +133,8 @@ export interface UnderLand {
   lowest(x0: number, y0: number, x1: number, y1: number): number;
   /** The ground's height (m) at a tile. */
   heightAt(x: number, y: number): number;
+  /** How far (tiles) the nearest river's bank, or a lake or the sea, is from a tile (0: in it), within `max` of it; null if there is none. */
+  toRiver?(x: number, y: number, max: number): number | null;
 }
 
 /** How each kind is built: its floor, its walls, its way in from the surface. */
@@ -989,7 +995,40 @@ export function glowDeep(pl: PlacedLevel, site: LairSite): void {
   }
 }
 
-/** How far (tiles) a place of a kind may reach from its way in: chunks further off need not lay it out. */
+/** Lays the hazards the places' keys tell of on their floors (keys/hazards.ts), once, as a plan is made. */
+export function placeHazards(p: UnderPlan): void {
+  const by = (at: (x: number, y: number) => number) => (x: number, y: number) => {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (isWay(at(x + dx, y + dy))) return true;
+    return false;
+  };
+  for (const l of p.levels) {
+    const k = (x: number, y: number) => (x < l.x0 || y < l.y0 || x >= l.x0 + l.w || y >= l.y0 + l.h ? -1 : (y - l.y0) * l.w + x - l.x0);
+    const way = by((x, y) => l.object[k(x, y)] ?? 0);
+    for (const r of l.rooms ?? []) layHazards(p.id, String(l.z), r, {
+      free: (x, y) => k(x, y) >= 0 && openFloor(l.ground[k(x, y)], l.object[k(x, y)]) && !way(x, y),
+      lay: (x, y, object, ground) => {
+        l.object[k(x, y)] = object;
+        if (ground) l.ground[k(x, y)] = ground;
+      },
+    });
+  }
+  if (!p.surfaceRooms?.some((r) => r.notes.some((n) => n.label === 'Hazard'))) return;
+  const on = new Map(p.surface.map((e) => [`${e.x},${e.y}`, e])), trodden = new Set([G('path'), G('track')]);
+  const way = by((x, y) => on.get(`${x},${y}`)?.object ?? 0);
+  for (const r of p.surfaceRooms) layHazards(p.id, 'g', r, {
+    // (Never on the path itself: whoever keeps to it comes to no harm.)
+    free: (x, y) => {
+      const e = on.get(`${x},${y}`);
+      return !!e && !e.wild && e.ground !== undefined && e.object === 0 && !trodden.has(e.ground) && openFloor(e.ground, 0) && !way(x, y);
+    },
+    lay: (x, y, object, ground) => {
+      const e = on.get(`${x},${y}`)!;
+      e.object = object;
+      if (ground) e.ground = ground;
+    },
+  });
+}
+
 /**
  * Lays out a grove (lairs/lair.ts, a glade) about tile `ent` on the land's surface (backlog: groves):
  * its clearings opened to grass, its paths worn, the forest round them as trees, its pools and its
@@ -1120,6 +1159,12 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
       if (!open(sx + dx * (r + 1), sy + dy * (r + 1))) set(sx + dx * (r + 1), sy + dy * (r + 1), { object: 0, ground: grass });
     }
   }
+  // The stream beyond the grove, up to where it rises and down to where it goes.
+  if (m.stream) {
+    const inside = m.stream.pts.map((p) => [ox + p[0] / TILE, oy + p[1] / TILE]).filter(([x, y]) => x >= ox && y >= oy && x < ox + tw && y < oy + th);
+    const box = (x: number, y: number) => x >= ox && y >= oy && x < ox + tw && y < oy + th;
+    if (inside.length > 1) for (const e of streamBeyond(site.id, inside, m.stream.w > 1 ? 2 : 1, box, land)) if (!edits.has(`${e.x},${e.y}`)) edits.set(`${e.x},${e.y}`, e);
+  }
   out.surface = [...edits.values()];
   return out;
 }
@@ -1229,9 +1274,11 @@ export function planPass(site: LairSite, ent: [number, number], land: UnderLand)
   return out;
 }
 
+/** How far (tiles) a place of a kind may reach from its way in: chunks further off need not lay it out. */
 export function reachOf(kind: DungeonKind | 'cave' | 'grove' | 'pass'): number {
   switch (kind) {
-    case 'grove': return 90;
+    // (Its stream runs on beyond it: local/grove-stream.ts.)
+    case 'grove': return 90 + STREAM_REACH;
     case 'pass': return 100;
     case 'delve': return 900;
     case 'sewer': return 160;

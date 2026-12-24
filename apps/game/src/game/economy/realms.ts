@@ -43,6 +43,8 @@ const ALLY_JOINS = 0.5;
 export { HARVEST_LO, HARVEST_HI };
 /** A month at war thins a realm's coin by so much (to no less than 0.6 of its silver); a month at peace makes it good by so much; told when it falls below 0.9. */
 export const DEBASE_MONTH = 0.006, RESTORE_MONTH = 0.003, FINE_LEAST = 0.6, FINE_TOLD = 0.9;
+/** How a realm's coin stands: from the richest realm to the poorest, this much either way; for its harvest (at most so much down, and up), its war, its murrain. */
+export const STAND_WEALTH = 0.12, STAND_HARVEST = [0.12, 0.05], STAND_HARVEST_K = 0.25, STAND_WAR = 0.08, STAND_MURRAIN = 0.03;
 /** Murrain (H1): its chance a month in a realm, and from a realm about that has it; how many months it lasts; the share of the herds it kills. */
 export const MURRAIN_MONTH = 1 / 300, MURRAIN_SPREAD = 0.03, MURRAIN_MONTHS = [4, 9], MURRAIN_DEAD = 0.5;
 /** The herd beasts a murrain takes. */
@@ -154,6 +156,48 @@ export class Realms {
   /** The fineness of a realm's coin (1: whole). */
   fineOf(id: number): number {
     return this.fine.get(id) ?? 1;
+  }
+
+  /**
+   * How a realm's coin stands with the rest of the land, whatever silver is in it (from play, 23 December 2026): by how rich the realm
+   * is, how its last harvest went, whether it is at war, and whether a murrain is on its herds. What a coin is worth against another
+   * is its silver times this (`worth`). `why`: what moves it, in words.
+   */
+  standing(id: number): { x: number; why: string[] } {
+    const r = this.realm(id), n = this.info?.realms.length ?? 0;
+    if (!r || !n) return { x: 1, why: [] };
+    const day = Math.floor(this.g.time / DAY), key = `${day}|${this.wars.length}|${this.murrain.size}`;
+    if (key !== this.stoodAt) {
+      this.stood.clear();
+      this.stoodAt = key;
+    }
+    const had = this.stood.get(id);
+    if (had) return had;
+    const rank = n > 1 ? (r.wealth - 1) / (n - 1) : 0.5, h = this.harvest(id), why: string[] = [];
+    let x = 1 + STAND_WEALTH * (1 - 2 * rank);
+    if (rank < 0.2) why.push('a rich realm');
+    else if (rank > 0.8) why.push('a poor one');
+    x += Math.max(-STAND_HARVEST[0], Math.min(STAND_HARVEST[1], (h - 1) * STAND_HARVEST_K));
+    if (h < 0.85) why.push('a bad harvest');
+    else if (h > 1.12) why.push('a good harvest');
+    if (this.atWar(id)) {
+      x -= STAND_WAR;
+      why.push('at war');
+    }
+    if (this.murrain.has(id)) {
+      x -= STAND_MURRAIN;
+      why.push('murrain on its herds');
+    }
+    const out = { x: Math.round(x * 1000) / 1000, why };
+    this.stood.set(id, out);
+    return out;
+  }
+  private stood = new Map<number, { x: number; why: string[] }>();
+  private stoodAt = '';
+
+  /** What a realm's coin is worth against the usual: the silver in it, and how it stands. */
+  worthOf(id: number): number {
+    return this.fineOf(id) * this.standing(id).x;
   }
 
   /** The relation between two realms now. */
@@ -344,6 +388,11 @@ export class Realms {
       const r = this.byId.get(id);
       if (!r) continue;
       if (this.murrain.has(id)) out.push(`There is a murrain on the cattle in ${r.name}. Keep your beasts away from theirs.`);
+      // How its coin goes against the coin of the place.
+      if (id !== here && here >= 0) {
+        const v = this.worthOf(id) / this.worthOf(here), at = this.standing(id).why;
+        if (v < 0.85 || v > 1.18) out.push(`The changers give ${v < 1 ? `only ${Math.round(v * 100)}` : `as much as ${Math.round(v * 100)}`} of ours for a hundred ${r.coin} of ${r.name}${at.length ? `: ${at.join(', ')}` : ''}.`);
+      }
       const h = this.harvest(id);
       if (h < 0.85 || h > 1.12) out.push(`The harvest ${Realms.harvestWord(h)} in ${r.name} this year${h < 0.65 ? ': there is hunger there' : ''}.`);
     }
