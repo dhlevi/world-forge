@@ -180,7 +180,7 @@ export function traitBonus(a: Actor, skill: string): number {
   return def && t ? Math.round((t.mean(def.traits) - 10) * 1.5) : 0;
 }
 
-/** What one beside a person adds to their check (the wanderer's companions: game/party-keep.ts), or null. */
+/** What one beside a person adds to their check (the wanderer's companions: game/party/party-keep.ts), or null. */
 let helpOf: ((a: Actor, skill: string) => Mod | null) | null = null;
 export function setHelp(fn: ((a: Actor, skill: string) => Mod | null) | null): void {
   helpOf = fn;

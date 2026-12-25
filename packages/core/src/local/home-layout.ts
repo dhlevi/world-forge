@@ -15,6 +15,7 @@
  */
 import { mulberry32 } from '../gen/rng';
 import { T_FLOOR, type PlanOpening, type PlanPiece } from './interior';
+import { boxAt, boxMiddle, frameOf, wallShared, type Box } from './floor-plan';
 
 /** The kinds of building planned here (by their label: interiors/dwelling.ts, LABELS). */
 export const HOME_LABELS = new Set(['Cottage', 'Farmhouse', 'Town house', 'Cabin', "Miner's hut", "Witch's hut"]);
@@ -45,53 +46,14 @@ export interface HomePlan {
   pieces: PlanPiece[];
 }
 
-/** A room: its name, and its box of tiles (inclusive). */
-interface Box {
-  name: string;
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
-
 /** Plans a home's floor on the tiles, or null where the atlas's plan is kept (not a home, or too large). */
 export function planHome(o: HomeInput): HomePlan | null {
   const { w, h, kind } = o;
   if (!HOME_LABELS.has(o.label)) return null;
-  const N = w * h;
-  let x0 = w, y0 = h, x1 = -1, y1 = -1, area = 0;
-  for (let k = 0; k < N; k++) {
-    if (kind[k] !== T_FLOOR) continue;
-    const x = k % w, y = Math.floor(k / w);
-    x0 = Math.min(x0, x);
-    x1 = Math.max(x1, x);
-    y0 = Math.min(y0, y);
-    y1 = Math.max(y1, y);
-    area++;
-  }
-  if (!area || area > MAX_HOME) return null;
+  const f = frameOf(o);
+  if (!f.area || f.area > MAX_HOME) return null;
+  const { x0, y0, x1, y1, area, front, across, depth, width, boxOf } = f, N = w * h;
   const rnd = mulberry32(o.seed);
-  // The front: the side of the floor nearest a street (the ground floor; above, the same rule).
-  const sideD = (pick: (x: number, y: number) => boolean) => {
-    let t = 0, n = 0;
-    for (let k = 0; k < N; k++) if (kind[k] === T_FLOOR && pick(k % w, Math.floor(k / w))) {
-      t += Math.min(1e12, o.streetD2(k));
-      n++;
-    }
-    return n ? t / n : Infinity;
-  };
-  const sides = { n: sideD((_x, y) => y === y0), s: sideD((_x, y) => y === y1), w: sideD((x) => x === x0), e: sideD((x) => x === x1) };
-  const front = (Object.entries(sides) as ['n' | 's' | 'w' | 'e', number][]).sort((a, b) => a[1] - b[1])[0][0];
-  const across = front === 'n' || front === 's';
-  /** Depth from the front, and width along it. */
-  const depth = across ? y1 - y0 + 1 : x1 - x0 + 1, width = across ? x1 - x0 + 1 : y1 - y0 + 1;
-  /** A box from front-relative bounds: `d0..d1` back from the front, `a0..a1` along it. */
-  const boxOf = (name: string, d0: number, d1: number, a0: number, a1: number): Box => {
-    const D = (d: number) => (front === 'n' ? y0 + d : front === 's' ? y1 - d : front === 'w' ? x0 + d : x1 - d);
-    const A = (a: number) => (across ? x0 + a : y0 + a);
-    const ys = across ? [D(d0), D(d1)] : [A(a0), A(a1)], xs = across ? [A(a0), A(a1)] : [D(d0), D(d1)];
-    return { name, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-  };
   const all = boxOf('', 0, depth - 1, 0, width - 1);
   const rooms: Box[] = [];
   const hut = o.label === 'Cabin' || o.label === "Miner's hut" || o.label === "Witch's hut";
@@ -134,9 +96,8 @@ export function planHome(o: HomeInput): HomePlan | null {
   }
   // Doors: the way in at the middle of the front (the ground floor); each back room into the front room.
   const openings: PlanOpening[] = [];
-  const mid = (b: Box): [number, number] => [(b.x0 + b.x1 + 1) / 2, (b.y0 + b.y1 + 1) / 2];
   if (o.floor === 'ground') {
-    const [mx, my] = mid(rooms[0]);
+    const [mx, my] = boxMiddle(rooms[0]);
     const off = (rnd() - 0.5) * 2;
     const at: [number, number] = front === 'n' ? [mx + off, y0] : front === 's' ? [mx + off, y1 + 1] : front === 'w' ? [x0, my + off] : [x1 + 1, my + off];
     openings.push({ x: at[0], y: at[1], door: true });
@@ -151,9 +112,7 @@ export function planHome(o: HomeInput): HomePlan | null {
   for (let i = 1; i < rooms.length; i++) {
     // Into the room in front (or beside) it, at the middle of the wall they share.
     const a = rooms[i], b = rooms[0];
-    const ox0 = Math.max(a.x0, b.x0), ox1 = Math.min(a.x1, b.x1), oy0 = Math.max(a.y0, b.y0), oy1 = Math.min(a.y1, b.y1);
-    const x = ox0 <= ox1 ? (ox0 + ox1 + 1) / 2 : (Math.max(a.x0, b.x0) + Math.min(a.x1, b.x1) + 1) / 2;
-    const y = oy0 <= oy1 ? (oy0 + oy1 + 1) / 2 : (Math.max(a.y0, b.y0) + Math.min(a.y1, b.y1) + 1) / 2;
+    const [x, y] = wallShared(a, b);
     openings.push({ x, y, door: true, rooms: [i, 0] });
   }
   // Furniture, room by room: what such a room holds, and roughly where.
@@ -161,8 +120,8 @@ export function planHome(o: HomeInput): HomePlan | null {
   const put = (type: string, r: number, x: number, y: number, len = 1) => pieces.push({ type, room: r, x, y, len });
   rooms.forEach((b, r) => {
     const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1, n = bw * bh;
-    const [cx, cy] = mid(b);
-    const far = (fx: number, fy: number): [number, number] => [b.x0 + 0.5 + fx * (bw - 1), b.y0 + 0.5 + fy * (bh - 1)];
+    const [cx, cy] = boxMiddle(b);
+    const far = (fx: number, fy: number) => boxAt(b, fx, fy);
     const corner = (i: number) => far(i & 1 ? 1 : 0, i & 2 ? 1 : 0);
     const beds = (count: number, type = 'bed') => {
       for (let i = 0; i < count; i++) {

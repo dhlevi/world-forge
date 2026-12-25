@@ -15,7 +15,7 @@
  * - **Brawls** between two people are fought the same way, with fists, until one yields or falls,
  *   and are broken up by the watch.
  *
- * The blows themselves, and what the wanderer does, are game/fights.ts's; the law
+ * The blows themselves, and what the wanderer does, are game/combat/fights.ts's; the law
  * that follows a crime is world/law.ts's.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
@@ -23,7 +23,7 @@ import { armourOn, morale } from '../rules/combat';
 import { Inventory } from '../actors/items/inventory';
 import { Health } from '../actors/health';
 import type { NaturalBlow } from '../rules/beasts';
-import { callName, courage, folkFight, folkReady, folkSkills, healthOf, isWatch, type Intent } from './folk-fight';
+import { callName, courage, folkFight, folkReady, folkSkills, healthOf, isWatch, type Intent, steadied } from './folk-fight';
 import { spellbound, type Population, type PopulationView, type Resident } from './population';
 import { cap, cheb, clamp } from '../util';
 
@@ -87,15 +87,15 @@ export class Strife {
     this.pop.release(w);
     this.pop.release(r);
   };
-  /** A foe out of it: whether they turn on another (game/threats.ts). */
+  /** A foe out of it: whether they turn on another (game/combat/threats.ts). */
   onDone: (r: Resident) => boolean = () => false;
-  /** One of the wanderer's company, their courage gone: they fall back (game/party-fight.ts). Returns whether they were one. */
+  /** One of the wanderer's company, their courage gone: they fall back (game/party/party-fight.ts). Returns whether they were one. */
   onBreak: (r: Resident) => boolean = () => false;
   /** One of the company struck by the wanderer by mischance: whether they let it pass. */
   forgives: (r: Resident) => boolean = () => false;
-  /** One with a bow, their foe off a way: the seconds a shot took, or null (game/mishaps.ts). */
+  /** One with a bow, their foe off a way: the seconds a shot took, or null (game/combat/mishaps.ts). */
   onShoot: (r: Resident, foe: { id: string; x: number; y: number }) => number | null = () => null;
-  /** One person's blow at another landed, or went wide (game/threats.ts, game/mishaps.ts). */
+  /** One person's blow at another landed, or went wide (game/combat/threats.ts, game/combat/mishaps.ts). */
   onHit: (whom: string, by: string) => void = () => {};
   onWide: (r: Resident, o: Resident, blow: NaturalBlow) => void = () => {};
   /** Whether a band thinks the wanderer's company too strong to go for (rules/threat.ts). */
@@ -198,7 +198,7 @@ export class Strife {
       }
       if (others > 1) return;
     }
-    // A company too strong for them is let by (game/threats.ts).
+    // A company too strong for them is let by (game/combat/threats.ts).
     if (/^(band|brigands):/.test(band)) {
       const count = [...this.pop.all()].filter((o) => o.p.homeId === band && !o.plight && o.p.template === 'bandit').length;
       if (this.wary(count)) {
@@ -282,7 +282,7 @@ export class Strife {
     healthOf(r, now);
   }
 
-  /** One in a fight turns on another who is hostile to them (game/threats.ts): the fight goes on, against someone else. */
+  /** One in a fight turns on another who is hostile to them (game/combat/threats.ts): the fight goes on, against someone else. */
   turnOn(r: Resident, foe: string): void {
     const f = r.fight, now = r.nextAt;
     if (!f || f.foe === foe || this.spared(foe)) return;
@@ -517,7 +517,7 @@ export class Strife {
       }
       // Courage gone: the watch and the brave yield (when close), the rest flee.
       const m = morale(h);
-      if (m < fight.breaks * (isWatch(r) ? 0.6 : 1) && !this.fightsToDeath(r)) {
+      if (m < fight.breaks * (isWatch(r) ? 0.6 : 1) * steadied(r, g.time) && !this.fightsToDeath(r)) {
         if ((isWatch(r) || d <= 1 || f.intent === 'bout') && r.p.template !== 'bandit') this.yieldUp(r, g);
         else this.flee(r, g);
         return true;
@@ -569,7 +569,7 @@ export class Strife {
       // but to take a purse or a prisoner, they come close.
       const taking = (w.yielded || w.helpless) && (f.intent === 'rob' || f.intent === 'arrest' || f.intent === 'kill');
       const reach = taking ? 1 : Math.max(...fight.blows.map((b) => b.reach ?? 1));
-      // A bow in hand is no use close to: put by for a blade (game/mishaps.ts).
+      // A bow in hand is no use close to: put by for a blade (game/combat/mishaps.ts).
       const drew = d <= 1 && !taking ? this.onShoot(r, { id: 'player', x: g.px, y: g.py }) : null;
       if (drew !== null) {
         r.nextAt += drew;
@@ -732,8 +732,8 @@ export class Strife {
         this.pop.release(r);
         return true;
       }
-      if (morale(h) < courage(r) && this.onBreak(r)) return true;
-      if (!kill && morale(h) < courage(r)) {
+      if (morale(h) < courage(r) * steadied(r, g.time) && this.onBreak(r)) return true;
+      if (!kill && morale(h) < courage(r) * steadied(r, g.time)) {
         this.yieldUp(r, g);
         // One who yields to a killer, or to the watch, is not let be.
         if (o.fight?.foe === r.p.id && o.fight.intent !== 'kill' && o.fight.intent !== 'arrest' && o.fight.intent !== 'rob' && !this.onDone(o)) this.pop.release(o);

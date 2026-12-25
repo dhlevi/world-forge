@@ -1,5 +1,5 @@
 /**
- * The picture of focused senses (backlog N42; game/focus.ts): the map darkened, and over it, bright, what
+ * The picture of focused senses (backlog N42; game/wanderer/focus.ts): the map darkened, and over it, bright, what
  * the wanderer makes out. Things and the living in sight are their own pictures drawn again over a soft
  * glow; tracks in amber (a beast's), blue (a person's) and red (blood), with their way where it can be
  * read; sounds as rings spreading from where they come from; smells as wisps drifting down the wind. What
@@ -7,7 +7,7 @@
  * screen is marked at its edge.
  */
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import type { FocusView, Sign } from '../focus';
+import type { FocusView, Sign } from '../wanderer/focus';
 import type { Game } from '../game';
 import type { SmellTone } from '../../rules/focus';
 import { TILE_PX } from './tileset';

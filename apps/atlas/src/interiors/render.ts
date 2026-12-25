@@ -23,11 +23,6 @@ export interface PlanView {
   overlay?: boolean;
 }
 
-/** Pixel size of a plan at `scale`, plus a margin on every side. */
-export function planSize(d: Dwelling, scale: number, margin: number): { w: number; h: number } {
-  return { w: d.nx * d.cw * scale + 2 * margin, h: d.ny * d.ch * scale + 2 * margin };
-}
-
 /** Deterministic jitter in [-1, 1] for hand-drawn wobble. */
 function jit(a: number, b: number): number {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
@@ -674,7 +669,6 @@ export interface ExteriorView {
   width: number;
   height: number;
 }
-
 
 function roofMaterial(d: Dwelling): keyof typeof ROOF_COLOURS {
   if (d.style) return d.style.roof;

@@ -92,7 +92,7 @@ export interface FlatOptions {
   sites?: LocalSite[];
   /** People about (the worker's stand-in places them; waited for). */
   people?: PlacedPerson[];
-  /** A new life in an old game's world (game/heritage.ts): with `save: null` and a character. */
+  /** A new life in an old game's world (game/story/heritage.ts): with `save: null` and a character. */
   heritage?: SaveFile;
 }
 

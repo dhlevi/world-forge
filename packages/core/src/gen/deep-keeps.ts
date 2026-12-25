@@ -15,7 +15,6 @@ import { hashString, mulberry32 } from './rng';
 import type { Settlement } from './settlements';
 import type { Underworld } from './underworld';
 import { foesOf, welcomeOf } from './deep-politics';
-import { CULTURES } from '../names/cultures';
 import { DMath } from '../dmath';
 
 export type KeepKind = 'gate' | 'post' | 'camp';
@@ -112,5 +111,3 @@ export function keepOf(u: Underworld, settlements: readonly Settlement[], e: num
   return deepKeeps(u, settlements).find((k) => k.e === e);
 }
 
-/** The people's name for the folk of a keeper ("shadow elves"). */
-export const keepFolk = (k: DeepKeep): string => CULTURES[k.culture]?.people ?? 'folk of the deep';

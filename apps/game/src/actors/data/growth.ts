@@ -1,7 +1,7 @@
 /**
  * Traits that grow with use (docs/design/characters.md, Traits that grow; quick wins of 23 December 2026): labour hardens the body and
  * study sharpens the mind, by a little over a season, and disuse lets it go again. Numbers only; kept on the actor's traits
- * (actors/components/traits.ts), fed by the hours gone by (game/growth.ts) and by the skills practised. Proposed, to tune in play.
+ * (actors/components/traits.ts), fed by the hours gone by (game/wanderer/growth.ts) and by the skills practised. Proposed, to tune in play.
  *
  * Each day moves a trait a small part of the way toward what that day's use would keep it at: nothing done, where the person began; a
  * full day of it, as far above that as their age and their nature allow.

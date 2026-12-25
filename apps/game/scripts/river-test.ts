@@ -1,5 +1,5 @@
 /**
- * Deep rivers (docs/backlog.md, T3; core local/travel.ts, rules/crossing.ts, game/travel.ts): on a
+ * Deep rivers (docs/backlog.md, T3; core local/travel.ts, rules/crossing.ts, game/travel/travel.ts): on a
  * real world, rivers too deep to ford but not too wide are swum or rafted on the travel map, and a
  * route goes round by a bridge where it can, never swims when told to avoid rivers, and pays for a
  * swim in time. The party waits at the bank for the player's choice; swimming soaks, a load makes

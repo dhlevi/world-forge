@@ -112,7 +112,7 @@ export class Ferries extends FieldWork {
   }
 
   private ground(x: number, y: number): string {
-    return GROUND_TILES[this.g.map.groundAt(x, y, null)]?.name ?? '';
+    return this.g.map.groundName(x, y, null);
   }
 
   /** A step of the travel map over a river by a ferry: the fare paid, or the passage worked. */

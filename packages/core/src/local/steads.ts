@@ -11,7 +11,7 @@
  * - **What:** a farm near the settled lands, a croft farther out, a hunter's or hermit's lodge beyond.
  *
  * `planStead` is pure: the map generator lays the homesteads it finds (local/chunk.ts), and the game lays
- * those of settlers who come to live by the wanderer's own (apps/game game/neighbours.ts).
+ * those of settlers who come to live by the wanderer's own (apps/game game/home/neighbours.ts).
  */
 import { DMath } from '../dmath';
 import { mulberry32 } from '../gen/rng';

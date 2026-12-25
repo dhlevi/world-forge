@@ -251,7 +251,7 @@ standing) and dungeons.md (the prisons: keeps and forts, their three levels).
 
 - **Who comes** (`game/law/breakout.ts`, `plan`): held in a cell or the lockup with 6 days or more
   to serve, once a term: the one of the wanderer's living people (a parent, a brother or sister, a
-  love, an old friend, master or contact: game/life.ts) who thinks best of them, counted by kind (a
+  love, an old friend, master or contact: game/story/life.ts) who thinks best of them, counted by kind (a
   love most, a contact least), if they think well enough of them (25 or more). Whether they set out:
   (regard − 15) / 70, between 15 and 80 in a hundred.
 - **When:** word goes home in a day and a day for each 60 km; they ride 35 km a day; they come at

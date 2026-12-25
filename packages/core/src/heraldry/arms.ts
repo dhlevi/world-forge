@@ -1,5 +1,6 @@
 import { table } from '../names/bundles';
 import type { Rng } from '../gen/rng';
+import { pick } from '../gen/rng';
 
 /**
  * Procedural coats of arms: a shield shaped by culture, a field (plain, divided, patterned or of
@@ -67,7 +68,6 @@ export const TINCTURE_HEX: Record<Tincture, string> = {
 };
 export const isMetal = (t: Tincture) => t === 'or' || t === 'argent';
 export const isFur = (t: Tincture) => t === 'ermine' || t === 'vair';
-const pick = <T>(rnd: Rng, a: T[]): T => a[Math.floor(rnd() * a.length)];
 /** A tincture that may lie on `t`: colour on metal, metal on colour, and for furs a colour (vair takes or or gules). */
 const contrast = (rnd: Rng, t: Tincture, avoid?: Tincture) => {
   const base = t === 'vair' ? (['or', 'gules'] as Tincture[]) : t === 'ermine' ? COLOURS : isMetal(t) ? COLOURS : METALS;

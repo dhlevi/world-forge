@@ -173,6 +173,15 @@ export function longestEdge(p: Poly): number {
   return best;
 }
 
+/** The mean of a shape's corners (its centre of area: `centroid`). */
+export const middleOf = (p: Poly): Pt => [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length];
+
+/** The point half way between two. */
+export const midpoint = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+/** The point a share of the way from one to another. */
+export const towards = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
 export function pointInPoly(p: Poly, x: number, y: number): boolean {
   let inside = false;
   for (let i = 0, j = p.length - 1; i < p.length; j = i++) {

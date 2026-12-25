@@ -41,11 +41,7 @@ export class Woodcraft extends FieldWork {
   async act(what: string, x: number, y: number): Promise<void> {
     const g = this.g, a = this.s.player, inv = this.inv;
     if (!a || !inv) return;
-    const why = this.actions(x, y).find((t) => t.id === what)?.why;
-    if (why) {
-      this.s.say(why);
-      return;
-    }
+    if (this.refused(this.actions(x, y), what)) return;
     switch (what) {
       case 'fell': {
         const tool = fellingTool(inv)!;

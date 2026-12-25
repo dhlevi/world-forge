@@ -13,11 +13,10 @@ import { hashString } from '@worldforge/core/gen/rng';
 import { moneyText } from '../../actors/components/index';
 import { captainOf, EMPTY_DAYS, LAWLESS, NAMED, plainName, RANGE_KM, REFIT_DAYS, type Captain } from '../../rules/rovers';
 import type { Hull } from '../../rules/own-ship';
-import { cap, kmBetween } from '../../util';
+import { cap, kmBetween, DAY } from '../../util';
 import type { MarketNode } from '../../worker/protocol';
 import type { PlaySession } from '../session';
 
-const DAY = 86400;
 /** Pirates off the colonies, and among a sea power's islands, against the Old World's seas (1); off the wild New World, and far from any port. */
 const COLONY = 1.8, NAVAL = 1.5, WILD = 0.15, OPEN = 0.4;
 /** How far the trade of a colony or a sea power draws them, and how far from any port is far (km). */

@@ -1,6 +1,6 @@
-import { type Grid, distKm, neighbor } from './grid';
+import { type Grid, distKm, neighbor, cellAt, components } from './grid';
 import { Biome } from './biomes';
-import { hashString, mulberry32, type Rng } from './rng';
+import { hashString, mulberry32, type Rng, pick } from './rng';
 import type { FlowRouting } from './hydrology';
 import type { RiverCollection } from './rivers';
 import type { Settlement } from './settlements';
@@ -116,10 +116,6 @@ export function specialFeatures(
   const area = (c: number) => g.areaKm2[(c / W) | 0];
   const land = (c: number) => f.height[c] > 0 && f.lakeDepth[c] <= 0;
   const rng = (k: string): Rng => mulberry32(hashString(`${seed}#special#${k}`));
-  const cellAt = (lo: number, la: number) => {
-    const i = ((Math.floor(((lo + 180) / 360) * W) % W) + W) % W;
-    return Math.min(H - 1, Math.max(0, Math.floor(((90 - la) / 180) * H))) * W + i;
-  };
   const push = (kind: FeatureKind, n: Named, geom: LabelFeature['geometry'], rank: number, minz: number, maxz: number) => {
     labels.push({ type: 'Feature', geometry: geom, properties: { kind, name: n.name, ...(n.en !== n.name ? { en: n.en } : {}), rank, minz, maxz } } as LabelFeature);
   };
@@ -139,27 +135,6 @@ export function specialFeatures(
         if (d <= km) fn(c, d);
       }
     }
-  };
-  const components = (mask: (c: number) => boolean) => {
-    const comp = new Int32Array(N).fill(-1);
-    const list: number[][] = [];
-    for (let s = 0; s < N; s++) {
-      if (comp[s] >= 0 || !mask(s)) continue;
-      const id = list.length, cells = [s];
-      comp[s] = id;
-      for (let q = 0; q < cells.length; q++) {
-        const c = cells[q], i = c % W, j = (c / W) | 0;
-        for (let k = 0; k < 8; k++) {
-          const n = neighbor(g, i, j, k);
-          if (n >= 0 && comp[n] < 0 && mask(n)) {
-            comp[n] = id;
-            cells.push(n);
-          }
-        }
-      }
-      list.push(cells);
-    }
-    return list;
   };
   /** The cell of a set nearest its middle (a spherical mean, then the nearest member). */
   const middle = (cells: number[]) => {
@@ -219,7 +194,7 @@ export function specialFeatures(
   for (let k = 0; k < nHot; k++) {
     const z = 2 * rh() - 1, a = rh() * 2 * Math.PI;
     const la = (DMath.asin(z) * 180) / Math.PI * 0.85, lo = (a * 180) / Math.PI - 180;
-    let c = cellAt(lo, la);
+    let c = cellAt(g, lo, la);
     if (!land(c)) {
       let found = -1;
       disc(c, 120, (n) => {
@@ -297,7 +272,7 @@ export function specialFeatures(
       if (Math.abs(across) < widthHere * wob) sp[c] = SP.ash;
     });
   }
-  components((c) => sp[c] === SP.ash).forEach((cells, id) => {
+  components(g, (c) => sp[c] === SP.ash).list.forEach((cells, id) => {
     const a = areaOf(cells);
     if (a < 12000) return;
     const at = middle(cells);
@@ -312,7 +287,7 @@ export function specialFeatures(
       const la = lat(c0) + (DMath.sin(a) * d) / 111.2;
       if (la > 84 || la < -84) continue;
       const lo = lon(c0) + (DMath.cos(a) * d) / (111.2 * Math.max(0.1, DMath.cos((lat(c0) * Math.PI) / 180)));
-      const c = cellAt(lo, la);
+      const c = cellAt(g, lo, la);
       if (!land(c) || !ok(c)) continue;
       if (pois.some((p) => distKm(lon(p.c), lat(p.c), lon(c), lat(c)) < 90)) continue;
       return c;
@@ -375,7 +350,7 @@ export function specialFeatures(
       x = n;
     }
   }
-  components((c) => sp[c] === SP.glacier || (land(c) && f.biome[c] === Biome.IceSheet && f.height[c] > 1200))
+  components(g, (c) => sp[c] === SP.glacier || (land(c) && f.biome[c] === Biome.IceSheet && f.height[c] > 1200)).list
     .map((cells) => ({ cells, a: areaOf(cells) }))
     .filter((x) => x.a >= 2500 && x.cells.some((c) => sp[c] === SP.glacier))
     .sort((a, b) => b.a - a.a)
@@ -442,7 +417,7 @@ export function specialFeatures(
       };
       const co = rf.geometry.coordinates;
       for (let k = 0; k < co.length; k++) {
-        const c = cellAt(co[k][0], co[k][1]);
+        const c = cellAt(g, co[k][0], co[k][1]);
         const i = c % W, j = (c / W) | 0;
         let rim = 0;
         for (let q = 0; q < 8; q++) {
@@ -486,7 +461,7 @@ export function specialFeatures(
       }
       if ((sea && f.height[c] >= 350) || (drop >= 900 && f.height[c] > 600)) cliff[c] = 1;
     }
-    const chains = components((c) => cliff[c] === 1).filter((cells) => cells.length >= 6);
+    const chains = components(g, (c) => cliff[c] === 1).list.filter((cells) => cells.length >= 6);
     const lines = chains.map((cells) => {
       // Order the cells into a chain: from the cell furthest from the middle, always to the nearest unvisited one.
       const m = middle(cells);
@@ -537,7 +512,7 @@ export function specialFeatures(
     const nearTown = new Uint8Array(N), farTown = new Uint8Array(N);
     for (const s of settlements) {
       if (s.tier !== 'city' && s.tier !== 'town') continue;
-      const c0 = cellAt(s.lon, s.lat);
+      const c0 = cellAt(g, s.lon, s.lat);
       disc(c0, s.tier === 'city' ? 70 : 45, (c) => (farTown[c] = 1));
       disc(c0, s.tier === 'city' ? 25 : 12, (c) => (nearTown[c] = 1));
     }
@@ -626,7 +601,7 @@ export function specialFeatures(
       const x = rt(), pick = rt(), k = rt();
       const want = s.university ? x < 0.55 : fantasy && s.population >= 20000 && x < 0.12;
       if (!want) continue;
-      const c = cellAt(s.lon, s.lat);
+      const c = cellAt(g, s.lon, s.lat);
       const tpl = s.university && k < 0.5
         ? (pick < 0.4 ? "the Astronomers' Tower" : pick < 0.75 ? 'the Tower of the Magi' : `the ${ADJ[Math.floor(pick * ADJ.length) % ADJ.length]} College`)
         : `the ${ADJ[Math.floor(pick * ADJ.length) % ADJ.length]} Tower`;
@@ -640,7 +615,7 @@ export function specialFeatures(
   const near = (s: Settlement, kinds: string[], km: number) => named.find((n) => kinds.includes(n.kind) && n.coords.some((p) => distKm(s.lon, s.lat, p[0], p[1]) < km));
   for (const s of settlements) {
     if (s.tier !== 'city' && s.tier !== 'town') continue;
-    const c = cellAt(s.lon, s.lat);
+    const c = cellAt(g, s.lon, s.lat);
     const spa = near(s, ['geysers', 'hotLake'], 70);
     const fire = vents.find((v) => v.activity > 0 && distKm(s.lon, s.lat, v.lon, v.lat) < 110);
     const gorge = near(s, ['canyon'], 45);
@@ -688,18 +663,17 @@ const CURSE_NOW: Record<string, string[]> = {
 };
 
 function curseStory(r: Rng, o: { heart: string; region: string; kind: CurseHeart['kind']; mire: boolean; desert?: boolean; type: string }): string {
-  const pick = <T,>(a: T[]): T => a[Math.floor(r() * a.length)];
-  const when = pick(['Three hundred years ago', 'In the days of the old kings', 'Within the memory of the oldest folk', 'Long ago', 'Before the last great war', 'A hundred winters past']);
+  const when = pick(r, ['Three hundred years ago', 'In the days of the old kings', 'Within the memory of the oldest folk', 'Long ago', 'Before the last great war', 'A hundred winters past']);
   const land = o.desert ? 'sands' : o.mire ? 'fens' : 'woods';
   const place = o.kind === 'village' ? `the village of ${o.heart}` : o.heart;
-  const cause = pick(CURSE_CAUSES[o.type] ?? CURSE_CAUSES.blight).replace(/\{village\}/g, o.kind === 'village' ? o.heart : 'the country round').replace(/\{place\}/g, place).replace(/\{land\}/g, land);
+  const cause = pick(r, CURSE_CAUSES[o.type] ?? CURSE_CAUSES.blight).replace(/\{village\}/g, o.kind === 'village' ? o.heart : 'the country round').replace(/\{place\}/g, place).replace(/\{land\}/g, land);
   const fate = o.kind === 'village'
-    ? pick(['Within a year the village stood empty', 'The villagers fled, and the houses have stood empty ever since', 'One by one the families left or died, and no one has lived there since'])
+    ? pick(r, ['Within a year the village stood empty', 'The villagers fled, and the houses have stood empty ever since', 'One by one the families left or died, and no one has lived there since'])
     : o.kind === 'ruin'
-      ? pick(['The hall burned, and its ruins were never rebuilt', 'The house fell into ruin, and no one will live in it', 'Its walls stand roofless still, and no one will go near them'])
-      : pick(['The dead in its crypt do not rest', 'Since then the crypt has been sealed, but the seals do not hold', 'The tomb stands open, and something walks out of it on moonless nights']);
-  const now = o.desert && o.type === 'wandering-roads' ? pick(['The dunes shift by night, and the stars lie about the way', 'Caravans that go in come out where they went in, or not at all']) : pick(CURSE_NOW[o.type] ?? CURSE_NOW.blight);
-  const end = pick([
+      ? pick(r, ['The hall burned, and its ruins were never rebuilt', 'The house fell into ruin, and no one will live in it', 'Its walls stand roofless still, and no one will go near them'])
+      : pick(r, ['The dead in its crypt do not rest', 'Since then the crypt has been sealed, but the seals do not hold', 'The tomb stands open, and something walks out of it on moonless nights']);
+  const now = o.desert && o.type === 'wandering-roads' ? pick(r, ['The dunes shift by night, and the stars lie about the way', 'Caravans that go in come out where they went in, or not at all']) : pick(r, CURSE_NOW[o.type] ?? CURSE_NOW.blight);
+  const end = pick(r, [
     `The curse spreads a little every year, and no one has found the way to lift it.`,
     `It is said the curse will lift only when what was taken at ${o.heart} is given back.`,
     `Some say the curse could be broken at its heart, but those who went to try did not return.`,

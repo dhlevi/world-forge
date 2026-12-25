@@ -4,6 +4,15 @@
  */
 import { DMath } from '@worldforge/core/dmath';
 
+// Words in a sentence, as the core has them.
+export { an, cap, listAnd, ordinalEnd } from '@worldforge/core/lang/text';
+
+/** An hour and a day of the game's time (s). */
+export const HOUR = 3600, DAY = 86400;
+
+/** A number in words, to ten ("no", "one"... "ten"); more in figures. */
+export const numWord = (n: number): string => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n);
+
 /** A number held between two bounds. */
 export const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
@@ -58,9 +67,6 @@ export class Dice {
   }
 }
 
-/** A phrase with its first letter made a capital ("the guard" to "The guard"). */
-export const cap = (s: string): string => (s ? s[0].toUpperCase() + s.slice(1) : s);
-
 /** The distance between a tile and another in steps, diagonals counting as one (Chebyshev). */
 export const cheb = (a: { x: number; y: number }, x: number, y: number): number => Math.max(Math.abs(a.x - x), Math.abs(a.y - y));
 
@@ -70,10 +76,8 @@ export const chebXY = (ax: number, ay: number, bx: number, by: number): number =
 /** One of a list, by a random number source. */
 export const pickOf = <T>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length];
 
-/** A list in words: "a", "a and b", "a, b and c". */
-export function listAnd(l: string[]): string {
-  return l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] ?? '';
-}
+/** An hour of the day as a clock has it: 13.5 is "13:30". */
+export const hhmm = (h: number): string => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 
 /**
  * Kilometres in a degree of longitude and of latitude about a latitude: the one local projection

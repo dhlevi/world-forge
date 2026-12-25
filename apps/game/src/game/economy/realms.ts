@@ -22,14 +22,14 @@
  */
 import { hashString } from '@worldforge/core/gen/rng';
 import { startDay } from '../weather/calendar';
-import { cap } from '../../util';
+import { cap, DAY } from '../../util';
 import type { AnimalGroup, RealmNode, RealmsInfo } from '../../worker/protocol';
 import { HARVEST_HI, HARVEST_LO, harvestDay, harvestOf } from '../../worker/trade';
 import type { SessionWorld } from '../session';
 import type { Game } from '../game';
 import type { Markets } from './markets';
 
-const DAY = 86400, YEAR_D = 365, MONTH_D = 30;
+const YEAR_D = 365, MONTH_D = 30;
 /** A month's chance of a war beginning between two bordering realms, by their relation. */
 export const WAR_MONTH: Record<string, number> = { rival: 1 / 100, neutral: 1 / 1500, truce: 1 / 3000, friendly: 1 / 6000, alliance: 0, league: 0 };
 /** War is likelier with a claim between them; less likely for a realm already at war. */

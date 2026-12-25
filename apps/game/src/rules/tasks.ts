@@ -68,8 +68,7 @@ export function usePortion(inv: Inventory, it: Item): void {
         it.uses = d.uses;
       } else inv.drop(it.uid);
     }
-  } else if (it.qty > 1) it.qty -= 1;
-  else inv.drop(it.uid);
+  } else inv.takeOne(it);
 }
 
 export interface Outcome {

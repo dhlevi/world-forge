@@ -24,9 +24,6 @@ export const FIGURE_KINDS = [
 ] as const;
 export type FigureKind = (typeof FIGURE_KINDS)[number]['name'];
 
-/** How tall each kind stands against a human (the placeholders are drawn shorter). */
-export const KIND_HEIGHT: Record<FigureKind, number> = { human: 1, elf: 1.07, dwarf: 0.68, halfling: 0.56, orc: 1.04, lizard: 1, gnome: 0.55, fungus: 0.8 };
-
 /** Hair styles (people/appearance.ts). */
 export const HAIR_STYLES = [
   { name: 'short', art: 'Short hair, cropped at the neck.' },

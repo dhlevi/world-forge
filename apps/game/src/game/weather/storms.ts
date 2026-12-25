@@ -18,7 +18,7 @@
  * Proposed numbers, to tune in play.
  */
 import { hashString } from '@worldforge/core/gen/rng';
-import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { GROUND_TILES, objectId } from '@worldforge/core/local/tiles';
 import type { Weather } from '@worldforge/core/weather/weather';
 import { check, DC } from '../../actors/checks';
 import { Health } from '../../actors/health';
@@ -147,7 +147,7 @@ export class Storms {
     let best: [number, number] | null = null, bd = Infinity;
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       if (!g.map.loaded(x + dx, y + dy)) continue;
-      if (!TALL_TREES.has(OBJECT_TILES[g.map.objectAt(x + dx, y + dy, null)]?.name ?? '')) continue;
+      if (!TALL_TREES.has(g.map.objectName(x + dx, y + dy, null))) continue;
       const d = dx * dx + dy * dy;
       if (d < bd) {
         bd = d;
@@ -178,7 +178,7 @@ export class Storms {
         return 'tree';
       }
       const dead = objectId('tree_dead');
-      if (dead !== undefined && OBJECT_TILES[g.map.objectAt(tree[0], tree[1], null)]?.name !== 'tree_dead') g.map.setObjectAt(tree[0], tree[1], null, dead);
+      if (dead !== undefined && g.map.objectName(tree[0], tree[1], null) !== 'tree_dead') g.map.setObjectAt(tree[0], tree[1], null, dead);
       if (g.isVisible(tree[0], tree[1])) g.say('Lightning splits a tree close by with a crack like the sky breaking: it stands blasted and smoking.');
       g.refresh();
       return 'tree';

@@ -1,6 +1,7 @@
 import { Biome } from '../gen/biomes';
 import { SP } from '../gen/special';
 import { DMath } from '../dmath';
+import { cellAt } from '../gen/grid';
 
 /**
  * The kinds of country the bestiary and the field guide sort their creatures and plants by, and
@@ -58,11 +59,6 @@ export interface Region {
 
 /** The country about a place: land cells within ~`reachDeg` sampled on rings. */
 export function regionAt(r: RasterLike, lon: number, lat: number, reachDeg = 0.6): Region {
-  const { W, H } = r;
-  const cell = (x: number, y: number) => {
-    const i = ((Math.floor(((x + 180) / 360) * W) % W) + W) % W, j = Math.min(H - 1, Math.max(0, Math.floor(((90 - y) / 180) * H)));
-    return j * W + i;
-  };
   // Snap to a half-degree grid: a region is the same from anywhere within it.
   const lx = Math.floor(lon * 2) / 2 + 0.25, ly = Math.floor(lat * 2) / 2 + 0.25;
   const acc: Partial<Record<Habitat, number>> = {};
@@ -72,7 +68,7 @@ export function regionAt(r: RasterLike, lon: number, lat: number, reachDeg = 0.6
     const n = f === 0 ? 1 : 12;
     for (let a = 0; a < n; a++) {
       const t = (a / n) * Math.PI * 2;
-      const c = cell(lx + DMath.cos(t) * reachDeg * f * kLon, ly + DMath.sin(t) * reachDeg * f);
+      const c = cellAt(r, lx + DMath.cos(t) * reachDeg * f * kLon, ly + DMath.sin(t) * reachDeg * f);
       if (r.height[c] <= 0) {
         sea++;
         continue;

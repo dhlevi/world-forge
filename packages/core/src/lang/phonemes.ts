@@ -74,9 +74,3 @@ export const VOW = new Map(VOWELS.map((v) => [v.ipa, v]));
 
 export const isVowel = (s: string) => VOW.has(s);
 export const isNasal = (s: string) => CONS.get(s)?.manner === 'nasal';
-export const isFrontVowel = (s: string) => VOW.get(s)?.back === 'front';
-export const isBackVowel = (s: string) => VOW.get(s)?.back === 'back';
-export const isSonorant = (s: string) => {
-  const c = CONS.get(s);
-  return !!c && (c.manner === 'nasal' || c.manner === 'trill' || c.manner === 'tap' || c.manner === 'approximant' || c.manner === 'lateral approximant');
-};

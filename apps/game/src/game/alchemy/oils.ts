@@ -4,9 +4,9 @@
  * - **Coating** (the inventory, on an oil): its harm goes on an edged weapon (three wounding blows)
  *   or on up to ten arrows, bolts or throwing blades (one hit each). **Rubbing it on:** its kind
  *   effects on the wanderer, with no toxicity.
- * - **A coated blow or missile** that wounds delivers the coat into the body struck (game/fights.ts
+ * - **A coated blow or missile** that wounds delivers the coat into the body struck (game/combat/fights.ts
  *   calls `onBlow` and `onMissile`); poisoning a person where it is seen is a crime of its own.
- * - **Thrown flasks and pots** burst where they break (game/fights.ts calls `burst`): a potion on the
+ * - **Thrown flasks and pots** burst where they break (game/combat/fights.ts calls `burst`): a potion on the
  *   one struck and at half on those beside; a fire-pot's flames about it for some seconds; a
  *   grenade's blast, heard far off, beasts fleeing it. A fire-pot and a grenade want a flame to
  *   light them (a light in hand, a fire beside, or a flint).
@@ -18,12 +18,12 @@ import { chanceFor, check } from '../../actors/checks';
 import { defOf, itemName, makeItem, type Item } from '../../actors/items/item';
 import { objectId, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { coatable, coatFrom, deliver, blastAt, FIRE_POT, GRENADE, harmOf, kindOf, MAKE, MAKES, type MakeDef } from '../../rules/oils';
-import { healthOf } from '../../world/folk-fight';
-import type { Foe } from '../foes';
-import type { Struck } from '../magic/magic';
+import type { Foe } from '../combat/foes';
 import { FieldWork } from '../field/fieldwork';
 import { chebXY } from '../../util';
 import { FLOUR_R, FLOUR_S } from '../../rules/loose-ends';
+import type { Struck } from '../combat/struck';
+import { struckHealth, posOf } from '../combat/struck';
 
 /** A tile aflame from a fire-pot: until when, and what object stood there (to put back). */
 interface Flame {
@@ -72,7 +72,7 @@ export class Oils extends FieldWork {
       delete rest.coat;
       if (inv.stow(rest)) this.g.ground.put(this.g.px, this.g.py, [rest]);
     }
-    this.takeOne(oil);
+    this.inv?.takeOne(oil);
     this.g.time += 30;
     this.s.player?.changed();
     target = inv.get(target.uid) ?? target;
@@ -85,18 +85,11 @@ export class Oils extends FieldWork {
     if (!p || p.base !== 'oil') return 'Only an oil is rubbed on.';
     const kind = kindOf(p);
     if (!kind.length) return 'There is nothing in this oil to do you good; it would only burn.';
-    this.takeOne(oil);
+    this.inv?.takeOne(oil);
     this.g.time += 30;
     const felt = kind.map((e) => this.s.alchemy.apply(e.id, e.str * 0.8));
     this.s.player?.changed();
     return `You rub the ${p.name} into your skin: ${felt.join(' ')}`;
-  }
-
-  private takeOne(it: Item): void {
-    const inv = this.inv;
-    if (!inv) return;
-    if (it.qty > 1) it.qty -= 1;
-    else inv.drop(it.uid);
   }
 
   // ---- What a coat does ----------------------------------------------------------------------------
@@ -171,7 +164,7 @@ export class Oils extends FieldWork {
         // Splashed, one unseen by magic shows for a while (docs/design/magic.md, Stage M14).
         if (t.kind === 'person') this.s.magic.third.reveal(t.r.p.id, 120);
         const share = struck && same(t, struck) ? 1 : 0.5;
-        const h = this.healthOf(t);
+        const h = struckHealth(this.s, t);
         if (!h || h.d.dead) continue;
         const took = deliver(h, p.effects, p.poison, share, g.time);
         if (!took.length) continue;
@@ -186,7 +179,7 @@ export class Oils extends FieldWork {
     if (it.def === 'fire_pot') {
       const told: string[] = [];
       for (const t of this.around(at, FIRE_POT.radius)) {
-        const [tx, ty] = this.posOf(t), d = chebXY(tx, ty, at[0], at[1]);
+        const [tx, ty] = posOf(t, this.g.px, this.g.py), d = chebXY(tx, ty, at[0], at[1]);
         if (this.burn(t, d ? FIRE_POT.burst * 0.6 : FIRE_POT.burst, 'the flames of a fire-pot')) told.push(t.kind === 'self' ? 'you' : t.kind === 'beast' ? `the ${t.a.s.name}` : t.r.p.given);
       }
       for (let dy = -FIRE_POT.radius; dy <= FIRE_POT.radius; dy++) for (let dx = -FIRE_POT.radius; dx <= FIRE_POT.radius; dx++) this.kindle(at[0] + dx, at[1] + dy, z, g.time + FIRE_POT.seconds);
@@ -197,8 +190,8 @@ export class Oils extends FieldWork {
     if (it.def === 'grenade') {
       const told: string[] = [];
       for (const t of this.around(at, GRENADE.radius)) {
-        const [tx, ty] = this.posOf(t), d = chebXY(tx, ty, at[0], at[1]);
-        const h = this.healthOf(t);
+        const [tx, ty] = posOf(t, this.g.px, this.g.py), d = chebXY(tx, ty, at[0], at[1]);
+        const h = struckHealth(this.s, t);
         if (!h) continue;
         const made = blastAt(d).flatMap((w) => h.hurt({ ...w, now: g.time }));
         if (!made.length) continue;
@@ -226,19 +219,9 @@ export class Oils extends FieldWork {
     return out;
   }
 
-  private posOf(t: Struck): [number, number] {
-    return t.kind === 'self' ? [this.g.px, this.g.py] : t.kind === 'beast' ? [t.a.x, t.a.y] : [t.r.x, t.r.y];
-  }
-
-  private healthOf(t: Struck): Health | null {
-    if (t.kind === 'self') return this.s.health() ?? null;
-    if (t.kind === 'beast') return this.s.fauna.healthOf(t.a, this.g.time);
-    return healthOf(t.r, this.g.time);
-  }
-
   /** A burn on one caught in flames; whether it wounded. */
   private burn(t: Struck, sev: number, cause: string): boolean {
-    const h = this.healthOf(t);
+    const h = struckHealth(this.s, t);
     if (!h || sev <= 0.05) return false;
     const made = h.hurt({ kind: 'burn', sev, cause, now: this.g.time });
     if (t.kind === 'self') this.s.player?.changed();
@@ -325,18 +308,18 @@ export class Oils extends FieldWork {
     const ins = this.found(m);
     const roll = `(Alchemy: rolled ${r.roll} against ${r.chance}.)`;
     if (r.grade === 'fumble') {
-      for (const it of ins) if (it) this.takeOne(it);
+      for (const it of ins) if (it) this.inv?.takeOne(it);
       if (m.flare) a.get(Health)?.hurt({ kind: 'burn', sev: m.flare.sev, region: m.flare.region, cause: `a flare of black powder`, now: this.g.time });
       a.changed();
       return `${m.flare?.text ?? 'It goes wrong, and what went into it is spoilt.'} ${roll}`;
     }
     if (!r.ok) {
       // A failure spoils the powder ground (black powder), or only wastes the time (a pot put together).
-      if (m.mortar) for (const it of ins) if (it) this.takeOne(it);
+      if (m.mortar) for (const it of ins) if (it) this.inv?.takeOne(it);
       a.changed();
       return `${m.mortar ? 'The powder will not come right: it is damp and lumpy, and you throw it out.' : 'It will not come right; you take it apart to try again.'} ${roll}`;
     }
-    for (const it of ins) if (it) this.takeOne(it);
+    for (const it of ins) if (it) this.inv?.takeOne(it);
     const made = makeItem(m.makes);
     if (m.potion) made.potion = { ...m.potion, effects: m.potion.effects.map((e) => ({ ...e })) };
     this.stow([made]);

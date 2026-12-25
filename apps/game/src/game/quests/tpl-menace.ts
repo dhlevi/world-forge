@@ -1,13 +1,10 @@
 /**
- * Work against a great foe (docs/design/quests.md, The Big Bad; game/menaces.ts): posted only while one is at work about, by the step it has
+ * Work against a great foe (docs/design/quests.md, The Big Bad; game/story/menaces.ts): posted only while one is at work about, by the step it has
  * come to (`menace`). The campaign is the Story of bringing it down; the rest are jobs, each of which sets it back when done.
  * Their words: {foe} its name, {by} what it is called, {foeTown} the town it is upon.
  */
 import type { Template } from './template-types';
-import { GIVER } from './template-types';
-
-const CAPTIVE = { source: 'captive', onMissing: 'abort', onInvalidated: 'fail' } as const, HOME = { source: 'giverTown', onMissing: 'abort', onInvalidated: 'ignore' } as const;
-const spot = (kinds: string) => ({ source: 'struckSpot', kinds, onMissing: 'abort', onInvalidated: 'ignore' }) as const;
+import { BROUGHT_HOME, CAPTIVE, GIVER, HOME, spot } from './template-types';
 
 export const MENACE_JOBS: Template[] = [
   {
@@ -36,8 +33,7 @@ export const MENACE_JOBS: Template[] = [
     baseLevel: 'job', preconditions: ['country.land', 'town.open'], menace: [3, 5], start: 'free', days: 8, reward: { base: 90, regard: 45 }, roles: { giver: GIVER, captive: CAPTIVE, camp: spot('camp'), home: HOME },
     beats: [
       { id: 'free', kind: 'confrontation', title: 'At {camp}', tasks: [{ type: 'rescue', role: 'captive', spot: 'camp', set: 'camp', held: 'bound', foes: [3, 4], label: 'Free {captive}' }], next: 'home' },
-      { id: 'home', kind: 'complication', title: 'The way home', tasks: [{ type: 'escort', role: 'captive', deliverTo: 'home', label: 'Bring {captive} safely home to {home}' }], next: 'word' },
-      { id: 'word', kind: 'aftermath', title: 'Home again', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {captive} is home' }], next: null },
+      ...BROUGHT_HOME,
     ],
   },
   {

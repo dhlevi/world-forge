@@ -9,7 +9,7 @@
  * - **Pulling and pushing:** walk, and it is pulled along behind; walk into it, and it is pushed ahead
  *   (where there is room). It goes slowly, the more so the heavier, and it is hard work.
  * - **Letting go:** from the skill menu, or of itself: on coming to the site of a building being built
- *   (game/homestead.ts), on ground it bogs down in, or when the wanderer leaves it behind (a leap, a
+ *   (game/home/homestead.ts), on ground it bogs down in, or when the wanderer leaves it behind (a leap, a
  *   climb, a stair, the road).
  *
  * - **What stands on the map** (from play, 22 December 2026) is moved the same way: furniture, barrels and
@@ -28,10 +28,10 @@ import { itemName, ownWeight, type Item } from '../../actors/items/item';
 import { dragKg, FLATTENED, HAUL_MIN_KG, haulChance, haulSlow, HELPING, MOST, MOVABLE, MULE_KG, ROPE, slides } from '../../rules/hauling';
 import { chebXY } from '../../util';
 import { tileKey } from '../below/sites';
-import { townAt } from '../camp';
+import { townAt } from '../camping/camp';
 import { BEASTS, type Beast } from '../economy/train';
 import { storageAt } from '../ground';
-import { stepBetween } from '../levels';
+import { stepBetween } from '../draw/levels';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
 
@@ -57,10 +57,6 @@ export class Hauling extends FieldWork {
   static readonly IDS = new Set(['haul:take', 'haul:drop', 'haul:load', 'haul:tip']);
   private hold: Hold | null = null;
 
-  private on(x: number, y: number, z: number | null): string {
-    return OBJECT_TILES[this.g.map.objectAt(x, y, z)]?.name ?? 'none';
-  }
-
   /** A load's name ("log", "chest"). */
   private name(o: Load): string {
     return 'it' in o ? itemName(o.it) : (OBJECT_TILES.find((t) => t.name === o.obj)?.look ?? o.obj).replace(/^(an?|the) /, '');
@@ -68,7 +64,7 @@ export class Hauling extends FieldWork {
 
   /** The thing of a hold, where it is, or undefined if it is no longer there. */
   private loadOf(h: Hold): Load | undefined {
-    if (h.obj) return this.on(h.x, h.y, h.z) === h.obj ? { obj: h.obj } : undefined;
+    if (h.obj) return this.objOn(h.x, h.y, h.z) === h.obj ? { obj: h.obj } : undefined;
     const it = this.g.ground.at(h.x, h.y).find((i) => i.uid === h.uid);
     return it ? { it } : undefined;
   }
@@ -90,7 +86,7 @@ export class Hauling extends FieldWork {
 
   /** What would be hauled on a tile, if anything: what stands there, else the heaviest thing lying there. */
   private heavy(x: number, y: number): { load: Load; kg: number; why?: string | null } | null {
-    const g = this.g, obj = this.on(x, y, g.z), m = MOVABLE[obj];
+    const g = this.g, obj = this.objOn(x, y, g.z), m = MOVABLE[obj];
     if (m) {
       const held = storageAt(g.map, x, y) ? g.ground.all(x, y).reduce((n, i) => n + ownWeight(i), 0) : 0;
       return { load: { obj }, kg: (m.kg + held) * (m.roll ?? 1), why: this.whyFixed(obj, x, y) };
@@ -109,7 +105,7 @@ export class Hauling extends FieldWork {
     if (obj !== 'boulder' && (g.z === null || g.z >= g.map.level(x, y)) && townAt(g, x, y)) return 'It is not yours.';
     if (obj === 'chest' && this.s.locks.shut(x, y, g.z)) return 'It is locked, and fast to the floor: open it first.';
     // A long table, a bed of two tiles: more than one piece.
-    if (/^(bed|table|trestle|bookcase|sideboard|workbench|pew)$/.test(obj) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => this.on(x + dx, y + dy, g.z) === obj)) return 'It is all of a piece with what stands beside it: too big to shift.';
+    if (/^(bed|table|trestle|bookcase|sideboard|workbench|pew)$/.test(obj) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => this.objOn(x + dx, y + dy, g.z) === obj)) return 'It is all of a piece with what stands beside it: too big to shift.';
     return null;
   }
 
@@ -130,7 +126,7 @@ export class Hauling extends FieldWork {
       by.push('the mule');
     }
     const snow = g.z === null && !this.s.indoors() ? this.s.skyNow.snowCm : 0;
-    return { kg: kg * slides(GROUND_TILES[g.map.groundAt(x, y, g.z)]?.name ?? '', snow), by };
+    return { kg: kg * slides(g.map.groundName(x, y, g.z), snow), by };
   }
 
   /** How much slower the wanderer walks for what they haul (game/session-wiring.ts, loadSlow). */
@@ -144,7 +140,7 @@ export class Hauling extends FieldWork {
     const g = this.g;
     if (!g.map.passableAt(x, y, z) || GROUND_TILES[g.map.groundAt(x, y, z)]?.water === 'deep') return false;
     if (z === null && stepBetween(g.map.level(fx, fy), g.map.level(x, y)) === 'cliff') return false;
-    return 'it' in o || (FLATTENED.has(this.on(x, y, z)) && !g.personAt(x, y, z) && !this.s.fauna.at(x, y) && !this.s.train.shown().some((b) => b.x === x && b.y === y));
+    return 'it' in o || (FLATTENED.has(this.objOn(x, y, z)) && !g.personAt(x, y, z) && !this.s.fauna.at(x, y) && !this.s.train.shown().some((b) => b.x === x && b.y === y));
   }
 
   /** Moves a held thing to a tile, with what is in it. */
@@ -170,7 +166,7 @@ export class Hauling extends FieldWork {
 
   /** The tile ahead of one, or past an open door there (nothing is left standing in a doorway). */
   private ahead(o: Load, x: number, y: number, dx: number, dy: number, z: number | null): [number, number] | null {
-    const door = 'obj' in o && /^(door|gate)_open$/.test(this.on(x + dx, y + dy, z)), to: [number, number] = door ? [x + 2 * dx, y + 2 * dy] : [x + dx, y + dy];
+    const door = 'obj' in o && /^(door|gate)_open$/.test(this.objOn(x + dx, y + dy, z)), to: [number, number] = door ? [x + 2 * dx, y + 2 * dy] : [x + dx, y + dy];
     return this.free(o, to[0], to[1], x, y, z) ? to : null;
   }
 

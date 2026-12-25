@@ -26,7 +26,7 @@ import type { PlacedPerson } from '../../worker/protocol';
 import type { Handover, TurnCheck } from './checks';
 import type { QuestEngine } from './engine';
 import { metres } from './geo';
-import { stepsAfter } from '../following';
+import { stepsAfter } from '../party/following';
 import { whoOf, type EscortState, type QTask, type Quest, type RoleRef } from './model';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { lookFor } from '../../worker/people';

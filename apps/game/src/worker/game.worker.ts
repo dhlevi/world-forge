@@ -80,7 +80,7 @@ function polityAt(w: GeneratedWorld, lon: number, lat: number): { realm?: { id: 
   return { realm: { id: `k${top.id}`, name: top.name }, region: { id: `r${reg.id}`, name: reg.name } };
 }
 
-/** The country about a homestead of the wanderer's (game/home-world.ts): how near folk and roads are, and whose land it is. */
+/** The country about a homestead of the wanderer's (game/home/home-world.ts): how near folk and roads are, and whose land it is. */
 function homeland(w: GeneratedWorld, l: LocalWorld, x: number, y: number): Homeland {
   const [mx, my] = l.tileCentre(x, y), [lon, lat] = l.tileLL(x, y);
   let near: Homeland['near'] = null, town: Homeland['town'] = null;

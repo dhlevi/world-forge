@@ -8,8 +8,8 @@
  * temples, cones for towers and windmills. A house's own pick is made here from its id, so the
  * atlas's picture of the same house may differ in colour.
  */
-import { KOPPEN_CLASSES } from '../gen/koppen';
-import { hashString } from '../gen/rng';
+import { climateOf } from '../gen/koppen';
+import { hashString, weighted } from '../gen/rng';
 
 export type RoofShape = 'gable' | 'hip' | 'flat' | 'cone' | 'dome';
 export type RoofMaterial = 'tile' | 'slate' | 'shingle' | 'thatch' | 'flat' | 'turf';
@@ -67,28 +67,9 @@ function stream(id: string): () => number {
   };
 }
 
-function weighted<T>(r: () => number, items: [T, number][]): T {
-  const total = items.reduce((n, [, w]) => n + w, 0);
-  let x = r() * total;
-  for (const [v, w] of items) if ((x -= w) < 0) return v;
-  return items[items.length - 1][0];
-}
-
-/** The climate of a Köppen class, for roofing (as towns/illustrate.ts). */
-function climate(kp: number): 'tropic' | 'desert' | 'steppe' | 'med' | 'temperate' | 'cold' | 'polar' {
-  const code = KOPPEN_CLASSES[kp]?.code ?? 'Cfb';
-  if (code.startsWith('A')) return 'tropic';
-  if (code.startsWith('BW')) return 'desert';
-  if (code.startsWith('B')) return 'steppe';
-  if (code.startsWith('Cs')) return 'med';
-  if (code.startsWith('C')) return 'temperate';
-  if (code.startsWith('D')) return 'cold';
-  return 'polar';
-}
-
 /** A building's roof shape and material. */
 export function roofKind(b: RoofInput): { shape: RoofShape; material: RoofMaterial } {
-  const r = stream(b.id), cl = climate(b.koppen), ctx = b.ctx ?? '', role = b.role ?? '', use = b.use ?? '';
+  const r = stream(b.id), cl = climateOf(b.koppen), ctx = b.ctx ?? '', role = b.role ?? '', use = b.use ?? '';
   if (b.burrow) return { shape: 'dome', material: 'turf' };
   if (b.tree === 'home') return { shape: 'cone', material: 'shingle' };
   if (role === 'magetower' || (use === 'mill' && role !== 'watermill' && r() < 0.5)) return { shape: 'cone', material: 'slate' };

@@ -824,7 +824,7 @@ and the spells of the body that it opens.
   offers the focuses of the chosen effect; the focuses are taught by the schools as the other
   parts are (Restoration and Transmutation most), and learnt the same way (M2).
 - **Cleanliness** (Unbind with Water; focus self, or garments): the body's cleanliness need, and
-  the dirt, blood and stains on the clothes worn (game/body-care.ts, actors/items/soil.ts). Weight
+  the dirt, blood and stains on the clothes worn (game/wanderer/body-care.ts, actors/items/soil.ts). Weight
   1.
 - **Hair** (Alter with Life; focus hair or beard; grow or shed): the hair's and beard's length
   (actors/components/body.ts, the grooming), by so many centimetres for each point of power.
@@ -1032,7 +1032,7 @@ resisted by Willpower.
   the dusk, the night and the deep), its arms (`formArms`: its natural blows at its own strength,
   no parrying), and the mind slipping (10 in 100, and 12 more for each day held, less 2 for each point of Willpower,
   for 2 hours and 2 more for each day). Spells of form are Transmutation's.
-- **Forms known** (game/magic/shapes.ts `learn`): a beast killed (game/fights.ts `defeated`), any carcass
+- **Forms known** (game/magic/shapes.ts `learn`): a beast killed (game/combat/fights.ts `defeated`), any carcass
   butchered (screens/inventory.ts), a beast summoned to serve (game/magic/servants.ts); a monster only
   from its carcass. Kept in the save, and given to the wanderer's magic (`forms`).
 - **In the form:** the form is kept on the Magic component (`shape`). The wanderer is drawn as the
@@ -1339,7 +1339,7 @@ Conditions were the placed spells' alone (Stage M4). Any spell may now carry one
 
 - **From play, 17 December 2026:** on the travel map, a bird's form (or a levitating wanderer) passes
   a deep river on the air and a swimming beast's form swims it at ease, without stopping at the bank
-  (game/travel.ts `overRivers`; `river-test.ts`). The sea is still not crossed by air: the travel
+  (game/travel/travel.ts `overRivers`; `river-test.ts`). The sea is still not crossed by air: the travel
   map's way keeps to land.
 
 ## Stage M11: the cantrips (decided 20 December 2026)
@@ -1467,7 +1467,7 @@ book, a journeyman's grimoire (not among the first spells).
   knocked down, three seconds; the wanderer two; not a large beast); frozen Water made over an area
   that is not a wall is slick rime, not walls of ice (Grease).
 - **When you strike** (`SpellData.trigger: 'strike'`; `SpellConditions.onStrike`, called by
-  game/fights.ts when a blow or a shot lands and the foe lives): the spells held ready on it go off on
+  game/combat/fights.ts when a blow or a shot lands and the foe lives): the spells held ready on it go off on
   the one struck. Burst of Thorns is sent as a ball, so that it bursts about them.
 - **Venom** (Life + Acid, weight 2; its own work for Harm): a small burn and a blood poison (0.04 a
   point of power, as an oil's dose). **Thorns** (Life + Earth, weight 2; Conjuration's): Harm tears
@@ -1976,7 +1976,7 @@ Ceremony and the calling of monsters stay out (decided before).
 - **Body of Iron:** punches and kicks crush, four times as hard (`setFistsInstead` in rules/combat.ts); no
   poison is taken (`Health.poison`); no choking or drowning, as before.
 - **A beast restored from stone** goes back to the wild (its herd plans again, about where it stood).
-- **A Beast's Eyes:** noises are heard from where the bonded beast is as well (game/senses.ts), and a keen
+- **A Beast's Eyes:** noises are heard from where the bonded beast is as well (game/wanderer/senses.ts), and a keen
   nose (12 or more) smells beasts and people about it unseen (game/magic/shapes.ts).
 - **The travel map:** a star marks each circle, the second body (growing or grown), and a beast on its
   way with a message (where it has got to); they are listed under "Your magic".
@@ -2040,7 +2040,7 @@ full moon.
   the weres of the world, rewritten from Stage M17's plain werefolk, which `LooseEnds` no longer holds).
 - **The curse:** "The Wolf's Bite" (core `nature/curses.ts`, `lycanthropy`), laid by `woundedBy` with
   the kind, who gave it and when. A were's wounding blow passes it four times in ten, before
-  Constitution's resisting (game/fights.ts calls `onWounded` and `onBite`).
+  Constitution's resisting (game/combat/fights.ts calls `onWounded` and `onBite`).
 - **Weres of the world:** one person in two hundred is born a were (never the watch); in a town most are
   rats, in the wild wolves most, tigers only in warm lands. A person the wanderer wounds in the beast's
   shape may be bitten and become one, and so may a person a were of the world wounds. Moonlight calls one
@@ -2101,3 +2101,18 @@ full moon.
 
 The spells whose names were another game's have names of this one's own (`rules/spell-names.ts`); plain ones (Light, Charm, Wall of Fire) are kept. A
 save's are renamed as it is loaded (version 8). What each was: Acid Splash is Acid Spatter; Blade Ward is Turn Blades; Dancing Lights is Wisp Lights; Infestation is Crawling Vermin; Lightning Lure is Lightning Lash; Poison Spray is Breath of Poison; Shocking Grasp is Lightning Touch; True Strike is Sure Aim; Animal Friendship is Gentle Beasts; Beast Bond is A Beast's Eyes; Find Familiar is Call a Familiar; Catapult is Hurl; Comprehend Language is Gift of Tongues; Disguise Self is Borrowed Face; Earth Tremor is Shake the Ground; Ensnaring Strike is Snaring Blow; Entangle is Clutching Roots; Feather Fall is Soft Landing; Fog Cloud is Raise Fog; Freezing Trap is Frost Snare; Grease is Slick Ground; Hail of Thorns is Burst of Thorns; Hex is Ill Wish; Heroism is Stout Heart; Ice Knife is Ice Shard; Identify is Read a Thing; Inflict Wounds is Open Wounds; Jump is Great Leap; Mage Armour is Unseen Mail; Purify Food and Drink is Cleanse Food and Drink; Shield is Sudden Shield; Silent Image is Mirage; Animal Messenger is Winged Messenger; Barkskin is Skin of Bark; Stoneskin is Skin of Stone; Blur is Shimmer; Calm Emotions is Still Tempers; Death and Decay is Ground of Rot; Enhance Ability is Heighten; Enlarge is Grow; Reduce is Shrink; Enthrall is Hold the Crowd; Heat Metal is Searing Metal; Hold Person is Hold Fast; Restoration is Make Whole; Misty Step is Short Step; See Invisibility is See the Unseen; Shatter is Breaking Note; Web is Spin a Web; Wither and Bloom is Life for Life; Blink is Flicker; Call Lightning is Lightning from the Sky; Dispel Magic is Unravel Magic; Feign Death is Seeming Death; Life Transference is Give of Life; Gaseous Form is Body of Mist; Plant Growth is Green Growth; Bestow Curse is Lay a Curse; Remove Curse is Lift a Curse; Tidal Wave is Great Wave; Water Walk is Walk on Water; Water Breathing is Breathe Water; Blight is Withering Touch; Ice Storm is Storm of Hail; Summon Fire Elemental is Call a Fire Spirit; Summon Water Elemental is Call a Water Spirit; Summon Air Elemental is Call an Air Spirit; Summon Earth Elemental is Call an Earth Spirit; Contagion is Plague Touch; Flame Strike is Pillar of Fire; Insect Plague is Cloud of Locusts; Legend Lore is Old Tales; Mass Cure Wounds is Heal the Company; Mass Ward is Ward the Company; Mass Enhance Ability is Heighten the Company; Modify Memory is Unwrite Memory; Passwall is Door in the Wall; Teleportation Circle is Draw a Waygate; Step Through the Circle is Step Through the Waygate; Tree Stride is Walk Through Trees; Blade Barrier is Wall of Blades; Chain Lightning is Leaping Lightning; Circle of Death is Ring of Death; Disintegrate is Unmake; Druid Grove is Guarded Grove; Eyebite is Evil Eye; Find the Path is Know the Way; Flesh to Stone is Turn to Stone; Stone to Flesh is Turn from Stone; Move Earth is Heave Earth; Mental Prison is Prison of the Mind; Moonbeam is Shaft of Moonlight; Sunbeam is Shaft of Sunlight; True Seeing is Clear Sight; Delayed Blast Fireball is Waiting Fire; Fire Storm is Storm of Fire; Finger of Death is Pointing Death; Project Image is Send a Likeness; Regenerate is Grow Anew; Mass Wilting is Great Withering; Clone is Second Body; Control Weather is Command the Weather; Feeblemind is Empty the Mind; Incendiary Cloud is Burning Cloud; Iron Body is Body of Iron; Prismatic Wall is Wall of Seven Colours; Time Stop is Stop Time; Wail of the Banshee is The Keening; Weird is Waking Nightmare.
+
+## The mind warded, as built (24 December 2026; backlog N52)
+
+A ward on the mind (Protect with the Mind: Stout Heart, or one laid in a thing) turns aside what works on the mind, by its power: 46 in 100 at power 2, 62 at
+4, 78 at 6, 90 at most (`mindTurned` in `game/magic/spell-effects.ts`).
+
+- **On the wanderer:** a spell of the mind from a mage, a glyph or their own gone wild (thoughts sent reeling, a phantasm, a nightmare, a spinning head); and in the
+  wild places, dream spores and the dancing ring. Of a spell of the mind and something else, it lessens the wounds too.
+- **On another** (a companion, say): spells of the mind are resisted the more. Against fear, they fight on to half the strength at which they would have
+  fallen back, yielded or run.
+- **Hostile mages** now cast at the mind as well as with fire and frost, each as likely: a **Reeling Word** (thoughts sent reeling: less to cast with) and
+  **False Shapes** (a phantasm: half of the wanderer's blows go at nothing for a minute; never a second while one lies on them). With no ward, a strong will
+  may still shake off another's spell, by the chance people have against the wanderer's (Willpower 10, one in five).
+
+Tested in `looseends-test.ts`. Proposed numbers, to tune in play.

@@ -2,7 +2,7 @@
 import { Skills } from '../../actors/components';
 import { defOf, itemName, type Item } from '../../actors/items/item';
 import { Needs } from '../../actors/needs';
-import { type CampData } from '../camp';
+import { type CampData } from './camp';
 import { cookPortion, mendNeeds, mendThing } from '../../rules/tasks';
 import { inv, notes, pass, type CampCtx } from './context';
 
@@ -66,7 +66,7 @@ export function spendNight(c: CampCtx, camp: CampData, plan: NightPlan, bedQuali
     }
   }
   if (plan.cook && camp.fire.lit && c.company?.supper()) pass(c, 1200);
-  // Talk, before they lie down (game/party-mind.ts).
+  // Talk, before they lie down (game/party/party-mind.ts).
   if (c.company?.hands()) {
     if (camp.fire.lit) for (const t of c.company.fireside(2)) c.say(t);
     c.company.camped(camp.fire.lit);
@@ -133,8 +133,7 @@ function nightEvent(c: CampCtx, camp: CampData, e: NightEvent, onWatch: boolean)
       const it = food[food.length - 1];
       if (!it) return;
       const name = itemName({ ...it, qty: 1 });
-      if (it.qty > 1) it.qty--;
-      else inv(c).drop(it.uid);
+      inv(c).takeOne(it);
       c.mood({ id: 'robbed-food', text: 'Animals at my food', value: -2 }, 12);
       c.say(`You wake to find something has been at your food: the ${name} is gone.`);
       return;

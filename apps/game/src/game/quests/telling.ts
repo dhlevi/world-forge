@@ -82,7 +82,7 @@ export interface TellingContext {
   now: number;
   /** How many of what a collect task wants are carried. */
   carried(k: QTask): number;
-  /** Where a great foe, or one of theirs, is to be found (game/menaces.ts). */
+  /** Where a great foe, or one of theirs, is to be found (game/story/menaces.ts). */
   foe?(f: NonNullable<QTask['foe']>): string;
   /** How far and which way a place lies, in words. */
   distWords(p: { lon?: number; lat?: number }): string;

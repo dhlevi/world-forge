@@ -15,7 +15,7 @@ import { CHUNK } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import type { ChunkData } from '../worker/protocol';
 import { packBits, unpackBits } from './save';
-import { levelOf } from './levels';
+import { levelOf } from './draw/levels';
 import type { Roof } from '@worldforge/core/local/roofs';
 
 export interface Tile {
@@ -178,6 +178,15 @@ export class GameMap {
   }
 
   // ---- On a named floor (null: the ground) ---------------------------------------------------------
+
+  /** What stands on a tile, by its name (core local/tiles.ts): 'none' for nothing. */
+  objectName(tx: number, ty: number, z: Floor): string {
+    return OBJECT_TILES[this.objectAt(tx, ty, z)]?.name ?? 'none';
+  }
+  /** The ground of a tile, by its name. */
+  groundName(tx: number, ty: number, z: Floor): string {
+    return GROUND_TILES[this.groundAt(tx, ty, z)]?.name ?? '';
+  }
 
   groundAt(tx: number, ty: number, z: Floor): number {
     if (z !== null) {
@@ -392,10 +401,6 @@ export class GameMap {
     return this.transparentAt(tx, ty, this.floor);
   }
 
-  markSeen(tx: number, ty: number): void {
-    this.markSeenAt(tx, ty, this.floor);
-  }
-
   wasSeen(tx: number, ty: number): boolean {
     return this.wasSeenAt(tx, ty, this.floor);
   }
@@ -423,7 +428,7 @@ export class GameMap {
     return this.elev(tx, ty) <= 0 ? 'salt' : 'fresh';
   }
 
-  /** The ground's level (game/levels.ts). */
+  /** The ground's level (game/draw/levels.ts). */
   level(tx: number, ty: number): number {
     return levelOf(this.elev(tx, ty));
   }

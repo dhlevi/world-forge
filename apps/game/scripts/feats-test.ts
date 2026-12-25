@@ -1,5 +1,5 @@
 /**
- * Shoving and leaping (game/feats.ts), in a made-up place: a meadow ending at a cliff nine metres
+ * Shoving and leaping (game/combat/feats.ts), in a made-up place: a meadow ending at a cliff nine metres
  * high, a crevasse across it beyond, and below the land a ledge over the open air of the deep. A
  * man is shoved back a step, then over the cliff; a wolf over the drop in the deep; and the
  * wanderer leaps the crevasse, and falls short of it.

@@ -18,6 +18,8 @@ import { type DungeonSite, packLines, sewerScale, townUnderground } from '../dun
 import { chaptersIn } from '../lore/orders';
 
 import { DMath } from '../dmath';
+import { middleOf, pointInPoly } from './geom';
+import { ringOf } from './plan-ring';
 
 /** Zoom from which regional villages are generated, and town / village plans. */
 
@@ -33,13 +35,11 @@ export function chapterHouses(tm: TownManager, s: Settlement, out: PlanOut, fram
   const kp = tm.world.raster.koppen[tm.cell(s.lon, s.lat)];
   if (s.tier === 'city' && (kp === 7 || kp === 8)) here.push({ key: '', role: 'guild:vintners', house: 'the Vintners\' Hall' });
   if (!here.length) return;
-  const ring = (f: PlanFeature) => (f.geometry.type === 'Polygon' ? f.geometry.coordinates[0].slice(0, -1).map((c) => frame.fromLL(c[0], c[1]) as Pt) : []);
-  const mid = (p: Pt[]): Pt => [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length];
   const area = (p: Pt[]) => Math.abs(p.reduce((a, q, k) => a + q[0] * p[(k + 1) % p.length][1] - p[(k + 1) % p.length][0] * q[1], 0)) / 2;
   const plaza = out.features.find((f) => f.properties.kind === 'plaza');
-  const c0: Pt = plaza ? mid(ring(plaza)) : [0, 0];
+  const c0: Pt = plaza ? middleOf(ringOf(frame, plaza)) : [0, 0];
   const cands = out.features.filter((f) => f.properties.kind === 'building' && f.geometry.type === 'Polygon' && !f.properties.role && !f.properties.use && !f.properties.label)
-    .map((f) => ({ f, p: ring(f) })).map((x) => ({ ...x, c: mid(x.p), a: area(x.p) })).filter((x) => x.a >= 90);
+    .map((f) => ({ f, p: ringOf(frame, f) })).map((x) => ({ ...x, c: middleOf(x.p), a: area(x.p) })).filter((x) => x.a >= 90);
   const used = new Set<PlanFeature>();
   for (const h of here) {
     const hk = h.key || h.role;
@@ -89,7 +89,6 @@ export function underground(tm: TownManager, s: Settlement, out: PlanOut, frame:
   const local = (f: PlanFeature) => (f.geometry.type === 'LineString' ? f.geometry.coordinates : f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : [f.geometry.coordinates])
     .map((c) => frame.fromLL(c[0], c[1]) as Pt);
   const streets = out.features.filter((f) => f.properties.kind === 'street').map(local);
-  const centroid = (p: Pt[]): Pt => [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length];
   // Main grates of the sewers placed so far: each sewer's map keeps clear of the others.
   const mains: Pt[] = [];
   // A thieves' city: the guild is always below, larger and richer than elsewhere.
@@ -192,22 +191,22 @@ export function underground(tm: TownManager, s: Settlement, out: PlanOut, frame:
     } else if (u.dkind === 'labyrinth') {
       // A labyrinth (D3): entered at its gatehouse.
       const block = out.features.find((f) => f.properties.kind === 'building' && f.properties.role === 'labyrinth');
-      if (block) out.point('dentry', centroid(local(block)), props);
+      if (block) out.point('dentry', middleOf(local(block)), props);
     } else if (u.dkind === 'prison') {
       // The prison keep: entered at its prison block.
       const block = out.features.find((f) => f.properties.kind === 'building' && f.properties.role === 'prison');
-      if (block) out.point('dentry', centroid(local(block)), props);
+      if (block) out.point('dentry', middleOf(local(block)), props);
     } else if (u.dkind === 'delve') {
       // A delve: entered through the great gate in the mountainside.
       const gate = out.features.find((f) => f.properties.kind === 'building' && f.properties.role === 'delvegate');
-      out.point('dentry', gate ? centroid(local(gate)) : [0, 0], props);
+      out.point('dentry', gate ? middleOf(local(gate)) : [0, 0], props);
     } else {
       // Catacombs: under the graveyard, else beside the temple, else in the market.
       const yard = out.features.find((f) => f.properties.kind === 'graveyard');
       const temple = out.features.find((f) => f.properties.kind === 'building' && f.properties.use === 'temple');
       const plaza = out.features.find((f) => f.properties.kind === 'plaza');
       const f = yard ?? temple ?? plaza;
-      out.point('dentry', f ? centroid(local(f)) : [0, 0], props);
+      out.point('dentry', f ? middleOf(local(f)) : [0, 0], props);
     }
   }
 }
@@ -226,6 +225,17 @@ export function prisonEntry(tm: TownManager, s: Settlement, out: PlanOut, frame:
   out.point('dentry', p, { did: site.id, dkind: 'prison', name: site.name, ...(site.en && site.en !== site.name ? { en: site.en } : {}), seed: site.seed, tags: site.tags.join(','), culture, sid: s.id });
 }
 
+/** Whether a point is within `d` metres of a line. */
+function nearLine(p: Pt, l: Pt[], d: number): boolean {
+  for (let i = 1; i < l.length; i++) {
+    const [ax, ay] = l[i - 1], [bx, by] = l[i];
+    const vx = bx - ax, vy = by - ay, len = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((p[0] - ax) * vx + (p[1] - ay) * vy) / len));
+    if (DMath.hypot(p[0] - ax - vx * t, p[1] - ay - vy * t) < d) return true;
+  }
+  return false;
+}
+
 /**
  * A well for a place whose plan has none (no well, fountain or pump): on open ground as near the
  * middle as can be found, clear of the buildings, the water, and a little way off the roads.
@@ -238,23 +248,7 @@ export function ensureWater(tm: TownManager, out: PlanOut, frame: LocalFrame, wa
     if (f.geometry.type === 'Polygon' && f.properties.kind !== 'field' && f.properties.kind !== 'district' && !String(f.properties.kind).endsWith('area')) rings.push(f.geometry.coordinates[0].map(local));
     else if (f.geometry.type === 'LineString' && /road|street|track|path|lane|alley/.test(String(f.properties.kind))) lines.push(f.geometry.coordinates.map(local));
   }
-  const inside = (p: Pt, r: Pt[]) => {
-    let c = false;
-    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-      if (r[i][1] > p[1] !== r[j][1] > p[1] && p[0] < ((r[j][0] - r[i][0]) * (p[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;
-    }
-    return c;
-  };
-  const nearLine = (p: Pt, l: Pt[], d: number) => {
-    for (let i = 1; i < l.length; i++) {
-      const [ax, ay] = l[i - 1], [bx, by] = l[i];
-      const vx = bx - ax, vy = by - ay, len = vx * vx + vy * vy || 1;
-      const t = Math.max(0, Math.min(1, ((p[0] - ax) * vx + (p[1] - ay) * vy) / len));
-      if (DMath.hypot(p[0] - ax - vx * t, p[1] - ay - vy * t) < d) return true;
-    }
-    return false;
-  };
-  const ok = (p: Pt) => !water(p) && !rings.some((r) => inside(p, r) || r.some((q) => DMath.hypot(q[0] - p[0], q[1] - p[1]) < 3)) && !lines.some((l) => nearLine(p, l, 4));
+  const ok = (p: Pt) => !water(p) && !rings.some((r) => pointInPoly(r, p[0], p[1]) || r.some((q) => DMath.hypot(q[0] - p[0], q[1] - p[1]) < 3)) && !lines.some((l) => nearLine(p, l, 4));
   for (let r = 0; r <= 90; r += 5) {
     const n = r === 0 ? 1 : Math.max(8, Math.round((2 * Math.PI * r) / 6));
     for (let i = 0; i < n; i++) {
@@ -287,23 +281,7 @@ export function noticeBoards(tm: TownManager, s: Settlement, out: PlanOut, frame
     else if (f.geometry.type === 'LineString' && /road|street|track|path|lane|alley|wall|hedge|fence/.test(kind)) lines.push(f.geometry.coordinates.map(local));
     else if (f.geometry.type === 'Point' && /^(tree|well|fountain|tower|dentry|pump)$/.test(kind)) points.push(local(f.geometry.coordinates));
   }
-  const inside = (p: Pt, r: Pt[]) => {
-    let c = false;
-    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-      if (r[i][1] > p[1] !== r[j][1] > p[1] && p[0] < ((r[j][0] - r[i][0]) * (p[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;
-    }
-    return c;
-  };
-  const nearLine = (p: Pt, l: Pt[], d: number) => {
-    for (let i = 1; i < l.length; i++) {
-      const [ax, ay] = l[i - 1], [bx, by] = l[i];
-      const vx = bx - ax, vy = by - ay, len = vx * vx + vy * vy || 1;
-      const t = Math.max(0, Math.min(1, ((p[0] - ax) * vx + (p[1] - ay) * vy) / len));
-      if (DMath.hypot(p[0] - ax - vx * t, p[1] - ay - vy * t) < d) return true;
-    }
-    return false;
-  };
-  const ok = (p: Pt) => !water(p) && !rings.some((r) => inside(p, r) || r.some((q) => DMath.hypot(q[0] - p[0], q[1] - p[1]) < 2)) && !lines.some((l) => nearLine(p, l, 5)) && !points.some((q) => DMath.hypot(q[0] - p[0], q[1] - p[1]) < 1.5);
+  const ok = (p: Pt) => !water(p) && !rings.some((r) => pointInPoly(r, p[0], p[1]) || r.some((q) => DMath.hypot(q[0] - p[0], q[1] - p[1]) < 2)) && !lines.some((l) => nearLine(p, l, 5)) && !points.some((q) => DMath.hypot(q[0] - p[0], q[1] - p[1]) < 1.5);
   let made = 0;
   for (const w of springs) {
     if (made >= n) break;

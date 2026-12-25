@@ -31,6 +31,7 @@ import { Law } from '../../world/law';
 import { gossipFor } from './gossip';
 import type { PlaySession } from '../session';
 import type { SiteInfo, SitePlace, ViceKind } from '../../worker/protocol';
+import { DAY } from '../../util';
 
 /** A debt to a house (copper), and where and when it was run up. */
 export interface Debt {
@@ -56,7 +57,6 @@ export interface ViceData {
   luckAt?: number;
 }
 
-const DAY = 86400;
 /** Days before a debt is due; what is added when it is late, and each week after; days late before the house goes to the watch. */
 export const DUE_DAYS = 7, LATE_FIRST = 0.2, LATE_WEEKLY = 0.1, TOLD_DAYS = 21;
 /** What a house lends at most: a low gaming den, and a fine one. */

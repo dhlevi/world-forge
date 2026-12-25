@@ -1,4 +1,4 @@
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import type { Politics } from '../gen/politics';
 import { CULTURES } from '../names/cultures';
 import { fantasyRaces } from '../names/world-cultures';
@@ -24,7 +24,6 @@ const FOLK_ONE: Record<string, string> = {
   'Shadow elves': 'shadow elf', 'Deep gnomes': 'deep gnome', 'Fungus folk': 'fungus folk', 'Grey dwarves': 'grey dwarf',
 };
 
-const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length)];
 /** What the gallery calls those known by a single name. */
 const BYNAMES = ['the Knife', 'Halfhand', 'the Rat', 'Longshanks', 'the Quiet', 'Crow', 'Ninefingers', 'the Fox', 'Blackteeth', 'the Scholar', 'the Butcher', 'Lucky',
   'One-Eye', 'the Weasel', 'Redhand', 'the Saint', 'Ashes', 'the Owl', 'Tallow', 'the Smiler'];
@@ -166,7 +165,6 @@ function make(s: Scene, room: DRoom, level: number, usedHooks: Set<number>, used
   }
   return inmate;
 }
-
 
 function scene(d: Dungeon, c: Ctx | null, p: Politics | null, r: Rng): Scene {
   const { lon, lat } = d.site;

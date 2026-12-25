@@ -547,6 +547,16 @@ export function planDungeon(site: DungeonSite, ent: [number, number], town: bool
   }
 }
 
+/** What is laid on the surface, by tile: a second edit of a tile adds to the first. */
+function surfaceEdits(): { edits: Map<string, SurfaceEdit>; set: (x: number, y: number, e: Omit<SurfaceEdit, 'x' | 'y'>) => void } {
+  const edits = new Map<string, SurfaceEdit>();
+  const set = (x: number, y: number, e: Omit<SurfaceEdit, 'x' | 'y'>) => {
+    const k = `${x},${y}`, had = edits.get(k);
+    edits.set(k, { ...(had ?? { x, y }), ...e });
+  };
+  return { edits, set };
+}
+
 /** A wild ruin's ground on the surface: its floors, broken walls round them, rubble. */
 function ruinSurface(L: DLevel, ax: number, ay: number, ent: [number, number], title: string): SurfaceEdit[] {
   const out: SurfaceEdit[] = [];
@@ -1044,25 +1054,16 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
   // The map's middle on the way in's tile.
   const ox = ent[0] - Math.floor(tw / 2), oy = ent[1] - Math.floor(th / 2);
   const at = (p: number[]): [number, number] => [ox + Math.floor(p[0] / TILE), oy + Math.floor(p[1] / TILE)];
-  const edits = new Map<string, SurfaceEdit>();
-  const set = (x: number, y: number, e: Omit<SurfaceEdit, 'x' | 'y'>) => {
-    const k = `${x},${y}`, had = edits.get(k);
-    edits.set(k, { ...(had ?? { x, y }), ...e });
-  };
-  const seg = (p: number[], a: number[], b: number[]) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
-    const t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
-    return DMath.hypot2(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
-  };
+  const { edits, set } = surfaceEdits();
   const dry = site.tags.includes('dry'), oasis = site.tags.includes('oasis');
   const grass = G(dry ? 'grass_dry' : 'grass_lush'), path = G('path'), shallow = G('water_shallow');
   // Ground: the clearings and paths, and the forest left as it is (its trees placed below).
   for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
     const p = [(i + 0.5) * TILE, (j + 0.5) * TILE];
-    const onPath = m.paths.some((l) => l.some((q, k) => k > 0 && seg(p, l[k - 1], q) < 0.8));
+    const onPath = m.paths.some((l) => l.some((q, k) => k > 0 && distSeg2(p, l[k - 1], q) < 0.8));
     if (m.open(p as [number, number])) set(ox + i, oy + j, { ground: onPath ? path : grass, object: 0, area: title });
     else if (onPath) set(ox + i, oy + j, { ground: path, object: 0 });
-    if ((m.water.length && inLoops(m.water, p as [number, number])) || (m.stream && m.stream.pts.some((q, k) => k > 0 && seg(p, m.stream!.pts[k - 1], q) < m.stream!.w))) set(ox + i, oy + j, { ground: shallow, object: 0 });
+    if ((m.water.length && inLoops(m.water, p as [number, number])) || (m.stream && m.stream.pts.some((q, k) => k > 0 && distSeg2(p, m.stream!.pts[k - 1], q) < m.stream!.w))) set(ox + i, oy + j, { ground: shallow, object: 0 });
   }
   const put = (p: number[], name: string, onClearing = false) => {
     const [x, y] = at(p);
@@ -1184,16 +1185,7 @@ export function planPass(site: LairSite, ent: [number, number], land: UnderLand)
   const tw = Math.ceil(m.W / TILE), th = Math.ceil(m.H / TILE);
   const ox = ent[0] - Math.floor(tw / 2), oy = ent[1] - Math.floor(th / 2);
   const at = (p: number[]): [number, number] => [ox + Math.floor(p[0] / TILE), oy + Math.floor(p[1] / TILE)];
-  const edits = new Map<string, SurfaceEdit>();
-  const set = (x: number, y: number, e: Omit<SurfaceEdit, 'x' | 'y'>) => {
-    const k = `${x},${y}`, had = edits.get(k);
-    edits.set(k, { ...(had ?? { x, y }), ...e });
-  };
-  const seg = (p: number[], a: number[], b: number[]) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
-    const t = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
-    return DMath.hypot2(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
-  };
+  const { edits, set } = surfaceEdits();
   const snowy = site.tags.includes('snow');
   const shelf = G(snowy ? 'snow' : 'gravel'), track = G('track'), shallow = G('water_shallow');
   // The land's own smooth height (without the terraces and rock faces the local map cuts into it):
@@ -1204,13 +1196,13 @@ export function planPass(site: LairSite, ent: [number, number], land: UnderLand)
     const p = [(i + 0.5) * TILE, (j + 0.5) * TILE];
     if (!m.open(p as [number, number])) continue;
     const x = ox + i, y = oy + j;
-    const onTrail = trail.some((q, k) => k > 0 && seg(p, trail[k - 1], q) < 1.1);
+    const onTrail = trail.some((q, k) => k > 0 && distSeg2(p, trail[k - 1], q) < 1.1);
     set(x, y, { ground: onTrail ? track : shelf, object: 0, elevM: Math.round(smooth(x, y)), area: title });
   }
   // A tunnel through a spur: the trail runs on through the rock, dark underfoot.
   for (const tn of m.tunnels ?? []) for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
     const p = [(i + 0.5) * TILE, (j + 0.5) * TILE];
-    if (tn.some((q, k) => k > 0 && seg(p, tn[k - 1], q) < 1.4)) {
+    if (tn.some((q, k) => k > 0 && distSeg2(p, tn[k - 1], q) < 1.4)) {
       const x = ox + i, y = oy + j;
       set(x, y, { ground: G('cave_floor'), object: 0, elevM: Math.round(smooth(x, y)), area: `${title}: the tunnel` });
     }
@@ -1219,7 +1211,7 @@ export function planPass(site: LairSite, ent: [number, number], land: UnderLand)
   if (m.stream) {
     for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
       const p = [(i + 0.5) * TILE, (j + 0.5) * TILE];
-      if (m.stream.pts.some((q, k) => k > 0 && seg(p, m.stream!.pts[k - 1], q) < m.stream!.w + 0.4)) set(ox + i, oy + j, { ground: shallow, object: 0 });
+      if (m.stream.pts.some((q, k) => k > 0 && distSeg2(p, m.stream!.pts[k - 1], q) < m.stream!.w + 0.4)) set(ox + i, oy + j, { ground: shallow, object: 0 });
     }
   }
   for (const b of m.bridges ?? []) {

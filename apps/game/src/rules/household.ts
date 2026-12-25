@@ -1,6 +1,6 @@
 /**
  * The works of a household (docs/design/homestead.md, H6): what is set to brew in a vat, how it comes on
- * with the days, and what else ripens or runs by itself. The works are in game/home-works.ts; the oven's,
+ * with the days, and what else ripens or runs by itself. The works are in game/home/home-works.ts; the oven's,
  * the kiln's and the furnace's own work is recipes (data/recipes). Proposed numbers, to tune in play.
  */
 import type { Grade } from '../actors/checks';

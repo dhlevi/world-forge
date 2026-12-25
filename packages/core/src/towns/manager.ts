@@ -1,7 +1,7 @@
 import { curseOfHeart } from '../nature/curses';
 import type { CurseHeart } from '../gen/special';
-import { distKm, pxPerMeterZ20, smoothstep } from '../gen/grid';
-import { hash32, hashString, mulberry32 } from '../gen/rng';
+import { distKm, pxPerMeterZ20, smoothstep, cellAt } from '../gen/grid';
+import { hash32, hashString, mulberry32, pick } from '../gen/rng';
 import { SETTLEMENTS as S } from '../gen/config';
 import { DetailSampler } from '../gen/detail';
 import { Biome } from '../gen/biomes';
@@ -36,6 +36,7 @@ import { thousands } from '../format';
 import { FOREST_BIOMES, LAPSE, inBlock, wrapLon, type FrontCamp, type PassSpot } from './country';
 import { climb, frontCamps, isHighGround, landNear, mineSite, passesIn, shoreline, shrinesIn, slopeAt, villageName } from './country';
 import { chapterHouses, ensureWater, holdEntry, mineEntry, noticeBoards, prisonEntry, underground, wellEntry } from './plan-entries';
+import { pointInPoly } from './geom';
 export const VILLAGE_ZOOM = 7.5;
 export const TOWN_PLAN_ZOOM = 11.5;
 export const VILLAGE_PLAN_ZOOM = 12.5;
@@ -46,7 +47,6 @@ const AGO: Record<AbandonCause, [number, number]> = {
 };
 /** The tale told of an abandoned village. */
 function abandonStory(cause: AbandonCause, n: string, ago: string, r: () => number, region?: string): string {
-  const pick = <T,>(a: T[]): T => a[Math.floor(r() * a.length) % a.length];
   const tale: Record<AbandonCause, string[]> = {
     plague: [`The plague came to ${n} ${ago}. The dead were buried in a pit beyond the chapel, and the living fled; no one has wanted the houses since.`, `${ago[0].toUpperCase()}${ago.slice(1)} a sickness came to ${n} with a pedlar's pack. Within a season half the village was dead, and the rest burned their houses and left.`],
     war: [`${n} was burned in a war ${ago}, when two lords' armies crossed here. The survivors never came back to rebuild.`, `Soldiers quartered in ${n} ${ago} took its grain and its young men; by spring the village was empty.`],
@@ -58,11 +58,11 @@ function abandonStory(cause: AbandonCause, n: string, ago: string, r: () => numb
     dragon: [`A dragon took ${n}'s herds ${ago}, then its granary, then its people. Scorched bones still lie in the lanes.`],
     curse: [`${n} lies within ${region ?? 'a cursed land'}. When the curse fell ${ago}, its people sickened and fled, and the houses have stood empty since.`],
   };
-  const tail = pick([
+  const tail = pick(r, [
     'Travellers do not stop there.', 'Shepherds say lights are seen in the houses on some nights.', 'Something has been living in the old houses since.',
     'Its people buried their valuables before they left, and never came back for them.', 'The nearest village will not speak of it.', '',
   ]);
-  return [pick(tale[cause]), tail].filter(Boolean).join(' ');
+  return [pick(r, tale[cause]), tail].filter(Boolean).join(' ');
 }
 
 /** Lon/lat point bins for radius queries in km (wraps east-west). */
@@ -189,13 +189,6 @@ function clearRoads(out: PlanOut, frame: LocalFrame): void {
     const t = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
     return DMath.hypot2(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
   };
-  const inside = (q: Pt[], x: number, y: number) => {
-    let r = false;
-    for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
-      if ((q[i][1] > y) !== (q[j][1] > y) && x < ((q[j][0] - q[i][0]) * (y - q[i][1])) / (q[j][1] - q[i][1]) + q[i][0]) r = !r;
-    }
-    return r;
-  };
   const keep = out.features.filter((f) => {
     const p = f.properties;
     if (p.kind !== 'building' || p.role || p.use || p.label || p.burrow || f.geometry.type !== 'Polygon') return true;
@@ -212,7 +205,7 @@ function clearRoads(out: PlanOut, frame: LocalFrame): void {
         const m: Pt = [(q[i][0] + q[(i + 1) % q.length][0]) / 2, (q[i][1] + q[(i + 1) % q.length][1]) / 2];
         if (segDist(m, s.a, s.b) < s.r) return false;
       }
-      if (inside(q, (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2)) return false;
+      if (pointInPoly(q, (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2)) return false;
     }
     return true;
   });
@@ -559,10 +552,7 @@ export class TownManager {
       const a = ((i0 % W) + W) % W, b2 = (a + 1) % W, r0 = j0 * W, r1 = Math.min(H - 1, j0 + 1) * W;
       return (f[r0 + a] * (1 - tx) + f[r0 + b2] * tx) * (1 - ty) + (f[r1 + a] * (1 - tx) + f[r1 + b2] * tx) * ty;
     };
-    const cellOf = (lon: number, lat: number) => {
-      const i = ((Math.floor(((lon + 180) / 360) * W) % W) + W) % W;
-      return Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H))) * W + i;
-    };
+    const cellOf = (lon: number, lat: number) => cellAt({ W, H }, lon, lat);
 
     for (let a = 0; a < nLon; a++) {
       for (let b = 0; b < nLat; b++) {

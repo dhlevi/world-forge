@@ -39,11 +39,9 @@ import {
 } from '../../rules/magic';
 import { ALCH_EFFECT } from '../../rules/alchemy';
 import { usePortion } from '../../rules/tasks';
-import { foeXY, type Foe } from '../foes';
+import { foeXY, type Foe } from '../combat/foes';
 import { callName, healthOf, isWatch } from '../../world/folk-fight';
 import { PRACTICE } from '../../rules/teaching';
-import { type Resident } from '../../world/population';
-import type { Animal } from '../../world/fauna';
 import { LOUD } from '../../world/senses';
 import { cap, chebXY } from '../../util';
 import { FieldWork } from '../field/fieldwork';
@@ -56,7 +54,7 @@ import type { ServantRec } from './servants';
 import type { BodyMagicSave } from './body-magic';
 import type { SigilsSave } from './sigils';
 import type { ShapesSave } from './shapes';
-import { posOf, SpellWorks } from './spell-works';
+import { SpellWorks } from './spell-works';
 import { CANTRIP_FOCUSES, CantripWorks, type Charm, type Message } from './cantrips';
 import { ThirdRank, type ThirdRankSave } from './third-rank';
 import { HighRank, type HighRankSave } from './high-rank';
@@ -67,6 +65,7 @@ import { Vampirism, type VampSave } from './vampirism';
 import { Sightings, type SightingsSave } from './sightings';
 import { scriesPlace } from '../../rules/loose-ends';
 import { bookFound, primerBook } from '../../rules/cantrips';
+import { posOf, type Struck, sameStruck, struckHealth } from '../combat/struck';
 
 /** What a spell is cast at: the caster, a beast or person, or a place. */
 export type SpellTarget = { kind: 'self' } | { kind: 'foe'; f: Foe } | { kind: 'tile'; x: number; y: number } | { kind: 'named'; uid: string }
@@ -138,18 +137,19 @@ export interface MagicSaveData {
   messages?: Message[];
 }
 
-/** A creature a spell reaches (the wanderer, a beast, a person). */
-export type Struck = { kind: 'self' } | { kind: 'beast'; a: Animal } | { kind: 'person'; r: Resident };
-
-
 /** The lines an effect's own work gives when nothing came of it for the spell's properties (Stage M9: the table's cell answers). */
 export const FELL_THROUGH = /nothing comes of it|no more comes of it|against nothing the world yet throws|touched by it, but no more|shows you nothing|nothing of that kind there to undo/;
+
+/** The chance that a will (3 to 20) holds against a spell of a power. */
+const willHolds = (will: number, power: number): number => Math.max(0.05, Math.min(0.9, (will * 4 - power * 6) / 100));
 
 export class Spellcasting extends FieldWork {
   made: Made[] = [];
   /** Ground softened to mud for a time (Stone to Mud), to set back (not saved: the map comes again as it was). */
   /** The properties of the spell being cast (Stage M9): what it makes remembers them. */
   castProps: string[] = [];
+  /** Set while a spell of another's is at work on the wanderer (`castAt`). */
+  private another = false;
   /** The spell being cast draws towards the caster (Stage M11): `push` pulls. */
   castToward = false;
   /** A spell's riders, lingering areas, the compounds of two and the cells (Stage M9). */
@@ -472,7 +472,7 @@ export class Spellcasting extends FieldWork {
         const chain: Struck[] = [this.struckOf(t.f)];
         let at = foeXY(t.f);
         for (let i = 1; i < m.area; i++) {
-          const next = creatures((x, y) => chebXY(x, y, at.x, at.y) <= 3).filter((c) => !chain.some((k) => same(k, c)));
+          const next = creatures((x, y) => chebXY(x, y, at.x, at.y) <= 3).filter((c) => !chain.some((k) => sameStruck(k, c)));
           if (!next.length) break;
           chain.push(next[0]);
           const [nx, ny] = posOf(next[0], g.px, g.py);
@@ -625,7 +625,7 @@ export class Spellcasting extends FieldWork {
     let text: string;
     if (roll < 0.4) text = `The spell turns back on you! ${this.apply(sp, sp.power, [{ kind: 'self' }], [[g.px, g.py]], [g.px, g.py], 'success')}`;
     else if (roll < 0.7) {
-      const others = this.reach({ ...sp, emit: 'burst' }, { kind: 'self' }).struck.filter((s) => !struck.some((k) => same(k, s)));
+      const others = this.reach({ ...sp, emit: 'burst' }, { kind: 'self' }).struck.filter((s) => !struck.some((k) => sameStruck(k, s)));
       const other: Struck = others.length ? others[Math.floor(g.dice.random() * others.length)] : { kind: 'self' };
       text = `The spell flies wide! ${this.apply(sp, sp.power, [other], [posOf(other, g.px, g.py)], posOf(other, g.px, g.py), 'success')}`;
     } else {
@@ -816,8 +816,9 @@ export class Spellcasting extends FieldWork {
       const told: string[] = [];
       for (const s of struck) {
         if (s.kind === 'self') {
-          this.s.cursing.onPlayer({ type: 'sleepless', lift: 'moon', by: 'your own spell', at: now, until: now + 86400 });
-          told.push('the horror turns on you');
+          const kept = this.mindKept(power);
+          if (!kept) this.s.cursing.onPlayer({ type: 'sleepless', lift: 'moon', by: 'your own spell', at: now, until: now + 86400 });
+          told.push(kept ?? 'the horror turns on you');
         } else if (this.resists(s, power)) told.push(`${this.nameOf(s)} shakes it off`);
         else if (s.kind === 'beast') {
           this.s.fauna.scare(s.a, g);
@@ -868,9 +869,7 @@ export class Spellcasting extends FieldWork {
 
   /** The health of what a spell strikes. */
   healthOf(s: Struck): Health | null {
-    if (s.kind === 'self') return this.s.health() ?? null;
-    if (s.kind === 'beast') return this.s.fauna.healthOf(s.a, this.g.time);
-    return healthOf(s.r, this.g.time);
+    return struckHealth(this.s, s);
   }
 
   nameOf(s: Struck): string {
@@ -904,13 +903,24 @@ export class Spellcasting extends FieldWork {
   /** Whether a mind resists a spell on it: Willpower against the power (beasts by their size). */
   resists(s: Struck, power: number): boolean {
     const g = this.g;
+    // A spell of the mind, on one whose mind is warded.
+    if (this.castProps.includes('mental') && this.fx.mindTurned(s)) return true;
     if (s.kind === 'self') return false;
     if (s.kind === 'beast') {
       const big = { tiny: -2, small: 0, medium: 1, large: 3, huge: 5 }[s.a.s.size] ?? 1;
       return g.dice.random() < Math.max(0.05, Math.min(0.9, (big + (s.a.s.monster ? 3 : 0) - power) * 0.12 + 0.2));
     }
     const will = s.r.actor.get(Traits)?.get('willpower') ?? 10;
-    return g.dice.random() < Math.max(0.05, Math.min(0.9, (will * 4 - power * 6) / 100));
+    return g.dice.random() < willHolds(will, power);
+  }
+
+  /**
+   * What keeps a spell of the mind off the wanderer, in words, if anything does: the ward on it, or their own will against another's spell.
+   */
+  mindKept(power: number): string | null {
+    if (this.fx.mindTurned({ kind: 'self' })) return 'the ward on your mind turns it aside';
+    if (!this.another) return null;
+    return this.g.dice.random() < willHolds(this.s.player?.get(Traits)?.get('willpower') ?? 10, power) ? 'you shake it off' : null;
   }
 
   /** Puts a thing on a tile for a time (a wall, a mote), where there is room. */
@@ -1172,6 +1182,17 @@ export class Spellcasting extends FieldWork {
     return Math.min(st ? Math.max(0.15, 0.5 - st.power * 0.04) : 1, this.vamp.veil());
   }
 
+  /** Another's spell at work on the wanderer. */
+  private fromAnother(sp: SpellData, power: number): string {
+    const g = this.g;
+    this.another = true;
+    try {
+      return this.apply(sp, power, [{ kind: 'self' }], [[g.px, g.py]], [g.px, g.py], 'success');
+    } finally {
+      this.another = false;
+    }
+  }
+
   /**
    * A hostile mage's spell cast at the wanderer (game/magic/cursing.ts): answered by a counterspell held
    * ready (Abjuration against six times the spell's power: the counterspell is spent either way),
@@ -1185,17 +1206,12 @@ export class Spellcasting extends FieldWork {
       m.d.states = m.d.states.filter((s) => s !== ready);
       const r = check(a, 'spell.abjuration', { difficulty: power * 6, mods: [{ why: 'the counterspell\'s power', value: ready.power * 3 }], now: g.time });
       if (r.ok) return `${cap(by)} casts ${sp.name} at you, but your counterspell meets it, and it comes apart in the air.`;
-      const text = this.apply(sp, power, [{ kind: 'self' }], [[g.px, g.py]], [g.px, g.py], 'success');
+      const text = this.fromAnother(sp, power);
       return `${cap(by)} casts ${sp.name} at you; your counterspell catches at it and fails. ${text.replace(/^You cast [^:]+: ?/, '')}`;
     }
-    const text = this.apply(sp, power, [{ kind: 'self' }], [[g.px, g.py]], [g.px, g.py], 'success');
+    const text = this.fromAnother(sp, power);
     g.effect({ kind: 'flash', x: g.px, y: g.py, color: 0xb0a0ff });
     return `${cap(by)} casts ${sp.name} at you! ${cap(text.replace(/^You cast [^:]+: ?/, ''))}`;
-  }
-
-  /** Whether the wanderer's mind is warded (against fear and command). */
-  mindWarded(): boolean {
-    return !!this.s.player?.get(Magic)?.has('mindward', this.g.time);
   }
 
   // ---- Writing and studying ----------------------------------------------------------------------
@@ -1286,10 +1302,3 @@ export class Spellcasting extends FieldWork {
   }
 }
 
-/** Whether two struck are the same creature. */
-function same(a: Struck, b: Struck): boolean {
-  if (a.kind === 'self' || b.kind === 'self') return a.kind === b.kind;
-  if (a.kind === 'beast' && b.kind === 'beast') return a.a === b.a;
-  if (a.kind === 'person' && b.kind === 'person') return a.r === b.r;
-  return false;
-}

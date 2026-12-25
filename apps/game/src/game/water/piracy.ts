@@ -30,14 +30,12 @@ import { shipName } from '../../rules/ship';
 import { careFor } from '../../rules/treatment';
 import { harshness, Law } from '../../world/law';
 import { PRIVATEER, plainName, TAKES } from '../../rules/rovers';
-import { cap, kmBetween, listAnd } from '../../util';
+import { cap, kmBetween, listAnd, DAY } from '../../util';
 import type { MarketNode, SitePlace } from '../../worker/protocol';
 import type { PlaySession } from '../session';
 import type { BoardData } from './boarding';
 import type { OwnShip } from './ships';
 import type { SeaEvent } from './voyages';
-
-const DAY = 86400;
 
 /** A ship met with. */
 export interface Sail {

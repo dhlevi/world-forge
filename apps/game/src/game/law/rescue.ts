@@ -17,7 +17,7 @@
  * (game/turn.ts). Proposed numbers, to tune in play.
  */
 import { chanceOf } from '../../actors/checks';
-import { callName, courage, folkFight, healthOf, isWatch } from '../../world/folk-fight';
+import { callName, courage, steadied, folkFight, healthOf, isWatch } from '../../world/folk-fight';
 import { NOTORIOUS } from './reputation';
 import { armourOn, morale } from '../../rules/combat';
 import { Health } from '../../actors/health';
@@ -186,8 +186,8 @@ export class Rescue {
     }
     const h = healthOf(r, g.time);
     // (A were in its frenzy does not break: Stage L1.)
-    if (morale(h) < courage(r) * 0.8 && s.company.fight.breaks(r)) return true;
-    if (f.intent !== 'kill' && morale(h) < courage(r) * 0.8) {
+    if (morale(h) < courage(r) * steadied(r, g.time) * 0.8 && s.company.fight.breaks(r)) return true;
+    if (f.intent !== 'kill' && morale(h) < courage(r) * steadied(r, g.time) * 0.8) {
       s.strife.flee(r, g, false);
       return true;
     }

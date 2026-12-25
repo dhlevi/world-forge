@@ -28,7 +28,7 @@ import { BOWL, BOWL_KCAL, CREW, GOSSIP, HAUL_S, LINE_S, OBJ, PASSENGERS, PLANS, 
 import { lookFor } from '../../worker/people';
 import type { ChunkData, PlacedPerson, PlanStop, Spot } from '../../worker/protocol';
 import type { Resident } from '../../world/population';
-import { cap } from '../../util';
+import { cap, pickOf } from '../../util';
 import type { PlaySession } from '../session';
 import { Boarding } from './boarding';
 import type { OwnShip } from './ships';
@@ -499,7 +499,7 @@ export class Deck {
       const when = left <= 1 ? 'You could spit on it.' : left < 24 ? `${left} hours, if the wind holds.` : `${Math.round(left / 24)} days, if the wind holds.`;
       return `${(v.hold ?? 0) > 0 ? 'We do not, just now: look at the sails. ' : ''}${v.toName}? ${when}${next ? ` We put in at ${next.name} on the way, for water.` : ''}`;
     }
-    if (id === 'deck:talk') return roll() < 0.4 ? s.voyages.gossip(roll) : pickOf(v.own ? GOSSIP.filter((x) => !/master|passenger/i.test(x)) : GOSSIP, roll).replaceAll('{from}', v.fromName);
+    if (id === 'deck:talk') return roll() < 0.4 ? s.voyages.gossip(roll) : pickOf(roll, v.own ? GOSSIP.filter((x) => !/master|passenger/i.test(x)) : GOSSIP).replaceAll('{from}', v.fromName);
     if (id === 'deck:bowl') {
       if (v.cls === 'deck') s.player?.get(Inventory)?.pay(BOWL);
       s.player?.get(Needs)?.eat(BOWL_KCAL, 0.3);
@@ -537,4 +537,3 @@ export class Deck {
     background(this.enter(), 'the ship');
   }
 }
-const pickOf = <T>(l: T[], r: () => number): T => l[Math.floor(r() * l.length) % l.length];

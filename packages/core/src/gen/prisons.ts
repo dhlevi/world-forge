@@ -5,6 +5,7 @@ import type { Settlement } from './settlements';
 import { CULTURES } from '../names/cultures';
 import type { NameBank } from '../names/names';
 import { DMath } from '../dmath';
+import { flatKm } from './grid';
 
 /**
  * Prisons, chosen after everything else on random streams of their own (so nothing else moves):
@@ -43,11 +44,6 @@ const FORT_NAMES: Record<PrisonFort['setting'], string[]> = {
   crag: ['{0} Hold', 'the Eyrie of {0}', 'the Fortress of {0}', '{0} Castle'],
   marsh: ['{0} Fen Gaol', 'the Mire Fort of {0}', '{0} Gaol'],
   moor: ['{0} Gaol', 'the Fort of {0}', '{0} Hold'],
-};
-
-const distKm = (a: number, b: number, c: number, d: number) => {
-  const dl = ((((c - a) % 360) + 540) % 360) - 180;
-  return DMath.hypot2(dl * 111.32 * DMath.cos((((b + d) / 2) * Math.PI) / 180), (d - b) * 110.57);
 };
 
 export function prisons(f: PrisonFields, p: Politics, settlements: Settlement[], bank: NameBank, seed: string): PrisonFort[] {
@@ -135,7 +131,7 @@ export function prisons(f: PrisonFields, p: Politics, settlements: Settlement[],
     disc(c0, 220, (c) => {
       const b = p.baronyOf[c];
       if (b < 0 || comp[c] === comp[c0]) return;
-      const d = distKm(lonOf(c0), latOf(c0), lonOf(c), latOf(c));
+      const d = flatKm(lonOf(c0), latOf(c0), lonOf(c), latOf(c));
       if (d < bd) {
         bd = d;
         best = topOf(b);
@@ -169,7 +165,7 @@ export function prisons(f: PrisonFields, p: Politics, settlements: Settlement[],
     const at = best.get(u.id);
     if (!at) continue;
     const lon = lonOf(at.c), lat = latOf(at.c);
-    if (out.some((o) => distKm(o.lon, o.lat, lon, lat) < 80)) continue;
+    if (out.some((o) => flatKm(o.lon, o.lat, lon, lat) < 80)) continue;
     const ci = f.culture[full(at.c)] ?? u.culture;
     const proper = bank.opaque(CULTURES[ci] ?? CULTURES[0], r, true);
     const list = FORT_NAMES[at.setting];

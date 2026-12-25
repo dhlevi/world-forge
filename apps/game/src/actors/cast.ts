@@ -3,7 +3,7 @@
  * messages by id, and told when game time passes. Every component kind is registered here for
  * loading saved actors.
  */
-import { Actor, registerComponent, type ActorData } from './actor';
+import { Actor, registerComponent } from './actor';
 import { Alchemy, Devotion, Body, History, Identity, Knowledge, Learnt, Magic, Mood, Pools, Skills, Traits } from './components';
 import { Inventory } from './items/inventory';
 import { Needs } from './needs';
@@ -81,12 +81,6 @@ export class Cast {
   setPlayer(a: Actor): void {
     if (this.player) this.remove(this.player);
     this.player = this.add(a);
-  }
-
-  loadPlayer(d: ActorData): Actor {
-    const a = Actor.fromJSON(d);
-    this.setPlayer(a);
-    return a;
   }
 
   dispose(): void {

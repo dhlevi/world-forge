@@ -253,8 +253,7 @@ export class Herbs extends FieldWork {
   async act(what: string, x: number, y: number): Promise<void> {
     const a = this.s.player, g = this.g;
     if (!a) return;
-    const why = this.actions(x, y).find((t) => t.id === what)?.why;
-    if (why) return void this.s.say(why);
+    if (this.refused(this.actions(x, y), what)) return;
     if (what === 'herbs:gather') {
       const p = this.patchAt(x, y);
       if (!p || !(await this.spend(GATHER_MIN * 60, `Gathering the ${this.recognises(p.name) ? p.name : 'plant'}`, `herbs:${x},${y}`))) return;

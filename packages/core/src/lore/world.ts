@@ -1,5 +1,5 @@
 import { type Politics, type PolUnit } from '../gen/politics';
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import type { Settlement } from '../gen/settlements';
 import { CULTURES } from '../names/cultures';
 import { NameBank } from '../names/names';
@@ -7,7 +7,7 @@ import { type Economy, type Land, addLand, coinOf, emptyLand, finishLand, GOOD_I
 import { buildFaiths, enmity, type FaithWorld } from './faiths';
 import type { LabelFeature } from '../gen/features';
 import { cultureId, familyFirst, type House, houseMotto, houseName, personName } from './names';
-import { DMath } from '../dmath';
+import { flatKm } from '../gen/grid';
 
 /**
  * The world's history and diplomacy, made once per world (on first use) from its political map:
@@ -92,12 +92,6 @@ export interface WorldLore {
   partners: Map<number, { id: number; goods: string[] }[]>;
   pairRng: (key: string) => Rng;
 }
-
-const pick = <T>(rnd: Rng, a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
-const distKm = (a: number, b: number, c: number, d: number) => {
-  const dl = ((((c - a) % 360) + 540) % 360) - 180;
-  return DMath.hypot2(dl * 111.32 * DMath.cos((((b + d) / 2) * Math.PI) / 180), (d - b) * 110.57);
-};
 
 const ERAS = [['of the Reckoning', 'R'], ['after the Founding', 'AF'], ['of the Crowning', 'C'], ['after the Sundering', 'AS'], ['of the Long Count', 'LC'], ['of the Lamp', 'L'], ['after the Flood', 'AFl'], ['of the New Dawn', 'ND'], ['of the New Gods', 'NG'], ['after the Cataclysm', 'AC']];
 const PLAGUE = ['the Grey Death', 'the Sweating Sickness', 'the Red Pox', 'the Weeping Plague', 'the Black Fever', 'the Wasting', 'the Rat Plague', 'the Blue Cough', 'the Silent Plague', 'the Fever'];
@@ -285,7 +279,7 @@ export function buildWorldLore(seed: string, p: Politics, settlements: Settlemen
     for (let j = i + 1; j < coastal.length; j++) {
       const a = units[coastal[i]], b = units[coastal[j]];
       if (neighbours.get(a.id)?.has(b.id)) continue;
-      if (distKm(a.lon, a.lat, b.lon, b.lat) > 900) continue;
+      if (flatKm(a.lon, a.lat, b.lon, b.lat) > 900) continue;
       for (const [x, y] of [[a.id, b.id], [b.id, a.id]]) (neighbours.get(x) ?? neighbours.set(x, new Map()).get(x)!).set(y, 0);
     }
   }
@@ -544,7 +538,7 @@ export function buildWorldLore(seed: string, p: Politics, settlements: Settlemen
       if (ua.nw !== ub.nw && ua.gov !== 'colony' && ub.gov !== 'colony') continue;
       const goods = [...ea.imports.filter((g) => eb.exports.includes(g)), ...eb.imports.filter((g) => ea.exports.includes(g)).map((g) => `>${g}`)];
       if (!goods.length) continue;
-      let d = distKm(ua.lon, ua.lat, ub.lon, ub.lat);
+      let d = flatKm(ua.lon, ua.lat, ub.lon, ub.lat);
       if (land(a).coastKm > 30 && land(b).coastKm > 30) d *= 0.45;
       const rel = relation(a, b);
       if (rel?.kind === 'war') continue;

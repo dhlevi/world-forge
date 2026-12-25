@@ -1,4 +1,4 @@
-import { hashString, mulberry32, type Rng, shuffle } from '../gen/rng';
+import { hashString, mulberry32, shuffle, pick } from '../gen/rng';
 import type { Token } from '../lang/language';
 import { PROPER, translate } from '../lang/translate';
 import { type Faith, type FaithFamily, TENETS, godly } from './faiths';
@@ -21,8 +21,6 @@ export interface Verse {
   /** The verse in the holy tongue (each clause translated), empty without a tongue. */
   tokens: Token[];
 }
-
-const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length)];
 
 /** {G} the chief god, {P} the prophet (or the chief god where there is none), {F} the faithful. */
 export const TENET_VERSES: Record<string, string[]> = {

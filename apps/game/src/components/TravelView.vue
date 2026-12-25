@@ -13,8 +13,8 @@ import { cap } from '../util';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import WorldView from './WorldView.vue';
 import CityBanner from './CityBanner.vue';
-import { SPEEDS, type LL, type Travel } from '../game/travel';
-import { carriesWater, cursorWords, distWords, GO_KIND_WORDS, goList, journeyWords, keepNote, moveIn, type GoEntry, type GoMark } from '../game/travel-ui';
+import { SPEEDS, type LL, type Travel } from '../game/travel/travel';
+import { carriesWater, cursorWords, distWords, GO_KIND_WORDS, goList, journeyWords, keepNote, moveIn, type GoEntry, type GoMark } from '../game/travel/travel-ui';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import type { PlanImage, StartSite, TravelArea, ViewLayer } from '../worker/protocol';
 import type { Actor } from '../actors/actor';
@@ -24,12 +24,12 @@ import { Needs } from '../actors/needs';
 import type { Hunting } from '../game/field/hunt';
 import type { Herbs } from '../game/field/herbs';
 import type { CampsAway } from '../game/camping/away';
-import type { Wayfaring } from '../game/wayfaring';
+import type { Wayfaring } from '../game/travel/wayfaring';
 
 const props = defineProps<{
   travel: Travel;
   starts: StartSite[];
-  /** The region the party is in, where its name is known (game/regions.ts): the map's title. */
+  /** The region the party is in, where its name is known (game/travel/regions.ts): the map's title. */
   region?: string | null;
   /** How dark it is (0 day to 1 night), to dim the map. */
   dark?: number;
@@ -44,7 +44,7 @@ const props = defineProps<{
   herbs?: Herbs | null;
   /** The camps left standing (game/camping/away.ts). */
   camps?: CampsAway | null;
-  /** Following a road (W: game/wayfaring.ts). */
+  /** Following a road (W: game/travel/wayfaring.ts). */
   wayfaring?: Wayfaring | null;
   /** The marks of the wanderer's magic (docs/design/magic.md, Stage M17): circles, the second body, familiars on their way. */
   magicMarks?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
@@ -61,7 +61,7 @@ const props = defineProps<{
   /** Floods and forest fires afar (game/weather/hazards.ts). */
   hazards?: () => { fires: { lon: number; lat: number; km: number }[]; floods: { lon: number; lat: number; km: number }[]; ash: { lon: number; lat: number; km: number; green: number }[] };
 }>();
-/** The journey (game/travel.ts): the game's own object, driven from here, not data a parent view owns. */
+/** The journey (game/travel/travel.ts): the game's own object, driven from here, not data a parent view owns. */
 const journey = props.travel;
 const emit = defineEmits<{ zoomIn: []; camp: []; change: []; foldLog: [] }>();
 

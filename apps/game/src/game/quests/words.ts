@@ -5,8 +5,7 @@
 import { cap } from '../../util';
 
 /** Small numbers in words ("three"), larger as figures. */
-const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-export const num = (n: number) => NUM[n] ?? String(n);
+export { numWord as num } from '../../util';
 
 /** A title within a sentence: its first letter small, unless it starts a name. */
 export const lowerFirst = (t: string) => (/^(A|An|The) /.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);

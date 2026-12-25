@@ -10,6 +10,12 @@ export function distKm(lon1: number, lat1: number, lon2: number, lat2: number): 
   return 2 * EARTH_RADIUS_KM * DMath.asin(Math.min(1, Math.sqrt(a)));
 }
 
+/** Km between two places near enough for the earth to be flat between them (some hundreds of km): quicker than `distKm`. */
+export function flatKm(lon1: number, lat1: number, lon2: number, lat2: number): number {
+  const dl = ((((lon2 - lon1) % 360) + 540) % 360) - 180;
+  return DMath.hypot2(dl * 111.32 * DMath.cos((((lat1 + lat2) / 2) * Math.PI) / 180), (lat2 - lat1) * 110.57);
+}
+
 /** Web Mercator pixels per metre at zoom 20 (256-px tiles); halves with each zoom level below. */
 export function pxPerMeterZ20(latDeg: number): number {
   return (256 * DMath.pow(2, 20)) / (40075016.686 * Math.max(0.01, DMath.cos(latDeg * DEG)));
@@ -84,7 +90,8 @@ export function neighbor(g: Grid, i: number, j: number, k: number): number {
   return nj * g.W + ni;
 }
 
-export function cellAt(g: Grid, lonDeg: number, latDeg: number): number {
+/** The cell of a grid (or of anything W by H over the globe) a place is in. */
+export function cellAt(g: { W: number; H: number }, lonDeg: number, latDeg: number): number {
   let i = Math.floor(((lonDeg + 180) / 360) * g.W) % g.W;
   if (i < 0) i += g.W;
   const j = Math.min(g.H - 1, Math.max(0, Math.floor(((90 - latDeg) / 180) * g.H)));
@@ -167,4 +174,28 @@ export function blurKm(g: Grid, src: Float32Array, radiusKm: number, passes = 2)
 export function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
+}
+
+/** The cells that pass a test, in the pieces that join (by side or corner): each cell's piece (-1: none), and the cells of each. */
+export function components(g: Grid, mask: (c: number) => boolean): { comp: Int32Array; list: number[][] } {
+  const { W, N } = g;
+  const comp = new Int32Array(N).fill(-1);
+  const list: number[][] = [];
+  for (let s = 0; s < N; s++) {
+    if (comp[s] >= 0 || !mask(s)) continue;
+    const id = list.length, cells = [s];
+    comp[s] = id;
+    for (let q = 0; q < cells.length; q++) {
+      const c = cells[q], i = c % W, j = (c / W) | 0;
+      for (let k = 0; k < 8; k++) {
+        const n = neighbor(g, i, j, k);
+        if (n >= 0 && comp[n] < 0 && mask(n)) {
+          comp[n] = id;
+          cells.push(n);
+        }
+      }
+    }
+    list.push(cells);
+  }
+  return { comp, list };
 }

@@ -56,26 +56,26 @@ export class JournalScreen extends Screen {
     return this.play.session.quests.bindingOf(q);
   }
 
-  /** Others in the trade: those heard of or met (game/rivals.ts). */
+  /** Others in the trade: those heard of or met (game/story/rivals.ts). */
   get rivals() {
     void this.state.version;
     return this.play.session.rivals.known();
   }
 
-  /** The great foes at work, as far as is known, and those past (game/menaces.ts). */
+  /** The great foes at work, as far as is known, and those past (game/story/menaces.ts). */
   get foes() {
     void this.state.version;
     return this.play.session.menaces.known();
   }
 
-  /** The wanderer's own notices, wherever they are up (game/contracts.ts). */
+  /** The wanderer's own notices, wherever they are up (game/story/contracts.ts). */
   get posted(): { id: string; title: string; line: string }[] {
     void this.state.version;
     const c = this.play.session.contracts;
     return c.at().map((x) => ({ id: x.id, title: x.title, line: c.line(x) }));
   }
 
-  /** Who else is after a quest in hand, if it is open to all (game/rivals.ts). */
+  /** Who else is after a quest in hand, if it is open to all (game/story/rivals.ts). */
   race(q: Quest): string | null {
     void this.state.version;
     return this.play.session.rivals.race(q);

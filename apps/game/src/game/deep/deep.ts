@@ -21,8 +21,8 @@ import { background } from '../../app/errors';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import type { DeepAtlas, DeepPath, DeepPlace, DeepWayHit } from '../../worker/protocol';
 import { Inventory } from '../../actors/items/inventory';
-import { kmBetween } from '../../util';
-import { distWords } from '../travel-ui';
+import { kmBetween, an } from '../../util';
+import { distWords } from '../travel/travel-ui';
 import type { PlaySession } from '../session';
 import { atGate, gate, meet } from './deep-meet';
 export { FERRY_FARE, HIRE_BASE, SEA_KMH } from './deep-way';
@@ -329,7 +329,7 @@ export class Deep {
     if ('v' in at) {
       if (at.v[0] === 'n') {
         const n = a.places[Number(at.v.slice(1))];
-        return n ? `${n.name}, ${n.city ? `${article(n.city.kind)} of the ${n.city.people}, in ` : ''}${article(n.label.toLowerCase())} of the ${n.tier ? 'lower' : 'upper'} deep` : '';
+        return n ? `${n.name}, ${n.city ? `${an(n.city.kind)} of the ${n.city.people}, in ` : ''}${an(n.label.toLowerCase())} of the ${n.tier ? 'lower' : 'upper'} deep` : '';
       }
       const sd = this.side(at.v);
       if (sd) return `${sd.name}, ${sd.note}, off ${a.paths[sd.ti].title.replace(/^A /, 'a ')}`;
@@ -693,7 +693,7 @@ export class Deep {
     }
     if (first && n) {
       const city = n.city ? ` Here stands ${n.city.name}, a ${n.city.kind} of the ${n.city.people}${n.realm ? `, of ${n.realm}` : ''}.` : '';
-      this.s.game.say(`You come into ${n.name}, ${article(n.label.toLowerCase())} of the ${n.tier ? 'lower' : 'upper'} deep.${city}${n.horror ? ' The deep folk will not come here: they say a horror lairs in this place.' : ''}${seaWords(n.sea)}${ruinWords(n.ruin)}`);
+      this.s.game.say(`You come into ${n.name}, ${an(n.label.toLowerCase())} of the ${n.tier ? 'lower' : 'upper'} deep.${city}${n.horror ? ' The deep folk will not come here: they say a horror lairs in this place.' : ''}${seaWords(n.sea)}${ruinWords(n.ruin)}`);
     }
   }
 
@@ -954,6 +954,4 @@ function ruinWords(ruin: DeepPlace['ruin']): string {
   if (ruin.held === 'monsters') return ' Things that are not beasts walk its streets.';
   return ruin.band === 'survivors' ? ` Smoke rises from one hall: a band of ${ruin.people} still lives among the ruins.` : ` Fires burn in its ruins: ${ruin.people} scavengers pick it clean.`;
 }
-
-const article = (w: string) => `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}`;
 

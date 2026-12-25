@@ -121,13 +121,13 @@ export class Zoonoses {
     return !!ill && ill.expose(id, p, from, this.g.time, this.g.dice.random());
   }
 
-  /** A carrier's blow has wounded the wanderer (game/fights.ts): its bite may pass on what it carries. */
+  /** A carrier's blow has wounded the wanderer (game/combat/fights.ts): its bite may pass on what it carries. */
   bitten(a: Animal): void {
     const z = this.carries(a);
     if (z) this.expose(z.illness, z.bite, `the ${a.s.name}'s bite`);
   }
 
-  /** A carcass from an animal (game/fights.ts, game/senses.ts): marked if it carried something. */
+  /** A carcass from an animal (game/combat/fights.ts, game/wanderer/senses.ts): marked if it carried something. */
   markCarcass(it: Item, s: Species, key: string): Item {
     const z = this.carriesKey(s, key);
     if (z) it.foul = { id: z.illness, p: z.meat };

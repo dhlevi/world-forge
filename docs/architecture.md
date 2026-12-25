@@ -45,10 +45,32 @@ are free.
 | 3 | `rules/` | Pure rules that work on actors and items: a blow (`combat.ts`), a shot (`ranged.ts`), treating wounds, everyday tasks, the bestiary's fighters, where robber bands camp. No state of their own. | world, worker, game, screens |
 | 4 | `world/` | The simulated world about the wanderer: the people of the bubble and their days, paths, senses, opinions, talk, fights among people, the law's record, animals, hunting. | game, screens, components, app |
 | 4 | `worker/` | The worker thread and what it computes. | world, engine, game, screens |
-| 5 | `game/` | The game being played: the session and its parts, the map, travel, camps, saving, the turn; by subject in its folders (`magic/`, `faith/`, `weather/`, `economy/`, `alchemy/`, `law/`, `field/`, `water/`, `deep/`, `below/`, `draw/`, `town/`, `sickness/`, `quests/`, `events/`, `camping/`). | screens, components |
+| 5 | `game/` | The game being played: the session and its parts, the map, travel, camps, saving, the turn; by subject in its folders (`home/`, `party/`, `combat/`, `travel/`, `story/`, `wanderer/`, `magic/`, `faith/`, `weather/`, `economy/`, `alchemy/`, `law/`, `field/`, `water/`, `deep/`, `below/`, `draw/`, `town/`, `sickness/`, `quests/`, `events/`, `camping/`). | screens, components |
 | 6 | `screens/`, `components/`, `app/` | Screens and their views, the play view, the app's start-up and wiring. | nothing (top) |
 
 When two modules on one layer both need something, it goes into a module of its own, lower down.
+
+**One copy of a thing.** `npm run typecheck` also fails on a function written in two places
+(`tools/check-copies.mjs`, over the core, the game and the atlas): it compares what functions do, whatever
+their variables are called, and passes over the very short. Before writing a helper, look here:
+
+| For | Where |
+|---|---|
+| One of a list, or by weights | `pick`, `weighted` (core `gen/rng.ts`); `pickOf` in the game |
+| A capital, a list in words, an article, 1st and 2nd | `cap`, `listAnd`, `an`, `ordinalEnd` (core `lang/text.ts`; the game takes them from `util.ts`) |
+| A day, an hour, a number in words, a clock's time | `DAY`, `HOUR`, `numWord`, `hhmm` (`util.ts`) |
+| Distances | `distKm` (the globe) and `flatKm` (near) in core `gen/grid.ts`; `kmBetween` in the game; tiles, `chebXY` |
+| The cell a place is in, and cells joined in pieces | `cellAt`, `components` (core `gen/grid.ts`) |
+| Shapes on a plan | core `towns/geom.ts`, `towns/plan-ring.ts` |
+| A floor to plan in rooms | core `local/floor-plan.ts` |
+| Smooth chance over the tiles | core `local/noise.ts` |
+| What stands on a tile, and its ground, by name | `map.objectName`, `map.groundName` (`game/map.ts`) |
+| Using up one of a stack | `inventory.takeOne` |
+| Why a work cannot be done here | `refused` (`game/field/fieldwork.ts`) |
+| A creature a spell or an oil reaches | `game/combat/struck.ts` |
+| Fires, by what each will do | `rules/fires.ts` |
+| What events do alike; what quests' templates share | `game/events/shared.ts`; `game/quests/template-types.ts` |
+| A screen that follows the wanderer | `FollowingScreen` (`screens/following.ts`) |
 
 ## The session
 
@@ -59,21 +81,21 @@ what happens as time passes (`tick`), and it saves.
 
 Its larger concerns are modules of their own that work on its state:
 
-- `game/fights.ts`: the wanderer's blows at beasts and people and those taken from them, yielding,
+- `game/combat/fights.ts`: the wanderer's blows at beasts and people and those taken from them, yielding,
   and shooting and throwing.
 - `game/law/justice.ts`: people struck, dead and at the wanderer's mercy; crimes, witnesses, the watch,
   arrest and sentence; robbery; ambushes on the road.
-- `game/practice.ts`: skills put to use on the map and the road.
-- `game/camp.ts` and `game/camping/`: camps and the night.
-- `game/body-care.ts` (`session.body`): sleep and rest, drinking and washing, wounds treated and
+- `game/wanderer/practice.ts`: skills put to use on the map and the road.
+- `game/camping/camp.ts` and `game/camping/`: camps and the night.
+- `game/wanderer/body-care.ts` (`session.body`): sleep and rest, drinking and washing, wounds treated and
   remedies taken; and the body giving out: a stumble on the stairs, fainting, collapse, death.
-- `game/footing.ts` (`session.footing`): the ground underfoot: snow and mud slowing the way,
+- `game/wanderer/footing.ts` (`session.footing`): the ground underfoot: snow and mud slowing the way,
   puddles, mud and ice, slipping, thin ice giving way.
-- `game/senses.ts` (`session.senses`): noises the wanderer hears of what they cannot see, how the
+- `game/wanderer/senses.ts` (`session.senses`): noises the wanderer hears of what they cannot see, how the
   animals sense the wanderer, sneaking, and a step taken (a snare's catch, Sneak practised).
 - `game/town/talking.ts` (`session.talking`): a talk begun with the one beside the wanderer (the
   conversation itself is `game/town/conversation.ts`), the rumours people tell, a person looked over.
-- `game/quests.ts` (`session.quests`), with `game/life.ts`, `game/events.ts` and
+- `game/quests.ts` (`session.quests`), with `game/story/life.ts`, `game/events.ts` and
   `game/town/whereabouts.ts`: the quests, the obligations of the character's life, the storyteller's
   events, and where people are to be found. Each kind of event is an entry of its own
   (`game/events/kind.ts`, `EventKindDef`: how it begins, goes on, and what can be said and done in
@@ -209,10 +231,10 @@ Everything runs in game seconds. After each of the wanderer's actions (and each 
    4. the quests' roles, clocks and checks (`game/quests.ts`), then the storyteller's events
       (`game/events.ts`);
    5. the places below, the animals and the snares (`world/fauna.ts`, `world/hunting.ts`), and
-      what the wanderer hears (`game/senses.ts`).
+      what the wanderer hears (`game/wanderer/senses.ts`).
 3. **The body** (`PlaySession.bodyTurn`): fires and the camps left standing, the air, the
    wanderer's needs and body, the weather in the log, torches, practice; then health: notes,
-   fainting, collapse and death (`game/body-care.ts`).
+   fainting, collapse and death (`game/wanderer/body-care.ts`).
 4. **After the body** (`TIMED_ORDER`, run by a `Timetable`): the spells and workings at work, the
    faith's hour, sparks, floods and fires afar, a dam breaking, the fires burning, a fire-pot, a
    curse laid. Each says there whether it runs after every action or once an hour; a new part is
@@ -310,6 +332,34 @@ reference to the design document it carries out. Numbers still to be tuned in pl
 "Proposed numbers".
 
 ## Known debts
+
+### Review of 24 December 2026
+
+After the party, the homestead, the ships and the rivals, contracts and warlord (backlog N51).
+
+**What holds.** No import cycles; the layers hold. Long copied blocks were 0.3 in 100 of the sources' lines. Two
+seeds' worlds, markets, towns, interiors and local maps are the same before and after this review's changes.
+
+**Done:**
+
+1. **Small helpers written again**, which a search for copied lines does not find: 73 functions written in two to
+   some twenty places, now one each (above, One copy of a thing), and `tools/check-copies.mjs` to keep it so. The
+   day's length was declared in 36 files, and what stands on a tile was looked up by hand in some 75 places.
+2. **`game/` by subject again.** It had grown from 34 modules at its top to 66; 48 have moved to `home/`, `party/`,
+   `combat/`, `travel/`, `story/` (the life, rivals, contracts, the great foes), `wanderer/` (the body, senses and
+   practice), `camping/` and `draw/`. The session, the map, the save, the turn, the events and the quest engine stay.
+   A new part goes into a folder, not beside them.
+3. **Unused code**: some 25 functions and constants removed.
+
+**Debts found, in the order to pay them:**
+
+1. **A working of magic that nothing asked about** (backlog N52): the ward on the mind. **Done** (24 December 2026).
+2. **`PlaySession`** is 1,665 lines and builds some 114 parts. Its parts could be built and given their hooks a
+   subject at a time (the home's, the ship's, the company's), as the wiring already is. (M; when next worked on.)
+3. **Long functions**: `buildCity` in the core's `towns/city.ts` (some 1,550 lines in one pass) and `makeChunk`
+   (850). Safe to split, as the world's fingerprint and the local map's hash check the result; worth it only when
+   either is next worked on. (L.)
+4. **Large modules**: `game/magic/magic.ts` (1,290), `game/magic/spell-effects.ts` (1,250). (M, as they come.)
 
 ### Review of 18 December 2026
 

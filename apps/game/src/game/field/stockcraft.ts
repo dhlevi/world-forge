@@ -1,7 +1,7 @@
 /**
  * What is done with a homestead's beasts and its fences (docs/design/homestead.md, H5), from the skill menu:
  * the beasts led and let go, milked, gathered from, slaughtered and sold; fences run from post to post,
- * and gates hung in them; hay mown for the winter. The beasts themselves are in game/livestock.ts.
+ * and gates hung in them; hay mown for the winter. The beasts themselves are in game/home/livestock.ts.
  *
  * - **A fence** is started at one tile and run to another, straight or round one corner, of poles (one to
  *   two paces; a log splits into four, with an axe). What already stands in the way (a tree, a wall) is
@@ -11,7 +11,7 @@
  *
  * Proposed numbers, to tune in play.
  */
-import { GROUND_TILES, objectId, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { GROUND_TILES, objectId } from '@worldforge/core/local/tiles';
 import { check } from '../../actors/checks';
 import { Inventory } from '../../actors/items/inventory';
 import { makeItem } from '../../actors/items/item';
@@ -238,7 +238,7 @@ export class Stockcraft extends FieldWork {
       said = 'You hang a gate in the fence. Shut it behind you, or your beasts will be out.';
     } else if (id === 'fence:pull') {
       if (!(await this.spend(5 * 60, 'Pulling up the fence'))) return;
-      const gate = /^gate/.test(OBJECT_TILES[g.map.objectAt(x, y, null)]?.name ?? '');
+      const gate = /^gate/.test(g.map.objectName(x, y, null));
       g.map.setObject(x, y, 0);
       if (gate || g.dice.random() < 0.5) g.ground.put(x, y, [makeItem('pole')]);
       said = gate ? 'You take the gate down.' : 'You pull up a length of the fence.';
@@ -314,7 +314,7 @@ export class Stockcraft extends FieldWork {
     return `You kill the ${name}, quickly and well. Its carcass is to be butchered.`;
   }
 
-  /** Hands left at the homestead (game/hands.ts) see to the beasts: the troughs filled, the eggs in. */
+  /** Hands left at the homestead (game/home/hands.ts) see to the beasts: the troughs filled, the eggs in. */
   handsTend(homeId: string): void {
     for (const w of this.s.homeWorks.of(homeId, 'trough')) if ((w.water ?? 0) < 2) w.water = 8;
   }

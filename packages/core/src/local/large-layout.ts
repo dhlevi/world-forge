@@ -19,56 +19,21 @@
 import { mulberry32 } from '../gen/rng';
 import { T_FLOOR, type PlanOpening, type PlanPiece } from './interior';
 import type { HomeInput, HomePlan } from './home-layout';
+import { boxAt, boxMiddle, frameOf, wallShared, type Box } from './floor-plan';
 
 /** The kinds of building planned here (by their label: interiors/dwelling.ts). */
 export const LARGE_LABELS = new Set(['Inn', 'Tavern', 'Mansion']);
 /** The most floor planned here (tiles, a floor); larger keep the atlas's plan. */
 const MAX_LARGE = 900;
 
-interface Box {
-  name: string;
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
-
 /** Plans an inn's, a tavern's or a mansion's floor on the tiles, or null (not one, or too small or too large). */
 export function planLarge(o: HomeInput): HomePlan | null {
   if (!LARGE_LABELS.has(o.label)) return null;
   const { w, h, kind } = o;
-  const N = w * h;
-  let x0 = w, y0 = h, x1 = -1, y1 = -1, area = 0;
-  for (let k = 0; k < N; k++) {
-    if (kind[k] !== T_FLOOR) continue;
-    const x = k % w, y = Math.floor(k / w);
-    x0 = Math.min(x0, x);
-    x1 = Math.max(x1, x);
-    y0 = Math.min(y0, y);
-    y1 = Math.max(y1, y);
-    area++;
-  }
-  if (area < 24 || area > MAX_LARGE) return null;
+  const f = frameOf(o);
+  if (f.area < 24 || f.area > MAX_LARGE) return null;
+  const { x0, y0, x1, y1, front, across, depth, width, boxOf } = f, N = w * h;
   const rnd = mulberry32(o.seed);
-  // The front: the side nearest a street.
-  const sideD = (pick: (x: number, y: number) => boolean) => {
-    let t = 0, n = 0;
-    for (let k = 0; k < N; k++) if (kind[k] === T_FLOOR && pick(k % w, Math.floor(k / w))) {
-      t += Math.min(1e12, o.streetD2(k));
-      n++;
-    }
-    return n ? t / n : Infinity;
-  };
-  const sides = { n: sideD((_x, y) => y === y0), s: sideD((_x, y) => y === y1), w: sideD((x) => x === x0), e: sideD((x) => x === x1) };
-  const front = (Object.entries(sides) as ['n' | 's' | 'w' | 'e', number][]).sort((a, b) => a[1] - b[1])[0][0];
-  const across = front === 'n' || front === 's';
-  const depth = across ? y1 - y0 + 1 : x1 - x0 + 1, width = across ? x1 - x0 + 1 : y1 - y0 + 1;
-  const boxOf = (name: string, d0: number, d1: number, a0: number, a1: number): Box => {
-    const D = (d: number) => (front === 'n' ? y0 + d : front === 's' ? y1 - d : front === 'w' ? x0 + d : x1 - d);
-    const A = (a: number) => (across ? x0 + a : y0 + a);
-    const ys = across ? [D(d0), D(d1)] : [A(a0), A(a1)], xs = across ? [A(a0), A(a1)] : [D(d0), D(d1)];
-    return { name, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-  };
   /** Splits a span (0..len-1) into parts of about `size`, at least `least` each. */
   const parts = (len: number, size: number, least: number): [number, number][] => {
     const n = Math.max(1, Math.min(Math.floor(len / least), Math.round(len / size)));
@@ -141,10 +106,9 @@ export function planLarge(o: HomeInput): HomePlan | null {
     room[k] = i >= 0 ? i : 0;
   }
   const openings: PlanOpening[] = [];
-  const mid = (b: Box): [number, number] => [(b.x0 + b.x1 + 1) / 2, (b.y0 + b.y1 + 1) / 2];
   if (o.floor === 'ground') {
     // The way in: the middle of the front of the first room (the taproom, the entrance hall).
-    const [mx, my] = mid(rooms[0]);
+    const [mx, my] = boxMiddle(rooms[0]);
     const at: [number, number] = front === 'n' ? [mx, y0] : front === 's' ? [mx, y1 + 1] : front === 'w' ? [x0, my] : [x1 + 1, my];
     openings.push({ x: at[0], y: at[1], door: true });
     // Windows along the front, and on the side walls.
@@ -161,9 +125,7 @@ export function planLarge(o: HomeInput): HomePlan | null {
   for (let i = 1; i < rooms.length; i++) {
     const into = via[i] >= 0 ? via[i] : 0;
     const a = rooms[i], b = rooms[into];
-    const ox0 = Math.max(a.x0, b.x0), ox1 = Math.min(a.x1, b.x1), oy0 = Math.max(a.y0, b.y0), oy1 = Math.min(a.y1, b.y1);
-    const x = ox0 <= ox1 ? (ox0 + ox1 + 1) / 2 : (Math.max(a.x0, b.x0) + Math.min(a.x1, b.x1) + 1) / 2;
-    const y = oy0 <= oy1 ? (oy0 + oy1 + 1) / 2 : (Math.max(a.y0, b.y0) + Math.min(a.y1, b.y1) + 1) / 2;
+    const [x, y] = wallShared(a, b);
     openings.push({ x, y, door: true, rooms: [i, into] });
   }
 
@@ -173,8 +135,8 @@ export function planLarge(o: HomeInput): HomePlan | null {
   /** A point `d` tiles back from the room's front and `a` along it (fractions of the room). */
   rooms.forEach((b, r) => {
     const bw = b.x1 - b.x0 + 1, bh = b.y1 - b.y0 + 1, n = bw * bh;
-    const [cx, cy] = mid(b);
-    const far = (fx: number, fy: number): [number, number] => [b.x0 + 0.5 + fx * (bw - 1), b.y0 + 0.5 + fy * (bh - 1)];
+    const [cx, cy] = boxMiddle(b);
+    const far = (fx: number, fy: number) => boxAt(b, fx, fy);
     const corner = (i: number) => far(i & 1 ? 1 : 0, i & 2 ? 1 : 0);
     /** Toward the back of the house (the side away from the front), at a share along. */
     const backAt = (t: number): [number, number] => (front === 'n' ? far(t, 1) : front === 's' ? far(t, 0) : front === 'w' ? far(1, t) : far(0, t));

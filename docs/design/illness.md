@@ -179,7 +179,7 @@ or living among them may pass it on. Animals may fall sick and die of their own 
   conversation ("I am not well. Will you look me over?"; physicians, surgeons, apothecaries,
   herbalists, cunning folk and midwives for 15 copper, priests, monks and nuns for nothing)
   names it, says how it goes, and treats it for three days.
-- **Caught** from bad water (`game/body-care.ts`, `foulWater`): the bitter water of a land under
+- **Caught** from bad water (`game/wanderer/body-care.ts`, `foulWater`): the bitter water of a land under
   the Poisoned Spring (bitter-water sickness, 6 in 10 drinks), black water (the flux, 3 in 10),
   still shallows and marsh (the flux, 3 in 100). Water carried in a waterskin from there carries
   it too. The body's own defence (Constitution, and any immunity kept) lowers each chance.

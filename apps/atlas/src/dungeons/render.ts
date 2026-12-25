@@ -1,5 +1,6 @@
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import { CHANNEL, type DDoor, type DLevel, type DLink, type DProp, type Dungeon, GROUND, KIND_NAME, PIT, RUBBLE, VOID, WATER, at } from '@worldforge/core/dungeons/core';
+import { wrap } from '../canvas-text';
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -705,21 +706,6 @@ export function dungeonThumbnail(d: Dungeon, w: number, h: number): string {
   const scale = Math.min(w / L.W, h / L.H);
   drawLevel(g, d, L, { scale, ox: (w - L.W * scale) / 2, oy: (h - L.H * scale) / 2, grid: false, labels: false });
   return canvas.toDataURL('image/png');
-}
-
-/** Lines of text wrapped to a width. */
-function wrap(g: Ctx2D, text: string, width: number): string[] {
-  const out: string[] = [];
-  let line = '';
-  for (const w of text.split(/\s+/)) {
-    const t = line ? `${line} ${w}` : w;
-    if (g.measureText(t).width > width && line) {
-      out.push(line);
-      line = w;
-    } else line = t;
-  }
-  if (line) out.push(line);
-  return out;
 }
 
 /**

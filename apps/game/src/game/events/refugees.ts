@@ -1,14 +1,12 @@
 /**
- * People on the road with what they could carry (docs/design/quests.md, The Big Bad; game/menaces.ts): where a great foe has burnt their
+ * People on the road with what they could carry (docs/design/quests.md, The Big Bad; game/story/menaces.ts): where a great foe has burnt their
  * villages. They may be fed, or asked what they saw: one of them has seen where some of its men camp.
  */
-import { Inventory } from '../../actors/items/inventory';
-import { itemName, type Item } from '../../actors/items/item';
-import { sharable } from './homestead';
 import type { QuestOption } from '../quests';
 import type { EventPerson } from '../events';
 import type { EventKindDef } from './kind';
 import { chebXY } from '../../util';
+import { shareFood, shareOption } from './shared';
 
 export const REFUGEES_W = 4;
 
@@ -40,20 +38,14 @@ export const REFUGEES: EventKindDef = {
   },
   options(ev, e, x): QuestOption[] {
     if (x.part !== 'elder' || !e.done || e.done === 'fight') return [];
-    const f = sharable(ev.s.player?.get(Inventory));
     return [
-      ...(e.done.includes('fed') ? [] : [{ id: `ev:${e.id}:feed`, label: f ? `Share your food (${itemName({ ...f, qty: 1 } as Item)})` : 'Share your food', why: f ? null : 'You carry nothing ready to eat.' }]),
+      ...(e.done.includes('fed') ? [] : [shareOption(ev, e)]),
       ...(e.done.includes('told') ? [] : [{ id: `ev:${e.id}:saw`, label: 'What did you see?' }]),
     ];
   },
   acts: {
     feed(ev, e, a) {
-      const inv = a.need(Inventory), f = sharable(inv);
-      if (!f) return 'You have nothing to share.';
-      if (f.uses && f.uses > 1) f.uses--;
-      else if (f.qty > 1) f.qty--;
-      else inv.drop(f.uid);
-      a.changed();
+      if (!shareFood(a)) return 'You have nothing to share.';
       e.done += ' fed';
       for (const x of e.people) ev.s.people.opinions.add(x.p.id, x.p.name, 'fed us on the road', 20, ev.s.game.time, 60);
       ev.s.devotion.deed('alms');

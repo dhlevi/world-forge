@@ -1,5 +1,5 @@
 /**
- * Work the wanderer posts (docs/design/quests.md, Contracts; rules/contracts.ts, game/contracts.ts): what may be asked and what it pays;
+ * Work the wanderer posts (docs/design/quests.md, Contracts; rules/contracts.ts, game/story/contracts.ts): what may be asked and what it pays;
  * put up, taken down, taken up by who would and for enough; goods fetched and carried, a place cleared, one lost found, a homestead kept,
  * and work in hand passed on; what goes wrong with each; one who keeps what they were given; asked to their face; and saving.
  */
@@ -8,7 +8,7 @@ import { makeItem } from '../src/actors/items/item';
 import { Skills } from '../src/actors/components/index';
 import { Needs } from '../src/actors/needs';
 import { checkSave } from '../src/game/migrate';
-import type { Contract, Offer } from '../src/game/contracts';
+import type { Contract, Offer } from '../src/game/story/contracts';
 import { lettered } from '../src/game/town/lettered';
 import type { Quest, RoleRef } from '../src/game/quests';
 import { TEMPLATE_BY_ID } from '../src/game/quests/templates';

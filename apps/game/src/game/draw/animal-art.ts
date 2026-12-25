@@ -5,14 +5,9 @@
  */
 import type { Facing } from '@worldforge/core/local/tiles';
 import type { Species } from '@worldforge/core/local/fauna';
+import { shade } from './colour';
 
 const SCALE: Record<Species['size'], number> = { tiny: 0.5, small: 0.7, medium: 0.85, large: 1, huge: 1.25 };
-
-function shade(hex: string, k: number): string {
-  const n = parseInt(hex.slice(1), 16) || 0x808080;
-  const f = (c: number) => Math.max(0, Math.min(255, Math.round(c * k)));
-  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
-}
 
 /**
  * Draws an animal at (x, y) in a 16 × 16 cell, facing `d`, frame `fr` (0 standing; 1 and 2 a

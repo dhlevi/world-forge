@@ -11,11 +11,12 @@
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { Health } from '../actors/health';
-import { Body, Identity } from '../actors/components';
+import { Body, Identity, Magic } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { defOf, itemName, type Item } from '../actors/items/item';
 import { armourOn, armsOf, readyWeapon, type Target } from '../rules/combat';
 import { fightOf, type BeastFight, type NaturalBlow } from '../rules/beasts';
+import { HIGHER_ATTACK, HIGHER_DODGE } from '../rules/vampirism';
 import type { Species } from '@worldforge/core/local/fauna';
 import type { Resident } from './population';
 import type { Opinions } from './opinions';
@@ -56,9 +57,9 @@ export interface FolkFight {
    * 2026, the watch knew where the wanderer was without seeing them), and when.
    */
   seen?: { x: number; y: number; z: number | null; t: number };
-  /** Whom the watch came for, when one who set on them has drawn them off (game/threats.ts). */
+  /** Whom the watch came for, when one who set on them has drawn them off (game/combat/threats.ts). */
   first?: string;
-  /** One of the wanderer's company (game/party-fight.ts): goes on at a foe who has not turned on them; holds their ground. */
+  /** One of the wanderer's company (game/party/party-fight.ts): goes on at a foe who has not turned on them; holds their ground. */
   press?: boolean;
   still?: boolean;
   /** When they last called out where the wanderer is, to the others after them. */
@@ -79,7 +80,7 @@ const HUNTS = /hunter|trapper|forester/;
 /** A person's skills at fighting, by their trade and age (0 to 100). */
 export function folkSkills(r: Resident): { weapon: number; unarmed: number; dodge: number; archery: number } {
   const k = soundSkills(r), w = r.weary ?? ((r.sick?.stage ?? 0) >= 2 ? 0.8 : 1);
-  // (The less for sickness, or hunger: game/party-keep.ts.)
+  // (The less for sickness, or hunger: game/party/party-keep.ts.)
   return w === 1 ? k : { weapon: Math.round(k.weapon * w), unarmed: Math.round(k.unarmed * w), dodge: Math.round(k.dodge * w), archery: Math.round(k.archery * w) };
 }
 function soundSkills(r: Resident): { weapon: number; unarmed: number; dodge: number; archery: number } {
@@ -115,6 +116,9 @@ export function courage(r: Resident): number {
   if (tr.includes('Wrathful')) c -= 0.05;
   return Math.max(r.p.toDeath ? 0.02 : 0.1, Math.min(0.9, c));
 }
+
+/** How far a ward on the mind steadies one against fear (docs/design/magic.md: Stout Heart): what their courage's share is multiplied by. */
+export const steadied = (r: Resident, now: number): number => (r.actor.get(Magic)?.has('mindward', now) ? 0.5 : 1);
 
 /** Whether a person is of the watch (or a garrison): they keep the peace and make arrests. */
 export const isWatch = (r: Resident) => (WATCH.test(r.p.trade.toLowerCase()) && !/retired|former|old soldier/.test(r.p.trade.toLowerCase())) || r.p.template === 'guard';
@@ -218,7 +222,7 @@ export function folkFight(r: Resident, intent: Intent): BeastFight {
   const skill = blows[0]?.name === 'fist' ? s.unarmed : s.weapon;
   const dodge = Math.max(s.dodge, arms?.parry ? Math.round(s.weapon * 0.5 + arms.parry * 10) : 0);
   // A higher vampire (Stage V2): its fangs, and the quickness of the dead; it does not break.
-  if (fangsOf?.(r.p.id) && !blunt) return { kg, attack: Math.max(skill, s.unarmed) + 20, dodge: dodge + 15, hide: 0, blows: [...blows, FANGS], breaks: 0, fights: 'back' };
+  if (fangsOf?.(r.p.id) && !blunt) return { kg, attack: Math.max(skill, s.unarmed) + HIGHER_ATTACK, dodge: dodge + HIGHER_DODGE, hide: 0, blows: [...blows, FANGS], breaks: 0, fights: 'back' };
   return { kg, attack: skill, dodge, hide: 0, blows, breaks: courage(r), fights: 'back' };
 }
 

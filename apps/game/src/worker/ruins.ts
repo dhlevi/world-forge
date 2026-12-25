@@ -26,24 +26,27 @@ function openAt(l: PlacedLevel, x: number, y: number): boolean {
   return !!g && !!GROUND_TILES[g]?.pass && !GROUND_TILES[g]?.water && (!o || !!OBJECT_TILES[o]?.pass);
 }
 
+/** The caverns of the deep laid about (x, y), each once, with what the Underworld says of them. */
+function* deepPlacesNear(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number) {
+  const u = w.raster.underworld, seen = new Set<string>(), r0 = Math.ceil(radius / CHUNK) + 1;
+  if (!u) return;
+  for (let dy = -r0; dy <= r0; dy++) for (let dx = -r0; dx <= r0; dx++) for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) {
+    const m = /^deep(\d+)$/.exec(p.id);
+    if (!m || seen.has(p.id)) continue;
+    seen.add(p.id);
+    yield { p, node: u.nodes[Number(m[1])] };
+  }
+}
+
 /** The bands of the fallen cities about (x, y), at their halls; the same band each time. */
 export function ruinFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number): PlacedPerson[] {
-  const u = w.raster.underworld;
-  if (!u) return [];
   const out: PlacedPerson[] = [];
-  const seen = new Set<string>();
-  const r0 = Math.ceil(radius / CHUNK) + 1;
-  for (let dy = -r0; dy <= r0; dy++) for (let dx = -r0; dx <= r0; dx++) {
-    for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) {
-      const m = /^deep(\d+)$/.exec(p.id);
-      if (!m || seen.has(p.id)) continue;
-      seen.add(p.id);
-      const node = u.nodes[Number(m[1])], ruin = node?.ruin;
-      if (!ruin || ruin.held !== 'dwellers' || ruin.people === undefined) continue;
-      for (const l of p.levels) {
-        const hall = (l.rooms ?? []).find((q) => HALL.test(q.name));
-        if (hall) out.push(...band(w, l, hall, p.id, ruin.people, ruin.band ?? 'scavengers'));
-      }
+  for (const { p, node } of deepPlacesNear(w, local, x, y, radius)) {
+    const ruin = node?.ruin;
+    if (!ruin || ruin.held !== 'dwellers' || ruin.people === undefined) continue;
+    for (const l of p.levels) {
+      const hall = (l.rooms ?? []).find((q) => HALL.test(q.name));
+      if (hall) out.push(...band(w, l, hall, p.id, ruin.people, ruin.band ?? 'scavengers'));
     }
   }
   return out.filter((q) => q.at && chebXY(q.at.x, q.at.y, x, y) <= radius + 16);
@@ -93,22 +96,13 @@ function band(w: GeneratedWorld, l: PlacedLevel, hall: PlacedRoom, place: string
  * talk they take the wanderer across (game/town/conversation.ts).
  */
 export function seaFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number): PlacedPerson[] {
-  const u = w.raster.underworld;
-  if (!u) return [];
   const out: PlacedPerson[] = [];
-  const seen = new Set<string>();
-  const r0 = Math.ceil(radius / CHUNK) + 1;
-  for (let dy = -r0; dy <= r0; dy++) for (let dx = -r0; dx <= r0; dx++) {
-    for (const p of local.placesBelow(x + dx * CHUNK, y + dy * CHUNK)) {
-      const m = /^deep(\d+)$/.exec(p.id);
-      if (!m || seen.has(p.id)) continue;
-      seen.add(p.id);
-      const node = u.nodes[Number(m[1])], sea = node?.sea;
-      if (node?.kind !== 'sea' || !sea || sea.people === undefined || (!sea.ferry && !sea.hire)) continue;
-      for (const l of p.levels) {
-        const landing = (l.rooms ?? []).find((q) => q.name === 'The landing');
-        if (landing) out.push(...boatFolk(w, l, landing, p.id, sea.people, !!sea.ferry, !!sea.hire));
-      }
+  for (const { p, node } of deepPlacesNear(w, local, x, y, radius)) {
+    const sea = node?.sea;
+    if (node?.kind !== 'sea' || !sea || sea.people === undefined || (!sea.ferry && !sea.hire)) continue;
+    for (const l of p.levels) {
+      const landing = (l.rooms ?? []).find((q) => q.name === 'The landing');
+      if (landing) out.push(...boatFolk(w, l, landing, p.id, sea.people, !!sea.ferry, !!sea.hire));
     }
   }
   return out.filter((q) => q.at && chebXY(q.at.x, q.at.y, x, y) <= radius + 16);

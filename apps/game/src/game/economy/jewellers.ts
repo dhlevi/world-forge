@@ -11,6 +11,7 @@
 import { makeItem, type Item } from '../../actors/items/item';
 import { itemDef } from '../../actors/items/defs';
 import { MINE_GEMS } from '../../actors/items/stuff';
+import { weighted } from '@worldforge/core/gen/rng';
 
 /** What a jeweller buys besides jewellery. */
 const BUYS = new Set(['gem', 'rough_gem', 'wire', 'chain', 'trade_silver', 'trade_gold', 'platinum_bar']);
@@ -27,13 +28,6 @@ const PIECES: [string, number][] = [['ring', 4], ['earrings', 2], ['bracelet', 2
 /** The sea's stones, in a port. */
 const SEA: [string, number][] = [['pearl', 3], ['coral', 2]];
 
-function pick(rnd: () => number, list: [string, number][]): string {
-  const total = list.reduce((t, [, w]) => t + w, 0);
-  let x = rnd() * total;
-  for (const [id, w] of list) if ((x -= w) < 0) return id;
-  return list[0][0];
-}
-
 /** A jeweller's wares of the day, each one item (a stack's count is `left`, as the shop has it). */
 export function jewellerWares(rnd: () => number, port: boolean): { item: Item; left: number }[] {
   const out: { item: Item; left: number }[] = [];
@@ -47,12 +41,12 @@ export function jewellerWares(rnd: () => number, port: boolean): { item: Item; l
   // Stones for setting: cut gems of the mines, amber now and then, and the sea's in a port.
   const stones: [string, number][] = [...MINE_GEMS, ['amber', 1.5], ...(port ? SEA : [])];
   const nStones = 2 + Math.floor(rnd() * 3) + (port ? 2 : 0);
-  for (let i = 0; i < nStones; i++) out.push({ item: makeItem('gem', { stuff: pick(rnd, stones), quality: rnd() < 0.25 ? 'fine' : 'common' }), left: 1 + Math.floor(rnd() * 2) });
+  for (let i = 0; i < nStones; i++) out.push({ item: makeItem('gem', { stuff: weighted(rnd, stones), quality: rnd() < 0.25 ? 'fine' : 'common' }), left: 1 + Math.floor(rnd() * 2) });
   // Finished pieces, some set with a stone.
   const nPieces = 4 + Math.floor(rnd() * 4);
   for (let i = 0; i < nPieces; i++) {
-    const it = makeItem(pick(rnd, PIECES), { stuff: pick(rnd, PIECE_METALS), quality: rnd() < 0.2 ? 'fine' : 'common' });
-    if (rnd() < 0.3) it.set = { stuff: pick(rnd, stones), quality: 'common' };
+    const it = makeItem(weighted(rnd, PIECES), { stuff: weighted(rnd, PIECE_METALS), quality: rnd() < 0.2 ? 'fine' : 'common' });
+    if (rnd() < 0.3) it.set = { stuff: weighted(rnd, stones), quality: 'common' };
     out.push({ item: it, left: 1 });
   }
   return out;

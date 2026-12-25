@@ -19,7 +19,8 @@ import { makeItem, type Item } from '../../actors/items/item';
 import type { QuestEngine } from './engine';
 import type { QTask, Quest } from './model';
 import { cap } from '../../util';
-import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { GROUND_TILES } from '@worldforge/core/local/tiles';
+import { BURNING } from '../../rules/fires';
 
 /** Whether every resident group known in a place is dead (and some are known). */
 export function placeCleared(e: QuestEngine, place: string): boolean {
@@ -59,8 +60,6 @@ export function carriedPlant(e: QuestEngine, q: Quest, k: QTask): Item | undefin
   return e.inv?.d.items.find((i) => i.quest === q.id && i.def === k.plant?.def && i.name === k.plant?.name);
 }
 
-/** Fires that burn a thing put in them. */
-const FIRES = new Set(['campfire', 'hearth', 'forge', 'brazier', 'oven', 'furnace']);
 /** Firewood needed to kindle a fire at a place. */
 const KINDLING = 3;
 /** Time spent at each way of disposing of a thing (s). */
@@ -88,7 +87,7 @@ function whyNotDispose(e: QuestEngine, q: Quest, k: QTask): string | null {
   }
   if (!carriedPlant(e, q, k)) return null;
   if (k.by === 'burn') {
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (FIRES.has(OBJECT_TILES[g.map.objectAt(x + dx, y + dy, g.z)]?.name ?? '')) return '';
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (BURNING.has(g.map.objectName(x + dx, y + dy, g.z))) return '';
     return null;
   }
   if (k.by === 'bury') return g.z === null && (GROUND_TILES[g.map.ground(x, y)]?.name === 'grave_ground' || /graveyard|churchyard|cemetery|burial/i.test(g.areaAt(x, y) ?? '')) ? '' : null;

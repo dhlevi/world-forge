@@ -31,7 +31,7 @@ or change in review; the numbers to tune in play).
 |---|---|---|
 | People as full actors: traits, skills, belongings, wounds | `world/population.ts`, `actors/` | A companion is a resident kept, not a new kind of being |
 | One person following, on the map and the road | `game/quests/escort.ts` | The following, waiting and catching up |
-| Hands hired by the day | `game/hands.ts` | Hiring in talk, wages by the market's price of labour |
+| Hands hired by the day | `game/home/hands.ts` | Hiring in talk, wages by the market's price of labour |
 | Servants of magic who fight on orders | `game/magic/servants.ts` | Wait and follow; going at those who set on the wanderer |
 | Townsfolk who come to the wanderer's aid | `game/law/rescue.ts`, `world/strife.ts` | People fighting people, and beasts |
 | What each person thinks of the wanderer, and why | `world/opinions.ts` | Their regard, with causes that fade |
@@ -183,7 +183,7 @@ Then W6b, the deck ([water.md](water.md)), whose crew are companions with a post
 
 ## Stage P1, as built (22 December 2026)
 
-`rules/party.ts`, `game/party.ts` (`session.company`), `game/following.ts`, `screens/party.ts`; `scripts/party-test.ts`.
+`rules/party.ts`, `game/party/party.ts` (`session.company`), `game/party/following.ts`, `screens/party.ts`; `scripts/party-test.ts`.
 Numbers to tune in play.
 
 - **For hire:** two to five a week at an adventurers' or a warriors' hall, one to three porters at a market, up to two at an inn
@@ -210,7 +210,7 @@ Numbers to tune in play.
 
 ## Stage P2, as built (22 December 2026)
 
-`rules/threat.ts`, `game/threats.ts` (`session.threats`), `game/party-fight.ts` (`session.company.fight`), `game/mishaps.ts`
+`rules/threat.ts`, `game/combat/threats.ts` (`session.threats`), `game/party/party-fight.ts` (`session.company.fight`), `game/combat/mishaps.ts`
 (`session.mishaps`); `scripts/company-fight-test.ts`. Numbers to tune in play.
 
 - **Whom to go for** is a trait of everyone in a fight, not of the party's foes alone (the user, 22 December): robbers, the
@@ -242,7 +242,7 @@ Numbers to tune in play.
 
 ## Stage P3, as built (22 December 2026)
 
-`rules/party-keep.ts`, `game/party-keep.ts` (`session.company.keep`), `game/party-gear.ts` (`session.company.gear`);
+`rules/party-keep.ts`, `game/party/party-keep.ts` (`session.company.keep`), `game/party/party-gear.ts` (`session.company.gear`);
 `scripts/company-keep-test.ts`. Numbers to tune in play.
 
 - **Food:** each carries three days' of their own, and looks after themselves in a settlement (a friend or kin at the wanderer's
@@ -271,7 +271,7 @@ Numbers to tune in play.
 
 ## Stage P4, as built (22 December 2026)
 
-`rules/party-mind.ts` (the cares, the bounds, the words), `game/party-mind.ts` (`session.company.mind`);
+`rules/party-mind.ts` (the cares, the bounds, the words), `game/party/party-mind.ts` (`session.company.mind`);
 `scripts/company-mind-test.ts`. Numbers to tune in play.
 
 - **Mood** in five steps (content, steady, uneasy, sour, leaving): what they think of the wanderer, and what weighs on them now (hunger,
@@ -296,7 +296,7 @@ Numbers to tune in play.
 
 ## Stage P5, as built (22 December 2026)
 
-- **The wanderer fallen** (`rules/fate.ts`, `game/party-fate.ts`). With any of the company by and on their feet, a death is not told at once.
+- **The wanderer fallen** (`rules/fate.ts`, `game/party/party-fate.ts`). With any of the company by and on their feet, a death is not told at once.
   What becomes of them is played through unseen, by the strength of those set on them and their own: they hold the field, get away with the
   body (one may stay to hold the way), or are beaten. Some die, some are hurt, and those who care little for the wanderer run.
   - If they come through, they carry the wanderer to the nearest temple in a town within 180 km, 24 km a day. The priests can do nothing after ten

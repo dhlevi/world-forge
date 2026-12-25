@@ -22,7 +22,7 @@
  *
  * Proposed numbers, to tune in play.
  */
-import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { GROUND_TILES, objectId } from '@worldforge/core/local/tiles';
 import { check, DC } from '../../actors/checks';
 import { makeItem } from '../../actors/items/item';
 import type { TileAction } from '../field/fieldcraft';
@@ -52,7 +52,7 @@ export class Boats extends FieldWork {
   /** The craft on a tile (its object's name), if any; on the land's level only. */
   craftAt(x: number, y: number): string | null {
     if (this.g.z !== null) return null;
-    const n = OBJECT_TILES[this.g.map.objectAt(x, y, null)]?.name ?? '';
+    const n = this.g.map.objectName(x, y, null);
     return n in CRAFT ? n : null;
   }
 
@@ -81,7 +81,7 @@ export class Boats extends FieldWork {
     if (!kind || !this.open(nx, ny)) return null;
     const c = CRAFT[kind], a = this.s.player;
     if (c.pole && !this.pole()) return { moved: false, seconds: 0, text: `You have nothing to push the ${c.name} along with: a pole, a staff or a spear.` };
-    const river = GROUND_TILES[g.map.groundAt(nx, ny, null)]?.name === 'river_deep' || GROUND_TILES[g.map.groundAt(g.px, g.py, null)]?.name === 'river_deep';
+    const river = g.map.groundName(nx, ny, null) === 'river_deep' || g.map.groundName(g.px, g.py, null) === 'river_deep';
     if (river && a) {
       const r = check(a, c.skill, { difficulty: c.dc, now: g.time, mods: kind === 'raft' ? [{ why: 'a clumsy raft', value: -5 }] : [] });
       if (r.grade === 'fumble' && kind === 'raft') {

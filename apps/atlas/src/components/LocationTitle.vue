@@ -13,6 +13,7 @@ import { BUNDLE } from '@worldforge/core/names/bundles/index';
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import { THEME_LABEL, worldThemes } from '@worldforge/core/lore/themes';
 import { currentLore } from './realm-lore';
+import { cap } from '@worldforge/core/lang/text';
 
 /**
  * A cartouche at the top of the map naming where you are, at the scale you are looking at:
@@ -227,7 +228,6 @@ function crumbs(chain: PolUnit[], from: number) {
     .map((u) => ({ name: cap(u.name), arms: u.arms, key: `u${u.id}`, unit: u }));
 }
 const plural = (s: string) => (s === 'County' ? 'counties' : s === 'Duchy' ? 'duchies' : s === 'Barony' ? 'baronies' : `${s.toLowerCase()}s`);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const detail = computed(() => (info.value?.chain ?? []).slice().reverse());
 

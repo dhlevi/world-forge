@@ -29,7 +29,7 @@ import { trackFor, tracksFor, type TrackCtx, type TrackDef, type TrackId } from 
 import { CARD, type FateCard, type Position } from '../data/cards';
 import { pickEvent, SCAR_PARTS, WOUND_ANY, WOUND_HOW, type TermEventKind } from './events';
 import type { Catalogue, CultureInfo, PersonName, RealmInfo, StartSite, WarInfo } from '../../worker/protocol';
-import { kmBetween, pickOf } from '../../util';
+import { kmBetween, pickOf, an } from '../../util';
 
 export interface CardDraw {
   position: Position;
@@ -160,7 +160,6 @@ function hooksFor(ch: Choices, ties: Tie[], omen: string | undefined, home: stri
 const rngOf = (seed: string, tag: string) => mulberry32(hashString(`${seed}|${tag}`));
 const between = (r: () => number, lo: number, hi: number) => Math.round(lo + r() * (hi - lo));
 const clampT = (v: number) => Math.max(1, Math.min(20, v));
-const a = (word: string) => (/^[aeiou]/i.test(word) ? `an ${word}` : `a ${word}`);
 const kmApart = (p: { lon: number; lat: number }, q: { lon: number; lat: number }) => kmBetween(p.lon, p.lat, q.lon, q.lat);
 
 /** What a track is called when it is left ("leaving the army"). */
@@ -346,9 +345,9 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
   let copper = between(fr, standing.money[0], standing.money[1]) * (fallen ? 0.4 : 1);
   if (fallen) ties.push({ kind: 'debt', text: 'The family\'s debts, which brought it low, are not yet paid.' });
   if (!fatherAlive) ties.push({ kind: 'parent', name: family.father.name, text: `Your father, ${family.father.name}, is dead.`, alive: false });
-  else ties.push({ kind: 'parent', name: family.father.name, text: `Your father, ${family.father.name}, ${a(fatherTrade.name)}.`, alive: true });
+  else ties.push({ kind: 'parent', name: family.father.name, text: `Your father, ${family.father.name}, ${an(fatherTrade.name)}.`, alive: true });
   if (!motherAlive) ties.push({ kind: 'parent', name: family.mother.name, text: `Your mother, ${family.mother.name}, is dead.`, alive: false });
-  else ties.push({ kind: 'parent', name: family.mother.name, text: `Your mother, ${family.mother.name}${motherTrade ? `, ${a(motherTrade.name)}` : ''}.`, alive: true });
+  else ties.push({ kind: 'parent', name: family.mother.name, text: `Your mother, ${family.mother.name}${motherTrade ? `, ${an(motherTrade.name)}` : ''}.`, alive: true });
   for (const s of siblings) ties.push({ kind: 'sibling', name: s.name, text: `Your ${s.older ? 'elder' : 'younger'} ${s.female ? 'sister' : 'brother'}, ${s.name}.`, alive: true });
   if (hearth?.draw.reversed) ties.push({ kind: 'feud', text: 'A feud with another family of your home, over a death neither side forgives.' });
   if (hearth && !hearth.draw.reversed && siblings.length) ties.push({ kind: 'friend', name: siblings[0].name, text: `${siblings[0].name} has always stood by you.` });
@@ -479,13 +478,13 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
       }
       case 'contact': {
         const n = nextName(tr() < 0.5, rankName);
-        ties.push({ kind: 'contact', name: n, text: `${n}, from your days as ${a(rankName)}, owes you a favour.`, alive: true });
+        ties.push({ kind: 'contact', name: n, text: `${n}, from your days as ${an(rankName)}, owes you a favour.`, alive: true });
         res.text.push(`You did ${n} a good turn that will not be forgotten.`);
         break;
       }
       case 'rival': {
         const n = nextName(tr() < 0.4, rankName);
-        ties.push({ kind: 'rival', name: n, text: `${n} has hated you since your days as ${a(rankName)}.`, alive: true });
+        ties.push({ kind: 'rival', name: n, text: `${n} has hated you since your days as ${an(rankName)}.`, alive: true });
         res.text.push(`You made an enemy of ${n}.`);
         break;
       }
@@ -618,14 +617,14 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
 
   // ---- The biography ------------------------------------------------------------------------
   const bio: { age: number; text: string }[] = [];
-  const parentsText = `your father ${a(fatherTrade.name)}${motherTrade ? `, your mother ${a(motherTrade.name)}` : ''}`;
+  const parentsText = `your father ${an(fatherTrade.name)}${motherTrade ? `, your mother ${an(motherTrade.name)}` : ''}`;
   const FAMILY_WORDS: Record<StandingId, string> = {
     peasant: 'a peasant family', townsfolk: 'a family of townsfolk', craftsman: 'a craftsman\'s family', merchant: 'a merchant family',
     clergy: 'a household of the faith', minor: 'a family of the lesser nobility', noble: 'a noble house',
   };
   bio.push({
     age: 0,
-    text: `Born in ${year - age}, in ${home.name}, ${a(home.tier)} of ${realmName}, to ${FAMILY_WORDS[standing.id]} of ${culture.people}${fallen ? ', fallen on hard times' : ''}: ${parentsText}.`,
+    text: `Born in ${year - age}, in ${home.name}, ${an(home.tier)} of ${realmName}, to ${FAMILY_WORDS[standing.id]} of ${culture.people}${fallen ? ', fallen on hard times' : ''}: ${parentsText}.`,
   });
   if (siblings.length) bio.push({ age: 0, text: `You grew up with ${siblings.length === 1 ? 'one' : siblings.length} ${siblings.length === 1 ? (siblings[0].female ? 'sister' : 'brother') : 'brothers and sisters'}.` });
   if (streets) bio.push({ age: 7, text: `There was as much ${streets} as ${culture.name} in the streets you played in, and you have some of it still.` });
@@ -639,8 +638,8 @@ export function resolve(ch: Choices, w: CreationWorld): Resolved {
     const rk = t.track.ranks[t.rank];
     const choice = t.track.choice?.options.find((o) => o.id === t.plan.choice)?.name;
     const head = t.track.id !== lastTrack
-      ? `At ${t.age} (${t.year}), you became ${a(rk.toLowerCase())}${choice ? ` (${choice.toLowerCase()})` : ''}${lastTrack ? `, leaving ${LEAVING[lastTrack as TrackId]}` : ''}.`
-      : t.promoted ? `At ${t.age}, you rose to ${rk.toLowerCase()}.` : `At ${t.age}, you served on as ${a(rk.toLowerCase())}.`;
+      ? `At ${t.age} (${t.year}), you became ${an(rk.toLowerCase())}${choice ? ` (${choice.toLowerCase()})` : ''}${lastTrack ? `, leaving ${LEAVING[lastTrack as TrackId]}` : ''}.`
+      : t.promoted ? `At ${t.age}, you rose to ${rk.toLowerCase()}.` : `At ${t.age}, you served on as ${an(rk.toLowerCase())}.`;
     // Another school taken up in a later term (a choice made for each term).
     const turned = t.track.id === lastTrack && choice && t.plan.choice !== lastChoice ? ` You turned to the study of ${choice}.` : '';
     bio.push({ age: t.age, text: `${head}${turned} ${t.text.join(' ')}`.trim() });

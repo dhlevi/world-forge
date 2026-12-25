@@ -4,6 +4,7 @@ import { openBuilding } from '../store';
 import { CELL_M } from '@worldforge/core/interiors/dwelling';
 import { type Ctx2D, PAPER, drawExterior, drawPlan } from '../interiors/render';
 import { usePanZoom } from './pan-zoom';
+import { cap } from '@worldforge/core/lang/text';
 
 const canvas = ref<HTMLCanvasElement>();
 const stage = ref<HTMLDivElement>();
@@ -25,7 +26,6 @@ const tabs = computed(() => [
 ]);
 const residents = computed(() => view.value?.residents ?? []);
 const MEANS_TEXT: Record<string, string> = { destitute: 'destitute', poor: 'poor', middling: 'of middling means', comfortable: 'comfortably off', rich: 'rich' };
-const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const subtitle = computed(() => {
   if (!d.value) return '';
   const w = d.value.nx * d.value.cw, h = d.value.ny * d.value.ch;

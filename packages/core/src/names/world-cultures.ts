@@ -154,10 +154,3 @@ function families(set: CultureSet): number[][] {
   return [...groups.values()].map((m) => m.sort((a, b) => area(b) - area(a) || a - b)).sort((a, b) => Math.min(...a) - Math.min(...b));
 }
 
-/** Back to one plain culture per template (no world). */
-export function resetCultures(): void {
-  current = '';
-  CULTURES.length = 0;
-  CULTURES.push(...TEMPLATES.map((t, k) => plainCulture(t, k, k)));
-  FAMILIES.length = 0;
-}

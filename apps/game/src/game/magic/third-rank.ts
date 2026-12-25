@@ -10,7 +10,7 @@
  * - **After it** (`after`): Life for Life, a wave (Great Wave), Breaking Note breaking what is brittle,
  *   the weather kept off and water breathed (Protect with Water or Wind), and fire burning webbing.
  * - **Hooks** for the rest of the game: unseen people and beasts (drawn, struck at, striking), the
- *   wanderer's flicker and the hallucinating's blows (game/fights.ts), the sky turned
+ *   wanderer's flicker and the hallucinating's blows (game/combat/fights.ts), the sky turned
  *   (game/weather/weather.ts), missiles turned by a wall of wind (rules/ranged.ts).
  *
  * Proposed numbers, to tune in play.
@@ -26,8 +26,9 @@ import { thirdAfterOf, thirdWorkOf } from '../../rules/third-rank';
 import { chebXY } from '../../util';
 import type { Resident } from '../../world/population';
 import type { Animal } from '../../world/fauna';
-import type { Spellcasting, Struck } from './magic';
+import type { Spellcasting } from './magic';
 import type { PlaySession } from '../session';
+import type { Struck } from '../combat/struck';
 
 /** The sky turned by a spell (the focus the sky): where, when, and how. */
 export interface SkyTurn {
@@ -482,7 +483,7 @@ export class ThirdRank {
     let worth = 0;
     for (const [x, y] of tiles) {
       if (!g.map.loaded(x, y)) continue;
-      const o = OBJECT_TILES[g.map.objectAt(x, y, z)]?.name ?? 'none';
+      const o = g.map.objectName(x, y, z);
       const to = o in BRITTLE ? BRITTLE[o] : power >= SHATTER_STRONG ? STRONG[o] : undefined;
       if (to === undefined) {
         // Thin ice on the water underfoot breaks.

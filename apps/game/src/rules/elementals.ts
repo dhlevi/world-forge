@@ -19,5 +19,3 @@ export const ELEMENTAL_SPECIES: Species[] = [
   E('earth_elemental', 'earth elemental', 'earth elementals', 1.6, '#7a6a52', 'A hulking shape of packed earth and stone, slow, grinding as it moves.', 'Earth given a will: slow, and steel turns on it; its fists crush.'),
 ];
 for (const s of ELEMENTAL_SPECIES) if (!SPECIES_BY_ID.has(s.id)) SPECIES_BY_ID.set(s.id, s);
-/** Whether a species is an elemental. */
-export const isElemental = (id: string): boolean => ELEMENTAL_SPECIES.some((s) => s.id === id);

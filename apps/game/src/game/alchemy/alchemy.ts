@@ -21,12 +21,13 @@ import { Health, type PoisonType } from '../../actors/health';
 import { Illness } from '../../actors/illness';
 import { makeItem, type Item, type PotionData } from '../../actors/items/item';
 import { Needs } from '../../actors/needs';
-import { ALCH_EFFECT, DRIED_SHARE, effectsKnownAt, INGREDIENT, INGREDIENT_OF_DEF, INGREDIENTS, plantIngredientId, type Ingredient } from '../../rules/alchemy';
+import { ALCH_EFFECT, DRIED_SHARE, effectsKnownAt, INGREDIENT, INGREDIENTS, plantIngredientId, type Ingredient } from '../../rules/alchemy';
 import { WOLFSBANE_DRAUGHT } from '../../rules/oils';
 import type { LocalPlant } from '../../worker/protocol';
 import { cap } from '../../util';
 import { hashString } from '@worldforge/core/gen/rng';
 import { FieldWork } from '../field/fieldwork';
+import { ingredientOfItem } from '../../rules/magic';
 
 /** The minerals an apothecary has only now and then, the guild always (Stage A4b). */
 export const RARE_MINERALS = new Set(['min:quicksilver', 'min:cinnabar', 'min:amber']);
@@ -53,6 +54,9 @@ export const DRINK_OF: Record<string, number> = { ale: 10, wine: 9, spirits: 16,
 /** Toxicity at which the stomach turns, sickness comes, the senses go, and the body dies (before Constitution). */
 export const TOX = { turns: 30, sick: 60, senseless: 90, dies: 100 } as const;
 
+/** A brew by what goes into it, whatever it is called. */
+const brewKey = (b: { ins: BrewIn[]; base: string }) => `${b.base}|${b.ins.map((i) => `${i.id}${i.dried ? '~' : ''}`).sort().join(',')}`;
+
 export class Alchemist extends FieldWork {
   /** The local flora, by a rounded place (worker/lore.ts, `localFlora`). */
   private flora = new Map<string, LocalPlant[]>();
@@ -70,10 +74,7 @@ export class Alchemist extends FieldWork {
   // ---- Ingredients as items ----------------------------------------------------------------------
 
   /** The ingredient an item is, if it is one. */
-  ingredientOf(it: Item): Ingredient | null {
-    const id = it.ing ?? INGREDIENT_OF_DEF.get(it.def);
-    return id ? INGREDIENT.get(id) ?? null : null;
-  }
+  readonly ingredientOf = ingredientOfItem;
 
   /** An ingredient as an item: a fresh or dried plant, a mineral, or the beast's part it already is. */
   make(id: string, qty = 1, dried = false): Item | null {
@@ -198,8 +199,7 @@ export class Alchemist extends FieldWork {
     const tox = ing.effects.find((e) => e.id === 'toxin');
     const e = tox ?? [...ing.effects].sort((x, y) => y.str - x.str)[0];
     const str = this.strength(it, e.id) * RAW_SHARE;
-    if (it.qty > 1) it.qty -= 1;
-    else inv.drop(it.uid);
+    inv.takeOne(it);
     this.g.time += 60;
     const fresh = m.learn(ing.id, [e.id], ing.effects.map((x) => x.id), 'tasted');
     const felt = this.apply(e.id, str, ing.poison);
@@ -510,16 +510,16 @@ export class Alchemist extends FieldWork {
     if (!(await this.spend(seconds, 'Brewing'))) return 'You leave the brew unfinished.';
     const r = check(a, 'alchemy', { difficulty: brewDifficulty(ins), now: this.g.time });
     // Used: one of each ingredient, the base, and (unless the brew is spoilt short of a fumble) the vial.
-    for (const it of items) this.takeOne(it);
+    for (const it of items) this.inv?.takeOne(it);
     if (base === 'spirits') usePortion(inv, inv.d.items.find((i) => i.def === 'spirits' && (i.uses ?? 1) > 0)!);
-    else if (base === 'oil') this.takeOne(inv.d.items.find((i) => i.def === 'lamp_oil')!);
+    else if (base === 'oil') this.inv?.takeOne(inv.d.items.find((i) => i.def === 'lamp_oil')!);
     else {
       const skin = inv.d.items.find((i) => i.def === 'waterskin' && (i.uses ?? 0) > 0);
       if (skin) skin.uses = (skin.uses ?? 1) - 1;
     }
     const p = brewPotion(ins, base, app, r.grade);
     if (r.grade === 'fumble') {
-      this.takeOne(inv.d.items.find((i) => i.def === 'vial')!);
+      this.inv?.takeOne(inv.d.items.find((i) => i.def === 'vial')!);
       a.changed();
       return `The brew boils over and cracks the vial: the ingredients are wasted. (Alchemy: rolled ${r.roll} against ${r.chance}.)`;
     }
@@ -527,7 +527,7 @@ export class Alchemist extends FieldWork {
       a.changed();
       return `The brew goes cloudy and smells of nothing: it has come to nothing. (Alchemy: rolled ${r.roll} against ${r.chance}.)`;
     }
-    this.takeOne(inv.d.items.find((i) => i.def === 'vial')!);
+    this.inv?.takeOne(inv.d.items.find((i) => i.def === 'vial')!);
     const pot = makeItem('brew');
     pot.potion = p;
     // Of the wanderer's own making (the guilds' work asks for it: docs/design/factions.md, Stage F3).
@@ -540,9 +540,8 @@ export class Alchemist extends FieldWork {
       const ing = INGREDIENT.get(x.id)!;
       m.learn(x.id, p.effects.map((e) => e.id).filter((id) => ing.effects.some((e) => e.id === id)), ing.effects.map((e) => e.id), 'brewed');
     }
-    const key = (b: { ins: BrewIn[]; base: string }) => `${b.base}|${b.ins.map((i) => `${i.id}${i.dried ? '~' : ''}`).sort().join(',')}`;
     const kept = { ins, base, name: p.name };
-    m.d.brews = [...(m.d.brews ?? []).filter((b) => key(b) !== key(kept)), kept];
+    m.d.brews = [...(m.d.brews ?? []).filter((b) => brewKey(b) !== brewKey(kept)), kept];
     a.changed();
     const fx = p.effects.map((e) => `${ALCH_EFFECT.get(e.id)?.name ?? e.id} (${strengthWord(e.str)})`).join(', ');
     return `You grind, steep and ${app.alembic ? 'distil' : 'boil'} them${app.bench ? ' at the bench' : ''}, and pour off a ${p.name}: ${fx}. (Alchemy: rolled ${r.roll} against ${r.chance}.)`;
@@ -560,20 +559,12 @@ export class Alchemist extends FieldWork {
     });
   }
 
-  /** Takes one from a stack (or the thing). */
-  private takeOne(it: Item): void {
-    const inv = this.inv;
-    if (!inv) return;
-    if (it.qty > 1) it.qty -= 1;
-    else inv.drop(it.uid);
-  }
-
   /** Drinks a potion: each effect at its strength, its toxicity and drink; the empty vial kept. Returns the telling. */
   drinkPotion(it: Item): string {
     const a = this.s.player, p = it.potion;
     if (!a || !p) return 'That is not a potion.';
     if (p.base === 'oil') return 'It is an oil, not to be drunk: coat a weapon with it, or rub it on.';
-    this.takeOne(it);
+    this.inv?.takeOne(it);
     this.stow([makeItem('vial')]);
     this.g.time += 30;
     const felt = p.effects.map((e) => this.apply(e.id, e.str, p.poison));
@@ -593,7 +584,7 @@ export class Alchemist extends FieldWork {
     if (!app.alembic) return app.fire ? 'You need an alembic to distil.' : 'You need an alembic, and a fire under it.';
     if (!wine) return 'You need a full bottle of wine to distil.';
     if (!(await this.spend(5400, 'Distilling spirits'))) return 'You leave the still.';
-    this.takeOne(wine);
+    this.inv?.takeOne(wine);
     this.stow([makeItem('spirits')]);
     a.changed();
     return 'You distil the bottle of wine down, drop by drop, to a flask of clear, burning spirits.';
@@ -762,9 +753,8 @@ export class Alchemist extends FieldWork {
   learnBrew(ins: BrewIn[], base: BrewBase, name: string, fx: string, how: 'taught' | 'read' = 'taught'): boolean {
     const m = this.mine();
     if (!m) return false;
-    const key = (b: { ins: BrewIn[]; base: string }) => `${b.base}|${b.ins.map((i) => `${i.id}${i.dried ? '~' : ''}`).sort().join(',')}`;
     const kept = { ins, base, name };
-    const fresh = !(m.d.brews ?? []).some((b) => key(b) === key(kept));
+    const fresh = !(m.d.brews ?? []).some((b) => brewKey(b) === brewKey(kept));
     if (fresh) m.d.brews = [...(m.d.brews ?? []), kept];
     for (const x of ins) {
       const ing = INGREDIENT.get(x.id);

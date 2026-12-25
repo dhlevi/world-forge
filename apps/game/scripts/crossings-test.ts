@@ -14,7 +14,7 @@ import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { TravelGrid } from '@worldforge/core/local/travel';
 import { generateWorld } from '@worldforge/core/gen/world';
 import type { Settlement } from '@worldforge/core/gen/settlements';
-import { journeyWords } from '../src/game/travel-ui';
+import { journeyWords } from '../src/game/travel/travel-ui';
 import { FERRY_FARE } from '../src/game/water/ferries';
 import { failures, ok } from './harness';
 

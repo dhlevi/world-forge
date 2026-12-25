@@ -2,7 +2,7 @@
  * Drawing the fate cards, and the quick start: a whole character drawn from a seed, every step
  * at random but within what the world and the character allow (docs/design/creation.md).
  */
-import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { hashString, mulberry32, weighted } from '@worldforge/core/gen/rng';
 import { DECK, POSITIONS } from '../data/cards';
 import { STANDINGS } from '../data/standing';
 import { CRAFTS, SCHOOLS, TRACK, type TrackId } from '../data/occupations';
@@ -11,15 +11,6 @@ import type { StandingId } from '../components';
 import { newChoices, resolve, trackOptions, type CardDraw, type Choices, type CreationWorld } from './resolve';
 
 const rngOf = (seed: string, tag: string) => mulberry32(hashString(`${seed}|${tag}`));
-const pickW = <T>(r: () => number, items: [T, number][]): T => {
-  const total = items.reduce((s, [, w]) => s + w, 0);
-  let x = r() * total;
-  for (const [v, w] of items) {
-    x -= w;
-    if (x <= 0) return v;
-  }
-  return items[items.length - 1][0];
-};
 
 /** A spread of four different cards, each upright or reversed. */
 export function drawSpread(seed: string, n: number): CardDraw[] {
@@ -40,7 +31,7 @@ export function withBirth(ch: Choices): Choices {
 
 /** The standings likely in a place of this size. */
 export function rollStanding(r: () => number, tier: string): StandingId {
-  return pickW(r, STANDINGS.map((s) => [s.id, tier === 'city' ? s.weight.city : s.weight.town] as [StandingId, number]));
+  return weighted(r, STANDINGS.map((s) => [s.id, tier === 'city' ? s.weight.city : s.weight.town] as [StandingId, number]));
 }
 
 /** The occupations each standing most often leads to. */
@@ -83,7 +74,7 @@ export function quickStart(seed: string, culture: number, homeId: string, w: Cre
   ch = { ...ch, spend };
 
   // A run of terms.
-  const n = pickW(r, [[1, 0.15], [2, 0.35], [3, 0.3], [4, 0.2]] as [number, number][]);
+  const n = weighted(r, [[1, 0.15], [2, 0.35], [3, 0.3], [4, 0.2]] as [number, number][]);
   for (let i = 0; i < n; i++) {
     const res = resolve(ch, w);
     const open = trackOptions(res).filter((o) => !o.reason);
@@ -95,7 +86,7 @@ export function quickStart(seed: string, culture: number, homeId: string, w: Cre
     else if (i === 0 && res.path && open.some((o) => o.track.id === res.path) && r() < 0.7) track = res.path;
     else {
       const aff = AFFINITY[res.family.standing.id];
-      track = pickW(r, open.map((o) => [o.track.id, (aff[o.track.id] ?? 0.4) + (o.track.id === res.path ? 2 : 0)] as [TrackId, number]));
+      track = weighted(r, open.map((o) => [o.track.id, (aff[o.track.id] ?? 0.4) + (o.track.id === res.path ? 2 : 0)] as [TrackId, number]));
     }
     let choice: string | undefined = ch.terms.find((t) => t.track === track)?.choice;
     if (!choice && track === 'craft') choice = PARENT_CRAFT[res.family.father.trade.name] ?? CRAFTS[Math.floor(r() * CRAFTS.length)].id;

@@ -5,6 +5,7 @@
  * in play.
  */
 import { CROP, type CropDef } from '../actors/data/crops';
+import { clamp } from '../util';
 
 /** A tile of tilled ground, and what grows on it. */
 export interface Plot {
@@ -64,8 +65,6 @@ export const WATER_R = 30;
 const BED = 1.2, WINTERED = 1.15, AGAIN = 0.8;
 /** The harvest by how well the reaping went. */
 export const REAPED: Record<string, number> = { fine: 1.1, success: 1, near: 0.9, fail: 0.75, fumble: 0.55 };
-
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** An herb of alchemy grown in a bed: hardy, and it grows again when it is cut. */
 export const herbCrop = (id: string, name: string): CropDef => ({ id, name, kind: 'herb', world: 'old', seed: 'ingredient', gives: 'ingredient', n: 4, base: 4, best: 17, days: 60, frost: -40, perennial: true });

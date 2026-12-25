@@ -97,7 +97,7 @@ check('and stop hearing once they stop watching', told, 5);
 {
   const { Identity } = await import('../src/actors/components');
   const { fitMods, fitOf } = await import('../src/actors/items/fit');
-  const { toFit, fitAll } = await import('../src/game/fitting');
+  const { toFit, fitAll } = await import('../src/game/wanderer/fitting');
   const person = (folk: string, h: number, kg: number, small: boolean) => {
     const a = new Actor('person');
     a.add(new Identity({ given: 'T', full: 'T', female: false, age: 30, year: 0, folk, culture: 0, cultureName: '', people: '', homeId: '', homeName: '', standing: 'peasant' }));

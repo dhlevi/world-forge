@@ -14,9 +14,10 @@ import { emit as emitDef } from '../../rules/magic';
 import { FOE_NEAR, HELD_READY_MAX, HELD_READY_S, TRIGGER_WORDS } from '../../rules/conditions';
 import { healthOf } from '../../world/folk-fight';
 import { cap, chebXY } from '../../util';
-import type { Spellcasting, SpellTarget, Struck } from './magic';
-import { foeXY, type Foe } from '../foes';
+import type { Spellcasting, SpellTarget } from './magic';
+import { foeXY, type Foe } from '../combat/foes';
 import type { PlaySession } from '../session';
+import type { Struck } from '../combat/struck';
 
 /** A spell held ready: the spell, the power it was cast with, and until when it waits. */
 export interface HeldReady {
@@ -24,7 +25,6 @@ export interface HeldReady {
   power: number;
   until: number;
 }
-
 
 export class SpellConditions {
   held: HeldReady[] = [];
@@ -106,7 +106,7 @@ export class SpellConditions {
   }
 
   /**
-   * The wanderer's blow or shot has landed on a foe (game/fights.ts; Stage M12): the spells held ready
+   * The wanderer's blow or shot has landed on a foe (game/combat/fights.ts; Stage M12): the spells held ready
    * "when you strike" go off on them. Returns the telling, if any did.
    */
   onStrike(f: Foe): string | null {

@@ -1,6 +1,7 @@
 import type { Rng } from '../gen/rng';
 import type { KeyNote } from '../keys/flavour';
 import { DMath } from '../dmath';
+import { hash32 } from '../gen/rng';
 
 /**
  * Dungeons in the manner of Watabou's One Page Dungeon: a grid of 5 ft squares carved into rooms
@@ -392,7 +393,7 @@ export function townUnderground(
 ): Underground[] {
   if ((s.tier !== 'city' && s.tier !== 'town') || s.kind === 'tribal') return [];
   const out: Underground[] = [];
-  const u = (k: number) => hash(s.seed ^ k) / 4294967296;
+  const u = (k: number) => hash32(s.seed ^ k) / 4294967296;
   // A delve: the town is its halls under the mountain, entered by the great gate.
   if (s.delve) {
     const n = delveDistricts(s.seed, s.population).length;
@@ -464,9 +465,9 @@ const CLANS = ['Ironbrow', 'Stonehelm', 'Deepdelver', 'Goldvein', 'Anvilborn', '
  * are the homes of the clans, with a market quarter and a temple district in the larger delves.
  */
 export function delveDistricts(seed: number, population: number): DelveDistrict[] {
-  const u = (k: number) => hash(seed ^ k) / 4294967296;
+  const u = (k: number) => hash32(seed ^ k) / 4294967296;
   const n = Math.max(1, Math.min(14, Math.round(population / 2800)));
-  const clans = CLANS.slice().sort((a, b) => hash(seed ^ hashStr(a)) - hash(seed ^ hashStr(b)));
+  const clans = CLANS.slice().sort((a, b) => hash32(seed ^ hashStr(a)) - hash32(seed ^ hashStr(b)));
   const forgeNames = ['the Smiths\' Deep', 'the Foundries', 'the Anvil Halls', 'the Hammer Deeps', 'the Smelting Halls'];
   const forges = n >= 3 ? Math.max(1, Math.round(n / 3)) : n === 2 ? 1 : 0;
   // A fortress at work (docs/design/underworld.md, U4): after the halls and the first forges, the
@@ -494,9 +495,3 @@ const hashStr = (s: string) => {
   return h >>> 0;
 };
 
-/** Integer hash (as gen/rng hash32, repeated here to keep this module free of imports with side effects). */
-function hash(n: number): number {
-  n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
-  n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
-  return (n ^ (n >>> 16)) >>> 0;
-}

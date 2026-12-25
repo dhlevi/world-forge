@@ -17,14 +17,13 @@ import { Inventory } from '../../actors/items/inventory';
 import { COURSE_KM, HULLS, MEND_DAYS, mendCost, RESALE, ROW_KM, ROW_S, ROW_S_KM, soundWords, STORM, WEAR_DAY, wayOf, type Hull } from '../../rules/own-ship';
 import { FENCE_SHIP } from '../../rules/piracy';
 import { shipName } from '../../rules/ship';
-import { bearing, cap, compassWord, kmBetween } from '../../util';
+import { bearing, cap, compassWord, kmBetween, DAY } from '../../util';
 import type { MarketNode } from '../../worker/protocol';
 import type { PlaySession } from '../session';
 import { Crew, type CrewData, type Hand } from './crew';
 import type { DeckData } from './deck';
 import { RIVER_DOWN_KMH, RIVER_UP_KMH, type VoyageData } from './voyages';
 
-const DAY = 86400;
 /** How far off a haven known of is still worth a course (km). */
 const HAVEN_KM = 3000;
 type LL = [number, number];

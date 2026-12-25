@@ -10,7 +10,6 @@
  * college's members; and asking a tower's master or a witch to take one on.
  */
 import { reactive } from 'vue';
-import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import { moneyText, Skills } from '../actors/components';
@@ -21,6 +20,7 @@ import { languageLesson, languagesTaughtAt, lesson, lessonLimit, lessonPrice, ta
 import { background } from '../app/errors';
 import type { Teachable } from '../game/magic/teaching';
 import LessonsView from './views/LessonsView.vue';
+import { FollowingScreen } from './following';
 
 export interface Course {
   skill: string;
@@ -33,7 +33,7 @@ export interface Course {
   lang?: LanguageCourse;
 }
 
-export class LessonsScreen extends Screen {
+export class LessonsScreen extends FollowingScreen {
   readonly view = LessonsView;
   popup = true;
   readonly state = reactive({ message: '', version: 0 });
@@ -59,10 +59,8 @@ export class LessonsScreen extends Screen {
     }
   }
 
-  /** The view follows the wanderer: it is drawn again after each change to them. */
-  enter(): void {
-    const a = this.play.player;
-    if (a) this.whileOpen(a.watch(() => this.state.version++));
+  protected followed() {
+    return this.play.player;
   }
 
   get skills(): Skills | undefined {
@@ -96,10 +94,6 @@ export class LessonsScreen extends Screen {
     if (s.level(c.skill) >= limit - 0.05) return s.level(c.skill) >= s.cap(c.skill) - 0.05 ? 'You have gone as far as you can at it.' : 'They have nothing more to teach you.';
     if (inv.money() < c.price * hours) return `You have ${moneyText(inv.money())}.`;
     return null;
-  }
-
-  teacherWord(c: Course): string {
-    return skillWord(c.teacher);
   }
 
   /** A lesson's fee by the wanderer's name here (game/law/reputation.ts): a known trader pays less, a known rogue more. */

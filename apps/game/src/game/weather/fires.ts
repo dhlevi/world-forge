@@ -20,7 +20,7 @@
  *
  * Proposed numbers, to tune in play.
  */
-import { G, GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { G, GROUND_TILES, objectId } from '@worldforge/core/local/tiles';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { check, DC } from '../../actors/checks';
 import { Health } from '../../actors/health';
@@ -87,8 +87,8 @@ export class Fires {
   fuelAt(x: number, y: number): Fuel | null {
     const g = this.g;
     if (!g.map.loaded(x, y)) return null;
-    const gd = GROUND_TILES[g.map.groundAt(x, y, null)]?.name ?? '';
-    const ob = OBJECT_TILES[g.map.objectAt(x, y, null)]?.name ?? '';
+    const gd = g.map.groundName(x, y, null);
+    const ob = g.map.objectName(x, y, null);
     if (GROUND_TILES[g.map.groundAt(x, y, null)]?.water) return null;
     if (TREES.has(ob)) return 'tree';
     if (BRUSH.has(ob)) return 'brush';
@@ -307,12 +307,12 @@ export class Fires {
   private burnt(b: Burning): void {
     const g = this.g;
     this.burning.delete(this.key(b.x, b.y));
-    const burnt = G('burnt_ground'), ob = OBJECT_TILES[g.map.objectAt(b.x, b.y, null)]?.name ?? '';
+    const burnt = G('burnt_ground'), ob = g.map.objectName(b.x, b.y, null);
     if (TREES.has(ob)) {
       const ct = objectId('tree_burnt');
       if (ct !== undefined) g.map.setObjectAt(b.x, b.y, null, ct);
     } else if (BRUSH.has(ob) || WOOD.has(ob)) g.map.setObjectAt(b.x, b.y, null, 0);
-    const gd = GROUND_TILES[g.map.groundAt(b.x, b.y, null)]?.name ?? '';
+    const gd = g.map.groundName(b.x, b.y, null);
     if ((GRASS.has(gd) || BOARDS.has(gd))) g.map.setGroundKept(b.x, b.y, burnt);
     if (b.fuel === 'boards') for (const r of g.map.roofsIn(b.x, b.y, b.x, b.y)) {
       g.map.removeRoof(r.id);

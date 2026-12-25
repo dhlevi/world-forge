@@ -154,7 +154,7 @@ export class Trapping extends FieldWork {
   private nearRoad(x: number, y: number): boolean {
     const g = this.g;
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-      if (g.map.loaded(x + dx, y + dy) && /road|path|track|cobble|street/.test(GROUND_TILES[g.map.groundAt(x + dx, y + dy, null)]?.name ?? '')) return true;
+      if (g.map.loaded(x + dx, y + dy) && /road|path|track|cobble|street/.test(g.map.groundName(x + dx, y + dy, null))) return true;
     }
     return false;
   }
@@ -279,11 +279,7 @@ export class Trapping extends FieldWork {
   async act(what: string, x: number, y: number): Promise<void> {
     const g = this.g, a = this.s.player, inv = this.inv;
     if (!a || !inv) return;
-    const why = this.actions(x, y).find((t) => t.id === what)?.why;
-    if (why) {
-      this.s.say(why);
-      return;
-    }
+    if (this.refused(this.actions(x, y), what)) return;
     const p = this.pits.at(x, y);
     // The time first, a minute at a time: stopped part way, nothing is done (a pit dug or filled
     // part way is kept, to go on with).

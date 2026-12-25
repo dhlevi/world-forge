@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { faithLegend, openFaith, openRealm, store } from '../store';
+import { cap } from '@worldforge/core/lang/text';
 
 /** The faith map's key: each faith's colour; a click opens the faith. Hidden while a realm is open (its own key shows then). */
 const open = ref(true);
 const rgb = (c: [number, number, number]) => `rgb(${c.join(',')})`;
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 </script>
 
 <template>

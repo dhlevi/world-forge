@@ -18,11 +18,11 @@
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { personName } from '@worldforge/core/lore/names';
-import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { lookFor } from '../../worker/people';
 import { creatureOf } from '../../worker/denizens';
-import type { PlaceRoom, PlacedPerson, Spot } from '../../worker/protocol';
+import type { PlaceRoom, PlacedPerson } from '../../worker/protocol';
 import type { PlaySession } from '../session';
+import { roomSpots } from './room-spots';
 
 /** A kind of people who live in a place: their words, their trade, the day they keep, and whether they set on strangers. */
 export interface Folk {
@@ -91,20 +91,10 @@ export class Dwellers {
 
   constructor(private readonly s: PlaySession) {}
 
-  /** The open tiles of a room, from its middle outward. */
-  private spots(r: PlaceRoom): Spot[] {
-    const g = this.s.game, out: Spot[] = [];
-    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
-      if (g.map.loaded(x, y) && g.map.passableAt(x, y, r.z) && OBJECT_TILES[g.map.objectAt(x, y, r.z)]?.name === 'none') out.push({ x, y, z: r.z });
-    }
-    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-    return out.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy) || a.x - b.x || a.y - b.y);
-  }
-
   /** Makes a room group's people: named, dressed by their part, standing about the room. */
   private make(r: PlaceRoom, key: string, folk: Folk, n: number, wave: number): PlacedPerson[] {
     const s = this.s, seed = s.o.settings.seed;
-    const tiles = this.spots(r);
+    const tiles = roomSpots(this.s.game.map, r);
     if (!tiles.length) return [];
     const ci = s.townCulture() ?? [...s.people.all()][0]?.p.culture ?? 0;
     const rnd = mulberry32(hashString(`${seed}#dwellers#${key}#${wave}`));

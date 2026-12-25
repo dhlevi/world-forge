@@ -1,7 +1,7 @@
 /**
  * Others in the trade (docs/design/quests.md, Rivals): the adventurers who want the same work as the wanderer, one or two to a town and
  * more to a city. Who they are is worked out from the world's seed, the same each time; what they are at, and what has passed between
- * them and the wanderer, is kept by game/rivals.ts. Proposed numbers, to tune in play.
+ * them and the wanderer, is kept by game/story/rivals.ts. Proposed numbers, to tune in play.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { personName } from '@worldforge/core/lore/names';

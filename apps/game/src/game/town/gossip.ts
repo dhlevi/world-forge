@@ -19,6 +19,7 @@ import { LAB_FEE, LAB_PURSE } from '../below/labyrinth';
 import { CRIME_WORDS } from '../../world/law';
 import type { SiteInfo } from '../../worker/protocol';
 import type { PlaySession } from '../session';
+import { pickOf, ordinalEnd } from '../../util';
 
 /** A note pinned up: its title and its words, and who put it up. */
 export interface Gossip {
@@ -153,13 +154,12 @@ export const NONSENSE: ((a: string, b: string) => [string, string])[] = [
 export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
   const g = s.game, week = Math.floor(g.time / (7 * 86400));
   const rnd = mulberry32(hashString(`${s.o.settings.seed}#gossip#${site.id}#${week}`));
-  const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length) % xs.length];
   const folk = [...s.people.all()].filter((r) => r.p.template !== 'bandit' && r.p.age >= 16).map((r) => r.p.given);
   const names = folk.length >= 2 ? folk : ['Ada', 'Tam', 'Wyn', 'Garth'];
   const two = () => {
-    const a = pick(names);
-    let b = pick(names);
-    for (let i = 0; i < 4 && b === a; i++) b = pick(names);
+    const a = pickOf(rnd, names);
+    let b = pickOf(rnd, names);
+    for (let i = 0; i < 4 && b === a; i++) b = pickOf(rnd, names);
     return [a, b];
   };
   const out: Gossip[] = [];
@@ -172,13 +172,13 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
         add('Banns', `${a} and ${b} are to be wed at the temple, three days hence. Let any who know cause why they should not be bound, speak now.`, 'the temple');
         break;
       case 1:
-        add('Lost', `Lost: a ${pick(ANIMALS)} called ${pick(PETS)}, ${pick(TRAITS)}. A reward to whoever brings it home to ${a}.`, a);
+        add('Lost', `Lost: a ${pickOf(rnd, ANIMALS)} called ${pickOf(rnd, PETS)}, ${pickOf(rnd, TRAITS)}. A reward to whoever brings it home to ${a}.`, a);
         break;
       case 2:
-        add('For sale', `For sale: ${pick(FOR_SALE)}. Ask for ${a}.`, a);
+        add('For sale', `For sale: ${pickOf(rnd, FOR_SALE)}. Ask for ${a}.`, a);
         break;
       default: {
-        const [title, text] = pick(NONSENSE)(a, b);
+        const [title, text] = pickOf(rnd, NONSENSE)(a, b);
         add(title, text, a);
       }
     }
@@ -188,9 +188,9 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
     const said = t.replace(/^They say /, '').replace(/, they say\./, '.').replace(/ I would not go near it\.| Somebody saw to it\.| It will not stay empty long, mark me\.| The birds have come back, folk say\./, '');
     add(/moved into/.test(t) ? 'Beware' : 'Good news', `${said.charAt(0).toUpperCase()}${said.slice(1)}`, 'a well-wisher');
   }
-  // A great foe at work about, or master here (game/menaces.ts).
+  // A great foe at work about, or master here (game/story/menaces.ts).
   for (const [title, text, by] of s.menaces.board(site)) add(title, text, by);
-  // One gone after the board's own work, and not come back (game/rivals.ts).
+  // One gone after the board's own work, and not come back (game/story/rivals.ts).
   for (const line of s.rivals.news(site.lon, site.lat).filter((t) => /should have been back/.test(t)).slice(0, 1)) add('Not come back', line, 'a friend');
   // Word from the ships, in a port (game/water/sea-news.ts; water.md, W5).
   for (const line of seaNews(s, site.id).slice(0, 2)) add('Word from the ships', line, 'the harbour master');
@@ -227,7 +227,7 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
   if (site.endless && rnd() < 0.5) {
     const mine = Math.max(0, ...s.endless.sites.filter((e) => e.name === site.endless).map((e) => s.endless.record(e.id).deepest));
     const best = Math.max(cityRecord(site.endless), mine);
-    add(`${site.endless.charAt(0).toUpperCase()}${site.endless.slice(1)}`, `Of all who have gone down ${site.endless}, none has come back from deeper than the ${best}${ordinal(best)} level${mine >= best && mine > cityRecord(site.endless) ? ', and that was the stranger now in the town' : ''}. It is never the same twice. The city answers for no one who goes down.`, 'a well-wisher');
+    add(`${site.endless.charAt(0).toUpperCase()}${site.endless.slice(1)}`, `Of all who have gone down ${site.endless}, none has come back from deeper than the ${best}${ordinalEnd(best)} level${mine >= best && mine > cityRecord(site.endless) ? ', and that was the stranger now in the town' : ''}. It is never the same twice. The city answers for no one who goes down.`, 'a well-wisher');
   }
   // The dead of a great sickness past (H1): hands wanted.
   if (s.epidemics.lossIn(site.id) > 0.01) add('Hands wanted', `Hands wanted, at good wages, in the yards, the fields and the shops: so many were taken by the sickness. Ask for ${names[1] ?? names[0] ?? 'the master'}.`, names[1] ?? 'a master');
@@ -242,4 +242,3 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
   return out;
 }
 
-const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th');

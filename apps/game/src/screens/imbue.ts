@@ -6,7 +6,6 @@
  * spells are offered, and the work is theirs, for a fee.
  */
 import { reactive } from 'vue';
-import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import type { SpellData } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
@@ -16,8 +15,9 @@ import type { ImbueOrder, ImbuePlan } from '../game/magic/imbuing';
 import type { SitePlace } from '../worker/protocol';
 import type { PlayScreen } from './play';
 import ImbueView from './views/ImbueView.vue';
+import { FollowingScreen } from './following';
 
-export class ImbueScreen extends Screen {
+export class ImbueScreen extends FollowingScreen {
   readonly view = ImbueView;
   popup = true;
   readonly state = reactive({ spell: 0, mode: 'use' as ImbueMode, vessel: '', anchor: '', message: '', version: 0 });
@@ -29,9 +29,8 @@ export class ImbueScreen extends Screen {
     if (sp) this.state.mode = MODES.find((m) => !modeWhy(sp, m.id))?.id ?? 'use';
   }
 
-  enter(): void {
-    const a = this.play.player;
-    if (a) this.whileOpen(a.watch(() => this.state.version++));
+  protected followed() {
+    return this.play.player;
   }
 
   /** The spells to lay: the wanderer's, or the artificer's. */

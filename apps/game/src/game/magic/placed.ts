@@ -94,8 +94,7 @@ export class PlacedSpells extends FieldWork {
     const it = this.anchor();
     if (!it) return null;
     const name = itemName(it);
-    if (it.qty > 1) it.qty--;
-    else this.inv?.drop(it.uid);
+    this.inv?.takeOne(it);
     this.s.player?.changed();
     return name;
   }
@@ -113,8 +112,7 @@ export class PlacedSpells extends FieldWork {
       const it = this.anchor();
       if (!it) return `You cast ${sp.name}, but with nothing to anchor it, it will not hold.`;
       anchor = ` The ${itemName(it)} sinks into the ground with it.`;
-      if (it.qty > 1) it.qty--;
-      else this.inv?.drop(it.uid);
+      this.inv?.takeOne(it);
     }
     const obj = g.map.objectAt(x, y, g.z);
     this.list.push({ id: this.next++, x, y, z: g.z, spell: { ...sp, elements: [...sp.elements], components: [...sp.components] }, power, owner: 'player', until: sp.duration === 'lasting' ? -1 : g.time + lasts, rest: g.time + 5, found: true, obj, n: g.ground.at(x, y).length });
@@ -300,7 +298,7 @@ export class PlacedSpells extends FieldWork {
     const gone = this.list.filter((p) => p.z === g.z && keys.has(`${p.x},${p.y}`) && beats(p.power));
     if (!gone.length) return 0;
     this.list = this.list.filter((p) => !gone.includes(p));
-    for (const p of gone) if (OBJECT_TILES[g.map.objectAt(p.x, p.y, p.z)]?.name === 'glyph') g.map.setObjectAt(p.x, p.y, p.z, 0);
+    for (const p of gone) if (g.map.objectName(p.x, p.y, p.z) === 'glyph') g.map.setObjectAt(p.x, p.y, p.z, 0);
     return gone.length;
   }
 
@@ -313,7 +311,7 @@ export class PlacedSpells extends FieldWork {
   }
 
   private whereWords(p: Placed): string {
-    const on = OBJECT_TILES[this.g.map.objectAt(p.x, p.y, p.z)]?.name ?? 'none';
+    const on = this.g.map.objectName(p.x, p.y, p.z);
     return /door/.test(on) ? 'a door' : on === 'chest' ? 'a chest' : 'the ground';
   }
 
@@ -327,7 +325,7 @@ export class PlacedSpells extends FieldWork {
     for (let dy = -TOWER_NEAR; dy <= TOWER_NEAR; dy++) for (let dx = -TOWER_NEAR; dx <= TOWER_NEAR; dx++) {
       const x = g.px + dx, y = g.py + dy, k = `${x},${y}`;
       if (this.towers.has(k)) continue;
-      const name = OBJECT_TILES[g.map.objectAt(x, y, null)]?.name;
+      const name = g.map.objectName(x, y, null);
       if (name !== 'door' && name !== 'door_open') continue;
       const bid = this.s.households.outerDoor(x, y);
       if (!bid || this.s.households.members(bid)[0]?.p.homeKind !== 'tower') continue;

@@ -6,7 +6,7 @@ import { HULLS, soundWords } from '../../rules/own-ship';
 import { cap } from '../../util';
 import type { VoyageScreen } from '../voyage';
 import { moneyWords } from '../../game/quests/words';
-import { clockWords } from '../../game/travel-ui';
+import { clockWords } from '../../game/travel/travel-ui';
 import { GOODS } from '../../actors/data/goods';
 import { LOT_KG } from '../../game/economy/cargo';
 

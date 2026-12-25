@@ -159,14 +159,6 @@ export class Tracks {
     }
   }
 
-  /** Forgets those far from a place (beyond `r` tiles), for leaving the bubble. */
-  keepNear(x: number, y: number, r: number): void {
-    for (const k of this.tiles.keys()) {
-      const [sx, sy] = k.split(','), tx = Number(sx), ty = Number(sy);
-      if (Math.abs(tx - x) > r || Math.abs(ty - y) > r) this.tiles.delete(k);
-    }
-  }
-
   /** For saving: [x, y, z (null on the ground), tracks]. */
   export(): [number, number, number | null, Track[]][] {
     const out: [number, number, number | null, Track[]][] = [];

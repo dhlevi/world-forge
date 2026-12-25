@@ -22,7 +22,6 @@
  */
 import { hashString } from '@worldforge/core/gen/rng';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
-import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { Skills } from '../../actors/components/index';
 import type { AnimalGroup } from '../../worker/protocol';
 import type { TileAction } from '../field/fieldcraft';
@@ -296,7 +295,7 @@ export class Residents extends FieldWork {
   actions(x: number, y: number): TileAction[] {
     const g = this.g, a = this.s.player;
     if (!a || g.z === null) return [];
-    const o = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name;
+    const o = g.map.objectName(x, y, g.z);
     const at = this.restingPlace();
     // At an altar or a tomb; at the heart of a curse, anywhere in it (where the wanderer stands).
     if (!at || !(o === 'altar' || o === 'tomb' || (at.cursed && x === g.px && y === g.py))) return [];

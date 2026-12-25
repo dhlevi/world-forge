@@ -55,7 +55,6 @@ function nounOf(w: string): { n: string; plural: boolean } {
 
 /** Proper names in a phrase are marked ‹like this› and kept as they are. */
 export const PROPER = (s: string) => `\u2039${s}\u203A`;
-export const unmark = (s: string) => s.replace(/[\u2039\u203A]/g, '');
 
 /** Words that stay lowercase in a name ("Lac de Belle", "al-Medina"). */
 const FUNCTION_GLOSS = new Set(['the', 'a', 'of', 'GEN', 'DEF', 'NEG', 'PST', 'FUT', 'and']);
@@ -299,7 +298,6 @@ const WH = new Set(['who', 'what', 'where', 'when', 'why', 'how', 'which', 'whom
 const AUX = new Set(['do', 'does', 'did', 'is', 'are', 'am', 'was', 'were', 'will', 'shall']);
 /** Marks that close up to the word before them, and those that open onto the word after. */
 export const CLOSING = new Set(['.', ',', ';', ':', '?', '!', '”']);
-export const OPENING = new Set(['“', '¿', '¡']);
 
 /** The question particle fixed to a word: its first syllable or so ("-ne", "-ka"). */
 function enclitic(L: Language): string {

@@ -21,17 +21,17 @@
 import type { Actor } from '../actors/actor';
 import { check, DC, type Grade, type Mod } from '../actors/checks';
 import { PART } from '../actors/components/index';
-import { Health, splintable, woundWords, type HealthWound } from '../actors/health';
+import { Health, splintable, woundWords, type HealthWound, OPEN_WOUNDS } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { Illness, ILLNESS_BY_ID } from '../actors/illness';
 import type { Item } from '../actors/items/item';
 import { usePortion } from './tasks';
+import { listAnd } from '../util';
 
 export type Treat = 'bandage' | 'clean' | 'stitch' | 'splint' | 'poultice';
 export const TREATS: Treat[] = ['clean', 'stitch', 'bandage', 'splint', 'poultice'];
 export const TREAT_NAMES: Record<Treat, string> = { bandage: 'Bandage', clean: 'Clean', stitch: 'Stitch', splint: 'Splint', poultice: 'Poultice' };
 
-const OPEN = new Set(['cut', 'stab', 'bite', 'crush', 'burn', 'frostbite']);
 /** How well it was done, by grade (none: not done at all). */
 const QUALITY: Record<Grade, number | null> = { fine: 1, success: 0.8, near: 0.55, fail: null, fumble: null };
 /** Minutes each takes. */
@@ -45,7 +45,7 @@ export interface TreatResult {
 
 /** Whether a treatment suits a wound, and if not why not (null: it suits). */
 export function unsuited(w: HealthWound, t: Treat): string | null {
-  const open = OPEN.has(w.kind);
+  const open = OPEN_WOUNDS.has(w.kind);
   switch (t) {
     case 'bandage': return !open && !(w.kind === 'fracture' && w.ruin) ? 'There is nothing to bandage.' : w.bandaged !== undefined && w.bandaged >= 0.8 ? 'It is bandaged already.' : null;
     case 'clean': return !open ? 'The skin is not broken.' : w.cleaned !== undefined ? 'It is clean already.' : w.infection !== undefined ? 'It festers already: cleaning will not help now.' : null;
@@ -200,10 +200,9 @@ export function careFor(patient: Actor, now: number, quality: number, dryRun = f
         case 'poultice': w.poultice = now; break;
       }
     }
-    if (did.length) done.push(`the ${woundWords(w)} on the ${PART.get(w.part)?.name ?? w.part} ${list(did.map((t) => ({ clean: 'cleaned', bandage: 'bandaged', stitch: 'stitched', splint: 'splinted', poultice: 'poulticed' })[t]))}`);
+    if (did.length) done.push(`the ${woundWords(w)} on the ${PART.get(w.part)?.name ?? w.part} ${listAnd(did.map((t) => ({ clean: 'cleaned', bandage: 'bandaged', stitch: 'stitched', splint: 'splinted', poultice: 'poulticed' })[t]))}`);
   }
   if (!dryRun && done.length) patient.changed();
   return { done, fee };
 }
 
-const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);

@@ -20,7 +20,7 @@ import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { check, DC, type Grade, type Mod } from '../../actors/checks';
 import { Skills } from '../../actors/components/index';
 import type { AnimalGroup, RouteStep } from '../../worker/protocol';
-import { bearing, compassWord } from '../../util';
+import { bearing, compassWord, numWord } from '../../util';
 import type { PlaySession } from '../session';
 
 /** Signs of game marked on the travel map. */
@@ -60,7 +60,6 @@ export const readAhead = (grade: Grade, level: number) => Math.round(READ[grade]
 /** How far about the hunter a trail taken up from the travel map is read at once (tiles), by Tracking. */
 export const takenUpRead = (level: number) => 8 + Math.round(Math.max(0, Math.min(100, level)) * 0.4);
 
-const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 /** Which way an offset (tiles east and south) lies, in words. */
 const way = (dx: number, dy: number) => compassWord(bearing(dx, -dy));
 const hoursWords = (s: number) => (s < 5400 ? 'about an hour old' : s < 3 * 3600 ? 'a couple of hours old' : `some ${Math.round(s / 3600)} hours old`);
@@ -203,11 +202,11 @@ export class Hunting {
 
   /** A site of traps in words: "two snares and a pit you set". */
   trapWords(t: TrapSite): string {
-    const word = (n: number, one: string, many: string) => (n === 1 ? `a ${one}` : `${NUM[n] ?? n} ${many}`);
+    const word = (n: number, one: string, many: string) => (n === 1 ? `a ${one}` : `${numWord(n)} ${many}`);
     const k = t.kinds ?? { snare: t.n, pit: 0, line: 0 };
     const parts = [k.snare ? word(k.snare, 'snare', 'snares') : '', k.pit ? word(k.pit, 'pit', 'pits') : '', k.line ? word(k.line, 'set line or net', 'set lines and nets') : ''].filter(Boolean);
     const n = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] ?? 'traps';
-    return `${n} you set${t.caught ? ` (${t.caught === t.n && t.n > 1 ? 'all' : NUM[t.caught] ?? t.caught} with a catch, if nothing has taken it)` : ''}`;
+    return `${n} you set${t.caught ? ` (${t.caught === t.n && t.n > 1 ? 'all' : numWord(t.caught)} with a catch, if nothing has taken it)` : ''}`;
   }
 
   /** Goes to a site of snares: onto the local map at its middle when near enough, else the way there is planned. */
@@ -223,7 +222,7 @@ export class Hunting {
   /** A sign in words: "the tracks of three red deer, a couple of hours old". */
   signWords(sg: GameSign): string {
     const sp = SPECIES_BY_ID.get(sg.species);
-    const who = !sp ? 'some beast' : sg.n === 1 ? `a ${sp.name}` : `${NUM[sg.n] ?? sg.n} ${sp.plural}`;
+    const who = !sp ? 'some beast' : sg.n === 1 ? `a ${sp.name}` : `${numWord(sg.n)} ${sp.plural}`;
     return `the tracks of ${who}, ${hoursWords(this.g.time - sg.made)}`;
   }
 

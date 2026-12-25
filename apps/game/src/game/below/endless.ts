@@ -16,6 +16,7 @@ import { hashString } from '@worldforge/core/gen/rng';
 import type { EndlessSite } from '../../worker/protocol';
 import { background } from '../../app/errors';
 import type { PlaySession } from '../session';
+import { ordinalEnd } from '../../util';
 
 /** Levels laid above the wanderer's, and below it (from 0: the first level). */
 const ABOVE = 2, BELOW = 5;
@@ -103,7 +104,7 @@ export class Endless {
     this.current = { site: e.id, ex: e.x, ey: e.y, visit: rec.visits, from: 0, to: BELOW, since: g.time };
     g.say(rec.visits === 1
       ? `The stair of ${e.name} goes down into the dark. It is said to have no bottom, and to be other each time it is taken.`
-      : `You go down ${e.name} again. The stair is not the one you remember: the dungeon below is made anew.${rec.deepest ? ` The deepest you have been is the ${rec.deepest}${ord(rec.deepest)} level.` : ''}`);
+      : `You go down ${e.name} again. The stair is not the one you remember: the dungeon below is made anew.${rec.deepest ? ` The deepest you have been is the ${rec.deepest}${ordinalEnd(rec.deepest)} level.` : ''}`);
     this.remake(e, true, () => {
       g.climbStairs(false);
       g.refresh();
@@ -154,7 +155,7 @@ export class Endless {
     if (d > rec.deepest) {
       const was = rec.deepest;
       rec.deepest = d;
-      if (d > 1 && (d % 5 === 0 || d === cityRecord(e.name) + 1 || was === 0)) g.say(d > cityRecord(e.name) ? `The ${d}${ord(d)} level of ${e.name}: deeper than any the city knows of has gone and come back.` : `The ${d}${ord(d)} level of ${e.name}: the deepest you have been.`);
+      if (d > 1 && (d % 5 === 0 || d === cityRecord(e.name) + 1 || was === 0)) g.say(d > cityRecord(e.name) ? `The ${d}${ordinalEnd(d)} level of ${e.name}: deeper than any the city knows of has gone and come back.` : `The ${d}${ordinalEnd(d)} level of ${e.name}: the deepest you have been.`);
     }
     // The levels laid follow the wanderer.
     const li = d - 1;
@@ -179,4 +180,3 @@ export class Endless {
   }
 }
 
-const ord = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th');

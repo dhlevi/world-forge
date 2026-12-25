@@ -86,7 +86,7 @@ export interface Resident {
   p: PlacedPerson;
   /** A curse laid on them by magic (game/magic/cursing.ts), by its kind: the Evil Eye, the Wasting and the Sleepless Doom weaken them in a fight. */
   cursed?: string;
-  /** What hunger and sickness leave of one of the wanderer's company in a fight (game/party-keep.ts; none: all of it). */
+  /** What hunger and sickness leave of one of the wanderer's company in a fight (game/party/party-keep.ts; none: all of it). */
   weary?: number;
   /** Sick today, and how badly (game/sickness/epidemics.ts): the illness, and its stage (1 to 3). */
   sick?: { id: string; stage: 1 | 2 | 3 };
@@ -199,9 +199,9 @@ export class Population {
   shoo: (x: number, y: number, z: number | null) => void = () => {};
   /** Away from the world until a time (in the cells: game/law/folk-law.ts): not brought into the bubble meanwhile. */
   isAway: (id: string, t: number) => boolean = () => false;
-  /** Those hired away by the wanderer (game/hands.ts): the town they come from is without them; they are brought in by `extra`. */
+  /** Those hired away by the wanderer (game/home/hands.ts): the town they come from is without them; they are brought in by `extra`. */
   hiredAway: (id: string) => boolean = () => false;
-  /** One of the wanderer's companions as they are (game/party.ts): used in place of one made afresh. */
+  /** One of the wanderer's companions as they are (game/party/party.ts): used in place of one made afresh. */
   keptActor: (id: string) => Actor | undefined = () => undefined;
   /** What is seen to happen among them, for the log (a greeting, a sleeper stirring). */
   onSee: (text: string) => void = () => {};
@@ -339,7 +339,7 @@ export class Population {
     return (!o || o === me) && !(t.x === g.px && t.y === g.py && t.z === g.z) && !this.animalAt(t.x, t.y, t.z);
   }
 
-  /** A person shoved to a tile (game/feats.ts), on whatever level it is: they go there, off their way. */
+  /** A person shoved to a tile (game/combat/feats.ts), on whatever level it is: they go there, off their way. */
   shoved(r: Resident, t: Spot): void {
     this.place(r, t);
     r.path = null;

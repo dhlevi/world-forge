@@ -65,7 +65,7 @@ export interface Item {
   condition: number;
   /** Uses or portions left, for things that have them. */
   uses?: number;
-  /** Fodder begun on: how much of one of them the beasts have eaten (game/livestock.ts). */
+  /** Fodder begun on: how much of one of them the beasts have eaten (game/home/livestock.ts). */
   eaten?: number;
   /** A name of its own ("patron's letter"). */
   name?: string;
@@ -101,7 +101,7 @@ export interface Item {
   quest?: string;
   /** A key's place (game/below/locks.ts): the place below whose locks it opens. */
   opens?: string;
-  /** Water carried that is foul (game/body-care.ts): the illness it may give, and the chance a drink of it does (actors/illness.ts). */
+  /** Water carried that is foul (game/wanderer/body-care.ts): the illness it may give, and the chance a drink of it does (actors/illness.ts). */
   foul?: { id: string; p: number };
   /** Clothes and armour fitted to a body (backlog C3; actors/items/fit.ts): its height and weight; `rough`: near enough, not close. */
   fit?: { h: number; kg: number; rough?: boolean };
@@ -279,4 +279,15 @@ export const fitsSize = (it: Item, max: Size): boolean => sizeRank(sizeOf(it)) <
 export function stacksWith(a: Item, b: Item): boolean {
   const d = defOf(a);
   return !!d.stack && a.def === b.def && a.mint === b.mint && a.quality === b.quality && a.make === b.make && a.condition === b.condition && a.uses === b.uses && a.name === b.name && a.ing === b.ing && JSON.stringify(a.potion ?? null) === JSON.stringify(b.potion ?? null) && JSON.stringify(a.coat ?? null) === JSON.stringify(b.coat ?? null) && !!a.small === !!b.small && a.stuff === b.stuff && a.decorated === b.decorated && a.haft === b.haft && JSON.stringify(a.set ?? null) === JSON.stringify(b.set ?? null) && a.maker === b.maker && a.kg === b.kg && spoilStage(a.def, a.aged) === spoilStage(b.def, b.aged);
+}
+
+/** Whether a thing lies within another (by its parent's uid), among things taken up together. */
+export function liesWithin(it: Item, uid: string, all: Item[]): boolean {
+  let p = it.loc && 'parent' in it.loc ? it.loc.parent : undefined;
+  for (let i = 0; p && i < 20; i++) {
+    if (p === uid) return true;
+    const up = all.find((x) => x.uid === p);
+    p = up?.loc && 'parent' in up.loc ? up.loc.parent : undefined;
+  }
+  return false;
 }

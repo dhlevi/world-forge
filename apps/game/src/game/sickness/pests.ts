@@ -22,8 +22,8 @@ import { placeBeasts } from '../quests/contract';
 import { metres } from '../quests/geo';
 import type { SitePlace } from '../../worker/protocol';
 import type { PlaySession } from '../session';
+import { DAY } from '../../util';
 
-const DAY = 86400;
 /** The places where rats get in: where grain and food are kept. */
 export const STORES = /^(granary|mill|warehouse|bakery|brewery|inn|tavern)$/;
 /** Days in each span of the rats' coming, and the chance in each (more in autumn and winter). */

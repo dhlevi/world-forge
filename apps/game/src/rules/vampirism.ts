@@ -90,5 +90,3 @@ export const SIGHTING_DAYS = 60, RUMOUR_DAYS = 30;
 export const FEED_SEEN = 0.15;
 /** The hunters in a town search out its hidden one: a chance an hour. */
 export const HUNTERS_SEARCH = 0.25;
-/** The watch's bounty on a town's vampire or were (copper). */
-export const WATCH_BOUNTY = { vampire: 80, were: 60 } as const;

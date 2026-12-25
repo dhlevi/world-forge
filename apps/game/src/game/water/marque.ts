@@ -13,11 +13,11 @@
 import { moneyText } from '../../actors/components/index';
 import { Inventory } from '../../actors/items/inventory';
 import { BOND, CROWN, CROWN_WAITS } from '../../rules/rovers';
-import { cap, listAnd } from '../../util';
+import { cap, listAnd, DAY } from '../../util';
 import type { SitePlace } from '../../worker/protocol';
 import type { PlaySession } from '../session';
 
-const DAY = 86400, HALLS = /^(keep|castle|townhall|moot|moot hall|citadel)$/;
+const HALLS = /^(keep|castle|townhall|moot|moot hall|citadel)$/;
 
 export interface Letter {
   realm: number;

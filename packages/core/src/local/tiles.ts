@@ -256,7 +256,7 @@ const OBJECT: Def[] = [
   o('workbench', '=', '#8a6a48', 'a workbench', 'A bench with tools.', { group: 'workbench', join: 'mask4' }),
   o('stool', 'h', '#9a7048', 'a stool', 'A three-legged stool.', { pass: true }),
   // Added after the first release go below.
-  // Camps (apps/game/src/game/camp.ts).
+  // Camps (apps/game/src/game/camping/camp.ts).
   o('bedroll', '=', '#8a7a5a', 'a bedroll', 'A blanket laid out to sleep on.', { pass: true }),
   o('fire_out', '*', '#6a6058', 'a dead fire', 'A ring of stones with cold ashes.', { pass: true }),
   o('windbreak', '#', '#7a6a45', 'a windbreak', 'A low wall of woven branches against the wind.'),

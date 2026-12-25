@@ -14,7 +14,7 @@
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { Skills } from '../actors/components';
-import type { Contract, Offer } from '../game/contracts';
+import type { Contract, Offer } from '../game/story/contracts';
 import type { Kind } from '../rules/contracts';
 import type { Quest } from '../game/quests';
 import { readerWith } from '../game/town/lettered';
@@ -109,7 +109,7 @@ export class NoticesScreen extends Screen {
     return w;
   }
 
-  /** What is scrawled under a notice by now, by others in the trade (game/rivals.ts). */
+  /** What is scrawled under a notice by now, by others in the trade (game/story/rivals.ts). */
   trade(q: Quest): string | null {
     void this.state.version;
     return this.play.session.rivals.board(q)?.line ?? null;
@@ -155,7 +155,7 @@ export class NoticesScreen extends Screen {
     this.state.version++;
   }
 
-  // ---- Notices of the wanderer's own (game/contracts.ts) ------------------------------------------------
+  // ---- Notices of the wanderer's own (game/story/contracts.ts) ------------------------------------------------
 
   /** Whether the wanderer is writing one; and what is in it. */
   readonly draft = reactive({ on: false, kind: 'fetch' as Kind, def: 'log', n: 4, to: '', offer: '', uids: [] as string[], pay: 0, asked: '' });

@@ -2,13 +2,13 @@
 /** Shooting and throwing: the beast, what to loose, the aim, the chance and what is in the way. */
 import { computed } from 'vue';
 import type { ShootScreen } from '../shoot';
-import { foeId, foeXY } from '../../game/foes';
+import { foeId, foeXY } from '../../game/combat/foes';
 import { itemName } from '../../actors/items/item';
+import { chanceWord } from '../../rules/ranged';
 
 const props = defineProps<{ screen: ShootScreen }>();
 const screen = props.screen;
 const st = screen.state;
-const word = (c: number) => (c >= 80 ? 'very likely' : c >= 60 ? 'a good chance' : c >= 40 ? 'an even chance' : c >= 20 ? 'a poor chance' : 'hardly a chance');
 
 /** The side of the map the card keeps to: away from the target, so that it stays in view. */
 const side = computed(() => {
@@ -71,7 +71,7 @@ const view = computed(() => {
         <p v-else-if="view.shot.blocked" class="warn">{{ view.shot.blocked[0].toUpperCase() + view.shot.blocked.slice(1) }} is in the way.</p>
         <p v-else-if="!view.shot.inRange" class="warn">Out of reach.</p>
         <p v-else class="chance" :title="view.tip">
-          {{ word(Math.round(view.shot.chance * view.shot.clear)) }} to hit ({{ Math.round(view.shot.chance * view.shot.clear) }}%)
+          {{ chanceWord(Math.round(view.shot.chance * view.shot.clear)) }} to hit ({{ Math.round(view.shot.chance * view.shot.clear) }}%)
           <span v-if="view.shot.clear < 0.99" class="dim">: {{ view.shot.chance }}% for the shot, but only {{ Math.round(view.shot.clear * 100) }}% of getting past what is in the way ({{ view.shot.cover.join(', ') }})</span>
         </p>
         <p v-if="view.m.launcher && view.m.launcher.loc?.at !== 'hand'" class="note">Your {{ itemName(view.m.launcher) }} is not in hand: taking it up takes this turn.</p>

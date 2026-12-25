@@ -1,4 +1,4 @@
-/** The wanderer called back from the dead (game/party-fate.ts): what became of the company, and what it cost. */
+/** The wanderer called back from the dead (game/party/party-fate.ts): what became of the company, and what it cost. */
 import { Screen } from '../engine/screens';
 import FateView from './views/FateView.vue';
 

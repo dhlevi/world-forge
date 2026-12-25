@@ -1,4 +1,4 @@
-import { hashString, mulberry32, type Rng, shuffle, sortByKey } from '../gen/rng';
+import { hashString, mulberry32, type Rng, shuffle, sortByKey, pick } from '../gen/rng';
 import type { Language } from './language';
 import { CONS, VOW, isVowel } from './phonemes';
 import { numberSystem } from './numbers';
@@ -124,7 +124,6 @@ const UPRIGHT = new Set<ScriptStyle>(['hanzi', 'kana', 'hangul', 'cuneiform', 'g
 const SYL_SHAPES: Prim[][] = [];
 
 const PLACE_ORDER_S = ['dental', 'alveolar', 'postalveolar', 'retroflex', 'bilabial', 'labiodental', 'alveolo-palatal', 'palatal', 'velar', 'uvular', 'pharyngeal', 'glottal'];
-const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length)];
 const DIGIT_EN = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const L_ = (...p: number[]): Prim => ({ k: 'line', p });
 const Q_ = (...p: number[]): Prim => ({ k: 'quad', p });
@@ -487,7 +486,6 @@ export class Script {
     return g;
   }
 
-
   /** Elvish consonant: a stem (short, rising or falling) with one or two bows. */
   /**
    * A Tengwar-like letter for a consonant, built from its features: the series (the bow) from
@@ -592,9 +590,6 @@ export class Script {
     return g;
   }
 
-
-
-
   private tehta(v: string): Prim[] {
     const r = this.rng(`tehta:${v}`);
     const kinds = ['dot', 'dots2', 'dots3', 'acute', 'circumflex', 'curl', 'ring', 'tilde'];
@@ -652,7 +647,6 @@ export class Script {
     this.cache.set(`abj:${key}`, g);
     return g;
   }
-
 
   private deva(key: string, vowel: boolean): Glyph {
     return this.make(`deva:${key}`, (r) => {

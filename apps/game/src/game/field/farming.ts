@@ -31,14 +31,13 @@ import { DUNG_SOIL, DUNG_TILE, STOCK, type Beast } from '../../rules/husbandry';
 import { bearing, cleared, cropOf, daylight, forecast, herbCrop, LIFT, passDay, PLANT, PLOUGH_NEAR, PLOUGH_R, PLOUGH_S, REAP, REAP_BARE, REAPED, SOIL, SOIL_MOST, SOW, stageWord, TILL, TREE, BED_TIMES, WATER, WATER_IN, WATER_R, WEED, WEED_BARE, type FieldDay, type Plot } from '../../rules/farming';
 import { INGREDIENT } from '../../rules/alchemy';
 import { HELPER, HELPERS_MOST, HOME_R, skillPace } from '../../rules/homestead';
-import { cap, chebXY } from '../../util';
+import { cap, chebXY, DAY } from '../../util';
 import { FLATTENED } from '../../rules/hauling';
 import { dayOfYear } from '../weather/calendar';
-import type { Homestead } from '../homestead';
+import type { Homestead } from '../home/homestead';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
 
-const DAY = 86400;
 /** The hours of a day its weather is taken at. */
 const HOURS = [3, 9, 15, 21];
 /** At the most, so many days are gone over one by one on coming back to a homestead. */
@@ -291,7 +290,7 @@ export class Farming extends FieldWork {
     return !!p?.crop && !p.dead && (p.grow ?? 0) >= 1;
   }
 
-  /** How many tiles are tilled within `r` of a place (the tax on a homestead: game/home-world.ts). */
+  /** How many tiles are tilled within `r` of a place (the tax on a homestead: game/home/home-world.ts). */
   plotsNear(x: number, y: number, r: number): number {
     return this.plots.filter((p) => Math.abs(p.x - x) <= r && Math.abs(p.y - y) <= r).length;
   }
@@ -299,7 +298,7 @@ export class Farming extends FieldWork {
   /** What some plots of one crop give, by how well it is brought in, and the ground after it. */
   private bring(plots: Plot[], share: number): Item[] {
     const c = this.crop(plots[0])!, today = this.today(), dice = this.g.dice;
-    // (Bees kept on the homestead set the fruit and the pulse the better: game/home-works.ts.)
+    // (Bees kept on the homestead set the fruit and the pulse the better: game/home/home-works.ts.)
     const h = this.homeOf(plots[0].x, plots[0].y), bees = c.kind !== 'grain' && !!h && this.s.homeWorks.flown(h.id) ? 1.12 : 1;
     const sum = plots.reduce((t, p) => t + bearing(p, c, today), 0) * c.n * share * bees;
     const n = Math.max(share >= 1 ? 1 : 0, Math.floor(sum) + (dice.random() < sum % 1 ? 1 : 0));
@@ -424,7 +423,7 @@ export class Farming extends FieldWork {
 
   // ---- Beasts among the crops, and dung from them ------------------------------------------------------
 
-  /** Beasts in the crops (game/livestock.ts): so many tiles of those given eaten down, so hard (0 to 1). The crop they were at, or null. */
+  /** Beasts in the crops (game/home/livestock.ts): so many tiles of those given eaten down, so hard (0 to 1). The crop they were at, or null. */
   eaten(tiles: string[], n: number, hard: number, dice: () => number): string | null {
     const up = tiles.map((k) => this.at.get(k)).filter((p): p is Plot => !!p?.crop && !p.dead && (p.grow ?? 0) > 0.1);
     let what: string | null = null;
@@ -469,7 +468,7 @@ export class Farming extends FieldWork {
     return n;
   }
 
-  /** Hands left at a homestead with nothing to build (game/hands.ts): so many hours of work among its fields. What they did, if it is worth telling. */
+  /** Hands left at a homestead with nothing to build (game/home/hands.ts): so many hours of work among its fields. What they did, if it is worth telling. */
   handsTend(homeId: string, hours: number): string | null {
     const h = this.s.homesteads.list.find((q) => q.id === homeId);
     if (!h) return null;

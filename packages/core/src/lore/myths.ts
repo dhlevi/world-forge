@@ -1,6 +1,6 @@
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import type { Deity, Faith, FaithFamily } from './faiths';
-import { cap } from '../lang/text';
+import { cap, listAnd } from '../lang/text';
 
 /**
  * A faith's myths and legends: how the world was made, a story for each of its gods (or saints,
@@ -27,8 +27,6 @@ export interface FaithMyths {
   legends: Myth[];
 }
 
-const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length)];
-const list = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 const MONO = new Set<FaithFamily>(['church', 'crescent']);
 
 // ---- Themes of the gods ----------------------------------------------------------------------------
@@ -1272,7 +1270,7 @@ function creation(c: Ctx): Myth {
       title = kind === 'egg' ? 'The egg of the world' : title;
       P.push(`In the beginning there was only a great egg, floating in the dark. For ages it lay there, and within it slept ${chief.name}.`);
       P.push(`When ${chief.name} woke and broke out of the shell, the light of the egg became the sky, and its heavy yolk sank and became the earth. ${chief.name} stood between them and pushed them apart, growing taller each day, until they were set where they are now.`);
-      P.push(`From the broken shell came ${list(others.slice(0, 3).map((d) => d.name)) || 'the other gods'}. ${pick(r, [`The first ${folk} were made from the shell’s fragments, and that is why they are hard and bright.`, `The fleas upon ${chief.name}’s body became the first people.`, `The first people were made from clay by ${g(1)}, who tired, and so made the later ones by flicking mud from a rope.`])}`);
+      P.push(`From the broken shell came ${listAnd(others.slice(0, 3).map((d) => d.name)) || 'the other gods'}. ${pick(r, [`The first ${folk} were made from the shell’s fragments, and that is why they are hard and bright.`, `The fleas upon ${chief.name}’s body became the first people.`, `The first people were made from clay by ${g(1)}, who tired, and so made the later ones by flicking mud from a rope.`])}`);
       break;
     case 'giant':
     case 'void':
@@ -1290,7 +1288,7 @@ function creation(c: Ctx): Myth {
       break;
     case 'song':
       title = 'The great song';
-      P.push(`Before the world was, ${chief.name} sang in the dark, and the song was the first light. ${chief.name} taught the theme to the other powers, and they sang with her, ${list(others.slice(0, 3).map((d) => d.name)) || 'each in their turn'}, and their music became the world.`);
+      P.push(`Before the world was, ${chief.name} sang in the dark, and the song was the first light. ${chief.name} taught the theme to the other powers, and they sang with her, ${listAnd(others.slice(0, 3).map((d) => d.name)) || 'each in their turn'}, and their music became the world.`);
       P.push(`But one of the singers grew proud and wove a theme of his own, loud and discordant, and so it is that there is darkness and ruin in the world as well as light. Even so, his notes were taken up into the greater song, and nothing can be sung that was not in it from the beginning.`);
       P.push(`The ${folk} woke beneath the first stars by a still lake, before the sun and the moon were made, and that is why they love the starlight above all things.`);
       break;

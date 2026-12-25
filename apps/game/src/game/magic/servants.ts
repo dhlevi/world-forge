@@ -23,7 +23,7 @@ import { defOf, itemName, type Item } from '../../actors/items/item';
 import { Inventory } from '../../actors/items/inventory';
 import { fightOf } from '../../rules/beasts';
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
-import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { GROUND_TILES, objectId } from '@worldforge/core/local/tiles';
 import { speciesOfCarcass } from '../../world/hunting';
 import { healthOf } from '../../world/folk-fight';
 import type { Animal } from '../../world/fauna';
@@ -112,8 +112,8 @@ export class Servants {
    */
   animate(sp: SpellData, power: number, at: [number, number], lasts: number, props: Set<string>): string | null {
     const g = this.g, [x, y] = at;
-    const on = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? 'none';
-    const gr = GROUND_TILES[g.map.groundAt(x, y, g.z)]?.name ?? '';
+    const on = g.map.objectName(x, y, g.z);
+    const gr = g.map.groundName(x, y, g.z);
     const earth = props.has('solid'), force = props.has('forceful');
     let kind: GolemKind | null = null;
     if (GOLEM_STONE.has(on) && (earth || force)) kind = 'stone';
@@ -327,11 +327,6 @@ export class Servants {
   private onMap(rec: ServantRec): Animal | null {
     const a = this.animals.get(rec.id);
     return a && this.s.fauna.at(a.x, a.y) === a ? a : null;
-  }
-
-  /** Whether an animal is one of the wanderer's servants. */
-  isServant(a: Animal): boolean {
-    return !!a.servant;
   }
 
   /** Each turn: servants come in beside the wanderer, end their time, follow or wait, and fight. */

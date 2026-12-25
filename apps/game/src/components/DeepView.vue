@@ -8,7 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { DEEP_PACE, type CrossBy, type Deep, type LL } from '../game/deep/deep';
 import { moneyWords } from '../game/quests/words';
-import { clockWords, distWords, moveIn } from '../game/travel-ui';
+import { clockWords, distWords, moveIn } from '../game/travel/travel-ui';
 import type { DeepPath, DeepPlace } from '../worker/protocol';
 import { kmPerDeg } from '../util';
 

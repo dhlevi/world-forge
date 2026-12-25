@@ -96,3 +96,15 @@ export function classifyKoppen(
   }
   return out;
 }
+
+/** The climate of a Köppen class in a word: what houses are roofed and walled with goes by it. */
+export function climateOf(kp: number): 'tropic' | 'desert' | 'steppe' | 'med' | 'temperate' | 'cold' | 'polar' {
+  const code = KOPPEN_CLASSES[kp]?.code ?? 'Cfb';
+  if (code.startsWith('A')) return 'tropic';
+  if (code.startsWith('BW')) return 'desert';
+  if (code.startsWith('B')) return 'steppe';
+  if (code.startsWith('Cs')) return 'med';
+  if (code.startsWith('C')) return 'temperate';
+  if (code.startsWith('D')) return 'cold';
+  return 'polar';
+}

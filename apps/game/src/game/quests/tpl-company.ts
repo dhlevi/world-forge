@@ -1,5 +1,5 @@
 /**
- * What a companion would ask of the wanderer (docs/design/party.md, P5; game/party-cause.ts): quests of their own, asked by
+ * What a companion would ask of the wanderer (docs/design/party.md, P5; game/party/party-cause.ts): quests of their own, asked by
  * nobody else and posted nowhere, once there is trust between them. No pay: what is won is theirs to give.
  */
 import type { Template } from './template-types';

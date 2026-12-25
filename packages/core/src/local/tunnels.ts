@@ -20,7 +20,9 @@
  */
 import type { Underworld } from '../gen/underworld';
 import { G, O } from './tiles';
-import { deepLevel, tunnelParts, tunnelTitle } from './deep';
+import { deepLevel, tunnelTitle } from './deep';
+import { tunnelParts } from '../gen/deep-line';
+import { smoothNoise, tileNoise } from './noise';
 
 const CHUNK = 64;
 
@@ -117,15 +119,8 @@ interface Shape {
 
 /** A smooth noise along a line (0 to 1), its value at whole steps drawn from a hash. */
 function smooth1(v: number, key: number): number {
-  const i = Math.floor(v), q = v - i, a = th(i, key, 51), b = th(i + 1, key, 51), e = q * q * (3 - 2 * q);
+  const i = Math.floor(v), q = v - i, a = tileNoise(i, key, 51), b = tileNoise(i + 1, key, 51), e = q * q * (3 - 2 * q);
   return a + (b - a) * e;
-}
-
-/** A smooth noise over the tiles (0 to 1). */
-function smooth2(x: number, y: number, key: number): number {
-  const i = Math.floor(x), j = Math.floor(y), qx = x - i, qy = y - j, ex = qx * qx * (3 - 2 * qx), ey = qy * qy * (3 - 2 * qy);
-  const a = th(i, j, key), b = th(i + 1, j, key), c = th(i, j + 1, key), dd = th(i + 1, j + 1, key);
-  return (a + (b - a) * ex) * (1 - ey) + (c + (dd - c) * ex) * ey;
 }
 
 /**
@@ -139,13 +134,13 @@ function shapeAt(l: TunnelLine, key: number, half: number, x: number, y: number,
   if (d > 32) return null;
   const s = f * l.len, ends = Math.min(s, l.len - s);
   const wild = !l.road && !l.shaft;
-  const wid = half + (wild ? 0.7 * (th(Math.floor(x / 5), Math.floor(y / 5), 3) - 0.5) : 0);
+  const wid = half + (wild ? 0.7 * (tileNoise(Math.floor(x / 5), Math.floor(y / 5), 3) - 0.5) : 0);
   // Chambers: where the line's noise is high, the passage widens (not near its ends).
   let room = 0;
   if (!l.shaft && ends > 24) {
     const n = smooth1(s / 80, key);
     if (l.road) room = n > 0.72 ? ((n - 0.72) / 0.28) * 4 : 0;
-    else if (n > 0.6) room = ((n - 0.6) / 0.4) * (l.z !== undefined ? 4 : 9) * (0.7 + 0.6 * smooth2(x / 7, y / 7, key + 9));
+    else if (n > 0.6) room = ((n - 0.6) / 0.4) * (l.z !== undefined ? 4 : 9) * (0.7 + 0.6 * smoothNoise(x / 7, y / 7, key + 9));
   }
   const zn = wild && ends > 12 ? smooth1(s / 260, key + 5) : 0.5;
   const zone: Shape['zone'] = zn < 0.18 ? 'fungus' : zn < 0.28 ? 'crystal' : zn > 0.84 ? 'flooded' : 'plain';
@@ -154,8 +149,8 @@ function shapeAt(l: TunnelLine, key: number, half: number, x: number, y: number,
     // few tiles, and a bridge crosses it.
     let drop = false;
     if (wild && l.z === undefined && ends > 60) {
-      const p = Math.floor(s / 500), s0 = p * 500 + 250 + (th(p, l.ti, 63) - 0.5) * 200, len = 5 + 4 * th(p, l.ti, 65);
-      drop = th(p, l.ti, 61) < 0.35 && s >= s0 && s <= s0 + len;
+      const p = Math.floor(s / 500), s0 = p * 500 + 250 + (tileNoise(p, l.ti, 63) - 0.5) * 200, len = 5 + 4 * tileNoise(p, l.ti, 65);
+      drop = tileNoise(p, l.ti, 61) < 0.35 && s >= s0 && s <= s0 + len;
     }
     return { d, wid: wid + room, f, s, room, pocket: false, zone, o, ...(drop ? { drop } : {}) };
   }
@@ -163,8 +158,8 @@ function shapeAt(l: TunnelLine, key: number, half: number, x: number, y: number,
   if (wild && l.z === undefined && ends > 20) {
     const pi = Math.floor(s / 70);
     for (const p of [pi - 1, pi, pi + 1]) {
-      if (th(p, l.ti, 33) >= 0.45) continue;
-      const s0 = p * 70 + 35 + (th(p, l.ti, 31) - 0.5) * 30, sign = th(p, l.ti, 35) < 0.5 ? 1 : -1, len = 8 + 14 * th(p, l.ti, 37);
+      if (tileNoise(p, l.ti, 33) >= 0.45) continue;
+      const s0 = p * 70 + 35 + (tileNoise(p, l.ti, 31) - 0.5) * 30, sign = tileNoise(p, l.ti, 35) < 0.5 ? 1 : -1, len = 8 + 14 * tileNoise(p, l.ti, 37);
       const a = o * sign, across = s - s0;
       if ((a > 0 && a < len && Math.abs(across) < 1.4) || (a - len) * (a - len) + across * across < 2.6 * 2.6) return { d, wid: wid + room, f, s, room, pocket: true, zone, o };
     }
@@ -182,13 +177,6 @@ function nearestSigned(l: TunnelLine, x: number, y: number, segs: number[]): { d
     if (d < best.d) best = { d, f: (l.cum[i - 1] + Math.sqrt(ll) * q) / l.len, o: ll > 0 ? (ex * (y - a[1]) - ey * (x - a[0])) / Math.sqrt(ll) : 0 };
   }
   return best;
-}
-
-/** A small hash of a tile, for the walls' wandering and the loose stones. */
-function th(x: number, y: number, s: number): number {
-  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 2246822519);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 /**
@@ -260,7 +248,7 @@ export function layTunnels(
           return;
         }
         if (l.shaft) {
-          L.object[k] = th(x, y, 7) < 0.012 ? stones : 0;
+          L.object[k] = tileNoise(x, y, 7) < 0.012 ? stones : 0;
           return;
         }
         if (sh.drop && mine) {
@@ -276,15 +264,15 @@ export function layTunnels(
           }
           const B = layerAt(z - 3);
           if (!B.ground[k]) {
-            B.ground[k] = th(x, y, 71) < 0.3 ? shallow : cave;
-            B.object[k] = th(x, y, 73) < 0.06 ? stones : th(x, y, 74) < 0.01 ? O('bones') : 0;
+            B.ground[k] = tileNoise(x, y, 71) < 0.3 ? shallow : cave;
+            B.object[k] = tileNoise(x, y, 73) < 0.06 ? stones : tileNoise(x, y, 74) < 0.01 ? O('bones') : 0;
             B.area[k] = area;
           }
           return;
         }
-        const r = th(x, y, 11), off = sh.d > 1.3;
+        const r = tileNoise(x, y, 11), off = sh.d > 1.3;
         // Rock left standing in a chamber: the way splits about it.
-        if (sh.room > 2 && off && sh.d < sh.wid - 1 && !sh.pocket && th(Math.floor(x / 3), Math.floor(y / 3), 23 + l.ti) < 0.1) {
+        if (sh.room > 2 && off && sh.d < sh.wid - 1 && !sh.pocket && tileNoise(Math.floor(x / 3), Math.floor(y / 3), 23 + l.ti) < 0.1) {
           L.object[k] = rock;
           return;
         }
@@ -293,7 +281,7 @@ export function layTunnels(
           L.object[k] = off && r < 0.05 ? giant : r < 0.11 ? caps : r < 0.16 ? glow : 0;
         } else if (sh.zone === 'crystal') L.object[k] = off && r < 0.08 ? crystal : r < 0.1 ? glow : r < 0.115 ? stones : 0;
         else if (sh.zone === 'flooded') {
-          L.ground[k] = sh.room > 2 && sh.d > 2.4 && smooth2(x / 6, y / 6, key) > 0.62 ? deep : shallow;
+          L.ground[k] = sh.room > 2 && sh.d > 2.4 && smoothNoise(x / 6, y / 6, key) > 0.62 ? deep : shallow;
           L.object[k] = 0;
         } else L.object[k] = r < 0.012 ? stones : r < 0.02 ? glow : 0;
       } else if (wall && mine) {

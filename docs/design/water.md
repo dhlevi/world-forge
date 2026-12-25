@@ -9,9 +9,9 @@ five stages, decided with the user on 15 December 2026.
 
 - **The local map:** deep water (`water_deep`, `river_deep`) is swum at four seconds a tile, the
   load slowing it (game/game.ts); a Swimming check every two minutes, very easy, went under only on
-  a fumble or when spent (game/practice.ts). Drowning is a condition of the body (actors/health.ts):
+  a fumble or when spent (game/wanderer/practice.ts). Drowning is a condition of the body (actors/health.ts):
   it lowers the breath, and at its full the wanderer dies; it eases out of the water. Senseless in
-  deep water, the wanderer drowns (game/body-care.ts).
+  deep water, the wanderer drowns (game/wanderer/body-care.ts).
 - **The travel map** (navigation.md, Deep rivers; rules/crossing.ts): a route goes round by a
   bridge within a day's detour; else the party stops at the bank to swim (Swimming, harder with a
   load and in the cold) or build a throwaway raft (Survival with Carpentry, an axe and wood about).
@@ -47,7 +47,7 @@ five stages, decided with the user on 15 December 2026.
   the cold below 10 degrees (to -25) and wounds to the arms and legs. A fair swimmer (30) unladen in
   mild water keeps afloat 80 times in a hundred; no swimmer, 35; in a mail shirt, 55; with their own
   weight in gear, 2.
-- **Swimming on the local map** (game/practice.ts): a check every 30 seconds (some seven tiles).
+- **Swimming on the local map** (game/wanderer/practice.ts): a check every 30 seconds (some seven tiles).
   Each stroke tires (the physical pool, more weighed down); a failure tires much more; spent (under
   a sixth of it) a failure goes under (drowning 0.12: "Your gear drags you under... Shed it, or get
   out of the water"), even a stroke that holds swallows water, and a fumble goes under longer (0.15,
@@ -129,7 +129,7 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
 - **The travel map** (core local/travel.ts): a river cell at a crossing is no ford and no swim: over
   a bridge, footbridge or log as dry going; by a ferry 25 minutes more and the fare (or, with no
   coin, half an hour working the ferryman's rope). Routes find them as they find bridges.
-- **The route's warning** (game/travel-ui.ts): a deep river with no bridge or ferry, to swim or raft,
+- **The route's warning** (game/travel/travel-ui.ts): a deep river with no bridge or ferry, to swim or raft,
   with the wanderer's odds of swimming it ("you may drown" below even); the ferries on the way and
   their fare.
 - Tests: `crossings-test.ts` (on a real world: where they lie, the same each time, dry from bank to
@@ -205,7 +205,7 @@ settlements; the remote wild has none, but now and then a fallen tree over a sma
   `drawShip`) moving along the lane, the view following it, and the sea and coasts within 8 km of
   her deck discovered on the way, so that the route can be mapped. At sea the voyage's window keeps
   to a corner of the map, which can be panned and zoomed and the way on from the port ahead planned;
-  but not walked (game/travel.ts `heldBy`) until the ship comes in.
+  but not walked (game/travel/travel.ts `heldBy`) until the ship comes in.
 - **Courses by sea** (from play, 16 December 2026: ships had sailed a straight line between the
   ports, over the land between them). Core gen/sea-route.ts:
   - **The lanes** (worker/markets.ts): each port to its four nearest within 700 km (straight) only
@@ -302,7 +302,7 @@ servant follows the wanderer.
 
 - **Companions:** a person hired (a guard, a guide, a porter, later a hand) or who joins for a
   reason of their own, kept by id with their own sheet (skills, gear, wounds, needs in brief), saved.
-- **On the local map** they follow, fight beside the wanderer (game/fights.ts as allies), and can be
+- **On the local map** they follow, fight beside the wanderer (game/combat/fights.ts as allies), and can be
   told to wait, follow or keep watch; on the travel map they go along at the slowest one's pace.
 - **Their keep:** a wage a day, paid from the purse (owed and resented if not), and their food
   eaten from the pack or bought at an inn; unpaid or ill used, their regard falls and they leave.

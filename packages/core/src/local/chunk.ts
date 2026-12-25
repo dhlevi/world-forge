@@ -19,7 +19,7 @@ import { WayNet, type SignPost } from './way-net';
 import type { Settlement, RoadFeature } from '../gen/settlements';
 import { Biome } from '../gen/biomes';
 import { SP, type CurseHeart } from '../gen/special';
-import { distKm } from '../gen/grid';
+import { distKm, smoothstep } from '../gen/grid';
 import { curseOfHeart } from '../nature/curses';
 import { floraOf, type PlantKind, type RegionPlant } from '../nature/flora';
 import { regionAt } from '../nature/habitat';
@@ -28,9 +28,6 @@ import { G, O, OBJECT_TILES, GROUND_TILES } from './tiles';
 import { DMath } from '../dmath';
 import { widenTrunks } from './trees';
 import { type Roof } from './roofs';
-
-
-
 
 import { type WildCave } from './deep-wild';
 import { type TunnelLine } from './tunnels';
@@ -41,9 +38,6 @@ import { APRON, APRON_M, STEAD_R, Steads, type SteadWalls } from './steads';
 import { layFloors } from './chunk-floors';
 import { B_DOOR, B_DOORWAY, B_FLOOR, B_OUT, B_WALL, B_WINDOW, CHUNK, ckey, FORD_HALF_M, GAP_EVERY, GAP_M, LEVEL_M, pick, pointInPoly, ROAD_W, segCross, segDist2, squared, TILE_M, TRACK_DEG, TREE_THINNING, WAY_HW, type LocalItem, type LocalPlan, type Seg, type BuildingRaster } from './chunk-shared';
 export { CHUNK, LEVEL_M, TILE_M };
-
-
-
 
 /**
  * The local map's own version: raised whenever the same world would give different tiles (a game
@@ -60,7 +54,6 @@ export function waysideShrine(seed: number, sg: { ax: number; ay: number; bx: nu
   if ((h % 10000) / 10000 >= Math.min(0.9, len / SHRINE_EVERY_M)) return 0;
   return h & 1 ? 1 : -1;
 }
-
 
 /** Coarse terrain samples every this many tiles, interpolated between. */
 const STEP = 4;
@@ -270,11 +263,6 @@ function blended(raster: { W: number; H: number }, lon: number, lat: number, r: 
   const ia = ((i0 % W) + W) % W, ib = (ia + 1) % W, ja = j0 * W, jb = Math.min(H - 1, j0 + 1) * W;
   return (r(ja + ia) * (1 - ax) + r(ja + ib) * ax) * (1 - ay) + (r(jb + ia) * (1 - ax) + r(jb + ib) * ax) * ay;
 }
-
-const smooth = (e0: number, e1: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
 
 // ---- Biome cover -----------------------------------------------------------------------------
 
@@ -491,7 +479,7 @@ export class LocalWorld {
     const r = this.world.raster, sw = r.special ? blended(r, ll[0], ll[1], (c) => (r.special[c] === SP.canyon || r.special[c] === SP.cliff ? 1 : 0)) : 0;
     if (sw > 0.2) return true;
     const rug = Math.max(blended(r, ll[0], ll[1], (c) => RUGGED[r.biome[c]] ?? 0), sw);
-    return rug * Math.max(smooth(0.42, 0.62, vnoise(this.seed, tx, ty, 180, 51)), sw) > CRAGGY;
+    return rug * Math.max(smoothstep(0.42, 0.62, vnoise(this.seed, tx, ty, 180, 51)), sw) > CRAGGY;
   }
 
   /** What folk build of in a place, by its land and height (m), and a roll; null where nobody would settle (ice, sand, bog, cursed land). */
@@ -894,7 +882,7 @@ export class LocalWorld {
       const gx = (hP[kp + 1] - hP[kp - 1]) / (2 * TILE_M), gy = (hP[kp + P] - hP[kp - P]) / (2 * TILE_M);
       const slope = gx * gx + gy * gy;
       let gname = cv.ground;
-      const wood = smooth(1 - cv.wooded - 0.08, 1 - cv.wooded + 0.08, 0.65 * vnoise(seed, tx, ty, 40, 5) + 0.35 * vnoise(seed, tx, ty, 11, 6));
+      const wood = smoothstep(1 - cv.wooded - 0.08, 1 - cv.wooded + 0.08, 0.65 * vnoise(seed, tx, ty, 40, 5) + 0.35 * vnoise(seed, tx, ty, 11, 6));
       forest[k] = cv.wooded > 0 ? wood : 0;
       if (cv.under && wood > 0.5) gname = cv.under;
       if (b === Biome.Alpine) gname = hh > 3800 || vnoise(seed, tx, ty, 30, 7) > 0.72 ? 'snow' : slope > 0.3 ? 'scree' : 'rock';
@@ -1384,30 +1372,30 @@ export class LocalWorld {
       const cw = specialW(ll[0], ll[1], SP.canyon), kw = specialW(ll[0], ll[1], SP.cliff), sw = Math.max(cw, kw);
       const rug = Math.max(ruggedAt(ll[0], ll[1]), sw);
       if (!rug) continue;
-      const patch = Math.max(smooth(0.42, 0.62, vnoise(seed, tx, ty, 180, 51)), sw);
+      const patch = Math.max(smoothstep(0.42, 0.62, vnoise(seed, tx, ty, 180, 51)), sw);
       if (!patch) continue;
       const px = (tx + 0.5) * TILE_M, py = -(ty + 0.5) * TILE_M;
       let town = 1;
       for (const st of nearSite) {
         const d = Math.sqrt((px - st.x) * (px - st.x) + (py - st.y) * (py - st.y));
-        town = Math.min(town, smooth(st.r * 1.1, st.r * 1.1 + 60, d));
+        town = Math.min(town, smoothstep(st.r * 1.1, st.r * 1.1 + 60, d));
       }
       if (!town) continue;
       const gx = (hP[kp + 1] - hP[kp - 1]) / (2 * TILE_M), gy = (hP[kp + P] - hP[kp - P]) / (2 * TILE_M);
-      const steep = 0.55 + 0.45 * smooth(0.0004, 0.012, gx * gx + gy * gy);
-      const wet = Math.min(0.35 + 0.65 * smooth(1, PAD + 1, waterNear(x + PAD, y + PAD)), half[kp] > 0 ? 0.35 + 0.65 * smooth(2, 20, bank[kp]) : 1);
+      const steep = 0.55 + 0.45 * smoothstep(0.0004, 0.012, gx * gx + gy * gy);
+      const wet = Math.min(0.35 + 0.65 * smoothstep(1, PAD + 1, waterNear(x + PAD, y + PAD)), half[kp] > 0 ? 0.35 + 0.65 * smoothstep(2, 20, bank[kp]) : 1);
       const amp = rug * patch * steep * town * wet;
       if (amp < 0.01) continue;
       // The terraced field: flat treads 6 m apart and risers between them, broad and gentle where
       // the country is mild, narrowing to rock faces where it is rugged. Everything changes
       // smoothly with the ruggedness, so there is no step where it changes.
-      const sharp = smooth(0.25, 0.55, amp);
+      const sharp = smoothstep(0.25, 0.55, amp);
       const stepH = 6, w = 0.5 - 0.46 * sharp;
       const cliffs = sharp > 0.85;
       const height = 26 * amp * (1 + 2 * sw) * (0.6 * vnoise(seed, tx, ty, 48, 52) + 0.4 * vnoise(seed, tx, ty, 17, 53));
       const t = height / stepH, f = t - Math.floor(t);
       const road = built[k] && /^(road|track|path)$/.test(GROUND_TILES[ground[k]].name);
-      const relief = road ? height : (Math.floor(t) + smooth(0.5 - w, 0.5 + w, f)) * stepH;
+      const relief = road ? height : (Math.floor(t) + smoothstep(0.5 - w, 0.5 + w, f)) * stepH;
       elev[k] = Math.round(hP[kp] + relief);
       // A rock face, bare (no trees or plants grow on it).
       if (cliffs && !built[k] && Math.abs(f - 0.5) < w) ground[k] = G(cw > 0.3 ? 'sandstone' : biomes[k] === Biome.Alpine || biomes[k] === Biome.MontaneForest || kw > 0.3 ? 'rock' : 'scree');

@@ -8,14 +8,14 @@ import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES, objectId, type Facing, type TileDef } from '@worldforge/core/local/tiles';
 import { GameMap } from './map';
 import { Ground, inView } from './ground';
-import type { FocusView } from './focus';
-import { Camps } from './camp';
+import type { FocusView } from './wanderer/focus';
+import { Camps } from './camping/camp';
 import type { Activity } from '../actors/components';
 import { itemName } from '../actors/items/item';
 import { Discovery, FOOT_SIGHT_M } from './discovery';
 import type { LocalSite } from '../worker/protocol';
 import { bearing, cap, compassWord, Dice } from '../util';
-import { LEVEL_M, levelWords, overGround, stepBetween } from './levels';
+import { LEVEL_M, levelWords, overGround, stepBetween } from './draw/levels';
 import { greatTreeAt, greatWords, treeAt, treetops, treeWords } from './draw/trees';
 import type { FigureSpec } from '@worldforge/core/local/figures';
 import { STAIRS_DOWN, STAIRS_UP } from '../world/paths';
@@ -38,7 +38,7 @@ export const MUD_S = 0.8, PUDDLE_S = 0.2;
 export const RAMP_UP_S = 1.5;
 export const RAMP_DOWN_S = 0.4;
 
-/** How a climb went (game/practice.ts): whether the wanderer got there, and the seconds it took. */
+/** How a climb went (game/wanderer/practice.ts): whether the wanderer got there, and the seconds it took. */
 export interface Climb {
   ok: boolean;
   seconds: number;
@@ -81,7 +81,7 @@ export const SAY_MERGE_LINES = 4, SAY_MERGE_S = 600;
 
 export interface Hud {
   place: string;
-  /** The region about the wanderer, where they know its name (game/regions.ts). */
+  /** The region about the wanderer, where they know its name (game/travel/regions.ts). */
   region?: string | null;
   where: string;
   clock: string;
@@ -165,7 +165,7 @@ export class Game {
   py: number;
   /**
    * The floor the wanderer is on: a level (a building's upper storey or cellar), or null on the
-   * ground (whose level is the ground's own, game/levels.ts). Set with setFloor.
+   * ground (whose level is the ground's own, game/draw/levels.ts). Set with setFloor.
    */
   z: number | null = null;
   /** The way the wanderer faces (the last way they moved, or turned to). */
@@ -192,7 +192,7 @@ export class Game {
   onChange: () => void = () => {};
   /** Things left on the map (game/ground.ts). */
   readonly ground = new Ground();
-  /** Camps made and kept (game/camp.ts). */
+  /** Camps made and kept (game/camping/camp.ts). */
   readonly camps = new Camps();
   /** The game's own saved stream of chance (events on the road), seeded from the game's id by the session. */
   readonly dice = new Dice(0);
@@ -208,9 +208,9 @@ export class Game {
   sleepQuality = 0.6;
   /** Called whenever the clock may have moved (after every action and travel step). */
   onTime: (time: number) => void = () => {};
-  /** Walking into a fence (game/feats.ts, `bump`): gone over, or told of; null if it is none. */
+  /** Walking into a fence (game/combat/feats.ts, `bump`): gone over, or told of; null if it is none. */
   onFence: (x: number, y: number) => boolean | null = () => null;
-  /** Climbs a rock face (or a tree, a wall) of so many metres, up or down (game/practice.ts); none: it cannot be climbed. */
+  /** Climbs a rock face (or a tree, a wall) of so many metres, up or down (game/wanderer/practice.ts); none: it cannot be climbed. */
   climb: ((metres: number, up: boolean, o?: { what?: string; kind?: 'face' | 'tree' | 'wall' }) => Climb) | null = null;
   /** A climb's odds: getting there, and falling (in 100). */
   climbOdds?: (metres: number, up: boolean) => { there: number; fall: number };
@@ -222,7 +222,7 @@ export class Game {
   personAt: (x: number, y: number, z: number | null) => { name: string; lines: string[] } | null = () => null;
   /** The wanderer walks into someone (world/population.ts): what happens, in words (none: they are in the way). */
   onBump: (x: number, y: number, z: number | null) => string | null = () => null;
-  /** One of the wanderer's own on a tile: they change places, and the way is clear (game/party.ts). */
+  /** One of the wanderer's own on a tile: they change places, and the way is clear (game/party/party.ts). */
   onSwap: (x: number, y: number, z: number | null) => boolean = () => false;
   /** The wanderer makes a noise (a step, a door), for those about to hear and the ground to take their tracks. */
   onNoise: (kind: 'step' | 'door', x: number, y: number, z: number | null, dir: Facing) => void = () => {};
@@ -234,9 +234,9 @@ export class Game {
   sneaking = false;
   /** An animal of the wanderer's level on a tile, in words (world/fauna.ts); none if none (or only a bird flying over). */
   animalAt: (x: number, y: number) => string[] | null = () => null;
-  /** The name of the region about the wanderer, if they know it (game/regions.ts). */
+  /** The name of the region about the wanderer, if they know it (game/travel/regions.ts). */
   regionName: () => string | null = () => null;
-  /** The posts and pegs of the wanderer's homesteads (game/homestead.ts), for drawing; and what they are, in words. */
+  /** The posts and pegs of the wanderer's homesteads (game/home/homestead.ts), for drawing; and what they are, in words. */
   homeMarks: () => { posts: [number, number][]; sites: { x0: number; y0: number; w: number; h: number; door: [number, number] }[] } | null = () => null;
   markWords: (x: number, y: number) => string | null = () => null;
   /** What the object on a tile is, in words, where the game knows more of it than its tile says (a herb patch noticed: game/field/herbs.ts). */
@@ -269,7 +269,7 @@ export class Game {
   knownMarks: () => { x: number; y: number; r: number }[] = () => [];
   /** Fires on the local map, and their smoke (game/weather/fires.ts), for the renderer. */
   fireMarks: () => { burn: [number, number][]; smoke: [number, number, number][] } = () => ({ burn: [], smoke: [] });
-  /** What the wanderer makes out while attending (game/focus.ts), for the renderer; null when not. And what seems to come from a tile, in words. */
+  /** What the wanderer makes out while attending (game/wanderer/focus.ts), for the renderer; null when not. And what seems to come from a tile, in words. */
   focus: () => FocusView | null = () => null;
   sensed: (x: number, y: number) => string | null = () => null;
   /** On the trail read and marked (game/field/hunt.ts). */
@@ -411,15 +411,16 @@ export class Game {
   }
 
   /** A thing on the map of one of these names, underfoot or within `r` tiles (1: beside): its tile. */
-  besideObject(names: string[], r = 1): TileDef | null {
+  besideObject(names: Iterable<string>, r = 1): TileDef | null {
+    const all = new Set(names);
     return this.nearby(r, (x, y) => {
       const o = OBJECT_TILES[this.map.object(x, y)];
       // (An oven or a forge of the wanderer's own is cold between its firings: no fire to cook or warm at.)
-      return o && names.includes(o.name) && !(names.includes('hearth') && this.coldAt(x, y)) ? o : null;
+      return o && all.has(o.name) && !(all.has('hearth') && this.coldAt(x, y)) ? o : null;
     });
   }
 
-  /** Whether a fireplace on the map is one of the wanderer's own works, standing cold (game/home-works.ts). */
+  /** Whether a fireplace on the map is one of the wanderer's own works, standing cold (game/home/home-works.ts). */
   coldAt: (x: number, y: number) => boolean = () => false;
 
   isVisible(x: number, y: number): boolean {

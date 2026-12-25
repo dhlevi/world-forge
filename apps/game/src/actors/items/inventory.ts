@@ -92,7 +92,7 @@ export class Inventory extends Component {
   static readonly key = 'inventory';
   /** Silver burns the bearer (a vampire, Stage V1; set by game/magic/vampirism.ts, not saved). */
   silverBurns = false;
-  /** Load taken off the bearer by those who travel with them (kg; set by game/party.ts, not saved). */
+  /** Load taken off the bearer by those who travel with them (kg; set by game/party/party.ts, not saved). */
   helped = 0;
   constructor(public d: InventoryData) {
     super();
@@ -401,6 +401,14 @@ export class Inventory extends Component {
     this.d.items = this.d.items.filter((x) => !gone.has(x.uid));
     this.touched();
     return [it, ...inside];
+  }
+
+  /** Uses up one of a stack, or the thing itself. */
+  takeOne(it: Item): void {
+    if (it.qty > 1) {
+      it.qty -= 1;
+      this.touched();
+    } else this.drop(it.uid);
   }
 
   /** Splits `n` off a stack, left where it is; returns the new stack (not yet placed). */

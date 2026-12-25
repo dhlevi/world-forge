@@ -20,6 +20,7 @@ export const TREE_FRAMES = ['trunk', 'trunk2', 'roots', 'branch', 'leaves'] as c
 export type TreeFrame = (typeof TREE_FRAMES)[number];
 import { lookKeys, readTileset, type FrameLayer, type Picture } from './tileset-format';
 import { hash2 } from '../../util';
+import { shade } from './colour';
 
 /** Art size of one tile, px. */
 export const TILE_PX = 16;
@@ -39,12 +40,6 @@ export interface Look {
   tint: number;
   /** Drawn for a season or for snow (so not tinted for it). */
   seasonal?: boolean;
-}
-
-function shade(hex: string, k: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const f = (c: number) => Math.max(0, Math.min(255, Math.round(c * k)));
-  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 
 const hash = (x: number, y: number) => hash2(x, y);

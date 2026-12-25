@@ -181,7 +181,3 @@ export class Crossings {
   }
 }
 
-/** A crossing's name for the player. */
-export function crossingName(c: Pick<Crossing, 'kind'>): string {
-  return c.kind === 'footbridge' ? 'a footbridge' : c.kind === 'bridge' ? 'a timber bridge' : c.kind === 'ferry' ? 'a ferry' : 'a fallen tree across the river';
-}

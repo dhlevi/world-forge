@@ -10,7 +10,7 @@
  * Part of the session (game/session.ts), saved (`SaveParts.prison`), ticked after the body each
  * action (game/turn.ts).
  */
-import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { GROUND_TILES, objectId } from '@worldforge/core/local/tiles';
 import { hashString } from '@worldforge/core/gen/rng';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { Inventory } from '../../actors/items/inventory';
@@ -234,7 +234,7 @@ export class Prison {
       this.d.gear = [];
     }
     const bars = objectId('bars');
-    if (bars !== undefined && OBJECT_TILES[g.map.objectAt(cell.door[0], cell.door[1], cells.z)]?.name === 'bars_open') g.map.setObjectAt(cell.door[0], cell.door[1], cells.z, bars);
+    if (bars !== undefined && g.map.objectName(cell.door[0], cell.door[1], cells.z) === 'bars_open') g.map.setObjectAt(cell.door[0], cell.door[1], cells.z, bars);
     if (cells.pit) this.d.pit = cells.pit;
     // The longest terms are served in the pit (J4).
     const long = !base.condemned && base.until - g.time >= PIT_DAYS * 86400;
@@ -394,7 +394,7 @@ export class Prison {
     const g = this.g, map = g.map;
     if (g.z !== null) return null;
     const roofed = (x: number, y: number) => map.roofsIn(x, y, x, y).length > 0;
-    const door = (x: number, y: number) => /door|gate|portcullis|bars/.test(OBJECT_TILES[map.objectAt(x, y, null)]?.name ?? '');
+    const door = (x: number, y: number) => /door|gate|portcullis|bars/.test(map.objectName(x, y, null));
     if (!roofed(g.px, g.py)) return null;
     const seen = new Set<string>([`${g.px},${g.py}`]), stack: [number, number][] = [[g.px, g.py]];
     const tiles: [number, number][] = [], doors: [number, number][] = [];
@@ -652,7 +652,7 @@ export class Prison {
       return false;
     }
     d.doors = d.doors.filter(([a, b]) => a !== x || b !== y);
-    const o = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name, open = objectId(o === 'bars' ? 'bars_open' : 'door_open');
+    const o = g.map.objectName(x, y, g.z), open = objectId(o === 'bars' ? 'bars_open' : 'door_open');
     if (open !== undefined) g.map.setObjectAt(x, y, g.z, open);
     return true;
   }

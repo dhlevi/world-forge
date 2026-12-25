@@ -1,7 +1,7 @@
 /**
  * What becomes of the company when the wanderer falls (docs/design/party.md, P5): the fight they are left in played
  * through, briefly and unseen, by the strength of either side; who holds, who runs, who dies; and whether the
- * wanderer's body is brought away. Numbers only; the rest is in game/party-fate.ts. Proposed numbers, to tune in play.
+ * wanderer's body is brought away. Numbers only; the rest is in game/party/party-fate.ts. Proposed numbers, to tune in play.
  */
 export interface Mate {
   id: string;

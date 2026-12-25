@@ -1,7 +1,7 @@
 /**
- * Levels (game/levels.ts) on a made-up map: a lowland, a terrace a level up (a ramp), a plateau two
+ * Levels (game/draw/levels.ts) on a made-up map: a lowland, a terrace a level up (a ramp), a plateau two
  * levels higher (a rock face), and a ridge on it. Walking up a ramp, being stopped by a rock face
- * and climbing it, sight over the ground, and climbing by skill (game/practice.ts).
+ * and climbing it, sight over the ground, and climbing by skill (game/wanderer/practice.ts).
  * npx tsx apps/game/scripts/levels-test.ts (exits non-zero on a failure).
  */
 import { CHUNK } from '@worldforge/core/local/chunk';
@@ -14,8 +14,8 @@ import { startingInventory } from '../src/actors/items/inventory';
 import { Needs } from '../src/actors/needs';
 import { Game, RAMP_UP_S, STEP_S, type Hud } from '../src/game/game';
 import { GameMap } from '../src/game/map';
-import { Practice } from '../src/game/practice';
-import { levelOf, levelWords, overGround, stepBetween } from '../src/game/levels';
+import { Practice } from '../src/game/wanderer/practice';
+import { levelOf, levelWords, overGround, stepBetween } from '../src/game/draw/levels';
 import type { ChunkData } from '../src/worker/protocol';
 import { failures, ok } from './harness';
 

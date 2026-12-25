@@ -9,6 +9,7 @@ import { Inventory } from '../../actors/items/inventory';
 import { moneyWords } from '../quests';
 import type { EventData, Events } from '../events';
 import type { EventKindDef } from './kind';
+import { overWhenFought } from './shared';
 
 /** The men of the house set on the wanderer (the debt stands). */
 export function collectorsSetOn(ev: Events, e: EventData): void {
@@ -78,13 +79,7 @@ export const BRAWL: EventKindDef = {
       say(`Shouts ${ev.dir(ra)}: two men have come to blows.`);
       return true;
   },
-  tick(ev, e) {
-      if (e.people.every((x) => {
-        const r = ev.resident(x.p.id);
-        return !r || !r.fight;
-      })) ev.end(e);
-      return;
-  },
+  tick: overWhenFought,
 };
 
 export const FIRE: EventKindDef = {

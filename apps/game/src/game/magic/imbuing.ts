@@ -32,7 +32,7 @@ import { schoolsTaught, type MagicTeacher } from '../../rules/teaching';
 import { schoolOf } from '../../rules/magic';
 import type { SitePlace } from '../../worker/protocol';
 import { FieldWork } from '../field/fieldwork';
-import type { Foe } from '../foes';
+import type { Foe } from '../combat/foes';
 import type { SpellTarget } from './magic';
 import { cap } from '../../util';
 import { settable } from '../../rules/crafting';
@@ -161,7 +161,7 @@ export class Imbuing extends FieldWork {
       const stoneName = own ? itemName({ ...vessel, set: undefined, qty: 1 }) : '';
       if (own && (vessel.set!.n ?? 1) > 1) vessel.set!.n = vessel.set!.n! - 1;
       else if (own) delete vessel.set;
-      else if (an) this.useOne(an);
+      else if (an) this.inv?.takeOne(an);
       this.s.say(`${own ? `The stone set in the ${stoneName} cracks across` : an ? `The ${itemName(an)} cracks across` : 'The rune splits and blackens'} as the spell goes in, and the magic spills out and is lost.${strain}`);
       return false;
     }
@@ -174,17 +174,11 @@ export class Imbuing extends FieldWork {
     const set = an && !own ? `, set with the ${itemName({ ...an, qty: 1 })}` : own ? ', held by its own stone' : ', and cut its rune';
     // A named stone laid into a piece of jewellery is set in it (crafting.md, Jewellery).
     if (an && !own && an.def === 'gem' && an.stuff && !vessel.set && settable(vessel)) vessel.set = { stuff: an.stuff, quality: an.quality };
-    if (an && !own) this.useOne(an);
+    if (an && !own) this.inv?.takeOne(an);
     this.s.reputation.deed('mage', 1, 0);
     this.s.say(`You lay ${o.spell.name} into the ${itemName(vessel)}${set}. ${cap(imbuedWords(vessel.imbued, true, this.g.time))}${strain}`);
     a.changed();
     return true;
-  }
-
-  /** Takes one of a stack (or the thing). */
-  private useOne(it: Item): void {
-    if (it.qty > 1) it.qty--;
-    else this.inv?.drop(it.uid);
   }
 
   // ---- At work ----------------------------------------------------------------------------------
@@ -239,7 +233,7 @@ export class Imbuing extends FieldWork {
     a.changed();
   }
 
-  /** A blow struck with an imbued weapon (game/fights.ts): its spell goes into the one struck. Returns the telling, or ''. */
+  /** A blow struck with an imbued weapon (game/combat/fights.ts): its spell goes into the one struck. Returns the telling, or ''. */
   onStrike(f: Foe): string {
     const inv = this.inv, w = inv ? armsOf(inv).weapon : null;
     const im = w?.imbued;
@@ -363,11 +357,11 @@ export class Imbuing extends FieldWork {
     const vessel = inv.get(o.vessel)!, an = o.anchor === 'rune' ? null : inv.get(o.anchor);
     const kind = an ? anchorOf(an)! : { anchor: 'rune' as const, grade: Math.max(0, ['poor', 'common', 'fine', 'masterwork'].indexOf(vessel.quality)) };
     if (this.g.dice.random() < plan.crack) {
-      if (an) this.useOne(an);
+      if (an) this.inv?.takeOne(an);
       return `The artificer shakes their head over the pieces: the anchor cracked as the spell went in. "It was too much for it. I warned you." (The fee is not returned.)`;
     }
     vessel.imbued = imbuedOf(o.spell, o.mode, kind.anchor, kind.grade, this.g.time, 'an artificer');
-    if (an) this.useOne(an);
+    if (an) this.inv?.takeOne(an);
     a.changed();
     return `The artificer hands back your ${itemName(vessel)}. ${cap(imbuedWords(vessel.imbued, true, this.g.time))}`;
   }

@@ -104,7 +104,7 @@ export class WildGround {
     const m = Math.round(3 + g.dice.random() * 6);
     g.say(`The snow gives way under you, and you fall into a crevasse, ${m} m down onto a ledge of ice${rope ? '. Your rope, caught on the lip, breaks the worst of the fall' : ''}.`);
     a.get(Health)?.fall(rope ? m / 2 : m, 'a fall into a crevasse', g.time);
-    // The climb out (game/practice.ts): slow, and the longer for a bad climb, but always made in the end.
+    // The climb out (game/wanderer/practice.ts): slow, and the longer for a bad climb, but always made in the end.
     const c = g.climb?.(m, true, { what: 'the wall of ice', kind: 'face' });
     g.time += Math.max(c?.seconds ?? 0, m * 40) + (c?.ok ? 0 : 600);
     back();

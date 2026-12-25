@@ -73,11 +73,7 @@ export const HANDOVER_KINDS = new Set(['inn', 'tavern', 'market', 'civic', 'guil
 const MARK_STEP = 0.25;
 const MEANS_CAP: Record<string, number> = { destitute: 0, poor: 0.25, middling: 0.5, comfortable: 0.75, rich: 1 };
 
-
-
 /** Something the wanderer can say or do for a quest (in a talk, or at a place). */
-
-
 
 /** The beasts of the deep worth a bounty (its hunters and pests, not its bats and beetles). */
 const DEEP_PREY = ['deep_hound', 'rock_lurker', 'fungal_shambler', 'umber_burrower', 'fire_salamander'];
@@ -227,7 +223,7 @@ export class Quests implements QuestEngine {
     const rnd = mulberry32(hashString(`${this.s.o.settings.seed}#notices#${site.id}#${week}`));
     const posting = (p: SitePlace) => TEMPLATES.filter((t) => t.posts && new RegExp(t.posts).test(p.role ?? p.kind));
     const posters = site.places.filter((p) => posting(p).length).map((p) => ({ p, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.p);
-    // A great foe at work about: that comes first (game/menaces.ts).
+    // A great foe at work about: that comes first (game/story/menaces.ts).
     const out: Quest[] = this.s.menaces.notices(site).map((q) => this.known(q)), n = 3 + Math.floor(rnd() * 3) + out.length;
     // The watch's bounty on a vampire or a were seen in the town (game/magic/sightings.ts) goes up first, at the first place that posts it.
     const giverOf = (p: SitePlace): RoleRef => ({ kind: 'place', id: p.id, placeId: p.id, name: placeName(p.name), siteId: site.id, siteName: site.name, lon: p.lon, lat: p.lat });
@@ -247,7 +243,7 @@ export class Quests implements QuestEngine {
       const q = this.make(t, giver, c, seed, { lon: site.lon, lat: site.lat });
       if (q && !out.some((x) => x.title === q.title)) out.push(this.known(q));
     }
-    // Others in the trade have read them too (game/rivals.ts).
+    // Others in the trade have read them too (game/story/rivals.ts).
     this.s.rivals.post(site, out);
     return out;
   }
@@ -436,7 +432,7 @@ export class Quests implements QuestEngine {
       const near = k.near ? q.roles[k.near] : null;
       if (near?.lon !== undefined && near.lat !== undefined) out.near = { lon: near.lon, lat: near.lat, m: k.nearM ?? 300 };
       if (k.byNight) out.byNight = true;
-      // A great foe, or one of theirs: where they are is known from now (game/menaces.ts).
+      // A great foe, or one of theirs: where they are is known from now (game/story/menaces.ts).
       if (k.foe && w.menace) {
         out.foe = { id: w.menace, camp: k.foe };
         this.s.menaces.reveal(w.menace, k.foe);
@@ -787,10 +783,6 @@ export class Quests implements QuestEngine {
     this.finish(q, part);
   }
 
-
-
-
-
   // ---- What can be said or done for a quest ------------------------------------------------------------------
 
   /** The things carried that count toward a collect task, and how many (game/quests/checks.ts). */
@@ -881,7 +873,7 @@ export class Quests implements QuestEngine {
   }
 
   /**
-   * The places of the work in hand, to go to (the travel map's list, game/travel-ui.ts): the leads
+   * The places of the work in hand, to go to (the travel map's list, game/travel/travel-ui.ts): the leads
    * not yet followed, places to reach, the places and settlements the tasks of the part under way
    * are about, and the homes of the people to be talked to where they are known. One entry for each
    * place, named by what it is, with the work's title.
@@ -951,14 +943,6 @@ export class Quests implements QuestEngine {
     this.list = list.filter((q) => q && typeof q.id === 'string' && q.giver).map((q) => migrate(JSON.parse(JSON.stringify(q)))).filter((q): q is Quest => !!q);
   }
 }
-
-
-
-
-
-
-/** Whether an item is a quest's (a letter carried), so it is not sold or dropped by mistake. */
-export const questItem = (it: Item): boolean => !!it.quest;
 
 /**
  * What a quest done makes the wanderer known for (docs/design/reputation.md): fighting work (a

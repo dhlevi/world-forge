@@ -238,7 +238,7 @@ export class FolkLaw {
     const had = this.stocksAt.get(placeId);
     if (had) return had;
     const g = this.g, mid = this.square() ?? at ?? { x: g.px, y: g.py, z: g.z };
-    const free = (x: number, y: number) => g.map.loaded(x, y) && g.map.passableAt(x, y, mid.z) && (OBJECT_TILES[g.map.objectAt(x, y, mid.z)]?.name ?? 'none') === 'none' && !this.s.people.byTile.has(tileKey(x, y, mid.z));
+    const free = (x: number, y: number) => g.map.loaded(x, y) && g.map.passableAt(x, y, mid.z) && (g.map.objectName(x, y, mid.z)) === 'none' && !this.s.people.byTile.has(tileKey(x, y, mid.z));
     for (let d = 0; d <= 4; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== d || !free(mid.x + dx, mid.y + dy)) continue;
       const spot = { x: mid.x + dx, y: mid.y + dy, z: mid.z };

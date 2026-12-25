@@ -1,7 +1,7 @@
 /**
  * Focused senses (backlog N42; docs/design/npcs.md, Focused senses): how far smells carry, how surely a
  * sound or a smell is placed, and what smells of what. Numbers and words only; what is about the
- * wanderer is gathered in game/focus.ts, and drawn by game/draw/focus.ts.
+ * wanderer is gathered in game/wanderer/focus.ts, and drawn by game/draw/focus.ts.
  *
  * Proposed numbers, to tune in play.
  */

@@ -1,6 +1,7 @@
 import { type BuildStyle, buildStyle } from './style';
-import { hash32, hashString, mulberry32, sortByKey } from '../gen/rng';
+import { hash32, hashString, mulberry32, sortByKey, pick } from '../gen/rng';
 import { DMath } from '../dmath';
+import { pointInPoly, area } from '../towns/geom';
 
 /**
  * Building interiors in the manner of Watabou's Dwellings: a building footprint from the
@@ -161,15 +162,6 @@ const ROLE_LABEL: Record<string, string> = {
   'order:traders': 'Company house', 'order:bards': 'College', 'order:explorers': 'Society rooms',
 };
 
-function pointInPoly(p: Pt[], x: number, y: number): boolean {
-  let inside = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [xi, yi] = p[i], [xj, yj] = p[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
 function classify(inp: DwellingInput, areaM2: number, rnd: () => number): Kind {
   switch (inp.role) {
     case 'inn': return 'inn';
@@ -312,7 +304,6 @@ interface Program {
 function programs(kind: Kind, inp: DwellingInput, storeys: number, rnd: () => number): {
   basement: Program; floors: Program[]; attic: Program;
 } {
-  const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
   const cellar: Program = { roles: [R('Cellar', 'stair'), R('Storage')], fallback: 'Storage', surface: 'earth' };
   const loft: Program = { roles: [R('Attic', 'large')], fallback: 'Attic', merge: true, surface: 'boards' };
   switch (kind) {
@@ -465,7 +456,7 @@ function programs(kind: Kind, inp: DwellingInput, storeys: number, rnd: () => nu
         attic: loft,
       };
     case 'townhouse': {
-      const trade = (inp.role && TRADE_ROLE[inp.role]) || pick(['Shop', 'Shop', 'Workshop', 'Workshop', 'Taproom', 'Smithy', 'Bakery']);
+      const trade = (inp.role && TRADE_ROLE[inp.role]) || pick(rnd, ['Shop', 'Shop', 'Workshop', 'Workshop', 'Taproom', 'Smithy', 'Bakery']);
       const ground: Program = {
         roles: [R('Hall', 'stair'), R(trade, 'front'), R('Kitchen', 'back'), R('Pantry', 'small'), R('Parlour')],
         fallback: 'Storeroom', surface: 'flags',
@@ -479,7 +470,7 @@ function programs(kind: Kind, inp: DwellingInput, storeys: number, rnd: () => nu
       return {
         basement: { ...cellar, roles: [R('Cellar', 'stair'), R(trade === 'Taproom' || trade === 'Press room' ? 'Wine cellar' : 'Storage')] },
         floors: [ground, ...Array.from({ length: storeys - 1 }, (_, k) => upper(k + 1))],
-        attic: { ...loft, roles: [R(pick(['Attic', 'Servants\' garret', 'Attic store']), 'large')] },
+        attic: { ...loft, roles: [R(pick(rnd, ['Attic', 'Servants\' garret', 'Attic store']), 'large')] },
       };
     }
     case 'mansion':
@@ -680,7 +671,7 @@ export function generateDwelling(inp: DwellingInput): Dwelling {
   const storeys = STOREYS[kind]();
   const storeyH = kind === 'temple' ? 8 : kind === 'hall' || kind === 'mill' ? 5 : kind === 'keep' || kind === 'prison' ? 4 : kind === 'burrow' ? 2.4 : 3;
   const style = buildStyle(inp.culture, kind);
-  const fill = poly ? Math.abs(polyArea(poly)) / (nx * ny) : cells / (nx * ny);
+  const fill = poly ? Math.abs(area(poly)) / (nx * ny) : cells / (nx * ny);
   const pitchK = style?.form === 'steep' ? 1.45 : style?.form === 'low' || style?.form === 'upturned' ? 0.7 : 1;
   const roof: Roof = kind === 'keep' || kind === 'prison' || (style?.form === 'flat' && kind !== 'burrow')
     ? { type: 'flat', pitch: 0, axis: 'u' }
@@ -771,12 +762,6 @@ export function generateDwelling(inp: DwellingInput): Dwelling {
     furnish(c, d, kind, f, stairCells);
   }
   return d;
-}
-
-function polyArea(p: Pt[]): number {
-  let a = 0;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += p[j][0] * p[i][1] - p[i][0] * p[j][1];
-  return a / 2;
 }
 
 function isConvex(p: Pt[]): boolean {

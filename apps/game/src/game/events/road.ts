@@ -14,6 +14,7 @@ import { TEMPLATE_BY_ID } from '../quests/templates';
 import { moneyWords, type RoleRef } from '../quests';
 import type { EventData, Events } from '../events';
 import type { EventKindDef } from './kind';
+import { makesFor } from './shared';
 
 /** The beast at a shepherd child's flock, in words. */
 export function beastName(ev: Events, e: EventData): string {
@@ -102,8 +103,7 @@ export const WOLFBOY: EventKindDef = {
   },
   tick(ev, e, near) {
     const g = ev.s.game;
-      const x = e.people[0], r = ev.resident(x.p.id);
-      if (r && !e.done) x.p.plan[0].at = { x: g.px, y: g.py, z: null };
+      const x = e.people[0], r = makesFor(ev, e);
       if (!e.done && near(r)) {
         e.done = 'asked';
         g.say(`"There is a ${beastName(ev, e)} at our flock, over the hill! Please, will you help us?" (Talk to ${x.p.given}.)`);

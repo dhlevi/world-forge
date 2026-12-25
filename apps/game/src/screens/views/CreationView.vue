@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { cap } from '../../util';
+import { cap, an } from '../../util';
 /**
  * Character creation: the steps down the left, the step in the middle, and the character as it
  * stands on the right. Everything shown is worked out from the screen's choices.
@@ -58,7 +58,6 @@ const worlds = computed(() => {
 const homes = computed(() => screen.homes().filter((s) => s.cultureIndex === ch.value.culture).slice(0, 80));
 const options = computed(() => (res.value ? trackOptions(res.value) : []));
 const names = computed(() => (ch.value.female ? screen.names.value?.female : screen.names.value?.male)?.slice(0, 8) ?? []);
-const a = (w: string) => (/^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);
 
 function cardEffect(p: Position, id: string, reversed: boolean): string {
   const c = CARD.get(id)!;
@@ -225,7 +224,7 @@ function onMother(e: Event): void {
                 <select v-if="o.track.choice && (res.ranks[o.track.id] === undefined || o.track.choice.each)" :title="o.track.choice.each ? `${o.track.choice.label} for the next term` : ''" :value="ui.nextChoice[o.track.id] ?? screen.lastChoice(o.track.id) ?? o.track.choice.options[0].id" @change="ui.nextChoice[o.track.id] = ($event.target as HTMLSelectElement).value">
                   <option v-for="c in o.track.choice.options" :key="c.id" :value="c.id">{{ c.name }}</option>
                 </select>
-                <button @click="screen.addTerm(o.track.id)">{{ res.ranks[o.track.id] === undefined ? `Enter as ${a(o.track.ranks[0].toLowerCase())}` : 'Another term' }}</button>
+                <button @click="screen.addTerm(o.track.id)">{{ res.ranks[o.track.id] === undefined ? `Enter as ${an(o.track.ranks[0].toLowerCase())}` : 'Another term' }}</button>
                 <span v-if="res.ranks[o.track.id] !== undefined" class="dim">now {{ o.track.ranks[o.rank].toLowerCase() }}</span>
               </div>
             </div>

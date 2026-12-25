@@ -455,7 +455,7 @@ or owing, a feud, a rival, a promise) should appear as tasks in a task log, alon
 
 ### The task log, as built (stage Q3, 27 November 2026)
 
-Built in `apps/game/src/game/life.ts`, `actors/creation/hooks.ts` and `worker/ties.ts`; tested by
+Built in `apps/game/src/game/story/life.ts`, `actors/creation/hooks.ts` and `worker/ties.ts`; tested by
 `life-test.ts`.
 
 - **The start, chosen at creation.** The Finish step offers up to three starts drawn from the
@@ -549,7 +549,7 @@ draws attention and competition; the player can eliminate the competition, or jo
 
 ### The warlord, as built (24 December 2026; backlog N49)
 
-The first Big Bad. Built in `rules/menace.ts` (its kinds, steps and numbers), `game/menaces.ts` and `game/events/refugees.ts`, with its
+The first Big Bad. Built in `rules/menace.ts` (its kinds, steps and numbers), `game/story/menaces.ts` and `game/events/refugees.ts`, with its
 work in `game/quests/tpl-menace.ts`; tested by `menaces-test.ts`. In the code a Big Bad is a "menace"; the player is told of "great foes".
 Like the rivals it is reckoned with on paper, and stands on the map only where the wanderer goes.
 
@@ -597,7 +597,7 @@ Like the rivals it is reckoned with on paper, and stands on the map only where t
 hand, a place they have gone to and a memory of the wanderer. They become people only where the wanderer meets them. Nothing of a
 fight out of sight could be seen but how it ended, and a roll by skill and danger gives that.
 
-Built in `rules/rivals.ts`, `game/rivals.ts` and `game/events/rivals.ts`; tested by `rivals-test.ts`. The player is told of them as
+Built in `rules/rivals.ts`, `game/story/rivals.ts` and `game/events/rivals.ts`; tested by `rivals-test.ts`. The player is told of them as
 "others in the trade" (a rival, in this game, is also an enemy from one's own life).
 
 - **Who:** three to a city and two to a town, up to six about any place. Each is a fighter, a hunter, a delver or a courier; fair,
@@ -622,7 +622,7 @@ the town's tongue at 25 or better, or someone in the company of that people who 
 means (`game/town/lettered.ts`). The same companion reads a board out to one who cannot read it, or not all of it.
 
 The wanderer may put up notices of their own on any town's board, for the others in the trade to take. Built in
-`rules/contracts.ts` and `game/contracts.ts`; tested by `contracts-test.ts`.
+`rules/contracts.ts` and `game/story/contracts.ts`; tested by `contracts-test.ts`.
 
 - **What may be asked:**
   - **Goods** by the load (logs, planks, bricks, hay and the like, up to 400 kg), brought to the clerk's yard or to a homestead.
@@ -1059,7 +1059,7 @@ the cartographers', adventurers' and mages' halls the ruins to look into; the ph
 herbs.
 
 **Trouble at home** (`tpl_family_visit`): half the time (always, when a letter from home asks the
-wanderer to come because of it: game/life.ts), going home grows it at once to a Chapter, by what
+wanderer to come because of it: game/story/life.ts), going home grows it at once to a Chapter, by what
 is learnt there:
 
 - **A debt:** the family owes one of the town (bound on arriving): pay it yourself, ask for time
@@ -1068,7 +1068,7 @@ is learnt there:
 - **A feud:** with a household of the town: an end sought (Persuasion), blood money, or defiance;
   failing, three days of what they send against the family.
 - **What it costs** (the debt, or the blood money) goes by the family's standing (from review, 10
-  December 2026; `FAMILY_STAKE` in game/life.ts): a peasant family 60 copper, townsfolk and clergy 90,
+  December 2026; `FAMILY_STAKE` in game/story/life.ts): a peasant family 60 copper, townsfolk and clergy 90,
   a craftsman's family 140, a merchant family 260, minor nobility 420, a noble house 800, each moved
   a quarter either way by the quest's own roll.
 - **Someone missing:** a cousin gone to a ruin: the trail read there, the ruin cleared, the cousin

@@ -9,7 +9,6 @@
  *   easier each time, so nothing holds for ever; numbness only wears off. With no danger about, the time is passed at once.
  * - Webs, brambles and vines can be cut away with a blade.
  */
-import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { check, DC, type Mod } from '../../actors/checks';
 import { Health } from '../../actors/health';
 import { Traits } from '../../actors/components/traits';
@@ -65,12 +64,10 @@ export class GroundHazards extends FieldWork {
   /** Set while the hours of a dance or a sleep go by. */
   private passing = false;
 
-  private at(x: number, y: number, z: number | null): string {
-    return OBJECT_TILES[this.g.map.objectAt(x, y, z)]?.name ?? 'none';
-  }
-
   /** The chance (0 to 1) of a trait carrying the wanderer through. */
   private bears(trait: TraitId, by = 0): boolean {
+    // (A ward on the mind keeps out what works on the will: a dream, a music.)
+    if (trait === 'willpower' && this.s.magic.fx.mindTurned({ kind: 'self' })) return true;
     const v = this.s.player?.get(Traits)?.get(trait) ?? 10;
     return this.g.dice.random() < Math.max(0.05, Math.min(0.95, v * 0.05 + by));
   }
@@ -96,8 +93,8 @@ export class GroundHazards extends FieldWork {
    * the way somewhere, which stops short of it.
    */
   warn(x: number, y: number, z: number | null, quiet = false): string | null {
-    const g = this.g, o = this.at(x, y, z), w = WARN[o], k = `${x},${y},${z}`;
-    if (!w || this.s.magic.levitating() || this.at(g.px, g.py, g.z) === o || (!quiet && this.asked === k)) {
+    const g = this.g, o = this.objOn(x, y, z), w = WARN[o], k = `${x},${y},${z}`;
+    if (!w || this.s.magic.levitating() || this.objOn(g.px, g.py, g.z) === o || (!quiet && this.asked === k)) {
       this.asked = '';
       return null;
     }
@@ -118,7 +115,7 @@ export class GroundHazards extends FieldWork {
     return !!this.held;
   }
 
-  /** Limbs numbed past moving: no blow struck or turned aside (game/fights.ts, game/session-turn.ts). */
+  /** Limbs numbed past moving: no blow struck or turned aside (game/combat/fights.ts, game/session-turn.ts). */
   numb(): boolean {
     return this.held?.by === 'numb' && this.g.time < this.held.until;
   }
@@ -196,7 +193,7 @@ export class GroundHazards extends FieldWork {
     const g = this.g, a = this.s.player, h = a?.get(Health);
     if (!a || !h || this.passing) return;
     this.stones(z);
-    const o = this.at(x, y, z);
+    const o = this.objOn(x, y, z);
     if (!WARN[o]) return;
     g.stopRun = true;
     const now = g.time, rnd = () => g.dice.random();
@@ -330,7 +327,7 @@ export class GroundHazards extends FieldWork {
     const g = this.g;
     let hum = false, ward = false;
     for (let dy = -WARD_R; dy <= WARD_R; dy++) for (let dx = -WARD_R; dx <= WARD_R; dx++) {
-      const o = this.at(g.px + dx, g.py + dy, z);
+      const o = this.objOn(g.px + dx, g.py + dy, z);
       if (o === 'ward_stone') ward = true;
       else if (o === 'humming_stone' && Math.max(Math.abs(dx), Math.abs(dy)) <= HUM_R) hum = true;
     }
@@ -359,10 +356,10 @@ export class GroundHazards extends FieldWork {
 
   // ---- Drinking of the still pool ---------------------------------------------------------------
 
-  /** Whether the water beside is an enchanted pool's; if so it is drunk of, and the hours go by (game/body-care.ts). */
+  /** Whether the water beside is an enchanted pool's; if so it is drunk of, and the hours go by (game/wanderer/body-care.ts). */
   drinks(): boolean {
     const g = this.g;
-    if (!g.nearby(1, (x, y) => (this.at(x, y, g.z) === 'still_pool' ? 'pool' : null))) return false;
+    if (!g.nearby(1, (x, y) => (this.objOn(x, y, g.z) === 'still_pool' ? 'pool' : null))) return false;
     const n = this.s.needs();
     n?.drink(n.room().litres);
     g.say('You drink. The water is so cold and clear that you forget what it was you came for, and sit down by it to remember.');
@@ -384,14 +381,14 @@ export class GroundHazards extends FieldWork {
   }
 
   actions(x: number, y: number): TileAction[] {
-    const g = this.g, what = CUT[this.at(x, y, g.z)];
+    const g = this.g, what = CUT[this.objOn(x, y, g.z)];
     if (!what || this.s.state.mode !== 'local') return [];
     const blade = this.blade(), near = Math.max(Math.abs(x - g.px), Math.abs(y - g.py)) <= 1;
     return [{ id: 'cut_hazard', label: `Cut ${what} away${blade ? ` with your ${blade}` : ''}, 2 min`, why: !blade ? 'You need a blade.' : near ? null : 'Go up to them first.' }];
   }
 
   async act(_id: string, x: number, y: number): Promise<void> {
-    const g = this.g, what = CUT[this.at(x, y, g.z)];
+    const g = this.g, what = CUT[this.objOn(x, y, g.z)];
     if (!what || !this.blade() || Math.max(Math.abs(x - g.px), Math.abs(y - g.py)) > 1) return;
     if (!(await this.spend(CUT_S, `Cutting ${what} away`))) return;
     this.clear(x, y);

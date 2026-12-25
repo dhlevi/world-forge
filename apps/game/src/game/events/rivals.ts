@@ -1,5 +1,5 @@
 /**
- * Another in the trade, met (docs/design/quests.md, Rivals; game/rivals.ts, rules/rivals.ts): on the road, by a town's board, or at the very
+ * Another in the trade, met (docs/design/quests.md, Rivals; game/story/rivals.ts, rules/rivals.ts): on the road, by a town's board, or at the very
  * place the wanderer has come to for the same work; and one who did not come back, found lying where they went.
  *
  * What may be said to one: what they are at; and of a job both are after, a wager on who is first, going in together for half the pay,
@@ -12,13 +12,12 @@ import { healthOf } from '../../world/folk-fight';
 import { Inventory } from '../../actors/items/inventory';
 import { makeItem } from '../../actors/items/item';
 import { ASIDE, BENTS, dayWage, HIRES, JOINS, MANNERS, MISLED_D, WAGER } from '../../rules/rivals';
-import { cap, chebXY } from '../../util';
+import { cap, chebXY, DAY } from '../../util';
 import type { Resident } from '../../world/population';
 import type { QuestOption } from '../quests';
 import type { EventData, EventPerson, Events } from '../events';
 import type { EventKindDef } from './kind';
 
-const DAY = 86400;
 const keyOf = (e: EventData): string => e.tie ?? '';
 const jobOf = (ev: Events, e: EventData) => {
   const j = ev.s.rivals.jobOf(keyOf(e));

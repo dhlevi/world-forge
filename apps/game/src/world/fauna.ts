@@ -178,7 +178,7 @@ export interface Animal {
    * or summoned. It is moved and fights by game/magic/servants.ts, not by the herds' ways.
    */
   servant?: string;
-  /** The wanderer's own, of their homestead (game/livestock.ts), by its id there; and led by them: it goes where they go. */
+  /** The wanderer's own, of their homestead (game/home/livestock.ts), by its id there; and led by them: it goes where they go. */
   own?: string;
   led?: boolean;
   /** Unseen by magic until then (Stage M14; game/magic/third-rank.ts). */
@@ -251,7 +251,7 @@ export class Fauna {
   folkAt: (id: string) => FolkNear | 'dead' | null = () => null;
   onStrikeFolk: (a: Animal, id: string, blow: NaturalBlow) => void = () => {};
   onSetOnFolk: (a: Animal, id: string) => void = () => {};
-  /** The person it fought is gone or dead: whether it turns on another (game/threats.ts). */
+  /** The person it fought is gone or dead: whether it turns on another (game/combat/threats.ts). */
   onNextFoe: (a: Animal) => boolean = () => false;
   /** A beast dead of its wounds (or found so): its carcass is the session's to leave where it lies. */
   onDied: (species: Species, x: number, y: number, seen: boolean, lodged: Item[]) => void = () => {};
@@ -542,7 +542,7 @@ export class Fauna {
     if (this.memory.size > 3000) this.memory.delete(this.memory.keys().next().value!);
   }
 
-  /** A beast shoved to a tile (game/feats.ts): it goes there, whatever it was doing. */
+  /** A beast shoved to a tile (game/combat/feats.ts): it goes there, whatever it was doing. */
   shoved(a: Animal, x: number, y: number): void {
     if (this.byTile.get(key(a.x, a.y)) === a) this.byTile.delete(key(a.x, a.y));
     a.x = x;
@@ -574,7 +574,7 @@ export class Fauna {
   }
 
   /**
-   * Puts a beast of the wanderer's own on the map (game/livestock.ts), in the herd of its pen: it goes about
+   * Puts a beast of the wanderer's own on the map (game/home/livestock.ts), in the herd of its pen: it goes about
    * there by the herds' ways, and is not dropped or forgotten with the worker's groups.
    */
   keep(own: string, s: Species, at: { x: number; y: number }, herd: { id: string; x: number; y: number; r: number }, now: number): Animal {

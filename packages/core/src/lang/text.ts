@@ -29,4 +29,13 @@ export function tidy(s: string): string {
   return s.replace(/([a-z])\1\1+/gi, '$1$1').replace(/^./, (c) => c.toUpperCase());
 }
 
-export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A list in words: "a", "a and b", "a, b and c". */
+export const listAnd = (l: readonly string[]): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+
+/** What a number is written with to put it in order: 1 "st", 2 "nd", 11 "th". */
+export const ordinalEnd = (n: number): string => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th');
+
+/** A word with its article: "an axe", "a sword". */
+export const an = (w: string): string => `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}`;

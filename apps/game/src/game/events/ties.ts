@@ -1,11 +1,12 @@
 /**
- * The events of the wanderer's own life (game/events.ts, game/life.ts): a rival met away from home,
+ * The events of the wanderer's own life (game/events.ts, game/story/life.ts): a rival met away from home,
  * men of a feuding house, and a messenger with a letter.
  */
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import { Skills } from '../../actors/components';
 import type { EventData, Events } from '../events';
 import type { EventKindDef } from './kind';
+import { overWhenFought, makesFor } from './shared';
 
 /** The messenger hands over the letter: what it says, and what follows from it. */
 export function deliver(ev: Events, e: EventData): void {
@@ -45,8 +46,7 @@ export const RIVAL: EventKindDef = {
   },
   tick(ev, e, near) {
     const g = ev.s.game;
-      const x = e.people[0], r = ev.resident(x.p.id);
-      if (r && !e.done) x.p.plan[0].at = { x: g.px, y: g.py, z: null };
+      const x = e.people[0], r = makesFor(ev, e);
       if (!e.done && near(r)) {
         e.done = 'met';
         g.say(`${x.p.given} stops in front of you. "So. We meet again, away from home." (Talk to ${x.p.given}.)`);
@@ -79,13 +79,7 @@ export const FEUD: EventKindDef = {
       say(`Two men of ${house} come at you: "This is for what your family did!"`);
       return true;
   },
-  tick(ev, e) {
-      if (e.people.every((x) => {
-        const r = ev.resident(x.p.id);
-        return !r || !r.fight;
-      })) ev.end(e);
-      return;
-  },
+  tick: overWhenFought,
 };
 
 export const MESSENGER: EventKindDef = {
@@ -102,10 +96,6 @@ export const MESSENGER: EventKindDef = {
       return true;
   },
   tick(ev, e, near) {
-    const g = ev.s.game;
-      const x = e.people[0], r = ev.resident(x.p.id);
-      if (r && !e.done) x.p.plan[0].at = { x: g.px, y: g.py, z: null };
-      if (!e.done && near(r)) deliver(ev, e);
-      return;
+    if (near(makesFor(ev, e)) && !e.done) deliver(ev, e);
   },
 };

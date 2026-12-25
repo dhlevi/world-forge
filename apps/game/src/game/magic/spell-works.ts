@@ -4,7 +4,7 @@
  * properties' additions (game/magic/spell-effects.ts). Split from the casting (game/magic/magic.ts,
  * `Spellcasting`), which reaches, pays and calls `work` (architecture review, 18 December 2026).
  */
-import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { GROUND_TILES, objectId } from '@worldforge/core/local/tiles';
 import { Magic, Pools, type SpellData } from '../../actors/components/index';
 import { type WoundKind } from '../../actors/health';
 import { Illness } from '../../actors/illness';
@@ -18,19 +18,16 @@ import { opinionWords } from '../../world/opinions';
 import { chebXY } from '../../util';
 import { FieldWork } from '../field/fieldwork';
 import { Cursing } from './cursing';
-import type { Spellcasting, Struck } from './magic';
+import type { Spellcasting } from './magic';
 import type { PlaySession } from '../session';
+import { posOf } from '../combat/struck';
+import type { Struck } from '../combat/struck';
 
 /** Short Step (Stage M13): so many paces, and one more a point of power. */
 export const MISTY_PACES = 3;
 
 /** Jump (Stage M12): so many paces, and one more for each two points of power. */
 export const JUMP_PACES = 2;
-
-/** Where a struck creature stands. */
-export function posOf(s: Struck, px: number, py: number): [number, number] {
-  return s.kind === 'self' ? [px, py] : s.kind === 'beast' ? [s.a.x, s.a.y] : [s.r.x, s.r.y];
-}
 
 export class SpellWorks extends FieldWork {
   constructor(s: PlaySession, private readonly mc: Spellcasting) {
@@ -60,9 +57,9 @@ export class SpellWorks extends FieldWork {
       // The mind: fear and anguish, not wounds.
       if (props.has('mental') && props.size <= 2) {
         if (s.kind === 'self') {
-          const P = this.s.player?.get(Pools);
-          if (P) P.d.mentBurst.value = Math.max(0, P.d.mentBurst.value - power * 6);
-          told.push('your thoughts reel');
+          const P = this.s.player?.get(Pools), kept = this.mc.mindKept(power);
+          if (P && !kept) P.d.mentBurst.value = Math.max(0, P.d.mentBurst.value - power * 6);
+          told.push(kept ?? 'your thoughts reel');
         } else if (this.mc.resists(s, power)) told.push(`${this.mc.nameOf(s)} shrugs it off`);
         else {
           if (s.kind === 'beast') this.s.fauna.scare(s.a, g);
@@ -175,7 +172,7 @@ export class SpellWorks extends FieldWork {
     }
     // Shaping the ground (Stage M5): rubble and stones cleared, or a pit dug in bare earth.
     if (props.has('solid') && !props.has('hot') && !props.has('airy') && !props.has('cold')) {
-      const [x, y] = at, on = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? 'none';
+      const [x, y] = at, on = g.map.objectName(x, y, g.z);
       if (['rubble', 'stones', 'boulder', 'scree'].includes(on)) {
         g.map.setObjectAt(x, y, g.z, 0);
         g.refresh();

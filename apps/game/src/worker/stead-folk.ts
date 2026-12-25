@@ -3,7 +3,7 @@
  * a couple with their children on a farm, a couple or one alone on a croft, a hunter or a hermit in a
  * lodge; of the land's people, at the work of the place by day, at their table at noon and evening, and
  * abed by night. The same world and homestead always give the same people. The game makes settlers who
- * come to live by the wanderer's homestead the same way (game/neighbours.ts).
+ * come to live by the wanderer's homestead the same way (game/home/neighbours.ts).
  */
 import { TILE_M, type LocalWorld } from '@worldforge/core/local/chunk';
 import type { SteadPlan } from '@worldforge/core/local/steads';
@@ -14,6 +14,7 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { cultureOf } from './catalogue';
 import { lookFor } from './people';
 import type { PlacedPerson, PlanStop, Spot } from './protocol';
+import { pickOf } from '../util';
 
 /** What they live by, by the kind of place (head, then the grown others). */
 const TRADES: Record<string, [string[], string[]]> = {
@@ -36,13 +37,12 @@ export interface SteadSoul {
 /** The household of a homestead, by its seed and the land's people. */
 export function steadHousehold(plan: SteadPlan, culture: number): SteadSoul[] {
   const r = mulberry32(plan.site.seed ^ 0x3f01c), [heads, others] = TRADES[plan.site.kind];
-  const pick = <T>(xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length];
   const woman = r() < (plan.site.kind === 'lodge' ? 0.3 : 0.15), age = 24 + Math.floor(r() * 32);
   const head = personName(culture, woman, r), family = head.full.slice(head.given.length).trim();
-  const out: SteadSoul[] = [{ name: head.full, given: head.given, female: woman, age, trade: pick(heads), role: 'head', traits: traits(r).slice(0, 2) }];
+  const out: SteadSoul[] = [{ name: head.full, given: head.given, female: woman, age, trade: pickOf(r, heads), role: 'head', traits: traits(r).slice(0, 2) }];
   const kin = (female: boolean, a: number, role: string) => {
     const n = personName(culture, female, r);
-    out.push({ name: family ? `${n.given} ${family}` : n.full, given: n.given, female, age: a, trade: a < 13 ? 'child' : pick(others), role, traits: a >= 14 ? traits(r).slice(0, 2) : [] });
+    out.push({ name: family ? `${n.given} ${family}` : n.full, given: n.given, female, age: a, trade: a < 13 ? 'child' : pickOf(r, others), role, traits: a >= 14 ? traits(r).slice(0, 2) : [] });
   };
   // (Two to a bed: the couple, and a child to each pallet.)
   const pallets = plan.beds.length - 1;

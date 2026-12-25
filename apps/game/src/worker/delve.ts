@@ -22,6 +22,7 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { cultureOf } from './catalogue';
 import { lookFor } from './people';
 import type { PlacedPerson, PlanStop, Spot } from './protocol';
+import { pickOf } from '../util';
 
 /** A room of the halls: its kind (from its name), its tiles, and its beds. */
 interface Room {
@@ -151,8 +152,7 @@ export function delveFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y: 
   for (const home of homes.sort((a, b) => dist(a) - dist(b) || (a.key < b.key ? -1 : 1))) {
     if (out.length >= MAX_FOLK) break;
     const r = mulberry32(hashString(`${seed}#delvehome#${home.key}`));
-    const pick = <T>(xs: T[]): T => xs[Math.floor(r() * xs.length) % xs.length];
-    const spotIn = (room: Room | null): Spot | null => (room ? pick(room.tiles) : null);
+    const spotIn = (room: Room | null): Spot | null => (room ? pickOf(r, room.tiles) : null);
     const grown = 1 + Math.floor(r() * 3), young = r() < 0.4 ? 1 + Math.floor(r() * 2) : 0;
     const head = personName(ci, false, r);
     const household = `the house of ${head.full}`;
@@ -164,8 +164,8 @@ export function delveFolkIn(w: GeneratedWorld, local: LocalWorld, x: number, y: 
       const age = child ? 5 + Math.floor(r() * 10) : 20 + Math.floor(r() * (r() < 0.2 ? 140 : 50));
       const job = child || !trades.length ? null : pickTrade(trades, r);
       const work = job ? nearest(home, job.at) : null;
-      const bed = home.beds.length ? pick(home.beds) : pick(home.tiles);
-      const seat = pick(home.tiles);
+      const bed = home.beds.length ? pickOf(r, home.beds) : pickOf(r, home.tiles);
+      const seat = pickOf(r, home.tiles);
       const night = job?.trade === 'smith' && r() < 0.3, wardenNight = job?.trade === 'warden' && r() < 0.35;
       const wake = 6 + Math.floor(r() * 2);
       const stop = (from: number, to: number, act: PlanStop['act'], place: PlanStop['place'], at: Spot | null): PlanStop => ({ from, to, act, place, at });

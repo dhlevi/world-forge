@@ -208,7 +208,7 @@ export class CaravanFight {
     this.rollOn();
   }
 
-  /** A blow struck by the wanderer at one of the attackers (game/fights.ts): a guard's bonus earned. */
+  /** A blow struck by the wanderer at one of the attackers (game/combat/fights.ts): a guard's bonus earned. */
   struck(foe: string): void {
     const b = this.battle;
     if (b && b.foes.includes(foe)) b.stood = true;

@@ -1,6 +1,6 @@
 /** Wood and fire. */
 import { check, DC, type Grade } from '../../actors/checks';
-import { ARMFUL_KG, BANKED_MAX_H, BURN_KG_H, type CampData } from '../camp';
+import { ARMFUL_KG, BANKED_MAX_H, BURN_KG_H, type CampData } from './camp';
 import { done, has, inv, pass, type CampCtx, type Result } from './context';
 import { sharedWork } from '../../rules/party-keep';
 

@@ -35,7 +35,7 @@ import type { PlacedPerson, SiteInfo, Spot } from '../../worker/protocol';
 import { lookFor } from '../../worker/people';
 import { moneyWords } from '../quests/words';
 import type { PlaySession } from '../session';
-import { cheb } from '../../util';
+import { cheb, DAY } from '../../util';
 
 export type Style = 'sword' | 'spear' | 'axe' | 'blades' | 'net';
 const STYLES: Style[] = ['sword', 'sword', 'spear', 'axe', 'blades', 'net'];
@@ -56,7 +56,7 @@ export const DEATH_PRIZE = 1500;
 export const STAKES = [10, 50, 200];
 /** Wins that make the wanderer a fighter, and a veteran (who may then challenge the champion). */
 const TO_FIGHTER = 2, TO_VETERAN = 5;
-const DAY = 86400, GAMES_EVERY = 7, GRAND_EVERY = 4, BOUTS = 3, GRAND_BOUTS = 5;
+const GAMES_EVERY = 7, GRAND_EVERY = 4, BOUTS = 3, GRAND_BOUTS = 5;
 /** When the first bout is fought, the time between bouts, and how long watching one takes (seconds). */
 export const FIRST_BOUT = 13 * 3600, BOUT_GAP = 3600, WATCH_S = 1800;
 /** The afternoon the wanderer may fight in (seconds of the day). */

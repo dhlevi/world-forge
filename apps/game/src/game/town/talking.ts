@@ -90,9 +90,9 @@ export class Talking {
       out.push(`They say there are ${what} out ${compassWord(bearing(dx, dy))}, ${km} km or so: ${l.name}. Folk keep away from it, and with reason.`);
     }
     out.push(...this.placeNews());
-    // A great foe at work about (game/menaces.ts).
+    // A great foe at work about (game/story/menaces.ts).
     out.push(...this.s.menaces.news(...this.s.travel.party()));
-    // Others in the trade (game/rivals.ts).
+    // Others in the trade (game/story/rivals.ts).
     out.push(...this.s.rivals.news(...this.s.travel.party()).slice(0, 2));
     // Sickness in the towns about (game/sickness/epidemics.ts).
     out.push(...this.s.epidemics.news(...this.s.travel.party()));

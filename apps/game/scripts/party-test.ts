@@ -1,5 +1,5 @@
 /**
- * The party (docs/design/party.md, P1; game/party.ts): those for hire, their terms and pay, following and
+ * The party (docs/design/party.md, P1; game/party/party.ts): those for hire, their terms and pay, following and
  * waiting, coming to the wanderer's aid, leaving only where it is safe, saving; and friends who come when asked.
  */
 import { Health } from '../src/actors/health';

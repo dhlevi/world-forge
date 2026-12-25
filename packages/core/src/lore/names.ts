@@ -3,13 +3,7 @@ import { BUNDLE, table, templateFolk } from '../names/bundles';
 import { CULTURES } from '../names/cultures';
 import type { NameBank } from '../names/names';
 import { GIVEN } from '../lang/given';
-
-/**
- * People's names for the realms' rulers, heirs, courts and houses: given names by culture and
- * sex, name order (family name first in the East), patronymics, epithets and house names.
- */
-
-const pick = <T>(rnd: Rng, a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
+import { pick } from '../gen/rng';
 
 /** The folk a culture's people are (by its template; see names/bundles). */
 export const cultureId = (c: number) => CULTURES[c]?.id ?? 'anglo';

@@ -18,12 +18,11 @@
  *   a hidden one.
  */
 import { SIGHTING_DAYS, RUMOUR_DAYS, HUNTERS_SEARCH } from '../../rules/vampirism';
-import { chebXY } from '../../util';
+import { chebXY, DAY } from '../../util';
 import { callName, healthOf, isWatch } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
 import type { PlaySession } from '../session';
 
-const DAY = 86400;
 export type CursedKind = 'vampire' | 'were';
 
 export interface Sighting {

@@ -1,14 +1,14 @@
 /**
- * The travel map from the keyboard (game/travel-ui.ts; Travel.outlook; Quests.destinations): the
+ * The travel map from the keyboard (game/travel/travel-ui.ts; Travel.outlook; Quests.destinations): the
  * list of places to go to, what lies under the cursor in words, and the journey ahead in words.
  *
  *   npx tsx scripts/travelui-test.ts
  */
-import { carriesWater, clockWords, cursorWords, distWords, goList, journeyWords, moveIn, type GoMark } from '../src/game/travel-ui';
-import { DUSK_HOUR, Travel, type Outlook } from '../src/game/travel';
+import { carriesWater, clockWords, cursorWords, distWords, goList, journeyWords, moveIn, type GoMark } from '../src/game/travel/travel-ui';
+import { DUSK_HOUR, Travel, type Outlook } from '../src/game/travel/travel';
 import type { Game } from '../src/game/game';
 import type { RouteStep } from '../src/worker/protocol';
-import { along, lengthOf, WalkGrid } from '../src/game/streets';
+import { along, lengthOf, WalkGrid } from '../src/game/travel/streets';
 import { LocalFrame } from '@worldforge/core/towns/plan';
 import { Stroll } from '../src/screens/stroll';
 import { failures, ok } from './harness';

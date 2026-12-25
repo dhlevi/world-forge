@@ -3,10 +3,10 @@
  * fishing with a rod or a spear for a chosen time, setting and lifting lines and nets, gutting the
  * catch, digging for worms, and sharpening a pole into a fish spear.
  */
-import { inTheDeep } from '../camp';
+import { inTheDeep } from '../camping/camp';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
-import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { FISH_BY_ID, type Fish } from '../../actors/data/fish';
 import { Health } from '../../actors/health';
 import { itemName, makeItem, type Item } from '../../actors/items/item';
@@ -46,7 +46,7 @@ export class Fishing extends FieldWork {
 
   /** Whether a tile is the rail of the ship the wanderer is on. */
   private rail(x: number, y: number): boolean {
-    return this.g.z === null && OBJECT_TILES[this.g.map.objectAt(x, y, null)]?.name === 'ship_rail';
+    return this.g.z === null && this.g.map.objectName(x, y, null) === 'ship_rail';
   }
 
   /** Whether still water is frozen over (rivers run too fast to freeze but at their edges). */
@@ -143,11 +143,7 @@ export class Fishing extends FieldWork {
   async act(what: string, x: number, y: number): Promise<void> {
     const g = this.g, a = this.s.player, inv = this.inv;
     if (!a || !inv) return;
-    const why = this.actions(x, y).find((t) => t.id === what)?.why;
-    if (why) {
-      this.s.say(why);
-      return;
-    }
+    if (this.refused(this.actions(x, y), what)) return;
     switch (what) {
       case 'fishhour':
       case 'fishtwo':

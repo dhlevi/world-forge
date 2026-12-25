@@ -13,11 +13,9 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { HULLS, ROW_KM } from '../../rules/own-ship';
 import { SAILS } from '../../rules/piracy';
 import { HEARD_KM, holds, plainName, RAID_DAY, RAID_ROVER, RAID_S, RANGE_KM, WORD_KM } from '../../rules/rovers';
-import { cap } from '../../util';
+import { cap, DAY } from '../../util';
 import type { PlaySession } from '../session';
 import type { OwnShip } from './ships';
-
-const DAY = 86400;
 
 export interface RaidsData {
   /** The last day looked at. */

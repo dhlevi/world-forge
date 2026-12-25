@@ -8,7 +8,7 @@
 import { background } from '../app/errors';
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { Inventory } from '../actors/items/inventory';
-import { carriesWater, journeyWords } from '../game/travel-ui';
+import { carriesWater, journeyWords } from '../game/travel/travel-ui';
 import { Renderer } from '../game/draw/renderer';
 import { Tileset } from '../game/draw/tileset';
 import { RainLayer } from '../game/draw/rain';
@@ -17,7 +17,7 @@ import DeepView from './DeepView.vue';
 import SkyDial from './SkyDial.vue';
 import Portrait from './Portrait.vue';
 import MessageLog from './MessageLog.vue';
-import { ROOF_MODES, ROOF_WORDS } from '../game/roofs-mode';
+import { ROOF_MODES, ROOF_WORDS } from '../game/draw/roofs-mode';
 import type { PlayScreen } from '../screens/play';
 import { TALK_KEYS } from '../game/town/conversation';
 import type { TileAction } from '../game/field/fieldcraft';
@@ -71,7 +71,7 @@ const deepHere = computed(() => {
   const h = st.mode === 'deep' ? session.deep.here() : '';
   return h ? h.charAt(0).toUpperCase() + h.slice(1) : '';
 });
-/** That the wanderer is attending (game/focus.ts), and how to go on or stop. */
+/** That the wanderer is attending (game/wanderer/focus.ts), and how to go on or stop. */
 const focusLine = computed(() => {
   return st.mode === 'local' && st.focused ? 'Senses gathered (. to go on listening; X to look; Z or a step to stop)' : '';
 });
@@ -351,7 +351,7 @@ function onKey(e: KeyboardEvent): void {
       return;
     }
   }
-  // Focused senses (Z; game/focus.ts): hold still and attend, or stop; Esc stops too.
+  // Focused senses (Z; game/wanderer/focus.ts): hold still and attend, or stop; Esc stops too.
   if (hud.mode === 'play' && !e.shiftKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyZ' || (e.code === 'Escape' && session.focus.on))) {
     st.view = 0;
     session.focus.toggle();
@@ -444,7 +444,7 @@ function onKey(e: KeyboardEvent): void {
     // Searching about for traps, hidden doors and caches (game/below/hidden.ts), as the skill menu's.
     background(session.field.act('search', game.px, game.py).then(() => redraw()), 'searching');
   } else if (e.code === 'KeyE' && e.shiftKey && !e.ctrlKey && !e.metaKey) {
-    // Eating something carried, the next ready to eat (game/body-care.ts).
+    // Eating something carried, the next ready to eat (game/wanderer/body-care.ts).
     session.body.eatSomething();
     session.redraw();
   } else if (e.code === 'KeyE' && !e.ctrlKey && !e.metaKey) {

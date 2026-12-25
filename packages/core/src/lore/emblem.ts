@@ -1,17 +1,7 @@
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import type { Faith, FaithFamily } from './faiths';
 import { DMath } from '../dmath';
 
-/**
- * A faith's holy emblem, drawn as SVG in the manner of heraldry: a field (a roundel, octagon,
- * hexagon, lozenge or stepped square, by archetype) in one tincture, a border and frame (rays,
- * a ring of dots for the gods, knotwork or a double ring), the faith's symbol as the core motif
- * in a metal, and now and then a small mark of one of its tenets (crossed swords for holy war,
- * stars for astrology, waves for sacred waters, leaves for sacred groves, an olive branch for
- * pacifism). Everything is drawn in a 100 by 100 box.
- */
-
-const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length)];
 const f1 = (n: number) => +n.toFixed(1);
 
 const TINCTURE = { azure: '#2c4f8c', gules: '#a8262b', vert: '#2f6b3a', sable: '#26221f', purpure: '#5b3a74', tenne: '#a0622a', teal: '#1f6f73', argent: '#eceae2' };

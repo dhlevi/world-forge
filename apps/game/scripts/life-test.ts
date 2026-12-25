@@ -1,5 +1,5 @@
 /**
- * A life brought into play (stage Q3; game/life.ts, worker/ties.ts, actors/creation/hooks.ts): the
+ * A life brought into play (stage Q3; game/story/life.ts, worker/ties.ts, actors/creation/hooks.ts): the
  * starts offered at creation (from the ties and the Omen, and the quiet ones); the people of the life
  * placed as residents of their town, family under one roof, looking as remembered; and a new game's
  * first quest and obligations: a debt called in (interest, the creditor's men, the law), a favour

@@ -21,7 +21,7 @@ import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
 import type { ChunkData, StartSite } from '../src/worker/protocol';
 import { fitMods, fitOf, fitTo, fitWords } from '../src/actors/items/fit';
-import { alterNeeds, alterToFit, fitAll, fitFee, toFit, tooSmall } from '../src/game/fitting';
+import { alterNeeds, alterToFit, fitAll, fitFee, toFit, tooSmall } from '../src/game/wanderer/fitting';
 import { armourOn } from '../src/rules/combat';
 import { Skills } from '../src/actors/components';
 import { CAMPS, failures, ok } from './harness';

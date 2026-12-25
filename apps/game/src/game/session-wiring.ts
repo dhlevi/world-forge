@@ -198,7 +198,7 @@ export function wireBubble(ps: PlaySession): void {
     // A person set on by another (a were, a robber): the watch come against the attacker.
     ps.strife.noticeAt = (r) => noticeAt(ps.senses.presence(), r.p.homeId.startsWith('raid:'));
     ps.strife.onSetUpon = (victim, by) => {
-      // (One of the company answers for themselves: game/party-fight.ts.)
+      // (One of the company answers for themselves: game/party/party-fight.ts.)
       // (Nobody cries out for a robber.)
       if (ps.company.has(victim.p.id) || victim.p.template === 'bandit') return;
       ps.folkLaw.setUpon(victim, by);
@@ -217,7 +217,7 @@ export function wireBubble(ps: PlaySession): void {
     ps.strife.onWide = (r, o, blow) => ps.mishaps.wide(r.p.id, r, o, blow, folkSkills(r).weapon);
     ps.strife.wary = (band) => ps.company.following().length > 0 && !dares(band, ps.threats.company());
     ps.fauna.onNextFoe = (a) => ps.threats.nextOf(a);
-    // A companion's hand or eye in the wanderer's own work (game/party-keep.ts).
+    // A companion's hand or eye in the wanderer's own work (game/party/party-keep.ts).
     setHelp((a, skill) => (a === ps.player ? ps.company.keep.help(skill) : null));
     game.onSwap = (x, y, z) => ps.company.swap(x, y, z);
     ps.people.hiredAway = (id) => ps.hands.has(id) || ps.company.has(id) || ps.company.mind.away(id) || ps.menaces.fled(id) || ps.deck.on;
@@ -240,7 +240,7 @@ export function wireBubble(ps: PlaySession): void {
     ps.law.onCrime = (kind, witnesses) => {
       ps.quests.onCrime();
       ps.reputation.crime(kind, witnesses);
-      // The company see it, whoever else does (game/party-mind.ts).
+      // The company see it, whoever else does (game/party/party-mind.ts).
       ps.company.mind.saw(kind === 'murder' ? 'murder' : kind === 'theft' || kind === 'burglary' || kind === 'livestock' ? 'theft' : kind === 'arson' ? 'arson' : kind === 'heresy' ? 'heresy' : kind === 'witchcraft' || kind === 'sorcery' ? 'sorcery' : 'crime');
     };
     ps.strife.onArrest = (r) => ps.justice.arrest(r);
@@ -261,7 +261,7 @@ export function wireBubble(ps: PlaySession): void {
       const t = text.length > BUBBLE_MOST ? `${text.slice(0, BUBBLE_MOST).replace(/\s+\S*$/, '')}...` : text;
       game.effect({ kind: 'bubble', who: r, text: t, ms: Math.min(8000, 2200 + t.length * 55) });
     };
-    // The region about them, by name if they know it (game/regions.ts), and the marks of their homesteads.
+    // The region about them, by name if they know it (game/travel/regions.ts), and the marks of their homesteads.
     game.regionName = () => ps.regions.name();
     game.homeMarks = () => (ps.homesteads.list.length || ps.homesteads.plans.length ? ps.homesteads.marks() : null);
     game.markWords = (x, y) => ps.homesteads.markWords(x, y);
@@ -293,7 +293,7 @@ export function wireBubble(ps: PlaySession): void {
       // The wanderer's own beasts (game/economy/train.ts).
       const own = ps.train.describe(x, y);
       if (own) return own;
-      // Their livestock (game/livestock.ts).
+      // Their livestock (game/home/livestock.ts).
       const mine = ps.stock.at(x, y);
       if (mine) return ps.stockcraft.look(mine);
       const a = beastAt(x, y);
@@ -307,7 +307,7 @@ export function wireBubble(ps: PlaySession): void {
         if (!quiet) ps.fights.attack({ kind: 'beast', a });
         return true;
       }
-      // One led by the wanderer changes places with them (game/livestock.ts).
+      // One led by the wanderer changes places with them (game/home/livestock.ts).
       if (a.led) {
         ps.fauna.shoved(a, game.px, game.py);
         return null;

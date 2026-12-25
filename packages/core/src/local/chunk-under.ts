@@ -6,28 +6,21 @@
  */
 import type { LocalWorld, ChunkLayer } from './chunk';
 
-
-
 import type { Settlement } from '../gen/settlements';
-
-
-
 
 import { hash32, hashString } from '../gen/rng';
 import { G, O } from './tiles';
 import { DMath } from '../dmath';
 
-
-
-
 import { deepCave } from '../towns/deep-towns';
-import { planDeep, planDeepEntrance, planDeepStop, planDeepBranch, branchEntry, alongTunnel, tunnelParts, deepTownReach, deepLevel, DEEP_Z } from './deep';
+import { planDeep, planDeepEntrance, planDeepStop, planDeepBranch, branchEntry, deepTownReach, deepLevel, DEEP_Z } from './deep';
 import { branchById, deepBranches } from '../gen/deep-branches';
 import { type WildCave, wildCaves, wildEdge, wildReachM } from './deep-wild';
 import { type TunnelLine, lineThrough, nearestOn, stopTile, tunnelLines } from './tunnels';
 import { endlessTop, planCave, planDungeon, planGrove, planPass, placeHazards, reachOf, type UnderLand, type UnderPlan } from './under';
 import { dungeonSiteOf } from '../dungeons/core';
 import { CHUNK, ckey, LEVEL_M, pointInPoly, ROAD_W, segDist2, TILE_M, type BuildingRaster } from './chunk-shared';
+import { alongTunnel, tunnelParts } from '../gen/deep-line';
 
 /** How far (km) a great city's sewer deeps reach for a cavern of the upper deep to lead down to (D1). */
 const SEWER_DEEP_KM = 300;

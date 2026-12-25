@@ -5,6 +5,7 @@ import { CULTURES } from '../names/cultures';
 import { templateFolk } from '../names/bundles';
 import type { Ctx } from './realm';
 import { DMath } from '../dmath';
+import { flatKm, cellAt } from '../gen/grid';
 
 /**
  * City themes and holy places, decided from the world's lore so they fit it: a city may take one
@@ -60,21 +61,12 @@ export interface WorldThemes {
 const cache = new WeakMap<object, WorldThemes>();
 const PYRAMID = new Set(['jungle', 'highland', 'lizardfolk']);
 
-const distKm = (a: number, b: number, c: number, d: number) => {
-  const dl = ((((c - a) % 360) + 540) % 360) - 180;
-  return DMath.hypot2(dl * 111.32 * DMath.cos((((b + d) / 2) * Math.PI) / 180), (d - b) * 110.57);
-};
-
 export function worldThemes(c: Ctx, seed: string): WorldThemes {
   const hit = cache.get(c.L);
   if (hit) return hit;
   const { L, p, units, settlements } = c;
   const { W, H, baronyOf } = p;
-  const cellOf = (lon: number, lat: number) => {
-    const i = ((Math.floor(((lon + 180) / 360) * W) % W) + W) % W, j = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H)));
-    return j * W + i;
-  };
-  const baronyAt = (s: { lon: number; lat: number }) => baronyOf[cellOf(s.lon, s.lat)];
+  const baronyAt = (s: { lon: number; lat: number }) => baronyOf[cellAt(p, s.lon, s.lat)];
   const tpl = (ci: number) => CULTURES[ci]?.id ?? 'anglo';
   const has = (ci: number, k: string) => CULTURES[ci]?.ethos === k || !!CULTURES[ci]?.traditions.includes(k);
   const seedKey = seed;
@@ -87,7 +79,7 @@ export function worldThemes(c: Ctx, seed: string): WorldThemes {
   for (const f of L.faiths.faiths) {
     if (!f.cultures.length && !f.former.length) continue;
     for (const h of f.holySites) {
-      const town = (byName.get(h.name) ?? []).find((s) => distKm(s.lon, s.lat, h.lon, h.lat) < 60);
+      const town = (byName.get(h.name) ?? []).find((s) => flatKm(s.lon, s.lat, h.lon, h.lat) < 60);
       if (town) {
         if (holy.has(town.id)) continue;
         const ci = town.culture ?? 0;
@@ -130,7 +122,7 @@ export function worldThemes(c: Ctx, seed: string): WorldThemes {
   const nearFront = (s: Settlement, top: number) => {
     const fs = foes.get(top);
     if (!fs) return false;
-    const c0 = cellOf(s.lon, s.lat), i0 = c0 % W, j0 = (c0 / W) | 0;
+    const c0 = cellAt(p, s.lon, s.lat), i0 = c0 % W, j0 = (c0 / W) | 0;
     const cellKm = (40075 / W) * Math.max(0.2, DMath.cos((s.lat * Math.PI) / 180));
     const ri = Math.ceil(120 / cellKm), rj = Math.ceil(120 / (20004 / H));
     for (let dj = -rj; dj <= rj; dj++) {

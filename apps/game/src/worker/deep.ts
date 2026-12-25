@@ -6,7 +6,7 @@
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
 import { CHUNK, type LocalWorld } from '@worldforge/core/local/chunk';
 import { DEEP_LABEL } from '@worldforge/core/gen/underworld';
-import { tunnelParts, tunnelTitle } from '@worldforge/core/local/deep';
+import { tunnelTitle } from '@worldforge/core/local/deep';
 import { waypoints } from '@worldforge/core/gen/deep-ways';
 import { deepKeeps } from '@worldforge/core/gen/deep-keeps';
 import { branchesOf } from '@worldforge/core/gen/deep-branches';
@@ -14,9 +14,8 @@ import type { UnderPlan } from '@worldforge/core/local/under';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import type { DeepAtlas, DeepWayHit } from './protocol';
 import { chebXY } from '../util';
-
-/** A people of the deep by name ("Khozen"). */
-const folkOf = (ci: number) => (CULTURES[ci]?.people ?? CULTURES[ci]?.name ?? 'deep folk').replace(/^the /i, '');
+import { tunnelParts } from '@worldforge/core/gen/deep-line';
+import { deepFolk } from '@worldforge/core/lairs/deep-site';
 
 /** The Underworld as the travel map of the deep shows it (null: a world without one). */
 export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
@@ -32,8 +31,8 @@ export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
         ...(n.city && people ? { city: { name: n.city.en, kind: n.city.kind, people: (people.people ?? people.name).replace(/^the /i, ''), template: people.id } } : {}),
         ...(realm ? { realm: realm.name, realmId: realm.id } : {}),
         ...(n.horror ? { horror: n.horror } : {}),
-        ...(n.sea ? { sea: { ...n.sea, people: n.sea.people !== undefined ? folkOf(n.sea.people) : undefined } } : {}),
-        ...(n.ruin ? { ruin: { held: n.ruin.held, ...(n.ruin.people !== undefined ? { people: folkOf(n.ruin.people), band: n.ruin.band } : {}) } } : {}),
+        ...(n.sea ? { sea: { ...n.sea, people: n.sea.people !== undefined ? deepFolk(n.sea.people) : undefined } } : {}),
+        ...(n.ruin ? { ruin: { held: n.ruin.held, ...(n.ruin.people !== undefined ? { people: deepFolk(n.ruin.people), band: n.ruin.band } : {}) } } : {}),
       };
     }),
     paths: u.tunnels.map((t, ti) => ({
@@ -53,7 +52,7 @@ export function deepAtlas(w: GeneratedWorld): DeepAtlas | null {
       return { kind: e.kind, lon: e.lon, lat: e.lat, node: e.node, name: e.en, ...(k ? { keep: { kind: k.kind, realm: k.realm, name: k.name, id: `deepk${i}` } } : {}) };
     }),
     realms: (u.realms ?? []).map((r) => ({
-      id: r.id, name: r.en ?? r.name, template: r.template, culture: r.culture, people: folkOf(r.culture), ruler: r.ruler, title: r.title, capital: r.capital,
+      id: r.id, name: r.en ?? r.name, template: r.template, culture: r.culture, people: deepFolk(r.culture), ruler: r.ruler, title: r.title, capital: r.capital,
       relations: r.relations.map((q) => ({ ...q })), delves: r.delves.map((d) => ({ ...d })),
     })),
   };

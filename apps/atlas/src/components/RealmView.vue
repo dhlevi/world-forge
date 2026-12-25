@@ -8,6 +8,7 @@ import { blazon } from '@worldforge/core/heraldry/arms';
 import { armsImage } from '../heraldry/draw';
 import { fmtPeople, realmDetails, type RealmDetails } from '@worldforge/core/lore/realm';
 import { currentLore } from './realm-lore';
+import { cap } from '@worldforge/core/lang/text';
 
 /**
  * The realm details window: a panel beside the map (a sheet from the bottom on phones) for any
@@ -82,7 +83,6 @@ function toggle(id: number): void {
   expanded.value = s;
 }
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const n = (v: number) => Math.round(v).toLocaleString('en');
 const pct = (v: number) => (v >= 10 ? Math.round(v) : v.toFixed(1)) + '%';
 const arms = (id: number, w: number) => armsImage(units.value[id].arms, w, `u${id}`);

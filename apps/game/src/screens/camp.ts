@@ -10,7 +10,7 @@ import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
 import type { Actor } from '../actors/actor';
 import type { Moodlet } from '../actors/components';
-import { findSites, townAt, type CampData, type ShelterKind, type SiteChoice } from '../game/camp';
+import { findSites, townAt, type CampData, type ShelterKind, type SiteChoice } from '../game/camping/camp';
 import * as C from '../game/camping';
 import { beddingAt } from './sleep';
 import CampView from './views/CampView.vue';

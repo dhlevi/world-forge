@@ -7,8 +7,8 @@
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
-import type { Foe } from '../game/foes';
-import { nextFoe, foeXY } from '../game/foes';
+import type { Foe } from '../game/combat/foes';
+import { nextFoe, foeXY } from '../game/combat/foes';
 import type { Missile } from '../rules/ranged';
 import ShootView from './views/ShootView.vue';
 

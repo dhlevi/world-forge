@@ -7,6 +7,7 @@
 import { Component } from '../actor';
 import type { Message } from '../../engine/messages';
 import './time';
+import { DAY } from '../../util';
 
 /** A time-limited help from an answered call: checks of these skills or groups (or all) the better, until a time. */
 export interface Boon {
@@ -64,8 +65,6 @@ export interface DevotionData {
   feignedDay?: number;
   preachedDay?: number;
 }
-
-const DAY = 86400;
 
 export class Devotion extends Component {
   static readonly key = 'devotion';

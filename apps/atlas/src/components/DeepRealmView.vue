@@ -7,6 +7,7 @@ import { armsImage } from '../heraldry/draw';
 import { currentLore } from './realm-lore';
 import { deepSite, REALM_RGB } from './under-style';
 import { DEEP_LABEL } from '@worldforge/core/gen/underworld';
+import { cap } from '@worldforge/core/lang/text';
 
 /**
  * A realm of the Underworld (gen/deep-peoples.ts): its arms and name, its people and how it is
@@ -17,7 +18,6 @@ const u = computed(() => world.value?.raster.underworld ?? null);
 const rm = computed(() => (u.value && openDeepRealm.value !== null ? u.value.realms?.[openDeepRealm.value] ?? null : null));
 watch(world, () => (openDeepRealm.value = null));
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const cul = computed(() => (rm.value ? CULTURES[rm.value.culture] : null));
 const folk = computed(() => (cul.value ? BUNDLE.get(cul.value.id)?.folk ?? '' : ''));
 const arms = computed(() => (rm.value ? armsImage(rm.value.arms, 96, `deep${rm.value.id}`) : ''));

@@ -78,7 +78,7 @@ numbers proposed, tuned with `apps/game/scripts/weather-test.ts`):*
   goes now and then (more often running): an Acrobatics check, harder laden, lame or in the dark,
   and a fall bruises, takes a few seconds and ends a run. The weather panel names the puddles,
   their ice, the mud and frozen ground (`wet-test.ts`). *Proposed numbers, to tune in play.*
-- **Drinking from a puddle** (3 December 2026; `game/body-care.ts` `drinkHere`, `game/footing.ts`):
+- **Drinking from a puddle** (3 December 2026; `game/wanderer/body-care.ts` `drinkHere`, `game/wanderer/footing.ts`):
   where there is no other water within reach, a puddle beside or underfoot can be drunk from (Q, or
   the skill menu on it): up to half a litre of gritty rainwater, with a small chance of the flux
   (4 in 100), and too little to fill a waterskin. The puddle is then mud until more rain fills the
@@ -281,7 +281,7 @@ inn (4 copper, less for a good haggler) leaves one clean to the skin, with a moo
 Being dirty lowers the mood, makes Social checks harder (Persuasion, Trading and the like), and
 from Dirty up lets open wounds fester more readily.
 
-*Built (first pass, `actors/components/body.ts`, `game/grooming.ts`):* the wanderer's hair and
+*Built (first pass, `actors/components/body.ts`, `game/wanderer/grooming.ts`):* the wanderer's hair and
 beard grow, about 1.4 cm a month, and are kept as lengths. Each way of wearing them has a length
 it needs and, for the cut ones, a length past which it is lost: a shaven face shows stubble
 within days and is a short beard in a fortnight, cropped hair grows out to shaggy, a crest or a

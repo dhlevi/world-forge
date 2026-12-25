@@ -37,7 +37,7 @@ import { drinkMods, inDrink } from './tipplers';
 import { poisonous } from '../../rules/oils';
 import { jobFor, whyNot as whyNotJob, type Job } from '../economy/earning';
 import { careFor } from '../../rules/treatment';
-import { fitAll, fitFee, fitterOf, toFit } from '../fitting';
+import { fitAll, fitFee, fitterOf, toFit } from '../wanderer/fitting';
 import { BENCH_FEE, BENCH_HOURS, benchOf } from '../crafting';
 import { BENCHES } from '../../rules/crafting';
 import { GIFT_FEE } from '../magic/cursing';
@@ -320,7 +320,7 @@ export class Conversation {
     a.changed();
   }
 
-  /** A tailor or an armourer fits the wanderer's clothes or armour (game/fitting.ts), for their fee. */
+  /** A tailor or an armourer fits the wanderer's clothes or armour (game/wanderer/fitting.ts), for their fee. */
   private fit(): void {
     const who = fitterOf(this.r.p.trade), a = this.s.player, inv = a?.get(Inventory);
     this.tried.add('fit');
@@ -431,13 +431,13 @@ export class Conversation {
     const rite = this.s.magic.lycan.riteOffer(this.r);
     if (rite) out.push({ id: 'rite', label: rite.label, why: cold ? 'They will not deal with you.' : rite.why });
     if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.money() ?? 0) < fee ? 'You have not the coin.' : null) });
-    // Work on the wanderer's homestead: hired for some days, or a hand already hired told what to do (game/hands.ts).
+    // Work on the wanderer's homestead: hired for some days, or a hand already hired told what to do (game/home/hands.ts).
     for (const o of this.s.hands.options(this.r)) out.push({ ...o, why: cold ? 'They will not work for you.' : o.why ?? simple });
-    // Asked to come along; or a companion, told to wait, paid, or parted with (game/party.ts).
+    // Asked to come along; or a companion, told to wait, paid, or parted with (game/party/party.ts).
     for (const o of this.s.company.options(this.r, this.regard())) out.push({ ...o, why: cold ? 'They will have nothing to do with you.' : o.why ?? simple });
     // Those of the ship one sails in (game/water/deck.ts).
     for (const o of this.s.deck.options(this.r)) out.push({ ...o, why: cold ? 'They will have nothing to do with you.' : o.why ?? simple });
-    // A neighbour of the wanderer's homestead (game/neighbours.ts).
+    // A neighbour of the wanderer's homestead (game/home/neighbours.ts).
     for (const o of this.s.neighbours.options(this.r)) out.push({ ...o, why: cold ? 'They will not deal with you.' : o.why ?? simple });
     // A keeper of a labyrinth's gate (game/below/labyrinth.ts): the fee paid to them, and their book.
     for (const o of this.s.labyrinths.talkOptions(this.r)) out.push({ ...o, why: o.why ?? simple });
@@ -714,7 +714,7 @@ export class Conversation {
     const near = this.s.placeNear(g.px, g.py);
     if (!place) {
       const n = this.nearestSites(1)[0];
-      // Told, the wanderer knows the country by name (game/regions.ts).
+      // Told, the wanderer knows the country by name (game/travel/regions.ts).
       const land = this.s.regions.learn();
       g.updateHud();
       this.say(n ? `${land ? `This is ${land}: open country` : 'The open country'}. ${n.name} lies ${n.dist} to the ${n.dir}.` : `Out in the wilds${land ? ` of ${land}` : ''}, a long way from anywhere.`);

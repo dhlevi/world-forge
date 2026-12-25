@@ -1,4 +1,4 @@
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import { Simplex3, fbm } from '../gen/noise';
 import { hookTail } from '../keys/flavour';
 import { type DeepInfo, type DeepWay, Field, type LairMap, type LairSite, type Pt, annotate, blob, distSeg, empty, inLoops, lairSize, wander } from './base';
@@ -151,7 +151,7 @@ export function buildDeep(site: LairSite): LairMap {
     return near;
   };
   const places: { name: string; text: string; p: Pt }[] = [];
-  const pick = (k: number) => {
+  const keyed = (k: number) => {
     const list = DEEP_KEY[kind] ?? DEEP_KEY.cavern;
     const [name, texts] = list[k % list.length];
     return { name, text: texts[Math.floor(rnd() * texts.length)] };
@@ -173,9 +173,9 @@ export function buildDeep(site: LairSite): LairMap {
     if (kind === 'lake') {
       const isle: Pt = [C[0] + (rnd() - 0.5) * 8, C[1] + (rnd() - 0.5) * 6];
       m.rocks.push(blob(isle, 4 + 2 * rnd(), rnd, 10, 0.3));
-      places.push({ ...pick(0), p: spot([C[0], C[1] + lobes[0].r * 0.75], 6) }, { ...pick(1), p: isle }, { ...pick(2), p: spot(shore, 14) });
+      places.push({ ...keyed(0), p: spot([C[0], C[1] + lobes[0].r * 0.75], 6) }, { ...keyed(1), p: isle }, { ...keyed(2), p: spot(shore, 14) });
     } else {
-      places.push({ ...pick(0), p: spot(shore, 12) }, { ...pick(1), p: [C[0], C[1]] }, { ...pick(2), p: spot(far[0]?.c ?? C, 8) });
+      places.push({ ...keyed(0), p: spot(shore, 12) }, { ...keyed(1), p: [C[0], C[1]] }, { ...keyed(2), p: spot(far[0]?.c ?? C, 8) });
     }
   } else if (kind === 'rift') {
     // A river of lava across the cavern, with stone bridges where the ways cross it.
@@ -198,7 +198,7 @@ export function buildDeep(site: LairSite): LairMap {
       m.bridges!.push({ a: [C[0] - d[0] * half, C[1] - d[1] * half], b: [C[0] + d[0] * half, C[1] + d[1] * half], rope: false });
     }
     const br = m.bridges![0];
-    places.push({ ...pick(0), p: spot(lava[Math.floor(lava.length * 0.3)], 6) }, { ...pick(1), p: [(br.a[0] + br.b[0]) / 2 + 2, (br.a[1] + br.b[1]) / 2 + 2] }, { ...pick(2), p: spot(far[0]?.c ?? C, 8) });
+    places.push({ ...keyed(0), p: spot(lava[Math.floor(lava.length * 0.3)], 6) }, { ...keyed(1), p: [(br.a[0] + br.b[0]) / 2 + 2, (br.a[1] + br.b[1]) / 2 + 2] }, { ...keyed(2), p: spot(far[0]?.c ?? C, 8) });
     m.camp = { fire: spot(far[0]?.c ?? C, 6), tents: [] };
   } else if (kind === 'fungal') {
     // Groves of giant fungi through the cavern, thinning toward the middle.
@@ -212,7 +212,7 @@ export function buildDeep(site: LairSite): LairMap {
     const pool: Pt = spot(far[0]?.c ?? C, 6);
     m.water.push(blob(pool, 3 + 1.5 * rnd(), rnd, 10, 0.3));
     m.trees = m.trees.filter((t) => !inLoops(m.water, t.p) && DMath.hypot2(t.p[0] - pool[0], t.p[1] - pool[1]) > 5);
-    places.push({ ...pick(0), p: spot(far[1]?.c ?? C, 8) }, { ...pick(1), p: spot(C, 5) }, { ...pick(2), p: [pool[0] + 4.5, pool[1]] });
+    places.push({ ...keyed(0), p: spot(far[1]?.c ?? C, 8) }, { ...keyed(1), p: spot(C, 5) }, { ...keyed(2), p: [pool[0] + 4.5, pool[1]] });
   } else if (kind === 'ruins') {
     // Streets of the fallen city on a grid, roofless houses along them, a temple in the middle.
     const s = 9 + 2 * rnd(), rot = (rnd() - 0.5) * 0.4;
@@ -235,7 +235,7 @@ export function buildDeep(site: LairSite): LairMap {
     }
     m.things.push({ kind: 'altar', p: C, a: rot, w: 2.4, h: 1.6 });
     for (let u = -6; u <= 6; u += 3) m.paths.push([T(u * s + s / 2, -6 * s), T(u * s + s / 2, 6 * s)]);
-    places.push({ ...pick(0), p: spot(T(3 * s, s / 2), 4) }, { ...pick(1), p: T(s * 1.6, -s * 1.6) }, { ...pick(2), p: spot(far[0]?.c ?? T(-3 * s, 0), 6) });
+    places.push({ ...keyed(0), p: spot(T(3 * s, s / 2), 4) }, { ...keyed(1), p: T(s * 1.6, -s * 1.6) }, { ...keyed(2), p: spot(far[0]?.c ?? T(-3 * s, 0), 6) });
   } else if (hallBox) {
     // Rows of square pillars down the hall, a throne at its head, and the road through it.
     const rows = [hallBox.y0 + (hallBox.y1 - hallBox.y0) * 0.25, hallBox.y0 + (hallBox.y1 - hallBox.y0) * 0.75];
@@ -249,7 +249,7 @@ export function buildDeep(site: LairSite): LairMap {
     m.things.push({ kind: 'altar', p: throne, a: Math.PI / 2, w: 2.6, h: 2 });
     for (const sv of [-1, 1]) m.things.push({ kind: 'shrine', p: [throne[0] - 3, C[1] + sv * 4], a: 0, w: 1.6, h: 1.6 });
     m.paths.push([[hallBox.x0 - 20, C[1]], [hallBox.x1, C[1]]]);
-    places.push({ ...pick(0), p: [W / 2, hallBox.y0 + 3] }, { ...pick(1), p: [throne[0] - 5, C[1] - 1.5] }, { ...pick(2), p: [hallBox.x0 + 3, C[1] + 3] });
+    places.push({ ...keyed(0), p: [W / 2, hallBox.y0 + 3] }, { ...keyed(1), p: [throne[0] - 5, C[1] - 1.5] }, { ...keyed(2), p: [hallBox.x0 + 3, C[1] + 3] });
   } else if (kind === 'chasm' || kind === 'abyss') {
     // A dark pit across (chasm) or in the middle of (abyss) the cavern, with a bridge over it.
     const a = rnd() * Math.PI;
@@ -265,12 +265,12 @@ export function buildDeep(site: LairSite): LairMap {
     const d: Pt = [DMath.cos(a + Math.PI / 2), DMath.sin(a + Math.PI / 2)];
     m.bridges!.push({ a: [C[0] - d[0] * half, C[1] - d[1] * half], b: [C[0] + d[0] * half, C[1] + d[1] * half], rope: kind === 'chasm' });
     const edge: Pt = spot([C[0] + DMath.cos(a) * 10 + d[0] * (half + 3), C[1] + DMath.sin(a) * 10 + d[1] * (half + 3)], 4);
-    places.push({ ...pick(0), p: edge }, { ...pick(1), p: [C[0] + d[0] * (half + 2.5) - DMath.cos(a) * 3, C[1] + d[1] * (half + 2.5) - DMath.sin(a) * 3] });
+    places.push({ ...keyed(0), p: edge }, { ...keyed(1), p: [C[0] + d[0] * (half + 2.5) - DMath.cos(a) * 3, C[1] + d[1] * (half + 2.5) - DMath.sin(a) * 3] });
   } else {
     // A great cavern: columns, crystal and stalagmite forests, and a pool.
     for (const l of far.slice(0, 2)) for (let q = 0; q < 6; q++) m.crystals!.push(crystal(spot(l.c, l.r * 0.6), rnd));
     m.water.push(blob(spot(far[2]?.c ?? C, 6), 2.5 + 2 * rnd(), rnd, 10, 0.3));
-    places.push({ ...pick(0), p: spot(C, 6) }, { ...pick(1), p: spot(far[2]?.c ?? C, 6) }, { ...pick(2), p: spot(far[0]?.c ?? C, 5) });
+    places.push({ ...keyed(0), p: spot(C, 6) }, { ...keyed(1), p: spot(far[2]?.c ?? C, 6) }, { ...keyed(2), p: spot(far[0]?.c ?? C, 5) });
   }
   // Columns and stalagmites through the open floor, clear of what is there already.
   for (let t = 0; t < (W * H) / 26; t++) {
@@ -293,7 +293,7 @@ export function buildDeep(site: LairSite): LairMap {
   if (info.city) buildCity(m, info, C, rnd, free, places, mouths);
   if (info.horror) {
     const p = spot(far[0]?.c ?? C, 10);
-    places.push({ name: `The lair of ${info.horror}`, text: pick2(rnd, [
+    places.push({ name: `The lair of ${info.horror}`, text: pick(rnd, [
       `Here dwells the thing the peoples of the deep call ${info.horror}. The stone is scored with marks no tool made, and the bones of whole war-bands lie in drifts against the walls.`,
       `The air grows thick and wrong. Something the deep folk name ${info.horror} lairs in the darkness beyond; those who have seen it cannot agree on its shape.`,
       `A sound like breathing fills the cavern. ${info.horror} sleeps here, the deep folk say, and it is better that it go on sleeping.`,
@@ -403,8 +403,6 @@ function crystal(c: Pt, rnd: Rng): Pt[] {
   return out;
 }
 
-const pick2 = <T,>(rnd: Rng, a: T[]): T => a[Math.floor(rnd() * a.length) % a.length];
-
 /** A city's places for the key, by its people: [heading, texts, the building kind it sits by]. */
 const CITY_KEY: Record<string, [string, string[], string][]> = {
   shadowelf: [
@@ -461,7 +459,7 @@ function fill(s: string, info: { city?: { name: string; realm?: string; ruler?: 
 }
 
 function cityHook(info: NonNullable<LairSite['deep']>, rnd: Rng): string {
-  return fill(pick2(rnd, CITY_HOOKS[info.city!.template] ?? CITY_HOOKS.deepgnome), info);
+  return fill(pick(rnd, CITY_HOOKS[info.city!.template] ?? CITY_HOOKS.deepgnome), info);
 }
 
 /**
@@ -527,6 +525,6 @@ function buildCity(
   for (const [name, texts, by] of CITY_KEY[t] ?? []) {
     const b = blds.find((q) => q.kind === by && !places.some((pl) => DMath.hypot2(pl.p[0] - q.p[0], pl.p[1] - q.p[1]) < 3)) ?? blds[0];
     if (!b) continue;
-    places.push({ name: fill(name, info), text: fill(pick2(rnd, texts), info), p: [b.p[0] + Math.max(b.w, b.h) / 2 + 1.2, b.p[1] - 1] });
+    places.push({ name: fill(name, info), text: fill(pick(rnd, texts), info), p: [b.p[0] + Math.max(b.w, b.h) / 2 + 1.2, b.p[1] - 1] });
   }
 }

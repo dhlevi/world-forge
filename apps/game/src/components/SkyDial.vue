@@ -7,6 +7,7 @@
  */
 import { computed } from 'vue';
 import type { SkyPicture } from '../game/weather/weather';
+import { hhmm } from '../util';
 
 const props = defineProps<{ sky: SkyPicture; clock: string; words: { when: string; wind: string; air: string; sun: string } | null }>();
 
@@ -33,7 +34,6 @@ const DASH: Partial<Record<SkyPicture['kind'], string>> = { drizzle: '2 12', 'he
 const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as RGB;
 const css = (c: RGB) => `rgb(${c.join(',')})`;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-const hhmm = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 /** A point of the sun's way, 0 rising to 1 setting (below the horizon beyond those). */
 const along = (f: number) => ({ x: X0 + (X1 - X0) * f, y: HORIZON - RISE * 4 * f * (1 - f) });
 

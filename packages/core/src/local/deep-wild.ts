@@ -26,6 +26,7 @@ import type { DeepKind, Underworld } from '../gen/underworld';
 import { G, O } from './tiles';
 import type { TunnelLine } from './tunnels';
 import { DMath } from '../dmath';
+import { smoothNoise, tileNoise } from './noise';
 
 const CHUNK = 64;
 const TILE = 1.5;
@@ -72,21 +73,9 @@ export const wildNear = (c: WildCave, cx: number, cy: number): boolean => {
   return c.x + r >= cx * CHUNK && c.x - r < (cx + 1) * CHUNK && c.y + r >= cy * CHUNK && c.y - r < (cy + 1) * CHUNK;
 };
 
-function th(x: number, y: number, s: number): number {
-  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 2246822519);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-function smooth2(x: number, y: number, key: number): number {
-  const i = Math.floor(x), j = Math.floor(y), qx = x - i, qy = y - j, ex = qx * qx * (3 - 2 * qx), ey = qy * qy * (3 - 2 * qy);
-  const a = th(i, j, key), b = th(i + 1, j, key), c = th(i, j + 1, key), d = th(i + 1, j + 1, key);
-  return (a + (b - a) * ex) * (1 - ey) + (c + (d - c) * ex) * ey;
-}
-
 /** Three octaves of smooth noise (about 0 to 1, most near a half). */
 function fbm(x: number, y: number, key: number): number {
-  return (smooth2(x, y, key) * 4 + smooth2(x * 2.1, y * 2.1, key + 1) * 2 + smooth2(x * 4.3, y * 4.3, key + 2)) / 7;
+  return (smoothNoise(x, y, key) * 4 + smoothNoise(x * 2.1, y * 2.1, key + 1) * 2 + smoothNoise(x * 4.3, y * 4.3, key + 2)) / 7;
 }
 
 /** The share of the way to the edge of a cavern's wild ground (1 at its rough edge), at a tile. */
@@ -177,7 +166,7 @@ export function layWild(c: WildCave, cx: number, cy: number, layerAt: (z: number
   const stairsUp = O('stairs_up'), stairsDown = O('stairs_down');
   for (let j = 1; j < W - 1; j++) for (let i = 1; i < W - 1; i++) {
     const q = j * W + i, t = tiles[q], x = tx0 + i - 1, y = ty0 + j - 1;
-    if (!t || t.off !== 0 || t.bridge || trailed[q] || t.o || c.kind === 'rift' || th(x, y, key + 101) >= 0.02) continue;
+    if (!t || t.off !== 0 || t.bridge || trailed[q] || t.o || c.kind === 'rift' || tileNoise(x, y, key + 101) >= 0.02) continue;
     let to = 0;
     for (let b = -1; b <= 1 && !to; b++) for (let a = -1; a <= 1 && !to; a++) {
       const n = tiles[q + b * W + a];
@@ -197,13 +186,13 @@ export function layWild(c: WildCave, cx: number, cy: number, layerAt: (z: number
 
 /** What a tile of a cavern's wild ground is: its floor and what stands on it; null where it is rock. */
 function wildTile(c: WildCave, key: number, x: number, y: number, rr: number, trail: number): Tile {
-  const n1 = fbm(x / 55, y / 55, key), n2 = smooth2(x / 16, y / 16, key + 7), h = th(x, y, key + 13);
+  const n1 = fbm(x / 55, y / 55, key), n2 = smoothNoise(x / 16, y / 16, key + 7), h = tileNoise(x, y, key + 13);
   const onTrail = trail < 1.8;
   const kind = c.kind;
   const T0: Record<DeepKind, number> = { cavern: 0.53, fungal: 0.56, lake: 0.58, sea: 0.6, rift: 0.54, ruins: 0.56, abyss: 0.55, chasm: 0.53, hall: 0.6 };
   const T = T0[kind] - Math.max(0, rr - 0.8) * 0.8;
   // Rock masses, and smaller pillars and spurs of rock among the open floor.
-  let open = n1 < T && smooth2(x / 5, y / 5, key + 3) < 0.86;
+  let open = n1 < T && smoothNoise(x / 5, y / 5, key + 3) < 0.86;
   if (c.warren) open = Math.abs(fbm(x / 30, y / 30, key + 21) - 0.5) < 0.045 || Math.abs(fbm(x / 30, y / 30, key + 23) - 0.5) < 0.045 || (n2 > 0.82 && n1 < T);
   // The floor of the kind (and of a trail through it).
   const floorOf: Partial<Record<DeepKind, string>> = { fungal: 'mycelium', rift: 'lava_rock', hall: 'floor_flags', ruins: 'cave_floor' };

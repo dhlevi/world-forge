@@ -8,7 +8,7 @@
  */
 import { G, GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import { Actor } from '../src/actors/actor';
-import { heritageStart } from '../src/game/heritage';
+import { heritageStart } from '../src/game/story/heritage';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import type { Weather } from '@worldforge/core/weather/weather';
 import '../src/actors/cast';

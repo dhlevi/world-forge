@@ -1,7 +1,7 @@
 /**
  * Whom to go for (docs/design/party.md, P2; docs/design/combat.md): how one in a fight weighs those they
  * count as hostile, person or beast, the wanderer among them. The most immediate threat comes first: who is near,
- * who struck them last, who is at them now. Numbers only; who is hostile to whom is told in game/threats.ts.
+ * who struck them last, who is at them now. Numbers only; who is hostile to whom is told in game/combat/threats.ts.
  *
  * Proposed numbers, to tune in play.
  */

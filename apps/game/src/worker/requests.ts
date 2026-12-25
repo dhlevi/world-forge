@@ -16,7 +16,7 @@ import type { Followed, WaysHere } from '@worldforge/core/local/way-net';
 import type { RouteStep } from './protocol';
 import type { DeepAtlas, DeepWayHit, LocalPlant, LoreDoc, LoreKind, MarketNode, PlaceRoom, RealmsInfo, TownNode } from './protocol';
 
-/** The country about a homestead (game/home-world.ts): the nearest settlement, and town or city, how near a road is (km; null: none within 4), whose land it is, and its people. */
+/** The country about a homestead (game/home/home-world.ts): the nearest settlement, and town or city, how near a road is (km; null: none within 4), whose land it is, and its people. */
 export interface Homeland {
   near: { id: string; name: string; km: number } | null;
   town: { id: string; name: string; km: number } | null;
@@ -26,7 +26,7 @@ export interface Homeland {
   culture: number;
 }
 
-/** A road or track followed (game/wayfaring.ts): the steps of it, where they end, and what they come to. */
+/** A road or track followed (game/travel/wayfaring.ts): the steps of it, where they end, and what they come to. */
 export interface FollowedWay {
   steps: RouteStep[];
   at: [number, number];
@@ -76,7 +76,7 @@ export interface Requests {
   followWay: { ask: { cell: [number, number]; way: string; dir: 1 | -1; from: number }; answer: FollowedWay | null };
   /** The country about a homestead of the wanderer's. */
   homeland: { ask: { x: number; y: number }; answer: Homeland };
-  /** The kingdom and the region (duchy or county) a place lies in (game/regions.ts). */
+  /** The kingdom and the region (duchy or county) a place lies in (game/travel/regions.ts). */
   polity: { ask: { lon: number; lat: number }; answer: { realm?: { id: string; name: string }; region?: { id: string; name: string } } };
   /** Floods, forest fires and ash about a place on a day (worker/hazards.ts). */
   hazards: { ask: { seed: string; lon: number; lat: number; day: number }; answer: Hazards };

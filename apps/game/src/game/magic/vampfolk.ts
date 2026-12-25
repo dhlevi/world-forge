@@ -20,23 +20,22 @@ import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { personName } from '@worldforge/core/lore/names';
-import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { Magic, Traits } from '../../actors/components/index';
 import { setCursePallor } from '../../actors/daylight';
 import { Health } from '../../actors/health';
 import { Inventory } from '../../actors/items/inventory';
 import { isSilver, INFECT, FEED_SEEN, FED_ON, HIDDEN_ONE, HIGHER_HEAL, HIGHER_PALLOR, MASTER_R, PALE_LITRES, RISE, RISE_HIGHER, SILVER_SEV, THRALLS, TOWER_ONE } from '../../rules/vampirism';
 import type { Item } from '../../actors/items/item';
-import { cap, chebXY } from '../../util';
+import { cap, chebXY, DAY } from '../../util';
 import { lookFor } from '../../worker/people';
-import type { PlaceRoom, PlacedPerson, Spot } from '../../worker/protocol';
+import type { PlaceRoom, PlacedPerson } from '../../worker/protocol';
 import type { Animal } from '../../world/fauna';
 import { callName, healthOf, isWatch } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
 import type { Vampirism } from './vampirism';
 import type { PlaySession } from '../session';
+import { roomSpots } from '../below/room-spots';
 
-const DAY = 86400;
 export const MASTER_TRADE = 'master of the tower', THRALL_TRADE = 'thrall';
 
 /** One drained, to rise at nightfall (where their body lay), and as what. */
@@ -120,8 +119,7 @@ export class Vampfolk {
   stake(r: Resident): string {
     const g = this.g, inv = this.s.player?.get(Inventory), st = inv?.d.items.find((i) => i.def === 'stake');
     if (!st || !inv || r.where !== 'asleep') return this.whyNoStake(r) ?? '';
-    if (st.qty > 1) st.qty--;
-    else inv.drop(st.uid);
+    inv.takeOne(st);
     const name = callName(r, this.s.people.opinions);
     g.time += 10;
     healthOf(r, g.time).die('a stake through the heart');
@@ -132,7 +130,7 @@ export class Vampfolk {
   }
 
   /**
-   * A person wounded by the wanderer's fangs, or drunk from (game/magic/vampirism.ts, game/fights.ts):
+   * A person wounded by the wanderer's fangs, or drunk from (game/magic/vampirism.ts, game/combat/fights.ts):
    * the curse may pass, as any vampire's bite passes it (Constitution resists), and takes them at the
    * next dawn. Returns whether it passed.
    */
@@ -164,7 +162,7 @@ export class Vampfolk {
     return !!r && this.isVampire(r);
   }
 
-  /** A silver blade's blow at a vampire (game/fights.ts): the wound burns. Returns the words, or null. */
+  /** A silver blade's blow at a vampire (game/combat/fights.ts): the wound burns. Returns the words, or null. */
   silver(r: Resident, weapon: Item | null): string | null {
     if (!weapon || !isSilver(weapon) || !this.isVampire(r)) return null;
     healthOf(r, this.g.time).hurt({ kind: 'burn', sev: SILVER_SEV, cause: 'silver', now: this.g.time });
@@ -178,18 +176,9 @@ export class Vampfolk {
     return kind === 'tower' && hashString(`vamp-tower|${this.s.o.settings.seed}|${place}`) % TOWER_ONE === 0;
   }
 
-  private spots(r: PlaceRoom): Spot[] {
-    const g = this.g, out: Spot[] = [];
-    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
-      if (g.map.loaded(x, y) && g.map.passableAt(x, y, r.z) && OBJECT_TILES[g.map.objectAt(x, y, r.z)]?.name === 'none') out.push({ x, y, z: r.z });
-    }
-    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
-    return out.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy) || a.x - b.x || a.y - b.y);
-  }
-
   /** The master and thralls of a vampire's tower room. */
   private make(r: PlaceRoom, key: string): PlacedPerson[] {
-    const s = this.s, seed = s.o.settings.seed, tiles = this.spots(r);
+    const s = this.s, seed = s.o.settings.seed, tiles = roomSpots(this.s.game.map, r);
     if (!tiles.length) return [];
     const ci = s.townCulture() ?? [...s.people.all()][0]?.p.culture ?? 0;
     const rnd = mulberry32(hashString(`${seed}#vamp-tower#${key}`));
@@ -318,7 +307,7 @@ export class Vampfolk {
     return [...this.s.people.everyone()].filter((r) => this.isVampire(r) && r.p.trade !== MASTER_TRADE && !healthOf(r, now).dead);
   }
 
-  /** The wanderer asleep (game/body-care.ts, each hour): fed on, a night now and then, in a town with a hidden vampire. Returns whether they woke. */
+  /** The wanderer asleep (game/wanderer/body-care.ts, each hour): fed on, a night now and then, in a town with a hidden vampire. Returns whether they woke. */
   sleeper(): boolean {
     const g = this.g, s = this.s, now = g.time;
     if (this.vamp.vampire() || !this.isNight(now) || !s.justice.settlement() || this.wandererNight === this.night(now)) return false;

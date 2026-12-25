@@ -1,8 +1,6 @@
-import { DUNGEON_KINDS, type Dungeon, type DungeonKind, type DungeonSite, KIND_NAME, dungeonSiteOf } from '@worldforge/core/dungeons/core';
+import { type Dungeon, type DungeonSite, KIND_NAME, dungeonSiteOf } from '@worldforge/core/dungeons/core';
 import { dungeon } from '@worldforge/core/dungeons/kinds';
 import { dungeonThumbnail } from './render';
-
-export const isDungeonKind = (k: unknown): k is DungeonKind => DUNGEON_KINDS.includes(k as DungeonKind);
 
 /**
  * A dungeon from a map feature's properties: a standalone site (`regional` source, tier 'lair',

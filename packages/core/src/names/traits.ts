@@ -1,4 +1,4 @@
-import { type Rng } from '../gen/rng';
+import { type Rng, pick, weighted } from '../gen/rng';
 import { BUNDLE, table } from './bundles';
 
 /**
@@ -126,14 +126,6 @@ const FESTIVALS: { en: string; words: string[]; when: (e: CultureEnv, traditions
   { en: 'the Rain Dance', words: ['rain', 'dance'], when: (e) => e.desert * 2 + e.hot },
   { en: 'the Kings\' Games', words: ['king', 'game'], when: () => 0.4 },
 ];
-
-const pick = <T>(rnd: Rng, a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
-const weighted = (rnd: Rng, a: [string, number][]): string => {
-  const tot = a.reduce((s, x) => s + x[1], 0);
-  let r = rnd() * tot;
-  for (const [v, w] of a) if ((r -= w) < 0) return v;
-  return a[a.length - 1][0];
-};
 
 export interface CultureTraits {
   ethos: string;

@@ -80,8 +80,7 @@ export class Diving extends FieldWork {
   async act(id: string, x: number, y: number): Promise<void> {
     const g = this.g, a = this.s.player;
     if (!a) return;
-    const why = this.actions(x, y).find((t) => t.id === id)?.why;
-    if (why) return void this.s.say(why);
+    if (this.refused(this.actions(x, y), id)) return;
     const salt = this.salt(x, y);
     if (id === 'dive:shellfish') {
       if (!(await this.spend(GATHER_MIN * 60, 'Feeling about for shellfish', `bed:${x},${y}`))) return;

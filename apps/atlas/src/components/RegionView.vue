@@ -7,6 +7,8 @@ import { HABITAT_LABEL, regionAt } from '@worldforge/core/nature/habitat';
 import { DANGER_WORD, bestiary } from '@worldforge/core/nature/bestiary';
 import { floraOf } from '@worldforge/core/nature/flora';
 import { curseOfHeart, curseRumours, signText } from '@worldforge/core/nature/curses';
+import { cellAt } from '@worldforge/core/gen/grid';
+import { cap } from '@worldforge/core/lang/text';
 
 /**
  * The nature of the country about a place: its creatures (nature/bestiary.ts), its plants
@@ -17,11 +19,6 @@ const tab = ref<Tab>('creatures');
 const panel = ref<HTMLElement | null>(null);
 watch(world, () => (openRegion.value = null));
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const cellOf = (W: number, H: number, lon: number, lat: number) => {
-  const i = ((Math.floor(((lon + 180) / 360) * W) % W) + W) % W, j = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H)));
-  return j * W + i;
-};
 const kmTo = (lon1: number, lat1: number, lon2: number, lat2: number) => Math.hypot((((lon2 - lon1 + 540) % 360) - 180) * 111.3 * Math.cos((lat1 * Math.PI) / 180), (lat2 - lat1) * 111.3);
 
 /** The compass direction from one point to another, in words. */
@@ -40,7 +37,7 @@ const data = computed(() => {
   if (!w || !at) return null;
   const r = w.raster;
   const region = regionAt(r, at.lon, at.lat);
-  const c = cellOf(r.W, r.H, at.lon, at.lat);
+  const c = cellAt(r, at.lon, at.lat);
   const culture = r.culture[c];
   const L = CULTURES[culture]?.language;
   const local = (en: string) => (L ? L.word(en).spell : en);

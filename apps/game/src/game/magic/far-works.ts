@@ -18,7 +18,7 @@
  *
  * Proposed numbers, to tune in play.
  */
-import { OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { objectId } from '@worldforge/core/local/tiles';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { hashString } from '@worldforge/core/gen/rng';
 import { TILE_M } from '@worldforge/core/local/chunk';
@@ -28,8 +28,9 @@ import { ILLNESS_BY_ID } from '../../actors/illness';
 import { cap } from '../../util';
 import type { Animal } from '../../world/fauna';
 import type { Resident } from '../../world/population';
-import type { Spellcasting, Struck } from './magic';
+import type { Spellcasting } from './magic';
 import type { PlaySession } from '../session';
+import type { Struck } from '../combat/struck';
 
 /** A circle of passage: the wanderer's own, or a college's. */
 export interface Circle {
@@ -192,7 +193,7 @@ export class FarWorks {
     const g = this.g, [x, y] = at;
     const rec = this.stoned.find((r) => r.x === x && r.y === y && r.z === g.z);
     if (rec) return `You cast ${sp.name}: ${this.restore(rec)}.`;
-    if (OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name !== 'statue') return `You cast ${sp.name}, but there is no statue there.`;
+    if (g.map.objectName(x, y, g.z) !== 'statue') return `You cast ${sp.name}, but there is no statue there.`;
     const key = `${x},${y},${g.z}`;
     const wild = g.z !== null || !this.s.justice.settlement();
     if (!wild || this.woken.has(key) || hashString(`statue|${key}`) % TRAVELLER !== 0) return `You cast ${sp.name}: the statue warms a moment under your hand, but it is only stone, and always was.`;
@@ -218,7 +219,7 @@ export class FarWorks {
   private restore(rec: Stoned): string {
     const g = this.g;
     this.stoned = this.stoned.filter((r) => r !== rec);
-    if (g.map.loaded(rec.x, rec.y) && OBJECT_TILES[g.map.objectAt(rec.x, rec.y, rec.z)]?.name === 'statue') g.map.setObjectAt(rec.x, rec.y, rec.z, rec.was);
+    if (g.map.loaded(rec.x, rec.y) && g.map.objectName(rec.x, rec.y, rec.z) === 'statue') g.map.setObjectAt(rec.x, rec.y, rec.z, rec.was);
     g.refresh();
     if (rec.kind === 'person') {
       const r = this.s.people.person(rec.id);

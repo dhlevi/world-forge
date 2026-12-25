@@ -42,7 +42,7 @@ export interface PlaceRecord {
   cursed?: boolean;
   /** Its curse lifted, or its dead laid to rest: the restless dead do not come back. */
   cleansed?: boolean;
-  /** Cleared out by others, and what was in it carried off (game seconds; game/rivals.ts, game/contracts.ts). */
+  /** Cleared out by others, and what was in it carried off (game seconds; game/story/rivals.ts, game/story/contracts.ts). */
   swept?: number;
 }
 

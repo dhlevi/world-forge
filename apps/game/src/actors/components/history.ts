@@ -49,7 +49,7 @@ export interface HistoryData {
   scenario?: string;
   /** The season the game began in (game/weather/calendar.ts `StartSeason`; spring if none). */
   season?: 'spring' | 'summer' | 'autumn' | 'winter';
-  /** Foes defeated in play, by kind (a beast's name, robbers, the watch...), for the character sheet (game/fights.ts, `defeated`). */
+  /** Foes defeated in play, by kind (a beast's name, robbers, the watch...), for the character sheet (game/combat/fights.ts, `defeated`). */
   kills?: Record<string, number>;
 }
 

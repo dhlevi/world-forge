@@ -1,5 +1,7 @@
 import { mulberry32 } from '@worldforge/core/gen/rng';
 import { LAIR_CELL, type LairLink, type LairMap, type Pt } from '@worldforge/core/lairs/lair';
+import { midpoint } from '@worldforge/core/towns/geom';
+import { wrap } from '../canvas-text';
 
 export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -707,11 +709,10 @@ function drawPass(g: Ctx2D, m: LairMap, o: LairDrawOpts): void {
     // Smooth drifts: each blob drawn through the midpoints of its corners.
     const soft = (s: Pt[]) => {
       g.beginPath();
-      const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const m0 = mid(s[s.length - 1], s[0]);
+      const m0 = midpoint(s[s.length - 1], s[0]);
       g.moveTo(m0[0], m0[1]);
       for (let k = 0; k < s.length; k++) {
-        const c = s[k], n = mid(c, s[(k + 1) % s.length]);
+        const c = s[k], n = midpoint(c, s[(k + 1) % s.length]);
         g.quadraticCurveTo(c[0], c[1], n[0], n[1]);
       }
       g.closePath();
@@ -1372,21 +1373,6 @@ function drawThing(g: Ctx2D, t: LairMap['things'][number]): void {
     g.fill();
   }
   g.restore();
-}
-
-/** Lines of text wrapped to a width. */
-function wrap(g: Ctx2D, text: string, width: number): string[] {
-  const out: string[] = [];
-  let line = '';
-  for (const w of text.split(/\s+/)) {
-    const t = line ? `${line} ${w}` : w;
-    if (g.measureText(t).width > width && line) {
-      out.push(line);
-      line = w;
-    } else line = t;
-  }
-  if (line) out.push(line);
-  return out;
 }
 
 /** The printable page for a map with a key (groves): title, hook, the map and its key beside it. */

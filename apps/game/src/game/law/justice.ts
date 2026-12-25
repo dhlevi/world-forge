@@ -53,7 +53,7 @@ export class Justice {
   struckPerson(r: Resident): void {
     const g = this.s.game;
     this.s.threats.hit(r.p.id, 'player');
-    // One of the wanderer's own (game/party.ts): between them, and no matter for the law.
+    // One of the wanderer's own (game/party/party.ts): between them, and no matter for the law.
     if (this.s.company.has(r.p.id)) return;
     this.struckAt = g.time;
     // Blood shed, as the faith's tenets judge it (docs/design/religion.md, R3).
@@ -845,7 +845,7 @@ export class Justice {
     this.bandsPassed.add(id);
     if (this.bandsPassed.size > 400) this.bandsPassed.clear();
     if (!bandRoll(this.s.o.settings.seed, bx, by, week, p).here) return;
-    // (Fewer dare a company: game/threats.ts.)
+    // (Fewer dare a company: game/combat/threats.ts.)
     const meet = (st.way === 'road' ? 0.15 : st.way === 'track' ? 0.1 : 0.06) / (0.6 + 0.4 * this.s.threats.company());
     if (g.dice.random() >= meet) return;
     // Seen first (backlog W9): Tracking reads their signs, Survival the lie of the land. The

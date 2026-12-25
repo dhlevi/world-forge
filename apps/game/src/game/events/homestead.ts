@@ -1,5 +1,5 @@
 /**
- * Those who come to the wanderer's homestead (docs/design/homestead.md, H7; game/home-world.ts says who
+ * Those who come to the wanderer's homestead (docs/design/homestead.md, H7; game/home/home-world.ts says who
  * and when): a traveller asking a bed for the night, a beggar, a hawker with a pack, robbers, the realm's
  * tax-collector, the realm's men when the tax was refused, and settlers asking leave to live close by.
  *
@@ -7,18 +7,16 @@
  */
 import { check, DC } from '../../actors/checks';
 import { Inventory } from '../../actors/items/inventory';
-import { defOf, itemName, type Item } from '../../actors/items/item';
-import { spoilStage } from '../../actors/items/spoil';
 import type { SteadWalls } from '@worldforge/core/local/steads';
-import { chebXY, cap } from '../../util';
+import { chebXY, cap, DAY } from '../../util';
 import { DAY_COPPER } from '../../world/law';
 import { background } from '../../app/errors';
 import { moneyWords, type QuestOption } from '../quests';
 import type { EventData, EventPerson, Events } from '../events';
 import type { EventKindDef } from './kind';
-import type { Homestead } from '../homestead';
+import type { Homestead } from '../home/homestead';
+import { shareFood, shareOption } from './shared';
 
-const DAY = 86400;
 /** What a guest leaves for a night's bed (copper), and a beggar is given. */
 const GUEST_LEAVES = [2, 6], ALMS = 2;
 /** The collector's price to look away (a share of the tax), and how often he takes it (in 100). */
@@ -29,8 +27,6 @@ const beside = (ev: Events, e: EventData, d = 2) => {
   const g = ev.s.game, r = ev.resident(e.people[0].p.id);
   return r && r.present && r.z === g.z && chebXY(r.x, r.y, g.px, g.py) <= d ? r : null;
 };
-/** Food carried that could be shared: ready to eat, and not turned. */
-export const sharable = (inv: Inventory | undefined): Item | undefined => inv?.d.items.find((i) => (defOf(i).food?.kcal ?? 0) > 0 && !defOf(i).food?.raw && spoilStage(i.def, i.aged) !== 'rotten');
 const money = (ev: Events): number => ev.s.player?.get(Inventory)?.money() ?? 0;
 
 /** One comes to the wanderer, with others about them. */
@@ -125,21 +121,15 @@ export const BEGGAR: EventKindDef = {
   },
   options(ev, e): QuestOption[] {
     if (e.done !== 'asked') return [];
-    const f = sharable(ev.s.player?.get(Inventory));
     return [
-      { id: `ev:${e.id}:feed`, label: f ? `Share your food (${itemName({ ...f, qty: 1 })})` : 'Share your food', why: f ? null : 'You carry nothing ready to eat.' },
+      shareOption(ev, e),
       { id: `ev:${e.id}:alms`, label: `Give ${moneyWords(ALMS)}`, why: money(ev) < ALMS ? 'You have not the coin.' : null },
       { id: `ev:${e.id}:no`, label: 'There is nothing for you here.' },
     ];
   },
   acts: {
     feed(ev, e, a) {
-      const inv = a.need(Inventory), f = sharable(inv);
-      if (!f) return 'You have nothing to share.';
-      if (f.uses && f.uses > 1) f.uses--;
-      else if (f.qty > 1) f.qty--;
-      else inv.drop(f.uid);
-      a.changed();
+      if (!shareFood(a)) return 'You have nothing to share.';
       ev.leave(e);
       used(ev, e, 'fed me when I was hungry', 20, 2);
       ev.s.devotion.deed('alms');
@@ -426,7 +416,7 @@ export const SETTLERS: EventKindDef = {
         return `They look about, and talk together, and shake their heads. "It is all too steep and too wet about here to build on. We thank you for the offer."`;
       }
       used(ev, e, 'gave us leave to settle', 25, 3);
-      // Themselves from now on (game/neighbours.ts): the event lets go of them, and they walk to their ground.
+      // Themselves from now on (game/home/neighbours.ts): the event lets go of them, and they walk to their ground.
       e.people = [];
       ev.end(e);
       const name = ev.s.neighbours.hamlet(h.id);

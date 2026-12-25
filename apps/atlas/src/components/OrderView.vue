@@ -4,6 +4,7 @@ import { flyTarget, openFaith, openOrder, world } from '../store';
 import { HOLD_LABEL, ORDER_KIND_LABEL, type OrderMember } from '@worldforge/core/lore/orders';
 import { currentLore } from './realm-lore';
 import { currentOrders } from './orders';
+import { cap } from '@worldforge/core/lang/text';
 
 /**
  * An organisation (lore/orders.ts): what it is, its motto, its seat (a stronghold or a city) and
@@ -12,7 +13,6 @@ import { currentOrders } from './orders';
 const o = computed(() => (openOrder.value ? currentOrders().find((x) => x.key === openOrder.value) ?? null : null));
 watch(world, () => (openOrder.value = null));
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const year = computed(() => currentLore()?.L.year ?? 0);
 const era = computed(() => currentLore()?.L.eraShort ?? '');
 const faith = computed(() => (o.value?.faith !== undefined ? currentLore()?.L.faiths.faiths.find((f) => f.id === o.value!.faith) ?? null : null));

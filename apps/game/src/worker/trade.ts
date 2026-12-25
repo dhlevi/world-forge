@@ -124,7 +124,7 @@ export interface TradeSnapshot {
   realmMods: [number, Float32Array, number, boolean][];
   marketMods: [number, Float32Array, number, boolean][];
   cond: Float32Array;
-  /** The markets whose roads a great foe's men sit on (game/menaces.ts). */
+  /** The markets whose roads a great foe's men sit on (game/story/menaces.ts). */
   beset?: number[];
   atWar: number[];
   kinds: [number, number, string][];

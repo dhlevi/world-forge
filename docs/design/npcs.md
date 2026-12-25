@@ -201,7 +201,7 @@ then varied per person and per day:
   six days, and go with the thaw or under fresh snow.
 - **Smell** (Stage 2, for animals): the wind carries scent; animals with keen noses notice the
   player downwind.
-- **Focused senses** (backlog N42, *built 22 December 2026*: `rules/focus.ts`, `game/focus.ts`,
+- **Focused senses** (backlog N42, *built 22 December 2026*: `rules/focus.ts`, `game/wanderer/focus.ts`,
   `game/draw/focus.ts`, `focus-test.ts`). Z: the wanderer holds still for six seconds and attends. The map
   darkens but for what they make out:
   - *In sight* (as far as Eyesight picks things out, some 24 tiles for the common run): things on the

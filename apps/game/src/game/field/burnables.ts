@@ -2,18 +2,18 @@
  * What is put on a fire burns (from play, 22 December 2026): things lying on a burning fire's tile
  * (thrown there, or laid on from the pack) are taken by it, wood adding to the hours it will last,
  * cloth and straw a little, and what will not burn (metal, stone, clay, glass) left in the ashes.
- * Wood already lying where a fire is made is what it is made of. For the camp's fire (game/camp.ts), the
- * hearths of the wanderer's own houses (game/home-pieces.ts), and other fires on the map, which burn
+ * Wood already lying where a fire is made is what it is made of. For the camp's fire (game/camping/camp.ts), the
+ * hearths of the wanderer's own houses (game/home/home-pieces.ts), and other fires on the map, which burn
  * things but are not the wanderer's to feed.
  *
  * A kilogram of wood burns an hour in a camp fire (`BURN_KG_H`). No fire is built higher than FIRE_MOST_H:
  * wood past that lies at its edge until there is room.
  */
-import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { defOf, itemName, ownWeight, type Item } from '../../actors/items/item';
 import { STUFF } from '../../actors/items/stuff';
-import { BURN_KG_H, type CampData } from '../camp';
+import { BURN_KG_H, type CampData } from '../camping/camp';
 import type { PlaySession } from '../session';
+import { FED_FIRES } from '../../rules/fires';
 
 /** The most hours a camp fire is built up to by what is thrown on it. */
 export const FIRE_MOST_H = 12;
@@ -30,8 +30,6 @@ const LIGHT = new Set([
   'pouch', 'satchel', 'herb_satchel', 'bag', 'sack', 'pack_small', 'pack', 'pack_large', 'quiver', 'padded_coat', 'leather_jerkin', 'skep', 'arrows', 'ledger', 'prayer_beads',
 ]);
 const LIGHT_SHARE = 0.4, FOOD_SHARE = 0.15;
-/** Objects of the map that are a fire burning in the open. */
-const FIRES = new Set(['campfire', 'hearth']);
 
 /** What one of a thing gives a fire (kg of wood's worth), and whether it is wood; null: it does not burn. */
 export function fuelOf(it: Item): { kg: number; wood: boolean } | null {
@@ -65,7 +63,7 @@ export class Burnables {
   /** Whether a fire burns openly at a tile of the wanderer's level (a banked one is under its ash; an oven's is shut in). */
   fireAt(x: number, y: number): boolean {
     const g = this.g;
-    return g.map.loaded(x, y) && FIRES.has(OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '') && !this.s.homeWorks.at(x, y);
+    return g.map.loaded(x, y) && FED_FIRES.has(g.map.objectName(x, y, g.z)) && !this.s.homeWorks.at(x, y);
   }
 
   /** The wood lying loose at a tile (kg of fuel). */

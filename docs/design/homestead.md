@@ -166,7 +166,7 @@ settle, the first steps of a settlement.
 
 ## Stage H2, as built (21 December 2026)
 
-- **Code and test:** `apps/game/src/game/homestead.ts` (`PlaySession.homesteads`, saved in its own
+- **Code and test:** `apps/game/src/game/home/homestead.ts` (`PlaySession.homesteads`, saved in its own
   section, `homestead`); numbers in `rules/homestead.ts`. Test: `apps/game/scripts/homestead-test.ts`.
 - **Tools** (new items and recipes):
   - **Knapping (Survival):** a stone hammer (a stone, a stick, cord or sinew) and a stone axe (two
@@ -216,8 +216,8 @@ settle, the first steps of a settlement.
 ## Stage H3, as built (21 December 2026)
 
 - **Code and tests:** kinds and numbers in `apps/game/src/rules/homestead.ts` (`BUILDINGS`, `PIECES`,
-  `HAND_TRADES`); building in `game/homestead.ts`; furniture and hearths in `game/home-pieces.ts`;
-  hired hands in `game/hands.ts`; mud, reeds and bricks in `game/field/earthwork.ts`; the window in
+  `HAND_TRADES`); building in `game/home/homestead.ts`; furniture and hearths in `game/home/home-pieces.ts`;
+  hired hands in `game/home/hands.ts`; mud, reeds and bricks in `game/field/earthwork.ts`; the window in
   `screens/homestead.ts`. All saved in the `homestead` section. Test: `apps/game/scripts/homehouse-test.ts`.
 - **Mud, reeds and bricks:**
   - **Mud** is dug from mud, marsh, or soft ground at the water's edge: half an hour for 10 lumps with
@@ -306,8 +306,8 @@ settle, the first steps of a settlement.
 
 ## Stage H5, as built (22 December 2026)
 
-`actors/data/livestock.ts` (the kinds and their items), `rules/husbandry.ts`, `game/livestock.ts`,
-`game/home-works.ts` (mangers, troughs, henhouses, hives), `game/field/stockcraft.ts` (the work, fences and hay);
+`actors/data/livestock.ts` (the kinds and their items), `rules/husbandry.ts`, `game/home/livestock.ts`,
+`game/home/home-works.ts` (mangers, troughs, henhouses, hives), `game/field/stockcraft.ts` (the work, fences and hay);
 test `livestock-test.ts`. Numbers are proposed, to tune in play.
 
 - **Fences:** mark a post, then run the fence to another tile, straight or round one corner (30 paces at
@@ -348,7 +348,7 @@ test `livestock-test.ts`. Numbers are proposed, to tune in play.
 
 ## Stage H6, as built (22 December 2026)
 
-`game/home-works.ts` (the works), `rules/household.ts` (brewing, sap), recipes in `cooking.json`, `stone.json`,
+`game/home/home-works.ts` (the works), `rules/household.ts` (brewing, sap), recipes in `cooking.json`, `stone.json`,
 `fibre.json` and `wood.json`; test `household-test.ts`. Numbers are proposed, to tune in play. The works are
 chosen in the "Build something here" window. They are benches of one's own: beside one, its recipes
 are in the crafting window.
@@ -418,7 +418,7 @@ Numbers in `rules/home-world.ts`; tests in `homeworld-test.ts`.
     a dog. The rules of any private house hold (knocking, trespass, theft).
   - They are marked on the travel map once their country has been seen, and listed under G as Homesteads.
   - None is laid within 40 tiles of a homestead of the wanderer's, and none may be staked on another's ground.
-- **Becoming known** (`game/home-world.ts`): by how near a settlement and a road are, what stands there, who
+- **Becoming known** (`game/home/home-world.ts`): by how near a settlement and a road are, what stands there, who
   calls and who lives by it. By a road near a village it is talked of in a month or two. Far from everyone it
   stays a secret for good. "Your homestead" (the skill menu) says how known it is.
 - **Callers,** when the wanderer is at home (`game/events/homestead.ts`): every few days at a well-known place,
@@ -435,7 +435,7 @@ Numbers in `rules/home-world.ts`; tests in `homeworld-test.ts`.
   - Away when he calls, it is owed with a quarter more. Three calls in vain count as a refusal.
   - Refused, it is a crime in the town, and in one to two weeks four bailiffs come for twice the sum. Taken by
     them, it comes out of the purse, then the pens, then days in the town's cells.
-- **Neighbours** (`game/neighbours.ts`): within 12 km of a settlement, once the place is known, a household
+- **Neighbours** (`game/home/neighbours.ts`): within 12 km of a settlement, once the place is known, a household
   comes about every six weeks and asks leave. Farther out, none come unless a notice is put up at a town's
   notice board (5 copper). Four households at the most.
   - They camp at first. Their house stands after two weeks, and a farm's byre and field after six.
@@ -456,7 +456,7 @@ Numbers in `rules/home-world.ts`; tests in `homeworld-test.ts`.
 - **Rooms:** lengths of inner wall and an inner door, made as furniture is.
 - **Doorways** cut through a finished house's wall (two planks, some three hours): out into the open, or through into a
   house built wall to wall with it, so that the two are one.
-- **The hamlet, in common** (`game/hamlet.ts`; "Your homestead" in the skill menu), once there are three households. Each
+- **The hamlet, in common** (`game/home/hamlet.ts`; "Your homestead" in the skill menu), once there are three households. Each
   is paid for by the wanderer, made by the households in some days, and stands on the ground near where it was asked for.
   - **A well** (90 copper): water for gardens and pens near it, and room for seven households instead of four.
   - **A hand mill** (120 copper): grain is ground at it, and the households pay half as much again into the box.

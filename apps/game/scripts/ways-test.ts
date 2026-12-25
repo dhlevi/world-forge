@@ -1,17 +1,17 @@
 /**
  * Ways out and over (from play, 23 December 2026): homesteads of the wild rarer away from the settled lands, and none in a pit of
- * cliffs (core local/steads.ts, `steadOdds`, `APRON`); no taking to the road from where nobody could walk out (game/ways-out.ts), and
- * the slow way up a rock face (game/field/climbing.ts); fences gone over (game/feats.ts); and one at the wanderer's mercy dealt with
+ * cliffs (core local/steads.ts, `steadOdds`, `APRON`); no taking to the road from where nobody could walk out (game/travel/ways-out.ts), and
+ * the slow way up a rock face (game/field/climbing.ts); fences gone over (game/combat/feats.ts); and one at the wanderer's mercy dealt with
  * from a talk (game/town/conversation.ts).
  */
 import { generateWorld } from '@worldforge/core/gen/world';
 import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { STEAD_CELL, steadOdds } from '@worldforge/core/local/steads';
 import { Skills } from '../src/actors/components/index';
-import { levelOf } from '../src/game/levels';
+import { levelOf } from '../src/game/draw/levels';
 import type { PlaySession } from '../src/game/session';
 import { Conversation } from '../src/game/town/conversation';
-import { OUT_R, shutIn } from '../src/game/ways-out';
+import { OUT_R, shutIn } from '../src/game/travel/ways-out';
 import { FX as CX, FY, finish, flatSession, logText, ok, person } from './harness';
 
 const FX = CX + 40;

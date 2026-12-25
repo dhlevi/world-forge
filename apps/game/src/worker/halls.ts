@@ -48,12 +48,8 @@ const ABOUT: Record<string, string> = {
   brewery: 'Dark ale brewed with the water of the deep wells.', barracks: 'The wardens off watch.',
 };
 
-/** The halls as a site of the city view: their places of note, their middle, and where one can walk. */
-export function hallsSite(local: LocalWorld, s: Settlement): SiteInfo | null {
-  const p = hallsOf(local, s);
-  if (!p) return null;
-  const { levels, z } = mainLevels(p, s);
-  if (!levels.length) return null;
+/** The tiles that several levels take up together. */
+function boundsOf(levels: readonly { x0: number; y0: number; w: number; h: number }[]): { x0: number; y0: number; x1: number; y1: number } {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const l of levels) {
     x0 = Math.min(x0, l.x0);
@@ -61,6 +57,16 @@ export function hallsSite(local: LocalWorld, s: Settlement): SiteInfo | null {
     x1 = Math.max(x1, l.x0 + l.w);
     y1 = Math.max(y1, l.y0 + l.h);
   }
+  return { x0, y0, x1, y1 };
+}
+
+/** The halls as a site of the city view: their places of note, their middle, and where one can walk. */
+export function hallsSite(local: LocalWorld, s: Settlement): SiteInfo | null {
+  const p = hallsOf(local, s);
+  if (!p) return null;
+  const { levels, z } = mainLevels(p, s);
+  if (!levels.length) return null;
+  const { x0, y0, x1, y1 } = boundsOf(levels);
   const cx = Math.floor((x0 + x1) / 2), cy = Math.floor((y0 + y1) / 2);
   const [lon, lat] = local.tileLL(cx, cy);
   const id = `${s.id}${HALLS}`;
@@ -171,13 +177,7 @@ export function hallsImage(local: LocalWorld, s: Settlement, radiusM = 0): PlanI
   if (!p) return null;
   const { levels } = mainLevels(p, s);
   if (!levels.length) return null;
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const l of levels) {
-    x0 = Math.min(x0, l.x0);
-    y0 = Math.min(y0, l.y0);
-    x1 = Math.max(x1, l.x0 + l.w);
-    y1 = Math.max(y1, l.y0 + l.h);
-  }
+  let { x0, y0, x1, y1 } = boundsOf(levels);
   // The rock about the halls too, as far as the view asks (at least a margin about them); drawn
   // finer for small halls. (Beyond it the city view draws the rock dark.)
   const cx = Math.floor((x0 + x1) / 2), cy = Math.floor((y0 + y1) / 2), r = Math.ceil(radiusM / TILE_M), M = 12;

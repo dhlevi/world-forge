@@ -21,7 +21,7 @@
  * Proposed numbers, to tune in play.
  */
 import { cut, fitTo } from '../actors/items/fit';
-import { G, GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { G, GROUND_TILES, objectId } from '@worldforge/core/local/tiles';
 import { Health } from '../actors/health';
 import { stoneOf, stuffWord } from '../actors/items/stuff';
 import { check, type Grade } from '../actors/checks';
@@ -31,13 +31,12 @@ import { QUALITIES } from '../actors/items/defs';
 import { BENCHES, knows, make, plan, RECIPE, RECIPES, settable, engravable, type Plan, type Stock } from '../rules/crafting';
 import { canWorkOut, knowsRecipe, recipeHours, WORK_OUT_ABOVE } from '../rules/teaching';
 import { Learnt } from '../actors/components';
-import { openGround } from './camp';
+import { openGround } from './camping/camp';
 import type { TileAction } from './field/fieldcraft';
 import { FieldWork } from './field/fieldwork';
 import { chebXY } from '../util';
+import { COOK_FIRES } from '../rules/fires';
 
-/** Fires to work beside (lit). */
-const FIRES = new Set(['campfire', 'hearth', 'oven', 'brazier']);
 /** Things heavier than this, borne in both hands, are left on the ground when made. */
 const HEAVY_KG = 10;
 /** The ground nettles grow on: meadow, rough grass and the woods' floor. */
@@ -120,7 +119,7 @@ export class Crafting extends FieldWork {
 
   private fireBeside(): boolean {
     const g = this.g;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (FIRES.has(OBJECT_TILES[g.map.objectAt(g.px + dx, g.py + dy, g.z)]?.name ?? '') && !this.s.homeWorks.at(g.px + dx, g.py + dy)) return true;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (COOK_FIRES.has(g.map.objectName(g.px + dx, g.py + dy, g.z)) && !this.s.homeWorks.at(g.px + dx, g.py + dy)) return true;
     const camp = g.camps.at(g.px, g.py);
     return !!camp?.fire.lit && chebXY(camp.x, camp.y, g.px, g.py) <= 1;
   }
@@ -323,9 +322,9 @@ export class Crafting extends FieldWork {
     const heavy = g.ground.at(x, y).some((i) => defOf(i).hands === 2 && RECIPES.some((r) => r.inputs.some((n) => n.item === i.def || n.any?.includes(i.def))));
     if (heavy) out.push({ id: 'craft', label: `Work the ${itemName(g.ground.at(x, y).find((i) => defOf(i).hands === 2)!)} (crafting)` });
     // A boulder to break into blocks.
-    if (OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name === 'boulder') out.push({ id: 'quarry', label: 'Break the boulder into blocks (Masonry)', why: this.quarryTools().why });
+    if (g.map.objectName(x, y, g.z) === 'boulder') out.push({ id: 'quarry', label: 'Break the boulder into blocks (Masonry)', why: this.quarryTools().why });
     // Bare rock out of doors: blocks quarried out of the face (from play, 17 December 2026).
-    else if (g.z === null && g.map.objectAt(x, y, null) === 0 && QUARRY_GROUND.has(GROUND_TILES[g.map.groundAt(x, y, null)]?.name ?? '')) out.push({ id: 'quarry:face', label: 'Quarry blocks out of the bare rock (Masonry, half a day)', why: this.quarryTools().why });
+    else if (g.z === null && g.map.objectAt(x, y, null) === 0 && QUARRY_GROUND.has(g.map.groundName(x, y, null))) out.push({ id: 'quarry:face', label: 'Quarry blocks out of the bare rock (Masonry, half a day)', why: this.quarryTools().why });
     // A sheep to shear.
     const beast = s.fauna.at(x, y);
     if (beast && beast.s.id === 'sheep' && !beast.health?.dead && g.isVisible(x, y)) out.push({ id: 'shear', label: 'Shear the sheep (Animal handling)', why: this.whyNoShear(beast.id) });
@@ -389,7 +388,7 @@ export class Crafting extends FieldWork {
       const fleece = makeItem('raw_wool', { quality: r.grade === 'fine' ? 'fine' : r.grade === 'near' ? 'poor' : 'common' });
       const left = this.stow([fleece]);
       this.s.say(`You shear the sheep${r.grade === 'near' ? ', raggedly,' : ''} and roll up its fleece${left.length ? ', and set it down at your feet' : ''}.`);
-      // Sheep are someone's: the shepherd's loss, if anyone sees (but for the wanderer's own: game/livestock.ts).
+      // Sheep are someone's: the shepherd's loss, if anyone sees (but for the wanderer's own: game/home/livestock.ts).
       if (!beast.own) this.s.justice.theftFrom('a shepherd', 6, 'a sheep\'s fleece', []);
       return;
     }
@@ -400,7 +399,7 @@ export class Crafting extends FieldWork {
       const n = QUARRY_BLOCKS[r.grade];
       if (r.grade === 'fumble') a.get(Health)?.hurt({ kind: 'bruise', sev: 2, cause: 'a flying chip of stone', now: g.time });
       if (!n) return void this.s.say(r.grade === 'fumble' ? 'A chip flies up and catches you, and the boulder will not split.' : 'You chip and strike for hours, but the boulder will not split along any line you find.');
-      const gd = GROUND_TILES[g.map.groundAt(x, y, g.z)]?.name ?? '';
+      const gd = g.map.groundName(x, y, g.z);
       const stuff = stoneOf(gd, x, y);
       const blocks = Array.from({ length: n }, () => makeItem('stone_block', { stuff, quality: r.grade === 'near' ? 'poor' : 'common' }));
       g.map.setObject(x, y, objectId('stones') ?? 0);
@@ -418,7 +417,7 @@ export class Crafting extends FieldWork {
       const n = Math.max(0, QUARRY_BLOCKS[r.grade] - 1);
       if (r.grade === 'fumble') a.get(Health)?.hurt({ kind: 'bruise', sev: 3, cause: 'a slab of rock slipping free', now: g.time });
       if (!n) return void this.s.say(r.grade === 'fumble' ? 'A slab slips free before you are ready and catches you as it falls; it breaks into rubble.' : 'You cut and wedge for hours, but the rock breaks into rubble and no block comes out whole.');
-      const gd = GROUND_TILES[g.map.groundAt(x, y, null)]?.name ?? '';
+      const gd = g.map.groundName(x, y, null);
       const stuff = stoneOf(gd, x, y);
       const blocks = Array.from({ length: n }, () => makeItem('stone_block', { stuff, quality: r.grade === 'near' ? 'poor' : 'common' }));
       g.map.setGroundKept(x, y, G('scree'));

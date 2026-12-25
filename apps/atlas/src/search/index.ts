@@ -8,6 +8,7 @@ import { namePhrase } from '@worldforge/core/names/names';
 import { LAYOUT_LABEL } from '@worldforge/core/towns/layout';
 import { townUnderground } from '@worldforge/core/dungeons/core';
 import { DEEP_LABEL, type Underworld } from '@worldforge/core/gen/underworld';
+import { cap } from '@worldforge/core/lang/text';
 
 /**
  * Place-name search. Entries come from the world (settlements, named features, rivers, roads),
@@ -75,7 +76,6 @@ const VILLAGE_TYPE: Record<string, string> = {
 const mid = (c: number[][]) => c[c.length >> 1];
 const SMALL = new Set(['of', 'the', 'under', 'and', 'in']);
 const titleCase = (s: string) => s.toLowerCase().split(' ').map((w, i) => (i > 0 && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Entries for everything the world generator named. */
 export function worldEntries(w: { settlements: Settlement[]; labels: LabelCollection; rivers: RiverCollection; roads: RoadCollection; politics: Politics; raster?: { W: number; H: number; culture: Uint8Array; underworld?: Underworld } }): SearchEntry[] {

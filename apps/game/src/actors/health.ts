@@ -37,6 +37,7 @@ import { Magic } from './components/magic';
 import { Inventory } from './items/inventory';
 import { defOf, type Item } from './items/item';
 import { cap, clamp } from '../util';
+import { livesThrough } from './time-passed';
 
 export type WoundKind = 'cut' | 'stab' | 'bruise' | 'fracture' | 'crush' | 'bite' | 'burn' | 'frostbite';
 export type Capacity = 'consciousness' | 'moving' | 'manipulation' | 'sight' | 'hearing' | 'breathing' | 'pumping' | 'filtering' | 'talking' | 'eating';
@@ -138,7 +139,8 @@ const H = 3600;
 /** A beast whose wounds tear this much of it (Health.trauma) dies of the shock at once. */
 const TRAUMA_DEATH = 0.45;
 /** Open wounds: these bleed and may fester. */
-const OPEN = new Set<WoundKind>(['cut', 'stab', 'bite', 'crush', 'burn', 'frostbite']);
+/** The wounds that break the skin: they bleed, and may fester. */
+export const OPEN_WOUNDS: ReadonlySet<WoundKind> = new Set<WoundKind>(['cut', 'stab', 'bite', 'crush', 'burn', 'frostbite']);
 /** Millilitres an hour per point of severity, by kind (times the part's own bleeding). */
 const BLEED: Record<WoundKind, number> = { cut: 20, stab: 26, bite: 20, crush: 10, fracture: 0, bruise: 0, burn: 0, frostbite: 0 };
 /** Pain per point of severity, by kind. */
@@ -337,7 +339,7 @@ export class Health extends Component {
       const part = this.partOf(w.part)?.name ?? w.part;
       if (w.kind === 'fracture') out.push(w.splinted ? `The ${part} in a splint` : `The ${part} hanging at a wrong angle`);
       else if (w.bandaged) out.push(`Bound up about the ${part}`);
-      else if (OPEN.has(w.kind)) out.push(`A fresh ${KIND_WORD[w.kind]} on the ${part}${BLEED[w.kind] && w.sev >= 5 ? ', bleeding' : ''}`);
+      else if (OPEN_WOUNDS.has(w.kind)) out.push(`A fresh ${KIND_WORD[w.kind]} on the ${part}${BLEED[w.kind] && w.sev >= 5 ? ', bleeding' : ''}`);
       else if (w.kind === 'bruise' && w.sev >= 6) out.push(`Badly bruised about the ${part}`);
     }
     const m = this.capacities().moving;
@@ -548,7 +550,7 @@ export class Health extends Component {
 
   /** Bleeding now (ml an hour), for one wound. */
   bleedOf(w: HealthWound): number {
-    if (!OPEN.has(w.kind) && !(w.kind === 'fracture' && w.sev >= (this.partOf(w.part)?.hp ?? 20) * 0.5)) return 0;
+    if (!OPEN_WOUNDS.has(w.kind) && !(w.kind === 'fracture' && w.sev >= (this.partOf(w.part)?.hp ?? 20) * 0.5)) return 0;
     const def = this.partOf(w.part);
     const pb = def?.bleed ?? 1;
     // A ruined part bleeds as much as the part could, no more (a finger's stump, not a torso's worth).
@@ -703,7 +705,7 @@ export class Health extends Component {
     // A small beast's head is mostly brain: a stab through it is as quick.
     const small = (this.d.kg ?? 60) < 10;
     const MORTAL = small ? /^(heart|lung\.[lr]|liver|brain|neck|head|skull)$/ : /^(heart|lung\.[lr]|liver|brain|neck)$/;
-    if (this.d.plan && this.d.plan !== 'humanoid' && MORTAL.test(part.id) && OPEN.has(kind)) {
+    if (this.d.plan && this.d.plan !== 'humanoid' && MORTAL.test(part.id) && OPEN_WOUNDS.has(kind)) {
       const share = sev / Math.max(0.5, part.hp);
       if (share >= 0.08) {
         const quick = part.id === 'heart' || part.id === 'brain' || (small && (part.id === 'head' || part.id === 'skull'));
@@ -834,10 +836,7 @@ export class Health extends Component {
   // ---- Time ---------------------------------------------------------------------------------
 
   onMessage(m: Message): boolean {
-    if (m.type !== 'time.passed') return false;
-    const { dt, ctx, now } = (m as Message<'time.passed'>).payload;
-    this.advance(dt, ctx ?? {}, now);
-    return true;
+    return livesThrough(this, m);
   }
 
   /** Lets time pass for the body (a beast's is told by whoever keeps it, a person's by the cast's clock). */
@@ -955,7 +954,7 @@ export class Health extends Component {
     for (const w of d.wounds) {
       const age = (this.now - w.at) / H;
       // Festering, in the first two days of an open wound not yet closed by healing.
-      if (OPEN.has(w.kind) && w.infection === undefined && age >= 4 && age <= 52) {
+      if (OPEN_WOUNDS.has(w.kind) && w.infection === undefined && age >= 4 && age <= 52) {
         const risk = Math.min(0.6, 0.035 * w.start) * DIRTY[w.kind] * filth * (w.cleaned !== undefined ? 0.25 * (1.4 - w.cleaned) : 1) * (w.poultice !== undefined ? 0.5 : 1) * (w.stitched !== undefined && w.cleaned === undefined ? 1.5 : 1);
         if (this.random() < (risk / 48) * h) {
           w.infection = 0.02;

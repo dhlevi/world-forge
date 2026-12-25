@@ -20,7 +20,7 @@
  * - **The record:** each time the wanderer came out from the heart, kept in the save.
  */
 import { hashString } from '@worldforge/core/gen/rng';
-import { OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { objectId } from '@worldforge/core/local/tiles';
 import { Inventory } from '../../actors/items/inventory';
 import { Identity } from '../../actors/components/index';
 import type { TileAction } from '../field/fieldcraft';
@@ -108,7 +108,7 @@ export class Labyrinths {
   }
 
   private objName(x: number, y: number): string {
-    return OBJECT_TILES[this.g.map.objectAt(x, y, this.g.z)]?.name ?? 'none';
+    return this.g.map.objectName(x, y, this.g.z);
   }
 
   /** Each turn on the local map: the keeper's words, the run begun, the heart reached, the run ended. */

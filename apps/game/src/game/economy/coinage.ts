@@ -22,7 +22,7 @@ import { Inventory, type Coinage } from '../../actors/items/inventory';
 import { moneyText } from '../../actors/components/index';
 import type { Actor } from '../../actors/actor';
 import type { Game } from '../game';
-import type { Travel } from '../travel';
+import type { Travel } from '../travel/travel';
 import type { Realms } from './realms';
 import type { Markets } from './markets';
 

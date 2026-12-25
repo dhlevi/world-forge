@@ -24,7 +24,7 @@ export function beddingAt(play: PlayScreen, actor: Actor): Bedding {
   const inv = actor.get(Inventory);
   // Furs are the best of bedding (docs/design/homestead.md, H1).
   const base: Bedding = inv?.d.items.some((i) => i.def === 'fur_blanket') ? { quality: 0.85, where: 'rolled in your furs' } : inv?.d.items.some((i) => i.def === 'blanket') ? { quality: 0.8, where: 'rolled in your blanket' } : { quality: 0.6, where: 'on the bare ground' };
-  // At a camp, its shelter and fire help (game/camp.ts).
+  // At a camp, its shelter and fire help (game/camping/camp.ts).
   const camp = g.camps.at(g.px, g.py);
   if (camp) {
     const sh = camp.shelter?.kind;

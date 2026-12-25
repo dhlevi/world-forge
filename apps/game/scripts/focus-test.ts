@@ -1,5 +1,5 @@
 /**
- * Focused senses (backlog N42; game/focus.ts, rules/focus.ts): attending, what is made out by which sense,
+ * Focused senses (backlog N42; game/wanderer/focus.ts, rules/focus.ts): attending, what is made out by which sense,
  * the wind and walls, the doubt about what is not seen, what ends it, and what stays hidden.
  * npx tsx apps/game/scripts/focus-test.ts (exits non-zero on a failure).
  */

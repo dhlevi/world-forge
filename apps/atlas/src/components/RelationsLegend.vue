@@ -4,6 +4,7 @@ import { openRealm, world } from '../store';
 import { relationsForMap } from '@worldforge/core/lore/realm';
 import { REL_TINT } from '../world/political';
 import { currentLore } from './realm-lore';
+import { cap } from '@worldforge/core/lang/text';
 
 /**
  * The key to the colours an open realm puts on the map: its own lands, the rest of its realm,
@@ -14,7 +15,6 @@ const LABEL: Record<string, string> = {
   self: 'This realm', realm: 'The rest of its realm', league: 'League members', alliance: 'Allies', friendly: 'Friendly', truce: 'At truce', rival: 'Rivals', war: 'At war',
 };
 const ORDER = ['self', 'realm', 'league', 'alliance', 'friendly', 'truce', 'rival', 'war'];
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const rows = computed(() => {
   const id = openRealm.value, w = world.value;

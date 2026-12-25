@@ -18,7 +18,7 @@ import { Skills } from '../src/actors/components';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { forage, searchHerbs } from '../src/game/camping/food';
-import type { CampData } from '../src/game/camp';
+import type { CampData } from '../src/game/camping/camp';
 import type { LocalPlant, StartSite } from '../src/worker/protocol';
 import { plantIngredientId } from '../src/rules/alchemy';
 import { CAMPS, failures, FX, FY, ok } from './harness';

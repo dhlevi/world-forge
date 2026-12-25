@@ -14,7 +14,7 @@ import { opinionWords, type Told } from '../../world/opinions';
 import { seemName } from '../../world/folk-fight';
 import { doingWords, type Population, type Resident } from '../../world/population';
 import { portraitOf, portraitOfTie, type PortraitSpec } from '../draw/portrait';
-import { cap } from '../../util';
+import { cap, an } from '../../util';
 
 export interface PersonCard {
   name: string;
@@ -26,7 +26,6 @@ export interface PersonCard {
   sections: { label: string; lines: string[] }[];
 }
 
-const an = (w: string) => (/^[aeiou]/i.test(w) ? `an ${w}` : `a ${w}`);
 const BUILD = { ectomorph: 'lean', mesomorph: 'broad-shouldered', endomorph: 'heavy-set' };
 
 /** Hair and beard in a line: "Hair in braids; clean-shaven." */

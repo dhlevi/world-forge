@@ -8,7 +8,7 @@ import type { DeepWay, LairSite } from './base';
 import { CULTURES } from '../names/cultures';
 
 /** A people of the deep by name ("shadow elves"). */
-const folk = (ci: number) => (CULTURES[ci]?.people ?? CULTURES[ci]?.name ?? 'deep folk').replace(/^the /i, '');
+export const deepFolk = (ci: number) => (CULTURES[ci]?.people ?? CULTURES[ci]?.name ?? 'deep folk').replace(/^the /i, '');
 
 /** A cavern as a map site: where its tunnels lead, its shafts up and down, and its city or horror. */
 export function deepSite(u: Underworld, id: number): LairSite {
@@ -42,8 +42,8 @@ export function deepSite(u: Underworld, id: number): LairSite {
     tags: [...(city ? [`${city.kind} of the ${people!.name}`] : []), DEEP_LABEL[n.kind].toLowerCase(), n.tier === 0 ? 'upper deep' : 'lower deep', size],
     deep: {
       kind: n.kind, tier: n.tier, exits, ...(up ? { up } : {}), ...(down ? { down } : {}), ...(city ? { city } : {}), ...(n.horror ? { horror: n.horror } : {}),
-      ...(n.ruin ? { ruin: { held: n.ruin.held, ...(n.ruin.people !== undefined ? { people: folk(n.ruin.people), band: n.ruin.band } : {}) } } : {}),
-      ...(n.sea ? { sea: { ...n.sea, people: n.sea.people !== undefined ? folk(n.sea.people) : undefined } } : {}),
+      ...(n.ruin ? { ruin: { held: n.ruin.held, ...(n.ruin.people !== undefined ? { people: deepFolk(n.ruin.people), band: n.ruin.band } : {}) } } : {}),
+      ...(n.sea ? { sea: { ...n.sea, people: n.sea.people !== undefined ? deepFolk(n.sea.people) : undefined } } : {}),
     },
   };
 }

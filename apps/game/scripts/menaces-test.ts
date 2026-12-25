@@ -1,5 +1,5 @@
 /**
- * A great foe (docs/design/quests.md, The Big Bad; rules/menace.ts, game/menaces.ts): its clock and what each step does to the country; its
+ * A great foe (docs/design/quests.md, The Big Bad; rules/menace.ts, game/story/menaces.ts): its clock and what each step does to the country; its
  * camps on the map, and what comes of breaking them; a raid with the wanderer there; its ends, with the wanderer and without; the work
  * against it; others after it; and saving.
  */
@@ -7,7 +7,7 @@ import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { Inventory } from '../src/actors/items/inventory';
 import { Needs } from '../src/actors/needs';
 import { checkSave } from '../src/game/migrate';
-import type { Menace } from '../src/game/menaces';
+import type { Menace } from '../src/game/story/menaces';
 import type { PlaySession } from '../src/game/session';
 import { holdMen, KINDS, triesFor } from '../src/rules/menace';
 import type { MarketNode } from '../src/worker/protocol';

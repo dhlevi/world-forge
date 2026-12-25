@@ -7,8 +7,8 @@
 import type { PlaySession } from './session';
 import { background } from '../app/errors';
 import { Body, Magic, Skills } from '../actors/components';
-import { SHELTERS } from './camp';
-import { growthTick } from './growth';
+import { SHELTERS } from './camping/camp';
+import { growthTick } from './wanderer/growth';
 import { isBlizzard } from './weather/storms';
 import { DEEP_Z } from '@worldforge/core/local/deep';
 import { Illness } from '../actors/illness';
@@ -30,7 +30,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   const hh = ps.health();
   // Those about come to the aid of a wanderer set on unprovoked (game/law/rescue.ts).
   ps.rescue.run();
-  // Those in a fight think again whom they are at (game/threats.ts).
+  // Those in a fight think again whom they are at (game/combat/threats.ts).
   ps.threats.run();
   if (ps.strife.run(game, { helpless: game.activity === 'sleep' || !!hh?.senseless() || ps.state.bound || ps.footholds.numb(), yielded: ps.state.yielded, struckAt: ps.justice.struckAt, hide: (game.sneaking ? 0.6 : 1) * ps.magic.veil() })) ps.redraw();
   ps.outfits.run();
@@ -111,7 +111,7 @@ export function bodyTurn(ps: PlaySession, t: number): void {
   const w = s.w;
   const inside = ps.indoors();
   const camp = game.camps.at(game.px, game.py);
-  // Camp fires burn down (game/camp.ts); heavy rain puts out an open fire.
+  // Camp fires burn down (game/camping/camp.ts); heavy rain puts out an open fire.
   for (const c of game.camps.burn(game, dt)) {
     if (camp === c) game.say('Your fire has burnt down to ashes.');
     else (c.news ??= []).push('Your fire burnt out while you were away.');
@@ -130,7 +130,7 @@ export function bodyTurn(ps: PlaySession, t: number): void {
   // The deep is warmer, by the heat of the earth (docs/design/underworld.md): about 18°C in the
   // upper deep, 27°C in the lower.
   const deepZ = ps.state.mode === 'deep' ? DEEP_Z[0] : game.z !== null && game.z <= DEEP_Z[0] + 40 ? game.z : null;
-  // In a house of the wanderer's own, by its walls and its hearth (game/home-pieces.ts).
+  // In a house of the wanderer's own, by its walls and its hearth (game/home/home-pieces.ts).
   const home = inside ? ps.homesteads.pieces.airC(w.tempC) : null;
   const air = deepZ !== null ? (deepZ <= DEEP_Z[1] + 40 ? 27 : 18) : ps.belowLand() ? 11 + (w.tempC - 11) * 0.1 : home !== null ? home : inside ? w.tempC + (16 - w.tempC) * 0.6 : w.tempC;
   const resting = game.activity === 'sleep' || game.activity === 'rest';
@@ -169,7 +169,7 @@ export function bodyTurn(ps: PlaySession, t: number): void {
       if (lamp.uses <= 0) game.say(`Your ${lamp.def === 'torch' ? 'torch gutters out' : lamp.def === 'lantern' ? 'lantern burns dry' : lamp.def === 'glowcap_lamp' ? 'glowcap lamp fades: the caps in it have died' : 'candle burns down'}.`);
     }
   }
-  // Skills at work: swimming, hard going, wear on the feet (game/practice.ts).
+  // Skills at work: swimming, hard going, wear on the feet (game/wanderer/practice.ts).
   ps.practice.time(dt, game.activity, ps.invSlow());
   growthTick(ps, dt, game.activity, ps.invSlow());
   ps.practice.flush();

@@ -16,7 +16,7 @@ import { BRICK_H, dryRacks } from '../src/game/field/preserving';
 import { storageAt } from '../src/game/ground';
 import { BUILDINGS, needsOf, PIECES } from '../src/rules/homestead';
 import { itemDef } from '../src/actors/items/defs';
-import type { BuildPlan } from '../src/game/homestead';
+import type { BuildPlan } from '../src/game/home/homestead';
 import type { PlaySession } from '../src/game/session';
 import type { Resident } from '../src/world/population';
 import { FX, FY, finish, flatSession, logText, ok, person } from './harness';

@@ -39,7 +39,7 @@ import type { SessionWorld } from '../session';
 import type { Game } from '../game';
 import type { Sky } from '../weather/weather';
 import type { Justice } from '../law/justice';
-import type { Travel } from '../travel';
+import type { Travel } from '../travel/travel';
 
 /**
  * What the epidemics use of the game (docs/architecture.md, The session: a part declares what it

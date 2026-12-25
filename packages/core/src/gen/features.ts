@@ -1,5 +1,5 @@
 import { BUNDLE } from '../names/bundles';
-import { type Grid, distKm, neighbor } from './grid';
+import { type Grid, distKm, neighbor, components } from './grid';
 import { MinHeap } from './heap';
 import { Biome } from './biomes';
 import { HYDROLOGY } from './config';
@@ -138,27 +138,6 @@ export function nameWorld(
   };
 
   // ---- Components --------------------------------------------------------------------------
-  const components = (mask: (c: number) => boolean) => {
-    const comp = new Int32Array(N).fill(-1);
-    const list: number[][] = [];
-    for (let s = 0; s < N; s++) {
-      if (comp[s] >= 0 || !mask(s)) continue;
-      const id = list.length, cells = [s];
-      comp[s] = id;
-      for (let q = 0; q < cells.length; q++) {
-        const c = cells[q], i = c % W, j = (c / W) | 0;
-        for (let k = 0; k < 8; k++) {
-          const n = neighbor(g, i, j, k);
-          if (n >= 0 && comp[n] < 0 && mask(n)) {
-            comp[n] = id;
-            cells.push(n);
-          }
-        }
-      }
-      list.push(cells);
-    }
-    return { comp, list };
-  };
   const areaOf = (cells: number[]) => cells.reduce((a, c) => a + area(c), 0);
 
   /** The cell deepest inside a set of cells (furthest from its edge), by breadth-first layers from the edge. */
@@ -237,7 +216,7 @@ export function nameWorld(
   };
 
   // ---- Land: continents, islands, archipelagos ----------------------------------------------
-  const landC = components(isLand);
+  const landC = components(g, isLand);
   const smallIslands: { c: number; cells: number[] }[] = [];
   landC.list.forEach((cells, id) => {
     const a = areaOf(cells);
@@ -315,7 +294,7 @@ export function nameWorld(
   const clear = (c: number, km: number) => water.every((w) => distKm(w.lon, w.lat, lon(c), lat(c)) > Math.max(km, w.km));
   const claim = (c: number, km: number) => water.push({ lon: lon(c), lat: lat(c), km });
 
-  const seaC = components(isSea);
+  const seaC = components(g, isSea);
   let main = 0;
   seaC.list.forEach((cells, id) => {
     if (cells.length > seaC.list[main].length) main = id;
@@ -440,7 +419,7 @@ export function nameWorld(
   }
 
   // ---- Lakes -------------------------------------------------------------------------------
-  const lakeC = components((c) => f.lakeDepth[c] > 0);
+  const lakeC = components(g, (c) => f.lakeDepth[c] > 0);
   lakeC.list.forEach((cells, id) => {
     const a = areaOf(cells);
     if (a < 300) return;
@@ -488,7 +467,7 @@ export function nameWorld(
     const m = new Uint8Array(N);
     for (let c = 0; c < N; c++) m[c] = isLand(c) && raw(c) ? 1 : 0;
     const sm = smooth(m);
-    const comps = components((c) => sm[c] === 1);
+    const comps = components(g, (c) => sm[c] === 1);
     const out: { cells: number[]; at: number }[] = [];
     comps.list.forEach((cells, id) => {
       const a = areaOf(cells);

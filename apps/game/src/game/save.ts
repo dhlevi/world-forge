@@ -7,18 +7,18 @@
  * Saves are kept in the desktop app's data folder (saves/<id>.json) or, in a browser, in the
  * page's local storage; either can be exported to a file and imported again.
  */
-import type { HomeWorldSave } from './home-world';
-import type { NeighboursSave } from './neighbours';
-import type { HomesteadSave } from './homestead';
-import type { StockSave } from './livestock';
+import type { HomeWorldSave } from './home/home-world';
+import type { NeighboursSave } from './home/neighbours';
+import type { HomesteadSave } from './home/homestead';
+import type { StockSave } from './home/livestock';
 import type { FarmSave } from './field/farming';
-import type { HandsSave } from './hands';
-import type { PartySave } from './party';
+import type { HandsSave } from './home/hands';
+import type { PartySave } from './party/party';
 import type { SceneData } from './scene';
 import type { PiracyData } from './water/piracy';
-import type { ContractsData } from './contracts';
-import type { MenacesData } from './menaces';
-import type { RivalsData } from './rivals';
+import type { ContractsData } from './story/contracts';
+import type { MenacesData } from './story/menaces';
+import type { RivalsData } from './story/rivals';
 import type { RoversData } from './water/rovers';
 import type { Letter } from './water/marque';
 import type { RaidsData } from './water/raids';
@@ -56,7 +56,7 @@ import type { HeldBy } from './below/ground-hazards';
 import type { DeepData } from './deep/deep';
 import type { Infestation } from './sickness/pests';
 import type { Known } from './town/whereabouts';
-import type { CampData } from './camp';
+import type { CampData } from './camping/camp';
 import type { WorldSettings } from '@worldforge/core/settings';
 import { GENERATOR_VERSION } from '@worldforge/core/version';
 import { LOCAL_MAP_VERSION } from '@worldforge/core/local/chunk';
@@ -86,7 +86,7 @@ export interface Dead {
   cause: string;
   at: number;
   name: string;
-  /** Being carried to a temple by the company, and not yet told dead (game/party-fate.ts). */
+  /** Being carried to a temple by the company, and not yet told dead (game/party/party-fate.ts). */
   carried?: boolean;
 }
 
@@ -103,7 +103,7 @@ export interface SaveParts {
   law?: LawData;
   /** The quests and the storyteller's events (game/quests.ts, game/events.ts). */
   story?: { quests?: QuestsData; events?: EventsData };
-  /** The places below, the record of places cleared and searched, and the curses lifted (game/below/below.ts, game/below/sites.ts, game/below/curses.ts); the regions known by name (game/regions.ts). */
+  /** The places below, the record of places cleared and searched, and the curses lifted (game/below/below.ts, game/below/sites.ts, game/below/curses.ts); the regions known by name (game/travel/regions.ts). */
   places?: { below?: BelowData; sites?: SitesData; curses?: [number, number][]; labyrinths?: LabyrinthData; households?: HouseholdsData; regions?: string[]; held?: HeldBy };
   /** What is known of the deep, and whether the game was saved on its travel map (game/deep/deep.ts). */
   deep?: DeepData;
@@ -135,11 +135,11 @@ export interface SaveParts {
   piracy?: PiracyData;
   /** What has passed with the pirates who have a name; a letter of marque held; and ships come after at anchor (game/water/rovers.ts, marque.ts, raids.ts). */
   rovers?: RoversData;
-  /** Others in the trade (game/rivals.ts). */
+  /** Others in the trade (game/story/rivals.ts). */
   rivals?: RivalsData;
-  /** The great foes at work, and those past (game/menaces.ts). */
+  /** The great foes at work, and those past (game/story/menaces.ts). */
   menaces?: MenacesData;
-  /** Work the wanderer has put up for them (game/contracts.ts). */
+  /** Work the wanderer has put up for them (game/story/contracts.ts). */
   contracts?: ContractsData;
   marque?: Letter;
   raids?: RaidsData;
@@ -147,9 +147,9 @@ export interface SaveParts {
   prison?: PrisonSave;
   /** The people's records before the law: their crimes, the cells and the stocks (game/law/folk-law.ts). */
   folkLaw?: FolkLawSave;
-  /** The companions who travel with the wanderer (game/party.ts). */
+  /** The companions who travel with the wanderer (game/party/party.ts). */
   party?: PartySave;
-  /** The wanderer's homesteads and their buildings (game/homestead.ts). */
+  /** The wanderer's homesteads and their buildings (game/home/homestead.ts). */
   homestead?: HomesteadSave & HandsSave & FarmSave & StockSave & HomeWorldSave & NeighboursSave;
   /** Walls and motes made by magic for a time (game/magic/magic.ts); the spells on the wanderer are saved with them. */
   magic?: MagicSaveData;
@@ -197,7 +197,7 @@ export interface SaveFile extends SaveParts {
   ground: [number, number, Item[]][];
   /** On the floors above and below the ground (game/map.ts): objects changed [tx, ty, z, id], and things left [tx, ty, z, items]. */
   floors: { changes: [number, number, number, number][]; ground: [number, number, number, Item[]][] };
-  /** Camps made and kept (game/camp.ts). */
+  /** Camps made and kept (game/camping/camp.ts). */
   camps: CampData[];
   /** The state of the game's own stream of chance (game/game.ts); a game saved without it seeds it from its id. */
   dice?: number;

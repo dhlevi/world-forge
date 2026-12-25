@@ -429,7 +429,7 @@ export interface ChunkData {
   plants?: ChunkPlant[];
   /** The outcrops of minerals on its bare rock and salt (core local/chunk.ts; game/field/mining.ts; docs/design/alchemy.md, Stage A4c). */
   minerals?: ChunkMineral[];
-  /** The fingerposts on its land, and what they say (core local/way-net.ts; game/fingerposts.ts). */
+  /** The fingerposts on its land, and what they say (core local/way-net.ts; game/travel/fingerposts.ts). */
   posts?: SignPost[];
   ms: number;
 }
@@ -467,7 +467,7 @@ export interface RouteStep {
   special?: number;
   /** The cursed land it crosses, if any (core local/chunk.ts, `curseAtLL`). */
   curse?: { heart: number; type: string; km: number };
-  /** Something passed there, to be told of (a track leaving the road one follows: game/wayfaring.ts). */
+  /** Something passed there, to be told of (a track leaving the road one follows: game/travel/wayfaring.ts). */
   note?: string;
 }
 
@@ -588,7 +588,7 @@ export interface SiteInfo {
   quarters: { name: string; lon: number; lat: number }[];
   places: SitePlace[];
   /**
-   * Where one can walk in it, as a grid over its plan (game/streets.ts, WalkGrid): each cell 0 open
+   * Where one can walk in it, as a grid over its plan (game/travel/streets.ts, WalkGrid): each cell 0 open
    * ground, 1 a building (not walked through), 2 a street, road or paved square (walked by
    * preference). Cells of `cell` metres, `w` by `h`, from `x0`, `y0` (metres east and north of its
    * centre, the south-west corner).

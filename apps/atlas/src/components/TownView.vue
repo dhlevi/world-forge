@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import { openCulture, openTown, world } from '../store';
 import { townContext } from '@worldforge/core/people/town-context';
 import type { Stat } from '@worldforge/core/people/town';
+import { cap } from '@worldforge/core/lang/text';
 
 /**
  * A town's life (people/town.ts): how prosperous, clean and lawful it is and why, its watch,
@@ -15,7 +16,6 @@ const t = computed(() => {
 });
 watch(world, () => (openTown.value = null));
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const MEANS = ['destitute', 'poor', 'middling', 'comfortable', 'rich'];
 const MEANS_COL = ['#7a4a3a', '#a07850', '#b8a070', '#8a9a5a', '#c9a227'];

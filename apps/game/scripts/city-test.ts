@@ -11,7 +11,7 @@ import '../src/actors/cast';
 import { readSave } from '../src/game/save';
 import { PlaySession, type PlayOptions, type SessionHost, type SessionWorld } from '../src/game/session';
 import { boardsOf, siteInfo, townAccount, walkGridOf, waysDownOf } from '../src/worker/sites';
-import { WalkGrid } from '../src/game/streets';
+import { WalkGrid } from '../src/game/travel/streets';
 import { monstersBelow } from '../src/worker/fauna';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { TownManager } from '@worldforge/core/towns/manager';

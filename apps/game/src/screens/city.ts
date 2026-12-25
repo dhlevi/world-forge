@@ -17,7 +17,7 @@ import type { PlanImage, SiteInfo, SitePlace } from '../worker/protocol';
 import type { PlayScreen } from './play';
 import CityView from './views/CityView.vue';
 import { perSecond, Stroll, type LonLat, type PaceId } from './stroll';
-import { lengthOf, WalkGrid, type WalkField } from '../game/streets';
+import { lengthOf, WalkGrid, type WalkField } from '../game/travel/streets';
 import { PlaceScene, type SceneHost } from './place-scene';
 import { SceneScreen } from './scene';
 import { JournalScreen } from './journal';
@@ -262,7 +262,7 @@ export class CityScreen extends Screen {
 
   /**
    * How far a place is from where the party is: by the streets (from play, 29 November 2026;
-   * game/streets.ts), or, where the plan gives no grid or no way, straight with the usual allowance
+   * game/travel/streets.ts), or, where the plan gives no grid or no way, straight with the usual allowance
    * for winding.
    */
   metresTo(p: SitePlace): number | null {

@@ -1,5 +1,5 @@
 /**
- * Others in the trade (docs/design/quests.md, Rivals; rules/rivals.ts, game/rivals.ts, game/events/rivals.ts): who they are, the same each
+ * Others in the trade (docs/design/quests.md, Rivals; rules/rivals.ts, game/story/rivals.ts, game/events/rivals.ts): who they are, the same each
  * time; the notices they take and those open to all; their work done, failed, or the end of them; a race won and lost, with money on it;
  * one met, and gone in with, bought off, sent wrong, warned and hired; one lost found alive, or what is left; grudges; talk; and saving.
  */
@@ -9,7 +9,7 @@ import { Inventory } from '../src/actors/items/inventory';
 import { Needs } from '../src/actors/needs';
 import { checkSave } from '../src/game/migrate';
 import type { Quest } from '../src/game/quests';
-import type { Job } from '../src/game/rivals';
+import type { Job } from '../src/game/story/rivals';
 import type { PlaySession } from '../src/game/session';
 import { endOf, hardness, rivalOf, WAGER, type Rival } from '../src/rules/rivals';
 import type { MarketNode } from '../src/worker/protocol';

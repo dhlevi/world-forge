@@ -12,7 +12,7 @@ import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import type { SpellData } from '../actors/components';
-import { foeXY, type Foe } from '../game/foes';
+import { foeXY, type Foe } from '../game/combat/foes';
 import type { SpellTarget } from '../game/magic/magic';
 import { answers, castSeconds, element, emit, ingredientOfItem, partsWords, school, schoolOf, type ReagentPicks } from '../rules/magic';
 import { Inventory } from '../actors/items/inventory';

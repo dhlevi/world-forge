@@ -24,7 +24,6 @@
 import { drinkMods, inDrink } from '../game/town/tipplers';
 import { reactive } from 'vue';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
-import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
 import type { MarketNode, SitePlace } from '../worker/protocol';
 import { ITEM, ITEMS, type Quality } from '../actors/items/defs';
@@ -51,6 +50,7 @@ import { jewellerBuys, jewellerWares } from '../game/economy/jewellers';
 import { HALL_TAGS, hallBuys, hallWares } from '../game/economy/hall-trade';
 import { elvenKeeper, keepsMithril, MITHRIL_DEAR, mithrilHint, mithrilWares, showsMithril } from '../game/economy/mithril';
 import type { Resident } from '../world/population';
+import { FollowingScreen } from './following';
 
 /** Copper dealt for each point of a name as a trader (game/law/reputation.ts). */
 const TRADE_FAME = 200;
@@ -104,7 +104,7 @@ export interface Ware {
 const TREASURED = 1.5;
 const ROLE_ALIAS: Record<string, string[]> = { pawnshop: ['market', 'store'], store: ['store'], stables: ['market'], alchemist: ['apothecary'], 'guild:smiths': ['smithy'], hallfactor: ['deep:market'] };
 
-export class ShopScreen extends Screen {
+export class ShopScreen extends FollowingScreen {
   readonly view = ShopView;
   popup = true;
   readonly state = reactive({ message: '', version: 0, tab: 'buy' as 'buy' | 'sell' | 'prices' | 'coin' });
@@ -159,10 +159,8 @@ export class ShopScreen extends Screen {
     else play.session.outfits.closeLookAt(place.id, 'The one who keeps the stall');
   }
 
-  /** The view follows the wanderer: it is drawn again after each change to them. */
-  enter(): void {
-    const a = this.play.player;
-    if (a) this.whileOpen(a.watch(() => this.state.version++));
+  protected followed() {
+    return this.play.player;
   }
 
   /** Trading, once a day at a place: the grade holds for the day. */

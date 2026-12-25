@@ -1,7 +1,7 @@
 /**
  * Keeping a company (docs/design/party.md, P3): what each eats and what hunger does, what each is good at besides
- * fighting and how far it helps, and the work they share. Numbers and words only; the rest is in game/party-keep.ts
- * and game/party-gear.ts. Proposed numbers, to tune in play.
+ * fighting and how far it helps, and the work they share. Numbers and words only; the rest is in game/party/party-keep.ts
+ * and game/party/party-gear.ts. Proposed numbers, to tune in play.
  */
 import type { HireSort } from './party';
 

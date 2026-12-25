@@ -5,6 +5,7 @@ import { type Poly, type Pt, area, centroid, distToLine, distToSeg, pointInPoly 
 import type { PlanFeature, PlanOut } from './plan';
 import type { CityTheme } from '../lore/themes';
 import { DMath } from '../dmath';
+import { pick } from '../gen/rng';
 
 /**
  * Names and lettering for town plans: quarters (groups of wards), districts (market, castle,
@@ -95,7 +96,6 @@ const QUARTER_WORDS = ['District', 'Quarter', 'Ward', 'Row', 'End', 'Alleys'];
 
 export function labelCity(n: CityNaming): void {
   const { names, culture, key, wards, inner, out, rnd } = n;
-  const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
   const cul = CULTURES[culture] ?? CULTURES[0];
   const proper = (k: string) => names.proper(cul, names.rng(`${key}:${k}`));
   const used = new Set<string>();
@@ -121,34 +121,34 @@ export function labelCity(n: CityNaming): void {
     let label = '';
     switch (w.kind) {
       case 'plaza':
-        label = unique(() => (harbourNear(i) && rnd() < 0.5 ? 'Fish Market' : pick(['Market Square', 'the Market', `${proper('mkt')} Market`, 'Corn Market', 'High Market'])));
+        label = unique(() => (harbourNear(i) && rnd() < 0.5 ? 'Fish Market' : pick(rnd, ['Market Square', 'the Market', `${proper('mkt')} Market`, 'Corn Market', 'High Market'])));
         break;
       case 'temple':
         label = unique(() => deityName(names, culture, `${key}:temple${i}`));
         break;
       case 'citadel':
-        label = unique(() => pick(['the Citadel', `${proper('castle')} Castle`, `Castle ${proper('castle2')}`, 'the Keep']));
+        label = unique(() => pick(rnd, ['the Citadel', `${proper('castle')} Castle`, `Castle ${proper('castle2')}`, 'the Keep']));
         break;
       case 'park':
-        label = unique(() => pick([`${proper(`park${i}`)} Gardens`, 'the Green', `${proper(`park${i}`)} Park`, 'the Commons']));
+        label = unique(() => pick(rnd, [`${proper(`park${i}`)} Gardens`, 'the Green', `${proper(`park${i}`)} Park`, 'the Commons']));
         break;
       case 'harbour':
-        label = unique(() => pick(['the Docks', `${proper(`wharf${i}`)} Wharf`, 'the Harbour', 'the Quays']));
+        label = unique(() => pick(rnd, ['the Docks', `${proper(`wharf${i}`)} Wharf`, 'the Harbour', 'the Quays']));
         break;
       case 'garrison':
-        label = unique(() => pick(['the Garrison', 'the Barracks', `${proper('fort')} Barracks`]));
+        label = unique(() => pick(rnd, ['the Garrison', 'the Barracks', `${proper('fort')} Barracks`]));
         break;
       case 'graveyard':
-        label = unique(() => pick([`${proper(`grave${i}`)} Cemetery`, 'the Graveyard', `${proper(`grave${i}`)} Burial Ground`, 'the Old Cemetery']));
+        label = unique(() => pick(rnd, [`${proper(`grave${i}`)} Cemetery`, 'the Graveyard', `${proper(`grave${i}`)} Burial Ground`, 'the Old Cemetery']));
         break;
       case 'pilgrims':
-        label = unique(() => pick(['Pilgrims\' Square', 'the Pardon Market', 'Relic Market', 'the Pilgrims\' Court']));
+        label = unique(() => pick(rnd, ['Pilgrims\' Square', 'the Pardon Market', 'Relic Market', 'the Pilgrims\' Court']));
         break;
       case 'tower':
-        label = unique(() => pick(['the Arcanum', 'Tower Gardens', 'the Magisterium']));
+        label = unique(() => pick(rnd, ['the Arcanum', 'Tower Gardens', 'the Magisterium']));
         break;
       case 'ruins':
-        label = unique(() => pick(['the Burnt Quarter', 'the Ruins', 'the Old Quarter', 'the Fallen Ward']));
+        label = unique(() => pick(rnd, ['the Burnt Quarter', 'the Ruins', 'the Old Quarter', 'the Fallen Ward']));
         break;
     }
     if (label) out.point('dlabel', labelSpot(w), { name: label });
@@ -197,18 +197,18 @@ export function labelCity(n: CityNaming): void {
       const gateIdx = n.gates.findIndex((gp) => g.some((i) => DMath.hypot2(wards[i].c[0] - gp[0], wards[i].c[1] - gp[1]) < 0.9 * Math.sqrt(area(wards[i].poly))));
       const name = unique(() => {
         if (k === 0 && rnd() < 0.6) return 'Old Town';
-        if (has('citadel')) return pick(['Castle Quarter', 'Castle Ward', 'the Castlegate']);
-        if (has('harbour')) return pick(['Harbour Quarter', 'Waterside', 'the Docklands']);
-        if (has('temple')) return pick(['Temple Quarter', 'Cathedral Close', 'the Holy Quarter']);
-        if (has('plaza')) return pick(['Market Quarter', 'Old Town', 'the Chepe']);
-        if (has('garrison')) return pick(['the Garrison Ward', 'Soldiers\' Quarter']);
-        if (has('counting')) return pick(['Counting-house Quarter', 'the Exchange Quarter', 'Lombard Quarter', 'Bankers\' Row']);
-        if (has('slum')) return pick(['the Rookery', 'Lower Town', 'the Warrens', 'the Shambles', 'the Sinks']);
-        if (has('forge')) return pick(['the Forges', 'Smiths\' Quarter', 'Foundry Row', 'the Anvils']);
-        if (share('rich') >= 0.3) return g.some((i) => wards[i].high) ? 'the Heights' : pick(['Noble Quarter', 'Gold Ward', 'the Lords\' Quarter']);
+        if (has('citadel')) return pick(rnd, ['Castle Quarter', 'Castle Ward', 'the Castlegate']);
+        if (has('harbour')) return pick(rnd, ['Harbour Quarter', 'Waterside', 'the Docklands']);
+        if (has('temple')) return pick(rnd, ['Temple Quarter', 'Cathedral Close', 'the Holy Quarter']);
+        if (has('plaza')) return pick(rnd, ['Market Quarter', 'Old Town', 'the Chepe']);
+        if (has('garrison')) return pick(rnd, ['the Garrison Ward', 'Soldiers\' Quarter']);
+        if (has('counting')) return pick(rnd, ['Counting-house Quarter', 'the Exchange Quarter', 'Lombard Quarter', 'Bankers\' Row']);
+        if (has('slum')) return pick(rnd, ['the Rookery', 'Lower Town', 'the Warrens', 'the Shambles', 'the Sinks']);
+        if (has('forge')) return pick(rnd, ['the Forges', 'Smiths\' Quarter', 'Foundry Row', 'the Anvils']);
+        if (share('rich') >= 0.3) return g.some((i) => wards[i].high) ? 'the Heights' : pick(rnd, ['Noble Quarter', 'Gold Ward', 'the Lords\' Quarter']);
         if (gateIdx >= 0 && rnd() < 0.6) return gateName(gateIdx);
-        if (g.some((i) => wards[i].waterside) && rnd() < 0.5) return pick(['Tanners\' Quarter', 'Dyers\' Row', 'Riverside', 'Fullers\' Ward']);
-        return rnd() < 0.55 ? `${pick(CRAFTS)}' ${pick(QUARTER_WORDS)}` : `${proper(`q${k}`)} ${pick(QUARTER_WORDS)}`;
+        if (g.some((i) => wards[i].waterside) && rnd() < 0.5) return pick(rnd, ['Tanners\' Quarter', 'Dyers\' Row', 'Riverside', 'Fullers\' Ward']);
+        return rnd() < 0.55 ? `${pick(rnd, CRAFTS)}' ${pick(rnd, QUARTER_WORDS)}` : `${proper(`q${k}`)} ${pick(rnd, QUARTER_WORDS)}`;
       });
       // Letter it on the most central ward of the quarter.
       let cx = 0, cy = 0;
@@ -239,7 +239,7 @@ export function labelCity(n: CityNaming): void {
   for (const [g, list] of subByGate) {
     if (list.length < 2) continue;
     const waterside = list.filter((i) => wards[i].waterside).length > list.length / 2;
-    const name = unique(() => waterside ? pick(['Fishertown', 'Riverside', 'the Strand', 'Waterside']) : pick([`${short(compass(n.gates[g]))} End`, `${proper(`sub${g}`)} End`, `${proper(`sub${g}`)}`, `Without ${gateName(g)}`]));
+    const name = unique(() => waterside ? pick(rnd, ['Fishertown', 'Riverside', 'the Strand', 'Waterside']) : pick(rnd, [`${short(compass(n.gates[g]))} End`, `${proper(`sub${g}`)} End`, `${proper(`sub${g}`)}`, `Without ${gateName(g)}`]));
     const mid = list.reduce((a, b) => (DMath.hypot(...wards[b].c) < DMath.hypot(...wards[a].c) ? b : a));
     out.point('qlabel', labelSpot(wards[mid]), { name });
   }
@@ -384,10 +384,10 @@ export function labelCity(n: CityNaming): void {
     // Counting houses in their quarter, and the halls of the great merchant companies.
     const cq = centresOf('counting');
     for (const b of nearestTo(cq.length ? cq : [plazaC], (x) => ordinary(x) && big(x), n.town ? 1 : 2 + Math.floor(rnd() * 3), 300)) {
-      assign(b, 'countinghouse', unique(() => pick([`${proper(`bank${b.f.properties.bid}`)} Bank`, `the ${proper(`bank${b.f.properties.bid}`)} Counting House`, `House of ${proper(`bank${b.f.properties.bid}`)}`])));
+      assign(b, 'countinghouse', unique(() => pick(rnd, [`${proper(`bank${b.f.properties.bid}`)} Bank`, `the ${proper(`bank${b.f.properties.bid}`)} Counting House`, `House of ${proper(`bank${b.f.properties.bid}`)}`])));
     }
     for (const b of nearestTo([plazaC], (x) => ordinary(x) && big(x), n.town ? 1 : 2, 260)) {
-      assign(b, 'guildhall', unique(() => pick(['Drapers\' Hall', 'Vintners\' Hall', 'Grocers\' Hall', 'Mercers\' Hall', 'Spicers\' Hall', 'the Staple Hall', 'Furriers\' Hall'])));
+      assign(b, 'guildhall', unique(() => pick(rnd, ['Drapers\' Hall', 'Vintners\' Hall', 'Grocers\' Hall', 'Mercers\' Hall', 'Spicers\' Hall', 'the Staple Hall', 'Furriers\' Hall'])));
     }
   }
   if (theme === 'pilgrim' || n.holy) {
@@ -395,7 +395,7 @@ export function labelCity(n: CityNaming): void {
     const t = wards.findIndex((w) => w.kind === 'temple');
     const at = t >= 0 ? [wards[t].c] : [plazaC];
     for (const b of roomyFirst(at, onStreet(60), theme === 'pilgrim' ? 3 + Math.floor(rnd() * 3) : 1, 400)) {
-      assign(b, 'inn', unique(() => pick(['the Pilgrims\' Rest', 'the Palmer\'s Staff', 'the Scallop Shell', 'the Pilgrim\'s Lantern', 'the Holy Lamb', 'the Seven Stars', 'the Mitre', 'the Pardoner\'s Inn'])));
+      assign(b, 'inn', unique(() => pick(rnd, ['the Pilgrims\' Rest', 'the Palmer\'s Staff', 'the Scallop Shell', 'the Pilgrim\'s Lantern', 'the Holy Lamb', 'the Seven Stars', 'the Mitre', 'the Pardoner\'s Inn'])));
     }
   }
   if (theme === 'thieves') {
@@ -411,7 +411,7 @@ export function labelCity(n: CityNaming): void {
     // Only a few are lettered on the plan; the rest show their trade inside.
     fq.forEach((b, k) => {
       if (k % 3 === 2) return;
-      const [role, label] = k % 3 === 0 ? ['foundry', 'Foundry'] : ['smithy', pick(['Smithy', 'Armourer', 'Bladesmith', 'Locksmith'])];
+      const [role, label] = k % 3 === 0 ? ['foundry', 'Foundry'] : ['smithy', pick(rnd, ['Smithy', 'Armourer', 'Bladesmith', 'Locksmith'])];
       if (k % 3 === 0 && k < 9) assign(b, role, label);
       else {
         taken.add(b);
@@ -427,7 +427,7 @@ export function labelCity(n: CityNaming): void {
     if (hall[0]) assign(hall[0], 'townhall', n.town ? 'Moot Hall' : 'Town Hall');
     if (!n.town && !n.noGuilds) {
       const guild = nearestTo([plazaC], (b) => ordinary(b) && big(b), 1, 220);
-      if (guild[0]) assign(guild[0], 'guildhall', pick(['Merchants\' Guildhall', 'Merchants\' Hall', 'the Exchange']));
+      if (guild[0]) assign(guild[0], 'guildhall', pick(rnd, ['Merchants\' Guildhall', 'Merchants\' Hall', 'the Exchange']));
     }
   }
   // A university: its great hall near the temple or market, and colleges around it.
@@ -437,7 +437,7 @@ export function labelCity(n: CityNaming): void {
     if (main[0]) {
       assign(main[0], 'university', `the University${n.place ? ` of ${n.place}` : ''}`);
       const nCol = 2 + Math.floor(rnd() * 3);
-      for (const b of nearestTo([main[0].c], (x) => ordinary(x) && big(x), nCol, 260)) assign(b, 'college', unique(() => `${pick(['St', 'King\'s', 'Queen\'s', 'Old', 'New', 'High', proper(`col${b.f.properties.bid}`)])} ${pick(['College', 'Hall', 'House'])}`.replace(/^St /, `St ${proper(`saint${b.f.properties.bid}`)}'s `)));
+      for (const b of nearestTo([main[0].c], (x) => ordinary(x) && big(x), nCol, 260)) assign(b, 'college', unique(() => `${pick(rnd, ['St', 'King\'s', 'Queen\'s', 'Old', 'New', 'High', proper(`col${b.f.properties.bid}`)])} ${pick(rnd, ['College', 'Hall', 'House'])}`.replace(/^St /, `St ${proper(`saint${b.f.properties.bid}`)}'s `)));
     }
   }
   // Guilds: more of them the larger the city (a town has at most one).
@@ -467,12 +467,12 @@ export function labelCity(n: CityNaming): void {
             : g.at === 'garrison' && garrisonW >= 0 ? [wards[garrisonW].c]
               : [plazaC];
       const b = nearestTo(anchor, (x) => ordinary(x) && big(x), 1, 500)[0];
-      if (b) assign(b, `guild:${g.id}`, pick(g.label));
+      if (b) assign(b, `guild:${g.id}`, pick(rnd, g.label));
     }
   }
   if (!n.town && (temple >= 0 || plaza >= 0)) {
     const lib = nearestTo([temple >= 0 ? wards[temple].c : plazaC], ordinary, 1, 250);
-    if (lib[0]) assign(lib[0], 'library', pick(['Library', 'Archive', 'Scriptorium']));
+    if (lib[0]) assign(lib[0], 'library', pick(rnd, ['Library', 'Archive', 'Scriptorium']));
   }
   // Trades.
   const trades: [string, string, number, (b: BuildingRef) => boolean][] = [
@@ -567,15 +567,14 @@ function deepLabels(n: CityNaming): void {
     const role = String(b.f.properties.role ?? ''), old = b.f.properties.label;
     if (!role || typeof old !== 'string') continue;
     const r = n.names.rng(`${n.key}:deep:${b.f.properties.bid}`);
-    const pick = <T>(a: T[]) => a[Math.floor(r() * a.length) % a.length];
     let label: string | null = null;
-    if (role === 'inn' || role === 'tavern') label = unique(() => `The ${pick(inn[0])} ${pick(inn[1])}`);
-    else if (role.startsWith('guild:')) label = unique(() => pick(DEEP_GUILD[role.slice(6)] ?? [`the ${role.slice(6)[0].toUpperCase()}${role.slice(7)}' Hall`]));
-    else if (role === 'townhall') label = pick(hall);
-    else if (role === 'guildhall') label = unique(() => pick(['the Traders\' Hall', 'the Exchange of the Deep', 'the Hall of Bargains']));
-    else if (role === 'hospital') label = pick(['the House of Menders', 'the Healing Pools', 'the Quiet Halls']);
+    if (role === 'inn' || role === 'tavern') label = unique(() => `The ${pick(r, inn[0])} ${pick(r, inn[1])}`);
+    else if (role.startsWith('guild:')) label = unique(() => pick(r, DEEP_GUILD[role.slice(6)] ?? [`the ${role.slice(6)[0].toUpperCase()}${role.slice(7)}' Hall`]));
+    else if (role === 'townhall') label = pick(r, hall);
+    else if (role === 'guildhall') label = unique(() => pick(r, ['the Traders\' Hall', 'the Exchange of the Deep', 'the Hall of Bargains']));
+    else if (role === 'hospital') label = pick(r, ['the House of Menders', 'the Healing Pools', 'the Quiet Halls']);
     // (No horses below: the riding lizards and pack beetles are penned.)
-    else if (role === 'stables') label = pick(['Lizard Pens', 'Beast Pens', 'Beetle Stalls']);
+    else if (role === 'stables') label = pick(r, ['Lizard Pens', 'Beast Pens', 'Beetle Stalls']);
     if (!label) continue;
     b.f.properties.label = label;
     renamed.set(`${role}|${old}`, label);

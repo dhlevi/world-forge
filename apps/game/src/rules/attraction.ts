@@ -22,6 +22,7 @@ import { Inventory } from '../actors/items/inventory';
 import { clothesLook } from '../actors/items/soil';
 import { defOf } from '../actors/items/item';
 import { folkOf } from '../actors/data/folk';
+import { listAnd } from '../util';
 
 /** The things in looks that some like and some do not (C7). */
 export type Feature = 'tall' | 'short' | 'slender' | 'strong' | 'stout' | 'bearded' | 'clean-shaven' | 'long hair' | 'shorn' | 'scarred' | 'finery' | 'armour' | 'rough clothes';
@@ -135,10 +136,9 @@ export function appeal(t: Tastes, taster: Pick<Looks, 'female' | 'age' | 'folk'>
 
 /** Tastes in words, for the character sheet ("Drawn to women; taken with the tall and fine clothes; put off by scars."). */
 export function tastesWords(t: Tastes): string {
-  const and = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]);
   const who = t.drawnTo === 'both' ? 'Drawn to men and women alike' : t.drawnTo === 'none' ? 'Drawn to no one in particular' : `Drawn to ${t.drawnTo}`;
   const parts = [who];
-  if (t.drawnTo !== 'none' && t.likes.length) parts.push(`taken with ${and(t.likes.map((f) => FEATURE_WORDS[f]))}`);
-  if (t.dislikes.length) parts.push(`put off by ${and(t.dislikes.map((f) => FEATURE_WORDS[f]))}`);
+  if (t.drawnTo !== 'none' && t.likes.length) parts.push(`taken with ${listAnd(t.likes.map((f) => FEATURE_WORDS[f]))}`);
+  if (t.dislikes.length) parts.push(`put off by ${listAnd(t.dislikes.map((f) => FEATURE_WORDS[f]))}`);
   return `${parts.join('; ')}.`;
 }

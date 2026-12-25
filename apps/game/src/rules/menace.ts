@@ -1,7 +1,7 @@
 /**
  * Great foes (docs/design/quests.md, The Big Bad): someone or something whose work goes forward day by day whether or not the
  * wanderer lifts a hand, and changes the country about as it does. Here are its kinds, what each step of theirs is, and the numbers;
- * game/menaces.ts keeps those at work in a world. A new kind is a new entry in `KINDS`. Proposed numbers, to tune in play.
+ * game/story/menaces.ts keeps those at work in a world. A new kind is a new entry in `KINDS`. Proposed numbers, to tune in play.
  */
 
 export type Kind = 'warlord';

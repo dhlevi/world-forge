@@ -30,16 +30,15 @@ import InventoryView from './views/InventoryView.vue';
 import { Needs } from '../actors/needs';
 import { cookPortion, eatPortion, mendNeeds, mendThing } from '../rules/tasks';
 import { cut, fitOf } from '../actors/items/fit';
-import { alterNeeds, alterSkill, alterToFit } from '../game/fitting';
+import { alterNeeds, alterSkill, alterToFit } from '../game/wanderer/fitting';
 import { canCarvePeg, PROSTHESES, strapOn, stumpFor } from '../rules/prosthesis';
 import { Skills, type Moodlet } from '../actors/components';
 import { readBook } from '../actors/learning';
 import { SKILL } from '../actors/data/skills';
 import { chebXY } from '../util';
+import { COOK_FIRES } from '../rules/fires';
 
 /** Things on the map to cook at. */
-const FIRES = ['hearth', 'campfire', 'oven', 'forge'];
-
 /** An item, carried or lying nearby. */
 export type Ref = { from: 'inv'; uid: string } | { from: 'ground'; x: number; y: number; uid: string };
 
@@ -349,7 +348,7 @@ export class InventoryScreen extends Screen {
         sips++;
       }
       msg = sips ? `You ${food.verb}${(it.uses ?? 0) <= 0 ? ', and empty it' : ''}.` : 'You have drunk your fill for now; give it time to settle.';
-      // Foul water carried (game/body-care.ts): it may give an illness (actors/illness.ts).
+      // Foul water carried (game/wanderer/body-care.ts): it may give an illness (actors/illness.ts).
       if (sips && it.foul) this.play.session.body.catchFrom(it.foul.id, it.foul.p, 'the water you carried');
       if ((it.uses ?? 0) <= 0) delete it.foul;
       this.play.advance(10 + sips * 4);
@@ -372,7 +371,7 @@ export class InventoryScreen extends Screen {
   }
 
   /** Something on the map beside the wanderer (or underfoot) by name, if any. */
-  private beside(names: string[]): string | null {
+  private beside(names: Iterable<string>): string | null {
     return this.game.besideObject(names)?.look ?? null;
   }
 
@@ -395,7 +394,7 @@ export class InventoryScreen extends Screen {
   cook(r: Ref): void {
     const it = this.item(r);
     const food = it && defOf(it).food;
-    if (!it || !food || !this.beside(FIRES) || r.from !== 'inv') return;
+    if (!it || !food || !this.beside(COOK_FIRES) || r.from !== 'inv') return;
     const o = cookPortion(this.actor, this.inv, it, this.play.now() + 40 * 60);
     this.play.advance(o.seconds);
     if (o.mood) this.mood(o.mood, 6);
@@ -421,7 +420,7 @@ export class InventoryScreen extends Screen {
     this.done(o.text);
   }
 
-  /** Alters clothes or armour to fit (game/fitting.ts). */
+  /** Alters clothes or armour to fit (game/wanderer/fitting.ts). */
   alter(r: Ref): void {
     const it = this.item(r);
     if (!it || r.from !== 'inv') return;
@@ -440,8 +439,6 @@ export class InventoryScreen extends Screen {
     this.close();
     this.play.showCrafting();
   }
-
-
 
   /** Butchers a carcass (world/hunting.ts): its yields to the pack, or the ground if there is no room. */
   butcher(r: Ref): void {
@@ -571,7 +568,7 @@ export class InventoryScreen extends Screen {
       const room = n?.room();
       const why = empty ? 'It is empty.' : room && (drink ? room.litres < (food.water ?? 0.1) * 0.5 : room.kcal < Math.min(50, food.kcal * (food.raw ? 0.5 : 1))) ? (drink ? 'You have drunk your fill for now.' : 'You are too full to eat for now.') : null;
       out.unshift({ label: drink ? 'Drink' : 'Eat', target: 'consume', why });
-      if (!drink && this.beside(FIRES)) out.splice(1, 0, { label: 'Cook and eat', target: 'cook', why });
+      if (!drink && this.beside(COOK_FIRES)) out.splice(1, 0, { label: 'Cook and eat', target: 'cook', why });
     }
     // A brewed potion (Stage A2): drunk; and the mortar opens the brewing window.
     if (r.from === 'inv' && it.potion && it.potion.base !== 'oil') out.unshift({ label: 'Drink the potion', target: 'potion', why: null });

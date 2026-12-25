@@ -17,7 +17,7 @@ import { Needs } from '../src/actors/needs';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { fightOf } from '../src/rules/beasts';
 import { readSave } from '../src/game/save';
-import { applyScenario } from '../src/game/scenario';
+import { applyScenario } from '../src/game/story/scenario';
 import { SCENARIOS } from '../src/actors/creation/scenarios';
 import { History } from '../src/actors/components/history';
 import { PlaySession, type PlayOptions, type SessionWorld } from '../src/game/session';
@@ -39,7 +39,7 @@ const world: SessionWorld = {
 };
 
 /** A house east of the start (a first floor above it, a window in its west wall up there). */
-/** The level of the cavern below, in the deep (game/camp.ts, DEEP_BELOW). */
+/** The level of the cavern below, in the deep (game/camping/camp.ts, DEEP_BELOW). */
 const DZ = -70;
 const HOUSE = { x0: X + 10, x1: X + 14, y0: Y - 2, y1: Y + 2 };
 const inHouse = (x: number, y: number) => x >= HOUSE.x0 && x <= HOUSE.x1 && y >= HOUSE.y0 && y <= HOUSE.y1;

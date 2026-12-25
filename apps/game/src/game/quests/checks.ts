@@ -66,7 +66,7 @@ const survive: TurnCheck = (e, q, k) => {
   e.s.game.say(`${cap(k.label)}: you have.`);
 };
 
-/** A great foe, or one of theirs, brought down, by whoever it was (game/menaces.ts). */
+/** A great foe, or one of theirs, brought down, by whoever it was (game/story/menaces.ts). */
 const foeDown = (e: QuestEngine, q: Quest, k: QTask): void => {
   if (!e.s.menaces.down(k.foe!.id, k.foe!.camp)) return;
   k.done = true;

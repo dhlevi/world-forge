@@ -2,7 +2,7 @@
  * How a life begins (docs/design/quests.md, The task log; stage Q3): the starts offered at the end
  * of character creation, drawn from the character's own ties and the Omen card, and the quiet
  * starts for one who wants an empty slate. The quests themselves are made when play begins
- * (game/life.ts), where the world can be asked.
+ * (game/story/life.ts), where the world can be asked.
  */
 import { hashString } from '@worldforge/core/gen/rng';
 import type { Tie } from '../components/history';

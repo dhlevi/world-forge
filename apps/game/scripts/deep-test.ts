@@ -10,7 +10,7 @@ import { provision } from '../src/game/deep/deep-way';
 import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { generateWorld } from '@worldforge/core/gen/world';
-import { DEEP_Z, tunnelParts } from '@worldforge/core/local/deep';
+import { DEEP_Z } from '@worldforge/core/local/deep';
 import { hallsSite } from '../src/worker/halls';
 import { deepAtlas, deepLanding, deepWayAt } from '../src/worker/deep';
 import { peopleIn } from '../src/worker/people';
@@ -20,7 +20,7 @@ import { roomGroups } from '../src/worker/denizens';
 import '../src/actors/cast';
 import { Deep } from '../src/game/deep/deep';
 import { DeepPolitics } from '../src/game/deep/deep-politics';
-import { distWords as distWordsT } from '../src/game/travel-ui';
+import { distWords as distWordsT } from '../src/game/travel/travel-ui';
 import { deepKeeps } from '@worldforge/core/gen/deep-keeps';
 import { deepBranches } from '@worldforge/core/gen/deep-branches';
 import { stopTile } from '@worldforge/core/local/tunnels';
@@ -30,7 +30,7 @@ import { deepWarFolkIn } from '../src/worker/deep-war';
 import { LocalFrame } from '@worldforge/core/towns/plan';
 import type { PlaySession } from '../src/game/session';
 import { failures, ok } from './harness';
-
+import { tunnelParts } from '@worldforge/core/gen/deep-line';
 
 const w = generateWorld({ seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 512 } as never, () => {});
 const u = w.raster.underworld!;

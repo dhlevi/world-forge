@@ -1,7 +1,7 @@
 import { Biome } from '../gen/biomes';
 import { BUNDLE, table } from '../names/bundles';
 import { NB_BIOME, NB_CULTURE, type RealmStats } from '../gen/politics';
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 
 /**
  * A realm's land and trade. Its land is summed from its baronies' statistics; what it grows,
@@ -103,7 +103,6 @@ const GOODS: Record<string, GoodDef> = {
 };
 export const GOOD_IDS = Object.keys(GOODS);
 export const goodName = (g: string) => GOODS[g]?.name ?? g;
-export const goodKind = (g: string) => GOODS[g]?.kind ?? 'material';
 
 /** Each culture's crafts: what its towns are known for. */
 const CRAFTS = table((b) => b.crafts);
@@ -124,8 +123,6 @@ export interface Economy {
 }
 
 const COIN = table((b) => b.coin);
-
-const pick = <T>(rnd: Rng, a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
 
 /** Metals in a realm's mountains, by luck seeded from its seat (dwarves find more). */
 function metals(l: Land, cul: string, rnd: Rng): string[] {

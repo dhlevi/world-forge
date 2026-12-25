@@ -2,8 +2,9 @@
 /** The fight menu: the beast, the aim, the blow and the stance, with the chance of each. */
 import { computed } from 'vue';
 import type { FightScreen } from '../fight';
-import { foeId } from '../../game/foes';
+import { foeId } from '../../game/combat/foes';
 import { STANCES, STANCE_MODS } from '../../rules/combat';
+import { chanceWord } from '../../rules/ranged';
 
 const props = defineProps<{ screen: FightScreen }>();
 const screen = props.screen;
@@ -27,7 +28,6 @@ const view = computed(() => {
     tip: cur ? cur.mods.map((m) => `${m.why} ${m.value > 0 ? '+' : ''}${m.value}`).join(', ') : '',
   };
 });
-const word = (c: number) => (c >= 80 ? 'very likely' : c >= 60 ? 'a good chance' : c >= 40 ? 'an even chance' : c >= 20 ? 'a poor chance' : 'hardly a chance');
 </script>
 
 <template>
@@ -72,7 +72,7 @@ const word = (c: number) => (c >= 80 ? 'very likely' : c >= 60 ? 'a good chance'
           </div>
         </div>
       </div>
-      <p class="chance" :title="view.tip">{{ word(view.chance) }} to hit ({{ view.chance }}%)</p>
+      <p class="chance" :title="view.tip">{{ chanceWord(view.chance) }} to hit ({{ view.chance }}%)</p>
       <div class="row acts">
         <button class="primary" :disabled="!view.chosen" @click="screen.strike()">Strike (Enter)</button>
         <button @click="screen.keep()">Keep as my standing choices (K)</button>

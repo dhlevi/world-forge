@@ -18,7 +18,7 @@ import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/til
 import { SPECIES_BY_ID, type Species } from '@worldforge/core/local/fauna';
 import { Magic, Traits, type SpellData } from '../../actors/components/index';
 import { Inventory } from '../../actors/items/inventory';
-import { makeItem, type Item } from '../../actors/items/item';
+import { makeItem, type Item, liesWithin } from '../../actors/items/item';
 import type { WoundKind } from '../../actors/health';
 import { emit as emitDef } from '../../rules/magic';
 import { ELEMENTAL_POWER, ELEMENTALS, highAfterOf, highWorkOf } from '../../rules/high-rank';
@@ -27,8 +27,9 @@ import type { Resident } from '../../world/population';
 import type { Animal } from '../../world/fauna';
 import type { TileAction } from '../field/fieldcraft';
 import { FarWorks, type FarWorksSave } from './far-works';
-import type { Spellcasting, SpellTarget, Struck } from './magic';
+import type { Spellcasting, SpellTarget } from './magic';
 import type { PlaySession } from '../session';
+import type { Struck } from '../combat/struck';
 
 /** A whirlpool turning in water. */
 interface Whirl {
@@ -255,7 +256,7 @@ export class HighRank {
   /** A whirlpool in the water there. */
   private whirlpool(sp: SpellData, power: number, tiles: [number, number][], at: [number, number], lasts: number): string {
     const g = this.g;
-    const wet = tiles.filter(([x, y]) => WATERY.test(GROUND_TILES[g.map.groundAt(x, y, g.z)]?.name ?? ''));
+    const wet = tiles.filter(([x, y]) => WATERY.test(g.map.groundName(x, y, g.z)));
     if (!wet.length) return `You cast ${sp.name}, but there is no water there to turn.`;
     const r = Math.max(1, ...tiles.map(([x, y]) => chebXY(x, y, at[0], at[1])));
     this.pools.push({ x: at[0], y: at[1], z: g.z, r, until: g.time + Math.max(30, lasts < 0 ? 120 : lasts), power });
@@ -345,7 +346,7 @@ export class HighRank {
 
   /** Walk Through Trees: into a tree beside the caster, and out of another. */
   private treeway(sp: SpellData, at: [number, number]): string {
-    const g = this.g, tree = (x: number, y: number) => (OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '').startsWith('tree');
+    const g = this.g, tree = (x: number, y: number) => (g.map.objectName(x, y, g.z)).startsWith('tree');
     let near = false;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && tree(g.px + dx, g.py + dy)) near = true;
     if (!near) return `You cast ${sp.name}, but there is no tree beside you to step into.`;
@@ -532,7 +533,7 @@ export class HighRank {
       const [top, ...inner] = g.ground.take(x, y, body.uid);
       for (const c of inner.filter((i) => i.loc && 'parent' in i.loc && i.loc.parent === top.uid)) {
         const kids = inner.filter((i) => i !== c);
-        g.ground.put(x, y, [c, ...kids.filter((k) => this.under(k, c.uid, inner))]);
+        g.ground.put(x, y, [c, ...kids.filter((k) => liesWithin(k, c.uid, inner))]);
       }
       dust++;
     }
@@ -570,17 +571,6 @@ export class HighRank {
     return bits.length ? bits.join('; ') : null;
   }
 
-  /** Whether a thing lies within another (by its parent's uid), among things taken up together. */
-  private under(it: Item, uid: string, all: Item[]): boolean {
-    let p = it.loc && 'parent' in it.loc ? it.loc.parent : undefined;
-    for (let i = 0; p && i < 20; i++) {
-      if (p === uid) return true;
-      const up = all.find((x) => x.uid === p);
-      p = up?.loc && 'parent' in up.loc ? up.loc.parent : undefined;
-    }
-    return false;
-  }
-
   /** Moonlight: those in another's shape on its tiles are called back to their own. */
   private moon(tiles: [number, number][]): string | null {
     const g = this.g, on = (x: number, y: number) => tiles.some(([a, b]) => a === x && b === y);
@@ -599,7 +589,7 @@ export class HighRank {
 
   // ---- Hooks ------------------------------------------------------------------------------------
 
-  /** The armour's bite at one who struck the wanderer (game/fights.ts): the words, or null. */
+  /** The armour's bite at one who struck the wanderer (game/combat/fights.ts): the words, or null. */
   biteBack(from: { person?: Resident; beast?: Animal }): string | null {
     const st = this.magic()?.has('armour', this.g.time);
     if (!st) return null;

@@ -16,12 +16,12 @@ import { check, DC, type Grade } from '../actors/checks';
 import { defOf, itemName, type Item } from '../actors/items/item';
 import { languagesTaughtAt, taughtAt } from '../actors/learning';
 import type { Screen } from '../engine/screens';
-import { tidy } from '../game/grooming';
+import { tidy } from '../game/wanderer/grooming';
 import { BOWL, buyProvisions, DRINK, FILL, localPrice, needsChange, needWords, PROVISION_DAYS, provisionsPrice, servesFood, tavernDrink } from '../game/town/hospitality';
 import { Hospital, type HospitalAction } from '../game/town/hospital';
 import { jobsAt, whyNot as whyNotJob } from '../game/economy/earning';
 import { signLine } from '../game/draw/signs';
-import { fitAll, fitFee, toFit, type Fitter } from '../game/fitting';
+import { fitAll, fitFee, toFit, type Fitter } from '../game/wanderer/fitting';
 import { BOARD_KINDS, HANDOVER_KINDS } from '../game/quests';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import { LessonsScreen } from './lessons';
@@ -301,7 +301,7 @@ export class PlaceScene {
     for (const j of this.play.session.desertion.optionsAt(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
     // The bounty on pirates taken, and a pardon for one's own piracy (game/water/piracy.ts); and letters of marque (game/water/marque.ts).
     for (const j of [...this.play.session.piracy.optionsAt(p, this.h.site.id), ...this.play.session.marque.optionsAt(p, this.h.site.id)]) out.push({ id: j.id, label: j.label, disabled: j.why });
-    // Swords and porters for hire (game/party.ts).
+    // Swords and porters for hire (game/party/party.ts).
     if (hiresAt(p) && this.play.session.state.content.companions) out.push({ id: 'hire', label: 'Ask who is looking for work, to travel with you' });
     out.push({ id: 'look', label: 'Look around' });
     if (this.h.walkIn) out.push({ id: 'walk', label: 'Walk in (the local map)' });

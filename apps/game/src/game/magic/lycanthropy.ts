@@ -33,7 +33,7 @@ import {
 import { chebXY } from '../../util';
 import type { Resident } from '../../world/population';
 import type { Animal } from '../../world/fauna';
-import { foeXY, type Foe } from '../foes';
+import { foeXY, type Foe } from '../combat/foes';
 import { Werefolk, type WerefolkSave } from './werefolk';
 import type { Spellcasting } from './magic';
 import type { PlaySession } from '../session';
@@ -80,7 +80,7 @@ export class Lycanthropy {
 
   // ---- Caught ------------------------------------------------------------------------------------
 
-  /** The wanderer is wounded by a were (game/fights.ts): the curse may pass (Constitution). Returns whether it did. */
+  /** The wanderer is wounded by a were (game/combat/fights.ts): the curse may pass (Constitution). Returns whether it did. */
   woundedBy(kind: WereKind, by: string, byName: string): boolean {
     const a = this.s.player, m = this.magic();
     if (!a || !m || this.me) return false;
@@ -99,7 +99,7 @@ export class Lycanthropy {
     return a.s.id === 'werewolf' ? 'wolf' : null;
   }
 
-  /** A person's blow, or a beast's bite, at the wanderer has wounded them (game/fights.ts). */
+  /** A person's blow, or a beast's bite, at the wanderer has wounded them (game/combat/fights.ts). */
   onWounded(from: { person?: Resident; beast?: Animal }, weapon: Item | null): void {
     const g = this.g;
     // Silver burns the cursed.
@@ -120,7 +120,7 @@ export class Lycanthropy {
     }
   }
 
-  /** The wanderer's blow in the beast's shape has wounded one (game/fights.ts): a person may be bitten. */
+  /** The wanderer's blow in the beast's shape has wounded one (game/combat/fights.ts): a person may be bitten. */
   onBite(f: Foe): void {
     if (!this.me?.changed || f.kind !== 'person') return;
     if (this.folk.bite(f.r, this.me.kind) && this.g.isVisible(f.r.x, f.r.y)) this.g.say(`Your teeth find ${f.r.p.given}: the curse goes into the wound.`);
@@ -323,7 +323,7 @@ export class Lycanthropy {
     }
   }
 
-  /** Whether the change is upon the wanderer now (game/body-care.ts wakes them for it). */
+  /** Whether the change is upon the wanderer now (game/wanderer/body-care.ts wakes them for it). */
   stirs(): boolean {
     const me = this.me, now = this.g.time;
     if (!me || me.changed || me.heldOff === Math.floor(now / 86400)) return false;

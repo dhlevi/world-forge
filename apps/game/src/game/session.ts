@@ -6,10 +6,10 @@
  * towns' places of note, remembers what the character knew of the world, and saves.
  *
  * Its larger concerns are modules of their own, working on its state and reached through it
- * (docs/architecture.md, The session): the wanderer's fights (game/fights.ts); the law and the
+ * (docs/architecture.md, The session): the wanderer's fights (game/combat/fights.ts); the law and the
  * people at the wanderer's mercy (game/law/justice.ts); the body cared for and failing, sleep and
- * washing (game/body-care.ts); the ground underfoot (game/footing.ts); what the wanderer hears and
- * how they are sensed (game/senses.ts); talking with the people about (game/town/talking.ts); and the
+ * washing (game/wanderer/body-care.ts); the ground underfoot (game/wanderer/footing.ts); what the wanderer hears and
+ * how they are sensed (game/wanderer/senses.ts); talking with the people about (game/town/talking.ts); and the
  * quests, the life, events and whereabouts (game/quests.ts, life.ts, events.ts, whereabouts.ts).
  *
  * It needs no browser to run: the world worker is reached through `SessionWorld`, and the
@@ -21,7 +21,7 @@ import { Fieldcraft } from './field/fieldcraft';
 import type { GroundWet } from './weather/wet';
 import { reactive } from 'vue';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
-import { GROUND_TILES, OBJECT_TILES, objectId as objectIdOf, type Season } from '@worldforge/core/local/tiles';
+import { GROUND_TILES, objectId as objectIdOf, type Season } from '@worldforge/core/local/tiles';
 import { portraitOf, type PortraitSpec } from './draw/portrait';
 import { makeItem, itemName, type Item } from '../actors/items/item';
 import type { WorldSettings } from '@worldforge/core/settings';
@@ -45,18 +45,18 @@ import { templateFolk } from '@worldforge/core/names/bundles/index';
 import { smallFolk } from '../actors/items/fit';
 import { Game, SIGHT, type Hud } from './game';
 import { GameMap } from './map';
-import { Practice } from './practice';
+import { Practice } from './wanderer/practice';
 import { applySave, exportSave, makeSave, writeSave, type Dead, type SaveFile } from './save';
 import type { RouteOptions } from '@worldforge/core/local/travel';
-import { Travel } from './travel';
-import { Fights } from './fights';
+import { Travel } from './travel/travel';
+import { Fights } from './combat/fights';
 import { Justice } from './law/justice';
 import { Quests } from './quests';
-import { Life } from './life';
+import { Life } from './story/life';
 import { Events } from './events';
-import { Menaces } from './menaces';
-import { Rivals } from './rivals';
-import { Contracts } from './contracts';
+import { Menaces } from './story/menaces';
+import { Rivals } from './story/rivals';
+import { Contracts } from './story/contracts';
 import { Below } from './below/below';
 import { Deep } from './deep/deep';
 import { DeepPolitics } from './deep/deep-politics';
@@ -69,8 +69,8 @@ import { Snares } from '../world/hunting';
 import { Pits } from '../world/traps';
 import { Trapping } from './field/trapping';
 import { Climbing } from './field/climbing';
-import { Feats } from './feats';
-import type { Foe } from './foes';
+import { Feats } from './combat/feats';
+import type { Foe } from './combat/foes';
 import { Sites } from './below/sites';
 import { Locks } from './below/locks';
 import { ArmsDrawn } from './law/arms-drawn';
@@ -83,9 +83,9 @@ import { Rovers } from './water/rovers';
 import { Marque } from './water/marque';
 import { Raids } from './water/raids';
 import { Ships } from './water/ships';
-import { Fingerposts } from './fingerposts';
-import { Wayfaring } from './wayfaring';
-import { OUT_R, RIM_R, rimOf, shutIn } from './ways-out';
+import { Fingerposts } from './travel/fingerposts';
+import { Wayfaring } from './travel/wayfaring';
+import { OUT_R, RIM_R, rimOf, shutIn } from './travel/ways-out';
 import { Deck } from './water/deck';
 import { Boats } from './water/boats';
 import { Ferries } from './water/ferries';
@@ -97,16 +97,16 @@ import { Storms } from './weather/storms';
 import { Fires } from './weather/fires';
 import { Hazards } from './weather/hazards';
 import { Digging } from './weather/digging';
-import { Homesteads } from './homestead';
-import { Hands } from './hands';
-import { Party } from './party';
-import { Mishaps } from './mishaps';
-import { Threats } from './threats';
+import { Homesteads } from './home/homestead';
+import { Hands } from './home/hands';
+import { Party } from './party/party';
+import { Mishaps } from './combat/mishaps';
+import { Threats } from './combat/threats';
 import { Earthwork } from './field/earthwork';
 import { Hauling } from './field/hauling';
 import { Farming } from './field/farming';
-import { Livestock } from './livestock';
-import { HomeWorks } from './home-works';
+import { Livestock } from './home/livestock';
+import { HomeWorks } from './home/home-works';
 import { Stockcraft } from './field/stockcraft';
 import { Households } from './town/households';
 import { Renown } from './law/reputation';
@@ -137,7 +137,7 @@ import { Zoonoses } from './sickness/zoonoses';
 import { Illness } from '../actors/illness';
 import { WildGround } from './weather/wildground';
 import { Dwellers } from './below/dwellers';
-import { applyScenario } from './scenario';
+import { applyScenario } from './story/scenario';
 import { exportParts, importParts } from './session-parts';
 import { wireTravel } from './session-travel';
 import { LIGHT_REACH, wireBubble, wireGame } from './session-wiring';
@@ -168,12 +168,12 @@ import { Strife } from '../world/strife';
 import { Law } from '../world/law';
 import type { Resident } from '../world/population';
 import { WeatherService, type Sky, type SkyPicture } from './weather/weather';
-import type { RoofMode } from './roofs-mode';
+import type { RoofMode } from './draw/roofs-mode';
 import { cap, cheb, hash32 } from '../util';
-import { BodyCare } from './body-care';
-import { Footing } from './footing';
-import { Senses } from './senses';
-import { Focus } from './focus';
+import { BodyCare } from './wanderer/body-care';
+import { Footing } from './wanderer/footing';
+import { Senses } from './wanderer/senses';
+import { Focus } from './wanderer/focus';
 import { Concern } from './town/concern';
 import { Talking } from './town/talking';
 import { nameAfterTowns, registerWorldIllnesses } from './sickness/world-illnesses';
@@ -185,11 +185,11 @@ import type { Ask } from '../worker/requests';
 import { Court } from './law/court';
 import { FolkLaw } from './law/folk-law';
 import { Burnables } from './field/burnables';
-import { Regions } from './regions';
-import { Hamlet } from './hamlet';
-import { HomeWorld } from './home-world';
-import { Neighbours } from './neighbours';
-import { heritageStart, inherit } from './heritage';
+import { Regions } from './travel/regions';
+import { Hamlet } from './home/hamlet';
+import { HomeWorld } from './home/home-world';
+import { Neighbours } from './home/neighbours';
+import { heritageStart, inherit } from './story/heritage';
 import { Prison } from './law/prison';
 
 /** What a game is begun or carried on from. */
@@ -210,7 +210,7 @@ export interface PlayOptions {
    * in an old game's world: its start; `site` is then the new character's home).
    */
   frame?: StartSite;
-  /** A new life in an old game's world (game/heritage.ts): that game, as it stood when its wanderer died. */
+  /** A new life in an old game's world (game/story/heritage.ts): that game, as it stood when its wanderer died. */
   heritage?: SaveFile;
 }
 
@@ -343,15 +343,15 @@ export class PlaySession {
   /** People in fights (world/strife.ts), and the law (world/law.ts). */
   readonly strife: Strife;
   readonly law = new Law();
-  /** The wanderer's fights: blows, yielding, shooting (game/fights.ts). */
+  /** The wanderer's fights: blows, yielding, shooting (game/combat/fights.ts). */
   readonly fights = new Fights(this);
-  /** The wanderer's body: sleep, washing, wounds, fainting, collapse, death (game/body-care.ts). */
+  /** The wanderer's body: sleep, washing, wounds, fainting, collapse, death (game/wanderer/body-care.ts). */
   readonly body = new BodyCare(this);
-  /** The ground underfoot: wet, mud and ice (game/footing.ts). */
+  /** The ground underfoot: wet, mud and ice (game/wanderer/footing.ts). */
   readonly footing = new Footing(this);
-  /** What the wanderer hears, and how the animals sense them (game/senses.ts). */
+  /** What the wanderer hears, and how the animals sense them (game/wanderer/senses.ts). */
   readonly senses = new Senses(this);
-  /** Focused senses (Z; game/focus.ts). */
+  /** Focused senses (Z; game/wanderer/focus.ts). */
   readonly focus = new Focus(this);
   /** Talking with and looking over the people about (game/town/talking.ts). */
   readonly talking = new Talking(this);
@@ -367,17 +367,17 @@ export class PlaySession {
   readonly prison = new Prison(this);
   /** The town's troubles taken up, and the journal (game/quests.ts). */
   readonly quests: Quests = new Quests(this);
-  /** The people of the character's life in the world, and the obligations it began with (game/life.ts). */
+  /** The people of the character's life in the world, and the obligations it began with (game/story/life.ts). */
   readonly life = new Life(this);
   /** Where people are to be found (game/town/whereabouts.ts). */
   readonly whereabouts = new Whereabouts(this);
   /** Events and the storyteller who paces them (game/events.ts). */
   readonly events: Events;
-  /** Others in the trade, after the same work (game/rivals.ts). */
+  /** Others in the trade, after the same work (game/story/rivals.ts). */
   readonly rivals = new Rivals(this);
-  /** The great foes at work in the world (game/menaces.ts). */
+  /** The great foes at work in the world (game/story/menaces.ts). */
   readonly menaces = new Menaces(this);
-  /** Work the wanderer has put up for them (game/contracts.ts). */
+  /** Work the wanderer has put up for them (game/story/contracts.ts). */
   readonly contracts = new Contracts(this);
   /** The numbered places of caves, dungeons, groves and caverns: told, stocked (game/below/below.ts). */
   readonly below: Below;
@@ -402,7 +402,7 @@ export class PlaySession {
   readonly boats = new Boats(this);
   /** Ferries over the rivers (game/water/ferries.ts; water.md, W3). */
   readonly ferries = new Ferries(this);
-  /** Fingerposts at the forks and the edges of settlements (game/fingerposts.ts), and following a road on the travel map (game/wayfaring.ts). */
+  /** Fingerposts at the forks and the edges of settlements (game/travel/fingerposts.ts), and following a road on the travel map (game/travel/wayfaring.ts). */
   readonly fingerposts = new Fingerposts(this);
   readonly wayfaring = new Wayfaring(this);
   /** Voyages by sea from a port's docks (game/water/voyages.ts; water.md, W4). */
@@ -437,7 +437,7 @@ export class PlaySession {
   readonly digging = new Digging(this);
   /** Climbing trees and walls (game/field/climbing.ts). */
   readonly climbing = new Climbing(this);
-  /** Shoving and leaping (game/feats.ts). */
+  /** Shoving and leaping (game/combat/feats.ts). */
   readonly feats = new Feats(this);
   /** What is remembered of the places below: residents, traps, caches, chests opened (game/below/sites.ts). */
   readonly sites = new Sites();
@@ -516,25 +516,25 @@ export class PlaySession {
   readonly preserve = new Preserving(this);
   /** What is put on a fire burns (game/field/burnables.ts). */
   readonly burnables = new Burnables(this);
-  /** The regions whose names the wanderer knows (game/regions.ts). */
+  /** The regions whose names the wanderer knows (game/travel/regions.ts). */
   readonly regions = new Regions(this);
-  /** Homesteads, and the buildings planned and built on them (game/homestead.ts; docs/design/homestead.md, H2). */
+  /** Homesteads, and the buildings planned and built on them (game/home/homestead.ts; docs/design/homestead.md, H2). */
   readonly homesteads = new Homesteads(this);
-  /** How they stand in the world: known, called at, taxed (game/home-world.ts; H7); and those who come to live by them (game/neighbours.ts). */
+  /** How they stand in the world: known, called at, taxed (game/home/home-world.ts; H7); and those who come to live by them (game/home/neighbours.ts). */
   readonly homeWorld = new HomeWorld(this);
-  /** What a hamlet by a homestead has in common (game/hamlet.ts). */
+  /** What a hamlet by a homestead has in common (game/home/hamlet.ts). */
   readonly hamlet = new Hamlet(this);
   readonly neighbours = new Neighbours(this);
-  /** Hands hired to work on them (game/hands.ts; H3). */
+  /** Hands hired to work on them (game/home/hands.ts; H3). */
   readonly hands = new Hands(this);
-  /** The companions who travel with the wanderer (docs/design/party.md; game/party.ts). */
+  /** The companions who travel with the wanderer (docs/design/party.md; game/party/party.ts). */
   readonly company = new Party(this);
-  /** Who is hostile to whom, and whom each goes for (game/threats.ts); harm gone astray, and the people's shots (game/mishaps.ts). */
+  /** Who is hostile to whom, and whom each goes for (game/combat/threats.ts); harm gone astray, and the people's shots (game/combat/mishaps.ts). */
   readonly threats = new Threats(this);
   readonly mishaps = new Mishaps(this);
   /** The fields and gardens of the wanderer's homesteads (game/field/farming.ts). */
   readonly farms = new Farming(this);
-  /** Their livestock (game/livestock.ts), its mangers and henhouses and the hives (game/home-works.ts), and the work with them and their fences (game/field/stockcraft.ts). */
+  /** Their livestock (game/home/livestock.ts), its mangers and henhouses and the hives (game/home/home-works.ts), and the work with them and their fences (game/field/stockcraft.ts). */
   readonly stock = new Livestock(this);
   readonly homeWorks = new HomeWorks(this);
   readonly stockcraft = new Stockcraft(this);
@@ -588,9 +588,9 @@ export class PlaySession {
     view: 0,
     /** Roofs over buildings: never, always, or unless the wanderer is inside (kept in the save). */
     roofs: 'auto' as RoofMode,
-    /** The party, for the side of the map (game/party.ts). */
+    /** The party, for the side of the map (game/party/party.ts). */
     party: [] as { id: string; name: string; word: string; bar: number; waits: boolean; doing: string }[],
-    /** Attending with focused senses (game/focus.ts). */
+    /** Attending with focused senses (game/wanderer/focus.ts). */
     focused: false,
     name: '',
     line: '',
@@ -644,7 +644,7 @@ export class PlaySession {
   }
   /** After travelling, the wanderer is set on open ground once the chunks there have come. */
   private needFooting = false;
-  /** Set down on foot from the travel map here, not yet known to be a place one can walk away from (game/ways-out.ts). */
+  /** Set down on foot from the travel map here, not yet known to be a place one can walk away from (game/travel/ways-out.ts). */
   private setDown: { x: number; y: number } | null = null;
   /** Game time at the last save (-1: never), to know whether there is anything new to save. */
   private savedAt: number;
@@ -666,7 +666,7 @@ export class PlaySession {
     const who = o.character ?? (data ? Actor.fromJSON(data) : null);
     if (who) this.cast.setPlayer(who);
     // The game's day 0 in the year: as saved, or the season a new character chose (game/weather/calendar.ts).
-    // (A new life in an old world keeps its calendar: game/heritage.ts.)
+    // (A new life in an old world keeps its calendar: game/story/heritage.ts.)
     setStartDay(o.restore ? (o.restore.startDoy ?? 110) : o.heritage ? (o.heritage.startDoy ?? 110) : seasonStartDoy(who?.get(History)?.d.season, o.site.lat));
     // The wanderer's purse reckons by the coin of the place (game/economy/coinage.ts).
     this.coins.attach();
@@ -734,7 +734,7 @@ export class PlaySession {
     };
     // The game's parts, each from its own section of the save (game/session-parts.ts).
     importParts(this, o.restore ?? undefined);
-    // A new life in an old world: what happened in it stays (game/heritage.ts).
+    // A new life in an old world: what happened in it stays (game/story/heritage.ts).
     if (!o.restore && o.heritage) inherit(this, o.heritage);
     // Old saves: snares of a camp's own become ordinary snares (one snare system).
     for (const c of game.camps.list) {
@@ -787,7 +787,7 @@ export class PlaySession {
       // Setting out: a moodlet for the first day, sent through the messaging service.
       const p = this.player;
       if (p) this.world.bus.send('actor.moodlet', { id: 'setting-out', text: 'Setting out on the road', value: 3, until: game.time + 86400 } satisfies Moodlet, { to: p.id });
-      // The starting scenario (game/scenario.ts); a new game begun in a town or city (and still
+      // The starting scenario (game/story/scenario.ts); a new game begun in a town or city (and still
       // there) begins in its city view (docs/backlog.md, I1).
       this.placing = true;
       background(applyScenario(this).then((moved) => {
@@ -997,7 +997,7 @@ export class PlaySession {
       this.game.updateHud();
       return;
     }
-    // Shut in by rock faces (from play, 23 December 2026): the road begins where one can walk away (game/ways-out.ts).
+    // Shut in by rock faces (from play, 23 December 2026): the road begins where one can walk away (game/travel/ways-out.ts).
     if (!o.quiet && this.state.mode === 'local' && !this.shapes.flies() && !this.game.levitating() && shutIn(this.map, this.game.px, this.game.py)) {
       this.game.say('There is no way out of here on foot: rock, or a wall, on every side. (Walk into a rock face, and again, to climb it; or right-click it to work your way up slowly, which is surer. A load makes it harder: put down what you can spare.)');
       this.game.updateHud();
@@ -1331,8 +1331,8 @@ export class PlaySession {
     let stones = false, sticks = false;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const x = g.px + dx, y = g.py + dy;
-      const gn = GROUND_TILES[g.map.groundAt(x, y, g.z)]?.name ?? '';
-      const on = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '';
+      const gn = g.map.groundName(x, y, g.z);
+      const on = g.map.objectName(x, y, g.z);
       if (STONY.has(gn) || on === 'boulder' || on.startsWith('rock')) stones = true;
       if (WOODY.has(gn) || on.startsWith('tree') || on === 'tree_trunk' || on === 'bush') sticks = true;
       // In the deep, dry stalks broken from the giant mushrooms, and drift fungus on the mycelium.
@@ -1404,7 +1404,7 @@ export class PlaySession {
 
   /**
    * Reading what is written near (Shift+X; from play, 21 December 2026): a notice board within a few
-   * paces opened; else a signpost's arms (game/fingerposts.ts); else the sign over the nearest
+   * paces opened; else a signpost's arms (game/travel/fingerposts.ts); else the sign over the nearest
    * door. Nothing written near is said.
    */
   readNear(): void {
@@ -1413,7 +1413,7 @@ export class PlaySession {
     const near = (name: string): [number, number] | null => {
       let best: [number, number] | null = null, bd = 99;
       for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-        if (OBJECT_TILES[g.map.objectAt(g.px + dx, g.py + dy, g.z)]?.name !== name || !g.isVisible(g.px + dx, g.py + dy)) continue;
+        if (g.map.objectName(g.px + dx, g.py + dy, g.z) !== name || !g.isVisible(g.px + dx, g.py + dy)) continue;
         const d = Math.max(Math.abs(dx), Math.abs(dy));
         if (d < bd) [best, bd] = [[g.px + dx, g.py + dy], d];
       }
@@ -1632,7 +1632,7 @@ export class PlaySession {
       parts: exportParts(this),
       content: contentOf(this.state.content),
       startDoy: startDay(),
-      // (Being carried to a temple is not dead yet: read back, they fall again. game/party-fate.ts)
+      // (Being carried to a temple is not dead yet: read back, they fall again. game/party/party-fate.ts)
       ...(this.state.dead && !this.state.dead.carried ? { dead: this.state.dead } : {}),
     });
   }

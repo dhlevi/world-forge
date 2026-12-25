@@ -20,10 +20,10 @@ import { FIRE_FOOD, FIRE_TIMBER, FLOOD_FOOD, HAZARD_COND } from '../weather/haza
 import { BANDIT_COST, BANDIT_POOR, banditsOn, carryDay, shiftIn, stockFactor, targetOf, tollOf, type CarryCtx, type TradeSnapshot } from '../../worker/trade';
 import type { MarketNode } from '../../worker/protocol';
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
-import { bearing, cap, compassWord, kmBetween, PlaceGrid } from '../../util';
+import { bearing, cap, compassWord, kmBetween, PlaceGrid, listAnd } from '../../util';
 import type { SessionWorld } from '../session';
 import type { Game } from '../game';
-import type { Travel } from '../travel';
+import type { Travel } from '../travel/travel';
 import type { Realms } from './realms';
 import type { Epidemics } from '../sickness/epidemics';
 
@@ -90,7 +90,7 @@ const WORTH = 1.35;
 
 /** How a price stands against the usual, in words. */
 export function priceWord(f: number): string {
-  return f < 0.6 ? 'very cheap' : f < 0.85 ? 'cheap' : f <= 1.18 ? 'at the usual price' : f <= 1.7 ? 'costly' : 'very constly';
+  return f < 0.6 ? 'very cheap' : f < 0.85 ? 'cheap' : f <= 1.18 ? 'at the usual price' : f <= 1.7 ? 'costly' : 'very costly';
 }
 
 /**
@@ -106,7 +106,7 @@ export interface MarketsCtx {
   realms: Pick<Realms, 'info' | 'harvest' | 'murrainIn' | 'atWar' | 'enemies' | 'fineOf' | 'worthOf' | 'kind'>;
   epidemics: Pick<Epidemics, 'sickTowns'>;
   o: { settings: { seed: string } };
-  /** A great foe at work about (game/menaces.ts): what it does to a market, and whose roads are beset; none in tests that leave it out. */
+  /** A great foe at work about (game/story/menaces.ts): what it does to a market, and whose roads are beset; none in tests that leave it out. */
   menaces?: { marketHit(m: MarketNode): { food: number; arms: number; cond: number; why: string } | null; besets(m: MarketNode): boolean };
   /** Fire and flood about the towns (game/weather/hazards.ts; X5c); none in tests that leave it out. */
   hazards?: { marketHit(m: MarketNode): { flood: boolean; fire: boolean } };
@@ -515,12 +515,11 @@ export class Markets {
     const r = this.report(m);
     const cheap = r.filter((x) => x.factor < 0.85).slice(0, most).map((x) => x.name);
     const dear = r.filter((x) => x.factor > 1.18).reverse().slice(0, most).map((x) => x.name);
-    const and = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0]);
-    const parts = [cheap.length && `${and(cheap)} ${cheap.length > 1 ? 'are' : 'is'} cheap here`, dear.length && `${and(dear)} ${dear.length > 1 ? 'are' : 'is'} dear`].filter(Boolean);
+    const parts = [cheap.length && `${listAnd(cheap)} ${cheap.length > 1 ? 'are' : 'is'} cheap here`, dear.length && `${listAnd(dear)} ${dear.length > 1 ? 'are' : 'is'} dear`].filter(Boolean);
     // What the world's events are doing to it (E4).
     const why = this.mods(m).why;
     const text = parts.length ? `${parts.join('; ')}.`.replace(/^./, (c) => c.toUpperCase()) : '';
-    return why.length ? `${text}${text ? ' ' : ''}Prices here are moved by ${and(why)}.` : text;
+    return why.length ? `${text}${text ? ' ' : ''}Prices here are moved by ${listAnd(why)}.` : text;
   }
 
   /** Barter at the stalls today (E5): by place and day, the coin a seller has paid out, and what they owe in trade. */
@@ -647,7 +646,6 @@ export class Markets {
   wayCost(k: number, nb: MarketNode['nb'][number]): number | null {
     return wayCost(k, nb);
   }
-
 
   /**
    * The trade along a market's ways now (E3): each good carried in or out along each way, where the

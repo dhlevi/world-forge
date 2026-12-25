@@ -3,6 +3,7 @@ import { Simplex3, fbm } from '../gen/noise';
 import { hookTail } from '../keys/flavour';
 import { Field, type LairMap, type LairSite, type Pt, annotate, blob, distSeg, empty, lairSize, wander } from './base';
 import { DMath } from '../dmath';
+import { towards } from '../towns/geom';
 
 /**
  * A mountain pass where a road crosses a range: the trail climbs from one edge of the map by
@@ -93,7 +94,6 @@ export function buildPass(site: LairSite): LairMap {
     if (d[1] < -1e-6) t = Math.min(t, -p[1] / d[1]);
     return [p[0] + d[0] * (t + 3), p[1] + d[1] * (t + 3)];
   };
-  const along = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   const S: Pt = [C[0] + u[0] * W * 0.06, C[1] + u[1] * H * 0.06];
   const A = toEdge(S, [-u[0], -u[1]]), B = toEdge(S, u);
   // The climb: switchbacks across the slope, wider on bigger maps.
@@ -105,7 +105,7 @@ export function buildPass(site: LairSite): LairMap {
   for (let k = 1; k <= nz; k++) {
     const t = 0.12 + (0.8 * k) / (nz + 0.6);
     const s = (k % 2 ? 1 : -1) * side * amp * (0.8 + 0.35 * rnd());
-    const p = along(A, S, t);
+    const p = towards(A, S, t);
     const c: Pt = [p[0] + v[0] * s, p[1] + v[1] * s];
     climb.push(c);
     corners.push(c);
@@ -120,7 +120,7 @@ export function buildPass(site: LairSite): LairMap {
   const tunnel = rnd() < 0.35;
   const descent = wander(S, B, rnd, tunnel ? 0.05 : 0.14, 3);
   const trail = [...path, ...descent.slice(1)];
-  const tunnelSeg: Pt[] | null = tunnel ? [along(S, B, 0.3), along(S, B, 0.58)] : null;
+  const tunnelSeg: Pt[] | null = tunnel ? [towards(S, B, 0.3), towards(S, B, 0.58)] : null;
 
   // Open ground: the trail's shelf, wider at the bends, a hollow at the saddle and a few ledges.
   const field = new Field(W, H, null);
@@ -174,7 +174,7 @@ export function buildPass(site: LairSite): LairMap {
   ];
 
   // The stream: off the heights across the climb, crossing the trail once below the saddle.
-  const cross = along(A, S, 0.3 + 0.15 * rnd());
+  const cross = towards(A, S, 0.3 + 0.15 * rnd());
   const s0 = toEdge(cross, v), s1 = toEdge(cross, [-v[0], -v[1]]);
   const stream = wander(s0, s1, rnd, 0.12, 3);
   m.stream = { pts: stream, w: 0.9 + 0.5 * rnd() };
@@ -219,7 +219,7 @@ export function buildPass(site: LairSite): LairMap {
   const rockfall = rnd() < 0.4 && corners.length > 1;
   let fallAt: Pt | null = null;
   if (rockfall) {
-    fallAt = along(corners[0], corners[1], 0.5);
+    fallAt = towards(corners[0], corners[1], 0.5);
     for (let q = 0; q < 26; q++) {
       const p: Pt = [fallAt[0] + (rnd() - 0.5) * 9, fallAt[1] + (rnd() - 0.5) * 9];
       if (busy(p, 1.1)) continue;
@@ -261,15 +261,15 @@ export function buildPass(site: LairSite): LairMap {
     }
     m.rooms.push({ n: m.rooms.length + 1, p: lp, ...pick(f) });
   };
-  place('up', along(A, path[Math.min(4, path.length - 1)], 0.5));
+  place('up', towards(A, path[Math.min(4, path.length - 1)], 0.5));
   if (corners.length) place('bends', corners[0]);
   if (hit) place(gorge ? 'bridge' : 'ford', hit);
   if (fallAt) place('rockfall', fallAt);
   place(shrine ? 'shrine' : 'waystation', ledge);
   place('saddle', S);
   if (lookout) place('lookout', knoll);
-  if (tunnelSeg) place('tunnel', along(tunnelSeg[0], tunnelSeg[1], 0.5));
-  place('down', along(B, descent[Math.max(0, descent.length - 4)], 0.5));
+  if (tunnelSeg) place('tunnel', towards(tunnelSeg[0], tunnelSeg[1], 0.5));
+  place('down', towards(B, descent[Math.max(0, descent.length - 4)], 0.5));
   m.hook = PASS_HOOKS[Math.floor(rnd() * PASS_HOOKS.length)];
   const frnd: Rng = mulberry32(site.seed ^ 0xf1a);
   m.hook = [m.hook, hookTail(frnd)].filter(Boolean).join(' ');

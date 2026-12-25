@@ -1,6 +1,7 @@
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import { BUNDLE } from '../names/bundles';
 import type { WorldCulture } from '../names/cultures';
+import { listAnd } from '../lang/text';
 
 /**
  * How a people look: their build, skin, hair and beards, and how a commoner, a noble and a
@@ -86,7 +87,6 @@ const HR = {
 } satisfies Record<string, Colour>;
 const C = (hex: string, name: string): Colour => [hex, name];
 const HOMESPUN = [C('#8b7b5c', 'undyed brown'), C('#9c8e6c', 'oatmeal'), C('#6f6a52', 'drab green'), C('#7b5e45', 'russet'), C('#5e6a6e', 'blue-grey'), C('#a39272', 'fawn')];
-
 
 // ---- Templates ---------------------------------------------------------------------------------
 export const LOOKS: Record<string, LookSpec> = {
@@ -359,9 +359,7 @@ export interface Look {
   text: string[];
 }
 
-const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length) % a.length];
 const one = <T>(r: Rng, x: T | T[]): T => (Array.isArray(x) ? pick(r, x) : x);
-const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const uniq = <T>(xs: T[]) => [...new Set(xs)];
 
 const BODY_WORD: Record<Body, string> = {
@@ -460,8 +458,8 @@ export function lookOf(seed: string, c: WorldCulture): Look {
   const text: string[] = [];
   const skinW = uniq(skins.map((x) => x[1]));
   const hairW = uniq(hairs.filter((x) => x[1] !== 'none').map((x) => x[1]));
-  let body = `${Name} are ${spec.build}, with ${list(skinW)} skin`;
-  body += hairW.length ? ` and ${list(hairW)} hair.` : '.';
+  let body = `${Name} are ${spec.build}, with ${listAnd(skinW)} skin`;
+  body += hairW.length ? ` and ${listAnd(hairW)} hair.` : '.';
   text.push(body);
   const styles: string[] = [];
   const hairWords = (xs: HairStyle[]) => {
@@ -479,7 +477,7 @@ export function lookOf(seed: string, c: WorldCulture): Look {
   const beards = uniq(spec.beard);
   let hairText = styles.join(', and ');
   if (!kinded) {
-    hairText += beards.length === 1 && beards[0] === 'none' ? '; the men are beardless.' : `; the men favour ${list(beards.filter((b) => b !== 'none').slice(0, 2).map((b) => BEARD_WORD[b]))}${beards.includes('none') ? ', though many shave' : ''}.`;
+    hairText += beards.length === 1 && beards[0] === 'none' ? '; the men are beardless.' : `; the men favour ${listAnd(beards.filter((b) => b !== 'none').slice(0, 2).map((b) => BEARD_WORD[b]))}${beards.includes('none') ? ', though many shave' : ''}.`;
   }
   if (spec.marks) hairText += `${hairText ? ' ' : ''}They have ${spec.marks}.`;
   if (hairText) text.push(hairText.charAt(0).toUpperCase() + hairText.slice(1));
@@ -499,7 +497,7 @@ export function lookOf(seed: string, c: WorldCulture): Look {
     if (o.feet === 'bare' || o.feet === 'furry') parts.push('bare feet');
     else parts.push(o.feet);
     if (o.jewel) parts.push({ torc: 'gold torcs', chain: 'chains of office', beads: 'beadwork', collar: 'collars of teeth and gold', gold: 'gold jewellery', jade: 'jade ornaments', pendant: 'pendants' }[o.jewel] ?? o.jewel);
-    return list(parts);
+    return listAnd(parts);
   };
   const [cm, nb, wr] = figures;
   const customs = c.customs?.dress;
@@ -507,6 +505,6 @@ export function lookOf(seed: string, c: WorldCulture): Look {
   const wo = wr.outfit;
   const kit = [wo.armour !== 'none' ? ARMOUR_WORD[wo.armour] : 'no armour but their courage', HELM_WORD[wo.helm]].filter(Boolean);
   const arms = [WEAPON_WORD[wo.weapon ?? 'spear'], SHIELD_WORD[wo.shield]].filter(Boolean);
-  text.push(`Their warriors${wr.female ? ', women as well as men,' : ''} go to war in ${list(kit)}, and fight with ${list(arms)}.${spec.paint === 'paint' ? ' They paint themselves for battle.' : spec.paint === 'scars' ? ' Each scar is a deed remembered.' : ''}`);
+  text.push(`Their warriors${wr.female ? ', women as well as men,' : ''} go to war in ${listAnd(kit)}, and fight with ${listAnd(arms)}.${spec.paint === 'paint' ? ' They paint themselves for battle.' : spec.paint === 'scars' ? ' Each scar is a deed remembered.' : ''}`);
   return { kind: spec.kind ?? 'human', h: spec.h ?? 1, broad: spec.broad ?? 1, headK: spec.headK ?? 1, paint: spec.paint, figures, text };
 }

@@ -7,7 +7,7 @@ import { Body, Identity, Mood, Pools, Skills, Traits, beardText, bodyTypeOf, hai
 import { Inventory, startingInventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { ITEM } from '../src/actors/items/defs';
-import { groom, groomOptions } from '../src/game/grooming';
+import { groom, groomOptions } from '../src/game/wanderer/grooming';
 import { paintPortrait, portraitOf, type PortraitSpec } from '../src/game/draw/portrait';
 import { Needs } from '../src/actors/needs';
 import { Health } from '../src/actors/health';
@@ -222,7 +222,7 @@ ok(slept.hours[23].fatigue < slept.hours[15].fatigue - 40, 'a night in a bed tak
   ok(bodyTypeOf({ heightCm: 175, weightKg: 58 }).id === 'ectomorph' && bodyTypeOf({ heightCm: 175, weightKg: 75 }).id === 'mesomorph' && bodyTypeOf({ heightCm: 175, weightKg: 92 }).id === 'endomorph', 'a body with no type given is taken by its height and weight');
 }
 
-// ---- Hair and beard: growth and grooming (actors/components/body.ts, game/grooming.ts) ----------------
+// ---- Hair and beard: growth and grooming (actors/components/body.ts, game/wanderer/grooming.ts) ----------------
 {
   console.log('\n== Hair and beard over half a year, untended');
   const man = () => {

@@ -5,27 +5,26 @@
  * - **Trees** (core local/trees.ts): climbed to their crown (most of their height, at most 12 m).
  *   Up there the eye is that much higher (game/game.ts, `aloft`): the ground and the treetops about
  *   hide less, and looking out over the land shows the country about on the travel map. Beasts that
- *   cannot climb cannot reach one up a tree (game/fights.ts). Sleeping there without a rope to tie
- *   oneself on risks a fall (game/body-care.ts).
+ *   cannot climb cannot reach one up a tree (game/combat/fights.ts). Sleeping there without a rope to tie
+ *   oneself on risks a fall (game/wanderer/body-care.ts).
  * - **Walls:** a town's wall (7 m), a palisade (3 m), a ruin's broken walls (2.5 m). On top, a step
  *   along the wall walks it; a step off it is a climb down, on either side: over the wall.
  * - **A building's wall** (from play, 30 November 2026): from outside, up the wall to a window on a
  *   floor above, and in through it; from inside an upper floor, out of a window and down the wall
- *   to the ground. A level is 3 m (game/levels.ts), so a first-floor window is a 3 m climb.
+ *   to the ground. A level is 3 m (game/draw/levels.ts), so a first-floor window is a 3 m climb.
  * - **A rock face** of the land, two levels or more, is climbed by walking into it (game/game.ts); or worked up or down slowly,
  *   ledge by ledge, which takes a long time and is a good deal surer, though never sure (from play, 23 December 2026).
- * - **Tools** (game/practice.ts): climbing spikes help on trees, rock and walls; a grappling hook
+ * - **Tools** (game/wanderer/practice.ts): climbing spikes help on trees, rock and walls; a grappling hook
  *   with a rope on walls and rock faces; a rope going down, and it softens a fall.
  */
 import { treeKind, treeShape } from '@worldforge/core/local/trees';
 import type { Aloft } from '../game';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
-import { SLOWLY_S } from '../practice';
-import { LEVEL_M, stepBetween } from '../levels';
-import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { SLOWLY_S } from '../wanderer/practice';
+import { LEVEL_M, stepBetween } from '../draw/levels';
 import { cheb } from '../../util';
-import { DEEP_BELOW, inTheDeep } from '../camp';
+import { DEEP_BELOW, inTheDeep } from '../camping/camp';
 
 /** A window to climb to (or out of): the floor it is on, the tile to land on, and how far (m). */
 interface WindowClimb {
@@ -55,17 +54,12 @@ export class Climbing extends FieldWork {
    */
   private street(): number | null {
     const z = this.g.z;
-    return z !== null && inTheDeep(this.g) && !(GROUND_TILES[this.g.map.groundAt(this.g.px, this.g.py, z)]?.name ?? '').startsWith('floor_') ? z : null;
+    return z !== null && inTheDeep(this.g) && !(this.g.map.groundName(this.g.px, this.g.py, z)).startsWith('floor_') ? z : null;
   }
 
   /** Whether an object is a building's wall (or a window in it): a wall of masonry or timber, or one cut in the rock. */
   private wallish(on: string): boolean {
     return on.startsWith('wall_') || on === 'window' || on === 'rock_wall';
-  }
-
-  /** An object's name on a floor (null: the ground). */
-  private objOn(x: number, y: number, z: number | null): string {
-    return OBJECT_TILES[this.g.map.objectAt(x, y, z)]?.name ?? 'none';
   }
 
   /**
@@ -115,7 +109,7 @@ export class Climbing extends FieldWork {
   private outside(): boolean {
     const g = this.g;
     if (g.z !== null) return this.street() !== null;
-    return !(GROUND_TILES[g.map.groundAt(g.px, g.py, null)]?.name ?? '').startsWith('floor_');
+    return !(g.map.groundName(g.px, g.py, null)).startsWith('floor_');
   }
 
   /**
@@ -129,8 +123,8 @@ export class Climbing extends FieldWork {
     for (const [lx, ly] of [[x + sx, y + sy], [x + sx, y], [x, y + sy]] as [number, number][]) {
       if ((lx === x && ly === y) || cheb({ x: lx, y: ly }, g.px, g.py) < 2) continue;
       if (!map.passableAt(lx, ly, z) || (z !== null && !map.hasFloor(lx, ly, z))) continue;
-      const inside = (GROUND_TILES[map.groundAt(lx, ly, z)]?.name ?? '').startsWith('floor_');
-      const here = (GROUND_TILES[map.groundAt(g.px, g.py, z)]?.name ?? '').startsWith('floor_');
+      const inside = (map.groundName(lx, ly, z)).startsWith('floor_');
+      const here = (map.groundName(g.px, g.py, z)).startsWith('floor_');
       return { x: lx, y: ly, inward: inside && !here };
     }
     return null;
@@ -215,7 +209,7 @@ export class Climbing extends FieldWork {
     this.s.advance(0);
   }
 
-  /** Ledge by ledge: a long time, and a better chance; but a hold can always give (game/practice.ts, climb). */
+  /** Ledge by ledge: a long time, and a better chance; but a hold can always give (game/wanderer/practice.ts, climb). */
   private slowly(x: number, y: number): void {
     const g = this.g, f = this.faceAt(x, y);
     if (!f || this.s.people.at(x, y, null)) return;

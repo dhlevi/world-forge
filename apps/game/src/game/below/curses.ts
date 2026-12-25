@@ -16,7 +16,7 @@
  * - **The Wasting**: strength drains away (tiredness grows by the hour).
  * - **The Beast Shape**: the land's beasts are not quite beasts (its creatures doubled).
  * - **The Poisoned Spring** (bitter-water): the land's water is bitter, and drinking it (or water
- *   carried from it) is likely to give bitter-water sickness (game/body-care.ts; actors/illness.ts).
+ *   carried from it) is likely to give bitter-water sickness (game/wanderer/body-care.ts; actors/illness.ts).
  * - **The Long Winter**: winter never ends there; the weather is that of deep winter whatever the
  *   season (`climate`), the land lies under snow and its waters are frozen (core local/chunk.ts).
  * - **The Endless Maze** (woods and deserts): the ways twist. On foot off the roads, every so many
@@ -173,7 +173,7 @@ export class Curses {
     }
   }
 
-  /** A step of a journey on the travel map (game/travel.ts): the Endless Maze may lead the party astray. Returns extra seconds. */
+  /** A step of a journey on the travel map (game/travel/travel.ts): the Endless Maze may lead the party astray. Returns extra seconds. */
   travelStep(st: RouteStep): number {
     const g = this.g, a = this.s.player;
     if (!a || st.curse?.type !== 'wandering-roads' || !this.still(st.curse) || st.way === 'road') return 0;

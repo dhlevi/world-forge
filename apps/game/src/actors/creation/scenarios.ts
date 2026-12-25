@@ -2,7 +2,7 @@
  * Starting scenarios (docs/backlog.md, C1; docs/design/creation.md, How it begins): a choice at
  * the end of creation of how the game begins, besides the starting quest (actors/creation/hooks.ts).
  * Each sets where the wanderer is, what they have, the state they are in, and a first aim; the
- * game applies it when play begins (game/scenario.ts).
+ * game applies it when play begins (game/story/scenario.ts).
  */
 
 export type ScenarioId = 'arrive' | 'robbed' | 'lost' | 'shipwrecked' | 'huntsman' | 'fisher' | 'hunter' | 'explorer' | 'exile' | 'deserter';

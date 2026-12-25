@@ -1,5 +1,5 @@
 /**
- * The party in a fight (docs/design/party.md, P2; game/threats.ts, game/party-fight.ts, game/mishaps.ts): foes who
+ * The party in a fight (docs/design/party.md, P2; game/combat/threats.ts, game/party/party-fight.ts, game/combat/mishaps.ts): foes who
  * go for the most immediate threat, whoever it is; orders; arrows, and blows gone astray; falling back, the fallen
  * bound up; robbers who weigh a company; and shares that count what was found.
  */
@@ -8,7 +8,7 @@ import { Skills } from '../src/actors/components/index';
 import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import type { PlaySession } from '../src/game/session';
-import type { Companion } from '../src/game/party';
+import type { Companion } from '../src/game/party/party';
 import { heeds } from '../src/rules/party';
 import { dares, folkShot, strayChance, threatScore, type Threat } from '../src/rules/threat';
 import type { Resident } from '../src/world/population';

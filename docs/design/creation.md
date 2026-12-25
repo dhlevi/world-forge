@@ -149,7 +149,7 @@ Notes:
 ## Where it begins, as built (30 November 2026; backlog C1)
 
 At the finish, besides the starting quest ("How it begins"), a choice of where the wanderer is when
-the game begins (`actors/creation/scenarios.ts`; applied in `game/scenario.ts`; tested in
+the game begins (`actors/creation/scenarios.ts`; applied in `game/story/scenario.ts`; tested in
 `field-test.ts`). Each sets the place, the gear, the wanderer's state and a first aim, told in the
 log:
 

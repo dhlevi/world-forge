@@ -9,7 +9,7 @@ import { hashString } from '@worldforge/core/gen/rng';
 import { dayOfYear, groundAt, lightAt, moonAt, seasonAt, sunAt, sunTimes, weatherAt, type ClimatePoint, type GroundState, type Moon, type Sun, type Weather } from '@worldforge/core/weather/weather';
 import { startDay, type PlaceClimate } from './calendar';
 import type { Grade } from '../../actors/checks';
-import { compassWord } from '../../util';
+import { compassWord, hhmm } from '../../util';
 
 export interface Sky {
   /** Game time (s). */
@@ -57,7 +57,6 @@ export interface SkyPicture {
   tempC: number;
   feltC?: number;
 }
-
 
 /** The wind in words (after Beaufort). */
 export function windWord(ms: number): string {
@@ -151,8 +150,7 @@ export class WeatherService {
   sunWords(t: number): string {
     const st = sunTimes(this.place.lat, dayOfYear(this.clock, t / 3600));
     if ('polar' in st) return st.polar === 'day' ? 'The sun does not set.' : 'The sun does not rise.';
-    const f = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
-    return `Sunrise ${f(st.rise)}, sunset ${f(st.set)}`;
+    return `Sunrise ${hhmm(st.rise)}, sunset ${hhmm(st.set)}`;
   }
 
   /** The sky as the panel's picture needs it, with the air where the wanderer is. */

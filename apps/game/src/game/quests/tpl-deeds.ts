@@ -3,11 +3,9 @@
  * N49.3): the quests whose tasks are checked in game/quests/deeds.ts and game/quests/labour.ts.
  */
 import type { Template } from './template-types';
-import { GIVER, PAID } from './template-types';
+import { BROUGHT_HOME, CAPTIVE, GIVER, HOME, PAID, spot } from './template-types';
 
 const WATCH_POSTS = '^(inn|tavern|barracks|command|watchhouse|townhall|guildhall|market|order:knights|order:mercenaries)$';
-/** A spot out in the country, with what lies there. */
-const spot = (kinds: string) => ({ source: 'struckSpot', kinds, onMissing: 'abort', onInvalidated: 'ignore' }) as const;
 
 export const DEED_JOBS: Template[] = [
   // ---- Protect ----
@@ -47,23 +45,21 @@ export const DEED_JOBS: Template[] = [
   {
     id: 'free_taken', title: '{captive}, taken by outlaws', text: 'Outlaws have taken {captive}, and hold {captiveHim} at {camp}, {campKm} km to the {campDir}. {Giver} cannot raise what they ask. Whoever brings {captive} home alive, within {days} days, will be paid what there is.',
     baseLevel: 'job', preconditions: ['country.land', 'town.open'], start: 'free', days: 8, reward: { base: 80, regard: 40 },
-    roles: { giver: GIVER, captive: { source: 'captive', onMissing: 'abort', onInvalidated: 'fail' }, camp: spot('camp'), home: { source: 'giverTown', onMissing: 'abort', onInvalidated: 'ignore' } },
+    roles: { giver: GIVER, captive: CAPTIVE, camp: spot('camp'), home: HOME },
     posts: WATCH_POSTS, asks: 'merchant|farmer|miller|weaver|innkeeper|carter|widow|priest|reeve',
     beats: [
       { id: 'free', kind: 'confrontation', title: 'At {camp}', tasks: [{ type: 'rescue', role: 'captive', spot: 'camp', set: 'camp', held: 'bound', foes: [2, 4], label: 'Free {captive}' }], next: 'home' },
-      { id: 'home', kind: 'complication', title: 'The way home', tasks: [{ type: 'escort', role: 'captive', deliverTo: 'home', label: 'Bring {captive} safely home to {home}' }], next: 'word' },
-      { id: 'word', kind: 'aftermath', title: 'Home again', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {captive} is home' }], next: null },
+      ...BROUGHT_HOME,
     ],
   },
   {
     id: 'free_hurt', title: '{captive} has not come back', text: '{captive} went to look over {ruin}, {ruinKm} km to the {ruinDir}, and has not come back. {Giver} {s:fears|fear} {captiveHe} is lying hurt in there, and will pay whoever brings {captiveHim} home, within {days} days.',
     baseLevel: 'job', preconditions: ['country.land', 'country.lair', 'town.open'], start: 'free', days: 7, reward: { base: 60, perKm: 3, regard: 35 },
-    roles: { giver: GIVER, captive: { source: 'captive', onMissing: 'abort', onInvalidated: 'fail' }, ruin: { source: 'nearLair', kinds: '^(tower|ruin|crypt|catacomb|mine|cave)$', onMissing: 'abort', onInvalidated: 'ignore' }, home: { source: 'giverTown', onMissing: 'abort', onInvalidated: 'ignore' } },
+    roles: { giver: GIVER, captive: CAPTIVE, ruin: { source: 'nearLair', kinds: '^(tower|ruin|crypt|catacomb|mine|cave)$', onMissing: 'abort', onInvalidated: 'ignore' }, home: HOME },
     posts: '^(inn|tavern|library|university|temple|guild:(adventurers|cartographers|warriors))$', asks: 'scholar|hunter|herder|shepherd|innkeeper|widow|labourer|mason',
     beats: [
       { id: 'free', kind: 'investigate', title: 'In {ruin}', tasks: [{ type: 'rescue', role: 'captive', at: 'ruin', held: 'hurt', label: 'Find {captive} in {ruin}, and get {captiveHim} on {captiveHis} feet' }], next: 'home' },
-      { id: 'home', kind: 'complication', title: 'The way home', tasks: [{ type: 'escort', role: 'captive', deliverTo: 'home', label: 'Bring {captive} safely home to {home}' }], next: 'word' },
-      { id: 'word', kind: 'aftermath', title: 'Home again', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {captive} is home' }], next: null },
+      ...BROUGHT_HOME,
     ],
   },
   // ---- Sabotage ----

@@ -1,4 +1,4 @@
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import { CULTURES } from '../names/cultures';
 import type { Faith } from './faiths';
 import { type Ctx, realmDetails } from './realm';
@@ -42,7 +42,6 @@ const roman = (n: number): string => {
   }
   return s;
 };
-const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length)];
 const FEM: Record<string, string> = {
   Patriarch: 'Matriarch', 'High Priest': 'High Priestess', Abbot: 'Abbess', Hierophant: 'Hierophantess', King: 'Queen', Lord: 'Lady', Prince: 'Princess', Father: 'Mother',
   Archbishop: 'Archbishop', Keeper: 'Keeper', Elder: 'Elder', 'High Druid': 'High Druid', Grandfather: 'Grandmother', 'High Shaman': 'High Shaman',

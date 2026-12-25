@@ -13,10 +13,11 @@ import { defOf, itemName, makeItem, type Item } from '../../actors/items/item';
 import { GUIDE_PER } from '../../actors/checks';
 import { chebXY } from '../../util';
 import { distKm } from '@worldforge/core/gen/grid';
-import type { Spellcasting, Struck } from './magic';
+import type { Spellcasting } from './magic';
 import type { Animal } from '../../world/fauna';
 import type { Resident } from '../../world/population';
 import type { PlaySession } from '../session';
+import type { Struck } from '../combat/struck';
 
 /** The focuses worked here. */
 export const CANTRIP_FOCUSES = new Set(['regard', 'deed', 'wear', 'words', 'voice', 'tongues', 'lore', 'food', 'familiar', 'bond', 'metal', 'trait', 'size', 'message']);

@@ -19,6 +19,8 @@ import { makeItem, type Item } from '../../actors/items/item';
 import { itemDef } from '../../actors/items/defs';
 import { MINE_GEMS } from '../../actors/items/stuff';
 import { jewellerBuys, jewellerWares } from './jewellers';
+import { weighted } from '@worldforge/core/gen/rng';
+import { pickOf } from '../../util';
 
 /** The shop tags of the halls' merchants (their trades: game/town/conversation.ts). */
 export const HALL_TAGS = new Set(['ironmonger', 'gems', 'hallfactor']);
@@ -26,16 +28,6 @@ export const HALL_TAGS = new Set(['ironmonger', 'gems', 'hallfactor']);
 const TOOLS = ['knife', 'hammer', 'chisel', 'wedges', 'pick', 'saw', 'axe', 'hatchet', 'shovel', 'crowbar'];
 const ARMS = ['dagger', 'sword', 'axe', 'mace', 'warhammer', 'helm', 'mail_coif', 'gauntlets', 'buckler'];
 const FINE = ['sword', 'axe', 'warhammer', 'helm', 'great_helm', 'breastplate', 'chain_shirt', 'mail_shirt'];
-
-function pick<T>(rnd: () => number, xs: T[]): T {
-  return xs[Math.floor(rnd() * xs.length) % xs.length];
-}
-function pickW(rnd: () => number, list: [string, number][]): string {
-  const total = list.reduce((t, [, w]) => t + w, 0);
-  let x = rnd() * total;
-  for (const [id, w] of list) if ((x -= w) < 0) return id;
-  return list[0][0];
-}
 
 /** A hall merchant's wares of the day, by their tag. */
 export function hallWares(tag: string, rnd: () => number): { item: Item; left: number }[] {
@@ -48,19 +40,19 @@ export function hallWares(tag: string, rnd: () => number): { item: Item; left: n
     add(makeItem('nails'), 10);
     add(makeItem('arrowheads', { stuff: rnd() < 0.5 ? 'steel' : 'iron' }), 100);
     add(makeItem('coal'), 20);
-    for (let i = 0, n = 3 + Math.floor(rnd() * 3); i < n; i++) add(makeItem(pick(rnd, TOOLS), { stuff: rnd() < 0.3 ? 'steel' : 'iron', quality: rnd() < 0.3 ? 'fine' : 'common' }));
-    for (let i = 0, n = 2 + Math.floor(rnd() * 3); i < n; i++) add(makeItem(pick(rnd, ARMS), { stuff: rnd() < 0.4 ? 'steel' : 'iron', quality: rnd() < 0.3 ? 'fine' : 'common' }));
+    for (let i = 0, n = 3 + Math.floor(rnd() * 3); i < n; i++) add(makeItem(pickOf(rnd, TOOLS), { stuff: rnd() < 0.3 ? 'steel' : 'iron', quality: rnd() < 0.3 ? 'fine' : 'common' }));
+    for (let i = 0, n = 2 + Math.floor(rnd() * 3); i < n; i++) add(makeItem(pickOf(rnd, ARMS), { stuff: rnd() < 0.4 ? 'steel' : 'iron', quality: rnd() < 0.3 ? 'fine' : 'common' }));
   } else if (tag === 'gems') {
-    for (let i = 0, n = 3 + Math.floor(rnd() * 4); i < n; i++) add(makeItem('gem', { stuff: pickW(rnd, MINE_GEMS), quality: rnd() < 0.35 ? 'fine' : 'common' }), 1 + Math.floor(rnd() * 3));
-    for (let i = 0, n = 1 + Math.floor(rnd() * 3); i < n; i++) add(makeItem('rough_gem', { stuff: pickW(rnd, MINE_GEMS) }), 1 + Math.floor(rnd() * 3));
+    for (let i = 0, n = 3 + Math.floor(rnd() * 4); i < n; i++) add(makeItem('gem', { stuff: weighted(rnd, MINE_GEMS), quality: rnd() < 0.35 ? 'fine' : 'common' }), 1 + Math.floor(rnd() * 3));
+    for (let i = 0, n = 1 + Math.floor(rnd() * 3); i < n; i++) add(makeItem('rough_gem', { stuff: weighted(rnd, MINE_GEMS) }), 1 + Math.floor(rnd() * 3));
     add(makeItem('trade_silver'), 2);
     if (rnd() < 0.6) add(makeItem('trade_gold'), 1);
     // And pieces of the precious metals, as a jeweller's (but not the sea's stones, so far below it).
     for (const w of jewellerWares(rnd, false)) if (w.item.def !== 'gem' && (!w.item.stuff || ['silver', 'gold', 'platinum'].includes(w.item.stuff))) out.push(w);
   } else if (tag === 'hallfactor') {
     add(makeItem('billet', { stuff: 'steel' }), 1 + Math.floor(rnd() * 3));
-    for (let i = 0, n = 1 + Math.floor(rnd() * 2); i < n; i++) add(makeItem('gem', { stuff: pickW(rnd, MINE_GEMS), quality: 'fine' }));
-    if (rnd() < 0.5) add(makeItem(pick(rnd, FINE), { stuff: 'steel', quality: rnd() < 0.25 ? 'masterwork' : 'fine' }));
+    for (let i = 0, n = 1 + Math.floor(rnd() * 2); i < n; i++) add(makeItem('gem', { stuff: weighted(rnd, MINE_GEMS), quality: 'fine' }));
+    if (rnd() < 0.5) add(makeItem(pickOf(rnd, FINE), { stuff: 'steel', quality: rnd() < 0.25 ? 'masterwork' : 'fine' }));
   }
   return out;
 }

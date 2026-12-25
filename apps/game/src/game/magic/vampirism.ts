@@ -30,14 +30,14 @@ import {
   SUN_SKILL, SUN_TIRE, THE_END_DAYS, THIRST_STAGES, VAMPIRE_BEASTS, WILLING, type DrinkKind, type ThirstStage,
 } from '../../rules/vampirism';
 import { setBlowMore } from '../../rules/combat';
-import { cap, chebXY } from '../../util';
+import { cap, chebXY, DAY } from '../../util';
 import { callName, healthOf, isWatch } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
 import type { Animal } from '../../world/fauna';
 import { Vampfolk, type VampfolkSave } from './vampfolk';
 import type { PlaySession } from '../session';
 
-const DAY = 86400, YEAR = 365 * DAY;
+const YEAR = 365 * DAY;
 /** A carcass is fresh enough to drink from for so long (days of keeping: an hour or two). */
 const FRESH_DAYS = 0.08;
 
@@ -80,7 +80,7 @@ export class Vampirism {
     setBlowMore((inv) => (this.vampire() && inv === this.s.player?.get(Inventory) ? { id: 'natural:fangs', name: 'Bite with your fangs', kind: 'bite', sev: FANGS_SEV, seconds: 1.3, deep: 0.35, reach: 1, skill: 'unarmed', with: 'your fangs', verb: 'bite' } : null));
   }
 
-  /** The wanderer's fangs have wounded a person (game/fights.ts): the curse may pass. */
+  /** The wanderer's fangs have wounded a person (game/combat/fights.ts): the curse may pass. */
   onBite(r: Resident): void {
     if (this.vampire() && this.folk.bite(r) && this.g.isVisible(r.x, r.y)) this.g.say(`Your fangs find ${r.p.given}: the cold of the curse goes into the wound.`);
   }
@@ -119,7 +119,7 @@ export class Vampirism {
     return t + 12 * 3600;
   }
 
-  /** The wanderer is bitten by one who bears the thirst (game/fights.ts): the curse may pass (Constitution). */
+  /** The wanderer is bitten by one who bears the thirst (game/combat/fights.ts): the curse may pass (Constitution). */
   bittenBy(by: string, byName: string): boolean {
     const a = this.s.player, m = this.magic();
     if (!a || !m || this.me) return false;
@@ -134,7 +134,7 @@ export class Vampirism {
     return true;
   }
 
-  /** A beast's bite, or a person's blow, has wounded the wanderer (game/fights.ts). */
+  /** A beast's bite, or a person's blow, has wounded the wanderer (game/combat/fights.ts). */
   onWounded(from: { beast?: Animal; person?: Resident }, weapon: Item | null): void {
     if (this.me?.turned && weapon && isSilver(weapon)) {
       this.s.health()?.hurt({ kind: 'burn', sev: SILVER_SEV, part: 'torso', cause: 'silver', now: this.g.time });

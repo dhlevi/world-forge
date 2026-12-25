@@ -1,4 +1,4 @@
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import { type House, familyFirst, familyNameOf, personName, traits as pickTraits } from '../lore/names';
 import { CULTURES } from '../names/cultures';
 import { type TownCtx, type TownStats, minorityShare } from './town';
@@ -132,8 +132,6 @@ const TRADES: Record<string, string[]> = {
   deephamlet: ['mushroom farmer', 'mushroom farmer', 'spore-tender', 'cave fisher', 'miner', 'lizard-herd', 'gatherer', 'carver'],
 };
 const SPOUSE_TRADES = ['spinner', 'weaver', 'brewer', 'seamstress', 'washerwoman', 'baker', 'midwife', 'dairymaid', 'laundress', 'gardener', 'hawker'];
-
-const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length) % a.length];
 
 /** A people (index into CULTURES) for a household, by the town's mix. */
 function cultureFor(t: TownCtx, r: Rng): number {

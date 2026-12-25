@@ -1,4 +1,4 @@
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick, weighted } from '../gen/rng';
 import { CONS, HEIGHTS, PLACES, VOW, isNasal, isVowel } from './phonemes';
 import { type FormKey, type GrammarBias, type LangTemplate, type Order } from './templates';
 import { LEX, type POS, PRONOUNS } from './lexicon';
@@ -9,26 +9,9 @@ import { DMath } from '../dmath';
 const PLACE_ORDER: readonly string[] = PLACES;
 const HEIGHT_ORDER: readonly string[] = HEIGHTS;
 
-/**
- * A generated language. It grows from a template: the template's sounds, syllables, spelling
- * and grammar, changed more or less by the world's **drift** (0 keeps the template, 1 makes it
- * strange). Every word is made from the language's own sounds and spelled by its own rules, and
- * is deterministic: the word for "river" is the same wherever and whenever it is asked for.
- *
- * Names: with little drift, most names still come from the template's old naming parts
- * (respelled by the language's sound changes); with more, from the language's own words.
- */
-
-const pick = <T>(rnd: Rng, a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
 /** Glosses for owners by person (I to they), and for the pronouns themselves. */
 export const POSS_GLOSS = ['1SG.POSS', '2SG.POSS', '3SG.M.POSS', '3SG.F.POSS', '3SG.N.POSS', '1PL.POSS', '2PL.POSS', '3PL.POSS'];
 const PRON_GLOSS = ['I', 'you', 'he', 'she', 'it', 'we', 'you.PL', 'they'];
-const weighted = <T>(rnd: Rng, a: [T, number][]): T => {
-  const tot = a.reduce((s, x) => s + x[1], 0);
-  let r = rnd() * tot;
-  for (const [v, w] of a) if ((r -= w) < 0) return v;
-  return a[a.length - 1][0];
-};
 
 export interface Word {
   /** Spelled (lowercase). */

@@ -14,6 +14,7 @@ import type { Household } from '../people/residents';
 import type { TownStats } from '../people/town';
 import type { UrlParams } from '../settings';
 import { DMath } from '../dmath';
+import { cellAt } from '../gen/grid';
 
 /**
  * The game-data export: the world as plain data for a game engine. `worldJson` gives the world
@@ -56,15 +57,10 @@ function thin(pts: number[][], tol: number): number[][] {
 
 type World = Pick<GeneratedWorld, 'raster' | 'settlements' | 'roads' | 'rivers' | 'labels' | 'politics' | 'summary'> & { gen?: number };
 
-function cellOf(W: number, H: number, lon: number, lat: number): number {
-  const i = ((Math.floor(((lon + 180) / 360) * W) % W) + W) % W, j = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H)));
-  return j * W + i;
-}
-
 /** The barony (political unit id) a place lies in, or -1. */
 export function baronyAt(w: World, lon: number, lat: number): number {
   const P = w.politics;
-  return P.baronyOf[cellOf(P.W, P.H, lon, lat)] ?? -1;
+  return P.baronyOf[cellAt(P, lon, lat)] ?? -1;
 }
 
 /** The world as one JSON object (lon/lat in degrees; see the README for every field). */
@@ -72,7 +68,7 @@ export function worldJson(w: World, params: UrlParams): Record<string, unknown> 
   const r = w.raster;
   const lore = worldLore(w);
   const L = lore?.L;
-  const cultureOf = (s: Settlement) => s.culture ?? r.culture[cellOf(r.W, r.H, s.lon, s.lat)];
+  const cultureOf = (s: Settlement) => s.culture ?? r.culture[cellAt(r, s.lon, s.lat)];
 
   const cultures = CULTURES.slice(0, r.cultures?.list.length ?? CULTURES.length).map((c: WorldCulture) => {
     let look: string[] | undefined;
@@ -293,7 +289,7 @@ export function townJson(w: World, s: Settlement, features: PlanFeature[], extra
   const stats = extras.stats;
   return {
     id: s.id, name: s.name, nameEn: s.nameEn, tier: s.tier, kind: s.kind, population: s.population, lon: r5(s.lon), lat: r5(s.lat),
-    culture: s.culture ?? r.culture[cellOf(r.W, r.H, s.lon, s.lat)], barony: baronyAt(w, s.lon, s.lat), walls: s.walls, coastal: s.coastal, river: s.river,
+    culture: s.culture ?? r.culture[cellAt(r, s.lon, s.lat)], barony: baronyAt(w, s.lon, s.lat), walls: s.walls, coastal: s.coastal, river: s.river,
     ...(stats ? { stats: { prosperity: stats.prosperity, sanitation: stats.sanitation, crime: stats.crime, watch: stats.watch, means: stats.means, peoples: stats.peoples, notes: stats.notes } } : {}),
     units: 'metres east (x) and north (y) of lon, lat',
     buildings, features: other, namedResidents: people,

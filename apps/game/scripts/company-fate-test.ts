@@ -1,6 +1,6 @@
 /**
  * The rarer sort (docs/design/party.md, P5): the wanderer fallen, and what the company makes of it (rules/fate.ts,
- * game/party-fate.ts); healers, scouts and hedge mages; those with a debt or a cause; and what a companion would ask.
+ * game/party/party-fate.ts); healers, scouts and hedge mages; those with a debt or a cause; and what a companion would ask.
  */
 import { Skills } from '../src/actors/components/index';
 import { Health } from '../src/actors/health';

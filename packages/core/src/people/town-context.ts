@@ -8,6 +8,7 @@ import { type TownCtx, type TownStats, townStats } from './town';
 import { townMix } from './residents';
 import { type WorldData, worldLore } from '../lore/current';
 import { DMath } from '../dmath';
+import { cellAt } from '../gen/grid';
 
 /**
  * The context a town's life is worked out from (people/town.ts): its people and the peoples
@@ -15,11 +16,6 @@ import { DMath } from '../dmath';
  */
 const cache = new Map<string, { ctx: TownCtx; stats: TownStats }>();
 let cacheWorld: unknown = null;
-
-function cellOf(W: number, H: number, lon: number, lat: number): number {
-  const i = ((Math.floor(((lon + 180) / 360) * W) % W) + W) % W, j = Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H)));
-  return j * W + i;
-}
 
 /** The peoples of the lands about a place, the most common first (its own excluded). */
 function nearPeoples(w: WorldData, lon: number, lat: number, reachDeg: number, own: number): number[] {
@@ -29,7 +25,7 @@ function nearPeoples(w: WorldData, lon: number, lat: number, reachDeg: number, o
     for (let a = 0; a < 16; a++) {
       const t = (a / 16) * Math.PI * 2;
       const x = lon + (DMath.cos(t) * reachDeg * f) / Math.max(0.2, DMath.cos((lat * Math.PI) / 180)), y = lat + DMath.sin(t) * reachDeg * f;
-      const c = cellOf(W, H, x, y);
+      const c = cellAt({ W, H }, x, y);
       if (height[c] <= 0) continue;
       const cu = culture[c];
       if (cu === own) continue;
@@ -58,10 +54,10 @@ export function townContext(
   const keep = /^deepk\d+$/.test(sid) && w.raster.underworld ? keepOf(w.raster.underworld, w.settlements, Number(sid.slice(5))) : undefined;
   const deep = !!s?.deep || (!!keep && keep.kind !== 'post');
   const lon = s?.lon ?? village?.lon ?? 0, lat = s?.lat ?? village?.lat ?? 0;
-  const c = cellOf(w.raster.W, w.raster.H, lon, lat);
+  const c = cellAt(w.raster, lon, lat);
   const own = s?.culture ?? (keep && keep.kind !== 'post' ? keep.culture : w.raster.culture[c]);
   const P = w.politics;
-  const chain = deep ? [] : chainOf(P.units, P.baronyOf[cellOf(P.W, P.H, lon, lat)]);
+  const chain = deep ? [] : chainOf(P.units, P.baronyOf[cellAt(P, lon, lat)]);
   const top = chain.find((u) => u.parent < 0) ?? chain[chain.length - 1];
   const lore = worldLore(w);
   const th = lore && s ? worldThemes(lore, w.raster.seed) : null;

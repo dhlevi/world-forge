@@ -43,7 +43,7 @@ import { ShootScreen } from './shoot';
 import { VoyageScreen } from './voyage';
 import { MercyScreen } from './mercy';
 import { HomesteadScreen } from './homestead';
-import { foeId, type Foe } from '../game/foes';
+import { foeId, type Foe } from '../game/combat/foes';
 import type { Resident } from '../world/population';
 import DeathView from './views/DeathView.vue';
 import { Body } from '../actors/components';
@@ -448,7 +448,7 @@ export class DeathScreen extends Screen {
   popup = true;
   readonly place: string;
   readonly scars: string[];
-  /** What became of the company (game/party-fate.ts). */
+  /** What became of the company (game/party/party-fate.ts). */
   readonly company: string[];
   constructor(readonly play: PlayScreen, readonly dead: Dead) {
     super();
@@ -461,7 +461,7 @@ export class DeathScreen extends Screen {
     this.play.app.toTitle();
   }
 
-  /** A new character in this world, which keeps what happened in it (game/heritage.ts). */
+  /** A new character in this world, which keeps what happened in it (game/story/heritage.ts). */
   newLife(): void {
     const snap = this.play.session.snapshot();
     this.close();

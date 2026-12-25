@@ -259,7 +259,7 @@ Decided: carried apparatus besides the alchemist's bench (the user, 14 December 
   poison (0.04), numbing a paralysing venom (0.12), sleep a drowsing (0.06), raving a nerve poison
   (0.03), blistering a burn; a thrown flask's kind effects (mending, staunching, drawing poison,
   cleansing) work too. Poisoning a person, where it is seen, is the crime of **poisoning**.
-- **Thrown things** (game/fights.ts `shoot`, rules/ranged.ts `Shot.at`): a flask, a fire-pot and a
+- **Thrown things** (game/combat/fights.ts `shoot`, rules/ranged.ts `Shot.at`): a flask, a fire-pot and a
   grenade burst where they end (struck, landed, or broken on a wall short of the mark, which may
   be close to the thrower). A flask: its effects on the one struck, half on those beside. A
   fire-pot: a burn of 5 at its heart and 3 beside, then flames over the tiles about it for 20

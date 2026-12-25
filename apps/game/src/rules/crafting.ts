@@ -148,7 +148,7 @@ export interface Stock {
   items(): Item[];
   /** Benches at hand (hired, here). */
   benches: string[];
-  /** Benches of one's own beside (a homestead's: game/home-pieces.ts): the place for the work, but no tools with them. */
+  /** Benches of one's own beside (a homestead's: game/home/home-pieces.ts): the place for the work, but no tools with them. */
   own?: string[];
   water: boolean;
   fire: boolean;

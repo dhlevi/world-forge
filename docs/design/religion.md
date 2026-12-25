@@ -159,7 +159,7 @@ the world). Numbers below are proposed.
   - Sacred Learning: study +2, Monastic Orders +1 (once a day);
   - Pilgrimage: the first prayer ever at each holy place +5.
   Drink and dirt are looked at once an hour. Where the deeds happen: a person struck or killed
-  (game/law/justice.ts), a beast struck down (game/fights.ts), a tree felled, a thing made, a book
+  (game/law/justice.ts), a beast struck down (game/combat/fights.ts), a tree felled, a thing made, a book
   studied, alms at a house of healing or to pilgrims.
 - **Magic:** a spell cast costs piety where the wanderer's own faith fears its school (−2) or forbids
   it (−5), by the same stances as the towns' (rules/teaching.ts `stanceFor`): a faith of witchcraft

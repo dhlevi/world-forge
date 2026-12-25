@@ -23,7 +23,7 @@
  *   stick, safely but for its noise or its gas.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
-import { OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { objectId } from '@worldforge/core/local/tiles';
 import { check, chanceFor, DC, type Mod } from '../../actors/checks';
 import { Health } from '../../actors/health';
 import { Skills } from '../../actors/components/index';
@@ -107,7 +107,7 @@ export class Hidden extends FieldWork {
       const kind = KINDS.find(([re]) => re.test(t))?.[1] ?? 'pit';
       const locks: [number, number][] = [], floor: [number, number][] = [];
       for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
-        const o = OBJECT_TILES[g.map.objectAt(x, y, r.z)]?.name ?? 'none';
+        const o = g.map.objectName(x, y, r.z);
         if (o === 'chest' || o === 'tomb' || o === 'door_locked') locks.push([x, y]);
         else if (o === 'none' && g.map.passableAt(x, y, r.z)) floor.push([x, y]);
       }
@@ -160,7 +160,7 @@ export class Hidden extends FieldWork {
     if (r.z === null || rnd() > 0.25) return false;
     const spots: [number, number][] = [];
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
-      if (OBJECT_TILES[g.map.objectAt(x, y, r.z)]?.name !== 'none' || !g.map.passableAt(x, y, r.z)) continue;
+      if (g.map.objectName(x, y, r.z) !== 'none' || !g.map.passableAt(x, y, r.z)) continue;
       // Against a wall.
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !g.map.passableAt(x + dx, y + dy, r.z))) spots.push([x, y]);
     }
@@ -192,7 +192,7 @@ export class Hidden extends FieldWork {
     if (g.z === null) return;
     for (let dy = -SECRET_R; dy <= SECRET_R; dy++) for (let dx = -SECRET_R; dx <= SECRET_R; dx++) {
       const x = g.px + dx, y = g.py + dy;
-      if (OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name !== 'door_secret' || !this.fresh(tileKey(x, y, g.z))) continue;
+      if (g.map.objectName(x, y, g.z) !== 'door_secret' || !this.fresh(tileKey(x, y, g.z))) continue;
       if (check(a, 'trapping', { difficulty: NOTICE_DC.secret, mods: this.noticeMods(false), now: g.time }).ok) this.foundSecret(x, y);
     }
   }
@@ -225,7 +225,7 @@ export class Hidden extends FieldWork {
     }
     for (let dy = -SEARCH_R; dy <= SEARCH_R; dy++) for (let dx = -SEARCH_R; dx <= SEARCH_R; dx++) {
       const x = g.px + dx, y = g.py + dy, k = tileKey(x, y, g.z);
-      if (OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name === 'door_secret' && check(a, 'trapping', { difficulty: NOTICE_DC.secret, mods, now: g.time }).ok) {
+      if (g.map.objectName(x, y, g.z) === 'door_secret' && check(a, 'trapping', { difficulty: NOTICE_DC.secret, mods, now: g.time }).ok) {
         this.foundSecret(x, y);
         n++;
       }
@@ -251,7 +251,7 @@ export class Hidden extends FieldWork {
     }
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
       const x = g.px + dx, y = g.py + dy;
-      if (OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name === 'door_secret') {
+      if (g.map.objectName(x, y, g.z) === 'door_secret') {
         this.foundSecret(x, y);
         n++;
       }
@@ -268,7 +268,7 @@ export class Hidden extends FieldWork {
     const g = this.g;
     this.s.sites.traps.set(t.k, 'found');
     if (!t.inLock) g.map.setObjectAt(t.x, t.y, t.z, objectId('trap_found')!);
-    const on = t.inLock ? `the ${OBJECT_TILES[g.map.objectAt(t.x, t.y, t.z)]?.name === 'door_locked' ? 'door' : OBJECT_TILES[g.map.objectAt(t.x, t.y, t.z)]?.name ?? 'lock'}` : 'the floor';
+    const on = t.inLock ? `the ${g.map.objectName(t.x, t.y, t.z) === 'door_locked' ? 'door' : g.map.objectName(t.x, t.y, t.z) ?? 'lock'}` : 'the floor';
     g.say(`You notice a trap ${t.inLock ? `in ${on}` : `on ${on}`}${t.deadly ? ', and a cruel one' : ''}: ${t.text.charAt(0).toLowerCase()}${t.text.slice(1)}`);
     g.stopRun = true;
     g.refresh();

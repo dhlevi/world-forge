@@ -1,7 +1,7 @@
 /**
  * Who among the wanderer's company can read and write (from play, 24 December 2026): by their trade, or as people of their means are, and in
  * the tongue of their own people. They read a board out to one who cannot, and write a notice for them (screens/notices.ts,
- * game/contracts.ts).
+ * game/story/contracts.ts).
  */
 import { hashString } from '@worldforge/core/gen/rng';
 import { Skills } from '../../actors/components/index';

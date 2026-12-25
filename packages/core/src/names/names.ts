@@ -1,10 +1,9 @@
-import { hash32, hashString, mulberry32, type Rng } from '../gen/rng';
+import { hash32, hashString, mulberry32, type Rng, pick, weighted } from '../gen/rng';
 import { awkward, cap, join, tidy } from '../lang/text';
 import { PROPER, nameCase, translate } from '../lang/translate';
 import { ADJECTIVES, CULTURES, type Culture, DEFAULT_TERMS, FAMILIES, type FeatureKind, MOTIFS, type WorldCulture } from './cultures';
 import { BUNDLE } from './bundles';
 
-const pick = <T>(rnd: Rng, a: T[]): T => a[Math.floor(rnd() * a.length)];
 /**
  * Remembers the names given out in one world so features don't repeat each other, and makes
  * every name deterministic from the world seed and a per-feature key.
@@ -178,24 +177,24 @@ export class NameBank {
     if (!L || !site || roll < 0.27) {
       // An old name, its meaning remembered by the learned: "Black Ford" in a tongue gone by.
       if (L && site && roll < 0.14) {
-        const head = weightedPick(rnd, siteHeads(site));
-        const mod = rnd() < 0.55 ? weightedPick(rnd, siteAdjs(site)) : weightedPick(rnd, siteNouns(site));
+        const head = weighted(rnd, siteHeads(site));
+        const mod = rnd() < 0.55 ? weighted(rnd, siteAdjs(site)) : weighted(rnd, siteNouns(site));
         const old = this.oldNamed(cultureIdx, rnd, mod, head, `${cap(mod)} ${HEAD_EN[head] ?? cap(head)}`);
         if (old) return old;
       }
       return this.opaque(cul, rnd, true);
     }
     for (let t = 0; t < 10; t++) {
-      const head = weightedPick(rnd, siteHeads(site));
+      const head = weighted(rnd, siteHeads(site));
       const m = rnd();
       let modEn: string, modNative: string, phrase: string;
       if (m < 0.48) {
-        const a = weightedPick(rnd, siteAdjs(site));
+        const a = weighted(rnd, siteAdjs(site));
         modEn = cap(a);
         modNative = L.word(a).spell;
         phrase = `${a} ${head}`;
       } else if (m < 0.82) {
-        const n = weightedPick(rnd, siteNouns(site));
+        const n = weighted(rnd, siteNouns(site));
         modEn = cap(n);
         modNative = L.word(n).spell;
         phrase = `${head} of ${n}`;
@@ -269,12 +268,6 @@ function clip(w: string): string {
   return w.match(TWO_SYL)?.[0] ?? w.slice(0, 5);
 }
 
-function weightedPick(rnd: Rng, a: [string, number][]): string {
-  const tot = a.reduce((s, x) => s + x[1], 0);
-  let r = rnd() * tot;
-  for (const [v, w] of a) if ((r -= w) < 0) return v;
-  return a[a.length - 1][0];
-}
 const HEAD_EN: Record<string, string> = { harbour: 'Harbour', bay: 'Bay', ford: 'Ford', bridge: 'Bridge', hill: 'Hill', field: 'Field', meadow: 'Meadow', wood: 'Wood', town: 'Town', farm: 'Farm', home: 'Stead', fort: 'Fort', city: 'City', valley: 'Vale', spring: 'Spring', well: 'Well', stone: 'Stone', mill: 'Mill', camp: 'Camp', mine: 'Mine', marsh: 'Marsh', island: 'Isle', cliff: 'Cliff', lake: 'Mere' };
 function siteHeads(s: SiteInfo): [string, number][] {
   const h: [string, number][] = [['town', 3], ['farm', s.city ? 0.3 : 1.5], ['home', 1.2], ['valley', 0.8], ['spring', 0.5], ['well', 0.5], ['stone', 0.4], ['hill', 1], ['forest', 1], ['marsh', 0.8]];

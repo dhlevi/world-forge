@@ -1,6 +1,6 @@
 /** Choosing where, making camp and striking it. */
 import { defOf } from '../../actors/items/item';
-import { type CampData, type SiteChoice } from '../camp';
+import { type CampData, type SiteChoice } from './camp';
 import { done, give, has, inv, pass, type CampCtx, type Result } from './context';
 
 // ---- Making and striking camp -------------------------------------------------------------------

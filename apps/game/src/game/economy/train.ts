@@ -23,6 +23,7 @@ import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import type { Game } from '../game';
 import type { Justice } from '../law/justice';
 import { chebXY } from '../../util';
+import { facingOf } from '../../world/beast-fights';
 
 export type BeastKind = 'mule' | 'cart' | 'sledge';
 
@@ -76,8 +77,6 @@ export interface TrainData {
   lost?: { name: string; x: number; y: number; z: number | null }[];
   n?: number;
 }
-
-const facingOf = (dx: number, dy: number): Beast['facing'] => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy < 0 ? 'n' : 's');
 
 /** What the train asks of the game (docs/architecture.md): the map and the wanderer on it, which map is shown, and whether the wanderer is in a settlement. */
 export interface TrainCtx {
@@ -211,7 +210,7 @@ export class Train {
   private snowy(): boolean {
     const g = this.g;
     if (g.z !== null) return false;
-    return this.s.skyNow.snowCm >= 3 || (this.s.state.mode === 'local' && /^(snow|ice)$/.test(GROUND_TILES[g.map.groundAt(g.px, g.py, null)]?.name ?? ''));
+    return this.s.skyNow.snowCm >= 3 || (this.s.state.mode === 'local' && /^(snow|ice)$/.test(g.map.groundName(g.px, g.py, null)));
   }
 
   /**

@@ -6,7 +6,7 @@
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
 import type { PlayScreen } from './play';
-import { nextFoe, type Foe } from '../game/foes';
+import { nextFoe, type Foe } from '../game/combat/foes';
 import { STANCES, type BlowId, type Stance } from '../rules/combat';
 import FightView from './views/FightView.vue';
 import { chebXY } from '../util';
@@ -62,7 +62,7 @@ export class FightScreen extends Screen {
     this.play.session.fights.yieldUp();
   }
 
-  /** Whether one of the foes is the wanderer's own (game/fights.ts). */
+  /** Whether one of the foes is the wanderer's own (game/combat/fights.ts). */
   own(t: Foe): boolean {
     return this.play.session.fights.own(t);
   }
@@ -89,7 +89,7 @@ export class FightScreen extends Screen {
     this.play.session.fights.attack(b, { blow: this.blowId(), aim: this.state.aim, stance: this.state.stance });
   }
 
-  /** A shove (game/feats.ts): off a ledge, into the water, or back a step. Only at a foe beside the wanderer. */
+  /** A shove (game/combat/feats.ts): off a ledge, into the water, or back a step. Only at a foe beside the wanderer. */
   shoveable(): boolean {
     const b = this.beast, g = this.play.session.game;
     if (!b) return false;

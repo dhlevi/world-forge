@@ -310,7 +310,7 @@ the tunnels were laid on foot).
   born to, under the Underworld in character creation, each with the folk's own build, traits and
   skills (game `actors/data/folk.ts`). Their homes are the cities of their people in the deep (sent
   with the world as starts of their own, not on the land's map).
-- **Where they begin** (game `game/scenario.ts`, `actors/creation/scenarios.ts`):
+- **Where they begin** (game `game/story/scenario.ts`, `actors/creation/scenarios.ts`):
   - **At home:** set down in their city's cavern, its view open, its tunnels known (as one arriving
     there); as a hunter of monsters, the same with the hunter's gear.
   - **Exiled to the surface** (for the peoples of the deep only): under the open sky by the way
@@ -422,7 +422,7 @@ The known limits of U3, U5 and U6 closed, and the deep made a place to live in a
 - **The captive ransomed** (game `game/quests/templates.ts` war_ransom, `game/quests/escort.ts`):
   the captive is named in the notice; when the ransom is left in the enemy's city, the captive is
   brought out to the wanderer and follows them home, as one escorted, and the giver is told.
-- **Living off the deep** (game `game/camp.ts`, `openGround` and `inTheDeep`): on the natural floor
+- **Living off the deep** (game `game/camping/camp.ts`, `openGround` and `inTheDeep`): on the natural floor
   of a cavern or tunnel of the deep (rock, mycelium, sand, gravel, mud, ash), outside its cities, a
   fire may be made and a camp kept (a camp is at the level it was made on, and the rain does not
   reach it), of the giant mushrooms' dry stalks where there is no wood; sticks are gathered among

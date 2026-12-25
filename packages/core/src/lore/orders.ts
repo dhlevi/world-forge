@@ -1,4 +1,4 @@
-import { hashString, mulberry32, type Rng, shuffle, sortByKey } from '../gen/rng';
+import { hashString, mulberry32, type Rng, shuffle, sortByKey, pick } from '../gen/rng';
 import type { LabelFeature } from '../gen/features';
 import type { CurseHeart } from '../gen/special';
 import type { Underworld } from '../gen/underworld';
@@ -10,6 +10,7 @@ import { cultureFolk, personName } from './names';
 import { type Ctx, realmDetails } from './realm';
 import { DMath } from '../dmath';
 import { cap } from '../lang/text';
+import { flatKm } from '../gen/grid';
 
 /**
  * The world's organisations: monster-hunter schools, assassins' brotherhoods, knightly orders, a
@@ -107,12 +108,7 @@ const FOLK_ONE: Record<string, string> = {
   Elves: 'elf', Dwarves: 'dwarf', Halflings: 'halfling', Orcs: 'orc', Lizardfolk: 'lizardfolk',
   'Shadow elves': 'shadow elf', 'Deep gnomes': 'deep gnome', 'Fungus folk': 'fungus folk', 'Grey dwarves': 'grey dwarf',
 };
-const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length)];
 const the = (n: string) => (/^the /i.test(n) || !/ of /.test(n) ? n : `the ${n}`);
-const distKm = (a: number, b: number, c: number, d: number) => {
-  const dl = ((((c - a) % 360) + 540) % 360) - 180;
-  return DMath.hypot2(dl * 111.32 * DMath.cos((((b + d) / 2) * Math.PI) / 180), (d - b) * 110.57);
-};
 
 // ---- Names, ranks, notes ------------------------------------------------------------------------
 
@@ -181,8 +177,8 @@ export function worldOrders(c: Ctx, inp: OrderInputs): Order[] {
   };
   const cities = settlements.filter((s) => s.tier === 'city' && !s.colony && s.kind !== 'tribal').sort((a, b) => b.population - a.population || (a.id < b.id ? -1 : 1));
   const towns = settlements.filter((s) => s.tier === 'city' || s.tier === 'town');
-  const farFromTowns = (lon: number, lat: number, km: number) => !towns.some((t) => distKm(lon, lat, t.lon, t.lat) < km);
-  const nearestCity = (lon: number, lat: number) => cities.reduce((a, b) => (distKm(lon, lat, b.lon, b.lat) < distKm(lon, lat, a.lon, a.lat) ? b : a), cities[0]);
+  const farFromTowns = (lon: number, lat: number, km: number) => !towns.some((t) => flatKm(lon, lat, t.lon, t.lat) < km);
+  const nearestCity = (lon: number, lat: number) => cities.reduce((a, b) => (flatKm(lon, lat, b.lon, b.lat) < flatKm(lon, lat, a.lon, a.lat) ? b : a), cities[0]);
   const feats = (kinds: string[]) => inp.features.filter((f) => kinds.includes(f.properties.kind) && f.geometry.type === 'Point' && !f.properties.zlo);
   const ptOf = (f: LabelFeature) => (f.geometry.type === 'Point' ? f.geometry.coordinates : f.geometry.coordinates[f.geometry.coordinates.length >> 1]);
   const realmName = (id: number) => the(units[id]?.name ?? 'an unknown realm');
@@ -250,7 +246,7 @@ export function worldOrders(c: Ctx, inp: OrderInputs): Order[] {
     if (s) seats.add(s.id);
     return s;
   };
-  const clearOfHolds = (lon: number, lat: number) => !usedHolds.some(([x, y]) => distKm(lon, lat, x, y) < 60);
+  const clearOfHolds = (lon: number, lat: number) => !usedHolds.some(([x, y]) => flatKm(lon, lat, x, y) < 60);
 
   // ---- Monster-hunter schools (fantasy worlds) ----------------------------------------------------------
   if (fantasy) {
@@ -269,16 +265,16 @@ export function worldOrders(c: Ctx, inp: OrderInputs): Order[] {
       const ci = units[top]?.culture ?? 0;
       const beast = take(r, BEASTS);
       const name = namePhrase(ci, `the School of the ${beast}`);
-      const near = cities.filter((s) => distKm(lon, lat, s.lon, s.lat) < 900).slice(0, 12);
+      const near = cities.filter((s) => flatKm(lon, lat, s.lon, s.lat) < 900).slice(0, 12);
       const contracts: OrderContract[] = [];
-      for (const h of (inp.curses ?? []).filter((x) => distKm(lon, lat, x.lon, x.lat) < 1500).slice(0, 2)) {
+      for (const h of (inp.curses ?? []).filter((x) => flatKm(lon, lat, x.lon, x.lat) < 1500).slice(0, 2)) {
         contracts.push({ title: `The curse on ${h.region}`, text: `Find what lies at the heart of ${h.region} and end it; the villages around it are emptying.`, status: pick(r, ['open', 'open', 'taken, and the hunter has not returned']), lon: h.lon, lat: h.lat });
       }
       const uw = inp.underworld;
-      for (const nd of (uw?.nodes ?? []).filter((x) => x.horror && distKm(lon, lat, x.lon, x.lat) < 2500).slice(0, 1)) {
+      for (const nd of (uw?.nodes ?? []).filter((x) => x.horror && flatKm(lon, lat, x.lon, x.lat) < 2500).slice(0, 1)) {
         contracts.push({ title: `${cap(nd.horror!)}`, text: `Something called ${nd.horror} stirs in ${nd.name}, far below; the deep peoples will pay any price to see it gone.`, status: 'open, and refused by every hunter so far', lon: nd.lon, lat: nd.lat });
       }
-      const fs = feats(['forest', 'mountains', 'hills', 'marsh']).filter((g) => { const [x, y] = ptOf(g); return distKm(lon, lat, x, y) < 700; });
+      const fs = feats(['forest', 'mountains', 'hills', 'marsh']).filter((g) => { const [x, y] = ptOf(g); return flatKm(lon, lat, x, y) < 700; });
       const fsl = shuffle(fs.slice(), r), nearl = shuffle(near.slice(), r);
       for (let t = 0; t < 4 && fsl.length && nearl.length; t++) {
         const g = fsl[t % fsl.length], town = nearl[t % nearl.length];
@@ -341,7 +337,7 @@ export function worldOrders(c: Ctx, inp: OrderInputs): Order[] {
       const ci = cultureAt(home);
       const name = namePhrase(ci, take(r, ASSASSINS));
       let seat: OrderSeat;
-      const m = mtns.filter((f) => { const [x, y] = ptOf(f); return distKm(x, y, home.lon, home.lat) < 1200 && clearOfHolds(x, y); });
+      const m = mtns.filter((f) => { const [x, y] = ptOf(f); return flatKm(x, y, home.lon, home.lat) < 1200 && clearOfHolds(x, y); });
       if (m.length && r() < 0.6) {
         const f = pick(r, m);
         const [x, y] = ptOf(f);
@@ -350,11 +346,11 @@ export function worldOrders(c: Ctx, inp: OrderInputs): Order[] {
         seat = { kind: 'hold', hold: 'retreat', name: namePhrase(ci, pick(r, ['the Monastery of the Closed Eye', 'the House of Silence', 'the Retreat of the Quiet Brothers'])).name, lon, lat, where: `in ${f.properties.name}` };
       } else seat = { kind: 'hidden', name: `somewhere in ${home.name}`, lon: home.lon, lat: home.lat, sid: home.id };
       const FRONTS = ['a perfumer\'s shop', 'a bathhouse', 'a ferry house', 'a dyer\'s yard', 'a fencing school', 'an apothecary'];
-      const chapters: OrderChapter[] = [home, ...cities.filter((s) => s !== home && distKm(s.lon, s.lat, home.lon, home.lat) < 1500).slice(0, 3)]
+      const chapters: OrderChapter[] = [home, ...cities.filter((s) => s !== home && flatKm(s.lon, s.lat, home.lon, home.lat) < 1500).slice(0, 3)]
         .map((s, q) => ({ sid: s.id, city: s.name ?? '', house: cap(FRONTS[(q + k) % FRONTS.length]), front: true }));
       // Targets: rulers and pretenders of the realms around it; past rulers who died by the knife.
       const contracts: OrderContract[] = [];
-      const realms = [...new Set(cities.filter((s) => distKm(s.lon, s.lat, home.lon, home.lat) < 1600).map((s) => topAt(s.lon, s.lat)).filter((u) => u >= 0))].slice(0, 6);
+      const realms = [...new Set(cities.filter((s) => flatKm(s.lon, s.lat, home.lon, home.lat) < 1600).map((s) => topAt(s.lon, s.lat)).filter((u) => u >= 0))].slice(0, 6);
       for (const u of realms) {
         const d = realmDetails(c, u);
         for (const rg of d.reigns) if (rg.end && /murder|poison|assassin|stabbed|strangled/i.test(rg.end) && contracts.length < 3) contracts.push({ title: rg.styled, text: `${cap(rg.end)}, ${rg.to ?? ''}. The brotherhood was paid.`.replace(', .', '.'), status: 'done' });
@@ -449,12 +445,12 @@ export function worldOrders(c: Ctx, inp: OrderInputs): Order[] {
       const ci = cultureAt(home);
       const top = topAt(home.lon, home.lat);
       const name = namePhrase(ci, pick(r, ['the {0} Company', 'the Company of Merchant Venturers of {0}', 'the Chartered Company of {0}']), [proper(home)]);
-      const factors = ports.filter((s) => s !== home).sort((a, b) => distKm(a.lon, a.lat, home.lon, home.lat) - distKm(b.lon, b.lat, home.lon, home.lat)).filter((_, q) => q % 3 === 0).slice(0, 5);
+      const factors = ports.filter((s) => s !== home).sort((a, b) => flatKm(a.lon, a.lat, home.lon, home.lat) - flatKm(b.lon, b.lat, home.lon, home.lat)).filter((_, q) => q % 3 === 0).slice(0, 5);
       const ex = top >= 0 ? realmDetails(c, top).economy : null;
       const contracts: OrderContract[] = [];
       for (const g of (ex?.exports ?? []).slice(0, 2)) contracts.push({ title: `The ${g} trade`, text: `Holds the charter for all ${g} shipped out of ${home.name}.`, status: 'monopoly' });
       for (const f of factors.slice(0, 2)) contracts.push({ title: `${home.name} to ${f.name}`, text: `A convoy of ${3 + Math.floor(r() * 8)} ships, ${pick(r, ['due next month', 'overdue and feared lost', 'loading now', 'beset by pirates on the last run'])}.`, status: 'voyage', lon: f.lon, lat: f.lat });
-      const colony = settlements.find((s) => s.colony && distKm(s.lon, s.lat, home.lon, home.lat) < 9000);
+      const colony = settlements.find((s) => s.colony && flatKm(s.lon, s.lat, home.lon, home.lat) < 9000);
       if (colony) contracts.push({ title: `The ${colony.name} venture`, text: `Funds the colony at ${colony.name} across the sea, and expects a return.`, status: 'venture', lon: colony.lon, lat: colony.lat });
       out.push(make('traders', k, {
         name, culture: ci, realm: top, seat: { kind: 'city', name: home.name ?? '', lon: home.lon, lat: home.lat, sid: home.id },
@@ -503,7 +499,7 @@ export function worldOrders(c: Ctx, inp: OrderInputs): Order[] {
         { title: `The felling of ${f.properties.name}`, text: `Stands against the lords who would cut ${f.properties.name} for ships and charcoal.`, status: pick(r, ['ongoing', 'won, for now']) },
         { title: 'The midsummer rite', text: 'Gathers the circle at the stones at midsummer, when the old powers are near.', status: 'each year' },
       ];
-      const h = (inp.curses ?? []).find((x) => distKm(x.lon, x.lat, lon, lat) < 1200);
+      const h = (inp.curses ?? []).find((x) => flatKm(x.lon, x.lat, lon, lat) < 1200);
       if (h) contracts.push({ title: h.region, text: `Seeks the root of the curse on ${h.region}, which poisons the land itself.`, status: 'open', lon: h.lon, lat: h.lat });
       out.push(make('druids', k, {
         name, culture: ci, seat: { kind: 'hold', hold: 'circle', name: namePhrase(ci, 'the Stones of {0}', [{ name: f.properties.name, en: f.properties.en ?? f.properties.name }]).name, lon, lat, where: `in ${f.properties.name}` },

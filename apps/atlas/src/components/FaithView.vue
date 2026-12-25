@@ -13,6 +13,7 @@ import { faithHeads } from '@worldforge/core/lore/faith-heads';
 import { emblemSvg } from '@worldforge/core/lore/emblem';
 import { ringText, scriptOf, textSvg } from '@worldforge/core/lang/script';
 import { writable } from '@worldforge/core/lang/numbers';
+import { listAnd, cap } from '@worldforge/core/lang/text';
 
 /**
  * The faith window: a faith of the world, its name in its own holy tongue, the peoples and
@@ -31,7 +32,6 @@ const f = computed(() => (ctx.value && openFaith.value !== null ? ctx.value.L.fa
 watch(openFaith, () => (tab.value = 'overview'));
 watch(world, () => (openFaith.value = null));
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const units = computed(() => world.value?.politics.units ?? []);
 const arms = (id: number) => armsImage(units.value[id].arms, 16, `u${id}`);
 const yr = (y: number) => (y < 0 ? `${-y} before the reckoning` : `${y}`);
@@ -64,25 +64,24 @@ const zeal = computed(() => {
   const z = f.value?.zeal ?? 0;
   return z < 0.4 ? 'peaceable toward other faiths' : z < 1 ? 'firm in its ways' : z < 1.5 ? 'zealous' : 'fanatical';
 });
-const list = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 const prose = computed(() => {
   const x = f.value, c = ctx.value;
   if (!x || !c) return '';
-  const now = list(x.cultures.map((k) => CULTURES[k].name));
+  const now = listAnd(x.cultures.map((k) => CULTURES[k].name));
   const fam = FAMILIES[x.langFamily];
   const origin = x.sects[0];
   const birth = x.missionary
     ? `${cap(x.name)} is a ${x.kind}, founded by the prophet ${x.prophet} among the ${CULTURES[origin?.culture ?? 0]?.name} at ${origin?.originName} in ${yr(x.founded)}.`
     : `${cap(x.name)} is the ancient ${x.kind} of the ${fam && fam.members.length > 1 ? `${fam.name} peoples` : CULTURES[x.former[0] ?? x.cultures[0]]?.name ?? ''}, older than their memory; its holy words are in ${x.tongue}.`;
   const held = x.cultures.length ? `It is kept by the ${now}, about ${fmtPeople(people.value)} souls${realms.value.length ? ` in ${realms.value.length === 1 ? 'one realm' : `${realms.value.length} realms`}` : ''}.` : `None of its peoples keep it now; it lives on among a few holdouts in the remote places of its homeland.`;
-  const lost = x.former.length ? ` The ${list(x.former.map((k) => CULTURES[k].name))} once kept it, until they turned to ${list([...new Set(x.former.map((k) => c.L.faiths.faiths[c.L.faiths.ofCulture[k]]?.name ?? ''))])}.` : '';
+  const lost = x.former.length ? ` The ${listAnd(x.former.map((k) => CULTURES[k].name))} once kept it, until they turned to ${listAnd([...new Set(x.former.map((k) => c.L.faiths.faiths[c.L.faiths.ofCulture[k]]?.name ?? ''))])}.` : '';
   return `${birth} ${held}${lost} It is ${zeal.value}.`;
 });
 const history = computed(() => {
   const x = f.value, c = ctx.value;
   if (!x || !c) return [];
   const out: { year: number; text: string }[] = [];
-  out.push({ year: x.founded, text: x.missionary ? `The prophet ${x.prophet} begins to preach at ${x.sects[0]?.originName}.` : `The faith takes shape among the ancestors of the ${list(FAMILIES[x.langFamily]?.members.map((k) => CULTURES[k].name) ?? [])}.` });
+  out.push({ year: x.founded, text: x.missionary ? `The prophet ${x.prophet} begins to preach at ${x.sects[0]?.originName}.` : `The faith takes shape among the ancestors of the ${listAnd(FAMILIES[x.langFamily]?.members.map((k) => CULTURES[k].name) ?? [])}.` });
   for (const s of x.sects.slice(1)) out.push({ year: s.founded, text: `${cap(s.name)} arises at ${s.originName}: it ${s.note}.` });
   for (const k of x.cultures) {
     const y = c.L.faiths.converted.get(k);

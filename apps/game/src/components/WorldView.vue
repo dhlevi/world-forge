@@ -7,7 +7,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { background } from '../app/errors';
 import { drawPennant, drawShip } from '../game/draw/markers';
-import { keepNote } from '../game/travel-ui';
+import { keepNote } from '../game/travel/travel-ui';
 import type { DeepAtlas, PlaceLayout, StartSite, ViewLayer, TravelArea, PlanImage } from '../worker/protocol';
 
 type LL = [number, number];

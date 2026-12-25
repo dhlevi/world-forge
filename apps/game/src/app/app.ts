@@ -56,7 +56,7 @@ export class GameApp {
   private catalogueP: Promise<Catalogue> | null = null;
   /** A saved game being loaded: the world is made from its settings, then it is restored. */
   private loading = shallowRef<SaveFile | null>(null);
-  /** A new life in an old game's world (game/heritage.ts): that game, until the new one begins. */
+  /** A new life in an old game's world (game/story/heritage.ts): that game, until the new one begins. */
   private heritage: SaveFile | null = null;
 
   constructor() {
@@ -224,7 +224,7 @@ export class GameApp {
   }
 
   /**
-   * A new life in the world of a game whose wanderer has died (game/heritage.ts): the same world
+   * A new life in the world of a game whose wanderer has died (game/story/heritage.ts): the same world
    * (made again if another is loaded), a start chosen and a character made, and what happened in
    * it kept.
    */

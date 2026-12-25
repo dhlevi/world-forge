@@ -6,16 +6,16 @@
  * npx tsx apps/game/scripts/looseends-test.ts (exits non-zero on a failure).
  */
 import '../src/actors/cast';
-import { Magic, type SpellData } from '../src/actors/components';
+import { Magic, Pools, Traits, type SpellData } from '../src/actors/components';
 import { Health } from '../src/actors/health';
 import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { armsOf } from '../src/rules/combat';
 import { spellFault } from '../src/rules/magic';
 import { describeText } from '../src/rules/spell-words';
-import { hashString } from '@worldforge/core/gen/rng';
+import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { objectId } from '@worldforge/core/local/tiles';
-import { healthOf } from '../src/world/folk-fight';
+import { healthOf, steadied } from '../src/world/folk-fight';
 import type { PlaySession } from '../src/game/session';
 import type { Resident } from '../src/world/population';
 import type { PlacedPerson } from '../src/worker/protocol';
@@ -160,8 +160,63 @@ console.log('werefolk, a familiar, water walk, crops');
   const bo = byId(s, 'Bo');
   castAt(s, S({ name: 'Walk on Water', effect: 'shape', elements: ['water'], form: 'flowing', emit: 'touch', duration: 'minutes' }), at(s, 'Bo'), [X - 1, Y]);
   ok(s.magic.looseEnds.walksWater(bo) && s.people.mapOf(s.game, bo).passableAt(X - 3, Y, null) && !s.game.map.passableAt(X - 3, Y, null), 'Walk on Water on Bo: the water is ground to him');
+  // And on a beast.
+  here(s, 'Bo', X + 4, Y);
+  s.fauna.shoved(fa, X - 1, Y);
+  const wade = () => s.fauna.canStand(fa, X - 3, Y, s.game);
+  const before = wade();
+  castAt(s, S({ name: 'Walk on Water', effect: 'shape', elements: ['water'], form: 'flowing', emit: 'touch', duration: 'minutes' }), { kind: 'foe', f: { kind: 'beast', a: fa } }, [X - 1, Y]);
+  ok(!before && wade(), `and on a beast (${fa.s.name}): deep water it could not cross, it walks (${before}, ${wade()}, ${fa.waterwalk})`);
   const grown = castAt(s, { name: 'Green Growth', effect: 'create', elements: ['life'], emit: 'ground', duration: 'instant', power: 4, components: ['signs'] }, tile(X - 6, Y), [X - 6, Y]);
   ok(/crops/.test(grown), `Green Growth over a field: the crops bettered (${grown})`);
+  s.dispose();
+}
+
+console.log('a ward on the mind');
+{
+  const s = await play(), rnd = mulberry32(7), mg = () => s.player!.need(Magic), P = s.player!.need(Pools).d.mentBurst;
+  (s.game.dice as unknown as { random: () => number }).random = rnd;
+  const ward = S({ name: 'Stout Heart', effect: 'protect', elements: ['mind'], emit: 'touch', duration: 'hour', power: 6 });
+  const word = S({ name: 'Reeling Word', elements: ['mind'] }), shapes = S({ name: 'False Shapes', effect: 'alter', elements: ['light', 'mind'] });
+  /** How many of a hundred get through to the wanderer. */
+  const through = (sp: SpellData) => {
+    let n = 0;
+    for (let i = 0; i < 100; i++) {
+      P.value = 50;
+      mg().d.states = mg().d.states.filter((x) => x.kind !== 'phantasm');
+      s.magic.castAt(sp, 3, 'the mage');
+      if (P.value < 50 || mg().has('phantasm', s.game.time)) n++;
+    }
+    return n;
+  };
+  const trait = s.player!.need(Traits).d.traits, w0 = trait.willpower;
+  trait.willpower = 6;
+  const weak = through(word);
+  trait.willpower = 18;
+  const strong = through(word);
+  ok(weak > 85 && strong < 65, `a mage's word at the mind: ${weak} in 100 reach a weak will, ${strong} a strong one`);
+  trait.willpower = 6;
+  const bare = through(shapes);
+  castAt(s, ward, { kind: 'self' }, [X, Y]);
+  const kept = through(shapes), reel = through(word);
+  ok(bare > 85 && kept < 40 && reel < 40, `false shapes: ${bare} in 100, and with the mind warded ${kept}; the word, ${reel}`);
+  const told = Array.from({ length: 20 }, () => s.magic.castAt(word, 3, 'the mage')).find((t) => /ward on your mind/i.test(t));
+  ok(!!told, `and it is told: ${told}`);
+  const bolt = S({ name: 'Firebolt', elements: ['fire'] });
+  ok(s.magic.fx.wardShare({ kind: 'self' }, ['hot']) === 1 && /strikes|struck|burn/i.test(s.magic.castAt(bolt, 1, 'the mage')), 'fire it does not keep out');
+  trait.willpower = w0;
+  // On another: spells at their mind, and fear.
+  const bo = byId(s, 'Bo'), n = () => {
+    s.magic.castProps = ['mental'];
+    return Array.from({ length: 200 }, () => s.magic.resists({ kind: 'person', r: bo }, 5)).filter(Boolean).length;
+  };
+  const b0 = n();
+  ok(steadied(bo, s.game.time) === 1, 'Bo is as brave as he is');
+  here(s, 'Bo', X + 1, Y);
+  castAt(s, ward, at(s, 'Bo'), [X + 1, Y]);
+  ok(n() > b0 + 60 && steadied(bo, s.game.time) < 1, `warded, Bo resists more (${b0} of 200 to ${n()}), and breaks later in a fight`);
+  s.game.time += 86400;
+  ok(steadied(bo, s.game.time) === 1 && s.magic.fx.wardShare({ kind: 'self' }, ['mental']) === 1, 'until it runs out');
   s.dispose();
 }
 

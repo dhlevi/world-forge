@@ -1,5 +1,6 @@
 import type { Rng } from '../gen/rng';
 import { type DLevel, type DRoom, type DungeonSite, FLOOR, type PropKind, newLevel, roomOf, set } from './core';
+import { weighted } from '../gen/rng';
 
 /**
  * A labyrinth (D3, 9 December 2026: docs/design/dungeons.md): a great maze under a city's
@@ -145,7 +146,7 @@ export function labyrinth(site: DungeonSite, rnd: Rng, n: number): DLevel[] {
     const nEnds = Math.min(ends.length, 5 + k);
     for (let e = 0; e < nEnds; e++) {
       const c = ends[e];
-      const what = e === 0 && k <= 1 ? 'key' : pickW(rnd, [['bones', 3], ['treasure', 2], ['trap', 2], ['empty', 1]]);
+      const what = e === 0 && k <= 1 ? 'key' : weighted(rnd, [['bones', 3], ['treasure', 2], ['trap', 2], ['empty', 1]]);
       room(cellRect(...c), ['lab-dead', what]);
       taken.add(id(...c));
       if (what === 'bones') props.push(['bones', 3 * c[0] + 1.5, 3 * c[1] + 1.5]);
@@ -199,8 +200,3 @@ const BRAID = 0.12;
 /** How much farther round (cells) one side of a wall lies than the other, at the least, for a shortcut through it. */
 const SHORTCUT = 14;
 
-function pickW<T>(rnd: Rng, items: [T, number][]): T {
-  let r = rnd() * items.reduce((t, [, w]) => t + w, 0);
-  for (const [v, w] of items) if ((r -= w) <= 0) return v;
-  return items[items.length - 1][0];
-}

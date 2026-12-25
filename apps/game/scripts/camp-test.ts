@@ -1,5 +1,5 @@
 /**
- * Camps left standing (docs/design/fieldcraft.md, stage 5; game/camp.ts, game/camping/away.ts): a
+ * Camps left standing (docs/design/fieldcraft.md, stage 5; game/camping/camp.ts, game/camping/away.ts): a
  * fire banked and raked up; a banked fire keeping half a day; food left at a camp taken while the
  * wanderer is away, and told on coming back; the camps on the travel map, and going back to one;
  * and a camp left a month falling into ruin.
@@ -11,7 +11,7 @@ import { MessageDispatcher } from '../src/engine/messages';
 import '../src/actors/cast';
 import { makeItem } from '../src/actors/items/item';
 import { readSave } from '../src/game/save';
-import { campable } from '../src/game/camp';
+import { campable } from '../src/game/camping/camp';
 import { forage } from '../src/game/camping/food';
 import { Inventory } from '../src/actors/items/inventory';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';

@@ -8,7 +8,7 @@ import { prison } from './prison';
 import { labyrinth } from './labyrinth';
 import { stronghold } from './hold';
 import { DMath } from '../dmath';
-import { cap } from '../lang/text';
+import { cap, ordinalEnd } from '../lang/text';
 
 /** Number of levels from the tags ("3 levels"), else the kind's default. */
 export function dungeonLevels(site: DungeonSite): number {
@@ -141,7 +141,7 @@ function endlessLevels(site: DungeonSite, rnd: Rng, n: number): DLevel[] {
             : kind === 'cave' ? caveDeepsLevel(site, r, k, -1, anchors, false)
               : vaultLevel(site, r, k, anchors, 'Forgotten cellars', 44, 32);
     L.source = kind === 'vault' ? 'ruin' : kind === 'warren' ? 'cave' : kind;
-    L.name = `${k + 1}${ordinal(k + 1)} level: ${ENDLESS_NAME[kind] ?? 'halls'}`;
+    L.name = `${k + 1}${ordinalEnd(k + 1)} level: ${ENDLESS_NAME[kind] ?? 'halls'}`;
     for (const [x, y] of anchors) L.links.push({ x, y, dir: 'up', to: k - 1, style: 'stairs' });
     // The way down: on open floor within the part every kind of level has (the smallest is 40 by 30),
     // as far from the way in as may be, so that the level below can hold it.
@@ -185,7 +185,6 @@ const ENDLESS_CORE: [number, number] = [40, 30];
 /** The kinds of an endless dungeon's levels: the weight of each at the top, and how it changes with each level down. */
 const ENDLESS_KINDS: [string, number, number][] = [['crypt', 3, -0.08], ['catacomb', 3, -0.08], ['vault', 2, -0.05], ['mine', 1, 0.05], ['warren', 0, 0.12], ['cave', 0, 0.15]];
 const ENDLESS_NAME: Record<string, string> = { crypt: 'tombs', catacomb: 'bone-halls', vault: 'forgotten cellars', mine: 'old workings', warren: 'warrens', cave: 'caverns' };
-const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th');
 
 /** Rooms scattered, joined by corridors, with anchor rooms opened around the ways from above. */
 function roomsAndCorridors(

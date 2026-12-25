@@ -7,7 +7,7 @@
  *   reach walks there first, round what is in the way, stopping if something comes up.
  * - **A fire anywhere** (Survival): on open ground out of doors, with flint and steel and wood: the
  *   firewood and sticks carried, else kindling and deadwood gathered about (a quarter of an hour;
- *   none where nothing grows). A fire is a small camp (game/camp.ts): it burns its fuel, warms,
+ *   none where nothing grows). A fire is a small camp (game/camping/camp.ts): it burns its fuel, warms,
  *   cooks, and can be made into a full camp (the camp screen tends it).
  * - **Roasting** (Cooking): beside a fire, the raw meat and game carried are roasted whole to carry
  *   and eat later; a fine roasting is a fine dish, a poor one charred, a failure half burnt away,
@@ -18,7 +18,7 @@
 import type { DrinkKind } from '../../rules/vampirism';
 import { Servants } from '../magic/servants';
 import { HighRank } from '../magic/high-rank';
-import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { check, DC, type Grade } from '../../actors/checks';
 import { Health } from '../../actors/health';
 import { Inventory } from '../../actors/items/inventory';
@@ -26,7 +26,7 @@ import { Needs } from '../../actors/needs';
 import { Traits } from '../../actors/components/index';
 import { defOf, itemName, makeItem, type Item } from '../../actors/items/item';
 import { findPath } from '../../world/paths';
-import { ARMFUL_KG, CAMP_R, campable, inTheDeep, openGround, rateSite, townAt, type CampData } from '../camp';
+import { ARMFUL_KG, CAMP_R, campable, inTheDeep, openGround, rateSite, townAt, type CampData } from '../camping/camp';
 import { bankFire, feedFire, lightFire, rakeFire } from '../camping/fire';
 import { stackFirewood } from '../camping/pitch';
 import type { CampCtx } from '../camping/context';
@@ -36,7 +36,7 @@ import { carriedAge } from '../../actors/items/spoil';
 import type { PlaySession } from '../session';
 import { Trapping } from './trapping';
 import { Climbing } from './climbing';
-import { Feats } from '../feats';
+import { Feats } from '../combat/feats';
 import { shownName } from '../town/person-card';
 import { cap, chebXY } from '../../util';
 import { Locks } from '../below/locks';
@@ -60,8 +60,9 @@ import { Earthwork } from './earthwork';
 import { Hauling } from './hauling';
 import { Farming } from './farming';
 import { Stockcraft } from './stockcraft';
-import { HomeWorks } from '../home-works';
+import { HomeWorks } from '../home/home-works';
 import { Crafting } from '../crafting';
+import { COOK_FIRES } from '../../rules/fires';
 
 /** A thing that can be done at a tile, and why not, if it cannot. */
 export interface TileAction {
@@ -69,9 +70,6 @@ export interface TileAction {
   label: string;
   why?: string | null;
 }
-
-/** Fires to roast at (lit). */
-const FIRES = new Set(['campfire', 'hearth', 'oven', 'brazier']);
 
 /** What each raw food roasts into. */
 export const ROASTS: Readonly<Record<string, string>> = {
@@ -130,13 +128,13 @@ export class Fieldcraft {
   }
 
   private objName(x: number, y: number): string {
-    return OBJECT_TILES[this.g.map.objectAt(x, y, this.g.z)]?.name ?? 'none';
+    return this.g.map.objectName(x, y, this.g.z);
   }
 
   /** A lit fire at a tile or beside the wanderer. */
   private fireBeside(): [number, number] | null {
     const g = this.g;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (FIRES.has(this.objName(g.px + dx, g.py + dy)) && !this.s.homeWorks.at(g.px + dx, g.py + dy)) return [g.px + dx, g.py + dy];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (COOK_FIRES.has(this.objName(g.px + dx, g.py + dy)) && !this.s.homeWorks.at(g.px + dx, g.py + dy)) return [g.px + dx, g.py + dy];
     return null;
   }
 
@@ -153,7 +151,7 @@ export class Fieldcraft {
     const d = this.dist(x, y);
     const gd = GROUND_TILES[g.map.groundAt(x, y, g.z)];
     const on = this.objName(x, y);
-    // Out of doors on the land, or on the natural floor of the deep (game/camp.ts, openGround).
+    // Out of doors on the land, or on the natural floor of the deep (game/camping/camp.ts, openGround).
     const outdoors = !!gd && openGround(g, x, y);
     const seen = g.isVisible(x, y);
     if (d > 0 && g.map.passable(x, y)) out.push({ id: 'walk', label: 'Walk here' });
@@ -171,7 +169,7 @@ export class Fieldcraft {
       out.push({ id: 'fire', label: 'Light a fire here (Survival)', why: this.whyNoNewFire(x, y) });
     }
     // Roasting beside a fire.
-    if ((FIRES.has(on) && !s.homeWorks.at(x, y)) || (camp && camp.x === x && camp.y === y && camp.fire.lit)) {
+    if ((COOK_FIRES.has(on) && !s.homeWorks.at(x, y)) || (camp && camp.x === x && camp.y === y && camp.fire.lit)) {
       const n = this.roastable().length;
       out.push({ id: 'roast', label: 'Roast the raw meat and game you carry (Cooking)', why: n ? null : 'You carry nothing raw to roast.' });
     }
@@ -225,11 +223,11 @@ export class Fieldcraft {
         if (r.where === 'asleep') for (const o of s.magic.vamp.options(r)) out.push({ id: `p:v-${o.act}`, label: `${o.label} as ${r.p.female ? 'she' : 'he'} sleeps`, why: o.why ?? spare });
         else out.push({ id: 'p:v-ask', label: `Ask ${name} to let you drink`, why: s.magic.vamp.willing(r) ?? spare });
       }
-      // One of the company (game/party.ts), hurt: tended; a foe: the company set on them.
+      // One of the company (game/party/party.ts), hurt: tended; a foe: the company set on them.
       if (s.company.has(r.p.id) && r.actor.get(Health)?.d.wounds.length && !mercy) out.push({ id: 'p:tend', label: `Tend ${name}'s wounds (Medicine)` });
       if (s.company.following().some((c) => c.p.id !== r.p.id) && (s.company.has(r.p.id) || s.quests.companions().some((p) => p.id === r.p.id))) out.push({ id: 'p:guard', label: `Have your company guard ${name}` });
       if (s.company.following().length && !s.company.has(r.p.id) && !mercy) out.push({ id: 'p:seton', label: `Set your company on ${name}`, why: s.company.fight.whyNot(r.p.id) });
-      // A shove (game/feats.ts): off a ledge, into the water, or only back a step.
+      // A shove (game/combat/feats.ts): off a ledge, into the water, or only back a step.
       if (!spare && (!mercy || r.plight === 'down')) out.push({ id: 'p:shove', label: `Shove ${name}${r.fight?.foe === 'player' ? '' : ' (an assault, if seen)'} (Athletics: ${s.feats.shoveChance({ kind: 'person', r })} in 100)` });
       return out;
     }

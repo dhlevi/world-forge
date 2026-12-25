@@ -29,9 +29,9 @@ import { setArmsInstead } from '../../rules/combat';
 import { aForm, formArms, formBulk, formDarkSight, formGifts, formOf, formPace, formSkill, isMist, meldOf, slipChance, slipHours, takeable } from '../../rules/shapes';
 import { isWatch } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
-import type { Struck } from './magic';
 import type { PlaySession } from '../session';
 import { bearing, chebXY, compassWord } from '../../util';
+import type { Struck } from '../combat/struck';
 
 /** A person changed into a beast: the form, and until when. */
 interface PersonShape {
@@ -323,7 +323,6 @@ export class Shapes {
     const e = this.s.servants.bondEyes(), sp = this.s.servants.bondSpecies();
     return e && sp && sp.smell >= KEEN_NOSE ? { x: e[0], y: e[1], r: Math.round(sp.smell) } : null;
   }
-
 
   /** How far the form sees in the dark (tiles; 0 if not). */
   darkSight(): number {

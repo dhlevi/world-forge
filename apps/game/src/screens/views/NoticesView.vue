@@ -17,7 +17,7 @@ const notices = computed(() => (void ui.version, screen.notices));
 const reading = computed(() => (void ui.version, screen.reading));
 const pinned = computed(() => (void ui.version, reading.value ? [] : screen.pinned));
 const wanted = computed(() => (void ui.version, reading.value ? [] : screen.wanted));
-/** Notices of the wanderer's own (game/contracts.ts). */
+/** Notices of the wanderer's own (game/story/contracts.ts). */
 const own = computed(() => (void ui.version, screen.own));
 const draft = screen.draft;
 const KINDS: Record<Kind, string> = { fetch: 'Goods wanted', carry: 'Something to be carried', clear: 'A place to be cleared', pass: 'Work you have in hand', find: 'Someone to be found', guard: 'A homestead to be kept' };

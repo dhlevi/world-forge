@@ -1,5 +1,5 @@
 import { table } from '../names/bundles';
-import { hashString, mulberry32, type Rng, shuffle } from '../gen/rng';
+import { hashString, mulberry32, type Rng, shuffle, pick, weighted } from '../gen/rng';
 import type { PolUnit } from '../gen/politics';
 import type { LabelFeature } from '../gen/features';
 import { CULTURES, FAMILIES as LANG_FAMILIES } from '../names/cultures';
@@ -9,31 +9,7 @@ import type { Language } from '../lang/language';
 import { PROPER, nameCase, translate } from '../lang/translate';
 import { DMath } from '../dmath';
 import { cap } from '../lang/text';
-
-/**
- * The world's faiths, generated from familiar **archetypes** (a church, the faith of the
- * prophets, a pantheon, the old gods, druids, the stars, the ancestors, the eternal sky, the way
- * of heaven, the spirits of place, the great spirit, the sun, the feathered serpent).
- *
- * The mix: every **language family** begins with a native faith of its own, made in its
- * proto-language (its gods, scripture and name in that tongue); sister peoples keep it as sects
- * of their own. Then two or three **missionary faiths**, founded by a prophet among one Old World
- * people, spread outward over the centuries and convert some peoples, nearer ones first. The old
- * faiths of converted peoples live on among holdouts. Each faith has **doctrines** (head of faith,
- * clergy, conversion, view of other faiths, death rites, marriage) and **tenets** in the manner of
- * Crusader Kings; these decide how readily it fights holy wars, how its realms treat other faiths,
- * and how it spreads. Holy places include the map's own peaks, lakes, groves and isles.
- *
- * A realm keeps the faith of its rulers' people, and the sect whose birthplace lies nearest.
- */
-
-const pick = <T>(rnd: Rng, a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
-function weighted<T>(rnd: Rng, a: [T, number][]): T {
-  const tot = a.reduce((s, x) => s + x[1], 0);
-  let r = rnd() * tot;
-  for (const [v, w] of a) if ((r -= w) < 0) return v;
-  return a[a.length - 1][0];
-}
+import { flatKm } from '../gen/grid';
 
 export type FaithFamily = 'church' | 'crescent' | 'pantheon' | 'oldgods' | 'druid' | 'stars' | 'ancestors' | 'sky' | 'heaven' | 'kami' | 'spirits' | 'sun' | 'serpent' | 'veiled' | 'mycelium';
 
@@ -1683,11 +1659,6 @@ export interface FaithWorld {
   faithAt: (culture: number, year: number) => Faith | undefined;
 }
 
-const distKm = (a: number, b: number, c: number, d: number) => {
-  const dl = ((((c - a) % 360) + 540) % 360) - 180;
-  return DMath.hypot2(dl * 111.32 * DMath.cos((((b + d) / 2) * Math.PI) / 180), (d - b) * 110.57);
-};
-
 /** An English name said in a language: {P} and other proper names pass through unchanged. */
 function say(L: Language | null, en: string, propers: Record<string, string> = {}): string {
   const plain = en.replace(/\{(\w)\}/g, (_, k: string) => propers[k] ?? '');
@@ -1806,7 +1777,7 @@ export function faithPlan(seed: string): FaithPlan {
   for (let t = 0; t < 40 && founders.length < nMiss; t++) {
     const ci = weighted(rnd, oldWorld.map((k) => [k, (PROPHETIC[CULTURES[k].id] ?? 0.5) * Math.sqrt(1 + (CULTURES[k].env?.areaKm2 ?? 1e6) / 1e6)] as [number, number]));
     if (founders.includes(ci)) continue;
-    if (founders.some((f) => distKm(CULTURES[f].hearth[0], CULTURES[f].hearth[1], CULTURES[ci].hearth[0], CULTURES[ci].hearth[1]) < 1800) && t < 30) continue;
+    if (founders.some((f) => flatKm(CULTURES[f].hearth[0], CULTURES[f].hearth[1], CULTURES[ci].hearth[0], CULTURES[ci].hearth[1]) < 1800) && t < 30) continue;
     founders.push(ci);
   }
   const missions = founders.map((ci) => make(MISSIONARY[CULTURES[ci].id] ?? NATIVE[CULTURES[ci].id] ?? 'church', ci, famOf(ci), true, `mission#${ci}`));
@@ -1814,7 +1785,7 @@ export function faithPlan(seed: string): FaithPlan {
   for (const ci of oldWorld) {
     const cul = CULTURES[ci];
     const r = mulberry32(hashString(`${seed}#convert#${ci}`));
-    const near = missions.map((m, k) => ({ m, k, d: distKm(CULTURES[founders[k]].hearth[0], CULTURES[founders[k]].hearth[1], cul.hearth[0], cul.hearth[1]) })).sort((a, b) => a.d - b.d);
+    const near = missions.map((m, k) => ({ m, k, d: flatKm(CULTURES[founders[k]].hearth[0], CULTURES[founders[k]].hearth[1], cul.hearth[0], cul.hearth[1]) })).sort((a, b) => a.d - b.d);
     for (const { m, k, d } of near) {
       const mf = faiths[m];
       const founder = founders[k] === ci;
@@ -1970,7 +1941,7 @@ export function buildFaiths(seed: string, year: number, bank: NameBank, units: P
       .filter((x) => kinds.includes(x.properties.kind) && x.properties.name)
       .map((x) => {
         const c = x.geometry.type === 'Point' ? x.geometry.coordinates : x.geometry.coordinates[Math.floor(x.geometry.coordinates.length / 2)];
-        return { x, lon: c[0], lat: c[1], d: distKm(home.lon, home.lat, c[0], c[1]) };
+        return { x, lon: c[0], lat: c[1], d: flatKm(home.lon, home.lat, c[0], c[1]) };
       })
       .filter((x) => x.d < 1400)
       .sort((a, b) => a.d - b.d + (a.x.properties.rank - b.x.properties.rank) * 200);
@@ -2021,7 +1992,7 @@ export function buildFaiths(seed: string, year: number, bank: NameBank, units: P
     const pool = own.length ? own : f.sects;
     let best = pool[0], bd = Infinity;
     for (const s of pool) {
-      const d = distKm(lon, lat, s.lon, s.lat);
+      const d = flatKm(lon, lat, s.lon, s.lat);
       if (d < bd) {
         bd = d;
         best = s;

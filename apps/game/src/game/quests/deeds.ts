@@ -21,7 +21,7 @@
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
-import { GROUND_TILES, objectId, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { GROUND_TILES, objectId } from '@worldforge/core/local/tiles';
 import { personName } from '@worldforge/core/lore/names';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { check, DC } from '../../actors/checks';
@@ -39,7 +39,7 @@ import { metres } from './geo';
 import { whoOf, type QTask, type Quest } from './model';
 import { num } from './words';
 
-/** What the placing of a camp needs of the game, and a camp: a task's spot and its people, or a great foe's own (game/menaces.ts). */
+/** What the placing of a camp needs of the game, and a camp: a task's spot and its people, or a great foe's own (game/story/menaces.ts). */
 type E = Pick<QuestEngine, 's'>;
 export type Camped = Pick<QTask, 'spot' | 'foes' | 'folk' | 'count'>;
 
@@ -329,7 +329,7 @@ export const rescue: TurnCheck = (e, q, k) => {
     // Hurt in a ruin: in the first of its rooms beyond the entrance that the wanderer comes near.
     const r = e.s.below.roomsAbout().filter((x) => x.place === k.place && x.n > 1).find((x) => g.map.loaded(x.x, x.y));
     if (!r) return;
-    for (let y = r.y; y < r.y + r.h && !h.p; y++) for (let x = r.x; x < r.x + r.w && !h.p; x++) if (g.map.passableAt(x, y, r.z) && OBJECT_TILES[g.map.objectAt(x, y, r.z)]?.name === 'none' && !(x === g.px && y === g.py)) h.p = captive(e, q, k, { x, y, z: r.z });
+    for (let y = r.y; y < r.y + r.h && !h.p; y++) for (let x = r.x; x < r.x + r.w && !h.p; x++) if (g.map.passableAt(x, y, r.z) && g.map.objectName(x, y, r.z) === 'none' && !(x === g.px && y === g.py)) h.p = captive(e, q, k, { x, y, z: r.z });
     if (!h.p) return;
   }
   const p = h.p!, spot = p.at!;
@@ -451,7 +451,7 @@ export async function doDeed(e: QuestEngine, d: DeedAct): Promise<void> {
       g.say(`You leave it where it will be found, and nobody sees you do it.`);
     }
   } else if (store) {
-    const [x, y] = store, what = OBJECT_TILES[g.map.objectAt(x, y, null)]?.name ?? 'store';
+    const [x, y] = store, what = g.map.objectName(x, y, null) ?? 'store';
     g.map.setObjectAt(x, y, null, d.what === 'burn' ? objectId('fire_out') ?? 0 : 0);
     k.spot!.stores = k.spot!.stores!.filter((s) => s !== store);
     k.got = (k.got ?? 0) + 1;

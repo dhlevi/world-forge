@@ -1,8 +1,9 @@
-import { KOPPEN_CLASSES } from '../gen/koppen';
-import { hashString, mulberry32 } from '../gen/rng';
+import { climateOf } from '../gen/koppen';
+import { hashString, mulberry32, pick } from '../gen/rng';
 import { type BuildStyle, ROOF_COLOURS, buildStyle } from '../interiors/style';
 import type { Pt } from './geom';
 import type { LocalFrame, PlanFeature } from './plan';
+import { midpoint, pointInPoly } from './geom';
 
 /**
  * Illustrates a town drawn as an old bird's-eye map style, each building raised on
@@ -46,22 +47,6 @@ const WALLS: Record<string, string[]> = {
   wood: ['#a88a64', '#9c7f5a', '#b09270'],
 };
 
-/** Climate group of a Köppen class: what the houses are roofed and walled with. */
-function climate(kp: number): 'tropic' | 'desert' | 'steppe' | 'med' | 'temperate' | 'cold' | 'polar' {
-  const code = KOPPEN_CLASSES[kp]?.code ?? 'Cfb';
-  if (code.startsWith('A')) return 'tropic';
-  if (code.startsWith('BW')) return 'desert';
-  if (code.startsWith('B')) return 'steppe';
-  if (code.startsWith('Cs')) return 'med';
-  if (code.startsWith('C')) return 'temperate';
-  if (code.startsWith('D')) return 'cold';
-  return 'polar';
-}
-
-function pick<T>(r: () => number, xs: T[]): T {
-  return xs[Math.floor(r() * xs.length) % xs.length];
-}
-
 function weighted(r: () => number, ws: [string, number][]): string {
   const t = ws.reduce((a, w) => a + w[1], 0) * r();
   let acc = 0;
@@ -80,7 +65,6 @@ function shade(hex: string, f: number): string {
 }
 
 const area = (p: Pt[]) => p.reduce((a, q, k) => a + q[0] * p[(k + 1) % p.length][1] - p[(k + 1) % p.length][0] * q[1], 0) / 2;
-const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const at = (p: Pt, z: number): V => [p[0], p[1], z];
 
@@ -315,13 +299,13 @@ function quadSolid(P: Painter, q0: Pt[], o: Opts): Solid {
     front,
     draw: (key) => {
       const { h, mat } = o;
-      const m0 = mid(q[3], q[0]), m1 = mid(q[1], q[2]);
+      const m0 = midpoint(q[3], q[0]), m1 = midpoint(q[1], q[2]);
       const hw = (dist(q[1], q[2]) + dist(q[3], q[0])) / 4;
       let r0 = m0, r1 = m1;
       const L = dist(m0, m1);
       if (o.roof === 'hip' || o.roof === 'spire') {
         const ux = (m1[0] - m0[0]) / (L || 1), uy = (m1[1] - m0[1]) / (L || 1);
-        if (L <= 2 * hw || o.roof === 'spire') r0 = r1 = mid(m0, m1);
+        if (L <= 2 * hw || o.roof === 'spire') r0 = r1 = midpoint(m0, m1);
         else {
           r0 = [m0[0] + ux * hw, m0[1] + uy * hw];
           r1 = [m1[0] - ux * hw, m1[1] - uy * hw];
@@ -414,7 +398,7 @@ const circle = (c: Pt, r: number, n = 14): Pt[] => {
 function templeTower(P: Painter, q0: Pt[], o: Opts, r: () => number, dome: boolean): Solid | null {
   let q = area(q0) > 0 ? q0.slice() : q0.slice().reverse();
   if (dist(q[0], q[1]) + dist(q[2], q[3]) < dist(q[1], q[2]) + dist(q[3], q[0])) q = [q[1], q[2], q[3], q[0]];
-  const m0 = mid(q[3], q[0]), m1 = mid(q[1], q[2]);
+  const m0 = midpoint(q[3], q[0]), m1 = midpoint(q[1], q[2]);
   const L = dist(m0, m1), width = (dist(q[1], q[2]) + dist(q[3], q[0])) / 2;
   if (L < 8) return null;
   // At the southern end, where it shows best; a domed temple's dome stands over the middle.
@@ -560,7 +544,7 @@ function walkway(P: Painter, a: Pt, b: Pt, za: number, zb: number): Solid {
 /** The illustrated faces and shadows for a finished plan. */
 export function illustrate(features: PlanFeature[], frame: LocalFrame, ppm20: number, site: IllustrateSite): PlanFeature[] {
   const P = new Painter(frame, ppm20);
-  const cl = climate(site.koppen);
+  const cl = climateOf(site.koppen);
   const solids: Solid[] = [];
   const local = (f: PlanFeature): Pt[] => {
     if (f.geometry.type !== 'Polygon') return [];
@@ -606,16 +590,11 @@ export function illustrate(features: PlanFeature[], frame: LocalFrame, ppm20: nu
     const pts = f.geometry.coordinates.map((c) => frame.fromLL(c[0], c[1]));
     for (let i = 0; i + 1 < pts.length; i++) wallSegs.push({ a: pts[i], b: pts[i + 1], f: fi, w: Number(f.properties.w ?? 2) });
   });
-  const segDist = (p: Pt, a: Pt, b: Pt) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
-    const t = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
-    return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
-  };
   const alongside = (a: Pt, b: Pt, fi: number, w: number): boolean => {
-    const m = mid(a, b), len = dist(a, b) || 1;
+    const m = midpoint(a, b), len = dist(a, b) || 1;
     for (const o of wallSegs) {
       if (o.f === fi || o.w < w || (o.w === w && o.f > fi)) continue;
-      if (segDist(m, o.a, o.b) > (w + o.w) * 0.8 + 3) continue;
+      if (ptSeg(m, o.a, o.b) > (w + o.w) * 0.8 + 3) continue;
       const ol = dist(o.a, o.b) || 1;
       const cos = Math.abs(((b[0] - a[0]) * (o.b[0] - o.a[0]) + (b[1] - a[1]) * (o.b[1] - o.a[1])) / (len * ol));
       if (cos > 0.87) return true;
@@ -928,14 +907,6 @@ type FigPainter = Pick<Painter, 'face'>;
 const SKIN = '#e6c39a';
 const CLOTHES = ['#9b3b2e', '#b5763a', '#3b5a7a', '#6f8a45', '#8a6a4a', '#c9b37a', '#7a4a5a', '#e9e1cc', '#5f6d7a'];
 
-function inPoly(p: Pt[], x: number, y: number): boolean {
-  let inside = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    if ((p[i][1] > y) !== (p[j][1] > y) && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) inside = !inside;
-  }
-  return inside;
-}
-
 /** A point well inside a polygon (tried at random; null if none is found). */
 function inside(p: Pt[], r: () => number, margin: number): Pt | null {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -944,7 +915,7 @@ function inside(p: Pt[], r: () => number, margin: number): Pt | null {
   }
   for (let t = 0; t < 12; t++) {
     const x = x0 + (x1 - x0) * r(), y = y0 + (y1 - y0) * r();
-    if (inPoly(p, x, y) && [[margin, 0], [-margin, 0], [0, margin], [0, -margin]].every(([dx, dy]) => inPoly(p, x + dx, y + dy))) return [x, y];
+    if (pointInPoly(p, x, y) && [[margin, 0], [-margin, 0], [0, margin], [0, -margin]].every(([dx, dy]) => pointInPoly(p, x + dx, y + dy))) return [x, y];
   }
   return null;
 }
@@ -1069,7 +1040,7 @@ function staffage(P0: Painter, features: PlanFeature[], frame: LocalFrame, solid
         const n = 2 + Math.floor(r() * 2);
         for (let i = 0; i < n; i++) {
           const x = c[0] + (i - n / 2) * 4.5, y = c[1] + (r() - 0.5) * 3;
-          if (!inPoly(p, x, y)) continue;
+          if (!pointInPoly(p, x, y)) continue;
           const col = pick(r, CLOTHES), mm = r() < 0.7 ? m : -m;
           add(x, y, (k) => person(P, x, y, mm, col, 'bend', k));
         }
@@ -1084,14 +1055,14 @@ function staffage(P0: Painter, features: PlanFeature[], frame: LocalFrame, solid
       if (!c0) continue;
       for (let i = 0; i < n; i++) {
         const x = c0[0] + (r() - 0.5) * 22, y = c0[1] + (r() - 0.5) * 16;
-        if (!inPoly(p, x, y)) continue;
+        if (!pointInPoly(p, x, y)) continue;
         const m = r() < 0.5 ? 1 : -1;
         const col = animal === 'sheep' ? pick(r, ['#efeadc', '#e6dfcf', '#f2eee2', '#4f453d']) : pick(r, ['#8a6a4a', '#a88660', '#e6dfcf', '#5f4a3a']);
         add(x, y, (k) => beast(P, x, y, m, animal, col, k));
       }
       if (r() < 0.6) {
         const x = c0[0] + 9, y = c0[1] - 6, col = pick(r, CLOTHES);
-        if (inPoly(p, x, y)) add(x, y, (k) => person(P, x, y, -1, col, 'stand', k));
+        if (pointInPoly(p, x, y)) add(x, y, (k) => person(P, x, y, -1, col, 'stand', k));
       }
     } else if (kind === 'road' || kind === 'street' || kind === 'plaza' || kind === 'square') {
       if (kind === 'plaza' || kind === 'square') {
@@ -1182,11 +1153,11 @@ function gatehouses(
       const gap = dist(e1.p, e2.p);
       if (gap < 2 || gap > 22) continue;
       // A road through the gap, or ending in it (where the town's streets take over).
-      const m = mid(e1.p, e2.p);
+      const m = midpoint(e1.p, e2.p);
       const road = roadSegs.find((r) => crossing(r.a, r.b, e1.p, e2.p) || ptSeg(m, r.a, r.b) < Math.min(4, gap / 2));
       if (!road) continue;
       const u: Pt = [(e2.p[0] - e1.p[0]) / gap, (e2.p[1] - e1.p[1]) / gap];
-      add(mid(e1.p, e2.p), u, gap / 2 + 2.5, Math.max(e1.w, e2.w), road.w, village && Math.max(e1.w, e2.w) < 2);
+      add(midpoint(e1.p, e2.p), u, gap / 2 + 2.5, Math.max(e1.w, e2.w), road.w, village && Math.max(e1.w, e2.w) < 2);
     }
   }
   // Roads (not the streets that run inside the walls) that cross a wall with no gap.

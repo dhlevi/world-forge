@@ -7,17 +7,16 @@
  *
  * Proposed numbers, to tune in play.
  */
-import { inTheDeep } from '../camp';
-import { OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { inTheDeep } from '../camping/camp';
+import { objectId } from '@worldforge/core/local/tiles';
 import { check, DC, type Grade } from '../../actors/checks';
 import { defOf, itemName, makeItem, type Item } from '../../actors/items/item';
 import { carriedAge } from '../../actors/items/spoil';
 import { usePortion } from '../../rules/tasks';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
+import { SMOKE_FIRES } from '../../rules/fires';
 
-/** Fires to smoke over (lit). */
-const FIRES = new Set(['campfire', 'hearth', 'oven']);
 /** Hours to smoke a batch, and the most pieces in one. */
 const SMOKE_H = 6, BATCH = 10;
 /** Hours of dry weather that dry meat or fish on a rack. */
@@ -71,7 +70,7 @@ export class Preserving extends FieldWork {
     const g = this.g;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const x = g.px + dx, y = g.py + dy;
-      if (FIRES.has(OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '') && !this.s.homeWorks.at(x, y)) return true;
+      if (SMOKE_FIRES.has(g.map.objectName(x, y, g.z)) && !this.s.homeWorks.at(x, y)) return true;
     }
     return false;
   }
@@ -80,8 +79,8 @@ export class Preserving extends FieldWork {
     const g = this.g, inv = this.inv, out: TileAction[] = [];
     if (!inv || this.s.state.mode !== 'local') return out;
     const raw = this.raw();
-    const on = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '';
-    if (FIRES.has(on) && !this.s.homeWorks.at(x, y) && raw.length) out.push({ id: 'smoke', label: `Smoke the meat and fish you carry over the fire (Cooking, ${SMOKE_H} hours)` });
+    const on = g.map.objectName(x, y, g.z);
+    if (SMOKE_FIRES.has(on) && !this.s.homeWorks.at(x, y) && raw.length) out.push({ id: 'smoke', label: `Smoke the meat and fish you carry over the fire (Cooking, ${SMOKE_H} hours)` });
     // Hides and furs in the tan stretched on a frame to cure (docs/design/homestead.md, H1): a rack, at a camp.
     if (x === g.px && y === g.py && this.tanning().length) {
       const camp = g.z === null || inTheDeep(g) ? g.camps.at(x, y) : undefined, home = this.s.homesteads.at(x, y);
@@ -98,11 +97,7 @@ export class Preserving extends FieldWork {
   async act(what: string, x: number, y: number): Promise<void> {
     const g = this.g, a = this.s.player, inv = this.inv;
     if (!a || !inv) return;
-    const why = this.actions(x, y).find((t) => t.id === what)?.why;
-    if (why) {
-      this.s.say(why);
-      return;
-    }
+    if (this.refused(this.actions(x, y), what)) return;
     switch (what) {
       case 'smoke': {
         if (!this.fireBeside()) {
@@ -141,7 +136,7 @@ export class Preserving extends FieldWork {
       case 'frame': {
         if (!(await this.spend(45 * 60, 'Stretching hides on a frame'))) return;
         const r = check(a, 'hideworking', { difficulty: DC.easy, now: g.time });
-        if (OBJECT_TILES[g.map.objectAt(x, y, null)]?.name !== 'drying_rack') {
+        if (g.map.objectName(x, y, null) !== 'drying_rack') {
           const camp = g.camps.at(x, y);
           if (camp) g.camps.place(g, camp, x, y, 'drying_rack');
           else g.map.setObject(x, y, objectId('drying_rack')!);
@@ -165,7 +160,7 @@ export class Preserving extends FieldWork {
       case 'rack': {
         if (!(await this.spend(30 * 60, 'Putting up a drying rack'))) return;
         const r = check(a, 'survival', { difficulty: DC.easy, now: g.time });
-        if (OBJECT_TILES[g.map.objectAt(x, y, null)]?.name !== 'drying_rack') {
+        if (g.map.objectName(x, y, null) !== 'drying_rack') {
           const camp = g.camps.at(x, y);
           if (camp) g.camps.place(g, camp, x, y, 'drying_rack');
           else g.map.setObject(x, y, objectId('drying_rack')!);

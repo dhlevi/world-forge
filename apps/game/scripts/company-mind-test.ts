@@ -1,12 +1,12 @@
 /**
- * Minds of their own (docs/design/party.md, P4; game/party-mind.ts): what each cares about, and is moved by; moods and their
+ * Minds of their own (docs/design/party.md, P4; game/party/party-mind.ts): what each cares about, and is moved by; moods and their
  * reasons; likings, grudges and quarrels; the fire; souring, notice and being talked round; grief; and those who part, found again.
  */
 import { Skills } from '../src/actors/components/index';
 import { Inventory } from '../src/actors/items/inventory';
 import { exportParts, importParts } from '../src/game/session-parts';
 import { checkSave } from '../src/game/migrate';
-import type { Companion } from '../src/game/party';
+import type { Companion } from '../src/game/party/party';
 import type { PlaySession } from '../src/game/session';
 import type { PlacedPerson } from '../src/worker/protocol';
 import { homeDays, settlesChance } from '../src/rules/party';

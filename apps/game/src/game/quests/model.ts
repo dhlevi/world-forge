@@ -146,7 +146,7 @@ export interface QTask {
   /** Protect: how many hold it with the wanderer, and who. */
   allies?: number;
   mates?: PlacedPerson[];
-  /** Defeat: a great foe's, or one of their lieutenants (game/menaces.ts): which foe, and which camp of theirs. */
+  /** Defeat: a great foe's, or one of their lieutenants (game/story/menaces.ts): which foe, and which camp of theirs. */
   foe?: { id: string; camp: string };
   /** Protect: each coming (when, come, last looked at, seconds at what they came for, how it ended), and when last looked. */
   waves?: { at: number; came?: boolean; saw?: number; warned?: boolean; harm?: number; end?: 'held' | 'lost' }[];

@@ -111,7 +111,7 @@ export class Werefolk {
     return true;
   }
 
-  /** A silver blade's blow at a were (game/fights.ts): their wound the deeper. Returns the words, or null. */
+  /** A silver blade's blow at a were (game/combat/fights.ts): their wound the deeper. Returns the words, or null. */
   silver(r: Resident, weapon: Item | null): string | null {
     if (!weapon || weapon.stuff !== 'silver' || !this.isWere(r)) return null;
     this.mc.healthOf({ kind: 'person', r })?.hurt({ kind: 'burn', sev: SILVER_SEV, cause: 'silver', now: this.g.time });

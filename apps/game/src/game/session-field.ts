@@ -44,8 +44,7 @@ export function snareHere(ps: PlaySession): void {
     g.say('You have no snare wire.');
     return;
   }
-  if (wire.qty > 1) wire.qty -= 1;
-  else inv.drop(wire.uid);
+  inv.takeOne(wire);
   ps.snares.set(g.px, g.py, g.time);
   g.time += 5 * 60;
   ps.player?.get(Skills)?.practise('survival', 0.2, g.time);

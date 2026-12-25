@@ -1,5 +1,5 @@
 import { distKm } from './grid';
-import { hashString, mulberry32, type Rng } from './rng';
+import { hashString, mulberry32, pick, weighted } from './rng';
 import type { Settlement } from './settlements';
 import type { DeepKind, DeepNode, Underworld } from './underworld';
 import type { NameBank, Named } from '../names/names';
@@ -86,13 +86,6 @@ const DELVE_STANCE: Record<DeepTemplate, [Stance, number][]> = {
   deepgnome: [['trade', 4], ['alliance', 1]],
   fungusfolk: [['peace', 3], ['trade', 1]],
   greydwarf: [['war', 4], ['feud', 1]],
-};
-
-const pick = <T,>(r: Rng, a: T[]): T => a[Math.floor(r() * a.length) % a.length];
-const weighted = <T,>(r: Rng, opts: [T, number][]): T => {
-  let t = r() * opts.reduce((a, [, w]) => a + w, 0);
-  for (const [o, w] of opts) if ((t -= w) < 0) return o;
-  return opts[0][0];
 };
 
 /** Names a horror of the lowest deep (they have no names of their own; these are what others call them). */

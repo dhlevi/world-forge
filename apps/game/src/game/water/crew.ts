@@ -8,7 +8,7 @@
  * - **Kept:** paid whenever she is in port, as far as the purse goes; fed at sea from her stores, which take room in the hold.
  * - **Humour:** each has their own, moved every day by food, pay, work and company, and by what happens. Low, they grumble; lower,
  *   they leave at the next port; and at sea, enough of them, they mutiny.
- * - **Ashore:** any of them may come with the wanderer, as one of the company (game/party.ts, sort `crew`), and goes back to
+ * - **Ashore:** any of them may come with the wanderer, as one of the company (game/party/party.ts, sort `crew`), and goes back to
  *   their post when the wanderer goes aboard.
  *
  * A crew left with her lives on without the wanderer: in harbour on their wages, till they have waited too long for them; at anchor
@@ -32,13 +32,12 @@ import {
 import { HULLS, ROW_KM } from '../../rules/own-ship';
 import { NATURES } from '../../rules/party-mind';
 import { careFor } from '../../rules/treatment';
-import { cap, kmBetween, listAnd } from '../../util';
+import { cap, kmBetween, listAnd, DAY } from '../../util';
 import type { PlacedPerson } from '../../worker/protocol';
 import type { PlaySession } from '../session';
 import type { OwnShip, Ships } from './ships';
 import type { SeaEvent } from './voyages';
 
-const DAY = 86400;
 /** Fish as caught, or cleaned (not guts, nor a spear). */
 const FISHES = new RegExp(`^(${FISH.flatMap((f) => [fishIds(f.id).raw, fishIds(f.id).gutted]).join('|')})$`);
 

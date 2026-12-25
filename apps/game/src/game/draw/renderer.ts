@@ -10,7 +10,7 @@
  * the look's offset, drawn row by row from the top so that what stands lower on the screen is in
  * front, and animated pictures are turned over by the ticker.
  *
- * Height shows as levels (game/levels.ts). Normally the land is drawn as one surface: ground
+ * Height shows as levels (game/draw/levels.ts). Normally the land is drawn as one surface: ground
  * lower than the wanderer's is darker, a level at a time, and a line marks each change of level
  * (a ramp) or a rock face (a cliff). Looking up or down (`view`) draws a slice at that level, as
  * in Dwarf Fortress: ground above the slice is solid earth, ground below it is seen through the
@@ -52,9 +52,9 @@ import { TILE_PX, Tileset, N, E, S, W, type Look } from './tileset';
 import { ICE_DECOR, ICE_SAFE, WET_DECOR, wetAt, type GroundWet } from '../weather/wet';
 import { decorAt } from './decor';
 import { Glides } from './glide';
-import { levelOf, stepBetween } from '../levels';
+import { levelOf, stepBetween } from './levels';
 import { covers, roofPlane, type Roof } from '@worldforge/core/local/roofs';
-import type { RoofMode } from '../roofs-mode';
+import type { RoofMode } from './roofs-mode';
 import { TERRAIN_OF, blendsAt } from './terrain';
 import { WAYS_IN, type Game, type Fx } from '../game';
 
@@ -150,7 +150,7 @@ export class Renderer {
   private cursor = new Graphics();
   /** Rings round the ways in from the land (cave mouths, dungeons' steps) seen, so they stand out. */
   private marks = new Graphics();
-  /** What the wanderer makes out while attending (game/focus.ts), over the darkened map. */
+  /** What the wanderer makes out while attending (game/wanderer/focus.ts), over the darkened map. */
   private focus = new FocusLayer();
   /** What is in sight to be picked out then, as drawn. */
   private lit: Lit[] = [];
@@ -236,7 +236,7 @@ export class Renderer {
       if (sprite.texture !== tex) sprite.texture = tex;
     }
     this.place(now);
-    // Attending (game/focus.ts): all but what is made out darkens, and lightens again.
+    // Attending (game/wanderer/focus.ts): all but what is made out darkens, and lightens again.
     if (this.focus.animate(now)) {
       const tint = this.focus.tint();
       for (const c of [this.ground, this.blends, this.decor, this.snow, this.shadows, this.edges, this.objects, this.canopy, this.aloft, this.marks]) c.tint = tint;
@@ -427,7 +427,7 @@ export class Renderer {
     if (this.shown?.focus()) this.lit.push({ sprite, kind, sx, sy });
   }
 
-  /** Focused senses (game/focus.ts): what is easily overlooked, things, the living, tracks, sounds and smells. */
+  /** Focused senses (game/wanderer/focus.ts): what is easily overlooked, things, the living, tracks, sounds and smells. */
   private drawFocus(game: Game, vis: Uint8Array): void {
     const f = this.view === 0 ? game.focus() : null;
     if (f) for (let i = 0; i < vis.length; i++) {
@@ -809,7 +809,7 @@ export class Renderer {
     }
   }
 
-  /** The post of a homestead (a rag tied to it), and pegs and cord about each building planned there and not yet built, its doorway left open (game/homestead.ts). */
+  /** The post of a homestead (a rag tied to it), and pegs and cord about each building planned there and not yet built, its doorway left open (game/home/homestead.ts). */
   private drawHomeMarks(game: Game): void {
     const m = game.homeMarks(), T = TILE_PX, G = this.marks;
     if (!m) return;
@@ -1082,7 +1082,7 @@ export class Renderer {
     if (!slice) {
       for (let i = 0; i < this.cols * this.rows; i++) {
         const tx = (i % this.cols) - this.ox, ty = Math.floor(i / this.cols) - this.oy;
-        if (Number.isNaN(levels[i]) || !WAYS_IN.has(OBJECT_TILES[game.map.objectAt(tx, ty, null)]?.name ?? '')) continue;
+        if (Number.isNaN(levels[i]) || !WAYS_IN.has(game.map.objectName(tx, ty, null))) continue;
         const x = (i % this.cols) * TILE_PX, y = Math.floor(i / this.cols) * TILE_PX;
         this.marks.circle(x + TILE_PX / 2, y + TILE_PX / 2, TILE_PX * 0.8).stroke({ color: 0xffd060, width: 1.5 / z, alpha: vis[i] ? 0.85 : 0.45 });
       }

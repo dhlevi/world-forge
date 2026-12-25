@@ -19,7 +19,7 @@
  *
  * Proposed numbers, to tune in play.
  */
-import { GROUND_TILES, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { Magic, type SpellData } from '../../actors/components/index';
 import { FOOD, GOOD } from '../../actors/data/goods';
 import { setFistsInstead } from '../../rules/combat';
@@ -28,9 +28,9 @@ import { FLAME_SPREAD, growsPlants, NO_MEND_PER, NO_MEND_S, PIT_FALL, scriesPlac
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { chebXY } from '../../util';
 import type { Resident } from '../../world/population';
-import type { Animal } from '../../world/fauna';
-import type { Spellcasting, Struck } from './magic';
+import type { Spellcasting } from './magic';
 import type { PlaySession } from '../session';
+import type { Struck } from '../combat/struck';
 
 export interface LooseEndsSave {
   /** Fields grown by magic: the market's id, and until when (the season's end). */
@@ -48,7 +48,7 @@ const PITS = new Set(['pit', 'pit_dug', 'pit_sprung']);
 export class LooseEnds {
   /** Fields grown, by their market's id: until when. */
   private fields = new Map<string, number>();
-  /** Those walking water (persons by id, beasts by id): until when. */
+  /** The people walking on water, by id, until when (a beast keeps its own: world/fauna.ts, `waterwalk`). */
   private walkers = new Map<string, number>();
   private flew = false;
 
@@ -77,6 +77,8 @@ export class LooseEnds {
     // A phantasm on the wanderer (a hostile mage's Alter with an Illusion, cast at them).
     if (sp.effect === 'alter' && compoundOf(sp)?.id === 'illusion' && struck.length === 1 && struck[0].kind === 'self' && emitDef(sp.emit)?.kind !== 'self') {
       if (this.magic()?.has('truesight', this.g.time)) return `${sp.name} reaches for your mind, but you see it for the lie it is.`;
+      const kept = this.mc.mindKept(power);
+      if (kept) return `${sp.name} reaches for your mind, and ${kept}.`;
       this.mc.state({ kind: 'phantasm', until: this.g.time + 30 + power * 10, power, spell: sp.name });
       return `${sp.name} fills your sight with things that are not there.`;
     }
@@ -133,8 +135,8 @@ export class LooseEnds {
     if (waterWalkOther(sp) && others.length) {
       const until = now + Math.max(60, Math.min(3600, this.mc.lasts(sp)));
       for (const t of others) {
-        this.walkers.set(t.kind === 'person' ? `p:${t.r.p.id}` : t.kind === 'beast' ? t.a.id : '', until);
-        if (t.kind === 'beast') t.a.waterwalk = until;
+        if (t.kind === 'person') this.walkers.set(t.r.p.id, until);
+        else if (t.kind === 'beast') t.a.waterwalk = until;
       }
       out.push(`${others.map((t) => this.mc.nameOf(t)).join(' and ')} will walk on water`);
     }
@@ -148,7 +150,7 @@ export class LooseEnds {
     if (!growsPlants(sp)) return null;
     const g = this.g;
     const crops = tiles.filter(([x, y]) => {
-      const gr = GROUND_TILES[g.map.groundAt(x, y, g.z)]?.name ?? '', ob = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '';
+      const gr = g.map.groundName(x, y, g.z), ob = g.map.objectName(x, y, g.z);
       return gr === 'field' || gr === 'vineyard' || gr === 'garden_bed' || ob === 'crops';
     }).length;
     if (!crops) return null;
@@ -175,17 +177,12 @@ export class LooseEnds {
 
   /** Whether a person walks on water now (world/population.ts asks). */
   walksWater(r: Resident): boolean {
-    return (this.walkers.get(`p:${r.p.id}`) ?? 0) > this.g.time;
-  }
-
-  /** Whether a beast walks on water now (world/fauna.ts asks). */
-  beastWalksWater(a: Animal): boolean {
-    return (this.walkers.get(a.id) ?? 0) > this.g.time;
+    return (this.walkers.get(r.p.id) ?? 0) > this.g.time;
   }
 
   // ---- Phantasms -------------------------------------------------------------------------------------
 
-  /** Whether the wanderer's blow goes at a phantasm (game/fights.ts asks). */
+  /** Whether the wanderer's blow goes at a phantasm (game/combat/fights.ts asks). */
   phantasmMiss(): boolean {
     const m = this.magic(), now = this.g.time;
     return !!m?.has('phantasm', now) && !m.has('truesight', now) && this.g.dice.random() < PHANTASM;
@@ -216,7 +213,7 @@ export class LooseEnds {
     // Flight ended over a pit or deep water: down the wanderer goes.
     const flying = this.mc.levitating();
     if (this.flew && !flying && this.s.state.mode === 'local') {
-      const on = OBJECT_TILES[g.map.objectAt(g.px, g.py, g.z)]?.name ?? '', gr = GROUND_TILES[g.map.groundAt(g.px, g.py, g.z)];
+      const on = g.map.objectName(g.px, g.py, g.z), gr = GROUND_TILES[g.map.groundAt(g.px, g.py, g.z)];
       if (PITS.has(on)) {
         this.s.health()?.hurt({ kind: 'bruise', sev: PIT_FALL, cause: 'a fall into a pit', now });
         g.say('The magic that bore you up gives out, and you fall into the pit below!', undefined, 'hurt');

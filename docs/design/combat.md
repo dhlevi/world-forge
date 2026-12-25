@@ -252,7 +252,7 @@ animals, fear and flight, the watch, predators that are threats only until this 
    minutes, to the liver within the hour, and for a small beast a stab through the head as the
    brain (`actors/health.ts`, `trauma`, `mortal`). A bird that has lost much blood or a wing
    comes down and lies where it falls (`world/fauna.ts`, `grounded`).
-   *Shoving (4 December 2026, from play; `game/feats.ts`):* a person or a beast beside the
+   *Shoving (4 December 2026, from play; `game/combat/feats.ts`):* a person or a beast beside the
    wanderer can be shoved a tile away, from the skill menu (**Shove the wolf (Athletics: 52 in
    100)**) or in a fight (P). It is an Athletics check, easy against one not looking for it (one
    untried has about two chances in five against a man going about his business), harder against
@@ -333,7 +333,7 @@ A long blade the beginner barely knows (12.8) still does badly against three kob
 
 A sleeping bison was as hard for a beginner to hit as a waking one: its dodging fell to nothing, but
 the chance stayed the beginner's skill against an easy mark, about one in two. Now
-(`rules/combat.ts`, `strikeTerms` and `strikeBeast`; `game/fights.ts`, `targetOf`):
+(`rules/combat.ts`, `strikeTerms` and `strikeBeast`; `game/combat/fights.ts`, `targetOf`):
 
 - **Helpless** (asleep, senseless, down, bound, or held or put to sleep by a spell): no dodging and no
   guard, 45 to strike, the blow always on the part aimed at, and twice as deep. A beginner's knife
@@ -355,7 +355,7 @@ the world's history stays.
 - **The frame:** the world is laid out in the old game's frame (its start: worker `start` with
   `home`), and the new character set down at their own home (core local/chunk.ts, `startTile`
   about a tile). The save keeps both: `start` (the frame) and `home`.
-- **What stays** (game/heritage.ts): the land (objects changed, burnt and dug ground, fallen roofs,
+- **What stays** (game/story/heritage.ts): the land (objects changed, burnt and dug ground, fallen roofs,
   things left, fires, beasts gone or wounded, herbs gathered, veins worked); the dead; the people's
   own records before the law; outbreaks and vermin; the markets and realms; the places below,
   lifted curses, labyrinths and households; and the old wanderer's body where they fell, with all

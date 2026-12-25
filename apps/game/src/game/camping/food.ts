@@ -2,7 +2,7 @@
 import { check, DC, type Grade } from '../../actors/checks';
 import { Skills } from '../../actors/components';
 import { itemName, makeItem } from '../../actors/items/item';
-import { DEEP_BELOW, type CampData } from '../camp';
+import { DEEP_BELOW, type CampData } from './camp';
 import { sharedWork } from '../../rules/party-keep';
 import { done, give, pass, type CampCtx, type Result } from './context';
 

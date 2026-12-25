@@ -83,10 +83,6 @@ const SPICE_VALUE: Record<string, number> = { mustard: 2, coriander: 2, cumin: 3
 /** Days each keeps (actors/items/spoil.ts). */
 export const CROP_KEEPS: Record<string, number> = { ...Object.fromEntries(Object.entries(FOODS).map(([id, f]) => [id, f[4]])), pottage: 2, porridge: 1.5 };
 
-/** The vegetables a pottage can be made of. */
-export const POT_VEG = Object.keys(FOODS).filter((id) => id !== 'grape');
-export const GRAINS = CROPS.filter((c) => c.kind === 'grain').map((c) => c.id);
-
 /** The items of the crops: seed, sheaves, grain, vegetables and spices. */
 export function cropItems(): unknown[] {
   const out: unknown[] = [];

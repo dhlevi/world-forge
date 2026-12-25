@@ -124,7 +124,7 @@ export interface TaskSpec {
   set?: 'wagon' | 'fold' | 'camp' | 'store' | 'bar';
   /** Protect: how many hold it with the wanderer. */
   allies?: number;
-  /** Defeat: the great foe the quest is about (words.menace): at their hold, or one of their lieutenants (game/menaces.ts). */
+  /** Defeat: the great foe the quest is about (words.menace): at their hold, or one of their lieutenants (game/story/menaces.ts). */
   foe?: 'seat' | 'c0' | 'c1';
   keeper?: string;
   /** Protect: how many come at a time, and how often (a role's beasts, if `role` is a species); rescue, sabotage: how many hold it. */
@@ -220,7 +220,7 @@ export interface Template {
   posts?: string;
   /** Posted before all else where it holds (the watch's bounty on a vampire or a were). */
   urgent?: boolean;
-  /** Posted only for a great foe at work about (game/menaces.ts), from which step of theirs, and until which. */
+  /** Posted only for a great foe at work about (game/story/menaces.ts), from which step of theirs, and until which. */
   menace?: [number, number];
   asks?: string;
   /** Days until something is due (a debt), from when it was taken (an obligation may set its own). */
@@ -267,3 +267,12 @@ export const KIN: RoleSpec = { source: 'obligationKin', onMissing: 'abort', onIn
 export const LATER: RoleSpec = { source: 'later', optional: true, onMissing: 'skip', onInvalidated: 'ignore' };
 export const PAID: BeatSpec = { id: 'paid', kind: 'aftermath', title: 'Paid', tasks: [], next: null };
 export const DONE: BeatSpec = { id: 'done', kind: 'aftermath', title: 'Done', tasks: [], next: null };
+
+/** Parts that several quests have alike: a spot out in the country with what lies there; one taken, and the town they are brought home to; and the bringing. */
+export const spot = (kinds: string) => ({ source: 'struckSpot', kinds, onMissing: 'abort', onInvalidated: 'ignore' }) as const;
+export const CAPTIVE = { source: 'captive', onMissing: 'abort', onInvalidated: 'fail' } as const;
+export const HOME = { source: 'giverTown', onMissing: 'abort', onInvalidated: 'ignore' } as const;
+export const BROUGHT_HOME: Template['beats'] = [
+  { id: 'home', kind: 'complication', title: 'The way home', tasks: [{ type: 'escort', role: 'captive', deliverTo: 'home', label: 'Bring {captive} safely home to {home}' }], next: 'word' },
+  { id: 'word', kind: 'aftermath', title: 'Home again', tasks: [{ type: 'talk', role: 'giver', label: 'Tell {giver} that {captive} is home' }], next: null },
+];

@@ -6,7 +6,6 @@
  */
 import type { Pictured } from './item-icons';
 import { reactive } from 'vue';
-import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import type { Actor } from '../actors/actor';
 import { itemName } from '../actors/items/item';
@@ -15,6 +14,7 @@ import { CRAFT_NAMES, inputWords, outputWords, skillName, BENCHES, OWN_ONLY } fr
 import type { CraftOption } from '../game/crafting';
 import type { PlayScreen } from './play';
 import CraftingView from './views/CraftingView.vue';
+import { FollowingScreen } from './following';
 
 /** A recipe as a row of the window. */
 export interface CraftRow {
@@ -35,8 +35,7 @@ export interface CraftRow {
   unlearnt?: 'workout' | 'teach';
 }
 
-
-export class CraftingScreen extends Screen {
+export class CraftingScreen extends FollowingScreen {
   readonly view = CraftingView;
   popup = true;
   /** The tab last looked at (the skill), kept while the game runs. */
@@ -53,8 +52,8 @@ export class CraftingScreen extends Screen {
     super();
   }
 
-  enter(): void {
-    this.whileOpen(this.actor.watch(() => this.state.version++));
+  protected followed() {
+    return this.actor;
   }
 
   /** The rows, the ones that can be made first within each craft. */

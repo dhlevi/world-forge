@@ -1,10 +1,10 @@
 /**
  * People and beasts shown walking from tile to tile (game/draw/glide.ts), one keeping pace with the wanderer keeping their
- * place on the screen; and the wanderer's own people kept out of the way of a blow (game/fights.ts, `own`; game/foes.ts, `nextFoe`).
+ * place on the screen; and the wanderer's own people kept out of the way of a blow (game/combat/fights.ts, `own`; game/combat/foes.ts, `nextFoe`).
  */
 import { Skills } from '../src/actors/components/index';
 import { Glides } from '../src/game/draw/glide';
-import { nextFoe } from '../src/game/foes';
+import { nextFoe } from '../src/game/combat/foes';
 import { finish, flatSession, FX as CX, FY, ok, person } from './harness';
 
 {

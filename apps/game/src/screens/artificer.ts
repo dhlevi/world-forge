@@ -4,7 +4,6 @@
  * wanderer's imbued things, laying a spell in one of them to order, and the bench let by the hour.
  */
 import { reactive } from 'vue';
-import { Screen } from '../engine/screens';
 import { moneyText } from '../actors/components';
 import { Inventory } from '../actors/items/inventory';
 import { itemName } from '../actors/items/item';
@@ -14,8 +13,9 @@ import type { SitePlace } from '../worker/protocol';
 import { ImbueScreen } from './imbue';
 import type { PlayScreen } from './play';
 import ArtificerView from './views/ArtificerView.vue';
+import { FollowingScreen } from './following';
 
-export class ArtificerScreen extends Screen {
+export class ArtificerScreen extends FollowingScreen {
   readonly view = ArtificerView;
   popup = true;
   readonly state = reactive({ message: '', version: 0 });
@@ -24,9 +24,8 @@ export class ArtificerScreen extends Screen {
     super();
   }
 
-  enter(): void {
-    const a = this.play.player;
-    if (a) this.whileOpen(a.watch(() => this.state.version++));
+  protected followed() {
+    return this.play.player;
   }
 
   private get im() {

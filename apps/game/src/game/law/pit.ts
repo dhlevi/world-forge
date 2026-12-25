@@ -9,7 +9,7 @@
  * Part of the prison (game/law/prison.ts), whose data it keeps (`PrisonData`: inPit, stone, tunnel,
  * mate). Proposed numbers, to tune in play.
  */
-import { objectId, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { objectId } from '@worldforge/core/local/tiles';
 import { Inventory } from '../../actors/items/inventory';
 import { Skills } from '../../actors/components/index';
 import { check } from '../../actors/checks';
@@ -83,7 +83,7 @@ export class PrisonPit {
     [g.px, g.py] = pit.cell.tiles[0];
     // Its door locked again, if it was opened.
     const locked = objectId('door_locked');
-    if (locked !== undefined && OBJECT_TILES[g.map.objectAt(pit.cell.door[0], pit.cell.door[1], pit.z)]?.name !== 'door_locked') g.map.setObjectAt(pit.cell.door[0], pit.cell.door[1], pit.z, locked);
+    if (locked !== undefined && g.map.objectName(pit.cell.door[0], pit.cell.door[1], pit.z) !== 'door_locked') g.map.setObjectAt(pit.cell.door[0], pit.cell.door[1], pit.z, locked);
     this.prison.tell([`${why} You are taken down to the pit of ${d.prison} and shut in a cell there, behind a door with no window. ${first ? 'You are not alone in it: another prisoner looks up at you from the straw.' : 'Your cellmate looks up as the door shuts.'}`]);
     this.ensureMate();
     g.refresh();
@@ -137,7 +137,7 @@ export class PrisonPit {
   watch(): void {
     const d = this.prison.d, g = this.g;
     if (!d?.inPit || d.stone || d.walled || !d.pit || g.z !== d.pit.z || !g.map.loaded(d.pit.stone[0], d.pit.stone[1])) return;
-    if (OBJECT_TILES[g.map.objectAt(d.pit.stone[0], d.pit.stone[1], d.pit.z)]?.name === 'door_secret') return;
+    if (g.map.objectName(d.pit.stone[0], d.pit.stone[1], d.pit.z) === 'door_secret') return;
     this.found(false);
   }
 
@@ -147,7 +147,7 @@ export class PrisonPit {
     d.stone = true;
     if (m) m.trusts = true;
     const door = objectId('door');
-    if (door !== undefined && OBJECT_TILES[g.map.objectAt(d.pit!.stone[0], d.pit!.stone[1], d.pit!.z)]?.name === 'door_secret') g.map.setObjectAt(d.pit!.stone[0], d.pit!.stone[1], d.pit!.z, door);
+    if (door !== undefined && g.map.objectName(d.pit!.stone[0], d.pit!.stone[1], d.pit!.z) === 'door_secret') g.map.setObjectAt(d.pit!.stone[0], d.pit!.stone[1], d.pit!.z, door);
     const who = m?.name.split(' ')[0] ?? 'Your cellmate';
     this.prison.tell([
       shown

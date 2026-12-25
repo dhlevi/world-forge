@@ -15,10 +15,11 @@
  * the same tunnel always has the same branches. A branch leaves its stop on the left of the way
  * from the tunnel's first end (`a`); a waypoint's chamber lies on the right (local/deep.ts).
  */
-import { hashString, mulberry32 } from './rng';
-import type { DeepNode, DeepTunnel, Underworld } from './underworld';
+import { hashString, mulberry32, pick } from './rng';
+import type { DeepNode, Underworld } from './underworld';
 import { CULTURES } from '../names/cultures';
 import { DMath } from '../dmath';
+import { alongTunnel, tunnelParts } from './deep-line';
 
 export type BranchKind = 'hamlet' | 'crystal' | 'mushroom' | 'shore' | 'outpost' | 'den' | 'maze' | 'dead';
 /** What a hamlet lives by. */
@@ -52,34 +53,6 @@ export const HAMLET_KM = 90;
 const HAMLETS_AT_END = 1;
 /** The chance of a branch to some other place at a stop, away from the hamlets. */
 const BRANCH_CHANCE = 0.12;
-
-/** How many stretches a tunnel is cut into (as local/deep.ts tunnelParts: one stop every 8 km or so). */
-const partsOf = (t: DeepTunnel) => Math.max(1, Math.round(t.km / 8));
-
-const pick = <T,>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length];
-
-/** The point a share `f` of the way along a tunnel's line, and its heading there (east and north, a unit). */
-function along(t: DeepTunnel, f: number): { lon: number; lat: number; dir: [number, number] } {
-  const pts = t.pts, k = Math.max(0.1, DMath.cos((pts[0][1] * Math.PI) / 180));
-  const seg: number[] = [];
-  let total = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const d = DMath.hypot2((pts[i][0] - pts[i - 1][0]) * k, pts[i][1] - pts[i - 1][1]);
-    seg.push(d);
-    total += d;
-  }
-  let want = Math.max(0, Math.min(1, f)) * total;
-  for (let i = 1; i < pts.length; i++) {
-    const d = seg[i - 1];
-    if (want <= d || i === pts.length - 1) {
-      const q = d > 0 ? Math.min(1, want / d) : 0;
-      const ex = (pts[i][0] - pts[i - 1][0]) * k, ny = pts[i][1] - pts[i - 1][1], n = DMath.hypot2(ex, ny) || 1;
-      return { lon: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * q, lat: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * q, dir: [ex / n, ny / n] };
-    }
-    want -= d;
-  }
-  return { lon: pts[0][0], lat: pts[0][1], dir: [1, 0] };
-}
 
 const PRE = ['Glow', 'Spore', 'Black', 'Grey', 'Still', 'Drip', 'Cold', 'Pale', 'Echo', 'Moss', 'Ember', 'Silt', 'Lantern', 'Deep', 'Low', 'Hush'];
 const SUF: Record<HamletTrade, string[]> = {
@@ -120,7 +93,7 @@ export function branchesOf(u: Underworld, ti: number): DeepBranch[] {
   m.set(ti, out);
   const t = u.tunnels[ti];
   if (!t || t.b < 0 || t.tier === 2) return out;
-  const parts = partsOf(t), part = t.km / parts;
+  const parts = tunnelParts(t), part = t.km / parts;
   const ends = [u.nodes[t.a], u.nodes[t.b]];
   const hamlets = [0, 0];
   for (let k = 1; k < parts; k++) {
@@ -145,7 +118,7 @@ export function branchesOf(u: Underworld, ti: number): DeepBranch[] {
       }
     }
     if (!kind) continue;
-    const p = along(t, k / parts);
+    const p = alongTunnel(t, k / parts);
     // To the left of the way from `a`.
     const dir: [number, number] = [-p.dir[1], p.dir[0]];
     const len = kind === 'hamlet' ? 0.8 + 1.4 * r() : kind === 'dead' ? 0.2 + 0.5 * r() : 0.4 + 1.4 * r();

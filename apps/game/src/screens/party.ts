@@ -4,7 +4,7 @@
  */
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
-import type { Companion, Recruit } from '../game/party';
+import type { Companion, Recruit } from '../game/party/party';
 import { ORDERS, type Order, type Terms } from '../rules/party';
 import type { SiteInfo, SitePlace } from '../worker/protocol';
 import type { PlayScreen } from './play';

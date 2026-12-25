@@ -1,7 +1,7 @@
 /**
  * The road (from play, 23 December 2026; docs/design/navigation.md, Following a road): the roads and tracks as ways to follow and the
- * fingerposts at their forks (core local/way-net.ts), read on foot (game/fingerposts.ts); and following a road on the travel map
- * from fork to fork (game/wayfaring.ts).
+ * fingerposts at their forks (core local/way-net.ts), read on foot (game/travel/fingerposts.ts); and following a road on the travel map
+ * from fork to fork (game/travel/wayfaring.ts).
  */
 import { generateWorld } from '@worldforge/core/gen/world';
 import { distKm } from '@worldforge/core/gen/grid';

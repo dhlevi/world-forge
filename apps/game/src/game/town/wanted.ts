@@ -11,6 +11,7 @@ import { portraitOf, type PortraitSpec } from '../draw/portrait';
 import { moneyWords } from '../quests/words';
 import type { SiteInfo } from '../../worker/protocol';
 import type { PlaySession } from '../session';
+import { cap } from '../../util';
 
 /** A poster: written like any notice (screens/notices.ts), with a face and a price. */
 export interface Poster {
@@ -112,4 +113,3 @@ function outlaw(site: SiteInfo, rnd: () => number, key: string): Poster {
   };
 }
 
-const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t);

@@ -32,7 +32,6 @@
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { CULTURES } from '@worldforge/core/names/cultures';
-import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { Inventory } from '../actors/items/inventory';
 import { tieKey } from '../actors/creation/hooks';
 import type { Resident } from '../world/population';
@@ -60,7 +59,7 @@ const KINDS: Record<EventKind, EventKindDef> = {
   cart: CART, wounded: WOUNDED, wolfboy: WOLFBOY, pedlar: PEDLAR, caravan: CARAVAN, lost: LOST,
   thief: THIEF, brawl: BRAWL, fire: FIRE, festival: FESTIVAL, cry: CRY, drunk: DRUNK, collector: COLLECTOR,
   rival: RIVAL, feud: FEUD, messenger: MESSENGER, patrol: PATROL, camp: CAMP, wardens: WARDENS, pilgrims: PILGRIMS, hunters: HUNTERS, slayers: SLAYERS, adventurer: ADVENTURER, comrade: COMRADE, refugees: REFUGEES,
-  // Those who come to the wanderer's homestead (H7), sent by game/home-world.ts, not by the storyteller.
+  // Those who come to the wanderer's homestead (H7), sent by game/home/home-world.ts, not by the storyteller.
   guest: GUEST, beggar: BEGGAR, hawker: HAWKER, raiders: RAIDERS, taxman: TAXMAN, bailiffs: BAILIFFS, settlers: SETTLERS,
 };
 
@@ -151,7 +150,7 @@ export class Events {
     const g = this.g;
     if (this.s.justice.settlement()) return 'town';
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
-      const n = GROUND_TILES[g.map.groundAt(g.px + dx, g.py + dy, null)]?.name ?? '';
+      const n = g.map.groundName(g.px + dx, g.py + dy, null);
       if (/^(road|track|cobbles|path|bridge)$/.test(n)) return 'road';
     }
     return 'wilds';
@@ -178,7 +177,7 @@ export class Events {
       if (poor && (k === 'cart' || k === 'wolfboy' || k === 'fire')) w *= 2;
       if (k === 'rival' && !this.rivalAway()) continue;
       if (k === 'feud' && !this.feudAway()) continue;
-      // Others in the trade, where there are any about (game/rivals.ts).
+      // Others in the trade, where there are any about (game/story/rivals.ts).
       if (k === 'adventurer' && !this.s.rivals.meetable().length) continue;
       if (k === 'messenger' && !this.s.life.ties().length) continue;
       // Men of a house come to collect a debt overdue to it, in its town (game/town/vice.ts; N5).
@@ -202,7 +201,7 @@ export class Events {
       if (k === 'wardens' && (war || !this.s.desertion.here())) continue;
       out.push([k, WAYFARER_W[k]]);
     }
-    // Those a great foe has burnt out of their homes (game/menaces.ts).
+    // Those a great foe has burnt out of their homes (game/story/menaces.ts).
     if (where === 'road' && this.s.menaces.flight() && (this.last.refugees ?? -1e12) <= now - AGAIN_D * 86400) out.push(['refugees', REFUGEES_W]);
     // Bounty hunters, on the roads and in the wilds of the realm whose gaol the wanderer broke out of (J4).
     const f = this.s.prison.fugitive;

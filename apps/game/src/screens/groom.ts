@@ -1,17 +1,17 @@
 /**
- * Grooming (game/grooming.ts), over the map (Shift+G) or at a barber's in town: how the hair and
+ * Grooming (game/wanderer/grooming.ts), over the map (Shift+G) or at a barber's in town: how the hair and
  * the beard are worn now, and the ways their length allows.
  */
 import { reactive } from 'vue';
-import { Screen } from '../engine/screens';
 import type { Actor } from '../actors/actor';
 import { Inventory } from '../actors/items/inventory';
-import { groom, groomOptions, tidy, type GroomOption, type GroomResult, type GroomWhat } from '../game/grooming';
+import { groom, groomOptions, tidy, type GroomOption, type GroomResult, type GroomWhat } from '../game/wanderer/grooming';
 import { portraitOf, type PortraitSpec } from '../game/draw/portrait';
 import type { PlayScreen } from './play';
 import GroomView from './views/GroomView.vue';
+import { FollowingScreen } from './following';
 
-export class GroomScreen extends Screen {
+export class GroomScreen extends FollowingScreen {
   readonly view = GroomView;
   popup = true;
   readonly state = reactive({ message: '', version: 0 });
@@ -20,9 +20,8 @@ export class GroomScreen extends Screen {
     super();
   }
 
-  /** The view follows the wanderer: it is drawn again after each change to them. */
-  enter(): void {
-    this.whileOpen(this.actor.watch(() => this.state.version++));
+  protected followed() {
+    return this.actor;
   }
 
   options(what: GroomWhat): GroomOption[] {

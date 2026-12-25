@@ -78,7 +78,7 @@ export class Boarding {
   get fighting(): boolean {
     return !!this.b?.laid && !this.b.over;
   }
-  /** Whether one is of the crew, the wanderer's side while pirates are on deck (game/threats.ts, game/party-fight.ts). */
+  /** Whether one is of the crew, the wanderer's side while pirates are on deck (game/combat/threats.ts, game/party/party-fight.ts). */
   ours(id: string): boolean {
     return this.fighting && !this.against(id) && (this.deck.data?.roles[id] ?? 'passenger') !== 'passenger';
   }
@@ -295,7 +295,7 @@ export class Boarding {
     }
   }
 
-  /** A blow struck by the wanderer (game/fights.ts). */
+  /** A blow struck by the wanderer (game/combat/fights.ts). */
   struck(foe: string): void {
     if (this.b?.foes.includes(foe)) this.b.stood = true;
   }
@@ -406,7 +406,7 @@ export class Boarding {
     g.refresh();
   }
 
-  /** All of it let go, unsaid (the map under it is gone: game/party-fate.ts, game/water/deck.ts). */
+  /** All of it let go, unsaid (the map under it is gone: game/party/party-fate.ts, game/water/deck.ts). */
   forget(): void {
     if (this.s.voyages.v) this.s.voyages.v.board = undefined;
     this.was = [];

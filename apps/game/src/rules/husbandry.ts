@@ -1,7 +1,7 @@
 /**
  * The beasts and bees of a homestead (docs/design/homestead.md, H5): what each kind eats and gives, how
- * it breeds, and how a day goes over it. The beasts themselves are in game/livestock.ts, the mangers,
- * troughs, henhouses and hives in game/home-works.ts. Proposed numbers, to tune in play.
+ * it breeds, and how a day goes over it. The beasts themselves are in game/home/livestock.ts, the mangers,
+ * troughs, henhouses and hives in game/home/home-works.ts. Proposed numbers, to tune in play.
  *
  * A day's **feed** is counted in bundles of hay (0.8 kg here, a token for what it stands for): grazers
  * take it from the grass of their pen as it grows, and from hay when it does not.

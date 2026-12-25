@@ -20,7 +20,7 @@
  *
  * Proposed numbers, to tune in play.
  */
-import { G, GROUND_TILES, O, OBJECT_TILES } from '@worldforge/core/local/tiles';
+import { G, GROUND_TILES, O } from '@worldforge/core/local/tiles';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { check, DC } from '../../actors/checks';
 import { Skills } from '../../actors/components/index';
@@ -59,11 +59,7 @@ export class Digging extends FieldWork {
   private dams: Dam[] = [];
 
   private groundName(x: number, y: number, z: number | null): string {
-    return GROUND_TILES[this.g.map.groundAt(x, y, z)]?.name ?? '';
-  }
-
-  private objAt(x: number, y: number, z: number | null): string {
-    return OBJECT_TILES[this.g.map.objectAt(x, y, z)]?.name ?? 'none';
+    return this.g.map.groundName(x, y, z);
   }
 
   /** The digging tool carried: a pick (anything), or a spade or shovel (earth only). */
@@ -97,7 +93,7 @@ export class Digging extends FieldWork {
     if (!near) return out;
     const t = this.tool(), z = g.z;
     // A shaft, where the wanderer stands.
-    if (here && this.objAt(x, y, z) === 'none') {
+    if (here && this.objOn(x, y, z) === 'none') {
       const gd = this.groundName(x, y, z), earth = this.earthAt(x, y, z);
       const diggable = earth || ROCKY.test(gd) || (z !== null && gd === 'cave_floor');
       if (diggable && !/^floor_|^planks$|^bridge/.test(gd)) {
@@ -111,18 +107,18 @@ export class Digging extends FieldWork {
     }
     // A tunnel, and a prop, below the land.
     if (z !== null && !here) {
-      const wall = !g.map.hasFloor(x, y, z) || WALLS.has(this.objAt(x, y, z));
+      const wall = !g.map.hasFloor(x, y, z) || WALLS.has(this.objOn(x, y, z));
       if (wall && (x === g.px || y === g.py)) {
         const earth = this.earthAt(x, y, z);
         out.push({ id: 'dig:tunnel', label: `Dig a way through the ${earth ? 'earth' : 'rock'} (Mining, about ${Math.round(this.hours(earth ? TUNNEL_H.earth : TUNNEL_H.rock) * 10) / 10} hours)`, why: !t.pick && !(earth && t.spade) ? (earth ? 'You need a spade, a shovel or a pick.' : 'You need a pick to cut the rock.') : null });
       }
     }
-    if (z !== null && g.map.hasFloor(x, y, z) && this.objAt(x, y, z) === 'none' && g.map.passable(x, y)) out.push({ id: 'dig:prop', label: 'Set a pit prop here (a pole)', why: this.count('pole') ? null : 'You need a pole to make a prop.' });
+    if (z !== null && g.map.hasFloor(x, y, z) && this.objOn(x, y, z) === 'none' && g.map.passable(x, y)) out.push({ id: 'dig:prop', label: 'Set a pit prop here (a pole)', why: this.count('pole') ? null : 'You need a pole to make a prop.' });
     // A ditch and a dam, on the land.
     if (z === null && !here) {
       const gd = this.groundName(x, y, null);
-      if (SOFT.test(gd) && this.objAt(x, y, null) === 'none') out.push({ id: 'dig:ditch', label: `Dig a ditch (an hour)`, why: t.spade || t.pick ? null : 'You need a spade, a shovel or a pick.' });
-      if ((gd === 'river' || gd === 'water_shallow') && this.objAt(x, y, null) === 'none' && this.flowing(x, y)) {
+      if (SOFT.test(gd) && this.objOn(x, y, null) === 'none') out.push({ id: 'dig:ditch', label: `Dig a ditch (an hour)`, why: t.spade || t.pick ? null : 'You need a spade, a shovel or a pick.' });
+      if ((gd === 'river' || gd === 'water_shallow') && this.objOn(x, y, null) === 'none' && this.flowing(x, y)) {
         const stones = this.count('stone'), timber = this.count('log') + this.count('pole');
         out.push({ id: 'dig:dam', label: 'Build a dam across the stream (Masonry, four hours: eight stones, two logs or poles)', why: stones < 8 || timber < 2 ? `You need eight stones and two logs or poles (you have ${stones} and ${timber}).` : null });
       }
@@ -139,8 +135,7 @@ export class Digging extends FieldWork {
   async act(id: string, x: number, y: number): Promise<void> {
     const g = this.g, a = this.s.player;
     if (!a) return;
-    const why = this.actions(x, y).find((t) => t.id === id)?.why;
-    if (why) return void this.s.say(why);
+    if (this.refused(this.actions(x, y), id)) return;
     if (id === 'dig:prop') {
       this.use('pole', 1);
       g.map.setObjectAt(x, y, g.z, O('support'));
@@ -171,7 +166,7 @@ export class Digging extends FieldWork {
     if (!(await this.spend(this.hours(earth ? SHAFT_H.earth : SHAFT_H.rock) * 3600, 'Sinking a shaft', `shaft:${x},${y},${z}`))) return;
     if (earth) this.use('pole', SHAFT_POLES);
     const below = this.below();
-    const into = g.map.hasFloor(x, y, below) && !WALLS.has(this.objAt(x, y, below));
+    const into = g.map.hasFloor(x, y, below) && !WALLS.has(this.objOn(x, y, below));
     let text: string;
     if (into) {
       // Breaking into what lies below: a cave, a mine, a cellar, the deep.
@@ -196,7 +191,7 @@ export class Digging extends FieldWork {
     // Loose earth unpropped may fall in.
     if (earth) {
       let propped = false;
-      for (let dy = -PROP_REACH; dy <= PROP_REACH && !propped; dy++) for (let dx = -PROP_REACH; dx <= PROP_REACH; dx++) if (this.objAt(x + dx, y + dy, z) === 'support') propped = true;
+      for (let dy = -PROP_REACH; dy <= PROP_REACH && !propped; dy++) for (let dx = -PROP_REACH; dx <= PROP_REACH; dx++) if (this.objOn(x + dx, y + dy, z) === 'support') propped = true;
       if (!propped && g.dice.random() < EARTH_FALL) {
         g.map.setObjectAt(x, y, z, O('rockfall'));
         this.s.player?.get(Health)?.hurt({ kind: 'bruise', sev: 2, cause: 'a fall of earth', now: g.time });
@@ -281,7 +276,7 @@ export class Digging extends FieldWork {
       if (!g.map.loaded(tx, ty) || (!dx && !dy) || dx * dx + dy * dy > DAM_REACH * DAM_REACH) continue;
       const e = g.map.elev(tx, ty), up = e >= top, bank = !GROUND_TILES[id]?.water && this.besideStream(tx, ty);
       // Upstream: the low banks go under the water risen behind the dam.
-      if (up && bank && e <= top + 1 && this.objAt(tx, ty, null) === 'none') {
+      if (up && bank && e <= top + 1 && this.objOn(tx, ty, null) === 'none') {
         dam.changed.push([tx, ty, id]);
         g.map.setGroundKept(tx, ty, water);
       } else if (!up && gd === 'river_deep') {
@@ -324,7 +319,7 @@ export class Digging extends FieldWork {
   breach(d: Dam): void {
     const g = this.g;
     for (const [x, y, id] of d.changed) g.map.setGroundKept(x, y, id);
-    if (this.objAt(d.x, d.y, null) === 'dam') g.map.setObjectAt(d.x, d.y, null, 0);
+    if (this.objOn(d.x, d.y, null) === 'dam') g.map.setObjectAt(d.x, d.y, null, 0);
     this.dams = this.dams.filter((x) => x !== d);
     g.refresh();
   }

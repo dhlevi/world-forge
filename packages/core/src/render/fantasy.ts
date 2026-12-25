@@ -3,6 +3,7 @@ import { Biome, BIOME_COLORS } from '../gen/biomes';
 import { CLIMATE } from '../gen/config';
 import type { RasterWorld } from '../gen/world';
 import { hexToRgb, type RGB } from './palette';
+import { smoothstep } from '../gen/grid';
 
 /** Hand-drawn "fantasy map" styling: parchment, inked coasts with ripple lines, and map symbols. */
 export const FANTASY = {
@@ -284,11 +285,6 @@ export function drawIcons(
 
   icons.sort((p, q) => p.y - q.y);
   for (const icon of icons) icon.draw();
-}
-
-function smoothstep(e0: number, e1: number, x: number): number {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
 }
 
 function blend(out: Uint8ClampedArray, w: number, h: number, x: number, y: number, rgb: RGB, a: number): void {

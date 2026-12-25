@@ -27,7 +27,7 @@ import type { QuestOption, RoleRef } from '../quests';
 import type { EventData, EventPerson, Events } from '../events';
 import type { EventKindDef } from './kind';
 import type { Faction } from '../../world/factions';
-import { chebXY } from '../../util';
+import { leaderNear } from './shared';
 
 export type Prey = 'witch' | 'mage' | 'vampire' | 'were';
 
@@ -57,11 +57,6 @@ const WORDS: Record<Prey, { order: string; band: string; one: string; lead: stri
     lore: 'The were is a man by day and a beast under the full moon, and the bite passes it on. Silver burns them; nothing else bites deep. The bitten can be saved: a great priest\'s unbinding, the death of the one that bit them before the third full moon, a wolfsbane draught drunk early (it may kill), or a temple\'s long rite.',
     work: ['job_bounty', 'job_clear'],
   },
-};
-
-const near = (ev: Events, e: EventData, d = 2) => {
-  const g = ev.s.game, r = ev.resident(e.people[0].p.id);
-  return r && r.z === g.z && chebXY(r.x, r.y, g.px, g.py) <= d ? r : null;
 };
 
 /** The prey a company may hunt here, by what the place forbids and what haunts the country. */
@@ -128,7 +123,7 @@ export const SLAYERS: EventKindDef = {
       if (hs.some((y) => y.fight && y.fight.foe !== 'player')) return;
     }
     // The wanderer known by face here for the very thing they hunt: no questions asked.
-    if ((prey === 'vampire' || prey === 'were') && s.magic.sightings.outed('wanderer', prey) && near(ev, e, 8)) {
+    if ((prey === 'vampire' || prey === 'were') && s.magic.sightings.outed('wanderer', prey) && leaderNear(ev, e, 8)) {
       e.done = 'seize';
       e.ends = g.time + 3600;
       for (const y of e.people) {
@@ -140,8 +135,8 @@ export const SLAYERS: EventKindDef = {
     }
     for (const y of e.people) if (!e.done) y.p.plan[0].at = { x: g.px, y: g.py, z: null };
     // The beast in sight: the were-hunters know it at once.
-    const beast = prey === 'were' && !!s.magic.lycan.me?.changed && !!near(ev, e, 10);
-    const r = near(ev, e, 3);
+    const beast = prey === 'were' && !!s.magic.lycan.me?.changed && !!leaderNear(ev, e, 10);
+    const r = leaderNear(ev, e, 3);
     if (!r && !beast) return;
     if (e.done && !beast) return;
     e.done = e.done ?? 'met';

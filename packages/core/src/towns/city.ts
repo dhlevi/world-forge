@@ -1,9 +1,9 @@
 import { Delaunay } from 'd3-delaunay';
-import { hashString, mulberry32, shuffle } from '../gen/rng';
+import { hashString, mulberry32, shuffle, pick } from '../gen/rng';
 import { chaikin } from '../gen/rivers';
 import {
   type Poly, type Pt, area, blob, ccw, centroid, compactness, distToLine, distToSeg, frontRect, inset, longestEdge, pointInPoly, rect, rectIn, rectangularity,
-  strips, subdivide,
+  strips, subdivide, midpoint,
 } from './geom';
 import { addDocks } from './harbour';
 import { LocalFrame, type PlanFeature, type PlanInput } from './plan';
@@ -19,7 +19,6 @@ const GATE_HALF = 6;
 const RIVER_DEAR = 40;
 const key = (p: Pt) => `${Math.round(p[0] * 10)},${Math.round(p[1] * 10)}`;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const toward = (a: Pt, b: Pt, d: number): Pt => {
   const len = DMath.hypot2(b[0] - a[0], b[1] - a[1]);
   const t = Math.min(0.4, d / Math.max(1e-6, len));
@@ -449,7 +448,6 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
   // Special wards.
   const nbrs = (i: number) => Array.from(del.neighbors(i)).filter((j) => patches[j].inside);
   const free = (i: number) => patches[i].inside && patches[i].kind === '';
-  const pick = <T>(arr: T[]) => arr[Math.floor(rnd() * arr.length)];
   const highest = (arr: number[]) => arr.reduce((a, b) => (terrain.height(patches[b].c) > terrain.height(patches[a].c) ? b : a));
   // Ground too steep to build on is left as wooded slopes.
   for (const i of inner) if (free(i) && terrain.slope(patches[i].c) > 0.22) patches[i].kind = 'park';
@@ -470,7 +468,7 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
   const nParks = inner.length >= 20 ? 2 : inner.length >= 10 ? 1 : 0;
   for (let k = 0; k < nParks; k++) {
     const c = inner.filter((i) => free(i) && !nbrs(plaza).includes(i));
-    if (c.length) patches[pick(c)].kind = 'park';
+    if (c.length) patches[pick(rnd, c)].kind = 'park';
   }
   const docks = addDocks(terrain, water, out, rnd, {
     maxR: Rin * 1.5, spacing: town ? 40 : theme === 'merchant' ? 18 : 26, pierW: town ? 5 : 7,
@@ -486,7 +484,7 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
     for (let t = 0; t < 20 && got.length < n; t++) {
       const c = got.flatMap((g) => nbrs(g)).filter((j) => free(j) && !got.includes(j) && !nbrs(plaza).includes(j));
       if (!c.length) break;
-      got.push(pick(c));
+      got.push(pick(rnd, c));
     }
     return got;
   };
@@ -502,7 +500,7 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
     switch (theme) {
       case 'merchant': {
         const m = nbrs(plaza).filter(free);
-        if (m.length && !town) patches[pick(m)].kind = 'plaza';
+        if (m.length && !town) patches[pick(rnd, m)].kind = 'plaza';
         const cq = shuffle(plazas.flatMap((pz) => nbrs(pz)).filter(free), rnd);
         for (const i of cq.slice(0, town ? 1 : 3)) patches[i].kind = 'counting';
         break;
@@ -517,13 +515,13 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
       }
       case 'rebuilt': {
         const c = offMarket();
-        if (c.length) for (const i of grow(pick(c), town ? 1 : 2 + Math.floor(rnd() * 2))) patches[i].kind = 'ruins';
+        if (c.length) for (const i of grow(pick(rnd, c), town ? 1 : 2 + Math.floor(rnd() * 2))) patches[i].kind = 'ruins';
         break;
       }
       case 'forge': {
         const g = offMarket().filter((i) => touchesWall(i) && patches[i].poly.some((q) => gateNodes.has(key(q))));
         const c = g.length ? g : offMarket();
-        if (c.length) for (const i of grow(pick(c), town ? 1 : 2)) patches[i].kind = 'forge';
+        if (c.length) for (const i of grow(pick(rnd, c), town ? 1 : 2)) patches[i].kind = 'forge';
         break;
       }
       case 'mages': {
@@ -534,7 +532,7 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
       case 'pilgrim': {
         const t = inner.find((i) => patches[i].kind === 'temple');
         const c = t !== undefined ? nbrs(t).filter(free) : [];
-        if (c.length) patches[pick(c)].kind = 'pilgrims';
+        if (c.length) patches[pick(rnd, c)].kind = 'pilgrims';
         break;
       }
     }
@@ -544,12 +542,12 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
     const byCitadel = inner.filter((i) => free(i) && nbrs(i).some((j) => patches[j].kind === 'citadel'));
     const byGate = inner.filter((i) => free(i) && touchesWall(i) && patches[i].poly.some((q) => gateNodes.has(key(q))));
     const c = byCitadel.length ? byCitadel : byGate;
-    if (c.length) patches[pick(c)].kind = 'garrison';
+    if (c.length) patches[pick(rnd, c)].kind = 'garrison';
     // A fortress city keeps a larger garrison: more barracks wards by the gates.
     if (theme === 'fortress') {
       for (let k = 0; k < (town ? 1 : 2); k++) {
         const g = inner.filter((i) => free(i) && touchesWall(i) && patches[i].poly.some((q) => gateNodes.has(key(q))));
-        if (g.length) patches[pick(g)].kind = 'garrison';
+        if (g.length) patches[pick(rnd, g)].kind = 'garrison';
       }
     }
   }
@@ -566,7 +564,7 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
       patches[parks.reduce((a, b) => (DMath.hypot2(patches[b].c[0] - pc[0], patches[b].c[1] - pc[1]) > DMath.hypot2(patches[a].c[0] - pc[0], patches[a].c[1] - pc[1]) ? b : a))].kind = 'graveyard';
     } else if (rnd() < 0.5) {
       const c = inner.filter((i) => free(i) && touchesWall(i) && !patches[i].poly.some((q) => gateNodes.has(key(q))));
-      if (c.length) patches[pick(c)].kind = 'graveyard';
+      if (c.length) patches[pick(rnd, c)].kind = 'graveyard';
     }
   }
   for (const i of inner) if (free(i)) patches[i].kind = !town && rnd() < 0.15 ? 'rich' : 'ward';
@@ -634,7 +632,7 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
     if (q) out.poly('yard', q, surface ? { surface } : {});
   };
   const touchesEdge = (lot: Poly, block: Poly) => lot.some((v, k) => {
-    const m = mid(v, lot[(k + 1) % lot.length]);
+    const m = midpoint(v, lot[(k + 1) % lot.length]);
     return block.some((b, j) => distToSeg(m[0], m[1], b, block[(j + 1) % block.length]) < 0.3);
   });
 
@@ -1071,8 +1069,8 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
       const sd = sides.reduce((a, b) => (b.to - b.p > a.to - a.p ? b : a));
       const len = Math.min(want, sd.to - sd.p);
       if (len < 9) break;
-      const d = depthOf(r), mid = sd.p + len / 2;
-      const b = sd.along === 'u' ? box(mid, sd.at + sd.inward * d / 2, len, d) : box(sd.at + sd.inward * d / 2, mid, d, len);
+      const d = depthOf(r), midpoint = sd.p + len / 2;
+      const b = sd.along === 'u' ? box(midpoint, sd.at + sd.inward * d / 2, len, d) : box(sd.at + sd.inward * d / 2, midpoint, d, len);
       if (ground.allOk(b, BUILD_GROUND)) out.poly('building', b, r);
       sd.p += len + 3 + rnd() * 3;
     }
@@ -1211,7 +1209,7 @@ export function buildCity({ s, exits, water, terrain, ground, out, names, cultur
         const oct: Pt[] = [];
         for (let k = 0; k < 8; k++) oct.push([c[0] + r * DMath.cos((k + 0.5) * Math.PI / 4), c[1] + r * DMath.sin((k + 0.5) * Math.PI / 4)]);
         if (ground.allOk(oct, BUILD_GROUND)) {
-          const picked = `the ${pick(['Violet', 'Silver', 'Azure', 'Grey', 'Star', 'Moon', 'High', 'Black', 'White', 'Crystal', 'Amber'])} Tower`;
+          const picked = `the ${pick(rnd, ['Violet', 'Silver', 'Azure', 'Grey', 'Star', 'Moon', 'High', 'Black', 'White', 'Crystal', 'Amber'])} Tower`;
           const name = s.tower?.name ?? picked;
           out.poly('building', oct, { role: 'magetower', label: name, ctx: 'rich' });
           out.point('blabel', c, { name, role: 'magetower' });
@@ -1665,7 +1663,7 @@ function squareUp(lot: Poly, block: Poly): Poly | null {
   let e = -1, bestLen = 0;
   for (let k = 0; k < lot.length; k++) {
     const a = lot[k], b = lot[(k + 1) % lot.length];
-    const m = mid(a, b);
+    const m = midpoint(a, b);
     if (!block.some((p, j) => distToSeg(m[0], m[1], p, block[(j + 1) % block.length]) < 0.3)) continue;
     const len = DMath.hypot2(b[0] - a[0], b[1] - a[1]);
     if (len > bestLen) {
@@ -1684,7 +1682,7 @@ function streetFront(lot: Poly, block: Poly): number | undefined {
   let best: number | undefined, bestLen = 0;
   for (let k = 0; k < lot.length; k++) {
     const a = lot[k], b = lot[(k + 1) % lot.length];
-    const m = mid(a, b);
+    const m = midpoint(a, b);
     if (!block.some((p, j) => distToSeg(m[0], m[1], p, block[(j + 1) % block.length]) < 0.3)) continue;
     const len = DMath.hypot2(b[0] - a[0], b[1] - a[1]);
     if (len <= bestLen) continue;
@@ -1732,7 +1730,7 @@ function drawWall(corners: Pt[], gateIdx: number[], water: (p: Pt) => boolean, o
     }
   });
   const n = wall.length;
-  const segWater = wall.map((a, k) => water(mid(a, wall[(k + 1) % n])) || water(a));
+  const segWater = wall.map((a, k) => water(midpoint(a, wall[(k + 1) % n])) || water(a));
   const start = gate.size ? [...gate][0] : Math.max(0, segWater.indexOf(true));
   const w = town ? 3 : 4;
   let run: Pt[] = [];

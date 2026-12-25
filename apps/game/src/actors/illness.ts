@@ -14,7 +14,7 @@
  * - **Known or not:** the wanderer knows only the symptoms (`words`), until assessed by a
  *   physician, a temple or a hospital (`assess`): then the illness has its name, and how it goes.
  *
- * Caught from bad water (game/body-care.ts), from the sick about (game/sickness/epidemics.ts), and from
+ * Caught from bad water (game/wanderer/body-care.ts), from the sick about (game/sickness/epidemics.ts), and from
  * animals: their bites, their meat, their carcasses, the herds, and the marsh's insects
  * (game/sickness/zoonoses.ts).
  */
@@ -24,7 +24,8 @@ import { Needs } from './needs';
 import { Traits } from './components/traits';
 import type { Message } from '../engine/messages';
 import type { TimeCtx } from './components';
-import { cap } from '../util';
+import { cap, DAY } from '../util';
+import { livesThrough } from './time-passed';
 
 export type Symptom = 'fever' | 'weakness' | 'dizziness' | 'vomiting' | 'cough' | 'delirium' | 'pain' | 'rash' | 'sleepiness';
 export type Deadliness = 'mild' | 'serious' | 'grave' | 'deadly';
@@ -101,7 +102,7 @@ export interface IllnessNote {
   worse: boolean;
 }
 
-const H = 3600, DAY = 86400;
+const H = 3600;
 
 export class Illness extends Component {
   static readonly key = 'illness';
@@ -219,10 +220,7 @@ export class Illness extends Component {
   }
 
   onMessage(m: Message): boolean {
-    if (m.type !== 'time.passed') return false;
-    const { dt, ctx, now } = (m as Message<'time.passed'>).payload;
-    this.advance(dt, ctx ?? {}, now);
-    return true;
+    return livesThrough(this, m);
   }
 
   /** Lets time pass: each illness's fight, its symptoms' effects, and what is told. */

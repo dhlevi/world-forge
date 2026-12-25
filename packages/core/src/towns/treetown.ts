@@ -1,7 +1,8 @@
 import { hashString, mulberry32 } from '../gen/rng';
-import { type Pt, area, roundPoly } from './geom';
+import { type Pt, area, roundPoly, middleOf } from './geom';
 import type { LocalFrame, PlanFeature } from './plan';
 import { DMath } from '../dmath';
+import { ringOf } from './plan-ring';
 
 /**
  * Elven tree towns: an elvish town or village in the forest builds its houses among great trees.
@@ -20,8 +21,6 @@ export type TreeMode = 'grove' | 'canopy';
 /** The houses (not halls, temples, shops of note or mills). */
 const HOUSE_CTX = new Set(['ward', 'rich', 'suburb', 'farm', 'farming', 'fishing', 'slum', 'counting', 'logging', 'hunting', 'herding', 'tribal']);
 
-const centroid = (p: Pt[]): Pt => [p.reduce((s, v) => s + v[0], 0) / p.length, p.reduce((s, v) => s + v[1], 0) / p.length];
-
 /** A lumpy round crown about `c`. */
 function crown(c: Pt, r: number, seed: number): Pt[] {
   const out: Pt[] = [];
@@ -37,7 +36,6 @@ const ring = (c: Pt, r: number, n = 12): Pt[] => Array.from({ length: n }, (_, i
 
 /** Turns the houses of a finished plan into tree homes and treetop houses (in place). */
 export function treeTown(features: PlanFeature[], frame: LocalFrame, mode: TreeMode, tier: string, ppm20: number): void {
-  const local = (f: PlanFeature): Pt[] => (f.geometry.type === 'Polygon' ? f.geometry.coordinates[0].slice(0, -1).map((c) => frame.fromLL(c[0], c[1])) : []);
   const toRing = (p: Pt[]) => {
     const r = p.map((q) => frame.toLL(q));
     r.push(r[0]);
@@ -56,11 +54,11 @@ export function treeTown(features: PlanFeature[], frame: LocalFrame, mode: TreeM
     const bid = String(pr.bid ?? '');
     const r = mulberry32(hashString(`tree#${bid}`));
     const roll = r();
-    const p = local(f);
+    const p = ringOf(frame, f);
     if (p.length < 3) continue;
     const a = Math.abs(area(p));
     if (a < 12) continue;
-    const c = centroid(p);
+    const c = middleOf(p);
     const rad = Math.sqrt(a / Math.PI);
     const seed = r() * 10;
     if (roll < topShare) {

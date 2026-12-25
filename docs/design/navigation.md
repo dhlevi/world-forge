@@ -63,7 +63,7 @@ world freely.
 
 ### Using the travel map, and the keyboard
 
-*Built (from play, 28 November 2026; `components/TravelView.vue`, `game/travel-ui.ts`,
+*Built (from play, 28 November 2026; `components/TravelView.vue`, `game/travel/travel-ui.ts`,
 `Travel.outlook`; `travelui-test.ts`).*
 
 - **Names.** The map's looks are **Map** (the fantasy style), **Terrain** and **Biomes**. The local
@@ -186,7 +186,7 @@ occupation set what the character knows of the world at the start.
 
 ## Following a road (23 December 2026, from play)
 
-**Done** (backlog N44; core `local/way-net.ts`, `game/wayfaring.ts`, `game/fingerposts.ts`; `scripts/wayfaring-test.ts`).
+**Done** (backlog N44; core `local/way-net.ts`, `game/travel/wayfaring.ts`, `game/travel/fingerposts.ts`; `scripts/wayfaring-test.ts`).
 
 - **W on the travel map** asks which way, of the roads and tracks where the party is: each by its direction, with the nearest
   place along it, the nearest town beyond and the nearest city beyond that, and how far. Chosen (arrows and Enter, or a number),
@@ -279,7 +279,7 @@ Pathfinder games, so resting does not require zooming in.
 - **A camp can be kept** for several days as a base for hunting or work, and can grow into a
   homestead.
 
-*Built (a first pass; `game/camp.ts`, `game/camping/`, `screens/camp.ts`; numbers proposed, to
+*Built (a first pass; `game/camping/camp.ts`, `game/camping/`, `screens/camp.ts`; numbers proposed, to
 tune in play):*
 
 - **One camp, from either map.** Shift+C (or Camp on the travel map) looks about for a site: on
@@ -354,7 +354,7 @@ a city of 50,000 contained, with an artistic city map.
   a gate onto the travel map.
 
 *The city view as rebuilt (29 November 2026; `screens/city.ts`, `screens/place-scene.ts`,
-`screens/scene.ts`, `game/streets.ts`):*
+`screens/scene.ts`, `game/travel/streets.ts`):*
 
 - **The plan** has the town's name on a banner (the atlas's title scroll, in its blackletter),
   its districts labelled, and its sewer grates and catacomb stairs marked.

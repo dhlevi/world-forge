@@ -1,6 +1,6 @@
 /**
  * Work the wanderer posts for others (docs/design/quests.md, Contracts): what may be asked, what it is worth, who would take it, and what
- * they want for it. Numbers and words; the notices themselves are game/contracts.ts. Proposed, to tune in play.
+ * they want for it. Numbers and words; the notices themselves are game/story/contracts.ts. Proposed, to tune in play.
  */
 import type { Bent, Manner, Rival, Work } from './rivals';
 

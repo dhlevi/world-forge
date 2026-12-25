@@ -15,6 +15,7 @@ import { sketchSvg } from '@worldforge/core/people/sketch';
 import { fmtPeople } from '@worldforge/core/lore/realm';
 import { armsImage } from '../heraldry/draw';
 import { currentLore } from './realm-lore';
+import { cap } from '@worldforge/core/lang/text';
 
 /**
  * The culture window: a people of the world, their outlook, traditions and customs, where they
@@ -41,7 +42,6 @@ watch(openCulture, () => {
 watch(world, () => (openCulture.value = null));
 
 const TABS: [Tab, string][] = [['overview', 'Overview'], ['look', 'Appearance'], ['sounds', 'Sounds'], ['grammar', 'Grammar'], ['writing', 'Writing'], ['family', 'Family'], ['dictionary', 'Dictionary'], ['translate', 'Translate']];
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const units = computed(() => world.value?.politics.units ?? []);
 const arms = (id: number) => armsImage(units.value[id].arms, 16, `u${id}`);
 

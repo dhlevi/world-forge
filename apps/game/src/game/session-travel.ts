@@ -24,7 +24,7 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
     s.events.roadside(st);
     const tracking = s.hunt.onTravelStep(st);
     s.ferries.travelStep(st);
-    // At the slowest one's pace (game/party-keep.ts).
+    // At the slowest one's pace (game/party/party-keep.ts).
     return extra + s.company.keep.slow(st.min) + tracking + s.curses.travelStep(st) + s.storms.lostWay(st) + s.hazards.travelStep(st);
   };
   travel.sightFactor = () => {

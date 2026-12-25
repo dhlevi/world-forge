@@ -23,6 +23,7 @@ import type { SitePlace } from '../../worker/protocol';
 import { bearing, compassWord } from '../../util';
 import { placeName, whoOf, type RoleRef } from '../quests';
 import type { PlaySession } from '../session';
+import { metres } from '../quests/geo';
 
 /** What is known of where someone lives. */
 export interface Known {
@@ -55,11 +56,6 @@ export interface Sought {
 
 /** Trades whose work brings them strangers, who know more of who lives where. */
 const WORLDLY = /innkeeper|tapster|tavern|alewife|guard|watch|sergeant|reeve|bailiff|merchant|pedlar|hawker|priest|monk|beggar|carter|messenger|money/;
-
-function metres(a: { lon: number; lat: number }, b: { lon: number; lat: number }): number {
-  const cos = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
-  return Math.hypot((a.lon - b.lon) * 111320 * cos, (a.lat - b.lat) * 110540);
-}
 
 export class Whereabouts {
   list: Known[] = [];
@@ -190,7 +186,7 @@ export class Whereabouts {
     return { lon: p.lon + (Math.cos(a) * m) / (111320 * cos), lat: p.lat + (Math.sin(a) * m) / 110540 };
   }
 
-  /** Knows the homes of the family and of a love from the start (the life's people, game/life.ts). */
+  /** Knows the homes of the family and of a love from the start (the life's people, game/story/life.ts). */
   knowHomes(): void {
     for (const t of this.s.life.ties()) {
       const p = this.s.life.people.get(tieKey(t));

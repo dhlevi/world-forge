@@ -1,4 +1,4 @@
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import type { CurseHeart } from '../gen/special';
 
 /**
@@ -210,8 +210,6 @@ export interface CurseRumour {
   /** What is said. */
   text: string;
 }
-
-const pick = <T>(r: Rng, a: readonly T[]): T => a[Math.floor(r() * a.length) % a.length];
 
 /**
  * Rumours of lesser curses in a region: a family, a thing, a house, a person (named in the

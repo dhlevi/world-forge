@@ -66,12 +66,6 @@ export interface TilesetIndex {
 /** Says which layer a name belongs to (or undefined if it is no tile or decoration). */
 export type LayerOf = (name: string) => FrameLayer | undefined;
 
-/**
- * Frames may be drawn for a season, or for snow lying ("grass@winter", "tree_broadleaf@autumn",
- * "grass@snow"): used in place of the plain frame then, and not tinted for the season.
- */
-export const SEASON_KEYS = ['spring', 'summer', 'autumn', 'winter', 'snow'] as const;
-
 /** A frame's name: the tile, a season, a variant, a join ("leaves_broadleaf@autumn.1#5"). */
 const FRAME_NAME = /^([a-z0-9_]+)(?:@(spring|summer|autumn|winter|snow))?(?:\.(\d+))?(?:#(\d+))?$/;
 

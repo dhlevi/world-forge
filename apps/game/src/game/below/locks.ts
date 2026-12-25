@@ -18,7 +18,7 @@
  *   (game/law/justice.ts), as is climbing in at its window (game/field/climbing.ts).
  */
 import { hashString } from '@worldforge/core/gen/rng';
-import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { objectId } from '@worldforge/core/local/tiles';
 import { check, chanceFor, DC, type Mod } from '../../actors/checks';
 import { Health } from '../../actors/health';
 import type { TileAction } from '../field/fieldcraft';
@@ -48,10 +48,6 @@ export interface Lock {
 export class Locks extends FieldWork {
   static readonly IDS = new Set(['pick', 'force', 'unlock']);
 
-  private objOn(x: number, y: number, z: number | null): string {
-    return OBJECT_TILES[this.g.map.objectAt(x, y, z)]?.name ?? 'none';
-  }
-
   /** A lock's make, the same each time, by its tile. */
   private quality(x: number, y: number, z: number | null): LockQuality {
     const r = hashString(`lock#${tileKey(x, y, z)}`) % 100;
@@ -62,7 +58,7 @@ export class Locks extends FieldWork {
   private inHouse(x: number, y: number, z: number | null): boolean {
     const g = this.g;
     if (z !== null && z >= g.map.level(x, y)) return true;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (GROUND_TILES[g.map.groundAt(x + dx, y + dy, z)]?.name.startsWith('floor_')) return true;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (g.map.groundName(x + dx, y + dy, z).startsWith('floor_')) return true;
     return false;
   }
 
@@ -78,7 +74,7 @@ export class Locks extends FieldWork {
     // A house's outer door, barred (game/town/households.ts).
     if (o === 'door' && this.s.households.lockedDoor(x, y, z)) return { kind: 'door', quality: this.quality(x, y, z), what: 'the door' };
     if (o !== 'chest' || this.s.sites.opened.has(tileKey(x, y, z))) return null;
-    // (One the wanderer made for their own house has no lock: game/home-pieces.ts.)
+    // (One the wanderer made for their own house has no lock: game/home/home-pieces.ts.)
     if (this.s.homesteads.pieces.at(x, y)) return null;
     const below = !!this.s.below.roomAt(x, y, z) || (z !== null && z < this.g.map.level(x, y));
     const pct = below ? CHEST_LOCKED.below : this.inHouse(x, y, z) ? CHEST_LOCKED.house : CHEST_LOCKED.out;
@@ -105,7 +101,7 @@ export class Locks extends FieldWork {
     return !!g.hud.settlement && !this.s.below.placeNear(x, y, g.z) && this.inHouse(x, y, g.z);
   }
 
-  /** Lockpicks carried; or a scout beside the wanderer, who has their own (game/party.ts). */
+  /** Lockpicks carried; or a scout beside the wanderer, who has their own (game/party/party.ts). */
   private picks(): boolean {
     return this.count('lockpicks') > 0 || this.s.company.keep.by().some((c) => c.sort === 'scout');
   }

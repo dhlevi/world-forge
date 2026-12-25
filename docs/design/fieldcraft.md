@@ -12,7 +12,7 @@ needs). Read it with [survival.md](survival.md) (needs, fire and shelter), [npcs
 - **Snares** set with P on the wanderer's own tile, or about a camp (`world/hunting.ts`,
   `game/camping/`), and **butchery** of a carcass with a blade (Survival).
 - **Shooting and throwing** at beasts (`rules/ranged.ts`), and fighting them (`rules/combat.ts`).
-- **Camps** with a fire, firewood, a shelter and snares (`game/camp.ts`, `screens/camp.ts`), and
+- **Camps** with a fire, firewood, a shelter and snares (`game/camping/camp.ts`, `screens/camp.ts`), and
   **cooking** a portion over a fire to eat it (C in the inventory).
 - **Gathering** sticks and stones about the wanderer (M).
 
@@ -62,7 +62,7 @@ a failure, and all lost on a fumble.
   reach walks there first (on a way found round what is in the way). Later stages add to it.
 - **A fire anywhere** (Survival): on open ground out of doors, with flint and steel, and wood from
   the sticks carried or gathered about (none on bare rock, sand or snowfields without sticks). A
-  fire is a small camp (`game/camp.ts`): it burns its fuel, warms, cooks and can be built into a
+  fire is a small camp (`game/camping/camp.ts`): it burns its fuel, warms, cooks and can be built into a
   camp; the camp screen tends it.
 - **Roasting** (Cooking): at a fire, raw meat and game are roasted whole, to carry and eat later
   (roast meat and roast rabbit): better than raw, and no fire needed to eat them. A fine check
@@ -233,7 +233,7 @@ trouble.
 out; things left at it are at risk while the wanderer is away; and every camp is marked on the
 travel map with the state of its fire, those unvisited a month falling into ruin.
 
-*Built (27 November 2026; `game/camp.ts`, `game/camping/fire.ts`, `game/camping/away.ts`,
+*Built (27 November 2026; `game/camping/camp.ts`, `game/camping/fire.ts`, `game/camping/away.ts`,
 `screens/camp.ts`, `camp-test.ts`).* The numbers are proposed, to tune in play.
 
 - **Banking the fire** (the camp screen, or the skill menu at the fire): the embers covered with
@@ -266,7 +266,7 @@ travel map with the state of its fire, those unvisited a month falling into ruin
 
 ### Stage 6: climbing
 
-**Done (30 November 2026)** (`game/field/climbing.ts`, `game/practice.ts`).
+**Done (30 November 2026)** (`game/field/climbing.ts`, `game/wanderer/practice.ts`).
 
 - **What can be climbed:** a tree (three to twelve metres, from its height; the great tree of a
   grove is twelve), a town wall (seven metres), a palisade (three) and a ruined wall (two and a
@@ -313,12 +313,12 @@ travel map with the state of its fire, those unvisited a month falling into ruin
 - **A load** tells hard on a climb: burdened 10 off the check, heavily laden 26, overloaded 65; the climb takes the longer by it, a failure is
   the likelier to be a fall, and the fall is the worse. The odds of getting there and of falling are told before either way is tried.
   (From play the same day: the slow way had been certain.)
-- **The travel map** is for one who can walk away: shut in by rock faces, or walls with no gate, within 48 tiles, it is not to be had till one has climbed out (`game/ways-out.ts`). Doors, gates, water
+- **The travel map** is for one who can walk away: shut in by rock faces, or walls with no gate, within 48 tiles, it is not to be had till one has climbed out (`game/travel/ways-out.ts`). Doors, gates, water
   and fences do not count as shutting in. Nor does the road set anyone down in such a place: they are stopped at its edge.
 
 ### Leaping (4 December 2026, from play)
 
-**Done** (`game/feats.ts`). Standing two to four tiles from firm ground across a gap (a crevasse, a
+**Done** (`game/combat/feats.ts`). Standing two to four tiles from firm ground across a gap (a crevasse, a
 pit, open air in the deep, deep water, molten lava), in a straight line or on the diagonal, with
 nothing that blocks between, the skill menu offers **Leap across a crevasse, 1.5 m (Athletics: 68
 in 100)**. The difficulty grows by 15 a tile of the gap (an untried leaper makes a one-tile gap

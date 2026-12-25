@@ -39,7 +39,7 @@
  * Proposed numbers, to tune in play.
  */
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
-import { GROUND_TILES, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { objectId } from '@worldforge/core/local/tiles';
 import type { Roof } from '@worldforge/core/local/roofs';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { CULTURES } from '@worldforge/core/names/cultures';
@@ -137,7 +137,7 @@ export class Households {
   /** The building a tile is a floor of (its roof), on the ground or a storey above it. */
   roofAt(x: number, y: number, z: number | null): Roof | null {
     const g = this.g;
-    if (z === null ? !GROUND_TILES[g.map.groundAt(x, y, null)]?.name.startsWith('floor_') : z < g.map.level(x, y)) return null;
+    if (z === null ? !g.map.groundName(x, y, null).startsWith('floor_') : z < g.map.level(x, y)) return null;
     for (const r of g.map.roofsIn(x, y, x, y)) if (this.covers(r, x, y)) return r;
     return null;
   }
@@ -211,7 +211,7 @@ export class Households {
   /** The building an outer door opens into (a door with a floor of the building on one side and the open on another). */
   outerDoor(x: number, y: number): string | null {
     const g = this.g;
-    const name = OBJECT_TILES[g.map.objectAt(x, y, null)]?.name;
+    const name = g.map.objectName(x, y, null);
     if (name !== 'door' && name !== 'door_open') return null;
     let bid: string | null = null, out = false;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -225,7 +225,7 @@ export class Households {
   /** Whether an outer door of a private house is barred against the wanderer (who is outside it). */
   lockedDoor(x: number, y: number, z: number | null): boolean {
     const g = this.g;
-    if (z !== null || OBJECT_TILES[g.map.objectAt(x, y, null)]?.name !== 'door') return false;
+    if (z !== null || g.map.objectName(x, y, null) !== 'door') return false;
     const bid = this.outerDoor(x, y);
     if (!bid || this.here() === bid || !this.isPrivate(bid, null) || this.permitted(bid)) return false;
     if ((this.unbarred.get(tileKey(x, y, null)) ?? -1) >= g.time) return false;
@@ -257,7 +257,7 @@ export class Households {
       const awake = this.inside(d.bid).filter((r) => r.where !== 'asleep' && !r.fight && !r.plight && r.p.age >= 10);
       if (!awake.length) continue;
       this.ajar.delete(k);
-      if (OBJECT_TILES[g.map.objectAt(d.x, d.y, null)]?.name === 'door_open') g.map.setObjectAt(d.x, d.y, null, objectId('door')!);
+      if (g.map.objectName(d.x, d.y, null) === 'door_open') g.map.setObjectAt(d.x, d.y, null, objectId('door')!);
       // A picked lock is barred again; a forced one stays broken until it is mended.
       const until = this.unbarred.get(k);
       if (until !== undefined && until - g.time <= UNBARRED_DAYS.picked * 86400) this.unbarred.delete(k);
@@ -361,7 +361,7 @@ export class Households {
     const g = this.g;
     this.leave.set(bid, g.time + LEAVE_COME);
     this.ajar.set(tileKey(x, y, null), { bid, x, y, at: g.time });
-    if (OBJECT_TILES[g.map.objectAt(x, y, null)]?.name === 'door') g.map.setObjectAt(x, y, null, objectId('door_open')!);
+    if (g.map.objectName(x, y, null) === 'door') g.map.setObjectAt(x, y, null, objectId('door_open')!);
     g.refresh();
   }
 
@@ -455,7 +455,7 @@ export class Households {
       if (!PRIVATE.has(kind) && kind !== 'trade') continue;
       for (let y = g.py - STOCK_NEAR; y <= g.py + STOCK_NEAR; y++) for (let x = g.px - STOCK_NEAR; x <= g.px + STOCK_NEAR; x++) {
         if (!this.covers(roof, x, y)) continue;
-        const o = OBJECT_TILES[g.map.objectAt(x, y, z)]?.name;
+        const o = g.map.objectName(x, y, z);
         if (!o || !STOCKED.has(o)) continue;
         const k = tileKey(x, y, z);
         if (this.stocked.has(k)) continue;

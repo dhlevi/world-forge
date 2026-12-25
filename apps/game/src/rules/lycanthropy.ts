@@ -13,7 +13,6 @@ export const WERE: Record<WereKind, { name: string; beast: string; species: stri
   rat: { name: 'wererat', beast: 'rat', species: 'giant_rat' },
   tiger: { name: 'weretiger', beast: 'tiger', species: 'tiger' },
 };
-export const WERE_KINDS = Object.keys(WERE) as WereKind[];
 
 /** The kind a born were is, by a roll (0 to 1): in a town most are rats; in the wild, wolves most, tigers only in warm lands. */
 export function kindFor(roll: number, town: boolean, warm: boolean): WereKind {

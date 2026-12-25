@@ -8,7 +8,7 @@
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { defOf, itemName } from '../../actors/items/item';
-import { CAMP_FADES_S, CAMP_R, inTheDeep, type CampData } from '../camp';
+import { CAMP_FADES_S, CAMP_R, inTheDeep, type CampData } from './camp';
 import type { PlaySession } from '../session';
 
 /** A camp's chance an hour, while the wanderer is away, of losing food to animals, and goods to passers. */
@@ -27,7 +27,7 @@ export interface CampSite {
   shelter: string | null;
   /** Days since the wanderer was last there. */
   days: number;
-  /** A homestead (game/homestead.ts), not a camp: its buildings built. */
+  /** A homestead (game/home/homestead.ts), not a camp: its buildings built. */
   home?: { built: number; planned: number };
 }
 
@@ -118,7 +118,7 @@ export class CampsAway {
       const [lon, lat] = this.s.travel.frame.toLL([(c.x + 0.5) * TILE_M, -(c.y + 0.5) * TILE_M]);
       return { id: `camp:${c.id}`, x: c.x, y: c.y, lon, lat, fire: g.camps.fireWord(c), shelter: c.shelter ? c.shelter.kind.replace('_', '-') : null, days: Math.floor((g.time - (c.visited ?? c.made)) / 86400) };
     });
-    // The wanderer's homesteads (game/homestead.ts; docs/design/homestead.md, H2), marked as camps are.
+    // The wanderer's homesteads (game/home/homestead.ts; docs/design/homestead.md, H2), marked as camps are.
     const homes: CampSite[] = this.s.homesteads.list.map((h) => {
       const [lon, lat] = this.s.travel.frame.toLL([(h.x + 0.5) * TILE_M, -(h.y + 0.5) * TILE_M]);
       const mine = this.s.homesteads.plans.filter((p) => p.home === h.id);

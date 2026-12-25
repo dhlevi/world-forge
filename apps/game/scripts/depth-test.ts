@@ -25,7 +25,7 @@ import { scenariosFor } from '../src/actors/creation/scenarios';
 import { Identity } from '../src/actors/components/identity';
 import { Traits } from '../src/actors/components/traits';
 import { makeItem } from '../src/actors/items/item';
-import { FAMILY_STAKE } from '../src/game/life';
+import { FAMILY_STAKE } from '../src/game/story/life';
 import type { Resident } from '../src/world/population';
 import type { ChunkData, LocalSite, PlacedPerson, SitePlace, StartSite } from '../src/worker/protocol';
 import { CAMPS, failures, FX, FY, ok } from './harness';
@@ -297,7 +297,7 @@ async function main(): Promise<void> {
   }
 
   // ---- Trouble at home ----
-  // What trouble at home costs goes by the family's standing (game/life.ts, FAMILY_STAKE).
+  // What trouble at home costs goes by the family's standing (game/story/life.ts, FAMILY_STAKE).
   const ident = s.player!.get(Identity)!;
   const was = ident.d.standing;
   ident.d.standing = 'peasant';
@@ -341,7 +341,7 @@ async function main(): Promise<void> {
     ok(heart.level === 'epic' && heart.beat === 'whole', `its signs read, the curse lies on the whole land: the visit home is an Epic (${heart.level})`);
   }
 
-  // ---- A letter from home asking the wanderer back to trouble (game/life.ts) ----
+  // ---- A letter from home asking the wanderer back to trouble (game/story/life.ts) ----
   if (heart) Q.giveUp(heart);
   {
     const kinTie = { kind: 'sibling', name: 'Ewan Holt', text: 'A brother.' } as never;

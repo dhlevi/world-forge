@@ -8,7 +8,7 @@
  * - **After it** (`after`): plants withering (Great Withering), and a burning cloud that drifts
  *   (Burning Cloud).
  * - **Waiting Fire:** a spell set to go off after a while (`delay`), stronger for waiting.
- * - **Hooks:** the wanderer waking in their second body when they die (game/body-care.ts), the world
+ * - **Hooks:** the wanderer waking in their second body when they die (game/wanderer/body-care.ts), the world
  *   standing still (game/session.ts), the image's eyes (game/session-wiring.ts), the feebleminded who
  *   cannot talk (game/town/conversation.ts), a priest who raises the dead for a fee.
  *
@@ -28,8 +28,10 @@ import {
 import { cap, chebXY } from '../../util';
 import type { PlacedPerson } from '../../worker/protocol';
 import type { Resident } from '../../world/population';
-import type { Spellcasting, SpellTarget, Struck } from './magic';
+import type { Spellcasting, SpellTarget } from './magic';
 import type { PlaySession } from '../session';
+import type { Struck } from '../combat/struck';
+import { liesWithin } from '../../actors/items/item';
 
 /** A second body growing or grown: where (lon/lat), and from when it is ready. */
 interface Clone {
@@ -224,8 +226,7 @@ export class TopRank {
       const inv = this.s.player?.get(Inventory);
       const gem = inv?.d.items.filter((i) => (anchorOf(i)?.grade ?? -1) >= 2 && anchorOf(i)?.anchor === 'gem').sort((a, c) => anchorOf(a)!.grade - anchorOf(c)!.grade)[0];
       if (!gem) return `${name}, but it asks a gem of quality to spend, and you carry none.`;
-      if (gem.qty > 1) gem.qty--;
-      else inv!.drop(gem.uid);
+      inv!.takeOne(gem);
       spent = ' The gem in your hand turns to dust.';
     }
     const p = b.it.dead!.person as PlacedPerson, id = b.it.dead!.id;
@@ -233,7 +234,7 @@ export class TopRank {
     const inv = this.s.player?.get(Inventory);
     const tree = inv?.d.items.includes(b.it) ? inv.drop(b.it.uid) : g.ground.take(b.x, b.y, b.it.uid);
     const [, ...things] = tree;
-    for (const it of things) if (it.loc && 'parent' in it.loc && it.loc.parent === b.it.uid) g.ground.put(b.x, b.y, [it, ...things.filter((k) => this.under(k, it.uid, things))]);
+    for (const it of things) if (it.loc && 'parent' in it.loc && it.loc.parent === b.it.uid) g.ground.put(b.x, b.y, [it, ...things.filter((k) => liesWithin(k, it.uid, things))]);
     this.s.people.dead.delete(id);
     const r = this.s.people.bring(p, g, { x: b.x, y: b.y, z: g.z }, 0, 2, () => g.dice.random());
     if (r) {
@@ -243,17 +244,6 @@ export class TopRank {
     }
     g.refresh();
     return `${name}: breath comes back into ${p.given}, and ${p.female ? 'she' : 'he'} sits up, weak and wondering.${spent}`;
-  }
-
-  /** Whether a thing lies within another (by its parent's uid), among things taken up together. */
-  private under(it: Item, uid: string, all: Item[]): boolean {
-    let p = it.loc && 'parent' in it.loc ? it.loc.parent : undefined;
-    for (let i = 0; p && i < 20; i++) {
-      if (p === uid) return true;
-      const up = all.find((x) => x.uid === p);
-      p = up?.loc && 'parent' in up.loc ? up.loc.parent : undefined;
-    }
-    return false;
   }
 
   /** A priest's offer to raise the dead (game/town/conversation.ts): the option, if there is a body. */
@@ -283,7 +273,7 @@ export class TopRank {
     return `You cast ${sp.name}: the ${spent} sinks into a cocoon of flesh that will grow, over ${CLONE_GROWS / 86400} days, into a body like your own.`;
   }
 
-  /** The wanderer has died (game/body-care.ts): if a second body is grown, they wake in it. Returns whether they did. */
+  /** The wanderer has died (game/wanderer/body-care.ts): if a second body is grown, they wake in it. Returns whether they did. */
   wake(): boolean {
     const g = this.g, c = this.clone, a = this.s.player;
     if (!c || c.ready > g.time || !a) return false;
@@ -479,7 +469,7 @@ export class TopRank {
       const g = this.g, dead = objectId('tree_dead');
       let trees = 0, herbs = 0;
       for (const [x, y] of tiles.length ? tiles : [at]) {
-        const o = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name ?? '';
+        const o = g.map.objectName(x, y, g.z);
         if (dead !== undefined && o.startsWith('tree') && o !== 'tree_dead' && o !== 'tree_burnt' && o !== 'tree_trunk') {
           g.map.setObjectAt(x, y, g.z, dead);
           trees++;
@@ -508,7 +498,7 @@ export class TopRank {
     return !!this.magic()?.has('timestop', this.g.time);
   }
 
-  /** Harming or touching another ends a time stopped (game/fights.ts, and a spell's harm). */
+  /** Harming or touching another ends a time stopped (game/combat/fights.ts, and a spell's harm). */
   breakStop(): void {
     const m = this.magic();
     if (m?.has('timestop', this.g.time) && m.end('timestop')) this.s.say('You touch the world, and it moves again.');

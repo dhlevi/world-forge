@@ -2,7 +2,7 @@
 import { check, DC } from '../../actors/checks';
 import { Skills } from '../../actors/components';
 import { type Item } from '../../actors/items/item';
-import { SHELTERS, campable, type CampData, type ShelterKind } from '../camp';
+import { SHELTERS, campable, type CampData, type ShelterKind } from './camp';
 import { done, give, has, inv, pass, type CampCtx, type Result } from './context';
 
 // ---- Shelter -------------------------------------------------------------------------------------

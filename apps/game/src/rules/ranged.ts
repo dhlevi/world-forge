@@ -333,3 +333,6 @@ function hitBeast(a: Actor, m: Missile, b: { id: string; t: Target }, aim: strin
 }
 
 // Making arrows is a recipe now (docs/design/crafting.md, stage 3: `fletch_arrows`).
+
+/** A chance in a hundred, in words. */
+export const chanceWord = (c: number): string => (c >= 80 ? 'very likely' : c >= 60 ? 'a good chance' : c >= 40 ? 'an even chance' : c >= 20 ? 'a poor chance' : 'hardly a chance');

@@ -1,5 +1,6 @@
 import type { Rng } from '../gen/rng';
 import { hazardOf } from './hazards';
+import { pick } from '../gen/rng';
 
 /**
  * Flavour for the written keys of dungeons, caves and groves: what lives in a room, what guards
@@ -13,8 +14,6 @@ export interface KeyNote {
   label: string;
   text: string;
 }
-
-const pick = <T>(rnd: Rng, a: T[]): T => a[Math.floor(rnd() * a.length)];
 
 export const CREATURES: Record<SiteKind, string[]> = {
   school: [

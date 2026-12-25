@@ -343,7 +343,7 @@ the learnt level, not a loss of it, and practice shakes it off quickly.
 of the level), and each use removes it many times faster than new learning would come.
 
 **Proposed: how checks and learning work** (`actors/checks.ts`, `actors/learning.ts`,
-`game/practice.ts`; numbers to tune in play, with `apps/game/scripts/skills-test.ts`).
+`game/wanderer/practice.ts`; numbers to tune in play, with `apps/game/scripts/skills-test.ts`).
 
 - **The check:** a graded d100 roll from the person's own dice (a stream saved with them, so a
   game replays the same). The score is the skill less rust, plus 1.5 per point of the governing
@@ -386,7 +386,7 @@ Cooking (cooking food at a hearth, fire or oven before eating it); and the craft
 things (Tailoring with a sewing kit, Hideworking with an awl, Carpentry with a tool roll, Smithing
 at a forge or anvil; `mend` in the item data). Boots and shoes wear with the distance walked.
 
-**Built (23 December 2026, backlog N48): traits that grow with use** (`actors/data/growth.ts`, `game/growth.ts`).
+**Built (23 December 2026, backlog N48): traits that grow with use** (`actors/data/growth.ts`, `game/wanderer/growth.ts`).
 
 - **Strength and Constitution** grow by labour, the road (the more under a load) and swimming; **Agility and
   Intelligence** by practising the skills that lean on them. A full day is some five hours of labour, or three hours'
@@ -628,7 +628,7 @@ Enter on one while looking about (X), or a click on their tile. A stranger shows
 looks and dress and what they are doing; once spoken to, their household, manner, ties and how
 they regard the wanderer as well.
 
-*Built (stage Q3, 27 November 2026; worker/ties.ts, game/life.ts):* the living ties are residents of
+*Built (stage Q3, 27 November 2026; worker/ties.ts, game/story/life.ts):* the living ties are residents of
 the home town, family under one roof and the others in houses of their own, keeping a resident's day,
 looking as the character remembers them, known by name, and regarding the wanderer as the tie says;
 their obligations are in the journal (quests.md, The task log, as built). Not yet: when last seen,

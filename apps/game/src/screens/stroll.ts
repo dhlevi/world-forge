@@ -1,10 +1,10 @@
 /**
  * A walk across a town in the city view (docs/backlog.md, I4): the party's marker goes from where
  * it stands to a place, a game minute at a time, while the clock runs, along the streets where the
- * plan has them (game/streets.ts), else straight. The pace says how many game minutes pass in a
+ * plan has them (game/travel/streets.ts), else straight. The pace says how many game minutes pass in a
  * second of play; the walk can be stopped or finished at once.
  */
-import { along } from '../game/streets';
+import { along } from '../game/travel/streets';
 
 export interface LonLat {
   lon: number;

@@ -1,12 +1,12 @@
 /**
  * What can be built at a spot of the homestead, or made for a house there (docs/design/homestead.md, H3):
  * each with its materials, its work, and why it cannot be done here. Choosing one goes to it
- * (game/homestead.ts, game/home-pieces.ts). And the homestead's own list: what is built and planned,
+ * (game/home/homestead.ts, game/home/home-pieces.ts). And the homestead's own list: what is built and planned,
  * and giving up a plan or the whole of it.
  */
 import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
-import type { BuildPlan } from '../game/homestead';
+import type { BuildPlan } from '../game/home/homestead';
 import type { CommonId } from '../rules/home-world';
 import type { PlayScreen } from './play';
 import HomesteadView from './views/HomesteadView.vue';

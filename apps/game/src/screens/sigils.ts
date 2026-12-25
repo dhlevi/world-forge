@@ -4,12 +4,12 @@
  * drawing a sigil of one (an hour), and the sigils carried.
  */
 import { reactive } from 'vue';
-import { Screen } from '../engine/screens';
 import { background } from '../app/errors';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { hidesNames, sigilArt, sigilPoints, type SigilArt } from '../rules/sigils';
 import type { PlayScreen } from './play';
 import SigilsView from './views/SigilsView.vue';
+import { FollowingScreen } from './following';
 
 /** A name as a row of the window. */
 export interface SigilRow {
@@ -23,7 +23,7 @@ export interface SigilRow {
   why: string | null;
 }
 
-export class SigilsScreen extends Screen {
+export class SigilsScreen extends FollowingScreen {
   readonly view = SigilsView;
   popup = true;
   readonly state = reactive({ message: '', version: 0 });
@@ -32,9 +32,8 @@ export class SigilsScreen extends Screen {
     super();
   }
 
-  enter(): void {
-    const a = this.play.player;
-    if (a) this.whileOpen(a.watch(() => this.state.version++));
+  protected followed() {
+    return this.play.player;
   }
 
   rows(): SigilRow[] {

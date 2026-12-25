@@ -25,17 +25,15 @@ import { Needs } from '../../actors/needs';
 import { APOSTASY_STANDING, CONVERT_PIETY, CONVERT_THEOLOGY, FEIGN_PIETY, INSTRUCT_THEOLOGY, PREACH_DC, PREACH_PIETY, WITNESS_TENETS, ZEALOUS, faithRegard, ANGER_AT, ANGER_COST, CALL, CALLS, CAST_PIETY, DAILY_DEEDS, TENET_DEEDS, HOLY_DAY_PIETY, HOLY_DAY_STANDING, LEARNABLE, MIRACLE_DAYS, TEACH_FEE, TEACH_HOURS, TEACH_PIETY, VOW_DAYS, VOW_LAPSE, VOW_PIETY, VOW_STANDING, holyDays, MISS_COST, OFFER_DAY, OFFERINGS, PRAY_MIN, PRAY_PIETY, RECENT_H, SPHERE_WORD, boonOf, callOdds, deedPiety, offeringFor, spheresOf, type CallDef, type Deed, type Sphere } from '../../rules/devotion';
 import { stanceFor } from '../../rules/teaching';
 import { TENETS } from '@worldforge/core/lore/faiths';
-import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { Alchemy, DRUNK } from '../../actors/components/alchemy';
 import { Inventory } from '../../actors/items/inventory';
 import { defOf } from '../../actors/items/item';
 import type { FaithView } from '../../worker/faith-view';
-import { chebXY, kmBetween } from '../../util';
+import { chebXY, kmBetween, DAY } from '../../util';
 import type { PlaySession } from '../session';
 
 /** A holy place counts within this distance (km); prayer there counts again after so many days. */
 const HOLY_KM = 3, HOLY_DAYS = 7;
-const DAY = 86400;
 
 export interface DeityInfo {
   name: string;
@@ -354,7 +352,7 @@ export class Devotions {
     const g = this.g;
     if (this.s.state.mode !== 'local' || g.z !== null) return null;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const x = g.px + dx, y = g.py + dy, o = OBJECT_TILES[g.map.objectAt(x, y, null)]?.name;
+      const x = g.px + dx, y = g.py + dy, o = g.map.objectName(x, y, null);
       if (o !== 'wayside_shrine' && o !== 'altar') continue;
       const name = o === 'altar' ? 'the altar' : 'the wayside shrine';
       if (g.hud.town || g.hud.settlement) return { name, faith: this.s.factions.townFaith(), x, y };
@@ -383,7 +381,7 @@ export class Devotions {
    * faith): piety up or down, some once a day only; the wanderer told, the first time a day.
    */
   deed(dd: Deed): number {
-    // The company see it too, whatever the wanderer's faith makes of it (game/party-mind.ts).
+    // The company see it too, whatever the wanderer's faith makes of it (game/party/party-mind.ts).
     const seen = ({ alms: 'alms', fellTree: 'felling', read: 'learning', fineWork: 'finework', masterwork: 'finework', drunk: 'drunk', tipsy: 'drunk', pilgrimage: 'prayer' } as const)[dd as 'alms'];
     if (seen) this.s.company.mind.saw(seen);
     const f = this.faithName(), d = this.comp(), v = this.view();
@@ -790,7 +788,7 @@ export class Devotions {
 
   /** At a wayside shrine or an altar beside the wanderer: prayer, and the prayer window (offerings, calls). */
   actions(x: number, y: number): { id: string; label: string; why: string | null }[] {
-    const g = this.g, o = OBJECT_TILES[g.map.objectAt(x, y, g.z)]?.name;
+    const g = this.g, o = g.map.objectName(x, y, g.z);
     if (this.s.state.mode !== 'local' || (o !== 'wayside_shrine' && o !== 'altar') || chebXY(x, y, g.px, g.py) > 1) return [];
     const why = this.faithName() ? null : 'You keep no faith to pray in.';
     return [

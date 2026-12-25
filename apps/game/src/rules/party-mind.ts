@@ -1,6 +1,6 @@
 /**
  * Minds of their own (docs/design/party.md, P4): what one of the company may care about and what touches it, moods and their
- * bounds, how two get on, and what they say at the fire. Numbers and words only; the rest is in game/party-mind.ts.
+ * bounds, how two get on, and what they say at the fire. Numbers and words only; the rest is in game/party/party-mind.ts.
  * Proposed numbers, to tune in play.
  */
 
@@ -31,7 +31,6 @@ export const CARES: Record<string, Care> = {
   plain: { name: 'plain dealing, and no sorcery', says: 'Plain dealing, and no sorcery. I have seen what comes of it.', by: { sorcery: -6, theft: -4, heresy: -4, prayer: 1 } },
   cheer: { name: 'good company', says: 'Songs, and talk, and somebody to drink with. It is a long road else.', by: { fireside: 4, table: 4, drunk: 2 } },
 };
-export type CareId = keyof typeof CARES;
 
 /** What the wanderer did, as it is remembered against or for them. */
 export const SEEN_WORDS: Record<Seen, string> = {

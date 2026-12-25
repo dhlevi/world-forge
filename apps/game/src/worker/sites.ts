@@ -173,7 +173,7 @@ const PAVED = new Set(['paving', 'plaza', 'square', 'bridge', 'trodden']);
 
 /**
  * Where one can walk in a settlement, as a grid over its plan (from play, 29 November 2026; the
- * city view's walks follow it: game/streets.ts): buildings blocked, ways and paved squares
+ * city view's walks follow it: game/travel/streets.ts): buildings blocked, ways and paved squares
  * preferred, the rest open. A town's lesser streets are the ground between its buildings, so the
  * grid finds them where the plan draws no line. Cells of 3 m (4 m for a city), out to the edge of
  * the settlement (at most 1.6 km from its middle).

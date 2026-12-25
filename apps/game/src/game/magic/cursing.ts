@@ -60,6 +60,9 @@ const HOSTILE_NEAR = 10, HOSTILE_PCT = 0.35, HOSTILE_CAST_S = 12;
 const HOSTILE_SPELLS: SpellData[] = [
   { name: 'Firebolt', effect: 'harm', elements: ['fire'], emit: 'target', duration: 'instant', power: 3, components: ['verbal', 'signs'] },
   { name: 'Frost Dart', effect: 'harm', elements: ['water'], form: 'frozen', emit: 'target', duration: 'instant', power: 3, components: ['verbal', 'signs'] },
+  // At the mind (backlog N52): a ward on it, or a strong will, keeps them out.
+  { name: 'Reeling Word', effect: 'harm', elements: ['mind'], emit: 'target', duration: 'instant', power: 3, components: ['verbal', 'signs'] },
+  { name: 'False Shapes', effect: 'alter', elements: ['light', 'mind'], emit: 'target', duration: 'instant', power: 3, components: ['verbal', 'signs'] },
 ];
 
 export class Cursing {
@@ -349,7 +352,9 @@ export class Cursing {
       if (now - (this.castAt.get(r.p.id) ?? -1e9) >= HOSTILE_CAST_S && g.dice.random() < 0.5) {
         this.castAt.set(r.p.id, now);
         const great = /archmage/.test(r.p.trade.toLowerCase());
-        const sp = HOSTILE_SPELLS[Math.floor(g.dice.random() * HOSTILE_SPELLS.length)];
+        // (No second phantasm while one lies on them.)
+        const list = this.s.player?.get(Magic)?.has('phantasm', now) ? HOSTILE_SPELLS.slice(0, -1) : HOSTILE_SPELLS;
+        const sp = list[Math.floor(g.dice.random() * list.length)];
         this.s.say(this.s.magic.castAt(sp, great ? 5 : 3, callName(r, this.s.people.opinions)));
       }
       if (this.tried.has(r.p.id)) continue;

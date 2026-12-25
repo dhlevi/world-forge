@@ -1,4 +1,5 @@
 import type { Figure, Look, Outfit } from './appearance';
+import { towards } from '../towns/geom';
 
 /**
  * A tinted ink sketch of a people (people/appearance.ts): a commoner, a noble and a warrior side
@@ -42,7 +43,6 @@ function limb(pts: [number, number][], w: number[]): string {
   }
   return poly([...left, ...right.reverse()]);
 }
-const lerp = (a: [number, number], b: [number, number], t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 interface Ctx {
   out: string[];
@@ -229,7 +229,7 @@ function figure(c: Ctx, look: Look, f: Figure, cx: number, gy: number, H: number
       continue;
     }
     const upto = o.sleeves === 'short' ? 1 : 2;
-    const pts = upto === 1 ? [arm[0], lerp(arm[0], arm[1], 0.75)] : [arm[0], arm[1], lerp(arm[1], arm[2], 0.88)];
+    const pts = upto === 1 ? [arm[0], towards(arm[0], arm[1], 0.75)] : [arm[0], arm[1], towards(arm[1], arm[2], 0.88)];
     fill(c, limb(pts, (upto === 1 ? [aw[0], aw[1]] : aw).map((w) => w * 1.12)), sleeveCol ?? STEEL);
     if (!sleeveCol) c.out.push(`<path d="${limb(pts, aw.map((w) => w * 1.12))}" fill="url(#${c.id}-mail)" stroke="none" style="color:${INK}"/>`);
   }

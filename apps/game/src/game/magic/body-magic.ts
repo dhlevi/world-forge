@@ -29,8 +29,8 @@ import { Needs } from '../../actors/needs';
 import { focus } from '../../rules/magic';
 import { healthOf } from '../../world/folk-fight';
 import type { Resident } from '../../world/population';
-import type { Struck } from './magic';
 import type { PlaySession } from '../session';
+import type { Struck } from '../combat/struck';
 
 /** A change of sex that turns back: whose (the wanderer, or a person by id), when, and what they were. */
 interface SexChange {

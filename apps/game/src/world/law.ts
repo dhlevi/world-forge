@@ -189,7 +189,7 @@ export function sentenceFor(crimes: Crime[], punished: Partial<Record<CrimeKind,
         s.fine += Math.round(25 * harsh);
         break;
       case 'evasion':
-        // The tax on a homestead refused (game/home-world.ts): twice what was owed.
+        // The tax on a homestead refused (game/home/home-world.ts): twice what was owed.
         s.fine += Math.round(Math.max(20, (c.value ?? 20) * 2) * harsh);
         break;
       case 'piracy':

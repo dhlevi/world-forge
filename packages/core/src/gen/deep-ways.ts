@@ -9,8 +9,9 @@
  * at its stopping places (local/deep.ts `tunnelParts`), never more than three stops (some 24 km)
  * apart on a long tunnel.
  */
-import { hashString, mulberry32 } from './rng';
-import type { DeepTunnel, Underworld } from './underworld';
+import { hashString, mulberry32, pick } from './rng';
+import type { Underworld } from './underworld';
+import { tunnelParts } from './deep-line';
 
 export type WayKind = 'pool' | 'oasis' | 'mushroom' | 'crystal' | 'grotto' | 'lost' | 'camp';
 
@@ -35,16 +36,11 @@ export const WAY_KINDS: Record<WayKind, { label: string; names: string[]; water:
   camp: { label: 'Raiders\' camp', names: ['a raiders\' camp', 'a slavers\' camp', 'a robbers\' den'], water: true, food: true },
 };
 
-const pick = <T,>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length];
-
-/** How many stretches a tunnel is cut into (as local/deep.ts tunnelParts: one stop every 8 km or so). */
-const partsOf = (t: DeepTunnel) => Math.max(1, Math.round(t.km / 8));
-
 /** The waypoints along a tunnel (none on a way up to the surface, or a great shaft's stair). */
 export function waypoints(u: Underworld, ti: number): Waypoint[] {
   const t = u.tunnels[ti];
   if (!t || t.b < 0 || t.tier === 2) return [];
-  const parts = partsOf(t), out: Waypoint[] = [];
+  const parts = tunnelParts(t), out: Waypoint[] = [];
   const a = u.nodes[t.a], b = u.nodes[t.b];
   // Raiders and slavers camp on the tunnels of the realms that take slaves, and of the lower deep.
   const slavers = [a, b].some((n) => n?.realm !== undefined && /shadowelf|greydwarf/.test(u.realms?.[n.realm]?.template ?? ''));

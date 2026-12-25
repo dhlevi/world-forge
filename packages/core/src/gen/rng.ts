@@ -27,6 +27,17 @@ export function mulberry32(seed: number): Rng {
   };
 }
 
+/** One of a list, by a stream. */
+export const pick = <T>(r: Rng, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)];
+
+/** One of a list by their weights. */
+export function weighted<T>(r: Rng, xs: readonly (readonly [T, number])[]): T {
+  const total = xs.reduce((s, x) => s + x[1], 0);
+  let k = r() * total;
+  for (const [v, w] of xs) if ((k -= w) < 0) return v;
+  return xs[xs.length - 1][0];
+}
+
 export function randomUnitVector(rng: Rng): [number, number, number] {
   const z = 2 * rng() - 1;
   const t = 2 * Math.PI * rng();

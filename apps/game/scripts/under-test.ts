@@ -10,10 +10,10 @@ import type { LairSite } from '@worldforge/core/lairs/base';
 import { OBJECT_TILES, GROUND_TILES } from '@worldforge/core/local/tiles';
 import { placeLayout } from '../src/worker/place-layout';
 import { planCave, planDungeon, planGrove, planPass, type UnderLand, type UnderPlan } from '@worldforge/core/local/under';
-import { DEEP_Z, planDeep, planDeepEntrance, planDeepStop, tunnelParts } from '@worldforge/core/local/deep';
+import { DEEP_Z, planDeep, planDeepEntrance, planDeepStop } from '@worldforge/core/local/deep';
 import type { Underworld, DeepKind } from '@worldforge/core/gen/underworld';
 import { failures, ok } from './harness';
-
+import { tunnelParts } from '@worldforge/core/gen/deep-line';
 
 const GROUND_LEVEL = 11;
 const land: UnderLand = { lowest: () => GROUND_LEVEL, heightAt: () => 33 };

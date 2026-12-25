@@ -2,7 +2,7 @@
 /** The camp: choosing a site, then the camp's state, what can be done there, and the night. */
 import { computed } from 'vue';
 import type { CampScreen } from '../camp';
-import { siteWords } from '../../game/camp';
+import { siteWords } from '../../game/camping/camp';
 import { campWords } from '../../game/camping';
 
 const props = defineProps<{ screen: CampScreen }>();

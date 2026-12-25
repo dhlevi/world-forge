@@ -25,7 +25,7 @@
  *
  * Proposed numbers, to tune in play.
  */
-import { OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
+import { objectId } from '@worldforge/core/local/tiles';
 import type { ChunkMineral } from '@worldforge/core/local/chunk';
 import { hashString } from '@worldforge/core/gen/rng';
 import { chanceFor, check, DC } from '../../actors/checks';
@@ -35,7 +35,7 @@ import { itemName, makeItem, type Item } from '../../actors/items/item';
 import { INGREDIENT } from '../../rules/alchemy';
 import { CRYSTAL_GEMS, DEEP_GEMS, MINE_GEMS } from '../../actors/items/stuff';
 import type { ChunkData } from '../../worker/protocol';
-import { inTheDeep } from '../camp';
+import { inTheDeep } from '../camping/camp';
 import type { TileAction } from './fieldcraft';
 import { FieldWork } from './fieldwork';
 
@@ -108,7 +108,7 @@ export class Mining extends FieldWork {
 
   /** Whether a tile on the wanderer's level is a vein of ore. */
   isVein(x: number, y: number): boolean {
-    return OBJECT_TILES[this.g.map.objectAt(x, y, this.g.z)]?.name === 'ore';
+    return this.g.map.objectName(x, y, this.g.z) === 'ore';
   }
 
   /** Where a vein lies: in the deep, a mine (its place's kind), else a cave. */
@@ -165,7 +165,7 @@ export class Mining extends FieldWork {
 
   /** Whether a tile on the wanderer's level is a crystal of the deep. */
   isCrystal(x: number, y: number): boolean {
-    return OBJECT_TILES[this.g.map.objectAt(x, y, this.g.z)]?.name === 'crystal';
+    return this.g.map.objectName(x, y, this.g.z) === 'crystal';
   }
 
   /** The good workings a vein gives before it is spent: three to six. */
@@ -297,8 +297,7 @@ export class Mining extends FieldWork {
   async act(what: string, x: number, y: number): Promise<void> {
     const a = this.s.player, g = this.g;
     if (!a) return;
-    const why = this.actions(x, y).find((t) => t.id === what)?.why;
-    if (why) return void this.s.say(why);
+    if (this.refused(this.actions(x, y), what)) return;
     const tool = this.tool();
     if (what === 'mine:clear') {
       if (!(await this.spend(CLEAR_MIN * 60, 'Digging through the fallen rock', `clear:${x},${y}`))) return;

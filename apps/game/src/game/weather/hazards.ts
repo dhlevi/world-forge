@@ -19,11 +19,10 @@ import { hashString } from '@worldforge/core/gen/rng';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import type { AshLand, FireHazard, FloodHazard, Hazards as HazardData } from '../../worker/hazards';
 import type { ChunkData, MarketNode, RouteStep } from '../../worker/protocol';
-import { bearing, compassWord, kmBetween } from '../../util';
+import { bearing, compassWord, kmBetween, DAY } from '../../util';
 import { START_DAY_OF_YEAR, startDay } from './calendar';
 import type { PlaySession } from '../session';
 
-const DAY = 86400;
 /** A town within so many km beyond a hazard's reach is touched by it, for a season after it began. */
 export const TOWN_REACH_KM = 20, SEASON_D = 90;
 /** Price shares: a flood's on food, a fire's on timber and food; the market's condition. */

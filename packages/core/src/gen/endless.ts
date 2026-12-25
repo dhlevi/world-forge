@@ -2,6 +2,7 @@ import { hashString, mulberry32 } from './rng';
 import type { Settlement } from './settlements';
 import type { NameBank } from '../names/names';
 import { DMath } from '../dmath';
+import { flatKm } from './grid';
 
 /**
  * The endless dungeons (D5, 9 December 2026: docs/design/dungeons.md): one or two in a world (two
@@ -13,11 +14,6 @@ import { DMath } from '../dmath';
 const APART_KM = 2500, DEEP_KM = 30;
 const NAMES = ['the Endless Deep', 'the Bottomless Stair', 'the Stair Without End', 'the Pit of {0}', 'the Well of Ages', 'the Endless Halls of {0}'];
 
-const distKm = (a: number, b: number, c: number, d: number) => {
-  const dl = ((((c - a) % 360) + 540) % 360) - 180;
-  return DMath.hypot2(dl * 111.32 * DMath.cos((((b + d) / 2) * Math.PI) / 180), (d - b) * 110.57);
-};
-
 export function endlessDungeons(settlements: Settlement[], deep: { lon: number; lat: number }[], bank: NameBank, seed: string): void {
   const r = mulberry32(hashString(`${seed}#endless`));
   const cities = settlements.filter((s) => s.tier === 'city' && !s.delve && s.kind !== 'tribal');
@@ -26,8 +22,8 @@ export function endlessDungeons(settlements: Settlement[], deep: { lon: number; 
   const chosen: Settlement[] = [];
   for (const s of order) {
     if (chosen.length >= want) break;
-    if (chosen.some((c) => distKm(c.lon, c.lat, s.lon, s.lat) < APART_KM)) continue;
-    if (deep.some((n) => distKm(n.lon, n.lat, s.lon, s.lat) < DEEP_KM)) continue;
+    if (chosen.some((c) => flatKm(c.lon, c.lat, s.lon, s.lat) < APART_KM)) continue;
+    if (deep.some((n) => flatKm(n.lon, n.lat, s.lon, s.lat) < DEEP_KM)) continue;
     chosen.push(s);
   }
   const names = [...NAMES];

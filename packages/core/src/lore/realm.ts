@@ -2,7 +2,7 @@ import { Biome } from '../gen/biomes';
 import { BUNDLE, table } from '../names/bundles';
 import { fantasyRaces } from '../names/world-cultures';
 import { LEVEL_NAME, STYLE_WORDS, NB_CULTURE, type Politics, type PolUnit, chainOf } from '../gen/politics';
-import { hashString, mulberry32, type Rng } from '../gen/rng';
+import { hashString, mulberry32, type Rng, pick } from '../gen/rng';
 import type { Settlement } from '../gen/settlements';
 import { CULTURES } from '../names/cultures';
 import { nameCase, translate } from '../lang/translate';
@@ -14,15 +14,6 @@ import { buildWorldLore, type Claim, type Relation, type War, type WorldLore } f
 import { DMath } from '../dmath';
 import { thousands } from '../format';
 import { cap } from '../lang/text';
-
-/**
- * Everything the realm details window shows, for a unit of any tier: its rulers and their houses,
- * the line of past rulers, a chronicle, its diplomacy (allies, rivals, wars, claims), its vassals,
- * people, land, trade, armies and faith, and a short account in prose. Built on demand (and
- * cached) from the world's lore, which is made once per world on first use.
- */
-
-const pick = <T>(rnd: Rng, a: readonly T[]): T => a[Math.floor(rnd() * a.length)];
 
 export interface Person {
   given: string;
@@ -317,7 +308,6 @@ function succession(u: PolUnit, cul: string, home?: PolUnit): string {
   if (u.level === 4 && b?.electiveEmpire) return 'Elective: the greatest vassals choose the emperor';
   return b?.succession ?? 'The eldest son inherits, then the eldest daughter';
 }
-
 
 const TERRAIN: [string, Biome[]][] = [
   ['farmland and meadows', [Biome.Grassland, Biome.Riparian]], ['forest', [Biome.TemperateForest, Biome.TemperateRainforest, Biome.MontaneForest]], ['pine forest', [Biome.BorealForest]],

@@ -1,6 +1,6 @@
-import { type Grid, distKm, neighbor } from './grid';
+import { type Grid, distKm, neighbor, cellAt } from './grid';
 import { MinHeap } from './heap';
-import { hashString, mulberry32 } from './rng';
+import { hashString, mulberry32, pick } from './rng';
 import type { RiverCollection } from './rivers';
 import type { Settlement } from './settlements';
 import type { LabelFeature } from './features';
@@ -208,16 +208,12 @@ export function buildPolitics(g: Grid, f: PoliticsFields, settlements: Settlemen
   const { W, H, N } = g;
   const rnd = mulberry32(hashString(`${seed}#politics`));
   const land = (c: number) => f.height[c] > 0 && f.lakeDepth[c] <= 0;
-  const cellOf = (lon: number, lat: number) => {
-    const i = ((Math.floor(((lon + 180) / 360) * W) % W) + W) % W;
-    return Math.min(H - 1, Math.max(0, Math.floor(((90 - lat) / 180) * H))) * W + i;
-  };
   const lonOf = (c: number) => g.lonDeg[c % W], latOf = (c: number) => g.latDeg[(c / W) | 0];
   // Big rivers make borders: crossing one costs as much as ~120 km of road.
   const bigRiver = new Uint8Array(N);
   for (const rf of rivers.features) {
     if (rf.properties.order < 5) continue;
-    for (const p of rf.geometry.coordinates) bigRiver[cellOf(p[0], p[1])] = 1;
+    for (const p of rf.geometry.coordinates) bigRiver[cellAt(g, p[0], p[1])] = 1;
   }
 
   /**
@@ -269,8 +265,8 @@ export function buildPolitics(g: Grid, f: PoliticsFields, settlements: Settlemen
   };
 
   // ---- Baronies ------------------------------------------------------------------------------
-  const seats = settlements.filter((s) => (s.tier === 'city' || s.tier === 'town') && land(cellOf(s.lon, s.lat)));
-  const bOwner = claim(seats.map((s) => ({ c: cellOf(s.lon, s.lat), w: s.tier === 'city' ? 1.35 : 1, max: s.tier === 'city' ? 420 : 300 })), { seaKm: 0, cultureCost: 0 });
+  const seats = settlements.filter((s) => (s.tier === 'city' || s.tier === 'town') && land(cellAt(g, s.lon, s.lat)));
+  const bOwner = claim(seats.map((s) => ({ c: cellAt(g, s.lon, s.lat), w: s.tier === 'city' ? 1.35 : 1, max: s.tier === 'city' ? 420 : 300 })), { seaKm: 0, cultureCost: 0 });
   const units: PolUnit[] = [];
   const baronyOf = new Int32Array(N).fill(-1);
   const seatUnit: number[] = [];
@@ -290,7 +286,7 @@ export function buildPolitics(g: Grid, f: PoliticsFields, settlements: Settlemen
     seatUnit.push(units.length);
     const nw = !!s.newWorld;
     units.push(blank({
-      level: 0, seat: s.id, seatName: s.name ?? '', lon: s.lon, lat: s.lat, culture: s.culture ?? f.culture[cellOf(s.lon, s.lat)],
+      level: 0, seat: s.id, seatName: s.name ?? '', lon: s.lon, lat: s.lat, culture: s.culture ?? f.culture[cellAt(g, s.lon, s.lat)],
       pop: s.population, areaKm2: area[k], city: s.tier === 'city', nw,
       // Colonies are held from overseas; other New World towns are tribal.
       gov: s.colony ? 'colony' : nw ? 'tribal' : 'feudal', title: s.colony ?? '',
@@ -315,10 +311,10 @@ export function buildPolitics(g: Grid, f: PoliticsFields, settlements: Settlemen
   /** Units of `members` grouped under new lieges of `level` headed by `heads` (members themselves); groups smaller than `minVassals` stay independent. */
   const group = (level: PolLevel, members: PolUnit[], heads: PolUnit[], o: { maxCost: number; seaKm: number; cultureCost: number; minVassals: number }) => {
     if (!heads.length) return [] as PolUnit[];
-    const owner = claim(heads.map((h) => ({ c: cellOf(h.lon, h.lat), w: 1, max: o.maxCost })), { seaKm: o.seaKm, cultureCost: o.cultureCost, within: (c) => baronyOf[c] >= 0 });
+    const owner = claim(heads.map((h) => ({ c: cellAt(g, h.lon, h.lat), w: 1, max: o.maxCost })), { seaKm: o.seaKm, cultureCost: o.cultureCost, within: (c) => baronyOf[c] >= 0 });
     const lieges = heads.map((h) => ({ head: h, members: [] as PolUnit[] }));
     for (const m of members) {
-      const k = owner[cellOf(m.lon, m.lat)];
+      const k = owner[cellAt(g, m.lon, m.lat)];
       // Old and New World realms never mix.
       if (k >= 0 && m.nw === heads[k].nw) lieges[k].members.push(m);
     }
@@ -394,9 +390,9 @@ export function buildPolitics(g: Grid, f: PoliticsFields, settlements: Settlemen
     const cands = spaced(kings, 2000, eScore).slice(0, 6);
     if (!cands.length) continue;
     // A trial claim: which candidates would gather at least three realms, two of them kingdoms?
-    const owner = claim(cands.map((h) => ({ c: cellOf(h.lon, h.lat), w: 1, max: 1500 })), { seaKm: 600, cultureCost: 260, within: (c) => baronyOf[c] >= 0 });
+    const owner = claim(cands.map((h) => ({ c: cellAt(g, h.lon, h.lat), w: 1, max: 1500 })), { seaKm: 600, cultureCost: 260, within: (c) => baronyOf[c] >= 0 });
     const ok = cands.filter((h, k) => {
-      const got = eMembers.filter((m) => m.nw === nw && owner[cellOf(m.lon, m.lat)] === k);
+      const got = eMembers.filter((m) => m.nw === nw && owner[cellAt(g, m.lon, m.lat)] === k);
       return got.length >= 3 && got.filter((m) => m.level === 3).length >= 2;
     });
     const want = nw ? (ok[0] && pref(EMPIRE_W, ok[0], 1) >= 1.5 && rnd() < 0.7 ? 1 : 0) : 2 + (rnd() < 0.45 ? 1 : 0);
@@ -476,7 +472,7 @@ export function buildPolitics(g: Grid, f: PoliticsFields, settlements: Settlemen
   const islandRealm = (u: PolUnit) => {
     const h = holds.get(u.id);
     if (!h) return false;
-    const seatMass = mass[cellOf(u.lon, u.lat)];
+    const seatMass = mass[cellAt(g, u.lon, u.lat)];
     const total = [...h.values()].reduce((a, b) => a + b, 0);
     const off = total - (h.get(seatMass) ?? 0);
     return (massArea[seatMass] ?? Infinity) < 9e5 || (h.size >= 2 && off > 0.25 * total);
@@ -510,8 +506,7 @@ export function buildPolitics(g: Grid, f: PoliticsFields, settlements: Settlemen
   }
 
   // ---- Names, rulers and arms (top down, so arms can descend) ---------------------------------
-  const pickS = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
-  const fill = (tpl: string, n: string) => tpl.replace('{N}', n).replace('{S}', n).replace('{A}', pickS(ADJ));
+  const fill = (tpl: string, n: string) => tpl.replace('{N}', n).replace('{S}', n).replace('{A}', pick(rnd, ADJ));
   const order = [...units].sort((a, b) => (a.gov === 'league' ? -1 : 0) - (b.gov === 'league' ? -1 : 0) || b.level - a.level);
   for (const u of order) {
     const c = CULTURES[u.culture] ?? CULTURES[0];
@@ -522,23 +517,23 @@ export function buildPolitics(g: Grid, f: PoliticsFields, settlements: Settlemen
     let ruler = '';
     let favour: Charge[] | undefined;
     if (u.gov === 'league') {
-      u.name = fill(pickS(LEAGUE_STYLE[id] ?? ['League of {N}', 'Confederacy of {N}', 'the {N} Confederation']), r() < 0.5 ? u.seatName : own());
+      u.name = fill(pick(rnd, LEAGUE_STYLE[id] ?? ['League of {N}', 'Confederacy of {N}', 'the {N} Confederation']), r() < 0.5 ? u.seatName : own());
       ruler = LEAGUE_RULER[id] ?? 'Council';
       u.title = /Confedera/i.test(u.name) ? 'Confederacy' : 'League';
       favour = ['wheel', 'key', 'mullet', 'bell'];
     } else if (u.gov === 'city-state') {
-      u.name = fill(pickS(CITY_STATE_STYLE[id] ?? ['Free City of {S}', 'Republic of {S}', 'Commune of {S}']), u.seatName);
+      u.name = fill(pick(rnd, CITY_STATE_STYLE[id] ?? ['Free City of {S}', 'Republic of {S}', 'Commune of {S}']), u.seatName);
       ruler = /Free City|City-state/.test(u.name) && rnd() < 0.5 ? 'Burgrave' : REPUBLIC_RULER[id] ?? 'Doge';
       u.title = 'City-state';
       favour = ['tower', 'key', 'wheel', 'bell'];
     } else if (u.gov === 'republic') {
-      u.name = fill(pickS(REPUBLIC_STYLE[id] ?? ['Republic of {N}', 'Commonwealth of {N}']), r() < 0.5 ? u.seatName : own());
+      u.name = fill(pick(rnd, REPUBLIC_STYLE[id] ?? ['Republic of {N}', 'Commonwealth of {N}']), r() < 0.5 ? u.seatName : own());
       ruler = REPUBLIC_RULER[id] ?? 'Doge';
       u.title = 'Republic';
     } else if (u.gov === 'theocracy') {
       // Styled by the faith it serves, not the people's habits.
       const fs = FAITH_THEOCRACY[faith(u)?.family ?? 'church'] ?? FAITH_THEOCRACY.church!;
-      const [tpl, rl] = u.level <= 1 ? pickS(fs.small) : pickS(fs.big);
+      const [tpl, rl] = u.level <= 1 ? pick(rnd, fs.small) : pick(rnd, fs.big);
       u.name = fill(tpl, u.level <= 1 || r() < 0.5 ? u.seatName : own());
       ruler = rl;
       u.title = u.level <= 1 ? (/Imamate/.test(u.name) ? 'Imamate' : /Prince-Bishopric|Abbacy/.test(u.name) ? 'Prince-bishopric' : 'Temple-state') : 'Theocracy';
@@ -550,25 +545,25 @@ export function buildPolitics(g: Grid, f: PoliticsFields, settlements: Settlemen
       u.title = title;
     } else if (u.gov === 'tribal') {
       const [tpls, rl] = (TRIBAL_STYLE[id] ?? TRIBAL_DEFAULT)[u.level];
-      u.name = fill(pickS(tpls), u.level <= 1 || r() < 0.5 ? u.seatName : own());
+      u.name = fill(pick(rnd, tpls), u.level <= 1 || r() < 0.5 ? u.seatName : own());
       ruler = rl;
       u.title = TRIBAL_TITLE[u.level];
       favour = BUNDLE.get(id)?.tribalCharges ?? ['serpent', 'bird', 'sun', 'estoile'];
     } else if (u.gov === 'thalassocracy') {
-      const [tpl, rl] = pickS(THALASSO_STYLE[id] ?? [['Thalassocracy of {N}', 'Thalassarch'], ['Sea Kingdom of {N}', 'Sea King'], ['Admiralty of {N}', 'Lord Admiral']]);
+      const [tpl, rl] = pick(rnd, THALASSO_STYLE[id] ?? [['Thalassocracy of {N}', 'Thalassarch'], ['Sea Kingdom of {N}', 'Sea King'], ['Admiralty of {N}', 'Lord Admiral']]);
       u.name = fill(tpl, r() < 0.4 ? u.seatName : own());
       ruler = rl;
       u.title = 'Thalassocracy';
       favour = ['ship', 'anchor', 'crescent'];
     } else {
       const lv = u.level;
-      if (lv === 0) u.name = u.city ? `City of ${u.seatName}` : fill(pickS(BARONY_STYLE[id] ?? BARONY_STYLE.anglo), u.seatName);
-      else if (lv === 1) u.name = fill(pickS(COUNTY_STYLE[id] ?? COUNTY_STYLE.anglo), u.seatName);
-      else if (lv === 2) u.name = top && r() < 0.5 ? `Grand Duchy of ${r() < 0.55 ? u.seatName : own()}` : fill(pickS(DUCHY_STYLE[id] ?? DUCHY_STYLE.anglo), r() < 0.55 ? u.seatName : own());
+      if (lv === 0) u.name = u.city ? `City of ${u.seatName}` : fill(pick(rnd, BARONY_STYLE[id] ?? BARONY_STYLE.anglo), u.seatName);
+      else if (lv === 1) u.name = fill(pick(rnd, COUNTY_STYLE[id] ?? COUNTY_STYLE.anglo), u.seatName);
+      else if (lv === 2) u.name = top && r() < 0.5 ? `Grand Duchy of ${r() < 0.55 ? u.seatName : own()}` : fill(pick(rnd, DUCHY_STYLE[id] ?? DUCHY_STYLE.anglo), r() < 0.55 ? u.seatName : own());
       else if (lv === 3) {
         const styles = c.realm.filter((t) => !NOT_KINGDOM.test(t));
-        u.name = fill(pickS(styles.length ? styles : ['Kingdom of {N}']), r() < 0.35 ? u.seatName : own());
-      } else u.name = fill(pickS(EMPIRE_STYLE[id] ?? EMPIRE_STYLE.anglo), own());
+        u.name = fill(pick(rnd, styles.length ? styles : ['Kingdom of {N}']), r() < 0.35 ? u.seatName : own());
+      } else u.name = fill(pick(rnd, EMPIRE_STYLE[id] ?? EMPIRE_STYLE.anglo), own());
       ruler = lv === 0 && u.city ? CITY_RULER[id] ?? 'Lord Mayor' : (RULERS[id] ?? RULERS.anglo)[lv];
       // A realm's style names its ruler (a Sultanate has a Sultan, a March a Margrave).
       if (!(lv === 0 && u.city)) {

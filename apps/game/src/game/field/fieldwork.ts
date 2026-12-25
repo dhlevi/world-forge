@@ -3,7 +3,6 @@
  * carried, counted, used up and stowed, and the time the work takes.
  */
 import { sharedWork } from '../../rules/party-keep';
-import { OBJECT_TILES } from '@worldforge/core/local/tiles';
 import { Inventory } from '../../actors/items/inventory';
 import type { Item } from '../../actors/items/item';
 import type { PlaySession } from '../session';
@@ -21,7 +20,19 @@ export abstract class FieldWork {
 
   /** The object on a tile, by name (on the ground). */
   protected objName(x: number, y: number): string {
-    return OBJECT_TILES[this.g.map.objectAt(x, y, null)]?.name ?? 'none';
+    return this.g.map.objectName(x, y, null);
+  }
+
+  /** The object on a tile of a floor (null: the ground), by name. */
+  protected objOn(x: number, y: number, z: number | null): string {
+    return this.g.map.objectName(x, y, z);
+  }
+
+  /** Says why a kind of work cannot be done here, if it cannot: then it is not done. */
+  protected refused(list: readonly { id: string; why?: string | null }[], id: string): boolean {
+    const why = list.find((t) => t.id === id)?.why;
+    if (why) this.s.say(why);
+    return !!why;
   }
 
   /** Counts the items of a kind carried. */

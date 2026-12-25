@@ -45,21 +45,21 @@ export const TIMED_ORDER = [
   ['fires', 'action'], ['oils', 'action'], ['cursing', 'action'],
   // The prisoner's day in the cells: meals, water, the gaoler, the end of the term (game/law/prison.ts).
   ['prison', 'action'],
-  // A homestead's roofs put back on the map, and its last visit (game/homestead.ts).
+  // A homestead's roofs put back on the map, and its last visit (game/home/homestead.ts).
   ['homesteads', 'action'],
   // Its fields, each day's weather passing over them (game/field/farming.ts).
   ['farms', 'hour'],
-  // Its beasts: on the map about the wanderer, each day passing over them (game/livestock.ts).
+  // Its beasts: on the map about the wanderer, each day passing over them (game/home/livestock.ts).
   ['stock', 'action'],
-  // The world that comes to it: how known it is, callers, thieves, the tax (game/home-world.ts); and the neighbours' houses (game/neighbours.ts).
+  // The world that comes to it: how known it is, callers, thieves, the tax (game/home/home-world.ts); and the neighbours' houses (game/home/neighbours.ts).
   ['homeWorld', 'hour'], ['neighbours', 'action'],
-  // Hands hired for the homestead: following, at work there, or their time up (game/hands.ts).
+  // Hands hired for the homestead: following, at work there, or their time up (game/home/hands.ts).
   ['hands', 'action'],
-  // The party: following, coming to the wanderer's aid, their pay and their leaving (game/party.ts).
+  // The party: following, coming to the wanderer's aid, their pay and their leaving (game/party/party.ts).
   ['party', 'action'],
-  // Others in the trade, and what they are at (game/rivals.ts).
+  // Others in the trade, and what they are at (game/story/rivals.ts).
   ['rivals', 'hour'],
-  // The great foes at work in the world: their clocks (game/menaces.ts).
+  // The great foes at work in the world: their clocks (game/story/menaces.ts).
   ['menaces', 'hour'],
 ] as const satisfies readonly (readonly [string, Cadence])[];
 

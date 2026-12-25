@@ -1,4 +1,4 @@
-import { type Grid, distKm } from './grid';
+import { type Grid, distKm, cellAt } from './grid';
 import { Biome } from './biomes';
 import { hashString, mulberry32, type Rng } from './rng';
 import type { Settlement } from './settlements';
@@ -129,14 +129,10 @@ export interface UnderInputs {
 export function underworld(
   g: Grid, f: UnderInputs, settlements: Settlement[], vents: Vent[], bank: NameBank, seed: string,
 ): { world: Underworld; labels: LabelFeature[] } {
-  const { W, H, N } = g;
+  const { W, N } = g;
   const rng = (k: string): Rng => mulberry32(hashString(`${seed}#under#${k}`));
   const lon = (c: number) => g.lonDeg[c % W], lat = (c: number) => g.latDeg[(c / W) | 0];
   const land = (c: number) => f.height[c] > 0 && f.lakeDepth[c] <= 0;
-  const cellAt = (lo: number, la: number) => {
-    const i = ((Math.floor(((lo + 180) / 360) * W) % W) + W) % W;
-    return Math.min(H - 1, Math.max(0, Math.floor(((90 - la) / 180) * H))) * W + i;
-  };
   let landArea = 0;
   for (let c = 0; c < N; c++) if (f.height[c] > 0) landArea += g.areaKm2[(c / W) | 0];
   const nodes: DeepNode[] = [];
@@ -150,7 +146,7 @@ export function underworld(
   const far = (lo: number, la: number, tier: 0 | 1, km: number) => nodes.every((n) => n.tier !== tier || Math.abs(n.lat - la) * LAT_KM >= km || distKm(n.lon, n.lat, lo, la) >= km);
   const count = [0, 0];
   const addNode = (tier: 0 | 1, kind: DeepKind, lo: number, la: number, r: number, rr: Rng, named?: Named): DeepNode => {
-    const c = cellAt(lo, la);
+    const c = cellAt(g, lo, la);
     const id = nodes.length;
     // A hall with no delve above it is a lost hold of a people long gone.
     const n: Named = named ?? (kind === 'hall'
@@ -181,7 +177,7 @@ export function underworld(
   for (const s of settlements) {
     if (!s.delve || !far(s.lon, s.lat, 0, 300)) continue;
     const a = ru() * Math.PI * 2, d = 25 + 30 * ru();
-    const c = cellAt(s.lon, s.lat), base = { name: s.name ?? '', en: s.nameEn ?? s.name ?? '' };
+    const c = cellAt(g, s.lon, s.lat), base = { name: s.name ?? '', en: s.nameEn ?? s.name ?? '' };
     const named = bank.named(s.culture ?? f.culture[c] ?? 0, ru() < 0.5 ? 'the Halls of {0}' : ru() < 0.5 ? '{0} Deephall' : 'the Deep Gate of {0}', [base]);
     addNode(0, 'hall', s.lon + (DMath.cos(a) * d) / (111.2 * Math.max(0.1, DMath.cos((s.lat * Math.PI) / 180))), s.lat + (DMath.sin(a) * d) / 111.2, 22 + 18 * ru(), ru, named);
   }
@@ -392,7 +388,7 @@ export function underworld(
     for (let t = 0; t < 12; t++) {
       const a = re() * Math.PI * 2, d = 30 + 110 * re();
       const lo = n.lon + (DMath.cos(a) * d) / (111.2 * Math.max(0.1, DMath.cos((n.lat * Math.PI) / 180))), la = n.lat + (DMath.sin(a) * d) / 111.2;
-      const c = cellAt(lo, la);
+      const c = cellAt(g, lo, la);
       if (!land(c) || (f.biome[c] as Biome) === Biome.IceSheet || f.special[c] === 3) continue;
       if (towns.some((s) => Math.abs(s.lat - la) * LAT_KM < 20 && distKm(s.lon, s.lat, lo, la) < 20)) continue;
       const nm = bank.featureNamed('sinkhole', f.culture[c] ?? 0, `sink${nSink++}`);
@@ -427,7 +423,7 @@ export function underworld(
       for (let t = 0; t < 40; t++) {
         const a = re() * Math.PI * 2, d = 15 + (t < 20 ? 60 : 300) * re();
         const lo = h.lon + (DMath.cos(a) * d) / (111.2 * Math.max(0.1, DMath.cos((h.lat * Math.PI) / 180))), la = h.lat + (DMath.sin(a) * d) / 111.2;
-        const c = cellAt(lo, la);
+        const c = cellAt(g, lo, la);
         // (Under the ice, at the last, a shaft melted down through it will do.)
         if (!land(c) || (t < 20 && (f.biome[c] as Biome) === Biome.IceSheet) || f.special[c] === 3) continue;
         if (towns.some((s) => Math.abs(s.lat - la) * LAT_KM < 20 && distKm(s.lon, s.lat, lo, la) < (t < 20 ? 20 : 8))) continue;

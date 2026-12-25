@@ -1,12 +1,12 @@
 /**
- * Traits that grow with use (docs/design/characters.md; actors/data/growth.ts, game/growth.ts): labour, the road and practice raise them, by age,
+ * Traits that grow with use (docs/design/characters.md; actors/data/growth.ts, game/wanderer/growth.ts): labour, the road and practice raise them, by age,
  * and only of one who eats; disuse lets them go, and hunger faster; told, shown and saved; none of it for one who does nothing.
  */
 import { Skills } from '../src/actors/components/index';
 import { Traits } from '../src/actors/components/traits';
 import { Needs } from '../src/actors/needs';
 import { checkSave } from '../src/game/migrate';
-import { growthTick } from '../src/game/growth';
+import { growthTick } from '../src/game/wanderer/growth';
 import type { PlaySession } from '../src/game/session';
 import { dayGrown, mostGrown } from '../src/actors/data/growth';
 import { finish, flatSession, FX, FY, logText, ok } from './harness';

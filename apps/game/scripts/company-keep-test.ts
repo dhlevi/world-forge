@@ -1,5 +1,5 @@
 /**
- * Keeping the company (docs/design/party.md, P3; game/party-keep.ts, game/party-gear.ts): food of their own, then the
+ * Keeping the company (docs/design/party.md, P3; game/party/party-keep.ts, game/party/party-gear.ts): food of their own, then the
  * wanderer's, then hunger; what they know lending a hand; wounds nursed, sickness, the night's watch; work shared; going
  * quietly; one guarded; and things lent, taken back, given, and returned.
  */
@@ -10,7 +10,7 @@ import { Inventory } from '../src/actors/items/inventory';
 import { makeItem } from '../src/actors/items/item';
 import { exportParts, importParts } from '../src/game/session-parts';
 import { checkSave } from '../src/game/migrate';
-import type { Companion } from '../src/game/party';
+import type { Companion } from '../src/game/party/party';
 import type { PlaySession } from '../src/game/session';
 import { DAY_KCAL, FAMISHED, hungerWord, HUNGRY, lends, OWN_KCAL, quietly, sharedWork, weary } from '../src/rules/party-keep';
 import { folkSkills } from '../src/world/folk-fight';
