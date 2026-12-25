@@ -316,7 +316,7 @@ export class Strife {
       this.start(r, 'kill', 'player', g.time);
       return;
     }
-    if (r.where === 'asleep') r.where = 'home';
+    if (r.where === 'asleep') this.pop.rouse(r, g, 1800);
     const brave = courage(r) < 0.5 || r.p.traits.includes('Wrathful');
     if (isWatch(r)) this.start(r, 'arrest', 'player', g.time);
     else if (r.p.template === 'bandit') this.start(r, 'kill', 'player', g.time);
@@ -772,6 +772,7 @@ export class Strife {
         // A blow of what they have: skill against the other's dodging (none, fallen); the wound where it lands.
         const of = folkFight(o, o.fight?.intent ?? 'defend');
         const blow = fight.blows[Math.floor(rr() * fight.blows.length)] ?? fight.blows[0];
+        this.pop.hearFight(g, o.x, o.y, o.z);
         const chance = o.plight === 'down' ? 95 : clamp(50 + 1.5 * (fight.attack - of.dodge * 0.7), 10, 90);
         if (rr() * 100 < chance) {
           // (Where it lands, and what they wear there.)

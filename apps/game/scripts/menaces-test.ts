@@ -9,7 +9,7 @@ import { Needs } from '../src/actors/needs';
 import { checkSave } from '../src/game/migrate';
 import type { Menace } from '../src/game/story/menaces';
 import type { PlaySession } from '../src/game/session';
-import { holdMen, KINDS, triesFor } from '../src/rules/menace';
+import { FIRST_D, holdMen, kindIn, KINDS, QUIET_D, quietDays, triesFor } from '../src/rules/menace';
 import type { MarketNode } from '../src/worker/protocol';
 import { finish, flatSession, FX, FY, logText, ok, person, townAt } from './harness';
 
@@ -260,7 +260,7 @@ console.log('others after him');
   m.step = 2;
   for (let i = 0; i < 5 && !m.over; i++) M.helped(m.id, 'bb_stores');
   ok(m.over?.how === 'nothing', M.known()[0]?.word ?? 'over');
-  // They are rare: not in the first days, and one near at a time.
+  // Not in the first days, and one near at a time.
   M.d = { list: [], n: 0, day: -1 };
   let began = -1;
   for (let d = 0; d < 400 && began < 0; d++) {
@@ -269,7 +269,74 @@ console.log('others after him');
     M.tick(g.time);
     if (M.d.list.length) began = d;
   }
-  ok(began >= 14, `the first of this world begins on day ${began}`);
+  ok(began >= 1 && began <= FIRST_D[1] + 1, `the first of this world begins on day ${began}`);
   ok(M.active().filter((x) => x.town.id !== 'c3').length <= 1, 'and never two near');
 }
+console.log('how soon, and how it is heard of');
+{
+  await fresh();
+  const T0 = 30 * DAY;
+  /** Days gone by, one at a time; the first on which one is at work. */
+  const until = (days: number) => {
+    for (let d = 0; d <= days; d++) {
+      g.time = T0 + d * DAY;
+      fit(s);
+      M.tick(g.time);
+      if (M.active().length) return d;
+    }
+    return -1;
+  };
+  // A save from before this, with none yet: one begins at once. A new life: within its first month.
+  M.d = { list: [], n: 0, day: Math.floor(T0 / DAY) - 1 };
+  ok(until(1) === 0 && M.d.first === true, 'a life some weeks old that has seen none: one begins at once');
+  M.d = { list: [], n: 0, day: -1 };
+  g.time = 0;
+  const days: number[] = [];
+  for (let d = 0; d < 40 && !days.length; d++) {
+    M.tick(d * DAY);
+    if (M.active().length) days.push(d);
+  }
+  ok(days[0] >= FIRST_D[0] && days[0] <= FIRST_D[1] + 1, `a new life: on day ${days[0]}`);
+  // How they are spaced: a season to a year of quiet in a quiet country, weeks to months in a warlike one at war.
+  const calm = { warlike: false, war: false }, fierce = { warlike: true, war: true };
+  ok(quietDays(calm, 0) === QUIET_D[0] && quietDays(calm, 1) === QUIET_D[1] && quietDays(fierce, 0) === 30 && quietDays(fierce, 1) < 92, 'the quiet after one: 120 to 365 days, or 30 to 91 in a warlike country at war');
+  ok(kindIn(calm, 0.99) === 'warlord', 'the kinds share the one clock');
+  M.d = { list: [], n: 0, day: 0, first: true, since: 0 };
+  let next = -1;
+  for (let d = 1; d < 400 && next < 0; d++) {
+    M.tick(d * DAY);
+    if (M.active().some((x) => x.town.id !== 'c3')) next = d;
+  }
+  ok(next >= QUIET_D[0] && next <= QUIET_D[1] + 1, `the next near them after ${next} days`);
+  s.markets.nodes!.forEach((x) => (x.warlike = true));
+  M.d = { list: [], n: 0, day: 0, first: true, since: 0 };
+  let soon = -1;
+  for (let d = 1; d < 400 && soon < 0; d++) {
+    M.tick(d * DAY);
+    if (M.active().some((x) => x.town.id !== 'c3')) soon = d;
+  }
+  ok(soon > 0 && soon < next / 2, `among a warlike people, after ${soon}`);
+  s.markets.nodes!.forEach((x) => (x.warlike = undefined));
+  // None near enough: the next town about.
+  M.d = { list: [], n: 0, day: -1 };
+  const nodes = s.markets.nodes!, was = nodes.map((n) => n.lon);
+  nodes.forEach((n, k) => (n.lon = was[k] + 1.9));
+  M.tick(31 * DAY);
+  ok(M.active().length === 1, `with no town within reach, the next about: ${M.active()[0]?.town.name}`);
+  nodes.forEach((n, k) => (n.lon = was[k]));
+  // Heard of on coming to a town, if the wanderer was elsewhere when it moved.
+  M.d = { list: [], n: 0, day: Math.floor(T0 / DAY), first: true };
+  g.time = T0;
+  const m = M.begin([0, 90], 'c1')!, at = s.justice.settlement.bind(s.justice);
+  ok(M.board(site as never).some(([t]) => t === 'Men wanted'), 'on the board from the first: men wanted');
+  s.justice.settlement = () => null;
+  on(m);
+  const told = () => (logText(s).match(/on the roads about Onson\. Nobody passes/g) ?? []).length;
+  ok(m.step === 1 && told() === 0 && m.heard === undefined, 'on the road, nothing is heard');
+  s.justice.settlement = at;
+  M.tick(g.time);
+  M.tick(g.time + 60);
+  ok(told() === 1 && m.heard === 1 && /Journal, Great foes/.test(logText(s)) && M.known().length === 1, 'in a town after, it is told, once, and stands in the journal');
+}
+
 finish('menaces');

@@ -206,6 +206,7 @@ export class Fieldcraft {
       const mercy = r.plight === 'yielded' || r.plight === 'down' || r.plight === 'bound';
       if (mercy) out.push({ id: 'p:mercy', label: `Deal with ${name} (at your mercy)` });
       else out.push({ id: 'p:talk', label: `Talk to ${name}`, why: r.where === 'asleep' ? 'They are asleep.' : null });
+      if (!mercy && r.where === 'asleep') out.push({ id: 'p:wake', label: `Wake ${name}` });
       out.push({ id: 'p:look', label: `Look ${name} over` });
       if (!mercy) out.push({ id: 'p:pick', label: `Pick ${name}'s pocket (Sleight of hand: ${s.justice.pickChance(r)} in 100)`, why: s.justice.whyNoPick(r) });
       // A child is spared harm unless the game's content says otherwise (game/content.ts).
@@ -271,6 +272,7 @@ export class Fieldcraft {
     // They may have moved while the wanderer came.
     if (r.z !== g.z || chebXY(r.x, r.y, g.px, g.py) > 1) return g.say(`${cap(shownName(r, s.people))} has moved off.`);
     if (id === 'p:talk') s.talking.to(r.x - g.px, r.y - g.py);
+    else if (id === 'p:wake') s.sleepers.wake(r);
     else if (id === 'p:pick') s.justice.pickPocket(r);
     else if (id === 'p:mercy') s.host.mercy?.(r);
     else if (id === 'p:tend') {

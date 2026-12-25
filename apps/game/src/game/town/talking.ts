@@ -205,7 +205,7 @@ export class Talking {
     const ops = this.s.people.opinions, t = g.time;
     g.time += 6;
     if (r.where === 'asleep') {
-      g.say(`${r.p.given} is asleep. You let them be.`);
+      g.say(`${r.p.given} is asleep. (Right-click to wake ${r.p.female ? 'her' : 'him'}.)`);
       return;
     }
     // A close look at a disguise (game/law/outfits.ts): it may be seen through, before anything is said.

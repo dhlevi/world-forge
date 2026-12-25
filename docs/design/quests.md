@@ -557,7 +557,7 @@ Like the rivals it is reckoned with on paper, and stands on the map only where t
 
 | Step | Days | What it does |
 |---|---|---|
-| 1. Gathering men | 9 | Talk only |
+| 1. Gathering men | 6 | Talk, and a notice nobody has signed: men wanted |
 | 2. Taking toll of the roads | 11 | Robbers on every road out of the town; trade costs more; work is posted against him |
 | 3. Burning villages | 12 | A village within 35 km burnt every five to ten days: its ground black, nearly half its people gone for forty days, some of them on the road; food and iron dear |
 | 4. Holding the country about | 12 | The roads of the towns near by too; people taken |
@@ -576,9 +576,14 @@ Like the rivals it is reckoned with on paper, and stands on the map only where t
 - **Others after him:** from his third step, one of the trade sets out for his head every week or two. They can be raced, joined or misled as for any
   other job, and may be found where they fell.
 - **How it ends:** by the wanderer, by another in the trade, by the realm, by his having no men left, or by his having his way.
-- **How often:** not before the fourteenth day of a life; then about one a month near the wanderer, with sixty days' peace after each. One
-  more may be at work far off.
-- **Told of** in talk, on the boards, and in the journal (Great foes).
+- **How often** (changed twice from play, 24 December 2026; `rules/menace.ts`, `quietDays`): all the kinds share one clock, so that more kinds do
+  not make more of them at once. One near the wanderer at a time, one more at most far off. After one has ended, 120 to 365 days of quiet
+  in a quiet country. Each kind says how `often` it comes in a country (a warlord 1; 3 among a warlike people, which is a bellicose one,
+  warriors or raiders; 1 more if the realm is at war), and the quiet is divided by the sum: 30 to 91 days in a warlike country at war.
+  Which kind comes is drawn by the same measure: what would end the world should be a tenth of a warlord or less. The first in a life comes
+  between the sixth day and the thirtieth, divided likewise, upon a town within 90 km (or 180, where there is none so near). Towns of a
+  warlike people are twice as likely to be the ones upon which it comes.
+- **Told of** in talk, on the boards, and in the journal (Great foes). A step taken while the wanderer is elsewhere is told as they next come to a settlement within 110 km.
 
 **Kinds to come.** A new kind is an entry in `KINDS` with its steps, and what its places and its work are. Ideas so far (Dylan, 23 December
 2026, and ours):

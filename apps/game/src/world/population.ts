@@ -39,7 +39,7 @@ import { Opinions } from './opinions';
 import type { FolkFight, Plight } from './folk-fight';
 import { cheb, chebXY } from '../util';
 import { admit, afraid, bring, chase, kill, reachable, release, setNear, stepToward, summon } from './people-moves';
-import { bumped, greetings, hearPlayer, noise, workNoises } from './people-voices';
+import { bumped, greetings, hearFight, hearPlayer, noise, workNoises } from './people-voices';
 import { DIRS8, tileKey } from './people-shared';
 
 /** Within this many tiles of the wanderer, people walk tile by tile. */
@@ -134,6 +134,8 @@ export interface Resident {
   /** When the wanderer last tried their purse (game/law/justice.ts, `pickPocket`): they hold it close for a while. */
   pickedAt?: number;
   stirredAt?: number;
+  /** Woken out of their sleep: awake until then (game seconds), though their plan has them abed. */
+  wokenUntil?: number;
   /** The tile out of sight they walk to on leaving the bubble, or come in from. */
   exit: Spot | null;
   /** Gone from the bubble for good (to be dropped once out of sight). */
@@ -171,6 +173,10 @@ const STANDING: Record<PlacedPerson['means'], StandingId> = { destitute: 'peasan
 export const OUTDOOR = new Set(['out', 'square']);
 
 const same = (a: Spot | null, b: Spot | null) => !!a && !!b && a.x === b.x && a.y === b.y && a.z === b.z;
+
+/** In a doorway, or on the tile before one. */
+const byDoor = (g: PopulationView, s: Spot): boolean =>
+  [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => OBJECT_TILES[g.map.objectAt(s.x + dx, s.y + dy, s.z)]?.name.startsWith('door'));
 
 export class Population {
   byId = new Map<string, Resident>();
@@ -229,6 +235,8 @@ export class Population {
   }
   /** A person pushed too far by the wanderer (jostled again and again): whether they swing, in words (world/strife.ts). */
   onTemper: (r: Resident, g: PopulationView) => string | null = () => null;
+  /** People woken by a noise (game/town/sleepers.ts: what they do of it). */
+  onWoken: (rs: Resident[], n: Omit<Noise, 'by'>) => void = () => {};
   /** A line said to the wanderer, as the log shows it (in the speaker's language: world/speech.ts, set by the session). */
   voice: (r: Resident, line: string, name: string) => string = (_r, line, name) => `${name}: "${line}"`;
 
@@ -481,6 +489,18 @@ export class Population {
   hearPlayer(g: PopulationView, n: Omit<Noise, 'by'>): void {
     return hearPlayer(this, g, n);
   }
+  /** The din of a fight, from where a blow is struck. */
+  hearFight(g: PopulationView, x: number, y: number, z: number | null): void {
+    return hearFight(this, g, x, y, z);
+  }
+
+  /** Wakes a sleeper, to lie awake for so long. */
+  rouse(r: Resident, g: PopulationView, seconds: number): void {
+    r.wokenUntil = Math.max(r.wokenUntil ?? 0, g.time + seconds);
+    if (r.where !== 'asleep') return;
+    r.where = 'home';
+    this.dress(r, g);
+  }
 
   /**
    * The wanderer walks into a resident: one standing about steps aside if they can; else they say
@@ -597,7 +617,7 @@ export class Population {
     const was = r.where;
     r.path = null;
     this.shut(r, g);
-    r.where = r.stop?.act === 'sleep' ? 'asleep' : r.stop?.act ?? 'home';
+    r.where = r.stop?.act === 'sleep' ? ((r.wokenUntil ?? 0) > g.time ? 'home' : 'asleep') : r.stop?.act ?? 'home';
     if (r.where === 'errand' && r.stop?.place === 'market') this.buy(r);
     if (was !== r.where) {
       this.dress(r, g);
@@ -836,12 +856,16 @@ export class Population {
 
   /** A free tile one can stand on near another, on its floor (null if none within two tiles). */
   private freeNear(g: PopulationView, t: Spot, me: Resident): Spot | null {
+    let poor: Spot | null = null;
     for (let d = 1; d <= 2; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
       const s = { x: t.x + dx, y: t.y + dy, z: t.z };
-      if (this.free(g, s, me) && g.map.passableAt(s.x, s.y, s.z)) return s;
+      if (!this.free(g, s, me) || !g.map.passableAt(s.x, s.y, s.z)) continue;
+      // (Nobody lies down in a doorway, or before one, if there is anywhere else.)
+      if (me.stop?.act !== 'sleep' || !byDoor(g, s)) return s;
+      poor ??= s;
     }
-    return null;
+    return poor;
   }
 
   /**

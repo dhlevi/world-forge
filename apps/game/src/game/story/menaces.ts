@@ -15,7 +15,7 @@ import { personName } from '@worldforge/core/lore/names';
 import { background } from '../../app/errors';
 import { Inventory } from '../../actors/items/inventory';
 import { makeItem } from '../../actors/items/item';
-import { BEGINS_D, BLOWS, campMen, EMPTY_D, FAR_DAY, FAR_FROM, GONE, holdMen, KINDS, NEAR_DAY, NEAR_KM, PAST_D, PEACE_D, POSTED_KM, RAID_D, REACH_KM, STRENGTH, TOLD_KM, triesFor, TRY_D, WON, type Kind, type Over, type Step } from '../../rules/menace';
+import { BLOWS, campMen, EMPTY_D, FAR_DAY, FAR_FROM, GONE, holdMen, KINDS, kindIn, NEAR_KM, PAST_D, POSTED_KM, quietDays, RAID_D, REACH_KM, STRENGTH, TOLD_KM, triesFor, TRY_D, WIDER_KM, WON, type Country, type Kind, type Over, type Step } from '../../rules/menace';
 import { bearing, cap, cheb, compassWord, kmBetween, DAY } from '../../util';
 import type { MarketNode, PlacedPerson, SiteInfo } from '../../worker/protocol';
 import type { Resident } from '../../world/population';
@@ -56,14 +56,19 @@ export interface Menace {
   /** When another in the trade next tries for it, and those who have. */
   tryAt: number;
   tried: string[];
-  /** Whether the wanderer has heard of it. */
+  /** Whether the wanderer has heard of it, and the last step of its they were told of. */
   known?: boolean;
+  heard?: number;
   over?: { t: number; how: Over; by?: string };
 }
 export interface MenacesData {
   list: Menace[];
   n: number;
   day: number;
+  /** The first near the wanderer has begun. */
+  first?: boolean;
+  /** The last day one was at work near them: the quiet is counted from it. */
+  since?: number;
 }
 
 const POSTERS = ['townhall', 'keep', 'command', 'barracks', 'watchhouse', 'guildhall', 'temple', 'inn', 'market', 'tavern'];
@@ -123,8 +128,8 @@ export class Menaces {
       const km = kmBetween(lon, lat, m.lon, m.lat);
       return on ? m.id === on : (m.tier === 'town' || m.tier === 'city') && !taken.has(m.id) && km >= range[0] && km <= range[1] && roads(m).length > 0;
     });
-    // (A town the likelier than a city: there is less wall to it.)
-    const pick = fit.flatMap((m) => (m.tier === 'town' ? [m, m, m] : [m]));
+    // (A town the likelier than a city: there is less wall to it. And one of a warlike people.)
+    const pick = fit.flatMap((m) => new Array<MarketNode>((m.tier === 'town' ? 3 : 1) * (m.warlike ? 2 : 1)).fill(m));
     const town = pick[Math.floor(r() * pick.length)];
     if (!town) return null;
     this.d.n = n;
@@ -158,9 +163,10 @@ export class Menaces {
 
   tick(now: number): void {
     const day = Math.floor(now / DAY);
-    if (day !== this.d.day) {
+    if (day !== this.d.day && this.s.markets.nodes) {
+      // (Each of the days gone by, where several went at once: a voyage, a cell.)
+      for (let k = this.d.day < 0 ? day : Math.max(this.d.day + 1, day - 60); k <= day; k++) this.mayBegin(k);
       this.d.day = day;
-      this.mayBegin(day);
       this.d.list = this.d.list.filter((m) => !m.over || now - m.over.t < PAST_D * DAY || m.known);
     }
     for (const m of this.active()) {
@@ -168,15 +174,50 @@ export class Menaces {
       if (m.over) continue;
       if (now >= m.raidAt) this.raids(m);
       if (now >= m.tryAt) this.others(m);
+      this.hears(m);
     }
   }
+  /** What has come of it since, told as the wanderer comes to a settlement where it is spoken of. */
+  private hears(m: Menace): void {
+    if (m.over || m.step <= (m.heard ?? 0) || !this.s.justice.settlement() || !this.near(m)) return;
+    this.word(m, this.step(m).told);
+  }
 
+  /** The country about the wanderer: that of the nearest town of the markets. */
+  private country(): Country {
+    const [lon, lat] = this.s.travel.party();
+    let best: MarketNode | null = null, bd = Infinity;
+    for (const n of this.s.markets.nodes ?? []) {
+      const d = kmBetween(lon, lat, n.lon, n.lat);
+      if (d < bd) [best, bd] = [n, d];
+    }
+    return { warlike: !!best?.warlike, war: !!best && best.realm >= 0 && this.s.realms.atWar(best.realm) };
+  }
+
+  /** One may begin this day: near the wanderer, when the quiet after the last has run out; or far off, by a small chance. */
   private mayBegin(day: number): void {
-    const on = this.active(), r = (k: string) => (hashString(`${this.seed}#menace#${k}#${day}`) % 1e6) / 1e6;
-    if (day < BEGINS_D || !this.s.markets.nodes) return;
-    const lately = this.d.list.some((m) => m.over && this.now - m.over.t < PEACE_D * DAY && this.near(m, 250));
-    if (!lately && !on.some((m) => this.near(m, 180)) && on.length < 2 && r('near') < NEAR_DAY) this.begin(NEAR_KM);
-    else if (!on.some((m) => !this.near(m, 180)) && on.length < 2 && r('far') < FAR_DAY) this.begin(FAR_FROM);
+    const on = this.active(), r = (k: string | number) => (hashString(`${this.seed}#menace#${k}`) % 1e6) / 1e6;
+    if (on.some((m) => this.near(m, 180))) {
+      this.d.first = true;
+      this.d.since = day;
+      return;
+    }
+    if (on.length < 2) {
+      // (A save from before the quiet was kept: from the last that ended, or from now.)
+      if (this.d.first && this.d.since === undefined) this.d.since = Math.floor(Math.max(0, ...this.d.list.map((m) => m.over?.t ?? 0)) / DAY) || day;
+      const c = this.country();
+      if (day - (this.d.first ? this.d.since! : 0) >= quietDays(c, r(`quiet#${this.d.n}`), !this.d.first) && this.nearby(kindIn(c, r(`kind#${this.d.n}`)))) {
+        this.d.first = true;
+        this.d.since = day;
+        return;
+      }
+    }
+    if (!on.length && this.d.first && r(`far#${day}`) < FAR_DAY) this.begin(FAR_FROM);
+  }
+
+  /** One begins near the wanderer: upon a town within reach, or the next about where there is none. */
+  private nearby(kind: Kind): Menace | null {
+    return this.begin(NEAR_KM, undefined, kind) ?? this.begin(WIDER_KM, undefined, kind);
   }
 
   /** Its next step: told where the wanderer would hear of it. The last is to take the town, if it has the strength. */
@@ -203,14 +244,19 @@ export class Menaces {
   private thrownBack(m: Menace, said: string): void {
     m.step = Math.max(2, KINDS[m.kind].steps.length - 2);
     m.next = this.now + this.step(m).days * DAY;
+    m.heard = Math.min(m.heard ?? 0, m.step);
     this.s.markets.stir();
     this.word(m, said);
   }
   /** Something the country is talking of: told at once in a town within its reach, and else heard when the wanderer comes to one. */
   private word(m: Menace, text: string): void {
     if (!text || !this.near(m) || !this.s.justice.settlement()) return;
+    // (The first of it, where to read of it after.)
+    const news = m.heard === undefined && !m.over;
     m.known = true;
-    this.s.game.say(cap(fill(text, this.words(m))));
+    m.heard = m.step;
+    this.s.game.stopRun = true;
+    this.s.game.say(`${cap(fill(text, this.words(m)))}${news ? ' Nobody here talks of anything else. (Journal, Great foes.)' : ''}`);
   }
 
   /** What is done against it: its strength, and its clock put back. Without men, it is nothing. */
@@ -525,6 +571,7 @@ export class Menaces {
         if (own && this.now - m.over.t < 20 * DAY) out.push(['By order of the council', `There will be ale in the square, at the council's cost, on account of ${m.who.name}, called ${m.who.by}, who will not be coming. One cup each.`, 'the council']);
       } else if (this.won(m) && own) out.push(['By order', `${m.town.name} is under the protection of ${m.who.name}. The council is resting. All complaints are to be made in person.`, m.who.by]);
       else if (m.step === 4 && own) out.push(['To all the town', `Every household is to bring one cart, or one door, to the gates by tomorrow. Doors will be given back.`, 'the council']);
+      else if (!m.step) out.push(['Men wanted', `Men who can hold a spear. Silver, weekly, and meat. No questions will be asked, and none answered. Ask at the well for ${m.who.by}.`, 'nobody has signed it']);
       else if (m.step >= 2) out.push(['Those from the villages', `Those who have come in from the villages will be fed once a day at the temple. Bring a bowl. If you have a dry floor, somebody needs it.`, 'the temple']);
     }
     return out;

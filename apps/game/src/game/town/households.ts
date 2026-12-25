@@ -43,6 +43,7 @@ import { objectId } from '@worldforge/core/local/tiles';
 import type { Roof } from '@worldforge/core/local/roofs';
 import { TILE_M } from '@worldforge/core/local/chunk';
 import { CULTURES } from '@worldforge/core/names/cultures';
+import { LOUD } from '../../world/senses';
 import { check, DC, type Mod } from '../../actors/checks';
 import { Inventory } from '../../actors/items/inventory';
 import { coinsOf } from '../../actors/items/coin';
@@ -424,6 +425,8 @@ export class Households {
   private cry(r: Resident, seen: Resident[]): void {
     const g = this.g, it = this.intrusion!;
     it.cried = true;
+    // The cry wakes the rest of the house, and may the neighbours.
+    this.s.people.hearPlayer(g, { x: r.x, y: r.y, z: r.z, loud: LOUD.shout, kind: 'shout', what: 'a shout' });
     const name = cap(callName(r, this.s.people.opinions));
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, 'found you in my house', -15, g.time, 30, false);
     const place = this.s.justice.settlement();

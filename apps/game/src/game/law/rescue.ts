@@ -75,6 +75,14 @@ export class Rescue {
     if (this.answered.size > 200) this.answered.clear();
   }
 
+  /** Who or what sets on the wanderer unprovoked, near: for those woken by the noise of it (game/town/sleepers.ts). */
+  setOnBy(): { id: string; at: { x: number; y: number } } | null {
+    const s = this.s, g = s.game;
+    if (g.z === s.fauna.lv) for (const a of s.fauna.all()) if (a.fight && !a.health?.dead && chebXY(a.x, a.y, g.px, g.py) <= 6 && this.answered.has(beastFoe(a))) return { id: beastFoe(a), at: a };
+    for (const r of s.people.all()) if (r.fight?.foe === 'player' && !r.plight && this.answered.has(r.p.id) && !isWatch(r) && r.harmedBy !== 'player' && !r.fight.rescue && chebXY(r.x, r.y, g.px, g.py) <= 6) return { id: r.p.id, at: r };
+    return null;
+  }
+
   /** Whom people cry out for: there is no watch at sea. */
   private whom(): string {
     return this.s.deck.on ? 'the master' : 'the watch';

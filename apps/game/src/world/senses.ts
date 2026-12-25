@@ -17,7 +17,7 @@ import type { Facing } from '@worldforge/core/local/tiles';
 import type { Spot } from '../worker/protocol';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 
-export type NoiseKind = 'step' | 'door' | 'work' | 'speech' | 'shout';
+export type NoiseKind = 'step' | 'door' | 'work' | 'speech' | 'shout' | 'fight';
 
 /** A noise: where, how loud a tile from it, what, and who made it ('player', or a resident's id). */
 export interface Noise extends Spot {
@@ -35,7 +35,7 @@ export interface HearMap {
 }
 
 /** Loudness a tile away, by kind. */
-export const LOUD = { stepHard: 30, stepSoft: 18, stepWater: 40, door: 45, speech: 50, work: 60, hammer: 75, shout: 75 };
+export const LOUD = { stepHard: 30, stepSoft: 18, stepWater: 40, door: 45, speech: 50, work: 60, fight: 60, hammer: 75, shout: 75 };
 
 /** The threshold of hearing for a Hearing of `hearing` (10 the common run). */
 export function hearingThreshold(hearing: number): number {
@@ -57,6 +57,19 @@ export function heardLevel(map: HearMap, n: Noise, at: Spot): number {
     if (!map.transparentAt(x, y, n.z)) walls++;
   }
   return level - 6 * walls;
+}
+
+/** How loud a fight is: a pair of them, and more of a din with each more in it. */
+export const fightLoud = (fighters: number): number => LOUD.fight + 3 * Math.min(4, Math.max(0, fighters - 2));
+
+/**
+ * The chance a noise wakes a sleeper it reaches at a level: a step beside the bed seldom, a door
+ * opened in the room about one time in three, a fight in the house nearly always. `light`: how
+ * lightly they sleep (-5 to 5).
+ */
+export function wakeChance(level: number, light = 0): number {
+  const k = (level + light - 22) / 34;
+  return k <= 0 ? 0 : Math.min(0.95, k * k);
 }
 
 /** The way from one tile to another in words ("to the north-east"), or "close by". */

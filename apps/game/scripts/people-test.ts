@@ -72,6 +72,21 @@ for (const tier of ['city', 'town'] as const) {
     const L = t.z === null ? c : c.layers.find((l) => l.z === t.z);
     return L ? { g: GROUND_TILES[L.ground[k]], o: OBJECT_TILES[L.object[k]], id: L.object[k] } : null;
   };
+  // Few lie on the floor where they part one side of a room, or two rooms, from the other: a tile whose open neighbours do not touch each other.
+  const floor = here(night).filter((p) => actAt(p, 3) === 'sleep' && !BEDS.has(objAt(p.at!)?.o?.name ?? ''));
+  const RING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+  const open = (t: Spot) => {
+    const at = objAt(t);
+    return !!at && ((!!at.g?.pass && !!at.o?.pass) || !!at.o?.name.startsWith('door'));
+  };
+  const parts = (t: Spot) => {
+    const ring = RING.map(([dx, dy]) => open({ x: t.x + dx, y: t.y + dy, z: t.z }));
+    // Corners count only beside an open side (nobody goes between two walls' corners).
+    const way = ring.map((o, i) => o && (i % 2 === 0 || ring[(i + 7) % 8] || ring[(i + 1) % 8]));
+    return way.filter((o, i) => o && !way[(i + 7) % 8]).length;
+  };
+  const inWay = floor.filter((p) => parts(p.at!) > 1).length;
+  ok(inWay <= floor.length * 0.1, `${inWay} of the ${floor.length} who lie on a floor lie across a way`);
   const inBed = here(night).filter((p) => BEDS.has(objAt(p.at!)?.o?.name ?? '')).length;
   ok(inBed > here(night).length * 0.3, `many sleepers are in a bed (${inBed} of ${here(night).length}; the rest on the floor of a full house)`);
   const working = here(day).filter((p) => actAt(p, 10.5) === 'work').length;

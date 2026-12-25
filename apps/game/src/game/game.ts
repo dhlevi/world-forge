@@ -106,7 +106,7 @@ const vkey = (x: number, y: number) => (x + 1048576) * 2097152 + (y + 1048576);
 /** Ways in from the land, pointed out when first seen (and marked on the map). */
 export const WAYS_IN = new Set(['dungeon_entrance', 'mine_entrance', 'cave_mouth']);
 /** Open air on a level of the deep (U11: core local/tiles.ts). */
-const AIR_GROUND = GROUND_TILES.findIndex((t) => t.name === 'air');
+export const AIR_GROUND = GROUND_TILES.findIndex((t) => t.name === 'air');
 /** How far up or down (levels) a way may lead. */
 const WAY_REACH = 48;
 /** A way down, in words (for "You go down ..."). */
@@ -839,10 +839,23 @@ export class Game {
       return false;
     }
     this.map.setObject(x, y, objectId(o.toggle)!);
-    this.time += DOOR_S;
+    // Sneaking, it is eased on its hinges: slower, and much quieter.
+    this.time += DOOR_S * (this.sneaking ? 3 : 1);
     this.onNoise('door', x, y, this.z, this.facing);
-    this.say(`You ${opening ? 'open' : 'close'} the ${o.name.startsWith('gate') ? 'gate' : 'door'}.`);
+    this.say(`You ${opening ? (this.sneaking ? 'ease open' : 'open') : this.sneaking ? 'ease shut' : 'close'} the ${o.name.startsWith('gate') ? 'gate' : 'door'}.`);
     return true;
+  }
+
+  /** Steps over one lying in the way, onto the tile beyond (game/town/sleepers.ts). */
+  stepOver(x: number, y: number, seconds: number): void {
+    this.from = [this.px, this.py];
+    this.px = x;
+    this.py = y;
+    this.steps++;
+    this.time += seconds;
+    this.activity = 'walk';
+    this.onNoise('step', x, y, this.z, this.facing);
+    this.onStep(x, y, this.z);
   }
 
   /**

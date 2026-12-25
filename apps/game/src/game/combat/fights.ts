@@ -25,7 +25,6 @@ import { lineOfFire, fire, inTheWay, missilesOf, readyLauncher, shotChance, type
 import type { Animal } from '../../world/fauna';
 import type { Mod } from '../../actors/checks';
 import type { Species } from '@worldforge/core/local/fauna';
-import { LOUD } from '../../world/senses';
 import { cap, chebXY } from '../../util';
 import { deliver } from '../../rules/oils';
 import type { PlaySession } from '../session';
@@ -289,7 +288,7 @@ export class Fights {
     const drawn = ex.wounds.filter((w) => w.kind !== 'bruise' && w.kind !== 'fracture').reduce((sum, w) => sum + w.start, 0);
     if (drawn && d <= 1) this.s.needs()?.stain(Math.min(25, 2 + drawn * 0.8));
     // Noise: a fight is loud.
-    this.onNoiseOfFight(at.x, at.y);
+    this.s.people.hearFight(g, at.x, at.y, g.z);
     if (f.kind === 'beast') {
       // A monster struck with its bane: its wounds do not close for a while (world/fauna.ts, regrow).
       if (ex.baned) f.a.baned = g.time;
@@ -308,12 +307,6 @@ export class Fights {
     return true;
   }
 
-  /** A fight is heard by those about (residents look round; beasts start). */
-  private onNoiseOfFight(x: number, y: number): void {
-    const n = { x, y, z: this.s.game.z, loud: LOUD.door + 15, kind: 'shout' as const, what: 'the noise of a fight' };
-    this.s.people.hearPlayer(this.s.game, n);
-  }
-
   /** A beast's blow at the wanderer (world/fauna.ts calls it). */
   beastBlow(a: Animal, blow: NaturalBlow): void {
     // Up a tree or on a wall: a beast that cannot climb (or fly) cannot reach (game/field/climbing.ts).
@@ -327,6 +320,7 @@ export class Fights {
     // Grown or shrunk by magic (Stage M13): its blows the heavier or the lighter.
     const k = this.s.magic.fx.sizeOf('beast', a.id) * this.s.magic.high.weakness('beast', a.id);
     this.s.threats.hit('player', `b:${a.id}`);
+    this.s.people.hearFight(this.s.game, this.s.game.px, this.s.game.py, this.s.game.z);
     const ex = this.takeBlow(`the ${a.s.name}`, fightOf(a.s), a.health ?? null, a.fight?.stance, k === 1 ? blow : { ...blow, sev: blow.sev * k }, 'its', this.s.magic.fx.reels('beast', a.id), { beast: a });
     if (!ex?.hit) this.s.mishaps.wide(`b:${a.id}`, a, { x: this.s.game.px, y: this.s.game.py }, blow, fightOf(a.s).attack);
     // A wounding bite or claws: what the beast carries may come with it (game/sickness/zoonoses.ts).
@@ -340,6 +334,7 @@ export class Fights {
   /** A person's blow at the wanderer (world/strife.ts calls it). */
   personBlow(r: Resident, blow: NaturalBlow): void {
     const f = r.fight;
+    this.s.people.hearFight(this.s.game, this.s.game.px, this.s.game.py, this.s.game.z);
     // Worn out by a Wave of Exhaustion (Stage M15), the blow lands the lighter.
     const k = this.s.magic.fx.sizeOf('person', r.p.id) * this.s.magic.high.weakness('person', r.p.id);
     this.s.threats.hit('player', r.p.id);

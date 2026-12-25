@@ -6,6 +6,8 @@
  * taking it theft, while what the wanderer puts down stays theirs.
  * npx tsx apps/game/scripts/house-test.ts (exits non-zero on a failure).
  */
+import { overChance } from '../src/game/town/sleepers';
+import { fightLoud, wakeChance } from '../src/world/senses';
 import { CHUNK, TILE_M } from '@worldforge/core/local/chunk';
 import { G, O, OBJECT_TILES, objectId } from '@worldforge/core/local/tiles';
 import type { Roof } from '@worldforge/core/local/roofs';
@@ -257,6 +259,82 @@ console.log('doors shut behind, and a door forced (from play, 15 December 2026)'
   const s = await play([]);
   put(s, DOOR.x - 1, DOOR.y);
   ok(!s.households.undone(DOOR.x, DOOR.y, true), 'no one at home: no one roused');
+}
+
+console.log('people asleep: woken by noise or by hand, and stepped over (from play, 24 December 2026)');
+{
+  /** One of the house abed on its floor, all night. */
+  const abed = (id: string, dx: number, dy: number, o: Partial<PlacedPerson> = {}) => dweller(id, dx, dy, { plan: [{ from: 0, to: 24, act: 'sleep', place: 'bed', at: { x: X + dx, y: Y + dy, z: null } }], ...o });
+  const S = (s: PlaySession, id: string) => byId(s, id);
+  ok(wakeChance(30) < 0.08 && wakeChance(18) === 0 && wakeChance(45) > 0.4 && wakeChance(60) > 0.9, 'a step seldom wakes one, a soft one never; a door beside them about half the time; a fight nearly always');
+  // Doors opened again and again, plainly and sneaking: how many nights one three tiles off is woken.
+  const nights = async (sneaking: boolean) => {
+    const s = await play([abed('Hal', 6, 0)], 2);
+    let n = 0;
+    put(s, DOOR.x - 1, DOOR.y);
+    s.game.sneaking = sneaking;
+    for (let i = 0; i < 200; i++) {
+      const hal = S(s, 'Hal');
+      hal.where = 'asleep';
+      hal.wokenUntil = undefined;
+      s.game.time += 7.3;
+      s.game.onNoise('door', DOOR.x, DOOR.y, null, 'e');
+      if (S(s, 'Hal').where !== 'asleep') n++;
+    }
+    return n;
+  };
+  const loud = await nights(false), soft = await nights(true);
+  ok(loud >= 15 && soft <= loud / 4, `a door opened three tiles off wakes them ${loud} times in 200; eased open, sneaking, ${soft}`);
+  ok(fightLoud(5) > fightLoud(2), 'more in a fight, more din');
+
+  // A fight in the house.
+  const s = await play([abed('Hal', 6, -1), abed('Wyn', 7, 1, { age: 9, role: 'child' }), person('Rob', 4, 0, { trade: 'robber', template: 'bandit' })], 2);
+  ok(S(s, 'Hal').where === 'asleep' && S(s, 'Wyn').where === 'asleep', 'the house abed');
+  put(s, X + 5, Y);
+  s.strife.start(S(s, 'Rob'), 'rob', 'player', s.game.time);
+  s.rescue.run();
+  for (let i = 0; i < 6; i++) {
+    s.game.time += 1;
+    s.people.hearFight(s.game, s.game.px, s.game.py, null);
+  }
+  ok(S(s, 'Hal').where !== 'asleep' && S(s, 'Wyn').plight === 'fleeing', `a fight wakes them; the child runs (${log(s).slice(-160)})`);
+
+  // Woken by hand, a stranger in the house by night: no assault, but an intruder.
+  const w = await play([abed('Hal', 6, -1)], 2);
+  put(w, X + 5, Y);
+  w.households.run();
+  ok(S(w, 'Hal').where === 'asleep' && !/Get out|Watch!|Thief/.test(log(w)), 'asleep, he sees no one');
+  const acts = w.field.actions(X + 6, Y - 1);
+  ok(acts.some((a) => a.id === 'p:wake' && !a.why), 'the menu has waking him');
+  w.sleepers.wake(S(w, 'Hal'));
+  ok(S(w, 'Hal').where !== 'asleep' && !w.law.unserved('c1').some((c) => c.kind === 'assault'), 'woken by hand: no assault');
+  w.advance(1);
+  ok(/Get out|Watch!|Thief/.test(log(w)) && w.people.opinions.of('Hal', w.game.time) < -15, `and he answers as to any intruder (${log(w).slice(-150)})`);
+
+  // Awake a while, then asleep again.
+  const b = await play([abed('Hal', 6, -1)], 2);
+  b.people.rouse(S(b, 'Hal'), b.game, 300);
+  put(b, X - 6, Y);
+  b.advance(100);
+  const up = S(b, 'Hal').where;
+  b.advance(400);
+  ok(up !== 'asleep' && S(b, 'Hal').where === 'asleep', 'he lies awake a while, and sleeps again');
+
+  // In the way: stepped over, the second time.
+  const o = await play([abed('Hal', 5, 0)], 2);
+  put(o, X + 4, Y);
+  o.game.sneaking = true;
+  o.game.move(1, 0);
+  ok(o.game.px === X + 4 && /Step again to step over/.test(log(o)), 'walked into, a sleeper is told of');
+  o.game.move(1, 0);
+  ok(o.game.px === X + 6 && S(o, 'Hal').x === X + 5 && /You step over/.test(log(o)), 'a second step goes over them');
+  ok(overChance(true, 0) < overChance(false, 0) && overChance(true, 60) < overChance(true, 0), 'and wakes them the less, sneaking, and with skill in it');
+  // Against a wall beyond: no room.
+  const c = await play([abed('Hal', 4, 0)], 2);
+  put(c, X + 5, Y);
+  c.map.setObjectAt(DOOR.x, DOOR.y, null, O('wall_plank'));
+  c.game.move(-1, 0);
+  ok(c.game.px === X + 5 && /no room to step over/.test(log(c)), 'with a wall beyond, there is no room');
 }
 
 console.log('charges told once each (from play, 15 December 2026)');

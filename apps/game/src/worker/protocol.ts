@@ -101,6 +101,8 @@ export interface MarketNode {
   colony?: boolean;
   /** Of a sea power: islands and fleets (its realm a thalassocracy), where pirates are thickest (game/water/rovers.ts). */
   sea?: boolean;
+  /** Of a warlike people (a bellicose one, warriors, raiders), where warlords are thickest (rules/menace.ts). */
+  warlike?: boolean;
   /** The metals its realm's mountains yield (core lore/economy.ts: copper, silver, gold, tin, gems), for the mines about (game/field/mining.ts). */
   metals?: string[];
   /**

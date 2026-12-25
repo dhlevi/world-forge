@@ -159,12 +159,15 @@ export function wireBubble(ps: PlaySession): void {
         ps.host.mercy?.(r);
         return '';
       }
+      if (r.where === 'asleep') return ps.sleepers.bump(r);
       return ps.people.bumped(game, r);
     };
+    ps.people.onWoken = (rs, n) => ps.sleepers.woken(rs, n);
     game.onNoise = (kind, x, y, z, dir) => {
       const gid = game.map.groundAt(x, y, z), gd = GROUND_TILES[gid];
-      // Sneaking: much quieter (more so with skill).
-      const hush = (game.sneaking ? 10 + (ps.player?.get(Skills)?.effective('sneak') ?? 0) / 8 : 0) + ps.magic.hush() + ps.cursing.hushAt(game.px, game.py);
+      // Sneaking: much quieter (more so with skill), a door eased on its hinges the most.
+      const sneak = ps.player?.get(Skills)?.effective('sneak') ?? 0;
+      const hush = (game.sneaking ? (kind === 'door' ? 14 + sneak / 5 : 10 + sneak / 8) : 0) + ps.magic.hush() + ps.cursing.hushAt(game.px, game.py);
       const loud = (kind === 'door' ? LOUD.door : gd?.water ? LOUD.stepWater : takesTracks(gid, true) ? LOUD.stepSoft : LOUD.stepHard) - hush;
       const n = { x, y, z, loud, kind, what: kind === 'door' ? 'a door' : 'footsteps' };
       if (ps.state.mode === 'local') {

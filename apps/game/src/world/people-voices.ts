@@ -5,7 +5,8 @@
 import type { Population, PopulationView, Resident } from './population';
 import { NOISY } from './people-shared';
 import type { Spot } from '../worker/protocol';
-import { LOUD, heardLevel, hearingThreshold, type Noise, type NoiseKind } from './senses';
+import { hashString } from '@worldforge/core/gen/rng';
+import { fightLoud, LOUD, heardLevel, hearingThreshold, wakeChance, type Noise, type NoiseKind } from './senses';
 import { cheb } from '../util';
 
 export function noise(pop: Population, r: Resident | null, at: Spot, kind: NoiseKind, loud: number, what: string): void {
@@ -77,19 +78,33 @@ export function greetings(pop: Population, g: PopulationView, near: [number, Res
   return any;
 }
 
+/** Seconds one woken lies awake: by a step or a door, and by a fight or a shout. */
+const AWAKE_S = { soft: 300, loud: 1800 };
+
+/** The din of a fight, from where a blow is struck: the more in it, the louder. */
+export function hearFight(pop: Population, g: PopulationView, x: number, y: number, z: number | null): void {
+  let n = 0;
+  for (const r of pop.all()) if (r.fight && !r.plight && r.z === z && cheb(r, x, y) <= 8) n++;
+  hearPlayer(pop, g, { x, y, z, loud: fightLoud(n + (g.z === z && cheb({ x: g.px, y: g.py }, x, y) <= 8 ? 1 : 0)), kind: 'fight', what: 'the noise of a fight' });
+}
+
 /**
- * A noise the wanderer makes: those awake who hear it look toward it; a loud one near a sleeper
- * makes them stir.
+ * A noise the wanderer makes, or a fight's: those awake who hear it look toward it; those asleep may
+ * wake (senses.ts, wakeChance), and lie awake a while. What the woken do of it is the game's (game/town/sleepers.ts).
  */
 export function hearPlayer(pop: Population, g: PopulationView, n: Omit<Noise, 'by'>): void {
-  const T = g.time;
-  for (const r of pop.byId.values()) {
+  const T = g.time, woken: Resident[] = [];
+  for (const r of [...pop.byId.values()]) {
     if (!r.present || cheb(r, n.x, n.y) > 24) continue;
     const level = heardLevel(g.map, { ...n, by: 'player' }, r);
     const thr = hearingThreshold(10);
     if (level < thr) continue;
     if (r.where === 'asleep') {
-      if (level >= thr + 30 && (r.stirredAt === undefined || T - r.stirredAt > 1800)) {
+      const h = hashString(r.p.id), chance = (r.spellbound?.until ?? 0) > T ? 0 : wakeChance(level, (h % 11) - 5);
+      if (chance > 0 && (hashString(`${r.p.id}#wake#${Math.floor(T * 10)}#${n.kind}#${n.x},${n.y}`) % 1e4) / 1e4 < chance) {
+        pop.rouse(r, g, n.kind === 'fight' || n.kind === 'shout' ? AWAKE_S.loud : AWAKE_S.soft);
+        woken.push(r);
+      } else if (chance > 0.08 && (r.stirredAt === undefined || T - r.stirredAt > 1800)) {
         r.stirredAt = T;
         if (pop.inSight(g, r)) pop.onSee(`${r.p.given} stirs in their sleep.`);
       }
@@ -100,6 +115,7 @@ export function hearPlayer(pop: Population, g: PopulationView, n: Omit<Noise, 'b
     if (!dx && !dy) continue;
     r.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'w') : dy > 0 ? 's' : 'n';
   }
+  if (woken.length) pop.onWoken(woken, n);
 }
 
 /**
@@ -107,11 +123,10 @@ export function hearPlayer(pop: Population, g: PopulationView, n: Omit<Noise, 'b
  * so, and being jostled again and again sours them a little. Returns what is said.
  */
 export function bumped(pop: Population, g: PopulationView, r: Resident): string {
-  if (!r.path?.length && r.where !== 'asleep' && pop.stepAside(r, g, { x: g.px, y: g.py, path: null })) {
+  if (!r.path?.length && pop.stepAside(r, g, { x: g.px, y: g.py, path: null })) {
     r.asideUntil = g.time + 20;
     return `${r.p.given} steps aside.`;
   }
-  if (r.where === 'asleep') return `${r.p.name} is asleep there.`;
   // No room to step aside (a crowded hall, a narrow way): the wanderer squeezes past, and they
   // take the wanderer's place for a moment (docs/backlog.md, B2).
   if (!r.path?.length && g.z === r.z) {

@@ -218,7 +218,9 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
       const homeSpot = pickOf(living.filter((s) => s.z === b.ground)) ?? pickOf(living) ?? pickOf(b.spots);
       if (!homeSpot) return;
       const bedroom = b.spots.filter((s) => s.room.includes('bed') && s.obj !== 'bed');
-      const bed = beds[bedNo++] ?? pickOf(bedroom.filter((s) => ways.has(spotKey(s)))) ?? pickOf(bedroom) ?? homeSpot;
+      // (With no bed left, on the floor: out of the doorways, and off the way through them.)
+      const lie = restful(b), floor = (xs: BuildingSpot[]) => pickOf(xs.filter((s) => lie.has(spotKey(s))));
+      const bed = beds[bedNo++] ?? floor(bedroom) ?? floor(allLiving) ?? pickOf(bedroom) ?? homeSpot;
       const table = pickOf(living.filter((s) => s.z === b.ground && TABLE_ROOMS.has(s.room))) ?? homeSpot;
       let workSpot: Spot | null = null, awayIn: PlanBuilding | null = null;
       if (work === 'shop') workSpot = inside(b, r);
@@ -276,7 +278,7 @@ export function peopleIn(w: GeneratedWorld, local: LocalWorld, x: number, y: num
       // A building holds only so many at once (B2): the rest are elsewhere for now.
       const inB = found.get(now.place)?.[1] ?? null;
       if (at && inB && (placedIn.get(inB.bid) ?? 0) >= roomFor(inB)) at = null;
-      if (at && taken.has(spotKey(at))) at = freeBeside(local, inB, at, taken);
+      if (at && taken.has(spotKey(at))) at = (now.place === 'bed' ? freeBeside(local, inB, at, taken, true) : null) ?? freeBeside(local, inB, at, taken);
       if (at) {
         taken.add(spotKey(at));
         if (inB) placedIn.set(inB.bid, (placedIn.get(inB.bid) ?? 0) + 1);
@@ -329,14 +331,42 @@ export function roomy(b: PlanBuilding): Set<string> {
   return out;
 }
 
+const restfulMemo = new Map<string, Set<string>>();
+
+/** Round a tile, from the north. */
+const RING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]] as const;
+
+/**
+ * Where one may lie on the floor of a building: as `roomy`, and neither before a door or a stair nor where they would part one side of
+ * the room from the other (the open tiles about them all touch one another). All of `roomy`, where that leaves none.
+ */
+function restful(b: PlanBuilding): Set<string> {
+  const hit = restfulMemo.get(b.bid);
+  if (hit) return hit;
+  const ways = roomy(b), gaps = new Set(b.ways.map(([x, y, z]) => spotKey({ x, y, z }))), open = new Set([...b.spots.map(spotKey), ...gaps]);
+  const clear = (s: BuildingSpot): boolean => {
+    const at = RING.map(([dx, dy]) => spotKey({ x: s.x + dx, y: s.y + dy, z: s.z }));
+    if (at.some((k, i) => i % 2 === 0 && gaps.has(k))) return false;
+    const ring = at.map((k) => open.has(k));
+    // (A corner counts only beside an open side: nobody goes between the corners of two walls.)
+    const way = ring.map((o, i) => o && (i % 2 === 0 || ring[(i + 7) % 8] || ring[(i + 1) % 8]));
+    return way.filter((o, i) => o && !way[(i + 7) % 8]).length <= 1;
+  };
+  let out = new Set(b.spots.filter((s) => ways.has(spotKey(s)) && clear(s)).map(spotKey));
+  if (!out.size) out = ways;
+  if (restfulMemo.size > 4000) restfulMemo.clear();
+  restfulMemo.set(b.bid, out);
+  return out;
+}
+
 /** How many may be in a building at once: about two in three of the tiles that leave the ways clear (at least two). */
 export const roomFor = (b: PlanBuilding): number => Math.max(2, Math.ceil(roomy(b).size * 0.66));
 
 /** A free tile near a taken one: of its building (keeping the ways clear), or (out of doors) of open ground within a few tiles (null if none). */
-function freeBeside(local: LocalWorld, b: PlanBuilding | null, at: Spot, taken: Set<string>): Spot | null {
+function freeBeside(local: LocalWorld, b: PlanBuilding | null, at: Spot, taken: Set<string>, lying = false): Spot | null {
   if (b) {
     // The free tile of the building nearest it (on its floor, else any) that leaves the ways clear.
-    const ways = roomy(b);
+    const ways = lying ? restful(b) : roomy(b);
     let best: BuildingSpot | null = null, bd = Infinity;
     for (const s of b.spots) {
       if (taken.has(spotKey(s)) || s.obj === 'bed' || (ways.size && !ways.has(spotKey(s)))) continue;

@@ -193,6 +193,19 @@ then varied per person and per day:
   with distance, and walls and closed doors muffle it. Each actor hears by its Hearing sense
   (characters.md, Senses). Noise drives reactions (a scream draws the guard, a shout scatters the
   deer) and the player's log ("You hear hammering to the east").
+- **Sleepers and noise** (from play, *built 24 December 2026*, backlog N54: `world/senses.ts` wakeChance, `game/town/sleepers.ts`). Each
+  noise that reaches one asleep may wake them, by how loud it is there and how lightly they sleep: a step on boards beside the bed about
+  one time in twenty, soft ground never; a door opened in the room about half the time, through a wall seldom; a blow struck in a fight in
+  the house nearly always, and the more in the fight the louder (people's own fights too). A cry of "Watch!" wakes the house.
+  - *Sneaking*, a step on boards wakes nobody, and a door is eased open or shut (three times as slow), which hardly ever does.
+  - *Woken*, they lie awake five minutes, or half an hour after a fight. If the wanderer is set upon near them, the bold come to help, the
+    rest run crying for the watch, children run. An intruder is met as by anyone awake (Other people's houses), and gets no help.
+  - *Waking them by hand* (the context menu, "Wake"): no assault. They think a little the less of the wanderer (3), and an intruder is
+    still an intruder. Nobody minds being woken to danger.
+  - *In the way:* walk into a sleeper and it is said; again, and the wanderer steps over them, or two together, to the tile beyond, if
+    it is free. They wake four times in ten; sneaking, 20 in 100, down to 3 with skill.
+  - *Where they lie:* those without a bed lie down away from doors and stairs, and not where they would part one side of a room from the
+    other, where there is room (in a town looked at, 6 of 371 still lie across a way; before, 59).
 - **Tracks.** Moving over soft ground (mud, snow, sand, earth, wet grass) leaves tracks per tile:
   who or what (by size and kind), which way, when. They fade with time and weather (rain and fresh
   snow cover them). Reading them is the Tracking skill: what made them, how old, how many.

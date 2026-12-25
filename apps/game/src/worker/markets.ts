@@ -24,6 +24,7 @@
  *   the local map, not here: a village's market is made in play from the nearest town's,
  *   game/economy/markets.ts `villageOf`.)
  */
+import { CULTURES } from '@worldforge/core/names/cultures';
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
 import { DMath } from '@worldforge/core/dmath';
 import { worldLore } from '@worldforge/core/lore/current';
@@ -58,6 +59,9 @@ const LUX_TOWN = 5000;
 const GREAT_TOWN = 8000;
 /** The metals of the coin, dealt in every town. */
 const COIN_METALS = ['silver', 'gold'];
+
+/** Whether a culture is a warlike one: war is its glory, or its trade. */
+const warlike = (ci: number): boolean => CULTURES[ci]?.ethos === 'bellicose' || !!CULTURES[ci]?.traditions?.some((t) => t === 'warriorCulture' || t === 'raiders');
 
 export const plentyFactor = (plenty: number) => Math.min(HI, Math.max(LO, DMath.pow(Math.max(1e-6, plenty), -K)));
 
@@ -115,7 +119,7 @@ export function marketGraph(w: GeneratedWorld): MarketNode[] {
       const deals = big || (s.tier === 'town' ? g.kind !== 'luxury' || ownPlenty >= TOWN_LUX || s.population >= LUX_TOWN || COIN_METALS.includes(g.id) : EVERYWHERE.includes(g.id) || p >= VILLAGE_MAKES);
       if (deals) f[k] = Math.round(plentyFactor(p) * 1000) / 1000;
     });
-    list.push({ id: s.id, name: s.name ?? s.id, tier: s.tier, pop: s.population, lon: s.lon, lat: s.lat, realm: top, cond: Math.round(cond), f, food: 1, nb: [], ...(s.coastal ? { port: true, crime: Math.round(stats.crime.value) } : {}), ...(s.newWorld || R.newWorld?.[c] === 1 ? { nw: true } : {}), ...(s.colony ? { colony: true } : {}), ...(top >= 0 && units[top].gov === 'thalassocracy' ? { sea: true } : {}), ...(econ?.metals.length ? { metals: [...econ.metals] } : {}) });
+    list.push({ id: s.id, name: s.name ?? s.id, tier: s.tier, pop: s.population, lon: s.lon, lat: s.lat, realm: top, cond: Math.round(cond), f, food: 1, nb: [], ...(s.coastal ? { port: true, crime: Math.round(stats.crime.value) } : {}), ...(s.newWorld || R.newWorld?.[c] === 1 ? { nw: true } : {}), ...(s.colony ? { colony: true } : {}), ...(warlike(s.culture ?? R.culture[c]) ? { warlike: true } : {}), ...(top >= 0 && units[top].gov === 'thalassocracy' ? { sea: true } : {}), ...(econ?.metals.length ? { metals: [...econ.metals] } : {}) });
   }
   tradeWays(w, list, (a, b) => (a < 0 || b < 0 || a === b ? undefined : L.relation(a, b)?.kind));
   settle(list);

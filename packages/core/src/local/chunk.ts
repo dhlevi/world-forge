@@ -231,6 +231,8 @@ export interface PlanBuilding {
   spots: BuildingSpot[];
   /** Its doors and doorways on the ground floor. */
   doors: [number, number][];
+  /** The ways through it on every floor: doors, doorways, and the feet of its stairs and ladders. */
+  ways: [number, number, number | null][];
   /** Its box of tiles. */
   x0: number; y0: number; w: number; h: number;
   /** Its ground floor's level: null on the land; a city of the deep's level (docs/design/underworld.md, U3). */
@@ -1650,14 +1652,18 @@ export class LocalWorld {
           seen.add(bid);
           plan ??= lp.items.filter((x) => x.kind === 'building' && x.type === 'Polygon').map((x) => x.f);
           const spots: BuildingSpot[] = [];
-          const doors: [number, number][] = [];
+          const doors: [number, number][] = [], ways: [number, number, number | null][] = [];
           const add = (kind: Uint8Array, obj: Uint8Array, room: Int16Array, areas: string[], z: number | null) => {
             for (let k = 0; k < br.w * br.h; k++) {
               const x = br.x0 + (k % br.w), y = br.y0 + Math.floor(k / br.w);
               if (z === g0 && (kind[k] === B_DOOR || kind[k] === B_DOORWAY)) doors.push([x, y]);
+              if (kind[k] === B_DOOR || kind[k] === B_DOORWAY) ways.push([x, y, z]);
               if (kind[k] !== B_FLOOR) continue;
               const o = OBJECT_TILES[obj[k]];
-              if (obj[k] && (!o.pass || o.name.startsWith('stairs') || o.name.startsWith('ladder'))) continue;
+              if (obj[k] && (!o.pass || o.name.startsWith('stairs') || o.name.startsWith('ladder'))) {
+                if (o.pass) ways.push([x, y, z]);
+                continue;
+              }
               const a = room[k] >= 0 ? areas[room[k]] : '';
               spots.push({ x, y, z, obj: obj[k] ? o.name : '', room: a.includes(': ') ? a.slice(a.indexOf(': ') + 2) : '' });
             }
@@ -1665,7 +1671,7 @@ export class LocalWorld {
           add(br.kind, br.obj, br.room, br.areas, g0);
           const z0 = g0 ?? Math.floor(br.floorM / LEVEL_M);
           for (const f of br.floors) add(f.kind, f.obj, f.room, f.areas, z0 + f.l);
-          out.push({ bid, site: s, f: it.f, plan, spots, doors, x0: br.x0, y0: br.y0, w: br.w, h: br.h, ground: g0 });
+          out.push({ bid, site: s, f: it.f, plan, spots, doors, ways, x0: br.x0, y0: br.y0, w: br.w, h: br.h, ground: g0 });
         }
       }
     }

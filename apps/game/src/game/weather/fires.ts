@@ -378,7 +378,7 @@ export class Fires {
       const h = healthOf(r, now), inIt = this.isBurning(r.x, r.y);
       if (inIt && !h.dead) {
         h.hurt({ kind: 'burn', sev: SCORCH_SEV + Math.round(g.dice.random() * 2), cause: 'the flames', now });
-        if (r.where === 'asleep') r.where = 'home';
+        if (r.where === 'asleep') this.s.people.rouse(r, g, 3600);
         if (h.dead) {
           this.s.justice.personDied(r, g.isVisible(r.x, r.y) ? `${cap(callName(r, this.s.people.opinions))} burns to death.` : null);
           continue;

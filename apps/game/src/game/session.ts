@@ -109,6 +109,7 @@ import { Livestock } from './home/livestock';
 import { HomeWorks } from './home/home-works';
 import { Stockcraft } from './field/stockcraft';
 import { Households } from './town/households';
+import { Sleepers } from './town/sleepers';
 import { Renown } from './law/reputation';
 import { Outfits } from './law/outfits';
 import { Factions } from './law/factions';
@@ -445,6 +446,8 @@ export class PlaySession {
   readonly locks = new Locks(this);
   /** Other people's houses: leave, barred doors, knocking, what is kept there (game/town/households.ts). */
   readonly households = new Households(this);
+  /** People asleep: woken by noise or by hand, and stepped over (game/town/sleepers.ts). */
+  readonly sleepers = new Sleepers(this);
   /** Weapons drawn and put away, and the town's eye on a blade bare (game/law/arms-drawn.ts). */
   readonly armsDrawn = new ArmsDrawn(this);
   /** Going without clothes, as the people here take it (game/law/modesty.ts). */
