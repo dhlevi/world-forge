@@ -8,6 +8,8 @@
  * filter it), X a cursor moved over the map by the arrows (Shift farther), which names what lies
  * under it; Enter sets the route there. Every control of the bar has its key, shown beside it.
  */
+import type { TraceMark } from '../game/events/traces';
+import type { Survey } from '../game/travel/survey';
 import { background } from '../app/errors';
 import { cap } from '../util';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
@@ -35,6 +37,7 @@ const props = defineProps<{
   dark?: number;
   requestTile: (z: number, x: number, y: number, layer: ViewLayer) => Promise<ImageBitmap | null>;
   requestArea: (box: { west: number; south: number; east: number; north: number }, fine: boolean) => Promise<TravelArea>;
+  survey?: Survey;
   requestPlan: (id: string, o: { mpp: number; radius: number; illustrated: boolean; lon?: number; lat?: number }) => Promise<PlanImage | null>;
   /** The wanderer (what they carry decides whether a raft can be built). */
   player?: Actor | null;
@@ -49,6 +52,8 @@ const props = defineProps<{
   /** The marks of the wanderer's magic (docs/design/magic.md, Stage M17): circles, the second body, familiars on their way. */
   magicMarks?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
   /** Fires burning (game/weather/fires.ts: from play, 21 December 2026). */
+  /** What events have left, and villages burnt (game/events/traces.ts). */
+  leftMarks?: () => TraceMark[];
   fireMarks?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
   /** The places of the work in hand (game/quests.ts, destinations), for the list of places. */
   destinations?: () => { id: string; name: string; note: string; lon: number; lat: number }[];
@@ -106,13 +111,22 @@ const atRiver = computed(() => (tick.value, journey.atRiver));
 /** Signs of game marked, and the one chosen (game/field/hunt.ts). */
 const traps = computed(() => (tick.value, props.hunt?.trapSites() ?? []));
 const campSites = computed(() => (tick.value, props.camps?.sites() ?? []));
+const left = computed(() => (tick.value, props.leftMarks?.() ?? []));
 const signs = computed(() => (tick.value, [
   ...(props.hunt?.live().map((x) => ({ id: x.id, lon: x.lon, lat: x.lat, kind: 'game' as const })) ?? []),
   ...traps.value.map((t) => ({ id: t.id, lon: t.lon, lat: t.lat, kind: 'trap' as const })),
   ...campSites.value.map((c) => ({ id: c.id, lon: c.lon, lat: c.lat, kind: 'camp' as const, state: c.fire })),
   ...(props.magicMarks?.() ?? []).map((m) => ({ id: m.id, lon: m.lon, lat: m.lat, kind: 'magic' as const })),
+  ...left.value.map((m) => ({ id: m.id, lon: m.lon, lat: m.lat, kind: 'left' as const, icon: m.icon })),
   ...(props.fireMarks?.() ?? []).map((m) => ({ id: m.id, lon: m.lon, lat: m.lat, kind: 'fire' as const })),
 ]));
+/** What was left of an event, chosen on the map. */
+const leftSite = computed(() => left.value.find((x) => x.id === signId.value) ?? null);
+function goToLeft(): void {
+  const x = leftSite.value;
+  signId.value = '';
+  if (x) background(journey.setDest([x.lon, x.lat], x.name), 'the travel map');
+}
 /** The camp chosen on the map, if any. */
 const campSite = computed(() => campSites.value.find((c) => c.id === signId.value) ?? null);
 function goToCamp(): void {
@@ -180,6 +194,10 @@ const running = computed(() => (tick.value, journey.running));
 const atSea = computed(() => (tick.value, !!props.atSea?.()));
 const byLand = computed(() => (tick.value, !!props.byLand?.()));
 const hazardMarks = computed(() => (tick.value, props.hazards?.() ?? null));
+
+/** Surveying as they go (game/travel/survey.ts), and why not. */
+const surveying = computed(() => (tick.value, !!props.survey?.on));
+const surveyWhy = computed(() => (tick.value, props.survey?.whyNot() ?? null));
 
 /** Clouds over what has not been discovered; dimmed what is out of sight. */
 function fog(lon: number, lat: number): number {
@@ -259,6 +277,7 @@ function marks(): GoMark[] {
   for (const c of campSites.value) out.push({ id: c.id, kind: 'camp', name: props.camps ? cap(props.camps.words(c)) : 'Your camp', lon: c.lon, lat: c.lat, sign: c.id });
   for (const t of traps.value) out.push({ id: t.id, kind: 'trap', name: props.hunt ? cap(props.hunt.trapWords(t)) : 'Your traps', lon: t.lon, lat: t.lat, sign: t.id });
   for (const m of props.magicMarks?.() ?? []) out.push({ id: m.id, kind: 'magic', name: m.name, note: m.note, lon: m.lon, lat: m.lat });
+  for (const m of left.value) out.push({ id: m.id, kind: 'left', name: m.name, note: m.note, lon: m.lon, lat: m.lat, known: true });
   for (const m of props.fireMarks?.() ?? []) out.push({ id: m.id, kind: 'fire', name: m.name, note: m.note, lon: m.lon, lat: m.lat });
   for (const g of props.hunt?.live() ?? []) out.push({ id: g.id, kind: 'game', name: cap(props.hunt!.signWords(g)), lon: g.lon, lat: g.lat, sign: g.id });
   for (const x of props.starts) out.push({ id: x.id, kind: 'settlement', name: x.name, note: x.tier, lon: x.lon, lat: x.lat, site: { id: x.id, name: x.name, tier: x.tier, lon: x.lon, lat: x.lat } });
@@ -356,7 +375,7 @@ function signWordsOf(id: string): string | null {
   const g = props.hunt?.live().find((x) => x.id === id);
   if (g) return props.hunt!.signWords(g);
   // A mark of the wanderer's magic (Stage M17).
-  const m = props.magicMarks?.().find((x) => x.id === id) ?? props.fireMarks?.().find((x) => x.id === id);
+  const m = left.value.find((x) => x.id === id) ?? props.magicMarks?.().find((x) => x.id === id) ?? props.fireMarks?.().find((x) => x.id === id);
   return m ? `${m.name} (${m.note})` : null;
 }
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad8: [0, -1], Numpad2: [0, 1], Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1] };
@@ -443,6 +462,9 @@ function onKey(e: KeyboardEvent): void {
     tick.value++;
   } else if (e.code === 'KeyT' && plain) {
     journey.tracking = !journey.tracking;
+    tick.value++;
+  } else if (e.code === 'KeyY' && plain && props.survey) {
+    props.survey.toggle();
     tick.value++;
   } else if (e.code === 'KeyA' && plain) {
     journey.avoidFords = !journey.avoidFords;
@@ -568,6 +590,11 @@ onBeforeUnmount(() => {
           <button @click="goToCamp">{{ camps.metresTo(campSite) <= 400 ? 'Go to your camp' : 'Go there' }} <kbd>Enter</kbd></button>
           <button @click="signId = ''">Close <kbd>Esc</kbd></button>
         </div>
+        <div v-if="leftSite" class="row river">
+          <span>{{ leftSite.name }}: {{ leftSite.note }}.</span>
+          <button @click="goToLeft">Go there</button>
+          <button @click="signId = ''">Close <kbd>Esc</kbd></button>
+        </div>
         <div v-if="trap && hunt" class="row river">
           <span>{{ cap(hunt.trapWords(trap)) }}, {{ (hunt.metresTo(trap) / 1000).toFixed(1) }} km off.</span>
           <button @click="goToTraps">{{ hunt.metresTo(trap) <= 400 ? 'Go to your traps' : 'Go there' }} <kbd>Enter</kbd></button>
@@ -597,6 +624,7 @@ onBeforeUnmount(() => {
             <kbd>R</kbd>
           </label>
           <label class="check" title="Look for tracks as you go (T): much slower, the quicker the better you track; signs of game found even by a novice, and Tracking learnt by it"><input v-model="journey.tracking" type="checkbox" @change="tick++" /> Look for tracks <kbd>T</kbd></label>
+          <label v-if="survey" class="check" :title="surveyWhy ?? 'Set the country down as you go (Y): slower, the truer the better your Cartography. Maps are drawn from it after, from your mapmaker\'s case'"><input :checked="surveying" type="checkbox" :disabled="!!surveyWhy && !surveying" @change="survey.toggle(); tick++" /> Survey <kbd>Y</kbd></label>
           <label class="check" title="Stop for the night when the light fails (N)"><input v-model="journey.stopAtDusk" type="checkbox" @change="tick++" /> Stop at dusk <kbd>N</kbd></label>
           <label class="check" title="Go round rivers to be forded where there is a way, and never swim one (A)"><input v-model="journey.avoidFords" type="checkbox" @change="replan" /> Avoid rivers <kbd>A</kbd></label>
           <span class="sep" />

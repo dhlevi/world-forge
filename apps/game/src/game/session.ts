@@ -60,6 +60,9 @@ import { Rivals } from './story/rivals';
 import { Service } from './story/service';
 import { Cataclysms } from './story/cataclysm';
 import { Fey } from './fey/fey';
+import { Survey } from './travel/survey';
+import { Livings } from './events/livings';
+import { Traces } from './events/traces';
 import { Testing } from './testing';
 import { Contracts } from './story/contracts';
 import { Below } from './below/below';
@@ -394,6 +397,11 @@ export class PlaySession {
   readonly cataclysm = new Cataclysms(this);
   /** The fey and their courts (game/fey/fey.ts). */
   readonly fey = new Fey(this);
+  /** Surveying, and maps (game/travel/survey.ts). */
+  readonly survey = new Survey(this);
+  /** What events leave behind them, and how the wanderer lives, as the storyteller sees it (game/events/). */
+  readonly traces = new Traces(this);
+  readonly living = new Livings(this);
   /** What comes slowly brought about at once, to try it out (game/testing.ts; F8). */
   readonly testing = new Testing(this);
   /** Work the wanderer has put up for them (game/story/contracts.ts). */
@@ -1263,6 +1271,8 @@ export class PlaySession {
       this.menaces.tick(t);
       this.cataclysm.tick(t);
       this.fey.tick(t);
+      this.traces.tick();
+      this.living.tick(t);
     },
     burnables: (t) => this.burnables.tick(t),
     fires: (t) => this.fires.tick(t),

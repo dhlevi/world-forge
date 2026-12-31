@@ -20,11 +20,13 @@ import {
   ASKS, AT_HOME, COURTS, FEY, FOE, FRIEND, GIFTS, HAUNTS, ILL, ILL_D, KNOCKERS, LEFT, LUCK, MEETS, MEMORY, MEMORY_LEAST, NAMES, REGARD, SEASON, SIGHT, standing, STOLEN, TERM_D, TRICKS, VEIL,
   type Court, type FeyKind, type Gift, type Hours, type Land, type Price, type Term,
 } from '../../rules/fey';
+import { LORDLY } from '../../rules/fey-courts';
 import { cap, cheb, DAY } from '../../util';
 import type { PlacedPerson } from '../../worker/protocol';
 import type { Resident } from '../../world/population';
 import { residentOf, someone } from '../quests/deeds';
 import type { PlaySession } from '../session';
+import { Courts, type CourtsData } from './courts';
 
 export interface Deal {
   id: string;
@@ -50,8 +52,10 @@ export interface FeyData {
   fed: Record<string, number>;
   took: Record<string, number>;
   gone: Record<string, number>;
+  /** Their rings and villages (game/fey/courts.ts). */
+  courts?: CourtsData;
 }
-interface Said { id: string; label: string; why: string | null }
+export interface Said { id: string; label: string; why: string | null }
 interface Offer { gift: Gift; ask: Term | Price; skill?: string }
 
 /** How near (tiles) a haunt must be for its folk to be there, and how far off they are let go. */
@@ -62,13 +66,17 @@ const isTerm = (a: Term | Price): a is Term => a !== 'name' && a !== 'memory';
 
 export class Fey {
   d: FeyData = Fey.fresh();
+  /** The hidden villages, and work for the courts (game/fey/courts.ts). */
+  readonly courts: Courts;
   /** Those told of when first seen, and struck; what is offered in the talk now. */
   private readonly seen = new Set<string>();
   private readonly struck = new Set<string>();
   private offer: (Offer & { id: string }) | null = null;
   private tried = '';
 
-  constructor(private readonly s: PlaySession) {}
+  constructor(private readonly s: PlaySession) {
+    this.courts = new Courts(s, this);
+  }
 
   static fresh(): FeyData {
     return { seelie: 0, unseelie: 0, named: {}, deals: [], fed: {}, took: {}, gone: {} };
@@ -102,6 +110,8 @@ export class Fey {
     return this.isFey(id) ? SPECIES_BY_ID.get(this.kindOf(id)) : undefined;
   }
   courtOf(id: string): Court {
+    // (Those of a village are of its court, whatever they are.)
+    if (/^fey:[a-z_]+:[SU]-/.test(id)) return id.split(':')[2].startsWith('S') ? 'seelie' : 'unseelie';
     const c = FEY[this.kindOf(id)].court;
     return c === 'either' ? (this.hash(id) % 2 ? 'seelie' : 'unseelie') : c;
   }
@@ -136,7 +146,8 @@ export class Fey {
   turn(): void {
     if (!this.here || this.s.state.mode !== 'local') return;
     for (const r of this.about()) this.attend(r);
-    if (this.about().length < 4) {
+    this.courts.turn();
+    if (!this.courts.d.in && this.about().length < 4) {
       this.haunts();
       this.meets();
     }
@@ -152,10 +163,11 @@ export class Fey {
     if (r.fight || r.talking || r.plight) return;
     if (sees && !this.seen.has(id)) {
       this.seen.add(id);
-      g.say(FEY[k].seen);
+      if (!Courts.ofVillage(id)) g.say(FEY[k].seen);
       if (k === 'pixie') this.filches(id);
       this.d.known = true;
     }
+    if (this.courts.d.in && Courts.ofVillage(id)) return;
     if (cheb(r, g.px, g.py) > FAR || (!this.out(k) && !sees)) this.s.people.drop(r);
   }
   private the(r: Resident): string {
@@ -233,7 +245,7 @@ export class Fey {
     delete this.d.gone[id];
     const name = this.nameOf(id), female = /^nymph|dryad|nixie/.test(k) || (!/satyr|centaur|knocker/.test(k) && this.hash(`${id}#f`) % 2 === 0);
     const p: PlacedPerson = {
-      ...someone({ s }, id, 'fey', 0, FEY[k].trade, at), id, name, given: name, female, age: 30, people: 'the fey', household: COURTS[this.courtOf(id)].name, homeId: id,
+      ...someone({ s }, id, 'fey', 0, FEY[k].trade, at), id, name, given: name, female, age: 30, people: 'the fey', household: COURTS[this.courtOf(id)].name, homeId: id, role: Courts.isLord(id) ? LORDLY : 'member',
       plan: [{ from: 0, to: 24, act: 'leisure', place: 'out', at }], day: Math.floor(this.now / DAY),
     };
     return s.people.bring(p, this.g, at, min, max, () => this.g.dice.random());
@@ -249,7 +261,7 @@ export class Fey {
     if (by > 0) this.d[o] = to(this.d[o] - by * REGARD.other);
     for (const [line, up] of [[FRIEND, true], [FOE, false]] as const) if (up ? was < line && this.d[c] >= line : was > line && this.d[c] <= line) this.g.say(up ? `You are spoken well of in ${COURTS[c].name}. (Journal, Great foes and the fey.)` : `You are ill spoken of in ${COURTS[c].name}. Look to your nights.`);
   }
-  private iron(): boolean {
+  iron(): boolean {
     const inv = this.s.player?.get(Inventory);
     return !!inv?.d.items.some((i) => i.loc?.at === 'hand' && banesOf(i).includes('iron'));
   }
@@ -266,7 +278,7 @@ export class Fey {
     this.d.known = true;
     this.offer = null;
     const f = FEY[this.kindOf(r.p.id)], m = this.mood(r);
-    return this.iron() && m > FOE ? 'You have iron in your hand. Put it away, and we may both forget I saw it.' : f.greets[m >= 8 ? 0 : m > FOE ? 1 : 2];
+    return this.iron() && m > FOE ? 'You have iron in your hand. Put it away, and we may both forget I saw it.' : this.courts.lordly(r.p.id, 'greets') ?? f.greets[m >= 8 ? 0 : m > FOE ? 1 : 2];
   }
   /** Things carried that one would like, one of each sort. */
   private liked(k: FeyKind): Item[] {
@@ -300,6 +312,7 @@ export class Fey {
     if (f.grants) add('bargain', 'What would you give me, and for what?', iron ?? (m < 0 ? 'It would not bargain with you.' : this.make(r) ? null : 'It has nothing more to offer you.'));
     if (/^(dryad|nymph_water|nymph_oasis)$/.test(k)) add('mend', 'I am hurt. Would you see to it?', iron ?? (m < FRIEND ? 'It would have to like you better.' : this.d.fed[`${id}#mend`] > this.now ? 'It has done that for you this month.' : null));
     if (this.d.deals.some((x) => x.who === id && x.ask === 'thanks' && !x.over)) add('thanks', 'Thank you.');
+    out.push(...this.courts.options(r, iron));
     return out;
   }
   choose(r: Resident, oid: string): string {
@@ -308,7 +321,7 @@ export class Fey {
     switch (what) {
       case 'who':
         s.people.opinions.learn(id, r.p.name, ['name'], this.now);
-        return `${FEY[k].what} You may call me ${r.p.given}. It is not my name.`;
+        return `${this.courts.lordly(id, 'is') ?? FEY[k].what} You may call me ${r.p.given}. It is not my name.`;
       case 'court': return COURTS[court].says;
       case 'give': return this.give(r, arg);
       case 'back': {
@@ -349,7 +362,7 @@ export class Fey {
         return 'Oh, now you have done it. You have gone and SAID it.';
       case 'follow': return this.follow(r);
     }
-    return 'Not now.';
+    return this.courts.choose(r, what, arg);
   }
   private give(r: Resident, uid: string): string {
     const s = this.s, inv = s.player?.get(Inventory), it = inv?.d.items.find((i) => i.uid === uid), id = r.p.id, k = this.kindOf(id), court = this.courtOf(id);
@@ -404,6 +417,12 @@ export class Fey {
     this.g.say(`A bargain is made: ${this.line(this.d.deals[this.d.deals.length - 1])}`);
     s.player?.changed();
     return 'Done, and done. It is a good thing to have a word with somebody. Mind you keep yours.';
+  }
+  /** A gift for nothing, from one who has it to give. */
+  gives(gift: Gift, r: Resident, court: Court): void {
+    this.d.deals.push({ id: `d${this.d.deals.length}`, who: r.p.id, name: r.p.given, court, gift, ask: 'name', since: this.now, over: 'kept' });
+    if (gift === 'luck') this.lucky(LUCK);
+    this.s.player?.changed();
   }
   private lucky(by: number): void {
     const t = this.s.player?.get(Traits);
@@ -485,6 +504,7 @@ export class Fey {
   /** What the clock brings: words kept their year and a day, ill luck run out, the fields done in the night. */
   tick(t: number): void {
     const d = this.d;
+    if (this.courts.d.in && this.s.state.mode !== 'local') this.courts.soon();
     if (d.ill && t >= d.ill) {
       d.ill = undefined;
       this.lucky(ILL);
@@ -521,16 +541,19 @@ export class Fey {
       lines: [
         ...d.deals.map((x) => (x.over === 'broken' ? `You broke your word to ${x.name}.` : `From ${x.name}: ${this.line(x)}`)),
         ...(d.ill && d.ill > this.now ? ['You have broken your word to them, and you are out of luck.'] : []),
+        ...this.courts.destinations().map((x) => `${x.name}: ${x.note}.`),
         ...(Object.values(d.named).includes('true') ? ['They have your name.'] : []),
       ],
     }];
   }
   export(): FeyData | undefined {
     const d = this.d;
-    return d.known || d.deals.length || d.seelie || d.unseelie ? structuredClone(d) : undefined;
+    return d.known || d.deals.length || d.seelie || d.unseelie || Object.keys(this.courts.d.rings).length ? structuredClone({ ...d, courts: this.courts.d }) : undefined;
   }
   import(d: FeyData | undefined): void {
     this.d = { ...Fey.fresh(), ...(d ? structuredClone(d) : {}) };
+    this.courts.d = { ...Courts.fresh(), ...(this.d.courts ?? {}) };
+    this.d.courts = undefined;
   }
 }
 /** Those who are gone at the first blow. */

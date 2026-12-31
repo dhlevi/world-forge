@@ -179,6 +179,13 @@ export const GUILD_JOBS: Template[] = [
     ],
   },
   {
+    id: 'guild_map', title: 'A map of the country about {town}', text: 'The guild has nothing it would put its name to for the country about {town}, {km} km to the {dir}. {Giver} will pay for a map of it, ten kilometres round, true enough to go by, and drawn by whoever walked it. Within {days} days.',
+    baseLevel: 'job', preconditions: ['country.town'], start: 'bring', days: 24, reward: { base: 70, perKm: 2, regard: 20 },
+    roles: { giver: GIVER, town: { source: 'nearTown', onMissing: 'abort', onInvalidated: 'ignore' } },
+    posts: '^(guild:(cartographers|adventurers)|library|university)$', asks: 'cartographer|surveyor|map|scholar',
+    beats: [{ id: 'bring', kind: 'hook', title: 'The map', tasks: [{ type: 'make', label: 'A map of your own drawing, of the country about {town}', match: '^map$', count: 1, quality: 'common', chart: { k: 'simple', of: 'town' }, deliverTo: 'giver' }], next: 'paid' }, PAID],
+  },
+  {
     id: 'guild_survey', title: 'A survey of the country', text: 'The guild would have the country to the {dir} set down truly: {ruin}, {km} km off, and the way on to {town}. {Giver} will pay for both seen and described, within {days} days.',
     baseLevel: 'job', escalatesTo: 'chapter', escalationChance: 0.35, turns: [{ flag: 'beast', needs: ['beast'] }],
     preconditions: ['country.lair', 'country.town'], start: 'go', days: 16, reward: { base: 20, perKm: 2, regard: 10 },

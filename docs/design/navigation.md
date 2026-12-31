@@ -155,6 +155,29 @@ peaks give the furthest views, and climbing a tree or a hill is an action on the
 - **Guides and pilots** know their country as a map in their heads: hiring one shows the way and
   reveals the land as the party goes.
 
+### Making maps
+
+**Done** (backlog N63, 31 December 2026; `actors/items/charts.ts`, `game/travel/survey.ts`, `screens/chart.ts`; `scripts/survey-test.ts`). *Proposed numbers, to tune in play.*
+
+- **Surveying** (Y on the travel map) wants a **mapmaker's case**: paper for eight sheets, ink, a rule and a compass; 45 copper at the cartographers' hall or a library, and now and then in a market. The way takes half as long again, down to 15% longer for a good hand. Each hour is a use of Cartography, and how it goes says how true that hour's ground is set down. A better hand also sets down more of what is in sight; dark, fog and rain cut it as they cut sight. It goes on aboard a ship or with a caravan at no cost in time, and close about one on foot.
+- **Drawing** is done from the case, in the inventory, anywhere on the local map above ground. It draws what has been surveyed about where one stands; stopped, it can be gone on with.
+
+| Map | Reach | Ground surveyed first | Work | Worth, rough to fine |
+| --- | --- | --- | --- | --- |
+| Simple | 10 km | 80 km² (about a day's walk) | 2 hours, 1 sheet | 30 to 60 |
+| Traveller's | 60 km | 250 km² | 6 hours, 2 sheets | 105 to 210 |
+| Detailed | 30 km | 700 km² (about a week's) | 14 hours, 3 sheets | 340 to 675 |
+
+- A traveller's map also has all the country the wanderer knows, surveyed or not. Worth falls for one with little on it.
+- **Opened,** a map is a window of its own: its ground as the travel map draws it, under cloud where it has nothing. What was not known of it is uncovered for good.
+- **Bought:** all three sorts at the cartographers' and adventurers' halls, the first two at a library, and one or the other now and then in a market; of the country about, truer where they are dearer. A traveller's shows the roads and the settlements. The less true a map, the more of it is left out, a valley at a time.
+- **Found:** an old map can be opened too: a rough one of somewhere 15 to 60 km off.
+- **Sold** near their worth to the halls and libraries, and for less at a market. A town that has had the same ground of the wanderer once gives 15% for it.
+- **Given** to the cartographers' hall, one of one's own making is standing with the guild (4, 10 or 22, by its truth) and a piece of work toward a rank.
+- **Wanted:** the halls, libraries and universities post for a simple map or better of the country about a town, true enough to go by, its middle within 8 km.
+
+**Not done:** old maps that are wrong rather than only wanting; a sea chart of a coast as a sort of its own; copying a map; guides.
+
 **Decided: rumours and directions.** People tell the party of places they have not seen.
 
 **Proposed.**

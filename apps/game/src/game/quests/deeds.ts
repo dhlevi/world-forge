@@ -64,6 +64,8 @@ const SETS: Record<string, [number, number, string][]> = {
   choir: [[0, -6], [4, -4], [6, 0], [4, 4], [0, 6], [-4, 4], [-6, 0], [-4, -4]].map(([x, y]): [number, number, string] => [x, y, 'humming_stone']),
   // (The court of the king of the dead, his seat, and his lamp beside it.)
   court: [[0, -2, 'throne'], [1, -1, 'urn'], ...([-6, -3, 3, 6] as number[]).flatMap((x): [number, number, string][] => [[x, -4, 'pillar'], [x, 0, 'pillar'], [x, 4, 'pillar']]), [-4, -3, 'candle'], [4, -3, 'candle'], [-4, 2, 'candle'], [4, 2, 'candle'], [-5, 7, 'tomb'], [5, 7, 'tomb']],
+  // (A ring the faeries keep: game/fey/courts.ts.)
+  ring: [[3, 0], [3, 1], [2, 2], [1, 3], [0, 3], [-1, 3], [-2, 2], [-3, 1], [-3, 0], [-3, -1], [-2, -2], [-1, -3], [0, -3], [1, -3], [2, -2], [3, -1]].map(([x, y]): [number, number, string] => [x, y, 'mushrooms']),
   store: [[0, 0, 'campfire'], [-2, 0, 'bedroll'], [2, 0, 'bedroll'], [-6, 4, 'crate'], [0, 7, 'barrel'], [6, 5, 'crate'], [6, -6, 'wagon']],
 };
 /** The things of a store that are burnt or spoilt. */

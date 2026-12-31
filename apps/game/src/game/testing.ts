@@ -4,12 +4,17 @@
  */
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
-import { Needs } from '../actors/needs';
+import { itemName, makeItem, type Item } from '../actors/items/item';
 import { FEY, type FeyKind } from '../rules/fey';
+import { CALLS, LIVINGS } from '../rules/livings';
+import { TRACES, type TraceKind } from '../rules/traces';
+import { background } from '../app/errors';
+import type { EventKind } from './events';
 import { KINDS } from '../rules/menace';
 import { KEYS } from '../rules/cataclysm';
 import type { CataclysmKind } from '../rules/cataclysm-kinds';
 import { cap, DAY } from '../util';
+import { needsMet, passDays } from './meanwhile';
 import type { PlaySession } from './session';
 import type { Menace } from './story/menaces';
 
@@ -56,7 +61,15 @@ export class Testing {
       {
         name: 'The fey', now: !s.fey.here ? 'There are none in a world of humankind alone.' : `Seelie ${Math.round(s.fey.d.seelie)}, Unseelie ${Math.round(s.fey.d.unseelie)}. Bargains: ${s.fey.d.deals.length}.`,
         trials: !s.fey.here ? [] : [...(Object.keys(FEY) as FeyKind[]).map((k) => ({ id: `fey:${k}`, label: `Meet ${/^[aeiou]/.test(k) ? 'an' : 'a'} ${s.fey.formOf(`fey:${k}`)!.name}`, why: s.state.mode === 'local' ? null : 'Go down to the ground first.' })),
-          ...(['seelie', 'unseelie'] as const).flatMap((c) => [50, 0, -50].map((n) => ({ id: `fey:${c}:${n}`, label: `${cap(c)} regard ${n}` }))), { id: 'fey:kept', label: 'Let a year and a day be up', why: s.fey.d.deals.some((x) => !x.over) ? null : 'You have no word to keep.' }],
+          ...(['seelie', 'unseelie'] as const).flatMap((c) => [50, 0, -50].map((n) => ({ id: `fey:${c}:${n}`, label: `${cap(c)} regard ${n}` }))), ...(['seelie', 'unseelie'] as const).map((c) => ({ id: `fey:hall:${c}`, label: `A village of the ${cap(c)}, about you`, why: s.state.mode === 'local' && s.game.z === null ? null : 'Go down to the open ground first.' })), { id: 'fey:kept', label: 'Let a year and a day be up', why: s.fey.d.deals.some((x) => !x.over) ? null : 'You have no word to keep.' }],
+      },
+      {
+        name: 'Maps', now: `${Math.round(s.survey.about(30).km2)} km² surveyed within thirty kilometres of you.`,
+        trials: [{ id: 'map:case', label: 'A mapmaker\'s case' }, ...[8, 20, 45].map((n) => ({ id: `map:survey:${n}`, label: `The country surveyed, ${n} km about` })), ...(['guild', 'library'] as const).map((x) => ({ id: `map:copy:${x}`, label: `Copies such as a ${x} sells` })), { id: 'map:old', label: 'An old map' }],
+      },
+      {
+        name: 'Events, and what they leave', now: `You live by ${s.living.by().map((k) => LIVINGS[k].name).join(', ') || 'nothing in particular, so far'}. ${s.traces.list.length} things left about the country.`,
+        trials: [...(Object.keys(TRACES) as TraceKind[]).map((k) => ({ id: `left:${k}`, label: cap(TRACES[k].name), why: s.state.mode === 'local' && s.game.z === null ? null : 'Go down to the open ground first.' })), ...(['cart', 'fire', 'wounded', 'wolfboy', ...Object.values(CALLS).map((c) => c.kind)] as const).map((k) => ({ id: `ev:${k}`, label: `Event: ${k}`, why: s.state.mode !== 'local' ? 'Go down to the ground first.' : s.events.pressing() ? 'There is one on already.' : null })), { id: 'ev:over', label: 'Have it end now, unanswered', why: s.events.pressing() ? null : 'There is none on.' }],
       },
       { name: 'You, and time', now: `Day ${Math.floor(s.game.time / DAY) + 1}.`, trials: [{ id: 'you:well', label: 'Fed, rested and whole' }, { id: 'you:coin', label: '500 copper' }, ...[1, 7, 30, 120].map((n) => ({ id: `you:days:${n}`, label: n === 1 ? 'A day passes' : `${n} days pass` })), ...[30, 65, 90].map((n) => ({ id: `you:grave:${n}`, label: `The one behind it trusts you ${n}`, why: s.cataclysm.master.serving() ? null : 'You are not in his service.' }))] },
     ];
@@ -78,11 +91,24 @@ export class Testing {
         case 'over': return (s.cataclysm.end(c, 'you', 'you'), 'It is over.');
       }
     }
+    if (what === 'map') {
+      const put = (list: Item[]): string => (s.game.ground.put(s.game.px, s.game.py, list), `At your feet: ${list.map((i) => itemName(i, true)).join(', ')}.`);
+      if (a === 'survey') return (s.survey.trial(Number(b)), 'It is set down.');
+      if (a === 'copy') return put(s.survey.wares(b as 'guild', () => s.game.dice.random()));
+      return put([makeItem(a === 'old' ? 'old_map' : 'mapmakers_case')]);
+    }
+    if (what === 'left') return (s.traces.leave(a as TraceKind, { x: s.game.px + 6, y: s.game.py }, { known: true, who: 'Arn' }), 'There, a few paces to the east, and on the travel map.');
+    if (what === 'ev') {
+      if (a === 'over') return ((s.events.end(s.events.pressing()!), s.redraw()), 'They have gone.');
+      background(s.events.sendFor(a as EventKind, s.events.where()), 'an event');
+      return 'They are on their way.';
+    }
     if (what === 'fey') {
       if (a === 'kept') {
         for (const x of s.fey.d.deals) if (!x.over) x.until = s.game.time;
         return (s.fey.tick(s.game.time), 'It is up.');
       }
+      if (a === 'hall') return s.fey.courts.trial(b as 'seelie');
       if (b !== undefined) return ((s.fey.d[a as 'seelie'] = Number(b)), (s.fey.d.known = true), `So they think of you.`);
       const g = s.game, r = s.fey.bring(`fey:${a}:trial${Math.floor(g.time)}`, { x: g.px, y: g.py, z: g.z }, 2, 4);
       return r ? `There is one beside you. (${cap(s.fey.courtOf(r.p.id))}.)` : 'There is no room for one here.';
@@ -110,12 +136,7 @@ export class Testing {
       case 'grave': return ((s.cataclysm.master.serving()!.trust = Number(b)), `Trust ${b}. (The rank is told with the next work done.)`);
       case 'days':
         // (The world's clocks a day at a time; the wanderer none the worse for it.)
-        for (let i = 0; i < Number(b); i++) {
-          s.game.time += DAY;
-          this.well();
-          s.tick(s.game.time);
-        }
-        s.game.updateHud();
+        passDays(s, Number(b), () => this.well());
         return `It is day ${Math.floor(s.game.time / DAY) + 1}.`;
     }
     return '';
@@ -123,7 +144,7 @@ export class Testing {
   private well(): void {
     const s = this.s, p = s.player, h = p?.get(Health);
     if (!p) return;
-    Object.assign(p.need(Needs).d, { hydrated: 100, hydrationL: 2, stomachL: 0.5, nourish: 100, stomachKcal: 800, reserveKcal: Math.max(2000, p.need(Needs).d.reserveKcal), fatigue: 0, debt: 0 });
+    needsMet(s);
     if (h) h.d = Health.fresh(h.d.kg ?? 70);
     h?.setNow(s.game.time);
     s.cast.setClock(s.game.time);

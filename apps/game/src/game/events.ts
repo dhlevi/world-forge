@@ -47,6 +47,9 @@ import { FEUD, MESSENGER, RIVAL } from './events/ties';
 import { CAMP, PATROL, WAR_W } from './events/army';
 import { HUNTERS, PILGRIMS, WARDENS, WAYFARER_W } from './events/wayfarers';
 import { BAILIFFS, BEGGAR, GUEST, HAWKER, RAIDERS, SETTLERS, TAXMAN } from './events/homestead';
+import { CALLERS } from './events/livings';
+import type { Caller } from '../rules/livings';
+import { DIES } from '../rules/traces';
 import { REFUGEES, REFUGEES_W } from './events/refugees';
 import { ADVENTURER, COMRADE } from './events/rivals';
 import { preyHere, SLAYERS, SLAYERS_AGAIN_D, SLAYERS_W } from './events/slayers';
@@ -59,11 +62,13 @@ const KINDS: Record<EventKind, EventKindDef> = {
   cart: CART, wounded: WOUNDED, wolfboy: WOLFBOY, pedlar: PEDLAR, caravan: CARAVAN, lost: LOST,
   thief: THIEF, brawl: BRAWL, fire: FIRE, festival: FESTIVAL, cry: CRY, drunk: DRUNK, collector: COLLECTOR,
   rival: RIVAL, feud: FEUD, messenger: MESSENGER, patrol: PATROL, camp: CAMP, wardens: WARDENS, pilgrims: PILGRIMS, hunters: HUNTERS, slayers: SLAYERS, adventurer: ADVENTURER, comrade: COMRADE, refugees: REFUGEES,
+  // Those who come for the way the wanderer lives (rules/livings.ts).
+  ...CALLERS,
   // Those who come to the wanderer's homestead (H7), sent by game/home/home-world.ts, not by the storyteller.
   guest: GUEST, beggar: BEGGAR, hawker: HAWKER, raiders: RAIDERS, taxman: TAXMAN, bailiffs: BAILIFFS, settlers: SETTLERS,
 };
 
-export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims' | 'hunters' | 'slayers' | 'guest' | 'beggar' | 'hawker' | 'raiders' | 'taxman' | 'bailiffs' | 'settlers' | 'adventurer' | 'comrade' | 'refugees';
+export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims' | 'hunters' | 'slayers' | 'guest' | 'beggar' | 'hawker' | 'raiders' | 'taxman' | 'bailiffs' | 'settlers' | 'adventurer' | 'comrade' | 'refugees' | Caller;
 type Where = 'road' | 'wilds' | 'town';
 
 /** A person of an event, by their part in it. */
@@ -85,6 +90,10 @@ export interface EventData {
   done?: string;
   quest?: string;
   seed: number;
+  /** What was left on the ground of it (game/events/traces.ts); a cart mended; a fire not put out in time. */
+  left?: string;
+  mended?: boolean;
+  spoilt?: boolean;
   /** The tie it is about (a rival, a feud). */
   tie?: string;
   /** A caravan's load (E3: game/economy/markets.ts `caravan`): where from and bound for, and its goods (units, and their price there). */
@@ -108,13 +117,13 @@ const GAP_H = 20, QUIET_H = [24, 48], FIRST_H = 12;
 /** Days before the same kind happens again. */
 const AGAIN_D = 3;
 /** How long an event's people stay about (hours). */
-const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12, wardens: 2, pilgrims: 4, hunters: 3, slayers: 3, guest: 4, beggar: 3, hawker: 4, raiders: 2, taxman: 4, bailiffs: 3, settlers: 5, adventurer: 3, comrade: 12, refugees: 5 };
+const STAYS_H: Record<EventKind, number> = { cart: 4, wounded: 6, wolfboy: 24, pedlar: 3, rival: 2, feud: 1, messenger: 3, thief: 1, brawl: 1, fire: 2, festival: 24, caravan: 3, lost: 4, cry: 1, drunk: 1, collector: 2, patrol: 2, camp: 12, wardens: 2, pilgrims: 4, hunters: 3, slayers: 3, guest: 4, beggar: 3, hawker: 4, raiders: 2, taxman: 4, bailiffs: 3, settlers: 5, adventurer: 3, comrade: 12, refugees: 5, factor: 2, customer: 2, farmhand: 2, furrier: 2, challenger: 2, tip: 1, patient: 2, pupil: 2 };
 /** What happens in a town only after dark (20:00 to 05:00), and only by day. */
 const NIGHT = new Set<EventKind>(['cry', 'drunk']), DAY = new Set<EventKind>(['thief', 'fire', 'festival']);
 /** Events that press on the wanderer (only one at a time). */
-const PRESSING = new Set<EventKind>(['cart', 'wounded', 'wolfboy', 'rival', 'feud', 'messenger', 'thief', 'brawl', 'fire', 'lost', 'cry', 'drunk', 'collector', 'patrol', 'wardens', 'hunters', 'guest', 'beggar', 'raiders', 'taxman', 'bailiffs', 'settlers']);
+const PRESSING = new Set<EventKind>(['cart', 'wounded', 'wolfboy', 'rival', 'feud', 'messenger', 'thief', 'brawl', 'fire', 'lost', 'cry', 'drunk', 'collector', 'patrol', 'wardens', 'hunters', 'guest', 'beggar', 'raiders', 'taxman', 'bailiffs', 'settlers', 'factor', 'customer', 'farmhand', 'furrier', 'challenger', 'tip', 'patient', 'pupil']);
 /** Kinds that bring danger or a chase (not for one who is hurt). */
-const ROUGH = new Set<EventKind>(['feud', 'thief', 'cry', 'drunk', 'collector']);
+const ROUGH = new Set<EventKind>(['feud', 'thief', 'cry', 'drunk', 'collector', 'challenger']);
 
 export class Events {
   list: EventData[] = [];
@@ -183,8 +192,10 @@ export class Events {
       // Men of a house come to collect a debt overdue to it, in its town (game/town/vice.ts; N5).
       if (k === 'collector' && !this.collectorDebt()) continue;
       if (k === 'wolfboy' && !(this.s.quests.countryOf(this.s.quests.hereKey().key)?.beasts ?? []).some((b) => /wolf|bear|lynx|fox|lion|hyena|wolverine/.test(b.id))) continue;
-      out.push([k, w]);
+      // (By how they have been living: rules/livings.ts.)
+      out.push([k, w * this.s.living.heed(k)]);
     }
+    for (const [k, w] of this.s.living.calls(where)) if ((this.last[k] ?? -1e12) <= now - 2 * AGAIN_D * 86400 && !(hurt && ROUGH.has(k)) && (now % 86400) / 3600 > 6 && (now % 86400) / 3600 < 20) out.push([k, w]);
     // A realm at war: its patrols on the roads, and its camps by them (from 10 December 2026).
     const war = this.warHere();
     if (war && where !== 'town') {
@@ -277,7 +288,8 @@ export class Events {
     if (this.g.dice.random() > 0.15) return;
     const c = this.candidates('road').filter(([k]) => k !== 'messenger');
     if (!c.length) return;
-    this.wanted = c[Math.floor(this.g.dice.random() * c.length)][0];
+    let roll = this.g.dice.random() * c.reduce((n, [, w]) => n + w, 0);
+    this.wanted = c.find(([, w]) => (roll -= w) < 0)?.[0] ?? c[0][0];
     this.s.travel.stop();
     setTimeout(() => {
       if (this.s.state.mode === 'travel' && !this.s.state.dead) this.s.toLocal();
@@ -378,12 +390,34 @@ export class Events {
   }
 
   end(e: EventData): void {
+    if (e.state === 'on') this.leaves(e);
     e.state = 'done';
     e.ends = Math.min(e.ends, this.g.time);
     // Those who were down get up and go.
     for (const x of e.people) {
       const r = this.resident(x.p.id);
       if (r && r.plight === 'down' && x.part === 'wounded') r.plight = undefined;
+    }
+  }
+
+  /** What is left of it when its people have gone (game/events/traces.ts). */
+  private leaves(e: EventData): void {
+    const x = e.people[0], r = x && this.resident(x.p.id), at = r ? { x: r.x, y: r.y } : x?.p.home, tr = this.s.traces, who = x && `${/^[aeiou]/.test(x.p.trade) ? 'an' : 'a'} ${x.p.trade} called ${x.p.given}`;
+    if (!at || !x) return;
+    switch (e.kind) {
+      case 'cart': return e.mended ? tr.clear(e.left ?? '') : tr.release(e.left ?? '');
+      case 'fire': if (e.done !== 'helped' || e.spoilt) tr.leave('burnt', at, { who: x.p.given, why: `${x.p.given}'s, that was`, known: true });
+        return;
+      case 'wounded':
+        // (Tended, taken up by somebody else, or not.)
+        if (!e.done && !this.s.people.dead.has(x.p.id) && (e.seed % 1000) / 1000 < DIES) {
+          this.s.people.dead.add(x.p.id);
+          tr.leave('grave', at, { who: x.p.given, why: 'one you heard calling, and left' });
+        }
+        return;
+      case 'wolfboy': if (!e.done || e.done === 'asked') tr.leave('fold', at, { who: 'wolves or something like them' });
+        return;
+      case 'camp': tr.leave('camp', at, { who, known: true });
     }
   }
 

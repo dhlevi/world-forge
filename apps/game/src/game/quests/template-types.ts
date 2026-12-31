@@ -4,6 +4,7 @@
  * role, a task, a beat and a template, and the shapes most templates share. The templates
  * themselves are in game/quests/tpl-*.ts, gathered and checked in game/quests/templates.ts.
  */
+import type { MapKind } from '../../actors/items/charts';
 import type { Quality } from '../../actors/items/defs';
 import type { Level, TaskType } from './model';
 
@@ -73,6 +74,8 @@ export interface TaskSpec {
   count?: number | 'n' | 'prey';
   /** Make: the least quality wanted (things of the wanderer's own making: docs/design/factions.md, Stage F3). */
   quality?: Quality;
+  /** Make: a map, of a sort (or a greater), of the country about a role's place (game/travel/survey.ts). */
+  chart?: { k: MapKind; of: string };
   /** To whom (a role) it is handed. */
   deliverTo?: string;
   /** A thing given into the wanderer's hands to carry (an item id, and its name). */
@@ -265,6 +268,8 @@ export const GIVER: RoleSpec = { source: 'giver', onMissing: 'abort', onInvalida
 export const TIE: RoleSpec = { source: 'obligationParty', onMissing: 'abort', onInvalidated: 'overtaken' };
 export const KIN: RoleSpec = { source: 'obligationKin', onMissing: 'abort', onInvalidated: 'reassign' };
 export const LATER: RoleSpec = { source: 'later', optional: true, onMissing: 'skip', onInvalidated: 'ignore' };
+/** Settled by whoever gives the work (`MakeOptions.roles`). */
+export const GIVEN: RoleSpec = { source: 'given', onMissing: 'abort', onInvalidated: 'ignore' };
 export const PAID: BeatSpec = { id: 'paid', kind: 'aftermath', title: 'Paid', tasks: [], next: null };
 export const DONE: BeatSpec = { id: 'done', kind: 'aftermath', title: 'Done', tasks: [], next: null };
 

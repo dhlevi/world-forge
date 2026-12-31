@@ -79,6 +79,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
     name: 'On the travel map',
     keys: [
       ['Travel or stop', 'Space or Enter (Esc stops)'],
+      ['Survey as you go', 'Y, with a mapmaker\'s case: slower, and maps can be drawn from it after (choose the case in the inventory)'],
       ['Go to...', 'G: a list of places (your work, camps, traps, signs of game, settlements); type to filter, arrows and Enter to go'],
       ['Follow the road', 'W: along the road or track the party is on, to the next fork, settlement or end; there it asks which way (arrows and Enter, or a number)'],
       ['Point on the map', 'X, or an arrow: a cursor (Shift moves it farther) that names what is under it; Enter goes there, Esc puts it away'],

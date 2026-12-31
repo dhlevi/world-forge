@@ -4,13 +4,12 @@
  * warned, or a tithe come in short, and a lie told of it after. Their words: {by} what he is called, {he}, {his}, {him}, {foeTown} the town
  * he is upon.
  */
-import type { BeatSpec, RoleSpec, TaskSpec, Template } from './template-types';
-import { DONE, GIVER, LATER, spot } from './template-types';
+import type { BeatSpec, TaskSpec, Template } from './template-types';
+import { DONE, GIVEN, GIVER, LATER, spot } from './template-types';
 
-const GIVEN: RoleSpec = { source: 'given', onMissing: 'abort', onInvalidated: 'ignore' };
-const tell = (label: string): BeatSpec => ({ id: 'tell', kind: 'aftermath', title: 'Back at the fire', tasks: [{ type: 'talk', role: 'giver', label }], next: null });
+export const tell = (label: string): BeatSpec => ({ id: 'tell', kind: 'aftermath', title: 'Back at the fire', tasks: [{ type: 'talk', role: 'giver', label }], next: null });
 /** What was not done as told, and the telling of it. */
-const lie = (label: string, say: string): BeatSpec => ({
+export const lie = (label: string, say: string): BeatSpec => ({
   id: 'lie', kind: 'complication', title: 'What to say of it', next: 'done', branches: { lie: 'done', 'lie:fail': 'done', own: 'done' },
   tasks: [{ type: 'talk', role: 'giver', label, options: [{ id: 'lie', label: say, check: { skill: 'deception', dc: 40 } }, { id: 'own', label: 'Say what you did, and why' }] }],
 });
@@ -19,12 +18,12 @@ const count = (label: string, all: string, gain: number): BeatSpec => ({
   id: 'tell', kind: 'complication', title: 'The count', next: 'done', branches: { all: 'done', skim: 'done', 'skim:fail': 'done' },
   tasks: [{ type: 'talk', role: 'giver', label, options: [{ id: 'all', label: all }, { id: 'skim', label: 'Hand it over, but for a little you have kept back', check: { skill: 'deception', dc: 40 }, gain }] }],
 });
-const go = (role: string, binds: string, trades: string): BeatSpec => ({ id: 'go', kind: 'hook', title: `The way to {${role}}`, tasks: [{ type: 'explore', role, label: `{${role}} seen`, binds: { role: binds, trades } }], next: 'ask' });
-const ask = (role: string, title: string, label: string, options: NonNullable<TaskSpec['options']>, branches: Record<string, string>): BeatSpec => ({
+export const go = (role: string, binds: string, trades: string): BeatSpec => ({ id: 'go', kind: 'hook', title: `The way to {${role}}`, tasks: [{ type: 'explore', role, label: `{${role}} seen`, binds: { role: binds, trades } }], next: 'ask' });
+export const ask = (role: string, title: string, label: string, options: NonNullable<TaskSpec['options']>, branches: Record<string, string>): BeatSpec => ({
   id: 'ask', kind: 'confrontation', title, needs: [role], fallback: 'tell', next: 'tell', branches, tasks: [{ type: 'talk', role, label, options }],
 });
-const base = { baseLevel: 'job' as const, preconditions: ['country.land'] as Template['preconditions'] };
-const noPayOn = ['lie:fail', 'own', 'skim:fail', 'take:fail', 'frighten:fail', 'mislead:fail', 'talk:fail'];
+export const base = { baseLevel: 'job' as const, preconditions: ['country.land'] as Template['preconditions'] };
+export const noPayOn = ['lie:fail', 'own', 'skim:fail', 'take:fail', 'frighten:fail', 'mislead:fail', 'talk:fail'];
 
 export const SERVICE_JOBS: Template[] = [
   {

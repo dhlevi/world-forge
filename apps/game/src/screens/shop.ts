@@ -208,6 +208,8 @@ export class ShopScreen extends FollowingScreen {
     // Alchemy's goods (Stage A4b): near their worth to those who deal in them (poison at half); fresh plants at half to a market.
     const alch = alchemyOffer(it, this.tags, this.deal, this.play.session.reputation.sellFactor());
     if (alch !== undefined) return alch;
+    // A map: near its worth to those who deal in them, and little to a town that has had the same ground (game/travel/survey.ts).
+    if (it.chart) return Math.round(offerPrice(itemValue(it), it.def, this.deal, 1, this.maps() !== 'market' && this.maps() !== null) * this.play.session.survey.fresh(it.chart, this.play.session.justice.settlement()?.id));
     const m = this.play.session.markets.itemFactor(defOf(it), this.market);
     // Cut stones, to those who live by them: near their price, as a trade good is (from play, 23 December 2026: wealth light to carry).
     if (it.def === 'gem' && this.stones()) return offerPrice(itemValue(it), it.def, this.deal, m.factor, true);
@@ -276,6 +278,7 @@ export class ShopScreen extends FollowingScreen {
       inKind = price - coin;
       b.credit += inKind;
     }
+    if (o.item.chart) this.play.session.survey.took(o.item.chart, this.play.session.justice.settlement()?.id);
     inv.earn(coin);
     // Dealing, seen by the one dealt with: a name as a trader (game/law/reputation.ts).
     this.play.session.reputation.deed('trader', price / TRADE_FAME, 1);
@@ -390,6 +393,11 @@ export class ShopScreen extends FollowingScreen {
     return this.play.player?.get(Inventory);
   }
 
+  /** Who deals in maps here, if anyone: the cartographers' (or adventurers') guild, a library, a market of a town. */
+  private maps(): 'guild' | 'library' | 'market' | null {
+    return /^guild:(cartographers|adventurers)$/.test(this.place.role ?? '') ? 'guild' : this.place.role === 'library' ? 'library' : this.place.kind === 'market' ? 'market' : null;
+  }
+
   /** The day's goods: each kind sold here, in one or two qualities. */
   private stock(): Ware[] {
     const day = Math.floor(this.play.now() / 86400);
@@ -400,7 +408,8 @@ export class ShopScreen extends FollowingScreen {
     const dear = this.dear;
     const out: Ware[] = [];
     for (const d of ITEMS) {
-      if (!d.sold?.some((t) => tags.has(t))) continue;
+      // (Maps are of somewhere: game/travel/survey.ts, below.)
+      if (d.id === 'map' || !d.sold?.some((t) => tags.has(t))) continue;
       // Below the land, no bread, cheese or apples of the land: the deep's own food and drink.
       if (this.deep && (d.kind === 'food' || d.kind === 'drink') && !d.sold.some((t) => t.startsWith('deep:')) && d.id !== 'waterskin') continue;
       // The crops of the New World, or of the Old in the New, only where there is trade between them (H4).
@@ -418,6 +427,8 @@ export class ShopScreen extends FollowingScreen {
         out.push({ item, price: askPrice(itemValue(item), d.id, this.deal, mf.factor, dear), left: d.stack ? 6 : 1 + Math.floor(r() * 3) });
       }
     }
+    const maps = this.maps();
+    if (maps && !this.deep) for (const item of this.play.session.survey.wares(maps, r)) out.push({ item, price: askPrice(itemValue(item), item.def, this.deal, 1, dear), left: 1 });
     // An apothecary's, a witch's or the guild's ingredients of alchemy (Stage A1): minerals and dried
     // herbs of the day; and their potions of the day, at twice their worth (Stage A4b).
     if (this.alchemist()) {

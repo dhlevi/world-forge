@@ -75,6 +75,20 @@
       "about": "A craftsman's tools rolled in leather."
     },
     {
+      "id": "mapmakers_case",
+      "name": "mapmaker's case",
+      "kind": "tool",
+      "weight": 0.8,
+      "bulk": 1,
+      "size": "small",
+      "value": 45,
+      "uses": 8,
+      "useWord": "sheets",
+      "durable": false,
+      "sold": ["guild:cartographers", "library", "market"],
+      "about": "A flat leather case: paper, pens and ink, a rule, and a needle that knows north. For surveying as you go, and for drawing maps of it after."
+    },
+    {
       "id": "sewing_kit",
       "name": "sewing kit",
       "kind": "tool",

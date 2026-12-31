@@ -24,6 +24,7 @@
  *
  * `CHECKED_TYPES` is every type with a check; the tests hold it equal to `BUILT_TYPES`.
  */
+import { answers, WANTED_KM } from '../../actors/items/charts';
 import { check } from '../../actors/checks';
 import type { Inventory } from '../../actors/items/inventory';
 import { defOf, type Item } from '../../actors/items/item';
@@ -128,7 +129,7 @@ export function carriedFor(inv: Inventory | undefined, k: QTask, maker?: string)
   if (!inv || !k.match) return { items: [], n: 0 };
   if (k.type === 'make' && !maker) return { items: [], n: 0 };
   const re = new RegExp(k.match), least = QUALITIES.indexOf(k.quality ?? 'poor');
-  const items = inv.d.items.filter((i) => re.test(questKey(i)) && !i.quest && (k.type !== 'make' || (i.maker === maker && QUALITIES.indexOf(i.quality) >= least)));
+  const items = inv.d.items.filter((i) => re.test(questKey(i)) && !i.quest && (!k.chart || answers(i.chart, k.chart)) && (k.type !== 'make' || (i.maker === maker && QUALITIES.indexOf(i.quality) >= least)));
   return { items, n: items.reduce((x, i) => x + (i.def === 'carcass' ? 3 : i.qty), 0) };
 }
 
@@ -185,6 +186,7 @@ function makerOf(e: QuestEngine): string | undefined {
 
 /** How many are carried of those wanted (of the wanderer's own making, for a make task). */
 function wantWords(k: QTask, n: number): string {
+  if (k.chart) return `You have no map of your own drawing with its middle within ${WANTED_KM} km of there${k.quality === 'common' ? ', and true enough to go by' : ''}.`;
   return k.type === 'make' ? `You have ${n} of the ${k.count ?? 1} wanted of your own making${k.quality && k.quality !== 'poor' && k.quality !== 'common' ? `, ${k.quality === 'fine' ? 'finely made' : "a master's work"}` : ''}.` : `You have ${n} of the ${k.count} wanted.`;
 }
 

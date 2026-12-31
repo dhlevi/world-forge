@@ -525,6 +525,7 @@ export class Voyages {
         // The ship along her lane on the travel map, and the sea and coasts seen from her deck mapped.
         this.s.travel.placeAt(...this.at());
         g.discovery.reveal(g.px, g.py, v.kind === 'caravan' ? ROAD_SIGHT_M : SEA_SIGHT_M);
+        this.s.survey.from(g.px, g.py, v.kind === 'caravan' ? ROAD_SIGHT_M : SEA_SIGHT_M, 60);
         if (this.putsIn(v)) return;
       }
       g.updateHud();
@@ -576,6 +577,7 @@ export class Voyages {
     this.makeWay(v);
     const p = this.s.travel.frame.fromLL(...this.at());
     this.s.game.discovery.reveal(Math.floor(p[0] / TILE_M), Math.floor(-p[1] / TILE_M), SEA_SIGHT_M);
+    this.s.survey.from(Math.floor(p[0] / TILE_M), Math.floor(-p[1] / TILE_M), SEA_SIGHT_M, 60);
     if (!this.putsIn(v) && this.hoursLeftToday() <= 0) said.push(this.endDay().text ?? '');
     return said.filter(Boolean).join(' ');
   }

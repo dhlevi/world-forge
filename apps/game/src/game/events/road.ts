@@ -29,6 +29,7 @@ export const CART: EventKindDef = {
       e.people.push(x);
       const r = ev.setDown(e, x, 10, 20);
       if (!r) return false;
+      e.left = ev.s.traces.leave('cart', { x: r.x + 2, y: r.y }, { held: true, who: `a carter called ${x.p.given}` }).id;
       say(`${ev.dir(r).replace(/^to/, 'To')}, a carter waves both arms at you: a wheel has come off their cart.`);
       return true;
   },
@@ -43,6 +44,7 @@ export const CART: EventKindDef = {
         const r = check(a, skill, { difficulty: DC.routine, now });
         e.done = 'helped';
         if (r.ok || r.grade === 'near') {
+          e.mended = true;
           const pay = 6 + (e.seed % 10);
           a.get(Inventory)?.earn(pay);
           ev.s.people.opinions.add(x.p.id, x.p.name, 'helped me on the road', 20, now, 30);

@@ -66,4 +66,29 @@ Not bargained with: a **knocker** gives ore for food; a **pixie** gives back wha
 
 They are people of the bubble with a creature's shape, as the king of the dead is; who one is comes from its id, so nothing about them is saved but what they think. The king of the dead was named and fought as a lich but was still drawn as a man: he is drawn as a lich now, and silver harms him.
 
-**To come (N60b):** the hidden villages of the faeries, under rings of toadstools, with their lords and ladies and a dance it is hard to leave; work for each court.
+**N60b, 31 December 2026.** The villages, the dance and the courts' work, below. `rules/fey-courts.ts`, `game/fey/courts.ts`, `game/quests/tpl-fey.ts`, `scripts/fey-courts-test.ts`.
+
+## The hidden villages
+
+**A ring of mushrooms,** 1.5 to 4 km out from a little under half of the settlements, each one court's. One is found by coming upon it, or told of (and marked on the map) by one of a court's folk who likes one a little (regard 12).
+
+**Stepped into** at dusk, by night or at dawn, and by a friend (25) at any hour, there is a village about it: doors in great mushrooms, tables, lights, five of its folk and the lord or lady in the high seat. Nobody steps in with iron in their hand. One in ill favour (-25) is turned about, and it is tomorrow. Stepped out of, or walked away from (17 tiles), there is the ring and the grass, as they were.
+
+**Time.** To look and to talk takes no longer than it does anywhere. To eat at their table is a day or two; to join the dance, three to nine days, and worth 8 of regard. It is found out on leaving. For a friend the meal takes no time, and the dance one day. Nobody hungers there; but quests, promises and winters go on.
+
+**A gift for nothing:** at 60, one from each court, of one's own choosing, with no promise to keep.
+
+## Their work
+
+Asked of the lord or lady, one piece at a time, and told of there. The Seelie: oaks marked for felling, an iron bell rung at dusk, a cup lent and not returned. The Unseelie: a name to be got out of somebody, a doll to be left on a doorstep, a tooth in a box. Those it is done to may be warned instead, and the lord lied to.
+
+| How it went | Regard |
+| --- | --- |
+| Done | +14 |
+| Bungled | +3 |
+| Not done, and the lie believed; found out; owned to | +6; -20; -4 |
+| Given up, or out of time | -12 |
+
+**Portraits, 31 December 2026.** Each kind has its own in the talk window and on its card (`game/draw/portrait-others.ts`): a face of the common sort with what is theirs about it (bark and leaves, horns, wings, a candle), and for a will-o'-the-wisp no face at all. Colours, hair and beards vary from one to the next; the Unseelie are painted colder, and a lord or lady wears a crown. The king of the dead has one too.
+
+**Not done:** the two courts at odds with one another where both can see; a wanderer taken for a year and a day.

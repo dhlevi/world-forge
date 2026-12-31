@@ -2,6 +2,7 @@
  * Items as things in the world: one of a kind of item (actors/items/defs.ts), or a stack of
  * them, with its quality, who made it, its condition, the uses left, and where it is.
  */
+import { chartWorth, countCells, MAPS, type Chart } from './charts';
 import { STAGE_WORD, spoilStage } from './spoil';
 import { itemDef, QUALITY_VALUE, sizeRank, type ItemDef, type ItemKind, type Quality, type Size } from './defs';
 import { decorWord, DECOR, heavyFactor, STUFF, stoneWords, stuffWord, stuffWorth } from './stuff';
@@ -125,6 +126,8 @@ export interface Item {
   haft?: string;
   /** Gemstones set in it (crafting.md, Jewellery): their kind (a stuff), the least quality of them, and how many (one if not said). */
   set?: { stuff: string; quality: Quality; n?: number };
+  /** A map (game/travel/survey.ts): what it shows. */
+  chart?: Chart;
   /** Who made it, by name, when the wanderer did (crafting.md, Quality). */
   maker?: string;
   /** A spell book's spells (docs/design/magic.md). */
@@ -244,8 +247,12 @@ export function conditionWord(c: number): string {
 
 export const QUALITY_WORD: Record<Quality, string> = { poor: 'poor', common: 'common', fine: 'fine', masterwork: 'masterwork' };
 
+/** A cell of the travel map (km²; game/discovery.ts). */
+const CELL_KM2 = 0.768 ** 2;
+
 /** What it is worth in copper (at common prices). */
 export function itemValue(it: Item): number {
+  if (it.chart) return chartWorth(it.chart, it.chart.cover ? (countCells(it.chart.cover) * CELL_KM2) : MAPS[it.chart.k].full);
   const d = defOf(it);
   const cond = d.durable === false ? 1 : 0.3 + 0.7 * (it.condition / 100);
   const used = d.uses && it.uses !== undefined ? it.uses / d.uses : 1;

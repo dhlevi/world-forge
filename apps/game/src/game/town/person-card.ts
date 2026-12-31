@@ -11,6 +11,10 @@ import { Inventory } from '../../actors/items/inventory';
 import { Health } from '../../actors/health';
 import { defOf, itemName } from '../../actors/items/item';
 import { opinionWords, type Told } from '../../world/opinions';
+import { hashString } from '@worldforge/core/gen/rng';
+import { COURTS } from '../../rules/fey';
+import { LORDLY } from '../../rules/fey-courts';
+import { lookOf } from '../draw/portrait-others';
 import { folkForm, seemName } from '../../world/folk-fight';
 import { doingWords, type Population, type Resident } from '../../world/population';
 import { portraitOf, portraitOfTie, type PortraitSpec } from '../draw/portrait';
@@ -85,15 +89,21 @@ export function residentLines(r: Resident, pop: Population, t: number): string[]
   return out;
 }
 
+/** The portrait of one of another shape than men (game/draw/portrait-others.ts), as they are now. */
+function portraitOfOther(r: Resident, form: string): PortraitSpec | null {
+  const seed = hashString(r.p.id), look = lookOf(form, { female: r.p.female, seed, dark: r.p.household === COURTS.unseelie.name, lord: r.p.role === LORDLY });
+  return look && { ...portraitOf(r.actor, r.figure), unkempt: undefined, ...look, seed };
+}
+
 /**
  * A resident looked over: their portrait as they are dressed, their looks, and what they have told
  * the wanderer of themselves (from play, 27 November 2026: their name, trade, traits, family, past
  * and opinions are their own to tell, by how they regard the wanderer: game/town/conversation.ts).
  */
 export function residentCard(r: Resident, pop: Population, t: number, drawn: { looks: string[]; toward: string[] } = { looks: [], toward: [] }): PersonCard {
-  // One of another shape than a man's: no face of the kind the portraits have.
+  // One of another shape than a man's, for good or (with no portrait) for a while.
   const form = folkForm(r);
-  if (form) return { name: shownName(r, pop), portrait: null, lines: [form.art, doingWords(r) ?? ''].filter(Boolean), sections: form.monster ? [{ label: 'What is said of them', lines: [form.monster.lore] }] : [] };
+  if (form) return { name: shownName(r, pop), portrait: portraitOfOther(r, form.id), lines: [form.art, doingWords(r) ?? ''].filter(Boolean), sections: form.monster ? [{ label: 'What is said of them', lines: [form.monster.lore] }] : [] };
   const p = r.p, met = pop.opinions.knows(p.id, 'self'), body = r.actor.get(Body), told = (w: Told) => pop.opinions.has(p.id, w);
   const trade = told('trade') ? tradeWords(r) : '';
   const lines = [...(trade ? [`${cap(trade)}.`] : []), `One of ${p.people}${p.age >= 12 ? `, about ${Math.max(12, Math.round(p.age / 5) * 5)} years old` : ''}.`];

@@ -38,6 +38,15 @@ export class Discovery {
     if (added) this.version++;
   }
 
+  /** Marks cells as discovered, told of by a map (game/travel/survey.ts). Returns how many were not known. */
+  add(list: [number, number][]): number {
+    const had = this.cells.size;
+    for (const [x, y] of list) this.cells.add(key(x, y));
+    const n = this.cells.size - had;
+    if (n) this.version++;
+    return n;
+  }
+
   /** Whether the cell holding a tile has been discovered. */
   known(tx: number, ty: number): boolean {
     return this.cells.has(key(Math.floor(tx / DCELL), Math.floor(ty / DCELL)));

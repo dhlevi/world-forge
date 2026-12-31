@@ -13,6 +13,8 @@ import { ASKS, COURTS, FEY, GIFTS, HAUNTS, MEETS, NAMES, type FeyKind } from '..
 import { callName, folkTarget } from '../src/world/folk-fight';
 import { SPECIES_BY_ID } from '@worldforge/core/local/fauna';
 import { ITEM } from '../src/actors/items/defs';
+import { paintPortrait, PORTRAIT_PX } from '../src/game/draw/portrait';
+import { lookOf } from '../src/game/draw/portrait-others';
 import { coldTown } from './cold-town';
 import { finish, FX, FY, logText, ok } from './harness';
 
@@ -59,12 +61,20 @@ console.log('met, and spoken to');
   const r = meet('dryad'), c = new Conversation(s, r);
   c.begin(0);
   c.ask('fe:who');
-  ok([...s.game.animals()].some((a) => a.species === 'dryad' && a.x === r.x && a.y === r.y) && ![...s.game.people()].includes(r as never) && !residentCard(r, s.people, 0).portrait, 'drawn as what she is');
+  ok([...s.game.animals()].some((a) => a.species === 'dryad' && a.x === r.x && a.y === r.y) && ![...s.game.people()].includes(r as never) && residentCard(r, s.people, 0).portrait?.other === 'dryad', 'drawn as what she is');
   ok(shownName(r, s.people) === r.p.name && Object.values(NAMES).flat().includes(r.p.name), `${c.lines.map((l) => l.text).join(' / ')}`);
   c.ask('fe:court');
   ok(c.lines.some((l) => l.text.includes(COURTS.seelie.says)), 'and whose she is');
   s.advance(1);
   ok(r.present && !r.fight, 'and is there a while after');
+}
+
+console.log('their portraits');
+{
+  const base = { grime: 0, blood: 0, pallor: 0, marks: [], lost: [], shut: false }, of = (k: string, o: { dark?: boolean; lord?: boolean; seed?: number } = {}) => paintPortrait({ ...base, ...lookOf(k, { female: true, seed: 7, dark: false, lord: false, ...o })!, seed: o.seed ?? 7 });
+  const far = (a: Uint8ClampedArray, b: Uint8ClampedArray) => a.reduce((n, v, i) => n + (Math.abs(v - b[i]) > 24 ? 1 : 0), 0), all = [...KINDS, 'lich'].map((k) => of(k));
+  ok(all.every((x) => x.length === PORTRAIT_PX ** 2 * 4 && x.every((v, i) => i % 4 !== 3 || v === 255)) && all.every((x, i) => all.every((y, j) => i <= j || far(x, y) > 300)), 'one for each of them, and for the king of the dead, and none like another');
+  ok(far(of('faerie'), of('faerie', { dark: true })) > 400 && far(of('faerie'), of('faerie', { lord: true })) > 60 && far(of('satyr'), of('satyr', { seed: 12 })) > 60, 'by whose they are, by who they are, and no two satyrs the same');
 }
 
 console.log('gifts, and names');

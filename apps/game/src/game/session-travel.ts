@@ -22,10 +22,11 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
     const extra = s.practice.travelStep(st, s.invSlow());
     s.justice.roadside(st);
     s.events.roadside(st);
+    s.traces.passed();
     const tracking = s.hunt.onTravelStep(st);
     s.ferries.travelStep(st);
     // At the slowest one's pace (game/party/party-keep.ts).
-    return extra + s.company.keep.slow(st.min) + tracking + s.curses.travelStep(st) + s.storms.lostWay(st) + s.hazards.travelStep(st);
+    return extra + s.company.keep.slow(st.min) + tracking + s.curses.travelStep(st) + s.storms.lostWay(st) + s.hazards.travelStep(st) + s.survey.step(st);
   };
   travel.sightFactor = () => {
     const sky = s.skyNow, w = sky.w;

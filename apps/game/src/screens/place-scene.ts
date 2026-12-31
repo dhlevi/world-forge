@@ -231,6 +231,9 @@ export class PlaceScene {
     } else if (p.role === 'guild:smiths') {
       // The smiths' stores: fine tools and smithwork, for its journeymen (docs/design/factions.md, Stage F3).
       out.push({ id: 'trade', label: "Look over the guild's stores (fine tools)", disabled: this.play.session.factions.hallRank(p) < 1 ? 'Only the guild\'s journeymen may buy from its stores.' : undefined });
+    } else if (p.role === 'guild:cartographers' || p.role === 'library') {
+      // Maps of the country about, and what they are drawn with (game/travel/survey.ts).
+      out.push({ id: 'trade', label: p.role === 'library' ? 'Ask for a copy of a map' : 'Look over the maps (buy and sell)' });
     } else if (p.kind === 'gate' && this.h.leave) {
       out.push({ id: 'leave', label: 'Leave the town by this way' });
     } else if (p.role === 'hospital') {
@@ -295,6 +298,7 @@ export class PlaceScene {
         out.push({ id: `hallbench:${bk}`, label: `Work at the guild's ${name} (${fee ? `${moneyText(fee)} for ${BENCH_HOURS} hours` : `free to members, ${BENCH_HOURS} hours`})`, disabled: money < fee ? 'You have not the coin.' : undefined });
       }
       const gift = this.play.session.factions.giftOption(p);
+      for (const m of this.play.session.survey.gifts(p)) out.push(m);
       if (gift) out.push({ id: 'guildgift', label: gift.label, disabled: gift.why ?? undefined });
     }
     // A deserter's name cleared at a court of the realm (game/law/desertion.ts).
@@ -362,6 +366,7 @@ export class PlaceScene {
       else this.play.showCrafting();
       return;
     }
+    if (id.startsWith('mapgift:')) return say(this.play.session.survey.give(p, id.slice(8)));
     if (id === 'guildgift') {
       const t = this.play.session.factions.gift(p);
       if (t) say(t);

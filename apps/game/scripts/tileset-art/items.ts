@@ -229,6 +229,19 @@ const T: Record<string, Paint> = {
     for (let t = 0; t <= 1; t += 0.03) s.disc(12.5 - t * 11, 3 - Math.sin(t * Math.PI) * 1.2 + t * 4, 1.2 - t * 0.5, ramp(STEEL)[t < 0.5 ? 3 : 4]);
   },
   tool_roll: roll(LEATHER, '#d8c8a0'), sewing_kit: kit('#b0503e', [STEEL, '#f0e8d0', '#4a78d0', '#e8c040']), surgeon_kit: kit('#e0d8c4', [STEEL, IRON, RED, STEEL]),
+  // A leather case lying open: a sheet with a coast on it, a rule, and a compass.
+  mapmakers_case: (s) => {
+    s.rect(1, 4, 14, 10, ramp(LEATHER)[1]);
+    s.rect(1, 4, 14, 1, ramp(LEATHER)[3]);
+    s.rect(3, 5, 8, 8, ramp('#e8dab4')[3]);
+    s.line(4, 11, 6, 8, hex('#4a78a0'));
+    s.line(6, 8, 9, 7, hex('#4a78a0'));
+    s.set(8, 10, hex('#b0402e'));
+    s.line(4, 2, 13, 5, hex('#d8b25a'));
+    s.disc(12, 10, 2.2, hex('#c8a040'));
+    s.disc(12, 10, 1.3, hex('#f4f0e4'));
+    s.line(12, 9, 12, 10, hex('#b0302a'));
+  },
   writing_kit: (s) => {
     s.rect(2, 7, 8, 7, ramp('#e8dab4')[3]);
     for (const y of [10, 12]) s.rect(3, y, 5, 1, hex('#5a4a3a'));
@@ -750,7 +763,7 @@ const T: Record<string, Paint> = {
   },
   // ---- Books and music ----
   ledger: book('#5a6a4a', '#e8dcc0'), book: book('#7a3a34', GOLD), holy_book: book('#e4dcc8', '#c89020', 'cross'), spell_book: book('#3a2a6a', '#8ad8f8', 'star'), treatise: book('#2e4a5a', '#d8c8a0', 'disc'), herbal: book('#3e6a3a', '#b8e878', 'disc'), alchemy_book: book('#6a2a6a', '#f0c040', 'star'), physic_book: book('#c8d0d4', RED, 'cross'), husbandry: book('#8a6a34', '#8ac850'), merchant_manual: book('#7a4a2a', GOLD, 'disc'),
-  old_map: paper('map'), sea_charts: paper('chart'), letter: paper('letter'),
+  old_map: paper('map'), map: paper('map'), sea_charts: paper('chart'), letter: paper('letter'),
   pipe: (s) => {
     rod(s, 2.5, 13.5, 13.5, 2.5, 2.2, PALE);
     for (const k of [0, 2, 4, 6]) s.set(5 + k, 10 - k, hex('#2a1c10'));

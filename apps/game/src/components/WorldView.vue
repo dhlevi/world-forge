@@ -4,6 +4,7 @@
  * core's renderer in the worker (the atlas's styles), to pan and zoom, with its cities and towns
  * marked. Clicking a place chooses where to begin.
  */
+import type { TraceIcon } from '../rules/traces';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { background } from '../app/errors';
 import { drawPennant, drawShip } from '../game/draw/markers';
@@ -21,6 +22,8 @@ const props = withDefaults(defineProps<{
   party?: LL | null;
   route?: LL[];
   dest?: LL | null;
+  /** What to show first, with no party to show (a map opened: screens/chart.ts). */
+  centre?: LL | null;
   area?: TravelArea | null;
   /** Fixed zoom levels, as kilometres across the view (the travel map); free zoom if absent. */
   levels?: number[];
@@ -46,13 +49,13 @@ const props = withDefaults(defineProps<{
   /** Settlements' plans, drawn over the land (travel map, close in). */
   plans?: PlanImage[];
   /** Signs of game found (travel map; game/field/hunt.ts), and the one chosen. */
-  signs?: { id: string; lon: number; lat: number; kind?: 'game' | 'trap' | 'camp' | 'magic' | 'fire'; state?: 'burning' | 'banked' | 'cold' }[];
+  signs?: { id: string; lon: number; lat: number; kind?: 'game' | 'trap' | 'camp' | 'magic' | 'fire' | 'left'; icon?: TraceIcon; state?: 'burning' | 'banked' | 'cold' }[];
   sign?: string;
   /** A cursor moved by the keys (travel map): drawn as cross-hairs, and kept in view. */
   cursor?: LL | null;
   /** The Underworld drawn over a darkened land (the world before play: its caverns, tunnels and cities; U7). */
   deep?: DeepAtlas | null;
-}>(), { knownWay: null, deep: null, cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, ship: false, hazards: null, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
+}>(), { centre: null, knownWay: null, deep: null, cursor: null, signs: () => [], sign: '', chosen: '', party: null, route: () => [], dest: null, area: null, levels: () => [], level: 0, ship: false, hazards: null, follow: false, fog: null, roadSeen: null, fogVersion: 0, plans: () => [] });
 const emit = defineEmits<{ sign: [id: string]; choose: [id: string]; pick: [ll: LL]; view: [box: { west: number; south: number; east: number; north: number; km: number }]; level: [i: number] }>();
 
 const box = ref<HTMLDivElement>();
@@ -506,6 +509,53 @@ function drawDeep(g: CanvasRenderingContext2D, a: DeepAtlas): void {
   }
 }
 
+/** What an event left (game/events/traces.ts): a cart, a house or a village burnt, a grave, an empty fold, an old camp. */
+function drawLeft(g: CanvasRenderingContext2D, x: number, y: number, icon: TraceIcon): void {
+  const line = (w: number, ...pts: [number, number][]): void => {
+    g.lineWidth = w;
+    g.beginPath();
+    pts.forEach(([a, b], i) => (i ? g.lineTo(x + a, y + b) : g.moveTo(x + a, y + b)));
+    g.stroke();
+  };
+  g.strokeStyle = g.fillStyle = '#4a3018';
+  if (icon === 'cart') {
+    g.fillRect(x - 4.5, y - 2.5, 7.5, 3);
+    line(1.2, [3, -1], [6, 1.5]);
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.arc(x - 2, y + 2.4, 2, 0, Math.PI * 2);
+    g.stroke();
+  } else if (icon === 'grave') {
+    g.beginPath();
+    g.arc(x, y - 1.5, 2.8, Math.PI, 0);
+    g.lineTo(x + 2.8, y + 3.5);
+    g.lineTo(x - 2.8, y + 3.5);
+    g.fill();
+    line(1.4, [-4.5, 4], [4.5, 4]);
+  } else if (icon === 'fold') {
+    for (const dx of [-4, 0, 4]) line(1.4, [dx, -2.5], [dx + (dx === 4 ? 1.5 : 0), 3.5]);
+    line(1.2, [-4.5, -0.5], [0.5, -0.5]);
+    line(1.2, [-4.5, 1.8], [0.5, 1.8]);
+  } else if (icon === 'camp') {
+    line(1.3, [-4.5, 3.5], [0, -4], [4.5, 3.5]);
+    line(1.3, [-1.5, 3.5], [0, 0.5], [1.5, 3.5]);
+  } else {
+    // Walls with no roof, and smoke; three of them for a village.
+    g.fillStyle = '#2a2420';
+    const hut = (dx: number, k: number): void => {
+      g.beginPath();
+      g.moveTo(x + dx - 3 * k, y + 3.5);
+      for (const [a, b] of [[-3, -1.5], [-1.5, 0.5], [0, -2.5], [1.2, 0], [3, -1], [3, 3.5]]) g.lineTo(x + dx + a * k, y + (b === 3.5 ? 3.5 : 3.5 + (b - 3.5) * k));
+      g.closePath();
+      g.fill();
+    };
+    if (icon === 'village') for (const dx of [-3.8, 0, 3.8]) hut(dx, dx ? 0.65 : 0.9);
+    else hut(0, 1.1);
+    g.strokeStyle = 'rgba(80, 74, 70, 0.7)';
+    line(1.3, [0.5, -2.5], [2, -4], [0.8, -5.5]);
+  }
+}
+
 /** A sign of game: a paw print in a ring; the wanderer's traps: a noose in a ring; their camps: a flame in a ring. */
 function drawSigns(g: CanvasRenderingContext2D): void {
   for (const sg of props.signs) {
@@ -548,6 +598,10 @@ function drawSigns(g: CanvasRenderingContext2D): void {
         g.closePath();
         g.fill();
       }
+      continue;
+    }
+    if (sg.kind === 'left') {
+      drawLeft(g, x, y, sg.icon ?? 'cart');
       continue;
     }
     if (sg.kind === 'magic') {
@@ -968,8 +1022,9 @@ const ro = new ResizeObserver(resize);
 onMounted(() => {
   ro.observe(box.value!);
   resize();
-  if (props.party && props.levels.length) {
-    [cx, cy] = merc(props.party[0], props.party[1]);
+  const first = props.party ?? props.centre;
+  if (first && props.levels.length) {
+    [cx, cy] = merc(first[0], first[1]);
     setLevel(props.level);
     return;
   }

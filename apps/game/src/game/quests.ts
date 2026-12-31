@@ -351,6 +351,7 @@ export class Quests implements QuestEngine {
     this.fact(q, { act: 'gave-up' });
     this.s.service.failed(q);
     this.s.cataclysm.master.failed(q);
+    this.s.fey.courts.failed(q);
     this.dropItems(q);
     return null;
   }
@@ -423,6 +424,8 @@ export class Quests implements QuestEngine {
       if (k.lifts && at?.heart !== undefined) out.heart = at.heart;
     }
     if (k.plant) out.plant = { def: k.plant.def, name: fill(k.plant.name, w) };
+    const of = k.chart ? q.roles[k.chart.of] : null;
+    if (k.chart && of?.lon !== undefined && of.lat !== undefined) out.chart = { k: k.chart.k, lon: of.lon, lat: of.lat };
     if (k.by) out.by = k.by;
     if (k.lifts) out.lifts = true;
     if (k.type === 'defeat') {
@@ -626,6 +629,7 @@ export class Quests implements QuestEngine {
     // Against a great foe, or for one (game/story/service.ts: whatever came of it, they hear).
     this.s.service.done(q);
     this.s.cataclysm.done(q);
+    this.s.fey.courts.done(q);
     if (q.words.menace && cut > 0 && !q.template.startsWith('sv_')) this.s.menaces.helped(q.words.menace, q.template);
     this.dropItems(q);
     const outcome = q.parts.map((p) => p.outcome).filter(Boolean).pop();
@@ -643,6 +647,7 @@ export class Quests implements QuestEngine {
     if (state !== 'waived') {
       this.s.service.failed(q);
       this.s.cataclysm.master.failed(q);
+      this.s.fey.courts.failed(q);
     }
     this.dropItems(q);
     if (q.escort) releaseWard(this, q);
@@ -965,7 +970,7 @@ export function questFame(q: Quest): [RepType, number][] {
   const big = q.level === 'task' || q.level === 'job' ? 1 : q.level === 'chapter' ? 2 : 3;
   if (q.template === 'bb_campaign') return [['hero', 12], ['warrior', 10]];
   // (A great foe's own work: what is seen of it is told by game/story/service.ts.)
-  if (/^(sv|lk|gd)_/.test(q.template)) return [['criminal', 0]];
+  if (/^(sv|lk|gd|fs|fu)_/.test(q.template)) return [['criminal', 0]];
   if (q.template.startsWith('tpl_')) return [['hero', big]];
   const tpl = TEMPLATE_BY_ID.get(q.template);
   if (tpl?.rogue) return [['criminal', 3 * big]];

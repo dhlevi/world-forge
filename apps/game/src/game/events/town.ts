@@ -99,6 +99,7 @@ export const FIRE: EventKindDef = {
         ev.s.advance(3600);
         const r = check(a, 'athletics', { difficulty: DC.routine, now });
         e.done = 'helped';
+        e.spoilt = !r.ok && r.grade !== 'near';
         const town = ev.s.justice.settlement();
         if (town) ev.s.law.deed(town, 'helped put out a fire', r.ok ? 10 : 5, now);
         ev.s.reputation.deed('hero', r.ok ? 3 : 2, ev.s.reputation.seen() + 2, undefined, undefined, 'helped put out a fire');

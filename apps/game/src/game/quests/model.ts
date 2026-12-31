@@ -4,6 +4,7 @@
  * the wanderer reaches them, and the plain facts its journal is told from. Saved with the game.
  */
 import type { Quality } from '../../actors/items/defs';
+import type { MapKind } from '../../actors/items/charts';
 import type { PlacedPerson } from '../../worker/protocol';
 
 /** The five levels, smallest first. */
@@ -92,6 +93,8 @@ export interface QTask {
   got?: number;
   /** Make: the least quality wanted of things of the wanderer's own making (docs/design/factions.md, Stage F3). */
   quality?: Quality;
+  /** Make: a map of the country about a place (game/travel/survey.ts). */
+  chart?: { k: MapKind; lon: number; lat: number };
   species?: string[];
   /** Explore or deliver: a place to reach, or a settlement (and its id) to hand something over in. */
   lon?: number;

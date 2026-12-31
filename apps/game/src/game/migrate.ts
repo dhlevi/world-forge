@@ -189,6 +189,9 @@ export function checkSave(s: Json): string[] {
   need(pc === undefined || (isObj(pc) && isObj(pc.heads) && Array.isArray(pc.havens) && (pc.sail === undefined || (isObj(pc.sail) && Array.isArray(pc.sail.lots) && isNum(pc.sail.gap)))), 'the piracy is damaged');
   need(s.contracts === undefined || (isObj(s.contracts) && Array.isArray(s.contracts.list)), 'the notices of your own are damaged');
   need(s.menaces === undefined || (isObj(s.menaces) && Array.isArray(s.menaces.list)), 'the great foes are damaged');
+  need(s.traces === undefined || Array.isArray(s.traces), 'what has been left on the roads is damaged');
+  need(s.living === undefined || (isObj(s.living) && isObj(s.living.did)), 'how you have been living is damaged');
+  need(s.survey === undefined || (isObj(s.survey) && Array.isArray(s.survey.cells) && s.survey.cells.every(isNum)), 'what has been surveyed is damaged');
   need(s.fey === undefined || (isObj(s.fey) && Array.isArray(s.fey.deals)), 'what the fey courts hold against you is damaged');
   need(s.cataclysm === undefined || (isObj(s.cataclysm) && Array.isArray(s.cataclysm.past)), 'what is to end the world is damaged');
   need(s.rivals === undefined || (isObj(s.rivals) && isObj(s.rivals.by)), 'the others in the trade are damaged');

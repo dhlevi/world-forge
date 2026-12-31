@@ -34,6 +34,7 @@ import { alterNeeds, alterSkill, alterToFit } from '../game/wanderer/fitting';
 import { canCarvePeg, PROSTHESES, strapOn, stumpFor } from '../rules/prosthesis';
 import { Skills, type Moodlet } from '../actors/components';
 import { readBook } from '../actors/learning';
+import type { MapKind } from '../actors/items/charts';
 import { SKILL } from '../actors/data/skills';
 import { chebXY } from '../util';
 import { COOK_FIRES } from '../rules/fires';
@@ -58,7 +59,7 @@ export type Target = Dest | { at: 'ground'; x: number; y: number };
 
 export interface ItemAction {
   label: string;
-  target: Target | 'split' | 'consume' | 'bleed' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'holyread' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing' | 'coat' | 'rub' | 'gather';
+  target: Target | 'split' | 'consume' | 'bleed' | 'cook' | 'mend' | 'alter' | 'strapon' | 'carvepeg' | 'spells' | 'treatise' | 'recharge' | 'read' | 'chart' | 'drawmap' | 'holyread' | 'butcher' | 'skin' | 'fletch' | 'wash' | 'washall' | 'raw' | 'potion' | 'brewing' | 'coat' | 'rub' | 'gather';
   why?: string | null;
   /** The other thing an action is done with (the weapon an oil coats). */
   with?: string;
@@ -581,6 +582,9 @@ export class InventoryScreen extends Screen {
     // A holy book (docs/design/religion.md, R4): read and prayed over, a prayer learnt from it, once.
     if (r.from === 'inv' && it.def === 'holy_book' && this.play.session.devotion.faithName()) out.unshift({ label: 'Read and pray over it (an hour)', target: 'holyread', why: this.actor.get(Skills)?.literate() ? null : 'You cannot read.' });
     if (r.from === 'inv' && it.def === 'mortar') out.unshift({ label: 'Brew (Alchemy)', target: 'brewing', why: null });
+    // A map, opened; and the case they are drawn from (game/travel/survey.ts).
+    if (r.from === 'inv' && (it.chart || it.def === 'old_map')) out.unshift({ label: 'Open it', target: 'chart', why: null });
+    if (r.from === 'inv' && it.def === 'mapmakers_case') for (const m of this.play.session.survey.choices().reverse()) out.unshift({ label: m.label, target: 'drawmap', with: m.k, why: m.why });
     // An ingredient of alchemy eaten raw (Stage A1): a little of one effect, and its toxicity.
     if (r.from === 'inv' && this.play.session.alchemy.ingredientOf(it)) out.push({ label: 'Eat it raw (a little of one effect, and its toxicity)', target: 'raw', why: null });
     if (d.teaches && r.from === 'inv') {
@@ -679,6 +683,15 @@ export class InventoryScreen extends Screen {
       if (!it) return;
       this.close();
       background(s.teaching.studyTreatise(it).then(() => s.redraw()), 'studying');
+    }
+    else if (a.target === 'chart') {
+      const it = this.item(r);
+      if (it) this.play.showChart(it);
+    }
+    else if (a.target === 'drawmap') {
+      const v = this.play.session.survey;
+      this.close();
+      background(v.draw(a.with as MapKind).then((it) => it && this.play.showChart(it)), 'drawing a map');
     }
     else if (a.target === 'read') this.read(r);
     else if (a.target === 'holyread') {

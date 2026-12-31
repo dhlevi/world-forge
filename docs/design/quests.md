@@ -705,9 +705,7 @@ Built in `apps/game/src/game/events.ts`; tested by `events-test.ts`.
 
 - **Kept in a save:** the events under way, their people, and the storyteller's clock (letters not
   yet delivered are not kept).
-- **Not yet:** events with lasting places in the world (a cart drawn on the map, a burning house),
-  the storyteller watching what the wanderer does for a living (homesteading,
-  trading, fighting), and the Big Bad's clock.
+- **Not yet:** see What is left, below, for what was here.
 
 ### Gossip on the boards, as built (30 November 2026; backlog B4)
 
@@ -738,6 +736,39 @@ Built in `apps/game/src/game/town/whereabouts.ts`; tested in `life-test.ts`.
   house or look about on the local map; and on the local map, a blue ring on the house or a faint ring
   of doubt. The journal says for each person to be talked to whether their home is known, or to ask.
 - **Kept in a save.**
+
+### What is left, and who comes (N62, 31 December 2026)
+
+`rules/traces.ts`, `game/events/traces.ts`; `rules/livings.ts`, `game/events/livings.ts`; `scripts/traces-test.ts`. *Proposed numbers, to tune in play.*
+
+**Events leave things behind them.** Each stands on the ground, is marked on the travel map with an icon of its own once it is known, ages in what is said of it, and in the end is gone and the ground as it was. The list of places to go to (G) has them under *What is left*, and people in the country about speak of them.
+
+| Left | When | Stays | What can be done there |
+| --- | --- | --- | --- |
+| A cart | its carter not helped, or not well enough | 45 days | look through it (little left after four days), mend it and have a handcart, break it up for firewood |
+| A burnt-out house | a town fire not helped with, or not put out in time | 300 days | rake the ashes; help build it up again, a day's work, and it is gone |
+| A grave | a wounded traveller left lying: a little over half die of it | ten years | stand by it |
+| An empty fold | a shepherd's child not answered | 60 days | read the ground |
+| An army's old camp | an army that has moved on | 30 days | look through it |
+
+A cart, a house and a camp are known from the first. A grave and a fold are found by passing within 600 m on the travel map, or by seeing them. Villages burnt by a great foe one knows of, and those fallen to the end of the world, are marked beside them.
+
+**The storyteller heeds how one lives,** by what has been practised of late: a day's practice counts 12% less with each day after. A way of life with at least 22% of it all is one lived by: trade, a craft, the land, the wild, fighting, what is not spoken of, healing, magic. The events there were already are the likelier for it (a shepherd's child finds a hunter, a caravan a trader, a cry in the night a fighter), and for each there is one who comes because of it:
+
+| Lives by | Who comes |
+| --- | --- |
+| Trade | a factor in a hurry, for the best thing carried, at a quarter over its worth |
+| A craft | somebody with a broken thing, by the craft practised most |
+| The land | a farmer with a failing field |
+| The wild | a furrier, for every hide, fur and horn, at three tenths over |
+| Fighting | a lad who wants to be able to say he fought you |
+| What is not spoken of | somebody with a tip to sell: a piece of the underworld's work |
+| Healing | a patient the barber has given up |
+| Magic | a pupil with a large book |
+
+On the road the storyteller now goes by these weights; it used to pick evenly among whatever could happen.
+
+**Not done:** things left by the wanderer's own fights; a caravan robbed and found after; the people of a burnt house to be met where they are sleeping.
 
 ## Quests the player gives
 

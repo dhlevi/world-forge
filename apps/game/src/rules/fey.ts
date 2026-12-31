@@ -140,13 +140,13 @@ export const TERM_D = 366, ILL_D = 30;
 /** The share of a skill that goes for a price of memory, and the least one must know to have anything worth asking. */
 export const MEMORY = 0.25, MEMORY_LEAST = 12;
 
-export const GIFTS: Record<Gift, { offer: string; have: string }> = {
-  veil: { offer: 'the woods shall look the other way when you go by', have: 'You are less noticed, out of doors.' },
-  bed: { offer: 'the ground shall be a bed to you, wherever you lie down on it', have: 'You sleep on the bare ground as in a bed.' },
-  water: { offer: 'no water shall do you harm, black or still or bitter', have: 'No water you drink makes you ill.' },
-  sight: { offer: 'you shall see in the dark as we do', have: 'You see in the dark.' },
-  luck: { offer: 'things shall fall out your way, a little oftener than they should', have: 'You are luckier than you were.' },
-  weeds: { offer: 'I will see to that field of yours of a night, for I cannot sleep for the state of it', have: 'The weeds are gone from your fields in the morning.' },
+export const GIFTS: Record<Gift, { offer: string; have: string; wish: string }> = {
+  veil: { offer: 'the woods shall look the other way when you go by', have: 'You are less noticed, out of doors.', wish: 'to go unnoticed in the woods' },
+  bed: { offer: 'the ground shall be a bed to you, wherever you lie down on it', have: 'You sleep on the bare ground as in a bed.', wish: 'to sleep soft on any ground' },
+  water: { offer: 'no water shall do you harm, black or still or bitter', have: 'No water you drink makes you ill.', wish: 'that no water should do me harm' },
+  sight: { offer: 'you shall see in the dark as we do', have: 'You see in the dark.', wish: 'to see in the dark' },
+  luck: { offer: 'things shall fall out your way, a little oftener than they should', have: 'You are luckier than you were.', wish: 'a little luck' },
+  weeds: { offer: 'I will see to that field of yours of a night, for I cannot sleep for the state of it', have: 'The weeds are gone from your fields in the morning.', wish: 'help in the fields' },
 };
 export const ASKS: Record<Term | Price, { ask: string; keep: string; broken: string }> = {
   tree: { ask: 'fell no living tree, for a year and a day', keep: 'Fell no living tree', broken: 'The tree is down, and you had said you would not.' },

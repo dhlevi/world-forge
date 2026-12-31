@@ -20,6 +20,9 @@ import type { ContractsData } from './story/contracts';
 import type { MenacesData } from './story/menaces';
 import type { CataclysmData } from './story/cataclysm';
 import type { FeyData } from './fey/fey';
+import type { SurveyData } from './travel/survey';
+import type { LivingData } from './events/livings';
+import type { Trace } from './events/traces';
 import type { RivalsData } from './story/rivals';
 import type { RoversData } from './water/rovers';
 import type { Letter } from './water/marque';
@@ -145,6 +148,11 @@ export interface SaveParts {
   cataclysm?: CataclysmData;
   /** What the fey courts think of the wanderer, and the bargains made with them (game/fey/fey.ts). */
   fey?: FeyData;
+  /** The country surveyed, and the maps sold of it (game/travel/survey.ts). */
+  survey?: SurveyData;
+  /** What events have left on the ground, and how the wanderer has been living (game/events/traces.ts, livings.ts). */
+  traces?: Trace[];
+  living?: LivingData;
   /** Work the wanderer has put up for them (game/story/contracts.ts). */
   contracts?: ContractsData;
   marque?: Letter;

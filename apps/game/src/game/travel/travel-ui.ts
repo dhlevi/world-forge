@@ -15,10 +15,10 @@ type LL = [number, number];
 /** What a grove is said to be on the travel map (worker/place-layout.ts, `groveWord`). */
 export const groveNote = (kind?: string): string => (kind && /^an? /.test(kind) ? kind : /^hot/.test(kind ?? '') ? kind! : kind === 'sacred grove' ? 'a sacred grove' : 'a grove in the woods');
 
-export type GoKind = 'quest' | 'fire' | 'camp' | 'trap' | 'game' | 'magic' | 'settlement' | 'stead' | 'pass' | 'grove' | 'lair' | 'way';
-const ORDER: GoKind[] = ['quest', 'fire', 'camp', 'trap', 'game', 'magic', 'settlement', 'stead', 'pass', 'grove', 'lair', 'way'];
+export type GoKind = 'quest' | 'fire' | 'camp' | 'trap' | 'game' | 'magic' | 'settlement' | 'stead' | 'pass' | 'grove' | 'lair' | 'way' | 'left';
+const ORDER: GoKind[] = ['quest', 'fire', 'camp', 'trap', 'game', 'magic', 'left', 'settlement', 'stead', 'pass', 'grove', 'lair', 'way'];
 /** The kinds in words, for the list. */
-export const GO_KIND_WORDS: Record<GoKind, string> = { quest: 'For your work', fire: 'Fires burning', camp: 'Your camps', trap: 'Your traps', game: 'Signs of game', magic: 'Your magic', settlement: 'Settlements', stead: 'Homesteads', pass: 'Passes', grove: 'Groves', lair: 'Places of ill repute', way: 'Ways down into the deep' };
+export const GO_KIND_WORDS: Record<GoKind, string> = { quest: 'For your work', fire: 'Fires burning', camp: 'Your camps', trap: 'Your traps', game: 'Signs of game', magic: 'Your magic', left: 'What is left', settlement: 'Settlements', stead: 'Homesteads', pass: 'Passes', grove: 'Groves', lair: 'Places of ill repute', way: 'Ways down into the deep' };
 
 /** What a keeper of a way down is (U8: core gen/deep-keeps.ts), by its site id and village kind; else undefined. */
 export function keepNote(id: string, kind?: string): string | undefined {

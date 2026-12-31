@@ -34,11 +34,12 @@ import { LanguageScreen, LoreScreen } from './lore';
 import { Skills } from '../actors/components';
 import type { LoreDoc, LoreKind } from '../worker/protocol';
 import { TestingScreen } from './testing';
+import { ChartScreen } from './chart';
 import { JournalScreen } from './journal';
 import { NoticesScreen } from './notices';
 import type { PersonCard } from '../game/town/person-card';
 import { Inventory } from '../actors/items/inventory';
-import { defOf } from '../actors/items/item';
+import { defOf, type Item } from '../actors/items/item';
 import { FightScreen } from './fight';
 import { ShootScreen } from './shoot';
 import { VoyageScreen } from './voyage';
@@ -341,6 +342,11 @@ export class PlayScreen extends Screen {
   }
 
   /** The cast window (Shift+A; docs/design/magic.md), at a foe first if one is given. */
+  /** A map, opened (screens/chart.ts). */
+  showChart(it: Item): void {
+    this.manager?.push(new ChartScreen(this, it));
+  }
+
   showCast(foe: Foe | null = null): void {
     if (this.player && !this.session.state.dead && this.session.state.mode === 'local') this.manager?.push(new CastScreen(this, foe));
   }

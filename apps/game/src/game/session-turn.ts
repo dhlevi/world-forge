@@ -6,6 +6,7 @@
  */
 import type { PlaySession } from './session';
 import { background } from '../app/errors';
+import { FOOT_SIGHT_M } from './discovery';
 import { Body, Magic, Skills } from '../actors/components';
 import { SHELTERS } from './camping/camp';
 import { growthTick } from './wanderer/growth';
@@ -49,6 +50,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
     ps.menaces.turn();
     ps.cataclysm.turn();
     ps.fey.turn();
+    ps.traces.turn();
     ps.events.run();
   }
   const asking = aboard ? null : ps.quests.prepareHere();
@@ -84,6 +86,8 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   ps.herbs.run();
   // Outcrops near by noticed (game/field/mining.ts).
   ps.mining.run();
+  // The ground about set down, surveying on foot (game/travel/survey.ts).
+  if (game.z === null && !aboard) ps.survey.from(game.px, game.py, FOOT_SIGHT_M, 5);
   const sk = ps.player?.get(Skills);
   for (const sn of ps.snares.run(ps.fauna, game, Math.max(sk?.effective('trapping') ?? 0, (sk?.effective('survival') ?? 0) * 0.6), (x, y) => ps.traps.fenceBoost(x, y))) {
     if (game.isVisible(sn.x, sn.y) && game.z === null) game.say(`Your snare catches a ${SPECIES_BY_ID.get(sn.caught ?? '')?.name ?? 'beast'}.`);
