@@ -4,6 +4,7 @@
  * passages of the deep (local/tunnels.ts, deep-wild.ts) and its cities. Owned by the local world,
  * which it asks for the plans, buildings and ground about; deterministic, as the local map is.
  */
+import { layGates } from './town-gates';
 import type { LocalWorld, ChunkLayer } from './chunk';
 
 import type { Settlement } from '../gen/settlements';
@@ -445,10 +446,10 @@ export class UnderWorld {
           }
         } else if (pass === 2) {
           if (it.type === 'LineString' && kind === 'wall') {
-            const wallId = O('town_wall'), gate = O('gate_open');
+            const wallId = O('town_wall');
             line(xy, Number(p.w ?? 2) / 2, (k) => {
               if (!inside(k)) return;
-              L.object[k] = way[k] ? gate : wallId;
+              L.object[k] = wallId;
               if (!L.ground[k]) L.ground[k] = G('cave_floor');
             });
           } else if (it.type === 'LineString' && kind === 'furrow') line(xy, 0.3, setO('mushrooms', farm));
@@ -481,6 +482,8 @@ export class UnderWorld {
           }
         }
       }
+      // The gates of its walls (local/town-gates.ts).
+      layGates(lp.gates, tx0, ty0, L.ground, L.object, (k) => { way[k] = 0; }, inside);
       // Lamps along the ways: the shadow elves' violet fungus, the gnomes' and the fungus folk's
       // glowing caps, braziers in the squares.
       for (let k = 0; k < N; k++) {

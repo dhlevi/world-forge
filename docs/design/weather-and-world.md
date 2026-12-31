@@ -304,3 +304,21 @@ pools, oases in the deserts, and more of them.
   of their own now, where they were hedge mages), to be talked to. No bandits, golems or ghosts.
 - **Not done:** bathing does nothing yet; a witch or a druid does not trade.
 - **Tests:** `places-test.ts`.
+
+## Town walls and their gates, from play (31 December 2026; local map version 38, backlog N64)
+
+`packages/core/src/local/town-gates.ts` works out a settlement's gates once, from its whole plan, so
+that the chunks agree about them. All worlds have them: it is a repair to the tiles, not to the world.
+
+- **A gate** is a gap the plan leaves in the wall for a road or a street, or a place where a way goes
+  through the wall from one side to the other. A street that only runs along under the wall has none,
+  and the wall is whole there.
+- **A postern** (a small gate) is put where a stretch of wall has no gate within 120 m and houses
+  within 45 m on both sides, clear of houses, towers and water.
+- **How they look:** an oak beam bound with gilt iron across the way, flagstones under it, and a tower
+  at each hand with a fire on it (`gate_tower`), which lights the gate at night. A village's palisade
+  has the beam and no towers. The town wall and its towers are slate blue, and cobbles are sandy.
+- **Nobody walled in:** the walls count when the houses that close in a yard are left out
+  (`local/pockets.ts`), with the gates as ways through. A city loses a few more houses by it.
+- The cities of the deep have the same gates.
+

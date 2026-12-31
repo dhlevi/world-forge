@@ -2,6 +2,7 @@
  * What the local map's modules share (local/chunk.ts, chunk-raster.ts): its scale, a town's plan
  * in local metres, a building laid on the tile grid, and the little geometry they use.
  */
+import type { TownGate } from './town-gates';
 import type { PlanFeature } from '../towns/plan';
 import type { Settlement } from '../gen/settlements';
 import type { Roof } from './roofs';
@@ -30,6 +31,8 @@ export interface LocalPlan {
   byChunk: Map<number, number[]>;
   /** Tiles ("x,y") of the small gaps left closed in by the houses (local/pockets.ts): no door opens onto them. */
   closed?: Set<string>;
+  /** The gates of its walls (local/town-gates.ts). */
+  gates: TownGate[];
 }
 
 export interface Seg {

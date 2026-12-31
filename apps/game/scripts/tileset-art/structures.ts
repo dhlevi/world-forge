@@ -78,8 +78,8 @@ const SURFACES: Record<string, () => Surface> = {
     return (x, y, rng) => (y % 8 === 5 ? ((x >> 1) % 2 ? red : p[3]) : x % 8 === 7 ? p[0] : rng.chance(0.2) ? p[1] : p[2]);
   },
   wall_brick: () => courses('#a65c45', '#d0b8a0', 3, 6, 0.1),
-  town_wall: () => courses('#7a756c', '#4e4a44', 5, 8, 0.1),
-  tower: () => courses('#6e6961', '#46423c', 4, 6, 0.1),
+  town_wall: () => courses('#626a78', '#3a404c', 5, 8, 0.1),
+  tower: () => courses('#565d6a', '#333843', 4, 6, 0.1),
   ruin_wall: () => courses('#7a766c', '#58544c', 4, 7, 0.14),
   rock_wall: () => {
     const p = ramp('#4a443c', 1.2);
@@ -194,7 +194,7 @@ export function wall(name: string, mask: number): Sprite {
 
 /** Crenellations on the sides of a town wall that face out (no join). */
 function merlons(s: Sprite, mask: number, lip: number): void {
-  const m = hex('#8e897e');
+  const m = hex('#a9b1bd');
   const put = (x: number, y: number, w: number, h: number) => {
     s.rect(x, y, w, h, m);
     s.rect(x, y, w, 1, tone(m, 0.15));
@@ -451,7 +451,7 @@ function tower(mask: number): Sprite {
     s.mask((x, y) => Math.hypot(x - 7.5, y - 7.5) <= 7.6);
     for (let a = 0; a < 12; a += 2) {
       const ang = (a / 12) * Math.PI * 2;
-      s.disc(7.5 + Math.cos(ang) * 6, 7.5 + Math.sin(ang) * 6, 1.3, hex('#8a857a'));
+      s.disc(7.5 + Math.cos(ang) * 6, 7.5 + Math.sin(ang) * 6, 1.3, hex('#a9b1bd'));
     }
     s.outline(-0.4);
     s.dome(8, 8, 8, 0.25);
@@ -465,6 +465,38 @@ function tower(mask: number): Sprite {
 }
 
 // ---- Doors, gates, windows and grilles ------------------------------------------------------------
+
+/** The tower at a gate's side: a wall tower's top with a gilded rim and a great fire in an iron basket. */
+function gateTower(mask: number): Sprite {
+  const s = tower(mask), iron = ramp('#4a4640'), gold = ramp('#d8a83a');
+  s.rect(2, 2, 12, 12, gold[1]);
+  s.rect(3, 3, 10, 10, gold[3]);
+  s.rect(4, 4, 8, 8, iron[1]);
+  s.disc(8, 8, 3.8, hex('#d8481e'));
+  s.disc(8, 8.3, 2.7, hex('#ff9a2a'));
+  s.disc(8, 8.6, 1.5, hex('#ffe88a'));
+  return s;
+}
+
+/** A gate standing open: seen from over it, the great beam it hangs from, of oak bound with gilt iron, across the way from wall to wall. */
+function gateway(mask: number): Sprite {
+  const oak = ramp('#b4692c'), gilt = ramp('#e8b848'), run = mask || E | W;
+  const s = arms(run, (sp, x0, y0, x1, y1) => {
+    const horiz = y0 === y1, a = Math.min(horiz ? x0 : y0, horiz ? x1 : y1), n = Math.abs(horiz ? x1 - x0 : y1 - y0) + 1;
+    for (let k = a; k < a + n; k++) for (let o = 4; o < 12; o++) {
+      const c = o === 4 || o === 11 ? oak[0] : k % 8 === 3 ? gilt[o === 5 ? 4 : 2] : oak[o === 5 ? 4 : o === 8 ? 1 : 2];
+      if (horiz) sp.set(k, o, c);
+      else sp.set(o, k, c);
+    }
+  }, (sp) => {
+    sp.rect(4, 4, 8, 8, oak[1]);
+    sp.rect(5, 5, 6, 6, oak[3]);
+    sp.disc(8, 8, 1.8, gilt[3]);
+  });
+  s.outline(-0.45, openSides(mask));
+  s.shadow(90);
+  return s;
+}
 
 /** Wall stubs (jambs) at each end of an opening running east and west. */
 function jambs(s: Sprite, c: string, w = 2): void {
@@ -489,6 +521,7 @@ function doorlike(name: string, mask: number): Sprite {
   if (name === 'door_secret') return wall('wall_stone', mask);
   if (name === 'window') return windowTile(mask);
   if (name === 'wall_torch') return torch(mask);
+  if (name === 'gate_open') return gateway(mask);
   let s = new Sprite();
   const stone = name.startsWith('gate') || name.startsWith('portcullis') || name.startsWith('bars') ? '#7a756c' : '#5a4028';
   jambs(s, stone, name.startsWith('gate') ? 3 : 2);
@@ -506,15 +539,11 @@ function doorlike(name: string, mask: number): Sprite {
       leaf(s, 2, 9, 3, 7, '#b0784a', false);
       break;
     case 'gate': {
-      leaf(s, 3, 5, 5, 6, '#8a6a48', true);
-      leaf(s, 8, 5, 5, 6, '#8a6a48', true);
+      leaf(s, 3, 5, 5, 6, '#b4692c', true);
+      leaf(s, 8, 5, 5, 6, '#b4692c', true);
       s.rect(8, 5, 1, 6, hex('#3a2a1a'));
       break;
     }
-    case 'gate_open':
-      leaf(s, 3, 10, 3, 6, '#8a6a48', false);
-      leaf(s, 10, 10, 3, 6, '#8a6a48', false);
-      break;
     case 'portcullis':
       for (let x = 2; x < 14; x += 2) s.rect(x, 5, 1, 6, iron[2]);
       for (const y of [6, 9]) s.rect(2, y, 12, 1, iron[1]);
@@ -579,7 +608,7 @@ function torch(mask: number): Sprite {
 }
 
 const JOINED: Record<string, (mask: number) => Sprite> = {
-  ship_rail: shipRail, hedge, great_trunk: greatTrunk, pyramid, palisade, fence, tower, stake_fence: stakeFence, brush_fence: brushFence, crevasse, force_wall: forceWall,
+  ship_rail: shipRail, hedge, great_trunk: greatTrunk, pyramid, palisade, fence, tower, stake_fence: stakeFence, gate_tower: gateTower, brush_fence: brushFence, crevasse, force_wall: forceWall,
 };
 
 const DOORS = new Set(['door', 'door_open', 'door_locked', 'door_secret', 'window', 'gate', 'gate_open', 'portcullis', 'portcullis_up', 'bars', 'bars_open', 'wall_torch']);

@@ -146,7 +146,7 @@ Roads, streets, squares, fields and yards, from the town and village plans.
 | `road` | A beaten earth road with wheel ruts. | walk | 3 variants | #a08a62 |
 | `track` | A narrow grassy track, two worn lines. | walk | 2 variants | #94845f |
 | `path` | A footpath of trodden earth. | walk | 2 variants | #9c8b66 |
-| `cobbles` | Rounded cobblestones (town streets and paved roads). | walk | 3 variants | #9a958a |
+| `cobbles` | Rounded sandy cobblestones (town streets and paved roads). | walk | 3 variants | #aca089 |
 | `flagstones` | Large square paving stones (squares, plazas). | walk | 3 variants | #b0a998 |
 | `lawn` | Mown common grass (village greens, town gardens). | walk | 2 variants | #7aa552 |
 | `garden_bed` | Dug earth in rows with vegetables or herbs. | walk | 3 variants | #6f6036 |
@@ -185,14 +185,14 @@ Seen from straight above, as in RimWorld: the top of the wall fills the tile. Al
 | `wall_plank` | Vertical boards. | blocks, hides | join (16), group wall | `#` #9a7a56 |
 | `wall_turf` | Earth and turf, grass on top (burrows, turf houses). | blocks, hides | join (16), group wall | `#` #7f9250 |
 | `wall_brick` | Red-brown brick courses. | blocks, hides | join (16), group wall | `#` #a65c45 |
-| `town_wall` | Massive stone curtain wall, crenellated top seen from above. | blocks, hides | join (16), group townwall | `#` #7a756c |
+| `town_wall` | Massive slate-grey stone curtain wall, crenellated top seen from above. | blocks, hides | join (16), group townwall | `#` #626a78 |
 | `palisade` | Sharpened stakes side by side. | blocks, hides | join (16), group palisade | `#` #7d5c3a |
-| `tower` | Solid round stone tower base from above (one tile of a larger disc). | blocks, hides | join (16), group townwall | `O` #6e6961 |
+| `tower` | Solid round stone tower base from above (one tile of a larger disc). | blocks, hides | join (16), group townwall | `O` #565d6a |
 | `door` | Wooden door, closed, seen from above: a plank leaf across the opening, the way the wall runs. | blocks, hides, opens: door_open | join (16), group wall | `+` #b0784a |
 | `door_open` | Wooden door swung open: the leaf turned against one jamb, the floor showing through. | walk, opens: door | join (16), group wall | `'` #b0784a |
 | `window` | A wall with glazing or shutters along its middle, the way the wall runs: blocks the way, not the view. | blocks | join (16), group wall | `=` #9fc3d6 |
-| `gate` | Heavy gate in a town wall or fence, closed: its leaves across the opening, the way the wall runs. | blocks, hides, opens: gate_open | join (16), group townwall | `+` #8a6a48 |
-| `gate_open` | The gate swung open: its leaves folded back against the posts. | walk, opens: gate | join (16), group townwall | `'` #8a6a48 |
+| `gate` | Heavy gate in a town wall or fence, closed: its leaves across the opening, the way the wall runs. | blocks, hides, opens: gate_open | join (16), group townwall | `+` #c87a34 |
+| `gate_open` | A gate standing open, from over it: the great oak beam it hangs from, bound with gilt iron, across the way from wall to wall. | walk, opens: gate | join (16), group townwall | `'` #e09a3c |
 | `ruin_wall` | A broken stub of old wall. | blocks, hides | join (16), group wall | `#` #7a766c |
 | `door_locked` | A heavy door, iron-bound, a lock plate on it (as a door, closed). | blocks, hides, opens: door_open | join (16), group wall | `+` #8a5a3a |
 | `door_secret` | A hidden door: drawn exactly as the wall round it. | blocks, hides, opens: door_open | join (16), group wall | `#` #8c8780 |
@@ -203,6 +203,7 @@ Seen from straight above, as in RimWorld: the top of the wall fills the tile. Al
 | `wall_torch` | A burning torch in an iron sconce on a stone wall (the wall drawn as wall_stone, the flame over it); it lights the room. | blocks, hides | join (16), group wall | `*` #f0a040 |
 | `wall_felt` | Thick grey-white felt over a lattice, roped about in bands. | blocks, hides | join (16), group wall | `#` #d6cdb6 |
 | `wall_hide` | Sewn hides stretched over poles, a painted band along them. | blocks, hides | join (16), group wall | `#` #a87e52 |
+| `gate_tower` | The middle of a tower at one side of a town gate: a gilded rim, and a great fire in an iron basket. | blocks, hides | join (16), group townwall | `O` #ffa83a |
 
 ## Stairs and ways down
 
@@ -702,4 +703,4 @@ Small things scattered over open ground with no object on it, drawn only: they b
 
 ## Totals
 
-63 ground tiles, 206 objects and 16 decorations: 1650 frames in all with every variant and join drawn.
+63 ground tiles, 207 objects and 16 decorations: 1666 frames in all with every variant and join drawn.

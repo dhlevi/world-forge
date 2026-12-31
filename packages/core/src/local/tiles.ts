@@ -98,7 +98,7 @@ const GROUND: Def[] = [
   g('road', '#a08a62', 'a road', 'A beaten earth road with wheel ruts.', { variants: 3 }),
   g('track', '#94845f', 'a track', 'A narrow grassy track, two worn lines.', { variants: 2 }),
   g('path', '#9c8b66', 'a path', 'A footpath of trodden earth.', { variants: 2 }),
-  g('cobbles', '#9a958a', 'cobbles', 'Rounded cobblestones (town streets and paved roads).', { variants: 3 }),
+  g('cobbles', '#aca089', 'cobbles', 'Rounded sandy cobblestones (town streets and paved roads).', { variants: 3 }),
   g('flagstones', '#b0a998', 'flagstones', 'Large square paving stones (squares, plazas).', { variants: 3 }),
   g('lawn', '#7aa552', 'a green', 'Mown common grass (village greens, town gardens).', { variants: 2 }),
   g('garden_bed', '#6f6036', 'a garden bed', 'Dug earth in rows with vegetables or herbs.', { variants: 3 }),
@@ -160,15 +160,15 @@ const OBJECT: Def[] = [
   wall('plank', '#9a7a56', 'a plank wall', 'Vertical boards.'),
   wall('turf', '#7f9250', 'a turf wall', 'Earth and turf, grass on top (burrows, turf houses).'),
   wall('brick', '#a65c45', 'a brick wall', 'Red-brown brick courses.'),
-  o('town_wall', '#', '#7a756c', 'the town wall', 'Massive stone curtain wall, crenellated top seen from above.', { opaque: true, group: 'townwall', join: 'mask4' }),
+  o('town_wall', '#', '#626a78', 'the town wall', 'Massive slate-grey stone curtain wall, crenellated top seen from above.', { opaque: true, group: 'townwall', join: 'mask4' }),
   o('palisade', '#', '#7d5c3a', 'a palisade', 'Sharpened stakes side by side.', { opaque: true, group: 'palisade', join: 'mask4' }),
-  o('tower', 'O', '#6e6961', 'a tower', 'Solid round stone tower base from above (one tile of a larger disc).', { opaque: true, group: 'townwall', join: 'mask4' }),
+  o('tower', 'O', '#565d6a', 'a tower', 'Solid round stone tower base from above (one tile of a larger disc).', { opaque: true, group: 'townwall', join: 'mask4' }),
   // ---- Doors and openings
   o('door', '+', '#b0784a', 'a closed door', 'Wooden door, closed, seen from above: a plank leaf across the opening, the way the wall runs.', { opaque: true, toggle: 'door_open', group: 'wall', join: 'mask4' }),
   o('door_open', "'", '#b0784a', 'an open door', 'Wooden door swung open: the leaf turned against one jamb, the floor showing through.', { pass: true, toggle: 'door', group: 'wall', join: 'mask4' }),
   o('window', '=', '#9fc3d6', 'a window', 'A wall with glazing or shutters along its middle, the way the wall runs: blocks the way, not the view.', { group: 'wall', join: 'mask4' }),
-  o('gate', '+', '#8a6a48', 'a gate', 'Heavy gate in a town wall or fence, closed: its leaves across the opening, the way the wall runs.', { opaque: true, toggle: 'gate_open', group: 'townwall', joins: ['palisade', 'fence'], join: 'mask4' }),
-  o('gate_open', "'", '#8a6a48', 'an open gate', 'The gate swung open: its leaves folded back against the posts.', { pass: true, toggle: 'gate', group: 'townwall', joins: ['palisade', 'fence'], join: 'mask4' }),
+  o('gate', '+', '#c87a34', 'a gate', 'Heavy gate in a town wall or fence, closed: its leaves across the opening, the way the wall runs.', { opaque: true, toggle: 'gate_open', group: 'townwall', joins: ['palisade', 'fence'], join: 'mask4' }),
+  o('gate_open', "'", '#e09a3c', 'an open gate', 'A gate standing open, from over it: the great oak beam it hangs from, bound with gilt iron, across the way from wall to wall.', { pass: true, toggle: 'gate', group: 'townwall', joins: ['palisade', 'fence'], join: 'mask4' }),
   // ---- Stairs
   o('stairs_up', '<', '#d8c8a0', 'stairs leading up', 'Wooden steps rising (arrow up hint).', { pass: true }),
   o('stairs_down', '>', '#d8c8a0', 'stairs leading down', 'Steps going down into darkness.', { pass: true }),
@@ -390,6 +390,8 @@ const OBJECT: Def[] = [
   // Tents (gen/nomads.ts): last, so that no tile's number changes.
   wall('felt', '#d6cdb6', 'a wall of felt', 'Thick grey-white felt over a lattice, roped about in bands.'),
   wall('hide', '#a87e52', 'a wall of hides', 'Sewn hides stretched over poles, a painted band along them.'),
+  // The towers at either hand of a town's gate (local/town-gates.ts).
+  o('gate_tower', 'O', '#ffa83a', 'a gate tower', 'The middle of a tower at one side of a town gate: a gilded rim, and a great fire in an iron basket.', { opaque: true, group: 'townwall', join: 'mask4' }),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));

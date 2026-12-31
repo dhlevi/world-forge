@@ -19,9 +19,10 @@ export interface PocketBuilding {
 
 /**
  * The buildings (by index) to take away so that no pocket of open ground is left closed in, and the
- * tiles of the small pockets left (no door should open onto them), as "x,y" in tiles.
+ * tiles of the small pockets left (no door should open onto them), as "x,y" in tiles. A town's walls
+ * are put in as buildings that stay, and `gates` are the tiles where one may walk through them.
  */
-export function pocketHouses(input: PocketBuilding[]): { drop: Set<number>; closed: Set<string> } {
+export function pocketHouses(input: PocketBuilding[], gates: readonly [number, number][] = []): { drop: Set<number>; closed: Set<string> } {
   const builds = input.map((b) => {
     let a = 0;
     const q = b.q;
@@ -62,6 +63,7 @@ export function pocketHouses(input: PocketBuilding[]): { drop: Set<number>; clos
       }
     }
   });
+  for (const [x, y] of gates) if (x >= x0 && y >= y0 && x < x0 + W && y < y0 + H) owner[(y - y0) * W + x - x0] = 0;
   // The ground reached from the plan's edge (walking on the open ground).
   const reached = new Uint8Array(N);
   const stack: number[] = [];

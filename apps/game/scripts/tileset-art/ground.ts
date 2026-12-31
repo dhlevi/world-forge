@@ -285,13 +285,13 @@ const GROUND: Record<string, (s: Sprite, rng: Rng, v: number) => void> = {
     pebbles(s, rng, 1, hex('#a89a80'));
   },
   cobbles(s, rng) {
-    const gap = hex('#6a6358');
+    const gap = hex('#8c8068');
     s.fill(gap);
     for (let row = 0; row < 4; row++) {
       const off = row % 2 ? 2 : 0;
       for (let col = -1; col < 4; col++) {
         const x = col * 4 + off, y = row * 4;
-        stone(s, x, y, 3, 3, tone(hex('#a29d92'), rng.range(-0.18, 0.12)));
+        stone(s, x, y, 3, 3, tone(hex('#b8ab90'), rng.range(-0.12, 0.1)));
       }
     }
   },

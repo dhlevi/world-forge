@@ -36,6 +36,7 @@ import { rasterise } from './chunk-raster';
 import { UnderWorld } from './chunk-under';
 import { APRON, APRON_M, STEAD_R, Steads, type SteadWalls } from './steads';
 import { layFloors } from './chunk-floors';
+import { gatesIn, layGates, wallRings } from './town-gates';
 import { B_DOOR, B_DOORWAY, B_FLOOR, B_OUT, B_WALL, B_WINDOW, CHUNK, ckey, FORD_HALF_M, GAP_EVERY, GAP_M, LEVEL_M, pick, pointInPoly, ROAD_W, segCross, segDist2, squared, TILE_M, TRACK_DEG, TREE_THINNING, WAY_HW, type LocalItem, type LocalPlan, type Seg, type BuildingRaster } from './chunk-shared';
 export { CHUNK, LEVEL_M, TILE_M };
 
@@ -43,7 +44,7 @@ export { CHUNK, LEVEL_M, TILE_M };
  * The local map's own version: raised whenever the same world would give different tiles (a game
  * saves its changes over the baseline of one version).
  */
-export const LOCAL_MAP_VERSION = 37;
+export const LOCAL_MAP_VERSION = 38;
 /** A wayside shrine by a road, about one in so many metres of road (docs/design/religion.md, R3). */
 export const SHRINE_EVERY_M = 6000;
 
@@ -604,12 +605,17 @@ export class LocalWorld {
     // No yard or gap closed in by the houses (from play, 8 December 2026): the houses that close
     // one in are not built (local/pockets.ts).
     const houses = items.map((it, k) => ({ it, k })).filter(({ it }) => it.kind === 'building' && it.type === 'Polygon' && it.p.tree !== 'top');
-    const { drop, closed } = pocketHouses(houses.map(({ it }) => {
+    // The gates of its walls, and the walls themselves to close ground in, or let one through (local/town-gates.ts).
+    const sp = this.towns.sampler, gates = gatesIn(items, s.tier === 'village', (x, y) => {
+      const ll = this.frame.toLL([x, y]);
+      return !s.deep && sp.isWater(ll[0], ll[1]);
+    }), walls = wallRings(items, gates);
+    const { drop, closed } = pocketHouses([...houses.map(({ it }) => {
       const sq = squared(it).xy, q: [number, number][] = [];
       for (let j = 0; j + 1 < sq.length; j += 2) q.push([sq[j] / TILE_M, -sq[j + 1] / TILE_M]);
       const p = it.p;
       return { q, free: !p.role && !p.use && !p.label && !p.great && !p.burrow };
-    }));
+    }), ...walls.rings.map((q) => ({ q, free: false }))], walls.open);
     const gone = new Set([...drop].map((j) => houses[j].k));
     const kept = items.map((it, k) => ({ it, box: boxes[k], k })).filter((x) => !gone.has(x.k));
     items = [];
@@ -629,7 +635,7 @@ export class LocalWorld {
         }
       }
     }
-    const lp: LocalPlan = { site: s, items, byChunk, closed };
+    const lp: LocalPlan = { site: s, items, byChunk, closed, gates };
     this.plans.set(s.id, lp);
     this.held += items.length;
     // Plans long unused are let go (they are laid the same again when wanted): a city's is tens of megabytes.
@@ -1220,13 +1226,11 @@ export class LocalWorld {
             case 'trodden': line(xy, 0.8, mark(setG('path'))); break;
             case 'wall': {
               const w = Number(p.w ?? 2);
-              const wallId = O(village && w < 2 ? 'palisade' : 'town_wall'), gate = O('gate_open');
-              const onWay = new Set([G('road'), G('cobbles'), G('track'), G('path'), G('bridge')]);
-              // Where a street, road or path runs through the wall, a gate (open by day).
-              const cr = crossings(xy);
+              const wallId = O(village && w < 2 ? 'palisade' : 'town_wall'), bridge = G('bridge');
+              // (Its gates after, over everything: local/town-gates.ts. A way over water goes under it on its bridge.)
               line(xy, w / 2, (k) => {
-                if (isWaterTile(k)) return;
-                object[k] = onWay.has(ground[k]) || atCrossing(cr, k) || nearWay(k, 0.5) ? gate : wallId;
+                if (isWaterTile(k) || ground[k] === bridge) return;
+                object[k] = wallId;
                 built[k] = 1;
               }, 1.07);
               break;
@@ -1285,6 +1289,15 @@ export class LocalWorld {
           }
         }
       }
+    }
+
+    // ---- The gates of the towns' walls (local/town-gates.ts): the leaves across the way, the wall on either side of them, and a tower at each hand.
+    for (const s of sitesHere) {
+      const area1 = s.name ? areaOf(s.name) : 0;
+      layGates(this.planOf(s)?.gates ?? [], tx0, ty0, ground, object, (k) => {
+        built[k] = 1;
+        if (area1 && !area[k]) area[k] = area1;
+      });
     }
 
     // ---- Buildings: interiors first, then walls (an older building keeps its rooms where two
