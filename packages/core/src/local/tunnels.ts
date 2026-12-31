@@ -234,8 +234,8 @@ export function layTunnels(
     }
     const lay = (x: number, y: number, z: number, sh: Shape | undefined, wall: boolean) => {
       const L = layerAt(z), dug = dugAt(z), k = (y - ty0) * CHUNK + (x - tx0);
-      // (A branch's side passage breaks through the wall of the tunnel it leaves, near its start.)
-      const side = l.z !== undefined && (sh?.s ?? Infinity) < 8 && (L.object[k] === rock || L.object[k] === stone);
+      // (A branch's side passage breaks through the wall of the tunnel it leaves, as far off as the tunnel's chambers reach, and through the rock of any other it crosses.)
+      const side = l.z !== undefined && !!sh && (L.object[k] === rock || (sh.s < 36 && L.object[k] === stone));
       const mine = !L.ground[k], breaks = side || (!!dug?.[k] && wallIds.has(L.object[k]));
       if (sh) {
         if (!mine && !breaks) return;

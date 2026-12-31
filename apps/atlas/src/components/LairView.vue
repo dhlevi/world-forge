@@ -4,6 +4,8 @@ import { flyTarget, openLair, openOrder, store, world } from '../store';
 import { currentOrders } from './orders';
 import { deepSite } from './under-style';
 import type { DeepWay } from '@worldforge/core/lairs/lair';
+import { wonderOf, WONDERS } from '@worldforge/core/lairs/wonders';
+import { cap } from '@worldforge/core/lang/text';
 import { LAIR_CELL, lairMap } from '@worldforge/core/lairs/lair';
 import { type Ctx2D, drawLair, lairPage } from '../lairs/render';
 import { KIND_LABEL, lairTags } from '../lairs/view';
@@ -38,7 +40,8 @@ const subtitle = computed(() => {
   const m = map.value;
   if (!m) return '';
   const lv = m.levels.length > 1 ? ` · ${m.levelName ?? `level ${m.level + 1} of ${m.levels.length}`}` : '';
-  const kind = m.site.kind === 'glade' && keyed.value ? 'Grove' : m.site.kind === 'deep' ? 'The Underworld' : KIND_LABEL[m.site.kind];
+  const won = wonderOf(m.site.tags);
+  const kind = won ? cap(WONDERS[won].word) : m.site.kind === 'glade' && keyed.value ? 'Grove' : m.site.kind === 'deep' ? 'The Underworld' : KIND_LABEL[m.site.kind];
   return `${kind} · ${lairTags(m.site)}${lv} · ${m.W} × ${m.H} m · grid squares 5 ft (${LAIR_CELL} m)`;
 });
 

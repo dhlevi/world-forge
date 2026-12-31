@@ -3,7 +3,7 @@ import { reactive, ref } from 'vue';
 import { LAYERS, type LayerId } from '@worldforge/core/render/tiles';
 import { flyTarget, randomSeed, regenerate, settingsChanged, store, world } from '../store';
 import { readWorldFile, worldFileName, worldFileText } from '@worldforge/core/export/worldfile';
-import { GENERATOR_VERSION } from '@worldforge/core/version';
+import { GENERATOR_VERSION, OLDEST_GEN } from '@worldforge/core/version';
 import { downloadBlob } from '../export/download';
 import type { UrlParams } from '../url-params';
 import RangeField from './RangeField.vue';
@@ -42,7 +42,7 @@ async function loadWorld(e: Event): Promise<void> {
   exp.note = '';
   try {
     const { view, generator } = readWorldFile(await file.text(), store.params);
-    if (generator !== GENERATOR_VERSION) {
+    if (generator < OLDEST_GEN || generator > GENERATOR_VERSION) {
       exp.note = `This file was saved by an ${generator < GENERATOR_VERSION ? 'earlier' : 'later'} version of the generator (${generator}; this is ${GENERATOR_VERSION}), so the world made from it may differ a little from the one saved.`;
     }
     await regenerate();
@@ -110,6 +110,10 @@ async function exportData(): Promise<void> {
         <RangeField
           v-model="store.params.settled" label="Settled world" :min="0.2" :max="1" :step="0.05"
           :format="pct" hint="Share of the land that is the settled Old World; the rest is a sparse, tribal New World with a few colonies"
+        />
+        <RangeField
+          :model-value="store.params.density ?? 1" label="Population" :min="0.2" :max="1.5" :step="0.05"
+          :format="pct" @update:model-value="store.params.density = $event" hint="How thickly the land is peopled: how far apart its cities and towns stand, and how many villages there are"
         />
         <RangeField
           v-model="store.params.drift" label="Language drift" :min="0" :max="1" :step="0.05"

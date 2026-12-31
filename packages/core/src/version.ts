@@ -41,5 +41,16 @@
  *      rivers within a walk of a settlement where no road crosses, and now and then a fallen tree over
  *      a small river in the remote wild (local/crossings.ts); streets and roads over a river on a bridge
  *      (never running along in it: a street is dear by how much of it is over the river)
+ *  18  nomads (docs/design/weather-and-world.md, The peoples of the land): fewer peoples of the
+ *      steppe, and Slavic ones where they were; the steppe's peoples, and some of the woodlands', the
+ *      orcs' and the desert's, live in camps, with few towns, most of them taken from others.
+ *      (And the `density` setting, which any version heeds.)
+ *  19  places worth finding (lairs/wonders.ts): druids', dryads' and witches' groves, great oases,
+ *      stepped pools, basins of geysers and lakes of many colours; nothing made before them moves.
  */
-export const GENERATOR_VERSION = 17;
+export const GENERATOR_VERSION = 19;
+/**
+ * The oldest generator this code can still make worlds with (WorldSettings.gen): from 17 on, what a
+ * version changes is done only for worlds of that version and later, so that games begun go on.
+ */
+export const OLDEST_GEN = 17;

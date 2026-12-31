@@ -1,4 +1,4 @@
-import { type BuildStyle, buildStyle } from './style';
+import { TENTS, type BuildStyle, buildStyle } from './style';
 import { hash32, hashString, mulberry32, sortByKey, pick } from '../gen/rng';
 import { DMath } from '../dmath';
 import { pointInPoly, area } from '../towns/geom';
@@ -162,7 +162,11 @@ const ROLE_LABEL: Record<string, string> = {
   'order:traders': 'Company house', 'order:bards': 'College', 'order:explorers': 'Society rooms',
 };
 
+const TENT_LABEL: Record<string, string> = { yurt: 'Yurt', tipi: 'Hide tent', blacktent: 'Black tent' };
+
 function classify(inp: DwellingInput, areaM2: number, rnd: () => number): Kind {
+  // A tent is one room, whatever is done in it.
+  if (inp.use && TENTS[inp.use]) return 'hut';
   switch (inp.role) {
     case 'inn': return 'inn';
     case 'townhall': case 'guildhall': return 'civic';
@@ -670,7 +674,7 @@ export function generateDwelling(inp: DwellingInput): Dwelling {
   };
   const storeys = STOREYS[kind]();
   const storeyH = kind === 'temple' ? 8 : kind === 'hall' || kind === 'mill' ? 5 : kind === 'keep' || kind === 'prison' ? 4 : kind === 'burrow' ? 2.4 : 3;
-  const style = buildStyle(inp.culture, kind);
+  const style = (inp.use && TENTS[inp.use]) || buildStyle(inp.culture, kind);
   const fill = poly ? Math.abs(area(poly)) / (nx * ny) : cells / (nx * ny);
   const pitchK = style?.form === 'steep' ? 1.45 : style?.form === 'low' || style?.form === 'upturned' ? 0.7 : 1;
   const roof: Roof = kind === 'keep' || kind === 'prison' || (style?.form === 'flat' && kind !== 'burrow')
@@ -684,7 +688,7 @@ export function generateDwelling(inp: DwellingInput): Dwelling {
         axis: nx * cw >= ny * ch ? 'u' : 'v',
       };
   const d: Dwelling = {
-    id: inp.id, label: (inp.role && ROLE_LABEL[inp.role]) || LABELS[kind], title: inp.name, nx, ny, cw, ch,
+    id: inp.id, label: (inp.use && TENT_LABEL[inp.use]) || (inp.role && ROLE_LABEL[inp.role]) || LABELS[kind], title: inp.name, nx, ny, cw, ch,
     origin: [cx + u0 * eu[0] + v0 * ev[0], cy + u0 * eu[1] + v0 * ev[1]], eu, ev,
     mask, full, poly, floors: [], ground: 0, storeys, storeyH, roof, chimneys: [], style,
   };
@@ -1174,8 +1178,8 @@ function openings(c: Ctx, d: Dwelling, kind: Kind, f: Floor, stairCells: number[
     }
   }
 
-  // Windows on outside walls (none underground). Terraced town houses only light front and back.
-  if (f.level < 0) return;
+  // Windows on outside walls (none underground, and none in a tent: its light comes in by the door and the smoke hole). Terraced town houses only light front and back.
+  if (f.level < 0 || (inp.use && TENTS[inp.use])) return;
   const isAttic = f.level >= d.storeys;
   const terraced = (inp.ctx === 'ward' || inp.ctx === 'rich' || inp.ctx === 'harbour') && kind !== 'temple';
   const prob = kind === 'keep' ? 0.35 : kind === 'temple' ? 0.75 : kind === 'warehouse' || kind === 'store' ? 0.25 : kind === 'mansion' ? 0.75 : 0.55;

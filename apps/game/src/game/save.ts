@@ -58,7 +58,7 @@ import type { Infestation } from './sickness/pests';
 import type { Known } from './town/whereabouts';
 import type { CampData } from './camping/camp';
 import type { WorldSettings } from '@worldforge/core/settings';
-import { GENERATOR_VERSION } from '@worldforge/core/version';
+import { GENERATOR_VERSION, OLDEST_GEN } from '@worldforge/core/version';
 import { LOCAL_MAP_VERSION } from '@worldforge/core/local/chunk';
 import { desktop } from '../desktop';
 import { checkSave, migrateSave, pruneUnknown, SAVE_VERSION } from './migrate';
@@ -241,7 +241,7 @@ export function makeSave(game: Game, meta: { id: string; settings: WorldSettings
   return {
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
-    generator: GENERATOR_VERSION,
+    generator: meta.settings.gen ?? GENERATOR_VERSION,
     localMap: LOCAL_MAP_VERSION,
     id: meta.id,
     title: meta.character ? `${(meta.character.components.identity as { full?: string })?.full ?? 'The wanderer'} of ${meta.home?.siteName ?? meta.siteName}, world "${meta.settings.seed}"` : `${meta.siteName}, world "${meta.settings.seed}"`,
@@ -323,13 +323,15 @@ export function readSave(text: string): SaveFile {
   const notes = pruneUnknown(s, (id) => ITEM.has(id));
   const save = s as unknown as SaveFile;
   if (notes.length) save.loadNotes = notes;
+  // A world made by an older generator is made again by it (core version.ts, OLDEST_GEN), as it was.
+  if (save.settings.gen === undefined && save.generator < GENERATOR_VERSION) save.settings.gen = Math.max(OLDEST_GEN, save.generator);
   return save;
 }
 
 /** A warning when the save was made with another generator or local-map version, else ''. */
 export function versionNote(s: SaveFile): string {
   const notes: string[] = [];
-  if (s.generator !== GENERATOR_VERSION) notes.push(`its world was made by generator version ${s.generator} (this game makes ${GENERATOR_VERSION})`);
+  if (s.generator < OLDEST_GEN || s.generator > GENERATOR_VERSION) notes.push(`its world was made by generator version ${s.generator} (this game makes ${GENERATOR_VERSION})`);
   if (s.localMap !== LOCAL_MAP_VERSION) notes.push(`its map tiles by local-map version ${s.localMap} (this game makes ${LOCAL_MAP_VERSION})`);
   const out = notes.length ? [`This game was saved when ${notes.join(' and ')}, so places may have changed a little.`] : [];
   return [...out, ...(s.loadNotes ?? [])].join(' ');

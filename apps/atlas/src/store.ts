@@ -41,6 +41,7 @@ export const store = reactive({
     landFraction: 0.30,
     settled: 0.6,
     drift: 0.3,
+    density: 1,
     races: true,
     plates: 14,
     erosion: 0.5,

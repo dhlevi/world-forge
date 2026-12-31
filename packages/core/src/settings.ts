@@ -5,6 +5,8 @@
  * (export/worldfile.ts); every reader checks each setting and snaps it to its slider.
  */
 
+import { GENERATOR_VERSION, OLDEST_GEN } from './version';
+
 /** The generator settings. */
 export interface WorldSettings {
   seed: string;
@@ -15,18 +17,23 @@ export interface WorldSettings {
   drift: number;
   races: boolean;
   resolution: number;
+  /** How thickly the land is peopled (0.2..1.5; 1 if left out): how far apart cities and towns stand, and how many villages there are. */
+  density?: number;
+  /** The generator to make it with (version.ts; the latest if left out): a world begun with an older one is made again as it was. */
+  gen?: number;
 }
 /** The same settings, by the name the atlas has always used for them. */
 export type UrlParams = WorldSettings;
 const RESOLUTIONS = [512, 1024, 2048, 4096];
 
 /** Each numeric setting: its key in the address, its range and its step (as on the sliders). */
-const NUM: { key: string; field: 'landFraction' | 'plates' | 'erosion' | 'settled' | 'drift'; min: number; max: number; step: number }[] = [
+const NUM: { key: string; field: 'landFraction' | 'plates' | 'erosion' | 'settled' | 'drift' | 'density'; min: number; max: number; step: number }[] = [
   { key: 'land', field: 'landFraction', min: 0.1, max: 0.8, step: 0.01 },
   { key: 'plates', field: 'plates', min: 3, max: 40, step: 1 },
   { key: 'erosion', field: 'erosion', min: 0, max: 1, step: 0.05 },
   { key: 'settled', field: 'settled', min: 0.2, max: 1, step: 0.05 },
   { key: 'drift', field: 'drift', min: 0, max: 1, step: 0.05 },
+  { key: 'density', field: 'density', min: 0.2, max: 1.5, step: 0.05 },
 ];
 
 const snap = (v: number, min: number, max: number, step: number) => {
@@ -60,6 +67,11 @@ export function readSettingsQuery(params: WorldSettings, search: string): boolea
     params.resolution = res;
     found = true;
   }
+  const gen = Number(q.get('gen') ?? NaN);
+  if (Number.isInteger(gen) && gen >= OLDEST_GEN && gen <= GENERATOR_VERSION) {
+    params.gen = gen;
+    found = true;
+  }
   return found;
 }
 
@@ -67,9 +79,10 @@ export function readSettingsQuery(params: WorldSettings, search: string): boolea
 export function settingsQuery(p: WorldSettings): string {
   const q = new URLSearchParams();
   q.set('seed', p.seed);
-  for (const n of NUM) q.set(n.key, String(Number(p[n.field].toFixed(4))));
+  for (const n of NUM) if (p[n.field] !== undefined) q.set(n.key, String(Number(p[n.field]!.toFixed(4))));
   q.set('races', p.races ? '1' : '0');
   q.set('res', String(p.resolution));
+  if (p.gen !== undefined && p.gen !== GENERATOR_VERSION) q.set('gen', String(p.gen));
   return `?${q.toString()}`;
 }
 

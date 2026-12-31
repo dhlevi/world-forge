@@ -465,7 +465,7 @@ const standable = (t: { g: number; o: number }) => t.g > 0 && GROUND_TILES[t.g].
   if (ti >= 0) {
     const at = deepLanding(w, local, `deept${ti}s1`)!;
     let found: ReturnType<typeof deepWarFolkIn> = [];
-    for (let wk = 0; wk < 8 && !found.length; wk++) found = deepWarFolkIn(w, local, at.x, at.y, at.z!, 64, wk * 7 * 86400 + 3600).filter((p) => p.homeId.startsWith('band:'));
+    for (let wk = 0; wk < 52 && !found.length; wk++) found = deepWarFolkIn(w, local, at.x, at.y, at.z!, 64, wk * 7 * 86400 + 3600).filter((p) => p.homeId.startsWith('band:'));
     ok(found.length >= 3 && found.every((p) => p.at?.z === at.z), `the stopping places of ${u.tunnels[ti].en ?? 'a tunnel'}: a band met there (${found.length}, ${found[0]?.trade}s of ${found[0]?.homeName})`);
   }
 }

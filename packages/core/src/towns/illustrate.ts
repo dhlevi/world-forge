@@ -1,6 +1,6 @@
 import { climateOf } from '../gen/koppen';
 import { hashString, mulberry32, pick } from '../gen/rng';
-import { type BuildStyle, ROOF_COLOURS, buildStyle } from '../interiors/style';
+import { TENTS, type BuildStyle, ROOF_COLOURS, buildStyle } from '../interiors/style';
 import type { Pt } from './geom';
 import type { LocalFrame, PlanFeature } from './plan';
 import { midpoint, pointInPoly } from './geom';
@@ -421,7 +421,7 @@ function templeTower(P: Painter, q0: Pt[], o: Opts, r: () => number, dome: boole
 /** Wall colours by material, where a people's style gives none (as the exterior view draws them). */
 const WALL_MAT: Record<string, string> = {
   timber: '#efe4c8', stone: '#d8d0bf', plaster: '#efe4c8', whitewash: '#f4f0e6', adobe: '#dfc49c', log: '#a8845c',
-  plank: '#a68a68', turf: '#a8b77c', brick: '#b98a6e',
+  plank: '#a68a68', turf: '#a8b77c', brick: '#b98a6e', felt: '#d6cdb6', hide: '#a87e52',
 };
 
 /** What kind of building a plan building is, in the terms of the interiors' styles. */
@@ -435,7 +435,7 @@ function styleKind(ctx: string, use: string, role: string, village: boolean): st
   if (role === 'library') return 'library';
   if (role === 'university' || role === 'college') return 'university';
   if (role === 'townhall' || role === 'guildhall' || role === 'hospital') return 'civic';
-  if (village || ['suburb', 'slum', 'farm', 'farming', 'fishing', 'logging', 'mining', 'tribal'].includes(ctx)) return 'cottage';
+  if (village || ['suburb', 'slum', 'farm', 'farming', 'fishing', 'logging', 'mining', 'tribal', 'nomad'].includes(ctx)) return 'cottage';
   return 'townhouse';
 }
 
@@ -556,7 +556,7 @@ export function illustrate(features: PlanFeature[], frame: LocalFrame, ppm20: nu
   const roofOf = (r: () => number, ctx: string): { roof: string; kind: Roof; pitch: number } => {
     // Under the rock: flat stone tops, or the dark slate of the spires.
     if (site.deep) return r() < 0.6 ? { roof: pick(r, ['#4c4652', '#57505e', '#463f4b']), kind: 'flat', pitch: 0.5 } : { roof: pick(r, ROOFS.slate), kind: 'gable', pitch: 1.2 };
-    const poor = village || ['suburb', 'slum', 'farm', 'farming', 'fishing', 'logging', 'mining', 'tribal', 'camp'].includes(ctx);
+    const poor = village || ['suburb', 'slum', 'farm', 'farming', 'fishing', 'logging', 'mining', 'tribal', 'camp', 'nomad'].includes(ctx);
     let mat: string;
     switch (cl) {
       case 'desert': mat = weighted(r, [['flat', 9], ['tile', 1]]); break;
@@ -676,7 +676,7 @@ export function illustrate(features: PlanFeature[], frame: LocalFrame, ppm20: nu
         base.kind = st.form === 'flat' ? 'flat' : st.form === 'upturned' ? 'hip' : 'gable';
         base.pitch = st.form === 'steep' ? 1.3 : st.form === 'low' || st.form === 'upturned' ? 0.55 : 0.9;
       }
-      const timber = own && st?.wall === 'timber' && base.kind !== 'flat';
+      const timber = own && st?.wall === 'timber' && base.kind !== 'flat' && !TENTS[use];
       const extra = bid ? { bid } : undefined;
       const stone = pick(r, WALLS.stone);
       let o: Opts = { h: 5, pitch: base.pitch, roof: base.kind, mat: { roof: base.roof, wall }, jit, extra, win: mulberry32(hashString(`win#${bid}`)) };
@@ -730,6 +730,12 @@ export function illustrate(features: PlanFeature[], frame: LocalFrame, ppm20: nu
         o = { ...o, h: 4, pitch: 1.2 };
       } else if (role === 'delvegate') {
         o = { ...o, h: 9, roof: 'flat', crenel: true, mat: { roof: '#9d9586', wall: stone } };
+      }
+      // A tent (gen/nomads.ts): a low round top of felt, a tall cone of hides, or a low black ridge.
+      const tent = TENTS[use];
+      if (tent) {
+        const [lit] = tent.colour!;
+        o = { ...o, h: use === 'yurt' ? 1.9 : use === 'tipi' ? 0.5 : 1.7, roof: use === 'blacktent' ? 'gable' : 'cone', pitch: use === 'yurt' ? 0.45 : use === 'tipi' ? 1.9 : 0.5, win: undefined, mat: { roof: shade(lit, 0.92 + r() * 0.14), wall: shade(lit, 0.86) } };
       }
       // A tree home, rounded about its tree: a low cone or dome of shingles or leaves.
       if (pr.tree === 'home') {

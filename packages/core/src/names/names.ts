@@ -435,6 +435,21 @@ const GLADE_NOUNS: Record<string, string[]> = {
   ruins: ['Ruins', 'Glade'],
   mushrooms: ['Mushroom Ring', 'Fairy Ring', 'Spore Glade', 'Toadstool Dell'],
 };
+/** The nouns of the places worth finding (lairs/wonders.ts), by their tag. */
+const WONDER_NOUNS: Record<string, string[]> = {
+  'druid grove': ['Grove', 'Sacred Grove', 'Ring', 'Oaks'],
+  'dryad grove': ['Grove', 'Bower', 'Trees', 'Glade'],
+  'witch grove': ['Mire', 'Hollow', 'Fen', 'Thicket'],
+  'stepped pools': ['Terraces', 'Steps', 'Pools', 'Stairs'],
+  'geyser basin': ['Geysers', 'Basin', 'Vents', 'Cauldrons'],
+  'coloured lake': ['Eye', 'Lake', 'Mirror', 'Pool'],
+};
+const WONDER_ADJ: Record<string, string[]> = {
+  'witch grove': ['Black', 'Crooked', 'Whispering', 'Drowned', 'Sunless', 'Hungry', 'Muttering', 'Hidden'],
+  'stepped pools': ['White', 'Steaming', 'Shining', 'Hundred', 'Healing', 'Singing', 'Marble'],
+  'geyser basin': ['Roaring', 'Steaming', 'Boiling', 'Muttering', 'White', 'Restless'],
+  'coloured lake': ['Painted', 'Burning', 'Seven-Hued', 'Golden', 'Blind', 'Steaming'],
+};
 const GLADE_ADJ = ['Mossy', 'Sunlit', 'Whispering', 'Fey', 'Dappled', 'Quiet', 'Green', 'Hidden', 'Moonlit', 'Fallow', 'Golden', 'Thorny', 'Silver', 'Misty', 'Singing', 'Lost', 'Hallowed', 'Cursed'];
 const OASIS_ADJ = ['Sweet', 'Hidden', 'Green', 'Shaded', 'Golden', 'Lost', 'Merciful', 'Seven', 'Singing', 'Blessed'];
 const GLADE_BEAST = ['Stag', 'Hart', 'Fox', 'Owl', 'Unicorn', 'Dryad', 'Fawn', 'Hare', 'Boar', 'Raven', 'Wolf', 'Satyr', 'Badger', 'Sprite'];
@@ -480,7 +495,9 @@ export function lairName(bank: NameBank, kind: 'cave' | 'glade', cultureIdx: num
   const rnd = bank.rng(`lair:${key}`);
   const size = tags.find((t) => t === 'small' || t === 'medium' || t === 'large') ?? 'medium';
   let nouns: string[];
-  if (kind === 'cave') {
+  const wonder = tags.find((t) => t in WONDER_NOUNS);
+  if (wonder) nouns = WONDER_NOUNS[wonder];
+  else if (kind === 'cave') {
     nouns = tags.includes('volcanic') ? CAVE_NOUNS.volcanic : tags.includes('fungal') ? CAVE_NOUNS.fungal
       : [...CAVE_NOUNS[size], ...(tags.includes('wet') || tags.includes('flooded') ? CAVE_NOUNS.wet : []), ...(BUNDLE.get(cul.id)?.caveNouns ?? [])];
   } else if (tags.includes('oasis')) {
@@ -493,14 +510,16 @@ export function lairName(bank: NameBank, kind: 'cave' | 'glade', cultureIdx: num
   // An English compound ("Starbog") is said in the language too; a native name stays as it is.
   const englishCompound = rnd() < 0.3;
   const compound = tidy(pick(rnd, EN_A) + pick(rnd, EN_B));
-  const adj = pick(rnd, kind === 'cave' ? CAVE_ADJ : tags.includes('oasis') ? OASIS_ADJ : GLADE_ADJ);
+  const adj = pick(rnd, wonder && WONDER_ADJ[wonder] ? WONDER_ADJ[wonder] : kind === 'cave' ? CAVE_ADJ : tags.includes('oasis') ? OASIS_ADJ : GLADE_ADJ);
   const beast = pick(rnd, kind === 'cave' ? CAVE_BEAST : GLADE_BEAST);
   const r = rnd();
   const c = cultureIdx;
   if (r < 0.55) return englishCompound ? bank.named(c, `${compound} ${noun}`) : bank.named(c, `{0} ${noun}`, [bank.opaque(cul, rnd)]);
   if (r < 0.72) return bank.named(c, `the ${adj} ${noun}`);
-  if (r < 0.86) return bank.named(c, `the ${beast}'s ${noun.replace(/s$/, '')}`);
-  return bank.named(c, `${noun.replace(/s$/, '')} of ${pick(rnd, MOTIFS)}`);
+  // (An oasis keeps its s; those of older worlds go by the names they had.)
+  const one = tags.includes('oasis grove') && noun === 'Oasis' ? noun : noun.replace(/s$/, '');
+  if (r < 0.86) return bank.named(c, `the ${beast}'s ${one}`);
+  return bank.named(c, `${one} of ${pick(rnd, MOTIFS)}`);
 }
 
 const DUNGEON_NOUNS: Record<string, string[]> = {

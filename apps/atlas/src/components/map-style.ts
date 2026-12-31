@@ -384,7 +384,7 @@ export const MARKER_LAYERS: LayerSpecification[] = [
     paint: {
       // Colour by kind: fishing blue, logging green, mining grey, keep red, monastery hollow.
       'circle-color': e(['match', ['get', 'kind'],
-        'fishing', '#3b6276', 'logging', '#4f6b39', 'mining', '#6e6a64', 'keep', '#9b3b2e', 'monastery', PAPER, 'tribal', '#8a5a3a', 'camp', '#b0402c', 'shrine', '#c9a227', 'vineyard', '#7a2d4f', INK]),
+        'fishing', '#3b6276', 'logging', '#4f6b39', 'mining', '#6e6a64', 'keep', '#9b3b2e', 'monastery', PAPER, 'tribal', '#8a5a3a', 'nomad', '#a8763a', 'camp', '#b0402c', 'shrine', '#c9a227', 'vineyard', '#7a2d4f', INK]),
       'circle-radius': e(['interpolate', ['linear'], ['zoom'],
         8, ['match', ['get', 'kind'], ['keep', 'monastery', 'camp', 'shrine'], 2, 1.5],
         12, ['match', ['get', 'kind'], ['keep', 'monastery', 'camp', 'shrine'], 4, 3]]),
@@ -676,6 +676,7 @@ export function lairIcons(): { id: string; image: ImageData; pixelRatio: number 
   });
   const gladeFungal = ringGrove((q) => ['#8f5fa4', '#4c9a8c', '#7d6a8c', '#c47c52', '#72688c', '#6a7f86', '#a8566e'][q], true, false);
   const gladeCursed = ringGrove((q) => (q % 2 ? '#6d6a58' : '#5f5c4c'), false, true);
+  const gladeDryad = ringGrove((q) => (q % 2 ? '#8fb85a' : '#c98fae'), false, false), gladeWitch = ringGrove((q) => (q % 2 ? '#3f4a3a' : '#5a4a5e'), false, true);
   // A desert oasis: a blue pool on sand, ringed by palms.
   const gladeOasis = make((g) => {
     g.fillStyle = 'rgba(244,236,216,0.9)';
@@ -1137,7 +1138,7 @@ export function lairIcons(): { id: string; image: ImageData; pixelRatio: number 
     { id: 'dun-delve', image: delve, pixelRatio: pr },
     { id: 'dun-well', image: well, pixelRatio: pr },
     { id: 'lair-cave', image: cave, pixelRatio: pr }, { id: 'lair-glade', image: glade, pixelRatio: pr },
-    { id: 'lair-glade-fungal', image: gladeFungal, pixelRatio: pr }, { id: 'lair-glade-cursed', image: gladeCursed, pixelRatio: pr }, { id: 'lair-glade-oasis', image: gladeOasis, pixelRatio: pr },
+    { id: 'lair-glade-fungal', image: gladeFungal, pixelRatio: pr }, { id: 'lair-glade-cursed', image: gladeCursed, pixelRatio: pr }, { id: 'lair-glade-dryad', image: gladeDryad, pixelRatio: pr }, { id: 'lair-glade-witch', image: gladeWitch, pixelRatio: pr }, { id: 'lair-glade-oasis', image: gladeOasis, pixelRatio: pr },
     { id: 'lair-pass', image: pass, pixelRatio: pr }, { id: 'dun-abandoned', image: abandoned, pixelRatio: pr },
     { id: 'dun-tower', image: tower, pixelRatio: pr }, { id: 'dun-prison', image: prison, pixelRatio: pr },
     { id: 'dun-school', image: school, pixelRatio: pr }, { id: 'dun-commandery', image: commandery, pixelRatio: pr }, { id: 'dun-retreat', image: retreat, pixelRatio: pr },

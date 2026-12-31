@@ -3,8 +3,8 @@
  * template, for the isometric exterior (interiors/render.ts). Halls of stone (keeps, temples,
  * warehouses, monastic ranges) keep stone walls everywhere, under their people's roof.
  */
-export type WallMat = 'timber' | 'stone' | 'plaster' | 'whitewash' | 'adobe' | 'log' | 'plank' | 'turf' | 'brick';
-export type RoofMat = 'thatch' | 'tile' | 'slate' | 'shingle' | 'turf' | 'pantile' | 'glazed' | 'palm' | 'bark' | 'greenslate' | 'mud';
+export type WallMat = 'timber' | 'stone' | 'plaster' | 'whitewash' | 'adobe' | 'log' | 'plank' | 'turf' | 'brick' | 'felt' | 'hide';
+export type RoofMat = 'thatch' | 'tile' | 'slate' | 'shingle' | 'turf' | 'pantile' | 'glazed' | 'palm' | 'bark' | 'greenslate' | 'mud' | 'felt' | 'hide';
 /** plain: as the building's kind has it; steep or low: a steeper or gentler pitch; flat: a flat roof behind a parapet; upturned: eaves curving up at the corners. */
 export type RoofForm = 'plain' | 'steep' | 'low' | 'flat' | 'upturned';
 
@@ -29,6 +29,8 @@ export const ROOF_COLOURS: Record<string, [string, string]> = {
   bark: ['#86715a', '#615140'],
   greenslate: ['#93a89e', '#6e8279'],
   mud: ['#cfae86', '#a98a64'],
+  felt: ['#e4dcc8', '#bdb39c'],
+  hide: ['#c49a68', '#946f48'],
 };
 
 type Rule = { wall: WallMat; roof: RoofMat; form: RoofForm; colour?: [string, string]; cottage?: Partial<BuildStyle> };
@@ -58,6 +60,13 @@ const RULES: Record<string, Rule> = {
   woodland: { wall: 'plank', roof: 'bark', form: 'plain', colour: ['#a68a68', '#7e6a4e'] },
   islander: { wall: 'plank', roof: 'palm', form: 'steep', colour: ['#b8a07c', '#8f7a5a'] },
   lizardfolk: { wall: 'adobe', roof: 'palm', form: 'steep', colour: ['#b9a27d', '#94805e'] },
+};
+
+/** How a tent is made (a plan's `use`; gen/nomads.ts), whoever's it is. */
+export const TENTS: Record<string, BuildStyle> = {
+  yurt: { wall: 'felt', roof: 'felt', form: 'low', colour: ['#e4dcc8', '#bdb39c'] },
+  tipi: { wall: 'hide', roof: 'hide', form: 'steep', colour: ['#c49a68', '#946f48'] },
+  blacktent: { wall: 'felt', roof: 'felt', form: 'low', colour: ['#5a5048', '#3e3630'] },
 };
 
 /** Kinds built of stone whoever builds them. */

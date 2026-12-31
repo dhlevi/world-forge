@@ -45,6 +45,8 @@ export interface Culture {
  * is made it holds one plain culture per template.
  */
 export interface WorldCulture extends Culture {
+  /** They live in camps (gen/nomads.ts). */
+  nomad?: boolean;
   index: number;
   template: number;
   /** English name ("Varskish"), also the language's name. */

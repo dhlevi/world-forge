@@ -138,6 +138,11 @@ const GROUND: Def[] = [
   g('log_bridge', '#6e5236', 'a fallen tree', 'The trunk of a fallen tree lying over the water: grey-brown bark, moss, a broken branch stub.', { variants: 2 }),
   // Ground a fire has passed over (docs/design/weather-and-world.md, X5b).
   g('burnt_ground', '#3e3732', 'burnt ground', 'Blackened earth under grey ash, charred stems and a few embers still glowing.', { variants: 3 }),
+  // The waters of the hot springs (lairs/wonders.ts), from the hottest to the coolest, with `hot_spring` second.
+  g('pool_blue', '#2f7fb8', 'a deep blue spring', 'Clear water of a deep, bright blue, steaming, over pale stone.', { water: 'shallow', group: 'water', join: 'mask4', variants: 2 }),
+  g('pool_green', '#6fae5a', 'a green spring', 'Steaming water, emerald over pale mineral.', { water: 'shallow', group: 'water', join: 'mask4', variants: 2 }),
+  g('pool_yellow', '#e0c04a', 'a yellow spring', 'Shallow warm water over sulphur yellow crust.', { water: 'shallow', group: 'water', join: 'mask4', variants: 2 }),
+  g('pool_orange', '#d0782e', 'an orange spring', 'A film of warm water over ribbed mats of orange and rust.', { water: 'shallow', group: 'water', join: 'mask4', variants: 2 }),
 ];
 
 const wall = (mat: string, colour: string, look: string, art: string): Def =>
@@ -382,6 +387,9 @@ const OBJECT: Def[] = [
   o('hot_stone', '%', '#c05a30', 'scorching stone', 'Cracked dark stone with a dull red glow in the cracks and the air shaking over it.', { pass: true, variants: 2 }),
   // An orchard tree of a homestead (docs/design/homestead.md, H8).
   o('apple_tree', 'T', '#5a8a3a', 'an apple tree', 'A low round fruit tree with a pale leaf and red apples among it.', { gap: true, variants: 3 }),
+  // Tents (gen/nomads.ts): last, so that no tile's number changes.
+  wall('felt', '#d6cdb6', 'a wall of felt', 'Thick grey-white felt over a lattice, roped about in bands.'),
+  wall('hide', '#a87e52', 'a wall of hides', 'Sewn hides stretched over poles, a painted band along them.'),
 ];
 
 export const GROUND_TILES: readonly TileDef[] = GROUND.map((d) => ({ ...d, layer: 'ground' as const }));
@@ -433,7 +441,7 @@ export interface TerrainDef {
 /** The terrains, in drawing order: each spreads over those before it. */
 export const TERRAINS: readonly TerrainDef[] = [
   { name: 'deep', tiles: ['water_deep', 'river_deep'], art: 'Deep water reaching into the shallows.' },
-  { name: 'shallow', tiles: ['water_shallow', 'river', 'hot_spring', 'black_water'], art: 'Shallow water lapping over deep.' },
+  { name: 'shallow', tiles: ['water_shallow', 'river', 'hot_spring', 'pool_blue', 'pool_green', 'pool_yellow', 'pool_orange', 'black_water'], art: 'Shallow water lapping over deep.' },
   { name: 'mud', tiles: ['mud', 'marsh', 'ditch'], art: 'Wet mud and puddles at the water\'s edge.' },
   { name: 'sand', tiles: ['sand', 'desert_sand', 'salt'], art: 'Sand spreading over the shallows, with a wet rim.' },
   { name: 'earth', tiles: ['dirt', 'dry_earth', 'volcanic_soil', 'ash', 'blighted', 'mycelium', 'road', 'track', 'path', 'yard', 'field', 'garden_bed', 'vineyard', 'grave_ground', 'spoil'], art: 'Bare earth with a crumbling edge.' },

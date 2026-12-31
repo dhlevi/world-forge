@@ -1,5 +1,5 @@
 import { type UrlParams, readSettingsQuery, settingsQuery } from '../settings';
-import { GENERATOR_VERSION } from '../version';
+import { GENERATOR_VERSION, OLDEST_GEN } from '../version';
 
 /**
  * The world file: a small JSON file holding everything needed to make a world again (the seed and
@@ -25,8 +25,8 @@ export interface WorldFile {
 /** The world file for the settings and the view, as pretty-printed JSON. */
 export function worldFileText(settings: UrlParams, view?: WorldFile['view']): string {
   const f: WorldFile = {
-    format: WORLD_FILE_FORMAT, version: WORLD_FILE_VERSION, generator: GENERATOR_VERSION,
-    settings: { seed: settings.seed, landFraction: settings.landFraction, plates: settings.plates, erosion: settings.erosion, settled: settings.settled, drift: settings.drift, races: settings.races, resolution: settings.resolution },
+    format: WORLD_FILE_FORMAT, version: WORLD_FILE_VERSION, generator: settings.gen ?? GENERATOR_VERSION,
+    settings: { seed: settings.seed, landFraction: settings.landFraction, plates: settings.plates, erosion: settings.erosion, settled: settings.settled, drift: settings.drift, races: settings.races, resolution: settings.resolution, density: settings.density ?? 1, gen: settings.gen ?? GENERATOR_VERSION },
     ...(view ? { view: { center: [Number(view.center[0].toFixed(5)), Number(view.center[1].toFixed(5))] as [number, number], zoom: Number(view.zoom.toFixed(2)), ...(view.layer ? { layer: view.layer } : {}) } } : {}),
     savedAt: new Date().toISOString(),
   };
@@ -59,6 +59,11 @@ export function readWorldFile(text: string, params: UrlParams): { view?: WorldFi
   if (typeof s.seed !== 'string' || !s.seed.trim()) throw new Error('This world file has no seed.');
   // The settings reader checks and snaps each setting, and keeps the current one where a setting is missing.
   const merged: UrlParams = { ...params, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined && v !== null)) } as UrlParams;
+  // (A file from before these were kept: a world as thickly peopled as it was, made as it was.)
+  const made = typeof f.generator === 'number' ? f.generator : 1;
+  merged.density = s.density ?? 1;
+  merged.gen = s.gen ?? Math.max(OLDEST_GEN, Math.min(GENERATOR_VERSION, made));
+  params.gen = undefined;
   readSettingsQuery(params, settingsQuery(merged));
   const v = f.view;
   const view = v && Array.isArray(v.center) && v.center.length === 2 && v.center.every((x) => Number.isFinite(x)) && Number.isFinite(v.zoom)

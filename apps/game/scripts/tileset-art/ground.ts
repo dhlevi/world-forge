@@ -586,6 +586,10 @@ const WATER: Record<string, WaterDef> = {
   river: { c: '#4f86a8', bottom: '#7a9a88', flow: true },
   river_deep: { c: '#3a6f95', deep: true, flow: true },
   hot_spring: { c: '#6fb3b0', bottom: '#e4ecd0', steam: true, rim: ['#d88a3a', '#e8cc60'] },
+  pool_blue: { c: '#2f7fb8', bottom: '#8fd0e0', steam: true, rim: ['#d9e6d0', '#7fc4c8'] },
+  pool_green: { c: '#6fae5a', bottom: '#c8e08a', steam: true, rim: ['#e8e4c0', '#a8cc70'] },
+  pool_yellow: { c: '#e0c04a', bottom: '#f4e8a0', steam: true, rim: ['#f0e8d0', '#e8d070'] },
+  pool_orange: { c: '#d0782e', bottom: '#e8a85a', rim: ['#e8d8b8', '#b85a24'] },
   black_water: { c: '#2c3532', still: true, rim: ['#4a4436', '#3a3a30'] },
 };
 

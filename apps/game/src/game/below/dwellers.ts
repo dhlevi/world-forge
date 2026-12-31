@@ -46,6 +46,7 @@ export const FOLK: [RegExp, Folk][] = [
   [/smuggler|poacher/, F('smugglers', 'smuggler', 'smugglers', 'smuggler', 'bandit', true, 'rough')],
   [/hermit/, F('hermit', 'hermit', 'hermits', 'hermit', 'idle', false, 'rough')],
   [/\bhag\b|hedge-?witch|\bwitch\b/, F('witch', 'hedge witch', 'hedge witches', 'hedge witch', 'idle', false, 'rough')],
+  [/\bdruids?\b/, F('druid', 'druid', 'druids', 'druid', 'idle', false, 'rough')],
   [/apprentice|scholar|astrologer|alchemist|herbalist|physician/, F('scholar', 'scholar', 'scholars', 'scholar', 'craft', false)],
   [/chaplain|priest|brother|monk|novice|abbot|pilgrim/, F('brothers', 'brother', 'brothers', 'lay brother', 'priest', false)],
   [/knight|marshal|master-at-arms/, F('knights', 'knight of the order', 'knights of the order', 'knight of the order', 'idle', false, 'fine')],
@@ -102,7 +103,7 @@ export class Dwellers {
     for (let i = 0; i < n; i++) {
       const female = rnd() < (folk.id === 'witch' ? 0.9 : folk.id === 'knights' || folk.id === 'soldiers' ? 0.1 : 0.35);
       const nm = personName(ci, female, rnd);
-      const age = 18 + Math.floor(rnd() * (folk.id === 'hermit' || folk.id === 'witch' ? 60 : 35));
+      const age = 18 + Math.floor(rnd() * (folk.id === 'hermit' || folk.id === 'witch' || folk.id === 'druid' ? 60 : 35));
       const at = tiles[(i * 2) % tiles.length];
       const id = `${key}:w${wave}:${i}`;
       out.push({

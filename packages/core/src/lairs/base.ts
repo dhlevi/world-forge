@@ -108,6 +108,10 @@ export interface LairMap {
   /** Caverns: chasms (dark pits), crystal clusters, and lava in place of water. In a great cave (D2), a chasm is open air down to the level below. */
   chasms?: Pt[][];
   crystals?: Pt[][];
+  /** Springs (lairs/wonders.ts): their waters, in the order they are laid (each over those before), the geysers' vents, and how far the ground rises above the land (m). */
+  pools?: { ground: string; colour: string; loops: Pt[][] }[];
+  vents?: Pt[];
+  rise?: (p: Pt) => number;
   /** A great cave (D2): its river through the level (centre line and width, m), and its glowing fungus. */
   river?: { pts: Pt[]; w: number };
   glow?: Pt[];

@@ -1,3 +1,5 @@
+import { type Wonder, wonderOf, WONDERS } from '../lairs/wonders';
+import { SP } from '../gen/special';
 import { curseOfHeart } from '../nature/curses';
 import type { CurseHeart } from '../gen/special';
 import { distKm, pxPerMeterZ20, smoothstep, cellAt } from '../gen/grid';
@@ -141,6 +143,31 @@ export interface IndexEntry {
 
 /** Spacing (km) of cave and glade candidates; only suitable ground keeps one (about one per 30–40 km there). */
 const LAIR_SPACING_KM = 30;
+/** Spacing (km) of the candidates for the places worth finding (lairs/wonders.ts); few are kept but where the ground suits them. */
+const WONDER_SPACING_KM = 37;
+/** Their icons on the atlas. */
+const WONDER_ICON: Partial<Record<Wonder, string>> = { druid: 'dun-circle', dryad: 'lair-glade-dryad', witch: 'lair-glade-witch', pools: 'poi-pool', lake: 'poi-pool', geysers: 'poi-geyser' };
+
+/** What of them a spot may hold, by its ground, if the dice say so. */
+function wonderAt(biome: Biome, special: number, h: number, races: boolean, rr: (k: number) => number): Wonder | null {
+  const spring = (): Wonder => (rr(4) < 0.42 ? 'pools' : rr(4) < 0.72 ? 'geysers' : 'lake');
+  const x = rr(3);
+  if (special === SP.geothermal) return x < 0.95 ? spring() : null;
+  if (special === SP.volcanic) return x < 0.3 ? spring() : null;
+  if (special !== SP.none) return null;
+  switch (biome) {
+    case Biome.Wetland: case Biome.Mangrove: return x < 0.5 ? 'witch' : null;
+    case Biome.HotDesert: case Biome.ColdDesert: return x < (biome === Biome.HotDesert ? 0.16 : 0.08) ? 'oasis' : x > 0.975 ? 'lake' : null;
+    case Biome.SaltFlat: return x < 0.3 ? 'lake' : null;
+    case Biome.IceSheet: return null;
+    default:
+  }
+  // Hot springs in the hills and mountains, far from any fire on the maps.
+  if (h > 500 && x > 0.96) return spring();
+  if (FOREST_BIOMES.has(biome)) return x < 0.13 ? 'druid' : x < 0.27 ? (races ? 'dryad' : null) : x < 0.29 && h < 200 ? 'witch' : null;
+  return biome === Biome.Riparian && x < 0.12 ? (races && x < 0.07 ? 'dryad' : 'druid') : null;
+}
+
 /** Where a prison fort stands, for the location title. */
 const FORT_WHERE: Record<string, string> = { island: 'on an island off the coast', crag: 'on a mountain crag', marsh: 'in the marshes', moor: 'on lonely moorland' };
 /** Spacing (km) of tower, crypt and ruin candidates (most are kept on land, so roughly one per 45 km). */
@@ -236,6 +263,13 @@ const GREAT_CAVE = 0.2;
 /** A large ruin's chance of being a great one (D2): its cellars giving way to caves, six to eight levels deep. */
 const GREAT_RUIN = 0.15;
 
+/** A nomad camp's people and its ground: fewer than a village, and wider apart. */
+function pitch(v: Settlement): void {
+  v.population = Math.max(24, Math.round(v.population * 0.5));
+  v.coreM = Math.max(34, Math.sqrt(((v.population / 26) * 10000) / Math.PI));
+  v.radiusM = v.coreM * 2 + 120;
+}
+
 export class TownManager {
   readonly sampler: DetailSampler;
   readonly names: NameBank;
@@ -272,6 +306,7 @@ export class TownManager {
     for (const b of this.blocks.values()) {
       features.push(...b.tracks);
       for (const l of b.lairs) {
+        const won = wonderOf(l.tags);
         features.push({
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [l.lon, l.lat] },
@@ -279,7 +314,7 @@ export class TownManager {
             id: l.id, tier: 'lair', kind: l.kind, name: l.name, ...(l.en && l.en !== l.name ? { en: l.en } : {}), seed: l.seed, tags: l.tags.join(','),
             ...(l.dir !== undefined ? { dir: l.dir } : {}), ...(l.deepTo ? { deepTo: l.deepTo, ...(l.deepNode !== undefined ? { deepNode: l.deepNode } : {}) } : {}),
             // Groves in a mushroom forest or a cursed wood have icons of their own.
-            ...(l.kind === 'glade' && l.tags.includes('oasis') ? { icon: 'lair-glade-oasis' } : l.kind === 'glade' && l.tags.includes('mushrooms') ? { icon: 'lair-glade-fungal' } : l.kind === 'glade' && l.tags.includes('cursed') ? { icon: 'lair-glade-cursed' } : {}),
+            ...(won && WONDER_ICON[won] ? { icon: WONDER_ICON[won] } : l.kind === 'glade' && l.tags.includes('oasis') ? { icon: 'lair-glade-oasis' } : l.kind === 'glade' && l.tags.includes('mushrooms') ? { icon: 'lair-glade-fungal' } : l.kind === 'glade' && l.tags.includes('cursed') ? { icon: 'lair-glade-cursed' } : {}),
             // A druid circle's grove: its stones, and the circle's key.
             ...(l.order ? { order: l.order, icon: 'dun-circle' } : {}),
           },
@@ -558,6 +593,8 @@ export class TownManager {
       for (let b = 0; b < nLat; b++) {
         const h0 = hash32(seed ^ ((a * 31 + b) * 0x9e3779b1));
         const rr = (k: number) => hash32(h0 ^ k) / 4294967296;
+        // The thinner the land is peopled, the fewer villages.
+        if (rr(21) >= (raster.density ?? 1)) continue;
         const lon = lon0 + (a + 0.15 + 0.7 * rr(1)) / nLon;
         const lat = lat0 + (b + 0.15 + 0.7 * rr(2)) / nLat;
         const hGrid = sample(raster.height, lon, lat);
@@ -614,6 +651,11 @@ export class TownManager {
           if (rr(3) > smoothstep(S.villageMinScore, S.villageMinScore + 0.5, score)) continue;
           kind = 'farming';
         }
+        // Nomads (gen/nomads.ts): camps, in place of the villages and the loggers' huts, and fewer.
+        if (!colonial && CULTURES[raster.culture[c]]?.nomad && (kind === 'farming' || kind === 'logging' || kind === 'tribal')) {
+          if (rr(22) < (nwCell ? 0.15 : 0.35)) continue;
+          kind = 'nomad';
+        }
         let blocked = false;
         this.sites.forEach(lon, lat, 15, (s, d) => {
           if (d < s.radiusM / 1000 + 2.5) blocked = true;
@@ -639,7 +681,7 @@ export class TownManager {
             pos = this.bestNear(lon, lat, 1200, (x, y, hh, sl) => hh * 0.004 - 6 * Math.max(0, sl - 0.08));
           }
         }
-        if (kind === 'farming' || kind === 'tribal' || (kind === 'keep' && pos[0] === lon && pos[1] === lat)) {
+        if (kind === 'farming' || kind === 'tribal' || kind === 'nomad' || (kind === 'keep' && pos[0] === lon && pos[1] === lat)) {
           // Farmers settle the flattest ground nearby; too steep everywhere and there is no village.
           pos = this.bestNear(lon, lat, 900, (x, y, hh, sl) => -sl - 0.00002 * distKm(lon, lat, x, y) * 1000);
           if (slopeAt(this, pos[0], pos[1]) > 0.16) continue;
@@ -651,6 +693,7 @@ export class TownManager {
         const v = makeSettlement(
           'village', `v${key}_${villages.length}`, pos[0], pos[1], score, hash32(h0 ^ 7), kind === 'fishing', (river?.d ?? 99) < 1.5, kind,
         );
+        if (kind === 'nomad') pitch(v);
         const vn = villageName(this, v, cellOf(lon, lat), used);
         v.name = vn.name;
         v.nameEn = vn.en;
@@ -750,6 +793,8 @@ export class TownManager {
     }
     const dungeons = this.dungeons(lon0, lat0, key, seed, villages, lairs, cellOf, used);
     lairs.push(...passesIn(this, lon0, lat0, key, cellOf, used));
+    // The places worth finding, after all of them, so that they keep their places and names.
+    lairs.push(...this.wonders(lon0, lat0, key, seed, villages, [...lairs, ...dungeons], cellOf, used));
     // Prison forts (gen/prisons.ts), last of all so everything else keeps its place: the fort is
     // a village of its own, and its prison a dungeon marked at the fort.
     for (const pf of this.world.raster.prisons ?? []) {
@@ -1087,6 +1132,46 @@ export class TownManager {
   }
 
   /**
+   * The places worth finding of a block (lairs/wonders.ts; from generator version 19): on a jittered grid of
+   * their own, by the ground: springs where it is hot (and now and then in the hills), a witch's grove in the
+   * swamps, great oases in the deserts, druids' and dryads' groves in the woods (dryads only in a fantasy world).
+   */
+  private wonders(
+    lon0: number, lat0: number, key: number, seed: number, villages: Settlement[], others: { lon: number; lat: number }[],
+    cellOf: (lon: number, lat: number) => number, used: Set<string>,
+  ): LairSite[] {
+    const { raster } = this.world, out: LairSite[] = [];
+    if (raster.gen < 19) return out;
+    const nLat = Math.round(111.2 / WONDER_SPACING_KM), nLon = Math.max(1, Math.round((111.2 * DMath.cos(((lat0 + 0.5) * Math.PI) / 180)) / WONDER_SPACING_KM));
+    for (let a = 0; a < nLon; a++) for (let b = 0; b < nLat; b++) {
+      const h0 = hash32(seed ^ ((a * 59 + b + 9103) * 0x9e3779b1));
+      const rr = (k: number) => hash32(h0 ^ k) / 4294967296;
+      let lon = lon0 + (a + 0.1 + 0.8 * rr(1)) / nLon, lat = lat0 + (b + 0.1 + 0.8 * rr(2)) / nLat;
+      const c = cellOf(lon, lat);
+      if (raster.height[c] <= 0 || raster.lakeDepth[c] > 0) continue;
+      const h = this.sampler.height(lon, lat, 2);
+      if (h <= 0) continue;
+      const kind = wonderAt(raster.biome[c] as Biome, raster.special?.[c] ?? 0, h, raster.cultures.races !== false, rr);
+      if (!kind) continue;
+      const near = (d: number, list: { lon: number; lat: number }[]) => list.some((v) => distKm(lon, lat, v.lon, v.lat) < d);
+      let blocked = false;
+      this.sites.forEach(lon, lat, 15, (s, d) => {
+        if (d < s.radiusM / 1000 + 1.5) blocked = true;
+      });
+      if (blocked) continue;
+      [lon, lat] = this.bestNear(lon, lat, 900, (_x, _y, _h, sl) => -sl);
+      if (this.sampler.isWater(lon, lat) || slopeAt(this, lon, lat) > 0.3 || near(2.5, villages) || near(1.5, others)) continue;
+      const tags = [rr(6) < 0.6 ? 'medium' : 'large', WONDERS[kind].tag, ...(kind === 'oasis' ? ['oasis'] : kind === 'dryad' ? ['flowers'] : [])];
+      const id = `w${key}_${out.length}`;
+      let nm: Named = { name: '', en: '' };
+      for (let t = 0; t < 6 && (!nm.name || used.has(nm.name)); t++) nm = lairName(this.names, 'glade', raster.culture[c] ?? 0, t ? `${id}#${t}` : id, tags);
+      used.add(nm.name);
+      out.push({ id, kind: 'glade', name: nm.name, en: nm.en, seed: hash32(h0 ^ 0x2b19), tags, lon, lat });
+    }
+    return out;
+  }
+
+  /**
    * Abandoned villages of a block: about one block in four has one, on habitable land away from
    * other places, emptied by plague, war, famine, raiders, flood, ash, drought, a dragon or a curse
    * (by its surroundings); and the village at the heart of a cursed land, if one lies here.
@@ -1362,7 +1447,7 @@ export class TownManager {
       },
     );
     const ground = new Ground(terrain, water);
-    const culture = this.world.raster.culture[this.cell(s.lon, s.lat)] ?? 0;
+    const culture = (s.rulers !== undefined ? s.culture : undefined) ?? this.world.raster.culture[this.cell(s.lon, s.lat)] ?? 0;
     const th = this.themes();
     const inp = { s, exits, water, terrain, ground, out, names: this.names, culture, theme: th?.themes.get(s.id)?.theme, holy: th?.holy.get(s.id) };
     if (s.tier === 'village' || s.kind === 'tribal' || s.delve) {

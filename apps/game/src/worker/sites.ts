@@ -4,6 +4,7 @@
  * guildhalls, the keep, shops, the docks), and their plans drawn as images for the travel map
  * and the city view. Runs in the world worker.
  */
+import { CULTURES } from '@worldforge/core/names/cultures';
 import { deepCave } from '@worldforge/core/towns/deep-towns';
 import type { Settlement } from '@worldforge/core/gen/settlements';
 import type { GeneratedWorld } from '@worldforge/core/gen/world';
@@ -586,6 +587,8 @@ export function townAccount(w: GeneratedWorld, s: Settlement): string[] {
   const [first, ...rest] = st.peoples.filter((p) => p.share >= 0.03);
   if (first && first.share >= 0.97) out.push(`Its folk are ${first.people}.`);
   else if (first) out.push(`Most of its folk are ${first.people} (${pct(first.share)})${rest.length ? `; there are ${rest.slice(0, 3).map((p) => p.people).join(', ')} among them too` : ''}.`);
+  // A town that nomads took (core gen/nomads.ts).
+  if (s.rulers !== undefined && s.culture !== undefined) out.push(`It was built by ${CULTURES[s.culture].people}, and taken by ${CULTURES[s.rulers].people}, who rule it from the saddle and leave the streets to those who made them.`);
   out.push(`It is ${st.prosperity.word}${st.prosperity.why[0] ? ` (${st.prosperity.why[0]})` : ''}; its streets are ${st.sanitation.word === 'middling' ? 'neither clean nor foul' : st.sanitation.word}, and ${CRIME_WORDS[st.crime.word] ?? `it is ${st.crime.word}`}${st.crime.why[0] ? ` (${st.crime.why[0]})` : ''}.`);
   if (st.watch.text) out.push(st.watch.text);
   if (ctx.economy?.exports.length) out.push(`Its realm sells ${ctx.economy.exports.slice(0, 3).join(', ')}, and buys ${ctx.economy.imports.slice(0, 2).join(' and ') || 'little'}.`);

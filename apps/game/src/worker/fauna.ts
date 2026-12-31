@@ -193,7 +193,14 @@ export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
       add('horse', near(4), 6);
       if (r() < 0.4) add('donkey', near(4), 6);
     }
-    if (village || ctx === 'farm' || ctx === 'farming' || ctx === 'suburb') {
+    if (ctx === 'nomad') {
+      // A camp's beasts: dogs everywhere, the herds of the plains and the sands out on the grass (no fowl, and no pigs: they cannot keep up).
+      if (r() < 0.3) add('dog', near(4), 14);
+      const herd = p.use === 'tipi' ? 1 : r();
+      if (herd < 0.16) add('horse', groundNear(local, door[0], door[1], r, false, 40, 24), 24);
+      else if (herd < 0.34) add('sheep', groundNear(local, door[0], door[1], r, false, 40, 24), 24);
+      else if (herd < 0.44) add('goat', groundNear(local, door[0], door[1], r, false, 40, 20), 18);
+    } else if (village || ctx === 'farm' || ctx === 'farming' || ctx === 'suburb') {
       if (r() < 0.55) add('hen', near(4), 6);
       if (r() < 0.25) add('pig', near(4), 5);
       if (r() < 0.12) add('goose', near(5), 8);

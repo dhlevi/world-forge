@@ -221,6 +221,7 @@ export function villageName(tm: TownManager, v: Settlement, cell: number, used: 
     case 'keep': return dress(r < 0.5 ? '{0} Keep' : r < 0.8 ? 'Castle {0}' : '{0} Tower');
     case 'monastery': return dress(r < 0.5 ? '{0} Abbey' : r < 0.8 ? '{0} Priory' : 'the Monastery of {0}');
     case 'mining': return r < 0.55 ? dress('{0} Mine') : r < 0.75 ? dress('{0} Diggings') : n;
+    case 'nomad': return r < 0.4 ? dress('{0} Camp') : r < 0.55 ? dress('the Tents of {0}') : n;
     case 'logging': return r < 0.45 ? dress('{0} Camp') : n;
     default: return n;
   }

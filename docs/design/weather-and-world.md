@@ -244,3 +244,63 @@ Built in `apps/game/src/game/weather/digging.ts`; tested in `digging-test.ts`.
 - **While away:** the fire's minutes are kept and burnt through on coming back to the local map,
   four hours at most at once (`CATCH_UP_MIN`).
 - **Tests:** `playfixes-test.ts`.
+
+## The peoples of the land, from play (31 December 2026; generator version 18)
+
+From play: too many hordes and khanates, and the steppe's nomads as settled as anyone, in great cities.
+
+- **Old worlds stay as they were.** `WorldSettings.gen` says which generator makes a world (the latest
+  if left out), and what version 18 changes is done only from 18 on. A saved game or a world file of
+  version 17 is made again as it was; its fingerprint was checked to be the one recorded. A new world
+  is always made by the latest (`GameApp.newWorld`).
+- **Population** (`WorldSettings.density`, 0.2 to 1.5; a slider in the game and the atlas): cities and
+  towns stand farther apart by its root, and that share of the villages and homesteads is left. At
+  0.4 the default world has 3,200 cities and towns, against 7,900.
+- **Fewer hordes, more Slavic peoples** (`names/culture-map.ts`): the steppe's peoples choose fewer
+  hearths, and seldom a second in one world; Slavic peoples take to the cold grassland. In six seeds
+  the steppe holds about 5% of the Old World's land (10% before), Slavic peoples 11% (8%).
+- **Nomads** (`gen/nomads.ts`; `CultureSpec.nomad`): each people is nomad or not, by the world's seed:
+  all those of the steppe, half of the woodlands', two in five of the orcs', three in ten of the desert's.
+  - **Towns:** cities and towns stand more than twice as far apart in their country. In the Old
+    World 85% of them were built by others and taken: `Settlement.culture` is the nearest settled
+    people's, whose names, houses and folk they keep, and `Settlement.rulers` the nomads', whose realm
+    it is. The town's account says so, and so does the atlas.
+  - **Camps** (village kind `nomad`, `towns/village.ts nomads`) in place of farming and logging
+    villages, about a third fewer, and with half the people: rings or crescents of tents about
+    trodden ground, the headman's great tent, a guest tent (an inn) and a smith's tent in the larger;
+    horse lines and wagons on the plains, drying racks in the woods; no fields, no palisade.
+  - **Tents:** round felt yurts, tall hide tents (woodland and orcish), low black tents (desert):
+    one room, no windows, walls and roofs of felt and hide (tiles `wall_felt`, `wall_hide`).
+  - **Beasts and folk:** herds of horses, sheep and goats about the camps of the plains, and dogs;
+    herders, felt-makers, saddlers and bowyers.
+- **Not done:** the camps do not move with the seasons.
+- **Tests:** `nomads-test.ts`.
+
+## Places worth finding, from play (31 December 2026; generator version 19)
+
+From play: druid and dryad groves, witches' huts hidden in the swamps, rainbow lakes, geysers, stepped
+pools, oases in the deserts, and more of them.
+
+- **What was there:** groves with a random feature or two, small oases, and geothermal fields with a
+  geyser here and there and hot springs in patches; nothing laid as a place to come to.
+- **Laid** by `TownManager.wonders` on a grid of their own (37 km), after everything else in a block,
+  so that nothing made before them moves. Each is a glade (`LairSite`) with its kind among its tags
+  (core `lairs/wonders.ts`), so names, the atlas, the travel map and the local map take it as any grove.
+
+| Kind | Where | What it is |
+|---|---|---|
+| A druid's grove | woods, river woods | a ring of stones, a sacred spring, an elder oak; the druid's hut, and the druid |
+| A dryads' grove | the same, in fantasy worlds | moss, birches and blossom about a heart tree, a mirror pool; tame beasts, nobody to be seen (N60 brings the dryads) |
+| A witch's grove | half the spots in swamps and mangroves, a few low woods | dead trees and black water, plank ways, a hut with its cauldron, and the witch |
+| A great oasis | deserts | a pool, gardens, an old palm, a caravan's camp |
+| Stepped pools | geothermal and volcanic ground, now and then the hills | a mound of sinter six steps high, a row of pools on each, blue at the top to orange at the foot |
+| A geyser basin | the same | six to nine geysers among small deep pools; they erupt as any geyser does |
+| A coloured lake | the same, salt flats, a few deserts | rings of orange, yellow, green and turquoise about a deep blue eye |
+
+- **How many:** about one or two to a degree of latitude and longitude of the woods and swamps.
+- **Waters:** four new ground tiles (`pool_blue`, `pool_green`, `pool_yellow`, `pool_orange`) beside
+  `hot_spring`: shallow, hot, not for diving in.
+- **Who is there:** the keepers are people of the place (`game/below/dwellers.ts`; druids are a kind
+  of their own now, where they were hedge mages), to be talked to. No bandits, golems or ghosts.
+- **Not done:** bathing does nothing yet; a witch or a druid does not trade.
+- **Tests:** `places-test.ts`.

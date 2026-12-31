@@ -9,9 +9,10 @@ import type { FlowRouting } from './hydrology';
 import type { DetailSampler } from './detail';
 import { chaikin, riverVertex, riverWidthM } from './rivers';
 import { DMath } from '../dmath';
+import { APART } from './nomads';
 
 export type Tier = 'city' | 'town' | 'village';
-export type VillageKind = 'farming' | 'fishing' | 'logging' | 'mining' | 'monastery' | 'keep' | 'tribal' | 'camp' | 'shrine' | 'abandoned' | 'prison' | 'order' | 'vineyard' | 'deepgate' | 'deeppost' | 'deephamlet';
+export type VillageKind = 'farming' | 'fishing' | 'logging' | 'mining' | 'monastery' | 'keep' | 'tribal' | 'camp' | 'shrine' | 'abandoned' | 'prison' | 'order' | 'vineyard' | 'nomad' | 'deepgate' | 'deeppost' | 'deephamlet';
 /** Why a village stands empty. */
 export type AbandonCause = 'plague' | 'war' | 'famine' | 'raiders' | 'flood' | 'ash' | 'curse' | 'dragon' | 'drought';
 /** A New World town founded by an Old World realm. */
@@ -39,6 +40,8 @@ export interface Settlement {
   /** New World colonies: what kind, and whose culture (index into CULTURES) names and rules it. */
   colony?: ColonyKind;
   culture?: number;
+  /** Taken by a nomad people (gen/nomads.ts): theirs (index into CULTURES), who rule it; `culture` is that of its folk, who built it. */
+  rulers?: number;
   lon: number;
   lat: number;
   population: number;
@@ -298,6 +301,9 @@ interface SettlementFields {
   flow: FlowRouting;
   /** 1 on New World land (gen/oldworld.ts). */
   newWorld: Uint8Array;
+  /** 1 in the country of a nomad people (gen/nomads.ts); how thickly the land is peopled (1 the usual). */
+  nomad?: Uint8Array;
+  density?: number;
 }
 
 /**
@@ -359,17 +365,19 @@ export function buildSettlements(g: Grid, f: SettlementFields, seed: number, sam
   };
   const nearCity = new Uint8Array(N), nearTown = new Uint8Array(N);
   const sites: { c: number; tier: Tier }[] = [];
+  // The thinner the land is peopled, the farther apart they stand.
+  const sparse = 1 / Math.sqrt(f.density ?? 1);
   // Cities only in the Old World; New World towns stand far apart.
   for (const c of cand) {
     if (f.newWorld[c] || score[c] < S.cityMinScore || nearCity[c] || nearTown[c]) continue;
     sites.push({ c, tier: 'city' });
-    stamp(nearCity, c, S.citySpacingKm);
-    stamp(nearTown, c, S.townSpacingKm);
+    stamp(nearCity, c, S.citySpacingKm * sparse * (f.nomad?.[c] ? APART.city : 1));
+    stamp(nearTown, c, S.townSpacingKm * sparse * (f.nomad?.[c] ? APART.town : 1));
   }
   for (const c of cand) {
     if (nearTown[c]) continue;
     sites.push({ c, tier: 'town' });
-    stamp(nearTown, c, f.newWorld[c] ? S.newWorldTownSpacingKm : S.townSpacingKm);
+    stamp(nearTown, c, (f.newWorld[c] ? S.newWorldTownSpacingKm * (f.nomad?.[c] ? APART.newTown : 1) : S.townSpacingKm * (f.nomad?.[c] ? APART.town : 1)) * sparse);
   }
 
   let nCity = 0, nTown = 0;
@@ -497,11 +505,12 @@ function buildRoads(
   const all = sts.map((_, k) => k);
   const done = new Set<string>();
   const jobs: { a: number; b: number; cls: RoadClass }[] = [];
-  for (const [a, b] of neighbourhoodEdges(sts, cities, S.cityLinkKm)) {
+  const reach = 1 / Math.sqrt(Math.min(1, f.density ?? 1));
+  for (const [a, b] of neighbourhoodEdges(sts, cities, S.cityLinkKm * reach)) {
     done.add(`${a}-${b}`);
     jobs.push({ a, b, cls: 'major' });
   }
-  for (const [a, b] of neighbourhoodEdges(sts, all, S.townLinkKm)) {
+  for (const [a, b] of neighbourhoodEdges(sts, all, S.townLinkKm * reach)) {
     const key = a < b ? `${a}-${b}` : `${b}-${a}`;
     if (done.has(key)) continue;
     jobs.push({ a, b, cls: 'minor' });

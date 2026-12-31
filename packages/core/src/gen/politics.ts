@@ -286,7 +286,7 @@ export function buildPolitics(g: Grid, f: PoliticsFields, settlements: Settlemen
     seatUnit.push(units.length);
     const nw = !!s.newWorld;
     units.push(blank({
-      level: 0, seat: s.id, seatName: s.name ?? '', lon: s.lon, lat: s.lat, culture: s.culture ?? f.culture[cellAt(g, s.lon, s.lat)],
+      level: 0, seat: s.id, seatName: s.name ?? '', lon: s.lon, lat: s.lat, culture: s.rulers ?? s.culture ?? f.culture[cellAt(g, s.lon, s.lat)],
       pop: s.population, areaKm2: area[k], city: s.tier === 'city', nw,
       // Colonies are held from overseas; other New World towns are tribal.
       gov: s.colony ? 'colony' : nw ? 'tribal' : 'feudal', title: s.colony ?? '',

@@ -12,11 +12,11 @@ import { climateOf } from '../gen/koppen';
 import { hashString, weighted } from '../gen/rng';
 
 export type RoofShape = 'gable' | 'hip' | 'flat' | 'cone' | 'dome';
-export type RoofMaterial = 'tile' | 'slate' | 'shingle' | 'thatch' | 'flat' | 'turf';
+export type RoofMaterial = 'tile' | 'slate' | 'shingle' | 'thatch' | 'flat' | 'turf' | 'felt' | 'hide';
 
 /** The materials, with a placeholder colour each (as the atlas paints them). */
 export const ROOF_MATERIALS: Record<RoofMaterial, string> = {
-  tile: '#a35f45', slate: '#77746f', shingle: '#7d6550', thatch: '#bba070', flat: '#d9c7a0', turf: '#7f8f5a',
+  tile: '#a35f45', slate: '#77746f', shingle: '#7d6550', thatch: '#bba070', flat: '#d9c7a0', turf: '#7f8f5a', felt: '#d6cdb6', hide: '#a87e52',
 };
 
 /** The planes of a roof a tile can be on, as seen from straight above. */
@@ -70,13 +70,16 @@ function stream(id: string): () => number {
 /** A building's roof shape and material. */
 export function roofKind(b: RoofInput): { shape: RoofShape; material: RoofMaterial } {
   const r = stream(b.id), cl = climateOf(b.koppen), ctx = b.ctx ?? '', role = b.role ?? '', use = b.use ?? '';
+  if (use === 'yurt') return { shape: 'dome', material: 'felt' };
+  if (use === 'tipi') return { shape: 'cone', material: 'hide' };
+  if (use === 'blacktent') return { shape: 'gable', material: 'hide' };
   if (b.burrow) return { shape: 'dome', material: 'turf' };
   if (b.tree === 'home') return { shape: 'cone', material: 'shingle' };
   if (role === 'magetower' || (use === 'mill' && role !== 'watermill' && r() < 0.5)) return { shape: 'cone', material: 'slate' };
   if (use === 'keep' || role === 'delvegate') return { shape: 'flat', material: 'flat' };
   if (use === 'temple') return cl === 'desert' ? { shape: 'flat', material: 'flat' } : { shape: 'gable', material: cl === 'med' ? 'tile' : 'slate' };
   if (role === 'prison') return { shape: 'hip', material: 'slate' };
-  const poor = b.tier === 'village' || ['suburb', 'slum', 'farm', 'farming', 'fishing', 'logging', 'mining', 'tribal', 'camp'].includes(ctx);
+  const poor = b.tier === 'village' || ['suburb', 'slum', 'farm', 'farming', 'fishing', 'logging', 'mining', 'tribal', 'camp', 'nomad'].includes(ctx);
   let material: RoofMaterial;
   switch (cl) {
     case 'desert': material = weighted<RoofMaterial>(r, [['flat', 9], ['tile', 1]]); break;

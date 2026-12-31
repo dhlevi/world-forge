@@ -1,3 +1,4 @@
+import { buildSprings, isSpring, WONDER_FEATS, WONDER_KEY, wonderNotes, wonderOf } from './wonders';
 import { hashString, mulberry32, type Rng, shuffle } from '../gen/rng';
 import { Simplex3, fbm } from '../gen/noise';
 import { hookTail } from '../keys/flavour';
@@ -463,12 +464,15 @@ const GROVE_HOOKS = [
  * the hollow among its roots.
  */
 function buildGlade(site: LairSite): LairMap {
+  const spring = wonderOf(site.tags);
+  if (spring && isSpring(spring)) return buildSprings(site, spring);
   const rnd = mulberry32(site.seed);
   const noise = new Simplex3(mulberry32(hashString(`glade#${site.seed}`)));
   const [W, H] = lairSize(site);
   const has = (t: string) => site.tags.includes(t);
   const dry = has('dry');
   // Clearings, kept apart.
+  const won = wonderOf(site.tags);
   const nCl = has('small') ? 2 + Math.floor(rnd() * 2) : has('large') ? 4 + Math.floor(rnd() * 2) : 3 + Math.floor(rnd() * 2);
   const base = Math.min(W, H) * 0.17;
   const cl: { c: Pt; r: number; asp: number; rot: number }[] = [];
@@ -524,7 +528,9 @@ function buildGlade(site: LairSite): LairMap {
   // Features: the site's tags first (in the largest clearings), then a pick from the rest.
   const feats: GroveFeat[] = [];
   const tagFeats = (['tree', 'stones', 'camp', 'ruins', 'pond', 'flowers', 'rocks'] as GroveFeat[]).filter((t) => has(t));
-  for (const t of tagFeats) feats.push(t === 'tree' && rnd() < 0.55 ? 'hollow' : t);
+  const wonFeats = won ? (WONDER_FEATS[won] as GroveFeat[] | undefined) : undefined;
+  if (wonFeats) feats.push(...wonFeats.slice(0, cl.length));
+  else for (const t of tagFeats) feats.push(t === 'tree' && rnd() < 0.55 ? 'hollow' : t);
   const pool: [GroveFeat, number][] = [
     ['shrine', 2], ['hut', 1.6], ['stones', 1.4], ['ruins', 1.2], ['hollow', 1.1], ['tree', 0.8], ['camp', 0.9], ['rocks', 0.8],
     ...(dry ? [] : [['spring', 1.2], ['flowers', 1.2], ['pond', 1]] as [GroveFeat, number][]),
@@ -667,7 +673,7 @@ function buildGlade(site: LairSite): LairMap {
   const entry = pathLines[pathLines.length - 1][pathLines[pathLines.length - 1].length - 1];
   const order = cl.map((_, i) => i).sort((a, b) => DMath.hypot2(cl[a].c[0] - entry[0], cl[a].c[1] - entry[1]) - DMath.hypot2(cl[b].c[0] - entry[0], cl[b].c[1] - entry[1]));
   const fungal = has('fungal') || has('mushrooms'), cursed = has('cursed');
-  const keyFor = (f: GroveFeat) => (has('oasis') ? OASIS_KEY[f] : fungal ? FUNGAL_KEY[f] : cursed ? CURSED_KEY[f] : undefined) ?? GROVE_KEY[f];
+  const keyFor = (f: GroveFeat) => (won ? WONDER_KEY[won]?.[f] : undefined) ?? (has('oasis') ? OASIS_KEY[f] : fungal ? FUNGAL_KEY[f] : cursed ? CURSED_KEY[f] : undefined) ?? GROVE_KEY[f];
   for (const i of order) {
     const [name, texts] = keyFor(feats[i]);
     const q = cl[i];
@@ -710,6 +716,8 @@ function buildGlade(site: LairSite): LairMap {
   const frnd = mulberry32(site.seed ^ 0xf1a);
   m.hook = [m.hook, hookTail(frnd)].filter(Boolean).join(' ');
   annotate(m.levels, 'grove', frnd);
+  // A grove of its own kind has its keeper, and its own beasts.
+  if (won) order.forEach((i, k) => (m.rooms[k].notes = wonderNotes(won, feats[i], m.rooms[k].notes, frnd)));
   return m;
 }
 

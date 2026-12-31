@@ -67,6 +67,16 @@ const SURFACES: Record<string, () => Surface> = {
     const p = ramp('#7f9250');
     return (_x, _y, rng) => p[rng.chance(0.3) ? 3 : rng.chance(0.3) ? 1 : 2];
   },
+  // Bands of rope about the felt, and the lattice telling through it.
+  wall_felt: () => {
+    const p = ramp('#d6cdb6', 0.7), rope = hex('#8e6a44');
+    return (x, y, rng) => (y % 8 === 3 ? (x % 3 ? rope : tone(rope, 0.2)) : (x + y) % 8 === 0 || (x - y + 64) % 8 === 0 ? p[1] : rng.chance(0.15) ? p[3] : p[2]);
+  },
+  // Seams between the hides, and a painted band.
+  wall_hide: () => {
+    const p = ramp('#a87e52', 0.9), red = hex('#8e3a2a');
+    return (x, y, rng) => (y % 8 === 5 ? ((x >> 1) % 2 ? red : p[3]) : x % 8 === 7 ? p[0] : rng.chance(0.2) ? p[1] : p[2]);
+  },
   wall_brick: () => courses('#a65c45', '#d0b8a0', 3, 6, 0.1),
   town_wall: () => courses('#7a756c', '#4e4a44', 5, 8, 0.1),
   tower: () => courses('#6e6961', '#46423c', 4, 6, 0.1),
@@ -630,6 +640,14 @@ const ROOF_TEX: Record<string, () => RoofTex> = {
     const p = ramp('#d9c7a0', 0.5);
     return (_u, _v, rng) => (rng.chance(0.08) ? p[1] : rng.chance(0.08) ? p[3] : p[2]);
   },
+  felt: () => {
+    const p = ramp('#d6cdb6', 0.6), rope = hex('#8e6a44');
+    return (u, v, rng) => (u % 8 === 4 ? rope : v % 8 === 6 ? p[1] : rng.chance(0.12) ? p[3] : p[2]);
+  },
+  hide: () => {
+    const p = ramp('#a87e52', 0.9);
+    return (u, v, rng) => (u % 8 === 3 ? p[0] : v % 9 === 8 ? p[1] : rng.chance(0.18) ? p[3] : p[2]);
+  },
   turf: () => {
     const p = ramp('#7f8f5a');
     return (_u, _v, rng) => p[rng.chance(0.25) ? 3 : rng.chance(0.25) ? 1 : 2];
@@ -672,7 +690,7 @@ export function roof(material: string, plane: string, mask: number): Sprite {
     s.tone(8, y, -0.15);
   }
   if (plane === 'peak') {
-    s.disc(7.5, 7.5, 1.6, tone(hex(material === 'thatch' ? '#8a7048' : '#5a4a40'), 0.1));
+    s.disc(7.5, 7.5, 1.6, tone(hex(material === 'felt' ? '#4a4038' : material === 'thatch' ? '#8a7048' : '#5a4a40'), 0.1));
     s.mask((x, y) => mask !== 0 || Math.hypot(x - 7.5, y - 7.5) <= 7.8);
   }
   // Eaves: a dark overhang along each open side.

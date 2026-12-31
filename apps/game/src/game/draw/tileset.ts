@@ -405,7 +405,7 @@ function drawRoof(g: CanvasRenderingContext2D, x: number, y: number, mat: RoofMa
   // Courses across the fall: rows for slopes falling north or south, columns for east or west.
   const across = pl === 'n' || pl === 's' || pl === 'ridge_ew' || pl === 'flat';
   const line = shade(base, lit * 0.82);
-  if (mat === 'thatch' || mat === 'turf') {
+  if (mat === 'thatch' || mat === 'turf' || mat === 'felt' || mat === 'hide') {
     for (let i = 0; i < 14; i++) {
       const h = hash(i * 3 + m, mat.length * 5 + i);
       rect(h % P, (h >>> 8) % P, across ? 2 : 1, across ? 1 : 2, mat === 'turf' ? shade('#6a8a40', lit) : line);

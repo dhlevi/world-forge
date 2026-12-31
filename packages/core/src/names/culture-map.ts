@@ -5,6 +5,7 @@ import { Biome } from '../gen/biomes';
 import { TEMPLATES, type SiteClimate } from './cultures';
 import type { CultureSpec } from './world-cultures';
 import { BUNDLE, templateFolk } from './bundles';
+import { isNomad } from '../gen/nomads';
 
 export interface CultureFields {
   height: Float32Array;
@@ -28,6 +29,9 @@ const FOREST = new Set<Biome>([
 ]);
 const DRY = new Set<Biome>([Biome.HotDesert, Biome.ColdDesert, Biome.Shrubland, Biome.SaltFlat, Biome.Savanna, Biome.Grassland]);
 
+/** How well the cold grassland suits a Slavic people (from generator version 18). */
+const slavicPlains = (c: SiteClimate): number => (c.dry ? 1.05 : 0.9) * Math.max(0, 1 - Math.max(0, -1 - c.temp, c.temp - 11) / 6) * (c.coastal ? 0.8 : 1.1);
+
 /**
  * Culture of every grid cell. Culture hearths are spread over the land (at least ~1200 km apart);
  * each takes the culture that best suits its climate (with a penalty for repeats so a world has
@@ -38,7 +42,7 @@ const DRY = new Set<Biome>([Biome.HotDesert, Biome.ColdDesert, Biome.Shrubland, 
  * With `races` off, only human peoples are chosen (no elves, dwarves, halflings, orcs or
  * lizardfolk).
  */
-export function cultureMap(g: Grid, f: CultureFields, seed: string, races = true): { culture: Uint8Array; specs: CultureSpec[] } {
+export function cultureMap(g: Grid, f: CultureFields, seed: string, races = true, gen = 17): { culture: Uint8Array; specs: CultureSpec[] } {
   const { N, W } = g;
   const rnd = mulberry32(hashString(seed + '#cultures'));
   let landArea = 0;
@@ -82,7 +86,10 @@ export function cultureMap(g: Grid, f: CultureFields, seed: string, races = true
       if (!races && templateFolk(cu.id) !== 'Humans') return;
       // Peoples of either world settle only where they truly belong (islanders on warm shores).
       if (worldOf(cu.id) === 'both' && cu.likes(site) < 0.3) return;
-      const s = cu.likes(site) * (BUNDLE.get(cu.id)?.rarity ?? 1) + 0.35 * rnd() - 0.5 * uses[k];
+      // (From version 18, hordes are rarer than they were, and seldom two in a world; Slavic peoples live on the colder grass too.)
+      const newer = gen >= 18, steppe = cu.id === 'steppe';
+      const like = newer && cu.id === 'slavic' ? Math.max(cu.likes(site), slavicPlains(site)) : cu.likes(site);
+      const s = like * (BUNDLE.get(cu.id)?.rarity ?? 1) * (newer && steppe ? 0.72 : 1) + 0.35 * rnd() - (newer && steppe ? 0.9 : 0.5) * uses[k];
       if (s > bestS) {
         bestS = s;
         best = k;
@@ -146,6 +153,7 @@ export function cultureMap(g: Grid, f: CultureFields, seed: string, races = true
   const specs: CultureSpec[] = seeds.map((c, k) => {
     const e = acc[k], A = Math.max(1, e.area);
     return {
+      ...(gen >= 18 && isNomad(seed, k, TEMPLATES[seedCulture[k]].id) ? { nomad: true } : {}),
       template: seedCulture[k], lon: ll(c)[0], lat: ll(c)[1], nw: f.newWorld ? f.newWorld[c] === 1 : false,
       env: { areaKm2: Math.round(e.area), coast: e.coast / A, high: e.high / A, forest: e.forest / A, grass: e.grass / A, desert: e.desert / A, cold: e.cold / A, hot: e.hot / A, wet: e.wet / A, jungle: e.jungle / A, river: e.river / A },
     };

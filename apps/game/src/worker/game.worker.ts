@@ -27,7 +27,7 @@ import { streetFolkIn } from './streets';
 import { bandCell } from '../rules/bands';
 import { animalsIn, gameAt, monstersBelow, roomsAbout } from './fauna';
 import { localFlora, loreDoc } from './lore';
-import { placeLayout } from './place-layout';
+import { groveWord, placeLayout } from './place-layout';
 import { seaOf } from './water';
 import { townGraph } from './towns';
 import { landfallOf, marketGraph, seaCourseOf, seaRouteOf } from './markets';
@@ -288,7 +288,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
           for (const l of blk.lairs) if (inBox(l.lon, l.lat) && (l.kind === 'cave' || l.kind === 'deep')) places.push({ id: l.id, name: l.en ?? l.name, tier: 'lair', lon: l.lon, lat: l.lat, kind: l.kind });
           // Groves: walked into, not entered below; their layout drawn on the travel map close in.
           for (const l of blk.lairs) if (inBox(l.lon, l.lat) && l.kind === 'pass') places.push({ id: l.id, name: l.en ?? l.name, tier: 'pass', lon: l.lon, lat: l.lat, kind: l.tags.includes('snow') ? 'high pass' : 'mountain pass', radiusM: 0, layout: placeLayout(l) });
-          for (const l of blk.lairs) if (inBox(l.lon, l.lat) && l.kind === 'glade') places.push({ id: l.id, name: l.en ?? l.name, tier: 'grove', lon: l.lon, lat: l.lat, kind: l.order ? 'sacred grove' : 'grove', radiusM: 0, layout: placeLayout(l) });
+          for (const l of blk.lairs) if (inBox(l.lon, l.lat) && l.kind === 'glade') places.push({ id: l.id, name: l.en ?? l.name, tier: 'grove', lon: l.lon, lat: l.lat, kind: l.order ? 'sacred grove' : groveWord(l), radiusM: 0, layout: placeLayout(l) });
           for (const d of blk.dungeons) if (!d.town && inBox(d.lon, d.lat)) places.push({ id: d.id, name: d.en ?? d.name, tier: 'lair', lon: d.lon, lat: d.lat, kind: d.kind, ...(d.tags.includes('cursed') ? { ...curseTags(d.tags), ...(d.story ? { story: d.story } : {}) } : {}) });
         }
       }

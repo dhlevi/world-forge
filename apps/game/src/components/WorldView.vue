@@ -7,7 +7,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { background } from '../app/errors';
 import { drawPennant, drawShip } from '../game/draw/markers';
-import { keepNote } from '../game/travel/travel-ui';
+import { groveNote, keepNote } from '../game/travel/travel-ui';
 import type { DeepAtlas, PlaceLayout, StartSite, ViewLayer, TravelArea, PlanImage } from '../worker/protocol';
 
 type LL = [number, number];
@@ -756,7 +756,7 @@ function drawGrove(g: CanvasRenderingContext2D, lon: number, lat: number, s: Pla
   };
   g.beginPath();
   for (const l of s.clearings) line(l, true);
-  g.fillStyle = s.pass ? 'rgba(196, 188, 170, 0.9)' : 'rgba(176, 196, 120, 0.85)';
+  g.fillStyle = s.pass || s.pools ? 'rgba(196, 188, 170, 0.9)' : 'rgba(176, 196, 120, 0.85)';
   g.fill('evenodd');
   g.lineWidth = 1;
   g.strokeStyle = s.pass ? '#6a6050' : '#3f6a34';
@@ -765,6 +765,12 @@ function drawGrove(g: CanvasRenderingContext2D, lon: number, lat: number, s: Pla
   for (const l of s.water) line(l, true);
   g.fillStyle = 'rgba(96, 140, 170, 0.85)';
   g.fill();
+  for (const p of s.pools ?? []) {
+    g.beginPath();
+    for (const l of p.loops) line(l, true);
+    g.fillStyle = p.colour;
+    g.fill('evenodd');
+  }
   g.beginPath();
   for (const l of s.paths) line(l, false);
   g.lineWidth = Math.max(1, 1.4 * k);
@@ -988,7 +994,7 @@ defineExpose({ zoomIn: () => zoomAt(1), zoomOut: () => zoomAt(-1), centreOnParty
   <div ref="box" class="worldview">
     <canvas ref="cv" @pointerdown="down" @pointermove="move" @pointerup="up" @wheel="wheel" />
     <div v-if="hover" class="tip">
-      <b>{{ hover.name }}</b>, {{ hover.tier === 'lair' ? 'a place of ill repute' : hover.tier === 'grove' ? 'a grove in the woods' : hover.tier === 'pass' ? 'a pass over the mountains' : hover.tier === 'stead' ? 'a homestead' : hover.tier === 'way' ? 'a way down into the deep' : keepNote(hover.id, (hover as { kind?: string }).kind) ?? `a ${hover.tier}` }}<template v-if="hover.population"> of {{ hover.population.toLocaleString() }}</template>
+      <b>{{ hover.name }}</b>, {{ hover.tier === 'lair' ? 'a place of ill repute' : hover.tier === 'grove' ? groveNote((hover as { kind?: string }).kind) : hover.tier === 'pass' ? 'a pass over the mountains' : hover.tier === 'stead' ? 'a homestead' : hover.tier === 'way' ? 'a way down into the deep' : keepNote(hover.id, (hover as { kind?: string }).kind) ?? `a ${hover.tier}` }}<template v-if="hover.population"> of {{ hover.population.toLocaleString() }}</template>
       <span v-if="hover.realm"><br />{{ hover.realm }}</span>
     </div>
     <div class="zoom">

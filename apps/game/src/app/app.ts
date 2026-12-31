@@ -8,7 +8,7 @@ import { reactive, shallowRef } from 'vue';
 import { type WorldSettings } from '@worldforge/core/settings';
 import { DEFAULT_CONTENT, type ContentOptions } from '../game/content';
 import { readWorldFile } from '@worldforge/core/export/worldfile';
-import { GENERATOR_VERSION } from '@worldforge/core/version';
+import { GENERATOR_VERSION, OLDEST_GEN } from '@worldforge/core/version';
 import { MessageDispatcher } from '../engine/messages';
 import { ScreenManager } from '../engine/screens';
 import { WorkerClient } from './worker-client';
@@ -33,7 +33,7 @@ export class GameApp {
 
   /** What the menus show. */
   readonly state = reactive({
-    settings: { seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 512 } as WorldSettings,
+    settings: { seed: 'forge', landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 512, density: 1 } as WorldSettings,
     /** The settings the current world was made with (the form may have changed since). */
     worldSettings: null as WorldSettings | null,
     starts: [] as StartSite[],
@@ -130,6 +130,12 @@ export class GameApp {
 
   // ---- Making a world ------------------------------------------------------------------------
 
+  /** A new world, from the settings on the setup screen: made by the latest generator, whatever a game played before was made by. */
+  newWorld(): void {
+    delete this.state.settings.gen;
+    this.makeWorld();
+  }
+
   makeWorld(): void {
     const s = this.state;
     if (desktop) {
@@ -160,7 +166,7 @@ export class GameApp {
       const r = readWorldFile(text, s);
       st.settings = s;
       st.viewCentre = r.view?.center ?? null;
-      st.note = r.generator !== GENERATOR_VERSION ? `This file was saved by generator version ${r.generator}; this game makes version ${GENERATOR_VERSION}, so the world may differ slightly.` : '';
+      st.note = r.generator < OLDEST_GEN || r.generator > GENERATOR_VERSION ? `This file was saved by generator version ${r.generator}; this game makes version ${GENERATOR_VERSION}, so the world may differ slightly.` : '';
       this.makeWorld();
     } catch (err) {
       st.error = err instanceof Error ? err.message : String(err);

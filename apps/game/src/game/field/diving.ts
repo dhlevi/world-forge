@@ -43,7 +43,7 @@ export class Diving extends FieldWork {
   /** Whether a tile is a shellfish bed in the shallows (or, deep, a deeper bed). */
   bedAt(x: number, y: number): boolean {
     const gd = GROUND_TILES[this.g.map.groundAt(x, y, null)];
-    if (!gd?.water || gd.name === 'hot_spring' || gd.name === 'black_water') return false;
+    if (!gd?.water || gd.name === 'hot_spring' || gd.name.startsWith('pool_') || gd.name === 'black_water') return false;
     return hashString(`${this.s.o.settings.seed}#bed#${x},${y}`) % BED === 0;
   }
 

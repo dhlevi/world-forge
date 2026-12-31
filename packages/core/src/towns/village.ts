@@ -1,3 +1,4 @@
+import { CULTURES } from '../names/cultures';
 import { type Pt, blob, pointInPoly, rect, roundPoly } from './geom';
 import { delveDistricts } from '../dungeons/core';
 import { addDocks } from './harbour';
@@ -42,7 +43,8 @@ export function buildVillage(inp: PlanInput): void {
     case 'deeppost': deepPost(k); break;
     // A hamlet of the deep (U9): its people's village, about its mushroom farms.
     case 'deephamlet': if (inp.s.deep?.people === 'fungusfolk') tribal(k); else farming(k); break;
-    case 'tribal': tribal(k); break;
+    case 'tribal': if (CULTURES[inp.culture]?.nomad) nomads(k); else tribal(k); break;
+    case 'nomad': nomads(k); break;
     case 'camp': camp(k); break;
     case 'shrine': shrine(k); break;
     case 'prison': prisonFort(k); break;
@@ -657,6 +659,75 @@ function tribal(k: Kit): void {
   k.fieldRing(core * 1.15, Math.min(R, core * 2.1), 2500, 0.45);
   k.forest(core * 1.6, Math.min(R, core * 2.6), 12, 0.55);
   k.clumps(4, core * 0.6, R);
+}
+
+/**
+ * A nomad camp (gen/nomads.ts): no lanes, no fields and nothing dug in. The tents stand in loose rings, or in a crescent open to the south,
+ * their doors all one way, about a trodden ground with the headman's great tent at its back; the horse lines, the wagons and the racks at the
+ * edge. Felt yurts on the plains, tall hide tents in the woods, low black ones in the desert.
+ */
+function nomads(k: Kit): void {
+  const { rnd, core, R, inp } = k;
+  const out = inp.out, tpl = CULTURES[inp.culture]?.id ?? '', wood = tpl === 'woodland', use = wood || tpl === 'orcish' ? 'tipi' : tpl === 'desert' ? 'blacktent' : 'yurt';
+  k.exitLanes();
+  const ring = (c: Pt, r: number, n = 12): Pt[] => Array.from({ length: n }, (_, q) => [c[0] + DMath.cos(((q + 0.5) / n) * Math.PI * 2) * r, c[1] + DMath.sin(((q + 0.5) / n) * Math.PI * 2) * r] as Pt);
+  const rG = Math.max(13, core * 0.26);
+  const plaza = ring([0, 0], rG, 16).map((p) => [p[0] * (0.92 + 0.16 * rnd()), p[1] * (0.92 + 0.16 * rnd())] as Pt);
+  out.poly('trodden', plaza);
+  k.blocked.push(plaza);
+  const holy = inp.holy?.nw;
+  if (holy === 'pyramid') stepPyramid(k, [0, 0], Math.min(rG, 30), rnd() * Math.PI);
+  else if (holy === 'totems') totemRing(k, [0, 0], rG * 0.72);
+  /** Pitches a tent, if the ground is free; its feature, for its name. */
+  const tent = (c: Pt, r: number, props: Record<string, string | number> = {}): Record<string, string | number> | null => {
+    const p = use === 'blacktent' ? rect(c[0], c[1], (rnd() - 0.5) * 0.3, r * 2.3, r * 1.5) : ring(c, r);
+    if (inp.water(c) || k.inBlocked(c) || k.nearLane(c, r + 1.5) || k.houses.some((h) => DMath.hypot2(h.c[0] - c[0], h.c[1] - c[1]) < h.r + r + 2.5) || !inp.ground.allOk(p, { maxSlope: 0.25, marginM: 1 })) return null;
+    out.poly('building', p, { use, ...props });
+    k.houses.push({ c, r });
+    return out.features[out.features.length - 1].properties as Record<string, string | number>;
+  };
+  const named = (c: Pt, r: number, role: string, label: string): boolean => {
+    const f = tent(c, r, { role, label });
+    if (f) out.point('blabel', c, { name: label, role });
+    return !!f;
+  };
+  // The headman's tent at the back of the ground (the north), and the guests' beside it: nobody is turned away.
+  const big = inp.s.population > 200;
+  for (let t = 0; t < 8; t++) if (tent([(t % 2 ? -1 : 1) * t * 2.5, rG + 8 + t], big ? 6.8 : 5.8)) break;
+  if (inp.s.population > 60) for (let t = 0; t < 10; t++) if (named(k.polar(rG + 8 + t, Math.PI * (0.22 + t * 0.03)), 5.4, 'inn', 'the Guest Tent')) break;
+  if (inp.s.population > 140) for (let t = 0; t < 10; t++) if (named(k.polar(rG + 9 + t, Math.PI * (0.85 + t * 0.03)), 4.8, 'smithy', 'the Smith\'s Tent')) break;
+  // The rest about it, by families: a ring or two, or a crescent.
+  const want = Math.max(4, Math.round(inp.s.population / 5.5)), crescent = rnd() < 0.45;
+  let up = 0;
+  for (let q = 0; q < 6 && up < want; q++) {
+    const r = rG + 9 + q * 13;
+    const n = Math.floor((2 * Math.PI * r) / 13), a0 = rnd() * Math.PI;
+    for (let i = 0; i < n && up < want; i++) {
+      const a = a0 + (i / n) * Math.PI * 2 + (rnd() - 0.5) * 0.16;
+      if (crescent && DMath.sin(a) < -0.45) continue;
+      if (rnd() < 0.12) continue;
+      if (tent(k.polar(r + (rnd() - 0.5) * 5, a), (use === 'tipi' ? 3.9 : 4.3) + rnd() * 0.9)) up++;
+    }
+  }
+  const edge = Math.max(rG + 14, ...k.houses.map((h) => DMath.hypot(...h.c) + h.r));
+  // Horse lines and wagons on the plains and the sands; racks of meat and hides drying in the woods.
+  for (let q = 0, n = wood ? 1 : 2 + Math.floor(rnd() * 2); q < n; q++) {
+    const a = rnd() * Math.PI * 2, c = k.polar(edge + 8, a), d = a + Math.PI / 2, len = 10 + rnd() * 10;
+    const P = (u: number, v = 0): Pt => [c[0] + DMath.cos(d) * u + DMath.cos(a) * v, c[1] + DMath.sin(d) * u + DMath.sin(a) * v];
+    if ([P(-len / 2), P(0), P(len / 2)].some((p) => inp.water(p) || k.nearLane(p, 3) || !inp.ground.ok(p, { maxSlope: 0.25, marginM: 1 }))) continue;
+    out.line('picket', [P(-len / 2), P(len / 2)]);
+    for (let u = -len / 2 + 1; u < len / 2; u += 2.6) if (rnd() < 0.8) out.poly('horse', rect(...P(u, 1.5), a, 2.2, 0.9));
+    k.houses.push({ c, r: len / 2 + 1 });
+  }
+  for (let q = 0, n = Math.max(3, Math.round(want / 5)); q < n; q++) {
+    const c = k.polar(rG + 4 + rnd() * (edge - rG + 6), rnd() * Math.PI * 2);
+    if (inp.water(c) || k.inBlocked(c) || k.nearLane(c, 3) || k.houses.some((h) => DMath.hypot2(h.c[0] - c[0], h.c[1] - c[1]) < h.r + 4)) continue;
+    if (wood || rnd() < 0.35) out.poly('logs', rect(c[0], c[1], rnd() * Math.PI, 5, 1.2));
+    else out.poly('wagon', rect(c[0], c[1], rnd() * Math.PI, 4, 1.8));
+    k.houses.push({ c, r: 3 });
+  }
+  if (wood) k.forest(edge + 12, Math.max(edge + 40, R), 10, 0.5);
+  k.clumps(wood ? 4 : 1, edge + 10, R * 1.1);
 }
 
 /** Lanes from each track to a common centre, houses along them, fields with furrows around. */

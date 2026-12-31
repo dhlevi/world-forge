@@ -132,6 +132,10 @@ Water joins other water (mask4): draw the 16 frames with a shore edge on each si
 | `river_deep` | A deep river channel with current lines. | blocks, deep water | join (16), group water | #3a6f95 |
 | `hot_spring` | Steaming turquoise water over pale mineral, rimmed with orange and yellow. | walk, shallow water | join (16), group water | #6fb3b0 |
 | `black_water` | Still black water with an oily sheen and dead reeds. | walk, shallow water | join (16), group water | #2c3532 |
+| `pool_blue` | Clear water of a deep, bright blue, steaming, over pale stone. | walk, shallow water | join (16), group water | #2f7fb8 |
+| `pool_green` | Steaming water, emerald over pale mineral. | walk, shallow water | join (16), group water | #6fae5a |
+| `pool_yellow` | Shallow warm water over sulphur yellow crust. | walk, shallow water | join (16), group water | #e0c04a |
+| `pool_orange` | A film of warm water over ribbed mats of orange and rust. | walk, shallow water | join (16), group water | #d0782e |
 
 ## Ground: made outdoors
 
@@ -197,6 +201,8 @@ Seen from straight above, as in RimWorld: the top of the wall fills the tile. Al
 | `bars` | A barred gate in a cell wall, shut. | blocks, opens: bars_open | join (16), group wall | `#` #6a6560 |
 | `bars_open` | The barred gate swung open. | walk, opens: bars | join (16), group wall | `'` #6a6560 |
 | `wall_torch` | A burning torch in an iron sconce on a stone wall (the wall drawn as wall_stone, the flame over it); it lights the room. | blocks, hides | join (16), group wall | `*` #f0a040 |
+| `wall_felt` | Thick grey-white felt over a lattice, roped about in bands. | blocks, hides | join (16), group wall | `#` #d6cdb6 |
+| `wall_hide` | Sewn hides stretched over poles, a painted band along them. | blocks, hides | join (16), group wall | `#` #a87e52 |
 
 ## Stairs and ways down
 
@@ -416,7 +422,7 @@ Edges are drawn on a grid offset by half a tile: each **edge frame** is a 16 × 
 | Terrain | Frames | Its tiles | Draw |
 |---|---|---|---|
 | `edge_deep` | 14 | `water_deep`, `river_deep` | Deep water reaching into the shallows. |
-| `edge_shallow` | 14 | `water_shallow`, `river`, `hot_spring`, `black_water` | Shallow water lapping over deep. |
+| `edge_shallow` | 14 | `water_shallow`, `river`, `hot_spring`, `pool_blue`, `pool_green`, `pool_yellow`, `pool_orange`, `black_water` | Shallow water lapping over deep. |
 | `edge_mud` | 14 | `mud`, `marsh`, `ditch` | Wet mud and puddles at the water's edge. |
 | `edge_sand` | 14 | `sand`, `desert_sand`, `salt` | Sand spreading over the shallows, with a wet rim. |
 | `edge_earth` | 14 | `dirt`, `dry_earth`, `volcanic_soil`, `ash`, `blighted`, `mycelium`, `road`, `track`, `path`, `yard`, `field`, `garden_bed`, `vineyard`, `grave_ground`, `spoil` | Bare earth with a crumbling edge. |
@@ -632,6 +638,8 @@ Every building has a roof (its shape and material from its climate and use, as t
 | `thatch` | `roof_thatch_n`, `roof_thatch_e`, `roof_thatch_s`, `roof_thatch_w`, `roof_thatch_ridge_ew`, `roof_thatch_ridge_ns`, `roof_thatch_flat`, `roof_thatch_peak` | #bba070 |
 | `flat` | `roof_flat_n`, `roof_flat_e`, `roof_flat_s`, `roof_flat_w`, `roof_flat_ridge_ew`, `roof_flat_ridge_ns`, `roof_flat_flat`, `roof_flat_peak` | #d9c7a0 |
 | `turf` | `roof_turf_n`, `roof_turf_e`, `roof_turf_s`, `roof_turf_w`, `roof_turf_ridge_ew`, `roof_turf_ridge_ns`, `roof_turf_flat`, `roof_turf_peak` | #7f8f5a |
+| `felt` | `roof_felt_n`, `roof_felt_e`, `roof_felt_s`, `roof_felt_w`, `roof_felt_ridge_ew`, `roof_felt_ridge_ns`, `roof_felt_flat`, `roof_felt_peak` | #d6cdb6 |
+| `hide` | `roof_hide_n`, `roof_hide_e`, `roof_hide_s`, `roof_hide_w`, `roof_hide_ridge_ew`, `roof_hide_ridge_ns`, `roof_hide_flat`, `roof_hide_peak` | #a87e52 |
 
 ## Things on the ground
 
@@ -669,4 +677,4 @@ Small things scattered over open ground with no object on it, drawn only: they b
 
 ## Totals
 
-59 ground tiles, 204 objects and 16 decorations: 1554 frames in all with every variant and join drawn.
+63 ground tiles, 206 objects and 16 decorations: 1650 frames in all with every variant and join drawn.

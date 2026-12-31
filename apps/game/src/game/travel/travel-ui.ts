@@ -12,6 +12,9 @@ import { cap } from '../../util';
 type LL = [number, number];
 
 /** What kind of place an entry of the list is, in the order they are listed. */
+/** What a grove is said to be on the travel map (worker/place-layout.ts, `groveWord`). */
+export const groveNote = (kind?: string): string => (kind && /^an? /.test(kind) ? kind : /^hot/.test(kind ?? '') ? kind! : kind === 'sacred grove' ? 'a sacred grove' : 'a grove in the woods');
+
 export type GoKind = 'quest' | 'fire' | 'camp' | 'trap' | 'game' | 'magic' | 'settlement' | 'stead' | 'pass' | 'grove' | 'lair' | 'way';
 const ORDER: GoKind[] = ['quest', 'fire', 'camp', 'trap', 'game', 'magic', 'settlement', 'stead', 'pass', 'grove', 'lair', 'way'];
 /** The kinds in words, for the list. */
@@ -83,10 +86,10 @@ export function distWords(km: number): string {
  * What lies under the cursor, in words: the place there (as hovering would find it), or the land
  * (unknown, or open country), with how far and which way from the party.
  */
-export function cursorWords(party: LL, at: LL, place: { name: string; tier: string } | null, sign: string | null, fog: number): string {
+export function cursorWords(party: LL, at: LL, place: { name: string; tier: string; kind?: string } | null, sign: string | null, fog: number): string {
   const km = metres({ lon: party[0], lat: party[1] }, { lon: at[0], lat: at[1] }) / 1000;
   const where = km < 0.05 ? 'where the party stands' : `${distWords(km)} to the ${dirTo({ lon: party[0], lat: party[1] }, { lon: at[0], lat: at[1] })}`;
-  const what = sign ? cap(sign) : place ? `${place.name}, ${place.tier === 'lair' ? 'a place of ill repute' : place.tier === 'grove' ? 'a grove in the woods' : place.tier === 'pass' ? 'a pass over the mountains' : place.tier === 'stead' ? 'a homestead' : `a ${place.tier}`}` : fog === 0 ? 'Unknown country' : 'Open country';
+  const what = sign ? cap(sign) : place ? `${place.name}, ${place.tier === 'lair' ? 'a place of ill repute' : place.tier === 'grove' ? groveNote(place.kind) : place.tier === 'pass' ? 'a pass over the mountains' : place.tier === 'stead' ? 'a homestead' : `a ${place.tier}`}` : fog === 0 ? 'Unknown country' : 'Open country';
   return `${what}, ${where}.`;
 }
 

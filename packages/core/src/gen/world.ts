@@ -24,6 +24,8 @@ import { cultureMap } from '../names/culture-map';
 import { type CultureSet, setWorldCultures } from '../names/world-cultures';
 import { newWorldMask, type SpreadTrace } from './oldworld';
 import { chooseColonies } from './colonies';
+import { takenTowns } from './nomads';
+import { GENERATOR_VERSION, OLDEST_GEN } from '../version';
 import { NameBank } from '../names/names';
 import { CLIMATE, HYDROLOGY } from './config';
 import { DMath } from '../dmath';
@@ -43,6 +45,10 @@ export interface WorldParams {
   drift?: number;
   /** Fantasy races (elves, dwarves, halflings, orcs, lizardfolk) besides humans (default true). */
   races?: boolean;
+  /** How thickly the land is peopled (0.2..1.5; default 1). */
+  density?: number;
+  /** The generator's version to make it with (default the latest; version.ts). */
+  gen?: number;
   /** Optional elevation (m, W×H row-major from the north-west) replacing tectonics and erosion, e.g. real Earth. */
   heightmap?: Float32Array;
 }
@@ -81,6 +87,9 @@ export interface RasterWorld {
   culture: Uint8Array;
   /** The world's cultures, from which every thread rebuilds `CULTURES` (names/world-cultures.ts). */
   cultures: CultureSet;
+  /** The generator's version the world was made with, and how thickly it is peopled (1 the usual): for what is made later, region by region. */
+  gen: number;
+  density: number;
   /** 1 on New World land (sparse, tribal), 0 elsewhere (gen/oldworld.ts). */
   newWorld: Uint8Array;
   /** How the Old World spread from its heartland (for the Old & New World layer; see `SpreadTrace`). */
@@ -216,16 +225,20 @@ export function generateWorld(params: WorldParams, progress: ProgressFn = () => 
   const sampler = new DetailSampler({ seed: params.seed, W, H, height, lakeDepth, waterLevel }, new RiverIndex(rivers, params.seed));
   const spread: SpreadTrace = { reach: new Uint8Array(W * H), heartland: -1 };
   const newWorld = newWorldMask(g, { height, lakeDepth, temp: climate.temp, precip: climate.precip }, Math.max(0.2, Math.min(1, params.settled ?? 0.6)), params.seed, spread);
+  const gen = Math.max(OLDEST_GEN, Math.min(GENERATOR_VERSION, params.gen ?? GENERATOR_VERSION)), density = Math.max(0.2, Math.min(1.5, params.density ?? 1));
+  const cm = cultureMap(g, { height, temp: climate.temp, tempCold: climate.tempCold, precip: climate.precip, biome, newWorld }, params.seed, params.races !== false, gen);
+  const culture = cm.culture;
+  const nomad = new Uint8Array(W * H);
+  if (cm.specs.some((x) => x.nomad)) for (let c = 0; c < W * H; c++) nomad[c] = cm.specs[culture[c]]?.nomad ? 1 : 0;
   const { settlements, roads } = buildSettlements(g, {
-    height, temp: climate.temp, tempWarm: climate.tempWarm, precip: climate.precip, biome, lakeDepth, acc, flow, newWorld,
+    height, temp: climate.temp, tempWarm: climate.tempWarm, precip: climate.precip, biome, lakeDepth, acc, flow, newWorld, nomad, density,
   }, seedHash, sampler);
 
   progress('Names', 0.99);
-  const cm = cultureMap(g, { height, temp: climate.temp, tempCold: climate.tempCold, precip: climate.precip, biome, newWorld }, params.seed, params.races !== false);
-  const culture = cm.culture;
   const cultures: CultureSet = { seed: params.seed, drift: Math.max(0, Math.min(1, params.drift ?? 0.3)), races: params.races !== false, list: cm.specs };
   setWorldCultures(cultures);
   chooseColonies(g, settlements, culture, seedHash);
+  takenTowns(settlements, cm.specs, culture, g);
   const bank = new NameBank(params.seed);
   const regionOf = new Int32Array(W * H).fill(-1);
   const labels = nameWorld(g, { height, lakeDepth, biome, culture }, bank, settlements, rivers, roads, sampler, regionOf);
@@ -314,6 +327,8 @@ export function generateWorld(params: WorldParams, progress: ProgressFn = () => 
       koppen,
       culture,
       cultures,
+      gen,
+      density,
       newWorld,
       spread,
       special: sf.special,

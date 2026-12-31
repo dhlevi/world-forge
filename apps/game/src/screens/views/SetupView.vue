@@ -8,11 +8,12 @@ const app = props.screen.app;
 const st = app.state;
 const ui = props.screen.state;
 
-const SLIDERS: { field: 'landFraction' | 'plates' | 'erosion' | 'settled' | 'drift'; label: string; min: number; max: number; step: number }[] = [
+const SLIDERS: { field: 'landFraction' | 'plates' | 'erosion' | 'settled' | 'density' | 'drift'; label: string; min: number; max: number; step: number }[] = [
   { field: 'landFraction', label: 'Land', min: 0.1, max: 0.8, step: 0.01 },
   { field: 'plates', label: 'Tectonic plates', min: 3, max: 40, step: 1 },
   { field: 'erosion', label: 'Erosion', min: 0, max: 1, step: 0.05 },
   { field: 'settled', label: 'Settled', min: 0.2, max: 1, step: 0.05 },
+  { field: 'density', label: 'Population', min: 0.2, max: 1.5, step: 0.05 },
   { field: 'drift', label: 'Language drift', min: 0, max: 1, step: 0.05 },
 ];
 
@@ -27,7 +28,7 @@ async function loadFile(e: Event): Promise<void> {
     <h2 class="screen-title">A new world</h2>
     <section class="card">
       <label>Seed
-        <span class="row"><input v-model="st.settings.seed" class="grow" @keyup.enter="app.makeWorld()" /><button @click="screen.randomSeed()">Random</button></span>
+        <span class="row"><input v-model="st.settings.seed" class="grow" @keyup.enter="app.newWorld()" /><button @click="screen.randomSeed()">Random</button></span>
       </label>
       <label>Detail
         <select v-model.number="st.settings.resolution">
@@ -43,7 +44,7 @@ async function loadFile(e: Event): Promise<void> {
         </label>
       </div>
       <div class="row">
-        <button class="primary" @click="app.makeWorld()">Make the world</button>
+        <button class="primary" @click="app.newWorld()">Make the world</button>
         <button v-if="desktop" @click="app.openWorldFile()">Load a world file…</button>
         <label v-else class="file">Load a world file<input type="file" accept=".world,.json,application/json" @change="loadFile" /></label>
         <button @click="app.toTitle()">Back</button>

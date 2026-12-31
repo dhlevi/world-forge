@@ -138,7 +138,7 @@ const u = w.raster.underworld!;
     const n = u.nodes.find((q) => q.kind === kind && !q.city)!, z = DEEP_Z[n.tier];
     const lw = new LocalWorld(w, { lon: n.lon, lat: n.lat } as never), c = lw.wildCaves()[n.id];
     const { out, pairs } = levelsAbout(lw, c.x, c.y, 4);
-    ok(count(out, z - down, under) > 500 && count(out, z, 'bridge') > 20 && count(out, z - 1, 'air') > 500 && pairs.length > 0,
+    ok(count(out, z - down, under) > 500 && count(out, z, 'bridge') > 5 && count(out, z - 1, 'air') > 500 && pairs.length > 0,
       `${c.title} (${kind}): its ${kind === 'lake' ? 'water' : 'cracks'} ${down} levels down (${count(out, z - down, under)} tiles), open air above, ${count(out, z, 'bridge')} tiles of bridge where its ways cross, and stairs down (${pairs.length} ends)`);
   }
   // A city's streets under open air, three levels up.

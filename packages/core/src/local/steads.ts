@@ -230,7 +230,7 @@ export class Steads {
         const c = lw.frame.fromLL(s.lon, s.lat);
         km = Math.min(km, (DMath.hypot2(c[0] - mx, c[1] - my) - s.radiusM) / 1000);
       }
-      if (km < 0.4 || roll >= steadOdds(km)) continue;
+      if (km < 0.4 || roll >= steadOdds(km) * (lw.world.raster.density ?? 1)) continue;
       if (this.avoid.some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) < STEAD_AVOID)) continue;
       const walls = this.ground(x, y, r());
       if (!walls || !this.wayOut(x, y)) continue;

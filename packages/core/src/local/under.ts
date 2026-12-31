@@ -22,6 +22,7 @@
  * Pure and deterministic: a place is laid out from its site and the land's height alone, so every
  * chunk that holds a part of it agrees.
  */
+import { isSpring, type Wonder, wonderOf } from '../lairs/wonders';
 import { type DLevel, type Dungeon, type DungeonKind, type DungeonSite, CHANNEL, FLOOR, GROUND, PIT, RUBBLE, VOID, WATER } from '../dungeons/core';
 import { dungeon } from '../dungeons/kinds';
 import { lairMap } from '../lairs/lair';
@@ -1039,6 +1040,14 @@ export function placeHazards(p: UnderPlan): void {
   });
 }
 
+/** What the groves worth finding are made of (lairs/wonders.ts): their floor, paths, water, trees, what grows in them, and what stands in the keeper's hut. */
+const GROVE_LOOK: Partial<Record<Wonder, { floor?: string; path?: string; water?: string; trees?: string[]; small?: string[]; tufts?: string[]; hut?: string }>> = {
+  druid: { trees: ['tree_broadleaf', 'tree_broadleaf', 'tree_broadleaf', 'tree_birch'], tufts: ['ferns', 'flowers'], hut: 'rack' },
+  dryad: { floor: 'moss', trees: ['tree_birch', 'tree_birch', 'tree_broadleaf'], tufts: ['ferns', 'flowers', 'flowers'] },
+  witch: { floor: 'moss', path: 'planks', water: 'black_water', trees: ['tree_dead', 'tree_broadleaf', 'tree_dead', 'gallows_tree'], small: ['mushrooms'], tufts: ['mushrooms', 'reeds', 'glowcap', 'ferns'], hut: 'cauldron' },
+  oasis: { trees: ['tree_palm'], tufts: ['flowers', 'bush', 'tall_grass'] },
+};
+
 /**
  * Lays out a grove (lairs/lair.ts, a glade) about tile `ent` on the land's surface (backlog: groves):
  * its clearings opened to grass, its paths worn, the forest round them as trees, its pools and its
@@ -1056,7 +1065,9 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
   const at = (p: number[]): [number, number] => [ox + Math.floor(p[0] / TILE), oy + Math.floor(p[1] / TILE)];
   const { edits, set } = surfaceEdits();
   const dry = site.tags.includes('dry'), oasis = site.tags.includes('oasis');
-  const grass = G(dry ? 'grass_dry' : 'grass_lush'), path = G('path'), shallow = G('water_shallow');
+  // The places worth finding (lairs/wonders.ts) have ground, water and trees of their own.
+  const won = wonderOf(site.tags), spring = isSpring(won), look = won ? GROVE_LOOK[won] : undefined;
+  const grass = G(spring ? 'sinter' : look?.floor ?? (dry ? 'grass_dry' : 'grass_lush')), path = G(look?.path ?? 'path'), shallow = G(look?.water ?? 'water_shallow');
   // Ground: the clearings and paths, and the forest left as it is (its trees placed below).
   for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
     const p = [(i + 0.5) * TILE, (j + 0.5) * TILE];
@@ -1073,9 +1084,10 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
   };
   for (const t of m.trees) {
     const [x, y] = at(t.p);
-    if (x >= ox && y >= oy && x < ox + tw && y < oy + th && !edits.get(`${x},${y}`)) set(x, y, { object: O(oasis ? 'tree_palm' : t.shade < 0.25 ? 'tree_conifer' : 'tree_broadleaf') });
+    if (x >= ox && y >= oy && x < ox + tw && y < oy + th && !edits.get(`${x},${y}`)) set(x, y, { object: O(look?.trees ? look.trees[Math.floor(t.shade * look.trees.length) % look.trees.length] : oasis ? 'tree_palm' : t.shade < 0.25 ? 'tree_conifer' : 'tree_broadleaf') });
   }
-  for (const f of m.flowers) put(f.p, 'flowers', true);
+  for (const [i, f] of m.flowers.entries()) put(f.p, look?.small ? look.small[i % look.small.length] : 'flowers', true);
+  if (look?.tufts) for (const [i, p] of m.tufts.entries()) if (i % 9 === 0) put(p, look.tufts[i % look.tufts.length], true);
   for (const r of m.rocks) if (r.length) put([r.reduce((a, q) => a + q[0], 0) / r.length, r.reduce((a, q) => a + q[1], 0) / r.length], 'boulder', true);
   for (const s of m.stones) put(s.p, 'menhir', true);
   for (const w of m.ruins) {
@@ -1096,7 +1108,23 @@ export function planGrove(site: LairSite, ent: [number, number], land: UnderLand
         else set(cx + dx, cy + dy, { object: 0, ground: G('floor_earth'), area: `${title}: hut` });
       }
       set(cx, cy, { object: O('hearth') });
+      // Lived in, by a druid or a witch.
+      if (look?.hut) {
+        set(cx - rw + 1, cy - rh + 1, { object: O('straw') });
+        set(cx + rw - 1, cy - rh + 1, { object: O(look.hut) });
+      }
     }
+  }
+  // Springs: their waters one over another, their vents, and the mound they have built.
+  if (spring) for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+    const p: [number, number] = [(i + 0.5) * TILE, (j + 0.5) * TILE], x = ox + i, y = oy + j;
+    if (!m.open(p)) continue;
+    const pool = [...(m.pools ?? [])].reverse().find((q) => inLoops(q.loops, p));
+    set(x, y, { ...(pool ? { ground: G(pool.ground) } : {}), elevM: Math.round(land.heightAt(x, y)) + (m.rise?.(p) ?? 0) });
+  }
+  for (const v of m.vents ?? []) {
+    const [x, y] = at(v);
+    set(x, y, { ground: G('sinter'), object: O('geyser') });
   }
   if (m.camp) {
     put(m.camp.fire, 'campfire', true);

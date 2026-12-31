@@ -6,10 +6,17 @@
  */
 import { lairMap } from '@worldforge/core/lairs/lair';
 import type { LairSite } from '@worldforge/core/lairs/base';
+import { wonderOf, WONDERS } from '@worldforge/core/lairs/wonders';
 import type { PlaceLayout } from './protocol';
 
 /** Every so many points of an outline kept (the travel map is drawn small). */
 const EVERY = 3;
+
+/** What a grove is, for the travel map: one of the places worth finding (core lairs/wonders.ts), or any grove. */
+export function groveWord(site: LairSite): string {
+  const w = wonderOf(site.tags);
+  return w ? WONDERS[w].word : 'grove';
+}
 
 export function placeLayout(site: LairSite): PlaceLayout {
   const m = lairMap(site);
@@ -19,6 +26,7 @@ export function placeLayout(site: LairSite): PlaceLayout {
     clearings: m.outlines.map(thin),
     paths: [...m.paths.map(thin), ...(m.trail ? [thin(m.trail)] : [])],
     water: [...m.water.map(thin), ...(m.stream ? [thin(m.stream.pts)] : [])],
+    ...(m.pools ? { pools: m.pools.map((p) => ({ colour: p.colour, loops: p.loops.map(thin) })) } : {}),
     things: [
       ...m.things.filter((t) => t.kind !== 'boat').map((t) => ({ kind: t.kind as Exclude<typeof t.kind, 'boat'>, at: at(t.p), w: t.w, h: t.h })),
       ...m.stones.map((s) => ({ kind: 'stone' as const, at: at(s.p), w: s.w, h: s.h })),

@@ -494,6 +494,8 @@ export interface PlaceLayout {
   things: { kind: 'hut' | 'shrine' | 'altar' | 'well' | 'stone' | 'tree' | 'camp' | 'bridge'; at: [number, number]; w: number; h: number }[];
   w: number;
   h: number;
+  /** The waters of hot springs, each over those before it. */
+  pools?: { colour: string; loops: [number, number][][] }[];
   /** A mountain pass: its open ground is a shelf of rock and scree, not a clearing of grass. */
   pass?: boolean;
 }

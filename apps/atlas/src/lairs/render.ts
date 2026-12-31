@@ -352,7 +352,7 @@ function drawGlade(g: Ctx2D, m: LairMap, o: LairDrawOpts): void {
   // Forest floor, then the clearing: mossy violet under the fungi, grey and sickly in cursed woods.
   g.fillStyle = fungal ? '#6f6a7e' : cursed ? '#7c7a66' : dry ? '#a9a76f' : '#93a86b';
   g.fillRect(0, 0, m.W, m.H);
-  g.fillStyle = fungal ? '#c9c6b4' : cursed ? '#bdb89a' : dry ? '#e4d9a6' : '#d6dfa3';
+  g.fillStyle = m.pools ? '#e6dfc6' : fungal ? '#c9c6b4' : cursed ? '#bdb89a' : dry ? '#e4d9a6' : '#d6dfa3';
   path(g, m.outlines);
   g.fill('evenodd');
   g.strokeStyle = dry ? 'rgba(120,100,50,0.35)' : 'rgba(70,90,40,0.35)';
@@ -387,6 +387,24 @@ function drawGlade(g: Ctx2D, m: LairMap, o: LairDrawOpts): void {
     g.fill();
   }
   drawWater(g, m, o);
+  // Hot springs (core lairs/wonders.ts): their coloured waters, and the geysers' vents.
+  for (const p of m.pools ?? []) {
+    g.fillStyle = p.colour;
+    g.strokeStyle = 'rgba(90,70,40,0.45)';
+    g.lineWidth = 0.2;
+    path(g, p.loops);
+    g.fill('evenodd');
+    g.stroke();
+  }
+  for (const v of m.vents ?? []) {
+    g.fillStyle = '#f4f0e6';
+    g.strokeStyle = INK;
+    g.lineWidth = 0.2;
+    g.beginPath();
+    g.arc(v[0], v[1], 1.1, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+  }
   if (o.grid) {
     g.save();
     path(g, m.outlines);

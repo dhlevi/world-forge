@@ -23,6 +23,8 @@ export interface CultureSpec {
   lat: number;
   nw: boolean;
   env: CultureEnv;
+  /** They live in camps, and go with their herds or the game (gen/nomads.ts). */
+  nomad?: boolean;
   /** A people of the Underworld (gen/deep-peoples.ts), added after the surface's. */
   deep?: boolean;
 }
@@ -34,6 +36,12 @@ export interface CultureSet {
   list: CultureSpec[];
 }
 
+/** What a nomad people lives in (the settled of its kind have their own: names/bundles). */
+const CAMPS: Record<string, string> = {
+  steppe: 'felt yurts on lattice frames, up in an hour and gone in another', woodland: 'tall hide tents on long poles, that go where the game goes',
+  orcish: 'hide tents about a great fire, and a palisade where they mean to stay', desert: 'low black tents of goat hair, near the wells',
+};
+
 let current = '';
 let races = true;
 /** Whether this world has fantasy races besides humans. */
@@ -41,7 +49,7 @@ export const fantasyRaces = () => races;
 
 /** Builds the world's cultures into `CULTURES` (cheap; languages fill their dictionaries on demand). */
 export function setWorldCultures(set: CultureSet): void {
-  const key = `${set.seed}|${set.drift}|${set.races !== false}|${set.list.map((s) => `${s.template},${s.lon.toFixed(2)},${s.lat.toFixed(2)}`).join(';')}`;
+  const key = `${set.seed}|${set.drift}|${set.races !== false}|${set.list.map((s) => `${s.template},${s.lon.toFixed(2)},${s.lat.toFixed(2)}${s.nomad ? 'n' : ''}`).join(';')}`;
   if (key === current) return;
   current = key;
   races = set.races !== false;
@@ -89,7 +97,7 @@ export function setWorldCultures(set: CultureSet): void {
     const festivals = traits.customs.festivals.map((fe) => ({ english: fe.en, native: cap(fe.words.map((w) => language.word(w).spell).join(' ')) }));
     out.push({
       ...plainCulture(tpl, k, spec.template), name, people: `the ${name}`, endonym: root, endonymIpa: language.toIpa(root),
-      language, ethos: traits.ethos, traditions: traits.traditions, customs: { ...traits.customs, festivals }, mods: traits.mods, nw: spec.nw, hearth: [spec.lon, spec.lat], env: spec.env,
+      language, ethos: traits.ethos, traditions: traits.traditions, customs: { ...traits.customs, ...(spec.nomad ? { architecture: CAMPS[tpl.id] ?? 'hide tents, pitched in rings' } : {}), festivals }, ...(spec.nomad ? { nomad: true } : {}), mods: traits.mods, nw: spec.nw, hearth: [spec.lon, spec.lat], env: spec.env,
       family: f, substrate: -1, ...(spec.deep ? { deep: true } : {}),
     });
   });

@@ -122,6 +122,7 @@ const TRADES: Record<string, string[]> = {
   keep: ['man-at-arms', 'groom', 'cook', 'laundress'],
   camp: ['soldier', 'camp follower', 'sutler', 'farrier'],
   tribal: ['hunter', 'gatherer', 'potter', 'basket-weaver', 'canoe-maker', 'healer'],
+  nomad: ['horse-herd', 'horse-herd', 'shepherd', 'goatherd', 'hunter', 'felt-maker', 'saddler', 'bowyer', 'healer', 'weaver'],
   prison: ['turnkey', 'guard', 'cook'],
   order: ['brother of the order', 'servant'],
   shrine: ['hermit', 'pilgrim guide'],
