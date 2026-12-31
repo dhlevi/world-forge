@@ -50,12 +50,15 @@ import { applySave, exportSave, makeSave, writeSave, type Dead, type SaveFile } 
 import type { RouteOptions } from '@worldforge/core/local/travel';
 import { Travel } from './travel/travel';
 import { Fights } from './combat/fights';
+import { MonsterPowers } from './combat/powers';
 import { Justice } from './law/justice';
 import { Quests } from './quests';
 import { Life } from './story/life';
 import { Events } from './events';
 import { Menaces } from './story/menaces';
 import { Rivals } from './story/rivals';
+import { Service } from './story/service';
+import { Cataclysms } from './story/cataclysm';
 import { Contracts } from './story/contracts';
 import { Below } from './below/below';
 import { Deep } from './deep/deep';
@@ -349,6 +352,8 @@ export class PlaySession {
   readonly law = new Law();
   /** The wanderer's fights: blows, yielding, shooting (game/combat/fights.ts). */
   readonly fights = new Fights(this);
+  /** What some monsters do past their blows (game/combat/powers.ts). */
+  readonly powers = new MonsterPowers(this);
   /** The wanderer's body: sleep, washing, wounds, fainting, collapse, death (game/wanderer/body-care.ts). */
   readonly body = new BodyCare(this);
   /** The ground underfoot: wet, mud and ice (game/wanderer/footing.ts). */
@@ -381,6 +386,10 @@ export class PlaySession {
   readonly rivals = new Rivals(this);
   /** The great foes at work in the world (game/story/menaces.ts). */
   readonly menaces = new Menaces(this);
+  /** The wanderer in the service of one of them (game/story/service.ts). */
+  readonly service = new Service(this);
+  /** What is to end the world, unless someone stops it (game/story/cataclysm.ts). */
+  readonly cataclysm = new Cataclysms(this);
   /** Work the wanderer has put up for them (game/story/contracts.ts). */
   readonly contracts = new Contracts(this);
   /** The numbered places of caves, dungeons, groves and caverns: told, stocked (game/below/below.ts). */
@@ -727,7 +736,7 @@ export class PlaySession {
     this.strife = new Strife(this.people);
     // The animals about (world/fauna.ts), their noises and tracks, and the wanderer's snares (world/hunting.ts).
     const askA = world.requestAnimals;
-    this.fauna = new Fauna(askA ? (x, y, t, w, z) => askA(x, y, t, w, z, this.curses.lifted.size ? this.curses.liftedRecord() : undefined) : () => Promise.resolve({ groups: [], radius: 0 }), this.people.tracks);
+    this.fauna = new Fauna(askA ? (x, y, t, w, z) => askA(x, y, t, w, z, this.curses.lifted.size ? this.curses.liftedRecord() : undefined, this.cataclysm.harsh()) : () => Promise.resolve({ groups: [], radius: 0 }), this.people.tracks);
     // The hooks of the game, the bubble's people, fights and beasts (game/session-wiring.ts).
     wireGame(this);
     wireBubble(this);
@@ -1178,7 +1187,9 @@ export class PlaySession {
     this.climateAt = [lon, lat];
     background(
       this.world.climate(lon, lat).then((c) => {
-        this.weather.setPlace(lon, lat, this.curses.climate(c));
+        // (And what lies on the world, over all: game/story/cataclysm.ts.)
+        const own = this.curses.climate(c);
+        this.weather.setPlace(lon, lat, this.cataclysm.climate(lon, lat, own), own);
         this.applySky(this.weather.sky(this.game.time));
       }),
       'the game',
@@ -1240,7 +1251,10 @@ export class PlaySession {
       this.rivals.tick(t);
       this.contracts.tick(t);
     },
-    menaces: (t) => this.menaces.tick(t),
+    menaces: (t) => {
+      this.menaces.tick(t);
+      this.cataclysm.tick(t);
+    },
     burnables: (t) => this.burnables.tick(t),
     fires: (t) => this.fires.tick(t),
     oils: (t) => this.oils.tick(t),

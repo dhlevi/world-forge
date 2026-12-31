@@ -597,6 +597,17 @@ A species drawn facing east only is turned about for west. A species with no art
 | troll (`troll`) | `animal_troll_<facing>`, `_walk_` | biped, large | A grey, warty giant twice the height of a man, with arms to its knees. |
 | giant spider (`giant_spider`) | `animal_giant_spider_<facing>`, `_walk_` | quad, large | A black spider the size of a pony, its legs bristling, its fangs wet. |
 | striga (`striga`) | `animal_striga_<facing>`, `_walk_` | biped, medium | A hairless, long-fanged thing in the shape of a woman, grey as ash, hunched and quick. |
+| wendigo (`wendigo`) | `animal_wendigo_<facing>`, `_walk_` | biped, large | A starved giant, grey skin over bare bone, a stag's antlers on its skull and its lips gnawed away. |
+| banshee (`banshee`) | `animal_banshee_<facing>`, `_walk_` | biped, medium | A pale woman in grave-clothes, her hair adrift as if in water, her mouth open wider than a mouth goes. |
+| leshen (`leshen`) | `animal_leshen_<facing>`, `_walk_` | biped, large | A thing of bark and roots taller than a cottage door, a stag's skull for a head, crows about its shoulders. |
+| owlbear (`owlbear`) | `animal_owlbear_<facing>`, `_walk_` | quad, large | A great bear with an owl's round face and hooked beak, feathers thick on its neck and shoulders. |
+| griffon (`griffon`) | `animal_griffon_<facing>`, `_walk_`, `_fly_` | quad, large | A lion's body behind an eagle's head and wings, its beak as long as a forearm. |
+| bog hag (`bog_hag`) | `animal_bog_hag_<facing>`, `_walk_` | biped, medium | A bent green-skinned crone with arms too long for her and weed in her hair, water running from her rags. |
+| cockatrice (`cockatrice`) | `animal_cockatrice_<facing>`, `_walk_` | bird, small | A gaunt cock with a serpent's scaled tail and leathery wings, its comb the red of raw meat. |
+| basilisk (`basilisk`) | `animal_basilisk_<facing>`, `_walk_` | quad, large | A squat lizard as long as a cart, eight-legged and thick-scaled, its pale eyes lidded like a toad's. |
+| bugbear (`bugbear`) | `animal_bugbear_<facing>`, `_walk_` | biped, medium | A shaggy goblin grown as tall as a man and twice as broad, a spiked club in its fist, making no sound at all. |
+| slime (`slime`) | `animal_slime_<facing>`, `_walk_` | small, medium | A quivering heap of green jelly, half-eaten things turning slowly in it. |
+| treant (`treant`) | `animal_treant_<facing>`, `_walk_` | biped, huge | An old tree that is not a tree: bark in folds like a face, roots for feet, moss down its back. |
 | barrow-wight (`barrow_wight`) | `animal_barrow_wight_<facing>`, `_walk_` | biped, medium | A dead chieftain in rotten mail, cold light in his eyes, a sword in his bony hand. |
 | giant rat (`giant_rat`) | `animal_giant_rat_<facing>`, `_walk_` | small, small | A rat the size of a dog, scabbed and yellow-toothed. |
 | kobold (`kobold`) | `animal_kobold_<facing>`, `_walk_` | biped, small | A small scaly creature with a dog's face, in a scrap of hide, a sharpened stick in its claws. |

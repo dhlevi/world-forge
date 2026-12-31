@@ -202,7 +202,7 @@ export class Events {
       out.push([k, WAYFARER_W[k]]);
     }
     // Those a great foe has burnt out of their homes (game/story/menaces.ts).
-    if (where === 'road' && this.s.menaces.flight() && (this.last.refugees ?? -1e12) <= now - AGAIN_D * 86400) out.push(['refugees', REFUGEES_W]);
+    if (where === 'road' && (this.s.menaces.flight() || this.s.cataclysm.flight()) && (this.last.refugees ?? -1e12) <= now - AGAIN_D * 86400) out.push(['refugees', REFUGEES_W]);
     // Bounty hunters, on the roads and in the wilds of the realm whose gaol the wanderer broke out of (J4).
     const f = this.s.prison.fugitive;
     if (f && where !== 'town' && (!f.realm || f.realm.id === this.s.desertion.here()?.id) && (this.last.hunters ?? -1e12) <= now - HUNTERS_AGAIN_D * 86400) out.push(['hunters', HUNTERS_W]);

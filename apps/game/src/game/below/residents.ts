@@ -40,16 +40,16 @@ const RITES_S = 3600;
 
 /** Who moves into a cleared room, by the kind of place. */
 const NEWCOMERS: Record<string, string[]> = {
-  crypt: ['skeleton', 'ghoul', 'wraith', 'barrow_wight'],
+  crypt: ['skeleton', 'ghoul', 'wraith', 'barrow_wight', 'banshee'],
   catacomb: ['skeleton', 'ghoul', 'wraith'],
-  sewer: ['giant_rat', 'sewer_leech', 'drowned_dead'],
-  cave: ['wolf', 'brown_bear', 'giant_spider', 'cave_lizard', 'troll'],
+  sewer: ['giant_rat', 'sewer_leech', 'drowned_dead', 'slime'],
+  cave: ['wolf', 'brown_bear', 'giant_spider', 'cave_lizard', 'troll', 'bugbear', 'basilisk', 'slime'],
   deep: ['giant_spider', 'cave_lizard', 'troll'],
   mine: ['giant_centipede', 'giant_spider', 'cave_lizard', 'ghoul'],
-  grove: ['wolf', 'boar', 'brown_bear', 'giant_spider'],
+  grove: ['wolf', 'boar', 'brown_bear', 'giant_spider', 'owlbear', 'bugbear'],
   pass: ['wolf', 'brown_bear'],
   tower: ['giant_spider', 'giant_rat', 'ghoul'],
-  ruin: ['giant_rat', 'wolf', 'giant_spider'],
+  ruin: ['giant_rat', 'wolf', 'giant_spider', 'bugbear', 'cockatrice'],
 };
 /** People who take places, by kind: their chance in a hundred (more far from the towns), and who. */
 const PEOPLE_MOVE: Record<string, { chance: number; who: string[] }> = {

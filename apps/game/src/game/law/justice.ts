@@ -36,7 +36,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Pick<PlaySession, 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'deck' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Pick<PlaySession, 'service' | 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'deck' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -69,6 +69,7 @@ export class Justice {
       this.crime('assault', r);
     }
     r.harmedBy = 'player';
+    this.s.service.struck(r);
   }
 
   /** One setting on another to kill or rob, or a were in its frenzy: no crime to strike or slay. */
@@ -111,6 +112,7 @@ export class Justice {
     // A life taken, as the faith judges it (docs/design/religion.md, R3): murder a sin, a robber killed a foe struck down.
     if (by) this.s.devotion.deed(r.p.template === 'bandit' ? 'killFoe' : 'murder');
     if (by && r.p.template === 'bandit') {
+      this.s.service.struck(r, true);
       this.s.law.deed(this.settlement(), 'killed a robber', 5, g.time);
       this.s.factions.toward(r, -15, 'killed one of theirs');
       const town = this.settlement();
@@ -372,7 +374,7 @@ export class Justice {
     const victimTells = !healthOf(victim, g.time).dead;
     for (const w of seen) this.s.people.opinions.add(w.p.id, w.p.name, `saw you commit ${CRIME_WORDS[kind]}`, kind === 'murder' ? -50 : -25, g.time, 60, false);
     // The victim's factions know of it (they live to tell, or their own find them): game/law/factions.ts.
-    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5, unbranding: 3, poisoning: 20, poison_carried: 3, heresy: 5, arson: 30, escape: 5, indecency: 2, evasion: 0, piracy: 25 }[kind] ?? 5), CRIME_WORDS[kind]);
+    if (seen.length || victimTells) this.s.factions.toward(victim, -({ assault: 15, theft: 10, murder: 40, livestock: 10, resisting: 5, debt: 8, burglary: 10, trespass: 3, smuggling: 3, desertion: 5, witchcraft: 5, sorcery: 5, unbranding: 3, poisoning: 20, poison_carried: 3, heresy: 5, arson: 30, escape: 5, indecency: 2, evasion: 0, piracy: 25, outlawry: 10 }[kind] ?? 5), CRIME_WORDS[kind]);
     // Those who saw it come to the victim's aid, or scatter crying for the watch (world/strife.ts).
     const inv = this.s.player?.get(Inventory);
     if (kind !== 'theft') this.s.strife.witnessed(seen, victim, g, !!(inv && armsOf(inv).weapon));
@@ -836,7 +838,7 @@ export class Justice {
    */
   roadside(st: RouteStep): void {
     // Bandits on the ways about this month (E4: game/economy/markets.ts) make robbers likelier.
-    const p = Math.min(1, (st.banditry ?? 0) * (this.s.markets.banditsNear(...this.s.travel.party()) ? BANDITS_X : 1));
+    const p = Math.min(1, (st.banditry ?? 0) * (this.s.markets.banditsNear(...this.s.travel.party()) ? BANDITS_X : 1) * this.s.service.road());
     if (p <= 0 || this.s.state.dead) return;
     // A safe road prayed for and granted (docs/design/religion.md, R2: game/faith/devotion.ts).
     if (this.s.player?.get(Devotion)?.has('road', this.s.game.time)) return;

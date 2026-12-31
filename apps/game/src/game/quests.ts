@@ -224,7 +224,7 @@ export class Quests implements QuestEngine {
     const posting = (p: SitePlace) => TEMPLATES.filter((t) => t.posts && new RegExp(t.posts).test(p.role ?? p.kind));
     const posters = site.places.filter((p) => posting(p).length).map((p) => ({ p, k: rnd() })).sort((a, b) => a.k - b.k).map((x) => x.p);
     // A great foe at work about: that comes first (game/story/menaces.ts).
-    const out: Quest[] = this.s.menaces.notices(site).map((q) => this.known(q)), n = 3 + Math.floor(rnd() * 3) + out.length;
+    const out: Quest[] = [...this.s.cataclysm.notices(site), ...this.s.menaces.notices(site)].map((q) => this.known(q)), n = 3 + Math.floor(rnd() * 3) + out.length;
     // The watch's bounty on a vampire or a were seen in the town (game/magic/sightings.ts) goes up first, at the first place that posts it.
     const giverOf = (p: SitePlace): RoleRef => ({ kind: 'place', id: p.id, placeId: p.id, name: placeName(p.name), siteId: site.id, siteName: site.name, lon: p.lon, lat: p.lat });
     for (const t of TEMPLATES.filter((x) => x.urgent && x.posts)) {
@@ -347,6 +347,7 @@ export class Quests implements QuestEngine {
     if (no) return no;
     q.state = 'failed';
     this.fact(q, { act: 'gave-up' });
+    this.s.service.failed(q);
     this.dropItems(q);
     return null;
   }
@@ -619,7 +620,10 @@ export class Quests implements QuestEngine {
       const { who, place } = this.giverOf(q);
       if (who || place) this.s.factions.workFor(who, place, Math.max(5, q.reward.regard));
     }
-    if (q.words.menace && cut > 0) this.s.menaces.helped(q.words.menace, q.template);
+    // Against a great foe, or for one (game/story/service.ts: whatever came of it, they hear).
+    this.s.service.done(q);
+    this.s.cataclysm.done(q);
+    if (q.words.menace && cut > 0 && !q.template.startsWith('sv_')) this.s.menaces.helped(q.words.menace, q.template);
     this.dropItems(q);
     const outcome = q.parts.map((p) => p.outcome).filter(Boolean).pop();
     this.fact(q, { act: 'done', pay, what: met.join(','), why: outcome });
@@ -633,6 +637,7 @@ export class Quests implements QuestEngine {
     q.state = state;
     q.beat = null;
     this.fact(q, { act: state, why });
+    if (state !== 'waived') this.s.service.failed(q);
     this.dropItems(q);
     if (q.escort) releaseWard(this, q);
     this.g.say(state === 'expired' ? `The time for "${q.title}" has run out.` : state === 'waived' ? `${cap(why)}: "${q.title}" is settled.` : state === 'failed' ? `${cap(why)}: "${q.title}" has failed.` : `${cap(why)}: "${q.title}" is no more.`);
@@ -953,6 +958,8 @@ export function questFame(q: Quest): [RepType, number][] {
   const types = new Set(q.parts.flatMap((p) => p.tasks.map((k) => k.type)));
   const big = q.level === 'task' || q.level === 'job' ? 1 : q.level === 'chapter' ? 2 : 3;
   if (q.template === 'bb_campaign') return [['hero', 12], ['warrior', 10]];
+  // (A great foe's own work: what is seen of it is told by game/story/service.ts.)
+  if (q.template.startsWith('sv_')) return [['criminal', 0]];
   if (q.template.startsWith('tpl_')) return [['hero', big]];
   const tpl = TEMPLATE_BY_ID.get(q.template);
   if (tpl?.rogue) return [['criminal', 3 * big]];

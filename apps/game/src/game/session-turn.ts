@@ -47,6 +47,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   if (!aboard) {
     ps.rivals.turn();
     ps.menaces.turn();
+    ps.cataclysm.turn();
     ps.events.run();
   }
   const asking = aboard ? null : ps.quests.prepareHere();
@@ -76,6 +77,7 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
   if (!aboard) ps.wild.run();
   // The animals, and the snares set for them.
   if (!aboard) ps.fauna.update(game, ps.senses.presence());
+  if (!aboard) ps.powers.run();
   ps.hunt.update();
   // Herb patches near by noticed, and those noticed shown as they stand (game/field/herbs.ts).
   ps.herbs.run();

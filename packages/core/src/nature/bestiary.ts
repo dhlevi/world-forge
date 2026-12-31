@@ -185,6 +185,9 @@ export const CREATURES: Creature[] = [
   B('monkey', 'beast', ['jungle', 'tropical'], 1, 'small', 'common', 'bold, and light-fingered', 'Troops in the treetops that throw what they do not want, and want what you have.', ['climbs', 'steals'], ['fur']),
   B('baboon', 'beast', ['grass', 'arid', 'tropical', 'mountain'], 3, 'medium', 'common', 'quarrelsome', 'Dog-faced apes that go about in gangs, post sentries, and have a leopard\'s teeth.', ['fights in troops', 'long fangs', 'climbs'], ['fur', 'fangs'], { needs: ['tropical'], world: 'old' }),
   B('gorilla', 'beast', ['jungle'], 3, 'large', 'uncommon', 'gentle, unless you stare', 'Great black apes of the deep forest, that live in families and beat their chests at strangers. It is meant as a warning, and should be taken as one.', ['great strength', 'false charges'], ['nothing the forest folk will let you take'], { needs: ['jungle'], world: 'old' }),
+  // (N59: last, so that what each region had before stays as it was.)
+  B('bugbear', 'humanoid', ['forest', 'mountain', 'temperate'], 3, 'medium', 'uncommon', 'patient', 'The goblins\' great shaggy cousins, who wait by the paths at night and make no sound.', ['ambushes', 'moves without a sound', 'great strength'], [], { night: true }),
+  B('treant', 'fey', ['forest', 'temperate'], 4, 'huge', 'rare', 'slow to anger', 'Old trees that woke long ago and never quite slept again; they walk the deep woods and tend them.', ['stands unseen among trees', 'great strength', 'speaks with trees'], ['heartwood'], { needs: ['forest'] }),
 ];
 
 export interface RegionCreature extends Creature {

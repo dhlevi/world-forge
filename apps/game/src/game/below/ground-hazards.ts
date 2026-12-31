@@ -21,7 +21,9 @@ import { FieldWork } from '../field/fieldwork';
 
 /** What holds the wanderer, and until when, for limbs numbed (kept in the save: leaving the game is no way out of a web). */
 export interface HeldBy {
-  by: 'web' | 'bog' | 'vines' | 'numb';
+  /** (Roots that a leshen bids, and an owlbear's hug: held by `who`, while it lives and is near: game/combat/powers.ts.) */
+  by: 'web' | 'bog' | 'vines' | 'numb' | 'roots' | 'hug';
+  who?: string;
   until: number;
   tries: number;
 }
@@ -112,7 +114,21 @@ export class GroundHazards extends FieldWork {
       this.held = null;
       this.g.say('Feeling comes back into your limbs, with pins and needles.');
     }
+    // Held by a monster: only while it is there to hold.
+    if (this.held?.who !== undefined) {
+      const a = [...this.s.fauna.all()].find((x) => x.id === this.held?.who);
+      if (!a || a.health?.dead || !a.fight || Math.max(Math.abs(a.x - this.g.px), Math.abs(a.y - this.g.py)) > (this.held.by === 'hug' ? 1 : 14)) {
+        this.held = null;
+        this.g.say('Nothing holds you any longer.');
+      }
+    }
     return !!this.held;
+  }
+
+  /** Seized by a monster (game/combat/powers.ts). */
+  seize(by: 'roots' | 'hug', who: string): void {
+    this.held = { by, who, until: this.g.time, tries: 0 };
+    this.g.stopRun = true;
   }
 
   /** Limbs numbed past moving: no blow struck or turned aside (game/combat/fights.ts, game/session-turn.ts). */
@@ -129,20 +145,20 @@ export class GroundHazards extends FieldWork {
       g.say('Your limbs will not answer you.');
       return;
     }
-    const blade = h.by !== 'bog' && this.blade();
+    const blade = h.by !== 'bog' && h.by !== 'hug' && this.blade();
     const r = check(a, 'athletics', { difficulty: DC.routine, mods: [...this.laden(), { why: 'working loose', value: h.tries * 10 }, ...(blade ? [{ why: `your ${blade}`, value: 20 }] : [])], now: g.time });
     g.time += h.by === 'bog' ? 30 : 6;
     h.tries++;
     if (!r.ok) {
       this.tire(1);
-      g.say(h.by === 'web' ? 'You tear at the webs, and they hold.' : h.by === 'bog' ? 'You drag at one leg, and the other goes deeper.' : 'You twist and kick, and the vines draw tighter.');
+      g.say(h.by === 'roots' ? 'You wrench at the roots, and they tighten.' : h.by === 'hug' ? 'You strain against its arms, and cannot break them.' : h.by === 'web' ? 'You tear at the webs, and they hold.' : h.by === 'bog' ? 'You drag at one leg, and the other goes deeper.' : 'You twist and kick, and the vines draw tighter.');
       return;
     }
     this.held = null;
     if (h.by === 'vines') {
       g.say('The vines give, and you drop to the ground.');
       this.s.health()?.fall(3, 'a fall from hanging vines', g.time);
-    } else g.say(h.by === 'web' ? 'You tear free of the webs.' : 'You drag yourself up out of the sucking mud.');
+    } else g.say(h.by === 'roots' ? 'The roots tear, and your legs are your own again.' : h.by === 'hug' ? 'You twist out of its arms.' : h.by === 'web' ? 'You tear free of the webs.' : 'You drag yourself up out of the sucking mud.');
     if (h.by === 'web' || h.by === 'vines') this.clear(g.px, g.py);
   }
 

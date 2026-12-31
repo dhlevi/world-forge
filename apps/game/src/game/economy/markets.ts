@@ -106,6 +106,8 @@ export interface MarketsCtx {
   realms: Pick<Realms, 'info' | 'harvest' | 'murrainIn' | 'atWar' | 'enemies' | 'fineOf' | 'worthOf' | 'kind'>;
   epidemics: Pick<Epidemics, 'sickTowns'>;
   o: { settings: { seed: string } };
+  /** What lies on the world (game/story/cataclysm.ts); none in tests that leave it out. */
+  cataclysm?: { marketHit(m: MarketNode): { food: number; wood: number; cond: number; why: string } | null };
   /** A great foe at work about (game/story/menaces.ts): what it does to a market, and whose roads are beset; none in tests that leave it out. */
   menaces?: { marketHit(m: MarketNode): { food: number; arms: number; cond: number; why: string } | null; besets(m: MarketNode): boolean };
   /** Fire and flood about the towns (game/weather/hazards.ts; X5c); none in tests that leave it out. */
@@ -308,8 +310,8 @@ export class Markets {
     const sick = this.sickToday.get(m.id);
     const sickNow = !!sick && (sick.i > 0.002 || sick.d > 0.002);
     // Fire and flood about the town in the last season (game/weather/hazards.ts; X5c).
-    const hz = this.s.hazards?.marketHit(m) ?? { flood: false, fire: false }, foe = this.s.menaces?.marketHit(m) ?? null;
-    if (!border && !sickNow && !hz.flood && !hz.fire && !foe) {
+    const hz = this.s.hazards?.marketHit(m) ?? { flood: false, fire: false }, foe = this.s.menaces?.marketHit(m) ?? null, end = this.s.cataclysm?.marketHit(m) ?? null;
+    if (!border && !sickNow && !hz.flood && !hz.fire && !foe && !end) {
       this.modCache.set(m.id, r.whole);
       return r.whole;
     }
@@ -321,6 +323,12 @@ export class Markets {
       for (const id of ['tools', 'iron', 'horses']) f[GOOD.get(id)!] *= foe.arms;
       cond += foe.cond;
       why.push(foe.why);
+    }
+    if (end) {
+      for (const id of FOOD) f[GOOD.get(id)!] *= end.food;
+      f[GOOD.get('timber')!] *= end.wood;
+      cond += end.cond;
+      why.push(end.why);
     }
     if (hz.flood) {
       for (const id of FOOD) f[GOOD.get(id)!] *= FLOOD_FOOD;

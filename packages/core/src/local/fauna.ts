@@ -34,7 +34,7 @@ export type Below = 'sewer' | 'crypt' | 'cave' | 'deep';
  */
 export interface Monster {
   /** A construct: a golem animated by a mage (apps/game docs/design/magic.md, Stage M10); none in the wild. An elemental: called by a mage (Stage M15); none in the wild. */
-  kind: 'undead' | 'cursed' | 'giant' | 'beast' | 'vermin' | 'construct' | 'elemental';
+  kind: 'undead' | 'cursed' | 'giant' | 'beast' | 'vermin' | 'construct' | 'elemental' | 'fey';
   weak: Bane[];
   warded?: boolean;
   regrows?: boolean;
@@ -198,6 +198,40 @@ export const SPECIES: Species[] = [
   }),
   S('striga', 'striga', 'strigas', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'night', 0.6, [12, 16, 20], 1, ['cursed', 'farmland', 'forest'], 'wild', 0.0015, [['claw', 4]], '#b0a898', 'A hairless, long-fanged thing in the shape of a woman, grey as ash, hunched and quick.', {
     bestiary: 'striga', monster: { signs: 'claw marks gouged in a door, and a cow opened from throat to belly', kind: 'cursed', weak: ['silver'], regrows: true, lore: 'A striga is a curse given flesh. It heals as a troll does, and is strong past its size. Silver hurts it, and its wounds from silver stay open.' },
+  }),
+  // ---- The monsters of N59 (31 December 2026): what each does past its blows is game/combat/powers.ts's.
+  S('wendigo', 'wendigo', 'wendigos', 'biped', 'large', 'aggressive', 'predator', [1, 1], 'night', 0.6, [14, 18, 22], 1, ['boreal', 'arctic'], 'wild', 0.0012, [['claw', 4], ['tooth', 2]], '#8a8478', 'A starved giant, grey skin over bare bone, a stag\'s antlers on its skull and its lips gnawed away.', {
+    bestiary: 'wendigo', monster: { kind: 'cursed', weak: ['fire'], regrows: true, signs: 'long bare footprints in the frost, far apart, and marrow-bones gnawed to splinters', lore: 'A wendigo was a man once, who ate what no man may in a hungry winter. It calls from the dark in the voice of someone you know: do not go to it. Cold is nothing to it, and its wounds close; fire ends it.' },
+  }),
+  S('banshee', 'banshee', 'banshees', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'night', 0.7, [14, 16, 0], 1, ['wetland', 'cursed', 'forest'], 'wild', 0.001, [], '#c0d0cc', 'A pale woman in grave-clothes, her hair adrift as if in water, her mouth open wider than a mouth goes.', {
+    bestiary: 'banshee', monster: { kind: 'undead', weak: ['silver'], warded: true, below: ['crypt'], signs: 'wailing heard over the marsh three nights together, and dogs that will not go out', lore: 'A banshee is a grief that has outlived the one who bore it. Her wail takes the strength from the arm and the heart from the breast; those who stand near her feel it worst. Steel hardly touches her. Silver does.' },
+  }),
+  S('leshen', 'leshen', 'leshens', 'biped', 'large', 'aggressive', 'browser', [1, 1], 'any', 1.0, [12, 16, 16], 1, ['forest', 'boreal', 'cursed'], 'wild', 0.0009, [['antler', 1]], '#5e5238', 'A thing of bark and roots taller than a cottage door, a stag\'s skull for a head, crows about its shoulders.', {
+    bestiary: 'leshy', monster: { kind: 'fey', weak: ['fire'], regrows: true, signs: 'trees marked with a sign no axe made, and wolves that watch and do not run', lore: 'A leshen keeps the old woods, and hates an axe. It bids roots take hold of those it means to kill, and calls the wolves of the wood to it. Keep moving, and burn it: it is timber, after all.' },
+  }),
+  S('owlbear', 'owlbear', 'owlbears', 'quad', 'large', 'aggressive', 'predator', [1, 2], 'night', 0.8, [12, 16, 16], 1, ['forest', 'boreal'], 'wild', 0.0022, [['raw_meat', 20], ['hide', 1], ['claw', 4]], '#7a6248', 'A great bear with an owl\'s round face and hooked beak, feathers thick on its neck and shoulders.', {
+    call: 'a deep hooting, like no owl', prey: ['medium', 'large'], bestiary: 'owlbear', monster: { kind: 'beast', weak: ['fire'], signs: 'pellets the size of a loaf, with hooves in them, and bark torn away at the height of a man\'s head', lore: 'An owlbear hoots, and then it comes. Do not let it get its arms round you: it crushes what it holds. It fears fire, and little else.' },
+  }),
+  S('griffon', 'griffon', 'griffons', 'quad', 'large', 'aggressive', 'predator', [1, 2], 'day', 0.6, [14, 12, 8], 1, ['mountain', 'grass'], 'wild', 0.0014, [['raw_meat', 16], ['claw', 4]], '#b08c50', 'A lion\'s body behind an eagle\'s head and wings, its beak as long as a forearm.', {
+    fly: true, call: 'a scream high overhead', prey: ['medium', 'large'], bestiary: 'griffon', monster: { kind: 'beast', weak: ['fire'], signs: 'half a horse in the top of a tree, and feathers as long as an arm', lore: 'Griffons nest on the crags and hunt over the open grass. One stoops from the air and bowls its prey over before it can turn. Hurt enough, it takes wing; it does not like fire near its feathers.' },
+  }),
+  S('bog_hag', 'bog hag', 'bog hags', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'night', 0.9, [12, 14, 16], 1, ['wetland', 'cursed'], 'wild', 0.0025, [['claw', 2]], '#6a7a4a', 'A bent green-skinned crone with arms too long for her and weed in her hair, water running from her rags.', {
+    bestiary: 'bog hag', monster: { kind: 'fey', weak: ['silver'], signs: 'little shoes hung in a dead tree, and a path trodden down into deep water', lore: 'The hags of the fens throw mud in the eyes and curses after it: one hexed strikes wide and stumbles. They come close to those who cannot see. Silver burns them.' },
+  }),
+  S('cockatrice', 'cockatrice', 'cockatrices', 'bird', 'small', 'aggressive', 'omnivore', [1, 2], 'day', 0.6, [12, 10, 6], 1, ['farmland', 'grass', 'arid'], 'wild', 0.0016, [['raw_meat', 1]], '#8a5a34', 'A gaunt cock with a serpent\'s scaled tail and leathery wings, its comb the red of raw meat.', {
+    call: 'a cock crowing, cracked and wrong', bestiary: 'cockatrice', monster: { kind: 'beast', weak: ['fire'], signs: 'a stone sparrow in the grass, every feather of it perfect', lore: 'It is no bigger than a cock, and it has killed knights. Each peck stiffens the flesh a little further toward stone. The stiffness passes in an hour if you live; so keep it at the end of a spear.' },
+  }),
+  S('basilisk', 'basilisk', 'basilisks', 'quad', 'large', 'aggressive', 'predator', [1, 1], 'any', 1.1, [10, 10, 14], 1, ['arid', 'mountain'], 'wild', 0.0011, [['raw_meat', 14], ['hide', 1], ['venom', 1]], '#6e7a52', 'A squat lizard as long as a cart, eight-legged and thick-scaled, its pale eyes lidded like a toad\'s.', {
+    bestiary: 'basilisk', monster: { kind: 'beast', weak: ['silver'], below: ['cave'], signs: 'statues about a cave mouth, of people who were running', lore: 'A basilisk\'s gaze turns flesh to stone, a little with every look. Fight it with your eyes on its feet (a defensive stance), or in the dark, or not at all. It is slow, and its hide turns most blades.' },
+  }),
+  S('bugbear', 'bugbear', 'bugbears', 'biped', 'medium', 'aggressive', 'predator', [1, 3], 'night', 0.8, [12, 16, 14], 1, ['forest', 'mountain', 'temperate'], 'wild', 0.0018, [], '#8a5a34', 'A shaggy goblin grown as tall as a man and twice as broad, a spiked club in its fist, making no sound at all.', {
+    bestiary: 'bugbear', monster: { kind: 'beast', weak: ['fire'], below: ['cave'], signs: 'a big soft footprint by the path, turned toward it, where something stood and waited', lore: 'Bugbears are the goblins\' great cousins, and for all their size they move like cats. One lets you walk right up to it before it strikes. A lantern and a good ear are worth more than armour.' },
+  }),
+  S('slime', 'slime', 'slimes', 'small', 'medium', 'aggressive', 'scavenger', [1, 2], 'any', 1.8, [2, 8, 14], 1, [], 'under', 0, [], '#7aa84a', 'A quivering heap of green jelly, half-eaten things turning slowly in it.', {
+    monster: { tier: 2, kind: 'vermin', weak: ['fire'], below: ['sewer', 'cave'], signs: 'a clean wet track over the floor, with the very moss eaten off the stone', lore: 'Slime eats metal and leather as gladly as meat: spare your good blade, and your mail. Cut it, and there are two of it. It is slow; walk away, or burn it.' },
+  }),
+  S('treant', 'treant', 'treants', 'biped', 'huge', 'tame', 'grazer', [1, 1], 'any', 2.2, [10, 14, 8], 1, ['forest'], 'wild', 0.0022, [], '#5a4a2e', 'An old tree that is not a tree: bark in folds like a face, roots for feet, moss down its back.', {
+    call: 'a long creaking, though there is no wind', bestiary: 'treant', monster: { kind: 'fey', weak: ['fire'], signs: 'great furrows in the leaf-mould, where something with roots has walked', lore: 'The treants are the oldest herdsmen there are, and their herd is the wood. They do no harm to one who does none. Take an axe to a living tree within their hearing, and they will come.' },
   }),
   S('barrow_wight', 'barrow-wight', 'barrow-wights', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 1.0, [10, 10, 0], 1, [], 'under', 0, [], '#a0a8b0', 'A dead chieftain in rotten mail, cold light in his eyes, a sword in his bony hand.', {
     bestiary: 'barrow-wight', monster: { signs: 'frost on the stones though the day is warm, and old coins scattered at the door', kind: 'undead', weak: ['silver'], warded: true, below: ['crypt'], lore: 'A wight walks its grave and guards its grave-goods. Steel bites it poorly. Silver bites it well.' },

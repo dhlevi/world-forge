@@ -12,8 +12,8 @@ export type RoleSource =
   | 'giver' | 'regionPredator' | 'regionHide' | 'nearTown' | 'nearLair' | 'giverBeasts' | 'deepLair'
   | 'obligationParty' | 'obligationRecord' | 'obligationKin' | 'giverTie' | 'fixedSpecies' | 'regionMonster' | 'belowMonster'
   | 'warAlly' | 'warFoe' | 'warBand' | 'captive' | 'giverTown' | 'deepCavern' | 'deepPrey' | 'belowCity'
-  | 'later' | 'townFolk' | 'named' | 'struckSpot' | 'denNear' | 'seaPort' | 'townCursed';
-export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster', 'warAlly', 'warFoe', 'warBand', 'captive', 'giverTown', 'deepCavern', 'deepPrey', 'belowCity', 'later', 'townFolk', 'named', 'struckSpot', 'denNear', 'seaPort', 'townCursed'];
+  | 'later' | 'townFolk' | 'named' | 'struckSpot' | 'denNear' | 'seaPort' | 'townCursed' | 'given';
+export const ROLE_SOURCES: readonly RoleSource[] = ['giver', 'regionPredator', 'regionHide', 'nearTown', 'nearLair', 'giverBeasts', 'deepLair', 'obligationParty', 'obligationRecord', 'obligationKin', 'giverTie', 'fixedSpecies', 'regionMonster', 'belowMonster', 'warAlly', 'warFoe', 'warBand', 'captive', 'giverTown', 'deepCavern', 'deepPrey', 'belowCity', 'later', 'townFolk', 'named', 'struckSpot', 'denNear', 'seaPort', 'townCursed', 'given'];
 
 /** What to do if a role cannot be filled when the quest is made. */
 export type OnMissing = 'abort' | 'skip';

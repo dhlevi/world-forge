@@ -317,7 +317,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     } else if (m.type === 'animals') {
       if (!world || !local) throw new Error('No game started.');
       const radius = bubbleAt(local, m.x, m.y);
-      post({ type: 'animals', id: m.id, groups: m.z !== undefined ? monstersBelow(world, local, m.x, m.y, m.z, m.time) : animalsIn(world, local, m.x, m.y, radius, m.time, m.winter, m.lifted), radius });
+      post({ type: 'animals', id: m.id, groups: m.z !== undefined ? monstersBelow(world, local, m.x, m.y, m.z, m.time) : animalsIn(world, local, m.x, m.y, radius, m.time, m.winter, m.lifted, m.harsh), radius });
     } else if (m.type === 'endless') {
       if (!local) throw new Error('No game started.');
       const chunks = m.set ? local.setEndless(m.set.site, { visit: m.set.visit, from: m.set.from, to: m.set.to }, m.set.x, m.set.y) : [];

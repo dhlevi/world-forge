@@ -92,6 +92,8 @@ export class Talking {
     out.push(...this.placeNews());
     // A great foe at work about (game/story/menaces.ts).
     out.push(...this.s.menaces.news(...this.s.travel.party()));
+    // What is to end the world (game/story/cataclysm.ts).
+    out.push(...this.s.cataclysm.news());
     // Others in the trade (game/story/rivals.ts).
     out.push(...this.s.rivals.news(...this.s.travel.party()).slice(0, 2));
     // Sickness in the towns about (game/sickness/epidemics.ts).

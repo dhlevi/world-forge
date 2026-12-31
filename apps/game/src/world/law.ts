@@ -25,11 +25,11 @@ import { CULTURES } from '@worldforge/core/names/cultures';
 import { hashString } from '@worldforge/core/gen/rng';
 import { CELL_DAYS, HANGS } from '../rules/piracy';
 
-export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass' | 'smuggling' | 'desertion' | 'witchcraft' | 'sorcery' | 'unbranding' | 'poisoning' | 'poison_carried' | 'heresy' | 'arson' | 'escape' | 'indecency' | 'evasion' | 'piracy';
+export type CrimeKind = 'assault' | 'theft' | 'murder' | 'livestock' | 'resisting' | 'debt' | 'burglary' | 'trespass' | 'smuggling' | 'desertion' | 'witchcraft' | 'sorcery' | 'unbranding' | 'poisoning' | 'poison_carried' | 'heresy' | 'arson' | 'escape' | 'indecency' | 'evasion' | 'piracy' | 'outlawry';
 /** Whether a settlement forbids poison (Stage A3; two in three do, the same each time): carrying it is a crime there. */
 export const forbidsPoison = (placeId: string): boolean => hashString(`poison-law|${placeId}`) % 3 !== 0;
 
-export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass', smuggling: 'smuggling', desertion: 'desertion from the army', witchcraft: 'witchcraft', sorcery: 'sorcery', unbranding: 'a brand taken off by magic', poisoning: 'poisoning', poison_carried: 'carrying poison', heresy: 'preaching a false faith', arson: 'fire-raising', escape: 'escaping from gaol', indecency: 'going naked in the streets', evasion: 'refusing the realm its tax', piracy: 'piracy' };
+export const CRIME_WORDS: Record<CrimeKind, string> = { assault: 'assault', theft: 'theft', murder: 'murder', livestock: 'killing another\'s beast', resisting: 'resisting arrest', debt: 'a debt unpaid', burglary: 'burglary', trespass: 'trespass', smuggling: 'smuggling', desertion: 'desertion from the army', witchcraft: 'witchcraft', sorcery: 'sorcery', unbranding: 'a brand taken off by magic', poisoning: 'poisoning', poison_carried: 'carrying poison', heresy: 'preaching a false faith', arson: 'fire-raising', escape: 'escaping from gaol', indecency: 'going naked in the streets', evasion: 'refusing the realm its tax', piracy: 'piracy', outlawry: 'riding with outlaws' };
 
 export interface Crime {
   kind: CrimeKind;
@@ -192,6 +192,11 @@ export function sentenceFor(crimes: Crime[], punished: Partial<Record<CrimeKind,
         // The tax on a homestead refused (game/home/home-world.ts): twice what was owed.
         s.fine += Math.round(Math.max(20, (c.value ?? 20) * 2) * harsh);
         break;
+      case 'outlawry':
+        // In the service of one who makes war on the town (game/story/service.ts): a fine, and weeks in the cells.
+        s.fine += Math.round((c.value ?? 100) * harsh);
+        s.days += Math.round(14 * harsh);
+        break;
       case 'piracy':
         // Ships taken at sea (game/water/piracy.ts; `value` the price on the head): the rope for much of it, unless the law is mild; else long weeks in the cells.
         if (harsh >= 0.8 && (c.value ?? 0) >= HANGS) s.hang = true;
@@ -262,7 +267,7 @@ export class Law {
     const rec = this.recordOf(place, who);
     rec.crimes.push({ kind, at: t, victim, witnesses, ...(value ? { value } : {}) });
     rec.wanted = true;
-    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6, smuggling: -8, desertion: -10, witchcraft: -12, sorcery: -12, unbranding: -10, poisoning: -25, poison_carried: -6, heresy: -10, arson: -40, escape: -15, indecency: -5, evasion: -8, piracy: -30 }[kind], t, who);
+    this.deed(place, `${CRIME_WORDS[kind]} of ${victim}`, { assault: -10, theft: -15, murder: -40, livestock: -8, resisting: -10, debt: -12, burglary: -15, trespass: -6, smuggling: -8, desertion: -10, witchcraft: -12, sorcery: -12, unbranding: -10, poisoning: -25, poison_carried: -6, heresy: -10, arson: -40, escape: -15, indecency: -5, evasion: -8, piracy: -30, outlawry: -25 }[kind], t, who);
     return true;
   }
 

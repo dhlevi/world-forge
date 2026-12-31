@@ -500,8 +500,9 @@ export class Farming extends FieldWork {
     return this.weather(this.clim[homeId] ?? this.s.weather.point, day);
   }
 
-  private weather(c: ClimatePoint, day: number): FieldDay {
-    const w = this.s.weather, at = HOURS.map((h) => weatherAt(w.seed, c, w.clock, day * 24 + h)), t = at.map((q) => q.tempC);
+  private weather(own: ClimatePoint, day: number): FieldDay {
+    // (Under what lies on the world now: game/story/cataclysm.ts.)
+    const c = this.s.cataclysm.climate(own.lon, own.lat, own), w = this.s.weather, at = HOURS.map((h) => weatherAt(w.seed, c, w.clock, day * 24 + h)), t = at.map((q) => q.tempC);
     return { mean: t.reduce((a, b) => a + b, 0) / t.length, low: Math.min(...t), rainMm: (at.reduce((n, q) => n + q.rainMm, 0) * 24) / HOURS.length, light: daylight(c.lat, dayOfYear(day * DAY)) };
   }
 

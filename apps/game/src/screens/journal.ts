@@ -65,7 +65,7 @@ export class JournalScreen extends Screen {
   /** The great foes at work, as far as is known, and those past (game/story/menaces.ts). */
   get foes() {
     void this.state.version;
-    return this.play.session.menaces.known();
+    return [...this.play.session.cataclysm.known(), ...this.play.session.menaces.known()];
   }
 
   /** The wanderer's own notices, wherever they are up (game/story/contracts.ts). */

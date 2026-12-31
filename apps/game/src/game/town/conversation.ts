@@ -486,6 +486,10 @@ export class Conversation {
     if (fee !== null && !this.tried.has('heal')) out.push({ id: 'heal', label: `I am not well. Will you look me over?${fee ? ` (${moneyText(fee)})` : ''}`, why: cold ? 'They will not deal with you.' : talk ?? ((this.s.player?.get(Inventory)?.money() ?? 0) < fee ? 'You have not the coin.' : null) });
     // Work on the wanderer's homestead: hired for some days, or a hand already hired told what to do (game/home/hands.ts).
     for (const o of this.s.hands.options(this.r)) out.push({ ...o, why: cold ? 'They will not work for you.' : o.why ?? simple });
+    // A great foe's service: asked after, taken up, worked at, sold (game/story/service.ts).
+    for (const o of this.s.service.options(this.r)) out.push({ ...o, why: o.why ?? talk });
+    // What is to end the world, and what may be known against it (game/story/cataclysm.ts).
+    for (const o of this.s.cataclysm.options(this.r)) out.push({ ...o, why: cold ? 'They will have nothing to do with you.' : o.why ?? talk });
     // Asked to come along; or a companion, told to wait, paid, or parted with (game/party/party.ts).
     for (const o of this.s.company.options(this.r, this.regard())) out.push({ ...o, why: cold ? 'They will have nothing to do with you.' : o.why ?? simple });
     // Those of the ship one sails in (game/water/deck.ts).
@@ -683,6 +687,8 @@ export class Conversation {
           }
         } else if (id.startsWith('nb:')) this.say(this.s.neighbours.choose(this.r, id));
         else if (id.startsWith('party:')) this.say(this.s.company.choose(this.r, id, this.regard()));
+        else if (id.startsWith('ct:')) this.say(this.s.cataclysm.choose(this.r, id));
+        else if (id.startsWith('sv:')) this.say(this.s.service.choose(this.r, id));
         else if (id.startsWith('deck:')) this.say(this.s.deck.choose(this.r, id));
         else if (id.startsWith('hand:')) this.say(this.s.hands.choose(this.r, id));
         else if (id.startsWith('ev:')) {

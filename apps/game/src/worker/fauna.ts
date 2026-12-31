@@ -117,7 +117,11 @@ function healedRegion(w: GeneratedWorld, lon: number, lat: number): { region: Re
 /** Kinds of creature a curse does not drive out (the cursed, the dead, and the carrion birds). */
 const CURSE_KEEPS = new Set(['crow', 'raven', 'rat']);
 
-export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number, winter: boolean, lifted: Record<string, number> = {}): AnimalGroup[] {
+/** What comes with an endless winter: the chance of them in a chunk at its worst, and how deep in it they begin. And those of the land it does not thin. */
+const COLD_ONES: [string, number, number][] = [['wolf', 0.05, 0], ['ice_bear', 0.012, 0.25], ['risen_dead', 0.02, 0.35], ['wendigo', 0.008, 0.2]];
+const COLD_KEEPS = new Set(['crow', 'raven', 'wolf', 'ice_bear', 'wendigo', 'snow_hare', 'arctic_fox', 'reindeer', 'owl']);
+
+export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number, winter: boolean, lifted: Record<string, number> = {}, harsh = 0): AnimalGroup[] {
   if (forWorld !== w) {
     regions.clear();
     forWorld = w;
@@ -143,11 +147,18 @@ export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
       const g = s && at && inBox(at) ? group(local, `r:${cx},${cy}:${week}`, s, at, r) : null;
       if (g) out.push(g);
     }
+    // An endless winter on the land (game/story/cataclysm.ts): what comes with it, the more the deeper in it.
+    if (harsh > 0) for (const [id, most, floor] of COLD_ONES) {
+      const s = SPECIES_BY_ID.get(id), r = mulberry32(hashString(`${seed}#cold#${cx},${cy}#${week}#${id}`));
+      if (!s || harsh < floor || r() >= most * harsh * thin) continue;
+      const at = groundNear(local, cx * CHUNK + CHUNK / 2, cy * CHUNK + CHUNK / 2, r, false, 40, CHUNK / 2), g = at && inBox(at) ? group(local, `c:${cx},${cy}:${week}:${id}`, s, at, r) : null;
+      if (g) out.push(g);
+    }
     for (const { s, density } of wildSpecies(region, (n) => names.has(n), winter)) {
       const r = mulberry32(hashString(`${seed}#fauna#${cx},${cy}#${week}#${s.id}`));
       const cursedKind = s.monster?.kind === 'cursed' || s.monster?.kind === 'undead';
       // The blight drives out the beasts and the birds; any curse doubles its own creatures.
-      const want = density * thin * (curse && !healed ? (cursedKind ? 2 : CURSE_KEEPS.has(s.id) ? 1 : curse.type === 'blight' ? 0.15 : 0.5) : 1);
+      const want = density * thin * (curse && !healed ? (cursedKind ? 2 : CURSE_KEEPS.has(s.id) ? 1 : curse.type === 'blight' ? 0.15 : 0.5) : 1) * (harsh && !COLD_KEEPS.has(s.id) ? 1 - 0.75 * harsh : 1);
       const n = Math.floor(want) + (r() < want - Math.floor(want) ? 1 : 0);
       for (let i = 0; i < n; i++) {
         const at = groundNear(local, cx * CHUNK + CHUNK / 2, cy * CHUNK + CHUNK / 2, r, inWater(s), 40, CHUNK / 2);

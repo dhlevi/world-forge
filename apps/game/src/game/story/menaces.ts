@@ -25,6 +25,7 @@ import type { Quest, RoleRef } from '../quests/model';
 import { TEMPLATE_BY_ID, TEMPLATES } from '../quests/templates';
 import type { End } from '../../rules/rivals';
 import type { PlaySession } from '../session';
+import type { Serve } from './service';
 
 interface At { lon: number; lat: number; name: string }
 export interface MenaceCamp extends At {
@@ -60,6 +61,15 @@ export interface Menace {
   known?: boolean;
   heard?: number;
   over?: { t: number; how: Over; by?: string };
+  /** The wanderer in its service (game/story/service.ts): the service; when they asked for work, or its notice for men was read. */
+  serve?: Serve;
+  asked?: number;
+  read?: boolean;
+  /** What came of their work: the village to be next; the town's gate sold, or a trap laid behind it; and one after it told where it sleeps. */
+  want?: string;
+  gate?: boolean;
+  trap?: boolean;
+  told?: boolean;
 }
 export interface MenacesData {
   list: Menace[];
@@ -107,9 +117,9 @@ export class Menaces {
   step(m: Menace): Step {
     return KINDS[m.kind].steps[m.step] ?? WON;
   }
-  private words(m: Menace): Record<string, string> {
+  words(m: Menace): Record<string, string> {
     const f = m.who.female;
-    return { name: m.who.name, by: m.who.by, town: m.town.name, He: f ? 'She' : 'He', he: f ? 'she' : 'he', his: f ? 'her' : 'his' };
+    return { name: m.who.name, by: m.who.by, town: m.town.name, He: f ? 'She' : 'He', he: f ? 'she' : 'he', his: f ? 'her' : 'his', His: f ? 'Her' : 'His', him: f ? 'her' : 'him' };
   }
   private near(m: Menace, km = TOLD_KM): boolean {
     const [lon, lat] = this.s.travel.party();
@@ -169,6 +179,7 @@ export class Menaces {
       this.d.day = day;
       this.d.list = this.d.list.filter((m) => !m.over || now - m.over.t < PAST_D * DAY || m.known);
     }
+    this.s.service.tick(now);
     for (const m of this.active()) {
       if (now >= m.next) this.forward(m);
       if (m.over) continue;
@@ -225,10 +236,17 @@ export class Menaces {
     const steps = KINDS[m.kind].steps;
     if (this.won(m)) return this.end(m, 'spent');
     if (m.step === steps.length - 1) {
+      // The town told which night, and behind the gate with every spear it has (game/story/service.ts).
+      if (m.trap) {
+        m.trap = undefined;
+        this.hurt(m, 'bb_gate');
+        if (!m.over) this.thrownBack(m, `${m.who.by} came to an open gate at ${m.town.name}, and everyone who can hold a spear was standing behind it.`);
+        return;
+      }
       if (m.strength < STRENGTH.takes) return this.thrownBack(m, `${m.who.by} came to ${m.town.name}, looked at the walls, and at ${this.words(m).his} own men, and went away again. ${this.words(m).He} will be back.`);
       // A city's walls, and the realm behind it, are more than a town's.
       const r = mulberry32(hashString(`${this.seed}#${m.id}#town#${Math.floor(m.next / DAY)}`))();
-      if (r < (m.town.tier === 'city' ? 0.5 : 0.2)) return this.end(m, 'realm');
+      if (!m.gate && r < (m.town.tier === 'city' ? 0.5 : 0.2)) return this.end(m, 'realm');
     }
     m.step++;
     m.strength = Math.min(STRENGTH.most, m.strength + STRENGTH.step);
@@ -272,6 +290,7 @@ export class Menaces {
     if (!m || m.over || template === 'bb_campaign') return;
     this.hurt(m, template);
     if (m.over) return;
+    this.s.service.against(m);
     if (template === 'bb_gate') this.thrownBack(m, `${m.who.by} has been thrown back from ${m.town.name}, with half ${this.words(m).his} men gone.`);
     else this.s.game.say(`It will be felt: ${m.who.by} will be the slower for it.`);
   }
@@ -279,7 +298,7 @@ export class Menaces {
   // ---- The villages -------------------------------------------------------------------------------------
 
   /** The villages about the town not yet burnt, the nearest first. */
-  private villages(m: Menace): (At & { id: string })[] {
+  villages(m: Menace): (At & { id: string })[] {
     const c = this.s.quests.countryOf(m.town.id), done = new Set(m.burnt.map((b) => b.id));
     return (c?.towns ?? []).filter((t) => /village|hamlet/.test(t.tier) && t.id !== m.town.id && !done.has(t.id) && kmBetween(t.lon, t.lat, m.town.lon, m.town.lat) <= REACH_KM).map((t) => ({ id: t.id, name: t.name, lon: t.lon, lat: t.lat }));
   }
@@ -289,7 +308,8 @@ export class Menaces {
     if (this.won(m) || m.raid) return;
     const s = this.s, [lon, lat] = s.travel.party(), list = this.villages(m);
     // Where the wanderer is, if it is one of them: they are there to see it.
-    const here = s.state.mode === 'local' && s.game.z === null ? list.find((v) => kmBetween(lon, lat, v.lon, v.lat) <= 0.7) : undefined, v = here ?? list[0];
+    const here = s.state.mode === 'local' && s.game.z === null ? list.find((v) => kmBetween(lon, lat, v.lon, v.lat) <= 0.7) : undefined, v = here ?? list.find((x) => x.id === m.want) ?? list[0];
+    m.want = undefined;
     if (!v) return;
     if (here && this.come(m, here)) return;
     this.burn(m, v);
@@ -437,10 +457,13 @@ export class Menaces {
   }
   /** Whether a camp of its is broken, or the wanderer has made an end of it all. */
   down(id: string, camp: string): boolean {
+    // (What is to end the world answers for itself: game/story/cataclysm.ts.)
+    if (this.s.cataclysm.is(id)) return this.s.cataclysm.down(id);
     const m = this.by(id);
     return !m || m.over?.how === 'you' || m.camps.some((c) => c.id === camp && c.broken !== undefined);
   }
   nameOf(id: string, camp: string): string {
+    if (this.s.cataclysm.is(id)) return this.s.cataclysm.nameOf(id);
     const m = this.by(id);
     return m ? (camp === 'seat' ? `${m.who.name}, called ${m.who.by},` : this.camp(m, camp).who.name) : 'the one they feared';
   }
@@ -450,6 +473,7 @@ export class Menaces {
     if (c) c.known = m!.known = true;
   }
   where(id: string, camp: string): string {
+    if (this.s.cataclysm.is(id)) return this.s.cataclysm.where();
     const c = this.by(id)?.camps.find((x) => x.id === camp);
     return c ? `${c.name}, ${this.wayHere(c)}${camp === 'seat' ? '. (It is a hold with a palisade: its gate is to the south, and they sleep by night, but for some)' : ''}` : 'nobody can say where';
   }
@@ -464,7 +488,7 @@ export class Menaces {
     const who = rv.about(m.town.lon, m.town.lat).find((x) => rv.able(x.key) && !rv.jobOf(x.key) && !m.tried.includes(x.key) && /blade|delver|hunter/.test(rv.one(x.key).bent));
     if (!who) return;
     m.tried.push(who.key);
-    const one = rv.one(who.key), c = this.camp(m, 'seat'), start = this.now + (0.5 + r()) * DAY, x = r(), p = triesFor(one.skill, one.band, m.strength), q = this.s.quests.list.find((y) => y.id === `bb-${m.id}`);
+    const one = rv.one(who.key), c = this.camp(m, 'seat'), start = this.now + (0.5 + r()) * DAY, x = r(), p = Math.min(0.9, triesFor(one.skill, one.band, m.strength) + (m.told ? 0.3 : 0)), q = this.s.quests.list.find((y) => y.id === `bb-${m.id}`);
     // (Those who tried before are off the books.)
     rv.d.jobs = rv.d.jobs.filter((j) => j.menace !== m.id);
     rv.d.jobs.push({
@@ -482,10 +506,11 @@ export class Menaces {
 
   // ---- The end ----------------------------------------------------------------------------------------
 
-  private end(m: Menace, how: Over, by?: string): void {
+  end(m: Menace, how: Over, by?: string): void {
     const s = this.s, w = this.words(m), who = `${m.who.name}, called ${m.who.by}`;
     m.over = { t: this.now, how, ...(by ? { by: s.rivals.called(by) } : {}) };
     m.raid = undefined;
+    s.service.over(m, 'ended', `There is nobody left to serve.`);
     for (const c of m.camps) c.c.folk = undefined;
     // Others stop looking (the one who did it is told of by their own trade).
     if (how !== 'rival') for (const j of [...s.rivals.d.jobs]) if (j.menace === m.id && !(j.mine && how === 'you')) s.rivals.drop(j);
@@ -571,7 +596,7 @@ export class Menaces {
         if (own && this.now - m.over.t < 20 * DAY) out.push(['By order of the council', `There will be ale in the square, at the council's cost, on account of ${m.who.name}, called ${m.who.by}, who will not be coming. One cup each.`, 'the council']);
       } else if (this.won(m) && own) out.push(['By order', `${m.town.name} is under the protection of ${m.who.name}. The council is resting. All complaints are to be made in person.`, m.who.by]);
       else if (m.step === 4 && own) out.push(['To all the town', `Every household is to bring one cart, or one door, to the gates by tomorrow. Doors will be given back.`, 'the council']);
-      else if (!m.step) out.push(['Men wanted', `Men who can hold a spear. Silver, weekly, and meat. No questions will be asked, and none answered. Ask at the well for ${m.who.by}.`, 'nobody has signed it']);
+      else if (!m.step && (m.read = true)) out.push(['Men wanted', `Men who can hold a spear. Silver, weekly, and meat. No questions will be asked, and none answered. Ask at the well for ${m.who.by}.`, 'nobody has signed it']);
       else if (m.step >= 2) out.push(['Those from the villages', `Those who have come in from the villages will be fed once a day at the temple. Bring a bowl. If you have a dry floor, somebody needs it.`, 'the temple']);
     }
     return out;
@@ -627,6 +652,7 @@ export class Menaces {
       id: m.id, name: `${m.who.name}, called ${m.who.by}`, who: `${KINDS[m.kind].word}, about ${m.town.name}`,
       word: m.over ? this.ending(m) : `${cap(this.step(m).word)}. ${m.strength >= 80 ? 'Stronger than anything the country has to send.' : m.strength >= 55 ? 'Strong enough to do what they say.' : m.strength >= 30 ? 'Not what they were.' : 'Down to the last few who have nowhere else to go.'}`,
       lines: [
+        ...this.s.service.lines(m),
         ...(m.over ? [] : m.camps.filter((c) => c.known).map((c) => `${c.id === 'seat' ? 'The hold' : c.who.name}: ${c.broken !== undefined ? 'broken.' : `${c.name}, ${this.wayHere(c)}.`}`)),
         ...(m.burnt.length ? [`Burnt: ${m.burnt.map((b) => b.name).join(', ')}.`] : []),
         ...(m.tried.length && !m.over ? [`Others have gone after ${m.who.female ? 'her' : 'him'}: ${m.tried.map((k) => this.s.rivals.one(k).name).join(', ')}.`] : []),

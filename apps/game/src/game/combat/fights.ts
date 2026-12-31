@@ -106,6 +106,7 @@ export class Fights {
       if (edge) out.push({ why: `the ${sp.name}'s ${as === 'strike' ? 'fighting' : 'quickness'}`, value: edge });
     }
     if (g.z === null && GROUND_TILES[g.map.ground(g.px, g.py)]?.water) out.push({ why: 'in the water', value: -10 });
+    out.push(...this.s.powers.mods());
     return out;
   }
 
@@ -292,6 +293,7 @@ export class Fights {
     if (f.kind === 'beast') {
       // A monster struck with its bane: its wounds do not close for a while (world/fauna.ts, regrow).
       if (ex.baned) f.a.baned = g.time;
+      if (ex.hit && ex.wounds.length) this.s.powers.struck(f.a, arms.weapon, blow.kind, !!ex.baned);
       if (t.health.dead) {
         this.defeated({ kind: 'beast', s: f.a.s });
         this.carcass(f.a.s, f.a.x, f.a.y, `The ${f.a.s.name} falls dead.`, f.a);
@@ -325,6 +327,8 @@ export class Fights {
     if (!ex?.hit) this.s.mishaps.wide(`b:${a.id}`, a, { x: this.s.game.px, y: this.s.game.py }, blow, fightOf(a.s).attack);
     // A wounding bite or claws: what the beast carries may come with it (game/sickness/zoonoses.ts).
     if (ex?.hit && ex.wounds.length) this.s.zoonoses.bitten(a);
+    // What it does past its blow (N59).
+    if (ex?.hit && ex.wounds.length) this.s.powers.landed(a, blow, (ex.wounds as HealthWound[])[0].part);
     // And a were's curse (Stage L1: the werewolf of the wild).
     if (ex?.hit && ex.wounds.length) this.s.magic.lycan.onWounded({ beast: a }, null);
     // And the Red Thirst (Stage V1: a katakan's bite).
@@ -377,7 +381,7 @@ export class Fights {
     // One staggering under a Vertigo (Stage M11) strikes wide.
     // Blurred by magic (Stage M13), and grown or shrunk: easier or harder to strike.
     const mg = p.get(Magic), blur = mg?.has('blur', g.time), size = mg?.has('size', g.time);
-    const extra = [...this.fightMods('defend'), ...(hidden ? [{ why: 'a foe you cannot see', value: UNSEEN_DEFEND }] : []), ...(reeling ? [{ why: 'they reel', value: REEL_DEFEND }] : []), ...(blur ? [{ why: 'your outline blurred', value: 10 + blur.power * 2 }] : []), ...(size ? [{ why: size.dir === 'shed' ? 'made small' : 'made large', value: size.dir === 'shed' ? 10 : -5 }] : [])];
+    const extra = [...this.fightMods('defend'), ...(from.beast ? this.s.powers.against(from.beast) : []), ...(hidden ? [{ why: 'a foe you cannot see', value: UNSEEN_DEFEND }] : []), ...(reeling ? [{ why: 'they reel', value: REEL_DEFEND }] : []), ...(blur ? [{ why: 'your outline blurred', value: 10 + blur.power * 2 }] : []), ...(size ? [{ why: size.dir === 'shed' ? 'made small' : 'made large', value: size.dir === 'shed' ? 10 : -5 }] : [])];
     const ex = beastStrikes({ name, fight, health, stance, its }, p, blow, this.s.state.fight.stance, g.time, { helpless: asleep || h.senseless() || this.s.state.bound, extra });
     if (asleep) {
       this.woken = true;
@@ -408,6 +412,7 @@ export class Fights {
     if (this.s.state.dead) return;
     this.s.state.yielded = true;
     g.say('You throw up your hands and yield.');
+    this.s.service.yielded();
     for (const line of this.s.strife.wandererYields(g)) g.say(line);
     g.time += 1;
     g.refresh();

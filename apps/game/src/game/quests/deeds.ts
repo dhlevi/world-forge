@@ -57,6 +57,8 @@ const SETS: Record<string, [number, number, string][]> = {
   toll: [[0, 0, 'campfire'], [-2, 0, 'bedroll'], [2, 0, 'bedroll'], [-4, 3, 'fence'], [-3, 3, 'fence'], [-2, 3, 'fence'], [3, 3, 'wagon'], [4, -2, 'crate']],
   bar: [[-3, 0, 'fence'], [-2, 0, 'wagon'], [-1, 0, 'crate'], [2, 0, 'barrel'], [3, 0, 'wagon'], [4, 0, 'fence'], [0, 3, 'campfire']],
   // (The stores at the edge of the camp, where one who creeps can come at them.)
+  // (The stones at the heart of the endless winter: game/story/cataclysm.ts.)
+  heart: [[0, -4, 'menhir'], [-4, 3, 'menhir'], [4, 3, 'menhir'], ...([[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [-2, 0], [2, 0], [0, -2]] as [number, number][]).map(([x, y]): [number, number, string] => [x, y, 'rime'])],
   store: [[0, 0, 'campfire'], [-2, 0, 'bedroll'], [2, 0, 'bedroll'], [-6, 4, 'crate'], [0, 7, 'barrel'], [6, 5, 'crate'], [6, -6, 'wagon']],
 };
 /** The things of a store that are burnt or spoilt. */
@@ -157,7 +159,11 @@ export function stand(e: E, k: Camped, at: { x: number; y: number }): Resident[]
     let r = residentOf(e, p.id);
     if (r && beaten(r)) return false;
     if (!r?.present) r = e.s.people.bring(p, g, p.at ?? { ...at, z: null }, 0, 1, () => g.dice.random()) ?? undefined;
-    if (r) out.push(r);
+    // (Their plan is for today: one for a day gone by leaves them at its end, abed at noon.)
+    if (r) {
+      r.p.day = p.day = Math.floor(g.time / 86400);
+      out.push(r);
+    }
     return true;
   });
   return out;
@@ -210,7 +216,7 @@ export const protect: TurnCheck = (e, q, k) => {
     g.say(`You take up your watch at ${name}. It must be kept for ${num(Math.round(len / 3600))} hours.`);
   }
   // Those who hold it with the wanderer.
-  if (k.allies && !k.mates) k.mates = Array.from({ length: k.allies }, (_, i) => ({ ...someone(e, `${q.id}:${k.id}`, 'mate', i, 'townsman with a spear', { x: at.x - 1 + 2 * i, y: at.y + 2, z: null }), skill: 32 }));
+  if (k.allies && !k.mates) k.mates = Array.from({ length: k.allies }, (_, i) => ({ ...someone(e, `${q.id}:${k.id}`, 'mate', i, q.template.startsWith('sv_') ? 'spearman' : 'townsman with a spear', { x: at.x - 1 + 2 * i, y: at.y + 2, z: null }), skill: 32 }));
   if (here) for (const p of k.mates ?? []) {
     if (e.s.people.dead.has(p.id) || residentOf(e, p.id)?.present) continue;
     const inv = e.s.people.bring(p, g, p.at!, 0, 2, () => g.dice.random())?.actor.get(Inventory);

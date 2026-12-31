@@ -585,6 +585,8 @@ Like the rivals it is reckoned with on paper, and stands on the map only where t
   warlike people are twice as likely to be the ones upon which it comes.
 - **Told of** in talk, on the boards, and in the journal (Great foes). A step taken while the wanderer is elsewhere is told as they next come to a settlement within 110 km.
 
+**The world's end, and serving a great foe,** are designed in great-foes.md.
+
 **Kinds to come.** A new kind is an entry in `KINDS` with its steps, and what its places and its work are. Ideas so far (Dylan, 23 December
 2026, and ours):
 

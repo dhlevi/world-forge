@@ -893,7 +893,7 @@ export class Fauna {
       if (this.fights.decideAttack(a, g, who, d, before)) return true;
       const bold = a.s.temper === 'aggressive' || (a.s.diet === 'predator' && who.winter && h.members.length >= 3 && g.time - a.ate > MEAL_H * 3600);
       if (bold && SIZE_RANK[a.s.size] >= 1 && !a.s.fly) {
-        if (d <= 6 && g.time - a.threatAt > 30) this.fights.threaten(a, g);
+        if (d <= 6 && g.time - a.threatAt > 30 && !fightOf(a.s).near) this.fights.threaten(a, g);
       } else if (!a.own && (a.s.temper !== 'tame' || d <= 1)) {
         if (d <= a.s.flee * (who.sneaking ? 0.6 : 1)) this.frighten(h, { x: g.px, y: g.py, z: this.lv }, g);
       }

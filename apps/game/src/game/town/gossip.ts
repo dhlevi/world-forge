@@ -189,7 +189,7 @@ export function gossipFor(s: PlaySession, site: SiteInfo): Gossip[] {
     add(/moved into/.test(t) ? 'Beware' : 'Good news', `${said.charAt(0).toUpperCase()}${said.slice(1)}`, 'a well-wisher');
   }
   // A great foe at work about, or master here (game/story/menaces.ts).
-  for (const [title, text, by] of s.menaces.board(site)) add(title, text, by);
+  for (const [title, text, by] of [...s.cataclysm.board(site), ...s.menaces.board(site)]) add(title, text, by);
   // One gone after the board's own work, and not come back (game/story/rivals.ts).
   for (const line of s.rivals.news(site.lon, site.lat).filter((t) => /should have been back/.test(t)).slice(0, 1)) add('Not come back', line, 'a friend');
   // Word from the ships, in a port (game/water/sea-news.ts; water.md, W5).

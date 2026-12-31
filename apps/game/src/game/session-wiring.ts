@@ -200,6 +200,7 @@ export function wireBubble(ps: PlaySession): void {
     ps.strife.onFolkBlow = (r, o) => ps.magic.lycan.folk.struck(r, o);
     // A person set on by another (a were, a robber): the watch come against the attacker.
     ps.strife.noticeAt = (r) => noticeAt(ps.senses.presence(), r.p.homeId.startsWith('raid:'));
+    ps.strife.lets = (r) => ps.service.lets(r);
     ps.strife.onSetUpon = (victim, by) => {
       // (One of the company answers for themselves: game/party/party-fight.ts.)
       // (Nobody cries out for a robber.)
@@ -223,7 +224,7 @@ export function wireBubble(ps: PlaySession): void {
     // A companion's hand or eye in the wanderer's own work (game/party/party-keep.ts).
     setHelp((a, skill) => (a === ps.player ? ps.company.keep.help(skill) : null));
     game.onSwap = (x, y, z) => ps.company.swap(x, y, z);
-    ps.people.hiredAway = (id) => ps.hands.has(id) || ps.company.has(id) || ps.company.mind.away(id) || ps.menaces.fled(id) || ps.deck.on;
+    ps.people.hiredAway = (id) => ps.hands.has(id) || ps.company.has(id) || ps.company.mind.away(id) || ps.menaces.fled(id) || ps.cataclysm.fled(id) || ps.deck.on;
     ps.people.keptActor = (id) => ps.company.actor(id) ?? ps.ships.crew.actor(id) ?? ps.company.mind.actor(id);
     ps.people.isAway = (id, t) => ps.folkLaw.isAway(id, t);
     // Beasts set on the people as on the wanderer (Stage J6): those about answer it (game/law/rescue.ts).

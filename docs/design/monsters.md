@@ -119,6 +119,35 @@ harder.
 | Kobold | sewers, caves, the warrens | fire | tier 1; wary, in twos to fives, quick to run |
 | Goblin | sewers (cisterns), caves, the warrens | fire | tier 2; in twos to fours, a chief below |
 
+## More monsters, as built (31 December 2026; backlog N59)
+
+Asked from play: wendigo, banshee, leshen, bugbear, owlbear, gryphon, ents, hags, slimes, cockatrice, basilisk. All are species of
+the local map with their art; bugbear and treant are new to the bestiary (the last in it, so that what each region had stays). Each has
+one thing it does past its blows (`game/combat/powers.ts`), and a way to meet it.
+
+| Monster | Where | Bane | What it does | How it is met |
+|---|---|---|---|---|
+| Wendigo | boreal and arctic wild, by night | fire | calls from the dark in the voice of a companion, or someone known; the sight of it close shakes the arm; breathes cold; mends | do not go to the voice; will; fire |
+| Banshee | wetland, forest, cursed land by night; crypts | silver | wails every half minute: strength gone for a minute; warded | will, a ward on the mind, distance, silver |
+| Leshen | the woods | fire | calls the wolves about (or two of its own); roots hold one's legs; comes for one who fells a tree in its hearing; mends | keep moving; cut free with a blade; fire |
+| Owlbear | forest, by night | fire | its hug holds while it squeezes | break free (Athletics); kill it fast |
+| Griffon | mountain and grass, by day | fire | its stoop bowls one over; hurt enough, it flies | quick feet |
+| Bog hag | wetland, cursed land, a witch's grove | silver | hexes blows and guard; mud in the eyes, blind for some seconds | will, quick feet, silver |
+| Cockatrice | farmland, grass, dry land | fire | each wound stiffens the body toward stone | a long weapon, or a bow |
+| Basilisk | dry land and mountains; caves | silver | its gaze stiffens, every few seconds | the defensive stance (eyes on its feet), the dark |
+| Bugbear | forest and mountain by night; caves | fire | lets one come within three paces, and its first blow is hard to turn | a light, a good ear |
+| Slime | sewers' cisterns, caves (tier 2) | fire | eats armour where it strikes and the blade that cuts it; cut, it parts in two (once) | blunt weapons, fire, walking away |
+| Treant | forest, and the heart of some druids' and dryads' groves | fire | nothing, unless a tree is felled in its hearing, or it is struck | leave it be |
+
+- **The stiffness** is the body's own paralysis (`Health.poison('paralysing')`): it slows, passes in an hour, and does not kill of
+  itself; but one who cannot move cannot fight.
+- **Held** by roots or arms (`GroundHazards.seize`): as in a web, but only while the monster lives, fights and is near. It is kept in the save.
+- **Contracts** name them as they name any monster of the country; not a treant, which harms nobody who does no harm.
+- **The notes of places** that spoke of banshees, owlbears, basilisks and the rest now have them there, where before they were only told of
+  (a banshee was a wraith).
+- **Not done:** a mirror against a basilisk; cold iron against the fey (N60); trophies of their own beyond hide, claws and teeth.
+- **Tests:** `powers-test.ts`.
+
 ## Contracts, as built
 
 There are three contract templates (`game/quests/templates.ts`, `CONTRACTS`; see quests.md):

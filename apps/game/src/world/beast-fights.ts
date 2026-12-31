@@ -253,7 +253,7 @@ export class BeastFights {
       else if (way === 'water' && who.water && d <= 3 && roll < 0.7) go = 'kill';
       else if (way === 'trodden' && d <= 1 && roll < 0.7) go = 'drive';
       else if (way === 'pressed' && d <= Math.max(2, Math.round(a.s.flee * 0.4)) && roll < 0.25) go = 'drive';
-      else if (way === 'sight' && d <= 14) go = 'kill';
+      else if (way === 'sight' && d <= (f.near ?? 14)) go = 'kill';
       if (!go) continue;
       this.startFight(a, go, g, on?.id);
       if (way === 'sight') for (const m of a.g.members) if (m !== a && !m.fight) this.startFight(m, go, g, on?.id);
@@ -262,9 +262,9 @@ export class BeastFights {
         const words: Record<string, string> = {
           pack: `The ${a.s.plural} close in on ${whom}.`, surprised: `The ${a.s.name} rears up and comes for ${whom}!`, stalks: `The ${a.s.name} springs at ${whom} out of the dark!`,
           water: `The ${a.s.name} lunges from the water${on ? ` at ${whom}` : ''}!`, trodden: `The ${a.s.name} strikes${on ? ` at ${whom}` : ''}!`, pressed: `The ${a.s.name} lowers its head and charges${on ? ` at ${whom}` : ''}!`,
-          sight: `The ${a.s.name} comes at ${whom}!`,
+          sight: `The ${a.s.name} ${f.near === 3 ? 'is upon' : 'comes at'} ${whom}!`,
         };
-        if (on || way !== 'sight') this.f.onSee(words[way]);
+        if (on || way !== 'sight' || f.near) this.f.onSee(words[way]);
       }
       // The one set on, and those about, answer it (game/law/rescue.ts).
       if (on) this.f.onSetOnFolk(a, on.id);

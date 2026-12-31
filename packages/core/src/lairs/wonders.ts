@@ -68,6 +68,9 @@ export function wonderNotes(w: Wonder, feat: string, notes: KeyNote[] | undefine
   const who = (text: string) => [note('Who is here', text), ...kept];
   if (feat === 'hut') return who(w === 'witch' ? 'A hedge witch, stirring a pot, who does not look round.' : 'A druid lives here, and knows every tree by name.');
   if (w === 'druid' && feat === 'stones' && rnd() < 0.4) return who('Two druids, at their rites.');
+  // (N59: the old trees' own herdsman, now and then; and a worse neighbour for a witch.)
+  if ((w === 'druid' || w === 'dryad') && feat === 'tree' && rnd() < 0.35) return who('A treant stands here, as still as any tree.');
+  if (w === 'witch' && feat === 'clearing' && rnd() < 0.4) return who('A bog hag squats here, plaiting reeds.');
   if (w === 'druid' && feat === 'tree') return who('A stag grazes here, unafraid.');
   if (w === 'dryad' && feat !== 'tree' && rnd() < 0.6) return who(rnd() < 0.5 ? 'A stag lies in the grass, and only lifts its head.' : 'An owl looks down, wide awake at noon.');
   if (w === 'witch' && feat === 'pond' && rnd() < 0.5) return who('A viper, coiled on the plank.');

@@ -18,6 +18,7 @@ import type { SceneData } from './scene';
 import type { PiracyData } from './water/piracy';
 import type { ContractsData } from './story/contracts';
 import type { MenacesData } from './story/menaces';
+import type { CataclysmData } from './story/cataclysm';
 import type { RivalsData } from './story/rivals';
 import type { RoversData } from './water/rovers';
 import type { Letter } from './water/marque';
@@ -139,6 +140,8 @@ export interface SaveParts {
   rivals?: RivalsData;
   /** The great foes at work, and those past (game/story/menaces.ts). */
   menaces?: MenacesData;
+  /** What is to end the world, and those ended (game/story/cataclysm.ts). */
+  cataclysm?: CataclysmData;
   /** Work the wanderer has put up for them (game/story/contracts.ts). */
   contracts?: ContractsData;
   marque?: Letter;

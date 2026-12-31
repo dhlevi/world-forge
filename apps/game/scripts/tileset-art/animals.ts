@@ -194,6 +194,9 @@ const QUADS: Record<string, Quad> = {
   brown_bear: { body: [14, 8], leg: 4, legW: 3, head: [0, -1, 4, 5], snout: [2, 3, 2], ears: 'round', tail: 'stub', hump: 1, marks: ['nose'], c: '#6a4526', muzzle: '#a88458', dark: '#2a1e18' },
   lion: { body: [13, 6], leg: 5, head: [0, 2, 4, 4], snout: [2, 3, 1], ears: 'round', tail: 'whip', mane: 'lion', marks: ['belly', 'nose'], c: '#c8a060', pale: '#e8d4a8', dark: '#7a4e26' },
   tiger: { body: [14, 6], leg: 5, head: [0, 1, 4, 4], snout: [2, 3, 1], ears: 'round', tail: 'whip', marks: ['stripes', 'belly', 'nose'], c: '#d47c2c', pale: '#f4ead8', dark: '#2a2220', muzzle: '#f4ead8' },
+  // N59: a bear in feathers with an owl's flat face and ears; a lion behind an eagle's head (its wings: `wings`).
+  owlbear: { body: [14, 8], leg: 4, legW: 3, head: [0, 0, 5, 6], snout: [1, 2, 3], ears: 'tuft', tail: 'stub', hump: 2, marks: ['spots', 'nose'], c: '#7a6248', pale: '#c8b48c', face: '#cdb990', muzzle: '#d8a83c', dark: '#4a3828' },
+  griffon: { body: [14, 6], leg: 5, head: [1, 3, 4, 4], snout: [2, 2, 1], neck: 4, ears: 'point', tail: 'whip', marks: ['belly'], c: '#b8904e', pale: '#dcc694', face: '#f0e8d4', muzzle: '#e4b030', dark: '#5a4228' },
   hyena: { body: [8, 4], leg: 4, head: [0, 1, 3, 3], snout: [2, 2, 1], ears: 'round', tail: 'low', hump: 1, marks: ['spots'], c: '#a08e6c', dark: '#3e342c', muzzle: '#3e342c' },
   elephant: { body: [16, 12], leg: 7, legW: 4, head: [0, 2, 6, 8], tail: 'cow', trunk: true, c: '#8c8a88', horn: '#ece4d0' },
   cattle: { body: [14, 7], leg: 5, head: [0, -1, 4, 4], snout: [1, 3, 1], ears: 'flop', tail: 'cow', horns: 'short', marks: ['dapple'], c: '#8e6844', pale: '#ece4d4', muzzle: '#d8b0a8', horn: '#e4dcc4' },
@@ -524,6 +527,8 @@ const BIRDS: Record<string, Bird> = {
   hen: { body: [6, 5], leg: 2, head: [-1, 2, 2, 3], beak: [1, '#e4b444'], tail: [2, -2], span: 3, c: '#c8a070', wing: '#a88456', legs: '#dca838', extra: ['comb', 'speckle'] },
   goose: { body: [8, 5], leg: 2, head: [0, 4, 2, 2], neck: true, beak: [2, '#e48a30'], tail: [1, -1], span: 6, c: '#ecece4', wing: '#d0d0c8', legs: '#e48a30' },
   pigeon: { body: [6, 4], leg: 1, head: [-1, 2, 3, 3], beak: [1, '#4a4448'], tail: [2, 1], span: 5, c: '#9a9aa8', wing: '#7e7e90', tailC: '#5a5a68', legs: '#c46464', extra: ['sheen'] },
+  // A cock gone wrong: a serpent's tail behind it, leathery wings.
+  cockatrice: { body: [6, 5], leg: 3, head: [-1, 3, 3, 3], beak: [1, '#e4c040'], tail: [5, 3], span: 4, c: '#7a4a2e', wing: '#5a3a4a', legs: '#c8b040', tailC: '#6a8a3a', face: '#a8683a', extra: ['comb', 'speckle'] },
   // A bat: no beak (its colour is the nose's) and no tail.
   cave_bat: { body: [5, 3], leg: 1, head: [-1, 1, 3, 3], beak: [0, '#7a5a5e'], tail: [0, 0], span: 7, c: '#54434a', wing: '#3e3036', pale: '#74606a', face: '#5e4a52', extra: ['ears'] },
 };
@@ -730,12 +735,18 @@ interface Lizard {
 const CROCODILE: Lizard = { half: (f) => (f >= 13 ? 0 : f >= 10 ? 1 : f >= 4 ? 2 : f >= -4 ? 3 : f >= -8 ? 2 : f >= -12 ? 1 : 0), main: '#5c6c3a', dark: '#36421f', pale: '#a8a878', eyes: [220, 190, 80] };
 const CAVE_LIZARD: Lizard = { half: (f) => (f >= 12 ? 1 : f >= 8 ? 2 : f >= 5 ? 3 : f >= -4 ? 4 : f >= -7 ? 3 : f >= -10 ? 2 : f >= -13 ? 1 : 0), main: '#d8d8cc', dark: '#b0b0a2', pale: '#f0f0e8' };
 // Slim, a man's length: a coal's red with its heat showing down the spine (the marks' colour).
+const BASILISK: Lizard = { half: (f) => (f >= 12 ? 1 : f >= 8 ? 3 : f >= 5 ? 3 : f >= -5 ? 5 : f >= -8 ? 3 : f >= -11 ? 2 : 1), main: '#6e7a52', dark: '#3e4830', pale: '#b0a878', eyes: [246, 240, 190], legs: [3, -4], eyeAt: [9, 2] };
 const SALAMANDER: Lizard = { half: (f) => (f > 8 || f < -11 ? -1 : f >= -3 ? 1 : 0), main: '#c24a1e', dark: '#fcd050', pale: '#e8842c', eyes: [40, 20, 16], legs: [5, -2], eyeAt: [7, 1], nose: null };
 
 function lizard(A: Art, d: View, fr: number, L: Lizard): void {
   const at = layOf(d, 16, 16), main = hex(L.main), dark = hex(L.dark), pale = hex(L.pale), half = L.half, belly = half(0);
   const sway = fr === 1 ? 1 : fr === 2 ? -1 : 0, [fore, hind] = L.legs ?? [3, -4], [eyeF, eyeR] = L.eyeAt ?? [8, 2];
   const bend = (f: number) => (f < -5 ? Math.round((sway * (-5 - f)) / 4) : 0);
+  // (A basilisk has two more pairs of legs, stepping between the others.)
+  if (L === BASILISK) for (const f of [1, -1]) for (const side of [-1, 1]) {
+    const r = side * (belly + 1), st = f * side * sway;
+    A.part([at(f - 1 + st, r), at(f - 1 + st, r + side)], main, 3);
+  }
   for (const [f, side, step] of [[fore, -1, sway], [fore, 1, -sway], [hind, -1, -sway], [hind, 1, sway]]) {
     const r = side * (belly + 1);
     A.part([at(f + step, r), at(f + step, r + side), at(f + step - 1, r), at(f + step - 1, r + side), at(f + step + 1, r + 2 * side), at(f + step, r + 2 * side)], main, 2);
@@ -879,7 +890,7 @@ function spider(A: Art, d: View, fr: number): void {
 
 // ---- Those that go on two legs: the dead, the cursed and the troll --------------------------------
 
-type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless' | 'spear' | 'knife' | 'longears' | 'longnose' | 'bull' | 'axe' | 'rings' | 'construct' | 'blocks' | 'pebbles' | 'grain' | 'twigs' | 'bat';
+type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless' | 'spear' | 'knife' | 'longears' | 'longnose' | 'bull' | 'axe' | 'rings' | 'construct' | 'blocks' | 'pebbles' | 'grain' | 'twigs' | 'bat' | 'antlers' | 'ribs' | 'skullface' | 'mossy' | 'crownleaf';
 
 interface Biped {
   /** How tall its legs, trunk and head are, and how wide the trunk and the head from in front (even numbers). */
@@ -906,6 +917,12 @@ const BIPEDS: Record<string, Biped> = {
   ghoul: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 7, stoop: 2, c: '#7a8270', cloth: '#4e4a3c', eye: '#e8dc90', extra: ['claws', 'jaw', 'loin'] },
   werewolf: { legs: 4, trunk: 6, head: 5, wide: 8, headW: 6, arm: 8, stoop: 1, c: '#6a625a', eye: '#f0b840', extra: ['wolf', 'fur', 'claws'] },
   troll: { legs: 8, trunk: 11, head: 7, wide: 12, headW: 8, arm: 14, limb: 4, gap: 2, stoop: 1, c: '#6a7064', cloth: '#5a4630', extra: ['warts', 'nose', 'loin'] },
+  // N59. The famine's own: bones under grey hide, a stag's antlers. The wood's: a skull with antlers on a trunk of bark. A crone in weed.
+  wendigo: { legs: 8, trunk: 9, head: 6, wide: 8, headW: 6, arm: 14, limb: 3, gap: 2, stoop: 2, c: '#9a948a', cloth: '#4a4038', eye: '#bfe8ff', extra: ['antlers', 'ribs', 'claws', 'jaw', 'loin'] },
+  leshen: { legs: 7, trunk: 11, head: 6, wide: 10, headW: 6, arm: 14, limb: 3, gap: 2, stoop: 1, c: '#5e5238', eye: '#ff9a3c', extra: ['antlers', 'skullface', 'grain', 'mossy', 'claws'] },
+  bog_hag: { legs: 2, trunk: 5, head: 5, wide: 6, headW: 6, arm: 7, stoop: 2, c: '#7a8c52', cloth: '#4a4636', eye: '#f0e060', extra: ['longnose', 'weed', 'rags', 'claws'] },
+  bugbear: { legs: 4, trunk: 6, head: 5, wide: 8, headW: 8, arm: 8, stoop: 1, c: '#a06a38', cloth: '#4e3a28', eye: '#f4d050', extra: ['longears', 'fur', 'fangs', 'loin', 'spear'] },
+  treant: { legs: 7, trunk: 13, head: 6, wide: 12, headW: 10, arm: 15, limb: 4, gap: 2, stoop: 1, c: '#5a4a2e', eye: '#d8e86a', extra: ['construct', 'grain', 'mossy', 'crownleaf'] },
   // Not a monster: a great ape, its arms to the ground.
   gorilla: { legs: 4, trunk: 9, head: 6, wide: 12, headW: 8, arm: 11, limb: 4, gap: 2, stoop: 3, c: '#4a464c', eye: '#c89858', extra: ['fur'] },
   striga: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 7, stoop: 2, c: '#b0a898', eye: '#d42a2a', extra: ['claws', 'fangs'] },
@@ -957,6 +974,8 @@ function dress(A: Art, b: Biped, trunk: Px[], x0: number, x1: number, tt: number
     A.shift(joints, 2);
     A.mark(joints.filter(([x, y]) => speck(x, y, 3)), MOSS);
   }
+  if (X.has('ribs')) A.shift(trunk.filter(([, y]) => (y - tt) % 2 === 1 && y < tb - 2), 2);
+  if (X.has('mossy')) A.mark(trunk.filter(([x, y]) => speck(x + 1, y + 6, 4)), MOSS);
   if (X.has('pebbles')) A.mark(trunk.filter(([x, y]) => speck(x + 4, y + 1, 6)), PEBBLE);
   if (X.has('grain')) A.shift(trunk.filter(([x]) => (x - x0) % 2 === 1), 1);
   if (X.has('loin')) A.mark(trunk.filter(([, y]) => y > tb - (b.trunk >= 10 ? 4 : 2)), cloth);
@@ -991,6 +1010,15 @@ function skull(A: Art, b: Biped, hx0: number, hx1: number, ht: number, hb: numbe
   }
   if (X.has('weed')) A.mark([...col(hx0, ht + 1, hb), ...col(hx1 - 1, ht, ht + 2)], WEED);
   if (X.has('blocks')) A.mark([[hx0, ht + 1], [hx1 - 1, ht]], MOSS);
+  if (X.has('skullface')) A.mark(head, BONE);
+  // A stag's antlers, wide of the skull; a crown of leaves.
+  if (X.has('antlers')) A.thin([[hx0, ht - 1], [hx0 - 1, ht - 2], [hx0 - 2, ht - 3], [hx0 - 2, ht - 4], [hx0 - 3, ht - 3], [hx0 - 1, ht - 4], [hx0 - 3, ht - 5], [hx1, ht - 1], [hx1 + 1, ht - 2], [hx1 + 2, ht - 3], [hx1 + 2, ht - 4], [hx1 + 3, ht - 3], [hx1 + 1, ht - 4], [hx1 + 3, ht - 5]], [206, 194, 160]);
+  if (X.has('crownleaf')) {
+    const cx = (hx0 + hx1) / 2, leaves = box(hx0 - 4, ht - 5, hx1 + 4, ht + 1).filter(([x, y]) => ((x - cx) / 8.5) ** 2 + ((y - ht + 1) / 4.6) ** 2 <= 1 && (y < ht || x < hx0 || x > hx1));
+    A.part(leaves, [74, 104, 48]);
+    A.shift(leaves.filter(([x, y]) => speck(x, y, 4)), -1);
+    A.shift(leaves.filter(([x, y]) => speck(x + 5, y + 2, 5)), 1);
+  }
   if (X.has('grain')) {
     // A log's cut end on top, its bark below.
     A.mark(row(ht, hx0 + 1, hx1 - 1), CUT);
@@ -1224,6 +1252,60 @@ function wraith(A: Art, view: View, fr: number): void {
   for (const x of [6, 9]) A.eye(...P([[x, 5]])[0], GLOW);
 }
 
+/** A banshee: grave-clothes ending in wisps, hair adrift about a white face, the mouth a black hole. */
+function banshee(A: Art, view: View, fr: number): void {
+  const gown = hex('#8fa8a8'), hair = hex('#3c4a56'), face = hex('#eef4ea'), up = fr === 2 ? 1 : 0;
+  const P = (pts: Px[]): Px[] => pts.map(([x, y]) => [x + A.n / 2 - 8, y + A.n - 16 - up]);
+  const wisps = [[4, 7, 10], [5, 8, 11], [4, 6, 9]][fr].map((x) => [x, 14] as Px), drift = fr === 1 ? 1 : 0;
+  A.part(P([...box(5, 7, 10, 11), ...row(12, 4, 11), ...row(13, 5, 10), ...wisps]), gown);
+  if (view === 'e') {
+    A.part(P([...row(8, 10, 13), [13, 7]]), gown);
+    A.part(P([...box(4, 2, 7, 5), ...row(6, 3 - drift, 5), ...row(7, 2 - drift, 4), [2 - drift, 8]]), hair);
+    A.part(P(box(7, 3, 10, 6)), face, 0);
+    A.dot(P([[10, 5], [10, 6]]), MAW, 2);
+    A.eye(...P([[9, 4]])[0], GLOW);
+    return;
+  }
+  A.part(P([...col(3, 7, 10), ...col(12, 7, 10)]), gown, 2);
+  A.part(P([...box(5, 1, 10, 6), ...col(4, 3, 8 + drift), ...col(11, 3, 9 - drift), [3 - drift, 9], [12 + drift, 9]]), hair);
+  if (view === 'n') return;
+  A.part(P(box(6, 3, 9, 6)), face, 0);
+  A.dot(P(box(7, 5, 8, 6)), MAW, 2);
+  for (const x of [6, 9]) A.eye(...P([[x, 4]])[0], GLOW);
+}
+
+/** A slime: a heap of jelly with a gleam on it and things half-eaten within, spreading and gathering as it goes. */
+function slime(A: Art, view: View, fr: number): void {
+  const c = hex('#7aa84a'), mid = A.n / 2, B = A.n - 2, w = fr === 1 ? 6.4 : fr === 2 ? 5 : 5.8, h = fr === 1 ? 6 : fr === 2 ? 9 : 7.5, lean = view === 'e' ? 0.6 : 0;
+  const heap: Px[] = [];
+  for (let y = 0; y <= h; y++) for (let x = -7; x <= 7; x++) if (((x - lean * y * 0.3) / w) ** 2 + (y / h) ** 2 <= 1) heap.push([Math.floor(mid + x), B - y]);
+  A.part(heap, c);
+  A.shift(heap.filter(([x, y]) => speck(x, y, 6)), 1);
+  A.dot([[mid - 2, B - Math.round(h * 0.7)], [mid - 1, B - Math.round(h * 0.7)], [mid - 3, B - Math.round(h * 0.5)]], [214, 240, 170], 0);
+  A.dot([[mid + 1, B - 2], [mid + 2, B - 2], [mid + 1, B - 3]], BONE, 1);
+  A.dot([[mid - 3, B - 2], [mid - 2, B - 1]], [70, 96, 44], 2);
+}
+
+/** A griffon's wings: folded along its back, or spread and beating. */
+function wings(A: Art, d: View, fr: number, flying: boolean): void {
+  const c = hex('#7a5a34'), tip = hex('#4a3420'), mid = A.n / 2, lift = [0, -3, 3][fr];
+  const both = (pts: Px[]): Px[] => [...pts, ...pts.map(([x, y]) => [A.n - 1 - x, y] as Px)];
+  if (d === 'e') {
+    const top = A.n - 14, fold: Px[] = [];
+    if (flying) for (let i = 0; i < 9; i++) for (let j = 0; j < 4 - (i >> 2); j++) fold.push([mid - 3 - (i >> 1) + j * 2, top - i + (lift > 0 ? i * 2 : 0)], [mid - 2 - (i >> 1) + j * 2, top - i + (lift > 0 ? i * 2 : 0)]);
+    else for (let i = 0; i < 10; i++) for (let j = 0; j < 4 - (i >> 2); j++) fold.push([mid + 2 - i, top + j + (i >> 2)]);
+    A.part(fold, c, 0);
+    A.shift(fold.filter(([x]) => x % 2 === 0), 1);
+    A.mark(fold.filter(([x, y]) => (flying ? y < top - 6 || y > top + 7 : x < mid - 5)), tip);
+    return;
+  }
+  const y0 = A.n - 15, pts: Px[] = [];
+  if (flying) for (let i = 0; i < 9; i++) for (let j = 0; j < 5 - (i >> 1); j++) pts.push([mid - 5 - i, y0 + j + Math.round((lift * i) / 6)]);
+  else for (let i = 0; i < 3; i++) for (let j = 0; j < 9 - i * 2; j++) pts.push([mid - 5 - i, y0 + i + j]);
+  A.part(both(pts), c);
+  A.mark(both(pts.filter(([x, y]) => (flying ? x < mid - 11 : y > y0 + 5))), tip);
+}
+
 /** Thins a picture to a ghost's: seen through, more so toward the ground, its eyes still bright. */
 function ghostly(s: Sprite): Sprite {
   for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
@@ -1247,7 +1329,7 @@ function halo(s: Sprite, c: RGB): Sprite {
 
 // ---- Every species -------------------------------------------------------------------------------
 
-const LYING = new Set(['python', 'great_serpent', 'crocodile', 'cave_lizard', 'giant_spider', 'fire_salamander', 'umber_burrower', 'deep_horror']);
+const LYING = new Set(['python', 'great_serpent', 'crocodile', 'cave_lizard', 'giant_spider', 'fire_salamander', 'umber_burrower', 'deep_horror', 'basilisk']);
 /** Those that give light, and its colour. */
 const GLOWS: Record<string, RGB> = { glow_beetle: [200, 232, 120], fire_salamander: [244, 150, 50] };
 
@@ -1267,6 +1349,7 @@ function paint(id: string, d: View, fr: number, flying: boolean, n: number): Art
   if (q) {
     if (d === 'e') quadSide(A, q, fr);
     else quadFront(A, q, d === 'n', fr);
+    if (id === 'griffon') wings(A, d, fr, flying);
   } else if (b) {
     if (flying) birdFlying(A, b, d, fr);
     else birdOnGround(A, b, d, fr);
@@ -1279,6 +1362,9 @@ function paint(id: string, d: View, fr: number, flying: boolean, n: number): Art
   else if (id === 'great_serpent') bigSnake(A, d, fr, 2, hex('#586a36'), hex('#262e1a'), hex('#a4a45c'));
   else if (id === 'crocodile') lizard(A, d, fr, CROCODILE);
   else if (id === 'cave_lizard') lizard(A, d, fr, CAVE_LIZARD);
+  else if (id === 'basilisk') lizard(A, d, fr, BASILISK);
+  else if (id === 'slime') slime(A, d, fr);
+  else if (id === 'banshee') banshee(A, d, fr);
   else if (id === 'fire_salamander') lizard(A, d, fr, SALAMANDER);
   else if (id === 'cave_crab') crab(A, d, fr);
   else if (id === 'glow_beetle') glowBeetle(A, d, fr);
@@ -1316,7 +1402,7 @@ export function paintAnimal(id: string, d: Facing, fr: number, flying = false): 
     const e = paintAnimal(id, 'e', fr, flying);
     return e && mirror(e);
   }
-  const floats = id === 'wraith';
+  const floats = id === 'wraith' || id === 'banshee';
   const s = paint(id, d, fr, flying, animalCells(id) * 16)?.finish(!flying && !floats && !animalLies(id)) ?? null;
   if (s && GLOWS[id]) halo(s, GLOWS[id]);
   return s && floats ? ghostly(s) : s;

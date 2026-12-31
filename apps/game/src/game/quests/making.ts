@@ -46,6 +46,8 @@ const DEN_KM = 8;
 /** How far off a town may be for its work (km). */
 export const TOWN_KM = 40;
 const isPredator = (s: Species) => s.diet === 'predator' && s.home === 'wild' && !s.monster;
+/** Monsters a town would pay to be rid of (not one that harms nobody who does no harm). */
+const contracted = (s: Species) => !!s.monster && s.temper !== 'tame';
 const hasHide = (s: Species) => s.home === 'wild' && !s.monster && s.yields.some(([y]) => y === 'hide');
 
 /** What the country about a settlement holds, for its quests: its wild beasts, its ruins and lairs, its neighbours. */
@@ -98,6 +100,8 @@ export interface MakeOptions {
   ob?: Obligation;
   heirs?: RoleRef['heirs'];
   words?: Record<string, string>;
+  /** Roles settled by whoever gives the work (source 'given': a great foe's own work, game/story/service.ts). */
+  roles?: Record<string, RoleRef>;
 }
 
 export function speciesIn(c: Country | null, pred: (s: Species) => boolean): Species[] {
@@ -117,7 +121,7 @@ export function holds(s: QuestsCtx, t: Template, giver: RoleRef, c: Country | nu
       case 'country.hide': return speciesIn(c, hasHide).length > 0;
       case 'country.town': return (c?.towns ?? []).some((x) => x.km <= TOWN_KM);
       case 'country.lair': return (c?.lairs.length ?? 0) > 0;
-      case 'country.monster': return speciesIn(c, (s) => !!s.monster).length > 0;
+      case 'country.monster': return speciesIn(c, contracted).length > 0;
       case 'town.sewer': return (s.hereSite()?.waysDown ?? []).some((w) => w.kind === 'sewer');
       case 'giver.keepsBeasts': return giver.kind === 'person' && KEPT.some(([re]) => re.test(giver.name));
       case 'obligation': return !!ob;
@@ -204,7 +208,7 @@ export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country 
       case 'regionMonster':
       case 'belowMonster': {
         // A monster of the country about (the regional bestiary's), or of the sewers below.
-        const sp = pick(spec.source === 'belowMonster' ? monstersOf(spec.below ?? 'sewer') : speciesIn(c, (s) => !!s.monster));
+        const sp = pick(spec.source === 'belowMonster' ? monstersOf(spec.below ?? 'sewer') : speciesIn(c, contracted));
         if (sp?.monster) {
           r = { kind: 'species', id: sp.id, name: sp.name, species: sp.id };
           words[`${key}Lore`] = sp.monster.lore;
@@ -219,6 +223,15 @@ export function makeQuest(s: QuestsCtx, t: Template, giver: RoleRef, c: Country 
           r = { kind: 'species', id: sp.id, name: sp.name, species: sp.id };
           words.hide = hideId(sp);
           words.hides = hideId(sp).startsWith('pelt') ? 'pelts' : 'hides';
+        }
+        break;
+      }
+      case 'given': {
+        r = o.roles?.[key] ?? null;
+        if (r?.lon !== undefined) {
+          words[`${key}Km`] = String(Math.max(1, Math.round(metres(at, { lon: r.lon, lat: r.lat! }) / 1000)));
+          words[`${key}Dir`] = dirTo(at, { lon: r.lon, lat: r.lat! });
+          words.km ??= words[`${key}Km`];
         }
         break;
       }

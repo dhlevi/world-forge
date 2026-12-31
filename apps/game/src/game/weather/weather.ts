@@ -71,6 +71,8 @@ export class WeatherService {
   }
   readonly seed: number;
   private place: ClimatePoint;
+  /** The place as it would be with nothing lying on the world (game/story/cataclysm.ts). */
+  private own?: ClimatePoint;
   private wCache = new Map<number, Weather>();
   private gCache = new Map<number, GroundState>();
 
@@ -87,7 +89,7 @@ export class WeatherService {
 
   /** The place and its climate, to reckon its weather by when the wanderer has gone from it (game/field/farming.ts). */
   get point(): ClimatePoint {
-    return { ...this.place };
+    return { ...(this.own ?? this.place) };
   }
 
   get lat(): number {
@@ -95,9 +97,10 @@ export class WeatherService {
   }
 
   /** The climate where the wanderer now is. */
-  setPlace(lon: number, lat: number, c: PlaceClimate): void {
+  setPlace(lon: number, lat: number, c: PlaceClimate, own: PlaceClimate = c): void {
     const p = this.place;
-    if (p.lon === lon && p.lat === lat && p.warm === c.warm && p.precipSummer === c.precipSummer) return;
+    this.own = { lon, lat, ...own };
+    if (p.lon === lon && p.lat === lat && p.warm === c.warm && p.cold === c.cold && p.precipSummer === c.precipSummer) return;
     this.place = { lon, lat, ...c };
     this.wCache.clear();
     this.gCache.clear();
