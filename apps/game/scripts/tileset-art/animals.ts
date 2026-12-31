@@ -890,7 +890,7 @@ function spider(A: Art, d: View, fr: number): void {
 
 // ---- Those that go on two legs: the dead, the cursed and the troll --------------------------------
 
-type BipedExtra = 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless' | 'spear' | 'knife' | 'longears' | 'longnose' | 'bull' | 'axe' | 'rings' | 'construct' | 'blocks' | 'pebbles' | 'grain' | 'twigs' | 'bat' | 'antlers' | 'ribs' | 'skullface' | 'mossy' | 'crownleaf';
+type BipedExtra = 'hair' | 'gown' | 'leafhair' | 'horns' | 'goat' | 'gossamer' | 'candle' | 'beard' | 'hood' | 'claws' | 'jaw' | 'wolf' | 'fur' | 'warts' | 'nose' | 'fangs' | 'mail' | 'crown' | 'sword' | 'weed' | 'bones' | 'sockets' | 'rags' | 'loin' | 'sash' | 'roots' | 'clay' | 'reach' | 'cap' | 'faceless' | 'spear' | 'knife' | 'longears' | 'longnose' | 'bull' | 'axe' | 'rings' | 'construct' | 'blocks' | 'pebbles' | 'grain' | 'twigs' | 'bat' | 'antlers' | 'ribs' | 'skullface' | 'mossy' | 'crownleaf';
 
 interface Biped {
   /** How tall its legs, trunk and head are, and how wide the trunk and the head from in front (even numbers). */
@@ -909,6 +909,8 @@ interface Biped {
   c: string;
   cloth?: string;
   eye?: string;
+  /** Its hair (a satyr's fleece, a faerie's wings), where it is painted. */
+  hair?: string;
   extra?: BipedExtra[];
 }
 
@@ -929,6 +931,17 @@ const BIPEDS: Record<string, Biped> = {
   // A vampire given over to the thirst: hairless and grey, long in the arm, great bat's ears, fangs past its chin.
   katakan: { legs: 4, trunk: 5, head: 5, wide: 6, headW: 6, arm: 9, stoop: 2, c: '#8c7c86', cloth: '#3c2c38', eye: '#ff4030', extra: ['bat', 'claws', 'loin'] },
   barrow_wight: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 5, c: '#c0c6c4', cloth: '#5a6270', eye: '#8ce6ff', extra: ['mail', 'crown', 'sword'] },
+  // N60, the fey. A dryad: bark for skin and a crown of leaves. The nymphs: hair to the waist, a gown of the wood's, the water's or the oasis's colours.
+  dryad: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 5, c: '#a07a50', cloth: '#5c7c38', eye: '#d8f07a', hair: '#6c9c3c', extra: ['grain', 'gown', 'leafhair'] },
+  nymph_wood: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 5, c: '#e0b48c', cloth: '#5a9a4a', hair: '#8a4a24', extra: ['gown', 'hair'] },
+  nymph_water: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 5, c: '#c4dce0', cloth: '#4a8cb4', eye: '#1c5c8c', hair: '#2c6c84', extra: ['gown', 'hair'] },
+  nymph_oasis: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 5, c: '#a8683c', cloth: '#e0b040', eye: '#8ce0d0', hair: '#281c24', extra: ['gown', 'hair'] },
+  satyr: { legs: 4, trunk: 5, head: 5, wide: 6, headW: 6, arm: 5, c: '#c88c5c', hair: '#6a4228', extra: ['goat', 'horns', 'beard'] },
+  brownie: { legs: 2, trunk: 4, head: 5, wide: 4, headW: 6, arm: 4, c: '#b07c4c', cloth: '#7a4c28', hair: '#5a3820', extra: ['gown', 'hood', 'beard'] },
+  faerie: { legs: 4, trunk: 5, head: 5, wide: 4, headW: 6, arm: 5, c: '#f0dcd8', cloth: '#7c5cac', eye: '#6a3cc0', hair: '#f0d890', extra: ['gossamer', 'gown', 'hair'] },
+  nixie: { legs: 2, trunk: 5, head: 5, wide: 4, headW: 6, arm: 6, stoop: 1, c: '#7cb494', cloth: '#2c5c4c', eye: '#f0f08c', hair: '#2c7048', extra: ['gown', 'hair', 'fangs', 'weed'] },
+  boggart: { legs: 2, trunk: 4, head: 5, wide: 6, headW: 6, arm: 6, stoop: 2, c: '#5c5444', eye: '#f8d840', extra: ['fur', 'claws', 'longears', 'fangs'] },
+  knocker: { legs: 2, trunk: 4, head: 5, wide: 6, headW: 6, arm: 4, c: '#a89c90', cloth: '#5c5048', hair: '#d8d4cc', extra: ['gown', 'beard', 'candle'] },
   lich: { legs: 2, trunk: 7, head: 5, wide: 7, headW: 6, arm: 6, c: '#d8ceb0', cloth: '#4a2f5a', eye: '#8cffc0', extra: ['crown', 'sockets', 'rags'] },
   drowned_dead: { legs: 3, trunk: 5, head: 5, wide: 8, headW: 6, arm: 5, stoop: 1, c: '#6a7a6a', cloth: '#3c4a44', eye: '#dce4cc', extra: ['weed', 'rags', 'reach'] },
   skeleton: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 5, limb: 1, gap: 2, c: '#d8d0b8', cloth: '#6e5a48', extra: ['bones', 'sockets', 'loin', 'sash'] },
@@ -975,6 +988,15 @@ function dress(A: Art, b: Biped, trunk: Px[], x0: number, x1: number, tt: number
     A.shift(joints, 2);
     A.mark(joints.filter(([x, y]) => speck(x, y, 3)), MOSS);
   }
+  if (X.has('gown')) {
+    A.mark(trunk.filter(([, y]) => y > tt), cloth);
+    A.part([...row(tb + 1, x0, x1), ...(b.legs > 2 ? row(tb + 2, x0 - 1, x1 + 1) : [])], cloth, 2);
+  }
+  if (X.has('goat')) {
+    const fleece = hex(b.hair ?? b.c), low = [...trunk.filter(([, y]) => y >= tb - 1), ...row(tb + 1, x0, x1), ...row(tb + 2, x0, x1).filter(([x]) => Math.abs(x - (x0 + x1) / 2) > 0.6)];
+    A.part(low, fleece, 1);
+    A.shift(low.filter(([x, y]) => speck(x, y, 3)), 1);
+  }
   if (X.has('ribs')) A.shift(trunk.filter(([, y]) => (y - tt) % 2 === 1 && y < tb - 2), 2);
   if (X.has('mossy')) A.mark(trunk.filter(([x, y]) => speck(x + 1, y + 6, 4)), MOSS);
   if (X.has('pebbles')) A.mark(trunk.filter(([x, y]) => speck(x + 4, y + 1, 6)), PEBBLE);
@@ -1005,6 +1027,27 @@ function skull(A: Art, b: Biped, hx0: number, hx1: number, ht: number, hb: numbe
   if (X.has('fur')) A.shift(head.filter(([x, y]) => speck(x, y, 3)), 1);
   if (X.has('warts')) A.shift(head.filter(([x, y]) => speck(x, y, 5)), 1);
   if (X.has('clay')) A.mark([...row(ht, hx0, hx1), ...row(ht + 1, hx0, hx0 + 2)], CLAY);
+  const mane = hex(b.hair ?? b.c);
+  if (X.has('hair')) {
+    A.mark(head.filter(([x, y]) => y <= ht + 1 || x === hx0 || x === hx1), mane);
+    A.part([...col(hx0 - 1, ht + 1, hb + 2), ...col(hx1 + 1, ht + 1, hb + 2)], mane, 1);
+  }
+  if (X.has('leafhair')) {
+    const leaves = [...row(ht - 1, hx0 + 1, hx1 - 1), ...row(ht, hx0 - 1, hx1 + 1), ...col(hx0 - 1, ht + 1, hb), ...col(hx1 + 1, ht + 1, hb), [hx0 - 2, ht + 1], [hx1 + 2, ht + 2], [hx0 + 2, ht - 2]] as Px[];
+    A.part(leaves, mane, 0);
+    A.shift(leaves.filter(([x, y]) => speck(x, y, 3)), 1);
+    A.dot([[hx1 - 1, ht - 1], [hx0 - 1, ht + 2]], [236, 176, 200], 0);
+  }
+  if (X.has('hood')) A.mark(head.filter(([x, y]) => y <= ht + 1 || x === hx0 || x === hx1), hex(b.cloth ?? b.c));
+  if (X.has('candle')) {
+    A.mark([...row(ht, hx0, hx1), ...row(ht + 1, hx0, hx1)], hex(b.cloth ?? b.c));
+    A.dot([[(hx0 + hx1 + 1) >> 1, ht - 1]], FANG, 0);
+    A.dot([[(hx0 + hx1 + 1) >> 1, ht - 2]], [250, 190, 70], 0);
+  }
+  if (X.has('horns')) {
+    A.mark([...row(ht, hx0, hx1), ...row(ht + 1, hx0, hx0 + 1)], mane);
+    A.part([[hx0, ht - 1], [hx0 - 1, ht - 2], [hx1, ht - 1], [hx1 + 1, ht - 2]], BONE, 0);
+  }
   if (X.has('crown')) {
     A.mark(row(ht, hx0, hx1), IRON);
     A.mark(row(ht + 1, hx0, hx1), GOLD);
@@ -1031,6 +1074,13 @@ function skull(A: Art, b: Biped, hx0: number, hx1: number, ht: number, hb: numbe
   }
 }
 
+/** A dragonfly's wings, spread behind the shoulders, seen from before or behind. */
+function gossamer(A: Art, both: (p: Px[]) => Px[], x0: number, tt: number, fr: number): void {
+  const up = fr === 1 ? 1 : 0, w = both([[x0 - 1, tt], [x0 - 2, tt - 1 - up], [x0 - 3, tt - 2 - up], [x0 - 4, tt - 3 - up], [x0 - 3, tt - 1 - up], [x0 - 4, tt - 2 - up], [x0 - 2, tt], [x0 - 3, tt], [x0 - 2, tt + 2], [x0 - 3, tt + 3], [x0 - 3, tt + 2], [x0 - 2, tt + 3]]);
+  A.part(w, [176, 220, 236], 0);
+  A.shift(w.filter(([x, y]) => (x + y) % 3 === 0), 1);
+}
+
 function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
   const B = A.n - 2, mid = A.n / 2, X = new Set(b.extra), skin = hex(b.c), cloth = hex(b.cloth ?? b.c);
   const lw = b.limb ?? 2, aw = lw > 2 ? 3 : 1, gap = b.gap ?? 0, big = b.head >= 7;
@@ -1038,6 +1088,7 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
   const hx0 = mid - b.headW / 2, hx1 = hx0 + b.headW - 1, hb = tt - 2 + (b.stoop ?? 0), ht = hb - b.head + 1;
   const both = (pts: Px[]) => [...pts, ...across(pts, x0, x1)];
 
+  if (X.has('gossamer') && !back) gossamer(A, both, x0, tt, fr);
   for (const [x, lift] of [[mid - gap / 2 - lw, fr === 1], [mid + gap / 2, fr === 2]] as [number, boolean][]) {
     const foot = B - (lift ? 1 : 0);
     A.part(box(x, tb + 1, x + lw - 1, foot), skin);
@@ -1091,6 +1142,8 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
     A.part(both([[hx0 - 1, ht + 2], [hx0 - 1, ht + 1], [hx0 - 2, ht + 1], [hx0 - 2, ht], [hx0 - 2, ht - 1], [hx0 - 1, ht], [hx0 - 2, ht - 2]]), skin);
     if (!back) A.dot(both([[hx0 - 1, ht + 1], [hx0 - 2, ht]]), tone(MAW, 0.25), 1);
   }
+  if (back && (X.has('hair') || X.has('hood'))) A.part(box(hx0, ht + 1, hx1, hb + (X.has('hair') ? 3 : 0)), hex((X.has('hair') ? b.hair : b.cloth) ?? b.c), 1);
+  if (back && X.has('gossamer')) gossamer(A, both, x0, tt, fr);
   if (back || X.has('faceless')) return;
 
   if (X.has('bull')) {
@@ -1120,6 +1173,7 @@ function bipedFront(A: Art, b: Biped, back: boolean, fr: number): void {
   } else if (X.has('construct')) A.shift(row(eyeY - 1, hx0 + 1, hx1 - 1), 1);
   else if (X.has('sockets')) A.shift(row(hb, hx0 + 1, hx1 - 1).filter(([x]) => (x - hx0) % 2 === 1), 2);
   else A.shift(row(hb, mid - 1, mid), 2);
+  if (X.has('beard')) A.part([...row(hb, hx0 + 1, hx1 - 1), ...row(hb + 1, mid - 1, mid)], hex(b.hair ?? b.c), 1);
   for (const [x, y] of both([[eyeX, eyeY]])) A.eye(x, y, b.eye ? hex(b.eye) : X.has('sockets') ? INK : eyeOn(skin));
 }
 
@@ -1146,6 +1200,7 @@ function bipedSide(A: Art, b: Biped, fr: number): void {
     leg(fr === 1 ? -step : step, true);
     leg(fr === 1 ? step : -step, false);
   }
+  if (X.has('gossamer')) A.part([[sx0 - 1, tt], [sx0 - 2, tt - 1], [sx0 - 3, tt - 2], [sx0 - 4, tt - 3 - (fr === 1 ? 1 : 0)], [sx0 - 3, tt - 1], [sx0 - 2, tt], [sx0 - 2, tt + 2], [sx0 - 3, tt + 3]], [176, 220, 236], 0);
   // The stooped lean forward from the shoulders.
   const trunk = box(sx0, tt, sx1, tb).map(([x, y]) => [x + (stoop && y < tt + 2 ? 1 : 0), y] as Px);
   A.part(trunk, skin);
@@ -1187,6 +1242,9 @@ function bipedSide(A: Art, b: Biped, fr: number): void {
     return;
   }
   const eyeY = ht + (b.head >> 1);
+  if (X.has('hair')) A.part(box(hx0 - 1, ht + 1, hx0 + 1, hb + 3), hex(b.hair ?? b.c), 1);
+  if (X.has('hood')) A.part(box(hx0, ht + 1, hx0 + 1, hb), hex(b.cloth ?? b.c), 1);
+  if (X.has('beard')) A.part([[hx1 - 2, hb], [hx1 - 1, hb], [hx1, hb], [hx1 - 1, hb + 1]], hex(b.hair ?? b.c), 1);
   if (X.has('longears')) A.part([[hx0, eyeY - 1], [hx0 - 1, eyeY - 2], [hx0 - 2, eyeY - 3]], tone(skin, -0.1));
   if (X.has('bull')) {
     A.part(box(hx1 + 1, eyeY, hx1 + 2, hb - 1), tone(skin, 0.3));
@@ -1275,6 +1333,66 @@ function banshee(A: Art, view: View, fr: number): void {
   for (const x of [6, 9]) A.eye(...P([[x, 4]])[0], GLOW);
 }
 
+/** A pixie: hardly more than wings and a spark of colour, in the air. */
+function pixie(A: Art, view: View, fr: number): void {
+  const mid = A.n / 2, y = A.n - 10 - (fr === 1 ? 1 : 0), wing: RGB = [240, 214, 150], up = fr === 2 ? 1 : 0;
+  const near: Px[] = [[mid - 2, y + 1], [mid - 3, y - up], [mid - 4, y - 1 - up], [mid - 3, y - 1 - up], [mid - 3, y + 2], [mid - 2, y + 2]];
+  A.part(view === 'e' ? near : [...near, ...near.map(([x, z]) => [2 * mid - 1 - x, z] as Px)], wing, 0);
+  A.part(box(mid - 1, y - 2, mid, y - 1), hex('#f0c8a0'), 0);
+  A.mark(row(y - 2, mid - 1, mid), hex('#c0503c'));
+  A.part(box(mid - 1, y, mid, y + 2), hex('#5a9a4a'), 1);
+  A.dot([[mid - 1, y + 3], ...(fr ? [] : [[mid, y + 3] as Px])], hex('#f0c8a0'), 2);
+}
+
+/** A will-o'-the-wisp: a small pale flame, leaning as it goes. */
+function wisp(A: Art, view: View, fr: number): void {
+  const mid = A.n / 2, y = A.n - 9 - (fr === 1 ? 1 : 0), lean = view === 'e' ? -1 : 0, c = hex('#a8f0c8');
+  A.part([...box(mid - 2, y, mid + 1, y + 2), ...row(y + 3, mid - 1, mid), ...row(y - 1, mid - 1 + lean, mid + lean), [mid - 1 + lean + (fr === 2 ? 1 : 0), y - 2], [mid - 1 + lean * 2 + (fr === 2 ? 1 : 0), y - 3]], c, 0);
+  A.dot(box(mid - 1, y + 1, mid, y + 2), [250, 255, 246], 0);
+}
+
+/** A centaur: a horse, and a man from where its neck would be, a bow on his back. */
+function centaur(A: Art, d: View, fr: number): void {
+  const coat = hex('#7a5030'), skin = hex('#c08a60'), hair = hex('#33221a'), mid = A.n / 2, B = A.n - 2, bowWood = hex('#c8a064');
+  if (d === 'e') {
+    const x0 = mid - 8, st = fr === 1 ? 1 : fr === 2 ? -1 : 0;
+    A.part([[x0 - 1, B - 10], [x0 - 2, B - 9], ...col(x0 - 3, B - 9, B - 4), ...col(x0 - 2, B - 8, B - 5)], hair, 1);
+    for (const [x, k] of [[x0 + 2, -st], [x0 + 11, st]] as [number, number][]) A.part([...col(x + k, B - 5, B), ...col(x + 1 + k, B - 5, B)], coat, 3);
+    for (const [x, k] of [[x0, st], [x0 + 9, -st]] as [number, number][]) {
+      A.part([...box(x, B - 5, x + 1, B - 3), ...box(x + k, B - 2, x + 1 + k, B)], coat, 1);
+      A.dot(row(B, x + k, x + 1 + k), INK, 1);
+    }
+    A.part(rbox(x0, B - 11, x0 + 13, B - 5, 1), coat);
+    const tx = x0 + 10;
+    A.part([[tx - 2, B - 20], [tx - 3, B - 19], ...col(tx - 4, B - 18, B - 13), [tx - 3, B - 12]], bowWood, 0);
+    A.part(box(tx - 1, B - 17, tx + 2, B - 10), skin);
+    A.part([...col(tx, B - 16, B - 12), [tx + 1, B - 12], [tx + 2, B - 12]], skin, 2);
+    A.part(rbox(tx - 1, B - 23, tx + 4, B - 18, 1), skin);
+    A.part([...row(B - 23, tx, tx + 3), ...box(tx - 1, B - 22, tx, B - 17)], hair, 1);
+    A.part([[tx + 3, B - 18], [tx + 4, B - 18], [tx + 3, B - 17]], hair, 1);
+    A.eye(tx + 3, B - 20, eyeOn(skin));
+    return;
+  }
+  const back = d === 'n', lift = (k: number) => (fr === k ? 1 : 0);
+  for (const [x, k] of [[mid - 4, 1], [mid + 2, 2]] as [number, number][]) {
+    A.part(box(x, B - 6, x + 1, B - lift(k)), coat, 1);
+    A.dot(row(B - lift(k), x, x + 1), INK, 1);
+  }
+  A.part(rbox(mid - 4, B - 12, mid + 3, B - 5, 1), coat);
+  if (back) A.part(box(mid - 1, B - 11, mid, B - 3), hair, 1);
+  A.part(box(mid - 3, B - 17, mid + 2, B - 11), skin);
+  A.part([...col(mid - 4, B - 17, B - 12), ...col(mid + 3, B - 17, B - 12)], skin, 2);
+  A.part(rbox(mid - 3, B - 23, mid + 2, B - 18, 1), skin);
+  A.part([...row(B - 23, mid - 2, mid + 1), ...row(B - 22, mid - 3, mid + 2), ...col(mid - 3, B - 21, B - 17), ...col(mid + 2, B - 21, B - 17)], hair, 1);
+  if (back) {
+    A.part(box(mid - 3, B - 22, mid + 2, B - 17), hair, 1);
+    A.part([[mid + 3, B - 19], [mid + 4, B - 18], ...col(mid + 5, B - 17, B - 13), [mid + 4, B - 12]], bowWood, 0);
+    return;
+  }
+  A.part([...row(B - 18, mid - 2, mid + 1), ...row(B - 17, mid - 1, mid)], hair, 1);
+  for (const x of [mid - 2, mid + 1]) A.eye(x, B - 20, eyeOn(skin));
+}
+
 /** A slime: a heap of jelly with a gleam on it and things half-eaten within, spreading and gathering as it goes. */
 function slime(A: Art, view: View, fr: number): void {
   const c = hex('#7aa84a'), mid = A.n / 2, B = A.n - 2, w = fr === 1 ? 6.4 : fr === 2 ? 5 : 5.8, h = fr === 1 ? 6 : fr === 2 ? 9 : 7.5, lean = view === 'e' ? 0.6 : 0;
@@ -1332,7 +1450,7 @@ function halo(s: Sprite, c: RGB): Sprite {
 
 const LYING = new Set(['python', 'great_serpent', 'crocodile', 'cave_lizard', 'giant_spider', 'fire_salamander', 'umber_burrower', 'deep_horror', 'basilisk']);
 /** Those that give light, and its colour. */
-const GLOWS: Record<string, RGB> = { glow_beetle: [200, 232, 120], fire_salamander: [244, 150, 50] };
+const GLOWS: Record<string, RGB> = { glow_beetle: [200, 232, 120], pixie: [250, 220, 140], will_o_wisp: [150, 240, 200], fire_salamander: [244, 150, 50] };
 
 /** Whether its pictures lie centred on the tile (those seen from above) rather than standing on it. */
 export const animalLies = (id: string): boolean => LYING.has(id);
@@ -1366,6 +1484,9 @@ function paint(id: string, d: View, fr: number, flying: boolean, n: number): Art
   else if (id === 'basilisk') lizard(A, d, fr, BASILISK);
   else if (id === 'slime') slime(A, d, fr);
   else if (id === 'banshee') banshee(A, d, fr);
+  else if (id === 'pixie') pixie(A, d, fr);
+  else if (id === 'will_o_wisp') wisp(A, d, fr);
+  else if (id === 'centaur') centaur(A, d, fr);
   else if (id === 'fire_salamander') lizard(A, d, fr, SALAMANDER);
   else if (id === 'cave_crab') crab(A, d, fr);
   else if (id === 'glow_beetle') glowBeetle(A, d, fr);
@@ -1403,8 +1524,8 @@ export function paintAnimal(id: string, d: Facing, fr: number, flying = false): 
     const e = paintAnimal(id, 'e', fr, flying);
     return e && mirror(e);
   }
-  const floats = id === 'wraith' || id === 'banshee';
-  const s = paint(id, d, fr, flying, animalCells(id) * 16)?.finish(!flying && !floats && !animalLies(id)) ?? null;
+  const floats = id === 'wraith' || id === 'banshee', hangs = floats || id === 'pixie' || id === 'will_o_wisp';
+  const s = paint(id, d, fr, flying, animalCells(id) * 16)?.finish(!flying && !hangs && !animalLies(id)) ?? null;
   if (s && GLOWS[id]) halo(s, GLOWS[id]);
   return s && floats ? ghostly(s) : s;
 }

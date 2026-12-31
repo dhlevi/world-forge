@@ -136,11 +136,12 @@ export function wireBubble(ps: PlaySession): void {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.cataclysm.master.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
+    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.cataclysm.master.people(), ...ps.fey.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };
-    game.people = () => (ps.state.mode === 'local' ? [...ps.people.all()].filter((r) => !ps.shapes.hides(r) && !ps.magic.third.unseen(r) && !ps.magic.high.far.isStone(r)) : []);
+    const born = (r: { p: { id: string } }) => ps.cataclysm.master.formOf(r.p.id) ?? ps.fey.formOf(r.p.id);
+    game.people = () => (ps.state.mode === 'local' ? [...ps.people.all()].filter((r) => !ps.shapes.hides(r) && !born(r) && !ps.magic.third.unseen(r) && !ps.magic.high.far.isStone(r)) : []);
     game.shapeOf = () => ps.shapes.form()?.species ?? null;
     game.personAt = (x, y, z) => {
       const r = ps.state.mode === 'local' ? ps.people.at(x, y, z) : null;
@@ -234,7 +235,7 @@ export function wireBubble(ps: PlaySession): void {
     ps.fauna.onSetOnFolk = (a, id) => ps.rescue.beastSetOn(a, id);
     ps.fauna.lets = (sp) => ps.cataclysm.master.spares(sp);
     ps.strife.fightsToDeath = (r) => ps.cataclysm.master.isMaster(r.p.id) || ps.magic.lycan.folk.frenzied(r) || ps.magic.vamp.folk.isVampire(r);
-    setFolkForm((id) => ps.cataclysm.master.formOf(id) ?? ps.shapes.personForm(id));
+    setFolkForm((id) => ps.cataclysm.master.formOf(id) ?? ps.fey.formOf(id) ?? ps.shapes.personForm(id));
     // A higher vampire's fangs (Stage V2: game/magic/vampfolk.ts).
     setFolkFangs((id) => ps.magic.vamp.folk.fangs(id));
     ps.strife.onDied = (r) => ps.justice.personDied(r, game.isVisible(r.x, r.y) ? `${cap(callName(r, ps.people.opinions))} dies.` : null);
@@ -256,6 +257,8 @@ export function wireBubble(ps: PlaySession): void {
     // What people say is said in their language (world/speech.ts).
     // A person is named in the telling once they have given their name (game/town/conversation.ts).
     ps.people.voice = (r, line, name) => {
+      // (The fey speak anyone's tongue: game/fey/fey.ts.)
+      if (ps.fey.isFey(r.p.id)) return `${name === r.p.name ? cap(callName(r, ps.people.opinions)) : name}: "${line}"`;
       const said = speech(r, line, ps.player?.get(Skills), ps.townCulture(), name === r.p.name ? cap(callName(r, ps.people.opinions)) : name, ps.spokenWith.get(r.p.id));
       // And seen, in a bubble over them (from play, 22 December 2026), but in a talk, whose window shows it.
       if (!r.talking) ps.people.onBubble(r, /"([^"]+)"/.exec(said)?.[1] ?? '');
@@ -288,6 +291,8 @@ export function wireBubble(ps: PlaySession): void {
       ...(ps.state.mode === 'local' && ps.fauna.lv === game.z ? [...ps.fauna.all()].filter((a) => !ps.magic.third.unseenBeast(a)).map((a) => ({ x: a.x, y: a.y, alt: a.alt, perched: a.perched, facing: a.facing, species: a.s.id, moving: a.state === 'walk' || a.state === 'flee' || a.state === 'chase' || a.state === 'stalk' || a.state === 'drink', sleeping: a.state === 'sleep' })) : []),
       // The wanderer in a beast's form, and people changed into beasts (game/magic/shapes.ts).
       ...(ps.state.mode === 'local' ? ps.shapes.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.species, moving: false, sleeping: false })) : []),
+      // Those who are of another shape than men (the king of the dead, the fey), and not only for a while.
+      ...(ps.state.mode === 'local' ? [...ps.people.all()].filter((r) => r.z === game.z && born(r) && !ps.magic.third.unseen(r)).map((r) => ({ x: r.x, y: r.y, alt: 0, perched: false, facing: r.facing, species: born(r)!.id, moving: r.where === 'walking', sleeping: false })) : []),
       // The wanderer's own beasts and handcart (game/economy/train.ts).
       ...ps.train.shown().map((b) => ({ x: b.x, y: b.y, alt: 0, perched: false, facing: b.facing, species: b.art, moving: false, sleeping: false })),
     ];
@@ -359,7 +364,7 @@ export function wireBubble(ps: PlaySession): void {
       const id = ps.player?.get(Identity);
       if (!id) return 0;
       if (darkFor?.[0] !== id) darkFor = [id, DARK_SIGHT[CULTURES[id.d.culture]?.id ?? ''] ?? 0];
-      return Math.max(darkFor[1], ps.magic.darkSight(), ps.cataclysm.master.sight());
+      return Math.max(darkFor[1], ps.magic.darkSight(), ps.cataclysm.master.sight(), ps.fey.sight());
     };
     // Through a bonded beast's eyes (Stage M12: A Beast's Eyes).
     game.eyesElsewhere = () => {

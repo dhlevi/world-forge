@@ -200,7 +200,7 @@ export class Talking {
     const g = this.s.game;
     // A person changed into a beast by magic (game/magic/shapes.ts) cannot answer.
     const beast = this.s.shapes.personForm(r.p.id);
-    if (beast) {
+    if (beast && !this.s.fey.isFey(r.p.id)) {
       g.say(`The ${beast.name} looks at you with ${r.p.given}'s eyes, but cannot answer.`);
       return;
     }

@@ -19,6 +19,7 @@ import type { PiracyData } from './water/piracy';
 import type { ContractsData } from './story/contracts';
 import type { MenacesData } from './story/menaces';
 import type { CataclysmData } from './story/cataclysm';
+import type { FeyData } from './fey/fey';
 import type { RivalsData } from './story/rivals';
 import type { RoversData } from './water/rovers';
 import type { Letter } from './water/marque';
@@ -142,6 +143,8 @@ export interface SaveParts {
   menaces?: MenacesData;
   /** What is to end the world, and those ended (game/story/cataclysm.ts). */
   cataclysm?: CataclysmData;
+  /** What the fey courts think of the wanderer, and the bargains made with them (game/fey/fey.ts). */
+  fey?: FeyData;
   /** Work the wanderer has put up for them (game/story/contracts.ts). */
   contracts?: ContractsData;
   marque?: Letter;

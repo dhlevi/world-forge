@@ -610,6 +610,19 @@ A species drawn facing east only is turned about for west. A species with no art
 | treant (`treant`) | `animal_treant_<facing>`, `_walk_` | biped, huge | An old tree that is not a tree: bark in folds like a face, roots for feet, moss down its back. |
 | barrow-wight (`barrow_wight`) | `animal_barrow_wight_<facing>`, `_walk_` | biped, medium | A dead chieftain in rotten mail, cold light in his eyes, a sword in his bony hand. |
 | lich (`lich`) | `animal_lich_<facing>`, `_walk_` | biped, medium | A dead king upright in his robes, dry as a winter leaf, a crown on the bare bone and a cold light behind the eyes. |
+| dryad (`dryad`) | `animal_dryad_<facing>`, `_walk_` | biped, medium | A woman with skin like bark and leaves for hair, who does not leave the sight of one tree. |
+| wood nymph (`nymph_wood`) | `animal_nymph_wood_<facing>`, `_walk_` | biped, medium | A slight figure in green, with ivy in her hair and nothing on her feet. |
+| water nymph (`nymph_water`) | `animal_nymph_water_<facing>`, `_walk_` | biped, medium | A pale woman, wet to the skin and not cold, her hair moving as if there were a current in the air. |
+| oasis nymph (`nymph_oasis`) | `animal_nymph_oasis_<facing>`, `_walk_` | biped, medium | A dark woman in blue and gold, in the shade of the palms. The sand about her is damp. |
+| satyr (`satyr`) | `animal_satyr_<facing>`, `_walk_` | biped, medium | A man to the waist and a goat below it, with small horns, and a look of having just stopped laughing. |
+| centaur (`centaur`) | `animal_centaur_<facing>`, `_walk_` | biped, large | A horse as far as the shoulders, and from there a grave man with a bow on his back. |
+| brownie (`brownie`) | `animal_brownie_<facing>`, `_walk_` | biped, small | A brown man no higher than a table, in a brown hood, with somebody's broom. |
+| faerie (`faerie`) | `animal_faerie_<facing>`, `_walk_` | biped, medium | Tall and thin, and as fine as anyone you have seen, with wings like a dragonfly's that do not catch the light as they should. |
+| nixie (`nixie`) | `animal_nixie_<facing>`, `_walk_` | biped, medium | A green face above the water, and long green hair on it. She is smiling, with a great many teeth. |
+| boggart (`boggart`) | `animal_boggart_<facing>`, `_walk_` | biped, small | A hunched dark thing with long arms and yellow eyes, grinning at something you have not found out yet. |
+| knocker (`knocker`) | `animal_knocker_<facing>`, `_walk_` | biped, small | A little old man of the rock, with a big head, a candle on his hat and a pick on his shoulder. |
+| pixie (`pixie`) | `animal_pixie_<facing>`, `_walk_` | biped, tiny | No longer than your hand, winged like a moth, and already behind you. |
+| will-o'-the-wisp (`will_o_wisp`) | `animal_will_o_wisp_<facing>`, `_walk_` | biped, tiny | A small cold light, the height of a lantern in a hand, with no hand. |
 | giant rat (`giant_rat`) | `animal_giant_rat_<facing>`, `_walk_` | small, small | A rat the size of a dog, scabbed and yellow-toothed. |
 | kobold (`kobold`) | `animal_kobold_<facing>`, `_walk_` | biped, small | A small scaly creature with a dog's face, in a scrap of hide, a sharpened stick in its claws. |
 | goblin (`goblin`) | `animal_goblin_<facing>`, `_walk_` | biped, small | A wiry grey-green creature with a long nose and long ears, a notched knife in its fist. |

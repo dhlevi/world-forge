@@ -266,7 +266,7 @@ export class Rescue {
   folkNear(a: Animal, reach: number): FolkNear[] {
     const s = this.s, out: FolkNear[] = [];
     for (const r of s.people.all()) {
-      if (!r.present || r.z !== s.fauna.lv || chebXY(r.x, r.y, a.x, a.y) > reach || s.strife.spared(r.p.id) || s.shapes.personForm(r.p.id) || s.cataclysm.master.isMaster(r.p.id) || r.actor.get(Health)?.dead) continue;
+      if (!r.present || r.z !== s.fauna.lv || chebXY(r.x, r.y, a.x, a.y) > reach || s.strife.spared(r.p.id) || s.shapes.personForm(r.p.id) || s.cataclysm.master.isMaster(r.p.id) || s.fey.isFey(r.p.id) || r.actor.get(Health)?.dead) continue;
       out.push(this.folkView(r));
     }
     return out;

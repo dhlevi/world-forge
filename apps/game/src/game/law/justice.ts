@@ -36,7 +36,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Pick<PlaySession, 'service' | 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'deck' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Partial<Pick<PlaySession, 'fey'>> & Pick<PlaySession, 'service' | 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'deck' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -105,6 +105,7 @@ export class Justice {
     // The were that gave the wanderer the bite, slain (Stage L1).
     this.s.magic.lycan.slain(`p:${r.p.id}`);
     this.s.magic.vamp.slain(`p:${r.p.id}`);
+    this.s.fey?.died(r.p.id, r.harmedBy === 'player');
     if (text) g.say(text);
     if (by && r.p.template !== 'bandit') this.crime('murder', r);
     // Killed by another of the people: murder on their record, if it was seen (game/law/folk-law.ts).

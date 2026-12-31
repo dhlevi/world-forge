@@ -57,6 +57,7 @@ console.log('in his court');
 {
   const c = await realm(3, true), r = king(c), dead = [...s.fauna.all()].filter((a) => a.g.id.startsWith('ct:'));
   ok(!!r?.present && callName(r, s.people.opinions) === 'the lich' && dead.length > 0 && !r.fight, `${c.king!.name}, in his seat, and ${dead.length} standing by`);
+  ok([...s.game.animals()].some((a) => a.species === 'lich') && ![...s.game.people()].includes(r as never), 'and drawn as one');
   ok(!!has(r.p.id, 'dk:why') && !!has(r.p.id, 'dk:join'), say(r.p.id, 'dk:why'));
   for (const a of dead) s.fauna.kill(a);
   // Killed with his lamp burning.

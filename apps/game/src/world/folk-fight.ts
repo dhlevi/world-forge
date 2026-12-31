@@ -159,14 +159,15 @@ export function setFolkFangs(fn: ((id: string) => boolean) | null): void {
 export const FANGS: NaturalBlow = { name: 'fangs', verb: 'bares long fangs and bites your {part}', kind: 'bite', sev: 7, seconds: 1.3, deep: 0.35, goes: ['arms', 'hands', 'head', 'torso'] };
 
 export function callName(r: Resident, opinions: Opinions): string {
-  const form = folkForm(r);
-  if (form) return `the ${form.name}`;
+  if (folkForm(r)) return seemName(r);
   if (opinions.has(r.p.id, 'name')) return r.p.given;
   return seemName(r);
 }
 
 /** What a person seems, by sight, with "the": the robber, the guard, the girl, the old man, the woman. */
 export function seemName(r: Resident): string {
+  const form = folkForm(r);
+  if (form) return `the ${form.name}`;
   if (r.p.template === 'bandit') return r.p.trade === 'pirate' ? 'the pirate' : 'the robber';
   if (r.p.keeperOf) return 'the keeper';
   if (isWatch(r)) return /soldier|man-at-arms|woman-at-arms/.test(r.p.trade) ? 'the soldier' : 'the guard';
@@ -232,6 +233,7 @@ export function folkTarget(r: Resident, intent: Intent, opinions: Opinions, now:
   return {
     name: callName(r, opinions), health: healthOf(r, now), fight: folkFight(r, intent), size: r.p.age < 12 ? 'small' : 'medium', asleep, unaware,
     armour: (region) => armourOn(inv, region),
+    ...(folkForm(r)?.monster ? { weak: folkForm(r)!.monster!.weak } : {}),
     it: r.p.female ? 'she' : 'he', its: r.p.female ? 'her' : 'his',
     ...(r.fight ? { stance: r.fight.stance } : {}),
   };

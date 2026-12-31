@@ -691,6 +691,8 @@ export class Fights {
     if (f.kind === 'beast') this.s.shapes.learn(f.s.id, 'killed');
     // A beast's life taken, as the faith judges it (docs/design/religion.md, R3).
     if (f.kind === 'beast') this.s.devotion.deed('killBeast');
+    // (Or as promised to the fey: game/fey/fey.ts.)
+    if (f.kind === 'beast' && !f.s.monster) this.s.fey.breaks('beast');
     this.s.player?.changed();
   }
 

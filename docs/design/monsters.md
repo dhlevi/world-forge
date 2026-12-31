@@ -145,7 +145,7 @@ one thing it does past its blows (`game/combat/powers.ts`), and a way to meet it
 - **Contracts** name them as they name any monster of the country; not a treant, which harms nobody who does no harm.
 - **The notes of places** that spoke of banshees, owlbears, basilisks and the rest now have them there, where before they were only told of
   (a banshee was a wraith).
-- **Not done:** a mirror against a basilisk; cold iron against the fey (N60); trophies of their own beyond hide, claws and teeth.
+- **Not done:** a mirror against a basilisk; trophies of their own beyond hide, claws and teeth.
 - **Tests:** `powers-test.ts`.
 
 ## Contracts, as built

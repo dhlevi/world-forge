@@ -11,7 +11,7 @@ import { Inventory } from '../../actors/items/inventory';
 import { Health } from '../../actors/health';
 import { defOf, itemName } from '../../actors/items/item';
 import { opinionWords, type Told } from '../../world/opinions';
-import { seemName } from '../../world/folk-fight';
+import { folkForm, seemName } from '../../world/folk-fight';
 import { doingWords, type Population, type Resident } from '../../world/population';
 import { portraitOf, portraitOfTie, type PortraitSpec } from '../draw/portrait';
 import { cap, an } from '../../util';
@@ -74,7 +74,8 @@ export function shownName(r: Resident, pop: Population): string {
 export function residentLines(r: Resident, pop: Population, t: number): string[] {
   const p = r.p, told = (w: Told) => pop.opinions.has(p.id, w), trade = told('trade') ? tradeWords(r) : '';
   const out = [`${shownName(r, pop)}${trade ? `, ${trade}` : ''}.`];
-  out.push(`One of ${p.people}${p.age >= 12 ? `, about ${Math.max(12, Math.round(p.age / 5) * 5)} years old` : ''}.`);
+  const form = folkForm(r);
+  out.push(form ? form.art : `One of ${p.people}${p.age >= 12 ? `, about ${Math.max(12, Math.round(p.age / 5) * 5)} years old` : ''}.`);
   const doing = doingWords(r);
   if (doing) out.push(doing);
   // What shows of their hurts at a glance (a lost arm, a limp).
@@ -90,6 +91,9 @@ export function residentLines(r: Resident, pop: Population, t: number): string[]
  * and opinions are their own to tell, by how they regard the wanderer: game/town/conversation.ts).
  */
 export function residentCard(r: Resident, pop: Population, t: number, drawn: { looks: string[]; toward: string[] } = { looks: [], toward: [] }): PersonCard {
+  // One of another shape than a man's: no face of the kind the portraits have.
+  const form = folkForm(r);
+  if (form) return { name: shownName(r, pop), portrait: null, lines: [form.art, doingWords(r) ?? ''].filter(Boolean), sections: form.monster ? [{ label: 'What is said of them', lines: [form.monster.lore] }] : [] };
   const p = r.p, met = pop.opinions.knows(p.id, 'self'), body = r.actor.get(Body), told = (w: Told) => pop.opinions.has(p.id, w);
   const trade = told('trade') ? tradeWords(r) : '';
   const lines = [...(trade ? [`${cap(trade)}.`] : []), `One of ${p.people}${p.age >= 12 ? `, about ${Math.max(12, Math.round(p.age / 5) * 5)} years old` : ''}.`];

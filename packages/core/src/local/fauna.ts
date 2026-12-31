@@ -22,8 +22,8 @@ export type Diet = 'grazer' | 'browser' | 'seeds' | 'omnivore' | 'predator' | 's
 export type Active = 'day' | 'night' | 'dusk' | 'any';
 export type Home = 'wild' | 'kept' | 'street' | 'under';
 
-/** What harms a monster most (docs/design/monsters.md): a silver blade, or fire (a burning torch). */
-export type Bane = 'silver' | 'fire';
+/** What harms a monster most (docs/design/monsters.md): a silver blade, fire (a burning torch), or common iron (the fey). */
+export type Bane = 'silver' | 'fire' | 'iron';
 /** The places below the land a monster lives in (worker/fauna.ts). */
 export type Below = 'sewer' | 'crypt' | 'cave' | 'deep';
 
@@ -239,6 +239,46 @@ export const SPECIES: Species[] = [
   // The king of the dead (game's story/masters.ts): only ever himself, in his court.
   S('lich', 'lich', 'liches', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 0.9, [14, 14, 0], 1, [], 'under', 0, [], '#c8c0a0', 'A dead king upright in his robes, dry as a winter leaf, a crown on the bare bone and a cold light behind the eyes.', {
     monster: { tier: 3, kind: 'undead', weak: ['silver'], warded: true, signs: 'a swept floor in a ruined hall, and candles all of one height', lore: 'A lich keeps its life outside itself, where a sword will not find it. Kill it, and it comes back. Break what it is kept in, and it dies as other men do.' },
+  }),
+  // The fey (apps/game docs/design/fey.md, N60): none in the wild's reckoning (density 0, no habitat); game/fey/fey.ts has them where they are met.
+  S('dryad', 'dryad', 'dryads', 'biped', 'medium', 'wary', 'omnivore', [1, 1], 'day', 0.9, [14, 14, 6], 3, [], 'wild', 0, [], '#8a6a48', 'A woman with skin like bark and leaves for hair, who does not leave the sight of one tree.', {
+    monster: { tier: 2, kind: 'fey', weak: ['iron'], signs: 'one old tree in leaf before the others, and no axe-mark within a stone\'s throw of it', lore: 'A dryad has a tree, and lives while it stands. She will forgive a trespasser, and never a woodcutter.' },
+  }),
+  S('nymph_wood', 'wood nymph', 'wood nymphs', 'biped', 'medium', 'wary', 'omnivore', [1, 1], 'day', 1.1, [14, 14, 6], 3, [], 'wild', 0, [], '#c8a078', 'A slight figure in green, with ivy in her hair and nothing on her feet.', {
+    monster: { tier: 2, kind: 'fey', weak: ['iron'], signs: 'footprints with no weight in them, and flowers out of their month', lore: 'Nymphs of the wood dance where nobody planted. They like honey, and dislike to be followed.' },
+  }),
+  S('nymph_water', 'water nymph', 'water nymphs', 'biped', 'medium', 'wary', 'omnivore', [1, 1], 'any', 1.0, [14, 14, 6], 3, [], 'wild', 0, [], '#9cc0c8', 'A pale woman, wet to the skin and not cold, her hair moving as if there were a current in the air.', {
+    monster: { tier: 2, kind: 'fey', weak: ['iron'], signs: 'a pool with no leaf on it in autumn', lore: 'She keeps the water, and the water keeps well. Bring her something before you drink.' },
+  }),
+  S('nymph_oasis', 'oasis nymph', 'oasis nymphs', 'biped', 'medium', 'wary', 'omnivore', [1, 1], 'any', 1.0, [14, 14, 6], 3, [], 'wild', 0, [], '#a8683c', 'A dark woman in blue and gold, in the shade of the palms. The sand about her is damp.', {
+    monster: { tier: 2, kind: 'fey', weak: ['iron'], signs: 'green ground where there was none last year', lore: 'Where one lives in the desert, there is water; when she goes, it goes. The caravans leave her the first cup.' },
+  }),
+  S('satyr', 'satyr', 'satyrs', 'biped', 'medium', 'wary', 'omnivore', [1, 1], 'night', 1.1, [14, 14, 6], 3, [], 'wild', 0, [], '#a87850', 'A man to the waist and a goat below it, with small horns, and a look of having just stopped laughing.', {
+    monster: { tier: 2, kind: 'fey', weak: ['iron'], signs: 'goat\'s tracks two by two, and an empty jug hung in a tree', lore: 'Satyrs drink, sing and give bad advice. Nobody has ever left one\'s company with more than he brought, and few are sorry.' },
+  }),
+  S('centaur', 'centaur', 'centaurs', 'biped', 'large', 'wary', 'omnivore', [1, 1], 'day', 1.8, [14, 14, 6], 3, [], 'wild', 0, [], '#7a5030', 'A horse as far as the shoulders, and from there a grave man with a bow on his back.', {
+    monster: { tier: 3, kind: 'fey', weak: ['iron'], signs: 'unshod hoofprints that go round a village and never into it', lore: 'The horse people have walked the grass since before there were roads. They remember who was kind, for a long time.' },
+  }),
+  S('brownie', 'brownie', 'brownies', 'biped', 'small', 'wary', 'omnivore', [1, 1], 'night', 0.8, [14, 14, 6], 3, [], 'wild', 0, [], '#8a5a38', 'A brown man no higher than a table, in a brown hood, with somebody\'s broom.', {
+    monster: { tier: 1, kind: 'fey', weak: ['iron'], signs: 'a floor swept in the night', lore: 'A brownie does the work of a house for a bowl of milk. Put out clothes for it, or thank it, and it goes.' },
+  }),
+  S('faerie', 'faerie', 'faeries', 'biped', 'medium', 'wary', 'omnivore', [1, 1], 'dusk', 1.2, [14, 14, 6], 3, [], 'wild', 0, [], '#d8c8d8', 'Tall and thin, and as fine as anyone you have seen, with wings like a dragonfly\'s that do not catch the light as they should.', {
+    monster: { tier: 2, kind: 'fey', weak: ['iron'], signs: 'a ring in the grass where the dew does not lie', lore: 'The people of the hills keep their word to the letter. So must you. Mind the letters.' },
+  }),
+  S('nixie', 'nixie', 'nixies', 'biped', 'medium', 'wary', 'omnivore', [1, 1], 'dusk', 0.9, [14, 14, 6], 3, [], 'wild', 0, [], '#6a9c84', 'A green face above the water, and long green hair on it. She is smiling, with a great many teeth.', {
+    monster: { tier: 2, kind: 'fey', weak: ['iron'], signs: 'singing over water, where there is no boat', lore: 'Nixies sing by deep water at evening. Those who go to see are found lower down.' },
+  }),
+  S('boggart', 'boggart', 'boggarts', 'biped', 'small', 'wary', 'omnivore', [1, 1], 'night', 0.9, [14, 14, 6], 3, [], 'wild', 0, [], '#5a5040', 'A hunched dark thing with long arms and yellow eyes, grinning at something you have not found out yet.', {
+    monster: { tier: 1, kind: 'fey', weak: ['iron'], signs: 'milk turned, tools moved, and a laugh in the wall', lore: 'A boggart is a brownie that was badly used, some say. It means you harm, but nothing that would spoil the joke.' },
+  }),
+  S('knocker', 'knocker', 'knockers', 'biped', 'small', 'wary', 'omnivore', [1, 1], 'any', 0.7, [14, 14, 6], 3, [], 'wild', 0, [], '#7a7068', 'A little old man of the rock, with a big head, a candle on his hat and a pick on his shoulder.', {
+    monster: { tier: 1, kind: 'fey', weak: ['iron'], signs: 'three knocks in the rock, and then three more', lore: 'Knockers mine what men have not found. Leave them the last of your bread, and listen where they knock.' },
+  }),
+  S('pixie', 'pixie', 'pixies', 'biped', 'tiny', 'wary', 'omnivore', [1, 1], 'day', 1.4, [14, 14, 6], 3, [], 'wild', 0, [], '#d8a060', 'No longer than your hand, winged like a moth, and already behind you.', {
+    monster: { tier: 1, kind: 'fey', weak: ['iron'], signs: 'laughter at the height of your ear', lore: 'Pixies take things for the fun of being asked for them back.' },
+  }),
+  S('will_o_wisp', 'will-o\'-the-wisp', 'will-o\'-the-wisps', 'biped', 'tiny', 'wary', 'omnivore', [1, 1], 'night', 1.0, [14, 14, 6], 3, [], 'wild', 0, [], '#bfe8c8', 'A small cold light, the height of a lantern in a hand, with no hand.', {
+    monster: { tier: 1, kind: 'fey', weak: ['iron'], signs: 'a light on the marsh where there is no house', lore: 'Some say they are the lost, looking for company. It is best to know which way the water is.' },
   }),
   S('giant_rat', 'giant rat', 'giant rats', 'small', 'small', 'aggressive', 'scavenger', [2, 4], 'any', 0.6, [6, 14, 18], 1, [], 'under', 0, [['hide', 1]], '#4a4038', 'A rat the size of a dog, scabbed and yellow-toothed.', {
     monster: { tier: 1, kind: 'vermin', weak: ['fire'], below: ['sewer', 'cave', 'crypt'], signs: 'droppings the size of a thumb, and a dog\'s bones gnawed through', lore: 'Rats grown huge on what the city throws away. They come in packs, and their bites fester. A torch drives them back.' },

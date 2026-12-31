@@ -178,7 +178,7 @@ export class BodyCare {
     this.s.fights.woken = this.s.servants.watching() || (!o.awake && this.s.company.keep.watched());
     game.say(o.awake ? 'You sit and rest.' : 'You lie down to sleep.');
     // Sleeping rough, Survival makes a better or worse bed of it.
-    if (!o.awake && quality < 1) quality = this.s.practice.roughSleep(quality);
+    if (!o.awake && quality < 1) quality = game.z === null && this.s.fey.has('bed') ? 1 : this.s.practice.roughSleep(quality);
     game.sleepQuality = quality;
     // Asleep up a tree: tied on with a rope, safe; without, a turn in one's sleep may be a fall.
     const up = game.aloft;
@@ -225,6 +225,7 @@ export class BodyCare {
     if (this.s.state.dead) return slept;
     if (!o.awake && slept > 0) {
       this.s.cataclysm.dreams();
+      this.s.fey.slept();
       const p = this.s.player;
       const cold = (n?.d.airC ?? 15) < 8;
       const mood: Moodlet = quality >= 1 ? { id: 'slept', text: 'Slept in a bed', value: 3, until: game.time + 12 * 3600 }
@@ -246,6 +247,8 @@ export class BodyCare {
    */
   foulWater(x: number, y: number): { id: string; p: number; from: string } | null {
     const game = this.s.game;
+    // (By a bargain with the fey: game/fey/fey.ts.)
+    if (this.s.fey.has('water')) return null;
     // (The blight in it: game/story/cataclysm.ts.)
     const foul = game.map.waterAt(x, y) && this.s.cataclysm.fouls(x, y);
     if (foul) return { id: 'bitter_water', p: foul, from: 'the grey water' };

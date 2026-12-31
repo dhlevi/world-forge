@@ -104,6 +104,13 @@ export function setBlowMore(fn: ((inv: Inventory) => Blow | null) | null): void 
   blowMore = fn;
 }
 
+/** What a weapon is the bane of: silver's own, and iron or steel for the fey (docs/design/fey.md). */
+const IRONWARE = /^(knife|dagger|sword|machete|hatchet|axe|spear|mace|warhammer|halberd)$/;
+export function banesOf(it: Item): string[] {
+  const own = defOf(it).bane ?? [];
+  return IRONWARE.test(it.def) && (!it.stuff || it.stuff === 'iron' || it.stuff === 'steel') ? [...own, 'iron'] : own;
+}
+
 export function armsOf(inv: Inventory): Arms {
   const instead = armsInstead?.(inv);
   if (instead) return instead;
@@ -119,7 +126,7 @@ export function armsOf(inv: Inventory): Arms {
     const metal = armsFactor(weapon.stuff) * keen(weapon);
     for (const k of ['cut', 'thrust', 'bash'] as const) {
       const sev = m[k] ? m[k]! * metal : m[k];
-      if (sev) blows.push({ id: k, name: `${k === 'cut' ? 'Cut' : k === 'thrust' ? 'Thrust' : 'Strike'} with ${w}`, kind: BLOW_KIND[k], sev, seconds: m.seconds, deep: BLOW_DEEP[k], reach: m.reach, skill: m.skill, with: w, ...(defOf(weapon).bane ? { bane: defOf(weapon).bane } : {}) });
+      if (sev) blows.push({ id: k, name: `${k === 'cut' ? 'Cut' : k === 'thrust' ? 'Thrust' : 'Strike'} with ${w}`, kind: BLOW_KIND[k], sev, seconds: m.seconds, deep: BLOW_DEEP[k], reach: m.reach, skill: m.skill, with: w, ...(banesOf(weapon).length ? { bane: banesOf(weapon) } : {}) });
     }
   } else {
     // Something else in hand (a torch, a tool, a shield) serves as a club; otherwise fists.
@@ -318,7 +325,7 @@ export function strikeBeast(a: Actor, t: Target, blow: Blow, aim: string | null,
   if (main) text += main.ruin ? (part.sever ? `, and cut it off.` : `: it is ruined.`) : `: ${/^[aeiou]/.test(h.woundWords(main)) ? 'an' : 'a'} ${h.woundWords(main)}.`;
   else text += '.';
   if (deeper.length) text += ` The blow goes deep, into ${t.its ?? 'its'} ${deeper.map((w) => h.partOf(w.part)?.name ?? w.part).join(' and ')}.`;
-  if (baned) text += baned === 'silver' ? ' The silver bites, and the flesh smokes about the wound.' : ` The fire catches; ${t.it ?? 'it'} shrieks and flinches from it.`;
+  if (baned) text += baned === 'silver' ? ' The silver bites, and the flesh smokes about the wound.' : baned === 'iron' ? ' The iron burns where it goes in.' : ` The fire catches; ${t.it ?? 'it'} shrieks and flinches from it.`;
   else if (t.warded && wounds.length) text += ` The wound is shallow; ${t.its ?? 'its'} flesh barely parts.`;
   return { text, tip: tip + (baned ? ` Its bane (${baned}): double.` : t.warded ? ' Warded: common weapons harm it little.' : ''), hit: true, wounds, seconds: blow.seconds, killed: h.dead, ...(baned ? { baned } : {}) };
 }

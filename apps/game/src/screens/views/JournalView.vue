@@ -42,7 +42,7 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
       <div class="list">
         <button :class="{ on: ui.selected === NAME }" @click="ui.selected = NAME">Reputation and Factions</button>
         <button :class="{ on: ui.selected === TRADE }" @click="ui.selected = TRADE">Adventurers and Rivals</button>
-        <button v-if="foes.length" :class="{ on: ui.selected === FOES }" @click="ui.selected = FOES">Great foes</button>
+        <button v-if="foes.length" :class="{ on: ui.selected === FOES }" @click="ui.selected = FOES">Great foes and the fey</button>
         <button :class="{ on: ui.selected === HERBS }" @click="ui.selected = HERBS">Ingredients</button>
         <h3>Tasks, Jobs, and Quests</h3>
         <p v-if="!active.length" class="dim">Nothing. Notice boards and the people you meet may have work.</p>
@@ -66,7 +66,7 @@ const MARK: Record<string, string> = { fast: 'quickly', clean: 'cleanly', thorou
         <p v-for="x in rivals" :key="x.key"><b>{{ x.name }}</b> <span class="dim">({{ x.who }})</span><br>{{ x.doing }} {{ x.word }}</p>
       </div>
       <div v-else-if="ui.selected === FOES" class="body">
-        <div class="title">Great foes</div>
+        <div class="title">Great foes and the fey</div>
         <template v-for="m in foes" :key="m.id">
           <p><b>{{ m.name }}</b> <span class="dim">({{ m.who }})</span><br>{{ m.word }}</p>
           <p v-for="l in m.lines" :key="l">{{ l }}</p>

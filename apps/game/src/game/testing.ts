@@ -5,6 +5,7 @@
 import { Health } from '../actors/health';
 import { Inventory } from '../actors/items/inventory';
 import { Needs } from '../actors/needs';
+import { FEY, type FeyKind } from '../rules/fey';
 import { KINDS } from '../rules/menace';
 import { KEYS } from '../rules/cataclysm';
 import type { CataclysmKind } from '../rules/cataclysm-kinds';
@@ -52,6 +53,11 @@ export class Testing {
           { id: 'war:ask', label: 'Have his men let you by', why: m ? null : none }, ...[30, 65, 90].map((n) => ({ id: `war:trust:${n}`, label: `Trusted ${n} (${n === 30 ? 'sworn' : n === 65 ? 'captain' : 'right hand'})`, why: m?.serve && !m.serve.over ? null : 'You are not in his service.' })),
         ],
       },
+      {
+        name: 'The fey', now: !s.fey.here ? 'There are none in a world of humankind alone.' : `Seelie ${Math.round(s.fey.d.seelie)}, Unseelie ${Math.round(s.fey.d.unseelie)}. Bargains: ${s.fey.d.deals.length}.`,
+        trials: !s.fey.here ? [] : [...(Object.keys(FEY) as FeyKind[]).map((k) => ({ id: `fey:${k}`, label: `Meet ${/^[aeiou]/.test(k) ? 'an' : 'a'} ${s.fey.formOf(`fey:${k}`)!.name}`, why: s.state.mode === 'local' ? null : 'Go down to the ground first.' })),
+          ...(['seelie', 'unseelie'] as const).flatMap((c) => [50, 0, -50].map((n) => ({ id: `fey:${c}:${n}`, label: `${cap(c)} regard ${n}` }))), { id: 'fey:kept', label: 'Let a year and a day be up', why: s.fey.d.deals.some((x) => !x.over) ? null : 'You have no word to keep.' }],
+      },
       { name: 'You, and time', now: `Day ${Math.floor(s.game.time / DAY) + 1}.`, trials: [{ id: 'you:well', label: 'Fed, rested and whole' }, { id: 'you:coin', label: '500 copper' }, ...[1, 7, 30, 120].map((n) => ({ id: `you:days:${n}`, label: n === 1 ? 'A day passes' : `${n} days pass` })), ...[30, 65, 90].map((n) => ({ id: `you:grave:${n}`, label: `The one behind it trusts you ${n}`, why: s.cataclysm.master.serving() ? null : 'You are not in his service.' }))] },
     ];
   }
@@ -71,6 +77,15 @@ export class Testing {
         case 'fell': return this.go(c.fallen![c.fallen!.length - 1].lon, c.fallen![c.fallen!.length - 1].lat, c.fallen![c.fallen!.length - 1].name);
         case 'over': return (s.cataclysm.end(c, 'you', 'you'), 'It is over.');
       }
+    }
+    if (what === 'fey') {
+      if (a === 'kept') {
+        for (const x of s.fey.d.deals) if (!x.over) x.until = s.game.time;
+        return (s.fey.tick(s.game.time), 'It is up.');
+      }
+      if (b !== undefined) return ((s.fey.d[a as 'seelie'] = Number(b)), (s.fey.d.known = true), `So they think of you.`);
+      const g = s.game, r = s.fey.bring(`fey:${a}:trial${Math.floor(g.time)}`, { x: g.px, y: g.py, z: g.z }, 2, 4);
+      return r ? `There is one beside you. (${cap(s.fey.courtOf(r.p.id))}.)` : 'There is no room for one here.';
     }
     if (what === 'war') {
       if (a === 'begin') {

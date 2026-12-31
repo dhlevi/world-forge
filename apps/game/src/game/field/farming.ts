@@ -553,6 +553,16 @@ export class Farming extends FieldWork {
   }
 
   /** Puts the crops on the map as they now stand. */
+  /** Weeded, all of it, by one who does it in the night (game/fey/fey.ts). */
+  weeded(): void {
+    let n = 0;
+    for (const p of this.plots) if (p.weeds > 0.02) {
+      p.weeds = 0;
+      n++;
+    }
+    if (n) this.show();
+  }
+
   private show(): void {
     const g = this.g;
     if (this.s.state.mode !== 'local') return;

@@ -198,6 +198,14 @@ export class Conversation {
     this.lines.push({ who: 'note', text });
   }
 
+  /** A word with one of the fey; and what it says is the last of it, if it goes. */
+  private fey(id: string): void {
+    const light = this.s.fey.kindOf(this.r.p.id) === 'will_o_wisp', said = this.s.fey.choose(this.r, id);
+    if (light) this.note(said);
+    else this.say(said);
+    this.over = !this.r.present || light;
+  }
+
   private learn(what: Told[]): Told[] {
     return this.s.people.opinions.learn(this.r.p.id, this.r.p.name, what, this.g.time);
   }
@@ -252,6 +260,13 @@ export class Conversation {
     const me = this.s.player?.get(Identity)?.d.given ?? 'traveller';
     const v = this.regard(), met = this.s.people.opinions.knows(this.r.p.id), t = this.g.time;
     this.turn = said;
+    // One of the fey, who have a way of talking of their own (game/fey/fey.ts).
+    const fey = this.s.fey.greets(this.r);
+    if (fey !== null) {
+      if (fey) this.say(fey);
+      else this.note('It hangs there, a little out of reach, and does not answer.');
+      return;
+    }
     // What they may be asked of is looked up while the first words are said (game/town/topics.ts).
     this.s.topics.prepare(this.r);
     this.busy = v > -12 && v < 12 && this.isBusy();
@@ -403,6 +418,8 @@ export class Conversation {
     if (this.over) return [{ id: 'bye', label: 'Leave them be' }];
     // A mind broken by magic (Stage M16: Empty the Mind): there is no talking with them.
     if (this.s.magic.top.feebleminded(this.r)) return [{ id: 'bye', label: 'Leave them be (they stare, and mumble nonsense)' }];
+    const fey = this.s.fey.options(this.r);
+    if (fey) return [...fey, { id: 'bye', label: 'Farewell.' }];
     const v = this.regard(), cold = v <= -12;
     const out: TalkOption[] = [];
     // One yielded, fallen or bound: what becomes of them, first (from play, 23 December 2026; screens/mercy.ts).
@@ -669,7 +686,8 @@ export class Conversation {
         this.social(id);
         break;
       case 'bye':
-        this.say(this.oneOf(v >= 12 ? FAREWELL.warm : v <= -12 ? FAREWELL.cold : FAREWELL.plain, this.turn));
+        if (this.s.fey.isFey(this.r.p.id)) this.note('You look back once, and there is nobody there to look back at.');
+        else this.say(this.oneOf(v >= 12 ? FAREWELL.warm : v <= -12 ? FAREWELL.cold : FAREWELL.plain, this.turn));
         this.over = true;
         break;
       default:
@@ -688,6 +706,7 @@ export class Conversation {
         } else if (id.startsWith('nb:')) this.say(this.s.neighbours.choose(this.r, id));
         else if (id.startsWith('party:')) this.say(this.s.company.choose(this.r, id, this.regard()));
         else if (/^(ct|dk):/.test(id)) this.say(this.s.cataclysm.choose(this.r, id));
+        else if (id.startsWith('fe:')) this.fey(id);
         else if (id.startsWith('sv:')) this.say(this.s.service.choose(this.r, id));
         else if (id.startsWith('deck:')) this.say(this.s.deck.choose(this.r, id));
         else if (id.startsWith('hand:')) this.say(this.s.hands.choose(this.r, id));

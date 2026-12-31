@@ -34,6 +34,7 @@ export function exportParts(s: PlaySession): SaveParts {
     rivals: s.rivals.export(),
     menaces: s.menaces.export(),
     cataclysm: s.cataclysm.export(),
+    fey: s.fey.export(),
     contracts: s.contracts.export(),
     marque: s.marque.export(),
     raids: s.raids.export(),
@@ -74,6 +75,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.rivals.import(r?.rivals);
   s.menaces.import(r?.menaces);
   s.cataclysm.import(r?.cataclysm);
+  s.fey.import(r?.fey);
   s.contracts.import(r?.contracts);
   s.marque.import(r?.marque);
   s.raids.import(r?.raids);
