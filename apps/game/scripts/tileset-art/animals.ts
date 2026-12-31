@@ -161,17 +161,27 @@ const QUADS: Record<string, Quad> = {
   hare: { body: [6, 4], leg: 1, head: [-1, 2, 3, 3], snout: [1, 2], ears: 'long', tail: 'scut', marks: ['belly'], c: '#9a7a52', pale: '#dccbaa' },
   rabbit: { body: [5, 4], leg: 1, head: [-1, 1, 3, 3], snout: [1, 2], ears: 'long', earLen: 2, tail: 'scut', c: '#8c7a62', pale: '#f2eee2' },
   squirrel: { body: [4, 3], leg: 1, head: [-1, 1, 2, 2], snout: [1, 1], ears: 'point', tail: 'over', marks: ['belly'], c: '#b05a2a', pale: '#ecdcc4' },
+  arctic_hare: { body: [6, 5], leg: 1, head: [-1, 2, 3, 3], snout: [1, 2], ears: 'long', tail: 'scut', c: '#e4e6ea', pale: '#ffffff', dark: '#30303a' },
+  monkey: { body: [5, 4], leg: 3, head: [-1, 3, 3, 3], snout: [1, 1, 1], ears: 'round', tail: 'up', marks: ['belly'], c: '#74563a', pale: '#c8a880', legs: '#5a4028', muzzle: '#e0c4a0', face: '#8a6a4a' },
   beaver: { body: [8, 4], leg: 1, head: [-1, 0, 3, 3], snout: [1, 2], ears: 'round', tail: 'flat', marks: ['nose'], c: '#6e4c2a', dark: '#34302e' },
   cat: { body: [7, 3], leg: 3, head: [0, 1, 3, 3], snout: [1, 1, 1], ears: 'point', tail: 'up', marks: ['belly'], c: '#8e887a', pale: '#d8d2c4' },
   rat: { body: [5, 2], leg: 1, head: [-1, 0, 2, 2], snout: [1, 1, 1], ears: 'round', tail: 'thin', c: '#6a5e54', pale: '#c09a90' },
   giant_rat: { body: [6, 3], leg: 2, head: [-1, 0, 3, 3], snout: [1, 2, 1], ears: 'round', tail: 'thin', marks: ['spots', 'nose'], c: '#5e5046', pale: '#c09a90', dark: '#2a2220' },
   fox: { body: [7, 3], leg: 3, head: [0, 2, 3, 3], snout: [2, 1, 1], ears: 'point', tail: 'brush', marks: ['belly', 'nose'], c: '#c8642a', pale: '#f2eada', legs: '#4a3226', dark: '#2e2420' },
+  arctic_fox: { body: [7, 4], leg: 2, head: [0, 1, 3, 3], snout: [1, 1, 1], ears: 'round', tail: 'brush', marks: ['nose'], c: '#e6e8ec', pale: '#ffffff', dark: '#2a2a30' },
+  fennec_fox: { body: [5, 3], leg: 2, head: [0, 1, 3, 3], snout: [1, 1, 1], ears: 'long', earLen: 4, tail: 'brush', marks: ['belly', 'nose'], c: '#e0c08a', pale: '#fbf2dc', dark: '#2e2420' },
+  bobcat: { body: [8, 4], leg: 3, head: [0, 1, 3, 3], snout: [1, 2], ears: 'point', tail: 'stub', marks: ['spots', 'belly'], c: '#a87c4c', pale: '#ecdcc0', dark: '#4a3422' },
+  baboon: { body: [8, 4], leg: 4, head: [0, 1, 3, 3], snout: [3, 2, 1], ears: 'round', tail: 'whip', hump: 1, marks: ['nose'], c: '#8a7c58', muzzle: '#4a4038', dark: '#2e2822' },
   badger: { body: [8, 4], leg: 2, head: [0, -1, 3, 3], snout: [1, 2], ears: 'round', tail: 'stub', marks: ['mask', 'nose'], c: '#808084', pale: '#ecece4', dark: '#26262a', legs: '#2e2e32' },
   wolverine: { body: [8, 4], leg: 2, head: [0, -1, 3, 3], snout: [1, 2], ears: 'round', tail: 'low', marks: ['band'], c: '#3e2e24', pale: '#b89a68' },
   lynx: { body: [8, 4], leg: 3, head: [0, 1, 3, 3], snout: [1, 2], ears: 'tuft', tail: 'stub', marks: ['spots', 'belly'], c: '#b09a70', pale: '#e4d8bc', dark: '#3a3028' },
   roe_deer: { body: [8, 4], leg: 5, head: [1, 4, 2, 2], snout: [2, 2], neck: 2, ears: 'tall', earLen: 1, tail: 'stub', horns: 'spike', marks: ['rump', 'belly'], c: '#a8743e', pale: '#ecdcc0', horn: '#d8c8a0' },
   red_deer: { body: [13, 6], leg: 8, head: [2, 6, 3, 3], snout: [3, 2, 1], neck: 3, ears: 'tall', tail: 'stub', horns: 'antlers', marks: ['rump', 'belly', 'nose'], c: '#9a5e34', pale: '#e2caa2', horn: '#b8a47a' },
   elk: { body: [14, 7], leg: 9, head: [1, 4, 4, 4], snout: [3, 4, 1], neck: 4, ears: 'tall', hump: 1, horns: 'palm', marks: ['beard'], c: '#5a4630', legs: '#8e7e6a', horn: '#c4b492' },
+  reindeer: { body: [13, 6], leg: 6, head: [2, 3, 4, 3], snout: [2, 2, 1], neck: 4, ears: 'tall', earLen: 1, tail: 'stub', horns: 'antlers', marks: ['rump', 'beard'], c: '#83725e', pale: '#ece6d8', dark: '#e0d8c8', face: '#6e5e4c', legs: '#5a4c3e', horn: '#d0bc94' },
+  ice_bear: { body: [15, 8], leg: 5, legW: 3, head: [1, 1, 4, 4], snout: [3, 2, 2], neck: 5, ears: 'round', tail: 'stub', marks: ['nose'], c: '#ece6d2', dark: '#1e1c20' },
+  grizzly_bear: { body: [15, 8], leg: 4, legW: 3, head: [0, -1, 5, 5], snout: [2, 3, 2], ears: 'round', tail: 'stub', hump: 2, marks: ['nose', 'spots'], c: '#77553a', muzzle: '#b0905e', dark: '#a89478' },
+  hippopotamus: { body: [17, 10], leg: 3, legW: 4, head: [-1, -1, 5, 6], snout: [4, 5, 2], ears: 'round', tail: 'stub', marks: ['belly', 'nose'], c: '#7c666c', pale: '#c49a98', muzzle: '#9a7c7e', dark: '#3a2c30' },
   wild_horse: { body: [12, 6], leg: 6, head: [3, 5, 3, 4], snout: [3, 3, 2], neck: 4, ears: 'prick', tail: 'horse', mane: 'horse', marks: ['belly'], c: '#b0905c', pale: '#d8c49a', dark: '#3a2c20', legs: '#5a4632' },
   bison: { body: [15, 8], leg: 5, head: [-1, -3, 4, 5], snout: [1, 3, 2], ears: 'round', tail: 'cow', horns: 'bison', hump: 3, mane: 'shag', marks: ['beard'], c: '#7e5836', dark: '#3e2a1c', horn: '#2a2420' },
   aurochs: { body: [15, 7], leg: 6, head: [0, -1, 4, 4], snout: [2, 3, 1], ears: 'flop', tail: 'cow', horns: 'lyre', marks: ['cross'], c: '#322a26', dark: '#b8a888', muzzle: '#c8b898', horn: '#e4dcc4' },
@@ -683,6 +693,27 @@ function viper(A: Art, d: View, fr: number): void {
   A.eye(...at(5, r));
 }
 
+/** A great snake from above: a heavy body in slow curves, narrowing to its tail, its head a wedge. `half`: how thick. */
+function bigSnake(A: Art, d: View, fr: number, half: number, main: RGB, dark: RGB, pale: RGB): void {
+  const at = layOf(d, 16, 16), bend = (f: number) => Math.round(4 * Math.sin((f + fr * 2.2) / 3.4) * Math.min(1, (14 - f) / 6));
+  const body: Px[] = [], ring: Px[] = [], back: Px[] = [];
+  for (let f = -13; f <= 9; f++) {
+    const w = f < -10 ? 0 : f < -6 ? Math.min(1, half) : half, m = bend(f), next = bend(f + 1);
+    // (The body follows its curve without gaps.)
+    for (let r = Math.min(m, next) - w; r <= Math.max(m, next) + w; r++) {
+      body.push(at(f, r));
+      if (((f + 13) >> 1) % 3 === 0) ring.push(at(f, r));
+    }
+    if (((f + 13) >> 1) % 3 === 1) back.push(at(f, m));
+  }
+  A.part(body, main);
+  A.mark(ring, dark);
+  A.mark(back, pale);
+  const h = bend(10), w = Math.max(1, half);
+  A.part([...Array.from({ length: 2 * w + 1 }, (_, i) => at(10, h - w + i)), ...Array.from({ length: 2 * w + 1 }, (_, i) => at(11, h - w + i)), ...Array.from({ length: 2 * w - 1 }, (_, i) => at(12, h - w + 1 + i)), at(13, h)], main, 0);
+  for (const side of [-1, 1]) A.eye(...at(11, h + side * w), [232, 200, 80]);
+}
+
 interface Lizard {
   /** Half its width at each place along it, from the snout (13) to the tail's tip (-14). */
   half: (f: number) => number;
@@ -875,6 +906,8 @@ const BIPEDS: Record<string, Biped> = {
   ghoul: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 7, stoop: 2, c: '#7a8270', cloth: '#4e4a3c', eye: '#e8dc90', extra: ['claws', 'jaw', 'loin'] },
   werewolf: { legs: 4, trunk: 6, head: 5, wide: 8, headW: 6, arm: 8, stoop: 1, c: '#6a625a', eye: '#f0b840', extra: ['wolf', 'fur', 'claws'] },
   troll: { legs: 8, trunk: 11, head: 7, wide: 12, headW: 8, arm: 14, limb: 4, gap: 2, stoop: 1, c: '#6a7064', cloth: '#5a4630', extra: ['warts', 'nose', 'loin'] },
+  // Not a monster: a great ape, its arms to the ground.
+  gorilla: { legs: 4, trunk: 9, head: 6, wide: 12, headW: 8, arm: 11, limb: 4, gap: 2, stoop: 3, c: '#4a464c', eye: '#c89858', extra: ['fur'] },
   striga: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 7, stoop: 2, c: '#b0a898', eye: '#d42a2a', extra: ['claws', 'fangs'] },
   // A vampire given over to the thirst: hairless and grey, long in the arm, great bat's ears, fangs past its chin.
   katakan: { legs: 4, trunk: 5, head: 5, wide: 6, headW: 6, arm: 9, stoop: 2, c: '#8c7c86', cloth: '#3c2c38', eye: '#ff4030', extra: ['bat', 'claws', 'loin'] },
@@ -1214,7 +1247,7 @@ function halo(s: Sprite, c: RGB): Sprite {
 
 // ---- Every species -------------------------------------------------------------------------------
 
-const LYING = new Set(['crocodile', 'cave_lizard', 'giant_spider', 'fire_salamander', 'umber_burrower', 'deep_horror']);
+const LYING = new Set(['python', 'great_serpent', 'crocodile', 'cave_lizard', 'giant_spider', 'fire_salamander', 'umber_burrower', 'deep_horror']);
 /** Those that give light, and its colour. */
 const GLOWS: Record<string, RGB> = { glow_beetle: [200, 232, 120], fire_salamander: [244, 150, 50] };
 
@@ -1242,6 +1275,8 @@ function paint(id: string, d: View, fr: number, flying: boolean, n: number): Art
     else bipedFront(A, two, d === 'n', fr);
   } else if (id === 'seal') seal(A, d, fr);
   else if (id === 'viper') viper(A, d, fr);
+  else if (id === 'python') bigSnake(A, d, fr, 1, hex('#a8883e'), hex('#523a1e'), hex('#dcc47c'));
+  else if (id === 'great_serpent') bigSnake(A, d, fr, 2, hex('#586a36'), hex('#262e1a'), hex('#a4a45c'));
   else if (id === 'crocodile') lizard(A, d, fr, CROCODILE);
   else if (id === 'cave_lizard') lizard(A, d, fr, CAVE_LIZARD);
   else if (id === 'fire_salamander') lizard(A, d, fr, SALAMANDER);

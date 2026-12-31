@@ -7,6 +7,9 @@
  * streets in settlements. And the cost of the animals' turn.
  * npx tsx apps/game/scripts/fauna-test.ts (exits non-zero on a failure).
  */
+import { BEASTS } from '../src/rules/beasts';
+import { bestiary } from '@worldforge/core/nature/bestiary';
+import { regionAt } from '@worldforge/core/nature/habitat';
 import { CHUNK, LocalWorld } from '@worldforge/core/local/chunk';
 import { G, O } from '@worldforge/core/local/tiles';
 import { SPECIES, SPECIES_BY_ID, awake, wildSpecies } from '@worldforge/core/local/fauna';
@@ -286,6 +289,33 @@ const runFor = (f: Fauna, secs: number, step = 1.2) => {
   ok(JSON.stringify(nextWeek.map((g) => g.id)) !== JSON.stringify(wild.map((g) => g.id)), 'the wild is renewed week by week');
   ok(a.every((g) => g.members.length >= 1) && wild.every((g) => g.members.every((m) => Math.abs(m.x - (x + 1200)) <= 140)), 'every group has its members, within the bubble');
   ok(animalLines([...(() => { const f = fresh(); f.take([wild[0]], view); return f.all(); })()][0] ?? ({ s: SPECIES_BY_ID.get('hare'), g: { members: [1] }, state: 'idle', alt: 0, perched: false, noticed: -1 } as never), 0).length >= 1, 'an animal can be looked at');
+}
+
+{
+  console.log('\nthe cold, the desert, the marsh, the jungle, and the New World (backlog N57)');
+  const NEW = ['arctic_hare', 'arctic_fox', 'reindeer', 'ice_bear', 'grizzly_bear', 'bobcat', 'fennec_fox', 'python', 'great_serpent', 'hippopotamus', 'monkey', 'baboon', 'gorilla'];
+  ok(NEW.every((id) => SPECIES_BY_ID.has(id) && BEASTS[id] && SPECIES_BY_ID.get(id)!.bestiary), 'each has its fight, and its page in the bestiary');
+  const seen = new Map<string, { n: number; old: number; hot: number; cold: number }>();
+  for (const seed of ['forge', 'amber']) {
+    const w = generateWorld({ seed, landFraction: 0.3, plates: 14, erosion: 0.5, settled: 0.6, drift: 0.3, races: true, resolution: 384 } as never, () => {}), R = w.raster;
+    for (let lat = -78; lat <= 78; lat += 1.5) for (let lon = -180; lon < 180; lon += 1.5) {
+      const c = Math.floor(((90 - lat) / 180) * R.H) * R.W + Math.floor(((lon + 180) / 360) * R.W);
+      if (R.height[c] <= 0) continue;
+      const region = regionAt(R, lon, lat), names = new Set(bestiary(R.seed, region).map((x) => x.name));
+      for (const { s, density } of wildSpecies(region, (n) => names.has(n), false)) {
+        if (!NEW.includes(s.id) || density <= 0) continue;
+        const e = seen.get(s.id) ?? { n: 0, old: 0, hot: 0, cold: 0 };
+        e.n++;
+        if (!region.newWorld) e.old++;
+        if ((region.hab.tropical ?? 0) > 0.3) e.hot++;
+        if ((region.hab.arctic ?? 0) > 0.3) e.cold++;
+        seen.set(s.id, e);
+      }
+    }
+  }
+  ok(NEW.every((id) => (seen.get(id)?.n ?? 0) >= 3), `each lives somewhere (${NEW.map((id) => `${id} ${seen.get(id)?.n ?? 0}`).join(', ')})`);
+  ok(['grizzly_bear', 'bobcat'].every((id) => seen.get(id)!.old === 0) && ['baboon', 'gorilla'].every((id) => seen.get(id)!.old === seen.get(id)!.n), 'grizzlies and bobcats only in the New World, baboons and gorillas only in the Old');
+  ok(['hippopotamus', 'python', 'great_serpent', 'gorilla'].every((id) => seen.get(id)!.hot > seen.get(id)!.n * 0.5) && ['ice_bear', 'arctic_fox', 'arctic_hare'].every((id) => seen.get(id)!.cold > seen.get(id)!.n * 0.5), 'the warm ones in the warm, the cold ones in the cold');
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall fauna tests passed');

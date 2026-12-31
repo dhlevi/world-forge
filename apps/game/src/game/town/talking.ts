@@ -244,7 +244,7 @@ export class Talking {
       this.s.host.converse(conv);
     } else {
       const me = this.s.player?.get(Identity)?.d.given ?? 'traveller';
-      g.say(this.s.people.voice(r, `${greeting(r, opinion, met, (t % 86400) / 3600, me)} ${lineOf(r, Math.floor(t / 86400), said, this.s.people.raining && !(g.z !== null && g.z <= -60))}`, r.p.name));
+      g.say(this.s.people.voice(r, `${greeting(r, opinion, met, (t % 86400) / 3600, me, Math.floor(t / 86400), said)} ${lineOf(r, Math.floor(t / 86400), said, this.s.people.raining && !(g.z !== null && g.z <= -60))}`, r.p.name));
     }
     // A civil word warms a little (no more than once a day); being pestered cools.
     if (said >= 4) ops.add(r.p.id, r.p.name, 'pestered me', -1, t, 1);

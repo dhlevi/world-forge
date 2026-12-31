@@ -76,13 +76,16 @@ function waterNear(local: LocalWorld, x: number, y: number, d: number): Spot | n
   return best;
 }
 
+/** Whether it may be found lying in the water. */
+const inWater = (s: Species): boolean => !!s.swims && !s.fly && (s.plan === 'serpent' || !!s.atWater);
+
 /** A group of a species about a place: its members spread a little about it, its range and water. */
 function group(local: LocalWorld, id: string, s: Species, at: Spot, r: () => number, range?: number): AnimalGroup | null {
   const n = s.group[0] + Math.floor(r() * (s.group[1] - s.group[0] + 1));
   const members: Spot[] = [];
   const taken = new Set<string>();
   for (let i = 0; i < n * 3 && members.length < n; i++) {
-    const m = i === 0 ? at : groundNear(local, at.x, at.y, r, !!s.swims && !s.fly && s.plan === 'serpent', 6, 2 + Math.floor(n / 3));
+    const m = i === 0 ? at : groundNear(local, at.x, at.y, r, inWater(s), 6, 2 + Math.floor(n / 3));
     if (!m || taken.has(`${m.x},${m.y}`)) continue;
     taken.add(`${m.x},${m.y}`);
     members.push(m);
@@ -147,10 +150,11 @@ export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
       const want = density * thin * (curse && !healed ? (cursedKind ? 2 : CURSE_KEEPS.has(s.id) ? 1 : curse.type === 'blight' ? 0.15 : 0.5) : 1);
       const n = Math.floor(want) + (r() < want - Math.floor(want) ? 1 : 0);
       for (let i = 0; i < n; i++) {
-        const at = groundNear(local, cx * CHUNK + CHUNK / 2, cy * CHUNK + CHUNK / 2, r, !!s.swims && s.plan === 'serpent', 40, CHUNK / 2);
+        const at = groundNear(local, cx * CHUNK + CHUNK / 2, cy * CHUNK + CHUNK / 2, r, inWater(s), 40, CHUNK / 2);
         if (!at || !inBox(at)) continue;
         const g = group(local, `w:${cx},${cy}:${week}:${s.id}:${i}`, s, at, r);
-        if (g) out.push(g);
+        // (Those that live at the water, only within reach of it.)
+        if (g && (g.water || !s.atWater)) out.push(g);
       }
     }
   }

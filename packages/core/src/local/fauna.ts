@@ -78,6 +78,8 @@ export interface Species {
   perch?: boolean;
   climbs?: boolean;
   swims?: boolean;
+  /** Lives in the water and by it: never found out of reach of any. */
+  atWater?: boolean;
   /** Sleeps through the winter. */
   winters?: boolean;
   /** What a hunter of it takes (predators): prey sizes. */
@@ -137,9 +139,23 @@ export const SPECIES: Species[] = [
   S('tiger', 'tiger', 'tigers', 'quad', 'large', 'wary', 'predator', [1, 1], 'night', 0.8, [14, 14, 14], 12, ['jungle', 'tropical', 'wetland'], 'wild', 0.008, [['hide', 1], ['claw', 4]], '#d07a2a', 'A striped tiger, orange and black.', { prey: ['medium', 'large'], swims: true, bestiary: 'tiger' }),
   S('hyena', 'hyena', 'hyenas', 'quad', 'medium', 'wary', 'scavenger', [3, 8], 'night', 0.8, [12, 16, 18], 12, ['grass', 'arid', 'tropical'], 'wild', 0.02, [['hide', 1]], '#9a8a6a', 'A spotted hyena, high-shouldered, with a heavy jaw.', { herd: true, prey: ['small', 'medium'], bestiary: 'hyena', call: 'hyenas whooping' }),
   S('elephant', 'elephant', 'elephants', 'quad', 'huge', 'wary', 'browser', [3, 8], 'day', 1.0, [10, 16, 18], 10, ['tropical', 'grass', 'jungle'], 'wild', 0.02, [['raw_meat', 40], ['hide', 1], ['tusk', 2]], '#8a8a8a', 'A great grey elephant with trunk and tusks (a picture two tiles across).', { herd: true, bestiary: 'elephant', call: 'an elephant trumpeting' }),
-  S('crocodile', 'crocodile', 'crocodiles', 'serpent', 'large', 'aggressive', 'predator', [1, 1], 'any', 1.4, [10, 10, 10], 4, ['river', 'wetland'], 'wild', 0.02, [['raw_meat', 10], ['hide', 1], ['tooth', 4]], '#4a5a30', 'A long armoured crocodile, low to the ground.', { prey: ['small', 'medium', 'large'], swims: true, bestiary: 'crocodile' }),
+  S('crocodile', 'crocodile', 'crocodiles', 'serpent', 'large', 'aggressive', 'predator', [1, 1], 'any', 1.4, [10, 10, 10], 4, ['river', 'wetland'], 'wild', 0.08, [['raw_meat', 10], ['hide', 1], ['tooth', 4]], '#4a5a30', 'A long armoured crocodile, low to the ground.', { prey: ['small', 'medium', 'large'], swims: true, atWater: true, bestiary: 'crocodile' }),
   S('viper', 'viper', 'vipers', 'serpent', 'tiny', 'aggressive', 'predator', [1, 1], 'day', 1.5, [4, 6, 8], 2, ['arid', 'grass', 'temperate', 'tropical'], 'wild', 0.05, [['venom', 1]], '#6a6a3a', 'A small zigzag-backed viper, coiled or gliding.', { prey: ['tiny'], bestiary: 'viper' }),
   S('seal', 'seal', 'seals', 'small', 'medium', 'timid', 'predator', [2, 6], 'day', 1.6, [10, 12, 10], 10, ['coast', 'arctic'], 'wild', 0.05, [['raw_meat', 6], ['hide', 1]], '#6a6a70', 'A sleek grey seal hauled out on the shore.', { herd: true, swims: true, bestiary: 'seal', prey: ['tiny'] }),
+  // ---- Of the cold, the desert, the marsh and the jungle, and of the New World (backlog N57) ----
+  S('arctic_hare', 'arctic hare', 'arctic hares', 'small', 'small', 'timid', 'grazer', [1, 6], 'dusk', 0.6, [12, 12, 6], 9, ['arctic', 'ice'], 'wild', 0.4, SMALL_MEAT, '#e8e8ec', 'A thick-furred white hare with black ear-tips, hunched against the wind.', { snared: true, bestiary: 'arctic hare' }),
+  S('arctic_fox', 'arctic fox', 'arctic foxes', 'quad', 'small', 'wary', 'predator', [1, 2], 'any', 0.8, [12, 16, 16], 10, ['arctic', 'ice'], 'wild', 0.1, [['hide', 1]], '#eceef0', 'A small round-eared white fox with a great brush.', { prey: ['tiny', 'small'], bestiary: 'arctic fox', call: 'an arctic fox yapping' }),
+  S('reindeer', 'reindeer', 'reindeer', 'quad', 'large', 'skittish', 'grazer', [8, 20], 'day', 0.9, [14, 14, 14], 14, ['arctic', 'boreal'], 'wild', 0.06, DEER, '#8a7a68', 'A grey-brown deer with a pale neck and long swept antlers, stag and hind alike.', { herd: true, swims: true, bestiary: 'reindeer', call: 'the click of many hooves' }),
+  S('ice_bear', 'ice bear', 'ice bears', 'quad', 'large', 'aggressive', 'predator', [1, 1], 'any', 1.1, [14, 12, 24], 10, ['ice', 'arctic', 'coast'], 'wild', 0.012, [['raw_meat', 24], ['hide', 1], ['claw', 4]], '#ece8d8', 'A huge yellow-white bear, long in the neck, black at the nose.', { swims: true, prey: ['medium', 'large'], bestiary: 'ice bear', call: 'a bear huffing' }),
+  S('grizzly_bear', 'grizzly bear', 'grizzly bears', 'quad', 'large', 'aggressive', 'omnivore', [1, 1], 'day', 1.1, [8, 12, 20], 10, ['forest', 'boreal', 'mountain', 'grass'], 'wild', 0.012, [['raw_meat', 24], ['hide', 1], ['claw', 4]], '#7a5c3c', 'A massive hump-shouldered bear, its brown coat grizzled with silver.', { winters: true, prey: ['small', 'medium'], bestiary: 'grizzly bear', call: 'a bear grunting' }),
+  S('bobcat', 'bobcat', 'bobcats', 'quad', 'small', 'wary', 'predator', [1, 1], 'dusk', 0.8, [16, 14, 12], 14, ['forest', 'temperate', 'arid', 'mountain'], 'wild', 0.03, [['hide', 1]], '#a87c4c', 'A stocky spotted cat with a bobbed black-tipped tail.', { prey: ['tiny', 'small'], climbs: true, bestiary: 'bobcat', call: 'a bobcat screaming' }),
+  S('fennec_fox', 'fennec fox', 'fennec foxes', 'quad', 'small', 'timid', 'omnivore', [1, 4], 'night', 0.6, [12, 20, 12], 12, ['arid'], 'wild', 0.12, [['hide', 1]], '#e0c08a', 'A tiny sand-coloured fox, all ears.', { prey: ['tiny'], bestiary: 'fennec fox' }),
+  S('python', 'python', 'pythons', 'serpent', 'medium', 'wary', 'predator', [1, 1], 'dusk', 1.6, [6, 6, 14], 3, ['jungle', 'tropical', 'wetland'], 'wild', 0.05, [['raw_meat', 4], ['hide', 1]], '#8a7238', 'A long heavy snake blotched brown and gold.', { prey: ['tiny', 'small', 'medium'], climbs: true, swims: true, bestiary: 'python' }),
+  S('great_serpent', 'great serpent', 'great serpents', 'serpent', 'huge', 'aggressive', 'predator', [1, 1], 'any', 1.4, [8, 8, 16], 4, ['jungle', 'wetland'], 'wild', 0.04, [['raw_meat', 16], ['hide', 1], ['tooth', 2]], '#4e5c32', 'A snake thick as a man\'s waist, dark green, ringed with black.', { prey: ['small', 'medium', 'large'], climbs: true, swims: true, atWater: true, bestiary: 'great serpent' }),
+  S('hippopotamus', 'hippopotamus', 'hippopotamuses', 'quad', 'huge', 'aggressive', 'grazer', [3, 8], 'any', 1.0, [8, 12, 12], 6, ['river', 'wetland'], 'wild', 0.15, [['raw_meat', 30], ['hide', 1], ['tusk', 2]], '#7a6468', 'A vast grey-purple barrel of a beast on short legs, all mouth (a picture two tiles across).', { herd: true, swims: true, atWater: true, bestiary: 'hippopotamus', call: 'a hippopotamus bellowing' }),
+  S('monkey', 'monkey', 'monkeys', 'small', 'small', 'skittish', 'omnivore', [5, 14], 'day', 0.6, [16, 14, 6], 6, ['jungle', 'tropical'], 'wild', 0.12, [['hide', 1]], '#6e5234', 'A small brown long-tailed monkey with a pale face.', { herd: true, climbs: true, bestiary: 'monkey', call: 'monkeys chattering' }),
+  S('baboon', 'baboon', 'baboons', 'quad', 'medium', 'aggressive', 'omnivore', [6, 16], 'day', 0.8, [16, 14, 10], 7, ['grass', 'arid', 'tropical', 'mountain'], 'wild', 0.03, [['hide', 1], ['tooth', 2]], '#8a7c58', 'An olive-brown dog-faced ape on all fours, maned at the shoulders.', { herd: true, climbs: true, prey: ['tiny'], bestiary: 'baboon', call: 'baboons barking' }),
+  S('gorilla', 'gorilla', 'gorillas', 'biped', 'large', 'wary', 'browser', [3, 7], 'day', 1.1, [12, 12, 12], 7, ['jungle'], 'wild', 0.02, [['raw_meat', 12], ['hide', 1]], '#3a3638', 'A black, heavy-shouldered great ape leaning on its knuckles; the old male silver at the back.', { herd: true, bestiary: 'gorilla', call: 'a drumming, as of fists on a chest' }),
   // ---- Wild birds ----
   S('sparrow', 'sparrow', 'sparrows', 'bird', 'tiny', 'skittish', 'seeds', [4, 10], 'day', 0.5, [10, 10, 2], 5, ['farmland', 'temperate', 'grass', 'forest'], 'wild', 0.25, [], '#8a6a4a', 'A small brown sparrow; flying, wings out.', { fly: true, perch: true, herd: true, call: 'sparrows chirping' }),
   S('crow', 'crow', 'crows', 'bird', 'small', 'wary', 'scavenger', [3, 8], 'day', 0.6, [16, 12, 4], 10, ['farmland', 'temperate', 'forest', 'grass', 'boreal'], 'wild', 0.25, [['feathers', 1]], '#1e1e24', 'A black crow; flying, wings out.', { fly: true, perch: true, herd: true, call: 'crows cawing' }),
@@ -296,7 +312,8 @@ export function wildSpecies(region: Region, inBestiary: (name: string) => boolea
     if (s.bestiary && !inBestiary(s.bestiary)) continue;
     const f = fit(region, s.habitats);
     if (f < 0.1) continue;
-    let d = s.density * Math.min(1, f * 1.4);
+    // (Those of the water are laid only where there is some, however little of the country that is.)
+    let d = s.density * (s.atWater ? 1 : Math.min(1, f * 1.4));
     if (winter && s.plan === 'bird' && s.id !== 'crow' && s.id !== 'raven' && s.id !== 'owl' && s.id !== 'sparrow') d *= 0.4;
     out.push({ s, density: d });
   }

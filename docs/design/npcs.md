@@ -181,6 +181,50 @@ then varied per person and per day:
 | Temple days, holidays, festivals, market days | 3 |
 | Plague, curfew, war, famine (see Dev notes) | 3 or later |
 
+## More beasts, as built (31 December 2026; backlog N57)
+
+*From play.* Thirteen, each with its picture, its call, its fight (`rules/beasts.ts`), its hide or pelt, and its page in the regional bestiary
+(core `nature/bestiary.ts`), so that hunters tell of it and hunts are posted for it.
+
+| Beast | Where | What it does |
+|---|---|---|
+| Arctic hare, arctic fox | cold lands and ice | the hare is snared; the fox is bolder than its red kin |
+| Reindeer | cold lands, northern forest | herds of eight to twenty |
+| Ice bear | ice and frozen shores | hunts by dark, and the weak; terrible when surprised |
+| Grizzly bear | the New World's forests, hills and plains | charges if pressed or surprised; harder to turn than a brown bear |
+| Bobcat | the New World | shy |
+| Fennec fox | hot deserts | by night, all ears |
+| Python | the tropics | coils; strikes when trodden near |
+| Great serpent | jungle and marsh, at the water | takes what comes to the water, and the weak |
+| Hippopotamus | tropical rivers and marshes, at the water | charges if pressed, on land or in it; two tonnes |
+| Monkey | jungle and the tropics | troops, by day |
+| Baboon | the Old World's hot grass, dry land and hills | gangs of six to sixteen that stand their ground |
+| Gorilla | the Old World's jungle | families; charges if pressed |
+
+- A creature may belong to one world (`world: 'old' | 'new'`).
+- Those that live at the water (`atWater`: the crocodile too, which was found in dry fields before) are only within 24 tiles of some.
+- The new ones come last in the bestiary's list, so what a game begun already had in a region is still there, and the new are added.
+
+## Talk with more in it, as built (31 December 2026; backlog N56)
+
+*From play:* everyone said the same things over and over, and nobody was ever busy. `world/talk-lines.ts` holds the words, `world/talk.ts`
+chooses among them, `game/town/topics.ts` is what people know of; `topics-test.ts`.
+
+- **Lines.** Some 370, by thirty walks of life, by temper (warm, curt, gloomy, timid, pious, proud, sly, from their traits), by where they are
+  bound, the season, the hour, the rain. One person goes through what they have to say before saying any of it again that day. "How goes it?"
+  asks for a line of their own.
+- **The busy.** Of those at work about one in six, of those on their way about one in four, have no time this hour: the diligent, the
+  wrathful and the shy more, the gregarious less. Some say so, some do not look up. Persuasion, a lie, a threat or a coin holds them.
+  Never those who sell, heal, serve or pray for a living, one with whom the wanderer has business, or one who likes them (12 and up).
+- **"What do you know of..."** the realm and how it stands, its past, the law here, what grows, the beasts, the markets, the gods. Each person
+  knows so much of each (0 to 100): their trade counts most (45 for those whose business it is, 22 for those near it), then means (the rich
+  hear of kings), age (the past), and themselves. Under 14 they know nothing, say so, and say who would.
+- **What they tell** is true: the lore the character sheet shows (`worker/lore.ts`), as far as their knowledge reaches; the wars and harvests now;
+  the law as this place keeps it, with its real penalties; today's prices. One thing at a time, two or three to one they like. Prices told
+  are marked in the shops' reckoning, as rumours of prices are.
+- **What the wanderer gets.** Each new thing told adds to their History, Law, Theology or Nature lore of that realm, faith or country, less as
+  they near the teller's own knowledge, and never past it. What has been told is saved, and teaches nothing told again.
+
 ## Senses, noise and tracks
 
 **Proposed: one stimulus system for every actor (the player included).**

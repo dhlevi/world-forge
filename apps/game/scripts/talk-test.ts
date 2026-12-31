@@ -208,12 +208,12 @@ console.log('\na failure is not rolled again at once, and every option has a key
   // Every option of a long talk can be reached by a key, and the ways are a list of their own.
   const u = talkTo(s, byId(s, 'Ula'));
   const all = u.options();
-  const main = shownOptions(all, false, u.over), ways = shownOptions(all, true, u.over);
+  const main = shownOptions(all, 'main', u.over), ways = shownOptions(all, 'ways', u.over);
   const keys = new Set([...main, ...ways].map((o) => o.key));
   ok(main.every((o) => o.key) && ways.every((o) => o.key), `every option shown has a key (${main.length} questions, ${ways.length} other ways)`);
   ok(main.some((o) => o.id === '@ways') && !main.some((o) => o.group === 'ways') && ways.some((o) => o.id === 'persuade') && ways.some((o) => o.id === '@back'), 'the social skills and coin are a list of their own');
   ok(main[main.length - 1].id === 'bye' && keys.size > 0, 'farewell is last among the questions');
-  const reach = new Set([...main, ...ways].map((o) => o.id));
+  const reach = new Set([...main, ...ways, ...shownOptions(all, 'about', u.over)].map((o) => o.id));
   ok(all.every((o) => reach.has(o.id)), 'no option is left out of both lists');
 }
 

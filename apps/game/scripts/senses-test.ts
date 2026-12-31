@@ -4,6 +4,7 @@
  * by Tracking; opinions fading back to neutral, and kept in a save; what residents say.
  * npx tsx apps/game/scripts/senses-test.ts (exits non-zero on a failure).
  */
+import { GREET } from '../src/world/talk-lines';
 import { CHUNK } from '@worldforge/core/local/chunk';
 import { G, O } from '@worldforge/core/local/tiles';
 import { GameMap } from '../src/game/map';
@@ -98,7 +99,7 @@ ok(tieLine('friend', 'Old friends with Brena Holt (baker), next door to the east
 ok(/the dead pig/.test(tieLine('feud', 'In a bitter feud with Cobb Fenn (tanner), across the way to the north, over the dead pig.') ?? ''), 'a feud names its cause');
 const kinds = ['friend', 'rival', 'owes', 'owed', 'feud', 'sweetheart', 'kin', 'partner'];
 ok(kinds.every((k) => !!tieLine(k, 'At odds with Cobb Fenn (tanner), across the way to the north.')), 'every kind of tie can be told');
-ok(greeting(resident(), -50, true, 9, 'Wen') === 'What do you want?' && greeting(resident(), 50, true, 9, 'Wen').startsWith('Wen!') && /stranger/.test(greeting(resident(), 0, false, 20, 'Wen')), 'greetings by opinion and acquaintance');
+ok(GREET.hostile.includes(greeting(resident(), -50, true, 9, 'Wen')) && greeting(resident(), 50, true, 9, 'Wen').includes('Wen') && /stranger/.test(greeting(resident(), 0, false, 20, 'Wen')), 'greetings by opinion and acquaintance');
 ok(lineOf(resident(), 3, 0, false) === lineOf(resident(), 3, 0, false), 'what is said is the same for the same day and asking');
 ok(lineOf(resident({}, { where: 'walking', stop: { from: 9, to: 10, act: 'errand', place: 'market', at: null } }), 3, 0, false).includes('market'), 'one on the way says where they are going');
 const lines = new Set(Array.from({ length: 12 }, (_, i) => lineOf(resident(), 3, i, false)));

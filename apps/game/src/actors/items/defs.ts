@@ -395,7 +395,7 @@ const BUILT_IN: [string, { items: unknown[] }][] = [
   ['weapons.json', weapons], ['tools.json', tools], ['provisions.json', provisions], ['goods.json', goods], ['crafts.json', crafts],
 ];
 /** A beast's skin by its kind: the furred ones give a pelt. */
-const PELT = /fox|wolf|bear|lynx|hare|rabbit|badger|squirrel|beaver|otter|marten|sable|mink|ermine|cat|lion|tiger|leopard|seal|wolverine|hyena/;
+const PELT = /fox|wolf|bear|lynx|hare|rabbit|badger|squirrel|beaver|otter|marten|sable|mink|ermine|cat|lion|tiger|leopard|seal|wolverine|hyena|monkey|baboon|gorilla/;
 /** A skin's weight (kg) by the beast's size; its worth much the same for now (to be priced by the economy). */
 const HIDE_KG = { tiny: 0.1, small: 0.4, medium: 2.5, large: 7, huge: 20 } as const;
 const HIDE_VALUE = { tiny: 3, small: 4, medium: 6, large: 7, huge: 8 } as const;

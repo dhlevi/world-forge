@@ -109,6 +109,7 @@ import { Livestock } from './home/livestock';
 import { HomeWorks } from './home/home-works';
 import { Stockcraft } from './field/stockcraft';
 import { Households } from './town/households';
+import { Topics } from './town/topics';
 import { Sleepers } from './town/sleepers';
 import { Renown } from './law/reputation';
 import { Outfits } from './law/outfits';
@@ -264,6 +265,8 @@ export interface SessionWorld {
   site: WorkerClient['site'];
   /** The roads, settlements and lairs of a box of the world (for rumours of the country about: game/town/conversation.ts). */
   requestArea?: WorkerClient['requestArea'];
+  /** What the world's lore says of a realm, a faith or a land (game/town/topics.ts). */
+  requestLore?: WorkerClient['requestLore'];
   /** The settlements about a point (none: the ones the game began with are kept). */
   sitesNear?: WorkerClient['sitesNear'];
   /** The world's towns and cities that a game can begin in (for what the character knew). */
@@ -521,6 +524,8 @@ export class PlaySession {
   readonly burnables = new Burnables(this);
   /** The regions whose names the wanderer knows (game/travel/regions.ts). */
   readonly regions = new Regions(this);
+  /** What people know of the realm, the law, the country and its markets, asked in talk (game/town/topics.ts). */
+  readonly topics = new Topics(this);
   /** Homesteads, and the buildings planned and built on them (game/home/homestead.ts; docs/design/homestead.md, H2). */
   readonly homesteads = new Homesteads(this);
   /** How they stand in the world: known, called at, taxed (game/home/home-world.ts; H7); and those who come to live by them (game/home/neighbours.ts). */

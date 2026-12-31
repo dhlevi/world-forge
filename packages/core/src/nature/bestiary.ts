@@ -32,9 +32,11 @@ export interface Creature {
   yields: string[];
   /** Hunts or walks by night. */
   night?: boolean;
+  /** Of one world only: the Old, or the New (both, if not said). */
+  world?: 'old' | 'new';
 }
 
-const B = (name: string, kind: CreatureKind, tags: Habitat[], danger: number, size: Size, rarity: Rarity, temper: string, text: string, traits: string[], yields: string[], o: { needs?: Habitat[]; night?: boolean } = {}): Creature => ({ name, kind, tags, danger, size, rarity, temper, text, traits, yields, ...o });
+const B = (name: string, kind: CreatureKind, tags: Habitat[], danger: number, size: Size, rarity: Rarity, temper: string, text: string, traits: string[], yields: string[], o: { needs?: Habitat[]; night?: boolean; world?: 'old' | 'new' } = {}): Creature => ({ name, kind, tags, danger, size, rarity, temper, text, traits, yields, ...o });
 
 export const CREATURES: Creature[] = [
   B('wolf', 'beast', ['forest', 'boreal', 'grass', 'mountain', 'arctic'], 2, 'medium', 'common', 'wary; bold in packs and in hard winters', 'Grey hunters that run in packs of five to twelve, following the herds and the snow.', ['hunts in packs', 'keen nose', 'tireless runner'], ['pelt', 'teeth', 'meat']),
@@ -171,6 +173,18 @@ export const CREATURES: Creature[] = [
   B('myconid sovereign', 'fungal', ['fungal'], 3, 'medium', 'rare', 'wise spore-lord', 'An elder walking mushroom with a broad cap resembling a crown, capable of inducing profound prophetic visions.', ['prophetic spore trance', 'mind-control spores', 'telepathic speech'], ['sovereign mushroom cap', 'vision spores']),
   B('acidic slime mold', 'fungal', ['wetland'], 2, 'medium', 'common', 'corrosive creep', 'Vibrant orange carpets of creeping slime that eat through leather boots, wooden hafts, and iron rivets in minutes.', ['dissolves metal and leather', 'creeping spread', 'sticky adhesion'], ['acidic residue', 'spore sack']),
   B('phantom mirror beast', 'monster', ['cursed'], 4, 'medium', 'rare', 'mirror image', 'A bizarre creature made of living quicksilver that reflects the exact fighting style and gear of its attacker.', ['mirrors enemy attacks', 'quicksilver form', 'reflective shield'], ['quicksilver droplet', 'silver glass']),
+  // (New ones go last: the draws of those before them stay as they were, and so the bestiaries of worlds begun.)
+  B('arctic hare', 'beast', ['arctic', 'ice'], 1, 'small', 'common', 'shy', 'White hares of the snowfields that dig for willow under the crust, and stand up on their hind legs to look at you.', ['swift', 'white on white'], ['white fur', 'meat'], { needs: ['arctic'] }),
+  B('arctic fox', 'beast', ['arctic', 'ice'], 1, 'small', 'common', 'curious', 'Small white foxes that follow the ice bears for scraps, and follow sledges for the same reason.', ['white in winter', 'hears through snow'], ['fine white fur'], { needs: ['arctic'] }),
+  B('reindeer', 'beast', ['arctic', 'boreal'], 1, 'large', 'common', 'shy', 'Herds on the move with the seasons, their hooves clicking as they go; whole peoples walk after them.', ['swims', 'digs through snow'], ['hides', 'antler', 'meat', 'milk'], { needs: ['arctic'] }),
+  B('grizzly bear', 'beast', ['forest', 'boreal', 'mountain', 'grass'], 4, 'large', 'common', 'fears nothing', 'A hump-shouldered bear with silver in its coat, half as big again as the bear of the Old World and with half its patience.', ['mauling claws', 'swift for its bulk'], ['bearskin', 'claws', 'fat'], { world: 'new' }),
+  B('bobcat', 'beast', ['forest', 'temperate', 'arid', 'mountain'], 1, 'small', 'common', 'shy', 'A stocky spotted cat with half a tail. Its scream in the night is taken for a woman\'s, and for worse.', ['climbs', 'stalks'], ['spotted fur'], { world: 'new' }),
+  B('fennec fox', 'beast', ['arid'], 1, 'small', 'common', 'shy', 'A sand fox no bigger than a cat, with ears that can hear a beetle walking under a dune.', ['digs', 'needs no water'], ['pale fur'], { needs: ['arid', 'tropical'] }),
+  B('python', 'reptile', ['jungle', 'tropical', 'wetland'], 2, 'medium', 'common', 'slow, until it is not', 'A heavy blotched snake as long as two men, that holds its dinner until it stops arguing.', ['constricts', 'swims', 'climbs'], ['snakeskin', 'fat'], { needs: ['tropical'] }),
+  B('hippopotamus', 'beast', ['river', 'wetland'], 4, 'huge', 'common', 'hates boats, bathers and each other', 'River-horses, that look like boulders with ears until the boat is over them. They kill more people than the lions do.', ['overturns boats', 'crushing jaws', 'swims'], ['ivory', 'thick hide', 'fat'], { needs: ['tropical'] }),
+  B('monkey', 'beast', ['jungle', 'tropical'], 1, 'small', 'common', 'bold, and light-fingered', 'Troops in the treetops that throw what they do not want, and want what you have.', ['climbs', 'steals'], ['fur']),
+  B('baboon', 'beast', ['grass', 'arid', 'tropical', 'mountain'], 3, 'medium', 'common', 'quarrelsome', 'Dog-faced apes that go about in gangs, post sentries, and have a leopard\'s teeth.', ['fights in troops', 'long fangs', 'climbs'], ['fur', 'fangs'], { needs: ['tropical'], world: 'old' }),
+  B('gorilla', 'beast', ['jungle'], 3, 'large', 'uncommon', 'gentle, unless you stare', 'Great black apes of the deep forest, that live in families and beat their chests at strangers. It is meant as a warning, and should be taken as one.', ['great strength', 'false charges'], ['nothing the forest folk will let you take'], { needs: ['jungle'], world: 'old' }),
 ];
 
 export interface RegionCreature extends Creature {
@@ -196,7 +210,7 @@ export function bestiary(seed: string, region: Region, localName?: (en: string) 
   for (const c of CREATURES) {
     const f = fit(region, c.tags, c.needs);
     const roll = r(), vroll = r(), vpick = r();
-    if (f < 0.1) continue;
+    if (f < 0.1 || (c.world && (c.world === 'new') !== region.newWorld)) continue;
     const chance = c.rarity === 'common' ? 0.95 : c.rarity === 'uncommon' ? 0.55 : c.rarity === 'rare' ? 0.25 : 0.08;
     if (roll > chance * Math.min(1, f * 1.6)) continue;
     const seen = c.rarity === 'legendary' ? 'in tales' : c.rarity === 'rare' ? 'seldom' : f > 0.5 && c.rarity === 'common' ? 'often' : 'sometimes';

@@ -3,14 +3,14 @@
  * how they regard the wanderer, what has been said, and what can be asked or tried; a seller's
  * wares open over it.
  *
- * The questions are shown first; the social skills and coin are a second list ("Try another way",
- * Tab), so the list stays short. Each shown option has a key: 1 to 9, then 0, then the letters
+ * The questions are shown first; what the person may know of is a second list ("What do you know
+ * of"), and the social skills and coin a third ("Try another way", Tab), so each stays short. Each shown option has a key: 1 to 9, then 0, then the letters
  * (from play, 28 November 2026: with ten or more options, the last could not be reached by key).
  */
 import { VoyageScreen } from './voyage';
 import { reactive } from 'vue';
 import { Screen } from '../engine/screens';
-import { shownOptions, type Conversation, type ShownOption } from '../game/town/conversation';
+import { shownOptions, type Conversation, type ShownOption, type TalkPage } from '../game/town/conversation';
 import { residentCard } from '../game/town/person-card';
 import type { PlayScreen } from './play';
 import { ShopScreen } from './shop';
@@ -19,7 +19,7 @@ import TalkView from './views/TalkView.vue';
 export class TalkScreen extends Screen {
   readonly view = TalkView;
   popup = true;
-  readonly state = reactive({ version: 0, ways: false });
+  readonly state = reactive({ version: 0, page: 'main' as TalkPage });
 
   constructor(readonly play: PlayScreen, readonly talk: Conversation) {
     super();
@@ -38,17 +38,18 @@ export class TalkScreen extends Screen {
   /** The options shown now (the questions, or the other ways), each with its key. */
   get shown(): ShownOption[] {
     void this.state.version;
-    return shownOptions(this.talk.options(), this.state.ways, this.talk.over);
+    return shownOptions(this.talk.options(), this.state.page, this.talk.over);
   }
 
   ask(id: string): void {
-    if (id === '@ways' || id === '@back') {
-      this.state.ways = id === '@ways';
+    if (id === '@ways' || id === '@about' || id === '@back') {
+      this.state.page = id === '@back' ? 'main' : id === '@ways' ? 'ways' : 'about';
       this.state.version++;
       return;
     }
     const r = this.talk.ask(id);
-    this.state.ways = false;
+    // (Asked of one thing they know, they may be asked of the next.)
+    if (!id.startsWith('about:')) this.state.page = 'main';
     this.state.version++;
     this.play.session.game.updateHud();
     this.play.session.redraw();
@@ -90,11 +91,11 @@ export class TalkScreen extends Screen {
 
   key(e: KeyboardEvent): boolean {
     if (e.code === 'Escape') {
-      this.ask(this.state.ways ? '@back' : 'bye');
+      this.ask(this.state.page !== 'main' ? '@back' : 'bye');
       return true;
     }
     if (e.code === 'Tab') {
-      this.ask(this.state.ways ? '@back' : '@ways');
+      this.ask(this.state.page !== 'main' ? '@back' : '@ways');
       return true;
     }
     // A key picks the option shown with it.

@@ -14,7 +14,7 @@ export function exportParts(s: PlaySession): SaveParts {
     wild: { snares: s.snares.export(), pits: s.pits.export(), lines: s.lines.export(), gone: [...s.fauna.gone].slice(-500), wounded: s.fauna.exportWounded(), herbs: s.herbs.export(), mining: s.mining.export(), boats: s.boats.export(), diving: s.diving.export(), fires: s.fires.export(), digging: s.digging.export() },
     law: s.law.export(),
     story: { quests: s.quests.export(), events: s.events.export() },
-    places: { below: s.below.export(), sites: s.sites.export(), curses: s.curses.export(), labyrinths: s.labyrinths.export(), households: s.households.export(), regions: s.regions.export(), ...(s.footholds.held ? { held: { ...s.footholds.held } } : {}) },
+    places: { below: s.below.export(), sites: s.sites.export(), curses: s.curses.export(), labyrinths: s.labyrinths.export(), households: s.households.export(), regions: s.regions.export(), topics: s.topics.export(), ...(s.footholds.held ? { held: { ...s.footholds.held } } : {}) },
     deep: { ...s.deep.export(), ...(s.state.mode === 'deep' ? { onMap: true } : {}) },
     sickness: { epidemics: s.epidemics.export(), pests: s.pests.export() },
     economy: { markets: s.markets.export(), realms: s.realms.export(), train: s.train.export(), dealings: s.dealings.export(), earning: s.earning.export(), bank: s.bank.export(), crafting: s.crafting.export() },
@@ -95,6 +95,7 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
     s.curses.import(r.places.curses);
     s.labyrinths.import(r.places.labyrinths);
     s.households.import(r.places.households);
+    s.topics.import(r.places.topics);
     s.regions.import(r.places.regions);
     s.footholds.held = r.places.held ? { ...r.places.held } : null;
   }

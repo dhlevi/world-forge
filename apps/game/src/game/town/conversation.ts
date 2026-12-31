@@ -8,6 +8,10 @@
  *   where this is, what is near, the news and rumours (the places of note about, the lairs and
  *   ruins of the country, the law, the talk of their neighbours), and, of those who sell, their
  *   wares.
+ * - **What they know of** (game/town/topics.ts): the realm, its past, the law, the plants, the beasts,
+ *   the markets and the gods, by their trade and standing; a list of its own (`group: 'about'`).
+ * - **The busy:** some at work or on their way have no time (`isBusy`): they answer nothing until held
+ *   some other way, or found at a better hour.
  * - **Regard** (their own opinion and half the town's): hostile (−40 and worse), they will not talk
  *   but to insult; cold (to −12), only the plainest answers; neutral, their name, the way and a
  *   rumour; well disposed (12 and up), about themselves; warm (35 and up), their past, their
@@ -55,10 +59,12 @@ import { grasp, nativeOf, spokenTongue, tongues } from '../../world/speech';
 import { CULTURES } from '@worldforge/core/names/cultures';
 import { fluencyWord } from '../../actors/data/skills';
 import type { Resident } from '../../world/population';
-import { greeting } from '../../world/talk';
+import { greeting, lineOf, vary } from '../../world/talk';
+import { BUSY, FAREWELL, INSULTS, LOOK_ABOUT, NO_GOSSIP, NO_MORE, NO_NEWS, temperOf } from '../../world/talk-lines';
+import { TOPICS, type TopicId } from './topics';
 import type { SitePlace } from '../../worker/protocol';
-import { bearing, cap, compassWord, pickOf } from '../../util';
-import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
+import { bearing, cap, compassWord } from '../../util';
+import { hashString } from '@worldforge/core/gen/rng';
 import { shownName } from './person-card';
 import { isGuarded, NAME_REFUSED, TRADE_REFUSED } from '../../world/guarded';
 import type { Quest } from '../quests';
@@ -68,8 +74,8 @@ export interface TalkOption {
   id: string;
   label: string;
   why?: string | null;
-  /** Shown apart from the questions (the social skills and coin: screens/talk.ts). */
-  group?: 'ways';
+  /** Shown apart from the questions (the social skills and coin; what they may know of: screens/talk.ts). */
+  group?: 'ways' | 'about';
 }
 
 /** Trades that sell to passers, and the shop each keeps (screens/shop.ts tags). */
@@ -91,17 +97,20 @@ export const TALK_KEYS = [...'1234567890abcdefghijklmnopqrstuvwxyz'];
 
 export type ShownOption = TalkOption & { key: string };
 
+/** The lists of a talk: the questions; what they may know of; the social skills and coin. */
+export type TalkPage = 'main' | 'about' | 'ways';
+
 /**
- * The options a talk shows, each with its key: the questions (Farewell last, with "Try another
- * way" before it), or, when `ways`, the social skills and coin with a way back.
+ * The options a talk shows, each with its key: the questions (Farewell last, with the ways to the
+ * other two lists before it), or one of the other lists, with a way back.
  */
-export function shownOptions(all: TalkOption[], ways: boolean, over: boolean): ShownOption[] {
-  const others = all.filter((o) => o.group === 'ways');
+export function shownOptions(all: TalkOption[], page: TalkPage, over: boolean): ShownOption[] {
+  const of = (p: TalkPage) => all.filter((o) => o.group === p);
   let list: TalkOption[];
-  if (ways && others.length && !over) list = [...others, { id: '@back', label: 'Back to the questions' }];
+  if (page !== 'main' && of(page).length && !over) list = [...of(page), { id: '@back', label: 'Back to the questions' }];
   else {
-    const main = all.filter((o) => o.group !== 'ways'), bye = main.filter((o) => o.id === 'bye');
-    list = [...main.filter((o) => o.id !== 'bye'), ...(others.length && !over ? [{ id: '@ways', label: 'Try another way...' }] : []), ...bye];
+    const main = all.filter((o) => !o.group), bye = main.filter((o) => o.id === 'bye');
+    list = [...main.filter((o) => o.id !== 'bye'), ...(of('about').length && !over ? [{ id: '@about', label: 'What do you know of...' }] : []), ...(of('ways').length && !over ? [{ id: '@ways', label: 'Try another way...' }] : []), ...bye];
   }
   return list.map((o, i) => ({ ...o, key: TALK_KEYS[i] ?? '' }));
 }
@@ -148,6 +157,11 @@ export class Conversation {
   over = false;
   /** A guarded one brought round (won over, or paid): they will say who they are. */
   private opened = false;
+  /** Too busy to stop, unless they are held some other way. */
+  private busy = false;
+  /** How many times they have been spoken to today, and the lines of their own they have said this talk. */
+  private turn = 0;
+  private remarks = 0;
   /** Rumours told this talk (so as not to repeat). */
   private heard = new Set<string>();
   /** Work they have offered this talk (game/quests.ts). */
@@ -236,8 +250,18 @@ export class Conversation {
   /** The greeting: a well enough disposed person gives their name at once. */
   begin(said: number): void {
     const me = this.s.player?.get(Identity)?.d.given ?? 'traveller';
-    const v = this.regard(), met = this.s.people.opinions.knows(this.r.p.id);
-    this.say(greeting(this.r, v, met, (this.g.time % 86400) / 3600, me));
+    const v = this.regard(), met = this.s.people.opinions.knows(this.r.p.id), t = this.g.time;
+    this.turn = said;
+    // What they may be asked of is looked up while the first words are said (game/town/topics.ts).
+    this.s.topics.prepare(this.r);
+    this.busy = v > -12 && v < 12 && this.isBusy();
+    if (this.busy) {
+      const words = vary(`${this.r.p.id}#busy#${Math.floor(t / 3600)}`, BUSY[temperOf(this.r.p.traits)].map((x) => x ?? ''), said);
+      if (words) this.say(words);
+      this.note(`${cap(this.name())} ${words ? 'goes on with what they were about' : 'does not look up'}. (Try another way to hold ${this.r.p.female ? 'her' : 'him'}, or come back in an hour.)`);
+      return;
+    }
+    this.say(greeting(this.r, v, met, (t % 86400) / 3600, me, Math.floor(t / 86400), said, this.wet()));
     if (v <= -40) {
       this.note(`${cap(this.name())} turns away from you.`);
       this.over = true;
@@ -259,6 +283,31 @@ export class Conversation {
     if (v > -12 && !this.s.people.opinions.has(this.r.p.id, 'name') && said === 0 && !this.guarded()) this.introduce();
   }
 
+  /** Whether rain falls on them. */
+  private wet(): boolean {
+    return this.s.people.raining && this.r.z === null && !this.s.households.roofAt(this.r.x, this.r.y, null);
+  }
+
+  /** A line of their own: their work, where they are bound, the season, someone in their life (world/talk.ts). */
+  private remark(): string {
+    const day = Math.floor(this.g.time / 86400), below = this.g.z !== null && this.g.z <= -60;
+    return lineOf(this.r, day, this.remarks++ + this.turn * 3, !below && this.s.people.raining, below ? undefined : this.s.skyNow.season);
+  }
+
+  /**
+   * One too busy to stop, this hour: those at work or on their way, some of them, the diligent the more and the gregarious the less.
+   * Never one whose trade is to be spoken to, one with whom the wanderer has business, or one of the company.
+   */
+  private isBusy(): boolean {
+    const r = this.r, p = r.p, act = r.where === 'walking' ? 'walking' : r.stop?.act;
+    if (this.s.company.has(p.id) || r.plight || r.fight || p.age < 14 || ['beggar', 'inn', 'merchant', 'priest', 'elder', 'idle', 'guest', 'bandit', 'thief'].includes(p.template)) return false;
+    if (act !== 'work' && act !== 'errand' && act !== 'walking') return false;
+    if (this.shop() || this.keepsHere() || this.fee() !== null) return false;
+    if (this.s.quests.active().some((q) => (q.giver.kind === 'person' && q.giver.id === p.id) || JSON.stringify(q.roles ?? {}).includes(`"${p.id}"`)) || this.s.events.optionsFor(p.id).length) return false;
+    const odds = (act === 'work' ? 16 : 26) + (p.traits.some((x) => /Diligent|Wrathful|Shy|Paranoid/.test(x)) ? 14 : 0) - (p.traits.some((x) => /Gregarious|Charming|Slothful|Trusting/.test(x)) ? 20 : 0);
+    return hashString(`${p.id}#busy#${Math.floor(this.g.time / 3600)}`) % 100 < odds;
+  }
+
   /** The talk is done: they go on from here and now (not making up the minutes they stood talking). */
   end(): void {
     this.r.talking = undefined;
@@ -271,8 +320,8 @@ export class Conversation {
   }
 
   /** A line of a few, always the same for a person on a day. */
-  private oneOf(lines: string[]): string {
-    return pickOf(mulberry32(hashString(`${this.r.p.id}#${lines[0]}#${Math.floor(this.g.time / 86400)}`)), lines);
+  private oneOf(lines: string[], n = 0): string {
+    return vary(`${this.r.p.id}#${lines[0]}#${Math.floor(this.g.time / 86400)}`, lines, n);
   }
 
   private introduce(): void {
@@ -359,12 +408,16 @@ export class Conversation {
     // One yielded, fallen or bound: what becomes of them, first (from play, 23 December 2026; screens/mercy.ts).
     if (this.atMercy()) out.push({ id: 'mercy', label: `Deal with ${this.r.p.female ? 'her' : 'him'}: ${this.r.p.female ? 'she' : 'he'} is at your mercy` });
     // What their tongue allows: the simplest questions, and talk (`GRASP`).
-    const simple = this.tongueBars(GRASP.simple), talk = this.tongueBars(GRASP.talk);
+    const held = this.busy && !this.opened ? 'They are too busy to stop.' : null;
+    const simple = this.tongueBars(GRASP.simple) ?? held, talk = this.tongueBars(GRASP.talk) ?? held;
     if (!this.s.people.opinions.has(this.r.p.id, 'name')) out.push({ id: 'who', label: 'Who are you?', why: simple });
+    out.push({ id: 'chat', label: this.r.stop?.act === 'work' ? 'How goes the work?' : 'How goes it?', why: talk });
     out.push({ id: 'self', label: 'Tell me about yourself.', why: talk });
     out.push({ id: 'where', label: 'Where is this?', why: simple });
     out.push({ id: 'near', label: 'What is there near here?', why: simple });
     out.push({ id: 'news', label: 'What news? Any rumours?', why: talk });
+    // What they may know of (game/town/topics.ts): the better by their trade and standing.
+    for (const x of TOPICS) if (this.s.topics.canAsk(x.id, this.r)) out.push({ id: `about:${x.id}`, label: x.ask, why: talk, group: 'about' });
     // Speaking of one's faith (docs/design/religion.md, R5): it is known here after.
     if (this.s.devotion.faithName() && !this.s.devotion.knownHere() && this.s.justice.settlement()) out.push({ id: 'faith', label: `Speak of your faith (${this.s.devotion.faithName()})`, why: talk });
     // Work: asked after, taken up, handed in; and a letter carried to their town. Things are handed
@@ -444,9 +497,9 @@ export class Conversation {
     // The keeper of the place the wanderer stands in: what it offers, as its scene (screens/scene.ts).
     if (this.keepsHere()) out.push({ id: 'place', label: 'What is to be had here?', why: cold ? 'They will not deal with you.' : null });
     const inv = this.s.player?.get(Inventory);
-    out.push({ id: 'persuade', label: 'Win them over (Persuasion)', why: talk ?? this.notAgain('persuade'), group: 'ways' });
+    out.push({ id: 'persuade', label: 'Win them over (Persuasion)', why: this.tongueBars(GRASP.talk) ?? this.notAgain('persuade'), group: 'ways' });
     out.push({ id: 'intimidate', label: 'Lean on them (Intimidation)', why: this.notAgain('intimidate'), group: 'ways' });
-    out.push({ id: 'deceive', label: 'Claim to be on the town\'s business (Deception)', why: talk ?? this.notAgain('deceive'), group: 'ways' });
+    out.push({ id: 'deceive', label: 'Claim to be on the town\'s business (Deception)', why: this.tongueBars(GRASP.talk) ?? this.notAgain('deceive'), group: 'ways' });
     out.push(...this.tongueOptions());
     for (const c of BRIBES) out.push({ id: `bribe:${c}`, label: `Offer ${moneyText(c)} for their trouble`, why: this.tried.has('bribe') ? 'You have paid them already.' : (inv?.money() ?? 0) < c ? 'You have not the coin.' : null, group: 'ways' });
     out.push({ id: 'bye', label: 'Farewell.' });
@@ -485,6 +538,10 @@ export class Conversation {
         else if (this.guarded()) this.refuseName();
         else this.introduce();
         break;
+      case 'chat':
+        if (v <= -12) this.say(this.oneOf(NO_GOSSIP));
+        else this.say(this.remark());
+        break;
       case 'self':
         this.aboutSelf(v);
         break;
@@ -492,7 +549,7 @@ export class Conversation {
         this.where(v);
         break;
       case 'near':
-        if (v <= -12) this.say('Look about you; you have eyes.');
+        if (v <= -12) this.say(this.oneOf(LOOK_ABOUT));
         else this.near();
         break;
       case 'news':
@@ -608,12 +665,13 @@ export class Conversation {
         this.social(id);
         break;
       case 'bye':
-        this.say(v >= 12 ? 'Go well.' : 'Good day.');
+        this.say(this.oneOf(v >= 12 ? FAREWELL.warm : v <= -12 ? FAREWELL.cold : FAREWELL.plain, this.turn));
         this.over = true;
         break;
       default:
         if (id.startsWith('bribe:')) this.bribe(Number(id.slice(6)));
         else if (id.startsWith('tongue:')) this.speakIn(id);
+        else if (id.startsWith('about:')) this.about(id.slice(6) as TopicId, v);
         else if (id.startsWith('where:')) {
           const town = this.s.justice.settlement();
           const x = town && this.s.whereabouts.soughtIn(town.id).find((y) => y.id === id.slice(6));
@@ -635,6 +693,17 @@ export class Conversation {
           if (said) this.note(said);
         }
     }
+  }
+
+  /** Asked what they know of a thing (game/town/topics.ts): the coldly disposed say nothing, the well disposed the more. */
+  private about(topic: TopicId, v: number): void {
+    if (v <= -12) {
+      this.say(this.oneOf(NO_GOSSIP));
+      return;
+    }
+    const a = this.s.topics.ask(topic, this.r, v >= 35 ? 3 : v >= 12 ? 2 : 1);
+    for (const x of a.said) this.say(x);
+    if (a.note) this.note(a.note);
   }
 
   /** What they want done, if anything (by their trade and the country; the same through a week). */
@@ -674,8 +743,7 @@ export class Conversation {
   }
 
   private insult(): string {
-    const lines = ['I have nothing to say to you.', 'Get away from me.', 'Find someone else to pester.', 'You have some nerve, speaking to me.'];
-    return lines[Math.floor(this.g.dice.random() * lines.length)];
+    return INSULTS[Math.floor(this.g.dice.random() * INSULTS.length)];
   }
 
   private aboutSelf(v: number): void {
@@ -692,7 +760,7 @@ export class Conversation {
     if (!this.s.people.opinions.has(p.id, 'name')) this.introduce();
     const trade = p.trade === 'child' ? '' : p.trade === 'retired' ? 'I am past working now.' : p.trade === 'helps at home' ? 'I keep the house.' : `I am ${/^[aeiou]/.test(p.trade) ? 'an' : 'a'} ${p.trade}${p.homeName ? `, at ${p.homeName}` : ''}.`;
     if (v < 12) {
-      if (trade) this.say(`${trade} There is not much more to tell.`);
+      if (trade) this.say(`${trade} ${this.oneOf(NO_MORE)}`);
       else this.say('There is not much to tell.');
       this.learn(['trade']);
       return;
@@ -746,7 +814,7 @@ export class Conversation {
   private news(v: number): void {
     const n = v <= -12 ? 0 : v < 12 ? 1 : v < 35 ? 2 : 3;
     if (!n) {
-      this.say('I do not gossip with strangers.');
+      this.say(this.oneOf(NO_GOSSIP));
       return;
     }
     const pool = this.s.talking.rumours(this.r).filter((x) => !this.heard.has(x));
@@ -756,7 +824,7 @@ export class Conversation {
       // Talk of prices elsewhere is kept in mind (game/economy/markets.ts).
       this.s.markets.heard(t);
     }
-    if (!told.length) this.say('Nothing new that I have heard.');
+    if (!told.length) this.say(this.oneOf(NO_NEWS));
     else for (const t of told) this.say(t);
   }
 

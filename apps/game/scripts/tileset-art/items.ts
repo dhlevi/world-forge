@@ -780,7 +780,7 @@ const TRADE: Record<string, [C, ('heap' | 'bars' | 'rolls' | 'jars' | 'lumps')?]
   incense: ['#a8743a', 'lumps'], ivory: ['#f4ead0', 'bars'], tea: ['#4a5a2a'], silk: ['#c83a78', 'rolls'], pearls: ['#f0f0f8', 'jars'], amber: ['#e8941e', 'lumps'], whale: ['#d8c890', 'jars'], honey: ['#e8a828', 'jars'], dyes: ['#3a4ab8', 'jars'], cacao: ['#5a2e16'], silver: ['#dce4ec', 'bars'], gold: ['#f0c030', 'bars'], copper: ['#d0703a', 'bars'], tin: ['#b0b8bc', 'bars'], gems: ['#3ab0a0', 'lumps'], cloth: ['#4a78a8', 'rolls'], tools: ['#6a5a4a', 'bars'],
 };
 const STOCK: Record<string, [C, C, number]> = { cow: ['#8a4e2e', '#e8dccc', 1.1], sheep: ['#ece6d8', '#c8beaa', 0.9], goat: ['#a89478', '#e8e0d0', 0.85], pig: ['#e0a494', '#f0c8bc', 0.95], horse: ['#7a5232', '#3a2a1e', 1.12] };
-const MARKS: Record<string, 'stripes' | 'spots' | 'scales'> = { tiger: 'stripes', badger: 'stripes', hyena: 'spots', lynx: 'spots', crocodile: 'scales', cave_lizard: 'scales', fire_salamander: 'spots', rock_lurker: 'scales' };
+const MARKS: Record<string, 'stripes' | 'spots' | 'scales'> = { tiger: 'stripes', badger: 'stripes', hyena: 'spots', lynx: 'spots', bobcat: 'spots', python: 'scales', great_serpent: 'scales', crocodile: 'scales', cave_lizard: 'scales', fire_salamander: 'spots', rock_lurker: 'scales' };
 const SKIN_SIZE: Record<string, number> = { tiny: 0.5, small: 0.62, medium: 0.8, large: 0.98, huge: 1.1 };
 const toHex = (c: number[]): C => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 

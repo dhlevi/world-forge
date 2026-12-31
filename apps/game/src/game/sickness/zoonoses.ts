@@ -43,7 +43,7 @@ export interface Zoonosis {
 }
 
 export const ZOONOSES: Zoonosis[] = [
-  { illness: 'biting_madness', carriers: ['fox', 'wolf', 'dog', 'hyena', 'cat'], share: [0.008, 0.035], bite: 0.5, handle: 0.05, meat: 0.05, sign: 'It foams at the mouth, and staggers as it goes.' },
+  { illness: 'biting_madness', carriers: ['fox', 'wolf', 'dog', 'hyena', 'cat', 'arctic_fox', 'fennec_fox', 'bobcat', 'monkey'], share: [0.008, 0.035], bite: 0.5, handle: 0.05, meat: 0.05, sign: 'It foams at the mouth, and staggers as it goes.' },
   { illness: 'rat_fever', carriers: ['rat', 'giant_rat'], share: [0.05, 0.2], bite: 0.3, handle: 0.08, meat: 0.25, sign: 'It is thin and mangy, its eyes crusted.' },
   { illness: 'cattle_fever', carriers: ['cattle', 'sheep', 'goat', 'pig'], share: [0.02, 0.1], bite: 0.02, handle: 0.12, meat: 0.3, near: 0.0003, sign: 'It is listless and thin, and holds its head low.' },
 ];

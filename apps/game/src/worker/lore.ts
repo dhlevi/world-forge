@@ -73,7 +73,7 @@ function realmLore(w: GeneratedWorld, kind: 'history' | 'law', of: string): Lore
     out.push({ title: 'Its people', need: 20, paras: [`About ${fmtPeople(p.total)} people, in ${p.nCities} cities, ${p.nTowns} towns and ${p.nVillages} villages: ${listAnd(p.cultures.slice(0, 4).map((c) => `${c.name} (${Math.round(c.pct)} in 100)`))}.`, `Its land is ${listAnd(d.land.terrain.slice(0, 3).map((t) => t.name.toLowerCase()))}; ${d.land.climate}.`] });
     out.push({ title: 'Its wealth and arms', need: 50, paras: [`It sells ${listAnd(d.economy.exports.slice(0, 5))} and buys ${listAnd(d.economy.imports.slice(0, 5))}; its coin is the ${d.economy.coin}, and it is ${d.economy.word}.`, `It can raise about ${d.military.levy.toLocaleString('en')} in levies and keeps ${d.military.standing.toLocaleString('en')} under arms${d.military.ships ? `, with ${d.military.ships} ships` : ''}; ${d.military.style}.`] });
   } else {
-    out.push({ title: 'Who makes the law', need: 0, paras: [`${cap(d.top.name)} is ${d.government}.${d.ruler ? ` The law is the ${d.ruler.title}'s, ${d.ruler.styled}.` : ''}`] });
+    out.push({ title: 'Who makes the law', need: 0, paras: [`${cap(d.top.name)} is ${d.government.replace(/^(An?|The) /, (x) => x.toLowerCase()).replace(/\.$/, '')}.${d.ruler ? ` The law is the ${d.ruler.title}'s, ${d.ruler.styled}.` : ''}`] });
     if (d.vassals.length || d.members.length) out.push({ title: 'Lords and their lands', need: 20, paras: [`${d.members.length ? `It holds ${d.members.length} lordships under its crown` : 'It has no great vassals'}; each lord does justice in their own lands, and answers to the crown for the gravest crimes.`] });
     out.push({ title: 'The faith and the law', need: 30, paras: [`The realm keeps ${d.faith.faith.name} (${d.faith.sect.name}); it is ${d.faith.tolerance}.`] });
     if (d.claims.length || d.claimsOn.length) out.push({ title: 'Claims at law', need: 55, paras: [...d.claims.map((c) => c.text), ...d.claimsOn.map((c) => c.text)] });
@@ -120,14 +120,14 @@ function natureLore(w: GeneratedWorld, of: string, near?: { lon: number; lat: nu
   const plants = floraOf(w.raster.seed, region);
   const out: LoreSection[] = [];
   out.push({ title: 'The land', need: 0, paras: [`${of} is ${listAnd(region.main.map((h) => HABITAT_LABEL[h]))}.`] });
-  const line = (c: (typeof beasts)[number]) => [cap(c.name), `${c.text} ${cap(DANGER_WORD[c.danger] ?? '')}; seen ${c.seen}.${c.traits.length ? ` It ${listAnd(c.traits)}.` : ''}`] as [string, string];
+  const line = (c: (typeof beasts)[number]) => [cap(c.name), `${c.text} ${cap(DANGER_WORD[c.danger] ?? '')}; seen ${c.seen}.${c.traits.length ? ` Marks: ${listAnd(c.traits)}.` : ''}`] as [string, string];
   const common = beasts.filter((c) => c.rarity === 'common'), uncommon = beasts.filter((c) => c.rarity === 'uncommon');
   const rare = beasts.filter((c) => c.rarity === 'rare'), legend = beasts.filter((c) => c.rarity === 'legendary');
   if (common.length) out.push({ title: 'Common beasts', need: 5, rows: common.map(line) });
   const pc = plants.filter((p) => p.rarity === 'common'), pu = plants.filter((p) => p.rarity !== 'common');
   if (pc.length) out.push({ title: 'Common plants', need: 15, rows: pc.map((p) => [cap(p.name), `${p.text}${p.season ? ` Gathered ${p.season}.` : ''}`]) });
   if (uncommon.length) out.push({ title: 'Less often seen', need: 25, rows: uncommon.map(line) });
-  if (pu.length) out.push({ title: 'Rarer plants', need: 35, rows: pu.map((p) => [cap(p.name), `${p.text} Found ${p.found}.`]) });
+  if (pu.length) out.push({ title: 'Rarer plants', need: 35, rows: pu.map((p) => [cap(p.name), `${p.text} It is ${p.found === 'rare' ? 'rarely found' : `found ${p.found}`}.`]) });
   if (rare.length) out.push({ title: 'Seldom seen', need: 45, rows: rare.map(line) });
   if (legend.length) out.push({ title: 'In the tales', need: 60, rows: legend.map(line) });
   return { kind: 'nature', of, title: `The nature of ${of}`, sections: out };

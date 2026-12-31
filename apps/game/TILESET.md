@@ -554,6 +554,19 @@ A species drawn facing east only is turned about for west. A species with no art
 | crocodile (`crocodile`) | `animal_crocodile_<facing>`, `_walk_` | serpent, large | A long armoured crocodile, low to the ground. |
 | viper (`viper`) | `animal_viper_<facing>`, `_walk_` | serpent, tiny | A small zigzag-backed viper, coiled or gliding. |
 | seal (`seal`) | `animal_seal_<facing>`, `_walk_` | small, medium | A sleek grey seal hauled out on the shore. |
+| arctic hare (`arctic_hare`) | `animal_arctic_hare_<facing>`, `_walk_` | small, small | A thick-furred white hare with black ear-tips, hunched against the wind. |
+| arctic fox (`arctic_fox`) | `animal_arctic_fox_<facing>`, `_walk_` | quad, small | A small round-eared white fox with a great brush. |
+| reindeer (`reindeer`) | `animal_reindeer_<facing>`, `_walk_` | quad, large | A grey-brown deer with a pale neck and long swept antlers, stag and hind alike. |
+| ice bear (`ice_bear`) | `animal_ice_bear_<facing>`, `_walk_` | quad, large | A huge yellow-white bear, long in the neck, black at the nose. |
+| grizzly bear (`grizzly_bear`) | `animal_grizzly_bear_<facing>`, `_walk_` | quad, large | A massive hump-shouldered bear, its brown coat grizzled with silver. |
+| bobcat (`bobcat`) | `animal_bobcat_<facing>`, `_walk_` | quad, small | A stocky spotted cat with a bobbed black-tipped tail. |
+| fennec fox (`fennec_fox`) | `animal_fennec_fox_<facing>`, `_walk_` | quad, small | A tiny sand-coloured fox, all ears. |
+| python (`python`) | `animal_python_<facing>`, `_walk_` | serpent, medium | A long heavy snake blotched brown and gold. |
+| great serpent (`great_serpent`) | `animal_great_serpent_<facing>`, `_walk_` | serpent, huge | A snake thick as a man's waist, dark green, ringed with black. |
+| hippopotamus (`hippopotamus`) | `animal_hippopotamus_<facing>`, `_walk_` | quad, huge | A vast grey-purple barrel of a beast on short legs, all mouth (a picture two tiles across). |
+| monkey (`monkey`) | `animal_monkey_<facing>`, `_walk_` | small, small | A small brown long-tailed monkey with a pale face. |
+| baboon (`baboon`) | `animal_baboon_<facing>`, `_walk_` | quad, medium | An olive-brown dog-faced ape on all fours, maned at the shoulders. |
+| gorilla (`gorilla`) | `animal_gorilla_<facing>`, `_walk_` | biped, large | A black, heavy-shouldered great ape leaning on its knuckles; the old male silver at the back. |
 | sparrow (`sparrow`) | `animal_sparrow_<facing>`, `_walk_`, `_fly_` | bird, tiny | A small brown sparrow; flying, wings out. |
 | crow (`crow`) | `animal_crow_<facing>`, `_walk_`, `_fly_` | bird, small | A black crow; flying, wings out. |
 | raven (`raven`) | `animal_raven_<facing>`, `_walk_`, `_fly_` | bird, small | A great black raven with a heavy beak; flying, wings out. |
