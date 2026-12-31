@@ -281,7 +281,7 @@ const runFor = (f: Fauna, secs: number, step = 1.2) => {
   const a = animalsIn(w, local, x, y, r, T, false), b = animalsIn(w, local, x, y, r, T, false);
   // An endless winter on the land (game/story/cataclysm.ts): what comes with it, week by week, and the rest the scarcer.
   {
-    const of = (harsh: number) => Array.from({ length: 12 }, (_, k) => animalsIn(w, local, x + 1200, y + 300, 128, T + k * 7 * 86400, false, {}, harsh)).flat(), cold = of(1), usual = of(0), came = (l: typeof cold) => l.filter((g) => g.id.startsWith('c:')).length;
+    const of = (deep: number) => Array.from({ length: 12 }, (_, k) => animalsIn(w, local, x + 1200, y + 300, 128, T + k * 7 * 86400, false, {}, deep ? { of: 'winter', deep } : undefined)).flat(), cold = of(1), usual = of(0), came = (l: typeof cold) => l.filter((g) => g.id.startsWith('c:')).length;
     ok(came(cold) > 0 && !came(usual) && cold.filter((g) => g.id.startsWith('w:')).length < usual.filter((g) => g.id.startsWith('w:')).length, `under an endless winter, ${came(cold)} bands of its own in twelve weeks, and fewer of the land's`);
   }
   ok(JSON.stringify(a) === JSON.stringify(b), 'the same animals every time');

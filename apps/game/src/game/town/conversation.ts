@@ -687,7 +687,7 @@ export class Conversation {
           }
         } else if (id.startsWith('nb:')) this.say(this.s.neighbours.choose(this.r, id));
         else if (id.startsWith('party:')) this.say(this.s.company.choose(this.r, id, this.regard()));
-        else if (id.startsWith('ct:')) this.say(this.s.cataclysm.choose(this.r, id));
+        else if (/^(ct|dk):/.test(id)) this.say(this.s.cataclysm.choose(this.r, id));
         else if (id.startsWith('sv:')) this.say(this.s.service.choose(this.r, id));
         else if (id.startsWith('deck:')) this.say(this.s.deck.choose(this.r, id));
         else if (id.startsWith('hand:')) this.say(this.s.hands.choose(this.r, id));

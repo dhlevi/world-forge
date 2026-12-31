@@ -251,6 +251,8 @@ export class Fauna {
   folkAt: (id: string) => FolkNear | 'dead' | null = () => null;
   onStrikeFolk: (a: Animal, id: string, blow: NaturalBlow) => void = () => {};
   onSetOnFolk: (a: Animal, id: string) => void = () => {};
+  /** Those that let the wanderer by, unless struck (the dead, or a sleeping god's own, one who serves there: game/story/masters.ts). */
+  lets: (s: Species) => boolean = () => false;
   /** The person it fought is gone or dead: whether it turns on another (game/combat/threats.ts). */
   onNextFoe: (a: Animal) => boolean = () => false;
   /** A beast dead of its wounds (or found so): its carcass is the session's to leave where it lies. */
@@ -886,7 +888,7 @@ export class Fauna {
     }
     // Noticing the wanderer: fear, an attack, a threat, or (the tame) nothing much; one of its own
     // kind (the wanderer in its form: game/magic/shapes.ts) it pays no mind.
-    if (up && a.state !== 'flee' && who.kin !== a.s.id && this.senses(a, g, who)) {
+    if (up && a.state !== 'flee' && who.kin !== a.s.id && !this.lets(a.s) && this.senses(a, g, who)) {
       const before = a.noticed;
       a.noticed = g.time;
       const d = cheb(a, g.px, g.py);

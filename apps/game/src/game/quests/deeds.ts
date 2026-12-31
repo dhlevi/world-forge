@@ -59,6 +59,11 @@ const SETS: Record<string, [number, number, string][]> = {
   // (The stores at the edge of the camp, where one who creeps can come at them.)
   // (The stones at the heart of the endless winter: game/story/cataclysm.ts.)
   heart: [[0, -4, 'menhir'], [-4, 3, 'menhir'], [4, 3, 'menhir'], ...([[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [-2, 0], [2, 0], [0, -2]] as [number, number][]).map(([x, y]): [number, number, string] => [x, y, 'rime'])],
+  // (The hole where the blight began, and the ring where they sing to the sleeper.)
+  wound: [...([[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]] as [number, number][]).map(([x, y]): [number, number, string] => [x, y, 'mushrooms']), [-3, -3, 'mushroom_giant'], [3, -4, 'mushroom_giant'], [-4, 3, 'mushroom_giant'], [4, 4, 'mushroom_giant'], [-6, 0, 'tree_dead'], [6, 1, 'tree_dead'], [1, 6, 'tree_dead'], [-2, -7, 'tree_dead']],
+  choir: [[0, -6], [4, -4], [6, 0], [4, 4], [0, 6], [-4, 4], [-6, 0], [-4, -4]].map(([x, y]): [number, number, string] => [x, y, 'humming_stone']),
+  // (The court of the king of the dead, his seat, and his lamp beside it.)
+  court: [[0, -2, 'throne'], [1, -1, 'urn'], ...([-6, -3, 3, 6] as number[]).flatMap((x): [number, number, string][] => [[x, -4, 'pillar'], [x, 0, 'pillar'], [x, 4, 'pillar']]), [-4, -3, 'candle'], [4, -3, 'candle'], [-4, 2, 'candle'], [4, 2, 'candle'], [-5, 7, 'tomb'], [5, 7, 'tomb']],
   store: [[0, 0, 'campfire'], [-2, 0, 'bedroll'], [2, 0, 'bedroll'], [-6, 4, 'crate'], [0, 7, 'barrel'], [6, 5, 'crate'], [6, -6, 'wagon']],
 };
 /** The things of a store that are burnt or spoilt. */

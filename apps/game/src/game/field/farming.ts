@@ -526,6 +526,8 @@ export class Farming extends FieldWork {
           for (const { p, c } of mine) {
             const was = p.dead, before = this.ripe(p);
             passDay(p, w, c);
+            // The blight has come to it (game/story/cataclysm.ts).
+            if (c && !p.dead && this.s.cataclysm.blights(clim.lon, clim.lat, `${p.x},${p.y}`, d)) p.dead = 'rot';
             if (h !== near || !c) continue;
             if (p.dead && !was) died.set(c.name, p.dead);
             else if (!before && this.ripe(p)) ripe.add(c.name);
@@ -533,7 +535,7 @@ export class Farming extends FieldWork {
         }
       }
       this.day = today;
-      for (const [name, how] of died) this.s.say(how === 'frost' ? `The night's frost has killed the ${name}.` : how === 'drought' ? `The ${name} have withered for want of water.`.replace(/^The (wheat|rye|barley|maize|millet|garlic|saffron|cumin|mustard|coriander|caraway|pepper) have/, 'The $1 has') : `The ${name} left standing: gone over and spoilt.`);
+      for (const [name, how] of died) this.s.say(how === 'frost' ? `The night's frost has killed the ${name}.` : how === 'drought' ? `The ${name} have withered for want of water.`.replace(/^The (wheat|rye|barley|maize|millet|garlic|saffron|cumin|mustard|coriander|caraway|pepper) have/, 'The $1 has') : this.s.cataclysm.here() && this.s.cataclysm.d.now?.kind === 'blight' ? `The ${name}: grey from the root up, and soft. The blight has come to your fields.` : `The ${name} left standing: gone over and spoilt.`);
       if (ripe.size) this.s.say(`In your fields, ripe: the ${[...ripe].join(', the ')}.`);
     }
     this.show();

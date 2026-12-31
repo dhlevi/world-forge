@@ -217,7 +217,7 @@ export class PartyFate {
   }
 
   /** Breath again: the body whole enough to live in, and weak. */
-  private breathe(): void {
+  breathe(): void {
     const a = this.s.player, g = this.g, h = a?.get(Health);
     if (!a || !h) return;
     Health.revive(h.d, h.d.kg ?? 70);

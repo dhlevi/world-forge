@@ -136,7 +136,7 @@ export function wireBubble(ps: PlaySession): void {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
+    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.cataclysm.master.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };
@@ -232,8 +232,9 @@ export function wireBubble(ps: PlaySession): void {
     ps.fauna.folkAt = (id) => ps.rescue.folkAt(id);
     ps.fauna.onStrikeFolk = (a, id, blow) => ps.rescue.beastBlow(a, id, blow);
     ps.fauna.onSetOnFolk = (a, id) => ps.rescue.beastSetOn(a, id);
-    ps.strife.fightsToDeath = (r) => ps.magic.lycan.folk.frenzied(r) || ps.magic.vamp.folk.isVampire(r);
-    setFolkForm((id) => ps.shapes.personForm(id));
+    ps.fauna.lets = (sp) => ps.cataclysm.master.spares(sp);
+    ps.strife.fightsToDeath = (r) => ps.cataclysm.master.isMaster(r.p.id) || ps.magic.lycan.folk.frenzied(r) || ps.magic.vamp.folk.isVampire(r);
+    setFolkForm((id) => ps.cataclysm.master.formOf(id) ?? ps.shapes.personForm(id));
     // A higher vampire's fangs (Stage V2: game/magic/vampfolk.ts).
     setFolkFangs((id) => ps.magic.vamp.folk.fangs(id));
     ps.strife.onDied = (r) => ps.justice.personDied(r, game.isVisible(r.x, r.y) ? `${cap(callName(r, ps.people.opinions))} dies.` : null);
@@ -358,7 +359,7 @@ export function wireBubble(ps: PlaySession): void {
       const id = ps.player?.get(Identity);
       if (!id) return 0;
       if (darkFor?.[0] !== id) darkFor = [id, DARK_SIGHT[CULTURES[id.d.culture]?.id ?? ''] ?? 0];
-      return Math.max(darkFor[1], ps.magic.darkSight());
+      return Math.max(darkFor[1], ps.magic.darkSight(), ps.cataclysm.master.sight());
     };
     // Through a bonded beast's eyes (Stage M12: A Beast's Eyes).
     game.eyesElsewhere = () => {

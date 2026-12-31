@@ -929,6 +929,7 @@ const BIPEDS: Record<string, Biped> = {
   // A vampire given over to the thirst: hairless and grey, long in the arm, great bat's ears, fangs past its chin.
   katakan: { legs: 4, trunk: 5, head: 5, wide: 6, headW: 6, arm: 9, stoop: 2, c: '#8c7c86', cloth: '#3c2c38', eye: '#ff4030', extra: ['bat', 'claws', 'loin'] },
   barrow_wight: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 5, c: '#c0c6c4', cloth: '#5a6270', eye: '#8ce6ff', extra: ['mail', 'crown', 'sword'] },
+  lich: { legs: 2, trunk: 7, head: 5, wide: 7, headW: 6, arm: 6, c: '#d8ceb0', cloth: '#4a2f5a', eye: '#8cffc0', extra: ['crown', 'sockets', 'rags'] },
   drowned_dead: { legs: 3, trunk: 5, head: 5, wide: 8, headW: 6, arm: 5, stoop: 1, c: '#6a7a6a', cloth: '#3c4a44', eye: '#dce4cc', extra: ['weed', 'rags', 'reach'] },
   skeleton: { legs: 3, trunk: 5, head: 5, wide: 4, headW: 6, arm: 5, limb: 1, gap: 2, c: '#d8d0b8', cloth: '#6e5a48', extra: ['bones', 'sockets', 'loin', 'sash'] },
   risen_dead: { legs: 3, trunk: 5, head: 5, wide: 6, headW: 6, arm: 5, stoop: 1, c: '#b8b09a', cloth: '#857c68', extra: ['clay', 'roots', 'rags', 'sockets', 'reach'] },

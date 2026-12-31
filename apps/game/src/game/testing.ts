@@ -1,0 +1,124 @@
+/**
+ * Trying things out (from play, 31 December 2026: "not sure it'd be quick unless there's a manual trigger"): what comes slowly, or far off,
+ * brought about at once, for the window of screens/testing.ts (F8). It changes the game it is used in, for good.
+ */
+import { Health } from '../actors/health';
+import { Inventory } from '../actors/items/inventory';
+import { Needs } from '../actors/needs';
+import { KINDS } from '../rules/menace';
+import { KEYS } from '../rules/cataclysm';
+import type { CataclysmKind } from '../rules/cataclysm-kinds';
+import { cap, DAY } from '../util';
+import type { PlaySession } from './session';
+import type { Menace } from './story/menaces';
+
+export interface Trial {
+  id: string;
+  label: string;
+  why?: string | null;
+}
+export interface TrialGroup {
+  name: string;
+  now: string;
+  trials: Trial[];
+}
+/** Set down so far (degrees of latitude, some sixty metres) south of a place, not upon it. */
+const SHORT = 0.0006;
+
+export class Testing {
+  constructor(private readonly s: PlaySession) {}
+
+  private get warlord(): Menace | undefined {
+    const [lon, lat] = this.s.travel.party();
+    return this.s.menaces.active().sort((a, b) => Math.hypot(a.town.lon - lon, a.town.lat - lat) - Math.hypot(b.town.lon - lon, b.town.lat - lat))[0];
+  }
+
+  groups(): TrialGroup[] {
+    const s = this.s, c = s.cataclysm.d.now, m = this.warlord, none = 'There is none yet.', nodes = s.markets.nodes ? null : 'The towns of the world are still being reckoned.';
+    const stages = (kind: CataclysmKind, name: string): Trial[] => [1, 2, 3, 4, 5].map((n) => ({ id: `end:${kind}:${n}`, label: `${name}, stage ${n}`, why: nodes }));
+    return [
+      {
+        name: 'The end of the world', now: c ? `${cap(c.name)}, by ${c.town.name}: stage ${c.stage + 1} of 5, reaching ${Math.round(s.cataclysm.reach(c))} km. You know ${s.cataclysm.keys(c)} of its five keys.` : `None at work.${s.cataclysm.d.next !== undefined ? ` The next is due in ${Math.max(0, Math.round(s.cataclysm.d.next - s.game.time / DAY))} days.` : ''}`,
+        trials: [...stages('winter', 'Endless winter'), ...stages('dead', 'Empire of the dead'), ...stages('blight', 'Blight'), ...stages('god', 'Waking god'),
+          { id: 'end:keys', label: 'Know all five keys', why: c ? null : none }, { id: 'end:heart', label: 'Go to its heart', why: !c ? none : c.stage < 1 ? 'There is nothing there in the first stage.' : null }, { id: 'end:town', label: 'Go to the town by it', why: c ? null : none },
+          { id: 'end:fell', label: 'Go to a town that has fallen', why: c?.fallen?.length ? null : 'None has. (From stage 4, one every twelve days; or make the town by it fall.)' }, { id: 'end:falls', label: 'Make the town by it fall', why: c ? null : none },
+          { id: 'end:over', label: 'End it, as if you had', why: c ? null : none }],
+      },
+      {
+        name: 'A warlord', now: m ? `${m.who.name}, called ${m.who.by}, about ${m.town.name}: ${s.menaces.step(m).word}. Strength ${Math.round(m.strength)}.${m.serve && !m.serve.over ? ` You serve him: trust ${m.serve.trust}.` : ''}` : 'None at work near you.',
+        trials: [
+          { id: 'war:begin', label: 'One rises near here', why: nodes ?? (m ? 'There is one already.' : null) }, { id: 'war:step', label: 'On to the next step', why: !m ? none : m.step >= KINDS[m.kind].steps.length ? 'He has the town.' : null },
+          { id: 'war:camp', label: 'Go to a captain\'s camp', why: m?.camps.some((x) => x.id !== 'seat' && x.broken === undefined) ? null : none }, { id: 'war:seat', label: 'Go to his hold', why: m ? null : none },
+          { id: 'war:ask', label: 'Have his men let you by', why: m ? null : none }, ...[30, 65, 90].map((n) => ({ id: `war:trust:${n}`, label: `Trusted ${n} (${n === 30 ? 'sworn' : n === 65 ? 'captain' : 'right hand'})`, why: m?.serve && !m.serve.over ? null : 'You are not in his service.' })),
+        ],
+      },
+      { name: 'You, and time', now: `Day ${Math.floor(s.game.time / DAY) + 1}.`, trials: [{ id: 'you:well', label: 'Fed, rested and whole' }, { id: 'you:coin', label: '500 copper' }, ...[1, 7, 30, 120].map((n) => ({ id: `you:days:${n}`, label: n === 1 ? 'A day passes' : `${n} days pass` })), ...[30, 65, 90].map((n) => ({ id: `you:grave:${n}`, label: `The one behind it trusts you ${n}`, why: s.cataclysm.master.serving() ? null : 'You are not in his service.' }))] },
+    ];
+  }
+
+  /** Does one. Returns what came of it. */
+  run(id: string): string {
+    const s = this.s, t = this.groups().flatMap((g) => g.trials).find((x) => x.id === id), [what, a, b] = id.split(':'), c = s.cataclysm.d.now, m = this.warlord;
+    if (!t || t.why) return t?.why ?? '';
+    if (what === 'end') {
+      if (b) return s.cataclysm.to(Number(b), a as CataclysmKind);
+      if (!c) return '';
+      switch (a) {
+        case 'keys': return (s.cataclysm.shown(c, KEYS), 'You know all there is to know of it.');
+        case 'heart': return this.go(c.heart.lon, c.heart.lat, `the heart of ${c.name}`);
+        case 'town': return this.go(c.town.lon, c.town.lat, c.town.name);
+        case 'falls': return (s.cataclysm.falls(c, c.town), `${c.town.name} has fallen.`);
+        case 'fell': return this.go(c.fallen![c.fallen!.length - 1].lon, c.fallen![c.fallen!.length - 1].lat, c.fallen![c.fallen!.length - 1].name);
+        case 'over': return (s.cataclysm.end(c, 'you', 'you'), 'It is over.');
+      }
+    }
+    if (what === 'war') {
+      if (a === 'begin') {
+        const x = s.menaces.begin() ?? s.menaces.begin([0, 500]);
+        return x ? `${x.who.name}, called ${x.who.by}, about ${x.town.name}.` : 'There is no town near enough.';
+      }
+      if (!m) return '';
+      switch (a) {
+        case 'step': return ((m.next = s.game.time), s.menaces.tick(s.game.time), m.over ? 'That was the end of him.' : `Now: ${s.menaces.step(m).word}.`);
+        case 'camp': {
+          const x = m.camps.find((y) => y.id !== 'seat' && y.broken === undefined)!;
+          return this.go(x.lon, x.lat, x.name);
+        }
+        case 'seat': return this.go(m.camps[0].lon, m.camps[0].lat, m.camps[0].name);
+        case 'ask': return ((m.asked = s.game.time), (m.known = true), 'For ten days they will let you up to their fires.');
+        case 'trust': return ((m.serve!.trust = Number(b)), `Trust ${b}. (The rank is told with the next work done.)`);
+      }
+    }
+    switch (a) {
+      case 'well': return (this.well(), 'You are as well as you have ever been.');
+      case 'coin': return (s.player?.get(Inventory)?.earn(500), s.player?.changed(), 'It is in your purse.');
+      case 'grave': return ((s.cataclysm.master.serving()!.trust = Number(b)), `Trust ${b}. (The rank is told with the next work done.)`);
+      case 'days':
+        // (The world's clocks a day at a time; the wanderer none the worse for it.)
+        for (let i = 0; i < Number(b); i++) {
+          s.game.time += DAY;
+          this.well();
+          s.tick(s.game.time);
+        }
+        s.game.updateHud();
+        return `It is day ${Math.floor(s.game.time / DAY) + 1}.`;
+    }
+    return '';
+  }
+  private well(): void {
+    const s = this.s, p = s.player, h = p?.get(Health);
+    if (!p) return;
+    Object.assign(p.need(Needs).d, { hydrated: 100, hydrationL: 2, stomachL: 0.5, nourish: 100, stomachKcal: 800, reserveKcal: Math.max(2000, p.need(Needs).d.reserveKcal), fatigue: 0, debt: 0 });
+    if (h) h.d = Health.fresh(h.d.kg ?? 70);
+    h?.setNow(s.game.time);
+    s.cast.setClock(s.game.time);
+    p.changed();
+  }
+  private go(lon: number, lat: number, name: string): string {
+    const s = this.s, held = s.heldWhy();
+    if (held) return held;
+    s.toTravelAt(lon, lat - SHORT, { quiet: true });
+    s.toLocalAt(lon, lat - SHORT);
+    return `You are by ${name}, a little to the south of it.`;
+  }
+}

@@ -59,6 +59,7 @@ import { Menaces } from './story/menaces';
 import { Rivals } from './story/rivals';
 import { Service } from './story/service';
 import { Cataclysms } from './story/cataclysm';
+import { Testing } from './testing';
 import { Contracts } from './story/contracts';
 import { Below } from './below/below';
 import { Deep } from './deep/deep';
@@ -390,6 +391,8 @@ export class PlaySession {
   readonly service = new Service(this);
   /** What is to end the world, unless someone stops it (game/story/cataclysm.ts). */
   readonly cataclysm = new Cataclysms(this);
+  /** What comes slowly brought about at once, to try it out (game/testing.ts; F8). */
+  readonly testing = new Testing(this);
   /** Work the wanderer has put up for them (game/story/contracts.ts). */
   readonly contracts = new Contracts(this);
   /** The numbered places of caves, dungeons, groves and caverns: told, stocked (game/below/below.ts). */
@@ -1160,6 +1163,8 @@ export class PlaySession {
     // from play, 21 December 2026).
     const horse = objectIdOf('horse');
     if (horse !== undefined) for (let i = 0; i < c.object.length; i++) if (c.object[i] === horse) c.object[i] = 0;
+    // (The land as what lies on the world has made it: game/story/cataclysm.ts.)
+    this.cataclysm.lays(c);
     this.map.add(c);
     this.map.trim(this.game.px, this.game.py, (cx, cy) => this.deck.holds(cx, cy));
     if (this.needFooting && this.game.ensureFooting()) this.needFooting = false;

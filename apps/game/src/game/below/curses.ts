@@ -193,6 +193,8 @@ export class Curses {
 
   /** Why nothing can be foraged here, if nothing can (the Withering). */
   noForage(x: number, y: number): string | null {
+    // The blight that lies on the world (game/story/cataclysm.ts).
+    if (this.s.cataclysm.rots(x, y)) return 'Nothing grows here that is fit to eat. It is all grey, and it comes away in your hand.';
     // The Withering laid by a mage (game/magic/cursing.ts).
     if (this.s.cursing.blightAt(x, y)) return 'Nothing grows here that is fit to eat: a curse has withered everything.';
     const c = this.at(x, y);

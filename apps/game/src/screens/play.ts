@@ -33,6 +33,7 @@ import { PersonScreen } from './person';
 import { LanguageScreen, LoreScreen } from './lore';
 import { Skills } from '../actors/components';
 import type { LoreDoc, LoreKind } from '../worker/protocol';
+import { TestingScreen } from './testing';
 import { JournalScreen } from './journal';
 import { NoticesScreen } from './notices';
 import type { PersonCard } from '../game/town/person-card';
@@ -126,6 +127,11 @@ export class PlayScreen extends Screen {
         this.say(this.session.shapes.handsWhy() ?? '');
         return true;
       }
+    }
+    // Trying things out (game/testing.ts).
+    if (e.code === 'F8' && this.player && !this.session.state.dead) {
+      this.manager?.push(new TestingScreen(this));
+      return true;
     }
     if (e.key === '?') {
       this.showKeys();
@@ -268,6 +274,10 @@ export class PlayScreen extends Screen {
     const held = this.session.heldWhy();
     if (held) {
       this.say(held);
+      return;
+    }
+    if (this.session.cataclysm.fallen(siteId)) {
+      this.say('There is nobody here to ask the way of. Whatever is in this town now, you will have to meet it on foot.');
       return;
     }
     const where = at ?? (() => {

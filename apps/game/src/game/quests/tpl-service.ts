@@ -104,3 +104,76 @@ export const SERVICE_JOBS: Template[] = [
     ],
   },
 ];
+
+/** The words of a job: its title and what is asked; then, where someone is spoken to, the task, and what may be done (as told, for coin, or the other way); and what is said of it after. */
+interface Asked { title: string; text: string; beat: string; task: string; does: string; pays?: string; warns: string; back: string; lies: string }
+interface MasterWords { terms: Asked; seeker: Asked; town: Asked; bones: { title: string; text: string; thing: string } }
+/**
+ * Work for whoever is behind a cataclysm (game/story/masters.ts; rules/cataclysm-masters.ts, `MASTER_WORK`): the same four for each, in his own
+ * words. As with a warlord's, those it is done to may be told, and he may be lied to.
+ */
+const masterJobs = (p: string, w: MasterWords): Template[] => {
+  const spoken = (id: keyof MasterWords, x: Asked, who: string, trades: string, days: number, pay: number, skill: string, dc: number): Template => ({
+    ...base, id: `${p}_${id}`, title: x.title, text: x.text, start: 'go', days, reward: { base: pay, regard: 10, noPayOn }, roles: { giver: GIVER, to: GIVEN, [who]: LATER },
+    beats: [
+      go('to', who, trades),
+      ask(who, x.beat, x.task, [
+        { id: 'talk', label: x.does, check: { skill, dc }, regard: -20 },
+        ...(x.pays ? [{ id: 'take', label: `${x.pays} ({cost})`, cost: 60 }] : []),
+        { id: 'warn', label: x.warns, regard: 35 },
+      ], { talk: 'tell', 'talk:fail': 'tell', ...(x.pays ? { take: 'tell' } : {}), warn: 'lie' }),
+      tell(x.back), lie(x.back, x.lies), DONE,
+    ],
+  });
+  return [
+    spoken('terms', w.terms, 'elder', 'reeve|mayor|councillor|steward|captain|innkeeper|priest', 14, 70, 'persuasion', 40),
+    spoken('seeker', w.seeker, 'seeker', 'scholar|scribe|priest|monk|physician|teacher', 12, 80, 'intimidation', 40),
+    spoken('town', w.town, 'warden', 'gatekeeper|porter|guard|watch|soldier', 14, 220, 'persuasion', 45),
+    {
+      ...base, id: `${p}_bones`, title: w.bones.title, text: w.bones.text, preconditions: ['country.lair'], start: 'fetch', reward: { base: 110, regard: 15 },
+      roles: { giver: GIVER, ruin: { source: 'nearLair', kinds: '^(tower|ruin|crypt|catacomb|mine|cave)$', onMissing: 'abort', onInvalidated: 'ignore' } },
+      beats: [{ id: 'fetch', kind: 'confrontation', title: 'Into {ruin}', tasks: [{ type: 'retrieve', role: 'ruin', at: 'ruin', plant: { def: 'trinket', name: w.bones.thing }, deliverTo: 'giver', label: `Bring the ${w.bones.thing} from {ruin} to {giver}` }], next: 'done' }, DONE],
+    },
+  ];
+};
+
+export const MASTER_JOBS: Template[] = [
+  // The king of the dead.
+  ...masterJobs('lk', {
+    terms: {
+      title: 'Terms for {to}', text: 'He has written to {to}, {toKm} km to the {toDir}. They may keep their houses, their names and their market day. Somebody warm has to read it to them, or they do not listen to the end.',
+      beat: 'The terms', task: 'Read the king\'s letter to {elder}, who can answer for {to}', does: 'Read it to the end, and tell them it is a fair offer', warns: 'Burn it in front of them, and tell them to bar the gates and burn their dead',
+      back: 'Tell {giver} what {to} said', lies: 'Say they are thinking about it',
+    },
+    bones: { title: 'A crown out of {ruin}', text: 'He had a crown, the first time. It went into the ground with somebody else, at {ruin}, {km} km to the {dir}. He would like it back. He says it was never comfortable, but one gets used to a thing.', thing: 'old iron crown' },
+    seeker: {
+      title: 'Somebody reading in {to}', text: 'There is somebody in {to}, {toKm} km to the {toDir}, who has asked three libraries the same question about a lamp. He would like them to stop reading. He does not want them hurt. He says he has enough scholars.',
+      beat: 'A question about a lamp', task: 'Speak to {seeker}, who has been asking', does: 'Tell them who else has read it, and where they are now', pays: 'Buy the book from under them.', warns: 'Tell them that they are right about the lamp, and to write to everyone',
+      back: 'Tell {giver} how it went in {to}', lies: 'Say there was only a man who collects lamps',
+    },
+    town: {
+      title: 'The gates of {to}', text: 'It is time for {to}, {toKm} km to the {toDir}. He would rather that nobody was hurt: they are all going to be useful. Somebody there has the keys, and goes home to an empty house. Speak to them. He can do something about the house.',
+      beat: 'An empty house', task: 'Speak to {warden}, who has the keys of {to}', does: 'Say that she could be there when he gets home', warns: 'Tell him what would be in the house, and to keep the gates shut whoever knocks',
+      back: 'Tell {giver} how it stands with {to}', lies: 'Say that the gates will be opened',
+    },
+  }),
+  // The voice of the sleeper.
+  ...masterJobs('gd', {
+    terms: {
+      title: 'A song for {to}', text: 'They are sleeping so badly in {to}, {toKm} km to the {toDir}, all alone, each in their own head. Go and hum it to somebody whom people listen to. Only the once. It does the rest by itself.',
+      beat: 'The tune', task: 'Hum it to {elder}, whom people in {to} listen to', does: 'Hum it, and say how well you sleep', warns: 'Sing them something else, very loudly, and tell them what the tune is for',
+      back: 'Tell {giver} how they liked it in {to}', lies: 'Say that you caught two of them at it in the street',
+    },
+    bones: { title: 'The one who would not face the wall', text: 'There is a little stone person at {ruin}, {km} km to the {dir}. They turned it to the wall when they left, and it has been trying to turn round ever since. Bring it here. It will be glad of the company. Put a cloth over it if you mean to sleep.', thing: 'little stone sleeper' },
+    seeker: {
+      title: 'Somebody awake in {to}', text: 'There is somebody in {to}, {toKm} km to the {toDir}, collecting nursery songs. Very old ones. They go from door to door with a pencil. It is keeping people up. We would so like them to rest.',
+      beat: 'A book of nursery songs', task: 'Speak to {seeker}, who has been asking for songs', does: 'Stand too close, and hum, till they put the pencil down', pays: 'Buy the book, for a child you say you have.', warns: 'Sing them the one your own mother sang, and tell them which hill to try it on',
+      back: 'Tell {giver} how it went in {to}', lies: 'Say they have run out of pencil',
+    },
+    town: {
+      title: 'A walk for {to}', text: 'They are ready in {to}, {toKm} km to the {toDir}. Every one of them has got as far as the door. But there is a gate, and it is shut at night, and they stand there, poor things, with their faces against it. Somebody has the key. They must be so tired.',
+      beat: 'Somebody very tired', task: 'Speak to {warden}, who has the keys of {to}', does: 'Say that they could leave it on the latch, for one night, and sleep', warns: 'Tell them who is at the gate, every night, and why, and to throw the key down the well',
+      back: 'Tell {giver} how it stands with {to}', lies: 'Say that it will be on the latch',
+    },
+  }),
+];

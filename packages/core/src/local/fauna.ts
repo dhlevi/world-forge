@@ -236,6 +236,10 @@ export const SPECIES: Species[] = [
   S('barrow_wight', 'barrow-wight', 'barrow-wights', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 1.0, [10, 10, 0], 1, [], 'under', 0, [], '#a0a8b0', 'A dead chieftain in rotten mail, cold light in his eyes, a sword in his bony hand.', {
     bestiary: 'barrow-wight', monster: { signs: 'frost on the stones though the day is warm, and old coins scattered at the door', kind: 'undead', weak: ['silver'], warded: true, below: ['crypt'], lore: 'A wight walks its grave and guards its grave-goods. Steel bites it poorly. Silver bites it well.' },
   }),
+  // The king of the dead (game's story/masters.ts): only ever himself, in his court.
+  S('lich', 'lich', 'liches', 'biped', 'medium', 'aggressive', 'predator', [1, 1], 'any', 0.9, [14, 14, 0], 1, [], 'under', 0, [], '#c8c0a0', 'A dead king upright in his robes, dry as a winter leaf, a crown on the bare bone and a cold light behind the eyes.', {
+    monster: { tier: 3, kind: 'undead', weak: ['silver'], warded: true, signs: 'a swept floor in a ruined hall, and candles all of one height', lore: 'A lich keeps its life outside itself, where a sword will not find it. Kill it, and it comes back. Break what it is kept in, and it dies as other men do.' },
+  }),
   S('giant_rat', 'giant rat', 'giant rats', 'small', 'small', 'aggressive', 'scavenger', [2, 4], 'any', 0.6, [6, 14, 18], 1, [], 'under', 0, [['hide', 1]], '#4a4038', 'A rat the size of a dog, scabbed and yellow-toothed.', {
     monster: { tier: 1, kind: 'vermin', weak: ['fire'], below: ['sewer', 'cave', 'crypt'], signs: 'droppings the size of a thumb, and a dog\'s bones gnawed through', lore: 'Rats grown huge on what the city throws away. They come in packs, and their bites fester. A torch drives them back.' },
   }),

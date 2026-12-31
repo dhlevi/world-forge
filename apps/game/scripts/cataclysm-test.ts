@@ -10,11 +10,12 @@ import { Needs } from '../src/actors/needs';
 import type { PlaySession } from '../src/game/session';
 import { checkSave } from '../src/game/migrate';
 import { TEMPLATE_BY_ID } from '../src/game/quests/templates';
-import { CATACLYSMS, championFor, depthAt, FIRST_IN, forceAt, guardsFor, KEYS, NEXT_IN, reachAt, STAGES, takesFor } from '../src/rules/cataclysm';
-import type { MarketNode } from '../src/worker/protocol';
-import { finish, flatSession, FX, FY, logText, ok, person, townAt } from './harness';
+import { CATACLYSMS } from '../src/rules/cataclysm-kinds';
+import { championFor, depthAt, FIRST_IN, forceAt, guardsFor, KEYS, NEXT_IN, reachAt, STAGES, takesFor } from '../src/rules/cataclysm';
+import { coldTown } from './cold-town';
+import { finish, FX, FY, logText, ok } from './harness';
 
-const DAY = 86400, NG = 40;
+const DAY = 86400;
 console.log('the numbers');
 ok(reachAt(0, 100) === 0 && reachAt(1, 120) === 40 && reachAt(3, 300) === 400 && reachAt(4, 180) === 800 && reachAt(4, 545) > 850, `from nowhere to 800 km in ${STAGES.slice(0, 4).reduce((n, s) => n + s.days, 0) + 180} days, and a little more each season`);
 ok(depthAt(0, 100, 1) === 1 && depthAt(100, 100, 1) === 0 && depthAt(75, 100, 0.5) === 0.25 && forceAt(4, 60) === 1, 'the worst of it at the heart, and nothing at the edge');
@@ -29,28 +30,12 @@ ok(takesFor(3, 4) === 1 && takesFor(2, 2) < 0.7 && takesFor(0, 4) >= 0.05 && gua
   }
   ok(mean > 1.5 && mean < 5, `left wholly alone, it is ended by another ${mean.toFixed(1)} years into its height, as a rule`);
 }
-for (const k of KEYS) if (/[{}]/.test(CATACLYSMS.winter.keys[k].hint)) ok(false, k);
-ok(!!SPECIES_BY_ID.get(CATACLYSMS.winter.guards) && ['wolf', 'ice_bear', 'risen_dead'].every((x) => SPECIES_BY_ID.has(x)) && TEMPLATE_BY_ID.has('ct_winter'), 'its beasts are known');
+for (const [id, d] of Object.entries(CATACLYSMS)) {
+  ok(d.stages.length === STAGES.length && KEYS.every((k) => d.ways.filter((w) => w.key === k).length === (k === 'way' ? 1 : 2)) && [...d.guards, ...d.fallen.keepers].every((x) => SPECIES_BY_ID.has(x)), `${id}: five stages, two ways to each key (and to the way in, one's own feet), and its beasts are known`);
+}
+ok(TEMPLATE_BY_ID.has('ct_winter') && ['wolf', 'ice_bear', 'risen_dead', 'banshee', 'lich'].every((x) => SPECIES_BY_ID.has(x)), 'and those that come with it');
 
-const start = async (save?: unknown) => {
-  const s = await flatSession({ at: [FX, FY], around: 4, sites: [townAt(FX, FY)], people: [person('Ewan', 'hunter', [FX + 2, FY]), person('Oda', 'priest', [FX - 2, FY]), person('Una', 'blacksmith', [FX, FY + 3]), person('Bel', 'reeve', [FX, FY - 3]), person('Old', 'spinner', [FX + 3, FY + 3], { age: 71 })], ...(save ? { save: save as never, settle: null } : {}), world: {
-    game: async () => [{ id: 'wolf', density: 1 }],
-    requestArea: async (box: { west: number; east: number; south: number; north: number }) => {
-      const lon = (box.west + box.east) / 2, lat = (box.south + box.north) / 2;
-      return { roads: [], places: [{ id: 'v1', name: 'Nether Wick', tier: 'village', lon: lon + 0.04, lat }, { id: 'l1', name: 'the Tower of Sleep', tier: 'lair', kind: 'tower', lon, lat: lat + 0.06 }] };
-    },
-  } as never });
-  const [lon, lat] = s.travel.party(), node = (id: string, name: string, x: number, y: number, nb: number) => ({ id, name, tier: 'town', pop: 8000, lon: x, lat: y, realm: 0, cond: 60, f: new Array(NG).fill(1), food: 1, nb: [[nb, 40, 0, 0]] });
-  s.markets.setMarkets([node('c1', 'Onson', lon, lat, 1), node('n1', 'Farhold', lon, lat + 1, 2), node('n2', 'Hithe', lon + 0.4, lat + 1, 1), node('z', 'Southing', lon, lat - 30, 0)] as unknown as MarketNode[]);
-  s.events.nextAt = 1e15;
-  await s.quests.prepareHere();
-  await s.quests.prepare('c1', lon, lat);
-  // (Those of the test stay, whoever else goes.)
-  const fled = s.cataclysm.fled.bind(s.cataclysm);
-  s.cataclysm.fled = (id) => !['Ewan', 'Oda', 'Una', 'Bel', 'Old'].includes(id) && fled(id);
-  return s;
-};
-let s: PlaySession = await start();
+let s: PlaySession = await coldTown();
 const fit = () => {
   Object.assign(s.player!.need(Needs).d, { hydrated: 100, hydrationL: 2, stomachL: 0.5, nourish: 100, stomachKcal: 800, reserveKcal: 2000, fatigue: 0, debt: 0 });
   s.health()?.setNow(s.game.time);
@@ -76,6 +61,7 @@ console.log('its clock');
   C.tick(s.game.time);
   const next = C.d.next!;
   ok(next >= FIRST_IN[0] && next <= FIRST_IN[1] && !C.d.now, `the first comes on day ${next} of the world`);
+  C.begin = C.begin.bind(C, [70, 260], 'winter') as never;
   until(next);
   const c = C.d.now!;
   ok(!!c && c.stage === 0 && /Farhold|Hithe/.test(c.town.name), `${c.name}, by ${c.town.name}`);
@@ -108,7 +94,7 @@ console.log('what it does');
   let gone = 0;
   for (let i = 0; i < 1000; i++) if (C.fled(`s${i}`)) gone++;
   ok(gone > 20 && gone <= 500, `${gone / 10} in a hundred have gone from Onson (it lies ${x.toFixed(2)} on it), and the rest stay`);
-  ok(C.harsh()! > 0 && !!C.flight(), 'its beasts walk, and people are on the road');
+  ok(C.harsh()!.deep > 0 && !!C.flight(), 'its beasts walk, and people are on the road');
   ok(C.board({ id: 'c1', name: 'Onson', lon, lat } as never).length === 1, C.board({ id: 'c1', name: 'Onson', lon, lat } as never)[0][1]);
 }
 
@@ -136,7 +122,7 @@ console.log('what may be known against it');
   ok(c.told.length === 4 && championFor(c.told.length, 0) > was && !has('Bel', 'tell'), 'and what is known may be sent to others');
   const save = JSON.parse(JSON.stringify(s.snapshot()));
   checkSave(save);
-  const s2 = await start(save), c2 = s2.cataclysm.d.now!;
+  const s2 = await coldTown(save), c2 = s2.cataclysm.d.now!;
   ok(c2.id === c.id && s2.cataclysm.keys(c2) === 4 && s2.cataclysm.d.next === C.d.next && c2.stage === c.stage, 'saved, and as it was');
 }
 
@@ -176,9 +162,9 @@ console.log('at its heart');
 
 console.log('without enough, and without the wanderer');
 {
-  s = await start();
+  s = await coldTown();
   const C = s.cataclysm;
-  ok(/km from you/.test(C.to(5)), C.to(5));
+  ok(/km from you/.test(C.to(5, 'winter')), C.to(5));
   const c = C.d.now!;
   s.game.dice.random = () => 0.99;
   ok(!C.burns(c) && C.d.now === c && c.lit !== undefined, 'the fire does not take, for one who knows nothing');
@@ -190,7 +176,7 @@ console.log('without enough, and without the wanderer');
 }
 {
   // A life already long: not all at once.
-  s = await start();
+  s = await coldTown();
   s.game.time = 2000 * DAY;
   s.cataclysm.tick(s.game.time);
   ok(!s.cataclysm.d.now && s.cataclysm.d.next! >= 2030 && s.cataclysm.d.next! <= 2090, `in a game two thousand days old, it comes ${s.cataclysm.d.next! - 2000} days from now`);

@@ -15,7 +15,7 @@ is built, and what he runs on (`rules/menace.ts`, `game/story/menaces.ts`) is wh
 
 ## The cataclysms
 
-The clock and the endless winter are built (31 December 2026: N61b; "As built" below). The other three are proposed.
+All four are built (31 December 2026: N61b, N61c, N61d; "As built" below).
 
 ### One shape for all four
 
@@ -67,13 +67,13 @@ the one remembered.
 
 ### As built (N61b)
 
-`rules/cataclysm.ts` has the numbers and the words, `game/story/cataclysm.ts` the one at work.
+`rules/cataclysm.ts` has the numbers, `rules/cataclysm-kinds.ts` each kind and all that is said of it, `game/story/cataclysm.ts` the one at work.
 
 - **Its heart** is beside a road, 10 to 22 km out of one of the coldest towns between 70 and 260 km from the wanderer when it begins.
 - **The cold:** up to 22 degrees off the warmest month at the heart, at its height. All of it falls within half its reach, thinning to nothing at
   the edge. The snow, the ice on the rivers, the fields, the herbs and the body's cold all follow from the weather.
 - **Bread and wood:** up to 2.6 and 1.9 times their price, and a third more for bread beyond the edge.
-- **People** leave, up to half of a town; nobody who has given the wanderer work. Others are met on the roads. No town falls or shuts its gates yet.
+- **People** leave, up to half of a town; nobody who has given the wanderer work. Others are met on the roads.
 - **Its beasts:** wolves first, then wendigos and ice bears, then the dead. The land's own beasts grow scarce.
 - **Told of** in the towns from the start, as dreams; in the journal, under Great foes; on notice boards from the first snow, with a reward.
 
@@ -89,7 +89,53 @@ the one remembered.
   to six, fewer for the way, the fear and the ally. With three keys the fire always takes; with fewer it may.
 - **Others** try from the third stage, about every three months. What the wanderer has a reeve or a priest write down makes each likelier to do it.
   Left alone, it is ended two to three years into its height, as a rule.
-- **To try it out** in a development build: `__session.cataclysm.to(3)` in the browser's console brings it to a stage, 1 to 5.
+- **Towns fall** from the fourth stage: one every twelve days, of those deep in it, and never more than about half. In a fallen town there is
+  nobody but what keeps it: the town's view is shut, no work is put up, and it can only be walked into. Its people come back as the land heals.
+- **To try it out:** F8, in play (`game/testing.ts`). A stage of either kind, the keys, its heart, a fallen town, a warlord's next step and his
+  camps, days passed. It changes the game it is used in for good.
+
+### As built (N61c): the empire of the dead
+
+`game/story/masters.ts` and `rules/cataclysm-masters.ts`, shared with the waking god's. The same clock, reach and five keys; what differs:
+
+- **What it does:** bread up to 1.7 times its price; the dead walk (the risen first, then skeletons, ghouls, wraiths, banshees and wights); no cold.
+  The towns that fall to it are kept in good order.
+- **The king** sits in his court, at its heart, and can be talked to. Killed, he is back in three days, for he keeps his life in a lamp by his
+  seat. With three keys the lamp always breaks; with fewer it may. Then he gets up, and can be killed for good, and it is over.
+- **In his service.** A gravedigger or a sexton in any town, or the king himself, takes one on; the work is given and told of in the same places,
+  and each piece of it brings his realm on by 4 to 15 days. The dead let his people by, unless struck.
+
+| Rank | Trust | What it brings |
+|---|---|---|
+| A hand of the king | 0 | Pay by the job; the dead let you by |
+| His steward | 30 | Sight in the dark (7 tiles); told what he keeps his life in, and the way in |
+| His reeve | 65 | A slowed heart, for good: Constitution up 2, Charm down 2 |
+| The living voice of the king | 90 | Killed in his service, you get up in his court. Once |
+
+- **His work:** read his terms to a town; fetch a crown from a ruin; stop somebody who reads about lamps; open a town's gates, and it falls. But for
+  the crown, those it is done to can be warned, and he can be lied to. A town warned never falls.
+- **Betraying him:** one of his may stand by the lamp with nobody watching their hands.
+
+### As built (N61d): the blight and the waking god
+
+**The blight** has nobody behind it, and nobody can serve it.
+
+- **The land:** it comes in patches, the more the deeper in it: the woods stand dead, the grass is grey, nothing there can be foraged, and the
+  water gives the bitter-water sickness. The land mends as it goes. Crops in the wanderer's own fields rot, within about a month at its worst.
+- **Bread** up to 2.4 times its price. Its beasts: slimes, then shamblers and giant spiders, then leshens.
+- **The end:** its root burnt out, in the hole where it began, with four bundles of firewood. The hole is on the surface, not below it as first
+  designed. Herds do not sicken yet.
+
+**The waking god** sleeps under the world, and is being sung awake.
+
+- **Sleep:** each night under it brings the dream: lower spirits, and less rest, the worse the nearer. Now and then one wakes standing up out of
+  doors, some way nearer to it. Those who serve it sleep well.
+- **People** walk off to it; a town that falls to it is empty, with the beds made. Its beasts: deep hounds and strigas, then katakans, then horrors of the deep.
+- **Its voice** is a person, at the heart, and can be talked to. Killed, all of it is set back 45 days, and in a month there is another.
+- **The end:** sung back to sleep, among the stones. No firewood; two hours, or one with its name.
+- **In its service,** by the voice, or by a beggar, a pilgrim, a minstrel, a net-mender or their like in any town. The same four kinds of work as
+  the dead king's, in other words. Its gifts: 30, one is noticed from about two thirds as far, and shown the way in; 65, Wisdom up 3 and Constitution down 2,
+  for good; 90, one death given back.
 
 ## Serving a great foe
 
@@ -155,6 +201,6 @@ Each needs what comes before it.
 
 1. **N61a, serving the warlord.** Built 31 December 2026. Works in games already begun.
 2. **N61b, the cataclysm's clock, and the endless winter.** Built 31 December 2026.
-3. **N61c, the empire of the dead,** with the lich to be served or ended.
-4. **N61d, the blight and the waking god.**
+3. **N61c, the empire of the dead,** with the lich to be served or ended. Built 31 December 2026.
+4. **N61d, the blight and the waking god.** Built 31 December 2026.
 5. **N65, armies;** then **N66, taking a great foe's place.**

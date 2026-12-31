@@ -609,6 +609,7 @@ A species drawn facing east only is turned about for west. A species with no art
 | slime (`slime`) | `animal_slime_<facing>`, `_walk_` | small, medium | A quivering heap of green jelly, half-eaten things turning slowly in it. |
 | treant (`treant`) | `animal_treant_<facing>`, `_walk_` | biped, huge | An old tree that is not a tree: bark in folds like a face, roots for feet, moss down its back. |
 | barrow-wight (`barrow_wight`) | `animal_barrow_wight_<facing>`, `_walk_` | biped, medium | A dead chieftain in rotten mail, cold light in his eyes, a sword in his bony hand. |
+| lich (`lich`) | `animal_lich_<facing>`, `_walk_` | biped, medium | A dead king upright in his robes, dry as a winter leaf, a crown on the bare bone and a cold light behind the eyes. |
 | giant rat (`giant_rat`) | `animal_giant_rat_<facing>`, `_walk_` | small, small | A rat the size of a dog, scabbed and yellow-toothed. |
 | kobold (`kobold`) | `animal_kobold_<facing>`, `_walk_` | biped, small | A small scaly creature with a dog's face, in a scrap of hide, a sharpened stick in its claws. |
 | goblin (`goblin`) | `animal_goblin_<facing>`, `_walk_` | biped, small | A wiry grey-green creature with a long nose and long ears, a notched knife in its fist. |

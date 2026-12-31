@@ -72,7 +72,7 @@ export class Senses {
       helpless: g.activity === 'sleep' || (!!h && h.senseless()),
       water: g.z === null && (wet(g.px, g.py) || !!g.nearby(1, (x, y) => (wet(x, y) ? 'w' : null))),
       scent: this.s.needs() ? 1 - this.s.needs()!.bars().clean : 0.5,
-      ...this.hidden(), light: sky.light, veil: this.s.magic.veil(),
+      ...this.hidden(), light: sky.light, veil: this.s.magic.veil() * this.s.cataclysm.master.veil(),
       wind: { x: Math.sin(toward), y: -Math.cos(toward), strength: w.windMs }, winter: sky.season === 'winter', rise: this.s.people.sun.rise, set: this.s.people.sun.set,
       kin: this.s.shapes.form()?.species,
     };

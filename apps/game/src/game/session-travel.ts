@@ -46,6 +46,11 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
       s.toLocal();
       return;
     }
+    // A town fallen to what lies on the world (game/story/cataclysm.ts): walked into, and what is there is seen on foot.
+    if (site && s.cataclysm.fallen(site.id)) {
+      s.toLocal();
+      return;
+    }
     // One of the deep at a surface town (U7): feared peoples are turned away at some gates; all are watched.
     const sw = s.politics.surfaceWelcome();
     if (site && sw && (site.tier === 'town' || site.tier === 'city' || site.tier === 'village')) {

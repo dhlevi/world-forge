@@ -217,6 +217,8 @@ export class Quests implements QuestEngine {
   /** The notices posted on a town's boards this week (three to five; every board shows the town's). */
   notices(site: SiteInfo, place?: SitePlace): Quest[] {
     void place;
+    // (Nobody puts anything up in a town that has fallen: game/story/cataclysm.ts.)
+    if (this.s.cataclysm.fallen(site.id)) return [];
     const c = this.countryOf(site.id);
     if (!c) return [];
     const week = Math.floor(this.g.time / WEEK);
@@ -348,6 +350,7 @@ export class Quests implements QuestEngine {
     q.state = 'failed';
     this.fact(q, { act: 'gave-up' });
     this.s.service.failed(q);
+    this.s.cataclysm.master.failed(q);
     this.dropItems(q);
     return null;
   }
@@ -637,7 +640,10 @@ export class Quests implements QuestEngine {
     q.state = state;
     q.beat = null;
     this.fact(q, { act: state, why });
-    if (state !== 'waived') this.s.service.failed(q);
+    if (state !== 'waived') {
+      this.s.service.failed(q);
+      this.s.cataclysm.master.failed(q);
+    }
     this.dropItems(q);
     if (q.escort) releaseWard(this, q);
     this.g.say(state === 'expired' ? `The time for "${q.title}" has run out.` : state === 'waived' ? `${cap(why)}: "${q.title}" is settled.` : state === 'failed' ? `${cap(why)}: "${q.title}" has failed.` : `${cap(why)}: "${q.title}" is no more.`);
@@ -959,7 +965,7 @@ export function questFame(q: Quest): [RepType, number][] {
   const big = q.level === 'task' || q.level === 'job' ? 1 : q.level === 'chapter' ? 2 : 3;
   if (q.template === 'bb_campaign') return [['hero', 12], ['warrior', 10]];
   // (A great foe's own work: what is seen of it is told by game/story/service.ts.)
-  if (q.template.startsWith('sv_')) return [['criminal', 0]];
+  if (/^(sv|lk|gd)_/.test(q.template)) return [['criminal', 0]];
   if (q.template.startsWith('tpl_')) return [['hero', big]];
   const tpl = TEMPLATE_BY_ID.get(q.template);
   if (tpl?.rogue) return [['criminal', 3 * big]];

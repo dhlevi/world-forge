@@ -57,6 +57,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
       ['Camp', 'Shift+C: choose a site, fire, shelter, food, the night'],
       ['Magic', 'Shift+A: cast a spell you know or carry in a spell book, at yourself, one in sight or a place (click it on the map, or P and the arrows; C in the fight menu too); Spellcraft there to work out a new spell from the parts you know. In a beast\'s form, Shift+A changes back (no hands, speech or spells till then)'],
       ['Prayer', 'Shift+P: pray to keep your piety (more at a temple of your faith, more again at its holy places), choose a patron among its gods and saints, and call on them for help by what they answer: healing, courage, fair winds, a safe road and the like, each with its chance and cost in piety'],
+      ['Try things out', 'F8, for testing: a warlord or the end of the world brought on at once, going to where it is, days passed. It changes the game it is used in for good'],
       ['Crafting', 'Shift+M: what can be made from what you carry and what lies beside you (a log where it fell, your cart), at a bench hired from a craftsman; right-click a log to work it, a sheep to shear it, open ground to cut nettles'],
       ['Read the sky', 'Shift+W: what weather is coming (Survival)'],
       ['Read', 'Shift+X: what is written near: a notice board within a few paces, a signpost\'s arms, or the sign over the nearest door (in the land\'s script, as well as you read it)'],

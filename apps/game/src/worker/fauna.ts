@@ -117,11 +117,15 @@ function healedRegion(w: GeneratedWorld, lon: number, lat: number): { region: Re
 /** Kinds of creature a curse does not drive out (the cursed, the dead, and the carrion birds). */
 const CURSE_KEEPS = new Set(['crow', 'raven', 'rat']);
 
-/** What comes with an endless winter: the chance of them in a chunk at its worst, and how deep in it they begin. And those of the land it does not thin. */
-const COLD_ONES: [string, number, number][] = [['wolf', 0.05, 0], ['ice_bear', 0.012, 0.25], ['risen_dead', 0.02, 0.35], ['wendigo', 0.008, 0.2]];
-const COLD_KEEPS = new Set(['crow', 'raven', 'wolf', 'ice_bear', 'wendigo', 'snow_hare', 'arctic_fox', 'reindeer', 'owl']);
+/** What comes with each that lies on the world: the chance of them in a chunk at its worst, and how deep in it they begin. And those of the land it does not thin. */
+const WITH_IT: Record<string, { come: [string, number, number][]; stay: ReadonlySet<string> }> = {
+  winter: { come: [['wolf', 0.05, 0], ['ice_bear', 0.012, 0.25], ['risen_dead', 0.02, 0.35], ['wendigo', 0.008, 0.2]], stay: new Set(['crow', 'raven', 'wolf', 'ice_bear', 'wendigo', 'snow_hare', 'arctic_fox', 'reindeer', 'owl']) },
+  blight: { come: [['slime', 0.04, 0], ['fungal_shambler', 0.03, 0.1], ['giant_spider', 0.015, 0.2], ['leshen', 0.008, 0.3]], stay: new Set(['crow', 'raven', 'rat', 'leshen', 'fungal_shambler', 'slime']) },
+  god: { come: [['deep_hound', 0.02, 0.1], ['striga', 0.012, 0.15], ['katakan', 0.01, 0.25], ['deep_horror', 0.003, 0.5]], stay: new Set(['crow', 'raven', 'rat', 'striga', 'katakan', 'bat', 'owl', 'wolf', 'fox', 'cat']) },
+  dead: { come: [['risen_dead', 0.06, 0], ['skeleton', 0.045, 0.1], ['ghoul', 0.02, 0.15], ['wraith', 0.008, 0.3], ['banshee', 0.005, 0.35], ['barrow_wight', 0.01, 0.4]], stay: new Set(['crow', 'raven', 'rat', 'ghoul', 'banshee', 'owl', 'bat']) },
+};
 
-export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number, winter: boolean, lifted: Record<string, number> = {}, harsh = 0): AnimalGroup[] {
+export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: number, radius: number, time: number, winter: boolean, lifted: Record<string, number> = {}, harsh?: { of: string; deep: number }): AnimalGroup[] {
   if (forWorld !== w) {
     regions.clear();
     forWorld = w;
@@ -147,10 +151,11 @@ export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
       const g = s && at && inBox(at) ? group(local, `r:${cx},${cy}:${week}`, s, at, r) : null;
       if (g) out.push(g);
     }
-    // An endless winter on the land (game/story/cataclysm.ts): what comes with it, the more the deeper in it.
-    if (harsh > 0) for (const [id, most, floor] of COLD_ONES) {
+    // What lies on the world (game/story/cataclysm.ts): what comes with it, the more the deeper in it.
+    const own = harsh && WITH_IT[harsh.of];
+    if (own) for (const [id, most, floor] of own.come) {
       const s = SPECIES_BY_ID.get(id), r = mulberry32(hashString(`${seed}#cold#${cx},${cy}#${week}#${id}`));
-      if (!s || harsh < floor || r() >= most * harsh * thin) continue;
+      if (!s || harsh.deep < floor || r() >= most * harsh.deep * thin) continue;
       const at = groundNear(local, cx * CHUNK + CHUNK / 2, cy * CHUNK + CHUNK / 2, r, false, 40, CHUNK / 2), g = at && inBox(at) ? group(local, `c:${cx},${cy}:${week}:${id}`, s, at, r) : null;
       if (g) out.push(g);
     }
@@ -158,7 +163,7 @@ export function animalsIn(w: GeneratedWorld, local: LocalWorld, x: number, y: nu
       const r = mulberry32(hashString(`${seed}#fauna#${cx},${cy}#${week}#${s.id}`));
       const cursedKind = s.monster?.kind === 'cursed' || s.monster?.kind === 'undead';
       // The blight drives out the beasts and the birds; any curse doubles its own creatures.
-      const want = density * thin * (curse && !healed ? (cursedKind ? 2 : CURSE_KEEPS.has(s.id) ? 1 : curse.type === 'blight' ? 0.15 : 0.5) : 1) * (harsh && !COLD_KEEPS.has(s.id) ? 1 - 0.75 * harsh : 1);
+      const want = density * thin * (curse && !healed ? (cursedKind ? 2 : CURSE_KEEPS.has(s.id) ? 1 : curse.type === 'blight' ? 0.15 : 0.5) : 1) * (own && !own.stay.has(s.id) ? 1 - 0.75 * harsh.deep : 1);
       const n = Math.floor(want) + (r() < want - Math.floor(want) ? 1 : 0);
       for (let i = 0; i < n; i++) {
         const at = groundNear(local, cx * CHUNK + CHUNK / 2, cy * CHUNK + CHUNK / 2, r, inWater(s), 40, CHUNK / 2);

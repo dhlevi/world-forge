@@ -748,7 +748,7 @@ export type ToWorker =
   /** The residents about a tile at a time (game seconds), placed by their day plan (worker/people.ts). */
   | { type: 'people'; id: number; x: number; y: number; time: number; rise: number; set: number; ambush?: [number, number]; z?: number | null; appointed?: Record<string, { site: string; slot: number }> }
   /** The animals about a tile in the week of a time (worker/fauna.ts). */
-  | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean; z?: number; lifted?: Record<string, number>; harsh?: number }
+  | { type: 'animals'; id: number; x: number; y: number; time: number; winter: boolean; z?: number; lifted?: Record<string, number>; harsh?: { of: string; deep: number } }
   /** The endless dungeons (D5): where they are; and, with `set`, one made anew or laid deeper. */
   | { type: 'endless'; id: number; set?: { site: string; visit: number; from: number; to: number; x: number; y: number } }
 

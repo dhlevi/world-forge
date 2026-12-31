@@ -56,7 +56,7 @@ ok(monsters.every((s) => (s.monster!.kind === 'construct' || s.monster!.weak.len
 ok(constructs.length === 3 && constructs.every((s) => s.density === 0 && !s.habitats.length && !s.monster!.below), `the golems are never found in the wild or below (${constructs.map((s) => s.name).join(', ')})`);
 ok(monsters.filter((s) => s.temper === 'aggressive').every((s) => BEASTS[s.id]?.attacks?.includes('sight') && fightOf(s).breaks <= 0.5), 'each fierce one fights as a monster: sets on what it sees, hard to break');
 ok(monsters.filter((s) => s.home === 'wild' && s.monster!.kind !== 'construct').every((s) => !!s.bestiary), 'those of the wild come only where the bestiary has them');
-ok(monsters.filter((s) => s.home === 'under').every((s) => s.monster!.below?.length), 'those below say where they live');
+ok(monsters.filter((s) => s.home === 'under' && s.id !== 'lich').every((s) => s.monster!.below?.length), 'those below say where they live (but for the king of the dead, who is only ever in his court)');
 ok(['sewer', 'crypt', 'cave', 'deep'].every((w) => monstersOf(w as 'sewer').length >= 1), `the sewers (${monstersOf('sewer').map((s) => s.name).join(', ')}), crypts and caves have their monsters`);
 ok(planOf(SPECIES_BY_ID.get('ghoul')!.plan) === 'humanoid', 'a ghoul has a body like a person\'s');
 ok(!!ITEM.get('silver_sword')?.bane?.includes('silver') && !!ITEM.get('silver_dagger')?.bane?.includes('silver') && ITEM.get('silver_sword')!.sold!.includes('smithy'), 'silver blades are made, and sold at the smithies');

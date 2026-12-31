@@ -70,7 +70,7 @@ export function inherit(s: PlaySession, h: SaveFile): void {
   }
   // What lies on the world, and what was ended (game/story/cataclysm.ts): the new life has heard of it, and knows nothing against it.
   s.cataclysm.import(h.cataclysm);
-  if (s.cataclysm.d.now) Object.assign(s.cataclysm.d.now, { keys: {}, seen: undefined, heard: undefined });
+  if (s.cataclysm.d.now) Object.assign(s.cataclysm.d.now, { keys: {}, seen: undefined, heard: undefined, serve: undefined });
   g.say(`A new life begins in the world where ${deadName(h)} lived and died.`);
 }
 

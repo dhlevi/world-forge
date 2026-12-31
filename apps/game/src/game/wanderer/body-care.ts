@@ -65,6 +65,8 @@ export class BodyCare {
     if (this.s.state.dead && !beyondHelp) return;
     // A second body grown (Stage M16: Second Body): the wanderer wakes in it.
     if (!beyondHelp && this.s.magic.top.wake()) return;
+    // In the service of whoever is behind the end of the world: one death given back (game/story/masters.ts).
+    if (!beyondHelp && this.s.cataclysm.master.wakes()) return;
     const game = this.s.game, h = this.s.health();
     // The company by: they may bring the wanderer away (docs/design/party.md, P5).
     if (!beyondHelp && this.s.company.fate.fallen(h?.d.dead?.cause ?? 'unknown causes')) return;
@@ -222,6 +224,7 @@ export class BodyCare {
     game.sleepQuality = 0.6;
     if (this.s.state.dead) return slept;
     if (!o.awake && slept > 0) {
+      this.s.cataclysm.dreams();
       const p = this.s.player;
       const cold = (n?.d.airC ?? 15) < 8;
       const mood: Moodlet = quality >= 1 ? { id: 'slept', text: 'Slept in a bed', value: 3, until: game.time + 12 * 3600 }
@@ -243,6 +246,9 @@ export class BodyCare {
    */
   foulWater(x: number, y: number): { id: string; p: number; from: string } | null {
     const game = this.s.game;
+    // (The blight in it: game/story/cataclysm.ts.)
+    const foul = game.map.waterAt(x, y) && this.s.cataclysm.fouls(x, y);
+    if (foul) return { id: 'bitter_water', p: foul, from: 'the grey water' };
     if (this.s.curses.at(x, y)?.type === 'bitter-water' && game.map.waterAt(x, y)) return { id: 'bitter_water', p: 0.6, from: 'the bitter water' };
     const g = GROUND_TILES[game.map.ground(x, y)]?.name;
     if (g !== 'black_water' && g !== 'water_shallow' && g !== 'marsh') return null;
