@@ -625,6 +625,58 @@
       "about": "A sturdy mule with a pack saddle and panniers: it carries 100 kg and follows on a lead. It does not go up ladders or climb walls."
     },
     {
+      "id": "riding_horse",
+      "name": "riding horse",
+      "plural": "riding horses",
+      "kind": "goods",
+      "weight": 450,
+      "bulk": 800,
+      "size": "huge",
+      "value": 620,
+      "durable": false,
+      "sold": ["stables"],
+      "about": "A horse broken to the saddle, with its tack and a pair of saddlebags. It goes fast on a road, and eats accordingly: grass where there is grass, and hay or grain where there is none."
+    },
+    {
+      "id": "pony",
+      "name": "pony",
+      "plural": "ponies",
+      "kind": "goods",
+      "weight": 220,
+      "bulk": 800,
+      "size": "huge",
+      "value": 300,
+      "durable": false,
+      "sold": ["stables"],
+      "about": "A stout, shaggy pony with its tack. Slower than a horse, and carries less, but it lives on little and keeps its feet in the hills."
+    },
+    {
+      "id": "camel",
+      "name": "riding camel",
+      "plural": "riding camels",
+      "kind": "goods",
+      "weight": 480,
+      "bulk": 800,
+      "size": "huge",
+      "value": 680,
+      "durable": false,
+      "sold": ["stables"],
+      "about": "A camel with its saddle and bags. It goes over sand as a horse goes over a road, a week on what it finds there, and has opinions."
+    },
+    {
+      "id": "riding_reindeer",
+      "name": "riding reindeer",
+      "plural": "riding reindeer",
+      "kind": "goods",
+      "weight": 150,
+      "bulk": 800,
+      "size": "huge",
+      "value": 340,
+      "durable": false,
+      "sold": ["stables"],
+      "about": "A tall reindeer with a light saddle. It runs over snow, and digs its own dinner out from under it; it does ill in the heat."
+    },
+    {
       "id": "handcart",
       "name": "handcart",
       "plural": "handcarts",

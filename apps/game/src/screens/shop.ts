@@ -30,6 +30,7 @@ import { ITEM, ITEMS, type Quality } from '../actors/items/defs';
 import { GOOD, TRADE_UNITS, tradeId } from '../actors/data/goods';
 import { STOCK, STOCK_BY_ITEM } from '../rules/husbandry';
 import { CROP_WORLD } from '../actors/data/crops';
+import { isMount } from '../rules/mounts';
 import { BEAST_BY_ITEM, type Beast } from '../game/economy/train';
 import { ALL_METALS, isCoin, POOR_METALS } from '../actors/items/coin';
 import { CHANGER_CITY, CHANGER_TOWN } from '../game/economy/coinage';
@@ -410,6 +411,9 @@ export class ShopScreen extends FollowingScreen {
     for (const d of ITEMS) {
       // (Maps are of somewhere: game/travel/survey.ts, below.)
       if (d.id === 'map' || !d.sold?.some((t) => tags.has(t))) continue;
+      // A mount only where it is bred (rules/mounts.ts).
+      const ride = BEAST_BY_ITEM.get(d.id);
+      if (ride && ride !== 'mule' && isMount(ride) && !this.play.session.riding.bredHere(ride)) continue;
       // Below the land, no bread, cheese or apples of the land: the deep's own food and drink.
       if (this.deep && (d.kind === 'food' || d.kind === 'drink') && !d.sold.some((t) => t.startsWith('deep:')) && d.id !== 'waterskin') continue;
       // The crops of the New World, or of the Old in the New, only where there is trade between them (H4).
@@ -512,7 +516,7 @@ export class ShopScreen extends FollowingScreen {
       this.payFor(w.price);
       const b = train.add(beast);
       this.play.advance(600);
-      const msg = `You buy ${itemName(w.item, true)} for ${moneyText(w.price)}. It waits beside you${b.kind === 'mule' ? ', flicking its ears' : ''}; what it carries you reach from beside it (the inventory).`;
+      const msg = `You buy ${itemName(w.item, true)} for ${moneyText(w.price)}. It waits beside you${b.kind !== 'cart' ? ', flicking its ears' : ''}; what it carries you reach from beside it (the inventory).`;
       this.state.message = msg;
       this.play.say(msg);
       return;

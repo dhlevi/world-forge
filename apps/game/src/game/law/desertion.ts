@@ -83,6 +83,9 @@ export const FLED_D = 7;
 /** Where the realm's justice is to be had. */
 const COURTS = /^(keep|castle|barracks|command|townhall|moot|moot hall|citadel|watchhouse)$/;
 
+/** One of an army's own: a patrol's, an outlying camp's, or the army's camp's (game/war/soldiering.ts). */
+const ARMYS = /^(ev:(soldier|sergeant)|army:)/;
+
 export class Desertion {
   d: DesertionData | null = null;
 
@@ -119,16 +122,28 @@ export class Desertion {
     const realm = { id: `k${site.realmId}`, name: site.realm };
     const t = this.g.time;
     this.d = { realm, since: t, state: 'wanted' };
+    const rank = h ? Object.entries(h.d.ranks).find(([k]) => k === 'military')?.[1] : undefined;
+    this.flight(realm, t, rank !== undefined && rank > 0 ? 'sergeant' : 'soldier');
+  }
+  /** What the realm and its soldiers make of it, and the quest to clear it. */
+  private flight(realm: { id: string; name: string }, t: number, rank: string): void {
     const book = this.s.factions.book;
     book.deed({ id: `realm:${realm.id}`, kind: 'realm', name: realm.name }, 'deserted its army', -40, t);
     book.deed({ id: 'trade:soldiers', kind: 'trade', name: 'soldiers' }, 'deserted the colours', -30, t);
     this.s.reputation.deed('criminal', 4, 3, { realm });
-    const rank = h ? Object.entries(h.d.ranks).find(([k]) => k === 'military')?.[1] : undefined;
     const q = this.s.quests.fromObligation({
-      id: `ob:deserter:${realm.id}`, template: 'tpl_deserter', party: { kind: 'site', id: realm.id, name: realm.name, siteId: null },
-      amount: PARDON, what: 'desertion', featured: true, words: { realm: realm.name, rank: rank !== undefined && rank > 0 ? 'a sergeant' : 'a soldier' },
+      id: `ob:deserter:${realm.id}${this.s.quests.list.some((q) => q.template === 'tpl_deserter') ? `:${Math.floor(t)}` : ''}`, template: 'tpl_deserter', party: { kind: 'site', id: realm.id, name: realm.name, siteId: null },
+      amount: PARDON, what: 'desertion', featured: true, words: { realm: realm.name, rank: `${/^[aeiou]/.test(rank) ? 'an' : 'a'} ${rank}` },
     });
-    if (q) this.d.quest = q.id;
+    if (q && this.d) this.d.quest = q.id;
+  }
+
+  /** Gone in play from an army the wanderer served in (game/war/soldiering.ts). */
+  runs(realm: { id: string; name: string }, rank: string): void {
+    const t = this.g.time;
+    if (this.wanted) this.settle('fled');
+    this.d = { realm, since: t, state: 'wanted' };
+    this.flight(realm, t, rank);
   }
 
   /** Each turn: the charge posted in the realm's towns; the borders crossed for good. */
@@ -230,11 +245,11 @@ export class Desertion {
    */
   /** Whether one who has the wanderer is of the army they deserted (a patrol's soldier or sergeant). */
   wants(by: Resident): boolean {
-    return !!this.wanted && /^ev:(soldier|sergeant)/.test(by.p.id);
+    return !!this.wanted && ARMYS.test(by.p.id);
   }
 
   takenBy(by: Resident): boolean {
-    if (!this.wanted || !/^ev:(soldier|sergeant)/.test(by.p.id)) return false;
+    if (!this.wanted || !ARMYS.test(by.p.id)) return false;
     const g = this.g, d = this.d!;
     const atWar = this.s.realms.atWar(this.realmNo());
     const harsh = harshness(this.s.townCulture() ?? by.p.culture) + (atWar ? 0.2 : 0);

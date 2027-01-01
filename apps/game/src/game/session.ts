@@ -136,6 +136,7 @@ import { Timetable, runWorld, type TimedPart } from './turn';
 import { Realms } from './economy/realms';
 import { Campaigns } from './war/campaigns';
 import { Aftermath } from './war/aftermath';
+import { Soldiering } from './war/soldiering';
 import { Coins } from './economy/coinage';
 import { Bank } from './economy/bank';
 import { Earning } from './economy/earning';
@@ -145,6 +146,7 @@ import { Vice } from './town/vice';
 import { Rescue } from './law/rescue';
 import { CHILD_AGE, contentOf, type ContentOptions } from './content';
 import { Train } from './economy/train';
+import { Riding } from './travel/riding';
 import { Zoonoses } from './sickness/zoonoses';
 import { Illness } from '../actors/illness';
 import { WildGround } from './weather/wildground';
@@ -533,6 +535,8 @@ export class PlaySession {
   readonly vice: Vice = new Vice(this);
   /** The wanderer's pack mule and handcart (game/economy/train.ts). */
   readonly train: Train = new Train(this);
+  /** Mounts: riding them, keeping them, and the stables (game/travel/riding.ts). */
+  readonly riding: Riding = new Riding(this);
   /** Vermin at the stores of the towns (game/sickness/pests.ts). */
   readonly pests = new Pests(this);
   /** Illnesses caught from animals, and the marsh's insects (game/sickness/zoonoses.ts). */
@@ -541,6 +545,8 @@ export class PlaySession {
   readonly ties = new DeepTies(this);
   /** What the realms' wars leave: gates shut, houses burnt, people driven out (game/war/aftermath.ts). */
   readonly aftermath: Aftermath = new Aftermath(this);
+  /** Serving in an army: its camps, orders, rank and pay (game/war/soldiering.ts). */
+  readonly soldiering: Soldiering = new Soldiering(this);
   /** The people who live in the places below and about (game/below/dwellers.ts). */
   readonly dwellers = new Dwellers(this);
   /** The tongue the wanderer has chosen to speak with each person (game/town/conversation.ts, "Speak in…"; world/speech.ts), by their id. */
@@ -1282,6 +1288,7 @@ export class PlaySession {
       this.fey.tick(t);
       this.traces.tick();
       this.aftermath.tick();
+      this.soldiering.tick();
       this.living.tick(t);
     },
     burnables: (t) => this.burnables.tick(t),

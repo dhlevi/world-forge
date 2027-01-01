@@ -197,7 +197,10 @@ export class Game {
   /** The game's own saved stream of chance (events on the road), seeded from the game's id by the session. */
   readonly dice = new Dice(0);
   /** How much slower the wanderer's load (and state) makes moving (actors/items/inventory.ts, actors/needs.ts). */
-  loadSlow: () => number = () => 1;
+  loadSlow: (st?: { way: string; biome: number }) => number = () => 1;
+  /** In the saddle (game/travel/riding.ts): the mount's picture, or null on foot; and why it will not take a pace ('' when that is told, null if it will). */
+  mounted: () => string | null = () => null;
+  balks: (x: number, y: number, quiet: boolean) => string | null = () => null;
   /** The species of a beast's form the wanderer is in (game/magic/shapes.ts), drawn in place of their figure; null in their own. */
   shapeOf: () => string | null = () => null;
   /** Whether the wanderer can only crawl (actors/health.ts): told now and then, and no running. */
@@ -619,6 +622,11 @@ export class Game {
       this.say(jam);
       return false;
     }
+    const balk = this.personAt(nx, ny, this.z) ? null : this.balks(nx, ny, quiet);
+    if (balk !== null) {
+      if (balk) this.say(balk);
+      return false;
+    }
     const obj = OBJECT_TILES[this.map.object(nx, ny)];
     const who = this.onSwap(nx, ny, this.z) ? null : this.personAt(nx, ny, this.z);
     if (who) {
@@ -771,7 +779,7 @@ export class Game {
       this.say(`The ${through.name === 'scrub' ? 'thorny scrub' : through.name} scratches you.`);
       this.onScratch();
     }
-    if (step !== 'cliff') this.activity = swims ? 'swim' : 'walk';
+    if (step !== 'cliff') this.activity = swims ? 'swim' : this.mounted() ? 'rest' : 'walk';
     if (water !== wasWet && !quiet) {
       if (water === 'deep') this.say('You swim out into deep water.');
       else if (water === 'shallow') this.say('You wade into the water.');

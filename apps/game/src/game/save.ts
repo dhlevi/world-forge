@@ -19,6 +19,7 @@ import type { PiracyData } from './water/piracy';
 import type { ContractsData } from './story/contracts';
 import type { MenacesData } from './story/menaces';
 import type { AftermathData } from './war/aftermath';
+import type { SoldieringData } from './war/soldiering';
 import type { CampaignsData } from './war/campaigns';
 import type { CataclysmData } from './story/cataclysm';
 import type { FeyData } from './fey/fey';
@@ -150,6 +151,8 @@ export interface SaveParts {
   campaigns?: CampaignsData;
   /** Those the wars have driven out whom the wanderer knows, and what they have seen of it (game/war/aftermath.ts). */
   aftermath?: AftermathData;
+  /** The wanderer's service in an army, and the camps they have seen (game/war/soldiering.ts). */
+  soldiering?: SoldieringData;
   /** What is to end the world, and those ended (game/story/cataclysm.ts). */
   cataclysm?: CataclysmData;
   /** What the fey courts think of the wanderer, and the bargains made with them (game/fey/fey.ts). */

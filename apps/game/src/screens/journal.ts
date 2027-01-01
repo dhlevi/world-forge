@@ -72,7 +72,7 @@ export class JournalScreen extends Screen {
   get wars() {
     void this.state.version;
     const s = this.play.session, gone = s.aftermath.lines();
-    return [...s.campaigns.known(), ...(gone.length ? [{ id: 'driven', name: 'Those you know, driven from their homes', who: `${gone.length}`, word: '', lines: gone }] : [])];
+    return [...s.soldiering.known(), ...s.campaigns.known(), ...(gone.length ? [{ id: 'driven', name: 'Those you know, driven from their homes', who: `${gone.length}`, word: '', lines: gone }] : [])];
   }
 
   /** The wanderer's own notices, wherever they are up (game/story/contracts.ts). */

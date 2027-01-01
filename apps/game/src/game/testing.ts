@@ -60,7 +60,7 @@ export class Testing {
       },
       {
         name: 'The realms at war', now: `${s.campaigns.d.armies.length} armies in the field in the world; ${Object.keys(s.campaigns.d.held).length} towns have changed hands. ${s.campaigns.known().map((x) => x.name).join('; ') || 'No war here'}.`,
-        trials: [{ id: 'realm:war', label: 'War with a neighbour', why: nodes }, { id: 'realm:siege', label: 'The nearest town besieged', why: nodes }, { id: 'realm:fall', label: 'It falls', why: nodes }, { id: 'realm:sack', label: 'It falls, and is sacked', why: nodes }],
+        trials: [{ id: 'realm:war', label: 'War with a neighbour', why: nodes }, { id: 'realm:siege', label: 'The nearest town besieged', why: nodes }, { id: 'realm:fall', label: 'It falls', why: nodes }, { id: 'realm:sack', label: 'It falls, and is sacked', why: nodes }, { id: 'serve:camp', label: 'Go to the nearest army\'s camp', why: s.campaigns.d.armies.length ? null : 'There is no army.' }, { id: 'serve:merit', label: 'Deeds and good opinion in it', why: s.soldiering.d.v ? null : 'You are in no army.' }, { id: 'serve:away', label: 'Six days gone without leave', why: s.soldiering.d.v ? null : 'You are in no army.' }],
       },
       {
         name: 'The fey', now: !s.fey.here ? 'There are none in a world of humankind alone.' : `Seelie ${Math.round(s.fey.d.seelie)}, Unseelie ${Math.round(s.fey.d.unseelie)}. Bargains: ${s.fey.d.deals.length}.`,
@@ -75,7 +75,7 @@ export class Testing {
         name: 'Events, and what they leave', now: `You live by ${s.living.by().map((k) => LIVINGS[k].name).join(', ') || 'nothing in particular, so far'}. ${s.traces.list.length} things left about the country.`,
         trials: [...(Object.keys(TRACES) as TraceKind[]).map((k) => ({ id: `left:${k}`, label: cap(TRACES[k].name), why: s.state.mode === 'local' && s.game.z === null ? null : 'Go down to the open ground first.' })), ...(['cart', 'fire', 'wounded', 'wolfboy', ...Object.values(CALLS).map((c) => c.kind)] as const).map((k) => ({ id: `ev:${k}`, label: `Event: ${k}`, why: s.state.mode !== 'local' ? 'Go down to the ground first.' : s.events.pressing() ? 'There is one on already.' : null })), { id: 'ev:over', label: 'Have it end now, unanswered', why: s.events.pressing() ? null : 'There is none on.' }],
       },
-      { name: 'You, and time', now: `Day ${Math.floor(s.game.time / DAY) + 1}.`, trials: [{ id: 'you:well', label: 'Fed, rested and whole' }, { id: 'you:coin', label: '500 copper' }, ...[1, 7, 30, 120].map((n) => ({ id: `you:days:${n}`, label: n === 1 ? 'A day passes' : `${n} days pass` })), ...[30, 65, 90].map((n) => ({ id: `you:grave:${n}`, label: `The one behind it trusts you ${n}`, why: s.cataclysm.master.serving() ? null : 'You are not in his service.' }))] },
+      { name: 'You, and time', now: `Day ${Math.floor(s.game.time / DAY) + 1}.`, trials: [{ id: 'you:well', label: 'Fed, rested and whole' }, { id: 'you:coin', label: '500 copper' }, ...(['horse', 'pony', 'camel', 'reindeer'] as const).map((k) => ({ id: `mount:${k}`, label: `A ${k}, saddled`, why: s.state.mode === 'local' && s.game.z === null ? null : 'Go down to the open ground first.' })), ...[1, 7, 30, 120].map((n) => ({ id: `you:days:${n}`, label: n === 1 ? 'A day passes' : `${n} days pass` })), ...[30, 65, 90].map((n) => ({ id: `you:grave:${n}`, label: `The one behind it trusts you ${n}`, why: s.cataclysm.master.serving() ? null : 'You are not in his service.' }))] },
     ];
   }
 
@@ -84,6 +84,8 @@ export class Testing {
     const s = this.s, t = this.groups().flatMap((g) => g.trials).find((x) => x.id === id), [what, a, b] = id.split(':'), c = s.cataclysm.d.now, m = this.warlord;
     if (!t || t.why) return t?.why ?? '';
     if (what === 'realm') return s.campaigns.trial(a);
+    if (what === 'serve') return s.soldiering.trial(a);
+    if (what === 'mount') return `${s.riding.words(s.train.add(a as 'horse')).join(' ')} (Shift+T to ride.)`;
     if (what === 'end') {
       if (b) return s.cataclysm.to(Number(b), a as CataclysmKind);
       if (!c) return '';

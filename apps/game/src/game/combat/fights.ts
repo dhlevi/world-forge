@@ -5,6 +5,7 @@
  * world/strife.ts; what striking a person means before the law is game/law/justice.ts. Part of the
  * session (game/session.ts), which owns the state it works on.
  */
+import { CHARGE } from '../../rules/mounts';
 import { UNSEEN_DEFEND, UNSEEN_STRIKE } from '../magic/third-rank';
 import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import { residentLines } from '../town/person-card';
@@ -110,6 +111,11 @@ export class Fights {
     return out;
   }
 
+  /** Coming at a gallop straight at one: the blow is the surer. */
+  private chargeMod(at: { x: number; y: number }): Mod[] {
+    return this.s.riding.charging(at.x, at.y) ? [{ why: 'a charge', value: CHARGE.sure }] : [];
+  }
+
   /** The wanderer's arms now (what they hold), or null. */
   arms(): Arms | null {
     const inv = this.s.player?.get(Inventory);
@@ -186,7 +192,7 @@ export class Fights {
     if (!p || !arms) return [];
     const t = this.targetOf(f), g = this.s.game, at = foeXY(f);
     const d = chebXY(at.x, at.y, g.px, g.py);
-    return arms.blows.map((b) => ({ blow: b, ...strikeChance(p, t, b, aim, stance, this.fightMods()), reach: d <= b.reach }));
+    return arms.blows.map((b) => ({ blow: b, ...strikeChance(p, t, b, aim, stance, [...this.fightMods(), ...this.s.riding.mods('strike'), ...this.chargeMod(at)]), reach: d <= b.reach }));
   }
 
   /** The parts of a foe that can be aimed at, with how much harder each is to hit. */
@@ -227,10 +233,9 @@ export class Fights {
       g.say('You have nothing to strike with in this form: blows pass through you, and yours would pass through them.');
       return false;
     }
-    const blow = this.pickBlow(arms, o.blow);
-    const at = foeXY(f);
+    const pick = this.pickBlow(arms, o.blow), at = foeXY(f), rides = [...this.s.riding.mods('strike'), ...this.chargeMod(at)];
     const d = chebXY(at.x, at.y, g.px, g.py);
-    if (d > blow.reach) {
+    if (d > pick.reach) {
       g.say(`${cap(this.foeName(f))} is out of reach.`);
       return false;
     }
@@ -239,12 +244,15 @@ export class Fights {
     const t = this.targetOf(f);
     // A phantasm on the wanderer (Stage M17): the blow goes at a thing that is not there.
     if (this.s.magic.looseEnds.phantasmMiss()) {
-      g.time += blow.seconds;
+      g.time += pick.seconds;
       g.activity = 'work';
       g.say(`You strike at ${this.foeName(f)}, but it is a phantom, and your blow meets nothing.`, undefined, 'miss');
       return true;
     }
-    const ex = strikeBeast(p, t, blow, aim && t.health.partOf(aim) ? aim : null, stance, g.time, [...this.fightMods(), ...this.unseenMods(f)]);
+    // A charge (game/travel/riding.ts): the weight of the beast behind the blow.
+    const weight = this.s.riding.charge(at.x, at.y, pick.skill), blow = weight === 1 ? pick : { ...pick, sev: pick.sev * weight };
+    if (weight > 1) g.say(`You ride ${this.foeName(f)} down.`);
+    const ex = strikeBeast(p, t, blow, aim && t.health.partOf(aim) ? aim : null, stance, g.time, [...this.fightMods(), ...rides, ...this.unseenMods(f)]);
     g.facing = at.x > g.px ? 'e' : at.x < g.px ? 'w' : at.y < g.py ? 'n' : 's';
     g.time += ex.seconds;
     g.activity = 'work';
@@ -381,7 +389,7 @@ export class Fights {
     // One staggering under a Vertigo (Stage M11) strikes wide.
     // Blurred by magic (Stage M13), and grown or shrunk: easier or harder to strike.
     const mg = p.get(Magic), blur = mg?.has('blur', g.time), size = mg?.has('size', g.time);
-    const extra = [...this.fightMods('defend'), ...(from.beast ? this.s.powers.against(from.beast) : []), ...(hidden ? [{ why: 'a foe you cannot see', value: UNSEEN_DEFEND }] : []), ...(reeling ? [{ why: 'they reel', value: REEL_DEFEND }] : []), ...(blur ? [{ why: 'your outline blurred', value: 10 + blur.power * 2 }] : []), ...(size ? [{ why: size.dir === 'shed' ? 'made small' : 'made large', value: size.dir === 'shed' ? 10 : -5 }] : [])];
+    const extra = [...this.fightMods('defend'), ...this.s.riding.mods('defend'), ...(from.beast ? this.s.powers.against(from.beast) : []), ...(hidden ? [{ why: 'a foe you cannot see', value: UNSEEN_DEFEND }] : []), ...(reeling ? [{ why: 'they reel', value: REEL_DEFEND }] : []), ...(blur ? [{ why: 'your outline blurred', value: 10 + blur.power * 2 }] : []), ...(size ? [{ why: size.dir === 'shed' ? 'made small' : 'made large', value: size.dir === 'shed' ? 10 : -5 }] : [])];
     const ex = beastStrikes({ name, fight, health, stance, its }, p, blow, this.s.state.fight.stance, g.time, { helpless: asleep || h.senseless() || this.s.state.bound, extra });
     if (asleep) {
       this.woken = true;
@@ -391,6 +399,8 @@ export class Fights {
     g.effect({ kind: 'float', x: g.px, y: g.py, text: ex.hit && ex.wounds.length ? `${o.text.replace(/^Hit: /, '')}!` : ex.hit ? 'Blocked' : 'Missed you', color: ex.hit && ex.wounds.length ? 0xff5040 : 0xc0c0c0 });
     if (ex.hit && ex.wounds.length) g.effect({ kind: 'flash', x: g.px, y: g.py, color: 0xff3020 });
     g.say(ex.text, ex.tip, ex.hit && ex.wounds.length ? 'hurt' : 'miss');
+    // In the saddle: the mount may have some of it, and its rider come off (game/travel/riding.ts).
+    if (ex.hit && ex.wounds.length && !h.dead) this.s.riding.struck((ex.wounds as HealthWound[]).reduce((n, w) => n + w.sev, 0));
     // Armour that bites back (Stage M15: Elemental Armour): a blow that lands costs the striker.
     const bite = ex.hit && !h.dead ? this.s.magic.high.biteBack(from) : null;
     if (bite) g.say(`${cap(bite)}.`);
@@ -487,7 +497,7 @@ export class Fights {
   }
 
   private shotMods(f: Foe, m: Missile): Mod[] {
-    const g = this.s.game, out = [...this.fightMods(), ...this.unseenMods(f)];
+    const g = this.s.game, out = [...this.fightMods(), ...this.unseenMods(f), ...this.s.riding.shotMods()];
     const w = this.s.skyNow.w, at = foeXY(f);
     if (!this.s.indoors() && w.windMs > 2 && m.sev > 0) {
       // The wind across the line of fire carries the missile off (a heavy one less).

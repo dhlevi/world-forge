@@ -45,6 +45,7 @@ const GROUPS: { name: string; keys: [string, string][] }[] = [
       ['Gather', 'M: stones on stony ground or in a stream bed, sticks under trees (Survival)'],
       ['Fight', 'Shift+F: strike a beast or person within reach (Y in it: yield to robbers or the watch), choosing the aim, the blow and the stance (with the chance of each); walking into a beast or person that is fighting you strikes with your standing choices, and walking into one who has yielded, fallen or been bound gives the choices of mercy (let go, rob, bind, tend, kill, hand to the watch). Your weapon is drawn first if none is in hand'],
       ['Draw or sheathe', 'Shift+D: draw your best weapon, or put away what is drawn. Set upon, you draw at once. In a town, a blade carried bare is a threat: folk think the worse of you, and the watch will tell you to put it away'],
+      ['Ride', 'Shift+T: up on the mount beside you, or down from it; Shift+S in the saddle: a gallop, or back to a trot. Right-click it to feed it, rub it down, tie it or look it over. Ridden at a fence, it may jump it; ridden at a foe at a gallop, the blow is a charge. Horses, and what else the country breeds, are sold, hired, kept and seen to at a town\'s stables'],
       ['Sneak', 'Shift+S: move quietly and slowly (Sneak); animals see and hear you less'],
       ['Snare', 'P: set a snare wire here for small game, or lift one; walk onto it to take a catch'],
       ['Cut brush', 'A, then a direction: clear a bush or scrub with a machete, axe, hatchet, sword or knife (Survival)'],

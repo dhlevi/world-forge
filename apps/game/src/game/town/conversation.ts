@@ -88,7 +88,7 @@ const SELLERS: [RegExp, string][] = [
   [/jeweller|goldsmith|silversmith|lapidary/, 'jeweller'],
   [/smith|armourer|weaponsmith|founder|cutler/, 'smithy'], [/tailor|seamstress|weaver|draper|clothier|hatter|cobbler|shoemaker/, 'tailor'],
   [/apothecary|herbalist|physician|wise woman|cunning/, 'apothecary'], [/alchemist/, 'alchemist'], [/witch/, 'witch'], [/butcher|fishmonger/, 'butcher'], [/baker/, 'bakery'],
-  [/merchant|trader|shopkeeper|chandler|grocer|hawker|pedlar|stallholder|market|general/, 'market'], [/pawn/, 'pawnshop'],
+  [/merchant|trader|shopkeeper|chandler|grocer|hawker|pedlar|stallholder|market|general|sutler/, 'market'], [/pawn/, 'pawnshop'],
   [/innkeeper|tapster|tavern|alewife|brewer/, 'market'],
 ];
 
@@ -505,6 +505,8 @@ export class Conversation {
     for (const o of this.s.hands.options(this.r)) out.push({ ...o, why: cold ? 'They will not work for you.' : o.why ?? simple });
     // A great foe's service: asked after, taken up, worked at, sold (game/story/service.ts).
     for (const o of this.s.service.options(this.r)) out.push({ ...o, why: o.why ?? talk });
+    // An army's service: taken up, worked at, left (game/war/soldiering.ts).
+    for (const o of this.s.soldiering.options(this.r)) out.push({ ...o, why: o.why ?? talk });
     // What is to end the world, and what may be known against it (game/story/cataclysm.ts).
     for (const o of this.s.cataclysm.options(this.r)) out.push({ ...o, why: cold ? 'They will have nothing to do with you.' : o.why ?? talk });
     // Asked to come along; or a companion, told to wait, paid, or parted with (game/party/party.ts).
@@ -707,6 +709,11 @@ export class Conversation {
         else if (id.startsWith('party:')) this.say(this.s.company.choose(this.r, id, this.regard()));
         else if (/^(ct|dk):/.test(id)) this.say(this.s.cataclysm.choose(this.r, id));
         else if (id.startsWith('fe:')) this.fey(id);
+        else if (id.startsWith('so:stay')) {
+          // (Days go by, and as often as not the army has moved: there is nobody left standing there to talk to.)
+          this.note(this.s.soldiering.choose(this.r, id));
+          this.over = true;
+        } else if (id.startsWith('so:')) this.say(this.s.soldiering.choose(this.r, id));
         else if (id.startsWith('sv:')) this.say(this.s.service.choose(this.r, id));
         else if (id.startsWith('deck:')) this.say(this.s.deck.choose(this.r, id));
         else if (id.startsWith('hand:')) this.say(this.s.hands.choose(this.r, id));

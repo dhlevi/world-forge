@@ -162,12 +162,12 @@ export class Travel {
    */
   outlook(): Outlook | null {
     if (!this.steps.length || this.i >= this.steps.length) return null;
-    const g = this.game, slow = g.loadSlow();
+    const g = this.game;
     let t = g.time, duskAt: number | null = null, fords = 0, swims = 0, ferries = 0, road = 0, wild = 0, high = 0;
     const n = this.steps.length - this.i;
     for (let k = this.i; k < this.steps.length; k++) {
       const st = this.steps[k], before = t, prevSwim = k > this.i && !!this.steps[k - 1].swim;
-      t += st.min * 60 * slow;
+      t += st.min * 60 * g.loadSlow(st);
       if (st.ford) fords++;
       if (st.swim && !prevSwim) swims++;
       if (st.crossing === 'ferry') ferries++;
@@ -367,7 +367,7 @@ export class Travel {
     const before = g.time;
     g.px = st.cx * CHUNK + CHUNK / 2;
     g.py = st.cy * CHUNK + CHUNK / 2;
-    g.time += st.min * 60 * g.loadSlow();
+    g.time += st.min * 60 * g.loadSlow(st);
     g.activity = 'travel';
     // Fords, steep ground and the like (game/wanderer/practice.ts) may take longer.
     g.time += this.onStep(st);

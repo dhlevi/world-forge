@@ -19,7 +19,8 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
   travel.sails = () => !!s.voyages.v?.own;
   travel.heldBy = () => (s.voyages.active ? (s.voyages.v?.kind === 'caravan' ? 'You are with a caravan: the way can be planned, but not walked until it comes in.' : 'You are at sea: the way can be planned, but not walked until the ship comes in.') : s.heldWhy());
   travel.onStep = (st) => {
-    const extra = s.practice.travelStep(st, s.invSlow());
+    // (In the saddle, it is the mount that goes: game/travel/riding.ts.)
+    const extra = s.riding.on ? s.riding.travelStep(st) : s.practice.travelStep(st, s.invSlow());
     s.justice.roadside(st);
     s.events.roadside(st);
     s.traces.passed();

@@ -751,6 +751,8 @@ const T: Record<string, Paint> = {
     s.line(3, 4, 2, 2, hex('#7a6450'));
     s.line(4, 4, 5, 2, hex('#7a6450'));
   }),
+  riding_horse: and(beast('#7c5230', '#a87848', 1.05, true), (s) => s.rect(7, 4, 4, 3, hex('#8a2e22'))), pony: and(beast('#b0905c', '#d8c49a', 0.9, true), (s) => s.rect(7, 5, 4, 3, hex('#3e5a3a'))),
+  camel: and(beast('#c49a62', '#e0c088', 1.05, true), (s) => s.rect(7, 2, 4, 4, hex('#b8482e'))), riding_reindeer: and(beast('#83725e', '#ece6d8', 0.95, true), (s) => s.rect(7, 4, 4, 3, hex('#2e5a7a'))),
   handcart: (s) => {
     for (const y of [2, 12]) s.rect(4, y, 5, 2, ramp(DARKWOOD)[2]);
     s.rect(2, 4, 9, 8, ramp(WOOD)[3]);

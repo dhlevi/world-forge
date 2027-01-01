@@ -83,8 +83,9 @@ export class WeatherService {
   }
 
   /** The climate where it is: the warmest and coldest months' means (°C). */
-  get climate(): { warm: number; cold: number } {
-    return { warm: this.place.warm, cold: this.place.cold };
+  get climate(): PlaceClimate {
+    const { lon: _lon, lat: _lat, ...c } = this.place;
+    return c;
   }
 
   /** The place and its climate, to reckon its weather by when the wanderer has gone from it (game/field/farming.ts). */

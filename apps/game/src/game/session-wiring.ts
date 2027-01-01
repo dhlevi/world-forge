@@ -5,6 +5,8 @@
  * the rest. The session builds its parts, then calls these (game/session.ts, the constructor); each
  * hook is a closure, so the order among them does not matter.
  */
+import { BEASTS } from './economy/train';
+import { isMount } from '../rules/mounts';
 import { noticeAt } from './quests/deeds';
 import { dares } from '../rules/threat';
 import { setHelp } from '../actors/checks';
@@ -39,7 +41,14 @@ export function wireGame(ps: PlaySession): void {
   const game = ps.game;
     // The game's hooks: what slows the wanderer, what they carry for light, what happens as time passes.
     game.crawling = () => !!ps.health()?.crawling();
-    game.loadSlow = () => ps.invSlow() * ps.train.slow() * ps.hauling.slow() * (ps.needs()?.slow() ?? 1) * (ps.health()?.slow() ?? 1) * ps.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * ps.magic.haste() * ps.shapes.pace() * ps.alchemy.slow();
+    game.loadSlow = (st) => {
+      // In the saddle, the mount's pace, whatever its rider carries or suffers (game/travel/riding.ts).
+      const ride = ps.riding.pace(st);
+      return ride !== null ? ride * ps.train.slow() * ps.hauling.slow() : ps.invSlow() * ps.train.slow() * ps.hauling.slow() * (ps.needs()?.slow() ?? 1) * (ps.health()?.slow() ?? 1) * ps.footing.groundSlow() * (game.sneaking ? 1.6 : 1) * ps.magic.haste() * ps.shapes.pace() * ps.alchemy.slow();
+    };
+    game.mounted = () => (ps.riding.on ? BEASTS[ps.riding.on.kind].art : null);
+    game.balks = (x, y, quiet) => ps.riding.balks(x, y, quiet);
+    ps.train.words = (b) => (isMount(b.kind) ? ps.riding.words(b) : null);
     game.carriedLight = () => {
       const it = ps.heldLight();
       return Math.max(it ? LIGHT_REACH[it.def] ?? 3 : 0, ps.magic.light());
@@ -103,6 +112,7 @@ export function wireGame(ps: PlaySession): void {
         ps.footholds.stepped(x, y, z);
       }
       ps.train.stepped(x, y, z);
+      ps.riding.stepped(x, y);
       ps.stock.stepped(x, y, z);
       ps.hauling.stepped(x, y, z);
       if (z === null) {
@@ -138,7 +148,7 @@ export function wireBubble(ps: PlaySession): void {
       }), 'the deep');
     };
     // The people kept in the world beyond the worker's: those of events, and those escorted.
-    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.aftermath.people(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.cataclysm.master.people(), ...ps.fey.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
+    ps.people.extra = () => [...ps.caravanFight.people(), ...ps.deck.people(), ...ps.events.people(), ...ps.aftermath.people(), ...ps.soldiering.people(), ...ps.quests.wards(), ...ps.menaces.people(), ...ps.cataclysm.master.people(), ...ps.fey.people(), ...ps.hands.people(), ...ps.contracts.people(), ...ps.company.people(), ...ps.neighbours.people(), ...ps.dwellers.people(), ...ps.politics.people(), ...ps.ties.people()];
     ps.people.onChange = () => {
       if (ps.state.mode === 'local') ps.redraw();
     };

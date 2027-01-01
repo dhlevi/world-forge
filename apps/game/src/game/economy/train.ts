@@ -23,9 +23,10 @@ import { GROUND_TILES } from '@worldforge/core/local/tiles';
 import type { Game } from '../game';
 import type { Justice } from '../law/justice';
 import { chebXY } from '../../util';
+import type { MountState } from '../../rules/mounts';
 import { facingOf } from '../../world/beast-fights';
 
-export type BeastKind = 'mule' | 'cart' | 'sledge';
+export type BeastKind = 'mule' | 'cart' | 'sledge' | 'horse' | 'pony' | 'camel' | 'reindeer';
 
 export interface BeastDef {
   name: string;
@@ -43,6 +44,11 @@ export const BEASTS: Record<BeastKind, BeastDef> = {
   mule: { name: 'pack mule', item: 'pack_mule', kg: 100, litres: 160, art: 'donkey', hold: 'packs' },
   cart: { name: 'handcart', item: 'handcart', kg: 200, litres: 300, art: 'handcart', hold: 'bed' },
   sledge: { name: 'sledge', item: 'sledge', kg: 350, litres: 550, art: 'sledge', hold: 'bed' },
+  // To ride (rules/mounts.ts), with bags at the saddle.
+  horse: { name: 'horse', item: 'riding_horse', kg: 50, litres: 70, art: 'horse', hold: 'saddlebags' },
+  pony: { name: 'pony', item: 'pony', kg: 40, litres: 60, art: 'wild_horse', hold: 'saddlebags' },
+  camel: { name: 'camel', item: 'camel', kg: 90, litres: 140, art: 'camel', hold: 'saddlebags' },
+  reindeer: { name: 'reindeer', item: 'riding_reindeer', kg: 35, litres: 50, art: 'reindeer', hold: 'saddlebags' },
 };
 export const BEAST_BY_ITEM = new Map(Object.entries(BEASTS).map(([k, d]) => [d.item, k as BeastKind]));
 
@@ -70,10 +76,14 @@ export interface Beast {
   town: boolean;
   /** Its load (kept at the tile 0, 0 of a store of its own). */
   store: Ground;
+  /** How it is, if it can be ridden; and how good the grazing was where it was left (game/travel/riding.ts). */
+  m?: MountState;
+  grass?: number;
 }
 
 export interface TrainData {
-  beasts: { id: string; kind: BeastKind; x: number; y: number; z: number | null; facing: Beast['facing']; tied: boolean; since: number; town: boolean; cargo: Item[] }[];
+  beasts: { id: string; kind: BeastKind; x: number; y: number; z: number | null; facing: Beast['facing']; tied: boolean; since: number; town: boolean; cargo: Item[]; m?: MountState; grass?: number }[];
+  ridden?: string;
   lost?: { name: string; x: number; y: number; z: number | null }[];
   n?: number;
 }
@@ -93,6 +103,8 @@ export class Train {
   /** Where the wanderer last stood (for those following to step into). */
   private last: { x: number; y: number; z: number | null } | null = null;
   private n = 0;
+  /** The one the wanderer rides (game/travel/riding.ts). */
+  ridden: string | null = null;
   private hourDone = -1;
 
   constructor(private readonly s: TrainCtx) {}
@@ -107,7 +119,7 @@ export class Train {
   }
 
   following(): Beast[] {
-    return this.beasts.filter((b) => !b.tied);
+    return this.beasts.filter((b) => !b.tied && !b.m?.stall);
   }
 
   /** Whether a beast can stand on a tile: open, and not deep water. */
@@ -129,6 +141,17 @@ export class Train {
     return [x, y];
   }
 
+  canStand(x: number, y: number, z: number | null): boolean {
+    return this.standable(x, y, z);
+  }
+  /** One set down on a free tile beside the wanderer. */
+  beside1(b: Beast): void {
+    const g = this.g;
+    if (this.s.state.mode === 'local') [b.x, b.y] = this.besideFree(g.px, g.py, g.z, new Set([`${g.px},${g.py}`, ...this.beasts.filter((q) => q !== b).map((q) => `${q.x},${q.y}`)]));
+    else [b.x, b.y] = [g.px, g.py];
+    b.z = g.z;
+  }
+
   /** A beast bought: it stands beside the wanderer, following. */
   add(kind: BeastKind): Beast {
     const g = this.g;
@@ -143,14 +166,14 @@ export class Train {
   beside(): Beast[] {
     const g = this.g;
     if (this.s.state.mode !== 'local') return [];
-    return this.beasts.filter((b) => b.z === g.z && chebXY(b.x, b.y, g.px, g.py) <= 1);
+    return this.beasts.filter((b) => b.z === g.z && !b.m?.stall && chebXY(b.x, b.y, g.px, g.py) <= 1);
   }
 
   /** The beasts near the wanderer (at a market: their loads to buy into and sell from). */
   near(r = 4): Beast[] {
     const g = this.g;
     if (this.s.state.mode !== 'local') return [];
-    return this.beasts.filter((b) => b.z === g.z && chebXY(b.x, b.y, g.px, g.py) <= r);
+    return this.beasts.filter((b) => b.z === g.z && !b.m?.stall && chebXY(b.x, b.y, g.px, g.py) <= r);
   }
 
   /** A beast's place in the inventory (a virtual tile), and back. */
@@ -187,7 +210,7 @@ export class Train {
   /** Leads a beast on (it follows), or leaves it tied where it stands. */
   lead(b: Beast): void {
     b.tied = false;
-    this.g.say(b.kind === 'mule' ? `You take ${this.the(b)}'s lead.` : `You take up ${this.the(b)}.`);
+    this.g.say(b.kind !== 'cart' && b.kind !== 'sledge' ? `You take ${this.the(b)}'s lead.` : `You take up ${this.the(b)}.`);
   }
 
   tie(b: Beast, why?: string): void {
@@ -195,14 +218,14 @@ export class Train {
     b.tied = true;
     b.since = this.g.time;
     b.town = !!this.s.justice.settlement();
-    this.g.say(why ?? `You leave ${this.the(b)} here${b.kind === 'mule' ? ', tied' : ''}.`);
+    this.g.say(why ?? `You leave ${this.the(b)} here${b.kind !== 'cart' && b.kind !== 'sledge' ? ', tied' : ''}.`);
   }
 
   /** Slower for a handcart pushed or a sledge drawn: on foot, and less on the road. */
   slow(): number {
     const kinds = new Set(this.following().map((b) => b.kind)), local = this.s.state.mode === 'local';
     const cart = kinds.has('cart') ? (local ? CART_SLOW : CART_ROAD_SLOW) : 1;
-    const sledge = kinds.has('sledge') ? 1 + ((this.snowy() ? SLEDGE_SNOW : local ? SLEDGE_SLOW : SLEDGE_ROAD_SLOW) - 1) * (kinds.has('mule') ? SLEDGE_MULE : 1) : 1;
+    const sledge = kinds.has('sledge') ? 1 + ((this.snowy() ? SLEDGE_SNOW : local ? SLEDGE_SLOW : SLEDGE_ROAD_SLOW) - 1) * (['mule', 'horse', 'pony', 'camel', 'reindeer'].some((k) => kinds.has(k as BeastKind)) ? SLEDGE_MULE : 1) : 1;
     return cart * sledge;
   }
 
@@ -224,6 +247,7 @@ export class Train {
     if (!prev || !this.beasts.length) return;
     let to = prev;
     for (const b of this.following()) {
+      if (b.id === this.ridden) continue;
       const from = { x: b.x, y: b.y, z: b.z };
       const walked = to.z === z && b.z === to.z && chebXY(prev.x, prev.y, x, y) <= 1 && chebXY(b.x, b.y, to.x, to.y) <= 2;
       if (!walked || !this.standable(to.x, to.y, to.z)) {
@@ -243,6 +267,10 @@ export class Train {
     this.last = { x: g.px, y: g.py, z: g.z };
     const taken = new Set([`${g.px},${g.py}`]);
     for (const b of this.following()) {
+      if (b.id === this.ridden) {
+        [b.x, b.y, b.z] = [g.px, g.py, g.z];
+        continue;
+      }
       [b.x, b.y] = this.besideFree(g.px, g.py, g.z, taken);
       b.z = g.z;
       taken.add(`${b.x},${b.y}`);
@@ -263,7 +291,7 @@ export class Train {
     for (let k = from; k <= h; k++) {
       const night = ((k % 24) + 24) % 24 < 6 || ((k % 24) + 24) % 24 >= 21;
       for (const b of [...this.beasts]) {
-        if (!b.tied || g.time - b.since < THEFT_AFTER_H * 3600) continue;
+        if (!b.tied || b.m?.stall || g.time - b.since < THEFT_AFTER_H * 3600) continue;
         const seen = this.s.state.mode === 'local' && b.z === g.z && chebXY(b.x, b.y, g.px, g.py) <= 12 && g.isVisible(b.x, b.y);
         if (seen) continue;
         const p = (b.town ? THEFT_TOWN : THEFT_WILD) * (night ? 2 : 1);
@@ -284,25 +312,30 @@ export class Train {
     }
   }
 
+  /** How one that can be ridden is, in words (game/travel/riding.ts). */
+  words: (b: Beast) => string[] | null = () => null;
+
   /** A beast of the wanderer's at a tile, in words (for looking). */
   describe(x: number, y: number): string[] | null {
     const b = this.s.state.mode === 'local' ? this.beasts.find((q) => q.x === x && q.y === y && q.z === this.g.z) : undefined;
     if (!b) return null;
-    const l = this.load(b), d = BEASTS[b.kind];
+    const l = this.load(b), d = BEASTS[b.kind], own = this.words(b);
+    if (own) return [...own, b.id === this.ridden ? 'You are riding it.' : b.tied ? 'Tied here.' : 'Following you.'];
     return [`Your ${d.name}${b.tied ? (b.kind === 'mule' ? ', tied here' : ', left here') : ', following you'}.`, `It carries ${Math.round(l.kg)} of ${d.kg} kg.`];
   }
 
   /** The beasts to draw (on the wanderer's level, on the local map). */
   shown(): { x: number; y: number; facing: Beast['facing']; art: string }[] {
     if (this.s.state.mode !== 'local') return [];
-    return this.beasts.filter((b) => b.z === this.g.z).map((b) => ({ x: b.x, y: b.y, facing: b.facing, art: BEASTS[b.kind].art }));
+    return this.beasts.filter((b) => b.z === this.g.z && !b.m?.stall && b.id !== this.ridden).map((b) => ({ x: b.x, y: b.y, facing: b.facing, art: BEASTS[b.kind].art }));
   }
 
   export(): TrainData {
     return {
-      beasts: this.beasts.map((b) => ({ id: b.id, kind: b.kind, x: b.x, y: b.y, z: b.z, facing: b.facing, tied: b.tied, since: b.since, town: b.town, cargo: b.store.all(0, 0).map((i) => ({ ...i, loc: i.loc ? { ...i.loc } : undefined })) })),
+      beasts: this.beasts.map((b) => ({ id: b.id, kind: b.kind, x: b.x, y: b.y, z: b.z, facing: b.facing, tied: b.tied, since: b.since, town: b.town, cargo: b.store.all(0, 0).map((i) => ({ ...i, loc: i.loc ? { ...i.loc } : undefined })), ...(b.m ? { m: { ...b.m } } : {}), ...(b.grass !== undefined ? { grass: b.grass } : {}) })),
       lost: this.lost.slice(-10),
       n: this.n,
+      ...(this.ridden ? { ridden: this.ridden } : {}),
     };
   }
 
@@ -310,12 +343,14 @@ export class Train {
     this.beasts = [];
     this.lost = [];
     this.last = null;
+    this.ridden = null;
     if (!d) return;
     this.n = d.n ?? d.beasts.length;
+    this.ridden = d.ridden && d.beasts.some((b) => b.id === d.ridden) ? d.ridden : null;
     for (const x of d.beasts) {
       const store = new Ground();
       if (x.cargo.length) store.import([[0, 0, x.cargo]]);
-      this.beasts.push({ id: x.id, kind: x.kind, x: x.x, y: x.y, z: x.z, facing: x.facing, tied: x.tied, since: x.since, town: x.town, store });
+      this.beasts.push({ id: x.id, kind: x.kind, x: x.x, y: x.y, z: x.z, facing: x.facing, tied: x.tied, since: x.since, town: x.town, store, ...(x.m ? { m: { ...x.m } } : {}), ...(x.grass !== undefined ? { grass: x.grass } : {}) });
     }
     this.lost = d.lost ?? [];
   }

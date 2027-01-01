@@ -84,6 +84,8 @@ export class Campaigns {
   /** A town fallen, sacked or not; and the villages about one raided (game/war/aftermath.ts). */
   onFall: (m: MarketNode, sacked: boolean) => void = () => {};
   onRaid: (m: MarketNode) => void = () => {};
+  /** An army has fought, in the field or at a wall, and by which town (game/war/soldiering.ts). */
+  onFought: (a: Army, won: boolean, town: string) => void = () => {};
 
   constructor(private readonly s: Pick<PlaySession, 'game' | 'realms' | 'markets' | 'travel' | 'o'>) {
     s.realms.strain = (w) => this.strain(w);
@@ -340,6 +342,7 @@ export class Campaigns {
     if (!W.stormToday(a.men, a.spirit, s.garrison, days, r('storm'))) return;
     const won = r('carried') < W.stormChance(a.men, a.spirit, s.garrison);
     this.loses(a, won ? W.STORM.won : W.STORM.lost);
+    this.onFought(a, won, m.name);
     if (won) return this.falls(a, m, day, r('sack') < W.SACK.storm, 'stormed');
     a.spirit = Math.max(0, a.spirit - 15);
     s.garrison = Math.round(s.garrison * 0.85);
@@ -402,6 +405,7 @@ export class Campaigns {
     win.spirit = Math.min(95, win.spirit + 10);
     lose.spirit = Math.max(5, lose.spirit - 28);
     this.tell(day, m, `There has been a battle ${a.to ? `on the road from ${m.name}` : `before ${m.name}`}, ${men > 12000 ? 'the greatest in living memory' : men > 4000 ? 'a great one' : 'a small, hard one'}: ${this.name(win.realm)} has the field, and ${this.name(lose.realm)} left its dead on it.${lifted ? ` The siege of ${lifted} is broken.` : ''}`);
+    for (const x of [win, lose]) this.onFought(x, x === win, m.name);
     if (lose.men < W.LEAST_MEN) return this.gone(lose, day);
     if (lose.siege) this.rise(lose);
     lose.home = true;
@@ -499,6 +503,31 @@ export class Campaigns {
     const f = Math.max(0, Math.min(1, (this.s.game.time - a.to.left) / Math.max(1, a.to.arrives - a.to.left)));
     return { lon: m.lon + (to.lon - m.lon) * f, lat: m.lat + (to.lat - m.lat) * f };
   }
+  by(id: string): Army | undefined {
+    return this.d.armies.find((a) => a.id === id);
+  }
+  /**
+   * Where an army's camp is: outside the walls of the town it is at, by one of its roads; or where it has halted for the day, on the
+   * march (at sea, nowhere). Its key changes when it is pitched anew.
+   */
+  camp(a: Army): { lon: number; lat: number; key: string } | null {
+    const m = this.node(a.at), day = Math.floor(this.s.game.time / DAY);
+    if (!m) return null;
+    const by = (x: MarketNode, km: number): { lon: number; lat: number } => {
+      const d = Math.max(0.1, kmBetween(m.lon, m.lat, x.lon, x.lat)), f = Math.min(0.5, km / d);
+      return { lon: m.lon + (x.lon - m.lon) * f, lat: m.lat + (x.lat - m.lat) * f };
+    };
+    const out = 0.7 + Math.sqrt(m.pop) / 110, to = a.to && this.node(a.to.id);
+    if (a.to && to) {
+      const i = this.s.markets.indexOf(to.id);
+      if (m.nb.some(([j, , sea]) => j === i && sea)) return null;
+      const d = Math.max(0.1, kmBetween(m.lon, m.lat, to.lon, to.lat)), f = (day * DAY - a.to.left) / Math.max(1, a.to.arrives - a.to.left);
+      const km = Math.min(Math.max(out, d * f), Math.max(out, d - 0.7 - Math.sqrt(to.pop) / 110)), g = Math.min(1, km / d);
+      return { lon: m.lon + (to.lon - m.lon) * g, lat: m.lat + (to.lat - m.lat) * g, key: `${m.id}>${to.id}:${day}` };
+    }
+    const roads = m.nb.filter(([j, , sea]) => !sea && this.nodes[j]), r = roads[hashString(`${a.id}#${m.id}#camp`) % Math.max(1, roads.length)], at = r ? by(this.nodes[r[0]], out) : { lon: m.lon, lat: m.lat - out / 110.5 };
+    return { ...at, key: `${m.id}${a.siege ? '!' : ''}` };
+  }
   /** How long an army has sat before a town. */
   private sat(a: Army): string {
     const d = Math.floor((this.s.game.time - a.siege!.since) / DAY);
@@ -527,9 +556,13 @@ export class Campaigns {
   private strength(a: Army): string {
     return `some ${(Math.max(1, Math.round(a.men / 100)) * 100).toLocaleString()} men`;
   }
+  private pitched(a: Army): { lon: number; lat: number } {
+    const { lon, lat } = this.camp(a) ?? this.where(a);
+    return { lon, lat };
+  }
   /** The armies about, for the travel map. */
   destinations(): { id: string; name: string; note: string; lon: number; lat: number }[] {
-    return this.seen().map((a) => ({ id: `army:${a.id}`, name: `An army of ${this.name(a.realm)}`, note: `${this.strength(a)} under ${a.by}, ${this.doing(a)}`, ...this.where(a) }));
+    return this.seen().map((a) => ({ id: `army:${a.id}`, name: `An army of ${this.name(a.realm)}`, note: `${this.strength(a)} under ${a.by}, ${this.doing(a)}`, ...this.pitched(a) }));
   }
   /** The wars of the realm the wanderer is in, for the journal. */
   known(): { id: string; name: string; who: string; word: string; lines: string[] }[] {

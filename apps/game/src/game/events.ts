@@ -68,8 +68,8 @@ const KINDS: Record<EventKind, EventKindDef> = {
   guest: GUEST, beggar: BEGGAR, hawker: HAWKER, raiders: RAIDERS, taxman: TAXMAN, bailiffs: BAILIFFS, settlers: SETTLERS,
 };
 
-/** So near an army of the wars, the camp met is its own; and how readily. */
-const CAMPED_KM = 6, CAMPED_W = 40;
+/** So near an army of the wars, the patrols met are its own; and how much the oftener. */
+const CAMPED_KM = 6, CAMPED_X = 3;
 export type EventKind = 'cart' | 'wounded' | 'wolfboy' | 'pedlar' | 'rival' | 'feud' | 'messenger' | 'thief' | 'brawl' | 'fire' | 'festival' | 'caravan' | 'lost' | 'cry' | 'drunk' | 'collector' | 'patrol' | 'camp' | 'wardens' | 'pilgrims' | 'hunters' | 'slayers' | 'guest' | 'beggar' | 'hawker' | 'raiders' | 'taxman' | 'bailiffs' | 'settlers' | 'adventurer' | 'comrade' | 'refugees' | Caller;
 type Where = 'road' | 'wilds' | 'town';
 
@@ -202,11 +202,12 @@ export class Events {
     const war = this.warHere();
     if (war && where !== 'town') {
       for (const k of ['patrol', 'camp'] as const) {
-        // (By a real army, its camp: game/war/campaigns.ts.)
-        const camped = k === 'camp' && !!this.s.campaigns.near(CAMPED_KM);
+        // (By a real army there is its own camp: game/war/soldiering.ts; and the more of its patrols.)
+        const camped = !!this.s.campaigns.near(CAMPED_KM);
+        if (k === 'camp' && camped) continue;
         if ((this.last[k] ?? -1e12) > now - (camped ? 0.5 : k === 'camp' ? AGAIN_D : 1) * 86400) continue;
         if (k === 'patrol' && where !== 'road') continue;
-        out.push([k, camped ? CAMPED_W : WAR_W[k]]);
+        out.push([k, WAR_W[k] * (camped ? CAMPED_X : 1)]);
       }
     }
     // The road's other wayfarers (backlog T1, 17 December 2026): its wardens where the realm is at

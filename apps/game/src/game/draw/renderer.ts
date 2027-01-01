@@ -129,6 +129,9 @@ export class Renderer {
   /** The look of the hour and season: the sky's colour, snow lying (cm), the season. */
   look: { sky: number; snowCm: number; season: Season; light: number; wet?: GroundWet | null } = { sky: 0xffffff, snowCm: 0, season: 'summer', light: 1 };
   private player = new Sprite();
+  /** The mount under the wanderer (game/travel/riding.ts), and how it is drawn. */
+  private saddle = new Sprite();
+  private steed: { stand: ReturnType<Tileset['animalLook']>; walk: ReturnType<Tileset['animalLook']>; x: number; y: number } | null = null;
   /** The people about (world/population.ts), a pool of sprites among the objects. */
   private folk: Sprite[] = [];
   /** The animals (world/fauna.ts): on the ground among the objects; birds aloft or perched over the trees, with their shadows. */
@@ -201,7 +204,7 @@ export class Renderer {
     this.solidTex = this.solidTexture();
     this.bubbleLayer.addChild(this.bubbleG);
     this.fxLayer.addChild(this.bubbleLayer);
-    this.objects.addChild(this.player);
+    this.objects.addChild(this.saddle, this.player);
     this.app.ticker.add(this.animate);
     this.itemLook = { tex: [this.glyphTexture('*', '#f3d27a')], ms: 0, dx: 0, dy: 0, tint: 0xffffff };
     this.app.stage.eventMode = 'static';
@@ -278,6 +281,13 @@ export class Renderer {
     const lx = lunge && lunge.kind === 'lunge' ? Math.sin(Math.PI * lk) * lunge.dx * T * 0.35 : 0, ly = lunge && lunge.kind === 'lunge' ? Math.sin(Math.PI * lk) * lunge.dy * T * 0.35 : 0;
     this.player.x = me.x - ox + look.dx + (me.flip ? tex.frame.width : 0) + lx;
     this.player.y = me.y - oy + look.dy + ly;
+    const st = this.steed;
+    if (!st) return;
+    const { look: l, flip } = this.slide ? st.walk : st.stand, tx = l.tex[l.tex.length > 1 ? Math.floor(now / l.ms) % l.tex.length : 0];
+    if (this.saddle.texture !== tx) this.saddle.texture = tx;
+    this.saddle.scale.x = flip ? -1 : 1;
+    this.saddle.x = st.x - ox + l.dx + (flip ? tx.frame.width : 0) + lx;
+    this.saddle.y = st.y - oy + l.dy + ly;
   }
 
   /**
@@ -504,7 +514,7 @@ export class Renderer {
     this.canopy.removeChildren();
     this.cs = [];
     this.rs = [];
-    this.objects.addChild(this.player);
+    this.objects.addChild(this.saddle, this.player);
     for (const e of this.extras) this.objects.addChild(e.sprite);
     for (const f of this.folk) this.objects.addChild(f);
     for (const b of this.beasts) this.objects.addChild(b);
@@ -1071,9 +1081,15 @@ export class Renderer {
     const spec = game.figure();
     const stand = this.figures.look(spec, game.facing, false), walk = this.figures.look(spec, game.facing, true);
     // Up a tree or on a wall (game/field/climbing.ts): drawn raised, over the tree's crown.
-    const lift = game.aloft ? Math.round(TILE_PX * 0.6) : 0;
+    const mount = this.view === 0 && !game.aloft ? game.mounted() : null, lift = game.aloft ? Math.round(TILE_PX * 0.6) : mount ? Math.round(TILE_PX * 0.5) : 0;
     this.me = { x: (game.px + this.ox) * TILE_PX, y: (game.py + this.oy) * TILE_PX - lift, facing: game.facing, flip: false, standing: stand, walking: walk };
     this.player.zIndex = (game.py + this.oy) * 2 + 1 + (game.aloft ? 1000 : 0);
+    // In the saddle (game/travel/riding.ts): the mount under them, a little behind in the row.
+    this.saddle.visible = !!mount;
+    if (mount) {
+      this.steed = { stand: this.tiles.animalLook(mount, game.facing, false, false), walk: this.tiles.animalLook(mount, game.facing, true, false), x: this.me.x, y: this.me.y + lift };
+      this.saddle.zIndex = this.player.zIndex - 0.5;
+    } else this.steed = null;
     // In a beast's form (game/magic/shapes.ts), the wanderer is drawn among the beasts instead.
     this.player.visible = !game.shapeOf();
     this.place(performance.now());

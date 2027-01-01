@@ -224,6 +224,17 @@ export class PlayScreen extends Screen {
       this.manager?.push(new ShipScreen(this));
       return true;
     }
+    // Up into the saddle, or down; and in it, a gallop where one on foot would sneak (game/travel/riding.ts).
+    if (e.code === 'KeyT' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && this.session.state.mode === 'local') {
+      this.session.riding.toggle();
+      this.session.redraw();
+      return true;
+    }
+    if (e.code === 'KeyS' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player && this.session.state.mode === 'local' && this.session.riding.on) {
+      this.session.riding.gallop();
+      this.session.redraw();
+      return true;
+    }
     if (e.code === 'KeyG' && e.shiftKey && !e.ctrlKey && !e.metaKey && this.player) {
       this.showGroom();
       return true;

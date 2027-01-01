@@ -66,6 +66,11 @@ const SETS: Record<string, [number, number, string][]> = {
   court: [[0, -2, 'throne'], [1, -1, 'urn'], ...([-6, -3, 3, 6] as number[]).flatMap((x): [number, number, string][] => [[x, -4, 'pillar'], [x, 0, 'pillar'], [x, 4, 'pillar']]), [-4, -3, 'candle'], [4, -3, 'candle'], [-4, 2, 'candle'], [4, 2, 'candle'], [-5, 7, 'tomb'], [5, 7, 'tomb']],
   // (A ring the faeries keep: game/fey/courts.ts.)
   ring: [[3, 0], [3, 1], [2, 2], [1, 3], [0, 3], [-1, 3], [-2, 2], [-3, 1], [-3, 0], [-3, -1], [-2, -2], [-1, -3], [0, -3], [1, -3], [2, -2], [3, -1]].map(([x, y]): [number, number, string] => [x, y, 'mushrooms']),
+  // (An army's: game/war/soldiering.ts.)
+  army: [
+    ...[-9, -6].flatMap((y) => [-12, -9, -6, -3, 3, 6, 9, 12].map((x): [number, number, string] => [x, y, 'tent'])), ...[-3, 0, 3, 6].flatMap((y) => [-12, -10, 10, 12].map((x): [number, number, string] => [x, y, 'tent'])),
+    [0, 0, 'campfire'], [-6, 3, 'campfire'], [6, 3, 'campfire'], [-6, -3, 'campfire'], [6, -3, 'campfire'], [0, -6, 'tent'], [2, -4, 'rack'], [-2, -4, 'rack'], [-3, 9, 'wagon'], [1, 9, 'wagon'], [8, 9, 'wagon'], [-1, 8, 'crate'], [4, 9, 'barrel'], [5, 9, 'sack'], [3, 8, 'crate'],
+  ],
   store: [[0, 0, 'campfire'], [-2, 0, 'bedroll'], [2, 0, 'bedroll'], [-6, 4, 'crate'], [0, 7, 'barrel'], [6, 5, 'crate'], [6, -6, 'wagon']],
 };
 /** The things of a store that are burnt or spoilt. */
@@ -223,7 +228,7 @@ export const protect: TurnCheck = (e, q, k) => {
     g.say(`You take up your watch at ${name}. It must be kept for ${num(Math.round(len / 3600))} hours.`);
   }
   // Those who hold it with the wanderer.
-  if (k.allies && !k.mates) k.mates = Array.from({ length: k.allies }, (_, i) => ({ ...someone(e, `${q.id}:${k.id}`, 'mate', i, q.template.startsWith('sv_') ? 'spearman' : 'townsman with a spear', { x: at.x - 1 + 2 * i, y: at.y + 2, z: null }), skill: 32 }));
+  if (k.allies && !k.mates) k.mates = Array.from({ length: k.allies }, (_, i) => ({ ...someone(e, `${q.id}:${k.id}`, 'mate', i, /^(sv|ar)_/.test(q.template) ? 'spearman' : 'townsman with a spear', { x: at.x - 1 + 2 * i, y: at.y + 2, z: null }), skill: 32 }));
   if (here) for (const p of k.mates ?? []) {
     if (e.s.people.dead.has(p.id) || residentOf(e, p.id)?.present) continue;
     const inv = e.s.people.bring(p, g, p.at!, 0, 2, () => g.dice.random())?.actor.get(Inventory);

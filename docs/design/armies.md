@@ -18,7 +18,7 @@ Design, from play and the player's answers (31 December 2026). Backlog N65, and 
 |---|---|---|
 | A1 | **The wars on the ground:** armies on the map, battles, sieges, towns taken, realms ended and made. **Built.** | L |
 | A2 | **What a war leaves:** the towns and villages themselves: gates shut in a siege, burnt quarters after a sack, a new lord's guards and law, villages burnt that heal or are left; refugees on the roads, and the people the wanderer knows among them, who settle elsewhere and can be found again. **Built.** | L |
-| A3 | **Mounts:** a horse (or the country's own beast) bought, hired, kept and ridden, on the local map and the travel map; the Riding skill; fighting from the saddle | L |
+| A3 | **Mounts:** a horse (or the country's own beast) bought, hired, kept and ridden, on the local map and the travel map; the Riding skill; fighting from the saddle. **Built.** | L |
 | A4 | **In an army:** camps that are really there, to walk into; taking service, ranks and pay, orders; the mercenary's contract and the messenger's errands; leaving, and deserting | L |
 | A5 | **Battles and sieges:** the wanderer's corner of the field, the rest reckoned, and the moments played in a window; walls stormed and held | XL |
 | A6 | **Command:** men of one's own on the map; a great foe's lieutenant with a real command. Then N66. | L |
@@ -78,3 +78,74 @@ happened as the map comes, so the save holds none of it; only the people the wan
 - **On the travel map:** burnt villages and sacked towns within 60 km.
 
 Not yet: a new lord's arms over the gate; work of rebuilding, or of bringing the lost home; a siege seen from the wall (A5).
+
+## A3, mounts, as built (31 December 2026)
+
+Decided by the player: horses in most places, camels in deserts, reindeer in the far north, ponies and mules for the cheap and slow; feed and
+grooming needed on long journeys but no daily chores; charging, striking from above and being thrown now, and shooting or throwing from the
+saddle allowed with a penalty. Warhorses and mounted archery as a craft of its own come with battles (A5).
+
+`game/travel/riding.ts`, with its numbers in `rules/mounts.ts`. A mount is a beast of the train (economy.md, E2), so it follows, is tied, has
+bags and may be stolen as the pack mule is; and the pack mule can be ridden.
+
+| | Trot | Gallop | Road | Off it | Carries | Best on |
+|---|---|---|---|---|---|---|
+| Horse | 0.50 | 0.24 | 0.62 | 0.78 | 135 kg | roads |
+| Pony | 0.62 | 0.34 | 0.72 | 0.76 | 100 kg | poor grazing |
+| Mule | 0.72 | 0.46 | 0.76 | 0.78 | 150 kg | loads |
+| Camel | 0.56 | 0.30 | 0.68 | 0.72 | 180 kg | sand |
+| Reindeer | 0.64 | 0.33 | 0.74 | 0.74 | 95 kg | snow |
+
+(The time taken, against walking. What it carries is its rider, their pack and its bags.)
+
+- **Riding.** Shift+T up and down; Shift+S in the saddle a gallop, which costs its wind. The rider's own load, wounds and tiredness do not
+  slow it. At a door one gets down and it waits outside. It refuses deep water and cliffs. A fence or a hedge is jumped by a check of Riding.
+  With friends on foot the party goes at their pace, unless there is a spare mount for each.
+- **Keeping.** It grazes when it stands on grass (camels find some in the desert, reindeer under snow); hay, grain, roots and apples feed it
+  elsewhere. Fed, its wind and its coat each fall as it is ridden; poor in any, it slows and may go lame for 3 to 9 days, when it must be led.
+  Rubbing down takes twenty minutes, and is wanted after about three days of riding. Left quite without food it starves in a few days.
+- **In a fight.** +8 to strike one and +6 to be missed, less an unsteady seat under 35 Riding. After four paces at a gallop straight at a foe the
+  blow is a charge: +12, and half as heavy again (nearly double with a spear). Shooting and throwing are 4 to 32 harder by Riding, and 12 more at a
+  gallop. Three blows in ten that land hurt the mount too. A wound may throw the rider (Riding, by the wound); the mount runs off a little way.
+- **The stables.** What the country breeds is sold and hired (a pledge of half its price, less so much a day; given back at any stables). They
+  keep one for 3 copper a night, out of reach of thieves, feed and groom it, see to one lame or hurt, and buy. A homestead's grown horse can be
+  saddled, and a horse turned out there again.
+- **Those who began with a horse or a mule** by their life (a knight's family, a drover) now have it: until now it was only a word on a list.
+
+Not yet: other people riding; saddles and barding as things of their own; breeding for the saddle; mounts in the city view.
+
+
+## A4, in an army, as built (31 December 2026)
+
+Decided by the player: a soldier enlists for a campaign season, with leave between actions and real consequences for deserting; a mercenary's
+contract is for one job or for the time they ask; promotion is by deeds and the officers' opinion, with Leadership needed for the higher ranks,
+and noble birth starts higher.
+
+`game/war/soldiering.ts`, with its numbers in `rules/soldiering.ts` and its orders in `game/quests/tpl-army.ts`.
+
+- **The camp.** Every army in the field has one to walk into (`Campaigns.camp`): outside the walls of the town it is at, by a road, or on the
+  march where it halted that day. Tents, fires and wagons; its marshal, a sergeant, twelve soldiers and a sutler who sells. It is on the travel
+  map within 60 km (160 for a siege). When the army moves the tents go and the ash stays. Kill the marshal, and a stranger has the army, which
+  loses heart. The camp of the wayside event is now only for a realm at war with no army near.
+- **Taken on** by the sergeant or the marshal; or at a barracks or keep of a realm at war, with 12 days to come up with the army.
+
+| | For | Pay | Gone without leave |
+|---|---|---|---|
+| Soldier | till winter (45 to 150 days) | by rank, 14 to 90 copper a week | desertion |
+| Hired | 14, 30 or 60 days, as asked | by skill at arms, about 30 a week, more for the longer | no pay, a bad name with the realm and with soldiers |
+| One job | the one job | half as much again as such work pays | nothing owed |
+
+- **Ranks:** soldier, corporal, sergeant (Leadership 20), ensign (32), captain (45). Minor gentry begin as sergeants, nobles as ensigns, and one
+  who was a soldier in the life before by the rank they had. From sergeant up, men may be taken on an order (2 to 5).
+- **Orders:** hold a picket, carry a dispatch, bring in grain, look at an enemy town; from corporal, spoil a store or fetch back a runaway; from
+  sergeant, free a prisoner. They help the army: its food, its spirit, the siege, the enemy's food. Villagers and the runaway can be warned, and
+  a lie told of it.
+- **Days in the ranks:** a day, or up to a week, which stops when something happens. One is fed, drilled and paid, and goes where the army goes.
+- **A battle or a storming** with the wanderer there is for now one check at arms, for deeds and a wound. A5 makes it a fight to walk into.
+- **Leave:** four days after each order, and eight for the asking every 24. Away past that one is called for after two days and a deserter after
+  seven: the charge, the patrols and the ways to clear it are those of quests.md, The deserter. Soldiers of the camp take a deserter too, or
+  take one back who comes of their own will.
+- **The end:** the term out, the peace, or a discharge bought for 90 copper, with what is owed paid. An army broken sends its men to another.
+- F8, The realms at war: go to the nearest camp, be given deeds and good opinion, be six days gone without leave.
+
+Not yet: an enemy's camp treats one who serves against it like anyone else; a flag for each realm; promotion read out before the company.

@@ -358,6 +358,7 @@ export class Quests implements QuestEngine {
     q.state = 'failed';
     this.fact(q, { act: 'gave-up' });
     this.s.service.failed(q);
+    this.s.soldiering.failed(q);
     this.s.cataclysm.master.failed(q);
     this.s.fey.courts.failed(q);
     this.dropItems(q);
@@ -636,6 +637,7 @@ export class Quests implements QuestEngine {
     }
     // Against a great foe, or for one (game/story/service.ts: whatever came of it, they hear).
     this.s.service.done(q);
+    this.s.soldiering.done(q);
     this.s.cataclysm.done(q);
     this.s.fey.courts.done(q);
     if (q.words.menace && cut > 0 && !q.template.startsWith('sv_')) this.s.menaces.helped(q.words.menace, q.template);
@@ -654,6 +656,7 @@ export class Quests implements QuestEngine {
     this.fact(q, { act: state, why });
     if (state !== 'waived') {
       this.s.service.failed(q);
+      this.s.soldiering.failed(q);
       this.s.cataclysm.master.failed(q);
       this.s.fey.courts.failed(q);
     }
