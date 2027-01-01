@@ -144,7 +144,7 @@ export class HomeWorld {
     if (st.fame < most) st.fame = Math.min(most, st.fame + fameDay(open, built, near));
     // Thieves, while no one is there to see.
     if (this.away(h) && now > h.founded + DAY) {
-      const hands = s.hands.list.some((x) => x.home === h.id && x.mode === 'stay') ? 1 : 0;
+      const hands = s.hands.list.some((x) => x.home === h.id && x.mode === 'stay') || s.marriage.keeps(h.id) ? 1 : 0;
       const r = this.rnd(h, 'thieves', day);
       if (r() < THIEF_DAY * (st.fame / 100) * (0.3 + open) * THIEF_GUARD ** (near + 2 * hands) * (s.stock.list.some((b) => b.home === h.id && STOCK[b.kind].watches) ? THIEF_GEESE : 1) * (s.hamlet.has(h.id, 'bell') ? THIEF_BELL : 1) * (s.contracts.guarding(h.id) ? GUARDED : 1)) this.thieved(h, st, r);
     }
@@ -207,6 +207,12 @@ export class HomeWorld {
     }
     // Come and gone, with no one there: he leaves word, and it grows.
     if (now > t.dueAt + TAX_WAIT_D * DAY && this.away(h)) {
+      // (The wanderer's husband or wife, at home, has it out of the jar: game/home/marriage.ts.)
+      const due = t.owed ?? this.assess(h);
+      if (this.s.marriage.pays(h.id, due)) {
+        this.settled(st);
+        return this.tell(st, `The tax-collector of ${st.land!.realm!.name} has been, and was given ${moneyText(due)} out of the jar, and a chair to drink something in.`);
+      }
       t.missed++;
       t.owed = Math.round((t.owed ?? this.assess(h)) * TAX_LATE);
       if (t.missed >= TAX_MISSES) {

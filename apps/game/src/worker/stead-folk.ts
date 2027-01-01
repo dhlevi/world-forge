@@ -81,7 +81,7 @@ export function steadPeople(seed: string, plan: SteadPlan, culture: number, time
     ];
     stops[5].from = stops[4].to;
     return {
-      id: `${id}#${i}`, name: p.name, given: p.given, female: p.female, age: p.age, culture, people: CULTURES[culture]?.people ?? 'the folk', trade: p.trade, role: p.role, traits: p.traits,
+      id: `${id}#${i}`, name: p.name, given: p.given, female: p.female, age: p.age, culture, people: CULTURES[culture]?.people ?? 'the folk', trade: p.trade, role: p.role, traits: p.traits, ...(/^(wife|husband)$/.test(p.role) || (p.role === 'head' && folk.some((x) => /^(wife|husband)$/.test(x.role))) ? { wed: true } : {}),
       means: 'poor', household: `the household of ${folk[0].name}`, homeId: id, homeKind: 'home', homeName: name, ties: [], template: young ? 'child' : 'craft', day,
       plan: stops, home: seat, at: (stops.find((s) => hour >= s.from && hour < s.to) ?? stops[0]).at, facing: 's',
       look: lookFor(seed, culture, p, 'plain', mulberry32(hashString(`${seed}#looks#${id}#${i}`))),

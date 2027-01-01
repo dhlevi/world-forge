@@ -138,6 +138,7 @@ import { Campaigns } from './war/campaigns';
 import { Aftermath } from './war/aftermath';
 import { Battles } from './war/battles';
 import type { Seen } from '../rules/values';
+import { Marriage } from './home/marriage';
 import { Conscience } from './wanderer/conscience';
 import { Crown } from './story/crown';
 import { Reign } from './story/reign';
@@ -602,7 +603,10 @@ export class PlaySession {
   did(what: Seen, k = 1): void {
     this.conscience.did(what, k);
     this.company.mind.saw(what, k);
+    this.marriage.hears(what, k);
   }
+  /** Courting, and the wanderer's marriage (game/home/marriage.ts). */
+  readonly marriage: Marriage = new Marriage(this);
   /** Who is hostile to whom, and whom each goes for (game/combat/threats.ts); harm gone astray, and the people's shots (game/combat/mishaps.ts). */
   readonly threats = new Threats(this);
   readonly mishaps = new Mishaps(this);
@@ -1323,6 +1327,7 @@ export class PlaySession {
       this.command.tick();
       this.reign.tick();
       this.crown.tick();
+      this.marriage.tick();
       this.sieges.tick();
       this.living.tick(t);
     },

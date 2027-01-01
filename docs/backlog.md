@@ -118,7 +118,7 @@ design round); XL, several stages (a new system that others build on).
 | N65 | *From play, 31 December 2026:* **armies**, in stages (armies.md): the wars on the ground (A1, **done**, 31 December 2026); what a war leaves, and refugees (A2, **done**, the same day); mounts (A3, **done**, the same day); service in an army (A4, **done**, the same day); battles and sieges (A5, **done**, 1 January 2027); command (A6, **done**, 1 January 2027; but for a great foe's lieutenant, which goes with N66). | XL |
 | N66 | *From play, 31 December 2026:* **taking a great foe's place**: the warlord's, and a kingdom after it. **Done**, 1 January 2027 (great-foes.md, Taking a warlord's place). Later: a lich's or a prophet's place; a great foe's lieutenant; more of ruling. | XL |
 | N67 | *From play, 1 January 2027:* **values for everyone**, and the wanderer's conscience ([values.md](design/values.md)). **Done**, 1 January 2027. | L |
-| N68 | *From play, 1 January 2027:* **courtship, marriage and a household** (values.md, stage 2). | L |
+| N68 | *From play, 1 January 2027:* **courtship, marriage and a household** (values.md, stage 2). **Done**, 1 January 2027. Later: more ways of courting; the third person met. | L |
 | N69 | *From play, 1 January 2027:* **settlements**: from a hamlet to a town, run from one's own hall (values.md, stage 3). | XL |
 | N70 | *From play, 1 January 2027:* **heirs, and retiring** (values.md, stage 4). | L |
 | N71 | *From play, 1 January 2027:* **kingdoms**: council, governors, laws, succession (values.md, stage 5). | XL |

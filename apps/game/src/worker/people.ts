@@ -533,6 +533,9 @@ function belongings(w: GeneratedWorld, local: LocalWorld, b: PlanBuilding, cultu
   return { ...(faith ? { faith } : {}), ...(order ? { order } : {}) };
 }
 
+/** Whether one of a household is married to another of it: a wife or husband, and the head who has one. */
+export const isWed = (role: string, of: { role: string }[]): boolean => /^(wife|husband)$/.test(role) || (/^head/.test(role) && of.some((x) => /^(wife|husband)$/.test(x.role)));
+
 /** A resident as the game gets them: who they are, their looks, where they stand. */
 function person(seed: string, id: string, p: Household['members'][number], h: Household, b: PlanBuilding, work: Work, kind: RKind, day: number, plan: PlanStop[], home: Spot, at: Spot | null, r: () => number): PlacedPerson {
   const rich = h.means === 'rich' || h.means === 'comfortable';
@@ -543,6 +546,7 @@ function person(seed: string, id: string, p: Household['members'][number], h: Ho
   const facings = ['n', 'e', 's', 'w'] as const;
   return {
     id, name: p.name, given: p.given, female: p.female, age: p.age, culture: p.culture, people: p.people, trade: p.trade, role: p.role, traits: [...p.traits],
+    ...(isWed(p.role, h.members) ? { wed: true } : {}),
     ...(p.note ? { note: p.note } : {}), means: h.means, household: h.name, homeId: b.bid, homeKind: kind,
     ...(kind === 'home' && b.spots.some((s) => s.z === b.ground && TRADE_ROOMS.has(s.room)) ? { shop: true } : {}),
     ...(typeof b.f.properties.label === 'string' ? { homeName: b.f.properties.label } : {}),

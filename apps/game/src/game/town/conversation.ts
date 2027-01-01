@@ -517,6 +517,7 @@ export class Conversation {
     // Those of the ship one sails in (game/water/deck.ts).
     for (const o of this.s.deck.options(this.r)) out.push({ ...o, why: cold ? 'They will have nothing to do with you.' : o.why ?? simple });
     // A neighbour of the wanderer's homestead (game/home/neighbours.ts).
+    for (const o of this.s.marriage.options(this.r)) out.push({ ...o, why: cold && !this.s.marriage.is(this.r.p.id) ? 'They do not want to hear it.' : o.why ?? talk });
     for (const o of this.s.neighbours.options(this.r)) out.push({ ...o, why: cold ? 'They will not deal with you.' : o.why ?? simple });
     // A keeper of a labyrinth's gate (game/below/labyrinth.ts): the fee paid to them, and their book.
     for (const o of this.s.labyrinths.talkOptions(this.r)) out.push({ ...o, why: o.why ?? simple });
@@ -708,6 +709,11 @@ export class Conversation {
             this.say(r.said);
             if (r.knew) this.note('Marked on the plan of the town (V), and on the map when near.');
           }
+        } else if (id.startsWith('mr:')) {
+          const x = this.s.marriage.choose(this.r, id);
+          if (x.note) this.note(x.text);
+          else this.say(x.text);
+          this.over ||= !this.r.present || !!this.r.gone;
         } else if (id.startsWith('nb:')) this.say(this.s.neighbours.choose(this.r, id));
         else if (id.startsWith('party:')) this.say(this.s.company.choose(this.r, id, this.regard()));
         else if (/^(ct|dk):/.test(id)) this.say(this.s.cataclysm.choose(this.r, id));

@@ -469,7 +469,7 @@ export class PlayScreen extends Screen {
 
   showSheet(): void {
     const [lon, lat] = this.session.travel.party();
-    if (this.player) this.manager?.push(new SheetScreen(this.player, this.session.conscience, () => this.app.bus.now, (card) => this.showPerson(card), () => this.session.law.places(this.session.game.time), (kind, of) => this.app.worker.requestLore(kind, of, { lon, lat }), () => this.session.attraction.wandererWords(), () => this.session.reputation.lines(), () => this.session.reputation.personas(), () => this.session.factions.lines().members));
+    if (this.player) this.manager?.push(new SheetScreen(this.player, this.session.conscience, () => this.app.bus.now, (card) => this.showPerson(card), () => this.session.law.places(this.session.game.time), (kind, of) => this.app.worker.requestLore(kind, of, { lon, lat }), () => [this.session.attraction.wandererWords(), this.session.marriage.words()].filter(Boolean).join(' ') || null, () => this.session.reputation.lines(), () => this.session.reputation.personas(), () => this.session.factions.lines().members));
   }
 
   showKeys(): void {

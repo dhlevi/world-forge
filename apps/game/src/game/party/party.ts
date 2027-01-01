@@ -387,6 +387,22 @@ export class Party {
     return kin ? 'Somebody has to look after you. Let me get my things.' : 'I have been thinking the same these many weeks. Lead on.';
   }
 
+  /** The wanderer's own husband or wife, asked along (game/home/marriage.ts). */
+  brings(r: Resident): string {
+    const now = this.g.time;
+    if (this.full()) return this.full()!;
+    this.reckon(false);
+    const was = this.mind.forget(r.p.id);
+    this.join({ p: JSON.parse(JSON.stringify(r.p)) as PlacedPerson, sort: 'spouse', terms: 'own', wage: 0, paidTo: now, payAt: now + PAY_DAYS * DAY, since: now, mode: 'follow', movedAt: now, ...(was?.cares ? { cares: was.cares } : {}), ...(was?.drift ? { drift: was.drift } : {}) }, r.actor);
+    r.kept = 'follow';
+    r.path = null;
+    return 'I thought you would never ask. I have had a bag packed since the spring.';
+  }
+  /** And gone home from it, whatever the wanderer thinks of it. */
+  sendsHome(c: Companion, why: string): void {
+    this.leave(c, why);
+  }
+
   /** What can be asked of a companion, in talk or from the party's window (screens/party.ts). */
   orders(c: Companion): { id: string; label: string; why: string | null }[] {
     const out: { id: string; label: string; why: string | null }[] = [], now = this.g.time, money = this.inv?.money() ?? 0, local = this.s.state.mode === 'local';

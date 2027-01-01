@@ -193,6 +193,8 @@ export function checkSave(s: Json): string[] {
   const wb = s.warband;
   need(wb === undefined || (isObj(wb) && Array.isArray(wb.grudges) && isObj(wb.taken) && (wb.b === null || (isObj(wb.b) && isNum(wb.b.men) && isNum(wb.b.food) && isNum(wb.b.paidTo) && Array.isArray(wb.b.officers) && Array.isArray(wb.b.hurt) && isObj(wb.b.at)))), 'your company of soldiers is damaged');
   need(s.command === undefined || (isObj(s.command) && isNum(s.command.trust)), 'your command of the army is damaged');
+  const mr = s.marriage;
+  need(mr === undefined || (isObj(mr) && (mr.suits === undefined || isObj(mr.suits)) && (mr.spouse === undefined || (isObj(mr.spouse) && isObj(mr.spouse.p) && isNum(mr.spouse.strain) && isNum(mr.spouse.seen) && isNum(mr.spouse.jar)))), 'your marriage is damaged');
   const cn = s.conscience;
   need(cn === undefined || (isObj(cn) && isObj(cn.v) && isNum(cn.v.mercy) && Array.isArray(cn.quiet)), 'your conscience is damaged');
   const rg = s.reign, cw = s.crown;

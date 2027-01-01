@@ -238,6 +238,7 @@ export class Vice {
     if (raided) return [`You are shown upstairs, but have hardly sat down when there is a hammering at the door below.`, ...this.raid(site, p)];
     if (c.talk) lines.push(night ? `You pass the night in talk and wine with ${c.word}, and sleep at last in a soft bed.` : `You pass the evening in talk and wine with ${c.word}; it is pleasant company, and asks nothing more of you.`);
     else lines.push(night ? `You spend the night with ${c.word}, and sleep late in a soft bed. What passes between you stays behind the door.` : `You spend the evening with ${c.word}. What passes between you stays behind the door.`);
+    if (!c.talk) this.s.marriage.strays();
     const value = (c.talk ? 2 : 3 + c.pull) + (p.fine ? 1 : 0);
     this.mood({ id: 'company', text: c.talk ? 'An evening of good company' : 'A night in company', value, until: now + (night ? 2 : 1) * DAY });
     if (night) {

@@ -25,6 +25,7 @@ import type { SiegesData } from './war/sieges';
 import type { WarbandData } from './war/warband';
 import type { CommandData } from './war/command';
 import type { CrownData } from './story/crown';
+import type { MarriageSave } from './home/marriage';
 import type { ConscienceData } from './wanderer/conscience';
 import type { ReignData } from './story/reign';
 import type { CampaignsData } from './war/campaigns';
@@ -171,6 +172,8 @@ export interface SaveParts {
   crown?: CrownData;
   /** The wanderer's own conscience (game/wanderer/conscience.ts). */
   conscience?: ConscienceData;
+  /** Courting, and the wanderer's marriage (game/home/marriage.ts). */
+  marriage?: MarriageSave;
   /** What is to end the world, and those ended (game/story/cataclysm.ts). */
   cataclysm?: CataclysmData;
   /** What the fey courts think of the wanderer, and the bargains made with them (game/fey/fey.ts). */

@@ -16,7 +16,7 @@ import type { Actor } from '../../actors/actor';
 import type { Mod } from '../../actors/checks';
 import { Identity } from '../../actors/components/index';
 import type { Resident } from '../../world/population';
-import { appeal, looksOf, tastesOf, tastesWords, type Feature, type Tastes } from '../../rules/attraction';
+import { ADULT, appeal, looksOf, tastesOf, tastesWords, type Feature, type Tastes } from '../../rules/attraction';
 import type { ContentOptions } from '../content';
 
 /** What attraction asks of the game (docs/architecture.md, The session). */
@@ -59,6 +59,12 @@ export class Attraction {
     if (!this.on || !a) return { v: 0, liked: [], disliked: [] };
     const mine = looksOf(r.actor, r.p.age);
     return appeal(this.tastesOf(r), mine, looksOf(a), `${r.p.id}>wanderer`);
+  }
+
+  /** Whether someone could be drawn to the wanderer at all: to one of their sex, and both of them grown. */
+  couldBe(r: Resident): boolean {
+    const me = this.s.player?.get(Identity)?.d, t = this.tastesOf(r).drawnTo;
+    return this.on && !!me && r.p.age >= ADULT && (t === 'both' || t === (me.female ? 'women' : 'men'));
   }
 
   /** How the wanderer is drawn to a person (-1 to 1; 0 where the game leaves attraction out). */

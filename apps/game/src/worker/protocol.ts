@@ -174,6 +174,8 @@ export interface PlacedPerson {
   /** A keeper of a labyrinth's gate (game/below/labyrinth.ts): which labyrinth (its settlement), and their watch of the three. */
   keeperOf?: { site: string; slot: number };
   trade: string;
+  /** Married, to one of the same household. */
+  wed?: boolean;
   /** Their place in the household ("head", "wife", "apprentice"). */
   role: string;
   traits: string[];

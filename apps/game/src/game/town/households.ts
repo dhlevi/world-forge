@@ -198,6 +198,7 @@ export class Households {
     if ((this.leave.get(bid) ?? -1) >= this.g.time) return 'let in';
     const folk = this.members(bid), work = this.questFolk();
     if (folk.some((r) => work.has(r.p.id))) return 'work';
+    if (this.s.marriage.door(folk)) return 'kin';
     if (folk.some((r) => r.p.tie && r.p.tie !== 'feud' && r.p.tie !== 'rival')) return 'kin';
     return null;
   }
