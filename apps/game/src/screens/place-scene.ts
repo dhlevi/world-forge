@@ -304,7 +304,7 @@ export class PlaceScene {
     // A deserter's name cleared at a court of the realm (game/law/desertion.ts).
     for (const j of this.play.session.desertion.optionsAt(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
     // The coin of a realm at war (game/war/soldiering.ts).
-    for (const j of this.play.session.soldiering.optionsAt(p)) out.push({ id: j.id, label: j.label, disabled: j.why });
+    for (const j of [...this.play.session.sieges.optionsAt(p, this.h.site.id), ...this.play.session.soldiering.optionsAt(p)]) out.push({ id: j.id, label: j.label, disabled: j.why });
     // The bounty on pirates taken, and a pardon for one's own piracy (game/water/piracy.ts); and letters of marque (game/water/marque.ts).
     for (const j of [...this.play.session.piracy.optionsAt(p, this.h.site.id), ...this.play.session.marque.optionsAt(p, this.h.site.id)]) out.push({ id: j.id, label: j.label, disabled: j.why });
     // The stables (game/travel/riding.ts): mounts hired, kept, tended and bought.
@@ -388,6 +388,11 @@ export class PlaceScene {
     }
     if (id.startsWith('marque:')) {
       const t = this.play.session.marque.act(id, this.h.site.id);
+      if (t) say(t);
+      return;
+    }
+    if (id.startsWith('wall:')) {
+      const t = this.play.session.sieges.act(id, this.h.site);
       if (t) say(t);
       return;
     }

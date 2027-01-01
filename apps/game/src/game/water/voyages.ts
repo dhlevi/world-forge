@@ -277,7 +277,7 @@ export class Voyages {
       const hours = kind === 'ferry' ? Math.max(1, Math.round((km / FERRY_KMH) * 2) / 2) : Math.ceil(km / SHIP_KM_DAY) * 24;
       const f = fares(km, kind, hours);
       // (A port shut by a quarantine sends no ships out, and lets none in: water.md, W5.)
-      const why = this.s.epidemics.isShut(m.id) ? `The port is shut against the sickness: no ship sails while it lasts.` : course === null ? `No ship sails for ${b.name}: there is no way there by sea.` : toll < 0 ? `No ship sails for ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no ship will put in there.` : undefined;
+      const why = this.beset(m.id, b.id, b.name) ?? (this.s.epidemics.isShut(m.id) ? `The port is shut against the sickness: no ship sails while it lasts.` : course === null ? `No ship sails for ${b.name}: there is no way there by sea.` : toll < 0 ? `No ship sails for ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no ship will put in there.` : undefined);
       out.push({ to: b.id, toName: b.name, km: Math.ceil(km), kind, hours, sails: this.nextSailing(m.id, b.id, kind, now), deck: f.deck, cabin: f.cabin, ...(why ? { why } : {}) });
     }
     return out.sort((x, y) => x.km - y.km);
@@ -292,10 +292,15 @@ export class Voyages {
     for (const l of this.rivers.get(fromId) ?? []) {
       const hours = Math.max(2, Math.ceil(l.downKm / RIVER_DOWN_KMH + (l.km - l.downKm) / RIVER_UP_KMH));
       const f = fares(l.km, 'river', hours);
-      const why = this.s.epidemics.isShut(fromId) ? 'The town is shut against the sickness: no boat leaves while it lasts.' : this.s.epidemics.isShut(l.to) ? `${l.toName} is shut against a sickness: no boat will put in there.` : undefined;
+      const why = this.beset(fromId, l.to, l.toName) ?? (this.s.epidemics.isShut(fromId) ? 'The town is shut against the sickness: no boat leaves while it lasts.' : this.s.epidemics.isShut(l.to) ? `${l.toName} is shut against a sickness: no boat will put in there.` : undefined);
       out.push({ to: l.to, toName: l.toName, km: Math.ceil(l.km), kind: 'river', hours, sails: this.nextSailing(fromId, l.to, 'river', now), deck: f.deck, cabin: f.cabin, ...(l.downKm >= l.km / 2 ? { down: true } : {}), ...(why ? { why } : {}) });
     }
     return out;
+  }
+
+  /** An army about one end of it or the other (game/war/sieges.ts): nothing goes in or out. */
+  private beset(from: string, to: string, name: string): string | null {
+    return this.s.campaigns.besieger(from) ? 'There is an army about the town, and a chain across the harbour: nothing sails while it is there.' : this.s.campaigns.besieger(to) ? `There is an army about ${name}: nobody will put in there.` : null;
   }
 
   /** Every passage from a town's docks: by sea, then by river. */
@@ -317,7 +322,7 @@ export class Voyages {
       const km = this.courses.get(`land:${m.id}>${b.id}`)?.km ?? laneKm;
       if (km > CARAVAN_MAX_KM) continue;
       const hours = Math.max(1, Math.ceil(km / CARAVAN_KM_DAY)) * 24, f = fares(km, 'caravan', hours);
-      const why = this.s.campaigns.besieger(m.id) ? 'There is an army before the gates: no caravan leaves while it lies there.' : this.s.epidemics.isShut(m.id) ? 'The town is shut against the sickness: no caravan leaves while it lasts.' : toll < 0 ? `No caravan goes to ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no caravan will go there.` : undefined;
+      const why = this.s.campaigns.besieger(m.id) ? 'There is an army before the gates: no caravan leaves while it lies there.' : this.s.epidemics.isShut(m.id) ? 'The town is shut against the sickness: no caravan leaves while it lasts.' : toll < 0 ? `No caravan goes to ${b.name} while the realms are at war.` : this.s.epidemics.isShut(b.id) ? `${b.name} is shut against a sickness: no caravan will go there.` : this.s.campaigns.besieger(b.id) ? `There is an army about ${b.name}: no caravan will go there.` : undefined;
       out.push({ to: b.id, toName: b.name, km: Math.ceil(km), kind: 'caravan', hours, sails: this.nextSailing(m.id, b.id, 'caravan', now), deck: f.deck, cabin: f.cabin, ...(why ? { why } : {}) });
     }
     return out.sort((x, y) => x.km - y.km);

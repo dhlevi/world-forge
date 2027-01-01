@@ -54,7 +54,7 @@ export class Rescue {
   run(): void {
     const s = this.s, g = s.game;
     // (Pirates on a ship's deck: all hands are at them already, game/water/boarding.ts.)
-    if (s.state.mode !== 'local' || s.state.dead || s.deck.boarding.fighting) return;
+    if (s.state.mode !== 'local' || s.state.dead || s.deck.boarding.fighting || s.battles.fighting) return;
     // Beasts on the wanderer.
     if (g.z === s.fauna.lv) for (const a of s.fauna.all()) {
       if (!a.fight || a.health?.dead) continue;
@@ -102,7 +102,7 @@ export class Rescue {
    */
   setUpon(victim: Resident, foe: string, at: { x: number; y: number }, name: string, armed: boolean): void {
     const s = this.s, g = s.game;
-    if (s.deck.boarding.fighting) return;
+    if (s.deck.boarding.fighting || s.battles.fighting) return;
     // The victim: fights back, or runs crying for the watch (a hushed voice carries no cry).
     const hushed = (victim.hushed ?? 0) > g.time || s.magic.fx.hushedAt(victim.x, victim.y);
     if (!victim.fight && !victim.plight && victim.where !== 'asleep') {

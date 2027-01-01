@@ -80,13 +80,3 @@ export const NEAR_KM = 15, OVERDUE_D = 2, DESERTS_D = 7;
 export const REPORT_D = 12;
 /** What a discharge costs to buy (copper). */
 export const BUYOUT = 90;
-
-/** In a battle with the army: what comes of it by how it goes with one (deeds, and the wound). */
-export const FOUGHT: Record<'fine' | 'success' | 'near' | 'fail' | 'fumble', { merit: number; sev: number; told: string }> = {
-  fine: { merit: 15, sev: 0, told: 'You remember a good deal of it, and none of it touched you. Somebody important saw.' },
-  success: { merit: 10, sev: 2, told: 'You stood where you were put, and were still standing there at the end of it.' },
-  near: { merit: 6, sev: 5, told: 'You held your place, mostly, and are bleeding somewhere.' },
-  fail: { merit: 3, sev: 9, told: 'Someone went over you, and then a great many people did. You got up when it was quiet.' },
-  fumble: { merit: 0, sev: 14, told: 'You do not know how long you lay there. You were taken for one of the dead, and nearly agreed.' },
-};
-export const battleDc = (won: boolean): number => (won ? 38 : 52);

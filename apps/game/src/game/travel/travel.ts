@@ -109,6 +109,10 @@ export class Travel {
   /** How the route is chosen (backlog T2): the quickest, the most direct, or keeping to the roads; and whether to go round fords. */
   routeMode: 'fastest' | 'direct' | 'roads' = 'fastest';
   avoidFords = false;
+  /** What lies across the road at a place, and stops it (the lines about a besieged town: game/war/sieges.ts), in words; and what is to be gone round. */
+  stopped: (lon: number, lat: number) => string | null = () => null;
+  avoid: () => NonNullable<RouteOptions['avoid']> = () => [];
+  onStopped: () => void = () => {};
   /** How far the party sees where it stands now (m). */
   sightM = TRAVEL_SIGHT_M;
   /** The settlement being travelled to, if the destination is one. */
@@ -256,7 +260,7 @@ export class Travel {
     const from: [number, number] = [Math.floor(this.game.px / CHUNK), Math.floor(this.game.py / CHUNK)];
     let r: Awaited<ReturnType<typeof this.requestRoute>>;
     try {
-      r = await this.requestRoute(from, this.goal ?? this.dest, { mode: this.routeMode, avoidFords: this.avoidFords });
+      r = await this.requestRoute(from, this.goal ?? this.dest, { mode: this.routeMode, avoidFords: this.avoidFords, avoid: this.avoid() });
     } catch (err) {
       // No route came back: say so, and leave the journey where it was.
       this.planning = false;
@@ -360,6 +364,14 @@ export class Travel {
       if (!this.atRiver) g.say('A wide river bars the way, too deep to ford, and no bridge is near. Swim it, or build a raft to cross.');
       this.atRiver = true;
       this.onChange();
+      return;
+    }
+    const bar = this.stopped(...this.chunkLL(this.steps[this.i].cx, this.steps[this.i].cy));
+    if (bar) {
+      this.clear();
+      g.say(bar);
+      g.updateHud();
+      this.onStopped();
       return;
     }
     const st = this.steps[this.i++];

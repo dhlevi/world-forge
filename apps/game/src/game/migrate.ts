@@ -190,6 +190,9 @@ export function checkSave(s: Json): string[] {
   need(s.contracts === undefined || (isObj(s.contracts) && Array.isArray(s.contracts.list)), 'the notices of your own are damaged');
   const so = s.soldiering;
   need(so === undefined || (isObj(so) && Array.isArray(so.past) && isObj(so.camps) && Array.isArray(so.struck) && (so.v === null || (isObj(so.v) && typeof so.v.army === 'string' && isNum(so.v.realm) && isNum(so.v.until) && isNum(so.v.rank)))), 'your service in the army is damaged');
+  const bt = s.battle;
+  need(bt === undefined || (isObj(bt) && isNum(bt.turn) && typeof bt.stage === 'string' && Array.isArray(bt.log) && isObj(bt.town) && Array.isArray(bt.score)), 'the battle you are in is damaged');
+  need(s.sieges === undefined || (isObj(s.sieges) && isNum(s.sieges.worked) && isObj(s.sieges.stood)), 'what you have done in sieges is damaged');
   const am = s.aftermath;
   need(am === undefined || (isObj(am) && Array.isArray(am.uprooted) && am.uprooted.every((u) => isObj(u) && typeof u.was === 'string' && typeof u.id === 'string' && isNum(u.arrives) && isObj(u.to) && typeof u.to.id === 'string')), 'those driven out by the wars are damaged');
   const cp = s.campaigns;

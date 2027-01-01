@@ -191,6 +191,7 @@ export class Ships {
     const s = this.s;
     if (s.voyages.active) return 'You are aboard another.';
     if (s.state.dead || s.heldWhy() || s.pursuer()) return 'Not now.';
+    if (port && s.campaigns.besieger(port)) return 'There is an army about the town, and a chain across the harbour.';
     if (ship.due !== undefined) return `She is on her way in to ${ship.at.name}: ${Math.max(1, Math.ceil((ship.due - this.g.time) / DAY))} days yet.`;
     if (ship.at.port) return ship.at.port !== port ? `She lies at ${ship.at.name}: go to the docks there.` : this.dues(ship) > (this.inv?.money() ?? 0) ? `The harbourmaster will not let her go till he has his ${moneyText(this.dues(ship))}.` : null;
     if (s.state.mode === 'deep' || s.belowLand()) return 'Not down here.';

@@ -14,9 +14,7 @@
 import { hashString, mulberry32 } from '@worldforge/core/gen/rng';
 import { objectId } from '@worldforge/core/local/tiles';
 import { personName } from '@worldforge/core/lore/names';
-import { check, type Grade } from '../../actors/checks';
 import { History, Identity, Skills } from '../../actors/components';
-import { Health } from '../../actors/health';
 import { Inventory } from '../../actors/items/inventory';
 import { makeItem } from '../../actors/items/item';
 import { BOTCHED, CAUGHT, QUIET } from '../../rules/service';
@@ -80,9 +78,7 @@ export class Soldiering {
   private spoken: { army: string; q: Quest; job: boolean } | null = null;
   private folk = new Map<string, Camped>();
 
-  constructor(private readonly s: PlaySession) {
-    s.campaigns.onFought = (a, won, town) => this.fought(a, won, town);
-  }
+  constructor(private readonly s: PlaySession) {}
 
   private get now(): number {
     return this.s.game.time;
@@ -239,6 +235,7 @@ export class Soldiering {
       add('food', 'What is there to eat?', v.fed !== undefined && this.now - v.fed < DAY ? 'You have had yours today.' : null);
       if (v.kind === 'season' && R.RANKS[v.rank].men) add('men', 'I want men for this.', !q ? 'You have no order to take them on.' : s.company.list.some((y) => y.cause === q.id) ? 'You have your men.' : null);
       add('leave', `I want leave. (${R.LEAVE.long} days)`, a.siege ? 'Not with a siege on.' : v.regard < 0 ? 'You are not well enough thought of for that.' : v.asked !== undefined && this.now - v.asked < R.LEAVE.every * DAY ? 'You have had leave, and not long ago.' : null);
+      out.push(...s.sieges.outside(a));
       if (v.kind === 'season' && v.rank < R.RANKS.length - 1) add('rise', 'What would it take to rise?');
       if (v.kind === 'season') add('buy', `I want my discharge. (${moneyWords(R.BUYOUT)})`, (this.inv?.money() ?? 0) < R.BUYOUT ? 'You have not the coin.' : null);
       else add('quit', 'I am done with this. (You lose what you are owed)');
@@ -277,6 +274,7 @@ export class Soldiering {
     if (!v) return 'Not now.';
     switch (what) {
       case 'stay': return this.stay(Number(n));
+      case 'siege': return this.s.sieges.work(n, a, { id: a.at, name: this.s.markets.at(a.at)?.name ?? 'the town' });
       case 'pay': {
         const c = this.owed(v);
         v.paid = this.now;
@@ -460,10 +458,9 @@ export class Soldiering {
     if (!v || !a0) return '';
     const from = s.campaigns.camp(a0)?.key;
     let n = 0, why = '';
-    this.marked = null;
     this.staying = true;
     while (n < days && !why) {
-      const siege = !!this.army()?.siege, m = this.marked as string | null;
+      const siege = !!this.army()?.siege;
       if (!s.justice.jail(1, RATIONS)) {
         this.staying = false;
         return '';
@@ -474,24 +471,24 @@ export class Soldiering {
       s.campaigns.run();
       this.drill();
       this.tick();
-      if (!this.d.v || !this.army()) why = 'it is over';
-      else if ((this.marked as string | null) !== m) why = 'there has been a fight';
+      if (s.campaigns.d.pending) why = 'the drums, and everybody running for their place';
+      else if (!this.d.v || !this.army()) why = 'it is over';
       else if (!!this.army()?.siege !== siege) why = siege ? 'the siege is over' : 'they have sat down before the town';
       else if (this.now >= v.leave && this.order()) why = 'there are orders';
     }
-    this.staying = false;
     if (this.d.v) {
       v.leave = Math.max(v.leave, this.now + 2 * DAY);
       delete v.absent;
       delete v.warned;
     }
+    if (s.campaigns.d.pending) s.battles.tick();
     const a = this.army(), at = a && s.campaigns.camp(a), went = !!at && at.key !== from;
     if (went) s.toLocalAt(at.lon, at.lat);
     else s.game.refresh();
+    this.staying = false;
     const span = n === 1 ? 'A day' : `${n} days`;
     return `${span} ${went ? 'on the march, with somebody else\'s pack in front of you' : a?.siege ? 'in the lines: digging, mostly, and waiting for what comes over the wall' : 'in camp: drill, and wood, and water, and drill'}${why ? `; then ${why}` : ''}.${went && a ? ` The army is ${s.campaigns.doing(a)}.` : ''}`;
   }
-  private marked: string | null = null;
   private staying = false;
   /** Away by leave asked for, and given. */
   private onLeave(v: Enlisted): boolean {
@@ -505,17 +502,22 @@ export class Soldiering {
     if (v && v.rank >= 2) sk?.gain('leadership', 0.1);
     this.s.player?.changed();
   }
-  /** The army has fought, and the wanderer with it, if they were there (stage A5 makes a fight of it to walk into). */
-  private fought(a: Army, won: boolean, town: string): void {
-    const s = this.s, v = this.d.v, p = s.player;
-    if (!v || !p || v.kind === 'job' || v.army !== a.id || s.state.dead || this.away(a) > R.NEAR_KM || (!this.staying && (!!this.order() || this.onLeave(v)))) return;
-    const grade: Grade = check(p, this.armsSkill(), { difficulty: R.battleDc(won), now: this.now }).grade, f = R.FOUGHT[grade], owned = s.campaigns.name(a.realm);
-    this.marked = `${town}#${this.now}#${grade}`;
-    s.game.say(`You are in the line before ${town}. ${f.told} ${won ? `${cap(owned)} has the field.` : `${cap(owned)} has not.`}`);
-    if (f.sev) p.get(Health)?.hurt({ kind: grade === 'near' || grade === 'success' ? 'cut' : 'bruise', sev: f.sev, region: grade === 'fumble' ? 'head' : 'torso', cause: 'the battle', now: this.now });
-    p.changed();
-    s.reputation.deed('warrior', grade === 'fine' ? 6 : 3, 3, { realm: this.realmRef(v.realm) });
-    this.earns(f.merit, grade === 'fine' ? 4 : grade === 'success' ? 2 : 0);
+  /** Whether the wanderer is with an army now, to be in what it fights (game/war/battles.ts): not away on its orders, nor on leave. */
+  there(army: string): boolean {
+    const v = this.d.v, a = this.army();
+    return !!v && !!a && v.kind !== 'job' && v.army === army && this.away(a) <= R.NEAR_KM && (this.staying || (!this.order() && !this.onLeave(v)));
+  }
+  /** Whether the wanderer serves in a realm's army. */
+  serves(realm: number): boolean {
+    return !!this.d.v && this.d.v.kind !== 'job' && this.d.v.realm === realm;
+  }
+  /** Deeds done in it, and what the officers think of them. */
+  credit(merit: number, regard: number): void {
+    if (this.d.v && this.d.v.kind !== 'job') this.earns(merit, regard);
+  }
+  /** Some days to come back in, for one who could not help it. */
+  excused(days: number): void {
+    if (this.d.v) this.d.v.leave = Math.max(this.d.v.leave, this.now + days * DAY);
   }
 
   // ---- As time goes -------------------------------------------------------------------------------------------
@@ -639,7 +641,30 @@ export class Soldiering {
       this.s.toLocalAt(at.lon, at.lat);
       return `The camp of ${this.s.campaigns.name(a.realm)}.`;
     }
+    if (what === 'join' || what === 'joins') {
+      if (!a) return 'There is no army.';
+      this.d.v = null;
+      this.signs(a, 'season');
+      this.d.v!.rank = what === 'joins' ? 2 : 0;
+      this.trial('camp');
+      return `You are a ${R.RANKS[this.d.v!.rank].name} in the army of ${this.s.campaigns.name(a.realm)}, and in its camp.`;
+    }
+    if (what === 'storm') {
+      const t = this.s.markets.nearestTown(...this.s.travel.party()), b = this.army()?.siege ? this.army() : t && this.s.campaigns.besieger(t.id);
+      if (!b) return 'No town is besieged here.';
+      this.s.campaigns.assault(b, 0);
+      const on = !!this.s.campaigns.d.pending;
+      this.s.battles.tick();
+      return on ? 'To the walls.' : 'It was stormed, and you were not one of those in it: serve with those outside, or be within.';
+    }
     if (!v) return 'You are in no army.';
+    if (what === 'battle') {
+      const mine = this.army();
+      if (!mine || !this.there(mine.id)) return 'You are not with your army: go to its camp, with no order in hand.';
+      if (!this.s.campaigns.clash(mine)) return 'It has nobody to fight.';
+      this.s.battles.tick();
+      return 'They are here.';
+    }
     if (what === 'merit') {
       this.earns(40, 10);
       return `Deeds ${Math.round(v.merit)}, opinion ${v.regard}: ${this.title(v)}.`;

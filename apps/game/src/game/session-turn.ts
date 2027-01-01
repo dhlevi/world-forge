@@ -54,6 +54,8 @@ export function bubbleTurn(ps: PlaySession, t: number): void {
     ps.traces.turn();
     ps.aftermath.turn();
     ps.soldiering.turn();
+    ps.sieges.turn();
+    ps.battles.turn();
     ps.events.run();
   }
   const asking = aboard ? null : ps.quests.prepareHere();

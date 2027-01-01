@@ -185,6 +185,8 @@ export class Strife {
   /** A robber who sees the wanderer near brings the whole band to rob them (unless the band robbed them within the day). */
   private bandSees(r: Resident, g: PopulationView): void {
     const band = r.p.homeId;
+    // (In a battle: game/war/battles.ts says who goes for whom.)
+    if (band.startsWith('war:')) return;
     const was = this.robbedBy.get(band);
     if (was !== undefined && g.time - was < 86400) return;
     if (cheb(r, g.px, g.py) > this.noticeAt(r) || g.z !== r.z || !g.isVisible(r.x, r.y) || this.lets(r)) return;

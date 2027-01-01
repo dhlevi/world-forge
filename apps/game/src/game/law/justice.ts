@@ -36,7 +36,7 @@ const BANDITS_X = 2.5;
  * What the justice uses of the game (docs/architecture.md, The session: a part declares what it
  * uses): the parts of the session it reaches, by name.
  */
-export type JusticeCtx = Partial<Pick<PlaySession, 'fey'>> & Pick<PlaySession, 'service' | 'soldiering' | 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'deck' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
+export type JusticeCtx = Partial<Pick<PlaySession, 'fey'>> & Pick<PlaySession, 'service' | 'soldiering' | 'battles' | 'arenas' | 'company' | 'threats' | 'body' | 'bodyMagic' | 'court' | 'desertion' | 'events' | 'prison' | 'deck' | 'devotion' | 'factions' | 'fauna' | 'folkLaw' | 'game' | 'health' | 'law' | 'magic' | 'markets' | 'needs' | 'o' | 'outfits' | 'people' | 'player' | 'practice' | 'quests' | 'redraw' | 'reputation' | 'rescue' | 'shapes' | 'skyNow' | 'state' | 'strife' | 'toLocal' | 'townCulture' | 'travel' | 'world'>;
 
 export class Justice {
   constructor(private readonly s: JusticeCtx) {}
@@ -75,7 +75,7 @@ export class Justice {
 
   /** One setting on another to kill or rob, or a were in its frenzy: no crime to strike or slay. */
   private attacker(r: Resident): boolean {
-    if (this.s.deck.boarding.against(r.p.id)) return true;
+    if (this.s.deck.boarding.against(r.p.id) || this.s.battles.against(r)) return true;
     return (!!r.fight && !isWatch(r) && r.fight.foe !== 'player' && (r.fight.intent === 'kill' || r.fight.intent === 'rob')) || this.s.magic.lycan.folk.frenzied(r);
   }
 

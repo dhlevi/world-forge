@@ -70,7 +70,7 @@ export class Threats {
     return r ? this.sideOf(r) : id;
   }
   private sideOf(r: Resident): string {
-    if (this.s.company.has(r.p.id) || this.s.deck.boarding.ours(r.p.id)) return 'party';
+    if (this.s.company.has(r.p.id) || this.s.deck.boarding.ours(r.p.id) || this.s.battles.ours(r.p.id)) return 'party';
     if (r.p.template === 'bandit') return `band:${r.p.homeId}`;
     if (isWatch(r)) return 'watch';
     const f = r.fight?.rescue;

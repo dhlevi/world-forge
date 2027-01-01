@@ -141,7 +141,7 @@ and noble birth starts higher.
   sergeant, free a prisoner. They help the army: its food, its spirit, the siege, the enemy's food. Villagers and the runaway can be warned, and
   a lie told of it.
 - **Days in the ranks:** a day, or up to a week, which stops when something happens. One is fed, drilled and paid, and goes where the army goes.
-- **A battle or a storming** with the wanderer there is for now one check at arms, for deeds and a wound. A5 makes it a fight to walk into.
+- **A battle or a storming** with the wanderer there: A5, below.
 - **Leave:** four days after each order, and eight for the asking every 24. Away past that one is called for after two days and a deserter after
   seven: the charge, the patrols and the ways to clear it are those of quests.md, The deserter. Soldiers of the camp take a deserter too, or
   take one back who comes of their own will.
@@ -149,3 +149,47 @@ and noble birth starts higher.
 - F8, The realms at war: go to the nearest camp, be given deeds and good opinion, be six days gone without leave.
 
 Not yet: an enemy's camp treats one who serves against it like anyone else; a flag for each realm; promotion read out before the company.
+
+## A5, battles and sieges, as built (1 January 2027)
+
+Decided by the player: a few moments chosen from a menu, one of them a real fight on the ground, and those of low rank told what to do and not
+asked; one person plays a small part in the result, but for a legendary warrior or a great mage; both sides of a siege can be played; and a
+besieged place is neither entered nor left by the travel map.
+
+`game/war/battles.ts` and `game/war/sieges.ts`, with their numbers in `rules/battle.ts`; the window is `screens/battle.ts`.
+
+**A battle.** When the army one serves in meets another, or storms a wall, and one is with it (not away on orders or on leave), the wars wait.
+
+- **Four moments.** Soldiers, corporals and the hired are given an order (hold here, fetch him in, run to the left), and may do it or hang back.
+  From sergeant up, or with a warrior's name, there are three things to choose from. What is offered goes by what one has: a bow, a mount,
+  spells, Leadership. Each is a check, for deeds and wounds.
+- **The third is fought on the ground:** nine beside the wanderer and twelve against, better or worse by how the armies stand in number. At most two
+  are at the wanderer at once. It is over when one side is down to a few. Yielding is to be taken prisoner (a ransom by rank, or twenty days);
+  falling is to be robbed and left.
+- **The result** is weighed as it was before, and what the wanderer did is added to their side: 1 to 3 in a hundred for most, which turns about one
+  even battle in thirty and no hopeless one; up to 15 or so for a master at arms (over 75), and up to 28 for a great mage.
+  One with 85 or more in a weapon may also go in alone.
+
+**The lines.** About every besieged town, 0.6 km out from a small one and 1.5 km from a city.
+
+- The travel map stops at them, and a route goes round them; from inside, the road cannot be taken until they are crossed on foot.
+  No caravan, ship or river boat goes in or out.
+- Crossing on foot is a check of Sneak, easier by night and creeping. Caught, a stranger loses a little food and coin. One who serves against
+  that army is attacked. One who serves in it is let by.
+
+**A siege,** one day's work a day, in talk with the sergeant or marshal outside, or at a gate, keep, barracks or town hall within:
+
+| Outside (in that army) | Within (anyone) |
+|---|---|
+| Dig: their food runs out sooner | A watch on the wall: those outside lose heart |
+| The mine: a storming likelier | Mend the wall, or dig to meet the mine: less likely |
+| Shoot at the wall: fewer on it | A sortie by night: burns their food |
+| The postern by night: a storming at once, much likelier | Give food: the town holds out longer |
+
+- **A storming from within** is a battle like the others, on the wall and then in the street.
+- **After it:** a sacked town is looted, or one house in it kept safe, by one who came in with the army; one who was in it hides, runs or
+  stands in a door. A town that holds out pays those who stood with it, and remembers them.
+
+- F8, The realms at war: join the nearest army as a soldier or a sergeant; a battle now; the nearest besieged town stormed now.
+
+Not yet: fire and siege engines on the map; the mine as a place to walk in; a battle seen on the map by one who is not in it.

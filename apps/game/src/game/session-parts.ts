@@ -36,6 +36,8 @@ export function exportParts(s: PlaySession): SaveParts {
     campaigns: s.campaigns.export(),
     aftermath: s.aftermath.export(),
     soldiering: s.soldiering.export(),
+    battle: s.battles.export(),
+    sieges: s.sieges.export(),
     cataclysm: s.cataclysm.export(),
     fey: s.fey.export(),
     survey: s.survey.export(),
@@ -83,6 +85,8 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.campaigns.import(r?.campaigns);
   s.aftermath.import(r?.aftermath);
   s.soldiering.import(r?.soldiering);
+  s.battles.import(r?.battle);
+  s.sieges.import(r?.sieges);
   s.cataclysm.import(r?.cataclysm);
   s.fey.import(r?.fey);
   s.survey.import(r?.survey);
@@ -152,4 +156,5 @@ export function importParts(s: PlaySession, r: SaveParts | undefined): void {
   s.scene.import(r?.scene);
   s.deck.boarding.resume(r?.scene?.folk.map((f) => f.p) ?? []);
   s.caravanFight.restore(r?.scene?.folk.map((f) => f.p) ?? []);
+  s.battles.restore(r?.scene?.folk.map((f) => f.p) ?? []);
 }

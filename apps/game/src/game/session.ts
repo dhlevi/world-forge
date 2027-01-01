@@ -136,6 +136,8 @@ import { Timetable, runWorld, type TimedPart } from './turn';
 import { Realms } from './economy/realms';
 import { Campaigns } from './war/campaigns';
 import { Aftermath } from './war/aftermath';
+import { Battles } from './war/battles';
+import { Sieges } from './war/sieges';
 import { Soldiering } from './war/soldiering';
 import { Coins } from './economy/coinage';
 import { Bank } from './economy/bank';
@@ -308,6 +310,8 @@ export interface SessionHost {
   attacked?(why: string): void;
   /** A settlement's notice board (screens/notices.ts). */
   notices?(site: SiteInfo): void;
+  /** A battle with the wanderer in it: its window (screens/battle.ts). */
+  battle?(): void;
   /** A voyage by sea under way, its window opened again (screens/voyage.ts; a game loaded at sea). */
   voyage?(): void;
   /** The prayer window (screens/prayer.ts): at a shrine or altar, its offerings and calls. */
@@ -547,6 +551,10 @@ export class PlaySession {
   readonly aftermath: Aftermath = new Aftermath(this);
   /** Serving in an army: its camps, orders, rank and pay (game/war/soldiering.ts). */
   readonly soldiering: Soldiering = new Soldiering(this);
+  /** A siege from both sides of the wall: its lines, and a day's work in it (game/war/sieges.ts). */
+  readonly sieges: Sieges = new Sieges(this);
+  /** A battle with the wanderer in it (game/war/battles.ts). */
+  readonly battles: Battles = new Battles(this);
   /** The people who live in the places below and about (game/below/dwellers.ts). */
   readonly dwellers = new Dwellers(this);
   /** The tongue the wanderer has chosen to speak with each person (game/town/conversation.ts, "Speak in…"; world/speech.ts), by their id. */
@@ -849,6 +857,7 @@ export class PlaySession {
     if (this.prison.active) setTimeout(() => this.host.court?.(), 0);
     // Loaded at sea: the voyage goes on.
     this.deck.resumed();
+    this.battles.resumed();
     if (this.voyages.v?.battle) this.caravanFight.resumed();
     else if (this.voyages.active && !this.deck.on) setTimeout(() => this.host.voyage?.(), 0);
   }
@@ -1289,6 +1298,8 @@ export class PlaySession {
       this.traces.tick();
       this.aftermath.tick();
       this.soldiering.tick();
+      this.battles.tick();
+      this.sieges.tick();
       this.living.tick(t);
     },
     burnables: (t) => this.burnables.tick(t),

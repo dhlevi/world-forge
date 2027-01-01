@@ -86,6 +86,9 @@ const WILD_SLOW = [1, 1.8, 3], WILD_RISK = [0, 30, 120];
 /** Steeper than this (rise over run) off the ways is a scramble: slower still, and a risk. */
 export const SCRAMBLE = 0.3;
 
+/** What a cell to be gone round costs the search, each (minutes). */
+const SHUN = 200;
+
 /** How far (cells) either side of the straight way a route looks when mountains lie across it (some 25 km). */
 const WILD_PAD = 260;
 
@@ -100,6 +103,8 @@ export function wildness(c: TravelCell): 0 | 1 | 2 {
 export interface RouteOptions {
   mode?: 'fastest' | 'direct' | 'roads';
   avoidFords?: boolean;
+  /** Places to be gone round, if there is any other way: their middle, and how far about them (km). */
+  avoid?: { lon: number; lat: number; km: number }[];
 }
 
 export class TravelGrid {
@@ -283,13 +288,18 @@ export class TravelGrid {
     // The nearest open cell to the leg's end, searched outward.
     for (let r = 0; r <= 40; r++) {
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || this.cell(mx + dx, my + dy).blocked) continue;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || this.cell(mx + dx, my + dy).blocked || (o.avoid ?? []).some((a) => this.within(a, mx + dx, my + dy))) continue;
         const leg = this.route(ax, ay, mx + dx, my + dy, 250000, o);
         if (leg) return { ...leg, partial: true };
       }
       if (r >= 2) r += 3;
     }
     return null;
+  }
+
+  private within(a: { lon: number; lat: number; km: number }, x: number, y: number): boolean {
+    const p = this.lw.frame.fromLL(a.lon, a.lat);
+    return DMath.hypot2((x + 0.5) * STEP_M - p[0], -(y + 0.5) * STEP_M - p[1]) < a.km * 1000;
   }
 
   /**
@@ -362,6 +372,11 @@ export class TravelGrid {
       const dx = Math.abs(x - bx), dy = Math.abs(y - by);
       return best * (Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy));
     };
+    const shun = (o.avoid ?? []).map((a) => {
+      const p = this.lw.frame.fromLL(a.lon, a.lat);
+      return { x: p[0] / STEP_M, y: -p[1] / STEP_M, r2: ((a.km * 1000) / STEP_M) ** 2 };
+      // (Not one that the way begins or ends in: there is no going round that.)
+    }).filter((a) => (ax + 0.5 - a.x) ** 2 + (ay + 0.5 - a.y) ** 2 >= a.r2 && (bx + 0.5 - a.x) ** 2 + (by + 0.5 - a.y) ** 2 >= a.r2 && a.x > x0 - 99 && a.y > y0 - 99 && a.x < x0 + w + 99 && a.y < y0 + h + 99);
     const heap = new MinHeap(4096);
     const s = idx(ax, ay), t = idx(bx, by);
     g[s] = 0;
@@ -382,7 +397,7 @@ export class TravelGrid {
         if (closed[k2]) continue;
         const m = this.stepMinutes(x, y, nx, ny);
         if (m === Infinity || (o.avoidFords && this.cell(nx, ny).swim)) continue;
-        const ng = g[k] + this.stepCost(nx, ny, m, dx && dy ? Math.SQRT2 : 1, best, o);
+        const ng = g[k] + this.stepCost(nx, ny, m, dx && dy ? Math.SQRT2 : 1, best, o) + (shun.some((a) => (nx + 0.5 - a.x) ** 2 + (ny + 0.5 - a.y) ** 2 < a.r2) ? SHUN : 0);
         if (ng >= g[k2]) continue;
         g[k2] = ng;
         time[k2] = time[k] + m;

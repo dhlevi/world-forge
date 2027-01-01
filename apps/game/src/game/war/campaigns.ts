@@ -14,6 +14,7 @@ import type { MarketNode, RealmNode } from '../../worker/protocol';
 import { cap, DAY, kmBetween, listAnd } from '../../util';
 import { startDay } from '../weather/calendar';
 import * as W from '../../rules/war';
+import { linesKm } from '../../rules/battle';
 import type { WarState } from '../economy/realms';
 import type { PlaySession } from '../session';
 
@@ -30,11 +31,20 @@ export interface Army {
   /** The town it is at, or left last; and the one it is bound for on this leg of its way. */
   at: string;
   to?: { id: string; left: number; arrives: number };
-  siege?: { since: number; garrison: number; stores: number };
+  /** `breach`: what the mines have done to the wall, or the mending of it: added to the chance of a storming (game/war/sieges.ts). */
+  siege?: { since: number; garrison: number; stores: number; breach?: number };
   /** Going home. */
   home?: true;
   /** Staying where it is till then (a town newly taken). */
   rest?: number;
+}
+/** A battle, or a storming, that waits for the wanderer, who will be in it (game/war/battles.ts). `a` besieges the town, or is the first of two. */
+export interface Pending {
+  kind: 'field' | 'storm';
+  a: string;
+  b?: string;
+  town: string;
+  day: number;
 }
 export interface Held {
   /** The realm that has it, the realm it was the seed's town of, and since when. */
@@ -65,6 +75,7 @@ export interface CampaignsData {
   raids: Record<string, { t: number; by: number }[]>;
   /** Towns sacked, and when (those given back too). */
   sacked: Record<string, number>;
+  pending?: Pending;
 }
 const NONE = (): CampaignsData => ({ n: 0, day: -1, armies: [], held: {}, gone: {}, born: [], toll: {}, news: [], raids: {}, sacked: {} });
 /** News kept and how long it is talked of; how far word of it goes; told as it happens this near; an army seen on the travel map this near, and a siege. */
@@ -84,8 +95,8 @@ export class Campaigns {
   /** A town fallen, sacked or not; and the villages about one raided (game/war/aftermath.ts). */
   onFall: (m: MarketNode, sacked: boolean) => void = () => {};
   onRaid: (m: MarketNode) => void = () => {};
-  /** An army has fought, in the field or at a wall, and by which town (game/war/soldiering.ts). */
-  onFought: (a: Army, won: boolean, town: string) => void = () => {};
+  /** Whether a battle is to wait for the wanderer, who will be in it (game/war/battles.ts). */
+  waits: (p: Pending) => boolean = () => false;
 
   constructor(private readonly s: Pick<PlaySession, 'game' | 'realms' | 'markets' | 'travel' | 'o'>) {
     s.realms.strain = (w) => this.strain(w);
@@ -159,12 +170,15 @@ export class Campaigns {
   // ---- As the days go -----------------------------------------------------------------------------------
 
   run(): void {
-    if (!this.apply()) return;
+    // (A battle with the wanderer in it: the world waits for that.)
+    if (!this.apply() || this.d.pending) return;
     const day = Math.floor(this.s.game.time / DAY);
     if (this.d.day < 0) this.d.day = day - 1;
     if (day <= this.d.day) return;
-    for (let k = Math.max(this.d.day + 1, day - CATCH_UP); k <= day; k++) this.daily(k);
-    this.d.day = day;
+    for (let k = Math.max(this.d.day + 1, day - CATCH_UP); k <= day && !this.d.pending; k++) {
+      this.daily(k);
+      this.d.day = k;
+    }
     this.d.news = this.d.news.filter((n) => this.s.game.time - n.t < NEWS_D * DAY).slice(-NEWS_MOST);
   }
 
@@ -339,14 +353,51 @@ export class Campaigns {
       s.garrison = Math.max(20, Math.round(s.garrison * 0.97));
       if (r('yield') < W.YIELD_DAY) return this.falls(a, m, day, r('sack') < W.SACK.yield, 'starved into opening its gates');
     }
-    if (!W.stormToday(a.men, a.spirit, s.garrison, days, r('storm'))) return;
-    const won = r('carried') < W.stormChance(a.men, a.spirit, s.garrison);
+    if (W.stormToday(a.men, a.spirit, s.garrison, days, r('storm')) && !this.held({ kind: 'storm', a: a.id, town: m.id, day })) this.storm(a, m, day, 0);
+  }
+  /** Whether it waits for the wanderer. (One at a time.) */
+  private held(p: Pending): boolean {
+    if (this.d.pending || !this.waits(p)) return false;
+    this.d.pending = p;
+    return true;
+  }
+  /** The walls tried; `lean`: what somebody in it has added to those outside. Whether they were carried. */
+  private storm(a: Army, m: MarketNode, day: number, lean: number): boolean {
+    const s = a.siege!, r = (k: string): number => this.rnd(`${k}#${a.id}#${day}`), won = r('carried') < Math.min(0.95, W.stormChance(a.men, a.spirit, s.garrison) + (s.breach ?? 0) + lean);
     this.loses(a, won ? W.STORM.won : W.STORM.lost);
-    this.onFought(a, won, m.name);
-    if (won) return this.falls(a, m, day, r('sack') < W.SACK.storm, 'stormed');
+    if (won) {
+      this.falls(a, m, day, r('sack') < W.SACK.storm, 'stormed');
+      return true;
+    }
     a.spirit = Math.max(0, a.spirit - 15);
     s.garrison = Math.round(s.garrison * 0.85);
     this.tell(day, m, `The men of ${this.name(a.realm)} went at the walls of ${m.name}, and were thrown back with great loss.`);
+    return false;
+  }
+  /** A way in has been found: the walls are tried now, and the likelier to be carried for it (game/war/sieges.ts). */
+  assault(a: Army, by: number): void {
+    const m = this.node(a.at), day = Math.floor(this.s.game.time / DAY), p: Pending = { kind: 'storm', a: a.id, town: a.at, day };
+    if (!m || !a.siege) return;
+    a.siege.breach = (a.siege.breach ?? 0) + by;
+    if (!this.held(p)) this.storm(a, m, day, 0);
+  }
+  /** An enemy's army comes upon one, now (for trying it out: game/testing.ts). */
+  clash(a: Army): boolean {
+    const m = this.node(a.at), b = this.d.armies.find((x) => x.realm !== a.realm && this.foe(a.realm, x.realm)), day = Math.floor(this.s.game.time / DAY);
+    if (!m || !b || this.d.pending) return false;
+    if (b.siege) this.rise(b);
+    delete b.to;
+    Object.assign(b, { at: a.at, men: Math.round(a.men * 1.05), spirit: a.spirit });
+    return this.held({ kind: 'field', a: a.id, b: b.id, town: m.id, day });
+  }
+  /** The battle that waited is fought out; `lean`: what the wanderer has added to the first of the two. Whether that one had the better of it (null: it came to nothing). */
+  settle(lean: number): boolean | null {
+    const p = this.d.pending, a = p && this.by(p.a), m = p && this.node(p.town);
+    delete this.d.pending;
+    if (!p || !a || !m) return null;
+    if (p.kind === 'storm') return a.siege ? this.storm(a, m, p.day, lean) : null;
+    const b = this.by(p.b ?? '');
+    return b ? this.battle(a, b, p.day, lean) : null;
   }
 
   /** A town taken. */
@@ -394,18 +445,22 @@ export class Campaigns {
       const a = all[i], b = all[j];
       if (!this.d.armies.includes(a) || !this.d.armies.includes(b)) continue;
       const town = !a.to && !b.to && a.at === b.at, road = !!a.to && !!b.to && a.to.id === b.at && b.to.id === a.at;
-      if ((town || road) && this.foe(a.realm, b.realm)) this.battle(a, b, day);
+      if ((town || road) && this.foe(a.realm, b.realm) && !this.held({ kind: 'field', a: a.id, b: b.id, town: a.at, day })) this.battle(a, b, day, 0);
+      if (this.d.pending) return;
     }
   }
-  private battle(a: Army, b: Army, day: number): void {
-    const k = `${a.id}#${b.id}#${day}`, f = W.fight(a, b, [this.rnd(`x#${k}`), this.rnd(`y#${k}`), this.rnd(`z#${k}`)]), [win, lose] = f.won ? [a, b] : [b, a], m = this.node(a.at)!;
+  private battle(a: Army, b: Army, day: number, lean: number): boolean {
+    const k = `${a.id}#${b.id}#${day}`, f = W.fight(a, b, [this.rnd(`x#${k}`), this.rnd(`y#${k}`), this.rnd(`z#${k}`)], [lean, 0]), [win, lose] = f.won ? [a, b] : [b, a], m = this.node(a.at)!;
     const men = a.men + b.men, lifted = lose.siege ? m.name : null;
     this.loses(a, f.a);
     this.loses(b, f.b);
     win.spirit = Math.min(95, win.spirit + 10);
     lose.spirit = Math.max(5, lose.spirit - 28);
     this.tell(day, m, `There has been a battle ${a.to ? `on the road from ${m.name}` : `before ${m.name}`}, ${men > 12000 ? 'the greatest in living memory' : men > 4000 ? 'a great one' : 'a small, hard one'}: ${this.name(win.realm)} has the field, and ${this.name(lose.realm)} left its dead on it.${lifted ? ` The siege of ${lifted} is broken.` : ''}`);
-    for (const x of [win, lose]) this.onFought(x, x === win, m.name);
+    this.beaten(lose, m, day);
+    return f.won;
+  }
+  private beaten(lose: Army, m: MarketNode, day: number): void {
     if (lose.men < W.LEAST_MEN) return this.gone(lose, day);
     if (lose.siege) this.rise(lose);
     lose.home = true;
@@ -502,6 +557,15 @@ export class Campaigns {
     if (!a.to || !to) return { lon: m.lon, lat: m.lat };
     const f = Math.max(0, Math.min(1, (this.s.game.time - a.to.left) / Math.max(1, a.to.arrives - a.to.left)));
     return { lon: m.lon + (to.lon - m.lon) * f, lat: m.lat + (to.lat - m.lat) * f };
+  }
+  /** The towns with an army before them. */
+  beset(): MarketNode[] {
+    return [...this.before.keys()].map((id) => this.node(id)).filter((m): m is MarketNode => !!m);
+  }
+  /** Where an army fights: beyond its camp, in the open; or under the wall it has before it. */
+  fieldOf(a: Army, wall: boolean): { lon: number; lat: number } {
+    const c = this.camp(a) ?? this.where(a), m = this.node(a.at)!, d = Math.max(0.05, kmBetween(m.lon, m.lat, c.lon, c.lat)), f = wall ? Math.min(1, (linesKm(m.pop) * 0.85) / d) : 1 + 0.25 / d;
+    return { lon: m.lon + (c.lon - m.lon) * f, lat: m.lat + (c.lat - m.lat) * f };
   }
   by(id: string): Army | undefined {
     return this.d.armies.find((a) => a.id === id);

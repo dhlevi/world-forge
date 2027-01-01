@@ -709,7 +709,7 @@ export class Conversation {
         else if (id.startsWith('party:')) this.say(this.s.company.choose(this.r, id, this.regard()));
         else if (/^(ct|dk):/.test(id)) this.say(this.s.cataclysm.choose(this.r, id));
         else if (id.startsWith('fe:')) this.fey(id);
-        else if (id.startsWith('so:stay')) {
+        else if (/^so:(stay|siege)/.test(id)) {
           // (Days go by, and as often as not the army has moved: there is nobody left standing there to talk to.)
           this.note(this.s.soldiering.choose(this.r, id));
           this.over = true;

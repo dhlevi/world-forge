@@ -49,6 +49,22 @@ ok(steps[1] < steps[0] && mins[1] > mins[0], `the most direct takes fewer steps,
 ok(road[1] > road[0], `keeping to the roads walks more on them (${Math.round((road[1] / targets.length) * 100)}% against ${Math.round((road[0] / targets.length) * 100)}%)`);
 ok(ford[1] <= ford[0], `going round rivers fords no more of them (${ford[1]} against ${ford[0]})`);
 
+// Lines drawn about a place on the way (a siege): gone round, and not through; and a way that ends in them still found.
+{
+  let round = 0, tried = 0, into = 0;
+  for (const to of targets) {
+    const was = route(to, {}), mid = was?.cells[Math.floor(was.cells.length / 2)];
+    if (!was || !mid || was.cells.length < 40) continue;
+    tried++;
+    const ll = local.frame.toLL([(mid[0] + 0.5) * CHUNK * 1.5, -(mid[1] + 0.5) * CHUNK * 1.5]), about = [{ lon: ll[0], lat: ll[1], km: 0.8 }], r2 = (800 / 96) ** 2;
+    const way = route(to, { avoid: about }), end = route(mid, { avoid: about });
+    if (way && way.cells.every(([x, y]) => (x - mid[0]) ** 2 + (y - mid[1]) ** 2 >= r2 - 12)) round++;
+    if (end) into++;
+  }
+  ok(tried > 1 && round === tried, `what is to be gone round is gone round (${round} of ${tried})`);
+  ok(into === tried, 'and a way into the midst of it is still found');
+}
+
 // Across the mountains: from one side of a pass to the other, some 8 km off its road either way.
 {
   const spots = [...passSpots(local.towns).values()].flat();

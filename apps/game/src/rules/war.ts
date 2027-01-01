@@ -35,9 +35,9 @@ export interface Fought {
   a: number;
   b: number;
 }
-/** A battle in the open between two armies; `luck`: three rolls from 0 to 1. The closer it was, the more the winner pays. */
-export function fight(a: { men: number; spirit: number }, b: { men: number; spirit: number }, luck: [number, number, number]): Fought {
-  const x = worth(a.men, a.spirit, luck[0]), y = worth(b.men, b.spirit, luck[1]), won = x >= y, close = Math.min(x, y) / Math.max(x, y, 1);
+/** A battle in the open between two armies; `luck`: three rolls from 0 to 1; `lean`: what somebody in it has added to a side (rules/battle.ts). The closer it was, the more the winner pays. */
+export function fight(a: { men: number; spirit: number }, b: { men: number; spirit: number }, luck: [number, number, number], lean: [number, number] = [0, 0]): Fought {
+  const x = worth(a.men, a.spirit, luck[0]) * (1 + lean[0]), y = worth(b.men, b.spirit, luck[1]) * (1 + lean[1]), won = x >= y, close = Math.min(x, y) / Math.max(x, y, 1);
   const win = 0.03 + 0.12 * close, lose = 0.16 + 0.2 * luck[2];
   return won ? { won, a: win, b: lose } : { won, a: lose, b: win };
 }

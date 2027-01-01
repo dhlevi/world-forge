@@ -71,7 +71,7 @@ ok(!g().toggle(WX, FY, true) && at(WX, FY) === 'gate_barred' && /over the wall/.
   inv.earn(500);
   const had = inv.money();
   s.aftermath.act('siege:coin', WX, FY);
-  ok(g().px > WX && inv.money() < had && s.aftermath.shutIn() === null, 'let out for a consideration, on the far side of it');
+  ok(g().px > WX && inv.money() < had && !s.aftermath.within('c1') && /The lines of .* are all about Onson/.test(s.aftermath.shutIn() ?? ''), 'let out for a consideration, on the far side of it; and the lines are still about it');
   const back = s.aftermath.actions(WX, FY);
   ok(back.some((a) => a.id === 'siege:food'), `and in again: ${back.map((a) => a.label).join('; ')}`);
   let tries = 0;

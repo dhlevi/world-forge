@@ -170,11 +170,7 @@ const orders = (s: S, sgt: Resident, id: string): Quest | null => {
   const owed = s.soldiering.owed(), s2 = part(s, a, 'sergeant') ?? sgt;
   say(s, s2, 'so:pay');
   ok(inv(s).money() === c0 + owed && s.soldiering.owed() === 0, 'paid, and the book is straight');
-  // A battle, with the wanderer in it.
-  const m = v()!.merit;
-  delete v()!.asked;
-  s.campaigns.onFought(a, true, 'Onson');
-  ok(v()!.merit >= m && /in the line before Onson/.test(logText(s)), line(s, /in the line/));
+  // (A battle with the wanderer in it: scripts/battle-test.ts.)
   // Kept in a save.
   const d = JSON.parse(JSON.stringify(s.soldiering.export())), t = await land();
   t.soldiering.import(d);

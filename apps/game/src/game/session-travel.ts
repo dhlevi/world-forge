@@ -29,6 +29,10 @@ export function wireTravel(s: PlaySession, world: SessionWorld, host: SessionHos
     // At the slowest one's pace (game/party/party-keep.ts).
     return extra + s.company.keep.slow(st.min) + tracking + s.curses.travelStep(st) + s.storms.lostWay(st) + s.hazards.travelStep(st) + s.survey.step(st);
   };
+  // The lines about a besieged town (game/war/sieges.ts): gone round, or come up to and left for the ground.
+  travel.stopped = (lon, lat) => s.sieges.bars(lon, lat);
+  travel.avoid = () => s.sieges.areas();
+  travel.onStopped = () => s.toLocal();
   travel.sightFactor = () => {
     const sky = s.skyNow, w = sky.w;
     return Math.max(0.1, Math.min(1, 0.15 + sky.light)) * (1 - w.fog * 0.7) * (isBlizzard(w) ? 0.2 : w.rainMm > 3 ? 0.5 : w.kind.includes('snow') ? 0.6 : 1);

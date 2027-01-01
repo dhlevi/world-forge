@@ -92,7 +92,7 @@ export class Scene {
   export(): SceneData | undefined {
     const s = this.s, g = s.game;
     if (s.state.mode !== 'local') return undefined;
-    const aboard = new Set([...s.deck.people(), ...s.caravanFight.people()].map((p) => p.id));
+    const aboard = new Set([...s.deck.people(), ...s.caravanFight.people(), ...s.battles.people()].map((p) => p.id));
     const folk = [...s.people.all()].filter((r) => r.fight || r.plight || r.harmedBy || r.spellbound || r.stocks || aboard.has(r.p.id) || s.company.has(r.p.id) || !!r.actor.get(Health)?.d.wounds.length).map((r): FolkAt => ({
       p: r.p, x: r.x, y: r.y, z: r.z, facing: r.facing, where: r.where, ...(s.company.has(r.p.id) ? {} : { actor: r.actor.toJSON() }), ...(r.fight ? { fight: { ...r.fight } } : {}), ...(r.plight ? { plight: r.plight, plightAt: r.plightAt } : {}), ...(r.harmedBy ? { harmedBy: r.harmedBy } : {}),
       ...(r.fleeFrom ? { fleeFrom: r.fleeFrom } : {}), ...(r.spellbound ? { spellbound: { ...r.spellbound } } : {}), ...(r.hushed ? { hushed: r.hushed } : {}), ...(r.stocks ? { stocks: true } : {}), ...(r.nextAt > g.time ? { wait: r.nextAt - g.time } : {}),

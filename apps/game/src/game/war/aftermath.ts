@@ -52,7 +52,7 @@ export interface AftermathData {
   /** The gate the men on the wall would not open, and until when they will not be asked again. */
   refused?: number;
 }
-type Ctx = Pick<PlaySession, 'aftermath' | 'campaigns' | 'company' | 'field' | 'game' | 'justice' | 'life' | 'loadAround' | 'map' | 'markets' | 'o' | 'people' | 'player' | 'quests' | 'realms' | 'state' | 'toLocal' | 'toLocalAt' | 'townCulture' | 'travel' | 'whereabouts' | 'world'>;
+type Ctx = Pick<PlaySession, 'sieges' | 'aftermath' | 'campaigns' | 'company' | 'field' | 'game' | 'justice' | 'life' | 'loadAround' | 'map' | 'markets' | 'o' | 'people' | 'player' | 'quests' | 'realms' | 'state' | 'toLocal' | 'toLocalAt' | 'townCulture' | 'travel' | 'whereabouts' | 'world'>;
 
 export class Aftermath {
   static readonly IDS = new Set(['siege:call', 'siege:coin', 'siege:food']);
@@ -202,10 +202,16 @@ export class Aftermath {
     const cos = Math.cos((m.lat * Math.PI) / 180), dx = (g.lon - m.lon) * cos, dy = g.lat - m.lat, d = Math.hypot(dx, dy) || 1, out = 22 / 111000;
     s.toLocalAt(g.lon + (dx / d) * (out / cos), g.lat + (dy / d) * out);
   }
+  /** Whether the wanderer is in a besieged town, behind its walls (or in the midst of it, if it has none). */
+  within(id: string): boolean {
+    const town = this.s.justice.settlement();
+    return town?.id === id && !!this.s.campaigns.besieger(id) && (this.walls.get(id) === false || (this.inside?.id === id && this.inside.in));
+  }
   /** Whether the wanderer is shut in a besieged town, in words. */
   shutIn(): string | null {
     const town = this.s.justice.settlement();
-    if (!town || !this.inside?.in || this.inside.id !== town.id || !this.s.campaigns.besieger(town.id)) return null;
+    // (Out of its gates, or over its wall, there are still the lines about it: game/war/sieges.ts.)
+    if (!town || !this.within(town.id)) return this.s.sieges.shut();
     return `The gates of ${town.name} are barred, with an army before them, and nobody goes out. (Talk to the men at a gate; or there is the wall.)`;
   }
   private look(): void {
